@@ -1226,13 +1226,16 @@ func _display_faults() -> void:
 		"x": 4, "y": 0, "z": 4, "axis": "y", "degrees": 0}], "bricks": sprinkled}))
 	_check("a black wall sprinkled with grey is called speckle",
 		str(advice.call(verdict)).contains("speckle"))
-	# Daylight: two walls half a stud apart with nothing behind.
+	# Daylight: a wall split half a stud wide with nothing behind, a lintel
+	# over the split. Without one it is two walls standing apart, the sky open
+	# above them, which is not called a crack (designfric7).
 	var apart: Array = []
 	for c: int in 30:
 		for x: int in 4:
 			apart.append({"part": "3005", "color": 0, "x": x, "y": 3 * c, "z": 0, "section": "a"})
 			apart.append({"part": "3005", "color": 0, "x": x + 4.5, "y": 3 * c, "z": 0,
 				"section": "a"})
+	apart.append({"part": "3008", "color": 0, "x": 0, "y": 90, "z": 0, "section": "a"})
 	verdict = assistant._check(assistant._read_model({"sections": [{"name": "a",
 		"x": 4, "y": 0, "z": 4, "axis": "y", "degrees": 0}], "bricks": apart}))
 	_check("a slit of sky half a stud wide is called: %s"

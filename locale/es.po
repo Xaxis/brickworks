@@ -20437,3 +20437,9 @@ msgstr "Listo · paso %d de %d"
 
 msgid "Done · %d of %d"
 msgstr "Listo · %d de %d"
+
+msgid "Who made it, what it is, tags, licence, what changed, work in progress, how it was built, and the link's embed, Open and Unpublish"
+msgstr "Quién lo hizo, qué es, etiquetas, licencia, qué cambió, avance, cómo se construyó, y del enlace la inserción, Abrir y Retirar"
+
+msgid "Not tested yet: Publish tests it."
+msgstr "Aún sin probar: Publicar lo prueba."

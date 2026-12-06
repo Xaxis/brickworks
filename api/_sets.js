@@ -40,7 +40,7 @@
 // (hreflang) and is its own canonical.
 
 import { existsSync, readFileSync } from "node:fs";
-import { LDRAW_FROM, SIZES, SITE_LANGS, asText, count, escapeHtml, sayHtml } from "./_directory.js";
+import { LDRAW_FROM, SIZES, SITE_LANGS, STYLES, asText, count, escapeHtml, sayHtml } from "./_directory.js";
 import { avatarHtml, counted, iconHtml, say, themeSaid } from "./_card.js";
 import { SET_SORTS } from "./_library.js";
 import { LOTS_SHOWN, LOT_ROW, listRows } from "./_parts.js";
@@ -584,8 +584,8 @@ ${entry.parts > 0 ? "" : '<meta name="robots" content="noindex">\n'}<meta proper
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 ${scriptWords}${chrome.head}
-<link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/directory.css">
+<link rel="stylesheet" href="${STYLES.site}">
+<link rel="stylesheet" href="${STYLES.directory}">
 <link rel="stylesheet" href="/view3d.css">
 <script src="/model-page.js" type="module"></script>
 <script src="/set-page.js" type="module"></script>
@@ -615,8 +615,8 @@ ${chrome.header}
       <div class="actions">
         ${model ? `<a class="cta" href="${escapeHtml(libraryLink(model, true))}" data-build3d title="${asText(say("Open LDraw's 3D model of it in Brickworks at its first step, and build it step by step"))}">${asText(say("Build it"))}</a>
         <a class="cta ghost" href="${escapeHtml(viewer)}" data-version title="${asText(say("Open a copy of it in Brickworks, credited to whoever modelled it: change it, publish it, and it is listed on this page"))}">${asText(say("Make your own version"))}</a>` : ""}
-        ${entry.lots ? `<a class="cta${model ? " ghost" : ""}" href="${escapeHtml(binLink(entry))}" data-bin title="${asText(say("Open Brickworks with this set's parts in its parts bin"))}">${asText(say("Open its parts in Brickworks"))}</a>
-        <a class="cta ghost" href="${escapeHtml(designLink(entry, lots))}" data-design title="${asText(say("Open Brickworks with the assistant on and a brief naming these parts, for your own AI to design with"))}">${asText(say("Design with these parts"))}</a>` : ""}
+        ${entry.lots ? `<a class="cta${model ? " ghost" : ""}" href="${escapeHtml(binLink(entry))}" data-bin title="${asText(say("Open the studio with this set's parts in its parts bin"))}">${asText(say("Open its parts in the studio"))}</a>
+        <a class="cta ghost" href="${escapeHtml(designLink(entry, lots))}" data-design title="${asText(say("Open the studio with the assistant on and a brief naming these parts, for your own AI to design with"))}">${asText(say("Design with these parts"))}</a>` : ""}
       </div>
       <ul class="facts pills">${facts(entry, model, at)}</ul>
     </div>

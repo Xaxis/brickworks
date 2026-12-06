@@ -271,6 +271,12 @@ func _run() -> void:
 	await _frames(10)
 	shown = share.page_state()
 	var enter: Button = share.controls_by_name().get("share_enter")
+	# How it was built is under More options in Full's Share (sharefull,
+	# APP_UX13 unit 3); Enter is not.
+	_check("Enter is among Full's few, the way behind More options",
+		enter != null and enter.is_visible_in_tree() and not share.controls_by_name().has("share_way"))
+	share.show_more()
+	await _frames(4)
 	var way: OptionButton = share.controls_by_name().get("share_way")
 	_check("Share says \"%s\" with its way \"%s\": \"%s\"" % [shown["enter_text"],
 		way.get_item_text(way.selected) if way != null else "", shown["enter_line"]],

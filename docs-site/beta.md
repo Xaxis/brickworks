@@ -22,7 +22,7 @@ lib:the beta's spots and months
 
 The beta is open. A new account is asked once, right after its first sign-in, on the site and in the app: **Join the beta testers** or **Not now**. Nothing is chosen for you, and **Not now** is kept: the question never comes again. Any account can also join:
 
-1. Open [/beta](/beta), **Open beta** on the homepage, or **Join** in the beta bar at the top of every page.
+1. Open [/beta](/beta), **Open beta** on the homepage, or **Join the beta** in the beta bar: the quiet line at the top of every page, or at the foot of the page on a phone.
 2. Signed out, **Sign up and join** signs you in first (signing in makes your account if you have none).
 3. Signed in, **Join the beta**: you are a tester at once.
 
@@ -40,7 +40,7 @@ lib:joining the beta's testers
 
 - **New features first**: early features turn on for your account when you sign in, in the app and on the site, and simply stay when they open to everyone.
 - **A hub**: [/beta](/beta) shows what changed this week, and for a tester what is new to try, what we already know is wrong, and your early features ([the beta hub](/docs/feedback#beta-hub)).
-- **Report a bug from anywhere**: beside **Account** in the app's top bar, and in the beta bar on every page of the site ([Report a bug](/docs/feedback#report)). A tester's reports are marked as a tester's.
+- **Report a bug from anywhere**: beside **Account** in the app's top bar, and in the beta bar on every page of the site, at its top or, on a phone, its foot ([Report a bug](/docs/feedback#report)). A tester's reports are marked as a tester's.
 - **For the first 100 we approve, 30 days of Pro**: every model kept with your account, without a limit (Free keeps 25), and commercial use: for the month, selling what you make under [Pro's licence](/terms#commercial-use).
 
 The month starts the day you are approved, or the day Pro launches if that is later. You get an email when it starts, and another three days before it ends. Your AI is your own on every plan, tester or not, and Brickworks never counts it ([Plans](/docs/plans#ai)).

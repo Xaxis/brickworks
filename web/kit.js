@@ -123,8 +123,18 @@ if (typeof document !== "undefined") {
   if (document.body) toastRegion();
   else document.addEventListener("DOMContentLoaded", toastRegion, { once: true });
 
+  // A menu closed while the focus is in it gives it to its summary, not to
+  // the page's body. A sign-in ask from a feed card's More > Follow, closed
+  // by its Not now, gave the focus back to Follow (above), and the same
+  // press then closed the menu round it here (feedfix, 2026-12-06).
   const close = (except) => {
-    for (const open of document.querySelectorAll("details.more-menu[open]")) if (open !== except) open.open = false;
+    for (const open of document.querySelectorAll("details.more-menu[open]")) {
+      if (open === except) continue;
+      const summary = open.querySelector(":scope > summary");
+      const held = open.contains(document.activeElement) && document.activeElement !== summary;
+      open.open = false;
+      if (held) summary?.focus({ preventScroll: true });
+    }
   };
   document.addEventListener("click", (event) => close(event.target.closest?.("details.more-menu")));
   document.addEventListener("keydown", (event) => {

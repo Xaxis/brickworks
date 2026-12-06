@@ -1797,6 +1797,13 @@ func show_selection(parts: PackedStringArray, colours: PackedInt32Array) -> void
 		by_part[part] = int(by_part.get(part, 0)) + 1
 	for code: int in colours:
 		by_colour[code] = int(by_colour.get(code, 0)) + 1
+	show_counts(by_part, by_colour)
+
+
+## [method show_selection] counted already: part number -> how many, and
+## colour code -> how many (SelectionFacts' kinds and colours). Kept as they
+## are, never changed here.
+func show_counts(by_part: Dictionary, by_colour: Dictionary) -> void:
 	if by_part == _chosen_parts and by_colour == _chosen_colours:
 		return
 	_chosen_parts = by_part

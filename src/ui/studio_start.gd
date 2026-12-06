@@ -134,18 +134,32 @@ const FRESH_MS := 60000
 ## file's hash, so it is drawn once a change and not once a visit.
 const DRAWN_AT := "user://thumbnails/"
 const DRAWN_SIZE := 176
-## How long a tile waits for a model still on its way from the account.
+## How long a tile waits for a model still on its way from the account, and
+## for the parts of its drawing still on their way over the wire.
 const COMING_MS := 120000
+## How often a drawing held for its parts looks whether they have come, beside
+## the library's word of each (PartLibrary.fetched).
+const HELD_LOOK_S := 3.0
 ## The site's avatar colours, in its order (web/site.css --avatar-N).
 const TONES: Array[Color] = [Color("#b42318"), Color("#1f5fbf"), Color("#1f7a3d"), Color("#7a3fb0"),
 	Color("#9a4a00"), Color("#0e6f8a"), Color("#a3175a"), Color("#4b5563")]
 const FACE := 40.0
 ## Pictures drawn this run, by the file's hash; what waits to be drawn
-## ([rect, path, since, tries]), one at a time.
+## ([rect, path, since]), one at a time.
 var _drawn: Dictionary = {}
 var _drawing: Array = []
 var _draw_running: bool = false
 var _shapes_read: bool = false
+## Drawings held until the parts they lack have come, by the model file:
+## path -> {rect, parts (part id -> true), since}. A tile shows its model
+## whole, or nothing yet: a drawing with parts still coming was a broken
+## house on a phone's return visit (APP_UX13 returnvisit), and the timers
+## that drew it again held the tile in a lambda after the tile was gone
+## ("Lambda capture at index 0 was freed").
+var _held: Dictionary = {}
+## Parts the library could not get: a drawing waits for them no longer.
+var _not_coming: Dictionary = {}
+var _held_timer: Timer
 ## The header's pieces, which a phone lays out in two rows (_lay).
 var _head: HBoxContainer
 var _titles: VBoxContainer
@@ -938,16 +952,19 @@ func page_state() -> Dictionary:
 		"found_title": _found_title.text if _found_title != null else "", "real": real_items(), "asked": asked,
 		"shown_ms": shown_ms, "filled_ms": filled_ms, "chosen": chosen, "items": items,
 		"names": models.map(func(one: Dictionary) -> String: return str(one["name"])),
-		"pictured": _pictured(_continue), "faces": _faces()}
+		"pictured": _pictured(_continue), "whole": _pictured(_continue, true), "held": _held.size(),
+		"faces": _faces()}
 
 
-## How many of [param grid]'s tiles show a picture.
-func _pictured(grid: Container) -> int:
+## How many of [param grid]'s tiles show a picture; with [param whole], a
+## picture of the whole model (the gallery's, or its file drawn with every part).
+func _pictured(grid: Container, whole: bool = false) -> int:
 	var n: int = 0
 	if grid != null:
 		for tile: Node in grid.get_children():
 			var shown: TextureRect = tile.find_child("Shown", true, false) as TextureRect
-			n += 1 if shown != null and shown.texture != null else 0
+			if shown != null and shown.texture != null and (not whole or bool(shown.get_meta("whole", false))):
+				n += 1
 	return n
 
 
@@ -989,14 +1006,15 @@ func _picture_into(rect: TextureRect, address: String, otherwise: Callable = Cal
 			otherwise.call()
 		return
 	rect.texture = texture
+	rect.set_meta("whole", true)
 	if hidden != null and is_instance_valid(hidden):
 		hidden.visible = false
 
 
 ## [param rect] given the picture of the model file at [param path], drawn
 ## when it has none kept: in turn, one model at a time.
-func _drawn_into(rect: TextureRect, path: String) -> void:
-	_drawing.append([rect, path, Time.get_ticks_msec(), 0])
+func _drawn_into(rect: TextureRect, path: String, since: int = -1) -> void:
+	_drawing.append([rect, path, Time.get_ticks_msec() if since < 0 else since])
 	if not _draw_running:
 		_draw_running = true
 		_draw_all()
@@ -1009,47 +1027,118 @@ func _draw_all() -> void:
 		if rect == null:
 			continue
 		var path: String = job[1]
+		var since: int = int(job[2])
 		if not FileAccess.file_exists(path):
 			# Still on its way from the account (set_listed): drawn once here.
-			if Time.get_ticks_msec() - int(job[2]) < COMING_MS:
+			if Time.get_ticks_msec() - since < COMING_MS:
 				_drawing.append(job)
 				await get_tree().create_timer(1.0).timeout
 			continue
-		var drawn: Array = await _drawing_of(path)
-		if drawn[0] != null and is_instance_valid(rect):
-			rect.texture = drawn[0]
-		# Parts still coming over the wire: drawn again once they may be here.
-		if not bool(drawn[1]) and int(job[3]) < 2:
-			job[3] = int(job[3]) + 1
-			get_tree().create_timer(6.0).timeout.connect(func() -> void:
-				if is_instance_valid(rect):
-					_drawing.append(job)
-					if not _draw_running:
-						_draw_running = true
-						_draw_all())
+		var waited_out: bool = Time.get_ticks_msec() - since >= COMING_MS
+		var drawn: Array = await _drawing_of(path, waited_out)
+		if not is_instance_valid(rect):
+			continue
+		var waiting: Array = drawn[2]
+		if waiting.is_empty() or waited_out:
+			# Whole, or all it will ever have: what the tile shows.
+			_held.erase(path)
+			if drawn[0] != null:
+				rect.texture = drawn[0]
+				rect.set_meta("whole", bool(drawn[1]))
+			continue
+		# Parts still coming over the wire: nothing shown yet, and drawn again
+		# once they have come (_part_came), never as a model with holes in it.
+		var parts: Dictionary = {}
+		for id: String in waiting:
+			parts[id] = true
+		_held[path] = {"rect": rect, "parts": parts, "since": since}
+		_watch_parts()
 	_draw_running = false
 
 
-## The picture of the model file at [param path] and whether it has every
-## part ([texture or null, whole]): kept by its file's hash, or drawn by
-## ModelThumbnail's drawer on a worker, so the frame goes on meanwhile.
-func _drawing_of(path: String) -> Array:
+## Told of each part the library gets or gives up on, and looking every
+## [constant HELD_LOOK_S] beside that, while a drawing is held for its parts.
+func _watch_parts() -> void:
+	if library != null and not library.fetched.is_connected(_part_came):
+		library.fetched.connect(_part_came)
+		library.fetch_failed.connect(_part_failed)
+	if _held_timer == null:
+		_held_timer = Timer.new()
+		_held_timer.wait_time = HELD_LOOK_S
+		_held_timer.timeout.connect(_look_held)
+		add_child(_held_timer)
+	if _held_timer.is_stopped():
+		_held_timer.start()
+
+
+func _part_came(part_id: String) -> void:
+	for path: String in _held.keys():
+		var held: Dictionary = _held.get(path, {})
+		if held.is_empty():
+			continue
+		(held["parts"] as Dictionary).erase(part_id)
+		if (held["parts"] as Dictionary).is_empty():
+			_draw_held(path)
+
+
+func _part_failed(part_id: String, _reason: String) -> void:
+	_not_coming[part_id] = true
+	_part_came(part_id)
+
+
+## Each held drawing whose parts are here now (one the library has without
+## saying so: read from the web build's later part), or that has waited
+## [constant COMING_MS], drawn again; the tiles gone, let go.
+func _look_held() -> void:
+	var now: int = Time.get_ticks_msec()
+	for path: String in _held.keys():
+		var held: Dictionary = _held.get(path, {})
+		if held.is_empty():
+			continue
+		if not is_instance_valid(held["rect"]):
+			_held.erase(path)
+			continue
+		var parts: Dictionary = held["parts"]
+		for id: String in parts.keys():
+			var info: PartLibrary.PartInfo = library.parts.get(id) if library != null else null
+			if library == null or info == null or _not_coming.has(id) or library.is_resident(id) \
+					or not library._on_disk(info.mesh_hash).is_empty():
+				parts.erase(id)
+		if parts.is_empty() or now - int(held["since"]) >= COMING_MS:
+			_draw_held(path)
+	if _held.is_empty() and _held_timer != null:
+		_held_timer.stop()
+
+
+func _draw_held(path: String) -> void:
+	var held: Dictionary = _held.get(path, {})
+	_held.erase(path)
+	if not held.is_empty() and is_instance_valid(held["rect"]):
+		_drawn_into(held["rect"], path, int(held["since"]))
+
+
+## The picture of the model file at [param path], whether it has every part,
+## and the parts still on their way ([texture or null, whole, waiting]): kept
+## by its file's hash, or drawn by ModelThumbnail's drawer on a worker, so the
+## frame goes on meanwhile. Not drawn while parts are on their way, unless
+## [param partial]: they are asked for and the drawing waits for them.
+func _drawing_of(path: String, partial: bool = false) -> Array:
 	var key: String = FileAccess.get_md5(path)
 	if key.is_empty():
-		return [null, true]
+		return [null, true, []]
 	if _drawn.has(key):
-		return [_drawn[key], true]
+		return [_drawn[key], true, []]
 	var kept: String = DRAWN_AT + key + ".png"
 	if FileAccess.file_exists(kept):
 		var image: Image = Image.load_from_file(kept)
 		if image != null and not image.is_empty():
 			_drawn[key] = ImageTexture.create_from_image(image)
-			return [_drawn[key], true]
+			return [_drawn[key], true, []]
 	if library == null:
-		return [null, true]
+		return [null, true, []]
 	var read: Dictionary = ModelThumbnail.model_text(path)
 	if not str(read.get("error", "")).is_empty():
-		return [null, true]
+		return [null, true, []]
 	var placed: Array[LdrModel.Placement] = LdrModel.parse(str(read["text"]), path.get_file()).flatten()
 	# Each part's geometry where it lies (the build's or the library's
 	# files), read on the worker; a part only in memory (fetched, or one of
@@ -1073,6 +1162,13 @@ func _drawing_of(path: String) -> Array:
 			missing.append(id)
 	if not missing.is_empty():
 		library.want(missing)
+	# What may still come; one the library gave up on is drawn without.
+	var waiting: Array = []
+	for id: String in missing:
+		if not _not_coming.has(id):
+			waiting.append(id)
+	if not waiting.is_empty() and not partial:
+		return [null, false, waiting]
 	var colours: Dictionary = {}
 	for code: Variant in library.colors:
 		var colour: PartLibrary.BrickColor = library.colors[code]
@@ -1111,13 +1207,13 @@ func _drawing_of(path: String) -> Array:
 	var image: Image = out.get("image")
 	lock.unlock()
 	if image == null:
-		return [null, missing.is_empty()]
+		return [null, missing.is_empty(), waiting]
 	var texture := ImageTexture.create_from_image(image)
 	if missing.is_empty():
 		_drawn[key] = texture
 		DirAccess.make_dir_recursive_absolute(DRAWN_AT)
 		image.save_png(kept)
-	return [texture, missing.is_empty()]
+	return [texture, missing.is_empty(), waiting]
 
 
 ## Whoever a came-back row names, as the site shows them (web/card.js

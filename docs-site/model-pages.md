@@ -11,6 +11,8 @@ description: Look at a shared model in 3D, build it step by step or part by part
 
 A shared model's page is where anyone, with no account, looks at it in 3D, builds it and takes its parts list to a shop. It is at `brickworks.diy/m/<id>`: press a card in [the gallery](/docs/gallery), or open a link someone sent you.
 
+The page of a model in the gallery opens at once: a copy near you is kept for a few minutes, while its likes, builds, comments and what is yours on it are asked fresh at each visit. A model shared by link only, or out of the gallery, is never kept so. Unpublished, updated or deleted, the kept copies go at once.
+
 <!-- covers
 ui:shared model page and card
 -->
@@ -167,7 +169,7 @@ ui:change a model with your Claude
 
 ## Open in the studio: a copy to change {#open}
 
-**Open in the studio** opens the studio with this model on the baseplate, never the example car. Signed out, it asks you to sign in right there on the page, before the studio loads: sign in with your email's code or with orangecheck (a new account answers the age question first) and the studio opens with your copy. Close it and you stay on the page. A link to the studio from elsewhere asks the same, on the studio's own sign-in. Signed in, the copy is saved in your models under the model's name, credited to this page (its page says *Remixed from* once you [share it](/docs/sharing#remix)), and framed whole. The page you came from stays as it was.
+**Open in the studio** opens the studio with this model on the baseplate, never the example car. Signed out, it asks you to sign in right there on the page, before the studio loads, [any way you sign in](/docs/sign-in) (a new account answers the age question first), and the studio opens with your copy. Close it and you stay on the page. A link to the studio from elsewhere asks the same, on the studio's own sign-in. Signed in, the copy is saved in your models under the model's name, credited to this page (its page says *Remixed from* once you [share it](/docs/sharing#remix)), and framed whole. The page you came from stays as it was.
 
 The first time, three things to do with it are offered along the top of the model: **Recolour a part** takes the Paint tool, so a colour and then a part paints it; **Add a part** opens the parts with their search ready; **Build it** plays the timeline from the first step. Your first change, [[Esc]] or **×** puts that line away, and it is not offered again.
 

@@ -370,17 +370,34 @@ export async function listComments(request, response) {
     return response.status(200).json({ model: id, ready: false, open: false, pins: false, comments: [], version: 1, newest: 1,
       you: { signed_in: Boolean(who), may_write: false, why_not: NOT_YET, owner: false } });
   }
-  if (!on) throw refused("no_model");
+  // Said so in so many words (gone): a page the CDN kept of a model taken
+  // down since goes to its notice on this alone (web/model-page.js), never
+  // on any 404 on the way.
+  if (!on) return response.status(404).json({ error: WORDS.no_model[1], gone: true });
   const versions = await versionsOf(id);
   const newest = versions[0].n;
   const asked = given ? Number(given) : newest;
   if (!versions.some((one) => one.n === asked)) throw refused("no_version");
   // Without those a block hides from the caller, and their threads' replies.
-  const hidden = await hiddenComments(id, who);
+  const [hidden, counts] = await Promise.all([hiddenComments(id, who), countsOf(id)]);
   const comments = await withMentions(commentsShown((on.comments || []).map((one) => commentSaid(one, asked, newest, versions)), hidden));
   return response.status(200).json(await withFaces({ model: id, ready: true, version: asked, newest, open: on.open === true,
     replies: on.threads === true, pins: on.pins === true, count: comments.length, comments,
-    you: await youOn(id, who, on.owner === true) }));
+    ...(counts ? { counts } : {}), you: await youOn(id, who, on.owner === true) }));
+}
+
+/// The model's likes and builds as they are now, as its page counts them
+/// (directory_model reads model_stats): the page is kept by the CDN
+/// minutes (api/_directory.js PAGE_KEPT), and draws these over its own.
+/// Null where they could not be read: the page keeps what it said.
+async function countsOf(id) {
+  try {
+    const rows = await db(`model_stats?model=eq.${id}&select=likes,builds`);
+    const row = rows[0] || {};
+    return { likes: Number(row.likes) || 0, builds: Number(row.builds) || 0 };
+  } catch {
+    return null;
+  }
 }
 
 /// A new comment. Its model's owner, if they asked to be emailed and no

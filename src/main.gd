@@ -9534,7 +9534,10 @@ func _make_share_panel() -> void:
 	_add_to_hud(share)
 	var kind: GDScript = Later.script(&"SharePanel")
 	# As tall as it asks: Full's form, or Simple's few controls.
-	var fit: Callable = func() -> void: _inset(share, float(kind.WIDE), float(share.call("wanted_tall")))
+	# Under the menu bar and the toolbar, never over them (sharefull).
+	var fit: Callable = func() -> void:
+		_inset(share, float(kind.WIDE), float(share.call("wanted_tall")))
+		share.call("keep_under", [_bar, _shell.toolbar if _shell != null else null])
 	fit.call()
 	get_viewport().size_changed.connect(fit)
 	share.relaid.connect(fit)
@@ -11895,15 +11898,13 @@ func _swatch_paints() -> bool:
 func _tell_bin_selection() -> void:
 	if _bin == null or _verbs == null:
 		return
-	var parts := PackedStringArray()
-	var colours := PackedInt32Array()
+	# Counted once a change for every panel (SelectionFacts): this walked all
+	# of Orthanc's parts on Ctrl-A, and the bin counted them again.
 	if _swatch_paints():
-		for brick_id: int in _builder.selection:
-			var brick: BrickWorld.Brick = _world.get_brick(brick_id)
-			if brick != null:
-				parts.append(brick.part_id)
-				colours.append(brick.color_code)
-	_bin.show_selection(parts, colours)
+		var facts: SelectionFacts = SelectionFacts.of(_builder, _world, _library)
+		_bin.show_counts(facts.kinds, facts.colours)
+	else:
+		_bin.show_counts({}, {})
 
 
 ## Open an LDraw model and place every part of it. Returns how many landed.

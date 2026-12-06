@@ -545,8 +545,9 @@ async function theGallery(tokenA, tokenB, unlistedId) {
   // left; on a deployment, the CDN answering a second asking is the proof.
   const local = /127\.0\.0\.1|localhost/.test(base);
   const kept = seen.past.headers.get("cache-control") || "";
-  check(/public/.test(kept) && /max-age=0/.test(kept) && (!local || /s-maxage=30/.test(kept)),
-    `a visitor's list is kept by the CDN for half a minute, not by a browser (${kept})`);
+  // Five minutes, and given while it is asked again (api/_directory.js PAGE_KEPT, pagecache).
+  check(/public/.test(kept) && /max-age=0/.test(kept) && (!local || (/s-maxage=300\b/.test(kept) && /stale-while-revalidate/.test(kept))),
+    `a visitor's list is kept by the CDN, not by a browser (${kept})`);
   if (!/127\.0\.0\.1|localhost/.test(base)) {
     const same = `/api/share?op=list&page=1&kind=castle&sort=views&cdn=${rand}`;
     await call(same, { cached: true });
@@ -757,8 +758,14 @@ async function theDirectory(tokenA) {
   check(r.status === 200 && r.headers.get("content-type") === "image/png" && r.bytes.equals(Buffer.from(PICTURE, "base64")),
     `a model published with no cut-out: its picture in its place (${r.status})`);
   r = await call(`/m/${madeId}`);
-  check(r.text.includes(`<img src="/m/${madeId}.cutout.png"`) && r.text.includes(`<meta property="og:image" content="${base}/m/${madeId}.png">`),
-    "its page shows the cut-out; a link's preview keeps the picture");
+  // As a WebP at the screen's size (pagecache, api/_cutout.js): 600 and 1200 wide, of this upload (at=).
+  const sized = new RegExp(`<img src="/m/${madeId}[.]cutout[.]webp[?]w=1200&amp;at=[0-9a-z]+" srcset="/m/${madeId}[.]cutout[.]webp[?]w=600&amp;at=[0-9a-z]+ 600w, `);
+  check(sized.test(r.text) && r.text.includes(`<meta property="og:image" content="${base}/m/${madeId}.png">`),
+    "its page shows the cut-out, at the screen's size; a link's preview keeps the picture");
+  const at = /cutout[.]webp[?]w=1200&amp;at=([0-9a-z]+)/.exec(r.text)?.[1] || "";
+  const webp = await call(`/m/${madeId}.cutout.webp?w=1200&at=${at}`);
+  check(webp.status === 200 && ["image/webp", "image/png"].includes(webp.headers.get("content-type")),
+    `its picture at the screen's size: ${webp.status} ${webp.headers.get("content-type")}, ${webp.bytes?.length} bytes`);
   r = await call("/api/share", { method: "POST", token: tokenF, body: { id: madeId, name: "Probe Made By Hand", model: SMALL,
     image: PICTURE } });
   const after = await call(`/m/${madeId}.cutout.png`);
@@ -915,7 +922,8 @@ async function theDirectory(tokenA) {
     && !page.includes("0 views") && page.includes(">1 remix<"),
     "its steps and counts: 3 steps as its booklet numbers them, its tower built on the side said apart, no views said, 1 remix");
   check(page.includes(`href="/m/${remix}"`) && page.includes("Probe Gate Remix"), "what was remixed from it, a card linking its page");
-  check(page.includes('<link rel="stylesheet" href="/site.css">') && page.includes('class="site-head"')
+  // Its name says its bytes on a deployment (api/_directory.js STYLES), plain here.
+  check(/<link rel="stylesheet" href="\/site(?:[.][0-9a-f]{10})?[.]css">/.test(page) && page.includes('class="site-head"')
     && page.includes('class="site-foot"') && /LEGO® is a trademark of the LEGO Group/.test(page),
     "a page of the site: its stylesheet, header and footer, with the notice");
   check(page.includes(`<link rel="canonical" href="${base}/m/${gate}">`) && page.includes("og:description")

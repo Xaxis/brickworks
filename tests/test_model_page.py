@@ -174,7 +174,11 @@ def test_the_strip_leads_with_the_published_picture_then_the_owners_photos_then_
     # The picture with nothing behind the model, on the theme's own ground
     # (docs/SOCIAL.md U15); in the strip, whose frames are four to three,
     # the cards' picture, which is too.
-    assert re.search(r'<a class="picture" [^>]*>.*?<img src="/m/DesignAbc1.cutout.png"', tower, flags=re.S)
+    # At the screen's size (pagecache, api/_cutout.js): a WebP 600 or 1200
+    # wide, of this upload (at=).
+    assert re.search(r'<a class="picture" [^>]*>.*?<img src="/m/DesignAbc1.cutout.webp\?w=1200&amp;at=[0-9a-z]+" '
+                     r'srcset="/m/DesignAbc1.cutout.webp\?w=600&amp;at=[0-9a-z]+ 600w, '
+                     r'/m/DesignAbc1.cutout.webp\?w=1200&amp;at=[0-9a-z]+ 1200w"', tower, flags=re.S)
     assert re.search(r'<a class="thumb" href="/m/DesignAbc1.cutout.png" '
                      r'data-picture="/m/DesignAbc1.cutout.png"[^>]*><img src="/m/DesignAbc1.webp\?v=[a-z0-9]+"', tower)
     # And in Built by people, the same order.

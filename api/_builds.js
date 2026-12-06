@@ -38,6 +38,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { sweepHeld } from "./_cron.js";
 import { db, orUnknown, reach } from "./_db.js";
 import { cardSize, photoUrls } from "./_card.js";
+import { PAGE_TAGS, forgetPages } from "./_directory.js";
 import { cardPhoto, cleanPhoto, jpegSize, MAX_PHOTO_BYTES, PhotoTrouble, TYPES } from "./_photo.js";
 
 export const UPLOADS = "build-photo-uploads";
@@ -453,6 +454,8 @@ export async function hidePhoto(account, id, on) {
   const models = await db(`shared_models?id=eq.${row.model}&select=owner`);
   if (models[0]?.owner !== account) throw new BuildRefusal("only the model's owner hides a photo on it", 403);
   await db(`build_photos?id=eq.${id}`, { method: "PATCH", body: { hidden_at: on ? new Date().toISOString() : null } });
+  // The model's page as the CDN kept it, with or without it, gone now.
+  await forgetPages([PAGE_TAGS.model(row.model)]);
   return { id, hidden: on };
 }
 
@@ -467,6 +470,8 @@ export async function removePhoto(id, why) {
       body: { removed_at: new Date().toISOString(), removed_why: why || "Taken out by Brickworks" } });
   }
   await deleteFiles(PHOTOS, [photoName(id), cardName(id)]);
+  // And its model's page as the CDN kept it, with the photo on it.
+  await forgetPages([PAGE_TAGS.model(row.model)]);
   const reports = await db(`report_photos?photo=eq.${id}&select=report`);
   const ids = reports.map((one) => one.report);
   if (ids.length) {

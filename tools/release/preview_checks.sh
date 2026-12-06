@@ -115,6 +115,10 @@ declare -A CMD=(
   [firstminute]="tools/web/firstminute_flow.mjs --url=$P --out=$S/${TAG}_firstminute"
   [sethub]="tools/web/sethub_flow.mjs --url=$P --out=$S/${TAG}_sethub"
   [studiostart]="tools/web/studiostart_flow.mjs --url=$P --out=$S/${TAG}_studiostart"
+  # A return visit (startcut, APP_UX13 returnvisit): Continue's newest tile, a model of parts the build does
+  # not carry kept from another device, shows the whole model the first time it shows anything, five
+  # visits at 1280 and at 390, and no "Lambda capture ... was freed"; a throwaway account, deleted after.
+  [returnvisit]="tools/web/returnvisit_flow.mjs --url=$P --out=$S/${TAG}_returnvisit"
   # Work in progress (buildlog, supabase/wip.sql): Share progress in the app
   # puts the model in a follower's feed and its Talk thread within 60 s, and
   # publishing it as finished ends it. Two throwaway accounts, deleted after.
@@ -366,6 +370,11 @@ declare -A CMD=(
   # 2026-11-08).
   [progress]="tools/web/progress_check.mjs --url=$P/app"
   [share_probe]="tools/web/share_probe.mjs --url=$P"
+  # What the CDN keeps (pagecache): nothing asked with a session or shared
+  # by link only; a model taken down or gone with its account never given
+  # from it again, at once and after its five minutes; the like and counts
+  # as they are for whoever looks. By name only: it waits those minutes.
+  [pagecache]="tools/web/pagecache_probe.mjs --url=$P --out=$S/${TAG}_pagecache"
   [site]="tools/web/site_check.mjs --url=$P"
   # The documentation at /docs (tools/docs_site.py): every page answers with
   # its own title, every link and #fragment on it resolves, light and dark
@@ -555,6 +564,14 @@ declare -A CMD=(
   # the terms, Report a bug its dialog, the homepage's Sign up and join and
   # /beta's hub. Reads only.
   [betahome]="tools/web/betahome_flow.mjs --url=$P --out=$S/${TAG}_betahome"
+  # One name and one yellow button for the studio (onecta, 2026-12-06): on
+  # the home, the gallery, Talk, the docs and the German home, at 390 and
+  # 1280 in both themes, signed out, no screen shows two yellow buttons,
+  # the header's way in says Open the studio in the page's language and no
+  # link names the studio another way. A model's page and a profile are the
+  # stand-in's alone (local), as is the beta bar's place (previews have
+  # the beta off). Reads only.
+  [primary]="tools/web/primary_flow.mjs --url=$P --out=$S/${TAG}_primary"
   # local only: betajoin_flow.mjs. Joining the beta as a step of signing
   # up (the welcome, Settings' Beta row, the owner's list) needs
   # supabase/beta_join.sql, which no preview has until the lead applies it,

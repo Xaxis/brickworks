@@ -21,11 +21,14 @@ And the documentation at /docs is made from docs-site/ (tools/docs_site.py).
 
     tools/site.py --changelog=CODE   the changelog page in CODE's language
     tools/site.py --whats-new        changelog.json
+    tools/site.py --style-names      the stylesheets' names as served, by their bytes
+    tools/site.py --module-graph     each script and the modules it imports, all the way down
 """
 
 from __future__ import annotations
 
 import datetime
+import hashlib
 import html
 import json
 import re
@@ -208,6 +211,90 @@ def whats_new() -> str:
     return json.dumps({"releases": newest}, ensure_ascii=False, indent=1) + "\n"
 
 
+# The stylesheets every page waits on before it paints (pagecache,
+# 2026-12-05): served under names that say their bytes, so a browser keeps
+# them a year (tools/deploy.sh) and asks again only when they change. As
+# /site.css and /directory.css they were asked again on every visit
+# (max-age=0), each a round trip before the first paint.
+STYLESHEETS = ("site", "directory")
+
+
+def style_names() -> dict[str, str]:
+    """{"site": "/site.<10 hex>.css", ...}: each stylesheet's name as a
+    deployment serves it, from its bytes. api/_directory.js STYLES reads
+    the same, written beside each function (tools/package_api.sh)."""
+    names = {}
+    for stem in STYLESHEETS:
+        digest = hashlib.sha256((WEB / f"{stem}.css").read_bytes()).hexdigest()[:10]
+        names[stem] = f"/{stem}.{digest}.css"
+    return names
+
+
+def hashed_names(out: Path) -> int:
+    """Each stylesheet copied under its hashed name in [out], and every page
+    there (and the service worker, which keeps what the offline page is
+    drawn with) naming it so: how many files were changed. The plain names
+    stay, for a page kept from before."""
+    names = style_names()
+    for stem, served in names.items():
+        shutil.copyfile(out / f"{stem}.css", out / served.lstrip("/"))
+    changed = 0
+    for page in sorted([*out.rglob("*.html"), out / "sw.js"]):
+        if not page.is_file():
+            continue
+        text = page.read_text(encoding="utf-8")
+        made = text
+        for stem, served in names.items():
+            made = made.replace(f'href="/{stem}.css"', f'href="{served}"')
+            if page.name == "sw.js":
+                made = made.replace(f'"/{stem}.css"', f'"{served}"')
+        if made != text:
+            page.write_text(made, encoding="utf-8")
+            changed += 1
+    return changed
+
+
+# A module's static imports (import ... from "/x.js", export ... from
+# "./x.js"); import() is left out: it loads on use.
+IMPORTS = re.compile(r"""(?:^|[;\n}])\s*(?:import|export)\s+(?:[^'"()]*?\s+from\s+)?["'](\.?/[\w./-]+\.js)["']""")
+
+
+def module_graph() -> dict[str, list[str]]:
+    """{"/model-page.js": ["/account.js", "/card.js", ...], ...}: each
+    script of web/ by its address, and every module it imports statically,
+    all the way down (pagecache, 2026-12-05): what a first visit's scripts
+    load (tests/test_pagecache.py holds the sign-in's dialogs out of it).
+    Named as modulepreload on every page, the chain cost each page 150-215 ms
+    of LCP on a phone's slow 4G and won none back (an A/B on one preview,
+    2026-12-06: the preloads took the bandwidth the stylesheet and the main
+    picture wanted), so no page names it."""
+    direct: dict[str, list[str]] = {}
+    for script in sorted(WEB.rglob("*.js")):
+        rel = script.relative_to(WEB)
+        if any(part.startswith(("_", ".")) for part in rel.parts):
+            continue
+        at = "/" + rel.as_posix()
+        base = at.rsplit("/", 1)[0]
+        found = []
+        for name in IMPORTS.findall(script.read_text(encoding="utf-8", errors="ignore")):
+            target = f"{base}/{name[2:]}" if name.startswith("./") else name
+            if (WEB / target.lstrip("/")).is_file() and target not in found:
+                found.append(target)
+        direct[at] = found
+    graph = {}
+    for at in direct:
+        seen: list[str] = []
+        todo = list(direct[at])
+        while todo:
+            one = todo.pop(0)
+            if one in seen or one == at:
+                continue
+            seen.append(one)
+            todo.extend(direct.get(one, []))
+        graph[at] = seen
+    return graph
+
+
 def build(out: Path) -> int:
     out.mkdir(parents=True, exist_ok=True)
     (out / "changelog.json").write_text(whats_new(), encoding="utf-8")
@@ -225,12 +312,20 @@ def build(out: Path) -> int:
         else:
             shutil.copyfile(item, target)
         count += 1
-    return count + docs_site.build(out)
+    count += docs_site.build(out)
+    hashed_names(out)
+    return count + len(STYLESHEETS)
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--whats-new"]:
         sys.stdout.write(whats_new())
+        sys.exit(0)
+    if sys.argv[1:] == ["--style-names"]:
+        sys.stdout.write(json.dumps(style_names()) + "\n")
+        sys.exit(0)
+    if sys.argv[1:] == ["--module-graph"]:
+        sys.stdout.write(json.dumps(module_graph()) + "\n")
         sys.exit(0)
     if len(sys.argv) == 2 and sys.argv[1].startswith("--changelog="):
         sys.stdout.write(changelog_page(sys.argv[1].split("=", 1)[1]))

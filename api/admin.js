@@ -241,7 +241,7 @@
 import { noted } from "./_noted.js";
 import { AuthError, authConfigured, bearer, isMaster, standingOf, verify } from "./_auth.js";
 import { db, reach } from "./_db.js";
-import { modelHash } from "./_directory.js";
+import { PAGE_TAGS, forgetPages, modelHash } from "./_directory.js";
 import { heldFromFeaturing, heldSaid } from "./_showcase.js";
 import { BuildRefusal, photoFileForAdmin, photosReported, removePhoto } from "./_builds.js";
 import { AvatarRefusal, removeAvatar } from "./_avatars.js";
@@ -593,6 +593,9 @@ async function unlist(request, response) {
   if (!Array.isArray(rows) || rows.length === 0) return response.status(404).json({ error: "no model at that link" });
   const file = await barFile(id);
   await settleModel(`model=eq.${id}`, "taken_out");
+  // Its page and the gallery's lists as the CDN kept them, gone now: the
+  // page is drawn again kept nowhere (api/share.js), the lists without it.
+  await forgetPages([PAGE_TAGS.model(id), PAGE_TAGS.gallery]);
   return response.status(200).json({ id, listed: false, barred: true, file_barred: file });
 }
 
@@ -622,6 +625,9 @@ async function bar(request, response) {
   }
   const person = await db(`people?account=eq.${account}&select=handle`);
   if (person.length) await settle(`handle=eq.${person[0].handle}`, "account_barred");
+  // Everything of the account's the CDN kept (its models' pages, its
+  // profile), and the lists and Talk pages it was on, gone now.
+  await forgetPages([PAGE_TAGS.account(account), PAGE_TAGS.gallery, PAGE_TAGS.talk]);
   return response.status(200).json({ account, barred: true, unlisted: listed.length, files_barred: files });
 }
 
@@ -645,6 +651,7 @@ async function unbarModel(request, response) {
     prefer: "return=representation" });
   if (!Array.isArray(rows) || rows.length === 0) return response.status(404).json({ error: "no model at that link" });
   await db(`barred_models?model=eq.${id}`, { method: "DELETE" });
+  await forgetPages([PAGE_TAGS.model(id)]);
   const out = await db(`barred_accounts?account=eq.${rows[0].owner}&select=account`);
   return response.status(200).json({ id, barred: false, account_out: out.length > 0 });
 }

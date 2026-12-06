@@ -10,6 +10,7 @@
 // Who may ask is the caller's to check: here is only what is done.
 
 import { db, reach } from "./_db.js";
+import { PAGE_TAGS, forgetPages } from "./_directory.js";
 
 const SUPPORT = "support@atypic.ai";
 // Admission did not erase the account: one that pays, and any other.
@@ -178,6 +179,10 @@ export async function erase(account) {
     } catch (trouble) {
       console.error(`account: analytics left for the cron: ${String(trouble?.message || trouble).slice(0, 120)}`);
     }
+    // Its pages out of the CDN now (api/_directory.js forgetPages): its
+    // models', its profile, and the lists and Talk pages it was on, not
+    // when the copies the CDN kept run out.
+    await forgetPages([PAGE_TAGS.account(account), PAGE_TAGS.gallery, PAGE_TAGS.talk]);
     return { status: 200, body: { deleted: true, photos: photos.length, avatars: avatars.length, feedback,
       ...(kept ? { orangecheck: { kept: true, said: kept } } : {}), ...(ended ? { plan: { ended } } : {}) } };
   } catch (trouble) {

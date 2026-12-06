@@ -119,8 +119,10 @@ def test_a_pool_is_read_only_for_the_one_asking() -> None:
     assert "claims = await verify(bearer(request), request);" in share
     assert not re.search(r"asked\.pool = [^m]", share)
     # And an answer with anybody's own shares in it is never kept by the CDN.
-    assert 'said.tests || mine ? TESTS_CACHE : SHARED_CACHE' in share
-    assert 'tests || mine ? TESTS_CACHE : SHARED_CACHE' in share
+    # (A signed-out list is kept as the pages are, PAGE_KEPT, pagecache.)
+    # Nor one asked with a session at all (keptFor: private, no-store).
+    assert 'said.tests || mine ? TESTS_CACHE : keptFor(request, PAGE_KEPT)' in share
+    assert '  response.setHeader("Cache-Control", tests || mine ? TESTS_CACHE : keptFor(request, PAGE_KEPT));' in share
 
 
 def test_nobody_reads_the_new_tables_directly() -> None:

@@ -35,6 +35,7 @@ import { decodePicture, encodeJpeg, PhotoTrouble, QUALITY, resample, upright } f
 import { deleteFiles, getFile, newPhotoId, putFile } from "./_builds.js";
 import { pictureAt } from "./_faces.js";
 import { minifigShape } from "./_card.js";
+import { PAGE_TAGS, forgetPages } from "./_directory.js";
 import { figureShape } from "./_minifig_parts.js";
 
 /// What a minifigure made in the maker was made of, either version: the
@@ -193,6 +194,9 @@ export async function removeAvatar(account, why) {
       body: { removed_at: new Date().toISOString(), removed_why: why || "Taken out by Brickworks" } });
   }
   await deleteFiles(AVATARS, [`${row.id}.jpg`]);
+  // Its profile and its models' pages as the CDN kept them, with the
+  // picture on them, gone now.
+  await forgetPages([PAGE_TAGS.account(account)]);
   const person = (await db(`people?account=eq.${account}&select=handle`))[0];
   let reports = 0;
   if (person) {

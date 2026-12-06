@@ -64,11 +64,11 @@ ui:more like this and the stack in simple
 
 A model you open or build in Full opens whole in Simple. Simple leaves some parts exactly as they are: parts inside a sub-assembly, locked parts, parts turned at an angle or tilted, bendy parts such as hoses, and a minifigure's parts. It says how many there are, and again if you tap one. Switch to **Full** to change them.
 
-Simple builds its own way: every part goes on the studs, upright, a quarter turn at a time. Full's snap, turn step and tool are back as they were when you switch back, and so is the sub-assembly you were inside, if you selected nothing in Simple. The view is back where Full had it, unless you turned it in Simple: then it stays as you turned it.
+Simple builds its own way: every part goes on the studs, upright, a quarter turn at a time. Full's snap, turn step and tool are back as they were when you switch back, and so is the sub-assembly you were inside, if you selected nothing in Simple. The view is back where Full had it, unless you turned it in Simple.
 
 Simple shows the whole model: parts hidden in Full are shown, and the cut-away, x-ray, exploded view, Stress and Stud directions are set aside, so a brick you put down always stands on something you can see. Back in Full, each is as you left it. If Full's timeline was on a step, the parts you put down in Simple go into that step.
 
-A set's version, or any model with someone else's steps, keeps its steps in Simple, opening on the last step, the whole model. A part you put down goes into the step showing, and **Done** puts the steps away.
+A set's version, or any model with someone else's steps, keeps its steps in Simple, opening at step 1, or at the step you left it at. A part you put down goes into the step showing, and **Done** puts the steps away.
 
 <!-- covers
 ui:simple mode

@@ -93,6 +93,11 @@ export function wireComposer(form, {
   // No maxlength: a paste over it would be cut without a word. What is
   // left shows near the end, and over it the reason Post waits.
   const measure = () => {
+    // Post is the yellow once there are words to post (onecta, 2026-12-06):
+    // an empty box's Post is a secondary button, so the page's own primary
+    // (a model's Build it beside its comments) stays the screen's one yellow
+    // (site.css "One yellow a screen").
+    form.toggleAttribute("data-words", Boolean(field.value.trim()));
     if (!count || !left) return;
     const n = length(field.value);
     left.textContent = n > most ? overSaid(n) : n > most - 100 ? say("{n} characters left", { n: number(most - n) }) : "";

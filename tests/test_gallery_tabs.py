@@ -114,7 +114,8 @@ def test_following_is_the_asker_s_own() -> None:
     assert "if (asked.following) asked.following = mine.account;" in SHARE
     assert not re.search(r"asked\.following = [^m]", SHARE)
     assert 'signedIn: Boolean(mine)' in SHARE
-    assert "said.tests || mine ? TESTS_CACHE : SHARED_CACHE" in SHARE
+    # A signed-out list kept as the pages are (PAGE_KEPT, pagecache).
+    assert "said.tests || mine ? TESTS_CACHE : keptFor(request, PAGE_KEPT)" in SHARE
 
 
 def test_before_the_file_the_list_answers_as_before() -> None:

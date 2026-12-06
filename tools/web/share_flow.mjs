@@ -131,6 +131,14 @@ function press(page, name, seconds = 60) {
   return clickStill(page, name, { seconds, after: 400 });
 }
 
+/// More options pressed when [name] is behind it: Full's Share keeps who
+/// made it, the words about it, the link's Open and Unpublish there
+/// (sharefull, APP_UX13 unit 3), as Simple's does.
+async function opened(page, name) {
+  const named = await controls(page);
+  if (!named[name] && named.share_more) await press(page, "share_more");
+}
+
 async function type(page, name, text) {
   await press(page, name);
   await page.keyboard.press("Control+A");
@@ -228,6 +236,7 @@ try {
   }, `the ${field} typed`, 45, [field, want]).catch(() => ({}));
   await type(ownerPage, "share_name", NAME);
   await shown("name", NAME);
+  await opened(ownerPage, "share_credit");
   await press(ownerPage, "share_credit");
   // Ticked, it offers the profile's name, and with none (this owner has
   // none), nothing: never a name made from the address, as it offered
@@ -595,6 +604,7 @@ try {
   check("and the link still works", (await fetchText(link)).status === 200);
 
   console.log("the owner takes it down");
+  await opened(ownerPage, "share_unpublish");
   await press(ownerPage, "share_unpublish");
   const down = await until(ownerPage, () => {
     const p = (window.brickworksShare || {}).panel || {};

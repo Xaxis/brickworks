@@ -52,6 +52,11 @@ if ! node tools/web/part_facts.mjs "$facts/_part_facts.json" "${tables[@]}" | se
   echo "deploy FAILED: no part facts for the functions (tools/web/part_facts.mjs)"; exit 1
 fi
 
+# The site's stylesheets as the deployment names them, by their bytes
+# (tools/site.py style_names, which writes the pages naming them): the
+# pages a function makes name them so too (api/_directory.js STYLES).
+styles=$(python3 tools/site.py --style-names) || { echo "deploy FAILED: no stylesheet names (tools/site.py --style-names)"; exit 1; }
+
 packed=()
 for handler in api/*.js; do
   [ -f "$handler" ] || continue
@@ -66,6 +71,7 @@ for handler in api/*.js; do
     [ -f "$shared" ] && cp "$shared" "$fn/"
   done
   cp "$facts/_part_facts.json" "$fn/_part_facts.json"
+  printf '%s\n' "$styles" > "$fn/_styles.json"
   # The one model card (web/card.js), which api/_card.js passes through in
   # a checkout: here the file itself, so a function needs no web/.
   cp web/card.js "$fn/_card.js"
