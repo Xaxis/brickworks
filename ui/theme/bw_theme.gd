@@ -114,18 +114,20 @@ class Warmer extends Control:
 	const SCENES: Array[String] = ["res://ui/components/bw_dialog.tscn", "res://ui/components/bw_sheet.tscn",
 		"res://ui/components/bw_popover.tscn", "res://ui/components/bw_toast.tscn"]
 
-	## Glyphs made a frame: each costs some 3 to 4.5 ms (a distance field at
-	## 48 units; four took 17.6 ms), and all of one weight in one frame took
-	## 324 ms. Three keep a step inside a 16 ms frame.
-	const PER_FRAME := 3
+	## The time a frame gives it, in microseconds. A glyph costs 3 to 10 ms
+	## (a distance field at 48 units; the box's load decides): all of one
+	## weight in a frame took 324 ms, and three at a time 10 to 30 ms. So it
+	## makes glyphs one by one while its frame's time lasts, never more than
+	## one past it.
+	const BUDGET_US := 5000
 
 	## Its slowest step, what it was and how long it took: what a check
 	## reads to say where a long frame came from.
 	static var slowest: Dictionary = {"ms": 0.0, "what": ""}
 
 	var _step: int = 0
-	var _font: Font
-	var _chunk: String = ""
+	var _weight: int = 0
+	var _glyph: int = 0
 
 	func _ready() -> void:
 		top_level = true
@@ -134,8 +136,6 @@ class Warmer extends Control:
 		size = Vector2(4000.0, 64.0)
 
 	func _process(_delta: float) -> void:
-		var weights: Array = BwTokens.WEIGHT.keys()
-		var chunks: int = ceili(GLYPHS.length() / float(PER_FRAME))
 		var began: int = Time.get_ticks_usec()
 		if _step == 0:
 			theme = BwTheme.theme()
@@ -143,21 +143,27 @@ class Warmer extends Control:
 		elif _step <= SCENES.size():
 			BwDialog.scene(SCENES[_step - 1])
 			_timed(began, SCENES[_step - 1].get_file())
-		elif _step <= SCENES.size() + weights.size() * chunks:
-			var at: int = _step - SCENES.size() - 1
-			_font = theme.get_font(&"font", {"text": &"Label", "medium": &"PrimaryButton",
-				"strong": &"DialogTitle"}[weights[at / chunks]])
-			_chunk = GLYPHS.substr((at % chunks) * PER_FRAME, PER_FRAME)
+		elif _weight < BwTokens.WEIGHT.size():
 			queue_redraw()
 		else:
 			queue_free()
 		_step += 1
 
 	func _draw() -> void:
-		if _font != null and not _chunk.is_empty():
-			var began: int = Time.get_ticks_usec()
-			draw_string(_font, Vector2(0.0, 32.0), _chunk, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
-			_timed(began, "glyphs \"%s\"" % _chunk)
+		if _step <= SCENES.size() or _weight >= BwTokens.WEIGHT.size():
+			return
+		var began: int = Time.get_ticks_usec()
+		var made: String = ""
+		while _weight < BwTokens.WEIGHT.size() and Time.get_ticks_usec() - began < BUDGET_US:
+			var font: Font = theme.get_font(&"font", [&"Label", &"PrimaryButton", &"DialogTitle"][_weight])
+			var glyph: String = GLYPHS[_glyph]
+			draw_string(font, Vector2(16.0 * _glyph, 32.0), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+			made += glyph
+			_glyph += 1
+			if _glyph >= GLYPHS.length():
+				_glyph = 0
+				_weight += 1
+		_timed(began, "glyphs \"%s\"" % made)
 
 	static func _timed(began: int, what: String) -> void:
 		var ms: float = (Time.get_ticks_usec() - began) / 1000.0
