@@ -721,7 +721,7 @@ func _make_dialog() -> void:
 	column.add_child(wide)
 
 	# Opacity: a slider and its figure, side by side under one label.
-	var see_through: BwField = BwField.number("Opacity, %", 0, 100, 1)
+	var see_through: BwField = BwField.number("Opacity", 0, 100, 1)
 	_opacity = _spin(see_through.control as SpinBox, "Opacity, percent")
 	_opacity.custom_minimum_size = Vector2(80, 0)
 	_opacity.size_flags_horizontal = Control.SIZE_SHRINK_END
