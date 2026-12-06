@@ -63,6 +63,8 @@ const ICONS: Dictionary = {"rotate_held": "rotate", "colour": "paint", "copy": "
 
 ## Colours on the Colour ring, at most: the eighth way is every colour.
 const COLOURS := 7
+## The most parts a colour lit on the ring is shown on as it would be painted.
+const PREVIEW_MOST := 300
 ## Colours chosen from the ring, the newest first, for the ring's own
 ## first places (kept while the app runs).
 static var recent_colours: Array[int] = []
@@ -240,7 +242,9 @@ func refuse(id: String) -> void:
 ## be painted: the picture only (BrickWorld.set_painted), the model, its
 ## history and its count untouched. Any other id ends it.
 func preview(id: String) -> void:
-	if not id.begins_with("colour:"):
+	# Past PREVIEW_MOST parts the batches to draw again would hold a frame
+	# (Ctrl-A on Orthanc's 10,105): the colour's name under the ring says it.
+	if not id.begins_with("colour:") or shell.builder.selection.size() > PREVIEW_MOST:
 		end_preview()
 		return
 	var world: BrickWorld = shell.world

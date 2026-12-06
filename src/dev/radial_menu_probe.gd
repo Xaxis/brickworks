@@ -528,6 +528,36 @@ func _cancels() -> void:
 	_check("out to Delete (lit: %s) and back to the hole: nothing done, %d parts, no menu" % [lit, after["parts"]],
 		lit == "delete" and after["bytes"] == start["bytes"] and not after["menu"] and not _ring.is_open())
 	await _close_extras()
+	# A colour shown on the part as the pointer passes it, and Escape: the
+	# part drawn in its own colour again, the model and its history as they
+	# were.
+	await _fresh()
+	start = _result()
+	var depth: int = _builder.history_depth()
+	at = _point_of(_part)
+	await _move(at, 0)
+	await _frames(3)
+	await _button(MOUSE_BUTTON_RIGHT, true, at)
+	await _until(func() -> bool: return _ring.is_shown(), 120)
+	await _glide(at, _ring.item_point(">colour"), MOUSE_BUTTON_MASK_RIGHT)
+	await _until(func() -> bool: return int(_ring.state()["depth"]) >= 1, 90)
+	var swatch: Dictionary = {}
+	for item: Dictionary in _ring.state()["items"]:
+		if str(item["id"]).begins_with("colour:") and swatch.is_empty():
+			swatch = item
+	if not swatch.is_empty():
+		await _glide(_ring.item_point(">colour"), swatch["at"], MOUSE_BUTTON_MASK_RIGHT)
+	await _frames(4)
+	var shown: Dictionary = _world.painted_ids().duplicate()
+	await _key(KEY_ESCAPE)
+	await _button(MOUSE_BUTTON_RIGHT, false, at)
+	await _settle_after()
+	after = _result()
+	_check("a colour lit is shown on the part (%s), and Escape puts it back: drawn as it was (%d shown), the model and its %d steps as they were" % [
+		swatch.get("id", "none"), _world.painted_ids().size(), depth],
+		shown.has(_part) and _world.painted_ids().is_empty() and after["bytes"] == start["bytes"]
+		and _builder.history_depth() == depth and not after["menu"])
+	await _close_extras()
 
 
 # -- keys --------------------------------------------------------------------------
