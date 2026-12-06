@@ -953,6 +953,12 @@
 					"tip": "Every part tinted by how near its weakest joint is to letting go: red past its studs' working load, amber within twice it"
 				},
 				{
+					"name": "weak_joints",
+					"words": "Weak joints",
+					"key": "",
+					"tip": "Tint the parts on a joint that is weak right now, warm, as you build: amber within twice the studs' working load, red past it"
+				},
+				{
 					"name": "stud_map",
 					"words": "Stud directions",
 					"key": "",
@@ -1982,6 +1988,7 @@
 		"cut_shrink": "",
 		"xray": "I",
 		"stress": "",
+		"weak_joints": "",
 		"stud_map": "",
 		"joint_marks": "",
 		"turn_left": "shift-Q",
