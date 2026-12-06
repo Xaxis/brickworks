@@ -142,9 +142,13 @@ func holder_of(name: String) -> String:
 	var called: String = name.strip_edges()
 	if called.is_empty() or _keys.is_empty():
 		return ""
-	if compared_as.is_valid():
-		called = str(compared_as.call(called))
-	return str(_keys.get(NameKey.of(called), ""))
+	# As typed first: what a model's name is compared as (its file's name)
+	# drops a combining mark, so "Café" typed with "e" + U+0301 compared as
+	# "Cafe", free beside a saved "Café" that reads the same in File › Open.
+	var as_typed: String = str(_keys.get(NameKey.of(called), ""))
+	if not as_typed.is_empty() or not compared_as.is_valid():
+		return as_typed
+	return str(_keys.get(NameKey.of(str(compared_as.call(called))), ""))
 
 
 ## The question for a model's name (Save, Save as, Rename a saved model):

@@ -171,6 +171,7 @@ sculpt
 tested_models
 unsaved_open
 save_name    # Save asks a new model's name, never over a saved one (cloud214)
+questions:--case=asks   # the one name question (questions unit): Save, Save as, Rename a saved model, a sub-assembly's, a palette entry's and a render preset's names each say a taken name (other letters' case, the other Unicode form of "Café", by NameKey) under the field as it is typed, Save off before any press, the free name offered and taken; Return only when the name will do; Escape saves nothing; one primary a question; Clear, Delete and Don't save in the danger role. --case=bytes --bytes-out=DIR (20 saves through the questions, every file's sha256) beside a checkout from before, by hand
 door
 known_fits
 gear_mesh
