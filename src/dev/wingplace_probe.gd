@@ -10,6 +10,8 @@
 ## scene, as assembly_probe's.
 extends SceneTree
 
+const NameAnswer := preload("res://src/dev/name_answer.gd")
+
 var _failures: int = 0
 var _main: Node
 var _world: BrickWorld
@@ -123,9 +125,8 @@ func _make_plane() -> void:
 		return b.transform.origin.x < -50.0).map(func(b: BrickWorld.Brick) -> int: return b.id)
 	_select_only(wing)
 	await _key(KEY_G, true)
-	_verbs._name_field.text = "Wing"
-	_verbs._naming.hide()
-	_verbs._naming.confirmed.emit()
+	var said: String = await NameAnswer.answer(_verbs, "Wing")
+	_check("Ctrl-G's question takes Wing (%s)" % said, said.is_empty())
 	await _frames(3)
 	_check("the three wing parts are the sub-assembly Wing",
 		wing.all(func(b: int) -> bool: return Assemblies.path_of(_world.get_brick(b)) == "Wing#1"))
@@ -200,9 +201,8 @@ func _beside() -> void:
 	await _frames(30)
 	_select_only(_model().map(func(b: BrickWorld.Brick) -> int: return b.id))
 	await _key(KEY_G, true)
-	_verbs._name_field.text = "Wing"
-	_verbs._naming.hide()
-	_verbs._naming.confirmed.emit()
+	var said: String = await NameAnswer.answer(_verbs, "Wing")
+	_check("Ctrl-G's question takes Wing (%s)" % said, said.is_empty())
 	await _frames(3)
 	_select_only(Array(_tree.ids_under("Wing#1")))
 	await _key(KEY_D, true)

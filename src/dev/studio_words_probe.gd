@@ -20,6 +20,7 @@
 ##   ... -- --words-to=FILE   each language's lines read, as lang<TAB>english<TAB>drawn
 extends SceneTree
 
+const NameAnswer := preload("res://src/dev/name_answer.gd")
 const LANGUAGES: Array[String] = ["en", "de", "fr", "es"]
 ## Brands and names drawn as they are in every language.
 const BRANDS: Array[String] = ["Brickworks", "Claude", "Claude Code", "BrickLink", "Rebrickable", "LDraw",
@@ -123,9 +124,8 @@ func _run() -> void:
 	await _frames(3)
 	_select_only([_world.bricks()[1].id, _world.bricks()[2].id])
 	await _key(KEY_G, true)
-	_verbs._name_field.text = "Wing"
-	_verbs._naming.hide()
-	_verbs._naming.confirmed.emit()
+	var said: String = await NameAnswer.answer(_verbs, "Wing")
+	_check("Ctrl-G's question takes Wing (%s)" % said, said.is_empty())
 	await _frames(3)
 	_select_only(Array(_tree.ids_under("Wing#1")))
 	await _key(KEY_D, true)
