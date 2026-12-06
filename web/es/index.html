@@ -189,8 +189,11 @@
 @media (width < 600px) { :root[data-signed="in"] .home-acts { align-items: stretch; } }
 
 /* The feed: its head (signed in, the tabs), then the stream, a column on
-   a phone, two from 700 px, three from 1100 and four from 1560; the
-   studio to try two columns wide where there are two. Signed out, its
+   a phone, two from 700 px, three from 1100 and four from 1560, every post
+   one cell of it, each row as tall as its tallest, so the cards of a row
+   end level (foryougrid; MakerWorld's, Printables' and LEGO Ideas' equal
+   grids). The studio to try is a cell too, its stage the pictures' 4:3, a
+   phone's 4:5. Signed out, its
    head as far under the band's line as the band's foot is over it, as an
    inner page's body is under its head (site.css .page-hero, .page-body). */
 .home-feed { padding: var(--s-7) 0 var(--section); }
@@ -216,10 +219,9 @@
 :root[data-signed="in"] .feed-head { align-items: baseline; }
 :root[data-signed="in"] .feed-head > a { padding: 4px 0; }
 .stream { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); align-items: stretch; }
-@media (width >= 700px) { .stream { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); } .stream > .post.try { grid-column: span 2; } }
+@media (width >= 700px) { .stream { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); } }
 @media (width >= 1100px) { .stream { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (width >= 1560px) { .stream { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.stream > .post.try .post-pic { aspect-ratio: 16 / 9; }
 @media (width < 700px) { .stream > .post.try .post-pic { aspect-ratio: 4 / 5; } }
 .stream[aria-busy="true"] { cursor: progress; }
 .stream-more { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-4); margin: var(--s-6) 0 0; }
