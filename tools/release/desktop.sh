@@ -235,11 +235,13 @@ if [ -n "$ok" ]; then
   a=$!
   step smoke-AppImage python3 tools/release.py smoke "$OUT/$P-linux-x86_64.AppImage" &
   b=$!
-  step smoke-deb python3 tools/release.py smoke "$OUT/$P-linux-amd64.deb" &
-  c=$!
   step smoke-setup.exe python3 tools/release.py smoke "$OUT/$P-windows-x86_64-setup.exe" &
-  d=$!
-  wait $a $b $c $d
+  c=$!
+  wait $a $b $c
+  # The .deb's after them: GNOME's thumbnailer must draw each model in 3 s, and
+  # beside the other three (a path-traced window, Wine installing) it took
+  # 3.3 to 3.7 s where alone it takes 2 (the first nightly, 12-06).
+  step smoke-deb python3 tools/release.py smoke "$OUT/$P-linux-amd64.deb"
   for shot in shots/release-linux.png shots/release-linux-best.png; do
     [ -f "$shot" ] && cp "$shot" "$OUT/"
   done
@@ -256,6 +258,12 @@ failed=$(awk '$2 != 0 { printf "%s%s", sep, $1; sep = ", " }' "$STEPS")
 [ -n "$ok" ] || failed=${failed:-build}
 minutes=$(( ($(date +%s) - STARTED + 30) / 60 ))
 mkdir -p "$OUT"
+# Where the logs will be: a night's go with its build, as its worktree goes.
+logs_at=${LOGS#$REPO/}
+if [ "$KIND" = nightly ]; then
+  kept=$NIGHTLY/$(date -u +%Y%m%d-%H%M)-$SHORT-$VERSION
+  logs_at=${kept#$REPO/}/logs
+fi
 {
   say "Brickworks $VERSION, a $KIND build of $REF = $SHORT${VERSION_COMMIT:+ (version commit $VERSION_COMMIT, local)}, $(date -u +%FT%TZ)"
   say "signing: $signing"
@@ -270,14 +278,13 @@ for f in json.load(open(sys.argv[1]))["files"]:
   if [ -z "$failed" ] && [ ${#missing[@]} -eq 0 ]; then
     say "READY $NAME in $minutes min: every package built, checked and smoked; nothing uploaded"
   else
-    say "NOT READY $NAME after $minutes min: ${failed:-}${failed:+ failed}${missing:+; ${#missing[@]} files missing} (logs in ${LOGS#$REPO/})"
+    say "NOT READY $NAME after $minutes min: ${failed:-}${failed:+ failed}${missing:+; ${#missing[@]} files missing} (logs in $logs_at)"
   fi
 } > "$OUT/summary.txt"
 cat "$OUT/summary.txt"
 verdict=$(tail -n 1 "$OUT/summary.txt")
 
 if [ "$KIND" = nightly ]; then
-  kept=$NIGHTLY/$(date -u +%Y%m%d-%H%M)-$SHORT-$VERSION
   mkdir -p "$kept"
   mv "$OUT"/* "$kept/"
   mkdir -p "$kept/logs"

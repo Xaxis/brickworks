@@ -46,6 +46,13 @@ MODELS = [ROOT / "models" / "car.ldr", ROOT / "tests" / "fixtures" / "steps" / "
           ROOT / "src" / "dev" / "fixtures" / "49311_test.lxf"]
 DRAWN = ("ldr", "mpd", "io")
 MOST_MS = 3000
+# A wall-clock time on a shared machine measures the machine too: a model
+# drawn over MOST_MS is asked again, at most AGAIN more times, and judged by
+# its fastest ask, the one least slowed by other work. A package that is slow
+# is over the bar every time. The first desktop nightly (12-06) drew the same
+# app code's models in 3.1 to 3.6 s at load 40 that desktopship's build had
+# drawn in 1.96 to 2.05 s two hours before.
+AGAIN = 2
 LARGE = 256
 # Parts no library has: a sticker, a number nobody made, a sub-file.
 UNKNOWN = ("1 4 40 -24 0 1 0 0 0 1 0 0 0 1 bl_nosuchsticker.dat\n"
@@ -119,6 +126,18 @@ def ask(env: dict[str, str], out: Path, models: list[Path], trace: Path | None =
         raise SystemExit("the factory said %d of %d: %s" % (len(said), len(models),
                                                            done.stderr[-2000:]))
     return said
+
+
+def fastest(first: int, again) -> list[int]:
+    """Each ask's milliseconds: [first], then [again]() while every ask so
+    far is over MOST_MS, at most AGAIN more; again() is None for no picture."""
+    tries = [first]
+    while min(tries) > MOST_MS and len(tries) <= AGAIN:
+        took = again()
+        if took is None:
+            break
+        tries.append(took)
+    return tries
 
 
 def outside_sandbox(trace: Path, root: Path, model: Path, tools: tuple[str, ...] = ()) -> list[str]:
@@ -256,6 +275,13 @@ def main(argv: list[str]) -> int:
         asked = models + [unknown, nothing]
         said = ask(env, out, asked)
         facts["thumbnails"] = said
+        for at, (model, made) in enumerate(zip(asked, said)):
+            if model != nothing and model.suffix[1:].lower() in DRAWN and made.get("picture"):
+                def again(model: Path = model, folder: Path = work / ("again-%d" % at)) -> int | None:
+                    redo = ask(env, folder, [model])[0]
+                    return redo["ms"] if redo.get("picture") else None
+                made["tries"] = fastest(made["ms"], again)
+                made["ms"] = min(made["tries"])
         for model, made in zip(asked, said):
             ext = model.suffix[1:].lower()
             if model == nothing:
@@ -271,8 +297,11 @@ def main(argv: list[str]) -> int:
                   "%s (%s): drawn by the factory%s" % (model.name, made["mime"],
                                                        "" if made.get("picture") else
                                                        ", no: %s" % made.get("error")))
-            check(made["ms"] <= MOST_MS, "%s: %d ms from asking to the picture (at most %d)"
-                  % (model.name, made["ms"], MOST_MS))
+            tries = made.get("tries", [made["ms"]])
+            check(made["ms"] <= MOST_MS, "%s: %d ms from asking to the picture (at most %d)%s"
+                  % (model.name, made["ms"], MOST_MS, "" if len(tries) == 1 else
+                     ", the fastest of %s ms at load %.0f" % (
+                         ", ".join(str(t) for t in tries), os.getloadavg()[0])))
             check(max(size) == LARGE, "%s: %d x %d px" % (model.name, size[0], size[1]))
             check(made.get("filled", 0) > 0.08 and made.get("alpha"),
                   "%s: the model fills %.0f%% of it, on a clear ground"

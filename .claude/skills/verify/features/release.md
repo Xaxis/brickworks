@@ -121,7 +121,8 @@ that offers each system its own build. The cycle and its cadence are
   from its own `platform_stage` copy with `assets/generated` and
   `assets/ldraw` hard-linked, then `build-part finish`); `sha256sum -c`;
   `release.py latest --write` and `--check`; `manifest --local`;
-  `release.py readback` (`mac_readback`); the four smokes at once; then
+  `release.py readback` (`mac_readback`); the tar.xz, AppImage and setup.exe
+  smokes at once, then the .deb's alone (its thumbnails are timed); then
   `dist/VERSION/summary.txt` ending `READY desk-VERSION` (exit 0) or `NOT
   READY` with the failed steps. No `gh`, push, publish or deploy in it
   (tests/test_release.py). `--sign` needs APPLE_SIGN_P12 and
@@ -710,7 +711,9 @@ python3 tools/release/thumbnail_check.py dist/<version>/Brickworks-<version>-lin
 Proves it when: it ends `thumbnails: PASS`. dpkg installs it into a root of
 its own, and GNOME's own factory draws car.ldr, gatehouse.mpd,
 gatehouse_2025.io and the car with unknown parts at 256 px in 3 s or less
-each; a .lxf is not offered; a file of only unknown parts gets no picture;
+each (a model over 3 s is asked up to twice more and judged by its fastest
+ask, the times listed: `fastest`, AGAIN; at load 40-58 on 12-06 even the
+fastest was 3.3-4.5 s, the box's, not the package's); a .lxf is not offered; a file of only unknown parts gets no picture;
 nothing lands in the home; and, past the sandbox's view, only what the C
 library and the engine look up past the view (input devices under /sys), which
 refused too gives the same picture. On 2026-11-06 a .deb of 0435ace (0.18.0

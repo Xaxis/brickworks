@@ -115,11 +115,17 @@ What `desktop.sh` does, in that worktree, with that commit's own tools:
   --write` signs `latest.json` with both update keys and `latest --check`
   reads it as the app would; `release.py manifest --local` writes the page's
   `releases.json`. All beside the packages, uploaded nowhere.
-- **The smokes, at once, each in its own heavy slot.** The tar.xz in a
+- **The smokes, each in its own heavy slot.** At once: the tar.xz in a
   window (the car drawn, and path-traced Best held to
-  `tools/release/best_car.png`, SSIM 0.98); the AppImage; the .deb, its
-  models double-clicked with gio and drawn by GNOME's thumbnailer; the
-  installer under Wine (`release.py smoke ...-setup.exe` on Linux: installed
+  `tools/release/best_car.png`, SSIM 0.98); the AppImage; and the
+  installer under Wine. Then the .deb on its own, its models double-clicked
+  with gio and drawn by GNOME's thumbnailer within 3 s each: beside the
+  other three its pictures took 3.3 to 3.7 s, and a model over the bar is
+  asked twice more and judged by its fastest ask (`thumbnail_check.py`,
+  AGAIN). At a load of 40 to 58 on 24 cores even the fastest took 3.3 to
+  4.5 s (12-06), where the same app code drew in about 2 s two hours
+  before: that line is the box's, and the quiet hour's nightly judges it.
+  The installer under Wine (`release.py smoke ...-setup.exe` on Linux: installed
   with `/S` into a prefix of its own, Settings > Apps, the four model types,
   the Start menu, `--about`, the car written back, a session placing bricks
   over MCP, then `Uninstall /S` leaving nothing; Wine pinned in TOOLS like
