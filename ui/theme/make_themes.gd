@@ -26,9 +26,11 @@ const FONT := "res://ui/theme/fonts/InterText-%d.ttf"
 func _initialize() -> void:
 	var check: bool = OS.get_cmdline_user_args().has("--check")
 	var failed: int = 0
-	for is_dark: bool in [false, true]:
-		var path: String = BwTheme.DARK_PATH if is_dark else BwTheme.LIGHT_PATH
-		var built: Theme = BwThemeBuilder.build(is_dark, fonts())
+	for which: Array in [[false, false], [true, false], [false, true], [true, true]]:
+		var is_dark: bool = which[0]
+		var is_touch: bool = which[1]
+		var path: String = BwTheme.path(is_dark, is_touch)
+		var built: Theme = BwThemeBuilder.build(is_dark, fonts(), is_touch)
 		if check:
 			var saved: Theme = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as Theme \
 				if ResourceLoader.exists(path) else null
@@ -56,6 +58,13 @@ static func fonts() -> Dictionary:
 		font.base_font = load(FONT % int(BwTokens.WEIGHT[name])) as FontFile
 		font.resource_scene_unique_id = "font_" + name
 		made[name] = font
+	# Emphasis in words at length (RichTextLabel's italics): the words' face
+	# slanted, as Inter's own italic is not shipped.
+	var oblique := FontVariation.new()
+	oblique.base_font = load(FONT % int(BwTokens.WEIGHT["text"])) as FontFile
+	oblique.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(0.2, 1.0), Vector2.ZERO)
+	oblique.resource_scene_unique_id = "font_oblique"
+	made["oblique"] = oblique
 	return made
 
 
@@ -100,7 +109,7 @@ static func _value(item: Variant) -> Variant:
 	if item is FontVariation:
 		var font: FontVariation = item
 		return ["FontVariation", font.base_font.resource_path if font.base_font != null else "",
-			font.variation_opentype]
+			font.variation_opentype, font.variation_transform]
 	if item is Resource:
 		var resource: Resource = item
 		var fields: Array = [resource.get_class()]

@@ -18,7 +18,7 @@ const STATES: Array[String] = ["normal", "hover", "pressed", "focus", "disabled"
 const STATE_WORDS: Dictionary = {"normal": "Rest", "hover": "Hover", "pressed": "Pressed / on",
 	"focus": "Focus", "disabled": "Disabled"}
 const BUTTON_ROLES: Array[String] = ["PrimaryButton", "SecondaryButton", "QuietButton", "DangerButton",
-	"ToolButton", "IconButton", "Chip", "Segmented", "ListRow", "CardButton", "FieldOption"]
+	"ToolButton", "IconButton", "Chip", "Segmented", "ListRow", "CardButton", "FieldOption", "DocTab", "RailButton"]
 
 @export var dark: bool = true
 @export_enum("states", "overlay") var page: String = "states"
@@ -123,6 +123,179 @@ func _states() -> void:
 	column.add_child(_section("Surfaces: card, popover, menu, tooltip, toast, status line, dialog"))
 	column.add_child(_surfaces(narrow))
 
+	column.add_child(_section("The studio's frame: top bar and its tabs, toolbar, tool rail, the bar by the selection, the radial menu"))
+	column.add_child(_frame_roles(narrow))
+
+	column.add_child(_section("The engine's own controls: a model tree, a parts list, tabs, words at length, a slider, progress, ticks"))
+	column.add_child(_engine_controls(narrow))
+
+	column.add_child(_section("Touch (brickworks_*_touch.tres): every target a finger's 44"))
+	var touch_row := _flow(12)
+	touch_row.theme = BwTheme.theme(dark, true)
+	for pair: Array in [["Publish", &"PrimaryButton"], ["Cancel", &"SecondaryButton"], ["Bricks", &"Chip"]]:
+		var button := Button.new()
+		button.text = pair[0]
+		button.theme_type_variation = pair[1]
+		touch_row.add_child(button)
+	var touch_field := LineEdit.new()
+	touch_field.theme_type_variation = &"Field"
+	touch_field.placeholder_text = "Search parts"
+	touch_field.custom_minimum_size.x = 180
+	touch_row.add_child(touch_field)
+	touch_row.add_child(BwSegmented.make(["Build", "Paint"], 0, "Mode"))
+	var row_button := Button.new()
+	row_button.theme_type_variation = &"ListRow"
+	row_button.text = "Plate 1 x 6"
+	row_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	row_button.custom_minimum_size.x = 160
+	touch_row.add_child(row_button)
+	column.add_child(touch_row)
+
+
+## The engine's controls under the theme: Tree, ItemList, TabContainer,
+## RichTextLabel, HSlider, ProgressBar, CheckBox and CheckButton.
+func _engine_controls(narrow: bool) -> Control:
+	var flow := _flow(16)
+	var tree := Tree.new()
+	tree.custom_minimum_size = Vector2(220, 200)
+	tree.hide_root = true
+	var top: TreeItem = tree.create_item()
+	var house: TreeItem = tree.create_item(top)
+	house.set_text(0, "House")
+	for part: String in ["Walls", "Roof", "Door"]:
+		var child: TreeItem = tree.create_item(house)
+		child.set_text(0, part)
+		if part == "Roof":
+			child.select(0)
+	var shed: TreeItem = tree.create_item(top)
+	shed.set_text(0, "Shed")
+	shed.collapsed = true
+	tree.create_item(shed).set_text(0, "Floor")
+	flow.add_child(tree)
+	var list := ItemList.new()
+	list.custom_minimum_size = Vector2(180, 200)
+	for part: String in ["Brick 2 x 4", "Plate 1 x 6", "Slope 45 2 x 2", "Tile 1 x 2"]:
+		list.add_item(part)
+	list.select(1)
+	flow.add_child(list)
+	var tabs := TabContainer.new()
+	tabs.custom_minimum_size = Vector2(240 if narrow else 300, 200)
+	for page: Array in [["Model", "1,204 parts in 38 steps."], ["Steps", "Step 12 of 38"], ["Notes", ""]]:
+		var words := RichTextLabel.new()
+		words.name = page[0]
+		words.bbcode_enabled = true
+		words.fit_content = true
+		words.text = "[b]Riverside Mill[/b], a [i]working[/i] water mill. %s" % page[1]
+		tabs.add_child(words)
+	flow.add_child(tabs)
+	var column := VBoxContainer.new()
+	column.theme_type_variation = &"FieldColumn"
+	column.custom_minimum_size.x = 220
+	var slider := HSlider.new()
+	slider.value = 40
+	slider.accessibility_name = "Zoom"
+	column.add_child(_label("Zoom", &"FieldLabel"))
+	column.add_child(slider)
+	var progress := ProgressBar.new()
+	progress.value = 64
+	column.add_child(_label("Rendering", &"FieldLabel"))
+	column.add_child(progress)
+	var tick := CheckBox.new()
+	tick.text = "Show the grid"
+	tick.button_pressed = true
+	column.add_child(tick)
+	var switch := CheckButton.new()
+	switch.text = "Snap to studs"
+	column.add_child(switch)
+	flow.add_child(column)
+	return flow
+
+
+## The frame's roles (studioshell, cmdregistry, radialmenu), live.
+func _frame_roles(narrow: bool) -> Control:
+	var column := VBoxContainer.new()
+	column.theme_type_variation = &"DialogColumn"
+	var top := PanelContainer.new()
+	top.theme_type_variation = &"TopBar"
+	var tabs := HBoxContainer.new()
+	tabs.theme_type_variation = &"TopBar"
+	for tab: Array in [["Castle.ldr", true, false], ["Mill.ldr", false, true], ["Gate.ldr", false, false]]:
+		var button := Button.new()
+		button.theme_type_variation = &"DocTab"
+		button.text = tab[0]
+		button.toggle_mode = true
+		button.button_pressed = tab[1]
+		var holder := HBoxContainer.new()
+		holder.theme_type_variation = &"ToolRow"
+		holder.add_child(button)
+		if tab[2]:
+			# Changes not saved: the tab's dot, in its colour.
+			var dot := TextureRect.new()
+			dot.texture = BwTheme.theme(dark).get_icon(&"dirty", &"DocTab")
+			dot.self_modulate = BwTheme.theme(dark).get_color(&"dirty_color", &"DocTab")
+			dot.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			holder.add_child(dot)
+		var close := Button.new()
+		close.theme_type_variation = &"IconButton"
+		close.icon = BwTheme.theme(dark).get_icon(&"close", &"DocTab")
+		close.accessibility_name = "Close %s" % tab[0]
+		holder.add_child(close)
+		tabs.add_child(holder)
+	top.add_child(tabs)
+	column.add_child(top)
+	var bar := PanelContainer.new()
+	bar.theme_type_variation = &"Toolbar"
+	var bar_row := HBoxContainer.new()
+	bar_row.theme_type_variation = &"Toolbar"
+	bar_row.add_child(_label("Build", &"SectionHeader"))
+	for tool: String in ["build", "move", "rotate", "paint"]:
+		var button := Button.new()
+		button.theme_type_variation = &"ToolButton"
+		button.icon = _tool_icon(tool)
+		button.toggle_mode = true
+		button.button_pressed = tool == "build"
+		button.accessibility_name = tool.capitalize()
+		bar_row.add_child(button)
+	bar.add_child(bar_row)
+	column.add_child(bar)
+	var row := _flow(16)
+	var rail := PanelContainer.new()
+	rail.theme_type_variation = &"ToolRail"
+	rail.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var rail_column := VBoxContainer.new()
+	rail_column.theme_type_variation = &"ToolRail"
+	for tool: Array in [["Place", "build"], ["Move", "move"], ["Turn", "rotate"], ["Paint", "paint"]]:
+		var button := Button.new()
+		button.theme_type_variation = &"RailButton"
+		button.icon = _tool_icon(tool[1])
+		button.text = "" if narrow else tool[0]
+		button.accessibility_name = tool[0]
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		button.toggle_mode = true
+		button.button_pressed = tool[0] == "Place"
+		rail_column.add_child(button)
+	rail.add_child(rail_column)
+	row.add_child(rail)
+	var floating := PanelContainer.new()
+	floating.theme_type_variation = &"FloatingBar"
+	floating.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var floating_row := HBoxContainer.new()
+	floating_row.theme_type_variation = &"FloatingBar"
+	for tool: String in ["rotate", "mirror", "paint", "delete"]:
+		var button := Button.new()
+		button.theme_type_variation = &"IconButton"
+		button.icon = _tool_icon(tool)
+		button.accessibility_name = tool.capitalize()
+		floating_row.add_child(button)
+	floating.add_child(floating_row)
+	row.add_child(floating)
+	var radial := RadialSample.new()
+	radial.custom_minimum_size = Vector2(200, 200)
+	row.add_child(radial)
+	column.add_child(row)
+	return column
+
 
 func _label(words: String, role: StringName) -> Label:
 	var made := Label.new()
@@ -192,6 +365,8 @@ func _words_for(role: String) -> String:
 		"ListRow": return "2x4 Brick"
 		"CardButton": return "Castle"
 		"FieldOption": return "Red"
+		"DocTab": return "Castle.ldr"
+		"RailButton": return "Place"
 		"ToolButton", "IconButton": return ""
 	return role
 
@@ -590,3 +765,37 @@ class MenuSample extends Control:
 				var wide: float = font.get_string_size(str(row[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 				draw_string(font, Vector2(right - 10.0 - wide, base), str(row[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, px, key_ink)
 			y += row_h
+
+
+## The radial menu as its role draws it (radialmenu's own component is on
+## its branch): six slices round a hole, one lit, each a word.
+class RadialSample extends Control:
+
+	func _draw() -> void:
+		var centre: Vector2 = size * 0.5
+		var ring: float = float(get_theme_constant(&"ring", &"RadialMenu"))
+		var hole: float = float(get_theme_constant(&"hole_least", &"RadialMenu"))
+		var font: Font = get_theme_font(&"font", &"RadialMenu")
+		var px: int = get_theme_font_size(&"font_size", &"RadialMenu")
+		# Its shadow under the ring alone: the hole shows what is under it.
+		draw_arc(centre + Vector2(0, 6), (ring + hole) * 0.5 + 2.0, 0.0, TAU, 64,
+			Color(get_theme_color(&"shadow", &"RadialMenu"), 0.3), ring - hole + 8.0, true)
+		var words: Array[String] = ["Copy", "Paint", "Turn", "Hide", "Delete", "Select"]
+		for index: int in words.size():
+			var from: float = TAU * index / words.size() - PI * 0.5 - PI / words.size()
+			var to: float = from + TAU / words.size()
+			var lit: bool = index == 1
+			var points := PackedVector2Array()
+			for step: int in 17:
+				var angle: float = lerpf(from, to, step / 16.0)
+				points.append(centre + Vector2.from_angle(angle) * ring)
+			for step: int in range(16, -1, -1):
+				var angle: float = lerpf(from, to, step / 16.0)
+				points.append(centre + Vector2.from_angle(angle) * hole)
+			draw_colored_polygon(points, get_theme_color(&"slice_hover" if lit else &"slice", &"RadialMenu"))
+			draw_polyline(points + PackedVector2Array([points[0]]), get_theme_color(&"edge", &"RadialMenu"), 1.0, true)
+			var middle: Vector2 = centre + Vector2.from_angle((from + to) * 0.5) * (ring + hole) * 0.5
+			var wide: float = font.get_string_size(words[index], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			draw_string(font, middle + Vector2(-wide * 0.5, font.get_ascent(px) * 0.5 - 1.0), words[index],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, px, get_theme_color(&"ink_hover" if lit else &"ink", &"RadialMenu"))
+		draw_arc(centre, hole, 0.0, TAU, 48, get_theme_color(&"hole_edge", &"RadialMenu"), 1.0, true)

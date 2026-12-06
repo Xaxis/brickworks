@@ -32,3 +32,16 @@ them, and the components every panel and dialog is to be built from
 | the Python side | `python3 tools/minitest.py tests/test_app_theme.py tests/test_pck_split.py` | the roles, states and contrast read from the .tres files; ui/ sent with the web's data pack |
 | no hand-set looks added | `tools/check.sh --lists` | the app's code has no more `add_theme_*_override`, `StyleBoxFlat.new` or stock dialogs than its ceilings |
 | by eye | `godot --path . src/dev/ui_gallery.tscn` | the page at the window's size; Light | Dark at its top |
+
+Each component, by eye in the gallery and by `app_theme_probe -- --only=NAME`:
+
+| Component | In the gallery | The probe's part |
+|---|---|---|
+| `bw_dialog` | the "dialog" pictures (the studio's frame with it over), and the dialog sample under Surfaces | `dialog`: answers, Escape, a click beside (kept with a field or a danger answer), Tab round, Return in a field, the keys back |
+| `bw_sheet` | `dialog_390x844_*.png` | `sheet`: chosen on a phone's window, its width at the foot, buttons stacked a finger tall, a tap above |
+| `bw_popover` | the "popover" pictures (from the Colour tool) | `popover`: under its control, the keys in, one at a time, Escape |
+| `bw_toast` | every overlay picture, and above a sheet at 390 | `toast`: at the foot, read out, its act, three at most, gone by itself |
+| `bw_dock` | Parts and Steps (folded) under Live, Parts and Properties in the frame | `dock`: named, folds, the grip's arrow keys, its most, kept |
+| `bw_toolbar`, `bw_tool_group` | the toolbar under Live, and in 250 units with More | `toolbar`: all shown with room, the last groups in More, More's rows press the tool |
+| `bw_field` | the Fields row | `field`: named and told, an error in the help's place |
+| `bw_segmented` | under Live and in the popover | `segmented`: one Tab stop, the arrows choose, the look slides |

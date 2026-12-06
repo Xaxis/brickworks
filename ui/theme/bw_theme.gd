@@ -21,14 +21,24 @@ const OVERLAY_LAYER: int = 64
 
 ## Which of the two is the app's now: dark, as the app has always been.
 static var dark: bool = true
+## Whether a finger is what the app is used with now (the phone's layouts).
+static var touch: bool = false
 ## Reduced motion as the system asks (-1), or held off (0) or on (1): a
 ## check timing the animations holds it off, as a headless run asks for it.
 static var reduce_override: int = -1
 
 
-## The theme for [param is_dark], loaded once and kept.
-static func theme(is_dark: bool = dark) -> Theme:
-	return load(DARK_PATH if is_dark else LIGHT_PATH) as Theme
+## The theme for [param is_dark], its touch form for [param is_touch]
+## (every target a finger's 44 units: the phone's and a tablet's layouts
+## take it), loaded once and kept.
+static func theme(is_dark: bool = dark, is_touch: bool = touch) -> Theme:
+	return load(path(is_dark, is_touch)) as Theme
+
+
+## Where that theme is: brickworks_light, _dark, _light_touch, _dark_touch.
+static func path(is_dark: bool, is_touch: bool = false) -> String:
+	var base: String = DARK_PATH if is_dark else LIGHT_PATH
+	return base.replace(".tres", "_touch.tres") if is_touch else base
 
 
 ## [param name] of BwTokens.MOTION in seconds, or none at all when the
@@ -114,17 +124,20 @@ class Warmer extends Control:
 	const SCENES: Array[String] = ["res://ui/components/bw_dialog.tscn", "res://ui/components/bw_sheet.tscn",
 		"res://ui/components/bw_popover.tscn", "res://ui/components/bw_toast.tscn"]
 
-	## Glyphs made a frame: each costs some 3 ms (a distance field at 48
-	## units), and all of one weight in one frame took 324 ms.
-	const PER_FRAME := 4
+	## The time a frame gives it, in microseconds. A glyph costs 3 to 10 ms
+	## (a distance field at 48 units; the box's load decides): all of one
+	## weight in a frame took 324 ms, and three at a time 10 to 30 ms. So it
+	## makes glyphs one by one while its frame's time lasts, never more than
+	## one past it.
+	const BUDGET_US := 5000
 
 	## Its slowest step, what it was and how long it took: what a check
 	## reads to say where a long frame came from.
 	static var slowest: Dictionary = {"ms": 0.0, "what": ""}
 
 	var _step: int = 0
-	var _font: Font
-	var _chunk: String = ""
+	var _weight: int = 0
+	var _glyph: int = 0
 
 	func _ready() -> void:
 		top_level = true
@@ -133,8 +146,6 @@ class Warmer extends Control:
 		size = Vector2(4000.0, 64.0)
 
 	func _process(_delta: float) -> void:
-		var weights: Array = BwTokens.WEIGHT.keys()
-		var chunks: int = ceili(GLYPHS.length() / float(PER_FRAME))
 		var began: int = Time.get_ticks_usec()
 		if _step == 0:
 			theme = BwTheme.theme()
@@ -142,21 +153,27 @@ class Warmer extends Control:
 		elif _step <= SCENES.size():
 			BwDialog.scene(SCENES[_step - 1])
 			_timed(began, SCENES[_step - 1].get_file())
-		elif _step <= SCENES.size() + weights.size() * chunks:
-			var at: int = _step - SCENES.size() - 1
-			_font = theme.get_font(&"font", {"text": &"Label", "medium": &"PrimaryButton",
-				"strong": &"DialogTitle"}[weights[at / chunks]])
-			_chunk = GLYPHS.substr((at % chunks) * PER_FRAME, PER_FRAME)
+		elif _weight < BwTokens.WEIGHT.size():
 			queue_redraw()
 		else:
 			queue_free()
 		_step += 1
 
 	func _draw() -> void:
-		if _font != null and not _chunk.is_empty():
-			var began: int = Time.get_ticks_usec()
-			draw_string(_font, Vector2(0.0, 32.0), _chunk, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
-			_timed(began, "glyphs \"%s\"" % _chunk)
+		if _step <= SCENES.size() or _weight >= BwTokens.WEIGHT.size():
+			return
+		var began: int = Time.get_ticks_usec()
+		var made: String = ""
+		while _weight < BwTokens.WEIGHT.size() and Time.get_ticks_usec() - began < BUDGET_US:
+			var font: Font = theme.get_font(&"font", [&"Label", &"PrimaryButton", &"DialogTitle"][_weight])
+			var glyph: String = GLYPHS[_glyph]
+			draw_string(font, Vector2(16.0 * _glyph, 32.0), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+			made += glyph
+			_glyph += 1
+			if _glyph >= GLYPHS.length():
+				_glyph = 0
+				_weight += 1
+		_timed(began, "glyphs \"%s\"" % made)
 
 	static func _timed(began: int, what: String) -> void:
 		var ms: float = (Time.get_ticks_usec() - began) / 1000.0

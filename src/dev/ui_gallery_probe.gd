@@ -18,9 +18,10 @@
 ## timing: in the window itself, a dialog asked over the studio's frame,
 ##   motion on: the next frame drawn shows it (one frame after the call), it
 ##   is settled within BwTokens.MOTION.open plus a frame, and no frame of
-##   its opening or its closing takes more than 33 ms; the first ask, which
-##   loads the scene and draws its words for the first time, and a later
-##   one, each said.
+##   its opening or its closing takes more than 33 ms (or, on a box so
+##   loaded that a frame with nothing in it takes longer, than the longest
+##   of 60 such frames, measured first and said); after BwTheme.warm (not
+##   with --cold), the first ask and a later one, each said.
 extends SceneTree
 
 const SIZES: Array[Vector2i] = [Vector2i(1280, 800), Vector2i(1920, 1080), Vector2i(390, 844)]
@@ -30,6 +31,9 @@ var _failures: int = 0
 var _pictures: String = ""
 var _only: PackedStringArray = []
 var _made: Array[Dictionary] = []
+## The longest a frame of ours may take: 33 ms, or the longest idle frame
+## of the box when it is loaded past that (_timing).
+var _long: float = 33.0
 
 
 func _initialize() -> void:
@@ -214,6 +218,20 @@ func _timing() -> void:
 	gallery.set("switchable", false)
 	root.add_child(gallery)
 	await _wait_ms(500)
+	# The box's own frames first, with nothing happening: at a load of 60
+	# on 24 cores a frame with nothing in it took 40-60 ms, so a frame of
+	# ours is judged against 33 ms or against the longest idle one, the
+	# larger, and both are said.
+	var idle: Array[float] = []
+	var idle_last: int = Time.get_ticks_usec()
+	for _i: int in 60:
+		await RenderingServer.frame_post_draw
+		idle.append((Time.get_ticks_usec() - idle_last) / 1000.0)
+		idle_last = Time.get_ticks_usec()
+	idle.sort()
+	_long = maxf(33.0, idle.back())
+	print("  idle frames: median %.1f ms, longest %.1f ms; a frame of ours may take %.1f ms" % [
+		idle[idle.size() / 2], idle.back(), _long])
 	if not OS.get_cmdline_user_args().has("--cold"):
 		# As the app will: made ready once it is up, a step a frame.
 		var warm_deltas: Array[float] = []
@@ -226,9 +244,9 @@ func _timing() -> void:
 			warm_deltas.append((Time.get_ticks_usec() - warm_last) / 1000.0)
 			warm_last = Time.get_ticks_usec()
 		var slowest: Dictionary = BwTheme.Warmer.slowest
-		_check("warming the type and the scenes: %d frames over %.1f s, none over 33 ms: the longest %.1f ms (its own slowest step %.1f ms, %s)" % [
-			warm_deltas.size(), (Time.get_ticks_usec() - warm_began) / 1_000_000.0, warm_deltas.max(),
-			float(slowest["ms"]), slowest["what"]], root.get_child_count() == before and warm_deltas.max() <= 33.0)
+		_check("warming the type and the scenes: %d frames over %.1f s, none over %.0f ms: the longest %.1f ms (its own slowest step %.1f ms, %s)" % [
+			warm_deltas.size(), (Time.get_ticks_usec() - warm_began) / 1_000_000.0, _long, warm_deltas.max(),
+			float(slowest["ms"]), slowest["what"]], root.get_child_count() == before and warm_deltas.max() <= _long)
 	for which: String in ["first", "later"]:
 		await RenderingServer.frame_post_draw
 		var frame_began: int = Time.get_ticks_usec()
@@ -261,7 +279,7 @@ func _timing() -> void:
 			call_us / 1000.0, first_drawn, first_alpha], first_drawn <= 1 and first_alpha > 0.0)
 		_check("%s ask: settled in %.0f ms (open is %d ms; at most %.0f with a frame's grace), %d frames, the longest %.1f ms" % [
 			which, settled_ms, int(BwTokens.MOTION["open"] * 1000.0), budget, deltas.size(), worst_open],
-			settled_ms > 0.0 and settled_ms <= budget and worst_open <= 33.0)
+			settled_ms > 0.0 and settled_ms <= budget and worst_open <= _long)
 		var closing: int = Time.get_ticks_usec()
 		dialog.close(BwDialog.Result.DISMISSED)
 		var close_deltas: Array[float] = []
@@ -274,7 +292,7 @@ func _timing() -> void:
 		var close_ms: float = (Time.get_ticks_usec() - closing) / 1000.0
 		var worst_close: float = close_deltas.max() if not close_deltas.is_empty() else 0.0
 		_check("%s ask: closed and gone in %.0f ms (close is %d ms), the longest frame %.1f ms" % [which, close_ms,
-			int(BwTokens.MOTION["close"] * 1000.0), worst_close], close_ms <= 200.0 + 34.0 and worst_close <= 33.0)
+			int(BwTokens.MOTION["close"] * 1000.0), worst_close], close_ms <= 200.0 + 34.0 and worst_close <= _long)
 		await _wait_ms(300)
 	gallery.queue_free()
 	BwTheme.reduce_override = -1
