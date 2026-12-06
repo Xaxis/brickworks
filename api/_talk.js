@@ -69,8 +69,8 @@ import { bearer, isTestAccount, verify } from "./_auth.js";
 import { db } from "./_db.js";
 import { sayBeta } from "./_settings.js";
 import {
-  PAGE_KEPT, SITE_LANGS, STYLES, TESTS_CACHE, madeMarked, withPreloads, Unacceptable, asText, escapeHtml, inLanguage, sayHtml, siteChrome, siteWords,
-  summary, testsAsked, visitorKey,
+  PAGE_KEPT, PAGE_TAGS, SITE_LANGS, STYLES, TESTS_CACHE, forgetPages, keptFor, madeMarked, tagged, withPreloads, Unacceptable, asText, escapeHtml,
+  inLanguage, sayHtml, siteChrome, siteWords, summary, testsAsked, visitorKey,
 } from "./_directory.js";
 import { namesTrouble } from "./_names.js";
 import { storeRoot } from "./_omr_credit.js";
@@ -1210,16 +1210,19 @@ function talkCsp() {
     + `connect-src 'self'${others}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
 }
 
-function sendPage(response, status, body, tests) {
+function sendPage(request, response, status, body, tests) {
   if (response.betaSaid) body = sayBeta(body, response.betaSaid);
   response.setHeader("Content-Type", "text/html; charset=utf-8");
   response.setHeader("Content-Security-Policy", talkCsp());
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   // Kept minutes when it is there (PAGE_KEPT): a signed-in reader's pages
-  // are drawn again as they see them, fresh (web/talk.js load).
+  // are drawn again as they see them, fresh (web/talk.js load). Never
+  // asked with a session (keptFor); filed under "talk", so a post removed,
+  // or its account, takes Talk's kept pages with it (forgetPages).
   const long = !tests && status === 200;
-  response.setHeader("Cache-Control", tests ? TESTS_CACHE : long ? PAGE_KEPT : SHARED_CACHE);
+  if (long) tagged(response, [PAGE_TAGS.talk]);
+  response.setHeader("Cache-Control", tests ? TESTS_CACHE : long ? keptFor(request, PAGE_KEPT) : SHARED_CACHE);
   return response.status(status).end(withPreloads(long ? madeMarked(body) : body));
 }
 
@@ -1540,17 +1543,17 @@ export async function talkPage(request, response, { origin }) {
     const id = String(query.model || "");
     const model = MODEL.test(id) ? (await db(`shared_models?id=eq.${id}&published=is.true&barred=is.false&select=id,name`).catch(() => []))[0] || null : null;
     const board = String(query.board || "");
-    return sendPage(response, 200, draw(() => talkShell(origin, { title: say("Start a thread · Brickworks Talk"),
+    return sendPage(request, response, 200, draw(() => talkShell(origin, { title: say("Start a thread · Brickworks Talk"),
       about: say("Start a thread in Talk, the forum of Brickworks’ builders."), path: "/talk/new", lang, words, robots: "noindex",
       main: newPageHtml({ board, model }) })), tests);
   }
   const thread = whole(query.thread);
   if (query.thread !== undefined) {
     const got = thread ? await threadFor(thread, tests, null, origin, { page: whole(query.page) || 1, post: whole(query.post) }) : null;
-    if (got && got.missing) return sendPage(response, 503, draw(() => talkShell(origin, { title: say("Talk · Brickworks"), about: NOT_YET,
+    if (got && got.missing) return sendPage(request, response, 503, draw(() => talkShell(origin, { title: say("Talk · Brickworks"), about: NOT_YET,
       path: "/talk", lang, words, robots: "noindex", main: `<div class="wrap gone"><h1>${asText(say(NOT_YET))}</h1></div>` })), tests);
     if (!got) {
-      return sendPage(response, 404, draw(() => talkShell(origin, { title: say("That thread is not here · Brickworks Talk"),
+      return sendPage(request, response, 404, draw(() => talkShell(origin, { title: say("That thread is not here · Brickworks Talk"),
         about: say("A thread in Talk, the forum of Brickworks’ builders."), path: "/talk", lang, words, robots: "noindex",
         main: missingHtml(lang) })), tests);
     }
@@ -1564,7 +1567,7 @@ export async function talkPage(request, response, { origin }) {
     const image = first?.photo && PHOTO.test(first.photo.id || "") ? `${origin}/talk/p/${first.photo.id}.jpg`
       : page.thread.model?.id ? `${origin}${modelPicture(page.thread.model) || "/share.png"}`
       : askPicture(page.thread.ask) ? `${origin}${askPicture(page.thread.ask)}` : "";
-    return sendPage(response, 200, draw(() => talkShell(origin, {
+    return sendPage(request, response, 200, draw(() => talkShell(origin, {
       title: say("{title} · Brickworks Talk", { title: shownPage > 1
         ? `${page.thread.title} · ${say("page {n}", { n: number(shownPage) })}` : page.thread.title }),
       about: summary(first?.body || page.thread.title, 200), path, lang, words, image,
@@ -1577,7 +1580,7 @@ export async function talkPage(request, response, { origin }) {
   const asked = listAsked(query);
   const { board, q, sort, period, page } = asked;
   if (board !== null && !BOARDS.includes(board)) {
-    return sendPage(response, 404, draw(() => talkShell(origin, { title: say("Talk · Brickworks"), about: say("Talk, the forum of Brickworks’ builders."),
+    return sendPage(request, response, 404, draw(() => talkShell(origin, { title: say("Talk · Brickworks"), about: say("Talk, the forum of Brickworks’ builders."),
       path: "/talk", lang, words, robots: "noindex", main: missingHtml(lang) })), tests);
   }
   const before = Date.parse(String(query.before || "")) ? new Date(Date.parse(String(query.before))).toISOString() : null;
@@ -1590,7 +1593,7 @@ export async function talkPage(request, response, { origin }) {
       + "&select=id,name,author,modelled_by,has_image,has_thumb,updated_at").catch(() => []),
   ]);
   if (got.missing) {
-    return sendPage(response, 503, draw(() => talkShell(origin, { title: say("Talk · Brickworks"), about: NOT_YET, path: "/talk", lang, words,
+    return sendPage(request, response, 503, draw(() => talkShell(origin, { title: say("Talk · Brickworks"), about: NOT_YET, path: "/talk", lang, words,
       robots: "noindex", main: `<div class="wrap gone"><h1>${asText(say(NOT_YET))}</h1></div>` })), tests);
   }
   const facedTalking = await withFaces({ talking: Array.isArray(talking) ? talking : [] });
@@ -1600,7 +1603,7 @@ export async function talkPage(request, response, { origin }) {
   // a sort, a period or a search is a view of them, never indexed.
   const path = listPath({ board, q, sort, period, page });
   const plain = sort === "latest" && !q && !period && !before;
-  return sendPage(response, 200, draw(() => talkShell(origin, {
+  return sendPage(request, response, 200, draw(() => talkShell(origin, {
     title: `${board ? say("{board} · Brickworks Talk", { board: said.name }) : say("Talk · the Brickworks builders’ forum")}${page > 1 ? ` · ${say("page {n}", { n: number(page) })}` : ""}`,
     about: board ? said.about : say("Show what you built, ask for help, share ideas and talk about the month’s challenge with other builders."),
     path, lang, words, robots: tests || !plain || page > pages ? "noindex" : "",
@@ -2071,6 +2074,9 @@ export async function talkChange(request, response, { origin }) {
   }
   const made = await call("talk_change", { account: who, p_post: id, p_what: what, p_said: text }, notYet);
   if (made?.refused) throw refused(made.refused);
+  // Talk's pages as the CDN kept them, gone now: a post removed or changed
+  // is not shown as it was to the next reader.
+  await forgetPages([PAGE_TAGS.talk]);
   const post = made.post;
   if (made.removed && post?.photo?.id) await dropPhotos([post.photo.id]);
   if (what === "edit") {

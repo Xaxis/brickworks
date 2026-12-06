@@ -346,6 +346,54 @@ export const TESTS_CACHE = "private, no-store";
 /// published is not missing for minutes after.
 export const PAGE_KEPT = "public, max-age=0, s-maxage=300, stale-while-revalidate=86400";
 
+/// What the CDN may keep of [kept], an answer every visitor is shown alike,
+/// given to [request]: nothing when the request carries a session (an
+/// Authorization header: sessions ride no cookie here), whatever it was
+/// answered with. The CDN does not keep such an answer anyway (it says
+/// BYPASS for one, 2026-12-06); this says so in the answer itself.
+export function keptFor(request, kept) {
+  return request?.headers?.authorization ? TESTS_CACHE : kept;
+}
+
+/// The tags a kept page is filed under at the CDN (Vercel-Cache-Tag), so
+/// what takes a model, a person or a post down takes its pages with it at
+/// once (forgetPages), not when five minutes and a day of asking again run
+/// out: m-<link> a model's page and picture, a-<account> everything of one
+/// account's, "gallery" the gallery's lists, "talk" Talk's pages.
+export const PAGE_TAGS = {
+  model: (id) => `m-${id}`,
+  account: (account) => `a-${account}`,
+  gallery: "gallery",
+  talk: "talk",
+};
+
+/// [response] filed under [tags] at the CDN (PAGE_TAGS).
+export function tagged(response, tags) {
+  const named = [...new Set(tags.filter((tag) => typeof tag === "string" && /^[\w-]{1,80}$/.test(tag)))];
+  if (named.length) response.setHeader("Vercel-Cache-Tag", named.join(","));
+}
+
+/// Every page the CDN keeps under [tags] taken out of it now (Vercel's
+/// purge, through the request's own context: what @vercel/functions'
+/// dangerouslyDeleteByTag calls), so the next visit is drawn fresh: "purged",
+/// "none" where there is no CDN (a checkout's server, a test), or "failed".
+/// Never throws: what was taken down is down in the database either way,
+/// and its page then leaves at its five minutes, as a 404 or a 410 the CDN
+/// keeps over the copy it had.
+export async function forgetPages(tags) {
+  const named = [...new Set(tags.filter((tag) => typeof tag === "string" && /^[\w-]{1,80}$/.test(tag)))];
+  const purge = globalThis[Symbol.for("@vercel/request-context")]?.get?.()?.purge;
+  if (!named.length || typeof purge?.dangerouslyDeleteByTag !== "function") return "none";
+  try {
+    // Sixteen at a time: what Vercel's purge takes in one call.
+    for (let at = 0; at < named.length; at += 16) await purge.dangerouslyDeleteByTag(named.slice(at, at + 16));
+    return "purged";
+  } catch (trouble) {
+    console.error(`forgetPages: ${String(trouble?.message || trouble).slice(0, 160)}`);
+    return "failed";
+  }
+}
+
 /// Each script of the site and the modules it imports, all the way down,
 /// as the deployment's web/ has them (tools/site.py module_graph, written
 /// beside each function as _modules.json); none in a checkout.

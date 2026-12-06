@@ -126,3 +126,62 @@ def test_a_first_visit_never_loads_the_sign_in_and_names_its_chain() -> None:
     linked = re.findall(r'<link rel="modulepreload" href="([^"]+)">', page)
     assert "/account.js" in linked and "/card.js" in linked and "/follow.js" not in linked and "/sign-in.js" not in linked
     assert page.index("modulepreload") < page.index("</head>")
+
+
+def test_nothing_asked_with_a_session_is_kept_and_takedowns_empty_the_cdn() -> None:
+    # A request with a session (an Authorization header) is answered
+    # private, no-store whatever it would be kept as; the purge is asked for
+    # the tags named, sixteen at a time, through the request's own context,
+    # and says "none" where there is no CDN.
+    if shutil.which("node") is None:
+        return
+    said = json.loads(node(
+        "const d = await import('./api/_directory.js');"
+        "const headers = {}; const response = { setHeader: (k, v) => { headers[k] = v; } };"
+        "d.tagged(response, [d.PAGE_TAGS.model('AbCdE12345'), d.PAGE_TAGS.account('u-1'), 'bad tag,', d.PAGE_TAGS.gallery]);"
+        "const none = await d.forgetPages(['m-x']);"
+        "const asked = [];"
+        "globalThis[Symbol.for('@vercel/request-context')] = { get: () => ({ purge: {"
+        "  dangerouslyDeleteByTag: async (tags) => { asked.push(tags); } } }) };"
+        "const many = Array.from({ length: 20 }, (_, n) => `m-${n}`);"
+        "const purged = await d.forgetPages([...many, 'm-0']);"
+        "globalThis[Symbol.for('@vercel/request-context')] = { get: () => ({ purge: {"
+        "  dangerouslyDeleteByTag: async () => { throw new Error('down'); } } }) };"
+        "const failed = await d.forgetPages(['m-1']);"
+        "console.log(JSON.stringify({ signedIn: d.keptFor({ headers: { authorization: 'Bearer x' } }, d.PAGE_KEPT),"
+        " signedOut: d.keptFor({ headers: {} }, d.PAGE_KEPT), tags: headers['Vercel-Cache-Tag'], none, purged, failed, asked }));"))
+    assert said["signedIn"] == "private, no-store"
+    assert "s-maxage=300" in said["signedOut"]
+    assert said["tags"] == "m-AbCdE12345,a-u-1,gallery"
+    assert said["none"] == "none" and said["purged"] == "purged" and said["failed"] == "failed"
+    assert [len(one) for one in said["asked"]] == [16, 4] and said["asked"][0][0] == "m-0"
+
+
+def test_every_takedown_takes_its_pages_out_of_the_cdn() -> None:
+    # Each writer that takes a model, a photo, a picture, a post or an
+    # account down asks the CDN to forget the pages it was on (forgetPages),
+    # with the tags those pages are filed under.
+    share = (ROOT / "api/share.js").read_text()
+    unpublish = share[share.index("export async function unpublishModel"):]
+    unpublish = unpublish[:unpublish.index("\n}\n")]
+    assert "await forgetPages([PAGE_TAGS.model(id), ...(row.listed ? [PAGE_TAGS.gallery] : [])]);" in unpublish
+    assert "await forgetPages([PAGE_TAGS.model(id), ...(listed || existing?.listed ? [PAGE_TAGS.gallery] : [])]);" in share
+    # The page: a model's own tags, kept only when in the gallery and not
+    # taken out, and never for a session.
+    assert "if (own?.listed !== true || own?.barred === true) return html(response, 200, drawn, { cache: TESTS_CACHE });" in share
+    assert "tagged(response, [PAGE_TAGS.model(id), PAGE_TAGS.account(own.owner)]);" in share
+    assert "{ cache: keptFor(request, PAGE_KEPT) }" in share
+    admin = (ROOT / "api/admin.js").read_text()
+    assert admin.count("await forgetPages(") == 3
+    assert "await forgetPages([PAGE_TAGS.account(account), PAGE_TAGS.gallery, PAGE_TAGS.talk]);" in admin
+    erase = (ROOT / "api/_erase.js").read_text()
+    assert "await forgetPages([PAGE_TAGS.account(account), PAGE_TAGS.gallery, PAGE_TAGS.talk]);" in erase
+    builds = (ROOT / "api/_builds.js").read_text()
+    assert builds.count("await forgetPages([PAGE_TAGS.model(row.model)]);") == 2
+    assert "await forgetPages([PAGE_TAGS.account(account)]);" in (ROOT / "api/_avatars.js").read_text()
+    talk = (ROOT / "api/_talk.js").read_text()
+    assert "await forgetPages([PAGE_TAGS.talk]);" in talk
+    assert "tests ? TESTS_CACHE : long ? keptFor(request, PAGE_KEPT) : SHARED_CACHE" in talk
+    assert "keptFor(kept.request, PAGE_KEPT)" in (ROOT / "api/people.js").read_text()
+    # And the probe that proves it on a deployment is a named preview check.
+    assert '[pagecache]="tools/web/pagecache_probe.mjs --url=$P' in (ROOT / "tools/release/preview_checks.sh").read_text()

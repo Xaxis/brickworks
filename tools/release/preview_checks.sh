@@ -366,6 +366,11 @@ declare -A CMD=(
   # 2026-11-08).
   [progress]="tools/web/progress_check.mjs --url=$P/app"
   [share_probe]="tools/web/share_probe.mjs --url=$P"
+  # What the CDN keeps (pagecache): nothing asked with a session or shared
+  # by link only; a model taken down or gone with its account never given
+  # from it again, at once and after its five minutes; the like and counts
+  # as they are for whoever looks. By name only: it waits those minutes.
+  [pagecache]="tools/web/pagecache_probe.mjs --url=$P --out=$S/${TAG}_pagecache"
   [site]="tools/web/site_check.mjs --url=$P"
   # The documentation at /docs (tools/docs_site.py): every page answers with
   # its own title, every link and #fragment on it resolves, light and dark

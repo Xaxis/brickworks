@@ -292,7 +292,8 @@ import { raise } from "./_notify.js";
 import { betaSaid, sayBeta, scopeOf } from "./_settings.js";
 import { originOf } from "./_oauth.js";
 import {
-  ASSISTANT_TAGS, KINDS, LICENCES, MADES, MINE_SORTS, MOVES, NOTICE, PAGE_KEPT, SCORE, SHELF, SIZES, SORTS, STYLES, TESTS_CACHE, madeMarked, withPreloads,
+  ASSISTANT_TAGS, KINDS, LICENCES, MADES, MINE_SORTS, MOVES, NOTICE, PAGE_KEPT, PAGE_TAGS, SCORE, SHELF, SIZES, SORTS, STYLES, TESTS_CACHE,
+  forgetPages, keptFor, madeMarked, tagged, withPreloads,
   Unacceptable, WINDOWS, cardOf,
   cleanDescription, cleanKind, cleanLicence, cleanTags, count, escapeHtml, isTechnic, kindLabel,
   LDRAW_FROM, listQuery, looksLikePerson, modelHash, modelledByOf, motionsIn, movesHtml, partFacts,
@@ -2694,7 +2695,11 @@ async function read(request, response) {
     const speak = (draw) => inLanguage(lang, words, draw);
     const page = await modelPage(id);
     if (!page) {
+      // Kept the half minute, and filed under its link: this answer is what
+      // the CDN keeps over a copy of the page it had (pagecache), and a
+      // publish at the link takes it out at once.
       const gone = await missing(id);
+      tagged(response, [PAGE_TAGS.model(id)]);
       return html(response, gone.status, speak(() => gonePage(origin, id, gone.unpublished, lang)));
     }
     const versions = await versionsOf(id, page);
@@ -2702,7 +2707,7 @@ async function read(request, response) {
     if (!shown) return html(response, 404, speak(() => noVersionPage(origin, id, page, asked, versions[0].n, lang)));
     // Whose it is: their own pictures lead its strip, and the page leads on
     // to the rest of their work. The database not answering is no owner.
-    const own = await orUnknown("share", db(`shared_models?id=eq.${id}&select=owner,test`).then((rows) => rows[0] || null));
+    const own = await orUnknown("share", db(`shared_models?id=eq.${id}&select=owner,test,listed,barred`).then((rows) => rows[0] || null));
     // The collections it is in, with their covers: a test model's own page
     // counts a test account's too, as it offers test models. Each of these
     // is beside the model, not it: one not read is null (orUnknown), and
@@ -2739,11 +2744,21 @@ async function read(request, response) {
     // Each person on it with their own picture, where they have one.
     await withFaces([page, ordered, next]);
     // Kept minutes (PAGE_KEPT): its comments' answer, never kept, brings
-    // its counts and its newest version (web/model-page.js). A test model's
-    // page keeps the half minute the checks were written for.
+    // its counts and its newest version (web/model-page.js). Only a model in
+    // the gallery's: one shared by link only, or taken out of the gallery,
+    // is kept nowhere, nor is anything asked with a session (keptFor). Filed
+    // under its link and its account (PAGE_TAGS), so taking it down, out or
+    // its account away takes the page with it (forgetPages). A test model's
+    // page keeps the half minute the checks were written for; asked with
+    // kept=1, the way a real one is kept, for tools/web/pagecache_probe.mjs
+    // to take one down on a preview.
     const drawn = speak(() => sharePage(origin, id, page, versions, shown, publicMark(mark), ordered, next, counted,
       lists, parts, lang, words, clipShown(origin, id, clip, versions[0], lang === "en" ? "" : `/${lang}`)));
-    return tests ? html(response, 200, drawn) : html(response, 200, madeMarked(drawn), { cache: PAGE_KEPT });
+    const asReal = !tests || request.query?.kept === "1";
+    if (!asReal) return html(response, 200, drawn);
+    if (own?.listed !== true || own?.barred === true) return html(response, 200, drawn, { cache: TESTS_CACHE });
+    tagged(response, [PAGE_TAGS.model(id), PAGE_TAGS.account(own.owner)]);
+    return html(response, 200, madeMarked(drawn), { cache: keptFor(request, PAGE_KEPT) });
   }
 
   const row = await publishedRow(id);
@@ -2815,6 +2830,8 @@ async function read(request, response) {
     if (!picture) return response.status(404).setHeader("Cache-Control", "no-store").end("");
     // A link preview on any site may show it.
     response.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    // Filed with its page (PAGE_TAGS): taken down, it leaves the CDN with it.
+    tagged(response, [PAGE_TAGS.model(id)]);
     // The page's picture at the screen's size (/m/X.cutout.webp?w=600|1200,
     // api/_cutout.js): ~35 KB at 1200 px, where the PNG is ~240 KB. Its
     // address says which upload it is (at=, the page's), or which version
@@ -3415,7 +3432,8 @@ async function gallery(request, response, origin) {
   // gallery's first cards after a quiet hour wait on no function. Never with
   // test models, nor for anybody signed in, who sees their own new share at
   // once.
-  response.setHeader("Cache-Control", said.tests || mine ? TESTS_CACHE : PAGE_KEPT);
+  response.setHeader("Cache-Control", said.tests || mine ? TESTS_CACHE : keptFor(request, PAGE_KEPT));
+  tagged(response, [PAGE_TAGS.gallery]);
   return response.status(200).json({
     ...said,
     per_page: PER_PAGE,
@@ -3609,6 +3627,8 @@ async function madeShown(request, response) {
     } catch {
       throw new Refusal("Brickworks cannot keep that yet: try again after its next update", 503);
     }
+    // What its page says of how it was made, as it is now, at the next visit.
+    await forgetPages([PAGE_TAGS.model(id)]);
   }
   const at = (select) => db(`shared_models?id=eq.${id}&owner=eq.${owner}&select=${select}`);
   const kept = await at("made_with,tags,made_with_shown").then((rows) => ({ ...rows[0], ready: true }))
@@ -3719,7 +3739,8 @@ async function shelves(request, response, origin) {
   await withFaces(cards);
   // Kept as the gallery's list is (PAGE_KEPT, pagecache): its first cards
   // wait on this answer too.
-  response.setHeader("Cache-Control", tests || mine ? TESTS_CACHE : PAGE_KEPT);
+  response.setHeader("Cache-Control", tests || mine ? TESTS_CACHE : keptFor(request, PAGE_KEPT));
+  tagged(response, [PAGE_TAGS.gallery]);
   return response.status(200).json({
     ...(mine ? { mine: mine.pool, ready: { models: cards.ready, more: (ready || []).length > SHELF } } : {}),
     pick: cards.pick ? {
@@ -4163,6 +4184,10 @@ export async function publishModel(claims, body, request, { test = isTestAccount
     const profile = await db("rpc/feed_who", { method: "POST", body: { account: owner } }).catch(() => null);
     talk = await postVersion(owner, { id, name }, { n, note, changes, kind: wip ? "wip" : "finished", origin, profile });
   }
+  // Its page as the CDN kept it gone, once everything of this version is
+  // written: the new version, or its leaving the gallery, shows at the next
+  // visit; and the gallery's lists, where it came into them or left them.
+  await forgetPages([PAGE_TAGS.model(id), ...(listed || existing?.listed ? [PAGE_TAGS.gallery] : [])]);
   // What a remix changed from the version of the model it was copied from,
   // counted once and kept with it (api/_remix.js): begun only once the
   // answer is written (countAfter waits a turn past this code and the
@@ -4311,6 +4336,9 @@ export async function unpublishModel(owner, id) {
     ...versions.flatMap((one) => [`${id}.v${one.n}.mpd`, `${id}.v${one.n}.png`, `${id}.v${one.n}.cutout.png`,
       `${id}.v${one.n}.webp`, `${id}.lots${one.n}.png`])]);
   await db(`share_versions?model=eq.${id}`, { method: "DELETE" });
+  // Its page, and its picture, out of the CDN now (forgetPages), not when
+  // the copy it kept runs out: the next visit is told it was taken down.
+  await forgetPages([PAGE_TAGS.model(id), ...(row.listed ? [PAGE_TAGS.gallery] : [])]);
   return { id, published: false, versions: versions.length };
 }
 

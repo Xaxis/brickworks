@@ -10624,7 +10624,18 @@ fails naming it; on pre261 it named 32.
 A model's page, a person's (/u/) and Talk's, when there (200, never a test
 model's), are `api/_directory.js` `PAGE_KEPT`: `s-maxage=300,
 stale-while-revalidate=86400`, marked `<meta name="made">`; a 404/410 keeps
-the half minute. The page asks for what changes itself: a model's likes and
+the half minute. Never for a request with a session (`keptFor`: an
+Authorization header is `private, no-store`, and the CDN says BYPASS), nor
+for a model shared by link only or taken out (`private, no-store`). Each kept
+page is filed under `Vercel-Cache-Tag` (`PAGE_TAGS`: `m-<link>`,
+`a-<account>`, `gallery`, `talk`), and whatever takes it down asks the CDN to
+forget those tags at once (`forgetPages`, Vercel's purge through the request
+context): publish and unpublish (`api/share.js`), the console's take-out and
+bar (`api/admin.js`), an account deleted (`api/_erase.js`), a photo hidden or
+taken out (`api/_builds.js`), a picture taken out (`api/_avatars.js`), a
+post changed or removed (`api/_talk.js`). A test model's page is kept as a
+real one only when asked with `kept=1` (what `pagecache_probe` takes down).
+The page asks for what changes itself: a model's likes and
 builds ride its comments' answer (`api/_comments.js` `countsOf`, `counts`),
 a 404 there sends a kept page of a taken-down model to `?gone=1`, a newer
 version to `?newest=N`, and the owner (or the person on their own /u/, via
@@ -10646,6 +10657,7 @@ heavy node /mnt/Projects/brickworks/bench/results/pagecache-2026-12-05/pc_shots.
 heavy node tools/web/model_page_flow.mjs                                                       # the picture asked as /m/X.cutout.webp, failed once and asked again
 python3 tools/site.py /tmp/site && grep -c modulepreload /tmp/site/index.html                 # the chain named; /tmp/site/site.<hash>.css
 curl -sI -H "x-vercel-protection-bypass: $VERCEL_BYPASS" <preview>/m/<id> | grep -i cache-control  # s-maxage=300, stale-while-revalidate=86400
+BW_BYPASS=$VERCEL_BYPASS heavy node tools/web/pagecache_probe.mjs --url=<preview> --out=DIR     # or unit_preview.sh ... pagecache: sessions never kept, takedowns gone at once and after 5.5 min, likes per viewer; DIR/headers.txt
 ```
 
 ## Gotchas
