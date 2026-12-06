@@ -22,10 +22,13 @@
 ## draws each (Render each saved view), and a session asks for one by its
 ## name: view_model's and render_model's view= (Assistant, AppTools).
 ##
-## This is also View › Viewpoint › Save this view…: a name asked for, and the
-## model's views listed under it, each to look from or to take out.
+## This is also View › Viewpoint › Save this view…: a name asked for, as
+## every name is (NameQuestion, a BwDialog), and the model's views listed
+## under it, each to look from or to take out. A view's name another view
+## has is said under the field as it is typed, and Replace it is asked for:
+## the engine's dialog replaced that view without a word.
 class_name SavedViews
-extends ConfirmationDialog
+extends Node
 
 ## A view's line in the model's file: JSON, in the file's coordinates (LDraw's:
 ## y down, z towards the viewer, the model where the file has it):
@@ -393,47 +396,57 @@ var say: Callable = func(_words: String) -> void: pass
 ## Told when the views change, for the model's autosave (ModelStore.touch).
 var changed: Callable = func() -> void: pass
 
+## The name's field and the views' list while the question is up; null
+## when it is not.
 var _name: LineEdit
 var _list: VBoxContainer
-var _note: Label
+var _asking: NameQuestion = null
 
 
-func _init() -> void:
-	title = "Save this view"
-	ok_button_text = "Save"
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
-	var asking := Label.new()
-	asking.text = "What should this view be called?"
-	column.add_child(asking)
-	_name = LineEdit.new()
-	_name.accessibility_name = "Name of the view"
-	_name.custom_minimum_size = Vector2(340, 0)
-	_name.max_length = LONGEST
-	_name.text_submitted.connect(func(_text: String) -> void:
-		hide()
-		save_now(_name.text))
-	column.add_child(_name)
-	_note = Label.new()
-	_note.add_theme_font_size_override("font_size", 12)
-	_note.modulate = Color(1, 1, 1, 0.7)
-	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_note.custom_minimum_size = Vector2(340, 0)
-	column.add_child(_note)
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 2)
-	column.add_child(_list)
-	add_child(column)
-	confirmed.connect(func() -> void: save_now(_name.text))
+## Whether Save this view is up.
+func showing() -> bool:
+	return _asking != null
 
 
 ## Ask for a name for the window's view now, the model's views listed under it.
 func ask() -> void:
-	_name.text = _free_name()
+	if _asking != null:
+		return
+	var asking := NameQuestion.new()
+	var views: Array = world.saved_views if world != null else []
+	asking.names = names(views)
+	asking.taken_words = tr("A view is called “%s” already.")
+	asking.replace_words = tr("Replace it")
+	asking.label = "Name of the view"
+	asking.help = tr("Kept with the model: the first nine each have a key, and Render's Camera lists them all.")
+	_asking = asking
+	# The views listed under the name once the question is up: ask() makes
+	# its dialog and shows it before it waits.
+	_list_views.call_deferred(asking)
+	var called: String = await asking.ask(self, tr("Save this view"),
+		tr("What should this view be called?"), _free_name(), tr("Save"))
+	# Replace it keeps the view's name as it was kept, whatever case it
+	# was typed in.
+	if asking.replaced:
+		called = asking.holder_of(called)
+	_asking = null
+	_name = null
+	_list = null
+	if not called.is_empty():
+		save_now(called)
+
+
+## The field's length and the list of the model's views, in the question
+## [param asking] put up.
+func _list_views(asking: NameQuestion) -> void:
+	if _asking != asking or asking.dialog == null or asking.field == null:
+		return
+	_name = asking.field.text_box()
+	_name.max_length = LONGEST
+	_list = VBoxContainer.new()
+	_list.theme_type_variation = &"FieldColumn"
+	asking.dialog.body().add_child(_list)
 	_fill()
-	popup_centered()
-	_name.grab_focus()
-	_name.select_all()
 
 
 ## Keep the window's view now as [param name]: a view of that name already
@@ -458,7 +471,7 @@ func save_now(name: String) -> String:
 	if at < KEYED:
 		words += Keymap.filled(" — {%s%d|looks from it again}" % [COMMAND, at + 1])
 	say.call(words)
-	if visible:
+	if _list != null:
 		_fill()
 	return words
 
@@ -487,7 +500,7 @@ func remove(name: String) -> bool:
 	changed.call()
 	say.call("took the view “%s” out of the model%s" % [called,
 		"; those after it each have the key before" if at < views.size() and at < KEYED else ""])
-	if visible:
+	if _list != null:
 		_fill()
 	return true
 
@@ -507,13 +520,15 @@ func _fill() -> void:
 	for row: Node in _list.get_children():
 		row.queue_free()
 	var views: Array = world.saved_views if world != null else []
-	_note.text = ("A view of the same name is replaced. Each of the first nine has a key, "
-		+ "and Render's Camera lists them all.") if not views.is_empty() \
-		else "Kept with the model, the first nine each with a key, and in Render's Camera."
+	if not views.is_empty():
+		var header := Label.new()
+		header.text = "Kept with the model"
+		header.theme_type_variation = &"SectionHeader"
+		_list.add_child(header)
 	for n: int in views.size():
 		var called: String = str((views[n] as Dictionary)["name"])
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+		row.theme_type_variation = &"ButtonRow"
 		var label := Label.new()
 		label.text = called
 		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -523,8 +538,7 @@ func _fill() -> void:
 		row.add_child(label)
 		var key := Label.new()
 		key.text = Keymap.written(COMMAND + str(n + 1)) if n < KEYED else ""
-		key.modulate = Color(1, 1, 1, 0.6)
-		key.add_theme_font_size_override("font_size", 12)
+		key.theme_type_variation = &"FieldHelp"
 		row.add_child(key)
 		var index: int = n
 		row.add_child(_small("Look from it", func() -> void: go(index),
@@ -539,7 +553,7 @@ func _small(words: String, action: Callable, tip: String) -> Button:
 	button.text = words
 	button.tooltip_text = tip
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 12)
+	button.theme_type_variation = &"QuietButton"
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.pressed.connect(action)
 	return button

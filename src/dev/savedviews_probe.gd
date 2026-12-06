@@ -160,7 +160,7 @@ func _saved_and_opened() -> void:
 		dialog = _shell.call("saved_views")
 		var typed: LineEdit = dialog.get("_name") as LineEdit
 		_check("%s opens Save this view, a name offered (“%s”)" % [Keymap.written("save_view"),
-			typed.text if typed != null else ""], (dialog as Window).visible and typed != null
+			typed.text if typed != null else ""], (dialog as SavedViews).showing() and typed != null
 			and not typed.text.is_empty())
 		if aim[0] == "Plan":
 			await _shoot("save_dialog")

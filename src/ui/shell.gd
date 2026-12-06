@@ -424,11 +424,11 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 		replaced.connect(func() -> void:
 			moved_offer.dismiss()
 			if _moved != null:
-				_moved.hide())
+				_moved.call("close"))
 	bar.opened.connect(func(_n: int) -> void:
 		moved_offer.dismiss()
 		if _moved != null:
-			_moved.hide())
+			_moved.call("close"))
 	model_area = over_model
 
 	_about = AcceptDialog.new()
@@ -2650,6 +2650,9 @@ func _reseat() -> void:
 	var floating: Array = []
 	if report is Stability.Report:
 		for risk: Stability.Risk in (report as Stability.Report).risks:
+		# A panel shown in a BwDialog says so itself (PageSetupDialog).
+		if not shown and node.has_method(&"showing"):
+			shown = bool(node.call(&"showing"))
 			if risk.kind == Stability.FLOATS and world.get_brick(risk.brick_id) != null:
 				floating.append(risk)
 	if floating.is_empty():
@@ -4022,7 +4025,7 @@ func change_look(op: String, at: Instructions.Step, fields: Dictionary = {}) -> 
 # -- pagesetup: the booklet's page set up ----------------------------------
 
 ## Build, Booklet page, Page setup…: the dialog, made the first time.
-var _page_setup_dialog: Window = null
+var _page_setup_dialog: Node = null
 
 
 func open_page_setup() -> void:
@@ -4610,7 +4613,7 @@ func section_target() -> String:
 ## Missing and moved parts (src/ui/moved_parts_dialog.gd), made the first
 ## time it is asked for; and the strip over the model that offers the moved
 ## and alias ones (src/ui/moved_offer.gd).
-var _moved: Window = null
+var _moved: Node = null
 var moved_offer: MovedOffer
 
 

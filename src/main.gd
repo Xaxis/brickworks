@@ -655,7 +655,7 @@ var _update_offer: UpdateOffer
 ## Made at the start on the desktop only (Later): the web has none.
 var _updater: Node
 var _update_notice: Control
-var _update_dialog: ConfirmationDialog
+var _update_dialog: Node
 ## Once, where this browser may clear the person's models (StorageKeep).
 var _storage_offer: StorageOffer
 ## The person's models kept with their account too, signed in on the web.

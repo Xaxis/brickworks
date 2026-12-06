@@ -25,10 +25,19 @@
 ## not touched. Up to 2026-11-07 closing it set every field it showed on
 ## whatever model was open then: one model's title in another's file, an
 ## undo undone again, a Claude's title put back (blreview).
+##
+## A BwDialog (the design system's, docs/APP_DESIGN_SYSTEM.md) with nothing
+## to answer: every change is made as it is chosen, so it closes by its ×,
+## Escape or a click beside it, never by a Close at its foot beside the ×.
+## Its fields are made each time it opens. Remove… asks in the dialog itself,
+## the next step of it, never a second dialog over the first; Remove in the
+## danger role, as a style taken away is not undone.
 class_name PageSetupDialog
-extends AcceptDialog
+extends Node
 
 var shell: Shell
+## The dialog while it is up.
+var _dialog: BwDialog = null
 
 var _paper: OptionButton
 var _orientation: OptionButton
@@ -41,7 +50,11 @@ var _number: SpinBox
 var _parts: SpinBox
 var _style: OptionButton
 var _remove: MenuButton
-var _confirm: ConfirmationDialog
+## Remove…'s question, in the dialog under the styles: its words and its
+## Remove.
+var _confirm: VBoxContainer
+var _confirm_words: Label
+var _confirm_remove: Button
 ## The style Remove… asks about.
 var _removing: String = ""
 var _name: LineEdit
@@ -87,12 +100,39 @@ const PAPERS: Array[String] = ["booklet", "a4", "letter", "a5"]
 
 
 func _ready() -> void:
-	title = "Page setup"
-	ok_button_text = "Close"
+	_picker = PickImage.new()
+	add_child(_picker)
+	_picker.picked.connect(_picture_picked)
+	_picker.failed.connect(func(why: String) -> void:
+		if _dialog != null:
+			_said.text = why)
+	set_process(false)
+
+
+## Whether it is up.
+func showing() -> bool:
+	return _dialog != null
+
+
+## Put it away, as its × does: words typed and not entered are set first.
+func close() -> void:
+	if _dialog != null:
+		_dialog.close(BwDialog.Result.DISMISSED)
+
+
+## Its face (the dialog's panel), for a probe measuring it in the window.
+func face() -> Control:
+	return _dialog.get_node(^"%Panel") as Control if _dialog != null else null
+
+
+## The dialog's fields, made for one opening: the dialog frees them as it
+## goes.
+func _build() -> VBoxContainer:
+	_texts.clear()
+	_colours.clear()
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
-	column.custom_minimum_size = Vector2(WIDTH, 0)
-	add_child(column)
+	# As wide as the dialog lets it (BwDialog.width, or a phone's sheet).
+	column.theme_type_variation = &"DialogColumn"
 	_tabs = TabContainer.new()
 	# As wide and tall on every tab, so the dialog keeps its size as they turn.
 	_tabs.use_hidden_tabs_for_min_size = true
@@ -234,7 +274,7 @@ func _ready() -> void:
 	chosen.add_child(_remove)
 	_row(styles, "Style", chosen)
 	var keep := HBoxContainer.new()
-	keep.add_theme_constant_override("separation", 6)
+	keep.theme_type_variation = &"ButtonRow"
 	_name = LineEdit.new()
 	_name.placeholder_text = "Name this page"
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -247,28 +287,42 @@ func _ready() -> void:
 	keep.add_child(_keep)
 	_row(styles, "", keep)
 
+	# Remove…'s question, the dialog's next step in its own body.
+	_confirm = VBoxContainer.new()
+	_confirm.theme_type_variation = &"FieldColumn"
+	_confirm.visible = false
+	_confirm_words = Label.new()
+	_confirm_words.theme_type_variation = &"DialogBody"
+	_confirm_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_confirm_words.custom_minimum_size.x = 120.0
+	_confirm.add_child(_confirm_words)
+	var answers := HBoxContainer.new()
+	answers.theme_type_variation = &"ButtonRow"
+	var keep_it := Button.new()
+	keep_it.text = "Cancel"
+	keep_it.theme_type_variation = &"SecondaryButton"
+	keep_it.pressed.connect(func() -> void: _confirm.visible = false)
+	answers.add_child(keep_it)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	answers.add_child(gap)
+	_confirm_remove = Button.new()
+	_confirm_remove.text = "Remove"
+	_confirm_remove.theme_type_variation = &"DangerButton"
+	_confirm_remove.pressed.connect(func() -> void:
+		_confirm.visible = false
+		_apply({"remove_style": _removing}))
+	answers.add_child(_confirm_remove)
+	_confirm.add_child(answers)
+	column.add_child(_confirm)
+
 	_said = Label.new()
+	_said.theme_type_variation = &"FieldHelp"
 	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_said.custom_minimum_size = Vector2(WIDTH, 0)
-	_said.add_theme_font_size_override("font_size", 12)
+	_said.custom_minimum_size.x = 120.0
 	column.add_child(_said)
-
-	_confirm = ConfirmationDialog.new()
-	_confirm.title = "Remove a page style?"
-	_confirm.ok_button_text = "Remove"
-	_confirm.confirmed.connect(func() -> void: _apply({"remove_style": _removing}))
-	add_child(_confirm)
-
-	_picker = PickImage.new()
-	add_child(_picker)
-	_picker.picked.connect(_picture_picked)
-	_picker.failed.connect(func(why: String) -> void: _said.text = why)
-	# Words typed and not entered are set as the dialog closes.
-	visibility_changed.connect(func() -> void:
-		set_process(visible)
-		if not visible:
-			_set_texts())
-	set_process(false)
+	return column
 
 
 ## While open: closed when its model is gone, and filled again when its
@@ -276,8 +330,10 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if shell == null or shell.world == null:
 		return
+	if _dialog == null:
+		return
 	if _moved():
-		hide()
+		close()
 	elif _page_now() != _shown_page:
 		_refill()
 
@@ -402,10 +458,22 @@ func _spin(bounds: Vector2, step: float, suffix: String, tip: String, field: Str
 
 ## Open, showing the model's page as it is set up: the open model's.
 func open() -> void:
+	if _dialog != null:
+		return
 	_generation = shell.world.generation()
+	var dialog: BwDialog = BwDialog.create(self, "Page setup", "", "")
+	dialog.width = WIDTH + 48.0
+	dialog.body().add_child(_build())
+	_dialog = dialog
 	fill()
 	_said.text = ""
-	popup_centered()
+	set_process(true)
+	await dialog.ask()
+	# Words typed and not entered are set as it closes.
+	_set_texts()
+	set_process(false)
+	if _dialog == dialog:
+		_dialog = null
 
 
 ## The controls as the model's page is set up, and the styles kept.
@@ -474,10 +542,10 @@ func fill() -> void:
 
 
 func _apply(fields: Dictionary) -> void:
-	if _filling:
+	if _filling or _dialog == null:
 		return
 	if _moved():
-		hide()
+		close()
 		return
 	var said: String = shell.page_setup(fields)
 	shell.bar.say(said)
@@ -503,8 +571,11 @@ func _pick_style(index: int) -> void:
 ## undone.
 func _ask_remove(name: String) -> void:
 	_removing = name
-	_confirm.dialog_text = tr("Remove the page style “%s”? The models given it keep their page.") % name
-	_confirm.popup_centered()
+	_confirm_words.text = tr("Remove the page style “%s”? The models given it keep their page.") % name
+	_confirm.visible = true
+	# The keys on Cancel: what cannot be taken back is never what Return
+	# does first.
+	(_confirm_remove.get_parent().get_child(0) as Button).grab_focus.call_deferred()
 
 
 func _keep_style() -> void:
