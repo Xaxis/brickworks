@@ -511,7 +511,12 @@ try {
     await until(page, () => document.querySelector(".site-head form[data-site-search]")?.dataset.ceded || null, null, 10);
     const atTop = await headBox();
     await page.evaluate(() => scrollTo(0, document.querySelector("#home .home-acts").getBoundingClientRect().bottom + scrollY + 10));
-    await until(page, () => (document.querySelector(".site-head form[data-site-search]")?.dataset.ceded === "no" ? true : null), null, 5);
+    // Shown from its first frame back (its fade's first frame is still the
+    // hidden one, so read once it has begun).
+    await until(page, () => {
+      const form = document.querySelector(".site-head form[data-site-search]");
+      return form?.dataset.ceded === "no" && getComputedStyle(form).visibility !== "hidden" ? true : null;
+    }, null, 5);
     const under = await headBox();
     await page.evaluate(() => scrollTo(0, 0));
     const back = await until(page, () => (document.querySelector(".site-head form[data-site-search]")?.dataset.ceded === "yes" ? true : null), null, 5);
