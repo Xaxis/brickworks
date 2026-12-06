@@ -874,9 +874,13 @@ Whether what you built is still there tomorrow, and still means the same thing.
   entry per autosave named by its bytes' SHA-256 (`autosave_sha`), the newest
   4 kept, written in the frame the autosave lands and before it
   (`_journal_ahead`, from `_moved_over` and `_write_made`), so a kill between
-  the two leaves the older autosave beside a journal that still names it. A
-  restore whose record names another autosave binds by it
-  (`_bind_restored`, `_bind_journal`). Every read of the autosave or of a copy
+  the two leaves the older autosave beside a journal that still names it. Each
+  entry and the record written after it name the landing (`landed`,
+  `ModelStore._landed`): an undo back to the model before a Save writes its
+  autosave again byte for byte, and the record of the first landing (the
+  Save's note) is then of an earlier landing. A restore whose record names
+  another autosave, or an earlier landing of the same bytes, binds by the
+  journal (`_bind_restored`, `_bind_journal`; rfrev `undo_after_note`). Every read of the autosave or of a copy
   set aside for Undo of an open is `ModelStore.read_kept` (`_autosaved`,
   `_autosave_sum_now`, `_set_aside`'s `_copy_kept`, `reopen`), and every file
   opened is read through the same `kept_of` (`_file_text`), which takes off

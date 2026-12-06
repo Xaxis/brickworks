@@ -649,13 +649,15 @@ func _model_left() -> void:
 ## [param said] written beside it first, named by the bytes' SHA-256
 ## [param sha] ([method _journal_ahead]).
 func _moved_over(part: String, path: String, sha: String, said: Dictionary) -> bool:
-	_journal_ahead(sha, said)
+	var landing: String = _journal_ahead(sha, said)
 	_written.lock.lock()
 	var moved: bool = DirAccess.rename_absolute(part, path) == OK
 	if moved:
 		_written.ticket += 1
 	_written.lock.unlock()
-	if not moved:
+	if moved:
+		_landed = landing
+	else:
 		DirAccess.remove_absolute(part)
 	_drop_held()
 	return moved
@@ -1129,6 +1131,7 @@ func _unkept_now() -> bool:
 ## autosave landed is brought back from its file ([method _saved_since]).
 func restore() -> int:
 	_saves_said = {}
+	_landed = ""
 	var newer: Dictionary = _saved_since()
 	if not newer.is_empty():
 		_restore_begun()
@@ -1144,6 +1147,7 @@ func restore() -> int:
 ## open_text_fetched]). What the app does at start-up.
 func restore_fetched() -> int:
 	_saves_said = {}
+	_landed = ""
 	var newer: Dictionary = _saved_since()
 	if not newer.is_empty():
 		_restore_begun()
@@ -7436,14 +7440,14 @@ func _write_made(path: String, title: String, text: String, keep: bool = false, 
 	var bytes: PackedByteArray = as_written.to_utf8_buffer()
 	# The autosave's journal beside it, first: the file the work is and the
 	# bytes it was made against ([method _journal_ahead]).
-	if working:
-		_journal_ahead(sha256_of(bytes), journal_said(title))
+	var landing: String = _journal_ahead(sha256_of(bytes), journal_said(title)) if working else ""
 	var stored: bool = _store_bytes(path, bytes, keep, as_written, binds, over)
 	if working:
 		_written.lock.unlock()
 	if not stored:
 		return false
 	if working:
+		_landed = landing
 		_keep_own_file(title, _known_sum, md5_of(bytes), doc_id)
 	return true
 
@@ -7499,6 +7503,14 @@ const OWN_FILE := "autosave_file.json"
 ## neither. The record ([constant OWN_FILE]) is written after the autosave, and
 ## names it by its MD5: beside another autosave, it says nothing, and the work
 ## is bound by its journal instead ([method _bind_restored]).
+##
+## Bytes alone do not name one landing: an undo back to the model before a
+## Save makes its autosave again byte for byte, now made against the Save's
+## file, and the record of the first (the Save's note on it) named the second
+## as well, and bound the work to the file before the Save: the start asked
+## about the person's own Save (rfrev undo_after_note). So each entry and the
+## record written after it say the landing too ("landed", [member _landed]): a
+## record of an earlier landing of the same bytes says nothing of this one.
 const JOURNAL_FILE := "autosave_journal.json"
 ## Entries kept: the autosave on disk is the last or the one before it, unless
 ## a move over it failed.
@@ -7533,16 +7545,20 @@ func journal_said(title_now: String) -> Dictionary:
 ## [param said] ([method journal_said]) written into the journal as that of the
 ## autosave whose bytes hash to [param sha], before those bytes land over it:
 ## the newest entry, the newest [constant JOURNALS_KEPT] kept in all. Whole,
-## moved over the last, so a kill in it leaves the last as it was.
-static func _journal_ahead(sha: String, said: Dictionary) -> void:
+## moved over the last, so a kill in it leaves the last as it was. The landing
+## it names ("landed"), for [member _landed] once the bytes land; "" when it
+## could not be written.
+static func _journal_ahead(sha: String, said: Dictionary) -> String:
 	if sha.is_empty() or said.is_empty():
-		return
+		return ""
 	var entries: Array = []
 	for entry: Dictionary in _journal_entries():
 		if str(entry.get("autosave_sha", "")) != sha:
 			entries.append(entry)
 	var mine: Dictionary = said.duplicate()
 	mine["autosave_sha"] = sha
+	var landing: String = "%d-%08x" % [Time.get_ticks_usec(), randi()]
+	mine["landed"] = landing
 	entries.append(mine)
 	while entries.size() > JOURNALS_KEPT:
 		entries.pop_front()
@@ -7551,13 +7567,20 @@ static func _journal_ahead(sha: String, said: Dictionary) -> void:
 	var part: String = path + ".new"
 	var file := FileAccess.open(part, FileAccess.WRITE)
 	if file == null:
-		return
+		return ""
 	file.store_buffer(bytes)
 	file.close()
 	if DirAccess.rename_absolute(part, path) != OK:
 		DirAccess.remove_absolute(part)
-		return
+		return ""
 	_tell_page_wrote(path, bytes)
+	return landing
+
+
+## The landing of the autosave on disk as this store last wrote it or a restore
+## read it from the journal ([method _journal_ahead]), "" for none known: said
+## in each record written beside it ([method _keep_own_file]).
+var _landed: String = ""
 
 
 ## The journal's entries as stored, oldest first; [] for none.
@@ -7682,10 +7705,13 @@ func _keep_own_file(written_title: String, known_sum: String, autosave_sum: Stri
 		"autosave": autosave_sum}
 	if not written_doc.is_empty():
 		record["doc"] = written_doc
+	# The landing it is of, as the journal names it ([constant JOURNAL_FILE]).
+	if not _landed.is_empty():
+		record["landed"] = _landed
 	if not str(record["file"]).is_empty():
 		record["known"] = known_sum
 		# The name the model has as that file (FileBinding.name), as the journal
-		# line says it.
+		# says it.
 		record["bound_as"] = binding.name if binding != null else ""
 		if str(_saves_said.get("file", "")) == str(record["file"]):
 			record["wrote"] = _saves_said["wrote"]
@@ -7951,9 +7977,16 @@ func _bind_restored(text: String) -> void:
 	# as it always was; one that names another autosave, or none at all, says
 	# nothing of this work.
 	var record: Dictionary = left.get("record", {})
-	var apart: bool = not bool(left.get("own", false)) or record.is_empty() \
-		or (record.has("autosave") and str(record["autosave"]) != str(left.get("sum", "")))
 	var journal: Dictionary = left.get("journal", {})
+	# The landing on disk, as the journal names it: what a record written
+	# beside it from now on says ([method _keep_own_file]).
+	_landed = str(journal.get("landed", ""))
+	# A record of an earlier landing of the same bytes (an undo back to the
+	# model before a Save: the Save's note on the first) says nothing of this
+	# one ([constant JOURNAL_FILE]).
+	var earlier: bool = record.has("landed") and not _landed.is_empty() and str(record["landed"]) != _landed
+	var apart: bool = not bool(left.get("own", false)) or record.is_empty() or earlier \
+		or (record.has("autosave") and str(record["autosave"]) != str(left.get("sum", "")))
 	if apart and not journal.is_empty():
 		_own_file_said = str(left.get("said", ""))
 		_document_from(str(journal.get("doc", "")))
