@@ -39,6 +39,17 @@ const MARK := 26.0
 const WORD := 18.0
 ## A control in it: a finger's, the site's --control-h.
 const TARGET := 44.0
+## The studio's slim bar on a desktop's width (studioshell, 12-06): 44 points
+## and its line, its controls 32, as Figma's, Linear's and VS Code's bars are,
+## so the model has the window's height. A finger's screen keeps TALL and
+## TARGET.
+const SLIM := 44.0
+const DESK_TARGET := 32.0
+
+
+## A control's height in the header: a finger's where the pointer is one.
+static func target() -> float:
+	return TARGET if Phone.on() else DESK_TARGET
 ## The gaps: the site's 16 px gutter on a phone, 24 on a wider page.
 const GUTTER_NARROW := 16.0
 const GUTTER := 24.0
@@ -99,7 +110,7 @@ static func dress_mark(button: Button, pt: float) -> void:
 			"font_hover_pressed_color"]:
 		button.add_theme_color_override(colour, INK)
 	button.add_theme_constant_override("h_separation", roundi(10.0 * pt))
-	button.custom_minimum_size = Vector2(TARGET * pt, TARGET * pt)
+	button.custom_minimum_size = Vector2(target() * pt, target() * pt)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var face := StyleBoxEmpty.new()
 	face.content_margin_left = 4.0 * pt
@@ -112,12 +123,12 @@ static func dress_mark(button: Button, pt: float) -> void:
 ## [param button] as the site's header has its buttons (Menu, Sign in): a
 ## finger's height, the panel's ground and a line round it.
 static func dress_button(button: Button, pt: float) -> void:
-	button.add_theme_font_size_override("font_size", roundi(15.0 * pt))
+	button.add_theme_font_size_override("font_size", roundi((15.0 if Phone.on() else 13.0) * pt))
 	for colour: String in ["font_color", "font_focus_color"]:
 		button.add_theme_color_override(colour, INK)
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
 	button.add_theme_color_override("font_pressed_color", Color.WHITE)
-	button.custom_minimum_size = Vector2(0.0, TARGET * pt)
+	button.custom_minimum_size = Vector2(0.0, target() * pt)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	# A MenuButton is flat unless told: Menu drew as bare words beside
 	# Account's button, with nothing to show a hover.

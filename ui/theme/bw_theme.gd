@@ -41,6 +41,48 @@ static func path(is_dark: bool, is_touch: bool = false) -> String:
 	return base.replace(".tres", "_touch.tres") if is_touch else base
 
 
+## What follows light and dark: each node in it has a method retheme(),
+## called as [method set_dark] changes them (the studio's frame, the parts
+## browser, Simple, the radial menu).
+const FOLLOWS := &"bw_theme_follows"
+
+
+## Light or dark for every surface at once (ngint, 12-06): before it, the
+## studio's frame was dark whatever [member dark] said while Simple, the
+## parts browser and the ring each followed it in their own way, so a light
+## Simple sat in a dark frame.
+static func set_dark(tree: SceneTree, is_dark: bool) -> void:
+	if dark == is_dark:
+		return
+	dark = is_dark
+	if tree != null:
+		tree.call_group(FOLLOWS, &"retheme")
+
+
+## Every control under [param from] dressed in one of the themes (light or
+## dark, either form), in the same form of the theme of the moment again;
+## nothing else is touched, nor anything under [param keep] (a bar that is
+## dark in both).
+static func redress(from: Node, keep: Array = []) -> void:
+	var to: Dictionary = {}  ## a theme -> the same form in light or dark now
+	for is_dark: bool in [true, false]:
+		for is_touch: bool in [false, true]:
+			if ResourceLoader.exists(path(is_dark, is_touch)):
+				to[theme(is_dark, is_touch)] = theme(dark, is_touch)
+	_redress(from, to, keep)
+
+
+static func _redress(node: Node, to: Dictionary, keep: Array) -> void:
+	if keep.has(node):
+		return
+	var control := node as Control
+	if control != null and control.theme != null and to.has(control.theme) \
+			and control.theme != to[control.theme]:
+		control.theme = to[control.theme]
+	for child: Node in node.get_children():
+		_redress(child, to, keep)
+
+
 ## [param name] of BwTokens.MOTION in seconds, or none at all when the
 ## system asks for reduced motion: nothing then moves, it is just there.
 static func duration(name: String) -> float:

@@ -525,10 +525,15 @@ func _part_menu() -> void:
 	await _from_menu(blue, "replace")
 	await create_timer(SideDock.SLIDE_SECONDS * 2.0).timeout
 	var bin: PartsBin = _main.get("_bin")
+	# Under the studio's frame the parts browser stands where the bin was, and
+	# shows the bin's Like this in its place (ngint).
+	var dock: Control = _main.call("parts_dock") if _main.get("_frame") != null else null
+	var shown: bool = bin.is_visible_in_tree() or (dock != null and dock.is_visible_in_tree()
+		and str(dock.get("_place")) == "Like this")
 	_check("Replace… lists the parts like it in the bin, out (%s of %s, %s), and swaps nothing (%s, %d steps)"
-		% [bin.get("_category"), bin.get("_like_of"), "out" if bin.is_visible_in_tree() else "out of sight",
+		% [bin.get("_category"), bin.get("_like_of"), "out" if shown else "out of sight",
 		_part_of(blue), _builder.history_depth() - depth], str(bin.get("_category")) == PartsBin.LIKE
-		and str(bin.get("_like_of")) == "3001" and bin.is_visible_in_tree()
+		and str(bin.get("_like_of")) == "3001" and shown
 		and _brick_of("3001", 1) == blue and _brick_of("3003", 1) == 0 and _builder.history_depth() == depth)
 	while _builder.history_depth() > depth:
 		_builder.undo()

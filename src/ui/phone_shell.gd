@@ -1311,6 +1311,8 @@ func hint() -> String:
 	var verbs: EditVerbs = app.get("_verbs")
 	if builder == null or verbs == null:
 		return ""
+	if builder.selection.is_empty():
+		_selected_was = false
 	var library: PartLibrary = app.get("_library")
 	# Something carried whole (a construction, a paste, parts lifted) before
 	# the part in hand, which is only the last one taken: holding "window in
@@ -1340,9 +1342,32 @@ func hint() -> String:
 		if not whole.is_empty():
 			return "%s selected, %d parts · hold, then Edit inside, to change one" \
 				% [Assemblies.label(whole), count]
-		return "%d selected · drag to move · Select adds more · hold for actions" % count \
-			if count > 1 else "Selected · drag to move · Select adds more · hold for actions"
+		_tell_selected("%d selected · drag to move · Select adds more · hold for actions" % count
+			if count > 1 else "Selected · drag to move · Select adds more · hold for actions")
+		return ""
 	return "Parts to pick one · tap a part to select · drag turns the view · pinch zooms"
+
+
+## How many times a finger is told how to move what is selected: then never
+## again, its help the ? overlay's (Shell's keys sheet).
+const SELECTED_TOLD := 2
+## Whether the selection now was told of already.
+var _selected_was: bool = false
+
+
+## How a finger moves what is selected, said as a note that fades (BwToast)
+## the first [constant SELECTED_TOLD] times something is selected, kept on
+## the device (ShellPrefs "phone_selected_told"). A standing line said it over
+## the model at every selection, for as long as it lasted (the lead, 12-06).
+func _tell_selected(words: String) -> void:
+	if _selected_was:
+		return
+	_selected_was = true
+	var told: int = int(ShellPrefs.value("phone_selected_told"))
+	if told >= SELECTED_TOLD:
+		return
+	ShellPrefs.put("phone_selected_told", told + 1)
+	BwToast.say(self, words)
 
 
 ## [method _whole_assembly]'s: how many parts the sub-assembly has in all

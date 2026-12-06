@@ -112,3 +112,4 @@ cli:pin version pairs  # tools/pin_pairs.mjs writes the version pairs tests/test
 cli:prompts check  # tools/prompts_check.mjs checks the house's quick build models and their stack from a checkout; a person meets the models, not it
 cli:prompt pictures  # tools/prompt_pictures.mjs draws the docs world's quick build pictures; a reader meets the docs' picture, not it
 cli:challenge rules check  # tools/challenge_rules_check.mjs writes the site's challenge_check answers for the studio's ticks to be compared with; a person meets the line's ticks, not it
+ui:parts browser  # PartsDock is made by Main.parts_dock() and mounted by the next studio's left dock (studioshell, on branch nextgen) and the phone's Parts sheet; until that lands no screen shows it, and its page is written with the mount

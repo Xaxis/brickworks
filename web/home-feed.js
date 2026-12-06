@@ -197,7 +197,12 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
     + `${escapeHtml(say("Share"))}</button>${follow}</div></details>`;
   // A secondary button: a post's verbs are never the yellow, so the screen's
   // one yellow stays the page's own (site.css "One yellow a screen", onecta).
-  const open = `<a class="cta ghost small" href="${escapeHtml(appAt(`view=${id}`))}" data-verb="open">${escapeHtml(say("Open in the studio"))}</a>`;
+  // Its words whole where the card has room for them on the controls' one
+  // line, else "Studio" (site.css .go-short, foryougrid): its name stays
+  // "Open in the studio" either way, the short word inside it.
+  const open = `<a class="cta ghost small go-studio" href="${escapeHtml(appAt(`view=${id}`))}" data-verb="open">`
+    + `<span class="go-long">${escapeHtml(say("Open in the studio"))}</span>`
+    + `<span class="go-short" aria-hidden="true">${escapeHtml(say("Studio"))}</span></a>`;
   return `<article class="post build" data-kind="build" data-id="${id}"${pick ? ' data-pick="yes"' : ""}${mine ? ' data-mine="yes"' : ""} aria-labelledby="post-${id}">`
     + headHtml(model.by, `${escapeHtml(what)}${when ? ` · ${when}` : ""}`, { author: String(model.author || "") })
     + `<div class="post-pic"><a class="pic" href="${page}" tabindex="-1" aria-hidden="true" data-scene="/m/${id}/scene.json">${image}</a>`
@@ -299,7 +304,10 @@ export function tryPostHtml(model) {
     + `<div class="post-words"><h3 class="post-title" id="try-h">${escapeHtml(say("Try the studio, right here"))}</h3>`
     + `<p class="post-text">${escapeHtml(say("{name}, in the real studio: turn it, play what moves and build it step by step. Then make it yours in the whole studio.", { name }))}</p>`
     + `<p class="post-verbs"><a class="cta ghost small" href="${escapeHtml(appAt(`copy=${id}`))}" data-try-open="${id}">${escapeHtml(say("Open the whole studio"))}</a>`
-    + `<a class="cta ghost small" href="/docs/first-model">${escapeHtml(say("How to start"))}</a></p></div></article>`;
+    // How to start as the help button beside it, so the two keep to one line
+    // in a cell of the grid in every language (foryougrid).
+    + `<a class="icon-btn small" href="/docs/first-model" aria-label="${escapeHtml(say("How to start"))}" title="${escapeHtml(say("How to start"))}">`
+    + `${iconHtml("help")}</a></p></div></article>`;
 }
 
 /// Builders to follow, as a post: each their avatar, name and Follow.

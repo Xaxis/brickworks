@@ -14,7 +14,7 @@ Sharing gives a model a link anyone can open with no account: the model in 3D, i
 ## Share a model {#share}
 
 1. Turn the view to show the model as you want it seen: its pictures are taken from where the view is looking. Its card in the gallery is drawn as a photograph of it on a desk just after it is shared, so sharing waits for nothing; from a phone, Brickworks draws that photograph later.
-2. **File › Share…** (or **Share** on the toolbar). The panel opens under the toolbar with its few controls: the name, **List it in the gallery**, **Publish**, the link and **Copy link** once it has one, **Enter** while [a challenge](/docs/challenges) is open, **Ask the builders** and **Close**. **More options** opens the rest of the form below, in Full as in Simple, and **Fewer options** puts it away again; what you set there is kept and sent either way.
+2. **File › Share…** (or **Share** on the toolbar). Share opens over the model with a picture of it at the top, as the link will show it, and its few controls: the name, **List it in the gallery**, the link and **Copy link** once it has one, **Enter** while [a challenge](/docs/challenges) is open, **Ask the builders**, and **Publish** at its foot. **More options** opens the rest of the form, in Full as in Simple, and **Fewer options** puts it away again; what you set there is kept and sent either way. **Escape** or its **×** closes it.
 3. Give it a **Name**: the model's own, or, for one never named that is a single minifigure or sub-assembly, that one's.
 4. Under **More options**, tick **Show who made it** to put a name on its page: **The name to credit** is your profile's name when you have one.
 5. Tick **List it in the gallery** to put it in [the gallery](/docs/gallery) as well. Unticked, only people you send the link to find it. Ticking it ticks **Show who made it** too, so the build is on your profile and in your followers' feeds; untick that after if you want it in the gallery with no name. Listed with no name, a line under the two says so: it will not be on your profile or in your followers' feeds (it is still in [your own feed](/docs/profiles#feed)).
@@ -23,7 +23,7 @@ Sharing gives a model a link anyone can open with no account: the model in 3D, i
 7. Choose a **Licence** there too: **CC BY 4.0** (anyone may share and change it, crediting you), **CC BY-SA 4.0** (and what they make is shared the same way) or **All rights reserved** (people may build it for themselves and ask you before sharing it). Left alone it is CC BY 4.0.
 8. Press **Publish**. Publishing means you agree to the [guidelines](/guidelines). Still building it? Open **More options** and press **Share progress** beside Publish instead: see [Share progress](#progress).
 
-On a phone or a tablet the panel takes the screen, every row and tick box a fingertip tall. In Simple, Share opens on fewer controls still: see [Save and share in Simple](/docs/simple-editing#save).
+On a phone it rises from the foot of the screen, every row and tick box a fingertip tall, Publish across it. In Simple, Share opens on fewer controls still: see [Save and share in Simple](/docs/simple-editing#save).
 
 ![The Share this model panel: Name, Show who made it with the name to credit, List it in the gallery, About it, Tags and Kind side by side, Licence with what it lets others do, then Publish and Share progress side by side, and the guidelines.](/docs/img/sharing-panel.webp "File › Share…, before it is published.")
 

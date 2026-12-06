@@ -28,6 +28,20 @@
    "alt": "The red car with every red part outlined as selected after Same colour, the other colours left out.",
    "caption": "Edit › Select by › Same colour (Alt+C) takes every part of the selection's colour.",
    "features": ["ui:select by colour part or connection"]
+  },
+  {
+   "id": "selecting-radial",
+   "source": "app",
+   "setup": [
+    {"over": {"part": "3004", "nth": 0}},
+    {"key": "Menu", "after": 10},
+    {"key": "Down", "after": 20}
+   ],
+   "crop": "_over_model",
+   "pad": 0,
+   "alt": "The radial menu round a part of the red car: Turn at the top, Colour, Copy, Connected, Delete lit at the foot with its key under the ring, Hide, Swap and More, and a hole in the middle that keeps the part in sight.",
+   "caption": "Hold the right button on a part: its radial menu.",
+   "features": ["ui:radial menu"]
   }
  ]
 }

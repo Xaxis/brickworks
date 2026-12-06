@@ -167,10 +167,10 @@ func attach(main: Node) -> void:
 	add_child(_picker)
 	_picker.picked.connect(_on_file)
 	_picker.failed.connect(func(why: String) -> void: _say(why))
-	# In front of the other panels while it shows, under the sign-in screen.
-	main.call("_add_to_hud", self)
-	_fit()
-	get_viewport().size_changed.connect(_fit)
+	# A dialog over the model (a sheet on a phone), its title and × the
+	# dialog's, Escape closing it as every panel (BwPanel, panels 12-06):
+	# Escape did nothing on it, and it had a Close of its own.
+	BwPanel.hold(main, "My collection", self, WIDE, TALL)
 	store.changed.connect(_on_store_changed)
 	# A part chosen in the bin, by its search, Like this or a photo, while
 	# What I own is open, is the part the row adds, in the bin's colour.
@@ -227,21 +227,15 @@ func close() -> void:
 	visible = false
 
 
-## Where each control is, for a browser test to press it as a person does.
+## Where each control is, for a browser test to press it as a person does:
+## its close the dialog's ×.
 func controls_by_name() -> Dictionary:
-	return _controls if visible else {}
-
-
-func _fit() -> void:
-	const MARGIN := 24.0
-	var room: Vector2 = get_viewport().get_visible_rect().size
-	var wide: float = minf(WIDE, room.x - MARGIN * 2.0)
-	var tall: float = minf(TALL, room.y - MARGIN * 2.0)
-	set_anchors_preset(Control.PRESET_CENTER)
-	offset_left = -wide * 0.5
-	offset_right = wide * 0.5
-	offset_top = -tall * 0.5
-	offset_bottom = tall * 0.5
+	if not visible:
+		return {}
+	var held: BwPanel = BwPanel.of(self)
+	if held != null:
+		_controls["collection_done"] = held.dialog.close_button()
+	return _controls
 
 
 func _on_store_changed() -> void:
@@ -254,67 +248,27 @@ func _on_store_changed() -> void:
 # --- building the panel -------------------------------------------------
 
 func _build() -> void:
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.98)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	backing.content_margin_left = 18
-	backing.content_margin_right = 18
-	backing.content_margin_top = 14
-	backing.content_margin_bottom = 14
-	add_theme_stylebox_override("panel", backing)
-
+	# A dialog's body (BwPanel): its title and its × are the dialog's.
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	column.theme_type_variation = &"DialogColumn"
 	add_child(column)
 
+	# Its three pages as chips, the one shown on, as the parts browser's are.
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 6)
+	header.theme_type_variation = &"ButtonRow"
 	column.add_child(header)
-	var title := Label.new()
-	title.text = "My collection"
-	title.add_theme_font_size_override("font_size", 15)
-	header.add_child(title)
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(12, 0)
-	header.add_child(gap)
 	for page: Array in [["own", "What I own"], ["need", "What do I need?"],
 			["build", "What can I build?"]]:
 		var tab := Button.new()
 		tab.text = page[1]
 		tab.toggle_mode = true
 		tab.focus_mode = Control.FOCUS_NONE
-		tab.add_theme_font_size_override("font_size", 12)
-		var lit := StyleBoxFlat.new()
-		lit.bg_color = Look.CHOSEN
-		lit.set_corner_radius_all(4)
-		lit.content_margin_left = 8
-		lit.content_margin_right = 8
-		lit.content_margin_top = 3
-		lit.content_margin_bottom = 3
-		tab.add_theme_stylebox_override("pressed", lit)
-		tab.add_theme_stylebox_override("hover_pressed", lit)
-		# The same margins unlit, or the lit one is wider than the button
-		# was measured for and its words are cut off.
-		for state: String in ["normal", "hover"]:
-			var plain: StyleBoxFlat = lit.duplicate()
-			plain.bg_color = Color(1, 1, 1, 0.05 if state == "normal" else 0.12)
-			# Edged as every button is (Look.OUTLINE), inside the same box.
-			plain.border_color = Look.OUTLINE
-			plain.set_border_width_all(1)
-			tab.add_theme_stylebox_override(state, plain)
+		tab.theme_type_variation = &"Chip"
 		var named: String = page[0]
 		tab.pressed.connect(func() -> void: _show(named))
 		header.add_child(tab)
 		_tabs[named] = tab
 		_controls["collection_tab_" + named] = tab
-	var fill := Control.new()
-	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(fill)
-	# Close, as every window and panel of the app closes (Look.CLOSE).
-	var done := _button(header, "Close", close, "collection_done")
-	done.focus_mode = Control.FOCUS_NONE
 
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", 12)

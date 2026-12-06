@@ -90,6 +90,8 @@ const COMMANDS: Dictionary = {
 	"minifig": "add_minifig", "mosaic": "make_art", "part_maker": "make_part",
 	"stability": "review_model", "ask_claude": "selection", "brace": "selection",
 	"stress": "weakest_joints",
+	# buildfeel: View, Weak joints tints what weakest_joints lists.
+	"weak_joints": "weakest_joints",
 	"brickify": "brickify", "import_mesh": "brickify", "print_part": "print_part",
 	"sticker": "print_part", "printed_versions": "print_part",
 	"make_unique": "make_unique",
@@ -177,8 +179,12 @@ const WINDOW_ONLY: Dictionary = {
 	"rotate_held": "the part in the person's hand; a session gives rot= and face=",
 	"tip_held": "the part in the person's hand; a session gives rot= and face=",
 	"find_colour": "a field the person types a colour's name into, for their next part; a session gives the LDraw colour code (edit_model's color and recolor)",
+	"search_parts": "a field the person types a part's name into, for their next part; a session searches the catalogue with its own search_parts tool",
 	"reseat": "squares up parts a file left between studs; a session's parts are on the lattice already",
 	"settings": "the person's preferences, whether the assistant is in the window among them: theirs to choose, and with it off the connector is off, so no session is there to ask",
+	# buildsound: what building sounds and feels like in the person's hand.
+	"sound": "the person's own ears: the sounds of their own hand building, on or off; a session's edits make none",
+	"sound_settings": "the person's preferences of sound and a phone's buzz: theirs to choose",
 	"palette": "finds one of the person's commands by its words; a session calls the tool itself",
 	"keys": "help for the person",
 	"tour": "help for the person",

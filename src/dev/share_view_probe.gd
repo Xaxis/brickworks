@@ -1201,7 +1201,7 @@ func _the_panel(text: String) -> void:
 		and str(words.get("tags", "")) == "house, town" and str(words.get("licence", "")) == "cc-by-sa-4.0"
 		and str(words.get("kind", "")) == "town",
 		"what is typed is sent: the description with its lines, the tags, the licence chosen (%s)" % words.get("licence"))
-	_ok(panel._licence_says.text.contains("shared the same way"), "...and the panel says what that licence allows")
+	_ok(panel._licence_field.help.contains("shared the same way"), "...and the panel says what that licence allows")
 	panel._kind.select(ModelKinds.ids().find("art") + 1)
 	panel._kind.item_selected.emit(panel._kind.selected)
 	panel._name.text = "Probe Castle"

@@ -70,6 +70,12 @@ static func choice(words: String, options: PackedStringArray, help_words: String
 	return _made(words, box, help_words)
 
 
+## A field round a control of the caller's own: a TextEdit for a few lines,
+## or an OptionButton filled with ids, a read-only box with a button beside.
+static func of(words: String, answer: Control, help_words: String = "") -> BwField:
+	return _made(words, answer, help_words)
+
+
 static func _made(words: String, answer: Control, help_words: String) -> BwField:
 	var field: BwField = BwDialog.scene(SCENE_PATH).instantiate() as BwField
 	field.label = words

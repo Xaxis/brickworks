@@ -56,6 +56,11 @@ func _run() -> void:
 	shell.run("settings")
 	await _frames(10)
 	var settings: ControlsDialog = _main.get("_controls")
+	# Its Look section, as a person picks it in Settings' list (panels).
+	var look: Button = settings.controls_by_name().get("settings_section_look") if settings != null else null
+	if look != null:
+		await _click(look.get_global_rect().get_center())
+		await _frames(6)
 	# Asked by name, so this runs on a build without it and fails there.
 	var box: CheckBox = settings.get("reduce_motion") as CheckBox if settings != null else null
 	_check("Settings has Reduce motion (%s)" % (box.text if box != null else "none"),

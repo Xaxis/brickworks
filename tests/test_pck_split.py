@@ -144,6 +144,12 @@ def test_the_engine_waits_for_the_code_alone(split: Path) -> None:
                                    ".godot/exported/133200997/export-5f1c-brickworks_dark.res",
                                    "ui/theme/fonts/InterText-400.ttf.import",
                                    ".godot/imported/InterText-400.ttf-806a.fontdata",
+                                   # And the dialog component's script: the studio's
+                                   # selection card makes its fields (BwField,
+                                   # through BwDialog.scene) and a phone opens it
+                                   # in a sheet, so the first screen compiles it
+                                   # (studioshell, 12-06).
+                                   "ui/components/bw_dialog.gdc", "ui/components/bw_dialog.gd.remap",
                                    # And the order an iPhone compiles them in, read
                                    # before any of them (BrickworksLoop.FIRST_ORDER).
                                    "assets/web/first_order.txt"])
@@ -157,10 +163,7 @@ def test_what_the_start_reads_is_a_pack_beside_it(split: Path) -> None:
     assert sorted(data) == sorted(["assets/web/catalogue.json", "assets/web/parts/eab5.lbm",
                                    "assets/web/all_order.txt", "models/car.ldr",
                                    "assets/ldraw/part_names.json", "assets/ldraw/stud.dat",
-                                   "src/ai/assistant.gdc", "src/ai/assistant.gd.remap",
-                                   # The design system's components, which
-                                   # nothing of the first screen makes yet.
-                                   "ui/components/bw_dialog.gdc", "ui/components/bw_dialog.gd.remap"])
+                                   "src/ai/assistant.gdc", "src/ai/assistant.gd.remap"])
 
 
 def test_every_preload_of_the_first_screen_goes_with_the_engine() -> None:

@@ -70,6 +70,39 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
   await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
   const controls = () => page.evaluate(() => window.brickworksControls || {});
   const state = () => page.evaluate(() => window.brickworksState || {});
+  // Under the studio's frame (studio_* published, 12-06) a desktop's width has
+  // no Menu beside Account: the app's own rows are Help's, after its own, the
+  // bar's Find a command and Account aside; the mark at the left goes home.
+  if (width >= 600 && await until(page, async () => Object.keys(await controls()).some((k) => k.startsWith("studio_")),
+    START_MS / 1000)) {
+    await page.waitForTimeout(3000);
+    const now = await controls();
+    check(`no Menu beside Account under the studio's frame (${JSON.stringify(now.app_menu || null)})`, !now.app_menu);
+    const help = now.menu_help;
+    if (check("Help is on the bar", Boolean(help))) {
+      await page.mouse.click(help.x, help.y);
+      check("a click opens Help", await until(page, async () => ((await state()).help_menu || []).length > 0, 20));
+      const rows = (await state()).help_menu || [];
+      const want = ["About Brickworks", "Send feedback…", "Brickworks website", "Documentation", "Back to brickworks.diy"];
+      check(`...the app's own rows after its own: ${rows.join(", ")}`,
+        want.every((r) => rows.includes(r)) && !rows.includes("Account…") && !rows.includes("Find a command…")
+        && rows.indexOf("About Brickworks") > rows.indexOf("Report a bug…"));
+      await page.screenshot({ path: `${out}/${size}_help.png` });
+      await page.keyboard.press("Escape");
+    }
+    const home = (await controlsWith(page, ["app_home"], 30000)).app_home;
+    if (check("the mark is at the top left, the way home", Boolean(home) && home.x - home.w / 2 < 24)) {
+      await until(page, async () => (await page.evaluate(() => (window.brickworksUnstored ? window.brickworksUnstored() : 0))) === 0, 60);
+      const app = new URL(page.url());
+      await page.mouse.click(home.x, home.y);
+      const left = await page.waitForURL((at) => at.pathname === "/" && at.origin === app.origin, { timeout: 60000 })
+        .then(() => true, () => false);
+      check(`the mark leaves the app for the site's home page, in this tab (${page.url().split("?")[0]})`, left);
+    }
+    check(`no script error thrown${thrown.length ? ": " + thrown.slice(0, 3).join(" | ") : ""}`, thrown.length === 0);
+    await page.close();
+    continue;
+  }
   if (!check("the app shows the mark", await until(page, async () => Boolean((await controls()).app_menu),
     START_MS / 1000))) {
     await page.screenshot({ path: `${out}/${size}_no_mark.png` }).catch(() => {});

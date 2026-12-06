@@ -111,6 +111,9 @@ func _claude_as_before() -> void:
 		and (_chat.get("_key_form") as Control).visible == not OwnKey.has_key())
 	(_main.get("_shell") as Shell).run("settings")
 	await _frames(10)
+	# Its Assistant section, picked in Settings' list (panels, 12-06).
+	(_controls.controls_by_name()["settings_section_assistant"] as Button).pressed.emit()
+	await _frames(6)
 	var words: String = _controls.ai_open.text
 	_check("Settings says who designs, on the way to AI: \"%s\"" % words,
 		_controls.visible and words == "AI: Claude…" and _controls.ai_open.is_visible_in_tree())

@@ -81,11 +81,26 @@ const DEFAULTS: Dictionary = {
 	"bricklink_condition": "",
 	"bricklink_list": "",
 	"bricklink_notify": false,
-	"key_strip": true,
+	# The strip of keys over the model's foot: shown when asked for, by the ?
+	# among the view's tools or View, Key strip (studioshell, 12-06), not by
+	# default over every model.
+	"key_strip": false,
+	# The parts' and the properties' columns as wide as the person dragged
+	# them (SideDock.make_resizable); 0 for the width the window gives them.
+	"parts_width": 0.0,
+	"properties_width": 0.0,
 	"grid": false,
 	# View, Connection points (JointMarks): where a part connects, marked
 	# while one is in hand and on the part under the pointer.
 	"joint_marks": true,
+	# View, Weak joints (Main._tint_weak): the parts on a joint that is weak
+	# right now, tinted a little as the model is built. On in Full out of the
+	# box, off in Simple, each kept on its own.
+	"weak_joints": true,
+	"weak_joints_simple": false,
+	# How many times a phone has told how a finger moves what is selected
+	# (PhoneShell._tell_selected): twice, then never again.
+	"phone_selected_told": 0,
 	"snap": "stud",
 	"turn_step": 90.0,
 	# What a new model stands on (ModelFloor, Settings): the words after
@@ -116,6 +131,15 @@ const DEFAULTS: Dictionary = {
 	# Settings, Reduce motion: no model going up brick by brick, no light
 	# crossing a waiting picture, and the view goes where it is sent at once.
 	"reduce_motion": false,
+	# Settings, Sound and touch (FeelAudio): sound as a part snaps on, is
+	# lifted or refused, a turn's steps, undo and redo, a save; on out of the
+	# box, quiet. Its volume, 0 to 1; the kinds turned off ("snap", "lift",
+	# "refuse", "steps", "undo", "save"); and a phone's buzz, "on", "off" or ""
+	# until somebody chooses (on, unless motion is to be kept down).
+	"sound": true,
+	"sound_volume": 0.3,
+	"sounds_off": [],
+	"haptics": "",
 	# Settings, Say when a long job is done (DoneNote): a design, a Best
 	# render, the render queue or a build video ending while the window is
 	# not looked at asks for attention, or on the web notifies.
