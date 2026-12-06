@@ -462,11 +462,12 @@ func _refresh(_now: bool) -> void:
 	var facts: SelectionFacts = SelectionFacts.of(shell.builder, shell.world, shell.library)
 	var bricks: Array[BrickWorld.Brick] = facts.bricks
 	# A big selection's facts are worked out over the frames after it is made
-	# (SelectionFacts.is_whole, perfbulk): its count now, the rest once whole.
+	# (SelectionFacts.is_whole, perfbulk): its count now, the rest once the
+	# latest facts are whole, whichever those are by then (when_whole).
 	var whole: bool = facts.is_whole()
 	var counted: int = bricks.size() if whole else facts.count
-	if not whole and not facts.whole.is_connected(_facts_whole):
-		facts.whole.connect(_facts_whole, CONNECT_ONE_SHOT)
+	if not whole:
+		SelectionFacts.when_whole(_facts_whole)
 	if compact:
 		var shown: bool = wanted and counted > 0
 		if visible != shown:
@@ -514,7 +515,8 @@ func _refresh(_now: bool) -> void:
 		_trim()
 
 
-## The selection's facts all worked out (SelectionFacts.whole): shown whole.
+## The selection's facts all worked out (SelectionFacts.when_whole): shown
+## whole.
 func _facts_whole() -> void:
 	_refresh(true)
 

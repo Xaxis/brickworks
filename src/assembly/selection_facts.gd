@@ -13,9 +13,9 @@
 ##
 ## And never on the frame of the select (perfbulk, NEXTGEN point 1: every
 ## frame under 16 ms). Past [constant AT_ONCE] parts the walk is made a slice
-## a frame from the next ([method is_whole] false until then, [signal whole]
-## once it is done): the count is known at once, and a panel shows that much
-## and the rest when it is whole. One walk works out everything the panels
+## a frame from the next ([method is_whole] false until then, [method
+## when_whole] told once it is done): the count is known at once, and a panel
+## shows that much and the rest when it is whole. One walk works out everything the panels
 ## read (the parts, their kinds and colours, the measure, the corner the group
 ## is placed by and the sub-assembly they all share), so the frame it ends in
 ## walks nothing again. Up to 2026-12-06 one walk counted and three more
@@ -30,9 +30,6 @@ extends RefCounted
 
 ## The most parts worked out in the frame the facts are first asked.
 const AT_ONCE := 300
-
-## Worked out to the end: everything below is the whole selection's.
-signal whole
 
 ## How many parts are selected: known at once.
 var count: int = 0
@@ -66,6 +63,8 @@ static var _kept: SelectionFacts = null
 static var _kept_key: Array = []
 ## A walk of [member _kept] going on over frames ([method _walk_kept]).
 static var _walking: bool = false
+## Who is told when the kept facts are whole ([method when_whole]).
+static var _waiting: Array[Callable] = []
 
 
 ## The facts of [param builder]'s selection on [param world]: the same
@@ -94,6 +93,30 @@ static func of(builder: Builder, world: BrickWorld, library: PartLibrary) -> Sel
 		facts._from_frame = Engine.get_process_frames() + 2
 		_walk_kept()
 	return facts
+
+
+## [param call] called once, at the end of a frame, when the facts of the
+## latest selection and model are whole: whichever facts those are by then.
+## A panel that showed a big selection's count asks it, and then asks
+## [method of] again. Never one facts object's own word: facts the
+## selection or the model moved on from before they were whole are walked
+## no further and never would say so, and the status line's size, blank
+## until they did, stayed blank for good after Ctrl-A on Orthanc, nothing
+## selected and the app quiet (bulkrev F1, 2026-12-06).
+static func when_whole(call: Callable) -> void:
+	if not _waiting.has(call):
+		_waiting.append(call)
+	if _kept == null or _kept.is_whole():
+		_tell_waiting()
+
+
+## Everyone waiting told, at the end of the frame, once.
+static func _tell_waiting() -> void:
+	var told: Array[Callable] = _waiting
+	_waiting = []
+	for call: Callable in told:
+		if call.is_valid():
+			call.call_deferred()
 
 
 ## Whether every part has been worked out.
@@ -185,10 +208,12 @@ func _walk(until: int) -> void:
 			_share(Assemblies.segments(path))
 	_next = maxi(_next, until)
 	_size.add_many(bricks, from, bricks.size())
-	# Whole after a walk over frames, or one finished by a reader before
-	# it: said at the frame's end, to whoever showed the count meanwhile.
-	if count > AT_ONCE and is_whole():
-		whole.emit.call_deferred()
+	# Whole after a walk over frames, one finished by a reader before it, or
+	# a small selection's made since: said at the frame's end, to whoever
+	# showed a count meanwhile. Facts moved on from are not the latest: they
+	# tell nobody.
+	if self == _kept and is_whole() and not _waiting.is_empty():
+		_tell_waiting()
 
 
 ## [param own] a part's path's segments, the path all share cut to it.

@@ -11926,11 +11926,10 @@ func _tell_bin_selection() -> void:
 	# of Orthanc's parts on Ctrl-A, and the bin counted them again.
 	if _swatch_paints():
 		var facts: SelectionFacts = SelectionFacts.of(_builder, _world, _library)
-		# A big selection's, once they are all counted (perfbulk): the note
-		# as it was until then.
+		# A big selection's, once the latest facts are all counted (perfbulk,
+		# SelectionFacts.when_whole): the note as it was until then.
 		if not facts.is_whole():
-			if not facts.whole.is_connected(_tell_bin_selection):
-				facts.whole.connect(_tell_bin_selection, CONNECT_ONE_SHOT)
+			SelectionFacts.when_whole(_tell_bin_selection)
 			return
 		_bin.show_counts(facts.kinds, facts.colours)
 	else:
