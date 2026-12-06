@@ -117,7 +117,7 @@ func _set_width(to: float, by_person: bool) -> void:
 	width = clampf(to, min_width, max_width)
 	custom_minimum_size.x = width
 	if _grip != null:
-		_grip.queue_accessibility_update()  # callcheck: dynamic, Node's own (4.5), not read off the inner class
+		_grip.queue_accessibility_update()
 	if by_person:
 		_remember()
 		resized_by_person.emit(width)
@@ -157,8 +157,7 @@ func _remember() -> void:
 
 ## The dock's edge: dragged, or moved by the arrow keys once focused. A
 ## splitter to a screen reader, with the dock's width as its value.
-class DockGrip:
-	extends Control
+class DockGrip extends Control:
 
 	const REACH := 8.0
 

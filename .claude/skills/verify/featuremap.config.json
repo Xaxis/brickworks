@@ -12,6 +12,13 @@
   ],
   "manual": [
     {
+      "kind": "lib",
+      "label": "the app's themes and tokens",
+      "entry": "ui/theme/bw_theme_builder.gd",
+      "reach": "godot --headless --path . --script res://ui/theme/make_themes.gd -- --check; tools/probe.sh app_theme_probe",
+      "area": "design-system"
+    },
+    {
       "kind": "ui",
       "label": "place and remove",
       "entry": "src/main.gd",

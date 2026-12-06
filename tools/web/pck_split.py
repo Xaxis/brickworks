@@ -188,8 +188,8 @@ def where(path: str, later: frozenset[str] = frozenset()) -> str:
         return DATA
     # The design system (ui/: its themes, its type, its components): nothing
     # the first screen draws uses it yet (themecore, 12-06: the project's
-    # gui/theme/custom is unset), so its 0.25 MB (brotli), the type most of
-    # it, waits for no one. The unit that makes it the app's theme moves it
+    # gui/theme/custom is unset), so its 0.4 MB (brotli), its three faces of
+    # type most of it, waits for no one. The unit that makes it the app's theme moves it
     # back, as the engine then reads it before main.tscn.
     if path.startswith("ui/"):
         return DATA

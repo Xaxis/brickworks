@@ -63,9 +63,9 @@ FILES = {
     "ui/theme/brickworks_dark.tres.remap":
         b'[remap]\n\npath="res://.godot/exported/133200997/export-5f1c-brickworks_dark.res"\n',
     ".godot/exported/133200997/export-5f1c-brickworks_dark.res": b"RSRC theme" * 30,
-    "ui/theme/fonts/InterVariable-text.ttf.import":
-        b"[remap]\npath=\"res://.godot/imported/InterVariable-text.ttf-806a.fontdata\"\n",
-    ".godot/imported/InterVariable-text.ttf-806a.fontdata": b"inter" * 100,
+    "ui/theme/fonts/InterText-400.ttf.import":
+        b"[remap]\npath=\"res://.godot/imported/InterText-400.ttf-806a.fontdata\"\n",
+    ".godot/imported/InterText-400.ttf-806a.fontdata": b"inter" * 100,
 }
 
 
@@ -156,8 +156,8 @@ def test_what_the_start_reads_is_a_pack_beside_it(split: Path) -> None:
                                    "ui/components/bw_dialog.gdc", "ui/components/bw_dialog.gd.remap",
                                    "ui/theme/brickworks_dark.tres.remap",
                                    ".godot/exported/133200997/export-5f1c-brickworks_dark.res",
-                                   "ui/theme/fonts/InterVariable-text.ttf.import",
-                                   ".godot/imported/InterVariable-text.ttf-806a.fontdata"])
+                                   "ui/theme/fonts/InterText-400.ttf.import",
+                                   ".godot/imported/InterText-400.ttf-806a.fontdata"])
 
 
 def test_only_the_scripts_the_first_screen_compiles_stay_with_the_engine() -> None:
