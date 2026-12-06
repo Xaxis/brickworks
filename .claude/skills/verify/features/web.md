@@ -10619,6 +10619,35 @@ every native dialog (none). Pictures `admin_ask_*` and `delete_ask_*`. Plant
 `if (!confirm("x")) return;` in a file under web/ and `check.sh --lists`
 fails naming it; on pre261 it named 32.
 
+### Shared pages from the CDN, the picture at the screen's size, the sign-in on a sign-in (pagecache)
+
+A model's page, a person's (/u/) and Talk's, when there (200, never a test
+model's), are `api/_directory.js` `PAGE_KEPT`: `s-maxage=300,
+stale-while-revalidate=86400`, marked `<meta name="made">`; a 404/410 keeps
+the half minute. The page asks for what changes itself: a model's likes and
+builds ride its comments' answer (`api/_comments.js` `countsOf`, `counts`),
+a 404 there sends a kept page of a taken-down model to `?gone=1`, a newer
+version to `?newest=N`, and the owner (or the person on their own /u/, via
+its Follow answer's `mine`) on a copy over a minute old to `?fresh=` once
+(`web/fresh.js`). The main picture is `/m/<id>.cutout.webp?w=600|1200&at=<stamp>`
+(`op=cutout&as=webp`, `api/_cutout.js`: the PNG decoded, shrunk by alpha,
+libwebp in WebAssembly `api/_webp_enc.js`; ~14 and ~35 KB against ~240 KB),
+in a srcset; a width not 600 or 1200 is 400, an encoder that fails gives the
+PNG. A deployment serves `site.css` and `directory.css` as
+`/site.<10 hex>.css` (`tools/site.py style_names`, immutable for a year, the
+functions' pages naming them from `_styles.json`), and every page names its
+static module chain as `modulepreload` (`module_graph`, `_modules.json`).
+`web/account.js` keeps the session and `call()`; the dialogs, the ways in and
+the age question are `web/sign-in.js`, imported on a sign-in or as a pointer
+or focus comes to the header's Sign in.
+
+```sh
+heavy node /mnt/Projects/brickworks/bench/results/pagecache-2026-12-05/pc_shots.mjs --root=$PWD --out=shots/pagecache   # (the unit's, untracked) stand-in: pictures, no sign-in code on a first visit, Sign in opens
+heavy node tools/web/model_page_flow.mjs                                                       # the picture asked as /m/X.cutout.webp, failed once and asked again
+python3 tools/site.py /tmp/site && grep -c modulepreload /tmp/site/index.html                 # the chain named; /tmp/site/site.<hash>.css
+curl -sI -H "x-vercel-protection-bypass: $VERCEL_BYPASS" <preview>/m/<id> | grep -i cache-control  # s-maxage=300, stale-while-revalidate=86400
+```
+
 ## Gotchas
 
 - **A successful upload proves nothing.** The threaded build refuses to start
