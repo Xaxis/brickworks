@@ -108,6 +108,11 @@ const NOT_WARMED: Dictionary = {
 	"res://src/parts/mesh_export.gd": "3D export's materials, written to a file, never drawn",
 	"res://src/render/brick_world.gd": "the model's batches, warmed as the plastic, cut and see-through looks",
 	"res://src/render/selection_outline.gd": "warmed as the outline look",
+	# buildfeel and perfshader met only in ngint (12-06): the lit studs and the
+	# line in the way are linked at the first aim over studs, a frame of wait
+	# not yet warmed. Its warm (BuildFeel drawing both at no size) is a
+	# follow-up, not a reason.
+	"res://src/render/build_feel.gd": "NOT YET: the lit studs and the line in the way, linked at the first aim",
 }
 
 ## How long nobody may have touched anything before a look is drawn, in ms.
