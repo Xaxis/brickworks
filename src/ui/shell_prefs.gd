@@ -41,6 +41,9 @@ const DEFAULTS: Dictionary = {
 	# to their header (PanelStack).
 	"colour_height": 0.0,
 	"colour_open": true,
+	# Under the studio's frame the grid is folded under the selection's card,
+	# whose swatches paint the part, until the person opens it (ngint).
+	"frame_colour_open": false,
 	"bin_open": true,
 	# In a window with room for one column beside the model, the one
 	# showing: "parts" (the bin), "properties" (the model tree and the
@@ -247,12 +250,6 @@ static func used_claude_here() -> bool:
 static func value(name: String) -> Variant:
 	_load()
 	return _values.get(name, DEFAULTS.get(name))
-
-
-## Whether [param name] was ever set on this device (else [method value] is its default).
-static func is_set(name: String) -> bool:
-	_load()
-	return _values.has(name)
 
 
 ## Set one, and write the lot.

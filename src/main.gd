@@ -11253,10 +11253,13 @@ func _mount_selection_card() -> void:
 	_shell.outliner.set_open(false)
 	# The colour grid folded under the card until asked for (All colours,
 	# Shift+C, the bar's Colour): open, it stood under the card's own swatches,
-	# two sets of colours that paint the same part (ngint, 12-06). Where the
-	# person has opened or folded it on this device, as they left it.
-	if _bin.colours != null and not ShellPrefs.is_set("colour_open"):
-		_bin.colours.call("set_open", false)
+	# two sets of colours that paint the same part (ngint, 12-06). As the
+	# person last left it under the frame, kept apart from the bin's own
+	# "colour_open", which the bin's column sets as it is laid out.
+	if _bin.colours != null:
+		_bin.colours.call("set_open", bool(ShellPrefs.value("frame_colour_open")))
+		_bin.colours.connect(&"toggled", func(open: bool) -> void:
+			ShellPrefs.put("frame_colour_open", open))
 
 
 ## On a phone, what is selected in a sheet from the foot of the screen
