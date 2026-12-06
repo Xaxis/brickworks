@@ -38,6 +38,8 @@ var act_words: String = ""
 var _act: Callable
 var _left: float = 0.0
 var _held: bool = false
+## A mouse is resting on it (_input).
+var _pointer_over: bool = false
 var _going: bool = false
 var _tween: Tween
 ## How far it is from its place as it comes and goes, and where it stands
@@ -108,9 +110,14 @@ func _ready() -> void:
 	_action.text = act_words
 	_action.visible = not act_words.is_empty()
 	_action.pressed.connect(_on_act)
-	for control: Control in [_panel, _action]:
-		control.mouse_entered.connect(_hold.bind(true))
-		control.mouse_exited.connect(_hold.bind(false))
+	# A click on it goes to what is under it, but on its act: "opened House"
+	# stood over the viewer's Build it at 390 for its four seconds, and a
+	# press there did nothing (appchrome). The pointer over it still holds
+	# it, read in _process rather than by the panel taking the mouse.
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	(_action.get_parent() as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_action.mouse_entered.connect(_hold.bind(true))
+	_action.mouse_exited.connect(_hold.bind(false))
 	_action.focus_entered.connect(_hold.bind(true))
 	_action.focus_exited.connect(_hold.bind(false))
 	# Wider than the window (a phone's, a long line in German): the words
@@ -139,6 +146,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_place()
 	if _going or _held:
+		return
+	if _pointer_over:
 		return
 	_left -= delta
 	if _left <= 0.0:
@@ -174,6 +183,17 @@ func _on_act() -> void:
 
 func _hold(on: bool) -> void:
 	_held = on
+
+
+## A mouse resting on it holds it, read from the pointer's own moves (the
+## panel takes no clicks): a finger's last tap is never a pointer resting
+## there, which would have held a toast for good where a tap had been.
+func _input(event: InputEvent) -> void:
+	var moved := event as InputEventMouseMotion
+	if moved != null and moved.device != InputEvent.DEVICE_ID_EMULATION:
+		_pointer_over = _panel.get_global_rect().has_point(moved.position)
+	elif event is InputEventScreenTouch or event is InputEventScreenDrag:
+		_pointer_over = false
 
 
 ## Each toast's place in the stack, from the foot up: one that has to move
