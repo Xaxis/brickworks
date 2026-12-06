@@ -11368,7 +11368,15 @@ func _inspect_on_phone() -> void:
 func _find_colour() -> void:
 	if _bin == null:
 		return
-	if _bin.colours != null and _props_dock != null and _props_dock.is_ancestor_of(_bin.colours):
+	# Under the frame, every colour in its popover by the bar at the selection
+	# where it shows, the hand's place: from the bar's Colour it opened by the
+	# parts' swatch, across the window, over the rail.
+	var bar: Control = _frame.get("selection_bar") as Control if _frame != null else null
+	var at_bar: Control = (bar.call("controls_by_name") as Dictionary).get("selection_find_colour") \
+		if bar != null and bar.is_visible_in_tree() else null
+	if _selection_card != null and at_bar != null:
+		_open_colours(at_bar)
+	elif _bin.colours != null and _props_dock != null and _props_dock.is_ancestor_of(_bin.colours):
 		_colours_for_parts()
 	elif _bin_dock != null:
 		_bin_dock.set_open(true)
