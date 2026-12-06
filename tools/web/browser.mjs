@@ -675,9 +675,23 @@ export async function openFromFile(page, file = null, { choosers = page.choosers
   if (!choosers) throw new Error("openFromFile: the page catches no file choosers (page.choosers)");
   for (let n = 0; n < 3; n++) {
     choosers.length = 0;
-    const at = await clickStill(page, "open", { shots });
-    await framesDrawn(page, 3);
-    await page.mouse.click(at.x + 40, at.y + 22);
+    const told = await page.evaluate(() => window.brickworksControls || {});
+    if (told.open || !told.menu_file) {
+      const at = await clickStill(page, "open", { shots });
+      await framesDrawn(page, 3);
+      await page.mouse.click(at.x + 40, at.y + 22);
+    } else {
+      // Under the studio's frame Open is File's (and Ctrl+O's), the toolbar's
+      // Open gone (rel-m385, where placing never found it): File, its Open…
+      // by its first letters and Return, then From a file, first in the list
+      // that opens, by Down and Return.
+      await clickStill(page, "menu_file", { shots });
+      await typeInMenu(page, "Open");
+      await page.keyboard.press("Enter");
+      await framesDrawn(page, 6);
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+    }
     for (let wait = 0; wait < 60 && choosers.length === 0; wait++) await page.waitForTimeout(500);
     const chooser = choosers.shift();
     if (chooser) {
