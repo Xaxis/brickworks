@@ -96,13 +96,14 @@ ui:colour keys
 
 ## Settings {#settings}
 
-![Settings: Invert zoom direction, Navigate like Studio, Keys like Brickworks and Graphics, Interface size 100% and Language, Reduce motion and Say when a long job is done, New models start on, Assistant (AI) with AI: Claude…, and the version and Updates at the foot.](/docs/img/panels-settings.webp "Tools › Settings… (,) in the desktop app; a browser has no Graphics or Updates.")
+![Settings: Invert zoom direction, Navigate like Studio, Keys like Brickworks and Graphics, Interface size 100% and Language, Reduce motion, Say when a long job is done and Sound and touch: on…, New models start on, Assistant (AI) with AI: Claude…, and the version and Updates at the foot.](/docs/img/panels-settings.webp "Tools › Settings… (,) in the desktop app; a browser has no Graphics or Updates.")
 
 - **Invert zoom direction**, and **Navigate like** Studio, Blender or Mecabricks ([The view](/docs/the-view#presets)).
 - **Keys like** (above).
 - **Interface size**, 85 to 150%, and **Reduce motion** ([Accessibility](/docs/accessibility)).
 - **Language**: English, Deutsch, Français or Español. Parts and colours keep their names. A link can choose one: brickworks.diy/app?lang=de.
 - **Say when a long job is done**: a design, a Best render, the render queue or a build video that finishes while you are elsewhere says so (a browser asks first whether it may notify you).
+- **Sound and touch: on…**: what building sounds and feels like ([below](#sound)).
 - **New models start on**: the floor a new model gets.
 - **Assistant (AI)**: *Build by hand only*, or *Show the assistant* ([Connect your AI](/docs/connect#assistant-on)). **AI: Claude…** chooses who designs ([Another AI on your own key](/docs/ai#other-ais)).
 - The app's version, at the foot. The desktop app adds **Graphics** and **Updates** ([The desktop app](/docs/web-and-desktop#desktop)).
@@ -110,6 +111,22 @@ ui:colour keys
 <!-- covers
 ui:interface languages
 ui:a long job says when it is done
+-->
+
+## Sound and touch {#sound}
+
+![Settings: Sound and touch: Sound on, Volume at 30%, then What you hear with six switches on: Parts snapping on, Lifting a part, A spot that is taken, Steps of a turn or a hinge, Undo and redo, Saving and a step done.](/docs/img/panels-sound.webp "Settings › Sound and touch: on…, or Sound and touch… in Find a command. A phone adds Buzz as you build.")
+
+Building is heard, quietly, as a real build is: a part snaps on with a click of its own (a plate higher and quicker than a brick, a tile one smooth click, a Technic pin a rasp and a snick, an axle a longer slide, a hinge a dry double click, a tyre a soft thud; trans and chrome ring brighter, a big part lower than a small one, and no two snaps alike). A part lifted, a spot that is taken, each step of a turn or a hinge, undo and redo, a save and a step done each have theirs. Nothing sounds on menus, on hovering or as you type. Every sound is made by Brickworks as it starts, from no recording.
+
+- **Sound** turns it all on or off, and **Volume** sets how loud: quiet out of the box. The speaker at the right end of the status bar does the same in one click (a right click opens this page), and so does **Tools › Sound**.
+- **What you hear**: each kind on or off. Turned on, it plays once so you hear it.
+- **What you feel** (on a phone or a tablet): **Buzz as you build**, a light tap as a part seats, two as a spot is taken, a tick for each step of a turn. Off while Reduce motion is on, unless you turn it on here.
+
+In a browser the sound begins after your first click or tap, as browsers ask, and a phone's silent switch keeps it quiet; your music is never stopped.
+
+<!-- covers
+ui:sound and touch
 -->
 
 ## The keys sheet {#keys-sheet}
