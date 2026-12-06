@@ -436,10 +436,21 @@ func tell_tips(tip: Callable) -> void:
 		finder.text = str(tip.call("palette"))
 
 
-## The tab's dot as the model is: changes not saved, or none.
+## Whether a command can be used now (Shell.can), for Undo and Redo greyed
+## as the menus grey them.
+var can_command: Callable
+
+
+## The tab's dot as the model is: changes not saved, or none; and Undo and
+## Redo greyed where there is nothing to take back or put back.
 func show_unsaved() -> void:
 	if tabs != null and store != null:
 		tabs.show_unsaved(store.has_unsaved_work())
+	if can_command.is_valid():
+		for pair: Array in [[undo_button, "undo"], [redo_button, "redo"]]:
+			var button: Button = pair[0]
+			if button != null:
+				button.disabled = not bool(can_command.call(str(pair[1])))
 
 
 ## Show what say() says in a label of someone else's: the status bar's.

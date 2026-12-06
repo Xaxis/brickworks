@@ -8413,6 +8413,8 @@ func _build_ui() -> void:
 		_frame.mount(_over_model)
 		_bar.command_wanted.connect(func(command: String) -> void: _shell.run(command))
 		_bar.tell_tips(_frame.commands.tip)
+		_bar.can_command = _shell.can
+		_bar.show_unsaved()
 		_builder.selection_changed.connect(_inspector_follows)
 		# Both columns sized by a drag of their inner edge, the width kept.
 		for pair: Array in [[_bin_dock, "parts_width"], [_props_dock, "properties_width"]]:

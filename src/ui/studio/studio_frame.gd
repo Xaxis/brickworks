@@ -60,9 +60,10 @@ func mount(over_model: Control) -> void:
 
 	rail = ToolRailScript.new()
 	rail.commands = commands
+	# At the model's top left, as Blender's and Photoshop's tools are: clear
+	# of the making tools at its foot on a laptop's 720.
 	over_model.add_child(rail)
-	rail.grow_vertical = Control.GROW_DIRECTION_BOTH
-	rail.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 12)
+	rail.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 12)
 	shell.verbs.mode_changed.connect(func(_mode: String) -> void: rail.show_state())
 	shell.builder.selection_changed.connect(func(_count: int) -> void: rail.show_state())
 
