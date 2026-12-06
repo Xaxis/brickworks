@@ -11188,16 +11188,22 @@ func _mount_selection_card() -> void:
 	_selection_card.pin_note = _pin_note
 	_selection_card.size_flags_stretch_ratio = 1.6
 	var holder: Control = _side.get_parent()
+	# On the theme's Dock panel: with none, the model showed through the card
+	# and its grey words were lost on the sky.
+	var back := PanelContainer.new()
+	back.name = "InspectPanel"
+	back.theme = StudioFrameScript.StudioLook.theme()
+	back.theme_type_variation = &"Dock"
 	var column := VBoxContainer.new()
 	column.name = "InspectColumn"
-	column.theme = StudioFrameScript.StudioLook.theme()
+	back.add_child(column)
 	holder.remove_child(_side)
 	column.add_child(_selection_card)
 	column.add_child(_side)
 	_side.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	holder.add_child(column)
-	column.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_props_dock.content = column
+	holder.add_child(back)
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_props_dock.content = back
 	# The column was the dock's content and was hidden with it while folded.
 	_side.visible = true
 	_shell.inspector.put_away = true

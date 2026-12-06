@@ -41,6 +41,7 @@ var _colour_name: Label
 var _colour_code: Label
 var _all: Button
 var _swatches: HBoxContainer
+var _swatch_room: Control
 var _made_in: Label
 var _place: HBoxContainer
 var _turn: GridContainer
@@ -118,9 +119,17 @@ func _ready() -> void:
 	_colour_code = Label.new()
 	_colour_code.theme_type_variation = &"StatusText"
 	colour_row.add_child(_colour_code)
+	# One row in a box of its own height, as wide as the column makes it: its
+	# swatches never widen the column; those past its edge are left out.
+	_swatch_room = Control.new()
+	_swatch_room.clip_contents = true
+	_swatch_room.custom_minimum_size.y = SWATCH
+	_swatch_room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_swatch_room.resized.connect(_fit_swatches)
+	_column.add_child(_swatch_room)
 	_swatches = HBoxContainer.new()
 	_swatches.theme_type_variation = &"ToolRow"
-	_column.add_child(_swatches)
+	_swatch_room.add_child(_swatches)
 	_made_in = Label.new()
 	_made_in.theme_type_variation = &"StatusText"
 	_column.add_child(_made_in)
@@ -129,17 +138,17 @@ func _ready() -> void:
 	_place = HBoxContainer.new()
 	_place.theme_type_variation = &"ToolRow"
 	_column.add_child(_place)
-	_x = _number_field(_place, "X", "Across, in LDU (a stud is 20)", true)
-	_y = _number_field(_place, "Y", "Up from the baseplate, in LDU (a plate is 8)", true)
-	_z = _number_field(_place, "Z", "Front to back, in LDU (a stud is 20)", true)
+	_x = _number_field(_place, "X", "Across, in LDU (a stud is 20)")
+	_y = _number_field(_place, "Y", "Up from the baseplate, in LDU (a plate is 8)")
+	_z = _number_field(_place, "Z", "Front to back, in LDU (a stud is 20)")
 	for spin: SpinBox in [_x, _y, _z]:
 		spin.value_changed.connect(func(_value: float) -> void: _moved())
 	_turn = GridContainer.new()
 	_turn.columns = 3
 	_column.add_child(_turn)
-	_yaw = _number_field(_turn, "Turn", "Which way it faces, in degrees about the up axis", false)
-	_tilt = _number_field(_turn, "Tilt", "Tipped forward, in degrees", false)
-	_roll = _number_field(_turn, "Roll", "Rolled sideways, in degrees", false)
+	_yaw = _number_field(_turn, "Turn", "Which way it faces, in degrees about the up axis")
+	_tilt = _number_field(_turn, "Tilt", "Tipped forward, in degrees")
+	_roll = _number_field(_turn, "Roll", "Rolled sideways, in degrees")
 	_yaw.value_changed.connect(func(_value: float) -> void: _turned())
 	for spin: SpinBox in [_tilt, _roll]:
 		spin.value_changed.connect(func(_value: float) -> void: _tipped())
@@ -174,7 +183,6 @@ func _ready() -> void:
 	shell.builder.selection_changed.connect(func(_count: int) -> void: refresh())
 	shell.world.rebuilt.connect(func(_b: int, _batches: int, _t: int) -> void: refresh())
 	visibility_changed.connect(refresh)
-	resized.connect(_fit_swatches)
 	refresh()
 
 
@@ -192,9 +200,9 @@ func _header(words: String) -> HBoxContainer:
 	return row
 
 
-## A number field; [param inline], its letter beside the box on the same
-## line (X, Y and Z, three to a row in a narrow column), else above it.
-func _number_field(into: Container, words: String, says: String, inline: bool) -> SpinBox:
+## A number field, its word above it: three to a row in the column's width
+## (a word beside each box made the row wider than the column).
+func _number_field(into: Container, words: String, says: String) -> SpinBox:
 	var field: BwField = BwField.number(words, -1000000.0, 1000000.0, 0.01, "")
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.tooltip_text = tr(says)
@@ -202,11 +210,6 @@ func _number_field(into: Container, words: String, says: String, inline: bool) -
 	var spin: SpinBox = field.control as SpinBox
 	spin.tooltip_text = tr(says)
 	spin.select_all_on_focus = true
-	if inline:
-		var label: Label = field.get_node("%Label")
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.reparent(field.get_node("%Slot"), false)
-		label.get_parent().move_child(label, 0)
 	return spin
 
 
@@ -326,7 +329,7 @@ func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo) -> void:
 func _fit_swatches() -> void:
 	if _swatches == null:
 		return
-	var room: float = size.x - 24.0
+	var room: float = _swatch_room.size.x
 	var gap: float = float(_swatches.get_theme_constant("separation"))
 	var fit: int = maxi(1, floori((room + gap) / (SWATCH + gap)))
 	for n: int in _swatches.get_child_count():

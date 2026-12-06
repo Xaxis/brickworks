@@ -21,6 +21,9 @@ const RAIL_GROUPS: Array[String] = ["Select", "Place", "Transform", "Colour", "M
 ## whose flyout lists them, each still its command with its key: the words
 ## kept by grouping, not dropped (the lead, 12-06; the target labels ten).
 const FOLDED: Array[String] = ["mirror", "make_submodel", "measure"]
+## A word under a picture where the toolbar's is a phrase ("Place the part
+## in hand" made the rail 135 wide); the phrase stays its tooltip.
+const RAIL_WORDS: Dictionary = {"mode_place": "Place"}
 const ICON := 20.0
 const WIDE := 58.0
 
@@ -113,7 +116,8 @@ func _rail_button(called: String, caption: String, picture: String) -> Button:
 
 
 func _tool(command: String, picture: String) -> Button:
-	var caption: String = commands.label(command) if commands != null else command
+	var caption: String = tr(RAIL_WORDS[command]) if RAIL_WORDS.has(command) \
+		else commands.label(command) if commands != null else command
 	var button: Button = _rail_button("tool_" + command, caption, picture)
 	# Lit while it is on: a tool by its group, a command that is on or off
 	# (Measure) by itself; the others are pressed and let go.
