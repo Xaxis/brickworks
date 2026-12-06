@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dgejmpsbb008g"
-path="res://.godot/imported/InterVariable-text.ttf-806a1e799e4ca8ad97c43f426f20751f.fontdata"
+uid="uid://c1o61myo1f0ls"
+path="res://.godot/imported/InterText-500.ttf-b9a90e0d7939f61a49d5a4ceae2f3862.fontdata"
 
 [deps]
 
-source_file="res://ui/theme/fonts/InterVariable-text.ttf"
-dest_files=["res://.godot/imported/InterVariable-text.ttf-806a1e799e4ca8ad97c43f426f20751f.fontdata"]
+source_file="res://ui/theme/fonts/InterText-500.ttf"
+dest_files=["res://.godot/imported/InterText-500.ttf-b9a90e0d7939f61a49d5a4ceae2f3862.fontdata"]
 
 [params]
 

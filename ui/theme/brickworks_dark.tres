@@ -1,6 +1,8 @@
 [gd_resource type="Theme" format=3]
 
-[ext_resource type="FontFile" path="res://ui/theme/fonts/InterVariable-text.ttf" id="1_dlq1s"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/InterText-500.ttf" id="1_ecpq7"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/InterText-400.ttf" id="2_vwh4v"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/InterText-620.ttf" id="3_f12s0"]
 
 [sub_resource type="StyleBoxFlat" id="AcceptDialog"]
 content_margin_left = 16.0
@@ -11,10 +13,7 @@ bg_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
 corner_detail = 6
 
 [sub_resource type="FontVariation" id="font_medium"]
-base_font = ExtResource("1_dlq1s")
-variation_opentype = {
-2003265652: 500
-}
+base_font = ExtResource("1_ecpq7")
 
 [sub_resource type="StyleBoxFlat" id="SecondaryButton_disabled"]
 content_margin_left = 14.0
@@ -122,6 +121,12 @@ _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\">
 [sub_resource type="DPITexture" id="icon_close"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><path d=\"M4 4l8 8M12 4l-8 8\" stroke=\"#fff\" stroke-width=\"1.6\" stroke-linecap=\"round\" fill=\"none\"/></svg>"
 
+[sub_resource type="DPITexture" id="icon_close_small"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\"><path d=\"M3.5 3.5l5 5M8.5 3.5l-5 5\" stroke=\"#fff\" stroke-width=\"1.4\" stroke-linecap=\"round\" fill=\"none\"/></svg>"
+
+[sub_resource type="DPITexture" id="icon_dot"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\"><circle cx=\"6\" cy=\"6\" r=\"3.5\" fill=\"#fff\"/></svg>"
+
 [sub_resource type="DPITexture" id="icon_more"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><circle cx=\"3.5\" cy=\"8\" r=\"1.4\" fill=\"#fff\"/><circle cx=\"8\" cy=\"8\" r=\"1.4\" fill=\"#fff\"/><circle cx=\"12.5\" cy=\"8\" r=\"1.4\" fill=\"#fff\"/></svg>"
 
@@ -149,10 +154,7 @@ corner_radius_bottom_left = 10
 corner_detail = 6
 
 [sub_resource type="FontVariation" id="font_text"]
-base_font = ExtResource("1_dlq1s")
-variation_opentype = {
-2003265652: 400
-}
+base_font = ExtResource("2_vwh4v")
 
 [sub_resource type="StyleBoxFlat" id="CardButton_disabled"]
 content_margin_left = 12.0
@@ -639,10 +641,68 @@ shadow_size = 28
 shadow_offset = Vector2(0, 14)
 
 [sub_resource type="FontVariation" id="font_strong"]
-base_font = ExtResource("1_dlq1s")
-variation_opentype = {
-2003265652: 620
-}
+base_font = ExtResource("3_f12s0")
+
+[sub_resource type="StyleBoxFlat" id="DocTab_disabled"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="DocTab_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4862745, 0.72156864, 1, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="DocTab_hover"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 1, 1, 0.078431375)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="DocTab_normal"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="DocTab_pressed"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
+border_width_bottom = 2
+border_color = Color(0.9490196, 0.8039216, 0.21568628, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_detail = 6
 
 [sub_resource type="StyleBoxFlat" id="Dock"]
 content_margin_left = 0.0
@@ -1066,6 +1126,25 @@ border_color = Color(1, 1, 1, 0.078431375)
 corner_radius_top_left = 6
 corner_radius_bottom_left = 6
 corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="FloatingBar"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.13333334, 0.14901961, 0.17254902, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.16078432)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+corner_detail = 6
+shadow_size = 12
+shadow_offset = Vector2(0, 6)
 
 [sub_resource type="StyleBoxFlat" id="HScrollBar_grabber"]
 content_margin_left = 3.0
@@ -1597,6 +1676,91 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 corner_detail = 6
 
+[sub_resource type="StyleBoxFlat" id="RailButton_disabled"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 1, 1, 0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="RailButton_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4862745, 0.72156864, 1, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+corner_detail = 6
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="RailButton_hover"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 1, 1, 0.078431375)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="RailButton_normal"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 1, 1, 0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="RailButton_pressed"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.9490196, 0.8039216, 0.21568628, 0.12156863)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.9490196, 0.8039216, 0.21568628, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 6
+
 [sub_resource type="StyleBoxFlat" id="Scrim"]
 content_margin_left = 0.0
 content_margin_top = 0.0
@@ -2037,6 +2201,35 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 corner_detail = 6
 
+[sub_resource type="StyleBoxFlat" id="ToolRail"]
+content_margin_left = 4.0
+content_margin_top = 6.0
+content_margin_right = 4.0
+content_margin_bottom = 6.0
+bg_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.16078432)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+corner_detail = 6
+shadow_size = 12
+shadow_offset = Vector2(0, 6)
+
+[sub_resource type="StyleBoxFlat" id="Toolbar"]
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.078431375)
+corner_detail = 6
+
 [sub_resource type="StyleBoxFlat" id="Tooltip"]
 content_margin_left = 8.0
 content_margin_top = 5.0
@@ -2055,6 +2248,16 @@ corner_radius_bottom_left = 6
 corner_detail = 6
 shadow_size = 12
 shadow_offset = Vector2(0, 6)
+
+[sub_resource type="StyleBoxFlat" id="TopBar"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.0627451, 0.07058824, 0.08235294, 1)
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.078431375)
+corner_detail = 6
 
 [sub_resource type="StyleBoxFlat" id="VScrollBar_grabber"]
 content_margin_left = 3.0
@@ -2151,6 +2354,8 @@ BwIcons/icons/chevron_left = SubResource("icon_chevron_left")
 BwIcons/icons/chevron_right = SubResource("icon_chevron_right")
 BwIcons/icons/chevron_up = SubResource("icon_chevron_up")
 BwIcons/icons/close = SubResource("icon_close")
+BwIcons/icons/close_small = SubResource("icon_close_small")
+BwIcons/icons/dot = SubResource("icon_dot")
 BwIcons/icons/more = SubResource("icon_more")
 BwIcons/icons/spin_down = SubResource("icon_spin_down")
 BwIcons/icons/spin_up = SubResource("icon_spin_up")
@@ -2281,6 +2486,31 @@ DialogTitle/base_type = &"Label"
 DialogTitle/colors/font_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
 DialogTitle/font_sizes/font_size = 17
 DialogTitle/fonts/font = SubResource("font_strong")
+DocTab/base_type = &"Button"
+DocTab/colors/dirty_color = Color(0.9490196, 0.8039216, 0.21568628, 1)
+DocTab/colors/font_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+DocTab/colors/font_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+DocTab/colors/font_focus_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+DocTab/colors/font_hover_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+DocTab/colors/font_hover_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+DocTab/colors/font_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+DocTab/colors/icon_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+DocTab/colors/icon_focus_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+DocTab/colors/icon_hover_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+DocTab/colors/icon_hover_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+DocTab/colors/icon_normal_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+DocTab/colors/icon_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+DocTab/constants/h_separation = 6
+DocTab/constants/icon_max_width = 18
+DocTab/font_sizes/font_size = 13
+DocTab/fonts/font = SubResource("font_medium")
+DocTab/icons/close = SubResource("icon_close_small")
+DocTab/icons/dirty = SubResource("icon_dot")
+DocTab/styles/disabled = SubResource("DocTab_disabled")
+DocTab/styles/focus = SubResource("DocTab_focus")
+DocTab/styles/hover = SubResource("DocTab_hover")
+DocTab/styles/normal = SubResource("DocTab_normal")
+DocTab/styles/pressed = SubResource("DocTab_pressed")
 Dock/base_type = &"PanelContainer"
 Dock/styles/panel = SubResource("Dock")
 DockColumn/base_type = &"VBoxContainer"
@@ -2426,6 +2656,9 @@ FieldSpinText/fonts/font = SubResource("font_text")
 FieldSpinText/styles/focus = SubResource("FieldSpinText_focus")
 FieldSpinText/styles/normal = SubResource("FieldSpinText_normal")
 FieldSpinText/styles/read_only = SubResource("FieldSpinText_read_only")
+FloatingBar/base_type = &"PanelContainer"
+FloatingBar/constants/separation = 2
+FloatingBar/styles/panel = SubResource("FloatingBar")
 HScrollBar/styles/grabber = SubResource("HScrollBar_grabber")
 HScrollBar/styles/grabber_highlight = SubResource("HScrollBar_grabber_highlight")
 HScrollBar/styles/grabber_pressed = SubResource("HScrollBar_grabber_pressed")
@@ -2639,6 +2872,44 @@ QuietButton/styles/focus = SubResource("QuietButton_focus")
 QuietButton/styles/hover = SubResource("QuietButton_hover")
 QuietButton/styles/normal = SubResource("QuietButton_normal")
 QuietButton/styles/pressed = SubResource("QuietButton_pressed")
+RadialMenu/base_type = &"Control"
+RadialMenu/colors/edge = Color(1, 1, 1, 0.16078432)
+RadialMenu/colors/focus = Color(0.4862745, 0.72156864, 1, 1)
+RadialMenu/colors/hole_edge = Color(1, 1, 1, 0.078431375)
+RadialMenu/colors/ink = Color(0.9529412, 0.95686275, 0.9647059, 1)
+RadialMenu/colors/ink_faint = Color(0.54509807, 0.57254905, 0.6156863, 1)
+RadialMenu/colors/ink_hover = Color(0.09019608, 0.07450981, 0.039215688, 1)
+RadialMenu/colors/shadow = Color(0, 0, 0, 0.6)
+RadialMenu/colors/slice = Color(0.13333334, 0.14901961, 0.17254902, 1)
+RadialMenu/colors/slice_hover = Color(0.9490196, 0.8039216, 0.21568628, 1)
+RadialMenu/constants/hole_least = 36
+RadialMenu/constants/icon = 20
+RadialMenu/constants/ring = 88
+RadialMenu/constants/ring_touch = 120
+RadialMenu/font_sizes/font_size = 13
+RadialMenu/fonts/font = SubResource("font_medium")
+RailButton/base_type = &"Button"
+RailButton/colors/font_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+RailButton/colors/font_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+RailButton/colors/font_focus_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+RailButton/colors/font_hover_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+RailButton/colors/font_hover_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+RailButton/colors/font_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+RailButton/colors/icon_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+RailButton/colors/icon_focus_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+RailButton/colors/icon_hover_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+RailButton/colors/icon_hover_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+RailButton/colors/icon_normal_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+RailButton/colors/icon_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+RailButton/constants/h_separation = 2
+RailButton/constants/icon_max_width = 20
+RailButton/font_sizes/font_size = 11
+RailButton/fonts/font = SubResource("font_medium")
+RailButton/styles/disabled = SubResource("RailButton_disabled")
+RailButton/styles/focus = SubResource("RailButton_focus")
+RailButton/styles/hover = SubResource("RailButton_hover")
+RailButton/styles/normal = SubResource("RailButton_normal")
+RailButton/styles/pressed = SubResource("RailButton_pressed")
 Scrim/base_type = &"Panel"
 Scrim/styles/panel = SubResource("Scrim")
 SecondaryButton/base_type = &"Button"
@@ -2796,8 +3067,14 @@ ToolGroupLabel/base_type = &"Label"
 ToolGroupLabel/colors/font_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
 ToolGroupLabel/font_sizes/font_size = 11
 ToolGroupLabel/fonts/font = SubResource("font_medium")
+ToolRail/base_type = &"PanelContainer"
+ToolRail/constants/separation = 2
+ToolRail/styles/panel = SubResource("ToolRail")
 ToolRow/base_type = &"HBoxContainer"
 ToolRow/constants/separation = 2
+Toolbar/base_type = &"PanelContainer"
+Toolbar/constants/separation = 2
+Toolbar/styles/panel = SubResource("Toolbar")
 Tooltip/base_type = &"PanelContainer"
 Tooltip/styles/panel = SubResource("Tooltip")
 TooltipLabel/colors/font_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
@@ -2808,6 +3085,9 @@ TooltipText/base_type = &"Label"
 TooltipText/colors/font_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
 TooltipText/font_sizes/font_size = 12
 TooltipText/fonts/font = SubResource("font_text")
+TopBar/base_type = &"PanelContainer"
+TopBar/constants/separation = 8
+TopBar/styles/panel = SubResource("TopBar")
 VScrollBar/styles/grabber = SubResource("VScrollBar_grabber")
 VScrollBar/styles/grabber_highlight = SubResource("VScrollBar_grabber_highlight")
 VScrollBar/styles/grabber_pressed = SubResource("VScrollBar_grabber_pressed")

@@ -103,8 +103,9 @@ const TYPE: Dictionary = {
 	"display": 28,   ## a start screen's one line
 }
 
-## The weights, as the variable font's wght axis: words, a label or
-## button, a title. The site's buttons are 640 and its titles 650-700.
+## The weights, a face of Inter each (ui/theme/fonts/InterText-N.ttf):
+## words, a label or button, a title. The site's buttons are 640 and its
+## titles 650-700.
 const WEIGHT: Dictionary = {"text": 400, "medium": 500, "strong": 620}
 
 ## A 4-unit grid: the room inside and between everything.

@@ -8,14 +8,19 @@
 ## commit the three together. app_theme_probe runs --check, so a theme
 ## edited by hand or a token changed without a run fails the suite.
 ##
-## The type is Inter (ui/theme/fonts/, SIL Open Font License 1.1), its
-## variable font cut to text size and the weights the app uses (400-700),
-## imported as a multichannel signed distance field: one set of glyphs
-## drawn sharp at every size and scale the window shows, rather than a set
-## per size. Three weights of it, FontVariation each, kept in each theme.
+## The type is Inter (ui/theme/fonts/, SIL Open Font License 1.1), imported
+## as a multichannel signed distance field: one set of glyphs drawn sharp at
+## every size and scale the window shows, rather than a set per size. Three
+## faces of it, one per weight the app uses (BwTokens.WEIGHT), each made
+## from Inter's variable font at its text size with its overlapping
+## contours merged (fontTools, docs/APP_DESIGN_SYSTEM.md "Type"): a distance
+## field drawn from a variable font's overlapping contours shows notches
+## where two strokes cross (R, M, k, y), which the first pictures did. Each
+## a FontVariation in each theme, so a role names a weight, not a file.
 extends SceneTree
 
-const FONT := "res://ui/theme/fonts/InterVariable-text.ttf"
+## The face for each weight, by its wght.
+const FONT := "res://ui/theme/fonts/InterText-%d.ttf"
 
 
 func _initialize() -> void:
@@ -43,15 +48,12 @@ func _initialize() -> void:
 
 
 ## The three weights of the type (BwTokens.WEIGHT), each a FontVariation
-## of the one variable font.
+## of its own face.
 static func fonts() -> Dictionary:
-	var base: FontFile = load(FONT) as FontFile
 	var made: Dictionary = {}
-	var weight_axis: int = TextServerManager.get_primary_interface().name_to_tag("wght")
 	for name: String in BwTokens.WEIGHT:
 		var font := FontVariation.new()
-		font.base_font = base
-		font.variation_opentype = {weight_axis: int(BwTokens.WEIGHT[name])}
+		font.base_font = load(FONT % int(BwTokens.WEIGHT[name])) as FontFile
 		font.resource_scene_unique_id = "font_" + name
 		made[name] = font
 	return made

@@ -63,9 +63,9 @@ FILES = {
     "ui/theme/brickworks_dark.tres.remap":
         b'[remap]\n\npath="res://.godot/exported/133200997/export-5f1c-brickworks_dark.res"\n',
     ".godot/exported/133200997/export-5f1c-brickworks_dark.res": b"RSRC theme" * 30,
-    "ui/theme/fonts/InterVariable-text.ttf.import":
-        b"[remap]\npath=\"res://.godot/imported/InterVariable-text.ttf-806a.fontdata\"\n",
-    ".godot/imported/InterVariable-text.ttf-806a.fontdata": b"inter" * 100,
+    "ui/theme/fonts/InterText-400.ttf.import":
+        b"[remap]\npath=\"res://.godot/imported/InterText-400.ttf-806a.fontdata\"\n",
+    ".godot/imported/InterText-400.ttf-806a.fontdata": b"inter" * 100,
 }
 
 
@@ -137,6 +137,13 @@ def test_the_engine_waits_for_the_code_alone(split: Path) -> None:
                                    "assets/ui/tools/accept.svg.import", ".godot/imported/accept.svg-d7c.ctex",
                                    "assets/ldraw/gears.json", "assets/ldraw/known_fits.json",
                                    "assets/ldraw/track_ends.json",
+                                   # The design system's theme and type, which
+                                   # the studio's frame draws the first screen
+                                   # with, and what points res:// at them.
+                                   "ui/theme/brickworks_dark.tres.remap",
+                                   ".godot/exported/133200997/export-5f1c-brickworks_dark.res",
+                                   "ui/theme/fonts/InterText-400.ttf.import",
+                                   ".godot/imported/InterText-400.ttf-806a.fontdata",
                                    # And the order an iPhone compiles them in, read
                                    # before any of them (BrickworksLoop.FIRST_ORDER).
                                    "assets/web/first_order.txt"])
@@ -151,13 +158,28 @@ def test_what_the_start_reads_is_a_pack_beside_it(split: Path) -> None:
                                    "assets/web/all_order.txt", "models/car.ldr",
                                    "assets/ldraw/part_names.json", "assets/ldraw/stud.dat",
                                    "src/ai/assistant.gdc", "src/ai/assistant.gd.remap",
-                                   # The design system, its theme and type with
-                                   # what points res:// at them.
-                                   "ui/components/bw_dialog.gdc", "ui/components/bw_dialog.gd.remap",
-                                   "ui/theme/brickworks_dark.tres.remap",
-                                   ".godot/exported/133200997/export-5f1c-brickworks_dark.res",
-                                   "ui/theme/fonts/InterVariable-text.ttf.import",
-                                   ".godot/imported/InterVariable-text.ttf-806a.fontdata"])
+                                   # The design system's components, which
+                                   # nothing of the first screen makes yet.
+                                   "ui/components/bw_dialog.gdc", "ui/components/bw_dialog.gd.remap"])
+
+
+def test_every_preload_of_the_first_screen_goes_with_the_engine() -> None:
+    """What the first screen's scripts preload (a shader, a theme and the type
+    it names, a component's scene), read from the sources, is in the pack the
+    engine waits for: a preload in the data pack is no file when the script
+    compiles, and the start fails (simpleshell, 12-06: StudioLook's theme).
+    The design system's themes go there; a component scene nothing preloads
+    waits, and one the first screen preloads does not."""
+    later = pck_split.later_scripts()
+    first = pck_split.first_reads()
+    assert first, "the first screen preloads nothing: start_closure.first_reads read nothing"
+    wrong = sorted(p for p in first if pck_split.where(p.removeprefix("res://"), later, first) != "index.pck")
+    assert not wrong, wrong
+    assert pck_split.where("ui/theme/brickworks_dark.tres", later, first) == "index.pck"
+    assert pck_split.where("ui/theme/fonts/InterText-400.ttf", later, first) == "index.pck"
+    assert pck_split.where("ui/components/bw_dialog.tscn", later, frozenset()) == "index.data.pck"
+    assert pck_split.where("ui/components/bw_dialog.tscn", later,
+                           frozenset({"res://ui/components/bw_dialog.tscn"})) == "index.pck"
 
 
 def test_only_the_scripts_the_first_screen_compiles_stay_with_the_engine() -> None:

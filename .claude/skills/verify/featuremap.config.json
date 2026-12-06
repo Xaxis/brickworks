@@ -8011,6 +8011,13 @@
       "entry": "src/ui/shell.gd",
       "reach": "godot --path .  (in Select with nothing in hand: right-click a part for its menu, a sub-assembly taken whole for the sub-assembly's, empty space round the model for Paste, Select all, Show everything, Fit; right-click the timeline for the step's: Name, Next step, earlier, later, merge, delete, Instructions; Commands.CONTEXT, Shell.open_context)",
       "area": "building"
+    },
+    {
+      "kind": "lib",
+      "label": "the app's themes and tokens",
+      "entry": "ui/theme/bw_theme_builder.gd",
+      "reach": "godot --headless --path . --script res://ui/theme/make_themes.gd -- --check; tools/probe.sh app_theme_probe",
+      "area": "design-system"
     }
   ]
 }

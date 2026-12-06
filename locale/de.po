@@ -20444,6 +20444,21 @@ msgstr "Wer es gebaut hat, was es ist, Tags, Lizenz, was sich geändert hat, For
 msgid "Not tested yet: Publish tests it."
 msgstr "Noch nicht getestet: Veröffentlichen testet es."
 
+msgid "Collapse"
+msgstr "Einklappen"
+
+msgid "Expand"
+msgstr "Ausklappen"
+
+msgid "Collapse %s"
+msgstr "%s einklappen"
+
+msgid "Expand %s"
+msgstr "%s ausklappen"
+
+msgid "More tools"
+msgstr "Weitere Werkzeuge"
+
 msgid "Place"
 msgstr "Platzieren"
 
