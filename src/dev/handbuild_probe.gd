@@ -1277,22 +1277,21 @@ func _a_submodel() -> void:
 	await _frames(2)
 	await _key(KEY_G, true)
 	var verbs: EditVerbs = _main.get("_verbs")
-	var dialog: ConfirmationDialog = verbs._naming
+	var dialog: BwDialog = verbs._naming
 	_check("Ctrl-G asks what the sub-assembly is called (%s)" % (
 		verbs._name_field.text if dialog != null else "no dialog"),
 		dialog != null and dialog.visible and verbs._name_field.text == "Sub-assembly")
 	if dialog == null:
 		return
 	verbs._name_field.text = "Tower"
+	verbs._name_field.text_changed.emit("Tower")
 	await _shot("submodel_name")
-	await _click(dialog.get_ok_button().get_global_rect().get_center()
-		+ Vector2(dialog.position))
-	if dialog.visible:
-		# Clicking a window's button through the embedded subwindow is
-		# what a person does; if the window would not take the click,
-		# say so and press it the way its keyboard does.
+	await _click(dialog.primary_button().get_global_rect().get_center())
+	if is_instance_valid(dialog) and BwDialog.open_now().has(dialog):
+		# A click on the dialog's button is what a person does; if it
+		# would not take the click, say so and press it as its keys do.
 		print("    (the dialog did not take the click; confirming it)")
-		dialog.get_ok_button().pressed.emit()
+		dialog.primary_button().pressed.emit()
 	await _frames(3)
 	var groups: Array = _model().map(func(b: BrickWorld.Brick) -> String: return b.group)
 	groups.sort()

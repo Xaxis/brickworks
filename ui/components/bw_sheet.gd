@@ -37,7 +37,6 @@ func _ready() -> void:
 func _above_keyboard(sizing: Node) -> void:
 	if not is_instance_valid(sizing) or _closing:
 		return
-	# callcheck: dynamic, TouchSizing.keyboard_over, the app's, found by its group
 	var under: float = float(sizing.call(&"keyboard_over", self))
 	_frame.offset_bottom = _frame.offset_top - under
 

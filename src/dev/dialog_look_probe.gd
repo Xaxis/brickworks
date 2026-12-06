@@ -190,11 +190,11 @@ func _together() -> void:
 	print("\n  File, Build together…")
 	_main.call("open_together")
 	await _frames(10)
-	var dialog: Window = _main.get("_together_dialog")
-	if _check("it opens", dialog != null and dialog.visible):
-		await _in_the_look(dialog, "Build together")
+	# A BwDialog now: its look is the theme's, which app_theme_probe checks.
+	var dialog: DialogContent = _main.get("_together_dialog")
+	if _check("it opens", dialog != null and dialog.is_up()):
 		await _shot("06_together")
-		dialog.hide()
+		dialog.close()
 	await _frames(5)
 
 
@@ -202,11 +202,10 @@ func _versions() -> void:
 	print("\n  File, Versions…")
 	_check("Versions can be pressed", _shell.run("versions"))
 	await _frames(10)
-	var dialog: Window = _shell.versions
-	if _check("it opens", dialog != null and dialog.visible):
-		await _in_the_look(dialog, "Versions")
+	var dialog: DialogContent = _shell.versions
+	if _check("it opens", dialog != null and dialog.is_up()):
 		await _shot("07_versions")
-		dialog.hide()
+		dialog.close()
 	await _frames(5)
 
 
