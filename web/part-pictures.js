@@ -635,6 +635,31 @@ export function partPictures(root, colours = {}, sheet = "") {
         return place(pic, drawn.get(key));
       });
     },
+    /// [lot]'s picture, drawn whether or not any row of it is in sight (a
+    /// steps page's printed booklet, web/steps.js): a Promise of a PNG's
+    /// blob, null where it cannot be drawn. Copied, so a row showing the
+    /// same lot keeps its own canvas.
+    pictureOf(lot) {
+      if (!lot || !/^[0-9a-f]{8,64}$/.test(String(lot.mesh || ""))) return Promise.resolve(null);
+      const key = `${lot.mesh}:${lot.colour}`;
+      const copy = () => new Promise((done) => {
+        const canvas = drawn.get(key);
+        if (!canvas) return done(null);
+        canvas.toBlob((blob) => done(blob), "image/png");
+      });
+      if (drawn.has(key)) return copy();
+      const pic = document.createElement("span");
+      ask(pic, lot);
+      return new Promise((done) => {
+        const until = performance.now() + 20000;
+        const look = () => {
+          if (drawn.has(key)) return done(copy());
+          if (pic.dataset.picture === "none" || broken || performance.now() > until) return done(null);
+          setTimeout(look, 50);
+        };
+        look();
+      });
+    },
     /// The rows asked for so far are gone (the list drawn again): none of
     /// them watched any more, nor waiting its turn. A picture under way is
     /// still drawn and kept, for the row that shows its lot now.

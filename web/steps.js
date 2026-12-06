@@ -150,7 +150,10 @@ function go(n, how = "") {
   els.prev.disabled = step <= 1;
   els.next.disabled = step >= total;
   if (data.kind === "model") els.build.href = `${data.app}${data.app.includes("?") ? "&" : "?"}step=${step}`;
-  if (view) view.toStep(step);
+  if (view) {
+    view.toStep(step);
+    keepStepPage();
+  }
   if (bricks) drawParts(step);
   // The link says the step, and this device keeps it.
   const url = new URL(location.href);
@@ -217,37 +220,116 @@ const waitFor = (ready, most = 20000) => new Promise((done) => {
   look();
 });
 let printing = false;
-async function preparePrint(only = 0) {
+// The booklet's pictures are blobs the page made (blob:), as its policy
+// allows pictures (api/share.js pageCsp: img-src 'self' blob:; a data:
+// address is refused, and printed as its words); let go when it is made
+// again.
+let made = [];
+const urlOf = (blob) => {
+  if (!blob) return "";
+  const url = URL.createObjectURL(blob);
+  made.push(url);
+  return url;
+};
+const forget = () => {
+  made.forEach((url) => URL.revokeObjectURL(url));
+  made = [];
+  partPics.clear();
+};
+// Each part's picture once for the whole booklet, by part and colour.
+const partPics = new Map();
+function partPicture(lot) {
+  const mesh = data.scene.meshes[lot.mesh] || [];
+  const colour = data.scene.colours[lot.colour] || [];
+  const key = `${mesh[1]}:${colour[0]}`;
+  if (!partPics.has(key)) {
+    partPics.set(key, picturesReady.then(() => (pictures && pictures.pictureOf
+      ? pictures.pictureOf({ mesh: String(mesh[1] || ""), colour: Number(colour[0]), hex: String(colour[2] || ""), part: String(mesh[0] || "") })
+      : null)).then(urlOf, () => ""));
+  }
+  return partPics.get(key);
+}
+/// A picture of [url] said in [words], decoded before it is printed; "" for
+/// none is no picture at all.
+async function pictureEl(className, url, words) {
+  const picture = document.createElement("img");
+  picture.className = className;
+  picture.alt = words;
+  if (!url) return null;
+  picture.src = url;
+  await picture.decode().catch(() => check.errors.push(`print picture: ${words}`));
+  return picture;
+}
+/// The model at step [s], drawn now, as a blob: address.
+async function stepPicture(s) {
+  view.toStep(s);
+  await waitFor(() => view.ready());
+  return urlOf(await view.snapshot());
+}
+/// The booklet's cover: the model built, its name, its steps and parts.
+async function coverPage() {
+  const page = document.createElement("article");
+  page.className = "booklet-page booklet-cover";
+  const name = document.createElement("h1");
+  name.textContent = data.name;
+  const said = document.createElement("p");
+  said.className = "booklet-said";
+  said.textContent = `${say("Instructions")} · ${number(total)} ${say(total === 1 ? "step" : "steps")} · ${number(data.scene.count)} ${say(data.scene.count === 1 ? "part" : "parts")}`;
+  const picture = await pictureEl("booklet-model", await stepPicture(total), data.name);
+  page.append(name, said, ...(picture ? [picture] : []));
+  return page;
+}
+/// Step [s]'s page, as a set's booklet lays one: its number, the parts it
+/// adds in a box (each part's picture and how many), and the model at it.
+async function stepPage(s) {
+  const page = document.createElement("article");
+  page.className = "booklet-page";
+  const head = document.createElement("header");
+  head.className = "booklet-head";
+  const n = document.createElement("h2");
+  n.className = "booklet-n";
+  n.textContent = number(s);
+  n.setAttribute("aria-label", say("Step {n} of {steps}", { n: number(s), steps: number(total) }));
+  const box = document.createElement("ul");
+  box.className = "booklet-callout";
+  for (const lot of newParts(s)) {
+    const mesh = data.scene.meshes[lot.mesh] || [];
+    const colour = data.scene.colours[lot.colour] || [];
+    const words = `${mesh[2] || mesh[0] || ""}, ${colour[1] || ""}`;
+    const item = document.createElement("li");
+    const picture = await pictureEl("booklet-part", await partPicture(lot), words);
+    if (picture) item.append(picture);
+    else {
+      // No picture to be had (no WebGL, a part with no geometry): its
+      // colour and its name in its place.
+      const swatch = document.createElement("span");
+      swatch.className = "booklet-swatch";
+      swatch.style.background = `#${/^[0-9a-f]{6}$/i.test(String(colour[2])) ? colour[2] : "999999"}`;
+      const name = document.createElement("small");
+      name.textContent = words;
+      item.append(swatch, name);
+    }
+    const count = document.createElement("b");
+    count.textContent = `${number(lot.count)}×`;
+    item.append(count);
+    box.append(item);
+  }
+  head.append(n, box);
+  const picture = await pictureEl("booklet-model", await stepPicture(s), say("The model at step {n}", { n: number(s) }));
+  const foot = document.createElement("footer");
+  foot.className = "booklet-foot";
+  foot.textContent = `${data.name} · ${say("Step {n} of {steps}", { n: number(s), steps: number(total) })}`;
+  page.append(head, ...(picture ? [picture] : []), foot);
+  return page;
+}
+async function preparePrint() {
   if (!view) return;
   const was = step;
-  const pages = [];
-  const first = only || 1;
-  const last = only || total;
-  for (let s = first; s <= last; s++) {
-    els.print.textContent = say("Making page {n} of {pages}…", { n: number(s - first + 1), pages: number(last - first + 1) });
-    view.toStep(s);
-    await waitFor(() => view.ready());
-    const page = document.createElement("article");
-    page.className = "steps-page-print";
-    const title = document.createElement("h2");
-    title.textContent = say("Step {n} of {steps}", { n: number(s), steps: number(total) });
-    const picture = document.createElement("img");
-    picture.alt = say("The model at step {n}", { n: number(s) });
-    picture.src = view.snapshot();
-    // Decoded before the page is printed: a data address decodes late, and
-    // the print preview drew the pictures' words in their place.
-    await picture.decode().catch(() => check.errors.push(`print picture ${s}`));
-    const list = document.createElement("ul");
-    list.className = "steps-parts";
-    for (const lot of newParts(s)) {
-      const mesh = data.scene.meshes[lot.mesh] || [];
-      const colour = data.scene.colours[lot.colour] || [];
-      const row = document.createElement("li");
-      row.textContent = `${number(lot.count)}× ${mesh[2] || mesh[0] || ""}, ${colour[1] || ""}`;
-      list.append(row);
-    }
-    page.append(title, picture, list);
-    pages.push(page);
+  forget();
+  const pages = [await coverPage()];
+  for (let s = 1; s <= total; s++) {
+    els.print.textContent = say("Making page {n} of {pages}…", { n: number(s), pages: number(total) });
+    pages.push(await stepPage(s));
     // A frame back to the page now and then, so it goes on answering.
     if (s % 8 === 0) await new Promise((done) => requestAnimationFrame(() => done()));
   }
@@ -267,22 +349,35 @@ els.print.addEventListener("click", async () => {
     printing = false;
   }
 });
-// The browser's own Print (Ctrl+P) without the button: this step's page.
-window.addEventListener("beforeprint", () => {
-  if (printing || !view || els.pages.childElementCount) return;
-  const page = document.createElement("article");
-  page.className = "steps-page-print";
-  const title = document.createElement("h2");
-  title.textContent = say("Step {n} of {steps}", { n: number(step), steps: number(total) });
-  const picture = document.createElement("img");
-  picture.alt = say("The model at step {n}", { n: number(step) });
-  picture.src = view.snapshot();
-  page.append(title, picture, els.parts.cloneNode(true));
-  els.pages.replaceChildren(page);
-});
-window.addEventListener("afterprint", () => { if (!printing) els.pages.replaceChildren(); });
+// The browser's own Print (Ctrl+P) without the button prints at once, with
+// no time to draw a page: this step's page is kept made, a moment after
+// each step shows, for it.
+let keptFor = 0;
+let keeping = 0;
+function keepStepPage() {
+  clearTimeout(keeping);
+  keeping = setTimeout(async () => {
+    if (printing || !view || !view.ready() || keptFor === step) return;
+    const s = step;
+    forget();
+    const page = await stepPage(s);
+    view.toStep(step);
+    if (printing || s !== step) return;
+    keptFor = s;
+    els.pages.replaceChildren(page);
+  }, 600);
+}
+window.addEventListener("afterprint", () => { keptFor = 0; keepStepPage(); });
 
 // ---------------------------------------------------------------------------
+
+// The phone's bar is fixed at the foot of the screen: the page ends its
+// height below its last control (site.css .steps-page, --steps-bar-h).
+const bar = document.querySelector(".steps-bar");
+if (bar && "ResizeObserver" in window) {
+  new ResizeObserver(() => document.documentElement.style.setProperty("--steps-bar-h", `${Math.ceil(bar.getBoundingClientRect().height)}px`))
+    .observe(bar);
+}
 
 async function start() {
   if (!data) return;
@@ -295,6 +390,8 @@ async function start() {
     view = made.open3d(shell, { sceneData: data.scene, scene: "", name: data.name, app: data.app, how: "key", look: "app",
       steps: { at: data.at, step: first }, timings: { asked: Math.round(performance.now()) } });
     if (step !== first) view.toStep(step);
+    // This step's printed page, made as soon as its parts are in.
+    waitFor(() => view.ready(), 120000).then(keepStepPage);
     // The focus stays where the page put it, not in the view.
     if (document.activeElement === shell.querySelector(".stage")) shell.querySelector(".stage").blur();
     check.ready = true;

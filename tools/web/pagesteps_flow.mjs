@@ -160,6 +160,27 @@ for (const width of widths) {
           .map((one) => ({ what: one.textContent.trim() || one.getAttribute("aria-label") || one.tagName, h: one.getBoundingClientRect().height }))
           .filter((one) => one.h < 44));
         check("every control a finger tall (44 px)", small.length === 0, small.map((one) => `${one.what} ${Math.round(one.h)}`).join(", "));
+        // Nothing stays under the bar at the foot: scrolled to the end, Build
+        // it in the studio and Print sit above it.
+        const under = await page.evaluate(async () => {
+          window.scrollTo(0, document.documentElement.scrollHeight);
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const top = document.querySelector(".steps-bar").getBoundingClientRect().top;
+          return [...document.querySelectorAll("[data-build], [data-print]")].map((one) => Math.round(one.getBoundingClientRect().bottom - top))
+            .filter((over) => over > 0);
+        });
+        check("scrolled to the end, nothing is under the bar at the foot", under.length === 0, under.join(", "));
+        await page.evaluate(() => window.scrollTo(0, 0));
+      }
+      {
+        // A part's name is never cut, and one yellow button: Next.
+        const cut = await page.evaluate(() => [...document.querySelectorAll(".steps-name > span")]
+          .filter((one) => one.scrollWidth > one.clientWidth + 1 || getComputedStyle(one).textOverflow === "ellipsis").map((one) => one.textContent));
+        check("no part's name is cut", cut.length === 0, cut.join(", "));
+        const yellow = await page.evaluate(() => [...document.querySelectorAll("main .cta:not(.ghost)")]
+          .filter((one) => one.offsetParent).map((one) => one.textContent.trim()));
+        check("one yellow button on the page: Next", yellow.length === 1 && yellow[0] === document.querySelector("[data-next]")?.textContent.trim(),
+          yellow.join(", "));
       }
     }
     if (width === widths[widths.length - 1] && theme === themes[0]) {
@@ -167,12 +188,24 @@ for (const width of widths) {
       await page.evaluate(() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; });
       await page.click("[data-print]");
       const printed = await until(page, () => window.__printed === 1, null, 120000);
-      const pages = await page.evaluate(() => [...document.querySelectorAll(".steps-page-print")].map((one) => ({
-        img: (one.querySelector("img")?.src || "").startsWith("data:image/jpeg"), title: one.querySelector("h2")?.textContent || "" })));
-      check("Print makes a page a step, each with its picture", printed && pages.length === total && pages.every((one) => one.img),
-        `${pages.length} pages of ${total}`);
+      // Each picture a blob the page made (the pages' policy refuses data:),
+      // decoded and drawn: none printed as its words.
+      const booklet = await page.evaluate(() => {
+        const drawnImg = (img) => Boolean(img && img.src.startsWith("blob:") && img.complete && img.naturalWidth > 0);
+        const pages = [...document.querySelectorAll(".booklet-page")];
+        const steps = pages.filter((one) => !one.classList.contains("booklet-cover"));
+        return { cover: pages[0]?.classList.contains("booklet-cover") && drawnImg(pages[0].querySelector(".booklet-model")),
+          steps: steps.length, models: steps.filter((one) => drawnImg(one.querySelector(".booklet-model"))).length,
+          parts: steps.reduce((n, one) => n + one.querySelectorAll(".booklet-callout li").length, 0),
+          partPictures: steps.reduce((n, one) => n + [...one.querySelectorAll(".booklet-part")].filter(drawnImg).length, 0),
+          errors: window.brickworksSteps?.errors || [] };
+      });
+      check("Print makes a booklet: a cover with the model built, and a page a step with its picture drawn",
+        printed && booklet.cover && booklet.steps === total && booklet.models === total, JSON.stringify(booklet));
+      check("each step's page shows the parts it adds as pictures in its box", booklet.parts > 0 && booklet.partPictures === booklet.parts,
+        `${booklet.partPictures} pictures of ${booklet.parts} parts' rows`);
       await page.emulateMedia({ media: "print" });
-      await shoot(page, `steps_${width}_print`);
+      if (out) await page.screenshot({ path: path.join(out, `steps_${width}_print.png`), fullPage: true });
       await page.emulateMedia({ media: "screen" });
     }
     await context.close();

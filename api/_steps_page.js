@@ -171,7 +171,7 @@ ${chrome.header}
     <p class="steps-new" data-new>${asText(say("The parts this step adds:"))}</p>
     <ul class="steps-parts" data-parts aria-label="${asText(say("The parts this step adds"))}"></ul>
     <div class="steps-acts">
-      <a class="cta" data-build href="${escapeHtml(`${app}${app.includes("?") ? "&" : "?"}step=${shown}`)}">${asText(say("Build it in the studio"))}</a>
+      <a class="cta ghost" data-build href="${escapeHtml(`${app}${app.includes("?") ? "&" : "?"}step=${shown}`)}">${asText(say("Build it in the studio"))}</a>
       <button type="button" class="cta ghost" data-print>${asText(say("Print"))}</button>
     </div>
   </aside>

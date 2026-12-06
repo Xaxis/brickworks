@@ -1038,13 +1038,24 @@ export function open3d(shell, given) {
     light: (i) => light(Number.isInteger(i) ? i : -1),
     toStep,
     ready: () => stepReady(),
-    // The view as it is now, drawn at once, as a JPEG's data address (a
-    // steps page's print, a page a step); "" where nothing is drawn.
-    snapshot: () => {
-      if (!view || !view.renderer) return "";
+    // The view as it is now, drawn at once, on white paper: a Promise of a
+    // JPEG's blob (a steps page's printed booklet, a page a step), null
+    // where nothing is drawn. A blob, not a data: address, which the
+    // pages' policy refuses (api/share.js pageCsp: img-src 'self' blob:).
+    // Copied in the task it is drawn in, before the frame is let go.
+    snapshot: () => new Promise((done) => {
+      if (!view || !view.renderer) return done(null);
       view.draw();
-      return view.renderer.domElement.toDataURL("image/jpeg", 0.85);
-    },
+      const source = view.renderer.domElement;
+      const copy = document.createElement("canvas");
+      copy.width = source.width;
+      copy.height = source.height;
+      const pen = copy.getContext("2d");
+      pen.fillStyle = "#ffffff";
+      pen.fillRect(0, 0, copy.width, copy.height);
+      pen.drawImage(source, 0, 0);
+      copy.toBlob((blob) => done(blob), "image/jpeg", 0.9);
+    }),
   };
 }
 
