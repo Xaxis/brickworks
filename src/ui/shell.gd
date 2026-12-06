@@ -2924,7 +2924,10 @@ func _about_page(mark_shown: bool) -> HBoxContainer:
 ## What About's words have room for: most of the window's height, the
 ## rest of them scrolled.
 func _about_room() -> float:
-	return get_viewport().get_visible_rect().size.y * 0.6
+	# In the surfaces' own units (a dialog is drawn at BwTheme.surface_scale):
+	# in the window's, a phone's sheet at 1.85 units a unit ran past the foot,
+	# About's × out of reach (app_menu_flow at 390, launchfix).
+	return get_viewport().get_visible_rect().size.y / maxf(BwTheme.surface_scale, 0.01) * 0.6
 
 
 ## On a desktop, About only as tall as what it says once that is laid out
