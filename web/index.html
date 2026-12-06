@@ -263,12 +263,16 @@
 .studio-shot { margin: 0 0 var(--s-6); border-radius: var(--r-4); }
 .studio-shot img { aspect-ratio: 16 / 9; }
 .benefits { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
-@media (width >= 600px) { .benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); } .benefits > :nth-child(3) { grid-column: 1 / -1; } }
+/* Three tiles with pictures, then three flat ones (free in any browser,
+   Build together, your own AI): from 900 px a row of each; from 600 px
+   two a row, the sets and the last the whole width. */
+@media (width >= 600px) {
+	.benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.benefits > :nth-child(3), .benefits > :last-child { grid-column: 1 / -1; }
+}
 @media (width >= 900px) {
 	.benefits { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-	.benefits > li { grid-column: span 2; }
-	.benefits > :nth-child(3) { grid-column: span 2; }
-	.benefits > .flat { grid-column: span 3; }
+	.benefits > li, .benefits > :nth-child(3), .benefits > :last-child, .benefits > .flat { grid-column: span 2; }
 }
 .benefits .pic { aspect-ratio: 16 / 10; }
 @media (width >= 600px) and (width < 900px) { .benefits > :nth-child(3) .pic { aspect-ratio: 8 / 3; } }
@@ -313,7 +317,7 @@
 			<a href="/talk">Talk</a>
 			<a href="/challenge">Challenges</a>
 			<a href="/docs">Docs</a>
-			<a class="cta" href="/app">Open the app</a>
+			<a class="cta" href="/app">Open the studio</a>
 			<a class="cta ghost" href="/profile?sign-in" data-account>Sign in</a>
 		</nav>
 		<details class="menu">
@@ -367,7 +371,7 @@
 						</label>
 						<div class="find-list" id="find-list" role="listbox" aria-label="What the search finds" hidden></div>
 					</form>
-					<a class="cta start" href="/app">Start building, free <span class="arrow" aria-hidden="true">→</span></a>
+					<a class="cta start" href="/app">Open the studio <span class="arrow" aria-hidden="true">→</span></a>
 					<a class="cta ghost see" href="/gallery">See what people build</a>
 					<a class="cta mine" href="/app?share" id="share-build">Share a build <span class="arrow" aria-hidden="true">→</span></a>
 					<a class="cta ghost mine" href="/share-model">Share a file from another program</a>
@@ -477,10 +481,10 @@
 	</section>
 
 	<!-- The studio: the app itself (its picture was the first screen's until
-	     landing, 2026-11-22), then five things a build needs, a short line
+	     landing, 2026-11-22), then six things a build needs, a short line
 	     each: stability, instructions and parts lists, real sets (four of
-	     the library's, live), free in any browser, and your own AI if you
-	     want it, named once and last. -->
+	     the library's, live), free in any browser, building together live
+	     (onecta), and your own AI if you want it, named once and last. -->
 	<section class="section defer" id="why" aria-labelledby="why-h">
 		<div class="wrap">
 			<div class="section-head">
@@ -525,7 +529,14 @@
 				</li>
 				<li class="tile flat">
 					<span class="glyph" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#devices"></use></svg></span>
-					<div class="words"><h3>Free, in any browser</h3><p>The whole builder runs in any browser, a phone’s too, with nothing to install. A desktop app for Windows, macOS and Linux is coming soon.</p><a class="more" href="/app">Open Brickworks</a></div>
+					<div class="words"><h3>Free, in any browser</h3><p>The whole builder runs in any browser, a phone’s too, with nothing to install. A desktop app for Windows, macOS and Linux is coming soon.</p><a class="more" href="/app">Open the studio</a></div>
+				</li>
+				<!-- Build together (onecta, 2026-12-06): live co-editing, which
+				     BrickLink Studio took out of every version on 1 December,
+				     named where a visitor reads what the studio does. -->
+				<li class="tile flat" id="together">
+					<span class="glyph" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#people"></use></svg></span>
+					<div class="words"><h3>Build together, live, by a link</h3><p>Send a link, and friends build the same model with you at the same moment, each in their own browser. Each sees the others’ parts go down as they place them, and Undo takes back only your own.</p><a class="more" href="/docs/build-together">How building together works</a></div>
 				</li>
 				<li class="tile flat">
 					<span class="glyph" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#spark"></use></svg></span>
@@ -541,7 +552,7 @@
 				<h2 class="title" id="start-h">Build something today</h2>
 				<p class="lede">Start from one brick, a real set or your own Studio file.</p>
 				<div class="actions center">
-					<a class="cta big" href="/app">Start building <span class="arrow" aria-hidden="true">→</span></a>
+					<a class="cta big" href="/app">Open the studio <span class="arrow" aria-hidden="true">→</span></a>
 					<a class="cta ghost big" href="/gallery">Explore the gallery</a>
 				</div>
 				<p class="note">Free for personal and educational use. Pro keeps every model you make and adds a licence to sell what you make. <a href="/plans">See the plans</a></p>
@@ -576,7 +587,7 @@
 				<div>
 					<p class="foot-h" id="foot-product">Product</p>
 					<ul aria-labelledby="foot-product">
-						<li><a href="/app">Open the app</a></li>
+						<li><a href="/app">Open the studio</a></li>
 						<li><a href="/download">Desktop app</a></li>
 						<li><a href="/plans">Plans</a></li>
 						<li><a href="/changelog">Changelog</a></li>

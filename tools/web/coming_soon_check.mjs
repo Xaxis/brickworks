@@ -285,7 +285,8 @@ if (!args.static) {
         };
       });
       const soon = say(code, "The desktop app is coming soon");
-      const open = say(code, "Open Brickworks");
+      // The studio's one name (onecta, web/_shell.html).
+      const open = say(code, "Open the studio");
       const app = code === "en" ? "/app" : `/app?lang=${code}`;
       if (got.lang !== code) fail(where, `the page is in ${got.lang}`);
       if (got.heading !== soon) fail(where, `the heading says "${got.heading}", not "${soon}"`);

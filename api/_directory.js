@@ -740,7 +740,7 @@ export function siteChrome(code = "en") {
     header: header ? plain(header) : `<header class="site-head"><div class="wrap bar">`
       + `<a class="mark" href="/"><span class="chip" aria-hidden="true"></span>Brickworks</a>`
       + `<nav class="nav" aria-label="Main"><a href="/gallery">Gallery</a>`
-      + `<a class="cta" href="/app">Open the app</a></nav></div></header>`,
+      + `<a class="cta" href="/app">Open the studio</a></nav></div></header>`,
     footer: noticed ? plain(footer) : `<footer class="site-foot"><div class="wrap legal"><p>${NOTICE}</p></div></footer>`,
   };
   chromes.set(code, made);

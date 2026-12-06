@@ -99,7 +99,7 @@ try {
     check(session?.email === address && Boolean(session?.refresh_token) && session?.user_id === user,
       "...kept where the app and the connector's sign-in read it (brickworks.session)");
     const steps = await page.textContent("#done-step");
-    check(steps.includes("Open the app") && steps.includes("https://brickworks.diy/api/mcp")
+    check(steps.includes("Open the studio") && steps.includes("https://brickworks.diy/api/mcp")
       && await page.$eval("#open-app", (n) => n.getAttribute("href")) === "/app?assistant=on",
       "...the steps: open the app with its assistant on, connect at the connector's address");
     const me = await page.evaluate(async () => {

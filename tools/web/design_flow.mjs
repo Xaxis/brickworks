@@ -34,9 +34,12 @@
 //     view: each scrolled to its end and back, as a person would;
 //   a count of none shown ("0 likes", "following 0"): a count is said once
 //     there is one (docs/SOCIAL.md);
+//   a screen with more than one yellow button, the page scrolled a screen
+//     at a time (tools/web/yellows.mjs; onecta, 2026-12-06: four on one
+//     phone screen of the gallery, three on a model's page);
 //   a header out of its order: Gallery, Talk, Challenges, Docs, Open the
-//     app, then your account (Sign in, or your avatar) last at the far
-//     right; under 900 px Open the app, then Menu (your avatar signed in)
+//     studio, then your account (Sign in, or your avatar) last at the far
+//     right; under 900 px Open the studio, then Menu (your avatar signed in)
 //     (landing, 2026-11-22: the community's places first, Plans in the
 //     footer, Menu and the account's menu; site356, 2026-10-29: Download
 //     went to the footer and Menu). The owner,
@@ -71,6 +74,7 @@
 import { launch } from "./browser.mjs";
 import * as stand from "./design_stand_in.mjs";
 import { onDeployment, sitePages, visit } from "./site_pages.mjs";
+import { yellowScreens } from "./yellows.mjs";
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
@@ -396,8 +400,9 @@ async function headerOrder(page, signedIn) {
   if (!said) return [];
   const wide = page.viewportSize().width >= 900;
   const account = signedIn ? "avatar" : wide ? "Sign in" : "Menu";
-  const want = wide ? ["Brickworks", "Gallery", "Talk", "Challenges", "Docs", "Open the app", account]
-    : ["Brickworks", "Open the app", account];
+  // The studio's one name (onecta, 2026-12-06; web/_shell.html).
+  const want = wide ? ["Brickworks", "Gallery", "Talk", "Challenges", "Docs", "Open the studio", account]
+    : ["Brickworks", "Open the studio", account];
   const words = said.items.map((one) => one.word);
   const findings = [];
   if (words.join(" | ") !== want.join(" | ")) findings.push(["the header", `reads ${words.join(", ")}, not ${want.join(", ")}`]);
@@ -481,6 +486,10 @@ async function judge(page, label, what, scope, file, more = []) {
     said.findings.push(["the page", "scrolls sideways at 390 px"]);
   }
   if (!scope) {
+    // One yellow button a screen (onecta, tools/web/yellows.mjs): the page
+    // scrolled a screen at a time, each read as drawn.
+    const { worst } = await yellowScreens(page);
+    if (worst.names.length > 1) said.findings.push(["the page", `shows ${worst.names.length} yellow buttons on one screen (at ${worst.at} px): ${worst.names.join(", ")}`]);
     said.findings.push(...await page.evaluate(scrollers));
     for (const words of await page.evaluate(zeroCounts)) said.findings.push(["the page", `shows a count of none: "${words}"`]);
     for (const [sheet, selector, declaration] of await page.evaluate(offScale)) {

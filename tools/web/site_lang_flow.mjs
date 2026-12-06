@@ -634,7 +634,7 @@ async function onePage(browser, code, one, width) {
       const open = await tab.locator("#open-app").evaluate((a) => ({ text: a.textContent.replace(/[→\s]+/g, " ").trim(),
         href: a.getAttribute("href") }));
       const app = code === "en" ? "/app" : `/app?lang=${code}`;
-      check(open.text === page(code, "Open Brickworks") && open.href === app, `${where}: its button says "${open.text}", to ${open.href}`);
+      check(open.text === page(code, "Open the studio") && open.href === app, `${where}: its button says "${open.text}", to ${open.href}`);
     }
     // No English left but names, and what people wrote.
     if (code !== "en") {
@@ -693,7 +693,7 @@ async function setSaid(tab, code, one, where) {
   const want = { en: one.path, de: `/de${one.path}`, fr: `/fr${one.path}`, es: `/es${one.path}`, "x-default": one.path };
   check(JSON.stringify(said.alternates) === JSON.stringify(want) && said.canonical === own && said.url === own,
     `${where}: ${Object.keys(said.alternates).length} alternates, canonical and og:url ${said.canonical}`);
-  check(said.parts.endsWith(` ${script(code, "parts")}`) && said.actions.includes(script(code, "Open its parts in Brickworks"))
+  check(said.parts.endsWith(` ${script(code, "parts")}`) && said.actions.includes(script(code, "Open its parts in the studio"))
     && said.tabs.join("|") === [script(code, "Colour"), script(code, "Kind")].join("|"),
     `${where}: "${said.parts}", ${said.actions.map((text) => `"${text}"`).join(", ")}, ${said.tabs.join(" / ")}`);
   // The parts list drawn by its script, its heads in the language.

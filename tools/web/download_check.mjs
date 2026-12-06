@@ -240,8 +240,8 @@ for (const system of SYSTEMS) {
   await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
   const seen = await look(page);
   if (seen.heading !== "The desktop app is coming soon") fail(`the heading says "${seen.heading}"`);
-  if (seen.primary.length !== 1 || seen.primary[0].text !== "Open Brickworks" || seen.primary[0].href !== "/app") {
-    fail(`the primary buttons are ${JSON.stringify(seen.primary)}, not one Open Brickworks to /app`);
+  if (seen.primary.length !== 1 || seen.primary[0].text !== "Open the studio" || seen.primary[0].href !== "/app") {
+    fail(`the primary buttons are ${JSON.stringify(seen.primary)}, not one Open the studio to /app`);
   }
   for (const one of seen.every) {
     if (INSTALLER.test(one.href) || RELEASES.test(one.href)) fail(`"${one.text}" links ${one.href}`);

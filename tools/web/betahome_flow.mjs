@@ -12,9 +12,11 @@
 //
 //   bar    every page of site_check's list (and /beta, /terms, /feed, the
 //          server's /m/, /u/, /c/, the page not found), at 390x844 and
-//          1280x800, light and dark: the bar there, in the window, its
-//          four parts, in the page's language, nothing sideways, and at the
-//          page's end not over the footer's links;
+//          1280x800, light and dark: the bar there, its four parts, in the
+//          page's language, nothing sideways, and at the page's end not
+//          over the footer's links; at 1280 in the window and 32 px high at
+//          most, at 390 the page's last line, after the footer, holding none
+//          of the top (onecta, 2026-12-06: one quiet line);
 //   hide   its x hides it until it is shown again (bugbar, 2026-11-13:
 //          before, for a day with nothing said), and a toast says so, with
 //          Settings and Undo, the keyboard on Undo; Undo brings it back,
@@ -114,12 +116,12 @@ const PAGES = [
   ...(remote ? [] : [`/m/${stand.MODEL_ID}`, `/u/${stand.HANDLE}`, `/c/${stand.LIST_ID}`]),
   "/beta", "/terms", "/feed", "/no-such-brick",
 ];
-// What the bar's badge says in each language (web/_lang/<code>.json).
-// The bar's label in each language: "Open beta", and on a phone "Beta".
+// What the bar's name says in each language (web/_lang/<code>.json):
+// "Open beta" at every width since the bar is one quiet line (onecta,
+// 2026-12-06), a phone's at the page's foot with room for it.
 const wordsOf = (english) => ({ en: english, ...Object.fromEntries(["de", "fr", "es"].map((code) =>
   [code, JSON.parse(readFileSync(path.join(root, `web/_lang/${code}.json`), "utf8")).scripts?.[english] || "?"])) });
 const OPEN_BETA = wordsOf("Open beta");
-const BETA = wordsOf("Beta");
 // The stand-in's months left; with --url, the deployment's, as its pages
 // read them (GET ?op=beta_spots): the real pool, 100 left before anyone was
 // approved, never the stand-in's 63 (betaopen, 2026-11-10).
@@ -211,10 +213,16 @@ const barOf = (page) => page.evaluate(() => {
   const sideways = html.scrollWidth > html.clientWidth + 1;
   if (!bar) return { there: false, sideways, marked: html.hasAttribute("data-betabar"), lang: html.lang };
   const box = bar.getBoundingClientRect();
-  const badge = bar.querySelector("a.badge");
+  const badge = bar.querySelector("a.beta-name");
+  const foot = document.querySelector(".site-foot");
   return {
     there: true, sideways, lang: html.lang, risen: bar.classList.contains("shown"),
     inside: box.left >= 0 && box.top >= 0 && box.right <= html.clientWidth + 0.5 && box.bottom <= innerHeight + 0.5,
+    // Where a finger works (onecta): the page's last line, after the
+    // footer, holding none of the top; its sides in the window.
+    insideX: box.left >= 0 && box.right <= html.clientWidth + 0.5,
+    atFoot: Boolean(foot) && box.top + scrollY >= foot.getBoundingClientRect().bottom + scrollY - 1,
+    room: html.hasAttribute("data-betabar") ? Math.round(parseFloat(getComputedStyle(document.body).paddingTop) || 0) : 0,
     height: Math.round(box.height), width: Math.round(box.width),
     badge: badge?.innerText.trim() || "", badgeTo: badge ? new URL(badge.href).pathname : "",
     report: Boolean(bar.querySelector("button[data-beta-report]")),
@@ -330,12 +338,19 @@ try {
           missing.push(where);
           continue;
         }
-        const want = (width < 600 ? BETA : OPEN_BETA)[lang] || "?";
+        const want = OPEN_BETA[lang] || "?";
         const to = lang === "en" ? "/beta" : `/${lang}/beta`;
-        const bad = [!bar.risen && "not risen", !bar.inside && "outside the window", bar.sideways && "sideways",
-          bar.badge !== want && `badge "${bar.badge}" not "${want}"`, bar.badgeTo !== to && `badge to ${bar.badgeTo}`,
+        // One quiet line (onecta): for a mouse 32 px at the top, in the
+        // window; on a phone the page's last line, after the footer, with
+        // none of the top held for it.
+        const phone = width < 600;
+        const placed = phone ? [!bar.atFoot && "not after the footer", bar.room > 0 && `${bar.room} px of the top held`,
+          !bar.insideX && "past the window's sides"]
+          : [!bar.inside && "outside the window", bar.height > 32 && `${bar.height} px high`];
+        const bad = [!bar.risen && "not risen", ...placed, bar.sideways && "sideways",
+          bar.badge !== want && `name "${bar.badge}" not "${want}"`, bar.badgeTo !== to && `name to ${bar.badgeTo}`,
           !bar.report && "no Report a bug", !(bar.join || bar.tester) && "no Join", !bar.hide && "no x",
-          !bar.oneLine && "a part cut off or wrapped", bar.height > 52 && `${bar.height} px high`].filter(Boolean);
+          !bar.oneLine && "a part cut off"].filter(Boolean);
         const covered = await footCovered(page);
         if (covered.length) bad.push(`over the footer's ${covered.slice(0, 3).join(", ")}`);
         if (bad.length) wrong.push(`${where}: ${bad.join(", ")}`);
@@ -489,7 +504,7 @@ try {
     for (const [width, theme, who] of remote ? [[1280, "light", "out"], [390, "dark", "out"]] : [[1280, "light", "in"], [390, "dark", "out"]]) {
       const { context, page, told, label } = await visitor({ width, theme, who });
       await go(page, "/gallery");
-      await page.click("#beta-bar a.badge");
+      await page.click("#beta-bar a.beta-name");
       check(`${label}: Open beta opens /beta`, await until(page, () => location.pathname === "/beta"));
       await go(page, "/gallery");
       const at = page.url();
