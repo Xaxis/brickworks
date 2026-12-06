@@ -437,23 +437,27 @@ func stand_moved(by: Vector3, lattice: BrickLattice, builder: Builder) -> void:
 ## put in whole goes into the sub-assembly being edited where Builder puts it
 ## there (_put_carried: brought whole, or each copy named into it by
 ## copy_group), and else is a sub-assembly of its own.
+##
+## [param world]: whether the parts standing on the model are asked too; not
+## where the group was dropped onto the highest of them under it (_aim).
 func _meets_model(lattice: BrickLattice, whole: PackedInt32Array, covers: Array,
-		shift: Vector3i, builder: Builder) -> bool:
+		shift: Vector3i, builder: Builder, world: bool = true) -> bool:
 	# The sections out what is carried goes back with, each asked once: lifted,
 	# each part its own; else the one the sub-assembly being edited is in.
 	var joins: Array = [""]
 	if lifted:
-		var ids: Array = []
-		for item: Dictionary in items:
-			ids.append(int(item.get("brick", 0)))
-		joins = lattice.sections_of(ids)
+		if lattice.kept_now().size() >= 4:
+			var ids: Array = []
+			for item: Dictionary in items:
+				ids.append(int(item.get("brick", 0)))
+			joins = lattice.sections_of(ids)
 	elif brought or builder.copy_group.is_valid():
 		joins = [builder.joins_section(builder.place_group)]
 	var was_free: bool = lattice.hand_free
 	lattice.hand_free = lifted
 	var meets: bool = false
 	for section: String in joins:
-		if lattice.collides_moved(whole, covers[3], covers[4], shift, section):
+		if lattice.collides_moved(whole, covers[3], covers[4], shift, section, world):
 			meets = true
 			break
 	lattice.hand_free = was_free
@@ -578,34 +582,37 @@ func _aim(lattice: BrickLattice, builder: Builder, origin: Vector3,
 	# Centred on the cell beside the face, a group wider than a stud
 	# would be half inside the wall and refused for it.
 	if hit.is_valid() and hit.normal.y == 0:
-		at = _out_from(at, whole, hit)
+		at = _out_from(at, covers[3], hit)
 
 	var shift := Vector3i(
 		roundi((at.x - _reference.x) / BrickLattice.CELL), 0,
 		roundi((at.z - _reference.z) / BrickLattice.CELL))
 	# Down onto whatever is highest under any of its parts: asked of its
 	# footing, which rests as the whole does.
-	var rise: int = lattice.rise_onto(covers[2], Builder.GROUND_CELL, shift.x, shift.z)
+	var rise: int = _rise(lattice, covers, shift.x, shift.z)
 	# A side face keeps the height it implies, as a single part does, to
 	# the plate: a whole group two LDU off every course reads as a fault.
 	# Not in Simple, where it rests on what is under it (Builder.stands_only).
 	if hit.is_valid() and hit.normal.y == 0 and not builder.stands_only:
 		var level: int = BrickLattice._floor_div(hit.adjacent().y,
 			BrickLattice.CELLS_PER_PLATE) * BrickLattice.CELLS_PER_PLATE
-		rise = maxi(rise, level - _lowest(whole))
+		rise = maxi(rise, level - int(covers[7]))
 	# Never down a stud past its foot, where a cover under it stops short of
 	# its top (a cone's): asked of the parts it rests on, whole cells up.
-	var resting: Array = []
 	var trial: Transform3D = _frame_at(Vector3(at.x, rise * BrickLattice.CELL, at.z))
-	for k: int in (covers[5] as PackedInt32Array):
-		resting.append([str(items[k]["part"]), trial * (items[k]["at"] as Transform3D)])
-	var lift: float = builder.stud_feet_lift(resting)
+	var lift: float = builder.held_lift(covers[8], trial, items)
 	if lift > 0.0:
 		rise += ceili((lift - 0.01) / BrickLattice.CELL)
 	shift.y = rise
 
 	_frame = _frame_at(Vector3(at.x, rise * BrickLattice.CELL, at.z))
-	_valid = not _meets_model(lattice, whole, covers, shift, builder)
+	# Dropped from above onto the highest thing under every one of its
+	# columns (the rise), the group meets nothing standing on the model: every
+	# box of the model under a column of it is at or under the bottom of the
+	# lowest of its boxes there. Only the hand's own parts and the places
+	# sections out go back to are left to ask, unless a box of it is empty
+	# along an axis, which the footing's columns do not answer for.
+	_valid = not _meets_model(lattice, whole, covers, shift, builder, covers[6] == null)
 	_aimed = true
 	_ghost.transform = _frame
 	_ghost.visible = true
@@ -615,21 +622,17 @@ func _aim(lattice: BrickLattice, builder: Builder, origin: Vector3,
 
 
 ## Pushed out of the face it was aimed at by whole studs, far enough that
-## nothing of it is on the wall's side of the face.
-func _out_from(at: Vector3, whole: PackedInt32Array,
+## nothing of it is on the wall's side of the face: read off the bound of
+## its boxes, [param bound].
+func _out_from(at: Vector3, bound: PackedInt32Array,
 		hit: BrickLattice.Hit) -> Vector3:
 	var axis: int = 0 if hit.normal.x != 0 else 2
 	var way: int = hit.normal.x if axis == 0 else hit.normal.z
 	# The face, in cells: the near side of the cell beside it.
 	var face: int = hit.adjacent()[axis] if way > 0 else hit.adjacent()[axis] + 1
 	var offset: int = roundi((at[axis] - _reference[axis]) / BrickLattice.CELL)
-	var lo: int = 1 << 30
-	var hi: int = -(1 << 30)
-	var n: int = 0
-	while n < whole.size():
-		lo = mini(lo, whole[n + axis] + offset)
-		hi = maxi(hi, whole[n + 3 + axis] + offset)
-		n += 6
+	var lo: int = bound[axis] + offset
+	var hi: int = bound[axis + 3] + offset
 	var past: int = (face - lo) if way > 0 else (hi - face)
 	if past <= 0:
 		return at
@@ -637,6 +640,15 @@ func _out_from(at: Vector3, whole: PackedInt32Array,
 	var out: Vector3 = at
 	out[axis] += way * studs * BrickLattice.STUD
 	return out
+
+
+## How far, in cells, the footing in [param covers] ([method _covers_for])
+## moved [param by_x], [param by_z] rises to rest on what is under it
+## (BrickLattice.rise_onto), asked of it as laid out in hand where it can be.
+static func _rise(lattice: BrickLattice, covers: Array, by_x: int, by_z: int) -> int:
+	if covers[6] != null:
+		return lattice.rise_footing(covers[6], Builder.GROUND_CELL, by_x, by_z)
+	return lattice.rise_onto(covers[2], Builder.GROUND_CELL, by_x, by_z)
 
 
 static func _lowest(packed: PackedInt32Array) -> int:
@@ -656,9 +668,12 @@ func _frame_at(origin: Vector3) -> Transform3D:
 ## item's cover, all of them together, their footing (the lowest box over
 ## each run of columns, which rests where all of them do: what
 ## BrickLattice.rise_onto reads of them), their bound, whether none of them
-## is empty along an axis, the items the footing is of]. The bound and the
-## two after it are what every aim asked of all the boxes again, a quarter
-## of a second a move for all of Orthanc in hand (bigmodels, 2026-10-30).
+## is empty along an axis, the items the footing is of, the footing laid out
+## by its columns (BrickLattice.Footing; null where a box is empty along an
+## axis), the lowest cell, and the holes of the items the footing is of
+## (Builder.held_holes)]. The bound and the two after it are what every aim
+## asked of all the boxes again, a quarter of a second a move for all of
+## Orthanc in hand (bigmodels, 2026-10-30).
 func _covers_for(builder: Builder) -> Array:
 	if _covers.has(turns):
 		return _covers[turns]
@@ -698,8 +713,15 @@ func _covers_for(builder: Builder) -> Array:
 	var under: Dictionary = {}
 	for key: Vector4i in lowest_of:
 		under[lowest_of[key]] = true
-	var all: Array = [each, whole, footing, BrickLattice._bound_of(whole),
-		BrickLattice._plain(whole), PackedInt32Array(under.keys())]
+	var resting := PackedInt32Array(under.keys())
+	var plain: bool = BrickLattice._plain(whole)
+	# Laid out once in hand, what every move asks (perfdrag): the footing by
+	# its columns, the holes the parts it is of take studs by, and the lowest
+	# cell. Each move asked all of them of the model again, 34 to 68 ms a
+	# move with a sub-assembly of 362 to 963 parts in hand (perfmap).
+	var all: Array = [each, whole, footing, BrickLattice._bound_of(whole), plain, resting,
+		BrickLattice.Footing.new(footing) if plain else null, _lowest(whole),
+		builder.held_holes(items, resting, frame)]
 	_covers[turns] = all
 	return all
 
@@ -759,12 +781,13 @@ func moved() -> Transform3D:
 ## lowest cell on the floor's, on no part (AppTools._into_spot). Its parts'
 ## drawn bottoms say less: a tyre's is a little over the floor it stands on.
 func stands_on_ground(builder: Builder) -> bool:
-	var whole: PackedInt32Array = _covers_for(builder)[1]
+	var covers: Array = _covers_for(builder)
+	var whole: PackedInt32Array = covers[1]
 	if _posed:
 		whole = (placements(builder)[0] as Dictionary)["boxes"]
 		return _aimed and not whole.is_empty() and _lowest(whole) == Builder.GROUND_CELL
 	return _aimed and not whole.is_empty() \
-		and _lowest(whole) + roundi(_frame.origin.y / BrickLattice.CELL) == Builder.GROUND_CELL
+		and int(covers[7]) + roundi(_frame.origin.y / BrickLattice.CELL) == Builder.GROUND_CELL
 
 
 ## Whether the group as aimed stands on what is under it: its footing no
@@ -780,7 +803,7 @@ func rests(builder: Builder) -> bool:
 	var lattice: BrickLattice = builder.lattice
 	var was_free: bool = lattice.hand_free
 	lattice.hand_free = true
-	var rest: int = lattice.rise_onto(covers[2], Builder.GROUND_CELL,
+	var rest: int = _rise(lattice, covers,
 		roundi((_frame.origin.x - _reference.x) / BrickLattice.CELL),
 		roundi((_frame.origin.z - _reference.z) / BrickLattice.CELL))
 	lattice.hand_free = was_free
