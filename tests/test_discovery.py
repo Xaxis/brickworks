@@ -121,7 +121,7 @@ def test_a_pool_is_read_only_for_the_one_asking() -> None:
     # And an answer with anybody's own shares in it is never kept by the CDN.
     # (A signed-out list is kept as the pages are, PAGE_KEPT, pagecache.)
     assert 'said.tests || mine ? TESTS_CACHE : PAGE_KEPT' in share
-    assert 'tests || mine ? TESTS_CACHE : SHARED_CACHE' in share
+    assert '  response.setHeader("Cache-Control", tests || mine ? TESTS_CACHE : PAGE_KEPT);' in share
 
 
 def test_nobody_reads_the_new_tables_directly() -> None:

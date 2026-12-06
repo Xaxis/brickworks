@@ -3717,7 +3717,9 @@ async function shelves(request, response, origin) {
   const lead = [cards.pick, cards.featured].filter(Boolean);
   if (mine) await withLiked([...cards.ready, ...lead, ...cards.small], mine.account);
   await withFaces(cards);
-  response.setHeader("Cache-Control", tests || mine ? TESTS_CACHE : SHARED_CACHE);
+  // Kept as the gallery's list is (PAGE_KEPT, pagecache): its first cards
+  // wait on this answer too.
+  response.setHeader("Cache-Control", tests || mine ? TESTS_CACHE : PAGE_KEPT);
   return response.status(200).json({
     ...(mine ? { mine: mine.pool, ready: { models: cards.ready, more: (ready || []).length > SHELF } } : {}),
     pick: cards.pick ? {
