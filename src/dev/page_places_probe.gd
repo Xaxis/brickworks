@@ -68,14 +68,15 @@ func _run() -> void:
 	offer.visible = false
 	var fourth: Dictionary = main.call("_page_places", main.call("_page_controls"), to_window, 1.0)
 	_check("Got it, and the page is told no Download my models", not fourth.has("storage_download_all"))
-	# Every control told in the telling before, but the warning's: the frame
-	# has no Save of its own (Save is File's and Ctrl+S's), and Save was the
-	# one this read.
-	var kept: Array = third.keys().filter(func(name: String) -> bool:
-		return name != "storage_download_all" and not fourth.has(name))
-	_check("...and the controls that stayed put are still told: %d of %d%s" % [third.size() - 1 - kept.size(),
-		third.size() - 1, "" if kept.is_empty() else ", not " + ", ".join(kept)],
-		third.size() > 1 and kept.is_empty())
+	# Every control told in the telling before, but the warning's own: the
+	# frame has no Save of its own (Save is File's and Ctrl+S's), and Save was
+	# the one this read.
+	var stayed: Array = third.keys().filter(func(name: String) -> bool:
+		return not name.begins_with("storage_"))
+	var lost: Array = stayed.filter(func(name: String) -> bool: return not fourth.has(name))
+	_check("...and the controls that stayed put are still told: %d of %d%s" % [stayed.size() - lost.size(),
+		stayed.size(), "" if lost.is_empty() else ", not " + ", ".join(lost)],
+		not stayed.is_empty() and lost.is_empty())
 
 	# A control a list cuts off is told so, with the part of the list that
 	# shows: a check turns the wheel there (tools/web/browser.mjs intoSight),

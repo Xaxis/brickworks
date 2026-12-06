@@ -154,6 +154,13 @@ func _made_where_they_were() -> void:
 			and is_same(_main.get(member + "_made"), got))
 		if member in over:
 			var panel: Control = got
+			# A panel the design system holds (BwPanel: Settings, Share; panels,
+			# 12-06) is in a dialog of its own, over everything as a dialog is,
+			# and shut until it is opened.
+			var held: BwPanel = BwPanel.of(panel)
+			if held != null:
+				_check("%s held in its own dialog, shut" % member, not held.is_open() and not panel.visible)
+				continue
 			var under: bool = gates.all(func(gate: Node) -> bool:
 				return panel.get_index() < gate.get_index())
 			_check("%s over the window, under the sign-in screens" % member,
