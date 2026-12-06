@@ -131,11 +131,17 @@ func _sites() -> void:
 	if steps != null and not steps.is_visible_in_tree():
 		_shell.call("run", "timeline")
 		await _frames(20)
-	await _site("step_to", "Move to step", func() -> void: _call(steps, "ask_step_to"))
+	await _site("step_to", "Move to step (the selection)", func() -> void:
+		_shell.call("run", "select_all")
+		_call(steps, "ask_step_to"))
+	_shell.call("run", "select_none")
 	await _site("step_name", "Name the step", func() -> void: _call(steps, "ask_step_name"))
-	await _site("steps_more", "Steps, More", func() -> void: _call(steps, "open_more"))
 	await _site("steps_go", "Go to a step", func() -> void: _call(steps, "open_go_to"))
-	await _site("steps_find", "Find a step", func() -> void: _call(steps, "open_find"))
+	# The timeline's More and Find are a phone's and a tablet's: the desk's
+	# bar has both in its row, and neither box is made there.
+	if root.get_visible_rect().size.x < 600.0:
+		await _site("steps_more", "Steps, More (a phone's)", func() -> void: _call(steps, "open_more"))
+		await _site("steps_find", "Find a step (a phone's)", func() -> void: _call(steps, "open_find"))
 	if steps != null and steps.is_visible_in_tree():
 		_shell.call("run", "timeline")
 		await _frames(10)
@@ -175,13 +181,13 @@ func _sites() -> void:
 			ShellPrefs.put("photo_told", false)
 			_call(_shell.get("collection"), "ask_set_photo"))
 	await _site("export_3d", "Export a 3D model", func() -> void: _shell.call("run", "export_3d"))
-	await _site("wanted_list", "BrickLink wanted list", func() -> void: _shell.call("run", "export_bricklink"))
+	await _site("wanted_list", "BrickLink wanted list (from the parts list)",
+		func() -> void: _call(_main.get("_inventory"), "ask_bricklink"))
 	await _site("section_report", "A section's report", _suggest_sections, _evaluate_section)
 	await _site("feedback", "Send feedback", func() -> void: _shell.call("run", "feedback"))
 	await _site("comments", "Comments", func() -> void: _shell.call("run", "comments"))
 	await _site("together", "Build together", func() -> void: _shell.call("run", "together"))
 	await _site("versions", "Versions", func() -> void: _shell.call("run", "versions"))
-	await _site("moved_parts", "Missing and moved parts", func() -> void: _shell.call("_review_moved"))
 	await _site("page_setup", "Booklet, Page setup", func() -> void: _shell.call("run", "booklet_page_setup"))
 	await _site("save_view", "Save this view: its name", func() -> void: _shell.call("run", "save_view"))
 	await _site("check_updates", "Check for updates", func() -> void: _shell.call("run", "check_updates"))
@@ -303,9 +309,9 @@ func _suggest_sections() -> void:
 	_shell.call("run", "suggest_sections")
 
 
+## The first section Suggest sections offered, evaluated: its report.
 func _evaluate_section() -> void:
-	_shell.call("run", "select_all")
-	_shell.call("run", "evaluate_section")
+	_call(_shell.get("sections"), "show_evaluation", ["", 1])
 
 
 func _open_render() -> void:
