@@ -331,7 +331,11 @@ func _case_dialog() -> void:
 	field.text_submitted.emit("Twice")
 	field.text_submitted.emit("Twice")
 	await process_frame
-	field.text_submitted.emit("Twice")
+	# The question is gone once answered and its field with it (a BwDialog
+	# frees itself as it closes): an Enter in the next frame has no field
+	# to land in, where the stock dialog's hidden field still took it.
+	if is_instance_valid(field):
+		field.text_submitted.emit("Twice")
 	await _frames(30)
 	var now: Dictionary = _saves_now()
 	var made: Array = []
