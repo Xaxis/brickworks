@@ -28,6 +28,10 @@ Drag the inner edge of the parts or of Properties to make it wider or narrower; 
 
 <!-- covers
 ui:status bar
+ui:the studio frame
+ui:the model as a tab
+ui:the selection's floating bar
+ui:columns sized by a drag
 ui:one command registry
 ui:controls panel and hint
 ui:tooltips let clicks through

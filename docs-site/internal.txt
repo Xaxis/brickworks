@@ -10,6 +10,7 @@
 entry:src/dev/*  # probes and dumps: how the app is tested (tools/check.sh)
 entry:tools/web/*  # browser flows and checks, run against a deployment by the release
 entry:tools/docs_shots.py  # how the docs' own pictures are made from the app and the site
+entry:ui/components/*  # the design system's components (themecore): a person meets them only as the dialogs, sheets, toasts and bars the app's surfaces make of them, each documented with its surface
 entry:tools/bench/*  # the design benches: the project's measures of Claude's designs
 entry:tools/photoreal/cycles/*  # the photo bench's Cycles ceiling and factor swaps: a measure on this box, never the app's (docs/RENDERING.md 5j)
 lib:where hands leave their marks  # the path tracer's handled wear, off in the app (StudioRender.PRODUCT_RUBBED 0) and asked for only by the photo bench until its judge says it helps (docs/RENDERING.md 5m)
