@@ -77,6 +77,11 @@ func _choose(size: float) -> void:
 	_shell.run("settings")
 	await _frames(10)
 	var settings: ControlsDialog = _main.get("_controls")
+	# Its Look section, picked in Settings' list (panels, 12-06).
+	var look: Control = settings.controls_by_name().get("settings_section_look") if settings != null else null
+	if look != null:
+		await _click(look.get_global_rect().get_center())
+		await _frames(6)
 	# Asked by name, so this runs on a build without it and fails there.
 	var choice: OptionButton = settings.get("interface_choice") as OptionButton
 	if not _check("Settings has Interface size", choice != null):

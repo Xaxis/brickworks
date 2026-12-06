@@ -166,10 +166,16 @@ func ask(host: Node = null) -> Result:
 		visible = true
 		_root.mouse_filter = Control.MOUSE_FILTER_STOP
 		_root.theme = _theme()
+		# Kept hidden since the window was last resized or rescaled, its
+		# ground and frame kept the size they had (a hidden layer's controls
+		# follow nothing): made the window's again, then laid out and placed
+		# for it before its first frame. Account, made as the app starts,
+		# stood 2,200 units down a 870-unit window, the Library 360 low.
 		_lay_out()
-		# Sized while it was hidden (a container sorts nothing it does not
-		# show): placed again for the size it is now, before its first frame.
-		(_frame as Container).queue_sort()
+		_refit()
+		# And again once its body is laid out at its width: words that wrap
+		# were a letter a line while hidden, and the frame stayed that tall.
+		_refit_soon()
 		_trap_focus.call_deferred()
 		_animate(true)
 	else:
@@ -290,6 +296,23 @@ func _lay_out() -> void:
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	_panel.custom_minimum_size.x = minf(width, room.x - 32.0)
 	_fit_height(room)
+
+
+## Its ground and frame the window's size again, the frame no taller than
+## what it holds, and the face placed in it.
+func _refit() -> void:
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_frame.reset_size()
+	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	(_frame as Container).queue_sort()
+
+
+func _refit_soon() -> void:
+	for _n: int in 2:
+		await get_tree().process_frame
+		if not is_shown():
+			return
+		_refit()
 
 
 ## A panel's height: [member height] where the window has it, its body

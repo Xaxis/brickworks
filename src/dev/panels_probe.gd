@@ -155,6 +155,22 @@ func _one(name: String, tag: String) -> void:
 		panel.call(&"show_more", false)
 		await _settle()
 	var surface: Control = _surface(panel)
+	# Its face wholly in the window and drawn (not faded out, not placed
+	# off it).
+	var room: Rect2 = root.get_visible_rect().grow(1.0)
+	var face: Rect2 = surface.get_global_rect()
+	var alpha: float = surface.get_parent().get("modulate").a if surface.get_parent() is CanvasItem else 1.0
+	_check("%s's face is in the window and drawn (%s, alpha %.2f)" % [name, face, alpha],
+		surface != panel and room.encloses(face) and alpha > 0.99)
+	if not (room.encloses(face) and alpha > 0.99):
+		var held: BwPanel = BwPanel.of(panel)
+		var dialog: BwDialog = held.dialog if held != null else null
+		if dialog != null:
+			var frame: Control = dialog.get_node("%Frame")
+			var ground: Control = dialog.get_node("%Root")
+			print("    %s: %s, shown %s, frame at %s size %s, ground %s, window %s, tweens %d" % [name,
+				dialog.get_class() if not dialog is BwSheet else "BwSheet", dialog.is_shown(),
+				frame.position, frame.size, ground.get_rect(), room, get_processed_tweens().size()])
 	var closes: Array = _buttons(surface, func(button: Button) -> bool:
 		var words: String = (button.text + " " + button.tooltip_text + " " + str(button.accessibility_name)).to_lower()
 		return words.strip_edges() in ["close", "done"] or button.text in ["Close", "Done"] \
