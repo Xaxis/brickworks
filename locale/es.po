@@ -20614,3 +20614,6 @@ msgstr "Inclinada hacia delante, en grados"
 
 msgid "Rolled sideways, in degrees"
 msgstr "Girada de lado, en grados"
+
+msgid "This part"
+msgstr "Esta pieza"

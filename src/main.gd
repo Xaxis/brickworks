@@ -8467,6 +8467,8 @@ func _build_ui() -> void:
 		_phone_selection_bar.room_of = _model_rect
 		_phone_selection_bar.allowed = func() -> bool:
 			return _layer == &"full" and not _builder.holds_lift() and not bool(_phone.call("_any_open"))
+		# What is selected, as the desktop's card, in a sheet (BwSheet).
+		_phone_selection_bar.inspect = _inspect_on_phone
 		# More: the part's own sheet, as a finger held on it opens.
 		_phone_selection_bar.open_more = func(_at: Vector2) -> void:
 			var first: int = int(_builder.selection.keys()[0]) if not _builder.selection.is_empty() else 0
@@ -11197,6 +11199,25 @@ func _mount_selection_card() -> void:
 	_shell.inspector.put_away = true
 	_shell.inspector.visible = false
 	_shell.outliner.set_open(false)
+
+
+## On a phone, what is selected in a sheet from the foot of the screen
+## (BwDialog.create gives the BwSheet on a phone's width): the selection card
+## the desktop shows down the right, its swatches painting, its fields moving
+## and turning; Done or a drag down puts it away.
+func _inspect_on_phone() -> void:
+	if _builder.selection.is_empty():
+		return
+	var sheet: BwDialog = BwDialog.create(self, tr("This part"), "", tr("Done"))
+	var card: ScrollContainer = SelectionCardScript.new()
+	card.shell = _shell
+	card.thumbnails = _thumbnails
+	card.paint = func(code: int) -> void:
+		_on_color_chosen(code)
+		_on_swatch_pressed(code)
+	card.custom_minimum_size = Vector2(0, Phone.px(get_viewport(), 360.0))
+	sheet.body().add_child(card)
+	await sheet.ask(self)
 
 
 ## The parts browser's swatch pressed: the full colour grid, under the

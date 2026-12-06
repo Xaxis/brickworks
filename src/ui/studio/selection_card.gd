@@ -96,6 +96,7 @@ func _ready() -> void:
 	all.pressed.connect(func() -> void:
 		if all_colours.is_valid():
 			all_colours.call())
+	all.visible = all_colours.is_valid()
 	colour_row.add_child(all)
 	_swatches = GridContainer.new()
 	_swatches.columns = 10

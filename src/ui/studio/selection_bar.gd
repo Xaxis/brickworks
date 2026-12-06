@@ -18,6 +18,7 @@ const ITEMS: Array = [
 	["duplicate", "duplicate", "Copy"],
 	["swing", "swing", "Hinge"],
 	["delete", "delete", "Delete"],
+	["inspect", "properties", "Properties"],
 	["more", "", "More"],
 ]
 ## Units between the bar and the selection's box on the screen.
@@ -38,6 +39,9 @@ var room_of: Callable
 var allowed: Callable = func() -> bool: return true
 ## The menu on a part, at a point (Shell.open_context).
 var open_more: Callable
+## What is selected, opened in a sheet: a phone's bar has it (Main
+## ._inspect_on_phone); a desktop's shows it down the right instead.
+var inspect: Callable
 
 var _buttons: Dictionary = {}
 var _box: AABB = AABB()
@@ -56,6 +60,9 @@ func _ready() -> void:
 	add_child(row)
 	var finger: float = Phone.px(get_viewport(), Phone.TARGET) if Phone.on() else 38.0
 	for item: Array in ITEMS:
+		# What is selected, in a sheet: a phone's, whose columns are drawers.
+		if str(item[0]) == "inspect" and not inspect.is_valid():
+			continue
 		if str(item[0]) == "more":
 			var line := VSeparator.new()
 			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -73,7 +80,7 @@ func _ready() -> void:
 		elif command == "more":
 			button.text = "•••"
 		var words: String = tr(str(item[2]))
-		button.tooltip_text = commands.tip(command, words) if command != "more" else words
+		button.tooltip_text = commands.tip(command, words) if command != "more" and command != "inspect" else words
 		button.accessibility_name = button.tooltip_text
 		button.pressed.connect(_pressed.bind(command, button))
 		row.add_child(button)
@@ -85,6 +92,9 @@ func _ready() -> void:
 
 
 func _pressed(command: String, button: Button) -> void:
+	if command == "inspect":
+		inspect.call()
+		return
 	if command == "more":
 		if open_more.is_valid():
 			var rect: Rect2 = button.get_global_rect()
