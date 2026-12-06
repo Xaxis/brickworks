@@ -152,11 +152,11 @@ var _together: Node:
 			_make_together()
 		return _together_made
 var _together_made: Node = null
-var _together_dialog: AcceptDialog
+var _together_dialog: Control
 ## Comments pinned to parts (src/assembly/pinned_comments.gd): drawn on the
 ## model, and File, Comments….
 var _pins_view: PinsView
-var _pins_dialog: AcceptDialog
+var _pins_dialog: Control
 ## A Build together link's secret from the page's address (?together=).
 var _together_wanted: String = ""
 ## Whether the session this tab was in before a reload has been gone back to.

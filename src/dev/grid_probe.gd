@@ -140,8 +140,8 @@ func _a_grid() -> bool:
 		print("    then that row copied in a row, then that layer copied up: three runs of Pattern")
 		await _key(KEY_ESCAPE)
 		return false
-	# The dialog is a window of its own: its controls' places are its.
-	await _click(Vector2(dialog.position) + grid_button.get_global_rect().get_center())
+	# The dialog is drawn in the app's window: its controls' places are the window's.
+	await _click(grid_button.get_global_rect().get_center())
 	acts += 1
 	_check("In a grid is chosen (%s)" % dialog.kind, dialog.kind == "grid")
 	var fields: Array = ["pattern_columns", "pattern_columns_every", "pattern_rows",
@@ -152,9 +152,9 @@ func _a_grid() -> bool:
 		in_sight = in_sight and field != null and field.is_visible_in_tree()
 	_check("...its columns, rows and levels, each with how far apart, in sight", in_sight)
 	var window := Rect2(Vector2.ZERO, root.get_visible_rect().size)
-	var box := Rect2(Vector2(dialog.position), Vector2(dialog.size))
+	var box: Rect2 = _face(dialog)
 	_check("...the dialog inside the window (%s in %s)" % [box, window.size],
-		window.encloses(box))
+		box.has_area() and window.encloses(box))
 	var columns_field: LineEdit = controls.get("pattern_columns")
 	_check("...the columns' field has the keys, its number selected to type over",
 		columns_field != null and columns_field.has_focus())
@@ -264,6 +264,14 @@ func _in_the_way() -> void:
 	_check("Escape closes Pattern, the copies' ghosts gone", not dialog.is_open())
 
 
+## The face of Pattern's dialog in the window (its BwDialog's panel), or an
+## empty rect while it is not up.
+func _face(dialog: PatternDialog) -> Rect2:
+	if dialog.dialog == null:
+		return Rect2()
+	return (dialog.dialog.get_node(^"%Panel") as Control).get_global_rect()
+
+
 ## Every word the dialog shows, and [param lines] (what it and the status bar
 ## said), in German, French and Spanish: each translated, none left in English
 ## but a part's name and a key; and the dialog inside the window in each.
@@ -271,7 +279,9 @@ func _words(dialog: PatternDialog, lines: Array) -> void:
 	print("")
 	print("  in German, French and Spanish")
 	var english: Array[String] = []
-	for node: Node in dialog.find_children("*", "", true, false):
+	# Its dialog's title and answers too, which hold what it holds.
+	var shown: Node = dialog.dialog if dialog.dialog != null else dialog
+	for node: Node in shown.find_children("*", "", true, false):
 		var text: String = str(node.get("text")) if (node is Label or node is Button) else ""
 		if not text.is_empty() and text.to_lower() != text.to_upper() and not english.has(text) \
 				and (node as CanvasItem).is_visible_in_tree():
@@ -300,8 +310,8 @@ func _words(dialog: PatternDialog, lines: Array) -> void:
 		dialog.open(_builder.selection.keys())
 		await _frames(6)
 		var window := Rect2(Vector2.ZERO, root.get_visible_rect().size)
-		var box := Rect2(Vector2(dialog.position), Vector2(dialog.size))
-		_check("%s: ...the dialog inside the window (%s)" % [code, box], window.encloses(box))
+		var box: Rect2 = _face(dialog)
+		_check("%s: ...the dialog inside the window (%s)" % [code, box], box.has_area() and window.encloses(box))
 		await _shot("in_the_way_" + code)
 	Language.apply("en")
 	await _frames(4)

@@ -96,12 +96,12 @@ var joint_marks: Node3D = null
 # (Later), and null in its _ field until then: their 0.1 MB of code was
 # compiled before a first visit's window was drawn (leaves2, 2026-11-05).
 ## File, Versions…: src/ui/versions_dialog.gd.
-var versions: Window:
+var versions: Control:
 	get:
 		if _versions == null and store != null:
 			_make_versions()
 		return _versions
-var _versions: Window = null
+var _versions: Control = null
 ## Compare with a save, from Versions… or File, Compare, Compare with…:
 ## src/ui/compare_view.gd.
 var compare: Control:
@@ -111,14 +111,14 @@ var compare: Control:
 		return _compare
 var _compare: Control = null
 ## Edit, Pattern…: copies in a row, a grid, round, or along a hose (Pattern).
-var pattern_dialog: Window:
+var pattern_dialog: Control:
 	get:
 		if _pattern_dialog == null and builder != null:
 			_make_pattern_dialog()
 		return _pattern_dialog
-var _pattern_dialog: Window = null
+var _pattern_dialog: Control = null
 ## Help, Send feedback… (FeedbackDialog).
-var feedback: Window:
+var feedback: Control:
 	get:
 		if _feedback == null and store != null:
 			_feedback = Later.make(&"FeedbackDialog")
@@ -127,7 +127,7 @@ var feedback: Window:
 			_feedback.library = library
 			add_child(_feedback)
 		return _feedback
-var _feedback: Window = null
+var _feedback: Control = null
 ## Find a command (Ctrl+/): src/ui/command_palette.gd.
 var palette: Window:
 	get:
@@ -2788,6 +2788,7 @@ func _make_report_button() -> void:
 	report_button = bar._button(row, "Report a bug", func() -> void:
 		_report_from = "bar"
 		run("report_bug"),
+		# Up already, it holds the window: nothing to bring forward.
 		"Tell us what went wrong, with a picture of the window to mark the spot on (%s)"
 		% Keymap.written("report_bug"))
 	report_button.name = "report_bug"
@@ -2827,7 +2828,6 @@ func report_bug(where: String, lines: PackedStringArray = PackedStringArray(), e
 	# goes, so the picture is of the window and not of it.
 	if _feedback != null and _feedback.visible:
 		if bool(_feedback.get("reporting")):
-			_feedback.grab_focus()
 			return
 		_feedback.hide()
 	for _n: int in 2:

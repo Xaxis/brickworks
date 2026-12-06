@@ -11,8 +11,11 @@
 ## and a grid's columns, rows and levels count the column, row and level it
 ## stands in. A ring's turn is the whole way round shared out, until one is
 ## typed.
+##
+## A BwDialog's (DialogContent) beside the model at the right, the model not
+## dimmed, so the copies are seen where they go as the numbers change.
 class_name PatternDialog
-extends AcceptDialog
+extends DialogContent
 
 var builder: Builder
 var world: BrickWorld
@@ -64,16 +67,16 @@ var _filling: bool = false
 
 func _init() -> void:
 	title = "Pattern"
-	ok_button_text = "Put them down"
-	add_cancel_button("Cancel")
+	primary_words = "Put them down"
+	secondary_words = "Cancel"
+	beside = true
+	width = 448.0
 	pattern.keep = func() -> bool: return visible
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	var column: VBoxContainer = self
 	column.custom_minimum_size = Vector2(400, 0)
-	add_child(column)
 
 	var kinds := HBoxContainer.new()
-	kinds.add_theme_constant_override("separation", 4)
+	kinds.theme_type_variation = &"ButtonRow"
 	var group := ButtonGroup.new()
 	for each: Array in KINDS:
 		var button := Button.new()
@@ -102,7 +105,7 @@ func _init() -> void:
 	_every = _spin(-100, 100, 0.5, "Every")
 	_unit = Label.new()
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.theme_type_variation = &"ButtonRow"
 	row.add_child(_label("Along"))
 	row.add_child(_axis)
 	row.add_child(_label("every"))
@@ -158,14 +161,13 @@ func _init() -> void:
 	_said.custom_minimum_size = Vector2(400, 0)
 	column.add_child(_said)
 
+	# Return in any of these puts them down, as the dialog's primary (BwDialog).
 	for field: SpinBox in [_count, _every, _degrees, _spacing] + _grid_counts + _grid_every:
-		register_text_enter(field.get_line_edit())
 		field.value_changed.connect(func(_v: float) -> void:
 			if not _filling:
 				if field == _count and _all_round:
 					_turn_round()
 				_refresh())
-	confirmed.connect(_put)
 	visibility_changed.connect(func() -> void:
 		if not visible:
 			pattern.hide_copies())
@@ -192,7 +194,7 @@ func _label(words: String) -> Label:
 
 func _line(words: String, field: Control, after: String) -> HBoxContainer:
 	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 8)
+	line.theme_type_variation = &"ButtonRow"
 	var label: Label = _label(words)
 	label.custom_minimum_size = Vector2(76, 0)
 	line.add_child(label)
@@ -227,12 +229,17 @@ func open(ids: Array) -> void:
 	_all_round = true
 	_turn_round()
 	_filling = false
-	popup_centered()
 	# Over the right-hand column rather than the model's middle, where the
-	# copies are drawn as the numbers change.
-	var room: Vector2 = get_parent().get_viewport().get_visible_rect().size
-	position = Vector2i(maxi(0, int(room.x) - size.x - 16), mini(72, maxi(0, int(room.y) - size.y)))
+	# copies are drawn as the numbers change ([member beside]).
+	_asked()
 	_choose(kind)
+
+
+## Put down on its primary (or Return in a number); nothing on Cancel, the
+## × or Escape, the copies' ghosts gone either way.
+func _asked() -> void:
+	if await ask_in_dialog() == BwDialog.Result.PRIMARY:
+		_put()
 
 
 ## Whether a probe or a person can see it.
@@ -408,7 +415,7 @@ func _refresh() -> void:
 	var why: String = pattern.show_copies(_ids, laid, places())
 	if why.is_empty() and laid.size() < copies and kind != "grid":
 		why = "only %d fit along it" % laid.size()
-	get_ok_button().disabled = not why.is_empty()
+	primary_disabled = not why.is_empty()
 	# A grid's words are parts joined by " · ", and its room one more.
 	var room: String = " · each has room" if kind == "grid" else ": each has room"
 	_said.text = words() + (" — " + why if not why.is_empty() else room)
@@ -433,13 +440,15 @@ func _put() -> void:
 func page_state() -> Dictionary:
 	return {"open": visible, "kind": kind, "in_all": in_all(),
 		"said": _said.text if _said != null else "",
-		"can_put": not get_ok_button().disabled, "copies": moves().size()}
+		"can_put": not primary_disabled, "copies": moves().size()}
 
 
 ## The controls a probe presses: each kind's button, the count's field, a
 ## grid's fields (pattern_columns, pattern_columns_every, ...), OK.
 func controls_by_name() -> Dictionary:
-	var out: Dictionary = {"pattern_count": _count.get_line_edit(), "pattern_ok": get_ok_button()}
+	var out: Dictionary = {"pattern_count": _count.get_line_edit()}
+	if is_up():
+		out["pattern_ok"] = primary_button()
 	for each: String in _kinds:
 		out["pattern_" + each] = _kinds[each]
 	for way: int in GRID_WAYS.size():

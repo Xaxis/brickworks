@@ -1070,12 +1070,6 @@ func _lay_window(window: Window) -> void:
 	if not wide:
 		# Its rows inside its own margins.
 		_narrower(window, most.x - k * 24.0)
-	# One that scrolls what it holds (TogetherDialog) told the room there is
-	# for it, which it keeps to: without, Build together in a session ran 44
-	# points past a tablet's screen held sideways (dialogs_1024, rel-m299).
-	if window.has_method(&"fit_to"):
-		window.call(&"fit_to", most.y)
-		least = Vector2(window.get_contents_minimum_size())
 	if not wide:
 		size.x = most.x
 	size = Vector2(clampf(maxf(size.x, least.x), 0.0, most.x), clampf(least.y, 0.0, most.y))

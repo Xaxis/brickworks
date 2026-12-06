@@ -2250,7 +2250,7 @@ func _patterns() -> void:
 	var dialog: PatternDialog = shell.pattern_dialog
 	_check("Ctrl+Shift+D opens Pattern", dialog.is_open())
 	var round_button: Button = dialog.controls_by_name()["pattern_round"]
-	await _click(Vector2(dialog.position) + round_button.get_global_rect().get_center())
+	await _click(round_button.get_global_rect().get_center())
 	acts += 1
 	_check("Round is chosen (%s), round %s" % [dialog.kind, dialog.page_state()["said"]],
 		dialog.kind == "round" and str(dialog.page_state()["said"]).contains("stands on"))

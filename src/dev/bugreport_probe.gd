@@ -197,7 +197,8 @@ func _from_the_bar() -> void:
 		and dialog.controls_by_name().has("report_expected"))
 	_check("...the version ticked, the model and the log not", dialog.body().has("details")
 		and dialog.body()["details"].has("version") and not dialog.body().has("model") and not dialog.body().has("log"))
-	_check("...it fits the window, Send on the screen", _fits(dialog) and dialog.get_ok_button().is_visible_in_tree())
+	_check("...it fits the window, Send on the screen", _fits(dialog) and dialog.primary_button() != null
+		and dialog.primary_button().is_visible_in_tree())
 	_check("...and says what will be sent: %s" % state["sends"],
 		str(state["sends"]).begins_with("What you wrote · the picture · the version and your system"))
 	await _shot("1_report")
@@ -249,7 +250,8 @@ func _from_the_bar() -> void:
 	state = dialog.page_state()
 	_check("sent, it says its number and where to follow it: %s / %s" % [state["said"], state["status"]],
 		state["said"] == "Thank you. Report #41 is in." and "Your reports" in str(state["status"])
-		and dialog.controls_by_name().has("report_reports") and dialog.get_ok_button().text == "Close")
+		and dialog.controls_by_name().has("report_reports") and not dialog.controls_by_name().has("feedback_send")
+		and dialog.controls_by_name().has("feedback_close"))
 	_check("...and still fits the window", _fits(dialog))
 	await _shot("3_thanks")
 	var asked: int = Outside.opened.size()
@@ -439,12 +441,13 @@ func _near(a: Rect2i, b: Rect2i, within: int) -> bool:
 		and absi(a.end.x - b.end.x) <= within and absi(a.end.y - b.end.y) <= within and b.size.x > 0
 
 
-## Its title bar and its foot inside the window, in the window's own
-## (content-scaled) units, as an embedded dialog is placed.
+## Its dialog's face, title row to foot, inside the window, in the window's
+## own (content-scaled) units.
 func _fits(dialog: FeedbackDialog) -> bool:
-	var title: int = dialog.get_theme_constant("title_height")
-	return root.get_visible_rect().grow(0.5).encloses(Rect2(dialog.position - Vector2i(0, title),
-		dialog.size + Vector2i(0, title)))
+	if dialog.dialog == null:
+		return false
+	var panel: Control = dialog.dialog.get_node(^"%Panel") as Control
+	return root.get_visible_rect().grow(0.5).encloses(panel.get_global_rect())
 
 
 ## In place of the deployment: kept, and answered as it would be.
