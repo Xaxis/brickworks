@@ -647,33 +647,10 @@ func _make_selection_bar() -> void:
 	_selection_bar.set("camera", app.get("_camera"))
 	_selection_bar.set("world", app.get("_world"))
 	_selection_bar.set("library", app.get("_library"))
-	_selection_bar.set("bounds_of", _chosen_box)
+	_selection_bar.set("bounds_of", func() -> AABB: return app.call("_selection_bounds"))
 	_selection_bar.set("room_of", func() -> Rect2: return model_room(get_viewport().get_visible_rect()))
 	_selection_bar.set("allowed", _bar_allowed)
 	add_child(_selection_bar)
-
-
-## The box of the bricks Simple acts on, for its bar to stand beside, from
-## the geometry already here (PartLibrary.mesh_here): placing a bar reads
-## nothing and loads nothing. Measured by Main._selection_bounds, which
-## reads a part's geometry where it is not here, simple_switch's stepped
-## case moved a part 512 LDU from where Full moves it (simpleshell, 12-06).
-## A brick whose geometry is not here counts as a stud's cube at its place.
-func _chosen_box() -> AABB:
-	var world: BrickWorld = app.get("_world")
-	var library: PartLibrary = app.get("_library")
-	var box := AABB()
-	var first: bool = true
-	for id: int in acts_on():
-		var brick: BrickWorld.Brick = world.get_brick(id)
-		if brick == null:
-			continue
-		var part: Lbm.PartMesh = library.mesh_here(brick.part_id) if library != null else null
-		var here: AABB = (brick.transform * part.bounds).abs() if part != null \
-			else AABB(brick.transform.origin - Vector3(10, 24, 10), Vector3(20, 24, 20))
-		box = here if first else box.merge(here)
-		first = false
-	return box
 
 
 ## Whether the selection's bar may show: Simple up, a brick chosen, and
