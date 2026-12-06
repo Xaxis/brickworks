@@ -1,0 +1,51 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/components/bw_dock.gd" id="1_dock"]
+[ext_resource type="Script" path="res://ui/components/bw_surface.gd" id="2_surface"]
+
+[node name="BwDock" type="Container"]
+custom_minimum_size = Vector2(280, 0)
+size_flags_vertical = 3
+script = ExtResource("1_dock")
+
+[node name="Panel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Dock"
+script = ExtResource("2_surface")
+
+[node name="Column" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_type_variation = &"DockColumn"
+
+[node name="Header" type="PanelContainer" parent="Panel/Column"]
+layout_mode = 2
+theme_type_variation = &"DockHeader"
+
+[node name="HeaderRow" type="HBoxContainer" parent="Panel/Column/Header"]
+layout_mode = 2
+theme_type_variation = &"TitleRow"
+
+[node name="Collapse" type="Button" parent="Panel/Column/Header/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"IconButton"
+
+[node name="Title" type="Label" parent="Panel/Column/Header/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DockTitle"
+text_overrun_behavior = 3
+
+[node name="Actions" type="HBoxContainer" parent="Panel/Column/Header/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ToolRow"
+
+[node name="Content" type="MarginContainer" parent="Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"DockContent"

@@ -20467,3 +20467,17 @@ msgstr "Sin guardar"
 
 msgid "What a part snaps to, and how far a turn goes: click to choose"
 msgstr "A qué se ajusta una pieza y cuánto gira: haz clic para elegir"
+msgid "Collapse"
+msgstr "Contraer"
+
+msgid "Expand"
+msgstr "Expandir"
+
+msgid "Collapse %s"
+msgstr "Contraer %s"
+
+msgid "Expand %s"
+msgstr "Expandir %s"
+
+msgid "More tools"
+msgstr "Más herramientas"

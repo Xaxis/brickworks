@@ -20467,3 +20467,17 @@ msgstr "Non enregistré"
 
 msgid "What a part snaps to, and how far a turn goes: click to choose"
 msgstr "Sur quoi une pièce s'aimante et de combien elle tourne : cliquer pour choisir"
+msgid "Collapse"
+msgstr "Replier"
+
+msgid "Expand"
+msgstr "Déplier"
+
+msgid "Collapse %s"
+msgstr "Replier %s"
+
+msgid "Expand %s"
+msgstr "Déplier %s"
+
+msgid "More tools"
+msgstr "Autres outils"

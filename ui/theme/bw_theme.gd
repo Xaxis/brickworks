@@ -79,6 +79,18 @@ static func eased(on: Tween, target: Object, property: NodePath, to: Variant, se
 		.set_custom_interpolator(BwTheme.site_ease)
 
 
+## Made ready before a person first opens anything, a step a frame so no
+## frame is long: the theme, the floating surfaces' scenes, and the type's
+## everyday glyphs drawn once in each weight off the screen. A glyph of a
+## distance-field font is made the first time it is drawn, so a dialog's
+## first opening made a dozen of them in the frame it opened in (the first
+## ask took 70 ms, a later one 2; ui_gallery_probe). Called once the app is
+## up and idle (it is the migration's to wire in: nothing calls it yet).
+static func warm(host: Node) -> void:
+	var warmer := Warmer.new()
+	host.add_child(warmer)
+
+
 ## Whether a window this wide (in units) is a phone's: a dialog is then a
 ## sheet from its foot, and rows of buttons stack.
 static func narrow(width: float) -> bool:
@@ -93,3 +105,60 @@ static func _bezier(s: float, a: float, b: float) -> float:
 static func _bezier_slope(s: float, a: float, b: float) -> float:
 	var r: float = 1.0 - s
 	return 3.0 * r * r * a + 6.0 * r * s * (b - a) + 3.0 * s * s * (1.0 - b)
+
+
+## [method warm]'s steps, one a frame, then gone.
+class Warmer extends Control:
+
+	const GLYPHS := " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~×·—–’“”…"
+	const SCENES: Array[String] = ["res://ui/components/bw_dialog.tscn", "res://ui/components/bw_sheet.tscn",
+		"res://ui/components/bw_popover.tscn", "res://ui/components/bw_toast.tscn"]
+
+	## Glyphs made a frame: each costs some 3 ms (a distance field at 48
+	## units), and all of one weight in one frame took 324 ms.
+	const PER_FRAME := 4
+
+	## Its slowest step, what it was and how long it took: what a check
+	## reads to say where a long frame came from.
+	static var slowest: Dictionary = {"ms": 0.0, "what": ""}
+
+	var _step: int = 0
+	var _font: Font
+	var _chunk: String = ""
+
+	func _ready() -> void:
+		top_level = true
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		position = Vector2(-8000.0, -8000.0)
+		size = Vector2(4000.0, 64.0)
+
+	func _process(_delta: float) -> void:
+		var weights: Array = BwTokens.WEIGHT.keys()
+		var chunks: int = ceili(GLYPHS.length() / float(PER_FRAME))
+		var began: int = Time.get_ticks_usec()
+		if _step == 0:
+			theme = BwTheme.theme()
+			_timed(began, "the theme")
+		elif _step <= SCENES.size():
+			BwDialog.scene(SCENES[_step - 1])
+			_timed(began, SCENES[_step - 1].get_file())
+		elif _step <= SCENES.size() + weights.size() * chunks:
+			var at: int = _step - SCENES.size() - 1
+			_font = theme.get_font(&"font", {"text": &"Label", "medium": &"PrimaryButton",
+				"strong": &"DialogTitle"}[weights[at / chunks]])
+			_chunk = GLYPHS.substr((at % chunks) * PER_FRAME, PER_FRAME)
+			queue_redraw()
+		else:
+			queue_free()
+		_step += 1
+
+	func _draw() -> void:
+		if _font != null and not _chunk.is_empty():
+			var began: int = Time.get_ticks_usec()
+			draw_string(_font, Vector2(0.0, 32.0), _chunk, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+			_timed(began, "glyphs \"%s\"" % _chunk)
+
+	static func _timed(began: int, what: String) -> void:
+		var ms: float = (Time.get_ticks_usec() - began) / 1000.0
+		if ms > float(slowest["ms"]):
+			slowest = {"ms": ms, "what": what}

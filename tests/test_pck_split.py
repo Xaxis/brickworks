@@ -56,6 +56,16 @@ FILES = {
     "assets/ldraw/p/48/1-4cyli.dat": b"0 Cylinder 0.25\n" * 9,
     "assets/hdri/studio_small_09.hdr.import": b"[remap]\npath=\"res://.godot/imported/studio_small_09.hdr-a7a3.ctex\"\n",
     ".godot/imported/studio_small_09.hdr-a7a3.ctex": b"GST2 texture bytes" * 20,
+    # The design system (ui/), which nothing of the first screen uses yet: a
+    # component's script, a theme the export wrote as binary, and its type.
+    "ui/components/bw_dialog.gdc": b"GDSC dialog",
+    "ui/components/bw_dialog.gd.remap": b'[remap]\npath="res://ui/components/bw_dialog.gdc"\n',
+    "ui/theme/brickworks_dark.tres.remap":
+        b'[remap]\n\npath="res://.godot/exported/133200997/export-5f1c-brickworks_dark.res"\n',
+    ".godot/exported/133200997/export-5f1c-brickworks_dark.res": b"RSRC theme" * 30,
+    "ui/theme/fonts/InterText-400.ttf.import":
+        b"[remap]\npath=\"res://.godot/imported/InterText-400.ttf-806a.fontdata\"\n",
+    ".godot/imported/InterText-400.ttf-806a.fontdata": b"inter" * 100,
 }
 
 
@@ -140,7 +150,14 @@ def test_what_the_start_reads_is_a_pack_beside_it(split: Path) -> None:
     assert sorted(data) == sorted(["assets/web/catalogue.json", "assets/web/parts/eab5.lbm",
                                    "assets/web/all_order.txt", "models/car.ldr",
                                    "assets/ldraw/part_names.json", "assets/ldraw/stud.dat",
-                                   "src/ai/assistant.gdc", "src/ai/assistant.gd.remap"])
+                                   "src/ai/assistant.gdc", "src/ai/assistant.gd.remap",
+                                   # The design system, its theme and type with
+                                   # what points res:// at them.
+                                   "ui/components/bw_dialog.gdc", "ui/components/bw_dialog.gd.remap",
+                                   "ui/theme/brickworks_dark.tres.remap",
+                                   ".godot/exported/133200997/export-5f1c-brickworks_dark.res",
+                                   "ui/theme/fonts/InterText-400.ttf.import",
+                                   ".godot/imported/InterText-400.ttf-806a.fontdata"])
 
 
 def test_only_the_scripts_the_first_screen_compiles_stay_with_the_engine() -> None:
@@ -210,9 +227,11 @@ def test_every_file_is_in_one_place_byte_for_byte(split: Path) -> None:
     fonts = read_bundle(split / "index.fonts.bin")
     found[".godot/imported/LiberationSans-Regular.ttf-abc.fontdata"] = fonts["LiberationSans-Regular.ttf.fontdata"]
     found[".godot/imported/NotoEmoji-Regular.ttf-e4e3.fontdata"] = fonts["NotoEmoji-Regular.ttf.fontdata"]
-    # The .import that pointed res:// at a texture or a face is not needed by
-    # one read from its own path, and is the only file not carried.
-    assert {k: v for k, v in FILES.items() if not k.endswith((".hdr.import", ".ttf.import"))} == found
+    # The .import that pointed res:// at a texture or a booklet's face is not
+    # needed by one read from its own path, and is the only file not carried;
+    # the design system's type is read through its .import, which stays.
+    assert {k: v for k, v in FILES.items()
+            if not k.endswith(".hdr.import") and not (k.startswith("assets/fonts/") and k.endswith(".ttf.import"))} == found
 
 
 def test_the_page_counts_progress_against_the_code_pack(split: Path) -> None:

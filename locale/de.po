@@ -20467,3 +20467,17 @@ msgstr "Nicht gespeichert"
 
 msgid "What a part snaps to, and how far a turn goes: click to choose"
 msgstr "Worauf ein Teil einrastet und wie weit eine Drehung geht: zum Wählen klicken"
+msgid "Collapse"
+msgstr "Einklappen"
+
+msgid "Expand"
+msgstr "Ausklappen"
+
+msgid "Collapse %s"
+msgstr "%s einklappen"
+
+msgid "Expand %s"
+msgstr "%s ausklappen"
+
+msgid "More tools"
+msgstr "Weitere Werkzeuge"

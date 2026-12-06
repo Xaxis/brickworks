@@ -1,6 +1,8 @@
 [gd_resource type="Theme" format=3]
 
-[ext_resource type="FontFile" path="res://ui/theme/fonts/InterVariable-text.ttf" id="1_6dkyi"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/InterText-500.ttf" id="1_xfgn2"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/InterText-400.ttf" id="2_eighl"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/InterText-620.ttf" id="3_n4yaj"]
 
 [sub_resource type="StyleBoxFlat" id="AcceptDialog"]
 content_margin_left = 16.0
@@ -11,10 +13,7 @@ bg_color = Color(1, 1, 1, 1)
 corner_detail = 6
 
 [sub_resource type="FontVariation" id="font_medium"]
-base_font = ExtResource("1_6dkyi")
-variation_opentype = {
-2003265652: 500
-}
+base_font = ExtResource("1_xfgn2")
 
 [sub_resource type="StyleBoxFlat" id="SecondaryButton_disabled"]
 content_margin_left = 14.0
@@ -149,10 +148,7 @@ corner_radius_bottom_left = 10
 corner_detail = 6
 
 [sub_resource type="FontVariation" id="font_text"]
-base_font = ExtResource("1_6dkyi")
-variation_opentype = {
-2003265652: 400
-}
+base_font = ExtResource("2_eighl")
 
 [sub_resource type="StyleBoxFlat" id="CardButton_disabled"]
 content_margin_left = 12.0
@@ -641,10 +637,7 @@ shadow_size = 28
 shadow_offset = Vector2(0, 14)
 
 [sub_resource type="FontVariation" id="font_strong"]
-base_font = ExtResource("1_6dkyi")
-variation_opentype = {
-2003265652: 620
-}
+base_font = ExtResource("3_n4yaj")
 
 [sub_resource type="StyleBoxFlat" id="Dock"]
 content_margin_left = 0.0

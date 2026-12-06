@@ -1,0 +1,29 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/components/bw_popover.gd" id="1_popover"]
+[ext_resource type="Script" path="res://ui/components/bw_surface.gd" id="2_surface"]
+
+[node name="BwPopover" type="CanvasLayer"]
+layer = 68
+script = ExtResource("1_popover")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+theme_type_variation = &"Popover"
+script = ExtResource("2_surface")
+role = 44
+
+[node name="Column" type="VBoxContainer" parent="Root/Panel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PopoverColumn"
