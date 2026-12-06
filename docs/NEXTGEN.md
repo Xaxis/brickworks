@@ -15,6 +15,20 @@ Studio parity is the floor, never the goal.
    - It snaps magnetically to the stud or pin you mean, previewed before you let go.
    - Undo is a timeline you can scrub, not only a key.
    - Nothing you do is ever lost.
+3b. **Menus stay; the radial menu and the bar at the selection are shortcuts on top.**
+   - The full menu bar is the complete, searchable index of every command. On the desktop app it is the platform's
+     own: the macOS system menu bar, and an in-window bar on Windows and Linux. On a wide web window it is one compact
+     row inside the slim top bar. On narrow windows and phones it folds into a menu button and the More sheet.
+   - Every command is in the menus and the command search; the common ones also have a key. The radial menu, the bar
+     at the selection and the tool rail show only the most used commands for what is under the hand.
+   - All of them are generated from the one command list, so a command has one name and one key everywhere.
+3c. **Adaptive to context, never by moving things.**
+   - The interface adapts to what is selected (the inspector and the bar at the selection show what applies), to the
+     screen and the input (touch gets bigger targets and sheets, a mouse gets hover and tight panels), and to Simple
+     or Full.
+   - It never reorders menus or hides items by usage. Self-rearranging menus break muscle memory and make commands
+     hard to find; studies of adaptive menus show it. Recent parts, recent colours, favourites and pinned tools live in
+     places the person controls.
 4. **One system.**
    - One theme, one set of panels, sheets, popovers and fields.
    - One command list behind every menu, toolbar, context menu, phone bar and the command search.
