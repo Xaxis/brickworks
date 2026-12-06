@@ -34,8 +34,8 @@ var _drawn_eased: float = 0.0
 
 ## The last section evaluated, for the page and a session.
 var last_evaluation: Dictionary = {}
-var _dialog: AcceptDialog
-var _report: Label
+## A section's report while it is up (_open_dialog); null otherwise.
+var _dialog: BwDialog
 var _evaluated: PackedInt64Array = PackedInt64Array()
 var _evaluated_name: String = ""
 
@@ -473,39 +473,45 @@ func show_evaluation(path: String = "", number: int = 0) -> void:
 		str(made["weight"])])
 
 
+## What the section came to, in words, with what can be made of it: it
+## only shows, so it has no answers, only its × (and Escape); its three
+## acts are a row of its own under the words.
 func _open_dialog(made: Dictionary) -> void:
-	if _dialog == null:
-		_dialog = AcceptDialog.new()
-		_dialog.ok_button_text = "Close"
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation", 10)
-		_report = Label.new()
-		_report.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_report.custom_minimum_size = Vector2(460, 0)
-		column.add_child(_report)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		var parts_list: Callable = func() -> void:
-			shell.bar.say(await write_list("parts", true))
-		var wanted_list: Callable = func() -> void:
-			shell.bar.say(await write_list("bricklink", true))
-		var its_booklet: Callable = func() -> void:
-			_dialog.hide()
-			await booklet()
-		for button: Array in [["Parts list", "section_parts_list", parts_list],
-				["BrickLink wanted list", "section_bricklink", wanted_list],
-				["Its booklet", "section_booklet", its_booklet]]:
-			var pressed := Button.new()
-			pressed.text = str(button[0])
-			pressed.name = str(button[1])
-			pressed.pressed.connect(button[2])
-			row.add_child(pressed)
-		column.add_child(row)
-		_dialog.add_child(column)
-		add_child(_dialog)
-	_dialog.title = "Section: %s" % str(made["name"])
-	_report.text = Sections.evaluation_words(made)
-	_dialog.popup_centered()
+	if _dialog != null:
+		_dialog.close(BwDialog.Result.DISMISSED)
+	var dialog: BwDialog = BwDialog.create(self, "Section: %s" % str(made["name"]),
+		Sections.evaluation_words(made), "")
+	dialog.width = 500.0
+	_dialog = dialog
+	# In a row; stacked on a phone, where the three are wider than it.
+	var narrow: bool = BwTheme.narrow(get_viewport().get_visible_rect().size.x)
+	var row: BoxContainer = VBoxContainer.new() if narrow else HBoxContainer.new()
+	row.theme_type_variation = &"ButtonStack" if narrow else &"ButtonRow"
+	var parts_list: Callable = func() -> void:
+		shell.bar.say(await write_list("parts", true))
+	var wanted_list: Callable = func() -> void:
+		shell.bar.say(await write_list("bricklink", true))
+	var its_booklet: Callable = func() -> void:
+		dialog.close(BwDialog.Result.DISMISSED)
+		await booklet()
+	for button: Array in [["Parts list", "section_parts_list", parts_list],
+			["BrickLink wanted list", "section_bricklink", wanted_list],
+			["Its booklet", "section_booklet", its_booklet]]:
+		var pressed := Button.new()
+		pressed.text = str(button[0])
+		pressed.name = str(button[1])
+		pressed.theme_type_variation = &"SecondaryButton"
+		pressed.pressed.connect(button[2])
+		row.add_child(pressed)
+	dialog.body().add_child(row)
+	await dialog.ask()
+	if _dialog == dialog:
+		_dialog = null
+
+
+## Its words while it is up, for a probe: "" when it is not.
+func report_text() -> String:
+	return _dialog.message if _dialog != null else ""
 
 
 func is_showing() -> bool:

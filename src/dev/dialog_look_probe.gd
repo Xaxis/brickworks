@@ -331,11 +331,13 @@ func _asked() -> void:
 	print("\n  the questions commands ask")
 	_check("Export, 3D model can be pressed", _shell.run("export_3d"))
 	await _frames(10)
-	var model_3d: Window = (_main.get("_exports") as Node).get("_model_3d")
+	# A BwDialog: its look is the theme's, which app_theme_probe checks.
+	var model_3d: BwDialog = (_main.get("_exports") as Node).get("_model_3d")
 	if _check("it asks how", model_3d != null and model_3d.visible):
-		await _in_the_look(model_3d, "the 3D export's question")
+		await _frames(10)
 		await _shot("17_export_3d")
-		model_3d.hide()
+		model_3d.close(BwDialog.Result.DISMISSED)
+		await _frames(5)
 	_check("Baseplate, other size can be pressed", _shell.run("floor_custom"))
 	await _frames(10)
 	var floor_size: Window = _shell.get("_floor_size")
@@ -352,10 +354,11 @@ func _asked() -> void:
 		naming.hide()
 	_shell.sections.call("_open_dialog", {"name": "Probe section", "parts": 0})
 	await _frames(10)
-	var report: Window = _shell.sections.get("_dialog")
+	var report: BwDialog = _shell.sections.get("_dialog")
 	if _check("a section's report opens", report != null and report.visible):
-		await _in_the_look(report, "a section's report")
-		report.hide()
+		await _frames(10)
+		report.close(BwDialog.Result.DISMISSED)
+		await _frames(5)
 	await _frames(5)
 
 

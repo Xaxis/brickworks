@@ -461,9 +461,14 @@ func _by_hand() -> void:
 		await _walk_window(naming, "a sub-assembly's name")
 	_shell.sections.call("_open_dialog", {"name": "Probe section", "parts": 0})
 	await _frames(10)
-	var report: Window = _shell.sections.get("_dialog")
+	# A BwDialog, drawn in the app's own window: walked with it.
+	var report: BwDialog = _shell.sections.get("_dialog")
 	if report != null and report.visible:
-		await _walk_window(report, "a section's report")
+		await _frames(5)
+		_walk_all("a section's report")
+		await _shot("a section's report")
+		report.close(BwDialog.Result.DISMISSED)
+		await _frames(5)
 	# The menus: File's, and a part's.
 	var menus: Array = _shell.get("_menus")
 	var file_menu: MenuButton = menus[0]
