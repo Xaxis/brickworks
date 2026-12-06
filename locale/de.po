@@ -20675,3 +20675,29 @@ msgstr "Klicken beim Aufsetzen"
 
 msgid "A quiet click as a part you put down settles onto its studs."
 msgstr "Ein leises Klicken, wenn ein abgesetztes Teil auf seinen Noppen einrastet."
+msgid "Every colour, to paint the selection or for the next part"
+msgstr "Alle Farben, um die Auswahl zu färben oder für das nächste Teil"
+
+msgid "Position"
+msgstr "Position"
+
+msgid "Notes"
+msgstr "Notizen"
+
+msgid "Add a note on it"
+msgstr "Eine Notiz dazu"
+
+msgid "A comment pinned to this part, for you and anyone building it with you"
+msgstr "Ein Kommentar an diesem Teil, für dich und alle, die mit dir bauen"
+
+msgid "Which way it faces, in degrees about the up axis"
+msgstr "Wohin es zeigt, in Grad um die senkrechte Achse"
+
+msgid "Tipped forward, in degrees"
+msgstr "Nach vorn gekippt, in Grad"
+
+msgid "Rolled sideways, in degrees"
+msgstr "Zur Seite gerollt, in Grad"
+
+msgid "This part"
+msgstr "Dieses Teil"

@@ -18,6 +18,7 @@ const ITEMS: Array = [
 	["duplicate", "duplicate", "Copy"],
 	["swing", "swing", "Hinge"],
 	["delete", "delete", "Delete"],
+	["inspect", "properties", "Properties"],
 	["more", "", "More"],
 ]
 ## Units between the bar and the selection's box on the screen.
@@ -41,6 +42,9 @@ var open_more: Callable
 ## The commands it offers, when not every one of [constant ITEMS]: Simple's
 ## (Commands.SIMPLE), whose bar has no More, as Simple has no menu on a part.
 var only: Array = []
+## What is selected, opened in a sheet: a phone's bar has it (Main
+## ._inspect_on_phone); a desktop's shows it down the right instead.
+var inspect: Callable
 
 var _buttons: Dictionary = {}
 var _box: AABB = AABB()
@@ -50,7 +54,7 @@ var _colour_shown: int = -2
 
 func _ready() -> void:
 	name = "SelectionBar"
-	StudioLook.dress(self, &"Popover")
+	StudioLook.dress(self, &"FloatingBar")
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	accessibility_name = tr("The selection")
 	visible = false
@@ -60,6 +64,9 @@ func _ready() -> void:
 	var finger: float = Phone.px(get_viewport(), Phone.TARGET) if Phone.on() else 38.0
 	for item: Array in ITEMS:
 		if not only.is_empty() and not only.has(str(item[0])):
+			continue
+		# What is selected, in a sheet: a phone's, whose columns are drawers.
+		if str(item[0]) == "inspect" and not inspect.is_valid():
 			continue
 		if str(item[0]) == "more":
 			var line := VSeparator.new()
@@ -78,7 +85,7 @@ func _ready() -> void:
 		elif command == "more":
 			button.text = "•••"
 		var words: String = tr(str(item[2]))
-		button.tooltip_text = commands.tip(command, words) if command != "more" else words
+		button.tooltip_text = commands.tip(command, words) if command != "more" and command != "inspect" else words
 		button.accessibility_name = button.tooltip_text
 		button.pressed.connect(_pressed.bind(command, button))
 		row.add_child(button)
@@ -90,6 +97,9 @@ func _ready() -> void:
 
 
 func _pressed(command: String, button: Button) -> void:
+	if command == "inspect":
+		inspect.call()
+		return
 	if command == "more":
 		if open_more.is_valid():
 			var rect: Rect2 = button.get_global_rect()

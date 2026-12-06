@@ -46,7 +46,7 @@ static func groups() -> Array:
 
 func _ready() -> void:
 	name = "ToolRail"
-	StudioLook.dress(self, &"Popover")
+	StudioLook.dress(self, &"ToolRail")
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	accessibility_name = tr("Tools")
 	var column := VBoxContainer.new()
@@ -72,7 +72,7 @@ func _tool(command: String, picture: String) -> Button:
 	var caption: String = commands.label(command) if commands != null else command
 	var button := Button.new()
 	button.name = "tool_" + command
-	button.theme_type_variation = &"ToolButton"
+	button.theme_type_variation = &"RailButton"
 	button.text = caption
 	button.set_meta("caption", caption)
 	button.icon = StudioLook.icon(picture, ICON, self)

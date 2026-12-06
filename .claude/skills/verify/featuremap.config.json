@@ -8074,6 +8074,13 @@
       "entry": "src/dev/simpleshell_probe.gd",
       "reach": "tools/probe.sh simpleshell_probe --pictures=DIR --tag=1280; PROBE_SIZE=390x844 tools/probe.sh simpleshell_probe --pictures=DIR --phone --tag=390   (Simple in the studio's frame: the top bar's tab, Undo, Redo, Save and Share Simple's, the selection's bar with Simple's four acts by a tapped brick and not over it, Turn from it one Undo; to Full and back the model, the chosen brick and the view kept, each switch one frame; the light theme; pictures of each)",
       "area": "building"
+    },
+    {
+      "kind": "ui",
+      "label": "the selection card",
+      "entry": "src/ui/studio/selection_card.gd",
+      "reach": "godot --path .  (click a part in Full: down the right its picture, name and number, colour swatches of the colours it was made in, X Y Z Turn Tilt Roll to type, its step with − and +, a note; on a phone Properties on the bar beside it opens the same in a sheet)",
+      "area": "building"
     }
   ]
 }

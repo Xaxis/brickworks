@@ -226,10 +226,16 @@ func _turn_and_paint(put: BrickWorld.Brick) -> void:
 		String.num((fields.get("prop_turn", SpinBox.new()) as SpinBox).value, 1)],
 		absf(yaw - 90.0) < 0.05 and fields.has("prop_turn")
 		and absf((fields["prop_turn"] as SpinBox).value - 90.0) < 0.05)
-	# A colour in sight in the bin's palette, not the part's.
+	# A colour in sight in the bin's palette, not the part's; under the
+	# studio's frame, a swatch of the selection card's (the colours the part
+	# was made in), which paints it as the palette's did.
 	var was: int = put.color_code
 	var palette: Rect2 = (_bin.get("_palette_scroll") as Control).get_global_rect()
 	var swatches: Dictionary = _bin.get("_swatches")
+	var card: Control = _main.get("_selection_card")
+	if card != null:
+		palette = card.get_global_rect()
+		swatches = card.call("swatches_by_colour")
 	var chosen: int = -1
 	for code: int in swatches:
 		var swatch: Control = swatches[code]

@@ -23,7 +23,7 @@ This page is a map of the window, what Properties holds, and every setting. Sett
 4. **The selection's bar**: click a part and a bar stands beside it with Turn, its colour, Copy, Hinge, Delete and **More** (the part's menu). It never covers what is selected, and follows it as the view turns.
 5. **View cube** ([The view](/docs/the-view#view-cube)).
 6. **View tools**, at the model's foot on the right: Orbit, Pan, Zoom, Fit, Cut away, X-ray and **?**, which shows the key strip: the commonest keys and mouse moves in a row along the model's foot, each until you have used it three times (**View › Panels › Key strip** too). **Steps**, **Instructions**, **Render** and **Parts list** are at its foot on the left.
-7. **Properties**, the model tree and the colours, down the right: the selected part's picture, name, colour and how many colours it was made in, its place and turn to type, its step. It comes into sight when you select a part and goes when nothing is selected, so the model has the room; its rail opens it any time. With the assistant on, it has a tab of its own on the same strip, and one shows at a time.
+7. **What is selected**, down the right: the part's picture, name and number; its colour, with a swatch for every colour it was made in (click one to paint it, or **All colours**); X, Y and Z, Turn, Tilt and Roll to type; its step, with − and + to move it a step earlier or later; and a note pinned to it. The model tree (folded) and every colour are under it. It comes into sight when you select a part and goes when nothing is selected, so the model has the room; its rail opens it any time. On a phone, **Properties** on the bar beside the part opens the same in a sheet. With the assistant on, it has a tab of its own on the same strip, and one shows at a time.
 8. **Status bar**: facts only: how many parts, whether it stands and its weight, where a part in hand would go, the size, how many are selected, and the snap and turn step (click them to choose). What the app says after you do something shows for a few seconds in a note over the model's foot. In a narrow window the fields give way, the least wanted first.
 
 Drag the inner edge of the parts or of Properties to make it wider or narrower; the width is kept for next time. Rest on a control for its tooltip; it never blocks a click. A long job shows a bar at the foot with **Cancel**. To ask what any control does, use [What's This?](/docs/accessibility#whats-this).
@@ -32,6 +32,7 @@ Drag the inner edge of the parts or of Properties to make it wider or narrower; 
 ui:the studio frame
 ui:the model as a tab
 ui:the selection's floating bar
+ui:the selection card
 ui:columns sized by a drag
 ui:status bar
 ui:one command registry

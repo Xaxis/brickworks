@@ -9959,6 +9959,14 @@
       "tests": []
     },
     {
+      "id": "ui:the selection card",
+      "kind": "ui",
+      "entry": "src/ui/studio/selection_card.gd",
+      "reach": "godot --path .  (click a part in Full: down the right its picture, name and number, colour swatches of the colours it was made in, X Y Z Turn Tilt Roll to type, its step with \u2212 and +, a note; on a phone Properties on the bar beside it opens the same in a sheet)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "ui:the selection's floating bar",
       "kind": "ui",
       "entry": "src/ui/studio/selection_bar.gd",

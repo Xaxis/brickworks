@@ -136,7 +136,28 @@ func _run() -> void:
 					seen != null and not covers)
 			var props: SideDock = _main.get("_props_dock")
 			_check("what is selected is in sight down the right", props != null and props.is_open())
+			var card: Control = _main.get("_selection_card")
+			var named: Dictionary = card.call("controls_by_name") if card != null else {}
+			_check("...as the selection card: its name, colour swatches and place fields, the old panel out of sight",
+				card != null and card.is_visible_in_tree() and named.has("prop_x")
+				and not shell.inspector.is_visible_in_tree())
 		await _shot(tag + "_2_part_selected")
+		# A phone: what is selected in a sheet from its bar beside the part.
+		if _phone:
+			var phone_bar: Control = _main.get("_phone_selection_bar")
+			_check("a phone has the bar beside the selection, with Properties",
+				phone_bar != null and phone_bar.is_visible_in_tree()
+				and phone_bar.find_child("selection_inspect", true, false) != null)
+			_main.call("_inspect_on_phone")
+			await _settle()
+			var sheets: Array = BwDialog.open_now()
+			var card: Control = sheets[-1].find_child("SelectionCard", true, false) if not sheets.is_empty() else null
+			_check("...which opens the selection card in a sheet (%d up)" % sheets.size(),
+				card != null and card.is_visible_in_tree())
+			await _shot(tag + "_3_selection_sheet")
+			if not sheets.is_empty():
+				sheets[-1].close(BwDialog.Result.DISMISSED)
+				await _settle()
 	if not _big.is_empty() and frame != null:
 		await _timing(frame)
 	await _finish()
