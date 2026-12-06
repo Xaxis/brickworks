@@ -2,8 +2,8 @@
 
 Written 2026-12-06 by uxplan14 against `pre261` at `bb3cfb2ee`. The web was
 measured on the rel-m376 preview (`2811485eb`), the build people meet on
-brickworks.diy (live since 4 December as rel-m376, with rel-m378's three
-orangecheck fixes on top). [APP_UX13.md](APP_UX13.md) planned round
+brickworks.diy (live since 5 December 02:29Z as rel-m376, with rel-m378's
+three orangecheck fixes on top since 20:06Z). [APP_UX13.md](APP_UX13.md) planned round
 thirteen; [APP_UX.md](APP_UX.md) to [APP_UX12.md](APP_UX12.md) the rounds
 before it.
 
@@ -318,17 +318,18 @@ the same size, whose 3D view starts behind the picture.
 **Still true on live, and not yet fixed in `pre261`** (round thirteen's
 list, re-read against `git log origin/pre261`):
 - R with no room puts the part in hand, and a colour typed next does
-  nothing (**turnplace**, carried three rounds);
+  nothing (**turnplace**, carried three rounds;
+  [picture](img/appux13/r_no_room_1280.png));
 - an official set first says "9 parts float; leans past what holds it",
   then "stands up" (**stablesay**);
 - the phone's colour sheet: 70 or more unnamed swatches over the model;
   Simple's tray tiles unnamed; its step strip hides cell 10
-  (**phonesheets**);
+  (**phonesheets**; [picture](img/appux13/colour_sheet_390.png));
 - the desktop's Simple at 390: a 1 x 8 dragged out of the sheet and let go
   over the plate puts nothing, 4 FAILs again today on the snapshot (load 60)
   (**phonesheets**);
 - the phone's return visit and its broken Continue tile (**startcut**,
-  which takes returnvisit's bar);
+  which takes returnvisit's bar; [picture](img/appux13/return_tile_390.png));
 - a 1 s frame orbiting a set in the browser; Select all 195 ms on 75969-1
   (**bigframes**).
 
@@ -366,8 +367,10 @@ class phone (412 x 915 at 2.625x, CPU slowed 4 times, Lighthouse's slow 4G:
 `site/perf/costs.txt`). Reddit and Printables answered the box's browser
 with a challenge page, so Bluesky stands in as the first social site, and
 Sketchfab, a model-sharing site with a 3D viewer like ours, is the second
-(a second job, `site/perf_sketchfab/`, queued behind the release's solo
-timing check).
+(a second job, `site/perf_sketchfab/`). Sketchfab's own pages gave no
+largest paint on two of its three pages in all three rounds (the viewer's
+area stayed blank, and no picture loaded after the first round), so only
+its first feed visit gives an LCP.
 
 | page | LCP | INP (one tap) | CLS | first byte | KB | JS KB | what the LCP waits on |
 |---|---|---|---|---|---|---|---|
@@ -380,9 +383,15 @@ timing check).
 | Bluesky's feed | 19,416 ms | 184 ms | 0 | 301 ms | 3,371 | 2,999 | its app's 3 MB of script |
 | Bluesky's post | 19,520 ms | 464 ms | 0.336 | 443 ms | 3,373 | 2,999 | the same |
 | Bluesky's profile | 19,532 ms | 320 ms | 0 | 472 ms | 3,375 | 2,999 | the same |
+| Sketchfab's popular (first visit) | 9,128 ms | — | 0 | 119 ms | 1,625 | 971 | a card's picture behind 1 MB of script |
+| Sketchfab's model page | none painted | — | 0 | 52 ms | 355 | 321 | its viewer, blank at load |
+| Sketchfab's profile | none painted | — | 0 | 746 ms | 308 | 303 | — |
 
 - **Every page answers a tap within 120 ms** at its worst run, and nothing
-  shifts. Ours beat Bluesky on every measure, by ten times on LCP.
+  shifts. Ours beat Bluesky on every measure, by ten times on LCP, and
+  Sketchfab's popular page by almost three times on its one measured visit;
+  Sketchfab's model page shows its viewer's space blank while ours shows the
+  model's picture at once.
 - **Three pages miss Google's 2.5 s "good" LCP:** the model page (5.1 s),
   the gallery (3.3 s) and a profile (3.1 s).
 - By curl from this box (unthrottled, `site/static_m376/`), first bytes are
@@ -502,8 +511,11 @@ title, one count), an item page that leads with its picture.
    whole model, and the tray's tiles carry no names, while the sheet's
    tiles do ("1×2", "2×4"). A 1 x 8 dragged out of the sheet and let go
    over the plate put nothing: the same 4 FAILs as round thirteen
-   (`simplemore_probe`, load 60) (**phonesheets**).
-   ![](img/appux14/simple_sheet_390.png)
+   (`simplemore_probe`, load 60) (**phonesheets**). At 1280 by mouse all
+   103 checks passed, but the tray stretches six tiles 200 px wide, each a
+   40 px brick in an empty box, under a plate in a sea of grey: room for
+   twice the parts, named.
+   ![](img/appux14/simple_sheet_390.png) ![](img/appux14/simple_1280.png)
 
 **What is good, and should be kept:** the 1280 home's live studio picture
 beside a short pitch; the model page's large picture with View in 3D on it;
@@ -631,9 +643,10 @@ known.
 ## The units
 
 Twenty rows in five waves of four, one slot beside them always a
-BrickManBill build. Fourteen are new; six are round thirteen's, carried
-with their blocks in [APP_UX13.md](APP_UX13.md) (four already briefed:
-bigframes, stablesay, turnplace, phonesheets). Each unit runs in its own
+BrickManBill build. Thirteen are new; seven are round thirteen's, carried
+with their blocks in [APP_UX13.md](APP_UX13.md): startcut, turnplace,
+stablesay, bigframes, phonesheets, onlythese and mcpreach6 (four already
+briefed by the lead: bigframes, stablesay, turnplace, phonesheets). Each unit runs in its own
 worktree off the next stage.
 
 **The shared registries.** A unit adds its own lines in a block of its own
