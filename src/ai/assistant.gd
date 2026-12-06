@@ -15344,6 +15344,8 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 	# shoulder at any angle, a ball in its socket, a clip on a bar, which the
 	# lattice's cells cannot see.
 	_attach_joins(model, exact, placed_at, joined)
+	# And an insert seated in its frame, by its frame (_nest_joins).
+	_nest_joins(model, placed_at, joined)
 	# A round joint holds both ways, as a pin does: a flag clipped to a
 	# lance hangs from the lance, and a turntable's top is held by its base.
 	var holds: Dictionary = joined.duplicate(true)
@@ -18775,6 +18777,45 @@ func _attach_joins(model: Model, exact: ExactCheck, placed_at: Dictionary,
 			(joined[pair[0]] as Dictionary)[pair[1]] = true
 
 
+## Each insert of [param model] seated in its frame where real sets seat it
+## ([method _seated], NESTS), joined to that frame both ways in [param joined],
+## as a pin is to its hole: a door hangs on its frame's hinge, a pane is held in
+## its groove. BrickNet labels no hinge on 5032, 7930 or 7930's frame 3579, so
+## a door seated in its frame was refused as floating, or as a piece of its own
+## where its cover clears the frame's (designfric8). Only parts whose places
+## are within [constant NEST_REACH] of each other are asked.
+func _nest_joins(model: Model, placed_at: Dictionary, joined: Dictionary) -> void:
+	if library == null:
+		return
+	var frame_parts: Dictionary = {}
+	for raw: Variant in NESTS.values():
+		for seat: Array in raw:
+			frame_parts[str(seat[0])] = true
+	var inserts: Array[int] = []
+	var frames: Array[int] = []
+	for index: Variant in placed_at:
+		if int(index) >= model.placements.size():
+			continue
+		var part: String = library.resolve(model.placements[int(index)].part)
+		if NESTS.has(part):
+			inserts.append(int(index))
+		if frame_parts.has(part):
+			frames.append(int(index))
+	for insert: int in inserts:
+		var at: Transform3D = placed_at[insert]
+		for frame: int in frames:
+			var there: Transform3D = placed_at[frame]
+			if frame == insert or at.origin.distance_to(there.origin) > NEST_REACH:
+				continue
+			if _seated(model.placements[insert].part, at, model.placements[frame].part, there):
+				Joints.merge(joined, {insert: {frame: true}, frame: {insert: true}})
+
+
+## How far apart, in LDU, an insert's place and its frame's may be for it to be
+## seated there: every NESTS seat is within 35 of its frame's place.
+const NEST_REACH := 64.0
+
+
 ## Whether a part of [param group] is joined to one outside it by a joint that
 ## turns, by BrickNet's labels on their exact shapes: a hinge, a ball, a fixed
 ## joint, a pin, an axle or a bar in a clip. Not a stud: a part at a slant on
@@ -19254,12 +19295,6 @@ func _joints_out(blockers: PackedInt64Array, index: int, model: Model,
 				continue
 			if placed_at.has(other) and _seated(model.placements[index].part, at,
 					model.placements[other].part, placed_at[other]):
-				# And held by it, both ways, as a pin is by its hole: a door
-				# hangs on its frame's hinge, a pane is held in its groove. A
-				# door whose shapes BrickNet labels no hinge (5032, 7930 and
-				# its frame 3579) was forgiven its overlap and then refused as
-				# floating, or as a piece of its own (designfric8).
-				Joints.merge(joined, {index: {other: true}, other: {index: true}})
 				continue
 			# Two train tracks joined end to end: a tab in the other's slot
 			# (TrackSnap).

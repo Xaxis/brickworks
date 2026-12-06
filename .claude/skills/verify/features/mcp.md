@@ -870,7 +870,7 @@ above. 41 in all on 2026-10-13, with `job`, `brickify`, `print_part` and `make_u
   (`FigureTool._smooth_said`). Doors 5032, 60621, 60797c02 in 60596, 60616a
   in 30179 and 7930 in 3579 are seated (NESTS, measured over the OMR by
   bench/results/designfric7-2026-12-06/door_seats.py), and an insert seated
-  in its frame is held by it (`Assistant._joints_out` joins the two): 5032,
+  in its frame is held by it (`Assistant._nest_joins` joins the two): 5032,
   7930 and 3579 have no hinge label of BrickNet's, so a door forgiven its
   overlap was refused as floating or a piece of its own. Probe:
   `designfric7_probe` (pre261 bb3cfb2ee fails them; `--resave=LIST` opens and
