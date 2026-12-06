@@ -95,6 +95,12 @@ func _fresh() -> void:
 	await _frames(5)
 
 
+## A planted trip's words as this probe prints them: without the marker
+## probe.sh fails a run on, which is for real ones.
+static func _quoted(said: String) -> String:
+	return "\"" + said.trim_prefix("EDIT TRIPWIRE: ") + "\""
+
+
 ## Where a brick stands on the floor's plate at [param x], [param z]: its
 ## origin is its top, the plate's top its studs left out (simulate_probe's).
 func _on_floor(x: float, z: float) -> Transform3D:
@@ -173,7 +179,7 @@ func _outside() -> void:
 		var before: int = ModelDocument.tripped_outside
 		(plant[1] as Callable).call()
 		var said: String = ModelDocument.last_trip
-		_check("%s with no edit open trips the wire once: %s" % [plant[0], said.left(150)],
+		_check("%s with no edit open trips the wire once: %s" % [plant[0], _quoted(said).left(150)],
 			ModelDocument.tripped_outside == before + 1 and said.begins_with("EDIT TRIPWIRE: " + str(plant[0]))
 			and said.contains("res://src/dev/docedit_probe.gd:"))
 	ModelDocument.excuse_probes = true
@@ -198,7 +204,7 @@ func _stale() -> void:
 		return _world.add_brick("3001", 4, Transform3D.IDENTITY), planned)
 	ModelDocument.say_trips = true
 	var said: String = ModelDocument.last_trip
-	_check("an edit planned in the model before trips once as a stale plan: %s" % said.left(220),
+	_check("an edit planned in the model before trips once as a stale plan: %s" % _quoted(said).left(220),
 		ModelDocument.tripped_stale == stale + 1 and said.contains("edit \"planted\"")
 		and said.count("res://src/dev/docedit_probe.gd:") == 2)
 	_check("and the change is made all the same, as it always was (%d)" % landed,
@@ -232,6 +238,7 @@ func _await() -> void:
 	_builder.edit("paint", _builder.paint_brick.bind(one, 4 if _world.get_brick(one).color_code != 4 else 1),
 		planned)
 	ModelDocument.say_trips = true
-	_check("a paint planned in the model before the wait trips once: %s" % ModelDocument.last_trip.left(200),
+	_check("a paint planned in the model before the wait trips once: %s"
+		% _quoted(ModelDocument.last_trip).left(200),
 		ModelDocument.tripped_stale == stale + 1)
 	_builder.forget_history()
