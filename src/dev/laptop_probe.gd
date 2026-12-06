@@ -116,8 +116,12 @@ func _run() -> void:
 		_rail_clicks == 0)
 	_check("the bin never folded (%d folds), and showed %d parts or more in sight throughout"
 		% [_bin_folds, _fewest_tiles], _bin_folds == 0 and _fewest_tiles >= LEAST_TILES)
-	_check("the model kept %d%% of the width or more throughout" % floori(_least_share * 100.0),
-		_least_share >= 0.6)
+	# Under the studio's frame (studioshell, 12-06) both columns stand beside
+	# the model at a laptop's width, as Figma's and Studio's do, and the model
+	# keeps half; the columns took turns before, for its 60%.
+	var least: float = 0.5 if _main.get("_frame") != null else 0.6
+	_check("the model kept %d%% of the width or more throughout (want %d%%)" % [floori(_least_share * 100.0),
+		roundi(least * 100.0)], _least_share >= least)
 	await _shot("3_five_typed")
 	print("")
 	if _failures == 0:

@@ -263,20 +263,17 @@ func _build() -> void:
 	tabs.close_wanted.connect(ask_for_new)
 	row.add_child(tabs)
 
-	var push := Control.new()
+	# Finding a command by typing, in the middle of the room the bar leaves,
+	# where a modern editor has its search (Figma, Linear, VS Code). The one
+	# part of the row that grows, as the push before it was: the controls at
+	# the right stay the gutter from the edge.
+	var push := CenterContainer.new()
 	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	push.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(push)
-
-	# Finding a command by typing, in the middle of the bar where a modern
-	# editor has its search (Figma, Linear, VS Code).
-	finder = _studio_button(row, "finder", "Find a command", "search", &"FinderButton", "palette")
+	finder = _studio_button(push, "finder", "Find a command", "search", &"FinderButton", "palette")
 	finder.custom_minimum_size.x = 220.0
 	finder.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var push_two := Control.new()
-	push_two.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	push_two.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(push_two)
 	undo_button = _studio_button(row, "undo", "", "undo", &"IconButton", "undo")
 	redo_button = _studio_button(row, "redo", "", "redo", &"IconButton", "redo")
 

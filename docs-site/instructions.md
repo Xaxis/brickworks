@@ -183,7 +183,7 @@ ui:find a step by what it places
 
 ## The booklet {#booklet}
 
-**File › Export › Instructions…**, beside the other files a model is written as ([[Alt+B]], or **Instructions** on the toolbar or the timeline), lays the booklet out from the steps and opens it in its own tab. In the desktop app it first asks where to save it, a PDF first: name it `.pdf` and the PDF is written there and opens in your PDF reader; choose **Web page** as the type and the booklet opens in your browser, to print or save as a PDF there.
+**File › Export › Instructions…**, beside the other files a model is written as ([[Alt+B]], or **Instructions** at the model's foot or on the timeline), lays the booklet out from the steps and opens it in its own tab. In the desktop app it first asks where to save it, a PDF first: name it `.pdf` and the PDF is written there and opens in your PDF reader; choose **Web page** as the type and the booklet opens in your browser, to print or save as a PDF there.
 
 A big model's booklet takes a while to draw. Open another model, or change this one, before it is done and it stops: nothing is written, and the status bar says **Instructions stopped: the model changed**. Press it again for the model as it is now.
 

@@ -49,7 +49,7 @@ func _init() -> void:
 	_close.text = "×"
 	_close.tooltip_text = "Close this model"
 	_close.accessibility_name = "Close this model"
-	_close.focus_mode = Control.FOCUS_ACCESSIBILITY
+	FocusGuard.by_keyboard(_close)
 	_close.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_close.pressed.connect(func() -> void: close_wanted.emit())
 	_new = Button.new()
@@ -58,7 +58,7 @@ func _init() -> void:
 	_new.text = "+"
 	_new.tooltip_text = "New model"
 	_new.accessibility_name = "New model"
-	_new.focus_mode = Control.FOCUS_ACCESSIBILITY
+	FocusGuard.by_keyboard(_new)
 	_new.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_new.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_new.pressed.connect(func() -> void: new_wanted.emit())

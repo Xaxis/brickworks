@@ -152,7 +152,7 @@ func _cluster(called: String, items: Array, into: Dictionary, icons_only: bool) 
 		var button := Button.new()
 		button.name = "studio_" + command
 		button.theme_type_variation = &"IconButton"
-		button.focus_mode = Control.FOCUS_ACCESSIBILITY
+		FocusGuard.by_keyboard(button)
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		button.custom_minimum_size = Vector2(34, 34)
 		var words: String = tr(str(item[2]))

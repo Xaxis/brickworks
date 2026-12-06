@@ -4372,6 +4372,14 @@
       "tests": []
     },
     {
+      "id": "cli:studioshell probe",
+      "kind": "cli",
+      "entry": "src/dev/studioshell_probe.gd",
+      "reach": "tools/probe.sh studioshell_probe --pictures=DIR; PROBE_SIZE=1920x1080 tools/probe.sh studioshell_probe --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh studioshell_probe --pictures=DIR --phone --tag=390x844   (the studio frame's rail, columns, tab and slim bar, a part selected with its bar beside it and not over it; pictures of each)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:studiostart browser flow",
       "kind": "cli",
       "entry": "tools/web/studiostart_flow.mjs",
@@ -7605,6 +7613,14 @@
       "tests": []
     },
     {
+      "id": "ui:columns sized by a drag",
+      "kind": "ui",
+      "entry": "src/ui/side_dock.gd",
+      "reach": "godot --path .  (drag the parts' or the properties' column by the grip at its inner edge; the width is kept over a restart)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "ui:comment on a part in 3D",
       "kind": "ui",
       "entry": "tools/viewer/inline.js",
@@ -9694,6 +9710,14 @@
       "tests": []
     },
     {
+      "id": "ui:the model as a tab",
+      "kind": "ui",
+      "entry": "src/ui/studio/doc_tabs.gd",
+      "reach": "godot --path .  (the top bar: the model's name in a tab, a dot while it has changes not saved, \u00d7 asks as New does, + for a new model)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "ui:the model in Claude in 3D",
       "kind": "ui",
       "entry": "tools/viewer/card.js",
@@ -9781,6 +9805,14 @@
       "tests": []
     },
     {
+      "id": "ui:the selection's floating bar",
+      "kind": "ui",
+      "entry": "src/ui/studio/selection_bar.gd",
+      "reach": "godot --path .  (click a part in Full: the bar stands over it, below it with no room above, beside it with neither, never on it; it follows an orbit)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "ui:the sets you own on a profile",
       "kind": "ui",
       "entry": "api/people.js",
@@ -9828,6 +9860,14 @@
       "entry": "src/ui/steps_bar.gd",
       "reach": "a browser at 390 x 844 (or a probe with Phone._on = 1, Phone._wide = false): a shared model's link, or Build \u203a Timeline: one row of Back, Step n of N, Next, Parts and More, each a fingertip; the step's number opens Go to a step (every step a chip); a thumb swiped along the bar is Next or Back; Parts shows the step's parts as pictures with their counts; More holds Play, Start, End, the order, Find, Instructions, Done and the Booklet row; the steps opened again come back to the step left (ux15_phone_probe p15 and p18)",
       "area": "view",
+      "tests": []
+    },
+    {
+      "id": "ui:the studio frame",
+      "kind": "ui",
+      "entry": "src/ui/studio/studio_frame.gd",
+      "reach": "godot --path .  (Full on a desktop's width: one slim top bar with the model as a tab, the labelled tool rail down the model's left, a part selected has its bar of turn, colour, copy, hinge, delete and more beside it, the view's tools and the ? at the model's foot on the right, Steps, Instructions, Render and Parts list on the left, what the app says in a note over the model, the foot line facts only)",
+      "area": "building",
       "tests": []
     },
     {

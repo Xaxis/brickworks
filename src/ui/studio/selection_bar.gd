@@ -67,7 +67,7 @@ func _ready() -> void:
 		button.theme_type_variation = &"IconButton"
 		button.custom_minimum_size = Vector2(finger, finger)
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		button.focus_mode = Control.FOCUS_ACCESSIBILITY
+		FocusGuard.by_keyboard(button)
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		if not str(item[1]).is_empty():
 			button.icon = StudioLook.icon(str(item[1]), 20.0, self)

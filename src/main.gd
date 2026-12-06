@@ -8423,7 +8423,11 @@ func _build_ui() -> void:
 		# A touch screen's tools down the model's left are the rail's now.
 		if _tools != null:
 			_tools.visible = false
-		_fit_bin()
+		# The columns arranged again by the frame's shares: they were first
+		# arranged before it was made, by the old ones, and at 1280 that left
+		# them taking turns until the window was resized.
+		_columns = ""
+		_fit_panels()
 	if _phone != null:
 		_phone.shell = _shell
 		_dress_for_phone()
@@ -10735,7 +10739,7 @@ func _fit_panels() -> void:
 	# six in a laptop's 1280 x 720, five at 1100 x 700. The rails show
 	# whether their columns are open or not.
 	var both: bool = right and units * (1.0 - _both_share()) - SideDock.RAIL_WIDTH * rails \
-		>= _parts_wide(_least_across()) + SIDE_WIDE
+		>= _parts_wide(_least_across()) + _right_wide()
 	# A drawer is as wide as it was before the bin had a column to itself.
 	if phone:
 		_bin_dock.set_open_width(minf(SIDE_WIDE, drawer))
@@ -10786,7 +10790,7 @@ func _fit_bin(opening: SideDock = null) -> void:
 	# Stress's panel the bin kept six across at 1280 x 720, and the row was
 	# wider than the window (APP_UX6 timelinefit).
 	var room: float = units * (1.0 - share) - SideDock.RAIL_WIDTH * rails \
-		- (SIDE_WIDE if _columns == "wide" and right_open else 0.0) - _tool_room()
+		- (_right_wide() if _columns == "wide" and right_open else 0.0) - _tool_room()
 	var across: int = maxi(_least_across(), floori((room - BIN_EDGES) / TILE_PITCH))
 	# Under the studio's frame the parts column is a column, not half the
 	# window: the model keeps what more tiles would take (studioshell).
@@ -10810,14 +10814,24 @@ func _fit_bin(opening: SideDock = null) -> void:
 const FRAME_BOTH_SHARE := 0.48
 const FRAME_LEAST_ACROSS := 3
 const FRAME_MOST_ACROSS := 5
+## The properties' column under the frame: 300, as the compact properties
+## under the bin fitted in less, so at 1280 the model keeps over half.
+const FRAME_SIDE_WIDE := 300.0
 
 
 ## A right-hand column's width on a desktop: the properties' as the person
 ## dragged it under the studio's frame, else SIDE_WIDE.
 func _side_wide(dock: SideDock) -> float:
-	var chosen: float = float(ShellPrefs.value("properties_width")) \
-		if _frame != null and dock == _props_dock else 0.0
-	return clampf(chosen, dock.least_width, dock.most_width) if chosen > 0.0 else SIDE_WIDE
+	if _frame == null or dock != _props_dock:
+		return SIDE_WIDE
+	var chosen: float = float(ShellPrefs.value("properties_width"))
+	return clampf(chosen, dock.least_width, dock.most_width) if chosen > 0.0 else FRAME_SIDE_WIDE
+
+
+## The right-hand column's width where it is open beside the model: the
+## properties' (_side_wide), or SIDE_WIDE on a phone's layout.
+func _right_wide() -> float:
+	return _side_wide(_props_dock) if _props_dock != null else SIDE_WIDE
 
 
 ## The model's share of the window where both columns show.
@@ -10862,7 +10876,7 @@ func _room_beside(opening: SideDock) -> float:
 	var right: bool = opening != _bin_dock or _chat_dock.is_open() \
 		or _props_dock != null and _props_dock.is_open()
 	return units - SideDock.RAIL_WIDTH * rails - _tool_room() \
-		- (_parts_wide(_least_across()) if bin else 0.0) - (SIDE_WIDE if right else 0.0)
+		- (_parts_wide(_least_across()) if bin else 0.0) - (_right_wide() if right else 0.0)
 
 
 ## The part of the window the model is seen in, for the camera to centre
@@ -11012,7 +11026,7 @@ func _room_with_bin(right: bool) -> float:
 	var units: float = get_viewport().get_visible_rect().size.x
 	var rails: float = 2.0 if _props_dock != null or _chat_dock.visible else 1.0
 	return units - SideDock.RAIL_WIDTH * rails - _tool_room() - _parts_wide(_least_across()) \
-		- (SIDE_WIDE if right else 0.0)
+		- (_right_wide() if right else 0.0)
 
 
 ## After the column opened, once the columns are laid out: if a part of

@@ -58,7 +58,7 @@ func _tool(command: String, picture: String, caption: String) -> Button:
 	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	button.expand_icon = false
 	button.custom_minimum_size = Vector2(WIDE - 12.0, 44.0)
-	button.focus_mode = Control.FOCUS_ACCESSIBILITY
+	FocusGuard.by_keyboard(button)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	if command.begins_with("mode_"):
 		button.toggle_mode = true
