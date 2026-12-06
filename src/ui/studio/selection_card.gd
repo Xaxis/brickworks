@@ -267,6 +267,7 @@ func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo) -> void:
 func _swatch(code: int, chosen: bool) -> TextureButton:
 	var colour: PartLibrary.BrickColor = shell.library.color(code)
 	var button := TextureButton.new()
+	button.set_meta("code", code)
 	button.toggle_mode = true
 	button.button_group = _swatch_group
 	button.set_pressed_no_signal(chosen)
@@ -382,6 +383,15 @@ func _tipped() -> void:
 
 static func _num(value: float) -> String:
 	return String.num(snappedf(value, 0.01), 2)
+
+
+## The swatches in sight, by colour code.
+func swatches_by_colour() -> Dictionary:
+	var out: Dictionary = {}
+	for swatch: Node in _swatches.get_children():
+		if swatch.has_meta("code") and not swatch.is_queued_for_deletion():
+			out[int(swatch.get_meta("code"))] = swatch
+	return out
 
 
 ## The boxes by the names the properties' had (prop_x and the rest), for the
