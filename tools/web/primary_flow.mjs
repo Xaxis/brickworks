@@ -62,14 +62,15 @@ export const RETIRED = [/\bOpen the app\b/i, /\bStart building\b/i, /\bOpen in B
   /\bOuvrir l[’']application\b/i, /\bAbrir la aplicación\b/i];
 
 const PAGES = [
-  { name: "home", path: "/", ready: (page) => until(page, () => document.querySelector("#stream")?.dataset.stream !== "skeleton", 15000) },
+  // The feed's first posts in (web/landing.js puts them where the skeletons were).
+  { name: "home", path: "/", ready: (page) => until(page, () => document.querySelector("#stream > .post:not(.skeleton)"), 15000) },
   { name: "gallery", path: "/gallery", ready: (page) => until(page, () => document.querySelectorAll("#models .model").length > 0, 15000) },
   // The stand-in's model and builder; a deployment has neither (local).
   { name: "model", path: `/m/${stand.MODEL_ID}`, local: true },
   { name: "person", path: `/u/${stand.HANDLE}`, local: true },
   { name: "talk", path: "/talk" },
   { name: "docs", path: "/docs" },
-  { name: "de", path: "/de", lang: "de", ready: (page) => until(page, () => document.querySelector("#stream")?.dataset.stream !== "skeleton", 15000) },
+  { name: "de", path: "/de", lang: "de", ready: (page) => until(page, () => document.querySelector("#stream > .post:not(.skeleton)"), 15000) },
 ];
 
 let passed = 0;
