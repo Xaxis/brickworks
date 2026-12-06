@@ -79,9 +79,30 @@ async function ask(label, where, { method = "GET", token, body } = {}) {
   return said;
 }
 
-const kept = (said) => /s-maxage=300/.test(said.cache) && /stale-while-revalidate=86400/.test(said.cache) && /public/.test(said.cache);
+// Vercel gives a browser "public, max-age=0" of PAGE_KEPT (s-maxage and
+// stale-while-revalidate are its own): kept is public and nothing private,
+// and the second visit given from the CDN says the rest.
+const kept = (said) => /public/.test(said.cache) && !/private|no-store/.test(said.cache);
 const keptNowhere = (said) => /private/.test(said.cache) && /no-store/.test(said.cache);
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+// How soon a purge reaches the CDN (forgetPages is Vercel's
+// dangerouslyDeleteByTag: it is asked, and lands seconds later, 2026-12-06).
+const GONE_WITHIN = 60;
+
+/// [where] asked each second until [gone] says what it answered is no longer
+/// the page kept before, at most GONE_WITHIN s: how many seconds that took,
+/// and the last answer.
+async function goneWithin(label, where, gone) {
+  const from = Date.now();
+  let said = null;
+  for (;;) {
+    said = await ask(`${label}, ${((Date.now() - from) / 1000).toFixed(1)} s on`, where);
+    if (gone(said) || Date.now() - from > GONE_WITHIN * 1000) break;
+    await sleep(1000);
+  }
+  return { seconds: (Date.now() - from) / 1000, said };
+}
 
 const rand = randomBytes(3).toString("hex");
 const emails = {
@@ -101,9 +122,18 @@ async function publish(token, extra) {
 
 /// A model's page asked twice as a visitor: kept (PAGE_KEPT), and the second
 /// given from the CDN.
+/// Asked again a few seconds on while the CDN still forgets it: the publish's
+/// own purge (forgetPages) lands seconds after its answer, and takes the copy
+/// a visit just after it made.
 async function keptTwice(id, label) {
-  const first = await ask(`${label}, first visit`, `/m/${id}?kept=1`);
-  const again = await ask(`${label}, second visit`, `/m/${id}?kept=1`);
+  let first = null;
+  let again = null;
+  for (let round = 1; round <= 6; round += 1) {
+    first = await ask(`${label}, visit`, `/m/${id}?kept=1`);
+    again = await ask(`${label}, visit again`, `/m/${id}?kept=1`);
+    if (/HIT|STALE/.test(again.cdn)) break;
+    await sleep(3000);
+  }
   check(first.status === 200 && kept(first), `${label}: kept by the CDN as a real model's page is (${first.cache})`);
   check(again.status === 200 && /HIT|STALE/.test(again.cdn), `${label}: and given from it the second time (${again.cdn})`);
 }
@@ -148,9 +178,9 @@ try {
   made.push(w);
   await keptTwice(w, "a second model in the gallery");
   await publish(owner, { id: w, listed: false });
-  said = await ask("the second, shared by link only now", `/m/${w}?kept=1`);
-  check(said.status === 200 && keptNowhere(said) && said.cdn !== "HIT",
-    `taken out of the gallery, its page is kept nowhere at once: ${said.cache}, ${said.cdn}`);
+  let left = await goneWithin("the second, shared by link only now", `/m/${w}?kept=1`, (one) => keptNowhere(one));
+  check(left.said.status === 200 && keptNowhere(left.said) && left.said.cdn !== "HIT",
+    `taken out of the gallery, its page is kept nowhere within ${left.seconds.toFixed(1)} s: ${left.said.cache}, ${left.said.cdn}`);
   said = await ask("and again", `/m/${w}?kept=1`);
   check(said.status === 200 && keptNowhere(said) && said.cdn !== "HIT", `and asked again, still from the function: ${said.cdn}`);
 
@@ -162,15 +192,15 @@ try {
   said = await ask("", `/api/share?op=unpublish&id=${z}`, { method: "POST", token: owner });
   check(said.status === 200 && said.json?.published === false, "taken down by its owner");
   const downAt = Date.now();
-  said = await ask("its page, at once", `/m/${z}?kept=1`);
-  check(said.status === 410, `its page at once: ${said.status} (${said.cdn}), not the page the CDN kept`);
+  left = await goneWithin("its page", `/m/${z}?kept=1`, (one) => one.status !== 200);
+  check(left.said.status === 410, `its page within ${left.seconds.toFixed(1)} s: ${left.said.status} (${left.said.cdn}), not the page the CDN kept`);
   const leaver = sessions.leaver.access_token;
   const y = await publish(leaver, { listed: true });
   await keptTwice(y, "a model whose account is deleted");
   said = await ask("", "/api/account?op=delete", { method: "POST", token: leaver, body: { confirm: emails.leaver } });
   check(said.status === 200 && said.json?.deleted === true, `its account deleted by its owner (${said.status})`);
-  said = await ask("its page, at once", `/m/${y}?kept=1`);
-  check(said.status === 404 || said.status === 410, `its page at once: ${said.status} (${said.cdn})`);
+  left = await goneWithin("its page", `/m/${y}?kept=1`, (one) => one.status !== 200);
+  check(left.said.status === 404 || left.said.status === 410, `its page within ${left.seconds.toFixed(1)} s: ${left.said.status} (${left.said.cdn})`);
 
   // --- 3. Counts and the like, as they are, for whoever looks. ------------
   console.log("3. the page's own refresh: counts as they are, the like as the one looking has it");
@@ -220,10 +250,10 @@ try {
   browser = null;
 
   // --- 2, after the page's five minutes. ----------------------------------
-  const left = WAIT * 1000 - (Date.now() - downAt);
-  if (left > 0) {
-    console.log(`2, again: waiting ${Math.round(left / 1000)} s, until ${WAIT} s after it was taken down`);
-    await sleep(left);
+  const rest = WAIT * 1000 - (Date.now() - downAt);
+  if (rest > 0) {
+    console.log(`2, again: waiting ${Math.round(rest / 1000)} s, until ${WAIT} s after it was taken down`);
+    await sleep(rest);
   }
   for (let n = 1; n <= 3; n += 1) {
     said = await ask(`the taken-down page, ${WAIT} s on, visit ${n}`, `/m/${z}?kept=1`);
