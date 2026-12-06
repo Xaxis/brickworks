@@ -184,7 +184,7 @@ func _state() -> Dictionary:
 	var steps: Array = _builder.steps_now()
 	return {"title": _store.title, "parts": _parts(), "unsaved": _store.has_unsaved_work(),
 		"car": bool(_main.call("car_untouched")), "undo": (steps[0] as Array).size(),
-		"redo": (steps[1] as Array).size(), "known": str(_store._known_now()[0]),
+		"redo": (steps[1] as Array).size(), "known": str(_store.get("_known_path")),
 		"save_to": ModelStore.saved_path(_store.title),
 		"own": _store.is_own_file(ModelStore.saved_path(_store.title))}
 

@@ -167,7 +167,8 @@ func _kept_case(tag: String, raw: PackedByteArray) -> void:
 	var kept: PackedByteArray = _store.get("_kept_bytes")
 	_check("%s opened: the kept copy is the file's bytes (%d bytes kept, the file %d)" % [tag, kept.size(),
 		raw.size()], typeof(_store.get("_kept_bytes")) == TYPE_PACKED_BYTE_ARRAY and kept == raw)
-	var saved: String = ModelStore.saved_path(_bar.model_name())
+	var saved: String = str(_store.call("save_target", _bar.model_name())) \
+		if _store.has_method("save_target") else ModelStore.saved_path(_bar.model_name())
 	var one: Array = await _bar_save()
 	var held: PackedByteArray = _store.get("_stored")
 	_check("%s saved unedited: byte for byte %s, by the fast path %s, no second copy held (%d bytes)" % [tag,

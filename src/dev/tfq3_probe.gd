@@ -138,7 +138,7 @@ func _said() -> String:
 	var steps: Array = _builder.steps_now()
 	return "\"%s\" %d parts, car %s, undo %d redo %d, gen %d, known \"%s\"" % [_store.title, _parts(),
 		str(_main.call("car_untouched")), (steps[0] as Array).size(), (steps[1] as Array).size(),
-		_world.generation(), str(_store._known_now()[0])]
+		_world.generation(), str(_store.get("_known_path"))]
 
 
 func _bare() -> void:
@@ -344,7 +344,7 @@ func _room_cases() -> void:
 	var saved_bytes: String = _hash(str(saved[0]))
 	_seen("save (%s, %s, mid %s): %s" % [saved[0], saved[1], mid["mid"], _said()])
 	_check("save: the model the person saved stays, bound to its file, not the car",
-		bool(mid["mid"]) and bool(saved[1]) and str(_store._known_now()[0]) == str(saved[0])
+		bool(mid["mid"]) and bool(saved[1]) and str(_store.get("_known_path")) == str(saved[0])
 		and not bool(_main.call("car_untouched")))
 	_told_truly("save", mid["said"], false)
 	await _frames(5)
