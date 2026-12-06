@@ -17622,8 +17622,8 @@ func _unbonded_seam(box_of: Dictionary) -> String:
 	for one: Array in found.slice(0, SEAMS_SAID):
 		named.append("%s=%d for %d plates together (y %d to %d)" % ["x" if int(one[1]) == 0
 			else "z", int(one[2]), int(one[0]), int(one[3]), int(one[3]) + int(one[0])])
-	var more: String = (", and %d more line%s like that" % [found.size() - SEAMS_SAID,
-		"" if found.size() - SEAMS_SAID == 1 else "s"]) if found.size() > SEAMS_SAID else ""
+	var more: String = (", and %d more %s like that" % [found.size() - SEAMS_SAID,
+		Language.count(found.size() - SEAMS_SAID, "line", "lines")]) if found.size() > SEAMS_SAID else ""
 	return ("Nothing bridges the line at %s%s. " % ["; at ".join(named), more]
 		+ "Courses whose joints all land in the same place come apart "
 		+ "along %s when the model is picked up — stagger them, " % ("that line"
@@ -23835,8 +23835,9 @@ func refused_design_save(file: String) -> String:
 			if not scenery.has(brick.id) and not brick.group.is_empty() and not seen.has(brick.group):
 				seen[brick.group] = true
 				figures += 1
-	var holds: String = "nothing" if figures == 0 else "only %d figure%s (%s)" % [figures,
-		"" if figures == 1 else "s", ", ".join(PackedStringArray(seen.keys().slice(0, 10)))]
+	var holds: String = "nothing" if figures == 0 else "only %d %s (%s)" % [figures,
+		Language.count(figures, "figure", "figures"),
+		", ".join(PackedStringArray(seen.keys().slice(0, 10)))]
 	return ("Not saved: nothing was written, and the name %s is still free. The last "
 		% file + "submit_design was refused, so no design stands: the model holds %s. " % holds
 		+ "Send submit_design again with what its refusal asked, then save; "
