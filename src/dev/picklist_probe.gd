@@ -271,16 +271,13 @@ func _bricklink() -> void:
 		into.text == "1234567")
 	notify.button_pressed = true
 	await _frames(8)
-	# The dialog in the window, and its fields and Save in the dialog.
-	var dialog: Window = save.get_window()
+	# The question (a BwDialog, drawn in the app's own window) in the
+	# window, and its fields and Save in it.
+	var room: Rect2 = save.get_viewport().get_visible_rect()
 	var outside: Array = []
-	var placed: Rect2 = Rect2(Vector2(dialog.position), Vector2(dialog.size))
-	if not root.get_visible_rect().grow(1.0).encloses(placed):
-		outside.append("the dialog %s in %s" % [placed, root.get_visible_rect()])
 	for control: Control in [condition, into, notify, save]:
-		if not Rect2(Vector2.ZERO, Vector2(dialog.size)).grow(1.0).encloses(control.get_global_rect()):
-			outside.append("%s %s in %s" % [control.get_class(), control.get_global_rect(),
-				dialog.size])
+		if not room.grow(1.0).encloses(control.get_global_rect()):
+			outside.append("%s %s in %s" % [control.get_class(), control.get_global_rect(), room])
 	_check("its fields and Save are all in the window (%s)" % ("so" if outside.is_empty()
 		else ", ".join(outside)), outside.is_empty())
 	await _shot("picklist_bricklink_choices")
