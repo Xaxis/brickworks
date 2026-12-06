@@ -19,8 +19,9 @@
 ##   doc      gaterev G1 at the store: a file the document wrote apart from
 ##            its own is written again only while it holds that, and never by
 ##            the next document.
-##   journal  the autosave's first line holds the binding; a restore whose
-##            record is beside another autosave binds by it, known when the
+##   journal  the autosave's first line holds the binding (its file and
+##            bytes); a restore whose record is beside another autosave, or
+##            that has none, binds by it, known when the
 ##            file holds those bytes (its first Save writes unasked) and asked
 ##            when not; the line is never written into a person's file.
 ##   offer    the reload offer carries the document: Keep mine on an offer
@@ -301,8 +302,7 @@ func _case_journal() -> void:
 		var said: Dictionary = _store.call("journal_of", auto)
 		_check("the autosave's first line holds the binding: its file and the SHA-256 it was made against",
 			str(said.get("file", "")) == "Journal.ldr"
-			and str(said.get("known_sha", "")) == _fb.sha_of(_bytes(path))
-			and str(said.get("doc", "")) == _store.doc_id)
+			and str(said.get("known_sha", "")) == _fb.sha_of(_bytes(path)))
 	var work: PackedByteArray = _bytes(ModelStore.autosave())
 	for variant: String in ["apart_same", "apart_changed"]:
 		_main.call("clear_model")

@@ -1348,6 +1348,8 @@ func save_as(name: String, over: bool = false, to: String = "") -> bool:
 	if (_store_bytes(path, _kept_bytes, true, "", true, over) if as_kept
 			else _write(path, name, true, "", true, true, over)):
 		title = name
+		# The name it is bound under now (save_target).
+		binding.name = name
 		example = false
 		_views_kept = world.saved_views
 		_lights_kept = world.scene_lights
@@ -1550,7 +1552,13 @@ var views_unread_words: String:
 ## its bytes as this window last read or wrote them. Save writes its path, and
 ## every write of a person's file goes through [WriteGate], which compares the
 ## file with those bytes in the frame it writes. Null for no saved model.
-var binding: FileBinding = null
+## Bound under the model's name as it is then ([member FileBinding.name]) when
+## the binding does not say one.
+var binding: FileBinding = null:
+	set(value):
+		binding = value
+		if binding != null and binding.name.is_empty():
+			binding.name = title
 ## The binding's file, "" for none: what Main and the probes read.
 var _known_path: String:
 	get:
@@ -1705,11 +1713,13 @@ func own_file() -> String:
 
 
 ## Where the person's Save of the model called [param name] writes: its own
-## file while the name is its own (docmodel.md: the save target is the
-## binding's path), else the file that name names (Save as). A title becomes
-## a file's name only for a new model or another name.
+## file while the name is the one it was bound under (docmodel.md: the save
+## target is the binding's path), else the file that name names: a name typed
+## in the field since is a Save as, as it always was. A title becomes a file's
+## name only for a new model or another name.
 func save_target(name: String) -> String:
-	if binding != null and name == title and binding.path.begins_with(SAVE_DIR):
+	if binding != null and binding.path.begins_with(SAVE_DIR) \
+			and (name == binding.name or saved_path(name) == binding.path):
 		return binding.path
 	return saved_path(name)
 
@@ -2870,6 +2880,7 @@ func know_renamed(path: String) -> void:
 		binding = (_renamed["binding"] as FileBinding).copy()
 	else:
 		know(path)
+	binding.name = title
 	_renamed = {}
 
 
@@ -7099,6 +7110,7 @@ func _save_as_paced(name: String, job: Working.Job, over: bool, model: int, to: 
 		ok = _write_made(path, name, text, true, true, over)
 	if ok:
 		title = name
+		binding.name = name
 		example = false
 		_views_kept = world.saved_views
 		_lights_kept = world.scene_lights
@@ -7375,7 +7387,7 @@ func _write_made(path: String, title: String, text: String, keep: bool = false, 
 ## in words that were not true, and Reload dropped the newest work (rfrev2 N1).
 const OWN_FILE := "autosave_file.json"
 ## The autosave's own first line (docmodel.md, section 3.3: each document's
-## journal): {"title", "doc", and for a saved model "file" (in SAVE_DIR) and
+## journal): {"title", and for a saved model "file" (in SAVE_DIR) and
 ## "known_sha", the SHA-256 of that file as the work was made against it, or
 ## "unread"}. Written in the one write that stores the work, so the two are
 ## never stored apart: the record beside it ([constant OWN_FILE]) is a second
@@ -7392,7 +7404,10 @@ var _journal_said: String = ""
 ## [constant JOURNAL_META]'s line for the work on the baseplate as it is now,
 ## called [param title_now].
 func journal_line(title_now: String) -> String:
-	var said: Dictionary = {"title": title_now, "doc": doc_id}
+	# Not the document's id: that comes back only from a record that names
+	# this autosave by its bytes (docspine), and the autosave's own text says
+	# nothing of it.
+	var said: Dictionary = {"title": title_now}
 	if binding != null and binding.path.begins_with(SAVE_DIR):
 		said["file"] = binding.path.trim_prefix(SAVE_DIR)
 		if binding.unread:
@@ -7694,10 +7709,14 @@ func _bind_restored(text: String) -> void:
 	# The record beside another autosave than this one, or none: the work's own
 	# journal line says which file it is and what that held, in the same write
 	# ([constant JOURNAL_META]).
-	var beside: bool = bool(left.get("own", false)) and not str(left.get("sum", "")).is_empty() \
-		and str((left.get("record", {}) as Dictionary).get("autosave", "")) == str(left["sum"])
+	# A record from before records named their autosave ({title, file}) is read
+	# as it always was; one that names another autosave, or none at all, says
+	# nothing of this work.
+	var record: Dictionary = left.get("record", {})
+	var apart: bool = not bool(left.get("own", false)) or record.is_empty() \
+		or (record.has("autosave") and str(record["autosave"]) != str(left.get("sum", "")))
 	var journal: Dictionary = left.get("journal", {})
-	if not beside and not journal.is_empty():
+	if apart and not journal.is_empty():
 		_own_file_said = str(left.get("said", ""))
 		_bind_journal(journal)
 		return
@@ -7737,12 +7756,11 @@ func _bind_restored(text: String) -> void:
 
 
 ## The work brought back bound by its own journal line [param journal]
-## ([constant JOURNAL_META]): the document it was, and the file it names known
-## when that holds the bytes the work was made against, by their SHA-256;
+## ([constant JOURNAL_META]): the file it names known when that holds the
+## bytes the work was made against, by their SHA-256;
 ## otherwise bound unread, and Save asks. A name that is no file the app names
 ## binds nothing.
 func _bind_journal(journal: Dictionary) -> void:
-	_document_from(str(journal.get("doc", "")))
 	var file: String = str(journal.get("file", ""))
 	if file.is_empty() or file.get_file() != file or not file.ends_with(".ldr") \
 			or (SAVE_DIR + file != saved_path(title) and _safe_name(file.get_basename()) != file.get_basename()):

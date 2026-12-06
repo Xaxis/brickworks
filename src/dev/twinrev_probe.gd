@@ -224,7 +224,7 @@ func _paint(in_sub: bool = false, nth: int = 0) -> int:
 			own.append(brick)
 	if own.is_empty():
 		own = bricks
-	pick = own[nth] if nth >= 0 else own[own.size() + nth]
+	pick = own[nth % own.size()] if nth >= 0 else own[own.size() + nth]
 	var colour: int = 4 if pick.color_code != 4 else 1
 	var painted: bool = _builder.paint_brick(pick.id, colour)
 	_store.touch()

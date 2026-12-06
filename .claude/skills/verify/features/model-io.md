@@ -849,7 +849,7 @@ Whether what you built is still there tomorrow, and still means the same thing.
   socket's `_saved_here`: another model opened finds none of them (gaterev
   G1). The reload offer carries the document's id, its file and the bytes it
   was raised over (`ReloadOffer._doc`, `_path`, `_seen`; `keep_mine(path,
-  seen)`). The autosave's first line `0 !BRICKWORKS JOURNAL {title, doc, file,
+  seen)`). The autosave's first line `0 !BRICKWORKS JOURNAL {title, file,
   known_sha}` holds the binding in the work's own write
   (`ModelStore.journal_line`, `_bind_journal`), never opened into a model
   (`without_journal`). `src/dev/docbind_probe.gd`; the reviews' gaterev,

@@ -13,6 +13,11 @@ extends RefCounted
 
 ## Where it is: user://models/<name>.ldr for a saved model.
 var path: String = ""
+## What the model was called when it was bound here (an open, a restore, a
+## save): Save under that name writes this file, whatever the file's own name
+## (stall.ldr of "Market Stall"); a name typed since is a Save as
+## (ModelStore.save_target).
+var name: String = ""
 ## The SHA-256 (hex) of the bytes last read or written here; "" for no file
 ## there then.
 var known_sha: String = ""
@@ -99,6 +104,7 @@ static func of_sha(at: String, sha: String) -> FileBinding:
 func copy() -> FileBinding:
 	var made := FileBinding.new()
 	made.path = path
+	made.name = name
 	made.known_sha = known_sha
 	made.known_md5 = known_md5
 	made.known_size = known_size

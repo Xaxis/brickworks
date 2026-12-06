@@ -109,6 +109,14 @@ func _stores() -> void:
 
 	print("\nan autosave from before the file was kept beside it")
 	DirAccess.remove_absolute(TabSession.path(ModelStore.OWN_FILE))
+	# And from before its first line said the file (docbind's journal line): as
+	# a build of then wrote it.
+	var old: String = FileAccess.get_file_as_string(ModelStore.autosave())
+	var cut: int = old.find("\n")
+	if old.begins_with("0 !BRICKWORKS JOURNAL ") and cut >= 0:
+		var file := FileAccess.open(ModelStore.autosave(), FileAccess.WRITE)
+		file.store_string(old.substr(cut + 1))
+		file.close()
 	var f: ModelStore = _side()
 	_ok(f.restore() == 3 and f.is_own_file(own), "it is the saved model of its name, as before")
 	print("...and one beside it written under another name")
