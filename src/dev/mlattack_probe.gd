@@ -620,7 +620,10 @@ func _bar_save(label: String) -> String:
 		await process_frame
 	var ok: bool = not answer.is_empty() and bool(answer[0])
 	await _frames(4)
-	var text: String = _text_kept(MODELS + bar.model_name() + ".ldr")
+	# The file the Save wrote: the model's own once saved (docbind: Save writes
+	# the file it was opened from, whatever its title names), else the name's.
+	var own: String = str(_store.get("_known_path"))
+	var text: String = _text_kept(own if ok and not own.is_empty() else MODELS + bar.model_name() + ".ldr")
 	print("  bar save %s as %s: %s (%d bytes)" % [label, bar.model_name(), ok, text.length()])
 	_keep(label + ".ldr", text)
 	return text

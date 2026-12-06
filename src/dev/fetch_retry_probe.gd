@@ -450,6 +450,11 @@ func _deployment_asked_again() -> void:
 
 ## The model saved as Save saves it, read back.
 func _saved_text(store: ModelStore, path: String) -> String:
+	# A fresh save each time: the file an earlier model saved here is that
+	# model's, and save_file writes over no other model's file (docbind's gate,
+	# gaterev G1), so the last one's is taken away first, as pre261 wrote over it.
+	if FileAccess.file_exists(path) and not store.is_own_file(path):
+		DirAccess.remove_absolute(path)
 	if not store.save_file(path, "Grab crane"):
 		return ""
 	return FileAccess.get_file_as_string(path)

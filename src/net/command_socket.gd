@@ -1420,7 +1420,9 @@ func _socket_tools() -> Array:
 			"description": ("Write what is on the baseplate to an LDraw "
 				+ ".ldr file in this app's models, where its Open finds it "
 				+ "and other LDraw tools can read it. A name, not a path; "
-				+ "it will not write over a model the person saved."),
+				+ "it writes over a saved model only when the model on the "
+				+ "baseplate was opened from it or saved to it, and never "
+				+ "over a save made elsewhere since."),
 			"input_schema": {
 				"type": "object",
 				"properties": {
@@ -1447,11 +1449,6 @@ func tool_names() -> PackedStringArray:
 	for tool: Variant in _own_tools():
 		names.append(str((tool as Dictionary).get("name", "")))
 	return names
-
-
-## What this session saved, so it may save again over its own and never
-## over the person's.
-var _saved_here: Dictionary = {}
 
 
 ## [param file] as a model's name is said whatever its letters' case and
@@ -1543,13 +1540,24 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 			# "tower d.ldr" (tfrev R3). A file of the person's is never this,
 			# nor is a model not yet named ("untitled.ldr" names no model).
 			var own_store: ModelStore = DocumentManager.active_doc(app).store
-			var own: String = ModelStore.saved_path(own_store.title) \
-				if own_store != null and own_store.title != ModelStore.UNTITLED else ""
+			# The model's own file (ModelStore.binding), whatever its name: the
+			# one file a save of the model writes over (docmodel.md, step 2), and
+			# only while it holds what this window knew (WriteGate). Else the
+			# file its name is (ModelStore.save_target) while it has none.
+			var own: String = own_store.own_file() if own_store != null else ""
+			if own.is_empty():
+				own = own_store.save_target(own_store.title) \
+					if own_store != null and own_store.title != ModelStore.UNTITLED else ""
+			# What the model knows of a file: its own, or one it wrote apart
+			# (ModelStore.knows_file), each by the bytes written there, kept and
+			# put back with the model. A table of the session's own, by the
+			# document's id, was lost at a Clear and its undo.
+			var knows: bool = own_store != null and own_store.knows_file(own)
 			if not own.is_empty() and own != path and _loose(own.get_file()) == _loose(file) \
-					and (not FileAccess.file_exists(own) or _saved_here.has(own)):
+					and (not FileAccess.file_exists(own) or knows):
 				path = own
 				file = own.get_file()
-			if FileAccess.file_exists(path) and not _saved_here.has(path):
+			if FileAccess.file_exists(path) and not (own_store != null and own_store.knows_file(path)):
 				return ("There is already a model called %s, which this "
 					+ "session did not write. Choose another name.") % file
 			# Its named assemblies go into the file as sub-models, as this
@@ -1558,8 +1566,8 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 			# takes it as one.
 			var left: String = assistant._tag_assemblies() if assistant != null else ""
 			if not app.save_model(path):
-				return "Could not write %s." % file
-			_saved_here[path] = true
+				var why: String = own_store.refused if own_store != null else ""
+				return "Could not write %s.%s" % [file, (" " + why) if not why.is_empty() else ""]
 			var written: String = "Written to %s, with the app's models (%s)." % [file,
 				ProjectSettings.globalize_path(path)]
 			if not left.is_empty():

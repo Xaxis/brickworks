@@ -461,16 +461,21 @@ func _castle() -> void:
 	await _reopen(path)
 	var ok: bool = await _bar.call("_on_save")
 	var name: String = _bar.model_name()
-	var saved: String = FileAccess.get_file_as_string(ModelStore.saved_path(name))
+	# The file the Save wrote: the one it was opened from (docbind), which on
+	# a tree before it is the name's file.
+	var saved_to: String = str(_store.get("_known_path")) if not str(_store.get("_known_path")).is_empty() \
+		else ModelStore.saved_path(name)
+	var saved: String = FileAccess.get_file_as_string(saved_to)
 	_check("castle: opened from disk and Save pressed (%s, as \"%s\"), the file byte for byte (%d / %d bytes)"
 		% [ok, name, saved.length(), file.length()], ok and saved == file)
 	if saved != file:
 		_first_diff(file, saved)
 	# (Not to_text's whole write: that is an edited model's, and writes the
 	# app's FLOOR line and the rest a file of the app's own has after an edit.)
-	await _reopen(ModelStore.saved_path(name))
+	await _reopen(saved_to)
 	var ok_again: bool = await _bar.call("_on_save")
-	var again: String = FileAccess.get_file_as_string(ModelStore.saved_path(_bar.model_name()))
+	var again: String = FileAccess.get_file_as_string(str(_store.get("_known_path"))
+		if not str(_store.get("_known_path")).is_empty() else ModelStore.saved_path(_bar.model_name()))
 	_check("castle: ...that save opened again and Save pressed again (%s), byte for byte (%d / %d bytes)"
 		% [ok_again, again.length(), file.length()], ok_again and again == file)
 	if again != file:

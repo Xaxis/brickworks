@@ -291,8 +291,30 @@ func _wipe() -> void:
 	DirAccess.remove_absolute("user://rf_a.json")
 
 
+## Where a journal beside the autosave says the file the work was made against
+## and its bytes, written before the autosave lands and naming it by its bytes
+## (docbind3, ModelStore.JOURNAL_FILE), a record left behind the newest
+## autosave no longer leaves the start blind: the file still holds those bytes,
+## the work is newer than all of it, and its first Save writes unasked. Asked
+## before only because nothing beside the work could say so.
+## The undone model's autosave is byte for byte the one the Save came after,
+## but the journal's newest entry for those bytes is the undone model's, made
+## against the Save's file, which still holds them: it comes back, and the
+## first Save writes it.
+const JOURNAL_KNOWS := {
+	"record_older_note": ["small", 3, false, 3],
+	"record_behind": ["small", 3, false, 3],
+	"undo_before_save": ["small", 1, false, 1],
+	"undo_after_note": ["small", 1, false, 1],
+}
+
+
+static func _journal_tree() -> bool:
+	return (load("res://src/parts/model_store.gd") as Script).get_script_constant_map().has("JOURNAL_FILE")
+
+
 func _judge(name: String, noted: Dictionary, got: Dictionary) -> void:
-	var want: Array = CASES[name]
+	var want: Array = JOURNAL_KNOWS[name] if JOURNAL_KNOWS.has(name) and _journal_tree() else CASES[name]
 	if got.is_empty():
 		_check("%s: B reported" % name, false)
 		return

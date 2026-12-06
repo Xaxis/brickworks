@@ -3463,11 +3463,11 @@ func _on_titled(name: String) -> void:
 ## mesh (undokeep, undokeep2). Named, not begun: what the person put on it
 ## stays (ModelStore.name_for_work), and the step gives back the name alone.
 func _name_for_work(name: String) -> void:
-	var on_disk: String = _bar.on_disk if _bar != null else ""
+	var disk: Variant = _bar.disk_said() if _bar != null else null
 	var was: Dictionary = _store.name_for_work(name)
 	if _named_room.is_empty() or _named_in_world != _world.generation():
 		_named_room = was
-		_named_room["on_disk"] = on_disk
+		_named_room["disk"] = disk
 		_named_in_world = _world.generation()
 	_named_for_work = _store.title
 	_named_as = [_store.title, _store.share_id]
@@ -3600,7 +3600,7 @@ func _clear_undone() -> Array:
 		back.append({"undo": "sectionout", "path": section,
 			"record": (_world.broken_out[section] as Dictionary).duplicate(true)})
 	var kept: Dictionary = _store.identity()
-	kept["on_disk"] = _bar.on_disk if _bar != null else ""
+	kept["disk"] = _bar.disk_said() if _bar != null else null
 	# Who made it, all of it, as the model before the next one (ModelStore
 	# .made_with): what the history said of it goes with the history, and
 	# the parts this puts back say who laid them again. Last, so the step is
@@ -3612,15 +3612,18 @@ func _clear_undone() -> Array:
 
 ## The model made what a clear kept of it ([method _clear_undone],
 ## ModelStore.put_identity), and the file Save as wrote it to with it
-## (ModelBar.on_disk), which a model begun lets go: undone, a clear gave the
+## (ModelBar.disk), which a model begun lets go: undone, a clear gave the
 ## model its name back, and Save then wrote it only here, not to its file
-## (cfcheck). Returns what it was, for the step that puts that back.
+## (cfcheck). Put back as it was known then, by the bytes chosen or written
+## there: put back by its path alone, Save found nothing known of it and wrote
+## over another program's change to it (bindrev F1). Returns what it was, for
+## the step that puts that back.
 func _put_identity(kept: Dictionary) -> Dictionary:
-	var on_disk: String = _bar.on_disk if _bar != null else ""
+	var disk: Variant = _bar.disk_said() if _bar != null else null
 	var was: Dictionary = _store.put_identity(kept)
-	was["on_disk"] = on_disk
+	was["disk"] = disk
 	if _bar != null:
-		_bar.on_disk = str(kept.get("on_disk", ""))
+		_bar.disk = FileBinding.of_said(kept.get("disk"))
 	return was
 
 
@@ -3667,7 +3670,7 @@ func _make_room(name: String) -> void:
 ## saved name and file were dropped (tfrev F1).
 func _room_for(name: String) -> Dictionary:
 	var kept: Dictionary = _store.identity()
-	kept["on_disk"] = _bar.on_disk if _bar != null else ""
+	kept["disk"] = _bar.disk_said() if _bar != null else null
 	var car: bool = car_untouched()
 	var named: String = _named_for_work
 	_make_room(ModelStore.name_for(name) if not name.strip_edges().is_empty() \
@@ -3695,7 +3698,7 @@ func _room_moment() -> Array:
 	var steps: Array = _builder.steps_now()
 	var done: Array = steps[0]
 	var kept: Dictionary = _store.identity()
-	kept["on_disk"] = _bar.on_disk if _bar != null else ""
+	kept["disk"] = _bar.disk_said() if _bar != null else null
 	var shared: String = str(_together_made.get("link")) \
 		if _together_made != null and bool(_together_made.get("live")) else ""
 	return [_world.generation(), done.size(), done.back() if not done.is_empty() else null,
@@ -7537,11 +7540,17 @@ func _called_now(from: String, to: String) -> void:
 	# That saved model, not one only called as it is: taken by its name, a
 	# link's copy called by the link's name took the person's renamed model
 	# for its own file, and Save wrote over it (ModelStore._known_path).
-	if _store.title != from or _store.example \
-			or not _store.is_own_file(ModelStore.SAVE_DIR + from + ".ldr"):
+	# The model's own file, whatever its title: the file goes on being its own
+	# under the new name (a rename is one of the three things that say the
+	# bound name). The title follows only where it was the file's name: a name
+	# typed in the field since stays, a Save as still.
+	if _store.example or not _store.is_own_file(ModelStore.SAVE_DIR + from + ".ldr"):
+		return
+	var follows: bool = _store.title == from
+	_store.know_renamed(ModelStore.SAVE_DIR + to + ".ldr", to)
+	if not follows:
 		return
 	_store.title = to
-	_store.know(ModelStore.SAVE_DIR + to + ".ldr")
 	_store.touch()
 	_bar._name.text = to
 	_bar.model_named.emit(to)
@@ -12722,8 +12731,9 @@ func _watch_other_tabs() -> void:
 			DirAccess.remove_absolute(path)
 		if path == PartShelf.file:
 			PartShelf.reread()
+	# Named as the file's model, the name it was bound under.
 	if _reload_offer != null and not _reload_offer.showing() and _store.saved_elsewhere():
-		_reload_offer.offer(_store.title)
+		_reload_offer.offer(_store.own_name())
 	# And whether a newer build is live than this tab's (the page asks the
 	# site now and then: src/boot/shell.html).
 	if _update_offer != null and not _update_offer.showing():
