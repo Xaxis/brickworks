@@ -6007,7 +6007,7 @@ func _first_add() -> void:
 	else:
 		if _bin_dock != null and not _bin_dock.is_open():
 			_bin_dock.set_open(true)
-		_bin.focus_search()
+		parts_finder().call(&"focus_search")
 	_bar.say("Pick a part, then where it goes on the model")
 
 
@@ -13859,9 +13859,21 @@ func search_parts() -> void:
 	if _phone != null and _phone.has_method("open_parts"):
 		_phone.call("open_parts")
 	if _bin:
-		# The bin opened first, if it was folded away: the search box is in it.
+		# The column opened first, if it was folded away: the search box is in it.
 		_bin_dock.set_open(true)
-		_bin.focus_search()
+		parts_finder().call(&"focus_search")
+
+
+## The parts' search a person sees: the browser's (PartsDock) where the
+## studio's frame holds it in the parts column, else the bin's. Under the
+## frame the bin's column is made but out of sight under the browser, and
+## "/" put the caret in its hidden search: Godot lets a hidden field's focus
+## go at the next key, so what was typed next ran as a shortcut instead, "-"
+## zooming out (controls_probe, rel-m385), and nothing typed showed anywhere.
+func parts_finder() -> Control:
+	if _parts_dock != null and _parts_slot != null and _parts_dock.get_parent() == _parts_slot:
+		return _parts_dock
+	return _bin
 
 
 ## What the person holds and where their view is going, as a session's

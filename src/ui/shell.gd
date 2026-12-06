@@ -4689,9 +4689,12 @@ func _review_moved() -> void:
 			var dock: Node = app.get("_bin_dock") if app != null else null
 			if dock != null:
 				dock.call("set_open", true)
-			var bin: PartsBin = app.get("_bin") if app != null else null
-			if bin != null:
-				bin.search_for(number)
+			# The search the person sees: under the studio's frame the
+			# browser's, the bin's being out of sight (Main.parts_finder).
+			var finder: Control = app.call("parts_finder") if app != null else null
+			if finder != null:
+				finder.call(&"search_for", number)
+				finder.call(&"focus_search")
 		add_child(_moved)
 	_moved.call("open")
 
