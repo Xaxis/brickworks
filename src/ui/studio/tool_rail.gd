@@ -17,6 +17,10 @@ const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 
 ## The registry's toolbar groups the rail holds, in its order.
 const RAIL_GROUPS: Array[String] = ["Select", "Place", "Transform", "Colour", "Model"]
+## The tools used least, folded into one More button at the rail's foot
+## whose flyout lists them, each still its command with its key: the words
+## kept by grouping, not dropped (the lead, 12-06; the target labels ten).
+const FOLDED: Array[String] = ["mirror", "make_submodel", "measure"]
 const ICON := 20.0
 const WIDE := 58.0
 
@@ -25,6 +29,9 @@ var commands: RefCounted
 var _buttons: Dictionary = {}
 var _group := ButtonGroup.new()
 var _compact: bool = false
+## The More button, and the folded tools' buttons while its flyout is open.
+var _more: Button
+var _flyout: Dictionary = {}
 
 
 ## The rail's groups as [[command, picture], ...] from the registry, its
@@ -52,13 +59,27 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.theme_type_variation = &"ToolGroupColumn"
 	add_child(column)
+	var folded: Array = []
 	for group: Array in groups():
-		if column.get_child_count() > 0:
-			var line := HSeparator.new()
-			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			column.add_child(line)
+		var shown: Array = []
 		for item: Array in group:
+			(folded if FOLDED.has(str(item[0])) else shown).append(item)
+		if shown.is_empty():
+			continue
+		if column.get_child_count() > 0:
+			column.add_child(_line())
+		for item: Array in shown:
 			column.add_child(_tool(str(item[0]), str(item[1])))
+	if not folded.is_empty():
+		column.add_child(_line())
+		_more = _rail_button("tool_more", tr("More"), "grid")
+		_more.toggle_mode = true
+		_more.set_meta("folded", folded)
+		_more.tooltip_text = tr("More tools: %s") % ", ".join(folded.map(
+			func(item: Array) -> String: return commands.label(str(item[0])) if commands != null else str(item[0])))
+		_more.accessibility_name = _more.tooltip_text
+		_more.pressed.connect(_open_more)
+		column.add_child(_more)
 	show_state()
 	labelled_tall = get_combined_minimum_size().y
 
@@ -68,10 +89,16 @@ func _ready() -> void:
 var labelled_tall: float = 0.0
 
 
-func _tool(command: String, picture: String) -> Button:
-	var caption: String = commands.label(command) if commands != null else command
+func _line() -> HSeparator:
+	var line := HSeparator.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return line
+
+
+## A button of the rail: its picture, its word under it.
+func _rail_button(called: String, caption: String, picture: String) -> Button:
 	var button := Button.new()
-	button.name = "tool_" + command
+	button.name = called
 	button.theme_type_variation = &"RailButton"
 	button.text = caption
 	button.set_meta("caption", caption)
@@ -82,6 +109,12 @@ func _tool(command: String, picture: String) -> Button:
 	button.custom_minimum_size = Vector2(WIDE - 12.0, 44.0)
 	FocusGuard.by_keyboard(button)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	return button
+
+
+func _tool(command: String, picture: String) -> Button:
+	var caption: String = commands.label(command) if commands != null else command
+	var button: Button = _rail_button("tool_" + command, caption, picture)
 	# Lit while it is on: a tool by its group, a command that is on or off
 	# (Measure) by itself; the others are pressed and let go.
 	if command.begins_with("mode_"):
@@ -98,6 +131,40 @@ func _tool(command: String, picture: String) -> Button:
 	return button
 
 
+## The folded tools in a flyout by More: each its picture, its word and its
+## key, pressed as the rail's own are; the one on lit.
+func _open_more() -> void:
+	var list := VBoxContainer.new()
+	list.theme_type_variation = &"ToolGroupColumn"
+	_flyout.clear()
+	for item: Array in _more.get_meta("folded", []):
+		var command: String = str(item[0])
+		var button := Button.new()
+		button.name = "tool_" + command
+		button.theme_type_variation = &"QuietButton"
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var key: String = commands.key(command) if commands != null else ""
+		button.text = commands.label(command) + (("    " + key) if not key.is_empty() else "")
+		button.icon = StudioLook.icon(str(item[1]), ICON, self)
+		button.tooltip_text = commands.tip(command)
+		button.disabled = not commands.can(command)
+		if commands.ticked(command) >= 0:
+			button.toggle_mode = true
+			button.set_pressed_no_signal(commands.ticked(command) == 1)
+		FocusGuard.by_keyboard(button)
+		button.pressed.connect(func() -> void:
+			commands.run(command)
+			BwPopover.close_any()
+			show_state())
+		list.add_child(button)
+		_flyout[command] = button
+	var popover: BwPopover = BwPopover.open_at(_more, list, tr("More tools"))
+	popover.closed.connect(func() -> void:
+		_flyout.clear()
+		show_state())
+	show_state()
+
+
 ## Lit as the tool in use is, greyed where it cannot be used now.
 func show_state() -> void:
 	if commands == null:
@@ -111,6 +178,13 @@ func show_state() -> void:
 			var on: bool = commands.ticked(command) == 1
 			if button.button_pressed != on:
 				button.set_pressed_no_signal(on)
+	# More lit while its flyout is open or one of its tools is on.
+	if _more != null:
+		var lit: bool = not _flyout.is_empty()
+		for item: Array in _more.get_meta("folded", []):
+			lit = lit or commands.ticked(str(item[0])) == 1
+		if _more.button_pressed != lit:
+			_more.set_pressed_no_signal(lit)
 
 
 ## Its pictures alone, a smaller button each, where the model's room is too
@@ -120,17 +194,22 @@ func set_compact(compact: bool) -> void:
 	if compact == _compact:
 		return
 	_compact = compact
-	for command: String in _buttons:
-		var button: Button = _buttons[command]
+	for button: Button in _buttons.values() + ([_more] if _more != null else []):
 		button.text = "" if compact else str(button.get_meta("caption", ""))
 		button.custom_minimum_size.y = 36.0 if compact else 44.0
 	reset_size()
 
 
 ## Each button by the name a browser check presses it by: "tool_" and its
-## command, as the old toolbar's were.
+## command, as the old toolbar's were; More's, and its folded tools' while
+## its flyout is open.
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
 	for command: String in _buttons:
 		out["tool_" + command] = _buttons[command]
+	if _more != null:
+		out["tool_more"] = _more
+	for command: String in _flyout:
+		if is_instance_valid(_flyout[command]):
+			out["tool_" + command] = _flyout[command]
 	return out

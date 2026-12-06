@@ -4302,9 +4302,9 @@ func _say_selected(count: int, whole: String) -> void:
 		if not whole.is_empty() and _builder.at_a_step() and _verbs != null \
 			and _verbs.assemblies != null else 0
 	if count == 0:
-		_bar.say("")
+		_bar.say_hint("")
 	elif of_all > count:
-		_bar.say("%s selected, %d of its %d parts on at this step — double-click edits inside a sub-assembly"
+		_bar.say_hint("%s selected, %d of its %d parts on at this step — double-click edits inside a sub-assembly"
 			% [Assemblies.label(whole), count, of_all])
 	elif not whole.is_empty():
 		# A click took a sub-assembly whole: which, and the way to one
@@ -4314,10 +4314,10 @@ func _say_selected(count: int, whole: String) -> void:
 		# selected — … C paints" at a set's fifth step, its house taken
 		# whole, said neither, and a colour then painted 149 parts
 		# (appwalk).
-		_bar.say("%s selected, %d parts — double-click edits inside a sub-assembly"
+		_bar.say_hint("%s selected, %d parts — double-click edits inside a sub-assembly"
 			% [Assemblies.label(whole), count])
 	else:
-		_bar.say(Keymap.filled("%d selected — {copy|copies}, {lift|moves}, {rotate_held|turns}, {paint|paints}, {delete|removes}")
+		_bar.say_hint(Keymap.filled("%d selected — {copy|copies}, {lift|moves}, {rotate_held|turns}, {paint|paints}, {delete|removes}")
 			% count)
 
 
@@ -11180,10 +11180,12 @@ func _mount_selection_card() -> void:
 	_selection_card = SelectionCardScript.new()
 	_selection_card.shell = _shell
 	_selection_card.thumbnails = _thumbnails
-	_selection_card.all_colours = _colours_for_parts
+	_selection_card.all_colours = _all_colours_shown
+	_selection_card.colours_total = func() -> int: return _bin.colour_total if _bin != null else 0
 	_selection_card.paint = func(code: int) -> void:
 		_on_color_chosen(code)
 		_on_swatch_pressed(code)
+	_selection_card.pin_note = _pin_note
 	_selection_card.size_flags_stretch_ratio = 1.6
 	var holder: Control = _side.get_parent()
 	var column := VBoxContainer.new()
@@ -11200,7 +11202,32 @@ func _mount_selection_card() -> void:
 	_side.visible = true
 	_shell.inspector.put_away = true
 	_shell.inspector.visible = false
+	# No prose in the column (12-06): the tree folded at its foot without its
+	# line of how, and the full colour grid out of sight until All asks for
+	# it, without its note.
 	_shell.outliner.set_open(false)
+	_shell.outliner.wordless = true
+	if _bin != null:
+		_bin.wordless = true
+		if _bin.colours != null:
+			_bin.colours.visible = false
+
+
+## All in the selection card's colour: the full colour grid in sight under
+## it, open; pressed again, out of sight.
+func _all_colours_shown() -> void:
+	if _bin == null or _bin.colours == null:
+		return
+	if _bin.colours.visible and bool(_bin.colours.call("is_open")):
+		_bin.colours.visible = false
+		return
+	_colours_for_parts()
+
+
+## A note typed in the selection card, pinned to its part as File,
+## Comments… pins one: true when it was.
+func _pin_note(brick_id: int, text: String) -> bool:
+	return _together != null and _together.call("pin_comment", brick_id, text) != null
 
 
 ## On a phone, what is selected in a sheet from the foot of the screen
@@ -11217,6 +11244,7 @@ func _inspect_on_phone() -> void:
 	card.paint = func(code: int) -> void:
 		_on_color_chosen(code)
 		_on_swatch_pressed(code)
+	card.pin_note = _pin_note
 	card.custom_minimum_size = Vector2(0, Phone.px(get_viewport(), 360.0))
 	sheet.body().add_child(card)
 	await sheet.ask(self)
@@ -11230,6 +11258,8 @@ func _colours_for_parts() -> void:
 		return
 	if not _props_dock.is_open():
 		_props_dock.set_open(true)
+	# Under the frame, out of sight until asked for (_mount_selection_card).
+	_bin.colours.visible = true
 	if _bin.colours.has_method("set_open") and not bool(_bin.colours.call("is_open")):
 		_bin.colours.call("set_open", true)
 

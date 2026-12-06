@@ -170,6 +170,14 @@ var _made_from: Array = []
 var _strip: HFlowContainer
 var _buttons: Dictionary = {}
 var _hint: Label
+## No line of how to use it (the studio's frame, 12-06: no prose in the
+## column; the tree's tooltip says it, the ? overlay holds the keys).
+var wordless: bool = false:
+	set(value):
+		wordless = value
+		if _hint != null:
+			_tree.tooltip_text = _hint.text if value else ""
+			_hint.visible = _hint.visible and not value
 
 
 ## Which suggestion's row is chosen, or 0.
@@ -234,7 +242,7 @@ func _update_strip() -> void:
 	for id: String in _buttons:
 		(_buttons[id] as Button).visible = bool(shown.get(id, true))
 	if _hint != null:
-		_hint.visible = _open and not suggested
+		_hint.visible = _open and not suggested and not wordless
 	(_buttons["sections_accept"] as Button).disabled = number == 0
 	(_buttons["sections_merge"] as Button).disabled = number == 0
 	(_buttons["sections_split"] as Button).disabled = number == 0

@@ -83,10 +83,34 @@ func _run() -> void:
 		_check("the tool rail is in sight", rail != null and rail.is_visible_in_tree())
 		var making: Control = frame.get("make_tools")
 		var room: float = (_main.get("_over_model") as Control).size.y
-		var fits_words: bool = float(rail.get("labelled_tall")) + making.size.y + 36.0 <= room
-		_check("...its tools named under their pictures where they fit (%s; %.0f with words in %.0f)"
+		var tall_window: bool = get_root().size.y >= 720
+		_check("...its tools named under their pictures in a window 720 or more tall (%s; %.0f with words in %.0f, window %d)"
 			% ["named" if not bool(rail.get("_compact")) else "pictures alone",
-				float(rail.get("labelled_tall")), room], bool(rail.get("_compact")) != fits_words)
+				float(rail.get("labelled_tall")), room, get_root().size.y],
+			bool(rail.get("_compact")) != tall_window)
+		_check("...and the rail inside the model's room (%s in %.0f)" % [str(rail.get_global_rect()), room],
+			rail.size.y + 12.0 <= room)
+		# The least used folded under More: its flyout lists them, each a
+		# command with its key; one chosen there runs as the rail's own do.
+		var named_tools: Dictionary = rail.call("controls_by_name")
+		var more: Button = named_tools.get("tool_more")
+		var labelled: int = 0
+		for name: String in named_tools:
+			if name != "tool_more":
+				labelled += 1
+		_check("...%d tools on it and More for the rest" % labelled,
+			labelled >= 8 and labelled <= 10 and more != null and more.is_visible_in_tree())
+		if more != null:
+			more.pressed.emit()
+			await _settle()
+			named_tools = rail.call("controls_by_name")
+			var measure: Button = named_tools.get("tool_measure")
+			_check("...More's flyout holds Measure, Mirror and Make submodel",
+				measure != null and measure.is_visible_in_tree() and named_tools.has("tool_mirror")
+				and named_tools.has("tool_make_submodel"))
+			await _shot(tag + "_0_more_tools")
+			BwPopover.close_any()
+			await _settle()
 		var viewing: Control = frame.get("view_tools")
 		_check("...clear of the making tools at the model's foot (%s, %s)" % [rail.get_global_rect(),
 			making.get_global_rect()], not rail.get_global_rect().intersects(making.get_global_rect()))
@@ -141,6 +165,27 @@ func _run() -> void:
 			_check("...as the selection card: its name, colour swatches and place fields, the old panel out of sight",
 				card != null and card.is_visible_in_tree() and named.has("prop_x")
 				and not shell.inspector.is_visible_in_tree())
+			# No prose down the right: the tree's line of how and the colour
+			# grid's note out of sight, the grid itself until All asks.
+			var tree_hint: Control = shell.outliner.get("_hint")
+			var colour_note: Control = _main.get("_bin").get("_colour_note")
+			var grid: Control = _main.get("_bin").get("colours")
+			_check("...and no prose: the tree's hint, the colours' note and the full grid out of sight",
+				(tree_hint == null or not tree_hint.is_visible_in_tree())
+				and (colour_note == null or not colour_note.is_visible_in_tree())
+				and not grid.is_visible_in_tree())
+			var toast: Control = frame.get("toast")
+			var toast_words: Label = frame.get("_toast_words")
+			_check("...and no note of keys over the model on a click (the status says \"%s\")"
+				% (_main.get("_bar") as ModelBar).status_text(),
+				toast == null or not toast.visible or not toast_words.text.contains("selected"))
+			if named.has("inspect_all_colours"):
+				(named["inspect_all_colours"] as Button).pressed.emit()
+				await _settle()
+				_check("All in the card's colour brings the full grid into sight", grid.is_visible_in_tree())
+				(named["inspect_all_colours"] as Button).pressed.emit()
+				await _settle()
+				_check("...and pressed again puts it away", not grid.is_visible_in_tree())
 		await _shot(tag + "_2_part_selected")
 		# A phone: what is selected in a sheet from its bar beside the part.
 		if _phone:

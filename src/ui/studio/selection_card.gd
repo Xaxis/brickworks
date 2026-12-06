@@ -1,9 +1,10 @@
 ## What is selected, down the right of the studio's frame (studioshell,
-## 12-06), as the approved target draws it: the part's picture, name and
-## number; its colour as swatches of the colours it was made in, the
-## selection's own lit; where it stands and how it is turned as compact
-## fields (BwField); its step with earlier and later; and a note on it. No
-## prose: what a control does is its tooltip.
+## 12-06), as the approved target draws it: the part's picture, name, number
+## and size; its colour, one row of swatches of the colours it was made in,
+## the selection's own ringed, and All for every colour; where it stands and
+## how it is turned as compact fields (BwField) a row each; its step,
+## "− Step 4 + of 12"; and a note on it, one field. No prose: what a control
+## does is its tooltip.
 ##
 ## What the properties' panel also said and did is elsewhere in the frame:
 ## Joined, Lock, Hide and Hinge are the selection's bar and its More (the
@@ -14,26 +15,34 @@ extends ScrollContainer
 
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 
-## The most swatches of the colours a part was made in shown at once.
+## The most swatches of the colours a part was made in, as many of them in
+## sight as the row has room for.
 const SWATCHES_MOST := 30
 const SWATCH := 22.0
 
 var shell: Shell
 var thumbnails: PartThumbnails
-## The full colour grid brought into sight ("All colours").
+## Every colour brought into sight, the full grid ("All 320").
 var all_colours: Callable
+## How many colours there are in all, for "All 320".
+var colours_total: Callable
 ## A colour clicked: painted on the selection (Main._on_color_chosen and
 ## Main._on_swatch_pressed, as the colour grid's swatches paint).
 var paint: Callable
+## A note typed on the part and Enter pressed: pinned to it as File,
+## Comments… pins one (Together.pin_comment); true when it was.
+var pin_note: Callable
 
 var _column: VBoxContainer
 var _picture: ThumbTile
 var _title: Label
 var _number: Label
 var _colour_name: Label
-var _swatches: GridContainer
+var _colour_code: Label
+var _all: Button
+var _swatches: HBoxContainer
 var _made_in: Label
-var _place: GridContainer
+var _place: HBoxContainer
 var _turn: GridContainer
 var _x: SpinBox
 var _y: SpinBox
@@ -42,15 +51,19 @@ var _yaw: SpinBox
 var _tilt: SpinBox
 var _roll: SpinBox
 var _step_row: HBoxContainer
-var _step_header: Label
+var _step_head: HBoxContainer
 var _step_tries: int = 0
 var _step: Label
-var _note: Button
+var _step_of: Label
+var _note: LineEdit
+var _note_field: BwField
+var _note_head: HBoxContainer
 var _swatch_group := ButtonGroup.new()
 var _at := Vector3.ZERO
 var _facing: float = 0.0
 var _tilted := Vector2.ZERO
 var _shown_for: String = ""
+var _brick_id: int = 0
 
 
 func _ready() -> void:
@@ -68,7 +81,7 @@ func _ready() -> void:
 	_column.add_child(head)
 	_picture = ThumbTile.new()
 	_picture.name = "part_picture"
-	_picture.custom_minimum_size = Vector2(64, 64)
+	_picture.custom_minimum_size = Vector2(56, 56)
 	head.add_child(_picture)
 	var names := VBoxContainer.new()
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -80,54 +93,62 @@ func _ready() -> void:
 	names.add_child(_title)
 	_number = Label.new()
 	_number.theme_type_variation = &"StatusText"
+	_number.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	names.add_child(_number)
 
-	_column.add_child(_header("Colour"))
+	# COLOUR, and All at its end: every colour, the full grid.
+	var colour_head: HBoxContainer = _header("Colour")
+	_all = Button.new()
+	_all.name = "inspect_all_colours"
+	_all.theme_type_variation = &"QuietButton"
+	_all.tooltip_text = tr("Every colour, to paint the selection or for the next part")
+	FocusGuard.by_keyboard(_all)
+	_all.pressed.connect(func() -> void:
+		if all_colours.is_valid():
+			all_colours.call())
+	colour_head.add_child(_all)
 	var colour_row := HBoxContainer.new()
 	colour_row.theme_type_variation = &"ToolRow"
 	_column.add_child(colour_row)
 	_colour_name = Label.new()
+	_colour_name.theme_type_variation = &"DockTitle"
 	_colour_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_colour_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	colour_row.add_child(_colour_name)
-	var all := Button.new()
-	all.name = "inspect_all_colours"
-	all.theme_type_variation = &"QuietButton"
-	all.text = tr("All colours")
-	all.tooltip_text = tr("Every colour, to paint the selection or for the next part")
-	FocusGuard.by_keyboard(all)
-	all.pressed.connect(func() -> void:
-		if all_colours.is_valid():
-			all_colours.call())
-	all.visible = all_colours.is_valid()
-	colour_row.add_child(all)
-	_swatches = GridContainer.new()
-	_swatches.columns = 10
+	_colour_code = Label.new()
+	_colour_code.theme_type_variation = &"StatusText"
+	colour_row.add_child(_colour_code)
+	_swatches = HBoxContainer.new()
+	_swatches.theme_type_variation = &"ToolRow"
 	_column.add_child(_swatches)
 	_made_in = Label.new()
 	_made_in.theme_type_variation = &"StatusText"
 	_column.add_child(_made_in)
 
-	_column.add_child(_header("Position"))
-	_place = GridContainer.new()
-	_place.columns = 3
+	_header("Position")
+	_place = HBoxContainer.new()
+	_place.theme_type_variation = &"ToolRow"
 	_column.add_child(_place)
-	_x = _number_field(_place, "X", "Across, in LDU (a stud is 20)")
-	_y = _number_field(_place, "Y", "Up from the baseplate, in LDU (a plate is 8)")
-	_z = _number_field(_place, "Z", "Front to back, in LDU (a stud is 20)")
+	_x = _number_field(_place, "X", "Across, in LDU (a stud is 20)", true)
+	_y = _number_field(_place, "Y", "Up from the baseplate, in LDU (a plate is 8)", true)
+	_z = _number_field(_place, "Z", "Front to back, in LDU (a stud is 20)", true)
 	for spin: SpinBox in [_x, _y, _z]:
 		spin.value_changed.connect(func(_value: float) -> void: _moved())
 	_turn = GridContainer.new()
 	_turn.columns = 3
 	_column.add_child(_turn)
-	_yaw = _number_field(_turn, "Turn", "Which way it faces, in degrees about the up axis")
-	_tilt = _number_field(_turn, "Tilt", "Tipped forward, in degrees")
-	_roll = _number_field(_turn, "Roll", "Rolled sideways, in degrees")
+	_yaw = _number_field(_turn, "Turn", "Which way it faces, in degrees about the up axis", false)
+	_tilt = _number_field(_turn, "Tilt", "Tipped forward, in degrees", false)
+	_roll = _number_field(_turn, "Roll", "Rolled sideways, in degrees", false)
 	_yaw.value_changed.connect(func(_value: float) -> void: _turned())
 	for spin: SpinBox in [_tilt, _roll]:
 		spin.value_changed.connect(func(_value: float) -> void: _tipped())
 
-	_step_header = _header("Step")
-	_column.add_child(_step_header)
+	# STEP, "of 12" at its end; − Step 4 + under it.
+	_step_head = _header("Step")
+	_step_of = Label.new()
+	_step_of.theme_type_variation = &"StatusText"
+	_step_head.add_child(_step_of)
 	_step_row = HBoxContainer.new()
 	_step_row.theme_type_variation = &"ToolRow"
 	_column.add_child(_step_row)
@@ -138,31 +159,42 @@ func _ready() -> void:
 	_step_row.add_child(_step)
 	_step_row.add_child(_step_button("step_later", "+"))
 
-	_column.add_child(_header("Notes"))
-	_note = Button.new()
+	_note_head = _header("Notes")
+	_note_field = BwField.text("", tr("A note on this part"))
+	_note_field.name = "inspect_note_field"
+	_note_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_column.add_child(_note_field)
+	_note_field.get_node("%Label").visible = false
+	_note = _note_field.text_box()
 	_note.name = "inspect_note"
-	_note.theme_type_variation = &"SecondaryButton"
-	_note.text = tr("Add a note on it")
-	_note.tooltip_text = tr("A comment pinned to this part, for you and anyone building it with you")
-	_note.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	FocusGuard.by_keyboard(_note)
-	_note.pressed.connect(func() -> void: shell.run("comments"))
-	_column.add_child(_note)
+	_note.accessibility_name = tr("Notes")
+	_note.tooltip_text = tr("A comment pinned to this part, for you and anyone building it with you: Enter pins it")
+	_note.text_submitted.connect(_pin_note)
 
 	shell.builder.selection_changed.connect(func(_count: int) -> void: refresh())
 	shell.world.rebuilt.connect(func(_b: int, _batches: int, _t: int) -> void: refresh())
 	visibility_changed.connect(refresh)
+	resized.connect(_fit_swatches)
 	refresh()
 
 
-func _header(words: String) -> Label:
+## A section's header, in capitals as the target sets them, in a row a
+## control can sit at the end of.
+func _header(words: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.theme_type_variation = &"ToolRow"
+	_column.add_child(row)
 	var label := Label.new()
 	label.theme_type_variation = &"SectionHeader"
-	label.text = tr(words)
-	return label
+	label.text = tr(words).to_upper()
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	return row
 
 
-func _number_field(into: Container, words: String, says: String) -> SpinBox:
+## A number field; [param inline], its letter beside the box on the same
+## line (X, Y and Z, three to a row in a narrow column), else above it.
+func _number_field(into: Container, words: String, says: String, inline: bool) -> SpinBox:
 	var field: BwField = BwField.number(words, -1000000.0, 1000000.0, 0.01, "")
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.tooltip_text = tr(says)
@@ -170,6 +202,11 @@ func _number_field(into: Container, words: String, says: String) -> SpinBox:
 	var spin: SpinBox = field.control as SpinBox
 	spin.tooltip_text = tr(says)
 	spin.select_all_on_focus = true
+	if inline:
+		var label: Label = field.get_node("%Label")
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.reparent(field.get_node("%Slot"), false)
+		label.get_parent().move_child(label, 0)
 	return spin
 
 
@@ -210,56 +247,90 @@ func refresh() -> void:
 	var library: PartLibrary = shell.library
 	var info: PartLibrary.PartInfo = library.parts.get(first.part_id)
 	var one: bool = ids.size() == 1
+	_brick_id = first.id if one else 0
 	_picture.visible = one and thumbnails != null
 	if _picture.visible:
 		_picture.show_part(first.part_id, first.color_code)
 		thumbnails.watch(self, [_picture] as Array[ThumbTile])
 	_title.text = (Inventory._tidy(info.name) if info != null else first.part_id) if one \
 		else Counted.of(ids.size(), "part")
-	_number.text = ("%s · BrickLink %s" % [first.part_id.trim_suffix(".dat"),
-		first.part_id.trim_suffix(".dat")]) if one else ""
+	# "3032 · 4 × 6 studs, 1 plate high": its number and its size.
+	var size: String = ModelSize.of_bricks([first], library).studs_words() if one else ""
+	_number.text = (first.part_id.trim_suffix(".dat") + ((" · " + size) if not size.is_empty() else "")) \
+		if one else ""
 	_show_colour(first, info)
-	for grid: Control in [_place, _turn]:
-		grid.visible = one
+	for row: Control in [_place, _turn]:
+		row.visible = one
 	if one:
 		_set_place(first.transform.origin, Inspector._yaw_of(first.transform.basis),
 			Inspector._tilt_of(first.transform.basis))
-	var step: String = str(shell.inspector.call("_step_words", first.id)) if one and shell.inspector != null else ""
-	_step.text = step.trim_suffix(" in the instructions")
-	_step_row.visible = not step.is_empty()
-	_step_header.visible = _step_row.visible
+	_note_field.visible = one and pin_note.is_valid()
+	_note_head.visible = _note_field.visible
+	_show_step(first.id if one else 0)
+
+
+## "− Step 4 + of 12" for the part, once the steps are planned.
+func _show_step(brick_id: int) -> void:
+	var said: String = str(shell.inspector.call("_step_words", brick_id)) \
+		if brick_id != 0 and shell.inspector != null else ""
+	# "Step 4 of 12 in the instructions": its two numbers.
+	var numbers: PackedStringArray = said.trim_prefix("Step ").trim_suffix(" in the instructions").split(" of ")
+	var known: bool = numbers.size() == 2 and numbers[0].is_valid_int() and numbers[1].is_valid_int()
+	if known:
+		_step.text = tr("Step %d") % int(numbers[0])
+		_step_of.text = tr("of %d") % int(numbers[1])
+	_step_row.visible = known
+	_step_head.visible = known
 	# The steps are planned the first time they are asked for, and said the
 	# time after: asked again shortly, a few times at most.
-	if one and step.is_empty() and _step_tries < 3:
+	if brick_id != 0 and not known and _step_tries < 3:
 		_step_tries += 1
 		get_tree().create_timer(0.5).timeout.connect(func() -> void:
 			_shown_for = ""
 			refresh())
-	elif not step.is_empty():
+	elif known:
 		_step_tries = 0
 
 
-## The colour by name, and swatches of the colours the part was made in,
-## its own lit: one click paints the selection.
+## The colour by name, and a row of swatches of the colours the part was
+## made in, its own ringed: one click paints the selection.
 func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo) -> void:
 	var library: PartLibrary = shell.library
 	var colour: PartLibrary.BrickColor = library.color(first.color_code)
-	_colour_name.text = "%s (%d)%s" % [colour.name.replace("_", " "), colour.code,
-		(" · LEGO® %s" % colour.lego_name.replace("_", " ")) if not colour.lego_name.is_empty() else ""]
+	_colour_name.text = colour.name.replace("_", " ")
+	_colour_name.tooltip_text = ("LEGO® %s" % colour.lego_name.replace("_", " ")) \
+		if not colour.lego_name.is_empty() else ""
+	_colour_code.text = "LDraw %d" % colour.code
+	var total: int = int(colours_total.call()) if colours_total.is_valid() else 0
+	if total <= 0:
+		total = library.colors.size()
+	_all.text = tr("All %d") % total
+	_all.visible = all_colours.is_valid()
 	for child: Node in _swatches.get_children():
+		_swatches.remove_child(child)
 		child.queue_free()
-	var codes: Array[int] = []
+	var codes: Array[int] = [first.color_code]
 	if info != null:
 		for code: int in info.colors:
-			codes.append(code)
-	if not codes.has(first.color_code):
-		codes.push_front(first.color_code)
-	codes = codes.slice(0, SWATCHES_MOST)
-	for code: int in codes:
+			if code != first.color_code:
+				codes.append(code)
+	for code: int in codes.slice(0, SWATCHES_MOST):
 		_swatches.add_child(_swatch(code, code == first.color_code))
+	_fit_swatches()
 	_made_in.text = (tr("Made in %s") % Counted.of(info.colors.size(), "colour")) \
 		if info != null and not info.colors.is_empty() else ""
 	_made_in.visible = not _made_in.text.is_empty()
+
+
+## As many swatches as one row has room for, the selection's own first.
+func _fit_swatches() -> void:
+	if _swatches == null:
+		return
+	var room: float = size.x - 24.0
+	var gap: float = float(_swatches.get_theme_constant("separation"))
+	var fit: int = maxi(1, floori((room + gap) / (SWATCH + gap)))
+	for n: int in _swatches.get_child_count():
+		(_swatches.get_child(n) as Control).visible = n < fit
 
 
 ## A swatch: a square of the colour, the chosen one ringed in the accent. A
@@ -381,6 +452,15 @@ func _tipped() -> void:
 	refresh()
 
 
+## The note typed, pinned to the part (one undo, as File, Comments… pins).
+func _pin_note(text: String) -> void:
+	if _brick_id == 0 or text.strip_edges().is_empty() or not pin_note.is_valid():
+		return
+	if bool(pin_note.call(_brick_id, text)):
+		_note.text = ""
+		shell.bar.say("note pinned to it")
+
+
 static func _num(value: float) -> String:
 	return String.num(snappedf(value, 0.01), 2)
 
@@ -400,4 +480,5 @@ func controls_by_name() -> Dictionary:
 	if not is_visible_in_tree() or not _place.visible:
 		return {}
 	return {"prop_x": _x, "prop_y": _y, "prop_z": _z, "prop_turn": _yaw, "prop_tilt": _tilt,
-		"prop_roll": _roll, "prop_colour": _colour_name, "inspect_note": _note}
+		"prop_roll": _roll, "prop_colour": _colour_name, "inspect_note": _note,
+		"inspect_all_colours": _all}
