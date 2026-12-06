@@ -1213,8 +1213,7 @@ func _lay_out() -> void:
 	# phone on its side), the bar leaves their column: on a phone on its side
 	# the bar of five with its parts came down past the middle, over both.
 	var side_column: bool = room.x / maxf(_k, 0.001) >= ONE_ROW
-	# Under the studio's frame Undo and Redo are the top bar's: no column.
-	var bar_left: float = p(MARGIN + 4.0) + p(BIG) + p(MARGIN) if side_column and not _in_frame() else 0.0
+	var bar_left: float = p(MARGIN + 4.0) + p(BIG) + p(MARGIN) if side_column else 0.0
 	steps_slot.position = Vector2(bar_left, top if _row_under else _row_foot())
 	steps_slot.size = Vector2(model_right - bar_left, 0.0)
 	# The bar told its room: the slot grows to the bar's least width, and at
