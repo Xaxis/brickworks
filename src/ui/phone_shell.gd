@@ -404,7 +404,8 @@ func _build() -> void:
 	top_row.add_child(_assistant)
 	_tool_buttons["assistant"] = _assistant
 	for one: Array in [["undo", "undo"], ["redo", "redo"]]:
-		var button: Button = _icon_button(Toolbar.TOOLS + str(one[1]) + ".svg", p(Phone.TARGET + 4.0))
+		# A fingertip square, no more: the name has the rest (phonebar).
+		var button: Button = _icon_button(Toolbar.TOOLS + str(one[1]) + ".svg", p(Phone.TARGET))
 		button.name = "phone_" + str(one[0])
 		var what: String = str(one[0])
 		button.pressed.connect(func() -> void: shell.run(what))
