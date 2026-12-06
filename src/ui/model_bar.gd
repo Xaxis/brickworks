@@ -444,7 +444,7 @@ func tell_tips(tip: Callable) -> void:
 func _fit_studio_buttons() -> void:
 	if finder == null or share_button == null:
 		return
-	var narrow: bool = Room.across() < FOLD_ALL_BELOW
+	var narrow: bool = _narrow()
 	finder.text = "" if narrow else str(finder.get_meta("words", "Find a command"))
 	finder.custom_minimum_size.x = 0.0 if narrow else 220.0
 	share_button.text = "" if narrow else tr("Share")
@@ -604,7 +604,7 @@ func _fit_header() -> void:
 			fits = fits_without
 		# Below about 900 points across the menus fold into one Menu button
 		# whole (docs/NEXTGEN.md 3b), not one at a time.
-		if Room.across() < FOLD_ALL_BELOW:
+		if _narrow():
 			shown = 0
 			fits = _fitting_pt(gutter, 0, not switch_folded)
 		_show_switch()
@@ -743,6 +743,14 @@ func _menu_width(button: Button) -> float:
 
 ## Points across below which every menu is in the one Menu button.
 const FOLD_ALL_BELOW := 900.0
+
+
+## A window too narrow for the studio's bar whole: under FOLD_ALL_BELOW
+## points across, or as few of the interface's units (a bigger Interface
+## size, a browser zoomed in).
+func _narrow() -> bool:
+	return Room.across() < FOLD_ALL_BELOW or is_inside_tree() \
+		and get_viewport().get_visible_rect().size.x < FOLD_ALL_BELOW
 
 
 ## The first [param shown] menus on the row and the rest in "…", which

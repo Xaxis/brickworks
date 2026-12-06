@@ -81,9 +81,12 @@ func _run() -> void:
 	if frame != null:
 		var rail: Control = frame.get("rail")
 		_check("the tool rail is in sight", rail != null and rail.is_visible_in_tree())
-		if size.y >= 1000:
-			_check("...its tools named under their pictures at %d tall" % size.y, not bool(rail.get("_compact")))
 		var making: Control = frame.get("make_tools")
+		var room: float = (_main.get("_over_model") as Control).size.y
+		var fits_words: bool = float(rail.get("labelled_tall")) + making.size.y + 36.0 <= room
+		_check("...its tools named under their pictures where they fit (%s; %.0f with words in %.0f)"
+			% ["named" if not bool(rail.get("_compact")) else "pictures alone",
+				float(rail.get("labelled_tall")), room], bool(rail.get("_compact")) != fits_words)
 		var viewing: Control = frame.get("view_tools")
 		_check("...clear of the making tools at the model's foot (%s, %s)" % [rail.get_global_rect(),
 			making.get_global_rect()], not rail.get_global_rect().intersects(making.get_global_rect()))

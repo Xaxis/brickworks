@@ -112,9 +112,12 @@ func _from_its_tile() -> void:
 			await _frames(4)
 			var first: Control = null
 			if dock != null:
+				# Its tile, or its family's where the browser folds a part's
+				# variants under one (3023 under 3023b).
 				for _n: int in 120:
 					for cell: Variant in dock.call("grid").call("visible_cells"):
-						if cell.info != null and cell.info.id == number:
+						if cell.info != null and (cell.info.id == number
+								or (first == null and str(cell.info.id).begins_with(number))):
 							first = cell
 					if first != null:
 						break
@@ -125,9 +128,10 @@ func _from_its_tile() -> void:
 				_check("the search lists %s" % number, false)
 				continue
 			var tile: Vector2 = first.get_global_rect().get_center()
+			var taken: String = str(first.get("info").id) if dock != null else number
 			await _click(tile)
 			for _n: int in 600:
-				if _library.mesh_for(number) != null:
+				if _library.mesh_for(taken) != null:
 					break
 				await process_frame
 			await _frames(30)
