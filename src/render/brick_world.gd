@@ -1760,46 +1760,77 @@ func model_bounds() -> AABB:
 ##
 ## All of Orthanc selected was 9,429 bricks written one at a time into
 ## MultiMeshes of the outline's own, again at every rebuild of the world.
+##
+## Counted first, a batch's parts among them, and only the batches not
+## wholly among them walked again for their parts' places and boxes: a whole
+## batch is drawn from its own MultiMesh and bounded by the box the world
+## keeps round it. Every part's
+## box turned and every part's place copied, for batches drawn whole
+## anyway, was 38 ms of Ctrl-A's frame on Orthanc (bigframes).
 func drawn_as(bricks: Dictionary) -> Array:
-	var taken: Dictionary = {}  ## batch key -> the transforms of its bricks among them
-	var bounds := AABB()
-	var any: bool = false
+	var counted: Dictionary = {}  ## batch key -> how many of its bricks are among them
+	var shown: Array[Brick] = []
 	for brick_id: int in bricks:
 		var brick: Brick = _bricks.get(brick_id)
 		if brick == null or brick.hidden or _ghosts.has(brick_id) or _in_hand.has(brick_id):
 			continue
-		var info: PartLibrary.PartInfo = library.parts.get(brick.part_id)
-		if info != null:
-			var box: AABB = drawn_at(brick) * info.bounds
-			bounds = bounds.merge(box) if any else box
-			any = true
+		shown.append(brick)
 		for key: String in _brick_batches.get(brick_id, PackedStringArray()):
-			var places: Array = taken.get(key, [])
-			if places.is_empty():
-				taken[key] = places
-			places.append(drawn_at(brick))
+			counted[key] = int(counted.get(key, 0)) + 1
 	var whole: Array[MultiMesh] = []
 	var loose: Dictionary = {}
+	var partly: Dictionary = {}  ## batch key -> its mesh, of the batches only partly among them
 	var triangles: int = 0
-	for key: String in taken:
+	var bounds := AABB()
+	var any: bool = false
+	for key: String in counted:
 		var batch: Batch = _batches.get(key)
 		if batch == null:
 			continue
-		var places: Array = taken[key]
-		triangles += batch.triangles * places.size()
-		if places.size() == batch.brick_ids.size():
+		var count: int = counted[key]
+		triangles += batch.triangles * count
+		if count == batch.brick_ids.size():
 			whole.append(batch.multimesh)
 			# What a cut goes through, and what x-ray sees through, are
 			# drawn by MultiMeshes of their own.
 			for twin: MultiMeshInstance3D in [batch.through, batch.xray]:
 				if twin != null:
 					whole.append(twin.multimesh)
+			# The batch's own bounds, kept round its parts where they stand
+			# (_set_bounds): the MultiMesh's measures from its mesh's custom
+			# box, round the origin.
+			var box: AABB = batch.instance.custom_aabb if batch.instance != null else AABB()
+			if box.has_volume() or box.has_surface():
+				bounds = bounds.merge(box) if any else box
+				any = true
+			else:
+				# None kept yet: bounded by its parts, as one drawn in part is.
+				partly[key] = null
 			continue
-		var mesh: Mesh = batch.multimesh.mesh
-		if loose.has(mesh):
-			(loose[mesh] as Array).append_array(places)
-		else:
-			loose[mesh] = places
+		partly[key] = batch.multimesh.mesh
+	if partly.is_empty():
+		return [whole, loose, bounds, triangles]
+	# The parts of batches drawn in part: each one's place, and its box.
+	for brick: Brick in shown:
+		var keys: PackedStringArray = _brick_batches.get(brick.id, PackedStringArray())
+		var at: Variant = null
+		for key: String in keys:
+			if not partly.has(key):
+				continue
+			if at == null:
+				at = drawn_at(brick)
+				var info: PartLibrary.PartInfo = library.parts.get(brick.part_id)
+				if info != null:
+					var box: AABB = (at as Transform3D) * info.bounds
+					bounds = bounds.merge(box) if any else box
+					any = true
+			var mesh: Variant = partly[key]
+			if mesh == null:
+				continue
+			var places: Array = loose.get(mesh, [])
+			if places.is_empty():
+				loose[mesh] = places
+			places.append(at)
 	return [whole, loose, bounds, triangles]
 
 

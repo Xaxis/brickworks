@@ -395,12 +395,10 @@ func _show_size() -> void:
 	_size_key = key
 	var measured: ModelSize
 	if picked:
-		var bricks: Array = []
-		for brick_id: int in builder.selection:
-			var brick: BrickWorld.Brick = world.get_brick(brick_id)
-			if brick != null:
-				bricks.append(brick)
-		measured = ModelSize.of_bricks(bricks, shell.library)
+		# Measured once a change for every panel (SelectionFacts): Properties
+		# measured the same parts in the frame before, all of Orthanc's on
+		# Ctrl-A.
+		measured = SelectionFacts.of(builder, world, shell.library).size()
 	else:
 		measured = ModelSize.of_model(world, shell.library, scenery, ModelSize.coming(shell.store))
 	_size.text = measured.words()
