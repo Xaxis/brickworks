@@ -1812,6 +1812,22 @@ func _warm_contexts(seconds: float) -> void:
 	if tree == null:
 		return
 	await tree.create_timer(seconds).timeout
+	# Their pictures first, each drawn in a frame of its own (Icons keeps
+	# them): the part's menu drawing its twelve in one frame with its rows
+	# took 23 to 26 ms of it on a loaded box.
+	var drawn: Dictionary = {}
+	for kind: String in Commands.CONTEXT:
+		for item: String in Commands.CONTEXT[kind]:
+			var found: Command = _commands.get(item)
+			if found == null or found.icon.is_empty() or drawn.has(found.icon):
+				continue
+			if not is_inside_tree():
+				return
+			drawn[found.icon] = true
+			var started: int = Time.get_ticks_usec()
+			Icons.icon_for(Toolbar.TOOLS + found.icon + ".svg", 16.0, Icons.density(model_area))
+			contexts_made_ms = maxf(contexts_made_ms, (Time.get_ticks_usec() - started) / 1000.0)
+			await tree.process_frame
 	for kind: String in Commands.CONTEXT:
 		if not is_inside_tree():
 			return
