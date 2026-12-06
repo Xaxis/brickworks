@@ -20,7 +20,7 @@ var _row: HBoxContainer
 ## The unsaved dot, which is the bar's Save (the lead, 12-06): no Save button
 ## on the top bar; while the model has changes not saved the dot is there, a
 ## button that says "Save (Ctrl+S)" under the pointer and saves when pressed.
-var _dot: Button
+var _dot: Label
 var _close: Button
 var _new: Button
 var _name: LineEdit
@@ -41,22 +41,26 @@ func _init() -> void:
 	_row = HBoxContainer.new()
 	_row.theme_type_variation = &"ToolRow"
 	_tab.add_child(_row)
-	_dot = Button.new()
+	# The dot as the words it always was, the size of a letter: as a button
+	# it took the button's height, and at 150% the bar's row grew past its
+	# slot and the mark stood above the window (app_a11y). A press on it, or
+	# Return with the keys on it, saves.
+	_dot = Label.new()
 	_dot.name = "unsaved"
-	_dot.theme_type_variation = &"IconButton"
-	# The site's yellow for a mark, over the button's own look (no colour of
-	# its own set on it: the theme's ratchet, tools/check.sh --lists).
+	_dot.theme_type_variation = &"StatusText"
+	# The accent over the status words' grey: the site's yellow for a mark.
 	_dot.self_modulate = Color(1.0, 0.95, 0.35)
 	_dot.text = "●"
+	_dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	# "Save (Ctrl+S)", the key as the person's keymap has it.
 	_dot.tooltip_text = tr("Save (%s)") % Keymap.said("save") if not Keymap.said("save").is_empty() \
 		else tr("Save")
 	_dot.accessibility_name = "Save"
 	_dot.accessibility_description = "Changed since it was saved"
-	FocusGuard.by_keyboard(_dot)
+	_dot.focus_mode = Control.FOCUS_ACCESSIBILITY
+	_dot.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dot.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_dot.pressed.connect(func() -> void: save_wanted.emit())
+	_dot.gui_input.connect(_dot_input)
 	_dot.visible = false
 	_close = Button.new()
 	_close.name = "doc_close"
@@ -214,6 +218,18 @@ func show_unsaved(unsaved: bool) -> void:
 
 func is_unsaved_shown() -> bool:
 	return _dot.visible
+
+
+## A click on the dot (let go over it), a finger's tap, or Return with the keys
+## on it: Save.
+func _dot_input(event: InputEvent) -> void:
+	var press := event as InputEventMouseButton
+	if press != null and press.button_index == MOUSE_BUTTON_LEFT and not press.pressed:
+		_dot.accept_event()
+		save_wanted.emit()
+	elif event.is_action_pressed(&"ui_accept"):
+		_dot.accept_event()
+		save_wanted.emit()
 
 
 ## Its tooltip with the key as this keyboard writes it: "Save (Ctrl+S)".
