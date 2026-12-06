@@ -13,6 +13,8 @@
 class_name StatusBar
 extends PanelContainer
 
+const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+
 var shell: Shell
 
 ## What the model bar says (ModelBar.say): written there, shown here.
@@ -67,15 +69,10 @@ var facts_only: bool = false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.11, 0.12, 0.14, 0.97)
-	backing.border_color = Color(1, 1, 1, 0.08)
-	backing.border_width_top = 1
-	backing.content_margin_left = 10
-	backing.content_margin_right = 10
-	backing.content_margin_top = 3
-	backing.content_margin_bottom = 4
-	add_theme_stylebox_override("panel", backing)
+	# The design system's status bar and its words (studioshell): the site's
+	# ground, a line along its top, 12-point facts.
+	theme = StudioLook.theme()
+	theme_type_variation = &"StatusBar"
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 0)
 	add_child(row)
@@ -156,8 +153,8 @@ func _ready() -> void:
 
 func _label(row: Container, alpha: float) -> Label:
 	var label := Label.new()
-	label.add_theme_font_size_override("font_size", 12)
-	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.9 * alpha))
+	label.theme_type_variation = &"StatusText"
+	label.self_modulate.a = alpha
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(label)

@@ -47,18 +47,17 @@ var _colour_shown: int = -2
 
 func _ready() -> void:
 	name = "SelectionBar"
-	StudioLook.dress(self, &"FloatingBar")
+	StudioLook.dress(self, &"Popover")
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	accessibility_name = tr("The selection")
 	visible = false
 	var row := HBoxContainer.new()
-	row.theme_type_variation = &"BarRow"
+	row.theme_type_variation = &"ToolRow"
 	add_child(row)
 	var finger: float = Phone.px(get_viewport(), Phone.TARGET) if Phone.on() else 38.0
 	for item: Array in ITEMS:
 		if str(item[0]) == "more":
 			var line := VSeparator.new()
-			line.theme_type_variation = &"BarLine"
 			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(line)
 		var button := Button.new()

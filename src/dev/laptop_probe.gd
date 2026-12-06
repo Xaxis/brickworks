@@ -313,6 +313,20 @@ func _type_in(spin: SpinBox, text: String) -> void:
 ## The tiles in the bin wholly in sight, top to bottom.
 func _tiles_list() -> Array:
 	var out: Array = []
+	# Under the studio's frame the left column holds the parts browser
+	# (partsdock), its tiles the grid's cells in sight.
+	if _main.get("_frame") != null:
+		var dock: Control = _main.call("parts_dock")
+		if not dock.is_visible_in_tree():
+			return out
+		var grid: Control = dock.call("grid")
+		var seen: Rect2 = grid.get_global_rect().intersection(dock.get_global_rect())
+		for cell: Variant in grid.call("visible_cells"):
+			var tile := cell as Control
+			if tile != null and tile.visible and cell.info != null and seen.encloses(tile.get_global_rect()):
+				tile.set_meta("part", cell.info.id)
+				out.append(tile)
+		return out
 	var scroll: ScrollContainer = _bin._scroll
 	if not scroll.is_visible_in_tree():
 		return out

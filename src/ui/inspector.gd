@@ -99,6 +99,8 @@ var _hide_button: Button
 ## Make, Printed versions…, for one part the LEGO Group printed or put a
 ## sticker on: under its name, with how many there are.
 var _versions_button: Button
+## The one selected part's picture in its colour (PartThumbnails).
+var _picture: TextureRect
 
 ## What was last shown, so nothing is redrawn while nothing changes.
 var _shown: String = ""
@@ -202,6 +204,16 @@ func _ready() -> void:
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_body)
 
+	# The part's picture over its name, in its colour (studioshell): what is
+	# selected seen at once, as the parts' tiles show it.
+	_picture = TextureRect.new()
+	_picture.name = "part_picture"
+	_picture.custom_minimum_size = Vector2(0, 72)
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_picture.visible = false
+	_body.add_child(_picture)
 	_title = _text(14, 0.95)
 	_ids = _text(12, 0.7)
 	_versions_button = Button.new()
@@ -584,7 +596,8 @@ func _show_nothing() -> void:
 	_title.text = ""
 	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 	_ids.text = ""
-	for control: Control in [_title, _ids, _colour_row, _place, _facts, _actions, _versions_button]:
+	for control: Control in [_picture, _title, _ids, _colour_row, _place, _facts, _actions,
+			_versions_button]:
 		control.visible = false
 	_show_meet(false)
 
@@ -611,6 +624,13 @@ func _show_one(brick: BrickWorld.Brick) -> void:
 	_versions_button.visible = versions > 0 and not library.sticks(brick.part_id)
 	_versions_button.text = "Printed versions… (%d)" % versions
 	_show_colours([brick.color_code])
+	# Its colour's availability: how many colours the part was ever made in.
+	if info != null and not info.colors.is_empty():
+		_colour.text += "\n" + tr("Made in %s") % Counted.of(info.colors.size(), "colour")
+	var thumbnails: Variant = shell.app.get("_thumbnails") if shell.app != null else null
+	_picture.visible = not compact and thumbnails != null
+	if _picture.visible:
+		_picture.texture = (thumbnails as PartThumbnails).request(brick.part_id, brick.color_code)
 	_place.visible = true
 	_actions.visible = true
 	_colour_row.visible = true
@@ -718,6 +738,7 @@ func _show_many(selected: SelectionFacts) -> void:
 	_title.text = "%d parts selected" % bricks.size()
 	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 	_versions_button.visible = false
+	_picture.visible = false
 	var kinds: Dictionary = selected.kinds
 	var colours: Array[int] = []
 	colours.assign(selected.colours.keys())
@@ -773,6 +794,7 @@ static func _chain(path: String) -> String:
 ## A sub-assembly selected whole: its name, its copies, what is in it.
 func _show_assembly(path: String, count: int) -> void:
 	var tree: Assemblies = shell.assemblies
+	_picture.visible = false
 	_title.text = Assemblies.label(path)
 	# Its builder's name, drawn as it is in any language (Language).
 	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED

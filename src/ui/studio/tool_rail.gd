@@ -1,8 +1,13 @@
 ## The tools, down the left of the model where the hand is (studioshell,
-## 12-06): one floating rail of labelled buttons in groups, as Figma, Spline
-## and Blender keep theirs beside the canvas, in place of a bar of thirty
+## 12-06): one floating rail of labelled buttons in groups, as Blender and
+## Photoshop keep theirs beside the canvas, in place of a bar of thirty
 ## small unlabelled pictures over it. Each button names its tool under its
 ## picture and its key in its tooltip; the tool in use is lit.
+##
+## Made from the command registry's toolbar groups (Commands.TOOLBAR: Select,
+## Place, Transform, Colour, Model), their commands and pictures, so the rail,
+## the menus and Find a command name each tool the same. A group's menus and
+## choosers (Select by, Snap) are the menus' and the status line's.
 ##
 ## Lit and greyed when something changes (a tool chosen, the selection, the
 ## history), never by looking every frame.
@@ -10,16 +15,8 @@ extends PanelContainer
 
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 
-## The groups, each [command, picture, caption]: choosing and placing; moving
-## a part; what a click does to a part; measuring.
-const GROUPS: Array = [
-	[["mode_select", "pointer", "Select"], ["mode_place", "build", "Place"]],
-	[["mode_move", "move", "Move"], ["mode_rotate", "rotate", "Turn"], ["mode_hinge", "swing", "Hinge"],
-		["mode_connect", "connect", "Connect"]],
-	[["mode_paint", "paint", "Paint"], ["mode_clone", "clone", "Clone"], ["mode_hide", "hide", "Hide"],
-		["mode_delete", "delete", "Delete"]],
-	[["measure", "measure", "Measure"]],
-]
+## The registry's toolbar groups the rail holds, in its order.
+const RAIL_GROUPS: Array[String] = ["Select", "Place", "Transform", "Colour", "Model"]
 const ICON := 20.0
 const WIDE := 58.0
 
@@ -27,33 +24,51 @@ const WIDE := 58.0
 var commands: RefCounted
 var _buttons: Dictionary = {}
 var _group := ButtonGroup.new()
+var _compact: bool = false
+
+
+## The rail's groups as [[command, picture], ...] from the registry, its
+## menus (">") and choosers ("@") left to the menus and the status line.
+static func groups() -> Array:
+	var out: Array = []
+	for group: Array in Commands.TOOLBAR:
+		if not RAIL_GROUPS.has(str(group[0])):
+			continue
+		var items: Array = []
+		for item: Array in group[2]:
+			var command: String = str(item[0])
+			if not command.begins_with(">") and not command.begins_with("@"):
+				items.append([command, str(item[1])])
+		if not items.is_empty():
+			out.append(items)
+	return out
 
 
 func _ready() -> void:
 	name = "ToolRail"
-	StudioLook.dress(self, &"ToolRail")
+	StudioLook.dress(self, &"Popover")
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	accessibility_name = tr("Tools")
 	var column := VBoxContainer.new()
-	column.theme_type_variation = &"RailColumn"
+	column.theme_type_variation = &"ToolGroupColumn"
 	add_child(column)
-	for group: Array in GROUPS:
+	for group: Array in groups():
 		if column.get_child_count() > 0:
 			var line := HSeparator.new()
-			line.theme_type_variation = &"RailLine"
 			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			column.add_child(line)
 		for item: Array in group:
-			column.add_child(_tool(str(item[0]), str(item[1]), str(item[2])))
+			column.add_child(_tool(str(item[0]), str(item[1])))
 	show_state()
 
 
-func _tool(command: String, picture: String, caption: String) -> Button:
+func _tool(command: String, picture: String) -> Button:
+	var caption: String = commands.label(command) if commands != null else command
 	var button := Button.new()
 	button.name = "tool_" + command
-	button.theme_type_variation = &"RailButton"
-	button.text = tr(caption)
-	button.set_meta("caption", tr(caption))
+	button.theme_type_variation = &"ToolButton"
+	button.text = caption
+	button.set_meta("caption", caption)
 	button.icon = StudioLook.icon(picture, ICON, self)
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
@@ -61,10 +76,14 @@ func _tool(command: String, picture: String, caption: String) -> Button:
 	button.custom_minimum_size = Vector2(WIDE - 12.0, 44.0)
 	FocusGuard.by_keyboard(button)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	# Lit while it is on: a tool by its group, a command that is on or off
+	# (Measure) by itself; the others are pressed and let go.
 	if command.begins_with("mode_"):
 		button.toggle_mode = true
 		button.button_group = _group
-	button.tooltip_text = commands.tip(command, tr(caption)) if commands != null else tr(caption)
+	elif commands != null and commands.ticked(command) >= 0:
+		button.toggle_mode = true
+	button.tooltip_text = commands.tip(command) if commands != null else caption
 	button.accessibility_name = button.tooltip_text
 	button.pressed.connect(func() -> void:
 		commands.run(command)
@@ -82,17 +101,10 @@ func show_state() -> void:
 		var usable: bool = commands.can(command)
 		if button.disabled == usable:
 			button.disabled = not usable
-		var on: bool = commands.ticked(command) == 1
 		if button.toggle_mode:
+			var on: bool = commands.ticked(command) == 1
 			if button.button_pressed != on:
 				button.set_pressed_no_signal(on)
-		elif on != button.has_meta("lit"):
-			# Measure, a tool that is not one of the modes, lit while it is on.
-			if on:
-				button.set_meta("lit", true)
-			else:
-				button.remove_meta("lit")
-			button.theme_type_variation = &"RailButtonOn" if on else &"RailButton"
 
 
 ## Its pictures alone, a smaller button each, where the model's room is too
@@ -107,9 +119,6 @@ func set_compact(compact: bool) -> void:
 		button.text = "" if compact else str(button.get_meta("caption", ""))
 		button.custom_minimum_size.y = 36.0 if compact else 44.0
 	reset_size()
-
-
-var _compact: bool = false
 
 
 ## Each button by the name a browser check presses it by: "tool_" and its
