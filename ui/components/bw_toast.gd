@@ -122,7 +122,7 @@ func _ready() -> void:
 	_action.focus_exited.connect(_hold.bind(false))
 	# Wider than the window (a phone's, a long line in German): the words
 	# wrap inside it rather than run past its edges.
-	scale = Vector2.ONE * maxf(BwTheme.surface_scale, 0.01)
+	scale = Vector2.ONE * BwTheme.surface_scale_now()
 	var room: float = _window().x - 32.0
 	var natural: float = _panel.get_combined_minimum_size().x
 	if natural > room:

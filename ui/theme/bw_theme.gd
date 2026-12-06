@@ -31,6 +31,18 @@ static var touch: bool = false
 ## sizes its own panels by the point, and each surface is drawn that much
 ## larger, laid out in points.
 static var surface_scale: float = 1.0
+## Where the app reads that scale now (TouchSizing: Phone.per_point), asked
+## as a surface opens and as the window changes: a browser tells the page's
+## width only once it has laid the page out, after the app's first frames,
+## so a scale read at the start alone stayed 1 (dialogs_flow at 390).
+static var surface_scale_of: Callable = Callable()
+
+
+## [member surface_scale] as the app has it now.
+static func surface_scale_now() -> float:
+	if surface_scale_of.is_valid():
+		surface_scale = maxf(float(surface_scale_of.call()), 0.01)
+	return maxf(surface_scale, 0.01)
 ## Reduced motion as the system asks (-1), or held off (0) or on (1): a
 ## check timing the animations holds it off, as a headless run asks for it.
 static var reduce_override: int = -1

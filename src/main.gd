@@ -2014,7 +2014,7 @@ func _page_places(named: Dictionary, to_window: Transform2D, per_css: float) -> 
 			continue
 		# A dialog's button is placed in the dialog, which is placed in the
 		# window (New's question: tools/web/progress_check.mjs).
-		var rect: Rect2 = control.get_global_rect()
+		var rect: Rect2 = drawn_rect(control)
 		var holder: Viewport = control.get_viewport()
 		if holder is Window and holder != get_window():
 			rect.position += Vector2((holder as Window).position)
@@ -2059,6 +2059,19 @@ var _told_places: Dictionary = {}
 var _places_unsettled: bool = false
 var _places_settling: int = 0
 const PLACES_SETTLING := 3
+
+
+## Where [param control] is drawn in its window: its global rect, through
+## the transform of the layer it is on. A question drawn by the point on a
+## phone's browser (BwTheme.surface_scale) is on a layer scaled 1.9 times,
+## and its rect alone put Save as's Save 183 units above where it was drawn,
+## so a flow's tap pressed nothing (dialogs_flow at 390, questions).
+static func drawn_rect(control: Control) -> Rect2:
+	var rect: Rect2 = control.get_global_rect()
+	var layer: CanvasLayer = control.get_canvas_layer_node()
+	if layer != null and layer.transform != Transform2D.IDENTITY:
+		rect = layer.transform * rect
+	return rect
 
 
 ## What [param control] is in that clips what it holds (a list that
@@ -15229,7 +15242,7 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 			dialogs.append(dialog)
 			holder = node
 			var face := asked.get_node(^"%Panel") as Control
-			frames.append({"name": dialog, "box": box_of.call(face.get_global_rect())})
+			frames.append({"name": dialog, "box": box_of.call(drawn_rect(face))})
 		elif node is CanvasItem and not (node as CanvasItem).visible:
 			continue
 		elif (node.is_in_group(TouchSizing.GROUP) or node.is_in_group(TouchSizing.SIZED)) \
@@ -15239,7 +15252,7 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 			holder = node
 		var control := node as Control
 		if control != null:
-			var rect: Rect2 = control.get_global_rect()
+			var rect: Rect2 = drawn_rect(control)
 			rect.position += shift
 			if control.clip_contents or control is ScrollContainer:
 				clip = clip.intersection(rect)

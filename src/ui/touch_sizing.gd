@@ -115,16 +115,23 @@ func _ready() -> void:
 ## units than points (735 across 390), and a dialog drawn in units there
 ## had 17-point buttons and 7-point words (questions, dialogs_flow at 390).
 ## Those up now are laid out again at the new scale.
+## The scale is read where it is used (BwTheme.surface_scale_of): a browser
+## tells the page's width only after the app's first frames.
 func _scale_surfaces() -> void:
-	var k: float = Phone.per_point(get_viewport())
-	if absf(k - BwTheme.surface_scale) < 0.001:
+	BwTheme.surface_scale_of = _units_per_point
+	var was: float = BwTheme.surface_scale
+	if absf(BwTheme.surface_scale_now() - was) < 0.001:
 		return
-	BwTheme.surface_scale = k
 	for dialog: BwDialog in BwDialog.open_now():
 		dialog.refit()
 
 
+func _units_per_point() -> float:
+	return Phone.per_point(get_viewport()) if is_inside_tree() else 1.0
+
+
 func _exit_tree() -> void:
+	BwTheme.surface_scale_of = Callable()
 	BwTheme.surface_scale = 1.0
 
 

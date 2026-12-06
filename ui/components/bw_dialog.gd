@@ -94,7 +94,7 @@ var _tween: Tween
 static func create(host: Node, title_words: String, message_words: String = "",
 		primary_words: String = "OK", secondary_words: String = "") -> BwDialog:
 	var narrow: bool = BwTheme.narrow(host.get_viewport().get_visible_rect().size.x
-		/ maxf(BwTheme.surface_scale, 0.01))
+		/ BwTheme.surface_scale_now())
 	var made: BwDialog = scene(SHEET_PATH if narrow else SCENE_PATH).instantiate() as BwDialog
 	made._host = host
 	made.title = title_words
@@ -304,7 +304,7 @@ func room_size() -> Vector2:
 ## control's anchors, so the root is sized here, not anchored), then laid
 ## out. Public for the app, which calls it when BwTheme.surface_scale moves.
 func refit() -> void:
-	var k: float = maxf(BwTheme.surface_scale, 0.01)
+	var k: float = BwTheme.surface_scale_now()
 	scale = Vector2(k, k)
 	_root.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_root.position = Vector2.ZERO
