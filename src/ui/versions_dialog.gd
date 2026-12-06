@@ -9,8 +9,11 @@
 ## Each row's Compare draws the model on the baseplate against that save
 ## instead (CompareView), changing nothing; File, Compare, Compare with… opens the
 ## list with Compare alone.
+##
+## It only shows: no answers at its foot, only its × (DialogContent, a
+## BwDialog's); each row's Open and Compare act and close it.
 class_name VersionsDialog
-extends AcceptDialog
+extends DialogContent
 
 var store: ModelStore
 var bar: ModelBar
@@ -29,11 +32,9 @@ var _shown: Array[ModelVersions.Version] = []
 
 func _ready() -> void:
 	title = "Versions"
-	ok_button_text = "Close"
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
+	width = 480.0
+	var column: VBoxContainer = self
 	column.custom_minimum_size = Vector2(420, 0)
-	add_child(column)
 	_note = Label.new()
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.custom_minimum_size = Vector2(420, 0)
@@ -52,7 +53,7 @@ func _ready() -> void:
 	column.add_child(scroll)
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_rows.add_theme_constant_override("separation", 4)
+	_rows.theme_type_variation = &"FieldColumn"
 	scroll.add_child(_rows)
 
 
@@ -62,7 +63,7 @@ func open(to_compare: bool = false) -> void:
 	comparing = to_compare
 	title = "Compare with a save" if comparing else "Versions"
 	fill()
-	popup_centered()
+	ask_in_dialog()
 
 
 ## The rows again, for the model on the baseplate as it is now.
@@ -127,7 +128,7 @@ func _open_version(n: int) -> void:
 	if n < 0 or n >= _shown.size():
 		return
 	var version: ModelVersions.Version = _shown[n]
-	hide()
+	close()
 	if not await bar.ask_to_replace("“%s” as saved %s" % [store.title, version.when()]):
 		return
 	# Said in the status bar either way, opened or not.
@@ -137,7 +138,7 @@ func _open_version(n: int) -> void:
 func _compare_version(n: int) -> void:
 	if n < 0 or n >= _shown.size():
 		return
-	hide()
+	close()
 	compare.call(_shown[n])
 
 
@@ -146,7 +147,7 @@ func _compare_version(n: int) -> void:
 func controls_by_name() -> Dictionary:
 	if not visible:
 		return {}
-	var out: Dictionary = {"versions_close": get_ok_button()}
+	var out: Dictionary = {"versions_close": close_button()}
 	for n: int in _opens.size():
 		out["version_open_%d" % (n + 1)] = _opens[n]
 	for n: int in _compares.size():

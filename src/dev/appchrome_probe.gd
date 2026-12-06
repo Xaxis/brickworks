@@ -18,9 +18,11 @@
 ##   Build it              pressed on the viewer's bar: the step player
 ##   ...and Close          the viewer again
 ##
-## In each: the header from the window's top, the site's 60 points and its
-## line, on the site's ground; the mark where every other mode has it, its
-## cube 26 points, a fingertip square or more; the right-most control the
+## In each: the header from the window's top, 44 points and its line on a
+## desktop (the studio's slim bar, studioshell 12-06) and the site's 60 on a
+## phone, on the site's ground; the mark where every other mode has it, its
+## cube 26 points, as tall as the header's controls (32 points on a desktop,
+## a fingertip on a phone) or more; the right-most control the
 ## gutter from the window's edge; on the menu bar's modes the same controls at
 ## the same places (in a browser Menu and Account, on the desktop Account),
 ## the mark's own way: in a browser home, in this tab, on the desktop the
@@ -102,6 +104,18 @@ func _studio(layout: String, told: Dictionary) -> void:
 		playback.call("stop")
 	await _settle()
 	told["studio"] = await _header(main, layout, "studio")
+	if AppHeader.web_layout and main.get("_phone") == null:
+		# Under the studio's frame in a browser (12-06) no Menu beside Account:
+		# the app's own rows are at the end of Help, Find a command and Account
+		# being the bar's own (Back to brickworks.diy is a real browser's only).
+		var help: PopupMenu = (main.get("_shell") as Shell).menu_popup("Help")
+		var rows: Array = []
+		if help != null:
+			for index: int in help.item_count:
+				rows.append(help.get_item_text(index))
+		_ok(not (main.get("_bar") as ModelBar).mark.is_visible_in_tree() and rows.has("About Brickworks")
+			and rows.has("Send feedback…") and not rows.has("Account…") and not rows.has("Find a command…"),
+			"%s: no Menu beside Account under the frame, the app's rows in Help (%s)" % [layout, ", ".join(rows)])
 	# Account's count, which comes seconds in for someone signed in, moves
 	# nothing in the header: it sits over Account's corner, as the site's
 	# does. In Account's words it widened Account and moved Menu from under
@@ -267,11 +281,14 @@ func _header(main: Node, layout: String, mode: String) -> Dictionary:
 	var rect: Rect2 = panel.get_global_rect()
 	at["rect"] = rect
 	at["pt"] = pt
-	var tall: float = (AppHeader.TALL + AppHeader.LINE) * pt
+	# The studio's slim bar on a desktop (studioshell): 44 points and its line, its
+	# controls 32; a finger's screen keeps the site's 60 and 44.
+	var head: float = AppHeader.TALL if Phone.on() else AppHeader.SLIM
+	var tall: float = (head + AppHeader.LINE) * pt
 	_ok(absf(rect.position.y) < 0.5 and absf(rect.position.x) < 0.5 and absf(rect.size.x - width) < 1.0
 		and absf(rect.size.y - tall) < 1.5,
 		"%s %s: the header across the window's top, %.0f points tall (want %.0f): %s" % [layout, mode,
-		rect.size.y / pt, AppHeader.TALL + AppHeader.LINE, rect])
+		rect.size.y / pt, head + AppHeader.LINE, rect])
 	var ground: StyleBoxFlat = panel.get_theme_stylebox("panel") as StyleBoxFlat
 	_ok(ground != null and ground.bg_color.is_equal_approx(AppHeader.GROUND) and ground.border_width_bottom >= 1,
 		"%s %s: on the site's ground, its line along the foot" % [layout, mode])
@@ -284,7 +301,7 @@ func _header(main: Node, layout: String, mode: String) -> Dictionary:
 	var icon_tall: float = float(mark.icon.get_height()) if mark != null and mark.icon != null else 0.0
 	at["icon"] = icon_tall
 	_ok(mark != null and mark.is_visible_in_tree() and absf(icon_tall - AppHeader.MARK * pt) < 1.5
-		and mark.get_global_rect().size.y >= AppHeader.TARGET * pt - 0.5,
+		and mark.get_global_rect().size.y >= AppHeader.target() * pt - 0.5,
 		"%s %s: the mark at the left, its cube %.0f points (want %.0f), %.0f points tall" % [layout, mode,
 		icon_tall / pt, AppHeader.MARK, mark.get_global_rect().size.y / pt if mark != null else 0.0])
 	var gutter: float = (AppHeader.GUTTER_NARROW if width / pt < 600.0 else AppHeader.GUTTER) * pt
@@ -301,7 +318,7 @@ func _header(main: Node, layout: String, mode: String) -> Dictionary:
 			continue
 		right.append(name)
 		at[name] = control.get_global_rect()
-		_ok(control.get_global_rect().size.y >= AppHeader.TARGET * pt - 0.5,
+		_ok(control.get_global_rect().size.y >= AppHeader.target() * pt - 0.5,
 			"%s %s: %s a fingertip tall (%.0f points)" % [layout, mode, name, control.get_global_rect().size.y / pt])
 		# Drawn as a button, as the site's are: a MenuButton is flat unless
 		# told, and Menu showed as bare words beside Account's frame.
@@ -355,7 +372,13 @@ func _same(layout: String, told: Dictionary) -> void:
 				"%s: %s has %s at the right, as a phone's header has" % [layout, mode,
 				"Menu" if AppHeader.web_layout else "no menu but the mark"])
 			continue
-		_ok(one["right"] == base["right"], "%s: %s has %s at the right, as the viewer does" % [layout, mode,
+		# The studio's own modes in a browser have no Menu beside Account (its
+		# rows are Help's, the menus on the bar: 12-06), the page laid out by
+		# hand and back from it included; the viewer and Build it, plain, keep it.
+		var want: Array = base["right"]
+		if AppHeader.web_layout and mode in ["studio", "pages", "pages_closed"]:
+			want = want.filter(func(name: String) -> bool: return name != "app_menu")
+		_ok(one["right"] == want, "%s: %s has %s at the right, as the viewer does but its Menu" % [layout, mode,
 			" and ".join(one["right"])])
 		for name: String in base["right"]:
 			if one.has(name):

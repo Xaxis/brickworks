@@ -75,6 +75,17 @@ var most: float = 0.0
 ## chips is laid out again for it (Main._lay_chips).
 signal words_changed
 var _said_whole: String = ""
+## Whether the line stands over the model. Off in the app: each challenge is
+## said once, as a note that fades (BwToast), its Rules a press away there
+## (the lead, 12-06: "Winter village · 26 days left" sat over the model at
+## every start), and the challenge's page is on the site's Challenges. A
+## probe that checks the line itself turns it on.
+var stands: bool = false:
+	set(value):
+		stands = value
+		_redraw_line()
+## The note's Rules was pressed: the line, its rules open, for this run.
+var _revealed: bool = false
 
 var _toggle: Button
 var _hide: Button
@@ -240,6 +251,12 @@ func _redraw_line() -> void:
 		if not bit.is_empty():
 			bits.append(bit)
 	var whole: String = " · ".join(bits)
+	if not stands and not _revealed:
+		if is_inside_tree() and not was_told(said):
+			told(said)
+			BwToast.say(self, whole, tr("Rules") if str(said["kind"]) == "month" else tr("Brief"), reveal)
+		visible = false
+		return
 	if lines <= 1:
 		_toggle.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 		_toggle.text = whole
@@ -359,19 +376,19 @@ func _fill(said: Dictionary) -> void:
 	_details.add_child(buttons)
 	if str(said["kind"]) == "month" and bool(challenge.get("rules", {}).get("tested", false)) \
 			and not tested_now() is Dictionary:
-		_test = ReloadOffer.button("Testing…" if _testing else "Test it", false)
+		_test = Look.strip_button("Testing…" if _testing else "Test it", false)
 		_test.tooltip_text = "Run the four tests a publish runs: it stands at every step, every step " \
 			+ "reachable, every part made in its colour, nothing loose"
 		_test.disabled = _testing
 		_test.pressed.connect(run_tested)
 		buttons.add_child(_test)
 	if str(said["kind"]) == "month" and open_share.is_valid():
-		_go = ReloadOffer.button("Publish to enter", passes())
+		_go = Look.strip_button("Publish to enter", passes())
 		_go.tooltip_text = "Open Share: Enter there publishes and enters it in one press"
 		_go.pressed.connect(func() -> void: open_share.call())
 		buttons.add_child(_go)
 	if not str(said["page"]).is_empty():
-		_page = ReloadOffer.button("See the challenge", false)
+		_page = Look.strip_button("See the challenge", false)
 		_page.tooltip_text = str(said["page"]).trim_prefix("https://")
 		_page.pressed.connect(func() -> void: Outside.open_link(str(said["page"])))
 		buttons.add_child(_page)
@@ -495,6 +512,31 @@ func hide_for_now() -> void:
 	kept.save(where)
 	open_rules = false
 	_redraw_line()
+
+
+## The note's Rules (Brief for a quick build): the line over the model, its
+## rules open, ticked on the model as it is built; its × puts it away.
+func reveal() -> void:
+	_revealed = true
+	show_rules(true)
+
+
+## Whether [param said] was told as a note already, on this machine.
+func was_told(said: Dictionary) -> bool:
+	var kept := ConfigFile.new()
+	if kept.load(where) != OK:
+		return false
+	return int(said["id"]) in (kept.get_value("told", str(said["kind"]), []) as Array)
+
+
+func told(said: Dictionary) -> void:
+	var kept := ConfigFile.new()
+	kept.load(where)
+	var ids: Array = kept.get_value("told", str(said["kind"]), [])
+	if not int(said["id"]) in ids:
+		ids.append(int(said["id"]))
+	kept.set_value("told", str(said["kind"]), ids.slice(-20))
+	kept.save(where)
 
 
 func is_hidden(said: Dictionary) -> bool:

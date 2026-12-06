@@ -22,7 +22,7 @@ when the code that counts it names it:
   studio command a command of the studio's palette (src/ui/shell.gd)
   studio run     Simulate, Render (by kind), a booklet, Together
   error          a script of the site's (web/*.js) or the studio's
-                 (src/**/*.gd) and a line
+                 (src/**/*.gd, ui/**/*.gd) and a line
 
   python3 tools/insights_names.py           writes api/_insights_names.js
   python3 tools/insights_names.py --check   says whether it is up to date, and
@@ -155,8 +155,12 @@ def controls() -> tuple[set[str], dict[str, int], list[list[str]]]:
         if not found:
             continue
         # The words a family in this file can end in: its own short words,
-        # as a name.
-        words = sorted({w for w in (name_of(s) for s in strings(text)) if re.match(r"^[a-z0-9_#]{1,24}$", w)})
+        # as a name. A file that makes its controls from the command registry
+        # (Commands: the toolbar's tool_mode_move) has the registry's too.
+        said = text
+        if "Commands." in text:
+            said += (ROOT / "src" / "core" / "commands.gd").read_text(encoding="utf-8")
+        words = sorted({w for w in (name_of(s) for s in strings(said)) if re.match(r"^[a-z0-9_#]{1,24}$", w)})
         place = len(files)
         used = False
         for body in found:
@@ -200,7 +204,8 @@ def controls() -> tuple[set[str], dict[str, int], list[list[str]]]:
 
 def errors() -> dict[str, list[str]]:
     js = sorted({p.name for p in (ROOT / "web").rglob("*.js")} | {"page", "external"})
-    gd = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "src").rglob("*.gd"))
+    # The design system's components (ui/) are the studio's scripts too.
+    gd = sorted(p.relative_to(ROOT).as_posix() for top in ("src", "ui") for p in (ROOT / top).rglob("*.gd"))
     return {"js": [name_of(n, True) for n in js], "gd": [name_of(n, True) for n in gd]}
 
 

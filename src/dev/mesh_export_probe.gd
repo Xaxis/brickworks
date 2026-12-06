@@ -135,16 +135,17 @@ func _from_the_menu() -> void:
 	_check("File, Export lists 3D model…", (Shell.SUBMENUS["export"] as Array).has("export_3d")
 		and shell.command("export_3d").words.begins_with("3D model"))
 	_check("...and it runs", shell.run("export_3d"))
-	var dialog: ConfirmationDialog = _exports.get("_model_3d")
+	var dialog: BwDialog = _exports.get("_model_3d")
 	var choice: OptionButton = _exports.get("_format_choice")
-	var note: Label = _exports.get("_format_note")
 	_check("the dialog is up with GLB chosen: \"%s\"" % choice.get_item_text(choice.selected),
-		dialog.visible and MeshExport.FORMATS[choice.selected] == "glb")
-	_check("...saying what it is for: \"%s\"" % note.text.left(70), note.text.contains("metres"))
+		dialog != null and dialog.visible and MeshExport.FORMATS[choice.selected] == "glb")
+	if dialog == null:
+		return
+	_check("...saying what it is for: \"%s\"" % _exports.format_note().left(70), _exports.format_note().contains("metres"))
 	choice.select(3)
 	choice.item_selected.emit(3)
-	_check("STL says its cap and this model's count: \"%s\"" % note.text.right(60),
-		note.text.contains("Up to 3,000,000 triangles; this model is"))
+	_check("STL says its cap and this model's count: \"%s\"" % _exports.format_note().right(60),
+		_exports.format_note().contains("Up to 3,000,000 triangles; this model is"))
 	choice.select(0)
 	choice.item_selected.emit(0)
 	var bar: ModelBar = _main.get("_bar")
@@ -152,7 +153,7 @@ func _from_the_menu() -> void:
 	_timing = true
 	_held_us = 0
 	var began: int = Time.get_ticks_msec()
-	dialog.get_ok_button().pressed.emit()
+	dialog.primary_button().pressed.emit()
 	var writing: bool = Exports._writing
 	while Exports._writing and Time.get_ticks_msec() - began < 60000:
 		await process_frame

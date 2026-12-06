@@ -245,7 +245,7 @@ func _in_view() -> void:
 	var reference: ReferenceImage = _main.get("_reference")
 	reference.take(plan, "plan.png")
 	await _frames(5)
-	(reference.controls_by_name()["reference_dialog"] as AcceptDialog).hide()
+	reference.close_settings()
 	_shell.run("timeline")
 	var steps: StepsBar = _main.get("_steps")
 	for _n: int in 600:

@@ -524,6 +524,8 @@ try {
     // Settings: Reduce motion changed, and changed back.
     if (step("settings")) {
       await more("settings");
+      // Its sections listed (panels, 12-06): Look's, where these two are.
+      if (await where("settings_section_look", 8)) await press("settings_section_look", 5);
       const told = await audit("settings", /ControlsDialog/, ["reduce_motion", "interface_size", "settings_done"]);
       const box = await where("reduce_motion", 5);
       const was = (told?.targets || []).find((t) => box && Math.abs(t.box[0] + t.box[2] / 2 - box.x) < 3

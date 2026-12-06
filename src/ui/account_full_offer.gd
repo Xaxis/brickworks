@@ -49,20 +49,20 @@ func _ready() -> void:
 	_words.add_theme_font_size_override("font_size", 13)
 	_words.add_theme_color_override("font_color", Color(0.96, 0.93, 0.88))
 	row.add_child(_words)
-	_room = ReloadOffer.button("Delete old models…", true)
+	_room = Look.strip_button("Delete old models…", true)
 	_room.tooltip_text = "Your saved models, the oldest first, to delete those you no longer need"
 	_room.pressed.connect(func() -> void:
 		visible = false
 		make_room.call())
 	row.add_child(_room)
-	_pro = ReloadOffer.button("See Pro", false)
+	_pro = Look.strip_button("See Pro", false)
 	_pro.tooltip_text = "Pro keeps any number of models with your account"
 	_pro.visible = false
 	_pro.pressed.connect(func() -> void:
 		visible = false
 		Outside.open_link(Deployment.api_base() + _pro_page))
 	row.add_child(_pro)
-	_close = ReloadOffer.button("Not now", false)
+	_close = Look.strip_button("Not now", false)
 	_close.pressed.connect(func() -> void: visible = false)
 	row.add_child(_close)
 

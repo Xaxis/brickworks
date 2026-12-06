@@ -16,7 +16,8 @@
 ##   the beta off (the deployment says so): no Report a bug in the top bar;
 ##   Help has Report a bug…; the app's menu's Send feedback… opens as it
 ##   did, nothing ticked but the picture;
-##   the beta open: Report a bug beside Account; one click on it opens the
+##   the beta open: no Report a bug in the top bar under the studio's frame
+##   (12-06): Help's Report a bug… opens the
 ##   report over the model, the window's picture in it, a bug chosen; a
 ##   drag on the picture draws a box, and the picture the stand-in is handed
 ##   has that box, red, where it was drawn (each edge within 2 pixels), its
@@ -161,33 +162,35 @@ func _beta_off() -> void:
 
 func _beta_on() -> bool:
 	print("\nthe beta open")
+	var bar: ModelBar = _main.get("_bar")
+	var tall: float = bar.size.y
 	await _say_beta(true)
 	var named: Dictionary = _shell.controls_by_name()
-	var bar: ModelBar = _main.get("_bar")
-	var account: Control = bar.controls_by_name()["account"]
 	var button: Control = named.get("report_bug")
-	if not _check("Report a bug is in the top bar", button != null and button.is_visible_in_tree()):
-		return false
-	_check("...beside Account, on its line, to its left (%s, %s)" % [button.get_global_rect(), account.get_global_rect()],
-		button.get_parent() == account.get_parent() and button.get_index() == account.get_index() - 1
-		and absf(button.get_global_rect().get_center().y - account.get_global_rect().get_center().y) < 2.0
-		and button.get_global_rect().end.x <= account.get_global_rect().position.x + 1.0)
-	_check("...and the menus are still on one line with it", bar.size.y < 44.0)
+	# Under the studio's frame the top bar's right side is Simple | Full,
+	# Share and Account; Report a bug… is Help's (the lead, 12-06).
+	_check("no Report a bug in the top bar under the studio's frame: Help has it",
+		button == null or not button.is_visible_in_tree())
+	# The frame's slim bar is 44 points and its line (AppHeader.SLIM), so
+	# "under 44" could not hold: the menus still on one line is the bar as
+	# tall as it was with the beta shut.
+	_check("...and the menus are on one line, the bar as tall as it was (%.0f, was %.0f)" % [bar.size.y, tall],
+		bar.menus.is_visible_in_tree() and absf(bar.size.y - tall) < 0.5)
 	return true
 
 
 func _from_the_bar() -> void:
-	print("\nfrom the top bar")
+	print("\nfrom Help")
 	var world: BrickWorld = _main.get("_world")
 	var bricks: int = world.bricks().size()
-	await _click((_shell.controls_by_name()["report_bug"] as Control).get_global_rect().get_center())
+	_shell.run("report_bug")
 	var dialog: FeedbackDialog = await _report_up()
 	if dialog == null:
 		return
 	dialog.send = _stand_in
 	var state: Dictionary = dialog.page_state()
-	_check("one click opened the report, from the bar: %s" % state["title"],
-		bool(state["reporting"]) and state["from"] == "bar" and state["title"] == "Report a bug")
+	_check("Help's Report a bug… opened the report: %s" % state["title"],
+		bool(state["reporting"]) and state["from"] == "menu" and state["title"] == "Report a bug")
 	_check("...over the model, which is as it was", world.bricks().size() == bricks and _main.get("_shell") == _shell)
 	var window: int = root.get_texture().get_image().get_width()
 	var size: Array = state["picture_size"]
@@ -197,7 +200,8 @@ func _from_the_bar() -> void:
 		and dialog.controls_by_name().has("report_expected"))
 	_check("...the version ticked, the model and the log not", dialog.body().has("details")
 		and dialog.body()["details"].has("version") and not dialog.body().has("model") and not dialog.body().has("log"))
-	_check("...it fits the window, Send on the screen", _fits(dialog) and dialog.get_ok_button().is_visible_in_tree())
+	_check("...it fits the window, Send on the screen", _fits(dialog) and dialog.primary_button() != null
+		and dialog.primary_button().is_visible_in_tree())
 	_check("...and says what will be sent: %s" % state["sends"],
 		str(state["sends"]).begins_with("What you wrote · the picture · the version and your system"))
 	await _shot("1_report")
@@ -233,7 +237,7 @@ func _from_the_bar() -> void:
 	var went: Dictionary = _sent[0]
 	_check("its words, what was expected, where from, and the account's token", went["kind"] == "bug"
 		and went["words"] == "The second brick floats after I undo." and went.get("expected") == "It sits back on the first."
-		and went["source"] == "app" and str(went["details"].get("from")) == "bar" and not str(went["token"]).is_empty()
+		and went["source"] == "app" and str(went["details"].get("from")) == "menu" and not str(went["token"]).is_empty()
 		and not went.has("email"))
 	var drawn: Image = Image.new()
 	var jpeg: PackedByteArray = Marshalls.base64_to_raw(str(went.get("picture", {}).get("data", "")))
@@ -249,7 +253,8 @@ func _from_the_bar() -> void:
 	state = dialog.page_state()
 	_check("sent, it says its number and where to follow it: %s / %s" % [state["said"], state["status"]],
 		state["said"] == "Thank you. Report #41 is in." and "Your reports" in str(state["status"])
-		and dialog.controls_by_name().has("report_reports") and dialog.get_ok_button().text == "Close")
+		and dialog.controls_by_name().has("report_reports") and not dialog.controls_by_name().has("feedback_send")
+		and dialog.controls_by_name().has("feedback_close"))
 	_check("...and still fits the window", _fits(dialog))
 	await _shot("3_thanks")
 	var asked: int = Outside.opened.size()
@@ -439,12 +444,13 @@ func _near(a: Rect2i, b: Rect2i, within: int) -> bool:
 		and absi(a.end.x - b.end.x) <= within and absi(a.end.y - b.end.y) <= within and b.size.x > 0
 
 
-## Its title bar and its foot inside the window, in the window's own
-## (content-scaled) units, as an embedded dialog is placed.
+## Its dialog's face, title row to foot, inside the window, in the window's
+## own (content-scaled) units.
 func _fits(dialog: FeedbackDialog) -> bool:
-	var title: int = dialog.get_theme_constant("title_height")
-	return root.get_visible_rect().grow(0.5).encloses(Rect2(dialog.position - Vector2i(0, title),
-		dialog.size + Vector2i(0, title)))
+	if dialog.dialog == null:
+		return false
+	var panel: Control = dialog.dialog.get_node(^"%Panel") as Control
+	return root.get_visible_rect().grow(0.5).encloses(panel.get_global_rect())
 
 
 ## In place of the deployment: kept, and answered as it would be.

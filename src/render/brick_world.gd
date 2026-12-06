@@ -677,6 +677,16 @@ func _looked_changed() -> void:
 
 
 func _note(event: Dictionary) -> void:
+	_note_quietly(event)
+	# Whatever shows the model looks at it again (Wake): an edit by the
+	# connector or a Together peer comes with no input of this window's.
+	if is_inside_tree():
+		Wake.all("world")
+
+
+## [method _note] but the waking, which a change of many parts does once
+## (add_bricks, remove_bricks): Wake.all wakes once a frame however often.
+func _note_quietly(event: Dictionary) -> void:
 	revision += 1
 	model_revision += 1
 	var op: String = str(event.get("op", ""))
@@ -684,10 +694,6 @@ func _note(event: Dictionary) -> void:
 		shape_revision += 1
 		if op != "move":
 			parts_revision += 1
-	# Whatever shows the model looks at it again (Wake): an edit by the
-	# connector or a Together peer comes with no input of this window's.
-	if is_inside_tree():
-		Wake.all("world")
 	if not keeps_history:
 		return
 	if event.has("id"):
@@ -944,6 +950,168 @@ func remove_brick(brick_id: int) -> bool:
 	return true
 
 
+## Bricks put down together, each as [method add_brick] puts one down and in
+## the order given: [param specs] each [part, colour, transform, as_id,
+## maker], maker null for whoever the code running names ([method
+## Builder.maker_now]). Their ids, 0 for one with no geometry. A part
+## number's lookups and its batches' keys are worked out once for all of its
+## parts, and each batch is marked to be written once (perfbulk: an undo
+## putting back a sub-assembly of 963 parts looked each up and keyed it
+## again, 29 ms of one frame).
+func add_bricks(specs: Array) -> PackedInt64Array:
+	var ids := PackedInt64Array()
+	ids.resize(specs.size())
+	# A build being revealed stops at the first batch a brick touches: put down
+	# one at a time, as ever.
+	if library == null or not _reveal_order.is_empty():
+		for n: int in specs.size():
+			var one: Array = specs[n]
+			ids[n] = add_brick(one[0], one[1], one[2], one[3], one[4])
+		return ids
+	var noting: bool = not (_ledgers.is_empty() and _at_work.is_empty())
+	## part id -> [real, by, the mesh, its info], or null where it has no
+	## geometry; and part id -> {colour -> its batches' keys}.
+	var looked: Dictionary = {}
+	var keyed: Dictionary = {}
+	var marked: Dictionary = {}
+	var any: bool = false
+	for n: int in specs.size():
+		var spec: Array = specs[n]
+		var part_id: String = spec[0]
+		var color_code: int = spec[1]
+		var seen: Variant = looked.get(part_id, false)
+		if seen is bool:
+			# As _place resolves it.
+			var real: String = library.resolve(part_id)
+			var by: Transform3D = library.moved_by(part_id)
+			var drawn_as: String = real
+			var part: Lbm.PartMesh = library.mesh_for(real)
+			if part == null and real != part_id and by == Transform3D.IDENTITY:
+				drawn_as = part_id
+				part = library.mesh_for(part_id)
+			seen = null if part == null else [real, by, part, library.parts[drawn_as]]
+			looked[part_id] = seen
+			keyed[part_id] = {}
+		if seen == null:
+			continue
+		var as_id: int = spec[3]
+		var number: int = as_id if as_id > 0 and as_id < _next_id and not _bricks.has(as_id) \
+			else _next_id
+		var at: Transform3D = spec[2]
+		var by: Transform3D = seen[1]
+		var brick := Brick.new(number, seen[0], color_code, at * by)
+		if number == _next_id:
+			_next_id += 1
+		else:
+			_out_of_order = true
+			brick.origin = _gone_origins.get(number, "")
+		_bricks[brick.id] = brick
+		brick.journal = _changed
+		_changed[brick.id] = true
+		var part: Lbm.PartMesh = seen[2]
+		var colours: Dictionary = keyed[part_id]
+		var keys: Variant = colours.get(color_code)
+		var made: bool = keys == null
+		if made:
+			var info: PartLibrary.PartInfo = seen[3]
+			var listed := PackedStringArray()
+			for surface_index: int in part.surface_count():
+				listed.append(_batch_key(info.mesh_hash, surface_index, part, color_code))
+			colours[color_code] = listed
+			keys = listed
+		var surface_index: int = 0
+		for key: String in keys:
+			var batch: Batch = _batches.get(key)
+			if batch == null:
+				batch = _create_batch(key, part, surface_index, color_code, _rubber(seen[3]))
+				_batches[key] = batch
+			batch.brick_ids.append(brick.id)
+			# Marked as _place marks it, at its first touch here: a second
+			# mark in the same frame changes nothing.
+			if not marked.has(key):
+				marked[key] = true
+				_mark_dirty(key)
+			surface_index += 1
+		# Its own keys, as _place gives each brick a list of its own.
+		_brick_batches[brick.id] = PackedStringArray(keys)
+		ids[n] = brick.id
+		any = true
+		# What add_brick does once it is down.
+		set_maker(brick.id, Builder.maker_now() if spec[4] == null else str(spec[4]))
+		if noting:
+			_ledger_note(brick.id, true)
+		_note_quietly({"op": "add", "id": brick.id, "part": brick.part_id, "colour": color_code,
+			"at": brick.transform})
+	if any and is_inside_tree():
+		Wake.all("world")
+	if specs.size() >= MANY:
+		_flush_from_frame = Engine.get_process_frames()
+		# Put back under their old numbers, they stand last: put in order at
+		# the next frame's start, by itself, unless a reader asks first. Left
+		# to the next reader, Orthanc's Ctrl-A after an undo sorted its 10,101
+		# parts in its own frame (perfbulk).
+		if _out_of_order and is_inside_tree() \
+				and not get_tree().process_frame.is_connected(_in_order):
+			get_tree().process_frame.connect(_in_order, CONNECT_ONE_SHOT)
+	return ids
+
+
+## Bricks taken off together, each as [method remove_brick] takes one off and
+## in the order given: one not in the world (or a ghost) is passed over. Each
+## batch is found in once and marked once for all its bricks going, not once
+## a brick (perfbulk). How many went.
+func remove_bricks(ids: PackedInt64Array) -> int:
+	if not _reveal_order.is_empty():
+		var taken: int = 0
+		for brick_id: int in ids:
+			if remove_brick(brick_id):
+				taken += 1
+		return taken
+	var noting: bool = not (_ledgers.is_empty() and _at_work.is_empty())
+	## batch key -> the ids leaving it, in the order they go; by first touch.
+	var leaving: Dictionary = {}
+	var gone: int = 0
+	for brick_id: int in ids:
+		if not _bricks.has(brick_id) or _ghosts.has(brick_id):
+			continue
+		if noting:
+			_ledger_note(brick_id)
+		if _in_hand.has(brick_id):
+			_hand_change(brick_id, "remove")
+		var going: Brick = _bricks[brick_id]
+		if not going.origin.is_empty():
+			_gone_origins[brick_id] = going.origin
+		if not going.maker.is_empty():
+			_made_count[going.maker] = int(_made_count[going.maker]) - 1
+		for key: String in _brick_batches.get(brick_id, PackedStringArray()):
+			var list: Variant = leaving.get(key)
+			if list == null:
+				leaving[key] = [brick_id]
+			else:
+				(list as Array).append(brick_id)
+		_brick_batches.erase(brick_id)
+		_bricks.erase(brick_id)
+		_changed[brick_id] = true
+		_spans.erase(brick_id)
+		_drawn.erase(brick_id)
+		_note_quietly({"op": "remove", "id": brick_id})
+		gone += 1
+	for key: String in leaving:
+		var batch: Batch = _batches.get(key)
+		if batch == null:
+			continue
+		for brick_id: int in leaving[key]:
+			var at: int = batch.brick_ids.find(brick_id)
+			if at >= 0:
+				batch.brick_ids.remove_at(at)
+		_mark_dirty(key)
+	if gone > 0 and is_inside_tree():
+		Wake.all("world")
+	if gone >= MANY:
+		_flush_from_frame = Engine.get_process_frames()
+	return gone
+
+
 func _unplace(brick_id: int) -> void:
 	var going: Brick = _bricks.get(brick_id)
 	if going != null and not going.origin.is_empty():
@@ -1103,6 +1271,7 @@ func clear(keep_numbers: bool = false) -> void:
 	_xray.clear()
 	_faded.clear()
 	_tinted.clear()
+	_weak.clear()
 	_stressed.clear()
 	_painted.clear()
 	_spans.clear()
@@ -1293,6 +1462,21 @@ func get_brick(brick_id: int) -> Brick:
 	if _ghosts.has(brick_id):
 		return null
 	return _bricks.get(brick_id)
+
+
+## Of [param ids] (the keys of a selection), [those standing in the world
+## (PackedInt64Array), those not (Array)], each in the order given: what
+## [method get_brick] says of each, asked in one call.
+func standing(ids: Dictionary) -> Array:
+	var here := PackedInt64Array()
+	var gone: Array = []
+	var plain: bool = _ghosts.is_empty()
+	for brick_id: int in ids:
+		if _bricks.has(brick_id) and (plain or not _ghosts.has(brick_id)):
+			here.append(brick_id)
+		else:
+			gone.append(brick_id)
+	return [here, gone]
 
 
 func bricks() -> Array:
@@ -1772,11 +1956,18 @@ func drawn_as(bricks: Dictionary) -> Array:
 	if bricks.size() * 4 > _bricks.size():
 		# Most of the model (Select all): each batch asked how many of its
 		# parts are among them, by number, rather than each part's batches
-		# looked up and counted by name.
+		# looked up and counted by name. Whether each is drawn asked here,
+		# not called for (_outlined), and its ghosts and hand only when there
+		# are any: a call a part was most of Orthanc's walk (perfbulk).
+		var plain: bool = _ghosts.is_empty() and _in_hand.is_empty()
 		for key: String in _batches:
 			var count: int = 0
 			for brick_id: int in (_batches[key] as Batch).brick_ids:
-				if bricks.has(brick_id) and _outlined(brick_id):
+				if not bricks.has(brick_id):
+					continue
+				var brick: Brick = _bricks.get(brick_id)
+				if brick != null and not brick.hidden and (plain or (not _ghosts.has(brick_id)
+						and not _in_hand.has(brick_id))):
 					count += 1
 			if count > 0:
 				counted[key] = count
@@ -1818,6 +2009,34 @@ func drawn_as(bricks: Dictionary) -> Array:
 			continue
 		partly[key] = batch.multimesh.mesh
 	if partly.is_empty():
+		return [whole, loose, bounds, triangles]
+	# Most of the model: the parts of the batches drawn in part found in those
+	# batches, not by every part selected asked for its batches. Orthanc's
+	# baseplates share a batch with plates of the model, and its Ctrl-A
+	# walked all 10,101 parts again for them (perfbulk).
+	if bricks.size() * 4 > _bricks.size():
+		var placed: Dictionary = {}  ## brick id -> where it is drawn
+		for key: String in partly:
+			var mesh: Variant = partly[key]
+			for brick_id: int in (_batches[key] as Batch).brick_ids:
+				if not bricks.has(brick_id) or not _outlined(brick_id):
+					continue
+				var at: Variant = placed.get(brick_id)
+				if at == null:
+					var brick: Brick = _bricks[brick_id]
+					at = drawn_at(brick)
+					placed[brick_id] = at
+					var info: PartLibrary.PartInfo = library.parts.get(brick.part_id)
+					if info != null:
+						var box: AABB = (at as Transform3D) * info.bounds
+						bounds = bounds.merge(box) if any else box
+						any = true
+				if mesh == null:
+					continue
+				var places: Array = loose.get(mesh, [])
+				if places.is_empty():
+					loose[mesh] = places
+				places.append(at)
 		return [whole, loose, bounds, triangles]
 	# The parts of batches drawn in part: each one's place, and its box.
 	for brick_id: int in bricks:
@@ -1978,6 +2197,13 @@ func _flush_when_due() -> void:
 	if not rebuilds_in_slices:
 		_flush()
 		return
+	# A change of many parts is written from the next frame: the frame it was
+	# made in has the change itself, and every panel told of it (perfbulk).
+	if _flush_from_frame >= Engine.get_process_frames() and is_inside_tree():
+		_rebuild_queued = true
+		if not get_tree().process_frame.is_connected(_flush_when_due):
+			get_tree().process_frame.connect(_flush_when_due, CONNECT_ONE_SHOT)
+		return
 	_rebuild_queued = false
 	if _drawing_held > 0:
 		return
@@ -1997,6 +2223,19 @@ func _flush_when_due() -> void:
 				get_tree().process_frame.connect(_flush_when_due, CONNECT_ONE_SHOT)
 			return
 	_flush()
+
+
+## The frame a change of [constant MANY] parts or more was made in
+## (add_bricks, remove_bricks, [method written_next_frame]): its batches
+## are written from the frame after.
+var _flush_from_frame: int = -1
+const MANY := 64
+
+
+## The change made in this frame written to the batches from the next: one
+## of many parts put down one at a time (Builder._put_carried, a paste).
+func written_next_frame() -> void:
+	_flush_from_frame = Engine.get_process_frames()
 
 
 ## The least each slice of a rebuild in slices is (FramePace). A big model
@@ -2232,6 +2471,8 @@ func _shown_colour(brick: Brick, color: PartLibrary.BrickColor) -> Color:
 	var shown: Color = faded(color.shown) if _faded.has(brick.id) else color.shown
 	if _tinted.has(brick.id):
 		shown = Color(shown.lerp(_tinted[brick.id], TINTING), shown.a)
+	elif _weak.has(brick.id):
+		shown = Color(shown.lerp(_weak[brick.id], WEAKENING), shown.a)
 	return shown
 
 
@@ -2699,7 +2940,9 @@ func rotate_model(quarter_turns: int, keep: Dictionary = {}) -> Array:
 
 const SEE_THROUGH := preload("res://src/render/see_through.gdshader")
 
-## The cut variant of each plastic shader, by the one it replaces.
+## The cut variant of each plastic shader, by the one it replaces. Opaque
+## one-sided and two-sided plastic share one, told apart by its cut_cap
+## (_cut_into): one program less for a browser to link at the first cut.
 static var _to_cut: Dictionary = {}
 
 var _cut_on: bool = false
@@ -2725,13 +2968,12 @@ static func _cut_variants() -> void:
 		return
 	_to_cut = {
 		SHADERS["opaque"]: preload("res://src/render/plastic_cut.gdshader"),
-		SHADERS["opaque_two_sided"]: preload("res://src/render/plastic_two_sided_cut.gdshader"),
+		SHADERS["opaque_two_sided"]: preload("res://src/render/plastic_cut.gdshader"),
 		SHADERS["trans"]: preload("res://src/render/plastic_trans_cut.gdshader"),
 		SHADERS["trans_two_sided"]:
 			preload("res://src/render/plastic_trans_two_sided_cut.gdshader"),
 		PartPrints.PRINT_SHADERS[false]: preload("res://src/render/plastic_print_cut.gdshader"),
-		PartPrints.PRINT_SHADERS[true]:
-			preload("res://src/render/plastic_print_two_sided_cut.gdshader"),
+		PartPrints.PRINT_SHADERS[true]: preload("res://src/render/plastic_print_cut.gdshader"),
 	}
 
 
@@ -2990,6 +3232,8 @@ func _write_through(batch: Batch, bricks: Array, surface_color: int) -> void:
 		var cutting: Shader = _to_cut.get(material.shader)
 		if cutting != null:
 			material.shader = cutting
+		# A back face is the cut's face only where the part has an outside.
+		material.set_shader_parameter("cut_cap", not batch.two_sided)
 		_cut_into(material)
 		batch.through.material_override = material
 		batch.instance.add_child(batch.through)
@@ -3205,6 +3449,40 @@ func set_tinted(ids: Dictionary) -> void:
 
 func tinted_ids() -> Dictionary:
 	return _tinted
+
+
+## View, Weak joints (docs/NEXTGEN.md, "Alive": a stability view that shows
+## weak joints as you build, not after): the parts on a joint that is weak
+## right now, id -> Color, drawn a little towards it, so the model keeps its
+## own colours and the weak places read as warm. Under every other view's
+## colour: Check stability's tint and Stud directions' paint draw over it,
+## and View, Stress over all. For the picture only, as x-ray's ghosts are.
+## Set after each weighing (Main._tint_weak), never on a frame of its own;
+## only the batches of the parts whose tint changed are written again.
+var _weak: Dictionary = {}
+const WEAKENING := 0.38
+
+
+func set_weak(ids: Dictionary) -> void:
+	var keys: Dictionary = {}
+	for brick_id: int in _weak:
+		if not ids.has(brick_id) or ids[brick_id] != _weak[brick_id]:
+			for key: String in _brick_batches.get(brick_id, NO_KEYS):
+				keys[key] = true
+	for brick_id: int in ids:
+		if not _weak.has(brick_id):
+			for key: String in _brick_batches.get(brick_id, NO_KEYS):
+				keys[key] = true
+	_weak = ids.duplicate()
+	for key: String in keys:
+		var batch: Batch = _batches.get(key)
+		if batch != null:
+			_touching(batch)
+			_mark_dirty(key)
+
+
+func weak_ids() -> Dictionary:
+	return _weak
 
 
 ## View, Stud directions (StudMap, APP_UX5 seeing2): bricks drawn wholly in

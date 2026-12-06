@@ -23,7 +23,7 @@
      "n": "1"
     },
     {
-     "at": "_shell.toolbar",
+     "at": "_frame.rail",
      "n": "2",
      "side": "right"
     },
@@ -32,8 +32,9 @@
      "n": "3"
     },
     {
-     "at": "_bin.colours",
-     "n": "4"
+     "at": "_frame.selection_bar",
+     "n": "4",
+     "side": "right"
     },
     {
      "at": "_gizmo",
@@ -41,7 +42,7 @@
      "side": "right"
     },
     {
-     "at": "_hint",
+     "at": "_frame.view_tools",
      "n": "6"
     },
     {
@@ -54,10 +55,14 @@
      "n": "8"
     }
    ],
-   "alt": "The Brickworks window with a part of the red car selected, eight parts outlined and numbered: the menus, the toolbar, the parts bin, the colours, the view cube, the key strip, Properties down the right, and the status bar.",
-   "caption": "The window: 1 menus, 2 toolbar, 3 parts bin, 4 colours, 5 view cube, 6 key strip, 7 Properties, 8 status bar.",
+   "alt": "The Brickworks window with a part of the red car selected, eight parts outlined and numbered: the top bar, the tool rail, the parts, the selection's bar, the view cube, the tools at the model's foot, Properties and the colours down the right, and the status bar.",
+   "caption": "The window: 1 top bar, 2 tools, 3 parts, 4 the selection's bar, 5 view cube, 6 view tools and ?, 7 Properties and colours, 8 status bar.",
    "features": [
     "ui:menus and toolbar",
+    "ui:the studio frame",
+    "ui:the model as a tab",
+    "ui:the selection's floating bar",
+    "ui:columns sized by a drag",
     "ui:parts bin",
     "ui:properties panel",
     "ui:status bar",
@@ -75,12 +80,29 @@
    ],
    "crop": "@opened",
    "pad": 0,
-   "alt": "Settings: Invert zoom direction, Navigate like Studio, Keys like Brickworks and Graphics, Interface size 100% and Language, Reduce motion and Say when a long job is done, New models start on, Assistant (AI) with AI: Claude…, and the version and Updates at the foot.",
+   "alt": "Settings: Invert zoom direction, Navigate like Studio, Keys like Brickworks and Graphics, Interface size 100% and Language, Reduce motion, Say when a long job is done and Sound and touch: on…, New models start on, Assistant (AI) with AI: Claude…, and the version and Updates at the foot.",
    "caption": "Tools › Settings… (,) in the desktop app; a browser has no Graphics or Updates.",
    "features": [
     "ui:navigation presets",
     "ui:interface languages",
     "ui:a long job says when it is done"
+   ]
+  },
+  {
+   "id": "panels-sound",
+   "source": "app",
+   "setup": [
+    {
+     "run": "sound_settings",
+     "after": 40
+    }
+   ],
+   "crop": "@opened",
+   "pad": 0,
+   "alt": "Settings: Sound and touch: Sound on, Volume at 30%, then What you hear with six switches on: Parts snapping on, Lifting a part, A spot that is taken, Steps of a turn or a hinge, Undo and redo, Saving and a step done.",
+   "caption": "Settings › Sound and touch: on…, or Sound and touch… in Find a command. A phone adds Buzz as you build.",
+   "features": [
+    "ui:sound and touch"
    ]
   },
   {

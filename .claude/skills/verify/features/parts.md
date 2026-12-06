@@ -3,10 +3,28 @@
 Finding one of 28,000 parts by the words a builder would type, and getting its
 geometry in front of them.
 
-<!-- covers: lib:part search, ui:parts bin, ui:palette, lib:mesh fetch, cli:fetchparts browser flow, ui:recent and favourite parts, ui:techniques in the bin, ui:new parts in the bin, cli:binrow probe, ui:rare colours in the bin, cli:rarity probe, ui:find a part from a photo, cli:dialog look probe, cli:picker folder probe, ui:the app's dialogs and menus, ui:where a chooser opens, cli:contrast probe, ui:buttons seen and read, lib:the web's catalogue as columns -->
+<!-- covers: lib:part search, ui:parts bin, ui:parts browser, cli:partsdock probe, ui:palette, lib:mesh fetch, cli:fetchparts browser flow, ui:recent and favourite parts, ui:techniques in the bin, ui:new parts in the bin, cli:binrow probe, ui:rare colours in the bin, cli:rarity probe, ui:find a part from a photo, cli:dialog look probe, cli:picker folder probe, ui:the app's dialogs and menus, ui:where a chooser opens, cli:contrast probe, ui:buttons seen and read, lib:the web's catalogue as columns -->
 
 ## Sub-features
 
+- `parts browser` (`src/ui/parts_dock.gd`, `PartsDock`; its theme
+  `src/ui/parts_dock_look.gd`; partsdock 2026-12-06): the next studio's left
+  dock and the phone's Parts sheet, made by `Main.parts_dock()` and wired to
+  the bin's very handlers (`_on_part_chosen`, `_on_part_drag_moved`,
+  `_on_part_dropped`, `_on_color_chosen`), so a drag or a click puts down the
+  bytes the bin's would. Search first (`PartLibrary.search` through
+  `PartsBin._searched`, on a worker where there are threads; Enter takes the
+  first, the arrows walk the tiles), a colour named in it ("red 2x4") drawn
+  and taken; places All, Recent, Favourites and Fits, never reordered by
+  use; the kinds in a strip, the everyday first, More for every one; a
+  virtualised grid (a screenful of pooled `PartsDock.Cell`s over 28,000
+  parts) or a list; prints and stickered versions folded under their part,
+  the count at its corner (`toggle_versions`); the colour for new parts a
+  swatch in the header (`colours_wanted` for the inspector's grid). Styled
+  by roles alone (Dock, DockHeader, Field, Chip, CardButton, ListRow,
+  CountBadge...): themecore's theme once it lands, a stand-in from the same
+  tokens until then. Its commands for the registry: `PartsDock.COMMANDS`,
+  `run_command` (Search parts, Favourite, Show variants).
 - `a part made while the library is read` (`src/parts/part_library.gd`,
   `PartLibrary.begin_reading`, `bind`, `here`; libread 2026-11-28): every
   worker that reads the library reads a version of it, its own object
@@ -868,6 +886,9 @@ Runtime:
 godot --headless --path . --script src/dev/search_probe.gd          # what it returns; names as LDraw writes them (Théoden, 90°)
 godot --headless --path . --script src/dev/search_probe.gd -- --catalogue=PATH  # a corrected catalogue, before it is swapped in
 godot --path . --resolution 1400x900 --script src/dev/handbuild_probe.gd  # Recent, Favourites, 3023
+tools/probe.sh partsdock_probe --search        # the parts browser: 30 queries' first results p95 under 50 ms; 20 builder queries' part in the first row; "red 2x4"; 3001's prints fold and open; Favourites; Slope; a pool of tiles, not 28,000
+PROBE_SIZE=1280x720 tools/probe.sh partsdock_probe --pictures=DIR --place  # mounted where the parts column is: dark, light, a search, versions, a list; 60 rows scrolled with pictures under 16.7 ms; 3001 dragged and clicked from the dock and from the bin, Save's bytes the same
+PROBE_SIZE=390x844 tools/probe.sh partsdock_probe --pictures=DIR --phone  # as the phone's Parts sheet
 godot --path . --resolution 1280x860 --script src/dev/bin_techniques_probe.gd  # Techniques: window in a wall onto a wall, three more; shots/bin_techniques/
 tools/probe.sh palettes_probe                  # Palettes: Castle made by New palette and Add, 12 parts in their colours and Gatepost whole; in the file and in the app started again; another model opens it in 2 presses, a part in hand in its colour, Gatepost put down whole as one assembly, one undo; Favourites unchanged; two windows' changes merged; a later build's entries and words kept, a damaged file kept beside it; Techniques/Palettes never list a search's tiles; shots/palettes/ (PROBE_SIZE=1400x900 too)
 godot --headless --path . --script src/dev/technique_search_probe.gd  # 18 queries, each's construction in the first three rows; titles as words

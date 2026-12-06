@@ -67,16 +67,16 @@ func _run() -> void:
 	await _frames(2)
 	_check("the first press says the photo goes to Brickognize, a third party",
 		_bin._telling != null and _bin._telling.visible
-		and _bin._telling.dialog_text.contains("Brickognize")
-		and _bin._telling.dialog_text.contains("third party"))
+		and _bin._telling.message.contains("Brickognize")
+		and _bin._telling.message.contains("third party"))
 	_check("...and nothing is sent", _bin._brickognize._http == null)
-	_bin._telling.get_cancel_button().pressed.emit()
+	_bin._telling.secondary_button().pressed.emit()
 	await _frames(2)
 	_check("cancelled, nothing is asked for and nothing sent", not _picker_open()
 		and _bin._brickognize._http == null and not bool(ShellPrefs.value("photo_told")))
 	camera.pressed.emit()
 	await _frames(2)
-	_bin._telling.get_ok_button().pressed.emit()
+	_bin._telling.primary_button().pressed.emit()
 	await _frames(2)
 	_check("\"Choose a photo\" opens the picker, and still nothing is sent",
 		_picker_open() and _bin._brickognize._http == null)
@@ -84,7 +84,7 @@ func _run() -> void:
 	camera.pressed.emit()
 	await _frames(2)
 	_check("told once, the next press opens the picker at once",
-		_picker_open() and not _bin._telling.visible)
+		_picker_open() and _bin._telling == null)
 	_bin._picker._dialog.hide()
 
 	if _server.listen(STUB, "127.0.0.1") != OK:

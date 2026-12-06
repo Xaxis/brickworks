@@ -703,6 +703,28 @@ picture the assistant is shown.
   to `cmp` against a checkout before: identical to rel-m87 on Forward+, and
   on Compatibility through zink (the env is in the probe's header; under
   Xvfb without it, Compatibility draws on llvmpipe, in software).
+- `every look drawn before it is needed` (`src/render/look_warm.gd`,
+  `LookWarm`, made by `Main._warm_first_pick`, web only, not in a probe).
+  WebGL keeps no program binaries, so each look linked its programs in the
+  frame it was first drawn, every visit: the first turn 5 (the pivot's
+  cross), the first selection or hover 8 (the outline's mask and passes).
+  Once the bin is usable the ghost and the joint marks are drawn at once,
+  then each look in `LookWarm.LOOKS` (outline, pivot, a grab's ghost, every
+  plastic a batch can have, the cut and see-through ones) at no size where
+  the camera looks, one a frame, only after 600 ms untouched and once the
+  card has done the last (`GpuFence.finished`), and all again whenever
+  FrameBudget's cuts change (a cut shadow or glow is a new program for every
+  look). The page reads `brickworksState.looks_warm` (`warmed`, `of`,
+  `took_ms`, `again`). Where the browser offers KHR_parallel_shader_compile
+  the shell turns it on for the engine's context and answers Godot's
+  compile-status question at once, so both shaders and the link go to the
+  browser's compile threads together (`window.brickworksParallelCompile`).
+  `tests/test_look_warm.py` holds `LOOKS` and `NOT_WARMED` to every shader
+  and every script under src/ that makes a material: a new one in neither
+  fails the suite. Checked in a browser by
+  `bench/results/perfshader-2026-12-06/shader_pair.mjs`: every program the
+  page links logged by act, two builds at the same moment; after the
+  warm-up the first orbit, hover, click, place, grab and Select all link 0.
 - `toolbar`: the file (Save, Open, Export), what to make of it (Parts list,
   Mosaic), Help — and Clear at the far end, which asks first, because it takes
   the undo history with it. It wraps onto a second line where it does not fit
@@ -729,7 +751,9 @@ picture the assistant is shown.
   the near side, drawn by its batch as ever, with the plain shader and its
   early depth test; wholly past the plane, not drawn; across it, by the
   batch's own second MultiMesh (`Batch.through`) with a `_cut` variant of its
-  shader (`plastic_cut.gdshader` and five others) that is handed the plane.
+  shader (`plastic_cut.gdshader` and three others: one-sided and two-sided
+  opaque plastic share one, told apart by its `cut_cap` uniform, perfshader)
+  that is handed the plane.
   The shader that cuts must discard, which loses the early depth test: when
   every part was drawn with it, a close view of Orthanc cut through the middle
   took minutes a frame in a software browser. Each batch is written nearest
@@ -745,7 +769,7 @@ picture the assistant is shown.
   model tree heard the world's every redraw and counted every part again at
   each, and twice a second besides. It counts once a change now
   (`Inventory.pieces_of_model`, `Outliner._refresh`). The variants discard what is past the plane and draw the back
-  faces as the cut face (`PLASTIC_CAP` in `plastic_body.gdshaderinc`: flat,
+  faces as the cut face (`cut_cap` in `plastic_body.gdshaderinc`: flat,
   square to the plane, hatched in the part's colour) — LDraw's surfaces are
   closed, so a back face seen past the plane is exactly where the plane is
   inside plastic. The pointer goes where the eye does: `BrickLattice.cut`

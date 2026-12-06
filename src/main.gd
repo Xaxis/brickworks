@@ -13,6 +13,10 @@ const SAMPLE_MODEL := "res://models/car.ldr"
 @onready var _camera: CadCamera = $CadCamera
 @onready var _world: BrickWorld = $BrickWorld
 @onready var _builder: Builder = $Builder
+## The window's documents and its tabs onto them (src/parts/document_manager.gd):
+## its one model, [member _world], [member _builder] and [member _store], held as
+## one document from the start. What reads the model from outside reads it there.
+var _docs: DocumentManager
 @onready var _status: Label = $HUD/Status
 @onready var _title: Label = $HUD/Title
 
@@ -49,8 +53,28 @@ var _stack: PanelStack
 ## The right-hand column's: the model tree over the properties.
 var _side: PanelStack
 ## Where the columns take turns, the selection's place, turn and colour under
-## the parts bin as well (Inspector.compact). Null on a phone or a tablet.
+## the parts bin as well (Inspector.compact). Null on a phone or a tablet,
+## and under the studio's frame, whose parts column is the parts alone.
 var _bin_props: Inspector
+## The studio's frame in Full on a desktop's width (src/ui/studio/
+## studio_frame.gd): the tool rail, the selection's bar, the view's tools,
+## the notes over the model. Null on a phone, whose frame is PhoneShell.
+const StudioFrameScript := preload("res://src/ui/studio/studio_frame.gd")
+var _frame: Node = null
+## A phone's bar beside the selection (src/ui/studio/selection_bar.gd), the
+## frame's own on a desktop; null on a desktop.
+const SelectionBarScript := preload("res://src/ui/studio/selection_bar.gd")
+const SelectionCardScript := preload("res://src/ui/studio/selection_card.gd")
+## Under the frame, what is selected, down the right (_mount_selection_card).
+var _selection_card: ScrollContainer = null
+const CommandsAdapterScript := preload("res://src/ui/studio/commands_adapter.gd")
+var _phone_selection_bar: Control = null
+## The properties' column opened by a selection, not by the person: folded
+## again as the selection empties (_inspector_follows).
+var _props_for_selection: bool = false
+## The left column's mount for the parts browser (PartsDock, partsdock) on a
+## desktop's width: the frame puts parts_dock() in it, over the bin's column.
+var _parts_slot: Control = null
 ## The strip along the top of the model for what is said about it for a
 ## while: the sub-assembly being edited, the offer to seat old parts.
 var _notices: PanelContainer
@@ -66,6 +90,8 @@ var _store: ModelStore
 var _floor: FloorLayer
 var _bar: ModelBar
 var _bin: PartsBin
+## The parts browser, once asked for (parts_dock).
+var _parts_dock: Control
 ## The assistant's panel (a Later class), made with the connector the first
 ## time either is asked for (_make_chat): at the start only when the
 ## assistant is shown. Its dock is always there, holding [member _chat_seat].
@@ -126,11 +152,11 @@ var _together: Node:
 			_make_together()
 		return _together_made
 var _together_made: Node = null
-var _together_dialog: AcceptDialog
+var _together_dialog: Control
 ## Comments pinned to parts (src/assembly/pinned_comments.gd): drawn on the
 ## model, and File, Comments….
 var _pins_view: PinsView
-var _pins_dialog: AcceptDialog
+var _pins_dialog: Control
 ## A Build together link's secret from the page's address (?together=).
 var _together_wanted: String = ""
 ## Whether the session this tab was in before a reload has been gone back to.
@@ -587,6 +613,8 @@ var _hint: ControlsHint
 var _picker: PickImage
 var _mosaic_source: Image
 var _playback: BuildPlayback
+## Building heard and felt (FeelAudio): Settings, Sound and touch.
+var _feel_audio: FeelAudio
 var _outline: SelectionOutline
 var _gizmo: ViewCube
 var _turning: PivotMark
@@ -629,18 +657,19 @@ var _update_offer: UpdateOffer
 ## Made at the start on the desktop only (Later): the web has none.
 var _updater: Node
 var _update_notice: Control
-var _update_dialog: ConfirmationDialog
+var _update_dialog: Node
 ## Once, where this browser may clear the person's models (StorageKeep).
 var _storage_offer: StorageOffer
 ## The person's models kept with their account too, signed in on the web.
 var _cloud: CloudModels
-var _saved_models: AcceptDialog:
+var _saved_models: Node:
 	get:
 		if _saved_models_made == null and _built:
 			_make_saved_models()
 		return _saved_models_made
 ## The SavedModelsDialog if it has been made, else null (_make_saved_models).
-var _saved_models_made: AcceptDialog = null
+## A Node here: its script is loaded only when first asked for (Later).
+var _saved_models_made: Node = null
 var _full_offer: AccountFullOffer
 ## The working model could not be opened at start-up: where it is kept.
 var _restore_notice: RestoreNotice
@@ -656,6 +685,9 @@ var _prompt_notice: RestoreNotice
 var _challenge_line: Control
 ## A probe's own day for the line ("2026-11-23"), else today in UTC.
 var challenge_today_for_probe: String = ""
+## The challenge's line standing over the model (ChallengeLine.stands): off
+## in the app, said once as a note; a probe of the line itself turns it on.
+var challenge_line_stands: bool = false
 ## Something went wrong in the app's own scripts, said above the model with
 ## Report this while the beta is open (bugreport, _on_script_error); made
 ## the first time.
@@ -1130,6 +1162,9 @@ func _tell_page_now() -> void:
 		# The rows of the app's menu while it is open (ModelBar.mark), for
 		# tools/web/app_menu_flow.mjs: [] while it is shut.
 		"app_menu": _open_rows(_bar.mark.get_popup()) if _bar != null and _bar.mark != null else [],
+		# Help's rows while it is open: in a browser under the studio's frame
+		# the app's own menu's rows are its (Shell.menu_rows, app_menu_flow).
+		"help_menu": _open_rows(_shell.menu_popup("Help")) if _shell != null and _shell.menu_popup("Help") != null else [],
 		# Find a command, open or not, what is typed and its rows
 		# (tools/web/palette_flow.mjs).
 		"palette": _shell._palette.page_state() if _shell != null and _shell._palette != null else {},
@@ -1154,8 +1189,9 @@ func _tell_page_now() -> void:
 		# ...and its colour, as the note under the palette names it
 		# (tools/web/cad_task_flow.mjs reads which swatch a click took).
 		"colour": _builder.held_color,
-		# ...and the parts the bin lists first, as its tiles read.
-		"found": _bin.first_found() if _bin != null else [],
+		# ...and the parts the search in sight lists first, as its tiles read
+		# (the parts browser's under the studio's frame: parts_finder).
+		"found": parts_finder().call(&"first_found") if _bin != null else [],
 		# ...and the names on those tiles (tools/web/bin_tiles_flow.mjs).
 		"tile_names": _bin.tile_names() if _bin != null else [],
 		# ...and which set's parts they are (/app?parts=, sets364).
@@ -1211,6 +1247,8 @@ func _tell_page_now() -> void:
 		# What a frame draws and costs (FrameBudget): the cuts made on a
 		# slow device, the frames timed and each judgment.
 		"look": _budget.page_state() if _budget != null else {},
+		# ...and the looks drawn ahead of their first use (LookWarm).
+		"looks_warm": _looks_warm.page_state() if _looks_warm != null else {},
 		"busy": _busy_frames,
 		# Whether Render's renderer was made ready while the window sat idle
 		# (RenderDialog._warm_when_idle), for tools/web/render_open_check.mjs,
@@ -1433,23 +1471,29 @@ func controls_layer() -> StringName:
 	return _layer
 
 
-## The commands whose keys Simple keeps: the file's, undo and redo, the
-## selected part's own (Delete, copy, paste, Duplicate), the part in hand's
-## turn, Fit, and the app's, and finding a part ("/") or a colour (Shift+C),
-## which open Simple's own sheets of every part and every colour
-## (simplemore). The rest open or change Full's panels hidden behind Simple,
-## or act where nobody can see: Shift+C opened the parts column, "/" put the
-## keys in its hidden search (simplereview F2).
-const SIMPLE_KEEPS: Array[String] = ["new", "open", "save", "save_as", "quit", "undo", "redo",
-	"copy", "paste", "duplicate", "delete", "rotate_held", "fit_model", "fit", "full_screen",
-	"settings", "keys", "search", "find_colour", "brickify", "ask_claude"]
+## The commands whose keys Simple keeps: the registry's Simple flag
+## (Commands.SIMPLE, simpleshell), the one list its controls run too. The
+## file's, undo and redo, the selected part's own (Delete, copy, paste,
+## Duplicate), the part in hand's turn, Fit, and the app's, and finding a
+## part ("/", Commands.SIMPLE_KEYS) or a colour (Shift+C), which open
+## Simple's own sheets of every part and every colour (simplemore). The rest
+## open or change Full's panels hidden behind Simple, or act where nobody can
+## see: Shift+C opened the parts column, "/" put the keys in its hidden
+## search (simplereview F2).
+const SIMPLE_KEEPS: Array[String] = Commands.SIMPLE
+
+
+## Whether Simple keeps the key of [param command] (a command, or a key of
+## Keymap's that is none).
+static func _simple_has(command: String) -> bool:
+	return command in Commands.SIMPLE or command in Commands.SIMPLE_KEYS
 
 
 ## Whether Simple keeps [param key] ([param command] its command, or none):
 ## a command it keeps, or the view's keys and Escape, and undo by Ctrl+Z.
 func _simple_keeps(key: InputEventKey, command: String) -> bool:
 	if not command.is_empty():
-		return command in SIMPLE_KEEPS
+		return _simple_has(command)
 	if key.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_ESCAPE] or _zoom_key(key) != 0:
 		return true
 	return key.keycode in [KEY_Z, KEY_Y] and (key.ctrl_pressed or key.meta_pressed)
@@ -1549,6 +1593,8 @@ func use_controls(layer: StringName) -> bool:
 			_timeline_back(steps)
 	_show_notices()
 	_hover_again()
+	# View, Weak joints as the layer has it: off in Simple out of the box.
+	_tint_weak(weighed_if_current())
 	# Share open across the change: its controls are the new layer's.
 	if _share_panel_made != null:
 		_share_panel_made.call("follow_layer")
@@ -1829,6 +1875,11 @@ func _page_controls() -> Dictionary:
 		named.merge(_studio_start.call("controls_by_name"))
 	if _bin != null:
 		named.merge(_bin.controls_by_name())
+	# The parts' search a person sees, over the bin's names where the studio's
+	# frame holds the browser: the bin's are out of sight, and a hidden control
+	# is not told (_page_places), so "part search" was not there at all.
+	if _parts_dock != null and parts_finder() == _parts_dock:
+		named.merge(_parts_dock.controls_by_name(), true)
 	if _first_acts != null:
 		named.merge(_first_acts.controls_by_name())
 	if _elements_made != null:
@@ -1871,6 +1922,11 @@ func _page_controls() -> Dictionary:
 		named.merge(_brickify.controls_by_name())
 	if _shell != null:
 		named.merge(_shell.status.working.controls_by_name())
+	# The studio's frame over the old toolbar's names (studioshell).
+	if _frame != null:
+		named.merge(_frame.controls_by_name(), true)
+	if _selection_card != null:
+		named.merge(_selection_card.controls_by_name(), true)
 	if _split != null:
 		named.merge(_split.controls_by_name())
 	if _phone != null:
@@ -1930,6 +1986,9 @@ func _page_controls() -> Dictionary:
 	# The view cube's arrows and buttons, and below its visible faces.
 	if _gizmo != null:
 		named.merge(_gizmo.controls_by_name())
+	# The ring while it is drawn: a finger held on a part opens it.
+	if radial_up():
+		named.merge(_radial.call("controls_by_name"), true)
 	# And the two rails, which on a phone are the only way to either panel:
 	# the toolbar once ran wider than a phone and took the assistant's off
 	# the page.
@@ -1967,7 +2026,7 @@ func _page_places(named: Dictionary, to_window: Transform2D, per_css: float) -> 
 			continue
 		# A dialog's button is placed in the dialog, which is placed in the
 		# window (New's question: tools/web/progress_check.mjs).
-		var rect: Rect2 = control.get_global_rect()
+		var rect: Rect2 = drawn_rect(control)
 		var holder: Viewport = control.get_viewport()
 		if holder is Window and holder != get_window():
 			rect.position += Vector2((holder as Window).position)
@@ -2012,6 +2071,28 @@ var _told_places: Dictionary = {}
 var _places_unsettled: bool = false
 var _places_settling: int = 0
 const PLACES_SETTLING := 3
+
+
+## Where [param control] is drawn in its window: its global rect, through
+## the transform of the layer it is on. A question drawn by the point on a
+## phone's browser (BwTheme.surface_scale) is on a layer scaled 1.9 times,
+## and its rect alone put Save as's Save 183 units above where it was drawn,
+## so a flow's tap pressed nothing (dialogs_flow at 390, questions).
+## Only theirs: the HUD's layer is placed in the window by the transform a
+## caller already applies (to_window), and read twice it put the phone's
+## Menu past the screen's edge (dialogs_flow at 390, questions).
+static func drawn_rect(control: Control) -> Rect2:
+	var rect: Rect2 = control.get_global_rect()
+	return floating_transform(control) * rect
+
+
+## The scale a floating surface (BwDialog, BwToast) draws [param control]
+## at, as a transform: identity for everything else.
+static func floating_transform(control: Control) -> Transform2D:
+	var layer: CanvasLayer = control.get_canvas_layer_node()
+	if layer is BwDialog or layer is BwToast:
+		return layer.transform
+	return Transform2D.IDENTITY
 
 
 ## What [param control] is in that clips what it holds (a list that
@@ -2277,6 +2358,17 @@ func model_cover(across: int = 12, down: int = 8) -> Dictionary:
 		rect.end = Vector2(_split.picture_rect().end.x, rect.end.y)
 	var covered: Array = []
 	var fit: Control = _phone.controls_by_name().get("phone_fit") if _phone != null else null
+	# The studio's tools float over the model where the hand is (docs/NEXTGEN.md
+	# 2): the rail, the view's and the making tools at its foot, the bar beside
+	# the selection and a note. They are the frame's, not panels over it.
+	var floating: Array[Control] = []
+	if _frame != null:
+		for named: String in ["rail", "view_tools", "make_tools", "selection_bar", "toast"]:
+			var tool: Control = _frame.get(named) as Control
+			if tool != null and tool.is_visible_in_tree():
+				floating.append(tool)
+	if _phone_selection_bar != null and _phone_selection_bar.is_visible_in_tree():
+		floating.append(_phone_selection_bar)
 	# Where the interface is drawn, found once: every canvas layer, the
 	# topmost first, and any control drawn straight onto the window.
 	var canvases: Array[Node] = []
@@ -2291,6 +2383,8 @@ func model_cover(across: int = 12, down: int = 8) -> Dictionary:
 			if _split != null and _split.header_has(at):
 				continue
 			if fit != null and fit.is_visible_in_tree() and fit.get_global_rect().has_point(at):
+				continue
+			if floating.any(func(tool: Control) -> bool: return tool.get_global_rect().has_point(at)):
 				continue
 			var by: String = _covering(at, canvases)
 			if not by.is_empty():
@@ -2470,6 +2564,10 @@ func _ready() -> void:
 		set_process(false)
 		get_tree().quit()
 		return
+	_docs = DocumentManager.new()
+	_docs.name = "Documents"
+	add_child(_docs)
+	_docs.hold(_world, _builder)
 	if not OS.has_feature("web"):
 		get_window().title = "Brickworks %s" % BuildInfo.version()
 	# The last log lines, for Help, Send feedback… to offer (RecentLog).
@@ -2755,6 +2853,7 @@ func _ready() -> void:
 	# The first part picked finds its ghost's and its marks' shaders made.
 	if OS.has_feature("web") and _renders_when_idle:
 		_warm_first_pick()
+	_warm_panels()
 	# The window is up and the model back: a copy just updated says so to the
 	# helper waiting on it, and the day's check is made (Updater).
 	if _updater != null:
@@ -3907,6 +4006,7 @@ func _make_challenge_line() -> void:
 	_challenge_line.set("open_share", _share_wanted)
 	_challenge_line.set("prompt_notice", _prompt_notice)
 	_challenge_line.set("today_for_probe", challenge_today_for_probe)
+	_challenge_line.set("stands", challenge_line_stands)
 	if _phone != null:
 		_challenge_line.set("for_a_finger", _for_a_finger)
 	_challenge_line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -3989,10 +4089,17 @@ func _enter_view() -> void:
 	_bar.visiting = true
 	# The status bar too: what it holds is the builder's (the tool's hint,
 	# the snap, the selection), and the viewer says its own things.
+	# The viewer never asks to seat parts: it changes nothing of the model.
+	if _seat_offer != null:
+		_seat_offer.asks = false
+		_seat_offer.dismiss()
 	for hidden: Control in [_shell.toolbar, _shell.inspector, _shell.outliner,
-			_shell.banner, _bin_dock, _props_dock, _chat_dock, _tools, _seat_offer]:
+			_shell.banner, _bin_dock, _props_dock, _chat_dock, _tools]:
 		if hidden != null:
 			hidden.visible = false
+	# The studio's frame, mounted before this: its rail and tool bars too.
+	if _frame != null:
+		_frame.set("viewing", true)
 	# ...but not what the app is busy with (Working): the timeline of a big
 	# model takes a while to work out here too.
 	_shell.status.only_the_work()
@@ -4275,9 +4382,9 @@ func _say_selected(count: int, whole: String) -> void:
 		if not whole.is_empty() and _builder.at_a_step() and _verbs != null \
 			and _verbs.assemblies != null else 0
 	if count == 0:
-		_bar.say("")
+		_bar.say_fact("")
 	elif of_all > count:
-		_bar.say("%s selected, %d of its %d parts on at this step — double-click edits inside a sub-assembly"
+		_bar.say_hint("%s selected, %d of its %d parts on at this step — double-click edits inside a sub-assembly"
 			% [Assemblies.label(whole), count, of_all])
 	elif not whole.is_empty():
 		# A click took a sub-assembly whole: which, and the way to one
@@ -4287,11 +4394,15 @@ func _say_selected(count: int, whole: String) -> void:
 		# selected — … C paints" at a set's fifth step, its house taken
 		# whole, said neither, and a colour then painted 149 parts
 		# (appwalk).
-		_bar.say("%s selected, %d parts — double-click edits inside a sub-assembly"
+		_bar.say_hint("%s selected, %d parts — double-click edits inside a sub-assembly"
 			% [Assemblies.label(whole), count])
 	else:
-		_bar.say(Keymap.filled("%d selected — {copy|copies}, {lift|moves}, {rotate_held|turns}, {paint|paints}, {delete|removes}")
-			% count)
+		# A fact, no news: the line along the foot shows the count, and the
+		# keys are the ? sheet's and the tooltips'. A toast at every click
+		# said "1 selected — Ctrl-C copies, X moves, R turns, C paints,
+		# Delete removes" over the model (owner 12-06: panels and notices
+		# "inconsistent and ugly"; step 6 of docs/APP_DESIGN_SYSTEM.md).
+		_bar.say_fact("%d selected" % count)
 
 
 ## The longest a frame took, ms (Performance.TIME_PROCESS, the most of the
@@ -5943,7 +6054,7 @@ func _first_add() -> void:
 	else:
 		if _bin_dock != null and not _bin_dock.is_open():
 			_bin_dock.set_open(true)
-		_bin.focus_search()
+		parts_finder().call(&"focus_search")
 	_bar.say("Pick a part, then where it goes on the model")
 
 
@@ -7547,6 +7658,7 @@ func _build_ui() -> void:
 	_library.fetch_failed.connect(_on_part_failed)
 
 	_store = ModelStore.new()
+	_docs.active().doc.store = _store
 	# A run driven from the command line is not somebody's session, so it
 	# leaves their working model alone. Set before anything opens, or the
 	# open's own autosave gets in first. A session over MCP is somebody's:
@@ -7770,35 +7882,21 @@ func _build_ui() -> void:
 	# The eyedropper changes what is held, so the bin and the palette have
 	# to follow — a swatch that still shows red after picking up a blue
 	# brick is a swatch that is lying.
+	# The parts dock follows the builder's part and colour itself.
 	_builder.picked.connect(func(part_id: String, color_code: int) -> void:
 		_bin.show_held(part_id, color_code)
 		_refresh_preview()
 		_bar.say("picked %s" % _part_said(part_id)))
 
 	_bin.part_chosen.connect(_on_part_chosen)
-	_bin.chose_by_keyboard.connect(func() -> void:
-		_aim_by_keys = true
-		_refresh_preview())
+	_bin.chose_by_keyboard.connect(_on_part_chosen_by_keys)
 	_bin.construction_chosen.connect(func(parts: Array, what: String) -> void:
 		_verbs.hold(parts, what))
 	_bin.own_assembly_chosen.connect(_hold_own_assembly)
 	_bin.color_chosen.connect(_on_color_chosen)
 	_bin.swatch_pressed.connect(_on_swatch_pressed)
-	# A part dragged out of the bin: in hand from the start of the drag
-	# (part_chosen), its ghost after the pointer over the model, and put
-	# down where it is let go. Let go over a panel, it stays in hand.
-	_bin.part_drag_moved.connect(func(at: Vector2) -> void:
-		if _over_panel_at(at):
-			_builder.hide_preview()
-		else:
-			_refresh_preview(at))
-	_bin.part_dropped.connect(func(let_go: Vector2) -> void:
-		var at: Vector2 = _true_point(let_go)
-		if _over_panel_at(at) or _store.laying:
-			return
-		_aim_at(at)
-		_builder.place()
-		_refresh_preview(at))
+	_bin.part_drag_moved.connect(_on_part_drag_moved)
+	_bin.part_dropped.connect(_on_part_dropped)
 
 	# The parts bin at the top of the left-hand column, its colours under it.
 	# The model tree and the properties are down the right (_side), so the
@@ -7861,7 +7959,18 @@ func _build_ui() -> void:
 	_bin_dock.icon = "parts"
 	_bin_dock.holds = "the model tree, the properties and the colours" if _phone != null \
 		else "the parts bin and the colours"
-	_bin_dock.setup(_stack, SideDock.Edge.LEFT, _parts_wide(LEAST_ACROSS))
+	# On a desktop's width the studio's frame holds the parts browser
+	# (PartsDock, partsdock) in the left column, in the parts slot; the bin's
+	# column stays made under it, out of sight, for what still reads the bin.
+	if _phone == null:
+		_parts_slot = Control.new()
+		_parts_slot.name = "PartsSlot"
+		_parts_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_parts_slot.add_child(_stack)
+		_stack.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_bin_dock.setup(_parts_slot, SideDock.Edge.LEFT, _parts_wide(LEAST_ACROSS))
+	else:
+		_bin_dock.setup(_stack, SideDock.Edge.LEFT, _parts_wide(LEAST_ACROSS))
 	layout.add_child(_bin_dock)
 
 	# The column of the panels that work on the model as it is seen:
@@ -7912,9 +8021,13 @@ func _build_ui() -> void:
 	_notices.add_child(notes)
 	# A note enters the tree again when the strip is lent to Simple's layer
 	# and back (use_controls): connected once.
+	# The offers that ask (Reload, an update, seating parts) are plain nodes
+	# kept here for their place in the tree: they ask in a BwDialog and are
+	# never a line of the strip.
 	notes.child_entered_tree.connect(func(note: Node) -> void:
-		if not (note as Control).visibility_changed.is_connected(_show_notices):
-			(note as Control).visibility_changed.connect(_show_notices))
+		var line := note as Control
+		if line != null and not line.visibility_changed.is_connected(_show_notices):
+			line.visibility_changed.connect(_show_notices))
 	middle.add_child(_notices)
 
 	var spacer := Control.new()
@@ -8165,9 +8278,14 @@ func _build_ui() -> void:
 	pins_clock.timeout.connect(_pins_again)
 	add_child(pins_clock)
 	pins_clock.start()
-	_builder.placed.connect(func(id: int, _part: String) -> void:
+	_builder.placed.connect(func(id: int, part: String) -> void:
 		_last_put = id
 		_sample_untouched = false
+		# Seated, for the hand to hear and feel (FeelEvents, FeelAudio), and
+		# its picture settling onto its studs in the same frame (_settle_on_seat).
+		var seated: BrickWorld.Brick = _builder.world.get_brick(id)
+		FeelEvents.fire(FeelEvents.SEAT, {"brick": id, "part": part,
+			"colour": seated.color_code if seated != null else -1})
 		# A part the model holds below the ground goes through the floor,
 		# and the model stays where it stands: said, as the reason it looks
 		# sunk into the baseplate. In plates and bricks, never LDU: "110 LDU
@@ -8288,6 +8406,15 @@ func _build_ui() -> void:
 			for piece: String in Builder.refusal_pieces(str(outcome["why"]), str(outcome["held"])):
 				said.append(tr(piece))
 			_bar.say(" — ".join(said)))
+	# Building heard and felt (Settings, Sound and touch): a snap as a part
+	# seats, a lift, a refusal, a turn's notches, undo, a save; on a phone a
+	# buzz. It answers FeelEvents, said where each happens.
+	_feel_audio = FeelAudio.new()
+	_feel_audio.name = "FeelAudio"
+	_feel_audio.library = _library
+	add_child(_feel_audio)
+	# The settle (BuildFeel) hears the same seat the snap does.
+	FeelEvents.hub().fired.connect(_settle_on_seat)
 	# Watch it go up, in the order it would be built, rather than find
 	# it already there.
 	_playback = BuildPlayback.new()
@@ -8370,6 +8497,9 @@ func _build_ui() -> void:
 	add_child(_shell)
 	_shell.build(column, _side if _side != null else _stack, _notices.get_child(0) as Control,
 		_over_model)
+	# The radial menu made once the start has settled, not in its frames: its
+	# first right button then finds it ready (_radial_press makes it if not).
+	get_tree().create_timer(2.0).timeout.connect(_make_radial)
 	# A bin built from a set follows the person's marks as they change
 	# (lbfix): what is marked missing is out of it at once.
 	if _shell.collection_store != null:
@@ -8389,20 +8519,78 @@ func _build_ui() -> void:
 		if not bool(ShellPrefs.value("right_column")):
 			ShellPrefs.put("right_column", true)
 			_shell.outliner.set_open(true)
-		# Where the columns take turns, opening the properties folds the
-		# bin: a part put down and typed to its place, and the next one,
-		# cost a rail click each way. So what a part just put down needs is
-		# under the bin too wherever the properties down the right are out
-		# of sight (_fit_bin), and the model keeps its share.
-		_bin_props = Inspector.new()
-		_bin_props.shell = _shell
-		_bin_props.compact = true
-		_stack.add_section(_bin_props)
-		_stack.keep_whole(_bin_props)
-		_fit_bin()
+		# The studio's frame (studioshell): the parts column is the parts
+		# alone, what is selected is down the right and opens with a
+		# selection (_inspector_follows), and what can be done to it floats
+		# beside it (SelectionBar). The compact properties under the bin,
+		# made for columns that took turns, would say it twice.
+		_frame = StudioFrameScript.new()
+		_frame.app = self
+		_frame.shell = _shell
+		add_child(_frame)
+		_frame.mount(_over_model)
+		# In Simple too (simpleshell): the top bar is the same, and what a
+		# command does there is Simple's own (SimpleLayer.run_command).
+		_bar.framed = true
+		_bar.command_wanted.connect(func(command: String) -> void:
+			if _layer == &"simple" and _simple != null and bool(_simple.call("run_command", command)):
+				return
+			_shell.run(command))
+		_bar.tell_tips(_frame.commands.tip)
+		_bar.can_command = _shell.can
+		_bar.show_unsaved()
+		_builder.selection_changed.connect(_inspector_follows)
+		# Both columns sized by a drag of their inner edge, the width kept.
+		for pair: Array in [[_bin_dock, "parts_width"], [_props_dock, "properties_width"]]:
+			var dock: SideDock = pair[0]
+			var key: String = pair[1]
+			dock.make_resizable()
+			dock.sized_by_hand.connect(func(width: float) -> void: ShellPrefs.put(key, width))
+		# A touch screen's tools down the model's left are the rail's now.
+		if _tools != null:
+			_tools.visible = false
+		# The parts browser (partsdock) in the left column's slot, over the
+		# bin's column, which stays made, out of sight.
+		var browser: Control = parts_dock()
+		_parts_slot.add_child(browser)
+		browser.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_stack.visible = false
+		browser.connect("colours_wanted", _colours_for_parts)
+		# The columns arranged again by the frame's shares: they were first
+		# arranged before it was made, by the old ones, and at 1280 that left
+		# them taking turns until the window was resized.
+		_columns = ""
+		_fit_panels()
 	if _phone != null:
 		_phone.shell = _shell
 		_dress_for_phone()
+		# The same system on a phone (studioshell): what can be done to the
+		# selection floats beside it there too, fingertip-sized, over the
+		# phone's own bars.
+		_phone_selection_bar = SelectionBarScript.new()
+		var adapter: RefCounted = CommandsAdapterScript.new()
+		adapter.shell = _shell
+		_phone_selection_bar.commands = adapter
+		# What the row along the foot has not: Turn, Colour and Delete are
+		# there already (Commands.PHONE_BAR), and stood twice on the screen
+		# with a part selected, the foot's and the bar's (ngint, 12-06).
+		_phone_selection_bar.only = ["duplicate", "swing", "inspect", "more"]
+		_phone_selection_bar.builder = _builder
+		_phone_selection_bar.camera = _camera
+		_phone_selection_bar.world = _world
+		_phone_selection_bar.library = _library
+		_phone_selection_bar.bounds_of = func() -> AABB: return _selection_bounds()
+		_phone_selection_bar.room_of = _model_rect
+		_phone_selection_bar.allowed = func() -> bool:
+			return _layer == &"full" and not _builder.holds_lift() and not bool(_phone.call("_any_open")) \
+				and not radial_up()
+		# What is selected, as the desktop's card, in a sheet (BwSheet).
+		_phone_selection_bar.inspect = _inspect_on_phone
+		# More: the part's own sheet, as a finger held on it opens.
+		_phone_selection_bar.open_more = func(_at: Vector2) -> void:
+			var first: int = int(_builder.selection.keys()[0]) if not _builder.selection.is_empty() else 0
+			_phone.call("open_context", _context_title(first))
+		_phone.add_child(_phone_selection_bar)
 	# Simple's controls from the start, where the device was left in it or
 	# the address asks (use_controls).
 	if _viewing.is_empty() and _controls_wanted() == &"simple":
@@ -8435,9 +8623,15 @@ func _build_ui() -> void:
 	# Folded to their header at the foot, or dragged up over the bin
 	# (PanelStack): their height kept under "colour_height", never the
 	# tree's and the properties' split.
-	_stack.never_fills(_bin.colours)
-	_stack.add_section(_bin.colours, "colour_height")
-	_bin.column = _stack
+	# Under the studio's frame, down the right under the properties: the
+	# selection's colour with the rest of what is selected, and the parts
+	# column the parts alone (studioshell).
+	var colours_column: PanelStack = _side if _frame != null else _stack
+	colours_column.never_fills(_bin.colours)
+	colours_column.add_section(_bin.colours, "colour_height")
+	_bin.column = colours_column
+	if _frame != null:
+		_mount_selection_card()
 	_counts = _shell.status.counts
 
 	# The ruler, made as it is first taken out.
@@ -8458,15 +8652,14 @@ func _build_ui() -> void:
 	_flex.changed.connect(_on_model_edited)
 	_make_grab_drag()
 
-	# Along the top of the model, when a model opened with parts a fraction
-	# of a stud off their studs: src/ui/seat_offer.gd.
+	# Asked (a BwDialog) when a model opened with parts a fraction of a stud
+	# off their studs: src/ui/seat_offer.gd.
 	_seat_offer = SeatOffer.new()
 	_seat_offer.builder = _builder
 	_seat_offer.world = _world
 	_seat_offer.scenery = _store.scenery
 	_seat_offer.say = _bar.say
 	_seat_offer.edited = _on_model_edited
-	_seat_offer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.get_child(0).add_child(_seat_offer)
 	_bar.opened.connect(func(_bricks: int) -> void: _seat_offer.check())
 	_offer_assistant(_notices.get_child(0))
@@ -8492,7 +8685,6 @@ func _build_ui() -> void:
 		var placed: int = await _bar.open_with_progress(path)
 		if placed >= 0:
 			_bar.opened.emit(placed)
-	_reload_offer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.get_child(0).add_child(_reload_offer)
 	_bar.opened.connect(func(_bricks: int) -> void: _reload_offer.dismiss())
 	_bar.started_new.connect(_reload_offer.dismiss)
@@ -8528,11 +8720,10 @@ func _build_ui() -> void:
 		_notices.get_child(0).add_child(_graphics_notice)
 		_graphics_notice.tell(graphics)
 		print(graphics)
-	# A newer build is live: said above the model, with Reload, which keeps
-	# the model on the baseplate first (_watch_other_tabs asks).
+	# A newer build is live: asked (a BwDialog), with Reload, which keeps the
+	# model on the baseplate first (_watch_other_tabs asks).
 	_update_offer = UpdateOffer.new()
 	_update_offer.store = _store
-	_update_offer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.get_child(0).add_child(_update_offer)
 	# The desktop app's own: a newer version out, said the same way, with
 	# Update and restart (src/net/updater.gd).
@@ -8654,10 +8845,9 @@ func _build_ui() -> void:
 	_account_panel.show_claude(ShellPrefs.assistant_shown())
 	if _connector_made != null:
 		_account_panel.use_connector(_connector_made)
-	_add_to_hud(_account_panel)
-	_inset(_account_panel, AccountPanel.WIDE, AccountPanel.TALL)
-	get_viewport().size_changed.connect(func() -> void:
-		_inset(_account_panel, AccountPanel.WIDE, AccountPanel.TALL))
+	# A dialog over the model (a sheet on a phone), closed by its × and
+	# Escape (BwPanel), as tall as what it says.
+	BwPanel.hold(self, "Your account", _account_panel, AccountPanel.WIDE)
 	_bar.account_wanted.connect(_account_panel.open)
 	_account_panel.feed_counted.connect(_bar.show_feed_count)
 	_account_panel.sign_out_wanted.connect(func() -> void:
@@ -9081,12 +9271,13 @@ func _make_figures() -> void:
 func _make_controls() -> void:
 	var controls: PanelContainer = Later.make(&"ControlsDialog")
 	_controls_made = controls
-	_add_to_hud(controls)
 	controls.shell = _shell
+	# Settings and the keys sheet: one dialog over the model (a sheet on a
+	# phone), closed by its × and Escape (BwPanel), as big as the face it
+	# shows wants.
+	var held: BwPanel = BwPanel.hold(self, "Settings", controls, float(controls.wide()), float(controls.tall()))
 	var fit: Callable = func() -> void:
-		_inset(controls, float(controls.wide()), float(controls.tall()))
-	fit.call()
-	get_viewport().size_changed.connect(fit)
+		held.set_size(float(controls.wide()), float(controls.tall()))
 	controls.face_changed.connect(fit)
 	controls.assistant_chosen.connect(set_assistant)
 	controls.ai_changed.connect(func() -> void:
@@ -9253,7 +9444,7 @@ func _make_studio() -> void:
 
 ## File, Open, Rename or delete saved models… (src/ui/saved_models_dialog.gd).
 func _make_saved_models() -> void:
-	var saved: AcceptDialog = Later.make(&"SavedModelsDialog")
+	var saved: Node = Later.make(&"SavedModelsDialog")
 	_saved_models_made = saved
 	saved.store = _store
 	saved.cloud = _cloud
@@ -9346,7 +9537,8 @@ func _render_when_idle() -> void:
 
 ## What the first part picked from the bin draws and the first screen does
 ## not, drawn once out of sight: the ghost (Builder.warm_ghost) and both
-## batches of the connection points' marks (JointMarks.warm), in one frame.
+## batches of the connection points' marks (JointMarks.warm), at once, then
+## every other look in idle frames (LookWarm).
 ## Drawn in software (a browser on SwiftShader), the first pick compiled
 ## their fifteen programs in the frames it was waited for: 807 ms on live at
 ## load, 1.2 to 2.2 s traced, where nothing was fetched (smalls8). Begun as
@@ -9370,21 +9562,53 @@ func _warm_first_pick() -> void:
 			if told < 0:
 				told = _told_page_at
 		await get_tree().process_frame
-	var mesh: Mesh = null
-	for brick: BrickWorld.Brick in _world.bricks():
-		if _library.is_resident(brick.part_id):
-			var part: Lbm.PartMesh = _library.mesh_for(brick.part_id)
-			if part != null and not part.surfaces.is_empty():
-				mesh = part.surfaces[0]
-				break
-	# Where the camera looks, so in view: not the model's bounds, a walk of
-	# every part (Orthanc's would be this frame's longest work).
-	var at: Vector3 = _camera.focus
-	# Both let go of what they drew once this frame is drawn, before this returns.
-	_builder.warm_ghost(mesh, at)
-	if bool(ShellPrefs.value("joint_marks")):
-		Later.script(&"JointMarks").warm(_builder, at)
-	await RenderingServer.frame_post_draw
+	# Then every other look, in idle frames (LookWarm): the outline, the
+	# pivot's cross, a grab's ghost and each kind of plastic.
+	_looks_warm = LookWarm.new()
+	_looks_warm.name = "LookWarm"
+	_looks_warm.world = _world
+	_looks_warm.builder = _builder
+	_looks_warm.outline = _outline
+	_looks_warm.pivot = _turning
+	_looks_warm.camera = _camera
+	_looks_warm.library = _library
+	_looks_warm.marks_shown = func() -> bool: return bool(ShellPrefs.value("joint_marks"))
+	_looks_warm.cuts_now = func() -> Array: return _budget.cuts.duplicate() if _budget != null else []
+	_looks_warm.marks_warm = func(builder: Builder, at: Vector3) -> void:
+		Later.script(&"JointMarks").warm(builder, at)
+	add_child(_looks_warm)
+	_looks_warm.run()
+	# And what Select all and Select by run, compiled on a worker: compiled by
+	# the first Ctrl-A, it was 27 ms of that frame on 10218-1 (perfbulk).
+	Later.script_in_background(&"SelectBy", null)
+
+
+## Every look drawn once before it is needed ([method _warm_first_pick]).
+var _looks_warm: LookWarm = null
+
+
+## The panels a person opens first, compiled on a worker a few seconds after
+## the model is back, so the first open only shows them (panels, 12-06):
+## Share's first open held one frame 5.0 s at a desk (the assistant's Style,
+## which ModelKinds no longer compiles, and its own 0.9 s), Settings' 250 ms,
+## and the Library's 300 ms of its own script (compiled before only because
+## Share's chain named it).
+func _warm_panels() -> void:
+	await get_tree().create_timer(PANELS_WARM_AFTER).timeout
+	for name: StringName in PANELS_FIRST:
+		await Later.script_in_background(name, null)
+	# Their look: the theme, the dialog's and the sheet's scenes and the
+	# type's everyday glyphs, a step a frame (BwTheme.warm); and on a phone
+	# the sheet's finger-sized theme, read on a worker.
+	BwTheme.warm(self)
+	if BwTheme.narrow(get_viewport().get_visible_rect().size.x):
+		ResourceLoader.load_threaded_request(BwTheme.path(BwTheme.dark, true))
+
+
+## What [method _warm_panels] compiles, in order, and how long after the
+## model is back it begins.
+const PANELS_FIRST: Array[StringName] = [&"SharePanel", &"ControlsDialog", &"LibraryDialog"]
+const PANELS_WARM_AFTER := 3.0
 
 
 ## Build, Motions…: the model's own motions, played, recorded by a drag, set
@@ -9531,16 +9755,15 @@ func _make_share_panel() -> void:
 	# (APP_UX12 unit 5).
 	share.simple = func() -> bool: return _layer == &"simple"
 	share.setup()
-	_add_to_hud(share)
+	# A dialog over the model (a sheet on a phone), closed by its × and
+	# Escape (BwPanel): as tall as what it shows, Simple's few controls or
+	# Full's form, the form scrolling where the window is shorter.
 	var kind: GDScript = Later.script(&"SharePanel")
-	# As tall as it asks: Full's form, or Simple's few controls.
-	# Under the menu bar and the toolbar, never over them (sharefull).
+	var held: BwPanel = BwPanel.hold(self, "Share this model", share, float(kind.WIDE))
 	var fit: Callable = func() -> void:
-		_inset(share, float(kind.WIDE), float(share.call("wanted_tall")))
-		share.call("keep_under", [_bar, _shell.toolbar if _shell != null else null])
-	fit.call()
-	get_viewport().size_changed.connect(fit)
+		held.set_size(float(kind.WIDE), float(share.call("wanted_tall")) + held.dialog.chrome_height())
 	share.relaid.connect(fit)
+	fit.call()
 
 
 ## The booklet's page laid out by hand, over the whole window.
@@ -10410,10 +10633,12 @@ func _offer_assistant(notes: Control) -> void:
 	var first_visit: bool = str(ShellPrefs.value("assistant")).is_empty() \
 		and not ShellPrefs.assistant_shown() \
 		and not bool(ShellPrefs.value("assistant_offered"))
-	# Not over a copy on its way from Open in Brickworks, which offers its
-	# own first acts (FirstActs): this waits for the person's next visit.
-	if first_visit and _viewing.is_empty() and _copying.is_empty() \
-			and (offer_for_probe or _gate_wanted()):
+	# Never put up for a person (docs/NEXTGEN.md 6: AI is opt-in and quiet,
+	# no AI button in the person's face; the lead, 12-06): the assistant is
+	# turned on in Settings or Tools, and once on it has its column. The line
+	# stays made for the notice strip's chip layout checks (phonechrome),
+	# which put it up for themselves, until the notices move to toasts.
+	if first_visit and _viewing.is_empty() and _copying.is_empty() and offer_for_probe:
 		_offer.visible = true
 		ShellPrefs.put("assistant_offered", true)
 
@@ -10707,7 +10932,7 @@ func _fit_panels() -> void:
 	# six in a laptop's 1280 x 720, five at 1100 x 700. The rails show
 	# whether their columns are open or not.
 	var both: bool = right and units * (1.0 - BOTH_SHARE) - SideDock.RAIL_WIDTH * rails \
-		>= _parts_wide(LEAST_ACROSS) + SIDE_WIDE
+		>= _parts_wide(_least_across()) + _right_wide()
 	# A drawer is as wide as it was before the bin had a column to itself.
 	if phone:
 		_bin_dock.set_open_width(minf(SIDE_WIDE, drawer))
@@ -10718,7 +10943,7 @@ func _fit_panels() -> void:
 		_bin_dock.set_open_width(units - Phone.px(get_viewport(), Phone.TARGET + 4.0))
 	for dock: SideDock in [_props_dock, _chat_dock]:
 		if dock != null:
-			dock.set_open_width(minf(SIDE_WIDE, drawer) if phone else SIDE_WIDE)
+			dock.set_open_width(minf(SIDE_WIDE, drawer) if phone else _side_wide(dock))
 	# And the assistant's, likewise: at 340 units it was half a phone, its
 	# words six points tall.
 	if _phone != null and not Phone.wide():
@@ -10749,6 +10974,11 @@ func _fit_bin(opening: SideDock = null) -> void:
 	var props: bool = opening == _props_dock if opening != null and opening != _bin_dock \
 		else _props_dock != null and _props_dock.is_open()
 	var right_open: bool = props or opening == _chat_dock or _chat_dock.is_open()
+	# Under the studio's frame the parts column keeps one width whether what
+	# is selected is in sight or not: it comes and goes with each selection,
+	# and the parts would jump under the pointer each time.
+	if _frame != null and _columns == "wide":
+		right_open = true
 	var units: float = get_viewport().get_visible_rect().size.x
 	var rails: float = 2.0 if _props_dock != null or _chat_dock.visible else 1.0
 	var share: float = MODEL_SHARE
@@ -10758,12 +10988,54 @@ func _fit_bin(opening: SideDock = null) -> void:
 	# Stress's panel the bin kept six across at 1280 x 720, and the row was
 	# wider than the window (APP_UX6 timelinefit).
 	var room: float = units * (1.0 - share) - SideDock.RAIL_WIDTH * rails \
-		- (SIDE_WIDE if _columns == "wide" and right_open else 0.0) - _tool_room()
-	_bin_dock.set_open_width(_parts_wide(maxi(LEAST_ACROSS,
-		floori((room - BIN_EDGES) / TILE_PITCH))))
+		- (_right_wide() if _columns == "wide" and right_open else 0.0) - _tool_room() \
+		- (SideDock.DockGrip.WIDE * 2.0 if _frame != null else 0.0)
+	var across: int = maxi(_least_across(), floori((room - BIN_EDGES) / TILE_PITCH))
+	# Under the studio's frame the parts column is a column, not half the
+	# window: the model keeps what more tiles would take (studioshell).
+	if _frame != null:
+		across = mini(across, FRAME_MOST_ACROSS)
+	var wide: float = _parts_wide(across)
+	# As wide as the person dragged it, where they did.
+	var chosen: float = float(ShellPrefs.value("parts_width")) if _frame != null else 0.0
+	if chosen > 0.0:
+		wide = clampf(chosen, _bin_dock.least_width, _bin_dock.most_width)
+	_bin_dock.set_open_width(wide)
 	if _bin_props != null:
 		_bin_props.wanted = _columns == "turns" or not props
 
+
+
+## Under the studio's frame (studioshell): the parts column is three tiles
+## across at the least and five at the most, and the properties' 312 wide,
+## so a laptop's 1280 shows the parts, the model (its half, BOTH_SHARE) and
+## what is selected together, as Figma and Blender show theirs.
+const FRAME_LEAST_ACROSS := 3
+const FRAME_MOST_ACROSS := 5
+## The properties' column under the frame: 312, so at 1280 the model keeps
+## over half (at 300 the card's rows of three fields ran a few units past
+## its edge and cut "of 16" and "LDraw 0").
+const FRAME_SIDE_WIDE := 312.0
+
+
+## A right-hand column's width on a desktop: the properties' as the person
+## dragged it under the studio's frame, else SIDE_WIDE.
+func _side_wide(dock: SideDock) -> float:
+	if _frame == null or dock != _props_dock:
+		return SIDE_WIDE
+	var chosen: float = float(ShellPrefs.value("properties_width"))
+	return clampf(chosen, dock.least_width, dock.most_width) if chosen > 0.0 else FRAME_SIDE_WIDE
+
+
+## The right-hand column's width where it is open beside the model: the
+## properties' (_side_wide), or SIDE_WIDE on a phone's layout.
+func _right_wide() -> float:
+	return _side_wide(_props_dock) if _props_dock != null else SIDE_WIDE
+
+
+## The fewest tiles across the parts column is made.
+func _least_across() -> int:
+	return FRAME_LEAST_ACROSS if _frame != null else LEAST_ACROSS
 
 
 ## The bin's column wide enough for this many tiles across.
@@ -10798,7 +11070,7 @@ func _room_beside(opening: SideDock) -> float:
 	var right: bool = opening != _bin_dock or _chat_dock.is_open() \
 		or _props_dock != null and _props_dock.is_open()
 	return units - SideDock.RAIL_WIDTH * rails - _tool_room() \
-		- (_parts_wide(LEAST_ACROSS) if bin else 0.0) - (SIDE_WIDE if right else 0.0)
+		- (_parts_wide(_least_across()) if bin else 0.0) - (_right_wide() if right else 0.0)
 
 
 ## The part of the window the model is seen in, for the camera to centre
@@ -10827,6 +11099,17 @@ func _model_rect() -> Rect2:
 		if _tool_column != null and _tool_column.visible:
 			rect.position.x = maxf(rect.position.x, _tool_column.get_global_rect().end.x)
 		rect.size.x = across - SideDock.RAIL_WIDTH - rect.position.x
+	# Under the studio's frame the properties come and go with the selection
+	# (_inspector_follows): the view is centred on the room they leave even
+	# while they are folded, so a click that selects does not slide the model
+	# from under the pointer as they come, nor back as they go (studioshell).
+	# Its right edge held where the properties' column begins, open, folded
+	# or sliding.
+	if _frame != null and _columns == "wide" and _props_dock != null and not _chat_dock.is_open():
+		var edge: float = get_viewport().get_visible_rect().size.x - SideDock.RAIL_WIDTH \
+			- _right_wide() - SideDock.DockGrip.WIDE
+		if rect.end.x > edge and edge - rect.position.x > rect.size.x * 0.5:
+			rect.size.x = edge - rect.position.x
 	# A tablet's panels stand beside the model, as the desktop's columns do.
 	if _phone != null:
 		rect = _phone.model_room(rect)
@@ -10947,8 +11230,8 @@ func _right_column_open() -> SideDock:
 func _room_with_bin(right: bool) -> float:
 	var units: float = get_viewport().get_visible_rect().size.x
 	var rails: float = 2.0 if _props_dock != null or _chat_dock.visible else 1.0
-	return units - SideDock.RAIL_WIDTH * rails - _tool_room() - _parts_wide(LEAST_ACROSS) \
-		- (SIDE_WIDE if right else 0.0)
+	return units - SideDock.RAIL_WIDTH * rails - _tool_room() - _parts_wide(_least_across()) \
+		- (_right_wide() if right else 0.0)
 
 
 ## After the column opened, once the columns are laid out: if a part of
@@ -10991,6 +11274,11 @@ func _arrange_columns() -> void:
 			parts = bool(ShellPrefs.value("parts_open"))
 			if bool(ShellPrefs.value("assistant_open")):
 				right = "assistant"
+			# Under the studio's frame what is selected comes into sight with a
+			# selection and goes with it (_inspector_follows), so the model has
+			# the room while nothing is (studioshell).
+			elif _frame != null:
+				right = "properties" if not _builder.selection.is_empty() else ""
 			elif bool(ShellPrefs.value("properties_open")):
 				right = "properties"
 		"turns":
@@ -11013,6 +11301,185 @@ func _arrange_columns() -> void:
 			if bool(wanted[dock]) == open:
 				dock.set_open(open, false)
 	_arranging = false
+
+
+## Under the studio's frame, what is selected comes into sight as it is
+## selected and goes as the selection empties: the properties' column opened
+## where both columns fit, and folded with nothing selected, so the model has
+## the room (studioshell). The colour grid asked for from the parts browser
+## (_colours_for_parts) stays until the next selection. Where the columns take
+## turns, opening it would fold the parts on every click, so there it waits
+## for its rail. Not while the assistant's tab has the column.
+func _inspector_follows(count: int) -> void:
+	if _frame == null or _props_dock == null or _layer != &"full" or _columns != "wide" \
+			or _chat_dock.is_open():
+		return
+	# The ring selects what it opens on, in the frame it is drawn: the column
+	# sliding in and its card made in that frame too made the ring 64 ms late
+	# on radial_menu's own check, and moved the model's room under the ring.
+	# The column follows once the ring is done (_bars_after_ring).
+	if radial_up() or _ring_selecting:
+		_inspector_after_ring = true
+		return
+	_props_for_selection = count > 0
+	if _props_dock.is_open() != _props_for_selection:
+		_props_dock.set_open(_props_for_selection)
+
+
+## Under the studio's frame, what is selected is the selection card at the
+## top of the right column (src/ui/studio/selection_card.gd): its picture,
+## name and number, its colour as swatches, its place and turn as fields,
+## its step and a note. The properties' panel it replaces stays made, out of
+## sight and idle (Inspector.put_away), for the commands that name it; the
+## model tree and the colour grid stay under the card, the tree folded.
+func _mount_selection_card() -> void:
+	_selection_card = SelectionCardScript.new()
+	_selection_card.shell = _shell
+	_selection_card.thumbnails = _thumbnails
+	_selection_card.all_colours = _all_colours_shown
+	_selection_card.colours_total = func() -> int: return _bin.colour_total if _bin != null else 0
+	_selection_card.paint = func(code: int) -> void:
+		_on_color_chosen(code)
+		_on_swatch_pressed(code)
+	_selection_card.pin_note = _pin_note
+	_selection_card.fit_tall = true
+	var holder: Control = _side.get_parent()
+	# On the theme's Dock panel: with none, the model showed through the card
+	# and its grey words were lost on the sky.
+	var back := PanelContainer.new()
+	back.name = "InspectPanel"
+	back.theme = StudioFrameScript.StudioLook.theme()
+	back.theme_type_variation = &"Dock"
+	var column := VBoxContainer.new()
+	column.name = "InspectColumn"
+	back.add_child(column)
+	holder.remove_child(_side)
+	column.add_child(_selection_card)
+	column.add_child(_side)
+	_side.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	holder.add_child(back)
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_props_dock.content = back
+	# The column was the dock's content and was hidden with it while folded;
+	# the panel holding it now is, as the dock shows its content (SideDock
+	# hides it when it folds, not when it is handed over): mounted on a folded
+	# column it stayed shown in a holder 0 wide, and the page was told of the
+	# outliner off the window's edge (app_a11y, rel-m385).
+	_side.visible = true
+	back.visible = _props_dock.is_open()
+	_shell.inspector.put_away = true
+	_shell.inspector.visible = false
+	# No prose in the column (12-06): the tree folded at its foot without its
+	# line of how, and the full colour grid out of sight until All asks for
+	# it, without its note.
+	_shell.outliner.set_open(false)
+	_shell.outliner.wordless = true
+	if _bin != null:
+		_bin.wordless = true
+		if _bin.colours != null:
+			_bin.colours.visible = false
+
+
+## All in the selection card's colour: every colour in a popover by it.
+func _all_colours_shown() -> void:
+	if _selection_card != null:
+		_open_colours(_selection_card.controls_by_name().get("inspect_all_colours"))
+
+
+## Every colour, the colour grid with its search, in a popover by
+## [param anchor] (the card's All, the parts' swatch): under the frame the
+## right column has no colour section of its own (the lead, 12-06). The
+## grid is the bin's, lent to the popover and given back as it closes.
+func _open_colours(anchor: Control) -> void:
+	if _bin == null or _bin.colours == null or anchor == null or not anchor.is_visible_in_tree():
+		return
+	# The grid's box: the section's header row's own box.
+	var box: Control = _bin.colours.section_head.get_parent().get_parent() as Control
+	if box == null or box.get_parent() != _bin.colours:
+		BwPopover.close_any()
+		return
+	if not _bin.colours.is_open():
+		_bin.colours.set_open(true)
+	_bin.colours.remove_child(box)
+	# Its own size: the grid's height was the hidden section's, two rows.
+	box.custom_minimum_size = COLOURS_SIZE
+	var popover: BwPopover = BwPopover.open_at(anchor, box, tr("Colour"))
+	popover.closed.connect(func() -> void:
+		if box.get_parent() != null:
+			box.get_parent().remove_child(box)
+		box.custom_minimum_size = Vector2.ZERO
+		_bin.colours.add_child(box))
+
+
+## The colour popover's size: the search beside All, and the grid's groups
+## (Solid, Transparent, …) to scroll through.
+const COLOURS_SIZE := Vector2(340.0, 380.0)
+
+
+## A note typed in the selection card, pinned to its part as File,
+## Comments… pins one: true when it was.
+func _pin_note(brick_id: int, text: String) -> bool:
+	return _together != null and _together.call("pin_comment", brick_id, text) != null
+
+
+## On a phone, what is selected in a sheet from the foot of the screen
+## (BwDialog.create gives the BwSheet on a phone's width): the selection card
+## the desktop shows down the right, its swatches painting, its fields moving
+## and turning; Done or a drag down puts it away.
+func _inspect_on_phone() -> void:
+	if _builder.selection.is_empty():
+		return
+	var sheet: BwDialog = BwDialog.create(self, tr("This part"), "", tr("Done"))
+	var card: ScrollContainer = SelectionCardScript.new()
+	card.shell = _shell
+	card.thumbnails = _thumbnails
+	card.paint = func(code: int) -> void:
+		_on_color_chosen(code)
+		_on_swatch_pressed(code)
+	card.pin_note = _pin_note
+	card.custom_minimum_size = Vector2(0, Phone.px(get_viewport(), 360.0))
+	sheet.body().add_child(card)
+	await sheet.ask(self)
+
+
+## The parts browser's swatch pressed: the full colour grid, under the
+## properties down the right, brought into sight for the colour of the next
+## part, whatever is selected.
+## Shift+C and the bar's Colour: the colours' search, in the column the colours
+## are in. Under the studio's frame they are down the right (studioshell), and
+## this opened the parts column on the left and put the keys in a field folded
+## out of sight: "blue" typed after the bar's Colour went to the model as its
+## keys, B the timeline (ngint, 12-06).
+func _find_colour() -> void:
+	if _bin == null:
+		return
+	# Under the frame, every colour in its popover by the bar at the selection
+	# where it shows, the hand's place: from the bar's Colour it opened by the
+	# parts' swatch, across the window, over the rail.
+	var bar: Control = _frame.get("selection_bar") as Control if _frame != null else null
+	var at_bar: Control = (bar.call("controls_by_name") as Dictionary).get("selection_find_colour") \
+		if bar != null and bar.is_visible_in_tree() else null
+	if _selection_card != null and at_bar != null:
+		_open_colours(at_bar)
+	elif _bin.colours != null and _props_dock != null and _props_dock.is_ancestor_of(_bin.colours):
+		_colours_for_parts()
+	elif _bin_dock != null:
+		_bin_dock.set_open(true)
+	# Once the column is drawn open: a field not yet in sight takes no focus.
+	_bin.focus_colour_find.call_deferred()
+
+
+func _colours_for_parts() -> void:
+	if _props_dock == null or _bin == null or _bin.colours == null:
+		return
+	# Under the frame, in a popover by the parts' swatch.
+	if _selection_card != null and parts_dock() != null:
+		_open_colours(parts_dock().find_child("Swatch", true, false) as Control)
+		return
+	if not _props_dock.is_open():
+		_props_dock.set_open(true)
+	if _bin.colours.has_method("set_open") and not bool(_bin.colours.call("is_open")):
+		_bin.colours.call("set_open", true)
 
 
 ## The side columns there are: the parts bin's, the properties' (none on a
@@ -11119,8 +11586,10 @@ func _show_notices() -> void:
 
 
 func _a_notice_shown() -> bool:
+	# The offers that ask (ReloadOffer, SeatOffer, UpdateOffer) are plain
+	# nodes there, never a line.
 	for note: Node in _notices.get_child(0).get_children():
-		if (note as Control).visible:
+		if note is Control and (note as Control).visible:
 			return true
 	return false
 
@@ -11415,6 +11884,10 @@ func _on_model_changed() -> void:
 ## a deliberate change taking the last part off lets an empty model be
 ## written over a file with parts in it (ModelStore.emptied).
 func _on_model_edited() -> void:
+	# What the model's change asked for at the frame's end (_edited_soon) is
+	# done now, after it: a Delete went through all of this twice, its parts'
+	# removed signals asking again for what it then did itself (perfbulk).
+	_edit_coming = false
 	# The model changed, by anyone: the first screen has done its work.
 	if _studio_start != null:
 		_studio_start.call("close", "edited")
@@ -11772,6 +12245,58 @@ func _on_part_chosen(part_id: String) -> void:
 	_refresh_preview()
 
 
+## A part taken from the keyboard (the bin's or the parts dock's Enter): the
+## keys aim what is in hand.
+func _on_part_chosen_by_keys() -> void:
+	_aim_by_keys = true
+	_refresh_preview()
+
+
+## A part dragged out of the bin or the parts dock: in hand from the start of
+## the drag (part_chosen), its ghost after the pointer over the model, and put
+## down where it is let go. Let go over a panel, it stays in hand.
+func _on_part_drag_moved(at: Vector2) -> void:
+	if _over_panel_at(at):
+		_builder.hide_preview()
+	else:
+		_refresh_preview(at)
+
+
+func _on_part_dropped(let_go: Vector2) -> void:
+	var at: Vector2 = _true_point(let_go)
+	if _over_panel_at(at) or _store.laying:
+		return
+	_aim_at(at)
+	_builder.place()
+	_refresh_preview(at)
+
+
+## The parts browser (PartsDock), made the first time it is asked for and
+## wired to the very handlers the bin's tiles are: a click or a drag from it
+## puts down what the bin's would. The studio mounts it in its left dock
+## (studioshell) and the phone as its Parts sheet; nothing is mounted here.
+func parts_dock() -> Control:
+	if _parts_dock != null:
+		return _parts_dock
+	_parts_dock = Later.make(&"PartsDock")
+	_parts_dock.library = _library
+	_parts_dock.thumbnails = _thumbnails
+	_parts_dock.builder = _builder
+	_parts_dock.by_finger = _phone_wanted()
+	_parts_dock.part_chosen.connect(_on_part_chosen)
+	_parts_dock.chose_by_keyboard.connect(_on_part_chosen_by_keys)
+	_parts_dock.color_chosen.connect(_on_color_chosen)
+	_parts_dock.part_drag_moved.connect(_on_part_drag_moved)
+	_parts_dock.part_dropped.connect(_on_part_dropped)
+	# Replace…'s Like this, listed and swapped by the bin's own (Shell._replace).
+	_parts_dock.like_parts = func(needles: PackedStringArray) -> Array:
+		return _bin.call("_liked", needles) if _bin != null else []
+	_parts_dock.like_swap = func(part_id: String) -> void:
+		if _bin != null:
+			_bin.call("_on_part", part_id)
+	return _parts_dock
+
+
 ## A part by the name its tile shows ("Brick 2 × 4"), its number where the
 ## catalogue has none: the status bar said "3001 ready" when a part came,
 ## a number a first visitor never typed and does not know (ux12).
@@ -11902,6 +12427,11 @@ func _tell_bin_selection() -> void:
 	# of Orthanc's parts on Ctrl-A, and the bin counted them again.
 	if _swatch_paints():
 		var facts: SelectionFacts = SelectionFacts.of(_builder, _world, _library)
+		# A big selection's, once the latest facts are all counted (perfbulk,
+		# SelectionFacts.when_whole): the note as it was until then.
+		if not facts.is_whole():
+			SelectionFacts.when_whole(_tell_bin_selection)
+			return
 		_bin.show_counts(facts.kinds, facts.colours)
 	else:
 		_bin.show_counts({}, {})
@@ -12304,6 +12834,7 @@ func _weigh() -> void:
 		# Nothing left to list: what was weak went with the parts.
 		if stress != null and stress.on:
 			stress.show_report(Stability.Report.new())
+		_tint_weak(Stability.Report.new())
 		return
 	var margins: bool = stress != null and stress.on
 	_weighing = true
@@ -12329,6 +12860,50 @@ func _weigh() -> void:
 	_stability_text = report.summary()
 	if margins:
 		stress.show_report(report)
+	_tint_weak(report)
+
+
+## The weighing of the model as it stands now, or null when the model has
+## changed since the last one.
+func weighed_if_current() -> Stability.Report:
+	return _weighed if _weighed != null and _world != null and _weighed_revision == _world.revision \
+		else null
+
+
+## View, Weak joints: whether it is on in the layer showing. On in Full out
+## of the box, off in Simple, each kept on its own (ShellPrefs).
+func weak_joints_on() -> bool:
+	return bool(ShellPrefs.value("weak_joints_simple" if _layer == &"simple" else "weak_joints"))
+
+
+## Turn View, Weak joints on or off in the layer showing.
+func set_weak_joints(on: bool) -> void:
+	ShellPrefs.put("weak_joints_simple" if _layer == &"simple" else "weak_joints", on)
+	var weighed: Stability.Report = weighed_if_current()
+	_tint_weak(weighed)
+	# Turned on with no weighing of the model as it is: one now, on a worker.
+	if on and weighed == null:
+		_stability_at = 0
+		_weigh()
+
+
+## The parts on a joint that is weak right now, tinted a little in the model
+## (BrickWorld.set_weak), from the status bar's own weighing after each change
+## (_weigh), on a worker: never worked out on a frame of its own. Its margins
+## come with every weighing where there are threads; without threads they
+## are weighed only for View, Stress, so the tint waits for it there. Nothing
+## while View, Stress shows, which draws over it, or with the view off.
+func _tint_weak(report: Stability.Report) -> void:
+	if _world == null:
+		return
+	if not weak_joints_on():
+		if not _world.weak_ids().is_empty():
+			_world.set_weak({})
+		return
+	var stress: StressView = _shell.stress if _shell != null else null
+	if report == null or OS.has_feature("nothreads") and not (stress != null and stress.on):
+		return
+	_world.set_weak(StressView.tints_of(report, _store.scenery if _store != null else {}))
 
 
 ## The status bar's weighing of the model as it stands now, every margin
@@ -12747,6 +13322,11 @@ func restart_app() -> void:
 func _process(_delta: float) -> void:
 	var began: int = Time.get_ticks_usec()
 	_process_main(_delta)
+	# The ring put away by any way at all (a plain right click let go before
+	# it showed closes it with no word): the bars back beside the selection.
+	if (_bars_aside or _inspector_after_ring) and not radial_up():
+		_bars_aside = false
+		_bars_after_ring()
 	_main_process_us = Time.get_ticks_usec() - began
 
 
@@ -13069,7 +13649,10 @@ func _right_click(at: Vector2 = Vector2(-1, -1)) -> void:
 		return
 	# At rest, on a part: its menu, as Studio and Mecabricks have one. The
 	# part is selected first unless it is already in the selection, which
-	# the menu then acts on whole.
+	# the menu then acts on whole: a sub-assembly taken whole has the menu
+	# for one (Commands.CONTEXT's "group"). On empty space round the model,
+	# the menu for that: paste, select, show, the view. Each made from the
+	# command registry, every row its command's.
 	if _verbs != null and _shell != null and at.x >= 0.0 and _verbs.mode == "select" \
 			and not _builder.is_carrying() and not _builder.is_holding_figure():
 		var brick_id: int = _verbs.brick_at(at)
@@ -13080,7 +13663,13 @@ func _right_click(at: Vector2 = Vector2(-1, -1)) -> void:
 			if _phone != null:
 				_phone.open_context(_context_title(brick_id))
 			else:
-				_shell.open_context(at)
+				var whole: bool = _shell.assemblies != null \
+					and not _shell.assemblies.selected_assembly().is_empty()
+				_shell.open_context(at, "group" if whole else "part")
+			return
+		if brick_id == 0 and _phone == null:
+			_builder.hide_preview()
+			_shell.open_context(at, "empty")
 			return
 	if _verbs != null:
 		if _builder.is_carrying():
@@ -13088,6 +13677,260 @@ func _right_click(at: Vector2 = Vector2(-1, -1)) -> void:
 		_builder.drop_figure()
 		_verbs.set_mode("select")
 	_refresh_preview()
+
+
+# -- the radial menu: the most used commands at the hand (docs/NEXTGEN.md 3b) --
+
+## The ring (ui/components/bw_radial_menu.tscn) and its rings from the
+## commands (src/ui/radial_rings.gd). Held right button over the view, a
+## finger's long press, or the menu key (Shift+F10) open it; a plain right
+## click is still the menu on a part.
+##
+## Neither is named here: the design system (ui/) comes in the web's data
+## pack, after the first screen's scripts are made (tools/web/pck_split.py),
+## and so do the rings (Later). They are made a moment after the studio,
+## once the frames have settled, or at the first press that wants them, and
+## spoken to by name.
+var _radial: CanvasLayer
+var _rings: RefCounted
+const RADIAL_SCENE := "res://ui/components/bw_radial_menu.tscn"
+## How a ring is opened (BwRadialMenu.By).
+const RADIAL_MOUSE := 0
+const RADIAL_TOUCH := 1
+const RADIAL_KEY := 2
+## What the ring up is for: "part", "parts" or "empty"; where it opened, and
+## whether by the keys (which act on the selection, not on what is under
+## the pointer).
+var _radial_on: String = ""
+var _radial_at := Vector2.ZERO
+var _radial_keys: bool = false
+
+
+func _make_radial() -> void:
+	if _radial != null or _shell == null or not is_inside_tree():
+		return
+	var scene: PackedScene = load(RADIAL_SCENE) as PackedScene
+	if scene == null:
+		return
+	_rings = Later.make(&"RadialRings") as RefCounted
+	_rings.set("shell", _shell)
+	_rings.set("more", _radial_more)
+	_radial = scene.instantiate() as CanvasLayer
+	get_tree().root.add_child(_radial)
+	_radial.connect(&"armed", _radial_armed)
+	_radial.connect(&"chosen", func(id: String) -> void:
+		_rings.call("run", id, _radial_at)
+		_bars_after_ring())
+	_radial.connect(&"refused", func(id: String) -> void:
+		_rings.call("end_preview")
+		_rings.call("refuse", id)
+		_bars_after_ring())
+	_radial.connect(&"hovered", func(id: String) -> void: _rings.call("preview", id))
+	_radial.connect(&"cancelled", func() -> void:
+		_rings.call("end_preview")
+		_bars_after_ring())
+
+
+## The ring for the probes and the checks (src/dev/radial_menu_probe.gd).
+func radial_menu() -> CanvasLayer:
+	return _radial
+
+
+## A part seated by the person's own hand (FeelEvents.SEAT): its picture
+## pressed onto its studs and back (BuildFeel), as its snap plays
+## (FeelAudio) on the same event. Simple seats what it puts down its own way
+## (SimpleLayer._seat).
+func _settle_on_seat(event: StringName, detail: Dictionary) -> void:
+	if event != FeelEvents.SEAT or _layer == &"simple" or not detail.has("brick"):
+		return
+	_builder.settle(int(detail["brick"]))
+
+
+## Whether the ring has the press or is up: the bar at the selection stands
+## aside meanwhile. It stood half under the ring, the same acts twice at the
+## hand (ngint, 12-06).
+func radial_up() -> bool:
+	return _radial != null and bool(_radial.call("is_open"))
+
+
+## The bars at the selection: Full's, the phone's and Simple's.
+func _selection_bars() -> Array[Control]:
+	var out: Array[Control] = []
+	# Only bars still alive: on a phone a freed one, set into the typed list,
+	# was an engine error at every ring armed (phonechrome, 12-06).
+	var full: Variant = _frame.get("selection_bar") if is_instance_valid(_frame) else null
+	var simple: Variant = _simple.get("_selection_bar") if is_instance_valid(_simple) else null
+	for bar: Variant in [full, _phone_selection_bar, simple]:
+		if is_instance_valid(bar) and bar is Control:
+			out.append(bar)
+	return out
+
+
+## Whether the bars were put aside for the ring and not yet brought back.
+var _bars_aside: bool = false
+## Whether the right-hand column waits for the ring to follow the selection.
+var _inspector_after_ring: bool = false
+## The ring selecting what it opens on (_radial_ring).
+var _ring_selecting: bool = false
+
+
+## The ring done with: each bar where the selection now is, as it was, and
+## the right-hand column with what is selected.
+func _bars_after_ring() -> void:
+	if _inspector_after_ring and not radial_up():
+		_inspector_after_ring = false
+		_inspector_follows.call_deferred(_builder.selection.size())
+	for bar: Control in _selection_bars():
+		bar.call_deferred("follow", true)
+
+
+## Whether a ring may open here: on the model, with the Select tool and
+## nothing in hand, while nothing is laid. In Simple by the right button and
+## the keys only: a finger held on a brick there lifts it to move
+## (SimpleLayer), and the brick's own buttons are beside it.
+func _radial_may(at: Vector2, by: int) -> bool:
+	return _shell != null and _viewing.is_empty() and not _store.laying \
+		and (_layer != &"simple" or by != RADIAL_TOUCH) \
+		and _verbs != null and _verbs.mode == "select" and not _builder.is_carrying() \
+		and not _builder.is_holding_figure() and not _shell.read_only \
+		and (by == RADIAL_KEY or not _over_panel_at(at))
+
+
+## A right button or a finger down on the model: the ring's if held still.
+## False when it is not the ring's to watch.
+func _radial_press(at: Vector2, by: int, held: int) -> bool:
+	if not _radial_may(at, by):
+		return false
+	_make_radial()
+	if _radial == null:
+		return false
+	_radial_at = at
+	_radial_keys = false
+	_radial.call("press", at, by, _radial_ring, _radial_hole, held)
+	return true
+
+
+## The menu key or Shift+F10: the ring at the pointer over the model, else at
+## the selection's middle, else the view's, up for the keys.
+func _radial_by_key(key: int) -> bool:
+	if not _radial_may(Vector2.ZERO, RADIAL_KEY):
+		return false
+	_make_radial()
+	if _radial == null or bool(_radial.call("is_open")):
+		return false
+	var room: Rect2 = get_viewport().get_visible_rect()
+	var at: Vector2 = _pointer_at if room.has_point(_pointer_at) and not _over_panel_at(_pointer_at) \
+		else Vector2(-1, -1)
+	if at.x < 0.0 and not _builder.selection.is_empty():
+		var box: AABB = _selection_bounds()
+		if not _camera.is_position_behind(box.get_center()):
+			at = _camera.unproject_position(box.get_center())
+	if at.x < 0.0 or not room.has_point(at):
+		at = room.get_center()
+	_radial_at = at
+	_radial_keys = true
+	_radial.call("open_by_key", at, _radial_ring, _radial_hole, key)
+	return true
+
+
+## As the press becomes the ring's: what it is on, selected as a right click
+## selects it, and that thing's ring.
+func _radial_ring() -> Array:
+	_rings.set("simple", _simple if _layer == &"simple" else null)
+	var brick_id: int = 0
+	if _radial_keys and not _builder.selection.is_empty():
+		brick_id = int(_builder.selection.keys()[0])
+	else:
+		brick_id = _verbs.brick_at(_radial_at)
+		if brick_id != 0 and _builder.is_locked(brick_id):
+			brick_id = 0
+		if brick_id != 0 and not _builder.selection.has(brick_id):
+			# Selected as the ring arms, before it counts as up.
+			_ring_selecting = true
+			_builder.select_brick(brick_id, false)
+			_ring_selecting = false
+	if brick_id != 0:
+		_radial_on = "parts" if _builder.selection.size() > 1 else "part"
+		_radial.set("title", _context_title(brick_id))
+	else:
+		_radial_on = "empty"
+		_radial.set("title", tr("The view"))
+	_builder.hide_preview()
+	# Kept over the model, clear of the toolbar and the panels round it.
+	_radial.set("room", _over_model.get_global_rect() if _over_model != null else Rect2())
+	return _rings.call("ring", _radial_on)
+
+
+## The hole: round what the ring is for as it stands on the screen, so the
+## ring never covers it (the ring keeps it within its own bounds).
+func _radial_hole(at: Vector2) -> float:
+	if _radial_on == "empty" or _builder.selection.is_empty():
+		return 0.0
+	var box: AABB = _selection_bounds()
+	var far: float = 0.0
+	for corner: int in 8:
+		var point: Vector3 = box.get_endpoint(corner)
+		if not _camera.is_position_behind(point):
+			far = maxf(far, _camera.unproject_position(point).distance_to(at))
+	return far
+
+
+## The press is the ring's: no part follows the finger, nothing is put down
+## where it lifts, and the view does not turn with it.
+func _radial_armed() -> void:
+	for bar: Control in _selection_bars():
+		bar.visible = false
+	_bars_aside = true
+	_press_brick = 0
+	_builder.hide_preview()
+	if int(_radial.get("by")) == RADIAL_TOUCH:
+		_camera.let_go_of_fingers()
+		_camera.swallow_next_click()
+		if _phone_hold != null:
+			_phone_hold.stop()
+
+
+## More: the whole menu for what the ring was on, where it opened, as a right
+## click there opens it (_right_click): a part's, a sub-assembly's taken whole,
+## or empty space's (Commands.CONTEXT); a part's sheet on a phone, which has
+## no menu on empty space, so every command there (Find a command).
+func _radial_more(at: Vector2) -> void:
+	if _phone != null:
+		if _radial_on == "empty":
+			_shell.run("palette")
+		else:
+			_phone.open_context(str(_radial.get("title")))
+	elif _radial_on == "empty":
+		_shell.open_context(at, "empty")
+	else:
+		var whole: bool = _shell.assemblies != null \
+			and not _shell.assemblies.selected_assembly().is_empty()
+		_shell.open_context(at, "group" if whole else "part")
+
+
+## The parts' search with the keys in it: "/", and the radial menu's Search
+## (Shell's search_parts). Simple's own sheet of every part in Simple.
+func search_parts() -> void:
+	if _layer == &"simple" and _simple != null and bool(_simple.call("run_key", "search")):
+		return
+	if _phone != null and _phone.has_method("open_parts"):
+		_phone.call("open_parts")
+	if _bin:
+		# The column opened first, if it was folded away: the search box is in it.
+		_bin_dock.set_open(true)
+		parts_finder().call(&"focus_search")
+
+
+## The parts' search a person sees: the browser's (PartsDock) where the
+## studio's frame holds it in the parts column, else the bin's. Under the
+## frame the bin's column is made but out of sight under the browser, and
+## "/" put the caret in its hidden search: Godot lets a hidden field's focus
+## go at the next key, so what was typed next ran as a shortcut instead, "-"
+## zooming out (controls_probe, rel-m385), and nothing typed showed anywhere.
+func parts_finder() -> Control:
+	if _parts_dock != null and _parts_slot != null and _parts_dock.get_parent() == _parts_slot:
+		return _parts_dock
+	return _bin
 
 
 ## What the person holds and where their view is going, as a session's
@@ -13553,6 +14396,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Simple's fingers and pointer are its layer's and the camera's
 	# (SimpleLayer): nothing here places, picks or holds by them.
 	if _layer == &"simple" and bool(_simple.call("takes", event)):
+		# Simple leaves the right button be: held still, the radial menu.
+		var right := event as InputEventMouseButton
+		if right != null and right.pressed and right.button_index == MOUSE_BUTTON_RIGHT \
+				and right.device != InputEvent.DEVICE_ID_EMULATION:
+			_radial_press(right.position, RADIAL_MOUSE, MOUSE_BUTTON_RIGHT)
 		return
 	# A model being laid is not edited until it is all down: the camera
 	# turns it meanwhile, by its own input (CadCamera).
@@ -13580,7 +14428,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _touch_index == -1:
 				_touch_index = touch.index
 				_touch_hold.start()
-				if _phone_hold != null:
+				# Held still, the radial menu's, before a phone's hold opens
+				# the part's sheet (More on the ring opens it).
+				var ringed: bool = _radial_press(touch.position, RADIAL_TOUCH, touch.index)
+				if _phone_hold != null and not ringed:
 					_phone_hold_at = touch.position
 					_phone_hold.start()
 			else:
@@ -13648,6 +14499,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			# against the desktop's 4).
 			if (_grabbing or _dragging_part) and _phone_hold != null:
 				_phone_hold.stop()
+			# Nor is it the ring's, armed on the same press: on a loaded tablet
+			# its own watch of the finger missed the moves, and the empty view's
+			# ring came up over a part being carried (devicewalk ipadside,
+			# rel-m385), the next tap landing on it.
+			if (_grabbing or _dragging_part) and radial_up():
+				_radial.call("cancel")
 			_press_brick = 0
 		if _grabbing:
 			_grab_drag.motion(moved.position)
@@ -13733,6 +14590,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	# says so through swallowing_click.
 	if button.button_index == MOUSE_BUTTON_RIGHT:
 		if button.pressed:
+			# Held still, the radial menu's (_radial_press); its release is
+			# then the ring's and never reaches here.
+			_radial_press(button.position, RADIAL_MOUSE, MOUSE_BUTTON_RIGHT)
 			return
 		if _camera.turned_rather_than_clicked():
 			return
@@ -14057,6 +14917,9 @@ func _dress_for_phone() -> void:
 	_shell.toolbar.visible = false
 	_shell.status.only_the_work()
 	_hint.visible = false
+	# Its room kept whatever the key strip's setting: it is the room of the
+	# row along the foot here (_phone_bars_room).
+	_hint_area.visible = true
 	# The busy line over the room the foot's row of tools keeps, not under
 	# the row: there its Cancel was where the row took the finger
 	# (dialogs_1024, uifix).
@@ -14428,8 +15291,8 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 		var on_page: Rect2 = to_window * rect
 		return [roundi(on_page.position.x / per_css), roundi(on_page.position.y / per_css),
 			roundi(on_page.size.x / per_css), roundi(on_page.size.y / per_css)]
-	var points_of := func(size: int) -> float:
-		return snappedf(float(size) * to_window.get_scale().y / per_css, 0.1)
+	var points_of := func(size: float) -> float:
+		return snappedf(size * to_window.get_scale().y / per_css, 0.1)
 	# [node, what it can be seen within (its scrolls and its window), where
 	# its window is, the dialog it is in]
 	var anywhere := Rect2(-1e6, -1e6, 2e6, 2e6)
@@ -14453,6 +15316,17 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 			clip = clip.intersection(Rect2(shift, Vector2(window.size)))
 			_audit_window(window, box_of, points_of, dialog,
 				above if typed_in == null or typed_in == window else screen, targets, texts)
+		elif node is BwDialog and dialog.is_empty():
+			# The app's own questions (a BwSheet on a phone) are a layer
+			# over the window, not a Window: named by their titles here.
+			var asked := node as BwDialog
+			if not asked.visible:
+				continue
+			dialog = asked.title
+			dialogs.append(dialog)
+			holder = node
+			var face := asked.get_node(^"%Panel") as Control
+			frames.append({"name": dialog, "box": box_of.call(drawn_rect(face))})
 		elif node is CanvasItem and not (node as CanvasItem).visible:
 			continue
 		elif (node.is_in_group(TouchSizing.GROUP) or node.is_in_group(TouchSizing.SIZED)) \
@@ -14462,7 +15336,7 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 			holder = node
 		var control := node as Control
 		if control != null:
-			var rect: Rect2 = control.get_global_rect()
+			var rect: Rect2 = drawn_rect(control)
 			rect.position += shift
 			if control.clip_contents or control is ScrollContainer:
 				clip = clip.intersection(rect)
@@ -14493,6 +15367,10 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 					target["on"] = (control as BaseButton).button_pressed
 				if control is Button:
 					target["text"] = (control as Button).text.substr(0, 40)
+				# A question's ×, the app's own (BwDialog): its way out, as a
+				# window's title-bar close is.
+				if holder is BwDialog and control.name == &"Close" and control.accessibility_name == "Close":
+					target["close"] = true
 				targets.append(target)
 			if seen and control is Tree:
 				_audit_tree(control as Tree, shift, clip, box_of, named, dialog, targets)
@@ -14505,8 +15383,11 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 				var field: LineEdit = control
 				words = field.text if not field.text.is_empty() else field.placeholder_text
 			if (seen or off) and not words.strip_edges().is_empty():
+				# Drawn through its layer's scale (a question on a phone's
+				# browser, BwTheme.surface_scale), as its box is.
+				var drawn: float = floating_transform(control).get_scale().y
 				texts.append({"name": named, "text": words.substr(0, 40),
-					"px": points_of.call(control.get_theme_font_size("font_size")),
+					"px": points_of.call(control.get_theme_font_size("font_size") * drawn),
 					"box": box, "off": off, "in": dialog})
 		# A dialog's own buttons are its internal children.
 		for child: Node in node.get_children(true):
@@ -14702,11 +15583,17 @@ func _over_panel_at(point: Vector2) -> bool:
 		if _simple.covers(point):
 			return true
 	else:
-		for panel: Control in [_bin_dock, _props_dock, _chat_dock, _bar, _gizmo, _notices,
-				_tool_column]:
+		for panel: Control in [_bin_dock, _props_dock, _chat_dock, _bar, _gizmo, _notices, _tool_column]:
 			if panel != null and panel.visible \
 					and panel.get_global_rect().has_point(point):
 				return true
+		# The parts browser by whether it is drawn: in its column's slot it
+		# keeps its own visible as the column folds (the columns taking turns
+		# at 1100 x 700 with the assistant out), and a click on the model's
+		# left edge, where it had stood, reached nothing (fit_check, ngint).
+		if _parts_dock != null and _parts_dock.is_visible_in_tree() \
+				and _parts_dock.get_global_rect().has_point(point):
+			return true
 		if _shell != null and _shell.covers(point):
 			return true
 		if _phone != null and _phone.covers(point):
@@ -14933,7 +15820,6 @@ func _render_queue_up() -> Control:
 
 func _escape_closes_something() -> bool:
 	return _grabbing or (_marquee != null and _marquee.is_drawing()) \
-		or (_controls_made != null and _controls_made.visible) \
 		or (_mosaic_made != null and _mosaic_made.visible) \
 		or (_brickify_made != null and _brickify_made.visible) \
 		or (_figures_made != null and _figures_made.visible) \
@@ -14983,6 +15869,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			and (key.keycode == KEY_MENU or (key.keycode == KEY_F10 and key.shift_pressed)) \
 			and _pin_offer_by_keys():
 		return
+	# In the studio: the radial menu, for the selection, up for the keys; the
+	# menu key again in it is the whole menu (More).
+	if _viewing.is_empty() and not key.echo and key.pressed \
+			and (key.keycode == KEY_MENU or (key.keycode == KEY_F10 and key.shift_pressed)) \
+			and _radial_by_key(key.keycode):
+		return
 	# The key as the person's keymap has it (Keymap): the key that does
 	# what it is bound to, a command no key does out of the box, or nothing,
 	# for a key a preset took off what it did. A shared model's viewer has
@@ -14992,7 +15884,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if meant == null:
 			return
 		if meant is String:
-			if not key.echo and not _store.laying and (_layer != &"simple" or meant in SIMPLE_KEEPS) \
+			if not key.echo and not _store.laying and (_layer != &"simple" or _simple_has(meant)) \
 					and not (_layer == &"simple" and bool(_simple.call("run_key", meant))):
 				_key_action(meant)
 			return
@@ -15007,7 +15899,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	# every part of the row shown (simplemore; it went nowhere before).
 	if _layer == &"simple" and command.is_empty() and not key.echo and not _store.laying:
 		var native: String = Keymap.native_action(Keymap.accel_of(key))
-		if native in SIMPLE_KEEPS and bool(_simple.call("run_key", native)):
+		if _simple_has(native) and bool(_simple.call("run_key", native)):
 			return
 	if _layer == &"simple" and not _simple_keeps(key, command):
 		return
@@ -15264,11 +16156,7 @@ func _key_pressed(key: InputEventKey) -> void:
 			# machine.
 			_controls.open()
 		KEY_SLASH:
-			if _bin:
-				# The bin opened first, if it was folded away: the search
-				# box is in it.
-				_bin_dock.set_open(true)
-				_bin.focus_search()
+			search_parts()
 		KEY_N:
 			# Not on the web, where Ctrl+N is the browser's new window and
 			# never reaches the page.
@@ -15309,11 +16197,9 @@ func _key_pressed(key: InputEventKey) -> void:
 				_box_began = false
 				_box_dropped = true
 				return
-			# The controls panel was missing from this ladder, so
-			# Escape walked straight past it to whatever was behind.
-			if _controls_made != null and _controls_made.visible:
-				_controls.visible = false
-				return
+			# The panels over the model (Share, Settings and the keys,
+			# Account, the Library, My collection) are BwDialogs: Escape is
+			# theirs before it is the app's (BwPanel), so none is here.
 			if _mosaic_made != null and _mosaic_made.visible:
 				_mosaic.visible = false
 				return

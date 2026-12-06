@@ -41,6 +41,10 @@
 ##            selection's change alone, and Properties' own lines.
 ## The same probe runs in a tree from pre261 at the same moment: there the
 ## line is there on the click, and the counts are the same.
+## Under the studio's frame (12-06) the selection card names the part and its
+## step, with no count (Joined is the selection bar's): the clicks are timed
+## and the card read at once, the frames after a click watched for a second,
+## and the switch held to the card's name.
 ## Exits non-zero when a check fails.
 extends SceneTree
 
@@ -68,6 +72,10 @@ var _verbs: EditVerbs
 var _camera: CadCamera
 var _bar: ModelBar
 var _inspector: Inspector
+## The frame's selection card, or null where Properties show the selection.
+var _card: Control
+## The frames watched after a click under the frame, where no count is.
+const AFTER_FRAMES := 60
 var _failures: int = 0
 var _asked: PackedStringArray = []
 
@@ -122,8 +130,12 @@ func _run() -> void:
 	_inspector = _shell.inspector
 	if not _inspector.is_open():
 		_inspector.set_open(true)
-	print("clickfast_probe: %s, Properties %s" % [root.size,
-		"compact" if _inspector.compact else "open in the column"])
+	# Under the studio's frame what is selected is the selection card down the
+	# right (Main._mount_selection_card), the properties' panel put away: the
+	# card names the part, its step, and no count (Joined is the bar's).
+	_card = _main.get("_selection_card")
+	print("clickfast_probe: %s, %s" % [root.size, "the frame's selection card" if _card != null
+		else "Properties %s" % ("compact" if _inspector.compact else "open in the column")])
 	for model: Array in MODELS:
 		if str(model[0]) in _asked:
 			await _case_model(str(model[0]), str(model[1]))
@@ -155,8 +167,10 @@ func _case_model(tag: String, path: String) -> void:
 			% [tag, n + 1, part["id"], part["name"], got["click"], got["next"], got["answer"],
 				got["answer_cpu"], got["line"], got["frames"], got["counted"], got["longest"],
 				got["longest_cpu"], got["most_cpu"]])
-		_check("%s #%d: Properties name the part at once (\"%s\")" % [tag, n + 1, got["title"]],
+		_check("%s #%d: %s name the part at once (\"%s\")" % [tag, n + 1, _shown_by(), got["title"]],
 			got["title"] == part["name"] and got["selected"] == [part["id"]])
+		if _card != null:
+			continue
 		_check("%s #%d: \"%s\", what a whole look on the spot finds (\"%s\")" % [tag, n + 1,
 			got["line"], part["words"]], got["line"] == part["words"])
 		# Joined, Lock and Hide where the pointer found them when a count of
@@ -204,8 +218,9 @@ func _case_model(tag: String, path: String) -> void:
 		longest.append(snappedf(float(got["longest"]), 0.1))
 	most.sort()
 	longest.sort()
-	_check("%s: no frame after the click's while it counted over a frame on a CPU (the most %.1f of %s; the longest in all %.1f of %s, at a load of %s)"
-		% [tag, most.back(), most, longest.back(), longest, _load()], float(most.back()) < FRAME_MS)
+	_check("%s: no frame after the click's %s over a frame on a CPU (the most %.1f of %s; the longest in all %.1f of %s, at a load of %s)"
+		% [tag, "while it counted" if _card == null else "in the %d after it" % AFTER_FRAMES,
+			most.back(), most, longest.back(), longest, _load()], float(most.back()) < FRAME_MS)
 	await _switch(tag, parts, took)
 	await _pieces(tag, parts[1])
 	_builder.clear_selection()
@@ -350,7 +365,7 @@ func _click(part: Dictionary) -> Dictionary:
 	var t0: int = Time.get_ticks_usec()
 	_verbs.click(part["at"], false)
 	var t1: int = Time.get_ticks_usec()
-	var title: String = _inspector._title.text
+	var title: String = _title_shown()
 	await process_frame
 	# Told after all the click began in this process_frame: a person's
 	# press is handled before its frame's processing, so to them the
@@ -366,8 +381,13 @@ func _click(part: Dictionary) -> Dictionary:
 		"next": (t2 - t0) / 1000.0, "selected": _builder.selection.keys(), "title": title}
 	# Where the buttons under the facts are, laid out by the frame after.
 	out["buttons_at"] = _inspector._actions.global_position.y
-	# From the end of the click's own frame ("answer"): each frame after.
-	var frames: Array = await _frames_until(_counted, 3000)
+	# From the end of the click's own frame ("answer"): each frame after, until
+	# the count is said, or under the frame (no count) a second's worth.
+	var frames: Array = []
+	if _card == null:
+		frames = await _frames_until(_counted, 3000)
+	else:
+		frames = await _frames_until(func() -> bool: return false, AFTER_FRAMES)
 	out["frames"] = frames[0]
 	out["longest"] = frames[1]
 	out["longest_cpu"] = frames[2]
@@ -432,6 +452,11 @@ func _load() -> String:
 
 
 func _step_line() -> String:
+	# The card's "− Step 4 + of 12", as Properties said it.
+	if _card != null:
+		var row: Control = _card.get("_step_row")
+		return "%s %s in the instructions" % [(_card.get("_step") as Label).text,
+			(_card.get("_step_of") as Label).text] if row.is_visible_in_tree() else ""
 	if not _inspector._facts.visible:
 		return ""
 	for line: String in _inspector._facts.text.split("\n"):
@@ -484,25 +509,35 @@ func _switch(tag: String, parts: Array, took: Array) -> void:
 				if line == first["words"] and first["words"] != second["words"]:
 					stale += 1
 					stale_line = line
-				if _inspector._title.text != second["name"]:
+				if _title_shown() != second["name"]:
 					wrong_name += 1
+			elif _card != null:
+				# The card: nothing named once nothing is selected, "2 parts"
+				# for the pair.
+				var want: String = "" if how == "nothing" else Counted.of(2, "part")
+				if _title_shown() != want:
+					stale += 1
+					stale_line = _title_shown()
 			elif line.begins_with("Joined to") and _inspector._facts.visible:
 				stale += 1
 				stale_line = line
-		var said: String = "the first's count %s two frames in" % ("under way" if under_way else "done")
+		var said: String = "the first's count %s two frames in" % ("under way" if under_way else "done") \
+			if _card == null else "the first named two frames in"
 		if how == "another":
 			_check("%s: %s, a second part clicked: for %d frames never the first's \"%s\" (%d), the second named (%d off), then \"%s\" (want \"%s\")"
 				% [tag, said, wait, first["words"], stale, wrong_name, _first_line(), second["words"]],
-				stale == 0 and wrong_name == 0 and _first_line() == second["words"]
+				stale == 0 and wrong_name == 0 and (_card != null or _first_line() == second["words"])
 				and _builder.selection.keys() == [second["id"]])
 		elif how == "nothing":
-			_check("%s: %s, nothing then selected: for %d frames no joined line shown (%d%s)"
-				% [tag, said, wait, stale, "" if stale_line.is_empty() else ", \"%s\"" % stale_line],
+			_check("%s: %s, nothing then selected: for %d frames %s (%d%s)"
+				% [tag, said, wait, "no joined line shown" if _card == null else "nothing named", stale,
+					"" if stale_line.is_empty() else ", \"%s\"" % stale_line],
 				stale == 0 and _builder.selection.is_empty())
 		else:
 			_check("%s: %s, Shift adding a second: for %d frames the pair's facts, no joined line (%d%s; \"%s\")"
 				% [tag, said, wait, stale, "" if stale_line.is_empty() else ", \"%s\"" % stale_line,
-					_first_line()], stale == 0 and _builder.selection.size() == 2)
+					_first_line() if _card == null else _title_shown()],
+				stale == 0 and _builder.selection.size() == 2)
 	_builder.clear_selection()
 	await _frames(8)
 
@@ -564,6 +599,19 @@ func _mark_frame() -> void:
 func _counted() -> bool:
 	var line: String = _first_line()
 	return line.begins_with("Joined to") and line != COUNTING
+
+
+## The selection's name as it shows: the card's under the frame (nothing
+## while it names nothing), else Properties' title.
+func _title_shown() -> String:
+	if _card == null:
+		return _inspector._title.text
+	var column: Control = _card.get("_column")
+	return (_card.get("_title") as Label).text if _card.is_visible_in_tree() and column.visible else ""
+
+
+func _shown_by() -> String:
+	return "Properties" if _card == null else "the selection card"
 
 
 func _first_line() -> String:

@@ -53,14 +53,70 @@ def tokens(text: str) -> int:
 
 
 def scripts(root: Path = ROOT) -> dict[str, str]:
-    """Every script of the app by res:// path; the probes in src/dev are not the app's."""
+    """Every script of the app by res:// path: src/ and the design system's
+    ui/ (its classes are named from src/ like any other); the probes in
+    src/dev are not the app's."""
     out = {}
-    for path in (root / "src").rglob("*.gd"):
-        rel = path.relative_to(root).as_posix()
-        if rel.startswith("src/dev/"):
-            continue
-        out["res://" + rel] = path.read_text()
+    for top in ("src", "ui"):
+        for path in (root / top).rglob("*.gd"):
+            rel = path.relative_to(root).as_posix()
+            if rel.startswith("src/dev/"):
+                continue
+            out["res://" + rel] = path.read_text()
     return out
+
+
+PRELOAD = re.compile(r'preload\(\s*"(res://[^"]+)"\s*\)')
+
+
+def resource_files(path: str, root: Path = ROOT, seen: set[str] | None = None) -> set[str]:
+    """A scene or resource and every file it names (ext_resource), as far as
+    they go: what loading it reads (a theme its type, a scene its scripts)."""
+    seen = set() if seen is None else seen
+    if path in seen:
+        return set()
+    seen.add(path)
+    file = root / path.removeprefix("res://")
+    out = {path}
+    if path.endswith((".tscn", ".tres")) and file.is_file():
+        for named in re.findall(r'^\[ext_resource\b[^\n]*?\bpath="(res://[^"]+)"', file.read_text(), re.M):
+            out |= resource_files(named, root, seen)
+    return out
+
+
+def first_reads(root: Path = ROOT) -> set[str]:
+    """The files besides scripts that the first screen's scripts preload, and
+    all those files name: compiling the script reads them, so each must be in
+    the pack the engine waits for. StudioLook's preload of the dark theme
+    found no file on the web while the theme was in the data pack
+    (simpleshell, 2026-12-06)."""
+    texts = scripts(root)
+    out: set[str] = set()
+    for path in closure(root):
+        for loaded in PRELOAD.findall(strip_comments(texts.get(path, ""))):
+            if not loaded.endswith(".gd"):
+                out |= resource_files(loaded, root)
+    return {p for p in out if not p.endswith(".gd")}
+
+
+def strip_comments(text: str) -> str:
+    """The script with its comments taken out, its strings kept (a preload's
+    path is a string)."""
+    out = []
+    for line in text.split("\n"):
+        at = -1
+        quote = ""
+        for i, ch in enumerate(line):
+            if quote:
+                if ch == quote and line[i - 1] != "\\":
+                    quote = ""
+            elif ch in "\"'":
+                quote = ch
+            elif ch == "#":
+                at = i
+                break
+        out.append(line if at < 0 else line[:at])
+    return "\n".join(out)
 
 
 def class_list(texts: dict[str, str]) -> dict[str, str]:
@@ -87,6 +143,9 @@ def graph(root: Path = ROOT) -> tuple[dict[str, str], dict[str, set[str]]]:
         for loaded in re.findall(r'preload\(\s*"(res://[^"]+\.gd)"\s*\)', text):
             if loaded in texts:
                 named.add(loaded)
+        # A preloaded scene or resource compiles the scripts it holds.
+        for loaded in re.findall(r'preload\(\s*"(res://[^"]+\.(?:tscn|tres))"\s*\)', strip_comments(text)):
+            named |= {p for p in resource_files(loaded, root) if p in texts}
         base = re.search(r'^extends\s+"(res://[^"]+)"', text, re.M)
         if base and base.group(1) in texts:
             named.add(base.group(1))

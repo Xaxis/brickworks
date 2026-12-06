@@ -16,6 +16,25 @@ extends PanelContainer
 
 ## The header every mode has, the site's (src/ui/app_header.gd).
 const AppHeader := preload("res://src/ui/app_header.gd")
+## The model as a tab (studioshell): src/ui/studio/doc_tabs.gd.
+const DocTabsScript := preload("res://src/ui/studio/doc_tabs.gd")
+const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+
+## The open models as tabs, the name field in the first (DocTabs).
+var tabs: DocTabsScript
+## Finding a command, undo, redo and Share on the studio's bar (studioshell):
+## each asks for its command by name ([signal command_wanted]).
+var finder: Button
+var undo_button: Button
+var redo_button: Button
+var share_button: Button
+## Save, before Share, in Simple alone (simpleshell): Full saves from its
+## File menu and its key, and Simple has no menus.
+var save_button: Button
+## Whether the studio's frame lays this bar out (Main, a desktop's width):
+## then Simple keeps its tab, Undo, Redo and Share ([method set_simple]).
+var framed: bool = false
+signal command_wanted(name: String)
 
 var store: ModelStore
 var world: BrickWorld
@@ -80,12 +99,11 @@ var _status: Label = Label.new()
 ## How many times say() has been called: its timer clears only the last.
 var _said: int = 0
 var _saves: PopupMenu
-var _confirm: ConfirmationDialog
-var _confirm_new: ConfirmationDialog
-var _confirm_open: ConfirmationDialog
-var _dont_save_button: Button
-## What the person answered _confirm_open: "save", "discard" or "cancel".
-signal _replace_answered(answer: String)
+## The bar's questions while each is up, null otherwise (BwDialog): Clear
+## the baseplate, Start a new model, and an open's Save changes.
+var _confirm: BwDialog
+var _confirm_new: BwDialog
+var _confirm_open: BwDialog
 var _account: Button
 var _claude_tab: HBoxContainer
 var _claude_dot: ColorRect
@@ -241,12 +259,36 @@ func _build() -> void:
 	# dd5c10c, 2026-10-12). A second click places the caret.
 	_name.select_all_on_focus = true
 	_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_name)
+	# In a tab, as an editor's document is (studioshell): its dot while it has
+	# changes not saved, × to close it, + for a new one. Closing the one model
+	# there is starts a new one, asking first as New does.
+	tabs = DocTabsScript.new()
+	tabs.hold_name(_name)
+	tabs.new_wanted.connect(ask_for_new)
+	tabs.close_wanted.connect(ask_for_new)
+	row.add_child(tabs)
+	# A new name wants another width (_fit_header counts it up to
+	# NAME_NARROW, _fit_mark gives it the rest), and its words drawn again,
+	# cut where they must be (DocTabs.show_name): a name set in code tells
+	# the field nothing.
+	model_named.connect(func(_named: String) -> void:
+		tabs.show_name()
+		_fit_header.call_deferred()
+		_fit_mark.call_deferred())
 
-	var push := Control.new()
+	# Finding a command by typing, in the middle of the room the bar leaves,
+	# where a modern editor has its search (Figma, Linear, VS Code). The one
+	# part of the row that grows, as the push before it was: the controls at
+	# the right stay the gutter from the edge.
+	var push := CenterContainer.new()
 	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	push.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(push)
+	finder = _studio_button(push, "finder", "Find a command", "search", &"SecondaryButton", "palette")
+	finder.custom_minimum_size.x = 220.0
+	finder.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	undo_button = _studio_button(row, "undo", "", "undo", &"IconButton", "undo")
+	redo_button = _studio_button(row, "redo", "", "redo", &"IconButton", "redo")
 
 	# This tab as Claude knows it, and whether a Claude chat is working in it
 	# (ClaudeTabView.badge): quiet, always there while Claude can reach it.
@@ -275,6 +317,10 @@ func _build() -> void:
 	controls = AppHeader.controls_switch(1.0, false, func(layer: StringName) -> void:
 		controls_picked.emit(layer), &"simple" if simple else &"full")
 	row.add_child(controls)
+	# Share, the one strong button, before your account (studioshell).
+	save_button = _studio_button(row, "save", "Save", "save", &"SecondaryButton", "save")
+	save_button.visible = false
+	share_button = _studio_button(row, "share", "Share", "share", &"PrimaryButton", "share")
 	# In a browser the app's menu, Menu, before Account: the site's phone
 	# header has its Menu there, and your account last at the far right.
 	if home != null:
@@ -298,77 +344,78 @@ func _build() -> void:
 	_account.add_child(_count)
 	_account.resized.connect(_place_count)
 
-	_confirm = ConfirmationDialog.new()
-	_confirm.title = "Clear the baseplate?"
-	_confirm.dialog_text = ("Every brick on it goes, and it cannot be undone. "
-		+ "Save first if you might want it back.")
-	_confirm.ok_button_text = "Clear it"
-	_confirm.confirmed.connect(func() -> void: attend.call("clear", _on_clear))
-	add_child(_confirm)
-	# It cannot be undone: in red, not Save's blue (Look.danger).
-	Look.danger(_confirm.get_ok_button())
-
-	_confirm_new = ConfirmationDialog.new()
-	_confirm_new.title = "Start a new model?"
-	_confirm_new.ok_button_text = "Start new without saving"
-	_confirm_new.confirmed.connect(func() -> void: attend.call("new", _start_new))
-	_save_then_new_button = _confirm_new.add_button("Save, then start new", true, "save")
-	_confirm_new.custom_action.connect(func(action: StringName) -> void:
-		if action == &"save":
-			_confirm_new.hide()
-			attend.call("save_new", _save_then_new))
-	add_child(_confirm_new)
-
-	# Every open over a model with changes not saved asks this first
-	# (ask_to_replace), as New does, and as Studio, LeoCAD and LDCad ask.
-	_confirm_open = ConfirmationDialog.new()
-	_confirm_open.ok_button_text = "Save"
-	_confirm_open.confirmed.connect(func() -> void: _replace_answered.emit("save"))
-	_confirm_open.canceled.connect(func() -> void: _replace_answered.emit("cancel"))
-	_dont_save_button = _confirm_open.add_button("Don't save", false, "discard")
-	_confirm_open.custom_action.connect(func(action: StringName) -> void:
-		if action == &"discard":
-			_confirm_open.hide()
-			_replace_answered.emit("discard"))
-	add_child(_confirm_open)
-
-	# Save on a model nobody has named asks what to call it, as Save as asks
-	# (Shell): "Save, then start new" saved a walk's model as "Untitled",
-	# asking nothing (walk180, 2026-10-23).
-	_ask_name = ConfirmationDialog.new()
-	_ask_name.title = "Save"
-	_ask_name.ok_button_text = "Save"
-	# Kept up while the name will not do, saying why.
-	_ask_name.dialog_hide_on_ok = false
-	var asking := VBoxContainer.new()
-	_ask_name_words = Label.new()
-	asking.add_child(_ask_name_words)
-	_ask_name_field = LineEdit.new()
-	_ask_name_field.accessibility_name = "Name"
-	_ask_name_field.custom_minimum_size = Vector2(320, 0)
-	_ask_name_field.text_submitted.connect(func(_text: String) -> void: _take_name())
-	asking.add_child(_ask_name_field)
-	_ask_name.add_child(asking)
-	_ask_name.confirmed.connect(_take_name)
-	# Asked because a saved model that is not this one has its name
-	# (ask_name_taken): replacing that model is a choice of its own.
-	_replace_button = _ask_name.add_button(REPLACE_WORDS, true, "replace")
-	_replace_button.visible = false
-	_ask_name.custom_action.connect(func(action: StringName) -> void:
-		if action == &"replace" and not _replacing.is_empty():
-			_replace_chosen = true
-			_answer_name(_replacing)
-			_ask_name.hide())
-	# Cancel, Escape, the close button, or put away by anything else.
-	_ask_name.canceled.connect(_answer_name.bind(""))
-	_ask_name.visibility_changed.connect(func() -> void:
-		if not _ask_name.visible:
-			_answer_name(""))
-	add_child(_ask_name)
+	# The bar's questions (Clear, Start new, an open's Save changes, Save's
+	# name) are BwDialogs made as each is asked: _ask_to_clear, ask_for_new,
+	# ask_to_replace, ask_name and ask_name_taken.
 
 	_saves = PopupMenu.new()
 	_saves.id_pressed.connect(_on_pick)
 	add_child(_saves)
+
+
+## A button of the studio's bar (studioshell), drawn by the frame's theme as
+## [param role], its picture assets/ui/tools/[param picture].svg: a press asks
+## for [param command] ([signal command_wanted]). Never keeps the keyboard,
+## as the bar's other buttons do not (_button).
+func _studio_button(row: Container, called: String, words: String, picture: String, role: StringName,
+		command: String) -> Button:
+	var button := Button.new()
+	button.name = called
+	StudioLook.dress_header(button, role)
+	button.text = words
+	button.focus_mode = Control.FOCUS_NONE
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.icon = StudioLook.icon(picture, 16.0, self)
+	button.tooltip_text = words if not words.is_empty() else command.capitalize()
+	button.accessibility_name = button.tooltip_text
+	button.pressed.connect(func() -> void: command_wanted.emit(command))
+	row.add_child(button)
+	return button
+
+
+## The studio bar's tooltips with their keys, once the commands are known
+## (Shell): [param tip] gives "Undo   Ctrl+Z" for "undo".
+func tell_tips(tip: Callable) -> void:
+	for pair: Array in [[finder, "palette"], [undo_button, "undo"], [redo_button, "redo"],
+			[share_button, "share"], [save_button, "save"]]:
+		var button: Button = pair[0]
+		if button != null:
+			button.tooltip_text = str(tip.call(str(pair[1])))
+			button.accessibility_name = button.tooltip_text
+	if finder != null:
+		finder.set_meta("words", str(tip.call("palette")))
+		finder.text = str(finder.get_meta("words"))
+	_fit_studio_buttons()
+
+
+## Find a command and Share as their pictures alone below FOLD_ALL_BELOW,
+## their words in their tooltips: in a window that narrow the row kept them
+## whole and went onto a second line (app_menu_probe at 720 units).
+func _fit_studio_buttons() -> void:
+	if finder == null or share_button == null:
+		return
+	var narrow: bool = _narrow()
+	finder.text = "" if narrow else str(finder.get_meta("words", "Find a command"))
+	finder.custom_minimum_size.x = 0.0 if narrow else 220.0
+	share_button.text = "" if narrow else tr("Share")
+
+
+## Whether a command can be used now (Shell.can), for Undo and Redo greyed
+## as the menus grey them.
+var can_command: Callable
+
+
+## The tab's dot as the model is: changes not saved, or none; and Undo and
+## Redo greyed where there is nothing to take back or put back.
+func show_unsaved() -> void:
+	if tabs != null and store != null:
+		tabs.show_unsaved(store.has_unsaved_work())
+	if can_command.is_valid():
+		for pair: Array in [[undo_button, "undo"], [redo_button, "redo"], [save_button, "save"]]:
+			var button: Button = pair[0]
+			if button != null:
+				button.disabled = not bool(can_command.call(str(pair[1])))
 
 
 ## Show what say() says in a label of someone else's: the status bar's.
@@ -438,11 +485,20 @@ func bind(to: ModelStore) -> void:
 		# do: the Cat D11 said 6,793 here, its motors' cable segments each one.
 		var parts: int = bricks if store.world == null else Inventory.pieces_in(
 			store.world, store.library, store.scenery)
-		_say("opened %s — %d bricks" % [name, parts]))
+		# A toast's words, whole and short, the count as the interface
+		# writes one (the lead, 12-06: "opened Castle — 2497 ..." was cut).
+		_say(("Opened %s · 1 brick" % name) if parts == 1
+			else ("Opened %s · %s bricks" % [name, Working.comma(parts)])))
 	store.begun.connect(func(name: String) -> void:
 		on_disk = ""
 		_name.text = name
 		model_named.emit(name))
+	# The tab's dot, as each edit lands, a save is made or a model replaces
+	# this one: heard, never looked for every frame.
+	for told: Signal in [store.saved, store.loaded, store.begun]:
+		told.connect(func(_a: Variant = null, _b: Variant = null) -> void: show_unsaved.call_deferred())
+	if store.world != null:
+		store.world.rebuilt.connect(func(_b: int, _batches: int, _t: int) -> void: show_unsaved())
 
 
 ## The bar's own controls, for the page to find (Main._tell_page).
@@ -487,6 +543,7 @@ func _fit_header() -> void:
 	# into "…": at 150% or in German a narrow window's row was wider than
 	# the window, and the whole column with it (wingreview3 F3).
 	if not Phone.on():
+		_fit_studio_buttons()
 		var least: float = minf(pt, LEAST_PT)
 		var shown: int = _shown_at(gutter, least, true)
 		var fits: float = _fitting_pt(gutter, shown, true)
@@ -499,13 +556,25 @@ func _fit_header() -> void:
 		if switch_folded:
 			shown = without
 			fits = fits_without
+		# Below about 900 points across the menus fold into one Menu button
+		# whole (docs/NEXTGEN.md 3b), not one at a time.
+		if _narrow():
+			shown = 0
+			fits = _fitting_pt(gutter, 0, not switch_folded)
 		_show_switch()
 		_fold_menus(shown)
+		# In a browser under the studio's frame the app's own menu's rows are
+		# Help's (Shell.menu_rows): a separate Menu beside Account stood on a
+		# wide window whose menus were on the bar (the lead, 12-06). The one
+		# Menu is the menus folded on a narrow window; the plain header (the
+		# viewer, Build it) keeps it, having no menus.
+		if home != null and framed:
+			mark.visible = plain
 		pt = minf(pt, maxf(fits, 0.5))
 	points = pt
 	var density: float = Icons.density(brand)
 	add_theme_stylebox_override("panel", AppHeader.ground(pt, gutter))
-	custom_minimum_size.y = (AppHeader.TALL + AppHeader.LINE) * pt
+	custom_minimum_size.y = ((AppHeader.TALL if Phone.on() else AppHeader.SLIM) + AppHeader.LINE) * pt
 	AppHeader.dress_mark(brand, pt)
 	brand.accessibility_name = NAME
 	if home != null:
@@ -552,7 +621,7 @@ func _fitting_pt(gutter: float, shown: int, with_switch: bool = true) -> float:
 	# In points: the gutters and the bare mark; Menu and Account as
 	# dress_button sizes them (15-point words, 14 points either side), in the
 	# words they are drawn in.
-	var per_pt: float = 2.0 * gutter + AppHeader.TARGET
+	var per_pt: float = 2.0 * gutter + AppHeader.target()
 	# In units: every other control the studio's row shows, each with the gap
 	# before it; the menus and the model's name (at its narrowest) counted in
 	# every mode, so the header is one size in all of them. Counting a few
@@ -563,7 +632,7 @@ func _fitting_pt(gutter: float, shown: int, with_switch: bool = true) -> float:
 		var control: Control = child as Control
 		if control == null or control == brand or control == more:
 			continue
-		var studio: bool = control == menus or control == _name
+		var studio: bool = control == menus or control == tabs
 		# The switch counted by [param with_switch], shown or not: the row
 		# with it and without it, whichever shows now.
 		if control == controls:
@@ -574,11 +643,15 @@ func _fitting_pt(gutter: float, shown: int, with_switch: bool = true) -> float:
 		units += gap
 		if control == _account or (home != null and control == mark):
 			var button: Button = control as Button
-			per_pt += 28.0 + font.get_string_size(button.atr(button.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			per_pt += 28.0 + font.get_string_size(button.atr(button.text), HORIZONTAL_ALIGNMENT_LEFT, -1,
+				15 if Phone.on() else 13).x
 		elif control == controls:
 			per_pt += AppHeader.switch_points(controls, false)
-		elif control == _name:
-			units += NAME_NARROW
+		elif control == tabs:
+			# The tab with its name at its narrowest (_fit_mark): its words up to
+			# NAME_NARROW, cut past that. Counted at its words, a long name took
+			# the header's points below a finger's (phonebar).
+			units += _tab_without_name() + minf(tabs.name_wants(), NAME_NARROW)
 		elif control == menus:
 			var buttons: Array[MenuButton] = _menu_buttons()
 			for n: int in mini(shown, buttons.size()):
@@ -632,11 +705,25 @@ func _menu_width(button: Button) -> float:
 	return ceilf(words + button.get_theme_stylebox("normal").get_minimum_size().x)
 
 
+## Points across below which every menu is in the one Menu button.
+const FOLD_ALL_BELOW := 900.0
+
+
+## A window too narrow for the studio's bar whole: under FOLD_ALL_BELOW
+## points across, or as few of the interface's units (a bigger Interface
+## size, a browser zoomed in).
+func _narrow() -> bool:
+	return Room.across() < FOLD_ALL_BELOW or is_inside_tree() \
+		and get_viewport().get_visible_rect().size.x < FOLD_ALL_BELOW
+
+
 ## The first [param shown] menus on the row and the rest in "…", which
-## shows only while it holds one.
+## shows only while it holds one; with none on the row it is Menu.
 func _fold_menus(shown: int) -> void:
 	var buttons: Array[MenuButton] = _menu_buttons()
 	shown = clampi(shown, 0, buttons.size())
+	more.text = "Menu" if shown == 0 else "…"
+	more.tooltip_text = "The menus" if shown == 0 else more.tooltip_text
 	for n: int in buttons.size():
 		buttons[n].visible = n < shown
 	more.visible = (shown < buttons.size() or switch_folded) and not plain
@@ -658,8 +745,9 @@ func _notification(what: int) -> void:
 ## so the header is the same in each.
 func set_plain(yes: bool) -> void:
 	plain = yes
-	for part: Control in [menus, _name]:
-		part.visible = not yes
+	for part: Control in [menus, tabs, finder, undo_button, redo_button, share_button]:
+		if part != null:
+			part.visible = not yes
 	_show_switch()
 	more.visible = not yes and (menus_shown < _menu_buttons().size() or switch_folded)
 	if _claude_tab != null:
@@ -669,9 +757,18 @@ func set_plain(yes: bool) -> void:
 
 ## Simple's header (Main.use_controls): plain, as Build it's is, the switch
 ## kept and Simple chosen on it; back in Full, the studio's whole.
+## Under the studio's frame ([member framed], simpleshell) Simple's bar is
+## the studio's: the model's tab, Undo, Redo, Save and Share stay, and only
+## the menus and Find a command, Full's index of its every command, go.
 func set_simple(yes: bool) -> void:
 	simple = yes
 	set_plain(yes)
+	if framed:
+		for part: Control in [tabs, undo_button, redo_button, share_button]:
+			if part != null:
+				part.visible = true
+	if save_button != null:
+		save_button.visible = yes and framed
 	show_controls(&"simple" if yes else &"full")
 
 
@@ -702,11 +799,13 @@ func _fit_mark() -> void:
 	var row: HFlowContainer = brand.get_parent()
 	var gap: int = row.get_theme_constant("h_separation")
 	var wide: float = 0.0
-	var mine: bool = _name.get_parent() == row and _name.visible
+	# The name in its tab on this row (a phone's top bar takes it away).
+	var mine: bool = tabs.visible and _name.visible and tabs.is_ancestor_of(_name)
 	for child: Node in row.get_children():
 		var control: Control = child as Control
-		if control != null and control != brand and control.visible and not (mine and control == _name):
-			wide += control.get_combined_minimum_size().x + gap
+		if control == null or control == brand or not control.visible:
+			continue
+		wide += gap + (_tab_without_name() if mine and control == tabs else control.get_combined_minimum_size().x)
 	# Account's count comes seconds in, signed in, over its corner
 	# (_count), so Account is as wide with it as without: nothing in the row
 	# moves when it comes (rel-m223's app_menu_flow found the mark gone when
@@ -715,23 +814,39 @@ func _fit_mark() -> void:
 		-1, brand.get_theme_font_size("font_size")).x + brand.get_theme_constant("h_separation")
 	var bare: float = brand.get_combined_minimum_size().x - (0.0 if brand.text.is_empty() else word)
 	if mine:
-		wide += gap
+		# The room the row leaves, down to NAME_NARROW (the header's points
+		# were fitted to that, _fitting_pt), up to NAME_WIDE, and no wider than
+		# the name: past it the tab cuts the name with "…" (DocTabs.show_name).
 		var box: float = clampf(floorf(row.size.x - wide - bare), NAME_NARROW, NAME_WIDE)
 		if row.size.x <= 0.0:
 			box = NAME_WIDE
+		box = maxf(DocTabsScript.NAME_LEAST, minf(box, tabs.name_wants()))
 		if not is_equal_approx(_name.custom_minimum_size.x, box):
 			_name.custom_minimum_size.x = box
 		wide += box
-	# Inside the header's gutters: the row is the panel's width less them.
-	var named: String = NAME if wide + bare + word <= row.size.x else ""
-	if brand.text != named:
-		brand.text = named
+	# The mark alone, as Figma's and Linear's bars have theirs (studioshell):
+	# the bar's room is the model's tab and the tools'. Its name is its
+	# tooltip and what a screen reader says.
+	if not brand.text.is_empty():
+		brand.text = ""
+
+
+## The model's tab across without its name: its frame, the dot, × and +.
+func _tab_without_name() -> float:
+	var held: bool = tabs.is_ancestor_of(_name) and _name.visible
+	return tabs.get_combined_minimum_size().x - (_name.get_combined_minimum_size().x if held else 0.0)
 
 
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {"model_name": _name, "account": _account, "app_menu": mark, "app_header": self}
 	if home != null:
 		out["app_home"] = home
+	if tabs != null and tabs.is_visible_in_tree():
+		out.merge(tabs.controls_by_name())
+		out["studio_finder"] = finder
+		out["studio_undo"] = undo_button
+		out["studio_redo"] = redo_button
+		out["studio_share"] = share_button
 	# Simple | Full by the names AppHeader.controls_switch gives them, written
 	# out: tools/insights_names.py keeps the names a body here writes, and
 	# one read off the node (button.name) it never saw, so the server dropped
@@ -743,40 +858,33 @@ func controls_by_name() -> Dictionary:
 	if _claude_tab != null and _claude_tab.is_visible_in_tree():
 		out["claude_tab"] = _claude_words
 	# New's question, for tools/web/progress_check.mjs.
-	if _confirm_new.visible:
-		out["new_save"] = _save_then_new_button
-		out["new_discard"] = _confirm_new.get_ok_button()
+	if _confirm_new != null:
+		out["new_save"] = _confirm_new.primary_button()
+		out["new_discard"] = _confirm_new.extra_button()
 	# And the name Save asks for.
-	if _ask_name.visible:
-		out["save_name"] = _ask_name_field
-		out["save_name_ok"] = _ask_name.get_ok_button()
-		out["save_name_cancel"] = _ask_name.get_cancel_button()
-		if _replace_button.visible:
-			out["save_name_replace"] = _replace_button
+	if _ask_name != null and _ask_name.dialog != null:
+		out["save_name"] = _ask_name.field.text_box()
+		out["save_name_ok"] = _ask_name.dialog.primary_button()
+		out["save_name_cancel"] = _ask_name.dialog.secondary_button()
+		if _ask_name.dialog.extra_button().visible:
+			out["save_name_replace"] = _ask_name.dialog.extra_button()
 	# And an open's.
-	if _confirm_open.visible:
-		out["replace_save"] = _confirm_open.get_ok_button()
-		out["replace_discard"] = _dont_save_button
-		out["replace_cancel"] = _confirm_open.get_cancel_button()
+	if _confirm_open != null:
+		out["replace_save"] = _confirm_open.primary_button()
+		out["replace_discard"] = _confirm_open.extra_button()
+		out["replace_cancel"] = _confirm_open.secondary_button()
 	return out
 
 
-var _save_then_new_button: Button
-## What Save asks of a model nobody has named (ask_name).
-var _ask_name: ConfirmationDialog
-var _ask_name_words: Label
-var _ask_name_field: LineEdit
-signal _name_answered(name: String)
+## What Save asks of a model nobody has named (ask_name), or of one whose
+## name a saved model that is not this one has (ask_name_taken), while it
+## asks: null otherwise.
+var _ask_name: NameQuestion
 var _asking_name: bool = false
 const NAME_ASK := "What should this model be called?"
 ## Asked when Save would go over a saved model that is not this one.
 const TAKEN_ASK := "“%s” is a saved model already, and this is not it. Save this one under a name of its own, or replace that model with it."
 const REPLACE_WORDS := "Replace it"
-var _replace_button: Button
-## The name [method ask_name_taken] offers to replace, while it asks; and
-## whether the person chose to.
-var _replacing: String = ""
-var _replace_chosen: bool = false
 
 
 ## Who the Account button says is signed in, in its tooltip: the bar has
@@ -880,9 +988,92 @@ func say_over(text: String) -> void:
 var _over_frame: int = -1
 
 
-func _say(text: String) -> void:
+## Whether the words [signal said] last carried named the Undo key in what
+## [method without_keys] took off them: a toast of them offers Undo.
+var said_undo: bool = false
+static var _keys: RegEx
+static var _letter_key: RegEx
+
+
+## [param text] as a toast or a line over the model says it: the keys it
+## teaches taken off. The app's lines ended in the keys to press next
+## ("copied 3 parts — Ctrl-V to paste", "tipped 2 parts over — T again,
+## shift-T back"), each act a sentence of the manual over the model; the
+## keys are the ? sheet's and the tooltips' (owner 12-06, step 6 of
+## docs/APP_DESIGN_SYSTEM.md). What the line said in full stays the
+## record ([method status_text]), for a check and a session to read.
+## The tail after " — " goes where it names a key; and a later clause
+## ("; Ctrl-D puts another", ", then C paints it") or a bracket of keys
+## ("x-ray (Ctrl-shift-X)").
+static func without_keys(text: String) -> String:
+	if _keys == null:
+		# The modifiers in any case ("Ctrl-Z", "alt-H"); the keys that are
+		# words too only as the keys are written ("Space", not "no space").
+		# A Mac's ⌘, ⌥ and ⇧ by their code points: the glyph check reads every
+		# string here as words on screen, and this one is only a pattern.
+		_keys = RegEx.create_from_string(
+			"\\b([Cc]trl|CTRL|[Cc]md|[Aa]lt|ALT|[Ss]hift|SHIFT|Esc|Escape|Enter|Return|Space|Tab|Backspace|Option)\\b|\\bF\\d{1,2}\\b|\u2318|\u2325|\u21E7")
+		# A letter alone as a key: "R turns", "then C paints it", "(X)";
+		# never a clause's first word ("A copy of…") nor a number.
+		_letter_key = RegEx.create_from_string(
+			"[\\s(]([A-Z]([-+][A-Za-z0-9]+)?|[\\[\\]\\\\/=`])(\\s+[a-z]|\\)|$)")
+	var out: String = text
+	var bracket := RegEx.create_from_string("\\s*\\(([^()]*)\\)")
+	for found: RegExMatch in bracket.search_all(out):
+		if _keyed(" " + found.get_string(1)):
+			out = out.replace(found.get_string(), "")
+	var dash: int = out.find(" — ")
+	if dash > 0:
+		var tail: String = out.substr(dash + 3)
+		if _keyed(" " + tail):
+			out = out.substr(0, dash)
+	for joiner: String in ["; ", ", "]:
+		var parts: PackedStringArray = out.split(joiner)
+		if parts.size() < 2:
+			continue
+		var kept := PackedStringArray([parts[0]])
+		for n: int in range(1, parts.size()):
+			if not _keyed(parts[n]):
+				kept.append(parts[n])
+		out = joiner.join(kept)
+	return out.strip_edges()
+
+
+static func _keyed(words: String) -> bool:
+	return _keys.search(words) != null or _letter_key.search(words) != null
+
+
+## The Undo key as the lines name it (Keymap.said), "" with none.
+static func _undo_key() -> String:
+	return Keymap.said("undo")
+
+
+## A fact that is no news ("3 selected"): kept as what was said last
+## ([method status_text]), and no toast. The line along the foot already
+## shows how many are selected; a toast at every click said it again, its
+## keys after it ("1 selected — Ctrl-C copies, X moves…").
+func say_fact(text: String) -> void:
+	if Engine.get_process_frames() == _over_frame:
+		return
+	_say(text, false)
+
+
+## What is selected and the keys for it, said in the status line only: never
+## a note over the model ([signal said]), where the studio's ? overlay holds
+## the keys and a toast on every click was noise (ngint's name for
+## [method say_fact], which its callers use).
+func say_hint(text: String) -> void:
+	say_fact(text)
+
+
+func _say(text: String, news: bool = true) -> void:
 	_status.text = text
-	said.emit(text)
+	if news:
+		var shown: String = without_keys(text)
+		# The keys taught for Undo ("— Ctrl-Z takes it back") are the
+		# toast's own Undo instead (StudioFrame.note).
+		said_undo = shown != text and not _undo_key().is_empty() and text.substr(shown.length()).contains(_undo_key())
+		said.emit(shown)
 	_said += 1
 	var said: int = _said
 	# Clear it after a moment; a status line that never resets stops
@@ -920,7 +1111,10 @@ func end_typing() -> void:
 ## bar counting it with Cancel (ModelStore.save_as_paced): worked out in
 ## one go it held a browser for seconds on Orthanc, which is what "Save,
 ## then start new" froze on (2026-10-13).
-func _on_save(press: int = -1) -> bool:
+## [param replace]: the person chose already, in Save as's question, to
+## replace the saved model of the name (NameQuestion's Replace it): saved
+## over it as ask_name_taken's Replace saves, without asking again.
+func _on_save(press: int = -1, replace: bool = false) -> bool:
 	if store == null:
 		return false
 	end_typing()
@@ -944,7 +1138,7 @@ func _on_save(press: int = -1) -> bool:
 		_name.text = name
 		_name.text_changed.emit(name)
 	var saved: bool = false
-	var over: bool = false
+	var over: bool = replace
 	while true:
 		if store.model_now() != model:
 			_say(ModelStore.ANOTHER_OPENED)
@@ -998,6 +1192,10 @@ func _on_save(press: int = -1) -> bool:
 		else:
 			_say("saved “%s” here, but could not write %s" % [name, disk])
 			return false
+	# Kept: a quiet chime (FeelEvents), the person's own Save, never the
+	# autosave.
+	if saved:
+		FeelEvents.fire(FeelEvents.SAVE, {"name": name})
 	return saved
 
 
@@ -1008,18 +1206,17 @@ func ask_name() -> String:
 	if _asking_name:
 		return ""
 	_asking_name = true
-	_replacing = ""
-	_replace_button.visible = false
-	_ask_name_words.text = NAME_ASK
-	_ask_name_field.text = ""
-	_ask(_ask_name)
-	_ask_name_field.grab_focus()
+	# Any saved model's name is refused under the field as it is typed
+	# (NameQuestion): Save would write over that model with this one.
+	_ask_name = NameQuestion.for_saved_models("")
 	# The person is the one working now (Working.attend): no "Saving…" bar
 	# under the question, and the time they take is not the save's.
 	Working.asking += 1
 	Working.asked += 1
-	var called: String = await _name_answered
+	var called: String = await _ask_name.ask(self, tr("Save"), tr(NAME_ASK), "", tr("Save"))
 	Working.asking -= 1
+	_ask_name = null
+	_asking_name = false
 	return called
 
 
@@ -1028,45 +1225,27 @@ func ask_name() -> String:
 ## next free one offered, or to replace that model with it. [name, replace]:
 ## the name to save under and whether it replaces the model of that name;
 ## ["", false] when the person cancels. As ask_name asks, so a name a saved
-## model has is refused there too: replacing one is its own button.
+## model has is refused there too: replacing that one is the danger answer,
+## live while the field holds its name.
 func ask_name_taken(name: String) -> Array:
 	if _asking_name:
 		return ["", false]
 	_asking_name = true
-	_replacing = name
-	_replace_chosen = false
-	_ask_name_words.text = TAKEN_ASK % name
-	_ask_name_field.text = store.unused_name(name) if store != null else ""
-	_replace_button.visible = true
-	_ask(_ask_name)
-	_ask_name_field.grab_focus()
-	_ask_name_field.select_all()
+	_ask_name = NameQuestion.for_saved_models(store.known_path() if store != null else "", tr(REPLACE_WORDS))
+	# Only the model the save was refused over, as before, one press away
+	# whatever the field holds: never another saved model typed into it.
+	_ask_name.replacing = name
 	Working.asking += 1
 	Working.asked += 1
-	var called: String = await _name_answered
+	var called: String = await _ask_name.ask(self, tr("Save"), tr(TAKEN_ASK) % name,
+		store.unused_name(name) if store != null else "", tr("Save"))
 	Working.asking -= 1
-	_replace_button.visible = false
-	_replacing = ""
-	return [called, _replace_chosen and called == name]
-
-
-func _take_name() -> void:
-	var called: String = _ask_name_field.text.strip_edges()
-	if called.is_empty() or called == ModelStore.UNTITLED or ModelStore._safe_name(called).is_empty():
-		_ask_name_words.text = "Give it a name, in letters or numbers, to save it under."
-		return
-	if FileAccess.file_exists(ModelStore.saved_path(called)):
-		_ask_name_words.text = "“%s” is a saved model already. Choose another name." % called
-		return
-	_answer_name(called)
-	_ask_name.hide()
-
-
-func _answer_name(called: String) -> void:
-	if not _asking_name:
-		return
+	var replaced: bool = _ask_name.replaced
+	_ask_name = null
 	_asking_name = false
-	_name_answered.emit(called)
+	if replaced:
+		return [name, true]
+	return [called, false]
 
 
 ## The save going, while it works out the build order.
@@ -1532,8 +1711,9 @@ func hold_text(text: String, file_name: String, called: String = "",
 		return 0
 	store.builder.carrying.bring(held)
 	var by: String = str(credited.get("by", "")).strip_edges()
-	_say(Keymap.filled("holding %s, %s — click where it goes, {rotate_held|turns}, Esc puts away")
-		% [held["name"], Builder._many(count)] + held_words(held)
+	# What is in hand, said once; its keys are the ? sheet's and the
+	# tooltips', never a line's.
+	_say("holding %s, %s" % [held["name"], Builder._many(count)] + held_words(held)
 		+ (" — by " + by if not by.is_empty() else ""))
 	return count
 
@@ -1668,22 +1848,26 @@ func ldraw_extension() -> String:
 ## file from the computer, Collection › Open and Versions.
 func ask_to_replace(opening: String) -> bool:
 	# One question at once: a second open while it is asked waits for none.
-	if _confirm_open.visible:
+	if _confirm_open != null:
 		return false
 	end_typing()
 	# Half a model being laid is nothing of anybody's.
 	if store == null or store.laying or not store.has_unsaved_work():
 		return true
 	var name: String = model_name()
-	_confirm_open.title = "Save changes to “%s”?" % name
-	_confirm_open.dialog_text = ("“%s” is not saved as it is now. Opening %s replaces it on the "
-		+ "baseplate; Undo brings it back.") % [name, opening]
-	_ask(_confirm_open)
-	var answer: String = await _replace_answered
+	# Save, Cancel, and apart from them Don't save, which loses the changes
+	# (the danger answer, never the primary's colour).
+	_confirm_open = BwDialog.create(self, tr("Save changes to “%s”?") % name,
+		(tr("“%s” is not saved as it is now. Opening %s replaces it on the baseplate; Undo brings it back.")
+		% [name, opening]), tr("Save"), tr("Cancel"))
+	_confirm_open.extra_text = tr("Don't save")
+	_confirm_open.extra_danger = true
+	var answer: BwDialog.Result = await _confirm_open.ask()
+	_confirm_open = null
 	match answer:
-		"save":
+		BwDialog.Result.PRIMARY:
 			return await _on_save()
-		"discard":
+		BwDialog.Result.EXTRA:
 			return true
 	_say("kept “%s” — nothing opened" % name)
 	return false
@@ -1712,11 +1896,29 @@ func reopen(again: bool = false) -> bool:
 func ask_for_new() -> void:
 	end_typing()
 	if store != null and store.has_unsaved_work():
-		_confirm_new.dialog_text = ("“%s” is not saved as it is now. "
-			% model_name() + "A new model replaces it on the baseplate.")
-		_ask(_confirm_new)
+		# Asked, not waited on: New returns as it did while the question is up.
+		if _confirm_new == null:
+			_answer_new()
 		return
 	await _start_new()
+
+
+## Start a new model? Save, then start new (the primary), Cancel, and apart
+## from them Start new without saving, which loses the changes (the danger
+## answer).
+func _answer_new() -> void:
+	_confirm_new = BwDialog.create(self, tr("Start a new model?"),
+		tr("“%s” is not saved as it is now. A new model replaces it on the baseplate.") % model_name(),
+		tr("Save, then start new"), tr("Cancel"))
+	_confirm_new.extra_text = tr("Start new without saving")
+	_confirm_new.extra_danger = true
+	var answer: BwDialog.Result = await _confirm_new.ask()
+	_confirm_new = null
+	match answer:
+		BwDialog.Result.PRIMARY:
+			attend.call("save_new", _save_then_new)
+		BwDialog.Result.EXTRA:
+			attend.call("new", _start_new)
 
 
 func _start_new() -> void:
@@ -1742,27 +1944,20 @@ func _say_first(words: String) -> Working.Job:
 	return job
 
 
-## Put a question up, answered only once it has been seen: for its first
-## frames Escape does not close it. An Escape pressed a moment before New, on
-## a browser's idle tab, reached the window only after New's click (the page
-## hands keys over a frame later than the mouse), so it closed New's question
-## in the frame it opened: New asked nothing and did nothing
-## (cloud_library_flow on m164, 2026-10-24).
-func _ask(dialog: AcceptDialog) -> void:
-	dialog.dialog_close_on_escape = false
-	dialog.popup_centered()
-	for _n: int in ESCAPE_AFTER_FRAMES:
-		await get_tree().process_frame
-	dialog.dialog_close_on_escape = true
-
-
-## How many frames a question is up before Escape closes it.
-const ESCAPE_AFTER_FRAMES := 2
-
-
+## Clear the baseplate? Asked, not waited on. It cannot be undone: Clear it
+## is the danger answer, and the keys start on Cancel.
 func _ask_to_clear() -> void:
 	_clear_asked_for = store.model_now() if store != null else -1
-	_ask(_confirm)
+	if _confirm != null:
+		return
+	_confirm = BwDialog.create(self, tr("Clear the baseplate?"),
+		tr("Every brick on it goes, and it cannot be undone. Save first if you might want it back."),
+		tr("Clear it"), tr("Cancel"))
+	_confirm.danger = true
+	var answer: BwDialog.Result = await _confirm.ask()
+	_confirm = null
+	if answer == BwDialog.Result.PRIMARY:
+		attend.call("clear", _on_clear)
 
 
 ## The model Clear was asked about (_ask_to_clear): one opened while the

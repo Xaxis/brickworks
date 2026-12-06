@@ -80,7 +80,8 @@ for (const [width, height, phone] of [[1280, 800, false], [390, 844, true], [844
   };
   const picture = (what) => page.screenshot({ path: `${out}/${width}_${what}.png`, timeout: 120000 })
     .catch((e) => console.log(`  --    no picture ${what}: ${String(e).split("\n")[0]}`));
-  const mark = phone ? "phone_parts" : "open";
+  // The mark at the bar's left: the studio's frame has no Open on a toolbar (rel-m385).
+  const mark = phone ? "phone_parts" : "app_home";
 
   await page.goto(first, { waitUntil: "domcontentloaded", timeout: 120000 });
   check("the app came up", Boolean(await where(mark, 400)));
@@ -143,7 +144,11 @@ for (const [width, height, phone] of [[1280, 800, false], [390, 844, true], [844
         const view = (await controls()).view;
         if (view) await hit(view);
       }
-      if (tries % 8 === 0) await page.keyboard.press("Comma");
+      // Settings open on a section of its own (panels, 12-06): Look's row
+      // in its list, as a person picks it.
+      const look = (await controls()).settings_section_look;
+      if (look) await hit(look);
+      else if (tries % 8 === 0) await page.keyboard.press("Comma");
       await page.waitForTimeout(500);
       choice = (await controls()).interface_size;
     }

@@ -9,9 +9,9 @@
 ## AI… a LOT of us… building freely and building things that are not AI
 ## designed". Someone who never wants AI must never have to see it.
 ##
-## The first run: the parts bin open, the model in view, no assistant
-## anywhere, and one button offering it, "Show the assistant", which one
-## press turns on, remembered, with its column open — what Settings does.
+## The first run: the parts open, the model in view, no assistant anywhere and
+## no button offering it (docs/NEXTGEN.md 6, 12-06): Settings turns it on,
+## remembered, with its column open.
 ##
 ## Off: no AI by name — the assistant's column and rail, its panel, Ask
 ## Claude in Edit and on a part, View, Assistant and Tools, Claude connector,
@@ -22,9 +22,9 @@
 ## words, Brick Art, Account, My collection and the sign-in screen are
 ## searched for Claude, assistant, AI, Sketch first and Anthropic.
 ## Ctrl+K on a selection does nothing, and the connector cannot be switched
-## on. The first visit's button brings every one of those back; Settings
-## takes them away again by a click, saying the connections are off with
-## it, and brings them back. Check stability says what it found either way.
+## on. Settings brings every one of those back, and takes them away again by
+## a click, saying the connections are off with it. Check stability says
+## what it found either way.
 ##
 ## With -- --assistant=on, as /app?assistant=on is on the web: the app
 ## opens with the assistant on, remembered, its column open, and no button.
@@ -67,8 +67,6 @@ func _run() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	_main = load("res://src/main.tscn").instantiate()
-	# The first visit's line, which a probe sees only when it asks for it.
-	_main.set("offer_for_probe", true)
 	root.add_child(_main)
 	for _n: int in 120:
 		await process_frame
@@ -82,13 +80,10 @@ func _run() -> void:
 	else:
 		await _first_run()
 		await _nothing_of_ai("on the first visit")
-		await _press_the_offer()
-		await _all_of_it_back("from_the_button")
-		await _turn("off")
-		await _nothing_of_ai("off in Settings")
 		await _turn("on")
 		await _all_of_it_back("from_settings")
 		await _turn("off")
+		await _nothing_of_ai("off in Settings")
 		await _build_by_hand()
 
 	_forget(OUT)
@@ -116,31 +111,11 @@ func _first_run() -> void:
 	_ok(bounds.size.length() > 0.0 and view.grow(-20.0).has_point(middle),
 		"the model is in view, in the middle of its column (%s in %s)" % [
 			str(middle.round()), str(view.position.round())])
+	# No button offers it (docs/NEXTGEN.md 6): Settings or Tools turn it on.
 	var offer: Control = _main.get("_offer")
-	var show: Button = _main.get("_offer_show")
-	_ok(offer != null and offer.is_visible_in_tree() and show != null
-		and show.is_visible_in_tree() and show.text == "Show the assistant",
-		"one button offers it: \"%s\"" % (show.text if show != null else _texts_in(offer).strip_edges()))
-	_ok(ShellPrefs.value("assistant_offered") == true,
-		"...once: kept as offered, so the next visit has no button")
+	_ok(offer == null or not offer.is_visible_in_tree(),
+		"no button over the model offers the assistant: it is turned on in Settings")
 	await _shot("1_first_run")
-
-
-## The first visit's button, pressed: what Settings, Assistant does.
-func _press_the_offer() -> void:
-	print("
-the first visit's button, pressed")
-	var show: Button = _main.get("_offer_show")
-	_ok(show != null and show.is_visible_in_tree(), "Show the assistant is there to press")
-	if show == null:
-		return
-	await _click(show.get_global_rect().get_center())
-	await _frames(int(SideDock.SLIDE_SECONDS * 60) + 20)
-	var offer: Control = _main.get("_offer")
-	_ok((_main.get("_shell") as Shell).get("assistant_shown") == true
-		and ShellPrefs.value("assistant") == "on",
-		"one press turns the assistant on, kept as this device's (%s)" % ShellPrefs.value("assistant"))
-	_ok(not offer.visible, "...and the button is gone")
 
 
 ## As /app?assistant=on: on before anything is built, remembered, its
@@ -246,10 +221,12 @@ func _nothing_of_ai(when: String) -> void:
 	shell.call("_show_about")
 	# Its words are a label in the dialog since the About rewrite, not the
 	# dialog's own text, which is empty and would pass this unread.
-	var about: AcceptDialog = shell.get("_about")
+	var about: BwDialog = shell.get("_about")
 	var about_words: String = (shell.get("_about_text") as Label).text
 	_ok(not about_words.is_empty() and _ai.search(about_words) == null, "About says nothing of it")
-	about.hide()
+	if about != null:
+		about.close(BwDialog.Result.DISMISSED)
+	await _frames(10)
 	var keys: PackedStringArray = []
 	for binding: ControlsHint.Binding in ControlsHint.for_keyboard():
 		keys.append("%s %s" % [" ".join(binding.keys), binding.verb])
@@ -313,6 +290,11 @@ func _turn(to: String) -> void:
 	await _frames(10)
 	var settings: Control = _main.get("_controls")
 	var named: Dictionary = settings.call("controls_by_name") if settings.has_method("controls_by_name") else {}
+	# Its Assistant section, by its row in the list (panels, 12-06).
+	var row: Control = named.get("settings_section_assistant")
+	if row != null:
+		await _click(row.get_global_rect().get_center())
+		await _frames(10)
 	var choice: Control = named.get("assistant_" + to)
 	_ok(choice != null and choice.is_visible_in_tree(), "Settings has the choice: %s" % (
 		(choice as Button).text if choice != null else "none"))
@@ -392,7 +374,10 @@ func _all_of_it_back(how: String) -> void:
 	shell.call("_show_about")
 	_ok((shell.get("_about_text") as Label).text.contains("with the assistant"),
 		"About says it builds by hand or with the assistant")
-	(shell.get("_about") as AcceptDialog).hide()
+	var about_again: BwDialog = shell.get("_about")
+	if about_again != null:
+		about_again.close(BwDialog.Result.DISMISSED)
+	await _frames(10)
 	_ok((_main.get("_connector") as ClaudeConnector).get("held") == false,
 		"the connector can be switched on again")
 	await shell.call("_check_stability")

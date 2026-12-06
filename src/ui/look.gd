@@ -256,6 +256,20 @@ static func danger(button: Button) -> void:
 		button.theme_type_variation = &"DangerButton"
 
 
+## A button of a line over the model (a notice in the strip): the design
+## system's PrimaryButton when [param main], else its SecondaryButton, from
+## the system's theme (BwTheme). Each notice drew its own blue and grey by
+## hand (ReloadOffer.button, SeatOffer._button), as no other control did.
+static func strip_button(words: String, main: bool) -> Button:
+	var made := Button.new()
+	made.text = words
+	made.focus_mode = Control.FOCUS_NONE
+	made.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	made.theme = BwTheme.theme()
+	made.theme_type_variation = &"PrimaryButton" if main else &"SecondaryButton"
+	return made
+
+
 ## A dialog's default button marked as such wherever it has a choice
 ## beside it, as the button beside it is added: a question's Cancel, and
 ## the Remove or Cancel added to a plain dialog (Reference picture, Send

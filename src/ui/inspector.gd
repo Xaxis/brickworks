@@ -99,6 +99,8 @@ var _hide_button: Button
 ## Make, Printed versions…, for one part the LEGO Group printed or put a
 ## sticker on: under its name, with how many there are.
 var _versions_button: Button
+## The one selected part's picture in its colour (PartThumbnails).
+var _picture: ThumbTile
 
 ## What was last shown, so nothing is redrawn while nothing changes.
 var _shown: String = ""
@@ -118,6 +120,9 @@ signal toggled(open: bool)
 ## Nothing selected, or something again: folded to its header while there
 ## is nothing to show, its room going to the parts grid (PanelStack).
 signal idled(idle: bool)
+## The steps worked out for the model as it stands ([method _step_words] says
+## a part's now): the studio's selection card asks its part's again then.
+signal steps_planned
 var _idle: bool = false
 
 
@@ -202,6 +207,16 @@ func _ready() -> void:
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_body)
 
+	# The part's picture over its name, in its colour (studioshell): what is
+	# selected seen at once, as the parts' tiles show it.
+	# A tile as the parts' grids draw theirs (ThumbTile): its place held while
+	# the picture is drawn, which then fades in.
+	_picture = ThumbTile.new()
+	_picture.name = "part_picture"
+	_picture.custom_minimum_size = Vector2(88, 72)
+	_picture.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_picture.visible = false
+	_body.add_child(_picture)
 	_title = _text(14, 0.95)
 	_ids = _text(12, 0.7)
 	_versions_button = Button.new()
@@ -461,16 +476,23 @@ func _refresh(_now: bool) -> void:
 	# Properties each walked all of Orthanc's 10,101 parts on Ctrl-A.
 	var facts: SelectionFacts = SelectionFacts.of(shell.builder, shell.world, shell.library)
 	var bricks: Array[BrickWorld.Brick] = facts.bricks
+	# A big selection's facts are worked out over the frames after it is made
+	# (SelectionFacts.is_whole, perfbulk): its count now, the rest once the
+	# latest facts are whole, whichever those are by then (when_whole).
+	var whole: bool = facts.is_whole()
+	var counted: int = bricks.size() if whole else facts.count
+	if not whole:
+		SelectionFacts.when_whole(_facts_whole)
 	if compact:
-		var shown: bool = wanted and not bricks.is_empty()
+		var shown: bool = wanted and counted > 0
 		if visible != shown:
 			visible = shown
 		if not shown:
 			return
-	_count.text = "nothing selected" if bricks.is_empty() else (
-		"1 part" if bricks.size() == 1 else "%d parts" % bricks.size())
-	if bricks.is_empty() != _idle:
-		_idle = bricks.is_empty()
+	_count.text = "nothing selected" if counted == 0 else (
+		"1 part" if counted == 1 else "%d parts" % counted)
+	if (counted == 0) != _idle:
+		_idle = counted == 0
 		_scroll.visible = _open and not _idle
 		floor_picker.visible = _open and _idle
 		if _idle:
@@ -479,6 +501,13 @@ func _refresh(_now: bool) -> void:
 	_show_credit()
 	_show_size()
 	if not _open:
+		return
+	if not whole:
+		_shown = ""
+		_stop_joining()
+		_show_counting(counted)
+		if compact:
+			_trim()
 		return
 	var state: String = _state_of(bricks)
 	if state == _shown:
@@ -501,6 +530,26 @@ func _refresh(_now: bool) -> void:
 		_trim()
 
 
+## The selection's facts all worked out (SelectionFacts.when_whole): shown
+## whole.
+func _facts_whole() -> void:
+	_refresh(true)
+
+
+## Many selected, their facts still being worked out: how many, and nothing
+## that is not known yet, the place's fields put away so nothing is typed
+## from the selection before (Inspector._show_many follows once whole).
+func _show_counting(count: int) -> void:
+	_title.visible = true
+	_title.text = "%d parts selected" % count
+	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
+	_ids.visible = true
+	_ids.text = ""
+	for control: Control in [_colour_row, _place, _facts, _actions, _versions_button]:
+		control.visible = false
+	_show_meet(false)
+
+
 ## A compact one keeps the name, the colour by its name, the place and the
 ## turn: the name and the colour in its header's row, the rest of what the
 ## full one says down the right.
@@ -519,8 +568,14 @@ func _notification(what: int) -> void:
 
 
 func _state_of(bricks: Array[BrickWorld.Brick]) -> String:
+	# Past 60 parts, not each part: the count, the history, and the
+	# sub-assembly they are, which names the title. Without it, Undo of a
+	# sub-assembly of 164 parts made, the selection kept, left the title
+	# its name, and Ungroup left it too (bulkrev F2).
 	if bricks.size() > 60:
-		return "%d|%d" % [bricks.size(), shell.builder.history_depth()]
+		return "%d|%d|%s|%s" % [bricks.size(), shell.builder.history_depth(),
+			shell.assemblies.selected_assembly() if shell.assemblies != null else "",
+			shell.assemblies.entered if shell.assemblies != null else ""]
 	var parts := PackedStringArray()
 	for brick: BrickWorld.Brick in bricks:
 		parts.append("%d %s %d %s %s %s" % [brick.id, brick.part_id, brick.color_code,
@@ -584,7 +639,8 @@ func _show_nothing() -> void:
 	_title.text = ""
 	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 	_ids.text = ""
-	for control: Control in [_title, _ids, _colour_row, _place, _facts, _actions, _versions_button]:
+	for control: Control in [_picture, _title, _ids, _colour_row, _place, _facts, _actions,
+			_versions_button]:
 		control.visible = false
 	_show_meet(false)
 
@@ -611,6 +667,14 @@ func _show_one(brick: BrickWorld.Brick) -> void:
 	_versions_button.visible = versions > 0 and not library.sticks(brick.part_id)
 	_versions_button.text = "Printed versions… (%d)" % versions
 	_show_colours([brick.color_code])
+	# Its colour's availability: how many colours the part was ever made in.
+	if info != null and not info.colors.is_empty():
+		_colour.text += "\n" + tr("Made in %s") % Counted.of(info.colors.size(), "colour")
+	var thumbnails: Variant = shell.app.get("_thumbnails") if shell.app != null else null
+	_picture.visible = not compact and thumbnails != null
+	if _picture.visible:
+		_picture.show_part(brick.part_id, brick.color_code)
+		(thumbnails as PartThumbnails).watch(self, [_picture] as Array[ThumbTile])
 	_place.visible = true
 	_actions.visible = true
 	_colour_row.visible = true
@@ -718,6 +782,7 @@ func _show_many(selected: SelectionFacts) -> void:
 	_title.text = "%d parts selected" % bricks.size()
 	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 	_versions_button.visible = false
+	_picture.visible = false
 	var kinds: Dictionary = selected.kinds
 	var colours: Array[int] = []
 	colours.assign(selected.colours.keys())
@@ -773,6 +838,7 @@ static func _chain(path: String) -> String:
 ## A sub-assembly selected whole: its name, its copies, what is in it.
 func _show_assembly(path: String, count: int) -> void:
 	var tree: Assemblies = shell.assemblies
+	_picture.visible = false
 	_title.text = Assemblies.label(path)
 	# Its builder's name, drawn as it is in any language (Language).
 	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -1082,6 +1148,7 @@ func _plan_steps(key: String) -> void:
 			_step_of[id] = step.number
 	if _facts_of != 0 and _step_of.has(_facts_of):
 		_write_facts()
+	steps_planned.emit()
 
 
 func controls_by_name() -> Dictionary:

@@ -34,8 +34,11 @@
 ## After a report goes: its number, and where to follow it (Your reports,
 ## with where it stands and our answers), as Linear's and GitHub's say
 ## where a new issue is.
+##
+## A BwDialog's (DialogContent): Send its primary, kept up while it says what
+## is missing; once it has gone only the thanks, Your reports and the ×.
 class_name FeedbackDialog
-extends AcceptDialog
+extends DialogContent
 
 const KINDS: Array[String] = ["bug", "idea", "question"]
 const KIND_WORDS: Array[String] = ["Something is wrong", "An idea", "A question"]
@@ -107,7 +110,6 @@ var _log_text: TextEdit
 var _sends_row: VBoxContainer
 var _sends: Label
 var _status: Label
-var _cancel: Button
 var _reports: Button
 var _scroll: ScrollContainer
 var _column: VBoxContainer
@@ -124,22 +126,26 @@ var _sending: bool = false
 
 func _ready() -> void:
 	title = "Send feedback"
-	ok_button_text = "Send"
-	dialog_hide_on_ok = false
-	_cancel = add_cancel_button("Cancel")
-	_reports = add_button("Your reports", false, "reports")
-	_reports.visible = false
-	custom_action.connect(func(action: StringName) -> void:
-		if action == &"reports":
-			Outside.open_link(reports_link())
-			hide())
-	confirmed.connect(_on_send)
+	primary_words = "Send"
+	secondary_words = "Cancel"
+	holds_primary = true
+	primary_pressed.connect(_on_send)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(_scroll)
+	# Your reports, once a report has gone: where to follow it.
+	_reports = Button.new()
+	_reports.text = "Your reports"
+	_reports.theme_type_variation = &"QuietButton"
+	_reports.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_reports.visible = false
+	_reports.pressed.connect(func() -> void:
+		Outside.open_link(reports_link())
+		close())
+	add_child(_reports)
 	var column := VBoxContainer.new()
 	_column = column
-	column.add_theme_constant_override("separation", 8)
+	column.theme_type_variation = &"DialogColumn"
 	column.custom_minimum_size = Vector2(WIDE, 0)
 	_scroll.add_child(column)
 	_said = Label.new()
@@ -314,7 +320,7 @@ func open(window: Image, kind: String = "") -> void:
 	_start(window, kind)
 	title = "Send feedback"
 	_said.text = "Tell us what is wrong, what you would like, or ask us anything. We read every one ourselves."
-	get_ok_button().text = "Send"
+	primary_words = "Send"
 	_show()
 
 
@@ -330,7 +336,7 @@ func open_report(window: Image, where: String, lines: PackedStringArray = Packed
 	_carried = lines
 	_start(window, "bug")
 	_said.text = "Tell us what went wrong. We read every report ourselves."
-	get_ok_button().text = "Send report"
+	primary_words = "Send report"
 	_version.button_pressed = true
 	_log.button_pressed = not lines.is_empty() and not _log.disabled
 	if not _signed_in():
@@ -341,8 +347,8 @@ func open_report(window: Image, where: String, lines: PackedStringArray = Packed
 func _start(window: Image, kind: String) -> void:
 	_sending = false
 	last_answer = {}
-	get_ok_button().disabled = false
-	_cancel.visible = true
+	primary_disabled = false
+	secondary_words = "Cancel"
 	_reports.visible = false
 	_box.visible = true
 	_words.text = ""
@@ -378,7 +384,8 @@ func _start(window: Image, kind: String) -> void:
 func _show() -> void:
 	_lay_out()
 	_say_sends()
-	popup_centered(Vector2i(int(_wide) + 40, 0))
+	width = _wide + 48.0
+	ask_in_dialog()
 	_fit.call_deferred()
 	_words.grab_focus.call_deferred()
 
@@ -449,16 +456,13 @@ func _lay_out() -> void:
 ## what it holds scrolls and Send stays on the screen.
 func _fit() -> void:
 	await get_tree().process_frame
-	if not visible:
+	if not is_up():
 		return
-	const MARGIN := 24.0
-	var room: float = get_tree().root.get_visible_rect().size.y
-	var around: float = get_theme_constant("title_height") + get_ok_button().get_combined_minimum_size().y \
-		+ get_theme_constant("buttons_separation") + MARGIN * 3.0
-	_scroll.custom_minimum_size = Vector2(_wide, minf(_column.get_combined_minimum_size().y,
-		maxf(160.0, room - around)))
-	reset_size()
-	move_to_center()
+	# The room the dialog leaves what it holds, less what is beside the
+	# scrolled part (Your reports, once it is shown).
+	var beside_it: float = get_combined_minimum_size().y - _scroll.custom_minimum_size.y
+	_scroll.custom_minimum_size = Vector2(minf(_wide, get_viewport().get_visible_rect().size.x - 64.0),
+		minf(_column.get_combined_minimum_size().y, maxf(160.0, room() - beside_it)))
 
 
 func _scaled(window: Image) -> Image:
@@ -587,7 +591,7 @@ func _on_send() -> void:
 	if _sending:
 		return
 	if last_answer.get("code", 0) == 200:
-		hide()
+		close()
 		return
 	var asked: Dictionary = body()
 	if reporting and not _signed_in():
@@ -610,14 +614,14 @@ func _on_send() -> void:
 		_email.grab_focus()
 		return
 	_sending = true
-	get_ok_button().disabled = true
+	primary_disabled = true
 	_status.text = "Sending…"
 	var token: String = ""
 	if _signed_in():
 		token = await account.access_token()
 	var answer: Dictionary = await send.call(asked, token)
 	_sending = false
-	get_ok_button().disabled = false
+	primary_disabled = false
 	last_answer = answer
 	var said: Variant = answer.get("body")
 	var words: String = str((said as Dictionary).get("said", (said as Dictionary).get("error", ""))) \
@@ -625,8 +629,10 @@ func _on_send() -> void:
 	if int(answer.get("code", 0)) != 200:
 		_status.text = words if not words.is_empty() else "That did not go just now. Try again in a minute."
 		return
-	get_ok_button().text = "Close"
-	_cancel.visible = false
+	# Gone: only the thanks, and the × to close it (a surface that only
+	# shows has no answers at its foot).
+	primary_words = ""
+	secondary_words = ""
 	if reporting:
 		_thank(said as Dictionary if said is Dictionary else {})
 	else:
@@ -678,15 +684,20 @@ func _post(asked: Dictionary, token: String) -> Dictionary:
 func controls_by_name() -> Dictionary:
 	if not visible:
 		return {}
-	var out: Dictionary = {"feedback_words": _words, "feedback_send": get_ok_button(),
+	var out: Dictionary = {"feedback_words": _words,
 		"feedback_version": _version, "feedback_model": _model, "feedback_log": _log}
+	# Send while it can be sent; the × once it has gone.
+	if primary_button() != null and primary_button().visible:
+		out["feedback_send"] = primary_button()
+	elif close_button() != null:
+		out["feedback_close"] = close_button()
 	if _box.visible:
 		for n: int in KINDS.size():
 			out["feedback_" + KINDS[n]] = _kinds[n]
 	if _email_row.visible:
 		out["feedback_email"] = _email
-	if _cancel.visible:
-		out["feedback_cancel"] = _cancel
+	if secondary_button() != null and secondary_button().visible:
+		out["feedback_cancel"] = secondary_button()
 	if _remove.is_visible_in_tree():
 		out["feedback_picture_remove"] = _remove
 	if _add.is_visible_in_tree():

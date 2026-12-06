@@ -74,7 +74,8 @@ var _bricklink: Button
 ## What BrickLink's wanted list asks of each part, beside its button
 ## ([method ask_bricklink]).
 var _bricklink_wants: Button
-var _wants_dialog: ConfirmationDialog
+## Its question while it is up ([method ask_bricklink]); null otherwise.
+var _wants_dialog: BwDialog
 var _condition: OptionButton
 var _wanted_list: LineEdit
 var _notify: CheckBox
@@ -180,7 +181,7 @@ func controls_by_name() -> Dictionary:
 		named["bricklink_condition"] = _condition
 		named["bricklink_list"] = _wanted_list
 		named["bricklink_notify"] = _notify
-		named["bricklink_save"] = _wants_dialog.get_ok_button()
+		named["bricklink_save"] = _wants_dialog.primary_button()
 	if _rare_row.visible:
 		named["parts_rare"] = _rare_row
 	if _own_row.visible:
@@ -826,81 +827,52 @@ func over_of(lot: Inventory.Lot) -> int:
 ## a lot is listed (NOTIFY); kept on this device (ShopLists.Wants), and the
 ## list written with them.
 func ask_bricklink() -> void:
-	if _wants_dialog == null:
-		_wants_dialog = ConfirmationDialog.new()
-		_wants_dialog.title = "BrickLink wanted list"
-		_wants_dialog.ok_button_text = "Save the list"
-		# Each word beside its field; on a phone above it, the screen being no
-		# wider than a field and its word (a sheet as wide as the screen).
-		var phone: bool = Phone.on()
-		var fields := GridContainer.new()
-		fields.columns = 1 if phone else 2
-		fields.add_theme_constant_override("h_separation", 12)
-		fields.add_theme_constant_override("v_separation", 8)
-		var condition := Label.new()
-		condition.text = "Condition"
-		fields.add_child(condition)
-		_condition = OptionButton.new()
-		for words: String in ["New or used", "New only", "Used only"]:
-			_condition.add_item(words)
-		_condition.tooltip_text = "The condition BrickLink looks for in each part"
-		fields.add_child(_condition)
-		var into := Label.new()
-		into.text = "Wanted list"
-		fields.add_child(into)
-		_wanted_list = LineEdit.new()
-		_wanted_list.placeholder_text = "Main wanted list"
-		_wanted_list.tooltip_text = ("Another of your wanted lists: its ID, the number after "
-			+ "wantedMoreID= in its address on BrickLink. Empty for your main wanted list")
-		_wanted_list.custom_minimum_size = Vector2(0 if phone else 240, 0)
-		_wanted_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_wanted_list.max_length = 12
-		# Digits only: any other key is not an ID.
-		_wanted_list.text_changed.connect(func(text: String) -> void:
-			var digits: String = ""
-			for character: String in text:
-				if character >= "0" and character <= "9":
-					digits += character
-			if digits != text:
-				var at: int = _wanted_list.caret_column
-				_wanted_list.text = digits
-				_wanted_list.caret_column = mini(at, digits.length()))
-		_wanted_list.text_submitted.connect(func(_text: String) -> void:
-			_wants_dialog.get_ok_button().pressed.emit())
-		fields.add_child(_wanted_list)
-		# Where its ID is, in sight: a tooltip is not read before a list goes
-		# to the wrong one.
-		if not phone:
-			fields.add_child(Control.new())
-		var where := Label.new()
-		where.text = ("Empty for your main list. Another: the number after wantedMoreID= "
-			+ "in its address on BrickLink")
-		where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		where.custom_minimum_size = Vector2(0 if phone else 240, 0)
-		where.add_theme_font_size_override("font_size", 11)
-		where.modulate = Color(1, 1, 1, 0.65)
-		fields.add_child(where)
-		if not phone:
-			fields.add_child(Control.new())
-		_notify = CheckBox.new()
-		_notify.text = "Email me when one is listed for sale"
-		_notify.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		fields.add_child(_notify)
-		_wants_dialog.add_child(fields)
-		_wants_dialog.confirmed.connect(func() -> void:
-			var wants := ShopLists.Wants.new()
-			wants.condition = ["", "N", "U"][_condition.selected]
-			wants.wanted_list = _wanted_list.text.strip_edges().lstrip("0")
-			wants.notify = _notify.button_pressed
-			wants.keep()
-			shop_wanted.emit("bricklink"))
-		add_child(_wants_dialog)
+	if _wants_dialog != null:
+		return
+	_wants_dialog = BwDialog.create(self, "BrickLink wanted list", "", "Save the list", "Cancel")
+	# Each a form's question, its word over it and its note under it.
+	var condition: BwField = BwField.choice("Condition", PackedStringArray(["New or used", "New only", "Used only"]))
+	_condition = condition.control as OptionButton
+	_condition.tooltip_text = "The condition BrickLink looks for in each part"
+	_wants_dialog.body().add_child(condition)
+	# Where its ID is, in sight under it: a tooltip is not read before a
+	# list goes to the wrong one.
+	var into: BwField = BwField.text("Wanted list", "Main wanted list",
+		"Empty for your main list. Another: the number after wantedMoreID= in its address on BrickLink")
+	_wanted_list = into.text_box()
+	_wanted_list.tooltip_text = ("Another of your wanted lists: its ID, the number after "
+		+ "wantedMoreID= in its address on BrickLink. Empty for your main wanted list")
+	_wanted_list.max_length = 12
+	# Digits only: any other key is not an ID.
+	_wanted_list.text_changed.connect(func(text: String) -> void:
+		var digits: String = ""
+		for character: String in text:
+			if character >= "0" and character <= "9":
+				digits += character
+		if digits != text:
+			var at: int = _wanted_list.caret_column
+			_wanted_list.text = digits
+			_wanted_list.caret_column = mini(at, digits.length()))
+	_wants_dialog.body().add_child(into)
+	_notify = CheckBox.new()
+	_notify.text = "Email me when one is listed for sale"
+	_notify.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_wants_dialog.body().add_child(_notify)
 	var kept: ShopLists.Wants = ShopLists.Wants.kept()
 	_condition.select(["", "N", "U"].find(kept.condition))
 	_wanted_list.text = kept.wanted_list
 	_notify.button_pressed = kept.notify
-	_wants_dialog.popup_centered()
-	_condition.grab_focus()
+	# Return in the list's field saves, as the dialog's primary does.
+	var said: BwDialog.Result = await _wants_dialog.ask()
+	_wants_dialog = null
+	if said != BwDialog.Result.PRIMARY:
+		return
+	var wants := ShopLists.Wants.new()
+	wants.condition = ["", "N", "U"][_condition.selected]
+	wants.wanted_list = _wanted_list.text.strip_edges().lstrip("0")
+	wants.notify = _notify.button_pressed
+	wants.keep()
+	shop_wanted.emit("bricklink")
 
 
 func _on_csv() -> void:

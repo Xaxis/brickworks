@@ -91,8 +91,11 @@ func _run() -> void:
 		go.call()
 		meter.tick()
 		while not bool(done[0]) and Time.get_ticks_msec() < began + 600000:
-			if _bar._ask_name.visible and _bar._replace_button.visible:
-				_bar._ask_name.custom_action.emit(&"replace")
+			var asking: NameQuestion = _bar._ask_name
+			if asking != null and asking.dialog != null and not asking.replace_words.is_empty():
+				asking.field.text_box().text = _bar.store.taken
+				asking.field.text_box().text_changed.emit(_bar.store.taken)
+				asking.dialog.extra_button().pressed.emit()
 			await process_frame
 			meter.tick()
 		_check("%s (%d parts), its first Save as onto its file (%s, %d ms on the clock): %s"

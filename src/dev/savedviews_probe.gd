@@ -160,7 +160,7 @@ func _saved_and_opened() -> void:
 		dialog = _shell.call("saved_views")
 		var typed: LineEdit = dialog.get("_name") as LineEdit
 		_check("%s opens Save this view, a name offered (“%s”)" % [Keymap.written("save_view"),
-			typed.text if typed != null else ""], (dialog as Window).visible and typed != null
+			typed.text if typed != null else ""], (dialog as SavedViews).showing() and typed != null
 			and not typed.text.is_empty())
 		if aim[0] == "Plan":
 			await _shoot("save_dialog")
@@ -445,13 +445,14 @@ func _preset() -> void:
 	var wanted: Dictionary = dialog.settings.call("preset")
 	(controls["render_preset_save"] as Button).pressed.emit()
 	await _frames(3)
-	var asking: ConfirmationDialog = dialog.get("_preset_ask")
+	var asking: NameQuestion = dialog.get("_preset_ask")
 	var named: LineEdit = dialog.get("_preset_name")
-	_check("Save… asks for a name", asking != null and asking.visible and named != null)
+	_check("Save… asks for a name", asking != null and asking.dialog != null and named != null)
 	if named == null:
 		return
 	named.text = "Square plan"
-	asking.get_ok_button().pressed.emit()
+	named.text_changed.emit(named.text)
+	asking.dialog.primary_button().pressed.emit()
 	await _frames(3)
 	var file := ConfigFile.new()
 	_check("kept for any model, in this computer's settings",

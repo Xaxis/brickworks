@@ -329,7 +329,7 @@ func _open_now() -> Array:
 	if see.shape_on():
 		out.append(["", "a box", "a sphere", "a cylinder"][see.shape] if see.shape <= 3 else "a shape")
 	var setup: Variant = _shell.get("_page_setup_dialog")
-	if setup != null and (setup as Window).visible:
+	if setup != null and (setup as PageSetupDialog).showing():
 		out.append("Page setup")
 	if SaveTo.showing != null and SaveTo.showing.visible:
 		out.append("Save " + SaveTo.showing.current_file.get_slice("_", SaveTo.showing.current_file.get_slice_count("_") - 1))
@@ -357,8 +357,8 @@ func _put_away() -> void:
 	if _shell.see_inside.cutting:
 		_shell.see_inside.set_cut(false)
 	var setup: Variant = _shell.get("_page_setup_dialog")
-	if setup != null and (setup as Window).visible:
-		(setup as Window).hide()
+	if setup != null and (setup as PageSetupDialog).showing():
+		(setup as PageSetupDialog).close()
 	if SaveTo.showing != null:
 		SaveTo.showing.get_cancel_button().pressed.emit()
 		for _n: int in 60:

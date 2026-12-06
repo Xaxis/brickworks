@@ -257,6 +257,7 @@ func press(name: String, person: bool = true) -> void:
 	# let go, as Esc does, a figure, a selection or a part. A step recorded
 	# since (the person's Claude) is undone as ever, the parts still in hand.
 	if person and name == "undo" and builder.lift_newest():
+		FeelEvents.fire(FeelEvents.UNDO)
 		if builder.is_carrying():
 			put_away()
 		elif builder.drop_figure() or builder.put_hand_back() > 0:
@@ -280,6 +281,8 @@ func press(name: String, person: bool = true) -> void:
 			# nothing a person can see, and the line said nothing either.
 			var opened: String = reopen_words.call(false) if builder.history_depth() == 0 else ""
 			if builder.undo(person):
+				if person:
+					FeelEvents.fire(FeelEvents.UNDO)
 				edited.call()
 				say.call("undid: %s" % builder.redo_words())
 			elif opened.is_empty() or not await reopen.call(false):
@@ -292,6 +295,8 @@ func press(name: String, person: bool = true) -> void:
 				"Redoing a change to %s parts…")
 			var opened: String = reopen_words.call(true) if builder._redo.is_empty() else ""
 			if builder.redo():
+				if person:
+					FeelEvents.fire(FeelEvents.REDO)
 				edited.call()
 				var done: PackedStringArray = builder.history_words(1)
 				say.call("redid: %s" % (done[0] if not done.is_empty() else "the change"))
@@ -498,15 +503,24 @@ func swing(degrees: float) -> int:
 		say.call(builder.refused_lock if not builder.refused_lock.is_empty()
 			else "that is not on a hinge, clip or turntable, or it would hit something")
 		return 0
+	# A hinge's notch, felt (FeelEvents).
+	FeelEvents.fire(FeelEvents.STEP, {"swing": degrees})
 	edited.call()
 	aim_again.call()
 	say.call(Keymap.filled("swung %s %+d° — {swing|again}, {swing_back|back}") % [_parts(count), int(degrees)])
 	return count
 
 
-## Asking what a new sub-assembly is called.
-var _naming: ConfirmationDialog
-var _name_field: LineEdit
+## Asking what a sub-assembly is called: the app's one name question
+## (NameQuestion), while it is up; and its dialog and field, for a probe or a
+## flow.
+var _asking_name: NameQuestion
+var _naming: BwDialog:
+	get:
+		return _asking_name.dialog if _asking_name != null else null
+var _name_field: LineEdit:
+	get:
+		return _asking_name.field.text_box() if _asking_name != null and _asking_name.field != null else null
 ## The model's sub-assemblies (Assemblies): what a click takes, which one
 ## is being edited, and the copies that follow.
 var assemblies: Assemblies
@@ -537,32 +551,50 @@ func rename_assembly() -> void:
 		Assemblies.definition(Assemblies.leaf(path)))
 
 
+## [param offered] first, all chosen. A name another sub-assembly, a figure
+## or a file the model holds has already (Assemblies.names_taken) is said
+## taken as it is typed, the next free one offered, as make and rename would
+## have taken it without a word (Assemblies.unused_name); the sub-assembly
+## being renamed keeps its own.
 func _ask_name(purpose: String, title: String, button: String, words_said: String,
 		offered: String) -> void:
-	if _naming == null:
-		_naming = ConfirmationDialog.new()
-		var column := VBoxContainer.new()
-		var words := Label.new()
-		words.name = "Words"
-		column.add_child(words)
-		_name_field = LineEdit.new()
-		_name_field.accessibility_name = "Name"
-		_name_field.custom_minimum_size = Vector2(300, 0)
-		_name_field.text_submitted.connect(func(_text: String) -> void:
-			_naming.hide()
-			_named(_name_field.text))
-		column.add_child(_name_field)
-		_naming.add_child(column)
-		_naming.confirmed.connect(func() -> void: _named(_name_field.text))
-		add_child(_naming)
+	if _asking_name != null:
+		return
+	var asking := NameQuestion.new()
+	if assemblies != null:
+		asking.own = offered if purpose == "rename" else ""
+		asking.names = _names_had()
+		asking.taken_words = "This model has a sub-assembly called “%s” already."
+	_asking_name = asking
+	var named: String = await asking.ask(self, title, words_said, offered, button)
+	if _asking_name == asking:
+		_asking_name = null
+	if named.is_empty():
+		return
 	_naming_for = purpose
-	_naming.title = title
-	_naming.ok_button_text = button
-	(_naming.find_child("Words", true, false) as Label).text = words_said
-	_name_field.text = offered
-	_naming.popup_centered()
-	_name_field.grab_focus()
-	_name_field.select_all()
+	_named(named)
+
+
+## Every name the model has (Assemblies.names_taken), as written where the
+## model shows it: a sub-assembly's and a figure's as its parts are kept
+## under them, a sub-model's with its own lines; the rest (a file a sub-model
+## is written to, a booklet's picture, what the file opened held) by their key.
+func _names_had() -> PackedStringArray:
+	var shown: Dictionary = {}
+	for brick: BrickWorld.Brick in builder.world.bricks():
+		if not brick.group.strip_edges().is_empty():
+			shown[Names.key(brick.group)] = brick.group.strip_edges()
+		for segment: String in Assemblies.segments(Assemblies.path_of(brick)):
+			var def: String = Assemblies.definition(segment)
+			if not def.strip_edges().is_empty():
+				shown[Names.key(def)] = def.strip_edges()
+	for def: Variant in builder.world.section_lines:
+		if not shown.has(Names.key(str(def))):
+			shown[Names.key(str(def))] = str(def).strip_edges()
+	for key: Variant in assemblies.names_taken():
+		if not shown.has(str(key)):
+			shown[str(key)] = str(key)
+	return PackedStringArray(shown.values())
 
 
 func _named(text: String) -> void:
@@ -728,6 +760,9 @@ func select_by(kind: String) -> int:
 					and int(_all_at_step["selected"]) == builder.selection.size():
 				_all_at_step = {}
 				every_step.call()
+			if not builder.at_a_step() and builder.lattice.ahead.is_empty() \
+					and (assemblies == null or assemblies.entered.is_empty()):
+				return _select_all_shown()
 			found = Later.script(&"SelectBy").inverse(world, {}, scenery)
 			if builder.at_a_step():
 				var took: int = select_found(_in_reach(found))
@@ -749,16 +784,50 @@ func select_by(kind: String) -> int:
 	return select_found(_in_reach(found))
 
 
+## Select all, nothing entered and the timeline at no step: every part on
+## show, as SelectBy.inverse finds them and select_found takes them, in one
+## walk of the model and with one signal (perfbulk). The two walks and a
+## copy between were 17 ms of Orthanc's Ctrl-A, profiled.
+func _select_all_shown() -> int:
+	_all_at_step = {}
+	var selection: Dictionary = builder.selection
+	selection.clear()
+	var unseen: Dictionary = builder.lattice.unseen
+	var locked: Dictionary = builder.locked
+	if unseen.is_empty() and locked.is_empty():
+		for brick: BrickWorld.Brick in world.bricks():
+			if not brick.hidden and not scenery.has(brick.id):
+				selection[brick.id] = true
+	else:
+		for brick: BrickWorld.Brick in world.bricks():
+			var brick_id: int = brick.id
+			if brick.hidden or scenery.has(brick_id) or unseen.has(brick_id) or locked.has(brick_id):
+				continue
+			selection[brick_id] = true
+	builder.selection_changed.emit(selection.size())
+	return selection.size()
+
+
 ## Select these bricks, leaving out the hidden and the locked, and at a step
 ## of the timeline what it has not put on yet: how many that was.
 func select_found(found: Array) -> int:
 	_all_at_step = {}
 	builder.selection.clear()
-	for brick_id: int in builder.shown_only(PackedInt64Array(found)):
-		if not builder.lattice.unseen.has(brick_id) and not builder.is_locked(brick_id):
-			builder.selection[brick_id] = true
-	builder.selection_changed.emit(builder.selection.size())
-	return builder.selection.size()
+	# Set in one step, with one signal: the parts not shown and the locked
+	# asked of only where there are any (perfbulk).
+	var unseen: Dictionary = builder.lattice.unseen
+	var locked: Dictionary = builder.locked
+	var selection: Dictionary = builder.selection
+	var ids: PackedInt64Array = builder.shown_only(PackedInt64Array(found))
+	if unseen.is_empty() and locked.is_empty():
+		for brick_id: int in ids:
+			selection[brick_id] = true
+	else:
+		for brick_id: int in ids:
+			if not unseen.has(brick_id) and not locked.has(brick_id):
+				selection[brick_id] = true
+	builder.selection_changed.emit(selection.size())
+	return selection.size()
 
 
 ## Of [param found], what is inside the sub-assembly entered (all of it with
@@ -1257,6 +1326,7 @@ func turn_by(degrees: float) -> int:
 		return _turn_in_hand(Basis(Vector3.UP, deg_to_rad(degrees)), "turn", "turn it",
 			"no room to turn it there")
 	_armed = {"verb": "turn", "depth": depth, "degrees": degrees}
+	FeelEvents.fire(FeelEvents.STEP, {"turn": degrees})
 	edited.call()
 	aim_again.call()
 	say.call("turned %s %+d° — or type its angle" % [_parts(count), roundi(degrees)]

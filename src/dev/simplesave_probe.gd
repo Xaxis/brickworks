@@ -78,6 +78,13 @@ func _bar() -> ModelBar:
 	return _main.get("_bar")
 
 
+## New's question, if it is up, put away unanswered (as Escape would).
+func _put_new_away() -> void:
+	var ask: BwDialog = _bar().get("_confirm_new")
+	if ask != null:
+		ask.close(BwDialog.Result.DISMISSED)
+
+
 # -- the saves folder ------------------------------------------------------------------
 
 
@@ -132,21 +139,27 @@ func _write(path: String, text: String) -> void:
 func _answer_saves(name: String) -> Array:
 	var said: Array = []
 	var bar: ModelBar = _bar()
-	var ask: ConfirmationDialog = bar.get("_ask_name")
 	for _n: int in 240:
 		await process_frame
-		if ask.visible:
-			var field: LineEdit = bar.get("_ask_name_field")
-			if str(bar.get("_replacing")).is_empty():
+		var ask: NameQuestion = bar.get("_ask_name")
+		if ask != null and ask.dialog != null:
+			var field: LineEdit = ask.field.text_box()
+			# Save's own question (no Replace) takes the name; a taken name's
+			# keeps the free one it offers.
+			if ask.replace_words.is_empty():
 				field.text = name
-			said.append(str((bar.get("_ask_name_words") as Label).text))
-			bar.call("_take_name")
+				field.text_changed.emit(name)
+			said.append(ask.dialog.message)
+			var dialog: BwDialog = ask.dialog
+			if not dialog.primary_button().disabled:
+				dialog.primary_button().pressed.emit()
 			await _frames(4)
-			if ask.visible:
-				said.append("still asking: " + str((bar.get("_ask_name_words") as Label).text))
-				ask.hide()
+			var still: NameQuestion = bar.get("_ask_name")
+			if still != null and still.dialog != null:
+				said.append("still asking: " + still.field.error)
+				still.dialog.close(BwDialog.Result.DISMISSED)
 				break
-		if not ask.visible and Working.asking == 0 and _n > 30:
+		if (ask == null or ask.dialog == null) and Working.asking == 0 and _n > 30:
 			break
 	await _frames(20)
 	return said
@@ -261,50 +274,68 @@ func _case_dialog() -> void:
 	await _new_in_simple(2)
 	var built: int = _plain_ids().size()
 	var bar: ModelBar = _bar()
-	var ask: ConfirmationDialog = bar.get("_ask_name")
-	var field: LineEdit = bar.get("_ask_name_field")
-	var words: Label = bar.get("_ask_name_words")
 	_check("two bricks put down in Simple (%d)" % built, built >= 1)
 	var before: Dictionary = _saves_now()
 	await _press_button("save")
 	await _frames(6)
-	_check("Save asks the name (exclusive %s: a touch on Simple behind it %s)"
-		% [str(ask.exclusive), "blocked" if ask.exclusive else "reaches Save again"], ask.visible)
+	# Save's name question (NameQuestion, a BwDialog): it holds the window, so
+	# a touch on Simple behind it reaches nothing.
+	var ask: NameQuestion = bar.get("_ask_name")
+	var asking: Callable = func() -> bool:
+		var now: NameQuestion = bar.get("_ask_name")
+		return now != null and now.dialog != null
+	_check("Save asks the name (a BwDialog over the window: %s)"
+		% str(ask != null and BwDialog.newest() == ask.dialog), asking.call())
+	if not asking.call():
+		return
+	var field: LineEdit = ask.field.text_box()
+	var save: Button = ask.dialog.primary_button()
 	# An empty name.
 	field.text = "   "
-	bar.call("_take_name")
+	field.text_changed.emit(field.text)
 	await _frames(4)
-	_check("an empty name: still asking (\"%s\"), nothing written" % words.text,
-		ask.visible and _saves_now() == before)
+	_check("an empty name: still asking, Save off, nothing written",
+		asking.call() and save.disabled and _saves_now() == before)
 	# A saved model's name.
 	field.text = "Taken"
-	bar.call("_take_name")
+	field.text_changed.emit(field.text)
 	await _frames(4)
-	_check("an existing save's name: still asking (\"%s\"), Taken.ldr as it was"
-		% words.text, ask.visible and FileAccess.get_md5(ModelStore.SAVE_DIR + "Taken.ldr") == taken_md5
+	_check("an existing save's name: said under the field before any press (\"%s\"), Save off, Taken.ldr as it was"
+		% ask.field.error, asking.call() and save.disabled and ask.field.error.contains("is a saved model already")
+		and FileAccess.get_md5(ModelStore.SAVE_DIR + "Taken.ldr") == taken_md5
 		and _saves_now() == before)
 	# A second press of Simple's Save while it asks.
 	var said_before: String = str(bar.get("_said")) if "_said" in bar else ""
 	await _press_button("save")
 	await _frames(6)
 	_note2("second press while asking: dialog %s, the bar says \"%s\" (was \"%s\")"
-		% ["up" if ask.visible else "gone", str(bar.get("_said")) if "_said" in bar else "?", said_before])
-	_check("a second press while it asks: still asking, nothing written", ask.visible and _saves_now() == before)
+		% ["up" if asking.call() else "gone", str(bar.get("_said")) if "_said" in bar else "?", said_before])
+	_check("a second press while it asks: still asking, nothing written", asking.call() and _saves_now() == before)
 	# Cancel.
-	ask.get_cancel_button().pressed.emit()
+	ask.dialog.secondary_button().pressed.emit()
 	await _frames(6)
 	_check("Cancel: gone, nothing written, still Untitled with unsaved work (%s), still in Simple"
-		% str(_store.has_unsaved_work()), not ask.visible and _saves_now() == before
+		% str(_store.has_unsaved_work()), not asking.call() and _saves_now() == before
 		and _store.title == ModelStore.UNTITLED and _store.has_unsaved_work()
 		and StringName(_main.call("controls_layer")) == &"simple")
 	# Enter twice, in one frame and in the next.
 	await _press_button("save")
 	await _frames(6)
+	ask = bar.get("_ask_name")
+	_check("Save asks again", asking.call())
+	if not asking.call():
+		return
+	field = ask.field.text_box()
 	field.text = "Twice"
+	field.text_changed.emit("Twice")
 	field.text_submitted.emit("Twice")
 	field.text_submitted.emit("Twice")
 	await process_frame
-	field.text_submitted.emit("Twice")
+	# The question is gone once answered and its field with it (a BwDialog
+	# frees itself as it closes): an Enter in the next frame has no field
+	# to land in, where the stock dialog's hidden field still took it.
+	if is_instance_valid(field):
+		field.text_submitted.emit("Twice")
 	await _frames(30)
 	var now: Dictionary = _saves_now()
 	var made: Array = []
@@ -313,13 +344,13 @@ func _case_dialog() -> void:
 			made.append(file)
 	_check("Enter three times: one save \"Twice.ldr\" (%s), named Twice (\"%s\"), no unsaved work (%s), dialog gone"
 		% [str(made), _store.title, str(_store.has_unsaved_work())],
-		made == ["Twice.ldr"] and _store.title == "Twice" and not _store.has_unsaved_work() and not ask.visible)
+		made == ["Twice.ldr"] and _store.title == "Twice" and not _store.has_unsaved_work() and not asking.call())
 	# Then Save again with nothing new: no question, the same bytes.
 	var md5: String = FileAccess.get_md5(ModelStore.SAVE_DIR + "Twice.ldr")
 	await _press_button("save")
 	await _frames(20)
 	_check("Save again, nothing changed: not asked, Twice.ldr byte for byte",
-		not ask.visible and FileAccess.get_md5(ModelStore.SAVE_DIR + "Twice.ldr") == md5)
+		not asking.call() and FileAccess.get_md5(ModelStore.SAVE_DIR + "Twice.ldr") == md5)
 	# Reopened: every part as the world had it.
 	var parts: Array = _parts_now()
 	await _open(ModelStore.SAVE_DIR + "Twice.ldr")
@@ -373,8 +404,7 @@ func _case_share() -> void:
 ## The car as _maybe_start opens it, flag and all, in Full.
 func _car_fresh() -> void:
 	await _to_full()
-	var ask: ConfirmationDialog = _bar().get("_confirm_new")
-	ask.hide()
+	_put_new_away()
 	_main.call("clear_model")
 	await _frames(3)
 	# By its res:// path, as Main.SAMPLE_MODEL: the store calls it an example
@@ -448,8 +478,8 @@ func _case_car() -> void:
 		var unsaved_before: bool = _store.has_unsaved_work()
 		_main.call("use_controls", &"simple")
 		await _frames(10)
-		var ask: ConfirmationDialog = _bar().get("_confirm_new")
-		var asked: bool = ask.visible
+		var ask: BwDialog = _bar().get("_confirm_new")
+		var asked: bool = ask != null
 		var now: Array = _parts_now()
 		var outcome: String = "kept" if now == had else ("plate" if now.is_empty() else "changed (%d)" % now.size())
 		var unsaved_after: bool = _store.has_unsaved_work()
@@ -462,7 +492,7 @@ func _case_car() -> void:
 		var after_undo: Array = _parts_now()
 		_note2("%s: car %d parts, had %d \"%s\" (flag %s, undo %d, redo %d, unsaved %s) -> %s \"%s\", asked %s%s, unsaved %s, undo %s redo %s; after Undo %d parts"
 			% [touch, car_n, had.size(), title, str(flag), depth, redo, str(unsaved_before), outcome, title_after,
-			str(asked), (" (\"" + ask.dialog_text + "\")") if asked else "", str(unsaved_after), str(can_undo),
+			str(asked), (" (\"" + ask.message + "\")") if asked else "", str(unsaved_after), str(can_undo),
 			str(can_redo), after_undo.size()])
 		var undo_ok: bool = asked or after_undo == now
 		match touch:
@@ -482,7 +512,7 @@ func _case_car() -> void:
 			"renamed":
 				_check("car, %s: the name typed kept (\"%s\" -> \"%s\", %s)" % [touch, title, title_after, outcome],
 					title_after == title)
-		ask.hide()
+		_put_new_away()
 		await _frames(4)
 	await _to_full()
 
@@ -496,7 +526,7 @@ func _case_welcome() -> void:
 	var begin: Callable = start.get("begin_simple")
 	for unsaved: bool in [false, true]:
 		await _to_full()
-		_bar().get("_confirm_new").hide()
+		_put_new_away()
 		var path: String = ModelStore.SAVE_DIR + "Mine.ldr"
 		_write(path, FileAccess.get_file_as_string(SS_HOUSE))
 		await _open(path)
@@ -507,18 +537,18 @@ func _case_welcome() -> void:
 		var had: Array = _parts_now()
 		begin.call()
 		await _frames(10)
-		var ask: ConfirmationDialog = _bar().get("_confirm_new")
+		var asked: bool = _bar().get("_confirm_new") != null
 		var now: Array = _parts_now()
 		_note2("Start in Simple over Mine (%s): %s, \"%s\", asked %s, layer %s" % [
 			"unsaved" if unsaved else "saved", "kept" if now == had else ("a new plate" if now.is_empty()
-			else "changed"), _store.title, str(ask.visible), str(_main.call("controls_layer"))])
+			else "changed"), _store.title, str(asked), str(_main.call("controls_layer"))])
 		if unsaved:
 			_check("Start in Simple over a model with unsaved work: asked first, nothing lost",
-				ask.visible and now == had)
+				asked and now == had)
 		else:
 			_check("Start in Simple over the person's saved model: the model stays on the screen (%s)"
 				% ("kept" if now == had else "put away for a new plate, unasked"), now == had)
-		ask.hide()
+		_put_new_away()
 		await _frames(4)
 	await _to_full()
 	_empty_saves()
@@ -623,12 +653,12 @@ func _case_restart() -> void:
 		_main.call("use_controls", &"simple")
 		await _frames(10)
 		var now: Array = _parts_now()
-		var asked: bool = (_bar().get("_confirm_new") as ConfirmationDialog).visible
+		var asked: bool = _bar().get("_confirm_new") != null
 		_check("the untouched car back from the autosave, then Simple: Simple's own plate, as on the first visit (%s, asked %s, \"%s\")"
 			% ["the car kept on its own plate" if now == had and not had.is_empty()
 			else ("plate" if now.is_empty() else "changed"), str(asked), _store.title],
 			now.is_empty() and not asked)
-		(_bar().get("_confirm_new") as ConfirmationDialog).hide()
+		_put_new_away()
 	else:
 		_check("the untouched car is never written to the autosave (so it never comes back as the person's)", true)
 	# Built in Simple, unsaved, then the start's restore: the bricks back.

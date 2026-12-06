@@ -215,7 +215,9 @@ func press(brick_id: int, screen: Vector2, selection: Dictionary = {}, chained: 
 			grab = null
 			frames = 0
 			_said = ""
-			_tell("%s — drag the end where it should go%s" % [_capital(links.said),
+			# What is held, never how to drag it: the gesture is the one
+			# being made (step 6 of docs/APP_DESIGN_SYSTEM.md).
+			_tell("%s%s" % [_capital(links.said),
 				"" if links.locked_why.is_empty() else "; left as it is: " + links.locked_why])
 			return true
 	grab = Grab.new()
@@ -275,7 +277,7 @@ func press(brick_id: int, screen: Vector2, selection: Dictionary = {}, chained: 
 	frames = 0
 	_said = ""
 	grab.follow(origin, direction, screen, camera)
-	_tell("%s — drag to move it" % _capital(grab.said))
+	_tell(_capital(grab.said))
 	return true
 
 

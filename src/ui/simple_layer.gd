@@ -63,8 +63,37 @@
 ##                     Escape; framed and told what is left alone where a
 ##                     model is new to it. A finger's ghost waiting for its
 ##                     tap is taken down when the model changes under it.
+##
+## One product at two depths (simpleshell, 12-06): on a desktop's width,
+## under the studio's frame (src/ui/studio/), Simple keeps the frame's top
+## bar, whose Undo, Redo, Save and Share are Simple's (ModelBar.set_simple),
+## and what can be done to a chosen brick floats beside it in the frame's
+## own bar (SelectionBar) with Simple's acts. Every act is a command of the
+## registry (Commands.SIMPLE flags Simple's), run through [method
+## run_command], so a command has one name and one key in both. Every
+## control takes its look from the theme by role (SimpleLook), nothing of
+## its own.
 class_name SimpleLayer
 extends Control
+
+const SimpleLook := preload("res://src/ui/simple_look.gd")
+const SelectionBarScript := preload("res://src/ui/studio/selection_bar.gd")
+
+
+## The frame's way to the commands, Simple's own acts first: the selection's
+## bar asks here, and what Simple does for a command (its Turn, its Copy,
+## its Delete on what it chose) is what runs.
+class SimpleCommands extends "res://src/ui/studio/commands_adapter.gd":
+	var layer: SimpleLayer
+
+	func can(name: String) -> bool:
+		if name in ["rotate_held", "duplicate", "delete", "find_colour"]:
+			return not layer.acts_on().is_empty()
+		return super(name)
+
+	func run(name: String) -> void:
+		if not layer.run_command(name):
+			super(name)
 
 ## The tray's groups, in order, and the six parts of each a newcomer starts
 ## with, the most built with first: a row with room for fewer than six
@@ -289,6 +318,17 @@ var _routed_fired: bool = false
 var _routed_from: Rect2 = Rect2()
 var _routed_frame: int = 0
 var _routed_at: int = 0
+## Simple's Theme at the scale it was built at (SimpleLook.theme).
+var _look: Theme
+## What Simple left for Full with (left): its choice, its view and the
+## model's edits; empty once Simple is back (entered).
+var _left_with: Dictionary = {}
+## Simple came back to its own view (entered): not framed again.
+var _keep_view: bool = false
+## What can be done to a chosen brick, beside it: the studio frame's own bar
+## with Simple's acts (SelectionBar). Made under the frame only, a desktop's
+## width; a phone keeps Turn, Copy and Delete by the thumb.
+var _selection_bar: PanelContainer = null
 ## The sheet of every part of a kind, or every colour (SimpleMore), and the
 ## More at the end of the parts row and of the colours.
 var _more: SimpleMore
@@ -470,8 +510,18 @@ var counts: Dictionary = {"put": 0, "moved": 0, "refused": 0, "cancelled": 0, "t
 	"swap_refused": 0, "stack_lifted": 0, "lift_refused": 0}
 
 
+## Light or dark changed for everything at once (BwTheme.set_dark): Simple's
+## controls made again in the theme of the moment, as a change of language
+## makes them.
+func retheme() -> void:
+	if _foot != null and not _rebuild_queued:
+		_rebuild_queued = true
+		_rebuild.call_deferred()
+
+
 func _ready() -> void:
 	name = "SimpleLayer"
+	add_to_group(BwTheme.FOLLOWS)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notices_slot = VBoxContainer.new()
@@ -503,7 +553,7 @@ func _ready() -> void:
 	# then gave a press there to neither (uprightfit2's came case, ipadtap).
 	notices_slot.sort_children.connect(_note_moves)
 	steps_slot.sort_children.connect(_note_moves)
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder != null:
 		_colour = builder.held_color if colour_row().has(builder.held_color) else COLOURS[0]
 	# Its runs outlive the controls made again for a size or a language. Made
@@ -516,6 +566,8 @@ func _ready() -> void:
 	_start.layer = self
 	add_child(_start)
 	_start.changed.connect(_start_changed)
+	if _in_frame():
+		_make_selection_bar()
 	_build()
 	_more = SimpleMore.new()
 	_more.layer = self
@@ -558,9 +610,9 @@ func _ready() -> void:
 		# so Simple's framing is the last.
 		bar.opened.connect(func(_bricks: int) -> void:
 			if _up():
-				reset(_framed_gen != (app.get("_world") as BrickWorld).generation())
+				reset(_framed_gen != (DocumentManager.active_doc(app).world as BrickWorld).generation())
 				_tell_left_alone())
-	var store: ModelStore = app.get("_store")
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	if store != null:
 		# A big model on the screen before it is whole: framed then, as Full
 		# frames it, and not again when its open is over.
@@ -579,6 +631,62 @@ func _up() -> bool:
 	return is_visible_in_tree() and StringName(app.call("controls_layer")) == &"simple"
 
 
+## Whether Simple stands in the studio's frame (Main._frame): a desktop's
+## width, the frame's top bar and its selection's bar Simple's too.
+func _in_frame() -> bool:
+	return app != null and app.get("_frame") != null
+
+
+## [param control] drawn by Simple's theme as [param role].
+func _dress(control: Control, role: StringName) -> void:
+	control.theme = _look
+	control.theme_type_variation = role
+
+
+## The frame's bar beside the selection, with the acts of Simple's that the
+## registry flags (Commands.SIMPLE): Turn, the colour, Copy, Delete. Shown
+## while a brick is chosen and nothing is in hand ([method _bar_allowed]).
+func _make_selection_bar() -> void:
+	var commands := SimpleCommands.new()
+	commands.shell = app.get("_shell")
+	commands.layer = self
+	_selection_bar = SelectionBarScript.new()
+	_selection_bar.set("commands", commands)
+	_selection_bar.set("only", Commands.SIMPLE)
+	_selection_bar.set("builder", DocumentManager.active_doc(app).builder)
+	_selection_bar.set("camera", app.get("_camera"))
+	_selection_bar.set("world", DocumentManager.active_doc(app).world)
+	_selection_bar.set("library", app.get("_library"))
+	_selection_bar.set("bounds_of", func() -> AABB: return app.call("_selection_bounds"))
+	_selection_bar.set("room_of", func() -> Rect2: return model_room(get_viewport().get_visible_rect()))
+	_selection_bar.set("allowed", _bar_allowed)
+	add_child(_selection_bar)
+
+
+## Whether the selection's bar may show: Simple up, a brick chosen, and
+## nothing in hand, carried, held or on its way.
+func _bar_allowed() -> bool:
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	return _up() and not acts_on().is_empty() and _held().is_empty() and not _moving and _hold == 0 \
+		and _finger < 0 and not _mouse and (builder == null or not builder.is_carrying()) \
+		and not bool(app.call("radial_up"))
+
+
+## What Simple does for [param command], a command of the registry: the same
+## name and key as Full's. Its own acts on what it chose (Turn, Copy, Delete,
+## its colours and parts), its Fit of its world, and Undo, Redo, Save and
+## Share with the moment let go of first. False for one it leaves to Shell.
+func run_command(command: String) -> bool:
+	match command:
+		"undo", "redo", "save", "share":
+			_run(command)
+		"rotate_held":
+			turn_selected()
+		_:
+			return run_key(command)
+	return true
+
+
 func p(points: float) -> float:
 	return points * _k
 
@@ -586,7 +694,8 @@ func p(points: float) -> float:
 func _rebuild() -> void:
 	_rebuild_queued = false
 	for child: Node in get_children():
-		if child == notices_slot or child == steps_slot or child == _more or child == _start or child == _ask:
+		if child == notices_slot or child == steps_slot or child == _more or child == _start or child == _ask \
+				or child == _selection_bar:
 			continue
 		remove_child(child)
 		child.queue_free()
@@ -642,6 +751,7 @@ func _notification(what: int) -> void:
 
 func _build() -> void:
 	_k = Phone.per_point(get_viewport())
+	_look = SimpleLook.theme(BwTheme.dark, _k, Icons.density(self))
 	_built_in = TranslationServer.get_locale()
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var across: float = room.x / maxf(_k, 0.001)
@@ -728,26 +838,18 @@ func _build() -> void:
 		tab_lay = _tab_fit(inner - (SWATCH + GAP if _colours_folded else 0.0))
 	var tab_rows: int = ceili(GROUPS.size() / tab_lay.y)
 
+	# The tray: the sheet's ground (SimpleTray), MARGIN round its rows and
+	# GAP over them, and its rows a GAP apart (SimpleColumn).
 	_foot = PanelContainer.new()
 	_foot.name = "simple_foot"
 	_foot.mouse_filter = Control.MOUSE_FILTER_STOP
-	var face := StyleBoxFlat.new()
-	face.bg_color = BACK
-	face.border_color = Color(1, 1, 1, 0.08)
-	face.border_width_top = 1
-	face.content_margin_left = p(MARGIN)
-	face.content_margin_right = p(MARGIN)
-	face.content_margin_top = p(GAP)
-	face.content_margin_bottom = p(MARGIN)
-	_foot.add_theme_stylebox_override("panel", face)
+	_dress(_foot, &"SimpleTraySide" if _side else &"SimpleTray")
 	_tray_tall = colour_rows * SWATCH_ROW + _tray_rest(tab_rows)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", ceili(p(GAP)))
+	column.theme_type_variation = &"SimpleColumn"
 	if _side:
 		# Down the right edge from the header to the screen's foot, what it
 		# holds at its foot where the thumb rests: the parts lowest.
-		face.border_width_top = 0
-		face.border_width_left = 1
 		_foot.anchor_left = 1.0
 		_foot.anchor_right = 1.0
 		_foot.anchor_top = 0.0
@@ -771,8 +873,7 @@ func _build() -> void:
 	# Colour first: a fingertip each.
 	var strip := GridContainer.new()
 	strip.columns = per_row
-	strip.add_theme_constant_override("h_separation", 0)
-	strip.add_theme_constant_override("v_separation", 0)
+	strip.theme_type_variation = &"SimpleGrid"
 	if not _colours_folded:
 		column.add_child(strip)
 	for code: int in _row_colours:
@@ -813,14 +914,14 @@ func _build() -> void:
 
 	# The groups, a tab each, on as many rows as their words need whole.
 	var tab_column := VBoxContainer.new()
-	tab_column.add_theme_constant_override("separation", ceili(p(GAP)))
+	tab_column.theme_type_variation = &"SimpleColumn"
 	column.add_child(tab_column)
 	var tabs: HBoxContainer = null
 	var group := ButtonGroup.new()
 	for n: int in GROUPS.size():
 		if n % int(tab_lay.y) == 0:
 			tabs = HBoxContainer.new()
-			tabs.add_theme_constant_override("separation", ceili(p(GAP)))
+			tabs.theme_type_variation = &"SimpleRow"
 			tab_column.add_child(tabs)
 		var tab := Button.new()
 		tab.name = "simple_group_%s" % str(GROUPS[n][0]).to_lower()
@@ -833,9 +934,9 @@ func _build() -> void:
 		tab.custom_minimum_size = Vector2(0.0, p(TAB))
 		tab.clip_text = true
 		tab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		# Rounded up, as _tab_fit measures it: rounded, its 12 points were 11.9.
-		tab.add_theme_font_size_override("font_size", ceili(p(tab_lay.x)))
-		_dress_tab(tab)
+		# Its words at the size _tab_fit chose, rounded up as it measures them
+		# (SimpleLook scales the role's points so): rounded, 12 were 11.9.
+		_dress(tab, StringName("SimpleTab%d" % roundi(tab_lay.x)))
 		tab.pressed.connect(_on_group.bind(n))
 		tabs.add_child(tab)
 		_tabs.append(tab)
@@ -848,7 +949,7 @@ func _build() -> void:
 
 	# The group's parts, pictured in the colour chosen.
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", ceili(p(GAP)))
+	row.theme_type_variation = &"SimpleRow"
 	column.add_child(row)
 	for n: int in _row.size():
 		var part: String = _row[n]
@@ -887,11 +988,10 @@ func _build() -> void:
 	_more_parts.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_more_parts.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	_more_parts.clip_text = true
-	# Rounded up: rounded, 12 points at 1.846 units to the point was 22
-	# units, 11.9 points, under Phone.LEAST_TEXT (sizes_probe).
-	_more_parts.add_theme_font_size_override("font_size", ceili(p(Phone.LEAST_TEXT)))
-	_more_parts.add_theme_color_override("font_color", Color(0.706, 0.725, 0.761))
-	_more_parts.add_theme_color_override("font_hover_color", Color.WHITE)
+	# Its word Phone.LEAST_TEXT, 12 points, rounded up by SimpleLook's
+	# scale: rounded, 12 points at 1.846 units to the point was 22 units,
+	# 11.9 points (sizes_probe).
+	_more_parts.theme_type_variation = &"SimpleMore"
 	_more_parts.pressed.connect(func() -> void: open_more(_group))
 	row.add_child(_more_parts)
 	_dress_tiles()
@@ -905,7 +1005,7 @@ func _build() -> void:
 	_turn = _round("turn", "Turn", "rotate", ACT)
 	_copy = _round("copy", "Copy", "duplicate", ACT)
 	_delete = _round("delete", "Delete", "delete", ACT)
-	_bin = _round("bin", "Drop here to delete", "delete", BIG + 12.0, BIN)
+	_bin = _round("bin", "Drop here to delete", "delete", BIG + 12.0, &"SimpleBin")
 	_fit = _round("fit", "Fit", "fit", 48.0)
 	# Save and Share in the model's top left, across from Fit: Simple's
 	# header has no File, no name and no toolbar, so a brick house built in
@@ -915,14 +1015,19 @@ func _build() -> void:
 	# own panel, over this layer.
 	_save = _worded("save", "Save", "save")
 	_share = _worded("share", "Share", "share")
-	_save.pressed.connect(_run.bind("save"))
-	_share.pressed.connect(_run.bind("share"))
-	_undo.pressed.connect(_run.bind("undo"))
-	_redo.pressed.connect(_run.bind("redo"))
-	_turn.pressed.connect(turn_selected)
-	_copy.pressed.connect(copy_selected)
-	_delete.pressed.connect(delete_selected)
-	_fit.pressed.connect(fit)
+	# Each the registry's command, as the top bar's and the selection's bar's
+	# buttons are (run_command): one name, one key.
+	for pair: Array in [[_save, "save"], [_share, "share"], [_undo, "undo"], [_redo, "redo"],
+			[_turn, "rotate_held"], [_copy, "duplicate"], [_delete, "delete"], [_fit, "fit"]]:
+		(pair[0] as Button).pressed.connect(run_command.bind(str(pair[1])))
+	# Under the studio's frame the top bar's Undo, Redo, Save and Share are
+	# Simple's (ModelBar.set_simple), and Turn, Copy and Delete stand by the
+	# chosen brick in the selection's bar: made, for what reads them, never
+	# shown.
+	if _in_frame():
+		for twice: Button in [_save, _share, _undo, _redo, _turn, _copy, _delete]:
+			twice.visible = false
+			twice.set_meta(&"in_frame", true)
 	_bin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# The empty plate's offers, by the tray where Turn, Copy and Delete stand
 	# once something is chosen: shown only while the plate is empty and the
@@ -943,24 +1048,17 @@ func _build() -> void:
 	_pill = PanelContainer.new()
 	_pill_made = ""
 	_pill.name = "simple_line"
-	var pill_face := StyleBoxFlat.new()
-	pill_face.bg_color = Color(0.09, 0.10, 0.12, 0.86)
-	pill_face.set_corner_radius_all(ceili(p(16)))
-	pill_face.content_margin_left = p(12)
-	pill_face.content_margin_right = p(12)
-	pill_face.content_margin_top = p(6)
-	pill_face.content_margin_bottom = p(6)
-	_pill.add_theme_stylebox_override("panel", smooth(pill_face, Icons.density(self), p(1.0)))
+	# The studio's note over the model (Toast): one way the app speaks there.
+	_dress(_pill, &"SimpleLine")
 	_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pill_words = Label.new()
+	_pill_words.theme_type_variation = &"SimpleLineText"
 	_pill_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_pill_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# As many lines as its words take, the line growing upward: cut at two
 	# with an ellipsis, a 390 phone lost the end of Simple's note on what it
 	# leaves as it is (Full changes them), in English and more so in de/fr/es.
 	_pill_words.max_lines_visible = -1
-	_pill_words.add_theme_font_size_override("font_size", ceili(p(14)))
-	_pill_words.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
 	_pill_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pill.add_child(_pill_words)
 	add_child(_pill)
@@ -1040,7 +1138,7 @@ func _tab_fit(inner: float) -> Vector2:
 
 ## A round button over the model, [param size] points across, its icon
 ## the toolbar's, its name for the page simple_[param what].
-func _round(what: String, said: String, icon: String, size: float, ground: Color = Color(0, 0, 0, 0)) -> Button:
+func _round(what: String, said: String, icon: String, size: float, role: StringName = &"SimpleRound") -> Button:
 	var button := Button.new()
 	button.name = "simple_" + what
 	button.accessibility_name = said
@@ -1050,18 +1148,8 @@ func _round(what: String, said: String, icon: String, size: float, ground: Color
 	button.size = Vector2(p(size), p(size))
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.icon = Icons.icon_for(Toolbar.TOOLS + icon + ".svg", p(size * 0.5), Icons.density(self))
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		var round := StyleBoxFlat.new()
-		var base: Color = ground if ground.a > 0.0 else Color(0.11, 0.12, 0.14, 0.86)
-		round.bg_color = Color(0.36, 0.6, 1.0, 0.55) if state.contains("pressed") \
-			else (base if state != "disabled" else Color(base, 0.55))
-		# Under half its size: at half or over, a bordered StyleBoxFlat drew a
-		# seam down the middle (simplep1's walk 2).
-		round.set_corner_radius_all(floori(p(size * 0.5) - 1.0))
-		round.border_color = Color(1, 1, 1, 0.14)
-		round.set_border_width_all(1)
-		button.add_theme_stylebox_override(state, smooth(round, Icons.density(self), p(1.0)))
-	button.add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.3))
+	# The floating bars' family, drawn by the theme (SimpleRound, SimpleBin).
+	_dress(button, role)
 	add_child(button)
 	return button
 
@@ -1070,20 +1158,11 @@ func _round(what: String, said: String, icon: String, size: float, ground: Color
 ## as round at its ends as Fit is: Save and Share, which a newcomer looks
 ## for by name. Its name for the page simple_[param what].
 func _worded(what: String, said: String, icon: String) -> Button:
-	var button: Button = _round(what, said, icon, 48.0)
+	var button: Button = _round(what, said, icon, 48.0, &"SimpleWorded")
 	button.text = said
 	button.set_meta("word", said)
 	button.tooltip_text = ""
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.add_theme_font_size_override("font_size", ceili(p(15)))
-	button.add_theme_color_override("font_color", Color(1, 1, 1, 0.94))
-	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	button.add_theme_color_override("font_pressed_color", Color.WHITE)
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		var face: StyleBoxFlat = button.get_theme_stylebox(state) as StyleBoxFlat
-		if face != null:
-			face.content_margin_left = p(12)
-			face.content_margin_right = p(16)
 	button.custom_minimum_size = Vector2(p(48.0), p(48.0))
 	button.size = button.get_combined_minimum_size()
 	return button
@@ -1314,8 +1393,10 @@ func _lay_notices() -> void:
 	# ends, which stood out past the sheet's sides beside its search
 	# (phonewalk2: "simple_more_search under simple_notice_line", 2 of 6).
 	if fold and not (_more != null and _more.is_open()):
+		# The offers that ask (ReloadOffer, SeatOffer, UpdateOffer) are no
+		# line in the strip: they are plain nodes there, never shown.
 		for child: Node in strip.get_child(0).get_children():
-			if (child as Control).visible:
+			if child is Control and (child as Control).visible:
 				note = child as Control
 				break
 	if note == null:
@@ -1751,11 +1832,8 @@ func _worded_words(button: Button, with_words: bool) -> void:
 	button.text = word if with_words else ""
 	button.tooltip_text = "" if with_words else word
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if with_words else HORIZONTAL_ALIGNMENT_CENTER
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		var face: StyleBoxFlat = button.get_theme_stylebox(state) as StyleBoxFlat
-		if face != null:
-			face.content_margin_left = p(12) if with_words else p(4)
-			face.content_margin_right = p(16) if with_words else p(4)
+	# Its word's room (SimpleWorded, 12 and 16 a side), or a picture's (4).
+	button.theme_type_variation = &"SimpleWorded" if with_words else &"SimpleRound"
 	button.size = Vector2.ZERO
 	button.size = button.get_combined_minimum_size()
 
@@ -1875,7 +1953,7 @@ func foot_height() -> float:
 ## and what it leaves alone said once.
 func entered() -> void:
 	var camera: CadCamera = app.get("_camera")
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	_camera_was = {"phone": camera.phone, "touch_over": camera.touch_over,
 		"finger_taken": camera.finger_taken, "far": camera.max_distance, "pose": _pose(camera)}
 	camera.phone = true
@@ -1883,7 +1961,7 @@ func entered() -> void:
 	camera.finger_taken = finger_taken
 	# What Full had selected is never what Simple acts on (S1): set aside, and
 	# back in Full as it was unless something is chosen here.
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	_full_selection = builder.selection.keys()
 	_full_gen = world.generation()
 	_full_model = _model_now()
@@ -1891,8 +1969,21 @@ func entered() -> void:
 	# too, and that is no choice made in Simple.
 	_set_full_aside()
 	_set_view_aside()
-	_pick([])
-	_chose_here = false
+	# Back from a look at Full that changed nothing (the same model with no
+	# edit since, the brick chosen here still all that is selected): Simple
+	# as it was, its choice and its view (simpleshell: Simple to Full and
+	# back keeps the model, the selection and the camera). Anything else Full
+	# did is Full's, and Simple starts afresh (S1).
+	var back: Dictionary = _left_with
+	_left_with = {}
+	var selected: Array = builder.selection.keys()
+	selected.sort()
+	var same: bool = not back.is_empty() and back["model"] == _edits_now() and selected == back["chosen"]
+	_pick(back["chosen"] if same else [])
+	_chose_here = same and not (back["chosen"] as Array).is_empty()
+	_keep_view = same
+	if same:
+		_set_pose(camera, back["pose"])
 	_lay_out()
 	_sketch()
 	reset(false)
@@ -1907,16 +1998,18 @@ func _settle_in() -> void:
 	if not _up():
 		return
 	var camera: CadCamera = app.get("_camera")
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var pose: String = str(_pose(camera))
 	var generation: int = world.generation()
 	await _know_world_paced()
 	# Another model opened meanwhile is framed by its open (bar.opened).
 	if not _up() or world.generation() != generation:
 		return
-	# Not where the view was moved meanwhile, by a finger or Fit.
-	if str(_pose(camera)) == pose:
+	# Not where the view was moved meanwhile, by a finger or Fit, nor where
+	# Simple came back to its own view (entered).
+	if str(_pose(camera)) == pose and not _keep_view:
 		_frame()
+	_keep_view = false
 	_tell_left_alone()
 
 
@@ -1925,8 +2018,11 @@ func _settle_in() -> void:
 ## selection back where nothing was chosen in Simple.
 func left() -> void:
 	reset(false)
-	var builder: Builder = app.get("_builder")
-	var world: BrickWorld = app.get("_world")
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var simple_pose: Array = _pose(app.get("_camera"))
+	var chosen: Array = acts_on().duplicate()
+	chosen.sort()
 	# Where Full was, the sub-assembly it was editing inside with it, only
 	# where nothing was chosen here: a part chosen in Simple is one at the
 	# model's top, outside whatever Full was inside.
@@ -1958,6 +2054,16 @@ func left() -> void:
 	if str(_pose(camera)) == str(_framed_pose):
 		_set_pose(camera, _camera_was["pose"])
 	_camera_was = {}
+	# What Simple comes back to if Full changes nothing (entered): its choice
+	# and its view, and the model's edits as they are now.
+	_left_with = {"chosen": chosen, "pose": simple_pose, "model": _edits_now()}
+
+
+## The model as its edits have made it: the same open model, no edit since
+## (what is drawn, hidden or cut away aside, BrickWorld._looked_changed).
+func _edits_now() -> Array:
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	return [world.generation(), world.model_revision]
 
 
 ## Full's placing context set aside and Simple's own put in its place. Each
@@ -1976,7 +2082,7 @@ func left() -> void:
 ## Nothing here is written to the prefs: only the toolbar writes the snap
 ## (Shell.set_snap), so Full's is the one the next start has.
 func _set_full_aside() -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	var shell: Shell = app.get("_shell")
 	var assemblies: Assemblies = shell.assemblies
@@ -2015,7 +2121,7 @@ func _put_full_back(where_it_was: bool) -> void:
 	_full_context = {}
 	if context.is_empty():
 		return
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	var assemblies: Assemblies = (app.get("_shell") as Shell).assemblies
 	builder.stands_only = false
@@ -2067,10 +2173,10 @@ func _put_full_back(where_it_was: bool) -> void:
 ## changes the model, its file or the prefs, and nothing is said: none of it
 ## is Simple's to name.
 func _set_view_aside() -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	var shell: Shell = app.get("_shell")
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	_full_view = {"generation": world.generation(), "unseen": builder.lattice.unseen.duplicate()}
 	if not builder.lattice.unseen.is_empty():
 		builder.lattice.unseen.clear()
@@ -2096,10 +2202,10 @@ func _put_view_back() -> void:
 	_full_view = {}
 	if view.is_empty():
 		return
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	var shell: Shell = app.get("_shell")
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var hidden: Dictionary = view["unseen"]
 	if not hidden.is_empty() and int(view["generation"]) == world.generation():
 		for brick_id: Variant in hidden:
@@ -2141,7 +2247,7 @@ static func _quietly(view: Node, on: bool) -> void:
 ## The model as it stands, to tell whether it changed: its generation and
 ## its revision (every part put, moved, painted or taken off; BrickWorld).
 func _model_now() -> Array:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	return [world.generation(), world.revision]
 
 
@@ -2154,7 +2260,7 @@ func _model_now() -> Array:
 ## [param frame_too], a model new to Simple's view: framed in its world and
 ## told what it leaves alone.
 func reset(frame_too: bool = false) -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if _moving:
 		verbs.put_away()
@@ -2220,9 +2326,9 @@ func has_moment() -> bool:
 ## The floor is the model's, so Full shows it too; no step of the history,
 ## as a new model's floor is none (ModelBar.started_new).
 func _sketch() -> void:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
-	var builder: Builder = app.get("_builder")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if world == null or store == null or store.read_only or store.laying:
 		return
 	if world.brick_count() - store.scenery.size() > 0 or builder.history_depth() > 0:
@@ -2264,7 +2370,7 @@ func _frame() -> void:
 	camera.frame_corners(box, 1.08, shape)
 	_set_far(camera.get("_target_distance"))
 	_framed_pose = _pose(camera)
-	_framed_gen = (app.get("_world") as BrickWorld).generation()
+	_framed_gen = (DocumentManager.active_doc(app).world as BrickWorld).generation()
 	_framed_room = _room_now()
 	_room_was = _framed_room
 
@@ -2483,8 +2589,8 @@ func _keep_framed() -> void:
 	var shape_in: bool = _framed_by_box and not _shape_kept.is_empty() and _shape_key == _shape_now()
 	if held or (now == _framed_room and not shape_in) or _hands_on(camera):
 		return
-	if (app.get("_world") as BrickWorld).generation() != _framed_gen \
-			or (app.get("_store") as ModelStore).laying:
+	if (DocumentManager.active_doc(app).world as BrickWorld).generation() != _framed_gen \
+			or (DocumentManager.active_doc(app).store as ModelStore).laying:
 		return
 	_frame()
 
@@ -2530,9 +2636,9 @@ func _shape() -> PackedVector3Array:
 		return PackedVector3Array()
 	if key == _shape_key:
 		return _shape_kept
-	if (app.get("_world") as BrickWorld).brick_count() <= SHAPE_AT_ONCE:
+	if (DocumentManager.active_doc(app).world as BrickWorld).brick_count() <= SHAPE_AT_ONCE:
 		var boxes: Array[AABB] = _floor_box(key)
-		for brick: BrickWorld.Brick in (app.get("_world") as BrickWorld).bricks():
+		for brick: BrickWorld.Brick in (DocumentManager.active_doc(app).world as BrickWorld).bricks():
 			var box: AABB = _part_box(brick)
 			if box.has_volume():
 				boxes.append(box)
@@ -2557,7 +2663,7 @@ func _read_shape() -> void:
 	_shape_reading = true
 	var pace := FramePace.new(FramePace.LIGHT_US, FramePace.LIGHT_SHARE)
 	var boxes: Array[AABB] = _floor_box(key)
-	for brick: BrickWorld.Brick in (app.get("_world") as BrickWorld).bricks():
+	for brick: BrickWorld.Brick in (DocumentManager.active_doc(app).world as BrickWorld).bricks():
 		if pace.due():
 			await pace.next()
 			if not _up() or _shape_now() != key:
@@ -2583,7 +2689,7 @@ func _read_shape() -> void:
 ## [param brick]'s box in the world, as Main._model_bounds reads it; none
 ## for scenery or a part with no mesh.
 func _part_box(brick: BrickWorld.Brick) -> AABB:
-	if (app.get("_store") as ModelStore).scenery.has(brick.id):
+	if (DocumentManager.active_doc(app).store as ModelStore).scenery.has(brick.id):
 		return AABB()
 	var part: Lbm.PartMesh = (app.get("_library") as PartLibrary).mesh_for(brick.part_id)
 	if part == null:
@@ -2596,7 +2702,7 @@ func _part_box(brick: BrickWorld.Brick) -> AABB:
 func _shape_now() -> Array:
 	var key: Array = _world_now()
 	if not key.is_empty():
-		key.append((app.get("_store") as ModelStore).model_floor.is_plate())
+		key.append((DocumentManager.active_doc(app).store as ModelStore).model_floor.is_plate())
 	return key
 
 
@@ -2676,8 +2782,8 @@ func _know_world() -> void:
 
 ## The model as Simple's world is known for: [] with no model.
 func _world_now() -> Array:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var floor: FloorLayer = app.get("_floor")
 	if world == null or store == null:
 		return []
@@ -2693,8 +2799,8 @@ func _know_world_paced() -> bool:
 	var key: Array = _world_now()
 	if key.is_empty() or key == _world_key:
 		return not key.is_empty()
-	var world: BrickWorld = app.get("_world")
-	var scenery: Dictionary = (app.get("_store") as ModelStore).scenery
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var scenery: Dictionary = (DocumentManager.active_doc(app).store as ModelStore).scenery
 	var library: PartLibrary = app.get("_library")
 	var pace := FramePace.new(FramePace.LIGHT_US, FramePace.LIGHT_SHARE)
 	var built := AABB()
@@ -2745,7 +2851,7 @@ func _know_world_from(key: Array, built: AABB) -> void:
 ## own aim had found the endless ground (S2: a tray drag let go over the sky
 ## put a brick 56 studs off): refused there as over the tray.
 func _offered() -> bool:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder == null or not builder.has_preview():
 		return false
 	var middle: Vector2
@@ -2844,10 +2950,10 @@ static func _set_pose(camera: CadCamera, pose: Array) -> void:
 
 ## What Simple leaves alone said once a model, plainly.
 func _tell_left_alone() -> void:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	# Not while a big model is still being laid: counted once it is whole
 	# (its open's end, ModelBar.opened).
-	if world == null or _told_left.has(world.generation()) or (app.get("_store") as ModelStore).laying:
+	if world == null or _told_left.has(world.generation()) or (DocumentManager.active_doc(app).store as ModelStore).laying:
 		return
 	# Counted once a model, none or some: a switch back and forth on a set
 	# of thousands counts nothing again.
@@ -2880,9 +2986,9 @@ func _tell_left_alone() -> void:
 ## first: every verb under Simple's refuses a locked part, and counted as
 ## one Simple may act on, a tap on it chose nothing and said nothing (T3).
 func left_alone(brick_id: int) -> String:
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
-	var builder: Builder = app.get("_builder")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var brick: BrickWorld.Brick = world.get_brick(brick_id) if world != null else null
 	if brick == null or store.scenery.has(brick_id):
 		return ""
@@ -2903,7 +3009,7 @@ func left_alone(brick_id: int) -> String:
 
 func _on_swatch(code: int) -> void:
 	_colour = code
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder != null:
 		builder.held_color = code
 		# A brick chosen takes it: the recolour, one step to undo.
@@ -2936,12 +3042,15 @@ func _on_group(n: int) -> void:
 
 func _paint_swatches() -> void:
 	var library: PartLibrary = app.get("_library")
+	var inks: Array[Color] = tray_inks()
 	for swatch: Button in _swatches:
 		var code: int = int(swatch.get_meta("colour"))
 		var shown: Color = library.color(code).shown if library != null else Color.GRAY
+		# The colour is the swatch's data: one face, made of it, every state.
+		var face: StyleBoxFlat = colour_face(shown, code == _colour, p(SWATCH), p(3), p(2),
+			Icons.density(self), p(1.0), inks[0], inks[1])
 		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-			swatch.add_theme_stylebox_override(state, colour_face(shown, code == _colour, p(SWATCH),
-				p(3), p(2), Icons.density(self), p(1.0)))
+			swatch.add_theme_stylebox_override(state, face)
 	_paint_well()
 
 
@@ -3000,28 +3109,36 @@ static func least_line(dense: float, point: float) -> int:
 
 ## A colour's round [param across] units wide, smooth at [param dense]
 ## pixels to a unit and [param point] units to a point. [param chosen],
-## ringed white [param ring] units wide. Else no ring where the colour
-## stands out from the tray, and where it does not (black, the dark blues,
-## greens, browns and reds: under twice the tray's light, as WCAG counts
-## contrast), a rim [param rim] units wide of the colour made lighter,
-## fading into it: what showed a dark colour on the dark tray was the
-## hairline that drew as dots. Its corners under half its width: at half,
-## a bordered or see-through face drew a seam down its middle (the round
-## button's, simplep1's walk 2).
+## ringed in the theme's [param ink] [param ring] units wide. Else no ring
+## where the colour stands out from the tray's [param ground], and where it
+## does not (on the dark tray black, the dark blues, greens, browns and reds;
+## on the light one white, the light greys and tan: under twice the
+## contrast, as WCAG counts it), a rim [param rim] units wide of the colour
+## drawn toward the ink, fading into it: what showed a dark colour on the
+## dark tray was the hairline that drew as dots. Its corners under half its
+## width: at half, a bordered or see-through face drew a seam down its
+## middle (the round button's, simplep1's walk 2).
 static func colour_face(shown: Color, chosen: bool, across: float, ring: float, rim: float,
-		dense: float, point: float) -> StyleBoxFlat:
+		dense: float, point: float, ground: Color = BACK, ink: Color = Color.WHITE) -> StyleBoxFlat:
 	var face := StyleBoxFlat.new()
 	face.bg_color = shown
 	face.set_corner_radius_all(floori(across * 0.5 - 1.0))
+	var light: float = shown.srgb_to_linear().get_luminance() + 0.05
+	var tray: float = ground.srgb_to_linear().get_luminance() + 0.05
 	if chosen:
-		face.border_color = Color.WHITE
+		face.border_color = ink
 		face.set_border_width_all(ceili(ring))
-	elif (shown.srgb_to_linear().get_luminance() + 0.05) \
-			/ (BACK.srgb_to_linear().get_luminance() + 0.05) < DARK_ON_TRAY:
-		face.border_color = Color(shown.lerp(Color.WHITE, 0.32), shown.a)
+	elif maxf(light, tray) / minf(light, tray) < DARK_ON_TRAY:
+		face.border_color = Color(shown.lerp(ink, 0.32), shown.a)
 		face.border_blend = true
 		face.set_border_width_all(maxi(ceili(rim), least_line(dense, point)))
 	return smooth(face, dense, point)
+
+
+## The tray's ground and the ink a chosen colour is ringed in, in the theme
+## shown (SimpleLook): [ground, ink].
+static func tray_inks() -> Array[Color]:
+	return [BwTokens.colour("panel", BwTheme.dark), BwTokens.colour("ink", BwTheme.dark)]
 
 
 ## The contrast with the tray under which a colour is ringed: red (2.3)
@@ -3030,33 +3147,11 @@ static func colour_face(shown: Color, chosen: bool, across: float, ring: float, 
 const DARK_ON_TRAY := 2.0
 
 
-func _dress_tab(tab: Button) -> void:
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		var face := StyleBoxFlat.new()
-		var on: bool = state.contains("pressed")
-		face.bg_color = Color(0.2, 0.22, 0.26, 1.0) if on else Color(1, 1, 1, 0.04)
-		face.set_corner_radius_all(ceili(p(10)))
-		face.border_color = Color(0.949, 0.804, 0.216) if on else Color(1, 1, 1, 0.08)
-		face.set_border_width_all(ceili(p(2)) if on else 1)
-		face.content_margin_left = p(4)
-		face.content_margin_right = p(4)
-		tab.add_theme_stylebox_override(state, smooth(face, Icons.density(self), p(1.0)))
-	tab.add_theme_color_override("font_color", Color(0.706, 0.725, 0.761))
-	tab.add_theme_color_override("font_pressed_color", Color.WHITE)
-	tab.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
-	tab.add_theme_color_override("font_hover_color", Color.WHITE)
-
-
+## Each part's tile, the chosen one on the accent's edge (SimpleTileOn).
 func _dress_tiles() -> void:
 	for tile: Control in _tiles:
-		var face := StyleBoxFlat.new()
 		var chosen: bool = str(tile.get_meta("part")) == _chosen
-		face.bg_color = Color(0.2, 0.22, 0.26, 1.0) if not chosen else Color(0.2, 0.3, 0.46, 1.0)
-		face.set_corner_radius_all(ceili(p(12)))
-		face.border_color = LIT if chosen else Color(1, 1, 1, 0.1)
-		face.set_border_width_all(ceili(p(2)) if chosen else 1)
-		face.set_content_margin_all(p(4))
-		tile.add_theme_stylebox_override("panel", smooth(face, Icons.density(self), p(1.0)))
+		tile.theme_type_variation = &"SimpleTileOn" if chosen else &"SimpleTile"
 
 
 ## A tile's picture asked for in the colour chosen, until it is drawn.
@@ -3160,7 +3255,7 @@ func _tap_tile(part: String) -> void:
 	if not _chosen.is_empty():
 		_pick([])
 		_take(_chosen)
-		var builder: Builder = app.get("_builder")
+		var builder: Builder = DocumentManager.active_doc(app).builder
 		if builder != null:
 			builder.hide_preview()
 	else:
@@ -3173,7 +3268,7 @@ func _tap_tile(part: String) -> void:
 ## came out of the tray on its side, a part Simple then left alone); a turn
 ## given in Simple (R) is kept until another part is taken.
 func _take(part: String) -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder == null:
 		return
 	# A tray pick lets go of anything carried first: a copy kept in hand was
@@ -3207,7 +3302,7 @@ func _mouse_now() -> bool:
 ## The ghost aimed at [param at]: on the nearest legal studs in Simple's
 ## world, or out of sight over the interface and off the world (S2).
 func _aim(at: Vector2) -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder == null:
 		return
 	_aimed_on = _model_now()
@@ -3221,12 +3316,12 @@ func _aim(at: Vector2) -> void:
 
 func _drop_from_tray(at: Vector2, finger: Vector2, from: String = "tray") -> void:
 	_acted()
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	_ghost_shown = false
 	last_drop = {"aimed": at, "put": [], "from": from}
 	if builder == null:
 		return
-	if _over_ui(at) or _foot.get_global_rect().has_point(finger) or (app.get("_store") as ModelStore).laying \
+	if _over_ui(at) or _foot.get_global_rect().has_point(finger) or (DocumentManager.active_doc(app).store as ModelStore).laying \
 			or (_start != null and _start.state == "laying"):
 		# Let go over the tray: put back, nothing down. Let go anywhere else
 		# that puts nothing down says why (appwalk3 F5: a drop that put
@@ -3235,7 +3330,7 @@ func _drop_from_tray(at: Vector2, finger: Vector2, from: String = "tray") -> voi
 		counts["cancelled"] += 1
 		last_drop["why"] = "over the tray"
 		if not _foot.get_global_rect().has_point(finger):
-			if (app.get("_store") as ModelStore).laying:
+			if (DocumentManager.active_doc(app).store as ModelStore).laying:
 				last_drop["why"] = "still opening"
 				_say_why(atr("The model is still opening: put it down in a moment"))
 			else:
@@ -3279,7 +3374,7 @@ func _off_world() -> void:
 ## refused and said so; a ghost off Simple's world, whoever aimed it,
 ## puts nothing down.
 func _put_down() -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	# No ghost at all (aimed at nothing to stand on) is off the world too: it
 	# said "No room there" over empty space (walk4, appwalk3 F5).
 	if not builder.has_preview() or not _offered():
@@ -3301,7 +3396,7 @@ func _put_down() -> void:
 ## ghost goes, and the tool is Select's again, so nothing a finger does
 ## next puts a part down by itself.
 func _put_hand_away() -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if builder == null or verbs == null:
 		return
@@ -3320,7 +3415,7 @@ func _put_hand_away() -> void:
 func _held() -> String:
 	if not _chosen.is_empty():
 		return _chosen
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if builder == null or verbs == null or builder.is_carrying() or verbs.mode != "place":
 		return ""
@@ -3332,7 +3427,7 @@ func _held() -> String:
 ## tap on it put a brick down in the air (T2): the model changed under it,
 ## it is no ghost to tap, and [method _process] takes it down.
 func ghost_waits() -> bool:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	return _ghost_shown and builder != null and builder.has_preview() and not _held().is_empty() \
 		and _aimed_on == _model_now()
 
@@ -3350,7 +3445,7 @@ func ghost_rect() -> Rect2:
 
 
 func _ghost_box() -> AABB:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder == null or not builder.has_preview():
 		return AABB()
 	var part: Lbm.PartMesh = builder.library.mesh_for(builder.held_part)
@@ -3395,8 +3490,8 @@ func _unchoose() -> void:
 ## own: Full's is set aside on the way in (entered), so what Full had chosen
 ## is never this (S1).
 func acts_on() -> Array:
-	var builder: Builder = app.get("_builder")
-	var world: BrickWorld = app.get("_world")
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	if builder == null or world == null:
 		return []
 	var key: Array = [world.generation(), world.revision, builder.selection.hash()]
@@ -3412,7 +3507,7 @@ func acts_on() -> Array:
 ## The selection made [param ids], each a part Simple may act on: what a tap,
 ## a move and Copy choose, and what every verb narrows it to before it acts.
 func _pick(ids: Array) -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder == null:
 		return
 	_picking = true
@@ -3448,7 +3543,7 @@ func _on_selection(count: int) -> void:
 
 func _prune() -> void:
 	_prune_queued = false
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if not _up() or builder == null or builder.is_carrying():
 		return
 	var ids: Array = acts_on()
@@ -3461,7 +3556,7 @@ func _prune() -> void:
 ## studio's turn takes it into hand instead, and a newcomer's next colour
 ## then painted nothing: appwalk's proposal 2).
 func turn_selected() -> int:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	var ids: Array = acts_on()
 	if builder == null or ids.is_empty() or builder.is_carrying():
@@ -3482,7 +3577,7 @@ func turn_selected() -> int:
 ## where it goes (EditVerbs.duplicate_beside, Edit, Duplicate's); with no room
 ## beside, a copy in hand, put down by a tap or a drag.
 func copy_selected() -> int:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	var ids: Array = acts_on()
 	if builder == null or ids.is_empty() or builder.is_carrying():
@@ -3503,7 +3598,7 @@ func copy_selected() -> int:
 
 ## Delete: what Simple acts on taken off, one step to undo.
 func delete_selected() -> int:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var ids: Array = acts_on()
 	if builder == null or ids.is_empty() or builder.is_carrying():
 		return 0
@@ -3519,10 +3614,20 @@ func delete_selected() -> int:
 ## A key Simple keeps (Main.SIMPLE_KEEPS) that acts on parts or frames the
 ## view, run as Simple's own verb: Delete and Duplicate on what it acts on,
 ## Fit on its world, as its buttons do. True when it was one of those.
+## The radial menu's items run here too (RadialRings): Turn as the Turn
+## button turns, and a colour ("colour:4") as its swatch paints.
 func run_key(command: String) -> bool:
+	if command.begins_with("colour:"):
+		_on_swatch(int(command.substr(7)))
+		return true
 	match command:
 		"fit", "fit_model":
 			fit()
+		"rotate_held":
+			# A brick in hand (the tray's, a copy) turns as ever, in hand.
+			if acts_on().is_empty() or DocumentManager.active_doc(app).builder.is_carrying():
+				return false
+			turn_selected()
 		"delete":
 			delete_selected()
 		"duplicate":
@@ -3591,43 +3696,92 @@ func _double_tapped(at: Vector2) -> void:
 # -- words -----------------------------------------------------------------------------
 
 
-## The line over the model's foot: what a finger does here, or what was
-## just said.
+## What a finger does here, or what was just said ([method _say]): the
+## line's words before it keeps to facts ([method line]).
 func hint() -> String:
+	_first_key = ""
+	_said_now = false
 	# A hold says what comes next over what the hold's own choosing said
 	# ("3 selected"): the finger is still down, waiting to be told.
 	if _hold != 0 and not _moving:
 		if _hold_alone:
-			return atr("Let go for more like it")
-		return atr("Let go for more like it · drag to lift the stack") if _hold_stack.size() > 1 \
-			else atr("Let go for more like it · drag to move it")
+			return _first("Let go for more like it")
+		return _first("Let go for more like it · drag to lift the stack") if _hold_stack.size() > 1 \
+			else _first("Let go for more like it · drag to move it")
 	if Time.get_ticks_msec() < _said_until:
+		_said_now = true
 		return _said
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var finger: bool = Phone.on()
 	if _moving:
-		return atr("Let go to put it down · over the bin to delete it")
+		return _first("Let go to put it down · over the bin to delete it")
 	if _tray_dragging or (_ghost_drag and _travel > p(SLOP)):
-		return atr("Let go to put it down")
+		return _first("Let go to put it down")
 	if builder != null and builder.is_carrying():
-		return atr("Tap where the copy goes")
+		return _first("Tap where the copy goes")
 	if ghost_waits():
-		return atr("Tap it to put it down · drag it to move it")
+		return _first("Tap it to put it down · drag it to move it")
 	if not _held().is_empty():
-		return atr("Tap where it goes") if finger else atr("Tap the model to put one there")
+		return _first("Tap where it goes") if finger else _first("Tap the model to put one there")
 	# A picture being laid or a design at work: how far it has got.
 	if _start != null and _start.busy() and not _start.said.is_empty():
 		return _start.said
 	if not acts_on().is_empty():
-		return atr("Drag it to move it · tap a colour to paint it")
-	return atr("Drag a brick onto the model · two fingers turn the view") if finger \
-		else atr("Drag a brick onto the model · drag the view to turn it")
+		return _first("Drag it to move it · tap a colour to paint it")
+	return _first("Drag a brick onto the model · two fingers turn the view") if finger \
+		else _first("Drag a brick onto the model · drag the view to turn it")
 
 
-func _say(words: String, ms: int = SAID_MS) -> void:
+## The first-use hint [method hint] gave ("" for none), and whether it gave
+## the words just said.
+var _first_key: String = ""
+var _said_now: bool = false
+## The first-use hint the line last drew, and whether it may draw it.
+var _drawn_key: String = ""
+var _drawn_on: bool = false
+
+
+## [param words], a gesture the line teaches, said in the language shown.
+func _first(words: String) -> String:
+	_first_key = words
+	return atr(words)
+
+
+## What the line over the model's foot draws: what is under way (a
+## picture being laid), and each gesture's hint the first two times it
+## comes on this device (ShellPrefs.first_use), then nothing. What was just
+## said is a toast (BwToast), not the line: the line taught every gesture
+## at every step for good, and said what happened over it.
+func line() -> String:
+	var words: String = hint()
+	if _said_now:
+		return ""
+	if _first_key != _drawn_key:
+		_drawn_key = _first_key
+		_drawn_on = _first_key.is_empty() or ShellPrefs.first_use("simple: " + _first_key)
+	return words if _drawn_on else ""
+
+
+## Where a toast stands over Simple (BwToast.keep_clear): over the tray,
+## the big buttons over it, and the line while it shows.
+func toast_foot() -> float:
+	var room: Vector2 = get_viewport().get_visible_rect().size
+	var foot: float = _model_foot(room) - p(MARGIN + 4.0) - p(_big()) - p(8.0) \
+		- (p(ACT + MARGIN) if _acts_raised else 0.0)
+	if _pill != null and _pill.visible:
+		foot = minf(foot, _pill.get_global_rect().position.y - p(8.0))
+	return foot
+
+
+## [param words] said: a toast (BwToast) unless [param toast] is off (the
+## studio's own words, which the frame or the phone toasts already), kept
+## [param ms] as what was just said.
+func _say(words: String, ms: int = SAID_MS, toast: bool = true) -> void:
 	_said = words
 	_said_until = Time.get_ticks_msec() + ms
 	_why_held = false
+	if toast and not words.strip_edges().is_empty() and is_visible_in_tree():
+		BwToast.say(self, words)
 
 
 ## Why an act was refused, on the line until the next act. A refused move
@@ -3654,13 +3808,13 @@ func _hear(words: String) -> void:
 		return
 	if _why_held and Time.get_ticks_msec() < _said_until:
 		return
-	_say(Phone.touch_words(words) if Phone.on() else words)
+	_say(Phone.touch_words(words) if Phone.on() else words, SAID_MS, false)
 
 
 func _lay_pill() -> void:
 	if _pill == null:
 		return
-	var words: String = hint()
+	var words: String = line()
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var model_right: float = _model_right(room)
 	var inner: float = minf(model_right - p(MARGIN * 2.0 + 24.0), p(420.0))
@@ -3865,7 +4019,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# them would fall between its one step's halves.
 	if not is_visible_in_tree():
 		return
-	if (app.get("_store") as ModelStore).laying or (_start != null and _start.state == "laying"):
+	if (DocumentManager.active_doc(app).store as ModelStore).laying or (_start != null and _start.state == "laying"):
 		_tapped_while_laying(event)
 		return
 	var touch := event as InputEventScreenTouch
@@ -3903,7 +4057,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if motion != null:
 		if _mouse:
 			_drag(motion.position)
-		elif (app.get("_builder") as Builder).is_carrying() or not _held().is_empty():
+		elif (DocumentManager.active_doc(app).builder as Builder).is_carrying() or not _held().is_empty():
 			# A copy in hand, or a brick chosen: its ghost where the mouse is.
 			_aim(motion.position)
 
@@ -3942,7 +4096,7 @@ func _tapped_while_laying(event: InputEvent) -> void:
 	if index != _laying_press:
 		return
 	_laying_press = -1
-	if _held().is_empty() or not (app.get("_store") as ModelStore).laying or _over_ui(at):
+	if _held().is_empty() or not (DocumentManager.active_doc(app).store as ModelStore).laying or _over_ui(at):
 		return
 	counts["cancelled"] += 1
 	last_drop = {"aimed": at, "put": [], "from": "tap", "why": "still opening"}
@@ -3972,7 +4126,7 @@ func _press(at: Vector2, index: int) -> void:
 	if _ghost_drag:
 		_ghost_from = _ghost_foot()
 		_brick = 0
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	# A copy in hand rides the finger from where it comes down.
 	if builder.is_carrying():
 		_brick = 0
@@ -3989,7 +4143,7 @@ func _second_finger() -> void:
 		# what the first had.
 		_ghost_drag = false
 		_ghost_shown = false
-		(app.get("_builder") as Builder).hide_preview()
+		(DocumentManager.active_doc(app).builder as Builder).hide_preview()
 		counts["cancelled"] += 1
 		last_drop = {"put": [], "from": "tap", "why": "a second finger"}
 	if _moving:
@@ -4006,7 +4160,7 @@ func _second_finger() -> void:
 func _drag(at: Vector2) -> void:
 	_at = at
 	_travel = maxf(_travel, at.distance_to(_down))
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if _ghost_drag:
 		# The ghost moves as the finger does, from where it stood, and comes
 		# up over the finger as the drag goes on, as one out of the tray.
@@ -4048,9 +4202,9 @@ func _drag(at: Vector2) -> void:
 func _start_move() -> void:
 	var camera: CadCamera = app.get("_camera")
 	var verbs: EditVerbs = app.get("_verbs")
-	var builder: Builder = app.get("_builder")
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	_unchoose()
 	var held: bool = _hold == _brick and _brick != 0
 	# Held still first: the part and everything standing on it, as a hand
@@ -4126,7 +4280,7 @@ func _release(at: Vector2) -> void:
 		return
 	if others > 0:
 		return
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	if was_moving:
 		_end_move(at)
@@ -4238,18 +4392,18 @@ func _release(at: Vector2) -> void:
 
 ## The colour strip showing the colour of [param brick_id], selected.
 func _colour_of(brick_id: int) -> void:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var brick: BrickWorld.Brick = world.get_brick(brick_id)
 	if brick != null and _row_colours.has(brick.color_code) and brick.color_code != _colour:
 		_colour = brick.color_code
-		(app.get("_builder") as Builder).held_color = _colour
+		(DocumentManager.active_doc(app).builder as Builder).held_color = _colour
 		_paint_swatches()
 		_dress_tiles()
 
 
 func _end_move(at: Vector2) -> void:
-	var builder: Builder = app.get("_builder")
-	var world: BrickWorld = app.get("_world")
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var verbs: EditVerbs = app.get("_verbs")
 	_bin.modulate = Color.WHITE
 	var aim: Vector2 = _aimed(at, _travel)
@@ -4341,7 +4495,7 @@ func _holding_now() -> bool:
 		return false
 	if _finger == -1 and not _mouse:
 		return false
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder == null or builder.is_carrying() or _ghost_drag or not _held().is_empty():
 		return false
 	return _travel <= p(SLOP) and Time.get_ticks_msec() - _down_ms >= HOLD_MS
@@ -4352,9 +4506,9 @@ func _holding_now() -> bool:
 ## up a little, so the person sees what a drag will lift. Let go there, its
 ## sheet of more like it opens ([method open_like]); dragged, they all lift.
 func _take_hold() -> void:
-	var builder: Builder = app.get("_builder")
-	var world: BrickWorld = app.get("_world")
-	var store: ModelStore = app.get("_store")
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	if world.get_brick(_brick) == null:
 		return
 	_hold = _brick
@@ -4406,7 +4560,7 @@ func _let_go_of_hold(put_back: bool, seat: bool = false) -> void:
 	_hold_stack = []
 	_hold_was = []
 	if _hold_drawn:
-		var world: BrickWorld = app.get("_world")
+		var world: BrickWorld = DocumentManager.active_doc(app).world
 		if seat:
 			_seat(stack, HOLD_LIFT)
 		else:
@@ -4430,7 +4584,7 @@ func hold_stack() -> Array:
 ## Only their picture moves (BrickWorld.set_drawn): the model has them
 ## where they stand from the moment they are down.
 func _seat(ids: Array, from_ldu: float = SEAT_LDU) -> void:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	if world == null or not world.drawn_ids().is_empty() and _seating.is_empty() and not _hold_drawn:
 		return
 	_hold_drawn = false
@@ -4448,7 +4602,7 @@ func _seat(ids: Array, from_ldu: float = SEAT_LDU) -> void:
 func _seat_frame() -> void:
 	if _seating.is_empty():
 		return
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var t: float = (Time.get_ticks_msec() - _seat_from) / SEAT_MS
 	if t >= 1.0 or ShellPrefs.reduce_motion():
 		_seating.clear()
@@ -4483,7 +4637,7 @@ func _process(_delta: float) -> void:
 	_lay_pill()
 	_keep_framed()
 	var shell: Shell = app.get("_shell")
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if shell != null and _undo != null:
 		_undo.disabled = not shell.can("undo")
 		_redo.disabled = not shell.can("redo")
@@ -4492,14 +4646,19 @@ func _process(_delta: float) -> void:
 	var picked: bool = builder != null and not builder.is_carrying() and not acts_on().is_empty()
 	var way: Array[Control] = _giving_way()
 	for button: Button in [_turn, _copy, _delete]:
-		var shown: bool = picked and not _moving and not way.has(button)
+		var shown: bool = picked and not _moving and not way.has(button) and not button.has_meta(&"in_frame")
 		if button.visible != shown:
 			button.visible = shown
 	for button: Button in [_save, _share, _fit, _undo, _redo]:
-		if button.visible != not way.has(button):
-			button.visible = not way.has(button)
+		var kept: bool = not way.has(button) and not button.has_meta(&"in_frame")
+		if button.visible != kept:
+			button.visible = kept
 	if _bin.visible != _moving:
 		_bin.visible = _moving
+	# The selection's bar by the chosen brick while nothing is in hand:
+	# shown again as the moment ends, put away as one begins.
+	if _selection_bar != null and _selection_bar.visible != _bar_allowed():
+		_selection_bar.call("follow", true)
 	# Nothing is aimed while no finger is: the ghost a stale pointer left goes.
 	# A part in hand keeps its own (the switch check's 2 x 4 from the studio's
 	# pick had its ghost taken each frame, and nothing could go down).
@@ -4566,7 +4725,23 @@ func controls_by_name() -> Dictionary:
 			out[button.name] = button
 	if _more != null:
 		out.merge(_more.controls_by_name())
+	# Under the frame, Simple's own names press the frame's buttons that do
+	# the same (the top bar's, the selection's bar's), so a check that pressed
+	# simple_undo presses Undo where it is now.
+	if _in_frame():
+		for what: String in IN_FRAME:
+			var shown: Button = button(what)
+			if shown != null and shown.is_visible_in_tree() and shown.name != "simple_" + what:
+				out["simple_" + what] = shown
+	if _selection_bar != null:
+		out.merge(_selection_bar.call("controls_by_name"))
 	return out
+
+
+## Simple's buttons that are the frame's under it: the top bar's and the
+## selection's bar's, by the command each runs.
+const IN_FRAME: Dictionary = {"undo": "undo", "redo": "redo", "save": "save", "share": "share",
+	"turn": "rotate_held", "copy": "duplicate", "delete": "delete"}
 
 
 ## The tile of [param part], for a check to drag from: its group's tab is
@@ -4603,7 +4778,20 @@ func shown_group() -> int:
 
 
 ## The round button named [param what] ("undo", "turn", "bin"...), for a check.
+## Under the studio's frame, Undo, Redo, Save and Share are the top bar's,
+## and Turn, Copy and Delete the selection's bar's (IN_FRAME).
 func button(what: String) -> Button:
+	if _in_frame() and IN_FRAME.has(what):
+		var command: String = IN_FRAME[what]
+		var bar: ModelBar = app.get("_bar")
+		var shown: Button = null
+		if command in ["undo", "redo", "save", "share"] and bar != null:
+			shown = {"undo": bar.undo_button, "redo": bar.redo_button, "save": bar.save_button,
+				"share": bar.share_button}[command]
+		elif _selection_bar != null:
+			shown = (_selection_bar.get("_buttons") as Dictionary).get(command)
+		if shown != null:
+			return shown
 	return {"undo": _undo, "redo": _redo, "turn": _turn, "copy": _copy, "delete": _delete,
 		"bin": _bin, "fit": _fit, "save": _save, "share": _share, "from_picture": _from_picture,
 		"describe": _describe, "stop_run": _stop_run, "describe_go": _ask_go, "describe_shut": _ask_shut}.get(what)
@@ -4667,7 +4855,7 @@ func open_more(what: int) -> void:
 	if _more.is_open() and _more.kind == what:
 		_more.close()
 		return
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if _ghost_shown and builder != null:
 		_ghost_shown = false
 		builder.hide_preview()
@@ -4692,7 +4880,7 @@ func more_take(part: String) -> void:
 	_ghost_shown = false
 	_pick([])
 	_take(part)
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder != null:
 		builder.hide_preview()
 
@@ -4760,7 +4948,7 @@ func more_colour(code: int) -> void:
 ## on one swaps the placed part for it ([method more_swap]). What it is
 ## swapped for is the placed part's, chosen alone.
 func open_like(brick_id: int) -> void:
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var brick: BrickWorld.Brick = world.get_brick(brick_id) if world != null else null
 	if brick == null or _more == null or not left_alone(brick_id).is_empty():
 		return
@@ -4801,8 +4989,8 @@ func like_of() -> int:
 ## on nothing, or leaving what stands on it in the air. Returns why, "" when
 ## swapped (or nothing to swap: the same part).
 func more_swap(part: String) -> String:
-	var world: BrickWorld = app.get("_world")
-	var builder: Builder = app.get("_builder")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var library: PartLibrary = app.get("_library")
 	var brick: BrickWorld.Brick = world.get_brick(_like) if _like != 0 else null
 	if brick == null or not left_alone(_like).is_empty():
@@ -4868,7 +5056,7 @@ func _part_came(part: String) -> void:
 ## under it or a sticker on its side). Asked with the old part left out, as
 ## if gone; changes nothing.
 func _swap_why(brick: BrickWorld.Brick, part: String) -> String:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var verbs: EditVerbs = app.get("_verbs")
 	var lattice: BrickLattice = builder.lattice
 	var into: Lbm.PartMesh = builder.library.mesh_for(part)
@@ -4915,13 +5103,11 @@ func _group_of(part: String) -> int:
 func _dress_more() -> void:
 	var open: int = _more.kind if _more != null and _more.is_open() else -1
 	if _more_parts != null:
-		_dress_more_button(_more_parts, open == _group, p(12))
+		_more_parts.theme_type_variation = &"SimpleMoreOn" if open == _group else &"SimpleMore"
 	if _more_colours != null and _colours_folded:
 		_paint_well()
 	elif _more_colours != null:
-		# Under half its width, as a round button's: at half its ring drew a
-		# seam down its middle.
-		_dress_more_button(_more_colours, open == SimpleMore.COLOUR_SHEET, floorf(p(SWATCH * 0.5) - 1.0))
+		_more_colours.theme_type_variation = &"SimpleMoreOn" if open == SimpleMore.COLOUR_SHEET else &"SimpleMore"
 
 
 ## The colours folded ([member _colours_folded]): their More drawn as a
@@ -4932,9 +5118,11 @@ func _paint_well() -> void:
 		return
 	var library: PartLibrary = app.get("_library")
 	var shown: Color = library.color(_colour).shown if library != null else Color.GRAY
+	var inks: Array[Color] = tray_inks()
+	var face: StyleBoxFlat = colour_face(shown, true, p(SWATCH), p(3), p(2), Icons.density(self), p(1.0),
+		inks[0], inks[1])
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		_more_colours.add_theme_stylebox_override(state, colour_face(shown, true, p(SWATCH), p(3), p(2),
-			Icons.density(self), p(1.0)))
+		_more_colours.add_theme_stylebox_override(state, face)
 	var ink: Color = Color(0.08, 0.09, 0.1) if shown.get_luminance() > 0.6 else Color.WHITE
 	for state: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color",
 			"icon_focus_color"]:
@@ -4942,18 +5130,6 @@ func _paint_well() -> void:
 	_more_colours.accessibility_name = "%s: %s" % [atr(SimpleMore.title_of(SimpleMore.COLOUR_SHEET)),
 		_colour_name(_colour)]
 	_more_colours.tooltip_text = _more_colours.accessibility_name
-
-
-func _dress_more_button(button: Button, lit: bool, radius: float) -> void:
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		var face := StyleBoxFlat.new()
-		face.bg_color = Color(0.2, 0.3, 0.46, 1.0) if lit else Color(1, 1, 1, 0.06 if state.begins_with("hover") \
-			else 0.03)
-		face.set_corner_radius_all(ceili(radius))
-		face.border_color = LIT if lit else Color(1, 1, 1, 0.16)
-		face.set_border_width_all(ceili(p(2)) if lit else 1)
-		face.set_content_margin_all(p(4))
-		button.add_theme_stylebox_override(state, smooth(face, Icons.density(self), p(1.0)))
 
 
 ## The sheet of more, for a check.
@@ -4978,18 +5154,11 @@ func _build_ask() -> void:
 	# the second of a name among siblings is renamed (an @-name on the page).
 	_ask.name = "simple_describe_panel"
 	_ask.mouse_filter = Control.MOUSE_FILTER_STOP
-	var face := StyleBoxFlat.new()
-	face.bg_color = BACK
-	face.border_color = Color(1, 1, 1, 0.14)
-	face.set_border_width_all(1)
-	face.set_corner_radius_all(ceili(p(16)))
-	face.content_margin_left = p(8)
-	face.content_margin_right = p(6)
-	face.content_margin_top = p(6)
-	face.content_margin_bottom = p(6)
-	_ask.add_theme_stylebox_override("panel", smooth(face, Icons.density(self), p(1.0)))
+	# The theme's: a card, a field, the one strong act (SimpleAsk,
+	# SimpleSearch, PrimaryButton, SimpleClose).
+	_dress(_ask, &"SimpleAsk")
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", ceili(p(GAP * 2.0)))
+	row.theme_type_variation = &"SimpleAskRow"
 	_ask.add_child(row)
 	_ask_field = LineEdit.new()
 	_ask_field.name = "simple_describe_words"
@@ -4997,7 +5166,7 @@ func _build_ask() -> void:
 	_ask_field.accessibility_name = "What to build"
 	_ask_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ask_field.custom_minimum_size = Vector2(0.0, p(Phone.TARGET))
-	_ask_field.add_theme_font_size_override("font_size", ceili(p(16)))
+	_ask_field.theme_type_variation = &"SimpleSearch"
 	_ask_field.clear_button_enabled = false
 	_ask_field.text = _start.draft
 	_ask_field.text_changed.connect(func(words: String) -> void: _start.draft = words)
@@ -5009,25 +5178,14 @@ func _build_ask() -> void:
 	_ask_go.text = "Build it"
 	_ask_go.focus_mode = Control.FOCUS_NONE
 	_ask_go.custom_minimum_size = Vector2(p(Phone.TARGET), p(Phone.TARGET))
-	_ask_go.add_theme_font_size_override("font_size", ceili(p(15)))
-	var go_face := StyleBoxFlat.new()
-	go_face.bg_color = Color(LIT, 0.85)
-	go_face.set_corner_radius_all(ceili(p(12)))
-	go_face.content_margin_left = p(14)
-	go_face.content_margin_right = p(14)
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		var shown: StyleBoxFlat = go_face.duplicate()
-		if state.contains("pressed"):
-			shown.bg_color = LIT.darkened(0.2)
-		_ask_go.add_theme_stylebox_override(state, smooth(shown, Icons.density(self), p(1.0)))
-	_ask_go.add_theme_color_override("font_color", Color.WHITE)
+	_ask_go.theme_type_variation = &"PrimaryButton"
 	_ask_go.pressed.connect(send_describe)
 	row.add_child(_ask_go)
 	_ask_shut = Button.new()
 	_ask_shut.name = "simple_describe_shut"
 	_ask_shut.accessibility_name = "Close"
 	_ask_shut.tooltip_text = "Close"
-	_ask_shut.flat = true
+	_ask_shut.theme_type_variation = &"SimpleClose"
 	_ask_shut.focus_mode = Control.FOCUS_NONE
 	_ask_shut.custom_minimum_size = Vector2(p(Phone.TARGET), p(Phone.TARGET))
 	_ask_shut.icon = Icons.icon_for(Toolbar.TOOLS + "close.svg", p(20), Icons.density(self))

@@ -145,6 +145,23 @@ async function aimAndPut(x, y, { keep = false } = {}) {
   return row;
 }
 
+// New's question answered as clearing the model: its Start new without saving
+// (new_discard) where it asks one, else Return as the engine's own question
+// took it. Since questions (pre261 c5912836d) Return is the primary, "Save,
+// then start new", and the model was never cleared, so the next search typed
+// into a save question (launchfix, its local runs).
+async function clearedByNew() {
+  for (let n = 0; n < 10 && (await state()).bricks > 0; n++) {
+    const discard = (await page.evaluate(() => window.brickworksControls || {})).new_discard;
+    if (discard) {
+      await page.mouse.click(discard.x, discard.y);
+      await page.waitForTimeout(1500);
+    } else {
+      await key("Enter", 1500);
+    }
+  }
+}
+
 async function start() {
   await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
   await where("model_name", Number(args.wait || 400));
@@ -152,7 +169,7 @@ async function start() {
   const fresh_ = await where("new");
   await page.mouse.click(fresh_.x, fresh_.y);
   await page.waitForTimeout(1500);
-  for (let n = 0; n < 10 && (await state()).bricks > 0; n++) await key("Enter", 1500);
+  await clearedByNew();
   const layout = await askApp(page, "Layout");
   return layout.view;
 }
@@ -287,7 +304,7 @@ if (ONLY.includes("parts")) {
   const fresh_ = await where("new");
   await page.mouse.click(fresh_.x, fresh_.y);
   await page.waitForTimeout(1500);
-  for (let n = 0; n < 10 && (await state()).bricks > 0; n++) await key("Enter", 1500);
+  await clearedByNew();
   inHand = "";
   const plate = await base("3022", rect);
   const [px, py, pz] = plate;

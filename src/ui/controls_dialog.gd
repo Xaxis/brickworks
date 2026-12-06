@@ -32,9 +32,10 @@
 class_name ControlsDialog
 extends PanelContainer
 
-## How big Settings would like to be, before the window has its say.
-const WIDE := 520.0
-const TALL := 720.0
+## How big Settings would like to be, before the window has its say: its
+## list of sections and one section beside it (BwPanel).
+const WIDE := 680.0
+const TALL := 520.0
 ## And the keys sheet: two columns of keys, so that more than twenty show at
 ## once in a 1280 x 720 window, and as tall as the window.
 const SHEET_WIDE := 960.0
@@ -53,7 +54,6 @@ const POINTER_TALL := 26.0
 
 ## The sheet's columns of keys, side by side.
 var _rows: HBoxContainer
-var _done: Button
 ## The menus' commands and their keys (Main gives it once the shell is made).
 var shell: Shell
 
@@ -81,26 +81,11 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.98)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	backing.content_margin_left = 18
-	backing.content_margin_right = 18
-	backing.content_margin_top = 15
-	backing.content_margin_bottom = 15
-	add_theme_stylebox_override("panel", backing)
-
+	# A dialog's body (BwPanel): its title and its × are the dialog's.
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
+	column.theme_type_variation = &"DialogColumn"
+	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(column)
-
-	var title := Label.new()
-	title.text = "Settings"
-	title.add_theme_font_size_override("font_size", 15)
-	column.add_child(title)
-	_title = title
 
 	# The sheet's box: what is typed keeps the rows whose keys or words say
 	# it, as Blender's F3 and Studio's shortcut page do. Focused as the sheet
@@ -110,12 +95,11 @@ func _build() -> void:
 	_find.accessibility_name = "Find a key"
 	_find.clear_button_enabled = true
 	_find.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_find.add_theme_font_size_override("font_size", 12)
 	_find.text_changed.connect(func(_typed: String) -> void: _fill())
 	# Beside it, whose keys these are: the app's, or the program a person
 	# comes from (Keymap), and a way back from keys of their own.
 	_find_row = HBoxContainer.new()
-	_find_row.add_theme_constant_override("separation", 10)
+	_find_row.theme_type_variation = &"ButtonRow"
 	_find_row.add_child(_find)
 	keys_choice = _keys_like(_find_row)
 	keys_reset = Look.link("Back to these keys", 12)
@@ -130,8 +114,7 @@ func _build() -> void:
 	column.add_child(_find_row)
 	# What setting a key did, or why it could not.
 	_said = Label.new()
-	_said.add_theme_font_size_override("font_size", 12)
-	_said.add_theme_color_override("font_color", Color(0.72, 0.75, 0.82))
+	_said.theme_type_variation = &"FieldHelp"
 	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_said.text = HOW_TO_SET
 	column.add_child(_said)
@@ -147,8 +130,7 @@ func _build() -> void:
 	_rows.add_theme_constant_override("separation", 24)
 	scroll.add_child(_rows)
 	_none = Label.new()
-	_none.add_theme_font_size_override("font_size", 12)
-	_none.add_theme_color_override("font_color", Color(0.72, 0.75, 0.82))
+	_none.theme_type_variation = &"DialogBody"
 	_none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_none.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_none.visible = false
@@ -158,70 +140,115 @@ func _build() -> void:
 		if _keys.visible and _columns() != _rows.get_child_count():
 			_fill())
 
-	# The settings, where the window has room for them all; in a window too
-	# short (a big Interface size on a laptop) they scroll, with Done below
-	# (_fit_settings).
+	# Settings (panels, 12-06): its sections listed down the left and one
+	# section's controls on the right, as every app's preferences are; on a
+	# phone's sheet the list alone, a section pushed over it with a way back
+	# (_lay_out_face). Labels and controls only: what a setting does is its
+	# tooltip. It was one long form of prose, Escape did nothing on it, and
+	# Close sat at its foot.
+	_settings_face = BoxContainer.new()
+	_settings_face.theme_type_variation = &"DialogColumn"
+	_settings_face.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(_settings_face)
+	_nav = VBoxContainer.new()
+	_nav.theme_type_variation = &"FieldColumn"
+	_nav.custom_minimum_size.x = NAV_WIDE
+	_settings_face.add_child(_nav)
+	_pages = VBoxContainer.new()
+	_pages.theme_type_variation = &"DialogColumn"
+	_pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_settings_face.add_child(_pages)
+	# On a phone, the way back to the list over a pushed section.
+	_page_back = Button.new()
+	_page_back.text = "Settings"
+	_page_back.theme_type_variation = &"QuietButton"
+	_page_back.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_page_back.accessibility_name = "Back to Settings"
+	_page_back.visible = false
+	_page_back.pressed.connect(func() -> void: _show_section(""))
+	_pages.add_child(_page_back)
 	_settings = ScrollContainer.new()
 	_settings.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_settings.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(_settings)
+	_pages.add_child(_settings)
 	var lower := VBoxContainer.new()
 	lower.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lower.add_theme_constant_override("separation", 12)
 	_settings.add_child(lower)
-	lower.minimum_size_changed.connect(_fit_settings)
-	resized.connect(_fit_settings)
-	# And when the window's scale changes, after Main has inset it again.
-	get_viewport().size_changed.connect(_fit_settings, CONNECT_DEFERRED)
+	var group := ButtonGroup.new()
+	for section: Array in SECTIONS:
+		var page := VBoxContainer.new()
+		page.theme_type_variation = &"DialogColumn"
+		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		page.visible = false
+		lower.add_child(page)
+		_section_pages[section[0]] = page
+		var row := Button.new()
+		row.text = tr(str(section[1]))
+		row.name = "settings_section_" + str(section[0])
+		row.theme_type_variation = &"ListRow"
+		row.toggle_mode = true
+		row.button_group = group
+		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.pressed.connect(_show_section.bind(str(section[0])))
+		_nav.add_child(row)
+		_section_rows[section[0]] = row
 
-	_toggle(lower, "Invert zoom direction",
+	var general: VBoxContainer = _section_pages["general"]
+	_language(general)
+	_new_floor(general)
+	_done_note_choice(general)
+	var navigation: VBoxContainer = _section_pages["navigation"]
+	_presets(navigation)
+	invert_zoom = _toggle(navigation, "Invert zoom direction",
 		"Scroll away from you to zoom out instead of in.",
 		ViewPrefs.invert_zoom,
 		func(on: bool) -> void: ViewPrefs.invert_zoom = on)
-	_presets(lower)
-	_interface(lower)
-	_new_floor(lower)
-	_assistant(lower)
+	var to_keys := Button.new()
+	to_keys.text = "Keys and controls…"
+	to_keys.theme_type_variation = &"QuietButton"
+	to_keys.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	to_keys.tooltip_text = "Every key and what the mouse and fingers do, and keys of your own"
+	to_keys.pressed.connect(open_keys)
+	navigation.add_child(to_keys)
+	var look: VBoxContainer = _section_pages["look"]
+	_interface(look)
+	if not OS.has_feature("web"):
+		_graphics(look)
+	_assistant(_section_pages["assistant"])
 
 	# Which build this is and when it went out. The owner, looking at the
 	# live site, had no way to tell when it had last been deployed; the
 	# deploy writes version.json beside the build, and this reads it. A
 	# downloaded desktop build says its version and the release it came
-	# from (BuildInfo), so a report about it can say which one.
+	# from (BuildInfo), so a report about it can say which one. And on the
+	# desktop, how it is kept up to date (Updater).
+	var updates: VBoxContainer = _section_pages["updates"]
+	if Updater.on_desktop():
+		_updates(updates)
 	_version = Label.new()
-	_version.add_theme_font_size_override("font_size", 11)
-	_version.modulate = Color(1, 1, 1, 0.6)
+	_version.theme_type_variation = &"FieldHelp"
+	_version.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_version.text = BuildInfo.describe()
 	_version.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_version.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	# And on the desktop, how it is kept up to date (Updater), on the same
-	# line: a line of its own cost the settings their fit (a11y_size).
-	var kept := HBoxContainer.new()
-	kept.add_theme_constant_override("separation", 8)
-	kept.add_child(_version)
-	if Updater.on_desktop():
-		_updates(kept)
-	lower.add_child(kept)
+	updates.add_child(_version)
 	if OS.has_feature("web"):
 		_read_version.call_deferred()
 
 	# Settings, AI: a page of its own in the dialog, in place of the
-	# settings, with the whole height.
+	# section, with the whole height.
 	_ai_page = ScrollContainer.new()
 	_ai_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_ai_page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_ai_page.visible = false
-	column.add_child(_ai_page)
-	# Clear of the scroll bar on the right.
-	var inset := MarginContainer.new()
-	inset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inset.add_theme_constant_override("margin_right", 14)
-	_ai_page.add_child(inset)
+	_pages.add_child(_ai_page)
 	var page := VBoxContainer.new()
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", 10)
-	inset.add_child(page)
-	_back = Look.link("‹ Back to Settings", 12)
+	page.theme_type_variation = &"DialogColumn"
+	_ai_page.add_child(page)
+	_back = LinkButton.new()
+	_back.text = "‹ Assistant"
 	_back.accessibility_name = "Back to Settings"
 	_back.pressed.connect(func() -> void: _show_ai(false))
 	page.add_child(_back)
@@ -238,45 +265,118 @@ func _build() -> void:
 		ai_design_wanted.emit())
 	page.add_child(ai)
 
-	var done := Button.new()
-	# Close, as every window and panel of the app closes (Look.CLOSE).
-	done.text = "Close"
-	# Or the next press of a letter runs whatever this button is,
-	# because a focused button takes the space bar and the return key.
-	done.focus_mode = Control.FOCUS_NONE
-	done.pressed.connect(func() -> void: visible = false)
-	column.add_child(done)
-	_done = done
+	# Settings, Sound and touch: its section (SoundSettings), its row in the
+	# list saying whether sound is on.
+	_sound_page = _section_pages["sound"]
+	sound = SoundSettings.new()
+	sound.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sound_page.add_child(sound)
+	sound_open = _section_rows["sound"]
+	sound_open.accessibility_name = "Sound and touch"
+	sound_open.tooltip_text = "Each sound of building on or off, how loud, and a phone's buzz"
+	_say_sound()
+	FeelEvents.hub().changed.connect(_say_sound)
+	_show_section("general")
 	_show_face("settings")
 
 
-## The settings: all their height, or what the dialog has left over its
-## title and Done, scrolled.
+## The section shown, scrolled where the dialog is shorter than it.
 var _settings: ScrollContainer
+## Settings' face: the sections' list and the pages beside it (or, on a
+## phone, the list alone and a section pushed over it).
+var _settings_face: BoxContainer
+var _nav: VBoxContainer
+var _pages: VBoxContainer
+var _page_back: Button
+## Each section's page and its row in the list, by its id (SECTIONS).
+var _section_pages: Dictionary = {}
+var _section_rows: Dictionary = {}
+## The section shown ("" on a phone: the list).
+var section_shown: String = "general"
+
+## The sections, in the list's order: id, name.
+const SECTIONS: Array = [["general", "General"], ["navigation", "Navigation"], ["look", "Look"],
+	["sound", "Sound and touch"], ["assistant", "Assistant"], ["updates", "Updates"]]
+## The list's width at a desk.
+const NAV_WIDE := 168.0
+## A control's width beside its label in a section's row.
+const CONTROL_WIDE := 200.0
 
 
-func _fit_settings() -> void:
-	# Hidden, it is in no measure of the column's, and would be taken out of
-	# one twice.
-	if not _settings.visible:
-		return
-	var lower: Control = _settings.get_child(0)
-	var wants: float = lower.get_combined_minimum_size().y
-	var panel: StyleBox = get_theme_stylebox("panel")
-	var column: Control = _settings.get_parent()
-	var others: float = column.get_combined_minimum_size().y - _settings.custom_minimum_size.y
-	# The height Main._inset gave it, not the height it grew to: a panel is
-	# never smaller than what it holds, so asked of its size this kept the
-	# room it had at 100% when the window's scale went up.
-	var tall: float = offset_bottom - offset_top \
-		if is_equal_approx(anchor_top, anchor_bottom) else size.y
-	var room: float = tall - panel.get_minimum_size().y - others
-	# In whole units, so the panel is never a fraction taller than its inset:
-	# grown by one, Done moved a unit when Assistant (AI) was chosen, and a
-	# check waiting for it to stand still never pressed it (fit_check).
-	var fits: float = clampf(floorf(room), 0.0, wants)
-	if not is_equal_approx(_settings.custom_minimum_size.y, fits):
-		_settings.custom_minimum_size.y = fits
+## [param id]'s section shown: at a desk beside the list, its row chosen; on
+## a phone pushed over the list with a way back ("" goes back to the list).
+func _show_section(id: String) -> void:
+	section_shown = id
+	_ai_page.visible = false
+	for key: String in _section_pages:
+		(_section_pages[key] as Control).visible = key == id
+	if _section_rows.has(id):
+		(_section_rows[id] as Button).set_pressed_no_signal(true)
+	_settings.visible = not id.is_empty() or not _on_phone()
+	_settings.scroll_vertical = 0
+	if id == "sound":
+		sound.show_kept()
+	elif id == "assistant":
+		_show_assistant_choice()
+	_lay_out_face()
+
+
+## Settings laid out for the dialog it is in: the list beside the section
+## at a desk; on a phone's sheet the list alone, or a section with Back.
+func _lay_out_face() -> void:
+	var phone: bool = _on_phone()
+	_settings_face.vertical = phone
+	var pushed: bool = phone and not section_shown.is_empty()
+	_nav.visible = not phone or section_shown.is_empty()
+	_nav.custom_minimum_size.x = 0.0 if phone else NAV_WIDE
+	_pages.visible = not phone or pushed
+	_page_back.visible = pushed
+	for key: String in _section_rows:
+		var row: Button = _section_rows[key]
+		row.toggle_mode = not phone
+		row.icon = row.get_theme_icon(&"chevron_right", &"BwIcons") if phone else null
+	var words: String = "Keys and controls" if _face == "keys" else "Settings: AI" if _ai_page.visible \
+		else ("Settings: " + tr(_section_name(section_shown))) if pushed else "Settings"
+	_set_title(words)
+
+
+## Whether it is in a phone's sheet (BwPanel).
+func _on_phone() -> bool:
+	var held: BwPanel = BwPanel.of(self)
+	return held != null and held.on_phone()
+
+
+func _set_title(words: String) -> void:
+	var held: BwPanel = BwPanel.of(self)
+	if held != null and held.title != words:
+		held.set_title(words)
+
+
+static func _section_name(id: String) -> String:
+	for one: Array in SECTIONS:
+		if one[0] == id:
+			return str(one[1])
+	return ""
+
+
+## A row of a section: [param words] on the left, [param control] on the
+## right, what it does the tooltip of both.
+func _setting_row(page: VBoxContainer, words: String, control: Control, tip: String = "") -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.theme_type_variation = &"ButtonRow"
+	var label := Label.new()
+	label.text = words
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.tooltip_text = tip
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.add_child(label)
+	control.custom_minimum_size.x = CONTROL_WIDE
+	control.tooltip_text = tip
+	control.accessibility_name = words
+	row.add_child(control)
+	page.add_child(row)
+	return row
 
 
 ## The bindings, read from the one place they are written down, and those
@@ -333,18 +433,13 @@ func _fill() -> void:
 		% _find.text.strip_edges()
 
 
-## Escape typed in the box closes the sheet, as it does anywhere else on
-## it: the box would take it only to stop editing, and Main leaves a key
-## typed into a box to the box.
+## A key pressed while one is being set is that key (Escape keeps the one
+## it had); every other Escape is the dialog's, which closes it.
 func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if visible and key != null and key.pressed and not _setting.is_empty():
 		get_viewport().set_input_as_handled()
 		_take_key(key)
-		return
-	if visible and key != null and key.pressed and key.keycode == KEY_ESCAPE and _find.has_focus():
-		visible = false
-		get_viewport().set_input_as_handled()
 
 
 ## "Keys like": the app's own keys, or a program's a person comes from
@@ -352,12 +447,10 @@ func _input(event: InputEvent) -> void:
 func _keys_like(row: HBoxContainer) -> OptionButton:
 	var words := Label.new()
 	words.text = "Keys like"
-	words.add_theme_font_size_override("font_size", 12)
 	row.add_child(words)
 	var choice := OptionButton.new()
 	choice.focus_mode = Control.FOCUS_NONE
 	choice.accessibility_name = "Keys like"
-	choice.add_theme_font_size_override("font_size", 12)
 	for name: String in Keymap.PRESETS:
 		choice.add_item(str(Keymap.PRESET_NAMES[name]))
 	choice.select(Keymap.PRESETS.find(Keymap.preset()))
@@ -623,8 +716,9 @@ static func _commands_in(items: Array) -> Array[String]:
 func _heading(text: String, after_something: bool) -> Control:
 	var heading := Label.new()
 	heading.text = text
-	heading.add_theme_font_size_override("font_size", 12)
-	heading.add_theme_color_override("font_color", Color(0.56, 0.6, 0.68))
+	# The theme's, light or dark: drawn in the dark panel's grey, a light
+	# Settings showed its words faint on white (panels, 12-06).
+	heading.theme_type_variation = &"SectionHeader"
 	# Room above every heading but the first, so a section reads as a
 	# group rather than as one more row.
 	if after_something:
@@ -676,8 +770,6 @@ func _row(binding: ControlsHint.Binding, density: float) -> Control:
 
 	var verb := Label.new()
 	verb.text = binding.verb
-	verb.add_theme_font_size_override("font_size", 12)
-	verb.add_theme_color_override("font_color", Color(0.72, 0.75, 0.82))
 	verb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	verb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	verb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -783,9 +875,9 @@ func _toggle(column: VBoxContainer, text: String, why: String,
 		on: bool, set_it: Callable) -> CheckBox:
 	var box := CheckBox.new()
 	box.text = text
+	box.tooltip_text = why
 	box.button_pressed = on
 	box.focus_mode = Control.FOCUS_NONE
-	box.add_theme_font_size_override("font_size", 12)
 	box.toggled.connect(func(pressed: bool) -> void:
 		set_it.call(pressed)
 		ViewPrefs.keep()
@@ -794,14 +886,11 @@ func _toggle(column: VBoxContainer, text: String, why: String,
 		_fill()
 		changed.emit())
 	column.add_child(box)
-
-	var note := Label.new()
-	note.text = why
-	note.add_theme_font_size_override("font_size", 11)
-	note.add_theme_color_override("font_color", Color(0.55, 0.58, 0.65))
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(note)
 	return box
+
+
+## Settings, Invert zoom direction (ViewPrefs.invert_zoom).
+var invert_zoom: CheckBox
 
 
 ## The navigation preset: how the mouse looks round the model, after the
@@ -810,32 +899,21 @@ var preset_choice: OptionButton
 
 
 func _presets(column: VBoxContainer) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	column.add_child(row)
-	var words := Label.new()
-	words.text = "Navigate like"
-	words.add_theme_font_size_override("font_size", 12)
-	row.add_child(words)
 	preset_choice = OptionButton.new()
 	preset_choice.focus_mode = Control.FOCUS_NONE
-	preset_choice.accessibility_name = "Navigate like"
-	preset_choice.add_theme_font_size_override("font_size", 12)
 	for name: String in ViewPrefs.PRESETS:
 		preset_choice.add_item(ViewPrefs.preset_name(name))
 	preset_choice.select(ViewPrefs.PRESETS.find(ViewPrefs.preset))
-	row.add_child(preset_choice)
-	var note := Label.new()
-	note.add_theme_font_size_override("font_size", 11)
-	note.add_theme_color_override("font_color", Color(0.55, 0.58, 0.65))
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(note)
+	var row: HBoxContainer = _setting_row(column, "Navigate like", preset_choice)
+	# What the mouse does under the preset chosen, as its tooltip.
 	var say := func() -> void:
-		note.text = {
+		var tip: String = {
 			"studio": "BrickLink Studio: right-drag turns, middle-drag or shift and right-drag slides, the wheel zooms to the pointer.",
 			"blender": "Blender: middle-drag turns, shift and middle-drag slides; the right button turns too.",
 			"mecabricks": "Mecabricks: a left drag on empty space turns, right-drag slides, middle-drag zooms.",
 		}[ViewPrefs.preset]
+		preset_choice.tooltip_text = tip
+		(row.get_child(0) as Control).tooltip_text = tip
 	say.call()
 	preset_choice.item_selected.connect(func(index: int) -> void:
 		ViewPrefs.use(ViewPrefs.PRESETS[index])
@@ -848,11 +926,11 @@ func _presets(column: VBoxContainer) -> void:
 	# And the keys, after the same programs (Keymap): the keys sheet has
 	# the same choice, and sets single keys.
 	var keys_row := HBoxContainer.new()
-	keys_row.add_theme_constant_override("separation", 8)
-	column.add_child(keys_row)
 	keys_choice_settings = _keys_like(keys_row)
-	if not OS.has_feature("web"):
-		_graphics(keys_row, column)
+	keys_row.remove_child(keys_choice_settings)
+	keys_row.free()
+	_setting_row(column, "Keys like", keys_choice_settings,
+		"Whose keys these are: Brickworks', or those of the program you come from")
 
 
 ## Settings, Interface size and Reduce motion (ShellPrefs): for eyes that
@@ -865,68 +943,42 @@ var language_choice: OptionButton
 
 
 func _interface(column: VBoxContainer) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	column.add_child(row)
-	var words := Label.new()
-	words.text = "Interface size"
-	words.add_theme_font_size_override("font_size", 12)
-	row.add_child(words)
 	interface_choice = OptionButton.new()
 	interface_choice.focus_mode = Control.FOCUS_NONE
-	interface_choice.add_theme_font_size_override("font_size", 12)
-	interface_choice.accessibility_name = "Interface size"
 	for size: float in ShellPrefs.INTERFACE_SIZES:
 		interface_choice.add_item("%d%%" % roundi(size * 100.0))
 	interface_choice.select(_interface_index())
-	row.add_child(interface_choice)
 	interface_choice.item_selected.connect(func(index: int) -> void:
 		ShellPrefs.put("interface_size", ShellPrefs.INTERFACE_SIZES[index])
 		interface_sized.emit()
 		changed.emit())
-	# On the same line: a line of its own cost the settings their fit at
-	# 100% (a11y_size), as the AI page's link did.
-	var gap := Control.new()
-	gap.custom_minimum_size.x = 16.0
-	row.add_child(gap)
-	var language := Label.new()
-	language.text = "Language"
-	language.add_theme_font_size_override("font_size", 12)
-	row.add_child(language)
-	language_choice = OptionButton.new()
-	language_choice.focus_mode = Control.FOCUS_NONE
-	language_choice.add_theme_font_size_override("font_size", 12)
-	language_choice.accessibility_name = "Language"
-	# Each in its own words whatever the language in use, as a person
-	# looking for theirs reads it.
-	language_choice.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	for choice: Array in Language.CHOICES:
-		language_choice.add_item(str(choice[1]))
-	language_choice.select(Language.codes().find(Language.current()))
-	row.add_child(language_choice)
-	language_choice.item_selected.connect(func(index: int) -> void:
-		Language.choose(Language.codes()[index])
-		changed.emit())
-
+	_setting_row(column, "Interface size", interface_choice, "The words and the controls drawn smaller or bigger")
 	reduce_motion = _toggle(column, "Reduce motion",
 		"No build animation, no shimmer, and the view moves without gliding.",
 		ShellPrefs.reduce_motion(),
 		func(on: bool) -> void: ShellPrefs.put("reduce_motion", on))
-	_done_note_choice(column)
 
 
-## Settings, Say when a long job is done (DoneNote), on Reduce motion's line:
-## a line of its own cost the settings their fit at 100% (a11y_size).
+## Settings, Language (Language): each named in its own words whatever the
+## language in use, as a person looking for theirs reads it.
+func _language(column: VBoxContainer) -> void:
+	language_choice = OptionButton.new()
+	language_choice.focus_mode = Control.FOCUS_NONE
+	language_choice.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	for choice: Array in Language.CHOICES:
+		language_choice.add_item(str(choice[1]))
+	language_choice.select(Language.codes().find(Language.current()))
+	language_choice.item_selected.connect(func(index: int) -> void:
+		Language.choose(Language.codes()[index])
+		changed.emit())
+	_setting_row(column, "Language", language_choice)
+
+
+## Settings, Say when a long job is done (DoneNote).
 var done_note: CheckBox
 
 
 func _done_note_choice(column: VBoxContainer) -> void:
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 24)
-	column.add_child(line)
-	column.move_child(line, reduce_motion.get_index())
-	column.remove_child(reduce_motion)
-	line.add_child(reduce_motion)
 	done_note = CheckBox.new()
 	done_note.text = "Say when a long job is done"
 	done_note.tooltip_text = ("A design, a Best render, the render queue or a build video "
@@ -934,33 +986,49 @@ func _done_note_choice(column: VBoxContainer) -> void:
 		+ "attention, or in a browser, a notification says so.")
 	done_note.button_pressed = DoneNote.wanted()
 	done_note.focus_mode = Control.FOCUS_NONE
-	done_note.add_theme_font_size_override("font_size", 12)
 	done_note.toggled.connect(func(on: bool) -> void:
 		DoneNote.want(on)
 		changed.emit())
-	line.add_child(done_note)
+	column.add_child(done_note)
+
+
+## Settings, Sound and touch: its row in the list, its section's page.
+var sound_open: Button
+var sound: SoundSettings
+var _sound_page: VBoxContainer
+
+
+## Whether sound is on, said by its row's tooltip.
+func _say_sound() -> void:
+	if sound_open != null:
+		sound_open.tooltip_text = tr("Sound and touch: on…") if FeelAudio.on() else tr("Sound and touch: off…")
+
+
+## The Sound and touch section shown, or General's.
+func _show_sound(on: bool) -> void:
+	_show_section("sound" if on else "general")
+
+
+## Settings opened at its Sound and touch page (Tools, Sound and touch…,
+## the status line's speaker).
+func open_sound() -> void:
+	open()
+	_show_sound(true)
 
 
 ## Settings, Updates: Automatic, Ask first or Off (Updater.MODES).
 var updates_choice: OptionButton
 
 
-func _updates(row: HBoxContainer) -> void:
-	var words := Label.new()
-	words.text = "Updates"
-	words.add_theme_font_size_override("font_size", 12)
-	row.add_child(words)
+func _updates(column: VBoxContainer) -> void:
 	updates_choice = OptionButton.new()
 	updates_choice.focus_mode = Control.FOCUS_NONE
-	updates_choice.add_theme_font_size_override("font_size", 12)
-	updates_choice.accessibility_name = "Updates"
-	updates_choice.tooltip_text = ("Automatic downloads a new version and puts it in as Brickworks "
-		+ "quits. Ask first says it is out. Off asks nothing until Help, Check for updates.")
 	for chosen: String in Updater.MODES:
 		# "Automatic" has an entry of its own here, beside the Graphics choice's.
 		updates_choice.add_item(tr(str(Updater.MODE_WORDS[chosen]), "updates"))
 	updates_choice.select(Updater.MODES.find(Updater.mode()))
-	row.add_child(updates_choice)
+	_setting_row(column, "Updates", updates_choice, "Automatic downloads a new version and puts it in "
+		+ "as Brickworks quits. Ask first says it is out. Off asks nothing until Help, Check for updates.")
 	updates_choice.item_selected.connect(func(index: int) -> void:
 		Updater.choose(Updater.MODES[index])
 		changed.emit())
@@ -984,7 +1052,9 @@ var new_floor: FloorPicker
 func _new_floor(column: VBoxContainer) -> void:
 	var words := Label.new()
 	words.text = "New models start on"
-	words.add_theme_font_size_override("font_size", 12)
+	words.tooltip_text = ("A baseplate, a grid on the ground like Studio's, or nothing, as a car "
+		+ "stands on a table. Each model keeps its own: View, Floor.")
+	words.mouse_filter = Control.MOUSE_FILTER_PASS
 	column.add_child(words)
 	new_floor = FloorPicker.new()
 	new_floor.with_part = false
@@ -993,43 +1063,30 @@ func _new_floor(column: VBoxContainer) -> void:
 	new_floor.picked.connect(func(chosen: ModelFloor) -> void:
 		ModelFloor.prefer(chosen)
 		changed.emit())
-	var note := Label.new()
-	note.text = ("A baseplate, a grid on the ground like Studio's, or nothing, as a car "
-		+ "stands on a table. Each model keeps its own: View, Floor.")
-	note.add_theme_font_size_override("font_size", 11)
-	note.add_theme_color_override("font_color", Color(0.55, 0.58, 0.65))
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(note)
 
 
 ## Settings, Assistant (AI): a plain choice of two, kept on this device
-## (ShellPrefs.assistant_shown). Off, nothing of AI is anywhere in the
-## window but this choice, and the connector is off with it.
+## (ShellPrefs.assistant_shown), building by hand first. Off, nothing of AI
+## is anywhere in the window but this choice, and the connector is off with
+## it; on, its AI page is one link more (NEXTGEN point 6: quiet, opt-in).
 var assistant_on: CheckBox
 var assistant_off: CheckBox
 var _assistant_note: Label
 
 
 func _assistant(column: VBoxContainer) -> void:
-	var words := Label.new()
-	words.text = "Assistant (AI)"
-	words.add_theme_font_size_override("font_size", 12)
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# Who designs, and the way to the AI page, on the heading's own line:
-	# a row of its own cost the settings their fit at 100% (a11y_size).
-	var heading := HBoxContainer.new()
-	heading.add_child(words)
-	_ai(heading)
-	column.add_child(heading)
 	var choice := ButtonGroup.new()
 	assistant_off = _choice(column, "Build by hand only", choice)
-	assistant_on = _choice(column, "Show the assistant: Claude designs and changes parts when you ask",
-		choice)
+	assistant_off.tooltip_text = "No assistant, no Claude and no AI anywhere in the window"
+	assistant_on = _choice(column, "Show the assistant", choice)
+	assistant_on.tooltip_text = "Claude designs and changes parts when you ask, in a column on the right"
 	_assistant_note = Label.new()
-	_assistant_note.add_theme_font_size_override("font_size", 11)
-	_assistant_note.add_theme_color_override("font_color", Color(0.55, 0.58, 0.65))
+	_assistant_note.theme_type_variation = &"FieldHelp"
 	_assistant_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_assistant_note)
+	var row := HBoxContainer.new()
+	_ai(row)
+	column.add_child(row)
 	_show_assistant_choice()
 	assistant_on.toggled.connect(func(on: bool) -> void:
 		if on != ShellPrefs.assistant_shown():
@@ -1042,8 +1099,6 @@ func _choice(column: VBoxContainer, text: String, group: ButtonGroup) -> CheckBo
 	box.text = text
 	box.button_group = group
 	box.focus_mode = Control.FOCUS_NONE
-	box.add_theme_font_size_override("font_size", 12)
-	box.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(box)
 	return box
 
@@ -1052,10 +1107,8 @@ func _show_assistant_choice() -> void:
 	var on: bool = ShellPrefs.assistant_shown()
 	assistant_on.set_pressed_no_signal(on)
 	assistant_off.set_pressed_no_signal(not on)
-	_assistant_note.text = ("Its column is on the right, on your own Claude plan or API key; "
-		+ "Brickworks bills nothing." if on
-		else "No assistant, no Claude and no AI anywhere in the window. "
-			+ "Claude connections are off while the assistant is off.")
+	_assistant_note.text = ("On your own Claude plan or API key; Brickworks bills nothing." if on
+		else "Claude connections are off while the assistant is off.")
 
 
 ## Settings, Graphics (GraphicsMode), on the desktop: the full mode, the
@@ -1069,26 +1122,16 @@ var _graphics_note: Label
 var _graphics_at_start: String = ""
 
 
-func _graphics(row: HBoxContainer, column: VBoxContainer) -> void:
-	var gap := Control.new()
-	gap.custom_minimum_size.x = 16.0
-	row.add_child(gap)
-	var words := Label.new()
-	words.text = "Graphics"
-	words.add_theme_font_size_override("font_size", 12)
-	row.add_child(words)
+func _graphics(column: VBoxContainer) -> void:
 	graphics_choice = OptionButton.new()
 	graphics_choice.focus_mode = Control.FOCUS_NONE
-	graphics_choice.accessibility_name = "Graphics"
-	graphics_choice.add_theme_font_size_override("font_size", 12)
 	for item: String in ["Automatic", "Full", "Simpler"]:
 		graphics_choice.add_item(item)
 	_graphics_at_start = GraphicsMode.chosen()
 	graphics_choice.select(GraphicsMode.CHOICES.find(_graphics_at_start))
-	row.add_child(graphics_choice)
+	_setting_row(column, "Graphics", graphics_choice)
 	_graphics_note = Label.new()
-	_graphics_note.add_theme_font_size_override("font_size", 11)
-	_graphics_note.add_theme_color_override("font_color", Color(0.55, 0.58, 0.65))
+	_graphics_note.theme_type_variation = &"FieldHelp"
 	_graphics_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_graphics_note)
 	_say_graphics()
@@ -1127,7 +1170,6 @@ var ai: AiSettings
 var ai_open: LinkButton
 var _ai_page: ScrollContainer
 var _back: LinkButton
-var _title: Label
 ## The keys sheet: its box, its list, and what it says when nothing is found.
 var _keys: ScrollContainer
 var _find: LineEdit
@@ -1148,7 +1190,7 @@ var _none: Label
 
 
 func _ai(row: HBoxContainer) -> void:
-	ai_open = Look.link("", 12)
+	ai_open = LinkButton.new()
 	ai_open.accessibility_name = "AI: who designs, provider, model and key"
 	ai_open.tooltip_text = "Claude, or another AI on your own API key: its provider, model and key"
 	ai_open.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1168,15 +1210,18 @@ func _show_designer() -> void:
 
 ## The AI page in place of the settings, or back.
 func _show_ai(on: bool) -> void:
-	_ai_page.visible = on
-	_settings.visible = not on
-	_title.text = "Settings: AI" if on else "Settings"
-	if on:
-		ai.show_kept()
-		(ai.who_key if ai.who_key.button_pressed else ai.who_claude).grab_focus.call_deferred()
-	else:
+	if not on:
+		_show_section("assistant")
 		_show_designer()
-		_fit_settings()
+		return
+	if section_shown.is_empty() or not _on_phone():
+		section_shown = "assistant"
+	(_section_rows["assistant"] as Button).set_pressed_no_signal(true)
+	_settings.visible = false
+	_ai_page.visible = true
+	_lay_out_face()
+	ai.show_kept()
+	(ai.who_key if ai.who_key.button_pressed else ai.who_claude).grab_focus.call_deferred()
 
 
 ## Settings opened at its AI page.
@@ -1196,13 +1241,13 @@ func _show_face(face: String) -> void:
 	_setting = {}
 	_keys.visible = keys
 	_none.visible = false
-	_settings.visible = not keys
+	_settings_face.visible = not keys
 	_ai_page.visible = false
-	_title.text = "Keys and controls" if keys else "Settings"
-	if face == _face:
-		return
+	var was: String = _face
 	_face = face
-	face_changed.emit()
+	_lay_out_face()
+	if face != was:
+		face_changed.emit()
 
 
 ## How wide and how tall the face showing would like to be (Main._inset).
@@ -1259,7 +1304,16 @@ func open() -> void:
 	_show_designer()
 	_fill()
 	HudFront.show_panel(self)
-	_fit_settings.call_deferred()
+	# General first; on a phone the list first, as a phone's settings open
+	# (shown, it is in the dialog or the sheet the window has).
+	_show_section("" if _on_phone() else "general")
+
+
+## Settings opened at the section [param id] ("look", "assistant"…), as a
+## person opens it and picks that section in its list.
+func open_at(id: String) -> void:
+	open()
+	_show_section(id)
 
 
 ## The keys sheet, its box empty and the letters typed going into it. Not
@@ -1281,8 +1335,11 @@ func open_keys() -> void:
 func controls_by_name() -> Dictionary:
 	if not visible:
 		return {}
+	# Its close is its dialog's ×, by the name a check pressed its Close by.
+	var held: BwPanel = BwPanel.of(self)
+	var close: Button = held.dialog.close_button() if held != null else null
 	if _face == "keys":
-		var named: Dictionary = {"keys_find": _find, "settings_done": _done,
+		var named: Dictionary = {"keys_find": _find, "settings_done": close,
 			"keys_like": keys_choice, "keys_reset": keys_reset}
 		# Each key's chip by its action, for a flow to set one by clicking it.
 		for chip: Node in _rows.find_children("*", "PanelContainer", true, false):
@@ -1299,10 +1356,18 @@ func controls_by_name() -> Dictionary:
 		return named
 	var named: Dictionary = {"assistant_on": assistant_on, "assistant_off": assistant_off,
 		"interface_size": interface_choice, "reduce_motion": reduce_motion,
-		"language": language_choice, "settings_done": _done, "ai_settings": ai_open}
+		"language": language_choice, "settings_done": close, "ai_settings": ai_open}
 	if updates_choice != null:
 		named["updates"] = updates_choice
+	# Each section's row, to show it as a person does: settings_section_look.
+	for id: String in _section_rows:
+		named["settings_section_" + id] = _section_rows[id]
 	if _ai_page.visible:
 		named.merge(ai.controls_by_name())
 		named["ai_back"] = _back
+	named["sound_settings"] = sound_open
+	if _sound_page.is_visible_in_tree():
+		named.merge(sound.controls_by_name())
+		if _page_back.visible:
+			named["sound_back"] = _page_back
 	return named

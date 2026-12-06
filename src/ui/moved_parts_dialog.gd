@@ -12,11 +12,16 @@
 ## its number among the parts (StudWorx's Missing and Moved Parts, APP_UX8
 ## #15).
 ##
-## Not modal: the model stays to be looked at, turned and searched while the
-## list is up. Shown after a person's own open (File, Open; a file; Recent;
-## the library), never after a session's, Together's or an undo's.
+## A BwDialog (a BwSheet on a phone), the design system's question: made each
+## time it is asked, its rows built for the model on the baseplate. Shown
+## after a person's own open (File, Open; a file; Recent; the library), never
+## after a session's, Together's or an undo's.
 class_name MovedPartsDialog
-extends ConfirmationDialog
+extends Node
+
+const TITLE := "Missing and moved parts"
+const REPLACE := "Replace checked"
+const KEEP := "Keep as is"
 
 var store: ModelStore
 ## Replace checked: the numbers, replaced as ModelBar.replace_moved does.
@@ -24,6 +29,7 @@ var replace: Callable = func(_numbers: Array) -> void: pass
 ## Search: the parts bin looking for a number (PartsBin.search_for).
 var search: Callable = func(_number: String) -> void: pass
 
+var _dialog: BwDialog = null
 var _note: Label
 var _rows: VBoxContainer
 var _scroll: ScrollContainer
@@ -38,51 +44,75 @@ var _words: Dictionary = {}
 var _of_generation: int = -1
 
 
-func _ready() -> void:
-	title = "Missing and moved parts"
-	ok_button_text = "Replace checked"
-	cancel_button_text = "Keep as is"
-	# The model stays to be looked at, and searched, while it is up.
-	exclusive = false
+## Show the list of the model on the baseplate, as its open found it.
+func open() -> void:
+	if _dialog != null:
+		_dialog.close(BwDialog.Result.DISMISSED)
+	var dialog: BwDialog = BwDialog.create(self, TITLE, "", REPLACE, KEEP)
+	dialog.width = 520.0
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
-	column.custom_minimum_size = Vector2(460, 0)
-	add_child(column)
+	column.theme_type_variation = &"DialogColumn"
+	dialog.body().add_child(column)
 	_note = Label.new()
+	_note.theme_type_variation = &"DialogBody"
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_note.custom_minimum_size = Vector2(460, 0)
+	_note.custom_minimum_size.x = 120.0
 	column.add_child(_note)
 	_scroll = ScrollContainer.new()
-	_scroll.custom_minimum_size = Vector2(460, 0)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_scroll)
 	_rows = VBoxContainer.new()
+	_rows.theme_type_variation = &"PopoverColumn"
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_rows.add_theme_constant_override("separation", 6)
 	_scroll.add_child(_rows)
 	_rows.minimum_size_changed.connect(_fit_rows, CONNECT_DEFERRED)
-	confirmed.connect(_replace_checked)
+	fill()
+	if _checks.is_empty() and _searches.is_empty():
+		dialog.free()
+		_note = null
+		_rows = null
+		_scroll = null
+		return
+	dialog.ready.connect(_fit_buttons)
+	_dialog = dialog
+	var answer: BwDialog.Result = await dialog.ask()
+	if answer == BwDialog.Result.PRIMARY:
+		_replace_checked()
+	if _dialog == dialog:
+		_dialog = null
+
+
+## Whether the list is up.
+func showing() -> bool:
+	return _dialog != null
+
+
+## Put it away, as Keep as is does.
+func close() -> void:
+	if _dialog != null:
+		_dialog.close(BwDialog.Result.DISMISSED)
+
+
+## The list's face (its panel), for a probe measuring it in the window.
+func face() -> Control:
+	return _dialog.get_node(^"%Panel") as Control if _dialog != null else null
 
 
 ## The rows' room as tall as they are, to under half the window: a finger's
 ## larger words would leave a few rows in a slot sized for the desktop's.
 func _fit_rows() -> void:
+	if _scroll == null or not is_instance_valid(_scroll):
+		return
 	var window: float = get_tree().root.get_visible_rect().size.y if is_inside_tree() else 900.0
 	var tall: float = clampf(_rows.get_combined_minimum_size().y, 60.0, window * 0.45)
 	if not is_equal_approx(_scroll.custom_minimum_size.y, tall):
 		_scroll.custom_minimum_size.y = tall
 
 
-## Show the list of the model on the baseplate, as its open found it.
-func open() -> void:
-	fill()
-	if _checks.is_empty() and _searches.is_empty():
-		return
-	popup_centered()
-
-
 ## The rows again, for the model on the baseplate.
 func fill() -> void:
+	if _rows == null:
+		return
 	for child: Node in _rows.get_children():
 		child.queue_free()
 	_checks.clear()
@@ -103,9 +133,9 @@ func fill() -> void:
 	for number: String in numbers:
 		var row: Dictionary = listed[number]
 		var item := VBoxContainer.new()
-		item.add_theme_constant_override("separation", 0)
+		item.theme_type_variation = &"FieldColumn"
 		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 10)
+		line.theme_type_variation = &"ButtonRow"
 		item.add_child(line)
 		if str(row["kind"]) == MovedParts.MISSING:
 			absent += 1
@@ -115,6 +145,7 @@ func fill() -> void:
 			line.add_child(named)
 			var look := Button.new()
 			look.text = "Search"
+			look.theme_type_variation = &"SecondaryButton"
 			look.focus_mode = Control.FOCUS_NONE
 			look.tooltip_text = "Look for %s among the parts" % number
 			look.pressed.connect(_search_for.bind(number))
@@ -130,10 +161,11 @@ func fill() -> void:
 			line.add_child(check)
 			_checks[number] = check
 		var words := Label.new()
+		words.theme_type_variation = &"FieldHelp"
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.custom_minimum_size.x = 120.0
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		words.text = row_words(row)
-		words.modulate.a = 0.8
 		item.add_child(words)
 		_words[number] = words
 		_rows.add_child(item)
@@ -174,13 +206,15 @@ func checked() -> Array:
 
 ## Replace checked only with something checked; Keep as is always.
 func _fit_buttons() -> void:
-	get_ok_button().visible = not _checks.is_empty()
-	get_ok_button().disabled = checked().is_empty()
+	var dialog: BwDialog = _dialog
+	if dialog == null or not dialog.is_node_ready():
+		return
+	dialog.primary_button().visible = not _checks.is_empty()
+	dialog.primary_button().disabled = checked().is_empty()
 
 
 func _replace_checked() -> void:
 	var numbers: Array = checked()
-	hide()
 	# Another model opened meanwhile: this list is not of it.
 	if numbers.is_empty() or store == null or store.world == null \
 			or store.world.generation() != _of_generation:
@@ -189,16 +223,16 @@ func _replace_checked() -> void:
 
 
 func _search_for(number: String) -> void:
-	hide()
+	close()
 	search.call(number)
 
 
 ## What a browser check presses: Replace checked, Keep as is, and each
 ## row's check box and Search by its number.
 func controls_by_name() -> Dictionary:
-	if not visible:
+	if _dialog == null:
 		return {}
-	var out: Dictionary = {"moved_replace": get_ok_button(), "moved_keep": get_cancel_button()}
+	var out: Dictionary = {"moved_replace": _dialog.primary_button(), "moved_keep": _dialog.secondary_button()}
 	for number: String in _checks:
 		out["moved_check_" + number] = _checks[number]
 	for number: String in _searches:
@@ -209,7 +243,8 @@ func controls_by_name() -> Dictionary:
 ## What it says and lists, for a probe.
 func page_state() -> Dictionary:
 	var rows: Dictionary = {}
-	for number: String in _words:
-		rows[number] = {"checked": (_checks[number] as CheckBox).button_pressed if _checks.has(number)
-			else false, "words": (_words[number] as Label).text}
-	return {"open": visible, "note": _note.text if _note != null else "", "rows": rows}
+	if _dialog != null:
+		for number: String in _words:
+			rows[number] = {"checked": (_checks[number] as CheckBox).button_pressed if _checks.has(number)
+				else false, "words": (_words[number] as Label).text}
+	return {"open": _dialog != null, "note": _note.text if _dialog != null and _note != null else "", "rows": rows}

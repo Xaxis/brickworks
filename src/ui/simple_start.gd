@@ -72,8 +72,8 @@ var _ready_was: bool = false
 ## Simple's own untouched-car rule takes it away first (ModelStore). Never in
 ## a model read only, nor while one is being laid.
 func plate_empty() -> bool:
-	var world: BrickWorld = app.get("_world") if app != null else null
-	var store: ModelStore = app.get("_store") if app != null else null
+	var world: BrickWorld = DocumentManager.active_doc(app).world if app != null else null
+	var store: ModelStore = DocumentManager.active_doc(app).store if app != null else null
 	if world == null or store == null or store.read_only or store.laying:
 		return false
 	return world.brick_count() - store.scenery.size() <= 0
@@ -135,7 +135,7 @@ func take_picture(bytes: PackedByteArray, hint: String = "") -> void:
 	if not plate_empty():
 		_refused(atr("The plate has parts on it now: the picture was not laid"))
 		return
-	var world: BrickWorld = app.get("_world")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
 	_run += 1
 	var mine: int = _run
@@ -223,9 +223,9 @@ static func crop_for(size: Vector2i, studs: Vector2i) -> Rect2:
 ## size, then the plates on it a slice a frame, kept as one step with the
 ## plate's change.
 func _lay(laid: Mosaic.Laid, mine: int, generation: int) -> void:
-	var world: BrickWorld = app.get("_world")
-	var builder: Builder = app.get("_builder")
-	var store: ModelStore = app.get("_store")
+	var world: BrickWorld = DocumentManager.active_doc(app).world
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var store: ModelStore = DocumentManager.active_doc(app).store
 	var library: PartLibrary = app.get("_library")
 	var floor: FloorLayer = app.get("_floor")
 	state = "laying"
@@ -306,7 +306,7 @@ func _lay(laid: Mosaic.Laid, mine: int, generation: int) -> void:
 ## A picture's plates laid so far taken off and the plate put back, kept as
 ## no step: as if it had never begun.
 func _take_back(ids: PackedInt64Array, floor_step: Dictionary) -> void:
-	var builder: Builder = app.get("_builder")
+	var builder: Builder = DocumentManager.active_doc(app).builder
 	var floor: FloorLayer = app.get("_floor")
 	for brick_id: int in ids:
 		builder._apply({"undo": "remove", "brick": brick_id})
@@ -353,8 +353,8 @@ func describe(words: String) -> String:
 	if not describe_ready():
 		return atr("Connect your own assistant in Full first")
 	var chat: Node = app.get("_chat")
-	var builder: Builder = app.get("_builder")
-	var world: BrickWorld = app.get("_world")
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	if chat == null or builder == null:
 		return atr("The assistant is not here yet")
 	# A new design on the empty plate, never a change to the last one's
@@ -414,8 +414,8 @@ func stop() -> void:
 
 
 func _designed(chat: Node) -> void:
-	var builder: Builder = app.get("_builder")
-	var world: BrickWorld = app.get("_world")
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var ended: Dictionary = chat.get("last_run") if chat != null else {}
 	# Every step the run's own code kept, one Undo: a session's calls are a
 	# step each (CommandSocket._one_step), the app's own loop one already.

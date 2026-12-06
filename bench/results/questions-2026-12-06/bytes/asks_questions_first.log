@@ -1,0 +1,75 @@
+probe.sh: questions_probe, data in /tmp/probe-data.questions_probe.1WhUzA
+probe.sh: headless, as its header says
+heavy: waiting: waits for the load: 47 threads want a CPU, gate 30
+heavy: waiting: waits for the load: 36 threads want a CPU, gate 30
+heavy: brickworks in slot.7 at load 30, 77181 MB free
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok   a model saved as "Asks Saved"
+  ok   a model saved as "Café Tower"
+
+  Save's question on a new model
+  ok   Save asks what to call it
+  ok   ...the field ready to type in (focus true), Save off while it is empty
+  ok   Save's question has one primary at most (1)
+  ok   a saved model's name in other letters' case is refused under the field as typed, Save off: "“Asks Saved” is a saved model already."
+  ok   ...the next free one offered: "Use “asks saved 2”"
+  ok   ...and nothing written
+  ok   its button takes it: "asks saved 2", nothing said under the field, Save on
+  ok   "Café" typed with a combining accent is refused too: "“Café Tower” is a saved model already."
+  ok   Return does nothing while the name will not do
+  ok   Return on a name of its own saves it: [true], "Asks Fresh"
+
+  Save as
+  ok   Save as asks
+  ok   ...the model's name all chosen: "Asks Fresh"
+  ok   ...its own name is not taken from it, Save on
+  ok   Save as has one primary at most (1)
+  ok   ...another saved model's name refused as typed: "“Asks Saved” is a saved model already."
+  ok   Escape puts it away
+
+  Escape on Save's question
+  ok   Escape puts the question away and saves nothing: [false]
+
+  Rename a saved model
+  ok   Rename asks
+  ok   ...its name all chosen: "Asks Saved"
+  ok   ...another saved model's name refused as typed: "“Café Tower” is a saved model already."
+  ok   Rename has one primary at most (1)
+  ok   Escape renames nothing
+
+  a sub-assembly's name
+  ok   Make a sub-assembly asks its name
+  ok   ...and again
+  ok   ...another sub-assembly's name refused as typed: "This model has a sub-assembly called “Wing” already."
+  ok   the sub-assembly's name has one primary at most (1)
+
+  a palette entry's name
+  ok   the palette asks a sub-assembly's name
+  ok   ...another entry's name refused as typed: "A sub-assembly in this palette is called “Wing” already."
+  ok   the palette's name has one primary at most (1)
+
+  a render preset's name
+  ok   Render is there
+  ok   Save the preset asks its name
+  FAIL ...another preset's name refused as typed: ""
+  ok   the preset's name has one primary at most (1)
+
+  a step's name
+  ok   ...one that draws nothing refused as typed: "that name has only characters that draw nothing (zero-width spaces, joiners, direction marks): give it a letter or sign you can see"
+  ok   the step's name has one primary at most (1)
+
+  what cannot be taken back
+  ok   Clear asks
+  ok   ...Clear it in the DangerButton role
+  ok   Clear has one primary at most (0)
+  ok   Delete asks
+  ok   ...Delete in the DangerButton role
+  ok   ...and nothing was deleted
+  ok   an open over changes not saved asks
+  ok   ..."Don't save" in the DangerButton role, at the row's left
+  ok   Save changes has one primary at most (1)
+
+1 failed
+probe.sh: its data kept in /tmp/probe-data.questions_probe.1WhUzA
+exit 1

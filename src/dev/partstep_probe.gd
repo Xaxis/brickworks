@@ -133,25 +133,28 @@ func _run() -> void:
 	_ok(where != null and where.is_visible_in_tree(), "\"Where does this go?\" is on the page (%s)" % (
 		"\"%s\"" % where.text if where != null and not where.text.is_empty() else "a camera"))
 	await _tap(where)
-	var telling: ConfirmationDialog = mode.get("_terms")
-	_ok(telling != null and telling.visible and telling.dialog_text == Brickognize.TERMS,
+	var telling: BwDialog = mode.get("_terms")
+	_ok(telling != null and telling.visible and telling.message == Brickognize.TERMS,
 		"the first press says where the photo goes, in the bin's words")
 	_ok(Brickognize.TERMS.contains("third party") and Brickognize.TERMS.contains("never your model"),
 		"...a third party, and only the photo, never the model")
 	_ok(mode.get("_brickognize") == null and _asked == 0, "...and nothing is sent")
 	await _shot("1_told")
-	telling.get_cancel_button().pressed.emit()
+	if telling != null:
+		telling.secondary_button().pressed.emit()
 	await _settle()
 	_ok(mode.get("_brickognize") == null and not bool(ShellPrefs.value("photo_told")) and not _picker_open(mode),
 		"cancelled: nothing asked for, nothing sent")
 	await _tap(where)
-	telling.get_ok_button().pressed.emit()
+	telling = mode.get("_terms")
+	if telling != null:
+		telling.primary_button().pressed.emit()
 	await _settle()
 	_ok(bool(ShellPrefs.value("photo_told")) and _picker_open(mode) and mode.get("_brickognize") == null,
 		"\"Choose a photo\": the picker opens, and still nothing is sent")
 	_hide_picker(mode)
 	await _tap(where)
-	_ok(_picker_open(mode) and not telling.visible, "told once, the next press opens the picker at once")
+	_ok(_picker_open(mode) and mode.get("_terms") == null, "told once, the next press opens the picker at once")
 	_hide_picker(mode)
 
 	print("\n2. a photo of %s, from step 1" % part)

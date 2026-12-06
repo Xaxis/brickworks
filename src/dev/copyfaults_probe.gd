@@ -2077,6 +2077,13 @@ func _open(text: String) -> void:
 	var opened: Dictionary = await bar.open_text_with_progress(text, "model")
 	bar.opened.emit(int(opened.get("placed", 0)))
 	await _frames(10)
+	# A question the open asks (an old model's loose parts: seat them?) is
+	# put away as a person who leaves them does: it was a strip line the
+	# keys went past, and a question holds them (swapfind's big_room found
+	# no bar after 10179's open, its Ctrl-Shift-H the question's).
+	while BwDialog.newest() != null:
+		BwDialog.newest().close(BwDialog.Result.DISMISSED)
+		await _frames(2)
 
 
 func _select_assembly(path: String) -> void:
@@ -2091,7 +2098,7 @@ func _select_assembly(path: String) -> void:
 ## frames after the press (keep_text_probe._name_it, rel-m372).
 func _name_it(name: String) -> String:
 	var verbs: EditVerbs = _main.get("_verbs")
-	var dialog: ConfirmationDialog = verbs.get("_naming")
+	var dialog: BwDialog = verbs.get("_naming")
 	for _n: int in 240:
 		dialog = verbs.get("_naming")
 		if dialog != null and dialog.visible:
@@ -2101,8 +2108,7 @@ func _name_it(name: String) -> String:
 	if field == null or dialog == null or not dialog.visible:
 		return "no naming dialog"
 	field.text = name
-	dialog.hide()
-	dialog.confirmed.emit()
+	dialog.primary_button().pressed.emit()
 	return "named %s" % name
 
 

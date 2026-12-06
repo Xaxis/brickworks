@@ -55,7 +55,7 @@ ui:a dragged part carries what rests on it
 
 ![The red car with one brick selected and the Rotate tool's three rings round it, one for each way it can turn.](/docs/img/building-rotate.webp "The Rotate tool: drag a ring to turn the selection, in the toolbar's turn step.")
 
-The **Move**, **Rotate** and **Hinge** tools on the toolbar work with the mouse or a finger. With **Rotate**, a click on a part puts three rings on it; with **Move**, three arrows. Drag a ring to turn the selection, or an arrow to slide it. **Hinge** swings a part on its hinge, clip or turntable.
+The **Move**, **Turn** and **Hinge** tools down the model's left work with the mouse or a finger. With **Rotate**, a click on a part puts three rings on it; with **Move**, three arrows. Drag a ring to turn the selection, or an arrow to slide it. **Hinge** swings a part on its hinge, clip or turntable.
 
 ![The red car with one brick selected and the Move tool's three arrows on it, red, green and blue.](/docs/img/building-move.webp "The Move tool: drag an arrow to slide the selection along it.")
 
@@ -142,7 +142,7 @@ lib:angled sections
 
 ## Undo {#undo}
 
-[[Ctrl+Z]] undoes and [[Ctrl+Shift+Z]] redoes. **History** on the toolbar, or **Edit › History**, lists the steps to go back to. Whatever an AI puts down is one undo step too.
+[[Ctrl+Z]] undoes and [[Ctrl+Shift+Z]] redoes. Undo and Redo are at the top bar's right too, and **Edit › History** lists the steps to go back to. Whatever an AI puts down is one undo step too.
 
 <!-- covers
 ui:undo and redo

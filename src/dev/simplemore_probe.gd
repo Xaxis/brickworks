@@ -350,15 +350,18 @@ func _note_whole(window: Rect2, tray: Array) -> void:
 		layer.call("_say", layer.atr("Simple leaves %d parts as they are (in sub-assemblies, locked, tilted or bendy):"
 			+ " Full changes them") % 2, 6000)
 		await _frames(3)
-		# Simple is made again in a new language (simplemore2): its line is
-		# read from the layer as it now is.
-		var words: Label = layer.get("_pill_words")
-		var pill: Control = layer.get("_pill")
-		var box: Rect2 = pill.get_global_rect()
+		# What Simple says is a toast (BwToast, step 6 of the design
+		# system), no longer its line: the newest one is read as it is.
+		var toasts: Array[BwToast] = BwToast.shown()
+		var toast: BwToast = toasts.back() if not toasts.is_empty() else null
+		var words: Label = toast.get_node(^"%Text") as Label if toast != null else null
+		var pill: Control = toast.get_node(^"%Panel") as Control if toast != null else null
+		var box: Rect2 = pill.get_global_rect() if pill != null else Rect2()
 		var clear: bool = tray.all(func(r: Variant) -> bool: return not (r as Rect2).intersects(box))
 		_check("%s: the note on parts left as they are reads whole (%d of %d lines shown, %s, clear of the tray %s)"
-			% [code, words.get_visible_line_count(), words.get_line_count(), str(box.size.round()), clear],
-			pill.visible and words.text.ends_with(words.text.strip_edges()) and words.text.contains("2")
+			% [code, words.get_visible_line_count() if words != null else 0,
+				words.get_line_count() if words != null else 0, str(box.size.round()), clear],
+			words != null and words.text.contains("2")
 			and words.get_visible_line_count() == words.get_line_count() and window.encloses(box) and clear)
 		if code == "de":
 			await _shot("note_de")

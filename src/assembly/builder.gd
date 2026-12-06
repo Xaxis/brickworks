@@ -62,6 +62,10 @@ var carrying: Carry
 var tracks := TrackSnap.new()
 
 var _ghost: MeshInstance3D
+## How placing looks and feels (BuildFeel): the ghost eased onto its studs,
+## the studs it goes on lit, what is in its way outlined, a part put down
+## settling. The picture only: [member _ghost_transform] is where it goes.
+var feel: BuildFeel
 var _ghost_material: ShaderMaterial
 var _ghost_valid: bool = false
 var _ghost_transform: Transform3D = Transform3D.IDENTITY
@@ -258,6 +262,10 @@ func _ready() -> void:
 	_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ghost.visible = false
 	add_child(_ghost)
+	feel = BuildFeel.new()
+	feel.name = "Feel"
+	feel.ghost = _ghost
+	add_child(feel)
 	carrying = Carry.new()
 	# Whatever is lifted, let go of by a new hold (a paste, a duplicate, a
 	# model put in whole) or by the carry put away: back where it stood. A
@@ -669,6 +677,10 @@ func _step_moved(step: Dictionary, by: Vector3, cells: Variant, movers: Dictiona
 ## paint left on the model (figreview3 F5). A step that names a part in hand
 ## lets go of it first (_apply), whoever undoes it.
 func undo(person: bool = true) -> bool:
+	# A part still settling is taken off as it stands, unmoved (BuildFeel).
+	# A Builder that never joined a tree (a check's, a cover's) has none.
+	if feel != null:
+		feel.stop()
 	if person and lift_newest():
 		put_hand_back()
 		return true
@@ -699,6 +711,8 @@ func undo(person: bool = true) -> bool:
 func redo() -> bool:
 	if _redo.is_empty():
 		return false
+	if feel != null:
+		feel.stop()
 	grip = null
 	var step: Dictionary = _redo.pop_back()
 	_motions_before = null
@@ -788,8 +802,19 @@ func _apply(step: Dictionary) -> Dictionary:
 	# improvement on recolouring them one at a time.
 	if step.get("undo", "") == "group":
 		var back: Array = []
-		for inner: Variant in step.get("steps", []):
-			back.append(_apply(inner))
+		var inner: Array = step.get("steps", [])
+		var at: int = 0
+		while at < inner.size():
+			# A run of parts put back or taken off, as a Delete, a paste and
+			# their undos keep them: the world and the lattice changed for the
+			# run in one pass each (perfbulk), each reverse as one step's.
+			var run: int = _run_of_parts(inner, at)
+			if run >= RUN_FROM:
+				back.append_array(_apply_run(inner, at, run))
+				at += run
+				continue
+			back.append(_apply(inner[at]))
+			at += 1
 		back.reverse()
 		var reverse: Dictionary = {"undo": "group", "steps": back}
 		# What it is called comes back with it, so a step redone reads
@@ -1075,14 +1100,7 @@ func _apply(step: Dictionary) -> Dictionary:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
 		if brick == null:
 			return step
-		var reverse: Dictionary = {
-			"undo": "add",
-			"part": brick.part_id,
-			"color": brick.color_code,
-			"transform": brick.transform,
-			"group": brick.group, "unit": brick.unit, "step": brick.step, "was": brick.id,
-			"cover": lattice.cover_of(brick_id), "maker": brick.maker,
-		}
+		var reverse: Dictionary = _taken_off(brick)
 		lattice.release(brick_id)
 		world.remove_brick(brick_id)
 		return reverse
@@ -1116,6 +1134,97 @@ func _apply(step: Dictionary) -> Dictionary:
 		if step.has("was"):
 			renumber(int(step["was"]), new_id)
 	return {"undo": "remove", "brick": new_id}
+
+
+## [param brick] as a step that puts it back where it stands now: what a
+## Delete keeps of each part, and the undo of putting one down.
+func _taken_off(brick: BrickWorld.Brick) -> Dictionary:
+	return {"undo": "add", "part": brick.part_id, "color": brick.color_code,
+		"transform": brick.transform, "group": brick.group, "unit": brick.unit, "step": brick.step,
+		"was": brick.id, "cover": lattice.cover_of(brick.id), "maker": brick.maker}
+
+
+## How many steps a group's run of plain part steps must have to be applied
+## as one ([method _apply_run]); fewer go one at a time.
+const RUN_FROM := 8
+
+
+## How many steps of [param steps] from [param at] on are one kind of plain
+## part step, each put back ("add") or each taken off ("remove"), that
+## [method _apply_run] applies as [method _apply] would one by one: a part
+## taken off with nothing in hand (a step that names a part in hand lets go
+## of the hand first, which moves the rest of it).
+func _run_of_parts(steps: Array, at: int) -> int:
+	var first: Variant = steps[at]
+	if not first is Dictionary:
+		return 0
+	var kind: String = str((first as Dictionary).get("undo", ""))
+	if kind == "remove":
+		if not (_hand.is_empty() and world.hand().is_empty()):
+			return 0
+	elif kind != "add":
+		return 0
+	var end: int = at
+	while end < steps.size() and steps[end] is Dictionary \
+			and str((steps[end] as Dictionary).get("undo", "")) == kind:
+		end += 1
+	return end - at
+
+
+## [param count] steps of [param steps] from [param at] on, a run
+## [method _run_of_parts] found, applied as [method _apply] applies each in
+## turn and their reverses, in the same order: the world's bricks put down or
+## taken off in one pass (BrickWorld.add_bricks, remove_bricks) and the
+## lattice's covers in another (BrickLattice.occupy_many, release_many).
+## Each part's own changes read only that part, so doing every part's
+## before the next part's leaves what one at a time leaves.
+func _apply_run(steps: Array, at: int, count: int) -> Array:
+	var out: Array = []
+	if str((steps[at] as Dictionary).get("undo", "")) == "remove":
+		var going := PackedInt64Array()
+		var taken: Dictionary = {}
+		for n: int in range(at, at + count):
+			var step: Dictionary = steps[n]
+			var brick: BrickWorld.Brick = world.get_brick(_live(int(step["brick"])))
+			# Gone already (or named twice in the run, gone by its first):
+			# its own reverse, as _apply has it.
+			if brick == null or taken.has(brick.id):
+				out.append(step)
+				continue
+			out.append(_taken_off(brick))
+			going.append(brick.id)
+			taken[brick.id] = true
+		lattice.release_many(going)
+		world.remove_bricks(going)
+		return out
+	var specs: Array = []
+	for n: int in range(at, at + count):
+		var step: Dictionary = steps[n]
+		specs.append([str(step.get("part", "")), int(step.get("color", 0)),
+			step.get("transform", Transform3D.IDENTITY), int(step.get("was", 0)),
+			str(step.get("maker", ""))])
+	var made: PackedInt64Array = world.add_bricks(specs)
+	var covers: Array = []
+	for n: int in count:
+		var step: Dictionary = steps[at + n]
+		var new_id: int = made[n]
+		if new_id != 0:
+			var brick: BrickWorld.Brick = world.get_brick(new_id)
+			brick.group = str(step.get("group", ""))
+			brick.unit = str(step.get("unit", ""))
+			brick.step = int(step.get("step", -1))
+			if new_id != int(step.get("was", new_id)):
+				brick.origin = world.gone_origin(int(step["was"]))
+			var cover: Variant = step.get("cover")
+			if cover is Array and not ((cover as Array)[0] as PackedInt32Array).is_empty():
+				covers.append([new_id, cover])
+			else:
+				covers.append([new_id, boxes_for(library.mesh_for(str(specs[n][0])), specs[n][2])])
+			if step.has("was"):
+				renumber(int(step["was"]), new_id)
+		out.append({"undo": "remove", "brick": new_id})
+	lattice.occupy_many(covers)
+	return out
 
 
 ## Brick ids that went and came back as another: old id -> new id. Ids
@@ -1619,13 +1728,20 @@ func _living_selection() -> PackedInt64Array:
 	var alive := PackedInt64Array()
 	var gone: Array = []
 	var unseen: Array = []
-	for brick_id: int in selection:
-		if world.get_brick(brick_id) == null:
-			gone.append(brick_id)
-		elif is_ahead(brick_id):
-			unseen.append(brick_id)
-		else:
-			alive.append(brick_id)
+	# Asked of the world in one call, and of the step showing only when it
+	# has parts still to come: a call or two a part was 6 ms of a Delete of
+	# a 1,056-part sub-assembly, profiled (perfbulk).
+	var standing: Array = world.standing(selection)
+	var ahead: Dictionary = lattice.ahead if _every_step == 0 and lattice != null else {}
+	if ahead.is_empty():
+		alive = standing[0]
+	else:
+		for brick_id: int in standing[0]:
+			if ahead.has(brick_id):
+				unseen.append(brick_id)
+			else:
+				alive.append(brick_id)
+	gone = standing[1]
 	for brick_id: int in gone + unseen:
 		selection.erase(brick_id)
 	# Not on show, it is still the selection's, as a step back's are
@@ -1659,14 +1775,22 @@ func paint_selection(color_code: int) -> int:
 func remove_selection() -> int:
 	var alive: PackedInt64Array = _living_selection()
 	var steps: Array = []
+	# Taken off together: the lattice and the world each changed in one pass
+	# (perfbulk), every part's step written first, as each reads only its own
+	# part. A part in hand is let go of by the world as it goes
+	# (BrickWorld._hand_change), which puts the rest of the hand back where
+	# it stood: one at a time then, each step read as the one before left it.
+	var together: bool = world.hand().is_empty()
 	for brick_id: int in alive:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
-		steps.append({"undo": "add", "part": brick.part_id,
-			"color": brick.color_code, "transform": brick.transform,
-			"group": brick.group, "unit": brick.unit, "step": brick.step, "was": brick.id,
-			"cover": lattice.cover_of(brick_id), "maker": brick.maker})
-		lattice.release(brick_id)
-		world.remove_brick(brick_id)
+		steps.append(_taken_off(brick))
+		if not together:
+			lattice.release(brick_id)
+			world.remove_brick(brick_id)
+	if together:
+		lattice.release_many(alive)
+		world.remove_bricks(alive)
+	for brick_id: int in alive:
 		removed.emit(brick_id)
 	if steps.is_empty():
 		return 0
@@ -4388,6 +4512,9 @@ func _put_carried() -> int:
 	# one its author gave none to in its sub-model's first, as a file read
 	# again has it.
 	var stepped_in: bool = bringing and _brought_stepped()
+	# Each part's cover put in once all are down, in one pass (perfbulk):
+	# nothing the parts are named or stepped by reads the lattice.
+	var covers: Array = []
 	for item: Dictionary in carrying.placements(self):
 		var group: String = str(item["group"])
 		var unit: String = str(item.get("unit", ""))
@@ -4416,9 +4543,12 @@ func _put_carried() -> int:
 		# line; a model put in whole, in the step its author gave it.
 		world.get_brick(brick_id).step = maxi(int(item.get("step", -1)), 0 if stepped_in else -1) \
 			if bringing else _new_step(world.get_brick(brick_id))
-		lattice.occupy_boxes(brick_id, item["boxes"])
+		covers.append([brick_id, item["boxes"]])
 		steps.append({"undo": "remove", "brick": brick_id})
 		ids.append(brick_id)
+	lattice.occupy_many(covers)
+	if ids.size() >= BrickWorld.MANY:
+		world.written_next_frame()
 	if ids.is_empty():
 		return 0
 	var words: String = "pasted %s" % _many(ids.size())
@@ -4697,6 +4827,7 @@ func _ask_copies() -> void:
 		carrying.copies_red(red)
 	elif red:
 		_ghost_material.set_shader_parameter("valid", false)
+		feel.light([])
 	elif _drawn_red and _ghost.visible:
 		_ghost_material.set_shader_parameter("valid", _ghost_valid)
 	if red != _drawn_red and not is_carrying():
@@ -4891,6 +5022,221 @@ func stud_feet_lift(parts: Array, skip: Dictionary = {}) -> float:
 	return lift
 
 
+## What [method held_lift] reads of a group in hand (Carry), worked out once
+## for each turn of it, [param turn]: of [param items] (Carry.items), those
+## [param resting] names (the parts its footing is of, which stud_feet_lift
+## is asked of), the ones with holes that point up (Exact.up_holes; which
+## those are follows from the turn alone), each with its shape and the box
+## round its holes in the hand's frame, by the tiles of the hand they are
+## over; and those whose shape is still on its way, asked again each move.
+func held_holes(items: Array, resting: PackedInt32Array, turn: Transform3D) -> Dictionary:
+	var frame := Transform3D(turn.basis, Vector3.ZERO)
+	var slots := PackedInt32Array()
+	var shapes: Array = []
+	var connectors: Array = []
+	var reach := PackedFloat64Array()
+	var waiting := PackedInt32Array()
+	var tiles: Dictionary = {}
+	for k: int in resting:
+		var shape: Exact.Shape = Exact.shape_for(library, str(items[k]["part"]))
+		if shape == null:
+			waiting.append(k)
+			continue
+		var holes: Array = Exact.up_holes(Exact.Item.new(shape, frame * (items[k]["at"] as Transform3D)))
+		if holes.is_empty():
+			continue
+		var lo := Vector3(INF, INF, INF)
+		var hi := Vector3(-INF, -INF, -INF)
+		var which := PackedInt32Array()
+		for hole: Array in holes:
+			lo = lo.min(hole[1])
+			hi = hi.max(hole[1])
+			which.append(int(hole[0]))
+		var slot: int = slots.size()
+		slots.append(k)
+		shapes.append(shape)
+		connectors.append(which)
+		for value: float in [lo.x, lo.z, hi.x, hi.z, lo.y]:
+			reach.append(value)
+		var tile := Vector2i(floori(lo.x / HELD_TILE), floori(lo.z / HELD_TILE))
+		if not tiles.has(tile):
+			tiles[tile] = [INF, INF, -INF, -INF, INF, []]
+		var one: Array = tiles[tile]
+		one[0] = minf(one[0], lo.x)
+		one[1] = minf(one[1], lo.z)
+		one[2] = maxf(one[2], hi.x)
+		one[3] = maxf(one[3], hi.z)
+		one[4] = minf(one[4], lo.y)
+		(one[5] as Array).append(slot)
+	for one: Array in tiles.values():
+		one[5] = PackedInt32Array(one[5])
+	return {"slots": slots, "shapes": shapes, "connectors": connectors, "reach": reach,
+		"waiting": waiting, "tiles": tiles.values()}
+
+
+## LDU across a tile of [method held_holes]: a column bucket's.
+const HELD_TILE := BrickLattice.BUCKET * BrickLattice.CELL
+
+
+## [method stud_feet_lift] of a group in hand, laid out by [method held_holes]
+## ([param hand]), its frame [param trial] and its parts [param items]: the
+## same answer to the hundredth of an LDU, asked as stud_feet_lift asks it of
+## only the parts with a hole any part on the model could reach (the tops of
+## the columns under them, BrickLattice.reaches_into), and of a part on the
+## model only where a stud of it stands on a hole's line by a hole
+## ([method _may_sink]). Asked of all of a 963-part sub-assembly at every
+## move, stud_feet_lift was 20 ms of each on 10218-1 (perfmap).
+func held_lift(hand: Dictionary, trial: Transform3D, items: Array) -> float:
+	if world == null or lattice == null:
+		return 0.0
+	var slots: PackedInt32Array = hand["slots"]
+	var shapes: Array = hand["shapes"]
+	var connectors: Array = hand["connectors"]
+	var reach: PackedFloat64Array = hand["reach"]
+	var near: Dictionary = {}  ## brick id -> its Item, null without a shape
+	# Each round's lift, as stud_feet_lift moves its parts up by each in turn.
+	var rounds := PackedFloat64Array()
+	var lift: float = 0.0
+	var origin: Vector3 = trial.origin
+	for _round: int in 3:
+		var most: float = 0.0
+		for tile: Array in hand["tiles"]:
+			if not _held_reached(origin, lift, tile[0], tile[1], tile[2], tile[3], tile[4]):
+				continue
+			for slot: int in (tile[5] as PackedInt32Array):
+				var r: int = slot * 5
+				if not _held_reached(origin, lift, reach[r], reach[r + 1], reach[r + 2],
+						reach[r + 3], reach[r + 4]):
+					continue
+				var at: Transform3D = trial * (items[slots[slot]]["at"] as Transform3D)
+				for up: float in rounds:
+					at = at.translated(Vector3(0.0, up, 0.0))
+				var item := Exact.Item.new(shapes[slot], at)
+				# Its holes that point up (Exact.up_holes), which they are kept
+				# by the turn.
+				var holes: Array = []
+				for k: int in (connectors[slot] as PackedInt32Array):
+					holes.append(item.connector(k))
+				most = maxf(most, _sunk_held(item, holes, near))
+		# A part whose shape was on its way when the hand was laid out.
+		for k: int in (hand["waiting"] as PackedInt32Array):
+			var shape: Exact.Shape = Exact.shape_for(library, str(items[k]["part"]))
+			if shape != null:
+				var at: Transform3D = trial * (items[k]["at"] as Transform3D)
+				for up: float in rounds:
+					at = at.translated(Vector3(0.0, up, 0.0))
+				var item := Exact.Item.new(shape, at)
+				most = maxf(most, _sunk_held(item, Exact.up_holes(item), near))
+		if most <= 0.0:
+			break
+		lift += most
+		rounds.append(most)
+	return lift
+
+
+## Whether a part's holes, within [param lo_x] to [param hi_x] and [param
+## lo_z] to [param hi_z] across and from [param low] up (LDU, in the hand's
+## frame), stood at [param origin] and [param lift] up, are under anything on
+## the model that reaches that high: what any hole stud_feet_lift asks about
+## them could find (BrickLattice.near_bounds), with a cell to spare all round.
+func _held_reached(origin: Vector3, lift: float, lo_x: float, lo_z: float, hi_x: float,
+		hi_z: float, low: float) -> bool:
+	var across: float = Exact.SUNK_ACROSS + 1.0
+	return lattice.reaches_into(PackedInt32Array([
+		floori((origin.x + lo_x - across) / BrickLattice.CELL) - 1,
+		floori((origin.y + lift + low - 1.0) / BrickLattice.CELL) - 1,
+		floori((origin.z + lo_z - across) / BrickLattice.CELL) - 1,
+		ceili((origin.x + hi_x + across) / BrickLattice.CELL) + 1,
+		0,
+		ceili((origin.z + hi_z + across) / BrickLattice.CELL) + 1]))
+
+
+## How far [param item], a part held, is down studs past their feet by its
+## [param holes] (Exact.up_holes), as stud_feet_lift's loop asks it of one
+## part ([param near] its parts on the model, kept across the parts asked).
+## What is near each hole is gathered for all of them at once
+## (BrickLattice.near_bounds_of), the same parts near_bounds finds hole by hole.
+func _sunk_held(item: Exact.Item, holes: Array, near: Dictionary) -> float:
+	var across: float = Exact.SUNK_ACROSS + 1.0
+	var boxes := PackedInt32Array()
+	for hole: Array in holes:
+		var p: Vector3 = hole[1]
+		var box := PackedInt32Array([
+			floori((p.x - across) / BrickLattice.CELL),
+			floori((p.y - 1.0) / BrickLattice.CELL),
+			floori((p.z - across) / BrickLattice.CELL),
+			ceili((p.x + across) / BrickLattice.CELL),
+			ceili((p.y + Exact.SUNK_REACH + 1.0) / BrickLattice.CELL),
+			ceili((p.z + across) / BrickLattice.CELL)])
+		if lattice.reaches_into(box):
+			boxes.append_array(box)
+	var others: Dictionary = lattice.near_bounds_of(boxes)
+	var most: float = 0.0
+	for other: int in others:
+		if not near.has(other):
+			var brick: BrickWorld.Brick = world.get_brick(other)
+			var theirs: Exact.Shape = Exact.shape_for(library, brick.part_id) \
+				if brick != null else null
+			near[other] = Exact.Item.new(theirs, brick.transform) if theirs != null else null
+		if near[other] != null and _may_sink(other, near[other], holes):
+			most = maxf(most, Exact.sunk_under(near[other], item, holes))
+	return most
+
+
+## A part on the model's studs that point up, by the line each is on: id ->
+## [its shape, where it stands, {Vector2i(the line's z, x to the LDU): the
+## heights of their feet}], kept for as long as it stands there with that
+## shape, from one drag to the next. (Not [method _studs_up], buildfeel's:
+## each part's studs by where they stand across the ground, for the aim's
+## pull onto them.)
+var _stud_lines: Dictionary = {}
+## Parts kept in [member _stud_lines] past which it starts again.
+const STUD_LINES_MOST := 20000
+
+
+## Whether a stud of [param other] (its Item [param item]) points up on the
+## line of one of [param holes], or one an LDU either side, with its foot
+## from under the hole to a SUNK_REACH over it, a quarter LDU to spare: the
+## only studs Exact.sunk_under can find a hole past the foot of. Where none
+## is, it finds none, and is not asked.
+func _may_sink(other: int, item: Exact.Item, holes: Array) -> bool:
+	var kept: Variant = _stud_lines.get(other)
+	var lines: Variant = null
+	if kept != null and is_same((kept as Array)[0], item.shape) and (kept as Array)[1] == item.at:
+		lines = (kept as Array)[2]
+	if lines == null:
+		if _stud_lines.size() >= STUD_LINES_MOST:
+			_stud_lines.clear()
+		var made: Dictionary = {}
+		for k: int in item.shape.kind.size():
+			if item.shape.kind[k] != Exact.STUD:
+				continue
+			var stud: Array = item.connector(k)
+			var key: Variant = Exact._line_key(stud[1], stud[2])
+			if key == null or (key as Vector4i).x != 1 or (key as Vector4i).y != 1:
+				continue
+			var line := Vector2i((key as Vector4i).z, (key as Vector4i).w)
+			if not made.has(line):
+				made[line] = []
+			(made[line] as Array).append((stud[1] as Vector3).y)
+		_stud_lines[other] = [item.shape, item.at, made]
+		lines = made
+	if (lines as Dictionary).is_empty():
+		return false
+	for hole: Array in holes:
+		var key: Vector4i = Exact._line_key(hole[1], hole[2])
+		var y: float = (hole[1] as Vector3).y
+		for dz: int in [-1, 0, 1]:
+			for dx: int in [-1, 0, 1]:
+				var feet: Variant = (lines as Dictionary).get(Vector2i(key.z + dz, key.w + dx))
+				if feet == null:
+					continue
+				for foot: float in (feet as Array):
+					if foot > y - 0.25 and foot < y + Exact.SUNK_REACH + 0.25:
+						return true
+	return false
+
+
 ## [param at], worked out against the lattice, put in the frame of the part
 ## it was aimed at when that part stands square but off the lattice: on its
 ## studs, under it, against its side, exactly as on a part on the lattice,
@@ -4941,6 +5287,9 @@ func _preview_sticker(part: Lbm.PartMesh, origin: Vector3, direction: Vector3) -
 
 
 func _show_ghost(part: Lbm.PartMesh) -> void:
+	# Drawn afresh, not eased, where it was not showing (or showed only to
+	# warm its shader) or showed another part.
+	var fresh: bool = _ghost_warming or not _ghost.visible or _ghost.mesh != part.surfaces[0]
 	_ghost_warming = false
 	# Red where a section out goes back to, however it was aimed there: on
 	# studs, a joint, a grip, a track's end, a sticker's face
@@ -4949,12 +5298,137 @@ func _show_ghost(part: Lbm.PartMesh) -> void:
 	if _ghost_valid and _in_a_home(part, _ghost_transform, true):
 		_ghost_valid = false
 	_ghost.mesh = part.surfaces[0]
-	_ghost.transform = _ghost_transform
 	_ghost.visible = true
+	feel.ease_ghost(_ghost_transform, fresh)
 	var tint: Color = library.color(held_color).shown
 	_ghost_material.set_shader_parameter("tint", tint)
 	_ghost_material.set_shader_parameter("valid", _ghost_valid)
+	_feel_target(part)
 	preview_changed.emit(held_part, _ghost_valid)
+
+
+## What the ghost shows of where it goes (BuildFeel): the studs it goes on
+## lit, or the joint; where it cannot go, the part in its way outlined.
+## Worked out again only when the ghost, the part or the model moved.
+func _feel_target(part: Lbm.PartMesh) -> void:
+	if _ghost_valid:
+		feel.outline(0)
+		var key: Array = [held_part, _ghost_transform, world.revision if world != null else 0,
+			_joint_site != null]
+		if key != feel._lit_key:
+			feel.light(_seats_lit(part), key)
+		return
+	feel.light([])
+	var blocker: int = _in_the_way(part)
+	var brick: BrickWorld.Brick = world.get_brick(blocker) if blocker != 0 and world != null else null
+	var mesh: Lbm.PartMesh = library.mesh_for(brick.part_id) if brick != null else null
+	if mesh == null or mesh.surfaces.is_empty():
+		feel.outline(0)
+	else:
+		feel.outline(blocker, mesh.surfaces[0], world.drawn_at(brick))
+
+
+## The part in the ghost's way where it is refused: the one the check found
+## ([member room_blocker]) where it stands where the ghost does, or else the
+## first part, not the floor, whose cover the ghost's meets; 0 for none
+## (below the ground, a section's place out of sight).
+func _in_the_way(part: Lbm.PartMesh) -> int:
+	if lattice == null:
+		return 0
+	var met: PackedInt64Array = _not_scenery(lattice.blockers_boxes(boxes_for(part, _ghost_transform),
+		_hand_part()))
+	if room_blocker != 0 and (met.has(room_blocker) or world.get_brick(room_blocker) != null \
+			and met.is_empty()):
+		return room_blocker
+	return met[0] if not met.is_empty() else 0
+
+
+## The studs, or the joint, the ghost goes on, [place, the way out of the
+## face] each, for BuildFeel to light: on a joint, its mouth on the ghost's
+## side; on studs, each of the ghost's seats (_takes_studs) with a stud of a
+## part down standing in it. None for a ghost that stands on nothing.
+func _seats_lit(part: Lbm.PartMesh) -> Array:
+	var out: Array = []
+	if _joint_site != null:
+		var site: JointSnap.End = _joint_site
+		var at: Vector3 = site.middle()
+		var way: Vector3 = site.axis.normalized()
+		if site.is_hole():
+			var near: Vector3 = (_ghost_transform * part.bounds.get_center())
+			way = way if (near - site.at).dot(way) >= 0.0 else -way
+			at = site.at + way * site.reach
+		out.append([at, way])
+		return out
+	if lattice == null or world == null or not held_figure.is_empty():
+		return out
+	var seats: Array = _takes_studs(held_part, part)
+	var up: Vector3 = _ghost_transform.basis.y.normalized()
+	var height: float = float(seats[2])
+	for socket: Vector2 in seats[0] as PackedVector2Array:
+		var foot: Vector3 = _ghost_transform * Vector3(socket.x, height, socket.y)
+		var lo: Vector3 = (foot - Vector3.ONE * 6.0) / BrickLattice.CELL
+		var hi: Vector3 = (foot + Vector3.ONE * 6.0) / BrickLattice.CELL
+		var key: Vector2i = _stud_key(foot)
+		var found: bool = false
+		for other: int in lattice.near_bounds(PackedInt32Array([floori(lo.x), floori(lo.y),
+				floori(lo.z), ceili(hi.x), ceili(hi.y), ceili(hi.z)])):
+			var studs: Dictionary = _studs_up(other)
+			for dx: int in [-1, 0, 1]:
+				for dz: int in [-1, 0, 1]:
+					for stud: Array in studs.get(key + Vector2i(dx, dz), []):
+						var off: Vector3 = (stud[0] as Vector3) - foot
+						var along: float = off.dot(up)
+						if not found and (stud[1] as Vector3).dot(up) > 0.9 and along > -1.5 \
+								and along < 5.0 and (off - up * along).length() < 2.0:
+							out.append([foot, up])
+							found = true
+			if found:
+				break
+	return out
+
+
+## [param brick]'s studs in the world, [foot, the way it points] each, by
+## where they stand across the ground ([method _stud_key]): kept while it
+## stands where it stood, so the floor's 1,024 are placed once, not at every
+## aim over it, and an aim reads only those near each of its seats.
+func _studs_up(brick: int) -> Dictionary:
+	var placed: BrickWorld.Brick = world.get_brick(brick)
+	var mesh: Lbm.PartMesh = library.mesh_for(placed.part_id) if placed != null else null
+	if mesh == null:
+		return {}
+	var kept: Variant = _studs_kept.get(brick)
+	if kept != null and kept[0] == mesh and (kept[1] as Transform3D) == placed.transform:
+		return kept[2]
+	var out: Dictionary = {}  ## [method _stud_key] -> [[foot, way], ...]
+	for connector: Lbm.Connector in mesh.connectors:
+		if connector.kind == "stud" and connector.gender == "male":
+			var foot: Vector3 = placed.transform * connector.position
+			var key: Vector2i = _stud_key(foot)
+			if not out.has(key):
+				out[key] = []
+			(out[key] as Array).append([foot, placed.transform.basis * connector.axis.normalized()])
+	if _studs_kept.size() > 256:
+		_studs_kept.clear()
+	_studs_kept[brick] = [mesh, placed.transform, out]
+	return out
+
+
+var _studs_kept: Dictionary = {}
+
+
+## Where a stud is kept by ([method _studs_up]): its place across the
+## ground, by half studs.
+static func _stud_key(at: Vector3) -> Vector2i:
+	return Vector2i(roundi(at.x / 10.0), roundi(at.z / 10.0))
+
+
+## The part just put down at [param brick] settling onto its studs, with the
+## click Settings asks for (BuildFeel.settle): the person's own placing only.
+func settle(brick: int) -> void:
+	if not acting.is_empty() or feel == null:
+		return
+	feel.world = world
+	feel.settle(brick)
 
 
 # -- by the joint it was picked up by (grabseat) --------------------------------
@@ -6055,6 +6529,7 @@ func refuse(why: String) -> int:
 	empty_hand()
 	refusal = {"refused": true, "why": why, "held": held, "words": refusal_words(why, held)}
 	place_refused.emit(refusal)
+	_feel(FeelEvents.REFUSE, {"why": why})
 	return 0
 
 
@@ -7190,6 +7665,8 @@ static func _cover_boxes(part: Lbm.PartMesh) -> Array[AABB]:
 ## Turn the part in hand: a quarter about its own up, or, on a joint, a
 ## step about the joint's axis (JointSnap.step_of).
 func rotate_held(quarter_turns: int) -> void:
+	# A notch of the turn, felt (FeelEvents), whatever it turns.
+	_feel(FeelEvents.STEP, {"turn": quarter_turns})
 	# One part dragged on by the joint it was picked up by turns about that
 	# joint, as one in hand does (seat_carried).
 	if is_carrying() and not carrying.is_posed():
@@ -7217,6 +7694,7 @@ func rotate_held(quarter_turns: int) -> void:
 ## or hole by the one it was picked up by, it lets go of that one: the part
 ## goes on as one from the bin does, by its foot.
 func tip_held(steps: int = 1) -> void:
+	_feel(FeelEvents.STEP, {"tip": steps})
 	if _grip_on:
 		_grip_on = false
 		if is_carrying():
@@ -7300,6 +7778,9 @@ func warm_ghost(mesh: Mesh, at: Vector3) -> void:
 	_ghost.mesh = mesh
 	_ghost.transform = Transform3D(Basis().scaled(Vector3.ONE * 0.001), at)
 	_ghost.visible = true
+	# And the lit studs' and the line's, which a browser would otherwise make
+	# as the first part in hand first meets a stud.
+	feel.warm(mesh, at)
 	await RenderingServer.frame_post_draw
 	if _ghost_warming:
 		_ghost_warming = false
@@ -7317,6 +7798,7 @@ func hide_preview() -> void:
 	_ghost.visible = false
 	_ghost_valid = false
 	_joint_site = null
+	feel.put_away()
 	_hide_figure_ghosts()
 	if carrying != null:
 		carrying.hide_ghost()
@@ -7628,6 +8110,17 @@ func _take_into_hand(ids: Array) -> void:
 	_hand_depth = _history.size()
 	if unpicked:
 		selection_changed.emit(selection.size())
+	# Every lift comes here: a part, a figure, a selection (FeelEvents).
+	if not _hand.is_empty():
+		var first: BrickWorld.Brick = world.get_brick(int(_hand.keys()[0]))
+		_feel(FeelEvents.LIFT, {"brick": first.id, "part": first.part_id, "colour": first.color_code})
+
+
+## [param event] said for the person's hand (FeelEvents): the app's Builder
+## alone, never a check's off the tree.
+func _feel(event: StringName, detail: Dictionary = {}) -> void:
+	if is_inside_tree():
+		FeelEvents.fire(event, detail)
 
 
 ## Every part in hand back where it stood, as it was: nothing in the model

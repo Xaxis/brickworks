@@ -45,7 +45,7 @@ const label = args.label || "";
 mkdirSync(out, { recursive: true });
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-// Each menu's rows in the order drawn (src/ui/shell.gd MENUS: separators
+// Each menu's rows in the order drawn (src/core/commands.gd MENUS: separators
 // left out, the submenus' rows by their words), and the submenus to try.
 // File, Edit and View hold the same rows on the desktop and in a browser.
 const MENUS = {
@@ -56,7 +56,7 @@ const MENUS = {
     "select_all", "select_none", "Select by", "Show and hide", "lock", "unlock", "paint", "replace",
     "find_replace", "finish_surfaces", "mirror"],
   View: ["Viewpoint", "mode_orbit", "mode_pan", "mode_zoom", "fit", "fit_model", "fit_selection",
-    "ortho", "grid", "Floor", "Edges and studs", "cut", "Cut away by", "xray", "stress", "stud_map",
+    "ortho", "grid", "Floor", "Edges and studs", "cut", "Cut away by", "xray", "stress", "weak_joints", "stud_map",
     "joint_marks", "Panels", "split_view", "full_screen"],
 };
 const SUBMENUS = [["File", "Open recent"], ["File", "Import"], ["File", "Compare"], ["File", "Export"],
@@ -198,7 +198,11 @@ await lab.evaluate(() => {
   // The rows of words in a panel, each with whether it may be pressed (its
   // words in the menu's own colour, look.gd ROW_WORDS, not GREYED), and the
   // lit row: the lines filled with ROW_LIT, the look's lit row.
-  const rowsOf = (b, box) => {
+  // [floor]: the menu's own brightest word, for a submenu whose rows may all
+  // be greyed (History with nothing to go back to, Show and hide with nothing
+  // selected): judged only against itself, a lone grey row was its own
+  // brightest, "enabled", and waited for to be lit (launchfix, rel-m385).
+  const rowsOf = (b, box, floor = 0) => {
     const rows = [];
     let start = -1; let most = 0;
     for (let y = box.y; y <= box.y + box.h; y++) {
@@ -217,7 +221,7 @@ await lab.evaluate(() => {
     // limit (225) called every row of Import greyed, its words drawn at a
     // half pixel, and the "third row" its first, level with Import, so its
     // slant was no slant (menufix2).
-    const brightest = rows.reduce((top, row) => Math.max(top, row.most), 0);
+    const brightest = rows.reduce((top, row) => Math.max(top, row.most), floor);
     for (const row of rows) row.enabled = row.most >= brightest - 20;
     let ly0 = -1; let ly1 = -1;
     for (let y = box.y; y <= box.y + box.h; y++) {
@@ -256,12 +260,12 @@ await lab.evaluate(() => {
     },
     // The submenu: the panel the picture with it has, right of the menu,
     // that the menu's own picture has not; its rows and its lit row.
-    async submenu(base, now, menuBox) {
+    async submenu(base, now, menuBox, floor = 0) {
       const a = await decode(base, "image/png");
       const b = await decode(now, "image/png");
       const box = panel(a, b, { x: menuBox.x + menuBox.w + 1, y: 40, w: 460, h: 760 });
       if (box.w === undefined || box.w < 60 || box.h < 14) return { open: false, count: box.count };
-      return { open: true, box, ...rowsOf(b, box) };
+      return { open: true, box, ...rowsOf(b, box, floor) };
     },
     // The first screencast frame in which the submenu's place is drawn as
     // it ends up (the last frame), when the frame before the pointer came to
@@ -356,6 +360,10 @@ if (check("the app comes up", await until(page, async () => Boolean((await contr
         (found.rows || []).length === MENUS[title].length);
       geometry[title] = { ...found, open };
     } else {
+      // From every menu shut: the titles open on the pointer while a menu is
+      // up (switch_on_hover), so with one left open the move opened this one
+      // and the click shut it again (Open recent, rel-m385).
+      await shut();
       await page.mouse.move(button.x, button.y);
       await page.mouse.click(button.x, button.y);
       await page.waitForTimeout(800);
@@ -363,6 +371,9 @@ if (check("the app comes up", await until(page, async () => Boolean((await contr
     }
     return { button, ...geometry[title] };
   };
+  // The brightest words of [menu]'s own rows: the floor its submenus' rows
+  // are judged greyed against (rowsOf).
+  const menuFloor = (menu) => (menu.rows || []).reduce((top, row) => Math.max(top, row.most), 0);
   // Rest the pointer on a row (moved there from the menu's title, as a
   // person's hand comes down the menu) and time the submenu from then.
   const rest = async (title, row, menu) => {
@@ -380,7 +391,7 @@ if (check("the app comes up", await until(page, async () => Boolean((await contr
     const frames = keeping;
     keeping = null;
     const now = await shot();
-    const sub = await lab.evaluate(([a, b, box]) => window.lab.submenu(a, b, box), [menu.open, now, menu.box]);
+    const sub = await lab.evaluate(([a, b, box, f]) => window.lab.submenu(a, b, box, f), [menu.open, now, menu.box, menuFloor(menu)]);
     let drawnMs = -1;
     if (sub.open && before && frames.length) {
       const place = { x: sub.box.x + 2, y: sub.box.y + 2, w: Math.min(160, sub.box.w - 4), h: Math.min(60, sub.box.h - 4) };
@@ -401,7 +412,7 @@ if (check("the app comes up", await until(page, async () => Boolean((await contr
     const result = { menu: title, row };
     results.push(result);
     let menu = await openMenu(title);
-    if (!menu.rows || menu.rows.length !== MENUS[title].length) continue;
+    if (!menu.rows || menu.rows.length !== MENUS[title].length) { await shut(); continue; }
     // Straight: across the row into the submenu, then down to its third row.
     let rested = await rest(title, row, menu);
     result.drawnMs = rested.drawnMs;
@@ -432,7 +443,7 @@ if (check("the app comes up", await until(page, async () => Boolean((await contr
     await page.waitForTimeout(1500);
     await caughtUp(page);
     let now = await shot();
-    let after = await lab.evaluate(([a, b, box]) => window.lab.submenu(a, b, box), [menu.open, now, menu.box]);
+    let after = await lab.evaluate(([a, b, box, f]) => window.lab.submenu(a, b, box, f), [menu.open, now, menu.box, menuFloor(menu)]);
     writeFileSync(`${out}/${title}_${row.replace(/ /g, "_")}_straight.png`, Buffer.from(now, "base64"));
     const litThird = (found) => {
       console.log(`        (pointer at ${Math.round(target.x)}, ${Math.round(target.y)}; submenu `
@@ -472,7 +483,7 @@ if (check("the app comes up", await until(page, async () => Boolean((await contr
       await page.waitForTimeout(1500);
       await caughtUp(page);
       now = await shot();
-      after = await lab.evaluate(([a, b, box]) => window.lab.submenu(a, b, box), [menu.open, now, menu.box]);
+      after = await lab.evaluate(([a, b, box, f]) => window.lab.submenu(a, b, box, f), [menu.open, now, menu.box, menuFloor(menu)]);
       writeFileSync(`${out}/${title}_${row.replace(/ /g, "_")}_slant.png`, Buffer.from(now, "base64"));
     }
     result.slant = check(`${row}: stays open as the pointer goes on a slant to its third row, which is lit`,

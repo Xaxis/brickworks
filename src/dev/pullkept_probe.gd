@@ -1126,7 +1126,7 @@ func _select_only(ids: Array) -> void:
 ## first comes up frames after the press (keep_text_probe._name_it, rel-m372).
 func _name_it(name: String) -> String:
 	var verbs: Node = _shell.verbs
-	var dialog: ConfirmationDialog = verbs.get("_naming") if verbs != null else null
+	var dialog: BwDialog = verbs.get("_naming") if verbs != null else null
 	for _n: int in 240:
 		dialog = verbs.get("_naming") if verbs != null else null
 		if dialog != null and dialog.visible:
@@ -1136,8 +1136,7 @@ func _name_it(name: String) -> String:
 	if field == null or dialog == null or not dialog.visible:
 		return "no naming dialog"
 	field.text = name
-	dialog.hide()
-	dialog.confirmed.emit()
+	dialog.primary_button().pressed.emit()
 	_shell.assemblies.leave_to("")
 	return "named %s" % name
 

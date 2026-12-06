@@ -453,7 +453,11 @@ they have. A Claude connector belongs to the account that switched it on.
   dark, no word of Claude, Allow landing at chatgpt.com (stood in). Passed
   locally against `relay_server.mjs` 2026-10-29.
 - `share panel` (`src/ui/share_panel.gd`, File › Share… and Share on the
-  toolbar, `tool_share`; since 2026-10-12): publishes the open model as the
+  toolbar, `tool_share`; since 2026-10-12; a BwDialog since 12-06, a sheet on
+  a phone, through BwPanel: the model's picture at its top, its form on
+  BwField, one primary (Publish; Sign in while nobody is), closed by its ×
+  (`share_done`) and Escape, its first open drawn within 300 ms by
+  `panels_probe`): publishes the open model as the
   signed-in account (`POST /api/share`, [web](web.md)) — its LDraw
   (`ModelStore.to_text`, made parts and prints inside), the name, the name to
   credit only when Show who made it is ticked (offered from the address before
@@ -1433,7 +1437,13 @@ type a minted code (`mintCode`) and so still drive the real `/auth/v1/verify`.
   answers): `GET /api/people?op=challenge_rules` (`api/_challenges.js
   challengeRules`, the set's lots as kept by `challenge_set_lots`,
   `supabase/challenge_studio.sql`) read at the edge by
-  `ChallengeRules.rules_in`. One line in the notices strip, its name, days
+  `ChallengeRules.rules_in`. Said once per challenge as a note that fades
+  (BwToast, its name, days left and rules kept; kept as told in the line's
+  `where` file, section `told`), its Rules (Brief for a quick build) a press
+  away (`reveal()`), never a line standing over the model at every start
+  (the lead, 12-06); a probe of the line sets `Main.challenge_line_stands`
+  (`ChallengeLine.stands`), and `challenge_line_probe`'s step 7 checks the
+  note. Revealed, one line in the notices strip, its name, days
   left and "N of M rules kept"; pressed, each rule ticked (`rows`: ok, no,
   unknown) with what to change, Test it (the four tests,
   `SharedPages.attach_tested`), Publish to enter, See the challenge; x

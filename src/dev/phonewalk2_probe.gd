@@ -114,13 +114,16 @@ func _save(label: String, keys_css: float, scale: float) -> void:
 	_main.call("use_controls", &"full")
 	await _frames(20)
 	var bar: ModelBar = _main.get("_bar") as ModelBar
-	var dialog: ConfirmationDialog = bar.get("_ask_name") as ConfirmationDialog
-	var field: LineEdit = bar.get("_ask_name_field") as LineEdit
+	# Save's name question (NameQuestion): a BwSheet at a phone's width.
 	bar.call("ask_name")
 	await _frames(20)
-	if not _ok(dialog.visible and field.has_focus() and _touch.typing() == field,
+	var question: NameQuestion = bar.get("_ask_name")
+	var dialog: BwDialog = question.dialog if question != null else null
+	var field: LineEdit = question.field.text_box() if dialog != null else null
+	if not _ok(dialog != null and field.has_focus() and _touch.typing() == field,
 			"%s: Save on an unnamed model asks its name, its field typed in" % label):
-		dialog.hide()
+		if dialog != null:
+			dialog.close(BwDialog.Result.DISMISSED)
 		await _frames(10)
 		return
 	var titled: Rect2 = _whole(dialog)
@@ -134,11 +137,11 @@ func _save(label: String, keys_css: float, scale: float) -> void:
 	_ok(absf(room.end.y - top) <= 1.0,
 		"%s: the room above a %d px keyboard ends where it starts (%.0f; the keyboard's top %.0f)"
 		% [label, roundi(keys_css), room.end.y, top])
-	var parts: Array = [["the field", _in_window(field, dialog)],
-		["Save", _in_window(dialog.get_ok_button(), dialog)],
-		["Cancel", _in_window(dialog.get_cancel_button(), dialog)]]
+	var parts: Array = [["the field", field.get_global_rect()],
+		["Save", dialog.primary_button().get_global_rect()],
+		["Cancel", dialog.secondary_button().get_global_rect()]]
 	var whole: Rect2 = _whole(dialog)
-	parts.append(["its title" if not dialog.borderless else "its body (its title given up)", whole])
+	parts.append(["its title", whole])
 	var wrong: Array[String] = []
 	for part: Array in parts:
 		var rect: Rect2 = part[1]
@@ -147,15 +150,8 @@ func _save(label: String, keys_css: float, scale: float) -> void:
 			wrong.append("%s %s" % [part[0], _said(rect)])
 	_ok(wrong.is_empty(), "%s: the field, Save, Cancel and the dialog's top on the screen and above the keyboard (its top %.0f, the keyboard's %.0f%s)"
 		% [label, whole.position.y, top, "; " + ", ".join(wrong) if not wrong.is_empty() else ""])
-	var words: Label = bar.get("_ask_name_words") as Label
-	print("MEASURE|%s|save_top|%.1f|bare|%s|words|%s" % [label, whole.position.y, str(dialog.borderless),
-		"shown" if words.visible else "put away"])
-	# The question put away, the empty field says it as its hint.
-	if not words.visible:
-		_ok(field.placeholder_text == words.text,
-			"%s: the question put away, the empty field's hint says it (\"%s\")" % [label, field.placeholder_text])
-		await _picture("save_hint_" + label)
-	# Its title given up or not, the field keeps the keyboard and takes a
+	print("MEASURE|%s|save_top|%.1f|sheet|%s" % [label, whole.position.y, str(dialog is BwSheet)])
+	# The field keeps the keyboard and takes a
 	# letter: on the web a field that lost focus took the keyboard down with it.
 	var key := InputEventKey.new()
 	key.keycode = KEY_W
@@ -171,16 +167,15 @@ func _save(label: String, keys_css: float, scale: float) -> void:
 		% [label, "focused" if field.has_focus() else "not focused", field.text])
 	await _picture("save_keyboard_" + label)
 	field.text = ""
-	# The keyboard gone: its title back, the dialog on the screen's foot.
+	# The keyboard gone: the sheet on the screen's foot, where it was.
 	_touch.keyboard_is(0.0)
 	await _frames(20)
 	var back: Rect2 = _whole(dialog)
-	_ok(not dialog.borderless and words.visible and field.placeholder_text.is_empty() \
-			and back.position.y >= -0.5 and absf(back.end.y - titled.end.y) <= 1.0,
-		"%s: the keyboard gone, Save's title and its question back, the field's hint empty again, and the dialog where it was (%s, was %s)"
+	_ok(back.position.y >= -0.5 and absf(back.end.y - titled.end.y) <= 1.0,
+		"%s: the keyboard gone, the question where it was (%s, was %s)"
 		% [label, _said(back), _said(titled)])
 	field.release_focus()
-	dialog.hide()
+	dialog.close(BwDialog.Result.DISMISSED)
 	await _frames(15)
 
 
@@ -212,18 +207,15 @@ func _notice(label: String) -> void:
 	await _frames(20)
 
 
-## [param control]'s rect in the window, [param dialog] placed in it.
-func _in_window(control: Control, dialog: Window) -> Rect2:
-	var rect: Rect2 = control.get_global_rect()
-	rect.position += Vector2(dialog.position)
-	return rect
-
-
-## All of [param dialog] in the window, its title bar too while it has one.
-func _whole(dialog: Window) -> Rect2:
-	var frame: Array[float] = TouchSizing.frame_of(dialog)
-	return Rect2(Vector2(dialog.position) - Vector2(frame[0], frame[1]),
-		Vector2(dialog.size) + Vector2(frame[0] + frame[2], frame[1] + frame[3]))
+## All of [param dialog] in the window: a stock window with its title bar
+## while it has one, a BwDialog's (BwSheet's) face.
+func _whole(dialog: Node) -> Rect2:
+	if dialog is BwDialog:
+		return (dialog.get_node(^"%Panel") as Control).get_global_rect()
+	var window: Window = dialog as Window
+	var frame: Array[float] = TouchSizing.frame_of(window)
+	return Rect2(Vector2(window.position) - Vector2(frame[0], frame[1]),
+		Vector2(window.size) + Vector2(frame[0] + frame[2], frame[1] + frame[3]))
 
 
 ## The window at [param size], at Interface size [param scale], laid out as

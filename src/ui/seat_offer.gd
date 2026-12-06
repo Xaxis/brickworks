@@ -7,107 +7,67 @@
 ## why or what to do. A command-line tool fixed the files; nobody opening
 ## a model in the app would know it existed.
 ##
-## So the app says what it found and offers one thing to do about it, in
-## a strip over the top of the model: seat them, or leave them. Seating
-## is one step to undo, like any other edit.
+## So the app says what it found and asks one thing about it, as the design
+## system asks (BwDialog; a BwSheet on a phone), once no other question is
+## up: seat them, or leave them. Seating is one step to undo, like any
+## other edit. It was a strip over the model in a blue of its own.
 class_name SeatOffer
-extends PanelContainer
+extends Node
 
 var builder: Builder
 var world: BrickWorld
 var scenery: Dictionary = {}
 var say: Callable = func(_line: String) -> void: pass
 var edited: Callable = func() -> void: pass
+## Off where nothing may change the model (the shared model's viewer).
+var asks: bool = true
 
 var _moves: Dictionary = {}
-var _words: Label
-var _seat: Button
-var _leave: Button
+var _words: String = ""
+var _dialog: BwDialog
 
 
-func _ready() -> void:
-	# Its folded line's words in Simple on a phone (SimpleLayer.NOTICE_TITLE).
-	set_meta(&"notice_title", "Loose parts")
-	visible = false
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.12, 0.14, 0.18, 0.96)
-	backing.border_color = Color(0.56, 0.74, 1.0, 0.55)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(8)
-	backing.content_margin_left = 14
-	backing.content_margin_right = 10
-	backing.content_margin_top = 8
-	backing.content_margin_bottom = 8
-	add_theme_stylebox_override("panel", backing)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	add_child(row)
-
-	_words = Label.new()
-	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_words.custom_minimum_size = Vector2(240, 0)
-	_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_words.add_theme_font_size_override("font_size", 13)
-	_words.add_theme_color_override("font_color", Color(0.9, 0.92, 0.96))
-	row.add_child(_words)
-
-	_seat = _button("Seat them on their studs", true)
-	Keymap.tell(_seat, "Move each of them the fraction of a stud back onto its studs.\n"
-		+ "One step: {undo|puts them back}.")
-	_seat.pressed.connect(seat)
-	row.add_child(_seat)
-	_leave = _button("Leave them", false)
-	_leave.tooltip_text = "Keep the model exactly as it was saved"
-	_leave.pressed.connect(dismiss)
-	row.add_child(_leave)
-
-
-func _button(words: String, main: bool) -> Button:
-	var button := Button.new()
-	button.text = words
-	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_font_size_override("font_size", 13)
-	for state: String in ["normal", "hover", "pressed"]:
-		var face := StyleBoxFlat.new()
-		var base: Color = Color(0.29, 0.5, 0.92) if main else Color(1, 1, 1, 0.08)
-		face.bg_color = base.lightened(0.12) if state == "hover" else (
-			base.darkened(0.12) if state == "pressed" else base)
-		face.set_corner_radius_all(6)
-		face.content_margin_left = 12
-		face.content_margin_right = 12
-		face.content_margin_top = 6
-		face.content_margin_bottom = 6
-		button.add_theme_stylebox_override(state, face)
-	button.add_theme_color_override("font_color", Color.WHITE)
-	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	return button
-
-
-## Look at the model just opened, and offer to seat it if it needs it.
-## Returns how many parts are off their studs.
+## Look at the model on the baseplate: how many parts sit off their studs,
+## asked about at once if any do (0 if none).
 func check() -> int:
-	_moves = Seating.misplaced(world, builder, scenery)
+	_moves = Seating.misplaced(world, builder, scenery) if asks else {}
 	if _moves.is_empty():
-		visible = false
+		_close()
 		return 0
 	var count: int = _moves.size()
-	_words.text = ("%s in this model %s a fraction of a stud off %s studs, "
+	_words = ("%s in this model %s a fraction of a stud off %s studs, "
 		+ "as models saved before 10 October 2026 can.") % [
 		"One part" if count == 1 else "%d parts" % count,
 		"sits" if count == 1 else "sit", "its" if count == 1 else "their"]
-	visible = true
+	if _dialog == null:
+		_ask()
 	return count
 
 
-## Seat every part that needs it, as one step.
+## The question, once no other is up (one surface at a time).
+func _ask() -> void:
+	while is_inside_tree() and not _moves.is_empty() and BwDialog.newest() != null:
+		await get_tree().process_frame
+	if not is_inside_tree() or _moves.is_empty():
+		return
+	_dialog = BwDialog.create(self, tr("Loose parts"), _words, tr("Seat them on their studs"), tr("Leave them"))
+	Keymap.tell(_dialog.primary_button(), "Move each of them the fraction of a stud back onto its studs.\n"
+		+ "One step: {undo|puts them back}.")
+	_dialog.secondary_button().tooltip_text = tr("Keep the model exactly as it was saved")
+	var answer: BwDialog.Result = await _dialog.ask()
+	_dialog = null
+	if _moves.is_empty():
+		return
+	if answer == BwDialog.Result.PRIMARY:
+		seat()
+	else:
+		dismiss()
+
+
 func seat() -> int:
 	var moved: int = builder.move_bricks(_moves)
 	_moves = {}
-	visible = false
+	_close()
 	if moved > 0:
 		edited.call()
 		say.call(Keymap.filled("seated %d %s on %s studs — {undo|takes it back}") % [moved,
@@ -117,8 +77,22 @@ func seat() -> int:
 
 func dismiss() -> void:
 	_moves = {}
-	visible = false
+	_close()
+
+
+## Whether it is asking (its question up or about to be).
+func showing() -> bool:
+	return not _moves.is_empty()
+
+
+func _close() -> void:
+	if _dialog != null:
+		var up: BwDialog = _dialog
+		_dialog = null
+		up.close(BwDialog.Result.DISMISSED)
 
 
 func controls_by_name() -> Dictionary:
-	return {"seat_parts": _seat, "leave_parts": _leave} if visible else {}
+	if _dialog == null:
+		return {}
+	return {"seat_parts": _dialog.primary_button(), "leave_parts": _dialog.secondary_button()}

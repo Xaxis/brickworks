@@ -109,6 +109,15 @@ var _colour_find: LineEdit
 ## The colour Enter would take there, or -1 (brickworksState.colour_first).
 var _found_first: int = -1
 var _colour_note: Label
+## No note under the palette (the studio's frame, 12-06: no prose in the
+## column; its tooltip still says it).
+var wordless: bool = false:
+	set(value):
+		wordless = value
+		if _colour_note != null:
+			_colour_note.visible = not value
+## How many colours the palette has in all ("All 320"), once it is drawn.
+var colour_total: int = 0
 ## Only the parts made in the colour in hand, on the colour panel.
 var _only_made: CheckBox
 ## Printed and stickered parts shown (on), or plain parts only.
@@ -1405,6 +1414,7 @@ func _build_swatches() -> void:
 				_palette.add_child(line)
 			_palette.add_child(_flow_of(rest))
 
+	colour_total = total
 	_all_colours.text = "Current only" if everything else "All %d" % total
 	if library.recent_since > 0:
 		_all_colours.tooltip_text = (
@@ -2061,7 +2071,7 @@ func controls_by_name() -> Dictionary:
 	# Its question before the first photo, and the Techniques tab and its
 	# rows by name (tools/web/bin_flow.mjs).
 	if _telling != null:
-		named["photo choose"] = _telling.get_ok_button()
+		named["photo choose"] = _telling.primary_button()
 	for child: Node in _category_row.get_children():
 		if str(child.get_meta("category", "")) == TECHNIQUES:
 			named["techniques"] = child
@@ -5643,7 +5653,8 @@ const PHOTO := "res://assets/ui/tools/photo.svg"
 var _photo_button: Button
 var _picker: PickImage
 var _brickognize: Brickognize
-var _telling: ConfirmationDialog
+## Its question before the first photo (BwDialog), while it is up.
+var _telling: BwDialog
 ## The parts of a set, or of several, the bin is built from (SetBin), or
 ## null for the whole library. Chosen by [method build_from]; kept with the
 ## model ([member ModelStore.bin_sets]) and followed when another is opened.
@@ -6320,18 +6331,21 @@ func _ask_photo() -> void:
 		# real click is still being handled (PickImage).
 		_picker.ask()
 		return
-	if _telling == null:
-		_telling = ConfirmationDialog.new()
-		_telling.title = "Find a part from a photo"
-		# The words Build mode's "Where does this go?" says too (partstep).
-		_telling.dialog_text = Brickognize.TERMS
-		_telling.dialog_autowrap = true
-		_telling.ok_button_text = "Choose a photo"
-		_telling.confirmed.connect(func() -> void:
-			ShellPrefs.put("photo_told", true)
-			_picker.ask())
-		add_child(_telling)
-	_telling.popup_centered(Vector2i(roundi(_z(420)), 0))
+	if _telling != null:
+		return
+	# The words Build mode's "Where does this go?" says too (partstep). Its
+	# answer is the picker itself: what is sent is the photo chosen there.
+	_telling = BwDialog.create(self, "Find a part from a photo", Brickognize.TERMS,
+		"Choose a photo", "Cancel")
+	var asked: BwDialog = _telling
+	var said: BwDialog.Result = await asked.ask()
+	if _telling == asked:
+		_telling = null
+	if said == BwDialog.Result.PRIMARY:
+		ShellPrefs.put("photo_told", true)
+		# Still inside the press: the answer is given in the button's own
+		# pressed signal, so a browser opens its picker (PickImage).
+		_picker.ask()
 
 
 func _identify(photo: Image) -> void:
@@ -6424,12 +6438,10 @@ var _shelf_seen: int = -1
 var _shelf_looked: int = 0
 ## PartShelf.palettes_revision when the Palettes chip was last counted.
 var _chip_seen: int = -1
-## A sub-assembly's name asked for, and a palette's or an entry's going asked.
-var _name_asker: ConfirmationDialog
-var _name_field: LineEdit
-var _name_then: Callable
-var _asking: ConfirmationDialog
-var _asking_then: Callable
+## A sub-assembly's name asked for (NameQuestion), and a palette's or an
+## entry's going asked (BwDialog), while they are up.
+var _name_asker: NameQuestion
+var _asking: BwDialog
 ## A sub-assembly's parts read from its lines, by its entry's id.
 var _assembly_items: Dictionary = {}
 
@@ -6961,7 +6973,7 @@ func _on_add(id: int) -> void:
 					_say("kept the sub-assembly “%s”, %s, in “%s”" % [PartShelf.clean_name(given)
 						if not PartShelf.clean_name(given).is_empty() else "Sub-assembly",
 						Counted.of(held.size(), "part"), name])
-					_redraw_palettes())
+					_redraw_palettes(), palette_id)
 			return
 	_redraw_palettes()
 
@@ -7017,7 +7029,7 @@ func _on_more(id: int) -> void:
 			var entry_id: String = str(chosen["id"])
 			_ask_name("Rename the sub-assembly", "Rename", str(chosen["name"]), func(given: String) -> void:
 				PartShelf.rename_entry(palette_id, entry_id, given)
-				_redraw_palettes())
+				_redraw_palettes(), palette_id, entry_id)
 		MORE_DELETE:
 			_ask("Delete this palette?", "“%s” and the %s in it go. Models built with them keep their parts." % [
 				str(one["name"]), palette_counts(one)], "Delete", func() -> void:
@@ -7027,46 +7039,45 @@ func _on_more(id: int) -> void:
 					_redraw_palettes())
 
 
-## A name asked for, [param given] first, and [param then] given it.
-func _ask_name(title: String, ok: String, given: String, then: Callable) -> void:
-	if _name_asker == null:
-		_name_asker = ConfirmationDialog.new()
-		var box := VBoxContainer.new()
-		box.add_theme_constant_override("separation", 6)
-		var said := Label.new()
-		said.text = "Its name in the palette"
-		box.add_child(said)
-		_name_field = LineEdit.new()
-		_name_field.max_length = PartShelf.NAME_MOST
-		_name_field.accessibility_name = "The sub-assembly's name"
-		_name_field.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		_name_field.custom_minimum_size = Vector2(_z(260), least)
-		box.add_child(_name_field)
-		_name_asker.add_child(box)
-		_name_asker.register_text_enter(_name_field)
-		_name_asker.confirmed.connect(func() -> void: _name_then.call(_name_field.text))
-		add_child(_name_asker)
-	_name_asker.title = title
-	_name_asker.ok_button_text = ok
-	_name_then = then
-	_name_field.text = given
-	_name_asker.popup_centered(Vector2i(roundi(_z(320)), 0))
-	_name_field.grab_focus()
-	_name_field.select_all()
+## A sub-assembly's name in the palette [param palette_id] asked for, the
+## app's one name question (NameQuestion), [param given] first, and
+## [param then] given it. Another sub-assembly of that palette's name is
+## said taken as it is typed, the next free one offered; [param own_entry],
+## the entry being renamed, may keep its own.
+func _ask_name(title: String, ok: String, given: String, then: Callable, palette_id: String,
+		own_entry: String = "") -> void:
+	if _name_asker != null:
+		return
+	var asking := NameQuestion.new()
+	for entry: Dictionary in PartShelf.palette(palette_id).get("entries", []):
+		if entry.has("ldraw") and str(entry["id"]) != own_entry:
+			asking.names.append(str(entry["name"]))
+	asking.taken_words = "A sub-assembly in this palette is called “%s” already."
+	asking.refuse = func(name: String) -> String:
+		return (tr("A name is %d letters at most.") % PartShelf.NAME_MOST) \
+			if name.length() > PartShelf.NAME_MOST else ""
+	_name_asker = asking
+	var named: String = await asking.ask(self, title, "Its name in the palette", given, ok)
+	if _name_asker == asking:
+		_name_asker = null
+	if not named.is_empty():
+		then.call(named)
 
 
 ## A question with [param ok] to go ahead, and [param then] if it is chosen.
+## [param ok] cannot be taken back (Delete, Take out): in the danger role,
+## the keys on Cancel.
 func _ask(title: String, words: String, ok: String, then: Callable) -> void:
-	if _asking == null:
-		_asking = ConfirmationDialog.new()
-		_asking.dialog_autowrap = true
-		_asking.confirmed.connect(func() -> void: _asking_then.call())
-		add_child(_asking)
-	_asking.title = title
-	_asking.dialog_text = words
-	_asking.ok_button_text = ok
-	_asking_then = then
-	_asking.popup_centered(Vector2i(roundi(_z(380)), 0))
+	if _asking != null:
+		return
+	var asked: BwDialog = BwDialog.create(self, title, words, ok, "Cancel")
+	asked.danger = true
+	_asking = asked
+	var said: BwDialog.Result = await asked.ask()
+	if _asking == asked:
+		_asking = null
+	if said == BwDialog.Result.PRIMARY:
+		then.call()
 
 
 ## What was done, on the window's status bar.
@@ -7142,11 +7153,11 @@ func _palette_controls() -> Dictionary:
 			named["palette row " + str(child.get_meta("palette_name"))] = child
 		elif child.has_meta("assembly"):
 			named["sub-assembly " + str(child.get_meta("assembly"))] = child
-	if _name_asker != null:
-		named["name field"] = _name_field
-		named["name ok"] = _name_asker.get_ok_button()
+	if _name_asker != null and _name_asker.field != null:
+		named["name field"] = _name_asker.field.text_box()
+		named["name ok"] = _name_asker.dialog.primary_button()
 	if _asking != null:
-		named["ask ok"] = _asking.get_ok_button()
+		named["ask ok"] = _asking.primary_button()
 	return named
 
 

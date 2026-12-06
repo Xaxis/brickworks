@@ -11,7 +11,7 @@ nav: Render
 description: A picture of the model worth keeping, a turntable, an animation of its motions or a video of it being built, in its own light.
 ---
 
-Render makes a picture of the model worth keeping, a turntable, an animation of one of its motions, or a video of it being built. It is **File › Render…** ([[F9]]), or the camera on the toolbar.
+Render makes a picture of the model worth keeping, a turntable, an animation of one of its motions, or a video of it being built. It is **File › Render…** ([[F9]]), or **Render** at the model's foot.
 
 ## Render a picture {#render}
 

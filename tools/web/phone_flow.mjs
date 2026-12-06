@@ -402,15 +402,27 @@ try {
       // 10. A finger held on it: its actions.
       // Held as a person holds: still, until something comes (a drawn frame
       // on SwiftShader under load can take longer than the hold itself).
+      // Under the studio's frame the ring of its actions comes up under the
+      // finger (the radial menu, 12-06), its More the part's whole sheet as
+      // the right-click menu has it (Main._radial_more).
       await touch("touchStart", [{ x: brick.x, y: brick.y }]);
+      let ring = [];
       for (let n = 0; n < 8; n++) {
         await page.waitForTimeout(500);
-        if ((await sheetNow()).sheet) break;
+        ring = Object.keys(await controls()).filter((k) => k.startsWith("ring_"));
+        if (ring.length || (await sheetNow()).sheet) break;
       }
       await touch("touchEnd", []);
       await page.waitForTimeout(600);
+      check(`a finger held on a part: the ring of its actions (${ring.join(", ")})`,
+        ring.includes("ring_more") && ring.length >= 6);
+      const more = ring.includes("ring_more") ? await where("ring_more", 5) : null;
+      if (more) {
+        await tap(more);
+        for (let n = 0; n < 8 && !(await sheetNow()).sheet; n++) await page.waitForTimeout(500);
+      }
       phone = await sheetNow();
-      check(`a finger held on a part: its actions (${phone.sheet})`, Boolean(phone.sheet)
+      check(`...its More: the part's actions (${phone.sheet})`, Boolean(phone.sheet)
         && !["Parts", "Colour", "More"].includes(phone.sheet));
       const actions = await audit("held");
       const rows = (actions ? actions.targets : []).filter((t) => /row_/.test(t.name)).length;

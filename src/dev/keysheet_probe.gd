@@ -202,6 +202,10 @@ func _settings_showing(sheet: ControlsDialog) -> Array[String]:
 	var named: Dictionary = {"Navigate like": sheet.preset_choice,
 		"Interface size": sheet.interface_choice, "Reduce motion": sheet.reduce_motion,
 		"Assistant (AI)": sheet.assistant_on, "New models start on": sheet.new_floor}
+	# And its sections' rows (panels, 12-06): Settings is a list of them, one
+	# section's settings beside it.
+	for id: Array in ControlsDialog.SECTIONS:
+		named[str(id[1])] = sheet.controls_by_name().get("settings_section_" + str(id[0]))
 	for name: String in named:
 		var control: Control = named[name]
 		if control != null and control.is_visible_in_tree():
