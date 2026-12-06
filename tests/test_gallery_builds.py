@@ -580,16 +580,21 @@ def test_the_copy_is_served_kept_and_deleted_with_its_photo() -> None:
     assert "${one.id}.card.jpg" in (ROOT / "api/_erase.js").read_text()
 
 
-def test_a_gallery_card_counts_likes_comments_and_remixes_from_0() -> None:
-    """The lead, 2026-11-23: the gallery's icons read as counts missing. Each shows its
-    count, 0 as a quiet 0 (.n.zero), and only where the card is the gallery's (like)."""
+def test_a_gallery_card_counts_likes_comments_and_remixes_and_never_says_0() -> None:
+    """The gallery's card ends in Like, comments and Remix, each with its count once
+    there is one (the lead, 2026-11-23). None says 0: sixteen cards of "♡0 💬0 ⑂0"
+    read as a dead site (APP_UX13 feedcards), and a card with no parts says no size."""
     said = node("""
 import { cardHtml } from "./web/card.js";
 const model = { id: "AbCdEfGh12", name: "Cactus", parts: 37, author: "Brickworks", likes: 3, comments: 0, remixes: 0 };
-console.log(JSON.stringify({ gallery: cardHtml(model, { like: true }), elsewhere: cardHtml(model, {}) }));
+console.log(JSON.stringify({ gallery: cardHtml(model, { like: true }), elsewhere: cardHtml(model, {}),
+  none: cardHtml({ ...model, likes: 0, parts: 0 }, { like: true }) }));
 """)
     social = said["gallery"][said["gallery"].index('<div class="social">'):]
     assert re.search(r'data-like="AbCdEfGh12"[^>]*>.*?<span class="n" aria-hidden="true">3</span></button>', social)
-    assert social.count('<span class="n zero" aria-hidden="true">0</span>') == 2, "the comments' and the remixes'"
+    assert social.count('<span class="n') == 1, "only the like's count: none for the comments' and the remixes' 0"
+    assert 'href="/m/AbCdEfGh12#comments"' in social and 'href="/app?copy=AbCdEfGh12"' in social, "each still there"
     assert 'aria-label="Comments on Cactus"' in social, "a screen reader hears no 0"
-    assert "n zero" not in said["elsewhere"]
+    for card in said.values():
+        assert not re.search(r'>0<|>0 ', card), "no 0 anywhere on a card"
+    assert '<span class="parts">' not in said["none"] and "37 parts" in said["gallery"]

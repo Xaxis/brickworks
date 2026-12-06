@@ -9,21 +9,25 @@
 // address an answer gave.
 //
 // A card is one of:
-//   build      a model shared to the gallery: who made it with Follow, its
+//   build      a model shared to the gallery, as quiet as Printables' and
+//              MakerWorld's cards (feedcards, APP_UX13): who made it, its
 //              picture (a 3D turn on hover or tap, web/landing.js), its name,
-//              how it was made (each a link to that feature's docs page), its
-//              like, comments and share, the studio's own verbs (Open in the
-//              studio, Remix, Build it, Parts), and the newest two things
-//              said of it, with a comment made in the card (web/composer.js)
+//              one line of how it was made and its size, then four controls
+//              at rest: like and comments, each with its count once there is
+//              one, Open in the studio, and More (Remix, Build it, Parts,
+//              Share, Follow its builder). What was said of it shows only
+//              once something has been, the newest two lines, with a comment
+//              made in the card (web/composer.js)
 //   talk       a thread of Talk: who started it, on which board, its first
 //              words and its latest reply, with a reply made in the card
 //   challenge  the month's challenge, its days left and its entries
 //   try        the studio itself, a model on it, opened in the card on a tap
 //   people     builders to follow
 //   photo      a photo of a real build of a model
+// No card says a count of 0: a row of zeros reads as a dead site.
 import {
-  appAt, avatarHtml, counted, escapeHtml, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic, motionsHtml, number, photoSrc,
-  pictureOf, say,
+  appAt, avatarHtml, counted, escapeHtml, HOUSE_HANDLE, iconButtonHtml, iconHtml, langAt, likeName, madeOf, madePublic, motionsHtml, number,
+  personOf, photoSrc, pictureOf, saidLineHtml, say,
 } from "./card.js";
 
 /// The cards the deploy writes into the page: a laptop's first two rows of
@@ -34,7 +38,6 @@ export const FIRST = 6;
 export const EAGER = 1;
 
 const MODEL = /^[A-Za-z0-9]{10}$/;
-const HANDLE = /^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$/;
 const PHOTO = /^[A-Za-z0-9]{10}$/;
 const BOARD = /^(?:show|help|ideas|challenges|news)$/;
 const THREAD_PATH = /^\/talk\/t\/[1-9][0-9]{0,11}(?:\/[a-z0-9-]{1,80})?$/;
@@ -74,12 +77,9 @@ const timeHtml = (iso) => {
   return day ? `<time datetime="${escapeHtml(String(iso))}">${escapeHtml(day)}</time>` : "";
 };
 
-/// A person as a card names them: {handle, name, picture} when the handle is one.
-const personOf = (by) => (by && typeof by === "object" && HANDLE.test(String(by.handle || ""))
-  ? { handle: String(by.handle), name: String(by.name || by.handle), picture: String(by.picture || "") } : null);
-
 /// Their avatar and name, each a link to their profile, and a line about
-/// what they did; Follow beside them where [follow].
+/// what they did; Follow beside them where [follow] (a photo's post: a
+/// build's is in its More, buildPostHtml).
 function headHtml(by, line, { follow = false, author = "" } = {}) {
   const who = personOf(by);
   const at = langAt();
@@ -92,15 +92,17 @@ function headHtml(by, line, { follow = false, author = "" } = {}) {
   return `<header class="post-head">${face}<p class="post-who">${name}<span class="post-line">${line}</span></p>${button}</header>`;
 }
 
-/// The pills that say how [model] was made and what it does: two at most,
-/// how it was made first, where its owner chose to say it.
-export function madeHtml(model) {
-  const pills = [];
+/// The line that says how [model] was made and what it does, each a link to
+/// its docs page: two at most, how it was made first, where its owner chose
+/// to say it; then its [size] ("1,320 parts"), words alone. One quiet line
+/// under the name, as a Printables card's, not a row of buttons.
+export function madeHtml(model, { size = "" } = {}) {
+  const said = [];
   const made = madeOf(madePublic(model));
   if (made.way === "assistant") {
     const by = made.by === "brickify" ? "brickify" : "assistant";
     const [words, docs] = MADE_DOCS[by];
-    pills.push(`<a class="pill" href="${docs}" data-made="${by}">${escapeHtml(say(words))}</a>`);
+    said.push(`<a class="made" href="${docs}" data-made="${by}">${escapeHtml(say(words))}</a>`);
   }
   const motions = Array.isArray(model.motions) ? model.motions.filter((one) => typeof one === "string" && one) : [];
   const moves = Array.isArray(model.moves) ? model.moves.filter((one) => typeof one === "string" && one) : [];
@@ -109,42 +111,27 @@ export function madeHtml(model) {
     // language that is, the app's own in the page's (motionsHtml); its
     // kinds of moves in the page's. One name and how many more: two ran
     // past a phone's row in German, French and Spanish (sitelang11).
-    pills.push(`<a class="pill" href="${MADE_DOCS.moves[0]}" data-made="moves">${escapeHtml(say("Moves:"))} ${motions.length
+    said.push(`<a class="made" href="${MADE_DOCS.moves[0]}" data-made="moves">${escapeHtml(say("Moves:"))} ${motions.length
       ? motionsHtml(motions, 1) : escapeHtml(moves.slice(0, 2).map((word) => say(word)).join(", "))}</a>`);
   } else if (Number(model.steps) > 1) {
-    pills.push(`<a class="pill" href="${MADE_DOCS.steps[0]}" data-made="steps">${escapeHtml(counted(Number(model.steps), "step"))}</a>`);
+    said.push(`<a class="made" href="${MADE_DOCS.steps[0]}" data-made="steps">${escapeHtml(counted(Number(model.steps), "step"))}</a>`);
   }
-  return `<p class="post-made">${pills.join("")}</p>`;
-}
-
-/// One thing somebody said, as a card or a row shows it (web/composer.js
-/// puts in what is posted there the same way): their face and name, a
-/// link to them, and their words, one line in the card's room. [one]
-/// {by, name, said, id}: [by] {handle, name, picture} when they have a
-/// page, else [name]. [pending] posted here, not yet answered; [reply] a
-/// reply under a comment.
-export function saidLineHtml(one, { pending = false, reply = false } = {}) {
-  const words = typeof one?.said === "string" ? one.said.trim() : "";
-  if (!words) return "";
-  const who = personOf(one.by);
-  const name = who ? `<a class="who" href="${langAt()}/u/${escapeHtml(who.handle)}">${escapeHtml(who.name)}</a>`
-    : `<b class="who">${escapeHtml(String(one.name || say("A builder")))}</b>`;
-  const id = Number.isSafeInteger(Number(one.id)) && Number(one.id) > 0 ? ` data-line="${Number(one.id)}"` : "";
-  return `<li class="said-line${pending ? " pending" : ""}${reply ? " reply" : ""}"${id}>${avatarHtml(who || { name: String(one.name || "?") }, { size: "small" })}`
-    + `<p>${name} <span lang="">${escapeHtml(words)}</span>${pending ? ` <small class="said-wait">${escapeHtml(say("Posting…"))}</small>` : ""}</p></li>`;
+  if (size) said.push(`<span class="post-size">${escapeHtml(size)}</span>`);
+  return `<p class="post-made">${said.join("")}</p>`;
 }
 
 /// What was said of a model ([said], talk_talking's, newest first): its
-/// newest two, oldest of them first, its room held for two whatever comes,
-/// "n more" of its [count] comments (opened in the card, web/composer.js),
-/// and the way to say something there.
+/// newest two, oldest of them first, "n more" of its [count] comments
+/// (opened in the card, web/composer.js), and the way to say something
+/// there. Nothing said yet, it is not shown at all (site.css .post-talk):
+/// the post's comment button is the way in, and an empty "Nothing said yet"
+/// on every card was the feed's loudest line (feedcards).
 function saidHtml(id, said, count) {
   const lines = (Array.isArray(said) ? said : said ? [said] : []).filter((one) => personOf(one?.by) && typeof one.said === "string"
     && one.said.trim()).slice(0, 2).reverse();
   const rest = Math.max(0, (Number(count) || 0) - lines.length);
-  const room = lines.length
-    ? `<ol class="said-lines" aria-label="${escapeHtml(say("Comments"))}">${lines.map((one) => saidLineHtml({ ...one, id: one.comment })).join("")}</ol>`
-    : `<ol class="said-lines" aria-label="${escapeHtml(say("Comments"))}" hidden></ol><p class="said-none">${escapeHtml(say("Nothing said yet. Say the first thing."))}</p>`;
+  const room = `<ol class="said-lines" aria-label="${escapeHtml(say("Comments"))}"${lines.length ? "" : " hidden"}>`
+    + `${lines.map((one) => saidLineHtml({ ...one, id: one.comment })).join("")}</ol>`;
   return `<div class="post-talk"><div class="said-room">${room}</div><p class="said-acts">`
     + `<button type="button" class="post-say" data-say="${escapeHtml(id)}" aria-expanded="false">${escapeHtml(say("Add a comment"))}</button>`
     + `<button type="button" class="said-more" data-more="${escapeHtml(id)}" aria-expanded="false"${rest ? "" : " hidden"}>`
@@ -181,35 +168,43 @@ export function buildPostHtml(model, { eager = false, said = null, line = "", pi
     : `<span class="none">${escapeHtml(say("No picture"))}</span>`;
   const by = personOf(model.by);
   const credit = by ? by.name : String(model.author || "");
+  // At rest, four controls (feedcards, APP_UX13: the card carried seven and
+  // an empty comment box): like and comments, each with its count once
+  // there is one, then the studio's door and More.
   const acts = [
     iconButtonHtml({ icon: "like", name: likeName(name), count: model.likes, one: "like", pressed: model.liked === true, small: true,
       attrs: `data-like="${id}"` }),
     iconButtonHtml({ icon: "comment", name: say("Comments on {name}", { name }), count: model.comments, one: "comment", small: true,
-      attrs: `data-say="${id}" aria-expanded="false"` }),
-    iconButtonHtml({ icon: "share", name: say("Share {name}", { name }), small: true, attrs: `data-share="${id}" data-name="${escapeHtml(name)}"` }),
+      attrs: `data-say="${id}" aria-expanded="false" title="${escapeHtml(say("Add a comment"))}"` }),
   ].join("");
-  const parts = Number(model.parts) ? `<span class="post-size">${escapeHtml(counted(Number(model.parts), "part"))}</span>` : "";
-  // The studio's own verbs: the model in the studio as it is; a copy of it
-  // as yours to change, whose page will say whose it was (api/share.js
-  // remixed_from); its steps one at a time with real bricks; its parts, to
-  // list and to buy (the model's page's Parts: BrickLink, Rebrickable, Pick
-  // a Brick).
-  const verbs = `<p class="post-verbs">`
-    + `<a class="cta small" href="${escapeHtml(appAt(`view=${id}`))}" data-verb="open">${escapeHtml(say("Open in the studio"))}</a>`
-    + `<a class="cta ghost small" href="${escapeHtml(appAt(`copy=${id}`))}" data-verb="remix" title="${escapeHtml(credit
+  const size = Number(model.parts) > 0 ? counted(Number(model.parts), "part") : "";
+  // The rest of the studio's verbs, in More: a copy of it as yours to
+  // change, whose page will say whose it was (api/share.js remixed_from);
+  // its steps one at a time with real bricks; its parts, to list and to buy
+  // (the model's page's Parts: BrickLink, Rebrickable, Pick a Brick); the
+  // link, shared; and its builder followed, as X's post menu does. A
+  // <details> (site.css .more-menu), so it opens with no script.
+  const follow = !mine && by ? `<button type="button" class="follow" data-follow="${escapeHtml(by.handle)}" `
+    + `data-follow-name="${escapeHtml(by.name)}" aria-pressed="false">${escapeHtml(say("Follow"))}</button>` : "";
+  const more = `<details class="more-menu end post-more"><summary class="icon-btn small" aria-label="${escapeHtml(say("More for {name}", { name }))}" `
+    + `title="${escapeHtml(say("More"))}">${iconHtml("more")}</summary><div class="menu-list">`
+    + `<a href="${escapeHtml(appAt(`copy=${id}`))}" data-verb="remix" title="${escapeHtml(credit
       ? say("A copy of it in the studio, yours to change; its page will say it came from {name}’s", { name: credit })
       : say("A copy of it in the studio, yours to change"))}">${escapeHtml(say("Remix"))}</a>`
-    + `<a class="cta ghost small" href="${escapeHtml(appAt(`view=${id}&build`))}" data-verb="build" title="${escapeHtml(say("Build it with real bricks, one step at a time"))}">${escapeHtml(say("Build it"))}</a>`
-    + `<a class="cta ghost small" href="${page}#parts" data-verb="parts" title="${escapeHtml(say("Its parts, to list and to buy"))}">${escapeHtml(say("Parts"))}</a></p>`;
+    + `<a href="${escapeHtml(appAt(`view=${id}&build`))}" data-verb="build" title="${escapeHtml(say("Build it with real bricks, one step at a time"))}">${escapeHtml(say("Build it"))}</a>`
+    + `<a href="${page}#parts" data-verb="parts" title="${escapeHtml(say("Its parts, to list and to buy"))}">${escapeHtml(say("Parts"))}</a>`
+    + `<button type="button" data-share="${id}" data-name="${escapeHtml(name)}" aria-label="${escapeHtml(say("Share {name}", { name }))}">`
+    + `${escapeHtml(say("Share"))}</button>${follow}</div></details>`;
+  const open = `<a class="cta small" href="${escapeHtml(appAt(`view=${id}`))}" data-verb="open">${escapeHtml(say("Open in the studio"))}</a>`;
   return `<article class="post build" data-kind="build" data-id="${id}"${pick ? ' data-pick="yes"' : ""}${mine ? ' data-mine="yes"' : ""} aria-labelledby="post-${id}">`
-    + headHtml(model.by, `${escapeHtml(what)}${when ? ` · ${when}` : ""}`, { follow: !mine, author: String(model.author || "") })
+    + headHtml(model.by, `${escapeHtml(what)}${when ? ` · ${when}` : ""}`, { author: String(model.author || "") })
     + `<div class="post-pic"><a class="pic" href="${page}" tabindex="-1" aria-hidden="true" data-scene="/m/${id}/scene.json">${image}</a>`
     + `${marks.length ? `<div class="marks">${marks.join("")}</div>` : ""}`
     + `<button type="button" class="icon-btn small turn" data-turn="${id}" aria-label="${escapeHtml(say("Turn {name} in 3D", { name }))}">`
     + `<span class="word" aria-hidden="true">3D</span></button></div>`
     + `<div class="post-words"><h3 class="post-title" id="post-${id}"><a href="${page}">${escapeHtml(name)}</a></h3>`
-    + madeHtml(model)
-    + `<div class="post-acts">${acts}${parts}</div>${verbs}${saidHtml(id, said, model.comments)}</div></article>`;
+    + madeHtml(model, { size })
+    + `<div class="post-acts">${acts}<span class="post-go">${open}${more}</span></div>${saidHtml(id, said, model.comments)}</div></article>`;
 }
 
 /// A thread of Talk as a post (talk_latest's, with &reply=1): who started
@@ -223,19 +218,20 @@ export function talkPostHtml(thread) {
   const line = `${escapeHtml(say("started a thread in"))} ${board}${thread.at ? ` · ${timeHtml(thread.at)}` : ""}`;
   const replies = Number(thread.replies) || 0;
   const reply = thread.reply && typeof thread.reply.said === "string" ? thread.reply : null;
-  const latest = reply && saidLineHtml(reply)
-    ? `<ol class="said-lines" aria-label="${escapeHtml(say("Replies"))}">${saidLineHtml(reply)}</ol>`
-    : `<ol class="said-lines" aria-label="${escapeHtml(say("Replies"))}" hidden></ol><p class="said-none">${escapeHtml(say("No replies yet. Be the first to answer."))}</p>`;
+  // Its latest reply, once there is one; none yet, nothing is said of it
+  // (site.css hides the empty room), and Reply is the way in.
+  const latest = `<ol class="said-lines" aria-label="${escapeHtml(say("Replies"))}"${reply && saidLineHtml(reply) ? `>${saidLineHtml(reply)}` : " hidden>"}</ol>`;
   const link = `${at}${escapeHtml(path)}`;
   // Reply opens the composer in the post (web/composer.js replyInCard); its
   // address, the thread's own box, is where it goes without a script. The
-  // count is the way to the whole thread.
+  // count is the way to the whole thread, shown once there is a reply
+  // (site.css: data-replies="0" is not shown; composer.js counts one more).
   return `<article class="post talk" data-kind="talk" data-thread="${n}" aria-labelledby="thread-${n}">`
     + headHtml(thread.by, line)
     + `<div class="post-words"><h3 class="post-title" id="thread-${n}"><a href="${link}">${escapeHtml(String(thread.title || ""))}</a></h3>`
     + `${thread.said ? `<p class="post-text">${escapeHtml(String(thread.said))}</p>` : ""}<div class="said-room">${latest}</div>`
-    + `<div class="post-acts"><a class="tally" href="${link}" data-replies="${replies}">${iconHtml("comment")}<span>${escapeHtml(replies === 1 ? say("1 reply")
-      : say("{n} replies", { n: number(replies) }))}</span></a>`
+    + `<div class="post-acts"><a class="tally" href="${link}" data-replies="${replies}">${iconHtml("comment")}<span>${!replies ? ""
+      : escapeHtml(replies === 1 ? say("1 reply") : say("{n} replies", { n: number(replies) }))}</span></a>`
     + `<a class="cta ghost small" href="${link}#reply" data-reply-thread="${n}" aria-expanded="false">${escapeHtml(say("Reply"))}</a></div></div></article>`;
 }
 

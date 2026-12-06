@@ -21,12 +21,13 @@
 // - Its line says, for a screen reader too, what happened (role=status).
 //
 // In a card or a row (commentsInCard, replyInCard), what was said shows as
-// lines of web/home-feed.js saidLineHtml: the newest two comments of a
-// model, with "n more" opening the rest in place; a thread's latest reply,
-// a reply posted here under it. Every word anybody typed goes in as text.
+// lines of web/card.js saidLineHtml: the newest two comments of a model,
+// with "n more" opening the rest in place; a thread's latest reply, a reply
+// posted here under it. Every word anybody typed goes in as text. It comes
+// from card.js, which every page with a composer has already, not from the
+// home's feed (9 KB a model's page never used; pagecache).
 import { askToSignIn, call, nameFirst, signedIn } from "/account.js";
-import { counted, escapeHtml, langAt, number, say, told } from "/card.js";
-import { saidLineHtml } from "/home-feed.js";
+import { counted, escapeHtml, langAt, number, saidLineHtml, say, told } from "/card.js";
 
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || globalThis.navigator?.userAgent || "");
 /// The keys that post, as a person reads them.
