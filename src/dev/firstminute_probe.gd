@@ -166,9 +166,11 @@ func _run() -> void:
 	_ok(acts.offer(kept, "probe-person-c"), "offered to somebody new")
 	await _press(acts.controls_by_name()["first_add"])
 	var bin_dock: SideDock = _main.get("_bin_dock")
-	var search: Control = (_main.get("_bin") as PartsBin).controls_by_name().get("part search")
-	_ok(not acts.visible and bin_dock.is_open() and search != null and search.has_focus(),
-		"the parts are out, their search ready")
+	# The search a person sees: under the studio's frame the parts browser's,
+	# the bin's folded out of sight (Main.parts_finder).
+	var search: Control = (_main.call("parts_finder") as Control).get("_search")
+	_ok(not acts.visible and bin_dock.is_open() and search != null and search.has_focus()
+		and search.is_visible_in_tree(), "the parts are out, their search ready, in sight")
 	_save("4_add_a_part.png")
 	if search != null:
 		search.release_focus()
