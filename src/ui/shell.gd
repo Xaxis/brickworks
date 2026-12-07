@@ -2139,14 +2139,6 @@ func app_rows() -> Array:
 	return out
 
 
-## Whether the app's own menu's rows are Help's: in a browser under the
-## studio's frame (no phone), where a separate Menu beside Account stood on a
-## wide window whose menus were already on the bar (the lead, 12-06). The
-## bar's Find a command and Account are their own controls there.
-func app_rows_in_help() -> bool:
-	return bool(ModelBar.AppHeader.web_layout) and app != null and app.get("_phone") == null
-
-
 ## The menu bar's menu called [param title] ("Help"), or null before it is made.
 func menu_popup(title: String) -> PopupMenu:
 	for n: int in mini(_menus.size(), MENUS.size()):

@@ -146,7 +146,7 @@ const ACTS = [
     file: "src/ui/steps_bar.gd (ask_step_to's dialog)" },
   { id: "render", model: "car", what: "Render: a picture made", desktop: 2, how: "F9, Picture",
     file: "src/ui/render_dialog.gd" },
-  { id: "booklet", model: "car", what: "a booklet page: Instructions, its pages in a tab", desktop: 1, how: "Alt+B",
+  { id: "booklet", model: "car", what: "a booklet page: Instructions, its pages in a tab", desktop: 1, how: "Ctrl+P",
     file: "src/net/booklet_tab.gd" },
   { id: "like_this", model: "car", what: "Like this: parts like the one selected", desktop: 2,
     how: "the part clicked, the bin's Like this (walk `round3`)", file: "src/ui/parts_bin.gd (the Like this chip)" },
