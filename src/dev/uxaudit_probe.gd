@@ -104,6 +104,20 @@ func _run() -> void:
 		if world.brick_count() > 0:
 			break
 		await process_frame
+	# Since the guided first build (12-07) a first visit is a bare baseplate
+	# under the welcome: put away as its ✕ does, and the car opened, so every
+	# surface is pictured over the model the sheet's before has (uxaudit2).
+	await _frames(10)
+	var welcome: RefCounted = _main.get("_welcome_shown")
+	if welcome != null and bool(welcome.call("is_open")):
+		welcome.call("put_away")
+		await _frames(6)
+	if world.brick_count() <= 20:
+		_main.call("_open", ProjectSettings.globalize_path("res://models/car.ldr"))
+		for _n: int in 600:
+			await process_frame
+			if world.brick_count() > 20:
+				break
 	await _settle()
 	_bricks_at_start = world.brick_count()
 	if _bricks_at_start == 0:
