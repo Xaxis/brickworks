@@ -4,8 +4,11 @@
 ##
 ## Nothing selected: the model's facts (its parts, size, weight, whether it
 ## stands). One part: its card (SelectionCard: picture, name, number, colour,
-## place, turn, step), then Duplicate, Hide and Delete, then the model's
-## facts under a line. Several: their count, their colour, the same actions.
+## place, turn, step), its size, then Duplicate, Hide and Delete, then the
+## model's facts under a line. Several: their count, their colour, their size
+## together, the same actions. The sizes are the status line's (StatusBar,
+## ModelSize), which shows them no more under the frame: said here the frame
+## they change (modelinfo_probe).
 ## What the bar floating beside the selection did is here and in the
 ## right-click menu.
 extends PanelContainer
@@ -26,6 +29,10 @@ var _fact_values: Dictionary = {}
 var _looked_at: int = 0
 ## The line over the model's facts: shown only under a selection's card.
 var _rule: HSeparator
+## The selection's size, under its card: shown while parts are selected.
+var _picked: GridContainer
+var _picked_size: Label
+var _hears_size: bool = false
 
 
 func _init() -> void:
@@ -82,6 +89,24 @@ func _ready() -> void:
 		card.size_flags_vertical = Control.SIZE_FILL
 		# Its own scroll is this panel's: it stands as tall as it is.
 		(card as ScrollContainer).vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# How big what is selected is, as the model's facts say the model's: one
+	# part's, or several together ("will this wing fit", APP_UX5).
+	_picked = GridContainer.new()
+	_picked.name = "SelectionFacts"
+	_picked.columns = 2
+	_picked.theme_type_variation = &"FactGrid"
+	_picked.visible = false
+	body.add_child(_picked)
+	var picked_label := Label.new()
+	picked_label.theme_type_variation = &"PanelNote"
+	picked_label.text = tr("Size")
+	_picked.add_child(picked_label)
+	_picked_size = Label.new()
+	_picked_size.name = "selection_size"
+	_picked_size.theme_type_variation = &"StatusText"
+	_picked_size.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_picked_size.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_picked.add_child(_picked_size)
 	_actions = HBoxContainer.new()
 	_actions.name = "Actions"
 	_actions.theme_type_variation = &"ActionRow"
@@ -154,12 +179,24 @@ func show_state() -> void:
 	var stands: String = counts[1] if counts.size() > 1 and not counts[1].ends_with(" g") else ""
 	_fact(&"Stands", stands.left(1).to_upper() + stands.substr(1))
 	_fact(&"Weight", str(said.get("weight", "")))
-	# The model's size, worked out by the status line though it shows it no
-	# more under the frame (StatusBar.framed): read while nothing is selected,
-	# when it is the model's and not the selection's.
+	# The sizes, worked out by the status line though it shows them no more
+	# under the frame (StatusBar.framed), and said here the frame they change
+	# (StatusBar.size_said): the model's while that is what it last measured,
+	# the selection's under its card while it is theirs. A big selection's,
+	# worked out over frames, shows once it is whole.
+	if not _hears_size:
+		_hears_size = true
+		shell.status.size_said.connect(func(_words: String) -> void: show_state())
 	var size: Label = shell.status.get("_size") as Label
-	if selected == 0 and size != null:
-		_fact(&"Size", size.text)
+	var words: String = size.text if size != null else ""
+	var theirs: bool = str(said.get("size_after", "")) == "selected"
+	if not theirs:
+		_fact(&"Size", words)
+	var picked: bool = selected > 0 and theirs and not words.is_empty()
+	if _picked.visible != picked:
+		_picked.visible = picked
+	if picked and _picked_size.text != words:
+		_picked_size.text = words
 
 
 func _fact(fact: StringName, words: String) -> void:

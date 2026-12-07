@@ -9,24 +9,28 @@
 ## At 1280 x 720 and at 1400 x 900, the window made each size as roomfit makes
 ## it, on the car a first visit opens. Its truth is the box round every
 ## vertex of every part as it stands, the baseplate left out, read off the
-## parts' own meshes here and nowhere in the app. The bar, line by line:
-## 1. the car's width, depth and height on the status bar, in studs and
-##    plates and in centimetres, each within 0.1 mm of that box (the plates
-##    without the studs on its top, as a wall's height is counted; the
-##    centimetres with them);
-## 2. with parts selected, the selection's size, after "N selected": one
-##    2 x 4 plate, the car's eight 1 x 2 plates together, and a tyre on its
-##    edge (4½ plates: no studs to leave off); nothing selected, the model's
-##    again, after its counts;
+## parts' own meshes here and nowhere in the app. Under the studio's frame
+## (docs/STUDIO_LAYOUT.md, desk.png) the status line says the bricks and the
+## weight and the inspector the sizes, shown by View, Properties where the
+## columns take turns; "the bar" below is what the frame says the size in:
+## 1. the car's width, depth and height in the inspector's model facts, beside
+##    its parts, in studs and plates and in centimetres, each within 0.1 mm of
+##    that box (the plates without the studs on its top, as a wall's height is
+##    counted; the centimetres with them);
+## 2. with parts selected, the selection's size under its card, under "N
+##    selected": one 2 x 4 plate, the car's eight 1 x 2 plates together, and a
+##    tyre on its edge (4½ plates: no studs to leave off); nothing selected,
+##    the model's again, in its facts;
 ## 3. current within a frame of an edit: the right-most part deleted, then
 ##    Ctrl+Z and Ctrl+Shift+Z pressed, each read every frame until the bar is
 ##    the new box, at most one frame after the model changed;
 ## 4. nothing cut at 1280 x 720 with every column open (the bin, the
 ##    properties and the assistant, as far as the window opens them): every
-##    field on the right wholly in the window and as wide as its words,
-##    nothing selected, a part selected, and a 2 x 4 brick in hand;
-## 5. Properties with nothing selected says the size, the same as the bar's,
-##    and the weight, the status bar's grams;
+##    field of the status line wholly in the window and as wide as its words,
+##    and the inspector's size in the window, nothing selected, a part
+##    selected, and a 2 x 4 brick in hand;
+## 5. the inspector with nothing selected says the size, and the weight, the
+##    status line's grams;
 ## 6. in_view says the size in centimetres, within 0.1 mm, and the weight,
 ##    the status bar's grams, and the selection's size with parts selected;
 ## and the new words read in German, French and Spanish; and Orthanc's 9,429
@@ -147,6 +151,7 @@ func _at(size: Vector2i) -> void:
 		return
 	_builder.clear_selection()
 	await _frames(4)
+	await _show_inspector()
 	await _the_car()
 	await _selected()
 	if size == SIZES[0]:
@@ -163,9 +168,12 @@ func _the_car() -> void:
 	_said["model"] = said
 	print("  the car's box round its vertices: %s x %s x %s LDU (x, z, y)" % [
 		_n(truth.size.x), _n(truth.size.z), _n(truth.size.y)])
-	_check("1: the status bar says the car's size: \"%s\"" % said, not said.is_empty())
-	_check("1: ...beside its counts (\"%s\")" % _shell.status.fields().get("counts", ""),
-		str(_shell.status.fields().get("size_after", "")) == "counts")
+	# Under the frame the status line says the bricks and weight, and the
+	# inspector's model facts the size (docs/STUDIO_LAYOUT.md, desk.png).
+	_check("1: the inspector's model facts say the car's size: \"%s\"" % said, not said.is_empty())
+	var parts: Label = _inspector().find_child("fact_parts", true, false)
+	_check("1: ...beside its parts (\"%s\"), in sight" % (parts.text if parts != null else ""),
+		parts != null and not parts.text.is_empty() and _in_window(_inspector().find_child("fact_size", true, false)))
 	_judge("1: the car", said, _model())
 	await _shot_bar("the_car")
 
@@ -212,9 +220,10 @@ func _selected() -> void:
 	await _frames(2)
 	var said: String = _bar()
 	_said["one"] = said
-	_check("2: one 2 x 4 plate selected: the bar says its size, \"%s\", after \"%s\"" % [
-		said, _shell.status.fields().get("selected", "")],
-		not said.is_empty() and str(_shell.status.fields().get("size_after", "")) == "selected")
+	var count: Label = _inspector().find_child("Count", true, false)
+	_check("2: one 2 x 4 plate selected: the inspector says its size, \"%s\", under \"%s\", in sight" % [
+		said, count.text if count != null else ""], not said.is_empty() and _says_selection()
+		and _in_window(_inspector().find_child("selection_size", true, false)))
 	if plate != 0:
 		_judge("2: the 2 x 4 plate", said, [_world.get_brick(plate)])
 	await _shot_bar("one_plate")
@@ -248,9 +257,8 @@ func _selected() -> void:
 		_judge("2: the tyre", said, [tyre])
 	_builder.clear_selection()
 	await _frames(2)
-	_check("2: nothing selected: the car's again, after its counts (\"%s\")" % _bar(),
-		_bar() == str(_said["model"])
-		and str(_shell.status.fields().get("size_after", "")) == "counts")
+	_check("2: nothing selected: the car's again, in the model's facts (\"%s\")" % _bar(),
+		_bar() == str(_said["model"]) and not _says_selection())
 
 
 # -- 3: current within a frame -----------------------------------------------------------
@@ -352,6 +360,9 @@ func _room() -> void:
 		"open" if chat_dock != null and chat_dock.is_open() else "folded"])
 	_builder.clear_selection()
 	await _frames(4)
+	# The assistant takes the inspector's column under the frame: the size is
+	# the inspector's, View, Properties away (StudioFrame).
+	await _show_inspector()
 	_uncut("4: nothing selected")
 	await _shot("room_nothing_selected")
 	var picked: int = _model()[0].id
@@ -412,23 +423,25 @@ func _uncut(what: String) -> void:
 			cut.append("\"%s\" runs to %.0f px of %.0f" % [words, rect.end.x, window])
 		elif rect.size.x + 0.5 < least:
 			cut.append("\"%s\" %.0f px wide for words of %.0f" % [words, rect.size.x, least])
-	var size_said: String = str(status.fields().get("size", ""))
-	_check("%s: the size in sight (\"%s\")" % [what, size_said], not size_said.is_empty())
+	# The size where the frame says it: the inspector's (selection or model).
+	var size_said: String = _bar()
+	var size_label: Control = _inspector().find_child(
+		"selection_size" if _says_selection() else "fact_size", true, false)
+	_check("%s: the size in sight in the inspector (\"%s\")" % [what, size_said],
+		not size_said.is_empty() and _in_window(size_label))
 	_check("%s: nothing on the status bar cut (%s)%s" % [what, ", ".join(shown),
 		"" if cut.is_empty() else ": " + "; ".join(cut)], cut.is_empty())
 
 
 # -- 5: Properties with nothing selected ------------------------------------------------
 
+## Under the frame Properties is the inspector (InspectorPanel): with nothing
+## selected its model facts, Parts, Size, Weight and Stands (desk.png). The
+## size there is checked against the vertices in 1; here the weight, the
+## status line's grams, and both wholly in the window.
 func _properties() -> void:
 	_builder.clear_selection()
-	var props_dock: SideDock = _main.get("_props_dock")
-	if props_dock != null and not props_dock.is_open():
-		await _click(props_dock.rail().get_global_rect().get_center())
-		await _settle()
-	var inspector: Inspector = _shell.inspector
-	if not inspector.is_open():
-		inspector.set_open(true)
+	await _show_inspector()
 	await _frames(20)
 	# Weighed by the status bar at most once a second, on a worker.
 	var grams: String = ""
@@ -437,25 +450,19 @@ func _properties() -> void:
 		if not grams.is_empty():
 			break
 		await process_frame
-	var label: Variant = inspector.get("_model_size")
-	var words: String = ""
-	var shown: bool = false
-	if label is Label:
-		words = (label as Label).text
-		shown = (label as Label).is_visible_in_tree()
-	_said["properties"] = words
-	var lines: PackedStringArray = words.split("\n")
-	var bar: String = _bar()
-	_check("5: Properties with nothing selected says the size and the weight: %s" % (
-		"\"%s\"" % words.replace("\n", " / ") if shown else "nothing"), shown and lines.size() >= 3)
-	if not shown or lines.size() < 3:
-		return
-	_check("5: ...its size the status bar's (\"%s\" · \"%s\" against \"%s\")" % [lines[0], lines[1],
-		bar], bar == lines[0] + " · " + lines[1])
-	_check("5: ...its weight the status bar's: \"%s\" against \"%s g\"" % [lines[2], grams],
-		lines[2] == "About %s g" % grams)
-	var rect: Rect2 = _rect(label as Label)
-	_check("5: ...in the window (%s)" % rect, root.get_visible_rect().encloses(rect))
+	await _frames(20)
+	var size: Label = _inspector().find_child("fact_size", true, false)
+	var weight: Label = _inspector().find_child("fact_weight", true, false)
+	var words: String = size.text if size != null else ""
+	var weighs: String = weight.text if weight != null else ""
+	var shown: bool = _in_window(size) and _in_window(weight)
+	_check("5: the inspector with nothing selected says the size and the weight: %s" % (
+		"\"%s\" / \"%s\"" % [words, weighs] if shown else "nothing in sight"), shown
+		and not words.is_empty() and not weighs.is_empty())
+	_check("5: ...its size the model's, as in 1 (\"%s\" against \"%s\")" % [words, _said.get("model", "")],
+		words == str(_said.get("model", "")))
+	_check("5: ...its weight the status line's: \"%s\" against \"%s g\"" % [weighs, grams],
+		not grams.is_empty() and weighs.contains(grams + " g"))
 	await _shot("properties_nothing_selected")
 
 
@@ -590,11 +597,10 @@ func _orthanc() -> void:
 			whole = frame
 		if _bar().is_empty():
 			blank += 1
-		if str(_shell.status.fields().get("size_after", "")) == "selected" \
-				and not _bar().is_empty():
+		if _says_selection() and not _bar().is_empty():
 			right = frame
 			break
-	_check("...and all %d selected: the bar blank in %d frames (\"%s\" before), their facts whole in frame %d, the bar their size in frame %d (\"%s\")" % [
+	_check("...and all %d selected: the inspector's size blank in %d frames (\"%s\" before), their facts whole in frame %d, their size under their card in frame %d (\"%s\")" % [
 		_builder.selection.size(), blank, before, whole, right, _bar()],
 		blank == 0 and right >= 0 and whole >= 0 and right <= whole + 1)
 	_builder.clear_selection()
@@ -603,8 +609,37 @@ func _orthanc() -> void:
 
 # -- reading ------------------------------------------------------------------------------
 
+## The size as the frame says it (docs/STUDIO_LAYOUT.md, redprobes): the
+## inspector's, the status line showing it no more under the frame. The
+## selection's under its card while it is said there, else the model's facts'
+## Size. Named "the bar" for the status bar that said it before the frame.
 func _bar() -> String:
-	return str(_shell.status.fields().get("size", ""))
+	if _says_selection():
+		return (_inspector().find_child("selection_size", true, false) as Label).text
+	var model: Label = _inspector().find_child("fact_size", true, false) if _inspector() != null else null
+	return model.text if model != null else ""
+
+
+## Whether the inspector says the selection's size, under its card.
+func _says_selection() -> bool:
+	var panel: Control = _inspector()
+	var grid: Control = panel.find_child("SelectionFacts", true, false) if panel != null else null
+	return grid != null and grid.visible and not _builder.selection.is_empty()
+
+
+## The frame's inspector (InspectorPanel), or null outside the frame.
+func _inspector() -> Control:
+	var frame: Node = _main.get("_frame")
+	return frame.get("inspector") if frame != null else null
+
+
+## The inspector in sight, as View, Properties shows it where the columns
+## take turns (under 1350 wide the left panel shows first).
+func _show_inspector() -> void:
+	var panel: Control = _inspector()
+	if panel != null and not panel.is_visible_in_tree():
+		_shell.run("panel_properties")
+		await _settle()
 
 
 ## "4½ × 10.8 studs, 15 plates high · 3.6 × 8.64 × 4.96 cm" as its numbers; null
@@ -720,6 +755,12 @@ func _settle() -> void:
 
 func _rect(control: Control) -> Rect2:
 	return control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, control.size)
+
+
+## [param control] shown and wholly in the window.
+func _in_window(control: Control) -> bool:
+	return control != null and control.is_visible_in_tree() \
+		and root.get_visible_rect().grow(0.5).encloses(_rect(control))
 
 
 func _move(at: Vector2) -> void:
