@@ -70,6 +70,8 @@ const COURSE := 24.0
 const STUD_TALL := 4.0
 ## How far round a ghost, in LDU, the pointer draws the hand onto it.
 const PULL := 6.0
+## How many studs round the house the view keeps as the build starts.
+const AROUND := 3.0
 ## How far over its place a part still being seated may be, in LDU: Simple
 ## seats one from SimpleLayer.SEAT_LDU (14) over, named here, not read from
 ## it, so the first screen does not compile all of Simple.
@@ -515,11 +517,26 @@ static func _quarters(basis: Basis) -> int:
 	return -1
 
 
+## The view on the house's footprint, [constant AROUND] studs round it, as
+## its plan is first made: on a phone the whole 48-stud plate left the house
+## a speck at its middle (the lead, 12-07, 390_dark_07_turn_2). The same rule
+## at every size.
+func _frame_house() -> void:
+	if _targets.is_empty() or shell.camera == null:
+		return
+	var box: AABB = _targets[0][3]
+	for t: Array in _targets:
+		box = box.merge(t[3])
+	shell.camera.frame(box.grow(AROUND * STUD))
+
+
 ## Which parts of the house stand where their ghosts are, and whether a part
 ## is on the plate where none is.
 func _read() -> void:
-	if _targets.is_empty() and not _plan():
-		return
+	if _targets.is_empty():
+		if not _plan():
+			return
+		_frame_house()
 	var model: Dictionary = _model()
 	var used: Dictionary = {}
 	_standing.resize(HOUSE.size())
@@ -771,35 +788,41 @@ func _title_for(at: int) -> String:
 
 
 ## One line for [param said], with a finger's words or a mouse's: [param part]
-## and [param colour] the step's.
+## and [param colour] the step's. Every control is named as it names itself:
+## a command by the registry's word for its button (Commands: its short word,
+## as a phone's row, Simple's bar and the tool bar say it), a part as its tile
+## says it (PartsBin.said_name), so a button renamed is said renamed (the
+## audit's D1: Turn becomes Rotate everywhere).
 func _say(said: String, touch: bool, part: String, _colour: int) -> String:
 	var phone_full: bool = _phone() != null and _simple() == null
 	var white: bool = _colour == WHITE
-	var brick: bool = part == "3001"
+	var parts: String = _named("panel_parts")
+	var piece: String = _part_said(part)
 	match said:
 		"pick":
 			if phone_full:
-				return atr("Tap Parts, then Brick 2×4.") if brick else atr("Tap Parts, then Slope 45 2×2.")
-			if touch:
-				return atr("Tap Brick 2×4 in Parts.") if brick else atr("Tap Slope 45 2×2 in Parts.")
-			return atr("Click Brick 2×4 in Parts.") if brick else atr("Click Slope 45 2×2 in Parts.")
+				return atr("Tap %s, then %s.") % [parts, piece]
+			return (atr("Tap %s in %s.") if touch else atr("Click %s in %s.")) % [piece, parts]
 		"colour":
 			if phone_full:
-				return atr("Make it white: tap Colour, then white.") if white \
-					else atr("The roof is red: tap Colour, then red.")
+				var colour: String = _named("panel_colour")
+				return (atr("Make it white: tap %s, then white.") if white
+					else atr("The roof is red: tap %s, then red.")) % colour
 			if touch:
 				return atr("Make it white: tap white under the parts.") if white \
 					else atr("The roof is red: tap red under the parts.")
 			return atr("Make it white: click white under the parts.") if white \
 				else atr("The roof is red: click red under the parts.")
 		"turn":
+			# The control rung (_target): a phone's or Simple's Turn, else the
+			# tool bar's Rotate.
 			if touch or _simple() != null:
-				return atr("Turn it to match the glow: tap Turn.") if touch \
-					else atr("Turn it to match the glow: click Turn.")
+				return (atr("Turn it to match the glow: tap %s.") if touch
+					else atr("Turn it to match the glow: click %s.")) % _named("rotate_held")
 			var key: String = Keymap.written("rotate_held")
 			if key.is_empty():
-				return atr("Turn it to match the glow: click Rotate.")
-			return atr("Turn it to match the glow: click Rotate, or press %s.") % key
+				return atr("Turn it to match the glow: click %s.") % _named("mode_rotate")
+			return atr("Turn it to match the glow: click %s, or press %s.") % [_named("mode_rotate"), key]
 		"put":
 			return atr("Tap the glowing brick to put yours there.") if touch \
 				else atr("Click the glowing brick to put yours there.")
@@ -813,24 +836,28 @@ func _say(said: String, touch: bool, part: String, _colour: int) -> String:
 			return atr("Now the roof: tap the glowing slope.") if touch \
 				else atr("Now the roof: click the glowing slope.")
 		"undo":
+			var undo: String = _named("undo")
 			var undo_key: String = Keymap.written("undo")
 			if touch:
-				return atr("Undo takes back what you did last: tap Undo.")
+				return atr("%s takes back what you did last: tap %s.") % [undo, undo]
 			if undo_key.is_empty():
-				return atr("Undo takes back what you did last: click Undo.")
-			return atr("Undo takes back what you did last: click Undo, or press %s.") % undo_key
+				return atr("%s takes back what you did last: click %s.") % [undo, undo]
+			return atr("%s takes back what you did last: click %s, or press %s.") % [undo, undo, undo_key]
 		"back":
 			return atr("Gone, and just as easy to put back: tap the glowing brick.") if touch \
 				else atr("Gone, and just as easy to put back: click the glowing brick.")
 		"astray":
-			return atr("Not quite where the glow is: tap Undo to take it back.") if touch \
-				else atr("Not quite where the glow is: click Undo to take it back.")
+			return (atr("Not quite where the glow is: tap %s to take it back.") if touch
+				else atr("Not quite where the glow is: click %s to take it back.")) % _named("undo")
 		"save":
+			var save: String = _named("save")
 			if phone_full:
-				return atr("Every part is in. Save your house: tap More, then Save.")
+				# More, then the menu Save is in (File), then Save (_target).
+				return atr("Every part is in. Save your house: tap %s, then %s, then %s.") \
+					% [atr(Commands.MORE), _menu_of("save"), save]
 			var save_key: String = Keymap.written("save")
 			if touch:
-				return atr("Every part is in. Save your house: tap Save.")
+				return atr("Every part is in. Save your house: tap %s.") % save
 			if save_key.is_empty():
 				return atr("Every part is in. Save your house: click the dot on its tab.")
 			return atr("Every part is in. Save your house: click the dot on its tab, or press %s.") % save_key
@@ -842,7 +869,34 @@ func _end_title() -> String:
 
 
 func _end_words() -> String:
-	return atr("Saved as yours. Share it with Share, or keep building.")
+	return atr("Saved as yours. Share it with %s, or keep building.") % _named("share")
+
+
+## A command's word as its button says it, in the person's language: the
+## registry's short word where it has one, else its words, as the tool bar
+## labels a tool (CommandsAdapter.label). Its own name where the registry has
+## none.
+func _named(command: String) -> String:
+	var found: Commands.Command = shell.command(command)
+	if found == null:
+		return command
+	return atr(found.bar_label()).trim_suffix(" tool")
+
+
+## The menu [param command] is in, as its title reads ("File"), for More's
+## folded sections on a phone.
+func _menu_of(command: String) -> String:
+	for menu: Array in Commands.MENUS:
+		if (menu[1] as Array).has(command):
+			return atr(str(menu[0]))
+	return ""
+
+
+## A part's name as its tile says it (PartsBin.said_name), in the person's
+## language.
+func _part_said(part: String) -> String:
+	var info: PartLibrary.PartInfo = shell.builder.library.parts.get(part)
+	return PartsBin.said_name(info) if info != null else part
 
 
 ## The control [param said] names, where it lives in the controls in use.

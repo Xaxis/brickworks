@@ -21105,29 +21105,20 @@ msgstr "Les %d couleurs"
 msgid "Part %d of %d"
 msgstr "Pièce %d sur %d"
 
-msgid "Tap Parts, then Brick 2×4."
-msgstr "Touchez Pièces, puis Brick 2×4."
+msgid "Tap %s, then %s."
+msgstr "Touchez %s, puis %s."
 
-msgid "Tap Parts, then Slope 45 2×2."
-msgstr "Touchez Pièces, puis Slope 45 2×2."
+msgid "Tap %s in %s."
+msgstr "Touchez %s dans %s."
 
-msgid "Tap Brick 2×4 in Parts."
-msgstr "Touchez Brick 2×4 dans Pièces."
+msgid "Click %s in %s."
+msgstr "Cliquez sur %s dans %s."
 
-msgid "Tap Slope 45 2×2 in Parts."
-msgstr "Touchez Slope 45 2×2 dans Pièces."
+msgid "Make it white: tap %s, then white."
+msgstr "Mettez-la en blanc : touchez %s, puis blanc."
 
-msgid "Click Brick 2×4 in Parts."
-msgstr "Cliquez sur Brick 2×4 dans Pièces."
-
-msgid "Click Slope 45 2×2 in Parts."
-msgstr "Cliquez sur Slope 45 2×2 dans Pièces."
-
-msgid "Make it white: tap Colour, then white."
-msgstr "Mettez-la en blanc : touchez Couleur, puis blanc."
-
-msgid "The roof is red: tap Colour, then red."
-msgstr "Le toit est rouge : touchez Couleur, puis rouge."
+msgid "The roof is red: tap %s, then red."
+msgstr "Le toit est rouge : touchez %s, puis rouge."
 
 msgid "Make it white: tap white under the parts."
 msgstr "Mettez-la en blanc : touchez blanc sous les pièces."
@@ -21141,17 +21132,14 @@ msgstr "Mettez-la en blanc : cliquez sur blanc sous les pièces."
 msgid "The roof is red: click red under the parts."
 msgstr "Le toit est rouge : cliquez sur rouge sous les pièces."
 
-msgid "Turn it to match the glow: tap Turn."
-msgstr "Tournez-la comme la lueur : touchez Rotation."
+msgid "Turn it to match the glow: tap %s."
+msgstr "Tournez-la comme la lueur : touchez %s."
 
-msgid "Turn it to match the glow: click Turn."
-msgstr "Tournez-la comme la lueur : cliquez sur Rotation."
+msgid "Turn it to match the glow: click %s."
+msgstr "Tournez-la comme la lueur : cliquez sur %s."
 
-msgid "Turn it to match the glow: click Rotate."
-msgstr "Tournez-la comme la lueur : cliquez sur Rotation."
-
-msgid "Turn it to match the glow: click Rotate, or press %s."
-msgstr "Tournez-la comme la lueur : cliquez sur Rotation, ou appuyez sur %s."
+msgid "Turn it to match the glow: click %s, or press %s."
+msgstr "Tournez-la comme la lueur : cliquez sur %s, ou appuyez sur %s."
 
 msgid "Tap the glowing brick to put yours there."
 msgstr "Touchez la brique lumineuse pour y poser la vôtre."
@@ -21177,14 +21165,14 @@ msgstr "Maintenant le toit : touchez la pente lumineuse."
 msgid "Now the roof: click the glowing slope."
 msgstr "Maintenant le toit : cliquez sur la pente lumineuse."
 
-msgid "Undo takes back what you did last: tap Undo."
-msgstr "Annuler reprend votre dernière action : touchez Annuler."
+msgid "%s takes back what you did last: tap %s."
+msgstr "%s reprend votre dernière action : touchez %s."
 
-msgid "Undo takes back what you did last: click Undo."
-msgstr "Annuler reprend votre dernière action : cliquez sur Annuler."
+msgid "%s takes back what you did last: click %s."
+msgstr "%s reprend votre dernière action : cliquez sur %s."
 
-msgid "Undo takes back what you did last: click Undo, or press %s."
-msgstr "Annuler reprend votre dernière action : cliquez sur Annuler, ou appuyez sur %s."
+msgid "%s takes back what you did last: click %s, or press %s."
+msgstr "%s reprend votre dernière action : cliquez sur %s, ou appuyez sur %s."
 
 msgid "Gone, and just as easy to put back: tap the glowing brick."
 msgstr "Partie, et tout aussi facile à remettre : touchez la brique lumineuse."
@@ -21192,17 +21180,17 @@ msgstr "Partie, et tout aussi facile à remettre : touchez la brique lumineuse."
 msgid "Gone, and just as easy to put back: click the glowing brick."
 msgstr "Partie, et tout aussi facile à remettre : cliquez sur la brique lumineuse."
 
-msgid "Not quite where the glow is: tap Undo to take it back."
-msgstr "Pas tout à fait sur la lueur : touchez Annuler pour la reprendre."
+msgid "Not quite where the glow is: tap %s to take it back."
+msgstr "Pas tout à fait sur la lueur : touchez %s pour la reprendre."
 
-msgid "Not quite where the glow is: click Undo to take it back."
-msgstr "Pas tout à fait sur la lueur : cliquez sur Annuler pour la reprendre."
+msgid "Not quite where the glow is: click %s to take it back."
+msgstr "Pas tout à fait sur la lueur : cliquez sur %s pour la reprendre."
 
-msgid "Every part is in. Save your house: tap More, then Save."
-msgstr "Toutes les pièces sont là. Enregistrez votre maison : touchez Plus, puis Enregistrer."
+msgid "Every part is in. Save your house: tap %s, then %s, then %s."
+msgstr "Toutes les pièces sont là. Enregistrez votre maison : touchez %s, puis %s, puis %s."
 
-msgid "Every part is in. Save your house: tap Save."
-msgstr "Toutes les pièces sont là. Enregistrez votre maison : touchez Enregistrer."
+msgid "Every part is in. Save your house: tap %s."
+msgstr "Toutes les pièces sont là. Enregistrez votre maison : touchez %s."
 
 msgid "Every part is in. Save your house: click the dot on its tab."
 msgstr "Toutes les pièces sont là. Enregistrez votre maison : cliquez sur le point de son onglet."
@@ -21213,8 +21201,8 @@ msgstr "Toutes les pièces sont là. Enregistrez votre maison : cliquez sur le p
 msgid "Your first house is built"
 msgstr "Votre première maison est construite"
 
-msgid "Saved as yours. Share it with Share, or keep building."
-msgstr "Enregistrée à votre nom. Partagez-la avec Partager, ou continuez à construire."
+msgid "Saved as yours. Share it with %s, or keep building."
+msgstr "Enregistrée à votre nom. Partagez-la avec %s, ou continuez à construire."
 
 msgid "End the first model here: it is yours"
 msgstr "Terminer le premier modèle ici : il est à vous"
@@ -21246,8 +21234,11 @@ msgstr "Simple : de grosses briques dans un bac, au doigt ou à la souris."
 msgid "Full: every part, colour and tool."
 msgstr "Complet : toutes les pièces, couleurs et outils."
 
-msgid "With a part in hand, Rotate turns it a quarter, as R does."
-msgstr "Avec une pièce en main, Rotation la tourne d’un quart, comme R."
+msgid "With a part in hand, it turns that part a quarter, as %s does."
+msgstr "Avec une pièce en main, il la tourne d’un quart, comme %s."
+
+msgid "With a part in hand, it turns that part a quarter."
+msgstr "Avec une pièce en main, il la tourne d’un quart."
 
 msgid "Build your first model: a small house, one part at a time, the next step in the status line"
 msgstr "Construisez votre premier modèle : une petite maison, pièce par pièce, l’étape suivante dans la barre d’état"

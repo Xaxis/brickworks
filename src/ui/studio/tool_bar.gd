@@ -120,7 +120,9 @@ func _group(row: HBoxContainer, names: Array[String], into: Dictionary) -> Contr
 		button.accessibility_name = commands.words(command)
 		var simple_one: bool = into == _simple_buttons
 		if command == "mode_rotate":
-			button.tooltip_text += "\n" + tr("With a part in hand, Rotate turns it a quarter, as R does.")
+			var turn_key: String = commands.key("rotate_held")
+			button.tooltip_text += "\n" + (tr("With a part in hand, it turns that part a quarter, as %s does.")
+				% turn_key if not turn_key.is_empty() else tr("With a part in hand, it turns that part a quarter."))
 		button.pressed.connect(func() -> void:
 			if simple_one and run_simple.is_valid():
 				run_simple.call(command)
