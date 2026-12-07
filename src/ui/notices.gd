@@ -24,8 +24,11 @@ signal changed
 
 ## The list holds at most this many, the oldest going first.
 const MOST := 20
-## The popover's width, in units.
+## The popover's width, in units, and a notice's words' in it, beside its
+## action or alone.
 const WIDE := 340.0
+const WORDS_WIDE := 300.0
+const WORDS_BESIDE_ACT := 180.0
 
 static var _board: Notices
 
@@ -147,17 +150,22 @@ static func _row(item: Dictionary, pressed: Callable) -> Control:
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.theme_type_variation = &"FieldColumn"
+	# Words that wrap are measured at a width they are given: with none, a
+	# line of them was a letter wide and the list as tall as the window.
+	words.custom_minimum_size.x = WORDS_WIDE if str(item["act_words"]).is_empty() else WORDS_BESIDE_ACT
 	row.add_child(words)
 	var said := Label.new()
 	said.text = str(item["words"])
 	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	said.theme_type_variation = &"DialogBody"
+	said.custom_minimum_size.x = words.custom_minimum_size.x
 	words.add_child(said)
 	var more := Label.new()
 	var ago: String = _ago(int(item["at_ms"]))
 	more.text = ago if str(item["detail"]).is_empty() else "%s · %s" % [str(item["detail"]), ago]
 	more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	more.theme_type_variation = &"FieldHelp"
+	more.custom_minimum_size.x = words.custom_minimum_size.x
 	words.add_child(more)
 	if not str(item["act_words"]).is_empty():
 		var button := Button.new()

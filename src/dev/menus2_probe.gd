@@ -169,26 +169,33 @@ func _measure(title: String, popup: PopupMenu) -> void:
 			rows += 1
 			if popup.get_item_icon(index) != null:
 				pictured.append(popup.get_item_text(index).get_slice(Shell.KEY_AFTER, 0))
-	popup.set_focused_item(0)
-	await RenderingServer.frame_post_draw
-	var lit: Image = root.get_texture().get_image()
+	# The pitch of its first two rows, each lit in turn: where the lit box's
+	# top moves to from one to the next.
 	popup.set_focused_item(-1)
 	await RenderingServer.frame_post_draw
 	var plain: Image = root.get_texture().get_image()
 	var scale: float = root.get_final_transform().get_scale().y
-	var x: int = roundi((popup.position.x + popup.size.x / 2.0) * scale)
-	var top: int = -1
-	var bottom: int = -1
-	for y: int in range(maxi(roundi(popup.position.y * scale), 0),
-			mini(roundi((popup.position.y + 120) * scale), lit.get_height())):
-		var a: Color = lit.get_pixel(x, y)
-		var b: Color = plain.get_pixel(x, y)
-		if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) > 0.02:
-			if top < 0:
+	var tops: Array[int] = []
+	var first: int = 0
+	while first + 1 < popup.item_count and (popup.is_item_separator(first) or popup.is_item_separator(first + 1)):
+		first += 1
+	for index: int in [first, first + 1]:
+		popup.set_focused_item(index)
+		await RenderingServer.frame_post_draw
+		var lit: Image = root.get_texture().get_image()
+		var x: int = roundi((popup.position.x + popup.size.x / 2.0) * scale)
+		var top: int = -1
+		for y: int in range(maxi(roundi(popup.position.y * scale), 0),
+				mini(roundi((popup.position.y + 160) * scale), lit.get_height())):
+			var a: Color = lit.get_pixel(x, y)
+			var b: Color = plain.get_pixel(x, y)
+			if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) > 0.02:
 				top = y
-			bottom = y
-	var row: float = (bottom - top + 1) / scale if top >= 0 else 0.0
-	print("    %s: %d rows, %d lines, %d wide, its first row %.0f tall; pictured: %s" % [title, rows, lines,
+				break
+		tops.append(top)
+	popup.set_focused_item(-1)
+	var row: float = (tops[1] - tops[0]) / scale if tops[0] >= 0 and tops[1] >= 0 else 0.0
+	print("    %s: %d rows, %d lines, %d wide, its rows %.0f apart; pictured: %s" % [title, rows, lines,
 		popup.size.x, row, ", ".join(pictured)])
 	_check("%s is at least 300 wide (%d)" % [title, popup.size.x], popup.size.x >= 300)
 	_check("%s's rows are 30 tall (%.0f)" % [title, row], absf(row - 30.0) <= 1.0)
