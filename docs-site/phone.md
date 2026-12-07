@@ -50,9 +50,9 @@ ui:finger taps to undo and redo and turn
 
 ## More {#more}
 
-**More** opens on the commands used most, two to a line upright and up to four on its side: **Save**, **Find a command**, **Open recent**, **Instructions**, **Timeline**, **Render**, **Measure**, **Cut away**, **Check stability**, **Simulate mechanism**, **Motions**, **Select all** and **Share**, then **Simple mode** where the header has no room for it. **Settings** and **Account** sit beside **Done** at the top. Under the tiles is every menu, **File** to **Help**, each folded under its name: tap one to open it.
+**More** opens on the commands used most, two to a line upright and up to four on its side: **Save**, **Search commands and parts**, **Open recent**, **Instructions**, **Timeline**, **Render**, **Measure**, **Cut away**, **Check stability**, **Simulate mechanism**, **Motions**, **Select all** and **Share**, then **Simple mode** where the header has no room for it. **Settings** and **Account** sit beside **Done** at the top. Under the tiles is every menu, **File** to **Help**, each folded under its name: tap one to open it.
 
-**Find a command** is the box [[Ctrl+/]] opens on a computer; **Open recent** lists your saved models, newest first.
+**Search commands and parts** is the box [[Ctrl+K]] opens on a computer; **Open recent** lists your saved models, newest first.
 
 <!-- covers
 ui:more's first rows and adding to a selection by finger

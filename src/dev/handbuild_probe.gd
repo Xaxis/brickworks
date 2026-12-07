@@ -1484,9 +1484,12 @@ func _author_steps() -> void:
 	var texts := PackedStringArray()
 	for index: int in edit_menu.item_count:
 		texts.append(edit_menu.get_item_text(index))
-	# The menu cannot write "[" as a key (Shell.UNDRAWN), so the line says it.
+	# The step keys in the keys' column, as Inter's look-alike brackets
+	# (Shell.SHOWN_AS, menus2), every key of every menu on the right.
 	_check("Build, Build steps lists the step edits, with their keys (%s)" % ", ".join(texts),
-		"Move to previous step    Shift+[" in texts and "Move to next step    Shift+]" in texts
+		"Move to previous step" in texts and "Move to next step" in texts
+		and edit_menu.get_item_accelerator(edit_menu.get_item_index(shell.menu_id("step_prev")))
+			== KEY_MASK_SHIFT | 0x2045
 		and "New step from selection" in texts and "Merge with the next step" in texts
 		and edit_menu.get_item_accelerator(edit_menu.get_item_index(shell.menu_id("step_new")))
 			== KEY_MASK_SHIFT | KEY_N)
@@ -2658,10 +2661,10 @@ func _ask_claude_about_a_part() -> void:
 	_select_only([blue, red])
 	await _frames(2)
 	_check("Tools has it, with its key, %s" % shell.key_words("ask_claude"),
-		shell.key_words("ask_claude") == "Ctrl+K")
-	await _key(KEY_K, true)
+		shell.key_words("ask_claude") == "Ctrl+Shift+K")
+	await _key(KEY_K, true, true)
 	await _frames(4)
-	_check("Ctrl+K asks about the two (\"%s\")" % chat._chip_words.text,
+	_check("Ctrl+Shift+K asks about the two (\"%s\")" % chat._chip_words.text,
 		chat._chip_words.text == "About 2 selected parts" and assistant.focus != null
 		and assistant.focus.ids.size() == 2)
 	# A change to them lands as a card with the two of them before and after.

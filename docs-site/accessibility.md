@@ -1,5 +1,5 @@
 ---
-ai: Using Brickworks with the keyboard alone, What's This? (Shift+F1), Find a command (Ctrl+/), the keys sheet's search, a bigger interface (85 to 150%) and reduced motion; a screen reader in the desktop app (coming soon); and how the website and these docs meet the same needs.
+ai: Using Brickworks with the keyboard alone, What's This? (Shift+F1), Search commands and parts (Ctrl+K), the keys sheet's search, a bigger interface (85 to 150%) and reduced motion; a screen reader in the desktop app (coming soon); and how the website and these docs meet the same needs.
 rules:
   - In a browser the app draws its own controls, which a screen reader cannot reach; its keys all work.
 title: Accessibility
@@ -18,7 +18,7 @@ Brickworks can be used with the keyboard alone, at a bigger size and with less o
 3. On a part's tile, [[Enter]] takes the part into your hand, aimed at the middle of the view. Move the view with its keys ([The view](/docs/the-view#camera)), then [[Enter]] puts the part down.
 4. [[F6]] again gives the keys back to the model, and the next [[F6]] returns to where you were.
 
-Every command has a place in the menus, and [[Ctrl+/]] (**Find a command…**) runs any of them by name: type *mirror* or *steps* and press [[Enter]]. The keys sheet ([[F1]]) lists every key, and its box finds one: type *hinge*. The **?** at the model's foot shows the key strip, the commonest keys along the model's foot, each until you have used it three times; **?** or **View › Panels › Key strip** hides it again, or brings them all back.
+Every command has a place in the menus, and [[Ctrl+K]] (**Search commands and parts**) runs any of them by name: type *mirror* or *steps* and press [[Enter]]. The keys sheet ([[F1]]) lists every key, and its box finds one: type *hinge*. The **?** at the model's foot shows the key strip, the commonest keys along the model's foot, each until you have used it three times; **?** or **View › Panels › Key strip** hides it again, or brings them all back.
 
 <!-- covers
 ui:accessibility

@@ -75,6 +75,10 @@ const ROLES: Dictionary = {
 	"PanelNote": "Label",
 	"FrameStatus": "PanelContainer",
 	"FramePage": "PanelContainer",
+	# A menu's title on the app bar (File, Edit…): its words muted until the
+	# pointer is on it or its menu is open (menus2, menu.png).
+	"MenuBarButton": "MenuButton",
+	"PaletteRows": "Tree",
 }
 ## Roles whose focus ring is drawn inside them: they stand edge to edge.
 const INSET_RINGS: Array[String] = ["ListRow", "DocTab", "PanelTab"]
@@ -517,8 +521,10 @@ func _icons() -> void:
 		for suffix: String in ["", "_disabled", "_mirrored", "_disabled_mirrored"]:
 			theme.set_icon(state + suffix, "CheckButton", picture)
 	theme.set_icon("arrow", "OptionButton", theme.get_icon("chevron_down", "BwIcons"))
-	theme.set_icon("submenu", "PopupMenu", theme.get_icon("chevron_right", "BwIcons"))
-	theme.set_icon("submenu_mirrored", "PopupMenu", theme.get_icon("chevron_left", "BwIcons"))
+	# The line pictures of the menus, the command search and the notices,
+	# white: a menu tints each row's picture with its icon_color.
+	for icon: String in BwLineIcons.SHAPES:
+		theme.set_icon(icon, "BwLineIcons", _picture("line_" + icon, BwLineIcons.svg(icon)))
 
 
 # -- surfaces: what other things stand on --------------------------------------
@@ -813,11 +819,21 @@ func _fields() -> void:
 # -- menus ---------------------------------------------------------------------
 
 
+## Every menu's one look (menus2, 12-07; the target is studio2/menu.png): the
+## menus along the top, their submenus, the menu on a part or on empty space,
+## the pickers and any PopupMenu at all, as the engine's own PopupMenu is the
+## same as the Menu role. On the raised ground, rounded 10 with one edge and
+## one shadow, 6 units of room round its rows; each row 30 tall, its picture
+## in a 16-unit column that stays aligned, its words, and its key at its right
+## in the muted colour; the row under the pointer lit by the faint line's fill;
+## a hairline between groups. BwMenu dresses a menu the app makes (its least
+## width, the pictures' tint).
 func _menus() -> void:
+	var r1: int = BwTokens.radius("r1")
 	for type: String in ["Menu", "PopupMenu"]:
-		theme.set_stylebox("panel", type, _box(type + "_panel", _c("raised"), BwTokens.radius("r2"), 4, 4,
-			_c("line_strong"), 1, "e2"))
-		theme.set_stylebox("hover", type, _box(type + "_hover", _c("accent_soft"), BwTokens.radius("r1"), 8, 4))
+		theme.set_stylebox("panel", type, _box(type + "_panel", _c("raised"), BwTokens.radius("r2"), 6, 6,
+			_c("line_strong"), 1, "e3"))
+		theme.set_stylebox("hover", type, _box(type + "_hover", _menu_lit(), r1, 10, 0))
 		var line: StyleBoxLine = StyleBoxLine.new()
 		line.color = _c("line_strong")
 		line.thickness = 1
@@ -828,18 +844,70 @@ func _menus() -> void:
 		theme.set_stylebox("labeled_separator_right", type, _empty(type + "_labeled_right"))
 		theme.set_color("font_color", type, _c("ink"))
 		theme.set_color("font_hover_color", type, _c("ink"))
-		theme.set_color("font_disabled_color", type, _c("ink_faint"))
-		# A row's key reads on the lit row too (ink_faint was 3.6:1 there).
+		# A row's key and a greyed row in the muted ink: ink_faint, the
+		# target's, is 3.8:1 on the lit row, and every state of a row reads
+		# 4.5:1 or better (keysheet_probe).
+		theme.set_color("font_disabled_color", type, _c("ink_soft"))
 		theme.set_color("font_accelerator_color", type, _c("ink_soft"))
 		theme.set_color("font_separator_color", type, _c("ink_faint"))
-		theme.set_constant("v_separation", type, 8)
-		theme.set_constant("h_separation", type, 8)
-		theme.set_constant("item_start_padding", type, 8)
+		# The rows' pictures, and the chevron of a row with a submenu.
+		theme.set_color("icon_color", type, _c("ink_soft"))
+		# A row is its words' line and this: 30 units (read off the window by
+		# menus2_probe: the engine's line of Inter at 13 is 14 units).
+		theme.set_constant("v_separation", type, MENU_ROW - MENU_LINE)
+		theme.set_constant("h_separation", type, 10)
+		theme.set_constant("item_start_padding", type, 10)
 		theme.set_constant("item_end_padding", type, 10)
 		theme.set_constant("icon_max_width", type, 16)
+		# Read by BwMenu: no menu is narrower than this.
+		theme.set_constant("min_width", type, 300)
 		_font(type, "text", "small")
 		theme.set_font("font_separator", type, fonts["strong"])
 		theme.set_font_size("font_separator_size", type, BwTokens.size("tiny"))
+	theme.set_icon("submenu", "PopupMenu", _tinted("Menu_submenu", "chevron_right", "ink_faint"))
+	theme.set_icon("submenu_mirrored", "PopupMenu", _tinted("Menu_submenu_mirrored", "chevron_left", "ink_faint"))
+	# A menu's title on the app bar: muted words, the raised fill under the
+	# pointer and while its menu is open.
+	var none := Color.TRANSPARENT
+	_button("MenuBarButton", {
+		"normal": _box("MenuBarButton_normal", none, r1, 9, 6),
+		"hover": _box("MenuBarButton_hover", _c("line"), r1, 9, 6),
+		"pressed": _box("MenuBarButton_pressed", _c("line_strong"), r1, 9, 6),
+		"disabled": _box("MenuBarButton_disabled", none, r1, 9, 6),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "text")
+	# The command search's rows (CommandPalette): a menu's rows in a list, the
+	# lit one the menu's lit row, no box round the keys' row, 30 units each.
+	var rows := "PaletteRows"
+	theme.set_stylebox("panel", rows, _empty(rows + "_panel"))
+	theme.set_stylebox("focus", rows, _empty(rows + "_focus"))
+	for state: String in ["selected", "selected_focus", "hovered_selected", "hovered_selected_focus"]:
+		theme.set_stylebox(state, rows, _box(rows + "_" + state, _menu_lit(), r1, 10, 0))
+	for state: String in ["hovered", "hovered_dimmed", "cursor", "cursor_unfocused"]:
+		theme.set_stylebox(state, rows, _empty(rows + "_" + state))
+	# A list puts its spacing above a row and below it, round a line of 13:
+	# 8 and 8, and a unit more inside, make the menu's 30 (menus2_probe).
+	theme.set_constant("v_separation", rows, 8)
+	theme.set_constant("inner_item_margin_top", rows, 1)
+	theme.set_constant("inner_item_margin_left", rows, 10)
+	theme.set_constant("inner_item_margin_right", rows, 10)
+	theme.set_constant("draw_guides", rows, 0)
+	for item: String in ["font_color", "font_hovered_color", "font_selected_color", "font_hovered_selected_color"]:
+		theme.set_color(item, rows, _c("ink"))
+	_font(rows, "text", "small")
+
+
+## A menu row's height, in units (menu.png), and the engine's line of the
+## menus' words in it (Inter at 13).
+const MENU_ROW := 30
+const MENU_LINE := 14
+
+
+## A menu's lit row: in dark the faintest lift (menu.png's, one step over the
+## menu's ground), so a greyed row's words still read 4.5:1 on it as the
+## window draws them (keysheet_probe: 4.3:1 on the faint line's fill); in
+## light the faint line, white on the white menu being nothing.
+func _menu_lit() -> Color:
+	return _c("highlight") if dark else _c("line")
 
 
 # -- the engine's other controls, once the theme is the app's ------------------

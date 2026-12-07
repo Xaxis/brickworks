@@ -358,7 +358,7 @@ func _build() -> void:
 	bell.accessibility_name = tr("Notices")
 	bell.pressed.connect(open_notices)
 	row.add_child(bell)
-	Notices.hub().changed.connect(bell.queue_redraw)
+	Notices.board().changed.connect(bell.queue_redraw)
 	# Who is signed in, and the way out. Everyone using Brickworks is.
 	_account = _button(row, "Account", _account_pressed, "Who is signed in, and Sign out")
 	_account.name = "account"
@@ -386,42 +386,10 @@ func _build() -> void:
 	add_child(_saves)
 
 
-## The bell's list under it: NoticesList's popover where that is in this
-## build (menus2), else a plain menu of the lines, a press running a line's
-## action. Every line seen as it opens.
+## The bell's list under it (Notices.open_list), which marks every line read
+## as it opens.
 func open_notices() -> void:
-	var under: Rect2 = bell.get_global_rect()
-	if ResourceLoader.exists(NOTICES_LIST):
-		var list: Script = load(NOTICES_LIST)
-		list.call("open", self, under)
-		Notices.mark_seen()
-		return
-	if _notices_menu == null:
-		_notices_menu = PopupMenu.new()
-		_notices_menu.name = "notices_menu"
-		add_child(_notices_menu)
-		_notices_menu.index_pressed.connect(func(index: int) -> void:
-			var key: String = str(_notices_menu.get_item_metadata(index))
-			if not key.is_empty():
-				Notices.act(key))
-	_notices_menu.clear()
-	var lines: Array[Dictionary] = Notices.items()
-	if lines.is_empty():
-		_notices_menu.add_item(tr("Nothing new"))
-		_notices_menu.set_item_disabled(0, true)
-	for line: Dictionary in lines:
-		var action: String = str(line["action"])
-		_notices_menu.add_item(str(line["text"]) + ("   ·   " + action if not action.is_empty() else ""))
-		_notices_menu.set_item_metadata(_notices_menu.item_count - 1, str(line["key"]))
-	_notices_menu.reset_size()
-	_notices_menu.popup(Rect2i(Vector2i(roundi(under.end.x - _notices_menu.size.x), roundi(under.end.y + 4.0)),
-		Vector2i.ZERO))
-	Notices.mark_seen()
-
-
-## The list's popover (menus2); this build's own plain menu where it is not.
-const NOTICES_LIST := "res://src/ui/studio/notices_list.gd"
-var _notices_menu: PopupMenu = null
+	Notices.open_list(bell)
 
 
 ## The bell: its picture, and a yellow dot at its corner while a line of the
@@ -574,8 +542,11 @@ func bind(to: ModelStore) -> void:
 			store.world, store.library, store.scenery)
 		# A toast's words, whole and short, the count as the interface
 		# writes one (the lead, 12-06: "opened Castle — 2497 ..." was cut).
-		_say(("Opened %s · 1 brick" % name) if parts == 1
-			else ("Opened %s · %s bricks" % [name, Working.comma(parts)])))
+		var opened: String = ("Opened %s · 1 brick" % name) if parts == 1 \
+			else ("Opened %s · %s bricks" % [name, Working.comma(parts)])
+		# Said on the status line for a while; a confirmation, so never the
+		# bell's (the bell keeps what wants attention later).
+		_say(opened))
 	store.begun.connect(func(name: String) -> void:
 		on_disk = ""
 		_name.text = name

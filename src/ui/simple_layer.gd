@@ -665,7 +665,7 @@ func _offers_to_bell() -> void:
 		Notices.post("simple_start", tr("An empty plate: start from a picture, or describe what to build"),
 			tr("Start from a picture"), start_from_picture)
 	else:
-		Notices.clear("simple_start")
+		Notices.drop("simple_start")
 
 
 ## [param control] drawn by Simple's theme as [param role].

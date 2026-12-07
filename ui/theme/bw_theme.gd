@@ -86,6 +86,8 @@ static func set_dark(tree: SceneTree, is_dark: bool) -> void:
 	if dark == is_dark:
 		return
 	dark = is_dark
+	# Every menu (the engine's PopupMenu) in the Menu look of the new theme.
+	BwMenu.follow_theme()
 	if tree != null:
 		tree.call_group(FOLLOWS, &"retheme")
 

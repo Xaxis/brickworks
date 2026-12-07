@@ -861,7 +861,7 @@ func open_row_menu(path: String, at: Vector2, by_finger: bool = false) -> void:
 	if row_menu == null:
 		row_menu = PopupMenu.new()
 		row_menu.name = "ModelTreeMenu"
-		row_menu.add_theme_font_size_override("font_size", 13)
+		BwMenu.dress(row_menu)
 		row_menu.id_pressed.connect(_on_row_menu)
 		add_child(row_menu)
 	_menu_path = path

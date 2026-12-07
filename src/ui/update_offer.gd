@@ -61,6 +61,8 @@ func offer(commit: String) -> void:
 	if _offered or _put_off or commit.is_empty():
 		return
 	_offered = true
+	# In the bell's list too (Notices): Reload its one action.
+	Notices.post("update", tr(_words), tr(_reload_words), reload, "", "download")
 	_raise()
 
 

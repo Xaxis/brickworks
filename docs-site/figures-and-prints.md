@@ -16,7 +16,7 @@ Here you make what the parts catalogue does not have: a minifigure of your own, 
 
 ![The minifigure builder: the figure's slots down the left, the heads that fit the chosen slot in the middle with colours under them, and the figure turning on the right with Keep and Place in model.](/docs/img/figures-minifig.webp "Make › Minifigure builder… (M): a figure from real parts, slot by slot.")
 
-1. **Make › Minifigure builder…** ([[M]]).
+1. **Build › Make › Minifigure builder…** ([[M]]).
 2. Click a slot down the left, from headgear to feet and what it holds in each hand.
 3. Choose a part from every real one that fits the slot, or search them, and a colour: a dot marks the colours that part is really made in.
 4. Name the figure. **Keep** keeps it to use again; **Place in model** puts it in your hand like a part: point at a stud, [[R]] to turn it, click to stand it there.
@@ -69,7 +69,7 @@ For hair you already have as a 3D file, choose **Headgear** and **Your own…**:
 
 ![The print designer on a white 2 x 2 tile, started from a control panel: the drawing tools down the left, the canvas in the middle, the tile with the print on it at the top right with Start from, Add a picture… and Layers under it, and the colours along the foot.](/docs/img/figures-print.webp "Print… in the parts bin draws on the part in hand.")
 
-1. Hold a part, or select one in the model, and press **Print…** in the parts bin (or **Make › Print on a part…**). In the minifigure builder, **Draw a print…** does the same for a torso, a face or legs.
+1. Hold a part, or select one in the model, and press **Print…** in the parts bin (or **Build › Make › Print on a part…**). In the minifigure builder, **Draw a print…** does the same for a torso, a face or legs.
 2. Draw on its face with the brush, lines, boxes, ovals, a fill, words and an eraser, in LEGO® colours and on layers. Or **Start from** a starter (a dial, a screen, a sign, a number plate, a control panel, a face) or one of the LEGO Group's prints of the same part, or **Add a picture…** (PNG, JPEG, WebP, BMP or SVG): **Fit it** or **Cover**, and **LEGO® inks** keeps it to a few flat colours, as a real print is.
 3. **Save print**. The printed part goes under **My prints** and into your hand to place.
 
@@ -81,7 +81,7 @@ lib:custom prints
 
 ## Stickers {#stickers}
 
-**Make › Put a sticker on…**, then click a face of the model: the sticker is drawn the same way, sized to that face and the faces level with it ([[Shift]]-click for one face alone), and stuck on. **Stickers…** in the bin opens the model's sticker sheet: **Stick on…**, **Move…** or **Peel off** each sticker, and **Save sheet as PDF** or **PNG (300 dpi)** to print at actual size. Your stickers are kept under **My stickers**.
+**Build › Make › Put a sticker on…**, then click a face of the model: the sticker is drawn the same way, sized to that face and the faces level with it ([[Shift]]-click for one face alone), and stuck on. **Stickers…** in the bin opens the model's sticker sheet: **Stick on…**, **Move…** or **Peel off** each sticker, and **Save sheet as PDF** or **PNG (300 dpi)** to print at actual size. Your stickers are kept under **My stickers**.
 
 <!-- covers
 lib:stickers
@@ -92,7 +92,7 @@ lib:sticker sheet
 
 ![Printed versions of a red 2 x 2 tile: a grid of the 433 printed and stickered tiles the LEGO Group made, each with its number and name, to swap the selected tile for.](/docs/img/figures-printed-versions.webp "Make › Printed versions… swaps a part for a print the LEGO Group made.")
 
-Select a part and choose **Make › Printed versions…** (or from its right-click menu, or Properties) to swap it for one of the printed or stickered versions the LEGO Group made. A BrickLink Studio model's own prints and stickers come in with it.
+Select a part and choose **Build › Make › Printed versions…** (or from its right-click menu, or Properties) to swap it for one of the printed or stickered versions the LEGO Group made. A BrickLink Studio model's own prints and stickers come in with it.
 
 <!-- covers
 ui:printed versions
@@ -103,7 +103,7 @@ lib:studio decorations
 
 ![The Make a part dialog with Wedge chosen among its ten families: a red wedge plate in the preview, its width and length, which side is straight, and the words under them saying what it is, its far corner cut flat.](/docs/img/figures-part-maker.webp "Make a part…: a 2 x 4 wedge plate with its far corner cut flat.")
 
-1. Press **Make a part…** in the parts bin (or **Make › Make a part…**, which starts from the part in hand).
+1. Press **Make a part…** in the parts bin (or **Build › Make › Make a part…**, which starts from the part in hand).
 2. Choose a family: **Brick**, **Slope**, **Curved**, **Inverted**, **Round**, **Bracket**, **Technic**, **Clip**, **Bar** or **Wedge**. Or type a part number: **Start from it** resizes it, **Change it** changes the part itself (longer, taller, studs off or on, a piece cut out).
 3. Set its size in studs and plates, and what its family asks: a slope's angle, which way a bracket or a clip faces, a wedge's straight side and **Far corner cut flat**. The preview is the part itself.
 4. Name it and press **Add to parts**. It goes in the bin under **Custom**, with studs and connections that snap like a real part's.

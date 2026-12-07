@@ -218,6 +218,7 @@ func _withdraw() -> void:
 	visible = false
 	_frame.visible = false
 	_waiting_for_new = false
+	Notices.drop("tour")
 
 
 func is_running() -> bool:
@@ -265,6 +266,8 @@ func _offer() -> void:
 	_put_by_hand = 0
 	visible = true
 	set_process(true)
+	# In the bell's list too (Notices): the frame keeps the model clear.
+	Notices.post("tour", _title.text, _go.text, _on_go, _offer_words(), "compass")
 
 
 func _offer_words() -> String:

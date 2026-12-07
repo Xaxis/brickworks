@@ -28,7 +28,7 @@ ui:the loading page
 
 ![The Brickworks menu open under the mark at the far left of the menu bar: About Brickworks, Send feedback, Find a command with its key Ctrl+/, Brickworks website, Documentation and Account.](/docs/img/web-and-desktop-menu.webp "The Brickworks menu, at the far left of the menu bar.")
 
-Every part of the app has the same header as the site: the Brickworks mark at the left, the app's menu and **Account** at the right (on a phone, **Account…** is in **Menu**), whether you are in the studio, looking at a shared model, building one with **Build it** or laying out a booklet page. In a browser the mark takes you to the home page, as the site's does; in the studio the app's own rows are at the end of **Help**, the menus being on the bar, and in the viewer, **Build it** and on a narrow window **Menu** opens the app's own menu: **About Brickworks**, **Send feedback…**, **Find a command…** ([[Ctrl+/]]), **Brickworks website**, **Documentation**, **Account…** and **Back to brickworks.diy**; a beta tester's has **Beta hub** too. In the desktop app the mark opens that menu.
+Every part of the app has the same header as the site: the Brickworks mark at the left, the app's menu and **Account** at the right (on a phone, **Account…** is in **Menu**), whether you are in the studio, looking at a shared model, building one with **Build it** or laying out a booklet page. In a browser the mark takes you to the home page, as the site's does; in the studio the app's own rows are at the end of **Help**, the menus being on the bar, and in the viewer, **Build it** and on a narrow window **Menu** opens the app's own menu: **About Brickworks**, **Send feedback…**, **Search commands and parts** ([[Ctrl+K]]), **Brickworks website**, **Documentation**, **Account…** and **Back to brickworks.diy**; a beta tester's has **Beta hub** too. In the desktop app the mark opens that menu.
 
 ## Add it to your home screen {#install}
 
@@ -80,7 +80,7 @@ ui:the engine an iPhone or iPad starts
 
 ## Work on several models at once {#tabs}
 
-Each browser tab is its own model. **File › New tab** opens another, and each tab has a link of its own, `/app?tab=<id>`, that opens its model again in this browser. When the same model is open in two tabs and you save it in one, the other offers **Reload it**.
+Each browser tab is its own model. **View › New tab** opens another, and each tab has a link of its own, `/app?tab=<id>`, that opens its model again in this browser. When the same model is open in two tabs and you save it in one, the other offers **Reload it**.
 
 <!-- covers
 ui:new tab or window
@@ -113,7 +113,7 @@ ui:the site notice
 
 The desktop app is the same builder, free like the web app ([Plans](/docs/plans)). It carries every part on disk, so it builds with no network at all. What differs:
 
-- **File › New window** ([[Ctrl+Shift+N]]) opens a second window with its own model.
+- **View › New window** ([[Ctrl+Shift+N]]) opens a second window with its own model.
 - File choosers open where you last used one of their kind, and every export asks where to save.
 - **Tools › Settings…**, **Graphics** chooses **Automatic**, **Full** or **Simpler**, from the next start: Simpler has no path tracing and no light bounced between the parts, for graphics that cannot run the full mode.
 - **Brickworks › About Brickworks** names every piece of other people's work in it, with its terms, and opens each licence in full. While it loads, the mark shows on the app's dark face.

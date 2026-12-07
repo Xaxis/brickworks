@@ -289,15 +289,15 @@ func _notes_to_bell() -> void:
 	await _frames(3)
 	_store.not_restored.emit("The working model could not be opened (simple_switch_probe): it is kept as it was.")
 	await _frames(2)
-	_ok(Notices.has(key) and not strip.is_visible_in_tree(),
+	_ok(_noticed(key) and not strip.is_visible_in_tree(),
 		"a note shown in Simple: a line of the bell's list, nothing over the model")
 	await _picture("simple-note")
 	_main.call("use_controls", &"full")
 	await _frames(3)
-	_ok(Notices.has(key) and not strip.is_visible_in_tree(), "back in Full: the line still the bell's")
+	_ok(_noticed(key) and not strip.is_visible_in_tree(), "back in Full: the line still the bell's")
 	note.call("dismiss")
 	await _frames(3)
-	_ok(not Notices.has(key), "the note let go of: its line gone from the bell's list")
+	_ok(not _noticed(key), "the note let go of: its line gone from the bell's list")
 
 
 ## P2 on one model: the same edits made in Full alone and through the switch,
@@ -995,3 +995,11 @@ func _picture(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(_pictures)
 	root.get_texture().get_image().save_png(_pictures.path_join("%s_%s.png" % [_size, name]))
+
+
+## Whether the bell's list holds a line under [param id] (Notices.items()).
+func _noticed(id: String) -> bool:
+	for item: Dictionary in Notices.items():
+		if str(item.get("id", "")) == id:
+			return true
+	return false

@@ -102,8 +102,8 @@ ui:rename or delete saved models
 
 ## Start another model {#new}
 
-- **File › New** ([[Ctrl+N]]) starts a model on an empty baseplate, asking first if the one there has changes not saved.
-- **File › New tab** starts one in a tab of its own, leaving this one as it is (**New window**, [[Ctrl+Shift+N]], in the desktop app).
+- **File › New model** ([[Ctrl+N]]) starts a model on an empty baseplate, asking first if the one there has changes not saved.
+- **View › New tab** starts one in a tab of its own, leaving this one as it is (**New window**, [[Ctrl+Shift+N]], in the desktop app).
 - **File › Clear the baseplate…** takes every brick off the model you are in. It asks first, and it cannot be undone.
 
 ## Get an earlier save back {#versions}

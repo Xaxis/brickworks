@@ -701,7 +701,7 @@
       "kind": "ui",
       "label": "menus and toolbar",
       "entry": "src/ui/shell.gd",
-      "reach": "godot --path .  (the menus along the top and the toolbar under them, its labelled groups File, Edit, Select, Place, Transform, Snap, Colour, View, Model, Steps, each button's tooltip its command's words, key and help)",
+      "reach": "godot --path .  (the six menus along the top, File Edit View Build Tools Help (Commands.MENUS), every command in exactly one, each in the one Menu look (BwMenu: 30-unit rows, a picture on each group's main command, the key right-aligned, rounded 10); the toolbar under them, its labelled groups File, Edit, Select, Place, Transform, Snap, Colour, View, Model, Steps, each button's tooltip its command's words, key and help)",
       "area": "building"
     },
     {
@@ -4187,7 +4187,7 @@
       "kind": "ui",
       "label": "find a command",
       "entry": "src/ui/command_palette.gd",
-      "reach": "godot --path .  (Ctrl+/, Ctrl+Shift+P on the desktop, or the Brickworks menu's Find a command…: type, Up and Down, Return)",
+      "reach": "godot --path .  (Ctrl+K, the app bar's search field (CommandPalette.open_under), or Help, Search commands and parts: one popover in the menus' look, commands with their keys and parts; type, Up and Down, Return)  (PROBE_SIZE=1440x900 tools/probe.sh menus2_probe --pictures=DIR: search_dark/light.png)",
       "area": "building"
     },
     {
@@ -8071,8 +8071,8 @@
     {
       "kind": "ui",
       "label": "the bell's notices",
-      "entry": "src/ui/studio/notices.gd",
-      "reach": "godot --path .  (the bell in the app bar, a yellow dot while a line is new: what was a banner or a toast over the model (a model opened, the tour, a restored autosave, an update, the empty plate's offer in Simple), each with its one action)",
+      "entry": "src/ui/notices.gd",
+      "reach": "godot --path .  (the app bar's bell: a challenge, the tour's offer, a model kept from an autosave, an update and the model opened, each posted by id with its one action (Notices.post), listed newest first under the bell in the menus' look (Notices.open_list), the dot while Notices.unread() > 0)  (PROBE_SIZE=1440x900 tools/probe.sh menus2_probe --pictures=DIR: notices_dark/light.png and the act/replace checks)",
       "area": "building"
     },
     {
@@ -8185,6 +8185,13 @@
       "label": "timelinemore probe",
       "entry": "src/dev/timelinemore_probe.gd",
       "reach": "tools/probe.sh timelinemore_probe --pictures=DIR; tools/probe.sh timelinemore_phone_probe --pictures=DIR   (the timeline's More and Find a step by real clicks in the studio's frame, 1280 x 800, and by taps on a phone, 390 x 844: House with Car, the pointer over every control of the timeline and the frame over it; Find a step's field, a part typed, a listed step clicked; the follower's Edit steps; More's sheet and Find… in it; Timeline at the foot lit as the timeline is, after its press, Done and B; the rail's More)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "menus2 probe",
+      "entry": "src/dev/menus2_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh menus2_probe --pictures=DIR   (every top menu, the menu on a part and on empty space, the search and the bell's list in dark and light; every menu 300 wide with 30-unit rows, every command in exactly one of the six menus)",
       "area": "building"
     }
   ]

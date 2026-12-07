@@ -33,6 +33,9 @@ EXCUSED = {
     # The library takes Ctrl-F to its own search while it shows, before the
     # keymap has it (LibraryDialog._input); over the model, Ctrl-F is Find.
     ("src/ui/library_dialog.gd", "%s+F comes here; Escape clears it; Enter opens the first "),
+    # A made print's file name ("bw-<source>-p<tag>"), no key: read as
+    # Ctrl-P once Print instructions… took it (menus2).
+    ("src/prints/part_prints.gd", "bw-%s-p%s"),
 }
 # Not shown to a person: the keymap itself, the probes, and what the
 # assistant is told (src/ai), which names parts like "Saturn V"...

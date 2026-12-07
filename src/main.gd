@@ -1887,6 +1887,8 @@ func _page_controls() -> Dictionary:
 	var named: Dictionary = _chat_made.controls_by_name() if _chat_made != null else {}
 	if _bar != null:
 		named.merge(_bar.controls_by_name())
+	# The bell's list while it is open: each notice's action (menus2).
+	named.merge(Notices.controls_by_name())
 	if _figures_made != null and _figures_made.visible:
 		named.merge(_figures.controls_by_name())
 	if _render_made != null and _render_made.visible:
@@ -11719,7 +11721,7 @@ func _notes_to_bell() -> void:
 			continue
 		var key: String = "strip:" + str(line.name)
 		if not line.visible:
-			Notices.clear(key)
+			Notices.drop(key)
 			continue
 		var words: PackedStringArray = []
 		var act: Array[Button] = []

@@ -76,10 +76,7 @@ func mount(column: Control) -> void:
 	StudioLook.dress(shell.status, &"FrameStatus")
 	shell.status.custom_minimum_size.y = 28.0
 	# "Opened Car · 61 bricks" was a toast over the model's foot: the status
-	# line says it for a while, and the bell keeps it.
-	shell.bar.said.connect(func(text: String) -> void:
-		if text.to_lower().begins_with("opened "):
-			Notices.post("opened", text.left(1).to_upper() + text.substr(1), "", Callable(), &"done"))
+	# line says it for a while (ModelBar._say), and nothing else does.
 	left = LeftPanelScript.new()
 	left.world = shell.world
 	left.plan_steps = func() -> Variant:

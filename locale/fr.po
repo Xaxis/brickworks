@@ -20982,6 +20982,33 @@ msgstr "Tient debout"
 msgid "Notices"
 msgstr "Notifications"
 
+msgid "Print instructions…"
+msgstr "Imprimer les instructions…"
+
+msgid "Search commands and parts"
+msgstr "Chercher des commandes et des pièces"
+
+msgid "Close tab"
+msgstr "Fermer l'onglet"
+
+msgid "Close this model's tab; a model not saved asks first"
+msgstr "Fermer l'onglet de ce modèle ; un modèle non enregistré demande d'abord"
+
+msgid "Change parts"
+msgstr "Modifier les pièces"
+
+msgid "Overlays"
+msgstr "Superpositions"
+
+msgid "My sets"
+msgstr "Mes sets"
+
+msgid "Sections"
+msgstr "Sections"
+
+msgid "Tool"
+msgstr "Outil"
+
 msgid "Nothing new"
 msgstr "Rien de nouveau"
 
@@ -20999,3 +21026,6 @@ msgstr "Une plaque vide : partez d'une image, ou décrivez ce qu'il faut constru
 
 msgid "This model's steps are the timeline's to work out: press Steps in the tool bar."
 msgstr "Les étapes de ce modèle sont calculées par la frise : appuyez sur Étapes dans la barre d'outils."
+
+msgid "Just now"
+msgstr "À l'instant"
