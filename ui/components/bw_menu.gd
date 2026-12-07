@@ -35,11 +35,14 @@ static func follow_theme(into: Theme = null) -> void:
 				into.set_theme_item(kind, item, type, from.get_theme_item(kind, item, type))
 	if not into.is_type_variation(&"Menu", TYPE):
 		into.set_type_variation(&"Menu", TYPE)
-	# A menu title on the bar.
+	# A menu title on the bar: the dark theme's, as the bar is dark in both
+	# (StudioFrame.retheme keeps it); a bar given a theme of its own takes
+	# its MenuBarButton from that.
+	var bar: Theme = BwTheme.theme(true, BwTheme.touch)
 	for kind: int in [Theme.DATA_TYPE_COLOR, Theme.DATA_TYPE_CONSTANT, Theme.DATA_TYPE_FONT,
 			Theme.DATA_TYPE_FONT_SIZE, Theme.DATA_TYPE_STYLEBOX]:
-		for item: StringName in from.get_theme_item_list(kind, &"MenuBarButton"):
-			into.set_theme_item(kind, item, &"MenuBarButton", from.get_theme_item(kind, item, &"MenuBarButton"))
+		for item: StringName in bar.get_theme_item_list(kind, &"MenuBarButton"):
+			into.set_theme_item(kind, item, &"MenuBarButton", bar.get_theme_item(kind, item, &"MenuBarButton"))
 	if not into.is_type_variation(&"MenuBarButton", &"MenuButton"):
 		into.set_type_variation(&"MenuBarButton", &"MenuButton")
 
