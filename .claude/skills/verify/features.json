@@ -10066,6 +10066,14 @@
       "tests": []
     },
     {
+      "id": "ui:side panels fold to their edge",
+      "kind": "ui",
+      "entry": "src/ui/studio/fold_rail.gd",
+      "reach": "godot --path .  (the chevron at each side panel's head folds it to a 40-wide rail at its edge: the left panel, the inspector and the assistant, a tool's panel to the left rail, the timeline to a bar of its step; the rail's pictures and foot bring it back; Ctrl+[, Ctrl+], View › Panels, Focus the model Ctrl+\\ and Tab; kept in ShellPrefs; ?panels=folded / --panels=folded opens folded) and tools/probe.sh sidefold_probe",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "ui:the loader's words for a phone and a browser without WebGL 2",
       "kind": "ui",
       "entry": "src/boot/shell.html",

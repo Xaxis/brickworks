@@ -8063,6 +8063,13 @@
     },
     {
       "kind": "ui",
+      "label": "side panels fold to their edge",
+      "entry": "src/ui/studio/fold_rail.gd",
+      "reach": "godot --path .  (the chevron at each side panel's head folds it to a 40-wide rail at its edge: the left panel, the inspector and the assistant, a tool's panel to the left rail, the timeline to a bar of its step; the rail's pictures and foot bring it back; Ctrl+[, Ctrl+], View › Panels, Focus the model Ctrl+\\ and Tab; kept in ShellPrefs; ?panels=folded / --panels=folded opens folded) and tools/probe.sh sidefold_probe",
+      "area": "building"
+    },
+    {
+      "kind": "ui",
       "label": "the inspector",
       "entry": "src/ui/studio/inspector_panel.gd",
       "reach": "godot --path .  (down the right, always there: nothing selected, the model's parts, size, weight and whether it stands; a part selected, its card, then Duplicate, Hide and Delete, then the model's facts)",
