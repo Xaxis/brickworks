@@ -109,7 +109,11 @@ var _moving: bool = false
 
 
 func _open() -> void:
-	var narrow: bool = BwTheme.narrow(_host.get_viewport().get_visible_rect().size.x)
+	# In points, as BwDialog.create chooses (uxaudit): in units a phone's
+	# browser (735 units across 390 points) read as wide, and every opening
+	# made its sheet again.
+	var narrow: bool = BwTheme.narrow(_host.get_viewport().get_visible_rect().size.x
+		/ BwTheme.surface_scale_now())
 	if narrow != (dialog is BwSheet):
 		_moving = true
 		var old: BwDialog = dialog

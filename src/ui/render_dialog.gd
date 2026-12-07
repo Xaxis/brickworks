@@ -745,11 +745,13 @@ var _notes: Array[Label] = []
 
 
 ## Laid out for the room it opens in, by the test its BwPanel makes a dialog
-## or a sheet by: at a desk the picture beside the choices; in a phone's
-## sheet the picture over them and the choices as wide as the sheet. Side by
-## side in a sheet, the choices' 360 ran off a 390-point phone (uxaudit).
+## or a sheet by (in points): at a desk the picture beside the choices; in
+## a phone's sheet the picture over them and the choices as wide as the
+## sheet. Side by side in a sheet, the choices' 360 ran off a 390-point
+## phone (uxaudit).
 func _lay_out_for_room() -> void:
-	var narrow: bool = BwTheme.narrow(get_viewport().get_visible_rect().size.x)
+	var narrow: bool = BwTheme.narrow(get_viewport().get_visible_rect().size.x
+		/ BwTheme.surface_scale_now())
 	_body.vertical = narrow
 	_choices.custom_minimum_size.x = 0.0 if narrow else 360.0
 	_choices.size_flags_vertical = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_FILL
