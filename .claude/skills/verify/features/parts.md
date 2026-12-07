@@ -3,7 +3,7 @@
 Finding one of 28,000 parts by the words a builder would type, and getting its
 geometry in front of them.
 
-<!-- covers: lib:part search, ui:parts bin, ui:parts browser, cli:partsdock probe, ui:palette, lib:mesh fetch, cli:fetchparts browser flow, ui:recent and favourite parts, ui:techniques in the bin, ui:new parts in the bin, cli:binrow probe, ui:rare colours in the bin, cli:rarity probe, ui:find a part from a photo, cli:dialog look probe, cli:picker folder probe, ui:the app's dialogs and menus, ui:where a chooser opens, cli:contrast probe, ui:buttons seen and read, lib:the web's catalogue as columns -->
+<!-- covers: lib:part search, ui:parts bin, ui:parts browser, cli:partsdock probe, cli:dockfill probe, ui:palette, lib:mesh fetch, cli:fetchparts browser flow, ui:recent and favourite parts, ui:techniques in the bin, ui:new parts in the bin, cli:binrow probe, ui:rare colours in the bin, cli:rarity probe, ui:find a part from a photo, cli:dialog look probe, cli:picker folder probe, ui:the app's dialogs and menus, ui:where a chooser opens, cli:contrast probe, ui:buttons seen and read, lib:the web's catalogue as columns -->
 
 ## Sub-features
 
@@ -24,7 +24,36 @@ geometry in front of them.
   by roles alone (Dock, DockHeader, Field, Chip, CardButton, ListRow,
   CountBadge...): themecore's theme once it lands, a stand-in from the same
   tokens until then. Its commands for the registry: `PartsDock.COMMANDS`,
-  `run_command` (Search parts, Favourite, Show variants).
+  `run_command` (Search parts, Favourite, Show variants). What the old bin
+  had besides (dockfill 2026-12-06): Techniques and New parts under More…
+  (`MORE_PLACES`; the constructions as tiles, `_show_techniques`, one held
+  whole by a click through `construction_chosen` → `Verbs.hold`); the camera
+  in the search field (`_ask_photo`: Brickognize's terms first, "photo
+  choose", then `PickImage` → `Brickognize` → `show_guesses`, listed in the
+  photo's colour); an element number's colour taken as a colour word's
+  (`_without_colour`); the part in hand at the dock's foot (`_show_hand`,
+  role DockFoot) with every colour it comes in by `PartLibrary.colour_sets_of`,
+  each swatch's tooltip `PartsBin.swatch_tip` ("3001 comes in it, in 1,011
+  sets", "rare in this colour"), a press taking it; a made part shown under
+  its kind (`show_made`); and the colour popover by the swatch about the
+  part in hand (`PartsBin.about_part`). Named for checks by the bin's names
+  too: "techniques", "technique <name>", "photo search", "photo choose",
+  "parts list", "tile picture N", "new parts". `dockfill probe`
+  (`src/dev/dockfill_probe.gd`) drives each at 1280 x 860, and at 390 x 844
+  with `--phone` mounted as the Parts sheet would be. Building from a set
+  shows in the browser too (`set_source`, Main's `_bin`, keeps the set's
+  model: `build_from`, its counts, its booklet): a set's number typed is
+  offered on the set's line (role DockBanner: "set words", "set count",
+  "set build", "all parts back", "booklet <file>", "step back/on/words/
+  stop"), the list is the set's parts each in its colour (`_show_set`), a
+  tile counting what is left (`set_left`, `PartsBin.count_words`) and taken
+  in its colour. A double-click on a tile with parts selected swaps them for
+  it (`_double_clicked`: `Verbs.replace`, under Fits `PartFits.put_on`), and
+  "Only parts made in it" in the colour popover keeps the list to the colour
+  (`_only_made`, `PartsBin._kept_of`). Still the bin's alone under the
+  studio's frame: own palettes (Claude's palette tool has them), the Prints
+  toggle (the browser folds prints under their part instead), the sticker
+  sheet's button, and a model's own sub-assembly named in the search.
 - `a part made while the library is read` (`src/parts/part_library.gd`,
   `PartLibrary.begin_reading`, `bind`, `here`; libread 2026-11-28): every
   worker that reads the library reads a version of it, its own object
@@ -887,6 +916,7 @@ godot --headless --path . --script src/dev/search_probe.gd          # what it re
 godot --headless --path . --script src/dev/search_probe.gd -- --catalogue=PATH  # a corrected catalogue, before it is swapped in
 godot --path . --resolution 1400x900 --script src/dev/handbuild_probe.gd  # Recent, Favourites, 3023
 tools/probe.sh partsdock_probe --search        # the parts browser: 30 queries' first results p95 under 50 ms; 20 builder queries' part in the first row; "red 2x4"; 3001's prints fold and open; Favourites; Slope; a pool of tiles, not 28,000
+tools/probe.sh dockfill_probe --pictures=DIR   # the old bin's Techniques, photo search, colour sets, element colour and New, in the parts browser (add PROBE_SIZE=390x844 and --phone for the phone's width)
 PROBE_SIZE=1280x720 tools/probe.sh partsdock_probe --pictures=DIR --place  # mounted where the parts column is: dark, light, a search, versions, a list; 60 rows scrolled with pictures under 16.7 ms; 3001 dragged and clicked from the dock and from the bin, Save's bytes the same
 PROBE_SIZE=390x844 tools/probe.sh partsdock_probe --pictures=DIR --phone  # as the phone's Parts sheet
 godot --path . --resolution 1280x860 --script src/dev/bin_techniques_probe.gd  # Techniques: window in a wall onto a wall, three more; shots/bin_techniques/
