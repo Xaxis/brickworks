@@ -21258,3 +21258,27 @@ msgstr "Seleccionada · arrastra para mover · mantén pulsado para acciones"
 
 msgid "%d selected · drag to move · hold for actions"
 msgstr "Selección: %d · arrastra para mover · mantén pulsado para acciones"
+
+# undotimeline2: the History (HistoryTimeline)
+msgid "No changes yet"
+msgstr "Aún no hay cambios"
+
+msgid "Before the first change"
+msgstr "Antes del primer cambio"
+
+msgid "Redo brings these back; a new change replaces them"
+msgstr "Rehacer los trae de vuelta; un cambio nuevo los reemplaza"
+
+msgid "in Build together, Undo takes back your own steps: the History is for a model of your own"
+msgstr "en Construir juntos, Deshacer retira tus propios pasos: el Historial es para un modelo tuyo"
+
+msgid "went forward %d step"
+msgid_plural "went forward %d steps"
+msgstr[0] "avanzó %d paso"
+msgstr[1] "avanzó %d pasos"
+
+msgid "Hold, or right-click, for the History"
+msgstr "Mantén pulsado, o clic derecho, para el Historial"
+
+msgid "Every change so far on a line: drag through it and the model goes back and forward"
+msgstr "Cada cambio hasta ahora en una línea: arrastra y el modelo va hacia atrás y hacia adelante"

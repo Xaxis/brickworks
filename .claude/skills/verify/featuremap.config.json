@@ -728,8 +728,8 @@
     {
       "kind": "ui",
       "label": "undo history",
-      "entry": "src/ui/toolbar.gd",
-      "reach": "godot --path .  (History on the toolbar, or Edit, History)",
+      "entry": "src/ui/history_timeline.gd",
+      "reach": "godot --path .  (hold the app bar's Undo or Redo, right-click either, the chevron beside them, Edit, History or Ctrl+Alt+Z: the History popover, a BwSheet on a phone; in Simple hold its Undo; drag the scrubber, click a row, arrows, Home, End)  (tools/probe.sh undotimeline_probe; PROBE_SIZE=1280x800 tools/probe.sh undotimeline_probe --pictures=DIR, and PROBE_SIZE=390x844 ... --phone)",
       "area": "building"
     },
     {
@@ -8199,6 +8199,13 @@
       "label": "menus2 probe",
       "entry": "src/dev/menus2_probe.gd",
       "reach": "PROBE_SIZE=1440x900 tools/probe.sh menus2_probe --pictures=DIR   (every top menu, the menu on a part and on empty space, the search and the bell's list in dark and light; every menu 300 wide with 30-unit rows, every command in exactly one of the six menus)",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "undotimeline probe",
+      "entry": "src/dev/undotimeline_probe.gd",
+      "reach": "tools/probe.sh undotimeline_probe   (30 mixed steps scrubbed to every point equal to Edit, Undo and Redo, the save's SHA-256 the same after; a new change drops the steps ahead; 10297-1 a scrub step under 16 ms and a 100-step jump under 500 ms drawn once; another document in front closes it; in a window Undo held opens it without undoing)  (--pictures=DIR in a window for the popover and, with --phone, the sheet, dark and light)",
       "area": "building"
     }
   ]
