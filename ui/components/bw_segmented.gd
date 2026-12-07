@@ -21,13 +21,18 @@ const SCENE_PATH := "res://ui/components/bw_segmented.tscn"
 		options = value
 		if is_node_ready():
 			_build()
+## -1 for none: one of a choice laid on two rows (Simple's kinds of part
+## in a long language) is chosen in one row's track, and the other's has none.
 @export var selected: int = 0:
 	set(value):
 		var was: int = selected
-		selected = clampi(value, 0, maxi(options.size() - 1, 0))
+		selected = -1 if value < 0 else clampi(value, 0, maxi(options.size() - 1, 0))
 		if is_node_ready() and was != selected:
 			_mark(true)
 @export var group_name: String = ""
+## The segments' node names, by option, for a check that presses one by its
+## name; the engine's own where none is given.
+@export var names: PackedStringArray = []
 
 ## Where the chosen look is drawn now, in the track's own space.
 var thumb: Rect2 = Rect2():
@@ -75,6 +80,8 @@ func _build() -> void:
 		segment.toggle_mode = true
 		segment.button_group = _group
 		segment.button_pressed = index == selected
+		if index < names.size():
+			segment.name = names[index]
 		segment.pressed.connect(_choose.bind(index))
 		segment.gui_input.connect(_on_key.bind(index))
 		_row.add_child(segment)
@@ -111,7 +118,13 @@ func _mark(animate: bool) -> void:
 		return
 	for index: int in all.size():
 		all[index].set_pressed_no_signal(index == selected)
-		all[index].focus_mode = Control.FOCUS_ALL if index == selected else Control.FOCUS_CLICK
+		all[index].focus_mode = Control.FOCUS_ALL if index == selected or (selected < 0 and index == 0) \
+			else Control.FOCUS_CLICK
+	if selected < 0:
+		if _tween != null:
+			_tween.kill()
+		thumb = Rect2()
+		return
 	var chosen: Button = all[selected]
 	var to := Rect2(chosen.position + _row.position, chosen.size)
 	if _tween != null:
