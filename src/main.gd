@@ -2227,7 +2227,7 @@ func _layout_for_page(to_window: Transform2D, per_css: float) -> Dictionary:
 	for name: String in named:
 		var panel: Control = named[name]
 		if panel != null and panel.is_visible_in_tree():
-			panels[name] = css.call(panel.get_global_rect())
+			panels[name] = css.call(floating_transform(panel) * panel.get_global_rect())
 	# Where the middle of the model is drawn, and parts a click should
 	# find: tools/web/centre_check.mjs checks the first is the middle of
 	# the view and clicks the others.
@@ -2341,6 +2341,11 @@ func _panels_by_name() -> Dictionary:
 	if _shell != null:
 		out.merge({"toolbar": _shell.toolbar, "status": _shell.status,
 			"model_tree": _shell.outliner, "properties": _shell.inspector})
+	# What was just said, now a toast that fades (questions) where the
+	# notices strip stood: the newest up, by its face.
+	var toasts: Array[BwToast] = BwToast.shown()
+	if not toasts.is_empty():
+		out["toast"] = toasts.back().get_node_or_null(^"%Panel") as Control
 	return out
 
 
@@ -13895,6 +13900,12 @@ func _radial_hole(at: Vector2) -> float:
 ## The press is the ring's: no part follows the finger, nothing is put down
 ## where it lifts, and the view does not turn with it.
 func _radial_armed() -> void:
+	# A part taken up since the press: a finger that carried it, on a box too
+	# loaded for the ring's own watch to see it move (devicewalk ipadside at
+	# load 86, the ring over the part in hand and the walk's taps on it).
+	if _builder.is_carrying() or _dragging_part or _grabbing:
+		_radial.call("cancel")
+		return
 	for bar: Control in _selection_bars():
 		bar.visible = false
 	_bars_aside = true

@@ -508,7 +508,7 @@ try {
   // -- a first visit: the example car ----------------------------------------
   const { context, page } = await openPage(url);
   const h = helpers(page);
-  await h.where("open", 400);
+  await h.where("app_home", 400);
   console.log(`car page up; settling…`);
   await h.quiet(4000, 180000);
 
@@ -638,7 +638,14 @@ try {
     // every slow command now says so on the bar before it holds the page
     // (Working.attend).
     if (wanted("save")) {
-      await measure(page, "save", press(page, "save"),
+      // The tab's unsaved dot is Save while there are changes not saved; with
+      // none it is not there, and Ctrl+S, File › Save's key, saves (launchfix).
+      await measure(page, "save", async () => {
+        const dot = await page.evaluate(() => (window.brickworksControls || {}).save);
+        if (dot) return press(page, "save")();
+        await page.focus("canvas").catch(() => {});
+        await page.keyboard.press("Control+s");
+      },
         async (s) => idle(s) && said(/saved|in this browser|could not save|stopped saving/)(s),
         async (s) => said(/sav/i)(s), 600);
       await h.quiet(3000, 120000);

@@ -14,7 +14,7 @@
 // could be picked):
 //
 //   1. The phone layout is on (window.brickworksControls names its row);
-//      Fit clear of the notices strip over the model (walk256 T2: it sat
+//      Fit clear of the toast over the model, where the notices strip was (walk256 T2: it sat
 //      over "Show the assistant").
 //   2. More: the menus' names, File to Help, their commands folded under
 //      them (walk256 T2: every command at once, one long list); File
@@ -228,14 +228,21 @@ try {
     }
     await until((s) => (s.awaited || 0) === 0 && s.mode, 120);
     await audit("ready");
-    const strip = ((await layout()) || {}).panels?.notices;
+    // What was just said is a toast that fades (BwToast, questions), where the
+    // notices strip stood: Fit is held clear of the newest one up, the hint a
+    // first visit shows.
+    const panels = ((await layout()) || {}).panels || {};
+    const strip = panels.toast || panels.notices;
     const fitBox = await where("phone_fit", 5);
-    if (check(`the notices strip is up over the model (${JSON.stringify(strip)})`, Boolean(strip && fitBox))) {
+    check("Fit is on the model", Boolean(fitBox));
+    if (strip && fitBox) {
       const fitTop = fitBox.y - fitBox.h / 2;
       const apart = fitTop >= strip[1] + strip[3] || fitBox.y + fitBox.h / 2 <= strip[1]
         || fitBox.x + fitBox.w / 2 <= strip[0] || fitBox.x - fitBox.w / 2 >= strip[0] + strip[2];
-      check(`Fit (${Math.round(fitTop)} to ${Math.round(fitTop + fitBox.h)}) clear of the strip `
+      check(`Fit (${Math.round(fitTop)} to ${Math.round(fitTop + fitBox.h)}) clear of the toast `
         + `(${strip[1]} to ${strip[1] + strip[3]})`, apart);
+    } else if (fitBox) {
+      console.log("  --    no toast up as the layout settled: nothing for Fit to stand clear of");
     }
 
     // 2. A model of its own.

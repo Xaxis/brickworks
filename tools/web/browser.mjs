@@ -225,15 +225,6 @@ export async function launch(options = {}) {
 /// caller judges a missing control as strictly as before. With
 /// `{ any: true }`, once any one of them is there: whichever of two panels
 /// is up (the assistant's brief, or its key form before there is a key).
-/// A save as a person makes it under the studio's frame, whose bar has no Save
-/// (Save is File's and its key): Ctrl+S on the app's canvas. A key with Ctrl
-/// is the app's even from a field that has the keys (Main._unhandled_key_input).
-/// tabs and firstminute clicked a `save` the frame no longer has (rel-m385).
-export async function saveByKeys(page) {
-  await page.focus("canvas").catch(() => {});
-  await page.keyboard.press("Control+s");
-}
-
 export async function controlsWith(page, names, ms = 10000, { any = false } = {}) {
   const wanted = [].concat(names || []);
   const read = () => page.evaluate(() => window.brickworksControls || {});

@@ -1003,7 +1003,30 @@ func _dress() -> void:
 		_answers.move_child(_publish, _answers.get_child_count() - 1)
 		_answers.move_child(_sign_in, _answers.get_child_count() - 2)
 	_shot_card.custom_minimum_size.y = SHOT_TALL_PHONE if phone else SHOT_TALL
+	# Its links a finger's height in a phone's sheet: "guidelines" was a word
+	# 58 by 15 under the thumb (dialogs_430).
+	for link: LinkButton in [_guidelines, _ask_open]:
+		if link != null:
+			link.custom_minimum_size.y = BwTokens.CONTROL_TOUCH if phone else 0.0
 	_publish.theme_type_variation = &"SecondaryButton" if _sign_in.visible else &"PrimaryButton"
+
+
+## The on-screen keyboard up over a field typed in, and the sheet still too
+## tall for what it leaves (BwDialog._above_keyboard): the picture put away
+## while it is, so the field and Publish stand above the keys (dialogs_430,
+## sharesimple: the buttons under the keyboard), and shown again after.
+func squeeze_for_keyboard(on: bool) -> void:
+	if _shot_card == null:
+		return
+	if on:
+		_shot_squeezed = _shot_card.visible
+		_shot_card.visible = false
+	elif _shot_squeezed:
+		_shot_card.visible = true
+		_shot_squeezed = false
+
+
+var _shot_squeezed: bool = false
 
 
 ## Whether it is in a phone's sheet (BwPanel), laid out for a finger.

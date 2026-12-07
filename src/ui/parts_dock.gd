@@ -1808,10 +1808,13 @@ func _take(info: PartLibrary.PartInfo, by_keyboard: bool = false, colour: int = 
 	_lit = info.id
 	_grid.light()
 	part_chosen.emit(info.id)
+	# The keys are the model's once a part is taken, as they were from the old
+	# bin's tiles: a tile clicked kept them in the browser, and B, R and the
+	# arrows went to its grid and search instead (focus_check, launchfix).
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	if focused != null and (by_keyboard or is_ancestor_of(focused)):
+		focused.release_focus()
 	if by_keyboard:
-		var focused: Control = get_viewport().gui_get_focus_owner()
-		if focused != null:
-			focused.release_focus()
 		chose_by_keyboard.emit()
 	if _place == RECENT:
 		_relist()
