@@ -139,11 +139,12 @@ func _zones(frame: Node) -> void:
 	# Both side columns from Main.SIDES_BOTH_FROM across; narrower they take
 	# turns and the model keeps 60% (tools/web/fit_check.mjs at 1100 x 700).
 	var both_from: float = float((_main.get_script() as Script).get_script_constant_map()["SIDES_BOTH_FROM"])
-	if wide >= both_from:
+	var points: float = Room.across()
+	if points >= both_from:
 		_check("the inspector is beside the model (%s)" % inspector.get_global_rect(),
 			inspector.is_visible_in_tree() and inspector.get_global_rect().position.x >= view.get_global_rect().end.x - 1.0)
 	else:
-		_check("under %.0f units across the inspector waits for View (%.0f)" % [both_from, wide],
+		_check("under %.0f points across the inspector waits for View (%.0f)" % [both_from, points],
 			not inspector.is_visible_in_tree())
 		_check("...and the model keeps 60%% of the width (%.0f%%)" % (view.size.x / wide * 100.0),
 			view.size.x / wide >= 0.6)

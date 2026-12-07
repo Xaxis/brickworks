@@ -11108,7 +11108,10 @@ func _fit_frame_sides() -> void:
 			wide = clampf(chosen, float(side[3]), SIDE_MOST)
 		dock.set_open_width(wide)
 	_chat_dock.set_open_width(SIDES_NARROW if narrow else SIDE_WIDE)
-	var share: String = "wide" if units >= SIDES_BOTH_FROM else "turns"
+	# In the window's own points, as fit_check measures it: a short screen
+	# draws the interface smaller, and 1280 x 720 at one pixel to the point
+	# was 1365 units across, both columns, the model 57% of it.
+	var share: String = "wide" if Room.across() >= SIDES_BOTH_FROM else "turns"
 	if _columns != share:
 		_columns = share
 		_arrange_columns()
@@ -11127,8 +11130,9 @@ const RIGHT_WIDE := 300.0
 const SIDES_NARROW := 260.0
 const SIDES_NARROW_BELOW := 1200.0
 ## Where the left panel and the inspector stand beside the model together:
-## from here across (in the interface's units) the model keeps over half the
-## window beside both (BOTH_SHARE); narrower they take turns (_fit_frame_sides).
+## from here across (in the window's points, Room.across) the model keeps over
+## half the window beside both (BOTH_SHARE); narrower they take turns
+## (_fit_frame_sides).
 const SIDES_BOTH_FROM := 1350.0
 const LEFT_LEAST := 240.0
 const RIGHT_LEAST := 260.0
