@@ -519,7 +519,12 @@ func _fit_studio_buttons() -> void:
 ## open the History, as they do everywhere.
 func _show_history_button() -> void:
 	if history_button != null:
-		history_button.visible = not plain and not simple and Room.across() >= 1200.0
+		# And not while the tabs need the room (_finder_gives), as the search
+		# gives them its own: at 1280 with three models it took the room a
+		# second tab stood in (docedit7's strip before it came), and every
+		# other model was reached through ⌄ alone (docedit8, doctabs_flow).
+		history_button.visible = not plain and not simple and Room.across() >= 1200.0 \
+			and not _finder_gives
 
 
 ## Whether a command can be used now (Shell.can), for Undo and Redo greyed
