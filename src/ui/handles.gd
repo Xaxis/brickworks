@@ -118,6 +118,10 @@ const FINGER_PICK := Phone.TARGET * 0.5 + 1.0
 const FINGER_RADIUS := 120.0
 const FINGER_LARGEST := 140.0
 const FINGER_OUTER_GAP := Phone.TARGET + 2.0
+## The share of its view's narrower side the rings, the outer one and a
+## fingertip round it take at most under a finger: at a half the rings ran past
+## a 390 phone's edges whenever the part was off the middle (studio3).
+const FINGER_SHARE := 0.36
 const FINGER_PANE: Array[float] = [0.25, 0.75]
 const FINGER_SLOP := 10.0
 const FINGER_TAG := 48.0
@@ -367,7 +371,7 @@ func _radius(view: int = CadCamera.MAIN) -> float:
 		# a phone held sideways has less room down than the rings want.
 		var room: Rect2 = _overlays.rect(view) if _overlays != null else Rect2()
 		if room.has_area():
-			most = clampf(minf(room.size.x, room.size.y) * 0.5
+			most = clampf(minf(room.size.x, room.size.y) * FINGER_SHARE
 				- _points(FINGER_OUTER_GAP + FINGER_PICK), RADIUS * scale, most)
 			least = minf(least, most)
 	_radius_now[view] = clampf(reach, least, maxf(least, most))

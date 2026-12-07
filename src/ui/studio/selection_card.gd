@@ -34,23 +34,33 @@ class AxisBox extends SpinBox:
 	var unit: String = ""
 
 	func _ready() -> void:
-		value_changed.connect(func(_value: float) -> void: tidy.call_deferred())
-		get_line_edit().focus_entered.connect(func() -> void: tidy.call_deferred())
-		# After the box's own writing of a number taken by Enter ("3.0").
-		get_line_edit().text_submitted.connect(func(_words: String) -> void: tidy.call_deferred())
+		# A number taken (Enter, a drag) or the field entered: the box's own
+		# "3.0" written plainly, a frame on, after the box has written it.
+		value_changed.connect(func(_value: float) -> void: _tidy_later())
+		get_line_edit().focus_entered.connect(_tidy_later)
+		get_line_edit().text_submitted.connect(func(_words: String) -> void: _tidy_later())
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_DRAW:
-			tidy()
+			tidy(false)
+
+	func _tidy_later() -> void:
+		await get_tree().process_frame
+		if is_inside_tree():
+			tidy(true)
 
 	## The number written plainly: its unit while it is not being typed in.
-	## Being typed in, only the box's own writing of it is changed ("2.0" as
-	## the field is entered or a number taken), never what a person types.
-	func tidy() -> void:
+	## Being typed in, only when [param taken] (a number just taken or the
+	## field just entered) and the words are that number ("3.0"), never while
+	## a person types.
+	func tidy(taken: bool) -> void:
 		var edit: LineEdit = get_line_edit()
 		var focused: bool = edit.has_focus()
 		var words: String = AxisBox.said(value) + ("" if focused else unit)
-		if edit.text == words or (focused and edit.text != str(value)):
+		if edit.text == words:
+			return
+		if focused and (not taken or not edit.text.is_valid_float()
+				or not is_equal_approx(edit.text.to_float(), value)):
 			return
 		var all: bool = focused and edit.has_selection()
 		edit.text = words

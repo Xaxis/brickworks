@@ -330,7 +330,8 @@ func _rebuild() -> void:
 ## theme's colours (studio3: the phone stayed dark in light).
 func retheme() -> void:
 	_k = -1.0
-	_rebuild()
+	# After the frame has dressed the bar's pieces again (StudioFrame.retheme).
+	_rebuild.call_deferred()
 
 
 ## The phone's ink and ground in the theme of the moment.
@@ -790,9 +791,12 @@ func _show_simple() -> void:
 	# keeps it only where there is room (_share_top).
 	if simple and _switch != null:
 		_switch.visible = true
-	for control: Control in [_row, _pill, _fit, _name, _tool_buttons.get("undo"), _tool_buttons.get("redo")]:
+	for control: Control in [_row, _pill, _name, _tool_buttons.get("undo"), _tool_buttons.get("redo")]:
 		if control != null:
 			control.visible = not simple
+	# An upright phone's Fit is More's, never over the model (studio3).
+	if _fit != null:
+		_fit.visible = not simple and not _phone_bar()
 	# Simple's Save and Share are in that corner; back in Full it is laid
 	# again for what is hidden then (_lay_show_all).
 	if _show_all != null and simple:
