@@ -670,6 +670,9 @@ func _case_mcpids() -> void:
 	if not _tabs:
 		return
 	await _show(_a)
+	# The session reads Alpha's numbers as a session does, by a call
+	# (docedit8: the probe took them from the world, no call made).
+	var looked: String = await _say("look_at_model", {})
 	var ids: Array = _ids(_a).slice(0, 2)
 	var a_was: String = _sig(_a)
 	await _show(_first)
@@ -677,15 +680,27 @@ func _case_mcpids() -> void:
 	var mine: bool = _first.world.get_brick(int(ids[0])) != null
 	var said: String = await _say("edit_model", {"recolor": [{"bricks": ids, "color": 0}]})
 	await _settled()
-	print("  ids %s read in Alpha; First has a part numbered %d: %s; the session was told: %s" % [ids, int(ids[0]),
-		mine, said.get_slice("\n", 0).left(120)])
+	print("  ids %s read in Alpha (look_at_model: %s); First has a part numbered %d: %s; the session was told: %s"
+		% [ids, looked.get_slice("\n", 0).left(60), int(ids[0]), mine, said.get_slice("\n", 0).left(160)])
 	_check("a session's recolour by part numbers read in Alpha, sent after First's tab was pressed: First untouched (%s = %s)"
 		% [_sig(_first), f_was], _sig(_first) == f_was)
 	_check("...Alpha as it was", _sig(_a) == a_was)
+	_check("...and the session told nothing was changed, and why", said.begins_with("Nothing was changed")
+		and said.contains("changed tabs"))
 	if _sig(_first) != f_was:
 		_finding("mcpids: a session's edit_model by numbers it read in Alpha recoloured First's parts of those numbers after a tab press")
 		await _verbs.press("undo")
 		await _settled()
+		return
+	# Looked at again, the model shown is the session's: its edit is made there.
+	await _say("look_at_model", {})
+	var again: String = await _say("edit_model", {"recolor": [{"bricks": [_ids(_first)[0]], "color": 0}]})
+	await _settled()
+	_check("...looked at again, an edit by First's own numbers is made in First (%s)" % again.get_slice("\n", 0).left(60),
+		_sig(_first) != f_was and _sig(_a) == a_was)
+	await _verbs.press("undo")
+	await _settled()
+	_check("...and undone by the person's Undo", _sig(_first) == f_was)
 
 
 ## Switch time and memory (headless: the walk's own time, not a frame's).
