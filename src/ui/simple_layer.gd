@@ -941,7 +941,7 @@ func _build() -> void:
 		for tab: Button in segmented.buttons():
 			tab.focus_mode = Control.FOCUS_NONE
 			tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			tab.custom_minimum_size = Vector2(0.0, p(TAB) - 2.0 * _track_pad())
+			tab.custom_minimum_size = Vector2(0.0, p(TAB))
 			tab.clip_text = true
 			tab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			# Its words at the size _tab_fit chose, rounded up as it measures
@@ -1111,11 +1111,11 @@ func _swatch(called: String, said: String) -> Button:
 	return swatch
 
 
-## The room the kinds' track keeps round its segments, in units: the track
-## is a fingertip tall with it.
+## The room the kinds' track keeps at each side of its segments, in units
+## (none over and under them: each is a fingertip tall, SimpleLook).
 func _track_pad() -> float:
 	var track: StyleBox = _look.get_stylebox(&"panel", &"SegmentedTrack") if _look != null else null
-	return track.get_margin(SIDE_TOP) if track != null else 0.0
+	return track.get_margin(SIDE_LEFT) if track != null else 0.0
 
 
 ## A notice's line on a short window ([member _notice_line]): the notices'

@@ -254,7 +254,9 @@ func _case_bytes() -> void:
 		if row.is_empty():
 			continue
 		var part: String = row[(n / 4) % row.size()]
-		var at3: Vector3 = centre + Vector3(-120.0 + (n % 5) * 60.0, 24.0, -90.0 + (n / 5) * 60.0)
+		# Five across and four deep, inside the framed plate (a column at +120
+		# put nothing down on either tree).
+		var at3: Vector3 = centre + Vector3(-100.0 + (n % 5) * 50.0, 24.0, -90.0 + (n / 5) * 60.0)
 		var at: Vector2 = _camera.unproject_position(at3)
 		var before: int = _world.brick_count()
 		_simple.call("_take", part)

@@ -160,6 +160,12 @@ static func _own_roles(theme: Theme, dark: bool) -> void:
 	# A kind of part in the tray's BwSegmented: the track's own segment, its
 	# words at the largest of SimpleLayer.TAB_FONTS that fits every kind's
 	# word whole (SimpleSegment14, 13, 12).
+	# Its track keeps its room at the sides only: each kind a whole fingertip
+	# tall (44 points, simplep1), the track no taller than the tray's row.
+	var track: StyleBox = theme.get_stylebox("panel", "SegmentedTrack").duplicate()
+	track.content_margin_top = 0
+	track.content_margin_bottom = 0
+	theme.set_stylebox("panel", "SegmentedTrack", track)
 	# Four a side, as the kinds share a phone's width (SimpleLayer._tab_fit).
 	for size: int in [14, 13, 12]:
 		var type: String = "SimpleSegment%d" % size
