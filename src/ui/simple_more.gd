@@ -81,6 +81,14 @@ var refused_why: String = ""
 var like: String = ""
 
 var _k: float = 1.0
+## The sheet's grip, where a press began on it (-1: none), and the sheet's
+## top at rest.
+var _grip: CenterContainer
+var _grip_from: float = -1.0
+var _rest_y: float = 0.0
+## How far down, as a share of its height, a drag on the grip puts it away
+## (BwSheet.LET_GO).
+const LET_GO := BwSheet.LET_GO
 var _title: Label
 var _close: Button
 var _search: LineEdit
@@ -154,20 +162,33 @@ func build(per_point: float) -> void:
 		if child != _debounce:
 			remove_child(child)
 			child.queue_free()
-	# Simple's theme at Simple's scale (SimpleLook): opaque, as every sheet's
-	# body (devicewalk2), so Simple's chips never read through.
+	# Simple's theme at Simple's scale (SimpleLook): the design system's
+	# sheet (Sheet), opaque, risen from the tray as the tray grown taller.
 	theme = layer.get("_look") if layer != null else null
-	theme_type_variation = &"SimpleSheet"
+	theme_type_variation = &"Sheet"
 	var column := VBoxContainer.new()
-	column.theme_type_variation = &"SimpleSheetColumn"
+	column.theme_type_variation = &"PopoverColumn"
 	add_child(column)
+	# The sheet's grip (SheetHandle): a drag down on it puts the sheet away
+	# once past a third of it, as a BwSheet's does; short of that it settles.
+	_grip = CenterContainer.new()
+	_grip.name = "simple_more_grip"
+	_grip.custom_minimum_size = Vector2(0, p(10))
+	_grip.mouse_default_cursor_shape = Control.CURSOR_VSIZE
+	_grip.gui_input.connect(_on_grip)
+	column.add_child(_grip)
+	var handle := Panel.new()
+	handle.custom_minimum_size = Vector2(p(36), p(4))
+	handle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	handle.theme_type_variation = &"SheetHandle"
+	_grip.add_child(handle)
 	var head := HBoxContainer.new()
-	head.theme_type_variation = &"SimpleSheetRow"
+	head.theme_type_variation = &"TitleRow"
 	column.add_child(head)
 	_title = Label.new()
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title.theme_type_variation = &"SimpleSheetTitle"
+	_title.theme_type_variation = &"DialogTitle"
 	_title.clip_text = true
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(_title)
@@ -178,16 +199,14 @@ func build(per_point: float) -> void:
 	_close.custom_minimum_size = Vector2(p(44), p(44))
 	_close.icon = Icons.icon_for(Toolbar.TOOLS + "close.svg", p(20), Icons.density(self))
 	_close.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	# Rounded a point short of half its width (SimpleClose): at exactly half,
-	# the box's two halves overlap down the middle and its see-through ground
-	# showed there as a line through the circle.
-	_close.theme_type_variation = &"SimpleClose"
+	# The dialogs' and sheets' own ×.
+	_close.theme_type_variation = &"IconButton"
 	_close.pressed.connect(close)
 	head.add_child(_close)
 	_search = LineEdit.new()
 	_search.name = "simple_more_search"
-	_search.custom_minimum_size = Vector2(0, p(46))
-	_search.theme_type_variation = &"SimpleSearch"
+	_search.custom_minimum_size = Vector2(0, p(44))
+	_search.theme_type_variation = &"Field"
 	_search.clear_button_enabled = true
 	_search.right_icon = Icons.icon_for(Toolbar.TOOLS + "search.svg", p(18), Icons.density(self))
 	_search.text_changed.connect(func(_text: String) -> void: _debounce.start())
@@ -196,7 +215,7 @@ func build(per_point: float) -> void:
 	column.add_child(_search)
 	_line = Label.new()
 	_line.name = "simple_more_line"
-	_line.theme_type_variation = &"SimpleSheetLine"
+	_line.theme_type_variation = &"StatusText"
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_line.max_lines_visible = 2
 	column.add_child(_line)
@@ -232,8 +251,10 @@ func lay_out() -> void:
 	var margin: float = p(8)
 	var wide: bool = room.size.x / maxf(_k, 0.001) >= SimpleLayer.ONE_ROW
 	var across: float = minf(room.size.x - 2.0 * margin, p(WIDEST)) if wide else room.size.x - 2.0 * margin
+	# Its foot on the tray's top, as a sheet stands on what it rose from.
 	position = Vector2(room.position.x + (room.size.x - across) * 0.5, room.position.y + margin)
-	size = Vector2(across, maxf(room.size.y - 2.0 * margin, p(160)))
+	size = Vector2(across, maxf(room.size.y - margin, p(160)))
+	_rest_y = position.y
 	_cell = COLOUR_CELL if kind == COLOUR_SHEET else (CELL_WIDE if wide else CELL_PHONE)
 	var inner: float = across - p(20) - p(8)
 	var gap: float = p(6)
@@ -296,9 +317,34 @@ func _words() -> void:
 	_close.tooltip_text = _close.accessibility_name
 
 
+## A press and a drag on the grip: the sheet follows the pointer down, and
+## let go past [constant LET_GO] of its height it is put away; short of that
+## it settles back (BwSheet's own law).
+func _on_grip(event: InputEvent) -> void:
+	var press := event as InputEventMouseButton
+	var drag := event as InputEventMouseMotion
+	if press != null and press.button_index == MOUSE_BUTTON_LEFT:
+		_grip.accept_event()
+		if press.pressed:
+			_grip_from = press.global_position.y
+			return
+		if _grip_from < 0.0:
+			return
+		var down: float = maxf(press.global_position.y - _grip_from, 0.0)
+		_grip_from = -1.0
+		if down > size.y * LET_GO:
+			close()
+		position.y = _rest_y
+	elif drag != null and _grip_from >= 0.0:
+		_grip.accept_event()
+		position.y = _rest_y + maxf(drag.global_position.y - _grip_from, 0.0)
+
+
 func close() -> void:
 	if not visible:
 		return
+	_grip_from = -1.0
+	position.y = _rest_y
 	if _search.has_focus():
 		_search.release_focus()
 	visible = false
@@ -752,7 +798,7 @@ func _part_cell(part: String) -> Button:
 		cell.set_meta("refused", why)
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.theme_type_variation = &"SimpleCellColumn"
+	column.theme_type_variation = &"DockColumn"
 	cell.add_child(column)
 	# The cell's width for the name, not the picture's.
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, ceili(p(4)))
@@ -773,8 +819,15 @@ func _part_cell(part: String) -> Button:
 	cell.gui_input.connect(_cell_input.bind(cell))
 	cell.pressed.connect(_cell_pressed.bind(cell))
 	if part == (like if not like.is_empty() else str(layer.call("chosen_brick"))):
-		cell.theme_type_variation = &"SimpleCellOn"
+		_lit_cell(cell)
 	return cell
+
+
+## The part or colour in hand's tile, pressed as the browser's tile in hand is
+## (CardButton, on the accent's edge).
+static func _lit_cell(cell: Button) -> void:
+	cell.toggle_mode = true
+	cell.set_pressed_no_signal(true)
 
 
 func _colour_cell(code: int) -> Button:
@@ -786,22 +839,23 @@ func _colour_cell(code: int) -> Button:
 	cell.set_meta("colour", code)
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.theme_type_variation = &"SimpleSwatchColumn"
+	column.theme_type_variation = &"PopoverColumn"
 	cell.add_child(column)
 	# The cell's width, not the dot's: a column as wide as its 40-point dot
 	# broke Orange into Orang and e (a Button lays out no children).
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, ceili(p(4)))
-	var dot := Panel.new()
+	# The parts browser's swatch, a dot as the tray's (PartsDock.swatch_icon).
+	var dot := TextureRect.new()
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dot.custom_minimum_size = Vector2(p(40), p(40))
+	dot.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	dot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	# On the sheet's ground (SimpleSheet), ringed in the theme's ink.
-	dot.add_theme_stylebox_override("panel", SimpleLayer.colour_face(colour.shown if colour != null
-		else Color.GRAY, code == _colour, p(40), p(3), p(2), Icons.density(self), p(1.0),
-		BwTokens.colour("panel_hi", BwTheme.dark), BwTokens.colour("ink", BwTheme.dark)))
+	dot.texture = PartsDock.swatch_icon(colour.shown if colour != null else Color.GRAY, p(40),
+		Icons.density(self), true)
 	column.add_child(dot)
 	column.add_child(_name_label(said, false))
 	cell.pressed.connect(_colour_pressed.bind(code))
+	if code == _colour:
+		_lit_cell(cell)
 	return cell
 
 
@@ -813,7 +867,8 @@ func _new_cell(called: String) -> Button:
 	cell.custom_minimum_size = Vector2(p(_cell.x), p(_cell.y))
 	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cell.clip_contents = true
-	cell.theme_type_variation = &"SimpleCell"
+	# The parts browser's tile (CardButton).
+	cell.theme_type_variation = &"CardButton"
 	return cell
 
 
@@ -827,7 +882,10 @@ func _name_label(said: String, dim: bool) -> Label:
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.theme_type_variation = &"SimpleCellNameDim" if dim else &"SimpleCellName"
+	# The browser's tile's name (TileName), faint on a part Simple refuses.
+	label.theme_type_variation = &"TileName"
+	if dim:
+		label.modulate.a = 0.6
 	return label
 
 

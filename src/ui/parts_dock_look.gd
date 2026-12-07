@@ -211,9 +211,12 @@ static func _standin(dark: bool) -> Theme:
 	var icon_on := _box(_c(dark, "accent_soft"), R1, 6, 6)
 	_button(theme, dark, "IconButton", {"normal": icon, "hover": icon_hover, "pressed": icon_on,
 		"hover_pressed": icon_on}, "ink_soft", "ink", "small", R1)
-	# A colour's swatch: its picture is the colour itself, never tinted.
-	_button(theme, dark, "SwatchButton", {"normal": icon, "hover": icon_hover, "pressed": icon_on,
-		"hover_pressed": icon_on}, "ink_soft", "ink", "small", R1)
+	# A colour's swatch: its picture is the colour itself, never tinted. The
+	# chosen one (Simple's tray, the part in hand's colours) on the accent's
+	# edge, as a chosen chip.
+	var swatch_on := _box(_c(dark, "accent_soft"), R1, 6, 6, _c(dark, "accent_edge"), 2)
+	_button(theme, dark, "SwatchButton", {"normal": icon, "hover": icon_hover, "pressed": swatch_on,
+		"hover_pressed": swatch_on}, "ink_soft", "ink", "small", R1)
 	for state: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color",
 			"icon_hover_pressed_color", "icon_focus_color"]:
 		theme.set_color(state, "SwatchButton", Color.WHITE)

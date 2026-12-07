@@ -803,12 +803,44 @@ func _fill_colours() -> void:
 ## A square of [param shown], [param tall] units, its edge a step darker so a
 ## white one stands on a white panel.
 func _colour_icon(shown: Color, tall: int) -> Texture2D:
-	var px: int = maxi(roundi(tall * Icons.density(self)), 8)
+	return swatch_icon(shown, tall, Icons.density(self))
+
+
+static var _swatches: Dictionary = {}
+
+
+## The browser's colour swatch: [param shown] in a square [param tall] units
+## across at [param dense] pixels to a unit, its edge a unit a step darker so
+## a white one stands on a white panel. [param round], a dot of it, as
+## Simple's tray has its colours (simpletray): the same swatch in Simple's
+## calm form, drawn smooth at any density (an SVG's), made once.
+static func swatch_icon(shown: Color, tall: float, dense: float, round: bool = false) -> Texture2D:
+	var px: int = maxi(roundi(tall * dense), 8)
+	var key: String = "%s %d %d %s" % [shown.to_html(), px, roundi(tall), round]
+	if _swatches.has(key):
+		return _swatches[key]
 	var image := Image.create(px, px, false, Image.FORMAT_RGBA8)
-	image.fill(shown.darkened(0.35))
-	var edge: int = maxi(roundi(Icons.density(self)), 1)
-	image.fill_rect(Rect2i(edge, edge, px - edge * 2, px - edge * 2), shown)
-	return ImageTexture.create_from_image(image)
+	var edge: float = maxf(roundf(dense), 1.0)
+	if round:
+		var half: float = px * 0.5
+		var svg: String = ("<svg xmlns='http://www.w3.org/2000/svg' width='%d' height='%d'>"
+			+ "<circle cx='%f' cy='%f' r='%f' fill='#%s'/><circle cx='%f' cy='%f' r='%f' fill='#%s'/></svg>") % [
+			px, px, half, half, half, shown.darkened(0.35).to_html(false), half, half, half - edge,
+			shown.to_html(false)]
+		if image.load_svg_from_string(svg) != OK:
+			image = Image.create(px, px, false, Image.FORMAT_RGBA8)
+			image.fill(shown)
+	else:
+		image.fill(shown.darkened(0.35))
+		var at: int = int(edge)
+		image.fill_rect(Rect2i(at, at, px - at * 2, px - at * 2), shown)
+	var texture := ImageTexture.create_from_image(image)
+	# Drawn [param tall] units across whatever its pixels, as Icons.icon_for
+	# draws a picture; the browser's own square keeps its pixels' size.
+	if round:
+		texture.set_size_override(Vector2i(maxi(roundi(tall), 1), maxi(roundi(tall), 1)))
+	_swatches[key] = texture
+	return texture
 
 
 func _on_swatch() -> void:

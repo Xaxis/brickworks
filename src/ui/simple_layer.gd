@@ -151,10 +151,7 @@ const SKETCH := 16
 ## studs, in this many ms.
 const SEAT_LDU := 14.0
 const SEAT_MS := 160.0
-## Opaque, as every sheet's body: what is under the tray never reads through it.
-const BACK := Color(0.11, 0.12, 0.14, 1.0)
 const LIT := Color(0.36, 0.6, 1.0, 1.0)
-const BIN := Color(0.78, 0.2, 0.18, 0.92)
 ## How long a word said stays on the line, in ms.
 const SAID_MS := 2600
 ## How long, at most, why an act was refused stays on the line when no act
@@ -191,9 +188,13 @@ var _foot: PanelContainer
 var _tray_tall: float = 0.0
 ## The tray a column down the right edge (SIDE_TRAY), not along the foot.
 var _side: bool = false
+## The groups' segments, every row's, in order; and each row's BwSegmented.
 var _tabs: Array[Button] = []
+var _segments: Array[BwSegmented] = []
+## The group's parts' row, and its tiles and their pictures.
+var _parts_row: HBoxContainer
 var _tiles: Array[Control] = []
-var _pictures: Array[TextureRect] = []
+var _pictures: Array[ThumbTile] = []
 var _swatches: Array[Button] = []
 var _undo: Button
 var _redo: Button
@@ -700,6 +701,7 @@ func _rebuild() -> void:
 		remove_child(child)
 		child.queue_free()
 	_tabs.clear()
+	_segments.clear()
 	_tiles.clear()
 	_pictures.clear()
 	_swatches.clear()
@@ -870,7 +872,9 @@ func _build() -> void:
 	add_child(_foot)
 	_foot.add_child(column)
 
-	# Colour first: a fingertip each.
+	# Colour first: the parts browser's swatch (SwatchButton) a fingertip
+	# each, the colour a dot on it (PartsDock.swatch_icon), the chosen one
+	# pressed (_paint_swatches).
 	var strip := GridContainer.new()
 	strip.columns = per_row
 	strip.theme_type_variation = &"SimpleGrid"
@@ -882,17 +886,12 @@ func _build() -> void:
 		cell.custom_minimum_size.y = p(SWATCH_ROW)
 		cell.mouse_filter = Control.MOUSE_FILTER_PASS
 		strip.add_child(cell)
-		var swatch := Button.new()
-		swatch.name = "simple_colour_%d" % code
-		swatch.custom_minimum_size = Vector2(p(SWATCH), p(SWATCH))
-		swatch.focus_mode = Control.FOCUS_NONE
-		swatch.accessibility_name = _colour_name(code)
-		swatch.tooltip_text = _colour_name(code)
+		var swatch := _swatch("simple_colour_%d" % code, _colour_name(code))
 		swatch.set_meta("colour", code)
 		swatch.pressed.connect(_on_swatch.bind(code))
 		cell.add_child(swatch)
 		_swatches.append(swatch)
-	# Every colour, at the row's end: a swatch's size, a picture of more.
+	# Every colour, at the row's end: a swatch, its picture the grid of more.
 	var more_cell := CenterContainer.new()
 	more_cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	more_cell.custom_minimum_size.y = p(SWATCH_ROW)
@@ -901,101 +900,59 @@ func _build() -> void:
 		strip.queue_free()
 	else:
 		strip.add_child(more_cell)
-	_more_colours = Button.new()
-	_more_colours.name = "simple_colour_more"
-	_more_colours.custom_minimum_size = Vector2(p(SWATCH), p(SWATCH))
-	_more_colours.focus_mode = Control.FOCUS_NONE
-	_more_colours.accessibility_name = SimpleMore.title_of(SimpleMore.COLOUR_SHEET)
-	_more_colours.tooltip_text = _more_colours.accessibility_name
+	_more_colours = _swatch("simple_colour_more", SimpleMore.title_of(SimpleMore.COLOUR_SHEET))
 	_more_colours.icon = Icons.icon_for(Toolbar.TOOLS + "grid.svg", p(20), Icons.density(self))
-	_more_colours.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_more_colours.pressed.connect(open_more.bind(SimpleMore.COLOUR_SHEET))
 	more_cell.add_child(_more_colours)
 
-	# The groups, a tab each, on as many rows as their words need whole.
+	# The groups: the design system's segmented choice (BwSegmented), on as
+	# many rows as their words need whole, a track a row; the group shown
+	# chosen in its row's, none in the other's.
 	var tab_column := VBoxContainer.new()
 	tab_column.theme_type_variation = &"SimpleColumn"
 	column.add_child(tab_column)
+	_segments.clear()
+	var per_tabs: int = int(tab_lay.y)
 	var tabs: HBoxContainer = null
-	var group := ButtonGroup.new()
-	for n: int in GROUPS.size():
-		if n % int(tab_lay.y) == 0:
-			tabs = HBoxContainer.new()
-			tabs.theme_type_variation = &"SimpleRow"
-			tab_column.add_child(tabs)
-		var tab := Button.new()
-		tab.name = "simple_group_%s" % str(GROUPS[n][0]).to_lower()
-		tab.text = str(GROUPS[n][0])
-		tab.toggle_mode = true
-		tab.button_group = group
-		tab.button_pressed = n == _group
-		tab.focus_mode = Control.FOCUS_NONE
-		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tab.custom_minimum_size = Vector2(0.0, p(TAB))
-		tab.clip_text = true
-		tab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		# Its words at the size _tab_fit chose, rounded up as it measures them
-		# (SimpleLook scales the role's points so): rounded, 12 were 11.9.
-		_dress(tab, StringName("SimpleTab%d" % roundi(tab_lay.x)))
-		tab.pressed.connect(_on_group.bind(n))
-		tabs.add_child(tab)
-		_tabs.append(tab)
+	for first: int in range(0, GROUPS.size(), per_tabs):
+		tabs = HBoxContainer.new()
+		tabs.theme_type_variation = &"SimpleRow"
+		tab_column.add_child(tabs)
+		var words := PackedStringArray()
+		var names := PackedStringArray()
+		for n: int in range(first, mini(first + per_tabs, GROUPS.size())):
+			words.append(str(GROUPS[n][0]))
+			names.append("simple_group_%s" % str(GROUPS[n][0]).to_lower())
+		var chosen: int = _group - first if _group >= first and _group < first + words.size() else -1
+		var segmented: BwSegmented = BwSegmented.make(words, chosen, atr("Kind of part"))
+		segmented.names = names
+		segmented.theme = _look
+		segmented.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tabs.add_child(segmented)
+		_segments.append(segmented)
+		segmented.changed.connect(func(index: int) -> void: _on_group(first + index))
+		for tab: Button in segmented.buttons():
+			tab.focus_mode = Control.FOCUS_NONE
+			tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tab.custom_minimum_size = Vector2(0.0, p(TAB) - 2.0 * _track_pad())
+			tab.clip_text = true
+			tab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			# Its words at the size _tab_fit chose, rounded up as it measures
+			# them (SimpleLook scales the role's points so): rounded, 12 were 11.9.
+			tab.theme_type_variation = StringName("SimpleSegment%d" % roundi(tab_lay.x))
+			_tabs.append(tab)
 	# The colours folded: their More at the tabs' last row's end, drawn in the
-	# chosen colour (_paint_swatches), the sheet of every colour a tap away.
+	# chosen colour (_paint_well), the sheet of every colour a tap away.
 	if _colours_folded and tabs != null:
 		more_cell.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		more_cell.custom_minimum_size = Vector2(p(SWATCH), p(TAB))
 		tabs.add_child(more_cell)
 
 	# The group's parts, pictured in the colour chosen.
-	var row := HBoxContainer.new()
-	row.theme_type_variation = &"SimpleRow"
-	column.add_child(row)
-	for n: int in _row.size():
-		var part: String = _row[n]
-		var tile := PanelContainer.new()
-		tile.name = "simple_brick_%s" % part
-		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tile.custom_minimum_size = Vector2(p(Phone.TARGET), p(TILE))
-		tile.mouse_filter = Control.MOUSE_FILTER_STOP
-		tile.accessibility_name = _part_name(part)
-		tile.set_meta("part", part)
-		tile.gui_input.connect(_tile_input.bind(tile, part))
-		var picture := TextureRect.new()
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		# As tall as it was, and as wide as the tile it is given: a picture
-		# 50 points wide held each tile at 58, and six of them with the row's
-		# More (48) were 426 points, past a 390-point phone's edge.
-		picture.custom_minimum_size = Vector2(0.0, p(TILE - 14.0))
-		tile.add_child(picture)
-		row.add_child(tile)
-		_tiles.append(tile)
-		_pictures.append(picture)
-	# Every part of the kind, at the row's end: narrower than a part, its
-	# picture the grid of more and its word under it.
-	_more_parts = Button.new()
-	_more_parts.name = "simple_more_%s" % str(GROUPS[_group][0]).to_lower()
-	_more_parts.focus_mode = Control.FOCUS_NONE
-	_more_parts.custom_minimum_size = Vector2(p(48), p(TILE))
-	_more_parts.accessibility_name = SimpleMore.title_of(_group)
-	_more_parts.tooltip_text = _more_parts.accessibility_name
-	# Drawn in the language shown, as every button's own words are: set as
-	# atr's German it stayed Mehr in English.
-	_more_parts.text = "More"
-	_more_parts.icon = Icons.icon_for(Toolbar.TOOLS + "grid.svg", p(20), Icons.density(self))
-	_more_parts.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_more_parts.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	_more_parts.clip_text = true
-	# Its word Phone.LEAST_TEXT, 12 points, rounded up by SimpleLook's
-	# scale: rounded, 12 points at 1.846 units to the point was 22 units,
-	# 11.9 points (sizes_probe).
-	_more_parts.theme_type_variation = &"SimpleMore"
-	_more_parts.pressed.connect(func() -> void: open_more(_group))
-	row.add_child(_more_parts)
-	_dress_tiles()
-	_dress_more()
+	_parts_row = HBoxContainer.new()
+	_parts_row.theme_type_variation = &"SimpleRow"
+	column.add_child(_parts_row)
+	_fill_parts_row()
 
 	# Over the model's foot: Undo and Redo by the thumb at the left, and a
 	# selected brick's Turn, Copy and Delete at the right; while one is
@@ -1066,6 +1023,94 @@ func _build() -> void:
 	_lay_out()
 
 
+## The group's parts in [member _parts_row]: each the parts browser's tile
+## (PartsDock's: a CardButton round a ThumbTile, which stands the part's
+## sketch in until its picture fades in), big and wordless in Simple, the
+## part's name its tooltip and what a reader hears; then the row's More.
+## Made again alone when another group is chosen, the tray around it kept.
+func _fill_parts_row() -> void:
+	for child: Node in _parts_row.get_children():
+		_parts_row.remove_child(child)
+		child.queue_free()
+	_tiles.clear()
+	_pictures.clear()
+	_drawn_in.clear()
+	_row = row_parts(_group).slice(0, _tile_count)
+	for n: int in _row.size():
+		var part: String = _row[n]
+		var tile := Button.new()
+		tile.name = "simple_brick_%s" % part
+		tile.theme_type_variation = &"CardButton"
+		tile.toggle_mode = true
+		tile.focus_mode = Control.FOCUS_NONE
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tile.custom_minimum_size = Vector2(p(Phone.TARGET), p(TILE))
+		tile.mouse_filter = Control.MOUSE_FILTER_STOP
+		tile.accessibility_name = _part_name(part)
+		tile.tooltip_text = tile.accessibility_name
+		tile.set_meta("part", part)
+		# Its presses are Simple's (a tap chooses, a drag carries): taken
+		# before the button's own, which would toggle it (_dress_tiles does).
+		tile.gui_input.connect(_tile_input.bind(tile, part))
+		var picture := ThumbTile.new(part, _colour)
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# As tall as it was, and as wide as the tile it is given: a picture
+		# 50 points wide held each tile at 58, and six of them with the row's
+		# More (48) were 426 points, past a 390-point phone's edge.
+		tile.add_child(picture)
+		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE,
+			ceili(p(7.0)))
+		ThumbTile.sketch_for(picture, app.get("_thumbnails"))
+		_parts_row.add_child(tile)
+		_tiles.append(tile)
+		_pictures.append(picture)
+	# Every part of the kind, at the row's end: narrower than a part, its
+	# picture the grid of more and its word under it, a tile as the parts are.
+	_more_parts = Button.new()
+	_more_parts.name = "simple_more_%s" % str(GROUPS[_group][0]).to_lower()
+	_more_parts.theme_type_variation = &"CardButton"
+	_more_parts.toggle_mode = true
+	_more_parts.focus_mode = Control.FOCUS_NONE
+	_more_parts.custom_minimum_size = Vector2(p(48), p(TILE))
+	_more_parts.accessibility_name = SimpleMore.title_of(_group)
+	_more_parts.tooltip_text = _more_parts.accessibility_name
+	# Drawn in the language shown, as every button's own words are: set as
+	# atr's German it stayed Mehr in English.
+	_more_parts.text = "More"
+	_more_parts.icon = Icons.icon_for(Toolbar.TOOLS + "grid.svg", p(20), Icons.density(self))
+	_more_parts.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_more_parts.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	_more_parts.clip_text = true
+	_more_parts.pressed.connect(func() -> void: open_more(_group))
+	_parts_row.add_child(_more_parts)
+	_dress_tiles()
+	_dress_more()
+	_picture_tiles()
+
+
+## A colour's swatch in the tray, or its More: the parts browser's
+## (SwatchButton), a fingertip across, chosen when pressed.
+func _swatch(called: String, said: String) -> Button:
+	var swatch := Button.new()
+	swatch.name = called
+	swatch.theme_type_variation = &"SwatchButton"
+	swatch.toggle_mode = true
+	swatch.custom_minimum_size = Vector2(p(SWATCH), p(SWATCH))
+	swatch.focus_mode = Control.FOCUS_NONE
+	swatch.accessibility_name = said
+	swatch.tooltip_text = said
+	swatch.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	swatch.expand_icon = false
+	return swatch
+
+
+## The room the kinds' track keeps round its segments, in units: the track
+## is a fingertip tall with it.
+func _track_pad() -> float:
+	var track: StyleBox = _look.get_stylebox(&"panel", &"SegmentedTrack") if _look != null else null
+	return track.get_margin(SIDE_TOP) if track != null else 0.0
+
+
 ## A notice's line on a short window ([member _notice_line]): the notices'
 ## own strip, a fingertip tall, the notice's title on one line before Show,
 ## the whole of it a button that opens the notice. Never a word cut: a title
@@ -1120,11 +1165,14 @@ func _build_notice_line() -> void:
 ## in the language shown, fits whole in its share of one row; or of two rows,
 ## when no size does. Each tab's share is the same: the row's, less its gaps.
 func _tab_fit(inner: float) -> Vector2:
-	var font: Font = get_theme_font("font", "Button")
+	# The segment's own type (SegmentedInTrack's), in a track that keeps its
+	# room round them (BwSegmented).
+	var font: Font = _look.get_font("font", "SegmentedInTrack") if _look != null \
+		else get_theme_font("font", "Button")
 	var count: int = GROUPS.size()
 	for rows: int in [1, 2]:
 		var per_row: int = ceili(count / float(rows))
-		var share: float = (inner - GAP * (per_row - 1)) / per_row
+		var share: float = (inner - 2.0 * _track_pad() / maxf(_k, 0.001)) / per_row
 		for size: float in TAB_FONTS:
 			var widest: float = 0.0
 			for group: Array in GROUPS:
@@ -3034,24 +3082,44 @@ func _on_group(n: int) -> void:
 	if n == _group:
 		return
 	_group = n
-	_rebuild()
+	# The row of parts made again alone, the tray around it kept, so the
+	# kinds' track slides its choice to the one pressed (BwSegmented).
+	if _parts_row != null and is_instance_valid(_parts_row) and _segments.size() > 0:
+		var first: int = 0
+		for segmented: BwSegmented in _segments:
+			var count: int = segmented.options.size()
+			segmented.selected = n - first if n >= first and n < first + count else -1
+			first += count
+		_fill_parts_row()
+		# A part chosen whose tile is no longer in the row shown is let go of,
+		# as a tray made again lets it go (_rebuild).
+		if not _chosen.is_empty() and not _row.has(_chosen):
+			_unchoose()
+		_note_moves.call_deferred()
+	else:
+		_rebuild()
 	# The sheet of more, up, shows the group's parts now.
 	if _more != null and _more.is_open() and _more.kind != SimpleMore.COLOUR_SHEET:
 		_more.show_kind(n)
 
 
 func _paint_swatches() -> void:
-	var library: PartLibrary = app.get("_library")
-	var inks: Array[Color] = tray_inks()
 	for swatch: Button in _swatches:
 		var code: int = int(swatch.get_meta("colour"))
-		var shown: Color = library.color(code).shown if library != null else Color.GRAY
-		# The colour is the swatch's data: one face, made of it, every state.
-		var face: StyleBoxFlat = colour_face(shown, code == _colour, p(SWATCH), p(3), p(2),
-			Icons.density(self), p(1.0), inks[0], inks[1])
-		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-			swatch.add_theme_stylebox_override(state, face)
+		# The colour is the swatch's picture, its dot (PartsDock.swatch_icon);
+		# the chosen one pressed, on the accent's edge (SwatchButton). Made
+		# once a colour and size (PartsDock keeps them), so asked each time.
+		swatch.icon = _colour_dot(code, SWATCH - 12.0)
+		swatch.set_pressed_no_signal(code == _colour)
 	_paint_well()
+
+
+## [param code]'s dot, [param across] points wide: the parts browser's
+## swatch (PartsDock.swatch_icon), round, smooth at the window's density.
+func _colour_dot(code: int, across: float) -> Texture2D:
+	var library: PartLibrary = app.get("_library")
+	var shown: Color = library.color(code).shown if library != null else Color.GRAY
+	return PartsDock.swatch_icon(shown, p(across), Icons.density(self), true)
 
 
 ## [param face] drawn smooth at [param dense] pixels to a unit
@@ -3107,54 +3175,16 @@ static func least_line(dense: float, point: float) -> int:
 	return maxi(1, ceili((soft_pixels(dense, point) + 1.0) / maxf(dense, 0.01) - 0.001))
 
 
-## A colour's round [param across] units wide, smooth at [param dense]
-## pixels to a unit and [param point] units to a point. [param chosen],
-## ringed in the theme's [param ink] [param ring] units wide. Else no ring
-## where the colour stands out from the tray's [param ground], and where it
-## does not (on the dark tray black, the dark blues, greens, browns and reds;
-## on the light one white, the light greys and tan: under twice the
-## contrast, as WCAG counts it), a rim [param rim] units wide of the colour
-## drawn toward the ink, fading into it: what showed a dark colour on the
-## dark tray was the hairline that drew as dots. Its corners under half its
-## width: at half, a bordered or see-through face drew a seam down its
-## middle (the round button's, simplep1's walk 2).
-static func colour_face(shown: Color, chosen: bool, across: float, ring: float, rim: float,
-		dense: float, point: float, ground: Color = BACK, ink: Color = Color.WHITE) -> StyleBoxFlat:
-	var face := StyleBoxFlat.new()
-	face.bg_color = shown
-	face.set_corner_radius_all(floori(across * 0.5 - 1.0))
-	var light: float = shown.srgb_to_linear().get_luminance() + 0.05
-	var tray: float = ground.srgb_to_linear().get_luminance() + 0.05
-	if chosen:
-		face.border_color = ink
-		face.set_border_width_all(ceili(ring))
-	elif maxf(light, tray) / minf(light, tray) < DARK_ON_TRAY:
-		face.border_color = Color(shown.lerp(ink, 0.32), shown.a)
-		face.border_blend = true
-		face.set_border_width_all(maxi(ceili(rim), least_line(dense, point)))
-	return smooth(face, dense, point)
-
-
-## The tray's ground and the ink a chosen colour is ringed in, in the theme
-## shown (SimpleLook): [ground, ink].
-static func tray_inks() -> Array[Color]:
-	return [BwTokens.colour("panel", BwTheme.dark), BwTokens.colour("ink", BwTheme.dark)]
-
-
-## The contrast with the tray under which a colour is ringed: red (2.3)
-## and blue (2.4) stand out unringed, black (1.1) and reddish brown (1.5)
-## do not.
-const DARK_ON_TRAY := 2.0
-
-
-## Each part's tile, the chosen one on the accent's edge (SimpleTileOn).
+## Each part's tile, the chosen one pressed (CardButton's, on the accent's
+## edge).
 func _dress_tiles() -> void:
 	for tile: Control in _tiles:
-		var chosen: bool = str(tile.get_meta("part")) == _chosen
-		tile.theme_type_variation = &"SimpleTileOn" if chosen else &"SimpleTile"
+		(tile as Button).set_pressed_no_signal(str(tile.get_meta("part")) == _chosen)
 
 
-## A tile's picture asked for in the colour chosen, until it is drawn.
+## A tile's picture asked for in the colour chosen, until it is drawn: the
+## tile keeps the picture it had in the colour before until this one fades
+## in over it (ThumbTile).
 func _picture_tiles() -> void:
 	var thumbnails: PartThumbnails = app.get("_thumbnails")
 	if thumbnails == null:
@@ -3163,9 +3193,13 @@ func _picture_tiles() -> void:
 		var part: String = str(_tiles[n].get_meta("part"))
 		if _drawn_in.get(n, []) == [part, _colour]:
 			continue
+		var tile: ThumbTile = _pictures[n]
+		if tile.part_id != part or tile.color_code != _colour:
+			tile.show_part(part, _colour, false, true)
+			ThumbTile.sketch_for(tile, thumbnails)
 		var picture: ImageTexture = thumbnails.request(part, _colour)
 		if picture != null:
-			_pictures[n].texture = picture
+			tile.show_picture(picture, _drawn_in.has(n))
 			_drawn_in[n] = [part, _colour]
 
 
@@ -5099,34 +5133,25 @@ func _group_of(part: String) -> int:
 	return SimpleMore.kind_of(info) if info != null else _group
 
 
-## The Mores lit while their sheet is up.
+## The Mores pressed while their sheet is up.
 func _dress_more() -> void:
 	var open: int = _more.kind if _more != null and _more.is_open() else -1
 	if _more_parts != null:
-		_more_parts.theme_type_variation = &"SimpleMoreOn" if open == _group else &"SimpleMore"
+		_more_parts.set_pressed_no_signal(open == _group)
 	if _more_colours != null and _colours_folded:
 		_paint_well()
 	elif _more_colours != null:
-		_more_colours.theme_type_variation = &"SimpleMoreOn" if open == SimpleMore.COLOUR_SHEET else &"SimpleMore"
+		_more_colours.set_pressed_no_signal(open == SimpleMore.COLOUR_SHEET)
 
 
-## The colours folded ([member _colours_folded]): their More drawn as a
-## swatch of the chosen colour, ringed as a chosen swatch is, its picture of
-## more dark on a light colour, named for a reader with the colour it holds.
+## The colours folded ([member _colours_folded]): their More a swatch of the
+## chosen colour, pressed as a chosen swatch is, named for a reader with the
+## colour it holds.
 func _paint_well() -> void:
 	if not _colours_folded or _more_colours == null:
 		return
-	var library: PartLibrary = app.get("_library")
-	var shown: Color = library.color(_colour).shown if library != null else Color.GRAY
-	var inks: Array[Color] = tray_inks()
-	var face: StyleBoxFlat = colour_face(shown, true, p(SWATCH), p(3), p(2), Icons.density(self), p(1.0),
-		inks[0], inks[1])
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		_more_colours.add_theme_stylebox_override(state, face)
-	var ink: Color = Color(0.08, 0.09, 0.1) if shown.get_luminance() > 0.6 else Color.WHITE
-	for state: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color",
-			"icon_focus_color"]:
-		_more_colours.add_theme_color_override(state, ink)
+	_more_colours.icon = _colour_dot(_colour, SWATCH - 12.0)
+	_more_colours.set_pressed_no_signal(true)
 	_more_colours.accessibility_name = "%s: %s" % [atr(SimpleMore.title_of(SimpleMore.COLOUR_SHEET)),
 		_colour_name(_colour)]
 	_more_colours.tooltip_text = _more_colours.accessibility_name
@@ -5154,8 +5179,8 @@ func _build_ask() -> void:
 	# the second of a name among siblings is renamed (an @-name on the page).
 	_ask.name = "simple_describe_panel"
 	_ask.mouse_filter = Control.MOUSE_FILTER_STOP
-	# The theme's: a card, a field, the one strong act (SimpleAsk,
-	# SimpleSearch, PrimaryButton, SimpleClose).
+	# The theme's: a card, a field, the one strong act (SimpleAsk, Field,
+	# PrimaryButton, IconButton).
 	_dress(_ask, &"SimpleAsk")
 	var row := HBoxContainer.new()
 	row.theme_type_variation = &"SimpleAskRow"
@@ -5166,7 +5191,7 @@ func _build_ask() -> void:
 	_ask_field.accessibility_name = "What to build"
 	_ask_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ask_field.custom_minimum_size = Vector2(0.0, p(Phone.TARGET))
-	_ask_field.theme_type_variation = &"SimpleSearch"
+	_ask_field.theme_type_variation = &"Field"
 	_ask_field.clear_button_enabled = false
 	_ask_field.text = _start.draft
 	_ask_field.text_changed.connect(func(words: String) -> void: _start.draft = words)
@@ -5185,7 +5210,7 @@ func _build_ask() -> void:
 	_ask_shut.name = "simple_describe_shut"
 	_ask_shut.accessibility_name = "Close"
 	_ask_shut.tooltip_text = "Close"
-	_ask_shut.theme_type_variation = &"SimpleClose"
+	_ask_shut.theme_type_variation = &"IconButton"
 	_ask_shut.focus_mode = Control.FOCUS_NONE
 	_ask_shut.custom_minimum_size = Vector2(p(Phone.TARGET), p(Phone.TARGET))
 	_ask_shut.icon = Icons.icon_for(Toolbar.TOOLS + "close.svg", p(20), Icons.density(self))
