@@ -777,7 +777,7 @@ func _dress_framed() -> void:
 		button.remove_theme_font_override("font")
 		button.remove_theme_font_size_override("font_size")
 		button.theme_type_variation = &"AppSegment"
-		button.custom_minimum_size = Vector2(0, 26)
+		button.custom_minimum_size = Vector2(0, BwTokens.CONTROL_SMALL)
 	# The menus' titles took the project's theme, dark, and read pale grey on
 	# a light bar; the model's name keeps the colour it was dressed in.
 	for part: Control in [menus, more]:

@@ -29,7 +29,10 @@ const DARK: Dictionary = {
 	# A raised surface over a panel: a menu, a popover, a toast's ground in
 	# light. One step lighter than panel_hi, so it reads as above it.
 	"raised": "#22262c",
-	"line": "#ffffff14",
+	# The line role (lookrules, 12-07): every outline, a hairline of white 10%
+	# over a dark surface (the site's 8% to 12%); never a bright grey. The
+	# accent's colours only for focus and the chosen.
+	"line": "#ffffff1a",
 	"line_strong": "#ffffff29",
 	"ink": "#f3f4f6",
 	"ink_soft": "#b4b9c2",
@@ -62,7 +65,8 @@ const LIGHT: Dictionary = {
 	"panel": "#ffffff",
 	"panel_hi": "#f7f7f5",
 	"raised": "#ffffff",
-	"line": "#1113171a",
+	# Ink 12% over a light surface (10% to 14%).
+	"line": "#1113171f",
 	"line_strong": "#11131733",
 	"ink": "#111317",
 	"ink_soft": "#454a54",
@@ -120,6 +124,15 @@ const RADIUS: Dictionary = {"r1": 6, "r2": 10, "r3": 14, "r4": 20, "pill": 999}
 const CONTROL: int = 32
 const CONTROL_SMALL: int = 28
 const CONTROL_TOUCH: int = 44
+
+## The size scale: every button's and field's height is one of these, its
+## words (or its picture) centred in it with as much room above as below
+## (lookrules, 12-07; the owner: "minute spacing between tops and bottoms of
+## buttons"). A chip, a key, a segment in a compact track; a list's row, a
+## picker, a tab; every button and field; a panel's tab, a card; a finger's
+## (the touch themes make every target this); a tool, its picture over its
+## word, in the tool bar's 56. lookrules_probe measures every one.
+const HEIGHTS: Dictionary = {"xs": 24, "sm": 28, "md": 32, "lg": 40, "touch": 44, "xl": 48}
 
 ## The focus ring: its width and how far outside the control it stands
 ## (the site's outline 3 px, offset 3 px, a step finer at the app's size).

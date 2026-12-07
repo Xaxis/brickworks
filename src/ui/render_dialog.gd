@@ -571,7 +571,7 @@ func _build() -> void:
 	_picker = ColorPickerButton.new()
 	_picker.color = COLOUR
 	_picker.edit_alpha = false
-	_picker.custom_minimum_size = Vector2(0, 26)
+	_picker.custom_minimum_size = Vector2(0, BwTokens.CONTROL_SMALL)
 	_picker.tooltip_text = "The backdrop's colour"
 	_picker.visible = false
 	_picker.color_changed.connect(func(colour: Color) -> void:
@@ -1832,7 +1832,7 @@ func _build_lamps(into: Control) -> void:
 	row.add_child(_lamp)
 	_lamp_colour = ColorPickerButton.new()
 	_lamp_colour.edit_alpha = false
-	_lamp_colour.custom_minimum_size = Vector2(36, 26)
+	_lamp_colour.custom_minimum_size = Vector2(36, BwTokens.CONTROL_SMALL)
 	_lamp_colour.tooltip_text = "The light's colour"
 	_lamp_colour.color_changed.connect(func(colour: Color) -> void:
 		_change_lamp({"colour": "#" + colour.to_html(false)}))

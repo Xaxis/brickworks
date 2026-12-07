@@ -137,6 +137,287 @@ static func _redress(node: Node, to: Dictionary, keep: Array) -> void:
 		_redress(child, to, keep)
 
 
+## Every rounded box drawn smooth, the theme's and every control's own
+## (lookrules, 12-07; the owner: "all the curved borders around everything
+## aren't antialiased"). A StyleBoxFlat draws a corner as corner_detail
+## straight sides (the theme had 6), which show as facets on a big round at
+## 2x and 3x; it softens its edge over anti_aliasing_size divided by the
+## window's oversampling, a pixel; and a line it softens no wider than its
+## softening, or a fill whose edge a see-through line was to hide, draws as
+## dots and steps. Smoothed: as many sides as keep each within a tenth of a
+## pixel of the round (at least 8), softened over exactly one pixel, every
+## line at least a pixel wide (a thinner one widened and its colour thinned
+## as much, so it weighs the same, the room inside it kept), and a fill under
+## a see-through line blended into it so its own edge is smooth.
+## SimpleLayer's faces were the first drawn so (11-29); since 12-07 it is the
+## theme's own: [method follow] smooths every theme and every control's own
+## box at the window's density, again whenever it changes.
+## [param thin] is the least density the box is drawn at, where a line is
+## thinnest (a box the frame and a surface drawn larger share), [param dense]
+## by default.
+static func smooth(face: StyleBoxFlat, dense: float, thin: float = -1.0) -> StyleBoxFlat:
+	if thin <= 0.0:
+		thin = dense
+	var radius: int = maxi(maxi(face.corner_radius_top_left, face.corner_radius_top_right),
+		maxi(face.corner_radius_bottom_left, face.corner_radius_bottom_right))
+	if radius == 0:
+		return face
+	# Each time from the box as it was made, so a new density is never laid
+	# on the last one's widened line; a box changed since it was smoothed (a
+	# copy given a colour of its own) is taken as made anew.
+	var now: Array = _edges(face)
+	var base: Array = face.get_meta(&"bw_smooth_base", [])
+	if base.is_empty() or now != face.get_meta(&"bw_smooth_out", []):
+		base = now
+		face.set_meta(&"bw_smooth_base", base)
+	elif face.get_meta(&"bw_smooth_at", Vector2.ZERO).is_equal_approx(Vector2(dense, thin)):
+		return face
+	face.set_meta(&"bw_smooth_at", Vector2(dense, thin))
+	# Each property set says the box changed, and each saying redraws (and
+	# smooths again) every control that draws it: one saying, at the end.
+	var held: bool = face.is_blocking_signals()
+	face.set_block_signals(true)
+	_smooth_from(face, base, radius, dense, thin)
+	face.set_meta(&"bw_smooth_out", _edges(face))
+	face.set_block_signals(held)
+	if not held:
+		face.emit_changed()
+	return face
+
+
+## [param face] as it was before it was smoothed, and no longer followed:
+## for a copy that is to be sized again before it is smoothed (SimpleLook).
+static func plain(face: StyleBoxFlat) -> void:
+	var base: Array = face.get_meta(&"bw_smooth_base", [])
+	if not base.is_empty() and _edges(face) == face.get_meta(&"bw_smooth_out", []):
+		_put_edges(face, base)
+	for key: StringName in [&"bw_smooth_base", &"bw_smooth_out", &"bw_smooth_at"]:
+		if face.has_meta(key):
+			face.remove_meta(key)
+
+
+## What [method smooth] changes of a box: its lines' widths, colour and blend,
+## the room inside it.
+static func _edges(face: StyleBoxFlat) -> Array:
+	return [face.border_width_left, face.border_width_top, face.border_width_right, face.border_width_bottom,
+		face.border_color, face.border_blend, face.content_margin_left, face.content_margin_top,
+		face.content_margin_right, face.content_margin_bottom, face.corner_detail, face.anti_aliasing_size]
+
+
+static func _put_edges(face: StyleBoxFlat, edges: Array) -> void:
+	var sides: Array[int] = [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]
+	for n: int in 4:
+		face.set_border_width(sides[n], int(edges[n]))
+		face.set_content_margin(sides[n], float(edges[6 + n]))
+	face.border_color = edges[4]
+	face.border_blend = bool(edges[5])
+	face.corner_detail = int(edges[10])
+	face.anti_aliasing_size = float(edges[11])
+
+
+static func _smooth_from(face: StyleBoxFlat, base: Array, radius: int, dense: float, thin: float) -> void:
+	_put_edges(face, base)
+	var sides: Array[int] = [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]
+	face.corner_detail = corner_sides(float(radius), dense)
+	face.anti_aliasing = true
+	face.anti_aliasing_size = soft_pixels(dense)
+	var widths: int = 0
+	var least: int = least_line(thin)
+	var thinnest: int = least
+	for side: int in sides:
+		var width: int = face.get_border_width(side)
+		widths += width
+		if width > 0:
+			thinnest = mini(thinnest, width)
+	if widths == 0 or face.border_color.a <= 0.0:
+		return
+	if thinnest < least:
+		for side: int in sides:
+			face.set_content_margin(side, face.get_margin(side))
+			if face.get_border_width(side) > 0:
+				face.set_border_width(side, maxi(face.get_border_width(side), least))
+		face.border_color.a *= float(thinnest) / float(least)
+	# A fill under a line drawn unblended ends hard where the line begins,
+	# and a see-through line shows that edge's steps (a colour's circle in its
+	# hairline); blended, the line fades into the fill.
+	var filled: bool = face.draw_center and face.bg_color.a > 0.0
+	face.border_blend = face.border_blend or (filled and (face.border_color.a < 1.0 or face.bg_color.a < 1.0))
+
+
+## How many straight sides a corner of [param radius] units is drawn with at
+## [param dense] pixels to a unit: each within a tenth of a pixel of the
+## round, 8 at the least and 20 at the most.
+static func corner_sides(radius: float, dense: float) -> int:
+	return clampi(ceili(1.76 * sqrt(maxf(radius, 0.0) * dense)), 8, 20)
+
+
+## How many pixels a round's edge is softened over: one. The engine divides
+## it by the window's oversampling, so it is a pixel at every scale.
+static func soft_pixels(_dense: float, _point: float = 1.0) -> float:
+	return 1.0
+
+
+## The fewest units a line is drawn with to be a pixel wide, as wide as its
+## softening: a thinner one is drawn as dots.
+static func least_line(dense: float, _point: float = 1.0) -> int:
+	return maxi(1, ceili(soft_pixels(dense) / maxf(dense, 0.01) - 0.001))
+
+
+## Every rounded box of [param theme] smoothed at [param dense] ([param thin]
+## as [method smooth]'s).
+static func smooth_theme(theme: Theme, dense: float, thin: float = -1.0) -> void:
+	if theme == null:
+		return
+	# One saying that the theme changed, not one a box: each re-laid every
+	# control under it.
+	var held: bool = theme.is_blocking_signals()
+	theme.set_block_signals(true)
+	for type: StringName in theme.get_type_list():
+		for name: StringName in theme.get_stylebox_list(type):
+			var flat := theme.get_stylebox(name, type) as StyleBoxFlat
+			if flat != null:
+				smooth(flat, dense, thin)
+	theme.set_block_signals(held)
+	if not held:
+		theme.emit_changed()
+
+
+## The boxes a control of each kind draws, by item: what [method follow]
+## smooths of a control's own.
+const OWN_BOXES: Dictionary = {
+	"Button": ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed", "normal_mirrored",
+		"hover_mirrored", "pressed_mirrored", "disabled_mirrored", "hover_pressed_mirrored"],
+	"LineEdit": ["normal", "focus", "read_only"],
+	"TextEdit": ["normal", "focus", "read_only"],
+	"PanelContainer": ["panel"],
+	"Panel": ["panel"],
+	"Label": ["normal"],
+	"ProgressBar": ["background", "fill"],
+	"TabContainer": ["panel", "tab_selected", "tab_unselected", "tab_hovered", "tab_focus"],
+	"TabBar": ["tab_selected", "tab_unselected", "tab_hovered", "tab_focus"],
+	"ItemList": ["panel", "selected", "selected_focus", "hovered", "cursor", "focus"],
+	"Tree": ["panel", "selected", "selected_focus", "hovered", "cursor", "focus"],
+	"ScrollBar": ["scroll", "grabber", "grabber_highlight", "grabber_pressed"],
+	"RichTextLabel": ["normal", "focus"],
+}
+
+
+## Every rounded box of the app drawn smooth at [param window]'s density from
+## now on: the four themes (and the default theme they were merged into), and
+## every control's own box, as it is given one and again whenever the
+## window's scale changes. Returns the node that keeps it so (a child of the
+## window; freed, it stops).
+static func follow(window: Window) -> Node:
+	var smoother := Smoother.new()
+	smoother.name = "BwSmoother"
+	window.add_child(smoother)
+	return smoother
+
+
+## A control's own boxes smoothed at [param dense] ([param thin] as
+## [method smooth]'s).
+static func smooth_own(control: Control, dense: float, thin: float = -1.0) -> void:
+	var items: Array = []
+	for kind: String in OWN_BOXES:
+		if control.is_class(kind):
+			items = OWN_BOXES[kind]
+			break
+	for item: String in items:
+		if control.has_theme_stylebox_override(item):
+			var flat := control.get_theme_stylebox(item) as StyleBoxFlat
+			if flat != null:
+				smooth(flat, dense, thin)
+
+
+## [method follow]'s keeper: the window's density read at each change of its
+## size or scale, every theme and every control smoothed at it.
+class Smoother extends Node:
+	## The most pixels to a unit anything is drawn at (a surface drawn larger
+	## than the frame, BwTheme.surface_scale) and the fewest.
+	var dense: float = 0.0
+	var thin: float = 0.0
+	var _window: Window
+
+	func _ready() -> void:
+		# A run with no window draws nothing, and its window's scale (a 64-unit
+		# stand-in) would widen every line to dozens of units for nothing.
+		if DisplayServer.get_name() == "headless":
+			set_process(false)
+			return
+		_window = get_window()
+		_window.size_changed.connect(_check)
+		get_tree().node_added.connect(_added)
+		_check()
+
+	func _exit_tree() -> void:
+		if _window != null and _window.size_changed.is_connected(_check):
+			_window.size_changed.disconnect(_check)
+		if get_tree().node_added.is_connected(_added):
+			get_tree().node_added.disconnect(_added)
+
+	func _process(_delta: float) -> void:
+		# A content scale set with the window's size unchanged (Settings,
+		# Interface size; a phone's browser that tells its width late).
+		var window: float = _window_density()
+		if not is_equal_approx(window * maxf(BwTheme.surface_scale, 1.0), dense) \
+				or not is_equal_approx(window * minf(BwTheme.surface_scale, 1.0), thin):
+			_check()
+
+	func _window_density() -> float:
+		return maxf(absf(_window.get_final_transform().get_scale().y), 0.01)
+
+	func _check() -> void:
+		var window: float = _window_density()
+		var most: float = window * maxf(BwTheme.surface_scale, 1.0)
+		var least: float = window * minf(BwTheme.surface_scale, 1.0)
+		if is_equal_approx(most, dense) and is_equal_approx(least, thin):
+			return
+		dense = most
+		thin = least
+		_themes.clear()
+		for is_dark: bool in [true, false]:
+			for is_touch: bool in [false, true]:
+				if ResourceLoader.exists(BwTheme.path(is_dark, is_touch)):
+					_theme_once(BwTheme.theme(is_dark, is_touch))
+		_theme_once(ThemeDB.get_default_theme())
+		var walk: Array[Node] = [get_tree().root]
+		while not walk.is_empty():
+			var node: Node = walk.pop_back()
+			for n: int in node.get_child_count(true):
+				walk.append(node.get_child(n, true))
+			if node is Control:
+				_follow_control(node as Control)
+				_settle(node as Control)
+
+	## Each theme a control holds (the frame's, Simple's at its scale, the
+	## parts browser's) smoothed once at this density, by its id.
+	var _themes: Dictionary = {}
+
+	func _theme_once(theme: Theme) -> void:
+		if theme == null or _themes.get(theme.get_instance_id(), Vector2.ZERO) == Vector2(dense, thin):
+			return
+		_themes[theme.get_instance_id()] = Vector2(dense, thin)
+		BwTheme.smooth_theme(theme, dense, thin)
+
+	func _added(node: Node) -> void:
+		if node is Control:
+			_follow_control(node as Control)
+			# After the code that made it has given it its boxes and theme.
+			_settle.call_deferred(node)
+
+	func _settle(control: Control) -> void:
+		if is_instance_valid(control):
+			BwTheme.smooth_own(control, dense, thin)
+			_theme_once(control.theme)
+
+	## A control's boxes smoothed again whenever it is given one (its theme
+	## changed): a chosen swatch's ring, a state's own face.
+	func _follow_control(control: Control) -> void:
+		if not control.has_meta(&"bw_smooth_follows"):
+			control.set_meta(&"bw_smooth_follows", true)
+			control.theme_changed.connect(_settle.bind(control))
+
+
 ## [param name] of BwTokens.MOTION in seconds, or none at all when the
 ## system asks for reduced motion: nothing then moves, it is just there.
 static func duration(name: String) -> float:
