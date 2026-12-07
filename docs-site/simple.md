@@ -58,7 +58,7 @@ A part goes on the plate or on other parts, never in the air. Where there is no 
 
 ## Every part and every colour {#more}
 
-Each row of the tray ends in **More**. It opens every part of that kind over the model, big pictures first by how much they are used, with the tray still underneath. While it is open, the buttons it would cover step aside, and a notice's line waits, until it closes.
+Each row of the tray ends in **More**. It opens every part of that kind as a sheet rising from the tray, big pictures first by how much they are used, with the tray still underneath: pick another kind on the tray and the sheet shows that kind. Close it with **×**, or drag the bar at its top down. While it is open, the buttons it would cover step aside, and a notice's line waits, until it closes.
 
 - **Find** one by size (**2x4** or **4 x 2**), name (**arch**, **roof**) or part number.
 - **Tap** a part to choose it, then tap the model; or hold it a moment and **drag** it out.
