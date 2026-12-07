@@ -41,9 +41,11 @@ const WORST_MS := 33.0
 var _failures: int = 0
 var _main: Node
 var _phone: PhoneShell
-var _bin: PartsBin
-var _scroll: ScrollContainer
-var _grid: GridContainer
+## The parts browser the sheet holds (phoneparts, 12-07; the old bin before),
+## its grid of tiles the window they are seen through and their holder both.
+var _bin: Control
+var _scroll: Control
+var _grid: Control
 var _parts: Control
 var _at := Vector2.ZERO
 var _sections: bool = false
@@ -119,9 +121,11 @@ func _run() -> void:
 		square.queue_free()
 	# Settled, as a person taps Parts a moment after the studio is there.
 	await _wait(3000)
-	_bin = _main.get("_bin")
-	_scroll = _bin.get("_scroll")
-	_grid = _bin.get("_grid")
+	# Made by then (PhoneShell._warm_soon, once the catalogue is here).
+	_phone.call("_ensure_browser")
+	_bin = _phone.get("browser")
+	_grid = _bin.call("grid")
+	_scroll = _grid
 	_parts = _phone.get("_parts")
 	var parts_button: Control = _phone.get("_tool_buttons").get("parts")
 	print("  the window %s, %s units, laid out for a %s; load %.0f on %d cores; the sheet holds %d nodes, %d tiles"
@@ -225,14 +229,17 @@ func _drawn() -> void:
 			if tile == null or not tile.is_visible_in_tree():
 				continue
 			var at: Rect2 = tile.get_global_rect()
-			if at.size.x > 1.0 and view.intersects(at):
-				sight.append([str(tile.get_meta("part", "")), at])
+			# A tile of the browser's pool says its part by what it is bound to.
+			var cell := tile as PartsDock.Cell
+			var part: String = (cell.info.id if cell.info != null else "") if cell != null else ""
+			if cell != null and at.size.x > 1.0 and view.intersects(at):
+				sight.append([part, at])
 	var sheet: Rect2 = _parts.get_global_rect() if _parts.visible else Rect2()
 	# The head a person reads first: the search and the chips under it.
 	var head: Array = []
 	if _parts.visible:
 		head = [(_bin.get("_search") as Control).get_global_rect(),
-			(_bin.get("_category_row") as Control).get_global_rect()]
+			(_bin.find_child("KindsLine", true, false) as Control).get_global_rect()]
 	_log.append([Engine.get_process_frames(), Time.get_ticks_usec(), _ran(), sheet, sight,
 		_ran_process, _ran_pre_draw, _compiled(), RenderingServer.get_rendering_info(
 			RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED), head])

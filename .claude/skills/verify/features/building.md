@@ -426,8 +426,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`StudioLook.header_theme`). The ring's hint says a key only where it is another word
   than the item's (`BwRadialMenu.key_beside`). On a phone (PhoneShell) the dock along the
   foot is 64 (Parts, Colour, Move, Turn, Select, Delete, More, `Commands.PHONE_BAR`), Share
-  at the top bar's right, and no line or bar over the model; how a finger moves what is
-  selected is a BwToast the first two times (`PhoneShell._tell_selected`). The integrated studio
+  at the top bar's right, and no line, bar or toast over the model, upright or on its side
+  (phoneparts 2026-12-07): what was just said ("Opened Car", "Saved", undid…) stands for 4 s
+  in the top bar where the model's name is (`PhoneShell._lay_said`, "phone_said", the
+  phone's state `said`), the name drawn clear under it and a tap on it renaming as ever; how a
+  finger moves what is selected is said there the first two times (`PhoneShell._tell_selected`).
+  Its Parts sheet holds the parts browser (`PhoneShell._mount_browser`). The integrated studio
   is walked as a person builds by `ngint_walk probe` (`--walk=full|simple|phone`,
   `--only=dark|light`, `--pictures=DIR`): a new model, 20 parts from the browser (the first
   seat both settling and snapping in its frame), select and drag, turn and colour by the
