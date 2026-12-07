@@ -198,6 +198,10 @@ func _measure(title: String, popup: PopupMenu) -> void:
 	var row: float = 0.0
 	var most: int = 0
 	for step: int in steps:
+		# A step over a line between groups is a row and the line, never a
+		# row's pitch: the menu on empty space is groups of one and two rows.
+		if step > 40:
+			continue
 		# A pitch one unit off its neighbour is the same row, rounded.
 		var count: int = int(steps[step]) + int(steps.get(step - 1, 0)) + int(steps.get(step + 1, 0))
 		if count > most:
