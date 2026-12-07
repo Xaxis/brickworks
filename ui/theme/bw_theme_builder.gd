@@ -703,7 +703,7 @@ func _menus() -> void:
 	for type: String in ["Menu", "PopupMenu"]:
 		theme.set_stylebox("panel", type, _box(type + "_panel", _c("raised"), BwTokens.radius("r2"), 6, 6,
 			_c("line_strong"), 1, "e3"))
-		theme.set_stylebox("hover", type, _box(type + "_hover", _c("line"), r1, 10, 0))
+		theme.set_stylebox("hover", type, _box(type + "_hover", _menu_lit(), r1, 10, 0))
 		var line: StyleBoxLine = StyleBoxLine.new()
 		line.color = _c("line_strong")
 		line.thickness = 1
@@ -751,7 +751,7 @@ func _menus() -> void:
 	theme.set_stylebox("panel", rows, _empty(rows + "_panel"))
 	theme.set_stylebox("focus", rows, _empty(rows + "_focus"))
 	for state: String in ["selected", "selected_focus", "hovered_selected", "hovered_selected_focus"]:
-		theme.set_stylebox(state, rows, _box(rows + "_" + state, _c("line"), r1, 10, 0))
+		theme.set_stylebox(state, rows, _box(rows + "_" + state, _menu_lit(), r1, 10, 0))
 	for state: String in ["hovered", "hovered_dimmed", "cursor", "cursor_unfocused"]:
 		theme.set_stylebox(state, rows, _empty(rows + "_" + state))
 	# A list puts its spacing above a row and below it, round a line of 13:
@@ -770,6 +770,14 @@ func _menus() -> void:
 ## menus' words in it (Inter at 13).
 const MENU_ROW := 30
 const MENU_LINE := 14
+
+
+## A menu's lit row: in dark the faintest lift (menu.png's, one step over the
+## menu's ground), so a greyed row's words still read 4.5:1 on it as the
+## window draws them (keysheet_probe: 4.3:1 on the faint line's fill); in
+## light the faint line, white on the white menu being nothing.
+func _menu_lit() -> Color:
+	return _c("highlight") if dark else _c("line")
 
 
 # -- the engine's other controls, once the theme is the app's ------------------
