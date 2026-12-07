@@ -13588,6 +13588,14 @@ func _process_main(_delta: float) -> void:
 	# The counts line is rebuilt from its parts rather than patched, so
 	# repeated frames cannot accrete suffixes.
 	var line: String = _counts_base
+	# Simple's empty plate: what to do first is the hint, on the status
+	# line's left where a hint is said, not in the facts at its right
+	# (studio3); Simple has no tool of its own to give a hint.
+	var first_words: bool = _counts_base.begins_with("Nothing built yet") and controls_layer() == &"simple"
+	if _shell != null and _shell.status != null:
+		_shell.status.idle_words = _counts_base if first_words else ""
+	if first_words:
+		line = ""
 	if _stats_shown:
 		line += " · fps %.0f" % Engine.get_frames_per_second()
 	if not _stability_text.is_empty():

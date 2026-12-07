@@ -70,6 +70,9 @@ var work_only: bool = false
 var facts_only: bool = false
 ## Under the studio's frame (studio2): the inspector says what is selected.
 var framed: bool = false
+## The hint on the left when nothing is said and no tool gives one: Simple's
+## empty plate, "pick a part, then click the baseplate" (Main, studio3).
+var idle_words: String = ""
 
 
 func _ready() -> void:
@@ -248,7 +251,8 @@ func _process(_delta: float) -> void:
 	# Help, What's This?: the next click is a question.
 	if WhatsThis.is_asking():
 		said = WhatsThis.ASKING
-	var line: String = said if not said.is_empty() else shell.verbs.hint()
+	var line: String = said if not said.is_empty() else (idle_words if not idle_words.is_empty() \
+		else shell.verbs.hint())
 	_wants_room = not said.is_empty() or shell.verbs.hint_wants_room()
 	var showable: bool = not busy and SaveTo.names(said)
 	if show_folder.visible != showable:

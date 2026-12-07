@@ -77,6 +77,12 @@ class_name SimpleLayer
 extends Control
 
 const SimpleLook := preload("res://src/ui/simple_look.gd")
+## The parts browser's theme: Simple's kinds in the frame are its chips.
+const DockLook := preload("res://src/ui/parts_dock_look.gd")
+## In the studio's frame (studio3): the parts as Full's grid, three across,
+## the most used of the group's kind, as many as this.
+const FRAMED_ACROSS := 3
+const FRAMED_PARTS := 30
 
 
 ## The tray's groups, in order, and the six parts of each a newcomer starts
@@ -176,7 +182,7 @@ var _side: bool = false
 var _tabs: Array[Button] = []
 var _segments: Array[BwSegmented] = []
 ## The group's parts' row, and its tiles and their pictures.
-var _parts_row: HBoxContainer
+var _parts_row: Container
 var _tiles: Array[Control] = []
 var _pictures: Array[ThumbTile] = []
 var _swatches: Array[Button] = []
@@ -405,6 +411,9 @@ var _built_in: String = ""
 ## How many of a row's parts its tiles show before its More (as many as
 ## fit a fingertip each, three to six).
 var _tile_count: int = 6
+## In the frame, whether the parts shown are the group's whole list
+## (_framed_parts) or its six while that list is put in order.
+var _framed_whole: bool = false
 var _rebuild_queued: bool = false
 
 # A seat being drawn: brick id -> where it stands; how far over it it
@@ -926,16 +935,34 @@ func _build() -> void:
 	_more_colours.pressed.connect(open_more.bind(SimpleMore.COLOUR_SHEET))
 	more_cell.add_child(_more_colours)
 
+	# In the studio's frame (studio3): the left panel filled as Full's is,
+	# the kinds one row of Full's chips, then the group's parts as Full's
+	# 3-across grid of tiles, filling the panel and scrolling.
+	_segments.clear()
+	if framed():
+		_framed_kinds(column)
+		var scroll := ScrollContainer.new()
+		scroll.name = "simple_parts_scroll"
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		column.add_child(scroll)
+		var grid := GridContainer.new()
+		grid.columns = FRAMED_ACROSS
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.theme_type_variation = &"SimpleGrid"
+		scroll.add_child(grid)
+		_parts_row = grid
+		_fill_parts_row()
 	# The groups: the design system's segmented choice (BwSegmented), on as
 	# many rows as their words need whole, a track a row; the group shown
 	# chosen in its row's, none in the other's.
 	var tab_column := VBoxContainer.new()
 	tab_column.theme_type_variation = &"SimpleColumn"
-	column.add_child(tab_column)
-	_segments.clear()
+	if not framed():
+		column.add_child(tab_column)
 	var per_tabs: int = int(tab_lay.y)
 	var tabs: HBoxContainer = null
-	for first: int in range(0, GROUPS.size(), per_tabs):
+	for first: int in (range(0, GROUPS.size(), per_tabs) if not framed() else []):
 		tabs = HBoxContainer.new()
 		tabs.theme_type_variation = &"SimpleRow"
 		tab_column.add_child(tabs)
@@ -970,10 +997,11 @@ func _build() -> void:
 		tabs.add_child(more_cell)
 
 	# The group's parts, pictured in the colour chosen.
-	_parts_row = HBoxContainer.new()
-	_parts_row.theme_type_variation = &"SimpleRow"
-	column.add_child(_parts_row)
-	_fill_parts_row()
+	if not framed():
+		_parts_row = HBoxContainer.new()
+		_parts_row.theme_type_variation = &"SimpleRow"
+		column.add_child(_parts_row)
+		_fill_parts_row()
 
 	# Over the model's foot: Undo and Redo by the thumb at the left, and a
 	# selected brick's Turn, Copy and Delete at the right; while one is
@@ -1046,6 +1074,55 @@ func _build() -> void:
 		_into_frame()
 
 
+## The kinds in the frame (studio3): one row of the parts browser's own
+## chips (its Chip role, its theme), the group shown lit; a press shows that
+## group's parts. A row too narrow for them scrolls across, as the phone's
+## chips do (phone.png).
+func _framed_kinds(column: VBoxContainer) -> void:
+	var scroll := ScrollContainer.new()
+	scroll.name = "simple_kinds"
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.theme = DockLook.theme(BwTheme.dark)
+	column.add_child(scroll)
+	var row := HBoxContainer.new()
+	row.theme_type_variation = &"TitleRow"
+	scroll.add_child(row)
+	var group := ButtonGroup.new()
+	for n: int in GROUPS.size():
+		var chip := Button.new()
+		chip.name = "simple_group_%s" % str(GROUPS[n][0]).to_lower()
+		chip.theme_type_variation = &"Chip"
+		chip.text = str(GROUPS[n][0])
+		chip.toggle_mode = true
+		chip.button_group = group
+		chip.focus_mode = Control.FOCUS_ACCESSIBILITY
+		chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		chip.set_pressed_no_signal(n == _group)
+		chip.pressed.connect(_on_group.bind(n))
+		row.add_child(chip)
+		_tabs.append(chip)
+
+
+## The group's parts in the frame: the most used of its kind, as many as
+## FRAMED_PARTS, once Simple's sheet of more has put them in order (it
+## does at its own pace, _ensure_order); its own six till then.
+func _framed_parts() -> Array:
+	if _more != null and SimpleMore.ordered():
+		_framed_whole = true
+		return Array(_more.parts_of(_group)).slice(0, FRAMED_PARTS)
+	if _more != null:
+		_more.call("_ensure_order")
+	_framed_whole = false
+	return row_parts(_group)
+
+
+## A tile's side in the frame: a third of the left panel, as Full's tiles.
+func _framed_side() -> float:
+	var room: float = _frame_across() * _k - p(MARGIN) * 2.0 - p(GAP) * float(FRAMED_ACROSS - 1)
+	return floorf(maxf(room / float(FRAMED_ACROSS), p(TILE)))
+
+
 ## The group's parts in [member _parts_row]: each the parts browser's tile
 ## (PartsDock's: a CardButton round a ThumbTile, which stands the part's
 ## sketch in until its picture fades in), big and wordless in Simple, the
@@ -1058,7 +1135,9 @@ func _fill_parts_row() -> void:
 	_tiles.clear()
 	_pictures.clear()
 	_drawn_in.clear()
-	_row = row_parts(_group).slice(0, _tile_count)
+	_row = _framed_parts() if framed() else row_parts(_group).slice(0, _tile_count)
+	# In the frame each tile as Full's: a third of the panel, square.
+	var side: float = _framed_side() if framed() else p(TILE)
 	for n: int in _row.size():
 		var part: String = _row[n]
 		var tile := Button.new()
@@ -1067,7 +1146,7 @@ func _fill_parts_row() -> void:
 		tile.toggle_mode = true
 		tile.focus_mode = Control.FOCUS_NONE
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tile.custom_minimum_size = Vector2(p(Phone.TARGET), p(TILE))
+		tile.custom_minimum_size = Vector2(p(Phone.TARGET), side)
 		tile.mouse_filter = Control.MOUSE_FILTER_STOP
 		tile.accessibility_name = _part_name(part)
 		tile.tooltip_text = tile.accessibility_name
@@ -1094,7 +1173,9 @@ func _fill_parts_row() -> void:
 	_more_parts.theme_type_variation = &"CardButton"
 	_more_parts.toggle_mode = true
 	_more_parts.focus_mode = Control.FOCUS_NONE
-	_more_parts.custom_minimum_size = Vector2(p(48), p(TILE))
+	_more_parts.custom_minimum_size = Vector2(p(48), side)
+	if framed():
+		_more_parts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_more_parts.accessibility_name = SimpleMore.title_of(_group)
 	_more_parts.tooltip_text = _more_parts.accessibility_name
 	# Drawn in the language shown, as every button's own words are: set as
@@ -4702,6 +4783,10 @@ func _process(_delta: float) -> void:
 		_stamp_moves()
 	if _holding_now():
 		_take_hold()
+	# The frame's grid of parts filled with the group's whole list once it is
+	# in order (_framed_parts), its six shown till then; not under a press.
+	if not _framed_whole and _parts_row is GridContainer and SimpleMore.ordered() and _chosen.is_empty():
+		_fill_parts_row()
 	_picture_tiles()
 	if not _hold_drawn:
 		_seat_frame()
@@ -4859,7 +4944,10 @@ func button(what: String) -> Button:
 		var bar: ModelBar = app.get("_bar")
 		var shown: Button = null
 		if command in ["undo", "redo", "save", "share"] and bar != null:
-			shown = {"undo": bar.undo_button, "redo": bar.redo_button, "save": bar.save_button,
+			# Save is the tab's unsaved dot in both modes (studio3): none
+			# while everything is saved.
+			shown = {"undo": bar.undo_button, "redo": bar.redo_button,
+				"save": bar.tabs.controls_by_name().get("save") as Button if bar.tabs != null else null,
 				"share": bar.share_button}[command]
 		else:
 			# The tool bar's, in Simple (studio2).
