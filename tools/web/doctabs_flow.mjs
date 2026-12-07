@@ -163,6 +163,21 @@ for (const size of SIZES) {
     check(`three tabs in the order opened (${(now.titles || []).join(", ")})`,
       JSON.stringify(now.titles) === JSON.stringify(["Tabs A", "Tabs B", "Tabs C"]));
     await shot("three");
+    // The bar with three tabs: one line, every control the app tells inside the
+    // page, nothing of it over the model (fit_check's rules, at this moment).
+    {
+      const c = await controls();
+      const off = Object.entries(c).filter(([, at]) => at && typeof at.x === "number"
+        && (at.x < 0 || at.y < 0 || at.x > width || at.y > height)).map(([name]) => name);
+      check(`with three tabs every control the app tells is inside the page (${off.join(", ") || "all"})`,
+        off.length === 0);
+      const header = c.app_header;
+      check(`the top bar one line high with three tabs (${header ? header.h : "?"} px)`,
+        Boolean(header) && header.h <= (phone ? 64 : 48));
+      const view = c.view;
+      check(`the model's view starts under the bar (${view ? view.y - view.h / 2 : "?"} >= ${header ? header.y + header.h / 2 : "?"})`,
+        Boolean(view) && Boolean(header) && view.y - view.h / 2 >= header.y + header.h / 2 - 1);
+    }
     if (phone) {
       await sheet();
       await shot("sheet");
