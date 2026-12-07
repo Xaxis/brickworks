@@ -20877,3 +20877,89 @@ msgstr "Regeln"
 
 msgid "Brief"
 msgstr "Aufgabe"
+
+# dockfill (2026-12-06): what the parts bin had, in the parts browser
+msgid "Brickognize named parts this build has not got: %s"
+msgstr "Brickognize nannte Teile, die dieser Build nicht hat: %s"
+
+msgid "Counting the sets it comes in…"
+msgstr "Die Sets, in denen es vorkommt, werden gezählt…"
+
+msgid "%d colours, most in %s"
+msgstr "%d Farben, am häufigsten in %s"
+
+msgid "Every colour, with the sets each comes in"
+msgstr "Jede Farbe, mit den Sets, in denen es darin vorkommt"
+
+msgid "From the photo: %d%% sure it is %s"
+msgstr "Aus dem Foto: zu %d%% sicher, dass es %s ist"
+
+msgid "Getting the parts of %s…"
+msgstr "Die Teile von %s werden geholt…"
+
+msgid "Holding %s, %d parts: click where it goes"
+msgstr "%s in der Hand, %d Teile: dorthin klicken, wo es hingehört"
+
+msgid "Kinds of part"
+msgstr "Teilearten"
+
+msgid "Comes in %d colour"
+msgid_plural "Comes in %d colours"
+msgstr[0] "Gibt es in %d Farbe"
+msgstr[1] "Gibt es in %d Farben"
+
+msgid "New: %s parts first made since %d"
+msgstr "Neu: %s Teile, erstmals seit %d hergestellt"
+
+msgid "No new part answers \"%s\""
+msgstr "Kein neues Teil passt zu „%s“"
+
+msgid "No set is known to have it"
+msgstr "Kein Set mit diesem Teil ist bekannt"
+
+msgid "No technique answers \"%s\": try fewer words"
+msgstr "Keine Technik passt zu „%s“: weniger Wörter versuchen"
+
+msgid "%s construction: click it to hold it whole"
+msgid_plural "%s constructions: click one to hold it whole"
+msgstr[0] "%s Konstruktion: anklicken, um sie ganz zu nehmen"
+msgstr[1] "%s Konstruktionen: eine anklicken, um sie ganz zu nehmen"
+
+msgid "Places"
+msgstr "Orte"
+
+msgid "Techniques, new parts, and every kind of part, %d of them"
+msgstr "Techniken, neue Teile und jede Teileart, %d davon"
+
+msgid "The parts first made in the last two years, the newest first"
+msgstr "Die Teile, die in den letzten zwei Jahren erstmals hergestellt wurden, die neuesten zuerst"
+
+msgid "Worked constructions, each held whole by a click: a window in a wall, a hinge, a turntable"
+msgstr "Bewährte Konstruktionen, jede mit einem Klick ganz in der Hand: ein Fenster in einer Wand, ein Scharnier, eine Drehscheibe"
+
+msgid "New parts"
+msgstr "Neue Teile"
+
+msgid "Click to hold it whole"
+msgstr "Anklicken, um es ganz zu nehmen"
+
+msgid "All parts"
+msgstr "Alle Teile"
+
+msgid "Every part again, the set let go"
+msgstr "Wieder alle Teile, das Set losgelassen"
+
+msgid "The step before"
+msgstr "Der Schritt davor"
+
+msgid "The next step"
+msgstr "Der nächste Schritt"
+
+msgid "Stop following the booklet"
+msgstr "Der Anleitung nicht mehr folgen"
+
+msgid "%s of the set's parts, each in its colour"
+msgstr "%s Teile des Sets, jedes in seiner Farbe"
+
+msgid "A set's number: build from its parts above"
+msgstr "Eine Setnummer: oben aus seinen Teilen bauen"

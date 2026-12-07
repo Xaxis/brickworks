@@ -2152,6 +2152,10 @@ func app_rows() -> Array:
 		return APP_MENU
 	var out: Array = APP_MENU.duplicate()
 	out.insert(out.find("feedback") + 1, "settings")
+	# Save first (the lead, 12-06): a phone's bar has no tab with the unsaved
+	# dot that is the desk's Save, and More's Save was two taps down.
+	out.insert(0, "-")
+	out.insert(0, "save")
 	return out
 
 
@@ -2920,7 +2924,10 @@ func _about_page(mark_shown: bool) -> HBoxContainer:
 ## What About's words have room for: most of the window's height, the
 ## rest of them scrolled.
 func _about_room() -> float:
-	return get_viewport().get_visible_rect().size.y * 0.6
+	# In the surfaces' own units (a dialog is drawn at BwTheme.surface_scale):
+	# in the window's, a phone's sheet at 1.85 units a unit ran past the foot,
+	# About's × out of reach (app_menu_flow at 390, launchfix).
+	return get_viewport().get_visible_rect().size.y / maxf(BwTheme.surface_scale, 0.01) * 0.6
 
 
 ## On a desktop, About only as tall as what it says once that is laid out

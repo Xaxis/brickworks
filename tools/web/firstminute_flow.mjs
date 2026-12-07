@@ -44,7 +44,7 @@
 // --ways=code,returning (default all), --sizes=1280,390, --id=<model id>
 // (default: the gallery's first model under 400 parts), --before (an older
 // build: the acts are not looked for, only recorded).
-import { clickStill, launch, saveByKeys } from "./browser.mjs";
+import { clickStill, launch } from "./browser.mjs";
 import { deleteAccount, mintCode, mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
@@ -365,7 +365,7 @@ async function changeAndSave(page, press, phone) {
     await press("phone_more", 20, true);
     await press("phone_quick_save", 20, true);
   } else {
-    await saveByKeys(page);
+    await press("save", 20, true);
   }
   const saved = await until(page, (n) => {
     try {

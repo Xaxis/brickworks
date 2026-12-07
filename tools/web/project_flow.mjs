@@ -42,6 +42,20 @@ function check(what, ok) {
   if (!ok) failed += 1;
 }
 
+// Saved as a person saves under the studio's frame: the tab's unsaved dot
+// (the bar's Save, published as "save") while there are changes not saved,
+// else Ctrl+S, File › Save's key. An example only renamed has no change, so no
+// dot, and this flow found no save control (launchfix, round 2).
+async function saveIt() {
+  const dot = await page.evaluate(() => (window.brickworksControls || {}).save);
+  if (dot) {
+    await page.mouse.click(dot.x, dot.y);
+  } else {
+    await page.focus("canvas").catch(() => {});
+    await page.keyboard.press("Control+s");
+  }
+}
+
 async function controlAt(name) {
   for (let tries = 0; tries < 600; tries++) {
     const where = await page.evaluate((n) => (window.brickworksControls || {})[n], name);
@@ -119,9 +133,8 @@ await page.keyboard.type(NAME);
 await page.keyboard.press("Enter");
 check(`typing a name puts it in the tab: "${await page.title()}"`,
   await titleBecomes(`${NAME} — Brickworks`, 10));
-const save = await controlAt("save");
 const savedAt = Date.now();
-await page.mouse.click(save.x, save.y);
+await saveIt();
 let kept = -1;
 for (let n = 0; n < 240; n++) {
   if ((await storedModels()).some((k) => k.includes(NAME))) { kept = (Date.now() - savedAt) / 1000; break; }
@@ -169,8 +182,7 @@ await page.mouse.click(field2.x, field2.y);
 await page.keyboard.press("Control+A");
 await page.keyboard.type("Flow Tower Two");
 await page.keyboard.press("Enter");
-const again = await controlAt("save");
-await page.mouse.click(again.x, again.y);
+await saveIt();
 const pending = await page.evaluate(() => window.brickworksUnstored ? window.brickworksUnstored() : 0);
 let asked = "";
 page.on("dialog", async (dialog) => { asked = dialog.type(); await dialog.dismiss(); });

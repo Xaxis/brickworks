@@ -266,6 +266,8 @@ func _build() -> void:
 	tabs.hold_name(_name)
 	tabs.new_wanted.connect(ask_for_new)
 	tabs.close_wanted.connect(ask_for_new)
+	# The unsaved dot is the bar's Save: as File › Save runs it.
+	tabs.save_wanted.connect(func() -> void: command_wanted.emit("save"))
 	row.add_child(tabs)
 	# A new name wants another width (_fit_header counts it up to
 	# NAME_NARROW, _fit_mark gives it the rest), and its words drawn again,
@@ -383,6 +385,11 @@ func tell_tips(tip: Callable) -> void:
 		if button != null:
 			button.tooltip_text = str(tip.call(str(pair[1])))
 			button.accessibility_name = button.tooltip_text
+	# The tab's dot, "Save (Ctrl+S)" with this keyboard's key.
+	if tabs != null:
+		var said: PackedStringArray = str(tip.call("save")).split("   ", false)
+		if said.size() == 2:
+			tabs.tell_save_tip("%s (%s)" % [said[0], said[1]])
 	if finder != null:
 		finder.set_meta("words", str(tip.call("palette")))
 		finder.text = str(finder.get_meta("words"))

@@ -13,6 +13,8 @@
 ## real scene. Pictures go to shots/assemblies/.
 extends SceneTree
 
+const NameAnswer := preload("res://src/dev/name_answer.gd")
+
 var _failures: int = 0
 var _main: Node
 var _world: BrickWorld
@@ -111,10 +113,8 @@ func _make_and_name() -> void:
 		return b.transform.origin.x < -50.0).map(func(b: BrickWorld.Brick) -> int: return b.id)
 	_select_only(wing)
 	await _key(KEY_G, true)
-	_check("Ctrl-G asks what the sub-assembly is called", _verbs._naming.visible)
-	_verbs._name_field.text = "Wing"
-	_verbs._naming.hide()
-	_verbs._naming.confirmed.emit()
+	var said: String = await NameAnswer.answer(_verbs, "Wing")
+	_check("Ctrl-G asks what the sub-assembly is called, and takes Wing (%s)" % said, said.is_empty())
 	await _frames(3)
 	_check("...and makes the three wing parts the sub-assembly Wing",
 		wing.all(func(b: int) -> bool: return Assemblies.path_of(_world.get_brick(b)) == "Wing#1"))
@@ -241,9 +241,8 @@ func _nested() -> void:
 	print("  sub-assemblies inside a sub-assembly")
 	await _key(KEY_A, true)
 	await _key(KEY_G, true)
-	_verbs._name_field.text = "Plane"
-	_verbs._naming.hide()
-	_verbs._naming.confirmed.emit()
+	var said: String = await NameAnswer.answer(_verbs, "Plane")
+	_check("Ctrl-G's question takes Plane (%s)" % said, said.is_empty())
 	await _frames(3)
 	var groups: Dictionary = {}
 	for brick: BrickWorld.Brick in _model():

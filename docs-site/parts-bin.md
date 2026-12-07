@@ -10,7 +10,7 @@ nav: The parts bin
 description: Find any part by name, number, shape or a photo, keep the ones you use, and choose its colour.
 ---
 
-The parts bin is where every part comes from. It is the top of the left-hand column; [[/]] goes straight to its search, opening the bin if it was put away (**View › Panels › Parts bin** shows or hides it). On a phone it is the **Parts** sheet: see [the parts sheet](/docs/phone#parts).
+The parts browser, down the left of the studio, is where every part comes from; [[/]] goes straight to its search, opening it if it was put away (**View › Panels › Parts bin** shows or hides it). On a phone it is the **Parts** sheet: see [the parts sheet](/docs/phone#parts).
 
 <!-- covers
 ui:parts bin
@@ -45,13 +45,12 @@ ui:find a part from a photo
 
 ![The parts bin as it opens: its shelves along the top, a grid of part pictures with their names, and how many it shows at the foot.](/docs/img/parts-bin-shelves.webp "The bin's shelves and its parts.")
 
-The chips along the top of the bin are its shelves, and stay in sight however narrow the column; the kinds of part after them, *Brick*, *Plate* and the rest, scroll.
+The chips along the top are its shelves, **All**, **Recent**, **Favourites** and **Fits**, and stay in sight however narrow the column; the kinds of part after them, *Brick*, *Plate* and the rest, scroll. **More…** at the strip's end opens **Techniques**, **New parts** and every kind of part with how many it holds.
 
 - **Recent**: the parts you used last.
 - **Favourites**: right-click a part to keep it here.
-- **Palettes**: your own (below). Recent, Favourites, Palettes and Techniques count what they hold.
-- **New**: parts first made in the two latest years the catalogue knows, now 2025 and 2026.
-- **Techniques**: worked constructions from real sets, a row of hinged plates, a SNOT wall; a click takes one whole into hand.
+- **New parts**: parts first made in the two latest years the catalogue knows, now 2025 and 2026.
+- **Techniques**: worked constructions from real sets, a window in a wall, a row of hinged plates, a SNOT wall, each a tile; a click takes one whole into hand.
 - **Fits** and **Like this**: what fits the part selected or in hand, and parts like it (below).
 
 Typing narrows any shelf.
@@ -65,9 +64,9 @@ ui:new parts in the bin
 
 ### Keep palettes of your own {#palettes}
 
-A palette is a named set of parts in their colours and whole sub-assemblies, there in every model. **New palette** makes one. In an open palette, **Add** keeps the part in hand, the selected parts, or the selection as one sub-assembly; a click takes one back into hand. **More** takes one out, renames it or deletes the palette.
+A palette is a named set of parts in their colours and whole sub-assemblies, there in every model. On a phone the Parts sheet's **Palettes** chip holds them; **New palette** makes one. In an open palette, **Add** keeps the part in hand, the selected parts, or the selection as one sub-assembly; a click takes one back into hand. **More** takes one out, renames it or deletes the palette.
 
-Your Claude can make one too: ask it to keep the parts of what you built as a palette, and the **Palettes** chip counts it with yours. It asks before it deletes anything.
+Your Claude can make one too, on any screen: ask it to keep the parts of what you built as a palette, and the **Palettes** chip counts it with yours. It asks before it deletes anything.
 
 <!-- covers
 lib:a session keeps and uses palettes over mcp
@@ -83,10 +82,11 @@ Select a part, or take one in hand, and choose **Fits**: the bin lists what fits
 
 ## Choose a colour {#colours}
 
-The palette under the bin holds every colour parts are made in, the part's own colours first. Click one, or press [[[]] and [[]]] to step through them, or [[Shift+C]] to find one by name or LDraw number. A part is drawn in its true colour, transparent and metallic finishes included.
+The swatch at the top of the browser is the colour for new parts; click it for every colour parts are made in, the part in hand's dotted. Press [[[]] and [[]]] to step through them, or [[Shift+C]] to find one by name or LDraw number. A part is drawn in its true colour, transparent and metallic finishes included.
 
-- Tick **Only parts made in it** and the bin lists only the parts real sets have in that colour.
-- With a part in hand, rest the pointer on a colour: its tooltip says in how many sets the part comes in it, *3001 comes in it, in 1,011 sets*, or *rare in this colour* in three or fewer, so a piece lost in it is hard to replace. The counts are Rebrickable's set inventories.
+- The part in hand sits at the browser's foot with every colour it comes in, the most used first; click one to build in it.
+- Rest the pointer on one of those colours: its tooltip says in how many sets the part comes in it, *3001 comes in it, in 1,011 sets*, or *rare in this colour* in three or fewer, so a piece lost in it is hard to replace. The counts are Rebrickable's set inventories.
+- Tick **Only parts made in it** among every colour and the browser lists only the parts real sets have in that colour.
 
 <!-- covers
 ui:rare colours in the bin
@@ -97,8 +97,12 @@ lib:finishes
 
 ## Swap, list and plain parts {#swap}
 
-Double-click any part in the bin to swap what is selected for it, in one undo step. **List**, under the bin, shows a row per part with its number, size and how many colours it was made in. Clear **Prints** and printed and stickered parts leave the bin. Both stay as you left them.
+Double-click any part in the browser to swap what is selected for it, in one undo step. The list button at its top shows a row per part with its number and kind. Printed and stickered versions fold under their part, behind its count.
+
+## Build from a set's parts {#sets}
+
+Type a set's number, *10497-1*, and the line under the search offers to build from it: the browser then lists that set's parts, each in its colour, every tile counting how many are left as you build. **All parts** lets the set go. A set with booklets offers them, and the step followed is on the line, with ‹ and › to turn it. **My collection › Build from** does the same with a set you own, or all your bricks.
 
 ## Prints, stickers and made parts {#prints}
 
-**Print…** and **Stickers…** in the bin decorate parts, and **Make a part…** makes one the LEGO Group never made. See [Minifigures, prints and made parts](/docs/figures-and-prints).
+**Make › Print on a part…** and **Make › Put a sticker on…** decorate parts, and **Make › Make a part…** makes one the LEGO Group never made; a part made shows in the browser under its kind. See [Minifigures, prints and made parts](/docs/figures-and-prints).

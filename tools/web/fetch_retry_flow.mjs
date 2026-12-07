@@ -168,7 +168,7 @@ const notLoaded = () => said.filter((line) => /could not be loaded/.test(line));
 
 try {
   await page.goto(first, { waitUntil: "domcontentloaded", timeout: START_MS });
-  check(Boolean(await where("open", 400)), "the app came up");
+  check(Boolean(await where("app_home", 400)), "the app came up");
   await page.waitForTimeout(Number(args.load || 15000));
 
   // The crane, every part fetched failing twice first.
@@ -220,7 +220,7 @@ try {
   said.length = 0;
   last = "";
   await page.reload({ waitUntil: "domcontentloaded", timeout: START_MS });
-  check(Boolean(await where("open", 400)), "the tab reloaded");
+  check(Boolean(await where("app_home", 400)), "the tab reloaded");
   const again = await until(() => notLoaded().length > 0, 180);
   await until(() => false, 4);
   const back = await state();

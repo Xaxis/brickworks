@@ -8083,6 +8083,13 @@
       "area": "parts"
     },
     {
+      "kind": "cli",
+      "label": "dockfill probe",
+      "entry": "src/dev/dockfill_probe.gd",
+      "reach": "tools/probe.sh dockfill_probe --pictures=DIR (1280x860, Full: Techniques under More… as tiles, the window held whole; the camera in the search field, its terms first, a photo's answer in its colour; 3001 in hand with its colours and sets at the foot; an element number's colour; New; the colour popover about the part in hand); PROBE_SIZE=390x844 with --phone, mounted as the Parts sheet would be",
+      "area": "parts"
+    },
+    {
       "kind": "ui",
       "label": "radial menu",
       "entry": "ui/components/bw_radial_menu.gd",

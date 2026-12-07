@@ -345,14 +345,22 @@ try {
     check(`the beta's welcome, when due: ${welcome}`, welcome === "Not now" || welcome === "not due");
     check("A's early features: none", await page.evaluate(() => (window.brickworksAccount?.early || []).length === 0));
     // In the app's menu, the mark's at the menu bar's far left.
-    const markUp = await until(page, () => Boolean((window.brickworksControls || {}).app_menu), null, 120000);
+    // Under the studio's frame a wide window has no Menu: the app's own rows
+    // (Send feedback among them) are Help's (rel-m385).
+    const markUp = await until(page, () => {
+      const named = window.brickworksControls || {};
+      return Boolean(named.app_menu || named.menu_help);
+    }, null, 120000);
     if (check("the app's menu is on the page", markUp)) {
+      const framed = !(await page.evaluate(() => (window.brickworksControls || {}).app_menu));
+      const menu = framed ? "menu_help" : "app_menu";
+      const rows = framed ? "help_menu" : "app_menu";
       // Typed only once the menu is open: on a loaded page the click is
       // answered late, and "Send" typed before went to the model (rel-m224).
-      const menuOpen = () => until(page, () => (window.brickworksState?.app_menu || []).length > 0, null, 20000);
-      await press("app_menu");
+      const menuOpen = () => until(page, (key) => (window.brickworksState?.[key] || []).length > 0, rows, 20000);
+      await press(menu);
       if (!(await menuOpen())) {
-        await press("app_menu");
+        await press(menu);
         await menuOpen();
       }
       await typeInMenu(page, "Send");

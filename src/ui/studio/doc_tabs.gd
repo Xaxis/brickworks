@@ -12,9 +12,14 @@ const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 
 signal new_wanted
 signal close_wanted
+## The dot pressed: the model saved, as File › Save and Ctrl+S save it.
+signal save_wanted
 
 var _tab: PanelContainer
 var _row: HBoxContainer
+## The unsaved dot, which is the bar's Save (the lead, 12-06): no Save button
+## on the top bar; while the model has changes not saved the dot is there, a
+## button that says "Save (Ctrl+S)" under the pointer and saves when pressed.
 var _dot: Label
 var _close: Button
 var _new: Button
@@ -36,6 +41,10 @@ func _init() -> void:
 	_row = HBoxContainer.new()
 	_row.theme_type_variation = &"ToolRow"
 	_tab.add_child(_row)
+	# The dot as the words it always was, the size of a letter: as a button
+	# it took the button's height, and at 150% the bar's row grew past its
+	# slot and the mark stood above the window (app_a11y). A press on it, or
+	# Return with the keys on it, saves.
 	_dot = Label.new()
 	_dot.name = "unsaved"
 	_dot.theme_type_variation = &"StatusText"
@@ -43,8 +52,15 @@ func _init() -> void:
 	_dot.self_modulate = Color(1.0, 0.95, 0.35)
 	_dot.text = "●"
 	_dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_dot.tooltip_text = "Changed since it was saved"
-	_dot.mouse_filter = Control.MOUSE_FILTER_PASS
+	# "Save (Ctrl+S)", the key as the person's keymap has it.
+	_dot.tooltip_text = tr("Save (%s)") % Keymap.said("save") if not Keymap.said("save").is_empty() \
+		else tr("Save")
+	_dot.accessibility_name = "Save"
+	_dot.accessibility_description = "Changed since it was saved"
+	_dot.focus_mode = Control.FOCUS_ACCESSIBILITY
+	_dot.mouse_filter = Control.MOUSE_FILTER_STOP
+	_dot.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_dot.gui_input.connect(_dot_input)
 	_dot.visible = false
 	_close = Button.new()
 	_close.name = "doc_close"
@@ -133,8 +149,10 @@ func dress_name() -> void:
 	shown.add_theme_font_size_override("font_size", _name.get_theme_font_size("font_size"))
 	var face: StyleBox = _name.get_theme_stylebox("normal")
 	shown.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Where the typed words start, and on to the field's edge: the margin at
+	# its end is the caret's, and nobody types while the name is drawn.
 	shown.offset_left = face.get_margin(SIDE_LEFT)
-	shown.offset_right = -face.get_margin(SIDE_RIGHT)
+	shown.offset_right = 0.0
 	show_name()
 
 
@@ -146,23 +164,21 @@ func show_name() -> void:
 	if shown == null:
 		return
 	var typing: bool = _name.has_focus()
-	shown.text = _name.text
-	# Cut at a word with "…" only where it is wider than its room. Godot
-	# adds no "…" where fewer than six letters are left ("Wide probe" read
-	# "Wide", as if that were all of it) unless forced, and forced it adds
-	# one to words that fit too.
-	var wide: float = shown.get_theme_font("font").get_string_size(shown.atr(shown.text),
-		HORIZONTAL_ALIGNMENT_LEFT, -1, shown.get_theme_font_size("font_size")).x
 	# Against the field's room, not the label's size, which grows to its
-	# words untrimmed.
+	# words.
 	var room: float = _name.size.x - shown.offset_left + shown.offset_right
-	var cut: bool = wide > room
-	var overrun: int = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS_FORCE if cut else TextServer.OVERRUN_NO_TRIMMING
-	if shown.text_overrun_behavior != overrun:
-		shown.text_overrun_behavior = overrun as TextServer.OverrunBehavior
+	var whole: String = shown.atr(_name.text)
+	var cut: bool = _wide(shown, whole) > room
+	# Cut by us, at the last letter that leaves room for "…", the one
+	# character, right after it: Godot's own cut at a word gave up most of
+	# the room ("The H ..." in 118 points at 390, a space and three dots).
+	shown.text = cut_to(shown, whole, room) if cut else _name.text
 	# The whole name where the tab shows less of it; what the field is for
 	# where it shows all.
-	_name.tooltip_text = _name.text if cut else tr("What this model is called")
+	# Untranslated: the tooltip says it in the language of the moment it shows,
+	# and a translated one kept the last language's words (studio_words: "Wie
+	# dieses Modell heißt" in the French walk).
+	_name.tooltip_text = _name.text if cut else "What this model is called"
 	shown.visible = not typing
 	if typing:
 		_name.remove_theme_color_override("font_color")
@@ -170,17 +186,61 @@ func show_name() -> void:
 		_name.add_theme_color_override("font_color", Color(0, 0, 0, 0))
 
 
-## The dot, while the model has changes not saved.
+## [param words] as wide as [param shown] draws them.
+static func _wide(shown: Label, words: String) -> float:
+	return shown.get_theme_font("font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		shown.get_theme_font_size("font_size")).x
+
+
+## The most of [param words] that fits [param room] with "…" after it, no
+## space or comma left before the "…"; "…" alone where not a letter fits.
+static func cut_to(shown: Label, words: String, room: float) -> String:
+	var low: int = 0
+	var high: int = words.length()
+	while low < high:
+		var mid: int = (low + high + 1) >> 1
+		if _wide(shown, _ended(words.left(mid))) <= room:
+			low = mid
+		else:
+			high = mid - 1
+	return _ended(words.left(low))
+
+
+static func _ended(kept: String) -> String:
+	return kept.rstrip(" ,;:-–—·") + "…"
+
+
+## The dot, the bar's Save, while the model has changes not saved.
 func show_unsaved(unsaved: bool) -> void:
 	if _dot.visible != unsaved:
 		_dot.visible = unsaved
-		_dot.accessibility_name = "Not saved" if unsaved else ""
 
 
 func is_unsaved_shown() -> bool:
 	return _dot.visible
 
 
-## The tab's controls by the names a browser check presses them by.
+## A click on the dot (let go over it), a finger's tap, or Return with the keys
+## on it: Save.
+func _dot_input(event: InputEvent) -> void:
+	var press := event as InputEventMouseButton
+	if press != null and press.button_index == MOUSE_BUTTON_LEFT and not press.pressed:
+		_dot.accept_event()
+		save_wanted.emit()
+	elif event.is_action_pressed(&"ui_accept"):
+		_dot.accept_event()
+		save_wanted.emit()
+
+
+## Its tooltip with the key as this keyboard writes it: "Save (Ctrl+S)".
+func tell_save_tip(words: String) -> void:
+	_dot.tooltip_text = words
+
+
+## The tab's controls by the names a browser check presses them by; the dot
+## as the save control while it shows (tabs and firstminute press it).
 func controls_by_name() -> Dictionary:
-	return {"doc_tab": _tab, "doc_close": _close, "doc_new": _new}
+	var out: Dictionary = {"doc_tab": _tab, "doc_close": _close, "doc_new": _new}
+	if _dot.visible:
+		out["save"] = _dot
+	return out

@@ -28,6 +28,13 @@
 ##   through the very handlers today's bin does: the same signals
 ##   (part_chosen, part_drag_moved, part_dropped), connected by Main to the
 ##   same functions, so the model's bytes are the same.
+## - What the bin had besides (dockfill, 12-06), each the browser's way:
+##   Techniques and New under More…, the constructions as tiles, one held
+##   whole by a click (construction_chosen); the camera in the search field,
+##   a photo's part found by Brickognize and listed in the photo's colour; an
+##   element number's colour taken as a colour word's is; and the part in
+##   hand at the dock's foot with every colour it comes in, each swatch saying
+##   in how many sets (PartsBin.swatch_tip), a click making it the colour.
 ##
 ## Styled by its Theme alone, each control by its role (theme_type_variation,
 ## ParsDockLook); no control overrides a colour, a box or a size of its own.
@@ -50,11 +57,31 @@ signal color_chosen(color_code: int)
 signal colours_wanted
 ## A part was taken by the keyboard: the keys are the model's now.
 signal chose_by_keyboard
+## A construction was chosen under Techniques: its parts as Carry holds them,
+## held whole by Main (Verbs.hold), as the bin's were.
+signal construction_chosen(parts: Array, name: String)
 
 const ALL := "All"
 const RECENT := "Recent"
 const FAVOURITES := "Favourites"
 const FITS := "Fits"
+## The worked constructions (Techniques: a window in a wall, a hinged door…),
+## as tiles, each held whole by a click.
+const TECHNIQUES := "Techniques"
+## The parts first made in the catalogue's last two years (PartsBin.newest).
+const NEW := "New"
+## The places under More…, above every kind of part: a press further away
+## than the strip's four, as they are wanted less often.
+const MORE_PLACES: Array[String] = [TECHNIQUES, NEW]
+## A construction's picture's key with the thumbnails (PartsBin's TECHNIQUE).
+const TECHNIQUE_KEY := "technique:"
+## The rows of swatches the part in hand shows at the foot, at a desk and
+## under a finger (a phone's sheet has room for a row), before "+N": the rest
+## are the colour popover's, by the header's swatch.
+const HAND_ROWS := 2
+const HAND_ROWS_FINGER := 1
+## How sure Brickognize must be of a photo's colour for it to be taken.
+const PHOTO_COLOUR_LEAST := 0.3
 ## What could stand in the selection's place (Replace…): listed and swapped
 ## by the bin's own Like this ([member like_parts], [member like_swap]), as it
 ## has no chip of its own. Under the studio's frame Replace… set the bin,
@@ -68,7 +95,8 @@ var like_swap: Callable
 ## The places, in this order always.
 const PLACES: Array[String] = [ALL, RECENT, FAVOURITES, FITS]
 ## How each place is said on its chip.
-const PLACE_WORDS: Dictionary = {ALL: "All", RECENT: "Recent", FAVOURITES: "Favourites", FITS: "Fits"}
+const PLACE_WORDS: Dictionary = {ALL: "All", RECENT: "Recent", FAVOURITES: "Favourites", FITS: "Fits",
+	TECHNIQUES: "Techniques", NEW: "New parts"}
 ## The kinds of part that lead the strip, when the catalogue has them; the
 ## rest follow by how many parts each holds. Never reordered by use.
 const LEADING: Array[String] = ["Brick", "Plate", "Tile", "Slope", "Technic", "Wedge", "Bracket",
@@ -178,6 +206,70 @@ var _listing: int = 1 << 24
 var _drag_from: Vector2 = Vector2.INF
 var _drag_part: String = ""
 var _drag_cell: Cell = null
+## The places under More… ([constant MORE_PLACES]), in their row there.
+var _more_places: HFlowContainer
+## The latest year the catalogue has a part first made in (New lists from it;
+## 0 where it says none, and New is not offered), and New's parts.
+var _new_latest: int = 0
+var _new_cache: Array = []
+## The constructions offered to the thumbnails, by name.
+var _offered: Dictionary = {}
+## The assistant's model reader, which writes a construction's LDraw
+## (Techniques.as_ldraw): the dock's own, made the first time.
+var _reading: Node
+## The camera in the search field, the picker it opens, Brickognize, and its
+## question before the first photo (BwDialog) while it is up.
+var _photo_button: Button
+var _picker: PickImage
+var _brickognize: Brickognize
+var _telling: BwDialog
+## A photo's guesses shown, part id -> how sure; empty once anything else is.
+var _guesses: Dictionary = {}
+## The part in hand at the foot: its name, its line, its colours.
+var _hand: PanelContainer
+var _hand_tile: ThumbTile
+var _hand_name: Label
+var _hand_line: Label
+var _hand_colours: HFlowContainer
+var _hand_of: String = "-"
+var _hand_colour: int = -1
+## The old bin, kept as the model of a set built from (PartsBin.build_from:
+## the set's parts, what is left of each as the model is built, a booklet
+## followed), which the browser shows: Main's _bin. My collection's Build
+## from, /app?parts= and a set's number typed reach it; under the studio's
+## frame its own column is out of sight, so nothing showed (dockfill).
+var set_source: Node
+## The set's line: what is built from, how much is left, Build from it (a
+## set typed), All parts, the booklets to follow, and the step followed.
+var _set_line: PanelContainer
+var _set_words: Label
+var _set_count: Label
+var _set_go: Button
+var _set_back: Button
+var _set_models: HFlowContainer
+var _step_line: HBoxContainer
+var _step_back: Button
+var _step_words: Label
+var _step_on: Button
+var _step_stop: Button
+## The bin's set line as last shown; the set built from (its title, "" for
+## none), what orders its list (its title, step and booklet), and the
+## world's revision its counts were made at.
+var _set_said: String = ""
+var _set_title: String = ""
+var _set_order: String = ""
+var _set_counted: int = -2
+## Main's verbs (EditVerbs): a double-click swaps the selection through its
+## Replace, as the bin's did.
+var verbs: EditVerbs
+## What was selected, and the tool in use, as a tile was first pressed: what
+## a double-click acts on, before that press took the part in hand.
+var _pressed_on := PackedInt64Array()
+var _pressed_mode: String = ""
+## "Only parts made in it" and the colour, as the list was last made by them.
+var _only_was: String = ""
+## How long a double-click waits for a part's shape to be fetched (the web).
+const FETCH_WAIT_MS := 8000
 
 
 func _ready() -> void:
@@ -185,6 +277,8 @@ func _ready() -> void:
 	theme_type_variation = &"Dock"
 	add_to_group(BwTheme.FOLLOWS)
 	_build()
+	# The part in hand's swatches laid out again for the dock's new width.
+	resized.connect(func() -> void: _hand_of = "-")
 	# Dressed by setting it: the theme of the moment, light or dark.
 	dark = BwTheme.dark
 	set_process(true)
@@ -264,7 +358,9 @@ func _build() -> void:
 	# Search first.
 	_search = LineEdit.new()
 	_search.name = "Search"
-	_search.theme_type_variation = &"Field"
+	# The field with room at its end for the camera (SearchField), which
+	# sits in it as its clear button does.
+	_search.theme_type_variation = &"SearchField"
 	_search.clear_button_enabled = true
 	_search.placeholder_text = tr("Search parts: 2x4, slope 45, 3001, red")
 	_search.accessibility_name = tr("Search parts")
@@ -272,6 +368,74 @@ func _build() -> void:
 	_search.text_submitted.connect(func(_text: String) -> void: take_first())
 	_search.gui_input.connect(_search_keys)
 	inner.add_child(_search)
+	_photo_button = _icon_button("Photo", "photo")
+	_photo_button.tooltip_text = tr("Find a part from a photo of it")
+	_photo_button.accessibility_name = tr("Find a part from a photo")
+	_photo_button.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	_photo_button.offset_left = -Look.SEARCH_END
+	_photo_button.offset_right = 0.0
+	_photo_button.custom_minimum_size = Vector2.ZERO
+	_photo_button.pressed.connect(_ask_photo)
+	_search.add_child(_photo_button)
+
+	# Building from a set: its line under the search, shown while a set is
+	# built from or offered (a set's number typed).
+	_set_line = PanelContainer.new()
+	_set_line.name = "SetLine"
+	_set_line.theme_type_variation = &"DockBanner"
+	_set_line.visible = false
+	inner.add_child(_set_line)
+	var set_column := VBoxContainer.new()
+	_set_line.add_child(set_column)
+	var set_row := HBoxContainer.new()
+	set_column.add_child(set_row)
+	var set_said := VBoxContainer.new()
+	set_said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	set_row.add_child(set_said)
+	_set_words = _line_label("SetWords", &"TileName")
+	set_said.add_child(_set_words)
+	_set_count = _line_label("SetCount", &"StatusText")
+	set_said.add_child(_set_count)
+	_set_go = _chip("SetBuild", "")
+	_set_go.pressed.connect(func() -> void:
+		if set_source != null:
+			set_source.call("_take_offer"))
+	set_row.add_child(_set_go)
+	_set_back = _chip("SetBack", tr("All parts"))
+	_set_back.tooltip_text = tr("Every part again, the set let go")
+	_set_back.pressed.connect(func() -> void:
+		if set_source != null:
+			set_source.call("leave_set"))
+	set_row.add_child(_set_back)
+	_set_models = HFlowContainer.new()
+	_set_models.name = "SetModels"
+	set_column.add_child(_set_models)
+	_step_line = HBoxContainer.new()
+	_step_line.name = "StepLine"
+	set_column.add_child(_step_line)
+	_step_back = _icon_button("StepBack", "")
+	_step_back.text = "‹"
+	_step_back.tooltip_text = tr("The step before")
+	_step_back.pressed.connect(func() -> void:
+		if set_source != null:
+			set_source.call("turn_step", -1))
+	_step_line.add_child(_step_back)
+	_step_words = _line_label("StepWords", &"StatusText")
+	_step_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_step_line.add_child(_step_words)
+	_step_on = _icon_button("StepOn", "")
+	_step_on.text = "›"
+	_step_on.tooltip_text = tr("The next step")
+	_step_on.pressed.connect(func() -> void:
+		if set_source != null:
+			set_source.call("turn_step", 1))
+	_step_line.add_child(_step_on)
+	_step_stop = _chip("StepStop", tr("Stop"))
+	_step_stop.tooltip_text = tr("Stop following the booklet")
+	_step_stop.pressed.connect(func() -> void:
+		if set_source != null:
+			set_source.call("stop_booklet"))
+	_step_line.add_child(_step_stop)
 
 	# The places, then the kinds of part.
 	var places := HBoxContainer.new()
@@ -315,10 +479,38 @@ func _build() -> void:
 	_kinds_panel.theme_type_variation = &"Popover"
 	_kinds_panel.visible = false
 	inner.add_child(_kinds_panel)
+	var more_column := VBoxContainer.new()
+	_kinds_panel.add_child(more_column)
+	# Techniques and New first, then every kind of part.
+	var places_head := Label.new()
+	places_head.theme_type_variation = &"SectionHeader"
+	places_head.text = tr("Places")
+	more_column.add_child(places_head)
+	_more_places = HFlowContainer.new()
+	_more_places.name = "MorePlaces"
+	more_column.add_child(_more_places)
+	for place: String in MORE_PLACES:
+		var chip := Button.new()
+		chip.name = "Place" + place
+		chip.theme_type_variation = &"Chip"
+		chip.toggle_mode = true
+		chip.focus_mode = Control.FOCUS_ACCESSIBILITY
+		chip.text = tr(str(PLACE_WORDS[place]))
+		chip.tooltip_text = _place_tip(place)
+		chip.pressed.connect(func() -> void:
+			_kinds_panel.visible = false
+			_more_kinds.set_pressed_no_signal(false)
+			show_place(ALL if _place == place else place))
+		_more_places.add_child(chip)
+		_place_chips[place] = chip
+	var kinds_head := Label.new()
+	kinds_head.theme_type_variation = &"SectionHeader"
+	kinds_head.text = tr("Kinds of part")
+	more_column.add_child(kinds_head)
 	var kinds_scroll := ScrollContainer.new()
 	kinds_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	kinds_scroll.custom_minimum_size.y = 180.0
-	_kinds_panel.add_child(kinds_scroll)
+	more_column.add_child(kinds_scroll)
 	_kinds_flow = HFlowContainer.new()
 	_kinds_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	kinds_scroll.add_child(_kinds_flow)
@@ -336,6 +528,40 @@ func _build() -> void:
 	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	inner.add_child(_grid)
 
+	# The part in hand, at the foot: its name and every colour it comes in,
+	# the most used first, each saying in how many sets; a click on one makes
+	# it the colour for new parts. Shown while a part is in hand.
+	_hand = PanelContainer.new()
+	_hand.name = "InHand"
+	_hand.theme_type_variation = &"DockFoot"
+	_hand.visible = false
+	column.add_child(_hand)
+	var hand_column := VBoxContainer.new()
+	_hand.add_child(hand_column)
+	var hand_row := HBoxContainer.new()
+	hand_column.add_child(hand_row)
+	_hand_tile = ThumbTile.new()
+	_hand_tile.custom_minimum_size = Vector2(36, 36)
+	_hand_tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hand_row.add_child(_hand_tile)
+	var hand_words := VBoxContainer.new()
+	hand_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hand_words.alignment = BoxContainer.ALIGNMENT_CENTER
+	hand_row.add_child(hand_words)
+	_hand_name = Label.new()
+	_hand_name.name = "HandName"
+	_hand_name.theme_type_variation = &"TileName"
+	_hand_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	hand_words.add_child(_hand_name)
+	_hand_line = Label.new()
+	_hand_line.name = "HandLine"
+	_hand_line.theme_type_variation = &"StatusText"
+	_hand_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	hand_words.add_child(_hand_line)
+	_hand_colours = HFlowContainer.new()
+	_hand_colours.name = "HandColours"
+	hand_column.add_child(_hand_colours)
+
 
 ## Each control's look from the theme of the moment (dark or light), and the
 ## pictures drawn for it.
@@ -344,11 +570,13 @@ func _dress() -> void:
 	var tall: float = 18.0
 	_grid_button.icon = _tool_icon("tiles", tall)
 	_list_button.icon = _tool_icon("list", tall)
+	_photo_button.icon = _tool_icon("photo", 16.0)
 	_grid_button.set_pressed_no_signal(not as_list)
 	_list_button.set_pressed_no_signal(as_list)
 	_show_colour(true)
 	if _grid != null:
 		_grid.dress()
+	_hand_of = "-"
 
 
 func _icon_button(called: String, _picture: String) -> Button:
@@ -360,6 +588,27 @@ func _icon_button(called: String, _picture: String) -> Button:
 	button.custom_minimum_size = Vector2(30, 30)
 	button.expand_icon = false
 	return button
+
+
+func _chip(called: String, words: String) -> Button:
+	var chip := Button.new()
+	chip.name = called
+	chip.theme_type_variation = &"Chip"
+	chip.focus_mode = Control.FOCUS_ACCESSIBILITY
+	chip.text = words
+	return chip
+
+
+## A line of words in the set's line, its tooltip shown (a label's own takes
+## no pointer), cut short with an ellipsis.
+func _line_label(called: String, role: StringName) -> Label:
+	var label := Label.new()
+	label.name = called
+	label.theme_type_variation = role
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return label
 
 
 func _tool_icon(called: String, tall: float) -> Texture2D:
@@ -397,8 +646,13 @@ func _reachable_count() -> int:
 
 func _count_kinds() -> void:
 	_kind_counts.clear()
+	_new_latest = 0
+	_new_cache = []
 	for id: String in library.ids():
 		var info: PartLibrary.PartInfo = library.parts[id]
+		# The latest year the catalogue has a part first made in, which New
+		# lists from (PartsBin.newest), as the bin counted it.
+		_new_latest = maxi(_new_latest, info.first_year)
 		if info.is_redirect() or not info.reachable or info.category.is_empty():
 			continue
 		_kind_counts[info.category] = int(_kind_counts.get(info.category, 0)) + 1
@@ -429,9 +683,14 @@ func _fill_kinds() -> void:
 		var chip: Button = _kind_chip(_kinds[n], false)
 		_kinds_row.add_child(chip)
 		_kind_chips[_kinds[n]] = chip
-	_more_kinds.tooltip_text = tr("Every kind of part, %d of them") % _kinds.size()
+	_more_kinds.tooltip_text = tr("Techniques, new parts, and every kind of part, %d of them") \
+		% _kinds.size()
 	for kind: String in _kinds:
 		_kinds_flow.add_child(_kind_chip(kind, true))
+	# New only where the catalogue says when its parts were first made.
+	# Techniques' script is read the first time it is chosen, never at the
+	# first fill (a big script compiled on the web's first screen).
+	(_place_chips[NEW] as Button).visible = _new_latest > 0
 	_fit_touch()
 
 
@@ -448,6 +707,7 @@ func _fit_touch() -> void:
 	chips.append_array(_place_chips.values())
 	chips.append_array(_kinds_row.get_children())
 	chips.append_array(_kinds_flow.get_children())
+	chips.append_array(_hand_colours.get_children())
 	chips.append(_more_kinds)
 	for chip: Node in chips:
 		(chip as Control).custom_minimum_size.y = touch
@@ -601,6 +861,12 @@ func _process(_delta: float) -> void:
 	if builder != null and builder.held_part != _lit:
 		_lit = builder.held_part
 		_grid.light()
+	# The part in hand at the foot, from wherever it was taken (here, the
+	# eyedropper, a key, a session), and its colour lit there.
+	var holding: String = builder.held_part if builder != null else _lit
+	if holding != _hand_of or held_colour() != _hand_colour:
+		_show_hand()
+	_follow_set()
 	if _waiting_index and library != null and library.search_ready():
 		_waiting_index = false
 		_relist()
@@ -638,6 +904,13 @@ func focus_search() -> void:
 
 func _on_typed(text: String) -> void:
 	_query = text
+	# A set's number typed ("10497-1", "set 10497"): the bin looks it up and
+	# offers to build from it on the set's line; anything else lets the offer
+	# go. Its search is told the words as its own check of them asks.
+	if set_source != null and set_source.get("_search") != null and (PartsBin.SET_TYPED.search(
+			text.strip_edges().to_lower()) != null or not (set_source.get("_offer") as Dictionary).is_empty()):
+		(set_source.get("_search") as LineEdit).text = text
+		set_source.call("_offer_typed", text)
 	_asked_at = Time.get_ticks_usec()
 	_first_due = true
 	_relist()
@@ -665,6 +938,20 @@ func show_kind(kind: String) -> void:
 	_relist()
 
 
+## A part just made (Make a part…, Print…) shown under its kind (Custom, My
+## prints), the kinds counted again so its kind is there, as the bin showed
+## it (show_category).
+func show_made(part_id: String) -> void:
+	var info: PartLibrary.PartInfo = library.parts.get(part_id) if library != null else null
+	if info == null:
+		return
+	_place = ALL
+	_query = ""
+	_search.text = ""
+	_on_catalogue()
+	show_kind(info.category)
+
+
 func _light_places() -> void:
 	for place: String in _place_chips:
 		(_place_chips[place] as Button).set_pressed_no_signal(place == _place)
@@ -675,6 +962,9 @@ func _light_places() -> void:
 	if _more_kinds != null:
 		_more_kinds.text = tr("More…") if _kind.is_empty() or _kind_chips.has(_kind) \
 			else "%s ×" % _kind
+		# A place under More… shown says so on it, as a kind from there does.
+		if MORE_PLACES.has(_place):
+			_more_kinds.text = "%s ×" % tr(str(PLACE_WORDS[_place]))
 
 
 ## The words asked less a colour named among them, which is kept as the
@@ -683,6 +973,14 @@ func _without_colour(text: String) -> String:
 	_named_colour = -1
 	_named_colour_words = ""
 	var words: PackedStringArray = text.to_lower().replace(",", " ").split(" ", false)
+	# An element number, as a booklet prints it, is a part in a colour: the
+	# tiles drawn and the part taken in it, as the bin took it (_take_element).
+	if words.size() == 1 and library != null:
+		var element: Array = library.part_of_element(words[0])
+		if not element.is_empty() and library.colors.has(int(element[1])):
+			_named_colour = int(element[1])
+			_named_colour_words = words[0]
+			return text.strip_edges()
 	if words.is_empty() or _colour_names.is_empty():
 		return text.strip_edges()
 	for span: int in range(mini(4, words.size()), 0, -1):
@@ -705,10 +1003,17 @@ func _without_colour(text: String) -> String:
 func _relist() -> void:
 	if library == null or library.parts.is_empty() or _grid == null:
 		return
+	# A photo's guesses give way to whatever is asked next.
+	_guesses.clear()
+	if _place == TECHNIQUES:
+		_show_techniques(_query)
+		return
 	var asked: String = _without_colour(_query)
 	var needles: PackedStringArray = PartLibrary.in_ldraw_words(asked).split(" ", false)
 	var found: Array[PartLibrary.PartInfo] = []
 	match _place:
+		NEW:
+			found = _shelf_of(_newest(), needles)
 		RECENT:
 			found = _shelf(PartShelf.recent(), needles)
 		FAVOURITES:
@@ -719,6 +1024,10 @@ func _relist() -> void:
 			if like_parts.is_valid():
 				found = _shelf_of(like_parts.call(needles), needles)
 		_:
+			# Building from a set: its parts, not the catalogue's.
+			if not _set_title.is_empty() and set_source != null:
+				_show_set(needles)
+				return
 			if needles.is_empty():
 				found = _unasked()
 			elif not library.search_ready():
@@ -907,7 +1216,8 @@ func _settle_task() -> void:
 		_task_next = null
 		_relist()
 		return
-	if out.is_empty():
+	# The constructions were chosen while the parts were searched for.
+	if out.is_empty() or _place == TECHNIQUES:
 		return
 	_show(out[0])
 
@@ -915,6 +1225,10 @@ func _settle_task() -> void:
 ## [param found] listed: each part's printed and stickered versions folded
 ## under it where it is found too, and the grid shown from its top.
 func _show(found: Array[PartLibrary.PartInfo]) -> void:
+	# "Only parts made in it", ticked in the colour popover: those known to
+	# have been made in the colour for new parts, as the bin kept them.
+	if _only_made():
+		found = PartsBin._kept_of(found, false, true, shown_colour())
 	_found = found
 	_folds.clear()
 	var here: Dictionary = {}
@@ -928,6 +1242,12 @@ func _show(found: Array[PartLibrary.PartInfo]) -> void:
 			(_folds[plain.id] as Array).append(info)
 	_lay_items()
 	_grid.show_items(_items, true)
+	_answered()
+
+
+## How long what was asked took to be listed, kept for a check, and the
+## status said.
+func _answered() -> void:
 	answered_ms = float(Time.get_ticks_usec() - _asked_at) / 1000.0
 	if _first_due:
 		_first_due = false
@@ -937,6 +1257,419 @@ func _show(found: Array[PartLibrary.PartInfo]) -> void:
 	if answers.size() > 200:
 		answers = answers.slice(-100)
 	_say_status()
+
+
+# ------------------------------------------------------------ techniques
+
+## The worked constructions as tiles, by what they are for and the best
+## first under each, as the bin listed them; what is typed finds them
+## (Techniques.found), the best first.
+func _show_techniques(query: String) -> void:
+	var techniques: GDScript = Later.script(&"Techniques")
+	var listed: Array = []
+	if query.strip_edges().is_empty():
+		var all: Array = techniques.all()
+		for group: String in techniques.GROUPS:
+			for technique: Dictionary in all:
+				if str(technique.get("group", "")) == group:
+					listed.append(technique)
+		for technique: Dictionary in all:
+			if not techniques.GROUPS.has(str(technique.get("group", ""))):
+				listed.append(technique)
+	else:
+		listed = techniques.found(query).map(func(one: Array) -> Dictionary: return one[1])
+	_found = []
+	_folds.clear()
+	_items.clear()
+	for technique: Dictionary in listed:
+		_offer_technique(technique)
+		_items.append([null, 0, 0, technique])
+	_grid.show_items(_items, true)
+	_answered()
+
+
+## A construction's picture offered to the thumbnails, drawn from its parts
+## in the colour asked where its main colour was, once each one is here.
+func _offer_technique(technique: Dictionary) -> void:
+	var called: String = str(technique["name"])
+	if thumbnails == null or _offered.has(called):
+		return
+	_offered[called] = true
+	var techniques: GDScript = Later.script(&"Techniques")
+	thumbnails.offer_group(TECHNIQUE_KEY + called, techniques.parts_of(technique),
+		func(colour: int) -> Array:
+			return Carry.from_ldraw(techniques.as_ldraw(technique, _reader(), colour), library))
+
+
+func _reader() -> Node:
+	if _reading == null:
+		_reading = Later.make(&"Assistant")
+		_reading.library = library
+		_reading.builder = builder
+		add_child(_reading)
+	return _reading
+
+
+## The construction [param called] held whole: its parts in the colour in
+## hand where its main colour was, once each one's shape is here (the web
+## fetches them), then construction_chosen, which Main holds (Verbs.hold).
+func _take_technique(called: String) -> void:
+	var by_keyboard: bool = FocusGuard.keys_with_a_control(get_viewport())
+	var techniques: GDScript = Later.script(&"Techniques")
+	var said: String = techniques.title(called)
+	_say(tr("Getting the parts of %s…") % said)
+	var parts: Array = await technique_parts(called, held_colour())
+	if parts.is_empty():
+		_say(tr("%s could not be had: its parts did not load") % said)
+		return
+	construction_chosen.emit(parts, called)
+	_say(tr("Holding %s, %d parts: click where it goes") % [said, parts.size()])
+	if by_keyboard:
+		var focused: Control = get_viewport().gui_get_focus_owner()
+		if focused != null:
+			focused.release_focus()
+		chose_by_keyboard.emit()
+
+
+## A construction's parts as Carry holds them, in [param colour] where its
+## main colour was: written as LDraw lines and read back, the path a paste
+## takes (PartsBin.technique_parts). Waits for any part not here yet.
+func technique_parts(called: String, colour: int) -> Array:
+	var techniques: GDScript = Later.script(&"Techniques")
+	var technique: Dictionary = techniques.named(called)
+	if technique.is_empty():
+		return []
+	var reader: Node = _reader()
+	await reader._ensure_parts(reader._read_model({"bricks": technique["bricks"],
+		"sections": technique.get("sections", []),
+		"repeat_section": technique.get("repeat_section", [])}))
+	return Carry.from_ldraw(techniques.as_ldraw(technique, reader, colour), library)
+
+
+# ------------------------------------------------------- building from a set
+
+## Whether "Only parts made in it" is ticked (the colour popover's, the
+## bin's box lent to it).
+func _only_made() -> bool:
+	var box: CheckBox = set_source.get("_only_made") if set_source != null else null
+	return box != null and box.button_pressed
+
+
+## The set built from or offered, as the bin has it, followed every frame:
+## its line said again when the bin's changed, the list made again when the
+## set, its step or its booklet did, and each tile's count told again when
+## the model was counted again (the bin counts it as it changes).
+func _follow_set() -> void:
+	if set_source == null or _set_line == null or set_source.get("_set_line") == null:
+		return
+	# "Only parts made in it" ticked or cleared, or the colour changed while
+	# it is ticked: the list again.
+	var only: String = "%s %d" % [_only_made(), held_colour() if _only_made() else -1]
+	if only != _only_was:
+		var first: bool = _only_was.is_empty()
+		_only_was = only
+		if not first:
+			_relist()
+	var go: Button = set_source.get("_set_go")
+	var models: Control = set_source.get("_set_models")
+	var said := PackedStringArray([str((set_source.get("_set_line") as Control).visible),
+		(set_source.get("_set_words") as Label).text, (set_source.get("_set_count") as Label).text,
+		str(go.visible), go.text, str((set_source.get("_set_back") as Control).visible),
+		str((set_source.get("_step_line") as Control).visible), (set_source.get("_step_words") as Label).text,
+		str(models.visible), str(models.get_meta("files", PackedStringArray()))])
+	var line: String = "|".join(said)
+	if line != _set_said:
+		_set_said = line
+		_show_set_line()
+		if library != null and not library.parts.is_empty():
+			_say_status()
+	var title: String = set_source.call("set_showing")
+	var order: String = "%s|%d|%s" % [title, int(set_source.get("_step")), str(set_source.get("_booklet") != null)]
+	if order != _set_order:
+		var began: bool = _set_title != title and not title.is_empty()
+		_set_order = order
+		_set_title = title
+		_set_counted = int(set_source.get("_counted_at"))
+		# The whole set in sight, as the bin shows it: what was typed or
+		# chosen is let go.
+		if began:
+			_search.text = ""
+			_query = ""
+			_place = ALL
+			_kind = ""
+			_light_places()
+		_asked_at = Time.get_ticks_usec()
+		_relist()
+	elif not title.is_empty() and int(set_source.get("_counted_at")) != _set_counted:
+		_set_counted = int(set_source.get("_counted_at"))
+		_grid.relayout(true)
+
+
+## The set's line as the bin says it, its booklets as chips.
+func _show_set_line() -> void:
+	_set_line.visible = bool((set_source.get("_set_line") as Control).visible)
+	if not _set_line.visible:
+		return
+	for pair: Array in [[_set_words, "_set_words"], [_set_count, "_set_count"], [_step_words, "_step_words"]]:
+		var from: Label = set_source.get(str(pair[1]))
+		(pair[0] as Label).text = from.text
+		(pair[0] as Label).tooltip_text = from.tooltip_text
+	var go: Button = set_source.get("_set_go")
+	_set_go.visible = go.visible
+	_set_go.text = go.text
+	_set_go.tooltip_text = go.tooltip_text
+	_set_back.visible = (set_source.get("_set_back") as Control).visible
+	_step_line.visible = (set_source.get("_step_line") as Control).visible
+	var models: Control = set_source.get("_set_models")
+	_set_models.visible = models.visible
+	for child: Node in _set_models.get_children():
+		_set_models.remove_child(child)
+		child.queue_free()
+	if models.visible:
+		for button: Node in models.get_children():
+			if not button.has_meta("file"):
+				continue
+			var file: String = str(button.get_meta("file"))
+			var chip: Button = _chip("Booklet" + file.get_basename().validate_node_name(), (button as Button).text)
+			chip.set_meta("file", file)
+			chip.tooltip_text = (button as Button).tooltip_text
+			chip.pressed.connect(func() -> void: set_source.call("_take_offer", file))
+			_set_models.add_child(chip)
+	_fit_touch()
+
+
+## The set's parts, each part in its colour a tile counting how many are
+## left: the booklet's step first, then the rest as the set lists them
+## (PartsBin._list_set's order); those that answer what is typed, of the
+## kind chosen.
+func _show_set(needles: PackedStringArray) -> void:
+	var bin: SetBin = set_source.call("set_bin")
+	_found = []
+	_folds.clear()
+	_open.clear()
+	_items.clear()
+	if bin != null:
+		var keys: PackedStringArray = (set_source.get("_step_keys") as PackedStringArray).duplicate()
+		var first: Dictionary = {}
+		for key: String in keys:
+			first[key] = true
+		for key: String in bin.order:
+			if not first.has(key):
+				keys.append(key)
+		for key: String in keys:
+			var info: PartLibrary.PartInfo = library.parts.get(Collection.part_of(key))
+			if info == null:
+				continue
+			if not _kind.is_empty() and info.category != _kind:
+				continue
+			if not needles.is_empty() and PartLibrary.matched(info, needles) == PartLibrary.NOT_MATCHED:
+				continue
+			_items.append([info, 0, 0, {}, key])
+	_grid.show_items(_items, true)
+	_answered()
+
+
+## How many of the set's [param key] (part/colour) are left as the model is
+## now: what the set has less what the model uses (SetBin.left).
+func set_left(key: String) -> int:
+	var bin: SetBin = set_source.call("set_bin") if set_source != null else null
+	return bin.left(key, set_source.get("_used")) if bin != null else 0
+
+
+# ------------------------------------------------------------ a photo
+
+## The camera in the search field pressed: the photo goes to Brickognize, a
+## third party, which is said before the first one, and nothing is sent
+## without a photo chosen. Straight from the press once said: a browser
+## opens its picker only while a real click is still being handled.
+func _ask_photo() -> void:
+	_ready_photo()
+	if bool(ShellPrefs.value("photo_told")):
+		_picker.ask()
+		return
+	if _telling != null:
+		return
+	_telling = BwDialog.create(self, tr("Find a part from a photo"), Brickognize.TERMS,
+		tr("Choose a photo"), tr("Cancel"))
+	var asked: BwDialog = _telling
+	var said: BwDialog.Result = await asked.ask()
+	if _telling == asked:
+		_telling = null
+	if said == BwDialog.Result.PRIMARY:
+		ShellPrefs.put("photo_told", true)
+		# Still inside the press: the answer comes in the button's own
+		# pressed signal, so a browser opens its picker (PickImage).
+		_picker.ask()
+
+
+## The picker and Brickognize, made the first time the camera is pressed.
+func _ready_photo() -> void:
+	if _picker != null:
+		return
+	_picker = PickImage.new()
+	_picker.camera = by_finger
+	_picker.picked.connect(func(photo: Image) -> void:
+		_say(tr("Asking Brickognize what part this is…"))
+		_brickognize.identify(photo))
+	_picker.failed.connect(func(why: String) -> void:
+		if why != "no picture chosen":
+			_say(why))
+	add_child(_picker)
+	_brickognize = Brickognize.new()
+	_brickognize.answered.connect(show_guesses)
+	_brickognize.failed.connect(_say)
+	add_child(_brickognize)
+
+
+## A photo's answer listed: each guess's BrickLink number as the part here,
+## the likeliest first, over every kind of part, and the colour the photo
+## shows taken for new parts where Brickognize is sure enough of it (the
+## photo of a blue slope was shown in the red in hand: walk256 S3).
+func show_guesses(guesses: Array) -> void:
+	var found: Array[PartLibrary.PartInfo] = []
+	var scores: Dictionary = {}
+	var none := PackedStringArray()
+	for guess: Dictionary in guesses:
+		var id: String = library.by_shop(str(guess["bricklink"]))
+		var info: PartLibrary.PartInfo = library.parts.get(id)
+		if info == null or not info.reachable:
+			none.append(str(guess["bricklink"]))
+			continue
+		if scores.has(id):
+			continue
+		scores[id] = float(guess["score"])
+		found.append(info)
+	if found.is_empty():
+		_say(tr("Brickognize saw no part it knows in that photo: try another, the part alone on a plain "
+			+ "background") if none.is_empty() else tr("Brickognize named parts this build has not got: %s")
+			% ", ".join(none))
+		return
+	var seen: Dictionary = _brickognize.colour if _brickognize != null else {}
+	var code: int = int(PartLibrary.by_bricklink.get(int(seen.get("bricklink", -1)), -1)) \
+		if not seen.is_empty() and float(seen.get("score", 0.0)) >= PHOTO_COLOUR_LEAST else -1
+	if code >= 0 and library.colors.has(code) and code != held_colour():
+		choose_colour(code)
+	# Over every kind, the search cleared: the photo's answer is what is asked.
+	_place = ALL
+	_kind = ""
+	_search.text = ""
+	_query = ""
+	_named_colour = -1
+	_light_places()
+	_asked_at = Time.get_ticks_usec()
+	_open.clear()
+	_show(found)
+	_guesses = scores
+	_say_status()
+
+
+# ------------------------------------------------------- the part in hand
+
+## The part in hand at the foot, with every colour it comes in by the sets
+## that have it, the most used first: a click on one makes it the colour for
+## new parts; "+N" opens every colour (colours_wanted). Hidden with nothing
+## in hand. Said again when a part's colours file comes (the web fetches it).
+func _show_hand() -> void:
+	var holding: String = builder.held_part if builder != null else _lit
+	_hand_of = holding
+	_hand_colour = held_colour()
+	var info: PartLibrary.PartInfo = library.parts.get(holding) if library != null else null
+	_hand.visible = info != null
+	if info == null:
+		return
+	if not library.colour_sets_came.is_connected(_on_colour_sets):
+		library.colour_sets_came.connect(_on_colour_sets)
+	var said: String = PartsBin.said_name(info)
+	_hand_name.text = "%s · %s" % [said, info.id]
+	_hand_name.tooltip_text = _hand_name.text
+	_hand_tile.show_part(info.id, info.fixed_colour if info.fixed_colour >= 0 else _hand_colour,
+		info.decor() != 0, true)
+	if thumbnails != null:
+		var ready: ImageTexture = thumbnails.peek(info.id, _hand_tile.color_code, _hand_tile.printed)
+		if ready != null:
+			_hand_tile.show_picture(ready, false)
+		else:
+			var watched: Array[ThumbTile] = [_hand_tile]
+			thumbnails.watch(_hand, watched)
+	for child: Node in _hand_colours.get_children():
+		_hand_colours.remove_child(child)
+		child.queue_free()
+	var row: Variant = library.colour_sets_of(info.id)
+	if row == null:
+		_hand_line.text = tr("Counting the sets it comes in…")
+		return
+	# Each colour it was made in, or a set has it in, by how many sets.
+	var codes: Array = []
+	for code: Variant in info.colors:
+		if library.colors.has(int(code)) and not codes.has(int(code)):
+			codes.append(int(code))
+	for code: Variant in row:
+		if library.colors.has(int(code)) and int(row[code]) > 0 and not codes.has(int(code)):
+			codes.append(int(code))
+	var sets: Dictionary = {}
+	for code: int in codes:
+		sets[code] = library.sets_in_colour(info.id, code)
+	codes.sort_custom(func(a: int, b: int) -> bool: return int(sets[a]) > int(sets[b]))
+	if codes.is_empty():
+		_hand_line.text = tr("No set is known to have it")
+	else:
+		var top: PartLibrary.BrickColor = library.color(int(codes[0]))
+		_hand_line.text = tr("%d colours, most in %s") % [codes.size(), PartsDock.colour_said(top)] \
+			if int(sets[codes[0]]) > 0 else tr_n("Comes in %d colour", "Comes in %d colours", codes.size()) \
+			% codes.size()
+	_hand_line.tooltip_text = _hand_line.text
+	# As many as the rows hold at the dock's width, measured on the first
+	# swatch as the theme sizes it; "+N" in the last places.
+	var made: Array[Button] = []
+	for n: int in mini(codes.size(), 48):
+		var code: int = codes[n]
+		var colour: PartLibrary.BrickColor = library.color(code)
+		var swatch := _icon_button("Colour%d" % code, "")
+		swatch.theme_type_variation = &"SwatchButton"
+		swatch.toggle_mode = true
+		swatch.custom_minimum_size = Vector2(44, 44) if by_finger else Vector2(24, 24)
+		swatch.icon = _colour_icon(colour.shown, 14)
+		swatch.set_pressed_no_signal(code == _hand_colour)
+		swatch.tooltip_text = PartsBin.swatch_tip(library, colour, info, 1, int(sets[code]))
+		swatch.accessibility_name = PartsDock.colour_said(colour)
+		swatch.accessibility_description = swatch.tooltip_text.get_slice("\n", 1)
+		swatch.pressed.connect(choose_colour.bind(code))
+		_hand_colours.add_child(swatch)
+		made.append(swatch)
+	var side: float = maxf(made[0].get_combined_minimum_size().x, 44.0 if by_finger else 24.0) \
+		if not made.is_empty() else 24.0
+	var gap: float = float(_hand_colours.get_theme_constant("h_separation"))
+	var width: float = _hand_colours.size.x if _hand_colours.size.x > 0.0 else size.x - 24.0
+	var across: int = maxi(4, floori((width + gap) / (side + gap)))
+	var room: int = across * (HAND_ROWS_FINGER if by_finger else HAND_ROWS)
+	var shown: int = codes.size() if codes.size() <= room else room - 2
+	for n: int in range(shown, made.size()):
+		_hand_colours.remove_child(made[n])
+		made[n].queue_free()
+	if codes.size() > shown:
+		var rest := Button.new()
+		rest.name = "AllColours"
+		rest.theme_type_variation = &"Chip"
+		rest.focus_mode = Control.FOCUS_ACCESSIBILITY
+		rest.text = "+%d" % (codes.size() - shown)
+		rest.tooltip_text = tr("Every colour, with the sets each comes in")
+		rest.pressed.connect(_on_swatch)
+		_hand_colours.add_child(rest)
+	_fit_touch()
+
+
+## A part's colours file came: the part in hand's colours said again.
+func _on_colour_sets() -> void:
+	_hand_of = "-"
+
+
+## New's parts: those first made in the catalogue's last two years, the
+## newest first (PartsBin.newest), worked out the first time New is chosen.
+func _newest() -> Array:
+	var size: int = library.ids().size()
+	if _new_cache.is_empty() or int(_new_cache[0]) != size:
+		_new_cache = [size, PartsBin.newest(library, _new_latest)]
+	return _new_cache[1]
 
 
 func _lay_items() -> void:
@@ -976,6 +1709,18 @@ func _say_status() -> void:
 		where = _kind
 	var line: String = ""
 	match _place:
+		TECHNIQUES:
+			if count == 0:
+				line = tr("No technique answers \"%s\": try fewer words") % _query.strip_edges()
+			else:
+				line = tr_n("%s construction: click it to hold it whole",
+					"%s constructions: click one to hold it whole", count) % PartsBin._comma(count)
+			_say(line)
+			return
+		NEW:
+			line = tr("New: %s parts first made since %d") % [PartsBin._comma(count),
+				_new_latest - PartsBin.NEW_YEARS + 1] if count > 0 \
+				else tr("No new part answers \"%s\"") % _query.strip_edges()
 		RECENT:
 			line = tr("Recent: %s parts") % PartsBin._comma(count) if count > 0 \
 				else tr("The parts you take are kept here, newest first")
@@ -986,7 +1731,13 @@ func _say_status() -> void:
 			line = tr("%s parts fit") % PartsBin._comma(count) if count > 0 \
 				else tr("Select a part to see what fits it")
 		_:
-			if count == 0 and not _query.strip_edges().is_empty():
+			if not _set_title.is_empty() and set_source != null:
+				line = tr("%s of the set's parts, each in its colour") % PartsBin._comma(count)
+			elif count == 0 and set_source != null and (set_source.get("_set_go") as Button).visible \
+					and PartsBin.SET_TYPED.search(_query.strip_edges().to_lower()) != null:
+				# A set's number: its line above offers to build from it.
+				line = tr("A set's number: build from its parts above")
+			elif count == 0 and not _query.strip_edges().is_empty():
 				line = tr("No part answers \"%s\": try fewer words") % _query.strip_edges()
 			else:
 				line = tr_n("%s part", "%s parts", count) % PartsBin._comma(count)
@@ -996,6 +1747,11 @@ func _say_status() -> void:
 		line += " · " + where
 	if _named_colour >= 0 and library.color(_named_colour) != null:
 		line += " · " + tr("in %s") % PartsDock.colour_said(library.color(_named_colour))
+	# A photo's answer: how sure Brickognize is of the first.
+	if not _guesses.is_empty() and count > 0:
+		var first: PartLibrary.PartInfo = _items[0][0]
+		line = tr("From the photo: %d%% sure it is %s") % [roundi(float(_guesses.get(first.id, 0.0)) * 100.0),
+			first.id]
 	_say(line)
 
 
@@ -1012,6 +1768,10 @@ func _place_tip(place: String) -> String:
 			return tr("The parts you keep: right-click a part to add it")
 		FITS:
 			return tr("What fits the selected part, or the part in hand")
+		TECHNIQUES:
+			return tr("Worked constructions, each held whole by a click: a window in a wall, a hinge, a turntable")
+		NEW:
+			return tr("The parts first made in the last two years, the newest first")
 	return tr("Every part")
 
 
@@ -1021,26 +1781,40 @@ func _place_tip(place: String) -> String:
 func take_first() -> void:
 	if _items.is_empty():
 		return
-	_take(_items[0][0], true)
+	_take_item(_items[0], true)
+
+
+## The part or construction of [param item] (an entry of the list) taken.
+func _take_item(item: Array, by_keyboard: bool = false) -> void:
+	if item[0] != null:
+		_take(item[0], by_keyboard, Collection.colour_of(str(item[4])) if item.size() > 4 else -1)
+	elif item.size() > 3:
+		_take_technique(str((item[3] as Dictionary)["name"]))
 
 
 ## [param info] taken in hand, as the bin takes a part (PartsBin._on_part):
 ## its colour first where the search named one, kept as recent, lit, and
 ## part_chosen, which Main's _on_part_chosen takes.
-func _take(info: PartLibrary.PartInfo, by_keyboard: bool = false) -> void:
+func _take(info: PartLibrary.PartInfo, by_keyboard: bool = false, colour: int = -1) -> void:
 	if _place == LIKE and like_swap.is_valid():
 		like_swap.call(info.id)
 		return
-	if _named_colour >= 0 and _named_colour != held_colour():
+	# A set's tile is a part in its colour: taken in it (the bin's set tiles).
+	if colour >= 0 and colour != held_colour():
+		choose_colour(colour)
+	elif _named_colour >= 0 and _named_colour != held_colour():
 		choose_colour(_named_colour)
 	PartShelf.used(info.id)
 	_lit = info.id
 	_grid.light()
 	part_chosen.emit(info.id)
+	# The keys are the model's once a part is taken, as they were from the old
+	# bin's tiles: a tile clicked kept them in the browser, and B, R and the
+	# arrows went to its grid and search instead (focus_check, launchfix).
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	if focused != null and (by_keyboard or is_ancestor_of(focused)):
+		focused.release_focus()
 	if by_keyboard:
-		var focused: Control = get_viewport().gui_get_focus_owner()
-		if focused != null:
-			focused.release_focus()
 		chose_by_keyboard.emit()
 	if _place == RECENT:
 		_relist()
@@ -1051,13 +1825,44 @@ func _take(info: PartLibrary.PartInfo, by_keyboard: bool = false) -> void:
 ## favourite; under a finger a drag scrolls and a tap takes.
 func _cell_input(cell: Cell, event: InputEvent) -> void:
 	if cell.info == null:
+		# A construction's tile: a click (or a tap) holds it whole.
+		var tap := event as InputEventMouseButton
+		if not cell.technique.is_empty() and tap != null and tap.button_index == MOUSE_BUTTON_LEFT:
+			cell.accept_event()
+			if tap.pressed:
+				_drag_from = tap.global_position
+				_grid.scrolled_by_finger = false
+			elif _grid.scrolled_by_finger:
+				_grid.scrolled_by_finger = false
+				_grid.let_go_finger()
+			elif _drag_from != Vector2.INF and cell.get_global_rect().has_point(tap.global_position):
+				_drag_from = Vector2.INF
+				_take_technique(str(cell.technique["name"]))
+		var slid := event as InputEventMouseMotion
+		if by_finger and slid != null and _drag_from != Vector2.INF \
+				and (slid.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			cell.accept_event()
+			_grid.finger_scroll(slid, _drag_from)
 		return
 	var press := event as InputEventMouseButton
 	if press != null:
 		if press.button_index == MOUSE_BUTTON_RIGHT and press.pressed:
 			toggle_favourite(cell.info.id)
 			cell.accept_event()
+		elif press.button_index == MOUSE_BUTTON_LEFT and press.pressed and press.double_click \
+				and not _pressed_on.is_empty():
+			# A double-click swaps what was selected for the part (under Fits
+			# puts it on a free connector of it), as the bin's did: the first
+			# click took the part in hand already.
+			cell.accept_event()
+			_drag_from = Vector2.INF
+			_double_clicked(cell.info.id, cell.set_colour() if not cell.key.is_empty() else held_colour())
 		elif press.button_index == MOUSE_BUTTON_LEFT and press.pressed:
+			# What a double-click would act on, before this click takes the
+			# part in hand and the selection with it.
+			_pressed_on = PackedInt64Array(builder.selection.keys()) if builder != null \
+				else PackedInt64Array()
+			_pressed_mode = verbs.mode if verbs != null else ""
 			_drag_from = press.global_position
 			_drag_cell = cell
 			_grid.scrolled_by_finger = false
@@ -1076,7 +1881,7 @@ func _cell_input(cell: Cell, event: InputEvent) -> void:
 				part_dropped.emit(press.global_position)
 				return
 			if from != Vector2.INF and cell.get_global_rect().has_point(press.global_position):
-				_take(cell.info)
+				_take(cell.info, false, cell.set_colour())
 		return
 	var motion := event as InputEventMouseMotion
 	if motion == null or _drag_from == Vector2.INF \
@@ -1090,12 +1895,66 @@ func _cell_input(cell: Cell, event: InputEvent) -> void:
 		if motion.global_position.distance_to(_drag_from) < DRAG_START:
 			return
 		_drag_part = cell.info.id
-		_take(cell.info)
+		_take(cell.info, false, cell.set_colour())
 	part_drag_moved.emit(motion.global_position)
 
 
 func is_dragging_part() -> bool:
 	return not _drag_part.is_empty()
+
+
+## A tile double-clicked with parts selected at its first press: they are
+## swapped for [param part_id] (Verbs.replace), in [param colour] where it is
+## a set's; under Fits it is put on a free connector of them instead
+## (PartFits.put_on), so a beam's holes fill a pin a double-click. Then the
+## tool it began in, as the bin's double-click did (PartsBin._double_clicked).
+func _double_clicked(part_id: String, colour: int) -> void:
+	var on: PackedInt64Array = _pressed_on
+	_pressed_on = PackedInt64Array()
+	if on.is_empty() or verbs == null or builder == null:
+		return
+	var alive := PackedInt64Array()
+	for brick_id: int in on:
+		if builder.world.get_brick(brick_id) != null:
+			alive.append(brick_id)
+	if alive.is_empty():
+		return
+	if not await _part_here(part_id):
+		verbs.say.call(tr("%s could not be fetched: try again in a moment") % part_id)
+		return
+	# The selection as the first click found it.
+	var same: bool = builder.selection.size() == alive.size()
+	for brick_id: int in alive:
+		same = same and builder.selection.has(brick_id)
+	if not same:
+		builder.selection.clear()
+		for brick_id: int in alive:
+			builder.selection[brick_id] = true
+		builder.selection_changed.emit(builder.selection.size())
+	if _place == FITS:
+		var eye: Vector3 = verbs.camera.global_position if verbs.camera != null \
+			else builder.world.get_brick(alive[0]).transform.origin + Vector3(0.0, 400.0, 400.0)
+		var put: Dictionary = PartFits.put_on(builder, library, alive, part_id, colour, eye)
+		if int(put["brick"]) != 0:
+			verbs.edited.call()
+		verbs.say.call(str(put["words"]))
+	else:
+		builder.held_part = part_id
+		await verbs.replace()
+	if not _pressed_mode.is_empty() and _pressed_mode != "place":
+		verbs.set_mode(_pressed_mode)
+
+
+## Whether [param part_id]'s shape is here to put down: on the web, fetched
+## first, a few seconds at most, as a part taken from a tile is.
+func _part_here(part_id: String) -> bool:
+	if library.is_resident(part_id) or library.mesh_for(part_id) != null:
+		return true
+	library.request_mesh(part_id, true)
+	var asked: int = Time.get_ticks_msec()
+	while not library.is_resident(part_id) and Time.get_ticks_msec() - asked < FETCH_WAIT_MS:
+		await get_tree().process_frame
+	return library.mesh_for(part_id) != null
 
 
 func toggle_favourite(part_id: String) -> void:
@@ -1138,13 +1997,13 @@ func _grid_key(key: InputEventKey) -> bool:
 			_grid.focus_cursor(at + across)
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			if at >= 0 and at < _items.size():
-				_take(_items[at][0], true)
+				_take_item(_items[at], true)
 		KEY_F:
-			if at >= 0 and at < _items.size():
-				toggle_favourite((_items[at][0] as PartLibrary.PartInfo).id)
+			if _part_at(at) != null:
+				toggle_favourite(_part_at(at).id)
 		KEY_V:
-			if at >= 0 and at < _items.size():
-				toggle_versions((_items[at][0] as PartLibrary.PartInfo).id)
+			if _part_at(at) != null:
+				toggle_versions(_part_at(at).id)
 		KEY_ESCAPE:
 			focus_search()
 		_:
@@ -1165,19 +2024,25 @@ func run_command(id: String) -> bool:
 			focus_search()
 		"favourite_part":
 			var at: int = _grid.cursor
-			var part: String = (_items[at][0] as PartLibrary.PartInfo).id \
-				if at >= 0 and at < _items.size() else _lit
+			var part: String = _part_at(at).id if _part_at(at) != null else _lit
 			if part.is_empty():
 				return false
 			toggle_favourite(part)
 		"show_variants":
 			var at: int = _grid.cursor
-			if at < 0 or at >= _items.size():
+			if _part_at(at) == null:
 				return false
-			toggle_versions((_items[at][0] as PartLibrary.PartInfo).id)
+			toggle_versions(_part_at(at).id)
 		_:
 			return false
 	return true
+
+
+## The part listed at [param at], or null: none there, or a construction.
+func _part_at(at: int) -> PartLibrary.PartInfo:
+	if at < 0 or at >= _items.size():
+		return null
+	return _items[at][0]
 
 
 func set_as_list(list: bool) -> void:
@@ -1193,7 +2058,20 @@ func set_as_list(list: bool) -> void:
 func first_found(most: int = 6) -> PackedStringArray:
 	var out := PackedStringArray()
 	for n: int in mini(most, _items.size()):
-		out.append((_items[n][0] as PartLibrary.PartInfo).id)
+		if _items[n][0] != null:
+			out.append((_items[n][0] as PartLibrary.PartInfo).id)
+	return out
+
+
+## What the first [param most] tiles in sight say, their names as they read
+## (a check reads them: bin_flow, bin_tiles_flow), or the list's first where
+## none is laid out yet.
+func tile_names(most: int = 16) -> PackedStringArray:
+	var out := PackedStringArray()
+	for cell: Cell in _grid.visible_cells():
+		if out.size() >= most:
+			break
+		out.append(cell.name_label.text.replace(char(10), " "))
 	return out
 
 
@@ -1213,25 +2091,58 @@ func searching() -> bool:
 ## Every control a browser check presses, by name.
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {"parts_search": _search, "parts_swatch": _swatch,
-		"parts_as_tiles": _grid_button, "parts_as_list": _list_button, "parts_more_kinds": _more_kinds}
+		"parts_as_tiles": _grid_button, "parts_as_list": _list_button, "parts_more_kinds": _more_kinds,
+		"parts_photo": _photo_button, "parts_list": _grid}
 	for place: String in _place_chips:
 		out["parts_place_" + place.to_lower()] = _place_chips[place]
 	for kind: String in _kind_chips:
 		out["parts_kind_" + kind.to_lower().replace(" ", "_")] = _kind_chips[kind]
+	# The part in hand's colours at the foot, by colour code.
+	for swatch: Node in _hand_colours.get_children():
+		out["parts_hand_" + swatch.name.to_lower()] = swatch
 	# The tiles wholly in sight: the pool keeps a row past the grid's foot,
 	# bound and shown but cut off, which the page was told as off the window
 	# (app_a11y, once these reached it; at 85% a tile half under the foot too).
+	# A construction's by the bin's name for it ("technique window in a wall").
+	# Their pictures by place, the first sixteen (bin_tiles_flow reads each
+	# tile's square by them).
 	var seen: Rect2 = _grid.get_global_rect().grow(2.0)
+	var pictured: int = 0
 	for cell: Cell in _grid.visible_cells():
-		if seen.encloses(cell.get_global_rect()):
+		if not seen.encloses(cell.get_global_rect()):
+			continue
+		if cell.info != null:
 			out["parts_tile_" + cell.info.id] = cell
+		else:
+			out["technique " + str(cell.technique["name"])] = cell
+		if pictured < 16:
+			pictured += 1
+			out["tile picture %d" % pictured] = cell.tile
 	# And by the names the parts bin had for the same controls, which 21 browser
 	# checks take a part by (tools/web/placing_flow.mjs, assembly_flow.mjs): under
 	# the studio's frame this is the parts' search a person sees, the bin's
 	# out of sight, and placing never found its "part search" (rel-m385).
 	out["part search"] = _search
+	out["parts list"] = _grid
+	out["photo search"] = _photo_button
+	if _telling != null:
+		out["photo choose"] = _telling.primary_button()
 	if _place_chips.has(ALL):
 		out["all parts"] = _place_chips[ALL]
+	out["techniques"] = _place_chips[TECHNIQUES]
+	out["new parts"] = _place_chips[NEW]
+	# Building from a set, by the bin's names for its line (setbin_flow).
+	out["set words"] = _set_words
+	out["set count"] = _set_count
+	out["set build"] = _set_go
+	out["all parts back"] = _set_back
+	for chip: Node in _set_models.get_children():
+		if chip.has_meta("file"):
+			out["booklet " + str(chip.get_meta("file")).get_basename()] = chip
+	out["step back"] = _step_back
+	out["step on"] = _step_on
+	out["step words"] = _step_words
+	out["step stop"] = _step_stop
 	var first: Cell = _grid.cell_at(0)
 	if first != null:
 		out["first part"] = first
@@ -1256,6 +2167,10 @@ class Cell extends Button:
 	var badge: Button
 	var star: TextureRect
 	var info: PartLibrary.PartInfo = null
+	## A construction's (Techniques), where [member info] is null.
+	var technique: Dictionary = {}
+	## A set's part in its colour ("3001/4"), building from a set; "" else.
+	var key: String = ""
 	var index: int = -1
 	var versions: int = 0
 	var depth: int = 0
@@ -1357,6 +2272,14 @@ class Cell extends Button:
 		info = item[0]
 		versions = int(item[1])
 		depth = int(item[2])
+		technique = item[3] if item.size() > 3 else {}
+		key = str(item[4]) if item.size() > 4 else ""
+		tile.modulate = Color.WHITE
+		if info == null:
+			_bind_technique(colour, thumbs)
+			return
+		if not key.is_empty():
+			colour = Collection.colour_of(key)
 		var said: String = PartsBin.said_name(info)
 		name_label.text = said
 		number_label.text = "%s · %s" % [info.id, PartsDock.kind_said(info.category)] \
@@ -1371,13 +2294,53 @@ class Cell extends Button:
 		# variant of 3001 is the same brick (PartThumbnails.request).
 		var printed: bool = info.decor() != 0
 		tile.show_part(info.id, fixed, printed, true)
+		tile.sketch = null
 		if thumbs != null:
 			var ready: ImageTexture = thumbs.peek(info.id, fixed, printed)
 			if ready != null:
 				tile.show_picture(ready, false)
+			else:
+				# The part's shape from what the catalogue says of it while
+				# its picture comes, never a blank square (bin_tiles_flow;
+				# the bin's tiles drew it so).
+				ThumbTile.sketch_for(tile, thumbs)
 		star.texture = star_icon if PartShelf.is_favourite(info.id) else null
 		tooltip_text = "%s · %s\n%s" % [said, info.id, tr("Drag it into the model, or click to take it")]
 		accessibility_name = "%s %s" % [said, info.id]
+		accessibility_description = ""
+
+	## The colour a set's tile is taken in, or -1 for any other tile.
+	func set_colour() -> int:
+		return Collection.colour_of(key) if not key.is_empty() else -1
+
+	## A set's tile: how many of its part in its colour are left, after its
+	## number, and dimmed when none are (it can still be used), as the bin's.
+	func show_left(left: int) -> void:
+		number_label.text = "%s · %s" % [info.id, PartsBin.count_words(left)]
+		tile.modulate = Color(1, 1, 1, 0.38) if left <= 0 else Color.WHITE
+
+	## A construction's tile: its picture drawn from its parts in
+	## [param colour], its name, how many parts, and when and why it is used.
+	func _bind_technique(colour: int, thumbs: PartThumbnails) -> void:
+		var techniques: GDScript = Later.script(&"Techniques")
+		var called: String = str(technique["name"])
+		var said: String = techniques.title(called)
+		var count: int = (technique["bricks"] as Array).size()
+		name_label.text = said
+		number_label.text = tr_n("%d part", "%d parts", count) % count
+		badge.visible = false
+		star.texture = null
+		var key: String = PartsDock.TECHNIQUE_KEY + called
+		tile.show_part(key, colour, false, true)
+		tile.sketch = null
+		if thumbs != null:
+			var ready: ImageTexture = thumbs.peek(key, colour)
+			if ready != null:
+				tile.show_picture(ready, false)
+		tooltip_text = "%s: %s.\n\n%s\n\n%s" % [said, technique.get("when", ""), technique.get("why", ""),
+			tr("Click to hold it whole")]
+		accessibility_name = said
+		accessibility_description = "%s. %s" % [techniques.reason(technique), tr_n("%d part", "%d parts", count) % count]
 
 
 ## The tiles in sight and a row more, made once and bound again as the list
@@ -1495,6 +2458,8 @@ class Grid extends Control:
 				one.depth = int(_items[at][2])
 				one.lay(cell, dock.as_list)
 				one.bind(_items[at], at, colour, dock.thumbnails, _star)
+				if not one.key.is_empty():
+					one.show_left(dock.set_left(one.key))
 			elif one.size != cell or one.listed != dock.as_list:
 				one.lay(cell, dock.as_list)
 			var column: int = at % columns
@@ -1517,8 +2482,12 @@ class Grid extends Control:
 		var colour: int = dock.shown_colour()
 		for one: Cell in _pool:
 			if one.visible and one.info != null:
-				var fixed: int = one.info.fixed_colour if one.info.fixed_colour >= 0 else colour
+				var fixed: int = one.info.fixed_colour if one.info.fixed_colour >= 0 else (
+					Collection.colour_of(one.key) if not one.key.is_empty() else colour)
 				one.tile.show_part(one.info.id, fixed, one.info.decor() != 0, true)
+				ThumbTile.sketch_for(one.tile, dock.thumbnails)
+			elif one.visible and not one.technique.is_empty():
+				one.tile.show_part(PartsDock.TECHNIQUE_KEY + str(one.technique["name"]), colour, false, true)
 		_watched = []
 		_place_cells()
 
@@ -1537,7 +2506,7 @@ class Grid extends Control:
 	func visible_cells() -> Array[Cell]:
 		var out: Array[Cell] = []
 		for one: Cell in _pool:
-			if one.visible and one.info != null:
+			if one.visible and (one.info != null or not one.technique.is_empty()):
 				out.append(one)
 		out.sort_custom(func(a: Cell, b: Cell) -> bool: return a.index < b.index)
 		return out
