@@ -39,7 +39,7 @@ ui:finger taps to undo and redo and turn
 
 ## The parts sheet {#parts}
 
-![The parts sheet on a phone, 390 pixels across, standing on the row of tools: the tabs Parts, Model and Steps and its × at its head, the search, one row of All, Recent, Favourites, Fits and More…, two whole rows of parts as pictures, the colour for new parts at its foot, the red car still in sight above it.](/docs/img/phone-parts-sheet.webp "Parts on a phone: the same parts browser as on a computer, laid out for a finger.")
+![The parts sheet on a phone, 390 pixels across, standing on the row of tools: the tabs Parts, Model and Steps and its × at its head, the search, one row of All, Recent, Favourites, Fits and More…, two whole rows of parts as pictures, the colour for new parts at its foot, and the view of the model above it.](/docs/img/phone-parts-sheet.webp "Parts on a phone: the same parts browser as on a computer, laid out for a finger.")
 
 **Parts** opens the same [parts browser](/docs/parts-bin) as a computer's, as a sheet that stands on the row of tools, so they stay in reach while it is up. Half open, it shows two whole rows of parts and the colour for new parts under them.
 
