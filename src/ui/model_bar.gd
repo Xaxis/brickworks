@@ -907,6 +907,10 @@ func set_plain(yes: bool) -> void:
 ## is the tab's unsaved dot and Ctrl+S in both.
 func set_simple(yes: bool) -> void:
 	simple = yes
+	# A name being typed is taken as the mode changes, and the keys are the
+	# new mode's: the name stays in sight now, where before it was put away.
+	if _name != null and _name.has_focus():
+		_name.release_focus()
 	set_plain(yes and not framed)
 	show_controls(&"simple" if yes else &"full")
 

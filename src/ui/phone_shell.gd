@@ -410,7 +410,9 @@ func _build() -> void:
 	# least of its own.
 	top_row.add_child(_name)
 	# Drawn as the tab draws it, cut with "…" past its room, at a finger's
-	# size (DocTabs.dress_name).
+	# size (DocTabs.dress_name), in the theme of the moment: dressed in the
+	# dark one it was drawn white on a light bar (studio3).
+	_name.theme = StudioLook.theme()
 	(app.get("_bar") as ModelBar).tabs.dress_name()
 	# Its unsaved dot beside it, as the desktop's tab has (phone.png), shown
 	# while the tab's is (_process).
