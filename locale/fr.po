@@ -20966,3 +20966,39 @@ msgstr "%s pièces du set, chacune dans sa couleur"
 
 msgid "A set's number: build from its parts above"
 msgstr "Un numéro de set : construisez avec ses pièces ci-dessus"
+
+msgid "Print instructions…"
+msgstr "Imprimer les instructions…"
+
+msgid "Search commands and parts"
+msgstr "Chercher des commandes et des pièces"
+
+msgid "Close tab"
+msgstr "Fermer l'onglet"
+
+msgid "Close this model's tab; a model not saved asks first"
+msgstr "Fermer l'onglet de ce modèle ; un modèle non enregistré demande d'abord"
+
+msgid "Change parts"
+msgstr "Modifier les pièces"
+
+msgid "Overlays"
+msgstr "Superpositions"
+
+msgid "My sets"
+msgstr "Mes sets"
+
+msgid "Sections"
+msgstr "Sections"
+
+msgid "Tool"
+msgstr "Outil"
+
+msgid "Notices"
+msgstr "Avis"
+
+msgid "Nothing new"
+msgstr "Rien de nouveau"
+
+msgid "Just now"
+msgstr "À l'instant"
