@@ -111,9 +111,10 @@ const KINDS_SHOWN := 12
 const KINDS_AT_DESK := 6
 ## A tile's least width, in units, at a desk and under a finger: three across
 ## a 320-unit dock.
-## 80: three across in the studio's left panel at its 288 (studio2,
-## docs/STUDIO_LAYOUT.md).
-const TILE_LEAST := 80.0
+## 70: three across in the studio's left panel at its 288 and at the 260 it
+## narrows to under 1200 across (studio2, docs/STUDIO_LAYOUT.md). At 80 the
+## narrow panel held two tiles twice the size (uxaudit2, 1024 x 768).
+const TILE_LEAST := 70.0
 ## 96: three across a phone's sheet at 360 points as at 390 and 430
 ## (phone.png); at 108 a 360 phone had two, each tile half the sheet.
 const TILE_FINGER := 96.0
