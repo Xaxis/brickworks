@@ -88,11 +88,15 @@ const FOLLOWS := &"bw_theme_follows"
 ## theme (the frame, the dialogs, Simple) keeps it.
 ## Merged into the engine's default theme, not set on the root window: a
 ## control under a CanvasLayer (the whole HUD) finds no theme owner above
-## its layer, and falls back to the default theme alone. Merged again from
-## the other theme as light and dark turn: both define every item, so each
-## merge overwrites the last.
+## its layer, and falls back to the default theme alone.
+## The dark one, whatever light or dark says: the HUD's surfaces that are
+## not yet the system's draw their own dark faces by hand (the timeline,
+## the editors over the view), and the light theme's ink on them read
+## dark on dark (the uxaudit pictures of the timeline in light). What
+## follows light and dark brings its own theme (the frame, the dialogs,
+## sheets and popovers, Simple, the parts browser, Brickify).
 static func dress_window(_tree: SceneTree = null) -> void:
-	ThemeDB.get_default_theme().merge_with(theme(dark, false))
+	ThemeDB.get_default_theme().merge_with(theme(true, false))
 
 
 ## Light or dark for every surface at once (ngint, 12-06): before it, the
@@ -103,7 +107,6 @@ static func set_dark(tree: SceneTree, is_dark: bool) -> void:
 	if dark == is_dark:
 		return
 	dark = is_dark
-	dress_window(tree)
 	# Every menu (the engine's PopupMenu) in the Menu look of the new theme.
 	BwMenu.follow_theme()
 	if tree != null:

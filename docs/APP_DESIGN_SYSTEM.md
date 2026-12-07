@@ -405,16 +405,18 @@ few. Each surface it moves closes by the law above.
    **Done in the engine's default theme (unit uxaudit, 12-07).** Not the
    project setting, which cannot follow light and dark, nor the root
    window's theme, which a control under a CanvasLayer (the whole HUD)
-   never reaches: `BwTheme.dress_window` merges the system's theme into the
-   engine's default theme once Main has made its first pictures
-   (`Look.apply`), and `set_dark` merges the other one, so every control
-   with no theme of its own above it (the HUD's panels and bars, the
-   timeline, the tool column, the engine's own windows) takes Inter at the
-   type scale, the system's controls and marks, and resolves every role,
-   where they took the engine's Open Sans at 16 and grey buttons edged by
-   hand. look.gd's changes stay for what the system's theme has no type of
-   (a stock dialog's default button); `Look.link` takes the theme's link
-   colour, not a blue of its own.
+   never reaches: `BwTheme.dress_window` merges the system's dark theme into
+   the engine's default theme once Main has made its first pictures
+   (`Look.apply`), so every control with no theme of its own above it (the
+   HUD's panels and bars, the timeline, the tool column, the engine's own
+   windows) takes Inter at the type scale, the system's controls and marks,
+   and resolves every role, where they took the engine's Open Sans at 16 and
+   grey buttons edged by hand. The dark one in light too: the HUD's
+   surfaces not yet the system's draw dark faces by hand, and the light
+   theme's ink on them read dark on dark; what follows light and dark
+   brings its own theme. look.gd's changes stay for what the system's theme
+   has no type of (a stock dialog's default button); `Look.link` takes the
+   theme's link colour, not a blue of its own.
 2. **Questions** (BwDialog; family A): the 29 stock dialogs made with
    `.new()` (Clear the baseplate, Start new, Save changes, Save and Save as,
    About, Delete and Rename a saved model, Plan steps, Move to and Name a
