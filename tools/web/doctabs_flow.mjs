@@ -219,6 +219,15 @@ for (const size of SIZES) {
     await page.keyboard.press("Control+s");
     const saved = await until(fileSha, (s) => Boolean(s), 60);
     check(`B saved: its file ${String(saved).slice(0, 12)}`, Boolean(saved));
+    // The first save in a browser that would not agree to keep the models
+    // warns once over the model (StorageOffer), and its Got it holds the keys:
+    // read and put away, as a person does, before B is changed (docedit8: at
+    // 390 the Delete went to it, B stayed clean and its × closed it unasked).
+    await until(controls, (c) => Boolean(c.storage_got_it), 3);
+    if ((await controls()).storage_got_it) {
+      await press("storage_got_it", 5);
+      await until(controls, (c) => !c.storage_got_it, 10);
+    }
     const view = (await controls()).view;
     if (view) {
       if (phone) await page.touchscreen.tap(view.x, view.y);
