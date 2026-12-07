@@ -1424,8 +1424,8 @@ func _on_pick(id: int) -> void:
 	var by: Builder.Intent = Builder.carry()
 	if not await ask_to_replace("“%s”" % entry.name):
 		return
-	var opened: Variant = await Builder.on_wait(by, open_with_progress.bind(entry.path))
-	var placed: int = opened if opened is int else -1
+	var landed: Variant = await Builder.on_wait(by, open_with_progress.bind(entry.path))
+	var placed: int = landed if landed is int else -1
 	if placed >= 0:
 		opened.emit(placed)
 		offer_moved(not entry.example, entry.path)
@@ -1684,10 +1684,10 @@ func open_version(version: ModelVersions.Version, name: String = "") -> int:
 	var by: Builder.Intent = Builder.carry()
 	var job: Working.Job = Working.begin("Opening “%s” as saved %s…" % [name, version.when()])
 	await job.shown()
-	var opened: Variant = await Builder.on_wait(by, store.open_version.bind(version.path, name, job))
-	if opened == null:
+	var landed: Variant = await Builder.on_wait(by, store.open_version.bind(version.path, name, job))
+	if landed == null:
 		store.not_opened = ModelDocument.last_refusal
-	var placed: int = opened if opened is int else 0
+	var placed: int = landed if landed is int else 0
 	job.end()
 	if not store.not_opened.is_empty():
 		_say("could not open “%s” as saved %s: %s" % [name, version.when(), store.not_opened])
@@ -1968,10 +1968,10 @@ func reopen(again: bool = false) -> bool:
 	var by: Builder.Intent = Builder.carry()
 	var job: Working.Job = Working.begin("Taking back: %s…" % words if not again else "Again: %s…" % words)
 	await job.shown()
-	var opened: Variant = await Builder.on_wait(by, store.reopen.bind(again, job))
-	if opened == null:
+	var landed: Variant = await Builder.on_wait(by, store.reopen.bind(again, job))
+	if landed == null:
 		store.not_opened = ModelDocument.last_refusal
-	var placed: int = opened if opened is int else -1
+	var placed: int = landed if landed is int else -1
 	job.end()
 	if placed < 0:
 		_say("could not %s %s: %s" % ["redo" if again else "take back", words, store.not_opened])

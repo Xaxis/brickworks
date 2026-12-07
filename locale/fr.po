@@ -19082,6 +19082,9 @@ msgstr "Impossible de rejoindre"
 msgid "Not joined: the model here is kept."
 msgstr "Non rejoint : le modèle d'ici est gardé."
 
+msgid "Not joined: %s"
+msgstr "Non rejoint : %s"
+
 msgid "Could not reach the session; trying again."
 msgstr "Impossible de joindre la session ; nouvel essai."
 

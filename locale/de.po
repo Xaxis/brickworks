@@ -19082,6 +19082,9 @@ msgstr "Beitreten nicht möglich"
 msgid "Not joined: the model here is kept."
 msgstr "Nicht beigetreten: Das Modell hier bleibt erhalten."
 
+msgid "Not joined: %s"
+msgstr "Nicht beigetreten: %s"
+
 msgid "Could not reach the session; trying again."
 msgstr "Die Sitzung war nicht erreichbar; es wird erneut versucht."
 

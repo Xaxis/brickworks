@@ -19082,6 +19082,9 @@ msgstr "No se pudo unir"
 msgid "Not joined: the model here is kept."
 msgstr "No te uniste: se conserva el modelo de aquí."
 
+msgid "Not joined: %s"
+msgstr "No te uniste: %s"
+
 msgid "Could not reach the session; trying again."
 msgstr "No se pudo conectar con la sesión; volviendo a intentarlo."
 

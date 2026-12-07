@@ -5,7 +5,7 @@
 ##
 ##   godot --headless --path . --script src/dev/editrev4_probe.gd
 ##
-## EDITREV4_CASES=dialogs,switch,person,opentext (all by default).
+## EDITREV4_CASES=dialogs,switch,person,opentext,opentext2 (all by default).
 ##
 ## dialogs: a question the person was asked about model A (Move to step…,
 ## Baseplate, other size…, Save this view…, Name the step…), model B opened
@@ -85,7 +85,7 @@ func _run() -> void:
 	_write_grid("editrev4_c", 900, 6, 14, -4000)
 	var cases: Array = Array(OS.get_environment("EDITREV4_CASES").split(",", false))
 	if cases.is_empty():
-		cases = ["dialogs", "switch", "person", "opentext"]
+		cases = ["dialogs", "switch", "person", "opentext", "opentext2"]
 	for name: String in cases:
 		print("\n== %s" % name)
 		await call("_case_" + name)
