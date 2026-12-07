@@ -565,7 +565,8 @@ func _case_opentext2() -> void:
 	var b_title: String = _store.title
 	var b_parts: int = _ids().size()
 	var b_colours: String = _colours()
-	var c_first: bool = not result.is_empty()
+	# Landed, not refused: a refused open answers at once with its refusal (docedit5).
+	var c_first: bool = not result.is_empty() and str((result[0] as Dictionary).get("error", "")).is_empty()
 	var unsaved: bool = _store.has_unsaved_work()
 	print("  the session's open: %s" % str(said[0] if not said.is_empty() else "(never)").left(100))
 	print("  the session's edit: %s" % str(said2[0] if not said2.is_empty() else "(never)").left(100))
@@ -576,6 +577,7 @@ func _case_opentext2() -> void:
 			break
 		await process_frame
 	await _settled()
+	var after: String = "%s %d %s" % [_store.title, _ids().size(), _colours()]
 	print("OPENTEXT2 after C2 title=%s parts=%d colours=%s trips=%s told=%s" % [_store.title, _ids().size(),
 		_colours(), _since(before), _status()])
 	var undo_said: Array = []
@@ -588,9 +590,15 @@ func _case_opentext2() -> void:
 	if c_first or b_title != "editrev4_b" or not b_colours.contains("c2="):
 		print("  (B was not open with the session's change before C2 landed: nothing to judge)")
 		return
-	var kept: bool = _colours().contains("c2=") or " / ".join(undo_said).contains("c2=")
+	# Kept in view as C2's open ends (refused), or brought back by Undo (landed): the
+	# Undo presses after a refusal take back the session's own step, as they should.
+	var kept: bool = after.begins_with("editrev4_b ") and after.contains("c2=") \
+		or " / ".join(undo_said).contains("c2=")
 	_check("the session's change to B, made while C2 was read, is not lost when C2 lands (in view, or by Undo)",
 		kept)
+	var refused: bool = not result.is_empty() and not str((result[0] as Dictionary).get("error", "")).is_empty()
+	print("  C2's open answered: %s" % str(result[0] if not result.is_empty() else "(never)").left(160))
+	_check("the person's open of C2, asked over A, is refused once B is open", refused)
 
 
 ## The person's open of C's text (900 parts, read on a worker), B opened by a
