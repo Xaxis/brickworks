@@ -16,7 +16,7 @@ On a touch screen, and in a browser window as small as a phone, the studio is la
 ## The header and the tools {#tools}
 
 - **Along the top:** the Brickworks mark, which takes you to the home page; the model's name; the assistant's button while it is on; **Undo**, **Redo** and **Menu**, the app's menu, with **Settings…** after **Send feedback…**, and **Account…**. On a wider phone or a tablet **Simple | Full** is there too; where it would squeeze the name, **Simple mode** is in **More**.
-- **Along the foot:** **Parts**, **Colour**, **Turn**, **Tip**, **Select**, **Delete** and **More**. With nothing selected, **Delete** becomes a way to take parts off: tap each one, then **Select** when you are done. **Colour** shows the colours made today, for the selection or the next part you put down; **Every colour** adds the rest.
+- **Along the foot:** **Parts**, **Colour**, **Turn**, **Tip**, **Select**, **Delete** and **More**. With nothing selected, **Delete** becomes a way to take parts off: tap each one, then **Select** when you are done. **Colour** shows the colours made today, for the selection or the next part you put down, and with a part in hand the colours it comes in first; **Every colour** adds the rest.
 - **Held on its side,** the tools are a column down the right edge, two columns at a bigger **Interface size**. The parts open in a panel on the left, three across, and the rest beside the tools. Turn the phone upright and an open panel comes back as a sheet, as you left it; Share, Comments and the minifigure maker stay open too.
 
 ## Taps, holds and two fingers {#gestures}
@@ -38,15 +38,16 @@ ui:finger taps to undo and redo and turn
 
 ## The parts sheet {#parts}
 
-![The parts sheet on a phone, 390 pixels across, over the lower half of the screen: the search and Done at its head, the shelves under them, and the parts as pictures, the red car still in sight above it.](/docs/img/phone-parts-sheet.webp "Parts on a phone: the search and Done head the sheet, the shelves under them.")
+![The parts sheet on a phone, 390 pixels across, over the lower half of the screen: Parts and Done at its head, the search, one strip of All, Recent, Favourites, Fits and the kinds, and the parts as pictures, the colour for new parts at its foot, the red car still in sight above it.](/docs/img/phone-parts-sheet.webp "Parts on a phone: the same parts browser as on a computer, laid out for a finger.")
 
-**Parts** opens the [parts bin](/docs/parts-bin) as a sheet over the lower half of the screen.
+**Parts** opens the same [parts browser](/docs/parts-bin) as a computer's, as a sheet over the lower half of the screen.
 
-- Swipe its head, the search and **Done** included, up to fill the screen, down to half, or most of the way down to close it.
-- The search and **Done** stay at its head while the parts scroll, at every text size.
-- The shelves (**All**, **Recent**, **Favourites**, **Palettes**, **New**, **Techniques**, **Fits** and **Like this**) are at the top of the list and scroll with the parts. As many as leave a whole row of parts in sight are shown; **More** shows the rest and the catalogue's kinds, and **Fewer** folds them again.
-- In a short sheet, **Prints** and **List** sit at the top of the list rather than its foot.
-- While you type, any sheet or panel fills the room above the keyboard, and a dialog short of room, such as Save's name with the phone on its side, puts its title away until the keyboard goes.
+- Swipe its head up to fill the screen, down to half, or most of the way down to close it.
+- The search is at the top. Under it, one strip you swipe sideways: **All**, **Recent**, **Favourites**, **Fits**, then the kinds of part. **More…** at its end has **Techniques**, **New parts** and every kind.
+- Tap a part to take it in hand: the sheet goes and the model is all there. A part with printed versions shows how many at its corner; tap the number to see them.
+- At its foot, the colour for new parts. **All 90 colours** (or however many) opens **Colour** with the part in hand's own colours first, each saying in how many sets it comes in that colour, and **rare** where it is three or fewer. On its side the panel leaves the foot out for its parts; **Colour** on the rail opens the same.
+- While you type, the sheet fills the room above the keyboard, so what the search finds is in sight.
+- **Make a part…**, **Print on a part…** and **Put a sticker on…** are in **More**, under **Build**, **Make**.
 
 ## More {#more}
 
@@ -59,6 +60,8 @@ ui:more's first rows and adding to a selection by finger
 -->
 
 ## Over the model {#over-the-model}
+
+Nothing floats over the model, upright or on its side. What the studio has just done, such as **Opened Car**, **Saved** or what **Undo** took back, shows for a few seconds in the top bar where the model's name is; tap there and the name is back to rename.
 
 - **Fit**, opening a model and **New** frame the model in the room the bars leave, so a plate seen from above fills the phone's width.
 - While parts are hidden, **Show everything · 1 hidden** (or however many) sits at the model's top left.

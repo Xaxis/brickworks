@@ -306,7 +306,7 @@ func _rebuild() -> void:
 	for kept: Control in [browser, bin]:
 		if kept != null and kept.get_parent() != null:
 			kept.get_parent().remove_child(kept)
-	_name.self_modulate.a = 1.0
+	_name.modulate.a = 1.0
 	if _name.get_parent() != null:
 		_name.get_parent().remove_child(_name)
 	# What was open opens again, laid out for the new size.
@@ -649,6 +649,7 @@ func _build() -> void:
 	_show_simple()
 	_lay_pill()
 	_share_top.call_deferred()
+	_warm_later()
 	laid_out.emit()
 
 
@@ -871,6 +872,12 @@ func _mount_browser() -> void:
 	var swatches: Control = browser.find_child("PaletteColours", true, false) as Control
 	if swatches != null:
 		swatches.visible = wide
+	# On a phone's side the panel is 329 points tall: the foot left its tiles
+	# no whole row. The Colour button on the rail opens the same colours, the
+	# part in hand's first (_fill_colours).
+	var foot: Control = browser.find_child("Palette", true, false) as Control
+	if foot != null:
+		foot.visible = not side
 	# A part picked is in hand: the sheet goes, and the model is all there.
 	# So does a construction held whole (Techniques): held with the sheet up
 	# over the model, there was nowhere in sight to put it down (bintech).
@@ -886,6 +893,50 @@ func _mount_browser() -> void:
 func _colours_for_part() -> void:
 	if not _colours.is_open():
 		_chose("colour")
+
+
+## Whether the Parts sheet has been laid out once, under the screen's foot.
+var _warmed: bool = false
+
+
+## The browser laid out and its tiles bound once the catalogue is here, in
+## the sheet put wholly under the screen's foot for two frames, so the first
+## tap on Parts only draws it: laid out for the first time on that tap, the
+## sheet's first frame was 131 ms of the main thread's (sheetspeed, 390 x 844),
+## the search, the chips, a screenful of tiles and the palette all made at
+## their sizes then. Nothing of it is on the screen meanwhile, and the sheet
+## stays closed to everything that asks (Sheet.is_open, state, covers).
+func _warm_later() -> void:
+	if _warmed or browser == null:
+		return
+	var library: PartLibrary = app.get("_library")
+	if library == null:
+		return
+	if library.parts.is_empty():
+		if not library.loaded.is_connected(_warm_soon):
+			library.loaded.connect(_warm_soon, CONNECT_ONE_SHOT)
+		return
+	_warm_soon.call_deferred()
+
+
+func _warm_soon(_count: int = 0) -> void:
+	# A few frames on: the browser lists what the catalogue has first.
+	for _n: int in 3:
+		await get_tree().process_frame
+	if _warmed or _parts == null or not is_instance_valid(_parts) or _parts.is_open() or not is_inside_tree():
+		return
+	_warmed = true
+	var sheet: Sheet = _parts
+	var room: Vector2 = get_viewport().get_visible_rect().size
+	var across: float = minf(room.x, p(560)) if not (wide or side) else p(SIDE)
+	sheet.visible = true
+	sheet.custom_minimum_size = Vector2(across, room.y * 0.5)
+	sheet.size = sheet.custom_minimum_size
+	sheet.position = Vector2(0.0, room.y + p(8))
+	for _n: int in 2:
+		await get_tree().process_frame
+	if is_instance_valid(sheet) and not sheet.is_open():
+		sheet.visible = false
 
 
 ## The parts browser drawn [member k] times larger than its units, filling
@@ -1465,12 +1516,14 @@ func _lay_said() -> void:
 		return
 	var on: bool = Time.get_ticks_msec() < _said_until and not _said.is_empty() \
 		and _name.is_visible_in_tree() and not _name.has_focus() and not simple
+	# The name's words are a label in the field (DocTabs.dress_name): the
+	# field and what it holds drawn clear together, by modulate.
 	if not on:
 		if _said_line.visible:
 			_said_line.visible = false
-			_name.self_modulate.a = 1.0
+			_name.modulate.a = 1.0
 			if _dirty != null:
-				_dirty.self_modulate.a = 1.0
+				_dirty.modulate.a = 1.0
 		return
 	if _said_line.text != _said:
 		_said_line.text = _said
@@ -1478,6 +1531,11 @@ func _lay_said() -> void:
 	# Over the name and its unsaved dot, which says nothing while it is cleared.
 	if _dirty != null and _dirty.visible:
 		rect = rect.merge(_dirty.get_global_rect())
+	# Its words where the name's start.
+	var words: Control = _name.get_node_or_null(^"shown_name") as Control
+	if words != null:
+		var left: float = words.get_global_rect().position.x
+		rect = Rect2(left, rect.position.y, rect.end.x - left, rect.size.y)
 	var at: Vector2 = rect.position - get_global_rect().position
 	if _said_line.position != at:
 		_said_line.position = at
@@ -1485,9 +1543,9 @@ func _lay_said() -> void:
 		_said_line.size = rect.size
 	if not _said_line.visible:
 		_said_line.visible = true
-		_name.self_modulate.a = 0.0
+		_name.modulate.a = 0.0
 		if _dirty != null:
-			_dirty.self_modulate.a = 0.0
+			_dirty.modulate.a = 0.0
 
 
 var _said_line: Label

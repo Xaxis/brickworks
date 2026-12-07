@@ -15642,8 +15642,11 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 				words = field.text if not field.text.is_empty() else field.placeholder_text
 			if (seen or off) and not words.strip_edges().is_empty():
 				# Drawn through its layer's scale (a question on a phone's
-				# browser, BwTheme.surface_scale), as its box is.
-				var drawn: float = floating_transform(control).get_scale().y
+				# browser, BwTheme.surface_scale), as its box is, and through
+				# what holds it scaled (the parts browser in a phone's Parts
+				# sheet, PhoneShell.BrowserHolder).
+				var drawn: float = floating_transform(control).get_scale().y \
+					* control.get_global_transform().get_scale().y
 				texts.append({"name": named, "text": words.substr(0, 40),
 					"px": points_of.call(control.get_theme_font_size("font_size") * drawn),
 					"box": box, "off": off, "in": dialog})

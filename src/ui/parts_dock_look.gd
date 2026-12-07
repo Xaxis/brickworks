@@ -63,6 +63,31 @@ static func theme(dark: bool) -> Theme:
 	return made
 
 
+## The least words under a finger, in the dock's units, which a phone's sheet
+## draws by the point (Phone.LEAST_TEXT).
+const FINGER_LEAST_TEXT := 12
+
+static var _finger_themes: Dictionary = {}
+
+
+## [method theme] under a finger (PartsDock.by_finger, a phone's or a
+## tablet's Parts sheet): every words' size at least [constant
+## FINGER_LEAST_TEXT], the tiles' numbers and the "+N" counts the desk's 11
+## (micro) before (tablet_flow, phoneparts). Made once.
+static func finger(dark: bool) -> Theme:
+	if _finger_themes.has(dark):
+		return _finger_themes[dark]
+	var made: Theme = theme(dark).duplicate()
+	if made.has_default_font_size() and made.default_font_size < FINGER_LEAST_TEXT:
+		made.default_font_size = FINGER_LEAST_TEXT
+	for type: StringName in made.get_font_size_type_list():
+		for size_name: StringName in made.get_font_size_list(type):
+			if made.get_font_size(size_name, type) < FINGER_LEAST_TEXT:
+				made.set_font_size(size_name, type, FINGER_LEAST_TEXT)
+	_finger_themes[dark] = made
+	return made
+
+
 ## The room at the search field's end for the camera in it (PartsDock).
 const SEARCH_END := 30.0
 

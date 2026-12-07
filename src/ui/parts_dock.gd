@@ -114,7 +114,14 @@ const KINDS_AT_DESK := 6
 ## 80: three across in the studio's left panel at its 288 (studio2,
 ## docs/STUDIO_LAYOUT.md).
 const TILE_LEAST := 80.0
-const TILE_FINGER := 108.0
+## 96: three across a phone's sheet at 360 points as at 390 and 430
+## (phone.png); at 108 a 360 phone had two, each tile half the sheet.
+const TILE_FINGER := 96.0
+## A finger's tile's picture, as tall as this share of its width.
+const FINGER_PICTURE := 0.62
+## A target under a finger, each way (Phone.TARGET, in the dock's units, which
+## a phone's sheet draws by the point).
+const FINGER := 44.0
 ## Room under a tile's picture for its name (two lines) and number.
 const TILE_WORDS := 56.0
 ## A row of the list, at a desk and under a finger.
@@ -601,7 +608,9 @@ func _build() -> void:
 ## Each control's look from the theme of the moment (dark or light), and the
 ## pictures drawn for it.
 func _dress() -> void:
-	theme = Look.theme(dark)
+	# Under a finger no words under 12 (Phone.LEAST_TEXT): the tiles' numbers
+	# and counts are the desk's 11 (Look.finger).
+	theme = Look.finger(dark) if by_finger else Look.theme(dark)
 	var tall: float = 18.0
 	_grid_button.icon = _tool_icon("tiles", tall)
 	_list_button.icon = _tool_icon("list", tall)
@@ -738,18 +747,22 @@ func _fill_kinds() -> void:
 func _fit_touch() -> void:
 	if not by_finger:
 		return
-	var touch: float = 44.0
+	var touch: float = FINGER
 	_search.custom_minimum_size.y = touch
 	for button: Button in [_swatch, _grid_button, _list_button]:
 		button.custom_minimum_size = Vector2(touch, touch)
+	# Each a fingertip both ways: "All" was 35 across, "Fits" 41, and the
+	# palette's "All N colours" 32 tall (tablet_flow, phoneparts).
 	var chips: Array[Node] = []
 	chips.append_array(_place_chips.values())
 	chips.append_array(_kinds_row.get_children())
 	chips.append_array(_kinds_flow.get_children())
 	chips.append_array(_hand_colours.get_children())
-	chips.append(_more_kinds)
+	chips.append_array([_more_kinds, _hand_all, _set_go, _set_back, _step_back, _step_on, _step_stop])
 	for chip: Node in chips:
-		(chip as Control).custom_minimum_size.y = touch
+		var control := chip as Control
+		if control != null:
+			control.custom_minimum_size = Vector2(maxf(control.custom_minimum_size.x, touch), touch)
 
 
 func _kind_chip(kind: String, counted: bool) -> Button:
@@ -2256,6 +2269,16 @@ class Cell extends Button:
 	var name_label: Label
 	var number_label: Label
 	var badge: Button
+	## Under a finger the count is a fingertip square, as every target is
+	## (phone_flow: "its +N a fingertip"), drawn bare, its pill only the size
+	## of its words, drawn by the tile under it (_draw_badge): drawn on the
+	## square, a 44-point pill covered half the part's picture.
+	var finger_badge: bool = false:
+		set(value):
+			finger_badge = value
+			badge.flat = value
+			badge.custom_minimum_size = Vector2(PartsDock.FINGER, PartsDock.FINGER) if value else Vector2.ZERO
+			queue_redraw()
 	var star: TextureRect
 	var info: PartLibrary.PartInfo = null
 	## A construction's (Techniques), where [member info] is null.
@@ -2293,11 +2316,30 @@ class Cell extends Button:
 		badge.toggle_mode = true
 		badge.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		add_child(badge)
+		badge.toggled.connect(func(_on: bool) -> void: queue_redraw())
+		badge.visibility_changed.connect(queue_redraw)
 		star = TextureRect.new()
 		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		add_child(star)
+		draw.connect(_draw_badge)
+
+	## A finger's count's pill, the size of its words, in the middle of its
+	## square: drawn by the tile, under the count's words ([member
+	## finger_badge]).
+	func _draw_badge() -> void:
+		if not finger_badge or not badge.visible or badge.text.is_empty():
+			return
+		var style: StyleBox = badge.get_theme_stylebox(&"pressed" if badge.button_pressed else &"normal")
+		var font: Font = badge.get_theme_font(&"font")
+		if style == null or font == null:
+			return
+		var words: Vector2 = font.get_string_size(badge.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			badge.get_theme_font_size(&"font_size"))
+		var pill: Vector2 = words + style.get_minimum_size()
+		var middle: Vector2 = badge.position + badge.size * 0.5
+		draw_style_box(style, Rect2((middle - pill * 0.5).round(), pill.ceil()))
 
 	## Its children laid in [param cell] at its size, a tile or a row.
 	func lay(cell: Vector2, as_row: bool) -> void:
@@ -2308,18 +2350,22 @@ class Cell extends Button:
 		if not as_row:
 			var pad: float = 5.0
 			var square: float = maxf(cell.x - pad * 2.0, 8.0)
-			tile.position = Vector2(pad, pad)
-			tile.size = Vector2(square, square)
 			# Two lines of the name, then the number under them, each its
 			# font's own height: a name that wrapped ran over the number.
 			# Left-aligned under the picture, as the layout's tiles are
 			# (docs/STUDIO_LAYOUT.md: picture, name, number).
 			var line: float = _line_tall(name_label)
+			# The picture as tall as the tile leaves it over its words, up to
+			# square: a finger's tiles are shorter than wide (Grid.relayout),
+			# the picture drawn whole in the middle (ThumbTile.square_of).
+			var tall: float = clampf(cell.y - pad - 1.0 - line * 2.0 - _line_tall(number_label), 8.0, square)
+			tile.position = Vector2(pad, pad)
+			tile.size = Vector2(square, tall)
 			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			name_label.position = Vector2(pad, pad + square + 1.0)
+			name_label.position = Vector2(pad, pad + tall + 1.0)
 			name_label.size = Vector2(square, line * 2.0)
 			number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			number_label.position = Vector2(pad, pad + square + 1.0 + line * 2.0)
+			number_label.position = Vector2(pad, pad + tall + 1.0 + line * 2.0)
 			number_label.size = Vector2(square, _line_tall(number_label))
 			star.position = Vector2(5.0, 5.0)
 			star.size = Vector2(14.0, 14.0)
@@ -2359,7 +2405,10 @@ class Cell extends Button:
 		if listed:
 			badge.position = Vector2(size.x - badge_size.x - 6.0, (size.y - badge_size.y) * 0.5)
 		else:
-			badge.position = Vector2(size.x - badge_size.x - BADGE_INSET, BADGE_INSET)
+			# A finger's square to the tile's corner, its pill still inside it.
+			var inset: float = 0.0 if finger_badge else BADGE_INSET
+			badge.position = Vector2(size.x - badge_size.x - inset, inset)
+		queue_redraw()
 
 	## The part at [param at] of the list, drawn in [param colour].
 	func bind(item: Array, at: int, colour: int, thumbs: PartThumbnails, star_icon: Texture2D) -> void:
@@ -2495,7 +2544,11 @@ class Grid extends Control:
 			var least: float = PartsDock.TILE_FINGER if dock.by_finger else PartsDock.TILE_LEAST
 			columns = maxi(1, floori((room + PartsDock.GAP) / (least + PartsDock.GAP)))
 			var wide: float = floorf((room - PartsDock.GAP * (columns - 1)) / columns)
-			cell = Vector2(wide, wide - 10.0 + PartsDock.TILE_WORDS)
+			# Under a finger the picture is shorter than the tile is wide
+			# (phone.png): a square one left a phone's half sheet one row and
+			# a sliver, and on its side none whole.
+			var picture: float = roundf(wide * PartsDock.FINGER_PICTURE) if dock.by_finger else wide - 10.0
+			cell = Vector2(wide, picture + PartsDock.TILE_WORDS)
 		_bar.position = Vector2(size.x - bar_w, 0.0)
 		_bar.size = Vector2(bar_w, size.y)
 		if rebind:
@@ -2526,6 +2579,9 @@ class Grid extends Control:
 		var wanted: int = rows * columns
 		while _pool.size() < wanted:
 			var made := Cell.new()
+			# Under a finger its "+N" is a fingertip, as every target is
+			# (phone_flow: "its +N a fingertip").
+			made.finger_badge = dock.by_finger
 			made.gui_input.connect(_on_cell_input.bind(made))
 			made.badge.pressed.connect(func() -> void:
 				if made.info != null:
