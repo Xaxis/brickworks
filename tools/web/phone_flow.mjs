@@ -233,8 +233,11 @@ try {
     // first visit shows.
     const panels = ((await layout()) || {}).panels || {};
     const strip = panels.toast || panels.notices;
+    // Fit stands over the model's corner on a tablet and a phone on its side;
+    // on a phone held upright it is More's first tile, nothing over the model
+    // (phone.png, studio3), and is looked for there (step 2).
     const fitBox = await where("phone_fit", 5);
-    check("Fit is on the model", Boolean(fitBox));
+    if (!fitBox) console.log("  --    no Fit over the model: an upright phone's is More's first tile");
     if (strip && fitBox) {
       const fitTop = fitBox.y - fitBox.h / 2;
       const apart = fitTop >= strip[1] + strip[3] || fitBox.y + fitBox.h / 2 <= strip[1]
@@ -248,6 +251,7 @@ try {
     // 2. A model of its own.
     await press("phone_more");
     check("More: a sheet with every menu's commands", (await sheetNow()).sheet === "More");
+    if (!fitBox) check("More: Fit among its tiles, where an upright phone keeps it", Boolean(await where("phone_quick_fit", 10)));
     // Each name told once it stands still (Main._page_places): looked for
     // up to 15 s, not read once as the sheet comes up.
     let named = await controls();
@@ -352,8 +356,14 @@ try {
     check(`the sheet went with the pick (${phone.sheet || "none"})`, !phone.sheet);
     await audit("in_hand");
 
-    // 5. Six bricks, on the baseplate's middle, framed by Fit.
-    await press("phone_fit");
+    // 5. Six bricks, on the baseplate's middle, framed by Fit: over the model,
+    // or More's tile on a phone held upright.
+    if (fitBox) await press("phone_fit");
+    else {
+      await press("phone_more");
+      await press("phone_quick_fit");
+      if ((await sheetNow()).sheet) await press("phone_more");
+    }
     await page.waitForTimeout(1500);
     const laid = await layout();
     const middle = laid && laid.centre ? { x: laid.centre.x, y: laid.centre.y } : { x: width / 2, y: height / 2 };

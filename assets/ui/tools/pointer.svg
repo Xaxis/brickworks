@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e2e5ec" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-  <!-- Select: pick parts out. -->
-  <path d="M6 3.5 L6 18 L9.8 14.4 L12.6 20.5 L15 19.4 L12.2 13.4 L17.4 13.2 Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e2e5ec" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- The studio's one icon set (docs/STUDIO_LAYOUT.md). -->
+  <path d="M4.04 4.69a.5.5 0 0 1 .65-.65l16 6.5a.5.5 0 0 1-.06.95l-6.12 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.12a.5.5 0 0 1-.95.06z"/>
 </svg>

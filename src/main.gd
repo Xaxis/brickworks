@@ -56,19 +56,14 @@ var _side: PanelStack
 ## the parts bin as well (Inspector.compact). Null on a phone or a tablet,
 ## and under the studio's frame, whose parts column is the parts alone.
 var _bin_props: Inspector
-## The studio's frame in Full on a desktop's width (src/ui/studio/
-## studio_frame.gd): the tool rail, the selection's bar, the view's tools,
-## the notes over the model. Null on a phone, whose frame is PhoneShell.
+## The studio's frame of fixed zones on a desktop's width (src/ui/studio/
+## studio_frame.gd, docs/STUDIO_LAYOUT.md): the tool bar, the left panel and
+## the inspector beside the model. Null on a phone, whose frame is PhoneShell.
 const StudioFrameScript := preload("res://src/ui/studio/studio_frame.gd")
 var _frame: Node = null
-## A phone's bar beside the selection (src/ui/studio/selection_bar.gd), the
-## frame's own on a desktop; null on a desktop.
-const SelectionBarScript := preload("res://src/ui/studio/selection_bar.gd")
 const SelectionCardScript := preload("res://src/ui/studio/selection_card.gd")
 ## Under the frame, what is selected, down the right (_mount_selection_card).
 var _selection_card: ScrollContainer = null
-const CommandsAdapterScript := preload("res://src/ui/studio/commands_adapter.gd")
-var _phone_selection_bar: Control = null
 ## The properties' column opened by a selection, not by the person: folded
 ## again as the selection empties (_inspector_follows).
 var _props_for_selection: bool = false
@@ -788,7 +783,14 @@ var _library: PartLibrary
 ## numbers, notes, the key strip — on exactly the screens most people
 ## have. So no window that keeps its panels is drawn below MOST_SHRUNK,
 ## on the desktop as in a browser; the model's column gives up the room.
-const MOST_SHRUNK := 0.92
+## 1.0 since the frame of fixed zones (studio2, docs/STUDIO_LAYOUT.md) on a
+## window FULL_SIZE_DOWN or more tall: its sizes are a window's pixels (app
+## bar 44, tool bar 56, words 12 and 13), and at 0.92 every word of 12 was
+## drawn 11 px high. A shorter window (a laptop's 720) keeps SHORT_SHRUNK, so
+## a long menu still fits it (palette_probe: Edit's 24 rows in 63% of 720).
+const MOST_SHRUNK := 1.0
+const SHORT_SHRUNK := 0.92
+const FULL_SIZE_DOWN := 768.0
 
 
 ## The content scale for a window this many points across and down: a
@@ -798,8 +800,9 @@ static func screen_factor(across: float, down: float, web: bool) -> float:
 	if across < ROOMY and web:
 		var wanted: float = minf(across / 720.0, down / 480.0)
 		return clampf(wanted / stretched, 1.0, 3.0)
-	if stretched < MOST_SHRUNK:
-		return MOST_SHRUNK / stretched
+	var least: float = MOST_SHRUNK if down >= FULL_SIZE_DOWN else SHORT_SHRUNK
+	if stretched < least:
+		return least / stretched
 	return 1.0
 
 
@@ -1552,12 +1555,21 @@ func use_controls(layer: StringName) -> bool:
 			under = maxi(under, _phone.get_index())
 		$HUD.move_child(_simple, under + 1 if _simple.get_index() > under else under)
 		# The header stays, as it is in every mode (AppHeader): everything
-		# else in the studio's column is put away, each as it was.
+		# else in the studio's column is put away, each as it was. Under the
+		# studio's frame on a desktop, the same frame (studio2): the tool bar
+		# Simple's few tools, the left panel Simple's tray, no inspector.
 		var put_away: Dictionary = {}
-		for child: Node in column.get_children():
-			if child != _bar and child is Control:
-				put_away[child] = (child as Control).visible
-				(child as Control).visible = false
+		if _frame != null and _phone == null:
+			for dock: Control in [_props_dock, _chat_dock, _tool_column]:
+				if dock != null:
+					put_away[dock] = dock.visible
+					dock.visible = false
+			_frame.call("set_simple", true)
+		else:
+			for child: Node in column.get_children():
+				if child != _bar and child is Control:
+					put_away[child] = (child as Control).visible
+					(child as Control).visible = false
 		# A set's version keeps its steps up, on the step they are on, its
 		# bar moved over to Simple (_steps_in_simple).
 		var steps_left: Dictionary = {} if _follows_steps() else _timeline_left()
@@ -1566,7 +1578,7 @@ func use_controls(layer: StringName) -> bool:
 		# once one does (_show_notices); with none it stays put away with the
 		# column. Moving it took 3-8 ms each way, every note in it leaving the
 		# tree and coming back, and the switch is a frame's work.
-		if _a_notice_shown():
+		if _a_notice_shown() and _frame == null:
 			_notices.reparent(_simple.get("notices_slot"), false)
 		if _phone != null:
 			_phone.call("set_simple", true)
@@ -1594,6 +1606,8 @@ func use_controls(layer: StringName) -> bool:
 			if is_instance_valid(child):
 				child.visible = bool(put_away[child])
 		_properties_put_away(false)
+		if _frame != null and _phone == null:
+			_frame.call("set_simple", false)
 		if _phone != null:
 			_phone.call("set_simple", false)
 		else:
@@ -1873,6 +1887,8 @@ func _page_controls() -> Dictionary:
 	var named: Dictionary = _chat_made.controls_by_name() if _chat_made != null else {}
 	if _bar != null:
 		named.merge(_bar.controls_by_name())
+	# The bell's list while it is open: each notice's action (menus2).
+	named.merge(Notices.controls_by_name())
 	if _figures_made != null and _figures_made.visible:
 		named.merge(_figures.controls_by_name())
 	if _render_made != null and _render_made.visible:
@@ -2376,17 +2392,9 @@ func model_cover(across: int = 12, down: int = 8) -> Dictionary:
 		rect.end = Vector2(_split.picture_rect().end.x, rect.end.y)
 	var covered: Array = []
 	var fit: Control = _phone.controls_by_name().get("phone_fit") if _phone != null else null
-	# The studio's tools float over the model where the hand is (docs/NEXTGEN.md
-	# 2): the rail, the view's and the making tools at its foot, the bar beside
-	# the selection and a note. They are the frame's, not panels over it.
+	# Nothing of the desktop's frame floats over the model (studio2): its
+	# zones stand beside it. The phone's bar beside the selection does.
 	var floating: Array[Control] = []
-	if _frame != null:
-		for named: String in ["rail", "view_tools", "make_tools", "selection_bar", "toast"]:
-			var tool: Control = _frame.get(named) as Control
-			if tool != null and tool.is_visible_in_tree():
-				floating.append(tool)
-	if _phone_selection_bar != null and _phone_selection_bar.is_visible_in_tree():
-		floating.append(_phone_selection_bar)
 	# Where the interface is drawn, found once: every canvas layer, the
 	# topmost first, and any control drawn straight onto the window.
 	var canvases: Array[Node] = []
@@ -8586,16 +8594,15 @@ func _build_ui() -> void:
 		if not bool(ShellPrefs.value("right_column")):
 			ShellPrefs.put("right_column", true)
 			_shell.outliner.set_open(true)
-		# The studio's frame (studioshell): the parts column is the parts
-		# alone, what is selected is down the right and opens with a
-		# selection (_inspector_follows), and what can be done to it floats
-		# beside it (SelectionBar). The compact properties under the bin,
-		# made for columns that took turns, would say it twice.
+		# The studio's frame (studio2): the left panel, the inspector down the
+		# right with what is selected and what can be done to it. The compact
+		# properties under the bin, made for columns that took turns, would
+		# say it twice.
 		_frame = StudioFrameScript.new()
 		_frame.app = self
 		_frame.shell = _shell
 		add_child(_frame)
-		_frame.mount(_over_model)
+		_frame.mount(column)
 		# In Simple too (simpleshell): the top bar is the same, and what a
 		# command does there is Simple's own (SimpleLayer.run_command).
 		_bar.framed = true
@@ -8606,23 +8613,40 @@ func _build_ui() -> void:
 		_bar.tell_tips(_frame.commands.tip)
 		_bar.can_command = _shell.can
 		_bar.show_unsaved()
-		_builder.selection_changed.connect(_inspector_follows)
-		# Both columns sized by a drag of their inner edge, the width kept.
-		for pair: Array in [[_bin_dock, "parts_width"], [_props_dock, "properties_width"]]:
+		# The left panel and the inspector are fixed zones (studio2): no strip
+		# at their edges, no slide; each sized by a drag of its inner edge
+		# within the layout's bounds, the width kept.
+		for pair: Array in [[_bin_dock, "parts_width", LEFT_LEAST], [_props_dock, "properties_width",
+				RIGHT_LEAST]]:
 			var dock: SideDock = pair[0]
 			var key: String = pair[1]
+			dock.fix_in_place()
+			dock.least_width = float(pair[2])
+			dock.most_width = SIDE_MOST
 			dock.make_resizable()
 			dock.sized_by_hand.connect(func(width: float) -> void: ShellPrefs.put(key, width))
-		# A touch screen's tools down the model's left are the rail's now.
+		_chat_dock.fix_in_place()
+		# A touch screen's tools down the model's left are the tool bar's now.
 		if _tools != null:
 			_tools.visible = false
-		# The parts browser (partsdock) in the left column's slot, over the
-		# bin's column, which stays made, out of sight.
+		# The left panel in the left column's slot, the parts browser (partsdock)
+		# its Parts page, the model tree its Model page; the bin's column stays
+		# made under it, out of sight.
 		var browser: Control = parts_dock()
-		_parts_slot.add_child(browser)
-		browser.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var left: Control = _frame.left
+		_parts_slot.add_child(left)
+		left.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		left.call("lend", "Parts", browser)
+		browser.theme_type_variation = &"FramePage"
+		var browser_head: Control = browser.find_child("Head", true, false) as Control
+		if browser_head != null:
+			browser_head.visible = false
 		_stack.visible = false
 		browser.connect("colours_wanted", _colours_for_parts)
+		_side.sections().erase(_shell.outliner)
+		left.call("lend", "Model", _shell.outliner)
+		_shell.outliner.section_head.visible = false
+		_shell.outliner.set_open(true)
 		# The columns arranged again by the frame's shares: they were first
 		# arranged before it was made, by the old ones, and at 1280 that left
 		# them taking turns until the window was resized.
@@ -8631,33 +8655,9 @@ func _build_ui() -> void:
 	if _phone != null:
 		_phone.shell = _shell
 		_dress_for_phone()
-		# The same system on a phone (studioshell): what can be done to the
-		# selection floats beside it there too, fingertip-sized, over the
-		# phone's own bars.
-		_phone_selection_bar = SelectionBarScript.new()
-		var adapter: RefCounted = CommandsAdapterScript.new()
-		adapter.shell = _shell
-		_phone_selection_bar.commands = adapter
-		# What the row along the foot has not: Turn, Colour and Delete are
-		# there already (Commands.PHONE_BAR), and stood twice on the screen
-		# with a part selected, the foot's and the bar's (ngint, 12-06).
-		_phone_selection_bar.only = ["duplicate", "swing", "inspect", "more"]
-		_phone_selection_bar.builder = _builder
-		_phone_selection_bar.camera = _camera
-		_phone_selection_bar.world = _world
-		_phone_selection_bar.library = _library
-		_phone_selection_bar.bounds_of = func() -> AABB: return _selection_bounds()
-		_phone_selection_bar.room_of = _model_rect
-		_phone_selection_bar.allowed = func() -> bool:
-			return _layer == &"full" and not _builder.holds_lift() and not bool(_phone.call("_any_open")) \
-				and not radial_up()
-		# What is selected, as the desktop's card, in a sheet (BwSheet).
-		_phone_selection_bar.inspect = _inspect_on_phone
-		# More: the part's own sheet, as a finger held on it opens.
-		_phone_selection_bar.open_more = func(_at: Vector2) -> void:
-			var first: int = int(_builder.selection.keys()[0]) if not _builder.selection.is_empty() else 0
-			_phone.call("open_context", _context_title(first))
-		_phone.add_child(_phone_selection_bar)
+		# No bar floats beside the selection on a phone either (studio2,
+		# docs/STUDIO_LAYOUT.md): Duplicate, Hinge, Properties and the rest are
+		# the part's own sheet, a finger held on it, and More.
 	# Simple's controls from the start, where the device was left in it or
 	# the address asks (use_controls).
 	if _viewing.is_empty() and _controls_wanted() == &"simple":
@@ -10595,6 +10595,9 @@ var _columns: String = ""
 var _arranging: bool = false
 ## The columns Tab put away, to bring back.
 var _tabbed: Array = []
+## Under the frame where the columns take turns: the left panel folded for
+## the inspector or the assistant, to come back when that folds.
+var _frame_folded_left: bool = false
 
 
 ## Settings, Assistant (AI): the assistant in the window, or nothing of it
@@ -10974,6 +10977,9 @@ func _assistant_from_address() -> void:
 func _fit_panels() -> void:
 	if _bin_dock == null or _chat_dock == null or not _viewing.is_empty():
 		return
+	if _frame != null and _phone == null:
+		_fit_frame_sides()
+		return
 	# The real window, in points, not the viewport and not in pixels.
 	#
 	# With canvas_items stretch the visible rect is the design size —
@@ -11043,6 +11049,9 @@ func _fit_panels() -> void:
 func _fit_bin(opening: SideDock = null) -> void:
 	if _columns == "drawers" or _columns.is_empty():
 		return
+	if _frame != null and _phone == null:
+		_fit_frame_sides()
+		return
 	var props: bool = opening == _props_dock if opening != null and opening != _bin_dock \
 		else _props_dock != null and _props_dock.is_open()
 	var right_open: bool = props or opening == _chat_dock or _chat_dock.is_open()
@@ -11076,6 +11085,58 @@ func _fit_bin(opening: SideDock = null) -> void:
 	if _bin_props != null:
 		_bin_props.wanted = _columns == "turns" or not props
 
+
+
+## The studio's frame in fixed zones (studio2): the left panel and the
+## inspector at the layout's widths, or as dragged. Both beside the model from
+## SIDES_BOTH_FROM across; narrower, they take turns, so the model keeps its
+## 60% (MODEL_SHARE): the left panel, or the inspector or the assistant once
+## asked for. Both at once at 1100 x 700 left the model 55% of the window
+## (tools/web/fit_check.mjs stopped rel-m389), as Fusion and Onshape show one
+## panel beside the model in a small window.
+func _fit_frame_sides() -> void:
+	var units: float = get_viewport().get_visible_rect().size.x
+	var narrow: bool = units < SIDES_NARROW_BELOW
+	for side: Array in [[_bin_dock, "parts_width", LEFT_WIDE, LEFT_LEAST],
+			[_props_dock, "properties_width", RIGHT_WIDE, RIGHT_LEAST]]:
+		var dock: SideDock = side[0]
+		if dock == null:
+			continue
+		var chosen: float = float(ShellPrefs.value(str(side[1])))
+		var wide: float = SIDES_NARROW if narrow else float(side[2])
+		if chosen > 0.0 and not narrow:
+			wide = clampf(chosen, float(side[3]), SIDE_MOST)
+		dock.set_open_width(wide)
+	_chat_dock.set_open_width(SIDES_NARROW if narrow else SIDE_WIDE)
+	# In the window's own points, as fit_check measures it: a short screen
+	# draws the interface smaller, and 1280 x 720 at one pixel to the point
+	# was 1365 units across, both columns, the model 57% of it.
+	var share: String = "wide" if Room.across() >= SIDES_BOTH_FROM else "turns"
+	if _columns != share:
+		_columns = share
+		_arrange_columns()
+		# A narrow window opened with the inspector or the assistant in the
+		# left panel's place (as last left) brings the left panel back when
+		# that closes, as one opened then does.
+		_frame_folded_left = share == "turns" and not _bin_dock.is_open() \
+			and ((_props_dock != null and _props_dock.is_open()) or _chat_dock.is_open())
+
+
+## The studio's frame in fixed zones (studio2, docs/STUDIO_LAYOUT.md): the left
+## panel 288 and the inspector 300 wide, both 260 under 1200 units across;
+## dragged, each between its least and SIDE_MOST.
+const LEFT_WIDE := 288.0
+const RIGHT_WIDE := 300.0
+const SIDES_NARROW := 260.0
+const SIDES_NARROW_BELOW := 1200.0
+## Where the left panel and the inspector stand beside the model together:
+## from here across (in the window's points, Room.across) the model keeps over
+## half the window beside both (BOTH_SHARE); narrower they take turns
+## (_fit_frame_sides).
+const SIDES_BOTH_FROM := 1350.0
+const LEFT_LEAST := 240.0
+const RIGHT_LEAST := 260.0
+const SIDE_MOST := 420.0
 
 
 ## Under the studio's frame (studioshell): the parts column is three tiles
@@ -11346,11 +11407,10 @@ func _arrange_columns() -> void:
 			parts = bool(ShellPrefs.value("parts_open"))
 			if bool(ShellPrefs.value("assistant_open")):
 				right = "assistant"
-			# Under the studio's frame what is selected comes into sight with a
-			# selection and goes with it (_inspector_follows), so the model has
-			# the room while nothing is (studioshell).
+			# Under the studio's frame the inspector is a fixed zone, there
+			# with a selection or none (studio2), unless View hid it.
 			elif _frame != null:
-				right = "properties" if not _builder.selection.is_empty() else ""
+				right = "properties" if bool(ShellPrefs.value("frame_inspector")) else ""
 			elif bool(ShellPrefs.value("properties_open")):
 				right = "properties"
 		"turns":
@@ -11383,7 +11443,9 @@ func _arrange_columns() -> void:
 ## turns, opening it would fold the parts on every click, so there it waits
 ## for its rail. Not while the assistant's tab has the column.
 func _inspector_follows(count: int) -> void:
-	if _frame == null or _props_dock == null or _layer != &"full" or _columns != "wide" \
+	# The frame's inspector stays where it is (studio2): a click that selects
+	# never slides the model.
+	if _frame != null or _props_dock == null or _layer != &"full" or _columns != "wide" \
 			or _chat_dock.is_open():
 		return
 	# The ring selects what it opens on, in the frame it is drawn: the column
@@ -11414,42 +11476,36 @@ func _mount_selection_card() -> void:
 		_on_color_chosen(code)
 		_on_swatch_pressed(code)
 	_selection_card.pin_note = _pin_note
-	_selection_card.fit_tall = true
 	var holder: Control = _side.get_parent()
-	# On the theme's Dock panel: with none, the model showed through the card
-	# and its grey words were lost on the sky.
-	var back := PanelContainer.new()
-	back.name = "InspectPanel"
-	back.theme = StudioFrameScript.StudioLook.theme()
-	back.theme_type_variation = &"Dock"
-	var column := VBoxContainer.new()
-	column.name = "InspectColumn"
-	back.add_child(column)
+	# The inspector (studio2): the card, the selection's actions and the
+	# model's facts, a fixed zone down the right. The column of sections it
+	# replaces (the properties, the colour grid) stays made, out of sight,
+	# for the commands that name them and the colours' popover.
+	var back: PanelContainer = _frame.make_inspector(_selection_card)
 	holder.remove_child(_side)
-	column.add_child(_selection_card)
-	column.add_child(_side)
-	_side.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	back.add_child(_side)
+	_side.visible = false
 	holder.add_child(back)
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_props_dock.content = back
-	# The column was the dock's content and was hidden with it while folded;
-	# the panel holding it now is, as the dock shows its content (SideDock
-	# hides it when it folds, not when it is handed over): mounted on a folded
-	# column it stayed shown in a holder 0 wide, and the page was told of the
-	# outliner off the window's edge (app_a11y, rel-m385).
-	_side.visible = true
+	# Shown as the dock is: SideDock hides its content when it folds, not
+	# when it is handed over (app_a11y, rel-m385).
 	back.visible = _props_dock.is_open()
 	_shell.inspector.put_away = true
 	_shell.inspector.visible = false
-	# No prose in the column (12-06): the tree folded at its foot without its
-	# line of how, and the full colour grid out of sight until All asks for
-	# it, without its note.
-	_shell.outliner.set_open(false)
+	# No prose in the panels (12-06): the tree in the left panel's Model tab
+	# without its line of how, the colour grid out of sight until All asks.
 	_shell.outliner.wordless = true
 	if _bin != null:
 		_bin.wordless = true
 		if _bin.colours != null:
 			_bin.colours.visible = false
+
+
+## Simple's tray, lent to the frame's left panel as its page (studio2).
+func lend_simple_tray(tray: Control) -> void:
+	if _frame != null and _frame.left != null:
+		_frame.left.call("lend", "Simple", tray)
 
 
 ## All in the selection card's colour: every colour in a popover by it.
@@ -11525,14 +11581,14 @@ func _inspect_on_phone() -> void:
 func _find_colour() -> void:
 	if _bin == null:
 		return
-	# Under the frame, every colour in its popover by the bar at the selection
-	# where it shows, the hand's place: from the bar's Colour it opened by the
-	# parts' swatch, across the window, over the rail.
-	var bar: Control = _frame.get("selection_bar") as Control if _frame != null else null
-	var at_bar: Control = (bar.call("controls_by_name") as Dictionary).get("selection_find_colour") \
-		if bar != null and bar.is_visible_in_tree() else null
-	if _selection_card != null and at_bar != null:
-		_open_colours(at_bar)
+	# Under the frame, every colour in its popover by the inspector's All, where
+	# the selection's colour is (studio2): the bar at the selection is gone.
+	var at_card: Control = _selection_card.controls_by_name().get("inspect_all_colours") \
+		if _selection_card != null else null
+	if at_card != null and at_card.is_visible_in_tree():
+		_open_colours(at_card)
+	elif _selection_card != null and parts_dock() != null:
+		_colours_for_parts()
 	elif _bin.colours != null and _props_dock != null and _props_dock.is_ancestor_of(_bin.colours):
 		_colours_for_parts()
 	elif _bin_dock != null:
@@ -11548,7 +11604,13 @@ func _colours_for_parts() -> void:
 	# about the part in hand, which the browser took and the bin never saw.
 	if _selection_card != null and parts_dock() != null:
 		_bin.about_part(_builder.held_part)
-		_open_colours(parts_dock().find_child("Swatch", true, false) as Control)
+		# By the parts' swatch where it shows; in the left panel, whose tabs
+		# head the browser, by the part in hand's foot or the browser (studio2).
+		var anchor: Control = parts_dock().find_child("Swatch", true, false) as Control
+		for other: Control in [parts_dock().find_child("InHand", true, false) as Control, parts_dock()]:
+			if anchor == null or not anchor.is_visible_in_tree():
+				anchor = other
+		_open_colours(anchor)
 		return
 	if not _props_dock.is_open():
 		_props_dock.set_open(true)
@@ -11571,6 +11633,25 @@ func _docks() -> Array[SideDock]:
 ## (SideDock.share_edge).
 func _column_opening(dock: SideDock) -> void:
 	if _arranging:
+		return
+	# The frame's zones stand side by side where both fit (studio2), and
+	# take turns where they do not: the left panel folded for the inspector
+	# or the assistant comes back when that folds (_column_toggled).
+	if _frame != null and _phone == null:
+		_fit_frame_sides()
+		if _columns == "turns":
+			# Folded as the window's arranging, not the person's: [param dock]
+			# is not open yet, and _column_toggled read the left panel folded
+			# with nothing in its place and brought it straight back.
+			_arranging = true
+			for other: SideDock in _docks():
+				if (other == _bin_dock) != (dock == _bin_dock) and other.is_open():
+					if other == _bin_dock:
+						_frame_folded_left = true
+					other.set_open(false, false)
+			_arranging = false
+			if dock == _bin_dock:
+				_frame_folded_left = false
 		return
 	# Where both show, the right-hand column opens beside the bin, which
 	# gives it the room (_fit_bin), while the model keeps its least beside
@@ -11600,11 +11681,20 @@ func _column_toggled() -> void:
 		"wide":
 			ShellPrefs.put("parts_open", _bin_dock.is_open())
 			if _props_dock != null:
-				ShellPrefs.put("properties_open", props)
+				ShellPrefs.put("frame_inspector" if _frame != null else "properties_open", props)
 			# Folded because the assistant is off is not folded by the person.
 			if _chat_dock.visible:
 				ShellPrefs.put("assistant_open", _chat_dock.is_open())
 		"turns":
+			# Under the frame the left panel the inspector or the assistant
+			# took the place of comes back as that folds: the frame has no
+			# rail to bring it back by.
+			if _frame != null and _frame_folded_left and not _bin_dock.is_open() \
+					and not props and not _chat_dock.is_open():
+				_frame_folded_left = false
+				_arranging = true
+				_bin_dock.set_open(true, false)
+				_arranging = false
 			ShellPrefs.put("narrow_side", "parts" if _bin_dock.is_open()
 				else ("assistant" if _chat_dock.is_open() else ("properties" if props else "")))
 
@@ -11638,6 +11728,14 @@ func _tab_columns() -> void:
 
 ## The strip over the model shows while something in it does.
 func _show_notices() -> void:
+	# Under the studio's frame nothing is laid over the model or above it
+	# (studio2): each note the strip would have shown is a line of the bell's
+	# list, its words and its first button, and goes from the list as the
+	# note goes. The strip stays down.
+	if _frame != null and _phone == null:
+		_notices.visible = false
+		_notes_to_bell()
+		return
 	var any: bool = _a_notice_shown()
 	# A note shown in Simple takes the strip over Simple's model (use_controls
 	# left it in the column). Deferred: this runs as a note shows, from its
@@ -11657,6 +11755,46 @@ func _show_notices() -> void:
 	_notices.visible = any and not (_phone != null and not Phone.wide() and drawer)
 	if _phone != null and any:
 		_for_a_finger(_notices)
+
+
+## Each note of the strip as a line of the bell's list (Notices): shown, its
+## words and its first button's; gone, its line gone. Each note kept where it
+## was made, for what it does: only its showing moves.
+func _notes_to_bell() -> void:
+	for note: Node in _notices.get_child(0).get_children():
+		var line := note as Control
+		if line == null:
+			continue
+		var key: String = "strip:" + str(line.name)
+		if not line.visible:
+			Notices.drop(key)
+			continue
+		var words: PackedStringArray = []
+		var act: Array[Button] = []
+		_note_parts(line, words, act)
+		var said: String = " ".join(words).strip_edges()
+		if said.is_empty():
+			continue
+		var button: Button = act[0] if not act.is_empty() else null
+		Notices.post(key, said, button.text if button != null else "",
+			(func() -> void: button.pressed.emit()) if button != null else Callable())
+
+
+## [param node]'s words in sight, and its buttons with words, in order.
+static func _note_parts(node: Node, words: PackedStringArray, buttons: Array[Button]) -> void:
+	for child: Node in node.get_children():
+		var control := child as Control
+		if control != null and not control.visible:
+			continue
+		if child is Button:
+			if not (child as Button).text.strip_edges().is_empty():
+				buttons.append(child)
+			continue
+		if child is Label and not (child as Label).text.strip_edges().is_empty():
+			words.append((child as Label).text.strip_edges())
+		elif child is RichTextLabel and not (child as RichTextLabel).get_parsed_text().strip_edges().is_empty():
+			words.append((child as RichTextLabel).get_parsed_text().strip_edges())
+		_note_parts(child, words, buttons)
 
 
 func _a_notice_shown() -> bool:
@@ -13496,6 +13634,16 @@ func _process_main(_delta: float) -> void:
 	# The counts line is rebuilt from its parts rather than patched, so
 	# repeated frames cannot accrete suffixes.
 	var line: String = _counts_base
+	# Simple's empty plate: what to do first is the hint, on the status
+	# line's left where a hint is said, not in the facts at its right
+	# (studio3); Simple has no tool of its own to give a hint.
+	# (Simple's own line gives the status line's left its words there:
+	# SimpleLayer._tell_status.)
+	var first_words: bool = _counts_base.begins_with("Nothing built yet") and controls_layer() == &"simple"
+	if _shell != null and _shell.status != null and controls_layer() != &"simple":
+		_shell.status.idle_words = ""
+	if first_words:
+		line = ""
 	if _stats_shown:
 		line += " · fps %.0f" % Engine.get_frames_per_second()
 	if not _stability_text.is_empty():
@@ -13836,19 +13984,6 @@ func radial_up() -> bool:
 	return _radial != null and bool(_radial.call("is_open"))
 
 
-## The bars at the selection: Full's, the phone's and Simple's.
-func _selection_bars() -> Array[Control]:
-	var out: Array[Control] = []
-	# Only bars still alive: on a phone a freed one, set into the typed list,
-	# was an engine error at every ring armed (phonechrome, 12-06).
-	var full: Variant = _frame.get("selection_bar") if is_instance_valid(_frame) else null
-	var simple: Variant = _simple.get("_selection_bar") if is_instance_valid(_simple) else null
-	for bar: Variant in [full, _phone_selection_bar, simple]:
-		if is_instance_valid(bar) and bar is Control:
-			out.append(bar)
-	return out
-
-
 ## Whether the bars were put aside for the ring and not yet brought back.
 var _bars_aside: bool = false
 ## Whether the right-hand column waits for the ring to follow the selection.
@@ -13863,8 +13998,6 @@ func _bars_after_ring() -> void:
 	if _inspector_after_ring and not radial_up():
 		_inspector_after_ring = false
 		_inspector_follows.call_deferred(_builder.selection.size())
-	for bar: Control in _selection_bars():
-		bar.call_deferred("follow", true)
 
 
 ## Whether a ring may open here: on the model, with the Select tool and
@@ -13967,8 +14100,6 @@ func _radial_armed() -> void:
 	if _builder.is_carrying() or _dragging_part or _grabbing:
 		_radial.call("cancel")
 		return
-	for bar: Control in _selection_bars():
-		bar.visible = false
 	_bars_aside = true
 	_press_brick = 0
 	_builder.hide_preview()
@@ -14017,7 +14148,12 @@ func search_parts() -> void:
 ## go at the next key, so what was typed next ran as a shortcut instead, "-"
 ## zooming out (controls_probe, rel-m385), and nothing typed showed anywhere.
 func parts_finder() -> Control:
-	if _parts_dock != null and _parts_slot != null and _parts_dock.get_parent() == _parts_slot:
+	# In the left column's slot, or under the studio's frame in its left
+	# panel's Parts page in that slot (LeftPanel.lend): asked for its own
+	# parent alone, the frame's browser was not the finder, and Search the
+	# parts (Ctrl+Shift+F) put the keys in the bin out of sight, and the page
+	# was told none of the browser's controls (placing, bin: rel-m390).
+	if _parts_dock != null and _parts_slot != null and _parts_slot.is_ancestor_of(_parts_dock):
 		return _parts_dock
 	return _bin
 

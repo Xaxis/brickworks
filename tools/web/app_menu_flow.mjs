@@ -37,7 +37,7 @@ const first = args.bypass
   : url;
 mkdirSync(out, { recursive: true });
 
-const DESKTOP_ROWS = ["About Brickworks", "Send feedback…", "-", "Find a command…", "-", "Brickworks website",
+const DESKTOP_ROWS = ["About Brickworks", "Send feedback…", "-", "Search commands and parts", "-", "Brickworks website",
   "Documentation", "-", "Account…", "-", "Back to brickworks.diy"];
 // A phone's Menu (PhoneShell) has Settings… after Send feedback…: it has no menu bar, and in
 // Simple no More, so Settings was out of reach there (Shell.app_rows, phonewalk 2026-12-04).
@@ -86,9 +86,10 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
       check("a click opens Help", await until(page, async () => ((await state()).help_menu || []).length > 0, 20));
       const rows = (await state()).help_menu || [];
       const want = ["About Brickworks", "Send feedback…", "Brickworks website", "Documentation", "Back to brickworks.diy"];
+      // Every command in one of the six menus (menus2): Search commands and
+      // parts and Account… are Help's too, beside the bar's own controls.
       check(`...the app's own rows after its own: ${rows.join(", ")}`,
-        want.every((r) => rows.includes(r)) && !rows.includes("Account…") && !rows.includes("Find a command…")
-        && rows.indexOf("About Brickworks") > rows.indexOf("Report a bug…"));
+        want.every((r) => rows.includes(r)) && rows.indexOf("About Brickworks") > rows.indexOf("Report a bug…"));
       await page.screenshot({ path: `${out}/${size}_help.png` });
       await page.keyboard.press("Escape");
     }
@@ -165,7 +166,11 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
   }, shot);
   // Some of each: at a phone's width and one pixel to the point the mark is
   // a few pixels across, its edges blended.
-  check(`...drawn in the mark's colours: ${JSON.stringify(colours)} pixels`,
+  // A phone's top left is Menu, three lines, as phone.png draws it and a
+  // phone's apps put it (studio2, 12-07); the mark in its colours is the
+  // desktop's.
+  if (width < 600) console.log(`  --    a phone's top left is Menu (☰), as phone.png draws it: ${JSON.stringify(colours)} pixels of the mark's colours`);
+  else check(`...drawn in the mark's colours: ${JSON.stringify(colours)} pixels`,
     colours.yellow > 0 && colours.red > 0 && colours.blue > 0);
   await page.screenshot({ path: `${out}/${size}_bar.png`, clip: { x: 0, y: 0, width, height: Math.min(height, 90) } });
 

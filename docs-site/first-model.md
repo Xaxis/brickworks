@@ -15,11 +15,11 @@ Came from somebody's model? **Open in the studio** on its page brings you here w
 ![The Brickworks window on a first visit, a red car on the baseplate. Numbered outlines mark 1, the menus along the top; 2, the toolbar; 3, the parts bin on the left; 4, the view cube; 5, Build your first model's offer over the model.](/docs/img/first-model-window.webp "The window: 1 menus, 2 toolbar, 3 parts bin, 4 view cube, 5 Build your first model.")
 
 > [!TIP]
-> Lost? Press [[Ctrl+/]] (**Find a command…**, in the Brickworks menu at the far left) and type what you want to do: *save*, *mirror*, *steps*. Each row says its key and its menu, and [[Enter]] runs it.
+> Lost? Press [[Ctrl+K]] (**Help › Search commands and parts**) and type what you want to do: *save*, *mirror*, *steps*. Each row says its key and its menu, and [[Enter]] runs it.
 
 ## 1. Take the tour, or skip it {#tour}
 
-A first visit offers **Build your first model** along the top of the model: seven short steps, each done in the app, not read about. **Start** gives you a baseplate of your own (the example car comes off; a model of yours is kept, and **File › New** asks first if it is not saved). Each step says one thing, frames what to use and names your key for it, and moves on when the app sees it done, whichever way you do it: put a part down, turn it, colour it, move it, copy it, turn the view, and save.
+A first visit offers **Build your first model** along the top of the model: seven short steps, each done in the app, not read about. **Start** gives you a baseplate of your own (the example car comes off; a model of yours is kept, and **File › New model** asks first if it is not saved). Each step says one thing, frames what to use and names your key for it, and moves on when the app sees it done, whichever way you do it: put a part down, turn it, colour it, move it, copy it, turn the view, and save.
 
 **Skip** ends it at any step. The offer also goes by itself once you put three parts down by hand or open a model. **Help › Take the tour** brings it back.
 

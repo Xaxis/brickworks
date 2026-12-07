@@ -17,7 +17,7 @@ Three things start from a picture or a 3D file, all in the **Make** menu: a mosa
 
 ![The Build this picture panel in Brick Art: a fox laid in 3 x 3 panels of round and square tiles above, with Panels across and down at 3, Depth, the texture choices, and what it comes to in studs, centimetres and parts.](/docs/img/art-brick-art.webp "Brick Art: the picture as LEGO® Art sets lay one, panel by panel.")
 
-1. **Make › Mosaic from a picture…** and choose a picture.
+1. **Build › Make › Mosaic from a picture…** and choose a picture.
 2. Choose how it is laid:
    - **Brick Art**, the default, as LEGO® Art sets are: **Panels across** and **down** (each 16 x 16 studs, up to 6 each way), **Depth** (what stands out raised up to 6 plates), and round tiles, quarter circles along curves, smooth tiles where it is flat and **Accent stars**, each on or off.
    - **Classic**: plates, flat, **Width** 8 to 96 studs. **Mixed plate sizes** lays each run of one colour in the largest plate it fills, up to 8 x 8, so it takes far fewer parts; off, a 1 x 1 on every stud.
@@ -47,7 +47,7 @@ ui:LEGO Art designed by Claude
 
 ![The Brickify panel for a fox model: the model turning in its preview, Size 24 studs, Scale, Up, what it comes to in studs, bricks and centimetres, Hollow, A stand where it needs one, Surface, Colour and Brickify.](/docs/img/art-brickify.webp "Make › Brickify a 3D model… (Ctrl+I): its choices, and what they come to.")
 
-1. **Make › Brickify a 3D model…** ([[Ctrl+I]]) or **File › Import › 3D model to brickify**, and choose a sculpt, a scan or any 3D file: OBJ, STL, PLY, 3MF, VOX, FBX, glTF or GLB, of up to 96 MB (32 MB in a browser).
+1. **Build › Make › Brickify a 3D model…** ([[Ctrl+I]]) or **File › Import › 3D model to brickify**, and choose a sculpt, a scan or any 3D file: OBJ, STL, PLY, 3MF, VOX, FBX, glTF or GLB, of up to 96 MB (32 MB in a browser).
 2. Set its **Size**, 6 to 64 studs along its longest side, and which way is **Up** if it lies on its side. The panel says what it comes to in studs, bricks and centimetres.
 3. Choose **Hollow** or solid; **A stand where it needs one** (on unless you untick it) for a model that would tip; **Surface**, **Smooth** (slopes, curves, tiles and studs sideways) or **Plain bricks and plates**; and **Colour**: its own, one colour, or its own in at most so many (1 to 12). **Lay it from my collection** uses the parts you own first.
 4. **Brickify**.
@@ -66,7 +66,7 @@ lib:brickify steps
 
 ### From a link {#brickify-link}
 
-An assistant you connect can bring a model or a picture in from a link to the file itself. In a browser the site fetches it for you: sign in, a file up to 4 MB, on the open web. When a link brings nothing, Brickworks says why. A bigger file you save first, then bring in with **Make › Brickify a 3D model…** or **Make › Print on a part…**.
+An assistant you connect can bring a model or a picture in from a link to the file itself. In a browser the site fetches it for you: sign in, a file up to 4 MB, on the open web. When a link brings nothing, Brickworks says why. A bigger file you save first, then bring in with **Build › Make › Brickify a 3D model…** or **Build › Make › Print on a part…**.
 
 <!-- covers
 api:POST /api/account?op=fetch
@@ -75,7 +75,7 @@ lib:words for a failed request
 
 ## A picture to build over {#reference}
 
-**Make › Reference picture…** ([[Alt+N]]) lays a photo, a plan or a drawing (PNG, JPEG, WebP, BMP or SVG) in the scene, half see-through, to build over: **On the floor** under the model, or standing behind it as the front or the side view sees it.
+**Build › Make › Reference picture…** ([[Alt+N]]) lays a photo, a plan or a drawing (PNG, JPEG, WebP, BMP or SVG) in the scene, half see-through, to build over: **On the floor** under the model, or standing behind it as the front or the side view sees it.
 
 - **Width** is typed in studs; drag a corner to size it, or the picture to slide it.
 - **Opacity** fades it, 0 to 100%.

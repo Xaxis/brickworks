@@ -785,7 +785,10 @@ try {
           const after = await ask();
           check(`Place in model: the builder put away, the figure in hand (${JSON.stringify(after?.dialogs)})`,
             s.figure_held && !(after?.dialogs || []).some((d) => /MinifigDialog/.test(d)));
-          await press("phone_fit", 5);
+          // Fit over the model, or More's first tile on a phone held upright
+          // (phone.png, studio3).
+          if (await where("phone_fit", 3)) await press("phone_fit", 5);
+          else { await press("phone_more", 5); await press("phone_quick_fit", 5); }
           await page.waitForTimeout(1500);
           const laid = await askApp(page, "Layout");
           let middle = laid && laid.centre ? laid.centre : { x: width / 2, y: height / 2 };

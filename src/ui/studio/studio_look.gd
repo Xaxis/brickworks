@@ -24,11 +24,11 @@ static func theme() -> Theme:
 	return THEME if BwTheme.dark else BwTheme.theme(false)
 
 
-## The top bar's Theme: dark in both, as the site's header is and as the bar's
-## own ground (AppHeader.GROUND) is. In light the model's tab alone went white
-## on the dark bar, its Find a command, Undo and Account staying dark (ngint).
+## The app bar's Theme: the frame's, light or dark as every zone is
+## (studio3; docs/STUDIO_LAYOUT.md "Light mode is the same layout with the
+## light values"). It was dark in both, a dark bar over a light studio.
 static func header_theme() -> Theme:
-	return THEME
+	return theme()
 
 
 ## [param control] drawn by the top bar's theme as [param role].

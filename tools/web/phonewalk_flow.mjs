@@ -146,7 +146,7 @@ const ACTS = [
     file: "src/ui/steps_bar.gd (ask_step_to's dialog)" },
   { id: "render", model: "car", what: "Render: a picture made", desktop: 2, how: "F9, Picture",
     file: "src/ui/render_dialog.gd" },
-  { id: "booklet", model: "car", what: "a booklet page: Instructions, its pages in a tab", desktop: 1, how: "Alt+B",
+  { id: "booklet", model: "car", what: "a booklet page: Instructions, its pages in a tab", desktop: 1, how: "Ctrl+P",
     file: "src/net/booklet_tab.gd" },
   { id: "like_this", model: "car", what: "Like this: parts like the one selected", desktop: 2,
     how: "the part clicked, the bin's Like this (walk `round3`)", file: "src/ui/parts_bin.gd (the Like this chip)" },
@@ -985,7 +985,13 @@ function person(page, cdp, width, height, size, choosers) {
     let walked = 0;
     const bad = [];
     for (const half of ["first", "after_fit"]) {
-      if (half === "after_fit") await untimed(() => press("phone_fit"));
+      // Fit over the model, or More's first tile on a phone held upright
+      // (phone.png, studio3).
+      if (half === "after_fit") await untimed(async () => {
+        if (await where("phone_fit", 3)) return press("phone_fit");
+        await press("phone_more");
+        await press("phone_quick_fit");
+      });
       else await untimed(async () => { await page.keyboard.press("0"); await page.waitForTimeout(1500); });
       const counts = { under: 0, lost: 0, looking_up: 0 };
       for (let n = 0; n < 100; n++) {

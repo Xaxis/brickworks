@@ -230,6 +230,18 @@ func _menus() -> void:
 		await _frames(10)
 		var popup: PopupMenu = button.get_popup()
 		var first_enabled: int = -1
+		_pictures_end = 0
+		var ticks: bool = false
+		for index: int in popup.item_count:
+			ticks = ticks or popup.is_item_checkable(index)
+		for index: int in popup.item_count:
+			if popup.get_item_icon(index) != null:
+				# After the ticks' column where the menu has one.
+				var ticks_room: int = (popup.get_theme_icon("checked").get_width()
+					+ popup.get_theme_constant("h_separation")) if ticks else 0
+				_pictures_end = ceili((popup.get_theme_constant("item_start_padding") + ticks_room
+					+ popup.get_theme_constant("icon_max_width") + 3) * root.get_final_transform().get_scale().x)
+				break
 		for index: int in popup.item_count:
 			if popup.is_item_separator(index):
 				continue
@@ -309,10 +321,18 @@ func _box_of(popup: PopupMenu, picture: Image) -> Rect2i:
 	return Rect2i(at, size).intersection(Rect2i(Vector2i.ZERO, picture.get_size()))
 
 
+## Where a menu's column of pictures ends past the lit row's left edge, in
+## pixels; 0 for a menu with none (menus2: a line picture on the main command
+## of each group, which is no words, and a thin stroke never reads at a
+## word's strength).
+var _pictures_end: int = 0
+
+
 ## The words of the row in [param rect] against its ground: the ground is
 ## the colour most of the row is, and each run of words (the name, the key)
 ## is as strong as its strongest pixel; the row is its weakest run. The
-## highlight's own edge, the tick and the submenu's arrow are left out.
+## highlight's own edge, the tick, the submenu's arrow and a row's picture
+## (the colour swatch on Paint among them) are left out.
 func _read(menu: String, row: String, state: String, picture: Image, rect: Rect2i) -> void:
 	var inner := rect.grow(-3)
 	var counts: Dictionary = {}
@@ -351,6 +371,8 @@ func _read(menu: String, row: String, state: String, picture: Image, rect: Rect2
 		# A tick or an arrow at either end, not words.
 		var at_end: bool = int(run[0]) < inner.position.x + 20 or int(run[1]) > inner.end.x - 20
 		if wide < 16 and at_end:
+			continue
+		if int(run[1]) < rect.position.x + _pictures_end:
 			continue
 		weakest = minf(weakest, float(run[2]))
 	if weakest > 98.0:

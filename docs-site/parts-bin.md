@@ -105,4 +105,4 @@ Type a set's number, *10497-1*, and the line under the search offers to build fr
 
 ## Prints, stickers and made parts {#prints}
 
-**Make › Print on a part…** and **Make › Put a sticker on…** decorate parts, and **Make › Make a part…** makes one the LEGO Group never made; a part made shows in the browser under its kind. See [Minifigures, prints and made parts](/docs/figures-and-prints).
+**Build › Make › Print on a part…** and **Build › Make › Put a sticker on…** decorate parts, and **Build › Make › Make a part…** makes one the LEGO Group never made; a part made shows in the browser under its kind. See [Minifigures, prints and made parts](/docs/figures-and-prints).

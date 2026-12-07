@@ -41,6 +41,7 @@ extends Control
 
 ## The header every mode has, the site's (src/ui/app_header.gd).
 const AppHeader := preload("res://src/ui/app_header.gd")
+const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 
 var app: Node
 var shell: Shell
@@ -79,7 +80,11 @@ var _pill_words: Label
 ## in its two lines there (_lay_pill).
 var _pill_fold: Array = ["", 0.0, true]
 var _fit: Button
+## Share at the top bar's right end (phone.png).
+var _share: Button
 var _mark: Button
+## The model's unsaved dot beside its name (studio3).
+var _dirty: TextureRect
 ## In a browser, the app's menu at the right of the top bar, the mark being
 ## the way home there (AppHeader); null on the desktop, where the mark is it.
 var _menu: Button
@@ -116,7 +121,8 @@ var _look_again_at: int = 0
 
 ## The header's height (AppHeader): the site's 60 points and its line.
 const TOP := AppHeader.TALL + AppHeader.LINE
-const ROW := 72.0
+## The dock along the foot: 64, as phone.png draws it (docs/STUDIO_LAYOUT.md).
+const ROW := 64.0
 ## A tablet's panel, across: the parts bin's own width and its margins.
 const SIDE := 400.0
 ## A phone's panel on its side, across, where the model keeps MODEL_LEAST:
@@ -152,8 +158,6 @@ const WIDE_NAME := 320.0
 ## Redo leaves the top bar for More's Edit, where it is too.
 const NAME := 120.0
 const NAME_LEAST := 80.0
-## Opaque, as every sheet's body: what is under a bar never reads through it.
-const BACK := Color(0.11, 0.12, 0.14, 1.0)
 const LIT := Color(0.36, 0.6, 1.0, 0.38)
 
 ## More's first rows, two to a line above the menus' names: the registry's
@@ -181,6 +185,7 @@ static var TOOLS: Array = Commands.phone_bar()
 func _ready() -> void:
 	_pin(self, 0.0, 0.0, 1.0, 1.0, Rect2())
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_to_group(BwTheme.FOLLOWS)
 	_build()
 	get_viewport().size_changed.connect(_rebuild, CONNECT_DEFERRED)
 	set_process(true)
@@ -321,6 +326,25 @@ func _rebuild() -> void:
 	bin.scroll_back(in_sight)
 
 
+## Light or dark changed (BwTheme.set_dark): the bars made again in the
+## theme's colours (studio3: the phone stayed dark in light).
+func retheme() -> void:
+	_k = -1.0
+	# After the frame has dressed the bar's pieces again (StudioFrame.retheme).
+	_rebuild.call_deferred()
+
+
+## The phone's ink and ground in the theme of the moment.
+static func _tone(role: String, alpha: float = 1.0) -> Color:
+	return Color(BwTokens.colour(role, BwTheme.dark), BwTokens.colour(role, BwTheme.dark).a * alpha)
+
+
+## A phone held upright, phone.png's bar: the menu button, the name and its
+## dot, Undo, Redo, Share; Fit in More.
+func _phone_bar() -> bool:
+	return not wide and not side
+
+
 ## A phone, not a tablet, wider than it is tall.
 func _sideways() -> bool:
 	var room: Vector2 = get_viewport().get_visible_rect().size
@@ -340,7 +364,10 @@ func _build() -> void:
 	# Its height the header's, the row centred in it, whatever its tallest
 	# control: a margin round a fingertip's row made it 64 points, the
 	# buttons 48 with their faces, where every other mode's is 61.
-	_top.add_theme_stylebox_override("panel", AppHeader.ground(p(1.0), AppHeader.GUTTER_NARROW))
+	var ground: StyleBoxFlat = AppHeader.ground(p(1.0), AppHeader.GUTTER_NARROW)
+	ground.bg_color = _tone("panel")
+	ground.border_color = _tone("line")
+	_top.add_theme_stylebox_override("panel", ground)
 	_pin(_top, 0.0, 0.0, 1.0, 0.0, Rect2(0, 0, 0, p(TOP)))
 	add_child(_top)
 	var top_row := HBoxContainer.new()
@@ -351,14 +378,22 @@ func _build() -> void:
 	# browser it is the way home, as the site's is, and the app's own menu is
 	# Menu at the right; on the desktop it opens that menu. The menu is the
 	# desktop's (ModelBar.mark), which Shell fills and keeps.
-	_mark = _icon_button(ModelBar.MARK, p(Phone.TARGET))
-	# Where the desktop's bar and the viewer's header draw it: the cube at the
-	# site's size, a fingertip square, its left at the gutter.
-	AppHeader.dress_mark(_mark, p(1.0))
-	_mark.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_mark.icon = Icons.icon_for(ModelBar.MARK, p(AppHeader.MARK), Icons.density(self))
-	_mark.accessibility_name = ModelBar.NAME
-	if AppHeader.web_layout:
+	# On a phone held upright the menu button (phone.png, studio3): the app's
+	# menu, in a browser and on the desktop alike, where the cube and a
+	# "Menu" at the far end took the room Redo needed.
+	if _phone_bar():
+		_mark = _icon_button(Toolbar.TOOLS + "menu.svg", p(Phone.TARGET))
+		_mark.accessibility_name = "Menu"
+		_mark.tooltip_text = "Menu"
+	else:
+		_mark = _icon_button(ModelBar.MARK, p(Phone.TARGET))
+		# Where the desktop's bar and the viewer's header draw it: the cube at
+		# the site's size, a fingertip square, its left at the gutter.
+		AppHeader.dress_mark(_mark, p(1.0))
+		_mark.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_mark.icon = Icons.icon_for(ModelBar.MARK, p(AppHeader.MARK), Icons.density(self))
+		_mark.accessibility_name = ModelBar.NAME
+	if AppHeader.web_layout and not _phone_bar():
 		_mark.name = "phone_home"
 		_mark.tooltip_text = "Brickworks: the home page"
 		_mark.pressed.connect(AppHeader.go_home)
@@ -375,8 +410,23 @@ func _build() -> void:
 	# least of its own.
 	top_row.add_child(_name)
 	# Drawn as the tab draws it, cut with "…" past its room, at a finger's
-	# size (DocTabs.dress_name).
+	# size (DocTabs.dress_name), in the theme of the moment: dressed in the
+	# dark one it was drawn white on a light bar (studio3).
+	_name.theme = StudioLook.theme()
 	(app.get("_bar") as ModelBar).tabs.dress_name()
+	# Its unsaved dot beside it, as the desktop's tab has (phone.png), shown
+	# while the tab's is (_process).
+	_dirty = TextureRect.new()
+	_dirty.name = "phone_unsaved"
+	_dirty.texture = StudioLook.theme().get_icon(&"dot", &"BwIcons")
+	_dirty.self_modulate = BwTokens.colour("accent", BwTheme.dark)
+	_dirty.custom_minimum_size = Vector2(p(12), p(12))
+	_dirty.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_dirty.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_dirty.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_dirty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dirty.visible = false
+	top_row.add_child(_dirty)
 	if wide:
 		var gap := Control.new()
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -419,7 +469,19 @@ func _build() -> void:
 	# across that opened in Full had Full cut off at its edge.
 	_switch.minimum_size_changed.connect(_share_top, CONNECT_DEFERRED)
 	_switch.item_rect_changed.connect(func() -> void: header_moved.emit())
-	if AppHeader.web_layout:
+	_share = Button.new()
+	_share.name = "phone_share"
+	StudioLook.dress_header(_share, &"PrimaryButton")
+	_share.text = tr("Share")
+	_share.icon = Icons.icon_for(Toolbar.TOOLS + "share.svg", p(18), Icons.density(self))
+	_share.focus_mode = Control.FOCUS_NONE
+	# Its word at the phone's size, as the bar's other words are (_name's 16).
+	_share.add_theme_font_size_override("font_size", ceili(p(15)))
+	_share.custom_minimum_size = Vector2(0, p(Phone.TARGET))
+	_share.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_share.pressed.connect(func() -> void: shell.run("share"))
+	_tool_buttons["share"] = _share
+	if AppHeader.web_layout and not _phone_bar():
 		_menu = Button.new()
 		_menu.name = "phone_app_menu"
 		_menu.text = "Menu"
@@ -435,6 +497,7 @@ func _build() -> void:
 		_menu.pressed.connect(_open_app_menu)
 		_menu.item_rect_changed.connect(func() -> void: header_moved.emit())
 		top_row.add_child(_menu)
+	top_row.add_child(_share)
 	_share_top()
 
 	# Along the foot: one row. On a phone on its side, a rail down the right
@@ -516,6 +579,11 @@ func _build() -> void:
 		_pin(_fit, 0.0, 0.0, 0.0, 0.0, Rect2(0, p(TOP + 12), p(48), p(TOP + 12 + 48)))
 	_fit.pressed.connect(func() -> void: shell.run("fit"))
 	add_child(_fit)
+	# A phone held upright: Fit is a tile of the dock's More (_fill_more),
+	# nothing over the model and the bar's room Undo's, Redo's and Share's
+	# (phone.png, studio3; in the bar it put Redo into More).
+	if _phone_bar():
+		_fit.visible = false
 
 	# Show everything, over the model's other top corner while parts are
 	# hidden (phonechrome): hidden by Find a command or a part's actions,
@@ -725,9 +793,12 @@ func _show_simple() -> void:
 	# keeps it only where there is room (_share_top).
 	if simple and _switch != null:
 		_switch.visible = true
-	for control: Control in [_row, _pill, _fit, _name, _tool_buttons.get("undo"), _tool_buttons.get("redo")]:
+	for control: Control in [_row, _pill, _name, _tool_buttons.get("undo"), _tool_buttons.get("redo")]:
 		if control != null:
 			control.visible = not simple
+	# An upright phone's Fit is More's, never over the model (studio3).
+	if _fit != null:
+		_fit.visible = not simple and not _phone_bar()
 	# Simple's Save and Share are in that corner; back in Full it is laid
 	# again for what is hidden then (_lay_show_all).
 	if _show_all != null and simple:
@@ -767,8 +838,8 @@ func _held_whole(_parts_held: Array, _name: String) -> void:
 func _bar_panel() -> PanelContainer:
 	var panel := PanelContainer.new()
 	var face := StyleBoxFlat.new()
-	face.bg_color = BACK
-	face.border_color = Color(1, 1, 1, 0.08)
+	face.bg_color = _tone("panel")
+	face.border_color = _tone("line")
 	face.border_width_bottom = 1
 	face.border_width_top = 1
 	face.content_margin_left = p(8)
@@ -793,10 +864,12 @@ func _faces(button: Button, corner: float) -> void:
 		face.content_margin_bottom = p(2)
 		button.add_theme_stylebox_override(state, face)
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_color_override("font_color", Color(1, 1, 1, 0.9))
-	button.add_theme_color_override("font_pressed_color", Color.WHITE)
-	button.add_theme_color_override("font_hover_color", Color(1, 1, 1, 0.9))
-	button.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.35))
+	button.add_theme_color_override("font_color", _tone("ink", 0.9))
+	button.add_theme_color_override("font_pressed_color", _tone("ink"))
+	button.add_theme_color_override("font_hover_color", _tone("ink", 0.9))
+	button.add_theme_color_override("font_disabled_color", _tone("ink", 0.35))
+	for item: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color"]:
+		button.add_theme_color_override(item, _tone("ink", 0.9))
 
 
 func _icon_button(icon: String, across: float) -> Button:
@@ -882,6 +955,9 @@ func _share_top() -> void:
 		return
 	var row: HBoxContainer = _name.get_parent() as HBoxContainer
 	var gap: float = row.get_theme_constant("separation")
+	# Share with its word, unless that word is what the assistant's button
+	# needs (below).
+	_share_worded(true)
 	var inside: float = get_viewport().get_visible_rect().size.x - p(AppHeader.GUTTER_NARROW) * 2.0
 	# Everything but the name, Redo shown, each with its gap before it, and a
 	# unit each for the box rounding its children's places: without, the
@@ -907,6 +983,16 @@ func _share_top() -> void:
 	redo.visible = room >= p(NAME_LEAST)
 	if not redo.visible:
 		room += redo.get_combined_minimum_size().x + gap
+	# Then Share's word, the assistant's button kept: turned on, it is the
+	# assistant's one way in from the bar, and Share's picture is Share as
+	# a phone's own share button is. With Share's word on the bar (phone.png)
+	# a 390 phone with the assistant on had no button for it (fit_check,
+	# rel-m389).
+	if _assistant != null and _assistant_wanted and room < p(NAME_LEAST) and _share != null \
+			and _share.get_parent() == row:
+		var worded: float = _share.get_combined_minimum_size().x
+		_share_worded(false)
+		room += worded - _share.get_combined_minimum_size().x
 	# Then the assistant's button, turned on, where Redo going was not room
 	# enough: at 150% with it the bar was 115 px wider than a 390 phone
 	# (app_a11y). More, View, Assistant still opens it.
@@ -915,6 +1001,17 @@ func _share_top() -> void:
 		if _assistant_wanted and not _assistant.visible:
 			room += _assistant.get_combined_minimum_size().x + gap
 	_name.custom_minimum_size.x = minf(p(WIDE_NAME if wide else NAME), maxf(room, 0.0))
+
+
+## Share on the top bar with its word, or its picture alone, a fingertip
+## square, named in its tooltip and to a screen reader.
+func _share_worded(worded: bool) -> void:
+	if _share == null:
+		return
+	_share.text = tr("Share") if worded else ""
+	_share.tooltip_text = "" if worded else tr("Share")
+	_share.accessibility_name = tr("Share")
+	_share.custom_minimum_size.x = 0.0 if worded else p(Phone.TARGET)
 
 
 ## Each its share, and its word under its picture where the word fits the
@@ -1033,6 +1130,8 @@ func _chose(what: String) -> void:
 		"turn":
 			verbs.press("rotate")
 			app.call("_refresh_preview")
+		"move":
+			shell.run("mode_move" if verbs.mode != "move" else "mode_select")
 		"tip":
 			if not builder.selection.is_empty() and not builder.is_carrying():
 				verbs.tip_selection(1)
@@ -1165,6 +1264,13 @@ func _process(_delta: float) -> void:
 		_rebuild()
 	_lay_pill()
 	_show_tools()
+	# The name's unsaved dot, as the desktop tab's (DocTabs.show_unsaved).
+	if _dirty != null:
+		var bar: ModelBar = app.get("_bar")
+		var unsaved: bool = bar != null and bar.tabs != null and bar.tabs.controls_by_name().has("save")
+		if _dirty.visible != unsaved:
+			_dirty.visible = unsaved
+			_share_top.call_deferred()
 	# A tooltip a finger raised: the desktop's words for a mouse, over what
 	# the finger is on (walk180's "Right-click to keep it in Favourites").
 	for sub: Window in get_window().get_embedded_subwindows():
@@ -1203,7 +1309,7 @@ func _show_tools() -> void:
 	_lit("colour", _colours.is_open())
 	_lit("more", _more.is_open())
 	(_tool_buttons["turn"] as Button).disabled = not (holding or selected)
-	(_tool_buttons["tip"] as Button).disabled = not (holding or selected)
+	_lit("move", verbs.mode == "move")
 	(_tool_buttons["undo"] as Button).disabled = not shell.can("undo")
 	(_tool_buttons["redo"] as Button).disabled = not shell.can("redo")
 
@@ -1404,6 +1510,12 @@ func _lay_pill() -> void:
 	# In Simple the line and Fit are its layer's own (SimpleLayer).
 	if _pill == null or simple:
 		return
+	# Nothing over the model on a phone either (studio2, docs/STUDIO_LAYOUT.md):
+	# the line is not drawn; hint() still tells the page what it says.
+	if not wide and not side:
+		_pill.visible = false
+		_lay_show_all(model_room(Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)), _drawer_open())
+		return
 	var words: String = hint()
 	if _pill_words.text != words:
 		_pill_words.text = words
@@ -1480,7 +1592,7 @@ func _lay_pill() -> void:
 	var shown: bool = not words.is_empty() and not drawer and (beside or not _any_open()) and room_for_words
 	if _pill.visible != shown:
 		_pill.visible = shown
-	if _fit.visible == drawer:
+	if _fit.visible == drawer and not _phone_bar():
 		_fit.visible = not drawer
 	if beside:
 		_lay_beside(free)
@@ -1726,6 +1838,9 @@ func _fill_more() -> void:
 	# last tile, in the place the tiles leave empty at 390.
 	if not simple and _switch != null and not _switch.visible and shell.command("simple_mode") != null:
 		quick.append("simple_mode")
+	# Fit, a phone's held upright: off the model and the bar (studio3).
+	if _phone_bar() and shell.command("fit") != null:
+		quick.push_front("fit")
 	_more.add_tiles(quick)
 	for menu: Array in Commands.touch_menus():
 		var name: String = str(menu[0])
