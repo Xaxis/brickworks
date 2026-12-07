@@ -260,6 +260,27 @@ static func _changed(a: Image, b: Image, x: int, y: int) -> bool:
 	return _change(a, b, x, y) > 0.08
 
 
+## How far from [param c] along [param way] the quiet ring's line crosses:
+## the middle of the first run of its pixels, -1 when none is met within
+## [param most] px.
+static func _crossing(on: Image, off: Image, c: Vector2, way: Vector2, most: float) -> float:
+	var first: float = -1.0
+	var last: float = -1.0
+	for step: int in int(most * 4.0):
+		var r: float = float(step) * 0.25
+		var p: Vector2 = c + way * r
+		if p.x < 0 or p.y < 0 or p.x >= on.get_width() or p.y >= on.get_height():
+			break
+		var dot := Vector2i(p)
+		if _changed(on, off, dot.x, dot.y) and _ink(on.get_pixelv(dot)):
+			if first < 0.0:
+				first = r
+			last = r
+		elif first >= 0.0:
+			break
+	return -1.0 if first < 0.0 else (first + last) * 0.5
+
+
 ## How much a pixel changed between two pictures, its most changed channel.
 static func _change(a: Image, b: Image, x: int, y: int) -> float:
 	var p: Color = a.get_pixel(x, y)
@@ -408,11 +429,7 @@ func _beam() -> void:
 		across = across.normalized()
 		var inner_px: float = c.distance_to(_on_image(mouth + across * JointSnap.PIN_ROUND, shown))
 		var ring_px: float = c.distance_to(_on_image(mouth + across * quiet_r, shown))
-		# Its middle, each pixel of the line weighed by how much it changed:
-		# a line 1.5 px wide over a hole's lit side and its shadowed one,
-		# counted pixel for pixel, leaned a pixel to one side.
-		var sum := Vector2.ZERO
-		var weight: float = 0.0
+		# How much of it shows: its line's pixels.
 		var count: int = 0
 		var reach: int = int(ceil(inner_px + 2.0))
 		for y: int in range(int(c.y) - reach, int(c.y) + reach + 1):
@@ -422,13 +439,21 @@ func _beam() -> void:
 				if Vector2(x + 0.5, y + 0.5).distance_to(c) > ring_px + JointMarks.LINE_PX + 2.0:
 					continue
 				if _changed(shown, plain, x, y) and _ink(shown.get_pixel(x, y)):
-					var w: float = _change(shown, plain, x, y)
-					sum += Vector2(x + 0.5, y + 0.5) * w
-					weight += w
 					count += 1
 		inks.append(count)
-		var centre: Vector2 = sum / weight if weight > 0.0 else Vector2.INF
-		var off: float = centre.distance_to(c)
+		# Its middle, from where the line crosses each of four ways out of the
+		# mouth: a ring round the mouth crosses the two opposite ways at the
+		# same distance. (A centroid of the line's pixels leaned to the side
+		# of the hole whose ground it shows on most: 0.3 to 2 px, by a hole's
+		# lit side and its shadowed one.)
+		var way: Vector2 = (_on_image(mouth + across, shown) - c).normalized()
+		var side := Vector2(-way.y, way.x)
+		var crossed: Array[float] = []
+		for out: Vector2 in [way, -way, side, -side]:
+			crossed.append(_crossing(shown, plain, c, out, inner_px + 4.0))
+		var off: float = INF
+		if not crossed.has(-1.0):
+			off = Vector2(crossed[0] - crossed[1], crossed[2] - crossed[3]).length() * 0.5
 		# Its middle: the part through it, or the pin's end filled.
 		var middle: int = 0
 		var amber: int = 0
