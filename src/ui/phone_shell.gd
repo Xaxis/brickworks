@@ -929,14 +929,19 @@ func _warm_soon(_count: int = 0) -> void:
 	var sheet: Sheet = _parts
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var across: float = minf(room.x, p(560)) if not (wide or side) else p(SIDE)
+	# Laid out in this one call, shown for it alone: no frame is drawn and no
+	# question of the page's answered while it is shown. A container under a
+	# hidden one lays nothing out, and shown for two frames under the screen's
+	# foot, tablet_flow's "nothing off the screen" found its head there.
+	sheet.position = Vector2(0.0, room.y + p(8))
 	sheet.visible = true
 	sheet.custom_minimum_size = Vector2(across, room.y * 0.5)
 	sheet.size = sheet.custom_minimum_size
-	sheet.position = Vector2(0.0, room.y + p(8))
-	for _n: int in 2:
-		await get_tree().process_frame
-	if is_instance_valid(sheet) and not sheet.is_open():
-		sheet.visible = false
+	# Each container lays out what it holds at the size its own holder has
+	# just given it, from the sheet down: the browser at its size by the
+	# point (BrowserHolder.fit, on its resize), its tiles bound.
+	sheet.propagate_notification(Container.NOTIFICATION_SORT_CHILDREN)
+	sheet.visible = false
 
 
 ## The parts browser drawn [member k] times larger than its units, filling

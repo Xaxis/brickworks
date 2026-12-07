@@ -751,6 +751,9 @@ func _fit_touch() -> void:
 	_search.custom_minimum_size.y = touch
 	for button: Button in [_swatch, _grid_button, _list_button]:
 		button.custom_minimum_size = Vector2(touch, touch)
+	# The camera in the search a fingertip across too, the field's end room
+	# as wide (Look.finger's SearchField): it was 30 (phone_flow).
+	_photo_button.offset_left = -touch
 	# Each a fingertip both ways: "All" was 35 across, "Fits" 41, and the
 	# palette's "All N colours" 32 tall (tablet_flow, phoneparts).
 	var chips: Array[Node] = []

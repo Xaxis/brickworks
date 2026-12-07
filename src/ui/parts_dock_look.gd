@@ -66,6 +66,8 @@ static func theme(dark: bool) -> Theme:
 ## The least words under a finger, in the dock's units, which a phone's sheet
 ## draws by the point (Phone.LEAST_TEXT).
 const FINGER_LEAST_TEXT := 12
+## The camera at the search's end under a finger, across (PartsDock.FINGER).
+const FINGER_CAMERA := 44.0
 
 static var _finger_themes: Dictionary = {}
 
@@ -84,6 +86,12 @@ static func finger(dark: bool) -> Theme:
 		for size_name: StringName in made.get_font_size_list(type):
 			if made.get_font_size(size_name, type) < FINGER_LEAST_TEXT:
 				made.set_font_size(size_name, type, FINGER_LEAST_TEXT)
+	# The search's end room as wide as the camera in it is under a finger.
+	for state: String in ["normal", "focus", "read_only"]:
+		if made.has_stylebox(state, "SearchField"):
+			var box: StyleBox = made.get_stylebox(state, "SearchField").duplicate()
+			box.content_margin_right += FINGER_CAMERA - SEARCH_END
+			made.set_stylebox(state, "SearchField", box)
 	_finger_themes[dark] = made
 	return made
 
