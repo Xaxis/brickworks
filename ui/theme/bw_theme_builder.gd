@@ -136,6 +136,17 @@ const HELPERS: Dictionary = {
 	"FrameLineV": "VSeparator",
 	# The inspector's number boxes: three to a row in its 300.
 	"InspectNumber": "LineEdit",
+	# The inspector's Position and Rotation (studio3, desk.png): one box, the
+	# axis's letter muted at its left, the number at its right, no arrows; and
+	# the Step's stepper, − Step 5 of 16 +, one box with its two ends pressed.
+	"AxisField": "PanelContainer",
+	"AxisFieldFocus": "PanelContainer",
+	"AxisLetter": "Label",
+	"AxisSpin": "SpinBox",
+	"AxisNumber": "LineEdit",
+	"Stepper": "PanelContainer",
+	"StepperButton": "Button",
+	"StepperText": "Label",
 }
 ## Each container role's room, in BwTokens.SPACE steps.
 const ROOM: Dictionary = {
@@ -422,6 +433,48 @@ func _frame() -> void:
 		_c("line"), 1))
 	_field_colours("InspectNumber")
 	theme.set_constant("minimum_character_width", "InspectNumber", 3)
+	_axis_fields()
+
+
+## The inspector's Position and Rotation fields and its Step's stepper
+## (studio3, desk.png): a box of the field's ground and edge, 30 high, the
+## axis's letter muted at its left, the number right-aligned at its right and
+## no spinner's arrows; focused, its edge the focus colour. The stepper is one
+## such box, − and + its two ends.
+func _axis_fields() -> void:
+	var r1: int = BwTokens.radius("r1")
+	var none := Color.TRANSPARENT
+	theme.set_stylebox("panel", "AxisField", _box("AxisField", _c("field"), r1, 9, 0, _c("line_strong"), 1))
+	theme.set_stylebox("panel", "AxisFieldFocus", _box("AxisFieldFocus", _c("field"), r1, 9, 0, _c("focus"), 1))
+	_label("AxisLetter", "ink_faint", "medium", "tiny")
+	var flat: StyleBoxFlat = _box("AxisNumber_normal", none, 0, 0, 6)
+	for state: String in ["normal", "focus", "read_only"]:
+		theme.set_stylebox(state, "AxisNumber", flat if state == "normal" else _empty("AxisNumber_" + state))
+	_field_colours("AxisNumber")
+	theme.set_constant("minimum_character_width", "AxisNumber", 2)
+	# No arrows: none drawn and no room kept for them.
+	var nothing: DPITexture = _picture("icon_nothing",
+		"""<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>""")
+	for half: String in ["up", "down"]:
+		for state: String in ["", "_hover", "_pressed", "_disabled"]:
+			theme.set_icon(half + state, "AxisSpin", nothing)
+			theme.set_stylebox("%s_background%s" % [half, "_hovered" if state == "_hover" else state], "AxisSpin",
+				_empty("AxisSpin_%s%s" % [half, state]))
+	theme.set_icon("updown", "AxisSpin", nothing)
+	theme.set_stylebox("field_and_buttons_separator", "AxisSpin", _empty("AxisSpin_separator"))
+	theme.set_stylebox("up_down_buttons_separator", "AxisSpin", _empty("AxisSpin_updown_separator"))
+	for pair: Array in [["field_and_buttons_separation", 0], ["buttons_vertical_separation", 0],
+			["buttons_width", 0], ["set_min_buttons_width_from_icons", 0]]:
+		theme.set_constant(pair[0], "AxisSpin", pair[1])
+	theme.set_stylebox("panel", "Stepper", _box("Stepper", _c("field"), r1, 2, 2, _c("line_strong"), 1))
+	_button("StepperButton", {
+		"normal": _box("StepperButton_normal", none, r1 - 2, 10, 3),
+		"hover": _box("StepperButton_hover", _c("line"), r1 - 2, 10, 3),
+		"pressed": _box("StepperButton_pressed", _c("line_strong"), r1 - 2, 10, 3),
+		"disabled": _box("StepperButton_disabled", none, r1 - 2, 10, 3),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1 - 2, "medium", "body",
+		true)
+	_label("StepperText", "ink", "medium", "small")
 
 
 ## The room between and around things: each container role's separation,

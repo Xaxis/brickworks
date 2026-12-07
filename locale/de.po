@@ -21029,3 +21029,24 @@ msgstr "Die Schritte dieses Modells ermittelt die Zeitleiste: Drücke Schritte i
 
 msgid "Just now"
 msgstr "Gerade eben"
+
+msgid "studs · plates"
+msgstr "Noppen · Platten"
+
+msgid "Rotation"
+msgstr "Drehung"
+
+msgid "Across, in studs"
+msgstr "Quer, in Noppen"
+
+msgid "Up from the baseplate, in plates (three to a brick)"
+msgstr "Höhe über der Grundplatte, in Platten (drei je Stein)"
+
+msgid "Front to back, in studs"
+msgstr "Von vorn nach hinten, in Noppen"
+
+msgid "%s: drag to change it"
+msgstr "%s: ziehen, um ihn zu ändern"
+
+msgid "dragged"
+msgstr "gezogen"

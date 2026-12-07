@@ -21029,3 +21029,24 @@ msgstr "Les étapes de ce modèle sont calculées par la frise : appuyez sur Ét
 
 msgid "Just now"
 msgstr "À l'instant"
+
+msgid "studs · plates"
+msgstr "tenons · plaques"
+
+msgid "Rotation"
+msgstr "Rotation"
+
+msgid "Across, in studs"
+msgstr "En largeur, en tenons"
+
+msgid "Up from the baseplate, in plates (three to a brick)"
+msgstr "Hauteur au-dessus de la plaque de base, en plaques (trois par brique)"
+
+msgid "Front to back, in studs"
+msgstr "D'avant en arrière, en tenons"
+
+msgid "%s: drag to change it"
+msgstr "%s : faites glisser pour le changer"
+
+msgid "dragged"
+msgstr "glissé"

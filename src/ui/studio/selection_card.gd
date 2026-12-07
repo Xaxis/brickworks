@@ -19,6 +19,45 @@ const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 ## sight as the row has room for.
 const SWATCHES_MOST := 30
 const SWATCH := 22.0
+## A stud across and a plate up, in LDU: Position is in studs and plates.
+const STUD := 20.0
+const PLATE := 8.0
+## Units of a drag on an axis's letter for each step of its number.
+const SCRUB_UNITS := 8.0
+
+
+## An axis's number box (studio3): a SpinBox for its value and its typing
+## (the checks and the page type into it so), drawn without arrows
+## (AxisSpin) and its number as a person writes it, "2", "4.5", "90°", where
+## a SpinBox writes "2.0" for every whole number.
+class AxisBox extends SpinBox:
+	var unit: String = ""
+
+	func _ready() -> void:
+		value_changed.connect(func(_value: float) -> void: tidy.call_deferred())
+		get_line_edit().focus_entered.connect(func() -> void: tidy.call_deferred())
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_DRAW:
+			tidy()
+
+	## The number written plainly: its unit while it is not being typed in.
+	## Being typed in, only the box's own writing of it is changed ("2.0" as
+	## the field is entered or a number taken), never what a person types.
+	func tidy() -> void:
+		var edit: LineEdit = get_line_edit()
+		var focused: bool = edit.has_focus()
+		var words: String = AxisBox.said(value) + ("" if focused else unit)
+		if edit.text == words or (focused and edit.text != str(value)):
+			return
+		var all: bool = focused and edit.has_selection()
+		edit.text = words
+		if all:
+			edit.select_all()
+
+	static func said(number: float) -> String:
+		var words: String = ("%.3f" % number).rstrip("0").trim_suffix(".")
+		return "0" if words == "-0" else words
 
 var shell: Shell
 var thumbnails: PartThumbnails
@@ -44,23 +83,25 @@ var _picture: ThumbTile
 var _title: Label
 var _number: Label
 var _colour_name: Label
-var _colour_code: Label
 var _all: Button
 var _swatches: HBoxContainer
 var _swatch_room: Control
-var _made_in: Label
-var _place: HBoxContainer
-var _turn: GridContainer
+var _place: Control
+var _turn: Control
+var _place_head: Control
+var _turn_head: Control
 var _x: SpinBox
 var _y: SpinBox
 var _z: SpinBox
 var _yaw: SpinBox
 var _tilt: SpinBox
 var _roll: SpinBox
-var _step_row: HBoxContainer
-var _step_head: HBoxContainer
+## The Step's stepper, − Step 5 of 16 +: one box.
+var _stepper: PanelContainer
 var _step: Label
-var _step_of: Label
+## A drag on an axis's letter under way: the field, where it began, its
+## number then and the history's depth, so the drag is one undo.
+var _scrub_from: Dictionary = {}
 var _note: LineEdit
 var _note_field: BwField
 var _note_head: HBoxContainer
@@ -103,28 +144,26 @@ func _ready() -> void:
 	_number.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	names.add_child(_number)
 
-	# COLOUR, and All at its end: every colour, the full grid.
+	# Colour, its name muted beside it and one link to every colour at its
+	# end (desk.png); under it a row of the colours the part is made in.
 	var colour_head: HBoxContainer = _header("Colour")
+	_colour_name = Label.new()
+	_colour_name.theme_type_variation = &"PanelNote"
+	_colour_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_colour_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	(colour_head.get_child(0) as Label).size_flags_horizontal = Control.SIZE_FILL
+	colour_head.add_child(_colour_name)
 	_all = Button.new()
 	_all.name = "inspect_all_colours"
 	_all.theme_type_variation = &"QuietButton"
+	_all.text = tr("All colours")
 	_all.tooltip_text = tr("Every colour, to paint the selection or for the next part")
+	_all.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	FocusGuard.by_keyboard(_all)
 	_all.pressed.connect(func() -> void:
 		if all_colours.is_valid():
 			all_colours.call())
 	colour_head.add_child(_all)
-	var colour_row := HBoxContainer.new()
-	colour_row.theme_type_variation = &"ToolRow"
-	_column.add_child(colour_row)
-	_colour_name = Label.new()
-	_colour_name.theme_type_variation = &"DockTitle"
-	_colour_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_colour_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	colour_row.add_child(_colour_name)
-	_colour_code = Label.new()
-	_colour_code.theme_type_variation = &"StatusText"
-	colour_row.add_child(_colour_code)
 	# One row in a box of its own height, as wide as the column makes it: its
 	# swatches never widen the column; those past its edge are left out.
 	_swatch_room = Control.new()
@@ -136,43 +175,46 @@ func _ready() -> void:
 	_swatches = HBoxContainer.new()
 	_swatches.theme_type_variation = &"ToolRow"
 	_swatch_room.add_child(_swatches)
-	_made_in = Label.new()
-	_made_in.theme_type_variation = &"StatusText"
-	_column.add_child(_made_in)
 
-	_header("Position")
-	_place = HBoxContainer.new()
-	_place.theme_type_variation = &"ToolRow"
-	_column.add_child(_place)
-	_x = _number_field(_place, "X", "Across, in LDU (a stud is 20)")
-	_y = _number_field(_place, "Y", "Up from the baseplate, in LDU (a plate is 8)")
-	_z = _number_field(_place, "Z", "Front to back, in LDU (a stud is 20)")
+	# Position in studs across and plates up, Rotation in degrees: X | Y | Z,
+	# each a number box with its axis's letter inside (desk.png).
+	_place_head = _header("Position")
+	var units := Label.new()
+	units.theme_type_variation = &"PanelNote"
+	units.text = tr("studs · plates")
+	_place_head.add_child(units)
+	_place = _axis_row()
+	_x = _axis_field(_place, "X", "Across, in studs", "")
+	_y = _axis_field(_place, "Y", "Up from the baseplate, in plates (three to a brick)", "")
+	_z = _axis_field(_place, "Z", "Front to back, in studs", "")
 	for spin: SpinBox in [_x, _y, _z]:
 		spin.value_changed.connect(func(_value: float) -> void: _moved())
-	_turn = GridContainer.new()
-	_turn.columns = 3
-	_column.add_child(_turn)
-	_yaw = _number_field(_turn, "Turn", "Which way it faces, in degrees about the up axis")
-	_tilt = _number_field(_turn, "Tilt", "Tipped forward, in degrees")
-	_roll = _number_field(_turn, "Roll", "Rolled sideways, in degrees")
+	_turn_head = _header("Rotation")
+	_turn = _axis_row()
+	_tilt = _axis_field(_turn, "X", "Tipped forward, in degrees", "°")
+	_yaw = _axis_field(_turn, "Y", "Which way it faces, in degrees about the up axis", "°")
+	_roll = _axis_field(_turn, "Z", "Rolled sideways, in degrees", "°")
 	_yaw.value_changed.connect(func(_value: float) -> void: _turned())
 	for spin: SpinBox in [_tilt, _roll]:
 		spin.value_changed.connect(func(_value: float) -> void: _tipped())
 
-	# STEP, "of 12" at its end; − Step 4 + under it.
-	_step_head = _header("Step")
-	_step_of = Label.new()
-	_step_of.theme_type_variation = &"StatusText"
-	_step_head.add_child(_step_of)
-	_step_row = HBoxContainer.new()
-	_step_row.theme_type_variation = &"ToolRow"
-	_column.add_child(_step_row)
-	_step_row.add_child(_step_button("step_earlier", "−"))
+	# Its step in the instructions: one stepper, − Step 5 of 16 +.
+	_stepper = PanelContainer.new()
+	_stepper.name = "inspect_stepper"
+	_stepper.theme_type_variation = &"Stepper"
+	_column.add_child(_stepper)
+	var step_row := HBoxContainer.new()
+	step_row.theme_type_variation = &"ToolRow"
+	_stepper.add_child(step_row)
+	step_row.add_child(_step_button("step_earlier", "−"))
 	_step = Label.new()
+	_step.name = "inspect_step"
+	_step.theme_type_variation = &"StepperText"
 	_step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_step.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_step_row.add_child(_step)
-	_step_row.add_child(_step_button("step_later", "+"))
+	_step.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	step_row.add_child(_step)
+	step_row.add_child(_step_button("step_later", "+"))
 
 	_note_head = _header("Notes")
 	_note_field = BwField.text("", tr("A note on this part"))
@@ -219,26 +261,102 @@ func _header(words: String) -> HBoxContainer:
 	return row
 
 
-## A number field, its word above it: three to a row in the column's width
-## (a word beside each box made the row wider than the column).
-func _number_field(into: Container, words: String, says: String) -> SpinBox:
-	var field: BwField = BwField.number(words, -1000000.0, 1000000.0, 0.01, "")
-	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	field.tooltip_text = tr(says)
-	into.add_child(field)
-	var spin: SpinBox = field.control as SpinBox
-	spin.get_line_edit().theme_type_variation = &"InspectNumber"
+## A row of three axis fields, each a third of the column.
+func _axis_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.theme_type_variation = &"ActionRow"
+	_column.add_child(row)
+	return row
+
+
+## One axis's number (desk.png): a box with the axis's [param letter] muted at
+## its left and the number at its right, no arrows. Typing a number and
+## Enter moves or turns the part; dragging on the letter changes the number
+## a snap's step every few units, the part following, the whole drag one
+## undo. [param unit] follows the number ("°").
+func _axis_field(into: Container, letter: String, says: String, unit: String) -> SpinBox:
+	var box := PanelContainer.new()
+	box.name = "axis_" + letter
+	box.theme_type_variation = &"AxisField"
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.custom_minimum_size = Vector2(0, 30)
+	box.tooltip_text = tr(says)
+	into.add_child(box)
+	var row := HBoxContainer.new()
+	row.theme_type_variation = &"ToolRow"
+	box.add_child(row)
+	var name_of := Label.new()
+	name_of.name = "letter"
+	name_of.theme_type_variation = &"AxisLetter"
+	name_of.text = letter
+	name_of.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_of.size_flags_vertical = Control.SIZE_FILL
+	name_of.mouse_filter = Control.MOUSE_FILTER_STOP
+	name_of.mouse_default_cursor_shape = Control.CURSOR_HSIZE
+	name_of.tooltip_text = tr("%s: drag to change it") % tr(says)
+	row.add_child(name_of)
+	var spin := AxisBox.new()
+	spin.theme_type_variation = &"AxisSpin"
+	spin.unit = unit
+	spin.min_value = -1000000.0
+	spin.max_value = 1000000.0
+	spin.step = 0.0
+	spin.allow_greater = true
+	spin.allow_lesser = true
+	spin.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spin.custom_minimum_size.x = 30.0
 	spin.tooltip_text = tr(says)
 	spin.select_all_on_focus = true
+	spin.accessibility_name = "%s %s" % [letter, tr(says)]
+	row.add_child(spin)
+	var edit: LineEdit = spin.get_line_edit()
+	edit.theme_type_variation = &"AxisNumber"
+	edit.focus_entered.connect(func() -> void: box.theme_type_variation = &"AxisFieldFocus")
+	edit.focus_exited.connect(func() -> void: box.theme_type_variation = &"AxisField")
+	name_of.gui_input.connect(_scrub.bind(spin, letter))
 	return spin
+
+
+## A drag on an axis's letter: the number a step for every few units across,
+## the part moved or turned with it as it goes; let go, every move of the drag
+## one undo.
+func _scrub(event: InputEvent, spin: SpinBox, letter: String) -> void:
+	var press := event as InputEventMouseButton
+	if press != null and press.button_index == MOUSE_BUTTON_LEFT:
+		if press.pressed:
+			_scrub_from = {"spin": spin, "x": press.global_position.x, "value": spin.value,
+				"depth": shell.builder.history_depth()}
+		elif not _scrub_from.is_empty():
+			var depth: int = int(_scrub_from["depth"])
+			_scrub_from = {}
+			shell.builder.fold_since(depth, "%s %s" % [tr("dragged"), letter])
+		return
+	var motion := event as InputEventMouseMotion
+	if motion == null or _scrub_from.is_empty() or _scrub_from["spin"] != spin:
+		return
+	var steps: int = roundi((motion.global_position.x - float(_scrub_from["x"])) / SCRUB_UNITS)
+	var to: float = float(_scrub_from["value"]) + steps * _scrub_step(spin)
+	if not is_equal_approx(to, spin.value):
+		spin.value = to
+
+
+## How far a step of a drag on [param spin]'s letter goes: the snap's step
+## across or up, in studs or plates; the turn's step in degrees.
+func _scrub_step(spin: SpinBox) -> float:
+	if spin in [_yaw, _tilt, _roll]:
+		return shell.verbs.turn_step
+	var snap: Array = EditVerbs.SNAPS[shell.verbs.snap]
+	return float(snap[1]) / PLATE if spin == _y else float(snap[0]) / STUD
 
 
 func _step_button(command: String, words: String) -> Button:
 	var button := Button.new()
 	button.name = "inspect_" + command
-	button.theme_type_variation = &"IconButton"
+	button.theme_type_variation = &"StepperButton"
 	button.text = words
-	button.custom_minimum_size = Vector2(30, 30)
+	button.custom_minimum_size = Vector2(32, 26)
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var said: Variant = shell.command(command)
 	button.tooltip_text = said.words if said != null else command
 	FocusGuard.by_keyboard(button)
@@ -293,7 +411,7 @@ func refresh() -> void:
 	_number.text = (first.part_id.trim_suffix(".dat") + ((" · " + size) if not size.is_empty() else "")) \
 		if one else ""
 	_show_colour(first, info)
-	for row: Control in [_place, _turn]:
+	for row: Control in [_place, _turn, _place_head, _turn_head]:
 		row.visible = one
 	if one:
 		_set_place(first.transform.origin, Inspector._yaw_of(first.transform.basis),
@@ -311,10 +429,8 @@ func _show_step(brick_id: int) -> void:
 	var numbers: PackedStringArray = said.trim_prefix("Step ").trim_suffix(" in the instructions").split(" of ")
 	var known: bool = numbers.size() == 2 and numbers[0].is_valid_int() and numbers[1].is_valid_int()
 	if known:
-		_step.text = tr("Step %d") % int(numbers[0])
-		_step_of.text = tr("of %d") % int(numbers[1])
-	_step_row.visible = known
-	_step_head.visible = known
+		_step.text = tr("Step %d of %d") % [int(numbers[0]), int(numbers[1])]
+	_stepper.visible = known
 
 
 ## The steps are planned the first time they are asked for, a light slice a
@@ -337,11 +453,6 @@ func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo) -> void:
 	_colour_name.text = colour.name.replace("_", " ")
 	_colour_name.tooltip_text = ("LEGO® %s" % colour.lego_name.replace("_", " ")) \
 		if not colour.lego_name.is_empty() else ""
-	_colour_code.text = "LDraw %d" % colour.code
-	var total: int = int(colours_total.call()) if colours_total.is_valid() else 0
-	if total <= 0:
-		total = library.colors.size()
-	_all.text = tr("All %d") % total
 	_all.visible = all_colours.is_valid()
 	# Made again only for another part or colour: a move or a turn keeps the
 	# swatch a press may be on.
@@ -360,9 +471,6 @@ func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo) -> void:
 	for code: int in codes.slice(0, SWATCHES_MOST):
 		_swatches.add_child(_swatch(code, code == first.color_code))
 	_fit_swatches()
-	_made_in.text = (tr("Made in %s") % Counted.of(info.colors.size(), "colour")) \
-		if info != null and not info.colors.is_empty() else ""
-	_made_in.visible = not _made_in.text.is_empty()
 
 
 ## As many swatches as one row has room for, the selection's own first.
@@ -388,9 +496,9 @@ func _swatch(code: int, chosen: bool) -> TextureButton:
 	button.custom_minimum_size = Vector2(SWATCH, SWATCH)
 	button.ignore_texture_size = true
 	button.stretch_mode = TextureButton.STRETCH_SCALE
-	button.texture_normal = _swatch_picture(colour.rgb, false)
-	button.texture_hover = _swatch_picture(colour.rgb, true)
-	button.texture_pressed = _swatch_picture(colour.rgb, true)
+	button.texture_normal = swatch_picture(colour.rgb, false)
+	button.texture_hover = swatch_picture(colour.rgb, true)
+	button.texture_pressed = swatch_picture(colour.rgb, true)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.tooltip_text = "%s (%d)" % [colour.name.replace("_", " "), code]
 	button.accessibility_name = button.tooltip_text
@@ -408,7 +516,7 @@ static var _pictures: Dictionary = {}
 
 
 ## A swatch's square of colour, made once for each colour.
-static func _swatch_picture(colour: Color, ringed: bool) -> Texture2D:
+static func swatch_picture(colour: Color, ringed: bool) -> Texture2D:
 	var key: String = colour.to_html() + ("r" if ringed else "")
 	if _pictures.has(key):
 		return _pictures[key]
@@ -437,23 +545,18 @@ func _set_place(at: Vector3, facing: float, tilted: Vector2) -> void:
 	_at = at
 	_facing = facing
 	_tilted = tilted
-	var across: float = float(EditVerbs.SNAPS[shell.verbs.snap][0])
-	var up: float = float(EditVerbs.SNAPS[shell.verbs.snap][1])
-	for pair: Array in [[_x, at.x, across], [_y, at.y, up], [_z, at.z, across]]:
-		var spin: SpinBox = pair[0]
-		spin.custom_arrow_step = float(pair[2])
-		spin.set_value_no_signal(snappedf(float(pair[1]), 0.01))
+	# In studs across and plates up, to the thousandth (an LDU is 0.05 of a
+	# stud and an eighth of a plate).
+	for pair: Array in [[_x, at.x / STUD], [_y, at.y / PLATE], [_z, at.z / STUD]]:
+		(pair[0] as SpinBox).set_value_no_signal(snappedf(float(pair[1]), 0.001))
 	for pair: Array in [[_yaw, facing], [_tilt, tilted.x], [_roll, tilted.y]]:
-		var spin: SpinBox = pair[0]
-		spin.step = 0.1
-		spin.custom_arrow_step = shell.verbs.turn_step
-		spin.set_value_no_signal(snappedf(float(pair[1]), 0.1))
+		(pair[0] as SpinBox).set_value_no_signal(snappedf(float(pair[1]), 0.1))
 
 
-## A number typed or stepped: the selection moved by the difference, as the
+## A number typed or dragged: the selection moved by the difference, as the
 ## properties' boxes move it (Builder.move_selection_by), or put back.
 func _moved() -> void:
-	var by := Vector3(_x.value, _y.value, _z.value) - _at
+	var by := Vector3(_x.value * STUD, _y.value * PLATE, _z.value * STUD) - _at
 	for n: int in 3:
 		if absf(by[n]) <= 0.0051:
 			by[n] = 0.0
@@ -461,7 +564,8 @@ func _moved() -> void:
 		return
 	if shell.builder.move_selection_by(by) > 0:
 		shell.verbs.edited.call()
-		shell.bar.say("moved to %s, %s, %s" % [_num(_x.value), _num(_y.value), _num(_z.value)])
+		shell.bar.say("moved to %s, %s, %s" % [AxisBox.said(_x.value), AxisBox.said(_y.value),
+			AxisBox.said(_z.value)])
 	else:
 		shell.bar.say("no room there")
 	_shown_for = ""
@@ -503,10 +607,6 @@ func _pin_note(text: String) -> void:
 	if bool(pin_note.call(_brick_id, text)):
 		_note.text = ""
 		shell.bar.say("note pinned to it")
-
-
-static func _num(value: float) -> String:
-	return String.num(snappedf(value, 0.01), 2)
 
 
 ## The swatches in sight, by colour code.
