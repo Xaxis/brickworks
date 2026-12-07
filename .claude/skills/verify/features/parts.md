@@ -3,7 +3,7 @@
 Finding one of 28,000 parts by the words a builder would type, and getting its
 geometry in front of them.
 
-<!-- covers: lib:part search, ui:parts bin, ui:parts browser, cli:partsdock probe, cli:dockfill probe, ui:palette, lib:mesh fetch, cli:fetchparts browser flow, ui:recent and favourite parts, ui:techniques in the bin, ui:new parts in the bin, cli:binrow probe, ui:rare colours in the bin, cli:rarity probe, ui:find a part from a photo, cli:dialog look probe, cli:picker folder probe, ui:the app's dialogs and menus, ui:where a chooser opens, cli:contrast probe, ui:buttons seen and read, lib:the web's catalogue as columns -->
+<!-- covers: lib:part search, ui:parts bin, ui:parts browser, cli:partsdock probe, cli:dockfill probe, ui:colour picker, cli:allcolours probe, ui:palette, lib:mesh fetch, cli:fetchparts browser flow, ui:recent and favourite parts, ui:techniques in the bin, ui:new parts in the bin, cli:binrow probe, ui:rare colours in the bin, cli:rarity probe, ui:find a part from a photo, cli:dialog look probe, cli:picker folder probe, ui:the app's dialogs and menus, ui:where a chooser opens, cli:contrast probe, ui:buttons seen and read, lib:the web's catalogue as columns -->
 
 ## Sub-features
 
@@ -19,8 +19,9 @@ geometry in front of them.
   use; the kinds in a strip, the everyday first, More for every one; a
   virtualised grid (a screenful of pooled `PartsDock.Cell`s over 28,000
   parts) or a list; prints and stickered versions folded under their part,
-  the count at its corner (`toggle_versions`); the colour for new parts a
-  swatch in the header (`colours_wanted` for the inspector's grid). Styled
+  the count at its corner (`toggle_versions`); every colour from its foot's
+  "All N colours" (`colours_wanted(from)`: the colour picker below, a
+  phone's Colour sheet). Styled
   by roles alone (Dock, DockHeader, Field, Chip, CardButton, ListRow,
   CountBadge...): themecore's theme once it lands, a stand-in from the same
   tokens until then. Its commands for the registry: `PartsDock.COMMANDS`,
@@ -69,6 +70,25 @@ geometry in front of them.
   choice, a set built from, Like this's list work through it); Make a part,
   Print on a part and Put a sticker on are More's. Pictured by
   `bench/results/phoneparts-2026-12-07/shots.mjs` from a local export.
+- `colour picker` (`Main._open_colours`, `BwPopover.open_at(..., headed)`,
+  `PartsBin.fresh_palette`/`_add_part_colours`; allcolours 2026-12-07): every
+  desktop way to every colour opens one picker: the parts' "All N colours"
+  ("parts_all_colours", hung from it), the inspector's "All colours"
+  ("inspect_all_colours"), and the colours' command `find_colour` (Shift+C,
+  Help's row, the held right button's ring), from the parts' link when nothing
+  is selected. A BwPopover titled Colour with its × holding the bin's colour
+  section lent (its fold head left out): "Only parts made in it", the search
+  "Name or number" (the keys in it), All N, and a scrolling grid, the part in
+  hand's (or the selected part's) own colours first, most sets first, each
+  with "N sets" under it ("PartColours"), then Solid, Transparent and the
+  rest; the colour in use lit. A swatch clicked, or Enter in the search,
+  takes it (the colour for new parts, or the selection painted) and puts it
+  away; Escape, the × and a click beside it too. `BwPopover._place` keeps
+  every popover wholly inside the window (under, above, or the roomier side
+  pushed in): anchored to the whole parts panel it had been put under the
+  window's foot. `allcolours probe` (`src/dev/allcolours_probe.gd`) presses
+  each way where it is drawn (the pointer moved there first) at 1440 x 900,
+  1280 x 720 and 1024 x 768, dark and light.
 - `a part made while the library is read` (`src/parts/part_library.gd`,
   `PartLibrary.begin_reading`, `bind`, `here`; libread 2026-11-28): every
   worker that reads the library reads a version of it, its own object
