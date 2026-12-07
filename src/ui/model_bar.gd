@@ -29,6 +29,11 @@ var finder: Button
 var _finder_key: PanelContainer
 var undo_button: Button
 var redo_button: Button
+## The chevron after Redo that opens the History (Full alone).
+var history_button: Button
+const HISTORY_WIDE := 18.0
+## The arrows' tooltips' second line.
+const HOLD_FOR_HISTORY := "Hold, or right-click, for the History"
 var share_button: Button
 ## The notices' bell (Notices), before Account.
 var bell: Button
@@ -320,6 +325,14 @@ func _build() -> void:
 	finder.resized.connect(_place_finder_key)
 	undo_button = _studio_button(row, "undo", "", "undo", &"IconButton", "undo")
 	redo_button = _studio_button(row, "redo", "", "redo", &"IconButton", "redo")
+	# The History hangs from them (HistoryTimeline): either held, or clicked
+	# with the right button, as a browser's Back and Forward open theirs, or
+	# this chevron beside them, as Word's Undo has its list's. Simple keeps
+	# the hold alone, no new control (set_simple).
+	history_button = _studio_button(row, "history", "", "chevron_down", &"IconButton", "history")
+	history_button.custom_minimum_size.x = HISTORY_WIDE
+	for held: Button in [undo_button, redo_button]:
+		HoldOpens.attach(held, func() -> void: command_wanted.emit("history"))
 
 	# This tab as Claude knows it, and whether a Claude chat is working in it
 	# (ClaudeTabView.badge): quiet, always there while Claude can reach it.
@@ -441,11 +454,15 @@ func _studio_button(row: Container, called: String, words: String, picture: Stri
 ## (Shell): [param tip] gives "Undo   Ctrl+Z" for "undo".
 func tell_tips(tip: Callable) -> void:
 	for pair: Array in [[finder, "palette"], [undo_button, "undo"], [redo_button, "redo"],
-			[share_button, "share"], [save_button, "save"]]:
+			[history_button, "history"], [share_button, "share"], [save_button, "save"]]:
 		var button: Button = pair[0]
 		if button != null:
 			button.tooltip_text = str(tip.call(str(pair[1])))
 			button.accessibility_name = button.tooltip_text
+	# The arrows' second act said where a person looks for it.
+	for button: Button in [undo_button, redo_button]:
+		if button != null:
+			button.tooltip_text += "\n" + HOLD_FOR_HISTORY
 	# The tab's dot, "Save (Ctrl+S)" with this keyboard's key.
 	if tabs != null:
 		var said: PackedStringArray = str(tip.call("save")).split("   ", false)
@@ -484,6 +501,16 @@ func _fit_studio_buttons() -> void:
 	finder.text = "" if narrow else str(finder.get_meta("words", "Search commands and parts"))
 	finder.custom_minimum_size.x = 0.0 if narrow else (FINDER_WIDE if Room.across() >= 1200.0 else 200.0)
 	share_button.text = "" if narrow else tr("Share")
+	_show_history_button()
+
+
+## The History's chevron after Redo: in Full, where the row has room for it.
+## Under 1200 across (where the tool bar drops its words) it folded Simple |
+## Full into "…" at 1100 (fit_check): there the arrows' hold and right click
+## open the History, as they do everywhere.
+func _show_history_button() -> void:
+	if history_button != null:
+		history_button.visible = not plain and not simple and Room.across() >= 1200.0
 
 
 ## Whether a command can be used now (Shell.can), for Undo and Redo greyed
@@ -497,7 +524,8 @@ func show_unsaved() -> void:
 	if tabs != null and store != null:
 		tabs.show_unsaved(store.has_unsaved_work())
 	if can_command.is_valid():
-		for pair: Array in [[undo_button, "undo"], [redo_button, "redo"], [save_button, "save"]]:
+		for pair: Array in [[undo_button, "undo"], [redo_button, "redo"], [history_button, "history"],
+				[save_button, "save"]]:
 			var button: Button = pair[0]
 			if button != null:
 				button.disabled = not bool(can_command.call(str(pair[1])))
@@ -896,6 +924,7 @@ func set_plain(yes: bool) -> void:
 	for part: Control in [menus, tabs, finder, undo_button, redo_button, share_button]:
 		if part != null:
 			part.visible = not yes
+	_show_history_button()
 	_show_switch()
 	more.visible = not yes and (menus_shown < _menu_buttons().size() or switch_folded)
 	if _claude_tab != null:
@@ -917,6 +946,8 @@ func set_simple(yes: bool) -> void:
 		_name.release_focus()
 	set_plain(yes and not framed)
 	show_controls(&"simple" if yes else &"full")
+	# Simple opens the History by holding its Undo alone: no new control.
+	_show_history_button()
 
 
 ## Which of Simple | Full the switch shows chosen.
@@ -993,6 +1024,7 @@ func controls_by_name() -> Dictionary:
 		out["studio_finder"] = finder
 		out["studio_undo"] = undo_button
 		out["studio_redo"] = redo_button
+		out["studio_history"] = history_button
 		out["studio_share"] = share_button
 	# Simple | Full by the names AppHeader.controls_switch gives them, written
 	# out: tools/insights_names.py keeps the names a body here writes, and
