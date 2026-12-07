@@ -897,15 +897,13 @@ function person(page, cdp, width, height, size, choosers) {
   // Parts searched for, and the first tile tapped: in hand.
   const take = async (query) => {
     if (!(await sheets()).includes("Parts")) await press("phone_parts");
-    // Like this, left on by its act, narrows every search after it: put
-    // off between acts as its act's own end (not counted).
-    // Like this is a shelf of the bin's, as All is: All tapped leaves it.
-    const told = await ask();
-    const about = (told?.targets || []).some((t) => /^(Like this|Fits)$/.test(t.text || "") && t.on)
-      || (told?.texts || []).some((t) => /then choose Like this|^Parts like /.test(t.text || ""));
-    const all = (told?.targets || []).find((t) => t.text === "All");
-    if (about && all) {
-      await untimed(() => tapBox(all.box));
+    // Like this (Replace…'s list), left on by its act, narrows every search
+    // after it: put off between acts as its act's own end (not counted). The
+    // parts browser gives it no chip (phoneparts), so the strip's All is
+    // tapped whatever is lit: All tapped leaves it, as it leaves Fits.
+    const all = await where("parts_place_all", 5);
+    if (all) {
+      await untimed(() => tap(all));
       await page.waitForTimeout(800);
     }
     const box = await where("part search", 20);
