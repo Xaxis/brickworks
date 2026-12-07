@@ -125,7 +125,7 @@ func _pins() -> void:
 	_check("...in the model's file", _store.to_text(_store.title).contains(PinnedComments.META)
 		and _store.to_text(_store.title).contains("Roof starts here"))
 	await _shot("comments_panel")
-	await _click(_centre(dialog.get_ok_button()))
+	await _click(_centre(dialog.close_button()))
 	await _frames(10)
 	_builder.clear_selection()
 	await _frames(20)
@@ -264,7 +264,7 @@ func _follow() -> void:
 	await _frames(10)
 	_check("Follow clicked: following her, the view turned to hers", _together.following == ANN
 		and Together._same_view(_camera.aim(), turned) and not Together._same_view(mine, turned))
-	await _click(_centre(dialog.get_ok_button()))
+	await _click(_centre(dialog.close_button()))
 	await _frames(30)
 	var banner: Button = _together.stop_button()
 	_check("...the view framed in her colour, her name and Stop over it", banner != null

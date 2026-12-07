@@ -105,7 +105,7 @@ async function stopFrames() {
 }
 
 await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
-ok(Boolean(await where("open", 400)), "the app came up, signed in");
+ok(Boolean(await where("app_home", 400)), "the app came up, signed in");
 await page.waitForTimeout(Number(args.load || 15000));
 
 let opened = null;

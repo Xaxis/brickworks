@@ -235,10 +235,11 @@ func _start_model() -> void:
 	else:
 		_shell.run("new")
 	await _frames(20)
-	var ask: ConfirmationDialog = bar.get("_confirm_new")
-	if ask != null and ask.visible:
+	# New's question (a BwDialog): Start new without saving, its danger answer.
+	var ask: BwDialog = bar.get("_confirm_new")
+	if ask != null:
 		await _shot("start_asks")
-		ask.get_ok_button().pressed.emit()
+		ask.extra_button().pressed.emit()
 		await _frames(10)
 	for _i: int in 600:
 		if _model_parts() == 0:
@@ -689,10 +690,10 @@ func _save_and_open() -> void:
 	_shell.run("new")
 	await _frames(20)
 	var bar: ModelBar = _main.get("_bar")
-	var ask: ConfirmationDialog = bar.get("_confirm_new")
-	if ask != null and ask.visible:
+	var ask: BwDialog = bar.get("_confirm_new")
+	if ask != null:
 		_check("a saved model starts a new one without asking", false)
-		ask.get_ok_button().pressed.emit()
+		ask.extra_button().pressed.emit()
 	for _i: int in 300:
 		if _model_parts() == 0:
 			break

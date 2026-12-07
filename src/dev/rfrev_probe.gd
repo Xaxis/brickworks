@@ -923,7 +923,7 @@ func _phase_b(name: String, left: Dictionary) -> void:
 		got["marks"], got["bound"], got["file"], got["offer"]])
 	var words: String = ""
 	if _offer() != null and _offer().showing():
-		words = str((_offer().get("_words") as Label).text)
+		words = _offer().words()
 		_offer().dismiss()
 	var ok: bool = await _bar_save()
 	await _frames(6)
@@ -933,7 +933,7 @@ func _phase_b(name: String, left: Dictionary) -> void:
 	got["refused"] = str(_store.refused)
 	got["asked_at_save"] = not ok and (_offer() != null and _offer().showing())
 	if _offer() != null and _offer().showing():
-		words += " | " + str((_offer().get("_words") as Label).text)
+		words += " | " + _offer().words()
 	got["words"] = (words + " | " + str(_store.refused)).strip_edges()
 	got["file_marks_after"] = _marked(after)
 	got["file_kept"] = after == file_before

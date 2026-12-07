@@ -149,16 +149,17 @@ func _photo() -> void:
 		return
 	button.pressed.emit()
 	await _frames(10)
-	var told: Window = bin.get("_telling")
+	# The app's own question now (BwDialog): drawn by the theme, not the
+	# engine's window look this probe checks.
+	var told: BwDialog = bin.get("_telling")
 	if not _check("pressing it asks first", told != null and told.visible):
 		return
-	await _in_the_look(told, "the photo search's question")
 	await _shot("03_photo_question")
 	# The chosen picture goes nowhere: Brickognize is a third party.
 	var picker: Node = bin.get("_picker")
 	for link: Dictionary in picker.get_signal_connection_list("picked"):
 		picker.disconnect("picked", link["callable"])
-	(told as AcceptDialog).get_ok_button().pressed.emit()
+	told.primary_button().pressed.emit()
 	await _frames(10)
 	var chooser: FileDialog = picker.get("_dialog")
 	if not _check("Choose a photo opens the chooser", chooser != null and chooser.visible):
@@ -189,11 +190,11 @@ func _together() -> void:
 	print("\n  File, Build together…")
 	_main.call("open_together")
 	await _frames(10)
-	var dialog: Window = _main.get("_together_dialog")
-	if _check("it opens", dialog != null and dialog.visible):
-		await _in_the_look(dialog, "Build together")
+	# A BwDialog now: its look is the theme's, which app_theme_probe checks.
+	var dialog: DialogContent = _main.get("_together_dialog")
+	if _check("it opens", dialog != null and dialog.is_up()):
 		await _shot("06_together")
-		dialog.hide()
+		dialog.close()
 	await _frames(5)
 
 
@@ -201,48 +202,53 @@ func _versions() -> void:
 	print("\n  File, Versions…")
 	_check("Versions can be pressed", _shell.run("versions"))
 	await _frames(10)
-	var dialog: Window = _shell.versions
-	if _check("it opens", dialog != null and dialog.visible):
-		await _in_the_look(dialog, "Versions")
+	var dialog: DialogContent = _shell.versions
+	if _check("it opens", dialog != null and dialog.is_up()):
 		await _shot("07_versions")
-		dialog.hide()
+		dialog.close()
 	await _frames(5)
 
 
 ## File, Open, Rename or delete saved models…, and Delete's question.
 func _saved_models() -> void:
 	print("\n  File, Open, Rename or delete saved models…")
-	var dialog: AcceptDialog = _main.get("_saved_models")
-	dialog.call("open")
+	# BwDialogs: their look is the theme's, which app_theme_probe checks.
+	var saved: Node = _main.get("_saved_models")
+	saved.call("open")
 	await _frames(10)
-	if not _check("it opens", dialog.visible):
+	if not _check("it opens", bool(saved.call("is_open"))):
 		return
-	await _in_the_look(dialog, "Saved models")
 	await _shot("08_saved_models")
-	var question: ConfirmationDialog = dialog.get("_confirm_delete")
-	question.dialog_text = "Delete “Probe”? It goes from this computer."
-	question.popup_centered()
-	await _in_the_look(question, "Saved models' Delete question")
-	await _shot("09_saved_models_delete")
-	question.hide()
-	var rename: ConfirmationDialog = dialog.get("_rename")
-	rename.popup_centered()
-	await _in_the_look(rename, "Saved models' Rename")
-	rename.hide()
-	dialog.hide()
-	await _frames(5)
+	saved.call("_ask_delete", "Probe")
+	await _frames(10)
+	var question: BwDialog = saved.get("_confirm_delete")
+	if _check("its Delete question, Delete in the danger role", question != null
+			and question.primary_button().theme_type_variation == &"DangerButton"):
+		await _shot("09_saved_models_delete")
+		question.close(BwDialog.Result.DISMISSED)
+	await _frames(10)
+	saved.call("_ask_rename", "Probe")
+	await _frames(10)
+	var rename: NameQuestion = saved.get("_rename")
+	if _check("its Rename asks the one name question", rename != null and rename.dialog != null):
+		rename.dialog.close(BwDialog.Result.DISMISSED)
+	await _frames(10)
+	var list: BwDialog = BwDialog.newest()
+	if list != null:
+		list.close(BwDialog.Result.DISMISSED)
+	await _frames(10)
 
 
 func _about() -> void:
 	print("\n  Help, About Brickworks")
 	_check("About can be pressed", _shell.run("about"))
 	await _frames(10)
-	var dialog: Window = _shell.get("_about")
-	if _check("it opens", dialog != null and dialog.visible):
-		await _in_the_look(dialog, "About")
+	var dialog: BwDialog = _shell.get("_about")
+	if _check("it opens", dialog != null and dialog.is_inside_tree()):
+		await _frames(10)
 		await _shot("10_about")
-		dialog.hide()
-	await _frames(5)
+		dialog.close(BwDialog.Result.DISMISSED)
+	await _frames(10)
 
 
 ## File, Clear the baseplate…: its question, answered No.
@@ -250,13 +256,13 @@ func _clear() -> void:
 	print("\n  File, Clear the baseplate…")
 	_check("Clear can be pressed", _shell.run("clear"))
 	await _frames(10)
-	var dialog: Window = _shown_dialog()
-	if _check("it asks first (%s)" % (dialog.title if dialog != null else "nothing"),
-			dialog != null):
-		await _in_the_look(dialog, "Clear's question")
+	# A BwDialog: Clear it in the danger role, never blue.
+	var dialog: BwDialog = BwDialog.newest()
+	if _check("it asks first (%s), Clear it in the danger role" % (dialog.title if dialog != null else "nothing"),
+			dialog != null and dialog.primary_button().theme_type_variation == &"DangerButton"):
 		await _shot("11_clear")
-		dialog.hide()
-	await _frames(5)
+		dialog.close(BwDialog.Result.DISMISSED)
+	await _frames(10)
 
 
 ## The other choosers: Open a model from a file, Brickify's, the
@@ -331,31 +337,36 @@ func _asked() -> void:
 	print("\n  the questions commands ask")
 	_check("Export, 3D model can be pressed", _shell.run("export_3d"))
 	await _frames(10)
-	var model_3d: Window = (_main.get("_exports") as Node).get("_model_3d")
+	# A BwDialog: its look is the theme's, which app_theme_probe checks.
+	var model_3d: BwDialog = (_main.get("_exports") as Node).get("_model_3d")
 	if _check("it asks how", model_3d != null and model_3d.visible):
-		await _in_the_look(model_3d, "the 3D export's question")
+		await _frames(10)
 		await _shot("17_export_3d")
-		model_3d.hide()
+		model_3d.close(BwDialog.Result.DISMISSED)
+		await _frames(5)
 	_check("Baseplate, other size can be pressed", _shell.run("floor_custom"))
 	await _frames(10)
-	var floor_size: Window = _shell.get("_floor_size")
-	if _check("it asks how big", floor_size != null and floor_size.visible):
-		await _in_the_look(floor_size, "the baseplate's size")
-		floor_size.hide()
+	var floor_size: BwDialog = _shell.get("_floor_size")
+	if _check("it asks how big", floor_size != null and floor_size.is_inside_tree()):
+		await _frames(10)
+		floor_size.close(BwDialog.Result.DISMISSED)
+		await _frames(5)
 	var verbs: Node = _main.get("_verbs")
 	verbs.call("_ask_name", "rename", "Rename the sub-assembly", "Rename",
 		"What is it called? Every copy of it is renamed.", "Probe")
 	await _frames(10)
-	var naming: Window = verbs.get("_naming")
+	var naming: BwDialog = verbs.get("_naming")
 	if _check("a sub-assembly's name is asked", naming != null and naming.visible):
-		await _in_the_look(naming, "a sub-assembly's name")
-		naming.hide()
+		await _frames(10)
+		naming.close(BwDialog.Result.DISMISSED)
+		await _frames(5)
 	_shell.sections.call("_open_dialog", {"name": "Probe section", "parts": 0})
 	await _frames(10)
-	var report: Window = _shell.sections.get("_dialog")
+	var report: BwDialog = _shell.sections.get("_dialog")
 	if _check("a section's report opens", report != null and report.visible):
-		await _in_the_look(report, "a section's report")
-		report.hide()
+		await _frames(10)
+		report.close(BwDialog.Result.DISMISSED)
+		await _frames(5)
 	await _frames(5)
 
 

@@ -676,6 +676,95 @@ static func rounds(entries: Array, zoned: bool = true) -> Dictionary:
 	return held
 
 
+## Whether a part keyed in [param picked] turns in a round of a part that is
+## not, among [param entries] ([method rounds]' own): exactly when [method
+## rounds] of them would hold such a pair with a zone, the joint a swing of
+## the picked parts turns on (Builder._joint_of), and nothing worked out
+## past the first one found. The Hinge on the selection's bar asks it at
+## every selection; [method rounds] of a part and the parts round it read
+## every pair of the neighbours as well, 7 to 12 ms of a click on 10030-1
+## (perfselect). The same rows, buckets and fits as [method rounds], each
+## shaft asked only of the bores on the other side of the selection's edge;
+## a knuckle's pair has no zone, so none is looked for.
+static func joined_across(entries: Array, picked: Dictionary) -> bool:
+	var shafts: Array = []    ## [key, start, way, length, radius, family]
+	var bores: Array = []
+	var by_key: Dictionary = {}   ## key -> its bores
+	var shafts_of: Dictionary = {}   ## key -> its shafts
+	for entry: Array in entries:
+		var part: Lbm.PartMesh = entry[2]
+		if part == null:
+			continue
+		var at: Transform3D = entry[1]
+		for connector: Lbm.Connector in part.connectors:
+			if not ROUND_FAMILY.has(connector.kind):
+				continue
+			var start: Vector3 = at * connector.position
+			var end: Vector3 = at * (connector.position + connector.axis * connector.length)
+			var way: Vector3 = end - start
+			var length: float = way.length()
+			if length < 0.001:
+				continue
+			var row: Array = [entry[0], start, way / length, length, connector.radius,
+				ROUND_FAMILY[connector.kind]]
+			if connector.kind == "shaft" or connector.kind == "finger":
+				shafts.append(row)
+				if not shafts_of.has(entry[0]):
+					shafts_of[entry[0]] = []
+				(shafts_of[entry[0]] as Array).append(row)
+			else:
+				bores.append(row)
+				if not by_key.has(entry[0]):
+					by_key[entry[0]] = []
+				(by_key[entry[0]] as Array).append(row)
+	# [method rounds]' buckets, each side of the edge apart.
+	var near: Dictionary = {}   ## "side family size" -> {bucket -> bore indices}
+	for n: int in bores.size():
+		var size: String = "%s %s %d" % [picked.has(bores[n][0]), bores[n][5], floori(float(bores[n][4]))]
+		if not near.has(size):
+			near[size] = {}
+		var sized: Dictionary = near[size]
+		for box: Vector3i in _buckets_along(bores[n]):
+			if not sized.has(box):
+				sized[box] = []
+			(sized[box] as Array).append(n)
+	for shaft: Array in shafts:
+		var across: bool = not picked.has(shaft[0])
+		var tried: Dictionary = {}
+		var sizes: Array = []
+		for step: int in range(-ceili(ROUND_FIT), ceili(ROUND_FIT) + 1):
+			var sized: Variant = near.get("%s %s %d" % [across, shaft[5], floori(float(shaft[4])) + step])
+			if sized != null:
+				sizes.append(sized)
+		if sizes.is_empty():
+			continue
+		for box: Vector3i in _buckets_along(shaft):
+			for sized: Dictionary in sizes:
+				for n: int in sized.get(box, []):
+					if tried.has(n):
+						continue
+					tried[n] = true
+					var bore: Array = bores[n]
+					if bore[0] == shaft[0] or not _fits(shaft, bore):
+						continue
+					for pair: Array in [[shaft[0], bore[0]], [bore[0], shaft[0]]]:
+						if not _zones_of(by_key.get(pair[0], []), shafts_of.get(pair[0], []),
+								shafts_of.get(pair[1], []), bore).is_empty():
+							return true
+	return false
+
+
+## Whether [param part] has a round of any kind ([constant ROUND_FAMILY]): a
+## part with none is in no joint [method rounds] finds.
+static func has_round(part: Lbm.PartMesh) -> bool:
+	if part == null:
+		return false
+	for connector: Lbm.Connector in part.connectors:
+		if ROUND_FAMILY.has(connector.kind):
+			return true
+	return false
+
+
 ## A hinge's knuckles turn on one line: the older hinge plates (4275b with
 ## three fingers, 4276b with two) draw each finger's end as a round, and a
 ## finger of one lies between two of the other, along one line at one size.

@@ -59,7 +59,6 @@ var _tilt: SpinBox
 var _roll: SpinBox
 var _step_row: HBoxContainer
 var _step_head: HBoxContainer
-var _step_tries: int = 0
 var _step: Label
 var _step_of: Label
 var _note: LineEdit
@@ -189,6 +188,8 @@ func _ready() -> void:
 
 	shell.builder.selection_changed.connect(func(_count: int) -> void: refresh())
 	shell.world.rebuilt.connect(func(_b: int, _batches: int, _t: int) -> void: refresh())
+	if shell.inspector != null:
+		shell.inspector.steps_planned.connect(_on_steps_planned)
 	visibility_changed.connect(refresh)
 	if fit_tall:
 		size_flags_vertical = Control.SIZE_FILL
@@ -313,17 +314,18 @@ func _show_step(brick_id: int) -> void:
 		_step_of.text = tr("of %d") % int(numbers[1])
 	_step_row.visible = known
 	_step_head.visible = known
-	# The steps are planned the first time they are asked for, and said the
-	# time after: asked again shortly, a few times at most.
-	# Only the step asked again: the whole card made again under a press took
-	# its swatch away before the release, and the click painted nothing.
-	if brick_id != 0 and not known and _step_tries < 3:
-		_step_tries += 1
-		get_tree().create_timer(0.5).timeout.connect(func() -> void:
-			if brick_id == _brick_id and is_visible_in_tree():
-				_show_step(brick_id))
-	elif known:
-		_step_tries = 0
+
+
+## The steps are planned the first time they are asked for, a light slice a
+## frame, and said once planned (Inspector.steps_planned): only the step asked
+## again, as the whole card made again under a press took its swatch away
+## before the release, and the click painted nothing. Asked again three times
+## half a second apart, the step of the first part clicked after a model
+## opened never came where the plan took longer (6685-1 on a loaded box,
+## clickfast).
+func _on_steps_planned() -> void:
+	if _brick_id != 0 and is_visible_in_tree():
+		_show_step(_brick_id)
 
 
 ## The colour by name, and a row of swatches of the colours the part was

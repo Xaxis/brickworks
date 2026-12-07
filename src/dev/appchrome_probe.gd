@@ -104,6 +104,18 @@ func _studio(layout: String, told: Dictionary) -> void:
 		playback.call("stop")
 	await _settle()
 	told["studio"] = await _header(main, layout, "studio")
+	if AppHeader.web_layout and main.get("_phone") == null:
+		# Under the studio's frame in a browser (12-06) no Menu beside Account:
+		# the app's own rows are at the end of Help, Find a command and Account
+		# being the bar's own (Back to brickworks.diy is a real browser's only).
+		var help: PopupMenu = (main.get("_shell") as Shell).menu_popup("Help")
+		var rows: Array = []
+		if help != null:
+			for index: int in help.item_count:
+				rows.append(help.get_item_text(index))
+		_ok(not (main.get("_bar") as ModelBar).mark.is_visible_in_tree() and rows.has("About Brickworks")
+			and rows.has("Send feedback…") and not rows.has("Account…") and not rows.has("Find a command…"),
+			"%s: no Menu beside Account under the frame, the app's rows in Help (%s)" % [layout, ", ".join(rows)])
 	# Account's count, which comes seconds in for someone signed in, moves
 	# nothing in the header: it sits over Account's corner, as the site's
 	# does. In Account's words it widened Account and moved Menu from under
@@ -234,15 +246,12 @@ func _viewer(layout: String, text: String, told: Dictionary) -> void:
 			popup.item_count])
 		popup.hide()
 	if AppHeader.web_layout:
-		# Under the studio's frame (12-06) no Menu beside Account on a wide
-		# window: the app's own rows are Help's, the menus on the bar.
-		var help: PopupMenu = (main.get("_shell") as Shell).menu_popup("Help")
-		var rows: Array = []
-		if help != null:
-			for index: int in help.item_count:
-				rows.append(help.get_item_text(index))
-		_ok(not bar.mark.is_visible_in_tree() and rows.has("About Brickworks") and rows.has("Back to brickworks.diy"),
-			"%s: no Menu beside Account under the frame, the app's rows in Help (%s)" % [layout, ", ".join(rows)])
+		await _click(bar.mark)
+		await _frames(6)
+		_ok(popup.visible and popup.item_count > 5, "%s: Menu opens the app's menu (%d rows)" % [layout,
+			popup.item_count])
+		popup.hide()
+		await _frames(4)
 	Outside.opened.clear()
 	await _click(bar.controls_by_name()["account"])
 	await _frames(6)
@@ -364,10 +373,10 @@ func _same(layout: String, told: Dictionary) -> void:
 				"Menu" if AppHeader.web_layout else "no menu but the mark"])
 			continue
 		# The studio's own modes in a browser have no Menu beside Account (its
-		# rows are Help's, the menus on the bar: 12-06); the viewer, Build it and
-		# the page laid out by hand keep it, having no menus.
+		# rows are Help's, the menus on the bar: 12-06), the page laid out by
+		# hand and back from it included; the viewer and Build it, plain, keep it.
 		var want: Array = base["right"]
-		if AppHeader.web_layout and mode in ["studio", "closed", "pages_closed"]:
+		if AppHeader.web_layout and mode in ["studio", "pages", "pages_closed"]:
 			want = want.filter(func(name: String) -> bool: return name != "app_menu")
 		_ok(one["right"] == want, "%s: %s has %s at the right, as the viewer does but its Menu" % [layout, mode,
 			" and ".join(one["right"])])

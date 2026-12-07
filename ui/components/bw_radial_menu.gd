@@ -219,6 +219,21 @@ func is_open() -> bool:
 	return phase == Phase.OPEN or phase == Phase.ARMED
 
 
+## Its items while it is drawn, by "ring_" and the item's id, each where it is
+## drawn (its screen reader's node): what a browser check taps. A finger held
+## on a part opens the ring, More on it the part's whole sheet; drawn, not
+## made of buttons, the ring was never told the page, and the phone and
+## tablet checks found no actions at all (rel-m385).
+func controls_by_name() -> Dictionary:
+	var out: Dictionary = {}
+	if phase != Phase.OPEN:
+		return out
+	for n: int in mini(_nodes.size(), _items.size()):
+		if is_instance_valid(_nodes[n]):
+			out["ring_" + (_items[n] as Item).id] = _nodes[n]
+	return out
+
+
 ## Whether the ring is drawn now.
 func is_shown() -> bool:
 	return _shown and phase == Phase.OPEN

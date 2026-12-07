@@ -165,8 +165,8 @@ func _dialog() -> void:
 		_check("Page setup… opens", false)
 		return
 	await _frames(6)
-	var dialog: Window = _shell.get("_page_setup_dialog")
-	if not _check("Page setup… opens", dialog != null and dialog.visible):
+	var dialog: PageSetupDialog = _shell.get("_page_setup_dialog")
+	if not _check("Page setup… opens", dialog != null and dialog.showing()):
 		return
 	var tabs: TabContainer = dialog.get("_tabs")
 	tabs.current_tab = 2
@@ -176,27 +176,28 @@ func _dialog() -> void:
 			if spin is SpinBox else "none"), spin is SpinBox and (spin as SpinBox).is_visible_in_tree()
 			and (spin as SpinBox).min_value == 1 and (spin as SpinBox).max_value == 72
 			and int((spin as SpinBox).value) == 3):
-		dialog.hide()
+		dialog.close()
 		return
-	var window := Rect2i(Vector2i.ZERO, root.size)
-	var box := Rect2i(dialog.position, dialog.size)
+	# Its face, the BwDialog's panel, in the window's coordinates.
+	var window := Rect2(Vector2.ZERO, Vector2(root.size))
+	var box: Rect2 = dialog.face().get_global_rect()
 	var out: Array = []
-	for node: Node in dialog.find_children("*", "Control", true, false):
+	for node: Node in dialog.face().find_children("*", "Control", true, false):
 		var control: Control = node
 		if not control.is_visible_in_tree() or control is Container or control.size.x <= 0.0:
 			continue
-		if not Rect2(Vector2.ZERO, Vector2(dialog.size)).grow(0.5).encloses(Rect2(control.get_global_rect())):
+		if not box.grow(0.5).encloses(Rect2(control.get_global_rect())):
 			out.append("%s %s" % [control.get_class(), str(control.get_global_rect())])
 	_check("...the dialog %s inside the window, every control of the Steps tab inside it (%s)"
 		% [str(box), str(out.slice(0, 3)) if not out.is_empty() else "all"],
-		window.encloses(box) and out.is_empty())
+		window.grow(0.5).encloses(box) and out.is_empty())
 	var history: int = _history()
 	(spin as SpinBox).value = 24
 	await _frames(3)
 	await _shot("page_setup_outline_width")
 	_check("24 typed: the page's width %d, one undo (%d)" % [_width(), _history() - history],
 		_width() == 24 and _history() == history + 1)
-	dialog.hide()
+	dialog.close()
 	_builder.undo()
 	await _frames(2)
 	_check("...undone: %d again" % _width(), _width() == 3)

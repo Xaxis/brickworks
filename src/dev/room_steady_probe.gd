@@ -14,6 +14,8 @@
 ## that took the room.
 extends SceneTree
 
+const NameAnswer := preload("res://src/dev/name_answer.gd")
+
 var _failures: int = 0
 var _main: Node
 var _world: BrickWorld
@@ -89,9 +91,8 @@ func _run() -> void:
 	await _frames(3)
 	_select_only([_world.bricks()[1].id, _world.bricks()[2].id])
 	await _key(KEY_G, true)
-	_verbs._name_field.text = "Wing"
-	_verbs._naming.hide()
-	_verbs._naming.confirmed.emit()
+	var said: String = await NameAnswer.answer(_verbs, "Wing")
+	_check("Ctrl-G's question takes Wing (%s)" % said, said.is_empty())
 	await _frames(3)
 	_select_only(Array(_tree.ids_under("Wing#1")))
 	await _key(KEY_D, true)

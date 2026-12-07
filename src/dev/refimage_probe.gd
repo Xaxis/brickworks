@@ -208,7 +208,7 @@ func _add(file: String) -> void:
 		% _reference.width, _reference.on == "floor" and _reference.width >= 320.0
 		and absf(_reference.centre.y - ReferenceImage.ABOVE_FLOOR) < 0.01)
 	_check("...picked out, its corners showing, and its settings open",
-		_reference.selected and (_fields["reference_dialog"] as Window).visible)
+		_reference.selected and (_fields["reference_dialog"] as Control).is_visible_in_tree())
 	_check("...its shape the picture's (%.3f)" % (_reference.height() / _reference.width),
 		absf(_reference.height() / _reference.width - 0.75) < 0.002)
 	_check("...kept in the model for its next save", not _store.reference.is_empty())
@@ -369,11 +369,12 @@ func _corners() -> void:
 
 ## A corner of [param points] in sight that the settings are not over, or -1.
 func _free_corner(points: Array[Vector3]) -> int:
-	var settings: Window = _fields["reference_dialog"]
-	var covered := Rect2(Vector2(settings.position), Vector2(settings.size)).grow(12.0)
+	# The settings are a card in the app's own window: its rect is the window's.
+	var settings: Control = _fields["reference_dialog"]
+	var covered := settings.get_global_rect().grow(12.0)
 	for n: int in [3, 0, 2, 1]:
 		var at: Vector2 = _camera.screen_of(points[n])
-		if not (settings.visible and covered.has_point(at)) and _camera.seen_rect().has_point(at):
+		if not (settings.is_visible_in_tree() and covered.has_point(at)) and _camera.seen_rect().has_point(at):
 			return n
 	return -1
 
@@ -383,14 +384,13 @@ func _free_corner(points: Array[Vector3]) -> int:
 
 func _undo() -> void:
 	print("  -- every change one step of Undo, and Redo")
-	var settings: Window = _fields["reference_dialog"]
+	var settings: Control = _fields["reference_dialog"]
 	var fade: HSlider = _fields["reference_fade"]
-	_check("picked out, its settings open", _reference.selected and settings.visible)
+	_check("picked out, its settings open", _reference.selected and settings.is_visible_in_tree())
 	# The slider dragged as a hand drags it, with a pause longer than the
 	# time that joins changes typed one after another.
 	var drag_fade: Callable = func() -> void:
-		var rect := Rect2(Vector2(settings.position) + fade.get_global_rect().position,
-			fade.get_global_rect().size)
+		var rect := fade.get_global_rect()
 		var from := Vector2(rect.position.x + rect.size.x * fade.value / 100.0, rect.get_center().y)
 		var to := Vector2(rect.position.x + rect.size.x * 0.85, from.y)
 		await _move(from)
@@ -438,7 +438,7 @@ func _undo() -> void:
 		var button: Button = _button_in(settings, "Choose another…")
 		if button == null:
 			return
-		await _click(Vector2(settings.position) + button.get_global_rect().get_center())
+		await _click(button.get_global_rect().get_center())
 		var chooser: FileDialog = (_reference.controls_by_name()["reference_files"] as PictureFile).get("_dialog")
 		if chooser == null or not chooser.visible:
 			return
@@ -451,7 +451,7 @@ func _undo() -> void:
 		var button: Button = _button_in(settings, "Remove")
 		if button == null:
 			return
-		await _click(Vector2(settings.position) + button.get_global_rect().get_center())
+		await _click(button.get_global_rect().get_center())
 		await _frames(3)
 	await _one_step("taken away", take_away,
 		func() -> String: return _reference.picture_name if _reference.has_picture() else "none")
@@ -495,10 +495,8 @@ func _state() -> String:
 
 
 ## The button saying [param words] in [param window], its own buttons too.
-func _button_in(window: Window, words: String) -> Button:
-	var buttons: Array = window.find_children("*", "Button", true, false)
-	if window is AcceptDialog:
-		buttons.append_array((window as AcceptDialog).get_ok_button().get_parent().get_children(true))
+func _button_in(holder: Node, words: String) -> Button:
+	var buttons: Array = holder.find_children("*", "Button", true, false)
 	for each: Variant in buttons:
 		if each is Button and (each as Button).text == words and (each as Button).is_visible_in_tree():
 			return each
@@ -610,7 +608,7 @@ func _absent() -> void:
 	plane.select(0)
 	plane.item_selected.emit(0)
 	await _type_into(_fields["reference_opacity"], "100")
-	(_fields["reference_dialog"] as Window).hide()
+	_reference.close_settings()
 	_camera.set_view("default")
 	_camera.frame(_picture_box())
 	await _settle()
@@ -682,17 +680,18 @@ func _unsaved(file: String) -> void:
 	_reference.open()
 	await _frames(3)
 	await _type_into(_fields["reference_opacity"], "70")
-	(_fields["reference_dialog"] as Window).hide()
+	_reference.close_settings()
 	_check("its opacity alone changed (%.0f%%, the parts as saved): unsaved work (%s)" % [
 		_reference.opacity * 100.0, _store.has_unsaved_work()], _store.has_unsaved_work()
 		and is_equal_approx(_reference.opacity, 0.7))
 	var bar: ModelBar = _main.get("_bar")
-	var confirm: ConfirmationDialog = bar.get("_confirm_new")
 	await bar.ask_for_new()
 	await _frames(3)
-	_check("...so File › New asks first (%s)" % confirm.visible, confirm.visible)
+	var confirm: BwDialog = bar.get("_confirm_new")
+	_check("...so File › New asks first (%s)" % (confirm != null), confirm != null)
 	await _shot("new_asks")
-	confirm.hide()
+	if confirm != null:
+		confirm.close(BwDialog.Result.DISMISSED)
 	await _frames(2)
 	_check("...and nothing was begun (%d part, the picture there)" % _model_bricks().size(),
 		_model_bricks().size() == 1 and _reference.has_picture())
@@ -794,8 +793,7 @@ func _model_bricks() -> Array:
 ## into it, what is there selected, each key, then Enter.
 func _type_into(field: SpinBox, words: String) -> void:
 	var line: LineEdit = field.get_line_edit()
-	var settings: Window = _fields["reference_dialog"]
-	await _click(Vector2(settings.position) + line.get_global_rect().get_center())
+	await _click(line.get_global_rect().get_center())
 	line.select_all()
 	await _frames(2)
 	for character: String in words:

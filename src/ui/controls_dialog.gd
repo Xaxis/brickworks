@@ -150,10 +150,18 @@ func _build() -> void:
 	_settings_face.theme_type_variation = &"DialogColumn"
 	_settings_face.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(_settings_face)
+	# The list scrolls where the window is shorter than it: six rows at a
+	# finger's height and 150% stood taller than a phone held sideways, and
+	# held the whole dialog taller than the window, Done above its top.
+	_nav_scroll = ScrollContainer.new()
+	_nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_nav_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_settings_face.add_child(_nav_scroll)
 	_nav = VBoxContainer.new()
 	_nav.theme_type_variation = &"FieldColumn"
 	_nav.custom_minimum_size.x = NAV_WIDE
-	_settings_face.add_child(_nav)
+	_nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_nav_scroll.add_child(_nav)
 	_pages = VBoxContainer.new()
 	_pages.theme_type_variation = &"DialogColumn"
 	_pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -286,6 +294,7 @@ var _settings: ScrollContainer
 ## phone, the list alone and a section pushed over it).
 var _settings_face: BoxContainer
 var _nav: VBoxContainer
+var _nav_scroll: ScrollContainer
 var _pages: VBoxContainer
 var _page_back: Button
 ## Each section's page and its row in the list, by its id (SECTIONS).
@@ -327,7 +336,7 @@ func _lay_out_face() -> void:
 	var phone: bool = _on_phone()
 	_settings_face.vertical = phone
 	var pushed: bool = phone and not section_shown.is_empty()
-	_nav.visible = not phone or section_shown.is_empty()
+	_nav_scroll.visible = not phone or section_shown.is_empty()
 	_nav.custom_minimum_size.x = 0.0 if phone else NAV_WIDE
 	_pages.visible = not phone or pushed
 	_page_back.visible = pushed

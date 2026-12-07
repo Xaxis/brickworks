@@ -397,18 +397,19 @@ func _by_hand() -> void:
 	if button != null:
 		button.pressed.emit()
 		await _frames(10)
-		var told: Window = _bin.get("_telling")
+		# A BwDialog, drawn in the app's own window: walked with it.
+		var told: BwDialog = _bin.get("_telling")
 		if told != null and told.visible:
-			await _walk_window(told, "the photo search's question")
+			await _frames(5)
+			_walk_all("the photo search's question")
 			var picker: Node = _bin.get("_picker")
 			for link: Dictionary in picker.get_signal_connection_list("picked"):
 				picker.disconnect("picked", link["callable"])
-			(told as AcceptDialog).get_ok_button().pressed.emit()
+			told.primary_button().pressed.emit()
 			await _frames(10)
 			var chooser: FileDialog = picker.get("_dialog")
 			if chooser != null and chooser.visible:
 				await _walk_window(chooser, "the photo chooser")
-			told.hide()
 	var files: Node = PictureFile.new()
 	root.add_child(files)
 	files.call("ask")
@@ -419,17 +420,25 @@ func _by_hand() -> void:
 	files.queue_free()
 	await _frames(4)
 	# Saved models, and its questions.
-	var saved: AcceptDialog = _main.get("_saved_models")
+	# BwDialogs, drawn in the app's own window: walked with it.
+	var saved: Node = _main.get("_saved_models")
 	saved.call("open")
 	await _frames(10)
-	if saved.visible:
+	if bool(saved.call("is_open")):
 		_walk_all("saved models")
 		await _shot("saved_models")
-		for question_name: String in ["_confirm_delete", "_rename"]:
-			var question: Window = saved.get(question_name)
+		for asking: String in ["_ask_delete", "_ask_rename"]:
+			saved.call(asking, "Probe")
+			await _frames(10)
+			_walk_all("saved models' " + asking.trim_prefix("_ask_"))
+			await _shot("saved models' " + asking.trim_prefix("_ask_"))
+			var question: BwDialog = BwDialog.newest()
 			if question != null:
-				await _walk_window(question, "saved models' " + question_name.trim_prefix("_"))
-		saved.hide()
+				question.close(BwDialog.Result.DISMISSED)
+			await _frames(10)
+		if BwDialog.newest() != null:
+			BwDialog.newest().close(BwDialog.Result.DISMISSED)
+		await _frames(10)
 	# The other choosers: Open a model from a file, Brickify's, the
 	# collection's list.
 	var bar: Node = _main.get("_bar")
@@ -456,14 +465,22 @@ func _by_hand() -> void:
 	verbs.call("_ask_name", "rename", "Rename the sub-assembly", "Rename",
 		"What is it called? Every copy of it is renamed.", "Probe")
 	await _frames(10)
-	var naming: Window = verbs.get("_naming")
+	var naming: BwDialog = verbs.get("_naming")
 	if naming != null and naming.visible:
-		await _walk_window(naming, "a sub-assembly's name")
+		await _frames(5)
+		_walk_all("a sub-assembly's name")
+		naming.close(BwDialog.Result.DISMISSED)
+		await _frames(5)
 	_shell.sections.call("_open_dialog", {"name": "Probe section", "parts": 0})
 	await _frames(10)
-	var report: Window = _shell.sections.get("_dialog")
+	# A BwDialog, drawn in the app's own window: walked with it.
+	var report: BwDialog = _shell.sections.get("_dialog")
 	if report != null and report.visible:
-		await _walk_window(report, "a section's report")
+		await _frames(5)
+		_walk_all("a section's report")
+		await _shot("a section's report")
+		report.close(BwDialog.Result.DISMISSED)
+		await _frames(5)
 	# The menus: File's, and a part's.
 	var menus: Array = _shell.get("_menus")
 	var file_menu: MenuButton = menus[0]

@@ -291,6 +291,7 @@ for (const tab of TABS) {
 console.log("\na save in one tab, kept while the others write");
 const [house, kart, tree] = TABS;
 const savedKey = `${USER}/models/${house.name}.ldr`;
+// The tab's unsaved dot, the bar's Save (the lead, 12-06), published as "save".
 await house.page.mouse.click((await controlAt(house.page, "save")).x, (await controlAt(house.page, "save")).y);
 check(`"${house.name}" saved in its tab reaches the browser's storage`,
   await until(async () => Boolean((await stored(house.page, savedKey))[savedKey]), 120));
@@ -310,7 +311,9 @@ check(`the tree's tab opens "${house.name}" from the saved models`,
   await titleBecomes(tree.page, `${house.name} — Brickworks`, 60));
 check(`the house's tab deletes another part`, await deleteAPart(house.page));
 const after = (await state(house.page)).bricks;
-await house.page.mouse.click((await controlAt(house.page, "save")).x, (await controlAt(house.page, "save")).y);
+// And Ctrl+S, File › Save's key, on the canvas: both ways a person saves.
+await house.page.focus("canvas").catch(() => {});
+await house.page.keyboard.press("Control+s");
 // The page says when its writes are in the browser's storage.
 await wait(2000);
 await until(async () => (await house.page.evaluate(() => window.brickworksUnstored ? window.brickworksUnstored() : 0)) === 0, 180);

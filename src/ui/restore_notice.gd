@@ -61,14 +61,14 @@ func _ready() -> void:
 	_words.add_theme_font_size_override("font_size", 13)
 	_words.add_theme_color_override("font_color", Color(0.96, 0.93, 0.88))
 	row.add_child(_words)
-	_report_button = ReloadOffer.button("Report this", true)
+	_report_button = Look.strip_button("Report this", true)
 	_report_button.visible = false
 	_report_button.pressed.connect(func() -> void:
 		if _report.is_valid():
 			_report.call()
 		dismiss())
 	row.add_child(_report_button)
-	_close = ReloadOffer.button("Got it", false)
+	_close = Look.strip_button("Got it", false)
 	_close.pressed.connect(dismiss)
 	row.add_child(_close)
 

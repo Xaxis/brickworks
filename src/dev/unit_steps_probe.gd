@@ -1161,7 +1161,7 @@ func _select_only(ids: Array) -> void:
 ## as a person waits, 240 frames at most. Two frames were taken for enough,
 ## and on the merge of 11-09 one rename found no dialog after them.
 func _name_it(name: String) -> String:
-	var dialog: ConfirmationDialog = _verbs.get("_naming")
+	var dialog: BwDialog = _verbs.get("_naming")
 	for waited: int in 240:
 		dialog = _verbs.get("_naming")
 		if dialog != null and dialog.visible:
@@ -1173,8 +1173,7 @@ func _name_it(name: String) -> String:
 	if field == null or dialog == null or not dialog.visible:
 		return "no naming dialog"
 	field.text = name
-	dialog.hide()
-	dialog.confirmed.emit()
+	dialog.primary_button().pressed.emit()
 	_assemblies.leave_to("")
 	return "named %s" % name
 

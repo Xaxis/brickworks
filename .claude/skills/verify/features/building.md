@@ -2,7 +2,7 @@
 
 Pointing at a stud and getting a brick there, selecting several, taking it back.
 
-<!-- covers: scene:main, ui:place and remove, ui:box select, ui:selection outline, cli:selection outline in a browser, ui:the hover drawn at the device's pace, ui:selection edits, ui:undo and redo, ui:copy paste and duplicate, ui:patterns, ui:move and turn a selection, ui:select by colour part or connection, ui:hide and show only, ui:menus and toolbar, ui:the studio frame, ui:the model as a tab, ui:the selection's floating bar, ui:columns sized by a drag, cli:studioshell probe, ui:the app menu, cli:app menu probe, cli:app menu in a browser, cli:submenus probe, cli:submenus in a browser, ui:one header in every mode, cli:appchrome probe, ui:tooltips let clicks through, ui:tool modes, ui:properties panel, ui:properties under the bin, ui:status bar, ui:model size and weight, ui:accessibility, ui:snap and turn step, ui:lock parts, ui:stud grid, ui:tour, ui:remembered layout, ui:assistant on or off, cli:no AI in a browser, ui:interface languages, cli:languages probe, ui:replace part, ui:undo history, ui:mirror a selection, ui:place under a part and on side studs, ui:snap onto a joint, ui:ball joints by hand, ui:on by the joint it was picked up by, ui:a pose that holds its own weight, ui:swing on a hinge, ui:typed place and hinge, cli:off-grid probe, cli:placing probe, cli:placing in a browser, ui:hoses and chains by hand, cli:hoses and chains by hand in a browser, ui:bands and springs by hand, cli:springs probe, ui:sub-assemblies, ui:model tree, ui:sections, lib:sections suggested, cli:sections in a browser, ui:measure, ui:docked panels, ui:what the app is busy with, ui:floor, cli:floor in a browser, cli:build a real set by hand in a browser, ui:grab and move on a joint, lib:rigid bodies and joints, lib:moving a body on its joint, cli:grab in a browser, lib:moving a chain of joints, lib:closed loops of joints, lib:racks and their pinions, lib:worms hold their gears, lib:linear actuators, lib:a model that tips falls, lib:swinging on a free joint, lib:coasting when flung, lib:hoses follow a grab, cli:the builder's frames after a change, ui:gears put in mesh by hand, ui:train tracks end to end, ui:meet on hinges, ui:type a number while moving, cli:typed moves probe, ui:find a command, ui:one command registry, ui:right-click menus, cli:palette probe, cli:first build probe, cli:palette in a browser, ui:connect by a point, cli:connect probe, ui:handles on the selection, cli:handles probe, cli:set walk probe, ui:split and merge parts, cli:splitmerge probe, ui:a dragged part carries what rests on it, cli:carryrest probe, ui:measure and handles by finger, cli:fingertools probe, ui:more's first rows and adding to a selection by finger, cli:smalls2 probe, ui:a phone's chrome gives the model the screen, cli:phonechrome probe, cli:challengefit probe, ui:find and replace everywhere, cli:swapfind probe, cli:swapfind phone probe, ui:copies follow only where a person could, cli:followfix probe, cli:mirrorwarm probe, cli:wingplace probe, cli:room steady probe, ui:rare lots swapped for common ones, ui:a model rebuilt from what you own, cli:rareswap probe, cli:ownswap probe, cli:rsreview probe, cli:rsreview phone probe, ui:finish the surfaces, cli:finishpass probe, cli:fpfix probe, cli:fpjudge probe, cli:seatswap probe, cli:smalls9 probe, cli:grabselect probe, ui:edit at a step, cli:stepedit probe, cli:stepreview probe, cli:paste from another tab, cli:pastereview probe, cli:pastereview flow, cli:simgrab probe, cli:wide150 probe, cli:studio words probe, ui:simple's controls swapped in live, cli:simple_switch probe, ui:simple mode, cli:simplep1 probe, cli:simple2 probe, cli:simple3 probe, cli:simplereview3 probe, cli:simple4 probe, cli:simpletap probe, cli:steproom probe, cli:simplereview4 probe, cli:simplesides probe, cli:simplestart probe, cli:simplesave probe, cli:simplestart2 probe, cli:carreview probe, cli:simplestart3 probe, cli:carrev2 probe, cli:simplestart4 probe, cli:carfix probe, ui:every part and every colour in simple, cli:simplemore probe, ui:more like this and the stack in simple, cli:simplemore2 probe, cli:simplemore3 probe, cli:smrev probe, ui:start from a picture or a description in simple, cli:simplestart5 probe, cli:simplestart browser flow, cli:appwalk3 probe, cli:railfit probe, cli:simpleshort probe, cli:uprightfit probe, cli:langpat probe, cli:ipadtap probe, cli:framefit probe, cli:framefit tablet probe, cli:plurals probe, cli:phonewalk probe, cli:framesize probe, cli:framesize tablet probe, cli:phonewalk2 probe, ui:radial menu, cli:radial menu probe, scene:ui/components/bw_radial_menu, cli:simpleshell probe, ui:the selection card, ui:sound and touch, cli:feel_audio probe, cli:sound_settings probe, cli:sound and touch in a browser -->
+<!-- covers: scene:main, ui:place and remove, ui:box select, ui:selection outline, cli:selection outline in a browser, ui:the hover drawn at the device's pace, ui:selection edits, ui:undo and redo, ui:copy paste and duplicate, ui:patterns, ui:move and turn a selection, ui:select by colour part or connection, ui:hide and show only, ui:menus and toolbar, ui:the studio frame, ui:the model as a tab, ui:the selection's floating bar, ui:columns sized by a drag, cli:studioshell probe, cli:timelinemore probe, ui:the app menu, cli:app menu probe, cli:app menu in a browser, cli:submenus probe, cli:submenus in a browser, ui:one header in every mode, cli:appchrome probe, ui:tooltips let clicks through, ui:tool modes, ui:properties panel, ui:properties under the bin, ui:status bar, ui:model size and weight, ui:accessibility, ui:snap and turn step, ui:lock parts, ui:stud grid, ui:tour, ui:remembered layout, ui:assistant on or off, cli:no AI in a browser, ui:interface languages, cli:languages probe, ui:replace part, ui:undo history, ui:mirror a selection, ui:place under a part and on side studs, ui:snap onto a joint, ui:ball joints by hand, ui:on by the joint it was picked up by, ui:a pose that holds its own weight, ui:swing on a hinge, ui:typed place and hinge, cli:off-grid probe, cli:placing probe, cli:placing in a browser, ui:hoses and chains by hand, cli:hoses and chains by hand in a browser, ui:bands and springs by hand, cli:springs probe, ui:sub-assemblies, ui:model tree, ui:sections, lib:sections suggested, cli:sections in a browser, ui:measure, ui:docked panels, ui:what the app is busy with, ui:floor, cli:floor in a browser, cli:build a real set by hand in a browser, ui:grab and move on a joint, lib:rigid bodies and joints, lib:moving a body on its joint, cli:grab in a browser, lib:moving a chain of joints, lib:closed loops of joints, lib:racks and their pinions, lib:worms hold their gears, lib:linear actuators, lib:a model that tips falls, lib:swinging on a free joint, lib:coasting when flung, lib:hoses follow a grab, cli:the builder's frames after a change, ui:gears put in mesh by hand, ui:train tracks end to end, ui:meet on hinges, ui:type a number while moving, cli:typed moves probe, ui:find a command, ui:one command registry, ui:right-click menus, cli:palette probe, cli:first build probe, cli:palette in a browser, ui:connect by a point, cli:connect probe, ui:handles on the selection, cli:handles probe, cli:set walk probe, ui:split and merge parts, cli:splitmerge probe, ui:a dragged part carries what rests on it, cli:carryrest probe, ui:measure and handles by finger, cli:fingertools probe, ui:more's first rows and adding to a selection by finger, cli:smalls2 probe, ui:a phone's chrome gives the model the screen, cli:phonechrome probe, cli:challengefit probe, ui:find and replace everywhere, cli:swapfind probe, cli:swapfind phone probe, ui:copies follow only where a person could, cli:followfix probe, cli:mirrorwarm probe, cli:wingplace probe, cli:room steady probe, ui:rare lots swapped for common ones, ui:a model rebuilt from what you own, cli:rareswap probe, cli:ownswap probe, cli:rsreview probe, cli:rsreview phone probe, ui:finish the surfaces, cli:finishpass probe, cli:fpfix probe, cli:fpjudge probe, cli:seatswap probe, cli:smalls9 probe, cli:grabselect probe, ui:edit at a step, cli:stepedit probe, cli:stepreview probe, cli:paste from another tab, cli:pastereview probe, cli:pastereview flow, cli:simgrab probe, cli:wide150 probe, cli:studio words probe, ui:simple's controls swapped in live, cli:simple_switch probe, ui:simple mode, cli:simplep1 probe, cli:simple2 probe, cli:simple3 probe, cli:simplereview3 probe, cli:simple4 probe, cli:simpletap probe, cli:steproom probe, cli:simplereview4 probe, cli:simplesides probe, cli:simplestart probe, cli:simplesave probe, cli:simplestart2 probe, cli:carreview probe, cli:simplestart3 probe, cli:carrev2 probe, cli:simplestart4 probe, cli:carfix probe, ui:every part and every colour in simple, cli:simplemore probe, ui:more like this and the stack in simple, cli:simplemore2 probe, cli:simplemore3 probe, cli:smrev probe, ui:start from a picture or a description in simple, cli:simplestart5 probe, cli:simplestart browser flow, cli:appwalk3 probe, cli:railfit probe, cli:simpleshort probe, cli:uprightfit probe, cli:langpat probe, cli:ipadtap probe, cli:framefit probe, cli:framefit tablet probe, cli:plurals probe, cli:phonewalk probe, cli:framesize probe, cli:framesize tablet probe, cli:phonewalk2 probe, ui:radial menu, cli:radial menu probe, scene:ui/components/bw_radial_menu, cli:simpleshell probe, cli:simpletray probe, ui:the selection card, ui:sound and touch, cli:feel_audio probe, cli:sound_settings probe, cli:sound and touch in a browser -->
 
 ## Sub-features
 
@@ -377,7 +377,13 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   bar (44 points, `AppHeader.SLIM`): the bare mark, the menus (folding into "…"
   as room runs short), `the model as a tab` (`src/ui/studio/doc_tabs.gd`: the
   name field in a tab, a dot while `ModelStore.has_unsaved_work`, × and + both
-  ask as New does), Find a command, Undo, Redo, Simple | Full, Share, Account.
+  ask as New does; the name as wide as the bar gives it, never its words'
+  (`ModelBar._fit_mark`, a phone's `PhoneShell._share_top`), cut with "…"
+  past that and whole in its tooltip and the field once tapped,
+  `DocTabs.show_name`, phonebar 12-06: a long name put a phone's Menu past
+  the edge at 390; `topbar_probe`, windowed, at PROBE_SIZE 320x568 to
+  768x1024 with `--pictures=DIR`), Find a command, Undo, Redo, Simple | Full,
+  Share, Account.
   Below 900 points across the menus fold whole into one Menu button
   (`ModelBar.FOLD_ALL_BELOW`). The old toolbar is made but hidden; its buttons
   are made from the registry's toolbar groups (`Commands.TOOLBAR`): the
@@ -389,7 +395,14 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   by default) at the model's foot on the right, the Steps group (timeline,
   instructions, parts list, render) at its foot on the left (also
   `tool_<command>` and `instructions`), and snap and turn chosen from their
-  fact in the foot line. The left column holds the parts browser
+  fact in the foot line. Those buttons and the rail's are lit and greyed as
+  things stand, looked at five times a second while anything happens, as the
+  old bar was (`StudioFrame._process`, resting with Wake), and the moment the
+  timeline shows or goes: Timeline is lit while the timeline is up however it
+  was opened or put away (its press, B, the menu, its Done). Reached by real
+  clicks: `timelinemore_probe` (1280 x 800) and `timelinemore_phone_probe`
+  (390 x 844) point at every control of the timeline and the frame, and click
+  Find a step, the follower's Edit steps, and a phone's More and Find…. The left column holds the parts browser
   (`Main.parts_dock()`, partsdock) in `Main._parts_slot`, the old bin's column
   made under it, out of sight; its swatch brings the colour grid down the
   right into sight (`Main._colours_for_parts`). A phone has the selection's bar
@@ -2994,7 +3007,14 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   bar, a turntable's disc: a shaft of a selected part in a bore of an
   unselected one (`Joints.rounds`). It may press only on the part it is joined
   to; anything else refuses it. The parts stand off the grid afterwards, held
-  as turned covers (`Builder.swing_selection`).
+  as turned covers (`Builder.swing_selection`). The selection's bar offers
+  Hinge at every selection by `Builder.hinge_offered` (perfselect): a part
+  with no round of any kind reads none of its neighbours, one with a round
+  asks only whether a round of it turns in another's (`Joints.joined_across`);
+  the angle is worked out only where it is shown or used. `hinge_offer_probe`
+  (headless) holds the offer to the whole angle's answer over 200 seeded
+  selections on 10030-1, 10297-1 and 6685-1 (`--list=FILE` to set beside a
+  run from an older tree: the same lines).
 - `meet on hinges` (`src/assembly/hinge_align.gd`, Properties' `Hinges  Meet`
   with two parts selected; docs/APP_UX.md B4): every hinge, clip and
   turntable between the two (Bodies' tree, each side back to the body both
@@ -5375,6 +5395,24 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   own file, New not asking) and one in `art` (Brick Art over house.ldr) are
   carrev3's F2 and F3, the same on pre261. On simplestart4 354a6c7aa Orthanc in
   the car cost 3,241 ms an ask and Brick Art 864 ms.
+- The tray on the parts browser's pieces (simpletray, 12-06;
+  `SimpleLayer._build`, `_fill_parts_row`, `_swatch`; `SimpleLook`): a colour
+  is a `SwatchButton` with a dot from `PartsDock.swatch_icon(..., round)`, the
+  chosen one alone pressed and no box set by hand; the kinds are one
+  `BwSegmented` a row (`_segments`; a row's track shows none chosen, -1, when
+  the kind is in the other row), a press refilling only the parts row so the
+  track's choice slides; a part is a `CardButton` round a `ThumbTile` (its
+  sketch until the picture fades in), the chosen tile pressed; each More is
+  pressed while its sheet is up; the tray's ground is the theme's `Sheet` at
+  Simple's margins (`SimpleTray`, `SimpleTraySide`). The sheet of more wears
+  `Sheet`, `DialogTitle`, `Field`, `IconButton`, `StatusText` and the
+  browser's `CardButton`/`ThumbTile`/`TileName`, and its grip (`_grip`) puts
+  it away dragged down past `BwSheet.LET_GO`; it stays modeless, as the
+  tray's kinds and colours drive it and a part is dragged from it onto the
+  model. Check: `tools/probe.sh simpletray_probe -- --headless-ok
+  --tray-bytes=FILE` on the branch and on pre261 (the bytes case runs on the
+  old tray too), the two sha256 equal; `simpleshell_probe` pictures the sheet
+  (`_6_light_more`, `_7_more`, `_8_colours`).
 - `every part and every colour in simple` (`src/ui/simple_more.gd`
   SimpleMore, `src/ui/simple_tray.gd` SimpleTray, the More tiles in
   `SimpleLayer._build`; simplemore, 2026-11-29; docs-site/simple.md#more,

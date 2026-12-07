@@ -291,6 +291,11 @@ var title: String = UNTITLED:
 ## there and not saved since. Its name is not the person's: Clear takes it
 ## away with the bricks (Main).
 var example: bool = false
+## Named by the person while it has no file of its own (an example, a new
+## model): a change not saved, the tab's dot shown, the name kept by the next
+## Save (the lead, 12-06). A saved model renamed has its file renamed at once
+## (NameQuestion), so it is never this.
+var named_unsaved: bool = false
 
 
 func _init() -> void:
@@ -1367,6 +1372,7 @@ func save_as(name: String, over: bool = false, to: String = "") -> bool:
 		# The name it is bound under now (save_target).
 		binding.name = name
 		example = false
+		named_unsaved = false
 		_views_kept = world.saved_views
 		_lights_kept = world.scene_lights
 		_program_kept = world.program
@@ -1734,6 +1740,13 @@ func saved_elsewhere() -> bool:
 			or save_target(title) != binding.path:
 		return false
 	return binding.changed_cheap()
+
+
+## Whether the model on the baseplate is a saved model of the person's: one
+## Save writes over unasked ([member _known_path]). An example or a new model
+## has none.
+func has_own_file() -> bool:
+	return not _known_path.is_empty()
 
 
 ## Whether [param path] is the saved model the model on the baseplate is
@@ -2124,6 +2137,7 @@ func _unsaved_as(named: String) -> void:
 	# Begun empty by the person: the autosave may keep it so.
 	emptied = true
 	example = false
+	named_unsaved = false
 	# A new model is no saved model, whatever it comes to be called.
 	_forget_known()
 	_views_kept = []
@@ -2566,6 +2580,9 @@ func has_unsaved_work() -> bool:
 	# Up to handkeep, a figure in hand after Ctrl+S was nothing unsaved, and
 	# closing lost it (figreview2 F3).
 	if builder != null and builder.holds_lift():
+		return true
+	# A name given to a model with no file yet ([member named_unsaved]).
+	if named_unsaved:
 		return true
 	# A view saved, changed or taken out since the model was opened or saved
 	# (SavedViews) is the person's work, whatever else is as it was: the
@@ -3058,6 +3075,7 @@ func _opened_from(path: String, result: Dictionary, bytes: PackedByteArray, text
 		time: int) -> int:
 	if str(result["error"]).is_empty():
 		example = path.begins_with(EXAMPLE_DIR)
+		named_unsaved = false
 		_example_file = path if example else ""
 		# An open says the name the model has as its file: the one it opened
 		# under.
@@ -7103,6 +7121,12 @@ func _made_now(title_now: String, form: int, worked: Dictionary) -> String:
 ## save takes it at the press and writes nothing once it is another.
 func model_now() -> int:
 	return world.generation()
+
+
+## The file this model was opened from or saved to ("" for none): never a
+## name taken from it (NameQuestion). Read only.
+func known_path() -> String:
+	return _known_path
 
 
 ## The model on the baseplate as it is now: which one ([method model_now])

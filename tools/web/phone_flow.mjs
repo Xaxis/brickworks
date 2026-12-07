@@ -14,7 +14,7 @@
 // could be picked):
 //
 //   1. The phone layout is on (window.brickworksControls names its row);
-//      Fit clear of the notices strip over the model (walk256 T2: it sat
+//      Fit clear of the toast over the model, where the notices strip was (walk256 T2: it sat
 //      over "Show the assistant").
 //   2. More: the menus' names, File to Help, their commands folded under
 //      them (walk256 T2: every command at once, one long list); File
@@ -228,14 +228,21 @@ try {
     }
     await until((s) => (s.awaited || 0) === 0 && s.mode, 120);
     await audit("ready");
-    const strip = ((await layout()) || {}).panels?.notices;
+    // What was just said is a toast that fades (BwToast, questions), where the
+    // notices strip stood: Fit is held clear of the newest one up, the hint a
+    // first visit shows.
+    const panels = ((await layout()) || {}).panels || {};
+    const strip = panels.toast || panels.notices;
     const fitBox = await where("phone_fit", 5);
-    if (check(`the notices strip is up over the model (${JSON.stringify(strip)})`, Boolean(strip && fitBox))) {
+    check("Fit is on the model", Boolean(fitBox));
+    if (strip && fitBox) {
       const fitTop = fitBox.y - fitBox.h / 2;
       const apart = fitTop >= strip[1] + strip[3] || fitBox.y + fitBox.h / 2 <= strip[1]
         || fitBox.x + fitBox.w / 2 <= strip[0] || fitBox.x - fitBox.w / 2 >= strip[0] + strip[2];
-      check(`Fit (${Math.round(fitTop)} to ${Math.round(fitTop + fitBox.h)}) clear of the strip `
+      check(`Fit (${Math.round(fitTop)} to ${Math.round(fitTop + fitBox.h)}) clear of the toast `
         + `(${strip[1]} to ${strip[1] + strip[3]})`, apart);
+    } else if (fitBox) {
+      console.log("  --    no toast up as the layout settled: nothing for Fit to stand clear of");
     }
 
     // 2. A model of its own.
@@ -402,15 +409,27 @@ try {
       // 10. A finger held on it: its actions.
       // Held as a person holds: still, until something comes (a drawn frame
       // on SwiftShader under load can take longer than the hold itself).
+      // Under the studio's frame the ring of its actions comes up under the
+      // finger (the radial menu, 12-06), its More the part's whole sheet as
+      // the right-click menu has it (Main._radial_more).
       await touch("touchStart", [{ x: brick.x, y: brick.y }]);
+      let ring = [];
       for (let n = 0; n < 8; n++) {
         await page.waitForTimeout(500);
-        if ((await sheetNow()).sheet) break;
+        ring = Object.keys(await controls()).filter((k) => k.startsWith("ring_"));
+        if (ring.length || (await sheetNow()).sheet) break;
       }
       await touch("touchEnd", []);
       await page.waitForTimeout(600);
+      check(`a finger held on a part: the ring of its actions (${ring.join(", ")})`,
+        ring.includes("ring_more") && ring.length >= 6);
+      const more = ring.includes("ring_more") ? await where("ring_more", 5) : null;
+      if (more) {
+        await tap(more);
+        for (let n = 0; n < 8 && !(await sheetNow()).sheet; n++) await page.waitForTimeout(500);
+      }
       phone = await sheetNow();
-      check(`a finger held on a part: its actions (${phone.sheet})`, Boolean(phone.sheet)
+      check(`...its More: the part's actions (${phone.sheet})`, Boolean(phone.sheet)
         && !["Parts", "Colour", "More"].includes(phone.sheet));
       const actions = await audit("held");
       const rows = (actions ? actions.targets : []).filter((t) => /row_/.test(t.name)).length;

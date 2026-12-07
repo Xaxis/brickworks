@@ -63,7 +63,7 @@ func _run() -> void:
 	await _shot("told")
 	_check("the first press says where the photo goes",
 		bin._telling != null and bin._telling.visible)
-	bin._telling.hide()
+	bin._telling.close(BwDialog.Result.DISMISSED)
 
 	var shot := ModelShot.new()
 	shot.rulers = false

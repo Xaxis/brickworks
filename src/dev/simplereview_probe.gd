@@ -299,44 +299,49 @@ func _case_dialogs() -> void:
 	print("\ndialogs: the bar's questions and the switch, %s" % _layout)
 	var fresh: Array = await _fresh()
 	var bar: ModelBar = _main.get("_bar")
-	var clear: AcceptDialog = bar.get("_confirm")
+	# Clear's question (a BwDialog) while it is up, else null.
+	var clear_up: Callable = func() -> BwDialog: return bar.get("_confirm")
 	# Asked in Full, then the switch.
 	bar.call("_ask_to_clear")
 	await _frames(4)
-	_ok(clear.visible, "Clear the baseplate… asked in Full")
+	_ok(clear_up.call() != null, "Clear the baseplate… asked in Full")
 	_main.call("use_controls", &"simple")
 	await _frames(4)
-	_ok(clear.visible, "into Simple: the question still up")
+	_ok(clear_up.call() != null, "into Simple: the question still up")
 	await _picture("simple-clear-asked")
-	clear.get_cancel_button().pressed.emit()
+	if clear_up.call() != null:
+		(clear_up.call() as BwDialog).secondary_button().pressed.emit()
 	await _frames(4)
-	_ok(not clear.visible, "cancelled in Simple")
+	_ok(clear_up.call() == null, "cancelled in Simple")
 	_exact("the model as it was", fresh, _records_all())
 	# Asked in Simple.
 	bar.call("_ask_to_clear")
 	await _frames(4)
-	_ok(clear.visible, "Clear the baseplate… asked in Simple: up")
+	_ok(clear_up.call() != null, "Clear the baseplate… asked in Simple: up")
 	await _picture("simple-clear-in-simple")
 	_main.call("use_controls", &"full")
 	await _frames(4)
-	_ok(clear.visible, "back to Full: the question still up")
-	clear.get_cancel_button().pressed.emit()
+	_ok(clear_up.call() != null, "back to Full: the question still up")
+	if clear_up.call() != null:
+		(clear_up.call() as BwDialog).secondary_button().pressed.emit()
 	await _frames(4)
 	_exact("cancelled: the model as it was", fresh, _records_all())
 	# An untitled model's Save asks its name: in Simple.
 	_main.call("use_controls", &"simple")
 	await _frames(3)
-	var asking: AcceptDialog = bar.get("_ask_name")
-	var field: LineEdit = bar.get("_ask_name_field")
 	var saving: Array = [null]
 	var run := func() -> void: saving[0] = await bar._on_save()
 	run.call()
 	await _frames(6)
-	_ok(asking.visible, "Save in Simple, the model untitled: its name asked (%s)" % ("up" if asking.visible else "not up"))
+	var asking: NameQuestion = bar.get("_ask_name")
+	var up: bool = asking != null and asking.dialog != null
+	_ok(up, "Save in Simple, the model untitled: its name asked (%s)" % ("up" if up else "not up"))
 	await _picture("simple-save-asks-name")
-	if asking.visible:
+	if up:
+		var field: LineEdit = asking.field.text_box()
 		field.text = "Simplereview"
-		asking.get_ok_button().pressed.emit()
+		field.text_changed.emit(field.text)
+		asking.dialog.primary_button().pressed.emit()
 		for _n: int in 300:
 			if saving[0] != null:
 				break

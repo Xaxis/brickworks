@@ -65,11 +65,12 @@ func _untouched() -> bool:
 func _simple_now(had: Array) -> Array:
 	_main.call("use_controls", &"simple")
 	await _frames(10)
-	var ask: ConfirmationDialog = _bar().get("_confirm_new")
-	var asked: bool = ask.visible
+	var ask: BwDialog = _bar().get("_confirm_new")
+	var asked: bool = ask != null
 	var now: Array = _parts_now()
 	var outcome: String = "kept" if now == had else ("plate" if now.is_empty() else "changed (%d)" % now.size())
-	ask.hide()
+	if ask != null:
+		ask.close(BwDialog.Result.DISMISSED)
 	await _frames(4)
 	await _to_full()
 	return [outcome, asked]

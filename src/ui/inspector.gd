@@ -120,6 +120,9 @@ signal toggled(open: bool)
 ## Nothing selected, or something again: folded to its header while there
 ## is nothing to show, its room going to the parts grid (PanelStack).
 signal idled(idle: bool)
+## The steps worked out for the model as it stands ([method _step_words] says
+## a part's now): the studio's selection card asks its part's again then.
+signal steps_planned
 var _idle: bool = false
 
 
@@ -1145,6 +1148,7 @@ func _plan_steps(key: String) -> void:
 			_step_of[id] = step.number
 	if _facts_of != 0 and _step_of.has(_facts_of):
 		_write_facts()
+	steps_planned.emit()
 
 
 func controls_by_name() -> Dictionary:

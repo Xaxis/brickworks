@@ -135,10 +135,19 @@ const RED_BOX = async ([data, region]) => {
   // A box's sides are red end to end; red of the picture's own beside it
   // (a red brick in the bin) is not, so the bounds are its outermost rows
   // and columns red most of the way along, twice over.
+  // Judged on what the picture had not red before: a side across a red
+  // model (the studio's red Car, ngint 12-06) is unknown there, not unmarked,
+  // and the bottom side's crossing it left the box its top edge alone.
+  const known = (x, y) => !(same && before.red[y * w + x]);
   const along = (fixed, lo, hi, isRow) => {
-    let on = 0;
-    for (let n = lo; n <= hi; n++) on += (isRow ? red(n, fixed) : red(fixed, n)) ? 1 : 0;
-    return on / Math.max(1, hi - lo + 1);
+    let on = 0; let seen = 0;
+    for (let n = lo; n <= hi; n++) {
+      const [x, y] = isRow ? [n, fixed] : [fixed, n];
+      if (!known(x, y)) continue;
+      seen += 1;
+      on += red(x, y) ? 1 : 0;
+    }
+    return seen ? on / seen : 0;
   };
   for (let pass = 0; pass < 2; pass++) {
     const rows = []; const cols = [];
@@ -149,8 +158,8 @@ const RED_BOX = async ([data, region]) => {
   }
   // The ring 1 px in from the bounds' own edge: red all round, a box's.
   let on = 0; let all = 0;
-  for (let x = x0 + 1; x < x1; x++) for (const y of [y0 + 1, y1 - 1]) { all += 1; on += red(x, y) ? 1 : 0; }
-  for (let y = y0 + 1; y < y1; y++) for (const x of [x0 + 1, x1 - 1]) { all += 1; on += red(x, y) ? 1 : 0; }
+  for (let x = x0 + 1; x < x1; x++) for (const y of [y0 + 1, y1 - 1]) if (known(x, y)) { all += 1; on += red(x, y) ? 1 : 0; }
+  for (let y = y0 + 1; y < y1; y++) for (const x of [x0 + 1, x1 - 1]) if (known(x, y)) { all += 1; on += red(x, y) ? 1 : 0; }
   return { size: [w, h], same, box: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }, edge: all ? on / all : 0 };
 };
 // In the page: the red of a picture before its marks, grown 2 px: the

@@ -896,16 +896,15 @@ func _ask() -> void:
 		and text_named.contains("The right brick"))
 	_shell.edit_steps("plan")
 	await _frames(2)
-	var asked: ConfirmationDialog = _shell.get("_plan_asked")
+	var asked: BwDialog = _shell.get("_plan_asked")
 	var text_asked: String = _store.to_text(_store.title, true)
 	_check("ask: the press asks first (%s: \"%s\"), and nothing changed"
-		% [asked != null and asked.visible, asked.dialog_text.left(90) if asked != null else ""],
-		asked != null and asked.visible and asked.dialog_text.contains("1 of the 2")
+		% [asked != null, asked.message.left(90) if asked != null else ""],
+		asked != null and asked.message.contains("1 of the 2")
 		and text_asked == text_named)
 	if asked == null:
 		return
-	asked.hide()
-	asked.confirmed.emit()
+	asked.primary_button().pressed.emit()
 	await _frames(4)
 	var text_planned: String = _store.to_text(_store.title, true)
 	var names: int = int(text_planned.contains("The left brick")) \

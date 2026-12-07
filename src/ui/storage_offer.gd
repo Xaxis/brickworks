@@ -48,15 +48,15 @@ func _ready() -> void:
 	_words.add_theme_font_size_override("font_size", 13)
 	_words.add_theme_color_override("font_color", Color(0.96, 0.93, 0.88))
 	row.add_child(_words)
-	_all = ReloadOffer.button("Download my models", true)
+	_all = Look.strip_button("Download my models", true)
 	_all.tooltip_text = "Every model you have saved here, as LDraw files in one .zip"
 	_all.pressed.connect(func() -> void: download_all.call())
 	row.add_child(_all)
-	_io = ReloadOffer.button("This one for Studio", false)
+	_io = Look.strip_button("This one for Studio", false)
 	_io.tooltip_text = "The model on the baseplate as a BrickLink Studio .io file"
 	_io.pressed.connect(func() -> void: download_io.call())
 	row.add_child(_io)
-	_close = ReloadOffer.button("Got it", false)
+	_close = Look.strip_button("Got it", false)
 	_close.tooltip_text = "Not shown again on this device"
 	_close.pressed.connect(func() -> void: visible = false)
 	row.add_child(_close)

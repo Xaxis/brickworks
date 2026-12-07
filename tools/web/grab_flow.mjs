@@ -329,7 +329,7 @@ async function readGaps() {
 if (args.big) {
   try {
     await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
-    check(Boolean(await where("open", 400)), "the app came up");
+    check(Boolean(await where("app_home", 400)), "the app came up");
     await page.waitForTimeout(Number(args.load || 15000));
     await page.evaluate(() => { window.brickworksGrabAsk = false; });
     await open(path.resolve(args.big));
@@ -375,7 +375,7 @@ if (args.big) {
 try {
   if (args["only-big"]) throw new Error("only the big model was asked for");
   await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
-  check(Boolean(await where("open", 400)), "the app came up");
+  check(Boolean(await where("app_home", 400)), "the app came up");
   await page.waitForTimeout(Number(args.load || 15000));
   let opened = null;
   for (let attempt = 0; attempt < 3 && !opened; attempt++) {

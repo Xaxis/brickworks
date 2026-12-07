@@ -14,8 +14,8 @@
 ## 4. recent: the model saved, the window emptied, then More, Open recent and
 ##    its first save: three taps, and the save open, every part of it.
 ## 5. house (phone only): 346-2 opened, out of its steps; a tap on its house
-##    takes the house's 149 parts, and a finger held there offers Edit
-##    inside, which goes in.
+##    takes the house's 149 parts, and a finger held there (the ring, then
+##    its More, 12-06) offers Edit inside, which goes in.
 ## 6. walls (tablet only): in Simple, a 2 x 4 from the tray tapped down four
 ##    times as tools/web walks it (a tap shows the ghost, a tap on it puts it
 ##    down): 4 of 4 go down, or the line over the model says why one did not.
@@ -129,6 +129,8 @@ func _up_chrome() -> bool:
 	_main = load("res://src/main.tscn").instantiate()
 	_main.set("_shared", fake)
 	_main.set("challenge_today_for_probe", TODAY)
+	# The line itself is what this checks: standing, as before its note.
+	_main.set("challenge_line_stands", true)
 	_main.set("offer_for_probe", true)
 	root.add_child(_main)
 	for _n: int in 2400:
@@ -543,6 +545,16 @@ func _house() -> void:
 	await _hold(target, 1.0)
 	await _frames(10)
 	await _shot(_prefix + "house_held")
+	# A finger held on the model is the radial menu's (radialmenu, 12-06): its
+	# More is the part's own sheet on a phone (Main._radial_more), where Edit
+	# inside is, as the bar's More is.
+	var ring: CanvasLayer = _main.get("_radial")
+	if ring != null and bool(ring.call("is_open")):
+		var more: Vector2 = ring.call("item_point", "more")
+		_ok("a finger held there brings up the ring, More on it (%s)" % more, more.x >= 0.0)
+		if more.x >= 0.0:
+			await _quick_tap(more)
+			await _frames(20)
 	var inside: Control = _named_phone("phone_row_enter_assembly")
 	if not _ok("a finger held there offers Edit inside (sheet \"%s\")" % _phone_sheet(),
 			inside != null and inside.is_visible_in_tree()):

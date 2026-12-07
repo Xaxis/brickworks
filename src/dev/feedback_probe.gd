@@ -105,7 +105,7 @@ func _dialog() -> void:
 	var size: Array = state["picture_size"]
 	_check("the window's picture is attached, at most 1600 wide (%s of %d)" % [size, window],
 		bool(state["picture"]) and size.size() == 2 and int(size[0]) == mini(window, 1600))
-	_check("the dialog fits the window, Send on the screen", _fits(dialog) and dialog.get_ok_button().is_visible_in_tree())
+	_check("the dialog fits the window, Send on the screen", _fits(dialog) and _send_shown(dialog))
 	_check("signed out, an email is asked for", bool(state["email_asked"]))
 	_check("the version tick names the version and the system (%s)" % state["version"],
 		BuildInfo.version() in str(state["version"]) and OS.get_name() in str(state["version"]))
@@ -181,11 +181,14 @@ func _dialog() -> void:
 	_check("the model as its LDraw text", model.get("name") == "Probe" and str(model.get("text", "")).begins_with("0 ")
 		and str(model.get("text", "")).count("3001.dat") == 2)
 	_check("the log lines", str(went.get("log", "")).contains("feedback probe: a line for the log"))
-	_check("the answer said, and Send is Close", str(dialog.page_state()["status"]) == "Thank you. Stood in."
-		and send.text == "Close" and not dialog.controls_by_name().has("feedback_cancel"))
-	send.pressed.emit()
+	# Gone, it only shows the thanks: no answers at its foot, its × to close.
+	var after: Dictionary = dialog.controls_by_name()
+	_check("the answer said, Send and Cancel gone, the × left", str(dialog.page_state()["status"]) == "Thank you. Stood in."
+		and not send.is_visible_in_tree() and not after.has("feedback_send") and not after.has("feedback_cancel")
+		and after.has("feedback_close"))
+	(after.get("feedback_close", send) as Button).pressed.emit()
 	await _frames(3)
-	_check("Close puts it away", not dialog.visible)
+	_check("the × puts it away", not dialog.visible)
 
 	# Again, with nothing but the words: nothing else goes.
 	_check("Send feedback opens again", _shell.run("feedback"))
@@ -201,7 +204,7 @@ func _dialog() -> void:
 	(controls["feedback_show_log"] as Button).pressed.emit()
 	await _frames(6)
 	_check("in a short window, the log shown, it fits and Send is on the screen", _fits(dialog)
-		and dialog.get_ok_button().is_visible_in_tree())
+		and _send_shown(dialog))
 	await _shot("03_short")
 	(controls["feedback_show_log"] as Button).pressed.emit()
 	root.size = was
@@ -225,9 +228,17 @@ func _dialog() -> void:
 ## Its title bar and its foot inside the window, in the window's own
 ## (content-scaled) units, as an embedded dialog is placed.
 func _fits(dialog: FeedbackDialog) -> bool:
-	var title: int = dialog.get_theme_constant("title_height")
-	return root.get_visible_rect().grow(0.5).encloses(Rect2(dialog.position - Vector2i(0, title),
-		dialog.size + Vector2i(0, title)))
+	if dialog.dialog == null:
+		return false
+	var panel: Control = dialog.dialog.get_node(^"%Panel") as Control
+	return root.get_visible_rect().grow(0.5).encloses(panel.get_global_rect())
+
+
+## Send, the dialog's primary, drawn in the window.
+func _send_shown(dialog: FeedbackDialog) -> bool:
+	var send: Button = dialog.primary_button()
+	return send != null and send.is_visible_in_tree() \
+		and root.get_visible_rect().grow(0.5).encloses(send.get_global_rect())
 
 
 func _log_text(dialog: FeedbackDialog) -> String:

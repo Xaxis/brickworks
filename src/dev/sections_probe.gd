@@ -437,7 +437,8 @@ func _one_set(name: String) -> void:
 			await _frames(20)
 			await _shot(name.get_basename() + "_evaluated")
 			if _ui._dialog != null:
-				_ui._dialog.hide()
+				_ui._dialog.close(BwDialog.Result.DISMISSED)
+				await _frames(10)
 			# Its own booklet: the booklet's code with the rest left out.
 			if name == SETS[0]:
 				var steps: int = int(_ui.last_evaluation.get("steps", 0))

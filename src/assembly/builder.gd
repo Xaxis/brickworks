@@ -4502,36 +4502,11 @@ func _swing_selection_now(degrees: float) -> int:
 ## point on its axis, the axis, and every part on the far side of any such
 ## joint (which the swing may press against). Empty when there is none.
 func _joint_of(ids: PackedInt64Array) -> Dictionary:
-	var picked: Dictionary = {}
-	var box := AABB()
-	var first: bool = true
-	var entries: Array = []
-	for brick_id: int in ids:
-		picked[brick_id] = true
-		var brick: BrickWorld.Brick = world.get_brick(brick_id)
-		var part: Lbm.PartMesh = library.mesh_for(brick.part_id)
-		entries.append([brick_id, brick.transform, part])
-		if part != null:
-			var here: AABB = (brick.transform * part.bounds).abs()
-			box = here if first else box.merge(here)
-			first = false
-	if first:
+	var near: Array = _joint_entries(ids)
+	if near.is_empty():
 		return {}
-	var reach: AABB = box.grow(BrickLattice.STUD * 2.0)
-	# The parts near it by the lattice's buckets, not every part of the
-	# model: Properties asks this at every selection (hinge_angle).
-	var cells := PackedInt32Array([floori(reach.position.x / BrickLattice.CELL),
-		floori(reach.position.y / BrickLattice.CELL), floori(reach.position.z / BrickLattice.CELL),
-		ceili(reach.end.x / BrickLattice.CELL), ceili(reach.end.y / BrickLattice.CELL),
-		ceili(reach.end.z / BrickLattice.CELL)])
-	for other: int in lattice.near_bounds(cells):
-		if picked.has(other):
-			continue
-		var brick: BrickWorld.Brick = world.get_brick(other)
-		var part: Lbm.PartMesh = library.mesh_for(brick.part_id) if brick != null else null
-		if part != null and (brick.transform * part.bounds).abs().intersects(reach):
-			entries.append([brick.id, brick.transform, part])
-	var held: Dictionary = Joints.rounds(entries)
+	var picked: Dictionary = near[0]
+	var held: Dictionary = Joints.rounds(near[1])
 	var found: Dictionary = {}
 	var partners: Dictionary = {}
 	for mine: Variant in held:
@@ -4549,6 +4524,66 @@ func _joint_of(ids: PackedInt64Array) -> Dictionary:
 		return {}
 	found["partners"] = partners
 	return found
+
+
+## Whether the selection hangs from a round joint a swing turns it about:
+## exactly when [method hinge_angle] is not null, the angle not worked out.
+## What the selection's bar asks to offer Hinge, at every selection
+## (Shell's "swing"): the angle asked of 10030-1's parts was 7 to 12 ms of
+## a click's frame, a part's neighbours' joints with one another read with
+## its own (perfselect). A part with no round of any kind reads none of the
+## parts round it ([method _joint_entries]); one with a round asks only
+## whether a round of it turns in another's (Joints.joined_across).
+func hinge_offered() -> bool:
+	var alive: PackedInt64Array = _swinging()
+	if alive.is_empty():
+		return false
+	var near: Array = _joint_entries(alive)
+	return not near.is_empty() and Joints.joined_across(near[1], near[0])
+
+
+## [param ids] and the parts near them, as [method _joint_of] weighs their
+## joints: [picked (id -> true), entries ([id, transform, mesh], theirs
+## first)]. Empty where none of them is drawn, or none has a round
+## (Joints.has_round): a joint is a round of one in a round of another, so
+## the parts round a selection with none are never looked up. Most of a
+## model's parts have none: a click on a plate asked its neighbours' joints
+## for nothing.
+func _joint_entries(ids: PackedInt64Array) -> Array:
+	var picked: Dictionary = {}
+	var box := AABB()
+	var first: bool = true
+	var rounded: bool = false
+	var entries: Array = []
+	for brick_id: int in ids:
+		picked[brick_id] = true
+		var brick: BrickWorld.Brick = world.get_brick(brick_id)
+		var part: Lbm.PartMesh = library.mesh_for(brick.part_id)
+		entries.append([brick_id, brick.transform, part])
+		if part != null:
+			var here: AABB = (brick.transform * part.bounds).abs()
+			box = here if first else box.merge(here)
+			first = false
+			rounded = rounded or Joints.has_round(part)
+	if first or not rounded:
+		return []
+	var reach: AABB = box.grow(BrickLattice.STUD * 2.0)
+	# The parts near it by the lattice's buckets, not every part of the
+	# model: Properties asks this at every selection (hinge_angle).
+	var cells := PackedInt32Array([floori(reach.position.x / BrickLattice.CELL),
+		floori(reach.position.y / BrickLattice.CELL), floori(reach.position.z / BrickLattice.CELL),
+		ceili(reach.end.x / BrickLattice.CELL), ceili(reach.end.y / BrickLattice.CELL),
+		ceili(reach.end.z / BrickLattice.CELL)])
+	for other: int in lattice.near_bounds(cells):
+		if picked.has(other):
+			continue
+		var brick: BrickWorld.Brick = world.get_brick(other)
+		var part: Lbm.PartMesh = library.mesh_for(brick.part_id) if brick != null else null
+		# A neighbour with no round holds nothing Joints.rounds reads.
+		if part != null and (brick.transform * part.bounds).abs().intersects(reach) \
+				and Joints.has_round(part):
+			entries.append([brick.id, brick.transform, part])
+	return [picked, entries]
 
 
 ## Where a part goes to take another's place: exactly there where the two

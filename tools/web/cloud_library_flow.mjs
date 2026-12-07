@@ -271,13 +271,21 @@ async function typeInto(page, control, words) {
   await page.keyboard.press("Enter");
   return true;
 }
-// File › Open, as a person picks a model from it: the toolbar's Open, the
-// first letter of its name typed once the menu is up (a menu jumps to the
-// first item it begins; framesDrawn says why not a word), Enter. "Rename"
-// typed against the clock opened the example barn owl (2026-10-31).
+// File › Open, as a person picks a model from it: the toolbar's Open where
+// there is one, else Ctrl+O (the studio's frame has File's Open… and its
+// keys, no toolbar Open), the first letter of its name typed once the menu
+// is up (a menu jumps to the first item it begins; framesDrawn says why not
+// a word), Enter. "Rename" typed against the clock opened the example barn
+// owl (2026-10-31).
 async function openFromMenu(page, word) {
-  if (!(await press(page, "open"))) return false;
-  await framesDrawn(page);
+  const told = await page.evaluate(() => window.brickworksControls || {});
+  if (told.open || !told.menu_file) {
+    if (!(await press(page, "open"))) return false;
+  } else {
+    await page.focus("canvas").catch(() => {});
+    await page.keyboard.press("Control+o");
+  }
+  await framesDrawn(page, 6);
   await page.keyboard.type(word[0]);
   await page.waitForTimeout(600);
   await page.keyboard.press("Enter");
@@ -448,8 +456,20 @@ try {
       (await state(d)).saved_models?.open === true && /oldest first/.test((await state(d)).saved_models?.note || ""), 20));
   await press(d, "saved_close");
   check("50 more: 499", await fillers(fullSession.kept.user_id, 450, 499));
-  check(`renamed "Room House Two", a model the account has not got`, await rename(d, "Room House Two"));
-  await press(d, "save");
+  // A model the account has not got, by File › Save as… (Ctrl+Shift+S): a
+  // saved model renamed in its tab has its own file renamed (the lead's
+  // call, 12-06), which makes no new one.
+  await d.focus("canvas").catch(() => {});
+  await d.keyboard.press("Control+Shift+S");
+  const naming = await controlAt(d, "save_as_name", 20);
+  if (naming) {
+    await d.mouse.click(naming.x, naming.y);
+    await d.keyboard.press("Control+A");
+    await d.keyboard.type("Room House Two");
+    await d.keyboard.press("Enter");
+  }
+  check(`saved as "Room House Two", a model the account has not got`,
+    Boolean(naming) && await titleBecomes(d, "Room House Two — Brickworks", 30));
   const full = await until(async () => /is full/.test((await state(d)).room_offer || ""), 120);
   check(`...its save says the account is full: "${(await state(d)).room_offer}"`,
     full && /500 of the 500 models/.test((await state(d)).room_offer) && /only in this browser/.test((await state(d)).room_offer));

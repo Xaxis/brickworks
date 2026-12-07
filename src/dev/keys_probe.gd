@@ -214,11 +214,10 @@ func _studio() -> void:
 	_select(ids[0])
 	_builder.select_brick(ids[1], true)
 	await _press(KEY_G, CTRL)
-	var naming: ConfirmationDialog = _verbs.get("_naming")
+	var naming: BwDialog = _verbs.get("_naming")
 	_check("Ctrl-G asks a sub-model's name", naming != null and naming.visible)
 	if naming != null and naming.visible:
-		naming.hide()
-		naming.confirmed.emit()
+		naming.primary_button().pressed.emit()
 		await _frames(4)
 	var grouped: String = Assemblies.path_of(_world.get_brick(ids[0]))
 	_check("...and makes one (%s)" % grouped, not grouped.is_empty())

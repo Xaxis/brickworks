@@ -15,12 +15,12 @@
 ##   every one in Credits.LIST is shown, its name and terms in its words,
 ##   scrolled into sight; Rebrickable's credit is said as its terms ask,
 ##   and LDraw's names CC BY 2.0 and CC BY 4.0 with links to both;
-##   About fits the window, its OK on the screen;
+##   About (a BwDialog with no answers) fits the window, its × on the screen;
 ##   Tab reaches the link to Godot's licence, Return opens it: the engine's
 ##   own licence text, its components' notices and their licence texts, the
 ##   keys on the text, Escape puts it away and About is still up;
 ##   the same for BrickNet's, whose text is its MIT licence word for word,
-##   put away with Close;
+##   put away with its × (named Close);
 ##   every control About and the licence have, a person can operate, has a
 ##   name a screen reader says.
 ##
@@ -64,8 +64,8 @@ func _run() -> void:
 
 	_check("Help, About can be run", _shell.run("about"))
 	await _frames(12)
-	var about: AcceptDialog = _shell.get("_about")
-	if not _check("About is up", about != null and about.visible):
+	var about: BwDialog = _shell.get("_about")
+	if not _check("About is up", about != null and about.is_inside_tree()):
 		_finish()
 		return
 	await _credits(about)
@@ -73,8 +73,8 @@ func _run() -> void:
 	await _read(about, "godot", _wrong_in_godots, "02_godot_licence")
 	await _read(about, "bricknet", _wrong_in_bricknets, "03_bricknet_licence")
 	_names(about)
-	about.hide()
-	await _frames(5)
+	about.close(BwDialog.Result.DISMISSED)
+	await _frames(12)
 	_finish()
 
 
@@ -100,7 +100,7 @@ func _wrong_in_bricknets(text: String) -> String:
 
 ## Every credit shown, in words, scrolled into sight; and the terms its
 ## owner asks for, said.
-func _credits(about: AcceptDialog) -> void:
+func _credits(about: BwDialog) -> void:
 	await _shot("01_about")
 	var scroll: ScrollContainer = _shell.get("_about_scroll")
 	var said: Dictionary = {}
@@ -141,46 +141,45 @@ func _credits(about: AcceptDialog) -> void:
 	await _frames(4)
 
 
-## About inside the window, and its OK on the screen.
-func _fits(about: AcceptDialog) -> void:
+## About inside the window, and its × on the screen.
+func _fits(about: BwDialog) -> void:
+	await _frames(12)
 	var screen: Rect2 = root.get_visible_rect()
-	var frame := Rect2(Vector2(about.position), Vector2(about.size))
-	var ok: Button = about.get_ok_button()
-	var at := Rect2(frame.position + ok.get_global_rect().position, ok.size)
+	var frame: Rect2 = (about.get_node(^"%Panel") as Control).get_global_rect()
+	var at: Rect2 = (about.get_node(^"%Close") as Control).get_global_rect()
 	var scroll: ScrollContainer = _shell.get("_about_scroll")
 	var said: Control = scroll.get_child(0)
 	print("    About %s in %s; its words %.0f tall, %.0f shown" % [frame, screen,
 		said.size.y, scroll.size.y])
 	_check("About is inside the window", screen.grow(1.0).encloses(frame))
-	_check("...and its OK on the screen", screen.grow(1.0).encloses(at))
+	_check("...and its × on the screen", screen.grow(1.0).encloses(at))
 
 
 ## The licence [param id] reached by Tab from About and opened with Return:
 ## its words judged by [param judge] (what is wrong, or ""), the keys on
 ## them; then put away and About still up.
-func _read(about: AcceptDialog, id: String, judge: Callable, shot: String) -> void:
+func _read(about: BwDialog, id: String, judge: Callable, shot: String) -> void:
 	var one: Dictionary = Credits.find(id)
 	var link: Control = about.find_child("read_" + id, true, false)
 	if not _check("a link to %s" % one["full"], link != null and link.is_visible_in_tree()):
 		return
-	about.grab_focus()
-	about.get_ok_button().grab_focus()
+	(about.get_node(^"%Close") as Control).grab_focus()
 	await _frames(3)
 	var reached: Control = null
 	for _n: int in 40:
-		var on: Control = about.gui_get_focus_owner()
+		var on: Control = root.gui_get_focus_owner()
 		if on == link:
 			reached = on
 			break
 		await _key(KEY_TAB)
-	_check("Tab reaches \"%s\" (%s)" % [one["full"], _said(about.gui_get_focus_owner())],
+	_check("Tab reaches \"%s\" (%s)" % [one["full"], _said(root.gui_get_focus_owner())],
 		reached == link)
 	if reached == null:
 		return
 	await _key(KEY_ENTER)
 	await _frames(10)
-	var licence: AcceptDialog = _shell.get("_licence")
-	if not _check("Return opens it", licence != null and licence.visible
+	var licence: BwDialog = _shell.get("_licence")
+	if not _check("Return opens it", licence != null and licence.is_inside_tree()
 			and licence.title == one["full"]):
 		return
 	var text: TextEdit = _shell.get("_licence_text")
@@ -190,8 +189,8 @@ func _read(about: AcceptDialog, id: String, judge: Callable, shot: String) -> vo
 	_check("...as Credits.full_text says it", text.text == Credits.full_text(id))
 	_check("...read only", not text.editable)
 	_check("...the keys on its words, named \"%s\"" % text.accessibility_name,
-		licence.gui_get_focus_owner() == text and text.accessibility_name == one["full"])
-	var frame := Rect2(Vector2(licence.position), Vector2(licence.size))
+		root.gui_get_focus_owner() == text and text.accessibility_name == one["full"])
+	var frame: Rect2 = (licence.get_node(^"%Panel") as Control).get_global_rect()
 	_check("...inside the window (%s)" % frame,
 		root.get_visible_rect().grow(1.0).encloses(frame))
 	await _key(KEY_PAGEDOWN)
@@ -202,18 +201,19 @@ func _read(about: AcceptDialog, id: String, judge: Callable, shot: String) -> vo
 	_names(licence)
 	if id == "godot":
 		await _key(KEY_ESCAPE)
-		_check("Escape puts it away", not licence.visible)
+		_check("Escape puts it away", _shell.get("_licence") == null)
 	else:
-		licence.get_ok_button().pressed.emit()
+		var close: Button = licence.get_node(^"%Close")
+		close.pressed.emit()
 		await _frames(4)
-		_check("Close puts it away (%s)" % licence.get_ok_button().text,
-			not licence.visible and licence.get_ok_button().text == "Close")
-	_check("...and About is still up", about.visible)
-	await _frames(5)
+		_check("its × puts it away (named \"%s\")" % close.accessibility_name,
+			_shell.get("_licence") == null and close.accessibility_name == "Close")
+	_check("...and About is still up", _shell.get("_about") == about and about.is_inside_tree())
+	await _frames(12)
 
 
-## Every control in [param window] a person can operate says a name.
-func _names(window: Window) -> void:
+## Every control in [param window] (a dialog) a person can operate says a name.
+func _names(window: Node) -> void:
 	var unnamed: PackedStringArray = []
 	var count: int = 0
 	for node: Node in _all(window, ""):
@@ -225,7 +225,7 @@ func _names(window: Window) -> void:
 		count += 1
 		if _said_name(control).strip_edges().is_empty():
 			unnamed.append("%s %s" % [control.get_class(), control.name])
-	_check("%s: %d controls, every one named%s" % [window.title, count,
+	_check("%s: %d controls, every one named%s" % [str(window.get("title")), count,
 		"" if unnamed.is_empty() else " but " + ", ".join(unnamed)], unnamed.is_empty() and count > 0)
 
 

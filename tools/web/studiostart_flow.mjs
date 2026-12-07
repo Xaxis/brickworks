@@ -259,6 +259,11 @@ try {
     const row = (start.items || []).findIndex((one) => one.pinned);
     if (check("the pin is listed as one on a part", row >= 0, JSON.stringify(start.items))) {
       const comment = start.items[row].comment;
+      // Over the tower itself the press only lights its part (tens of ms);
+      // over another of their models it opens the tower first, then lights
+      // it. Which one this browser came back to is its own (the newest
+      // kept, as it came), so the line says which it timed.
+      const over = (await state(pinPage)).title;
       const pressed = Date.now();
       await press(pinPage, `start_came_${row}`, false);
       const lit = await until(pinPage, (comment) => {
@@ -270,10 +275,13 @@ try {
       // Held to the app's own count from the press to the part lit: the
       // page hears of it only at the next telling, twice a second, and this
       // browser draws in software on a loaded box. The page's is said too.
-      const app = ((await state(pinPage)).studio_start || {}).pin_ms;
-      summary.pin = { ms: app, page_ms: lit ? lit.at - pressed : null, title: lit?.title };
-      check(`the pin pressed opens “${lit?.title}” with its part selected in ${app} ms (${lit ? lit.at - pressed : "-"} ms `
-        + "as the page heard it)", Boolean(lit) && app >= 0 && app <= 1000);
+      const told = (await state(pinPage)).studio_start || {};
+      const app = told.pin_ms;
+      const phases = told.pin_phases || {};
+      summary.pin = { ms: app, page_ms: lit ? lit.at - pressed : null, title: lit?.title, over, phases };
+      check(`the pin pressed over “${over}” opens “${lit?.title}” with its part selected in ${app} ms (${lit ? lit.at - pressed : "-"} ms `
+        + `as the page heard it${phases.opened >= 0 ? `; laid at ${phases.opened}, pins at ${phases.pins ?? "-"}` : ""})`,
+        Boolean(lit) && app >= 0 && app <= 1000);
       await pinPage.waitForTimeout(800);
       await shot(pinPage, "pin_lit_1280.png");
 

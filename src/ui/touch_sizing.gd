@@ -95,6 +95,8 @@ func _ready() -> void:
 	get_tree().node_added.connect(_on_added)
 	get_viewport().size_changed.connect(_place_all, CONNECT_DEFERRED)
 	get_viewport().size_changed.connect(_sized_again, CONNECT_DEFERRED)
+	get_viewport().size_changed.connect(_scale_surfaces, CONNECT_DEFERRED)
+	_scale_surfaces()
 	_watch_all.call_deferred(get_tree().root)
 	if OS.has_feature("web"):
 		# The keyboard is told as the part of the window it covers: what the
@@ -106,6 +108,33 @@ func _ready() -> void:
 			vv.addEventListener('resize', tell); vv.addEventListener('scroll', tell); tell();
 		})()""", true)
 	set_process(true)
+
+
+## The app's questions, sheets and toasts (BwDialog, BwToast) drawn by the
+## point, as this sizes the app's own panels: a phone's browser has more
+## units than points (735 across 390), and a dialog drawn in units there
+## had 17-point buttons and 7-point words (questions, dialogs_flow at 390).
+## Those up now are laid out again at the new scale.
+## The scale is read where it is used (BwTheme.surface_scale_of): a browser
+## tells the page's width only after the app's first frames.
+func _scale_surfaces() -> void:
+	BwTheme.surface_scale_of = _units_per_point
+	BwTheme.surface_touch = true
+	var was: float = BwTheme.surface_scale
+	if absf(BwTheme.surface_scale_now() - was) < 0.001:
+		return
+	for dialog: BwDialog in BwDialog.open_now():
+		dialog.refit()
+
+
+func _units_per_point() -> float:
+	return Phone.per_point(get_viewport()) if is_inside_tree() else 1.0
+
+
+func _exit_tree() -> void:
+	BwTheme.surface_scale_of = Callable()
+	BwTheme.surface_scale = 1.0
+	BwTheme.surface_touch = false
 
 
 func _watch_all(node: Node) -> void:
@@ -146,14 +175,18 @@ func _size_later(held: Variant) -> void:
 			_place_later(holder)
 
 
-## The dialog [param control] is in: the Window it is drawn in, or the panel
-## of Main's it is under; null for anything else.
+## The dialog [param control] is in: the Window it is drawn in, the panel
+## of Main's it is under, or the BwDialog it is asked in; null for anything
+## else.
 func _dialog_of(control: Node) -> Node:
 	var up: Node = control
 	while up != null:
 		if up is Window:
 			return up if up != get_window() else null
 		if up.is_in_group(GROUP) or up.is_in_group(SIZED):
+			return up
+		# The app's own question, a layer over the window (room, typing_in).
+		if up is BwDialog:
 			return up
 		up = up.get_parent()
 	return null
@@ -502,6 +535,14 @@ func typing() -> Control:
 			continue
 		if dialog is Window or (dialog as Control).is_ancestor_of(focus):
 			return focus
+	# The app's own questions (BwDialog, a BwSheet on a phone) are a layer
+	# over the window, never one of _open's: Save's name typed into one is
+	# typed in a dialog all the same (phonewalk2).
+	var typed: Control = get_viewport().gui_get_focus_owner()
+	if typed != null and (typed is LineEdit or typed is TextEdit):
+		for asked: BwDialog in BwDialog.open_now():
+			if asked.is_ancestor_of(typed):
+				return typed
 	return null
 
 
@@ -571,19 +612,7 @@ func _size_one(control: Control, k: float, widest: float) -> void:
 	var wants: Vector2 = first
 	if takes(control):
 		wants = Vector2(maxf(first.x, least), maxf(first.y, least))
-	# A finger dragged over a list scrolls the list, wherever it came down: a
-	# row, a card, a swatch, a line between rows that stopped the drag left a
-	# list longer than the screen with no way down it from there. A row's
-	# press is let go as the list moves (BaseButton). What reads a press or a
-	# drag for itself keeps it (_lets_drags_by).
-	if control.mouse_filter == Control.MOUSE_FILTER_STOP and _lets_drags_by(control) \
-			and _scrolls_round(control):
-		control.mouse_filter = Control.MOUSE_FILTER_PASS
-	# A list's choice opens as the finger lifts, as a phone's does: opened as
-	# it came down, a drag begun on one (Settings' Navigate like, the
-	# assistant's model) opened it, and the list stayed where it was (uifix).
-	if (control is OptionButton or control is MenuButton) and _scrolls_round(control):
-		(control as BaseButton).action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
+	_for_drags(control)
 	# Nothing wider than the screen leaves it: a desktop field 480 across.
 	wants.x = minf(wants.x, maxf(widest, least))
 	was[&"min"] = [first, wants]
@@ -629,6 +658,47 @@ static func _lets_drags_by(control: Control) -> bool:
 		or control is ProgressBar or control.get_class() == "Control" \
 		or control is Container and not (control is ScrollContainer or control is SplitContainer
 			or control is TabContainer)
+
+
+## A finger dragged over a list scrolls the list, wherever it came down: a
+## row, a card, a swatch, a line between rows that stopped the drag left a
+## list longer than the screen with no way down it from there. A row's
+## press is let go as the list moves (BaseButton). What reads a press or a
+## drag for itself keeps it (_lets_drags_by).
+static func _for_drags(control: Control) -> void:
+	if control.mouse_filter == Control.MOUSE_FILTER_STOP and _lets_drags_by(control) \
+			and _scrolls_round(control):
+		control.mouse_filter = Control.MOUSE_FILTER_PASS
+	# A list's choice opens as the finger lifts, as a phone's does: opened as
+	# it came down, a drag begun on one (Settings' Navigate like, the
+	# assistant's model) opened it, and the list stayed where it was (uifix).
+	if (control is OptionButton or control is MenuButton) and _scrolls_round(control):
+		(control as BaseButton).action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
+
+
+## What a finger needs that a theme cannot give, for everything in [param
+## root]: the app's own surfaces (BwDialog, BwSheet), drawn for a finger by
+## their touch theme and so never sized here, ask for it as they open.
+## Drags let through to what scrolls ([method _for_drags]): Share's form on
+## a phone's sheet stopped at the first checkbox under the finger, the
+## question box below it out of reach (sharesimple at webkit_390). And each
+## link a fingertip tall, its words level with those beside it: a link
+## draws no box for the theme to size, and About's, Share's and Account's
+## were words 15 units tall (dialogs at 430 and 1024). In the surface's own
+## units, which are points.
+func for_a_finger(root: Node) -> void:
+	var walk: Array[Node] = [root]
+	while not walk.is_empty():
+		var node: Node = walk.pop_back()
+		walk.append_array(node.get_children())
+		var control := node as Control
+		if control == null:
+			continue
+		_for_drags(control)
+		var link := control as LinkButton
+		if link != null and link.custom_minimum_size.y < BwTokens.CONTROL_TOUCH:
+			link.custom_minimum_size.y = BwTokens.CONTROL_TOUCH
+			_level_beside(link)
 
 
 ## Whether something round [param control] scrolls up and down, or slides
@@ -1070,12 +1140,6 @@ func _lay_window(window: Window) -> void:
 	if not wide:
 		# Its rows inside its own margins.
 		_narrower(window, most.x - k * 24.0)
-	# One that scrolls what it holds (TogetherDialog) told the room there is
-	# for it, which it keeps to: without, Build together in a session ran 44
-	# points past a tablet's screen held sideways (dialogs_1024, rel-m299).
-	if window.has_method(&"fit_to"):
-		window.call(&"fit_to", most.y)
-		least = Vector2(window.get_contents_minimum_size())
 	if not wide:
 		size.x = most.x
 	size = Vector2(clampf(maxf(size.x, least.x), 0.0, most.x), clampf(least.y, 0.0, most.y))

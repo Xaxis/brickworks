@@ -10712,6 +10712,29 @@ lit within 1 s of the press; a pin written while the studio is open shown
 within 60 s; a gallery model on the baseplate as a copy. Without the change
 `/app?start` opens on the example car and it fails at step 2.
 
+The pin's line says the model the browser came back to ("over “Start
+House”"): over the pinned model itself the press only lights its part (tens
+of ms); over another it opens the pinned one first, and the line says where
+the time went (`studio_start.pin_phases`: laid at, pins at, lit). The first
+screen asks for the pins of each model a row is on a part of as it lists the
+rows (`StudioStart.came_listed`, `Main._ask_pins_ahead`), so the part lights
+as the model is laid, never a round trip of `op=comments` after it (pinopen:
+over another model it was 1.1-1.8 s in every build, of it 0.9-1.1 s that
+ask). Headless, with no network:
+
+```sh
+tools/probe.sh pinopen_probe
+```
+
+It passes when it ends "a pin pressed on the first screen: every check
+passed": the row's pins asked for as it is listed, once a model; over the
+other model the part lit before the open's own ask was answered and nothing
+asked by the light, then that ask's pins shown, one written since too; over
+the pinned model lit with nothing asked; not listed, asked at the press,
+before the model was laid; an ask ahead that fails lit all the same. Two
+builds side by side on two relays (`bench/results/pinopen-2026-12-06/pin_pair.mjs`,
+under `tools/release/live_db.sh`) give the pair's per-pair ratio.
+
 A return visit's Continue tile (startcut, APP_UX13 returnvisit), one
 throwaway account, a house of parts the web build does not carry kept with
 the account before each visit as one made on another device:

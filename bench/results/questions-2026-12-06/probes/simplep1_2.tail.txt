@@ -1,0 +1,40 @@
+  ok    Fit frames the plate again ()
+
+9. a placed brick: tap, drag, Turn, Copy, Delete, the bin
+  ok    a tap on a placed brick selects it
+  ok    ...and Turn, Copy and Delete come up, each a fingertip
+  ok    one finger drags it: it moved, one undo step (1)
+  ok    ...and snapped onto the studs ((60.0, 24.0, 40.0))
+  ok    Turn turns it a quarter about up (90 degrees), upright
+  ok    ...on the studs, still selected
+  ok    Copy: one more, the same part and colour, selected to drag (1 more)
+  ok    Delete takes the copy off
+  ok    a finger held still on it a second and a half deletes nothing
+  ok    ...let go, More like this opened and its close shut it
+  ok    a part dragged: the bin is shown
+  ok    let go over the bin: it is deleted (-1)
+  ok    ...said: "Deleted"
+  ok    Undo puts it back where it stood
+
+10. two fingers tapped undo, three redo
+  ok    two fingers tapped: undone, byte for byte
+  ok    three fingers tapped: redone, byte for byte
+  ok    ...and the view stayed
+
+11. a model from the full studio, whole
+  ok    opened in the full studio (5 parts)
+  ok    in Simple the whole model is seen (out of the room: )
+  ok    Simple leaves three parts alone: the turned one and the sub-assembly's two (3)
+  ok    ...said plainly once: "Simple leaves 3 parts as they are (in sub-assemblies, locked, tilted or bendy): Full changes them"
+  ok    ...and not again for the same model
+  ok    a tap on the turned brick says Simple leaves it ("Simple leaves that part as it is: Full changes it")
+  ok    ...a drag on it moves nothing
+  ok    ...and the model is as it came, byte for byte
+
+simplep1_probe: all passed (/mnt/Projects/brickworks/.claude/worktrees/questions-p3s2/shots/simplep1/390x844_simple.json)
+WARNING: 50 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 10 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
+WARNING: 394 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

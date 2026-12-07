@@ -41,7 +41,9 @@ const DESKTOP_ROWS = ["About Brickworks", "Send feedback…", "-", "Find a comma
   "Documentation", "-", "Account…", "-", "Back to brickworks.diy"];
 // A phone's Menu (PhoneShell) has Settings… after Send feedback…: it has no menu bar, and in
 // Simple no More, so Settings was out of reach there (Shell.app_rows, phonewalk 2026-12-04).
-const PHONE_ROWS = [...DESKTOP_ROWS.slice(0, 2), "Settings…", ...DESKTOP_ROWS.slice(2)];
+// And Save first (the lead, 12-06): the desk's Save is the tab's unsaved dot, which a phone's
+// bar has not.
+const PHONE_ROWS = ["Save", "-", ...DESKTOP_ROWS.slice(0, 2), "Settings…", ...DESKTOP_ROWS.slice(2)];
 let ROWS = DESKTOP_ROWS;
 
 let failed = 0;
@@ -90,8 +92,15 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
       await page.screenshot({ path: `${out}/${size}_help.png` });
       await page.keyboard.press("Escape");
     }
-    const home = (await controlsWith(page, ["app_home"], 30000)).app_home;
-    if (check("the mark is at the top left, the way home", Boolean(home) && home.x - home.w / 2 < 24)) {
+    const named = await controlsWith(page, ["app_home"], 30000);
+    const home = named.app_home;
+    // Left of everything in the bar's row, at the window's gutter (24 points
+    // on a desktop's width, AppHeader.GUTTER) and the bar's top.
+    const row = home ? Object.entries(named).filter(([, at]) => Math.abs(at.y - home.y) < 8) : [];
+    const leftMost = row.every(([name, at]) => name === "app_home" || at.x > home.x);
+    if (check(`the mark is at the top left, the way home (${home ? `${home.x - home.w / 2}, ${home.y - home.h / 2}; `
+      + `${home.w} x ${home.h}` : "not published"}), left of: ${row.map(([name]) => name).join(", ")}`,
+      Boolean(home) && home.x - home.w / 2 <= 25 && home.y - home.h / 2 < 24 && leftMost)) {
       await until(page, async () => (await page.evaluate(() => (window.brickworksUnstored ? window.brickworksUnstored() : 0))) === 0, 60);
       const app = new URL(page.url());
       await page.mouse.click(home.x, home.y);
@@ -173,10 +182,14 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
   const rows = (await state()).app_menu || [];
   check(`...its rows: ${rows.join(", ")}`, JSON.stringify(rows) === JSON.stringify(ROWS));
   await page.screenshot({ path: `${out}/${size}_menu.png` });
-  await page.keyboard.press("ArrowDown");
-  await page.waitForTimeout(400);
+  // Down to About Brickworks (on a phone Save is above it) and Return.
+  const toAbout = ROWS.filter((r) => r !== "-").indexOf("About Brickworks") + 1;
+  for (let n = 0; n < toAbout; n++) {
+    await page.keyboard.press("ArrowDown");
+    await page.waitForTimeout(400);
+  }
   await page.keyboard.press("Enter");
-  check("Down and Return on its first row open About Brickworks",
+  check("Down to About Brickworks and Return open it",
     await until(page, async () => Boolean((await controls()).about_ok), 20));
   await page.screenshot({ path: `${out}/${size}_about.png` });
   const ok = (await controls()).about_ok;

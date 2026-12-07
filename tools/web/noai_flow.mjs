@@ -16,12 +16,13 @@
 // A first visit, at 1280 x 800: the parts bin open, the model in view, no
 // control of the assistant's on the page (its rail, its key field, its
 // brief, Sketch first, the connector's switch, Brick Art's Design with
-// Claude), and one button offering it, "Show the assistant". Then every word the
+// Claude), and nothing offering it (AI-quiet: no "Show the assistant" button
+// anywhere, the lead 12-06; it comes on from Settings, Assistant). Then every word the
 // window shows (window.brickworksWords: each control on screen, every row of
 // every menu and of the menu on a part) searched for Claude, assistant, AI,
 // Sketch first and Anthropic: on the first screen, with the menu on
 // a part open, and with Brick Art open. Ctrl+K on a selection opens nothing.
-// Then the button, pressed once: its rail, its column, Ask Claude in the
+// Then Settings, Assistant, chosen on by the person: its rail, Ask Claude in the
 // menus and on a part, and Design with Claude, all back. Then Settings (the
 // comma key), "Build by hand only", Settings saying Claude connections are
 // off with it, and the connector off. Then a short build with it off: three
@@ -206,7 +207,7 @@ async function rightClick() {
 }
 
 await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
-ok(Boolean(await where("save", 400)), "the app came up, signed in");
+ok(Boolean(await where("app_home", 400)), "the app came up, signed in");
 await wait(Number(args.load || 15000));
 
 console.log("\nthe first visit");
@@ -215,8 +216,10 @@ ok(s.assistant === false, `it builds by hand: the assistant is off (assistant ${
 ok(s.columns && s.columns.parts === true, `it opens on the parts bin (columns ${JSON.stringify(s.columns)})`);
 ok(Boolean((await controls())["part search"]), "...its search on the page");
 ok(s.bricks > 0, `...and the model in view, ${s.bricks} parts`);
-ok(s.offer === true && Boolean((await controls()).offer_show) && (await words() || []).includes(OFFER),
-  `one button offers it: "${OFFER}"`);
+// AI-quiet (the lead, 12-06; 38fa68fd7): nothing offers the assistant to a
+// person who did not ask for it. It comes on from Settings, Assistant.
+ok(s.offer !== true && !(await controls()).offer_show && !(await words() || []).includes(OFFER),
+  `no button offers it ("${OFFER}" nowhere on the page)`);
 await noAi("the first screen");
 await shot("first_visit");
 
@@ -238,12 +241,16 @@ await noAi("Brick Art");
 await shot("brick_art_off");
 await key("Escape", 1500);
 
-console.log("\nthe first visit's button, pressed");
-ok(await click("offer_show"), "Show the assistant, clicked once");
+console.log("\nSettings, Assistant: on, by the person");
+await key("Comma", 2000);
+// Settings' Assistant section, by its row (panels, 12-06).
+await click("settings_section_assistant");
+ok(await click("assistant_on"), "Settings, Assistant: the assistant chosen on");
+await wait(1500);
+await click("settings_done");
 await wait(2500);
 s = await state();
-ok(s.assistant === true && s.offer === false, `the assistant is on and the button gone (offer ${s.offer})`);
-ok(s.columns.assistant === true, `its column is open (columns ${JSON.stringify(s.columns)})`);
+ok(s.assistant === true && s.offer !== true, `the assistant is on, and still nothing offers it (offer ${s.offer})`);
 const back = await assistantControls();
 ok(back.includes("assistant_rail"), `...with its controls: ${back.join(", ")}`);
 let all = await words() || [];
@@ -334,7 +341,7 @@ await noAi("after the build");
 
 console.log("\nthe next visit");
 await page.reload({ waitUntil: "domcontentloaded" });
-await where("save", 400);
+await where("app_home", 400);
 await wait(Number(args.load || 15000));
 s = await state();
 ok(s.assistant === false && s.offer === false, `still off, kept on this device, and not offered again (offer ${s.offer})`);

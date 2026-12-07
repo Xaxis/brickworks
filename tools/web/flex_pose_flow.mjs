@@ -169,7 +169,7 @@ function webpFrames(file) {
 
 try {
   await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
-  check(Boolean(await where("open", 400)), "the app came up, signed in");
+  check(Boolean(await where("app_home", 400)), "the app came up, signed in");
   await page.waitForTimeout(Number(args.load || 15000));
 
   // The model, opened; its parts are fetched as they are needed.

@@ -72,6 +72,16 @@ func _run() -> void:
 		var source: String = _without_comments(FileAccess.get_file_as_string(path))
 		for found: RegExMatch in _literals().search_all(source):
 			_ask(found.get_string(1), font, "a string in %s" % path.get_file())
+	# The studio's frame and the design system's components draw in the
+	# theme's own type, so their strings are asked of it.
+	var framed: Font = (load("res://ui/theme/brickworks_dark.tres") as Theme).default_font
+	for folder: String in ["res://src/ui/studio/", "res://ui/components/"]:
+		for file: String in DirAccess.get_files_at(folder):
+			if not file.ends_with(".gd"):
+				continue
+			var source: String = _without_comments(FileAccess.get_file_as_string(folder + file))
+			for found: RegExMatch in _literals().search_all(source):
+				_ask(found.get_string(1), framed, "a string in %s" % file)
 
 	print("  looked at %d pieces of text" % _looked_at)
 	if _missing.is_empty():
@@ -117,11 +127,19 @@ func _literals() -> RegEx:
 	return pattern
 
 
+## A control's text is asked of the font it draws with, its theme's: the
+## studio's frame draws in the design system's Inter (ui/theme/fonts), which
+## has characters the engine's own font lacks, and lacks some it has. Asked
+## of the engine's font, the document tab's unsaved dot, which Inter draws,
+## failed here (rel-m385), and a character only the engine's font has would
+## have passed on a control drawn in Inter. A tooltip is drawn by the
+## tooltip's own panel, in the app's font, as the scripts' strings are asked.
 func _walk(node: Node, font: Font, where: String) -> void:
+	var own: Font = (node as Control).get_theme_font(&"font") if node is Control else null
 	if node.has_method("get_text") or "text" in node:
 		var text: Variant = node.get("text")
 		if text is String:
-			_ask(str(text), font, "%s (%s)" % [where, node.get_class()])
+			_ask(str(text), own if own != null else font, "%s (%s)" % [where, node.get_class()])
 	# Tooltips are shown too, and are as easy to write a stray glyph into.
 	if node is Control:
 		_ask((node as Control).tooltip_text, font, "a tooltip in " + where)

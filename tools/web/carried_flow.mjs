@@ -132,7 +132,7 @@ async function shot(name) {
   }
 }
 
-await where("open");
+await where("app_home");
 await page.waitForTimeout(Number(args.load || 15000));
 const rows = [];
 for (const model of models) {
@@ -179,7 +179,7 @@ if (args.reload && models.length) {
   why.length = 0;
   await page.waitForTimeout(8000);   // the autosave, a few seconds after a change settles
   await page.reload({ waitUntil: "domcontentloaded", timeout: 180000 });
-  await where("open");
+  await where("app_home");
   const s = await settled(Number(args.settle || 20000));
   const built = new Set(s.custom || []);
   const back = wanted.filter((id) => built.has(id));

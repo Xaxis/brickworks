@@ -18267,6 +18267,9 @@ msgstr "Toutes les autres pièces"
 msgid "Every colour"
 msgstr "Toutes les couleurs"
 
+msgid "Kind of part"
+msgstr "Type de pièce"
+
 msgid "Find a colour by name"
 msgstr "Trouver une couleur par son nom"
 
@@ -20716,6 +20719,82 @@ msgstr "Basculée sur le côté, en degrés"
 
 msgid "This part"
 msgstr "Cette pièce"
+
+# questions (2026-12-06): one name question, the app's own dialogs and toasts
+msgid "Set size"
+msgstr "Définir la taille"
+
+msgid "Use “%s”"
+msgstr "Utiliser « %s »"
+
+msgid "Give it a name."
+msgstr "Donnez-lui un nom."
+
+msgid "“%s” is taken."
+msgstr "« %s » est déjà pris."
+
+msgid "“%s” is a saved model already."
+msgstr "« %s » est déjà un modèle enregistré."
+
+msgid "Write this model over “%s”: it cannot be undone"
+msgstr "Écrire ce modèle à la place de « %s » : c'est irréversible"
+
+msgid "A name is %d letters at most."
+msgstr "Un nom fait au plus %d caractères."
+
+msgid "A sub-assembly in this palette is called “%s” already."
+msgstr "Un sous-ensemble de cette palette s'appelle déjà « %s »."
+
+msgid "A preset is called “%s” already."
+msgstr "Un préréglage s'appelle déjà « %s »."
+
+msgid "This model has a sub-assembly called “%s” already."
+msgstr "Ce modèle a déjà un sous-ensemble nommé « %s »."
+
+msgid "Leave it empty to take the name off."
+msgstr "Laissez vide pour retirer le nom."
+
+msgid "A view is called “%s” already."
+msgstr "Une vue s'appelle déjà « %s »."
+
+msgid "Kept with the model: the first nine each have a key, and Render's Camera lists them all."
+msgstr "Gardées avec le modèle : les neuf premières ont chacune une touche, et la Caméra du Rendu les liste toutes."
+
+msgid "Kept with the model"
+msgstr "Gardées avec le modèle"
+
+msgid "Selected"
+msgstr "Sélectionnée"
+
+msgid "Tap parts to select them"
+msgstr "Touchez des pièces pour les sélectionner"
+
+msgid "Tap to put %s down"
+msgstr "Touchez pour poser %s"
+
+msgid "Tap a part to take it off"
+msgstr "Touchez une pièce pour la retirer"
+
+msgid "Reload it"
+msgstr "Recharger"
+
+msgid "Keep mine"
+msgstr "Garder la mienne"
+
+msgid "Seat them on their studs"
+msgstr "Les poser sur leurs tenons"
+
+msgid "Leave them"
+msgstr "Les laisser"
+
+msgid "Open the model as it was just saved, in place of this tab's"
+msgstr "Ouvrir le modèle tel qu'il vient d'être enregistré, à la place de celui de cet onglet"
+
+msgid "Go on with this tab's model; saving it replaces the one saved elsewhere"
+msgstr "Continuer avec le modèle de cet onglet ; l'enregistrer remplace celui enregistré ailleurs"
+
+msgid "Keep the model exactly as it was saved"
+msgstr "Garder le modèle exactement tel qu'il a été enregistré"
 # Settings, Sound and touch (buildsound): src/core/feel_audio.gd, src/ui/sound_settings.gd.
 msgid "Sound"
 msgstr "Son"
@@ -20830,3 +20909,102 @@ msgstr "Le déplacement était pour le modèle ouvert avant celui-ci ; rien n'a 
 
 msgid "The change was for the model open before this one; nothing was changed."
 msgstr "La modification était pour le modèle ouvert avant celui-ci ; rien n'a été changé."
+
+# questions (2026-12-06): one name question, the app's own dialogs and toasts
+msgid "Opened %s · %s bricks"
+msgstr "%s ouvert · %s pièces"
+
+msgid "Opened %s · 1 brick"
+msgstr "%s ouvert · 1 pièce"
+
+msgid "Rules"
+msgstr "Règles"
+
+msgid "Brief"
+msgstr "Consigne"
+
+# dockfill (2026-12-06): what the parts bin had, in the parts browser
+msgid "Brickognize named parts this build has not got: %s"
+msgstr "Brickognize a nommé des pièces que cette version n’a pas : %s"
+
+msgid "Counting the sets it comes in…"
+msgstr "Comptage des sets qui la contiennent…"
+
+msgid "%d colours, most in %s"
+msgstr "%d couleurs, surtout en %s"
+
+msgid "Every colour, with the sets each comes in"
+msgstr "Toutes les couleurs, avec les sets qui la contiennent dans chacune"
+
+msgid "From the photo: %d%% sure it is %s"
+msgstr "D’après la photo : sûr à %d %% que c’est %s"
+
+msgid "Getting the parts of %s…"
+msgstr "Chargement des pièces de %s…"
+
+msgid "Holding %s, %d parts: click where it goes"
+msgstr "%s en main, %d pièces : cliquez où elle va"
+
+msgid "Kinds of part"
+msgstr "Types de pièce"
+
+msgid "Comes in %d colour"
+msgid_plural "Comes in %d colours"
+msgstr[0] "Existe en %d couleur"
+msgstr[1] "Existe en %d couleurs"
+
+msgid "New: %s parts first made since %d"
+msgstr "Nouveautés : %s pièces fabriquées pour la première fois depuis %d"
+
+msgid "No new part answers \"%s\""
+msgstr "Aucune nouvelle pièce ne correspond à « %s »"
+
+msgid "No set is known to have it"
+msgstr "Aucun set connu ne la contient"
+
+msgid "No technique answers \"%s\": try fewer words"
+msgstr "Aucune technique ne correspond à « %s » : essayez moins de mots"
+
+msgid "%s construction: click it to hold it whole"
+msgid_plural "%s constructions: click one to hold it whole"
+msgstr[0] "%s construction : cliquez dessus pour la prendre entière"
+msgstr[1] "%s constructions : cliquez sur l’une pour la prendre entière"
+
+msgid "Places"
+msgstr "Rayons"
+
+msgid "Techniques, new parts, and every kind of part, %d of them"
+msgstr "Techniques, nouvelles pièces et tous les types de pièce, %d au total"
+
+msgid "The parts first made in the last two years, the newest first"
+msgstr "Les pièces fabriquées pour la première fois ces deux dernières années, les plus récentes d’abord"
+
+msgid "Worked constructions, each held whole by a click: a window in a wall, a hinge, a turntable"
+msgstr "Des constructions éprouvées, chacune prise entière d’un clic : une fenêtre dans un mur, une charnière, un plateau tournant"
+
+msgid "New parts"
+msgstr "Nouvelles pièces"
+
+msgid "Click to hold it whole"
+msgstr "Cliquez pour la prendre entière"
+
+msgid "All parts"
+msgstr "Toutes les pièces"
+
+msgid "Every part again, the set let go"
+msgstr "Toutes les pièces à nouveau, le set laissé"
+
+msgid "The step before"
+msgstr "L’étape précédente"
+
+msgid "The next step"
+msgstr "L’étape suivante"
+
+msgid "Stop following the booklet"
+msgstr "Ne plus suivre la notice"
+
+msgid "%s of the set's parts, each in its colour"
+msgstr "%s pièces du set, chacune dans sa couleur"
+
+msgid "A set's number: build from its parts above"
+msgstr "Un numéro de set : construisez avec ses pièces ci-dessus"

@@ -73,7 +73,8 @@ var _rb_key: LineEdit
 var _rb_token: LineEdit
 var _rb_user: LineEdit
 var _rb_pass: LineEdit
-var _confirm_clear: ConfirmationDialog
+## Start over's question while it is up (_ask_clear); null otherwise.
+var _confirm_clear: BwDialog
 
 var _need_heading: Label
 var _need_rows: VBoxContainer
@@ -136,7 +137,8 @@ var _loose_sure: Dictionary = {}
 var _colour_codes: Array[int] = []
 var _photo: PickImage
 var _brickognize: Brickognize
-var _telling: ConfirmationDialog
+## The photo's question (_ask_photo) while it is up; null otherwise.
+var _telling: BwDialog
 var _likeness: PartLike
 ## Counts typed into the lots' rows, sent together a moment after the last:
 ## lot key -> [lot, the count its row shows as kept ({"qty"}), the count
@@ -302,15 +304,20 @@ func _build() -> void:
 		whole.resized.connect(_fit_pages_later)
 		holder.minimum_size_changed.connect(_fit_pages_later)
 
-	_confirm_clear = ConfirmationDialog.new()
-	_confirm_clear.title = "Start over"
-	_confirm_clear.dialog_text = ("Forget every set and part in your collection, and where each is kept? This cannot be "
-		+ "undone.")
-	_confirm_clear.ok_button_text = "Forget it all"
-	_confirm_clear.confirmed.connect(_on_clear)
-	add_child(_confirm_clear)
-	# It cannot be undone: in red, not Save's blue (Look.danger).
-	Look.danger(_confirm_clear.get_ok_button())
+
+## Start over…: asked first, as it cannot be undone (the danger role, the
+## keys on Cancel).
+func _ask_clear() -> void:
+	if _confirm_clear != null:
+		return
+	_confirm_clear = BwDialog.create(self, "Start over",
+		"Forget every set and part in your collection, and where each is kept? This cannot be undone.",
+		"Forget it all", "Cancel")
+	_confirm_clear.danger = true
+	var said: BwDialog.Result = await _confirm_clear.ask()
+	_confirm_clear = null
+	if said == BwDialog.Result.PRIMARY:
+		_on_clear()
 
 
 func _own_page() -> Control:
@@ -377,7 +384,7 @@ func _own_page() -> Control:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	files.add_child(spacer)
-	_button(files, "Start over…", func() -> void: _confirm_clear.popup_centered(),
+	_button(files, "Start over…", _ask_clear,
 		"collection_clear", "Forget every set and part in your collection, and where each is kept")
 
 	var account := HBoxContainer.new()
@@ -1570,22 +1577,20 @@ func _ask_photo() -> void:
 	if bool(ShellPrefs.value("photo_told")):
 		_photo.ask()
 		return
-	if _telling == null:
-		_telling = ConfirmationDialog.new()
-		_telling.title = "Find a part from a photo"
-		_telling.dialog_text = ("The photo you choose is sent to Brickognize "
-			+ "(brickognize.com), a third party that identifies LEGO® parts. Under its "
-			+ "terms it may keep the photo and use it to train its recognition, and it is "
-			+ "for personal, non-commercial use: Pro’s licence for commercial use does not "
-			+ "cover it.\n\n"
-			+ "Nothing is sent until you choose a photo.")
-		_telling.dialog_autowrap = true
-		_telling.ok_button_text = "Choose a photo"
-		_telling.confirmed.connect(func() -> void:
-			ShellPrefs.put("photo_told", true)
-			_photo.ask())
-		add_child(_telling)
-	_telling.popup_centered(Vector2i(420, 0))
+	if _telling != null:
+		return
+	_telling = BwDialog.create(self, "Find a part from a photo", ("The photo you choose is sent to Brickognize "
+		+ "(brickognize.com), a third party that identifies LEGO® parts. Under its "
+		+ "terms it may keep the photo and use it to train its recognition, and it is "
+		+ "for personal, non-commercial use: Pro’s licence for commercial use does not "
+		+ "cover it.\n\n"
+		+ "Nothing is sent until you choose a photo."), "Choose a photo", "Cancel")
+	var said: BwDialog.Result = await _telling.ask()
+	_telling = null
+	# Answered inside the press, so a browser still opens its chooser.
+	if said == BwDialog.Result.PRIMARY:
+		ShellPrefs.put("photo_told", true)
+		_photo.ask()
 
 
 ## A photo's answer: Brickognize's guesses, most likely first, as the part
@@ -2006,7 +2011,8 @@ func _tell_page() -> void:
 var _set_eyes: Dictionary = {}
 var _set_heard: Dictionary = {}
 var _set_photo: PickImage
-var _set_telling: ConfirmationDialog
+## The set photo's question while it is up; null otherwise.
+var _set_telling: BwDialog
 ## Where a photo's answers are offered, under the Add sets row, and the
 ## answers: [{"kind": "set" or "fig", "number", "name", "score", "pieces"}],
 ## as shown.
@@ -2081,22 +2087,19 @@ func ask_set_photo() -> void:
 	if bool(ShellPrefs.value("photo_told")):
 		_set_photo.ask()
 		return
-	if _set_telling == null:
-		_set_telling = ConfirmationDialog.new()
-		_set_telling.title = "Find a set from a photo"
-		_set_telling.dialog_text = ("The photo you choose is sent to Brickognize "
-			+ "(brickognize.com), a third party that identifies LEGO® sets, minifigures and parts. "
-			+ "Under its terms it may keep the photo and use it to train its recognition, and it is "
-			+ "for personal, non-commercial use: Pro’s licence for commercial use does not "
-			+ "cover it.\n\n"
-			+ "Nothing is sent until you choose a photo.")
-		_set_telling.dialog_autowrap = true
-		_set_telling.ok_button_text = "Choose a photo"
-		_set_telling.confirmed.connect(func() -> void:
-			ShellPrefs.put("photo_told", true)
-			_set_photo.ask())
-		add_child(_set_telling)
-	_set_telling.popup_centered(Vector2i(420, 0))
+	if _set_telling != null:
+		return
+	_set_telling = BwDialog.create(self, "Find a set from a photo", ("The photo you choose is sent to Brickognize "
+		+ "(brickognize.com), a third party that identifies LEGO® sets, minifigures and parts. "
+		+ "Under its terms it may keep the photo and use it to train its recognition, and it is "
+		+ "for personal, non-commercial use: Pro’s licence for commercial use does not "
+		+ "cover it.\n\n"
+		+ "Nothing is sent until you choose a photo."), "Choose a photo", "Cancel")
+	var said: BwDialog.Result = await _set_telling.ask()
+	_set_telling = null
+	if said == BwDialog.Result.PRIMARY:
+		ShellPrefs.put("photo_told", true)
+		_set_photo.ask()
 
 
 ## The askers, made once: one for sets, one for minifigures. A probe points
@@ -2856,12 +2859,11 @@ var _places_put: LineEdit
 var _places_put_button: Button
 ## Asked before more than one part is taken off its place: one press of
 ## the put button with nothing typed would forget them all, and there is
-## no undo for a place.
-var _confirm_take_off: ConfirmationDialog
-## Asked before Put them there moves parts already kept somewhere else, and
-## its button that puts only those kept nowhere.
-var _confirm_move: ConfirmationDialog
-var _move_only_unplaced: Button
+## no undo for a place. Up while asked; null otherwise.
+var _confirm_take_off: BwDialog
+## Asked before Put them there moves parts already kept somewhere else; its
+## third answer puts only those kept nowhere. Up while asked; null otherwise.
+var _confirm_move: BwDialog
 ## Set while the rows are drawn again: a field taken out then is not the
 ## person leaving it, and sends nothing (ppreview F1).
 var _places_refilling: bool = false
@@ -2922,23 +2924,6 @@ func _places_page() -> Control:
 		_say_long(text))
 	_places_put_button = _button(putting, "Put them there", put_pressed, "collection_places_put_go",
 		"Every part the find keeps, shown or not, kept in the place typed; with none typed, taken off their places")
-	_confirm_take_off = ConfirmationDialog.new()
-	_confirm_take_off.title = "Take them off their places"
-	_confirm_take_off.dialog_autowrap = true
-	_confirm_take_off.ok_button_text = "Take them off"
-	_confirm_take_off.confirmed.connect(func() -> void: put_places_shown())
-	add_child(_confirm_take_off)
-	# Asked before Put them there moves parts kept somewhere already: the
-	# find left empty puts every part there (ppreview F3).
-	_confirm_move = ConfirmationDialog.new()
-	_confirm_move.title = "Move parts kept elsewhere"
-	_confirm_move.dialog_autowrap = true
-	_confirm_move.confirmed.connect(func() -> void: put_places_shown())
-	_move_only_unplaced = _confirm_move.add_button("", true, "unplaced")
-	_confirm_move.custom_action.connect(func(_action: StringName) -> void:
-		_confirm_move.hide()
-		put_places_shown(true))
-	add_child(_confirm_move)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	putting.add_child(spacer)
@@ -3146,12 +3131,20 @@ func put_pressed() -> void:
 	if place.length() > Collection.MOST_PLACE:
 		_say(LONG_REFUSED % [Collection.MOST_PLACE, place.length()])
 		return
+	if _confirm_take_off != null or _confirm_move != null:
+		return
 	if place.is_empty():
 		var placed: int = _placed_shown()
 		if placed > 1:
-			_confirm_take_off.dialog_text = ("Forget where these %d parts and colours are kept? Save places as CSV "
-				+ "first to keep a copy.") % placed
-			_confirm_take_off.popup_centered(Vector2i(420, 0))
+			# No undo for a place: the danger role, the keys on Cancel.
+			_confirm_take_off = BwDialog.create(self, "Take them off their places",
+				("Forget where these %d parts and colours are kept? Save places as CSV "
+				+ "first to keep a copy.") % placed, "Take them off", "Cancel")
+			_confirm_take_off.danger = true
+			var taking: BwDialog.Result = await _confirm_take_off.ask()
+			_confirm_take_off = null
+			if taking == BwDialog.Result.PRIMARY:
+				put_places_shown()
 			return
 		put_places_shown()
 		return
@@ -3159,12 +3152,19 @@ func put_pressed() -> void:
 	var moved: int = putting.filter(func(row: Dictionary) -> bool: return not str(row["place"]).is_empty()).size()
 	if moved > 0 and _places_shown.size() > 1:
 		var nowhere: int = putting.size() - moved
-		_confirm_move.dialog_text = ("%d of the %d parts and colours shown are kept somewhere else already. Move "
-			+ "them to “%s” too?") % [moved, putting.size(), place]
-		_confirm_move.ok_button_text = "Move all %d" % putting.size()
-		_move_only_unplaced.text = "Only the %d kept nowhere" % nowhere
-		_move_only_unplaced.visible = nowhere > 0
-		_confirm_move.popup_centered(Vector2i(460, 0))
+		_confirm_move = BwDialog.create(self, "Move parts kept elsewhere",
+			("%d of the %d parts and colours shown are kept somewhere else already. Move "
+			+ "them to “%s” too?") % [moved, putting.size(), place], "Move all %d" % putting.size(), "Cancel")
+		# The other way on: only those kept nowhere, the others left put.
+		if nowhere > 0:
+			_confirm_move.extra_text = "Only the %d kept nowhere" % nowhere
+		_confirm_move.width = 460.0
+		var moving: BwDialog.Result = await _confirm_move.ask()
+		_confirm_move = null
+		if moving == BwDialog.Result.PRIMARY:
+			put_places_shown()
+		elif moving == BwDialog.Result.EXTRA:
+			put_places_shown(true)
 		return
 	put_places_shown()
 

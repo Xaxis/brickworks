@@ -219,12 +219,14 @@ func _case_layer() -> void:
 ## The notices strip over Simple's model while a note in it shows, and put
 ## away with the column while none does (moving it was 3-8 ms of the
 ## switch); back in Full, where it stood in the column. The note is the one
-## another window's save brings (ModelStore.saved_by_another).
+## a working model that could not be opened brings (ModelStore.not_restored):
+## another window's save is a question now (ReloadOffer, a BwDialog), no
+## line in the strip.
 func _notes_across() -> void:
 	var strip: Control = _main.get("_notices")
 	var middle: Node = strip.get_parent()
 	var at: int = strip.get_index()
-	var note: Control = _main.get("_reload_offer")
+	var note: Control = _main.get("_restore_notice")
 	var shown: bool = bool(_main.call("_a_notice_shown"))
 	_main.call("use_controls", &"simple")
 	await _frames(3)
@@ -232,7 +234,7 @@ func _notes_across() -> void:
 	_ok(strip.get_parent() == (slot if shown else middle),
 		"into Simple with %s: the notices strip %s" % ["a note shown" if shown else "no note shown",
 		"over Simple's model" if shown else "put away with the column"])
-	_store.saved_by_another.emit("another window's")
+	_store.not_restored.emit("The working model could not be opened (simple_switch_probe): it is kept as it was.")
 	await _frames(2)
 	_ok(note.is_visible_in_tree() and strip.get_parent() == slot,
 		"a note shown in Simple: the strip over Simple's model, the note seen")

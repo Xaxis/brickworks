@@ -583,10 +583,15 @@ async function intoSight(page, name, at, still, tried = []) {
     for (let y = near; y >= top && y <= foot && places.length < 8; y -= way * 24) {
       if (!over(at.x, y)) places.push([at.x, y]);
     }
+    // Drawn on from the next place where one stops moving the list: a field
+    // scrolled under the finger keeps the drag for itself, and a person
+    // puts the finger down beside it. Simple's Share at webkit_390 moved
+    // 494 px from its first place, then stopped on a field, and the box
+    // was left cut off by the foot.
     for (const [x, y] of places) {
       if (inView(x, y)) continue;
-      const moved = await turn(x, y, way);
-      if (!at || !at.clipped || moved) return at;
+      await turn(x, y, way);
+      if (!at || !at.clipped) return at;
     }
     return at;
   }
@@ -666,9 +671,22 @@ export async function openFromFile(page, file = null, { choosers = page.choosers
   if (!choosers) throw new Error("openFromFile: the page catches no file choosers (page.choosers)");
   for (let n = 0; n < 3; n++) {
     choosers.length = 0;
-    const at = await clickStill(page, "open", { shots });
-    await framesDrawn(page, 3);
-    await page.mouse.click(at.x + 40, at.y + 22);
+    const told = await page.evaluate(() => window.brickworksControls || {});
+    if (told.open || !told.menu_file) {
+      const at = await clickStill(page, "open", { shots });
+      await framesDrawn(page, 3);
+      await page.mouse.click(at.x + 40, at.y + 22);
+    } else {
+      // Under the studio's frame Open is File's and Ctrl+O's, the toolbar's
+      // Open gone (rel-m385, where placing never found it): Ctrl+O, then From
+      // a file, first in the list it opens, by Down and Return. (File's Open…
+      // by its letters went to Open recent, which "Open" begins too.)
+      await page.focus("canvas").catch(() => {});
+      await page.keyboard.press("Control+o");
+      await framesDrawn(page, 6);
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+    }
     for (let wait = 0; wait < 60 && choosers.length === 0; wait++) await page.waitForTimeout(500);
     const chooser = choosers.shift();
     if (chooser) {

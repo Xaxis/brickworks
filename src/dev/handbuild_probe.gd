@@ -929,16 +929,20 @@ func _seat_an_old_model() -> void:
 	var bar: ModelBar = _main.get("_bar")
 	bar.opened.emit(int(result["placed"]))
 	await _frames(10)
-	_check("opening it offers to seat them", offer.visible)
-	_check("...saying how many (%s)" % offer._words.text,
-		offer._words.text.begins_with("%d parts" % off))
+	# Asked as every question is (a BwDialog), its buttons by name.
+	var seat_button: Button = offer.controls_by_name().get("seat_parts")
+	_check("opening it offers to seat them", offer.showing() and seat_button != null)
+	_check("...saying how many (%s)" % offer._words,
+		offer._words.begins_with("%d parts" % off))
 	_camera.frame(_main.call("_built_bounds"))
 	await _frames(30)
 	await _shot("seat_offer")
 	var before: Array = _snapshot()
-	await _click(offer._seat.get_global_rect().get_center())
-	_check("one click seats them and the offer goes", not offer.visible
-		and _snapshot() != before)
+	if seat_button != null:
+		await _click(seat_button.get_global_rect().get_center())
+	await _frames(15)
+	_check("one click seats them and the offer goes", not offer.showing()
+		and offer.controls_by_name().is_empty() and _snapshot() != before)
 	var seated: bool = true
 	for brick: BrickWorld.Brick in _model():
 		var mesh: Lbm.PartMesh = _library.mesh_for(brick.part_id)
@@ -950,7 +954,7 @@ func _seat_an_old_model() -> void:
 	_main.call("clear_model")
 	_put("3001", 4, Vector3(-60, 24, 20))
 	_check("a model on its studs is offered nothing", offer.check() == 0
-		and not offer.visible)
+		and not offer.showing())
 
 
 func _replace_and_history() -> void:
@@ -1273,22 +1277,21 @@ func _a_submodel() -> void:
 	await _frames(2)
 	await _key(KEY_G, true)
 	var verbs: EditVerbs = _main.get("_verbs")
-	var dialog: ConfirmationDialog = verbs._naming
+	var dialog: BwDialog = verbs._naming
 	_check("Ctrl-G asks what the sub-assembly is called (%s)" % (
 		verbs._name_field.text if dialog != null else "no dialog"),
 		dialog != null and dialog.visible and verbs._name_field.text == "Sub-assembly")
 	if dialog == null:
 		return
 	verbs._name_field.text = "Tower"
+	verbs._name_field.text_changed.emit("Tower")
 	await _shot("submodel_name")
-	await _click(dialog.get_ok_button().get_global_rect().get_center()
-		+ Vector2(dialog.position))
-	if dialog.visible:
-		# Clicking a window's button through the embedded subwindow is
-		# what a person does; if the window would not take the click,
-		# say so and press it the way its keyboard does.
+	await _click(dialog.primary_button().get_global_rect().get_center())
+	if is_instance_valid(dialog) and BwDialog.open_now().has(dialog):
+		# A click on the dialog's button is what a person does; if it
+		# would not take the click, say so and press it as its keys do.
 		print("    (the dialog did not take the click; confirming it)")
-		dialog.get_ok_button().pressed.emit()
+		dialog.primary_button().pressed.emit()
 	await _frames(3)
 	var groups: Array = _model().map(func(b: BrickWorld.Brick) -> String: return b.group)
 	groups.sort()
@@ -2250,7 +2253,7 @@ func _patterns() -> void:
 	var dialog: PatternDialog = shell.pattern_dialog
 	_check("Ctrl+Shift+D opens Pattern", dialog.is_open())
 	var round_button: Button = dialog.controls_by_name()["pattern_round"]
-	await _click(Vector2(dialog.position) + round_button.get_global_rect().get_center())
+	await _click(round_button.get_global_rect().get_center())
 	acts += 1
 	_check("Round is chosen (%s), round %s" % [dialog.kind, dialog.page_state()["said"]],
 		dialog.kind == "round" and str(dialog.page_state()["said"]).contains("stands on"))
@@ -2858,8 +2861,9 @@ func _an_untouched_example() -> void:
 	shell.run("new")
 	await _frames(3)
 	_check("New on the example car, untouched, asks nothing (%d parts were there)" % placed,
-		placed > 0 and not bar._confirm_new.visible and _count() == 0)
-	bar._confirm_new.hide()
+		placed > 0 and bar._confirm_new == null and _count() == 0)
+	if bar._confirm_new != null:
+		bar._confirm_new.close(BwDialog.Result.DISMISSED)
 	placed = _main.call("_open", "res://models/car.ldr")
 	bar.opened.emit(placed)
 	await _frames(5)
@@ -2871,8 +2875,9 @@ func _an_untouched_example() -> void:
 	await _frames(3)
 	shell.run("new")
 	await _frames(3)
-	_check("...and once painted, New asks first", bar._confirm_new.visible and _count() > 0)
-	bar._confirm_new.hide()
+	_check("...and once painted, New asks first", bar._confirm_new != null and _count() > 0)
+	if bar._confirm_new != null:
+		bar._confirm_new.close(BwDialog.Result.DISMISSED)
 	_main.call("clear_model")
 	await _frames(3)
 

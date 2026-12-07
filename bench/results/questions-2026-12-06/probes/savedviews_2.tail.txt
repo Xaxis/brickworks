@@ -1,0 +1,40 @@
+  ok    4 Car, 640×360, Quick: car_render_4.png
+  ok    5 Car, 640×360, Quick: car_render_5.png
+  ok    6 Car, 640×360, Quick: car_render_6.png
+  ok    “Front door” queued is the window turned there: 0.0004 apart
+  ok    “Plan” queued is the window turned there: 0.0000 apart
+  ok    “Low behind, on its side” queued is the window turned there: 0.0001 apart
+  ok    each its own view (0.253, 0.225, 0.225 apart)
+  view_model and render_model by a view's name, one call each
+render: the longest frame 35 ms (reading a silhouette, drawing Floor at (512, 512))
+  ok    view_model {"view": "Plan"} answers with a picture (1024x576)
+render: the longest frame 37 ms (putting the piece in)
+  ok    ...the window's from there: 0.0000 apart
+  ok    a name it does not keep names those it does: No view called “Garage” is saved with the model. It keeps “Front door”, “Plan” and “Low behind, on its side”.
+render: the longest frame 153 ms (converting, drawing Scene at (213, 120))
+  ok    render_model {"view": "Front door"} renders it: wrote /tmp/probe-data.savedviews_probe.I3PWTG/godot/app_userdata/Brickworks/downloads/car_render.png
+render: the longest frame 26 ms (reading the picture back)
+  ok    ...from exactly there: 0.0001 from the window turned to it
+  ok    render_model of a view it does not keep says which it keeps: No view called “Garage” is saved with the model. It keeps “Front door”, “Plan” and “Low behind, on its side”. Or view is
+  a render preset saved, and chosen again in two actions
+  ok    Render has a Preset list and Save…
+  ok    its Camera lists the model's views: “Front door”, “Plan”, “Low behind, on its side”
+render: the longest frame 275 ms (converting, drawing Scene at (213, 120))
+  ok    Save… asks for a name
+  ok    kept for any model, in this computer's settings
+  ok    changed by hand, no preset is chosen
+  ok    chosen again in 2 actions: every choice back (quality Good, square, dark, from “Plan”)
+render: the longest frame 35 ms (reading the floor's mask, drawing Scene at (120, 120))
+    the window: render_preset_1280x720.png
+
+== A view line a later build wrote
+  ok    the open says one view line is kept unread ("1 view line not read, kept in the file as it is")
+  ok    ...written back byte for byte, after the view before it (4)
+
+savedviews: three views kept with the model and back after it opened, a key each, each rendered from exactly there, a preset chosen again in two actions, and both tools in one call (1280x720)
+WARNING: 9 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 15 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
+WARNING: 133 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

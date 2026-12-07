@@ -1,0 +1,40 @@
+
+9. Build it on a shared link, its steps worked out here
+graphics: full mode (automatic), vulkan on AMD Radeon RX 6700 XT (RADV NAVI22)
+  ok    named.ldr opened as a shared link (ready)
+  ok    Build it opens
+  ok    Next to step 2: "Step 2 of 4", its name "The first brick"
+  ok    Next to step 3: "Step 3 of 4", its name "Build the cockpit"
+  ok    ...on a line of its own under the number, inside the window ([P: (183.8696, 97.69565), S: (1153.0, 28.0)])
+    picture: shots/stepnames/1400x900/9_build_it_worked.png
+  ok    Next to step 4: "Step 4 of 4", its name ""
+
+9. Build it on a shared link, with the steps the share carried
+  ok    the share carries its steps (PAGES line there)
+graphics: full mode (automatic), vulkan on AMD Radeon RX 6700 XT (RADV NAVI22)
+  ok    named.ldr, shared with its steps opened as a shared link (ready)
+  ok    Build it opens
+  ok    Next to step 2: "Step 2 of 4", its name "The first brick"
+  ok    Next to step 3: "Step 3 of 4", its name "Build the cockpit"
+  ok    ...on a line of its own under the number, inside the window ([P: (183.8696, 97.69565), S: (1153.0, 28.0)])
+    picture: shots/stepnames/1400x900/9_build_it_carried.png
+  ok    Next to step 4: "Step 4 of 4", its name ""
+
+stepnames_probe: all passed
+WARNING: 11 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 156 RIDs of type "IndexArray" were leaked.
+   at: _free_rids (servers/rendering/rendering_device.cpp:8686)
+WARNING: 156 RIDs of type "IndexBuffer" were leaked.
+   at: _free_rids (servers/rendering/rendering_device.cpp:8686)
+WARNING: 154 RIDs of type "VertexArray" were leaked.
+   at: _free_rids (servers/rendering/rendering_device.cpp:8686)
+WARNING: 156 RIDs of type "VertexBuffer" were leaked.
+   at: _free_rids (servers/rendering/rendering_device.cpp:8686)
+WARNING: 18 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
+WARNING: 32998 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+   at: clear (core/io/resource.cpp:822)
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

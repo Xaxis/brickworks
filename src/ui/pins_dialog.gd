@@ -8,8 +8,10 @@
 ## again. Each is one undo. In a session the others see them as they are
 ## pinned (Together), and an account under 13 is told why it may not pin
 ## one there, as with chat. The look of Build together, the panel beside it.
+## A BwDialog's (DialogContent): Pin is beside its field, not at the foot,
+## so several can be pinned with it up; the × closes it.
 class_name PinsDialog
-extends AcceptDialog
+extends DialogContent
 
 var together: Together
 var store: ModelStore
@@ -33,17 +35,15 @@ var _drawn: String = ""
 
 func _ready() -> void:
 	title = "Comments"
-	ok_button_text = "Close"
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
+	width = WIDTH + 48.0
+	var column: VBoxContainer = self
 	column.custom_minimum_size = Vector2(WIDTH, 0)
-	add_child(column)
 	_note = Label.new()
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.custom_minimum_size = Vector2(WIDTH, 0)
 	column.add_child(_note)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.theme_type_variation = &"ButtonRow"
 	_field = LineEdit.new()
 	_field.placeholder_text = "Say something about this part"
 	_field.max_length = PinnedComments.TEXT_MOST
@@ -58,7 +58,7 @@ func _ready() -> void:
 	row.add_child(_pin)
 	column.add_child(row)
 	_rows = VBoxContainer.new()
-	_rows.add_theme_constant_override("separation", 4)
+	_rows.theme_type_variation = &"FieldColumn"
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -83,7 +83,7 @@ func _process(_delta: float) -> void:
 func open() -> void:
 	_field.text = ""
 	fill()
-	popup_centered()
+	ask_in_dialog()
 	_hold_height.call_deferred()
 	if _target() != 0 and not _pin.disabled:
 		_field.grab_focus.call_deferred()
@@ -93,23 +93,13 @@ func _hold_height() -> void:
 	if is_instance_valid(_scroll):
 		var line: float = maxf(float(_pin.get_combined_minimum_size().y), 28.0)
 		var tall: float = ROWS_TALL * line + (ROWS_TALL - 1) * 4.0
-		# On a finger's screen no taller than the room beside the rest, and
-		# never under two rows.
-		if _most > 0.0:
-			var around: float = float(get_contents_minimum_size().y) - _scroll.get_combined_minimum_size().y
-			tall = clampf(_most - around, 2.0 * line + 4.0, tall)
+		# No taller than the room its dialog leaves beside the rest, and
+		# never under two rows: six rows a fingertip tall put its title 116
+		# units above a phone on its side (sizes_probe).
+		if is_up():
+			var around: float = get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
+			tall = clampf(room() - around, 2.0 * line + 4.0, tall)
 		_scroll.custom_minimum_size.y = tall
-
-
-## The room a finger's screen leaves it (TouchSizing._lay_window), in the
-## window's units; 0 on a desktop. Six rows a fingertip tall put its title
-## 116 units above a phone on its side (sizes_probe).
-var _most: float = 0.0
-
-
-func fit_to(most: float) -> void:
-	_most = most
-	_hold_height()
 
 
 ## The part a new comment goes on: the first selected, or 0.
@@ -234,7 +224,7 @@ func _show(id: String) -> void:
 func controls_by_name() -> Dictionary:
 	if not visible:
 		return {}
-	var out: Dictionary = {"pins_close": get_ok_button(), "pins_field": _field, "pins_pin": _pin}
+	var out: Dictionary = {"pins_close": close_button(), "pins_field": _field, "pins_pin": _pin}
 	for n: int in _resolves.size():
 		out["pins_resolve_%d" % (n + 1)] = _resolves[n]
 	return out

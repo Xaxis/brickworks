@@ -214,14 +214,14 @@ func _editor() -> void:
 		_caption(), _said_control(button)], _caption().begins_with("Step 3 of 4")
 		and button != null and button.is_visible_in_tree())
 	var depth: int = _builder.history_depth()
-	var dialog: ConfirmationDialog = null
+	var dialog: BwDialog = null
 	var pressed: bool = await _press_on(button)
 	if pressed:
 		dialog = _steps.get("_naming")
 	var asked: bool = dialog != null and dialog.visible
 	_check("Name… clicked where it is drawn asks for the name (%s)" % (
-		"\"%s\", OK reads %s" % [_label_in(dialog), dialog.ok_button_text] if asked else "nothing asked"),
-		asked)
+		"\"%s\", its answer reads %s" % [_label_in(dialog), dialog.primary_button().text] if asked
+		else "nothing asked"), asked)
 	if asked:
 		await _shot("2_asked")
 		await _type(COCKPIT)
@@ -242,23 +242,29 @@ func _editor() -> void:
 	_check("Build › Steps › Name the step… is a row (%s)" % ("there" if steps_menu.has("step_name")
 		else "no such row"), steps_menu.has("step_name"))
 	if dialog != null:
+		# The first one eased out and gone (BwDialog), the second asked anew.
+		await create_timer(0.3).timeout
 		await _key(KEY_F2, true)
+		dialog = _steps.get("_naming")
 		_check("Shift-F2 asks again, the name in the field to type over (\"%s\")" % _field_text(),
-			dialog.visible and _field_text() == COCKPIT)
-		if dialog.visible:
-			# sncheck N2: zero-width characters alone, Return: refused where
-			# typed, the dialog up, saying why, nothing changed.
-			(_steps.get("_naming_field") as LineEdit).text = "\u200B\u200D\u200B"
+			dialog != null and dialog.visible and _field_text() == COCKPIT)
+		if dialog != null and dialog.visible:
+			# sncheck N2: zero-width characters alone, Return: refused as it
+			# is typed, the dialog up, saying why, nothing changed.
+			var field: LineEdit = _steps.get("_naming_field")
+			field.text = "\u200B\u200D\u200B"
+			field.text_changed.emit(field.text)
 			await _key(KEY_ENTER)
-			var why: Label = _steps.get("_naming_why")
+			var asking: NameQuestion = _steps.get("_naming_question")
+			var why: String = asking.field.error if asking != null and asking.field != null else ""
 			_check("...zero-width characters alone, Return: still asked (%s), saying why (\"%s\"), nothing changed"
-				% ["up" if dialog.visible else "gone", why.text if why != null and why.visible else ""],
-				dialog.visible and why != null and why.visible and why.text.contains("draw nothing")
+				% ["up" if _steps.get("_naming") != null else "gone", why],
+				_steps.get("_naming") != null and why.contains("draw nothing")
 				and _builder.history_depth() == depth + 1)
 			await _shot("2_refused")
 			await _key(KEY_ESCAPE)
 			_check("...and Escape puts it away, nothing changed (%s)" % _caption(),
-				not dialog.visible and _builder.history_depth() == depth + 1)
+				_steps.get("_naming") == null and _builder.history_depth() == depth + 1)
 
 	print("\n3. step 2 named over MCP")
 	var reply: String = await _say("edit_steps", {"op": "name", "step": 2, "name": BRICK})
@@ -965,7 +971,7 @@ func _said_control(control: Control) -> String:
 		"" if control.is_visible_in_tree() else ", not shown"]
 
 
-func _label_in(dialog: ConfirmationDialog) -> String:
+func _label_in(dialog: BwDialog) -> String:
 	for label: Node in dialog.find_children("*", "Label", true, false):
 		if not (label as Label).text.is_empty() and (label as Label).is_visible_in_tree():
 			return (label as Label).text

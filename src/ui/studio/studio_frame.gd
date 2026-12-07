@@ -28,8 +28,6 @@ const CommandsAdapter := preload("res://src/ui/studio/commands_adapter.gd")
 const ToolRailScript := preload("res://src/ui/studio/tool_rail.gd")
 const SelectionBarScript := preload("res://src/ui/studio/selection_bar.gd")
 
-## How long a note over the model stays, seconds.
-const NOTE_SECONDS := 4.5
 ## A window shorter than this has the rail's pictures without their words.
 const COMPACT_BELOW := 720
 
@@ -40,12 +38,26 @@ var rail: PanelContainer
 var selection_bar: PanelContainer
 var view_tools: PanelContainer
 var make_tools: PanelContainer
-var toast: PanelContainer
-var _toast_words: Label
-var _toast_timer: Timer
+## The newest note over the model's foot (a BwToast's face), for the room
+## the model keeps (Main.model_cover); null while none shows.
+var toast: Control:
+	get:
+		var shown: Array[BwToast] = BwToast.shown()
+		return null if shown.is_empty() else shown.back().get_node_or_null(^"%Panel") as Control
+var _over_model: Control
 var _view_buttons: Dictionary = {}
 var _make_buttons: Dictionary = {}
 var _settings_menu: PopupMenu = null
+## A shared model's viewer (Main._enter_view): none of the builder's tools, as
+## the old toolbar was hidden there, the viewer having its own bar. The frame
+## is mounted before the page says it is a viewer, and its rail, view tools
+## and making tools stood over somebody else's model (share_flow, rel-m385).
+var viewing: bool = false:
+	set(value):
+		viewing = value
+		for piece: Control in [rail, selection_bar, view_tools, make_tools]:
+			if piece != null:
+				piece.visible = not value
 
 
 ## Lays the frame out over what Shell built in [param over_model], the
@@ -80,7 +92,7 @@ func mount(over_model: Control) -> void:
 	selection_bar.room_of = func() -> Rect2: return over_model.get_global_rect()
 	# Not while the selection is lifted into hand to be put down elsewhere.
 	selection_bar.allowed = func() -> bool:
-		return app.call("controls_layer") == &"full" and not shell.builder.holds_lift() \
+		return not viewing and app.call("controls_layer") == &"full" and not shell.builder.holds_lift() \
 			and not bool(app.call("radial_up"))
 	selection_bar.open_more = shell.open_context
 	over_model.add_child(selection_bar)
@@ -103,28 +115,11 @@ func mount(over_model: Control) -> void:
 	over_model.resized.connect(_fit_foot.bind(over_model))
 	_fit_foot.call_deferred(over_model)
 
-	toast = PanelContainer.new()
-	toast.name = "StudioNote"
-	StudioLook.dress(toast, &"Toast")
-	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	toast.visible = false
-	_toast_words = Label.new()
-	_toast_words.theme_type_variation = &"ToastText"
-	_toast_words.clip_text = true
-	_toast_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
-	_toast_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_words.mouse_filter = Control.MOUSE_FILTER_PASS
-	# Read out as it is said, as the status line's was.
-	_toast_words.accessibility_live = AccessibilityServer.LIVE_POLITE
-	toast.add_child(_toast_words)
-	over_model.add_child(toast)
-	toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	toast.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 64)
-	_toast_timer = Timer.new()
-	_toast_timer.one_shot = true
-	_toast_timer.timeout.connect(func() -> void: toast.visible = false)
-	add_child(_toast_timer)
+	# What the app says after an act: the design system's toast (BwToast),
+	# over the model's foot, clear of the line of facts under it and, in
+	# Simple, of its tray.
+	_over_model = over_model
+	BwToast.keep_clear = _toast_foot
 	shell.bar.said.connect(note)
 
 	# The line along the foot: facts only. The snap and the turn, which were
@@ -141,6 +136,34 @@ func mount(over_model: Control) -> void:
 				open_settings(settings.get_global_rect()))
 	_show_view_state()
 	shell.verbs.mode_changed.connect(func(_mode: String) -> void: _show_view_state())
+	# The timeline comes up seconds after its press, its steps worked out
+	# with no input to wake a look: lit the moment it shows or goes.
+	var steps: Control = app.get("_steps")
+	if steps != null:
+		steps.visibility_changed.connect(_show_view_state)
+
+
+## Lit and greyed as things stand, looked at five times a second while
+## anything is happening, as the old bar of pictures looked at its own
+## (Toolbar._process). The frame took that bar's place but looked only at
+## its own presses: a slow command runs frames after its press (Shell.attend
+## says it first), so Timeline clicked open read the timeline still shut and
+## stayed unlit while it was up; and a key, a menu or the timeline's own
+## Done turns these on and off with no press here at all.
+func _process(_delta: float) -> void:
+	var now: int = Time.get_ticks_msec()
+	if now - _looked_at < 200:
+		return
+	_looked_at = now
+	_show_view_state()
+	if rail != null:
+		rail.call("show_state")
+	if not Wake.owed(_looked_at):
+		Wake.rest(self)
+
+
+## When the frame last looked at its buttons (ticks, ms).
+var _looked_at: int = 0
 
 
 ## Light or dark changed (BwTheme.set_dark): the frame's every control, the
@@ -237,13 +260,20 @@ func _fit_foot(over_model: Control) -> void:
 
 
 ## The view's tools and the making tools lit as their commands are on (a
-## view tool in use, the cut-away, the timeline, the key strip's ?).
+## view tool in use, the cut-away, the timeline, the key strip's ?), and
+## greyed where they cannot be used now, as the rail's are: Timeline on an
+## empty baseplate was a button that did nothing when clicked.
 func _show_view_state() -> void:
 	for buttons: Dictionary in [_view_buttons, _make_buttons]:
 		for command: String in buttons:
 			var button: Button = buttons[command]
+			var usable: bool = commands.can(command)
+			if button.disabled == usable:
+				button.disabled = not usable
 			if button.toggle_mode:
-				button.set_pressed_no_signal(commands.ticked(command) == 1)
+				var on: bool = commands.ticked(command) == 1
+				if button.button_pressed != on:
+					button.set_pressed_no_signal(on)
 
 
 ## What a part snaps to and how far a turn goes, chosen above their fact in
@@ -273,24 +303,41 @@ func open_settings(over: Rect2) -> void:
 	menu.popup(Rect2i(Vector2i(roundi(over.position.x), roundi(over.position.y - menu.size.y - 4.0)), Vector2i.ZERO))
 
 
-## What the app says after an act ([signal ModelBar.said]), over the model's
-## foot for a few seconds; nothing said, gone.
+## What the app says after an act ([signal ModelBar.said]): a toast over the
+## model's foot (BwToast), gone after a few seconds, longer under the
+## pointer; read out as it comes. Nothing said, nothing shown.
 func note(text: String) -> void:
-	if text.strip_edges().is_empty():
-		toast.visible = false
+	if text.strip_edges().is_empty() or app == null or not app.is_inside_tree():
 		return
-	_toast_words.text = text
-	_toast_words.tooltip_text = text
-	# One line, as wide as its words up to most of the model's width, cut at a
-	# word past that: a note, not a paragraph over the model.
-	var room: float = (toast.get_parent() as Control).size.x
-	var wide: float = _toast_words.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT,
-		-1, _toast_words.get_theme_font_size("font_size")).x
-	_toast_words.custom_minimum_size.x = minf(ceilf(wide) + 2.0, maxf(room * 0.8 - 40.0, 160.0))
-	toast.visible = true
-	# Centred again at its new width.
-	toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 64)
-	_toast_timer.start(NOTE_SECONDS)
+	# Words that taught the Undo key ("— Ctrl-Z takes it back") offer it.
+	var act: String = tr("Undo") if shell.bar.said_undo else ""
+	var undo: Callable = (func() -> void: shell.run("undo")) if shell.bar.said_undo else Callable()
+	# Said again within a second (a drag's line as it goes, a count as it
+	# climbs): the same toast says it, never one a frame.
+	var now: int = Time.get_ticks_msec()
+	if _last_toast != null and is_instance_valid(_last_toast) and _last_toast.staying() \
+			and now - _last_note_ms < NOTE_JOINS_MS:
+		_last_toast.reword(text, act, undo)
+	else:
+		_last_toast = BwToast.say(app, text, act, undo)
+	_last_note_ms = now
+
+
+## Words said closer together than this, ms, are one toast's, reworded.
+const NOTE_JOINS_MS := 1000
+var _last_toast: BwToast
+var _last_note_ms: int = 0
+
+
+## The toasts' foot: the model's, over the line of facts along the window's
+## foot, or Simple's tray where Simple is up.
+func _toast_foot() -> float:
+	var foot: float = _over_model.get_global_rect().end.y if is_instance_valid(_over_model) \
+		else get_viewport().get_visible_rect().size.y
+	var simple: Node = app.get("_simple") if app != null else null
+	if simple is CanvasItem and (simple as CanvasItem).is_visible_in_tree() and simple.has_method("toast_foot"):
+		foot = minf(foot, float(simple.call("toast_foot")))
+	return foot
 
 
 ## Every control of the frame by the name a browser check presses it by.

@@ -79,7 +79,7 @@ const picture = (what) => page.screenshot({ path: `${out}/${width}_${what}.png`,
   .catch((e) => console.log(`  --    no picture ${what}: ${String(e).split("\n")[0]}`));
 
 await page.goto(first, { waitUntil: "domcontentloaded", timeout: 120000 });
-check("the app came up", Boolean(await where("open", 400)));
+check("the app came up", Boolean(await where("app_home", 400)));
 await page.waitForTimeout(Number(args.load || 8000));
 // A new model, the sample's parts out of the way (placing_flow.mjs).
 await press("new");

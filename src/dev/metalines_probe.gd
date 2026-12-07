@@ -696,8 +696,13 @@ func _bar_save(label: String) -> String:
 	for _n: int in 600:
 		if not answer.is_empty():
 			break
-		if bar._ask_name.visible and bar._replace_button.visible:
-			bar._ask_name.custom_action.emit(&"replace")
+		# The taken name's question: that model replaced (its name back in the
+		# field, Replace it pressed).
+		var asking: NameQuestion = bar._ask_name
+		if asking != null and asking.dialog != null and not asking.replace_words.is_empty():
+			asking.field.text_box().text = bar.store.taken
+			asking.field.text_box().text_changed.emit(bar.store.taken)
+			asking.dialog.extra_button().pressed.emit()
 		await process_frame
 	var ok: bool = not answer.is_empty() and bool(answer[0])
 	await _frames(4)

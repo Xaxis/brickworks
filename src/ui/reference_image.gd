@@ -100,7 +100,8 @@ var _files: Node = null
 ## A press on it that has not been let go: {at, view, corner (-1 for the
 ## picture itself), centre, width, grip, moved}.
 var _press: Dictionary = {}
-var _dialog: AcceptDialog
+## Its settings, a card that leaves the model to hand ([method _make_dialog]).
+var _dialog: BwSurface
 var _named: Label
 var _plane: OptionButton
 var _width: SpinBox
@@ -178,12 +179,15 @@ func open() -> void:
 		_choose()
 		return
 	_fill()
-	_dialog.popup()
-	_dialog.reset_size()
-	# Over the right-hand column, clear of the model's middle.
-	var room: Vector2 = get_viewport().get_visible_rect().size
-	_dialog.position = Vector2i(maxi(0, int(room.x) - _dialog.size.x - 16),
-		mini(72, maxi(0, int(room.y) - _dialog.size.y)))
+	# One surface at a time: a popover open goes first.
+	BwPopover.close_any()
+	var was_open: bool = _dialog.visible
+	_dialog.show()
+	_place_settings()
+	# The keys go to it as it opens, as they went to its window: Tab
+	# through its fields, Escape puts it away.
+	if not was_open:
+		_plane.grab_focus.call_deferred()
 	if not locked:
 		set_selected(true)
 
@@ -385,6 +389,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_while_pressed(event)
 		return
 	var key: InputEventKey = event as InputEventKey
+	# Escape puts its settings away first (the newest surface), which puts
+	# the picture down too; then, with them away, the picture.
+	if key != null and key.pressed and key.keycode == KEY_ESCAPE and _dialog.visible:
+		get_viewport().set_input_as_handled()
+		close_settings()
+		return
 	if key != null and key.pressed and key.keycode == KEY_ESCAPE and selected:
 		set_selected(false)
 		return
@@ -626,49 +636,79 @@ static func _studs_words(ldu: float) -> String:
 # -- the settings ------------------------------------------------------------
 
 
+## Its settings: a card with a dialog's face (its title row and ×) over the
+## right-hand column, that holds nothing. The model stays to hand while it
+## is open, its corners dragged and the view turned, which a BwDialog (it
+## holds the window) and a BwPopover (gone at the first click beside it)
+## would not allow. The × or Escape put it away; Remove takes the picture.
 func _make_dialog() -> void:
-	_dialog = AcceptDialog.new()
-	_dialog.title = "Reference picture"
-	# Close, as every window and panel of the app closes (Look.CLOSE).
-	_dialog.ok_button_text = "Close"
-	# The model stays to hand while it is open: its corners dragged, the
-	# view turned.
-	_dialog.exclusive = false
-	_dialog.add_button("Remove", true, "remove")
-	_dialog.custom_action.connect(func(action: StringName) -> void:
-		if action == &"remove":
-			remove_picture())
+	var layer := CanvasLayer.new()
+	layer.name = "ReferenceSettings"
+	# Over the studio's panels, under a question or a popover.
+	layer.layer = BwTheme.OVERLAY_LAYER - 1
+	add_child(layer)
+	var room := Control.new()
+	room.set_anchors_preset(Control.PRESET_FULL_RECT)
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room.theme = BwTheme.theme()
+	layer.add_child(room)
+	var card := BwSurface.new()
+	card.name = "reference_settings"
+	card.theme_type_variation = &"Dialog"
+	card.role = DisplayServer.ROLE_DIALOG
+	card.accessibility_name = "Reference picture"
+	card.visible = false
+	room.add_child(card)
+	_dialog = card
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
-	column.custom_minimum_size = Vector2(360, 0)
-	_dialog.add_child(column)
+	column.theme_type_variation = &"DialogColumn"
+	card.add_child(column)
+	var title_row := HBoxContainer.new()
+	title_row.theme_type_variation = &"TitleRow"
+	var title := Label.new()
+	title.text = "Reference picture"
+	title.theme_type_variation = &"DialogTitle"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(title)
+	var close := Button.new()
+	close.name = "reference_close"
+	close.theme_type_variation = &"IconButton"
+	close.tooltip_text = "Close"
+	close.accessibility_name = "Close"
+	close.icon = room.get_theme_icon(&"close", &"BwIcons")
+	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	close.pressed.connect(close_settings)
+	title_row.add_child(close)
+	column.add_child(title_row)
 
 	var chosen := HBoxContainer.new()
-	chosen.add_theme_constant_override("separation", 8)
+	chosen.theme_type_variation = &"ButtonRow"
 	_named = Label.new()
+	_named.theme_type_variation = &"DialogBody"
 	_named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_named.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	chosen.add_child(_named)
 	var another := Button.new()
 	another.text = "Choose another…"
+	another.theme_type_variation = &"SecondaryButton"
 	another.pressed.connect(_choose)
 	chosen.add_child(another)
 	column.add_child(chosen)
 
-	_plane = OptionButton.new()
-	_plane.accessibility_name = "Lies"
-	for plane: String in PLANES:
-		_plane.add_item(str(PLANE_WORDS[plane]))
+	var lies: BwField = BwField.choice("Lies", PackedStringArray(PLANES.map(
+		func(plane: String) -> String: return str(PLANE_WORDS[plane]))))
+	_plane = lies.control as OptionButton
 	_plane.item_selected.connect(func(index: int) -> void:
 		if _filling:
 			return
 		on = PLANES[index]
 		centre = _laid_centre()
 		_changed("the reference picture %s" % str(PLANE_WORDS[on]).to_lower()))
-	column.add_child(_line("Lies", _plane, ""))
+	column.add_child(lies)
 
 	# A stud is 20 LDU, so a step of 0.05 is one LDU.
-	_width = _spin(NARROWEST / STUD, WIDEST / STUD, 1.0 / STUD, "Width, studs")
+	var wide: BwField = BwField.number("Width, studs", NARROWEST / STUD, WIDEST / STUD, 1.0 / STUD)
+	_width = _spin(wide.control as SpinBox, "Width, studs")
 	_width.value_changed.connect(func(studs: float) -> void:
 		if _filling:
 			return
@@ -678,17 +718,21 @@ func _make_dialog() -> void:
 		if on != "floor":
 			centre.y = bottom + height() * 0.5
 		_changed("sized the reference picture", "width"))
-	column.add_child(_line("Width", _width, "studs"))
+	column.add_child(wide)
 
+	# Opacity: a slider and its figure, side by side under one label.
+	var see_through: BwField = BwField.number("Opacity", 0, 100, 1)
+	_opacity = _spin(see_through.control as SpinBox, "Opacity, percent")
+	_opacity.custom_minimum_size = Vector2(80, 0)
+	_opacity.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_fade = HSlider.new()
 	_fade.min_value = 0
 	_fade.max_value = 100
 	_fade.step = 1
 	_fade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fade.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_fade.custom_minimum_size = Vector2(140, 0)
 	_fade.accessibility_name = "Opacity"
-	_opacity = _spin(0, 100, 1, "Opacity, percent")
-	_opacity.custom_minimum_size = Vector2(80, 0)
 	for field: Range in [_fade, _opacity]:
 		var other: Range = _opacity if field == _fade else _fade
 		field.value_changed.connect(func(percent: float) -> void:
@@ -701,15 +745,18 @@ func _make_dialog() -> void:
 			_changed("changed the reference picture's opacity", "opacity"))
 	_fade.drag_started.connect(func() -> void: _sliding = true)
 	_fade.drag_ended.connect(func(_moved: bool) -> void: _sliding = false)
-	var fading := HBoxContainer.new()
-	fading.add_theme_constant_override("separation", 8)
-	fading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fading.add_child(_fade)
-	fading.add_child(_opacity)
-	column.add_child(_line("Opacity", fading, "%"))
+	# The slider before the figure, in the field's own row (BwField's slot,
+	# where its SpinBox is).
+	see_through.ready.connect(func() -> void:
+		var slot: Node = _opacity.get_parent()
+		slot.add_child(_fade)
+		slot.move_child(_fade, 0)
+		_opacity.size_flags_horizontal = Control.SIZE_SHRINK_END)
+	column.add_child(see_through)
 
 	_lock = CheckBox.new()
 	_lock.text = "Locked: clicks go through it to the model"
+	_lock.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lock.toggled.connect(func(on_now: bool) -> void:
 		if _filling:
 			return
@@ -717,10 +764,49 @@ func _make_dialog() -> void:
 		set_selected(not locked)
 		_changed("%s the reference picture" % ("locked" if locked else "unlocked")))
 	column.add_child(_lock)
+
+	# Remove takes the picture away (Undo gives it back): an act on it, in
+	# the danger role, at the foot.
+	var foot := HBoxContainer.new()
+	foot.theme_type_variation = &"ButtonRow"
+	var remove := Button.new()
+	remove.name = "reference_remove"
+	remove.text = "Remove"
+	remove.theme_type_variation = &"DangerButton"
+	remove.pressed.connect(remove_picture)
+	foot.add_child(remove)
+	column.add_child(foot)
+	card.gui_input.connect(func(event: InputEvent) -> void:
+		if event.is_action_pressed(&"ui_cancel", false, true):
+			card.accept_event()
+			close_settings())
 	_dialog.visibility_changed.connect(func() -> void:
 		if not _dialog.visible:
 			set_selected(false))
-	add_child(_dialog)
+	room.resized.connect(_place_settings)
+
+
+## The settings put away, as the × and Escape put them away.
+func close_settings() -> void:
+	if _dialog != null and _dialog.visible:
+		_dialog.hide()
+
+
+## Over the right-hand column, clear of the model's middle; on a phone along
+## the foot, the model above it in sight.
+func _place_settings() -> void:
+	if _dialog == null or not _dialog.visible:
+		return
+	var room: Vector2 = get_viewport().get_visible_rect().size
+	var narrow: bool = BwTheme.narrow(room.x)
+	_dialog.size = Vector2.ZERO
+	_dialog.custom_minimum_size.x = minf(380.0, room.x - 16.0)
+	_dialog.reset_size()
+	var tall: float = _dialog.size.y
+	if narrow:
+		_dialog.position = Vector2(8.0, maxf(0.0, room.y - tall - 8.0))
+	else:
+		_dialog.position = Vector2(maxf(0.0, room.x - _dialog.size.x - 16.0), minf(72.0, maxf(0.0, room.y - tall)))
 
 
 ## Shown now, and kept as [method _kept] keeps it.
@@ -742,31 +828,14 @@ func _fill() -> void:
 	_filling = false
 
 
-func _spin(least: float, most: float, step: float, named: String) -> SpinBox:
-	var spin := SpinBox.new()
-	spin.min_value = least
-	spin.max_value = most
-	spin.step = step
+## A form's number box (BwField.number's) as these settings type in it: a
+## figure at a time, all of it chosen at the first click.
+func _spin(spin: SpinBox, named: String) -> SpinBox:
 	spin.update_on_text_changed = true
 	spin.select_all_on_focus = true
 	spin.custom_minimum_size = Vector2(96, 0)
 	spin.accessibility_name = named
 	return spin
-
-
-func _line(words: String, field: Control, after: String) -> HBoxContainer:
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 8)
-	var label := Label.new()
-	label.text = words
-	label.custom_minimum_size = Vector2(70, 0)
-	line.add_child(label)
-	line.add_child(field)
-	if not after.is_empty():
-		var unit := Label.new()
-		unit.text = after
-		line.add_child(unit)
-	return line
 
 
 # -- in the file ---------------------------------------------------------------

@@ -1629,6 +1629,14 @@
       "tests": []
     },
     {
+      "id": "cli:dockfill probe",
+      "kind": "cli",
+      "entry": "src/dev/dockfill_probe.gd",
+      "reach": "tools/probe.sh dockfill_probe --pictures=DIR (1280x860, Full: Techniques under More\u2026 as tiles, the window held whole; the camera in the search field, its terms first, a photo's answer in its colour; 3001 in hand with its colours and sets at the foot; an element number's colour; New; the colour popover about the part in hand); PROBE_SIZE=390x844 with --phone, mounted as the Parts sheet would be",
+      "area": "parts",
+      "tests": []
+    },
+    {
       "id": "cli:docs browser flow",
       "kind": "cli",
       "entry": "tools/web/docs_flow.mjs",
@@ -3518,6 +3526,22 @@
       ]
     },
     {
+      "id": "cli:questions look probe",
+      "kind": "cli",
+      "entry": "src/dev/questions_look_probe.gd",
+      "reach": "tools/probe.sh questions_look_probe -- --pictures=DIR [--light]; PROBE_SIZE=390x844 too; run beside a checkout from before the move for the before pictures",
+      "area": "design-system",
+      "tests": []
+    },
+    {
+      "id": "cli:questions probe",
+      "kind": "cli",
+      "entry": "src/dev/questions_probe.gd",
+      "reach": "tools/probe.sh questions_probe -- --case=asks (the name question at every site: a taken name said before the press, Use the free one, Replace it, Esc); tools/probe.sh questions_probe -- --case=bytes --bytes-out=DIR, in this checkout and one from before the move, the two manifests compared (20 saves byte for byte)",
+      "area": "design-system",
+      "tests": []
+    },
+    {
       "id": "cli:quit probe",
       "kind": "cli",
       "entry": "src/dev/quit_probe.gd",
@@ -4182,6 +4206,14 @@
       "tests": []
     },
     {
+      "id": "cli:simpletray probe",
+      "kind": "cli",
+      "entry": "src/dev/simpletray_probe.gd",
+      "reach": "tools/probe.sh simpletray_probe -- --headless-ok [--desktop] [--tray-bytes=FILE]   (Simple's tray on the parts browser's pieces: SwatchButton dots with the chosen one alone pressed, the kinds a BwSegmented whose choice moves while the tray stays, CardButton tiles round a ThumbTile, More pressed while its Sheet is up with the browser's tiles and a grip that puts it away; twenty tray placements written, their sha256 compared with pre261's by hand)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:site check",
       "kind": "cli",
       "entry": "tools/web/site_check.mjs",
@@ -4759,6 +4791,14 @@
       "tests": []
     },
     {
+      "id": "cli:timelinemore probe",
+      "kind": "cli",
+      "entry": "src/dev/timelinemore_probe.gd",
+      "reach": "tools/probe.sh timelinemore_probe --pictures=DIR; tools/probe.sh timelinemore_phone_probe --pictures=DIR   (the timeline's More and Find a step by real clicks in the studio's frame, 1280 x 800, and by taps on a phone, 390 x 844: House with Car, the pointer over every control of the timeline and the frame over it; Find a step's field, a part typed, a listed step clicked; the follower's Edit steps; More's sheet and Find\u2026 in it; Timeline at the foot lit as the timeline is, after its press, Done and B; the rail's More)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:together browser flow",
       "kind": "cli",
       "entry": "tools/web/together_flow.mjs",
@@ -5254,6 +5294,14 @@
       "entry": "src/assembly/topple.gd",
       "reach": "MESA_VK_WSI_DEBUG=sw xvfb-run -a godot --path . --resolution 1400x900 --script src/dev/grab_probe.gd -- --only=falling   (by hand: on no floor, swing a section out past the model's edge and let go; -- --only=tipping scans real sets headless)",
       "area": "building",
+      "tests": []
+    },
+    {
+      "id": "lib:a panel asked in a dialog",
+      "kind": "lib",
+      "entry": "src/ui/dialog_content.gd",
+      "reach": "DialogContent: Versions, Comments, Build together, Pattern and Send feedback, each asked in a BwDialog each time it opens and kept between openings (File \u203a Versions\u2026, File \u203a Comments\u2026, File \u203a Build together\u2026, Edit \u203a Pattern\u2026, Help \u203a Send feedback\u2026)",
+      "area": "design-system",
       "tests": []
     },
     {
@@ -6717,6 +6765,14 @@
       ]
     },
     {
+      "id": "lib:the one name question",
+      "kind": "lib",
+      "entry": "src/ui/name_question.gd",
+      "reach": "NameQuestion: Save's name, Save as, Rename a saved model, a step's, a sub-assembly's, a palette's, a render preset's and a saved view's name, each a BwDialog (a BwSheet on a phone) whose field says a taken name (NameKey: one Unicode form, one letter case) as it is typed, offers the next free one, and Replace it in red where the holder may be replaced; tools/probe.sh questions_probe",
+      "area": "design-system",
+      "tests": []
+    },
+    {
       "id": "lib:the owner's notifications",
       "kind": "lib",
       "entry": "api/_notify.js",
@@ -8078,7 +8134,7 @@
       "id": "ui:every part and every colour in simple",
       "kind": "ui",
       "entry": "src/ui/simple_more.gd",
-      "reach": "in Simple, More at the end of the tray's parts row opens every part of the group shown (SimpleMore, over the model above the tray; its tabs switch kind), the most used first by the parts bin's score, found by size, name or number, tapped to choose or dragged straight onto the model (a finger held still 480 ms first); More at the end of the colours opens every colour by name, solid first; what is taken leads its row from then on (SimpleTray, user://simple_tray.cfg); a part nothing under which takes a stud is dimmed and refused with its reason; keys / and Shift+C open them, Escape shuts only the sheet  (tools/probe.sh simplemore_probe; docs/simple#more; docs/SIMPLE_MORE.md)",
+      "reach": "in Simple, More at the end of the tray's parts row opens every part of the group shown (SimpleMore, the design system's sheet (Sheet) risen from the tray, its tiles the parts browser's CardButton and ThumbTile, a grip that puts it away dragged down past a third; More pressed while it is up; the tray's kinds switch it), the most used first by the parts bin's score, found by size, name or number, tapped to choose or dragged straight onto the model (a finger held still 480 ms first); More at the end of the colours opens every colour by name, solid first; what is taken leads its row from then on (SimpleTray, user://simple_tray.cfg); a part nothing under which takes a stud is dimmed and refused with its reason; keys / and Shift+C open them, Escape shuts only the sheet  (tools/probe.sh simplemore_probe; docs/simple#more; docs/SIMPLE_MORE.md)",
       "area": "building",
       "tests": []
     },
@@ -9326,7 +9382,7 @@
       "id": "ui:simple mode",
       "kind": "ui",
       "entry": "src/ui/simple_layer.gd",
-      "reach": "the header's Simple, on any device: a tray of 30 parts in five groups with pictures and 12 colours along the foot, dragged onto the model's studs with a ghost over the finger; a new model on a 16 x 16 plate framed to fill the view, a stud never under 12 points; one finger builds (a tap selects, a drag moves, Turn, Copy, Delete, the bin), two move the view, two and three tapped undo and redo, Undo and Redo as big buttons, Fit; Save and Share top left over the model (Save asks a new model's name, Share the studio's share panel); a model from Full shown whole, sub-assemblies, tilted and bendy parts left alone and said so. On a desktop's width Simple is inside the studio's frame (simpleshell): the same slim top bar with the model's tab, Undo, Redo, Save and Share (menus and Find a command are Full's), Turn, the colour, Copy and Delete in the frame's bar beside the chosen brick, each a command of the registry's Simple flag (Commands.SIMPLE) with Full's name and key; every control drawn by the theme's roles (SimpleLook, light and dark); Simple to Full and back keeps the model, the brick chosen and Simple's view  (SimpleLayer; tools/probe.sh simplep1_probe, simplestart_probe, simpleshell_probe; docs/simple)",
+      "reach": "the header's Simple, on any device: a tray of 30 parts in five groups with pictures and 12 colours along the foot, dragged onto the model's studs with a ghost over the finger; a new model on a 16 x 16 plate framed to fill the view, a stud never under 12 points; one finger builds (a tap selects, a drag moves, Turn, Copy, Delete, the bin), two move the view, two and three tapped undo and redo, Undo and Redo as big buttons, Fit; Save and Share top left over the model (Save asks a new model's name, Share the studio's share panel); a model from Full shown whole, sub-assemblies, tilted and bendy parts left alone and said so. On a desktop's width Simple is inside the studio's frame (simpleshell): the same slim top bar with the model's tab, Undo, Redo, Save and Share (menus and Find a command are Full's), Turn, the colour, Copy and Delete in the frame's bar beside the chosen brick, each a command of the registry's Simple flag (Commands.SIMPLE) with Full's name and key; every control drawn by the theme's roles (SimpleLook, light and dark); Simple to Full and back keeps the model, the brick chosen and Simple's view. The tray is the parts browser's pieces in a calm form (simpletray): the colours its swatches (SwatchButton, a dot from PartsDock.swatch_icon, the chosen one pressed), the kinds a BwSegmented whose choice slides while the tray stays, the parts its tiles (CardButton round a ThumbTile), on the design system's sheet (Sheet)  (SimpleLayer; tools/probe.sh simplep1_probe, simplestart_probe, simpleshell_probe, simpletray_probe; docs/simple)",
       "area": "building",
       "tests": []
     },

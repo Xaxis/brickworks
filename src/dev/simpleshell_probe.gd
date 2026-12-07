@@ -210,10 +210,28 @@ func _run() -> void:
 		_layer.call("reset", false)
 		await _settle()
 		await _shot(tag + "_5_light_built")
+		# The sheet of every part of the kind shown (More at the row's end),
+		# light and dark, and of every colour (simpletray).
+		await _more_shot(0, tag + "_6_light_more")
 		BwTheme.dark = true
 		_layer.call("_rebuild")
 		await _settle()
+		await _more_shot(0, tag + "_7_more")
+		await _more_shot(SimpleMore.COLOUR_SHEET, tag + "_8_colours")
 	await _finish()
+
+
+## The sheet of more for [param what] open over the tray, its picture
+## [param name] taken, and shut.
+func _more_shot(what: int, name: String) -> void:
+	_layer.call("open_more", what)
+	await _settle()
+	var more: SimpleMore = _layer.call("more")
+	_check("More (%s) opens over the tray" % SimpleMore.title_of(what), more != null and more.is_open()
+		and more.kind == what)
+	await _shot(name)
+	more.close()
+	await _settle()
 
 
 func _parts() -> int:
