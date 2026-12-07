@@ -361,6 +361,23 @@ func _take(shot: Dictionary) -> void:
 		if _shell != null and _shell.first_build != null:
 			_press(_shell.first_build.get("_skip"))
 		_press(_main.get("_offer_close"))
+		# The first visit's welcome put away by its ×, and the example car
+		# on the baseplate as this run's pictures have it: a first visit with
+		# nothing saved now starts on a bare plate under the welcome
+		# (firstbuild4), which no picture of someone back is of.
+		await _frames(10)
+		var welcome: Variant = _main.get("_welcome_shown")
+		if welcome is Object and bool((welcome as Object).call("is_open")):
+			(welcome as Object).call("put_away")
+			await _frames(10)
+		if bool(_main.call("_still_bare")):
+			# As Main opened it for an account with nothing saved before.
+			_main.call("_open", "res://models/car.ldr")
+			_main.set("_sample_untouched", true)
+			_main.call("_lay_baseplate")
+			(_main.get("_camera") as CadCamera).frame(_main.call("_built_bounds"))
+			_stop_playback()
+			await _frames(30)
 		await _frames(10)
 	# The pointer off the window, as a person's is while the window is read:
 	# nothing hovered unless a step puts it there.

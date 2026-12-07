@@ -126,20 +126,10 @@ func _run() -> void:
 		# the house, and the tab names the house too.
 		welcome.call("put_away")
 		await _a_while(20)
-		print("     the tab's colour, welcome put away: %s" % _name_colour(shell))
 		_main.call("_open", "res://models/car.ldr")
 		_main.set("_sample_untouched", true)
 		await _a_while(60)
-		print("     the tab's colour, the car open: %s" % _name_colour(shell))
 		_check(bool(_main.call("car_untouched")), "(g) the example car open, untouched")
-		_main.call("clear_model")
-		print("     the tab's colour, just after clear_model: %s" % _name_colour(shell))
-		await _a_while(10)
-		print("     the tab's colour, cleared: %s" % _name_colour(shell))
-		_main.call("_open", "res://models/car.ldr")
-		_main.set("_sample_untouched", true)
-		await _a_while(60)
-		print("     the tab's colour, the car again: %s" % _name_colour(shell))
 		shell.run("tour")
 		for _n: int in 240:
 			await process_frame
@@ -148,14 +138,6 @@ func _run() -> void:
 		await _a_while(30)
 		_check(guide.is_running(), "...Help, Take the tour over it begins the house (%s)" % guide.step_name())
 		await _the_name_shown(shell)
-		var field: LineEdit = shell.bar.get("_name")
-		field.remove_theme_color_override("font_color")
-		print("     the field's own colour, its override taken off: %s; the header theme's LineEdit: %s"
-			% [field.get_theme_color("font_color"),
-			field.theme.get_color("font_color", "LineEdit") if field.theme != null else "none"])
-		shell.bar.tabs.call("dress_name")
-		await _a_while(5)
-		print("     the tab's colour, dressed again: %s" % _name_colour(shell))
 		await _picture("%s_02_tour_over_car.png" % _tag)
 		_finish()
 		return
@@ -234,14 +216,6 @@ func _the_name_shown(shell: Shell) -> void:
 		print("     the tab's words: colour %s, modulate %s, self %s, field modulate %s, rect %s, field colour %s"
 			% [shown.get_theme_color("font_color"), shown.modulate, shown.self_modulate, field.modulate,
 			shown.get_global_rect(), field.get_theme_color("font_color")])
-
-
-func _name_colour(shell: Shell) -> String:
-	var field: LineEdit = shell.bar.get("_name")
-	var shown: Label = field.get_node_or_null(^"shown_name") as Label if field != null else null
-	if shown == null:
-		return "no label"
-	return "\"%s\" %s (visible %s)" % [shown.text, shown.get_theme_color("font_color"), shown.visible]
 
 
 ## (f) Skip in one press, kept as skipped; Help, Take the tour again.

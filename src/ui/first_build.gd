@@ -244,6 +244,20 @@ func _ready() -> void:
 	set_process(false)
 
 
+## The ghost's look drawn once at no size where the camera looks (LookWarm):
+## a browser links its shader the frame it is first drawn, and that frame
+## was the press of the welcome's first door.
+func warm(mesh: Mesh, at: Vector3) -> void:
+	if is_running() or mesh == null:
+		return
+	_ghost.mesh = mesh
+	_ghost.transform = Transform3D(Basis().scaled(Vector3.ONE * 0.001), at)
+	_ghost.visible = true
+	await RenderingServer.frame_post_draw
+	if not is_running():
+		_ghost.visible = false
+
+
 ## The line's quiet buttons, the status line's own (its Show in folder).
 func _button(words: String, tip: String) -> Button:
 	var button := Button.new()

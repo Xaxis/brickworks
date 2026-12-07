@@ -9685,6 +9685,8 @@ func _warm_first_pick() -> void:
 	_looks_warm.cuts_now = func() -> Array: return _budget.cuts.duplicate() if _budget != null else []
 	_looks_warm.marks_warm = func(builder: Builder, at: Vector3) -> void:
 		Later.script(&"JointMarks").warm(builder, at)
+	if _shell != null and _shell.first_build != null:
+		_looks_warm.guide_warm = _shell.first_build.warm
 	add_child(_looks_warm)
 	_looks_warm.run()
 	# And what Select all and Select by run, compiled on a worker: compiled by
