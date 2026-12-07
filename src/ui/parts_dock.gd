@@ -223,6 +223,9 @@ var _drag_part: String = ""
 var _drag_cell: Cell = null
 ## The places under More… ([constant MORE_PLACES]), in their row there.
 var _more_places: HFlowContainer
+## Under a finger, each of the strip's places again under More…, shown
+## there while the strip has no room for it whole ([method _fit_strip]).
+var _place_twins: Dictionary = {}
 ## The latest year the catalogue has a part first made in (New lists from it;
 ## 0 where it says none, and New is not offered), and New's parts.
 var _new_latest: int = 0
@@ -291,7 +294,10 @@ const FETCH_WAIT_MS := 8000
 
 func _ready() -> void:
 	name = "PartsDock"
-	theme_type_variation = &"Dock"
+	# Under a finger it is always in a sheet (PhoneShell's Parts sheet), whose
+	# face is its face: its own panel inside the sheet was a frame inside a
+	# frame (phonelook, 12-07).
+	theme_type_variation = &"DockInSheet" if by_finger else &"Dock"
 	add_to_group(BwTheme.FOLLOWS)
 	_build()
 	# The part in hand's swatches laid out again for the dock's new width.
@@ -346,7 +352,7 @@ func _build() -> void:
 
 	var body := MarginContainer.new()
 	body.name = "Body"
-	body.theme_type_variation = &"DockBody"
+	body.theme_type_variation = &"DockBodyInSheet" if by_finger else &"DockBody"
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body)
 	var inner := VBoxContainer.new()
@@ -498,6 +504,8 @@ func _build() -> void:
 			places.remove_child(chip)
 			_kinds_row.add_child(chip)
 		places.free()
+		# Only chips that fit whole, fitted again as the strip's width changes.
+		_kinds_scroll.resized.connect(_fit_strip)
 	else:
 		# The kinds in the same wrapping line, More… after them.
 		_kinds_row = kinds_line
@@ -524,6 +532,24 @@ func _build() -> void:
 	_more_places = HFlowContainer.new()
 	_more_places.name = "MorePlaces"
 	more_column.add_child(_more_places)
+	# Under a finger the strip's places too, each shown here while the strip
+	# has no room for it whole (_fit_strip).
+	if by_finger:
+		for place: String in PLACES:
+			var twin := Button.new()
+			twin.name = "MorePlace" + place
+			twin.theme_type_variation = &"Chip"
+			twin.toggle_mode = true
+			twin.focus_mode = Control.FOCUS_ACCESSIBILITY
+			twin.text = tr(str(PLACE_WORDS[place]))
+			twin.tooltip_text = _place_tip(place)
+			twin.visible = false
+			twin.pressed.connect(func() -> void:
+				_kinds_panel.visible = false
+				_more_kinds.set_pressed_no_signal(false)
+				show_place(place))
+			_more_places.add_child(twin)
+			_place_twins[place] = twin
 	for place: String in MORE_PLACES:
 		var chip := Button.new()
 		chip.name = "Place" + place
@@ -569,7 +595,7 @@ func _build() -> void:
 	# paints nothing). Never a part: the part in hand is lit in the grid.
 	_hand = PanelContainer.new()
 	_hand.name = "Palette"
-	_hand.theme_type_variation = &"DockFoot"
+	_hand.theme_type_variation = &"DockFootInSheet" if by_finger else &"DockFoot"
 	column.add_child(_hand)
 	var hand_column := VBoxContainer.new()
 	hand_column.theme_type_variation = &"ButtonStack"
@@ -621,6 +647,8 @@ func _dress() -> void:
 	if _grid != null:
 		_grid.dress()
 	_hand_of = "-"
+	# The chips' widths are the new theme's.
+	_fit_strip.call_deferred()
 
 
 func _icon_button(called: String, _picture: String) -> Button:
@@ -740,6 +768,43 @@ func _fill_kinds() -> void:
 	# first fill (a big script compiled on the web's first screen).
 	(_place_chips[NEW] as Button).visible = _new_latest > 0
 	_fit_touch()
+	_fit_strip.call_deferred()
+
+
+## Under a finger the strip shows, in its order, the chips that fit it whole
+## before More…, and no more: what has no room is under More…, every kind
+## there already and each place by its twin ([member _place_twins]). Scrolled
+## across and cut at the strip's edge, "Bric" at 390 and "P" at 430 read as
+## words misspelt (phonelook, 12-07), as cut chips did at a desk before
+## studio3 wrapped them. Measured, never shown to see: a chip shown and hidden
+## again is a change of the strip's size, laid out again (IdleDraw).
+func _fit_strip() -> void:
+	if not by_finger or _kinds_scroll == null or not is_inside_tree():
+		return
+	var room: float = _kinds_scroll.size.x
+	if room <= 0.0:
+		return
+	var gap: float = float(_kinds_row.get_theme_constant("separation"))
+	var used: float = 0.0
+	var full: bool = false
+	for child: Node in _kinds_row.get_children():
+		var chip := child as Control
+		if chip == null or chip.is_queued_for_deletion():
+			continue
+		var wants: float = chip.get_combined_minimum_size().x
+		var fits: bool = not full and used + wants <= room + 0.5
+		if fits:
+			used += wants + gap
+		else:
+			full = true
+		if chip.visible != fits:
+			chip.visible = fits
+	for place: String in _place_twins:
+		var twin: Control = _place_twins[place]
+		var away: bool = not (_place_chips[place] as Control).visible
+		if twin.visible != away:
+			twin.visible = away
+	_light_places()
 
 
 ## Under a finger every control is a finger's height (BwTokens.CONTROL_TOUCH):
@@ -758,6 +823,7 @@ func _fit_touch() -> void:
 	# palette's "All N colours" 32 tall (tablet_flow, phoneparts).
 	var chips: Array[Node] = []
 	chips.append_array(_place_chips.values())
+	chips.append_array(_place_twins.values())
 	chips.append_array(_kinds_row.get_children())
 	chips.append_array(_kinds_flow.get_children())
 	chips.append_array(_hand_colours.get_children())
@@ -1054,15 +1120,19 @@ func show_made(part_id: String) -> void:
 func _light_places() -> void:
 	for place: String in _place_chips:
 		(_place_chips[place] as Button).set_pressed_no_signal(place == _place)
+	for place: String in _place_twins:
+		(_place_twins[place] as Button).set_pressed_no_signal(place == _place)
 	for kind: String in _kind_chips:
 		(_kind_chips[kind] as Button).set_pressed_no_signal(kind == _kind)
 	for chip: Node in _kinds_flow.get_children():
 		(chip as Button).set_pressed_no_signal(chip.name == "Kind" + _kind.replace(" ", ""))
 	if _more_kinds != null:
-		_more_kinds.text = tr("More…") if _kind.is_empty() or _kind_chips.has(_kind) \
-			else "%s ×" % _kind
+		# A kind or a place on the strip only while it is shown there whole
+		# (_fit_strip); else under More…, which says it is the one shown.
+		var on_strip: bool = _kind_chips.has(_kind) and (_kind_chips[_kind] as Control).visible
+		_more_kinds.text = tr("More…") if _kind.is_empty() or on_strip else "%s ×" % _kind
 		# A place under More… shown says so on it, as a kind from there does.
-		if MORE_PLACES.has(_place):
+		if MORE_PLACES.has(_place) or (_place_twins.has(_place) and (_place_twins[_place] as Control).visible):
 			_more_kinds.text = "%s ×" % tr(str(PLACE_WORDS[_place]))
 
 
