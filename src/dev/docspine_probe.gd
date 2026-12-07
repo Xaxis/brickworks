@@ -253,7 +253,18 @@ func _restore() -> void:
 	gen = _world.generation()
 	back = _store.restore()
 	await _frames(5)
-	_check("beside a record of another autosave: brought back (%d), not as its document" % back,
+	# Where the journal beside the autosave names this one by its bytes
+	# (docbind3, ModelStore.JOURNAL_FILE), it says the document; without one,
+	# nothing does.
+	var journal: String = TabSession.path("autosave_journal.json")
+	if FileAccess.file_exists(journal):
+		_check("beside a record of another autosave: brought back (%d) as its document, by the journal that names it"
+			% back, back > 0 and _world.generation() > gen and _id() == was)
+		DirAccess.remove_absolute(journal)
+		gen = _world.generation()
+		back = _store.restore()
+		await _frames(5)
+	_check("beside a record of another autosave, no journal of it: brought back (%d), not as its document" % back,
 		back > 0 and _world.generation() > gen and _id() != other and _id() != was and ModelDocument.is_id(_id()))
 	# A record of this autosave whose "doc" is no document's id.
 	var bad: Dictionary = record.duplicate()

@@ -382,6 +382,10 @@ func _plates_for(chosen: ModelFloor, model: AABB) -> Array:
 ## Make the scenery these plates and no others. A plate already down
 ## where one is wanted stays, under its number.
 func _put_plates(wanted: Array) -> void:
+	ModelDocument.edit_world(world, "floor", _put_plates_now.bind(wanted))
+
+
+func _put_plates_now(wanted: Array) -> void:
 	if _gone_in != world.generation():
 		_gone.clear()
 		_gone_in = world.generation()
@@ -434,7 +438,7 @@ func _put_plates(wanted: Array) -> void:
 
 func _take_up(brick_id: int, key: String) -> void:
 	builder.lattice.release(brick_id)
-	world.remove_brick(brick_id)
+	ModelDocument.edit_world(world, "floor", world.remove_brick.bind(brick_id))
 	store.scenery.erase(brick_id)
 	builder.selection.erase(brick_id)
 	if not key.is_empty():

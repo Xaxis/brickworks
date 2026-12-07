@@ -163,7 +163,7 @@ func _fresh() -> void:
 
 func _open(text: String, name: String) -> Dictionary:
 	_world.clear()
-	return await _store.open_text_fetched(text, name)
+	return await _store.open_text_fetched(Builder.carry(),text, name)
 
 
 ## The carried parts and skins said not shown, by id.

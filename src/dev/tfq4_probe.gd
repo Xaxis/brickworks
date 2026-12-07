@@ -155,7 +155,7 @@ func _two_with_first(first_parts: int) -> Node:
 		_builder.placed.connect(_heard)
 	# The session's step (Builder.by), as ClaudeStep keeps a call's: tfq5
 	# decides by whose each step is.
-	Builder.by("first", func() -> void:
+	Builder.by(Builder.begin("first"), func() -> void:
 		var steps: Array = []
 		for n: int in first_parts:
 			# Standing on the ground (a box below it is through the floor, and a
@@ -281,7 +281,7 @@ func _two_cases() -> void:
 	_end_first(two)
 	# As the design's end does it (Main, _plate_after_design): as the session
 	# that chose the floor.
-	Builder.by("first", func() -> void: _main.call("floor_part_of_model", true))
+	Builder.by(Builder.begin("first"), func() -> void: _main.call("floor_part_of_model", true))
 	await _frames(3)
 	var adopted: int = _parts() - 3
 	put = bool(two.call("_put_down", SECOND))

@@ -217,6 +217,14 @@ if grep -q 'IN NO STEP:' "$out"; then
   echo "probe.sh: $name changed a part in no step (IN NO STEP above), so it failed"
   [ "$code" = 0 ] && code=1
 fi
+# The window's model changed by the app's own code outside its document's
+# edit, or by an edit planned in another model before a wait
+# (ModelDocument.edit, docedit): the line above names the call site.
+# Whatever the probe checked.
+if grep -q 'EDIT TRIPWIRE:' "$out"; then
+  echo "probe.sh: $name changed the model outside its document's edit (EDIT TRIPWIRE above), so it failed"
+  [ "$code" = 0 ] && code=1
+fi
 # And a probe that skipped itself exits 0 having checked nothing: covers2's
 # joint check "passed" that way with its parts' exact shapes gone, which
 # would have shipped 942 parts with no shape to judge a move by (2026-10-19).

@@ -318,6 +318,20 @@ static func _paths_moved() -> void:
 	if OS.get_thread_caller_id() == OS.get_main_thread_id():
 		paths_written += 1
 
+## The document this world is the parts of (ModelDocument's own, set as it
+## holds it): its parts are then added, taken off, moved, painted, turned or
+## cleared only inside that document's edit ([method ModelDocument.edit]),
+## and a change made with none open trips the wire (ModelDocument
+## .trip_outside), and is made all the same. Null for every other world (a
+## copy, a stage, a picture's), which anything may change.
+var document: ModelDocument = null
+## How deep the edits of [member document] open now are (ModelDocument.edit).
+var editing: int = 0
+## Up with every step a part, a copy or a part not shown is put in by a step
+## edit (AuthorSteps' one door, _put): with [member model_revision], what tells
+## ModelDocument.edit that an edit changed the model.
+var steps_revision: int = 0
+
 ## Whether to keep [member history]. A world that is a copy made to be
 ## photographed (ModelShot's) has no history worth keeping: it was cleared
 ## and filled again for every picture, 4,000 events a time on a set-sized
@@ -605,6 +619,8 @@ func take_in_hand(brick_id: int) -> bool:
 func put_from_hand(brick_id: int, to: Transform3D) -> bool:
 	if not _in_hand.has(brick_id):
 		return false
+	if editing == 0 and document != null and _bricks[brick_id].transform != to:
+		ModelDocument.trip_outside(self, "a move out of hand", brick_id)
 	# Shown a step at a time, the order was ranked with it in no batch, and it
 	# came back hidden at every step until the timeline was put away
 	# (figreview3 F4): the reveal ends, and the timeline shows its step again
@@ -856,6 +872,8 @@ func _ledger_note(brick_id: int, laid: bool = false) -> void:
 ## file's parts).
 func add_brick(part_id: String, color_code: int, at: Transform3D, as_id: int = 0,
 		maker: Variant = null) -> int:
+	if editing == 0 and document != null:
+		ModelDocument.trip_outside(self, "an add", 0)
 	var brick_id: int = _place(part_id, color_code, at, as_id)
 	if brick_id != 0:
 		set_maker(brick_id, Builder.maker_now() if maker == null else str(maker))
@@ -942,6 +960,8 @@ func _place(part_id: String, color_code: int, at: Transform3D, as_id: int = 0) -
 func remove_brick(brick_id: int) -> bool:
 	if not _bricks.has(brick_id) or _ghosts.has(brick_id):
 		return false
+	if editing == 0 and document != null:
+		ModelDocument.trip_outside(self, "a removal", brick_id)
 	if not (_ledgers.is_empty() and _at_work.is_empty()):
 		_ledger_note(brick_id)
 	_hand_change(brick_id, "remove")
@@ -961,12 +981,16 @@ func remove_brick(brick_id: int) -> bool:
 func add_bricks(specs: Array) -> PackedInt64Array:
 	var ids := PackedInt64Array()
 	ids.resize(specs.size())
+	if editing == 0 and document != null and not specs.is_empty():
+		ModelDocument.trip_outside(self, "an add of %d" % specs.size(), 0)
 	# A build being revealed stops at the first batch a brick touches: put down
-	# one at a time, as ever.
+	# one at a time, as ever (in this call's edit, or its one trip).
 	if library == null or not _reveal_order.is_empty():
+		editing += 1
 		for n: int in specs.size():
 			var one: Array = specs[n]
 			ids[n] = add_brick(one[0], one[1], one[2], one[3], one[4])
+		editing -= 1
 		return ids
 	var noting: bool = not (_ledgers.is_empty() and _at_work.is_empty())
 	## part id -> [real, by, the mesh, its info], or null where it has no
@@ -1061,11 +1085,15 @@ func add_bricks(specs: Array) -> PackedInt64Array:
 ## batch is found in once and marked once for all its bricks going, not once
 ## a brick (perfbulk). How many went.
 func remove_bricks(ids: PackedInt64Array) -> int:
+	if editing == 0 and document != null and not ids.is_empty():
+		ModelDocument.trip_outside(self, "a removal of %d" % ids.size(), ids[0])
 	if not _reveal_order.is_empty():
 		var taken: int = 0
+		editing += 1
 		for brick_id: int in ids:
 			if remove_brick(brick_id):
 				taken += 1
+		editing -= 1
 		return taken
 	var noting: bool = not (_ledgers.is_empty() and _at_work.is_empty())
 	## batch key -> the ids leaving it, in the order they go; by first touch.
@@ -1172,6 +1200,8 @@ func move_brick(brick_id: int, to: Transform3D) -> bool:
 	var brick: Brick = get_brick(brick_id)
 	if brick == null:
 		return false
+	if editing == 0 and document != null:
+		ModelDocument.trip_outside(self, "a move", brick_id)
 	if not (_ledgers.is_empty() and _at_work.is_empty()):
 		_ledger_note(brick_id)
 	_hand_change(brick_id, "move")
@@ -1200,6 +1230,8 @@ func recolor_brick(brick_id: int, color_code: int) -> bool:
 	var brick: Brick = get_brick(brick_id)
 	if brick == null or brick.color_code == color_code:
 		return false
+	if editing == 0 and document != null:
+		ModelDocument.trip_outside(self, "a paint", brick_id)
 	if not (_ledgers.is_empty() and _at_work.is_empty()):
 		_ledger_note(brick_id)
 	_hand_change(brick_id, "paint")
@@ -1248,6 +1280,8 @@ func recolor_brick(brick_id: int, color_code: int) -> bool:
 ## number of a part cleared, and the undo's redo took the wrong parts off
 ## (copyfaults).
 func clear(keep_numbers: bool = false) -> void:
+	if editing == 0 and document != null:
+		ModelDocument.trip_outside(self, "a clear", 0)
 	_stop_reveal()
 	if keep_numbers:
 		for brick: Brick in _bricks.values():
@@ -2847,6 +2881,8 @@ func rotate_model(quarter_turns: int, keep: Dictionary = {}) -> Array:
 	var turns: int = posmod(quarter_turns, 4)
 	if turns == 0 or brick_count() == 0:
 		return []
+	if editing == 0 and document != null:
+		ModelDocument.trip_outside(self, "a turn of the model", 0)
 	# What is in hand goes back where it stood first, and turns with the rest.
 	# Turned in hand, it went into the lattice still held, and Escape or an
 	# Undo of its put-down put it back where it stood before the turn, against

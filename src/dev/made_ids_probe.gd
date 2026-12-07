@@ -450,7 +450,7 @@ func _together(out: String) -> void:
 		"their side begins the session with their part as %s (its name there %s)" % [sent_as, OLD_ID])
 	# Joined here: the session's model opened, its parts laid as it has them.
 	var together: Together = _main.get("_together")
-	var opened: Dictionary = await _store.open_text_fetched(str(snapshot["text"]), "their-model")
+	var opened: Dictionary = await _store.open_text_fetched(Builder.carry(),str(snapshot["text"]), "their-model")
 	var until: int = Time.get_ticks_msec() + 60000
 	while (_store.laying or not _store.awaited.is_empty()) and Time.get_ticks_msec() < until:
 		await process_frame

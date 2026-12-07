@@ -182,6 +182,10 @@ func transforms_for(wanted: Dictionary) -> Dictionary:
 ## animation played in the window. The lattice is left as it was until
 ## [method settle].
 func stand(wanted: Dictionary) -> void:
+	ModelDocument.edit_world(world, "pose", _stand_now.bind(wanted))
+
+
+func _stand_now(wanted: Dictionary) -> void:
 	var placed: Dictionary = transforms_for(wanted)
 	for brick_id: Variant in placed:
 		if world.get_brick(int(brick_id)) != null:
@@ -213,6 +217,10 @@ func lock_words(one: Joint) -> String:
 ## where the lattice says they are. Returns the angle it reached; [param
 ## was] and [member refused] said when a lock holds it.
 func settle(path: String, degrees: float, was: float) -> float:
+	return ModelDocument.edit_world(world, "pose", _settle_now.bind(path, degrees, was))
+
+
+func _settle_now(path: String, degrees: float, was: float) -> float:
 	refused = ""
 	var one: Joint = joint(path)
 	if one == null:

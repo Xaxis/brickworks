@@ -252,7 +252,7 @@ func _own_replace() -> void:
 	# half a stud off and is refused, so nothing was swapped to follow
 	# (undokeep's runs1: "FAIL S3 ... [3031, 3036]", undokeep2).
 	var first_id: int = first.id
-	var swapped: Vector2i = Builder.by(CHAT, func() -> Vector2i:
+	var swapped: Vector2i = Builder.by(Builder.begin(CHAT), func() -> Vector2i:
 		return _builder.replace_bricks([{"brick": first.id, "part": "3062b", "color": 2,
 			"at": first.transform}, {"brick": third.id, "part": "3062b", "color": 2, "at": third.transform}],
 			"probe: swapped 2"))

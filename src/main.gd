@@ -3008,10 +3008,17 @@ func _keep_as_it_builds(keeping_to: String) -> void:
 			_world.brick_count() - _store.scenery.size(), keeping_to]))
 
 
+## [param work] run as one edit of the window's model (ModelDocument.edit, its
+## one door), called [param label]; what it returns. [param work] runs to its
+## end without waiting.
+func _edit(label: String, work: Callable) -> Variant:
+	return ModelDocument.edit_world(_world, label, work)
+
+
 ## A few parts, close up, for judging how they look rather than whether
 ## they are in the right place.
 func _showcase() -> void:
-	_world.clear()
+	_edit("clear", _world.clear)
 	_builder.lattice.clear()
 	_builder.forget_history()
 	var wanted: String = _argument("--showcase")
@@ -3021,13 +3028,14 @@ func _showcase() -> void:
 	]
 	if wanted != "1" and not wanted.is_empty():
 		row = [[wanted, 4]]
-	var x: float = 0.0
-	for entry: Array in row:
-		var at := Transform3D(Basis.IDENTITY, Vector3(x, 24.0, 0.0))
-		var id: int = _world.add_brick(entry[0], entry[1], at)
-		if id != 0:
-			_builder.register(id, entry[0], at)
-		x += 60.0
+	_edit("showcase", func() -> void:
+		var x: float = 0.0
+		for entry: Array in row:
+			var at := Transform3D(Basis.IDENTITY, Vector3(x, 24.0, 0.0))
+			var id: int = _world.add_brick(entry[0], entry[1], at)
+			if id != 0:
+				_builder.register(id, entry[0], at)
+			x += 60.0)
 	await get_tree().process_frame
 	_camera.frame(_built_bounds(), 1.05)
 	_camera.set_view("default")
@@ -3038,7 +3046,7 @@ func _showcase() -> void:
 func _ask(brief: String) -> void:
 	# Start from a bare baseplate, so what appears is what was asked for
 	# and not a sample model with something new beside it.
-	_world.clear()
+	_edit("clear", _world.clear)
 	_builder.lattice.clear()
 	_builder.forget_history()
 	_lay_baseplate()
@@ -3076,7 +3084,7 @@ func _ask(brief: String) -> void:
 func _ask_claude_code(brief: String, copilot: bool = false) -> void:
 	var about: String = _argument("--ask-about")
 	if about.is_empty():
-		_world.clear()
+		_edit("clear", _world.clear)
 		_builder.lattice.clear()
 		_builder.forget_history()
 		_lay_baseplate()
@@ -3492,7 +3500,7 @@ func _ask_provider(brief: String) -> void:
 		print("provider: %s" % (problem if provider != null else "no provider called %s" % id))
 		_ask_went_well = false
 		return
-	_world.clear()
+	_edit("clear", _world.clear)
 	_builder.lattice.clear()
 	_builder.forget_history()
 	_lay_baseplate()
@@ -3578,11 +3586,11 @@ func _on_titled(name: String) -> void:
 ## mesh (undokeep, undokeep2). Named, not begun: what the person put on it
 ## stays (ModelStore.name_for_work), and the step gives back the name alone.
 func _name_for_work(name: String) -> void:
-	var on_disk: String = _bar.on_disk if _bar != null else ""
+	var disk: Variant = _bar.disk_said() if _bar != null else null
 	var was: Dictionary = _store.name_for_work(name)
 	if _named_room.is_empty() or _named_in_world != _world.generation():
 		_named_room = was
-		_named_room["on_disk"] = on_disk
+		_named_room["disk"] = disk
 		_named_in_world = _world.generation()
 	_named_for_work = _store.title
 	_named_as = [_store.title, _store.share_id]
@@ -3652,7 +3660,7 @@ func ask_about_selection(words: String = "") -> void:
 ## model behind (copyfaults).
 func clear_model(kept: bool = false, words: String = "") -> void:
 	var back: Array = _clear_undone() if kept else []
-	_world.clear(kept)
+	_edit("clear", _world.clear.bind(kept))
 	_builder.lattice.clear()
 	_builder.clear_selection()
 	_builder.forget_history()
@@ -3715,7 +3723,7 @@ func _clear_undone() -> Array:
 		back.append({"undo": "sectionout", "path": section,
 			"record": (_world.broken_out[section] as Dictionary).duplicate(true)})
 	var kept: Dictionary = _store.identity()
-	kept["on_disk"] = _bar.on_disk if _bar != null else ""
+	kept["disk"] = _bar.disk_said() if _bar != null else null
 	# Who made it, all of it, as the model before the next one (ModelStore
 	# .made_with): what the history said of it goes with the history, and
 	# the parts this puts back say who laid them again. Last, so the step is
@@ -3727,15 +3735,18 @@ func _clear_undone() -> Array:
 
 ## The model made what a clear kept of it ([method _clear_undone],
 ## ModelStore.put_identity), and the file Save as wrote it to with it
-## (ModelBar.on_disk), which a model begun lets go: undone, a clear gave the
+## (ModelBar.disk), which a model begun lets go: undone, a clear gave the
 ## model its name back, and Save then wrote it only here, not to its file
-## (cfcheck). Returns what it was, for the step that puts that back.
+## (cfcheck). Put back as it was known then, by the bytes chosen or written
+## there: put back by its path alone, Save found nothing known of it and wrote
+## over another program's change to it (bindrev F1). Returns what it was, for
+## the step that puts that back.
 func _put_identity(kept: Dictionary) -> Dictionary:
-	var on_disk: String = _bar.on_disk if _bar != null else ""
+	var disk: Variant = _bar.disk_said() if _bar != null else null
 	var was: Dictionary = _store.put_identity(kept)
-	was["on_disk"] = on_disk
+	was["disk"] = disk
 	if _bar != null:
-		_bar.on_disk = str(kept.get("on_disk", ""))
+		_bar.disk = FileBinding.of_said(kept.get("disk"))
 	return was
 
 
@@ -3782,7 +3793,7 @@ func _make_room(name: String) -> void:
 ## saved name and file were dropped (tfrev F1).
 func _room_for(name: String) -> Dictionary:
 	var kept: Dictionary = _store.identity()
-	kept["on_disk"] = _bar.on_disk if _bar != null else ""
+	kept["disk"] = _bar.disk_said() if _bar != null else null
 	var car: bool = car_untouched()
 	var named: String = _named_for_work
 	_make_room(ModelStore.name_for(name) if not name.strip_edges().is_empty() \
@@ -3810,7 +3821,7 @@ func _room_moment() -> Array:
 	var steps: Array = _builder.steps_now()
 	var done: Array = steps[0]
 	var kept: Dictionary = _store.identity()
-	kept["on_disk"] = _bar.on_disk if _bar != null else ""
+	kept["disk"] = _bar.disk_said() if _bar != null else null
 	var shared: String = str(_together_made.get("link")) \
 		if _together_made != null and bool(_together_made.get("live")) else ""
 	return [_world.generation(), done.size(), done.back() if not done.is_empty() else null,
@@ -4469,6 +4480,8 @@ func _view_frame(phase: String) -> void:
 
 ## Fetch the shared model and open it, read-only.
 func _view_shared() -> void:
+	# The viewer's open, carried past the fetch (open_text_fetched).
+	var by: Builder.Intent = Builder.carry()
 	_share_view.loading()
 	# Opened again (the newest version, Try again): nothing is played with
 	# until its joints are read for it.
@@ -4506,7 +4519,7 @@ func _view_shared() -> void:
 	LotPictures.offer(shared, _thumbnails)
 	var name: String = str(shared.get("name", "A shared model"))
 	var author: String = str(shared["author"]) if shared.get("author") is String else ""
-	var result: Dictionary = await _store.open_text_fetched(str(shared.get("model", "")), name)
+	var result: Dictionary = await _store.open_text_fetched(by, str(shared.get("model", "")), name)
 	if not str(result["error"]).is_empty():
 		_share_view.failed("It could not be opened here: %s." % result["error"], _view_shared)
 		return
@@ -4568,8 +4581,10 @@ func _view_shared() -> void:
 		# file's order and not the order they happened to arrive in. The
 		# steps break ties by that order: worked out from an arrival order,
 		# a reload could make step 12 a different step 12, and someone
-		# coming back to the page they left would be on another one.
-		_store.open_text(str(shared.get("model", "")), name)
+		# coming back to the page they left would be on another one. Over
+		# the shared model alone, as its first open left it (its intent).
+		if Builder.on(by, _store.open_text.bind(str(shared.get("model", "")), name)) == null:
+			return
 		_store.title = name
 		_store.share_id = ""
 		# Laid and framed again for the model opened again; with nothing
@@ -5886,8 +5901,11 @@ func _maybe_copy() -> void:
 			or _account == null or not _account.lets_in():
 		return
 	_copy_started = true
+	# The copy's open, carried from here past the fetch: it lands only over the
+	# model open now, which its own open moves on (open_text_fetched).
+	var by: Builder.Intent = Builder.carry()
 	var person: String = _person()
-	if await _open_made(person):
+	if await _open_made(person, by):
 		return
 	var name: String = _store.title
 	if not _asked_open:
@@ -5907,7 +5925,7 @@ func _maybe_copy() -> void:
 		if _store.has_unsaved_work():
 			_store.save_as(_store.unused_name(_store.title if _store.title != ModelStore.UNTITLED
 				else "Untitled"))
-		var result: Dictionary = await _store.open_text_fetched(str(shared.get("model", "")), name)
+		var result: Dictionary = await _store.open_text_fetched(by, str(shared.get("model", "")), name)
 		if not str(result["error"]).is_empty():
 			_set_address("")
 			_not_copied(shared, name, result)
@@ -5937,7 +5955,7 @@ func _maybe_copy() -> void:
 		return
 	# Made meanwhile in another tab on the same link (two tabs let in by one
 	# sign-in): that one, not a second.
-	if await _open_made(person):
+	if await _open_made(person, by):
 		return
 	if _store.model_now() != copy:
 		_bar.say("“%s” was not copied into your models: another model was opened" % name)
@@ -6011,7 +6029,7 @@ func _offer_first_acts(kept: String, person: String) -> void:
 ## opened in place of making another: true when there is one. The working
 ## model is kept first if it is work of the person's own, as a copy's open
 ## keeps it.
-func _open_made(person: String) -> bool:
+func _open_made(person: String, by: Builder.Intent) -> bool:
 	var made: String = AskedCopy.made(_copying, person)
 	if made.is_empty():
 		return false
@@ -6028,9 +6046,9 @@ func _open_made(person: String) -> bool:
 		if not _asked_open and _store.has_unsaved_work():
 			_store.save_as(_store.unused_name(_store.title if _store.title != ModelStore.UNTITLED
 				else "Untitled"))
-		var placed: int = await _bar.open_with_progress(ModelStore.saved_path(made))
-		if placed >= 0:
-			_bar.opened.emit(placed)
+		var opened: Variant = await Builder.on_wait(by, _bar.open_with_progress.bind(ModelStore.saved_path(made)))
+		if opened is int and int(opened) >= 0:
+			_bar.opened.emit(int(opened))
 	_asked_open = false
 	_bar.say("“%s” is your copy of it, made a moment ago: opened, not copied again" % made)
 	await _offer_first_acts(made, person)
@@ -6072,6 +6090,8 @@ func _credit_copy(shared: Dictionary) -> void:
 ## copy (a second tab). The parts on the baseplate or on their way, or 0
 ## when it could not be fetched, and the example car opens as ever.
 func _open_asked(placed: int) -> int:
+	# The open asked for, carried past the link's fetch (open_text_fetched).
+	var by: Builder.Intent = Builder.carry()
 	if placed > 0:
 		_asked_open = AskedCopy.shown_here(_copying) and _store.remixed_from == _copying
 		if _asked_open and _gate != null:
@@ -6090,7 +6110,7 @@ func _open_asked(placed: int) -> int:
 	var shared: Dictionary = answer["body"]
 	LotPictures.offer(shared, _thumbnails)
 	var name: String = str(shared.get("name", "Shared model"))
-	var result: Dictionary = await _store.open_text_fetched(str(shared.get("model", "")), name)
+	var result: Dictionary = await _store.open_text_fetched(by, str(shared.get("model", "")), name)
 	if not str(result["error"]).is_empty():
 		return 0
 	# Called by the name its page gave it, as the viewer calls a shared model
@@ -6213,6 +6233,9 @@ func _maybe_open_library() -> void:
 	_from_library = ""
 	var build: bool = _from_library_build
 	_from_library_build = false
+	# The open, carried past the fetch and the question to the open itself
+	# (open_text_with_progress).
+	var by: Builder.Intent = Builder.carry()
 	# Asked for at once, not once the bar is drawn: the network holds no
 	# frame, and a browser drawing in software drew it a second later.
 	var job: Working.Job = Working.begin("Fetching %s from the library…" % id)
@@ -6235,7 +6258,8 @@ func _maybe_open_library() -> void:
 		return
 	if _assistant_made != null:
 		_assistant_made.forget_built()
-	var result: Dictionary = await _bar.open_text_with_progress(str(got["text"]), title)
+	var result: Dictionary = ModelBar.refused_open(await Builder.on_wait(by,
+		_bar.open_text_with_progress.bind(str(got["text"]), title)))
 	var placed: int = int(result["placed"])
 	# Not by the parts placed or on their way: a model of none opens, and
 	# those on their way may be the last model's.
@@ -7713,11 +7737,17 @@ func _called_now(from: String, to: String) -> void:
 	# That saved model, not one only called as it is: taken by its name, a
 	# link's copy called by the link's name took the person's renamed model
 	# for its own file, and Save wrote over it (ModelStore._known_path).
-	if _store.title != from or _store.example \
-			or not _store.is_own_file(ModelStore.SAVE_DIR + from + ".ldr"):
+	# The model's own file, whatever its title: the file goes on being its own
+	# under the new name (a rename is one of the three things that say the
+	# bound name). The title follows only where it was the file's name: a name
+	# typed in the field since stays, a Save as still.
+	if _store.example or not _store.is_own_file(ModelStore.SAVE_DIR + from + ".ldr"):
+		return
+	var follows: bool = _store.title == from
+	_store.know_renamed(ModelStore.SAVE_DIR + to + ".ldr", to)
+	if not follows:
 		return
 	_store.title = to
-	_store.know(ModelStore.SAVE_DIR + to + ".ldr")
 	_store.touch()
 	_bar._name.text = to
 	_bar.model_named.emit(to)
@@ -7881,6 +7911,9 @@ func _build_ui() -> void:
 	_bar.builder = _builder
 	column.add_child(_bar)
 	_bar.bind(_store)
+	# A change planned in a model no longer open, refused (ModelDocument
+	# .admits): said over the model, over whatever else is said this frame.
+	_docs.active().doc.refused.connect(_bar.say_over)
 	# The header's Simple | Full (AppHeader.controls_switch).
 	_bar.controls_picked.connect(func(layer: StringName) -> void: use_controls(layer))
 	# The assistant remembers which bricks were its own by id, and
@@ -9007,7 +9040,7 @@ func _make_assistant() -> void:
 		# Whoever's floor it was, whoever acts as the design ends: the
 		# person's own design in the panel, a chat's at work beside it.
 		if not _plate_after_design.is_empty() and ok:
-			Builder.by(str(_plate_after_design["by"]), floor_part_of_model.bind(true))
+			Builder.by(_plate_after_design["by"] as Builder.Intent, floor_part_of_model.bind(true))
 		_plate_after_design = {}
 		# Framed again as it ends: the loop's own passes lay parts of their
 		# own after the design.
@@ -9921,7 +9954,7 @@ static func _anthropic_key() -> String:
 ## change, so closing the tab costs seconds rather than an afternoon.
 ## Turn the whole build on the baseplate, keeping the lattice exact.
 func _turn_model(quarter_turns: int) -> void:
-	var moved: Array = _world.rotate_model(quarter_turns, _store.scenery)
+	var moved: Array = _edit("turn", _world.rotate_model.bind(quarter_turns, _store.scenery))
 	if moved.is_empty():
 		return
 	for entry: Dictionary in moved:
@@ -10412,6 +10445,9 @@ func default_view() -> void:
 func _build_mosaic(options: Mosaic.Options) -> void:
 	if _mosaic_source == null:
 		return
+	# Laid as the intent that asked for it, past its waits (Builder.carry):
+	# in another model opened meanwhile nothing of it runs.
+	var by: Builder.Intent = Builder.carry()
 	_bar.say("laying it out…")
 	await get_tree().process_frame
 
@@ -10425,8 +10461,12 @@ func _build_mosaic(options: Mosaic.Options) -> void:
 		return
 	# On the web the larger plates may be fetched rather than shipped.
 	await Mosaic.fetch(laid, _library)
+	Builder.by(by, _lay_mosaic.bind(laid))
 
-	_world.clear()
+
+## [param laid] put down in place of the model.
+func _lay_mosaic(laid: Mosaic.Laid) -> void:
+	_edit("clear", _world.clear)
 	_builder.lattice.clear()
 	_builder.forget_history()
 	if _assistant_made != null:
@@ -10467,6 +10507,9 @@ const MOSAIC_TALL := 720.0
 func _build_art(options: RefCounted) -> void:
 	if _mosaic_source == null:
 		return
+	# Laid as the intent that asked for it, past its waits (Builder.carry):
+	# in another model opened meanwhile nothing of it runs.
+	var by: Builder.Intent = Builder.carry()
 	var job: Working.Job = Working.begin("Laying the picture out as Brick Art…")
 	await job.shown()
 	var art: RefCounted = _mosaic_made.current_art() if _mosaic_made != null else null
@@ -10490,20 +10533,28 @@ func _build_art(options: RefCounted) -> void:
 		_library.mesh_for(part_id)
 	await _assistant._ensure_parts(art.model())
 	await job.next()
+	# Its own clear moves its model on with it, and the slices land as it
+	# (MosaicArt.put_down_paced carries it). Another model opened meanwhile:
+	# nothing of it lands, and nothing is checked or kept on that one.
+	await Builder.by_wait(by, _lay_art.bind(art, job))
+	job.say("Checking it holds together…")
+	job.count(0, 0)
+	# Looked at and checked in a frame of its own, not the last slice's.
+	await job.next()
+	await Builder.by_wait(by, _art_laid.bind(art))
+	job.end()
 
-	_world.clear()
+
+## [param art] put down in place of the model, a slice a frame, counted on
+## [param job].
+func _lay_art(art: RefCounted, job: Working.Job) -> void:
+	_edit("clear", _world.clear)
 	_builder.lattice.clear()
 	_builder.forget_history()
 	_assistant.forget_built()
 	_store.scenery.clear()
 	job.say("Putting down %s parts…" % Working.comma(art.placements.size()))
 	await Later.script(&"MosaicArt").put_down_paced(art, _world, _builder, _assistant, job)
-	job.say("Checking it holds together…")
-	job.count(0, 0)
-	# Looked at and checked in a frame of its own, not the last slice's.
-	await job.next()
-	await _art_laid(art)
-	job.end()
 
 
 ## The mosaic dialog's Design with Claude: the picture handed to the
@@ -12684,7 +12735,7 @@ func _open_given(path: String) -> int:
 		_store.library)
 	var result: Dictionary = {"error": made["error"], "placed": 0}
 	if str(made["error"]).is_empty():
-		result = await _store.open_text_fetched(str(made["text"]), path.get_file().get_basename())
+		result = await _store.open_text_fetched(Builder.carry(), str(made["text"]), path.get_file().get_basename())
 	if not str(result["error"]).is_empty():
 		_bar.say("could not open %s: %s" % [path.get_file(), result["error"]])
 		printerr("could not open %s: %s" % [path, result["error"]])
@@ -12702,6 +12753,10 @@ func _open_given(path: String) -> int:
 ## A fallback when no sample model is around: a wall that exercises the
 ## batching, the palette and the lattice all at once.
 func _build_demo() -> int:
+	return _edit("demo", _build_demo_now)
+
+
+func _build_demo_now() -> int:
 	const BRICK := "3001"          # Brick 2 x 4
 	const COURSE_HEIGHT := 24      # one brick
 	const STUD := 20
@@ -12805,6 +12860,10 @@ func _autobuild(courses: int) -> void:
 ## would collapse into one batch and flatter the numbers, whereas a real
 ## model spreads over dozens.
 func _build_stress(target: int) -> int:
+	return _edit("stress", _build_stress_now.bind(target))
+
+
+func _build_stress_now(target: int) -> int:
 	var kinds: PackedStringArray = PackedStringArray([
 		"3001", "3003", "3004", "3005", "3020", "3024", "3068b", "3062b"])
 	var palette: PackedInt32Array = PackedInt32Array([
@@ -12894,8 +12953,9 @@ func choose_floor(chosen: ModelFloor) -> void:
 ## The design's baseplate is made part of the model when the design is
 ## done: while it is being designed, the plate is the floor, and the
 ## pictures the designer judges by are of the model and not a green square.
-## {} or, while it waits, {"by": whose the floor's choice was} (Builder.BY),
-## for its step to be theirs as the design ends.
+## {} or, while it waits, {"by": the intent the floor was chosen as}
+## (Builder.Intent), for its step to be theirs as the design ends, and on the
+## model it was chosen for alone.
 var _plate_after_design: Dictionary = {}
 
 
@@ -12929,7 +12989,7 @@ func _on_floor_chosen(choice: Dictionary) -> void:
 		if _assistant_made != null and _assistant_made.is_busy():
 			# Made part of the model as the design ends, frames on: as the
 			# floor's chooser's, read now, never whoever acts then.
-			_plate_after_design = {"by": Builder.acting}
+			_plate_after_design = {"by": Builder.carry()}
 		else:
 			floor_part_of_model(true)
 	# Once, not at every revision of the design.
@@ -13489,8 +13549,9 @@ func _watch_other_tabs() -> void:
 			DirAccess.remove_absolute(path)
 		if path == PartShelf.file:
 			PartShelf.reread()
+	# Named as the file's model, the name it was bound under.
 	if _reload_offer != null and not _reload_offer.showing() and _store.saved_elsewhere():
-		_reload_offer.offer(_store.title)
+		_reload_offer.offer(_store.own_name())
 	# And whether a newer build is live than this tab's (the page asks the
 	# site now and then: src/boot/shell.html).
 	if _update_offer != null and not _update_offer.showing():
@@ -13646,6 +13707,11 @@ func _process_main(_delta: float) -> void:
 		line = ""
 	if _stats_shown:
 		line += " · fps %.0f" % Engine.get_frames_per_second()
+		# The edit door's counts (ModelDocument): changes made outside the
+		# model's edit, and changes refused for a model no longer open.
+		var edits: String = ModelDocument.counts_said()
+		if not edits.is_empty():
+			line += " · " + edits
 	if not _stability_text.is_empty():
 		line += " · " + _stability_text
 	_counts.text = line
@@ -14469,6 +14535,8 @@ func _start_copy(id: String) -> void:
 ## that part (_light_comment); a photo of a build or a remix is on the
 ## model's page, in a new tab.
 func _open_came(item: Dictionary) -> void:
+	# The person's open, of the model open as they pressed (open_with_progress).
+	var by: Builder.Intent = Builder.carry()
 	_came_pressed_ms = Time.get_ticks_msec()
 	_came_lit_ms = -1
 	_came_phases = {}
@@ -14493,7 +14561,8 @@ func _open_came(item: Dictionary) -> void:
 			ahead = _ask_pins(id)
 		var placed: int = -1
 		if await _bar.ask_to_replace("“%s”" % path.get_file().get_basename()):
-			placed = await _bar.open_with_progress(path)
+			var opened: Variant = await Builder.on_wait(by, _bar.open_with_progress.bind(path))
+			placed = opened if opened is int else -1
 		if placed < 0:
 			return
 		_came_phases["opened"] = Time.get_ticks_msec() - _came_pressed_ms
@@ -15113,15 +15182,15 @@ func _on_touch_tool(what: String) -> void:
 			_refresh_preview()
 			_bar.say("on its %s" % _builder.held_face)
 		"undo":
+			# The press, carried past the panel's own undo (Builder.carry): in
+			# another model opened meanwhile it undoes nothing, not even that open.
+			var by: Builder.Intent = Builder.carry()
 			# My collection open: its last Built press, as Ctrl+Z takes it.
 			var taken: String = await _verbs.panel_undo.call()
 			if not taken.is_empty():
 				_bar.say(taken)
-			elif _builder.undo():
-				_refresh_preview()
-				_on_model_edited()
-			elif not await _bar.reopen():
-				_bar.say("nothing to undo")
+			else:
+				await Builder.on_wait(by, _touch_undo)
 		"redo":
 			if _builder.redo():
 				_refresh_preview()
@@ -16512,12 +16581,26 @@ func _key_pressed(key: InputEventKey) -> void:
 				return
 
 
+## The phone bar's Undo of the model: its newest step, else the open it
+## followed (ModelBar.reopen).
+func _touch_undo() -> void:
+	if _builder.undo():
+		_refresh_preview()
+		_on_model_edited()
+	elif not await _bar.reopen():
+		_bar.say("nothing to undo")
+
+
 ## Delete or Backspace: the selection taken off, said first when it is a
 ## big one (EditVerbs._say_first), since that is one long frame.
 func _delete_selection() -> void:
+	# The press, carried past the frame it is said first in (Builder.carry):
+	# in another model opened meanwhile it takes nothing off.
+	var by: Builder.Intent = Builder.carry()
 	var job: Working.Job = await _verbs._say_first(_builder.selection.size(),
 		"Taking off %s parts…")
-	var gone: int = _builder.remove_selection()
+	var removed: Variant = Builder.on(by, _builder.remove_selection)
+	var gone: int = removed if removed is int else 0
 	if gone > 0:
 		_on_model_edited()
 		_bar.say("removed %d" % gone)

@@ -1335,15 +1335,20 @@ func _build_row(candidate: Dictionary) -> Control:
 
 
 func _open_candidate(candidate: Dictionary) -> void:
+	# The person's open, of the model open as they pressed (open_text_fetched).
+	var by: Builder.Intent = Builder.carry()
 	if bar != null and not await bar.ask_to_replace("“%s”" % candidate.get("name",
 			str(candidate.get("path", "")).get_file().get_basename())):
 		return
 	var placed: int = 0
 	if candidate.has("path"):
-		placed = await models.open_fetched(str(candidate["path"]))
+		var opened: Variant = await Builder.on_wait(by, models.open_fetched.bind(str(candidate["path"])))
+		if opened == null:
+			models.not_opened = ModelDocument.last_refusal
+		placed = opened if opened is int else 0
 	else:
 		var text: String = FileAccess.get_file_as_string("res://vendor/omr/files/" + str(candidate["file"]))
-		placed = int((await models.open_text_fetched(text, str(candidate["name"])))["placed"])
+		placed = int((await models.open_text_fetched(by, text, str(candidate["name"])))["placed"])
 	if not models.not_opened.is_empty():
 		_say("could not open %s: %s" % [candidate.get("name", str(candidate.get("path", "")).get_file()),
 			models.not_opened])

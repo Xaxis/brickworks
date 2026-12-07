@@ -56,6 +56,7 @@
         "tests/test_gallery_builds.py",
         "tests/test_gallery_crons.py",
         "tests/test_home_shelf.py",
+        "tests/test_late_tickets.py",
         "tests/test_library.py",
         "tests/test_library_site.py",
         "tests/test_live_smoke.py",
@@ -341,6 +342,7 @@
       "tests": [
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
+        "tests/test_late_tickets.py",
         "tests/test_release_train.py",
         "tests/test_start_abba.py",
         "tests/test_steps_score.py"
@@ -5259,6 +5261,7 @@
         "tests/test_adminclaude.py",
         "tests/test_challenge_notices.py",
         "tests/test_design_ladder.py",
+        "tests/test_late_tickets.py",
         "tests/test_post_kit.py",
         "tests/test_prompts.py",
         "tests/test_realset.py"
@@ -5470,6 +5473,7 @@
         "tests/test_adminclaude.py",
         "tests/test_challenge_notices.py",
         "tests/test_design_ladder.py",
+        "tests/test_late_tickets.py",
         "tests/test_post_kit.py",
         "tests/test_prompts.py",
         "tests/test_realset.py"
@@ -5602,6 +5606,7 @@
       "tests": [
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
+        "tests/test_late_tickets.py",
         "tests/test_release_train.py",
         "tests/test_start_abba.py",
         "tests/test_steps_score.py"
@@ -5750,6 +5755,7 @@
         "tests/test_adminclaude.py",
         "tests/test_challenge_notices.py",
         "tests/test_design_ladder.py",
+        "tests/test_late_tickets.py",
         "tests/test_post_kit.py",
         "tests/test_prompts.py",
         "tests/test_realset.py"
@@ -6359,6 +6365,7 @@
         "tests/test_adminclaude.py",
         "tests/test_challenge_notices.py",
         "tests/test_design_ladder.py",
+        "tests/test_late_tickets.py",
         "tests/test_post_kit.py",
         "tests/test_prompts.py",
         "tests/test_realset.py"
@@ -7248,6 +7255,7 @@
         "tests/test_adminclaude.py",
         "tests/test_challenge_notices.py",
         "tests/test_design_ladder.py",
+        "tests/test_late_tickets.py",
         "tests/test_post_kit.py",
         "tests/test_prompts.py",
         "tests/test_realset.py"
@@ -7296,7 +7304,9 @@
       "entry": "src/assembly/carry.gd",
       "reach": "godot --path .  (Select tool, drag a part: what rests on it and nothing else holds comes with it; Shift as you drag moves it alone, let go of Shift to take them up again; one undo; by finger the same)",
       "area": "building",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:a follower's bar",
@@ -7304,7 +7314,9 @@
       "entry": "src/ui/steps_bar.gd",
       "reach": "godot --path .  (a set's Build it, a set or a gallery model's copy, or a shared model's viewer: the timeline is Back, \"Step 5 of 11\", Next, the step's parts as pictures, Edit steps (More in the viewer) and Done, under a row of one cell a step that a click jumps along; Edit steps shows the author's whole bar and is kept for the next set; a model of one's own opens on the whole bar; a phone keeps its five)",
       "area": "view",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:a kit to post a model elsewhere",
@@ -7579,7 +7591,9 @@
       "entry": "src/ui/steps_bar.gd",
       "reach": "godot --path .  (B opens the timeline; drag the selection's yellow mark on the row of steps onto another step; or Alt-T, a number and Return; Alt-[ / Alt-] / Alt-E / Alt-Delete on the step showing)",
       "area": "view",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:ask claude about the selection",
@@ -7722,7 +7736,9 @@
       "entry": "src/ui/steps_bar.gd",
       "reach": "godot --headless --path . --script src/dev/instructions_probe.gd",
       "area": "view",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:build together",
@@ -7998,7 +8014,9 @@
       "entry": "src/assembly/carry.gd",
       "reach": "godot --path .  (select, Ctrl-C then Ctrl-V, or Ctrl-D; click to put down, R turns, Esc puts away; after Ctrl-D or a Clone tool click another copy stays in hand until Esc or a right click)",
       "area": "building",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:cut away by a shape",
@@ -8135,7 +8153,8 @@
       "area": "building",
       "tests": [
         "tests/fixtures/collection/fake_rebrickable.py",
-        "tests/test_achievements.py"
+        "tests/test_achievements.py",
+        "tests/test_late_tickets.py"
       ]
     },
     {
@@ -8184,7 +8203,9 @@
       "entry": "src/ui/steps_bar.gd",
       "reach": "godot --path .  (B opens the timeline; a part's number, name or colour typed in its find, \"red 3024\": every step that places one listed, with how many, and marked along the top of the row of steps; a click on one, Enter or Shift+Enter goes there, as Next goes to a step; Escape clears; on a phone or a tablet Find\u2026 opens it in a sheet above the keyboard; edit_steps {\"find\": \"red 3024\"} over MCP)",
       "area": "view",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:find and replace everywhere",
@@ -8305,7 +8326,9 @@
       "entry": "src/ui/edit_verbs.gd",
       "reach": "godot --path .  (select, H hides, Shift-H shows only it, Alt-H or H with nothing selected shows all)",
       "area": "building",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:hoses and chains by hand",
@@ -8442,7 +8465,8 @@
       "area": "building",
       "tests": [
         "tests/fixtures/collection/fake_rebrickable.py",
-        "tests/test_achievements.py"
+        "tests/test_achievements.py",
+        "tests/test_late_tickets.py"
       ]
     },
     {
@@ -8491,7 +8515,9 @@
       "entry": "src/ui/shell.gd",
       "reach": "godot --path .  (the six menus along the top, File Edit View Build Tools Help (Commands.MENUS), every command in exactly one, each in the one Menu look (BwMenu: 30-unit rows, a picture on each group's main command, the key right-aligned, rounded 10); the toolbar under them, its labelled groups File, Edit, Select, Place, Transform, Snap, Colour, View, Model, Steps, each button's tooltip its command's words, key and help)",
       "area": "building",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:minifig builder",
@@ -8631,7 +8657,9 @@
       "entry": "src/ui/edit_verbs.gd",
       "reach": "godot --path .  (select, X picks it up, click puts it down, Esc puts it back; R turns it where it stands, and where it has no room the parts in the way flash red and it comes into hand turned)",
       "area": "building",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:moving renders kept as a GIF",
@@ -8666,7 +8694,9 @@
       "entry": "src/ui/model_bar.gd",
       "reach": "godot --path .  (File, New, put a part down, then Save or New's Save, then start new: Save asks what to call it, and refuses a name a saved model has)",
       "area": "model-io",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:navigation presets",
@@ -8776,7 +8806,9 @@
       "entry": "src/boot/shell.html",
       "reach": "https://brickworks.diy/app?tab=<id>   (that tab's model when it is kept in this browser and not open; open in another tab here, the page starts nothing and that tab's title says it is the one, at once and for 6 s, the app's own title held until then)",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:open an ldd model",
@@ -8800,7 +8832,9 @@
       "entry": "src/ui/model_bar.gd",
       "reach": "godot --path .  (change the model, then File, Open and a model: Save changes to it? Save, Don't save, Cancel; after Don't save, Edit, Undo brings it back)",
       "area": "model-io",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:own part from a 3D file",
@@ -8917,7 +8951,8 @@
       "area": "building",
       "tests": [
         "tests/fixtures/collection/fake_rebrickable.py",
-        "tests/test_achievements.py"
+        "tests/test_achievements.py",
+        "tests/test_late_tickets.py"
       ]
     },
     {
@@ -9132,7 +9167,8 @@
       "area": "building",
       "tests": [
         "tests/fixtures/collection/fake_rebrickable.py",
-        "tests/test_achievements.py"
+        "tests/test_achievements.py",
+        "tests/test_late_tickets.py"
       ]
     },
     {
@@ -9178,7 +9214,9 @@
       "entry": "src/ui/shell.gd",
       "reach": "godot --path .  (in Select with nothing in hand: right-click a part for its menu, a sub-assembly taken whole for the sub-assembly's, empty space round the model for Paste, Select all, Show everything, Fit; right-click the timeline for the step's: Name, Next step, earlier, later, merge, delete, Instructions; Commands.CONTEXT, Shell.open_context)",
       "area": "building",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:save as a studio model",
@@ -9247,7 +9285,8 @@
       "area": "building",
       "tests": [
         "tests/fixtures/collection/fake_rebrickable.py",
-        "tests/test_achievements.py"
+        "tests/test_achievements.py",
+        "tests/test_late_tickets.py"
       ]
     },
     {
@@ -9538,7 +9577,8 @@
       "area": "building",
       "tests": [
         "tests/fixtures/collection/fake_rebrickable.py",
-        "tests/test_achievements.py"
+        "tests/test_achievements.py",
+        "tests/test_late_tickets.py"
       ]
     },
     {
@@ -9641,7 +9681,9 @@
       "entry": "src/ui/model_bar.gd",
       "reach": "godot --path .  (the mark at the menu bar's far left, or F6 then Return: About Brickworks, Brickworks website, Documentation, Account; in a browser Menu at the header's right opens it, Back to brickworks.diy too, and the mark goes home)",
       "area": "building",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:the app's Account count",
@@ -9881,7 +9923,9 @@
       "entry": "src/boot/shell.html",
       "reach": "<deployment>/app on iOS or iPadOS (an iPhone, iPad or iPod user agent, or a Mac's with navigator.maxTouchPoints over 1): the page asks /api/plans?op=phone before any of the engine, and starts the one without threads (GODOT_CONFIG.nothreads, window.brickworksEngine) while phone_nothreads is on, the threaded one while it is off, unanswered or past 2.5 s; every other browser the threaded one, no question asked. heavy node tools/web/engine_choice.mjs --url=<page> --expect=on|off [--base=<base's page>] --out=DIR; locally tools/web/serve.py <placed tree> PORT --phone-nothreads on|off --compressed --cached (nothreads). That engine's script is mended at export (tools/web/engine_js_fix.py, or the export stops): the file system keeps the bytes the page hands it (iphonemem) and the Wasm heap grows to what is asked and 8 MB, not a fifth more (phonefit); python3 tools/minitest.py tests/test_engine_js_fix.py runs both in node and mends each installed template",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:the fan vote two at a time",
@@ -10019,7 +10063,9 @@
       "entry": "src/boot/shell.html",
       "reach": "<deployment>/app: no WebGL 2 is said at once in plain words with what to do instead, and the engine's files are let go (window.stop); a first visit on a phone (#eta, window.brickworksEta) says how long it will take as the files come, plus phone_start_s; a return (localStorage brickworks.engineHad is this engine's /e/<hash>/), a computer and a tablet are told nothing; the engine's memory refused is said as that; preview check [phonewarn]",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:the loading page",
@@ -10027,7 +10073,9 @@
       "entry": "src/boot/shell.html",
       "reach": "<deployment>/app while the app loads (#boot): our mark, the cube with its corner cut, built in CSS 3D bricks as the engine's files come (#wall, bootWall: 40 bricks, each flying in, #laid of #total), turning slowly, the name under it; a tip under that every 5 s (#tip, bootTips, window.brickworksTips): a computer's keys or a touch screen's gestures, en/de/fr/es, waiting under the pointer, the next visit at the next (localStorage brickworks.tip); dark or light by the system or the site's kept brickworks.theme; reduced motion: the mark finished and still. heavy node tools/web/bootlook_flow.mjs --dir=<build> --out=DIR [--base=<build>]",
       "area": "web",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:the model as a tab",
@@ -10180,7 +10228,9 @@
       "entry": "src/ui/steps_bar.gd",
       "reach": "a browser at 390 x 844 (or a probe with Phone._on = 1, Phone._wide = false): a shared model's link, or Build \u203a Timeline: one row of Back, Step n of N, Next, Parts and More, each a fingertip; the step's number opens Go to a step (every step a chip); a thumb swiped along the bar is Next or Back; Parts shows the step's parts as pictures with their counts; More holds Play, Start, End, the order, Find, Instructions, Done and the Booklet row; the steps opened again come back to the step left (ux15_phone_probe p15 and p18)",
       "area": "view",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:the studio frame",
@@ -10338,7 +10388,9 @@
       "entry": "src/ui/edit_verbs.gd",
       "reach": "godot --path .  (Select, Move, Rotate, Hinge, Clone, Paint, Hide, Delete on the toolbar; V, Esc)",
       "area": "building",
-      "tests": []
+      "tests": [
+        "tests/test_late_tickets.py"
+      ]
     },
     {
       "id": "ui:tooltips let clicks through",
@@ -10396,7 +10448,8 @@
       "area": "building",
       "tests": [
         "tests/fixtures/collection/fake_rebrickable.py",
-        "tests/test_achievements.py"
+        "tests/test_achievements.py",
+        "tests/test_late_tickets.py"
       ]
     },
     {

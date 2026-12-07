@@ -170,7 +170,7 @@ func _tripwire(tag: String) -> void:
 	# F1's shape: the run's ledger is its chat's, its code names "" after a wait.
 	var ledger: Object = world.call("open_ledger", CHAT, _store.scenery)
 	world.call("at_work", "", true)
-	lot.append(Builder.by("", _world.add_brick.bind("3001", 14, Transform3D(Basis(), Vector3(0, 0, -30)))))
+	lot.append(Builder.by(Builder.begin(""), _world.add_brick.bind("3001", 14, Transform3D(Basis(), Vector3(0, 0, -30)))))
 	world.call("at_work", "", false)
 	var counted: int = int(world.get("in_no_step")) - was
 	_check("%s named \"\" while a run naming \"\" works and only its chat's ledger is open: counted (%d)"
@@ -179,7 +179,7 @@ func _tripwire(tag: String) -> void:
 	world.call("at_work", CHAT, true)
 	world.call("close_ledger", ledger)
 	was = int(world.get("in_no_step"))
-	lot.append(Builder.by(CHAT, _world.add_brick.bind("3001", 14, Transform3D(Basis(), Vector3(4, 0, -30)))))
+	lot.append(Builder.by(Builder.begin(CHAT), _world.add_brick.bind("3001", 14, Transform3D(Basis(), Vector3(4, 0, -30)))))
 	counted = int(world.get("in_no_step")) - was
 	_check("%s named as a chat at work whose ledger is closed: counted (%d)" % [tag, counted], counted == 1)
 	world.call("at_work", CHAT, false)
@@ -187,7 +187,7 @@ func _tripwire(tag: String) -> void:
 	# with no run at work (a chat's undo).
 	was = int(world.get("in_no_step"))
 	lot.append(_world.add_brick("3001", 14, Transform3D(Basis(), Vector3(8, 0, -30))))
-	lot.append(Builder.by(CHAT, _world.add_brick.bind("3001", 14, Transform3D(Basis(), Vector3(12, 0, -30)))))
+	lot.append(Builder.by(Builder.begin(CHAT), _world.add_brick.bind("3001", 14, Transform3D(Basis(), Vector3(12, 0, -30)))))
 	counted = int(world.get("in_no_step")) - was
 	_check("%s none for a change unnamed, or named as a maker not at work (%d)" % [tag, counted], counted == 0)
 	for brick_id: Variant in lot:
@@ -357,9 +357,10 @@ func _sketched(tag: String, by_chat: bool, big: bool = false, waited: bool = fal
 		# hands choose_sketch the chat as by), past its first wait: what follows
 		# a wait runs as nobody's (Builder.by_wait), as Assistant._start does
 		# once Assistant._apply has given a frame back.
-		var said: String = await Builder.by_wait(CHAT, func() -> Variant:
+		var call: Builder.Intent = Builder.begin(CHAT)
+		var said: String = await Builder.by_wait(call, func() -> Variant:
 			await process_frame
-			return await _assistant.choose_sketch(2, CHAT))
+			return await _assistant.choose_sketch(2, call))
 		print("    the chat's choose_sketch: %s" % str(said).left(160).replace("\n", " "))
 	elif by_chat:
 		var said: String = await _one("choose_sketch", {"sketch": 2}, CHAT)

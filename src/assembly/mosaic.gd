@@ -401,6 +401,12 @@ static func transform_of(plate: Plate, part: Lbm.PartMesh, builder: Builder) -> 
 ## either way.
 static func put_down(laid: Laid, world: BrickWorld, builder: Builder,
 		library: PartLibrary) -> PackedInt64Array:
+	return ModelDocument.edit_world(world, "mosaic", func() -> PackedInt64Array:
+		return _put_down_now(laid, world, builder, library))
+
+
+static func _put_down_now(laid: Laid, world: BrickWorld, builder: Builder,
+		library: PartLibrary) -> PackedInt64Array:
 	var ids := PackedInt64Array()
 	# One shape read per part and size, not per plate: 1,300 of them.
 	var placed: Dictionary = {}

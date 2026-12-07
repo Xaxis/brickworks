@@ -1320,20 +1320,50 @@ static func put_down(art: Art, world: BrickWorld, builder: Builder,
 static func put_down_paced(art: Art, world: BrickWorld, builder: Builder,
 		checker: Assistant, job: Working.Job) -> PackedInt64Array:
 	var ids := PackedInt64Array()
+	# Each slice laid as the intent that asked for it (Builder.carry): in
+	# another model opened while it goes down, nothing more lands.
+	var by: Builder.Intent = Builder.carry()
 	job.count(0, art.placements.size())
 	world.hold_drawing()
-	for index: int in art.placements.size():
+	var index: int = 0
+	while index < art.placements.size():
 		if job.due():
 			job.count(index)
 			await job.next()
-		var brick_id: int = _put_one(art, index, world, builder, checker)
-		if brick_id != 0:
-			ids.append(brick_id)
+		var slice: Variant = Builder.by(by, _put_slice.bind(art, index, world, builder, checker, job))
+		if slice == null:
+			world.release_drawing()
+			return PackedInt64Array()
+		ids.append_array((slice as Array)[1])
+		index = int((slice as Array)[0])
 	world.release_drawing()
 	return ids
 
 
+## [param art]'s parts from [param from] put down until [param job] is due:
+## [the index after the last, the ids laid].
+static func _put_slice(art: Art, from: int, world: BrickWorld, builder: Builder, checker: Assistant,
+		job: Working.Job) -> Array:
+	var ids := PackedInt64Array()
+	var index: int = from
+	while index < art.placements.size():
+		var brick_id: int = _put_one(art, index, world, builder, checker)
+		if brick_id != 0:
+			ids.append(brick_id)
+		index += 1
+		if job.due():
+			break
+	return [index, ids]
+
+
 static func _put_one(art: Art, index: int, world: BrickWorld, builder: Builder,
+		checker: Assistant) -> int:
+	var made: Variant = ModelDocument.edit_world(world, "mosaic", func() -> int:
+		return _put_one_now(art, index, world, builder, checker))
+	return made if made is int else 0
+
+
+static func _put_one_now(art: Art, index: int, world: BrickWorld, builder: Builder,
 		checker: Assistant) -> int:
 	var placement: Assistant.Placement = art.placements[index]
 	var part: Lbm.PartMesh = checker.library.mesh_for(placement.part)

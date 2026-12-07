@@ -515,7 +515,7 @@ func _send(name: String, text: String, base: int) -> String:
 	var path: String = _path(kept)
 	if FileAccess.file_exists(path) and FileAccess.get_file_as_string(path).sha256_text() != sum:
 		return "kept"
-	if not _write(path, ModelStore.retitled(text, kept)):
+	if not _write(path, ModelStore.retitled(text, kept), _held_now(path)):
 		return "away"
 	_record(kept, version, sum)
 	_again = true
@@ -560,7 +560,7 @@ func _fetch_model(name: String, was: String) -> int:
 		return 0
 	if (_manifest(_manifest_path())["deleted"] as Dictionary).has(name):
 		return 0
-	if not _write(path, text):
+	if not _write(path, text, _held_now(path)):
 		return -1
 	# Kept as a version too, as a save is (File, Versions…).
 	var version: String = ModelVersions.keep(name, text)
@@ -570,18 +570,24 @@ func _fetch_model(name: String, was: String) -> int:
 	return 1
 
 
-func _write(path: String, text: String) -> bool:
-	# A newer build is live: this tab writes nothing the tabs share (NewerBuild).
-	if not NewerBuild.may_write(path):
-		return false
+## [param text] written at [param path] through the gate ([WriteGate]) while
+## the file holds [param expect] (its SHA-256, WriteGate.NONE for none there,
+## WriteGate.ANY for this browser's own manifest): a model is written only
+## over the bytes it was checked against, in the frame it is written.
+func _write(path: String, text: String, expect: String = WriteGate.ANY) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
+	var bytes: PackedByteArray = text.to_utf8_buffer()
+	# A newer build is live: this tab writes nothing the tabs share (NewerBuild).
+	if WriteGate.write(path, bytes, expect) != WriteGate.WRITTEN:
 		return false
-	file.store_string(text)
-	file.close()
-	ModelStore._tell_page_wrote(path, text.to_utf8_buffer())
+	ModelStore._tell_page_wrote(path, bytes)
 	return true
+
+
+## What a model's file at [param path] holds now, as [method _write] expects
+## it: its SHA-256, or WriteGate.NONE for none there.
+static func _held_now(path: String) -> String:
+	return FileBinding.sha_now(path) if FileAccess.file_exists(path) else WriteGate.NONE
 
 
 ## A manifest as kept: {models: name -> {v, sum}, what this browser last

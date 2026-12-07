@@ -90,10 +90,11 @@ func reset() -> void:
 	runs = 0
 
 
-## Finish the plain faces of the design that stands, as [param by]'s: the
-## pass's findings laid, guarded, accepted on the design's behalf, and what
-## shows measured before and after. Returns [member last]. Awaited.
-func run(by: String) -> Dictionary:
+## Finish the plain faces of the design that stands, as [param by], the save
+## that asked (Builder.Intent): the pass's findings laid, guarded, accepted on
+## the design's behalf, and what shows measured before and after. Returns
+## [member last]. Awaited.
+func run(by: Builder.Intent) -> Dictionary:
 	last = {}
 	if not can_run():
 		return last
@@ -500,7 +501,7 @@ static func _id_at(model: Assistant.Model, index: int) -> int:
 ## collides by its real shape or hangs loose: each taken back as the pass's
 ## reject is, the parts it replaced put back. Twice at most, then all of it.
 func _held_up(laid: Array[SurfacePass.Finding], over_before: Dictionary,
-		reading: SurfacePass, by: String) -> Array[SurfacePass.Finding]:
+		reading: SurfacePass, by: Builder.Intent) -> Array[SurfacePass.Finding]:
 	var kept: Array[SurfacePass.Finding] = laid.duplicate()
 	for attempt: int in 3:
 		if kept.is_empty():

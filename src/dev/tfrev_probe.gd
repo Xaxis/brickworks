@@ -184,7 +184,7 @@ func _state() -> Dictionary:
 	var steps: Array = _builder.steps_now()
 	return {"title": _store.title, "parts": _parts(), "unsaved": _store.has_unsaved_work(),
 		"car": bool(_main.call("car_untouched")), "undo": (steps[0] as Array).size(),
-		"redo": (steps[1] as Array).size(), "known": str(_store._known_now()[0]),
+		"redo": (steps[1] as Array).size(), "known": str(_store.get("_known_path")),
 		"save_to": ModelStore.saved_path(_store.title),
 		"own": _store.is_own_file(ModelStore.saved_path(_store.title))}
 
@@ -502,7 +502,10 @@ func _person_save() -> PackedByteArray:
 	if _save_result != true:
 		_seen("the person's Save saved nothing (%s): %s" % [str(_save_result), bar.status_text()])
 		return PackedByteArray()
-	return FileAccess.get_file_as_bytes(ModelStore.saved_path(_store.title))
+	# The file it wrote: the model's own (docbind: the one it was opened from,
+	# whatever its title names), on a tree before it the title's.
+	var own: String = str(_store.get("_known_path"))
+	return FileAccess.get_file_as_bytes(own if not own.is_empty() else ModelStore.saved_path(_store.title))
 
 
 func _press_save(bar: ModelBar) -> void:

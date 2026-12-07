@@ -28,6 +28,8 @@
 ##   frame drawn after [method ask]: nothing is loaded or built late.
 ## - A screen reader hears a modal dialog named by its title, its words as
 ##   its description (BwSurface).
+## - It answers for the model it was asked over: given once another model is
+##   open, an answer is DISMISSED and the person told ([member asked_over]).
 ##
 ## A panel over the model (Share, Settings, Account, the Library) is the
 ## same dialog holding a body of its own that outlives it closing: made
@@ -81,6 +83,13 @@ const SHEET_PATH := "res://ui/components/bw_sheet.tscn"
 ## Closing hides it, and [method ask] shows it again: a panel kept with its
 ## body (Share, Settings), rather than a question freed once answered.
 @export var kept: bool = false
+## The model it is asked over (Builder.carry as [method ask] puts it up). An
+## answer given once that model is no longer open is DISMISSED as it closes,
+## and the person told the change was refused, so no answer acts on another
+## model, whatever its asker calls next: Move to step's, the baseplate's size
+## and Save this view's answers, given after a session opened another model,
+## landed in that one (editrev4 F1). Null until asked.
+var asked_over: Builder.Intent = null
 
 static var _scenes: Dictionary = {}
 static var _open: Array[BwDialog] = []
@@ -225,6 +234,8 @@ func ask(host: Node = null) -> Result:
 		# A kept panel shown again: as it opened the first time.
 		if is_shown():
 			return await answered
+	asked_over = Builder.carry()
+	if is_inside_tree():
 		_open.erase(self)
 		layer = BwTheme.OVERLAY_LAYER + _open.size()
 		_open.append(self)
@@ -327,10 +338,13 @@ func _grip_height() -> float:
 	return 0.0
 
 
-## Close it with [param answer], as a press of that button would.
+## Close it with [param answer], as a press of that button would; DISMISSED
+## once the model it was asked over is no longer open ([member asked_over]).
 func close(answer: Result) -> void:
 	if _closing:
 		return
+	if answer != Result.DISMISSED and asked_over != null and not asked_over.admitted():
+		answer = Result.DISMISSED
 	_closing = true
 	result = answer
 	_open.erase(self)

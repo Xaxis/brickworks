@@ -261,8 +261,9 @@ func sticker_on(brick_id: int, side: String, span: bool, picture: Image,
 
 
 func _draw(picture: Image, area: String, title: String) -> String:
-	# Whose the print's step is (made, then _on_made), carried past the wait.
-	var by: String = Builder.acting
+	# Whose the print's step is (made, then _on_made) and the model it is
+	# for, carried past the wait (Builder.carry).
+	var by: Builder.Intent = Builder.carry()
 	# On the web the part's shape may be fetched first.
 	var until: int = Time.get_ticks_msec() + 30000
 	while editor.fetching() and Time.get_ticks_msec() < until:
@@ -275,8 +276,10 @@ func _draw(picture: Image, area: String, title: String) -> String:
 	var heard: Array = [""]
 	var listen := func(words: String) -> void: heard[0] = words
 	said.connect(listen)
-	var why: String = Builder.by(by, editor.draw_and_save.bind(picture, area, title))
+	var drawn: Variant = Builder.by(by, editor.draw_and_save.bind(picture, area, title))
 	said.disconnect(listen)
+	# Refused: another model was opened while the shape came.
+	var why: String = str(drawn) if drawn != null else ModelDocument.last_refusal.trim_suffix(".")
 	if not why.is_empty():
 		_replacing = 0
 		_face = null
@@ -334,8 +337,10 @@ func _selected_alike() -> PackedInt64Array:
 ## colour where it stands, as one step of undo: Make, Printed versions…'s
 ## choice, and print_part's version=. What came of it.
 func swap_to(ids: PackedInt64Array, version: String) -> String:
-	# Whose its step is, carried past the wait for the shape (Builder.acting).
-	var by: String = Builder.acting
+	# Whose its step is and the model [param ids] number parts of, carried
+	# past the wait for the shape (Builder.carry): in another model opened
+	# meanwhile, none is swapped.
+	var by: Builder.Intent = Builder.carry()
 	var info: PartLibrary.PartInfo = library.parts.get(version)
 	if info == null or info.is_redirect():
 		return "There is no part %s in the library." % version
@@ -360,11 +365,11 @@ func swap_to(ids: PackedInt64Array, version: String) -> String:
 			await get_tree().process_frame
 	if library.mesh_for(version) == null:
 		return "%s's shape could not be had." % version
-	var kept: Dictionary = builder.selection.duplicate()
-	builder.selection.clear()
-	for brick_id: int in ids:
-		builder.selection[brick_id] = true
-	var done: Vector2i = Builder.by(by, builder.replace_selection.bind(version, true))
+	var replaced: Variant = Builder.by(by, _swap_ids.bind(ids, version))
+	if replaced == null:
+		return "Nothing changed: %s" % ModelDocument.last_refusal
+	var kept: Dictionary = (replaced as Array)[0]
+	var done: Vector2i = (replaced as Array)[1]
 	var swapped: Array = builder.selection.keys() if done.x > 0 else []
 	# The person's own selection is theirs: a session's swap of other parts
 	# leaves it as it was, less any part swapped away.
@@ -382,6 +387,16 @@ func swap_to(ids: PackedInt64Array, version: String) -> String:
 		done.x, version, Inventory._tidy(info.name), "" if done.y == 0 else "; %d had no room for it" % done.y]
 
 
+## The parts [param ids] selected and replaced by [param version] where they
+## stand: [the selection before, what Builder.replace_selection made of it].
+func _swap_ids(ids: PackedInt64Array, version: String) -> Array:
+	var kept: Dictionary = builder.selection.duplicate()
+	builder.selection.clear()
+	for brick_id: int in ids:
+		builder.selection[brick_id] = true
+	return [kept, builder.replace_selection(version, true)]
+
+
 static func _same_ids(a: Array, b: Array) -> bool:
 	if a.size() != b.size():
 		return false
@@ -396,7 +411,10 @@ static func _same_ids(a: Array, b: Array) -> bool:
 ## brick_id], its middle on that face's middle, as the sticker in hand put
 ## down on that face is. What came of it.
 func stick_part_on(brick_id: int, side: String, sticker_id: String, colour: int) -> String:
-	var by: String = Builder.acting
+	# Whose its step is and the model [param brick_id] is a part of, carried
+	# past the wait for the shape (Builder.carry): in another model opened
+	# meanwhile, nothing is stuck on.
+	var by: Builder.Intent = Builder.carry()
 	var brick: BrickWorld.Brick = world.get_brick(brick_id)
 	if brick == null:
 		return "There is no part numbered %d." % brick_id
@@ -413,8 +431,11 @@ func stick_part_on(brick_id: int, side: String, sticker_id: String, colour: int)
 		return "The %s side of #%d has no flat face open for a sticker%s." % [side, brick_id,
 			" (#%d is in the way)" % face.bricks[0] if face != null else ""]
 	var film: Lbm.PartMesh = library.mesh_for(sticker_id)
-	var put: int = Builder.by(by, builder.put_part.bind(sticker_id, colour, Stickers.laid_on(face,
+	var stuck: Variant = Builder.by(by, builder.put_part.bind(sticker_id, colour, Stickers.laid_on(face,
 		film.bounds)))
+	if stuck == null:
+		return "Nothing changed: %s" % ModelDocument.last_refusal
+	var put: int = stuck
 	last_placed = put
 	sheet.refresh()
 	if put == 0:

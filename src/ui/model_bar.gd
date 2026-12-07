@@ -561,7 +561,11 @@ func bind(to: ModelStore) -> void:
 	store.saved.connect(func(name: String) -> void:
 		_name.text = name
 		model_named.emit(name)
-		_say_when_stored(name))
+		# The file the Save wrote, the model's own now: stall.ldr for "Market
+		# Stall". Waited on by the name's file, "saved" was said while
+		# stall.ldr was still on its way into the browser's storage (bindrev F3).
+		_say_when_stored(name, store.own_file() if not store.own_file().is_empty()
+			else store.save_target(name)))
 	store.loaded.connect(func(name: String, bricks: int) -> void:
 		on_disk = ""
 		_name.text = name
@@ -1287,14 +1291,17 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 		if store.model_now() != model:
 			_say(ModelStore.ANOTHER_OPENED)
 			return false
+		# The model's own file while the name is its own (ModelStore.save_target):
+		# opened from stall.ldr and called "Market Stall", Save writes stall.ldr.
+		var to: String = store.save_target(name)
 		if not store.says_writing():
-			saved = store.save_as(name, over)
+			saved = store.save_as(name, over, to)
 		elif _saving != null:
 			return false
 		else:
 			_saving = Working.begin("Saving “%s”…" % name, 0, true)
 			await _saving.shown()
-			saved = await store.save_as_paced(name, _saving, over, model)
+			saved = await store.save_as_paced(name, _saving, over, model, to)
 			var stopped: bool = _saving.cancelled
 			_saving.end()
 			_saving = null
@@ -1326,15 +1333,20 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 	if not saved:
 		_say(store.refused if not store.refused.is_empty() else "could not save that name")
 	elif not on_disk.is_empty() and on_disk.get_file().get_basename().strip_edges() == name:
-		var disk: String = on_disk
-		if await store.export_paced(disk, name, model):
-			SaveTo.wrote(disk)
-			_say("saved “%s” — wrote %s" % [name, disk])
+		# Written only while it holds what the person chose in the save dialog,
+		# or what this model wrote there since (ModelStore._export_text,
+		# gaterev G3, bindrev F1).
+		var known: FileBinding = disk
+		store.refused = ""
+		if await store.export_paced(known.path, name, model, known):
+			SaveTo.wrote(known.path)
+			_say("saved “%s” — wrote %s" % [name, known.path])
 		elif store.model_now() != model:
-			_say("saved “%s” here, but did not write %s: another model was opened" % [name, disk])
+			_say("saved “%s” here, but did not write %s: another model was opened" % [name, known.path])
 			return false
 		else:
-			_say("saved “%s” here, but could not write %s" % [name, disk])
+			_say("saved “%s” here, but %s" % [name, store.refused if not store.refused.is_empty()
+				else "could not write %s" % known.path])
 			return false
 	# Kept: a quiet chime (FeelEvents), the person's own Save, never the
 	# autosave.
@@ -1395,9 +1407,25 @@ func ask_name_taken(name: String) -> Array:
 ## The save going, while it works out the build order.
 var _saving: Working.Job = null
 ## The file on the computer that Save as wrote on the desktop, which each
-## Save writes again while the model keeps the file's name: "" for none.
-## Opening or beginning another model lets it go.
-var on_disk: String = ""
+## Save writes again while the model keeps the file's name: null for none.
+## Known by its bytes ([FileBinding]): as they were when the person chose it in
+## the save dialog, which asked about them, then as this model last wrote
+## them. Each Save writes it only while it holds those. Opening or beginning
+## another model lets it go; an undo of that puts it back as it was known
+## (Main._put_identity).
+var disk: FileBinding = null
+## [member disk]'s path, "" for none. Given a path alone, nothing is known of
+## what the file holds: Save writes it only where no file is.
+var on_disk: String:
+	get:
+		return disk.path if disk != null else ""
+	set(value):
+		disk = FileBinding.unread_at(value) if not value.is_empty() else null
+
+
+## [member disk] as plain values, for an undo step (FileBinding.said); null for none.
+func disk_said() -> Variant:
+	return disk.said() if disk != null else null
 
 
 ## File › Save as on the desktop: the model named after the file the person
@@ -1412,7 +1440,9 @@ func save_to_file(path: String, model: int = -1) -> bool:
 		return false
 	var mine: int = store.model_now() if store != null else -1
 	var called: String = path.get_file().get_basename()
-	on_disk = path
+	# Known as it is now: the dialog asked the person about what is there, and
+	# that is what they chose to replace.
+	disk = FileBinding.read(path)
 	_name.text = called
 	_name.text_changed.emit(called)
 	if not await _on_save(mine):
@@ -1424,7 +1454,7 @@ func save_to_file(path: String, model: int = -1) -> bool:
 	# all the same, as it is named; Save writes it again only while the model
 	# keeps the file's name.
 	var name: String = model_name()
-	if await store.export_paced(path, name, mine):
+	if await store.export_paced(path, name, mine, disk if disk != null and disk.path == path else null):
 		SaveTo.wrote(path)
 		_say("saved “%s” — wrote %s" % [name, path])
 		return true
@@ -1442,8 +1472,7 @@ func _save_then_new() -> void:
 ## "Saved" once it is: on the web a save is in the browser's storage only
 ## some seconds after it is written (ModelStore.stored), and saying so
 ## sooner told a person their work was safe while closing the tab lost it.
-func _say_when_stored(name: String) -> void:
-	var path: String = ModelStore.saved_path(name)
+func _say_when_stored(name: String, path: String) -> void:
 	# A joint of a motion whose part is gone, written as it was.
 	var gone: String = " — " + store.motions_gone_words if not store.motions_gone_words.is_empty() else ""
 	if ModelStore.stored(path):
@@ -1512,9 +1541,13 @@ func _on_pick(id: int) -> void:
 	if id < 0 or id >= _entries.size():
 		return
 	var entry: ModelStore.Entry = _entries[id]
+	# The person's open, of the model open as they chose it: its question
+	# and its save are waits (open_with_progress carries from its start).
+	var by: Builder.Intent = Builder.carry()
 	if not await ask_to_replace("“%s”" % entry.name):
 		return
-	var placed: int = await open_with_progress(entry.path)
+	var landed: Variant = await Builder.on_wait(by, open_with_progress.bind(entry.path))
+	var placed: int = landed if landed is int else -1
 	if placed >= 0:
 		opened.emit(placed)
 		offer_moved(not entry.example, entry.path)
@@ -1530,9 +1563,15 @@ func _on_pick(id: int) -> void:
 ## down, in a browser drawing in software, Orthanc took 16 s, and 8.8 s with
 ## slices of a tenth of a second, against 3.7 s in one frame (2026-10-13).
 func open_with_progress(path: String) -> int:
+	# Whoever opens (the person's Open, a session's open_model), carried past
+	# the bar's frame to the open (Builder.carry, ModelStore._open_into).
+	var by: Builder.Intent = Builder.carry()
 	var job: Working.Job = Working.begin("Opening %s…" % path.get_file())
 	await job.shown()
-	var placed: int = await store.open_fetched(path, job)
+	var opened: Variant = await Builder.on_wait(by, store.open_fetched.bind(path, job))
+	if opened == null:
+		store.not_opened = ModelDocument.last_refusal
+	var placed: int = opened if opened is int else 0
 	job.end()
 	if not store.not_opened.is_empty():
 		_say("could not open %s: %s" % [path.get_file(), store.not_opened])
@@ -1604,6 +1643,12 @@ const OPENED_AT_ONCE_MOST := 32 * 1024
 ## browser drawing in software a quarter to one and a half seconds, for a
 ## read of milliseconds (setopen, 2026-11-23).
 func open_text_with_progress(text: String, name: String) -> Dictionary:
+	# Whoever opens, carried from here past the read on a worker to the open
+	# (ModelStore.open_text_fetched), as open_with_progress carries it: taken
+	# after the read, it opened over a model a session had opened and changed
+	# meanwhile (editrev4 F2). A caller that waits first carries from its own
+	# start and enters with Builder.on_wait.
+	var by: Builder.Intent = Builder.carry()
 	var at_once: bool = text.length() < OPENED_AT_ONCE_MOST
 	var job: Working.Job = Working.begin("Reading %s (%s)…" % [name, ModelLibrary.size_words(text.length())])
 	var parsed: LdrModel = null
@@ -1621,7 +1666,7 @@ func open_text_with_progress(text: String, name: String) -> Dictionary:
 	job = Working.begin("Opening %s…" % name)
 	if not at_once:
 		await job.shown()
-	var result: Dictionary = await store.open_text_fetched(text, name, parsed, job)
+	var result: Dictionary = await store.open_text_fetched(by, text, name, parsed, job)
 	job.end()
 	if not str(result["error"]).is_empty():
 		result["placed"] = 0
@@ -1632,6 +1677,15 @@ func open_text_with_progress(text: String, name: String) -> Dictionary:
 		model_named.emit(name)
 		store.touch()
 	return result
+
+
+## What [method open_text_with_progress] entered with Builder.on_wait answered:
+## its answer, or, refused because the model it was asked over is no longer
+## open (null), the same answer saying so, nothing opened.
+static func refused_open(answer: Variant) -> Dictionary:
+	if answer is Dictionary:
+		return answer
+	return {"placed": 0, "missing": 0, "waiting": 0, "error": ModelDocument.last_refusal}
 
 
 ## [param text] read as LDraw on a worker, the frames going on meanwhile:
@@ -1748,9 +1802,14 @@ static func credit_words(credit: Dictionary) -> String:
 func open_version(version: ModelVersions.Version, name: String = "") -> int:
 	if name.is_empty():
 		name = store.title
+	# Whoever opens it, carried past the bar's frame (ModelStore.open_version).
+	var by: Builder.Intent = Builder.carry()
 	var job: Working.Job = Working.begin("Opening “%s” as saved %s…" % [name, version.when()])
 	await job.shown()
-	var placed: int = await store.open_version(version.path, name, job)
+	var landed: Variant = await Builder.on_wait(by, store.open_version.bind(version.path, name, job))
+	if landed == null:
+		store.not_opened = ModelDocument.last_refusal
+	var placed: int = landed if landed is int else 0
 	job.end()
 	if not store.not_opened.is_empty():
 		_say("could not open “%s” as saved %s: %s" % [name, version.when(), store.not_opened])
@@ -1907,6 +1966,9 @@ func _import() -> void:
 		_picker.library = store.library
 		add_child(_picker)
 		_picker.picked.connect(func(text: String, file_name: String) -> void:
+			# The person's open, over the model open as they chose the file
+			# (ModelStore.open_text_fetched).
+			var by: Builder.Intent = Builder.carry()
 			# Asked once the file is chosen: the browser opens its picker
 			# only in the click itself.
 			if not await ask_to_replace("“%s”" % file_name.get_file()):
@@ -1917,7 +1979,7 @@ func _import() -> void:
 			var job: Working.Job = Working.begin("Opening %s…" % file_name.get_file())
 			await job.shown()
 			var result: Dictionary = await store.open_text_fetched(
-				text, file_name.get_basename(), null, job)
+				by, text, file_name.get_basename(), null, job)
 			job.end()
 			if not str(result["error"]).is_empty():
 				_say(str(result["error"]))
@@ -2024,9 +2086,14 @@ func reopen(again: bool = false) -> bool:
 	if store == null or not store.can_reopen(again):
 		return false
 	var words: String = store.reopen_words(again)
+	# Whoever takes it back, carried past the bar's frame (ModelStore.reopen).
+	var by: Builder.Intent = Builder.carry()
 	var job: Working.Job = Working.begin("Taking back: %s…" % words if not again else "Again: %s…" % words)
 	await job.shown()
-	var placed: int = await store.reopen(again, job)
+	var landed: Variant = await Builder.on_wait(by, store.reopen.bind(again, job))
+	if landed == null:
+		store.not_opened = ModelDocument.last_refusal
+	var placed: int = landed if landed is int else -1
 	job.end()
 	if placed < 0:
 		_say("could not %s %s: %s" % ["redo" if again else "take back", words, store.not_opened])
@@ -2067,7 +2134,7 @@ func _answer_new() -> void:
 
 func _start_new() -> void:
 	var job: Working.Job = await _say_first("Clearing %s parts…")
-	world.clear()
+	ModelDocument.edit_world(world, "new", world.clear)
 	builder.lattice.clear()
 	builder.forget_history()
 	if store != null:
@@ -2119,7 +2186,7 @@ func _on_clear() -> void:
 			job.end()
 		_say("not cleared: another model was opened")
 		return
-	world.clear()
+	ModelDocument.edit_world(world, "clear", world.clear)
 	builder.lattice.clear()
 	builder.forget_history()
 	# Whatever is built next is not the model that was shared, and

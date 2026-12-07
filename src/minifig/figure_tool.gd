@@ -414,12 +414,14 @@ const CLEAR_REACH := 6
 
 ## Stand the figure the arguments describe in the world. A coroutine: a
 ## part not yet to hand is fetched first. Returns {ok, text, ids, box}. Its
-## parts are put down as [param maker]'s (Builder.BY), else whoever is
-## [member Builder.acting] as it is asked, after its waits too: so the step
-## of the call or run that asked holds them (ClaudeStep), and nobody else's.
+## parts are put down as [param by], the call or run that asked
+## (Builder.Intent), else as the intent acting as it is asked (Builder.carry),
+## after its waits too: so the step of the call or run that asked holds them
+## (ClaudeStep), and nobody else's, and in another model opened meanwhile it
+## stands in neither.
 static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
-		builder: Builder, maker: Variant = null) -> Dictionary:
-	var by: String = Builder.acting if maker == null else str(maker)
+		builder: Builder, by: Builder.Intent = null) -> Dictionary:
+	by = Builder.carry(by)
 	# Whose parts are whose, and the arms each torso is worn with: fetched on
 	# the web the first time a figure is asked for.
 	await SetKnowledge.ensure(builder)
@@ -520,8 +522,13 @@ static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 		library, builder)
 	# Claude's parts (BrickWorld.Brick.maker, ModelStore.made_with): a design's
 	# figure, the panel's as well as a session's.
-	var ids: PackedInt64Array = Builder.laid_as("assistant",
+	var put: Variant = Builder.laid_as("assistant",
 		Builder.by.bind(by, builder.put_figure.bind(parts, figure.name, at)))
+	if put == null:
+		# Refused: another model was opened since it was asked.
+		return {"ok": false, "ids": PackedInt64Array(), "box": AABB(),
+			"text": "Not placed: %s" % ModelDocument.last_refusal}
+	var ids: PackedInt64Array = put
 	var group: String = world.get_brick(ids[0]).group if not ids.is_empty() else figure.name
 	figure.name = group
 	Minifig.keep(figure)

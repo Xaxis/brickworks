@@ -257,7 +257,7 @@ func _brickworks_files() -> void:
 		_main.call("choose_floor", chosen)
 		await _frames(2)
 		var text: String = _store.to_text("Own Floors")
-		var opened: Dictionary = await _store.open_text_fetched(text, "own floors")
+		var opened: Dictionary = await _store.open_text_fetched(Builder.carry(),text, "own floors")
 		_main.call("_lay_baseplate")
 		await _frames(2)
 		_check("saved on %s and opened again on it (%s, %d parts)" % [chosen.words().to_lower(),
@@ -275,7 +275,7 @@ func _brickworks_files() -> void:
 	for preferred: ModelFloor in [ModelFloor.make(ModelFloor.BASEPLATE), tan]:
 		ModelFloor.prefer(preferred)
 		await _start_clear()
-		await _store.open_text_fetched(text_old, "before floors")
+		await _store.open_text_fetched(Builder.carry(),text_old, "before floors")
 		_main.call("_lay_baseplate")
 		await _frames(2)
 		_check("a Brickworks file from before floors (%s, no floor line) stands on the floor new models get, %s (%s)"

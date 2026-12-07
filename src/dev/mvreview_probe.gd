@@ -239,7 +239,7 @@ func _case_xform() -> void:
 
 
 func _case_listing() -> void:
-	var result: Dictionary = await _store.open_text_fetched(LS, "ls")
+	var result: Dictionary = await _store.open_text_fetched(Builder.carry(),LS, "ls")
 	await _settled()
 	print("  opened: %s, %d parts" % [result["error"] if not str(result["error"]).is_empty()
 		else "ok", _bricks().size()])
@@ -288,7 +288,7 @@ func _case_listing() -> void:
 	var looped: String = "0 Loops\n0 Name: loops.ldr\n0 Author: Someone Else\n" \
 		+ "1 4 0 0 0 1 0 0 0 1 0 0 0 1 mvloopa.dat\n1 4 40 0 0 1 0 0 0 1 0 0 0 1 mvcyca.dat\n" \
 		+ "1 4 80 0 0 1 0 0 0 1 0 0 0 1 3023.dat\n"
-	result = await _store.open_text_fetched(looped, "loops")
+	result = await _store.open_text_fetched(Builder.carry(),looped, "loops")
 	await _settled()
 	print("  opened in %d ms: %s" % [Time.get_ticks_msec() - began, result["error"]])
 	for number: String in _store.moved:
@@ -318,7 +318,7 @@ func _case_write() -> void:
 		if variant.ends_with("bom"):
 			text = LdrModel.bom() + text
 		print("\n-- write %s" % variant)
-		var result: Dictionary = await _store.open_text_fetched(text, "wr_" + variant)
+		var result: Dictionary = await _store.open_text_fetched(Builder.carry(),text, "wr_" + variant)
 		await _settled()
 		var was: String = _store.saved_text()
 		_check("an unedited save is the file%s" % _first_unlike(text, was), was == text)
@@ -341,7 +341,7 @@ func _case_write() -> void:
 			now.begins_with(LdrModel.bom()) == variant.ends_with("bom"))
 		_check("no line end at the end, as it was", not now.ends_with("\n"))
 		# Saved, opened again, saved again.
-		var again_open: Dictionary = await _store.open_text_fetched(now, "wr_again_" + variant)
+		var again_open: Dictionary = await _store.open_text_fetched(Builder.carry(),now, "wr_again_" + variant)
 		await _settled()
 		var again: String = _store.saved_text()
 		_check("saved, reopened and saved again: the same%s" % _first_unlike(now, again), again == now)
@@ -563,7 +563,7 @@ func _case_mcp2() -> void:
 func _case_omr2() -> void:
 	for pair: Array in [["396-1.mpd", "568"], ["364-1.mpd", "451"]]:
 		var text: String = LdrModel.text_of(FileAccess.get_file_as_bytes("res://vendor/omr/files/" + pair[0]))
-		await _store.open_text_fetched(text, "o2_" + str(pair[0]).get_basename())
+		await _store.open_text_fetched(Builder.carry(),text, "o2_" + str(pair[0]).get_basename())
 		await _settled()
 		var numbers: Array = []
 		for number: String in _store.moved:
@@ -637,7 +637,7 @@ var _kept: Dictionary = {}
 
 
 func _replace_all(name: String, text: String) -> String:
-	var result: Dictionary = await _store.open_text_fetched(text, name)
+	var result: Dictionary = await _store.open_text_fetched(Builder.carry(),text, name)
 	await _settled()
 	if not _check("%s opened (%d parts)" % [name, _bricks().size()], str(result["error"]).is_empty()):
 		return ""
@@ -666,7 +666,7 @@ func _replace_all(name: String, text: String) -> String:
 	_check("...only placing lines changed", bool(lines["only"]))
 	_compare_drawn("...drawn where it was", before, _bricks(), as_now)
 	# Saved, opened again, saved again.
-	await _store.open_text_fetched(now, name + "_again")
+	await _store.open_text_fetched(Builder.carry(),now, name + "_again")
 	await _settled()
 	_check("...reopened and saved again: the same%s" % _first_unlike(now, _store.saved_text()),
 		_store.saved_text() == now)
@@ -761,7 +761,7 @@ func _differing(a: String, b: String) -> int:
 func _open_fresh(name: String, text: String) -> Dictionary:
 	_main.call("clear_model")
 	await _frames(4)
-	var result: Dictionary = await _store.open_text_fetched(text, name)
+	var result: Dictionary = await _store.open_text_fetched(Builder.carry(),text, name)
 	await _settled()
 	return {"result": result, "bricks": _bricks()}
 

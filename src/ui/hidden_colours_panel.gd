@@ -498,8 +498,10 @@ func controls_by_name() -> Dictionary:
 ## colour_hidden_parts, for a session: the plan said, with the inside
 ## pictured coloured; and with apply and agreed, done as one step.
 func for_session(input: Dictionary, _work: Working.Job = null) -> Variant:
-	# Whose its step is, carried past the working out (Builder.acting).
-	var by: String = Builder.acting
+	# Whose its step is and the model it is for, carried past the working
+	# out (Builder.carry): in another model opened meanwhile, nothing is
+	# coloured.
+	var by: Builder.Intent = Builder.carry()
 	if world == null:
 		return "This app cannot do that from outside."
 	if world.brick_count() - scenery.size() <= 0:
@@ -528,7 +530,10 @@ func for_session(input: Dictionary, _work: Working.Job = null) -> Variant:
 		said += (" Not applied: %s Ask the person about that in so many words; "
 			% made.ask_first + "set_agreed=true once they say to recolour the set.")
 	if applying:
-		var changed: int = Builder.by(by, apply_plan.bind(made))
+		var applied: Variant = Builder.by(by, apply_plan.bind(made))
+		if applied == null:
+			return "Nothing changed: %s" % ModelDocument.last_refusal
+		var changed: int = applied
 		return ("%s Done: %d parts coloured, one step to undo. The outside is unchanged. "
 			% [said, changed] + "The booklet shows each colour where its %s starts."
 			% ("section" if how == "sections" else "stage" if how == "stages" else "half"))
