@@ -8194,7 +8194,13 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 	var text: String = LdrModel.text_of(kept.model) if kept.found else ""
 	var placed: int = 0
 	if not text.is_empty():
-		placed = await doc.store.restore_journal(text, _as_dict(entry.get("said")))
+		# For this tab's document, whoever asked: Reopen closed tab's key runs
+		# under the intent of the tab shown when it was pressed, and the open
+		# planned there was refused as a write into the wrong document.
+		var by := Builder.Intent.new("", doc.ticket())
+		var landed: Variant = await Builder.on_wait(by, doc.store.restore_journal.bind(text,
+			_as_dict(entry.get("said"))))
+		placed = landed if landed is int else 0
 	doc.restoring = false
 	doc.store.listen()
 	if view == _docs.active() and _bar != null:

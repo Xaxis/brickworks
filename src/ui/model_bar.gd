@@ -2220,8 +2220,12 @@ func _beside(by: Builder.Intent) -> bool:
 func ask_for_new(beside: bool = true) -> void:
 	end_typing()
 	# With document tabs on, a new model in a tab of its own: nothing lost.
-	if beside and _beside(null):
-		await _start_new()
+	# Begun for that tab's document (the intent moved with it, as an open's):
+	# File › New and Ctrl+N run under the tab shown when pressed, and its
+	# begin was refused as a write into the wrong document.
+	var by: Builder.Intent = Builder.carry()
+	if beside and _beside(by):
+		await Builder.on_wait(by, _start_new)
 		return
 	if store != null and store.has_unsaved_work():
 		# Asked, not waited on: New returns as it did while the question is up.

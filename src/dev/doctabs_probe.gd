@@ -475,6 +475,16 @@ func _case_keys() -> void:
 	await _settled()
 	_check("Ctrl+Shift+T pressed: it is back and shown (%s)" % ", ".join(_titles()),
 		_view_titled("More model 9") != null and _docs.active() == _view_titled("More model 9"))
+	# New by its key, over a model that is somebody's: a tab of its own,
+	# begun there, nothing refused for the tab it was pressed over.
+	var wrong: int = ModelDocument.wrong_document
+	count = _docs.views.size()
+	await _press(KEY_N, true, false)
+	await _settled()
+	_check("Ctrl+N pressed: a new Untitled tab, shown (%s), nothing refused (%d)" % [", ".join(_titles()),
+		ModelDocument.wrong_document - wrong], _docs.views.size() == count + 1
+		and str(_main.call("_title_of", _docs.active())) == ModelStore.UNTITLED
+		and ModelDocument.wrong_document == wrong)
 
 
 ## [param code] pressed and let go as a keyboard does, with Ctrl and Shift as given.
