@@ -21107,3 +21107,27 @@ msgstr "La modification était pour un modèle dans un autre onglet ; rien n'a �
 
 msgid "The change was for “%s”, open in another tab; nothing was changed."
 msgstr "La modification était pour « %s », ouvert dans un autre onglet ; rien n'a été changé."
+
+# undotimeline2: the History (HistoryTimeline)
+msgid "No changes yet"
+msgstr "Aucune modification pour l'instant"
+
+msgid "Before the first change"
+msgstr "Avant la première modification"
+
+msgid "Redo brings these back; a new change replaces them"
+msgstr "Rétablir les ramène ; une nouvelle modification les remplace"
+
+msgid "in Build together, Undo takes back your own steps: the History is for a model of your own"
+msgstr "dans Construire ensemble, Annuler reprend vos propres étapes : l'Historique est pour un modèle à vous"
+
+msgid "went forward %d step"
+msgid_plural "went forward %d steps"
+msgstr[0] "avancé de %d étape"
+msgstr[1] "avancé de %d étapes"
+
+msgid "Hold, or right-click, for the History"
+msgstr "Maintenez, ou clic droit, pour l'Historique"
+
+msgid "Every change so far on a line: drag through it and the model goes back and forward"
+msgstr "Chaque modification jusqu'ici sur une ligne : faites glisser et le modèle recule et avance"

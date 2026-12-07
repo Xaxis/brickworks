@@ -11776,6 +11776,27 @@ func _open_colours(anchor: Control) -> void:
 const COLOURS_SIZE := Vector2(340.0, 380.0)
 
 
+## The History (HistoryTimeline) hanging from the Undo that is in sight: the
+## app bar's, the phone's, or Simple's big one; put away when it is open.
+## [param anchor] where a press asked for it (HoldOpens, the bar's chevron).
+func toggle_history(anchor: Control = null) -> void:
+	if anchor == null or not anchor.is_visible_in_tree():
+		anchor = _history_anchor()
+	Later.script(&"HistoryTimeline").call("toggle", self, anchor)
+
+
+func _history_anchor() -> Control:
+	var tried: Array = [_bar.undo_button if _bar != null else null]
+	if _phone != null and _phone.visible:
+		tried.push_front((_phone.get("_tool_buttons") as Dictionary).get("undo"))
+	if _simple != null and _simple.visible:
+		tried.append(_simple.call("button", "undo"))
+	for one: Variant in tried:
+		if one is Control and (one as Control).is_visible_in_tree():
+			return one
+	return _bar
+
+
 ## A note typed in the selection card, pinned to its part as File,
 ## Comments… pins one: true when it was.
 func _pin_note(brick_id: int, text: String) -> bool:

@@ -457,6 +457,8 @@ func _build() -> void:
 		button.name = "phone_" + str(one[0])
 		var what: String = str(one[0])
 		button.pressed.connect(func() -> void: shell.run(what))
+		# Held, the History rises from the foot (HistoryTimeline's sheet).
+		HoldOpens.attach(button, func() -> void: app.call("toggle_history", button))
 		top_row.add_child(button)
 		_tool_buttons[what] = button
 	# Simple | Full, the controls over the model (Main.use_controls), before

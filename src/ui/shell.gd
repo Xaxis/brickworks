@@ -1104,6 +1104,11 @@ func _define() -> void:
 		"Take back the last change")
 	_add("redo", "Redo", CTRL | SHIFT | KEY_Z, func() -> void: await verbs.press("redo"),
 		func() -> bool: return not builder._redo.is_empty() or store.can_reopen(true), "Put it back")
+	# Every change on a line, hanging from the bar's Undo and Redo, to scrub
+	# back and forward (HistoryTimeline). Ctrl+Alt+Z, Blender's Undo History
+	# key beside Undo's own: no other command, preset or browser keeps it.
+	_add("history", "History", CTRL | ALT | KEY_Z, func() -> void: app.call("toggle_history"),
+		_has_history, "Every change so far on a line: drag through it and the model goes back and forward")
 	# Not "cut": that is the cut-away (K), defined under View, and a second
 	# command of one name replaced the first, so Edit, Cut sliced the model
 	# open instead of taking the selection off it.
@@ -2372,6 +2377,14 @@ func _open_recent(_menu_of: PopupMenu, id: int) -> void:
 	if placed >= 0:
 		bar.opened.emit(placed)
 		bar.offer_moved(not _recent[id].example, _recent[id].path)
+
+
+## Whether the model in front has a step to go back or forward to: the
+## History's (HistoryTimeline) to open.
+func _has_history() -> bool:
+	var docs: DocumentManager = app.get("_docs") if app != null else null
+	var shown: Builder = docs.active().doc.builder if docs != null and docs.active() != null else builder
+	return shown != null and (shown.history_depth() > 0 or not shown._redo.is_empty())
 
 
 func _fill_history(menu: PopupMenu) -> void:
