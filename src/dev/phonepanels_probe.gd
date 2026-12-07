@@ -581,8 +581,14 @@ func _motions() -> void:
 	var brought: int = await _bring(slider)
 	var place: float = slider.value
 	var r: Rect2 = slider.get_global_rect()
-	await _finger_drag(Vector2(r.position.x + r.size.x * 0.25, r.get_center().y),
-		Vector2(r.position.x + r.size.x * 0.7, r.get_center().y))
+	# Toward the end the joint is away from: the door swung while recording
+	# can leave it at 62 of its range, the very place a drag to 70% lands,
+	# and the check read "62 to 62" (pre261 and here alike).
+	var share: float = inverse_lerp(slider.min_value, slider.max_value, place) \
+		if slider.max_value > slider.min_value else 0.0
+	var ends: Array = [0.25, 0.7] if share < 0.5 else [0.75, 0.3]
+	await _finger_drag(Vector2(r.position.x + r.size.x * ends[0], r.get_center().y),
+		Vector2(r.position.x + r.size.x * ends[1], r.get_center().y))
 	await _frames(10)
 	# Letting go fills the rows again: the slider read is the new row's.
 	var after: float = place
