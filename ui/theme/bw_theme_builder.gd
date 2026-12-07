@@ -74,7 +74,12 @@ const ROLES: Dictionary = {
 	"PanelTitle": "Label",
 	"PanelNote": "Label",
 	"FrameStatus": "PanelContainer",
+	"FrameTimeline": "PanelContainer",
 	"FramePage": "PanelContainer",
+	# A panel of the tool column beside the model (Motions, Simulate,
+	# Stress, the hose tool, Colour the hidden parts; uxaudit): flat on the
+	# column's ground, as the inspector's sections are.
+	"ToolPanel": "PanelContainer",
 	# A menu's title on the app bar (File, Edit…): its words muted until the
 	# pointer is on it or its menu is open (menus2, menu.png).
 	"MenuBarButton": "MenuButton",
@@ -107,6 +112,8 @@ const HELPERS: Dictionary = {
 	"DialogColumn": "VBoxContainer",
 	"TitleRow": "HBoxContainer",
 	"ButtonRow": "HBoxContainer",
+	"ButtonFlow": "HFlowContainer",
+	"SegmentFlow": "HFlowContainer",
 	"ButtonStack": "VBoxContainer",
 	"FieldColumn": "VBoxContainer",
 	"ToolRow": "HBoxContainer",
@@ -198,6 +205,9 @@ const DESK_HEIGHT: Dictionary = {
 	"CardButton": 40,
 	"FieldOption": 32, "Field": 32, "FieldHover": 32, "FieldInvalid": 32, "FieldSpinText": 32, "LineEdit": 32,
 	"CheckBox": 28, "CheckButton": 28, "TabBar": 28, "TabContainer": 28,
+	# The studio frame's (studio2): came after this list and were left at a
+	# desk's height in touch. A tool is its picture over its word.
+	"FrameTool": 40, "FramePicker": 23, "PanelTab": 37,
 }
 
 var dark: bool
@@ -411,9 +421,26 @@ func _frame() -> void:
 	status.border_color = _c("line")
 	status.border_width_top = 1
 	theme.set_stylebox("panel", "FrameStatus", status)
+	# The timeline's zone, under the model (the steps bar; uxaudit C3): the
+	# bars' ground with a line on the model's side, edge to edge between the
+	# side panels, over their 6-unit grips (SideDock.DockGrip.WIDE). It was a
+	# translucent dark of its own with the model showing either side of it.
+	var timeline: StyleBoxFlat = _box("FrameTimeline", _c("panel"), 0, 12, 7)
+	timeline.border_color = _c("line")
+	timeline.border_width_top = 1
+	timeline.expand_margin_left = 6
+	timeline.expand_margin_right = 6
+	theme.set_stylebox("panel", "FrameTimeline", timeline)
 	# A side panel's page (the parts browser, the model tree, the steps): on
 	# the panel's own ground, edge to edge.
 	theme.set_stylebox("panel", "FramePage", _box("FramePage", none, 0, 0, 0))
+	# A panel of the tool column (FrameLeft's ground): no face of its own,
+	# a side panel's room round what it holds and a hairline under it to
+	# the next. Each drew a bordered card of its own in a dark of its own.
+	var tool: StyleBoxFlat = _box("ToolPanel", none, 0, 14, 12)
+	tool.border_color = _c("line")
+	tool.border_width_bottom = 1
+	theme.set_stylebox("panel", "ToolPanel", tool)
 	# The frame's containers' room, the layout's.
 	for pair: Array in [["FrameColumn", 0], ["FrameRow", 0], ["ToolGroupRow", 2], ["PickerRow", 6],
 			["PanelTabRow", 18], ["InspectColumn", 14], ["ActionRow", 6], ["FrameLine", 1], ["FrameLineV", 1]]:
@@ -530,6 +557,15 @@ func _layout() -> void:
 		theme.set_constant("separation", type, BwTokens.space(step) if not step.is_empty() else 2)
 	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		theme.set_constant(side, "DockContent", BwTokens.space("s3"))
+	# A row of buttons that flows onto a second line where the room is short
+	# (the parts list's head, the Library's shelves and filters; uxaudit):
+	# a ButtonRow's room across and down.
+	for item: String in ["h_separation", "v_separation"]:
+		theme.set_constant(item, "ButtonFlow", BwTokens.space("s2"))
+	# A segmented choice's segments that go onto even lines where its track
+	# is short (BwSegmented.row_of): a SegmentRow's two units across and down.
+	for item: String in ["h_separation", "v_separation"]:
+		theme.set_constant(item, "SegmentFlow", 2)
 
 
 # -- the parts every role is made of ------------------------------------------
@@ -1021,9 +1057,18 @@ func _engine_types() -> void:
 	theme.set_stylebox("panel", "PopupPanel", theme.get_stylebox("panel", "Popover"))
 	# The engine's dialogs, as ours look, while they are being moved onto
 	# BwDialog: the dialog's face, its title in the title's type.
-	theme.set_stylebox("embedded_border", "Window", _box("Window_border", _c("panel"), r["r3"], 12, 36,
-		_c("line_strong"), 1, "e3"))
+	# The engine draws a window's frame on the window's own rect grown by the
+	# box's expand margins, its title in the band above: with none, a file
+	# chooser's title and × stood on the model above a frameless body once
+	# this theme became every control's (uxaudit, dialog_look_probe).
+	var window: StyleBoxFlat = _box("Window_border", _c("panel"), r["r3"], 12, 36, _c("line_strong"), 1, "e3")
+	window.expand_margin_left = 8
+	window.expand_margin_right = 8
+	window.expand_margin_bottom = 8
+	window.expand_margin_top = 36
+	theme.set_stylebox("embedded_border", "Window", window)
 	theme.set_stylebox("embedded_unfocused_border", "Window", theme.get_stylebox("embedded_border", "Window"))
+	theme.set_constant("title_height", "Window", 36)
 	theme.set_color("title_color", "Window", _c("ink"))
 	theme.set_font("title_font", "Window", fonts["strong"])
 	theme.set_font_size("title_font_size", "Window", BwTokens.size("h3"))

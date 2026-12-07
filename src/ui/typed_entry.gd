@@ -124,7 +124,7 @@ func _init() -> void:
 	column.add_child(row)
 	_shown = Label.new()
 	_shown.name = "Typed"
-	_shown.add_theme_font_size_override("font_size", 16)
+	_shown.add_theme_font_size_override("font_size", 15)
 	row.add_child(_shown)
 	# The caret drawn, not a character: the web build's font has no "▏",
 	# and showed a box for it.

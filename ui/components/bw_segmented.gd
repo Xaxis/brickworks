@@ -54,6 +54,60 @@ static func make(choices: PackedStringArray, chosen: int = 0, named: String = ""
 	return made
 
 
+## A segmented choice whose owner keeps its buttons (Render's rows, the flex
+## tool's kinds), put in [param into]: the same track, the Segmented role's
+## buttons in one group, [param chosen] pressed; at most [param most] to a
+## line where it is more than 0. They stand on one line where they fit
+## whole, else on even lines, so none is squeezed narrower than its words:
+## Render's chosen "White" was drawn here by hand with no room at its sides,
+## and in a short row it shrank to its word (uxaudit2).
+static func row_of(into: Control, choices: Array, chosen: int, most: int = 0) -> Array[Button]:
+	var track := PanelContainer.new()
+	track.theme_type_variation = &"SegmentedTrack"
+	into.add_child(track)
+	var flow := HFlowContainer.new()
+	flow.theme_type_variation = &"SegmentFlow"
+	track.add_child(flow)
+	var group := ButtonGroup.new()
+	var out: Array[Button] = []
+	for index: int in choices.size():
+		var segment := Segment.new()
+		segment.text = str(choices[index])
+		segment.theme_type_variation = &"Segmented"
+		segment.toggle_mode = true
+		segment.button_group = group
+		segment.button_pressed = index == chosen
+		segment.focus_mode = Control.FOCUS_NONE
+		segment.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		segment.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		flow.add_child(segment)
+		out.append(segment)
+	flow.resized.connect(_even_lines.bind(flow, most))
+	return out
+
+
+## [param flow]'s segments on one line where they fit it whole (and [param
+## most] allows), else as many to a line as make the lines even, each as
+## wide as the others.
+static func _even_lines(flow: HFlowContainer, most: int) -> void:
+	var segments: Array[Node] = flow.get_children()
+	var count: int = segments.size()
+	if count == 0 or flow.size.x <= 0.0:
+		return
+	var gap: float = flow.get_theme_constant(&"h_separation")
+	var need: float = gap * (count - 1)
+	for segment: Control in segments:
+		need += segment.get_minimum_size().x
+	var per_line: int = count if need <= flow.size.x else ceili(count / 2.0)
+	if most > 0:
+		per_line = mini(per_line, most)
+	var each: float = 0.0 if per_line == count \
+		else floorf((flow.size.x - gap * (per_line - 1)) / per_line)
+	for segment: Control in segments:
+		if segment.custom_minimum_size.x != each:
+			segment.custom_minimum_size.x = each
+
+
 func _ready() -> void:
 	role = DisplayServer.ROLE_CONTAINER
 	accessibility_name = group_name

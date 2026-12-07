@@ -1120,7 +1120,9 @@ func _define() -> void:
 		"Copy the selection")
 	_add("paste", "Paste", CTRL | KEY_V, func() -> void: verbs.paste(), Callable(),
 		"Hold a copy of what was copied: click to put it down, {rotate_held|turns it}")
-	_add("duplicate", "Duplicate", CTRL | KEY_D, func() -> void: verbs.duplicate_beside(),
+	# Clone, as the tool bar's tool and the drawn inspector (desk.png) say:
+	# the act on the selection, as Hide is beside the Hide tool (uxaudit2 D3).
+	_add("duplicate", "Clone", CTRL | KEY_D, func() -> void: verbs.duplicate_beside(),
 		selected, "Put a copy of the selection down beside it, selected to move on")
 	# src/assembly/pattern.gd, src/ui/pattern_dialog.gd.
 	_add("pattern", "Pattern…", CTRL | SHIFT | KEY_D, func() -> void:
@@ -1560,7 +1562,9 @@ func _define() -> void:
 	_ticked("panel_colour", func() -> bool: return _section_shown(_colours()))
 	_add("reset_panels", "Reset panel layout", 0, reset_panels, Callable(),
 		"Every panel open again and as tall as at first: the parts bin, Colour, the model tree and the properties")
-	_add("minifig", "Minifigure builder…", KEY_M, func() -> void: bar.minifig_wanted.emit(),
+	# No "…": it opens its panel and asks nothing first (the "…" rule,
+	# docs/STUDIO_LAYOUT.md; uxaudit2 D4). Mosaic's asks for a picture.
+	_add("minifig", "Minifigure builder", KEY_M, func() -> void: bar.minifig_wanted.emit(),
 		Callable(), "Make a minifigure from real parts and stand it in the model")
 	_add("mosaic", "Mosaic from a picture…", 0,
 		func() -> void: bar.mosaic_wanted.emit(), Callable(),

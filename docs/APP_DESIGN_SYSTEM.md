@@ -83,9 +83,12 @@ its ceiling. It began (themecore) at 1,736 overrides, 179 hand-drawn boxes
 and 97 uses of the stock dialogs; after steps 2 and 6 (unit questions,
 12-06) the ceilings are 1,614 overrides, 164 boxes and 16 uses of the stock
 dialogs, all 16 in the plumbing the file choosers still need (look.gd,
-touch_sizing.gd, modal_dialogs.gd, main.gd reading any window's words). A
-unit that moves a screen onto the system lowers the ceilings in the same
-commit; the numbers only fall.
+touch_sizing.gd, modal_dialogs.gd, main.gd reading any window's words). After
+the six panels over the model moved, the window took the system's theme and
+the tool column and the panels beside the model took roles (unit uxaudit,
+12-07) they are 1,420 overrides and 131 boxes. A unit that moves a screen
+onto the system lowers the ceilings in the same commit; the numbers only
+fall.
 
 ## Tokens
 
@@ -217,6 +220,7 @@ has rest, hover, pressed (and on, for a toggle), disabled and focus.
 | Toast | PanelContainer | a toast's face (BwToast); ToastText, ToastAction |
 | Tooltip | PanelContainer | a tooltip made by hand (TooltipText); the engine's tooltip has the same look |
 | StatusBar | PanelContainer | the line along the window's foot (StatusText) |
+| ToolPanel | PanelContainer | a panel of the tool column beside the model (Motions, Simulate, Stress, the hose tool, Colour the hidden parts): no face, a side panel's room, a hairline under it; the column itself is FrameLeft |
 | TopBar | PanelContainer | the studio's slim bar along its top, 44 units with a 32-unit control in it (also a separation for the row in it) |
 | DocTab | Button | a document's tab: words at rest, the panel's ground and the accent's line at its foot when shown (pressed); its `dirty` dot (in `dirty_color`) and `close` pictures; ring inside |
 | Toolbar | PanelContainer | the command registry's toolbar (also a separation for its row) |
@@ -229,8 +233,11 @@ has rest, hover, pressed (and on, for a toggle), disabled and focus.
 Helpers, the parts of components, are roles too: Scrim, SheetHandle,
 SegmentedTrack, SegmentedThumb, SegmentedInTrack, FieldLabel, FieldHelp,
 FieldError, DockTitle, ToolGroupLabel, and the containers' room (DialogColumn,
-TitleRow, ButtonRow, ButtonStack, FieldColumn, ToolRow, ToolGroupColumn,
-DockColumn, DockContent, ToastRow, PopoverColumn, SegmentRow). The pictures
+TitleRow, ButtonRow, ButtonFlow (an HFlowContainer: buttons that go onto a
+second line where the room is short), ButtonStack, FieldColumn, ToolRow,
+ToolGroupColumn, DockColumn, DockContent, ToastRow, PopoverColumn,
+SegmentRow, SegmentFlow (segments that go onto even lines where their track
+is short)). The pictures
 (close, more, the chevrons, a number box's arrows) are the type `BwIcons`,
 DPITextures drawn again at whatever scale they are shown; the marks of a
 tick box, a radio and a switch are in each theme's own colours.
@@ -367,6 +374,11 @@ the edge the bad colour and tells a screen reader.
 **BwSegmented**: one of a few: `BwSegmented.make(["Build", "Paint"], 0,
 "Mode")`, `changed(index)`. The chosen look slides to the new one. A radio
 group to a screen reader; Tab stops on the chosen one, the arrows choose.
+A choice whose owner keeps its buttons (Render's rows, the flex tool's kinds)
+is `BwSegmented.row_of(into, names, chosen, most)`: the same track and the
+Segmented role's buttons, on one line where they fit whole, else on even
+lines (at most `most` to a line), so no segment is squeezed narrower than
+its words.
 
 ## The gallery and the checks
 
@@ -396,6 +408,21 @@ few. Each surface it moves closes by the law above.
    Every engine control then takes the system's look at once; walk every
    screen for what an override was holding up. Ends family A's grey title
    bar and the 6 alphas of the panel's dark typed by hand.
+   **Done in the engine's default theme (unit uxaudit, 12-07).** Not the
+   project setting, which cannot follow light and dark, nor the root
+   window's theme, which a control under a CanvasLayer (the whole HUD)
+   never reaches: `BwTheme.dress_window` merges the system's dark theme into
+   the engine's default theme once Main has made its first pictures
+   (`Look.apply`), so every control with no theme of its own above it (the
+   HUD's panels and bars, the timeline, the tool column, the engine's own
+   windows) takes Inter at the type scale, the system's controls and marks,
+   and resolves every role, where they took the engine's Open Sans at 16 and
+   grey buttons edged by hand. The dark one in light too: the HUD's
+   surfaces not yet the system's draw dark faces by hand, and the light
+   theme's ink on them read dark on dark; what follows light and dark
+   brings its own theme. look.gd's changes stay for what the system's theme
+   has no type of (a stock dialog's default button); `Look.link` takes the
+   theme's link colour, not a blue of its own.
 2. **Questions** (BwDialog; family A): the 29 stock dialogs made with
    `.new()` (Clear the baseplate, Start new, Save changes, Save and Save as,
    About, Delete and Rename a saved model, Plan steps, Move to and Name a
@@ -423,11 +450,33 @@ few. Each surface it moves closes by the law above.
    Render's own button; main.gd's own list of what Escape closes
    (`main.gd:15312`) goes with it. Share's 5.2 s first open is its own
    unit's to cut (it builds its whole form at once).
+   **Done for twelve (units panels, 12-06, and uxaudit, 12-07).** Share,
+   Settings, Keys, Account, the Library and My collection, then Render,
+   the minifigure builder, Mosaic, Make a part and the parts list are each
+   a BwPanel: the dialog's title and ×, its dim (Render's own veil gone),
+   Escape, a sheet on a phone, light and dark. Their answers are the
+   roles (Render's "this one" the PrimaryButton, not a blue of its own;
+   Build it and Add to parts the primary beside Cancel). An editor a panel
+   opens over itself (the mould and print editors, a part from a 3D file)
+   is laid over its dialog by `BwDialog.cover`, its next step and never a
+   second dialog, and goes with it into a sheet. Brickify keeps its place in
+   the HUD, as once laid it sits in a corner beside the model while it is
+   turned; it wears the Dialog role, its title and × as a dialog's. Left:
+   Print on a part, Printed versions and the sticker sheet (step 8's).
 4. **Docks** (BwDock; family D): the parts bin, the model tree, Properties,
    the assistant (radius 0 today), and the tool column's panels (Motions,
    Simulate, Stress, Colour the hidden parts, Comments on parts, Compare,
    Cable/hose with its Done and no Escape), with the studio's new layout
    (task 241).
+   **Their looks done (unit uxaudit, 12-07).** The tool column is a side
+   panel of the frame's (FrameLeft) and its panels are flat on it
+   (ToolPanel), as the inspector's sections are; the surfaces that stand
+   beside the model (Find and replace, Finish the surfaces, the render
+   queue, the compare panels, Comments on parts) wear the Popover face.
+   Each drew the same dark box with corners 6 by hand. Every one closes
+   with the × (`BwDialog.close_control`), its own tooltip kept, where each
+   had a Close in words. Their Escape and their moving into a BwDock are
+   still to do.
 5. **Toolbars** (BwToolbar; Toolbar, TopBar, ToolRail, FloatingBar): the
    toolbar, the timeline, the find and finish bars, Build it's bars, the
    split view's bar (no Escape), the print and mould tools, fed by the

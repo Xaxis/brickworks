@@ -290,7 +290,7 @@
 				},
 				{
 					"name": "duplicate",
-					"words": "Duplicate",
+					"words": "Clone",
 					"key": "Ctrl+D",
 					"tip": "Put a copy of the selection down beside it, selected to move on"
 				},
@@ -1402,7 +1402,7 @@
 					"items": [
 						{
 							"name": "minifig",
-							"words": "Minifigure builder…",
+							"words": "Minifigure builder",
 							"key": "M",
 							"tip": "Make a minifigure from real parts and stand it in the model"
 						},
@@ -1749,7 +1749,7 @@
 					"name": "tour",
 					"words": "Take the tour",
 					"key": "",
-					"tip": "Build your first model, seven short steps done in the app"
+					"tip": "Build your first model: a small house, one part at a time, the next step in the status line"
 				},
 				{
 					"line": true
@@ -1892,7 +1892,7 @@
 		},
 		{
 			"name": "duplicate",
-			"words": "Duplicate",
+			"words": "Clone",
 			"key": "Ctrl+D",
 			"tip": "Put a copy of the selection down beside it, selected to move on"
 		},

@@ -298,6 +298,11 @@ var _parts_folded: bool = false
 var _parts_in_more: Button
 ## A swipe along the bar: where the finger came down, or x < 0.
 var _swipe_from := Vector2(-1, -1)
+## What a press at a point of the window lands on, as the window finds it
+## (Main._front_at): func(at: Vector2) -> Control. The bar hears presses in
+## _input, before the window gives them out, so it asks this whether one is
+## its own (_lands_here). Unset in a check's bare bar: its rectangle alone.
+var front_at: Callable
 ## Points, as Build it's: how far a thumb goes for a swipe, and a picture.
 const SWIPE := 56.0
 const PICTURE := 40.0
@@ -402,15 +407,14 @@ func _cap_height() -> void:
 
 func _build() -> void:
 	_compact = Phone.on() and not Phone.wide()
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.09, 0.10, 0.12, 0.93)
-	backing.border_color = Color(1, 1, 1, 0.12)
-	backing.border_width_top = 1
-	backing.content_margin_left = SIDES
-	backing.content_margin_right = SIDES
-	backing.content_margin_top = 7
-	backing.content_margin_bottom = 7
-	add_theme_stylebox_override("panel", backing)
+	# Its own zone under the model (FrameTimeline; uxaudit C3): the frame's
+	# ground edge to edge, where it was a translucent dark of its own with
+	# the model's foot showing round it.
+	theme_type_variation = &"FrameTimeline"
+	# A phone's bar slims its room as its window asks (_fit_compact): a copy
+	# of the zone's box of its own, so the theme's is never changed.
+	if _compact:
+		add_theme_stylebox_override("panel", get_theme_stylebox(&"panel").duplicate())
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
@@ -1600,7 +1604,7 @@ func _input(event: InputEvent) -> void:
 	# and animation program has one. Not in Simple, whose bar is its own.
 	if button != null and button.button_index == MOUSE_BUTTON_RIGHT and not button.pressed \
 			and shell != null and is_visible_in_tree() and not Phone.on() \
-			and get_global_rect().has_point(button.position):
+			and _lands_here(button.position):
 		get_viewport().set_input_as_handled()
 		shell.open_context(button.position, "step")
 		return
@@ -1625,8 +1629,22 @@ func _input(event: InputEvent) -> void:
 			step_back()
 
 
-func _swipes_at(point: Vector2) -> bool:
+## Whether a press at [param point] lands on the bar: in it, with nothing
+## drawn over it there. Over the bar's foot, a phone's page laid out by hand
+## (PageEditor, the whole window) took a drag that ran a little more across
+## than down as the bar's swipe: the timeline stepped and the page never
+## heard the finger lift, so no arrow was drawn (uxaudit J3).
+func _lands_here(point: Vector2) -> bool:
 	if not get_global_rect().has_point(point):
+		return false
+	if not front_at.is_valid():
+		return true
+	var hit: Control = front_at.call(point)
+	return hit != null and (hit == self or is_ancestor_of(hit))
+
+
+func _swipes_at(point: Vector2) -> bool:
+	if not _lands_here(point):
 		return false
 	for away: Control in [_row, _strip_slide]:
 		if away != null and away.is_visible_in_tree() and away.get_global_rect().has_point(point):

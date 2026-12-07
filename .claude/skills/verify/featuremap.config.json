@@ -5279,7 +5279,7 @@
       "kind": "ui",
       "label": "the panel asked for last in front",
       "entry": "src/ui/hud_front.gd",
-      "reach": "tools/probe.sh hudfront_probe   (Find with \"87087\", then F1 or F9: the keys sheet or Render opens over Find's list; any HUD panel shown by a key, a menu, a button or MCP, clicked, or given the keys comes to the front, under the sign-in screen; Render's veil comes with Render)",
+      "reach": "tools/probe.sh hudfront_probe   (Find with \"87087\", then F1 or F9: the keys sheet or Render opens over Find's list; any HUD panel shown by a key, a menu, a button or MCP, clicked, or given the keys comes to the front, under the sign-in screen. Since 12-07 (uxaudit) the keys sheet, Render, the minifigure builder, Mosaic, Make a part, Share, Account, My collection and the Library are dialogs (BwPanel), each over the HUD and holding the window until closed, so their pairs fail here on pre261 as on later trees: the probe's pairs are the HUD's own panels' alone)",
       "area": "view"
     },
     {

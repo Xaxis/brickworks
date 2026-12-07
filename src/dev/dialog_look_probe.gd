@@ -124,6 +124,16 @@ func _render_face() -> void:
 	if not _check("Render is up", panel != null and panel.visible):
 		return
 	var at: Rect2 = panel.get_global_rect()
+	# Since uxaudit (12-07) Render is a dialog's body (BwPanel): its face is
+	# the dialog's, round the body, where the picture's well begins at the
+	# body's own edge.
+	var held: BwPanel = BwPanel.of(panel)
+	if held != null:
+		var face: Node = held.dialog.body()
+		while face != null and not (face is PanelContainer):
+			face = face.get_parent()
+		if face != null:
+			at = (face as Control).get_global_rect()
 	var picture: Image = await _picture()
 	_face = _at(picture, at.position + Vector2(5, at.size.y * 0.5))
 	_check("...its face is dark (%s)" % _say(_face), _face.v < 0.2)

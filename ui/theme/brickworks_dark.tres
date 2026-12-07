@@ -1722,6 +1722,18 @@ border_width_top = 1
 border_color = Color(1, 1, 1, 0.078431375)
 corner_detail = 6
 
+[sub_resource type="StyleBoxFlat" id="FrameTimeline"]
+content_margin_left = 12.0
+content_margin_top = 7.0
+content_margin_right = 12.0
+content_margin_bottom = 7.0
+bg_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
+border_width_top = 1
+border_color = Color(1, 1, 1, 0.078431375)
+corner_detail = 6
+expand_margin_left = 6.0
+expand_margin_right = 6.0
+
 [sub_resource type="StyleBoxFlat" id="FrameTool_disabled"]
 content_margin_left = 4.0
 content_margin_top = 3.0
@@ -3670,6 +3682,16 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 corner_detail = 6
 
+[sub_resource type="StyleBoxFlat" id="ToolPanel"]
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 1, 1, 0)
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.078431375)
+corner_detail = 6
+
 [sub_resource type="StyleBoxFlat" id="ToolRail"]
 content_margin_left = 4.0
 content_margin_top = 6.0
@@ -4106,6 +4128,10 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 corner_detail = 6
+expand_margin_left = 8.0
+expand_margin_top = 36.0
+expand_margin_right = 8.0
+expand_margin_bottom = 8.0
 shadow_size = 28
 shadow_offset = Vector2(0, 14)
 
@@ -4248,6 +4274,9 @@ Button/styles/focus = SubResource("SecondaryButton_focus")
 Button/styles/hover = SubResource("SecondaryButton_hover")
 Button/styles/normal = SubResource("SecondaryButton_normal")
 Button/styles/pressed = SubResource("SecondaryButton_pressed")
+ButtonFlow/base_type = &"HFlowContainer"
+ButtonFlow/constants/h_separation = 8
+ButtonFlow/constants/v_separation = 8
 ButtonRow/base_type = &"HBoxContainer"
 ButtonRow/constants/separation = 8
 ButtonStack/base_type = &"VBoxContainer"
@@ -4653,6 +4682,8 @@ FrameRow/base_type = &"HBoxContainer"
 FrameRow/constants/separation = 0
 FrameStatus/base_type = &"PanelContainer"
 FrameStatus/styles/panel = SubResource("FrameStatus")
+FrameTimeline/base_type = &"PanelContainer"
+FrameTimeline/styles/panel = SubResource("FrameTimeline")
 FrameTool/base_type = &"Button"
 FrameTool/colors/font_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
 FrameTool/colors/font_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
@@ -5136,6 +5167,9 @@ SectionHeader/base_type = &"Label"
 SectionHeader/colors/font_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
 SectionHeader/font_sizes/font_size = 12
 SectionHeader/fonts/font = SubResource("font_strong")
+SegmentFlow/base_type = &"HFlowContainer"
+SegmentFlow/constants/h_separation = 2
+SegmentFlow/constants/v_separation = 2
 SegmentRow/base_type = &"HBoxContainer"
 SegmentRow/constants/separation = 2
 Segmented/base_type = &"Button"
@@ -5349,6 +5383,8 @@ ToolGroupPad/constants/margin_right = 6
 ToolGroupPad/constants/margin_top = 0
 ToolGroupRow/base_type = &"HBoxContainer"
 ToolGroupRow/constants/separation = 2
+ToolPanel/base_type = &"PanelContainer"
+ToolPanel/styles/panel = SubResource("ToolPanel")
 ToolRail/base_type = &"PanelContainer"
 ToolRail/constants/separation = 2
 ToolRail/styles/panel = SubResource("ToolRail")
@@ -5434,6 +5470,7 @@ VSlider/styles/grabber_area = SubResource("VSlider_grabber_area")
 VSlider/styles/grabber_area_highlight = SubResource("VSlider_grabber_area_highlight")
 VSlider/styles/slider = SubResource("VSlider_slider")
 Window/colors/title_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+Window/constants/title_height = 36
 Window/font_sizes/title_font_size = 15
 Window/fonts/title_font = SubResource("font_strong")
 Window/icons/close = SubResource("icon_close")

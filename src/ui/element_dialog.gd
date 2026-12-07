@@ -125,39 +125,26 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.98)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	backing.content_margin_left = 18
-	backing.content_margin_right = 18
-	backing.content_margin_top = 15
-	backing.content_margin_bottom = 15
-	add_theme_stylebox_override("panel", backing)
-
+	# A dialog's body (BwPanel, Main._make_elements): its title, "Make a
+	# part", and its x are the dialog's, as every panel over the model has
+	# them; it drew a face and a title at 15 of its own (uxaudit).
 	# The preview and what the part is stay in view, and so does the
 	# button: only the controls scroll, when the window is short. The
 	# first version scrolled the whole panel and put "Add to parts" below
 	# the bottom of a 900-pixel window.
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 9)
+	outer.theme_type_variation = &"DialogColumn"
 	add_child(outer)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 9)
 	outer.add_child(column)
 
-	var title := Label.new()
-	title.text = "Make a part"
-	title.add_theme_font_size_override("font_size", 15)
-	column.add_child(title)
 	var lead := Label.new()
 	lead.text = ("A new element at any size, drawn as an LDraw part: it goes "
 		+ "in the parts bin under Custom, clutches like the real thing, and "
 		+ "travels inside any model you save with it.")
 	lead.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lead.add_theme_font_size_override("font_size", 11)
-	lead.modulate = Color(1, 1, 1, 0.62)
+	lead.theme_type_variation = &"DialogBody"
 	column.add_child(lead)
 
 	# The preview: the part itself, turning, in the colour in hand.
@@ -436,18 +423,21 @@ func _build() -> void:
 	_about.custom_minimum_size = Vector2(0, 52)
 	outer.add_child(_about)
 
+	# The answers as every dialog's: the secondary left, the primary right.
 	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 8)
+	buttons.theme_type_variation = &"ButtonRow"
 	buttons.alignment = BoxContainer.ALIGNMENT_END
 	outer.add_child(buttons)
 	var cancel := Button.new()
 	cancel.text = "Cancel"
+	cancel.theme_type_variation = &"SecondaryButton"
 	cancel.pressed.connect(func() -> void:
 		visible = false
 		cancelled.emit())
 	buttons.add_child(cancel)
 	_add = Button.new()
 	_add.text = "Add to parts"
+	_add.theme_type_variation = &"PrimaryButton"
 	_add.pressed.connect(_make)
 	buttons.add_child(_add)
 

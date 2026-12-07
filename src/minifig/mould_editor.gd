@@ -453,8 +453,8 @@ func _build() -> void:
 	_save = _button(_header, "Save mould", _save_mould,
 		"Make the part, keep it, and put it on the figure")
 	_save.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
-	_close = _button(_header, "Close", close,
-		"Back to the figure; the mould is kept as it is for next time (Escape)")
+	_close = BwDialog.close_control(close, "Back to the figure; the mould is kept as it is for next time (Escape)")
+	_header.add_child(_close)
 
 	_body = HBoxContainer.new()
 	_body.add_theme_constant_override("separation", 12)

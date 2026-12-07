@@ -109,13 +109,27 @@ var _moving: bool = false
 
 
 func _open() -> void:
-	var narrow: bool = BwTheme.narrow(_host.get_viewport().get_visible_rect().size.x)
+	# In points, as BwDialog.create chooses (uxaudit): in units a phone's
+	# browser (735 units across 390 points) read as wide, and every opening
+	# made its sheet again.
+	var narrow: bool = BwTheme.narrow(_host.get_viewport().get_visible_rect().size.x
+		/ BwTheme.surface_scale_now())
 	if narrow != (dialog is BwSheet):
 		_moving = true
 		var old: BwDialog = dialog
 		content.get_parent().remove_child(content)
 		_make()
+		# What it laid over itself (an editor) goes with it.
+		for laid: Control in old.covers():
+			dialog.cover(laid)
 		old.queue_free()
 		content.visible = true
 		_moving = false
+	# In a phone's sheet, everything a finger presses a fingertip each way,
+	# by the app's TouchSizing (found by its group, so the component needs
+	# none of it), as it made the HUD's panels before they were dialogs.
+	if dialog is BwSheet:
+		var sizing: Node = _host.get_tree().get_first_node_in_group(&"touch_sizing")
+		if sizing != null and sizing.has_method(&"fingers"):
+			sizing.call(&"fingers", content)
 	dialog.ask()
