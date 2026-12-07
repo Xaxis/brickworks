@@ -1,8 +1,15 @@
 {
  "good_roof.ldr": [],
  "hover_slope.ldr": ["hover"],
+ "hover2_slope.ldr": ["hover"],
  "sunk_slope.ldr": ["sunk"],
  "floating_part.ldr": ["floating"],
  "ridge_gap.ldr": ["ridge gap"],
- "unjoined_hinge.ldr": ["unjoined hinge"]
+ "unjoined_hinge.ldr": ["unjoined hinge"],
+ "unrested_roof.ldr": ["ridge gap", "unrested"],
+ "inverted_hung.ldr": [],
+ "clip_plates.ldr": [],
+ "clip_free.ldr": ["hover"],
+ "skier_on_skis.ldr": [],
+ "tube_grips.ldr": []
 }

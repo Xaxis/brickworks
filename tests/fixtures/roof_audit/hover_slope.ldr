@@ -1,4 +1,4 @@
-0 roof_audit fixture: the slope hovers 4 LDU over its studs
+0 roof_audit fixture: the slope hovers 4 LDU over its studs (at z 10: 3039's origin is its back stud row)
 1 7 0 0 0 1 0 0 0 1 0 0 0 1 3022.dat
 1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
-1 4 0 -52 0 1 0 0 0 1 0 0 0 1 3039.dat
+1 4 0 -52 10 1 0 0 0 1 0 0 0 1 3039.dat

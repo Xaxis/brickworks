@@ -4,8 +4,13 @@
 ## joints (Joints: a pin, an axle, a clip on a bar, a hinge, a ball, glue), and
 ## the app's own Tested for whether the finished model stands.
 ##
-##   godot --headless --path . --script src/dev/roof_audit.gd -- [--json=FILE] FILE.ldr|FILE.mpd ...
+##   godot --headless --path . --script src/dev/roof_audit.gd -- [--json=FILE] [--gate] FILE.ldr|FILE.mpd ...
 ##   godot --headless --path . --script src/dev/roof_audit.gd -- --selftest
+##
+## --gate prints a line a file for the showcase gate (api/_showcase.js):
+## `AUDIT PASS <sha256 of the file's bytes> <name>: 0 faults, ...` with no fault
+## of any kind and Tested's stands and whole, else `AUDIT FAIL <sha256> <name>:
+## <counts>`, and exits 1 when any file fails.
 ##
 ## Owner, 12-07: the AI-built sets' roofs "don't physically work nor sit flat".
 ## The build check (Assistant._check) and Tested forgive what a builder does
@@ -20,6 +25,14 @@
 ##   stud's own part) and across it, and the two must point the same way.
 ##   Held only within [constant SEAT] LDU each way and [constant FLAT] (2.6
 ##   degrees); further off it is a fault, said with how far, and holds nothing.
+##   Not a seat at all: a hole with another part between it and the stud (a
+##   boot on a ski over a plate's stud), or one the stud's tip does not reach
+##   (an inverted slope hung from the plate over it, its hole a plate over the
+##   brick below). A part set a lattice cell over its studs because, pressed
+##   home, it would reach into another by no more than [constant COLLIDE] (a
+##   thick C-clip's 1.45 LDU under its plate, a clip held round a bar a cell
+##   up) is seated as a hand presses it. A tube between two or more studs
+##   grips them (a 2 x 2's tube; a plant's leaves, a dish on a round brick).
 ## - held: a part is held when a seated stud, a hinge's own other half, an
 ##   axle, a ball, a fixed joint (BrickNet), or a joint the app reads itself
 ##   (Joints: pin, axle, clip on a bar, hinge, ball, glue; a pane in its frame)
@@ -33,7 +46,10 @@
 ##   flat"); every hinge part's hinge meets its other half ("unjoined hinge");
 ##   two roof halves facing each other meet at their ridge, neither apart by
 ##   more than [constant RIDGE_GAP] LDU (the 2 LDU lattice) nor through each
-##   other ("ridge gap", "ridge overlap").
+##   other ("ridge gap", "ridge overlap"); a half held only along one line
+##   (its eave hinges) rests along its far half on something within
+##   [constant REST] LDU: a gable cut to the pitch, the other half, a ridge
+##   beam ("unrested").
 ## - stands: the app's own Tested "stands" on the finished model (one step of
 ##   every part): weighed as it stands, let fall to rest where it tips.
 ##
@@ -64,6 +80,19 @@ const FLAT := 0.999
 const NEAR_ALONG := 12.0
 ## ...and across it.
 const NEAR_ACROSS := 3.0
+## How tall a stud stands over its part, LDU: a hole further over a stud's
+## foot than this and [constant SEAT] does not reach it.
+const STUD_TALL := 4.0
+## How far the app's 2 LDU lattice may set a part over its seat to keep it out
+## of what is under it, LDU: one cell.
+const LIFT := 2.0
+## How near a roof's half must come to something past its joint line, along
+## its far half, to rest on it, LDU: half a plate.
+const REST := 4.0
+## The thickest a roof's half is, square to its lean, LDU: a brick and two
+## plates with their studs (a panel of plates and tiles is 16 to 28). A
+## turned spire or a raked pylon is thicker than it is wide, and is not one.
+const PANEL_THICK := 44.0
 ## A ridge's halves may stand this far apart, LDU: the lattice's cell.
 const RIDGE_GAP := 2.0
 ## Two roof halves' tops this near are a ridge, LDU: four studs.
@@ -80,6 +109,8 @@ const FIXTURES := "res://tests/fixtures/roof_audit/"
 ## Official sets the check must pass, from the LDraw model repository.
 const OFFICIAL: Array = ["res://vendor/omr/files/40448-1.mpd", "res://vendor/omr/files/7815-1.mpd"]
 
+## Set by roof_selftest_probe.gd: the selftest, whatever the command line says.
+var selftest_only: bool = false
 var _library: PartLibrary
 var _world: BrickWorld
 var _builder: Builder
@@ -94,12 +125,15 @@ func _initialize() -> void:
 func _run() -> void:
 	var out_path: String = ""
 	var files: Array = []
-	var selftest: bool = false
+	var selftest: bool = selftest_only
+	var gate: bool = false
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--json="):
 			out_path = argument.trim_prefix("--json=")
 		elif argument == "--selftest":
 			selftest = true
+		elif argument == "--gate":
+			gate = true
 		elif not argument.begins_with("--"):
 			files.append(argument)
 	_library = PartLibrary.new()
@@ -136,16 +170,44 @@ func _run() -> void:
 			print("roof_audit: cannot write %s" % out_path)
 			quit(1)
 			return
+	var failed: int = 0
 	for path: String in files:
 		var row: Dictionary = await _audit(path)
 		if out != null:
 			out.store_line(JSON.stringify(row))
 			out.flush()
 		_say(row)
+		if gate:
+			var line: String = _gate_line(path, row)
+			print(line)
+			if line.begins_with("AUDIT FAIL"):
+				failed += 1
 	if out != null:
 		out.close()
 	print("roof_audit: DONE %d files" % files.size())
-	quit(0)
+	quit(1 if gate and failed > 0 else 0)
+
+
+## The line the showcase gate reads for a file (api/_showcase.js): PASS only
+## with no fault of any kind and the app's Tested saying it stands in one
+## piece; the hash is of the file's bytes, as the gate hashes a body's model.
+static func _gate_line(path: String, row: Dictionary) -> String:
+	var tested: Dictionary = row.get("tested", {})
+	var counts: Dictionary = row.get("counts", {})
+	var bad := PackedStringArray()
+	for kind: String in counts:
+		bad.append("%s %d" % [kind, int(counts[kind])])
+	if not str(row.get("error", "")).is_empty():
+		bad.append("not read: %s" % row["error"])
+	if not bool(tested.get("stands", false)) and not counts.has("does not stand"):
+		bad.append("Tested stands: %s" % str(tested.get("stands_why", "not run")))
+	if not bool(tested.get("whole", false)):
+		bad.append("Tested whole: %s" % str(tested.get("whole_why", "not run")))
+	var sha: String = FileAccess.get_sha256(path)
+	if bad.is_empty():
+		return "AUDIT PASS %s %s: 0 faults, %d parts, stands, one piece" % [sha, path.get_file(),
+			int(row.get("parts", 0))]
+	return "AUDIT FAIL %s %s: %s" % [sha, path.get_file(), ", ".join(bad)]
 
 
 func _selftest() -> int:
@@ -227,6 +289,9 @@ func _audit(path: String) -> Dictionary:
 	row["unshaped"] = unshaped.size()
 	var faults: Array = []
 	var held := Union.new(items.size())
+	## Every join, as a list of the parts each part is joined to: what holds a
+	## roof's half, and where along it (unrested).
+	var links: Dictionary = {}    ## index -> {index: true}
 	var seats: Array = []
 
 	# BrickNet's connections, each measured.
@@ -248,10 +313,17 @@ func _audit(path: String) -> Dictionary:
 			var stud: Array = ca if ka == Exact.STUD else cb
 			var hole: Array = cb if ka == Exact.STUD else ca
 			var seat: Dictionary = _seat(stud, hole)
+			# A third part between the stud's foot and the hole's mouth: the
+			# hole is on that part, not on this stud, however near BrickNet's
+			# reach puts them. A skier's boots stand 3 LDU over the plate's
+			# studs on the skis between them (qT7YMGiaAy), and the boots' holes
+			# were read as hovering 3 LDU on the plate.
+			if float(seat["along"]) > SEAT and _between(items, hole_i, stud_i, stud[1], hole[1]):
+				continue
 			seats.append(absf(float(seat["along"])))
 			on_studs[hole_i] = true
 			if _seated(seat):
-				held.join(a, b)
+				_join(held, links, a, b)
 			else:
 				if not flawed.has(hole_i):
 					flawed[hole_i] = []
@@ -260,7 +332,31 @@ func _audit(path: String) -> Dictionary:
 			# A hinge, an axle, a ball, a fixed joint: BrickNet's own reach, as
 			# its labels sit (a shutter's hinge is labelled 2 LDU off its
 			# window's in the official sets).
-			held.join(a, b)
+			_join(held, links, a, b)
+
+	# A tube standing between studs grips them by its outside, as a 2 x 2
+	# brick's tube grips the four studs under it (ExactCheck._gripped_tube,
+	# which the app's check holds in the hand). BrickNet mates a stud only with
+	# a tube's own middle, so a plant's leaves (4727) on a 2 x 2 round brick,
+	# whose middle is an axle hole, and a 4 x 4 dish (3960) on one were read
+	# as held by nothing (Kestrel Relay Outpost, Redbrick Halt, Red Band
+	# Streamline Diner): each is held by its one tube round the four studs.
+	var tubed: Dictionary = {}
+	for i: int in items.size():
+		var item: Exact.Item = items[i]
+		if item == null:
+			continue
+		for k: int in item.shape.kind.size():
+			if item.shape.kind[k] == Exact.HOLE and item.shape.sub[k] == Exact.S_TUBE:
+				tubed[i] = true
+				break
+	if not tubed.is_empty():
+		for pair: Vector2i in Exact.candidates(items, -Exact.TAU, func(j: int, i: int) -> bool:
+				return tubed.has(i) or tubed.has(j)):
+			for way: Array in [[pair.x, pair.y], [pair.y, pair.x]]:
+				if tubed.has(way[1]) and held.find(way[0]) != held.find(way[1]) \
+						and not ExactCheck._gripped_tube(items[way[0]], items[way[1]]).is_empty():
+					_join(held, links, way[0], way[1])
 
 	# The app's own joints: a pin, an axle, a clip on a bar, a hinge, a ball,
 	# glue, a pane in its frame.
@@ -287,7 +383,7 @@ func _audit(path: String) -> Dictionary:
 				if placement_brick.has(int(p)) and placement_brick.has(int(q)):
 					var a: int = placement_brick[int(p)]
 					var b: int = placement_brick[int(q)]
-					held.join(a, b)
+					_join(held, links, a, b)
 					app_joints["%d,%d" % [mini(a, b), maxi(a, b)]] = true
 
 	# A part with no exact shape, and a figure's parts (a figure's hips, arms
@@ -298,7 +394,7 @@ func _audit(path: String) -> Dictionary:
 		var figure: bool = _is_figure(bricks[i].part_id)
 		if unshaped.has(i) or figure:
 			for other: int in _touching(bricks[i].id, index_of):
-				held.join(i, other)
+				_join(held, links, i, other)
 		elif _is_slope(bricks[i].part_id) or not Exact.square((items[i] as Exact.Item).at.basis):
 			roofs[i] = true
 
@@ -306,6 +402,10 @@ func _audit(path: String) -> Dictionary:
 	# a stud, up to NEAR_ALONG off along its line, nothing between them.
 	printerr("  [%s] near misses" % path.get_file())
 	_near_misses(items, flawed, on_studs)
+	## Holes over a stud whose tip does not reach them, by part: what a
+	## floating part is said to hover over, and nothing more.
+	var open_over: Dictionary = _open_seats(flawed)
+	_press_home(items, flawed, held, links, app_joints)
 	printerr("  [%s] pieces" % path.get_file())
 
 	# Floating: a piece with no part on the ground.
@@ -340,7 +440,7 @@ func _audit(path: String) -> Dictionary:
 				continue
 		for i: int in members:
 			floating[i] = true
-		faults.append(_floating(members, bricks, items, flawed, index_of))
+		faults.append(_floating(members, bricks, items, flawed, open_over, index_of))
 
 	# Seats said wherever they are, held or not: a hovering slope beside a
 	# seated one still does not sit.
@@ -394,7 +494,9 @@ func _audit(path: String) -> Dictionary:
 	printerr("  [%s] roofs" % path.get_file())
 	faults.append_array(_hinges(items, bricks, roofs, index_of))
 	var ridges: Array = []
-	faults.append_array(_ridges(items, bricks, held, ridges))
+	var halves: Dictionary = _halves(items, bricks, held)
+	faults.append_array(_ridges(items, bricks, held, ridges, halves))
+	faults.append_array(_unrested(items, bricks, links, halves))
 	row["roof"] = {"slopes_and_turned": roofs.size(), "ridges": ridges}
 
 	# Stands: the app's own Tested, the finished model as one step.
@@ -422,14 +524,94 @@ func _audit(path: String) -> Dictionary:
 
 
 ## A stud and the hole on it, measured: along (+ hovering, - sunk), across,
-## and the angle between their ways.
+## and the angle between their ways; the stud's way, which a hole goes down.
 static func _seat(stud: Array, hole: Array) -> Dictionary:
 	var way: Vector3 = stud[2]
 	var gap: Vector3 = (hole[1] as Vector3) - (stud[1] as Vector3)
 	var along: float = gap.dot(way)
 	var across: float = (gap - way * along).length()
 	var dot: float = clampf(way.dot(hole[2]), -1.0, 1.0)
-	return {"along": along, "across": across, "dot": dot, "degrees": rad_to_deg(acos(dot))}
+	return {"along": along, "across": across, "dot": dot, "degrees": rad_to_deg(acos(dot)), "way": way}
+
+
+static func _join(held: Union, links: Dictionary, a: int, b: int) -> void:
+	held.join(a, b)
+	for pair: Array in [[a, b], [b, a]]:
+		if not links.has(pair[0]):
+			links[pair[0]] = {}
+		(links[pair[0]] as Dictionary)[pair[1]] = true
+
+
+## The seats of [param flawed] whose stud's tip stops short of the hole by
+## more than [constant SEAT]: taken out of it and given back by part. Such a
+## hole is open over the stud, not on it. An inverted slope hung from the
+## plate over it has its one hole over the brick a plate below (the fox's
+## chin, the dragon's 13547s: "hovers 8 LDU"), and a slope over a step has its
+## front hole over the lower course: neither stands on those studs nor says
+## it does. A part held by nothing else is floating, and said so.
+static func _open_seats(flawed: Dictionary) -> Dictionary:
+	var open: Dictionary = {}
+	for i: int in flawed.keys():
+		var kept: Array = []
+		for one: Array in flawed[i]:
+			if float((one[1] as Dictionary)["along"]) > STUD_TALL + SEAT:
+				if not open.has(i):
+					open[i] = []
+				(open[i] as Array).append(one)
+			else:
+				kept.append(one)
+		if kept.is_empty():
+			flawed.erase(i)
+		else:
+			flawed[i] = kept
+	return open
+
+
+## Parts the file sets a lattice cell over their studs because, pressed home,
+## a part of them would reach into another by no more than the audit forgives
+## anywhere ([constant COLLIDE]): seated, as a hand presses them. The app
+## places on a 2 LDU lattice. A thick C-clip reaches 1.45 LDU under its
+## plate's bottom (11476, 63868, 60470b, 61252: their shapes go to -9.45 under
+## a plate 8 deep), so one on a plate whose top runs under the clip is set a
+## cell high (the castle's 11476); and a clip round another part's bar or
+## handle, the canopy's (Dock Loader Mech), the windscreen's (Survey Ship),
+## the fish's (the lakeside campsite), holds its plate where the bar is, a
+## cell over the studs. Each was read as hovering 2 LDU over studs that hold
+## it. Only when every seat of the part is lifted alike, flat and on its
+## studs' middles, by at most [constant LIFT], and something is in the way at
+## the seat: a part a cell over its studs with nothing in its way hovers (the
+## castle's 63868, whose end clip holds nothing and stands past the plate).
+func _press_home(items: Array, flawed: Dictionary, held: Union, links: Dictionary,
+		_app_joints: Dictionary) -> void:
+	for i: int in flawed.keys():
+		var lift: float = -1.0
+		var way := Vector3.ZERO
+		var alike: bool = true
+		for one: Array in flawed[i]:
+			var seat: Dictionary = one[1]
+			var along: float = float(seat["along"])
+			if float(seat["dot"]) < FLAT or float(seat["across"]) > SEAT or along <= SEAT \
+					or along > LIFT + 0.01 or (lift >= 0.0 and absf(along - lift) > 0.1):
+				alike = false
+				break
+			if lift < 0.0:
+				lift = along
+				way = seat["way"]
+		if not alike or items[i] == null:
+			continue
+		var item: Exact.Item = items[i]
+		var home := Exact.Item.new(item.shape, Transform3D(item.at.basis, item.at.origin - way * lift))
+		var deepest: float = 0.0
+		for j: int in items.size():
+			var other: Exact.Item = items[j]
+			if j == i or other == null or _box_gap(home, other) > 0.0:
+				continue
+			deepest = maxf(deepest, float(Exact.clash(home, other).get("depth", 0.0)))
+		if deepest <= 0.25 or deepest > COLLIDE:
+			continue
+		for one: Array in flawed[i]:
+			_join(held, links, i, int(one[0]))
+		flawed.erase(i)
 
 
 static func _seated(seat: Dictionary) -> bool:
@@ -530,7 +712,7 @@ static func _between(items: Array, h: int, s: int, foot: Vector3, mouth: Vector3
 
 ## A floating piece said: its parts, and what its lowest part rests on.
 func _floating(members: Array, bricks: Array, items: Array, flawed: Dictionary,
-		index_of: Dictionary) -> Dictionary:
+		open_over: Dictionary, index_of: Dictionary) -> Dictionary:
 	var lowest: int = members[0]
 	for i: int in members:
 		if _low(items, bricks, i) < _low(items, bricks, lowest):
@@ -539,9 +721,10 @@ func _floating(members: Array, bricks: Array, items: Array, flawed: Dictionary,
 		return not members.has(o))
 	var why: String = "in the air, touching nothing" if touching.is_empty() \
 		else "resting only by touching %s" % _name(bricks, int(touching[0]))
-	if flawed.has(lowest):
-		var seat: Dictionary = ((flawed[lowest] as Array)[0] as Array)[1]
-		why = "%s %s" % [_seat_said(seat), _name(bricks, int(((flawed[lowest] as Array)[0] as Array)[0]))]
+	var said_seat: Array = (flawed[lowest] as Array)[0] if flawed.has(lowest) \
+		else (open_over[lowest] as Array)[0] if open_over.has(lowest) else []
+	if not said_seat.is_empty():
+		why = "%s %s" % [_seat_said(said_seat[1]), _name(bricks, int(said_seat[0]))]
 	var names: Dictionary = {}
 	for i: int in members:
 		var n: String = bricks[i].part_id
@@ -594,28 +777,12 @@ func _hinges(items: Array, bricks: Array, roofs: Dictionary, index_of: Dictionar
 ## whose ups lean opposite ways and come within RIDGE_NEAR of each other are a
 ## ridge: their nearest parts must meet, neither apart by more than RIDGE_GAP
 ## nor through each other, unless a part held to both covers it.
-func _ridges(items: Array, bricks: Array, held: Union, measured: Array) -> Array:
+func _ridges(items: Array, bricks: Array, held: Union, measured: Array, halves: Dictionary) -> Array:
 	var out: Array = []
-	var turned: Dictionary = {}    ## item -> its up
-	for i: int in items.size():
-		var item: Exact.Item = items[i]
-		if item == null or Exact.square(item.at.basis) or not _is_roofing(bricks[i].part_id):
-			continue
-		var up: Vector3 = item.at.basis.y.normalized()
-		# A half leans: its up is off vertical, and not lying on its side.
-		if up.y < 0.2 or up.y > 0.985:
-			continue
-		turned[i] = up
+	var turned: Dictionary = halves["ups"]
+	var groups: Dictionary = halves["groups"]
 	if turned.size() < 2:
 		return out
-	# Groups by the way they lean (to 3 degrees) and their joins.
-	var groups: Dictionary = {}    ## key -> [members], key: piece root + lean
-	for i: int in turned:
-		var up: Vector3 = turned[i]
-		var key: String = "%d|%d|%d|%d" % [held.find(i), roundi(up.x * 20.0), roundi(up.y * 20.0), roundi(up.z * 20.0)]
-		if not groups.has(key):
-			groups[key] = []
-		(groups[key] as Array).append(i)
 	var keys: Array = groups.keys()
 	var said: Dictionary = {}
 	for x: int in keys.size():
@@ -639,6 +806,10 @@ func _ridges(items: Array, bricks: Array, held: Union, measured: Array) -> Array
 			var gap: float = nearest[2]
 			if gap > RIDGE_NEAR:
 				continue
+			# A roof's two halves: what unrested asks of (a wing, a hatch or a
+			# solar panel on one hinge is meant to stand out in the air).
+			(halves["paired"] as Dictionary)[keys[x]] = true
+			(halves["paired"] as Dictionary)[keys[y]] = true
 			var a: int = nearest[0]
 			var b: int = nearest[1]
 			var key: String = "%d,%d" % [mini(a, b), maxi(a, b)]
@@ -656,6 +827,147 @@ func _ridges(items: Array, bricks: Array, held: Union, measured: Array) -> Array
 				out.append(_fault("ridge gap", b, a, bricks, gap,
 					"roof halves stand %s LDU apart at the ridge: %s and %s, nothing over the gap" % [
 						_n(gap), _name(bricks, a), _name(bricks, b)]))
+	return out
+
+
+## Roof halves: roofing parts turned off the grid, leaning (up off vertical
+## and not on its side), in groups of one lean (to 3 degrees) joined into one
+## piece: {"ups": {item: its up}, "groups": {key: [members]}}.
+func _halves(items: Array, bricks: Array, held: Union) -> Dictionary:
+	var turned: Dictionary = {}
+	for i: int in items.size():
+		var item: Exact.Item = items[i]
+		if item == null or Exact.square(item.at.basis) or not _is_roofing(bricks[i].part_id):
+			continue
+		var up: Vector3 = item.at.basis.y.normalized()
+		if up.y < 0.2 or up.y > 0.985:
+			continue
+		turned[i] = up
+	var groups: Dictionary = {}
+	for i: int in turned:
+		var up: Vector3 = turned[i]
+		var key: String = "%d|%d|%d|%d" % [held.find(i), roundi(up.x * 20.0), roundi(up.y * 20.0),
+			roundi(up.z * 20.0)]
+		if not groups.has(key):
+			groups[key] = []
+		(groups[key] as Array).append(i)
+	return {"ups": turned, "groups": groups, "paired": {}}
+
+
+## Roof halves held only along one line, with nothing under their far half:
+## a panel hung on its eave hinges whose top end rests on nothing swings when
+## it is pressed, which is the owner's "the roofs don't sit flat on the sets".
+## A half is a panel (thin square to its lean, [constant PANEL_THICK] at most,
+## and two studs or more up its slope), and its joint line is where its joins
+## to parts outside it are, measured up the slope. Its far half is from
+## halfway between that line and its further edge on: joined there too (a
+## ridge's clip or hinge joining it to the other half, studs into a gable) it
+## is held; else that half must come within [constant REST] of something
+## outside it that reaches there (the other half met at the ridge, a gable cut
+## to the pitch, a ridge beam).
+func _unrested(items: Array, bricks: Array, links: Dictionary, halves: Dictionary) -> Array:
+	var out: Array = []
+	var ups: Dictionary = halves["ups"]
+	var groups: Dictionary = halves["groups"]
+	for key: String in groups:
+		if not (halves["paired"] as Dictionary).has(key):
+			continue
+		var members: Array = groups[key]
+		var mine: Dictionary = {}
+		for i: int in members:
+			mine[i] = true
+		var up: Vector3 = ups[members[0]]
+		var slope: Vector3 = (Vector3.UP - up * up.y).normalized()
+		# How far up the slope, and how thick, by the parts' corners.
+		var low: float = INF
+		var high: float = -INF
+		var under: float = INF
+		var over: float = -INF
+		var at: Dictionary = {}    ## member -> [lowest, highest] up the slope
+		for i: int in members:
+			var item: Exact.Item = items[i]
+			var span := Vector2(INF, -INF)
+			for corner: Vector3 in _corners(item):
+				var s: float = corner.dot(slope)
+				span = Vector2(minf(span.x, s), maxf(span.y, s))
+				under = minf(under, corner.dot(up))
+				over = maxf(over, corner.dot(up))
+			at[i] = span
+			low = minf(low, span.x)
+			high = maxf(high, span.y)
+		if over - under > PANEL_THICK or high - low < 2.0 * 20.0 - 0.5:
+			continue
+		# Where it is joined to what is not it: its joint line, the middle of
+		# those joins up the slope.
+		var joined: Array = []
+		for i: int in members:
+			for j: Variant in links.get(i, {}):
+				if not mine.has(int(j)):
+					var span: Vector2 = at[i]
+					joined.append((span.x + span.y) * 0.5)
+					break
+		if joined.is_empty():
+			continue    # joined to nothing outside it: floating, said there
+		var line: float = 0.0
+		for s: float in joined:
+			line += s
+		line /= float(joined.size())
+		# Its far half: from halfway between that line and its further edge (an
+		# eave's overhang is the short side of its hinges).
+		var near_end: bool = high - line >= line - low
+		var middle: float = (line + high) * 0.5 if near_end else (line + low) * 0.5
+		# Joined in its far half too (a ridge's clip, studs into a gable): held.
+		if joined.any(func(s: float) -> bool: return (s > middle) if near_end else (s < middle)):
+			continue
+		# The half away from its joint line must rest on something.
+		var far: Array = members.filter(func(i: int) -> bool:
+			var span: Vector2 = at[i]
+			return (span.y > middle) if near_end else (span.x < middle))
+		# What it rests on must reach the far half itself: a tile running the
+		# panel's whole length lies on the eave's hinge bases too.
+		var rests: bool = false
+		for i: int in far:
+			var item: Exact.Item = items[i]
+			for j: int in items.size():
+				var other: Exact.Item = items[j]
+				if other == null or mine.has(j) or _box_gap(item, other) > REST:
+					continue
+				var reach := Vector2(INF, -INF)
+				for corner: Vector3 in _corners(other):
+					reach = Vector2(minf(reach.x, corner.dot(slope)), maxf(reach.y, corner.dot(slope)))
+				if (reach.y <= middle) if near_end else (reach.x >= middle):
+					continue
+				if minf(_gap(item, other), _gap(other, item)) <= REST:
+					rests = true
+					break
+			if rests:
+				break
+		if rests:
+			continue
+		# Said at its far edge's part.
+		var top: int = far[0]
+		for i: int in far:
+			var further: bool = ((at[i] as Vector2).y > (at[top] as Vector2).y) if near_end \
+				else ((at[i] as Vector2).x < (at[top] as Vector2).x)
+			if further:
+				top = i
+		var pitch: float = rad_to_deg(acos(clampf(up.y, -1.0, 1.0)))
+		out.append(_fault("unrested", top, -1, bricks, high - low,
+			"a roof's half leaning %s degrees, %s studs up its slope, is held only along its %s and its %s half rests on nothing (nothing within %s LDU of it): %s. Cut the gable under it to the pitch, or meet or join the other half at the ridge" % [
+				_n(pitch), _n((high - low) / 20.0), "eave" if near_end else "top", "upper" if near_end else "lower",
+				_n(REST), _name(bricks, top)]))
+	return out
+
+
+## The corners of a part's shape where it stands.
+static func _corners(item: Exact.Item) -> Array:
+	var out: Array = []
+	var lo: Vector3 = item.shape.lo
+	var hi: Vector3 = item.shape.hi
+	for x: float in [lo.x, hi.x]:
+		for y: float in [lo.y, hi.y]:
+			for z: float in [lo.z, hi.z]:
+				out.append(item.at * Vector3(x, y, z))
 	return out
 
 
@@ -855,8 +1167,8 @@ func _name(bricks: Array, i: int) -> String:
 
 
 static func _rank(fault: Dictionary) -> int:
-	return ["floating", "ridge gap", "ridge overlap", "unjoined hinge", "hinge apart", "hover", "sunk",
-		"not flat", "off stud", "collision", "does not stand"].find(str(fault["kind"]))
+	return ["floating", "ridge gap", "ridge overlap", "unjoined hinge", "unrested", "hinge apart", "hover",
+		"sunk", "not flat", "off stud", "collision", "does not stand"].find(str(fault["kind"]))
 
 
 static func _worst_each(faults: Array) -> Array:
