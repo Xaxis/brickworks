@@ -498,8 +498,12 @@ func _fit_studio_buttons() -> void:
 	if finder == null or share_button == null:
 		return
 	var narrow: bool = _narrow()
-	finder.text = "" if narrow else str(finder.get_meta("words", "Search commands and parts"))
-	finder.custom_minimum_size.x = 0.0 if narrow else (FINDER_WIDE if Room.across() >= 1200.0 else 200.0)
+	var roomy: bool = Room.across() >= 1200.0
+	# At 200 wide "Search commands and parts" ran under its "Ctrl K" chip
+	# (uxaudit2, 1024 x 768): "Search" there, the whole in its tooltip.
+	finder.text = "" if narrow else (str(finder.get_meta("words", "Search commands and parts")) if roomy
+		else tr("Search"))
+	finder.custom_minimum_size.x = 0.0 if narrow else (FINDER_WIDE if roomy else 200.0)
 	share_button.text = "" if narrow else tr("Share")
 	_show_history_button()
 

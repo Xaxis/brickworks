@@ -1704,6 +1704,13 @@ func _show_hand() -> void:
 	var side: float = 44.0 if by_finger else 22.0
 	var gap: float = float(_hand_colours.get_theme_constant("h_separation"))
 	var room: float = _hand_colours.size.x if _hand_colours.size.x > 0.0 else size.x - 24.0
+	# At a desk, ten across the room its side panel gives it, not the room
+	# ten of 22 took: under 1200 across the panel is 260, and ten of 22 with
+	# their gaps held the whole panel wider than that, cut at its right edge,
+	# tiles, search and all (uxaudit2, 1024 x 768).
+	var holder: SideDock = _side_dock()
+	if not by_finger and holder != null:
+		side = minf(side, floorf((holder.open_width() - 24.0 - gap * (PALETTE_ACROSS - 1)) / PALETTE_ACROSS))
 	var across: int = PALETTE_ACROSS if not by_finger else clampi(floori((room + gap) / (side + gap)), 4,
 		PALETTE_ACROSS)
 	_hand_colours.columns = across
@@ -1735,6 +1742,15 @@ func _show_hand() -> void:
 		shown += 1
 	_tip_hand()
 	_fit_touch()
+
+
+## The side panel that holds it (the studio's left panel), or null: a
+## phone's sheet, Simple's tray, a check's bare dock.
+func _side_dock() -> SideDock:
+	var node: Node = get_parent()
+	while node != null and not node is SideDock:
+		node = node.get_parent()
+	return node as SideDock
 
 
 ## Each swatch of the palette says its colour, and with a part in hand in how

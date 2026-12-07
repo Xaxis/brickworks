@@ -8489,11 +8489,9 @@ func _build_ui() -> void:
 		hint.offset_top = -wants
 	hint.resized.connect(fit_hint)
 	hint.minimum_size_changed.connect(fit_hint)
-
-	var pad := Control.new()
-	pad.custom_minimum_size = Vector2(0, 6)
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	middle.add_child(pad)
+	# No pad at the column's foot: a 6-unit gap left from the first floating
+	# HUD showed the model between the timeline's zone and the status bar
+	# (uxaudit2, C3).
 
 	# The model tree and the properties down the right, as Figma, Blender and
 	# Onshape keep the inspector there and Studio what is selected: the bin
