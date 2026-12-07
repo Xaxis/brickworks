@@ -204,6 +204,9 @@ const DESK_HEIGHT: Dictionary = {
 	"CardButton": 40,
 	"FieldOption": 32, "Field": 32, "FieldHover": 32, "FieldInvalid": 32, "FieldSpinText": 32, "LineEdit": 32,
 	"CheckBox": 28, "CheckButton": 28, "TabBar": 28, "TabContainer": 28,
+	# The studio frame's (studio2): came after this list and were left at a
+	# desk's height in touch. A tool is its picture over its word.
+	"FrameTool": 40, "FramePicker": 23, "PanelTab": 37,
 }
 
 var dark: bool
