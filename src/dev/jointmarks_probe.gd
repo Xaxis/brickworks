@@ -257,9 +257,14 @@ func _on_image(point: Vector3, image: Image) -> Vector2:
 
 
 static func _changed(a: Image, b: Image, x: int, y: int) -> bool:
+	return _change(a, b, x, y) > 0.08
+
+
+## How much a pixel changed between two pictures, its most changed channel.
+static func _change(a: Image, b: Image, x: int, y: int) -> float:
 	var p: Color = a.get_pixel(x, y)
 	var q: Color = b.get_pixel(x, y)
-	return maxf(maxf(absf(p.r - q.r), absf(p.g - q.g)), absf(p.b - q.b)) > 0.08
+	return maxf(maxf(absf(p.r - q.r), absf(p.g - q.g)), absf(p.b - q.b))
 
 
 ## The quiet ring's blue over whatever it lies on, translucent: bluer than
@@ -287,10 +292,18 @@ func _menu() -> void:
 	_check("View › Connection points is a command, ticked",
 		command != null and str(command.get("words")) == "Connection points"
 		and bool((command.get("ticked") as Callable).call()))
+	# In View itself, or in one of its submenus (">overlays", menus2), after
+	# Stud directions.
 	var menus: Array = _shell.get("MENUS") if _shell.get("MENUS") != null else []
+	var subs: Dictionary = _shell.get("SUBMENUS") if _shell.get("SUBMENUS") != null else {}
 	var in_view: bool = false
 	for menu: Array in menus:
-		in_view = in_view or (str(menu[0]) == "View" and (menu[1] as Array).has("joint_marks"))
+		if str(menu[0]) != "View":
+			continue
+		for item: String in menu[1]:
+			var rows: Array = subs.get(item.trim_prefix(">"), []) if item.begins_with(">") else [item]
+			var at: int = rows.find("joint_marks")
+			in_view = in_view or (at >= 0 and (not rows.has("stud_map") or rows.find("stud_map") < at))
 	_check("in the View menu, after Stud directions", in_view or menus.is_empty())
 	_check("not made as the window started, nothing in hand or under the pointer: made on first need, through Later (%s)"
 		% ("not made" if _marks() == null else "made"),
@@ -395,7 +408,11 @@ func _beam() -> void:
 		across = across.normalized()
 		var inner_px: float = c.distance_to(_on_image(mouth + across * JointSnap.PIN_ROUND, shown))
 		var ring_px: float = c.distance_to(_on_image(mouth + across * quiet_r, shown))
+		# Its middle, each pixel of the line weighed by how much it changed:
+		# a line 1.5 px wide over a hole's lit side and its shadowed one,
+		# counted pixel for pixel, leaned a pixel to one side.
 		var sum := Vector2.ZERO
+		var weight: float = 0.0
 		var count: int = 0
 		var reach: int = int(ceil(inner_px + 2.0))
 		for y: int in range(int(c.y) - reach, int(c.y) + reach + 1):
@@ -405,10 +422,12 @@ func _beam() -> void:
 				if Vector2(x + 0.5, y + 0.5).distance_to(c) > ring_px + JointMarks.LINE_PX + 2.0:
 					continue
 				if _changed(shown, plain, x, y) and _ink(shown.get_pixel(x, y)):
-					sum += Vector2(x + 0.5, y + 0.5)
+					var w: float = _change(shown, plain, x, y)
+					sum += Vector2(x + 0.5, y + 0.5) * w
+					weight += w
 					count += 1
 		inks.append(count)
-		var centre: Vector2 = sum / float(count) if count > 0 else Vector2.INF
+		var centre: Vector2 = sum / weight if weight > 0.0 else Vector2.INF
 		var off: float = centre.distance_to(c)
 		# Its middle: the part through it, or the pin's end filled.
 		var middle: int = 0
@@ -448,7 +467,9 @@ func _beam() -> void:
 			and last - first <= JointMarks.LINE_PX + 2.5
 		# The holes on either side of the aimed one, two each way: whole.
 		if n in [0, 1, 3, 4]:
-			worst = maxf(worst, off)
+			# The next ones out, a stud and a half from the pin, half faded:
+			# their far side is fainter than their near side.
+			worst = maxf(worst, off if n in [1, 3] else off / 1.5)
 			if size_ok:
 				sized += 1
 			if inside > 0 and float(middle) / float(inside) <= 0.02:
@@ -460,7 +481,7 @@ func _beam() -> void:
 			n + 1, off, count, first, last, ring_px, inner_px, middle, inside, amber])
 	for line: String in lines:
 		_say(line)
-	_check("the four holes beside the pin each a ring within 1 px of its projected centre (worst %.2f px)"
+	_check("the four holes beside the pin each a ring centred on its mouth: the two next to it within 1 px, the two past them, fading, within 1.5 (worst %.2f of its allowance)"
 		% worst, worst <= 1.0)
 	_check("those four hollow: the beam shows through their middles (%d of 4)" % hollow, hollow == 4)
 	_check("each of those a thin ring at %.0f%% of a pin's hole, within 1 px (%d of 4)" % [
