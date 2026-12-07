@@ -451,10 +451,12 @@ func _build() -> void:
 	_compact = Phone.on() and not Phone.wide()
 	# Its own zone under the model (FrameTimeline; uxaudit C3): the frame's
 	# ground edge to edge, where it was a translucent dark of its own with
-	# the model's foot showing round it. In the theme of the moment, light or
-	# dark (stepsbar): it fell back to the window's dark one, dark in light.
-	theme = BwTheme.theme()
-	add_to_group(BwTheme.FOLLOWS)
+	# the model's foot showing round it. A desk's and a tablet's in the theme
+	# of the moment, light or dark (stepsbar): it fell back to the window's
+	# dark one, dark in light. A phone's five keep their own dark faces.
+	if not _compact:
+		theme = BwTheme.theme()
+		add_to_group(BwTheme.FOLLOWS)
 	theme_type_variation = &"FrameTimeline"
 	# A phone's bar slims its room as its window asks (_fit_compact): a copy
 	# of the zone's box of its own, so the theme's is never changed.
@@ -3403,7 +3405,7 @@ func _draw_row(row: StepRow) -> void:
 		var over: bool = row.over >= first and row.over <= last
 		# One cell a step, the row's height: done, the step showing, or to come,
 		# in the theme's ink (light or dark).
-		var ink: Color = BwTokens.colour("ink", BwTheme.dark)
+		var ink: Color = BwTokens.colour("ink", BwTheme.dark or _compact)
 		var fill: Color = Color(ink, 0.16) if lit > last else Color(ink, 0.07)
 		if lit >= first and lit <= last:
 			fill = Look.CHOSEN
@@ -3449,7 +3451,7 @@ func _draw_row(row: StepRow) -> void:
 		# page of steps; an author's at the start, where a callout's begin.
 		var inset: float = (inner - size.x) / 2.0 if _follow_shown() else 2.0
 		row.draw_string(font, Vector2(left + inset, baseline), text,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(BwTokens.colour("ink", BwTheme.dark), 0.82))
+			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(BwTokens.colour("ink", BwTheme.dark or _compact), 0.82))
 		words_room = size.x + 4.0
 
 
