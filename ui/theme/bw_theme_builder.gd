@@ -1035,9 +1035,18 @@ func _engine_types() -> void:
 	theme.set_stylebox("panel", "PopupPanel", theme.get_stylebox("panel", "Popover"))
 	# The engine's dialogs, as ours look, while they are being moved onto
 	# BwDialog: the dialog's face, its title in the title's type.
-	theme.set_stylebox("embedded_border", "Window", _box("Window_border", _c("panel"), r["r3"], 12, 36,
-		_c("line_strong"), 1, "e3"))
+	# The engine draws a window's frame on the window's own rect grown by the
+	# box's expand margins, its title in the band above: with none, a file
+	# chooser's title and × stood on the model above a frameless body once
+	# this theme became every control's (uxaudit, dialog_look_probe).
+	var window: StyleBoxFlat = _box("Window_border", _c("panel"), r["r3"], 12, 36, _c("line_strong"), 1, "e3")
+	window.expand_margin_left = 8
+	window.expand_margin_right = 8
+	window.expand_margin_bottom = 8
+	window.expand_margin_top = 36
+	theme.set_stylebox("embedded_border", "Window", window)
 	theme.set_stylebox("embedded_unfocused_border", "Window", theme.get_stylebox("embedded_border", "Window"))
+	theme.set_constant("title_height", "Window", 36)
 	theme.set_color("title_color", "Window", _c("ink"))
 	theme.set_font("title_font", "Window", fonts["strong"])
 	theme.set_font_size("title_font_size", "Window", BwTokens.size("h3"))
