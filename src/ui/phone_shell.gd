@@ -2243,15 +2243,19 @@ func _part_colours(library: PartLibrary, chosen: int) -> void:
 	if counts == null:
 		if not library.colour_sets_came.is_connected(_colours_came):
 			library.colour_sets_came.connect(_colours_came, CONNECT_ONE_SHOT)
+	# Each colour by its own count, from the part's row: sets_in_colour gives a
+	# finish of a colour its plain colour's sets, and Black's three finishes
+	# each said 1,114 sets of a Brick 2 x 4 made in plain Black alone.
+	var row: Dictionary = counts if counts is Dictionary else {}
 	var codes: Array[int] = []
 	var sets: Dictionary = {}
 	for code: int in library.colors:
 		if code in PartsBin.NOT_A_COLOUR:
 			continue
-		var many: int = library.sets_in_colour(info.id, code)
+		var many: int = int(row.get(code, 0))
 		if many > 0 or info.colors.has(code):
 			codes.append(code)
-			sets[code] = maxi(many, 0)
+			sets[code] = many
 	if codes.is_empty():
 		return
 	codes.sort_custom(func(a: int, b: int) -> bool:
