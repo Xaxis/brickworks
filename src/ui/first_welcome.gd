@@ -163,8 +163,10 @@ func _door(picture: String, title: String, line: String, first: bool, sheet: boo
 	icon.custom_minimum_size = Vector2(28, 28)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if first:
-		icon.self_modulate = BwTokens.colour("accent", BwTheme.dark)
+	# The pictures are drawn white: tinted the theme's ink, so they read on a
+	# light card too (white on white at 390 light), the first door's in the
+	# accent.
+	icon.self_modulate = BwTokens.colour("accent" if first else "ink_soft", BwTheme.dark)
 	row.add_child(icon)
 	var words := VBoxContainer.new()
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
