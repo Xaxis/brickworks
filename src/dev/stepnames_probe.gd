@@ -570,7 +570,10 @@ func _review_follow() -> void:
 		_check("%s, %s: %s (%s), step %d's zoom %s" % [case[0], case[1], after,
 			reply.get_slice("\n", 0).left(80), int(spot[0]) + 1, zoom if zoom > 0.0 else "none"],
 			after == str(case[5]) and is_equal_approx(zoom, float(spot[1])))
-		var saved: String = await _save("r_saved.ldr")
+		# A file of its own each case: a session writes over only a file this
+		# model knows (ModelStore.knows_file, documents step 2), and each case
+		# opens the fixture afresh, a model that never wrote the last one's.
+		var saved: String = await _save("r_saved_%d.ldr" % F1_CASES.find(case))
 		await _open_text(saved, "r_saved_open.ldr")
 		_check("...saved and opened again the same (%s)" % ("the same" if _steps_said() == after
 			else _steps_said()), _steps_said() == after)

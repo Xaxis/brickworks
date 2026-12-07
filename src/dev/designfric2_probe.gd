@@ -483,7 +483,7 @@ func _copy_step_undone() -> void:
 			arity = (method["args"] as Array).size()
 	var args: Array = [PackedInt64Array([brick_id]), []]
 	if arity >= 3:
-		args.append(ACTOR)
+		args.append(Builder.begin(ACTOR))
 	_assistant.callv("_steps_carried", args)
 	var given: bool = _world.unit_steps.has("post#1")
 	_ok(given, "L1 the copy put down whole is given a step", _world.unit_steps)
