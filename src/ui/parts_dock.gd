@@ -1745,7 +1745,8 @@ func _show_hand() -> void:
 	if library == null:
 		return
 	var held: int = held_colour()
-	var width: int = roundi(_hand.size.x)
+	# Its room as the row below measures it (a finger's: what its sheet gives).
+	var width: int = roundi(LaidOut.offered(_hand_colours) if by_finger else _hand.size.x)
 	if held == _hand_colour and width == _hand_width and _hand_colours.get_child_count() > 0:
 		_tip_hand()
 		return
@@ -1773,7 +1774,13 @@ func _show_hand() -> void:
 		return
 	var side: float = 44.0 if by_finger else 22.0
 	var gap: float = float(_hand_colours.get_theme_constant("h_separation"))
-	var room: float = _hand_colours.size.x if _hand_colours.size.x > 0.0 else size.x - 24.0
+	# Under a finger, the room its sheet gives it (LaidOut.offered), never the
+	# row's own width, which a row laid out wider holds wide with it: a
+	# tablet's panel 8 points narrower kept eight swatches, and the browser
+	# was drawn past the panel's edge, its search, chips and tiles cut
+	# (phonelook).
+	var room: float = LaidOut.offered(_hand_colours) if by_finger \
+		else (_hand_colours.size.x if _hand_colours.size.x > 0.0 else size.x - 24.0)
 	var across: int = PALETTE_ACROSS if not by_finger else clampi(floori((room + gap) / (side + gap)), 4,
 		PALETTE_ACROSS)
 	_hand_colours.columns = across
