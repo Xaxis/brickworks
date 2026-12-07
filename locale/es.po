@@ -20996,3 +20996,6 @@ msgstr "Aún no hay piezas: los pasos llegan a medida que se construye el modelo
 
 msgid "An empty plate: start from a picture, or describe what to build"
 msgstr "Una placa vacía: empieza con una imagen o describe qué construir"
+
+msgid "This model's steps are the timeline's to work out: press Steps in the tool bar."
+msgstr "Los pasos de este modelo los calcula la línea de tiempo: pulsa Pasos en la barra de herramientas."

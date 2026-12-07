@@ -14,7 +14,8 @@ const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 const PAGES: Array[String] = ["Parts", "Model", "Steps"]
 
 ## The model's steps, for the Steps page: [Instructions.Step], worked out as
-## the page is shown and the model has changed.
+## the page is shown and the model has changed; null for a model too big to
+## plan in a frame, whose steps the timeline works out.
 var plan_steps: Callable
 ## The world, whose revision says the steps are worth working out again.
 var world: BrickWorld
@@ -156,7 +157,12 @@ func _fill_steps() -> void:
 	_steps_for = world.revision
 	for child: Node in _steps_list.get_children():
 		child.queue_free()
-	var steps: Array = plan_steps.call()
+	var planned: Variant = plan_steps.call()
+	if planned == null:
+		# A model too big to plan in a frame: the timeline plans it.
+		_steps_note.text = tr("This model's steps are the timeline's to work out: press Steps in the tool bar.")
+		return
+	var steps: Array = planned
 	_steps_note.text = tr("No parts yet: the steps come as the model is built.") if steps.is_empty() \
 		else Language.count(steps.size(), "%d step", "%d steps") % steps.size()
 	for step: Variant in steps:

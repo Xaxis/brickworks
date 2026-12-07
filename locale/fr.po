@@ -20996,3 +20996,6 @@ msgstr "Pas encore de pièces : les étapes viennent à mesure que le modèle se
 
 msgid "An empty plate: start from a picture, or describe what to build"
 msgstr "Une plaque vide : partez d'une image, ou décrivez ce qu'il faut construire"
+
+msgid "This model's steps are the timeline's to work out: press Steps in the tool bar."
+msgstr "Les étapes de ce modèle sont calculées par la frise : appuyez sur Étapes dans la barre d'outils."
