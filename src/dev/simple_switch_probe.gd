@@ -167,12 +167,29 @@ func _case_layer() -> void:
 	var simple: Control = _main.get("_simple")
 	var bar: Control = _main.get("_bar")
 	_ok(_main.call("controls_layer") == &"simple", "the layer says simple")
-	# The header stays, as in every mode: everything else of the column goes,
-	# and on a phone its bars but the header's row.
+	# The header stays, as in every mode: on a phone its bars but the header's
+	# row go. On a desktop Simple stands in the same frame (studio2,
+	# docs/STUDIO_LAYOUT.md): the tool bar Simple's few tools, the left panel
+	# its tray, no inspector.
 	var shown: Array = []
-	for child: Node in column.get_children():
-		if child != bar and child is Control and (child as Control).visible:
-			shown.append(str(child.name))
+	var frame: Node = _main.get("_frame")
+	if frame != null and phone == null:
+		var tools: Dictionary = frame.get("tool_bar").call("controls_by_name")
+		for name: String in tools:
+			if not str(name).begins_with("simple_tool_") and (tools[name] as Control).is_visible_in_tree():
+				shown.append(str(name))
+		var props: Control = _main.get("_props_dock")
+		if props != null and props.is_visible_in_tree():
+			shown.append("the inspector")
+		var tray: Control = simple.get("_foot")
+		_ok(tray != null and tray.is_visible_in_tree() and frame.get("left").is_ancestor_of(tray),
+			"Simple's tray is the left panel's")
+		_ok(not (frame.get("tool_bar").call("controls_by_name") as Dictionary).is_empty(),
+			"the tool bar holds Simple's tools")
+	else:
+		for child: Node in column.get_children():
+			if child != bar and child is Control and (child as Control).visible:
+				shown.append(str(child.name))
 	if phone != null:
 		for what: String in ["_row", "_pill", "_fit", "_name"]:
 			var part: Control = phone.get(what)
@@ -206,6 +223,10 @@ func _case_layer() -> void:
 	if full != null:
 		full.pressed.emit()
 	await _frames(6)
+	# Simple's room is the frame's model zone, wider than Full's beside the
+	# inspector (studio2), so the view eases back to Full's over some frames:
+	# held to it once still.
+	await _settle()
 	_ok(_main.call("controls_layer") == &"full" and column.visible and (phone == null or phone.visible)
 		and not simple.visible, "Full pressed: the studio's controls back, Simple's gone")
 	_ok(bool(_main.call("_over_panel_at", studio_point)), "%s is the studio's again" % studio_point)
@@ -223,6 +244,11 @@ func _case_layer() -> void:
 ## another window's save is a question now (ReloadOffer, a BwDialog), no
 ## line in the strip.
 func _notes_across() -> void:
+	# On a desktop the strip never shows (studio2): its notes are lines of the
+	# bell's list (Main._notes_to_bell) in Full and in Simple alike.
+	if _main.get("_frame") != null and _main.get("_phone") == null:
+		await _notes_to_bell()
+		return
 	var strip: Control = _main.get("_notices")
 	var middle: Node = strip.get_parent()
 	var at: int = strip.get_index()
@@ -251,6 +277,27 @@ func _notes_across() -> void:
 	await _frames(3)
 	_ok(not note.visible and strip.get_parent() == middle and strip.get_index() == at,
 		"the note let go of in Full: the strip in the column where it stood")
+
+
+## A note in the strip on a desktop: a line of the bell's list in Simple and in
+## Full, the strip itself never shown, the line gone with the note.
+func _notes_to_bell() -> void:
+	var strip: Control = _main.get("_notices")
+	var note: Control = _main.get("_restore_notice")
+	var key: String = "strip:" + str(note.name)
+	_main.call("use_controls", &"simple")
+	await _frames(3)
+	_store.not_restored.emit("The working model could not be opened (simple_switch_probe): it is kept as it was.")
+	await _frames(2)
+	_ok(Notices.has(key) and not strip.is_visible_in_tree(),
+		"a note shown in Simple: a line of the bell's list, nothing over the model")
+	await _picture("simple-note")
+	_main.call("use_controls", &"full")
+	await _frames(3)
+	_ok(Notices.has(key) and not strip.is_visible_in_tree(), "back in Full: the line still the bell's")
+	note.call("dismiss")
+	await _frames(3)
+	_ok(not Notices.has(key), "the note let go of: its line gone from the bell's list")
 
 
 ## P2 on one model: the same edits made in Full alone and through the switch,

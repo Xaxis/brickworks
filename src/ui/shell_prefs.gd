@@ -25,6 +25,9 @@ const DEFAULTS: Dictionary = {
 	# the room it gives back (Main._fit_bin), and a part selected shows its
 	# place, turn and colour under the bin, More opening the column.
 	"properties_open": false,
+	# The studio frame's inspector, a fixed zone down the right (studio2):
+	# shown until View hides it.
+	"frame_inspector": true,
 	"inspector_open": true,
 	# Folded to its header: a model with no sub-assemblies has one row in
 	# it. A phone's drawer keeps it so; the desktop opens it once, the first

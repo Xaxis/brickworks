@@ -23,50 +23,40 @@
      "n": "1"
     },
     {
-     "at": "_frame.rail",
-     "n": "2",
-     "side": "right"
+     "at": "_frame.tool_bar",
+     "n": "2"
     },
     {
-     "at": "_bin",
-     "n": "3"
-    },
-    {
-     "at": "_frame.selection_bar",
-     "n": "4",
+     "at": "_frame.left",
+     "n": "3",
      "side": "right"
     },
     {
      "at": "_gizmo",
-     "n": "5",
+     "n": "4",
      "side": "right"
     },
     {
-     "at": "_frame.view_tools",
-     "n": "6"
-    },
-    {
-     "at": "_shell.inspector",
-     "n": "7",
-     "side": "right"
+     "at": "_frame.inspector",
+     "n": "5"
     },
     {
      "at": "_shell.status",
-     "n": "8"
+     "n": "6"
     }
    ],
-   "alt": "The Brickworks window with a part of the red car selected, eight parts outlined and numbered: the top bar, the tool rail, the parts, the selection's bar, the view cube, the tools at the model's foot, Properties and the colours down the right, and the status bar.",
-   "caption": "The window: 1 top bar, 2 tools, 3 parts, 4 the selection's bar, 5 view cube, 6 view tools and ?, 7 Properties and colours, 8 status bar.",
+   "alt": "The Brickworks window with a part of the red car selected, six zones outlined and numbered: the app bar, the tool bar, the left panel with Parts, Model and Steps, the view cube over the model, the inspector down the right, and the status bar.",
+   "caption": "The window: 1 app bar, 2 tool bar, 3 Parts, Model and Steps, 4 view cube, 5 inspector, 6 status bar.",
    "features": [
     "ui:menus and toolbar",
     "ui:the studio frame",
     "ui:the model as a tab",
-    "ui:the selection's floating bar",
+    "ui:the tool bar",
+    "ui:the left panel",
+    "ui:the inspector",
+    "ui:the bell's notices",
     "ui:columns sized by a drag",
-    "ui:parts bin",
-    "ui:properties panel",
-    "ui:status bar",
-    "ui:controls panel and hint"
+    "ui:status bar"
    ]
   },
   {

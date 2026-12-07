@@ -68,6 +68,8 @@ var work_only: bool = false
 ## selection and the snap. What the app says after an act is a note over the
 ## model's foot there, and no sentence stands in the line.
 var facts_only: bool = false
+## Under the studio's frame (studio2): the inspector says what is selected.
+var framed: bool = false
 
 
 func _ready() -> void:
@@ -118,19 +120,9 @@ func _ready() -> void:
 	show_folder.tooltip_text = "Open the folder the file was saved in"
 	show_folder.focus_mode = Control.FOCUS_NONE
 	show_folder.visible = false
-	show_folder.add_theme_font_size_override("font_size", 11)
-	# As Working's Cancel, the bar's other button.
-	for state: String in ["normal", "hover", "pressed"]:
-		var face := StyleBoxFlat.new()
-		face.bg_color = Color(1, 1, 1, {"normal": 0.08, "hover": 0.16, "pressed": 0.24}[state])
-		face.border_color = Color(1, 1, 1, 0.14)
-		face.set_border_width_all(1)
-		face.set_corner_radius_all(4)
-		face.content_margin_left = 8
-		face.content_margin_right = 8
-		face.content_margin_top = 0
-		face.content_margin_bottom = 0
-		show_folder.add_theme_stylebox_override(state, face)
+	# The theme's quiet button, as the line's other controls take theirs
+	# (studio2: its own hand-drawn faces and an 11-unit word went).
+	show_folder.theme_type_variation = &"QuietButton"
 	show_folder.pressed.connect(func() -> void: SaveTo.show_in_folder(SaveTo.shown))
 	row.add_child(show_folder)
 	_place = _cell(row, "Where the part in hand goes if put down now: studs across (x) and back (z) "
@@ -333,9 +325,12 @@ func _fit() -> void:
 	# The bar's own width, or the window's past where it starts when the
 	# fields have already pushed the bar wider than that.
 	var room: float = minf(size.x, window - global_position.x)
+	# Under the studio's frame the selection's count and size are the
+	# inspector's, and the stud's size on the screen no fact a builder reads
+	# (docs/STUDIO_LAYOUT.md: the parts and weight, snap and turn).
 	var shown: Dictionary = {_place: _place_wanted, counts: true,
-		_zoom: not narrow and not facts_only, _settings: not narrow,
-		_size: not _size.text.is_empty(), _selected: true}
+		_zoom: not narrow and not facts_only and not framed, _settings: not narrow,
+		_size: not _size.text.is_empty() and not framed, _selected: not framed}
 	var left: float = HINT_ROOM if not facts_only else 0.0
 	# What the app says after an act keeps the room its words take, for the
 	# few seconds it stands: the fields give way and come back once it goes.

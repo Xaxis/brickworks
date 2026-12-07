@@ -59,9 +59,25 @@ const ROLES: Dictionary = {
 	"FloatingBar": "PanelContainer",
 	"Toolbar": "PanelContainer",
 	"RadialMenu": "Control",
+	# The studio's frame in fixed zones (studio2, 12-07; docs/STUDIO_LAYOUT.md):
+	# the app bar's and the tool bar's ground, a tool of the tool bar (its
+	# picture over its word, the one on raised with the accent's line under
+	# it), the Snap and Turn pickers, the side panels' grounds with their line
+	# on the model's side, a side panel's tab, a panel's title and the words
+	# beside it, and the line along the window's foot.
+	"FrameBar": "PanelContainer",
+	"FrameTool": "Button",
+	"FramePicker": "Button",
+	"FrameLeft": "PanelContainer",
+	"FrameRight": "PanelContainer",
+	"PanelTab": "Button",
+	"PanelTitle": "Label",
+	"PanelNote": "Label",
+	"FrameStatus": "PanelContainer",
+	"FramePage": "PanelContainer",
 }
 ## Roles whose focus ring is drawn inside them: they stand edge to edge.
-const INSET_RINGS: Array[String] = ["ListRow", "DocTab"]
+const INSET_RINGS: Array[String] = ["ListRow", "DocTab", "PanelTab"]
 const HELPERS: Dictionary = {
 	"CardButton": "Button",
 	"DockTitle": "Label",
@@ -96,6 +112,26 @@ const HELPERS: Dictionary = {
 	"ToastRow": "HBoxContainer",
 	"PopoverColumn": "VBoxContainer",
 	"SegmentRow": "HBoxContainer",
+	# The studio frame's containers (studio2): a zone's column and row edge to
+	# edge, a tool group's row and its room either side, the pickers' row, a
+	# side panel's tabs, its head's and its body's room, the inspector's
+	# column, its actions and its facts, and a line between groups or under
+	# a head.
+	"FrameColumn": "VBoxContainer",
+	"FrameRow": "HBoxContainer",
+	"ToolGroupRow": "HBoxContainer",
+	"ToolGroupPad": "MarginContainer",
+	"PickerRow": "HBoxContainer",
+	"PanelTabRow": "HBoxContainer",
+	"PanelHeadPad": "MarginContainer",
+	"PanelPad": "MarginContainer",
+	"InspectColumn": "VBoxContainer",
+	"ActionRow": "HBoxContainer",
+	"FactGrid": "GridContainer",
+	"FrameLine": "HSeparator",
+	"FrameLineV": "VSeparator",
+	# The inspector's number boxes: three to a row in its 300.
+	"InspectNumber": "LineEdit",
 }
 ## Each container role's room, in BwTokens.SPACE steps.
 const ROOM: Dictionary = {
@@ -177,6 +213,7 @@ func _make() -> void:
 	_menus()
 	_layout()
 	_studio()
+	_frame()
 	_engine_types()
 	_lists()
 	_tabs()
@@ -288,6 +325,99 @@ func _studio() -> void:
 	for pair: Array in [["ring", 88], ["ring_touch", 120], ["hole_least", 36], ["icon", 20]]:
 		theme.set_constant(pair[0], "RadialMenu", pair[1])
 	_font("RadialMenu", "medium", "small")
+
+
+## The studio's frame in fixed zones (studio2, docs/STUDIO_LAYOUT.md): every
+## size here is the layout's (app bar 44, tool bar 56, a tool 58 by 46, the
+## status line 28), drawn by the frame's own controls in these roles.
+func _frame() -> void:
+	var none := Color.TRANSPARENT
+	var corner: int = 7
+	# The app bar's and the tool bar's ground, a line under each.
+	var bar: StyleBoxFlat = _box("FrameBar", _c("panel"), 0, 10, 0)
+	bar.border_color = _c("line")
+	bar.border_width_bottom = 1
+	theme.set_stylebox("panel", "FrameBar", bar)
+	# A tool: its picture over its word, the words 12; the one on raised,
+	# with the accent's line under it (the tool bar draws the line, in
+	# "underline").
+	_button("FrameTool", {
+		"normal": _box("FrameTool_normal", none, corner, 4, 3),
+		"hover": _box("FrameTool_hover", _c("panel_hi"), corner, 4, 3),
+		"pressed": _box("FrameTool_pressed", _c("raised"), corner, 4, 3),
+		"disabled": _box("FrameTool_disabled", none, corner, 4, 3),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, corner, "text", "tiny")
+	theme.set_constant("h_separation", "FrameTool", 3)
+	theme.set_constant("icon_max_width", "FrameTool", 18)
+	theme.set_color("underline", "FrameTool", _c("accent"))
+	# Snap and Turn: a field's ground and edge, 30 high, its words 12.
+	_button("FramePicker", {
+		"normal": _box("FramePicker_normal", _c("panel_hi"), corner, 9, 4, _c("line_strong"), 1),
+		"hover": _box("FramePicker_hover", _c("raised"), corner, 9, 4, _c("field_edge"), 1),
+		"pressed": _box("FramePicker_pressed", _c("raised"), corner, 9, 4, _c("accent_edge"), 1),
+		"disabled": _box("FramePicker_disabled", none, corner, 9, 4, _c("line"), 1),
+	}, {"normal": "ink", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, corner, "medium", "tiny")
+	theme.set_constant("icon_max_width", "FramePicker", 16)
+	# The side panels: the bars' ground, a line on the model's side.
+	var left: StyleBoxFlat = _box("FrameLeft", _c("panel"), 0, 0, 0)
+	left.border_color = _c("line")
+	left.border_width_right = 1
+	theme.set_stylebox("panel", "FrameLeft", left)
+	var right: StyleBoxFlat = _box("FrameRight", _c("panel"), 0, 0, 0)
+	right.border_color = _c("line")
+	right.border_width_left = 1
+	theme.set_stylebox("panel", "FrameRight", right)
+	# A side panel's tab: its words alone, the one shown with the accent's
+	# line along its foot.
+	var tab_on: StyleBoxFlat = _box("PanelTab_pressed", none, 0, 0, 9)
+	tab_on.content_margin_top = 12
+	tab_on.border_color = _c("accent")
+	tab_on.border_width_bottom = 2
+	var tab: Dictionary = {}
+	for state: String in ["normal", "hover", "disabled"]:
+		var box: StyleBoxFlat = _box("PanelTab_" + state, none, 0, 0, 9)
+		box.content_margin_top = 12
+		tab[state] = box
+	tab["pressed"] = tab_on
+	_button("PanelTab", tab, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"},
+		0, "medium", "small", true)
+	_label("PanelTitle", "ink", "strong", "small")
+	_label("PanelNote", "ink_faint", "text", "tiny")
+	# The line along the window's foot: 28 high, its words 12.
+	var status: StyleBoxFlat = _box("FrameStatus", _c("panel"), 0, 12, 0)
+	status.border_color = _c("line")
+	status.border_width_top = 1
+	theme.set_stylebox("panel", "FrameStatus", status)
+	# A side panel's page (the parts browser, the model tree, the steps): on
+	# the panel's own ground, edge to edge.
+	theme.set_stylebox("panel", "FramePage", _box("FramePage", none, 0, 0, 0))
+	# The frame's containers' room, the layout's.
+	for pair: Array in [["FrameColumn", 0], ["FrameRow", 0], ["ToolGroupRow", 2], ["PickerRow", 6],
+			["PanelTabRow", 18], ["InspectColumn", 14], ["ActionRow", 6], ["FrameLine", 1], ["FrameLineV", 1]]:
+		theme.set_constant("separation", pair[0], pair[1])
+	theme.set_constant("h_separation", "FactGrid", 14)
+	theme.set_constant("v_separation", "FactGrid", 6)
+	for side: String in ["margin_left", "margin_right"]:
+		theme.set_constant(side, "ToolGroupPad", 6)
+		theme.set_constant(side, "PanelHeadPad", 14)
+	for side: String in ["margin_top", "margin_bottom"]:
+		theme.set_constant(side, "ToolGroupPad", 0)
+		theme.set_constant(side, "PanelHeadPad", 0)
+	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		theme.set_constant(side, "PanelPad", 14)
+	# The inspector's numbers: a number box's words with less room round
+	# them, three to a row in the panel's 300 (studioshell's needed 312).
+	var number: StyleBoxFlat = _box("InspectNumber_normal", _c("field"), BwTokens.radius("r1"), 6, 7,
+		_c("field_edge"), 1)
+	number.corner_radius_top_right = 0
+	number.corner_radius_bottom_right = 0
+	number.border_width_right = 0
+	theme.set_stylebox("normal", "InspectNumber", number)
+	theme.set_stylebox("focus", "InspectNumber", _ring("InspectNumber_focus", BwTokens.radius("r1")))
+	theme.set_stylebox("read_only", "InspectNumber", _box("InspectNumber_read_only", none, BwTokens.radius("r1"), 6, 7,
+		_c("line"), 1))
+	_field_colours("InspectNumber")
+	theme.set_constant("minimum_character_width", "InspectNumber", 3)
 
 
 ## The room between and around things: each container role's separation,

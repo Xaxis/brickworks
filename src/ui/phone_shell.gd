@@ -41,6 +41,7 @@ extends Control
 
 ## The header every mode has, the site's (src/ui/app_header.gd).
 const AppHeader := preload("res://src/ui/app_header.gd")
+const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 
 var app: Node
 var shell: Shell
@@ -79,6 +80,8 @@ var _pill_words: Label
 ## in its two lines there (_lay_pill).
 var _pill_fold: Array = ["", 0.0, true]
 var _fit: Button
+## Share at the top bar's right end (phone.png).
+var _share: Button
 var _mark: Button
 ## In a browser, the app's menu at the right of the top bar, the mark being
 ## the way home there (AppHeader); null on the desktop, where the mark is it.
@@ -116,7 +119,8 @@ var _look_again_at: int = 0
 
 ## The header's height (AppHeader): the site's 60 points and its line.
 const TOP := AppHeader.TALL + AppHeader.LINE
-const ROW := 72.0
+## The dock along the foot: 64, as phone.png draws it (docs/STUDIO_LAYOUT.md).
+const ROW := 64.0
 ## A tablet's panel, across: the parts bin's own width and its margins.
 const SIDE := 400.0
 ## A phone's panel on its side, across, where the model keeps MODEL_LEAST:
@@ -419,6 +423,18 @@ func _build() -> void:
 	# across that opened in Full had Full cut off at its edge.
 	_switch.minimum_size_changed.connect(_share_top, CONNECT_DEFERRED)
 	_switch.item_rect_changed.connect(func() -> void: header_moved.emit())
+	_share = Button.new()
+	_share.name = "phone_share"
+	StudioLook.dress_header(_share, &"PrimaryButton")
+	_share.text = tr("Share")
+	_share.icon = Icons.icon_for(Toolbar.TOOLS + "share.svg", p(18), Icons.density(self))
+	_share.focus_mode = Control.FOCUS_NONE
+	# Its word at the phone's size, as the bar's other words are (_name's 16).
+	_share.add_theme_font_size_override("font_size", ceili(p(15)))
+	_share.custom_minimum_size = Vector2(0, p(Phone.TARGET))
+	_share.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_share.pressed.connect(func() -> void: shell.run("share"))
+	_tool_buttons["share"] = _share
 	if AppHeader.web_layout:
 		_menu = Button.new()
 		_menu.name = "phone_app_menu"
@@ -435,6 +451,7 @@ func _build() -> void:
 		_menu.pressed.connect(_open_app_menu)
 		_menu.item_rect_changed.connect(func() -> void: header_moved.emit())
 		top_row.add_child(_menu)
+	top_row.add_child(_share)
 	_share_top()
 
 	# Along the foot: one row. On a phone on its side, a rail down the right
@@ -516,6 +533,16 @@ func _build() -> void:
 		_pin(_fit, 0.0, 0.0, 0.0, 0.0, Rect2(0, p(TOP + 12), p(48), p(TOP + 12 + 48)))
 	_fit.pressed.connect(func() -> void: shell.run("fit"))
 	add_child(_fit)
+	# A phone's Fit in the top bar, before Share: nothing over the model
+	# (studio2, docs/STUDIO_LAYOUT.md).
+	if not wide and not side and _share != null and _share.get_parent() != null:
+		var bar_row: Node = _share.get_parent()
+		_fit.reparent(bar_row, false)
+		_fit.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		_fit.custom_minimum_size = Vector2(p(Phone.TARGET), p(Phone.TARGET))
+		_fit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bar_row.move_child(_fit, _share.get_index())
+		_share_top.call_deferred()
 
 	# Show everything, over the model's other top corner while parts are
 	# hidden (phonechrome): hidden by Find a command or a part's actions,
@@ -1033,6 +1060,8 @@ func _chose(what: String) -> void:
 		"turn":
 			verbs.press("rotate")
 			app.call("_refresh_preview")
+		"move":
+			shell.run("mode_move" if verbs.mode != "move" else "mode_select")
 		"tip":
 			if not builder.selection.is_empty() and not builder.is_carrying():
 				verbs.tip_selection(1)
@@ -1203,7 +1232,7 @@ func _show_tools() -> void:
 	_lit("colour", _colours.is_open())
 	_lit("more", _more.is_open())
 	(_tool_buttons["turn"] as Button).disabled = not (holding or selected)
-	(_tool_buttons["tip"] as Button).disabled = not (holding or selected)
+	_lit("move", verbs.mode == "move")
 	(_tool_buttons["undo"] as Button).disabled = not shell.can("undo")
 	(_tool_buttons["redo"] as Button).disabled = not shell.can("redo")
 
@@ -1403,6 +1432,12 @@ func _whole_assembly() -> String:
 func _lay_pill() -> void:
 	# In Simple the line and Fit are its layer's own (SimpleLayer).
 	if _pill == null or simple:
+		return
+	# Nothing over the model on a phone either (studio2, docs/STUDIO_LAYOUT.md):
+	# the line is not drawn; hint() still tells the page what it says.
+	if not wide and not side:
+		_pill.visible = false
+		_lay_show_all(model_room(Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)), _drawer_open())
 		return
 	var words: String = hint()
 	if _pill_words.text != words:

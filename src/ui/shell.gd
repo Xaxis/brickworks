@@ -442,6 +442,11 @@ func _toggle_section(section: Control) -> void:
 	section.call("set_open", not bool(section.call("is_open")))
 
 
+## Under the studio's frame of fixed zones on a desktop (studio2).
+func _framed() -> bool:
+	return app != null and app.get("_frame") != null and app.get("_phone") == null
+
+
 func _section_shown(section: Control) -> bool:
 	return section != null and SideDock.of(section) != null and SideDock.of(section).is_open() \
 		and bool(section.call("is_open"))
@@ -1422,10 +1427,17 @@ func _define() -> void:
 		(app.get("_chat_dock") as SideDock).toggle())
 	_ticked("panel_assistant", func() -> bool:
 		return (app.get("_chat_dock") as SideDock).is_open())
-	_add("panel_properties", "Properties", 0, func() -> void: _toggle_section(inspector),
+	# Under the studio's frame (studio2) the inspector is a zone of its own,
+	# shown and hidden whole; the model tree is the left panel's Model tab.
+	_add("panel_properties", "Properties", 0, func() -> void:
+		if _framed():
+			(app.get("_props_dock") as SideDock).toggle()
+		else:
+			_toggle_section(inspector),
 		Callable(),
 		"What is selected: its part, colour, where it stands and what it is joined to")
-	_ticked("panel_properties", func() -> bool: return _section_shown(inspector))
+	_ticked("panel_properties", func() -> bool:
+		return (app.get("_props_dock") as SideDock).is_open() if _framed() else _section_shown(inspector))
 	_add("show_properties", "Properties", 0, func() -> void:
 		SideDock.of(inspector).set_open(true)
 		inspector.set_open(true)
@@ -1511,9 +1523,18 @@ func _define() -> void:
 	_add("explode", "Exploded view", SHIFT | KEY_Y, func() -> void: sections.toggle_explode(),
 		something, "Every section drawn apart, and back together ({explode} again)")
 	_ticked("explode", func() -> bool: return _sections != null and _sections.is_exploded())
-	_add("panel_outliner", "Model tree", 0, func() -> void: _toggle_section(outliner),
+	_add("panel_outliner", "Model tree", 0, func() -> void:
+		if _framed():
+			(app.get("_bin_dock") as SideDock).set_open(true)
+			app.get("_frame").get("left").call("choose", "Model")
+		else:
+			_toggle_section(outliner),
 		Callable(), "The model's sub-assemblies by name, inside one another")
-	_ticked("panel_outliner", func() -> bool: return _section_shown(outliner))
+	_ticked("panel_outliner", func() -> bool:
+		if _framed():
+			return (app.get("_bin_dock") as SideDock).is_open() \
+				and str(app.get("_frame").get("left").call("chosen")) == "Model"
+		return _section_shown(outliner))
 	# The colours under the parts bin fold and size as every section does
 	# (PanelStack), and a reset puts every section back.
 	_add("panel_colour", "Colour", 0, func() -> void: _toggle_section(_colours()), Callable(),
