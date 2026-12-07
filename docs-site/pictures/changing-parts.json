@@ -92,6 +92,37 @@
    "features": [
     "ui:patterns"
    ]
+  },
+  {
+   "id": "building-history",
+   "source": "app",
+   "setup": [
+    {"select": {"part": "3004", "nth": 1}},
+    {"call": "_builder.paint_selection", "args": [1]},
+    {"select": {"part": "3004", "nth": 2}},
+    {"call": "_builder.paint_selection", "args": [14]},
+    {"select": {"part": "3001"}},
+    {"call": "_builder.paint_selection", "args": [2]},
+    {"select": {"part": "3004", "nth": 0}},
+    {"call": "_builder.turn_selection", "args": [1]},
+    {"select": {"part": "3004", "nth": 3}},
+    {"call": "_builder.remove_selection"},
+    {"select": {"part": "3004", "nth": 1}},
+    {"call": "_builder.paint_selection", "args": [4]},
+    {"call": "_builder.clear_selection", "after": 10},
+    {"run": "history", "after": 30},
+    {"key": "Left", "after": 6},
+    {"key": "Left", "after": 6},
+    {"key": "Left", "after": 30}
+   ],
+   "crop": ["_bar.undo_button", "@opened"],
+   "pad": 16,
+   "alt": "The History open under Undo and Redo: the scrubber three changes back, the changes listed with who made them and when, the three after it dimmed.",
+   "caption": "Hold Undo or Redo for the History: drag along it and the model goes back and forward with you.",
+   "features": [
+    "ui:undo history",
+    "ui:undo and redo"
+   ]
   }
  ]
 }
