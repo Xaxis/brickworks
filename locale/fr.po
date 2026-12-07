@@ -19082,6 +19082,9 @@ msgstr "Impossible de rejoindre"
 msgid "Not joined: the model here is kept."
 msgstr "Non rejoint : le modèle d'ici est gardé."
 
+msgid "Not joined: %s"
+msgstr "Non rejoint : %s"
+
 msgid "Could not reach the session; trying again."
 msgstr "Impossible de joindre la session ; nouvel essai."
 
@@ -20474,6 +20477,18 @@ msgstr "Qui l’a fait, ce que c’est, tags, licence, ce qui a changé, travail
 msgid "Not tested yet: Publish tests it."
 msgstr "Pas encore testé : Publier le teste."
 
+msgid "“%s” could not be written"
+msgstr "« %s » n'a pas pu être écrit"
+
+msgid "%s was saved in %s since this one wrote it: not written over"
+msgstr "%s a été enregistré dans %s depuis : non écrasé"
+
+msgid "%s changed on this computer since this window last wrote it: not written over. Save as to write it again."
+msgstr "%s a changé sur cet ordinateur depuis que cette fenêtre l'a écrit : non écrasé. Enregistrer sous pour l'écrire à nouveau."
+
+msgid "saved “%s” here, but %s"
+msgstr "« %s » enregistré ici, mais %s"
+
 msgid "Place"
 msgstr "Poser"
 
@@ -20867,6 +20882,36 @@ msgstr "Le son est activé : cliquez pour le couper. Clic droit pour Son et vibr
 
 msgid "Sound is off: click to hear parts snap on again. Right-click for Sound and touch."
 msgstr "Le son est coupé : cliquez pour réentendre les pièces s'emboîter. Clic droit pour Son et vibrations."
+
+msgid "The design was for “%s”, which is no longer open; nothing was changed."
+msgstr "La conception était pour « %s », qui n'est plus ouvert ; rien n'a été changé."
+
+msgid "The replacement was for “%s”, which is no longer open; nothing was changed."
+msgstr "Le remplacement était pour « %s », qui n'est plus ouvert ; rien n'a été changé."
+
+msgid "The swap was for “%s”, which is no longer open; nothing was changed."
+msgstr "L'échange était pour « %s », qui n'est plus ouvert ; rien n'a été changé."
+
+msgid "The move was for “%s”, which is no longer open; nothing was changed."
+msgstr "Le déplacement était pour « %s », qui n'est plus ouvert ; rien n'a été changé."
+
+msgid "The change was for “%s”, which is no longer open; nothing was changed."
+msgstr "La modification était pour « %s », qui n'est plus ouvert ; rien n'a été changé."
+
+msgid "The design was for the model open before this one; nothing was changed."
+msgstr "La conception était pour le modèle ouvert avant celui-ci ; rien n'a été changé."
+
+msgid "The replacement was for the model open before this one; nothing was changed."
+msgstr "Le remplacement était pour le modèle ouvert avant celui-ci ; rien n'a été changé."
+
+msgid "The swap was for the model open before this one; nothing was changed."
+msgstr "L'échange était pour le modèle ouvert avant celui-ci ; rien n'a été changé."
+
+msgid "The move was for the model open before this one; nothing was changed."
+msgstr "Le déplacement était pour le modèle ouvert avant celui-ci ; rien n'a été changé."
+
+msgid "The change was for the model open before this one; nothing was changed."
+msgstr "La modification était pour le modèle ouvert avant celui-ci ; rien n'a été changé."
 
 # questions (2026-12-06): one name question, the app's own dialogs and toasts
 msgid "Opened %s · %s bricks"

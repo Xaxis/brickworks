@@ -239,7 +239,7 @@ func _steps() -> void:
 	var models: ModelStore = _main.get("_store")
 	_main.call("clear_model")
 	await _frames(10)
-	var opened: Dictionary = await models.open_text_fetched(
+	var opened: Dictionary = await models.open_text_fetched(Builder.carry(),
 		FileAccess.get_file_as_string("res://vendor/omr/files/7140-1.mpd"), "7140-1 X-wing Fighter")
 	(_main.get("_bar") as ModelBar).opened.emit(int(opened["placed"]))
 	await _frames(20)

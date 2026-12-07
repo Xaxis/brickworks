@@ -664,8 +664,9 @@ const CHANGED_WORDS := "the model changed while the swaps were worked out: nothi
 ## given. A model changed in between is left as it is and said ([constant
 ## CHANGED_WORDS]).
 func swap(lots: Array, finder: FindReplace) -> Dictionary:
-	# Whose its step is, carried past the paced work (Builder.acting).
-	var by: String = Builder.acting
+	# Whose its step is and the model it is for, carried past the paced work
+	# (Builder.carry): in another model opened meanwhile nothing is swapped.
+	var by: Builder.Intent = Builder.carry()
 	var builder: Builder = finder.builder
 	var put_back: int = finder.put_back_held()
 	var swapped: int = 0
@@ -714,7 +715,11 @@ func swap(lots: Array, finder: FindReplace) -> Dictionary:
 		_end()
 		stayed.append(CHANGED_WORDS)
 		return out
-	var done: Array = Builder.by(by, finder.replace_all.bind(jobs))
+	var replaced: Variant = Builder.by(by, builder.edit.bind("own swap", finder.replace_all.bind(jobs)))
+	if replaced == null:
+		_end()
+		return RareSwap.refused_out()
+	var done: Array = replaced
 	for n: int in done.size():
 		changed += int(done[n]["changed"])
 		if int(done[n]["changed"]) > 0:
@@ -722,7 +727,7 @@ func swap(lots: Array, finder: FindReplace) -> Dictionary:
 		if not str(done[n].get("stayed", "")).is_empty():
 			stayed.append("%s: %s" % [(jobs[n]["lot"] as Lot).name, str(done[n]["stayed"])])
 	var words: String = swapped_words(swapped, changed)
-	if changed > 0 and Builder.whose(builder.last_step()) == by:
+	if changed > 0 and Builder.whose(builder.last_step()) == by.actor:
 		builder.name_newest(words)
 	_look(finder)
 	_end()

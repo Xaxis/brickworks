@@ -128,11 +128,17 @@ func _open_version(n: int) -> void:
 	if n < 0 or n >= _shown.size():
 		return
 	var version: ModelVersions.Version = _shown[n]
+	# The saves listed are those of the model they were listed over
+	# (BwDialog.asked_over): pressed once another is open, nothing opens.
+	var by: Builder.Intent = dialog.asked_over if dialog != null and dialog.asked_over != null \
+		else Builder.carry()
 	close()
+	if not by.admitted():
+		return
 	if not await bar.ask_to_replace("“%s” as saved %s" % [store.title, version.when()]):
 		return
 	# Said in the status bar either way, opened or not.
-	await bar.open_version(version)
+	await Builder.on_wait(by, bar.open_version.bind(version))
 
 
 func _compare_version(n: int) -> void:

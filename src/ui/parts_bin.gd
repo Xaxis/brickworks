@@ -5345,8 +5345,13 @@ func _double_clicked(part_id: String, colour: int) -> void:
 			alive.append(brick_id)
 	if alive.is_empty():
 		return
+	# The parts pressed are the model's open now: fetched in another opened
+	# meanwhile, they are not that one's, and nothing is swapped.
+	var by: Builder.Intent = Builder.carry()
 	if not await _part_here(part_id):
 		verbs.say.call("%s could not be fetched: try again in a moment" % part_id)
+		return
+	if not by.admitted():
 		return
 	# The selection as the double-click found it.
 	var same: bool = builder.selection.size() == alive.size()

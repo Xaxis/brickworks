@@ -86,6 +86,9 @@ var _client: String = ""
 var _cid: int = 0
 var _next_uid: int = 0
 var _generation: int = -1
+## The session, begun with [member _generation] (Builder.carry): another side's
+## change lands as it, on its model (Builder.on), refused in another.
+var _by: Builder.Intent = Builder.Intent.new()
 ## brick id -> uid, and uid -> brick id.
 var _uids: Dictionary = {}
 var _ids: Dictionary = {}
@@ -465,6 +468,7 @@ func _begin_own() -> Dictionary:
 	_client = _new_client()
 	owns = true
 	_generation = world.generation()
+	_by = Builder.carry()
 	# What the lift settles to later would move every part, on every side.
 	store._lift_unsure = false
 	_moved_base = _moved_now()
@@ -604,6 +608,10 @@ func _snapshot_in_parts(token: String, count: int) -> Variant:
 ## restart, and what is on its baseplate is the session's). "" when joined,
 ## or why not.
 func join(address: String, rejoining: bool = false) -> String:
+	# The join's open, carried from here past the server's answer and the
+	# question to the open, whose ticket it then holds for the session's
+	# changes (_by).
+	var by: Builder.Intent = Builder.carry()
 	var token: String = TogetherLink.secret_in(address)
 	if token.is_empty():
 		return "That is not a Build together link."
@@ -642,23 +650,29 @@ func join(address: String, rejoining: bool = false) -> String:
 		return "Not joined: the model here is kept."
 	var text: String = str((snapshot as Dictionary).get("text", ""))
 	if bar != null:
-		var opened: Dictionary = await bar.open_text_with_progress(text, title)
+		var opened: Dictionary = ModelBar.refused_open(await Builder.on_wait(by,
+			bar.open_text_with_progress.bind(text, title)))
 		if not str(opened["error"]).is_empty():
 			return "Could not open the session's model: %s" % opened["error"]
 	else:
-		var opened: Dictionary = await store.open_text_fetched(text, title)
+		var opened: Dictionary = await store.open_text_fetched(by, text, title)
 		if not str(opened["error"]).is_empty():
 			return "Could not open the session's model: %s" % opened["error"]
 	# Parts on their way, and a big model laid over frames, down first.
 	var until: int = Time.get_ticks_msec() + 90000
 	while (store.laying or not store.awaited.is_empty()) and Time.get_ticks_msec() < until:
 		await get_tree().process_frame
+	# The session's model, as the open left it: another opened meanwhile is
+	# never joined to it.
+	if not by.admitted():
+		return "Not joined: %s" % ModelDocument.last_refusal
 	_reset()
 	_client = _new_client()
 	owns = bool(body.get("owner", false))
 	_token = token
 	link = str(body.get("link", ""))
 	_generation = world.generation()
+	_by = by
 	store._lift_unsure = false
 	_lay_snapshot(snapshot as Dictionary)
 	# Sent once what the server had as this side joined is down here.
@@ -983,6 +997,10 @@ static func _place_key(at: Vector3) -> String:
 ## file carries beyond its parts (sub-models, motions, the floor) is the
 ## file's. Then each set exactly as the owner had it, and the lift too.
 func _lay_snapshot(snapshot: Dictionary) -> void:
+	Builder.on(_by, ModelDocument.edit_world.bind(world, "together", _lay_snapshot_now.bind(snapshot)))
+
+
+func _lay_snapshot_now(snapshot: Dictionary) -> void:
 	# A part of the model's that an older app named as one of this side's
 	# opened here under a name of its own (ModelStore.renamed): the session's
 	# name for it is that one here.
@@ -1799,6 +1817,10 @@ func _mine_on_the_way(uid: String) -> bool:
 ## Set [param uid] in the world to [param state] (null: taken off), past the
 ## builder's history: another side's change is not this side's to undo.
 func _put(uid: String, state: Variant) -> void:
+	Builder.on(_by, ModelDocument.edit_world.bind(world, "together", _put_now.bind(uid, state)))
+
+
+func _put_now(uid: String, state: Variant) -> void:
 	# Another's change, past this side's history: a save works the model
 	# out, never writes the file as it was opened (ModelStore._moment).
 	world.outside += 1
@@ -3400,7 +3422,8 @@ func check_edit(edit: Dictionary) -> Dictionary:
 		var mesh: Lbm.PartMesh = builder.library.mesh_for(part_id)
 		if mesh != null and not builder.lattice.kept_met(builder.boxes_for(mesh, at)).is_empty():
 			return {"ok": false, "words": "no room: where a section out goes back to"}
-		var brick_id: int = world.add_brick(part_id, int(edit.get("colour", 4)), at)
+		var brick_id: int = ModelDocument.edit_world(world, "place",
+			world.add_brick.bind(part_id, int(edit.get("colour", 4)), at))
 		if brick_id == 0:
 			return {"ok": false, "words": "no geometry"}
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)

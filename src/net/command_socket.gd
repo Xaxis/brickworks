@@ -405,12 +405,23 @@ func answer_rpc(request: Dictionary, connection: String = "", caller: String = "
 				jobs.running() != null or _in_hand > 0))
 		asked.emit(name)
 		var call := ToolJobs.Entry.new()
+		# The edit door's counts before (ModelDocument): what moved while the
+		# call worked is said after it.
+		var edits_before: Array = ModelDocument.counts()
 		var called: Array = await _call(name, input, call, chat_of(params), who_of(params), connection,
 			caller)
 		if not bool(called[1]):
 			return _result(sent_id, {"isError": true, "content": [
 				{"type": "text", "text": QUEUED_OUT}]})
 		var content: Array = _as_content(called[0])
+		# A change of the call's refused because another model was opened while
+		# it worked, or one made outside the model's edit (a fault of the app's,
+		# ModelDocument.trip_outside): said to the session, unless its answer
+		# said the refusal already.
+		var edits: String = ModelDocument.said_since(edits_before)
+		if not edits.is_empty() and not (str(called[0]).contains(ModelDocument.last_refusal)
+				and ModelDocument.tripped == int(edits_before[0])):
+			content.append({"type": "text", "text": edits})
 		# A run kept to a list of parts (PartsOnly): whatever laid a part off
 		# it, the session hears of it after the call that left it there.
 		var barred: String = PartsOnly.on_model(assistant.world, assistant.scenery,
@@ -899,13 +910,14 @@ func _call(name: String, input: Dictionary, entry: ToolJobs.Entry = null, chat: 
 			# Not queued, so it runs beside another call: whose it is goes in
 			# the call itself, never in a member the other call also sets.
 			var asks: String = asked_of(chat, connection, caller)
-			var said: Variant = await _by(actor, func() -> Variant:
-				return await _run_own(name, input, actor, asks))
+			var call: Builder.Intent = Builder.begin(actor)
+			var said: Variant = await _by(call, func() -> Variant:
+				return await _run_own(name, input, call, asks))
 			assistant.chat = ""
 			assistant.who = CLAUDE
 			_working(before, false)
 			_at_work -= 1
-			var followed: Array = _one_step(name, before, actor, who)
+			var followed: Array = _one_step(name, before, call, who)
 			# Said of the model as the copies that followed it left it, as
 			# _run's answers are: a review lays a piece with edit_model.
 			assistant.chat = chat
@@ -973,18 +985,20 @@ func _run(name: String, input: Dictionary, work: Working.Job, chat: String = "",
 	_working(before, true)
 	assistant.chat = chat
 	assistant.who = who
-	# Whose the call is goes with it, read at its start by what it runs
-	# (Builder.acting there) and carried past its waits: no member says it,
-	# for a call not queued (save, review, clear) to set or clear meanwhile.
+	# Whose the call is and the model it is for go with it (Builder.Intent),
+	# begun here and handed down to every writer under it, past every wait:
+	# no member says it, for a call not queued (save, review, clear) to set or
+	# clear meanwhile, and no writer enters it again by its name.
+	var call: Builder.Intent = Builder.begin(actor)
 	if _the_app_tools().has(name):
 		var tools: AppTools = _the_app_tools()
 		tools.chat = chat
 		tools.connection = connection
-		answer = await _by(actor, func() -> Variant: return await tools.run(name, input, work, actor))
+		answer = await _by(call, func() -> Variant: return await tools.run(name, input, work, call))
 		tools.chat = ""
 		tools.connection = ""
 	else:
-		answer = await _by(actor, func() -> Variant: return await assistant.use_tool(name, input))
+		answer = await _by(call, func() -> Variant: return await assistant.use_tool(name, input, call))
 		# The parts its findings name, pictured (SeeTools, APP_UX5 seeing2).
 		if name == "check_design":
 			answer = await _the_app_tools().findings_pictured(answer, input)
@@ -992,7 +1006,7 @@ func _run(name: String, input: Dictionary, work: Working.Job, chat: String = "",
 	assistant.who = CLAUDE
 	_working(before, false)
 	_at_work -= 1
-	var followed: Array = _one_step(name, before, actor, who)
+	var followed: Array = _one_step(name, before, call, who)
 	# Counted and judged as the copies that followed it left the model; its
 	# sizes as told to the chat that asked.
 	assistant.chat = chat
@@ -1105,9 +1119,13 @@ func _working(before: Dictionary, working: bool) -> void:
 ## A step anyone else kept meanwhile, the person's own above all, stays theirs
 ## and where it was kept: the call's own on each side of it are a step each
 ## side (Builder.fold_since). Returns what followed it ([method _copies_follow]).
-func _one_step(name: String, before: Dictionary, actor: String, who: String = CLAUDE) -> Array:
+## [param call] the call's intent ([method _by]): its actor's steps are the
+## call's, and a call whose model is no longer open keeps no step on the one
+## open now, where every change it tried was refused.
+func _one_step(name: String, before: Dictionary, call: Builder.Intent, who: String = CLAUDE) -> Array:
 	if before.is_empty():
 		return [0, 0]
+	var actor: String = call.actor
 	var mark: Dictionary = before.get("mark", {})
 	var builder: Builder = assistant.builder
 	var kept: Array = before["kept"]
@@ -1147,8 +1165,14 @@ func _one_step(name: String, before: Dictionary, actor: String, who: String = CL
 		var call_mark: Dictionary = mark.duplicate()
 		call_mark["steps"] = [kept, builder.steps_now()[1]]
 		call_mark["words"] = "%s's %s" % [who, name.replace("_", " ")]
-		Builder.by(actor, func() -> bool:
-			return ClaudeStep.record(builder, assistant.world, assistant.scenery, call_mark, own, false))
+		# Another model open in its place: what the call made went with the
+		# model it was for, and nothing since landed here, so its mark is let
+		# go of with no step, and nobody is told again.
+		if not call.holds():
+			ClaudeStep.drop(assistant.world, mark)
+		else:
+			Builder.by(call, func() -> bool:
+				return ClaudeStep.record(builder, assistant.world, assistant.scenery, call_mark, own, false))
 	builder.fold_since(from, "", actor)
 	var now: Array = builder.steps_now()[0]
 	var made: bool = false
@@ -1293,9 +1317,17 @@ static func asked_of(chat: String, connection: String, caller: String) -> String
 	return "%s/%s" % [actor, caller] if actor == NO_SESSION and not caller.is_empty() else actor
 
 
-## [param act] run as [param actor]'s (Builder.by_wait), awaited.
-static func _by(actor: String, act: Callable) -> Variant:
-	return await Builder.by_wait(actor, act)
+## [param act] run as the call [param call] (Builder.by_wait), awaited: begun
+## as the call takes the app (Builder.begin), on the model open then, and
+## handed to every writer under it, which enters it again past any wait.
+## Refused anywhere (another model opened while it worked), its answer is the
+## refusal: nothing of it is on the model open now, whatever its code said.
+static func _by(call: Builder.Intent, act: Callable) -> Variant:
+	var answer: Variant = await Builder.by_wait(call, act)
+	if call.ticket == null or not call.ticket.told:
+		return answer
+	var words: String = ModelDocument.refusal_words(call.ticket, call.ticket.called)
+	return answer if answer is String and (answer as String).contains(words) else "Not done: %s" % words
 
 
 ## Wait until no other tool is running, then take the app.
@@ -1420,7 +1452,9 @@ func _socket_tools() -> Array:
 			"description": ("Write what is on the baseplate to an LDraw "
 				+ ".ldr file in this app's models, where its Open finds it "
 				+ "and other LDraw tools can read it. A name, not a path; "
-				+ "it will not write over a model the person saved."),
+				+ "it writes over a saved model only when the model on the "
+				+ "baseplate was opened from it or saved to it, and never "
+				+ "over a save made elsewhere since."),
 			"input_schema": {
 				"type": "object",
 				"properties": {
@@ -1447,11 +1481,6 @@ func tool_names() -> PackedStringArray:
 	for tool: Variant in _own_tools():
 		names.append(str((tool as Dictionary).get("name", "")))
 	return names
-
-
-## What this session saved, so it may save again over its own and never
-## over the person's.
-var _saved_here: Dictionary = {}
 
 
 ## [param file] as a model's name is said whatever its letters' case and
@@ -1483,18 +1512,19 @@ static func _model_file(asked: String) -> String:
 ## The window's other commands (AppTools) are not these: they wait their
 ## turn as the assistant's tools do (_call), since a render, a hose and a
 ## pose all draw or change the one model. A String, or the blocks of an
-## answer with a picture in it. [param by] whose the call is ([method
-## actor_of]), else whoever is [member Builder.acting] as it begins: handed
-## to what keeps its steps once it has waited. [param asks] the session a
+## answer with a picture in it. [param by] the call ([method _by]), else the
+## intent acting as it begins (Builder.carry): handed to every writer under
+## it, which enters it again once it has waited. [param asks] the session a
 ## look this save asks for waits on ([method asked_of]), else [param by]'s.
-func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String = "") -> Variant:
-	var actor: String = Builder.acting if by == null else str(by)
+func _run_own(tool: String, input: Dictionary, by: Builder.Intent = null, asks: String = "") -> Variant:
+	by = Builder.carry(by)
+	var actor: String = by.actor
 	var asker: String = asks if not asks.is_empty() else actor
 	if tool == "review_model" and assistant != null:
 		if bool(input.get("surface", false)):
-			return await assistant.surface_review(actor)
+			return await assistant.surface_review(by)
 		return await assistant.review(str(input.get("assembly", "")),
-			str(input.get("feature", "")), bool(input.get("creative", false)), actor)
+			str(input.get("feature", "")), bool(input.get("creative", false)), by)
 	# A bench's save waits on what its judge is told, as it did: BrickBench
 	# reads the file at once and scores it (Assistant.BRICKBENCH_FLAG), and
 	# realset saves each held-out session's model at its end and scores that
@@ -1502,7 +1532,7 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 	# asked after its file is written only speaks (below): parts come off
 	# only here, before a bench's file is written.
 	if tool == "save_model" and assistant != null and bench_run():
-		var held: Variant = await assistant.save_gate(true, actor)
+		var held: Variant = await assistant.save_gate(true, by)
 		if not (held is String and (held as String).is_empty()):
 			return held
 	if app == null:
@@ -1543,13 +1573,24 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 			# "tower d.ldr" (tfrev R3). A file of the person's is never this,
 			# nor is a model not yet named ("untitled.ldr" names no model).
 			var own_store: ModelStore = DocumentManager.active_doc(app).store
-			var own: String = ModelStore.saved_path(own_store.title) \
-				if own_store != null and own_store.title != ModelStore.UNTITLED else ""
+			# The model's own file (ModelStore.binding), whatever its name: the
+			# one file a save of the model writes over (docmodel.md, step 2), and
+			# only while it holds what this window knew (WriteGate). Else the
+			# file its name is (ModelStore.save_target) while it has none.
+			var own: String = own_store.own_file() if own_store != null else ""
+			if own.is_empty():
+				own = own_store.save_target(own_store.title) \
+					if own_store != null and own_store.title != ModelStore.UNTITLED else ""
+			# What the model knows of a file: its own, or one it wrote apart
+			# (ModelStore.knows_file), each by the bytes written there, kept and
+			# put back with the model. A table of the session's own, by the
+			# document's id, was lost at a Clear and its undo.
+			var knows: bool = own_store != null and own_store.knows_file(own)
 			if not own.is_empty() and own != path and _loose(own.get_file()) == _loose(file) \
-					and (not FileAccess.file_exists(own) or _saved_here.has(own)):
+					and (not FileAccess.file_exists(own) or knows):
 				path = own
 				file = own.get_file()
-			if FileAccess.file_exists(path) and not _saved_here.has(path):
+			if FileAccess.file_exists(path) and not (own_store != null and own_store.knows_file(path)):
 				return ("There is already a model called %s, which this "
 					+ "session did not write. Choose another name.") % file
 			# Its named assemblies go into the file as sub-models, as this
@@ -1558,8 +1599,8 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 			# takes it as one.
 			var left: String = assistant._tag_assemblies() if assistant != null else ""
 			if not app.save_model(path):
-				return "Could not write %s." % file
-			_saved_here[path] = true
+				var why: String = own_store.refused if own_store != null else ""
+				return "Could not write %s.%s" % [file, (" " + why) if not why.is_empty() else ""]
 			var written: String = "Written to %s, with the app's models (%s)." % [file,
 				ProjectSettings.globalize_path(path)]
 			if not left.is_empty():
@@ -1580,7 +1621,7 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 				var unsettled: String = _unsettled_said(assistant)
 				var held: Variant = ""
 				if unsettled.is_empty():
-					held = await assistant.save_gate(false, actor)
+					held = await assistant.save_gate(false, by)
 				if not unsettled.is_empty() or not (held is String and (held as String).is_empty()):
 					assistant.progress.emit("saved %s; not finished yet" % file)
 					return Assistant._joined(written + " The model as it stood is kept; saving "
@@ -1597,7 +1638,7 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 			if assistant != null:
 				more = await assistant.fresh_eyes().after_save(asker)
 			if assistant != null and str(more).is_empty():
-				more = await assistant.fresh_eyes().reviewed(actor, asker)
+				more = await assistant.fresh_eyes().reviewed(by, asker)
 			# The designer's last save as the chain counts it (every step
 			# handed), or a bench's own save after its session ("finish"):
 			# the app finishes the design's plain faces itself, in this call's
@@ -1607,7 +1648,7 @@ func _run_own(tool: String, input: Dictionary, by: Variant = null, asks: String 
 			if assistant != null and (bool(input.get("finish", false)) or assistant.design_done()):
 				var reminded: String = assistant.surface_pass().reminder()
 				var finish: FacesFinish = assistant.faces_finish()
-				await finish.run(actor)
+				await finish.run(by)
 				var line: String = finish.said()
 				if not line.is_empty():
 					if not app.save_model(path):

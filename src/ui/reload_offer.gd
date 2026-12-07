@@ -37,9 +37,17 @@ var _waiting: bool = false
 ## unread at a restore (ModelStore.known_unread), that it changed since this
 ## tab or window last saw it: nobody is known to have saved it elsewhere, and
 ## a kill in the middle of this window's own Save leaves it so too.
+##
+## The offer carries the document it is about (docmodel.md, step 2): its id,
+## its own file and the bytes found there now. Keep mine and Reload act on
+## that file only while the model is still that document bound to it, never
+## on a file the name names (saverev F1: the name's file was another model's).
 func offer(name: String) -> void:
 	_name = name
-	_path = ModelStore.saved_path(name)
+	_doc = store.doc_id if store != null else ""
+	_path = store.own_file() if store != null and not store.own_file().is_empty() \
+		else (store.save_target(name) if store != null else ModelStore.saved_path(name))
+	_seen = FileBinding.sha_now(_path)
 	_unread = store != null and store.known_unread()
 	if _unread:
 		_words = (tr("“%s” changed since this tab last saw it. Reload it to work on that one, or keep yours — saving then replaces it.")
@@ -59,12 +67,17 @@ func offer(name: String) -> void:
 
 ## Whether the offer showing is of a file bound unread ([method offer]).
 var _unread: bool = false
-## The file the offer was raised for, as the name named it then: Reload and
-## Keep mine act on it, never on a file the model's name names by the time
-## they are pressed. Rebuilt from the name, Save as "Other" while the offer
-## showed, then Keep mine, bound "Other" to the old name's file, and the
-## record kept that binding past a restart (rfrev3 L2).
+## The file the offer was raised for, the model's own then: Reload and Keep
+## mine act on it, never on a file the model's name names by the time they are
+## pressed. Rebuilt from the name, Save as "Other" while the offer showed, then
+## Keep mine, bound "Other" to the old name's file, and the record kept that
+## binding past a restart (rfrev3 L2).
 var _path: String = ""
+## The document it was raised for (ModelDocument.id), and the SHA-256 of what
+## the file held then: what Keep mine keeps the model over, and nothing saved
+## there since.
+var _doc: String = ""
+var _seen: String = ""
 
 
 ## The question, once no other is up (one surface at a time); its answer
@@ -101,8 +114,16 @@ func words() -> String:
 	return _words
 
 
+## Whether the model is still the document the offer was raised for, bound to
+## the file it was about.
+func _still_about() -> bool:
+	return store != null and store.doc_id == _doc and store.is_own_file(_path)
+
+
 func reload() -> void:
 	_let_go()
+	if store != null and store.doc_id != _doc:
+		return
 	reopen.call(_path)
 	say.call(tr("reloaded “%s” as it is saved") % _name if _unread
 		else "reloaded “%s” as it was saved in %s" % [_name, TabSession.elsewhere()])
@@ -112,9 +133,9 @@ func reload() -> void:
 ## is dismissed at any Save (Main), so this is only a guard.
 func keep() -> void:
 	_let_go()
-	if store == null or not store.is_own_file(_path):
+	if not _still_about():
 		return
-	store.keep_mine(_path)
+	store.keep_mine(_path, _seen)
 	say.call(tr("kept yours — Save replaces “%s” as it is saved") % _name if _unread
 		else "kept yours — Save replaces “%s” as saved in %s" % [_name, TabSession.elsewhere()])
 

@@ -589,8 +589,10 @@ func _none_why(lot: Lot) -> String:
 ## parts are the parts list's own, taken again before each swap: a swap
 ## inside a sub-model lays its copies again.
 func swap(rare: Array, finder: FindReplace) -> Dictionary:
-	# Whose its step is, carried past the waits for shapes (Builder.acting).
-	var by: String = Builder.acting
+	# Whose its step is and the model its lots were found in, carried past
+	# the waits for shapes (Builder.carry): in another model opened while a
+	# shape is fetched, nothing more is swapped.
+	var by: Builder.Intent = Builder.carry()
 	var builder: Builder = finder.builder
 	# A part in hand, back where it was first: it is then found and swapped
 	# with the rest of its lot, where a step laid over its lift lost it.
@@ -618,18 +620,31 @@ func swap(rare: Array, finder: FindReplace) -> Dictionary:
 			var other: String = Mirror.counterpart(library, lot.into_part)
 			if not other.is_empty():
 				await finder.shape(other)
-		var done: Dictionary = Builder.by(by, finder.replace.bind(found, into))
+		var replaced: Variant = Builder.by(by, builder.edit.bind("rare swap", finder.replace.bind(found, into)))
+		if replaced == null:
+			# What it swapped so far went with the model it was asked in; the
+			# history is the other's now, so none of it is folded.
+			return refused_out()
+		var done: Dictionary = replaced
 		changed += int(done["changed"])
 		if int(done["changed"]) > 0:
 			lots += 1
 		if not str(done.get("stayed", "")).is_empty():
 			stayed.append("%s: %s" % [lot.name, str(done["stayed"])])
 	var words: String = swapped_words(lots, changed)
-	builder.fold_since(depth, words, by)
+	builder.fold_since(depth, words, by.actor)
 	if builder.history_depth() == depth + 1:
 		builder.name_newest(words)
 	return {"lots": lots, "changed": changed, "stayed": stayed, "words": words,
 		"put_back": maxi(put_back, 0)}
+
+
+## What [method swap] gives back when the model its lots were asked in was
+## no longer open (refused by Builder.by): nothing changed, "refused" true,
+## and the refusal's words, which the person was told over the model already.
+static func refused_out() -> Dictionary:
+	return {"lots": 0, "changed": 0, "stayed": PackedStringArray([ModelDocument.last_refusal]),
+		"words": "", "put_back": 0, "refused": true}
 
 
 ## "swapped 3 rare lots for common ones, 9 parts": the undo step's words.

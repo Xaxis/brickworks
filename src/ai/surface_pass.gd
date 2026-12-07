@@ -363,10 +363,11 @@ func for_touches() -> String:
 ## Find, lay and hand over: the findings in words and one picture of the
 ## proposal standing on the model, marked. An Array of content blocks, or a
 ## String where there is no picture or nothing was found. Awaited. [param by]
-## whose the pass is (Builder.BY), else whoever is [member Builder.acting] as
-## it is asked: what its pieces keep frames later is theirs.
-func hand(by: Variant = null) -> Variant:
-	var actor: String = Builder.acting if by == null else str(by)
+## the run or call the pass is made in (Builder.Intent), else the intent
+## acting as it is asked (Builder.carry): what its pieces change frames later
+## lands as it, on its model alone.
+func hand(by: Builder.Intent = null) -> Variant:
+	by = Builder.carry(by)
 	ran = true
 	since_said = false
 	if assistant._bricks_inside({}).is_empty():
@@ -383,7 +384,7 @@ func hand(by: Variant = null) -> Variant:
 			offers.append(one)
 		else:
 			to_lay.append(one)
-	var laid: Array[Finding] = await _lay_all(to_lay, Time.get_ticks_msec() + LAYING_MS, actor)
+	var laid: Array[Finding] = await _lay_all(to_lay, Time.get_ticks_msec() + LAYING_MS, by)
 	for one: Finding in laid:
 		_numbered += 1
 		one.key = "S%d" % _numbered
@@ -479,9 +480,9 @@ func _picture(shown: Array[Finding]) -> Dictionary:
 
 
 ## settle_surface: what the design says of one finding, a few, or all, as
-## [param by]'s (Builder.BY), else whoever is [member Builder.acting].
-func settle(args: Dictionary, by: Variant = null) -> String:
-	var actor: String = Builder.acting if by == null else str(by)
+## [param by] (Builder.Intent), else the intent acting as it is asked.
+func settle(args: Dictionary, by: Builder.Intent = null) -> String:
+	by = Builder.carry(by)
 	var asked: String = str(args.get("finding", "")).strip_edges()
 	var verdict: String = str(args.get("verdict", "")).strip_edges().to_lower()
 	var reason: String = str(args.get("reason", "")).strip_edges()
@@ -502,7 +503,7 @@ func settle(args: Dictionary, by: Variant = null) -> String:
 			+ "or what the studs are for.")
 	var said := PackedStringArray()
 	for one: Finding in which:
-		said.append(await _settle_one(one, verdict, reason, args, actor))
+		said.append(await _settle_one(one, verdict, reason, args, by))
 	var left: Array[Finding] = open()
 	if left.is_empty():
 		said.append("Every finding is settled: %s." % record())
@@ -533,7 +534,7 @@ func _named(asked: String, verdict: String) -> Array[Finding]:
 
 
 func _settle_one(one: Finding, verdict: String, reason: String, args: Dictionary,
-		by: String) -> String:
+		by: Builder.Intent) -> String:
 	match verdict:
 		"flat":
 			return await _flat(one, by)
@@ -599,7 +600,7 @@ func close() -> void:
 ## top wanted flat: "crisp flat-topped box; I tile its roof flat instead",
 ## "flat terraces ... I'll tile them flat", "square-edged boxes". The studs
 ## stayed: rejecting took the tiles off with the curves.
-func _flat(one: Finding, by: String) -> String:
+func _flat(one: Finding, by: Builder.Intent) -> String:
 	if one.kind != "edge":
 		return "%s: \"flat\" is for an edge; accept, reject or keep it." % one.key
 	if not one.ids.is_empty() and not await _take_off(one, by):
@@ -3675,7 +3676,7 @@ var _why_not: String = ""
 ## a minute: laid one finding at a time, a review of the starfighter took six,
 ## past the three minutes a session's call may take. One at a time only when
 ## the edit as a whole is refused, so one bad finding costs only itself.
-func _lay_all(these: Array[Finding], until: int, by: String) -> Array[Finding]:
+func _lay_all(these: Array[Finding], until: int, by: Builder.Intent) -> Array[Finding]:
 	var ready: Array[Finding] = []
 	_read = OpenPoints.read(assistant)
 	var points: Array = _points()
@@ -3740,7 +3741,7 @@ func _keep_pieces(taking_off: bool) -> void:
 
 
 ## Lay one finding (ground offered, tiled when asked), checked open first.
-func _lay(one: Finding, by: String) -> bool:
+func _lay(one: Finding, by: Builder.Intent) -> bool:
 	_read = OpenPoints.read(assistant)
 	_why_not = _not_ready(one, {}, _points())
 	if not _why_not.is_empty():
@@ -3835,7 +3836,7 @@ static func _signature(part: String, section: String, x: float, y: float, z: flo
 
 
 ## Take a finding's pieces off and put back what they replaced.
-func _take_off(one: Finding, by: String) -> bool:
+func _take_off(one: Finding, by: Builder.Intent) -> bool:
 	var standing: Array[int] = []
 	for id: int in one.ids:
 		if assistant.world.get_brick(id) != null:
@@ -3853,8 +3854,9 @@ func _take_off(one: Finding, by: String) -> bool:
 
 
 ## One edit through edit_model: what it added, by id; none when refused (why,
-## in _why_not). [param removing_only] takes an edit that adds nothing.
-func _edit(add: Array, remove: Array[int], removing_only: bool, by: String) -> Array[int]:
+## in _why_not). [param removing_only] takes an edit that adds nothing. As
+## [param by], the run or call the pass is made in.
+func _edit(add: Array, remove: Array[int], removing_only: bool, by: Builder.Intent) -> Array[int]:
 	var input: Dictionary = {}
 	if not add.is_empty():
 		input["add"] = add
@@ -3865,7 +3867,7 @@ func _edit(add: Array, remove: Array[int], removing_only: bool, by: String) -> A
 		return out
 	# The parts this edit itself lays, never one laid by someone else while
 	# it went down (FeaturePass.lay).
-	var own: BrickWorld.Ledger = assistant.world.open_ledger(by, assistant.scenery)
+	var own: BrickWorld.Ledger = assistant.world.open_ledger(by.actor, assistant.scenery)
 	assistant._laying_whole = true
 	assistant._quiet_edit = true
 	var answer: Variant = await assistant._run_tool({"name": "edit_model", "input": input}, by)

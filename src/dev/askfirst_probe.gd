@@ -277,7 +277,7 @@ func _no_job() -> void:
 	var text: String = _text("asked", "Somebody Else", _rows(fetched, 3), true)
 	var done: Array = [false, {}]
 	var go: Callable = func() -> void:
-		done[1] = await _store.open_text_fetched(text, "asked")
+		done[1] = await _store.open_text_fetched(Builder.carry(),text, "asked")
 		done[0] = true
 	go.call()
 	# Back here at the open's first wait: its carried part's LDraw file.
@@ -306,7 +306,7 @@ func _lost() -> void:
 	_withhold("3008", "b", false)
 	_withhold("3007", "b", false, true)
 	var text: String = _text("lost", "Brickworks", _rows(["3009", "3010", "3008", "3007"], 2), true)
-	var result: Dictionary = await _store.open_text_fetched(text, "lost")
+	var result: Dictionary = await _store.open_text_fetched(Builder.carry(),text, "lost")
 	var lost: Dictionary = result.get("lost", {})
 	var words: String = ModelBar.left_out_words(result)
 	_check("heard before the lay: asked for once (%d), held (%d of the awaited), named in the answer %s and its words%s"
@@ -347,7 +347,7 @@ func _paced() -> void:
 	var job := Working.Job.new()
 	var done: Array = [false, {}]
 	var go: Callable = func() -> void:
-		done[1] = await _store.open_text_fetched(text, "big", null, job)
+		done[1] = await _store.open_text_fetched(Builder.carry(),text, "big", null, job)
 		done[0] = true
 	go.call()
 	var coming: Array = fetched.filter(func(id: String) -> bool: return _library.is_on_its_way(id))
@@ -382,7 +382,7 @@ func _saved_mid_fetch() -> void:
 		_withhold(id, "d", true, true)
 	var parts: Array = _rows(slow, 2) + _rows(["3005"], 4, 400)
 	var text: String = _text("mid", "Brickworks", parts, false)
-	await _store.open_text_fetched(text, "mid")
+	await _store.open_text_fetched(Builder.carry(),text, "mid")
 	var path: String = _dir.path_join("mid.ldr")
 	var waiting: int = _store.awaited.size()
 	_store.save_file(path, "mid")

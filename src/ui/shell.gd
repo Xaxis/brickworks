@@ -2363,9 +2363,12 @@ func _warm_recent(seconds: float) -> void:
 func _open_recent(_menu_of: PopupMenu, id: int) -> void:
 	if id < 0 or id >= _recent.size():
 		return
+	# The person's open, of the model open as they chose it (ModelBar._on_pick).
+	var by: Builder.Intent = Builder.carry()
 	if not await bar.ask_to_replace("“%s”" % _recent[id].name):
 		return
-	var placed: int = await bar.open_with_progress(_recent[id].path)
+	var opened: Variant = await Builder.on_wait(by, bar.open_with_progress.bind(_recent[id].path))
+	var placed: int = opened if opened is int else -1
 	if placed >= 0:
 		bar.opened.emit(placed)
 		bar.offer_moved(not _recent[id].example, _recent[id].path)
@@ -3297,6 +3300,14 @@ func edit_steps(op: String) -> void:
 ## cannot keep every step's look ([method _plan_again]), and says nothing
 ## here.
 func change_steps(op: String, ids: Array, at: Instructions.Step, ask: bool = false) -> String:
+	# One edit of the model (ModelDocument.edit), its steps' door as the
+	# builder's verbs are its parts': the keys, the timeline, the menu and a
+	# session's edit_steps alike.
+	var said: Variant = ModelDocument.edit_world(world, "steps", _change_steps_now.bind(op, ids, at, ask))
+	return str(said) if said != null else ModelDocument.last_refusal
+
+
+func _change_steps_now(op: String, ids: Array, at: Instructions.Step, ask: bool) -> String:
 	if read_only:
 		return "this model is open to look at, not to change"
 	var waits: String = _steps_wait()
@@ -3696,6 +3707,13 @@ const HELD_FIELDS: Array[String] = ["turn", "how", "zoom", "size", "page", "part
 ## its own gives it the worked-out ones first, as a step edit does.
 ## Returns what was done, or why nothing was.
 func change_look(op: String, at: Instructions.Step, fields: Dictionary = {}) -> String:
+	# One edit of the model (ModelDocument.edit): the first look on a model
+	# with no steps of its own gives it its steps.
+	var said: Variant = ModelDocument.edit_world(world, "steps", _change_look_now.bind(op, at, fields))
+	return str(said) if said != null else ModelDocument.last_refusal
+
+
+func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> String:
 	if read_only:
 		return "this model is open to look at, not to change"
 	var waits: String = _steps_wait()

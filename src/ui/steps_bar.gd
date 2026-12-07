@@ -2906,6 +2906,8 @@ func ask_step_name(at: Instructions.Step = null) -> void:
 	if _naming_question != null:
 		return
 	_naming_step = at
+	# Answered after another model was opened, its step is not that model's:
+	# the question dismisses the answer (BwDialog.asked_over).
 	var asking := NameQuestion.new()
 	asking.label = "The step's name"
 	# An empty name is an answer here: it takes the name off.

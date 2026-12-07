@@ -453,6 +453,12 @@ picture the assistant is shown.
   the quit; and a third run closes the window 3 s into Brickify's run on the
   bunny at 64 studs: gone within 8 s (`--only=brickify` runs that one).
   Pass: exit 0 and `quit: quits cleanly and keeps the last edit`.
+  `noted-close` and `noted-menu` quit the same two ways with the restore
+  notice said first, so the bell's list holds the app's lambdas as the tree
+  goes (each run checks `NOTICES` > 0): with the list a static's (pre261
+  eeed8e286, live f957fb671) all four aborted, exit 134, in a window; it is
+  kept on the tree now (`TreeKept`), and `tests/test_static_lambdas.py`
+  refuses a static that may keep a lambda (`bench/results/quitcrash-2026-12-07/`).
   On main both runs exit 134 and their autosave still has the 50 parts. The
   windowed close button is pressed for real with WM_DELETE_WINDOW from
   outside, which on a bare Xvfb needs the atom made first (Godot asks for it

@@ -239,10 +239,11 @@ static var asked: int = 0
 static func attend(name: String, doing: String, run: Callable, in_press: bool = false,
 		slow: bool = false, size: int = 0, first_use: bool = false) -> void:
 	# Whose its step is: whoever asked for it, carried to the frame it runs
-	# in when it is said first (Builder.acting). A Delete of 320 the person
+	# in when it is said first (Builder.carry). A Delete of 320 the person
 	# pressed while their Claude looked was the chat's once it waited a frame
-	# (savereview3 F1).
-	var by: String = Builder.acting
+	# (savereview3 F1). And the model it was asked in: another opened in that
+	# frame refuses it, and it never runs.
+	var by: Builder.Intent = Builder.carry()
 	# Inside another command: that one is being timed and said.
 	if _depth > 0:
 		await run.call()
@@ -259,7 +260,10 @@ static func attend(name: String, doing: String, run: Callable, in_press: bool = 
 	# pressed while this one waits on a frame is a command of its own.
 	var going := _Going.new()
 	_depth += 1
-	Builder.by(by, func() -> void: going.go(run))
+	if Builder.by(by, func() -> bool:
+		going.go(run)
+		return true) == null:
+		going.finished = true
 	_depth -= 1
 	# Still going after it returned, and saying nothing: said, until it ends.
 	if not going.finished and said == null:

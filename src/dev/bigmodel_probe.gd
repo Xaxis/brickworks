@@ -605,7 +605,7 @@ func _opened(path: String) -> Dictionary:
 				frames["count"] = int(frames["count"]) + 1
 			process_frame.connect(watch)
 			var job: Working.Job = Working.begin("Opening…")
-			result = await _store.open_text_fetched(text, path.get_file().get_basename(), null, job)
+			result = await _store.open_text_fetched(Builder.carry(),text, path.get_file().get_basename(), null, job)
 			job.end()
 			process_frame.disconnect(watch)
 		else:

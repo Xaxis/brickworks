@@ -824,14 +824,147 @@ Whether what you built is still there tomorrow, and still means the same thing.
   this one has open, this one is told and asked (`ReloadOffer`, a strip over the
   model like the seat offer: **Reload it** or **Keep mine**), never saved over
   in silence. `ModelStore.saved_elsewhere` compares the saved model this one is
-  (`_known_path`: the file it was opened from or saved to, never one it only
-  shares a name with) with what this tab last read or wrote of it (`know`: on
-  open, on every save), by time and then by its brick lines, so a save of
-  the same bricks asks nothing; Main asks once a second
+  (`binding`, a `FileBinding`: the file it was opened from or saved to, never
+  one it only shares a name with) with what this tab last read or wrote of it,
+  by its bytes (`known_sha`, SHA-256; `FileBinding.changed_cheap` skips the
+  read only for a file over 128 KB whose size and time are as known and were
+  last seen a second after its write); Main asks once a second
   (`_watch_other_tabs`). Saving over a file changed elsewhere since is refused
   with the reason in the bar (`refused`, `saved_by_another`), and the offer
   comes up; Keep mine takes the other's save as seen, and saving then replaces
   it, as the person chose.
+- `one gate where a model file is written` (docbind, 2026-12-06, docmodel.md
+  step 2): every write of a person's model file goes through `WriteGate.write`
+  (`src/parts/write_gate.gd`), which hashes the file and compares it with what
+  the writer expects in the frame its bytes are stored, then writes in place:
+  Save, Save as and the paced Save, `save_model` (`ModelStore.save_file`), the
+  unedited fast path (`_kept_now`), `rename_saved`, `put_back`,
+  `keep_unopened_copy`, the account's fetched models (`CloudModels._write`) and
+  the model's file on the computer (`ModelBar.disk`, `_export_text`). Every
+  file a model writes is known by its own `FileBinding` (`expect()`,
+  `write()`), never by a table keyed by the document's id, and a file it knows
+  nothing of is written only where none is (`WriteGate.NONE`), never as
+  `ANY` (docbind2, bindrev F1): the model's own (`binding`), the files a
+  session wrote apart from it (`ModelStore._apart`, `knows_file`; the socket
+  asks the store, no table of its own), and the file on the computer
+  (`ModelBar.disk`, read when the person chose it in the save dialog, then as
+  last written). All three are kept in the model's identity by value
+  (`FileBinding.said`/`of_said`) and put back with it by an undo of a Clear,
+  a refused design's room or an undone open; another model opened finds none
+  of them (gaterev G1). The person's Save writes the binding's file
+  (`ModelStore.save_target`, the one function by which a name becomes a file:
+  Save, Versions, `open_version`, "saved" on the web, the reload look and the
+  socket's model file all ask it), so a model opened from stall.ldr and called
+  "Market Stall" saves into stall.ldr; a name typed in the field since is a
+  Save as. The bound name (`FileBinding.name`) is said only by an open, a Save,
+  a Save as or a rename (`know_renamed(path, name)`): Keep mine, a restore
+  (the journal's and record's `bound_as`) and a session's save of the own
+  file carry it (bindrev F2). The reload offer carries the document's id, its
+  file and the bytes it was raised over (`ReloadOffer._doc`, `_path`, `_seen`;
+  `keep_mine(path, seen)`), names the file's model (`own_name`), and is not
+  raised while the name typed addresses another file. A file a session wrote
+  apart that still holds what it wrote is the model's, not another's, to the
+  person's Save of that name (bindrev2 N1); the copy of work a start could not
+  open is written apart, never bound (`_keep_unopened`, bindrev2 N2).
+- `the journal beside the autosave, never in a model` (docbind3, bindrev2 F1:
+  docbind2 wrote `0 !BRICKWORKS JOURNAL {...}` first in the autosave, and Undo
+  of an open then Save wrote it as line 1 of the person's file): the journal
+  `{title, doc, file, bound_as, known_sha | unread}` lives in
+  `sessions/<tab>/autosave_journal.json` (`ModelStore.JOURNAL_FILE`), one
+  entry per autosave named by its bytes' SHA-256 (`autosave_sha`), the newest
+  4 kept, written in the frame the autosave lands and before it
+  (`_journal_ahead`, from `_moved_over` and `_write_made`), so a kill between
+  the two leaves the older autosave beside a journal that still names it. Each
+  entry and the record written after it name the landing (`landed`,
+  `ModelStore._landed`): an undo back to the model before a Save writes its
+  autosave again byte for byte, and the record of the first landing (the
+  Save's note) is then of an earlier landing. A restore whose record names
+  another autosave, or an earlier landing of the same bytes, binds by the
+  journal (`_bind_restored`, `_bind_journal`; rfrev `undo_after_note`). Every read of the autosave or of a copy
+  set aside for Undo of an open is `ModelStore.read_kept` (`_autosaved`,
+  `_autosave_sum_now`, `_set_aside`'s `_copy_kept`, `reopen`), and every file
+  opened is read through the same `kept_of` (`_file_text`), which takes off
+  the line an older build wrote first (`LEGACY_JOURNAL`) and reads it as that
+  autosave's journal. `tests/test_journal_out_of_models.py` fails the build if
+  any app script holds the line's text but that constant, uses the constant
+  outside `kept_of`, or reads the autosave raw. `src/dev/docbind_probe.gd`
+  journal (sidecar, apart, foreign, legacy with an undone open);
+  `src/dev/bindrev2_probe.gd` journalopen (both rounds), typedmcp, unopened.
+  docbind_probe's other cases (docbind2: apartundo, moment, rename, versions,
+  replace); the reviews' gaterev, saverev, twinrev, reoprev and bindrev probes.
+- `every change to the model through its document's edit` (docedit, documents
+  step 3): the window's world knows its document (`BrickWorld.document`, set
+  by `ModelDocument._init`), and its parts change only inside
+  `ModelDocument.edit(actor, label, work)` (`BrickWorld.editing`;
+  `ModelDocument.edit_world(world, ...)` for code holding only a world, which
+  just runs the work on a world that is no document's: a stage, a copy). The
+  Builder's verbs each run in one (`Builder.edit`; nested ones cost one check,
+  `_in_edit`), and so does every direct writer: the open and parts that arrive
+  after it, New, Clear, the turn, the lift, the floor, poses, hidden colours,
+  sections, grabs, hinges, mosaics, Brickify, the designer's sketch and edits,
+  Build together. Step edits too: `Shell.change_steps` and `change_look` are
+  one edit each (the keys, the timeline, the menu, MCP edit_steps), and a
+  step changed through `AuthorSteps._put` with no edit open trips the wire;
+  `BrickWorld.steps_revision` moves the document's revision with the parts'.
+  Every edit is made by the intent acting (docedit3, `Builder.intent`, a
+  `Builder.Intent` {actor, ticket}): a person's press, a session's call
+  (begun in `CommandSocket._by` as it takes the app), a design run (`_run`),
+  Brickify, a swap, a fetch. Its `ModelDocument.Ticket` (id, world
+  generation, the model's name, where it began) is taken as it begins
+  (`Builder.carry`, before its first wait), and `edit` reads it there: an
+  intent whose model another has since opened over, New-ed, Cleared or
+  restored is refused, while an edit of its own moves its ticket on
+  (`Ticket.follow`), so its own open, clear or room (Brickify over the
+  untouched car, `Main._make_room`) never stales it. Code that waits carries
+  the intent and enters it again after the wait (`Builder.by` with its actor
+  and naming, `Builder.on` for its model alone, `by_wait`/`on_wait`), and an
+  intent entered again whose model has gone refuses at once: its act never
+  runs, null is returned, nothing lands in either model, and the person is
+  told once an intent over the model (`ModelDocument.refused` ->
+  `ModelBar.say_over`: "The design was for “Castle”, which is no longer
+  open; nothing was changed."). Only an intent enters (docedit4, editrev3
+  F1): `by`, `by_wait`, `on` and `on_wait` take a typed `Builder.Intent`, and
+  a name begins one only where work begins (`Builder.begin`: a session's
+  call in `CommandSocket._run`, which hands it to `Assistant.use_tool`,
+  `AppTools.run` and `_run_own`; the panel's run in `Assistant._start` as
+  Send is pressed, `_run`). The Assistant's tool layer carries it whole
+  (`_run_tool`, `_tool_answer`, edit_model, place_technique, add_rooms,
+  restyle_model, edit_selection, settle_feature, settle_surface, the review's
+  feature and surface passes, `FigureTool.add`, `FacesFinish.run`), so a
+  session's edit_model that waited on its check is refused in a model opened
+  meanwhile ("Not applied: The change was for “A”, which is no longer open;
+  nothing was changed.") and the call keeps no step there
+  (`CommandSocket._one_step`). A refused session's call answers with the
+  refusal (`CommandSocket._by`). Refusals are counted (`refused_stale`),
+  never a trip. `tests/test_after_await.py` fails on a model write after a
+  wait outside an intent's entry (its REVIEWED list says why each left at
+  the root is safe), and on an entry that takes anything but an Intent. The
+  tripwire: a mutator (add,
+  remove, move, paint, turn, clear, a move out of hand, a step) with no edit
+  open says `EDIT TRIPWIRE: ...` with its call site, the code that handed its
+  work to `Builder.by`, `by_wait` or `laid_as` (push_error in a debug build;
+  `tools/probe.sh` fails the run) and is counted (`ModelDocument.tripped`); a
+  release build warns of the first five and counts the rest, the change made
+  all the same. A probe's own change to the model is excused (`probe_writes`,
+  a frame of `res://src/dev/` its caller). The counts are read in the counts
+  line with `--stats` (`ModelDocument.counts_said`) and told to a session
+  over MCP after the call they moved in (`said_since`, CommandSocket). The
+  open lays a slice of parts per edit (`ModelStore._lay_some`).
+  `src/dev/docedit_probe.gd` (door; outside: 6 planted mutators; stale: a
+  refused intent, told once, counted, and its own clear leaving it holding;
+  await: refused through a real open;
+  passing: Builder.by/by_wait/laid_as name the probe; steps),
+  `src/dev/docedit_bytes_probe.gd` (place, move, paint, delete, undo, paste, a
+  session's edit_model, a design's edit: each save's SHA-256, compared with the
+  tree before it), `src/dev/editrev_probe.gd` EDITREV_CASES=await (a writer
+  started on A, B opened while it waits: B exactly as opened),
+  `src/dev/editrev2_probe.gd` EDITREV2_CASES=steps,undo,move,submit (MCP
+  edit_steps, undo, move_part and submit_design with B opened as each waits),
+  `src/dev/editrev3_probe.gd` EDITREV3_CASES=tools2,tools3,restore,panel (MCP
+  edit_model, place_technique and the panel's own run with B opened, the
+  model cleared, New or restored once the call is at work on A: B as opened,
+  both files untouched),
+  `simplestart3` (MCP brickify over the untouched car lays its parts).
 - `Save writes only into its own file` (viewfix, 2026-11-24, viewreview F1):
   Save writes unasked only into the saved model the working model is: the one
   it was opened from or last saved to (`ModelStore._known_path`,

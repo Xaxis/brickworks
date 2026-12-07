@@ -790,6 +790,11 @@ static func made_in(library: PartLibrary, part_id: String, code: int) -> float:
 ## have their parts put back as they were, kept "copies_differ".
 static func apply(made: Plan, world: BrickWorld, builder: Builder,
 		assemblies: Assemblies = null) -> int:
+	return ModelDocument.edit_world(world, "hidden colours", func() -> int:
+		return _apply_now(made, world, builder, assemblies))
+
+
+static func _apply_now(made: Plan, world: BrickWorld, builder: Builder, assemblies: Assemblies) -> int:
 	var steps: Array = []
 	for brick_id: int in made.changes:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)

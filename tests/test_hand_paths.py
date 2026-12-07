@@ -53,7 +53,9 @@ ALLOWED = {
 DOORS = {
     "world.take_in_hand(": {"_take_into_hand"},
     "lattice.take_in_hand(": {"_take_into_hand"},
-    "world.put_from_hand(": {"_put_hand_back", "_put_hand_down"},
+    # Each puts the hand down in an edit of its document (docedit): its body
+    # is the _now of the same name (Builder.edit).
+    "world.put_from_hand(": {"_put_hand_back", "_put_hand_down", "_put_hand_back_now", "_put_hand_down_now"},
 }
 
 LIFTS = ("lift_hovered", "lift_brick", "lift_selection", "_lift_figure")

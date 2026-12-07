@@ -105,7 +105,7 @@ func _run() -> void:
 	_builder.held_color = 4
 	_builder.update_preview(Vector3(-200.0, 400.0, -200.0), Vector3.DOWN)
 	var own: int = _builder.place()
-	Builder.by("probe-made-with-call", func() -> void:
+	Builder.by(Builder.begin("probe-made-with-call"), func() -> void:
 		_world.recolor_brick(own, 2)
 		_world.move_brick(own, _world.get_brick(own).transform.translated(Vector3(40.0, 0.0, 0.0))))
 	_ok(_store.made_with == "hand" and _world.get_brick(own).maker == "",
@@ -175,7 +175,7 @@ func _run() -> void:
 	# person's, Builder.acting "", and so is their Replace): their parts are
 	# theirs, never Claude's, while it is open (ukrev2 F3).
 	var persons: Dictionary = ClaudeStep.mark(_builder, _world, assistant.scenery, "", "")
-	Builder.by("", func() -> int:
+	Builder.by(Builder.begin(""), func() -> int:
 		return _world.add_brick("3001", 4, Transform3D(Basis(), Vector3(200, 0, 0))))
 	_ok(_store.made_with == "hand" and _laid_by("assistant") == 0,
 		"the person's part laid while their own ledger is open: still hand-built (%s)" % _store.made_with)
@@ -184,12 +184,12 @@ func _run() -> void:
 	# save or Share meanwhile is honest.
 	var run_by: String = "probe-made-with-run"
 	var mark: Dictionary = ClaudeStep.mark(_builder, _world, assistant.scenery, "", run_by)
-	Builder.by(run_by, func() -> int:
+	Builder.by(Builder.begin(run_by), func() -> int:
 		return _world.add_brick("3001", 4, Transform3D(Basis(), Vector3(0, 0, 0))))
 	_ok(_store.made_with == "assistant" and _store.saved_text().contains(ModelStore.MADE_META
 		+ "assistant"), "a design at work, its part in no step yet: made with the assistant at once, its "
 		+ "file says so (%s)" % _store.made_with)
-	var kept: bool = Builder.by(run_by, func() -> bool:
+	var kept: bool = Builder.by(Builder.begin(run_by), func() -> bool:
 		return ClaudeStep.record(_builder, _world, assistant.scenery, mark))
 	_ok(kept and _store.made_with == "assistant", "kept as its step: made with the assistant (%s, kept %s)"
 		% [_store.made_with, kept])

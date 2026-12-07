@@ -443,8 +443,9 @@ func _deleted(input: Dictionary, name: String) -> String:
 
 
 func _placed(input: Dictionary, name: String) -> String:
-	# Whose its step is, carried past the wait for shapes (Builder.acting).
-	var by: String = Builder.acting
+	# Whose its step is and the model it is put in, carried past the wait for
+	# shapes (Builder.carry): in another opened meanwhile it goes into neither.
+	var by: Builder.Intent = Builder.carry()
 	var one: Dictionary = _palette_named(name)
 	if one.is_empty():
 		return _none_called(name)
@@ -519,7 +520,11 @@ func _placed(input: Dictionary, name: String) -> String:
 			"step": int(builder.place_step.call(path)) if builder.place_step.is_valid() else -1})
 	# Laid as whoever's the step is: after the wait for shapes Builder.acting is
 	# the person's again, and a session's sub-assembly stood as theirs (ukrev3 B).
-	var steps: Array = Builder.by(by, builder.swap_bricks.bind(PackedInt64Array(), adds))
+	var laid: Variant = Builder.by(by, builder.swap_bricks.bind(PackedInt64Array(), adds))
+	if laid == null:
+		# Refused: another model was opened while the shapes came.
+		return "Not put down: %s" % ModelDocument.last_refusal
+	var steps: Array = laid
 	for step: Dictionary in steps:
 		changed.append(int(step["brick"]))
 	Builder.by(by, builder.record.bind(steps, "pasted %s" % Counted.of(changed.size(), "part")))

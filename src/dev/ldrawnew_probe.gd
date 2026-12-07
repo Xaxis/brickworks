@@ -162,7 +162,7 @@ func _case_parts(rows: Array) -> void:
 			(missed["find"] as Array).append(id)
 		# search_parts, as the connector's tools/call reaches it.
 		var said: String = str(await assistant._tool_answer(
-			{"name": "search_parts", "input": {"query": id, "limit": 15}}, "probe"))
+			{"name": "search_parts", "input": {"query": id, "limit": 15}}, Builder.begin("probe")))
 		var named: bool = false
 		for line: String in said.split("\n"):
 			for want: String in found_as:

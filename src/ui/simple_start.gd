@@ -140,6 +140,8 @@ func take_picture(bytes: PackedByteArray, hint: String = "") -> void:
 	_run += 1
 	var mine: int = _run
 	var generation: int = world.generation()
+	# Laid as the intent that asked for it, past its waits (Builder.carry).
+	var by: Builder.Intent = Builder.carry()
 	state = "reading"
 	said = atr("Reading the picture…")
 	counts["pictures"] = int(counts["pictures"]) + 1
@@ -156,7 +158,10 @@ func take_picture(bytes: PackedByteArray, hint: String = "") -> void:
 		_ended("")
 		_refused(atr(str(plan["error"])))
 		return
-	await _lay(plan["laid"], mine, generation)
+	await Builder.by_wait(by, _lay.bind(plan["laid"], mine, generation))
+	# Refused before it began (another model opened since it was asked).
+	if state == "reading" and mine == _run:
+		_ended("")
 
 
 ## [param bytes] read as a picture and laid out in plates as Simple lays one:
@@ -223,6 +228,9 @@ static func crop_for(size: Vector2i, studs: Vector2i) -> Rect2:
 ## size, then the plates on it a slice a frame, kept as one step with the
 ## plate's change.
 func _lay(laid: Mosaic.Laid, mine: int, generation: int) -> void:
+	# Each plate laid as the intent that asked for it (Builder.carry): in
+	# another model opened meanwhile, none.
+	var by: Builder.Intent = Builder.carry()
 	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var builder: Builder = DocumentManager.active_doc(app).builder
 	var store: ModelStore = DocumentManager.active_doc(app).store
@@ -283,8 +291,11 @@ func _lay(laid: Mosaic.Laid, mine: int, generation: int) -> void:
 			+ Vector3(one.x * BrickLattice.STUD, 0.0, one.z * BrickLattice.STUD))
 		# Each plate says Brickify laid it (BrickWorld.Brick.maker): the model's
 		# made_with is read from its parts. Said here, not by Builder.laid_as,
-		# since the laying waits on frames between slices.
-		var brick_id: int = world.add_brick(one.part, one.color_code, here, 0, "brickify")
+		# since the laying waits on frames between slices. Each in an edit, as
+		# the intent that asked (refused in another model, null).
+		var made: Variant = Builder.by(by, ModelDocument.edit_world.bind(world, "brickify",
+			world.add_brick.bind(one.part, one.color_code, here, 0, "brickify")))
+		var brick_id: int = made if made is int else 0
 		if brick_id == 0:
 			continue
 		builder.register(brick_id, one.part, here)
@@ -294,7 +305,7 @@ func _lay(laid: Mosaic.Laid, mine: int, generation: int) -> void:
 	# The parts taken off first, then the plate back to its size.
 	if not floor_step.is_empty():
 		steps.append(floor_step)
-	builder.record(steps, "started from a picture (%d plates)" % ids.size())
+	Builder.on(by, builder.record.bind(steps, "started from a picture (%d plates)" % ids.size()))
 	if app.has_method("_on_model_edited"):
 		app.call("_on_model_edited")
 	counts["laid"] = int(counts["laid"]) + 1

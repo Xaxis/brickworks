@@ -201,7 +201,7 @@ func _case_bytes() -> void:
 				"site":
 					_main.call("clear_model")
 					await _frames(3)
-					var copy: Dictionary = await _store.open_text_fetched(house, "Kept already")
+					var copy: Dictionary = await _store.open_text_fetched(Builder.carry(),house, "Kept already")
 					_store.remixed_from = "abc123"
 					_bar().opened.emit(int(copy["placed"]))
 					await _frames(30)

@@ -80,7 +80,7 @@ func _once(picture: bool, quick: bool, keep: bool) -> Dictionary:
 	var store: ModelStore = _main.get("_store")
 	var job: Working.Job = Working.begin("Opening in_view_nine_steps.ldr…")
 	await job.shown()
-	var result: Dictionary = await store.open_text_fetched(_nine_steps(), "in_view_nine_steps",
+	var result: Dictionary = await store.open_text_fetched(Builder.carry(),_nine_steps(), "in_view_nine_steps",
 		null, job)
 	job.end()
 	bar.opened.emit(int(result["placed"]))

@@ -119,12 +119,54 @@ const BY := "by"
 ## parts the person had made (tfqrev2 F3).
 var person_changes: int = 0
 
-## The session keeping steps now ([constant BY]), "" for the person: of the
-## code running now, so one for the whole app, as there is one main thread.
-## Set only by [method by] and [method by_wait], for code that runs to its
-## end without waiting: a step the person makes while a session's call waits
-## on a frame can never be kept as the session's.
-static var acting: String = ""
+## What is being done, and on which model: a person's gesture, a session's
+## call, a design run, a Brickify, a swap, a fetch. Its [member actor] keeps
+## its steps ([constant BY]); its [member ticket] is the model it began on
+## (ModelDocument.Ticket), taken as it begins, before its first wait. Every
+## edit made while it acts ([member intent]) reads the ticket there
+## (ModelDocument.edit): another's open, New, Clear or restore since refuses
+## it, and an edit of its own that clears, opens or makes room moves the
+## ticket on with it, so an intent never stales itself. Code that waits
+## carries it past the wait ([method carry] before; [method by], or [method
+## on] for its model alone, after), and an intent entered again whose model
+## has gone refuses at once: nothing it would do there runs, and the person
+## is told once.
+class Intent extends RefCounted:
+	var actor: String = ""
+	## Null for the root (the person's hand, which never waits) and where the
+	## window holds no model.
+	var ticket: ModelDocument.Ticket = null
+
+	func _init(who: String = "", on_model: ModelDocument.Ticket = null) -> void:
+		actor = who
+		ticket = on_model
+
+	## Whether the model it began on is still the one open, as it was left by
+	## its own edits (always, for one on no model).
+	func holds() -> bool:
+		return ticket == null or ticket.current()
+
+	## [method holds], and if not refused as entering it is ([method
+	## Builder.by]): counted, and the person told once. What code that has
+	## waited asks before it acts on what it read of the model, not only
+	## before it writes.
+	func admitted() -> bool:
+		return Builder._admitted(self)
+
+
+## The intent acting now ([class Intent]): of the code running now, so one
+## for the whole app, as there is one main thread. The root between intents:
+## the person's hand, on whatever model is open as it acts. Set only by
+## [method by] and [method by_wait], for code that runs to its end without
+## waiting: a step the person makes while a session's call waits on a frame
+## can never be kept as the session's, nor refused for its model.
+static var intent: Intent = Intent.new()
+
+## The session keeping steps now ([constant BY]), "" for the person: the
+## [member intent]'s actor.
+static var acting: String:
+	get:
+		return intent.actor
 
 ## The bricks that are scenery (ModelStore.scenery), for the steps that
 ## move a baseplate into the model and back (FloorLayer.adopt).
@@ -349,6 +391,12 @@ static func _cover_moves(part: Lbm.PartMesh, at: Transform3D) -> bool:
 ## ([member below]). Where nothing can go down it is refused, the one way
 ## whoever asked ([method refuse]): 0, and [member refusal] says why.
 func place() -> int:
+	if _in_edit():
+		return _place_now()
+	return edit("place", _place_now)
+
+
+func _place_now() -> int:
 	below = 0.0
 	pasted_said = ""
 	refusal = {}
@@ -403,6 +451,12 @@ func place() -> int:
 ## Sleepers put down under a train track's joint ([member tracks]), as
 ## [method place] puts a part: [part, colour, where] each. Their undo steps.
 func _put_sleepers(list: Array) -> Array:
+	if _in_edit():
+		return _put_sleepers_now(list)
+	return edit("place", _put_sleepers_now.bind(list))
+
+
+func _put_sleepers_now(list: Array) -> Array:
 	var steps: Array = []
 	for one: Array in list:
 		var where: Transform3D = one[2]
@@ -431,6 +485,12 @@ var below: float = 0.0
 
 ## Remove whatever is under the cursor.
 func remove_hovered() -> bool:
+	if _in_edit():
+		return _remove_hovered_now()
+	return edit("remove", _remove_hovered_now)
+
+
+func _remove_hovered_now() -> bool:
 	if _hovered == 0 or locked.has(_hovered):
 		return false
 	var brick: BrickWorld.Brick = world.get_brick(_hovered)
@@ -462,6 +522,12 @@ func remove_hovered() -> bool:
 ## dismantling what is on top of it. BrickWorld could already do it;
 ## nothing had ever asked.
 func paint_hovered(color_code: int) -> bool:
+	if _in_edit():
+		return _paint_hovered_now(color_code)
+	return edit("paint", _paint_hovered_now.bind(color_code))
+
+
+func _paint_hovered_now(color_code: int) -> bool:
 	if _hovered == 0 or locked.has(_hovered):
 		return false
 	var brick: BrickWorld.Brick = world.get_brick(_hovered)
@@ -677,6 +743,12 @@ func _step_moved(step: Dictionary, by: Vector3, cells: Variant, movers: Dictiona
 ## paint left on the model (figreview3 F5). A step that names a part in hand
 ## lets go of it first (_apply), whoever undoes it.
 func undo(person: bool = true) -> bool:
+	if _in_edit():
+		return _undo_now(person)
+	return edit("undo", _undo_now.bind(person))
+
+
+func _undo_now(person: bool) -> bool:
 	# A part still settling is taken off as it stands, unmoved (BuildFeel).
 	# A Builder that never joined a tree (a check's, a cover's) has none.
 	if feel != null:
@@ -709,6 +781,12 @@ func undo(person: bool = true) -> bool:
 
 
 func redo() -> bool:
+	if _in_edit():
+		return _redo_now()
+	return edit("redo", _redo_now)
+
+
+func _redo_now() -> bool:
 	if _redo.is_empty():
 		return false
 	if feel != null:
@@ -765,6 +843,13 @@ func _moved_by(step: Dictionary, into: Dictionary) -> void:
 ## Move [param brick_id] to [param to] with no step of its own: one an undo
 ## or a redo carries along with what it moves ([member motions_hook]).
 func put_at(brick_id: int, to: Transform3D) -> void:
+	if _in_edit():
+		_put_at_now(brick_id, to)
+	else:
+		edit("move", _put_at_now.bind(brick_id, to))
+
+
+func _put_at_now(brick_id: int, to: Transform3D) -> void:
 	var brick: BrickWorld.Brick = world.get_brick(brick_id)
 	if brick == null:
 		return
@@ -797,6 +882,12 @@ func redo_words() -> String:
 
 ## Carry out a history step and return the step that would reverse it.
 func _apply(step: Dictionary) -> Dictionary:
+	if _in_edit():
+		return _apply_now(step)
+	return edit(str(step.get("undo", "")), _apply_now.bind(step))
+
+
+func _apply_now(step: Dictionary) -> Dictionary:
 	# A group is one step as far as undo is concerned. Recolouring
 	# forty bricks that needed forty undos to take back would not be an
 	# improvement on recolouring them one at a time.
@@ -1179,6 +1270,12 @@ func _run_of_parts(steps: Array, at: int) -> int:
 ## Each part's own changes read only that part, so doing every part's
 ## before the next part's leaves what one at a time leaves.
 func _apply_run(steps: Array, at: int, count: int) -> Array:
+	if _in_edit():
+		return _apply_run_now(steps, at, count)
+	return edit("parts", _apply_run_now.bind(steps, at, count))
+
+
+func _apply_run_now(steps: Array, at: int, count: int) -> Array:
 	var out: Array = []
 	if str((steps[at] as Dictionary).get("undo", "")) == "remove":
 		var going := PackedInt64Array()
@@ -1756,6 +1853,12 @@ func _living_selection() -> PackedInt64Array:
 
 
 func paint_selection(color_code: int) -> int:
+	if _in_edit():
+		return _paint_selection_now(color_code)
+	return edit("paint", _paint_selection_now.bind(color_code))
+
+
+func _paint_selection_now(color_code: int) -> int:
 	var alive: PackedInt64Array = _living_selection()
 	var steps: Array = []
 	for brick_id: int in alive:
@@ -1773,6 +1876,12 @@ func paint_selection(color_code: int) -> int:
 
 
 func remove_selection() -> int:
+	if _in_edit():
+		return _remove_selection_now()
+	return edit("remove", _remove_selection_now)
+
+
+func _remove_selection_now() -> int:
 	var alive: PackedInt64Array = _living_selection()
 	var steps: Array = []
 	# Taken off together: the lattice and the world each changed in one pass
@@ -1843,6 +1952,12 @@ func move_selection_by(by: Vector3) -> int:
 ## which reads a pin in its bore as two parts in one place. Refused,
 ## changing nothing, where any would run into something.
 func _moved_joined(by: Vector3) -> int:
+	if _in_edit():
+		return _moved_joined_now(by)
+	return edit("move", _moved_joined_now.bind(by))
+
+
+func _moved_joined_now(by: Vector3) -> int:
 	var alive: PackedInt64Array = _moving_selection()
 	if alive.is_empty():
 		return 0
@@ -2231,6 +2346,12 @@ func _clear_round(part_id: String, at: Transform3D, brick_id: int) -> bool:
 ## move, or no room there any longer (another hand built in the way
 ## meanwhile), puts every cover back as it was. How many moved.
 func drag_end(by: Transform3D, words: String = "") -> int:
+	if _in_edit():
+		return _drag_end_now(by, words)
+	return edit("drag", _drag_end_now.bind(by, words))
+
+
+func _drag_end_now(by: Transform3D, words: String) -> int:
 	if _dragged.is_empty():
 		return 0
 	var was: Dictionary = _dragged["was"]
@@ -2396,6 +2517,12 @@ func _named(brick_id: int) -> String:
 ## Put every selected brick where ``to`` says, as one step, or none of
 ## them if any would go through another brick or the floor.
 func _reposition(to: Callable, words: String = "", by_cells: Variant = null) -> int:
+	if _in_edit():
+		return _reposition_now(to, words, by_cells)
+	return edit("move", _reposition_now.bind(to, words, by_cells))
+
+
+func _reposition_now(to: Callable, words: String, by_cells: Variant) -> int:
 	_refused_kept = []
 	var alive: PackedInt64Array = _moving_selection()
 	if alive.is_empty():
@@ -2500,6 +2627,12 @@ func _only_bands(ids: PackedInt64Array) -> bool:
 ## -> Transform3D. Each that has room goes; one that would run into
 ## something stays where it was. Returns how many moved.
 func move_bricks(moves: Dictionary) -> int:
+	if _in_edit():
+		return _move_bricks_now(moves)
+	return edit("move", _move_bricks_now.bind(moves))
+
+
+func _move_bricks_now(moves: Dictionary) -> int:
 	var was: Dictionary = {}
 	for brick_id: int in moves:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
@@ -2538,6 +2671,12 @@ func move_bricks(moves: Dictionary) -> int:
 ## the same mould (PrintStudio.swap_to), whose print can reach a hair past
 ## the plain part's box, is the same part and must not move.
 func replace_selection(part_id: String, in_place: bool = false) -> Vector2i:
+	if _in_edit():
+		return _replace_selection_now(part_id, in_place)
+	return edit("replace", _replace_selection_now.bind(part_id, in_place))
+
+
+func _replace_selection_now(part_id: String, in_place: bool) -> Vector2i:
 	air_left = PackedInt64Array()
 	var alive: PackedInt64Array = _living_selection()
 	var into: Lbm.PartMesh = library.mesh_for(part_id)
@@ -2559,11 +2698,12 @@ const REPLACE_ON_A_WORKER_FROM := 600
 ## second of one frame (replacefast). Asked of a copy of the lattice that
 ## changes as the swaps would ([method _replace_plan]), and the swaps then
 ## made here as planned. When the model changed meanwhile, all of it is
-## asked again as it now is. A coroutine; its step is whoever began it's
-## ([member acting] then), landed frames later.
+## asked again as it now is. A coroutine; it lands frames later as the
+## intent that began it ([method carry] then): its step is theirs, and in
+## another model opened meanwhile nothing lands (refused, the person told).
 func replace_selection_paced(part_id: String, in_place: bool = false) -> Vector2i:
 	air_left = PackedInt64Array()
-	var maker: String = acting
+	var maker: Intent = carry()
 	var alive: PackedInt64Array = _living_selection()
 	var into: Lbm.PartMesh = library.mesh_for(part_id)
 	if alive.is_empty() or into == null:
@@ -2597,7 +2737,9 @@ func replace_selection_paced(part_id: String, in_place: bool = false) -> Vector2
 	sharing.lock()
 	var plan: Variant = planned[0]
 	sharing.unlock()
-	return by(maker, _land_replace.bind(alive, part_id, in_place, into, plan, model_at))
+	var landed: Variant = by(maker, edit.bind("replace", _land_replace.bind(alive, part_id, in_place, into, plan,
+		model_at)))
+	return landed if landed is Vector2i else Vector2i.ZERO
 
 
 ## The swaps [method replace_selection_paced] planned on a worker, made: or
@@ -3058,6 +3200,13 @@ static func same_box(was: Lbm.PartMesh, into: Lbm.PartMesh) -> bool:
 ## brick as it was, when the new part could not be put down.
 func _swap(brick: BrickWorld.Brick, part_id: String, at: Transform3D, packed: PackedInt32Array,
 		steps: Array, swapped: PackedInt64Array, colour: int = -1) -> bool:
+	if _in_edit():
+		return _swap_now(brick, part_id, at, packed, steps, swapped, colour)
+	return edit("replace", _swap_now.bind(brick, part_id, at, packed, steps, swapped, colour))
+
+
+func _swap_now(brick: BrickWorld.Brick, part_id: String, at: Transform3D, packed: PackedInt32Array,
+		steps: Array, swapped: PackedInt64Array, colour: int) -> bool:
 	var brick_id: int = brick.id
 	lattice.release(brick_id)
 	var made: int = world.add_brick(part_id, brick.color_code if colour < 0 else colour, at)
@@ -3112,6 +3261,12 @@ func _carry_locks(was: BrickWorld.Brick, made: int, steps: Array) -> void:
 ## with no room for its new part stays as it was. Returns [how many changed,
 ## how many had no room], those changed selected ([method _select_swapped]).
 func replace_bricks(changes: Array, words: String) -> Vector2i:
+	if _in_edit():
+		return _replace_bricks_now(changes, words)
+	return edit("replace", _replace_bricks_now.bind(changes, words))
+
+
+func _replace_bricks_now(changes: Array, words: String) -> Vector2i:
 	var steps: Array = []
 	var changed := PackedInt64Array()
 	var refused: int = 0
@@ -3265,6 +3420,13 @@ var no_image := PackedInt64Array()
 ## mirror_parts (HandTools). The new bricks, or none.
 func mirror_bricks(alive: PackedInt64Array, axis: int, across: float = NAN,
 		copy: bool = false) -> PackedInt64Array:
+	if _in_edit():
+		return _mirror_bricks_now(alive, axis, across, copy)
+	return edit("mirror", _mirror_bricks_now.bind(alive, axis, across, copy))
+
+
+func _mirror_bricks_now(alive: PackedInt64Array, axis: int, across: float,
+		copy: bool) -> PackedInt64Array:
 	no_image = PackedInt64Array()
 	if alive.is_empty():
 		return PackedInt64Array()
@@ -3490,6 +3652,12 @@ static func set_path(brick: BrickWorld.Brick, path: String) -> void:
 ## look with its parts (BookletLooks.follow).
 func regroup(changes: Dictionary, words: String, carry: Callable = Callable(),
 		numbers: Dictionary = {}) -> int:
+	if _in_edit():
+		return _regroup_now(changes, words, carry, numbers)
+	return edit("regroup", _regroup_now.bind(changes, words, carry, numbers))
+
+
+func _regroup_now(changes: Dictionary, words: String, carry: Callable, numbers: Dictionary) -> int:
 	regroup_refused = ""
 	# How far each part stands from where it goes in the model, before: a
 	# part the change puts in a section out, or takes out of one, keeps its
@@ -3587,6 +3755,12 @@ var regroup_refused: String = ""
 ## Tower, lifted 96 LDU out, was saved 96 LDU below the ground, and Put back
 ## was refused (sgrev2 F3).
 func _homes_kept(changes: Dictionary, before: Dictionary) -> Variant:
+	if _in_edit():
+		return _homes_kept_now(changes, before)
+	return edit("regroup", _homes_kept_now.bind(changes, before))
+
+
+func _homes_kept_now(changes: Dictionary, before: Dictionary) -> Variant:
 	var after: Dictionary = world.out_offsets()
 	if before.is_empty() and after.is_empty():
 		return []
@@ -3933,18 +4107,92 @@ func _keep(step: Dictionary, at: int = -1) -> void:
 		_history.insert(at, step)
 
 
-## [param act] run, the steps it keeps kept as the session [param actor]'s
-## ([constant BY]), "" the person's, and what it changes with no step noted
-## as theirs ([method naming]); what it returns. [param act] runs to its end
-## without waiting: one that waits goes through [method by_wait].
-static func by(actor: String, act: Callable) -> Variant:
-	var was: String = acting
-	acting = actor
-	_naming += 1
+## [param work] run as one edit of the model this builder changes
+## (ModelDocument.edit: the one door its parts change through), by the
+## [member intent] acting now and called [param label]; just run where the
+## world is no document's (a builder of covers alone). Every verb here that
+## changes a part changes it in one. What [param work] returns, null when the
+## intent's model is no longer open (refused, and [param work] never run).
+func edit(label: String, work: Callable) -> Variant:
+	return ModelDocument.edit_world(world, label, work)
+
+
+## Whether a verb called now is inside an edit already (or changes no
+## document's world): it then runs as it is, with no edit of its own, and a
+## verb called a part at a time (an undo's steps, a replace's swaps) costs
+## nothing more than it did.
+func _in_edit() -> bool:
+	return world == null or world.editing > 0 or world.document == null
+
+
+## [param act] run as the intent [param who] ([method begin], [method carry]),
+## entered again after a wait: its actor's steps it keeps ([constant BY]) and
+## what it changes with no step noted as theirs ([method naming]). What
+## [param act] returns. An intent whose model is no longer open is refused
+## here: [param act] never runs, the person is told once, and null is
+## returned. [param act] runs to its end without waiting: one that waits goes
+## through [method by_wait]. Only an intent enters: a name after a wait began
+## a fresh one on whatever model was open then, so a session's edit_model
+## landed in the model opened while it was checked (editrev3 F1).
+static func by(who: Intent, act: Callable) -> Variant:
+	return _as(who, true, act)
+
+
+## [param act] run on the model the intent [param carried] is for, and
+## nothing else of it: whose its changes are stays the code running now's
+## (after a wait, the root's: the person's hand), as code that writes after a
+## wait with no [method by] always changed the model. Refused as [method by]
+## refuses, in another model opened since it began (null, [param act] not
+## run), and its own edits move [param carried]'s model on with them.
+static func on(carried: Intent, act: Callable) -> Variant:
+	return _as(Intent.new(acting, carried.ticket), false, act)
+
+
+## [param act] run as [param entered], said whose its changes are ([method
+## naming]) when [param naming]; refused when its model is no longer open.
+static func _as(entered: Intent, naming: bool, act: Callable) -> Variant:
+	if not _admitted(entered):
+		return null
+	var was: Intent = intent
+	intent = entered
+	if naming:
+		_naming += 1
 	var out: Variant = act.call()
-	_naming -= 1
-	acting = was
+	if naming:
+		_naming -= 1
+	intent = was
 	return out
+
+
+## The intent acting now, to carry past a wait and enter again after it
+## ([method by], [method on]): read where the work begins, before its first
+## wait, so its ticket is the model it was asked in. At the root (the
+## person's hand: nothing begun) one begun here, on the model open now.
+## [param given] instead when there is one: what a writer handed no intent
+## carries.
+static func carry(given: Intent = null) -> Intent:
+	if given != null:
+		return given
+	if intent.ticket != null:
+		return intent
+	return Intent.new(intent.actor, ModelDocument.ticket_now())
+
+
+## An intent of [param actor]'s ("" the person) begun where their work begins,
+## before its first wait: a session's call as it takes the app
+## (CommandSocket._by), a design run as Send is pressed (Assistant._start). On
+## the model of the intent acting now (the same ticket, so its own edits move
+## that on too), else on the model open now. Never after a wait: what waited
+## carries the intent it began with.
+static func begin(actor: String) -> Intent:
+	return Intent.new(actor, carry().ticket)
+
+
+## Whether [param entered] may act now: it is on no model, or its model is
+## still open. If not it is refused (ModelDocument.admits: counted, and the
+## person told once for it).
+static func _admitted(entered: Intent) -> bool:
+	return entered.ticket == null or entered.ticket.doc.admits(entered.ticket, entered.ticket.called)
 
 
 ## How deep the code running now is in acts that say whose they are ([method
@@ -3991,21 +4239,36 @@ static func laid_as(maker: String, act: Callable) -> Variant:
 
 
 ## [method by] for [param act] that may wait, awaited: `await
-## Builder.by_wait(chat, func() -> Variant: return await tool())`. Its steps
-## are [param actor]'s only as far as its first wait: what it keeps after one
-## is the person's unless it says whose again, as a tool that lands its
-## change frames later does with the session it began with
-## (EditVerbs.press, replace_selection_paced). So whatever the person does
-## while a session's call waits on a frame is theirs.
-static func by_wait(actor: String, act: Callable) -> Variant:
+## Builder.by_wait(chat, func() -> Variant: return await tool())`. It acts as
+## [param who]'s intent only as far as its first wait: after one it is the
+## root's unless it enters its intent again, as a tool that lands its change
+## frames later does with the intent it carried ([method carry]: EditVerbs
+## .press, replace_selection_paced). So whatever the person does while a
+## session's call waits on a frame is theirs. Refused as [method by] refuses.
+static func by_wait(who: Intent, act: Callable) -> Variant:
+	return await _as_waiting(who, true, act)
+
+
+## [method on] for [param act] that may wait, awaited, as [method by_wait]:
+## on [param carried]'s model as far as its first wait.
+static func on_wait(carried: Intent, act: Callable) -> Variant:
+	return await _as_waiting(Intent.new(acting, carried.ticket), false, act)
+
+
+## [method _as] for [param act] that may wait, awaited.
+static func _as_waiting(entered: Intent, naming: bool, act: Callable) -> Variant:
+	if not _admitted(entered):
+		return null
 	var going := _Acting.new()
-	var was: String = acting
-	acting = actor
-	_naming += 1
+	var was: Intent = intent
+	intent = entered
+	if naming:
+		_naming += 1
 	# Not awaited: it hands back at the act's first wait, and goes on.
 	going.go(act)
-	_naming -= 1
-	acting = was
+	if naming:
+		_naming -= 1
+	intent = was
 	if not going.finished:
 		await going.ended
 	return going.value
@@ -4043,6 +4306,12 @@ static func carry_whose(from: Dictionary, to: Dictionary) -> void:
 ## fit: a copy of an assembly built again from another. ``adds`` are
 ## {part, color, at, path}. Returns the history steps, for extend_last.
 func swap_bricks(remove_ids: PackedInt64Array, adds: Array) -> Array:
+	if _in_edit():
+		return _swap_bricks_now(remove_ids, adds)
+	return edit("copies", _swap_bricks_now.bind(remove_ids, adds))
+
+
+func _swap_bricks_now(remove_ids: PackedInt64Array, adds: Array) -> Array:
 	var taken: Array = []
 	for brick_id: int in remove_ids:
 		var brick: BrickWorld.Brick = world.get_brick(brick_id)
@@ -4104,6 +4373,12 @@ func is_locked(brick_id: int) -> bool:
 
 ## Paint one brick, as one step: what Paint mode does to a brick clicked.
 func paint_brick(brick_id: int, color_code: int) -> bool:
+	if _in_edit():
+		return _paint_brick_now(brick_id, color_code)
+	return edit("paint", _paint_brick_now.bind(brick_id, color_code))
+
+
+func _paint_brick_now(brick_id: int, color_code: int) -> bool:
 	var brick: BrickWorld.Brick = world.get_brick(brick_id)
 	if brick == null or brick.color_code == color_code or locked.has(brick_id):
 		return false
@@ -4114,6 +4389,12 @@ func paint_brick(brick_id: int, color_code: int) -> bool:
 
 ## Take one brick off, as one step: what Delete mode does to a brick clicked.
 func remove_brick_id(brick_id: int) -> bool:
+	if _in_edit():
+		return _remove_brick_id_now(brick_id)
+	return edit("remove", _remove_brick_id_now.bind(brick_id))
+
+
+func _remove_brick_id_now(brick_id: int) -> bool:
 	var brick: BrickWorld.Brick = world.get_brick(brick_id)
 	if brick == null or locked.has(brick_id):
 		return false
@@ -4162,6 +4443,12 @@ func name_group(name: String) -> int:
 ## Studio's hinge tool does this; here a hinged wing could only stand at
 ## the angle it was put down at.
 func swing_selection(degrees: float) -> int:
+	if _in_edit():
+		return _swing_selection_now(degrees)
+	return edit("swing", _swing_selection_now.bind(degrees))
+
+
+func _swing_selection_now(degrees: float) -> int:
 	var alive: PackedInt64Array = _moving_selection()
 	if alive.is_empty() or is_zero_approx(degrees):
 		return 0
@@ -4525,6 +4812,12 @@ func _put_lifted() -> int:
 ## Put what is held down where its ghost is, as one step, and select it so
 ## it can be nudged or turned straight away.
 func _put_carried() -> int:
+	if _in_edit():
+		return _put_carried_now()
+	return edit("paste", _put_carried_now)
+
+
+func _put_carried_now() -> int:
 	if not carrying.can_place():
 		return 0
 	if carrying.lifted:
@@ -8163,6 +8456,12 @@ func _feel(event: StringName, detail: Dictionary = {}) -> void:
 ## whoever moves or takes it off next looks after (BrickWorld.hand_touched).
 ## The parts put back.
 func _put_hand_back(leave: int = 0) -> Array:
+	if _in_edit():
+		return _put_hand_back_now(leave)
+	return edit("hand", _put_hand_back_now.bind(leave))
+
+
+func _put_hand_back_now(leave: int) -> Array:
 	var held: Dictionary = _hand
 	_hand = {}
 	_figure_parts = {}
@@ -8191,6 +8490,12 @@ func _put_hand_back(leave: int = 0) -> Array:
 ## "boxes"}), as one move: the steps that undo it, each part back where it
 ## stood.
 func _put_hand_down(moves: Dictionary) -> Array:
+	if _in_edit():
+		return _put_hand_down_now(moves)
+	return edit("hand", _put_hand_down_now.bind(moves))
+
+
+func _put_hand_down_now(moves: Dictionary) -> Array:
 	var held: Dictionary = _hand
 	_hand = {}
 	_figure_parts = {}
@@ -8223,6 +8528,12 @@ func holds_lifted_part() -> bool:
 ## takes. One step to undo. Its kind stays in hand after, as a part from the
 ## bin does, to put down more of.
 func _put_lifted_part() -> int:
+	if _in_edit():
+		return _put_lifted_part_now()
+	return edit("hand", _put_lifted_part_now)
+
+
+func _put_lifted_part_now() -> int:
 	var brick_id: int = int(_hand.keys()[0])
 	var brick: BrickWorld.Brick = world.get_brick(brick_id)
 	var part: Lbm.PartMesh = library.mesh_for(brick.part_id) if brick != null else null
@@ -8404,6 +8715,12 @@ func _figure_whole() -> Array:
 ## return their numbers. No history: whoever calls it decides what an
 ## undo takes back.
 func put_figure(parts: Array, called: String, at: Transform3D) -> PackedInt64Array:
+	if _in_edit():
+		return _put_figure_now(parts, called, at)
+	return edit("figure", _put_figure_now.bind(parts, called, at))
+
+
+func _put_figure_now(parts: Array, called: String, at: Transform3D) -> PackedInt64Array:
 	var group: String = unused_group(called)
 	var ids := PackedInt64Array()
 	for item: Dictionary in parts:
@@ -8442,6 +8759,12 @@ func _in_a_home(part: Lbm.PartMesh, at: Transform3D, hand: bool = false,
 ## sub-assembly it goes into, the one of the part it is Fit on (PartFits):
 ## in a section out, it goes back with it, and is asked where to.
 func put_part(part_id: String, color_code: int, at: Transform3D, path: String = "") -> int:
+	if _in_edit():
+		return _put_part_now(part_id, color_code, at, path)
+	return edit("place", _put_part_now.bind(part_id, color_code, at, path))
+
+
+func _put_part_now(part_id: String, color_code: int, at: Transform3D, path: String) -> int:
 	if _in_a_home(library.mesh_for(part_id), at, false, path):
 		return 0
 	var brick_id: int = world.add_brick(part_id, color_code, at)

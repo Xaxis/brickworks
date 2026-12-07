@@ -213,6 +213,34 @@ func _say_first(count: int, words: String) -> Working.Job:
 	return job
 
 
+## [method press]'s Undo, once it is said: the newest step taken back, else
+## the open it followed ([member reopen]).
+func _undo_pressed(person: bool) -> void:
+	# Said, whatever it was: undoing a sub-assembly made changes nothing a
+	# person can see, and the line said nothing either.
+	var opened: String = reopen_words.call(false) if builder.history_depth() == 0 else ""
+	if builder.undo(person):
+		if person:
+			FeelEvents.fire(FeelEvents.UNDO)
+		edited.call()
+		say.call("undid: %s" % builder.redo_words())
+	elif opened.is_empty() or not await reopen.call(false):
+		say.call("nothing to undo")
+
+
+## [method press]'s Redo, once it is said, as [method _undo_pressed].
+func _redo_pressed(person: bool) -> void:
+	var opened: String = reopen_words.call(true) if builder._redo.is_empty() else ""
+	if builder.redo():
+		if person:
+			FeelEvents.fire(FeelEvents.REDO)
+		edited.call()
+		var done: PackedStringArray = builder.history_words(1)
+		say.call("redid: %s" % (done[0] if not done.is_empty() else "the change"))
+	elif opened.is_empty() or not await reopen.call(true):
+		say.call("nothing to redo")
+
+
 ## The person's own Undo or Redo (Edit's Undo, Ctrl+Z): with a panel open
 ## over the model that keeps its own undo (My collection's Built presses,
 ## [member panel_undo]), Undo is that panel's; else [method press]. The
@@ -221,24 +249,28 @@ func _say_first(count: int, words: String) -> Working.Job:
 ## undo with My collection open took back the press at the account, and the
 ## motion check's put-back loop would have taken every one).
 func own_undo(again: bool = false) -> void:
+	# The model's undo, of the model open as it was pressed: past the panel's
+	# own, which may wait.
+	var by: Builder.Intent = Builder.carry()
 	if not again:
 		var taken: String = await panel_undo.call()
 		if not taken.is_empty():
 			say.call(taken)
 			return
-	await press("redo" if again else "undo")
+	await Builder.on_wait(by, press.bind("redo" if again else "undo"))
 
 
 ## A button on the edit bar, by name: the same thing its key does.
 ## [param person] false for a session's undo or redo (AppTools): the person's
 ## hand is theirs, and a session's undo takes back the newest step recorded,
 ## leaving in hand what they lifted (Builder.undo). Whose its step is, is
-## whoever pressed (Builder.acting as it begins), carried to the frame it
+## whoever pressed (Builder.carry as it begins), carried to the frame it
 ## lands in when a big change says so first: a Delete of 320 a session asked
 ## for was the person's once it waited a frame, and the person's was a
-## chat's (savereview3 F1).
+## chat's (savereview3 F1). So is the model it is pressed in: another opened
+## in that frame refuses it, and an Undo never takes back that open.
 func press(name: String, person: bool = true) -> void:
-	var by: String = Builder.acting
+	var by: Builder.Intent = Builder.carry()
 	if together != null and together.live and (name == "undo" or name == "redo"):
 		var words: String = together.undo(name == "redo")
 		if not words.is_empty():
@@ -277,31 +309,14 @@ func press(name: String, person: bool = true) -> void:
 		"undo":
 			var job: Working.Job = await _say_first(builder.next_change_size(),
 				"Undoing a change to %s parts…")
-			# Said, whatever it was: undoing a sub-assembly made changes
-			# nothing a person can see, and the line said nothing either.
-			var opened: String = reopen_words.call(false) if builder.history_depth() == 0 else ""
-			if builder.undo(person):
-				if person:
-					FeelEvents.fire(FeelEvents.UNDO)
-				edited.call()
-				say.call("undid: %s" % builder.redo_words())
-			elif opened.is_empty() or not await reopen.call(false):
-				say.call("nothing to undo")
+			await Builder.on_wait(by, _undo_pressed.bind(person))
 			if job != null:
 				job.end()
 			aim_again.call()
 		"redo":
 			var job: Working.Job = await _say_first(builder.next_change_size(true),
 				"Redoing a change to %s parts…")
-			var opened: String = reopen_words.call(true) if builder._redo.is_empty() else ""
-			if builder.redo():
-				if person:
-					FeelEvents.fire(FeelEvents.REDO)
-				edited.call()
-				var done: PackedStringArray = builder.history_words(1)
-				say.call("redid: %s" % (done[0] if not done.is_empty() else "the change"))
-			elif opened.is_empty() or not await reopen.call(true):
-				say.call("nothing to redo")
+			await Builder.on_wait(by, _redo_pressed.bind(person))
 			if job != null:
 				job.end()
 			aim_again.call()
@@ -336,7 +351,8 @@ func press(name: String, person: bool = true) -> void:
 		"delete":
 			var job: Working.Job = await _say_first(builder.selection.size(),
 				"Taking off %s parts…")
-			var gone: int = Builder.by(by, builder.remove_selection)
+			var removed: Variant = Builder.by(by, builder.remove_selection)
+			var gone: int = removed if removed is int else 0
 			if gone > 0:
 				edited.call()
 				say.call("removed %s" % _parts(gone))

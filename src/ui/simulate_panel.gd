@@ -1276,8 +1276,9 @@ func _set_working(on: bool) -> void:
 func for_session(input: Dictionary, work: Working.Job = null) -> Variant:
 	if world == null:
 		return "This app cannot simulate from outside."
-	# Whose a program's step is, carried past the reading (Builder.acting).
-	var by: String = Builder.acting
+	# Whose a program's step is and its model, carried past the reading
+	# (Builder.carry).
+	var by: Builder.Intent = Builder.carry()
 	var job: Working.Job = Working.begin("Reading the mechanism…")
 	await job.shown()
 	var simulation: Simulation = await read_mechanism()
