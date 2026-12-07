@@ -11,18 +11,22 @@
 ## the web's renderer.
 ##
 ##  menu:    on out of the box; View › Connection points turns it off and on,
-##           ticked as it is, and kept; made only when first needed (Later).
-##  beam:    a 2780 pin in hand over a 32524 beam 7, aimed at its third hole:
-##           each of the seven holes' marks centred within 1 px of the hole's
-##           mouth as the camera draws it, hollow (the part shows through its
-##           middle) at the size of a pin's hole across, the pin's end filled
-##           amber in the hole it is aimed at; the beam's studs-for-anti-studs
-##           grey to a pin.
-##  kinds:   ten parts, each under the pointer: studs, anti-studs, clips,
-##           bars, balls, sockets, hinges, pins and axles, pin and axle holes
-##           each marked at its own size (what is drawn, read back from the
-##           batch the card draws), seen in the window from above or below,
-##           studs and anti-studs counted against the catalogue.
+##           ticked as it is, and kept; made only when first needed (Later);
+##           nothing in hand, none drawn, the pointer on a part or not.
+##  beam:    a 2780 pin in hand over a 32524 beam 7, aimed at its third hole,
+##           drawn quiet (studmarks): the holes beside it each a thin ring
+##           centred within 1 px of the hole's mouth as the camera draws it,
+##           hollow (the part shows through its middle), at QUIET_SIZE of a
+##           pin's hole across; the hole aimed at left to BuildFeel's light
+##           and the pin's end filled amber in it; the far end's hole faded
+##           out; the beam's studs-for-anti-studs grey to a pin, and grey
+##           ones not drawn.
+##  kinds:   ten parts, each marked in full as a session's picture draws
+##           them (for_picture): studs, anti-studs, clips, bars, balls,
+##           sockets, hinges, pins and axles, pin and axle holes each marked
+##           at its own size (read back from the batch the card draws), seen
+##           in the window from above or below, studs and anti-studs counted
+##           against the catalogue.
 ##  cost:    the car at 1280 x 720, a 1 x 2 brick in hand moved over it each
 ##           frame: the frame's time with the marks on within COST of off,
 ##           in turns of on and off in one run.
@@ -258,6 +262,13 @@ static func _changed(a: Image, b: Image, x: int, y: int) -> bool:
 	return maxf(maxf(absf(p.r - q.r), absf(p.g - q.g)), absf(p.b - q.b)) > 0.08
 
 
+## The quiet ring's blue over whatever it lies on, translucent: bluer than
+## it is red.
+static func _ink(c: Color) -> bool:
+	return c.b > 0.25 and c.b > c.r + 0.08
+
+
+## The full marks' blue, a session's picture's.
 static func _blue(c: Color) -> bool:
 	return c.b > 0.7 and c.b > c.r + 0.35 and c.g > 0.35 and c.g < 0.8
 
@@ -307,15 +318,16 @@ func _menu() -> void:
 	await _frames(6)
 	_check("and on again (%s)" % _drawn(), _drawn().x > 0
 		and bool(ShellPrefs.value("joint_marks")))
-	# The part under the pointer, nothing in hand.
+	# Nothing in hand: nothing marked, the pointer on a part or not (studmarks:
+	# the part under the pointer was marked, and the owner found the marks
+	# swamped the model).
 	await _empty_hand()
 	_check("nothing in hand, the pointer off the model: none (%s)" % _drawn(),
 		_drawn() == Vector2i.ZERO)
 	_move_to(_camera.screen_of(Vector3(0, 24, 0)))
 	await _frames(8)
-	var marks: int = JointMarks.marks_of(_library, "3001").size()
-	_check("nothing in hand, a 2 x 4 brick under the pointer: its %d marks (%s)" % [marks, _drawn()],
-		_drawn() == Vector2i(marks, 0))
+	_check("nothing in hand, a 2 x 4 brick under the pointer: none (%s)" % _drawn(),
+		_drawn() == Vector2i.ZERO)
 	await _empty_hand()
 
 
@@ -362,10 +374,15 @@ func _beam() -> void:
 	var plain: Image = await _shot("beam_marks_off")
 	await _set_marks(true)
 	var on: Array = _marks().call("shown")
-	# Read the picture: each hole's ring, its middle and its size.
+	# Read the picture: each hole's ring, its middle and its size. Drawn
+	# quiet (studmarks): a thin ring at QUIET_SIZE of the hole, the holes
+	# beside the pin whole, the far end's faded out, and the one aimed at
+	# left to BuildFeel's light under the pin's amber end.
+	var quiet_r: float = JointSnap.PIN_ROUND * JointMarks.QUIET_SIZE
 	var worst: float = 0.0
 	var hollow: int = 0
 	var sized: int = 0
+	var inks: Array[int] = []
 	var lines: PackedStringArray = []
 	for n: int in holes.size():
 		var mouth: Vector3 = holes[n][0]
@@ -377,67 +394,81 @@ func _beam() -> void:
 			across = facing.cross(Vector3.RIGHT)
 		across = across.normalized()
 		var inner_px: float = c.distance_to(_on_image(mouth + across * JointSnap.PIN_ROUND, shown))
-		var outer_px: float = c.distance_to(_on_image(mouth + across * (JointSnap.PIN_ROUND
-			+ JointMarks.BAND), shown))
+		var ring_px: float = c.distance_to(_on_image(mouth + across * quiet_r, shown))
 		var sum := Vector2.ZERO
 		var count: int = 0
-		var reach: int = int(ceil(outer_px + 4.0))
+		var reach: int = int(ceil(inner_px + 2.0))
 		for y: int in range(int(c.y) - reach, int(c.y) + reach + 1):
 			for x: int in range(int(c.x) - reach, int(c.x) + reach + 1):
 				if x < 0 or y < 0 or x >= shown.get_width() or y >= shown.get_height():
 					continue
-				if Vector2(x + 0.5, y + 0.5).distance_to(c) > outer_px + 3.0:
+				if Vector2(x + 0.5, y + 0.5).distance_to(c) > ring_px + JointMarks.LINE_PX + 2.0:
 					continue
-				if _changed(shown, plain, x, y) and _blue(shown.get_pixel(x, y)):
+				if _changed(shown, plain, x, y) and _ink(shown.get_pixel(x, y)):
 					sum += Vector2(x + 0.5, y + 0.5)
 					count += 1
+		inks.append(count)
 		var centre: Vector2 = sum / float(count) if count > 0 else Vector2.INF
 		var off: float = centre.distance_to(c)
-		worst = maxf(worst, off)
 		# Its middle: the part through it, or the pin's end filled.
 		var middle: int = 0
 		var amber: int = 0
 		var inside: int = 0
-		var r_in: float = inner_px * 0.6
-		for y: int in range(int(c.y - r_in), int(c.y + r_in) + 1):
-			for x: int in range(int(c.x - r_in), int(c.x + r_in) + 1):
-				if Vector2(x + 0.5, y + 0.5).distance_to(c) > r_in:
+		var r_in: float = ring_px * 0.4
+		var r_amber: float = inner_px * 0.6
+		for y: int in range(int(c.y - r_amber), int(c.y + r_amber) + 1):
+			for x: int in range(int(c.x - r_amber), int(c.x + r_amber) + 1):
+				var from_middle: float = Vector2(x + 0.5, y + 0.5).distance_to(c)
+				if from_middle > r_amber:
+					continue
+				if _amber(shown.get_pixel(x, y)):
+					amber += 1
+				if from_middle > r_in:
 					continue
 				inside += 1
 				if _changed(shown, plain, x, y):
 					middle += 1
-				if _amber(shown.get_pixel(x, y)):
-					amber += 1
-		# Its size: along the line across it, where the blue begins and ends.
+		var amber_of: int = int(PI * r_amber * r_amber)
+		# Its size: along the line across it, where the ring's line begins
+		# and ends; its middle the ring's radius, a thin line.
 		var dir: Vector2 = (_on_image(mouth + across, shown) - c).normalized()
 		var first: float = -1.0
 		var last: float = -1.0
-		for step: int in range(0, int(outer_px * 2.0 + 8.0) * 4):
+		for step: int in range(0, int(inner_px * 2.0 + 8.0) * 4):
 			var r: float = float(step) * 0.25
 			var p: Vector2 = c + dir * r
 			if p.x < 0 or p.y < 0 or p.x >= shown.get_width() or p.y >= shown.get_height():
 				break
-			if _blue(shown.get_pixelv(Vector2i(p))):
+			var dot := Vector2i(p)
+			if _changed(shown, plain, dot.x, dot.y) and _ink(shown.get_pixelv(dot)):
 				if first < 0.0:
 					first = r
 				last = r
-		var size_ok: bool = absf(first - inner_px) <= 1.5 and absf(last - outer_px) <= 1.5
-		if size_ok:
-			sized += 1
+		var size_ok: bool = first >= 0.0 and absf((first + last) * 0.5 - ring_px) <= 1.0 \
+			and last - first <= JointMarks.LINE_PX + 2.5
+		# The holes on either side of the aimed one, two each way: whole.
+		if n in [0, 1, 3, 4]:
+			worst = maxf(worst, off)
+			if size_ok:
+				sized += 1
+			if inside > 0 and float(middle) / float(inside) <= 0.02:
+				hollow += 1
 		if n == 2:
 			_check("the third hole: the pin's end filled amber in it, %d of %d px of its middle" % [
-				amber, inside], inside > 0 and float(amber) / float(inside) >= 0.9)
-		elif inside > 0 and float(middle) / float(inside) <= 0.02:
-			hollow += 1
-		lines.append("hole %d: ring centred %.2f px from its mouth (%d px), blue from %.1f to %.1f px across (a pin's %.1f, the ring's %.1f), middle %d/%d changed, %d amber" % [
-			n + 1, off, count, first, last, inner_px, outer_px, middle, inside, amber])
+				amber, amber_of], amber_of > 0 and float(amber) / float(amber_of) >= 0.9)
+		lines.append("hole %d: ring centred %.2f px from its mouth (%d px), its line from %.1f to %.1f px across (the ring's %.1f, a pin's hole %.1f), middle %d/%d changed, %d amber" % [
+			n + 1, off, count, first, last, ring_px, inner_px, middle, inside, amber])
 	for line: String in lines:
 		_say(line)
-	_check("each of the seven holes marked within 1 px of its projected centre (worst %.2f px)" % worst,
-		worst <= 1.0)
-	_check("the six holes not aimed at hollow: the beam shows through their middles (%d of 6)" % hollow,
-		hollow == 6)
-	_check("each ring the size of a pin's hole, within 1.5 px (%d of 7)" % sized, sized == 7)
+	_check("the four holes beside the pin each a ring within 1 px of its projected centre (worst %.2f px)"
+		% worst, worst <= 1.0)
+	_check("those four hollow: the beam shows through their middles (%d of 4)" % hollow, hollow == 4)
+	_check("each of those a thin ring at %.0f%% of a pin's hole, within 1 px (%d of 4)" % [
+		JointMarks.QUIET_SIZE * 100.0, sized], sized == 4)
+	_check("the hole at the beam's far end, %d LDU on, faded out: %d px against the next hole's %d"
+		% [int(BrickLattice.STUD * 4.0), inks[6], inks[3]], inks[6] * 5 <= inks[3])
+	_check("the hole aimed at left to the light where it lands (%d px of the hint, %d lit)" % [
+		inks[2], int(_builder.feel.lit_count())], int(_builder.feel.lit_count()) >= 1)
 	# What a pin cannot take: none here is grey but its anti-studs, which are
 	# the holes' own mouths underneath, one mark taken by a pin or a stud.
 	var grey: int = 0
@@ -472,17 +503,15 @@ func _beam() -> void:
 	# The pin put down in the third hole, as the MCP walk's session had it:
 	# marked by its two ends, filled, and nothing along its sides (its
 	# record's anti-studs and its hollow middle drew rings in the air there).
+	# Its marks as written (nothing in hand marks nothing in the window now).
 	var pin: int = await _put(PIN, 0, seated)
-	_move_to(_camera.screen_of(seated * Vector3(12.0, 0.0, 0.0)))
-	await _frames(10)
-	var pin_marks: Array = _marks().call("shown")
+	var pin_marks: Array = JointMarks.marks_of(_library, PIN)
 	var ends_only: bool = pin_marks.size() == 2
-	for mark: Dictionary in pin_marks:
-		ends_only = ends_only and int(mark["shape"]) == 0
-	await _shot("beam_pin_down")
-	_check("a pin down in the third hole, under the pointer: its two ends filled and nothing else (%d marks, shapes %s)"
-		% [pin_marks.size(), pin_marks.map(func(m: Dictionary) -> int: return int(m["shape"]))],
-		pin != 0 and int(_shell.get("stress").hovered.call()) == pin and ends_only)
+	for mark: Array in pin_marks:
+		ends_only = ends_only and int(mark[0]) == JointMarks.Shape.DISC
+	_check("a pin down in the third hole: its marks its two ends filled and nothing else (%d marks, shapes %s)"
+		% [pin_marks.size(), pin_marks.map(func(m: Array) -> int: return int(m[0]))],
+		pin != 0 and ends_only)
 	var pictured: Dictionary = await _rpc("tools/call", {"name": "view_model",
 		"arguments": {"marks": true}})
 	var pin_images: Array[Image] = _images(pictured)
@@ -497,7 +526,7 @@ func _beam() -> void:
 
 
 func _kinds() -> void:
-	print("\nkinds: ten parts, each under the pointer")
+	print("\nkinds: ten parts, each marked in full as a session's picture draws them")
 	var band: float = JointMarks.BAND
 	var seen_kinds: Dictionary = {}
 	var sized_kinds: Dictionary = {}
@@ -533,27 +562,21 @@ func _kinds() -> void:
 		var seen: Dictionary = {}
 		var drawn_rows: Array = []
 		var all_drawn: Array = []
+		# Marked in full, as a session's picture draws them (nothing in hand
+		# marks nothing in the window, studmarks).
+		var batch: MultiMeshInstance3D = JointMarks.for_picture(_world, _library, _store.scenery)
+		_builder.add_child(batch)
 		for way: Vector3 in [Vector3(0.7, 0.9, 1.0), Vector3(-0.8, -0.6, -0.9)]:
 			await _look(at * part.bounds, way, 2.2)
-			_move_to(_camera.screen_of(at * part.bounds.get_center()))
-			await _frames(10)
-			if int(_shell.get("stress").hovered.call()) != brick:
-				# The pointer missed the part's middle: try the corners' middles.
-				for corner: int in 8:
-					_move_to(_camera.screen_of(at * part.bounds.get_center().lerp(
-						part.bounds.get_endpoint(corner), 0.4)))
-					await _frames(6)
-					if int(_shell.get("stress").hovered.call()) == brick:
-						break
 			var on: Image = await _shot("kinds_%s_%s" % [part_id, "above" if way.y > 0 else "below"])
-			drawn_rows = _marks().call("shown") if _marks() != null else []
-			await _set_marks(false)
+			drawn_rows = JointMarks.rows_in(batch)
+			var drew: bool = batch.visible
+			batch.visible = false
 			var off: Image = await _shot("kinds_%s_%s_off" % [part_id, "above" if way.y > 0 else "below"])
-			await _set_marks(true)
+			batch.visible = drew
 			if drawn_rows.size() != marks.size():
-				_say("%s from %s: %d drawn of %d, the pointer on brick %d" % [part_id,
-					"above" if way.y > 0 else "below", drawn_rows.size(), marks.size(),
-					int(_shell.get("stress").hovered.call())])
+				_say("%s from %s: %d drawn of %d" % [part_id, "above" if way.y > 0 else "below",
+					drawn_rows.size(), marks.size()])
 				continue
 			all_drawn = drawn_rows
 			for n: int in marks.size():
@@ -570,7 +593,8 @@ func _kinds() -> void:
 							hits += 1
 				if hits >= 3:
 					seen[n] = true
-		_check("%s (%s): all its %d marks drawn under the pointer" % [sample[1], part_id, marks.size()],
+		batch.queue_free()
+		_check("%s (%s): all its %d marks drawn in full" % [sample[1], part_id, marks.size()],
 			all_drawn.size() == marks.size() and marks.size() > 0)
 		drawn_rows = all_drawn
 		# What the card draws, read back from the batch: each kind's own size.
