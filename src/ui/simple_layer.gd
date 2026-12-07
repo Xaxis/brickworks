@@ -733,7 +733,9 @@ func _rebuild() -> void:
 	if _more != null:
 		# Over everything Simple draws over the model.
 		move_child(_more, -1)
-		if was != _k or language != _built_in:
+		# Made again in the theme of the moment too: light chosen, the sheet
+		# kept the dark theme it was made in (pre261 as well).
+		if was != _k or language != _built_in or _more.theme != _look:
 			_more.build(_k)
 		else:
 			_more.lay_out()
@@ -3114,7 +3116,7 @@ func _paint_swatches() -> void:
 		# The colour is the swatch's picture, its dot (PartsDock.swatch_icon);
 		# the chosen one pressed, on the accent's edge (SwatchButton). Made
 		# once a colour and size (PartsDock keeps them), so asked each time.
-		swatch.icon = _colour_dot(code, SWATCH - 12.0)
+		swatch.icon = _colour_dot(code, SWATCH - 10.0)
 		swatch.set_pressed_no_signal(code == _colour)
 	_paint_well()
 
@@ -5155,7 +5157,7 @@ func _dress_more() -> void:
 func _paint_well() -> void:
 	if not _colours_folded or _more_colours == null:
 		return
-	_more_colours.icon = _colour_dot(_colour, SWATCH - 12.0)
+	_more_colours.icon = _colour_dot(_colour, SWATCH - 10.0)
 	_more_colours.set_pressed_no_signal(true)
 	_more_colours.accessibility_name = "%s: %s" % [atr(SimpleMore.title_of(SimpleMore.COLOUR_SHEET)),
 		_colour_name(_colour)]

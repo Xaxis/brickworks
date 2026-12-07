@@ -144,7 +144,11 @@ func _case_more() -> void:
 	more_parts.pressed.emit()
 	await _frames(10)
 	_check("More at the row's end opens the sheet of every brick", sheet.is_open() and sheet.kind == 0)
-	_check("...the design system's sheet (%s)" % sheet.theme_type_variation, sheet.theme_type_variation == &"Sheet")
+	var face: StyleBoxFlat = sheet.get_theme_stylebox("panel", sheet.theme_type_variation) as StyleBoxFlat
+	var core: StyleBoxFlat = sheet.get_theme_stylebox("panel", "Sheet") as StyleBoxFlat
+	_check("...the design system's sheet (%s: Sheet's ground and corners, its shadow up)" % sheet.theme_type_variation,
+		face != null and core != null and face.bg_color == core.bg_color
+		and face.corner_radius_top_left == core.corner_radius_top_left and face.shadow_offset.y <= 0.0)
 	_check("...More pressed while it is up", (_simple.get("_more_parts") as Button).button_pressed)
 	var grid: GridContainer = sheet.get("_grid")
 	var cells: Array = grid.get_children() if grid != null else []
@@ -184,6 +188,20 @@ func _case_more() -> void:
 	_check("every colour: the sheet up, the chosen colour's tile pressed alone (%s)" % str(lit),
 		sheet.is_open() and sheet.kind == SimpleMore.COLOUR_SHEET and lit == [chosen])
 	sheet.close()
+	await _frames(5)
+	# The light theme chosen: the sheet in it too (it kept the dark one it was
+	# made in, pre261 as well).
+	BwTheme.dark = false
+	_simple.call("_rebuild")
+	await _frames(5)
+	(_simple.get("_more_parts") as Button).pressed.emit()
+	await _frames(5)
+	_check("light chosen: the sheet drawn by the light theme", sheet.is_open() and sheet.theme == _simple.get("_look")
+		and (sheet.get_theme_stylebox("panel", sheet.theme_type_variation) as StyleBoxFlat).bg_color
+		== BwTokens.colour("panel", false))
+	sheet.close()
+	BwTheme.dark = true
+	_simple.call("_rebuild")
 	await _frames(5)
 
 

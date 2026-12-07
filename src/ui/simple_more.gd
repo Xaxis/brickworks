@@ -163,9 +163,10 @@ func build(per_point: float) -> void:
 			remove_child(child)
 			child.queue_free()
 	# Simple's theme at Simple's scale (SimpleLook): the design system's
-	# sheet (Sheet), opaque, risen from the tray as the tray grown taller.
+	# sheet (Sheet), opaque, risen from the tray as the tray grown taller,
+	# its shadow cast up, off the tray (SimpleSheet).
 	theme = layer.get("_look") if layer != null else null
-	theme_type_variation = &"Sheet"
+	theme_type_variation = &"SimpleSheet"
 	var column := VBoxContainer.new()
 	column.theme_type_variation = &"PopoverColumn"
 	add_child(column)

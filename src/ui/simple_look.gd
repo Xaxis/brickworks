@@ -21,6 +21,8 @@
 ##   SimpleBin                    the bin a carried brick is dropped on
 ##   SimpleLine, SimpleLineText   the line saying what a finger does now: the
 ##                                studio's note over the model (Toast)
+##   SimpleSheet                  the sheet of more: Sheet standing on the
+##                                tray, its shadow cast up off it
 ##
 ## The tray and its sheet of more are the parts browser's pieces in Simple's
 ## calm form (simpletray, 12-06): a part is the browser's tile (CardButton
@@ -176,11 +178,21 @@ static func _own_roles(theme: Theme, dark: bool) -> void:
 	# picture fills it, and a row's More has its word whole in 48 points,
 	# four a side as the tray's own tiles had (the dock's twelve cut More to
 	# "Mo" at 390).
-	for state: StringName in theme.get_stylebox_list("CardButton"):
-		var card: StyleBox = theme.get_stylebox(state, "CardButton").duplicate()
-		for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-			card.set_content_margin(side, 4)
-		theme.set_stylebox(state, "CardButton", card)
+	# And its swatch (SwatchButton), the colour's dot as big as a fingertip's
+	# swatch holds (SimpleLayer.SWATCH less four a side).
+	for type: String in ["CardButton", "SwatchButton"]:
+		for state: StringName in theme.get_stylebox_list(type):
+			var card: StyleBox = theme.get_stylebox(state, type).duplicate()
+			for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+				card.set_content_margin(side, 4)
+			theme.set_stylebox(state, type, card)
+
+	# The sheet of more: the design system's sheet, risen from the tray and
+	# standing on it, its shadow cast up over the model, never down over the
+	# tray it stands on (Sheet's own fell on the colours).
+	var risen: StyleBoxFlat = sheet.duplicate()
+	risen.shadow_offset = Vector2(0, -absf(risen.shadow_offset.y) - risen.shadow_size * 0.5)
+	_panel(theme, "SimpleSheet", risen)
 
 	# The tray's rows and columns, a GAP apart (SimpleLayer.GAP), the colours'
 	# grid with none, and the sheet of more's grid of tiles.
