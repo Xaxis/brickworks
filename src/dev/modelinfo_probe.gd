@@ -385,6 +385,9 @@ func _room() -> void:
 	var fields: Dictionary = _shell.status.fields()
 	_check("4: a 2 x 4 brick in hand over the car: the bar says where it goes (\"%s\")"
 		% fields.get("place", ""), not str(fields.get("place", "")).is_empty())
+	# A part chosen brings the parts back where the columns take turns (at
+	# 1280 the inspector gives them its place): View, Properties again.
+	await _show_inspector()
 	_uncut("4: a 2 x 4 brick in hand")
 	await _shot("room_in_hand")
 	await _key(KEY_ESCAPE)

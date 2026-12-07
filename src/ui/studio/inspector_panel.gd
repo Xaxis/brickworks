@@ -90,7 +90,7 @@ func _ready() -> void:
 		# Its own scroll is this panel's: it stands as tall as it is.
 		(card as ScrollContainer).vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	# How big what is selected is, as the model's facts say the model's: one
-	# part's, or several together ("will this wing fit", APP_UX5).
+	# part's, or several together, to see whether a wing will fit (APP_UX5).
 	_picked = GridContainer.new()
 	_picked.name = "SelectionFacts"
 	_picked.columns = 2
