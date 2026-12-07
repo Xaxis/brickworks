@@ -12658,6 +12658,9 @@ func _make_fold_rails() -> void:
 			_show_rails())
 	_frame.left.set("fold", fold_side.bind("left"))
 	_frame.inspector.set("fold", fold_side.bind("right"))
+	# Each rail's chevron where its panel's head had its fold (stepsbar).
+	_left_rail.set("align_to", (_frame.left.call("controls_by_name") as Dictionary).get("fold_left"))
+	_right_rail.set("align_to", (_frame.inspector.call("controls_by_name") as Dictionary).get("fold_right"))
 	# ?panels=folded (--panels=folded): opened with every side on its rail, as
 	# Focus the model leaves it, and kept so (fit_check measures the frame so).
 	if _panels_asked() == "folded":

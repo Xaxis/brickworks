@@ -472,7 +472,11 @@ func _build() -> void:
 		# model's room and more, the status bar pushed off the window's
 		# foot (wide150b).
 		_held = ScrollContainer.new()
-		_held.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		# Never wider than the model's room either (stepsbar): the strip's
+		# row gives way to fit it (_fit_strip), and what still would not fit
+		# a window far too narrow is cut at the zone's edge rather than
+		# holding the window wider than it is.
+		_held.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		_held.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_held.add_child(column)
@@ -933,12 +937,10 @@ signal booklet_toggled(open: bool)
 const ORDER_IDS := 100
 
 
-## Light or dark as the app is now (BwTheme.set_dark): the strip and the
-## Booklet's panel, each in the theme of the moment.
+## Light or dark as the app is now (BwTheme.set_dark): the strip in the
+## theme of the moment.
 func retheme() -> void:
 	theme = BwTheme.theme()
-	if booklet_panel != null:
-		booklet_panel.theme = theme
 	_row.queue_redraw()
 
 
@@ -1175,29 +1177,62 @@ func _build_strip(column: VBoxContainer) -> void:
 	# panel: _build_booklet names it steps_booklet as it was).
 	_row.resized.connect(_fit_strip, CONNECT_DEFERRED)
 	resized.connect(_fit_strip, CONNECT_DEFERRED)
+	if _held != null:
+		_held.resized.connect(_fit_strip, CONNECT_DEFERRED)
 
 
 ## The step edits' words where the strip has the room for them beside the
 ## transport, else their pictures alone, each its words in its tooltip.
+## Where the strip is narrower than its row (a tool's panel open beside the
+## model, a small window) it gives way a step at a time, as the tool bar
+## drops its words under 1200, until the row fits: editing, the "Editing
+## steps" words, then the edits' words (their pictures stay, their names in
+## their tooltips); at rest, Edit steps' word (its pencil stays), then the
+## find. The row never holds the window wider than it is (the Booklet's panel
+## open at 1440 pushed Share off the window's edge).
 func _fit_strip() -> void:
-	if _buttons_row == null or _compact or not is_inside_tree():
+	if _buttons_row == null or _compact or not is_inside_tree() or _held == null:
 		return
-	var room: float = _buttons_row.size.x
-	var worded: float = 0.0
+	var room: float = _held.size.x
+	if room <= 1.0:
+		return
+	var editing: bool = _step_edit and not _follow_shown()
+	_edit_tag.visible = editing
 	for button: Button in _edit_worded:
 		button.text = tr(str(button.get_meta(&"words", "")))
+	_edit_button.text = tr("Edit steps") if editable else tr("More")
+	_find_in_row.visible = _find_wanted()
+	# The follower's line flows onto a second line where it must: its own.
+	if _follow_shown():
+		return
+	var gives: Array[Callable] = [
+		func() -> void: _edit_tag.visible = false,
+		func() -> void:
+			for button: Button in _edit_worded:
+				button.text = ""] if editing else [
+		func() -> void: _edit_button.text = "",
+		func() -> void: _find_in_row.visible = false]
+	for give: Callable in gives:
+		if _row_need() <= room:
+			return
+		give.call()
+
+
+## The find on the strip's row: in the orders with steps, at rest.
+func _find_wanted() -> bool:
+	return (_mode == AUTHORS or _mode == 0) and not _follow_shown() and not (_step_edit and editable)
+
+
+## How wide the strip's row is at the least, as it is now.
+func _row_need() -> float:
+	var gap: float = float(_buttons_row.get_theme_constant(&"separation"))
 	var need: float = 0.0
-	for child: Node in _buttons_row.get_children():
-		var control := child as Control
-		if control != null and control.visible and control != _ends:
-			need += control.get_combined_minimum_size().x + 6.0
-	for child: Node in _ends.get_children():
-		var control := child as Control
-		if control != null and control.visible:
-			worded += control.get_combined_minimum_size().x + 6.0
-	var words: bool = need + worded <= room
-	for button: Button in _edit_worded:
-		button.text = tr(str(button.get_meta(&"words", ""))) if words else ""
+	for row: Container in [_buttons_row, _ends]:
+		for child: Node in row.get_children():
+			var control := child as Control
+			if control != null and control.visible and control != _ends:
+				need += control.get_combined_minimum_size().x + gap
+	return need
 
 
 ## The speeds, and Play backwards (Reverse), under the speed's picker.
@@ -1286,7 +1321,8 @@ func _popup_under(menu: PopupMenu, under: Control) -> void:
 func _build_booklet() -> void:
 	booklet_panel = PanelContainer.new()
 	booklet_panel.name = "BookletPanel"
-	booklet_panel.theme = theme
+	# In the tool column's theme, as Stress's and Simulate's panels beside it
+	# are: in its own light one it was dark words on the column's dark ground.
 	booklet_panel.theme_type_variation = &"ToolPanel"
 	booklet_panel.visible = false
 	booklet_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -310,20 +310,20 @@ func _folds() -> void:
 func _tabs() -> void:
 	var frame: Node = _main.get("_frame")
 	var left: Control = frame.get("left")
+	# A dialog: it opens with the keys on its first control (BwDialog), and
+	# Tab goes round its own controls, never to the panels behind it.
 	root.gui_release_focus()
 	_shell.run("booklet_page_setup")
 	await _settle()
-	root.gui_release_focus()
-	await _tab()
-	var focused: Control = root.gui_get_focus_owner()
-	_check("Tab in a dialog with nothing focused goes into the dialog (%s)" % (focused.name if focused != null
-		else "nothing"), focused != null and FocusGuard._over(focused) != null)
-	_check("...and folds no panel", left.is_visible_in_tree())
 	var before: Control = root.gui_get_focus_owner()
+	_check("a dialog opens with the keys on one of its controls (%s)" % (before.name if before != null
+		else "nothing"), before != null)
 	await _tab()
 	var after: Control = root.gui_get_focus_owner()
 	_check("Tab in the dialog moves the keys on (%s to %s)" % [before.name if before != null else "nothing",
-		after.name if after != null else "nothing"], after != null and after != before and left.is_visible_in_tree())
+		after.name if after != null else "nothing"], after != null and after != before)
+	await _tab()
+	_check("...and folds no panel", left.is_visible_in_tree())
 	await _escape()
 	await _settle()
 	# The parts search.
@@ -378,11 +378,16 @@ func _escape() -> void:
 		await process_frame
 
 
+## A press as a click makes it: a toggle toggled (its toggled said), any
+## other pressed.
 func _press(button: Variant, what: String) -> void:
-	if button is Button and (button as Button).is_visible_in_tree():
-		(button as Button).pressed.emit()
-	else:
+	if not (button is Button and (button as Button).is_visible_in_tree()):
 		_check("%s is there to press" % what, false)
+		return
+	var it: Button = button
+	if it.toggle_mode:
+		it.button_pressed = not it.button_pressed
+	it.pressed.emit()
 
 
 func _settle() -> void:

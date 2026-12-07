@@ -55,14 +55,25 @@ func _ready() -> void:
 	# HEAD_TALL / 2 down and EDGE + 14 in from the window's edge, as the
 	# head's. It was at the rail's foot, a window's height from the press
 	# that folded it.
-	var top := Control.new()
-	top.custom_minimum_size.y = (HEAD_TALL - FOLD_SIZE) / 2.0
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(top)
+	_top = Control.new()
+	_top.custom_minimum_size.y = (HEAD_TALL - FOLD_SIZE) / 2.0
+	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_top)
+	var at := HBoxContainer.new()
+	at.name = "FoldAt"
+	at.theme_type_variation = &"FrameRow"
+	at.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(at)
+	_lead = Control.new()
+	_lead.custom_minimum_size.x = (RAIL - FOLD_SIZE) / 2.0
+	_lead.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	at.add_child(_lead)
 	_foot = fold_button("right" if edge == LEFT else "left", foot_tip, func() -> void: chosen.emit(""))
 	_foot.name = "Unfold"
-	_foot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(_foot)
+	at.add_child(_foot)
+	visibility_changed.connect(func() -> void:
+		if visible:
+			_align.call_deferred())
 	# The panel's pictures under it.
 	_tabs = VBoxContainer.new()
 	_tabs.name = "Tabs"
@@ -73,6 +84,42 @@ func _ready() -> void:
 	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(room)
 	_lay()
+
+
+## The head's fold this rail's chevron stands where (Main sets it): the
+## panel's own, its last place kept while the panel is folded.
+var align_to: Control
+var _top: Control
+var _lead: Control
+
+
+## The chevron moved onto the spot the head's fold was in, to the pixel: the
+## heads differ by a few units in height (the left panel's tabs, the
+## inspector's title), so a fixed room above it missed each by some (the
+## stepsbar probe: 5 units down on the left). Measured once the rail is laid
+## out, from where its chevron is now; a head never laid out leaves the room
+## as it is.
+func _align() -> void:
+	if align_to == null or not is_instance_valid(align_to) or align_to.size == Vector2.ZERO \
+			or _foot == null or not is_inside_tree():
+		return
+	# Where the fold is in its panel, from the panel's outer edge and its top:
+	# the panel's place on the window as it was laid out, whatever the window
+	# has done since.
+	var panel: Control = align_to.get_parent_control()
+	while panel != null and not (panel.theme_type_variation in [&"FrameLeft", &"FrameRight"]):
+		panel = panel.get_parent_control()
+	if panel == null:
+		return
+	var fold: Vector2 = align_to.get_global_rect().get_center()
+	var from: Rect2 = panel.get_global_rect()
+	var mine: Rect2 = get_global_rect()
+	var want := Vector2(mine.position.x + (fold.x - from.position.x) if edge == LEFT
+		else mine.end.x - (from.end.x - fold.x), mine.position.y + (fold.y - from.position.y))
+	var now: Vector2 = _foot.get_global_rect().get_center()
+	_top.custom_minimum_size.y = maxf(_top.custom_minimum_size.y + roundf(want.y - now.y), 0.0)
+	_lead.custom_minimum_size.x = clampf(_lead.custom_minimum_size.x + roundf(want.x - now.x), 0.0,
+		maxf(width() - FOLD_SIZE, 0.0))
 
 
 ## The theme's rail width (FrameLeft's rail_width): 40 at the interface's
