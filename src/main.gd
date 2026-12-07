@@ -11636,11 +11636,16 @@ func _column_opening(dock: SideDock) -> void:
 	if _frame != null and _phone == null:
 		_fit_frame_sides()
 		if _columns == "turns":
+			# Folded as the window's arranging, not the person's: [param dock]
+			# is not open yet, and _column_toggled read the left panel folded
+			# with nothing in its place and brought it straight back.
+			_arranging = true
 			for other: SideDock in _docks():
 				if (other == _bin_dock) != (dock == _bin_dock) and other.is_open():
 					if other == _bin_dock:
 						_frame_folded_left = true
 					other.set_open(false, false)
+			_arranging = false
 			if dock == _bin_dock:
 				_frame_folded_left = false
 		return
