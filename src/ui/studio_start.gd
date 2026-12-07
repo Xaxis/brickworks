@@ -62,6 +62,9 @@ var library: PartLibrary
 var open_saved: Callable = Callable()
 var copy: Callable = Callable()
 var came_wanted: Callable = Callable()
+## Told what came back as it is listed, the rows' items (Main's: the pins of
+## a model a row is on a part of, asked for before the row is pressed).
+var came_listed: Callable = Callable()
 var begin_new: Callable = Callable()
 ## A new model in Simple's controls (Main: use_controls(&"simple"), then New),
 ## offered where [method open] is told to (a touch screen in Full): a phone's
@@ -474,6 +477,8 @@ func _ask() -> void:
 		asked = "away"
 	_fill_prompt()
 	_fill_came()
+	if asked == "ok" and came_listed.is_valid() and answer.get("came") is Array:
+		came_listed.call((answer["came"] as Array).slice(0, CAME_MOST))
 
 
 func _find_now() -> void:

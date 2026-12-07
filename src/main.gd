@@ -216,12 +216,15 @@ var _came_lit_ms: int = -1
 ## And where that time went, in ms from the press: {opened, pins, lit}, the
 ## model laid, its pins answered, the part lit (studiostart_flow says it).
 var _came_phases: Dictionary = {}
-## The pins of the model a pressed pin is opening, asked for at the press
-## beside the open (_open_came): the open's own ask (_look_for_pins) takes
-## this answer, so the part is lit as the model is laid, not a round trip
-## after it (pinopen: 1.3-1.8 s on a browser drawing in software, the open
-## and then the ask, one after the other). Null outside that open.
-var _pins_ahead: PinsAsk = null
+## The pins of the models the first screen lists a comment on a part of,
+## asked for as it lists them (_ask_pins_ahead), by link: a press on one
+## lights its part from that answer as the model is laid (_light_comment).
+## Asked only after the open, op=comments took a second and more of a press
+## that laid the model in 40-70 ms (pinopen, 2026-12-06: 1.1-1.6 s in a
+## browser over a relay). The open's own ask asks afresh all the same, so
+## what is shown once it is answered is as it was.
+var _pins_ahead: Dictionary = {}
+const PINS_AHEAD_MOST := 4
 ## The comments on parts of the model open asked again this often while the
 ## studio is open, so one written meanwhile shows within a minute (partpins'
 ## gap, docs/PLAN.md row 1).
@@ -4880,18 +4883,13 @@ func _look_for_pins(again: bool = false) -> void:
 	if token.is_empty() or id != _store.share_id:
 		return
 	_look_for_asks()
-	var answer: Dictionary = {}
-	if not again and _pins_ahead != null and _pins_ahead.id == id:
-		answer = await _pins_ahead.result()
-	if int(answer.get("code", 0)) != 200:
-		answer = await _shared.comments(id, 0, token)
+	var answer: Dictionary = await _shared.comments(id, 0, token)
 	var body: Variant = answer.get("body")
 	if id != _store.share_id or int(answer.get("code", 0)) != 200 or not body is Dictionary:
 		return
 	# Asked again while the studio is open (_pins_again) and nothing new: the
-	# pins are not placed again, which reads every part of the model. Nor the
-	# answer asked ahead, already placed by the other of the open's two asks.
-	if _part_pins != null and (is_same(_part_pins.answer, body) or again and _part_pins.answer == body):
+	# pins are not placed again, which reads every part of the model.
+	if again and _part_pins != null and _part_pins.answer == body:
 		return
 	# Made only for a model somebody has commented on a part of.
 	var any: bool = false
@@ -4899,6 +4897,29 @@ func _look_for_pins(again: bool = false) -> void:
 		any = any or (one is Dictionary and (one as Dictionary).get("pin") is Dictionary)
 	if _part_pins != null or any:
 		_part_pins_now().set_answer(body)
+
+
+## The first screen's rows on parts (StudioStart.came_listed): each model's
+## pins asked for as they are listed, at most [constant PINS_AHEAD_MOST]
+## models, not the one open (its own are asked as it opens).
+func _ask_pins_ahead(items: Array) -> void:
+	_pins_ahead.clear()
+	if _shared == null or _account == null or not _account.signed_in() or not _viewing.is_empty():
+		return
+	for one: Variant in items:
+		if not one is Dictionary or not bool((one as Dictionary).get("pinned", false)):
+			continue
+		var id: String = str((one as Dictionary).get("model", ""))
+		if SharedModels.is_id(id) and id != _store.share_id and not _pins_ahead.has(id) \
+				and _pins_ahead.size() < PINS_AHEAD_MOST:
+			_pins_ahead[id] = _ask_pins(id)
+
+
+func _ask_pins(id: String) -> PinsAsk:
+	var asked := PinsAsk.new()
+	asked.id = id
+	asked.ask(_shared, _account)
+	return asked
 
 
 ## One ask for a model's comments on parts (SharedModels.comments, as its
@@ -14233,6 +14254,7 @@ func _studio_start_now() -> Control:
 			_bar.offer_moved(true, path))
 	_studio_start.set("copy", _start_copy)
 	_studio_start.set("came_wanted", _open_came)
+	_studio_start.set("came_listed", _ask_pins_ahead)
 	_studio_start.set("begin_new", func() -> void: _bar.ask_for_new())
 	_studio_start.set("begin_simple", func() -> void:
 		use_controls(&"simple")
@@ -14318,29 +14340,30 @@ func _open_came(item: Dictionary) -> void:
 		Outside.open_link(address)
 		return
 	var pinned: bool = bool(item.get("pinned", false))
+	# Its pins as the first screen asked for them (_ask_pins_ahead).
+	var ahead: PinsAsk = _pins_ahead.get(id)
+	_pins_ahead.erase(id)
 	if _store.share_id != id:
 		var path: String = Later.script(&"StudioStart").saved_with(id, _store.list_saved())
 		if path.is_empty():
 			Outside.open_link(address)
 			return
-		# Its pins asked for now, answered while the model is laid.
-		if pinned and _shared != null and _account != null and _account.signed_in() and _viewing.is_empty():
-			_pins_ahead = PinsAsk.new()
-			_pins_ahead.id = id
-			_pins_ahead.ask(_shared, _account)
+		# Not asked yet: asked now, answered while the model is laid.
+		if pinned and ahead == null and _shared != null and _account != null and _account.signed_in() \
+				and _viewing.is_empty():
+			ahead = _ask_pins(id)
 		var placed: int = -1
 		if await _bar.ask_to_replace("“%s”" % path.get_file().get_basename()):
 			placed = await _bar.open_with_progress(path)
 		if placed < 0:
-			_pins_ahead = null
 			return
 		_came_phases["opened"] = Time.get_ticks_msec() - _came_pressed_ms
 		_bar.opened.emit(placed)
 	var who: String = str(item.get("who", "")) if item.get("who") is String else ""
-	var lit: bool = pinned and await _light_comment(int(item.get("comment", 0)))
-	if _pins_ahead != null and _pins_ahead.at_ms >= 0:
-		_came_phases["pins"] = _pins_ahead.at_ms - _came_pressed_ms
-	_pins_ahead = null
+	var lit: bool = pinned and await _light_comment(int(item.get("comment", 0)), ahead)
+	# When they were answered, 0 when before the press.
+	if ahead != null and ahead.at_ms >= 0:
+		_came_phases["pins"] = maxi(0, ahead.at_ms - _came_pressed_ms)
 	if lit:
 		_came_lit_ms = Time.get_ticks_msec() - _came_pressed_ms
 		_came_phases["lit"] = _came_lit_ms
@@ -14352,10 +14375,20 @@ func _open_came(item: Dictionary) -> void:
 
 
 ## The part comment [param comment] is pinned to, selected and framed
-## (PartPins.show_pin): from the pins asked for already, or asked for now.
-## False when it is on no part of the model as it stands.
-func _light_comment(comment: int) -> bool:
+## (PartPins.show_pin): from the pins asked for already, those asked
+## [param ahead] of the open (placed unless the open's own ask was answered
+## first, which is newer), or asked for now. False when it is on no part of
+## the model as it stands.
+func _light_comment(comment: int, ahead: PinsAsk = null) -> bool:
 	var one: Dictionary = _pin_of(comment)
+	if one.is_empty() and ahead != null and ahead.id == _store.share_id:
+		var answer: Dictionary = await ahead.result()
+		var body: Variant = answer.get("body")
+		one = _pin_of(comment)
+		if one.is_empty() and ahead.id == _store.share_id and int(answer.get("code", 0)) == 200 \
+				and body is Dictionary:
+			_part_pins_now().set_answer(body)
+			one = _pin_of(comment)
 	if one.is_empty():
 		await _look_for_pins()
 		one = _pin_of(comment)
