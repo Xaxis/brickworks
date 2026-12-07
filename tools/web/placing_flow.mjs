@@ -100,6 +100,15 @@ async function take(id) {
   const first = await where("first part", 30);
   await page.mouse.click(first.x, first.y);
   const s = await until((now) => now.mode === "place" && String(now.held || "") === id, 15);
+  if (String(s.held || "") !== id) {
+    // What the page showed when the part did not come to hand, to be read
+    // rather than guessed at (rel-m392 failed here twice on its preview).
+    await page.screenshot({ path: `${out}/take_${id}_failed.png` }).catch(() => {});
+    const named = await page.evaluate(() => Object.keys(window.brickworksControls || {}));
+    log(`take ${id}: held ${s.held || "nothing"}, mode ${s.mode}, found ${JSON.stringify((s.found || []).slice(0, 3))}, `
+      + `first part at ${JSON.stringify(first)}, dialogs ${JSON.stringify(s.dialogs || [])}, `
+      + `controls ${named.filter((n) => /^(new_|save_|question|dialog)/.test(n)).join(" ") || "none of a question"}`);
+  }
   return String(s.held || "") === id;
 }
 
@@ -386,6 +395,19 @@ if (ONLY.includes("balance")) {
   page.choosers = [];
   page.on("filechooser", (chooser) => page.choosers.push(chooser));
   await openFromFile(page, path, { shots: out, optional: true });
+  // Over the parts stage's model, not saved: the app asks first (Save
+  // changes to "Untitled"?), and the flow's own scratch work is let go by
+  // Don't save, as a person does. Unanswered, the open waited behind it and
+  // "4262" was typed under the question (rel-m392's preview).
+  let asked = null;
+  for (let n = 0; n < 20 && !asked; n++) {
+    asked = (await controls()).replace_discard || null;
+    if (!asked) await page.waitForTimeout(500);
+  }
+  if (asked) {
+    await page.mouse.click(asked.x, asked.y);
+    log("balance: the scratch model let go by Don't save");
+  }
   const opened = await until((s) => /^opened \d+ parts/.test(s.said || ""), 240);
   log(`balance: "${opened.said}"`);
   await page.waitForTimeout(4000);
