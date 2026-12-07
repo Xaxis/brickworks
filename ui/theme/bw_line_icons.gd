@@ -68,6 +68,34 @@ const SHAPES: Dictionary = {
 	"fold_right": "<path d=\"m9 18 6-6-6-6\"/>",
 	"fold_down": "<path d=\"m6 9 6 6 6-6\"/>",
 	"fold_up": "<path d=\"m18 15-6-6-6 6\"/>",
+	# The timeline's strip (stepsbar, 12-07): its transport, Edit steps and
+	# the step edits, and its "…".
+	"first": "<path d=\"M6 5v14\"/><path d=\"m18 6-8 6 8 6z\"/>",
+	"last": "<path d=\"M18 5v14\"/><path d=\"m6 6 8 6-8 6z\"/>",
+	"play": "<path d=\"M7 4.5v15l12-7.5z\"/>",
+	"pause": "<path d=\"M8 5v14M16 5v14\"/>",
+	"pencil": "<path d=\"M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z\"/><path d=\"m15 5 4 4\"/>",
+	"plus": "<path d=\"M5 12h14M12 5v14\"/>",
+	"merge": "<path d=\"M4 4h16M4 20h16\"/><path d=\"m8 9 4 4 4-4M12 4v9\"/>",
+	"move_to": "<path d=\"M3 12h13\"/><path d=\"m11 6 6 6-6 6\"/><path d=\"M21 5v14\"/>",
+	"dots": "<circle cx=\"5\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/>",
+	"close": "<path d=\"M18 6 6 18M6 6l12 12\"/>",
+	# The Booklet panel's page tools (stepsbar): how a step's picture is seen
+	# and laid on its page.
+	"turn_left": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>",
+	"higher": "<path d=\"M12 19V5\"/><path d=\"m5 12 7-7 7 7\"/>",
+	"lower": "<path d=\"M12 5v14\"/><path d=\"m19 12-7 7-7-7\"/>",
+	"eye": "<path d=\"M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
+	"home": "<path d=\"m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>",
+	"zoom_in": "<circle cx=\"11\" cy=\"11\" r=\"7.5\"/><path d=\"m21 21-4.3-4.3M11 8v6M8 11h6\"/>",
+	"zoom_out": "<circle cx=\"11\" cy=\"11\" r=\"7.5\"/><path d=\"m21 21-4.3-4.3M8 11h6\"/>",
+	"bigger": "<path d=\"M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7\"/>",
+	"smaller": "<path d=\"M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7\"/>",
+	"page_alone": "<rect x=\"4\" y=\"2\" width=\"16\" height=\"20\" rx=\"2\"/><rect x=\"8\" y=\"7\" width=\"8\" height=\"8\" rx=\"1\"/>",
+	"callout": "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><rect x=\"12\" y=\"11\" width=\"7\" height=\"6\" rx=\"1\"/>",
+	"outline": "<path d=\"M5 3h2M11 3h2M17 3h2M21 5v2M21 11v2M21 17v2M19 21h-2M13 21h-2M7 21H5M3 19v-2M3 13v-2M3 7V5\"/><rect x=\"8\" y=\"8\" width=\"8\" height=\"8\" rx=\"1\"/>",
+	"lay_out": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"9\" height=\"7\" rx=\"1.5\"/><rect x=\"16\" y=\"14\" width=\"5\" height=\"7\" rx=\"1.5\"/>",
+	"tag": "<path d=\"M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z\"/><path d=\"M7.5 7.5h.01\"/>",
 }
 
 

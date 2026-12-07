@@ -213,8 +213,12 @@ func _input(event: InputEvent) -> void:
 ## control at its top, and the app's top is the 3D scene, so it did nothing.
 ##
 ## F6 does it always. Tab does it while a screen reader is running
-## (AccessKit active): otherwise Tab is the app's own key, the panels folded
-## and brought back, as it has been (Main._tab_columns).
+## (AccessKit active), and while a dialog shows over the frame, whose
+## controls are the only place the keys can go: otherwise Tab is the app's
+## own key while the model has the keys, the panels folded and brought back
+## (Main._tab_columns, Focus the model). Tab on a control moves on from it,
+## the window's own, and never reaches the panels (stepsbar, 12-07: a Tab
+## in a dialog with nothing focused folded the panels behind it).
 func _tab_in(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		_left = null
@@ -224,8 +228,8 @@ func _tab_in(event: InputEvent) -> void:
 	if key == null or not key.pressed or key.echo \
 			or key.ctrl_pressed or key.alt_pressed or key.meta_pressed:
 		return
-	if not (key.keycode == KEY_F6
-			or (key.keycode == KEY_TAB and get_tree().is_accessibility_enabled())):
+	if not (key.keycode == KEY_F6 or (key.keycode == KEY_TAB
+			and (get_tree().is_accessibility_enabled() or _showing_over() != null))):
 		return
 	var back: Control = _back_to if is_instance_valid(_back_to) else null
 	_back_to = null

@@ -20,12 +20,15 @@ const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 const TOOLS: Array[String] = ["mode_select", "mode_place", "mode_move", "mode_rotate", "mode_hinge",
 	"mode_connect"]
 const EDITS: Array[String] = ["mode_paint", "mode_clone", "mode_hide", "mode_delete"]
-const MAKING: Array[String] = ["timeline", "stability", "instructions", "render"]
+## Booklet opens the Booklet's page tools beside the model (stepsbar), Print
+## instructions… among them; it printed at once.
+const MAKING: Array[String] = ["timeline", "stability", "booklet_tools", "render"]
 ## Simple's few, in the same bar (set_simple): what is done to the brick
 ## chosen, and framing the model. Run as Simple runs them (run_simple).
 const SIMPLE_TOOLS: Array[String] = ["rotate_held", "duplicate", "delete", "fit"]
 ## Pictures the registry's toolbar does not name (Commands.TOOLBAR).
-const PICTURES: Dictionary = {"stability": "stability", "rotate_held": "rotate", "duplicate": "clone",
+const PICTURES: Dictionary = {"stability": "stability", "booklet_tools": "booklet", "rotate_held": "rotate",
+	"duplicate": "clone",
 	"delete": "delete", "fit": "fit"}
 const TALL := 56.0
 const TOOL := Vector2(58, 46)
@@ -346,8 +349,10 @@ func controls_by_name() -> Dictionary:
 	for command: String in buttons:
 		out["tool_" + command] = buttons[command]
 		out["studio_" + command] = buttons[command]
-	if buttons.has("instructions"):
-		out["instructions"] = buttons["instructions"]
+	# The Booklet, by the name the booklet's flows knew it by; its Print is
+	# the panel's (StepsBar, booklet_print).
+	if buttons.has("booklet_tools"):
+		out["booklet"] = buttons["booklet_tools"]
 	out["picker_snap"] = snap_picker
 	out["picker_turn"] = turn_picker
 	return out

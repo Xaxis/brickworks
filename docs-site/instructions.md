@@ -73,21 +73,34 @@ ui:any step in one go
 
 ## The timeline {#timeline}
 
-![The timeline under the model: the car built to its first step, a slider and a row of numbered steps, the parts the step adds, and Start, Back, Reverse, Play, Next, End, New step, the speed, Build order and the find, then Edit steps lit, Instructions and Done, and under them the Booklet row.](/docs/img/instructions-timeline.webp "Build › Timeline (B): the steps a booklet is made of.")
+![The timeline under the model: one strip, the steps along it a tick each with the step showing marked and the thumb where the build is, Step 3 of 12 and the bricks so far, and one row under it: Start, Back, Play, Next and End, the speed, the find, then Edit steps and Done.](/docs/img/instructions-timeline.webp "Build › Timeline (B): one strip under the model.")
 
-[[B]] (**Build › Timeline**) opens the timeline under the model: the build from an empty baseplate to the finished model. It opens at step 1, or, for a model you left partway through, at the step you left it at: the app remembers that on this device and never writes it into the model's file.
+[[B]] (**Build › Timeline**, or **Steps** on the tool bar) opens the timeline under the model: the build from an empty baseplate to the finished model. It opens at step 1, or, for a model you left partway through, at the step you left it at: the app remembers that on this device and never writes it into the model's file.
 
-This is the whole bar, for a model of your own. Following someone else's steps, a set's or a shared model's, you get a shorter one: see [Following the steps](#following).
+It is one strip. Along its top are the steps, a tick where each begins, the step showing marked and the build so far filled in; click a step to go to it, or drag along the strip to build or take it apart a brick at a time. At its end it says where you are, **Step 3 of 12 · 14 of 61 bricks**; point at it for the parts the step adds. Under it is one row:
 
-- **Start** and **End** ([[Home]], [[End]]) go to the empty baseplate and the finished model.
-- **Back** and **Next** ([[Left]], [[Right]]) go a step at a time; click a box in the row of steps to go to that step. At the last step **Next** and **End** are greyed out and **Done** is lit, as **Back** and **Start** are greyed out at the empty baseplate.
-- **New step**, beside them in **Build order** and **Author's steps**, puts the selected parts in a step of their own after the one showing. With nothing selected, the next part you put down starts a new step after the last, as [[E]] does with the timeline open. Either is one Undo.
-- **Play** ([[Space]]) builds it, and **Reverse** takes it apart; **1x** sets the speed.
-- The order button chooses what it plays: **Build order**, the way you would put it together; **As made**, the order the parts were placed in; **History**, every change; or **Author's steps**.
-- **Instructions** opens the booklet, and **Done** puts the timeline away.
-- **Edit steps**, lit, is the whole bar. Press it to keep only Back, Next, the step's parts and Done while you build.
+- **Start** and **End** ([[Home]], [[End]]) go to the empty baseplate and the finished model; **Back** and **Next** ([[Left]], [[Right]]) a step at a time. At the last step **Next** and **End** are greyed out, as **Back** and **Start** are at the empty baseplate.
+- **Play** ([[Space]]) builds it, and is **Pause** while it plays.
+- The speed, **1x**, chooses how fast it plays, and has **Play backwards**, which takes it apart.
+- The find, **Find a step by part or colour**: see [Find a step](#find-step).
+- **Edit steps** changes the steps: see below. **Done** puts the timeline away.
 
-In **Author's steps**, a row of buttons under it changes the step showing: **Earlier**, **Later**, **Merge with next**, **Delete step** and **Move to step…**; **Plan steps** works the steps out again from the model as it is. The **Booklet** row changes how the step is printed: see [Booklet layout](/docs/booklet-layout#booklet-by-hand).
+The chevron at the strip's top right folds it to a thin bar of the step it is on, and the same chevron, in the same place, brings it back. Following someone else's steps, a set's or a shared model's, you get a shorter bar: see [Following the steps](#following).
+
+### Editing the steps {#edit-steps}
+
+![Edit steps on: the strip's right holds New step, Merge with next, Move to step… and Delete step, its … open on Step earlier, Step later, Name the step…, Plan steps and the order, and Done.](/docs/img/instructions-edit-steps.webp "Edit steps: the step edits on the strip, the rest in its ….")
+
+**Edit steps** turns the strip into the step editor until you press **Done**. On its right are the edits you use most, on the step the timeline is on and the parts you have selected:
+
+- **New step** puts the selected parts in a step of their own after the one showing. With nothing selected, the next part you put down starts a new step after the last, as [[E]] does with the timeline open.
+- **Merge with next** makes this step and the next one.
+- **Move to step…** puts the selected parts in any step, its number typed; or drag the yellow mark under the steps the selected parts are in onto any other step.
+- **Delete step** takes the step out; its parts join the step before, and no part is taken off.
+
+The **…** beside them has the rest: **Step earlier** and **Step later**, **Name the step…**, **Plan steps**, which works the steps out again from the model as it is, and the **Order** the timeline plays: **Build order**, the way you would put it together; **As made**, the order the parts were placed in; **History**, every change; or **Author's steps**. Each edit is one Undo, and each is also in **Build › Build steps** and on a step's right-click menu, with its key. Where the strip is narrow the edits show their pictures alone; point at one for its name.
+
+How each step is printed in the booklet is the **Booklet**'s, on the tool bar: see [Booklet layout](/docs/booklet-layout#booklet-by-hand).
 
 <!-- covers
 ui:build animation
@@ -134,7 +147,7 @@ Building someone else's model, a set's **Build it**, a set or a gallery model op
 - The row of steps above, one box a step: click one to go there. Under it, only what the pictures cannot say: the step's name, which small step of a callout you are on ("Car, 3 of 6"), "then put it on", and a part to hold in place.
 - **Done** puts the timeline away.
 
-**Edit steps** (**More** in the viewer) shows the whole bar: the slider, Start, Play and End, the order, **Find a step**, the step edits and the **Booklet** row. Press it again to put them away. Brickworks keeps your choice for the next model you follow, and apart from it for your own: a model of your own opens on the whole bar. Every key works either way, and an edit made under Edit steps is undone with [[Ctrl+Z]] as any other.
+**Edit steps** shows the author's strip with its step edits on ([**Editing the steps**](#edit-steps)); its **Done** brings this bar back. In the viewer, where the steps are not yours to change, **More** shows the strip without them: Start, Play and End, the speed and **Find a step**. Brickworks keeps your choice for the next model you follow; a model of your own opens on the strip at rest. Every key works either way, and an edit made under Edit steps is undone with [[Ctrl+Z]] as any other.
 
 On a phone the bar stays the [row of five](#timeline-phone), the rest in **More**.
 
@@ -161,11 +174,11 @@ From then on, an edit changes only the steps it touches:
 - A part you move keeps its step, unless everything it now rests on comes later: then it goes in that step. That holds however you move it: dragged, nudged with the arrow keys, typed, turned or by an assistant. Several moved together are followed from the bottom up, each after what it rests on.
 - A part you take off leaves its step, and a step left empty is gone.
 
-Change a step yourself (**Earlier**, **Merge with next**, a part moved to another step) and the steps are yours, as an author's are. To have Brickworks work the steps out again from the model as it is, press **Plan steps** in the timeline's row: it is one Undo. A step you gave a name, notes or a page of its own keeps them on the step most of its parts go to. Where two such steps' parts come to share one step, only one name and page can stand there: **Plan steps** says how many before it changes anything, and keeps both steps' notes. An assistant asks for the same with edit_steps' plan, and is told the same after. While you hold parts you picked up, the steps wait: put them down, or press Escape, first. A Brickworks file with no steps in it, such as an older autosave, is worked out afresh when it opens.
+Change a step yourself (**Earlier**, **Merge with next**, a part moved to another step) and the steps are yours, as an author's are. To have Brickworks work the steps out again from the model as it is, choose **Plan steps** in **Edit steps**' **…** on the timeline: it is one Undo. A step you gave a name, notes or a page of its own keeps them on the step most of its parts go to. Where two such steps' parts come to share one step, only one name and page can stand there: **Plan steps** says how many before it changes anything, and keeps both steps' notes. An assistant asks for the same with edit_steps' plan, and is told the same after. While you hold parts you picked up, the steps wait: put them down, or press Escape, first. A Brickworks file with no steps in it, such as an older autosave, is worked out afresh when it opens.
 
 ### A step's name {#step-name}
 
-A step can have a name, as in Studio: **Name…** in the timeline's **Booklet** row, or **Build › Build steps › Name the step…** ([[Shift+F2]]), names the step the timeline is on, "Build the cockpit". The timeline says it after the step's number, **Build it** under the number, and the booklet beside the number on its page. Clear the words to take it off. A name is up to 80 letters as you see them: an emoji or a letter with its accents counts once, and a letter keeps at most four accents. A name of only characters that show nothing (zero-width spaces, joiners, direction marks) is refused, and the dialog says why. Each is one Undo, and the name is saved with the step in the model's file. A sub-model placed more than once is built in one set of steps, so a name given to one copy's step names that step in every copy, and Brickworks says so. A step that only puts on sub-models built where they stand has no step of its own: its name is said before the name of the first step built in it, "Both wings on · Wing plate". An assistant names a step with edit_steps, a callout's step too.
+A step can have a name, as in Studio: **Name…** at the top of the **Booklet**'s panel, **Name the step…** in **Edit steps**' **…**, or **Build › Build steps › Name the step…** ([[Shift+F2]]), names the step the timeline is on, "Build the cockpit". The timeline says it after the step's number, **Build it** under the number, and the booklet beside the number on its page. Clear the words to take it off. A name is up to 80 letters as you see them: an emoji or a letter with its accents counts once, and a letter keeps at most four accents. A name of only characters that show nothing (zero-width spaces, joiners, direction marks) is refused, and the dialog says why. Each is one Undo, and the name is saved with the step in the model's file. A sub-model placed more than once is built in one set of steps, so a name given to one copy's step names that step in every copy, and Brickworks says so. A step that only puts on sub-models built where they stand has no step of its own: its name is said before the name of the first step built in it, "Both wings on · Wing plate". An assistant names a step with edit_steps, a callout's step too.
 
 <!-- covers
 ui:a step's name
@@ -173,7 +186,7 @@ ui:a step's name
 
 ### Find a step {#find-step}
 
-Looking for the step that puts on the red 1 x 1 plate? Type it into the find at the end of the timeline's buttons, beside the order button: a part's number (**3024**), its name (**plate 1 x 1**, or **1x1 plate**), a colour (**red**) or both (**red 3024**). As you type, it lists every step that places one, with how many where it is more than one ("7 ×2"), and marks those steps along the top of the row of steps. Click one to go there; [[Enter]] goes to each in turn, and [[Shift+Enter]] back. [[Escape]] clears it, and **Done** takes it away with the timeline.
+Looking for the step that puts on the red 1 x 1 plate? Type it into the find on the timeline's row, after the speed: a part's number (**3024**), its name (**plate 1 x 1**, or **1x1 plate**), a colour (**red**) or both (**red 3024**). As you type, it lists every step that places one, with how many where it is more than one ("7 ×2"), and marks those steps along the top of the strip's steps. Click one to go there; [[Enter]] goes to each in turn, and [[Shift+Enter]] back. [[Escape]] clears it, and **Done** takes it away with the timeline.
 
 A part in a sub-model is found in the sub-model's own steps, the step that builds it, with every copy counted: "14 · Support Vehicle - Hose ×48" is step 14, built 48 times. When no step places what you typed, it says so, and where the model has the part in another colour, which: "No step places “blue 3024”: the model has it in 4 other colours". On a phone or a tablet, **Find…** opens it above the keyboard. An assistant finds the same steps with edit_steps' find.
 
@@ -183,7 +196,7 @@ ui:find a step by what it places
 
 ## The booklet {#booklet}
 
-**File › Print instructions…**, beside the other files a model is written as ([[Ctrl+P]], or **Instructions** at the model's foot or on the timeline), lays the booklet out from the steps and opens it in its own tab. In the desktop app it first asks where to save it, a PDF first: name it `.pdf` and the PDF is written there and opens in your PDF reader; choose **Web page** as the type and the booklet opens in your browser, to print or save as a PDF there.
+**File › Print instructions…**, beside the other files a model is written as ([[Ctrl+P]], or **Print instructions…** in the **Booklet**'s panel, from the tool bar), lays the booklet out from the steps and opens it in its own tab. In the desktop app it first asks where to save it, a PDF first: name it `.pdf` and the PDF is written there and opens in your PDF reader; choose **Web page** as the type and the booklet opens in your browser, to print or save as a PDF there.
 
 A big model's booklet takes a while to draw. Open another model, or change this one, before it is done and it stops: nothing is written, and the status bar says **Instructions stopped: the model changed**. Press it again for the model as it is now.
 

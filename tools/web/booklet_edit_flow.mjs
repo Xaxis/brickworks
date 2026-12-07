@@ -121,6 +121,16 @@ async function where(name, seconds = 240) {
 function press(name) {
   return clickStill(page, name, { find: where, after: 1500 });
 }
+// A command by its name in Search commands (Ctrl+K), as a person finds one
+// that is in a menu: typed, and Return runs the first it lists.
+async function run(words) {
+  await page.keyboard.press("Control+k");
+  await page.waitForTimeout(1500);
+  await page.keyboard.type(words, { delay: 80 });
+  await page.waitForTimeout(1500);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(1500);
+}
 const timeline = async () => (await state()).timeline || {};
 const look = async () => (await timeline()).look || "";
 // The row as it says once it says what the test wants, or as it last said:
@@ -177,6 +187,14 @@ try {
   // The window's keys walk the steps.
   await page.mouse.move(800, 300);
   ok(await toStep(3), `Right arrow to step 3: "${(await timeline()).caption}"`);
+
+  // The booklet's page tools are the Booklet's, in its panel from the tool
+  // bar (stepsbar, 12-07); the step edits are Edit steps' on the strip.
+  await press("booklet");
+  ok(Boolean(await until((s) => (s.timeline || {}).booklet, 30)), "the tool bar's Booklet opens its panel");
+  await press("steps_edit");
+  ok(Boolean(await until((s) => (s.timeline || {}).editing_steps, 30)), "Edit steps puts its edits on the strip");
+  await page.mouse.move(800, 300);
 
   await press("booklet_turn_right");
   const turned = await says((l) => /turned 45°/.test(l));
@@ -350,7 +368,8 @@ try {
   let how = "nowhere";
   ok(await toStep(4), `step 4, with the arrow, to move: "${(await timeline()).caption}"`);
   for (const [op, to] of [["later", 5], ["earlier", 3]]) {
-    await press(`steps_${op}`);
+    // In Edit steps' "…", and by name in Search commands (Ctrl+K), as here.
+    await run(op === "later" ? "Step later" : "Step earlier");
     const moved = await until((s) => /put step 4 (later|earlier)|cannot go/.test(s.said || ""), 30);
     const words = moved ? moved.said : (await state()).said;
     if (/put step 4/.test(words || "")) {
@@ -449,6 +468,8 @@ try {
     await tab.close();
   }
 
+  // Done ends Edit steps; the timeline's own Done is back beside it.
+  await press("steps_edit_done");
   await press("steps_done");
   const download = await exportFromFile(page, "LDraw model", { shots: out });
   ok(Boolean(download), `File > Export > LDraw model downloads ${download ? download.suggestedFilename() : "nothing"}`);

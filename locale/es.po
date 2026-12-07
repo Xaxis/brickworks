@@ -21391,3 +21391,40 @@ msgstr "no se ha traído: se mostró otro modelo"
 
 msgid "showing “%s” once this model is open"
 msgstr "se mostrará «%s» en cuanto este modelo esté abierto"
+
+# stepsbar: the timeline as one strip, Edit steps a mode, the Booklet's panel
+msgid "Editing steps"
+msgstr "Editando pasos"
+
+msgid "Order"
+msgstr "Orden"
+
+msgid "Booklet tools"
+msgstr "Herramientas de instrucciones"
+
+msgid "Steps on a page"
+msgstr "Pasos por página"
+
+msgid "Lay out…"
+msgstr "Maquetar…"
+
+msgid "Close the Booklet"
+msgstr "Cerrar las instrucciones"
+
+msgid "More step edits"
+msgstr "Más cambios de paso"
+
+msgid "go to a step on the timeline"
+msgstr "ve a un paso en la línea de tiempo"
+
+msgid "Done editing the steps"
+msgstr "Terminar de editar los pasos"
+
+msgid "As made"
+msgstr "Como se hizo"
+
+msgid "Author's steps"
+msgstr "Pasos del autor"
+
+msgid "Per page: as fit"
+msgstr "Por página: según quepan"

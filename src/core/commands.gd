@@ -212,7 +212,7 @@ const MENUS: Array = [
 		">panels", "show_properties", "split_view", "full_screen", "new_window", "simple_mode"]],
 	# What changes the parts (Paint, Replace, Change parts) is building, beside
 	# Mirror and Pattern (the lead, 12-07: Edit was 64% of a 720 window).
-	["Build", ["timeline", "step_close", ">steps", ">booklet", "pose", "-",
+	["Build", ["timeline", "step_close", ">steps", "booklet_tools", ">booklet", "pose", "-",
 		"paint", "replace", ">change", "-", "mirror", "pattern", ">assembly", ">sections", "explode",
 		"-", "parts_list", ">collection", ">make"]],
 	["Tools", [">tool", "-", "measure", "stability", "simulate", "hidden_colours", "reseat", "-",
@@ -553,6 +553,8 @@ const SHORT: Dictionary = {"panel_parts": "Parts", "panel_colour": "Colour", "ro
 	"tip_held": "Tip", "mode_select": "Select", "delete": "Delete",
 	# The studio's tool bar, a word under each picture (docs/STUDIO_LAYOUT.md).
 	"mode_place": "Place", "timeline": "Steps", "stability": "Stability", "instructions": "Booklet",
+	# The tool bar's Booklet opens its page tools (stepsbar); Print is in them.
+	"booklet_tools": "Booklet",
 	"mode_move": "Move"}
 
 ## The phone's row's last button, every menu's commands: no command.
@@ -642,6 +644,7 @@ const SYNONYMS: Dictionary = {
 	"sound_settings": ["volume", "audio", "haptics", "vibration", "vibrate", "touch feedback"],
 	"measure": ["ruler", "distance", "dimension"], "timeline": ["steps", "playback", "animation"],
 	"instructions": ["booklet", "manual", "pdf", "print", "steps"],
+	"booklet_tools": ["booklet", "instructions", "page", "layout", "callout"],
 	"parts_list": ["bom", "bill of materials", "inventory"],
 	"render": ["photo", "photoreal", "raytrace", "image"], "export_picture": ["png", "screenshot", "image"],
 	"export_ldraw": ["ldr", "mpd"], "export_io": ["studio", "io"],

@@ -9680,6 +9680,17 @@ func _build_ui() -> void:
 	_tool_panels.add_child(_shell.stress.panel)
 	_give_fold(_shell.stress.panel)
 	_shell.stress.panel.visibility_changed.connect(_tool_column_shown)
+	# The Booklet's panel (stepsbar): how each step prints, beside the model
+	# with the timeline, a tool's panel like Stress's; a phone keeps them in
+	# its bar's More.
+	if _steps.booklet_panel != null:
+		_tool_panels.add_child(_steps.booklet_panel)
+		_give_fold(_steps.booklet_panel)
+		_steps.booklet_panel.visibility_changed.connect(_tool_column_shown)
+		_steps.booklet_toggled.connect(func(_open: bool) -> void:
+			var bar: Node = _frame.get("tool_bar") if _frame != null else null
+			if bar != null:
+				bar.call("show_state"))
 	_builder.selection_changed.connect(func(count: int) -> void:
 		_outline.show_selection(_builder.selection)
 		_tell_bin_selection()
@@ -12125,7 +12136,8 @@ func _tool_column_shown() -> void:
 	var open: bool = _shown(_simulate_made) or _flex.panel.visible or _shown(_pose_made) \
 		or _shown(_hidden_colours_made) or _shell.stress.panel.visible \
 		or _shown(_finish_made) and _finish_made.get_parent() == _tool_panels \
-		or _part_pins != null and _part_pins.list_open()
+		or _part_pins != null and _part_pins.list_open() \
+		or _steps.booklet_open() and _steps.booklet_panel.get_parent() == _tool_panels
 	# Folded to the left rail (panelfold) while a panel stays open; the last
 	# one closed, the column unfolds for the next.
 	if not open:
@@ -12709,7 +12721,8 @@ func _tool_items() -> Array:
 		[_hidden_colours_made, "hidden_colours", "paint", "Colour the hidden parts"],
 		[_shell.stress.panel if _shell != null else null, "stress", "pulse", "Stress"],
 		[_finish_made, "finish", "paint", "Finish surfaces"],
-		[_part_pins, "comments", "message", "Comments on parts"]]
+		[_part_pins, "comments", "message", "Comments on parts"],
+		[_steps.booklet_panel if _steps != null else null, "booklet", "book", "Booklet"]]
 	for one: Array in known:
 		var panel: Control = one[0] as Control
 		if panel != null and panel.visible and _tool_panels.is_ancestor_of(panel):
@@ -13261,6 +13274,25 @@ func _toggle_steps(resume: bool = true) -> void:
 	if _layer == &"simple":
 		return
 	await _steps.start(_world, _library, _store.scenery, resume)
+
+
+## The tool bar's Booklet (stepsbar): how each step prints, in its panel
+## beside the model, with the timeline its tools are for; again, put away.
+## On a phone, the timeline's More, where its rows are.
+func toggle_booklet() -> void:
+	if _steps.booklet_panel == null:
+		if not _steps.is_playing_back():
+			await _toggle_steps()
+		if _steps.is_playing_back():
+			_steps.open_more()
+		return
+	if _steps.booklet_open():
+		_steps.show_booklet(false)
+		return
+	if not _steps.is_playing_back():
+		await _toggle_steps()
+	if _steps.is_playing_back():
+		_steps.show_booklet(true)
 
 
 func _on_model_changed() -> void:
