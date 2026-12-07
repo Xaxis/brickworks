@@ -462,8 +462,10 @@ func _build() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size = Vector2(0, 34)
 	left.add_child(_status)
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 8)
+	# Its acts flow onto a second line where the room is short (ButtonFlow):
+	# four on one row ran off a phone's sheet at both sides (uxaudit).
+	var actions := HFlowContainer.new()
+	actions.theme_type_variation = &"ButtonFlow"
 	left.add_child(actions)
 	_picture_button = _button(actions, "Render picture", func() -> void: _start("picture"),
 		"Draw it at the size and quality chosen, and keep it", true)
