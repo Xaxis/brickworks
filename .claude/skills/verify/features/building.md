@@ -401,8 +401,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`ShellPrefs` parts_width / properties_width / frame_inspector), always side by side
   (`Main._fit_frame_sides`). The strip of notices over the model never shows under the
   frame: each note in it is a line of the bell's list (`Main._notes_to_bell`), "Opened Car"
-  too. A window under 1600 units draws a pixel a unit (`Main.MOST_SHRUNK` 1.0), so the 12 of
-  the layout's words are 12 px. Simple in the same frame (`SimpleLayer.framed`): the tool
+  too. A window under 1600 units draws a pixel a unit (`Main.MOST_SHRUNK` 1.0), short ones too
+  (1280 x 720, 1100 x 700: they drew at 0.92 until shortscreen), so the 12 of the layout's words
+  are 12 px; `tools/web/fit_check.mjs` holds the app bar, the tool bar (`tool_bar` in
+  `Main._panels_by_name`) and the status line to 44, 56 and 28 points at every desktop size. Simple in the same frame (`SimpleLayer.framed`): the tool
   bar its Turn, Duplicate, Delete and Fit (`simple_tool_<command>`, run by
   `SimpleLayer.run_command`), the left panel its tray (`Main.lend_simple_tray`), no
   inspector, the empty plate's offer a line of the bell's list; nothing of it floats over

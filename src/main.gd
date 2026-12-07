@@ -783,14 +783,14 @@ var _library: PartLibrary
 ## numbers, notes, the key strip — on exactly the screens most people
 ## have. So no window that keeps its panels is drawn below MOST_SHRUNK,
 ## on the desktop as in a browser; the model's column gives up the room.
-## 1.0 since the frame of fixed zones (studio2, docs/STUDIO_LAYOUT.md) on a
-## window FULL_SIZE_DOWN or more tall: its sizes are a window's pixels (app
-## bar 44, tool bar 56, words 12 and 13), and at 0.92 every word of 12 was
-## drawn 11 px high. A shorter window (a laptop's 720) keeps SHORT_SHRUNK, so
-## a long menu still fits it (palette_probe: Edit's 24 rows in 63% of 720).
+## 1.0 since the frame of fixed zones (studio2, docs/STUDIO_LAYOUT.md): its
+## sizes are a window's pixels (app bar 44, tool bar 56, status 28, words 12
+## and 13), at any height. A window under 768 tall (a laptop's 1280 x 720, a
+## browser on a 1366 x 768 screen) was drawn at 0.92 so Edit's menu kept to
+## 63% of it: every word of 12 came out 11 px, the tool bar 51. A short window
+## gives the model less height instead, and a long panel scrolls; Edit is 13
+## rows since Build took Paint and Replace, and keeps to 63% at 1.0.
 const MOST_SHRUNK := 1.0
-const SHORT_SHRUNK := 0.92
-const FULL_SIZE_DOWN := 768.0
 
 
 ## The content scale for a window this many points across and down: a
@@ -800,9 +800,8 @@ static func screen_factor(across: float, down: float, web: bool) -> float:
 	if across < ROOMY and web:
 		var wanted: float = minf(across / 720.0, down / 480.0)
 		return clampf(wanted / stretched, 1.0, 3.0)
-	var least: float = MOST_SHRUNK if down >= FULL_SIZE_DOWN else SHORT_SHRUNK
-	if stretched < least:
-		return least / stretched
+	if stretched < MOST_SHRUNK:
+		return MOST_SHRUNK / stretched
 	return 1.0
 
 
@@ -2369,6 +2368,10 @@ func _panels_by_name() -> Dictionary:
 	if _shell != null:
 		out.merge({"toolbar": _shell.toolbar, "status": _shell.status,
 			"model_tree": _shell.outliner, "properties": _shell.inspector})
+	# The frame's tool bar under the app bar (studio2): tools/web/fit_check.mjs
+	# holds it, the app bar and the status line to the layout's heights.
+	if _frame != null:
+		out["tool_bar"] = _frame.get("tool_bar")
 	# What was just said, now a toast that fades (questions) where the
 	# notices strip stood: the newest up, by its face.
 	var toasts: Array[BwToast] = BwToast.shown()

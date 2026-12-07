@@ -24,7 +24,9 @@
 // model's rectangle is worked out from the rails and the toolbar, and any
 // control of the model tree, the properties or the sub-assembly banner
 // with its centre inside it is a panel over the model. In a laptop's
-// window the model must also keep 60% of the width.
+// window the model must also keep 60% of the width, and on any desktop the
+// studio's app bar, tool bar and status line keep the layout's 44, 56 and 28
+// points (ZONES): a short window's were drawn smaller, its words under 12 px.
 //
 // A page whose app never came up is a failure of its own, said as one: "the
 // app did not start in N s (load L)", after arrival_check's five minutes
@@ -127,6 +129,10 @@ const ALL = [
   // window appux2 saw the desktop in. It gets the phone's layout too.
   [844, 390, 2, PHONE, 0, "mouse"],
 ];
+// The frame's bars and their heights in points (docs/STUDIO_LAYOUT.md), by
+// the names the layout publishes them: the app bar, the tool bar, the status
+// line, each to a point.
+const ZONES = [["menus", 44], ["tool_bar", 56], ["status", 28]];
 // Names a build from before they were published says nothing of.
 const RAILS = ["parts_rail", "assistant_rail"];
 // The controls of panels that must never be over the model, for a build
@@ -330,6 +336,18 @@ async function fits(page, label, wanted, share, width, height) {
       over.push(`the model keeps ${Math.round((100 * view[3]) / height)}% of the height, under ${PHONE_TALL * 100}%`);
     }
   }
+  // The studio's frame at the layout's heights in points, at every desktop
+  // size (docs/STUDIO_LAYOUT.md): a window under 768 tall was drawn at 0.92,
+  // the tool bar 51 and every word of 12 at 11 (shortscreen, 12-07).
+  const zones = [];
+  const heights = [];
+  if (layout && layout.panels.tool_bar && !isPhone(width, height)) {
+    for (const [name, tall] of ZONES) {
+      const rect = layout.panels[name];
+      heights.push(`${name} ${rect ? rect[3] : "none"}`);
+      if (!rect || Math.abs(rect[3] - tall) > 1) zones.push(`${name} ${rect ? rect[3] : "not shown"}, not ${tall}`);
+    }
+  }
   // A large canvas drawn in software can take longer than a screenshot's
   // default wait; the picture is evidence, not the check.
   await page.screenshot({ path: `${out}/${label.split(" ").join("_")}.png`, timeout: 120000 }).catch(() => {});
@@ -342,5 +360,9 @@ async function fits(page, label, wanted, share, width, height) {
   const kept = view ? `, ${Math.round((100 * view[2]) / width)}% of the width`
     + `${isPhone(width, height) ? `, ${Math.round((100 * view[3]) / height)}% of the height` : ""}` : "";
   console.log(`  ${clear ? "ok  " : "FAIL"}  ${label}: ${clear ? `nothing over the model (${said}${kept})` : `${over.slice(0, 6).join("; ")}${over.length > 6 ? `; and ${over.length - 6} more` : ""} (${said})`}`);
-  return inPage && clear;
+  if (heights.length) {
+    console.log(`  ${zones.length ? "FAIL" : "ok  "}  ${label}: ${zones.length ? `the bars are not the layout's: ${zones.join("; ")}`
+      : `the bars at the layout's heights (${heights.join(", ")})`}`);
+  }
+  return inPage && clear && zones.length === 0;
 }

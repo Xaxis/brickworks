@@ -17,6 +17,8 @@ zones and never float controls over the model; neither do we.
 
 - The left panel and the inspector are hidden and shown from View (and a key each); the viewport takes their room.
   They never overlap the viewport or each other.
+- The sizes are a window's points at any height: a short window (1280 x 720, 1100 x 700) keeps the bars at 44, 56
+  and 28 and its words at 12 and 13; the model gives up the height, and a long panel scrolls.
 - Below 1200 wide the tool bar drops its labels (icons with tooltips) and the side panels narrow to 260.
 - Below 1350 wide the left panel and the inspector take turns beside the model, so the model keeps 60% of the window:
   the left panel shows; the inspector (View) or the assistant opens in its place, and the left panel comes back when
