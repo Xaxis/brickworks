@@ -21,8 +21,12 @@ const TOOLS: Array[String] = ["mode_select", "mode_place", "mode_move", "mode_ro
 	"mode_connect"]
 const EDITS: Array[String] = ["mode_paint", "mode_clone", "mode_hide", "mode_delete"]
 const MAKING: Array[String] = ["timeline", "stability", "instructions", "render"]
+## Simple's few, in the same bar (set_simple): what is done to the brick
+## chosen, and framing the model. Run as Simple runs them (run_simple).
+const SIMPLE_TOOLS: Array[String] = ["rotate_held", "duplicate", "delete", "fit"]
 ## Pictures the registry's toolbar does not name (Commands.TOOLBAR).
-const PICTURES: Dictionary = {"stability": "stability"}
+const PICTURES: Dictionary = {"stability": "stability", "rotate_held": "rotate", "duplicate": "clone",
+	"delete": "delete", "fit": "fit"}
 const TALL := 56.0
 const TOOL := Vector2(58, 46)
 const TOOL_NARROW := Vector2(40, 46)
@@ -37,6 +41,15 @@ var snap_picker: Button
 var turn_picker: Button
 var _menu: PopupMenu
 var _worded: int = -1
+## Simple's way to run a command and to say whether it can run now
+## (SimpleLayer.run_command; its acts_on), set by Main.
+var run_simple: Callable
+var simple_can: Callable
+## Full's groups, lines and pickers, and Simple's group: one shown at a time.
+var _full_pieces: Array[Control] = []
+var _simple_group: Control
+var _simple_buttons: Dictionary = {}
+var simple: bool = false
 
 
 func _ready() -> void:
@@ -48,30 +61,44 @@ func _ready() -> void:
 	row.name = "ToolRow"
 	row.theme_type_variation = &"FrameRow"
 	add_child(row)
-	_group(row, TOOLS)
-	_line(row)
-	_group(row, EDITS)
-	_line(row)
+	_full_pieces.append(_group(row, TOOLS, buttons))
+	_full_pieces.append(_line(row))
+	_full_pieces.append(_group(row, EDITS, buttons))
+	_full_pieces.append(_line(row))
 	var pickers := HBoxContainer.new()
 	pickers.name = "Pickers"
 	pickers.theme_type_variation = &"PickerRow"
 	pickers.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(_padded(pickers))
+	_full_pieces.append(_padded(pickers))
+	row.add_child(_full_pieces.back())
 	snap_picker = _picker(pickers, "snap", "Snap", "snap")
 	turn_picker = _picker(pickers, "turn", "Turn", "angle")
+	_simple_group = _group(row, SIMPLE_TOOLS, _simple_buttons)
+	_simple_group.visible = false
 	var push := Control.new()
 	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	push.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(push)
-	_group(row, MAKING)
+	_full_pieces.append(_group(row, MAKING, buttons))
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	show_state()
 	_tint()
 
 
-## A group of tools, each its picture over its word.
-func _group(row: HBoxContainer, names: Array[String]) -> void:
+## Simple's bar or Full's, in the same place (docs/STUDIO_LAYOUT.md, Simple).
+func set_simple(yes: bool) -> void:
+	simple = yes
+	for piece: Control in _full_pieces:
+		piece.visible = not yes
+	if _simple_group != null:
+		_simple_group.visible = yes
+	show_state()
+
+
+## A group of tools, each its picture over its word, into [param into] by
+## command; its holder, added to [param row].
+func _group(row: HBoxContainer, names: Array[String], into: Dictionary) -> Control:
 	var group := HBoxContainer.new()
 	group.theme_type_variation = &"ToolGroupRow"
 	group.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -91,20 +118,27 @@ func _group(row: HBoxContainer, names: Array[String]) -> void:
 		button.set_meta("words", commands.label(command))
 		button.tooltip_text = commands.tip(command)
 		button.accessibility_name = commands.words(command)
+		var simple_one: bool = into == _simple_buttons
 		button.pressed.connect(func() -> void:
-			commands.run(command)
+			if simple_one and run_simple.is_valid():
+				run_simple.call(command)
+			else:
+				commands.run(command)
 			show_state())
 		group.add_child(button)
-		buttons[command] = button
-	row.add_child(_padded(group))
+		into[command] = button
+	var holder: MarginContainer = _padded(group)
+	row.add_child(holder)
+	return holder
 
 
 ## A line between groups, the bars' own.
-func _line(row: HBoxContainer) -> void:
+func _line(row: HBoxContainer) -> Control:
 	var line := VSeparator.new()
 	line.theme_type_variation = &"FrameLineV"
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(line)
+	return line
 
 
 ## [param inner] with the room the layout gives a group either side.
@@ -237,16 +271,24 @@ func _fit() -> void:
 	if worded == _worded:
 		return
 	_worded = worded
-	for command: String in buttons:
-		var button: Button = buttons[command]
-		button.text = tr(str(button.get_meta("words", ""))) if worded == 1 else ""
-		button.custom_minimum_size = TOOL if worded == 1 else TOOL_NARROW
+	for each: Dictionary in [buttons, _simple_buttons]:
+		for command: String in each:
+			var button: Button = each[command]
+			button.text = tr(str(button.get_meta("words", ""))) if worded == 1 else ""
+			button.custom_minimum_size = TOOL if worded == 1 else TOOL_NARROW
 
 
 ## Lit and greyed as things stand: the tool on, the timeline up; a command
 ## that cannot run now greyed. Snap's and Turn's choice now in their pickers.
 func show_state() -> void:
 	if commands == null:
+		return
+	if simple:
+		for command: String in _simple_buttons:
+			var usable: bool = bool(simple_can.call(command)) if simple_can.is_valid() else true
+			var button: Button = _simple_buttons[command]
+			if button.disabled == usable:
+				button.disabled = not usable
 		return
 	for command: String in buttons:
 		var button: Button = buttons[command]
@@ -279,6 +321,10 @@ func _say(picker: Button, words: String) -> void:
 ## Every control of the bar by the name a check presses it by.
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
+	if simple:
+		for command: String in _simple_buttons:
+			out["simple_tool_" + command] = _simple_buttons[command]
+		return out
 	for command: String in buttons:
 		out["tool_" + command] = buttons[command]
 		out["studio_" + command] = buttons[command]

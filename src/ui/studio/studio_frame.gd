@@ -69,6 +69,7 @@ func mount(column: Control) -> void:
 	# The status line: what was just said for a while, else what the tool
 	# does, on the left; the facts on the right. 28 high.
 	shell.status.facts_only = false
+	shell.status.framed = true
 	StudioLook.dress(shell.status, &"FrameStatus")
 	shell.status.custom_minimum_size.y = 28.0
 	# "Opened Car · 61 bricks" was a toast over the model's foot: the status
@@ -90,6 +91,20 @@ func mount(column: Control) -> void:
 		if not steps.visible:
 			await app.call("_toggle_steps")
 		steps.call("show_step", number)
+
+
+## Simple in the same frame (docs/STUDIO_LAYOUT.md): the tool bar Simple's few
+## tools, run as Simple runs them; the left panel its tray.
+func set_simple(yes: bool) -> void:
+	tool_bar.run_simple = func(command: String) -> void:
+		var simple: Node = app.get("_simple")
+		if simple != null:
+			simple.call("run_command", command)
+	tool_bar.simple_can = func(command: String) -> bool:
+		var simple: Node = app.get("_simple")
+		return command == "fit" or (simple != null and not (simple.call("acts_on") as Array).is_empty())
+	tool_bar.call("set_simple", yes)
+	left.call("set_simple", yes)
 
 
 ## The inspector, round the selection card Main made: down the right.

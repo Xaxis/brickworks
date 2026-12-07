@@ -1555,12 +1555,21 @@ func use_controls(layer: StringName) -> bool:
 			under = maxi(under, _phone.get_index())
 		$HUD.move_child(_simple, under + 1 if _simple.get_index() > under else under)
 		# The header stays, as it is in every mode (AppHeader): everything
-		# else in the studio's column is put away, each as it was.
+		# else in the studio's column is put away, each as it was. Under the
+		# studio's frame on a desktop, the same frame (studio2): the tool bar
+		# Simple's few tools, the left panel Simple's tray, no inspector.
 		var put_away: Dictionary = {}
-		for child: Node in column.get_children():
-			if child != _bar and child is Control:
-				put_away[child] = (child as Control).visible
-				(child as Control).visible = false
+		if _frame != null and _phone == null:
+			for dock: Control in [_props_dock, _chat_dock, _tool_column]:
+				if dock != null:
+					put_away[dock] = dock.visible
+					dock.visible = false
+			_frame.call("set_simple", true)
+		else:
+			for child: Node in column.get_children():
+				if child != _bar and child is Control:
+					put_away[child] = (child as Control).visible
+					(child as Control).visible = false
 		# A set's version keeps its steps up, on the step they are on, its
 		# bar moved over to Simple (_steps_in_simple).
 		var steps_left: Dictionary = {} if _follows_steps() else _timeline_left()
@@ -1569,7 +1578,7 @@ func use_controls(layer: StringName) -> bool:
 		# once one does (_show_notices); with none it stays put away with the
 		# column. Moving it took 3-8 ms each way, every note in it leaving the
 		# tree and coming back, and the switch is a frame's work.
-		if _a_notice_shown():
+		if _a_notice_shown() and _frame == null:
 			_notices.reparent(_simple.get("notices_slot"), false)
 		if _phone != null:
 			_phone.call("set_simple", true)
@@ -1597,6 +1606,8 @@ func use_controls(layer: StringName) -> bool:
 			if is_instance_valid(child):
 				child.visible = bool(put_away[child])
 		_properties_put_away(false)
+		if _frame != null and _phone == null:
+			_frame.call("set_simple", false)
 		if _phone != null:
 			_phone.call("set_simple", false)
 		else:
@@ -11492,6 +11503,12 @@ func _mount_selection_card() -> void:
 		_bin.wordless = true
 		if _bin.colours != null:
 			_bin.colours.visible = false
+
+
+## Simple's tray, lent to the frame's left panel as its page (studio2).
+func lend_simple_tray(tray: Control) -> void:
+	if _frame != null and _frame.left != null:
+		_frame.left.call("lend", "Simple", tray)
 
 
 ## All in the selection card's colour: every colour in a popover by it.

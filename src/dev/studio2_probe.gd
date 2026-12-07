@@ -286,6 +286,10 @@ func _cut(control: Control, words: String) -> bool:
 		var label := control as Label
 		if label.autowrap_mode != TextServer.AUTOWRAP_OFF:
 			return false
+		# The status line's hint is cut at a word with "…" by design, its
+		# whole words in its tooltip (StatusBar): not words lost.
+		if label.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING and label.tooltip_text == label.text:
+			return false
 		var wide: float = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		return wide > label.size.x + 1.0
 	if control is Button:

@@ -212,8 +212,8 @@ func _header(words: String) -> HBoxContainer:
 	row.theme_type_variation = &"ToolRow"
 	_column.add_child(row)
 	var label := Label.new()
-	label.theme_type_variation = &"SectionHeader"
-	label.text = tr(words).to_upper()
+	label.theme_type_variation = &"PanelTitle"
+	label.text = tr(words)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	return row
@@ -227,6 +227,7 @@ func _number_field(into: Container, words: String, says: String) -> SpinBox:
 	field.tooltip_text = tr(says)
 	into.add_child(field)
 	var spin: SpinBox = field.control as SpinBox
+	spin.get_line_edit().theme_type_variation = &"InspectNumber"
 	spin.tooltip_text = tr(says)
 	spin.select_all_on_focus = true
 	return spin

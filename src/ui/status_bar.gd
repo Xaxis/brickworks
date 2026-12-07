@@ -68,6 +68,8 @@ var work_only: bool = false
 ## selection and the snap. What the app says after an act is a note over the
 ## model's foot there, and no sentence stands in the line.
 var facts_only: bool = false
+## Under the studio's frame (studio2): the inspector says what is selected.
+var framed: bool = false
 
 
 func _ready() -> void:
@@ -333,9 +335,12 @@ func _fit() -> void:
 	# The bar's own width, or the window's past where it starts when the
 	# fields have already pushed the bar wider than that.
 	var room: float = minf(size.x, window - global_position.x)
+	# Under the studio's frame the selection's count and size are the
+	# inspector's, and the stud's size on the screen no fact a builder reads
+	# (docs/STUDIO_LAYOUT.md: the parts and weight, snap and turn).
 	var shown: Dictionary = {_place: _place_wanted, counts: true,
-		_zoom: not narrow and not facts_only, _settings: not narrow,
-		_size: not _size.text.is_empty(), _selected: true}
+		_zoom: not narrow and not facts_only and not framed, _settings: not narrow,
+		_size: not _size.text.is_empty() and not framed, _selected: not framed}
 	var left: float = HINT_ROOM if not facts_only else 0.0
 	# What the app says after an act keeps the room its words take, for the
 	# few seconds it stands: the fields give way and come back once it goes.

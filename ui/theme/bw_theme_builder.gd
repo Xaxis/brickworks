@@ -130,6 +130,8 @@ const HELPERS: Dictionary = {
 	"FactGrid": "GridContainer",
 	"FrameLine": "HSeparator",
 	"FrameLineV": "VSeparator",
+	# The inspector's number boxes: three to a row in its 300.
+	"InspectNumber": "LineEdit",
 }
 ## Each container role's room, in BwTokens.SPACE steps.
 const ROOM: Dictionary = {
@@ -403,6 +405,19 @@ func _frame() -> void:
 		theme.set_constant(side, "PanelHeadPad", 0)
 	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		theme.set_constant(side, "PanelPad", 14)
+	# The inspector's numbers: a number box's words with less room round
+	# them, three to a row in the panel's 300 (studioshell's needed 312).
+	var number: StyleBoxFlat = _box("InspectNumber_normal", _c("field"), BwTokens.radius("r1"), 6, 7,
+		_c("field_edge"), 1)
+	number.corner_radius_top_right = 0
+	number.corner_radius_bottom_right = 0
+	number.border_width_right = 0
+	theme.set_stylebox("normal", "InspectNumber", number)
+	theme.set_stylebox("focus", "InspectNumber", _ring("InspectNumber_focus", BwTokens.radius("r1")))
+	theme.set_stylebox("read_only", "InspectNumber", _box("InspectNumber_read_only", none, BwTokens.radius("r1"), 6, 7,
+		_c("line"), 1))
+	_field_colours("InspectNumber")
+	theme.set_constant("minimum_character_width", "InspectNumber", 3)
 
 
 ## The room between and around things: each container role's separation,

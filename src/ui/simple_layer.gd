@@ -567,7 +567,7 @@ func _ready() -> void:
 	_start.layer = self
 	add_child(_start)
 	_start.changed.connect(_start_changed)
-	if _in_frame():
+	if _in_frame() and not framed():
 		_make_selection_bar()
 	_build()
 	_more = SimpleMore.new()
@@ -638,6 +638,58 @@ func _in_frame() -> bool:
 	return app != null and app.get("_frame") != null
 
 
+## Simple in the studio's frame of fixed zones on a desktop's width (studio2,
+## docs/STUDIO_LAYOUT.md): its tray is the left panel's page, Turn, Copy,
+## Delete and Fit are the tool bar's, Undo, Redo, Save and Share the app
+## bar's, the empty plate's offers a line of the bell's list, and nothing of
+## it is laid over the model.
+func framed() -> bool:
+	return _in_frame() and app.get("_phone") == null
+
+
+## The model's zone in the frame: the room between the panels and the bars.
+func _zone() -> Rect2:
+	var view: Control = app.get("_over_model") if app != null else null
+	return view.get_global_rect() if view != null and view.is_inside_tree() \
+		else get_viewport().get_visible_rect()
+
+
+## The tray's width in the frame, in points: the left panel's.
+func _frame_across() -> float:
+	var frame: Node = app.get("_frame")
+	var left: Control = frame.get("left") as Control if frame != null else null
+	var wide: float = left.size.x if left != null and left.size.x > 0.0 else 288.0
+	return wide / maxf(_k, 0.001)
+
+
+## Out of sight in the frame: what would float over the model.
+var _frame_hold: Control = null
+
+
+func _into_frame() -> void:
+	_frame_hold = Control.new()
+	_frame_hold.name = "frame_hold"
+	_frame_hold.visible = false
+	_frame_hold.position = Vector2(-100000.0, -100000.0)
+	_frame_hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_frame_hold)
+	for floating: Control in [_fit, _pill, _from_picture, _describe, _stop_run, _bin]:
+		if floating != null and floating.get_parent() == self:
+			floating.reparent(_frame_hold, false)
+	app.call("lend_simple_tray", _foot)
+
+
+## The empty plate's offers, a line of the bell's list in the frame.
+func _offers_to_bell() -> void:
+	if _from_picture == null:
+		return
+	if _from_picture.visible or _describe.visible:
+		Notices.post("simple_start", tr("An empty plate: start from a picture, or describe what to build"),
+			tr("Start from a picture"), start_from_picture)
+	else:
+		Notices.clear("simple_start")
+
+
 ## [param control] drawn by Simple's theme as [param role].
 func _dress(control: Control, role: StringName) -> void:
 	control.theme = _look
@@ -694,6 +746,10 @@ func p(points: float) -> float:
 
 func _rebuild() -> void:
 	_rebuild_queued = false
+	# The tray lent to the frame's left panel goes with the rest.
+	if _foot != null and is_instance_valid(_foot) and _foot.get_parent() != self:
+		_foot.get_parent().remove_child(_foot)
+		_foot.queue_free()
 	for child: Node in get_children():
 		if child == notices_slot or child == steps_slot or child == _more or child == _start or child == _ask \
 				or child == _selection_bar:
@@ -768,7 +824,13 @@ func _build() -> void:
 	_side = false
 	_colours_folded = false
 	var tab_lay := Vector2.ZERO
-	if Phone.on() and not Phone.wide() and room.x > room.y:
+	if framed():
+		# The left panel's page: its width, two rows of colours.
+		_side = true
+		across = _frame_across()
+		tab_lay = _tab_fit(across - 2.0 * MARGIN)
+		colour_rows = 2
+	elif Phone.on() and not Phone.wide() and room.x > room.y:
 		var down: float = (room.y - _header_foot()) / maxf(_k, 0.001)
 		tab_lay = _tab_fit(SIDE_TRAY - 2.0 * MARGIN)
 		var rest: float = _tray_rest(ceili(GROUPS.size() / tab_lay.y))
@@ -851,7 +913,10 @@ func _build() -> void:
 	_tray_tall = colour_rows * SWATCH_ROW + _tray_rest(tab_rows)
 	var column := VBoxContainer.new()
 	column.theme_type_variation = &"SimpleColumn"
-	if _side:
+	if framed():
+		# Lent to the left panel (_into_frame): its container lays it out.
+		_foot.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	elif _side:
 		# Down the right edge from the header to the screen's foot, what it
 		# holds at its foot where the thumb rests: the parts lowest.
 		_foot.anchor_left = 1.0
@@ -1028,6 +1093,8 @@ func _build() -> void:
 	add_child(_pill)
 	_build_notice_line()
 	_lay_out()
+	if framed():
+		_into_frame()
 
 
 ## The group's parts in [member _parts_row]: each the parts browser's tile
@@ -1280,8 +1347,16 @@ func _lay_out() -> void:
 	# the bar of five with its parts came down past the middle, over both.
 	var side_column: bool = room.x / maxf(_k, 0.001) >= ONE_ROW
 	var bar_left: float = p(MARGIN + 4.0) + p(BIG) + p(MARGIN) if side_column else 0.0
-	steps_slot.position = Vector2(bar_left, top if _row_under else _row_foot())
-	steps_slot.size = Vector2(model_right - bar_left, 0.0)
+	var slot_at := Vector2(bar_left, top if _row_under else _row_foot())
+	var slot_across: float = model_right - bar_left
+	if framed():
+		# Across the model's zone's top, under the tool bar. Set once: set
+		# twice, each a resize, it laid out again without end.
+		var zone: Rect2 = _zone()
+		slot_at = zone.position
+		slot_across = zone.size.x
+	steps_slot.position = slot_at
+	steps_slot.size = Vector2(slot_across, 0.0)
 	# The bar told its room: the slot grows to the bar's least width, and at
 	# 667 x 375 and 150% a bar fitted wider kept it so, More under the tray.
 	var across: float = model_right - bar_left
@@ -1915,6 +1990,8 @@ func _header_foot() -> float:
 	var phone: Control = app.get("_phone")
 	if phone != null:
 		return float(phone.call("top_height"))
+	if framed():
+		return _zone().position.y
 	var bar: Control = app.get("_bar")
 	if bar != null and bar.is_visible_in_tree():
 		return bar.get_global_rect().end.y
@@ -1936,11 +2013,15 @@ func _big() -> float:
 ## Where the model's room ends below, in the window's units: over the tray
 ## along the foot, or the screen's foot beside the tray down the side.
 func _model_foot(room: Vector2) -> float:
+	if framed():
+		return _zone().end.y
 	return room.y if _side else room.y - p(_tray_tall)
 
 
 ## Where the model's room ends on the right, in the window's units.
 func _model_right(room: Vector2) -> float:
+	if framed():
+		return _zone().end.x
 	return room.x - p(SIDE_TRAY) if _side else room.x
 
 
@@ -1952,6 +2033,9 @@ func model_room(window: Rect2) -> Rect2:
 	var top: float = _header_foot()
 	if steps_slot != null and steps_slot.size.y > 0.0:
 		top = steps_slot.position.y + steps_slot.size.y
+	if framed():
+		var zone: Rect2 = _zone()
+		return Rect2(zone.position.x, top, zone.size.x, maxf(zone.end.y - top, 1.0))
 	var bottom: float = window.position.y + _model_foot(window.size)
 	var right: float = window.position.x + _model_right(window.size)
 	return Rect2(window.position.x, top, maxf(right - window.position.x, 1.0), maxf(bottom - top, 1.0))
@@ -5341,6 +5425,9 @@ func _giving_way() -> Array[Control]:
 ## foot (wide, where Undo and Redo stand up the side), else in a column, the
 ## first on top, over the Undo row where even one does not fit beside it.
 func _lay_offers(force: bool = false) -> void:
+	if framed():
+		_offers_to_bell()
+		return
 	if _from_picture == null or _undo == null or _redo == null:
 		return
 	var shown: Array[Button] = []

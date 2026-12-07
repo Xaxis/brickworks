@@ -28,6 +28,8 @@ var _steps_list: VBoxContainer
 var _steps_note: Label
 var _steps_for: int = -1
 var _simple: bool = false
+var _head: Control
+var _head_line: Control
 
 
 func _init() -> void:
@@ -45,6 +47,7 @@ func _ready() -> void:
 	head.name = "Tabs"
 	head.theme_type_variation = &"PanelHeadPad"
 	column.add_child(head)
+	_head = head
 	var row := HBoxContainer.new()
 	row.theme_type_variation = &"PanelTabRow"
 	head.add_child(row)
@@ -62,13 +65,14 @@ func _ready() -> void:
 	var line := HSeparator.new()
 	line.theme_type_variation = &"FrameLine"
 	column.add_child(line)
+	_head_line = line
 	var body := Control.new()
 	body.name = "Pages"
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.clip_contents = true
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(body)
-	for page: String in PAGES:
+	for page: String in PAGES + ["Simple"]:
 		var holder := PanelContainer.new()
 		holder.name = page + "Page"
 		StudioLook.dress(holder, &"FramePage")
@@ -93,12 +97,15 @@ func lend(page: String, control: Control) -> void:
 
 ## The page shown: Parts, Model or Steps.
 func choose(page: String) -> void:
-	if not pages.has(page) or (_simple and page != "Parts"):
+	if not pages.has(page) or page == "Simple":
 		page = "Parts"
+	if _simple:
+		page = "Simple"
 	_chosen = page
-	for name_of: String in PAGES:
+	for name_of: String in pages:
 		(pages[name_of] as Control).visible = name_of == page
-		(tabs[name_of] as Button).set_pressed_no_signal(name_of == page)
+		if tabs.has(name_of):
+			(tabs[name_of] as Button).set_pressed_no_signal(name_of == page)
 	if page == "Steps":
 		_fill_steps()
 
@@ -107,14 +114,13 @@ func chosen() -> String:
 	return _chosen
 
 
-## Simple's panel: Parts alone, no tabs to the tree or the steps.
+## Simple's panel: its tray (SimpleLayer's colours, kinds and parts, lent
+## as the page "Simple"), no tabs to the tree or the steps.
 func set_simple(yes: bool) -> void:
 	_simple = yes
-	for page: String in ["Model", "Steps"]:
-		(tabs[page] as Button).visible = not yes
-	(tabs["Parts"] as Button).visible = not yes
-	if yes:
-		choose("Parts")
+	_head.visible = not yes
+	_head_line.visible = not yes
+	choose("Simple" if yes else "Parts")
 
 
 func _make_steps_page() -> void:

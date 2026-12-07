@@ -94,6 +94,8 @@ const MARK := "res://assets/ui/mark.svg"
 ## narrow window (_fit_mark).
 const NAME_WIDE := 200.0
 const NAME_NARROW := 120.0
+## The command search's width in the app bar (docs/STUDIO_LAYOUT.md: 300).
+const FINDER_WIDE := 300.0
 
 var _name: LineEdit
 ## Written by say(); the status bar shows it (use_status).
@@ -301,7 +303,7 @@ func _build() -> void:
 	push.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(push)
 	finder = _studio_button(push, "finder", "Find a command", "search", &"SecondaryButton", "palette")
-	finder.custom_minimum_size.x = 220.0
+	finder.custom_minimum_size.x = FINDER_WIDE
 	finder.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	undo_button = _studio_button(row, "undo", "", "undo", &"IconButton", "undo")
 	redo_button = _studio_button(row, "redo", "", "redo", &"IconButton", "redo")
@@ -482,7 +484,7 @@ func _fit_studio_buttons() -> void:
 		return
 	var narrow: bool = _narrow()
 	finder.text = "" if narrow else str(finder.get_meta("words", "Find a command"))
-	finder.custom_minimum_size.x = 0.0 if narrow else 220.0
+	finder.custom_minimum_size.x = 0.0 if narrow else (FINDER_WIDE if Room.across() >= 1200.0 else 200.0)
 	share_button.text = "" if narrow else tr("Share")
 
 
@@ -629,7 +631,9 @@ func _fit_header() -> void:
 	# the window, and the whole column with it (wingreview3 F3).
 	if not Phone.on():
 		_fit_studio_buttons()
-		var least: float = minf(pt, LEAST_PT)
+		# Under the studio's frame the bar keeps its size, its words 12 and 13
+		# (docs/STUDIO_LAYOUT.md): the menus fold into "…" first.
+		var least: float = pt if framed else minf(pt, LEAST_PT)
 		var shown: int = _shown_at(gutter, least, true)
 		var fits: float = _fitting_pt(gutter, shown, true)
 		# Simple | Full on the row only where it folds no menu and makes the
