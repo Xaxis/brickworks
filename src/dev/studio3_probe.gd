@@ -70,7 +70,80 @@ func _run() -> void:
 	await _inspector(shell, builder, world, chosen, card, fields)
 	await _palette(shell, builder)
 	_search_and_tiles()
+	await _simple(shell)
 	_finish()
+
+
+## Simple in the frame (studio3): the left panel filled as Full's, the app
+## bar Full's, the empty plate's hint on the status line's left.
+func _simple(shell: Shell) -> void:
+	builder_clear()
+	_main.call("use_controls", &"simple")
+	for _n: int in 1200:
+		if SimpleMore.ordered():
+			break
+		await process_frame
+	await _settle()
+	await _settle()
+	var layer: Node = _main.get("_simple")
+	var grid: GridContainer = layer.get("_parts_row") as GridContainer
+	var tiles: int = (layer.get("_tiles") as Array).size()
+	var side: float = (grid.get_child(0) as Control).size.x if grid != null and grid.get_child_count() > 0 else 0.0
+	_check("Simple's parts are Full's grid, three across (%d tiles, %.0f wide each)" % [tiles, side],
+		grid != null and grid.columns == 3 and side >= 70.0)
+	_check("...filled with the kind's parts once in order (%d, ordered %s)" % [tiles, SimpleMore.ordered()],
+		tiles > 6)
+	var chips: Array = (layer.get("_tabs") as Array).filter(func(tab: Variant) -> bool:
+		return (tab as Control).is_visible_in_tree())
+	var one_row: bool = chips.size() == 5
+	for chip: Variant in chips:
+		one_row = one_row and absf((chip as Control).global_position.y - (chips[0] as Control).global_position.y) < 1.0 \
+			and (chip as Control).theme_type_variation == &"Chip"
+	_check("the kinds one row of Full's chips (%d)" % chips.size(), one_row)
+	var bar: ModelBar = _main.get("_bar")
+	_check("Simple's app bar is Full's: the menus and the search, no Save of its own",
+		bar.menus.is_visible_in_tree() and bar.finder.is_visible_in_tree()
+		and not bar.save_button.is_visible_in_tree())
+	await _shot("1440x900_simple_filled")
+	# The plate emptied (one step, undone after): its hint on the left.
+	var builder: Builder = _main.get("_builder")
+	var world: BrickWorld = _main.get("_world")
+	builder.select_bricks((world.get("_bricks") as Dictionary).keys())
+	builder.remove_selection()
+	var said: String = ""
+	for _n: int in 400:
+		said = str(shell.status.fields().get("line", ""))
+		if said.contains("pick a part"):
+			break
+		await process_frame
+	_check("the empty plate's hint on the status line's left (\"%s\", %d parts)" % [said, world.brick_count()],
+		said.contains("pick a part") and world.brick_count() == 0)
+	await _shot("1440x900_simple_empty")
+	shell.run("undo")
+	await _settle()
+	_main.call("use_controls", &"full")
+	await _settle()
+
+
+func builder_clear() -> void:
+	(_main.get("_builder") as Builder).clear_selection()
+
+
+func _shot(name: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	await _frames(10)
+	await RenderingServer.frame_post_draw
+	var out: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--pictures="):
+			out = arg.trim_prefix("--pictures=")
+	if out.is_empty():
+		return
+	DirAccess.make_dir_recursive_absolute(out)
+	var image: Image = root.get_texture().get_image()
+	if image != null and image.save_png(out.path_join(name + ".png")) == OK:
+		print("    picture: %s" % out.path_join(name + ".png"))
 
 
 ## Position, Rotation and Step as desk.png draws them, and what they do.

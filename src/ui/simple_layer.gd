@@ -4785,8 +4785,13 @@ func _process(_delta: float) -> void:
 		_take_hold()
 	# The frame's grid of parts filled with the group's whole list once it is
 	# in order (_framed_parts), its six shown till then; not under a press.
-	if not _framed_whole and _parts_row is GridContainer and SimpleMore.ordered() and _chosen.is_empty():
-		_fill_parts_row()
+	if not _framed_whole and _parts_row is GridContainer:
+		if SimpleMore.ordered() and _chosen.is_empty():
+			_fill_parts_row()
+		elif _more != null:
+			# Put in order at its own pace; asked again until it starts (the
+			# sheet of more is made after the tray's first build).
+			_more.call("_ensure_order")
 	_picture_tiles()
 	if not _hold_drawn:
 		_seat_frame()

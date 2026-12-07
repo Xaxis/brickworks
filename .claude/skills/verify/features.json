@@ -4476,7 +4476,7 @@
       "id": "cli:studio3 probe",
       "kind": "cli",
       "entry": "src/dev/studio3_probe.gd",
-      "reach": "PROBE_SIZE=1440x900 tools/probe.sh studio3_probe   (the inspector's Position in studs and plates and Rotation in degrees, one box per axis with its letter inside and no arrows; a number typed and a drag on the letter move the part, each one undo; the Step a stepper; Colour the swatches and All colours; the parts' foot the palette, never a part; the search's words fit; the tiles' counts inside their corners)",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh studio3_probe   (the inspector's Position in studs and plates and Rotation in degrees, one box per axis with its letter inside and no arrows; a number typed and a drag on the letter move the part, each one undo; the Step a stepper; Colour the swatches and All colours; the parts' foot the palette, never a part; the search's words fit; the tiles' counts inside their corners; Simple's panel Full's 3-across grid filled, its kinds one row of chips, its app bar Full's, the empty plate's hint on the left)",
       "area": "building",
       "tests": []
     },
