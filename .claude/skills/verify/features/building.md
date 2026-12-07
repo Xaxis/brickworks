@@ -233,7 +233,7 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   they are here, or says it could not and puts nothing down: never part of a
   copy (appfix, from pastereview's F1 to F3; `pastereview probe` headless,
   `pastereview flow` on a local export at 1280 and 390). `Ctrl-D`
-  (Edit, Duplicate; `EditVerbs.duplicate_beside`, `Builder.put_copy_beside`,
+  (Edit, Clone, named Duplicate before uxaudit2; `EditVerbs.duplicate_beside`, `Builder.put_copy_beside`,
   ux14) puts a copy down at once beside the selection, seated where the
   original stood and selected, one undo, the clipboard untouched; with no room
   on any side it holds the copy instead (`ux12_walk_probe --only=x14`: 8 car
@@ -405,7 +405,7 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   1100 x 700: 0.92 until shortscreen) and big ones (1920 x 1080: 1.2 until shortscreen) too, so
   the 12 of the layout's words are 12 px; `tools/web/fit_check.mjs` holds the app bar, the tool bar (`tool_bar` in
   `Main._panels_by_name`) and the status line to 44, 56 and 28 points at every desktop size. Simple in the same frame (`SimpleLayer.framed`): the tool
-  bar its Turn, Duplicate, Delete and Fit (`simple_tool_<command>`, run by
+  bar its Turn, Clone, Delete and Fit (`simple_tool_<command>`, run by
   `SimpleLayer.run_command`), the left panel its tray (`Main.lend_simple_tray`), no
   inspector, the empty plate's offer a line of the bell's list; nothing of it floats over
   the model. No bar floats beside the selection anywhere: its acts are the inspector's, the
