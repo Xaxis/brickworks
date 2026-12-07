@@ -1048,8 +1048,12 @@ func _faces(button: Button, corner: float) -> void:
 ## [param button]'s words and picture in [param ink], greyed where it can
 ## not be pressed.
 func _ink(button: Button, ink: Color) -> void:
-	for item: String in ["font_color", "font_pressed_color", "font_hover_color", "icon_normal_color",
-			"icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color"]:
+	# Every state's, hovered and pressed too: a finger's last tap leaves the
+	# pointer on the open sheet's button, and its word was the engine's white
+	# on the light theme's pressed ground.
+	for item: String in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color",
+			"font_focus_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color",
+			"icon_hover_pressed_color", "icon_focus_color"]:
 		button.add_theme_color_override(item, ink)
 	button.add_theme_color_override("font_disabled_color", _tone("ink", 0.35))
 
