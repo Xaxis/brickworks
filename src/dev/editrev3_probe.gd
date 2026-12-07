@@ -547,3 +547,115 @@ func _case_restore() -> void:
 		return said
 	await _attack("restore_submit_design", "editrev3_a", "editrev3_b", submit, 1, true, "restore")
 	await _attack("restore_edit_model_add_far", "editrev3_a", "editrev3_b", add_far, 1, true, "restore")
+
+
+# -- panel ----------------------------------------------------------------------------
+
+
+## A stand-in for the Messages API (savereview5_attack's): each POST answered
+## with the next reply written here, and "Done." once they run out.
+class _Api extends Node:
+	var replies: Array = []
+	var asked: int = 0
+	var port: int = 0
+	var _server := TCPServer.new()
+	var _peers: Array = []
+
+	func _init() -> void:
+		for wanted: int in range(14250, 14259):
+			if _server.listen(wanted, "127.0.0.1") == OK:
+				port = wanted
+				return
+
+	func _process(_delta: float) -> void:
+		while _server.is_connection_available():
+			_peers.append([_server.take_connection(), PackedByteArray()])
+		for held: Array in _peers.duplicate():
+			var peer: StreamPeerTCP = held[0]
+			peer.poll()
+			if peer.get_available_bytes() > 0:
+				held[1] = (held[1] as PackedByteArray) \
+					+ (peer.get_data(peer.get_available_bytes())[1] as PackedByteArray)
+			var got: PackedByteArray = held[1]
+			var text: String = got.get_string_from_utf8()
+			var cut: int = text.find("\r\n\r\n")
+			if cut < 0:
+				continue
+			var length: RegExMatch = RegEx.create_from_string("(?i)content-length: *(\\d+)") \
+				.search(text.left(cut))
+			if length != null and got.size() < cut + 4 + int(length.get_string(1)):
+				continue
+			asked += 1
+			var reply: Dictionary = replies.pop_front() if not replies.is_empty() \
+				else {"content": [{"type": "text", "text": "Done."}], "stop_reason": "end_turn"}
+			var bytes: PackedByteArray = JSON.stringify(reply).to_utf8_buffer()
+			peer.put_data(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+				+ "Content-Length: %d\r\nConnection: close\r\n\r\n" % bytes.size()).to_utf8_buffer())
+			peer.put_data(bytes)
+			peer.disconnect_from_host()
+			_peers.erase(held)
+
+	func _exit_tree() -> void:
+		_server.stop()
+
+
+## The person's own design run in the Assistant panel, its reply an
+## edit_model of three bricks away from A's parts: B opened [param wait]
+## frames after the reply was answered, while the run's edit is checked.
+func _case_panel() -> void:
+	var account: Account = _main.get("_account")
+	for _n: int in 600:
+		if account == null or account.state != Account.State.CHECKING:
+			break
+		await process_frame
+	Assistant.brickbench = false
+	var api := _Api.new()
+	root.add_child(api)
+	_assistant.endpoint = "http://127.0.0.1:%d/v1/messages" % api.port
+	_assistant.stream_replies = false
+	OwnKey._this_visit = "sk-ant-probe-editrev3-0000000000000000000000000000000000"
+	var ended: Array = []
+	_assistant.finished.connect(func(ok: bool, summary: String) -> void: ended.append([ok, summary]))
+	var chat: Node = _main.get("_chat")
+	for wait: int in [1, 3, 6]:
+		print("\n-- panel_edit_model (B opened %d frames after the reply)" % wait)
+		await _open("editrev3_b")
+		await _frames(20)
+		var b_sig: String = _sig()
+		await _open("editrev3_a")
+		_main.set("_sample_untouched", false)
+		_assistant.forget_built()
+		_assistant.forget_conversation()
+		ended.clear()
+		api.replies = [{"content": [{"type": "tool_use", "id": "toolu_probe_er3_%d" % wait, "name": "edit_model",
+			"input": {"add": [{"part": "3001", "color": 14, "x": -40, "y": 0, "z": -40},
+				{"part": "3001", "color": 14, "x": -40, "y": 3, "z": -40},
+				{"part": "3001", "color": 14, "x": -36, "y": 0, "z": -40}]}}], "stop_reason": "tool_use"}]
+		var asked_was: int = api.asked
+		var trips_before: Array = _trips()
+		(chat.get("_input") as TextEdit).text = "three yellow bricks off to the side"
+		(chat.get("_sketch_first") as CheckBox).button_pressed = false
+		chat.call("_on_send")
+		var began: bool = _assistant.is_busy()
+		for _n: int in 1200:
+			if api.asked > asked_was:
+				break
+			await process_frame
+		await _frames(wait)
+		var a_parts: int = _ids().size()
+		_store.open(MODELS + "editrev3_b.ldr")
+		for _n: int in 1800:
+			if not ended.is_empty() and not _assistant.is_busy():
+				break
+			await process_frame
+		await _settled()
+		await _frames(30)
+		var trips_after: Array = _trips()
+		var trips: Array = []
+		for n: int in trips_after.size():
+			trips.append(trips_after[n] - trips_before[n] if trips_after[n] >= 0 else -1)
+		var intact: bool = _sig() == b_sig
+		print("AWAIT panel_edit_model/%d began=%s asked=%d A_parts_at_open=%d intact=%s parts=%d colours=%s title=%s trips=%s ended=%s"
+			% [wait, began, api.asked - asked_was, a_parts, intact, _ids().size(), _colours(), _store.title, trips,
+				str(ended).left(160)])
+		_check("panel_edit_model/%d: B is B as opened, nothing of A's run in it" % wait, intact)
