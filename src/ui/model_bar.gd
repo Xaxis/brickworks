@@ -244,6 +244,12 @@ func _build() -> void:
 	_name.tooltip_text = "What this model is called"
 	_name.accessibility_name = "Model name"
 	_name.add_theme_font_size_override("font_size", 13)
+	# Its width is the row's to give (_fit_mark on a desk, PhoneShell's bar on
+	# a phone): a field's own least, four M's at its font, held "Car" in 71
+	# units where _fitting_pt counted 43, and at 150% Account went to a second
+	# line and the mark above the window (app_a11y, 12-06). A phone's bar ran
+	# 33 px off a 390 phone the same way (app_a11y, nightly 2026-11-24).
+	_name.add_theme_constant_override("minimum_character_width", 0)
 	# The store keeps the name, so the autosave keeps it too.
 	_name.text_changed.connect(func(text: String) -> void:
 		if store != null:
@@ -663,8 +669,11 @@ func _fitting_pt(gutter: float, shown: int, with_switch: bool = true) -> float:
 		elif control == tabs:
 			# The tab with its name at its narrowest (_fit_mark): its words up to
 			# NAME_NARROW, cut past that. Counted at its words, a long name took
-			# the header's points below a finger's (phonebar).
-			units += _tab_without_name() + minf(tabs.name_wants(), NAME_NARROW)
+			# the header's points below a finger's (phonebar). A short name's
+			# box is NAME_LEAST all the same, as _fit_mark gives it: "Car"
+			# counted at its 43 units took 48, and at 150% Account wrapped.
+			units += _tab_without_name() + maxf(DocTabsScript.NAME_LEAST,
+				minf(tabs.name_wants(), NAME_NARROW))
 		elif control == menus:
 			var buttons: Array[MenuButton] = _menu_buttons()
 			for n: int in mini(shown, buttons.size()):
