@@ -636,7 +636,11 @@ func _build() -> void:
 	# Techniques and the part in hand's colours as the studio's left panel,
 	# where it held the old bin, which no other mode shows any more.
 	_parts = _sheet("Parts", false)
-	_mount_browser()
+	# Made the first time it is wanted (_ensure_browser): once the catalogue
+	# is here (_warm_soon), or a tap on Parts before then. Made with the bars,
+	# its script was compiled in the phone's first screen.
+	if browser != null:
+		_mount_browser()
 	# The old bin out of sight, for what still works through it.
 	if bin != null:
 		bin.visible = false
@@ -854,9 +858,16 @@ func _held_whole(_parts_held: Array, _name: String) -> void:
 ## (Main, under the frame); its colours a row at its foot where the room
 ## allows, and on a phone the Colour sheet, opened from that foot, with the
 ## part in hand's colours and its sets in words (_fill_colours).
+func _ensure_browser() -> void:
+	if _parts != null and (browser == null or not _parts.is_ancestor_of(browser)):
+		_mount_browser()
+
+
 func _mount_browser() -> void:
 	if browser == null:
 		browser = app.call("parts_dock")
+	if browser.get_parent() != null:
+		browser.get_parent().remove_child(browser)
 	var holder := BrowserHolder.new()
 	holder.name = "PartsBrowser"
 	holder.k = _k
@@ -907,7 +918,7 @@ var _warmed: bool = false
 ## their sizes then. Nothing of it is on the screen meanwhile, and the sheet
 ## stays closed to everything that asks (Sheet.is_open, state, covers).
 func _warm_later() -> void:
-	if _warmed or browser == null:
+	if _warmed:
 		return
 	var library: PartLibrary = app.get("_library")
 	if library == null:
@@ -926,6 +937,7 @@ func _warm_soon(_count: int = 0) -> void:
 	if _warmed or _parts == null or not is_instance_valid(_parts) or _parts.is_open() or not is_inside_tree():
 		return
 	_warmed = true
+	_ensure_browser()
 	var sheet: Sheet = _parts
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var across: float = minf(room.x, p(560)) if not (wide or side) else p(SIDE)
@@ -1259,6 +1271,7 @@ func _chose(what: String) -> void:
 	var verbs: EditVerbs = app.get("_verbs")
 	match what:
 		"parts":
+			_ensure_browser()
 			_toggle(_parts, "half")
 		"colour":
 			# All of them at once, without scrolling: a colour is a quick
@@ -1306,6 +1319,7 @@ func _chose(what: String) -> void:
 ## The parts sheet out, if it is not: Replace… lists there the parts like
 ## the selection, a tap on one swapping it (Shell._replace).
 func open_parts() -> void:
+	_ensure_browser()
 	if not _parts.is_open():
 		_toggle(_parts, "half")
 

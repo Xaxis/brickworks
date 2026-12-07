@@ -146,7 +146,10 @@ func _run() -> void:
 ## The Parts sheet's search typed in, six times (the head of this file).
 func _sheet_search() -> void:
 	var phone: PhoneShell = _main.get("_phone") as PhoneShell
-	# The parts browser's, which the sheet holds since phoneparts (12-07).
+	# The parts browser's, which the sheet holds since phoneparts (12-07),
+	# made the first time it is wanted.
+	if phone != null:
+		phone.call("_ensure_browser")
 	var search: LineEdit = phone.browser.get("_search") if phone != null and phone.browser != null else null
 	var sheet: Control = phone.get("_parts") if phone != null else null
 	if not _check("a phone's layout, with the Parts sheet and its search", search != null and sheet != null):

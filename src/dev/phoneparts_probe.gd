@@ -86,14 +86,14 @@ func _walk(theme: String) -> void:
 	var k: float = Phone.per_point(root)
 	var screen: Vector2 = root.get_visible_rect().size
 	var sideways: bool = screen.x > screen.y
-	var browser: Control = _phone.browser
 	var bin: Control = _main.get("_bin")
 	var parts: Control = _phone.get("_parts")
 	var builder: Builder = DocumentManager.active_doc(_main).builder
-	# Parts, by its button on the row.
+	# Parts, by its button on the row: the browser made by then, if not before.
 	var button: Control = _phone.controls_by_name().get("phone_parts")
 	await _tap(button)
 	await _frames(20)
+	var browser: Control = _phone.browser
 	var search: LineEdit = browser.get("_search") if browser != null else null
 	var state: Dictionary = _phone.state()
 	_check("%s: Parts opens the parts browser in its sheet (%s %s), the browser in it and shown"

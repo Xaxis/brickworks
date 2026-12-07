@@ -1694,6 +1694,13 @@ func _show_hand() -> void:
 	for child: Node in _hand_colours.get_children():
 		_hand_colours.remove_child(child)
 		child.queue_free()
+	# Where its swatches are put away (a phone's sheet: PhoneShell's
+	# _mount_browser) none is made, and no part's colours file is read for
+	# their tips: read on the sheet's first open, it was most of a 104 ms
+	# frame (sheetspeed).
+	if not _hand_colours.visible:
+		_hand_width = -1
+		return
 	var side: float = 44.0 if by_finger else 22.0
 	var gap: float = float(_hand_colours.get_theme_constant("h_separation"))
 	var room: float = _hand_colours.size.x if _hand_colours.size.x > 0.0 else size.x - 24.0

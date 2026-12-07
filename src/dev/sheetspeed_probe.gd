@@ -121,6 +121,8 @@ func _run() -> void:
 		square.queue_free()
 	# Settled, as a person taps Parts a moment after the studio is there.
 	await _wait(3000)
+	# Made by then (PhoneShell._warm_soon, once the catalogue is here).
+	_phone.call("_ensure_browser")
 	_bin = _phone.get("browser")
 	_grid = _bin.call("grid")
 	_scroll = _grid
