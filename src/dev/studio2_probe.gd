@@ -171,6 +171,11 @@ func _zones(frame: Node) -> void:
 	sorted.sort()
 	_check("...in the layout's order", xs == sorted)
 	print("  measure window_units %.0f" % wide)
+	# In the window's pixels, as a picture of it measures them: a short
+	# window drew the bars and every word smaller than the layout (shortscreen).
+	var px: float = root.content_scale_factor * _stretch()
+	print("  measure bars_px app %.1f tool %.1f status %.1f (%.3f px a unit)" % [bar.size.y * px,
+		tool_bar.size.y * px, status.size.y * px, px])
 
 
 ## The frame as it stands: no control over another, nothing but the view
@@ -188,6 +193,8 @@ func _look(when: String) -> void:
 	var cut: Array[String] = []
 	var fingers: Array[String] = []
 	var rects: Array[Rect2] = []
+	var smallest: float = INF
+	var smallest_words: String = ""
 	for control: Control in controls:
 		rects.append(_seen_rect(control))
 	for i: int in controls.size():
@@ -211,6 +218,9 @@ func _look(when: String) -> void:
 		var words: String = _words(a)
 		if not words.is_empty():
 			var font_size: int = a.get_theme_font_size(&"font_size")
+			if font_size * scale < smallest:
+				smallest = font_size * scale
+				smallest_words = words.left(20)
 			if font_size * scale < 11.5:
 				small.append("%s \"%s\" %.1f px" % [a.name, words.left(20), font_size * scale])
 			if _cut(a, words):
@@ -223,6 +233,7 @@ func _look(when: String) -> void:
 	for line: String in over_model.slice(0, 8):
 		print("    on the model: " + line)
 	_check("%s: nothing but the view cube over the model (%d)" % [when, over_model.size()], over_model.is_empty())
+	print("  measure smallest_word %.1f px \"%s\" (%s)" % [smallest, smallest_words, when])
 	for line: String in small.slice(0, 8):
 		print("    small: " + line)
 	_check("%s: no words under 12 px (%d)" % [when, small.size()], small.is_empty())
