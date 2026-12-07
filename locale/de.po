@@ -12036,7 +12036,6 @@ msgstr "Erst die Seite benennen"
 
 # Page setup… (pagesetup2): a style taken away, the picture's size, a picture the file lacks
 
-
 msgid "Remove…"
 msgstr "Entfernen…"
 
@@ -21247,3 +21246,15 @@ msgstr "Mit einem Teil in der Hand dreht es dieses Teil um eine Vierteldrehung."
 
 msgid "Build your first model: a small house, one part at a time, the next step in the status line"
 msgstr "Bau dein erstes Modell: ein kleines Haus, Teil für Teil, der nächste Schritt in der Statuszeile"
+
+msgid "%s comes in"
+msgstr "%s gibt es in"
+
+msgid "rare"
+msgstr "selten"
+
+msgid "Selected · drag to move · hold for actions"
+msgstr "Ausgewählt · ziehen zum Verschieben · halten für Aktionen"
+
+msgid "%d selected · drag to move · hold for actions"
+msgstr "%d ausgewählt · ziehen zum Verschieben · halten für Aktionen"

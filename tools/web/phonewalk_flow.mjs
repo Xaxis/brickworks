@@ -149,7 +149,8 @@ const ACTS = [
   { id: "booklet", model: "car", what: "a booklet page: Instructions, its pages in a tab", desktop: 1, how: "Ctrl+P",
     file: "src/net/booklet_tab.gd" },
   { id: "like_this", model: "car", what: "Like this: parts like the one selected", desktop: 2,
-    how: "the part clicked, the bin's Like this (walk `round3`)", file: "src/ui/parts_bin.gd (the Like this chip)" },
+    how: "the part clicked, Replace…'s Like this (walk `round3`)",
+    file: "src/ui/shell.gd (_replace), src/ui/parts_dock.gd (Like this)" },
   { id: "stability", model: "car", what: "Check stability", desktop: 1, how: "Alt+K",
     file: "src/ui/shell.gd (_check_stability)" },
   { id: "cut", model: "car", what: "Cut away, its plane moved", desktop: 2, how: "K, the strip's slider dragged",
@@ -1195,20 +1196,15 @@ function person(page, cdp, width, height, size, choosers) {
       let s = await until((now) => now.selected === 1, 8);
       if (s.selected !== 1) return { why: `a tap selected ${s.selected}` };
       const before = (s.found || []).slice(0, 6).join();
-      if (!(await sheets()).includes("Parts")) await press("phone_parts");
-      let chip = null;
-      for (let n = 0; n < 20 && !chip; n++) {
-        chip = ((await ask())?.targets || []).find((t) => /^Like this/.test(t.text || ""));
-        if (!chip) await page.waitForTimeout(500);
-      }
-      if (!chip) return { why: "the Parts sheet shows no Like this" };
-      if (chip.off) note(`Like this is off the screen at ${chip.box}`);
-      await tapBox(chip.box);
+      // Like this is Replace…'s list in the parts browser the Parts sheet
+      // holds (phoneparts, 12-07), as on a desktop: no chip of its own, as the
+      // old bin had. More's Replace… opens the sheet on it.
+      if (!(await moreRow("replace"))) return { why: "More has no Replace…" };
       s = await until((now) => (now.found || []).slice(0, 6).join() !== before && (now.found || []).length > 0, 30);
-      const words = ((await ask())?.texts || []).find((t) => /^Parts like/.test(t.text));
-      note(`first tiles ${(s.found || []).slice(0, 4).join(", ")}; "${words ? words.text : ""}"`);
-      return { done: Boolean(words) || (s.found || []).slice(0, 6).join() !== before,
-        why: "the bin did not change" };
+      const open = (await sheets()).includes("Parts");
+      note(`first tiles ${(s.found || []).slice(0, 4).join(", ")}; the Parts sheet ${open ? "open" : "not open"}`);
+      return { done: open && (s.found || []).slice(0, 6).join() !== before,
+        why: "the Parts sheet did not list the parts like it" };
     },
 
     async stability() {
