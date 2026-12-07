@@ -3143,8 +3143,28 @@ var opened_over: Array[Dictionary] = []
 var undone_over: Array[Dictionary] = []
 ## How many of each are kept: the oldest goes.
 const OPENS_KEPT := 10
-## Where the copies are, in this tab's own folder (TabSession).
+## Where the copies are, in this tab's own folder (TabSession): the window's
+## first document's here, each other document's in a folder of its own under
+## it ([method aside_folder]).
 const SET_ASIDE := "opened_over/"
+
+
+## Where this store keeps the copies its opens took off: its own, so one
+## document's first open, which forgets a run before's ([method
+## _forget_opens]), never deletes another document's (editrev5 F3: an open
+## in a new tab took the first tab's copy, and its Undo could not read it).
+## The window's first document's is the tab's folder, as it always was; each
+## other's is named by its journal, which a tab brought back at the next
+## start keeps.
+func aside_folder() -> String:
+	if journal.is_empty():
+		return TabSession.path(SET_ASIDE)
+	return aside_folder_of(journal)
+
+
+## The set-aside folder of the document whose journal is [param path].
+static func aside_folder_of(path: String) -> String:
+	return TabSession.path(SET_ASIDE + path.get_file().get_basename() + "/")
 ## The world's generation the latest open laid its model in. Once anything
 ## else empties the world (New, Clear), those opens are not undone: an Undo
 ## after New does not put back a model opened before it.
@@ -3167,10 +3187,10 @@ func _set_aside(paced: bool) -> void:
 	# An empty baseplate with a picture laid to build over is kept too.
 	if not keeps or read_only or laying or (_is_empty() and reference.is_empty()):
 		return
-	DirAccess.make_dir_recursive_absolute(TabSession.path(SET_ASIDE))
+	var folder: String = aside_folder()
+	DirAccess.make_dir_recursive_absolute(folder)
 	_asides += 1
-	var path: String = TabSession.path(SET_ASIDE + "%d-%d.ldr" % [
-		int(Time.get_unix_time_from_system() * 1000.0), _asides])
+	var path: String = folder + "%d-%d.ldr" % [int(Time.get_unix_time_from_system() * 1000.0), _asides]
 	_hear()
 	var kept: bool = _autosave_is_model and not _pending and not _autosaving \
 		and _copy_kept(own_autosave(), path)
@@ -3247,11 +3267,12 @@ static func _drop(kept: Array[Dictionary], leaving: int) -> void:
 
 
 ## No open to undo or redo any more, and their copies gone: those of a run
-## before this one too.
+## before this one too, in this document's own folder only ([method
+## aside_folder]; another document's, in folders under the first's, stay).
 func _forget_opens() -> void:
 	opened_over.clear()
 	undone_over.clear()
-	var folder: String = TabSession.path(SET_ASIDE)
+	var folder: String = aside_folder()
 	if DirAccess.dir_exists_absolute(folder):
 		for file: String in DirAccess.get_files_at(folder):
 			DirAccess.remove_absolute(folder + file)

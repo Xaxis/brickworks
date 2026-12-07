@@ -130,6 +130,10 @@ func _run() -> void:
 		await _after_restart()
 		await _end()
 		return
+	# Main's start keeps the window's tabs for the next from here on
+	# (restore_tabs, tabs.json); a probe's start does not, so as doctabs_probe
+	# does, this one calls it (docedit8).
+	_main.call("restore_tabs")
 	(_main.get("_store") as ModelStore).keeps = true
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MODELS))
 	for pair: Array in [["er5_first.ldr", F_TEXT], ["er5_alpha.ldr", A_TEXT], ["er5_wings.mpd", C_TEXT],
@@ -768,7 +772,21 @@ func _after_restart() -> void:
 		_bar.opened.emit(placed)
 	await _settled()
 	await _frames(30)
-	var first: ModelDocument = _docs.active().doc
+	# Then the window's other tabs, as Main's start brings them back since
+	# docedit7 (tabs.json): each read from its journal when first shown, so
+	# each tab pressed as a person would (docedit8).
+	_main.call("restore_tabs")
+	await _frames(4)
+	for view: DocView in _docs.views.duplicate():
+		if _docs.active() != view:
+			_bar.tabs.pick(_docs.views.find(view))
+		for _n: int in 600:
+			if not view.doc.restoring and view.pending.is_empty():
+				break
+			await process_frame
+		await _settled(view.doc.store)
+	# The window's first document, Main's own: the tab's autosave's.
+	var first: ModelDocument = _docs.docs[0]
 	print("  restart: %d documents; shown %s, %d parts" % [_docs.docs.size(), first.store.title, _ids(first).size()])
 	_check("restart: First back as it was closed, its last edit with it (%d parts, %s = %s)" % [_ids(first).size(),
 		_sig(first), expect["f_sig"]], _sig(first) == str(expect["f_sig"]))

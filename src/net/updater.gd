@@ -54,6 +54,9 @@ var shown_file: String = ""
 ## puts its own.
 var install: Dictionary = Updates.here()
 var store: ModelStore
+## The window's documents (Main's): every tab's model is written before the
+## app goes ([method _keep_the_model]).
+var documents: DocumentManager
 ## Runs the helper and ends the app: a probe replaces it, and is told the
 ## helper's arguments.
 var hand_over: Callable = _hand_over
@@ -429,15 +432,19 @@ func _hand_over(helper: Array) -> void:
 ## what is on screen, changed or not. A model opened from the command line
 ## and not touched since had never been written, so the window that came
 ## back opened the session's model before it.
+## Every other tab's model too (DocumentManager.write_all): writing the shown
+## one alone lost a hidden tab's last edit (editrev5 F2).
 func _keep_the_model() -> void:
 	if store == null:
 		return
 	store.touch()
-	var path: String = store.write_now()
+	var paths: PackedStringArray = documents.write_all() if documents != null \
+		else PackedStringArray([store.write_now()])
 	var waited: float = 0.0
-	while not path.is_empty() and not ModelStore.stored(path) and waited < 30.0:
-		await get_tree().create_timer(0.25).timeout
-		waited += 0.25
+	for path: String in paths:
+		while not path.is_empty() and not ModelStore.stored(path) and waited < 30.0:
+			await get_tree().create_timer(0.25).timeout
+			waited += 0.25
 
 
 ## The copy that starts after an update: says it started, so the helper

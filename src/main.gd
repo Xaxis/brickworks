@@ -2613,6 +2613,8 @@ func _ready() -> void:
 	# A tab shown: the window follows its document (documents step 4).
 	_docs.leaving.connect(_leave_document)
 	_docs.active_changed.connect(_show_document)
+	# Every document written as the window goes: its tabs with them.
+	_docs.wrote_all.connect(_keep_tabs)
 	if not OS.has_feature("web"):
 		get_window().title = "Brickworks %s" % BuildInfo.version()
 	# The last log lines, for Help, Send feedback… to offer (RecentLog).
@@ -8176,6 +8178,16 @@ func _sweep_journals(open: Array[DocView]) -> void:
 		kept[view.doc.store.journal] = true
 	for said: Dictionary in _closed:
 		kept[str(said.get("journal", ""))] = true
+	# The copies an open took off in a document no tab holds now: its Undo
+	# went with it (ModelStore.aside_folder).
+	var asides: String = TabSession.path(ModelStore.SET_ASIDE)
+	if DirAccess.dir_exists_absolute(asides):
+		for name: String in DirAccess.get_directories_at(asides):
+			if kept.has(ModelStore.journals() + name + ".ldr"):
+				continue
+			for file: String in DirAccess.get_files_at(asides + name):
+				DirAccess.remove_absolute(asides + name + "/" + file)
+			DirAccess.remove_absolute(asides + name)
 	var folder: String = ModelStore.journals()
 	if not DirAccess.dir_exists_absolute(folder):
 		return
@@ -8667,7 +8679,7 @@ func _build_ui() -> void:
 		# its drawing back (src/boot/shell.html, webglcontextlost).
 		_keep_now = JavaScriptBridge.create_callback(func(_args: Array) -> void:
 			if _store != null:
-				_store.write_now()
+				_docs.write_all()
 				_store_in_browser())
 		JavaScriptBridge.get_interface("window").brickworksKeepNow = _keep_now
 	if _phone_wanted():
@@ -9453,6 +9465,7 @@ func _build_ui() -> void:
 	# model on the baseplate first (_watch_other_tabs asks).
 	_update_offer = UpdateOffer.new()
 	_update_offer.store = _store
+	_update_offer.documents = _docs
 	_notices.get_child(0).add_child(_update_offer)
 	# The desktop app's own: a newer version out, said the same way, with
 	# Update and restart (src/net/updater.gd).
@@ -9460,6 +9473,7 @@ func _build_ui() -> void:
 		_updater = Later.make(&"Updater")
 		_updater.name = "Updater"
 		_updater.store = _store
+		_updater.documents = _docs
 		_updater.say = _bar.say
 		add_child(_updater)
 		_update_notice = Later.make(&"UpdateNotice")
@@ -14114,7 +14128,8 @@ func _page_away() -> bool:
 ## where the page still runs.
 func _keep_on_leaving() -> void:
 	if _store != null and bool(JavaScriptBridge.eval("document.hidden", true)):
-		_store.write_now()
+		# Every tab's model, not only the one shown (DocumentManager.write_all).
+		_docs.write_all()
 		_store_in_browser()
 
 
@@ -14231,12 +14246,14 @@ func _watch_other_tabs() -> void:
 ## The window closing lets its session go, so the next one to open takes
 ## it at once rather than once the hold has run out. The working model is
 ## written first: the autosave waits for a change to settle, and an edit
-## made just before closing the app was lost.
+## made just before closing the app was lost. So is every other tab's, and
+## the list of tabs the next start brings back (DocumentManager.write_all):
+## writing the shown one alone lost a hidden tab's last edit (editrev5 F2).
 func _exit_tree() -> void:
 	if _log != null:
 		OS.remove_logger(_log)
-	if _store != null:
-		_store.write_now()
+	if _store != null and _docs != null:
+		_docs.write_all()
 	TabSession.release()
 	# In Updates, Automatic: an update downloaded goes in as the app quits.
 	if _updater != null:

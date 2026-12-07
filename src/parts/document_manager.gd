@@ -24,6 +24,9 @@ signal active_changed(view: DocView, was: DocView)
 ## the window holds of it is put away while it is the model shown
 ## (Main._leave_document), before [signal active_changed].
 signal leaving(view: DocView)
+## Every document's work was just written ([method write_all]): what the next
+## start reads of the window's tabs is written too (Main._keep_tabs).
+signal wrote_all
 
 ## Settings' pref that turns document tabs on (ShellPrefs).
 const PREF := "doc_tabs"
@@ -53,6 +56,24 @@ static func tabs_on() -> bool:
 ## whatever holds no document of its own. Null before the window holds one.
 func active() -> DocView:
 	return _active
+
+
+## Every open document's working model written now (ModelStore.write_now),
+## the hidden ones' as well as the one shown, then [signal wrote_all]: what
+## the window does as it goes (quit, a page hidden, the browser taking its
+## drawing back, an update). Writing only the shown one lost a hidden
+## document's edit still in its autosave's wait (editrev5 F2). The files
+## that hold them, for a caller that waits for them to be stored.
+func write_all() -> PackedStringArray:
+	var out := PackedStringArray()
+	for doc: ModelDocument in docs:
+		if not doc.is_open or doc.store == null or not is_instance_valid(doc.store):
+			continue
+		var path: String = doc.store.write_now()
+		if not path.is_empty():
+			out.append(path)
+	wrote_all.emit()
+	return out
 
 
 ## The window's model as Main holds it, [param world], [param builder] and
