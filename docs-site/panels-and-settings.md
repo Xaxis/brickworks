@@ -34,7 +34,6 @@ ui:the model as a tab
 ui:the tool bar
 ui:the left panel
 ui:the inspector
-ui:the bell's notices
 ui:the selection card
 ui:columns sized by a drag
 ui:status bar
