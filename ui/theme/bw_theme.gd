@@ -338,12 +338,14 @@ static func smooth_own(control: Control, dense: float, thin: float = -1.0) -> vo
 				smooth(flat, dense, thin)
 
 
-## A button or a field a unit or two short of a step of the size scale
-## (BwTokens.HEIGHTS) made that step: its words are centred in it, as much room
+## A button or a field short of a step of the size scale (BwTokens.HEIGHTS)
+## made that step, the next one up: its words are centred in it, as much room
 ## above as below. A control given words a size smaller than the theme's (12
-## for 13: 243 such in src/) came out 31 for 32, 30 for 32, 27 for 28
-## (lookrules_probe). A swatch (no words, no picture) keeps its own size, and
-## one further off its step is left to be told (lookrules_probe names it).
+## for 13: 243 such in src/) came out 31 for 32, 30 for 32, 27 for 28; one with
+## a face of its own and no room above or below its words 19 or 20 for 24, the
+## timeline's (lookrules_probe). Never more than 5 units: a control further
+## off is left as it is and lookrules_probe names it. A swatch (no words, no
+## picture) keeps its own size.
 static func on_scale(control: Control) -> void:
 	var button := control as Button
 	if button != null and button.text.is_empty() and button.icon == null:
@@ -355,7 +357,7 @@ static func on_scale(control: Control) -> void:
 		var short: float = float(step) - tall
 		if short < -0.01:
 			continue
-		if short > 0.01 and short <= 2.01:
+		if short > 0.01 and short <= 5.01:
 			control.custom_minimum_size.y = float(step)
 		return
 
