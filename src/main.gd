@@ -56,19 +56,14 @@ var _side: PanelStack
 ## the parts bin as well (Inspector.compact). Null on a phone or a tablet,
 ## and under the studio's frame, whose parts column is the parts alone.
 var _bin_props: Inspector
-## The studio's frame in Full on a desktop's width (src/ui/studio/
-## studio_frame.gd): the tool rail, the selection's bar, the view's tools,
-## the notes over the model. Null on a phone, whose frame is PhoneShell.
+## The studio's frame of fixed zones on a desktop's width (src/ui/studio/
+## studio_frame.gd, docs/STUDIO_LAYOUT.md): the tool bar, the left panel and
+## the inspector beside the model. Null on a phone, whose frame is PhoneShell.
 const StudioFrameScript := preload("res://src/ui/studio/studio_frame.gd")
 var _frame: Node = null
-## A phone's bar beside the selection (src/ui/studio/selection_bar.gd), the
-## frame's own on a desktop; null on a desktop.
-const SelectionBarScript := preload("res://src/ui/studio/selection_bar.gd")
 const SelectionCardScript := preload("res://src/ui/studio/selection_card.gd")
 ## Under the frame, what is selected, down the right (_mount_selection_card).
 var _selection_card: ScrollContainer = null
-const CommandsAdapterScript := preload("res://src/ui/studio/commands_adapter.gd")
-var _phone_selection_bar: Control = null
 ## The properties' column opened by a selection, not by the person: folded
 ## again as the selection empties (_inspector_follows).
 var _props_for_selection: bool = false
@@ -2393,8 +2388,6 @@ func model_cover(across: int = 12, down: int = 8) -> Dictionary:
 	# Nothing of the desktop's frame floats over the model (studio2): its
 	# zones stand beside it. The phone's bar beside the selection does.
 	var floating: Array[Control] = []
-	if _phone_selection_bar != null and _phone_selection_bar.is_visible_in_tree():
-		floating.append(_phone_selection_bar)
 	# Where the interface is drawn, found once: every canvas layer, the
 	# topmost first, and any control drawn straight onto the window.
 	var canvases: Array[Node] = []
@@ -8594,11 +8587,10 @@ func _build_ui() -> void:
 		if not bool(ShellPrefs.value("right_column")):
 			ShellPrefs.put("right_column", true)
 			_shell.outliner.set_open(true)
-		# The studio's frame (studioshell): the parts column is the parts
-		# alone, what is selected is down the right and opens with a
-		# selection (_inspector_follows), and what can be done to it floats
-		# beside it (SelectionBar). The compact properties under the bin,
-		# made for columns that took turns, would say it twice.
+		# The studio's frame (studio2): the left panel, the inspector down the
+		# right with what is selected and what can be done to it. The compact
+		# properties under the bin, made for columns that took turns, would
+		# say it twice.
 		_frame = StudioFrameScript.new()
 		_frame.app = self
 		_frame.shell = _shell
@@ -8656,33 +8648,9 @@ func _build_ui() -> void:
 	if _phone != null:
 		_phone.shell = _shell
 		_dress_for_phone()
-		# The same system on a phone (studioshell): what can be done to the
-		# selection floats beside it there too, fingertip-sized, over the
-		# phone's own bars.
-		_phone_selection_bar = SelectionBarScript.new()
-		var adapter: RefCounted = CommandsAdapterScript.new()
-		adapter.shell = _shell
-		_phone_selection_bar.commands = adapter
-		# What the row along the foot has not: Turn, Colour and Delete are
-		# there already (Commands.PHONE_BAR), and stood twice on the screen
-		# with a part selected, the foot's and the bar's (ngint, 12-06).
-		_phone_selection_bar.only = ["duplicate", "swing", "inspect", "more"]
-		_phone_selection_bar.builder = _builder
-		_phone_selection_bar.camera = _camera
-		_phone_selection_bar.world = _world
-		_phone_selection_bar.library = _library
-		_phone_selection_bar.bounds_of = func() -> AABB: return _selection_bounds()
-		_phone_selection_bar.room_of = _model_rect
-		_phone_selection_bar.allowed = func() -> bool:
-			return _layer == &"full" and not _builder.holds_lift() and not bool(_phone.call("_any_open")) \
-				and not radial_up()
-		# What is selected, as the desktop's card, in a sheet (BwSheet).
-		_phone_selection_bar.inspect = _inspect_on_phone
-		# More: the part's own sheet, as a finger held on it opens.
-		_phone_selection_bar.open_more = func(_at: Vector2) -> void:
-			var first: int = int(_builder.selection.keys()[0]) if not _builder.selection.is_empty() else 0
-			_phone.call("open_context", _context_title(first))
-		_phone.add_child(_phone_selection_bar)
+		# No bar floats beside the selection on a phone either (studio2,
+		# docs/STUDIO_LAYOUT.md): Duplicate, Hinge, Properties and the rest are
+		# the part's own sheet, a finger held on it, and More.
 	# Simple's controls from the start, where the device was left in it or
 	# the address asks (use_controls).
 	if _viewing.is_empty() and _controls_wanted() == &"simple":
@@ -11584,14 +11552,14 @@ func _inspect_on_phone() -> void:
 func _find_colour() -> void:
 	if _bin == null:
 		return
-	# Under the frame, every colour in its popover by the bar at the selection
-	# where it shows, the hand's place: from the bar's Colour it opened by the
-	# parts' swatch, across the window, over the rail.
-	var bar: Control = _frame.get("selection_bar") as Control if _frame != null else null
-	var at_bar: Control = (bar.call("controls_by_name") as Dictionary).get("selection_find_colour") \
-		if bar != null and bar.is_visible_in_tree() else null
-	if _selection_card != null and at_bar != null:
-		_open_colours(at_bar)
+	# Under the frame, every colour in its popover by the inspector's All, where
+	# the selection's colour is (studio2): the bar at the selection is gone.
+	var at_card: Control = _selection_card.controls_by_name().get("inspect_all_colours") \
+		if _selection_card != null else null
+	if at_card != null and at_card.is_visible_in_tree():
+		_open_colours(at_card)
+	elif _selection_card != null and parts_dock() != null:
+		_colours_for_parts()
 	elif _bin.colours != null and _props_dock != null and _props_dock.is_ancestor_of(_bin.colours):
 		_colours_for_parts()
 	elif _bin_dock != null:
@@ -11607,7 +11575,13 @@ func _colours_for_parts() -> void:
 	# about the part in hand, which the browser took and the bin never saw.
 	if _selection_card != null and parts_dock() != null:
 		_bin.about_part(_builder.held_part)
-		_open_colours(parts_dock().find_child("Swatch", true, false) as Control)
+		# By the parts' swatch where it shows; in the left panel, whose tabs
+		# head the browser, by the part in hand's foot or the browser (studio2).
+		var anchor: Control = parts_dock().find_child("Swatch", true, false) as Control
+		for other: Control in [parts_dock().find_child("InHand", true, false) as Control, parts_dock()]:
+			if anchor == null or not anchor.is_visible_in_tree():
+				anchor = other
+		_open_colours(anchor)
 		return
 	if not _props_dock.is_open():
 		_props_dock.set_open(true)
@@ -13947,19 +13921,6 @@ func radial_up() -> bool:
 	return _radial != null and bool(_radial.call("is_open"))
 
 
-## The bars at the selection: Full's, the phone's and Simple's.
-func _selection_bars() -> Array[Control]:
-	var out: Array[Control] = []
-	# Only bars still alive: on a phone a freed one, set into the typed list,
-	# was an engine error at every ring armed (phonechrome, 12-06).
-	var full: Variant = _frame.get("selection_bar") if is_instance_valid(_frame) else null
-	var simple: Variant = _simple.get("_selection_bar") if is_instance_valid(_simple) else null
-	for bar: Variant in [full, _phone_selection_bar, simple]:
-		if is_instance_valid(bar) and bar is Control:
-			out.append(bar)
-	return out
-
-
 ## Whether the bars were put aside for the ring and not yet brought back.
 var _bars_aside: bool = false
 ## Whether the right-hand column waits for the ring to follow the selection.
@@ -13974,8 +13935,6 @@ func _bars_after_ring() -> void:
 	if _inspector_after_ring and not radial_up():
 		_inspector_after_ring = false
 		_inspector_follows.call_deferred(_builder.selection.size())
-	for bar: Control in _selection_bars():
-		bar.call_deferred("follow", true)
 
 
 ## Whether a ring may open here: on the model, with the Select tool and
@@ -14078,8 +14037,6 @@ func _radial_armed() -> void:
 	if _builder.is_carrying() or _dragging_part or _grabbing:
 		_radial.call("cancel")
 		return
-	for bar: Control in _selection_bars():
-		bar.visible = false
 	_bars_aside = true
 	_press_brick = 0
 	_builder.hide_preview()

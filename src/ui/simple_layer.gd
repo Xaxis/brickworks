@@ -64,11 +64,11 @@
 ##                     model is new to it. A finger's ghost waiting for its
 ##                     tap is taken down when the model changes under it.
 ##
-## One product at two depths (simpleshell, 12-06): on a desktop's width,
-## under the studio's frame (src/ui/studio/), Simple keeps the frame's top
-## bar, whose Undo, Redo, Save and Share are Simple's (ModelBar.set_simple),
-## and what can be done to a chosen brick floats beside it in the frame's
-## own bar (SelectionBar) with Simple's acts. Every act is a command of the
+## One product at two depths (simpleshell, 12-06; studio2, 12-07): on a
+## desktop's width Simple stands in the studio's frame of fixed zones
+## (framed): the app bar's Undo, Redo, Save and Share are Simple's
+## (ModelBar.set_simple), the tool bar holds Turn, Duplicate, Delete and Fit,
+## the left panel its tray, and nothing floats over the model. Every act is a command of the
 ## registry (Commands.SIMPLE flags Simple's), run through [method
 ## run_command], so a command has one name and one key in both. Every
 ## control takes its look from the theme by role (SimpleLook), nothing of
@@ -77,23 +77,7 @@ class_name SimpleLayer
 extends Control
 
 const SimpleLook := preload("res://src/ui/simple_look.gd")
-const SelectionBarScript := preload("res://src/ui/studio/selection_bar.gd")
 
-
-## The frame's way to the commands, Simple's own acts first: the selection's
-## bar asks here, and what Simple does for a command (its Turn, its Copy,
-## its Delete on what it chose) is what runs.
-class SimpleCommands extends "res://src/ui/studio/commands_adapter.gd":
-	var layer: SimpleLayer
-
-	func can(name: String) -> bool:
-		if name in ["rotate_held", "duplicate", "delete", "find_colour"]:
-			return not layer.acts_on().is_empty()
-		return super(name)
-
-	func run(name: String) -> void:
-		if not layer.run_command(name):
-			super(name)
 
 ## The tray's groups, in order, and the six parts of each a newcomer starts
 ## with, the most built with first: a row with room for fewer than six
@@ -326,10 +310,6 @@ var _look: Theme
 var _left_with: Dictionary = {}
 ## Simple came back to its own view (entered): not framed again.
 var _keep_view: bool = false
-## What can be done to a chosen brick, beside it: the studio frame's own bar
-## with Simple's acts (SelectionBar). Made under the frame only, a desktop's
-## width; a phone keeps Turn, Copy and Delete by the thumb.
-var _selection_bar: PanelContainer = null
 ## The sheet of every part of a kind, or every colour (SimpleMore), and the
 ## More at the end of the parts row and of the colours.
 var _more: SimpleMore
@@ -567,8 +547,6 @@ func _ready() -> void:
 	_start.layer = self
 	add_child(_start)
 	_start.changed.connect(_start_changed)
-	if _in_frame() and not framed():
-		_make_selection_bar()
 	_build()
 	_more = SimpleMore.new()
 	_more.layer = self
@@ -696,35 +674,6 @@ func _dress(control: Control, role: StringName) -> void:
 	control.theme_type_variation = role
 
 
-## The frame's bar beside the selection, with the acts of Simple's that the
-## registry flags (Commands.SIMPLE): Turn, the colour, Copy, Delete. Shown
-## while a brick is chosen and nothing is in hand ([method _bar_allowed]).
-func _make_selection_bar() -> void:
-	var commands := SimpleCommands.new()
-	commands.shell = app.get("_shell")
-	commands.layer = self
-	_selection_bar = SelectionBarScript.new()
-	_selection_bar.set("commands", commands)
-	_selection_bar.set("only", Commands.SIMPLE)
-	_selection_bar.set("builder", DocumentManager.active_doc(app).builder)
-	_selection_bar.set("camera", app.get("_camera"))
-	_selection_bar.set("world", DocumentManager.active_doc(app).world)
-	_selection_bar.set("library", app.get("_library"))
-	_selection_bar.set("bounds_of", func() -> AABB: return app.call("_selection_bounds"))
-	_selection_bar.set("room_of", func() -> Rect2: return model_room(get_viewport().get_visible_rect()))
-	_selection_bar.set("allowed", _bar_allowed)
-	add_child(_selection_bar)
-
-
-## Whether the selection's bar may show: Simple up, a brick chosen, and
-## nothing in hand, carried, held or on its way.
-func _bar_allowed() -> bool:
-	var builder: Builder = DocumentManager.active_doc(app).builder
-	return _up() and not acts_on().is_empty() and _held().is_empty() and not _moving and _hold == 0 \
-		and _finger < 0 and not _mouse and (builder == null or not builder.is_carrying()) \
-		and not bool(app.call("radial_up"))
-
-
 ## What Simple does for [param command], a command of the registry: the same
 ## name and key as Full's. Its own acts on what it chose (Turn, Copy, Delete,
 ## its colours and parts), its Fit of its world, and Undo, Redo, Save and
@@ -752,7 +701,7 @@ func _rebuild() -> void:
 		_foot.queue_free()
 	for child: Node in get_children():
 		if child == notices_slot or child == steps_slot or child == _more or child == _start or child == _ask \
-				or child == _selection_bar:
+:
 			continue
 		remove_child(child)
 		child.queue_free()
@@ -4785,8 +4734,6 @@ func _process(_delta: float) -> void:
 		_bin.visible = _moving
 	# The selection's bar by the chosen brick while nothing is in hand:
 	# shown again as the moment ends, put away as one begins.
-	if _selection_bar != null and _selection_bar.visible != _bar_allowed():
-		_selection_bar.call("follow", true)
 	# Nothing is aimed while no finger is: the ghost a stale pointer left goes.
 	# A part in hand keeps its own (the switch check's 2 x 4 from the studio's
 	# pick had its ghost taken each frame, and nothing could go down).
@@ -4861,8 +4808,6 @@ func controls_by_name() -> Dictionary:
 			var shown: Button = button(what)
 			if shown != null and shown.is_visible_in_tree() and shown.name != "simple_" + what:
 				out["simple_" + what] = shown
-	if _selection_bar != null:
-		out.merge(_selection_bar.call("controls_by_name"))
 	return out
 
 
@@ -4907,7 +4852,7 @@ func shown_group() -> int:
 
 ## The round button named [param what] ("undo", "turn", "bin"...), for a check.
 ## Under the studio's frame, Undo, Redo, Save and Share are the top bar's,
-## and Turn, Copy and Delete the selection's bar's (IN_FRAME).
+## and Turn, Copy and Delete the tool bar's (IN_FRAME).
 func button(what: String) -> Button:
 	if _in_frame() and IN_FRAME.has(what):
 		var command: String = IN_FRAME[what]
@@ -4916,8 +4861,12 @@ func button(what: String) -> Button:
 		if command in ["undo", "redo", "save", "share"] and bar != null:
 			shown = {"undo": bar.undo_button, "redo": bar.redo_button, "save": bar.save_button,
 				"share": bar.share_button}[command]
-		elif _selection_bar != null:
-			shown = (_selection_bar.get("_buttons") as Dictionary).get(command)
+		else:
+			# The tool bar's, in Simple (studio2).
+			var frame: Node = app.get("_frame")
+			var tools: Node = frame.get("tool_bar") if frame != null else null
+			if tools != null:
+				shown = (tools.get("_simple_buttons") as Dictionary).get(command)
 		if shown != null:
 			return shown
 	return {"undo": _undo, "redo": _redo, "turn": _turn, "copy": _copy, "delete": _delete,

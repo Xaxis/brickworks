@@ -98,8 +98,8 @@ func mount(column: Control) -> void:
 func set_simple(yes: bool) -> void:
 	tool_bar.run_simple = func(command: String) -> void:
 		var simple: Node = app.get("_simple")
-		if simple != null:
-			simple.call("run_command", command)
+		if simple == null or not bool(simple.call("run_command", command)):
+			shell.run(command)
 	tool_bar.simple_can = func(command: String) -> bool:
 		var simple: Node = app.get("_simple")
 		return command == "fit" or (simple != null and not (simple.call("acts_on") as Array).is_empty())

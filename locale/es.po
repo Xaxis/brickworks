@@ -20966,3 +20966,33 @@ msgstr "%s piezas del set, cada una en su color"
 
 msgid "A set's number: build from its parts above"
 msgstr "Un número de set: construye con sus piezas arriba"
+
+msgid "Inspector"
+msgstr "Inspector"
+
+msgid "Nothing selected"
+msgstr "Nada seleccionado"
+
+msgid "Weight"
+msgstr "Peso"
+
+msgid "Stands"
+msgstr "Se sostiene"
+
+msgid "Notices"
+msgstr "Avisos"
+
+msgid "Nothing new"
+msgstr "Nada nuevo"
+
+msgid "Stability"
+msgstr "Estabilidad"
+
+msgid "Booklet"
+msgstr "Instrucciones"
+
+msgid "No parts yet: the steps come as the model is built."
+msgstr "Aún no hay piezas: los pasos llegan a medida que se construye el modelo."
+
+msgid "An empty plate: start from a picture, or describe what to build"
+msgstr "Una placa vacía: empieza con una imagen o describe qué construir"

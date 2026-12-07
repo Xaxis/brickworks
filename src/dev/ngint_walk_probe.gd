@@ -136,21 +136,21 @@ func _frame_is_one() -> void:
 	if _walk == "full":
 		_check("the studio's frame is mounted", frame != null)
 	if frame != null:
-		var rail: Control = frame.get("rail")
-		_check("the tool rail %s" % ("is put away under Simple" if in_simple else "is in sight"),
-			rail != null and rail.is_visible_in_tree() != in_simple)
-		if rail != null and not in_simple:
-			# The hand's order, as the registry's groups give it (the lead, 12-06).
+		# The tool bar under the app bar (studio2, docs/STUDIO_LAYOUT.md), where
+		# the rail floated over the model: Full's tools, or Simple's few.
+		var tools: Control = frame.get("tool_bar")
+		_check("the tool bar is in sight", tools != null and tools.is_visible_in_tree())
+		var select: Control = tools.find_child("tool_mode_select", true, false) as Control if tools != null else null
+		_check("Full's tools %s" % ("are put away under Simple" if in_simple else "are in sight"),
+			select != null and select.is_visible_in_tree() != in_simple)
+		if tools != null and not in_simple:
+			# The hand's order, the layout's.
 			var order: Array = []
-			for button: Node in rail.find_children("tool_*", "Button", true, false):
-				order.append(str(button.name).trim_prefix("tool_mode_").trim_prefix("tool_"))
+			for button: Node in tools.find_children("tool_mode_*", "Button", true, false):
+				order.append(str(button.name).trim_prefix("tool_mode_"))
 			var want: Array = ["select", "place", "move", "rotate", "hinge", "connect", "paint", "clone",
-				"hide", "delete", "more"]
-			_check("the rail in the hand's order: %s" % ", ".join(order), order == want)
-		for named: String in ["view_tools", "make_tools"]:
-			var cluster: Control = frame.get(named)
-			_check("the frame's %s %s" % [named, "are put away under Simple" if in_simple else "are in sight"],
-				cluster != null and cluster.is_visible_in_tree() != in_simple)
+				"hide", "delete"]
+			_check("the tool bar in the hand's order: %s" % ", ".join(order), order == want)
 	_check("the old bar of pictures is not on the screen",
 		_shell.toolbar == null or not _shell.toolbar.is_visible_in_tree())
 	var bin: Control = _main.get("_bin")
@@ -406,14 +406,29 @@ func _select_and_move() -> void:
 # -- turn and colour by the bar, the ring and the keys ---------------------------
 
 
+## Where the selection's acts are, now that no bar floats beside it (studio2):
+## Simple's in the tool bar, Full's in the inspector; on a phone, its own
+## sheet (null here).
 func _the_bar() -> Control:
-	if _walk == "simple":
-		var layer: Node = _main.get("_simple")
-		return layer.get("_selection_bar") if layer != null else null
-	if _walk == "phone":
-		return _main.get("_phone_selection_bar") as Control
 	var frame: Node = _main.get("_frame")
-	return frame.get("selection_bar") if frame != null else null
+	if frame == null or _walk == "phone":
+		return null
+	if _walk == "simple":
+		return frame.get("tool_bar")
+	return frame.get("inspector")
+
+
+## Its controls by the old bar's names ("selection_" and the command).
+func _bar_buttons(bar: Control) -> Dictionary:
+	var out: Dictionary = {}
+	if bar == null:
+		return out
+	for key: Variant in (bar.call("controls_by_name") as Dictionary).keys():
+		var named: String = str(key)
+		for prefix: String in ["simple_tool_", "inspect_"]:
+			if named.begins_with(prefix):
+				out["selection_" + named.trim_prefix(prefix)] = (bar.call("controls_by_name") as Dictionary)[key]
+	return out
 
 
 func _by_the_bar() -> void:
@@ -423,8 +438,9 @@ func _by_the_bar() -> void:
 		await _click(_point_of(_part))
 		await _settle()
 	var bar: Control = _the_bar()
-	var buttons: Dictionary = bar.call("controls_by_name") if bar != null else {}
-	_check("the bar at the selection is beside it (%s)" % str(buttons.keys()), bar != null and not buttons.is_empty())
+	var buttons: Dictionary = _bar_buttons(bar)
+	if _walk != "phone":
+		_check("the selection's acts are in the frame (%s)" % str(buttons.keys()), not buttons.is_empty())
 	if _walk == "phone":
 		var twice: Array = []
 		for item: Array in Commands.PHONE_BAR:
@@ -478,9 +494,6 @@ func _by_the_ring() -> void:
 		await _button(MOUSE_BUTTON_RIGHT, false, at)
 		return
 	await _shot("ring")
-	var bar: Control = _the_bar()
-	_check("the bar at the selection stands aside while the ring is up",
-		bar == null or not bar.is_visible_in_tree())
 	var where: Vector2 = at
 	var to: Vector2 = ring.call("item_point", ">colour")
 	if to.x >= 0.0:
@@ -629,8 +642,7 @@ func _hinge() -> void:
 	if not _chosen().has(upper):
 		_builder.select_brick(upper, false)
 		await _settle()
-	var bar: Control = _the_bar()
-	var buttons: Dictionary = bar.call("controls_by_name") if bar != null else {}
+	var buttons: Dictionary = _bar_buttons(_the_bar())
 	var swing: Control = buttons.get("selection_swing")
 	var basis: Basis = _basis(upper)
 	if swing != null:
@@ -650,7 +662,7 @@ func _steps() -> void:
 	var frame: Node = _main.get("_frame")
 	var button: Control = null
 	if frame != null and _walk == "full":
-		button = (frame.get("_make_buttons") as Dictionary).get("timeline")
+		button = (frame.get("tool_bar").call("controls_by_name") as Dictionary).get("tool_timeline")
 	if button != null and button.is_visible_in_tree():
 		await _click(button.get_global_rect().get_center())
 	else:

@@ -450,10 +450,11 @@ const PART_BY_USE: Array = ["delete", "paint", "duplicate", "copy", "replace", "
 ## adds to the selection, Delete takes the selection off or is the tool.
 ## More, every command of every menu, is no command.
 const PHONE_BAR: Array = [
-	["parts", "panel_parts", "build"],
+	["parts", "panel_parts", "parts"],
 	["colour", "panel_colour", ""],
+	# Move, as phone.png has it (docs/STUDIO_LAYOUT.md): Tip is More's.
+	["move", "mode_move", "move"],
 	["turn", "rotate_held", "rotate"],
-	["tip", "tip_held", "tip"],
 	["select", "mode_select", "pointer"],
 	["delete", "delete", "delete"],
 	["more", "", ""],
@@ -505,7 +506,8 @@ const ICONS: Dictionary = {"copy": "copy", "paste": "paste", "duplicate": "dupli
 const SHORT: Dictionary = {"panel_parts": "Parts", "panel_colour": "Colour", "rotate_held": "Turn",
 	"tip_held": "Tip", "mode_select": "Select", "delete": "Delete",
 	# The studio's tool bar, a word under each picture (docs/STUDIO_LAYOUT.md).
-	"mode_place": "Place", "timeline": "Steps", "stability": "Stability", "instructions": "Booklet"}
+	"mode_place": "Place", "timeline": "Steps", "stability": "Stability", "instructions": "Booklet",
+	"mode_move": "Move"}
 
 ## The phone's row's last button, every menu's commands: no command.
 const MORE := "More"
