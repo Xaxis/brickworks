@@ -10809,8 +10809,11 @@ func _art_laid(art: RefCounted) -> void:
 
 
 ## Width below which the two panels cannot both sit beside the model.
-## Their design widths plus something worth looking at between them.
-const ROOMY := 1040.0
+## Their design widths plus something worth looking at between them. The
+## frame's fixed zones hold from a window 1024 across (docs/STUDIO_LAYOUT.md):
+## at 1040 a browser's 1024 x 768 was drawn at a phone's scale, 720 units
+## across, and the tool bar and the panels ran off the page (uxaudit2).
+const ROOMY := 1024.0
 ## The share of the window's width the model keeps beside one column where
 ## the columns take turns, one beside the model at a time
 ## (tools/web/fit_check.mjs asks it of a laptop's window: at 1100 x 700 the
