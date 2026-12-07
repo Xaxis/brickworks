@@ -3007,7 +3007,14 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   bar, a turntable's disc: a shaft of a selected part in a bore of an
   unselected one (`Joints.rounds`). It may press only on the part it is joined
   to; anything else refuses it. The parts stand off the grid afterwards, held
-  as turned covers (`Builder.swing_selection`).
+  as turned covers (`Builder.swing_selection`). The selection's bar offers
+  Hinge at every selection by `Builder.hinge_offered` (perfselect): a part
+  with no round of any kind reads none of its neighbours, one with a round
+  asks only whether a round of it turns in another's (`Joints.joined_across`);
+  the angle is worked out only where it is shown or used. `hinge_offer_probe`
+  (headless) holds the offer to the whole angle's answer over 200 seeded
+  selections on 10030-1, 10297-1 and 6685-1 (`--list=FILE` to set beside a
+  run from an older tree: the same lines).
 - `meet on hinges` (`src/assembly/hinge_align.gd`, Properties' `Hinges  Meet`
   with two parts selected; docs/APP_UX.md B4): every hinge, clip and
   turntable between the two (Bodies' tree, each side back to the body both

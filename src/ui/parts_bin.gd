@@ -1821,6 +1821,9 @@ func show_counts(by_part: Dictionary, by_colour: Dictionary) -> void:
 	_mark_swatches()
 	if _likeness == null and not by_part.is_empty() and library != null:
 		_likeness = PartLike.new(library)
+		# Not in the frame of the click that selected (perfselect): its first
+		# 4 ms were on 10030-1's first click, from the frame after the next.
+		_like_from = Engine.get_process_frames() + 2
 		set_process(true)
 	# Fits answers for what is selected now. Nothing selected leaves it on
 	# what it was about: a part taken from its list deselects.
@@ -2296,6 +2299,7 @@ func _process(_delta: float) -> void:
 		else:
 			library.prepare_search(true)
 	if _likeness != null and not _likeness.ready() \
+			and (_like_waiting or Engine.get_process_frames() >= _like_from) \
 			and _likeness.read_some(LIKE_WAIT_MS if _like_waiting else LIKE_READ_MS) \
 			and _like_waiting:
 		_like_waiting = false
@@ -2935,6 +2939,8 @@ var _like_waiting: bool = false
 ## How much of a frame it reads in: before it is asked for, and while it is.
 const LIKE_READ_MS := 4.0
 const LIKE_WAIT_MS := 25.0
+## The first frame it reads in, begun by a selection: never the select's own.
+var _like_from: int = 0
 
 
 ## New's parts that match what is typed: "slope" among them is the new slopes.
