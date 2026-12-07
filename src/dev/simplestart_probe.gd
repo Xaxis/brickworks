@@ -194,7 +194,7 @@ func _run() -> void:
 			and screen.encloses(share.get_global_rect()) and in_way.is_empty(),
 			"(c) under the frame, Share the app bar's as in Full (%s in the bar %s), inside the window, in nobody's way %s"
 			% [_rect(share), _rect(bar), in_way])
-		var dot: bool = save.is_visible_in_tree() and save.name != "simple_save"
+		var dot: bool = _tab_dot(bar) != null
 		_check(not dot and share.disabled,
 			"...and while nothing is built no Save dot on the tab, nothing to save (%s), and Share greyed (%s)"
 			% ["a dot" if dot else "none", "greyed" if share.disabled else "lit"])
@@ -226,21 +226,29 @@ func _run() -> void:
 		await _a_while(10)
 	var built: int = world.brick_count() - store.scenery.size()
 	await _a_while(5)
+	# What a person presses to save: Simple's own Save, or under the frame the
+	# tab's dot (a Label: SimpleLayer.button, typed Button, cannot hand it
+	# over and gives Simple's own hidden Save instead).
+	var save_at: Control = save
+	var save_lit: bool = not save.disabled
 	if framed:
 		# The tab's dot, now there is something not saved: shown as the
 		# world's rebuild lands (ModelBar.show_unsaved), a few frames on.
 		for _n: int in 120:
-			save = layer.call("button", "save") as Button
-			if save != null and save.is_visible_in_tree() and save.name != "simple_save":
+			save_at = _tab_dot(bar)
+			if save_at != null:
 				break
 			await process_frame
-		_check(save != null and save.is_visible_in_tree() and save.name != "simple_save",
+		save_lit = save_at != null
+		_check(save_at != null,
 			"(d) under the frame, the tab's Save dot shown once something is built (%s)"
-			% (_rect(save) if save != null and save.is_visible_in_tree() else "none"))
-	_check(built >= 1 and not save.disabled and not share.disabled,
+			% (_rect(save_at) if save_at != null else "none"))
+		if save_at == null:
+			save_at = save
+	_check(built >= 1 and save_lit and not share.disabled,
 		"(d) %d bricks put down: Save and Share lit (save %s, share %s)"
-		% [built, "lit" if not save.disabled else "dimmed", "lit" if not share.disabled else "dimmed"])
-	await _press_now(save)
+		% [built, "lit" if save_lit else "dimmed", "lit" if not share.disabled else "dimmed"])
+	await _press_now(save_at)
 	var question: NameQuestion = null
 	for _n: int in 60:
 		await process_frame
@@ -353,6 +361,13 @@ func _saved_count() -> int:
 	for file: String in DirAccess.get_files_at(ModelStore.SAVE_DIR):
 		n += 1 if file.ends_with(".ldr") or file.ends_with(".mpd") or file.ends_with(".bwx") else 0
 	return n
+
+
+## The tab's unsaved dot (DocTabs: Save under the studio's frame), shown, or
+## null.
+func _tab_dot(bar: ModelBar) -> Control:
+	var dot: Control = bar.tabs.controls_by_name().get("save") as Control if bar.tabs != null else null
+	return dot if dot != null and dot.is_visible_in_tree() else null
 
 
 func _rect(control: Control) -> String:
