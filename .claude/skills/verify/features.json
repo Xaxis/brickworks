@@ -655,6 +655,14 @@
       "tests": []
     },
     {
+      "id": "cli:allcolours probe",
+      "kind": "cli",
+      "entry": "src/dev/allcolours_probe.gd",
+      "reach": "tools/probe.sh allcolours_probe --pictures=DIR (1440x900; PROBE_SIZE=1280x720 and 1024x768 too; dark then light: each way to the colours pressed where it is drawn, the picker wholly in the window, on top, hanging from what was pressed, titled with a \u00d7, searchable, scrolling, the part's own colours first with counts, a swatch taken and the picker gone; Escape, \u00d7 and a click beside it close it)",
+      "area": "parts",
+      "tests": []
+    },
+    {
       "id": "cli:altbuilds probe",
       "kind": "cli",
       "entry": "src/dev/altbuilds_probe.gd",
@@ -7891,6 +7899,14 @@
       "entry": "src/ui/colour_keys.gd",
       "reach": "tools/probe.sh keys3_probe   (select parts, Shift-1 to Shift-0 paint them a favourite colour, Ctrl-Shift-1 to 0 the model's most used, one Ctrl+Z each; F1, Colours: click a favourite's swatch to choose its colour; Alt-C, P, J, I select the same colour, part, all joined, the opposite; Studio's keys: none on the colours, Shift-V cycles the selection; web: node tools/web/colour_keys_flow.mjs)",
       "area": "view",
+      "tests": []
+    },
+    {
+      "id": "ui:colour picker",
+      "kind": "ui",
+      "entry": "src/main.gd",
+      "reach": "godot --path .  (Full: the parts' \"All N colours\" at the left panel's foot, the inspector's \"All colours\" with a part selected, Shift+C, Help's colour row or the held right button's ring: Main._open_colours, one headed BwPopover holding the bin's colours, the part's own colours first with their set counts)",
+      "area": "parts",
       "tests": []
     },
     {

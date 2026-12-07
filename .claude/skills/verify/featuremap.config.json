@@ -8221,6 +8221,20 @@
       "entry": "src/dev/undotimeline_probe.gd",
       "reach": "tools/probe.sh undotimeline_probe   (30 mixed steps scrubbed to every point equal to Edit, Undo and Redo, the save's SHA-256 the same after; a new change drops the steps ahead; 10297-1 a scrub step under 16 ms and a 100-step jump under 500 ms drawn once; another document in front closes it; in a window Undo held opens it without undoing)  (--pictures=DIR in a window for the popover and, with --phone, the sheet, dark and light)",
       "area": "building"
+    },
+    {
+      "kind": "ui",
+      "label": "colour picker",
+      "entry": "src/main.gd",
+      "reach": "godot --path .  (Full: the parts' \"All N colours\" at the left panel's foot, the inspector's \"All colours\" with a part selected, Shift+C, Help's colour row or the held right button's ring: Main._open_colours, one headed BwPopover holding the bin's colours, the part's own colours first with their set counts)",
+      "area": "parts"
+    },
+    {
+      "kind": "cli",
+      "label": "allcolours probe",
+      "entry": "src/dev/allcolours_probe.gd",
+      "reach": "tools/probe.sh allcolours_probe --pictures=DIR (1440x900; PROBE_SIZE=1280x720 and 1024x768 too; dark then light: each way to the colours pressed where it is drawn, the picker wholly in the window, on top, hanging from what was pressed, titled with a ×, searchable, scrolling, the part's own colours first with counts, a swatch taken and the picker gone; Escape, × and a click beside it close it)",
+      "area": "parts"
     }
   ]
 }
