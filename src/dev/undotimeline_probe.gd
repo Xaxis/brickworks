@@ -534,12 +534,23 @@ func _case_doc() -> void:
 	if not _check("the History opens on the model in front", history != null
 			and history.doc == first.doc):
 		return
-	_shell.run("new")
-	for _n: int in 60:
+	# Another model opened as File › Open opens one (docs_probe._open): in a
+	# tab of its own, in front.
+	var path: String = "user://undotimeline_other.ldr"
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("0 Other\n0 Name: undotimeline_other.ldr\n1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat\n")
+	file.close()
+	var bar: ModelBar = _main.get("_bar")
+	var by: Builder.Intent = Builder.carry()
+	if await bar.ask_to_replace("“undotimeline_other.ldr”", by):
+		var landed: Variant = await Builder.on_wait(by, bar.open_with_progress.bind(path))
+		if landed is int and int(landed) >= 0:
+			bar.opened.emit(int(landed))
+	for _n: int in 600:
 		await process_frame
-		if docs.active() != first:
+		if docs.active() != first and not (_main.get("_store") as ModelStore).laying:
 			break
-	_check("New opened another model in front (%d tabs)" % docs.views.size(), docs.active() != first)
+	_check("File › Open put another model in front (%d tabs)" % docs.views.size(), docs.active() != first)
 	await _frames(12)
 	_check("...and the History was put away with the model it read", HistoryTimeline.shown() == null)
 	_take_fields()
@@ -549,8 +560,10 @@ func _case_doc() -> void:
 	if other != null:
 		other.close()
 	await _frames(6)
-	docs.show_view(first)
+	# Its tab pressed, as a person presses it (docs_probe._show).
+	bar.tabs.pick(docs.views.find(first))
 	await _frames(10)
+	_check("the first model's tab brought it back in front", docs.active() == first)
 	_take_fields()
 
 

@@ -262,9 +262,10 @@
 					"tip": "Put it back"
 				},
 				{
-					"submenu": "history",
+					"name": "history",
 					"words": "History",
-					"items": []
+					"key": "Ctrl+Alt+Z",
+					"tip": "Every change so far on a line: drag through it and the model goes back and forward"
 				},
 				{
 					"line": true
@@ -2171,6 +2172,7 @@
 		"close_tab": "Ctrl-W",
 		"undo": "Ctrl-Z",
 		"redo": "Ctrl-shift-Z",
+		"history": "Ctrl-alt-Z",
 		"cut_parts": "Ctrl-X",
 		"copy": "Ctrl-C",
 		"paste": "Ctrl-V",
