@@ -1487,6 +1487,126 @@ border_color = Color(0.06666667, 0.07450981, 0.09019608, 0.12156863)
 corner_radius_top_left = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxFlat" id="FlatButton_disabled"]
+content_margin_left = 6.0
+content_margin_top = 14.0
+content_margin_right = 6.0
+content_margin_bottom = 14.0
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="FlatButton_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.12156863, 0.37254903, 0.7490196, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="FlatButton_hover"]
+content_margin_left = 6.0
+content_margin_top = 14.0
+content_margin_right = 6.0
+content_margin_bottom = 14.0
+bg_color = Color(0.06666667, 0.07450981, 0.09019608, 0.12156863)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="FlatButton_normal"]
+content_margin_left = 6.0
+content_margin_top = 14.0
+content_margin_right = 6.0
+content_margin_bottom = 14.0
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="FlatButton_pressed"]
+content_margin_left = 6.0
+content_margin_top = 14.0
+content_margin_right = 6.0
+content_margin_bottom = 14.0
+bg_color = Color(0.06666667, 0.07450981, 0.09019608, 0.2)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="FlatMenuButton_disabled"]
+content_margin_left = 6.0
+content_margin_top = 14.0
+content_margin_right = 6.0
+content_margin_bottom = 14.0
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="FlatMenuButton_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.12156863, 0.37254903, 0.7490196, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="FlatMenuButton_hover"]
+content_margin_left = 6.0
+content_margin_top = 14.0
+content_margin_right = 6.0
+content_margin_bottom = 14.0
+bg_color = Color(0.06666667, 0.07450981, 0.09019608, 0.12156863)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="FlatMenuButton_normal"]
+content_margin_left = 6.0
+content_margin_top = 14.0
+content_margin_right = 6.0
+content_margin_bottom = 14.0
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="FlatMenuButton_pressed"]
+content_margin_left = 6.0
+content_margin_top = 14.0
+content_margin_right = 6.0
+content_margin_bottom = 14.0
+bg_color = Color(0.06666667, 0.07450981, 0.09019608, 0.2)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [sub_resource type="StyleBoxFlat" id="FloatingBar"]
 content_margin_left = 4.0
 content_margin_top = 4.0
@@ -4403,6 +4523,50 @@ FieldSpinText/styles/read_only = SubResource("FieldSpinText_read_only")
 FileDialog/colors/file_disabled_color = Color(0.35686275, 0.38039216, 0.41960785, 1)
 FileDialog/colors/file_icon_color = Color(0.27058825, 0.2901961, 0.32941177, 1)
 FileDialog/colors/folder_icon_color = Color(0.6509804, 0.4862745, 0, 1)
+FlatButton/base_type = &"Button"
+FlatButton/colors/font_color = Color(0.27058825, 0.2901961, 0.32941177, 1)
+FlatButton/colors/font_disabled_color = Color(0.35686275, 0.38039216, 0.41960785, 1)
+FlatButton/colors/font_focus_color = Color(0.27058825, 0.2901961, 0.32941177, 1)
+FlatButton/colors/font_hover_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+FlatButton/colors/font_hover_pressed_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+FlatButton/colors/font_pressed_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+FlatButton/colors/icon_disabled_color = Color(0.35686275, 0.38039216, 0.41960785, 1)
+FlatButton/colors/icon_focus_color = Color(0.27058825, 0.2901961, 0.32941177, 1)
+FlatButton/colors/icon_hover_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+FlatButton/colors/icon_hover_pressed_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+FlatButton/colors/icon_normal_color = Color(0.27058825, 0.2901961, 0.32941177, 1)
+FlatButton/colors/icon_pressed_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+FlatButton/constants/h_separation = 6
+FlatButton/constants/icon_max_width = 18
+FlatButton/font_sizes/font_size = 13
+FlatButton/fonts/font = SubResource("font_medium")
+FlatButton/styles/disabled = SubResource("FlatButton_disabled")
+FlatButton/styles/focus = SubResource("FlatButton_focus")
+FlatButton/styles/hover = SubResource("FlatButton_hover")
+FlatButton/styles/normal = SubResource("FlatButton_normal")
+FlatButton/styles/pressed = SubResource("FlatButton_pressed")
+FlatMenuButton/base_type = &"MenuButton"
+FlatMenuButton/colors/font_color = Color(0.27058825, 0.2901961, 0.32941177, 1)
+FlatMenuButton/colors/font_disabled_color = Color(0.35686275, 0.38039216, 0.41960785, 1)
+FlatMenuButton/colors/font_focus_color = Color(0.27058825, 0.2901961, 0.32941177, 1)
+FlatMenuButton/colors/font_hover_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+FlatMenuButton/colors/font_hover_pressed_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+FlatMenuButton/colors/font_pressed_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+FlatMenuButton/colors/icon_disabled_color = Color(0.35686275, 0.38039216, 0.41960785, 1)
+FlatMenuButton/colors/icon_focus_color = Color(0.27058825, 0.2901961, 0.32941177, 1)
+FlatMenuButton/colors/icon_hover_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+FlatMenuButton/colors/icon_hover_pressed_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+FlatMenuButton/colors/icon_normal_color = Color(0.27058825, 0.2901961, 0.32941177, 1)
+FlatMenuButton/colors/icon_pressed_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+FlatMenuButton/constants/h_separation = 6
+FlatMenuButton/constants/icon_max_width = 18
+FlatMenuButton/font_sizes/font_size = 13
+FlatMenuButton/fonts/font = SubResource("font_medium")
+FlatMenuButton/styles/disabled = SubResource("FlatMenuButton_disabled")
+FlatMenuButton/styles/focus = SubResource("FlatMenuButton_focus")
+FlatMenuButton/styles/hover = SubResource("FlatMenuButton_hover")
+FlatMenuButton/styles/normal = SubResource("FlatMenuButton_normal")
+FlatMenuButton/styles/pressed = SubResource("FlatMenuButton_pressed")
 FloatingBar/base_type = &"PanelContainer"
 FloatingBar/constants/separation = 4
 FloatingBar/styles/panel = SubResource("FloatingBar")

@@ -302,6 +302,11 @@ func _height_of(control: Control, where: String) -> void:
 	# a control's.
 	if tall > 56.0:
 		return
+	# A colour's swatch (a button with no words and no picture, its face the
+	# colour) and a count's badge are a picture's size too.
+	var button := control as Button
+	if button != null and ((button.text.is_empty() and button.icon == null) or _role(button).contains("Badge")):
+		return
 	_read_buttons += 1
 	var scale: Array = _heights()
 	for step: Variant in scale:

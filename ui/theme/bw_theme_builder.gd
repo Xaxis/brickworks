@@ -210,7 +210,7 @@ const DESK_HEIGHT: Dictionary = {
 	"CheckBox": 28, "CheckButton": 28, "TabBar": 28, "TabContainer": 28,
 	# The studio frame's (studio2): came after this list and were left at a
 	# desk's height in touch. A tool is its picture over its word.
-	"FramePicker": 32, "PanelTab": 40,
+	"FramePicker": 32, "PanelTab": 40, "FlatButton": 28, "FlatMenuButton": 28,
 }
 
 var dark: bool
@@ -879,6 +879,18 @@ func _buttons() -> void:
 		for item: String in theme.get_color_list("SecondaryButton"):
 			theme.set_color(item, type, theme.get_color(item, "SecondaryButton"))
 		theme.set_font("font", type, fonts["medium"])
+	# The engine's flat buttons (a file chooser's up, refresh and hidden-files
+	# picture buttons): quiet, 28 on the size scale with their 16 pictures.
+	# Undressed they were the engine's 25 (lookrules).
+	var flat_down: float = (float(BwTokens.HEIGHTS["sm"]) - 16.0) / 2.0
+	for type: String in ["FlatButton", "FlatMenuButton"]:
+		theme.set_type_variation(type, "Button" if type == "FlatButton" else "MenuButton")
+		_button(type, {
+			"normal": _box(type + "_normal", none, r1, 6, flat_down),
+			"hover": _box(type + "_hover", _c("line"), r1, 6, flat_down),
+			"pressed": _box(type + "_pressed", _c("line_strong"), r1, 6, flat_down),
+			"disabled": _box(type + "_disabled", none, r1, 6, flat_down),
+		}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1)
 
 
 # -- fields --------------------------------------------------------------------
