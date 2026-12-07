@@ -244,13 +244,20 @@ func _judge(how: String, anchor: Control, picture: String, part: String, code: i
 			", ".join(counts.slice(0, 4))], heading != null and heading.text == tr("%s comes in") % part
 			and flow != null and flow.get_index() == heading.get_index() + 1 and heading.get_index() == 0
 			and not counts.is_empty() and counts[0].ends_with(" sets"))
+	# Lit wherever it is (the part's row and its group), and nothing else lit.
 	var lit: int = bin.selected_color()
-	var marked: bool = false
+	var marked: int = 0
+	var wrong: Array[String] = []
 	for button: Node in panel.find_children("*", "BaseButton", true, false):
-		if button is PartsBin.Swatch and (button as PartsBin.Swatch).color.code == lit \
-				and (button as BaseButton).button_pressed:
-			marked = true
-	_check("  the colour in use (%d) lit" % lit, marked)
+		if not button is PartsBin.Swatch or not (button as Control).is_visible_in_tree():
+			continue
+		var each: int = (button as PartsBin.Swatch).color.code
+		if (button as BaseButton).button_pressed != (each == lit):
+			wrong.append("%d %s" % [each, "lit" if each != lit else "unlit"])
+		elif each == lit:
+			marked += 1
+	_check("  the colour in use (%d) lit in each place it is, %d, and no other (%s)" % [lit, marked,
+		", ".join(wrong)], marked > 0 and wrong.is_empty())
 	var swatch: Control = _swatch(panel, code)
 	_check("  colour %d's swatch is in it" % code, swatch != null)
 	if swatch == null:

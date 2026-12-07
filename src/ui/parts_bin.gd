@@ -1430,6 +1430,8 @@ const PART_COLOURS_MOST := 24
 ## The part (and whether its sets were counted) the palette was last made
 ## for: made again when that changes while it is in sight.
 var _built_for: String = ""
+## The part's own colours' swatches, lit with the groups' as the colour changes.
+var _part_swatches: Dictionary = {}
 
 
 ## The part in hand's (or the one selected's) own colours above the groups,
@@ -1440,6 +1442,7 @@ var _built_for: String = ""
 func _add_part_colours() -> void:
 	var info: PartLibrary.PartInfo = _subject()
 	_built_for = _part_key(info)
+	_part_swatches.clear()
 	if info == null:
 		return
 	var listed: Array = PartsBin.part_colours(library, info, PART_COLOURS_MOST)
@@ -1475,6 +1478,7 @@ func _add_part_colours() -> void:
 		swatch.pressed.connect(func() -> void:
 			_on_colour(code)
 			swatch_pressed.emit(code))
+		_part_swatches[code] = swatch
 		cell.add_child(swatch)
 		var counted := Label.new()
 		counted.theme_type_variation = &"StatusText"
@@ -1858,10 +1862,12 @@ func _on_colour(code: int, again: bool = true) -> void:
 	if not _swatches.has(code) and _is_offered(code, true):
 		_all_colours.set_pressed_no_signal(true)
 		_build_swatches()
-	for key: int in _swatches:
-		var swatch: Swatch = _swatches[key]
-		swatch.set_pressed_no_signal(key == code)
-		swatch.queue_redraw()
+	for lit: Dictionary in [_swatches, _part_swatches]:
+		for key: int in lit:
+			var swatch: Swatch = lit[key]
+			if is_instance_valid(swatch):
+				swatch.set_pressed_no_signal(key == code)
+				swatch.queue_redraw()
 	_say_colour()
 	color_chosen.emit(code)
 	# Only the parts made in it: other parts, listed again.
