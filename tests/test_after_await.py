@@ -18,10 +18,17 @@ until it carries its intent or is reviewed and listed.
 """
 from __future__ import annotations
 
+import importlib.util
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# A question's answer awaited is no wait: BwDialog dismisses one given once the model it was
+# asked over is no longer open (test_late_tickets says how a question is known).
+_spec = importlib.util.spec_from_file_location("late_tickets", Path(__file__).with_name("test_late_tickets.py"))
+_late = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_late)
 
 # Calls that change the model's parts or steps, as the edit door counts them.
 WRITERS = re.compile(
@@ -79,10 +86,13 @@ def _functions(lines: list[str]):
 
 def _unentered_writes(path: Path) -> dict[str, list[int]]:
     lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    held = _late._questions(lines)
+    content = any(re.match(r"extends DialogContent\b", line) for line in lines)
     found: dict[str, list[int]] = {}
     for start, end, name in _functions(lines):
         body = range(start + 1, end)
-        first = next((n for n in body if re.search(r"\bawait\b", lines[n].split("#")[0])), None)
+        first = next((n for n in body if re.search(r"\bawait\b", lines[n].split("#")[0])
+                      and not _late._is_question_wait(lines[n].split("#")[0], held, content)), None)
         if first is None:
             continue
         entered_until = -1

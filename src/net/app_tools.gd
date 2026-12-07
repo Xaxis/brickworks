@@ -3495,7 +3495,7 @@ const STUCK_DEGREES: Array[float] = [10.0, 90.0]
 ## [param maker] the call (a Builder.Intent carried), else the one acting as
 ## it begins: what it keeps once it has waited is theirs, on its model.
 func _pose(input: Dictionary, maker: Variant = null) -> String:
-	var by: Builder.Intent = maker if maker is Builder.Intent else Builder.carry()
+	var by: Builder.Intent = Builder.carry(maker if maker is Builder.Intent else null)
 	var panel: PosePanel = app.get("_pose")
 	# lock= checked before anything is read or written (jointlock): false is
 	# the same as absent while nothing is locked.
@@ -5462,6 +5462,8 @@ func _opened_motions() -> String:
 ## Asked to open the most built small model, a session could only read it
 ## (gallery open=) and send the person to its page (mcpwalk2, t1).
 func _open_link(link: String, discard: bool) -> String:
+	# The call's open, carried past the gallery's fetch (open_text_fetched).
+	var by: Builder.Intent = Builder.carry()
 	var id: String = link
 	if link.contains("/m/"):
 		id = link.get_slice("/m/", 1).get_slice("/", 0).get_slice("?", 0).get_slice(".", 0)
@@ -5487,7 +5489,7 @@ func _open_link(link: String, discard: bool) -> String:
 	var name: String = str(body.get("name", "Shared model"))
 	if assistant != null:
 		assistant.forget_built()
-	var result: Dictionary = await store.open_text_fetched(str(body.get("model", "")), name)
+	var result: Dictionary = await store.open_text_fetched(by, str(body.get("model", "")), name)
 	if not str(result["error"]).is_empty():
 		return "Could not open %s: %s." % [name, result["error"]]
 	store.share_id = ""
@@ -5768,6 +5770,9 @@ static func _num(value: float) -> String:
 
 
 func _open_library(id: String, discard: bool) -> String:
+	# The call's open, carried past the library's fetches to the open itself
+	# (open_text_with_progress).
+	var by: Builder.Intent = Builder.carry()
 	var store: ModelStore = DocumentManager.active_doc(app).store
 	var bar: ModelBar = app.get("_bar")
 	var books: ModelLibrary = app.get("_model_library")
@@ -5794,7 +5799,8 @@ func _open_library(id: String, discard: bool) -> String:
 		return "Could not open %s: %s" % [title, got["error"]]
 	if assistant != null:
 		assistant.forget_built()
-	var result: Dictionary = await bar.open_text_with_progress(str(got["text"]), title)
+	var result: Dictionary = ModelBar.refused_open(await Builder.on_wait(by,
+		bar.open_text_with_progress.bind(str(got["text"]), title)))
 	var placed: int = int(result["placed"])
 	if not str(result["error"]).is_empty():
 		return "Could not open %s: %s. The model on the baseplate, %s, is as it was." % [

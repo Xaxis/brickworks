@@ -1419,9 +1419,13 @@ func _on_pick(id: int) -> void:
 	if id < 0 or id >= _entries.size():
 		return
 	var entry: ModelStore.Entry = _entries[id]
+	# The person's open, of the model open as they chose it: its question
+	# and its save are waits (open_with_progress carries from its start).
+	var by: Builder.Intent = Builder.carry()
 	if not await ask_to_replace("“%s”" % entry.name):
 		return
-	var placed: int = await open_with_progress(entry.path)
+	var opened: Variant = await Builder.on_wait(by, open_with_progress.bind(entry.path))
+	var placed: int = opened if opened is int else -1
 	if placed >= 0:
 		opened.emit(placed)
 		offer_moved(not entry.example, entry.path)
@@ -1517,6 +1521,12 @@ const OPENED_AT_ONCE_MOST := 32 * 1024
 ## browser drawing in software a quarter to one and a half seconds, for a
 ## read of milliseconds (setopen, 2026-11-23).
 func open_text_with_progress(text: String, name: String) -> Dictionary:
+	# Whoever opens, carried from here past the read on a worker to the open
+	# (ModelStore.open_text_fetched), as open_with_progress carries it: taken
+	# after the read, it opened over a model a session had opened and changed
+	# meanwhile (editrev4 F2). A caller that waits first carries from its own
+	# start and enters with Builder.on_wait.
+	var by: Builder.Intent = Builder.carry()
 	var at_once: bool = text.length() < OPENED_AT_ONCE_MOST
 	var job: Working.Job = Working.begin("Reading %s (%s)…" % [name, ModelLibrary.size_words(text.length())])
 	var parsed: LdrModel = null
@@ -1534,7 +1544,7 @@ func open_text_with_progress(text: String, name: String) -> Dictionary:
 	job = Working.begin("Opening %s…" % name)
 	if not at_once:
 		await job.shown()
-	var result: Dictionary = await store.open_text_fetched(text, name, parsed, job)
+	var result: Dictionary = await store.open_text_fetched(by, text, name, parsed, job)
 	job.end()
 	if not str(result["error"]).is_empty():
 		result["placed"] = 0
@@ -1545,6 +1555,15 @@ func open_text_with_progress(text: String, name: String) -> Dictionary:
 		model_named.emit(name)
 		store.touch()
 	return result
+
+
+## What [method open_text_with_progress] entered with Builder.on_wait answered:
+## its answer, or, refused because the model it was asked over is no longer
+## open (null), the same answer saying so, nothing opened.
+static func refused_open(answer: Variant) -> Dictionary:
+	if answer is Dictionary:
+		return answer
+	return {"placed": 0, "missing": 0, "waiting": 0, "error": ModelDocument.last_refusal}
 
 
 ## [param text] read as LDraw on a worker, the frames going on meanwhile:
@@ -1661,9 +1680,14 @@ static func credit_words(credit: Dictionary) -> String:
 func open_version(version: ModelVersions.Version, name: String = "") -> int:
 	if name.is_empty():
 		name = store.title
+	# Whoever opens it, carried past the bar's frame (ModelStore.open_version).
+	var by: Builder.Intent = Builder.carry()
 	var job: Working.Job = Working.begin("Opening “%s” as saved %s…" % [name, version.when()])
 	await job.shown()
-	var placed: int = await store.open_version(version.path, name, job)
+	var opened: Variant = await Builder.on_wait(by, store.open_version.bind(version.path, name, job))
+	if opened == null:
+		store.not_opened = ModelDocument.last_refusal
+	var placed: int = opened if opened is int else 0
 	job.end()
 	if not store.not_opened.is_empty():
 		_say("could not open “%s” as saved %s: %s" % [name, version.when(), store.not_opened])
@@ -1820,6 +1844,9 @@ func _import() -> void:
 		_picker.library = store.library
 		add_child(_picker)
 		_picker.picked.connect(func(text: String, file_name: String) -> void:
+			# The person's open, over the model open as they chose the file
+			# (ModelStore.open_text_fetched).
+			var by: Builder.Intent = Builder.carry()
 			# Asked once the file is chosen: the browser opens its picker
 			# only in the click itself.
 			if not await ask_to_replace("“%s”" % file_name.get_file()):
@@ -1830,7 +1857,7 @@ func _import() -> void:
 			var job: Working.Job = Working.begin("Opening %s…" % file_name.get_file())
 			await job.shown()
 			var result: Dictionary = await store.open_text_fetched(
-				text, file_name.get_basename(), null, job)
+				by, text, file_name.get_basename(), null, job)
 			job.end()
 			if not str(result["error"]).is_empty():
 				_say(str(result["error"]))
@@ -1937,9 +1964,14 @@ func reopen(again: bool = false) -> bool:
 	if store == null or not store.can_reopen(again):
 		return false
 	var words: String = store.reopen_words(again)
+	# Whoever takes it back, carried past the bar's frame (ModelStore.reopen).
+	var by: Builder.Intent = Builder.carry()
 	var job: Working.Job = Working.begin("Taking back: %s…" % words if not again else "Again: %s…" % words)
 	await job.shown()
-	var placed: int = await store.reopen(again, job)
+	var opened: Variant = await Builder.on_wait(by, store.reopen.bind(again, job))
+	if opened == null:
+		store.not_opened = ModelDocument.last_refusal
+	var placed: int = opened if opened is int else -1
 	job.end()
 	if placed < 0:
 		_say("could not %s %s: %s" % ["redo" if again else "take back", words, store.not_opened])

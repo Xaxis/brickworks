@@ -2906,9 +2906,8 @@ func ask_step_name(at: Instructions.Step = null) -> void:
 	if _naming_question != null:
 		return
 	_naming_step = at
-	# The model it is asked about, carried past the question: answered after
-	# another was opened, its step is not that model's, and it is refused.
-	var by: Builder.Intent = Builder.carry()
+	# Answered after another model was opened, its step is not that model's:
+	# the question dismisses the answer (BwDialog.asked_over).
 	var asking := NameQuestion.new()
 	asking.label = "The step's name"
 	# An empty name is an answer here: it takes the name off.
@@ -2933,9 +2932,7 @@ func ask_step_name(at: Instructions.Step = null) -> void:
 	if said != BwDialog.Result.PRIMARY or _naming_step == null \
 			or not BookletLooks.name_refused(typed).is_empty():
 		return
-	var named: Variant = Builder.on(by, shell.change_look.bind("name", _naming_step, {"name": typed}))
-	if named != null:
-		shell.bar.say(str(named))
+	shell.bar.say(shell.change_look("name", _naming_step, {"name": typed}))
 
 
 ## Its row of steps, for a check: how many cells it draws (one a step number)

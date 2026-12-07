@@ -1151,6 +1151,8 @@ func restore() -> int:
 ## been fetched, where this build has not got it (on the web: [method
 ## open_text_fetched]). What the app does at start-up.
 func restore_fetched() -> int:
+	# The start's own open, carried past the save's fetch (open_text_fetched).
+	var by: Builder.Intent = Builder.carry()
 	_saves_said = {}
 	_landed = ""
 	var newer: Dictionary = _saved_since()
@@ -1162,7 +1164,7 @@ func restore_fetched() -> int:
 	var text: String = _autosaved()
 	if text.is_empty():
 		return 0
-	return _restored(text, await open_text_fetched(text, autosave().get_file()))
+	return _restored(text, await open_text_fetched(by, text, autosave().get_file()))
 
 
 ## What [method _autosaved] does first, for a restore from a save: nothing
@@ -3036,12 +3038,14 @@ func open(path: String) -> int:
 ## [method open], once what the parts the file carries are drawn from has
 ## been fetched, where this build has not got it ([method open_text_fetched]).
 func open_fetched(path: String, job: Working.Job = null) -> int:
+	# Whoever opens, as the open is asked (open_text_fetched).
+	var by: Builder.Intent = Builder.carry()
 	var at: int = _time_of(path)
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
 	var text: String = _file_text(path, bytes)
 	if text.is_empty():
 		return 0
-	return _opened_from(path, await open_text_fetched(text, path.get_file(), null, job), bytes, text, at)
+	return _opened_from(path, await open_text_fetched(by, text, path.get_file(), null, job), bytes, text, at)
 
 
 ## Why the last open left the model on the baseplate as it was, in words
@@ -3263,6 +3267,8 @@ func opened_by(actor: String, since: Dictionary) -> void:
 ## the baseplate kept in turn for the other. How many parts landed; -1 when
 ## it did not open, [member not_opened] saying why, nothing changed.
 func reopen(again: bool = false, job: Working.Job = null) -> int:
+	# Whoever takes the open back, as it is asked (open_text_fetched).
+	var by: Builder.Intent = Builder.carry()
 	if not can_reopen(again):
 		not_opened = "there is no open to %s" % ("redo" if again else "undo")
 		return -1
@@ -3279,7 +3285,7 @@ func reopen(again: bool = false, job: Working.Job = null) -> int:
 	# What this takes off is set aside for the other, as the open's maker's.
 	var other: Array[Dictionary] = opened_over if again else undone_over
 	var newest: Dictionary = other.back() if not other.is_empty() else {}
-	var result: Dictionary = await open_text_fetched(text, str(entry["path"]).get_file(), null, job)
+	var result: Dictionary = await open_text_fetched(by, text, str(entry["path"]).get_file(), null, job)
 	_reopening = ""
 	if not other.is_empty() and not is_same(other.back(), newest):
 		Builder.carry_whose(entry, other.back())
@@ -3314,6 +3320,8 @@ func versions() -> Array[ModelVersions.Version]:
 ## landed; 0 with [member not_opened] saying why when it could not be read,
 ## and nothing is changed.
 func open_version(path: String, called: String = "", job: Working.Job = null) -> int:
+	# Whoever opens it, as it is asked (open_text_fetched).
+	var by: Builder.Intent = Builder.carry()
 	var text: String = ModelVersions.read(path)
 	if text.is_empty():
 		not_opened = "it could not be read"
@@ -3330,7 +3338,7 @@ func open_version(path: String, called: String = "", job: Working.Job = null) ->
 	var own_at: int = _time_of(own) if was_path != own else 0
 	var own_bytes: PackedByteArray = FileAccess.get_file_as_bytes(own) if own_at > 0 \
 		else PackedByteArray()
-	var result: Dictionary = await open_text_fetched(text, name, null, job)
+	var result: Dictionary = await open_text_fetched(by, text, name, null, job)
 	# Not by the parts placed or on their way: those on their way may be the
 	# last model's, and that model was renamed for the one that did not open.
 	if not str(result["error"]).is_empty():
@@ -4146,11 +4154,14 @@ func register_later(least_us: int = FramePace.LEAST_US) -> void:
 ## library, a version), over frames: a big file read on a worker, its
 ## flexible parts built on workers, and a big model laid a slice at a time
 ## ([method _open_into]), the job counting it.
-func open_text_fetched(text: String, name: String = "model", parsed: LdrModel = null,
-		job: Working.Job = null) -> Dictionary:
-	# Whoever opens, carried past the reading and fetching to the open itself
-	# (Builder.carry, _open_into).
-	var by: Builder.Intent = Builder.carry()
+##
+## [param by] is whoever opens, carried from where the open was asked, before
+## its first wait (Builder.carry): the open lands only in the model that was
+## open then. Taken here, after a caller's fetch or read on a worker, it was
+## a ticket on whatever was open by then, and the open went down over a model
+## a session had opened and changed meanwhile (editrev4 F2).
+func open_text_fetched(by: Builder.Intent, text: String, name: String = "model",
+		parsed: LdrModel = null, job: Working.Job = null) -> Dictionary:
 	var began: int = Time.get_ticks_usec()
 	var model: LdrModel = parsed
 	if model == null and job != null and text.length() >= READ_OFF_FRAME_FROM:
@@ -4158,7 +4169,11 @@ func open_text_fetched(text: String, name: String = "model", parsed: LdrModel = 
 	elif model == null:
 		model = LdrModel.parse(text, name)
 	if model == null:
-		return open_text(text, name)
+		var read: Variant = Builder.on(by, open_text.bind(text, name))
+		if read == null:
+			not_opened = ModelDocument.last_refusal
+			return {"placed": 0, "missing": 0, "waiting": 0, "error": not_opened}
+		return read
 	# Every open, with a job or not: the viewer of a shared link, the working
 	# model put back at start-up, a session's open_model, Together. Asked only
 	# with a job, a file's own parts waited for its carried parts' LDraw files

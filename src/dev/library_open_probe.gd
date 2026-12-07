@@ -154,7 +154,7 @@ func _run() -> void:
 			not original.is_empty() and bytes == FileAccess.get_file_as_bytes(vendor + original))
 		_check("its licence line is kept: %s" % m["licence"], text.contains("0 !LICENSE"))
 		var began: int = Time.get_ticks_msec()
-		var opened: Dictionary = await store.open_text_fetched(text, str(m["name"]))
+		var opened: Dictionary = await store.open_text_fetched(Builder.carry(),text, str(m["name"]))
 		# Placed counts what the file draws, stickers and primitives too; a part
 		# the catalogue has not got is the file's, and is said, as the app says it.
 		var missing: Dictionary = opened.get("missing_ids", {})

@@ -2376,9 +2376,12 @@ func _warm_recent(seconds: float) -> void:
 func _open_recent(_menu_of: PopupMenu, id: int) -> void:
 	if id < 0 or id >= _recent.size():
 		return
+	# The person's open, of the model open as they chose it (ModelBar._on_pick).
+	var by: Builder.Intent = Builder.carry()
 	if not await bar.ask_to_replace("“%s”" % _recent[id].name):
 		return
-	var placed: int = await bar.open_with_progress(_recent[id].path)
+	var opened: Variant = await Builder.on_wait(by, bar.open_with_progress.bind(_recent[id].path))
+	var placed: int = opened if opened is int else -1
 	if placed >= 0:
 		bar.opened.emit(placed)
 		bar.offer_moved(not _recent[id].example, _recent[id].path)

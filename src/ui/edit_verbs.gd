@@ -249,12 +249,15 @@ func _redo_pressed(person: bool) -> void:
 ## undo with My collection open took back the press at the account, and the
 ## motion check's put-back loop would have taken every one).
 func own_undo(again: bool = false) -> void:
+	# The model's undo, of the model open as it was pressed: past the panel's
+	# own, which may wait.
+	var by: Builder.Intent = Builder.carry()
 	if not again:
 		var taken: String = await panel_undo.call()
 		if not taken.is_empty():
 			say.call(taken)
 			return
-	await press("redo" if again else "undo")
+	await Builder.on_wait(by, press.bind("redo" if again else "undo"))
 
 
 ## A button on the edit bar, by name: the same thing its key does.

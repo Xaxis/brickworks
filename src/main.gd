@@ -4472,6 +4472,8 @@ func _view_frame(phase: String) -> void:
 
 ## Fetch the shared model and open it, read-only.
 func _view_shared() -> void:
+	# The viewer's open, carried past the fetch (open_text_fetched).
+	var by: Builder.Intent = Builder.carry()
 	_share_view.loading()
 	# Opened again (the newest version, Try again): nothing is played with
 	# until its joints are read for it.
@@ -4509,7 +4511,7 @@ func _view_shared() -> void:
 	LotPictures.offer(shared, _thumbnails)
 	var name: String = str(shared.get("name", "A shared model"))
 	var author: String = str(shared["author"]) if shared.get("author") is String else ""
-	var result: Dictionary = await _store.open_text_fetched(str(shared.get("model", "")), name)
+	var result: Dictionary = await _store.open_text_fetched(by, str(shared.get("model", "")), name)
 	if not str(result["error"]).is_empty():
 		_share_view.failed("It could not be opened here: %s." % result["error"], _view_shared)
 		return
@@ -4571,8 +4573,10 @@ func _view_shared() -> void:
 		# file's order and not the order they happened to arrive in. The
 		# steps break ties by that order: worked out from an arrival order,
 		# a reload could make step 12 a different step 12, and someone
-		# coming back to the page they left would be on another one.
-		_store.open_text(str(shared.get("model", "")), name)
+		# coming back to the page they left would be on another one. Over
+		# the shared model alone, as its first open left it (its intent).
+		if Builder.on(by, _store.open_text.bind(str(shared.get("model", "")), name)) == null:
+			return
 		_store.title = name
 		_store.share_id = ""
 		# Laid and framed again for the model opened again; with nothing
@@ -5889,8 +5893,11 @@ func _maybe_copy() -> void:
 			or _account == null or not _account.lets_in():
 		return
 	_copy_started = true
+	# The copy's open, carried from here past the fetch: it lands only over the
+	# model open now, which its own open moves on (open_text_fetched).
+	var by: Builder.Intent = Builder.carry()
 	var person: String = _person()
-	if await _open_made(person):
+	if await _open_made(person, by):
 		return
 	var name: String = _store.title
 	if not _asked_open:
@@ -5910,7 +5917,7 @@ func _maybe_copy() -> void:
 		if _store.has_unsaved_work():
 			_store.save_as(_store.unused_name(_store.title if _store.title != ModelStore.UNTITLED
 				else "Untitled"))
-		var result: Dictionary = await _store.open_text_fetched(str(shared.get("model", "")), name)
+		var result: Dictionary = await _store.open_text_fetched(by, str(shared.get("model", "")), name)
 		if not str(result["error"]).is_empty():
 			_set_address("")
 			_not_copied(shared, name, result)
@@ -5940,7 +5947,7 @@ func _maybe_copy() -> void:
 		return
 	# Made meanwhile in another tab on the same link (two tabs let in by one
 	# sign-in): that one, not a second.
-	if await _open_made(person):
+	if await _open_made(person, by):
 		return
 	if _store.model_now() != copy:
 		_bar.say("“%s” was not copied into your models: another model was opened" % name)
@@ -6014,7 +6021,7 @@ func _offer_first_acts(kept: String, person: String) -> void:
 ## opened in place of making another: true when there is one. The working
 ## model is kept first if it is work of the person's own, as a copy's open
 ## keeps it.
-func _open_made(person: String) -> bool:
+func _open_made(person: String, by: Builder.Intent) -> bool:
 	var made: String = AskedCopy.made(_copying, person)
 	if made.is_empty():
 		return false
@@ -6031,9 +6038,9 @@ func _open_made(person: String) -> bool:
 		if not _asked_open and _store.has_unsaved_work():
 			_store.save_as(_store.unused_name(_store.title if _store.title != ModelStore.UNTITLED
 				else "Untitled"))
-		var placed: int = await _bar.open_with_progress(ModelStore.saved_path(made))
-		if placed >= 0:
-			_bar.opened.emit(placed)
+		var opened: Variant = await Builder.on_wait(by, _bar.open_with_progress.bind(ModelStore.saved_path(made)))
+		if opened is int and int(opened) >= 0:
+			_bar.opened.emit(int(opened))
 	_asked_open = false
 	_bar.say("“%s” is your copy of it, made a moment ago: opened, not copied again" % made)
 	await _offer_first_acts(made, person)
@@ -6075,6 +6082,8 @@ func _credit_copy(shared: Dictionary) -> void:
 ## copy (a second tab). The parts on the baseplate or on their way, or 0
 ## when it could not be fetched, and the example car opens as ever.
 func _open_asked(placed: int) -> int:
+	# The open asked for, carried past the link's fetch (open_text_fetched).
+	var by: Builder.Intent = Builder.carry()
 	if placed > 0:
 		_asked_open = AskedCopy.shown_here(_copying) and _store.remixed_from == _copying
 		if _asked_open and _gate != null:
@@ -6093,7 +6102,7 @@ func _open_asked(placed: int) -> int:
 	var shared: Dictionary = answer["body"]
 	LotPictures.offer(shared, _thumbnails)
 	var name: String = str(shared.get("name", "Shared model"))
-	var result: Dictionary = await _store.open_text_fetched(str(shared.get("model", "")), name)
+	var result: Dictionary = await _store.open_text_fetched(by, str(shared.get("model", "")), name)
 	if not str(result["error"]).is_empty():
 		return 0
 	# Called by the name its page gave it, as the viewer calls a shared model
@@ -6216,6 +6225,9 @@ func _maybe_open_library() -> void:
 	_from_library = ""
 	var build: bool = _from_library_build
 	_from_library_build = false
+	# The open, carried past the fetch and the question to the open itself
+	# (open_text_with_progress).
+	var by: Builder.Intent = Builder.carry()
 	# Asked for at once, not once the bar is drawn: the network holds no
 	# frame, and a browser drawing in software drew it a second later.
 	var job: Working.Job = Working.begin("Fetching %s from the library…" % id)
@@ -6238,7 +6250,8 @@ func _maybe_open_library() -> void:
 		return
 	if _assistant_made != null:
 		_assistant_made.forget_built()
-	var result: Dictionary = await _bar.open_text_with_progress(str(got["text"]), title)
+	var result: Dictionary = ModelBar.refused_open(await Builder.on_wait(by,
+		_bar.open_text_with_progress.bind(str(got["text"]), title)))
 	var placed: int = int(result["placed"])
 	# Not by the parts placed or on their way: a model of none opens, and
 	# those on their way may be the last model's.
@@ -12584,7 +12597,7 @@ func _open_given(path: String) -> int:
 		_store.library)
 	var result: Dictionary = {"error": made["error"], "placed": 0}
 	if str(made["error"]).is_empty():
-		result = await _store.open_text_fetched(str(made["text"]), path.get_file().get_basename())
+		result = await _store.open_text_fetched(Builder.carry(), str(made["text"]), path.get_file().get_basename())
 	if not str(result["error"]).is_empty():
 		_bar.say("could not open %s: %s" % [path.get_file(), result["error"]])
 		printerr("could not open %s: %s" % [path, result["error"]])
@@ -14386,6 +14399,8 @@ func _start_copy(id: String) -> void:
 ## that part (_light_comment); a photo of a build or a remix is on the
 ## model's page, in a new tab.
 func _open_came(item: Dictionary) -> void:
+	# The person's open, of the model open as they pressed (open_with_progress).
+	var by: Builder.Intent = Builder.carry()
 	_came_pressed_ms = Time.get_ticks_msec()
 	_came_lit_ms = -1
 	_came_phases = {}
@@ -14410,7 +14425,8 @@ func _open_came(item: Dictionary) -> void:
 			ahead = _ask_pins(id)
 		var placed: int = -1
 		if await _bar.ask_to_replace("“%s”" % path.get_file().get_basename()):
-			placed = await _bar.open_with_progress(path)
+			var opened: Variant = await Builder.on_wait(by, _bar.open_with_progress.bind(path))
+			placed = opened if opened is int else -1
 		if placed < 0:
 			return
 		_came_phases["opened"] = Time.get_ticks_msec() - _came_pressed_ms

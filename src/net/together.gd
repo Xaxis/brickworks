@@ -608,6 +608,10 @@ func _snapshot_in_parts(token: String, count: int) -> Variant:
 ## restart, and what is on its baseplate is the session's). "" when joined,
 ## or why not.
 func join(address: String, rejoining: bool = false) -> String:
+	# The join's open, carried from here past the server's answer and the
+	# question to the open, whose ticket it then holds for the session's
+	# changes (_by).
+	var by: Builder.Intent = Builder.carry()
 	var token: String = TogetherLink.secret_in(address)
 	if token.is_empty():
 		return "That is not a Build together link."
@@ -646,24 +650,29 @@ func join(address: String, rejoining: bool = false) -> String:
 		return "Not joined: the model here is kept."
 	var text: String = str((snapshot as Dictionary).get("text", ""))
 	if bar != null:
-		var opened: Dictionary = await bar.open_text_with_progress(text, title)
+		var opened: Dictionary = ModelBar.refused_open(await Builder.on_wait(by,
+			bar.open_text_with_progress.bind(text, title)))
 		if not str(opened["error"]).is_empty():
 			return "Could not open the session's model: %s" % opened["error"]
 	else:
-		var opened: Dictionary = await store.open_text_fetched(text, title)
+		var opened: Dictionary = await store.open_text_fetched(by, text, title)
 		if not str(opened["error"]).is_empty():
 			return "Could not open the session's model: %s" % opened["error"]
 	# Parts on their way, and a big model laid over frames, down first.
 	var until: int = Time.get_ticks_msec() + 90000
 	while (store.laying or not store.awaited.is_empty()) and Time.get_ticks_msec() < until:
 		await get_tree().process_frame
+	# The session's model, as the open left it: another opened meanwhile is
+	# never joined to it.
+	if not by.admitted():
+		return "Not joined: %s" % ModelDocument.last_refusal
 	_reset()
 	_client = _new_client()
 	owns = bool(body.get("owner", false))
 	_token = token
 	link = str(body.get("link", ""))
 	_generation = world.generation()
-	_by = Builder.carry()
+	_by = by
 	store._lift_unsure = false
 	_lay_snapshot(snapshot as Dictionary)
 	# Sent once what the server had as this side joined is down here.

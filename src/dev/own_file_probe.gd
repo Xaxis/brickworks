@@ -204,7 +204,7 @@ func _app() -> void:
 	var bar: ModelBar = main.get("_bar")
 	var own: String = ModelStore.saved_path(OWN)
 	store.keeps = true
-	var result: Dictionary = await store.open_text_fetched(_text(OWN, 3), "link.ldr")
+	var result: Dictionary = await store.open_text_fetched(Builder.carry(),_text(OWN, 3), "link.ldr")
 	_ok(str(result["error"]).is_empty() and store.title == OWN and not store.is_own_file(own),
 		"a link's copy is on the baseplate, called %s, no saved model" % OWN)
 	bar._name.text = OWN
@@ -249,14 +249,14 @@ func _app() -> void:
 	_ok(_save_result == true and bar._ask_name == null, "...and the next Save asks nothing")
 
 	print("\na rename elsewhere of a model it only shares a name with")
-	await store.open_text_fetched(_text(OWN, 1), "link.ldr")
+	await store.open_text_fetched(Builder.carry(),_text(OWN, 1), "link.ldr")
 	main.call("_called_now", OWN, OWN + " Renamed")
 	_ok(store.title == OWN and not store.is_own_file(ModelStore.saved_path(OWN + " Renamed")),
 		"the working model keeps its name, and is not the renamed file")
 
 	print("\na link none of whose parts can be shown (F2)")
 	var unshown: String = "0 Own File Probe Link\n\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 zzownprobe1.dat\n"
-	var opened: Dictionary = await store.open_text_fetched(unshown, "Own File Probe Link")
+	var opened: Dictionary = await store.open_text_fetched(Builder.carry(),unshown, "Own File Probe Link")
 	main.set("_copying", "AbCdEfGhIj")
 	# The person's own work on the baseplate (the copy saved above), as the
 	# bar's open says it is; the store's open here does not.

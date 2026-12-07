@@ -153,7 +153,7 @@ func _cover(path: String, webp: String, store: ModelStore, world: BrickWorld,
 	var text: String = FileAccess.get_file_as_string(path)
 	if text.is_empty():
 		return "could not read " + path
-	var opened: Dictionary = await store.open_text_fetched(text, path.get_file().get_basename())
+	var opened: Dictionary = await store.open_text_fetched(Builder.carry(),text, path.get_file().get_basename())
 	if int(opened.get("placed", 0)) == 0:
 		return "nothing placed: " + str(opened.get("error", ""))
 	var image: Image = await shot.take(world, "corner", store.scenery)
@@ -172,7 +172,7 @@ func _clear(path: String, page: String, card: String, store: ModelStore, world: 
 	var text: String = FileAccess.get_file_as_string(path)
 	if text.is_empty():
 		return "could not read " + path
-	var opened: Dictionary = await store.open_text_fetched(text, path.get_file().get_basename())
+	var opened: Dictionary = await store.open_text_fetched(Builder.carry(),text, path.get_file().get_basename())
 	if int(opened.get("placed", 0)) == 0:
 		return "nothing placed: " + str(opened.get("error", ""))
 	var image: Image = await shot.take(world, "corner", store.scenery)

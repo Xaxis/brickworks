@@ -261,7 +261,7 @@ func _case_attack() -> void:
 		not _line_naming(replaced, "3070.ldr").is_empty()
 		and not _line_naming(replaced, "3069.dat").is_empty())
 	# Saved, opened again and saved again: the same file, and nothing listed.
-	var round_trip: Dictionary = await _store.open_text_fetched(replaced, "attack_again")
+	var round_trip: Dictionary = await _store.open_text_fetched(Builder.carry(),replaced, "attack_again")
 	await _settled()
 	var again: String = _store.saved_text()
 	var renumbered: int = 0
@@ -575,7 +575,7 @@ func _case_phone() -> void:
 ## file read here, all of it replaced, checked line by line and place by
 ## place, then undone and redone. The replaced file; "" when it failed.
 func _round(name: String, text: String, attack: bool) -> String:
-	var result: Dictionary = await _store.open_text_fetched(text, name)
+	var result: Dictionary = await _store.open_text_fetched(Builder.carry(),text, name)
 	await _settled()
 	if not _check("%s opened (%d parts)" % [name, _bricks().size()], str(result["error"]).is_empty()):
 		return ""
