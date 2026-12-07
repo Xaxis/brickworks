@@ -135,6 +135,11 @@ func _paths(tag: String) -> void:
 		await _settle()
 		var card: Control = _main.get("_selection_card")
 		var all: Button = card.call("controls_by_name").get("inspect_all_colours") if card != null else null
+		# Where the layout folds the inspector (1280 x 720), opened as a person
+		# opens it: Properties.
+		if all != null and not all.is_visible_in_tree():
+			shell.run("show_properties")
+			await _settle()
 		_check("the inspector's \"All colours\" is in sight with a part selected", all != null
 			and all.is_visible_in_tree() and _inside(all.get_global_rect()))
 		if all != null:
