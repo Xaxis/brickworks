@@ -429,6 +429,8 @@ func _build() -> void:
 	_share.text = tr("Share")
 	_share.icon = Icons.icon_for(Toolbar.TOOLS + "share.svg", p(18), Icons.density(self))
 	_share.focus_mode = Control.FOCUS_NONE
+	# Its word at the phone's size, as the bar's other words are (_name's 16).
+	_share.add_theme_font_size_override("font_size", ceili(p(15)))
 	_share.custom_minimum_size = Vector2(0, p(Phone.TARGET))
 	_share.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_share.pressed.connect(func() -> void: shell.run("share"))

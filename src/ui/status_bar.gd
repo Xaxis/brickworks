@@ -120,19 +120,9 @@ func _ready() -> void:
 	show_folder.tooltip_text = "Open the folder the file was saved in"
 	show_folder.focus_mode = Control.FOCUS_NONE
 	show_folder.visible = false
-	show_folder.add_theme_font_size_override("font_size", 11)
-	# As Working's Cancel, the bar's other button.
-	for state: String in ["normal", "hover", "pressed"]:
-		var face := StyleBoxFlat.new()
-		face.bg_color = Color(1, 1, 1, {"normal": 0.08, "hover": 0.16, "pressed": 0.24}[state])
-		face.border_color = Color(1, 1, 1, 0.14)
-		face.set_border_width_all(1)
-		face.set_corner_radius_all(4)
-		face.content_margin_left = 8
-		face.content_margin_right = 8
-		face.content_margin_top = 0
-		face.content_margin_bottom = 0
-		show_folder.add_theme_stylebox_override(state, face)
+	# The theme's quiet button, as the line's other controls take theirs
+	# (studio2: its own hand-drawn faces and an 11-unit word went).
+	show_folder.theme_type_variation = &"QuietButton"
 	show_folder.pressed.connect(func() -> void: SaveTo.show_in_folder(SaveTo.shown))
 	row.add_child(show_folder)
 	_place = _cell(row, "Where the part in hand goes if put down now: studs across (x) and back (z) "
