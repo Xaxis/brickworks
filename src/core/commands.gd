@@ -472,10 +472,12 @@ const CONTEXT_WORDS: Dictionary = {"part": "Menu on a part", "group": "Menu on a
 ## (tests/test_part_sheet_order.py). The Select rows under a heading that
 ## says Select, as the desktop's line does: "Same part" alone on a phone's
 ## sheet said nothing of selecting.
+## The desk's menu on a part folds its rarer changes into Change parts ›
+## (menus2); a finger's sheet lists them whole, after Replace.
 const PART_BY_USE: Array = ["delete", "paint", "duplicate", "copy", "replace", "swing", "printed_versions",
-	"split_parts", "merge_parts", "hide", "isolate", "lock", "-Select", "select_connected", "select_part",
-	"select_colour", "-", "step_prev", "step_next", "step_to", "make_submodel", "suggest_sections", "explode",
-	"comments", "together_point", "ask_claude", "brace", "show_properties"]
+	"split_parts", "merge_parts", "find_replace", "finish_surfaces", "hide", "isolate", "lock", "-Select",
+	"select_connected", "select_part", "select_colour", "-", "step_prev", "step_next", "step_to",
+	"make_submodel", "comments", "together_point", "ask_claude", "brace", "show_properties"]
 
 ## The phone's row along the foot: [what, the command it stands for, icon].
 ## Each says its command's short word ([constant SHORT]) and runs the

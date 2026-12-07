@@ -28,11 +28,20 @@ def constant(name: str) -> list[str]:
 
 
 def part_menu() -> list[str]:
-    """The menu on a part's rows, the lines ("-", "-Select") left out."""
+    """The menu on a part's rows, the lines ("-", "-Select") left out and a
+    submenu's rows in its place (Change parts ›, menus2)."""
     text = LAYOUT.read_text()
     found = re.search(r'^\t"part": \[(.*?)\],\n', text, re.S | re.M)
     assert found, "no menu on a part in Commands.CONTEXT"
-    return [item for item in re.findall(r'"([^"]*)"', found.group(1)) if not item.startswith("-")]
+    out = []
+    for item in re.findall(r'"([^"]*)"', found.group(1)):
+        if item.startswith(">"):
+            sub = re.search(r'^\t"' + re.escape(item[1:]) + r'": \[(.*?)\],\n', text, re.S | re.M)
+            assert sub, f"no submenu {item} in Commands.SUBMENUS"
+            out += [row for row in re.findall(r'"([^"]*)"', sub.group(1)) if not row.startswith("-")]
+        elif not item.startswith("-"):
+            out.append(item)
+    return out
 
 
 def test_by_use_holds_every_command_once() -> None:
