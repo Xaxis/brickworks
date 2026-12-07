@@ -13591,9 +13591,11 @@ func _process_main(_delta: float) -> void:
 	# Simple's empty plate: what to do first is the hint, on the status
 	# line's left where a hint is said, not in the facts at its right
 	# (studio3); Simple has no tool of its own to give a hint.
+	# (Simple's own line gives the status line's left its words there:
+	# SimpleLayer._tell_status.)
 	var first_words: bool = _counts_base.begins_with("Nothing built yet") and controls_layer() == &"simple"
-	if _shell != null and _shell.status != null:
-		_shell.status.idle_words = _counts_base if first_words else ""
+	if _shell != null and _shell.status != null and controls_layer() != &"simple":
+		_shell.status.idle_words = ""
 	if first_words:
 		line = ""
 	if _stats_shown:

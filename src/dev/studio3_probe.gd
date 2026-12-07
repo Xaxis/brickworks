@@ -95,15 +95,36 @@ func _simple(shell: Shell) -> void:
 		tiles > 6)
 	var chips: Array = (layer.get("_tabs") as Array).filter(func(tab: Variant) -> bool:
 		return (tab as Control).is_visible_in_tree())
-	var one_row: bool = chips.size() == 5
+	# Full's chips, each whole inside the panel, wrapping where they must.
+	var panel: Rect2 = (_main.get("_frame").get("left") as Control).get_global_rect()
+	var whole: bool = chips.size() == 5
+	var cut: Array[String] = []
 	for chip: Variant in chips:
-		one_row = one_row and absf((chip as Control).global_position.y - (chips[0] as Control).global_position.y) < 1.0 \
-			and (chip as Control).theme_type_variation == &"Chip"
-	_check("the kinds one row of Full's chips (%d)" % chips.size(), one_row)
+		var button := chip as Button
+		var font: Font = button.get_theme_font(&"font")
+		var words: float = font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			button.get_theme_font_size(&"font_size")).x
+		var box: StyleBox = button.get_theme_stylebox(&"normal")
+		if not panel.encloses(button.get_global_rect()) or words > button.size.x - box.get_minimum_size().x + 1.0:
+			cut.append(button.text)
+		whole = whole and button.theme_type_variation == &"Chip"
+	_check("the kinds Full's chips, each whole in the panel (cut: %s)" % ", ".join(cut), whole and cut.is_empty())
 	var bar: ModelBar = _main.get("_bar")
 	_check("Simple's app bar is Full's: the menus and the search, no Save of its own",
 		bar.menus.is_visible_in_tree() and bar.finder.is_visible_in_tree()
 		and not bar.save_button.is_visible_in_tree())
+	# Simple's line on the status line's left, its own; nothing over the model.
+	await _settle()
+	var resting: String = str(shell.status.fields().get("line", ""))
+	var pill: Control = layer.get("_pill")
+	_check("Simple's own hint on the status line's left (\"%s\"), not Full's" % resting,
+		not resting.begins_with("Select:") and (resting.is_empty() or not resting.contains("Ctrl-drag")))
+	_check("no pill of Simple's over the model", pill == null or not pill.is_visible_in_tree())
+	layer.call("_say", "Simple leaves 2 parts as they are (in sub-assemblies, locked, tilted or bendy): Full changes them")
+	await _settle()
+	var said_now: String = str(shell.status.fields().get("line", ""))
+	_check("what Simple says is the status line's (\"%s\"), nothing over the model" % said_now,
+		said_now.begins_with("Simple leaves") and (pill == null or not pill.is_visible_in_tree()))
 	await _shot("1440x900_simple_filled")
 	# The plate emptied (one step, undone after): its hint on the left.
 	var builder: Builder = _main.get("_builder")

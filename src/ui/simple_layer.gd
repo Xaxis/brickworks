@@ -1074,20 +1074,15 @@ func _build() -> void:
 		_into_frame()
 
 
-## The kinds in the frame (studio3): one row of the parts browser's own
-## chips (its Chip role, its theme), the group shown lit; a press shows that
-## group's parts. A row too narrow for them scrolls across, as the phone's
-## chips do (phone.png).
+## The kinds in the frame (studio3): the parts browser's own chips (its Chip
+## role, its theme), the group shown lit; a press shows that group's parts.
+## They wrap onto a second row where the panel is too narrow, as Full's do,
+## never cut at its edge ("Sp…").
 func _framed_kinds(column: VBoxContainer) -> void:
-	var scroll := ScrollContainer.new()
-	scroll.name = "simple_kinds"
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.theme = DockLook.theme(BwTheme.dark)
-	column.add_child(scroll)
-	var row := HBoxContainer.new()
-	row.theme_type_variation = &"TitleRow"
-	scroll.add_child(row)
+	var row := HFlowContainer.new()
+	row.name = "simple_kinds"
+	row.theme = DockLook.theme(BwTheme.dark)
+	column.add_child(row)
 	var group := ButtonGroup.new()
 	for n: int in GROUPS.size():
 		var chip := Button.new()
@@ -3938,7 +3933,9 @@ func _say(words: String, ms: int = SAID_MS, toast: bool = true) -> void:
 	_said = words
 	_said_until = Time.get_ticks_msec() + ms
 	_why_held = false
-	if toast and not words.strip_edges().is_empty() and is_visible_in_tree():
+	# In the studio's frame what is said is the status line's (_tell_status):
+	# nothing over the model.
+	if toast and not words.strip_edges().is_empty() and is_visible_in_tree() and not framed():
 		BwToast.say(self, words)
 
 
@@ -3971,6 +3968,11 @@ func _hear(words: String) -> void:
 
 func _lay_pill() -> void:
 	if _pill == null:
+		return
+	if framed():
+		if _pill.visible:
+			_pill.visible = false
+		_tell_status()
 		return
 	var words: String = line()
 	var room: Vector2 = get_viewport().get_visible_rect().size
@@ -4081,6 +4083,23 @@ func _lay_pill() -> void:
 		and _more.covers(_pill.get_global_rect().get_center()))
 	if _pill.visible != shown:
 		_pill.visible = shown
+
+
+## In the studio's frame Simple's line is the status line's left (studio3):
+## its own short hint ("Drag a brick onto the model · drag the view to turn
+## it"), what it just said ("Simple leaves 2 parts as they are…"), or on the
+## empty plate what to do first. Its pill floated over the model's foot, and
+## the line's left said Full's Select hint, cut off.
+func _tell_status() -> void:
+	var shell: Shell = app.get("_shell")
+	if shell == null or shell.status == null:
+		return
+	var words: String = hint()
+	var counts: String = str(app.get("_counts_base"))
+	if counts.begins_with("Nothing built yet") and not _said_now:
+		words = counts
+	if shell.status.idle_words != words:
+		shell.status.idle_words = words
 
 
 ## How tall Simple's line's band is at [param inner] across ([method
