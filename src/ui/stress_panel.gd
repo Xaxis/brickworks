@@ -611,9 +611,10 @@ func _build() -> void:
 		"Swing the model by a part like a toy, 1 m in half a second and a quarter turn: press, then "
 			+ "click the part. What comes away first is named, red")
 	_swing.toggle_mode = true
-	_close = _button(header, "Close", func() -> void:
+	_close = BwDialog.close_control(func() -> void:
 		if view != null:
 			view.set_on(false), "Stress off: every part in its own colour again (View, Stress)")
+	header.add_child(_close)
 	_count = _words(column, 13, 1.0)
 	_tips = _words(column, 12, 1.0)
 	_tips.add_theme_color_override("font_color", StressView.RED.lightened(0.25))

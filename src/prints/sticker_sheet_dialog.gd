@@ -11,6 +11,7 @@ var title: String = "Model"
 
 var _list: VBoxContainer
 var _heading: Label
+var _close: Button
 var _status: Label
 
 
@@ -36,7 +37,8 @@ func _ready() -> void:
 	_button(header, "New sticker…", func() -> void:
 		close()
 		studio.sticker(), "Draw a sticker for a face of the model")
-	_button(header, "Close", close, "Back to the model (Escape)")
+	_close = BwDialog.close_control(close, "Back to the model (Escape)")
+	header.add_child(_close)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -211,8 +213,8 @@ func controls_by_name() -> Dictionary:
 		match (button as Button).text:
 			"Save sheet as PDF": named["sheet_pdf"] = button
 			"Save sheet as PNG (300 dpi)": named["sheet_png"] = button
-			"Close": named["sheet_close"] = button
 			"New sticker…": named["sheet_new"] = button
+	named["sheet_close"] = _close
 	var n: int = 0
 	for row: Node in _list.get_children():
 		if row.has_meta("sticker"):

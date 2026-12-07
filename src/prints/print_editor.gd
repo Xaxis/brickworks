@@ -69,6 +69,7 @@ var _palette: FlowContainer
 var _ink: ColorRect
 var _ink_name: Label
 var _save: Button
+var _close: Button
 var _files: PictureFile
 ## The picture panel, shown while the active layer is a picture.
 var _picture_box: VBoxContainer
@@ -275,7 +276,8 @@ func _build() -> void:
 	_save = _button(header, "Save print", _save_print,
 		"Make the printed part, keep it, and put it on the figure")
 	_save.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
-	_button(header, "Close", close, "Back to the figure without saving (Escape)")
+	_close = BwDialog.close_control(close, "Back to the figure without saving (Escape)")
+	header.add_child(_close)
 
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 12)
@@ -1209,9 +1211,7 @@ func controls_by_name() -> Dictionary:
 		"print_save": _save, "print_mirror": _mirror, "print_size": _size}
 	for tool: String in _tools:
 		named["print_tool_" + tool] = _tools[tool]
-	for button: Node in find_children("*", "Button", true, false):
-		if (button as Button).text == "Close":
-			named["print_close"] = button
+	named["print_close"] = _close
 	for swatch: Node in _palette.get_children():
 		named["print_ink_%d" % int(swatch.get_meta("code", -1))] = swatch
 	named["print_on_it"] = _find_button("Print on it")

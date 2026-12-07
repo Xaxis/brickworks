@@ -504,8 +504,8 @@ func _build() -> void:
 	title.add_theme_font_size_override("font_size", 14)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	_close_button = _button(header, "Close", close,
-		"Put the panel away; what is queued goes on being drawn")
+	_close_button = BwDialog.close_control(close, "Put the panel away; what is queued goes on being drawn")
+	header.add_child(_close_button)
 	_note = _words(column, 12, 0.75)
 	_note.text = ("Pictures drawn one after another with Render's settings, while you go "
 		+ "on building. Each is of the view and the model as they were when added.")

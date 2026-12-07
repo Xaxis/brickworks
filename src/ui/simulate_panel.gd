@@ -1607,7 +1607,8 @@ func _build() -> void:
 	_title.add_theme_font_size_override("font_size", 14)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)
-	_close = _button(header, "Close", close, "Back to building (Escape)")
+	_close = BwDialog.close_control(close, "Back to building (Escape)")
+	header.add_child(_close)
 	_driver = _words(column, 12, 1.0)
 	_reference = OptionButton.new()
 	_reference.accessibility_name = "Measure periods against"

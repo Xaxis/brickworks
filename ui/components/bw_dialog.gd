@@ -320,6 +320,28 @@ func close_button() -> Button:
 	return _close if _close != null else get_node(^"%Close") as Button
 
 
+## The one close control, for a panel or a bar that is not a dialog (the
+## tool column's panels, the find and finish bars, the render queue, the
+## print and mould editors): the × at the right of its title row, in the
+## IconButton role, named "Close" to a screen reader, [param tip] saying
+## where it goes back to (docs/APP_DESIGN_SYSTEM.md, Closing). Each drew a
+## Close in words of its own at its top right, beside dialogs whose close
+## is the × (uxaudit, 12-07). Its picture is the theme's where it stands,
+## drawn again as light and dark turn.
+static func close_control(on_press: Callable, tip: String = "Close") -> Button:
+	var made := Button.new()
+	made.theme_type_variation = &"IconButton"
+	made.accessibility_name = "Close"
+	made.tooltip_text = tip
+	made.focus_mode = Control.FOCUS_NONE
+	made.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	made.theme_changed.connect(func() -> void:
+		made.icon = made.get_theme_icon(&"close", &"BwIcons"))
+	made.pressed.connect(on_press)
+	return made
+
+
 ## [param control] laid over the dialog, in its layer: the next step a panel
 ## opens over itself (the minifigure builder's mould and print editors,
 ## Make a part's part from a 3D file), never a second dialog. It keeps

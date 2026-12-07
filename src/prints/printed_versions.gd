@@ -58,12 +58,7 @@ func _ready() -> void:
 	_search.tooltip_text = "Only the versions whose name has every word typed"
 	_search.text_changed.connect(func(_text: String) -> void: _fill())
 	header.add_child(_search)
-	_close = Button.new()
-	_close.text = "Close"
-	_close.tooltip_text = "Back to the model (Escape)"
-	_close.focus_mode = Control.FOCUS_NONE
-	_close.add_theme_font_size_override("font_size", 12)
-	_close.pressed.connect(close)
+	_close = BwDialog.close_control(close, "Back to the model (Escape)")
 	header.add_child(_close)
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

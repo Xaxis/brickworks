@@ -274,7 +274,7 @@ func _build() -> void:
 	header.add_child(_title)
 	_choose = _button(header, "Choose file…", func() -> void: _picker.ask(),
 		"Bring in another STL or OBJ file")
-	_button(header, "Close", close, "Back without making a part (Escape)")
+	header.add_child(BwDialog.close_control(close, "Back without making a part (Escape)"))
 
 	_body = HBoxContainer.new()
 	_body.add_theme_constant_override("separation", 12)

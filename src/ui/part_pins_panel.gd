@@ -60,7 +60,8 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 14)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	_close = _button(header, "Close", close, "Put the list away: the comments stay on their parts")
+	_close = BwDialog.close_control(close, "Put the list away: the comments stay on their parts")
+	header.add_child(_close)
 	var about: Label = _words(column, 12, 0.75)
 	about.text = ("What people said about parts of this model on brickworks.diy, each "
 		+ "numbered as its dot on the model. Press where one is to select its part.")

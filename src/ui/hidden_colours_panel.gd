@@ -374,7 +374,8 @@ func _build() -> void:
 	title.add_theme_font_size_override("font_size", 14)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	_close = _button(header, "Close", close, "Leave the model as it is")
+	_close = BwDialog.close_control(close, "Leave the model as it is")
+	header.add_child(_close)
 	_words(column, 12, 0.75).text = ("Big sets colour the parts nobody sees once the model "
 		+ "is finished, so you can tell where you are while you build: a colour for each "
 		+ "section, stage or side. Only parts seen from no side change.")

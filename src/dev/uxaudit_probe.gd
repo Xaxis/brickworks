@@ -43,7 +43,7 @@ const EXTRA: Array[String] = ["keys", "about", "whats_this", "tour", "stability"
 ## or wipe the model before anything else is pictured (New is asked last).
 const NEVER: Array[String] = ["quit", "restart", "close_tab", "website", "docs", "back_to_site",
 	"beta_hub", "new_window", "full_screen", "import_io", "import_lxf", "import_mesh", "import_into",
-	"new"]
+	"new", "tour"]
 ## Toggles run again to put them back.
 const TOGGLES: Array[String] = ["timeline", "stud_map", "stress", "measure", "panel_assistant",
 	"split_view", "show_properties"]

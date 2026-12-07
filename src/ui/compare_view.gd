@@ -467,8 +467,9 @@ func _build() -> void:
 	title.add_theme_font_size_override("font_size", 14)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	_close = _button(header, "Close", func() -> void: close(),
+	_close = BwDialog.close_control(func() -> void: close(),
 		"Stop comparing: every part as it was, and the view too (Esc)")
+	header.add_child(_close)
 	_with = _words(column, 12, 0.8)
 	_inside = _words(column, 12, 1.0)
 	_inside.add_theme_color_override("font_color", MOVED.lightened(0.2))
@@ -785,7 +786,8 @@ func _build_parts() -> void:
 	header.add_child(title)
 	_swap = _button(header, "Swap", _swap_sides,
 		"A in B's place and B in A's: what to buy to build the other")
-	_parts_close = _button(header, "Close", func() -> void: close(), "Stop comparing (Esc)")
+	_parts_close = BwDialog.close_control(func() -> void: close(), "Stop comparing (Esc)")
+	header.add_child(_parts_close)
 	for n: int in 2:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
@@ -1334,8 +1336,9 @@ func _build_set() -> void:
 	title.add_theme_font_size_override("font_size", 14)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	_set_close = _button(header, "Close", func() -> void: close(),
+	_set_close = BwDialog.close_control(func() -> void: close(),
 		"Stop comparing: every part as it was, and the view too (Esc)")
+	header.add_child(_set_close)
 	var ask := HBoxContainer.new()
 	ask.add_theme_constant_override("separation", 8)
 	_set_column.add_child(ask)

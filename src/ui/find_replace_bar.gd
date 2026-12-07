@@ -566,7 +566,8 @@ func _build() -> void:
 	title.add_theme_font_size_override("font_size", 14)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	_close = _button(header, "Close", close, "Put the bar away")
+	_close = BwDialog.close_control(close, "Put the bar away")
+	header.add_child(_close)
 	# On a phone held either way, each colour under its part: three across
 	# were 467 points wide, past a phone's 390.
 	var stacked: bool = Phone.on() and not Phone.wide()

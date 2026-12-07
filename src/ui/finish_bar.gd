@@ -1013,7 +1013,8 @@ func _build() -> void:
 	_title.add_theme_font_size_override("font_size", 14)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)
-	_close = _button(header, tr("Close"), close, tr("Put the bar away"))
+	_close = BwDialog.close_control(close, tr("Put the bar away"))
+	header.add_child(_close)
 	var lead := Label.new()
 	lead.text = tr("What a set designer would finish, drawn on the model. Untick a kind to leave it out.")
 	lead.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
