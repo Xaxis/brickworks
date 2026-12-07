@@ -78,7 +78,7 @@ func _run() -> void:
 		if frame == null:
 			_finish()
 			return
-		_zones(frame)
+		await _zones(frame)
 	builder.clear_selection()
 	await _settle()
 	_look("nothing selected")
@@ -135,9 +135,27 @@ func _zones(frame: Node) -> void:
 	_check("the status bar is 28 high, at the foot (%.0f)" % status.size.y, absf(status.size.y - 28.0) <= 2.0)
 	_check("the left panel is beside the model (%s, model %s)" % [left.get_global_rect(), view.get_global_rect()],
 		left.is_visible_in_tree() and left.get_global_rect().end.x <= view.get_global_rect().position.x + 1.0)
-	_check("the inspector is beside the model (%s)" % inspector.get_global_rect(),
-		inspector.is_visible_in_tree() and inspector.get_global_rect().position.x >= view.get_global_rect().end.x - 1.0)
 	var wide: float = root.get_visible_rect().size.x
+	# Both side columns from Main.SIDES_BOTH_FROM across; narrower they take
+	# turns and the model keeps 60% (tools/web/fit_check.mjs at 1100 x 700).
+	var both_from: float = float((_main.get_script() as Script).get_script_constant_map()["SIDES_BOTH_FROM"])
+	if wide >= both_from:
+		_check("the inspector is beside the model (%s)" % inspector.get_global_rect(),
+			inspector.is_visible_in_tree() and inspector.get_global_rect().position.x >= view.get_global_rect().end.x - 1.0)
+	else:
+		_check("under %.0f units across the inspector waits for View (%.0f)" % [both_from, wide],
+			not inspector.is_visible_in_tree())
+		_check("...and the model keeps 60%% of the width (%.0f%%)" % (view.size.x / wide * 100.0),
+			view.size.x / wide >= 0.6)
+		shell.run("panel_properties")
+		await _settle()
+		_check("View's Inspector stands beside the model in the left panel's place (%s)" % inspector.get_global_rect(),
+			inspector.is_visible_in_tree() and not left.is_visible_in_tree()
+			and inspector.get_global_rect().position.x >= view.get_global_rect().end.x - 1.0
+			and view.size.x / wide >= 0.6)
+		shell.run("panel_properties")
+		await _settle()
+		_check("closed again, the left panel is back", left.is_visible_in_tree() and not inspector.is_visible_in_tree())
 	var tools: Dictionary = tool_bar.call("controls_by_name")
 	var order: Array[String] = []
 	for command: String in ["mode_select", "mode_place", "mode_move", "mode_rotate", "mode_hinge", "mode_connect",

@@ -11111,8 +11111,12 @@ func _fit_frame_sides() -> void:
 	var share: String = "wide" if units >= SIDES_BOTH_FROM else "turns"
 	if _columns != share:
 		_columns = share
-		_frame_folded_left = false
 		_arrange_columns()
+		# A narrow window opened with the inspector or the assistant in the
+		# left panel's place (as last left) brings the left panel back when
+		# that closes, as one opened then does.
+		_frame_folded_left = share == "turns" and not _bin_dock.is_open() \
+			and ((_props_dock != null and _props_dock.is_open()) or _chat_dock.is_open())
 
 
 ## The studio's frame in fixed zones (studio2, docs/STUDIO_LAYOUT.md): the left
