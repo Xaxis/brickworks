@@ -36,6 +36,8 @@ class AxisBox extends SpinBox:
 	func _ready() -> void:
 		value_changed.connect(func(_value: float) -> void: tidy.call_deferred())
 		get_line_edit().focus_entered.connect(func() -> void: tidy.call_deferred())
+		# After the box's own writing of a number taken by Enter ("3.0").
+		get_line_edit().text_submitted.connect(func(_words: String) -> void: tidy.call_deferred())
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_DRAW:
