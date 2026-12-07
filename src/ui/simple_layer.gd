@@ -3838,7 +3838,7 @@ func run_key(command: String) -> bool:
 		"find_colour":
 			open_more(SimpleMore.COLOUR_SHEET)
 		# Full's keys for a picture or a model brought in as bricks (Ctrl+I)
-		# and for asking Claude (Ctrl+K) are the empty plate's two offers,
+		# and for asking Claude (Ctrl+Shift+K) are the empty plate's two offers,
 		# where they are offered; else why not, and never Full's own.
 		"brickify":
 			if _from_picture != null and _from_picture.visible:
