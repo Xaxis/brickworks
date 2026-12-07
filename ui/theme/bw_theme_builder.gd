@@ -400,6 +400,10 @@ func _frame() -> void:
 	right.border_color = _c("line")
 	right.border_width_left = 1
 	theme.set_stylebox("panel", "FrameRight", right)
+	# A side panel folded is its rail on the same ground (panelfold, FoldRail):
+	# this wide, its tabs' pictures down it as icon buttons.
+	for side: String in ["FrameLeft", "FrameRight"]:
+		theme.set_constant("rail_width", side, 40)
 	# A side panel's tab: its words alone, the one shown with the accent's
 	# line along its foot.
 	var tab_on: StyleBoxFlat = _box("PanelTab_pressed", none, 0, 0, 9)

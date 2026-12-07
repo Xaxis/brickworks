@@ -456,6 +456,9 @@ _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" 
 [sub_resource type="DPITexture" id="line_boxes"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"8\" height=\"8\" rx=\"1.5\"/><rect x=\"13\" y=\"3\" width=\"8\" height=\"8\" rx=\"1.5\"/><rect x=\"3\" y=\"13\" width=\"8\" height=\"8\" rx=\"1.5\"/><rect x=\"13\" y=\"13\" width=\"8\" height=\"8\" rx=\"1.5\"/></svg>"
 
+[sub_resource type="DPITexture" id="line_brick"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"9\" width=\"18\" height=\"11\" rx=\"1.5\"/><path d=\"M6 9V6.5h4V9M14 9V6.5h4V9\"/></svg>"
+
 [sub_resource type="DPITexture" id="line_camera"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/></svg>"
 
@@ -485,6 +488,18 @@ _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" 
 
 [sub_resource type="DPITexture" id="line_flag"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.33 2q2 0 3.67-.67a1 1 0 0 1 1 .17 1 1 0 0 1 .3.8v10.2a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.5\"/></svg>"
+
+[sub_resource type="DPITexture" id="line_fold_down"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg>"
+
+[sub_resource type="DPITexture" id="line_fold_left"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m15 18-6-6 6-6\"/></svg>"
+
+[sub_resource type="DPITexture" id="line_fold_right"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 18 6-6-6-6\"/></svg>"
+
+[sub_resource type="DPITexture" id="line_fold_up"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m18 15-6-6-6 6\"/></svg>"
 
 [sub_resource type="DPITexture" id="line_folder_open"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/></svg>"
@@ -563,6 +578,9 @@ _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" 
 
 [sub_resource type="DPITexture" id="line_trash"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/></svg>"
+
+[sub_resource type="DPITexture" id="line_tree"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 12h-8M21 6H8M21 18h-8M3 6v4a2 2 0 0 0 2 2h3M3 10v6a2 2 0 0 0 2 2h3\"/></svg>"
 
 [sub_resource type="DPITexture" id="line_trophy"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22\"/><path d=\"M18 2H6v7a6 6 0 0 0 12 0V2Z\"/></svg>"
@@ -4300,6 +4318,7 @@ BwIcons/icons/spin_up = SubResource("icon_spin_up")
 BwLineIcons/icons/bell = SubResource("line_bell")
 BwLineIcons/icons/book = SubResource("line_book")
 BwLineIcons/icons/boxes = SubResource("line_boxes")
+BwLineIcons/icons/brick = SubResource("line_brick")
 BwLineIcons/icons/camera = SubResource("line_camera")
 BwLineIcons/icons/clock = SubResource("line_clock")
 BwLineIcons/icons/columns = SubResource("line_columns")
@@ -4310,6 +4329,10 @@ BwLineIcons/icons/download = SubResource("line_download")
 BwLineIcons/icons/eye_off = SubResource("line_eye_off")
 BwLineIcons/icons/file_new = SubResource("line_file_new")
 BwLineIcons/icons/flag = SubResource("line_flag")
+BwLineIcons/icons/fold_down = SubResource("line_fold_down")
+BwLineIcons/icons/fold_left = SubResource("line_fold_left")
+BwLineIcons/icons/fold_right = SubResource("line_fold_right")
+BwLineIcons/icons/fold_up = SubResource("line_fold_up")
 BwLineIcons/icons/folder_open = SubResource("line_folder_open")
 BwLineIcons/icons/frame = SubResource("line_frame")
 BwLineIcons/icons/info = SubResource("line_info")
@@ -4336,6 +4359,7 @@ BwLineIcons/icons/sliders = SubResource("line_sliders")
 BwLineIcons/icons/sparkle = SubResource("line_sparkle")
 BwLineIcons/icons/steps = SubResource("line_steps")
 BwLineIcons/icons/trash = SubResource("line_trash")
+BwLineIcons/icons/tree = SubResource("line_tree")
 BwLineIcons/icons/trophy = SubResource("line_trophy")
 BwLineIcons/icons/undo = SubResource("line_undo")
 BwLineIcons/icons/upload = SubResource("line_upload")
@@ -4653,6 +4677,7 @@ FrameBar/styles/panel = SubResource("FrameBar")
 FrameColumn/base_type = &"VBoxContainer"
 FrameColumn/constants/separation = 0
 FrameLeft/base_type = &"PanelContainer"
+FrameLeft/constants/rail_width = 40
 FrameLeft/styles/panel = SubResource("FrameLeft")
 FrameLine/base_type = &"HSeparator"
 FrameLine/constants/separation = 1
@@ -4683,6 +4708,7 @@ FramePicker/styles/hover = SubResource("FramePicker_hover")
 FramePicker/styles/normal = SubResource("FramePicker_normal")
 FramePicker/styles/pressed = SubResource("FramePicker_pressed")
 FrameRight/base_type = &"PanelContainer"
+FrameRight/constants/rail_width = 40
 FrameRight/styles/panel = SubResource("FrameRight")
 FrameRow/base_type = &"HBoxContainer"
 FrameRow/constants/separation = 0
