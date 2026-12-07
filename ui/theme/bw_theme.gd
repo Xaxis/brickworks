@@ -338,6 +338,47 @@ static func smooth_own(control: Control, dense: float, thin: float = -1.0) -> vo
 				smooth(flat, dense, thin)
 
 
+## A button or a field a unit or two short of a step of the size scale
+## (BwTokens.HEIGHTS) made that step: its words are centred in it, as much room
+## above as below. A control given words a size smaller than the theme's (12
+## for 13: 243 such in src/) came out 31 for 32, 30 for 32, 27 for 28
+## (lookrules_probe). A swatch (no words, no picture) keeps its own size, and
+## one further off its step is left to be told (lookrules_probe names it).
+static func on_scale(control: Control) -> void:
+	var button := control as Button
+	if button != null and button.text.is_empty() and button.icon == null:
+		return
+	if button == null and not (control is LineEdit):
+		return
+	var tall: float = control.get_combined_minimum_size().y
+	for step: int in [24, 28, 32, 40, 44, 48]:
+		var short: float = float(step) - tall
+		if short < -0.01:
+			continue
+		if short > 0.01 and short <= 2.01:
+			control.custom_minimum_size.y = float(step)
+		return
+
+
+## A container's own room put on the 4-unit grid, the nearest step and a
+## half-way room the smaller (2 to 0, 6 to 4, 10 to 8), so nothing grows:
+## rooms of 2, 3, 6, 9, 10, 14 and 18 a control set for itself stood beside
+## the theme's 4, 8 and 16 (lookrules_probe). The room the theme's roles give
+## is on the grid already.
+static func on_grid(control: Control) -> void:
+	var items: Array[StringName] = []
+	if control is BoxContainer:
+		items = [&"separation"]
+	elif control is GridContainer or control is FlowContainer:
+		items = [&"h_separation", &"v_separation"]
+	for item: StringName in items:
+		if control.has_theme_constant_override(item):
+			var room: int = control.get_theme_constant(item)
+			var on: int = 4 * roundi((float(room) - 0.01) / 4.0)
+			if room > 1 and on != room:
+				control.add_theme_constant_override(item, on)
+
+
 ## A control's own box given the one line role (lookrules, 12-07; the owner:
 ## "too stupid to understand what color borders should be"): an outline of
 ## see-through white or ink (a grey of a control's own, 6% to 35%) drawn as
@@ -445,13 +486,18 @@ class Smoother extends Node:
 		if is_instance_valid(control):
 			BwTheme.smooth_own(control, dense, thin)
 			_theme_once(control.theme)
+			BwTheme.on_scale(control)
+			BwTheme.on_grid(control)
 
 	## A control's boxes smoothed again whenever it is given one (its theme
-	## changed): a chosen swatch's ring, a state's own face.
+	## changed): a chosen swatch's ring, a state's own face; a button's
+	## height put on the scale again when its words or its font change it.
 	func _follow_control(control: Control) -> void:
 		if not control.has_meta(&"bw_smooth_follows"):
 			control.set_meta(&"bw_smooth_follows", true)
 			control.theme_changed.connect(_settle.bind(control))
+			if control is Button or control is LineEdit:
+				control.minimum_size_changed.connect(BwTheme.on_scale.bind(control))
 
 
 ## [param name] of BwTokens.MOTION in seconds, or none at all when the

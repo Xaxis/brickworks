@@ -376,7 +376,8 @@ func _build() -> void:
 	bell = BellButton.new()
 	bell.name = "bell"
 	StudioLook.dress_header(bell, &"IconButton")
-	bell.icon = StudioLook.icon("bell", 18.0, self)
+	# 16 as the bar's other pictures: an IconButton is 32 with one (lookrules).
+	bell.icon = StudioLook.icon("bell", 16.0, self)
 	bell.focus_mode = Control.FOCUS_NONE
 	bell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bell.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

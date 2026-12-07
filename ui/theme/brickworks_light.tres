@@ -1916,9 +1916,9 @@ corner_radius_bottom_left = 999
 
 [sub_resource type="StyleBoxFlat" id="IconButton_disabled"]
 content_margin_left = 7.0
-content_margin_top = 7.0
+content_margin_top = 8.0
 content_margin_right = 7.0
-content_margin_bottom = 7.0
+content_margin_bottom = 8.0
 bg_color = Color(1, 1, 1, 0)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
@@ -1954,9 +1954,9 @@ corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="IconButton_normal"]
 content_margin_left = 7.0
-content_margin_top = 7.0
+content_margin_top = 8.0
 content_margin_right = 7.0
-content_margin_bottom = 7.0
+content_margin_bottom = 8.0
 bg_color = Color(1, 1, 1, 0)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
@@ -3508,9 +3508,9 @@ corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="ToolButton_disabled"]
 content_margin_left = 7.0
-content_margin_top = 7.0
+content_margin_top = 8.0
 content_margin_right = 7.0
-content_margin_bottom = 7.0
+content_margin_bottom = 8.0
 bg_color = Color(1, 1, 1, 0)
 border_width_left = 1
 border_width_top = 1
@@ -3556,9 +3556,9 @@ corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="ToolButton_normal"]
 content_margin_left = 7.0
-content_margin_top = 7.0
+content_margin_top = 8.0
 content_margin_right = 7.0
-content_margin_bottom = 7.0
+content_margin_bottom = 8.0
 bg_color = Color(1, 1, 1, 0)
 border_width_left = 1
 border_width_top = 1

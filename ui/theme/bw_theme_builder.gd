@@ -806,20 +806,21 @@ func _buttons() -> void:
 		"pressed": _box("DangerButton_pressed", _c("bad_soft"), r1, across, down, _c("line"), 1),
 		"disabled": _box("DangerButton_disabled", none, r1, across, down, _c("line"), 1),
 	}, {"normal": "bad", "hover": "bad", "pressed": "bad", "disabled": "ink_faint"}, r1)
-	# A picture alone, square: close, more, a dock's chevron.
+	# A picture alone, square: close, more, a dock's chevron. Its picture 16,
+	# 8 above and below: 32, a button's height (lookrules).
 	_button("IconButton", {
-		"normal": _box("IconButton_normal", none, r1, 7, 7),
+		"normal": _box("IconButton_normal", none, r1, 7, 8),
 		"hover": _box("IconButton_hover", _c("line"), r1, 7, 8),
 		"pressed": _box("IconButton_pressed", _c("line_strong"), r1, 7, 8),
-		"disabled": _box("IconButton_disabled", none, r1, 7, 7),
+		"disabled": _box("IconButton_disabled", none, r1, 7, 8),
 	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1)
 	# A tool: like an icon button, and chosen (a toggle that is on) in the
 	# accent's tint with its edge.
 	_button("ToolButton", {
-		"normal": _box("ToolButton_normal", none, r1, 7, 7, none, 1),
+		"normal": _box("ToolButton_normal", none, r1, 7, 8, none, 1),
 		"hover": _box("ToolButton_hover", _c("line"), r1, 7, 8, none, 1),
 		"pressed": _box("ToolButton_pressed", _c("accent_soft"), r1, 7, 8, _c("accent_edge"), 1),
-		"disabled": _box("ToolButton_disabled", none, r1, 7, 7, none, 1),
+		"disabled": _box("ToolButton_disabled", none, r1, 7, 8, none, 1),
 	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1)
 	# A chip: a filter or a tag, a pill; on when chosen.
 	var pill: int = BwTokens.radius("pill")
