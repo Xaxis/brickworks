@@ -591,9 +591,12 @@ func _c(name: String) -> Color:
 ## control [param height] of BwTokens.HEIGHTS tall, the same above as below
 ## (lookrules: the line of Inter at 12 is 14.75 units, so a chip's room is
 ## 4.625, not the 5 that made it 25).
-func _pad(height: String, size: String) -> float:
+func _pad(height: String, size: String, whole: bool = true) -> float:
 	# A button takes its words' line whole: Inter at 13 is 15.98 units, laid out as 16.
-	var line: float = ceilf((fonts["medium"] as Font).get_height(BwTokens.size(size)))
+	# A field ([param whole] false) takes it as it is.
+	var line: float = (fonts["medium"] as Font).get_height(BwTokens.size(size))
+	if whole:
+		line = ceilf(line)
 	return (float(BwTokens.HEIGHTS[height]) - line) / 2.0
 
 
@@ -912,24 +915,27 @@ func _field_colours(type: String) -> void:
 
 func _fields() -> void:
 	var r1: int = BwTokens.radius("r1")
+	# A field's line is Inter's 15.98, not a whole 16: 8.01 above and below make
+	# it 32 exactly, and 44 for a finger (43.98 was short of it, app_theme_probe).
+	var field: float = _pad("md", "small", false)
 	# Field: the field's fill and its edge, 3:1 on its fill and on every
 	# surface (the site's --field-edge); the pointer firms the edge
 	# (FieldHover, which BwField sets), a wrong value turns it the bad
 	# colour (FieldInvalid), the keyboard rings it.
 	var edges: Dictionary = {"Field": "line", "FieldHover": "line", "FieldInvalid": "bad", "LineEdit": "line"}
 	for type: String in edges:
-		theme.set_stylebox("normal", type, _box(type + "_normal", _c("field"), r1, 10, 8, _c(edges[type]), 1))
+		theme.set_stylebox("normal", type, _box(type + "_normal", _c("field"), r1, 10, field, _c(edges[type]), 1))
 		theme.set_stylebox("focus", type, _ring(type + "_focus", r1))
-		theme.set_stylebox("read_only", type, _box(type + "_read_only", Color.TRANSPARENT, r1, 10, 8, _c("line"), 1))
+		theme.set_stylebox("read_only", type, _box(type + "_read_only", Color.TRANSPARENT, r1, 10, field, _c("line"), 1))
 		_field_colours(type)
 	# The words of a number box, joined to its buttons on the right.
-	var text: StyleBoxFlat = _box("FieldSpinText_normal", _c("field"), r1, 10, 8, _c("line"), 1)
+	var text: StyleBoxFlat = _box("FieldSpinText_normal", _c("field"), r1, 10, field, _c("line"), 1)
 	text.corner_radius_top_right = 0
 	text.corner_radius_bottom_right = 0
 	text.border_width_right = 0
 	theme.set_stylebox("normal", "FieldSpinText", text)
 	theme.set_stylebox("focus", "FieldSpinText", _ring("FieldSpinText_focus", r1))
-	var text_read: StyleBoxFlat = _box("FieldSpinText_read_only", Color.TRANSPARENT, r1, 10, 8, _c("line"), 1)
+	var text_read: StyleBoxFlat = _box("FieldSpinText_read_only", Color.TRANSPARENT, r1, 10, field, _c("line"), 1)
 	text_read.corner_radius_top_right = 0
 	text_read.corner_radius_bottom_right = 0
 	theme.set_stylebox("read_only", "FieldSpinText", text_read)
