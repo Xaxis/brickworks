@@ -1129,12 +1129,17 @@ var _count_pt: float = 1.0
 
 
 ## Over Account's top right corner, as the site's sits over its Menu's
-## (top -7, right -7): inside the header's 8-point margin above it.
+## (top -7, right -7): inside the header's 8-point margin above it, and no
+## higher than the bar's top. The frame's 44 bar has about 6 above its 32
+## avatar, and at 1400 x 900 the count stood half above the window (uxaudit
+## C2).
 func _place_count() -> void:
 	if _count == null or _account == null:
 		return
 	_count.reset_size()
-	_count.position = Vector2(_account.size.x - _count.size.x + 7.0 * _count_pt, -7.0 * _count_pt)
+	var above: float = maxf(_account.get_global_rect().position.y - get_global_rect().position.y, 0.0)
+	_count.position = Vector2(_account.size.x - _count.size.x + 7.0 * _count_pt,
+		-minf(7.0 * _count_pt, above))
 
 
 func model_name() -> String:
