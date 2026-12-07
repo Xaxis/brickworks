@@ -1290,14 +1290,32 @@ picture the assistant is shown.
   | Space held / Alt held (Alt-Shift slides, Ctrl-Alt zooms) | `hand` / `orbit` | pictures |
   | a wheel notch, swipe, pinch or key, for 350 ms | `zoom_in` `zoom_out` `hand` `orbit` | pictures |
   | buttons, sliders, the view cube / text fields / a splitter | (the control's) | pointing hand / I-beam / Godot's split arrows |
+  | anywhere on the interface: the app bar and its menus open, the tool bar, the panels, the inspector, the status line, the timeline, dialogs and their dim, popovers | `interface` | the platform's own (arrow, or the control's hand / I-beam / resize), never a picture |
 
   The tools' pointers show over parts and over nothing alike, as the three
   programs do; a drag over nothing still turns the view and says so by
   grabbing. `Main._cursor_state()` fills a `Cursors.Situation` from live state
   every frame and `Cursors.choose()` picks — polled, so a drag ended outside
   the window, a dialog closed by a key and Escape cannot leave a stale cursor.
-  It is shown as Godot's default cursor shape (where no control is under the
-  pointer, which is exactly the model). Every `BaseButton` and `Slider` gets a
+  It is shown as Godot's default cursor shape, over the model only
+  (`Cursors.show_for`, `Cursors.over_model`): Godot shows the default not only
+  where no control is but over every control whose own shape is the arrow (a
+  panel, a menu's rows, a label, a dialog's face), so a tool's picture on the
+  default was drawn over all of them, Paint's bucket over File's menu (the
+  owner, 12-07: "the cursor feature doesn't appropriately change based on the
+  area it's over"). Over the interface the state is `interface` and the default
+  the arrow: the control under the pointer, an open menu or a dialog holding the
+  window (`Window.popup_window`, `exclusive`, an embedded window under the
+  pointer; tooltips passed through), or one of the app's panels by
+  `Main._over_panel_at`, where a click is the interface's. A drag begun on the
+  model keeps its pointer across the interface until it is let go (the sheet
+  below); then the zone's own. `cursorzones_probe` (tools/suite/windowed.txt)
+  puts on every tool, reads the pointer over a part and over each zone three
+  ways (the shape given, the picture hung on it, and the pixels the X server
+  draws, `tools/x_cursor.py` over XFixes) and pictures Paint over each zone with
+  the real pointer drawn in; `cursor_check.mjs` does Paint over File, File's
+  menu open, the tool bar, the parts panel, the inspector and the status line
+  in a browser (`interface`, a CSS keyword, no `url()`). Every `BaseButton` and `Slider` gets a
   pointing hand (`Cursors._point_at`, on `node_added`), the view cube sets its
   own. There are thirteen pictures and Godot only hangs a picture on one of its
   seventeen system shapes, most of which the interface, the print studio's
