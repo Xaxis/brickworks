@@ -71,27 +71,70 @@ static func _keeps_their_own() -> Array:
 ## What the walk needs of [param script], read once: [its fields worth reading
 ## ([method _names_of]), whether its objects keep their own document
 ## ([method _keeps_their_own]), whether they can be actors ([method holding])].
-static func _kind_of(script: Script) -> Array:
+##
+## Whether its objects can be actors is asked of [param object], one of them
+## (Object.has_method): each script's whole method list, read for one name,
+## was half the reading (docedit8, F8).
+static func _kind_of(script: Script, object: Object) -> Array:
 	var known: Variant = _kinds.get(script.get_instance_id())
 	if known != null:
 		return known
 	var keeps: bool = false
-	var actor: bool = false
 	var own: Array = _keeps_their_own()
 	var at: Script = script
 	while at != null:
 		if own.has(at):
 			keeps = true
-		for method: Dictionary in at.get_script_method_list():
-			if str(method["name"]) == "holds_document":
-				actor = true
 		at = at.get_base_script()
-	var kind: Array = [_names_of(script), keeps, actor]
+	var kind: Array = [_names_of(script), keeps, object.has_method(&"holds_document")]
 	_kinds[script.get_instance_id()] = kind
 	return kind
 
 
 static var _kinds: Dictionary = {}
+
+
+## The reading of the window's scripts a walk needs ([method _kind_of]), and
+## the first reading of each field it follows (a lazy getter's), begun from
+## [param root] before any switch needs them: {} state for [method
+## warm_step]. The window's first switch did it all in its frame, 1.7 to 2.8 s
+## (editrev5 F8); later ones 25 to 45 ms.
+static func warm_begin(root: Node, docs: Array) -> Dictionary:
+	return {"queue": [root.get_instance_id()], "seen": {}, "owned": _owned(docs)}
+
+
+## Some of [param state]'s warming ([method warm_begin]), for at most
+## [param budget_us]: true once all of it is done. The walk's own path, so
+## what it reads is what a switch would.
+static func warm_step(state: Dictionary, budget_us: int) -> bool:
+	var until: int = Time.get_ticks_usec() + budget_us
+	var queue: Array = state["queue"]
+	var seen: Dictionary = state["seen"]
+	var owned: Dictionary = state["owned"]
+	while not queue.is_empty():
+		if Time.get_ticks_usec() >= until:
+			return false
+		var object: Object = instance_from_id(int(queue.pop_back()))
+		if object == null or not is_instance_valid(object):
+			continue
+		var key: int = object.get_instance_id()
+		if seen.has(key) or owned.has(key):
+			continue
+		seen[key] = true
+		var script: Script = object.get_script() as Script
+		var kind: Array = _kind_of(script, object) if script != null else []
+		if not kind.is_empty() and (bool(kind[1]) or bool(kind[2]) and holding(object) != null):
+			continue
+		if object is Node:
+			for child: Node in (object as Node).get_children(true):
+				queue.append(child.get_instance_id())
+		if kind.is_empty():
+			continue
+		for called: StringName in kind[0]:
+			var value: Variant = object.get(called)
+			if typeof(value) == TYPE_OBJECT and value != null and is_instance_valid(value):
+				queue.append((value as Object).get_instance_id())
+	return true
 
 
 ## Whether [param node] stands under one of [param docs]' worlds or builders.
@@ -154,7 +197,7 @@ static func _walk(root: Object, docs: Array, visit: Callable) -> Dictionary:
 			continue
 		seen[key] = true
 		var script: Script = object.get_script() as Script
-		var kind: Array = _kind_of(script) if script != null else []
+		var kind: Array = _kind_of(script, object) if script != null else []
 		if not kind.is_empty() and (bool(kind[1]) or bool(kind[2]) and holding(object) != null):
 			continue
 		var node := object as Node

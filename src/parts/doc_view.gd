@@ -22,6 +22,10 @@ var dirty: bool = false
 ## journal the first time it is shown (Main._load_journal): {"journal",
 ## "said", "title"}; {} once read, or for any other tab.
 var pending: Dictionary = {}
+## The file on the computer its model's Save writes (ModelBar.disk), kept
+## while another tab is shown: the bar holds the shown model's alone, and a
+## Save in another tab of the same name wrote over this one's file.
+var disk: FileBinding = null
 
 
 func _init(onto: ModelDocument) -> void:

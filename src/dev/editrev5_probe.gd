@@ -330,6 +330,7 @@ func _case_hand() -> void:
 	await _show(_a)
 	var a_was: String = _sig(_a)
 	var f_was: String = _sig(_first)
+	var f_held: String = _first.builder.held_part
 	_a.builder.select_bricks([_ids(_a)[0]])
 	_verbs.press("move")
 	await _frames(3)
@@ -338,9 +339,15 @@ func _case_hand() -> void:
 	await _frames(4)
 	_check("a part lifted in Alpha (%s), the tab switched: Alpha exactly as it was (%s = %s), First too"
 		% [lifted, _sig(_a), a_was], _sig(_a) == a_was and _sig(_first) == f_was)
-	print("  in hand: Alpha carrying %s lifted %s held '%s'; First carrying %s held '%s'" % [_a.builder.is_carrying(),
-		_a.builder.holds_lifted_part(), _a.builder.held_part, _first.builder.is_carrying(), _first.builder.held_part])
+	print("  in hand: Alpha carrying %s lifted %s held '%s'; First carrying %s held '%s' (before '%s')" % [
+		_a.builder.is_carrying(), _a.builder.holds_lifted_part(), _a.builder.held_part, _first.builder.is_carrying(),
+		_first.builder.held_part, f_held])
 	_check("...and nothing lifted in either", not _a.builder.holds_lifted_part() and not _first.builder.holds_lifted_part())
+	# docedit8 (F7, by its print until now): Alpha's hand let go, and First
+	# handed nothing of the part lifted in Alpha.
+	_check("...Alpha's hand let go (carrying %s) and First handed nothing of the lift (held '%s', before '%s')"
+		% [_a.builder.is_carrying(), _first.builder.held_part, f_held], not _a.builder.is_carrying()
+		and not _first.builder.is_carrying() and _first.builder.held_part == f_held)
 	await _show(_a)
 	_a.builder.cancel_carry()
 	await _frames(2)

@@ -2900,6 +2900,9 @@ func _ready() -> void:
 			restore_tabs()
 		else:
 			_tabs_ready = true
+	# What the window's first switch of tabs needs read, read now a little a
+	# frame (warm_rebind).
+	warm_rebind()
 	# The model that came back may be one saved before parts were seated
 	# by their footprint.
 	if _seat_offer != null:
@@ -7874,6 +7877,9 @@ func _make_document() -> ModelDocument:
 var _simple_across: bool = false
 ## When the window began leaving a document, usec: the switch's time counts it.
 var _leaving_at: int = 0
+## The document left had a part lifted out of it in hand (_leave_document):
+## put back there, and nothing of it handed to the one shown.
+var _lifted_across: bool = false
 
 
 ## [param was], still the model shown, about to be left
@@ -7893,8 +7899,22 @@ func _leave_document(was: DocView) -> void:
 	# Its dot on the strip while another tab is shown (DocView.dirty).
 	if _bar != null and _bar.tabs != null:
 		was.dirty = _bar.tabs.is_unsaved_shown()
-	if was.doc.builder.holds_lifted_part():
-		was.doc.builder.put_hand_back()
+	# Its file on the computer, the bar's while it is shown (ModelBar.disk).
+	if _bar != null:
+		was.disk = _bar.disk
+	# A part lifted out of the model goes back where it stood, and the hand
+	# that lifted it is let go: it was this model's part, never one to carry
+	# into the next (editrev5 F7: Alpha's builder still carried, and First's
+	# was handed the lifted part's number). A part picked from the bin goes
+	# with the person, as a chosen tool does.
+	var hand: Builder = was.doc.builder
+	_lifted_across = hand.holds_lift() or (hand.is_carrying() and hand.carrying.lifted)
+	if _lifted_across:
+		# A move's carry (M, a drag) put back as Esc puts it back; then
+		# whatever X lifted.
+		if hand.is_carrying():
+			hand.cancel_carry()
+		hand.put_hand_back()
 	if _shell != null and _shell.assemblies != null:
 		_shell.assemblies.enter("")
 
@@ -7915,10 +7935,13 @@ func _show_document(view: DocView, was: DocView) -> void:
 		var moving: int = Time.get_ticks_usec()
 		last_switch_moved = DocRebind.move(get_tree().root, was.doc, view.doc, _docs.docs)
 		last_switch_moved["ms"] = snappedf((Time.get_ticks_usec() - moving) / 1000.0, 0.1)
-		# The part in the person's hand goes with them.
-		view.doc.builder.held_part = was.doc.builder.held_part
-		view.doc.builder.held_color = was.doc.builder.held_color
-		view.doc.builder.held_rotation = was.doc.builder.held_rotation
+		# The part in the person's hand goes with them: one picked, never one
+		# lifted out of the model left (_leave_document).
+		if not _lifted_across:
+			view.doc.builder.held_part = was.doc.builder.held_part
+			view.doc.builder.held_color = was.doc.builder.held_color
+			view.doc.builder.held_rotation = was.doc.builder.held_rotation
+		_lifted_across = false
 	view.doc.world.visible = true
 	view.doc.builder.visible = true
 	view.doc.builder.process_mode = Node.PROCESS_MODE_INHERIT
@@ -7937,6 +7960,8 @@ func _show_document(view: DocView, was: DocView) -> void:
 		_bar._name.text = _store.title
 		_bar.model_named.emit(_store.title)
 		_bar.show_unsaved()
+		if was != null:
+			_bar.disk = view.disk
 	if _simple_across:
 		_simple_across = false
 		use_controls(&"simple")
@@ -7979,6 +8004,24 @@ func _show_tabs() -> void:
 	if _tab_sheet != null and is_instance_valid(_tab_sheet):
 		_tab_sheet.call("fill", titles, _docs.views.find(shown), dirty)
 	_keep_tabs()
+
+
+## Each hidden tab's dot as its model is now, the strip drawn again when one
+## changed: a Save that finished in a tab left while it wrote (ModelBar
+## ._on_save keeps to its model) took its changes away, and its dot stayed.
+func _redot_hidden() -> void:
+	if _docs == null or _docs.views.size() < 2 or _bar == null or _bar.tabs == null:
+		return
+	var changed: bool = false
+	for view: DocView in _docs.views:
+		if view == _docs.active() or not view.pending.is_empty() or view.doc.restoring or view.doc.store == null:
+			continue
+		var now: bool = view.doc.store.has_unsaved_work()
+		if now != view.dirty:
+			view.dirty = now
+			changed = true
+	if changed:
+		_show_tabs()
 
 
 ## The window's tabs as a check reads them: {"titles", "dirty", "shown",
@@ -8264,11 +8307,17 @@ func close_view(view: DocView) -> void:
 		_bar.say("%s is working in “%s”: stop it first, then close its tab" % [actor, _title_of(view)])
 		return
 	_closing_view = view
-	if view != _docs.active():
+	# An open under way in the tab shown lands first (show_tab): the close's
+	# question is then asked of the tab it is for, and nothing lands in a
+	# model being closed.
+	await _bar.until_landed()
+	if view != _docs.active() and _docs.views.has(view):
 		_docs.show_view(view)
 		while view.doc.restoring:
 			await get_tree().process_frame
-	var closing: bool = await _bar.ask_to_close()
+	var closing: bool = false
+	if view == _docs.active():
+		closing = await _bar.ask_to_close()
 	if closing and _docs.views.has(view) and view == _docs.active():
 		await _drop_view(view)
 	_closing_view = null
@@ -8328,6 +8377,10 @@ func reopen_closed() -> void:
 	if _closed.is_empty():
 		_bar.say("no closed tab to reopen")
 		return
+	# Once an open under way in the tab shown has landed (show_tab).
+	await _bar.until_landed()
+	if _closed.is_empty():
+		return
 	var entry: Dictionary = _closed.pop_back()
 	if not _journal_ours(str(entry.get("journal", ""))):
 		_bar.say("could not reopen “%s”: its work was not kept" % str(entry.get("title", "")))
@@ -8347,7 +8400,50 @@ func reopen_closed() -> void:
 func tab_along(step: int) -> void:
 	var view: DocView = _docs.view_along(step)
 	if view != null:
-		_docs.show_view(view)
+		show_tab(view)
+
+
+## A tab the person pressed (the strip, its keys, a phone's sheet) shown: at
+## once, or, while the model shown is being opened (ModelBar.is_opening), as
+## soon as it is in and what follows an open has been done to it
+## (_process_main). Shown in the middle of it, the open went on into a model
+## no longer shown and its floor, its view and the panels' word of it went to
+## the one shown (editrev5 F5). The newest press wins.
+func show_tab(view: DocView) -> void:
+	if view == null or not _docs.views.has(view):
+		return
+	if _bar != null and _bar.is_opening() and view != _docs.active():
+		if _tab_wanted == null:
+			_tab_wanted_at = Time.get_ticks_msec()
+		_tab_wanted = view
+		_bar.say("showing “%s” once this model is open" % _title_of(view))
+		return
+	_tab_wanted = null
+	_docs.show_view(view)
+
+
+## A tab pressed while the model shown was being opened (show_tab), and when.
+var _tab_wanted: DocView = null
+var _tab_wanted_at: int = 0
+
+
+## DocRebind's warming while it goes ({} when done or not begun): what the
+## window's first switch needs read of its scripts and their fields, read
+## [constant WARM_US] a frame from the start, with document tabs on. Read
+## in the switch's own frame, the first switch held the window 1.7 to 2.8 s
+## (editrev5 F8).
+var _rebind_warm: Dictionary = {}
+const WARM_US := 3000
+
+
+func warm_rebind() -> void:
+	if DocumentManager.tabs_on() and _docs != null:
+		_rebind_warm = DocRebind.warm_begin(get_tree().root, _docs.docs)
+
+
+func _warm_rebind_step() -> void:
+	if DocRebind.warm_step(_rebind_warm, WARM_US):
+		_rebind_warm = {}
 
 
 ## The tab at [param from] put at [param to] (a drag along the strip).
@@ -8365,7 +8461,7 @@ func open_tab_sheet() -> void:
 	add_child(_tab_sheet)
 	_tab_sheet.connect("picked", func(n: int) -> void:
 		if n >= 0 and n < _docs.views.size():
-			_docs.show_view(_docs.views[n]))
+			show_tab(_docs.views[n]))
 	_tab_sheet.connect("closing", func(n: int) -> void:
 		if n >= 0 and n < _docs.views.size():
 			close_view(_docs.views[n]))
@@ -8546,7 +8642,7 @@ func _build_ui() -> void:
 		_bar.new_document = _document_for_open
 		_bar.tabs.tab_picked.connect(func(n: int) -> void:
 			if n >= 0 and n < _docs.views.size():
-				_docs.show_view(_docs.views[n]))
+				show_tab(_docs.views[n]))
 		_bar.model_named.connect(func(_named: String) -> void: _show_tabs())
 		# Closing a tab asks what a dirty one asks (close_view); a drag moves it.
 		_bar.close_document = func() -> void: close_view(_docs.active())
@@ -14371,7 +14467,20 @@ func _process_main(_delta: float) -> void:
 	# at every two seconds, written only when it says something new.
 	if Time.get_ticks_msec() - _tabs_looked_at >= 2000:
 		_tabs_looked_at = Time.get_ticks_msec()
+		_redot_hidden()
 		_keep_tabs()
+	# A tab pressed while the model shown was being opened, shown now it is in
+	# (show_tab).
+	if _tab_wanted != null and (not _bar.is_opening()
+			or Time.get_ticks_msec() - _tab_wanted_at > ModelBar.LANDING_WAIT_MS):
+		var wanted: DocView = _tab_wanted
+		_tab_wanted = null
+		if _docs.views.has(wanted):
+			_docs.show_view(wanted)
+	# DocRebind's reading of the window's scripts, done a little a frame
+	# before the first switch needs it (warm_rebind).
+	if not _rebind_warm.is_empty():
+		_warm_rebind_step()
 	var weighing: int = Time.get_ticks_usec()
 	_weigh()
 	_weighed_us = Time.get_ticks_usec() - weighing

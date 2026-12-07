@@ -21336,3 +21336,19 @@ msgstr "Mantén pulsado, o clic derecho, para el Historial"
 
 msgid "Every change so far on a line: drag through it and the model goes back and forward"
 msgstr "Cada cambio hasta ahora en una línea: arrastra y el modelo va hacia atrás y hacia adelante"
+
+# docedit8: document tabs, each answer for the model it was asked about
+msgid "not started new: another model was opened"
+msgstr "no se ha empezado uno nuevo: se abrió otro modelo"
+
+msgid "not started new: another model was shown"
+msgstr "no se ha empezado uno nuevo: se mostró otro modelo"
+
+msgid "nothing done: another model was shown first"
+msgstr "no se ha hecho nada: antes se mostró otro modelo"
+
+msgid "not brought in: another model was shown"
+msgstr "no se ha traído: se mostró otro modelo"
+
+msgid "showing “%s” once this model is open"
+msgstr "se mostrará «%s» en cuanto este modelo esté abierto"
