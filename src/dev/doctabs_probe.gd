@@ -87,18 +87,25 @@ func _write(path: String, text: String) -> void:
 static func _sha(bytes: PackedByteArray) -> String:
 	var hashing := HashingContext.new()
 	hashing.start(HashingContext.HASH_SHA256)
-	hashing.update(bytes)
+	if not bytes.is_empty():
+		hashing.update(bytes)
 	return hashing.finish().hex_encode()
 
 
 ## Every part of [param doc]'s model but its floor's, by part, colour and place, hashed.
 static func _sig(doc: ModelDocument) -> String:
+	# Heights from the model's lowest part, as docs_probe's: an open sets a
+	# model on its floor, so one restored may stand higher or lower as a whole.
+	var lowest: float = INF
+	for brick: BrickWorld.Brick in doc.world.bricks():
+		if not doc.store.scenery.has(brick.id):
+			lowest = minf(lowest, brick.transform.origin.y)
 	var lines := PackedStringArray()
 	for brick: BrickWorld.Brick in doc.world.bricks():
 		if doc.store.scenery.has(brick.id):
 			continue
 		lines.append("%s|%d|%s" % [brick.part_id, brick.color_code,
-			brick.transform.origin.snapped(Vector3.ONE * 0.01)])
+			(brick.transform.origin - Vector3(0.0, lowest, 0.0)).snapped(Vector3.ONE * 0.01)])
 	lines.sort()
 	return _sha("\n".join(lines).to_utf8_buffer()).left(16)
 
@@ -259,11 +266,11 @@ func _case_strip() -> void:
 	_check("the one shown is B's, holding the name field: doc_tab, doc_tab_0, doc_tab_1, each a ×",
 		tabs.has("doc_tab") and tabs.has("doc_tab_0") and tabs.has("doc_tab_1") and tabs.has("doc_close_0")
 		and tabs.has("doc_close_1") and (tabs["doc_tab"] as Control).is_ancestor_of(_bar.get("_name")))
-	var shown_tab: Control = tabs["doc_tab_0"]
+	var first_tab: Control = (_bar.tabs.get("_tabs") as Array)[0]
+	var first_close: Control = first_tab.get("close")
 	_check("another tab says its model to a screen reader, and its × which (%s; %s)"
-		% [shown_tab.accessibility_name, (tabs["doc_close_0"] as Control).accessibility_name],
-		not shown_tab.accessibility_name.is_empty()
-		and (tabs["doc_close_0"] as Control).accessibility_name.begins_with("Close "))
+		% [first_tab.accessibility_name, first_close.accessibility_name],
+		not first_tab.accessibility_name.is_empty() and first_close.accessibility_name.begins_with("Close "))
 	# A's model changed while B is shown: its dot on its tab.
 	var a: DocView = _view_titled("Tabs A")
 	_bar.tabs.pick(_docs.views.find(a))
@@ -541,9 +548,10 @@ func _case_back() -> void:
 	_check("the same one shown (%d)" % _docs.views.find(_docs.active()),
 		_docs.views.find(_docs.active()) == int(told["shown"]))
 	var camera: CadCamera = _main.get("_camera")
+	var first_shown: DocView = _docs.active()
 	for n: int in mini(want.size(), _docs.views.size()):
 		var view: DocView = _docs.views[n]
-		if view != _docs.active():
+		if view != first_shown:
 			_check("tab %d (%s) not read until shown" % [n, titles[n]],
 				not view.pending.is_empty() or view.doc.store.journal.is_empty())
 		_bar.tabs.pick(n)

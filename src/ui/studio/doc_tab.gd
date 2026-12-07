@@ -87,7 +87,7 @@ func show_as(words: String, place: int, is_shown: bool, has_changes: bool) -> vo
 	dirty = has_changes
 	_words.visible = not shown
 	if not shown:
-		_words.custom_minimum_size = Vector2(ceilf(_text_width(cut())), 0)
+		_words.custom_minimum_size = Vector2(_words_across(), 0)
 	# The shown tab's dot is the bar's Save (DocTabs._dot): its own dot here
 	# marks another tab's changes.
 	dot.visible = dirty and not shown
@@ -101,9 +101,62 @@ func show_as(words: String, place: int, is_shown: bool, has_changes: bool) -> vo
 	queue_redraw()
 
 
-## Its title as the tab draws it: at most 18 letters.
+## Its title as the tab draws it: at most 18 letters, and fewer with "…"
+## where the strip has squeezed it ([method squeeze]).
 func cut() -> String:
-	return title if title.length() <= 18 else title.left(17).rstrip(" ,;:-") + "…"
+	var whole: String = title if title.length() <= 18 else title.left(17).rstrip(" ,;:-") + "…"
+	if _most >= INF or _text_width(whole) <= _most:
+		return whole
+	var low: int = 0
+	var high: int = whole.length()
+	while low < high:
+		var mid: int = (low + high + 1) >> 1
+		if _text_width(whole.left(mid).rstrip(" ,;:-–—·") + "…") <= _most:
+			low = mid
+		else:
+			high = mid - 1
+	return whole.left(low).rstrip(" ,;:-–—·") + "…"
+
+
+## The most its words may take, units: INF for all of them (at most 18
+## letters), less where the strip has more tabs than room (DocTabs._lay).
+var _most: float = INF
+
+
+## Its words given at most [param most] units ([method cut]); INF, all.
+func squeeze(most: float) -> void:
+	if is_equal_approx(most, _most):
+		return
+	_most = most
+	if not shown:
+		_words.custom_minimum_size = Vector2(_words_across(), 0)
+		update_minimum_size()
+		queue_redraw()
+
+
+## Across its words, as [method cut] gives them.
+func _words_across() -> float:
+	return ceilf(_text_width(cut()))
+
+
+## Across with its words whole (at most 18 letters), squeezed or not.
+func natural_width() -> float:
+	if shown:
+		return get_combined_minimum_size().x
+	var whole: String = title if title.length() <= 18 else title.left(17).rstrip(" ,;:-") + "…"
+	return get_combined_minimum_size().x - _words.custom_minimum_size.x + ceilf(_text_width(whole))
+
+
+## Across with its words at [param most] units.
+func width_with(most: float) -> float:
+	if shown:
+		return get_combined_minimum_size().x
+	return get_combined_minimum_size().x - _words.custom_minimum_size.x + minf(most, natural_words())
+
+
+func natural_words() -> float:
+	var whole: String = title if title.length() <= 18 else title.left(17).rstrip(" ,;:-") + "…"
+	return ceilf(_text_width(whole))
 
 
 func _face() -> StyleBox:
@@ -134,7 +187,7 @@ func _notification(what: int) -> void:
 			queue_redraw()
 		NOTIFICATION_THEME_CHANGED:
 			if not shown and not title.is_empty():
-				_words.custom_minimum_size = Vector2(ceilf(_text_width(cut())), 0)
+				_words.custom_minimum_size = Vector2(_words_across(), 0)
 			update_minimum_size()
 		NOTIFICATION_ACCESSIBILITY_UPDATE:
 			AccessibilityServer.update_set_role(get_accessibility_element(), AccessibilityServer.ROLE_TAB)

@@ -138,10 +138,6 @@
     {
      "key": "Delete",
      "after": 20
-    },
-    {
-     "run": "select_none",
-     "after": 10
     }
    ],
    "crop": "_bar.tabs",

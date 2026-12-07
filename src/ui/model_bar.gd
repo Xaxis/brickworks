@@ -482,7 +482,8 @@ func _fit_studio_buttons() -> void:
 		return
 	var narrow: bool = _narrow()
 	finder.text = "" if narrow else str(finder.get_meta("words", "Search commands and parts"))
-	finder.custom_minimum_size.x = 0.0 if narrow else (FINDER_WIDE if Room.across() >= 1200.0 else 200.0)
+	finder.custom_minimum_size.x = 0.0 if narrow else (FINDER_WIDE if Room.across() >= 1200.0 \
+		and not _finder_gives else 200.0)
 	share_button.text = "" if narrow else tr("Share")
 
 
@@ -972,8 +973,19 @@ func _fit_mark() -> void:
 			_name.custom_minimum_size.x = box
 		# The other tabs stand in what is left beside the one shown, the rest
 		# in its list (DocTabs.fit): they never take the bar's controls' room.
-		tabs.fit(INF if row.size.x <= 0.0 else floorf(row.size.x - wide - bare) - 2.0
-			+ tabs.shown_without_name())
+		var tabs_room: float = INF if row.size.x <= 0.0 else floorf(row.size.x - wide - bare) - 2.0 \
+			+ tabs.shown_without_name()
+		tabs.fit(tabs_room)
+		# The search gives the tabs its last 100 units (300 to 200, as under
+		# 1200 across) while they would not all stand whole beside it at 300:
+		# at 1280 three tabs had room for one and ⌄.
+		if tabs_room < INF and not _narrow() and Room.across() >= 1200.0:
+			var at_wide: float = tabs_room - (FINDER_WIDE - finder.custom_minimum_size.x)
+			var gives: bool = tabs.count() > 1 and not tabs.fits_whole(at_wide)
+			if gives != _finder_gives:
+				_finder_gives = gives
+				_fit_studio_buttons()
+				_fit_mark.call_deferred()
 		wide += box
 	# The mark alone, as Figma's and Linear's bars have theirs (studioshell):
 	# the bar's room is the model's tab and the tools'. Its name is its
@@ -2129,6 +2141,8 @@ var new_document: Callable = Callable()
 ## tab's × starts a new model in its place, asking first, as New does.
 var close_document: Callable = Callable()
 var _confirm_close: BwDialog
+## The search narrowed to 200 for the tabs (_fit_mark).
+var _finder_gives: bool = false
 
 
 ## The tab shown closed: its ×, the middle button on it, File › Close tab

@@ -2886,11 +2886,14 @@ func _ready() -> void:
 	# The window's other tabs as it left them (tabs.json), after its own
 	# model: only on a start that brought that back, not one that opened a
 	# model it was given. Until then tabs.json is not written (_keep_tabs).
-	if stress.is_empty() and wanted.is_empty() and given.is_empty() and _copying.is_empty() \
-			and not OS.get_cmdline_args().has("--script"):
-		restore_tabs()
-	else:
-		_tabs_ready = true
+	# A probe's run (--script) does neither: it calls restore_tabs itself when
+	# it wants the window's tabs kept, and a second run reading the first's
+	# list found it written over by its own first two seconds.
+	if not OS.get_cmdline_args().has("--script"):
+		if stress.is_empty() and wanted.is_empty() and given.is_empty() and _copying.is_empty():
+			restore_tabs()
+		else:
+			_tabs_ready = true
 	# The model that came back may be one saved before parts were seated
 	# by their footprint.
 	if _seat_offer != null:
@@ -8148,7 +8151,12 @@ func restore_tabs() -> void:
 		if not home.camera.is_empty():
 			_camera.put_state(home.camera)
 	else:
+		# Left for the tab shown, the first keeps the camera it was left with,
+		# not the start's framing (_leave_document keeps the window's).
+		var home_camera: Dictionary = home.camera
 		_docs.show_view(order[shown])
+		if not home_camera.is_empty():
+			home.camera = home_camera
 	_show_tabs()
 
 

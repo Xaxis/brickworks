@@ -218,12 +218,16 @@ func _lay_soon() -> void:
 func _lay() -> void:
 	if _tabs.is_empty():
 		return
-	var widths: Array[float] = []
-	for tab: Control in _tabs:
-		widths.append(tab.get_combined_minimum_size().x)
 	var gap: float = float(get_theme_constant(&"separation"))
 	var room: float = _room if _room < INF else 1e9
 	var shown: int = clampi(_shown, 0, _tabs.size() - 1)
+	# The other tabs' words squeezed, as a browser's tabs are, before any
+	# goes into ⌄: each to the same most, no fewer than WORDS_LEAST units.
+	var most: float = _words_most(room, gap)
+	var widths: Array[float] = []
+	for tab: Control in _tabs:
+		tab.call("squeeze", most)
+		widths.append(float(tab.call("width_with", most)))
 	# The first place a run holding the tab shown fits from, then as far on
 	# as the room lets.
 	var from: int = shown
@@ -259,6 +263,51 @@ func _lay() -> void:
 		high = maxf(high, tab.get_combined_minimum_size().y)
 	if not is_equal_approx(_box.custom_minimum_size.y, high):
 		_box.custom_minimum_size.y = high
+
+
+## The fewest units another tab's words are squeezed to (about five letters
+## and "…") before tabs go into ⌄.
+const WORDS_LEAST := 32.0
+
+
+## The most units each other tab's words may take for every tab to stand in
+## [param room]: INF where all fit whole; WORDS_LEAST where not even that
+## does (the rest then go into ⌄).
+func _words_most(room: float, gap: float) -> float:
+	var across_at := func(most: float) -> float:
+		var total: float = 0.0
+		for n: int in _tabs.size():
+			total += float(_tabs[n].call("width_with", most)) + (gap if n > 0 else 0.0)
+		return total
+	if across_at.call(INF) <= room:
+		return INF
+	if across_at.call(WORDS_LEAST) > room:
+		return WORDS_LEAST
+	var low: float = WORDS_LEAST
+	var high: float = 0.0
+	for tab: Control in _tabs:
+		high = maxf(high, float(tab.call("natural_words")))
+	while high - low > 1.0:
+		var mid: float = floorf((low + high) * 0.5)
+		if across_at.call(mid) <= room:
+			low = mid
+		else:
+			high = mid
+	return low
+
+
+## Whether every tab stands on the strip with its words whole in [param room].
+func fits_whole(room: float) -> bool:
+	var gap: float = float(get_theme_constant(&"separation"))
+	var total: float = 0.0
+	for n: int in _tabs.size():
+		total += float(_tabs[n].call("natural_width")) + (gap if n > 0 else 0.0)
+	return total <= room
+
+
+## The room the tabs have now (ModelBar._fit_mark), INF before it says.
+func room() -> float:
+	return _room
 
 
 ## Across the tabs from [param from] to [param to], the gaps between them.
