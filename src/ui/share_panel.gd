@@ -430,10 +430,10 @@ func setup() -> void:
 	_shot_card = PanelContainer.new()
 	_shot_card.theme_type_variation = &"Card"
 	_shot_card.custom_minimum_size.y = SHOT_TALL
-	# A finger drawn up from the picture scrolls the form, as from anywhere
-	# else on it: a card takes every press for itself, and on a 390 phone
-	# the question box, below the form's fold, could not be reached
-	# (sharesimple at webkit_390).
+	# A finger drawn up from the picture, or a wheel turned over it, scrolls
+	# the form, as from anywhere else on it: a card takes every press for
+	# itself, and on a 390 phone the question box, below the form's fold,
+	# could not be reached (sharesimple at webkit_390).
 	_shot_card.mouse_filter = Control.MOUSE_FILTER_PASS
 	column.add_child(_shot_card)
 	_shot = TextureRect.new()

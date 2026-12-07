@@ -612,19 +612,7 @@ func _size_one(control: Control, k: float, widest: float) -> void:
 	var wants: Vector2 = first
 	if takes(control):
 		wants = Vector2(maxf(first.x, least), maxf(first.y, least))
-	# A finger dragged over a list scrolls the list, wherever it came down: a
-	# row, a card, a swatch, a line between rows that stopped the drag left a
-	# list longer than the screen with no way down it from there. A row's
-	# press is let go as the list moves (BaseButton). What reads a press or a
-	# drag for itself keeps it (_lets_drags_by).
-	if control.mouse_filter == Control.MOUSE_FILTER_STOP and _lets_drags_by(control) \
-			and _scrolls_round(control):
-		control.mouse_filter = Control.MOUSE_FILTER_PASS
-	# A list's choice opens as the finger lifts, as a phone's does: opened as
-	# it came down, a drag begun on one (Settings' Navigate like, the
-	# assistant's model) opened it, and the list stayed where it was (uifix).
-	if (control is OptionButton or control is MenuButton) and _scrolls_round(control):
-		(control as BaseButton).action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
+	_for_drags(control)
 	# Nothing wider than the screen leaves it: a desktop field 480 across.
 	wants.x = minf(wants.x, maxf(widest, least))
 	was[&"min"] = [first, wants]
@@ -670,6 +658,37 @@ static func _lets_drags_by(control: Control) -> bool:
 		or control is ProgressBar or control.get_class() == "Control" \
 		or control is Container and not (control is ScrollContainer or control is SplitContainer
 			or control is TabContainer)
+
+
+## A finger dragged over a list scrolls the list, wherever it came down: a
+## row, a card, a swatch, a line between rows that stopped the drag left a
+## list longer than the screen with no way down it from there. A row's
+## press is let go as the list moves (BaseButton). What reads a press or a
+## drag for itself keeps it (_lets_drags_by).
+static func _for_drags(control: Control) -> void:
+	if control.mouse_filter == Control.MOUSE_FILTER_STOP and _lets_drags_by(control) \
+			and _scrolls_round(control):
+		control.mouse_filter = Control.MOUSE_FILTER_PASS
+	# A list's choice opens as the finger lifts, as a phone's does: opened as
+	# it came down, a drag begun on one (Settings' Navigate like, the
+	# assistant's model) opened it, and the list stayed where it was (uifix).
+	if (control is OptionButton or control is MenuButton) and _scrolls_round(control):
+		(control as BaseButton).action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
+
+
+## [method _for_drags] for everything in [param root]: the app's own
+## surfaces (BwDialog, BwSheet), drawn for a finger by their theme and so
+## never sized here, ask for it as they open. Share's form on a phone's
+## sheet scrolled by a drag on its picture and stopped at the first
+## checkbox under the finger, the question box below it out of reach
+## (sharesimple at webkit_390).
+func let_drags_through(root: Node) -> void:
+	var walk: Array[Node] = [root]
+	while not walk.is_empty():
+		var node: Node = walk.pop_back()
+		walk.append_array(node.get_children())
+		if node is Control:
+			_for_drags(node as Control)
 
 
 ## Whether something round [param control] scrolls up and down, or slides
