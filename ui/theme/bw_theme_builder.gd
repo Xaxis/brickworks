@@ -309,7 +309,7 @@ func _studio() -> void:
 	bar.border_color = _c("line")
 	bar.border_width_bottom = 1
 	theme.set_stylebox("panel", "Toolbar", bar)
-	theme.set_constant("separation", "Toolbar", 2)
+	theme.set_constant("separation", "Toolbar", 4)
 	# A document's tab: words only at rest, the panel's ground and the
 	# accent's line along its foot when it is the one shown (pressed), its
 	# ring inside as tabs stand edge to edge. Its pictures: the dot that says
@@ -333,9 +333,9 @@ func _studio() -> void:
 	# The floating rail of tools on the view, and the bar beside the
 	# selection: raised over the model, with the raised shadow.
 	theme.set_stylebox("panel", "ToolRail", _box("ToolRail", _c("panel"), r["r3"], 4, 6, _c("line"), 1, "e2"))
-	theme.set_constant("separation", "ToolRail", 2)
+	theme.set_constant("separation", "ToolRail", 4)
 	theme.set_stylebox("panel", "FloatingBar", _box("FloatingBar", _c("raised"), r["r2"], 4, 4, _c("line"), 1, "e2"))
-	theme.set_constant("separation", "FloatingBar", 2)
+	theme.set_constant("separation", "FloatingBar", 4)
 	# A rail's button: a picture over its word (the rail sets the
 	# alignment; under 1280 units it shows the picture alone), chosen as a
 	# tool is.
@@ -379,12 +379,14 @@ func _frame() -> void:
 	theme.set_stylebox("panel", "FrameBar", bar)
 	# A tool: its picture over its word, the words 12; the one on raised,
 	# with the accent's line under it (the tool bar draws the line, in
-	# "underline").
+	# "underline"). The engine lays a picture over words out in 47.75 units
+	# (an 18 picture, words of 12), so no room above or below: the tool is
+	# the scale's 48 (ToolBar.TOOL), 4 from the bar's edges. It was 53.75.
 	_button("FrameTool", {
-		"normal": _box("FrameTool_normal", none, corner, 4, 3),
-		"hover": _box("FrameTool_hover", _c("panel_hi"), corner, 4, 3),
-		"pressed": _box("FrameTool_pressed", _c("raised"), corner, 4, 3),
-		"disabled": _box("FrameTool_disabled", none, corner, 4, 3),
+		"normal": _box("FrameTool_normal", none, corner, 4, 0),
+		"hover": _box("FrameTool_hover", _c("panel_hi"), corner, 4, 0),
+		"pressed": _box("FrameTool_pressed", _c("raised"), corner, 4, 0),
+		"disabled": _box("FrameTool_disabled", none, corner, 4, 0),
 	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, corner, "text", "tiny")
 	theme.set_constant("h_separation", "FrameTool", 3)
 	theme.set_constant("icon_max_width", "FrameTool", 18)
@@ -447,11 +449,13 @@ func _frame() -> void:
 	tool.border_width_bottom = 1
 	theme.set_stylebox("panel", "ToolPanel", tool)
 	# The frame's containers' room, the layout's.
-	for pair: Array in [["FrameColumn", 0], ["FrameRow", 0], ["ToolGroupRow", 2], ["PickerRow", 6],
-			["PanelTabRow", 18], ["InspectColumn", 14], ["ActionRow", 6], ["FrameLine", 1], ["FrameLineV", 1]]:
+	# Each on the 4-unit grid (lookrules): the tools touch, their fills
+	# rounded (2 was off the grid, and 4 ran the bar past 1280).
+	for pair: Array in [["FrameColumn", 0], ["FrameRow", 0], ["ToolGroupRow", 0], ["PickerRow", 8],
+			["PanelTabRow", 16], ["InspectColumn", 16], ["ActionRow", 8], ["FrameLine", 1], ["FrameLineV", 1]]:
 		theme.set_constant("separation", pair[0], pair[1])
-	theme.set_constant("h_separation", "FactGrid", 14)
-	theme.set_constant("v_separation", "FactGrid", 6)
+	theme.set_constant("h_separation", "FactGrid", 16)
+	theme.set_constant("v_separation", "FactGrid", 8)
 	for side: String in ["margin_left", "margin_right"]:
 		theme.set_constant(side, "ToolGroupPad", 6)
 		theme.set_constant(side, "PanelHeadPad", 14)
@@ -508,10 +512,10 @@ func _axis_fields() -> void:
 		theme.set_constant(pair[0], "AxisSpin", pair[1])
 	theme.set_stylebox("panel", "Stepper", _box("Stepper", _c("field"), r1, 2, 2, _c("line"), 1))
 	_button("StepperButton", {
-		"normal": _box("StepperButton_normal", none, r1 - 2, 10, _pad("xs", "body")),
-		"hover": _box("StepperButton_hover", _c("line"), r1 - 2, 10, _pad("xs", "body")),
-		"pressed": _box("StepperButton_pressed", _c("line_strong"), r1 - 2, 10, _pad("xs", "body")),
-		"disabled": _box("StepperButton_disabled", none, r1 - 2, 10, _pad("xs", "body")),
+		"normal": _box("StepperButton_normal", none, r1 - 2, 10, _pad("sm", "body")),
+		"hover": _box("StepperButton_hover", _c("line"), r1 - 2, 10, _pad("sm", "body")),
+		"pressed": _box("StepperButton_pressed", _c("line_strong"), r1 - 2, 10, _pad("sm", "body")),
+		"disabled": _box("StepperButton_disabled", none, r1 - 2, 10, _pad("sm", "body")),
 	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1 - 2, "medium", "body",
 		true)
 	_label("StepperText", "ink", "medium", "small")
@@ -555,11 +559,13 @@ func _app_bar() -> void:
 
 
 ## The room between and around things: each container role's separation,
-## two units where its step is none (tools in a row, a segmented choice).
+## the grid's 4 where its step is none (tools in a row), a segmented
+## choice's segments touching on their track (lookrules: 2 was off the grid).
 func _layout() -> void:
 	for type: String in ROOM:
 		var step: String = ROOM[type]
-		theme.set_constant("separation", type, BwTokens.space(step) if not step.is_empty() else 2)
+		theme.set_constant("separation", type, BwTokens.space(step) if not step.is_empty() else 4)
+	theme.set_constant("separation", "SegmentRow", 0)
 	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		theme.set_constant(side, "DockContent", BwTokens.space("s3"))
 	# A row of buttons that flows onto a second line where the room is short
@@ -568,9 +574,10 @@ func _layout() -> void:
 	for item: String in ["h_separation", "v_separation"]:
 		theme.set_constant(item, "ButtonFlow", BwTokens.space("s2"))
 	# A segmented choice's segments that go onto even lines where its track
-	# is short (BwSegmented.row_of): a SegmentRow's two units across and down.
-	for item: String in ["h_separation", "v_separation"]:
-		theme.set_constant(item, "SegmentFlow", 2)
+	# is short (BwSegmented.row_of): touching across as a SegmentRow's, the
+	# grid's 4 down.
+	theme.set_constant("h_separation", "SegmentFlow", 0)
+	theme.set_constant("v_separation", "SegmentFlow", 4)
 
 
 # -- the parts every role is made of ------------------------------------------
@@ -585,7 +592,8 @@ func _c(name: String) -> Color:
 ## (lookrules: the line of Inter at 12 is 14.75 units, so a chip's room is
 ## 4.625, not the 5 that made it 25).
 func _pad(height: String, size: String) -> float:
-	var line: float = (fonts["medium"] as Font).get_height(BwTokens.size(size))
+	# A button takes its words' line whole: Inter at 13 is 15.98 units, laid out as 16.
+	var line: float = ceilf((fonts["medium"] as Font).get_height(BwTokens.size(size)))
 	return (float(BwTokens.HEIGHTS[height]) - line) / 2.0
 
 
@@ -800,18 +808,18 @@ func _buttons() -> void:
 	}, {"normal": "bad", "hover": "bad", "pressed": "bad", "disabled": "ink_faint"}, r1)
 	# A picture alone, square: close, more, a dock's chevron.
 	_button("IconButton", {
-		"normal": _box("IconButton_normal", none, r1, 7, 8),
+		"normal": _box("IconButton_normal", none, r1, 7, 7),
 		"hover": _box("IconButton_hover", _c("line"), r1, 7, 8),
 		"pressed": _box("IconButton_pressed", _c("line_strong"), r1, 7, 8),
-		"disabled": _box("IconButton_disabled", none, r1, 7, 8),
+		"disabled": _box("IconButton_disabled", none, r1, 7, 7),
 	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1)
 	# A tool: like an icon button, and chosen (a toggle that is on) in the
 	# accent's tint with its edge.
 	_button("ToolButton", {
-		"normal": _box("ToolButton_normal", none, r1, 7, 8, none, 1),
+		"normal": _box("ToolButton_normal", none, r1, 7, 7, none, 1),
 		"hover": _box("ToolButton_hover", _c("line"), r1, 7, 8, none, 1),
 		"pressed": _box("ToolButton_pressed", _c("accent_soft"), r1, 7, 8, _c("accent_edge"), 1),
-		"disabled": _box("ToolButton_disabled", none, r1, 7, 8, none, 1),
+		"disabled": _box("ToolButton_disabled", none, r1, 7, 7, none, 1),
 	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1)
 	# A chip: a filter or a tag, a pill; on when chosen.
 	var pill: int = BwTokens.radius("pill")

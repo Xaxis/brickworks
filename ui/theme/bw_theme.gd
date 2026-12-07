@@ -170,9 +170,12 @@ static func smooth(face: StyleBoxFlat, dense: float, thin: float = -1.0) -> Styl
 	if base.is_empty() or now != face.get_meta(&"bw_smooth_out", []):
 		base = now
 		face.set_meta(&"bw_smooth_base", base)
-	elif face.get_meta(&"bw_smooth_at", Vector2.ZERO).is_equal_approx(Vector2(dense, thin)):
+	elif face.get_meta(&"bw_smooth_at", Vector2.ZERO).is_equal_approx(Vector2(dense, thin)) \
+			and face.get_meta(&"bw_smooth_fill", Color.TRANSPARENT) == face.bg_color:
 		return face
 	face.set_meta(&"bw_smooth_at", Vector2(dense, thin))
+	# The fill its line was laid on (a state's tint given after).
+	face.set_meta(&"bw_smooth_fill", face.bg_color)
 	# Each property set says the box changed, and each saying redraws (and
 	# smooths again) every control that draws it: one saying, at the end.
 	var held: bool = face.is_blocking_signals()
@@ -191,7 +194,7 @@ static func plain(face: StyleBoxFlat) -> void:
 	var base: Array = face.get_meta(&"bw_smooth_base", [])
 	if not base.is_empty() and _edges(face) == face.get_meta(&"bw_smooth_out", []):
 		_put_edges(face, base)
-	for key: StringName in [&"bw_smooth_base", &"bw_smooth_out", &"bw_smooth_at"]:
+	for key: StringName in [&"bw_smooth_base", &"bw_smooth_out", &"bw_smooth_at", &"bw_smooth_fill"]:
 		if face.has_meta(key):
 			face.remove_meta(key)
 
@@ -237,11 +240,16 @@ static func _smooth_from(face: StyleBoxFlat, base: Array, radius: int, dense: fl
 			if face.get_border_width(side) > 0:
 				face.set_border_width(side, maxi(face.get_border_width(side), least))
 		face.border_color.a *= float(thinnest) / float(least)
-	# A fill under a line drawn unblended ends hard where the line begins,
-	# and a see-through line shows that edge's steps (a colour's circle in its
-	# hairline); blended, the line fades into the fill.
+	# A fill ends hard where its line begins, the line's own softening hiding
+	# the steps; a see-through line hid nothing, and a colour's circle in its
+	# hairline showed every step (corners_probe). Over a solid fill the line
+	# is laid on the fill once here, as it is drawn, so it is solid and its
+	# softening is the fill's edge; over a see-through fill it is blended in.
 	var filled: bool = face.draw_center and face.bg_color.a > 0.0
-	face.border_blend = face.border_blend or (filled and (face.border_color.a < 1.0 or face.bg_color.a < 1.0))
+	if filled and face.bg_color.a >= 1.0 and face.border_color.a < 1.0:
+		face.border_color = face.bg_color.blend(face.border_color)
+	elif filled and (face.border_color.a < 1.0 or face.bg_color.a < 1.0):
+		face.border_blend = true
 
 
 ## How many straight sides a corner of [param radius] units is drawn with at
@@ -326,7 +334,35 @@ static func smooth_own(control: Control, dense: float, thin: float = -1.0) -> vo
 		if control.has_theme_stylebox_override(item):
 			var flat := control.get_theme_stylebox(item) as StyleBoxFlat
 			if flat != null:
+				lined(flat, item == "focus" or item == "tab_focus")
 				smooth(flat, dense, thin)
+
+
+## A control's own box given the one line role (lookrules, 12-07; the owner:
+## "too stupid to understand what color borders should be"): an outline of
+## see-through white or ink (a grey of a control's own, 6% to 35%) drawn as
+## the line role, white 10% on a dark face and ink 12% on a light one; a
+## focus ring the focus colour. A coloured edge (the accent on the chosen, a
+## swatch's rim, the bad colour) and a solid one (a ring that marks the one
+## chosen) are kept: they say something. The theme's own boxes are the line
+## role already (BwThemeBuilder).
+static func lined(face: StyleBoxFlat, focus: bool = false) -> void:
+	if face.border_width_left + face.border_width_top + face.border_width_right + face.border_width_bottom == 0:
+		return
+	# Once: a box this has smoothed holds its line laid on its fill.
+	if face.has_meta(&"bw_smooth_out") and _edges(face) == face.get_meta(&"bw_smooth_out"):
+		return
+	var edge: Color = face.border_color
+	if edge.a <= 0.0:
+		return
+	var grey: bool = maxf(edge.r, maxf(edge.g, edge.b)) - minf(edge.r, minf(edge.g, edge.b)) < 0.08
+	var want: Color = edge
+	if focus:
+		want = BwTokens.colour("focus", dark)
+	elif grey and edge.a <= 0.5:
+		want = BwTokens.colour("line", (edge.r + edge.g + edge.b) / 3.0 > 0.5)
+	if not want.is_equal_approx(edge):
+		face.border_color = want
 
 
 ## [method follow]'s keeper: the window's density read at each change of its
