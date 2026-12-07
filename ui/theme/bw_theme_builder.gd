@@ -722,8 +722,9 @@ func _menus() -> void:
 		theme.set_color("font_separator_color", type, _c("ink_faint"))
 		# The rows' pictures, and the chevron of a row with a submenu.
 		theme.set_color("icon_color", type, _c("ink_soft"))
-		# A row is its words' height and this: 30 units.
-		theme.set_constant("v_separation", type, MENU_ROW - _words_tall())
+		# A row is its words' line and this: 30 units (read off the window by
+		# menus2_probe: the engine's line of Inter at 13 is 14 units).
+		theme.set_constant("v_separation", type, MENU_ROW - MENU_LINE)
 		theme.set_constant("h_separation", type, 10)
 		theme.set_constant("item_start_padding", type, 10)
 		theme.set_constant("item_end_padding", type, 10)
@@ -753,7 +754,10 @@ func _menus() -> void:
 		theme.set_stylebox(state, rows, _box(rows + "_" + state, _c("line"), r1, 10, 0))
 	for state: String in ["hovered", "hovered_dimmed", "cursor", "cursor_unfocused"]:
 		theme.set_stylebox(state, rows, _empty(rows + "_" + state))
-	theme.set_constant("v_separation", rows, MENU_ROW - _words_tall())
+	# A list puts its spacing above a row and below it, round a line of 13:
+	# 8 and 8, and a unit more inside, make the menu's 30 (menus2_probe).
+	theme.set_constant("v_separation", rows, 8)
+	theme.set_constant("inner_item_margin_top", rows, 1)
 	theme.set_constant("inner_item_margin_left", rows, 10)
 	theme.set_constant("inner_item_margin_right", rows, 10)
 	theme.set_constant("draw_guides", rows, 0)
@@ -762,13 +766,10 @@ func _menus() -> void:
 	_font(rows, "text", "small")
 
 
-## A menu row's height, in units (menu.png).
+## A menu row's height, in units (menu.png), and the engine's line of the
+## menus' words in it (Inter at 13).
 const MENU_ROW := 30
-
-
-## A line of the words' height at the default size, in whole units.
-func _words_tall() -> int:
-	return ceili((fonts["text"] as Font).get_height(BwTokens.size("small")))
+const MENU_LINE := 14
 
 
 # -- the engine's other controls, once the theme is the app's ------------------

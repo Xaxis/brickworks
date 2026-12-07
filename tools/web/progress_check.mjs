@@ -687,7 +687,7 @@ try {
       // the studio's frame, its rows in Edit > Select by and the part's
       // own menu.
       await page.mouse.move(view.x, view.y);
-      await page.keyboard.press("Control+Slash");
+      await page.keyboard.press("Control+k");
       await page.waitForTimeout(800);
       await page.keyboard.type("same colour", { delay: 60 });
       const lit = async () => ((await page.evaluate(() => window.brickworksState || {})).palette || {}).lit;

@@ -15,7 +15,7 @@
 ## there is room, the mark alone where there is not, the room counted with
 ## Account's count, so the count's coming moves nothing in the bar.
 ##
-## Clicked, it opens About Brickworks, Send feedback, Find a command, the
+## Clicked, it opens About Brickworks, Send feedback, Search commands and parts, the
 ## website, the docs and Account (a beta tester's Beta hub with them; in a
 ## browser, Back to brickworks.diy too: tools/web/app_menu_flow.mjs);
 ## Down and Return there open About. By keys alone: F6 from the model goes
@@ -32,7 +32,7 @@ extends SceneTree
 
 ## The header the menu bar is (appchrome): the mark drawn at its size.
 const AppHeader := preload("res://src/ui/app_header.gd")
-const DESKTOP_ROWS: Array = ["About Brickworks", "Send feedback…", "-", "Find a command…", "-",
+const DESKTOP_ROWS: Array = ["About Brickworks", "Send feedback…", "-", "Search commands and parts", "-",
 	"Brickworks website", "Documentation", "-", "Account…"]
 
 var _failures: int = 0

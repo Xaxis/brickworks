@@ -144,10 +144,19 @@ func _menus() -> void:
 	var help_rows: Array = []
 	for index: int in help.item_count:
 		help_rows.append(help.get_item_text(index))
-	var help_wanted: Array = ["Keys and controls", "What's This?", "Take the tour", "", "Report a bug…"]
+	# Help as menus2 left it: the searches, the keys and the tour, the docs,
+	# a word to the people who make it, the updater's own, the account and
+	# About (the app's own menu's rows, every command in one of six menus).
+	var help_wanted: Array = ["Search commands and parts", "Search the parts", "A colour by name or number", "",
+		"Keys and controls", "What's This?", "Take the tour", "", "Documentation", "Brickworks website", "",
+		"Send feedback…", "Report a bug…", ""]
 	if not OS.has_feature("web"):
-		help_wanted.append_array(["", "Check for updates…", "Reinstall Brickworks…", "Restart Brickworks"])
-	_check("Help is Keys, What's This? and the tour, Report a bug…, and the updater's own (%s)"
+		help_wanted.append_array(["Check for updates…", "Reinstall Brickworks…", "Restart Brickworks", ""])
+	help_wanted.append("Account…")
+	if OS.has_feature("web"):
+		help_wanted.append("Back to brickworks.diy")
+	help_wanted.append("About Brickworks")
+	_check("Help is the searches, Keys, What's This? and the tour, the docs, Report a bug…, the updater's own, Account and About (%s)"
 		% ", ".join(help_rows),
 		help_rows == help_wanted)
 	var mark: MenuButton = (_main.get("_bar") as ModelBar).mark
@@ -155,11 +164,11 @@ func _menus() -> void:
 	await _frames(10)
 	var app_menu: PopupMenu = mark.get_popup()
 	var at: int = _shell.item_index(app_menu, "palette")
-	_check("the app's menu has Find a command… with its key (\"%s\", %s)" % [
+	_check("the app's menu has Search commands and parts with its key (\"%s\", %s)" % [
 		app_menu.get_item_text(at) if at >= 0 else "none", _shell.key_words("palette")],
-		at >= 0 and app_menu.get_item_text(at) == "Find a command…"
-		and app_menu.get_item_accelerator(at) == KEY_MASK_CMD_OR_CTRL | 0x2215
-		and _shell.key_words("palette") == EditVerbs.held_key() + "+/")
+		at >= 0 and app_menu.get_item_text(at) == "Search commands and parts"
+		and app_menu.get_item_accelerator(at) == KEY_MASK_CMD_OR_CTRL | KEY_K
+		and _shell.key_words("palette") == EditVerbs.held_key() + "+K")
 	await _shot("app_menu")
 	app_menu.id_pressed.emit(app_menu.get_item_id(at))
 	app_menu.hide()
@@ -213,11 +222,11 @@ func _render_by_keys() -> void:
 	root.gui_release_focus()
 	await _frames(4)
 	var presses: int = 0
-	await _keys_from(KEY_SLASH, true)
+	await _keys_from(KEY_K, true)
 	presses += 1
 	var over: Rect2 = _shell.model_area.get_global_rect()
 	var box := Rect2(Vector2(_palette.position), Vector2(_palette.size))
-	_check("Ctrl+/ opens the box over the model (%s in %s), the keys in its field" % [box, over],
+	_check("Ctrl+K opens the box over the model (%s in %s), the keys in its field" % [box, over],
 		_palette.visible and _typing() and over.encloses(box))
 	var opened_at: Vector2i = _palette.position
 	var opened_under: float = over.position.y
@@ -286,7 +295,7 @@ func _render_by_keys() -> void:
 	await _shot("render_open")
 	(dialog as RenderDialog).close()
 	await _frames(10)
-	await _keys_from(KEY_SLASH, true)
+	await _keys_from(KEY_K, true)
 	rows = _palette.get("_names")
 	_check("opened again, the recent first (%s)" % ", ".join(rows.slice(0, 3)), rows[0] == "render")
 	await _key(KEY_ESCAPE)
@@ -300,7 +309,7 @@ func _words() -> void:
 			["turn left", "turn_left", 1], ["xray", "xray", 1], ["export picture", "export_picture", 1],
 			["lock", "lock", 1], ["lock", "unlock", 3], ["swing", "swing", 1],
 			["bricklink", "export_bricklink", 3], ["import ldraw", "import_ldraw", 1]]:
-		await _keys_from(KEY_SLASH, true)
+		await _keys_from(KEY_K, true)
 		await _type(case[0])
 		var rows: Array = _palette.get("_names")
 		var at: int = rows.find(case[1])
@@ -328,7 +337,7 @@ func _a_part() -> void:
 	_palette.matches("brick 2 x 4")
 	_palette.parts_for("brick 2 x 4")
 	var took: float = span.end().own
-	await _keys_from(KEY_SLASH, true)
+	await _keys_from(KEY_K, true)
 	await _type("3001")
 	var rows: Array = _palette.get("_names")
 	_check("\"3001\" lists the part first (%s); finding \"brick 2 x 4\" took %s, under %.0f" % [
@@ -343,7 +352,7 @@ func _a_part() -> void:
 	# Friends Hand Mirror with Heart… was cut at half the row, "Part 96488"
 	# beside it with a third.
 	await _key(KEY_ESCAPE)
-	await _keys_from(KEY_SLASH, true)
+	await _keys_from(KEY_K, true)
 	await _type("hand mirror with heart")
 	rows = _palette.get("_names")
 	var at: int = rows.find("part:96488")
@@ -356,7 +365,7 @@ func _a_part() -> void:
 		roundi(needs), list.get_column_width(0)], at >= 0 and needs <= list.get_column_width(0) + 1.0)
 	await _shot("long_name")
 	await _key(KEY_ESCAPE)
-	await _keys_from(KEY_SLASH, true)
+	await _keys_from(KEY_K, true)
 	await _type("3001")
 	await _key(KEY_ENTER)
 	_check("...and Return takes it into hand (%s, the %s tool)" % [_builder.held_part,
@@ -372,7 +381,7 @@ func _greyed() -> void:
 	_stand_in()
 	_builder.clear_selection()
 	await _frames(2)
-	await _keys_from(KEY_SLASH, true)
+	await _keys_from(KEY_K, true)
 	await _type("mirror")
 	var rows: Array = _palette.get("_names")
 	var item: TreeItem = (_palette.get("_list") as Tree).get_root().get_child(0)
@@ -421,7 +430,7 @@ func _every_command() -> void:
 		if _shell._shown([named]).is_empty():
 			unlisted.append(named)
 			continue
-		await _keys_from(KEY_SLASH, true)
+		await _keys_from(KEY_K, true)
 		if not _palette.visible:
 			wrong.append("%s: the box did not open" % named)
 			continue

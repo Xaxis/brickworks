@@ -217,7 +217,7 @@ async function layReference(file) {
   for (let n = 0; n < 3; n++) {
     choosers.length = 0;
     await page.focus("canvas");
-    await page.keyboard.press("Control+Slash");
+    await page.keyboard.press("Control+k");
     const opened = await until((s) => (s.palette || {}).open === true, 20);
     if (!opened) {
       await shot(`no_palette_${n}_${tag}.png`);

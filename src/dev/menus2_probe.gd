@@ -85,7 +85,7 @@ func _run() -> void:
 			await _frames(8)
 			var popup: PopupMenu = button.get_popup()
 			if dark:
-				_measure(title, popup)
+				await _measure(title, popup)
 			await _picture("menu_%s_%s" % [title.to_lower(), look])
 			popup.hide()
 			await _frames(3)
@@ -103,7 +103,7 @@ func _run() -> void:
 			await _frames(8)
 			var context: PopupMenu = _shell.get("_contexts")[kind]
 			if dark:
-				_measure("the menu on a " + kind, context)
+				await _measure("the menu on a " + kind, context)
 			await _picture("context_%s_%s" % [kind, look])
 			context.hide()
 			await _frames(3)
@@ -155,9 +155,9 @@ func _run() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
-## A menu's width and rows: no narrower than 300, each row 30 tall (its
-## height less its edges and its lines, over its rows), and a picture only on
-## the rows the registry names.
+## A menu's width and rows: no narrower than 300, its first row 30 tall as
+## the window draws it (the lit row's box, lit and not, told apart off the
+## pixels), and a picture only on the rows the registry names.
 func _measure(title: String, popup: PopupMenu) -> void:
 	var rows: int = 0
 	var lines: int = 0
@@ -169,13 +169,29 @@ func _measure(title: String, popup: PopupMenu) -> void:
 			rows += 1
 			if popup.get_item_icon(index) != null:
 				pictured.append(popup.get_item_text(index).get_slice(Shell.KEY_AFTER, 0))
-	var panel: StyleBox = popup.get_theme_stylebox("panel")
-	var line_tall: float = float(popup.get_theme_constant("v_separation")) \
-		+ popup.get_theme_stylebox("separator").get_minimum_size().y
-	var row: float = (popup.size.y - panel.get_minimum_size().y - lines * line_tall) / maxf(rows, 1)
-	print("    %s: %d rows, %d lines, %d x %d, a row %.1f tall; pictured: %s" % [title, rows, lines,
-		popup.size.x, popup.size.y, row, ", ".join(pictured)])
+	popup.set_focused_item(0)
+	await RenderingServer.frame_post_draw
+	var lit: Image = root.get_texture().get_image()
+	popup.set_focused_item(-1)
+	await RenderingServer.frame_post_draw
+	var plain: Image = root.get_texture().get_image()
+	var scale: float = root.get_final_transform().get_scale().y
+	var x: int = roundi((popup.position.x + popup.size.x / 2.0) * scale)
+	var top: int = -1
+	var bottom: int = -1
+	for y: int in range(maxi(roundi(popup.position.y * scale), 0),
+			mini(roundi((popup.position.y + 120) * scale), lit.get_height())):
+		var a: Color = lit.get_pixel(x, y)
+		var b: Color = plain.get_pixel(x, y)
+		if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) > 0.02:
+			if top < 0:
+				top = y
+			bottom = y
+	var row: float = (bottom - top + 1) / scale if top >= 0 else 0.0
+	print("    %s: %d rows, %d lines, %d wide, its first row %.0f tall; pictured: %s" % [title, rows, lines,
+		popup.size.x, row, ", ".join(pictured)])
 	_check("%s is at least 300 wide (%d)" % [title, popup.size.x], popup.size.x >= 300)
-	_check("%s's rows are 30 tall (%.1f)" % [title, row], absf(row - 30.0) <= 1.5)
-	_check("%s has a picture on 1 to %d rows (%d)" % [title, lines + 1, pictured.size()],
-		pictured.size() >= 1 and pictured.size() <= lines + 1)
+	_check("%s's rows are 30 tall (%.0f)" % [title, row], absf(row - 30.0) <= 1.0)
+	# The main commands alone: some rows, never every row (menu.png: 8 of 11).
+	_check("%s has a picture on some rows, not all (%d of %d)" % [title, pictured.size(), rows],
+		pictured.size() >= 1 and pictured.size() < rows)

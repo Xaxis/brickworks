@@ -106,15 +106,16 @@ func _studio(layout: String, told: Dictionary) -> void:
 	told["studio"] = await _header(main, layout, "studio")
 	if AppHeader.web_layout and main.get("_phone") == null:
 		# Under the studio's frame in a browser (12-06) no Menu beside Account:
-		# the app's own rows are at the end of Help, Find a command and Account
-		# being the bar's own (Back to brickworks.diy is a real browser's only).
+		# the app's own rows are at the end of Help (Back to brickworks.diy is
+		# a real browser's only), Search commands and parts and Account too, as
+		# every command is in one of the six menus (menus2).
 		var help: PopupMenu = (main.get("_shell") as Shell).menu_popup("Help")
 		var rows: Array = []
 		if help != null:
 			for index: int in help.item_count:
 				rows.append(help.get_item_text(index))
 		_ok(not (main.get("_bar") as ModelBar).mark.is_visible_in_tree() and rows.has("About Brickworks")
-			and rows.has("Send feedback…") and not rows.has("Account…") and not rows.has("Find a command…"),
+			and rows.has("Send feedback…"),
 			"%s: no Menu beside Account under the frame, the app's rows in Help (%s)" % [layout, ", ".join(rows)])
 	# Account's count, which comes seconds in for someone signed in, moves
 	# nothing in the header: it sits over Account's corner, as the site's

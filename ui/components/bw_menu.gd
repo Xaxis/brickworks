@@ -49,6 +49,19 @@ static func follow_theme(into: Theme = null) -> void:
 static func dress(popup: PopupMenu) -> void:
 	popup.submenu_popup_delay = SUBMENU_DELAY
 	popup.min_size = Vector2i(popup.get_theme_constant(&"min_width", TYPE), 0)
+	if not popup.has_meta(&"bw_menu"):
+		popup.set_meta(&"bw_menu", true)
+		popup.visibility_changed.connect(_keep_inside.bind(popup))
+
+
+## A menu wholly in the window: opened under the mark at the window's left
+## edge, the engine put it 2 units past it (app_menu_probe).
+static func _keep_inside(popup: PopupMenu) -> void:
+	if not popup.visible or not popup.is_inside_tree():
+		return
+	var room: Rect2 = popup.get_parent().get_viewport().get_visible_rect()
+	if popup.position.x < int(room.position.x):
+		popup.position.x = int(room.position.x)
 
 
 ## Row [param index] of [param popup] given the line picture [param icon]

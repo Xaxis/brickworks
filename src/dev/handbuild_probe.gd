@@ -2658,10 +2658,10 @@ func _ask_claude_about_a_part() -> void:
 	_select_only([blue, red])
 	await _frames(2)
 	_check("Tools has it, with its key, %s" % shell.key_words("ask_claude"),
-		shell.key_words("ask_claude") == "Ctrl+K")
-	await _key(KEY_K, true)
+		shell.key_words("ask_claude") == "Ctrl+Shift+K")
+	await _key(KEY_K, true, true)
 	await _frames(4)
-	_check("Ctrl+K asks about the two (\"%s\")" % chat._chip_words.text,
+	_check("Ctrl+Shift+K asks about the two (\"%s\")" % chat._chip_words.text,
 		chat._chip_words.text == "About 2 selected parts" and assistant.focus != null
 		and assistant.focus.ids.size() == 2)
 	# A change to them lands as a card with the two of them before and after.
