@@ -761,7 +761,6 @@ func _row(lot: Inventory.Lot) -> Button:
 		var lines := VBoxContainer.new()
 		lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lines.alignment = BoxContainer.ALIGNMENT_CENTER
-		lines.add_theme_constant_override("separation", 0)
 		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(lines)
 		var named := Label.new()

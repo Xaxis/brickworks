@@ -74,6 +74,7 @@ const ROLES: Dictionary = {
 	"PanelTitle": "Label",
 	"PanelNote": "Label",
 	"FrameStatus": "PanelContainer",
+	"FrameTimeline": "PanelContainer",
 	"FramePage": "PanelContainer",
 	# A panel of the tool column beside the model (Motions, Simulate,
 	# Stress, the hose tool, Colour the hidden parts; uxaudit): flat on the
@@ -420,6 +421,16 @@ func _frame() -> void:
 	status.border_color = _c("line")
 	status.border_width_top = 1
 	theme.set_stylebox("panel", "FrameStatus", status)
+	# The timeline's zone, under the model (the steps bar; uxaudit C3): the
+	# bars' ground with a line on the model's side, edge to edge between the
+	# side panels, over their 6-unit grips (SideDock.DockGrip.WIDE). It was a
+	# translucent dark of its own with the model showing either side of it.
+	var timeline: StyleBoxFlat = _box("FrameTimeline", _c("panel"), 0, 12, 7)
+	timeline.border_color = _c("line")
+	timeline.border_width_top = 1
+	timeline.expand_margin_left = 6
+	timeline.expand_margin_right = 6
+	theme.set_stylebox("panel", "FrameTimeline", timeline)
 	# A side panel's page (the parts browser, the model tree, the steps): on
 	# the panel's own ground, edge to edge.
 	theme.set_stylebox("panel", "FramePage", _box("FramePage", none, 0, 0, 0))

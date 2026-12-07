@@ -407,15 +407,14 @@ func _cap_height() -> void:
 
 func _build() -> void:
 	_compact = Phone.on() and not Phone.wide()
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.09, 0.10, 0.12, 0.93)
-	backing.border_color = Color(1, 1, 1, 0.12)
-	backing.border_width_top = 1
-	backing.content_margin_left = SIDES
-	backing.content_margin_right = SIDES
-	backing.content_margin_top = 7
-	backing.content_margin_bottom = 7
-	add_theme_stylebox_override("panel", backing)
+	# Its own zone under the model (FrameTimeline; uxaudit C3): the frame's
+	# ground edge to edge, where it was a translucent dark of its own with
+	# the model's foot showing round it.
+	theme_type_variation = &"FrameTimeline"
+	# A phone's bar slims its room as its window asks (_fit_compact): a copy
+	# of the zone's box of its own, so the theme's is never changed.
+	if _compact:
+		add_theme_stylebox_override("panel", get_theme_stylebox(&"panel").duplicate())
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)

@@ -1722,6 +1722,18 @@ border_width_top = 1
 border_color = Color(1, 1, 1, 0.078431375)
 corner_detail = 6
 
+[sub_resource type="StyleBoxFlat" id="FrameTimeline"]
+content_margin_left = 12.0
+content_margin_top = 7.0
+content_margin_right = 12.0
+content_margin_bottom = 7.0
+bg_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
+border_width_top = 1
+border_color = Color(1, 1, 1, 0.078431375)
+corner_detail = 6
+expand_margin_left = 6.0
+expand_margin_right = 6.0
+
 [sub_resource type="StyleBoxFlat" id="FrameTool_disabled"]
 content_margin_left = 4.0
 content_margin_top = 6.0
@@ -4676,6 +4688,8 @@ FrameRow/base_type = &"HBoxContainer"
 FrameRow/constants/separation = 0
 FrameStatus/base_type = &"PanelContainer"
 FrameStatus/styles/panel = SubResource("FrameStatus")
+FrameTimeline/base_type = &"PanelContainer"
+FrameTimeline/styles/panel = SubResource("FrameTimeline")
 FrameTool/base_type = &"Button"
 FrameTool/colors/font_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
 FrameTool/colors/font_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
