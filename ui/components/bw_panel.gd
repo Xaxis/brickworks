@@ -125,10 +125,12 @@ func _open() -> void:
 		old.queue_free()
 		content.visible = true
 		_moving = false
-	# In a phone's sheet, everything a finger presses a fingertip each way,
-	# by the app's TouchSizing (found by its group, so the component needs
-	# none of it), as it made the HUD's panels before they were dialogs.
-	if dialog is BwSheet:
+	# Laid out for a finger (a phone's sheet, a tablet's dialog), everything a
+	# finger presses a fingertip each way and no words under 12, by the app's
+	# TouchSizing (found by its group, so the component needs none of it), as
+	# it made the HUD's panels before they were dialogs. Only in a sheet, a
+	# tablet held sideways had the builder's 17-point swatches (uxaudit2).
+	if dialog is BwSheet or BwTheme.touch or BwTheme.surface_touch:
 		var sizing: Node = _host.get_tree().get_first_node_in_group(&"touch_sizing")
 		if sizing != null and sizing.has_method(&"fingers"):
 			sizing.call(&"fingers", content)
