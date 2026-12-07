@@ -2610,11 +2610,14 @@ func controls_by_name() -> Dictionary:
 		out[key + "_done"] = sheet.done
 		out[key.replace("phone_sheet_", "phone_panel_")] = sheet
 		for row: Control in sheet.rows():
-			out["phone_row_" + str(row.get_meta("command", row.name))] = row
-			# More's Settings and Account rows, by the names they had as
-			# buttons beside Done ("phone_sheet_more_settings").
+			# More's first rows by the names they had as tiles (below), and
+			# its Settings and Account by those they had as buttons beside
+			# Done ("phone_sheet_more_settings"): "phone_row_" is a menu's
+			# row, and a check counts them to see the menus folded.
 			if row.has_meta("head"):
 				out[key + "_" + str(row.get_meta("head"))] = row
+			elif not row.has_meta("quick"):
+				out["phone_row_" + str(row.get_meta("command", row.name))] = row
 		# The Parts sheet's tabs (Parts, Model, Steps).
 		for page: String in sheet.tabs:
 			out[key + "_tab_" + page.to_lower()] = sheet.tabs[page]
@@ -2913,6 +2916,8 @@ class Sheet extends Control:
 			tab.text = page
 			tab.toggle_mode = true
 			tab.focus_mode = Control.FOCUS_NONE
+			# A fingertip across too: "Parts" was 33 points (phone_flow).
+			tab.custom_minimum_size.x = BwTokens.CONTROL_TOUCH
 			tab.pressed.connect(choose.bind(page))
 			row.add_child(tab)
 			tabs[page] = tab
