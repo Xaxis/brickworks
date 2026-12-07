@@ -8205,6 +8205,11 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 		placed = landed if landed is int else 0
 	doc.restoring = false
 	doc.store.listen()
+	# Read from another file than its own (a closed tab reopened into a new
+	# tab, or into the first's, whose work is the tab's autosave): written
+	# there now, or the next start found its tab gone or empty.
+	if not text.is_empty() and doc.store.own_autosave() != str(entry.get("journal", "")):
+		doc.store.touch()
 	if view == _docs.active() and _bar != null:
 		_bar._name.text = doc.store.title
 		_bar.model_named.emit(doc.store.title)
