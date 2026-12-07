@@ -59,6 +59,8 @@ BwToast.
 | each question by eye | `tools/probe.sh questions_look_probe -- --pictures=DIR` (and `PROBE_SIZE=390x844`; `--light` for the light theme) | each moved question pictured at 1280 and 390 in both themes, beside the same run in a checkout from before: one ×, the primary right (first on a phone), danger answers red, no grey title bar |
 | the name key's table | `python3 tools/minitest.py tests/test_name_canonical.py` | data/name_canonical.txt is Unicode's (tools/name_canonical.py), every code point decomposes as NFD, marks in canonical order, one key for one name in two forms or cases |
 | by eye | `godot --path . src/dev/ui_gallery.tscn` | the page at the window's size; Light | Dark at its top |
+| everything that loads, one way | `tools/probe.sh loading_probe -- --pictures=DIR` (and `PROBE_SIZE=390x844`) | with Welcome back's answers, its pictures and the Library's gallery shelf held: skeletons (group `bw_skeleton`) in the quick build's, the came-back rows' and the gallery tiles' places and a picture's frame, no "Loading/Looking/Fetching" shown; let go, each card, row and tile its skeleton's size and the search and tick under them not moved; the server away, one `StateError` row with Retry per place and Retry bringing them; a search finding nothing, one `StateEmpty` row with Clear the search; the Library's cards the same; a part's tile breathing with the bones' material. Runs on an older tree too (by group and name), whose failures and pictures are the "before" |
+| a button busy in place | `tools/probe.sh code_boxes_probe` | Sign in keeps its words with BwSpinner's ring inside while the code is checked, not pressable |
 
 Each component, by eye in the gallery and by `app_theme_probe -- --only=NAME`:
 
@@ -72,3 +74,4 @@ Each component, by eye in the gallery and by `app_theme_probe -- --only=NAME`:
 | `bw_toolbar`, `bw_tool_group` | the toolbar under Live, and in 250 units with More | `toolbar`: all shown with room, the last groups in More, More's rows press the tool |
 | `bw_field` | the Fields row | `field`: named and told, an error in the help's place |
 | `bw_segmented` | under Live and in the popover | `segmented`: one Tab stop, the arrows choose, the look slides |
+| `bw_skeleton`, `bw_spinner`, `bw_progress`, `bw_state_row` | not in the gallery: driven where they are used | `loading_probe` (skeletons, error and empty rows), `code_boxes_probe` (the spinner), Render's foot (BwProgress, `render_probe`) |
