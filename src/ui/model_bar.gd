@@ -283,7 +283,7 @@ func _build() -> void:
 	tabs = DocTabsScript.new()
 	tabs.hold_name(_name)
 	tabs.new_wanted.connect(ask_for_new)
-	tabs.close_wanted.connect(ask_for_new)
+	tabs.close_wanted.connect(ask_for_new.bind(false))
 	# The unsaved dot is the bar's Save: as File › Save runs it.
 	tabs.save_wanted.connect(func() -> void: command_wanted.emit("save"))
 	row.add_child(tabs)
@@ -1544,7 +1544,7 @@ func _on_pick(id: int) -> void:
 	# The person's open, of the model open as they chose it: its question
 	# and its save are waits (open_with_progress carries from its start).
 	var by: Builder.Intent = Builder.carry()
-	if not await ask_to_replace("“%s”" % entry.name):
+	if not await ask_to_replace("“%s”" % entry.name, by):
 		return
 	var landed: Variant = await Builder.on_wait(by, open_with_progress.bind(entry.path))
 	var placed: int = landed if landed is int else -1
@@ -1971,7 +1971,7 @@ func _import() -> void:
 			var by: Builder.Intent = Builder.carry()
 			# Asked once the file is chosen: the browser opens its picker
 			# only in the click itself.
-			if not await ask_to_replace("“%s”" % file_name.get_file()):
+			if not await ask_to_replace("“%s”" % file_name.get_file(), by):
 				return
 			# The status bar says so first (Working), and has been drawn
 			# before it begins; a big file is read and laid over frames,
@@ -2052,11 +2052,17 @@ func ldraw_extension() -> String:
 ## brings it back (ModelStore.opened_over). Every way a person opens a
 ## model over this one asks this: File › Open, the examples, Open recent, a
 ## file from the computer, Collection › Open and Versions.
-func ask_to_replace(opening: String) -> bool:
+func ask_to_replace(opening: String, by: Builder.Intent = null, beside: bool = true) -> bool:
 	# One question at once: a second open while it is asked waits for none.
 	if _confirm_open != null:
 		return false
 	end_typing()
+	# With document tabs on, the model opens in a tab of its own, and what is
+	# open stays as it is in its own: nothing to ask. Not with [param beside]
+	# false: a save of this model put back (Versions…) is its own history, and
+	# goes in its place, asked first, as before.
+	if beside and _beside(by):
+		return true
 	# Half a model being laid is nothing of anybody's.
 	if store == null or store.laying or not store.has_unsaved_work():
 		return true
@@ -2103,9 +2109,37 @@ func reopen(again: bool = false) -> bool:
 	return true
 
 
-## New, asking first only when there is something it would lose.
-func ask_for_new() -> void:
+## With document tabs on (DocumentManager.tabs_on, Main sets it): a new
+## document shown, for an open or New to go into beside the one shown, or
+## null to go into the one shown in place (nobody's work yet). Unset, a window
+## holds one model, replaced in place.
+var new_document: Callable = Callable()
+
+
+## Whether an open or New goes to a tab of its own ([member new_document]): one
+## is made and shown, and [param by], the opener's intent carried from where
+## it was asked, moves to it with the open, which is for that document now.
+func _beside(by: Builder.Intent) -> bool:
+	if not new_document.is_valid():
+		return false
+	var doc: ModelDocument = new_document.call()
+	if doc == null:
+		return false
+	if by != null:
+		by.ticket = doc.ticket()
+	return true
+
+
+## New, asking first only when there is something it would lose. With
+## document tabs on, in a tab of its own; not with [param beside] false (the
+## tab's ×, which starts a new model in its place, asking first, until closing
+## a tab asks what a dirty one asks).
+func ask_for_new(beside: bool = true) -> void:
 	end_typing()
+	# With document tabs on, a new model in a tab of its own: nothing lost.
+	if beside and _beside(null):
+		await _start_new()
+		return
 	if store != null and store.has_unsaved_work():
 		# Asked, not waited on: New returns as it did while the question is up.
 		if _confirm_new == null:

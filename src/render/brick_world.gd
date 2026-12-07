@@ -755,6 +755,25 @@ func generation() -> int:
 	return _generation
 
 
+## How far apart a window's documents number their worlds ([method number_from]).
+const NUMBERED_APART := 1000000000
+
+
+## Numbered from [param base], a world made for another of the window's
+## documents (Main._make_document): its generations and revisions never those
+## of any other document's world, so a panel's note of "the model it last
+## drew" ([method generation], the revisions), carried to another document as
+## the window shows it, is never taken for that one's. Before anything is put
+## in it.
+func number_from(base: int) -> void:
+	_generation = base
+	revision = base
+	model_revision = base
+	shape_revision = base
+	parts_revision = base
+	steps_revision = base
+
+
 ## A brick's number as the history names it: with its generation.
 func key_of(brick_id: int) -> String:
 	return "%d:%d" % [_generation, brick_id]

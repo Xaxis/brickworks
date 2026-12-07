@@ -35,6 +35,24 @@ const EXAMPLE_DIR := "res://models/"
 static func autosave() -> String:
 	return TabSession.autosave()
 
+
+## A document's own autosave beside the tab's (documents step 4: a window
+## holding several, DocumentManager): user://sessions/<tab>/docs/<id>.ldr. ""
+## for the window's first document, whose working model is the tab's autosave
+## ([method autosave]) as it always was, with its record beside it.
+var journal: String = ""
+
+
+## Where this store's working model is written: its document's own journal
+## when it has one, else the tab's autosave.
+func own_autosave() -> String:
+	return journal if not journal.is_empty() else autosave()
+
+
+## The folder a window's other documents keep their work in.
+static func journals() -> String:
+	return TabSession.path("docs/")
+
 ## How long after the last change to write the working model. Long
 ## enough that dropping a large model in does not write it repeatedly;
 ## short enough that nothing meaningful is lost.
@@ -506,7 +524,7 @@ func tick() -> void:
 	# sides' windows for that frame after every change.
 	if small:
 		var began: int = Time.get_ticks_usec()
-		_autosave_is_model = _write(autosave(), title)
+		_autosave_is_model = _write(own_autosave(), title)
 		last_write_ms = (Time.get_ticks_usec() - began) / 1000.0
 		_unwritten_at = -1
 		return
@@ -547,9 +565,9 @@ const AUTOSAVE_BEGIN_BY_MS := 8000
 func _autosave_paced() -> void:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree == null or read_only:
-		_autosave_is_model = _write(autosave(), title)
+		_autosave_is_model = _write(own_autosave(), title)
 		return
-	var path: String = autosave()
+	var path: String = own_autosave()
 	if not NewerBuild.may_write(path):
 		refused = NewerBuild.REFUSAL
 		_autosave_is_model = false
@@ -654,7 +672,9 @@ func _model_left() -> void:
 ## [param said] written beside it first, named by the bytes' SHA-256
 ## [param sha] ([method _journal_ahead]).
 func _moved_over(part: String, path: String, sha: String, said: Dictionary) -> bool:
-	var landing: String = _journal_ahead(sha, said)
+	# The tab's record speaks for the tab's autosave alone: a window's other
+	# document keeps its work in its own journal, and writes none of it.
+	var landing: String = _journal_ahead(sha, said) if journal.is_empty() else ""
 	_written.lock.lock()
 	var moved: bool = DirAccess.rename_absolute(part, path) == OK
 	if moved:
@@ -1084,7 +1104,7 @@ func write_now() -> String:
 		return ""
 	# Half a model being laid is not written over the working model.
 	if laying:
-		return autosave() if FileAccess.file_exists(autosave()) else ""
+		return own_autosave() if FileAccess.file_exists(own_autosave()) else ""
 	# A change made this frame, before the watch has had its turn.
 	_hear()
 	# One being made a slice at a time is not written yet: written now, and
@@ -1093,9 +1113,9 @@ func write_now() -> String:
 		_pending = false
 		_autosaving = false
 		_autosaves += 1
-		_autosave_is_model = _write(autosave(), title)
+		_autosave_is_model = _write(own_autosave(), title)
 		_unwritten_at = -1
-	return autosave() if FileAccess.file_exists(autosave()) else ""
+	return own_autosave() if FileAccess.file_exists(own_autosave()) else ""
 
 
 ## The working model written by the next [method tick], not once the change
@@ -3136,7 +3156,7 @@ func _set_aside(paced: bool) -> void:
 		int(Time.get_unix_time_from_system() * 1000.0), _asides])
 	_hear()
 	var kept: bool = _autosave_is_model and not _pending and not _autosaving \
-		and _copy_kept(autosave(), path)
+		and _copy_kept(own_autosave(), path)
 	if not kept:
 		var text: String = await _model_text(paced)
 		var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
@@ -7509,7 +7529,10 @@ func _write_made(path: String, title: String, text: String, keep: bool = false, 
 		return false
 	# The autosave's file is written from a snapshot on a worker too
 	# (_made_on_worker): one write at a time, and this one the newest.
-	var working: bool = path == autosave()
+	var working: bool = path == own_autosave()
+	# The records beside the tab's autosave are its alone (a window's other
+	# document keeps its work in its own journal, [member journal]).
+	var recorded: bool = working and journal.is_empty()
 	if working:
 		_drop_held()
 		_written.lock.lock()
@@ -7518,7 +7541,7 @@ func _write_made(path: String, title: String, text: String, keep: bool = false, 
 	var bytes: PackedByteArray = as_written.to_utf8_buffer()
 	# The autosave's journal beside it, first: the file the work is and the
 	# bytes it was made against ([method _journal_ahead]).
-	var landing: String = _journal_ahead(sha256_of(bytes), journal_said(title)) if working else ""
+	var landing: String = _journal_ahead(sha256_of(bytes), journal_said(title)) if recorded else ""
 	var stored: bool = _store_bytes(path, bytes, keep, as_written, binds, over)
 	if working:
 		_written.lock.unlock()
@@ -7526,6 +7549,7 @@ func _write_made(path: String, title: String, text: String, keep: bool = false, 
 		return false
 	if working:
 		_landed = landing
+	if recorded:
 		_keep_own_file(title, _known_sum, md5_of(bytes), doc_id)
 	return true
 
@@ -7856,6 +7880,10 @@ static func _autosave_sum_now() -> String:
 
 
 func _write_own_file(said: String) -> void:
+	# The record speaks for the tab's autosave alone: a window's other
+	# document keeps its work in its own journal ([member journal]).
+	if not journal.is_empty():
+		return
 	var path: String = TabSession.path(OWN_FILE)
 	if said == _own_file_said and FileAccess.file_exists(path):
 		return

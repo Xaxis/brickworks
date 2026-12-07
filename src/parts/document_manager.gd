@@ -1,19 +1,52 @@
 ## The window's documents ([ModelDocument]) and its tabs onto them ([DocView]):
 ## one per window, Main's "Documents".
 ##
-## A window holds one model yet, replaced in place as it always was
-## (docmodel.md, section 4, step 1): one document holding Main's BrickWorld,
-## Builder and ModelStore ([method hold]), and one tab of the whole model onto
-## it. What reads "the model" from outside Main reads it here
-## ([method active_doc]), so that a window holding several can answer each
-## with its own.
+## Its first document holds Main's BrickWorld, Builder and ModelStore ([method
+## hold]), and one tab of the whole model onto it. What reads "the model" from
+## outside Main reads it here ([method active_doc]), so that a window holding
+## several answers each with its own.
+##
+## With document tabs on ([method tabs_on]: Settings' pref or --doc-tabs; off by
+## default, docmodel.md section 4, step 4), Open and New go to a document of
+## their own ([method add]), each with its own world, builder, lattice and store
+## under this node, and [method show_view] switches the window between them:
+## Main's model fields, its panels and whatever follows "the model" move to the
+## one shown ([signal active_changed], Main._show_document), and the hidden one
+## stays as it was, still autosaving, changed only by an actor that holds it
+## (a design run, Build together).
 class_name DocumentManager
 extends Node
+
+## The tab shown changed from [param was] to [param view]: what follows "the
+## model" moves to [param view]'s document (Main._show_document).
+signal active_changed(view: DocView, was: DocView)
+## [param view], shown still, is about to be left ([method show_view]): what
+## the window holds of it is put away while it is the model shown
+## (Main._leave_document), before [signal active_changed].
+signal leaving(view: DocView)
+
+## Settings' pref that turns document tabs on (ShellPrefs).
+const PREF := "doc_tabs"
+## The command line's switch that does.
+const SWITCH := "--doc-tabs"
+
+## Document tabs on for this run whatever the pref says: a probe's way in
+## (docs_probe), set before the window is made.
+static var forced: bool = false
 
 var docs: Array[ModelDocument] = []
 ## In the order the tabs stand.
 var views: Array[DocView] = []
 var _active: DocView = null
+
+
+## Whether Open and New go to a document of their own: --doc-tabs, or the pref
+## (Settings). Off by default; off, a window holds one model, replaced in place
+## as it always was.
+static func tabs_on() -> bool:
+	if forced or OS.get_cmdline_user_args().has(SWITCH):
+		return true
+	return bool(ShellPrefs.value(PREF))
 
 
 ## The tab shown: the model the person sees, and what "the model" is to
@@ -30,10 +63,74 @@ func hold(world: BrickWorld, builder: Builder, store: ModelStore = null) -> Mode
 	var view := DocView.new(doc)
 	docs.append(doc)
 	views.append(view)
+	ModelDocument.open_count = docs.size()
 	_active = view
 	# What an intent begun now acts on (Builder.Intent).
 	ModelDocument.show(doc)
 	return doc
+
+
+## [param doc] held as another of the window's documents, its tab put to the
+## right of the one shown; not shown yet ([method show_view]). Its tab.
+func add(doc: ModelDocument) -> DocView:
+	var view := DocView.new(doc)
+	docs.append(doc)
+	views.insert(views.find(_active) + 1 if _active != null else views.size(), view)
+	ModelDocument.open_count = docs.size()
+	return view
+
+
+## [param view] shown: the window's model from now ([signal active_changed]).
+## Nothing when it is shown already.
+func show_view(view: DocView) -> void:
+	if view == _active or not views.has(view):
+		return
+	var was: DocView = _active
+	if was != null:
+		leaving.emit(was)
+	_active = view
+	ModelDocument.show(view.doc)
+	active_changed.emit(view, was)
+
+
+## The tab of [param doc], the whole model's; null for none.
+func view_of(doc: ModelDocument) -> DocView:
+	for view: DocView in views:
+		if view.doc == doc:
+			return view
+	return null
+
+
+## The document whose parts [param world] is; null for none (a copy, a stage).
+func doc_of_world(world: BrickWorld) -> ModelDocument:
+	for doc: ModelDocument in docs:
+		if doc.world == world:
+			return doc
+	return null
+
+
+## The tab [param step] tabs along from the one shown (1 the next, -1 the one
+## before), round the ends; the one shown when it is the only one.
+func view_along(step: int) -> DocView:
+	if views.is_empty():
+		return null
+	var at: int = maxi(views.find(_active), 0)
+	return views[posmod(at + step, views.size())]
+
+
+## Whether [param doc] is nobody's work yet: a new model, untitled, bound to no
+## file, nothing built and nothing to undo. What Open and New replace in place
+## rather than open beside (docmodel.md 3.4).
+static func untouched(doc: ModelDocument) -> bool:
+	if doc == null or doc.store == null or doc.world == null:
+		return false
+	var store: ModelStore = doc.store
+	# The first visit's example car, untouched, is nobody's either (ModelStore
+	# .unkept): Simple's plate and an open take its place, as they always did.
+	if store._unkept_now():
+		return true
+	return store.title == ModelStore.UNTITLED and store.own_file().is_empty() \
+		and doc.world.brick_count() - store.scenery.size() <= 0 and doc.builder.history_depth() == 0
 
 
 ## The document the window [param app] (Main) shows: the model a tool, a panel

@@ -135,7 +135,9 @@ func _open_version(n: int) -> void:
 	close()
 	if not by.admitted():
 		return
-	if not await bar.ask_to_replace("“%s” as saved %s" % [store.title, version.when()]):
+	# In its place, never beside it (document tabs): a save of this model is its
+	# own history.
+	if not await bar.ask_to_replace("“%s” as saved %s" % [store.title, version.when()], by, false):
 		return
 	# Said in the status bar either way, opened or not.
 	await Builder.on_wait(by, bar.open_version.bind(version))

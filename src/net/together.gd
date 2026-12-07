@@ -413,6 +413,13 @@ static func _unix_ms() -> int:
 
 ## Start a session on the model on the baseplate. "" when it started, or why
 ## not.
+## The document a live session builds in: it keeps it while the window shows
+## another (documents step 4, DocRebind.holding), and its people's edits land
+## there; null out of a session, when it follows the window's model.
+func holds_document() -> ModelDocument:
+	return world.document if live and world != null else null
+
+
 func start() -> String:
 	if live:
 		return ""
@@ -646,7 +653,7 @@ func join(address: String, rejoining: bool = false) -> String:
 		return "The session sent no model."
 	var title: String = str(body.get("title", "Model"))
 	if bar != null and not rejoining \
-			and not await bar.ask_to_replace("“%s” to build together" % title):
+			and not await bar.ask_to_replace("“%s” to build together" % title, by):
 		return "Not joined: the model here is kept."
 	var text: String = str((snapshot as Dictionary).get("text", ""))
 	if bar != null:

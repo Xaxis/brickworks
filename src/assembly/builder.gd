@@ -4111,10 +4111,37 @@ func _keep(step: Dictionary, at: int = -1) -> void:
 ## (ModelDocument.edit: the one door its parts change through), by the
 ## [member intent] acting now and called [param label]; just run where the
 ## world is no document's (a builder of covers alone). Every verb here that
-## changes a part changes it in one. What [param work] returns, null when the
-## intent's model is no longer open (refused, and [param work] never run).
+## changes a part changes it in one. What [param work] returns; refused (the
+## intent's model no longer open, or another document's: [param work] never
+## run), the nothing of the type [param work] returns (0, false, [], {}), so a
+## verb that hands its edit's answer back says nothing was done, as its type
+## says it: null into a verb typed int stopped it with a script error.
 func edit(label: String, work: Callable) -> Variant:
-	return ModelDocument.edit_world(world, label, work)
+	var out: Variant = ModelDocument.edit_world(world, label, work)
+	return out if out != null else _nothing_of(work)
+
+
+## The type each verb's work returns, by its method's name ([method edit]).
+static var _returns: Dictionary = {}
+
+
+## The nothing of the type [param work]'s method returns; null for one that
+## returns nothing or any Variant, or a lambda.
+func _nothing_of(work: Callable) -> Variant:
+	# Another's work handed in (a finder's, a hold's): its caller reads the
+	# null a refusal gives, as before.
+	if work.get_object() != self:
+		return null
+	var method: StringName = work.get_method()
+	if not _returns.has(method):
+		var type: int = TYPE_NIL
+		for each: Dictionary in get_method_list():
+			if StringName(str(each["name"])) == method:
+				type = int((each["return"] as Dictionary).get("type", TYPE_NIL))
+				break
+		_returns[method] = type
+	var returns: int = _returns[method]
+	return null if returns == TYPE_NIL else type_convert(null, returns)
 
 
 ## Whether a verb called now is inside an edit already (or changes no

@@ -21101,3 +21101,9 @@ msgstr "Buscar entre %s piezas"
 
 msgid "All %d colours"
 msgstr "Los %d colores"
+
+msgid "The change was for a model in another tab; nothing was changed."
+msgstr "La modificación era para un modelo en otra pestaña; no se cambió nada."
+
+msgid "The change was for “%s”, open in another tab; nothing was changed."
+msgstr "La modificación era para «%s», abierto en otra pestaña; no se cambió nada."
