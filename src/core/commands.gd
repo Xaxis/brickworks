@@ -182,62 +182,70 @@ func names() -> Array[String]:
 
 ## The menus, in order. "-" is a line between groups; ">name" a submenu.
 ##
-## Each command has one home, as in Studio's menus (appux371 A7): the
-## sub-assembly and step commands were in Edit and in Build, Exploded view
-## in View and in Build, and Edit was 39 rows, 689 px of a 720 px window.
-## Edit keeps the clipboard, the selection, hiding, locking, paint and
-## replace; Build the steps, the sub-assemblies and the sections; Make what
-## makes something new (a minifigure, a mosaic, a brickified model, a hose,
-## a part, a print) and the picture one is built over; Tools the tools, the
-## checks and what asks Claude. Find a command (CommandPalette) reaches any
-## of them by name.
+## Started over to one plan (menus2, 12-07; the owner: "inconsistent",
+## "disorganized chaos"; the target is bench/results/lead-2026-11-05/studio2/
+## LAYOUT.md and menu.png). Six menus, as Fusion's, Onshape's and Studio's
+## bars have theirs: File the model as a file, Edit what is done to the
+## selection, View how it is seen, Build the steps, the instructions and what
+## makes parts, Tools the tools, the checks and the app's settings, Help
+## finding things and the app itself. Every command of the registry is in
+## exactly one of them (tests/test_commands.py, Commands.faults()), each
+## under its one name; Make was folded into Build › Make, the app's own
+## menu into Help.
 ##
-## No menu is more than 25 rows, nor opens taller than 60% of a 720 px
-## window, about 20 rows and their lines (keys3): Build grew back to 37 rows
-## and scrolled, View was 33, and Edit, with Comments, 25 rows and 486 of a
-## 470 unit limit. So the makers and the prints went to Make, the eight
-## views and the model's turns to View's Viewpoint, the part in hand's turn
-## and tip to Tools beside Place, Comments to File beside Share and Build
-## together, My collection and What can I build? beside Library, and What
-## do I need? beside the parts list. Then Build › Booklet page reached 27
-## rows with Page setup…, and View 482 of 470 units with Stud map, so the
-## step's turns, tilts and zoom went into Booklet page's own Step's view,
-## and the five panels into View › Panels (menurows). Then File was 482 of
-## 470 units with Compare two sets or models…, so the two compares, each
-## used now and then, went into File › Compare beside Versions… (subexport).
+## Each group is related commands, its main command first with its picture
+## ([constant MENU_ICONS]); a family of more than a few rows that are used
+## now and then is a submenu, so no menu passes 16 rows and each opens
+## inside a 900-unit window at 30 units a row. "…" is only on a command that
+## asks for more before it acts. Find a command (CommandPalette, Ctrl K)
+## reaches any of them by name.
 const MENUS: Array = [
-	["File", ["new", "new_window", "open", "library", "collection", "collection_build", ">recent",
-		">import", "-", "save", "save_as", "versions",
-		# subexport: Compare with… and Compare two sets or models… (APP_UX6 #7).
-		">compares",
-		# smalls3: Point it out to the others under Build together…, greyed
-		# with why outside a session (pointat put it on a part's menu alone).
-		"-", "share", "together", "together_point",
-		"comments", ">export", "render", "render_queue", "-", "clear", "quit"]],
-	["Edit", ["undo", "redo", ">history", "-", "cut_parts", "copy", "paste", "duplicate",
-		"pattern", "delete", "-", "select_all", "select_none", ">select_by", "-", ">show_hide",
-		"lock", "unlock", "-", "paint", "replace", "find_replace", "finish_surfaces", "mirror"]],
-	["View", [">viewpoint", "mode_orbit", "mode_pan", "mode_zoom",
-		"fit", "fit_model", "fit_selection",
-		"ortho", "grid", ">floor",
-		# edges (APP_UX6 #19): the parts' seams and their studs, each drawn or not.
-		">edges_studs",
-		"-", "cut", ">cut_away", "xray", "stress", "weak_joints", "stud_map", "joint_marks", "-",
-		">panels", "split_view", "full_screen"]],
-	# The instructions are in File › Export alone (see SUBMENUS), and on the
-	# toolbar and the timeline.
-	["Build", ["timeline", "step_close", ">steps", "pose", ">booklet", "parts_list",
-		"collection_need", "-", "make_submodel", "leave_submodel", "enter_assembly",
-		"leave_assembly", "rename_assembly", "make_unique", "-", "suggest_sections",
-		"evaluate_section", "break_out", "put_back", "explode"]],
-	["Make", ["minifig", "mosaic", "brickify", "reference", "-", "flex", "reshape_flex", "-",
-		"part_maker", "print_part", "sticker", "printed_versions"]],
-	["Tools", ["mode_select", "mode_place", "mode_move", "mode_rotate", "mode_hinge",
-		"mode_connect", "mode_clone", "mode_paint", "mode_hide", "mode_delete", "-", "rotate_held",
-		"tip_held", "-", "measure", "stability", "simulate", "hidden_colours", "reseat", "-",
-		"ask_claude", "connector", "settings", "sound"]],
-	["Help", ["keys", "whats_this", "tour", "-", "report_bug", "-", "check_updates", "reinstall", "restart"]],
+	# As LAYOUT.md has it, with Quit last on the desktop.
+	["File", ["new", "open", ">recent", "-", "save", "save_as", "versions", "-",
+		">import", ">export", "instructions", "-", "share", "-", "close_tab", "quit"]],
+	["Edit", ["undo", "redo", ">history", "-", "cut_parts", "copy", "paste", "duplicate", "delete", "-",
+		"select_all", "select_none", ">select_by", "-", ">show_hide", "-",
+		"paint", "replace", ">change", "-", "clear"]],
+	["View", [">viewpoint", "fit_model", "fit_selection", "fit", "-", "ortho", ">floor",
+		">edges_studs", "-", ">cut_away", "xray", ">overlays", "-",
+		">panels", "show_properties", "split_view", "full_screen", "new_window", "simple_mode"]],
+	["Build", ["timeline", "step_close", ">steps", ">booklet", "pose", "-",
+		"parts_list", ">collection", "-", "mirror", "pattern", ">assembly", ">sections", "explode",
+		"-", ">make"]],
+	["Tools", [">tool", "-", "measure", "stability", "simulate", "hidden_colours", "reseat", "-",
+		"render", "render_queue", ">compares", "-", "together", "together_point", "comments", "-",
+		"ask_claude", "brace", "connector", "-", "settings", "sound_settings", "sound"]],
+	["Help", ["palette", "search_parts", "find_colour", "-", "keys", "whats_this", "tour", "-",
+		"docs", "website", "beta_hub", "-",
+		"feedback", "report_bug", "-", "check_updates", "reinstall", "restart", "-",
+		"account", "back_to_site", "about"]],
 ]
+
+## The picture on a menu row: the main command of a group, or a submenu
+## (">name"), by its line picture (BwLineIcons). Every other row has none,
+## and its words stay in line with the pictured rows'.
+const MENU_ICONS: Dictionary = {
+	"new": "file_new", "open": "folder_open", ">recent": "clock", "save": "save",
+	">import": "upload", ">export": "download", "instructions": "printer", "share": "share",
+	"undo": "undo", "cut_parts": "scissors", "select_all": "pointer", ">show_hide": "eye_off",
+	"paint": "paint",
+	">viewpoint": "cube", "ortho": "frame", ">cut_away": "slice", ">panels": "panel",
+	"timeline": "steps", "parts_list": "list", "mirror": "mirror", ">make": "wand",
+	">tool": "pointer", "measure": "ruler", "render": "camera", "together": "users",
+	"ask_claude": "sparkle", "settings": "sliders",
+	"palette": "search", "docs": "book", "feedback": "message", "check_updates": "refresh",
+	"account": "user",
+}
+
+## The same for the right-click menus ([constant CONTEXT]): each group's
+## main command.
+const RIGHT_CLICK_ICONS: Dictionary = {
+	"ask_claude": "sparkle", "enter_assembly": "boxes", "select_connected": "pointer",
+	"select_submodel": "pointer", "hide": "eye_off", "copy": "copy", "paint": "paint",
+	"step_prev": "steps", "make_submodel": "boxes", "show_properties": "info", "paste": "copy",
+	"select_all": "pointer", "show_all": "eye_off", "fit_model": "frame", "step_name": "steps",
+	"step_close": "steps", "instructions": "printer", "palette": "search", "comments": "message",
+}
 
 ## The app's own menu, opened from the mark at the far left of the menu
 ## bar (ModelBar.mark), as Blender's logo and Figma's main menu open
@@ -251,12 +259,11 @@ const APP_MENU: Array = ["about", "feedback", "-", "palette", "-", "website", "d
 const APP_MENU_NAME := "Brickworks"
 
 const SUBMENUS: Dictionary = {
-	"import": ["import_into", "-", "import_ldraw", "import_io", "import_lxf", "import_mesh"],
-	# ux12: the instructions too, where a parent looking to print them looks
-	# first (File, Export). Their one home: in Build as well, one command was
-	# in two menus, which keys3 and the palette refuse (greenreds2); Find a
-	# command and the keys already named this row (Keymap.menu_row).
-	"export": ["export_ldraw", "export_io", "export_3d", "export_picture", "instructions",
+	# A model from somewhere else: the library's sets and shared models first,
+	# then into this model, then a file of each kind.
+	"import": ["library", "import_into", "-", "import_ldraw", "import_io", "import_lxf", "import_mesh"],
+	# The instructions are File's own row, Print instructions… (LAYOUT.md).
+	"export": ["export_ldraw", "export_io", "export_3d", "export_picture",
 		"export_bricklink",
 		"export_rebrickable",
 		"export_pickabrick",
@@ -267,10 +274,28 @@ const SUBMENUS: Dictionary = {
 	"select_by": ["select_colour", "select_part", "select_alike", "select_find",
 		"select_connected", "select_submodel", "select_inverse"],
 	# Hide, Show only the selection and Show everything, folded as Blender's
-	# Show/Hide is (smalls4, APP_UX9 #3): with Find and replace, Edit was 486
-	# units tall at 1280 x 720, past the 470 a menu has there (keys3). Each
+	# Show/Hide is (smalls4, APP_UX9 #3), with locking beside them: each
 	# keeps its key (Ctrl+H, Shift+H and Alt+H by default), which most use.
-	"show_hide": ["hide", "isolate", "show_all"],
+	"show_hide": ["hide", "isolate", "show_all", "-", "lock", "unlock"],
+	# What changes the parts selected into others (menus2).
+	"change": ["find_replace", "-", "split_parts", "merge_parts", "swing", "-", "finish_surfaces",
+		"printed_versions"],
+	# What is drawn over the model to check it.
+	"overlays": ["stress", "weak_joints", "stud_map", "joint_marks"],
+	# The sets a person owns, and the model against them.
+	"collection": ["collection", "collection_build", "collection_need"],
+	# A sub-assembly: made, gone into, named, ungrouped.
+	"assembly": ["make_submodel", "enter_assembly", "leave_assembly", "rename_assembly",
+		"make_unique", "-", "leave_submodel"],
+	"sections": ["suggest_sections", "evaluate_section", "break_out", "put_back"],
+	# What makes something new: a figure, a mosaic, a brickified model, the
+	# picture one is built over, a hose, a part, a print.
+	"make": ["minifig", "mosaic", "brickify", "reference", "-", "flex", "reshape_flex", "-",
+		"part_maker", "print_part", "sticker"],
+	# The tools the tool bar holds, by their keys, and the part in hand.
+	"tool": ["mode_select", "mode_place", "mode_move", "mode_rotate", "mode_hinge",
+		"mode_connect", "-", "mode_paint", "mode_clone", "mode_hide", "mode_delete", "-",
+		"mode_orbit", "mode_pan", "mode_zoom", "-", "rotate_held", "tip_held"],
 	"viewpoint": ["view_default", "view_front", "view_back", "view_left", "view_right",
 		"view_top", "view_bottom", "view_iso", "-", "turn_left", "turn_right",
 		# savedviews: the views kept with the model (SavedViews), each row
@@ -278,7 +303,7 @@ const SUBMENUS: Dictionary = {
 		"-", "save_view", "saved_view_1", "saved_view_2", "saved_view_3", "saved_view_4",
 		"saved_view_5", "saved_view_6", "saved_view_7", "saved_view_8", "saved_view_9",
 		"-", "render_views"],
-	"cut_away": ["cut_x", "cut_y", "cut_z", "-", "cut_box", "cut_sphere", "cut_cylinder",
+	"cut_away": ["cut", "-", "cut_x", "cut_y", "cut_z", "-", "cut_box", "cut_sphere", "cut_cylinder",
 		"cut_grow", "cut_shrink", "-", "cut_flip", "cut_ghosts"],
 	# Next step (E) is in Build itself, over these.
 	"steps": ["step_prev", "step_next", "step_to", "step_new", "-", "step_earlier", "step_later",
@@ -301,7 +326,7 @@ const SUBMENUS: Dictionary = {
 	"booklet_view": ["booklet_turn_left", "booklet_turn_right", "booklet_tilt_up",
 		"booklet_tilt_down", "booklet_this_view", "booklet_usual_view", "-", "booklet_zoom_in",
 		"booklet_zoom_out"],
-	"floor": ["floor_16", "floor_32", "floor_48", "floor_custom", ">floor_colour", "-",
+	"floor": ["grid", "-", "floor_16", "floor_32", "floor_48", "floor_custom", ">floor_colour", "-",
 		"floor_grid", "floor_none", "-", "floor_part", "floor_default"],
 	# edges (APP_UX6 #19): View › Edges and studs.
 	"edges_studs": ["edges", "studs"],
@@ -325,14 +350,17 @@ const SUBMENU_WORDS: Dictionary = {"recent": "Open recent", "import": "Import",
 	# edges (APP_UX6 #19).
 	"edges_studs": "Edges and studs",
 	# subexport.
-	"compares": "Compare"}
+	"compares": "Compare",
+	# menus2.
+	"change": "Change parts", "overlays": "Overlays", "collection": "My sets",
+	"assembly": "Sub-assembly", "sections": "Sections", "make": "Make", "tool": "Tool"}
 
 ## Commands for a browser alone, in no menu elsewhere.
 const WEB_ONLY: Array[String] = ["back_to_site"]
 
 ## Commands for the desktop app alone: a browser's tab is updated by the
 ## site, and restarted by reloading it (Updater).
-const DESKTOP_ONLY: Array[String] = ["check_updates", "reinstall", "restart"]
+const DESKTOP_ONLY: Array[String] = ["check_updates", "reinstall", "restart", "quit"]
 
 ## The assistant's commands: in no menu, and never run, while it is off
 ## (Settings, Assistant (AI): ShellPrefs.assistant_shown).
@@ -397,25 +425,31 @@ const BAR_ITEMS: Dictionary = {
 ## (appux371 A8): here, with their keys, among what selects, hides, copies
 ## and changes the part. Every row says its command's own words: "Select the
 ## same part" on a part was "Same part" in Edit › Select by, one command
-## under two names (cmdregistry); now the line over them says Select.
+## under two names (cmdregistry).
 ## A group's: what is done to a sub-assembly as one, going inside it first.
 ## A step's: the step showing named, ended, moved, merged and taken out,
 ## and its booklet. Empty space's: the clipboard, the selection, what is
-## hidden or locked, and the view.
+## hidden or locked, the view, and what is done to the whole model.
+##
+## In the one Menu look (menus2, 12-07): groups by plain lines in the order
+## the top menus have them (select, the clipboard, hiding, changing, the
+## steps, sub-assemblies, others), each group's main command pictured
+## ([constant RIGHT_CLICK_ICONS]); a part's rarer changes in Change parts › as
+## Edit has them, and what is done to the whole model (sections, the
+## exploded view) on empty space, not on a part.
 const CONTEXT: Dictionary = {
-	"part": ["ask_claude", "brace", "comments", "together_point", "-Select", "select_connected",
-		"select_part", "select_colour", "-", "hide", "isolate", "lock", "-", "copy", "duplicate", "delete",
-		"-", "paint", "split_parts", "merge_parts", "replace", "printed_versions", "swing", "-",
-		"step_prev", "step_next", "step_to", "make_submodel", "suggest_sections", "explode", "-",
-		"show_properties"],
-	"group": ["enter_assembly", "rename_assembly", "make_unique", "leave_submodel", "-Select",
-		"select_submodel", "select_connected", "-", "hide", "isolate", "-", "copy", "duplicate",
-		"delete", "-", "paint", "-", "step_prev", "step_next", "step_to", "-", "comments",
+	"part": ["select_connected", "select_part", "select_colour", "-", "copy", "duplicate", "delete",
+		"-", "hide", "isolate", "lock", "-", "paint", "replace", ">change", "-",
+		"step_prev", "step_next", "step_to", "-", "make_submodel", "-", "comments", "together_point",
+		"-", "ask_claude", "brace", "-", "show_properties"],
+	"group": ["enter_assembly", "rename_assembly", "make_unique", "leave_submodel", "-",
+		"select_submodel", "select_connected", "-", "copy", "duplicate", "delete", "-", "hide", "isolate",
+		"-", "paint", "-", "step_prev", "step_next", "step_to", "-", "comments", "-",
 		"show_properties"],
 	"step": ["step_name", "-", "step_close", "step_new", "-", "step_earlier", "step_later",
 		"step_merge", "step_delete", "-", "instructions", "booklet_preview", "parts_list"],
 	"empty": ["paste", "-", "select_all", "select_none", "-", "show_all", "unlock", "-", "fit_model",
-		"view_default", "grid", "-", "palette"],
+		"view_default", "grid", "-", "suggest_sections", "explode", "-", "palette"],
 }
 
 ## The menus' names, as Find a command says where a command is.
@@ -644,11 +678,11 @@ static func _index() -> void:
 			spot["icon"] = str(item[1])
 			at += 1
 	for kind: String in CONTEXT:
-		for item: String in CONTEXT[kind]:
-			if not item.begins_with("-"):
-				var on: PackedStringArray = _spot(item).get("on", PackedStringArray())
-				on.append(kind)
-				_spot(item)["on"] = on
+		# A submenu's rows are on the menu too (a part's Change parts ›).
+		for item: String in named_in(CONTEXT[kind]):
+			var on: PackedStringArray = _spot(item).get("on", PackedStringArray())
+			on.append(kind)
+			_spot(item)["on"] = on
 	for item: Array in PHONE_BAR:
 		if not str(item[1]).is_empty():
 			_spot(str(item[1]))["phone"] = "bar"
@@ -728,8 +762,7 @@ static func touch_menus() -> Array:
 	for menu: Array in MENUS:
 		var items: Array = menu[1]
 		if str(menu[0]) == "Help":
-			items = items + ["-"] + APP_MENU.filter(func(item: String) -> bool:
-				return item != "palette")
+			items = items.filter(func(item: String) -> bool: return item != "palette")
 		out.append([menu[0], items])
 	return out
 
@@ -760,7 +793,6 @@ func faults() -> PackedStringArray:
 	var lists: Array = []
 	for menu: Array in MENUS:
 		lists.append([str(menu[0]), menu[1]])
-	lists.append([APP_MENU_NAME, APP_MENU])
 	for kind: String in SUBMENUS:
 		if not SUBMENU_WORDS.has(kind):
 			out.append("the submenu %s has no words" % kind)
@@ -775,6 +807,21 @@ func faults() -> PackedStringArray:
 				out.append("%s is in %s and in %s" % [item, homes[item], lists[at][0]])
 			else:
 				homes[item] = lists[at][0]
+	# Every command in exactly one of the six menus (menus2): the app's own
+	# menu (the mark's, a phone's Menu) shows some of Help's again.
+	for name: String in by_name:
+		if not homes.has(name):
+			out.append("%s is in no menu" % name)
+	for item: String in APP_MENU:
+		if item != "-" and not by_name.has(item):
+			out.append("%s lists %s, which no command is" % [APP_MENU_NAME, item])
+	for item: String in MENU_ICONS.keys() + RIGHT_CLICK_ICONS.keys():
+		var named: String = item.trim_prefix(">")
+		if not (by_name.has(named) or SUBMENUS.has(named) or named == "recent" or named == "history"):
+			out.append("%s has a menu picture and is no command" % item)
+	for icon: Variant in MENU_ICONS.values() + RIGHT_CLICK_ICONS.values():
+		if not BwLineIcons.SHAPES.has(str(icon)):
+			out.append("no line picture %s" % icon)
 	for group: Array in TOOLBAR:
 		for item: Array in group[2]:
 			var name: String = str(item[0])
@@ -788,6 +835,10 @@ func faults() -> PackedStringArray:
 		var seen: Dictionary = {}
 		for item: String in CONTEXT[kind]:
 			if item.begins_with("-"):
+				continue
+			if item.begins_with(">"):
+				if not SUBMENUS.has(item.substr(1)):
+					out.append("the menu on a %s opens %s, which no submenu is" % [kind, item])
 				continue
 			if not by_name.has(item):
 				out.append("the menu on a %s lists %s, which no command is" % [kind, item])

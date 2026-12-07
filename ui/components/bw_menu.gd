@@ -1,0 +1,67 @@
+## Every menu in one look (menus2, 12-07): the menus along the top, their
+## submenus, the menu on a part and on empty space, the pickers, a field's own
+## menu, any PopupMenu at all. The owner called the old ones "inconsistent"
+## and "disorganized chaos": each menu set its own words' size, the bar's
+## titles their own boxes, and the engine's menus had a third look put over
+## them (Look.menus). The look is the theme's Menu role (BwThemeBuilder.
+## _menus, from the tokens), and the engine's PopupMenu is given that same
+## look in the default theme ([method follow_theme]), so no menu dresses itself.
+##
+##   BwMenu.dress(popup)                 # its least width and submenu delay
+##   BwMenu.set_icon(popup, index, "save")   # a line picture, in the menu's tint
+##
+## The target is bench/results/lead-2026-11-05/studio2/menu.png.
+class_name BwMenu
+extends RefCounted
+
+const TYPE := &"PopupMenu"
+## How long the pointer rests on a submenu's row before it opens (Shell.SUBMENU_DELAY).
+const SUBMENU_DELAY := 0.08
+
+
+## The engine's PopupMenu in the default theme given the Menu role's look of
+## the theme of the moment (light or dark), and the line pictures with it:
+## at the start (Look.dialogs) and as light and dark change (BwTheme.set_dark).
+static func follow_theme(into: Theme = null) -> void:
+	if into == null:
+		into = ThemeDB.get_default_theme()
+	var from: Theme = BwTheme.theme()
+	if from == null:
+		return
+	for kind: int in [Theme.DATA_TYPE_COLOR, Theme.DATA_TYPE_CONSTANT, Theme.DATA_TYPE_FONT,
+			Theme.DATA_TYPE_FONT_SIZE, Theme.DATA_TYPE_ICON, Theme.DATA_TYPE_STYLEBOX]:
+		for type: StringName in [TYPE, &"BwLineIcons"]:
+			for item: StringName in from.get_theme_item_list(kind, type):
+				into.set_theme_item(kind, item, type, from.get_theme_item(kind, item, type))
+	if not into.is_type_variation(&"Menu", TYPE):
+		into.set_type_variation(&"Menu", TYPE)
+	# A menu title on the bar.
+	for kind: int in [Theme.DATA_TYPE_COLOR, Theme.DATA_TYPE_CONSTANT, Theme.DATA_TYPE_FONT,
+			Theme.DATA_TYPE_FONT_SIZE, Theme.DATA_TYPE_STYLEBOX]:
+		for item: StringName in from.get_theme_item_list(kind, &"MenuBarButton"):
+			into.set_theme_item(kind, item, &"MenuBarButton", from.get_theme_item(kind, item, &"MenuBarButton"))
+	if not into.is_type_variation(&"MenuBarButton", &"MenuButton"):
+		into.set_type_variation(&"MenuBarButton", &"MenuButton")
+
+
+## A menu the app makes, ready: no narrower than the look's least width, and
+## its submenus quick to open.
+static func dress(popup: PopupMenu) -> void:
+	popup.submenu_popup_delay = SUBMENU_DELAY
+	popup.min_size = Vector2i(popup.get_theme_constant(&"min_width", TYPE), 0)
+
+
+## Row [param index] of [param popup] given the line picture [param icon]
+## (BwLineIcons), in the menu's tint.
+static func set_icon(popup: PopupMenu, index: int, icon: String) -> void:
+	popup.set_item_icon(index, ThemeDB.get_default_theme().get_icon(StringName(icon), &"BwLineIcons"))
+	popup.set_item_icon_modulate(index, popup.get_theme_color(&"icon_color", TYPE))
+
+
+## Every picture of [param popup] in the menu's tint of the moment: as it
+## opens, after light and dark have changed.
+static func tint(popup: PopupMenu) -> void:
+	var tint_now: Color = popup.get_theme_color(&"icon_color", TYPE)
+	for index: int in popup.item_count:
+		if popup.get_item_icon(index) != null:
+			popup.set_item_icon_modulate(index, tint_now)
