@@ -27628,8 +27628,7 @@ func _tools() -> Array:
 					"marks": {
 						"type": "boolean",
 						"description": ("true marks every connection "
-							+ "point in the picture, as View › Connection "
-							+ "points does in the window: filled for what "
+							+ "point in the picture: filled for what "
 							+ "goes in (studs, pins, axles, bars, balls), "
 							+ "hollow for what takes one (anti-studs, pin "
 							+ "and axle holes, clips, sockets), each at its "

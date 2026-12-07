@@ -4,25 +4,34 @@
 ## Brickworks had the points only as a numbered picture for a session
 ## (where_to_attach).
 ##
-## On out of the box while a part is in hand, and for the part under the
-## pointer; View, Connection points turns it off (ShellPrefs "joint_marks").
-## Each kind at its own size, read from the part as the hand seats it
-## (JointSnap.ends_for, the catalogue's studs and anti-studs): what goes in
-## is filled, a stud, a pin, an axle (its cross), a bar, a ball; what takes
-## one is hollow, a ring whose inside is the size of what goes in it, an
-## anti-stud, a pin hole, an axle hole (a cross), a clip, a socket. So a
-## pin seated in a hole shows its filled end inside the hole's ring.
+## On out of the box while a part is in hand (or several carried), and
+## nothing with nothing in hand; View, Connection points turns it off
+## (ShellPrefs "joint_marks"). Each kind is worked out at its own size, read
+## from the part as the hand seats it (JointSnap.ends_for, the catalogue's
+## studs and anti-studs): what goes in, a stud, a pin, an axle (its cross),
+## a bar, a ball; what takes one, the size of what goes in it, an anti-stud,
+## a pin hole, an axle hole (a cross), a clip, a socket.
+##
+## Quiet in the window (studmarks, 12-07: the owner found solid blue discs in
+## dark rims on every open stud of the car "swamp the model"): a mark is its
+## shape's outline alone at QUIET_SIZE of it, a line LINE_PX wide at any zoom,
+## translucent, no fill and no rim, so the stud under it shows; in the theme's
+## focus blue, its deep shade on a light part and its pale one on a dark
+## part, whichever stands further from the part's colour (BuildFeel.deep_on),
+## so it reads on every brick colour; pale in a hole's shadow (a hollow's). Drawn whole within SOFT of the part in
+## hand and fading to none at REACH; gone where it is too small on the screen
+## to be a ring. What the ghost lands on is inside its box and left to
+## BuildFeel, which lights it a little stronger. A session's picture
+## (for_picture) keeps the full marks, filled and hollow in a dark edge,
+## which it reads and says in words (said).
 ##
 ## Beyond StudWorx's:
 ## - The end of the part in hand that goes onto the joint it is aimed at is
 ##   amber, drawn over everything, so the end that leads is never in doubt
 ##   (an axle-pin, a beam onto two pins).
-## - With a part in hand, what it can take is blue and what it cannot is
-##   faint grey: a pin over a brick sees the brick's holes blue and its studs
-##   grey (JointSnap.mates, the hand's studs and anti-studs).
-## - A mark is blue in a dark edge a pixel and a quarter wide, whatever the
-##   zoom: the blue reads on a dark part and a dark backdrop, the edge on a
-##   white part and the light studio backdrop (Look's).
+## - With a part in hand only what it can take is drawn: a pin over a brick
+##   sees the brick's holes and not its studs (JointSnap.mates, the hand's
+##   studs and anti-studs); what it cannot take is written grey and not drawn.
 ## - It lies on its face, square to its joint, so a side hole reads as a
 ##   side's; it fades as its face turns edge on and is gone from behind, and
 ##   what is in front of it hides it. Balls and sockets face the eye, bars
@@ -32,8 +41,8 @@
 ## hand), MOST at most, nearest parts first; a part with more than BIG (a
 ## baseplate in the model) only those near where it is pointed at. Drawn as
 ## one batch of flat quads (a MultiMesh, the shapes worked out in the
-## shader), and cut to REACH of the hand by the card each frame (near_lo,
-## near_hi). So the batch holds the parts within REACH and a margin more
+## shader), and faded and cut to REACH of the hand by the card each frame
+## (near_from, near_lo, near_hi: the part in hand's frame and box). So the batch holds the parts within REACH and a margin more
 ## (SLACK, less where the parts are close together), and is worked out again
 ## only when what it holds would change: the hand as far from where they were
 ## found as the margin (STEP at the least), the pointer onto a part whose
@@ -80,6 +89,18 @@ const PULL := 1.5
 ## Round the part in hand, LDU (four studs): the marks drawn, each within it
 ## of the part's box (the card leaves out the rest, near_lo and near_hi).
 const REACH := 80.0
+## Within this of the part in hand's box a mark is drawn whole, LDU; past it
+## it fades, to none at REACH.
+const SOFT := 12.0
+## The window's quiet marks: the outline's size against the mark's own (a
+## stud's ring 3 LDU round on its top, which is 6), its line in pixels, and
+## how opaque it is by the hand.
+const QUIET_SIZE := 0.5
+const LINE_PX := 1.5
+const QUIET_ALPHA := 0.7
+## A mark this near the part in hand's box, LDU, is inside it: where the
+## ghost lands, which BuildFeel lights.
+const INSIDE := 1.5
 ## The most marks drawn round the hand; nearest parts first.
 const MOST := 2000
 ## A part with more marks than this has only those within REACH of where it
@@ -127,14 +148,33 @@ uniform float band = 1.75;
 uniform float arm = 0.375;
 uniform float margin = 1.5;
 uniform float edge_px = 1.25;
-// The box a mark's middle is drawn in, the part in hand's grown by REACH:
-// what is past it is not drawn, whatever was written (JointMarks._show_near).
+// Quiet, the window's: each mark its shape's outline alone at [quiet_size]
+// of it, a line [line_px] wide, no fill and no edge, in [pale] on a dark
+// part and [deep] on a light one, [quiet_alpha] by the hand; what the hand
+// cannot take is not drawn.
+uniform bool quiet = false;
+uniform float quiet_size = 0.5;
+uniform float line_px = 1.5;
+uniform float quiet_alpha = 0.7;
+uniform vec4 pale : source_color = vec4(0.49, 0.72, 1.0, 1.0);
+uniform vec4 deep : source_color = vec4(0.12, 0.37, 0.75, 1.0);
+// The part in hand: the world into its frame, and its box there
+// (JointMarks._show_near). A mark within [soft] of the box is drawn whole,
+// fading to none at [reach]; past that, and inside the box when
+// [hide_inside] (where the ghost lands, BuildFeel's to light), not drawn,
+// whatever was written.
+uniform mat4 near_from = mat4(1.0);
 uniform vec3 near_lo = vec3(-100000000.0);
 uniform vec3 near_hi = vec3(100000000.0);
+uniform float soft = 12.0;
+uniform float reach = 80.0;
+uniform float inside = 1.5;
+uniform bool hide_inside = false;
 
 varying flat vec4 v_kind;
 varying flat vec2 v_half;
 varying flat float v_fade;
+varying flat float v_deep;
 varying vec2 v_at;
 
 void vertex() {
@@ -169,15 +209,24 @@ void vertex() {
 	}
 	v_at = VERTEX.xy * vec2(straight + hy, hy);
 	v_half = vec2(straight, hy / margin);
-	v_kind = INSTANCE_CUSTOM;
+	// Its role, and four more on a light part (JointMarks._row).
+	int code = int(INSTANCE_CUSTOM.y + 0.5);
+	int shade = code / 4;
+	int role = code - shade * 4;
+	v_deep = float(shade);
+	v_kind = vec4(INSTANCE_CUSTOM.x, float(role), INSTANCE_CUSTOM.zw);
 	vec3 toward = square ? vec3(0.0, 0.0, 1.0) : normalize(-at);
 	VERTEX = at + toward * INSTANCE_CUSTOM.w;
-	// Past REACH of the part in hand: its corners on one point behind the
-	// eye, so nothing of it is drawn.
-	vec3 middle = MODEL_MATRIX[3].xyz;
-	if (any(lessThan(middle, near_lo)) || any(greaterThan(middle, near_hi))) {
+	// Past REACH of the part in hand, inside it where it lands, or grey in
+	// the quiet window: its corners on one point behind the eye, so nothing
+	// of it is drawn.
+	vec3 local = (near_from * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz;
+	float far = length(max(near_lo - local, vec3(0.0)) + max(local - near_hi, vec3(0.0)));
+	if (far > reach || (hide_inside && far < inside) || (quiet && role == 1)) {
 		VERTEX = vec3(0.0, 0.0, 1.0);
 		v_fade = 0.0;
+	} else if (quiet) {
+		v_fade *= quiet_alpha * (1.0 - smoothstep(soft, reach, far));
 	}
 }
 
@@ -204,6 +253,33 @@ void fragment() {
 	float a = v_half.x;
 	float r = v_half.y;
 	vec2 p = v_at;
+	int role = int(v_kind.y + 0.5);
+	if (quiet) {
+		// The shape's outline, small: what goes in at its outside, what takes
+		// one at its hollow's, a line [line_px] wide at any zoom.
+		bool hollowed = shape == 1 || shape == 3 || shape == 5;
+		float size = hollowed ? r - band : r;
+		vec2 q = p / quiet_size;
+		float s;
+		if (shape <= 1) {
+			s = length(q) - size;
+		} else if (shape <= 3) {
+			s = cross_sd(q, size, size * arm);
+		} else {
+			s = bar_sd(q, a, size);
+		}
+		s *= quiet_size;
+		float px = max(fwidth(s), 0.0001);
+		float line = clamp(0.5 - (abs(s) / px - line_px * 0.5), 0.0, 1.0);
+		// A few pixels across it would be a blot on the stud: gone.
+		float seen = smoothstep(1.5, 3.5, size * quiet_size / px);
+		float shown = line * seen * v_fade;
+		if (shown <= 0.004) {
+			discard;
+		}
+		ALBEDO = role == 2 ? hand.rgb : mix(pale.rgb, deep.rgb, v_deep);
+		ALPHA = shown;
+	} else {
 	float d;
 	if (shape == 0) {
 		d = length(p) - r;
@@ -226,12 +302,12 @@ void fragment() {
 	if (edge_in <= 0.001 || v_fade <= 0.001) {
 		discard;
 	}
-	int role = int(v_kind.y + 0.5);
 	vec4 fill = role == 0 ? takes : (role == 1 ? not_taken : hand);
 	float faint = role == 1 ? not_taken.a : 1.0;
 	float share = fill_in / edge_in;
 	ALBEDO = mix(edge.rgb, fill.rgb, share);
 	ALPHA = edge_in * mix(edge.a * faint, fill.a, share) * v_fade;
+	}
 }
 """
 
@@ -243,10 +319,6 @@ var world: BrickWorld
 var library: PartLibrary
 ## The model's floor and what else is not the model (ModelStore.scenery).
 var scenery: Dictionary = {}
-## The part under the pointer with nothing in hand (Main's select hover).
-var hovered: Callable = func() -> int: return 0
-## The view, to find where a big part is pointed at.
-var camera: CadCamera
 
 var on: bool = true
 
@@ -279,22 +351,37 @@ var _capped: bool = false
 ## found are few and a step down when they reach MOST.
 var _margin: float = 0.0
 var _found_margin: float = 0.0
-## The box the card draws the model's marks in, as last given it.
+## The part in hand's frame and box the card draws the model's marks round,
+## and whether what is inside it is left out, as last given it.
+var _near_from := Transform3D.IDENTITY
 var _near_lo := Vector3.ZERO
 var _near_hi := Vector3.ZERO
+var _near_inside: bool = false
 
 ## Each part's marks in its own frame, by part id (see [method marks_of]).
 static var _local: Dictionary = {}
 ## A big part's marks by where they are (see [method _near_marks]).
 static var _cells: Dictionary = {}
+## Whether a colour's marks are deep blue, by colour code (see [method _deep]).
+static var _shades: Dictionary = {}
 static var _materials: Array[ShaderMaterial] = []
 
 
 func _ready() -> void:
 	_model = _batch(false)
-	# Its own, as it is cut to the hand's REACH: a session's picture
-	# (for_picture) draws with the one shared.
-	_model.material_override = (_model.material_override as ShaderMaterial).duplicate()
+	# Its own, quiet and cut to the hand's REACH: a session's picture
+	# (for_picture) draws the full marks with the one shared.
+	var quiet: ShaderMaterial = (_model.material_override as ShaderMaterial).duplicate()
+	quiet.set_shader_parameter(&"quiet", true)
+	quiet.set_shader_parameter(&"quiet_size", QUIET_SIZE)
+	quiet.set_shader_parameter(&"line_px", LINE_PX)
+	quiet.set_shader_parameter(&"quiet_alpha", QUIET_ALPHA)
+	quiet.set_shader_parameter(&"pale", BuildFeel.ink(false))
+	quiet.set_shader_parameter(&"deep", BuildFeel.ink(true))
+	quiet.set_shader_parameter(&"soft", SOFT)
+	quiet.set_shader_parameter(&"reach", REACH)
+	quiet.set_shader_parameter(&"inside", INSIDE)
+	_model.material_override = quiet
 	_hand = _batch(true)
 	add_child(_model)
 	add_child(_hand)
@@ -345,39 +432,35 @@ func _held() -> String:
 	return builder.held_part
 
 
-## The model's marks: round the hand, or the part under the pointer.
+## The model's marks round the hand; none with nothing in hand (studmarks:
+## the part under the pointer was marked too, and the owner found the marks
+## swamped the model).
 func _follow_model() -> void:
 	var held: String = _held()
 	var focus := Vector3.ZERO
 	var under: int = 0
-	var near: bool = false
-	if not on:
-		pass
-	elif not held.is_empty():
+	var frame := Transform3D.IDENTITY
+	var box := AABB()
+	if not held.is_empty():
 		var part: Lbm.PartMesh = library.mesh_for(held)
-		focus = builder.ghost_transform() * (part.bounds.get_center() if part != null else Vector3.ZERO)
+		frame = builder.ghost_transform()
+		box = part.bounds if part != null else AABB()
+		focus = frame * box.get_center()
 		under = builder.hovered_brick()
-		near = true
-	elif builder.is_carrying() and builder.has_preview():
+	elif on and builder.is_carrying() and builder.has_preview():
 		focus = builder.carrying.pivot()
+		frame = Transform3D(Basis.IDENTITY, focus)
 		under = builder.hovered_brick()
 		held = "*"
-		near = true
-	else:
-		under = maxi(int(hovered.call()), 0)
-		var brick: BrickWorld.Brick = world.get_brick(under) if under > 0 else null
-		# A big part's marks round where the pointer is on it.
-		if brick != null and marks_of(library, brick.part_id).size() > BIG:
-			focus = _pointed_at(under)
-			near = true
+	var near: bool = not held.is_empty()
 	# The card draws the marks within REACH of the hand each frame, of the
-	# parts found round it when it was further away.
-	_show_near(_hand_box(focus, held), near)
-	# With nothing in hand the part under the pointer is what is marked; with
-	# a part in hand it counts only when its marks are not drawn already
-	# (_moved): it is nearly always one of the parts round the hand.
-	var wanted: Array = [on, held, under if held.is_empty() else 0, world.get_instance_id(),
-		world.generation(), world.revision, builder.lattice.revision]
+	# parts found round it when it was further away; and leaves out where one
+	# part's ghost lands (BuildFeel lights it).
+	_show_near(frame, box, held != "*" and near)
+	# The part under the pointer counts only when its marks are not drawn
+	# already (_moved): it is nearly always one of the parts round the hand.
+	var wanted: Array = [on, held, world.get_instance_id(), world.generation(), world.revision,
+		builder.lattice.revision]
 	var same: bool = wanted == _model_for
 	if same and not _moved(near, focus, under, held):
 		return
@@ -388,10 +471,7 @@ func _follow_model() -> void:
 	_found_margin = _margin if near else 0.0
 	var ids: Array = []
 	_extra = 0
-	if held.is_empty():
-		if under > 0:
-			ids = [under]
-	else:
+	if near:
 		ids = _round(focus, under, held)
 	worked += 1
 	# The same parts round the hand as last time, each drawn whole: what is
@@ -437,21 +517,24 @@ func _hand_box(focus: Vector3, held: String) -> AABB:
 	return box.grow(REACH)
 
 
-## The card to draw only the model's marks inside [param box] (every one
-## when not [param near]), told only when it moved: a value written again
-## unchanged draws a frame (IdleDraw).
-func _show_near(box: AABB, near: bool) -> void:
-	var far := Vector3.ONE * 1.0e8
-	var seen: AABB = global_transform * box
-	var lo: Vector3 = seen.position if near else -far
-	var hi: Vector3 = seen.end if near else far
-	if lo == _near_lo and hi == _near_hi:
+## The card to draw the model's marks round [param box] in the part in
+## hand's [param frame], faded to none at REACH past it, and none inside it
+## when [param inside] (where the ghost lands); told only when it moved: a
+## value written again unchanged draws a frame (IdleDraw).
+func _show_near(frame: Transform3D, box: AABB, inside: bool) -> void:
+	var from: Transform3D = (global_transform * frame).affine_inverse()
+	if from == _near_from and box.position == _near_lo and box.end == _near_hi \
+			and inside == _near_inside:
 		return
-	_near_lo = lo
-	_near_hi = hi
+	_near_from = from
+	_near_lo = box.position
+	_near_hi = box.end
+	_near_inside = inside
 	var made: ShaderMaterial = _model.material_override
-	made.set_shader_parameter(&"near_lo", lo)
-	made.set_shader_parameter(&"near_hi", hi)
+	made.set_shader_parameter(&"near_from", from)
+	made.set_shader_parameter(&"near_lo", box.position)
+	made.set_shader_parameter(&"near_hi", box.end)
+	made.set_shader_parameter(&"hide_inside", inside)
 
 
 ## Whether [param ids] are the parts the last working out went through, each
@@ -508,23 +591,6 @@ func _round(focus: Vector3, under: int, held: String) -> Array:
 	return out
 
 
-## Where the pointer meets [param under], for a big part's marks round it; the
-## part's middle when it cannot be found.
-func _pointed_at(under: int) -> Vector3:
-	var brick: BrickWorld.Brick = world.get_brick(under) if under > 0 else null
-	if brick == null:
-		return Vector3.ZERO
-	if camera != null:
-		var at: Vector2 = get_viewport().get_mouse_position()
-		var from: Vector3 = camera.ray_origin(at)
-		var way: Vector3 = camera.ray_normal(at)
-		var hit: BrickLattice.Hit = builder.lattice.raycast(from, way)
-		if hit.is_valid() and hit.brick_id == under:
-			return from + way * hit.distance
-	var mesh: Lbm.PartMesh = library.mesh_for(brick.part_id)
-	return brick.transform * (mesh.bounds.get_center() if mesh != null else Vector3.ZERO)
-
-
 ## The marks of [param ids], in turn, MOST at most, each blue where the part
 ## [param held] takes it and grey where it does not (blue for all with
 ## nothing held); a big part's within REACH and the margin of [param focus]
@@ -562,22 +628,23 @@ func _rows_for(ids: Array, held: String, focus: Vector3) -> PackedFloat32Array:
 			_placed[brick_id] = true
 			continue
 		var rows: PackedFloat32Array
+		var deep: bool = _deep(brick.color_code)
 		if marks.size() > BIG:
 			rows = _rows_of(_near_marks(brick.part_id, marks, brick.transform.affine_inverse() * focus,
-				reach), brick.transform, takes, focus, reach)
+				reach), brick.transform, takes, focus, reach, deep)
 			_partial = true
 		else:
 			var kept: Array = _rows.get(brick_id, [])
-			if kept.size() == 4 and kept[0] == brick.part_id and kept[1] == brick.transform \
-					and kept[2] == key:
+			if kept.size() == 5 and kept[0] == brick.part_id and kept[1] == brick.transform \
+					and kept[2] == key and kept[4] == deep:
 				rows = kept[3]
 			elif fresh + marks.size() > BUDGET and fresh > 0:
 				_short = true
 				_partial = true
 				break
 			else:
-				rows = _rows_of(marks, brick.transform, takes)
-				_rows[brick_id] = [brick.part_id, brick.transform, key, rows]
+				rows = _rows_of(marks, brick.transform, takes, null, REACH, deep)
+				_rows[brick_id] = [brick.part_id, brick.transform, key, rows, deep]
 				fresh += marks.size()
 		var more: int = rows.size() / 16
 		if count + more > MOST:
@@ -588,6 +655,16 @@ func _rows_for(ids: Array, held: String, focus: Vector3) -> PackedFloat32Array:
 		count += more
 		_placed[brick_id] = true
 	return out
+
+
+## Whether a mark on a part of colour [param code] is drawn in the deep blue
+## (a light part) rather than the pale one (BuildFeel.deep_on), by colour.
+func _deep(code: int) -> bool:
+	var known: Variant = _shades.get(code)
+	if known == null:
+		known = BuildFeel.deep_on(library.color(code).shown)
+		_shades[code] = known
+	return known
 
 
 ## Whether the part [param held] takes a mark: a mark -> bool. Every mark
@@ -843,20 +920,24 @@ static func _near_marks(part_id: String, marks: Array, local: Vector3, reach: fl
 
 
 ## [param marks] placed at [param where], as a buffer's rows; with
-## [param near] given, only those within [param reach] of it.
+## [param near] given, only those within [param reach] of it; on a light
+## part when [param deep], drawn deep blue in the quiet window, but for a
+## hollow's ring, which lies in the hole's shadow and is drawn pale.
 static func _rows_of(marks: Array, where: Transform3D, takes: Callable,
-		near: Variant = null, reach: float = REACH) -> PackedFloat32Array:
+		near: Variant = null, reach: float = REACH, deep: bool = false) -> PackedFloat32Array:
 	var rows := PackedFloat32Array()
 	for mark: Array in marks:
 		if near != null and (where * (mark[6] as Vector3)).distance_to(near) > reach:
 			continue
+		var light: int = 4 if deep and int(mark[0]) in [Shape.DISC, Shape.CROSS, Shape.BAR] else 0
 		_row(rows, where * (mark[3] as Transform3D), mark,
-			Role.TAKES if takes.call(mark) else Role.NOT_TAKEN)
+			(Role.TAKES if takes.call(mark) else Role.NOT_TAKEN) + light)
 	return rows
 
 
 ## One mark's row of a MultiMesh's buffer: its transform, three rows of
-## four, then its custom data (shape, role, facing, pull).
+## four, then its custom data (shape, role, facing, pull); the role four
+## more on a light part.
 static func _row(rows: PackedFloat32Array, at: Transform3D, mark: Array, role: int) -> void:
 	var b: Basis = at.basis
 	rows.append_array([b.x.x, b.y.x, b.z.x, at.origin.x, b.x.y, b.y.y, b.z.y, at.origin.y,
@@ -949,30 +1030,38 @@ func drawn() -> Vector2i:
 		_hand.multimesh.instance_count if _hand.visible else 0)
 
 
-## The marks drawn, each {kind, shape, role, at, radius} in the world, the
-## model's then the hand's.
+## The marks written, each {shape, role, deep, at, radius, …} in the world,
+## the model's then the hand's: the card leaves out those past REACH of the
+## hand, inside where it lands, and the grey ones (see the shader).
 func shown() -> Array:
+	return rows_in(_model) + rows_in(_hand)
+
+
+## What [param batch] has written, as [method shown] says it; none when it
+## is hidden (a session's picture's, for_picture, read by a probe too).
+static func rows_in(batch: MultiMeshInstance3D) -> Array:
 	var out: Array = []
-	for batch: MultiMeshInstance3D in [_model, _hand]:
-		if not batch.visible:
-			continue
-		var rows: PackedFloat32Array = batch.multimesh.buffer
-		for n: int in batch.multimesh.instance_count:
-			var o: int = n * 16
-			var x := Vector3(rows[o], rows[o + 4], rows[o + 8])
-			var y := Vector3(rows[o + 1], rows[o + 5], rows[o + 9])
-			var z := Vector3(rows[o + 2], rows[o + 6], rows[o + 10])
-			out.append({"shape": int(rows[o + 12]), "role": int(rows[o + 13]),
-				"facing": int(rows[o + 14]), "at": Vector3(rows[o + 3], rows[o + 7], rows[o + 11]),
-				"radius": y.length() / MARGIN, "half": maxf(x.length() - y.length(), 0.0),
-				"axis": z.normalized() if int(rows[o + 14]) != Facing.ALONG else x.normalized()})
+	if not batch.visible:
+		return out
+	var rows: PackedFloat32Array = batch.multimesh.buffer
+	for n: int in batch.multimesh.instance_count:
+		var o: int = n * 16
+		var x := Vector3(rows[o], rows[o + 4], rows[o + 8])
+		var y := Vector3(rows[o + 1], rows[o + 5], rows[o + 9])
+		var z := Vector3(rows[o + 2], rows[o + 6], rows[o + 10])
+		var code: int = int(rows[o + 13])
+		out.append({"shape": int(rows[o + 12]), "role": code % 4, "deep": code >= 4,
+			"facing": int(rows[o + 14]), "at": Vector3(rows[o + 3], rows[o + 7], rows[o + 11]),
+			"radius": y.length() / MARGIN, "half": maxf(x.length() - y.length(), 0.0),
+			"axis": z.normalized() if int(rows[o + 14]) != Facing.ALONG else x.normalized()})
 	return out
 
 
 ## Every mark of the model's parts but [param skip]'s, within [param only]
-## when it has a size, drawn as the window draws them with nothing in hand,
-## PICTURE_MOST at most: for a session's picture (view_model marks=true,
-## ModelShot.drawn_with). The caller frees it.
+## when it has a size, PICTURE_MOST at most, in full: filled and hollow, blue
+## in a dark edge, not the window's quiet rings, as a session reads a small
+## picture and is told what each shape is (said): for a session's picture
+## (view_model marks=true, ModelShot.drawn_with). The caller frees it.
 static func for_picture(world: BrickWorld, library: PartLibrary, skip: Dictionary,
 		only: AABB = AABB()) -> MultiMeshInstance3D:
 	var batch: MultiMeshInstance3D = _batch(false)
@@ -998,7 +1087,7 @@ static func for_picture(world: BrickWorld, library: PartLibrary, skip: Dictionar
 
 ## What the marks are, in words, for a session reading the picture.
 static func said(count: int) -> String:
-	return ("Connection points marked, %d, as View › Connection points draws them: filled blue "
+	return ("Connection points marked, %d, every one in full: filled blue "
 		+ "for what goes in (studs, pins, axles as a cross, bars, balls), hollow blue for what "
 		+ "takes one (anti-studs, pin holes, axle holes as a cross, clips, a hollow's mouth, "
 		+ "sockets), each at its "

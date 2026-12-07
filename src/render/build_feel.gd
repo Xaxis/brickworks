@@ -36,16 +36,28 @@ const DOWN_SHARE := 0.35
 const LAG_PX := 24.0
 ## How wide the line round what is in the way is, in pixels.
 const OUTLINE_PX := 3.5
-## A lit stud's ring, LDU: round a stud's foot (a stud is 6 across its
-## radius, JointMarks.STUD_R), clear of it and wide enough to read past
-## JointMarks' own mark on its top; a hole's or a pin's the same.
-const RING_IN := 6.2
-const RING_OUT := 10.0
+## A lit stud's ring, LDU: on the stud's top (STUD_TOP over its foot, where
+## JointMarks' quiet ring would be, which leaves it to this), a little larger
+## and stronger than that ring, a thin line RING_PX wide at any zoom in the
+## theme's focus blue (deep_on), no fill and no dark edge, so the stud and
+## the ghost over it show (studmarks, 12-07: a yellow band in a dark edge
+## round each stud's foot, which the stud itself broke into dashes). A
+## hole's or a pin's the same, at its mouth.
+const RING_R := 3.6
+const RING_PX := 2.25
+const RING_ALPHA := 0.95
+## The quad the ring is drawn in, LDU each side of its middle: room for the
+## line at the furthest zoom out.
+const RING_HALF := 8.0
+## How far a stud's top stands over its foot, LDU (JointMarks.STUD_TALL).
+const STUD_TOP := 4.0
 
 const RING_SHADER := """shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
-uniform vec4 colour : source_color = vec4(1.0, 0.86, 0.33, 1.0);
-uniform float inner = 0.76;
+uniform vec4 colour : source_color = vec4(0.49, 0.72, 1.0, 0.95);
+uniform float radius = 3.6;
+uniform float half_size = 8.0;
+uniform float line_px = 2.25;
 void vertex() {
 	// Drawn a little toward the eye, so the face it lies on never covers it.
 	vec4 at = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
@@ -53,13 +65,17 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * at;
 }
 void fragment() {
-	// A bright band in a dark edge, so it reads on a yellow brick and a
-	// black one alike, as JointMarks' marks do.
-	float r = length(UV - vec2(0.5)) * 2.0;
-	float ring = smoothstep(inner - 0.05, inner, r) * (1.0 - smoothstep(0.95, 1.0, r));
-	float core = smoothstep(inner + 0.02, inner + 0.09, r) * (1.0 - smoothstep(0.86, 0.93, r));
-	ALBEDO = mix(vec3(0.07, 0.06, 0.04), colour.rgb, core);
-	ALPHA = colour.a * ring;
+	// A thin ring [line_px] wide whatever the zoom; gone where it would be
+	// a blot of a few pixels.
+	float r = length(UV - vec2(0.5)) * 2.0 * half_size;
+	float px = max(fwidth(r), 0.0001);
+	float line = clamp(0.5 - (abs(r - radius) / px - line_px * 0.5), 0.0, 1.0);
+	float shown = colour.a * line * smoothstep(1.5, 3.5, radius / px);
+	if (shown <= 0.004) {
+		discard;
+	}
+	ALBEDO = colour.rgb;
+	ALPHA = shown;
 }
 """
 
@@ -125,12 +141,14 @@ var settles: int = 0
 func _ready() -> void:
 	_ring_material = ShaderMaterial.new()
 	_ring_material.shader = _shader(RING_SHADER)
-	_ring_material.set_shader_parameter("inner", RING_IN / RING_OUT)
+	_ring_material.set_shader_parameter("radius", RING_R)
+	_ring_material.set_shader_parameter("half_size", RING_HALF)
+	_ring_material.set_shader_parameter("line_px", RING_PX)
 	# Over the ghost, which draws without depth: the ghost never hides the
 	# studs it goes on, what stands in front of them still does.
 	_ring_material.render_priority = 1
 	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * RING_OUT * 2.0
+	quad.size = Vector2.ONE * RING_HALF * 2.0
 	var rings := MultiMesh.new()
 	rings.transform_format = MultiMesh.TRANSFORM_3D
 	rings.mesh = quad
@@ -168,18 +186,55 @@ static func _shader(code: String) -> Shader:
 	return _shaders[code]
 
 
-## The lit studs in the theme's brightest accent, and the line in the way in
-## the red the refused ghost is striped with (ghost.gdshader), so the two
-## read as one: the theme's own "bad" is a soft red made for words on a
-## panel, and on a blue or a red brick in the model it hardly showed.
+## The lit studs in the theme's focus blue, for the ghost over them
+## ([method _shade]), and the line in the way in the red the refused ghost
+## is striped with (ghost.gdshader), so the two read as one: the theme's own
+## "bad" is a soft red made for words on a panel, and on a blue or a red
+## brick in the model it hardly showed.
 func _recolour() -> void:
-	var lit: Color = BwTokens.colour("accent_hi", BwTheme.dark)
-	_ring_material.set_shader_parameter("colour", Color(lit, 0.95))
+	_shade()
 	_outline_material.set_shader_parameter("colour", REFUSED)
 
 
 ## ghost.gdshader's refused red.
 const REFUSED := Color(0.95, 0.16, 0.14)
+
+## The ring's colour as last set, so an unchanged one is not written again
+## (a value written again draws a frame, IdleDraw).
+var _ring_colour := Color(0, 0, 0, 0)
+
+
+## The lit rings deep blue over a light ghost, pale over a dark one: what
+## lies behind them is the ghost, in the colour in hand.
+func _shade() -> void:
+	var tint: Color = Color(0.5, 0.5, 0.5)
+	var made: ShaderMaterial = ghost.material_override as ShaderMaterial if ghost != null else null
+	var got: Variant = made.get_shader_parameter("tint") if made != null else null
+	if got is Color:
+		tint = got
+	var colour := Color(ink(deep_on(tint)), RING_ALPHA)
+	if colour != _ring_colour:
+		_ring_colour = colour
+		_ring_material.set_shader_parameter("colour", colour)
+
+
+## The theme's focus blue for a mark over the model: its light theme's deep
+## shade when [param deep], its dark theme's pale one else. The model's
+## parts are the same colours in either theme, so the shade is chosen by
+## the part under the mark ([method deep_on]), not by the theme.
+static func ink(deep: bool) -> Color:
+	return BwTokens.colour("focus", not deep)
+
+
+## Whether a mark over plastic of [param plastic] (as shown, sRGB) is deep
+## blue rather than pale: whichever has the more contrast with it (WCAG's
+## ratio of luminances), so a mark reads on a white part and a black one,
+## a yellow one and a blue one, with no dark edge round it.
+static func deep_on(plastic: Color) -> bool:
+	var under: float = plastic.srgb_to_linear().get_luminance() + 0.05
+	var pale: float = ink(false).srgb_to_linear().get_luminance() + 0.05
+	var deep: float = ink(true).srgb_to_linear().get_luminance() + 0.05
+	return under / deep > pale / under
 
 
 # -- the ghost ------------------------------------------------------------------
@@ -231,6 +286,8 @@ func easing() -> bool:
 ## studs or the joint the ghost goes on. [param key] says what they are of,
 ## so the same aim lights nothing again. Empty puts them out.
 func light(points: Array, key: Array = []) -> void:
+	if not points.is_empty():
+		_shade()
 	if not key.is_empty() and key == _lit_key and _rings.visible == not points.is_empty():
 		return
 	_lit_key = key

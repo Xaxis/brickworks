@@ -5760,7 +5760,8 @@ func _seats_lit(part: Lbm.PartMesh) -> Array:
 						var along: float = off.dot(up)
 						if not found and (stud[1] as Vector3).dot(up) > 0.9 and along > -1.5 \
 								and along < 5.0 and (off - up * along).length() < 2.0:
-							out.append([foot, up])
+							# Lit on its top, where its connection point is marked.
+							out.append([foot + up * BuildFeel.STUD_TOP, up])
 							found = true
 			if found:
 				break

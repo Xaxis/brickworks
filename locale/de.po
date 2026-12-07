@@ -12283,8 +12283,8 @@ msgstr "Noppenrichtungen aus"
 msgid "Connection points"
 msgstr "Verbindungspunkte"
 
-msgid "Mark where parts connect, on the parts near the one in hand and on the part under the pointer: studs, pins, axles, bars and balls filled, what takes them hollow"
-msgstr "Markiert, wo Teile sich verbinden, an den Teilen nahe dem Teil in der Hand und am Teil unter dem Zeiger: Noppen, Pins, Achsen, Stangen und Kugeln gefüllt, was sie aufnimmt hohl"
+msgid "Mark faintly where the part in hand can connect, on the parts near it: a small ring on each stud, hole, pin or axle it fits"
+msgstr "Markiert dezent, wo das Teil in der Hand andocken kann, an den Teilen in seiner Nähe: ein kleiner Ring auf jeder Noppe, jedem Loch, Pin oder jeder Achse, die passt"
 
 # Views and render presets kept with the model (APP_UX5 #8, savedviews): View ›
 # Viewpoint › Save this view…, the saved views' rows, Render's Preset and its Camera.

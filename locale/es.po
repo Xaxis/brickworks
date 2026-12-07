@@ -12283,8 +12283,8 @@ msgstr "dirección de las espigas desactivada"
 msgid "Connection points"
 msgstr "Puntos de conexión"
 
-msgid "Mark where parts connect, on the parts near the one in hand and on the part under the pointer: studs, pins, axles, bars and balls filled, what takes them hollow"
-msgstr "Marca dónde se conectan las piezas, en las piezas cerca de la que tienes en la mano y en la pieza bajo el puntero: espigas, pasadores, ejes, barras y rótulas rellenos, lo que los recibe hueco"
+msgid "Mark faintly where the part in hand can connect, on the parts near it: a small ring on each stud, hole, pin or axle it fits"
+msgstr "Marca con suavidad dónde puede conectarse la pieza que tienes en la mano, en las piezas cercanas: un pequeño anillo en cada espiga, agujero, pasador o eje que encaja"
 
 # Views and render presets kept with the model (APP_UX5 #8, savedviews): View ›
 # Viewpoint › Save this view…, the saved views' rows, Render's Preset and its Camera.

@@ -12283,8 +12283,8 @@ msgstr "orientation des tenons désactivée"
 msgid "Connection points"
 msgstr "Points de connexion"
 
-msgid "Mark where parts connect, on the parts near the one in hand and on the part under the pointer: studs, pins, axles, bars and balls filled, what takes them hollow"
-msgstr "Marque où les pièces se connectent, sur les pièces proches de celle en main et sur la pièce sous le pointeur : tenons, connecteurs, axes, barres et rotules pleins, ce qui les reçoit creux"
+msgid "Mark faintly where the part in hand can connect, on the parts near it: a small ring on each stud, hole, pin or axle it fits"
+msgstr "Marque discrètement où la pièce en main peut se connecter, sur les pièces proches : un petit anneau sur chaque tenon, trou, connecteur ou axe qui lui convient"
 
 # Views and render presets kept with the model (APP_UX5 #8, savedviews): View ›
 # Viewpoint › Save this view…, the saved views' rows, Render's Preset and its Camera.
