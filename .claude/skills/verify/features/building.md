@@ -5257,13 +5257,11 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   `PROBE_SIZE=390x844 tools/probe.sh simplestart_probe`, `PROBE_SIZE=820x1180
   ... -- --tablet`, `PROBE_SIZE=1280x800 ...`; `-- --pictures=DIR`): signed in
   with nothing saved (studio_start_probe's stand-in server). On a phone or
-  tablet the first screen offers Start in Simple, strong, beside New model,
-  plain, its line naming both (`StudioStart.begin_simple`,
-  `Main._offer_simple`); one press: the screen gone, Simple up and kept
-  (ShellPrefs controls), an empty plate, nothing asked. On a desktop the
-  header's Simple over the untouched example car (`Main._simple_over_example`):
-  the car put away for Simple's own empty plate, nothing asked, no Build your
-  first model offer (its steps name Full's controls). Then Simple's Save and Share (`SimpleLayer._save`,
+  tablet the first visit's welcome (`FirstWelcome`) offers Simple at its foot
+  and Start from a blank plate; Simple, then the blank plate: the welcome
+  gone, Simple up and kept (ShellPrefs controls), an empty plate, nothing
+  asked. On a desktop the header's Simple over the first visit's bare plate:
+  Simple's own empty plate, nothing asked, no Build your first model begun. Then Simple's Save and Share (`SimpleLayer._save`,
   `_share`, `button("save")`): at least 44 points tall, inside the window,
   over none of Fit, Undo, Redo, Turn, Copy, Delete, the tray or the header,
   dimmed while only the plate is there; two bricks put down light them; Save
