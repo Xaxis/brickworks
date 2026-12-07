@@ -24,9 +24,28 @@ static var showing: FileDialog = null
 static var shown: String = ""
 ## How a file is opened and shown in its folder: Outside's, which opens
 ## nothing in a probe. A probe hands in one that fails, to see what is said
-## when no browser can be opened.
-static var open_with: Callable = Callable(Outside, "open_link")
-static var show_with: Callable = Callable(Outside, "show_in_folder")
+## when no browser can be opened. Kept on the app's tree (TreeKept): a
+## probe's lambda kept in a static corrupted the heap at quit.
+static var open_with: Callable:
+	get:
+		return _hooks().open_with
+	set(value):
+		_hooks().open_with = value
+static var show_with: Callable:
+	get:
+		return _hooks().show_with
+	set(value):
+		_hooks().show_with = value
+
+
+## [member open_with] and [member show_with] themselves.
+class Hooks:
+	var open_with: Callable = Callable(Outside, "open_link")
+	var show_with: Callable = Callable(Outside, "show_in_folder")
+
+
+static func _hooks() -> Hooks:
+	return TreeKept.one(&"save_to_hooks", Hooks) as Hooks
 
 ## What each kind of file is called in the dialog's list of types.
 const KINDS: Dictionary = {

@@ -30,16 +30,15 @@ const WIDE := 340.0
 const WORDS_WIDE := 300.0
 const WORDS_BESIDE_ACT := 180.0
 
-static var _board: Notices
-
 var _items: Array[Dictionary] = []
+## The list open now, for [method controls_by_name].
+var _open: Control
 
 
-## The one list the app keeps.
+## The one list the app keeps, on its tree (TreeKept): a static's board
+## kept main.gd's lambdas past the tree and the app aborted at quit.
 static func board() -> Notices:
-	if _board == null:
-		_board = Notices.new()
-	return _board
+	return TreeKept.one(&"notices", Notices) as Notices
 
 
 ## Notice [param id] says [param words], with [param act_words] running
@@ -129,7 +128,7 @@ static func open_list(bell: Control) -> BwPopover:
 				opened[0].close()
 			act(str(item["id"]))))
 	opened[0] = BwPopover.open_at(bell, column, "Notices")
-	_list = column
+	board()._open = column
 	mark_read()
 	return opened[0]
 
@@ -138,17 +137,14 @@ static func open_list(bell: Control) -> BwPopover:
 ## "notice_act_<id>" (reload_flow presses the update's); {} while it is shut.
 static func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
-	if not is_instance_valid(_list) or not _list.is_visible_in_tree():
+	var shown: Control = board()._open
+	if not is_instance_valid(shown) or not shown.is_visible_in_tree():
 		return out
-	for row: Node in _list.get_children():
+	for row: Node in shown.get_children():
 		for child: Node in row.get_children():
 			if child is Button and str(child.name).begins_with("notice_act_"):
 				out[str(child.name)] = child
 	return out
-
-
-## The list open now, for [method controls_by_name].
-static var _list: Control
 
 
 ## One notice's row: its picture, its words over when and what more, and its
