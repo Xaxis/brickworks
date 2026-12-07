@@ -1,293 +1,366 @@
-## Build your first model: seven short steps, each done in the app rather
-## than read about (docs/APP_UX.md A12). Along the top of the model, never
-## over it: one line saying one thing to do, a frame round what to do it
-## with (the bin, a colour, a tool on the toolbar, the view cube, Save),
-## and the key the person's keys give it (Keymap), never a fixed one.
+## Build your first model: a small house of six parts, built with the person
+## in the studio's own places (firstbuild4, docs/STUDIO_LAYOUT.md). Nothing
+## of it stands over the model: the status line's left says the one next
+## thing to do, the control that does it is ringed where it lives (a part's
+## tile in Parts, a colour at the panel's foot, Rotate on the tool bar, Undo,
+## the tab's Save; a phone's dock, Simple's tray and tools), and a ghost in
+## the scene glows where the part goes, as a gizmo is drawn in it.
 ##
-## A step moves on when the app has done it, whatever way it was asked for:
-## a key, a click, a menu, Find a command or a number typed. So this does not
-## listen to the input at all. It looks at the model as the step began and as
-## it is now (a part more, a part turned or recoloured, one moved, one more of
-## a part and colour already there), at the view's turn and tilt, and for the
-## model's save.
+## Along the way it teaches what every model needs by doing it: take a part
+## from Parts, colour it, put it down, turn one, take one back with Undo,
+## and save. Tinkercad's Let's Learn guides a newcomer inside its editor with
+## outlines where each shape goes; no LEGO tool guided a first build here.
+## The first visit's welcome (FirstWelcome) offers it as its first door,
+## Help, Take the tour again.
 ##
-## It replaced an eight-card tour that pointed at the panels and changed
-## nothing. Studio opens with a tutorial at first launch; this is shorter and
-## never stands in the way of somebody who knows what they are doing:
-## offered once, on a first visit, with nothing changed until Start (so the
-## example car is still there to look at), one click on Skip ends it, and it
-## never comes back uninvited. Help, Take the tour brings it back.
+## What it reads is the model and the hand, never the input: a step is done
+## when a part of its kind and colour stands where its ghost is, however it
+## got there (a click, a tap, a drag out of the tray, a key), and Undo taking
+## a part back takes the step back with it. What the hand lacks is the step:
+## the part not in hand, Parts' tile of it is ringed; the hand's colour not
+## the ghost's, that colour; its turn not the ghost's, the Rotate tool. While
+## the pointer is over the ghost the part in hand is drawn onto it
+## ([member Builder.magnet]), in the turn the hand has, so a click or a tap
+## anywhere on the glowing part puts it there.
 ##
-## And an offer nobody took goes by itself once the person is plainly doing
-## something else: [constant BUILT_BY_HAND] parts put down by hand, or a
-## model opened, theirs or an example. It stayed over the model through a
-## wall built by hand, the car and 22 panels (APP_UX4, quiet). A baseplate
-## made empty (File, New, Clear) keeps it: that is who it is for.
+## Skip on the line ends it in one press and it is never offered again
+## ("first_build" in ShellPrefs: "skipped" or "done"). At the end the house is
+## the person's own model, saved under [constant MODEL_NAME] by their own
+## press of Save, with Share ringed and Done on the line.
+##
+## firstbuild2 (12-06) built the house and its proofs on the old panels: a
+## line in the strip over the model's top, its own Turn and Undo buttons, and
+## a frame drawn round controls that no longer exist.
 class_name FirstBuild
-extends PanelContainer
+extends Node
 
-## The steps, in order, and their names on the line.
-const STEPS: Array[String] = ["put", "turn", "colour", "move", "copy", "view", "save"]
-const TITLES: Dictionary = {"put": "Put a part down", "turn": "Turn it", "colour": "Colour it",
-	"move": "Move it", "copy": "Copy it", "view": "Turn the view", "save": "Save it"}
 ## What the model is called, a number after it where a saved one has it
 ## already (ModelStore.begin).
-const MODEL_NAME := "My first model"
-## How far the view must turn or tilt for the view's step: 1 to 7 from the
-## view a model opens at are 13 degrees or more.
-const VIEW_TURN := deg_to_rad(10.0)
-## How long a first visit waits, once signed in, for the account to say
-## whether there is a model of the person's to open instead (Main._open_theirs).
-const LOOK_WAIT_MS := 6000
-## Under this much room across, the line goes without its title.
-const NARROW := 560.0
-## Parts put down by hand while it is offered, at which the person is
-## building already and the offer goes.
-const BUILT_BY_HAND := 3
+const MODEL_NAME := "My first house"
+const WHITE := 15
+const RED := 4
+## The house, a part a step: [part, colour, quarter turns about up, the
+## corner nearest the origin in studs across, courses up and studs back].
+## A 2 x 4 brick's quarter turns are counted in twos (its half turn is the
+## same brick); a slope's row is found from its studs ([method _plan]).
+## Two bricks side by side, two across them (the turn), and a red roof of
+## two slopes back to back: the first as it comes, the second turned round.
+const HOUSE: Array = [
+	["3001", WHITE, 0, Vector3i(0, 0, 0)],
+	["3001", WHITE, 0, Vector3i(0, 0, 2)],
+	["3001", WHITE, 1, Vector3i(0, 1, 0)],
+	["3001", WHITE, 1, Vector3i(2, 1, 0)],
+	["3037", RED, 0, Vector3i(0, 2, 0)],
+	["3037", RED, 2, Vector3i(0, 2, 2)],
+]
+## What each part's step says once the hand is ready, by index, and after
+## which part Undo is taught.
+const TEACH: Array[String] = ["put", "again", "across", "same", "roof", "round"]
+const UNDO_AFTER := 3
+## LDU: a stud's pitch, a brick's course, a stud's height over its top.
+const STUD := 20.0
+const COURSE := 24.0
+const STUD_TALL := 4.0
+## How far round a ghost, in LDU, the pointer draws the hand onto it.
+const PULL := 6.0
+## How far over its place a part still being seated may be, in LDU: Simple
+## seats one from SimpleLayer.SEAT_LDU (14) over, named here, not read from
+## it, so the first screen does not compile all of Simple.
+const SEATING := 15.0
+## Under this many units across, the line's step tag goes and its words
+## wrap: a phone's.
+const NARROW := 600.0
+## The ghost's glow: its least and most, and one breath in ms.
+const GLOW_LOW := 0.28
+const GLOW_HIGH := 0.62
+const BREATH_MS := 1400.0
+## How long the end stays on the line by itself, in ms, before it goes.
+const END_STAYS_MS := 20000
 
-## A probe about the first visit offers it for itself, as one about the
-## assistant's offer does (Main.offer_for_probe). Any other run under
-## --script is a tool or a test, and nobody is offered anything.
+## Kept for the probes that set it: nothing is offered by itself now, the
+## welcome is the one offer.
 static var offered_for_probe: bool = false
 
 var shell: Shell
 
-## Where it is: -1 the offer, a step's index, or STEPS.size() for the end.
+## Where it is: -1 not running, a part's index, HOUSE.size() for Save, and
+## HOUSE.size() + 1 at the end.
 var _at: int = -1
-## Each part of the model as the step began: id -> [part, colour, place].
-var _was: Dictionary = {}
-## The view's turn and tilt as the step began.
-var _view_was: Vector2 = Vector2.ZERO
-## Whether the model was saved since the step began.
-var _saved: bool = false
-## Start asked File, New for a baseplate of its own; begun when it is.
+## Undo's lesson: 0 not yet, 1 asked, 2 taken back (put it back), 3 done.
+var _undo: int = 0
+## Each step's [part, colour, Transform3D, AABB, turns that count]; made
+## once the plate is there.
+var _targets: Array = []
+## Which of the house's parts stand where their ghosts are.
+var _standing: Array[bool] = []
+## A part on the plate where no ghost is.
+var _astray: bool = false
+## Begun asked File, New for a baseplate of its own; begun when it is.
 var _waiting_for_new: bool = false
-## Whether this start has decided whether to offer it.
-var _decided: bool = false
-## When the window was first there to use, signed in: -1 until it is.
-var _since: int = -1
-## Offered by itself, not asked for from Help.
-var _by_itself: bool = false
-## Frames since a step was last measured: the model is read every few.
+## Saved since the Save step began.
+var _saved: bool = false
 var _tick: int = 0
-## Parts put down by hand since it was offered.
-var _put_by_hand: int = 0
-var _title: Label
+## When it began and ended, in ticks, for a check: -1 till then.
+var began_ms: int = -1
+var ended_ms: int = -1
+## What the line says now, and the lesson it is ("pick", "colour", "turn",
+## "put", "undo", "save", "end"...), for a check.
+var lesson: String = ""
+## The control ringed now, or null, and the lesson it was found for.
+var lit: Control = null
+var _lit_for: String = ""
+
+## The line in the status bar's left: the step, the words, Skip or Done.
+var _line: HBoxContainer
+var _tag: Label
 var _words: Label
-var _go: Button
 var _skip: Button
-## What a step points at, drawn over the window but taking no click.
-var _frame: Frame
+var _done: Button
+var _ring: Ring
+var _ghost: MeshInstance3D
+var _glow: ShaderMaterial
 
 
-class Frame extends Control:
-	var lit: Rect2 = Rect2()
+## The ring round the control a step names: drawn over the frame, at that
+## control alone, taking no click. Never over the model: every control it
+## rings lives in a zone of the frame.
+class Ring extends Control:
+	var rect: Rect2 = Rect2()
+	var colour: Color = Color("#f2c230")
+	var breath: float = 1.0
 
 	func _ready() -> void:
 		set_anchors_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	func light(rect: Rect2) -> void:
-		if rect.is_equal_approx(lit):
+	func light(at: Rect2, now: float) -> void:
+		if at.is_equal_approx(rect) and is_equal_approx(now, breath):
 			return
-		lit = rect
+		rect = at
+		breath = now
 		queue_redraw()
 
 	func _draw() -> void:
-		if not lit.has_area():
+		if not rect.has_area():
 			return
+		var halo := StyleBoxFlat.new()
+		halo.draw_center = false
+		halo.border_color = Color(colour, 0.22 * breath)
+		halo.set_border_width_all(4)
+		halo.set_corner_radius_all(10)
+		draw_style_box(halo, rect.grow(3.0))
 		var edge := StyleBoxFlat.new()
-		edge.bg_color = Color(Look.ACCENT, 0.08)
-		edge.border_color = Color(Look.ACCENT, 0.95)
+		edge.bg_color = Color(colour, 0.08)
+		edge.border_color = Color(colour, 0.65 + 0.35 * breath)
 		edge.set_border_width_all(2)
-		edge.set_corner_radius_all(6)
-		draw_style_box(edge, lit)
+		edge.set_corner_radius_all(8)
+		draw_style_box(edge, rect)
+
+
+## The ghost's look: the part in its colour, see-through and breathing, drawn
+## over what is there so a ghost behind a wall still shows where it goes.
+const GLOW_SHADER := """
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, depth_test_disabled, cull_back, unshaded;
+uniform vec3 tint : source_color = vec3(1.0);
+uniform float glow = 0.5;
+void fragment() {
+	vec3 normal = normalize(NORMAL);
+	float lit = clamp(dot(normal, normalize(vec3(-0.35, 0.8, 0.5))), 0.0, 1.0);
+	float rim = pow(1.0 - abs(dot(normal, vec3(0.0, 0.0, 1.0))), 2.0);
+	ALBEDO = mix(tint * (0.7 + 0.3 * lit), vec3(1.0, 0.86, 0.3), 0.25 + 0.35 * rim);
+	ALPHA = glow * (0.75 + 0.25 * rim);
+}
+"""
 
 
 func _ready() -> void:
-	# Its folded line's words in Simple on a phone (SimpleLayer.NOTICE_TITLE).
-	set_meta(&"notice_title", "First model")
-	visible = false
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.12, 0.14, 0.18, 0.96)
-	backing.border_color = Color(Look.ACCENT, 0.55)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(8)
-	backing.content_margin_left = 14
-	backing.content_margin_right = 10
-	backing.content_margin_top = 6
-	backing.content_margin_bottom = 6
-	add_theme_stylebox_override("panel", backing)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	add_child(row)
-	_title = Label.new()
-	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", 13)
-	_title.add_theme_color_override("font_color", Look.ACCENT)
-	row.add_child(_title)
+	name = "FirstBuild"
+	_line = HBoxContainer.new()
+	_line.name = "first_build_line"
+	_line.visible = false
+	_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_line.add_theme_constant_override("separation", 10)
+	_tag = Label.new()
+	_tag.name = "first_build_step"
+	_tag.theme_type_variation = &"StatusText"
+	_tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tag.add_theme_color_override("font_color", Color("#f2c230"))
+	_line.add_child(_tag)
 	_words = Label.new()
-	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_words.custom_minimum_size = Vector2(160, 0)
-	_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_words.name = "first_build_words"
+	_words.theme_type_variation = &"StatusText"
 	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_words.add_theme_font_size_override("font_size", 13)
-	_words.add_theme_color_override("font_color", Color(0.9, 0.92, 0.96))
-	row.add_child(_words)
-	_go = _button("Start", true)
-	_go.pressed.connect(_on_go)
-	row.add_child(_go)
-	_skip = _button("Skip", false)
-	_skip.tooltip_text = "End it here. Help, Take the tour brings it back."
+	_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_words.clip_text = true
+	_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+	_words.custom_minimum_size = Vector2(80, 0)
+	# Read out as it changes, as the status line's own words are.
+	_words.accessibility_name = "Next step"
+	_words.accessibility_live = AccessibilityServer.LIVE_POLITE
+	_line.add_child(_words)
+	_done = _button("Done", "End the first model here: it is yours")
+	_done.pressed.connect(func() -> void: stop("done"))
+	_line.add_child(_done)
+	_skip = _button("Skip", "End it here. Help, Take the tour brings it back.")
 	_skip.pressed.connect(func() -> void: stop("skipped"))
-	row.add_child(_skip)
-	_frame = Frame.new()
-	_frame.visible = false
-	shell.app.get_node("HUD").add_child(_frame)
-	shell.store.saved.connect(func(_name: String) -> void: _saved = true)
-	# A new model or another one opened under a step: what it is measured
-	# against starts again from there, or every part of it reads as new.
-	shell.store.begun.connect(func(_name: String) -> void:
-		if visible:
-			_snap())
-	shell.store.loaded.connect(func(_name: String, _bricks: int) -> void:
-		# A model opened while it is offered, however it was: the person's
-		# (the account's own, once it answered, or one from File, Open) or an
-		# example. There is a model to work on, and the offer goes.
-		if visible and _at == -1:
-			_withdraw()
-		elif visible:
-			_snap())
-	# Parts put down by hand while it is offered: a person building already.
-	# The builder hears only a person's (a session's edits are history, not
-	# placing), so the assistant building leaves it.
-	shell.builder.placed.connect(func(_id: int, _part: String) -> void:
-		if not visible or _at != -1:
-			return
-		_put_by_hand += 1
-		if _put_by_hand >= BUILT_BY_HAND:
-			_withdraw())
+	_line.add_child(_skip)
+	shell.status.set_guide(_line)
+	_ring = Ring.new()
+	_ring.name = "FirstBuildRing"
+	_ring.visible = false
+	shell.app.get_node("HUD").add_child(_ring)
+	_glow = ShaderMaterial.new()
+	_glow.shader = Shader.new()
+	_glow.shader.code = GLOW_SHADER
+	_ghost = MeshInstance3D.new()
+	_ghost.name = "FirstBuildGhost"
+	_ghost.material_override = _glow
+	_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ghost.visible = false
+	shell.builder.add_child(_ghost)
+	# Another model opened under it (File, Open, a file picked or dropped, a
+	# session's open_model): the house is not that model's, and it ends
+	# there, kept as skipped, never laid over somebody's model.
+	shell.bar.opened.connect(func(_bricks: int) -> void:
+		if is_running():
+			stop("skipped"))
 	shell.bar.started_new.connect(func() -> void:
-		if _waiting_for_new and visible and _at == -1:
+		if _waiting_for_new:
 			_waiting_for_new = false
 			_room_made())
+	shell.store.saved.connect(func(_name: String) -> void: _saved = true)
+	# The end goes once the person builds on: their house now.
+	shell.builder.placed.connect(func(_id: int, _part: String) -> void:
+		if _at > HOUSE.size():
+			stop("done"))
+	set_process(false)
 
 
-## The same look as the other lines over the model (SeatOffer).
-func _button(words: String, main: bool) -> Button:
+## The line's quiet buttons, the status line's own (its Show in folder).
+func _button(words: String, tip: String) -> Button:
 	var button := Button.new()
 	button.text = words
+	button.name = "first_build_" + words.to_lower()
+	button.tooltip_text = tip
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_font_size_override("font_size", 13)
-	for state: String in ["normal", "hover", "pressed"]:
-		var face := StyleBoxFlat.new()
-		var base: Color = Color(0.29, 0.5, 0.92) if main else Color(1, 1, 1, 0.08)
-		face.bg_color = base.lightened(0.12) if state == "hover" else (
-			base.darkened(0.12) if state == "pressed" else base)
-		face.set_corner_radius_all(6)
-		face.content_margin_left = 12
-		face.content_margin_right = 12
-		face.content_margin_top = 4
-		face.content_margin_bottom = 4
-		button.add_theme_stylebox_override(state, face)
-	button.add_theme_color_override("font_color", Color.WHITE)
-	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.theme_type_variation = &"QuietButton"
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.visible = false
 	return button
 
 
-## Help, Take the tour: the offer again, with Start and Skip. Already under
-## way, it carries on where it is.
+# -- begun, ended ---------------------------------------------------------------------
+
+## Whether the welcome may offer it: never once it was done or skipped, and
+## never in a window that only looks.
+func offerable() -> bool:
+	var kept: String = str(ShellPrefs.value("first_build"))
+	return not shell.read_only and kept != "done" and kept != "skipped"
+
+
+## Help, Take the tour, and the welcome's first door: the house begun on a
+## plate of its own, in the controls in use. Under way already, it carries
+## on.
 func start() -> void:
-	if visible:
+	begin()
+
+
+func begin() -> void:
+	if is_running() or _waiting_for_new:
 		return
-	_by_itself = false
-	_offer()
-
-
-func stop(how: String = "skipped") -> void:
-	_withdraw()
-	ShellPrefs.put("first_build", how)
-
-
-## Put away, with nothing kept: offered by itself it is kept as offered
-## already, and never offered again; asked for, Help brings it back.
-func _withdraw() -> void:
-	visible = false
-	_frame.visible = false
-	_waiting_for_new = false
-	Notices.drop("tour")
-
-
-func is_running() -> bool:
-	return visible
-
-
-## Where it is, for a check: "offer", a step's name, "end", or "" when it
-## is not showing.
-func step_name() -> String:
-	if not visible:
-		return ""
-	if _at < 0:
-		return "offer"
-	return STEPS[_at] if _at < STEPS.size() else "end"
-
-
-## Every line it can say, as [title, words], for a check of its words: the
-## offer, each step as it reads with nothing in hand or selected, the end.
-func cards() -> Array:
-	var out: Array = [["Build your first model", _offer_words()]]
-	for step: String in STEPS:
-		out.append([TITLES[step], _step_words(step, "")])
-	out.append([_end_title(), _end_words()])
-	return out
-
-
-## Its buttons, for a browser check to press them as a person does.
-func controls_by_name() -> Dictionary:
-	if not visible:
-		return {}
-	var out: Dictionary = {"first_build_go": _go}
-	if _skip.visible:
-		out["first_build_skip"] = _skip
-	return out
-
-
-func _offer() -> void:
-	_at = -1
-	_title.text = "Build your first model"
-	_words.text = _offer_words()
-	_go.text = "Start"
-	_go.visible = true
-	_skip.visible = true
-	_frame.visible = false
-	_put_by_hand = 0
-	visible = true
-	set_process(true)
-	# In the bell's list too (Notices): the frame keeps the model clear.
-	Notices.post("tour", _title.text, _go.text, _on_go, _offer_words(), "compass")
-
-
-func _offer_words() -> String:
-	return "Seven short steps on a new baseplate, done in the app itself: about two minutes."
-
-
-func _on_go() -> void:
-	if _at >= STEPS.size():
-		stop("done")
-		return
-	if _at >= 0:
-		return
-	# A baseplate of its own: the example car of a first visit, untouched,
-	# comes off (Main._make_room); somebody's model stays, and File, New
-	# asks first when it is not saved as it is.
+	# A plate of its own: the example car of a first visit, untouched, comes
+	# off (Main._make_room); somebody's model stays, and File, New asks first
+	# when it is not saved as it is.
 	if _room_here():
 		_room_made()
 		return
 	_waiting_for_new = true
 	shell.bar.ask_for_new()
+
+
+func stop(how: String = "skipped") -> void:
+	_waiting_for_new = false
+	if is_running():
+		_put_away()
+	ShellPrefs.put("first_build", how)
+
+
+## Kept for Main, which put the old offer away: ends it without a mark.
+func _withdraw() -> void:
+	_waiting_for_new = false
+	if is_running():
+		_put_away()
+
+
+func _put_away() -> void:
+	_at = -1
+	lesson = ""
+	_line.visible = false
+	_ring.visible = false
+	lit = null
+	_ghost.visible = false
+	set_process(false)
+	if shell.builder.magnet == _magnet:
+		shell.builder.magnet = Callable()
+
+
+func is_running() -> bool:
+	return _at >= 0
+
+
+## Where it is, for a check: the lesson on the line ("pick", "colour",
+## "turn", "put", "again", "undo", "back", "save", "end"...), or "" when it
+## is not running.
+func step_name() -> String:
+	return lesson if _at >= 0 else ""
+
+
+## Which part it is at, 0 to 5, 6 at Save, 7 at the end, -1 when not running.
+func step_index() -> int:
+	return _at
+
+
+## Where the ghost of [param at] stands and what it is, for a check:
+## {part, colour, at (Transform3D), box (AABB)}; {} before the plate is read.
+func target(at: int) -> Dictionary:
+	if at < 0 or at >= _targets.size():
+		return {}
+	var t: Array = _targets[at]
+	return {"part": t[0], "colour": t[1], "at": t[2], "box": t[3]}
+
+
+## The house's parts that stand where their ghosts are.
+func standing() -> int:
+	return _standing.count(true)
+
+
+## What the line says now, for a check: {step, words, lesson, lit (the ringed
+## control's name or "")}.
+func said() -> Dictionary:
+	return {"step": _tag.text if _tag.visible else "", "words": _words.text, "lesson": lesson,
+		"lit": str(lit.name) if lit != null else ""}
+
+
+## Every line it can say, for a check of its words: each lesson with a
+## finger's words and a mouse's, and the end.
+func cards() -> Array:
+	var out: Array = []
+	for touch: bool in [true, false]:
+		for one: String in ["pick", "colour", "turn", "undo", "back", "astray", "save"] + TEACH:
+			out.append([_title_for(0), _say(one, touch, "3001", WHITE)])
+	out.append([_end_title(), _end_words()])
+	return out
+
+
+## Its buttons, for a check to press them as a person does.
+func controls_by_name() -> Dictionary:
+	var out: Dictionary = {}
+	for button: Button in [_skip, _done]:
+		if button.is_visible_in_tree():
+			out[button.name] = button
+	return out
 
 
 ## Whether the baseplate holds nothing of the person's.
@@ -299,256 +372,102 @@ func _room_here() -> bool:
 
 func _room_made() -> void:
 	shell.app.call("_make_room", MODEL_NAME)
-	shell.bar.say("started “%s” on a baseplate of its own" % shell.store.title)
-	_step(0)
-
-
-func _step(at: int) -> void:
-	_at = at
-	_go.visible = _at >= STEPS.size()
-	_skip.visible = _at < STEPS.size()
-	_snap()
-	if _at >= STEPS.size():
-		_title.text = _end_title()
-		_words.text = _end_words()
-		_go.text = "Done"
-		_frame.visible = false
-		ShellPrefs.put("first_build", "done")
-		return
-	# The bin, for a part and for a colour: out of its fold where the window
-	# shows one column at a time.
-	if STEPS[_at] in ["put", "colour"]:
-		var dock: SideDock = shell.app.get("_bin_dock")
-		if dock != null and not dock.is_open():
-			dock.set_open(true)
-	_follow()
-
-
-func _snap() -> void:
-	_was = _model()
-	_view_was = Vector2(shell.camera.yaw_turned(), shell.camera.pitch_now())
+	_at = 0
+	_undo = 0
 	_saved = false
-
-
-func _process(_delta: float) -> void:
-	if not _decided:
-		_decide()
-	if not visible:
-		_frame.visible = false
-		if _decided:
-			set_process(false)
-		return
-	# A window narrowed under it keeps the line and its buttons in it: the
-	# words say what to do, the title only where there is room for it.
-	_title.visible = (get_parent() as Control).size.x >= NARROW
-	if _at < 0 or _at >= STEPS.size():
-		return
-	_tick += 1
-	if _tick % 6 == 0 and _done(STEPS[_at]):
-		_step(_at + 1)
-		return
+	_targets.clear()
+	_standing.clear()
+	_astray = false
+	began_ms = Time.get_ticks_msec()
+	ended_ms = -1
+	_line.visible = true
+	shell.builder.magnet = _magnet
+	# Parts in sight, where the window shows its left panel or its dock.
+	_show_parts()
+	set_process(true)
+	_read()
 	_follow()
 
 
-# -- offered on a first visit ----------------------------------------------------
+# -- the house on the plate ---------------------------------------------------------
 
-## Offered once, on the first visit to this device, to a person in front of
-## the window, once they are signed in and the baseplate holds nothing of
-## theirs: the example car untouched, or nothing at all (a first visit in a
-## new window). Never over a model of theirs, which a person who has built
-## here before comes back to.
-func _decide() -> void:
-	if not _wanted():
-		_decided = true
-		return
-	if bool(shell.app.call("_gated")) or shell.store.laying:
-		_since = -1
-		return
-	if _since < 0:
-		_since = Time.get_ticks_msec()
-	var cloud: Node = shell.app.get("_cloud")
-	if cloud != null and str(cloud.get("state")).is_empty() \
-			and Time.get_ticks_msec() - _since < LOOK_WAIT_MS:
-		return
-	_decided = true
-	if bool(shell.app.get("_theirs_opened")) or shell.builder.history_depth() > 0 \
-			or not _room_here():
-		return
-	ShellPrefs.put("first_build", "offered")
-	_by_itself = true
-	_offer()
-
-
-func _wanted() -> bool:
-	if not str(ShellPrefs.value("first_build")).is_empty() or shell.read_only:
+## Each step's place, worked out once the plate is there: the house in the
+## middle of it, on its studs.
+func _plan() -> bool:
+	var plate: AABB = _plate()
+	if plate.size == Vector3.ZERO:
 		return false
-	if not (offered_for_probe or bool(shell.app.call("_gate_wanted"))):
-		return false
-	# Not a shared model's viewer, a model opened from a link, or a phone or
-	# a window a phone's width (fits_here).
-	for opened: String in ["_viewing", "_copying", "_from_library"]:
-		if not str(shell.app.get(opened)).is_empty():
+	var library: PartLibrary = shell.builder.library
+	var top: float = plate.end.y - STUD_TALL
+	# The house's corner on the plate's stud grid, the house in its middle.
+	var across: float = plate.position.x + roundf((plate.size.x * 0.5 - 2.0 * STUD) / STUD) * STUD
+	var back: float = plate.position.z + roundf((plate.size.z * 0.5 - 2.0 * STUD) / STUD) * STUD
+	# The roof: two slopes back to back, the ridge along the slope's long
+	# side as it comes into the hand, so the first needs no turn and the
+	# second is turned round.
+	var high: float = 1.0
+	var deep_on_x: bool = false
+	for step: Array in HOUSE:
+		var part: Lbm.PartMesh = library.mesh_for(str(step[0]))
+		if part == null:
 			return false
-	# Nor in Simple, whose controls its seven steps do not name (appwalk2):
-	# Simple begins on its own plate instead (Main._simple_over_example).
-	if StringName(shell.app.call("controls_layer")) == &"simple":
-		return false
-	return fits_here()
+		if str(step[0]) == "3037":
+			deep_on_x = part.bounds.size.x < part.bounds.size.z
+			high = _high_side(part, deep_on_x)
+	_targets.clear()
+	for n: int in HOUSE.size():
+		var step: Array = HOUSE[n]
+		var id: String = step[0]
+		var part: Lbm.PartMesh = library.mesh_for(id)
+		var turns: int = int(step[2])
+		var cell: Vector3i = step[3]
+		var counting: Array = [posmod(turns, 4)]
+		if id == "3037":
+			# Its high side at the ridge, the house's middle: the first on
+			# the side its high side looks away from, the second on the other.
+			var low_half: int = 0 if (high > 0.0) == (n == 4) else 2
+			if deep_on_x:
+				cell = Vector3i(low_half, cell.y, 0)
+			else:
+				cell = Vector3i(0, cell.y, low_half)
+		else:
+			counting.append(posmod(turns + 2, 4))
+		var basis: Basis = BrickLattice.basis_for("up", turns)
+		var turned: AABB = Transform3D(basis, Vector3.ZERO) * part.bounds
+		var corner := Vector3(across + cell.x * STUD, top + cell.y * COURSE, back + cell.z * STUD)
+		var at := Transform3D(basis, corner - turned.position)
+		_targets.append([id, int(step[1]), at, at * part.bounds, counting])
+	return true
 
 
-## Whether it can be offered in this window at all: not on a phone or in a
-## window a phone's width, whose finger has none of the keys the steps name
-## and whose strip has no room for the line. Where it cannot, the studio's
-## first screen welcomes a first visit instead (Main._maybe_start).
-func fits_here() -> bool:
-	return shell.app.get("_phone") == null and str(shell.app.get("_columns")) != "drawers"
+## Which way a slope's high side is along its depth (x where [param on_x],
+## else z), as its top studs against its middle: a slope's studs are along
+## its high side.
+static func _high_side(part: Lbm.PartMesh, on_x: bool) -> float:
+	var top: float = -INF
+	for connector: Lbm.Connector in part.connectors:
+		if connector.axis.y > 0.9:
+			top = maxf(top, connector.position.y)
+	var sum: float = 0.0
+	var counted: int = 0
+	for connector: Lbm.Connector in part.connectors:
+		if connector.axis.y > 0.9 and absf(connector.position.y - top) < 0.5:
+			sum += connector.position.x if on_x else connector.position.z
+			counted += 1
+	var middle: Vector3 = part.bounds.get_center()
+	return sum / maxf(1.0, counted) - (middle.x if on_x else middle.z)
 
 
-# -- what each step says, and points at ------------------------------------------
+## The baseplate's box in the world: the model's scenery.
+func _plate() -> AABB:
+	var library: PartLibrary = shell.builder.library
+	for brick: BrickWorld.Brick in shell.world.bricks():
+		if shell.store.scenery.has(brick.id):
+			var part: Lbm.PartMesh = library.mesh_for(brick.part_id)
+			if part != null:
+				return brick.transform * part.bounds
+	return AABB()
 
-func _follow() -> void:
-	var step: String = STEPS[_at]
-	var title: String = "%d of %d · %s" % [_at + 1, STEPS.size(), TITLES[step]]
-	if _title.text != title:
-		_title.text = title
-	var words: String = _step_words(step, _hand())
-	if _words.text != words:
-		_words.text = words
-	var target: Control = _target(step)
-	_frame.visible = target != null and target.is_visible_in_tree()
-	if _frame.visible:
-		var inverse: Transform2D = _frame.get_global_transform().affine_inverse()
-		_frame.light((inverse * target.get_global_rect()).grow(3.0))
-
-
-## What the person has: "placing" a part from the bin, "carrying" a copy or
-## a selection picked up, "selected", or "" for nothing.
-func _hand() -> String:
-	if shell.builder.is_carrying():
-		return "carrying"
-	if shell.verbs.shows_ghost():
-		return "placing"
-	return "selected" if not shell.builder.selection.is_empty() else ""
-
-
-func _step_words(step: String, hand: String) -> String:
-	var turn: String = _key("rotate_held", "the Rotate tool")
-	var copy: String = _key("duplicate", "Edit, Duplicate")
-	var moves: String = _move_keys()
-	var let_go: String = "Press Esc to let go of the part in hand, then click a part to select it."
-	match step:
-		"put":
-			return "Choose a part in the bin, then click the baseplate to put it down."
-		"turn":
-			if hand == "placing" or hand == "carrying":
-				return "Press %s to turn the part in hand, then click to put it down." % turn
-			if hand == "selected":
-				return "Press %s to turn the selected part." % turn
-			return "Click a part to select it, then press %s to turn it." % turn
-		"colour":
-			if hand == "placing":
-				return "Click a colour under the parts, then click to put a part down in it."
-			if hand == "selected":
-				return "Click a colour under the parts to paint the selected part."
-			return "Click a part to select it, then click a colour under the parts."
-		"move":
-			if hand == "placing":
-				return let_go
-			if hand == "selected":
-				return "Press %s to move the selected part, or drag it." % moves
-			return "Click a part to select it, then press %s to move it." % moves
-		"copy":
-			if hand == "carrying":
-				return "Click to put the copy down."
-			if hand == "placing":
-				return let_go
-			if hand == "selected":
-				return "Press %s to put a copy beside the selected part." % copy
-			return "Click a part to select it, then press %s to copy it." % copy
-		"view":
-			return "%s to turn the view%s." % [_turning_drag(), _view_keys()]
-		"save":
-			var save: String = Keymap.written("save")
-			if save.is_empty():
-				return "Click Save on the toolbar to save “%s”." % shell.bar.model_name()
-			return "Press %s to save “%s”." % [save, shell.bar.model_name()]
-	return ""
-
-
-## The key an action has in this person's keys, or [param otherwise] when
-## they gave it none.
-func _key(action: String, otherwise: String) -> String:
-	var key: String = Keymap.written(action)
-	return key if not key.is_empty() else otherwise
-
-
-## The keys that move a selection: W, A, S and D out of the box, the arrows
-## where a preset took those (Mecabricks'), or a drag.
-func _move_keys() -> String:
-	for keys: Array in [["nudge_forward", "nudge_left", "nudge_back", "nudge_right"],
-			["arrow_up", "arrow_left", "arrow_down", "arrow_right"]]:
-		var written: Array[String] = []
-		for action: String in keys:
-			written.append(Keymap.written(action))
-		if not written.has(""):
-			return "%s, %s, %s or %s" % written
-	return "a drag"
-
-
-## The drag that turns the view in the person's way of driving it (Settings:
-## Studio's, Blender's or Mecabricks').
-func _turning_drag() -> String:
-	if ViewPrefs.drag_verb(MOUSE_BUTTON_RIGHT) == "turn":
-		return "Drag with the right mouse button"
-	if ViewPrefs.drag_verb(MOUSE_BUTTON_MIDDLE) == "turn":
-		return "Drag with the middle mouse button"
-	return "Drag on empty space"
-
-
-func _view_keys() -> String:
-	var first: String = Keymap.written("view_front")
-	var last: String = Keymap.written("view_iso")
-	if first == "1" and last == "7":
-		return ", or press 1 to 7"
-	return ", or press %s" % last if not last.is_empty() else ""
-
-
-func _end_title() -> String:
-	return "Your first model is saved"
-
-
-func _end_words() -> String:
-	var words: String = "Every command is in Find a command (%s), and every key in Help, Keys and controls (%s)." \
-		% [_key("palette", "the app menu"), _key("keys", "F1")]
-	if shell.assistant_shown:
-		words += " Or connect your AI in the assistant's column and ask it for a model: it builds it with you."
-	return words
-
-
-## What a step points at: the bin, its colours, a tool, the view cube, Save.
-func _target(step: String) -> Control:
-	var tools: Dictionary = shell.toolbar.controls_by_name() if shell.toolbar != null else {}
-	var bin: PartsBin = shell.app.get("_bin")
-	var named: Dictionary = bin.controls_by_name() if bin != null else {}
-	match step:
-		"put":
-			return named.get("parts list")
-		"colour":
-			return named.get("palette")
-		"turn":
-			return tools.get("tool_mode_rotate")
-		"move":
-			return tools.get("tool_mode_move")
-		"copy":
-			return tools.get("tool_mode_clone")
-		"view":
-			return shell.app.get("_gizmo")
-		"save":
-			return tools.get("save")
-	return null
-
-
-# -- whether a step is done -------------------------------------------------------
 
 ## The model's parts as they are: id -> [part, colour, place], the
 ## baseplate it stands on left out.
@@ -560,74 +479,415 @@ func _model() -> Dictionary:
 	return out
 
 
-## Whether the model, the view or the store show [param step] done since it
-## began, by any way of doing it.
-func _done(step: String) -> bool:
-	match step:
-		"view":
-			return _view_turned()
-		"save":
-			return _saved
-	var now: Dictionary = _model()
-	var fresh: Array = now.keys().filter(func(id: int) -> bool: return not _was.has(id))
-	var gone: Array = _was.keys().filter(func(id: int) -> bool: return not now.has(id))
-	match step:
-		"put":
-			return not fresh.is_empty()
-		"turn":
-			# One on the model turned where it stands, or one put down at a
-			# turn none of the model had (turned in hand, or lifted and
-			# turned).
-			var turns: Array[Basis] = [Basis.IDENTITY]
-			for id: int in _was:
-				var basis: Basis = (_was[id][2] as Transform3D).basis
-				if now.has(id) and not basis.is_equal_approx((now[id][2] as Transform3D).basis):
-					return true
-				turns.append(basis)
-			for id: int in fresh:
-				var basis: Basis = (now[id][2] as Transform3D).basis
-				if not turns.any(func(seen: Basis) -> bool: return seen.is_equal_approx(basis)):
-					return true
-		"colour":
-			var colours: Array[int] = []
-			for id: int in _was:
-				if now.has(id) and int(now[id][1]) != int(_was[id][1]):
-					return true
-				colours.append(int(_was[id][1]))
-			for id: int in fresh:
-				if not colours.has(int(now[id][1])):
-					return true
-		"move":
-			# Moved where it stands, or lifted and put down again elsewhere.
-			for id: int in _was:
-				if now.has(id) and (now[id][2] as Transform3D).origin.distance_to(
-						(_was[id][2] as Transform3D).origin) > 1.0:
-					return true
-			for id: int in fresh:
-				if gone.any(func(was: int) -> bool: return _was[was][0] == now[id][0]):
-					return true
-		"copy":
-			# One more of a part and colour the model had.
-			var had: Dictionary = _counts(_was)
-			var has: Dictionary = _counts(now)
-			for kind: String in has:
-				if had.has(kind) and int(has[kind]) > int(had[kind]):
-					return true
-	return false
+## The quarter turn about up of [param basis], 0 to 3, as
+## BrickLattice.basis_for makes it; -1 for one tipped.
+static func _quarters(basis: Basis) -> int:
+	if basis.y.dot(Vector3.UP) < 0.9:
+		return -1
+	for n: int in 4:
+		if BrickLattice.basis_for("up", n).x.dot(basis.x) > 0.9:
+			return n
+	return -1
 
 
-static func _counts(model: Dictionary) -> Dictionary:
-	var out: Dictionary = {}
+## Which parts of the house stand where their ghosts are, and whether a part
+## is on the plate where none is.
+func _read() -> void:
+	if _targets.is_empty() and not _plan():
+		return
+	var model: Dictionary = _model()
+	var used: Dictionary = {}
+	_standing.resize(HOUSE.size())
+	for n: int in _targets.size():
+		_standing[n] = false
+		var t: Array = _targets[n]
+		for id: int in model:
+			if used.has(id):
+				continue
+			var part: Array = model[id]
+			if str(part[0]) != str(t[0]) or int(part[1]) != int(t[1]):
+				continue
+			var at: Transform3D = part[2]
+			if at.origin.distance_to((t[2] as Transform3D).origin) > 1.0:
+				continue
+			if not (t[4] as Array).has(_quarters(at.basis)):
+				continue
+			_standing[n] = true
+			used[id] = true
+			break
+	# Astray: a part standing where no ghost is. One still coming down onto
+	# its studs (Simple seats a part from SEATING LDU over 160 ms) is not.
+	_astray = false
 	for id: int in model:
-		var kind: String = "%s/%d" % [model[id][0], int(model[id][1])]
-		out[kind] = int(out.get(kind, 0)) + 1
-	return out
+		if used.has(id):
+			continue
+		var at: Vector3 = (model[id][2] as Transform3D).origin
+		var seating: bool = _targets.any(func(t: Array) -> bool:
+			var goes: Vector3 = (t[2] as Transform3D).origin
+			return Vector2(at.x - goes.x, at.z - goes.z).length() <= 1.0 and at.y - goes.y > -1.0 \
+				and at.y - goes.y <= SEATING)
+		if not seating:
+			_astray = true
+			break
 
 
-func _view_turned() -> bool:
-	var now: Vector3 = _looking(shell.camera.yaw_turned(), shell.camera.pitch_now())
-	return now.angle_to(_looking(_view_was.x, _view_was.y)) >= VIEW_TURN
+# -- each frame -----------------------------------------------------------------------
+
+func _process(_delta: float) -> void:
+	if not is_running():
+		set_process(false)
+		return
+	if _at < HOUSE.size():
+		var breath: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / BREATH_MS * TAU)
+		_glow.set_shader_parameter("glow", lerpf(GLOW_LOW, GLOW_HIGH, breath))
+	elif _at > HOUSE.size() and Time.get_ticks_msec() - ended_ms > END_STAYS_MS:
+		stop("done")
+		return
+	_tick += 1
+	if _tick % 4 == 0:
+		_step()
+	_follow()
 
 
-static func _looking(yaw: float, pitch: float) -> Vector3:
-	return Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+## Where the house is now, from the model: the first part not standing where
+## it goes, Undo's lesson once the fourth is down, Save when all are, the end
+## once saved.
+func _step() -> void:
+	if _at > HOUSE.size():
+		return
+	if _at == HOUSE.size():
+		if _saved and not shell.store.has_unsaved_work():
+			_end()
+		return
+	_read()
+	if _standing.is_empty():
+		return
+	var first: int = _standing.find(false)
+	if first < 0:
+		first = HOUSE.size()
+	match _undo:
+		0:
+			if first > UNDO_AFTER:
+				_undo = 1
+		1:
+			if not _standing[UNDO_AFTER]:
+				_undo = 2
+		2:
+			if _standing[UNDO_AFTER]:
+				_undo = 3
+	if _undo == 1:
+		first = UNDO_AFTER + 1
+	if first != _at:
+		_at = first
+		if _at >= HOUSE.size():
+			_all_standing()
+
+
+## Every part where it goes: the hand emptied, and Save the step.
+func _all_standing() -> void:
+	_ghost.visible = false
+	if shell.builder.magnet == _magnet:
+		shell.builder.magnet = Callable()
+	var simple: Node = _simple()
+	if simple != null:
+		simple.call("choose", "", -1)
+	elif shell.verbs != null:
+		shell.verbs.set_mode("select")
+	_saved = false
+
+
+func _end() -> void:
+	_at = HOUSE.size() + 1
+	ended_ms = Time.get_ticks_msec()
+	ShellPrefs.put("first_build", "done")
+
+
+## The part in hand now: Simple's tray choice, or Full's.
+func _held() -> String:
+	var simple: Node = _simple()
+	if simple != null:
+		return str(simple.call("chosen_brick"))
+	if shell.builder.is_carrying():
+		return ""
+	var verbs: EditVerbs = shell.verbs
+	if verbs == null or not verbs.shows_ghost():
+		return ""
+	return shell.builder.held_part
+
+
+## The colour the hand puts parts down in: Simple's chosen, or Full's.
+func _held_colour() -> int:
+	var simple: Node = _simple()
+	if simple != null:
+		return int(simple.call("chosen_colour"))
+	return shell.builder.held_color
+
+
+func _simple() -> Node:
+	if StringName(shell.app.call("controls_layer")) != &"simple":
+		return null
+	return shell.app.get("_simple")
+
+
+func _phone() -> Node:
+	return shell.app.get("_phone")
+
+
+## The hand drawn onto the step's ghost while the pointer is over it, in the
+## hand's own turn: [member Builder.magnet]. Null leaves the aim as it is.
+func _magnet(origin: Vector3, direction: Vector3, part: String, basis: Basis) -> Variant:
+	if _at < 0 or _at >= _targets.size() or _undo == 1:
+		return null
+	var t: Array = _targets[_at]
+	if part != str(t[0]):
+		return null
+	if (t[3] as AABB).grow(PULL).intersects_ray(origin, direction) == null:
+		return null
+	return Transform3D(basis, (t[2] as Transform3D).origin)
+
+
+## Whether a press at [param at] on the screen is on the step's ghost with its
+## part in hand: Simple puts it down at once there (SimpleLayer._release),
+## where elsewhere a finger's first tap shows its ghost.
+func catches(at: Vector2, part: String) -> bool:
+	if _at < 0 or _at >= _targets.size() or _undo == 1 or part != str(_targets[_at][0]):
+		return false
+	var camera: CadCamera = shell.camera
+	return (_targets[_at][3] as AABB).grow(PULL).intersects_ray(
+		camera.ray_origin(at), camera.ray_normal(at)) != null
+
+
+# -- what it says, and rings ----------------------------------------------------------
+
+## The lesson the line is at, from the house and the hand.
+func _lesson() -> String:
+	if _at > HOUSE.size():
+		return "end"
+	if _at == HOUSE.size():
+		return "save"
+	if _undo == 1:
+		return "undo"
+	if _astray:
+		return "astray"
+	var t: Array = _targets[_at] if _at < _targets.size() else HOUSE[_at]
+	if _held() != str(t[0]):
+		return "pick"
+	if _held_colour() != int(t[1]):
+		return "colour"
+	if _at < _targets.size() and _turned_wrong():
+		return "turn"
+	if _undo == 2 and _at == UNDO_AFTER:
+		return "back"
+	return TEACH[_at]
+
+
+func _follow() -> void:
+	if _at < 0:
+		return
+	lesson = _lesson()
+	var ending: bool = lesson == "end"
+	var touch: bool = _touch()
+	var part: String = str(HOUSE[mini(_at, HOUSE.size() - 1)][0])
+	var colour: int = int(HOUSE[mini(_at, HOUSE.size() - 1)][1])
+	var tag: String = _end_title() if ending else (atr("Save") if lesson == "save" else _title_for(_at))
+	var words: String = _end_words() if ending else _say(lesson, touch, part, colour)
+	if _tag.text != tag:
+		_tag.text = tag
+	if _words.text != words:
+		_words.text = words
+		_words.tooltip_text = words
+	var narrow: bool = shell.app.get_viewport().get_visible_rect().size.x < NARROW
+	_tag.visible = not narrow or ending
+	# Wrapped on a phone, over two lines: cut, "Tap Parts, then Brick 2 × 4"
+	# lost the part.
+	var wrap: int = TextServer.AUTOWRAP_WORD_SMART if narrow else TextServer.AUTOWRAP_OFF
+	if _words.autowrap_mode != wrap:
+		_words.autowrap_mode = wrap
+		_words.clip_text = not narrow
+		# Wrapped, every line said: trimmed to the line's height, the words
+		# went whole and the phone's line said nothing but Skip.
+		_words.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if narrow \
+			else TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+	_done.visible = ending
+	_skip.visible = not ending
+	# The ghost of the step, in its colour, where it goes.
+	var showing: bool = _at < HOUSE.size() and _undo != 1 and _at < _targets.size()
+	_ghost.visible = showing
+	if showing:
+		var t: Array = _targets[_at]
+		var mesh: Lbm.PartMesh = shell.builder.library.mesh_for(str(t[0]))
+		if mesh != null and _ghost.mesh != mesh.surfaces[0]:
+			_ghost.mesh = mesh.surfaces[0]
+		_ghost.transform = t[2]
+		_glow.set_shader_parameter("tint", shell.builder.library.color(int(t[1])).shown)
+	# What to ring, looked for a few times a second (every control by name is
+	# a walk of the window); where it stands, every frame.
+	if _tick % 6 == 0 or lesson != _lit_for:
+		_lit_for = lesson
+		lit = _target(lesson, part, colour)
+	var ringed: bool = is_instance_valid(lit) and lit.is_visible_in_tree()
+	_ring.visible = ringed
+	if ringed:
+		var inverse: Transform2D = _ring.get_global_transform().affine_inverse()
+		var breath: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / BREATH_MS * TAU)
+		_ring.light((inverse * lit.get_global_rect()).grow(2.0), breath)
+	else:
+		lit = null
+
+
+## A finger's words where the controls are Simple's or a phone's, a mouse's
+## in Full on a desktop.
+func _touch() -> bool:
+	return _phone() != null or (_simple() != null and DisplayServer.is_touchscreen_available())
+
+
+func _title_for(at: int) -> String:
+	return atr("Part %d of %d") % [mini(at, HOUSE.size() - 1) + 1, HOUSE.size()]
+
+
+## One line for [param said], with a finger's words or a mouse's: [param part]
+## and [param colour] the step's.
+func _say(said: String, touch: bool, part: String, _colour: int) -> String:
+	var phone_full: bool = _phone() != null and _simple() == null
+	var white: bool = _colour == WHITE
+	var brick: bool = part == "3001"
+	match said:
+		"pick":
+			if phone_full:
+				return atr("Tap Parts, then Brick 2 × 4.") if brick else atr("Tap Parts, then Slope 45° 2 × 4.")
+			if touch:
+				return atr("Tap Brick 2 × 4 in Parts.") if brick else atr("Tap Slope 45° 2 × 4 in Parts.")
+			return atr("Click Brick 2 × 4 in Parts.") if brick else atr("Click Slope 45° 2 × 4 in Parts.")
+		"colour":
+			if phone_full:
+				return atr("Make it white: tap Colour, then white.") if white \
+					else atr("The roof is red: tap Colour, then red.")
+			if touch:
+				return atr("Make it white: tap white under the parts.") if white \
+					else atr("The roof is red: tap red under the parts.")
+			return atr("Make it white: click white under the parts.") if white \
+				else atr("The roof is red: click red under the parts.")
+		"turn":
+			if touch or _simple() != null:
+				return atr("Turn it to match the glow: tap Turn.") if touch \
+					else atr("Turn it to match the glow: click Turn.")
+			var key: String = Keymap.written("rotate_held")
+			if key.is_empty():
+				return atr("Turn it to match the glow: click Rotate.")
+			return atr("Turn it to match the glow: click Rotate, or press %s.") % key
+		"put":
+			return atr("Tap the glowing brick to put yours there.") if touch \
+				else atr("Click the glowing brick to put yours there.")
+		"again":
+			return atr("And one more beside it: tap the glowing brick.") if touch \
+				else atr("And one more beside it: click the glowing brick.")
+		"across", "same":
+			return atr("The next one goes across: tap the glowing brick.") if touch \
+				else atr("The next one goes across: click the glowing brick.")
+		"roof", "round":
+			return atr("Now the roof: tap the glowing slope.") if touch \
+				else atr("Now the roof: click the glowing slope.")
+		"undo":
+			var undo_key: String = Keymap.written("undo")
+			if touch:
+				return atr("Undo takes back what you did last: tap Undo.")
+			if undo_key.is_empty():
+				return atr("Undo takes back what you did last: click Undo.")
+			return atr("Undo takes back what you did last: click Undo, or press %s.") % undo_key
+		"back":
+			return atr("Gone, and just as easy to put back: tap the glowing brick.") if touch \
+				else atr("Gone, and just as easy to put back: click the glowing brick.")
+		"astray":
+			return atr("Not quite where the glow is: tap Undo to take it back.") if touch \
+				else atr("Not quite where the glow is: click Undo to take it back.")
+		"save":
+			if phone_full:
+				return atr("Every part is in. Save your house: tap More, then Save.")
+			var save_key: String = Keymap.written("save")
+			if touch:
+				return atr("Every part is in. Save your house: tap Save.")
+			if save_key.is_empty():
+				return atr("Every part is in. Save your house: click the dot on its tab.")
+			return atr("Every part is in. Save your house: click the dot on its tab, or press %s.") % save_key
+	return ""
+
+
+func _end_title() -> String:
+	return atr("Your first house is built")
+
+
+func _end_words() -> String:
+	return atr("Saved as yours. Share it with Share, or keep building.")
+
+
+## The control [param said] names, where it lives in the controls in use.
+func _target(said: String, part: String, colour: int) -> Control:
+	var simple: Node = _simple()
+	var phone: Node = _phone()
+	# Every control by the name a check presses it by (Main._page_controls):
+	# the frame's, the parts browser's, a phone's, Simple's.
+	var named: Dictionary = shell.app.call("_page_controls")
+	match said:
+		"pick":
+			if simple != null:
+				return simple.call("tile_of", part)
+			if phone != null:
+				# A phone's Parts: its button, then the part's tile in its sheet.
+				if not named.has("phone_sheet_parts"):
+					return named.get("phone_parts")
+				var bin: Node = shell.app.get("_bin")
+				var in_sheet: Variant = bin.call("show_part", part) if bin != null else null
+				return in_sheet if in_sheet is Control else named.get("part search")
+			var tile: Control = named.get("parts_tile_" + part)
+			if tile != null and tile.is_visible_in_tree():
+				return tile
+			var dock: Node = shell.app.get("_parts_dock")
+			if dock != null and dock.has_method("show_part"):
+				var shown: Variant = dock.call("show_part", part)
+				if shown is Control:
+					return shown
+			return named.get("parts_search")
+		"colour":
+			if simple != null:
+				return named.get("simple_colour_%d" % colour)
+			if phone != null:
+				var swatch: Control = named.get("phone_swatch_%d" % colour)
+				return swatch if swatch != null else named.get("phone_colour")
+			return named.get("parts_hand_colour%d" % colour)
+		"turn":
+			if simple != null:
+				return named.get("simple_tool_rotate_held", named.get("simple_turn"))
+			if phone != null:
+				return named.get("phone_turn")
+			return named.get("tool_mode_rotate")
+		"undo", "astray":
+			if phone != null and simple == null:
+				return named.get("phone_undo")
+			return named.get("tool_undo", named.get("simple_undo"))
+		"save":
+			if phone != null and simple == null:
+				var row: Control = named.get("phone_row_save")
+				return row if row != null else named.get("phone_more")
+			return named.get("save", named.get("simple_save"))
+		"end":
+			return named.get("tool_share", named.get("phone_share", named.get("simple_share")))
+	return null
+
+
+## Whether the part in hand is the step's and turned so it would not stand
+## as its ghost does.
+func _turned_wrong() -> bool:
+	if _at < 0 or _at >= _targets.size():
+		return false
+	# Simple's hand is the builder's too (SimpleLayer._take).
+	var basis: Basis = BrickLattice.basis_for(shell.builder.held_face, shell.builder.held_rotation)
+	return not (_targets[_at][4] as Array).has(_quarters(basis))
+
+
+## Parts in sight for the first part: the left panel on its Parts tab where
+## it was on another.
+func _show_parts() -> void:
+	var frame: Node = shell.app.get("_frame")
+	var left: Variant = frame.get("left") if frame != null else null
+	if left is Control and (left as Control).has_method("choose"):
+		(left as Control).call("choose", "Parts")

@@ -3415,6 +3415,22 @@ func _tap_tile(part: String) -> void:
 		_put_hand_away()
 
 
+## The tray's choice let go of: Build your first model empties the hand once
+## the house stands, for its Save (FirstBuild).
+func choose(part: String, _colour_too: int = -1) -> void:
+	if part.is_empty():
+		_unchoose()
+
+
+## Whether Build your first model has its ghost under [param at] with the
+## part in hand: a finger's first tap there puts it down.
+func _guide_catches(at: Vector2) -> bool:
+	var shell: Shell = app.get("_shell") if app != null else null
+	if shell == null or shell.first_build == null or not shell.first_build.is_running():
+		return false
+	return shell.first_build.catches(at, _held())
+
+
 ## [param part] in hand in the colour chosen, as the bin's pick has it, and
 ## the way the tray shows it: upright, unturned, held by no joint. Full's
 ## hand kept those of the part it last had (a part laid on its side in Full
@@ -4517,7 +4533,9 @@ func _release(at: Vector2) -> void:
 		if not _chosen.is_empty():
 			_take(_chosen)
 		last_drop = {"aimed": at, "put": [], "from": "tap"}
-		if mouse:
+		# On Build your first model's glowing ghost, a finger's first tap
+		# puts the part there: the ghost already shows where it goes.
+		if mouse or _guide_catches(at):
 			_ghost_shown = false
 			_place_at(at)
 			builder.hide_preview()

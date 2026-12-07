@@ -194,6 +194,9 @@ var offer_for_probe: bool = false
 ## a probe about it puts it up for itself, as one about the sign-in screen
 ## does; made when it is first due.
 var start_for_probe: bool = false
+## The first visit's welcome while it is up (FirstWelcome, a RefCounted
+## holding its dialog), so a second start never puts up a second.
+var _welcome_shown: RefCounted = null
 var _studio_start: Control
 ## Whether this start has decided on it: shown once a tab, never by itself again.
 var _start_decided: bool = false
@@ -1654,16 +1657,12 @@ func _frame_after_simple(aim_in_simple: String) -> void:
 ## plate, as Start in Simple does on a phone. At 1280 a newcomer who picked
 ## Simple in the header got the car on its wide grey plate, a click on the
 ## plate put nothing down (off Simple's world), and Simple has no New
-## (appwalk2, 2026-11-28, before2/1280/1_08_walls_put.png). Build your
-## first model's offer goes with it: its seven steps name Full's controls.
-## A model of the person's, or the car once anybody has touched it, stays,
-## and nothing is asked: a plain switch of controls never offers to throw
-## anything away.
+## (appwalk2, 2026-11-28, before2/1280/1_08_walls_put.png). A model of the
+## person's, or the car once anybody has touched it, stays, and nothing is
+## asked: a plain switch of controls never offers to throw anything away.
 func _simple_over_example() -> void:
 	if not car_untouched():
 		return
-	if _shell.first_build != null and str(_shell.first_build.call("step_name")) == "offer":
-		_shell.first_build.call("_withdraw")
 	_bar.ask_for_new()
 
 
@@ -1902,6 +1901,9 @@ func _page_controls() -> Dictionary:
 	# The studio's first screen (StudioStart): its choices while it is up.
 	if _studio_start != null:
 		named.merge(_studio_start.call("controls_by_name"))
+	# A first visit's welcome: its doors while it is up.
+	if _welcome_shown != null:
+		named.merge(_welcome_shown.call("controls_by_name"))
 	if _bin != null:
 		named.merge(_bin.controls_by_name())
 	# The parts' search a person sees, over the bin's names where the studio's
@@ -14377,11 +14379,10 @@ func _still_bare() -> bool:
 ## The first screen, once a tab, when it is due: the studio up, nobody's
 ## sign-in screen over it, and an account with a model (here, or the
 ## account's once it has said). An account with none gets the example car,
-## as a first visit does, and Build your first model (FirstBuild); where
-## that has no room (a phone, a window a phone's width), this screen over
-## the car, welcoming, New model its strong button. A phone's first visit
-## had the car and nothing else: no offer, and New three taps away in More,
-## File (appwalk's first-timer, 2026-11-24).
+## as a first visit does, and the first visit's welcome over it at every
+## size ([method _welcome]). A phone's first visit had the car and nothing
+## else: no offer, and New three taps away in More, File (appwalk's
+## first-timer, 2026-11-24).
 func _maybe_start() -> void:
 	if _start_decided or not _first_open_done or not _built or _gated() or not _start_wanted():
 		return
@@ -14403,29 +14404,42 @@ func _maybe_start() -> void:
 			if _sample_untouched and _layer == &"simple":
 				call_deferred("_simple_over_example")
 		# The car opened here, or in _ready when the sign-in came after
-		# the studio started, and not touched since.
-		if car_untouched() and _shell != null and _shell.first_build != null \
-				and not _shell.first_build.fits_here():
-			_studio_start_now().call("open", saved, false, true, _offer_simple())
+		# the studio started, and not touched since: the first visit's
+		# welcome over it at every size (firstbuild4). A frame on, after
+		# Simple's own plate where the device was left in Simple (deferred
+		# above).
+		if car_untouched():
+			call_deferred("_welcome")
 		return
 	_start_decided = true
-	# Welcome back: Start in Simple is a first visit's offer, over the car.
+	# Welcome back.
 	_studio_start_now().call("open", saved, saved.is_empty())
 	if saved.is_empty() and _cloud != null:
 		_studio_start.call("set_listed", _cloud.account_list)
 
 
-## Whether the studio's first screen offers Start in Simple beside New model:
-## on a touch screen's layout (a phone's or a tablet's) still in Full. There
-## Simple | Full has no room in a phone's bar and was a tile inside More, so
-## a phone's first visit never met it (appwalk2, 2026-11-28). A desktop has
-## the switch in its header, and Build your first model. Over the first
-## visit's car, untouched, alone: offered on Welcome back too, it put the
-## person's saved model away for a plate (simplesave F5).
-func _offer_simple() -> bool:
-	# The layer wanted too: a device left in Simple goes into it a frame
-	# after the studio is built (call_deferred), maybe after this is asked.
-	return _phone != null and _layer == &"full" and _controls_wanted() == &"full" and car_untouched()
+## A first visit's welcome (FirstWelcome): one dialog, a sheet on a phone,
+## the same family as Welcome back, with three doors, building first: Build
+## your first model (FirstBuild, left out once done or skipped), Start from
+## a blank plate, Open a file. Simple or Full is chosen at its foot and kept.
+## Closed, the example car stays to look at. It was Build your first model's
+## line over the model's top on a desktop and a welcome card on a phone
+## (firstbuild2), and before that a car with nothing said.
+func _welcome() -> void:
+	if not car_untouched() or _gated() or not _viewing.is_empty():
+		return
+	if _welcome_shown != null and is_instance_valid(_welcome_shown):
+		return
+	var guide: FirstBuild = _shell.first_build if _shell != null else null
+	_welcome_shown = Later.make(&"FirstWelcome")
+	_welcome_shown.call("open", self, {
+		"opened": _bar.opened,
+		"guide": (func() -> void: guide.begin()) if guide != null and guide.offerable() else Callable(),
+		"blank": func() -> void: _bar.ask_for_new(),
+		"open": func() -> void: _bar._on_open(),
+		"controls": use_controls,
+		"controls_now": controls_layer,
+	})
 
 
 ## StudioStart, made the first time: over the model, under the sign-in screen.

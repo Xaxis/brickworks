@@ -2044,38 +2044,34 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`submit_design` `floor`, `floor_colour`): none for a vehicle, a baseplate
   in its ground's colour for a scene, made part of the build when the design
   is done, and says so in the chat.
-- `tour` (`src/ui/first_build.gd`, `FirstBuild`): Build your first model
-  (APP_UX A12), a line in the strip along the top of the model, never over
-  it. Offered once on a device (`first_build` in `user://shell.cfg`: offered,
-  skipped or done), on a first visit, to a person in front of the window once
-  signed in, and only while the baseplate holds nothing of theirs (the
-  example car untouched, or empty in a new window): never to a viewer,
-  a model opened from a link, a phone, or someone whose own model came back.
-  An offer not taken goes by itself (APP_UX4 quiet) at the third part put
-  down by hand (`Builder.placed`, a person's only) or any model opened
-  (`ModelStore.loaded`: theirs or an example), however it was offered;
-  File, New and Clear keep it. `quiet probe` checks those.
-  Nothing changes until **Start**, which takes the car off for "My first
-  model" (`Main._make_room`), or over the person's own model runs File, New,
-  which asks first when it is unsaved. **Skip** ends it in one click; Help,
-  Take the tour brings it back. Seven steps, each one short line naming the
-  key the person's keymap gives (`Keymap.written`) and a frame round what to
-  use: a part put down (the bin), turned (Rotate tool, R), coloured (the
-  palette), moved (Move tool, W A S D), copied (Clone tool, Ctrl+D), the view
-  turned (the view cube; the drag the view preset turns with, or 1 to 7), and
-  saved (Save, Ctrl+S); then Done. A step moves on when the model, the view
-  or the store shows it done, whatever way it was asked for: it reads the
-  model as the step began against the model now, never the input. The last
-  line names the assistant only while it is shown. `first build probe`
-  (windowed, 1280 x 720; 1400 x 900 by `PROBE_SIZE`) checks the offer by
-  itself with the car untouched and nothing covering the model, Skip in one
-  click, not offered again in a run of its own on the same data folder, then
-  Help to Done by keys and clicks in 25 acts or fewer (a part put down
-  unturned, a turn in hand not yet put down and the wheel's zoom each leave
-  their step where it is), and each step again another way (File, New over
-  a saved model, R on a selection, a colour clicked with it selected, a drag,
-  Edit, Copy and Paste, 1, File, Save). `columns probe` checks its first step
-  brings the bin out of its fold and frames its parts.
+- First visit's welcome (`src/ui/first_welcome.gd`, `FirstWelcome`, reached through `Later`;
+  `Main._welcome`, firstbuild4): signed in with nothing saved here or in the account, one BwDialog over
+  the example car (a BwSheet under 600 units across), the same family as Welcome back. Three doors,
+  building first: **Build your first model** (`welcome_guide`, left out once the house was done or
+  skipped), **Start from a blank plate** (`welcome_blank`: File, New over the untouched car asks nothing),
+  **Open a file** (`welcome_open`: File, Open, called inside the press so a browser's file chooser opens);
+  at its foot Build with Simple | Full (`start_simple`, `start_full`: `Main.use_controls`, switched at once
+  and kept, the welcome still up). No AI on it. × or Escape puts it away, the car behind. It replaced
+  StudioStart's first-visit card (Start in Simple, New model) and the old FirstBuild offer line.
+- `tour` (`src/ui/first_build.gd`, `FirstBuild`): Build your first model (firstbuild4), a house of six
+  parts in the studio's own places, nothing over the model. The status line's left (`StatusBar.set_guide`;
+  on a phone the line shows while it runs, above the dock) says the one next thing to do with the step
+  ("Part 2 of 6") and **Skip**; the control it names is ringed where it lives (`FirstBuild.Ring` in the
+  HUD): the part's tile in Parts (`PartsDock.show_part` scrolls it into sight) or a phone's Parts, the
+  colour at the panel's foot (`parts_hand_colour15`/`4`) or a phone's Colour, Rotate on the tool bar
+  (with a part in hand it turns it, as R does) or a phone's or Simple's Turn, the app bar's Undo, the
+  tab's Save dot (a phone's More, Save), Share at the end; a ghost in the scene glows where the part
+  goes, and the hand is drawn onto it (`Builder.magnet`). The lesson comes from the house and the hand,
+  never the input: part not in hand, wrong colour, wrong turn, then the glowing place; Undo is taught
+  after the fourth part and the part put back; the person's own Save ends it (kept as done, "My first
+  house"); Done or a part put down after puts the line away, or 20 s. Skip in one press, kept as
+  skipped; Help, Take the tour (`tour`) begins it again on a plate of its own (File, New asks over
+  unsaved work). Simple: its tray's tile (`SimpleLayer.tile_of`), its colours, its Turn; a finger's tap
+  on the ghost puts the part (`SimpleLayer._guide_catches`). `first build probe` (windowed; PROBE_SIZE
+  1280x800, 1440x900, 390x844, 360x800; `--simple`, `--light`, `--skip`, `--pictures=DIR`) checks the
+  welcome (dialog or sheet, three doors, Build first, whole, no AI), the house finished by pressing what
+  the line names in 40 presses or fewer, the ring and the line never over the model's room, saved,
+  kept as done, and Skip then Help.
 - `settings` (`src/ui/controls_dialog.gd`, "," and Tools, Settings…; a BwDialog since
   12-06 through BwPanel, a sheet on a phone): its sections down the left (General,
   Navigation, Look, Sound and touch, Assistant, Updates; `settings_section_<id>`)

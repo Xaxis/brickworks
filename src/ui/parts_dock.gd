@@ -2156,6 +2156,22 @@ func tile_names(most: int = 16) -> PackedStringArray:
 	return out
 
 
+## The tile of [param part_id] scrolled into sight and returned, or null
+## where the list shown has none: Build your first model rings it
+## (FirstBuild), wherever All lists it.
+func show_part(part_id: String) -> Control:
+	for n: int in _items.size():
+		var info: Variant = _items[n][0]
+		if info is PartLibrary.PartInfo and (info as PartLibrary.PartInfo).id == part_id:
+			var one: Cell = _grid.cell_at(n)
+			var seen: Rect2 = _grid.get_global_rect().grow(2.0)
+			if one == null or not seen.encloses(one.get_global_rect()):
+				_grid.reveal(n)
+				one = _grid.cell_at(n)
+			return one
+	return null
+
+
 ## How many tiles a row of the grid holds now.
 func across() -> int:
 	return _grid.columns
@@ -2622,6 +2638,18 @@ class Grid extends Control:
 
 	func scroll_by(units: float) -> void:
 		scroll += units
+		_place_cells()
+
+	## The tile at [param at] scrolled into sight, the keys' cursor and the
+	## focus left where they are.
+	func reveal(at: int) -> void:
+		if _items.is_empty() or columns <= 0:
+			return
+		var row_top: float = (clampi(at, 0, _items.size() - 1) / columns) * _row_tall()
+		if row_top < scroll:
+			scroll = row_top
+		elif row_top + cell.y > scroll + size.y:
+			scroll = row_top + cell.y - size.y
 		_place_cells()
 
 	func _on_cell_input(event: InputEvent, one: Cell) -> void:

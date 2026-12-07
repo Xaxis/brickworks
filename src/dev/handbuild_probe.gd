@@ -703,12 +703,18 @@ func _the_shell() -> void:
 	_check("...and shows it", shell.key_strip_shown())
 	_check("a probe keeps no layout on this machine", not ShellPrefs.keeps())
 
-	# Help, Take the tour: Build your first model, offered along the top of
-	# the model (first_build_probe walks it to its end).
+	# Help, Take the tour: Build your first model, begun with its line in the
+	# status line (first_build_probe walks it to its end). Over a model with
+	# changes File, New asks first: the tour begins once that is answered.
 	shell.run("tour")
-	await _frames(5)
-	_check("Help, Take the tour offers Build your first model (%s)" % shell.first_build.step_name(),
-		shell.first_build.step_name() == "offer")
+	await _frames(30)
+	if not shell.first_build.is_running():
+		var asked: BwDialog = BwDialog.newest()
+		if asked != null:
+			asked.close(BwDialog.Result.EXTRA if asked.extra_button().visible else BwDialog.Result.PRIMARY)
+			await _frames(60)
+	_check("Help, Take the tour begins Build your first model (%s)" % shell.first_build.step_name(),
+		shell.first_build.is_running())
 	await _shot("tour")
 	await _click(shell.first_build.controls_by_name()["first_build_skip"].get_global_rect().get_center())
 	_check("...and Skip leaves it", not shell.first_build.is_running())

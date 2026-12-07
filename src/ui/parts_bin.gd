@@ -2072,6 +2072,17 @@ class Swatch extends Button:
 
 
 ## Where a browser test finds the bin's own button.
+## The tile of [param part_id] scrolled into sight and returned, or null
+## where the list shown has none: Build your first model rings it on a
+## phone's Parts sheet (FirstBuild).
+func show_part(part_id: String) -> Control:
+	for child: Node in _grid.get_children():
+		if str(child.get_meta("part", "")) == part_id and (child as Control).visible:
+			_scroll.ensure_control_visible(child as Control)
+			return child as Control
+	return null
+
+
 func controls_by_name() -> Dictionary:
 	var named: Dictionary = {"parts list": _scroll}
 	# The search and the first part it found: how a browser check takes a
