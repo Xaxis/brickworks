@@ -1207,17 +1207,49 @@ func _fit_strip() -> void:
 	# The follower's line flows onto a second line where it must: its own.
 	if _follow_shown():
 		return
-	var gives: Array[Callable] = [
-		func() -> void: _edit_tag.visible = false,
-		func() -> void:
+	_gave = 0
+	while _gave < 2 and _row_need() > room:
+		_give_way(editing)
+	# Then by the row as it is laid out, a frame on: what it measures here
+	# can be a frame behind a row just shown.
+	_fit_laid()
+
+
+## How many of the strip's ways of giving way are taken now (_give_way).
+var _gave: int = 0
+var _fitting: bool = false
+
+
+## The next way the row gives way: editing, "Editing steps" and then the
+## edits' words; at rest, Edit steps' word and then the find.
+func _give_way(editing: bool) -> void:
+	if editing:
+		if _gave == 0:
+			_edit_tag.visible = false
+		else:
 			for button: Button in _edit_worded:
-				button.text = ""] if editing else [
-		func() -> void: _edit_button.text = "",
-		func() -> void: _find_in_row.visible = false]
-	for give: Callable in gives:
-		if _row_need() <= room:
-			return
-		give.call()
+				button.text = ""
+	elif _gave == 0:
+		_edit_button.text = ""
+	else:
+		_find_in_row.visible = false
+	_gave += 1
+
+
+## The row laid out wider than the strip shows: the next way given, until it
+## fits or there is none.
+func _fit_laid() -> void:
+	if _fitting or not is_inside_tree():
+		return
+	_fitting = true
+	for _n: int in 3:
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if _held == null or _buttons_row == null or not _buttons_row.is_visible_in_tree() or _follow_shown() \
+				or _gave >= 2 or _buttons_row.size.x <= _held.size.x + 0.5:
+			break
+		_give_way(_step_edit and editable)
+	_fitting = false
 
 
 ## The find on the strip's row: in the orders with steps, at rest.

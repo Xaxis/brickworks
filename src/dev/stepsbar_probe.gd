@@ -152,6 +152,7 @@ func _strip(dark: bool) -> void:
 			off_roles.append("%s (%s)" % [button.text if not button.text.is_empty() else button.accessibility_name,
 				button.theme_type_variation])
 	_check("%s: %d buttons at rest, at most 10 (it was about 30)" % [theme_name, shown.size()], shown.size() <= 10)
+	_check("%s: the row inside the strip at rest (%s)" % [theme_name, _fits()], _fits().begins_with("fits"))
 	_check("%s: none with a face drawn by hand (%s)" % [theme_name, ", ".join(hand)], hand.is_empty())
 	_check("%s: each in a theme role (%s)" % [theme_name, ", ".join(off_roles)], off_roles.is_empty())
 	var booklet_on_strip: Array[String] = []
@@ -176,6 +177,7 @@ func _strip(dark: bool) -> void:
 		not (named["steps_done"] as Control).is_visible_in_tree()
 		and not (named["steps_edit"] as Control).is_visible_in_tree())
 	_check("%s: ...still one row (%.0f high)" % [theme_name, _steps.size.y], absf(_steps.size.y - tall) <= 2.0)
+	_check("%s: ...the row inside the strip (%s)" % [theme_name, _fits()], _fits().begins_with("fits"))
 	_press(named.get("steps_edit_more"), "the …")
 	await _settle()
 	var menu: PopupMenu = _steps.find_child("edit_menu", true, false) as PopupMenu
@@ -208,6 +210,10 @@ func _strip(dark: bool) -> void:
 				and panel.is_ancestor_of(named[key]):
 			in_panel += 1
 	_check("%s: ...its page tools in it (%d)" % [theme_name, in_panel], in_panel >= 18)
+	_check("%s: ...the strip's row inside it beside the panel (%s), the window no wider (%.0f)" % [theme_name,
+		_fits(), _main.get_viewport().get_visible_rect().size.x], _fits().begins_with("fits")
+		and (_main.get("_frame").get("tool_bar") as Control).get_global_rect().end.x
+		<= _main.get_viewport().get_visible_rect().size.x + 0.5)
 	var said_before: String = str(_steps.page_state().get("look", ""))
 	_press(named.get("booklet_turn_right"), "Turn right")
 	await _settle()
@@ -234,6 +240,15 @@ func _strip(dark: bool) -> void:
 		", ".join(missing)], missing.is_empty())
 	_shell.run("timeline")
 	await _settle()
+
+
+## Whether the strip's row fits what the strip shows: "fits (row of room)".
+func _fits() -> String:
+	var held: Control = _steps.get("_held")
+	var row: Control = _steps.get("_buttons_row")
+	if held == null or row == null:
+		return "no strip"
+	return "%s (%.0f of %.0f)" % ["fits" if row.size.x <= held.size.x + 0.5 else "cut", row.size.x, held.size.x]
 
 
 ## The strip's buttons a person sees now.

@@ -404,6 +404,11 @@ func close(answer: Result) -> void:
 
 func _ready() -> void:
 	_up_frame = Engine.get_process_frames()
+	# Over the frame while it shows (FocusGuard.OVER): Tab in one of its
+	# fields goes on to its next control, and Tab with nothing focused goes
+	# into it, never to the panels behind it (stepsbar, 12-07: Tab in Page
+	# setup's first field gave the keys back to the model behind the dialog).
+	_root.add_to_group(&"over_the_frame")
 	_root.theme = _theme()
 	_scrim.visible = dim
 	_title.text = title

@@ -73,7 +73,7 @@ func _ready() -> void:
 	at.add_child(_foot)
 	visibility_changed.connect(func() -> void:
 		if visible:
-			_align.call_deferred())
+			_align_soon())
 	# The panel's pictures under it.
 	_tabs = VBoxContainer.new()
 	_tabs.name = "Tabs"
@@ -91,6 +91,23 @@ func _ready() -> void:
 var align_to: Control
 var _top: Control
 var _lead: Control
+
+
+var _align_due: bool = false
+
+
+## [method _align] once, two frames on, the rail laid out by then: called on
+## each change of its showing, it moved the chevron again for each before
+## the layout caught up (7 units too far).
+func _align_soon() -> void:
+	if _align_due or not is_inside_tree():
+		return
+	_align_due = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_align_due = false
+	if visible:
+		_align()
 
 
 ## The chevron moved onto the spot the head's fold was in, to the pixel: the
@@ -118,8 +135,9 @@ func _align() -> void:
 		else mine.end.x - (from.end.x - fold.x), mine.position.y + (fold.y - from.position.y))
 	var now: Vector2 = _foot.get_global_rect().get_center()
 	_top.custom_minimum_size.y = maxf(_top.custom_minimum_size.y + roundf(want.y - now.y), 0.0)
+	# Never so far in that the rail grows: a unit to spare for its line.
 	_lead.custom_minimum_size.x = clampf(_lead.custom_minimum_size.x + roundf(want.x - now.x), 0.0,
-		maxf(width() - FOLD_SIZE, 0.0))
+		maxf(width() - FOLD_SIZE - 2.0, 0.0))
 
 
 ## The theme's rail width (FrameLeft's rail_width): 40 at the interface's
