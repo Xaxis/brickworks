@@ -1,0 +1,8 @@
+{
+ "good_roof.ldr": [],
+ "hover_slope.ldr": ["hover"],
+ "sunk_slope.ldr": ["sunk"],
+ "floating_part.ldr": ["floating"],
+ "ridge_gap.ldr": ["ridge gap"],
+ "unjoined_hinge.ldr": ["unjoined hinge"]
+}
