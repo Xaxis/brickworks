@@ -348,8 +348,9 @@ func _build() -> void:
 	# above lost that height (ux12, the fan's walk at 390).
 	var mark := Label.new()
 	mark.text = DISCLAIMER
-	mark.add_theme_font_size_override("font_size", 10)
-	mark.modulate = Color(1, 1, 1, 0.45)
+	# Quiet words, the theme's FieldHelp (uxaudit): it was 10, off the type
+	# scale, faded by hand.
+	mark.theme_type_variation = &"FieldHelp"
 	mark.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mark.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Clear of the pages' row above it.

@@ -72,14 +72,9 @@ func _ready() -> void:
 		button.pressed.connect(_do.bind(act))
 		row.add_child(button)
 		_buttons[act] = button
-	_close = Button.new()
-	_close.text = "×"
-	_close.flat = true
-	_close.tooltip_text = "Not now"
-	_close.focus_mode = Control.FOCUS_NONE
-	_close.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_close.add_theme_font_size_override("font_size", 16)
-	_close.pressed.connect(dismiss)
+	# The system's one close, the × in its IconButton role (uxaudit): it
+	# was a "×" typed at 16, off the type scale.
+	_close = BwDialog.close_control(dismiss, "Not now")
 	row.add_child(_close)
 	get_viewport().size_changed.connect(_fit)
 

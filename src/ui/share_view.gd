@@ -260,7 +260,9 @@ func _build_bar() -> void:
 	title.add_theme_constant_override("separation", 8)
 	words.add_child(title)
 	_name = Label.new()
-	_name.add_theme_font_size_override("font_size", 16)
+	# The model's name as a dialog's title is (DialogTitle, uxaudit): it was
+	# 16, off the type scale.
+	_name.theme_type_variation = &"DialogTitle"
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name.text = "A shared model"

@@ -142,7 +142,9 @@ func _build() -> void:
 
 	var title := Label.new()
 	title.text = "Assistant"
-	title.add_theme_font_size_override("font_size", 16)
+	# A side panel's title, as the inspector's (PanelTitle, uxaudit): it was
+	# 16, off the type scale and larger than every other panel's.
+	title.theme_type_variation = &"PanelTitle"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 

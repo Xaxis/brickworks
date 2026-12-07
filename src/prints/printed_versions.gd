@@ -146,7 +146,7 @@ func _cell(info: PartLibrary.PartInfo, words: String) -> Button:
 			tile.show_picture(ready_now, false)
 	var label := Label.new()
 	label.text = "%s\n%s" % [info.id, words]
-	label.add_theme_font_size_override("font_size", 10)
+	label.add_theme_font_size_override("font_size", 11)
 	label.clip_text = true
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
