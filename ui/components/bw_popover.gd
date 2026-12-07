@@ -5,11 +5,14 @@
 ##   var popover: BwPopover = BwPopover.open_at(button, content, "Colour")
 ##   await popover.closed
 ##
-## Under its control where there is room, else above it, kept 8 units
-## inside the window; a click anywhere beside it, Escape, or the control
-## again put it away, and the keys go back to the control. It drops 4 units
-## and fades in over BwTokens.MOTION.open. A screen reader hears a dialog
-## named [param title] (BwSurface), the control's own name if none.
+## Under its control where there is room, else above it, else on the side
+## with more room, always wholly inside the window, 8 units from its edges;
+## a click anywhere beside it, Escape, or the control again put it away, and
+## the keys go back to the control. It drops 4 units and fades in over
+## BwTokens.MOTION.open. A screen reader hears a dialog named [param title]
+## (BwSurface), the control's own name if none. [param headed]: the title
+## over what it holds, with a × that puts it away, for one a person reads and
+## picks from at length (every colour).
 class_name BwPopover
 extends CanvasLayer
 
@@ -25,6 +28,7 @@ static var _current: BwPopover
 var anchor: Control
 var _content: Control
 var _title: String = ""
+var _headed: bool = false
 var _closing: bool = false
 var _tween: Tween
 var _above: bool = false
@@ -35,17 +39,34 @@ var _above: bool = false
 
 
 ## [param content] in a popover by [param control], shown at once.
-static func open_at(control: Control, content: Control, title: String = "") -> BwPopover:
+static func open_at(control: Control, content: Control, title: String = "",
+		headed: bool = false) -> BwPopover:
 	if is_instance_valid(_current):
 		_current.close()
 	var made: BwPopover = BwDialog.scene(SCENE_PATH).instantiate() as BwPopover
 	made.anchor = control
 	made._content = content
 	made._title = title if not title.is_empty() else control.get_accessibility_name()
+	made._headed = headed
 	made.layer = BwTheme.OVERLAY_LAYER + 4
 	control.get_viewport().add_child(made)
 	_current = made
 	return made
+
+
+## The one that is open, or null.
+static func current() -> BwPopover:
+	return _current if is_instance_valid(_current) else null
+
+
+## Its panel's place in the window: what a check measures.
+func panel_rect() -> Rect2:
+	return _panel.get_global_rect()
+
+
+## Its × (a headed one's), what a check presses as a person would; else null.
+func close_button() -> Button:
+	return _column.get_node_or_null(^"TitleRow/Close") as Button
 
 
 ## Put away the popover that is open, if one is (a dialog opening does).
@@ -57,6 +78,8 @@ static func close_any() -> void:
 func _ready() -> void:
 	_root.theme = BwTheme.theme()
 	_panel.accessibility_name = _title
+	if _headed:
+		_column.add_child(_title_row())
 	if _content != null:
 		_column.add_child(_content)
 	_root.gui_input.connect(_on_outside)
@@ -78,8 +101,38 @@ func close() -> void:
 	_animate(false)
 
 
-## Under its control, or above it where there is no room below; inside the
-## window either way.
+## Its title and a × that puts it away (a headed one's).
+func _title_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "TitleRow"
+	row.theme_type_variation = &"TitleRow"
+	var words := Label.new()
+	words.name = "Title"
+	words.theme_type_variation = &"PanelTitle"
+	words.text = _title
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(words)
+	var shut := Button.new()
+	shut.name = "Close"
+	shut.theme_type_variation = &"IconButton"
+	shut.tooltip_text = tr("Close")
+	shut.accessibility_name = shut.tooltip_text
+	# Reached by the keys after what it holds: its first stop is the content's.
+	shut.focus_mode = Control.FOCUS_ACCESSIBILITY
+	shut.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	shut.icon = _root.theme.get_icon(&"close", &"BwIcons") if _root.theme != null else null
+	shut.pressed.connect(close)
+	row.add_child(shut)
+	return row
+
+
+## Under its control, or above it where there is no room below, or where
+## neither has room for it whole, on the side with more room pushed inside
+## the window: wholly inside it always. Under the frame "All 90 colours" was
+## anchored to the whole parts panel (its old swatch hidden), neither side
+## had room, and it was put under the panel's foot, below the window's
+## (allcolours, 12-07: "user can't access that when they click on it").
 func _place() -> void:
 	if not is_instance_valid(anchor):
 		return
@@ -96,8 +149,11 @@ func _place() -> void:
 	_panel.size = want
 	var x: float = clampf(at.position.x, EDGE, maxf(window.x - want.x - EDGE, EDGE))
 	var below: float = at.end.y + GAP
-	_above = below + want.y > window.y - EDGE and at.position.y - GAP - want.y >= EDGE
+	var room_below: float = window.y - EDGE - below
+	var room_above: float = at.position.y - GAP - EDGE
+	_above = want.y > room_below and (want.y <= room_above or room_above > room_below)
 	var y: float = at.position.y - GAP - want.y if _above else below
+	y = clampf(y, EDGE, maxf(window.y - want.y - EDGE, EDGE))
 	_panel.position = Vector2(x, y)
 
 

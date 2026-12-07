@@ -11756,30 +11756,51 @@ func _all_colours_shown() -> void:
 ## [param anchor] (the card's All, the parts' swatch): under the frame the
 ## right column has no colour section of its own (the lead, 12-06). The
 ## grid is the bin's, lent to the popover and given back as it closes.
+##
+## The one colour picker every desktop path opens (allcolours, 12-07): titled,
+## with its ×; the section's own fold head left out of it (pressed in the
+## popover it folded the grid away and left a strip, its header alone); as
+## tall as the window has room for, its grid scrolling; and a colour clicked,
+## or Enter in its search, takes it and puts the picker away.
 func _open_colours(anchor: Control) -> void:
 	if _bin == null or _bin.colours == null or anchor == null or not anchor.is_visible_in_tree():
 		return
 	# The grid's box: the section's header row's own box.
-	var box: Control = _bin.colours.section_head.get_parent().get_parent() as Control
+	var head: Control = _bin.colours.section_head
+	var box: Control = head.get_parent().get_parent() as Control
 	if box == null or box.get_parent() != _bin.colours:
 		BwPopover.close_any()
 		return
 	if not _bin.colours.is_open():
 		_bin.colours.set_open(true)
 	_bin.colours.remove_child(box)
-	# Its own size: the grid's height was the hidden section's, two rows.
-	box.custom_minimum_size = COLOURS_SIZE
-	var popover: BwPopover = BwPopover.open_at(anchor, box, tr("Colour"))
+	head.visible = false
+	# Its own size: the grid's height was the hidden section's, two rows. No
+	# taller than the window has room for with the title row and its face.
+	var room: float = get_viewport().get_visible_rect().size.y - BwPopover.EDGE * 2.0 - COLOURS_CHROME
+	box.custom_minimum_size = Vector2(COLOURS_SIZE.x, clampf(room, COLOURS_LEAST, COLOURS_SIZE.y))
+	var popover: BwPopover = BwPopover.open_at(anchor, box, tr("Colour"), true)
+	var taken := func(_code: int) -> void: popover.close()
+	_bin.swatch_pressed.connect(taken)
 	popover.closed.connect(func() -> void:
+		_bin.swatch_pressed.disconnect(taken)
 		if box.get_parent() != null:
 			box.get_parent().remove_child(box)
 		box.custom_minimum_size = Vector2.ZERO
+		head.visible = true
 		_bin.colours.add_child(box))
+	# What the part in hand (or the one selected) comes in, first; and the
+	# keys in its search, a colour found by typing its name.
+	_bin.fresh_palette()
+	_bin.focus_colour_find.call_deferred()
 
 
 ## The colour popover's size: the search beside All, and the grid's groups
-## (Solid, Transparent, …) to scroll through.
-const COLOURS_SIZE := Vector2(340.0, 380.0)
+## (the part's own colours, Solid, Transparent, …) to scroll through; at
+## least, in a short window; and what its title row and face take.
+const COLOURS_SIZE := Vector2(340.0, 420.0)
+const COLOURS_LEAST := 220.0
+const COLOURS_CHROME := 64.0
 
 
 ## The History (HistoryTimeline) hanging from the Undo that is in sight: the
@@ -11856,17 +11877,22 @@ func _find_colour() -> void:
 	_bin.focus_colour_find.call_deferred()
 
 
-func _colours_for_parts() -> void:
+## [param from]: the control a person pressed for them (the parts' "All N
+## colours"), which the picker hangs from.
+func _colours_for_parts(from: Control = null) -> void:
 	if _props_dock == null or _bin == null or _bin.colours == null:
 		return
-	# Under the frame, in a popover by the parts' swatch: its dots and sets
+	# Under the frame, in a popover by what was pressed: its dots and sets
 	# about the part in hand, which the browser took and the bin never saw.
 	if _selection_card != null and parts_dock() != null:
 		_bin.about_part(_builder.held_part)
-		# By the parts' swatch where it shows; in the left panel, whose tabs
-		# head the browser, by the part in hand's foot or the browser (studio2).
-		var anchor: Control = parts_dock().find_child("Swatch", true, false) as Control
-		for other: Control in [parts_dock().find_child("InHand", true, false) as Control, parts_dock()]:
+		# Else (a key, a menu row) by the parts' "All N colours" at the left
+		# panel's foot. It guessed by names: the browser's header swatch, which
+		# the frame hides, then "InHand", a row since gone, then the whole
+		# browser, and the picker was put under the browser's foot, out of the
+		# window (allcolours, 12-07).
+		var anchor: Control = from
+		for other: Control in [parts_dock().controls_by_name().get("parts_all_colours") as Control, parts_dock()]:
 			if anchor == null or not anchor.is_visible_in_tree():
 				anchor = other
 		_open_colours(anchor)

@@ -906,7 +906,7 @@ func _mount_browser() -> void:
 		browser.connect(&"colours_wanted", _colours_for_part)
 
 
-func _colours_for_part() -> void:
+func _colours_for_part(_from: Control = null) -> void:
 	if not _colours.is_open():
 		_chose("colour")
 

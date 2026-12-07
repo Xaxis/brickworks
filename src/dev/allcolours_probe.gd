@@ -1,0 +1,384 @@
+## Every way to the colours opens one picker a person can use (allcolours,
+## 12-07: "the 'all colors' and the resizable inner menu system is completely
+## broken ... user can't access that when they click on it").
+##
+##   godot --path . --resolution 1440x900 --script src/dev/allcolours_probe.gd -- --pictures=DIR
+##   PROBE_SIZE=1280x720 tools/probe.sh allcolours_probe --pictures=DIR
+##
+## The app's main scene in Full, and each way a person takes to every colour,
+## pressed where it is drawn as the mouse presses it (the pointer over it
+## first, then down and up): the parts' "All N colours" at the left panel's
+## foot with a part in hand (3001); the inspector's "All colours" with a part
+## selected; the colours' command with neither (Shift+C, Help's row, the held
+## right button's ring). Each must open the one picker (a headed BwPopover
+## holding the colours) hanging from what was pressed (from the parts' link
+## for the command): wholly inside the window, in the menu look (rounded, a
+## shadow), on top (a swatch in it hears the click), its search field and
+## its scrolling grid in it, the part's own colours first each with its set
+## count, the colour in use lit, and no fold that empties it. A swatch
+## clicked is taken (the colour for new parts, or the selection painted) and
+## the picker goes; opened again the same way, Escape, its × and a click
+## beside it each put it away. Dark, then light. --pictures=DIR (not --out,
+## the app's export).
+extends SceneTree
+
+var _failures: int = 0
+var _main: Node
+var _out: String = "user://allcolours"
+var _tag: String = ""
+var _popovers: int = 0
+
+
+func _initialize() -> void:
+	_run()
+
+
+func _check(what: String, ok: bool) -> void:
+	print("  %s  %s" % ["ok  " if ok else "FAIL", what])
+	if not ok:
+		_failures += 1
+
+
+func _run() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--pictures="):
+			_out = arg.trim_prefix("--pictures=")
+		elif arg.begins_with("--tag="):
+			_tag = arg.trim_prefix("--tag=")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out))
+	root.child_entered_tree.connect(func(node: Node) -> void:
+		if node is BwPopover:
+			_popovers += 1)
+	ShellPrefs.kept_by_a_check = true
+	Account.where = "user://probe_session.json"
+	Account._clear()
+	await process_frame
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	_main = load("res://src/main.tscn").instantiate()
+	root.add_child(_main)
+	for _n: int in 1800:
+		await process_frame
+		if bool(_main.get("_built")):
+			break
+	await _frames(30)
+	var playback: Variant = _main.get("_playback")
+	if playback != null:
+		(playback as BuildPlayback).stop()
+	await SignInHelper.put_away_first_screen(_main)
+	if _main.call("controls_layer") != &"full":
+		_main.call("use_controls", &"full")
+	var library: PartLibrary = _main.get("_library")
+	for _n: int in 900:
+		if library.search_ready():
+			break
+		await process_frame
+	var world: BrickWorld = _main.get("_world")
+	for _n: int in 600:
+		if world.brick_count() > 0:
+			break
+		await process_frame
+	await _settle()
+	var size: Vector2i = DisplayServer.window_get_size()
+	var tag: String = _tag if not _tag.is_empty() else "%dx%d" % [size.x, size.y]
+	print("allcolours: a %d x %d window" % [size.x, size.y])
+	var dock: PartsDock = _main.call("parts_dock")
+	_check("the parts browser holds no colours panel of its own that no one could open",
+		dock.find_child("Colours", true, false) == null and dock.find_child("AllColours", true, false) == null)
+	for dark: bool in [true, false]:
+		BwTheme.set_dark(self, dark)
+		await _settle()
+		print("\n%s" % ("dark" if dark else "light"))
+		await _paths(tag + ("_dark" if dark else "_light"))
+	BwTheme.set_dark(self, true)
+	_finish()
+
+
+func _paths(tag: String) -> void:
+	var builder: Builder = _main.get("_builder")
+	var world: BrickWorld = _main.get("_world")
+	var shell: Shell = _main.get("_shell")
+	var dock: PartsDock = _main.call("parts_dock")
+	var library: PartLibrary = _main.get("_library")
+	builder.clear_selection()
+	# 1. A part in hand (3001), its "All N colours" at the left panel's foot.
+	dock.search_for("3001")
+	for _n: int in 600:
+		if dock.answered_for == "3001" and not dock.searching():
+			break
+		await process_frame
+	dock.take_first()
+	await _settle()
+	var link: Button = dock.controls_by_name().get("parts_all_colours")
+	_check("\"%s\" is in sight at the left panel's foot, %s in hand" % [link.text if link != null else "",
+		builder.held_part], link != null and link.is_visible_in_tree() and _inside(link.get_global_rect()))
+	if link == null:
+		return
+	var part: String = PartsBin.said_name(library.parts.get(builder.held_part))
+	var open_link := func() -> void: await _click(link)
+	await open_link.call()
+	var to: int = 1 if builder.held_color != 1 else 14
+	await _judge("the parts' \"%s\"" % link.text, link, tag + "_1_parts_all", part, to, func() -> bool:
+		return builder.held_color == to, open_link)
+	builder.empty_hand()
+	# Selected as a person selects, with Select (a colour picked with Place on
+	# is the next part's, Main._swatch_paints).
+	shell.run("mode_select")
+	await _settle()
+	# 2. A part selected, the inspector's "All colours".
+	var chosen: BrickWorld.Brick = null
+	for brick: Variant in (world.get("_bricks") as Dictionary).values():
+		if brick is BrickWorld.Brick and str((brick as BrickWorld.Brick).part_id).begins_with("3004"):
+			chosen = brick
+			break
+	if chosen != null:
+		builder.select_brick(chosen.id, false)
+		await _settle()
+		var card: Control = _main.get("_selection_card")
+		var all: Button = card.call("controls_by_name").get("inspect_all_colours") if card != null else null
+		_check("the inspector's \"All colours\" is in sight with a part selected", all != null
+			and all.is_visible_in_tree() and _inside(all.get_global_rect()))
+		if all != null:
+			var was: int = chosen.color_code
+			var open_all := func() -> void: await _click(all)
+			await open_all.call()
+			var paint: int = 14 if was != 14 else 2
+			var selected: String = PartsBin.said_name(library.parts.get(chosen.part_id))
+			var painted := func() -> bool:
+				var now: BrickWorld.Brick = world.get_brick(chosen.id)
+				return now != null and now.color_code == paint
+			await _judge("the inspector's \"All colours\"", all, tag + "_2_inspector_all", selected, paint,
+				painted, open_all)
+			if world.get_brick(chosen.id) != null and world.get_brick(chosen.id).color_code != was:
+				builder.undo()
+			await _settle()
+		builder.clear_selection()
+		await _settle()
+	# 3. The colours' command, nothing in hand or selected: Shift+C, Help's
+	# row, the ring's All colours. It hangs from the parts' link.
+	var open_command := func() -> void:
+		shell.run("find_colour")
+		await _settle()
+	await open_command.call()
+	var then: int = 4 if builder.held_color != 4 else 1
+	await _judge("the colours' command (Shift+C, the ring's All colours)", link, tag + "_3_command", "", then,
+		func() -> bool: return builder.held_color == then, open_command)
+	builder.empty_hand()
+	await _settle()
+
+
+## The picker open after [param how], hanging from [param anchor]: where it
+## is, what it holds ([param part]'s own colours first, when one is named),
+## that a click on [param code]'s swatch is taken ([param taken]) and puts it
+## away; then opened again by [param again] and put away by Escape, its ×
+## and a click beside it.
+func _judge(how: String, anchor: Control, picture: String, part: String, code: int, taken: Callable,
+		again: Callable) -> void:
+	await _settle()
+	var popover: BwPopover = BwPopover.current()
+	_check("%s opens the colour picker" % how, popover != null)
+	await _shot(picture)
+	if popover == null:
+		return
+	var panel: Control = popover.get("_panel")
+	var at: Rect2 = popover.panel_rect()
+	var window: Rect2 = root.get_visible_rect()
+	var from: Rect2 = anchor.get_global_rect()
+	print("    the picker at %s in a %s window, from %s at %s" % [at, window.size, anchor.name, from])
+	_check("  wholly inside the window", _inside(at))
+	_check("  hanging from what was pressed (beside it, over its width)",
+		at.position.x <= from.end.x and at.end.x >= from.position.x
+		and (absf(at.end.y + BwPopover.GAP - from.position.y) < 1.5 or absf(at.position.y - BwPopover.GAP
+		- from.end.y) < 1.5 or at.intersects(from)))
+	var face: StyleBoxFlat = panel.get_theme_stylebox(&"panel") as StyleBoxFlat
+	_check("  in the menu look: rounded, one shadow (%s)" % [face],
+		face != null and face.corner_radius_top_left > 0 and face.shadow_size > 0)
+	var above: Array[String] = []
+	for layer: Node in root.find_children("*", "CanvasLayer", true, false):
+		var canvas := layer as CanvasLayer
+		if canvas == popover or not canvas.visible or canvas.layer < popover.layer:
+			continue
+		for child: Node in canvas.get_children():
+			var control := child as Control
+			if control != null and control.is_visible_in_tree() and control.mouse_filter != Control.MOUSE_FILTER_IGNORE \
+					and control.get_global_rect().intersects(at):
+				above.append("%s/%s (layer %d)" % [canvas.name, control.name, canvas.layer])
+	_check("  no layer over it (%s)" % ", ".join(above), above.is_empty())
+	var title: Label = panel.find_child("Title", true, false) as Label
+	var shut: Button = popover.close_button()
+	_check("  titled \"%s\" with a ×" % (title.text if title != null else ""), title != null
+		and title.is_visible_in_tree() and shut != null and shut.is_visible_in_tree()
+		and at.encloses(shut.get_global_rect()))
+	var field: LineEdit = null
+	for edit: Node in panel.find_children("*", "LineEdit", true, false):
+		if (edit as Control).is_visible_in_tree():
+			field = edit
+			break
+	_check("  its search field in it (%s)" % (field.placeholder_text if field != null else ""),
+		field != null and at.encloses(field.get_global_rect()))
+	var scroll: ScrollContainer = null
+	for one: Node in panel.find_children("*", "ScrollContainer", true, false):
+		if (one as Control).is_visible_in_tree():
+			scroll = one
+			break
+	_check("  its colours scroll inside it (%s tall)" % (scroll.size.y if scroll != null else 0.0),
+		scroll != null and at.encloses(scroll.get_global_rect()) and scroll.size.y >= 120.0
+		and scroll.get_v_scroll_bar().max_value > scroll.size.y)
+	var bin: PartsBin = _main.get("_bin")
+	_check("  no fold in it that empties it (the section's own head left out)",
+		not bin.colours.section_head.is_visible_in_tree())
+	if not part.is_empty():
+		var heading: Label = panel.find_child("PartColoursTitle", true, false) as Label
+		var flow: Control = panel.find_child("PartColours", true, false) as Control
+		var counts: Array[String] = []
+		if flow != null:
+			for cell: Node in flow.get_children():
+				for said: Node in cell.find_children("*", "Label", true, false):
+					if not (said as Label).text.is_empty():
+						counts.append((said as Label).text)
+		_check("  \"%s\" first, each colour with its count (%s)" % [heading.text if heading != null else "",
+			", ".join(counts.slice(0, 4))], heading != null and heading.text == tr("%s comes in") % part
+			and flow != null and flow.get_index() == heading.get_index() + 1 and heading.get_index() == 0
+			and not counts.is_empty() and counts[0].ends_with(" sets"))
+	var lit: int = bin.selected_color()
+	var marked: bool = false
+	for button: Node in panel.find_children("*", "BaseButton", true, false):
+		if button is PartsBin.Swatch and (button as PartsBin.Swatch).color.code == lit \
+				and (button as BaseButton).button_pressed:
+			marked = true
+	_check("  the colour in use (%d) lit" % lit, marked)
+	var swatch: Control = _swatch(panel, code)
+	_check("  colour %d's swatch is in it" % code, swatch != null)
+	if swatch == null:
+		popover.close()
+		await _settle()
+		return
+	if scroll != null:
+		scroll.ensure_control_visible(swatch)
+		await _frames(4)
+	_check("  colour %d's swatch is in sight in it" % code, at.encloses(swatch.get_global_rect())
+		and _inside(swatch.get_global_rect()))
+	var heard: int = await _click(swatch)
+	await _settle()
+	_check("  colour %d's swatch hears the click (nothing over it)" % code, heard == 2)
+	_check("  a click on colour %d takes it" % code, taken.call())
+	_check("  and puts the picker away", BwPopover.current() == null)
+	BwPopover.close_any()
+	await _settle()
+	# Put away by Escape, its ×, and a click beside it.
+	for way: String in ["Escape", "its ×", "a click beside it"]:
+		await again.call()
+		await _settle()
+		var open: BwPopover = BwPopover.current()
+		if open == null:
+			_check("  opened again for %s" % way, false)
+			continue
+		match way:
+			"Escape":
+				for down: bool in [true, false]:
+					var key := InputEventKey.new()
+					key.keycode = KEY_ESCAPE
+					key.physical_keycode = KEY_ESCAPE
+					key.pressed = down
+					root.push_input(key)
+					await process_frame
+			"its ×":
+				await _click(open.close_button())
+			_:
+				var room: Rect2 = open.panel_rect()
+				var beside := Vector2(window.size.x * 0.6, window.size.y * 0.3)
+				if room.has_point(beside):
+					beside = Vector2(window.size.x * 0.9, window.size.y * 0.5)
+				await _click_at(beside)
+		await _settle()
+		_check("  %s puts it away" % way, BwPopover.current() == null)
+		BwPopover.close_any()
+		await _settle()
+
+
+func _swatch(panel: Control, code: int) -> Control:
+	for button: Node in panel.find_children("*", "BaseButton", true, false):
+		if button is PartsBin.Swatch and (button as PartsBin.Swatch).color.code == code \
+				and (button as Control).is_visible_in_tree():
+			return button
+	return null
+
+
+func _inside(at: Rect2) -> bool:
+	return root.get_visible_rect().grow(0.5).encloses(at) and at.size.x > 0.0 and at.size.y > 0.0
+
+
+## A click on [param control]'s middle, as the mouse gives it: the pointer
+## moved over it first (a button counts a press only while hovered), then
+## down and up. How many of the two it heard: 0 when something else took them.
+func _click(control: Control) -> int:
+	var heard: Array[int] = [0]
+	var hear := func(event: InputEvent) -> void:
+		if event is InputEventMouseButton:
+			heard[0] += 1
+	control.gui_input.connect(hear)
+	await _click_at(control.get_global_rect().get_center())
+	if is_instance_valid(control) and control.gui_input.is_connected(hear):
+		control.gui_input.disconnect(hear)
+	if heard[0] < 2:
+		print("    %s heard %d of the click's 2 (the pointer over %s)" % [control.name, heard[0], _hovered])
+	return heard[0]
+
+
+## What the pointer was over as the last click went down.
+var _hovered: String = ""
+
+
+func _click_at(at: Vector2) -> void:
+	# The window's own pointer moved there too: under Xvfb it is outside the
+	# window, the window takes no hover from a pushed motion alone, and a
+	# button counts a press only while hovered (BaseButton), so every button
+	# heard its click and did nothing.
+	Input.warp_mouse(at)
+	await _frames(3)
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	root.push_input(move)
+	await _frames(2)
+	var over: Control = root.gui_get_hovered_control()
+	_hovered = str(over.name) if over != null else "nothing"
+	for down: bool in [true, false]:
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = down
+		press.position = at
+		press.global_position = at
+		press.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		root.push_input(press)
+		await process_frame
+
+
+func _settle() -> void:
+	await _frames(20)
+	await create_timer(0.3).timeout
+	await _frames(10)
+
+
+func _frames(count: int) -> void:
+	for _n: int in count:
+		await process_frame
+
+
+func _shot(name: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	await _frames(10)
+	await RenderingServer.frame_post_draw
+	var image: Image = root.get_texture().get_image()
+	var path: String = ProjectSettings.globalize_path(_out.path_join(name + ".png"))
+	if image != null and image.save_png(path) == OK:
+		print("    picture: %s" % path)
+
+
+func _finish() -> void:
+	print("")
+	if _failures == 0:
+		print("allcolours probe: every way to the colours opens one picker, in sight, on top, that takes a colour and goes")
+	else:
+		print("allcolours probe: %d FAILED" % _failures)
+	quit(1 if _failures > 0 else 0)
