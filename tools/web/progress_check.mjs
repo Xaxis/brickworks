@@ -676,10 +676,17 @@ try {
       await page.mouse.click(view.x, view.y);
       await page.waitForTimeout(3000);
       await h.quiet(2000, 60000);
-      // Its first item, Same colour, by Down: a menu searches on from the
-      // item it is on, so "Same" typed ran on past it, to Everything
-      // connected.
-      await fromMenu(page, "tool_select", [["", 1]]);
+      // Same colour found by its words in Find a command (Ctrl+/), lit
+      // first, and run by Return: the old toolbar's Select by is gone under
+      // the studio's frame, its rows in Edit > Select by and the part's
+      // own menu.
+      await page.mouse.move(view.x, view.y);
+      await page.keyboard.press("Control+Slash");
+      await page.waitForTimeout(800);
+      await page.keyboard.type("same colour", { delay: 60 });
+      const lit = async () => ((await page.evaluate(() => window.brickworksState || {})).palette || {}).lit;
+      for (let n = 0; n < 40 && (await lit()) !== "select_colour"; n++) await page.waitForTimeout(250);
+      if ((await lit()) !== "select_colour") throw new Error(`Find a command lit ${await lit()}, not Same colour`);
       await measure(page, "select_colour", () => page.keyboard.press("Enter"),
       async (s) => idle(s), async () => false, 300, true);
       await page.keyboard.press("Escape");

@@ -101,7 +101,9 @@ async function storedAutosaveTitle() {
         const c = e.target.result;
         if (!c) { resolve(""); return; }
         if (String(c.key).endsWith("/autosave.ldr") && c.value && c.value.contents) {
-          resolve(new TextDecoder().decode(c.value.contents).split("\n")[0]);
+          // Its line end as the file has it: the example car is CRLF, and
+          // a rename keeps a file's line ends (ModelStore._retitled).
+          resolve(new TextDecoder().decode(c.value.contents).split(/\r?\n/)[0]);
           return;
         }
         c.continue();
@@ -155,11 +157,13 @@ for (let n = 0; n < 60 && !settled; n++) {
 check("...and the page sees it land, with nothing left on its way", settled);
 // And the autosave, which is what a reload opens.
 let named = false;
+let headed = "";
 for (let n = 0; n < 240 && !named; n++) {
-  named = (await storedAutosaveTitle()) === `0 ${NAME}`;
+  headed = await storedAutosaveTitle();
+  named = headed === `0 ${NAME}`;
   if (!named) await page.waitForTimeout(500);
 }
-check("...and so does the autosave, under its name", named);
+check(`...and so does the autosave, under its name: ${JSON.stringify(headed)}`, named);
 await page.screenshot({ path: `${out}/1_saved.png` });
 
 await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
