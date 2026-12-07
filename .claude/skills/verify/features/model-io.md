@@ -895,7 +895,7 @@ Whether what you built is still there tomorrow, and still means the same thing.
 - `every change to the model through its document's edit` (docedit, documents
   step 3): the window's world knows its document (`BrickWorld.document`, set
   by `ModelDocument._init`), and its parts change only inside
-  `ModelDocument.edit(actor, label, work, planned)` (`BrickWorld.editing`;
+  `ModelDocument.edit(actor, label, work)` (`BrickWorld.editing`;
   `ModelDocument.edit_world(world, ...)` for code holding only a world, which
   just runs the work on a world that is no document's: a stage, a copy). The
   Builder's verbs each run in one (`Builder.edit`; nested ones cost one check,
@@ -906,23 +906,27 @@ Whether what you built is still there tomorrow, and still means the same thing.
   one edit each (the keys, the timeline, the menu, MCP edit_steps), and a
   step changed through `AuthorSteps._put` with no edit open trips the wire;
   `BrickWorld.steps_revision` moves the document's revision with the parts'.
-  Code that plans before a wait and changes the model after it carries a
-  `ModelDocument.Ticket` (id, world generation, the model's name, where it was
-  taken), taken where the change is asked for, before its first wait
-  (docedit2): a design (use_tool, choose_sketch, the run's `_run_ticket` from
-  its start and its own art clear), Find and Replace's press, replace_parts
-  and the rare and own swaps from the call's start, a session's grab, a fall,
-  Brickify, the surface finish, Brickify-from-picture (Simple), the paced
-  replace, open_model into, palette place, print swaps and stickers,
-  add_minifig, lay_flex, mosaic and Brick Art, Build together. Once the
-  document holds another model (an open, New, Clear), an edit handed that
-  ticket is refused: its work never runs, `edit` returns null, nothing lands
-  in either model, and the person is told once a plan over the model
-  (`ModelDocument.refused` -> `ModelBar.say_over`: "The design was for
-  “Castle”, which is no longer open; nothing was changed."). Writers landing
-  over frames ask `ModelDocument.lands(ticket, label)` before each piece and
-  stop at the first no; a session's call says why in its answer. Refusals are
-  counted (`refused_stale`), never a trip. The tripwire: a mutator (add,
+  Every edit is made by the intent acting (docedit3, `Builder.intent`, a
+  `Builder.Intent` {actor, ticket}): a person's press, a session's call
+  (begun in `CommandSocket._by` as it takes the app), a design run (`_run`),
+  Brickify, a swap, a fetch. Its `ModelDocument.Ticket` (id, world
+  generation, the model's name, where it began) is taken as it begins
+  (`Builder.carry`, before its first wait), and `edit` reads it there: an
+  intent whose model another has since opened over, New-ed, Cleared or
+  restored is refused, while an edit of its own moves its ticket on
+  (`Ticket.follow`), so its own open, clear or room (Brickify over the
+  untouched car, `Main._make_room`) never stales it. Code that waits carries
+  the intent and enters it again after the wait (`Builder.by` with its actor
+  and naming, `Builder.on` for its model alone, `by_wait`/`on_wait`), and an
+  intent entered again whose model has gone refuses at once: its act never
+  runs, null is returned, nothing lands in either model, and the person is
+  told once an intent over the model (`ModelDocument.refused` ->
+  `ModelBar.say_over`: "The design was for “Castle”, which is no longer
+  open; nothing was changed."). A refused session's call answers with the
+  refusal (`CommandSocket._by`). Refusals are counted (`refused_stale`),
+  never a trip. `tests/test_after_await.py` fails on a model write after a
+  wait outside an intent's entry (its REVIEWED list says why each left at
+  the root is safe). The tripwire: a mutator (add,
   remove, move, paint, turn, clear, a move out of hand, a step) with no edit
   open says `EDIT TRIPWIRE: ...` with its call site, the code that handed its
   work to `Builder.by`, `by_wait` or `laid_as` (push_error in a debug build;
@@ -934,12 +938,16 @@ Whether what you built is still there tomorrow, and still means the same thing.
   over MCP after the call they moved in (`said_since`, CommandSocket). The
   open lays a slice of parts per edit (`ModelStore._lay_some`).
   `src/dev/docedit_probe.gd` (door; outside: 6 planted mutators; stale: a
-  refused plan, told once, counted; await: refused through a real open;
+  refused intent, told once, counted, and its own clear leaving it holding;
+  await: refused through a real open;
   passing: Builder.by/by_wait/laid_as name the probe; steps),
   `src/dev/docedit_bytes_probe.gd` (place, move, paint, delete, undo, paste, a
   session's edit_model, a design's edit: each save's SHA-256, compared with the
   tree before it), `src/dev/editrev_probe.gd` EDITREV_CASES=await (a writer
-  started on A, B opened while it waits: B exactly as opened).
+  started on A, B opened while it waits: B exactly as opened),
+  `src/dev/editrev2_probe.gd` EDITREV2_CASES=steps,undo,move,submit (MCP
+  edit_steps, undo, move_part and submit_design with B opened as each waits),
+  `simplestart3` (MCP brickify over the untouched car lays its parts).
 - `Save writes only into its own file` (viewfix, 2026-11-24, viewreview F1):
   Save writes unasked only into the saved model the working model is: the one
   it was opened from or last saved to (`ModelStore._known_path`,
