@@ -218,7 +218,7 @@ func _open(name: String) -> void:
 	_main.call("clear_model")
 	await _frames(4)
 	_dismiss()
-	_store.open(_path(name))
+	_store.open(MODELS + name + ".ldr")
 	await _settled()
 	await _frames(10)
 	print("  opened %s (%d parts, %s)" % [name, _ids().size(), _colours()])
@@ -230,10 +230,24 @@ func _open(name: String) -> void:
 ## [param start] (a session's call) begun on A, B opened [param wait] frames
 ## in (ModelStore.open, as File > Open opens it); then B against B as freshly
 ## opened, and both files against their bytes before.
-func _attack(writer: String, a: String, b: String, start: Callable, wait: int) -> void:
-	print("\n-- %s (B opened %d frames in)" % [writer, wait])
-	await _open(b)
-	await _frames(20)
+func _attack(writer: String, a: String, b: String, start: Callable, wait: int, gate: bool = false,
+		change: String = "open") -> void:
+	print("\n-- %s (B %s %d frames in%s)" % [writer, change, wait,
+		", after the call began on A (CommandSocket._at_work)" if gate else ""])
+	if change == "open":
+		await _open(b)
+		await _frames(20)
+	elif change == "restore":
+		# What a restore of the autosave the case left brings back.
+		_main.call("clear_model")
+		await _frames(4)
+		_dismiss()
+		_store.restore()
+		await _settled()
+		await _frames(20)
+	else:
+		_main.call("clear_model")
+		await _frames(20)
 	var b_sig: String = _sig()
 	var b_ids: int = _ids().size()
 	var b_title: String = str(_store.title)
@@ -246,9 +260,26 @@ func _attack(writer: String, a: String, b: String, start: Callable, wait: int) -
 		var said: Variant = await start.call()
 		done.append(said)
 	go.call()
+	var gated: int = -1
+	if gate:
+		# The call's own stretch in CommandSocket._run: _at_work goes up in
+		# the same stretch as _by begins its intent on the model open then (A).
+		for n: int in 600:
+			if int(_socket.get("_at_work")) > 0 or not done.is_empty():
+				gated = n
+				break
+			await process_frame
+		print("  the call at work on A after %d frames (parts %d, %s)" % [gated, _ids().size(), _store.title])
 	await _frames(wait)
 	var finished_first: bool = not done.is_empty()
-	var opened: int = _store.open(_path(b))
+	var opened: int = _store.open(MODELS + b + ".ldr") if change == "open" else 0
+	if change == "clear":
+		_main.call("clear_model")
+	elif change == "new":
+		await _bar._start_new()
+	elif change == "restore":
+		_dismiss()
+		opened = _store.restore()
 	for _n: int in 3000:
 		if not done.is_empty():
 			break
@@ -269,6 +300,23 @@ func _attack(writer: String, a: String, b: String, start: Callable, wait: int) -
 		print("  (the call ended before B was opened: no wait to attack at this frame)")
 		return
 	_check("%s/%d: B is B as opened, nothing of A's call in it" % [writer, wait], intact)
+	if OS.get_environment("EDITREV3_SAVE") == "1" and change == "open":
+		# The person's next Save: which file it writes, and its bytes.
+		var answer: Array = []
+		_saved_into(answer)
+		for _n: int in 3000:
+			if not answer.is_empty():
+				break
+			await process_frame
+		await _frames(4)
+		var text: String = FileAccess.get_file_as_string(MODELS + b + ".ldr")
+		print("SAVED %s/%d saved=%s into=%s A_same=%s B_same=%s B_lines_colour14=%d B_lines_colour2=%d status=%s" % [
+			writer, wait, str(answer), str(_store.get("_known_path")).get_file(), a_file == _file_sha(a),
+			b_file == _file_sha(b), text.count("\n1 14 "), text.count("\n1 2 "),
+			(_bar.get("_status") as Label).text.left(100)])
+		var dialog: Variant = _bar.get("_taken_dialog")
+		if dialog is Window and (dialog as Window).visible:
+			(dialog as Window).hide()
 
 
 ## The same call on A alone: how many frames it takes, and what it changes.
@@ -316,6 +364,61 @@ func _case_tools() -> void:
 		await _attack("mcp_edit_model_recolour_copy", "editrev3_a", "editrev3_a2", recolour, wait)
 	for wait: int in [0, 1, 3]:
 		await _attack("mcp_place_technique", "editrev3_a", "editrev3_b", worked, wait)
+
+
+## The same writers, B opened (or the model cleared) only once the call is at
+## work on A: its intent begun there (CommandSocket._run: _at_work and _by in
+## one stretch). submit_design, which carries its intent (use_tool), is the
+## control that the gate is past the intent's start.
+func _case_tools2() -> void:
+	var add_far: Callable = func() -> String:
+		return await _say("edit_model", {"add": [
+			{"part": "3001", "color": 14, "x": -40, "y": 0, "z": -40},
+			{"part": "3001", "color": 14, "x": -40, "y": 3, "z": -40},
+			{"part": "3001", "color": 14, "x": -36, "y": 0, "z": -40}]})
+	var recolour: Callable = func() -> String:
+		return await _say("edit_model", {"recolor": [{"bricks": _ids().slice(0, 10), "color": 2}]})
+	var worked: Callable = func() -> String:
+		return await _say("place_technique", {"id": "posed minifigure", "x": -30, "z": -30})
+	var submit: Callable = func() -> String:
+		FramePace.slice_us_for_probe = 1
+		var wall: Array = []
+		for course: int in 3:
+			for n: int in 4:
+				wall.append({"part": "3010", "color": 0, "x": 4 * n + (2 if course % 2 else 0) - 60,
+					"y": 3 * course, "z": -60, "rot": 0})
+		var said: String = await _say("submit_design", {"name": "A wall", "description": "a black wall",
+			"bricks": wall})
+		FramePace.slice_us_for_probe = 0
+		return said
+	for wait: int in [0, 2]:
+		await _attack("gated_submit_design", "editrev3_a", "editrev3_b", submit, wait, true)
+	for wait: int in [0, 2]:
+		await _attack("gated_edit_model_add_far", "editrev3_a", "editrev3_b", add_far, wait, true)
+	for wait: int in [0, 2]:
+		await _attack("gated_edit_model_recolour_copy", "editrev3_a", "editrev3_a2", recolour, wait, true)
+	for wait: int in [0, 2, 6]:
+		await _attack("gated_place_technique", "editrev3_a", "editrev3_b", worked, wait, true)
+	await _attack("gated_edit_model_add_far_clear", "editrev3_a", "editrev3_b", add_far, 1, true, "clear")
+	await _attack("gated_place_technique_clear", "editrev3_a", "editrev3_b", worked, 2, true, "clear")
+
+
+## The landing saved (EDITREV3_SAVE=1 is set by the case): B opened as File >
+## Open opens it, the call landing there, then the person's Save; and New
+## made while the call waits.
+func _case_tools3() -> void:
+	OS.set_environment("EDITREV3_SAVE", "1")
+	var add_far: Callable = func() -> String:
+		return await _say("edit_model", {"add": [
+			{"part": "3001", "color": 14, "x": -40, "y": 0, "z": -40},
+			{"part": "3001", "color": 14, "x": -40, "y": 3, "z": -40},
+			{"part": "3001", "color": 14, "x": -36, "y": 0, "z": -40}]})
+	var recolour: Callable = func() -> String:
+		return await _say("edit_model", {"recolor": [{"bricks": _ids().slice(0, 10), "color": 2}]})
+	await _attack("saved_edit_model_add_far", "editrev3_a", "editrev3_b", add_far, 1, true)
+	await _attack("saved_edit_model_recolour_copy", "editrev3_a", "editrev3_a2", recolour, 1, true)
+	OS.set_environment("EDITREV3_SAVE", "0")
+	await _attack("gated_edit_model_add_far_new", "editrev3_a", "editrev3_b", add_far, 1, true, "new")
 
 
 # -- bytes2 ---------------------------------------------------------------------------
@@ -406,3 +509,41 @@ func _case_bytes2() -> void:
 		_main.call("use_controls", &"full")
 		await _frames(6)
 		return "tray put %d of 3" % laid)
+
+
+## A restore of the autosave (ModelStore.restore, as a start brings the work
+## back) made while a writer waits: the autosave left by B with one brick
+## painted yellow, then A opened with autosaving off so it stays B's.
+func _case_restore() -> void:
+	_store.keeps = true
+	await _open("editrev3_b")
+	var ids: Array = _ids()
+	_builder.paint_brick(int(ids[0]), 14)
+	var landed: bool = false
+	for _n: int in 1200:
+		await process_frame
+		if FileAccess.file_exists(ModelStore.autosave()) \
+				and FileAccess.get_file_as_string(ModelStore.autosave()).contains("\n1 14 "):
+			landed = true
+			break
+	await _settled()
+	_store.keeps = false
+	print("  B's autosave with a yellow brick landed: %s" % landed)
+	var add_far: Callable = func() -> String:
+		return await _say("edit_model", {"add": [
+			{"part": "3001", "color": 14, "x": -40, "y": 0, "z": -40},
+			{"part": "3001", "color": 14, "x": -40, "y": 3, "z": -40},
+			{"part": "3001", "color": 14, "x": -36, "y": 0, "z": -40}]})
+	var submit: Callable = func() -> String:
+		FramePace.slice_us_for_probe = 1
+		var wall: Array = []
+		for course: int in 3:
+			for n: int in 4:
+				wall.append({"part": "3010", "color": 0, "x": 4 * n + (2 if course % 2 else 0) - 60,
+					"y": 3 * course, "z": -60, "rot": 0})
+		var said: String = await _say("submit_design", {"name": "A wall", "description": "a black wall",
+			"bricks": wall})
+		FramePace.slice_us_for_probe = 0
+		return said
+	await _attack("restore_submit_design", "editrev3_a", "editrev3_b", submit, 1, true, "restore")
+	await _attack("restore_edit_model_add_far", "editrev3_a", "editrev3_b", add_far, 1, true, "restore")
