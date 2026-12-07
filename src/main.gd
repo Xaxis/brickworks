@@ -194,6 +194,11 @@ var offer_for_probe: bool = false
 ## a probe about it puts it up for itself, as one about the sign-in screen
 ## does; made when it is first due.
 var start_for_probe: bool = false
+## The first visit's welcome while it is up (FirstWelcome, a RefCounted
+## holding its dialog), so a second start never puts up a second.
+var _welcome_shown: RefCounted = null
+## /app?tour began Build your first model already (_maybe_start).
+var _tour_begun: bool = false
 var _studio_start: Control
 ## Whether this start has decided on it: shown once a tab, never by itself again.
 var _start_decided: bool = false
@@ -1653,16 +1658,12 @@ func _frame_after_simple(aim_in_simple: String) -> void:
 ## plate, as Start in Simple does on a phone. At 1280 a newcomer who picked
 ## Simple in the header got the car on its wide grey plate, a click on the
 ## plate put nothing down (off Simple's world), and Simple has no New
-## (appwalk2, 2026-11-28, before2/1280/1_08_walls_put.png). Build your
-## first model's offer goes with it: its seven steps name Full's controls.
-## A model of the person's, or the car once anybody has touched it, stays,
-## and nothing is asked: a plain switch of controls never offers to throw
-## anything away.
+## (appwalk2, 2026-11-28, before2/1280/1_08_walls_put.png). A model of the
+## person's, or the car once anybody has touched it, stays, and nothing is
+## asked: a plain switch of controls never offers to throw anything away.
 func _simple_over_example() -> void:
 	if not car_untouched():
 		return
-	if _shell.first_build != null and str(_shell.first_build.call("step_name")) == "offer":
-		_shell.first_build.call("_withdraw")
 	_bar.ask_for_new()
 
 
@@ -1901,6 +1902,9 @@ func _page_controls() -> Dictionary:
 	# The studio's first screen (StudioStart): its choices while it is up.
 	if _studio_start != null:
 		named.merge(_studio_start.call("controls_by_name"))
+	# A first visit's welcome: its doors while it is up.
+	if _welcome_shown != null:
+		named.merge(_welcome_shown.call("controls_by_name"))
 	if _bin != null:
 		named.merge(_bin.controls_by_name())
 	# The parts' search a person sees, over the bin's names where the studio's
@@ -2597,6 +2601,9 @@ func _ready() -> void:
 	_docs.name = "Documents"
 	add_child(_docs)
 	_docs.hold(_world, _builder)
+	# A tab shown: the window follows its document (documents step 4).
+	_docs.leaving.connect(_leave_document)
+	_docs.active_changed.connect(_show_document)
 	if not OS.has_feature("web"):
 		get_window().title = "Brickworks %s" % BuildInfo.version()
 	# The last log lines, for Help, Send feedback… to offer (RecentLog).
@@ -6256,7 +6263,7 @@ func _maybe_open_library() -> void:
 		_set_address("")
 		_bar.say("could not open %s: %s" % [title, got["error"]])
 		return
-	if not await _bar.ask_to_replace("“%s”" % title):
+	if not await _bar.ask_to_replace("“%s”" % title, by):
 		_set_address("")
 		return
 	if _assistant_made != null:
@@ -7756,6 +7763,172 @@ func _called_now(from: String, to: String) -> void:
 	_bar.model_named.emit(to)
 
 
+## How many documents this window has made beside its first: what numbers each
+## new one's world apart from every other's (BrickWorld.number_from).
+var _documents_made: int = 0
+## How long the last switch of tabs held its frame, ms (_show_document): read
+## by docs_probe against its bar.
+var last_switch_ms: float = 0.0
+## What the last switch moved (DocRebind.move's counts).
+var last_switch_moved: Dictionary = {}
+
+
+## A new document of its own, shown in a new tab to the right of the one shown
+## (documents step 4: DocumentManager.tabs_on). Its tab.
+func open_document() -> DocView:
+	var view: DocView = _docs.add(_make_document())
+	_docs.show_view(view)
+	_show_tabs()
+	return view
+
+
+## What an open or New goes into with document tabs on (ModelBar.new_document):
+## a new document, shown, for a model to go into beside the one shown; null to
+## go into the one shown in place, when it is nobody's work yet
+## (DocumentManager.untouched): an untouched Untitled tab is replaced.
+func _document_for_open() -> ModelDocument:
+	if DocumentManager.untouched(_docs.active().doc):
+		return null
+	return open_document().doc
+
+
+## A document of its own: its world and builder under Documents, hidden until
+## shown, and its store, made and set as the window's first were (_ready,
+## _build_ui), its work written to its own journal (ModelStore.journal).
+func _make_document() -> ModelDocument:
+	_documents_made += 1
+	var world := BrickWorld.new()
+	world.name = "BrickWorld%d" % _documents_made
+	world.library = _library
+	world.rebuilds_in_slices = _world.rebuilds_in_slices
+	world.rebuild_slice_us = _world.rebuild_slice_us
+	world.edges_shown = _world.edges_shown
+	world.studs_shown = _world.studs_shown
+	world.number_from(_documents_made * BrickWorld.NUMBERED_APART)
+	world.visible = false
+	_docs.add_child(world)
+	var builder := Builder.new()
+	builder.name = "Builder%d" % _documents_made
+	builder.visible = false
+	_docs.add_child(builder)
+	builder.process_mode = Node.PROCESS_MODE_DISABLED
+	builder.world = world
+	builder.library = _library
+	var store := ModelStore.new()
+	store.keeps = _store.keeps
+	store.world = world
+	store.library = _library
+	store.builder = builder
+	store.motion_rebase = _store.motion_rebase
+	store.journal = ModelStore.journals() + store.doc_id + ".ldr"
+	DirAccess.make_dir_recursive_absolute(ModelStore.journals())
+	var doc := ModelDocument.new(world, builder, store)
+	# Its builder's hooks as the window set the first one's (the steps bar's,
+	# the assemblies', the floor's), each made on this document's own parts
+	# where it was on the first's.
+	DocRebind.copy_hooks(_builder, builder, DocRebind.pairs(_docs.active().doc, doc))
+	builder.forgot_hook = store.forgot
+	builder.motions_hook = store._follow_motions
+	builder.scenery = store.scenery
+	doc.refused.connect(_bar.say_over)
+	return doc
+
+
+## Whether the window was in Simple as it left a document (_leave_document):
+## Simple comes back over the one shown (_show_document).
+var _simple_across: bool = false
+## When the window began leaving a document, usec: the switch's time counts it.
+var _leaving_at: int = 0
+
+
+## [param was], still the model shown, about to be left
+## (DocumentManager.leaving): what the window holds of it put away while it
+## is. Simple left (it puts the studio's selection and placing back into the
+## model it set them aside from: SimpleLayer reads the shown one), words being
+## typed kept as its name (ModelBar.end_typing), a part in hand put back where
+## it stood, an assembly being edited left, and its view kept with its tab.
+func _leave_document(was: DocView) -> void:
+	_leaving_at = Time.get_ticks_usec()
+	_simple_across = _layer == &"simple"
+	if _simple_across:
+		use_controls(&"full")
+	if _bar != null:
+		_bar.end_typing()
+	was.camera = _camera.state()
+	if was.doc.builder.holds_lifted_part():
+		was.doc.builder.put_hand_back()
+	if _shell != null and _shell.assemblies != null:
+		_shell.assemblies.enter("")
+
+
+## The window moved to [param view]'s document from [param was]'s
+## (DocumentManager.active_changed, after _leave_document): the one left
+## hidden as it stands; Main's model fields, every panel's and the connections
+## to the model moved to the one shown (DocRebind.move); its view put back, or
+## framed the first time; what the panels show of the model said again; and
+## Simple back if the window was in it.
+func _show_document(view: DocView, was: DocView) -> void:
+	var began: int = _leaving_at if was != null and _leaving_at > 0 else Time.get_ticks_usec()
+	_leaving_at = 0
+	if was != null:
+		was.doc.world.visible = false
+		was.doc.builder.visible = false
+		was.doc.builder.process_mode = Node.PROCESS_MODE_DISABLED
+		var moving: int = Time.get_ticks_usec()
+		last_switch_moved = DocRebind.move(get_tree().root, was.doc, view.doc, _docs.docs)
+		last_switch_moved["ms"] = snappedf((Time.get_ticks_usec() - moving) / 1000.0, 0.1)
+		# The part in the person's hand goes with them.
+		view.doc.builder.held_part = was.doc.builder.held_part
+		view.doc.builder.held_color = was.doc.builder.held_color
+		view.doc.builder.held_rotation = was.doc.builder.held_rotation
+	view.doc.world.visible = true
+	view.doc.builder.visible = true
+	view.doc.builder.process_mode = Node.PROCESS_MODE_INHERIT
+	if view.camera.is_empty():
+		_camera.frame(_built_bounds())
+	else:
+		_camera.put_state(view.camera)
+	# What the panels show of the model: drawn again, its selection, its name.
+	view.doc.world.rebuilt.emit(view.doc.world.brick_count(), _drawn[0], _drawn[1])
+	view.doc.builder.selection_changed.emit(view.doc.builder.selection.size())
+	if _bar != null and _store != null:
+		_bar._name.text = _store.title
+		_bar.model_named.emit(_store.title)
+		_bar.show_unsaved()
+	if _simple_across:
+		_simple_across = false
+		use_controls(&"simple")
+	last_switch_ms = (Time.get_ticks_usec() - began) / 1000.0
+	_show_tabs()
+
+
+## An actor that held a document while it worked (a design run, a Build
+## together session: DocRebind.holding) and has let go of one the window no
+## longer shows: it follows the window's model again (DocRebind.rejoin), so
+## its next run or session begins on the one shown.
+func _follow_released() -> void:
+	for actor: Node in [_assistant_made, _together_made]:
+		if actor == null or not is_instance_valid(actor) or DocRebind.holding(actor) != null:
+			continue
+		var held: BrickWorld = actor.get("world") as BrickWorld
+		if held == null or held == _world:
+			continue
+		var was: ModelDocument = _docs.doc_of_world(held)
+		if was != null:
+			DocRebind.rejoin(actor, was, _docs.active().doc, _docs.docs)
+
+
+## The tab strip as the window's documents stand: each tab's title, the one
+## shown marked (DocTabs.show_tabs). Only with document tabs on.
+func _show_tabs() -> void:
+	if _bar == null or _bar.tabs == null or not DocumentManager.tabs_on():
+		return
+	var titles: PackedStringArray = PackedStringArray()
+	for each: DocView in _docs.views:
+		titles.append(each.doc.store.title if each.doc.store != null else ModelStore.UNTITLED)
+	_bar.tabs.show_tabs(titles, _docs.views.find(_docs.active()))
+
+
 func _build_ui() -> void:
 	# Before anything reads it: /app?assistant=on.
 	_assistant_from_address()
@@ -7917,6 +8090,15 @@ func _build_ui() -> void:
 	# A change planned in a model no longer open, refused (ModelDocument
 	# .admits): said over the model, over whatever else is said this frame.
 	_docs.active().doc.refused.connect(_bar.say_over)
+	# Document tabs (DocumentManager.tabs_on, off by default): an open or New
+	# over a model of somebody's goes to a tab of its own, and the strip's
+	# tabs switch between them.
+	if DocumentManager.tabs_on():
+		_bar.new_document = _document_for_open
+		_bar.tabs.tab_picked.connect(func(n: int) -> void:
+			if n >= 0 and n < _docs.views.size():
+				_docs.show_view(_docs.views[n]))
+		_bar.model_named.connect(func(_named: String) -> void: _show_tabs())
 	# The header's Simple | Full (AppHeader.controls_switch).
 	_bar.controls_picked.connect(func(layer: StringName) -> void: use_controls(layer))
 	# The assistant remembers which bricks were its own by id, and
@@ -9684,6 +9866,8 @@ func _warm_first_pick() -> void:
 	_looks_warm.cuts_now = func() -> Array: return _budget.cuts.duplicate() if _budget != null else []
 	_looks_warm.marks_warm = func(builder: Builder, at: Vector3) -> void:
 		Later.script(&"JointMarks").warm(builder, at)
+	if _shell != null and _shell.first_build != null:
+		_looks_warm.guide_warm = _shell.first_build.warm
 	add_child(_looks_warm)
 	_looks_warm.run()
 	# And what Select all and Select by run, compiled on a worker: compiled by
@@ -12587,6 +12771,15 @@ func _on_part_fetched(part_id: String) -> void:
 	_store.as_opened(func() -> void:
 		if _store.place_awaited(part_id) > 0:
 			_on_landed())
+	# And in the window's other documents (documents step 4), each on its own
+	# model: a part one of them waits for comes once, shown or not.
+	if _docs.docs.size() > 1:
+		for doc: ModelDocument in _docs.docs:
+			if doc.store == null or doc.store == _store or doc.store.awaited.is_empty():
+				continue
+			var waiting: ModelStore = doc.store
+			Builder.on(Builder.Intent.new("", doc.ticket()), func() -> void:
+				waiting.as_opened(func() -> void: waiting.place_awaited(part_id)))
 	if _builder.held_part == part_id:
 		_refresh_preview()
 		if _in_hand(part_id):
@@ -13685,6 +13878,13 @@ func _process_main(_delta: float) -> void:
 	if _store != null:
 		_store.tick()
 		_watch_other_tabs()
+	# The window's other documents keep their work too, shown or not: one an
+	# actor builds in while another is shown is written to its own journal.
+	if _docs.docs.size() > 1:
+		for doc: ModelDocument in _docs.docs:
+			if doc.store != null and doc.store != _store:
+				doc.store.tick()
+		_follow_released()
 	var weighing: int = Time.get_ticks_usec()
 	_weigh()
 	_weighed_us = Time.get_ticks_usec() - weighing
@@ -14206,7 +14406,9 @@ func search_parts() -> void:
 		_phone.call("open_parts")
 	if _bin:
 		# The column opened first, if it was folded away: the search box is in it.
-		_bin_dock.set_open(true)
+		# A phone's parts are its Parts sheet, its drawer the model tree's.
+		if _phone == null:
+			_bin_dock.set_open(true)
 		parts_finder().call(&"focus_search")
 
 
@@ -14223,6 +14425,10 @@ func parts_finder() -> Control:
 	# parts (Ctrl+Shift+F) put the keys in the bin out of sight, and the page
 	# was told none of the browser's controls (placing, bin: rel-m390).
 	if _parts_dock != null and _parts_slot != null and _parts_slot.is_ancestor_of(_parts_dock):
+		return _parts_dock
+	# A phone's or a tablet's Parts sheet holds the browser too (phoneparts):
+	# the bin is kept out of sight in the phone's layout.
+	if _parts_dock != null and _phone != null and _phone.is_ancestor_of(_parts_dock):
 		return _parts_dock
 	return _bin
 
@@ -14380,12 +14586,18 @@ func _still_bare() -> bool:
 ## The first screen, once a tab, when it is due: the studio up, nobody's
 ## sign-in screen over it, and an account with a model (here, or the
 ## account's once it has said). An account with none gets the example car,
-## as a first visit does, and Build your first model (FirstBuild); where
-## that has no room (a phone, a window a phone's width), this screen over
-## the car, welcoming, New model its strong button. A phone's first visit
-## had the car and nothing else: no offer, and New three taps away in More,
-## File (appwalk's first-timer, 2026-11-24).
+## as a first visit does, and the first visit's welcome over it at every
+## size ([method _welcome]). A phone's first visit had the car and nothing
+## else: no offer, and New three taps away in More, File (appwalk's
+## first-timer, 2026-11-24).
 func _maybe_start() -> void:
+	# /app?tour: Build your first model begun as the studio opens, once it
+	# is up and nobody's sign-in screen is over it: the docs' first-model
+	# page links it, and fit_check --guide checks the frame with it running.
+	if _has_argument("--tour") and not _tour_begun and _first_open_done and _built and not _gated() \
+			and _shell != null and _shell.first_build != null:
+		_tour_begun = true
+		_shell.first_build.call_deferred("begin")
 	if _start_decided or not _first_open_done or not _built or _gated() or not _start_wanted():
 		return
 	if _builder.history_depth() > 0:
@@ -14397,38 +14609,48 @@ func _maybe_start() -> void:
 		if _cloud.state.is_empty() and _cloud.keeps and not start_for_probe:
 			return
 		_start_decided = true
-		if _still_bare():
-			_start_bare = false
-			_sample_untouched = _open(SAMPLE_MODEL) > 0
-			_lay_baseplate()
+		# A first visit: the welcome at every size (firstbuild4) over a bare
+		# baseplate, never the example car, the rule studiostart holds a new
+		# device to (the lead, 12-07: the car stood behind a first visit's
+		# welcome). The car the start opened behind the sign-in screen,
+		# before anybody was signed in (_ready), comes off untouched: it is
+		# nobody's.
+		if car_untouched():
+			clear_model()
+			_start_bare = true
 			_camera.frame(_built_bounds())
-			# A device left in Simple: its own plate, never the car.
-			if _sample_untouched and _layer == &"simple":
-				call_deferred("_simple_over_example")
-		# The car opened here, or in _ready when the sign-in came after
-		# the studio started, and not touched since.
-		if car_untouched() and _shell != null and _shell.first_build != null \
-				and not _shell.first_build.fits_here():
-			_studio_start_now().call("open", saved, false, true, _offer_simple())
+		if _still_bare():
+			call_deferred("_welcome")
 		return
 	_start_decided = true
-	# Welcome back: Start in Simple is a first visit's offer, over the car.
+	# Welcome back.
 	_studio_start_now().call("open", saved, saved.is_empty())
 	if saved.is_empty() and _cloud != null:
 		_studio_start.call("set_listed", _cloud.account_list)
 
 
-## Whether the studio's first screen offers Start in Simple beside New model:
-## on a touch screen's layout (a phone's or a tablet's) still in Full. There
-## Simple | Full has no room in a phone's bar and was a tile inside More, so
-## a phone's first visit never met it (appwalk2, 2026-11-28). A desktop has
-## the switch in its header, and Build your first model. Over the first
-## visit's car, untouched, alone: offered on Welcome back too, it put the
-## person's saved model away for a plate (simplesave F5).
-func _offer_simple() -> bool:
-	# The layer wanted too: a device left in Simple goes into it a frame
-	# after the studio is built (call_deferred), maybe after this is asked.
-	return _phone != null and _layer == &"full" and _controls_wanted() == &"full" and car_untouched()
+## A first visit's welcome (FirstWelcome): one dialog, a sheet on a phone,
+## the same family as Welcome back, with three doors, building first: Build
+## your first model (FirstBuild, left out once done or skipped), Start from
+## a blank plate, Open a file. Simple or Full is chosen at its foot and kept.
+## Over the bare baseplate, which stays when it is closed. It was Build your first model's
+## line over the model's top on a desktop and a welcome card on a phone
+## (firstbuild2), and before that a car with nothing said.
+func _welcome() -> void:
+	if not _still_bare() or _gated() or not _viewing.is_empty():
+		return
+	if _welcome_shown != null and is_instance_valid(_welcome_shown):
+		return
+	var guide: FirstBuild = _shell.first_build if _shell != null else null
+	_welcome_shown = Later.make(&"FirstWelcome")
+	_welcome_shown.call("open", self, {
+		"opened": _bar.opened,
+		"guide": (func() -> void: guide.begin()) if guide != null and guide.offerable() else Callable(),
+		"blank": func() -> void: _bar.ask_for_new(),
+		"open": func() -> void: _bar._on_open(),
+		"controls": use_controls,
+		"controls_now": controls_layer,
+	})
 
 
 ## StudioStart, made the first time: over the model, under the sign-in screen.
@@ -14563,7 +14785,7 @@ func _open_came(item: Dictionary) -> void:
 				and _viewing.is_empty():
 			ahead = _ask_pins(id)
 		var placed: int = -1
-		if await _bar.ask_to_replace("“%s”" % path.get_file().get_basename()):
+		if await _bar.ask_to_replace("“%s”" % path.get_file().get_basename(), by):
 			var opened: Variant = await Builder.on_wait(by, _bar.open_with_progress.bind(path))
 			placed = opened if opened is int else -1
 		if placed < 0:
@@ -15708,8 +15930,11 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 				words = field.text if not field.text.is_empty() else field.placeholder_text
 			if (seen or off) and not words.strip_edges().is_empty():
 				# Drawn through its layer's scale (a question on a phone's
-				# browser, BwTheme.surface_scale), as its box is.
-				var drawn: float = floating_transform(control).get_scale().y
+				# browser, BwTheme.surface_scale), as its box is, and through
+				# what holds it scaled (the parts browser in a phone's Parts
+				# sheet, PhoneShell.BrowserHolder).
+				var drawn: float = floating_transform(control).get_scale().y \
+					* control.get_global_transform().get_scale().y
 				texts.append({"name": named, "text": words.substr(0, 40),
 					"px": points_of.call(control.get_theme_font_size("font_size") * drawn),
 					"box": box, "off": off, "in": dialog})

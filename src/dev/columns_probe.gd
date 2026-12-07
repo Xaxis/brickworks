@@ -222,30 +222,38 @@ func _first_visit() -> void:
 	_shell.run("panel_properties")
 	await _frames(30)
 
-	# Build your first model, from Help, Take the tour: under the frame its
-	# offer is a line of the bell's list, nothing over the model; its Start
-	# there (Notices.act, as the list's button) begins the first step, which
-	# brings the parts back from behind the assistant's column, the tour
-	# laying nothing over the model, and the model keeping its share.
+	# Build your first model, from Help, Take the tour, begun with the
+	# assistant in the left panel's place (firstbuild4's tour, merged with
+	# redprobes' frame columns): its first step rings its part's tile in the
+	# left panel's Parts, which comes back from behind the assistant, its line
+	# is the status line's, nothing over the model, and the model keeps its
+	# share.
 	_shell.run("panel_assistant")
 	await _frames(30)
 	_shell.run("tour")
 	await _frames(5)
 	var first: FirstBuild = _shell.first_build
-	var offered: bool = Notices.items().any(func(item: Dictionary) -> bool: return item["id"] == "tour")
-	var started: bool = Notices.act("tour")
-	await _frames(30)
-	_check("Take the tour is offered in the bell's list (%s), and its Start there begins the first step, the left panel's Parts back in the assistant's place (%s)"
-		% [offered, first.step_name()], offered and started and first.step_name() == "put"
-		and bin_dock.is_open() and not chat_dock.is_open() and str(left.call("chosen")) == "Parts"
-		and _tiles_in_sight() >= LEAST_TILES)
-	var model: Rect2 = _model_rect()
-	var lit: Control = first.get("_frame") as Control
-	_check("...nothing of the tour over the model (its line %s, its ring %s, the model %s)"
-		% [first.get_global_rect() if first.is_visible_in_tree() else "put away",
-		lit.get("lit") if lit.is_visible_in_tree() else "put away", model],
-		not (first.is_visible_in_tree() and first.get_global_rect().intersects(model))
-		and not (lit.is_visible_in_tree() and model.encloses(lit.get("lit") as Rect2)))
+	if not first.is_running():
+		var asked: BwDialog = BwDialog.newest()
+		if asked != null:
+			asked.close(BwDialog.Result.EXTRA if asked.extra_button().visible else BwDialog.Result.PRIMARY)
+	await create_timer(SideDock.SLIDE_SECONDS + 0.2).timeout
+	await _frames(20)
+	# Its first step rings Brick 2 x 4's tile in Parts, in the left column
+	# (firstbuild4), and its line is the status line's: not over the model.
+	var lit: Control = first.get("lit")
+	var below: Rect2 = (_main.get("_over_model") as Control).get_global_rect()
+	_check("Build your first model's first step rings its part's tile, beside the model (%s: %s, model %s)"
+		% [first.step_name(), lit.get_global_rect() if lit != null else Rect2(), below],
+		first.step_name() == "pick" and lit != null and lit.is_visible_in_tree()
+		and not below.grow(-2.0).intersects(lit.get_global_rect()))
+	_check("...the left panel's Parts back in the assistant's place (%s, the assistant %s)"
+		% [left.call("chosen") if bin_dock.is_open() else "put away", "open" if chat_dock.is_open() else "put away"],
+		bin_dock.is_open() and not chat_dock.is_open() and str(left.call("chosen")) == "Parts")
+	var line: Control = _shell.status.guide
+	_check("...its line in the status line, not over the model (%s, model %s)"
+		% [line.get_global_rect(), below],
+		line.is_visible_in_tree() and not below.grow(-1.0).intersects(line.get_global_rect()))
 	_model_keeps_its_share("...and the model")
 	await _shot("4b_first_build")
 	first.stop()

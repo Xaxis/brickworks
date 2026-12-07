@@ -64,7 +64,7 @@ ui:new parts in the bin
 
 ### Keep palettes of your own {#palettes}
 
-A palette is a named set of parts in their colours and whole sub-assemblies, there in every model. On a phone the Parts sheet's **Palettes** chip holds them; **New palette** makes one. In an open palette, **Add** keeps the part in hand, the selected parts, or the selection as one sub-assembly; a click takes one back into hand. **More** takes one out, renames it or deletes the palette.
+A palette is a named set of parts in their colours and whole sub-assemblies, there in every model. The parts browser, on a computer and on a phone, does not show palettes yet; your Claude keeps and uses them (below). In the old parts bin the **Palettes** chip held them; **New palette** made one. In an open palette, **Add** keeps the part in hand, the selected parts, or the selection as one sub-assembly; a click takes one back into hand. **More** takes one out, renames it or deletes the palette.
 
 Your Claude can make one too, on any screen: ask it to keep the parts of what you built as a palette, and the **Palettes** chip counts it with yours. It asks before it deletes anything.
 

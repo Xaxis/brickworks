@@ -68,6 +68,19 @@ static var refused_stale: int = 0
 static var last_trip: String = ""
 ## What the last refusal said to the person.
 static var last_refusal: String = ""
+## Writes refused for landing in the wrong document ([method _for_me]): one
+## planned in another document still open, or the person's hand on a document
+## not shown. Each is also a trip ([member tripped]): a fault of the app's own
+## code, a holder of a document that is not the one it was for. Read by
+## docs_probe, which wants 0.
+static var wrong_document: int = 0
+## What the last of them said, with its call site.
+static var last_wrong: String = ""
+## How many documents the window holds open (DocumentManager): past one, an
+## edit must be its own document's ([method _for_me]).
+static var open_count: int = 0
+## Whether the window still holds it: false once it is closed.
+var is_open: bool = true
 ## Said out loud (push_error, in a debug build): off only for the probe that
 ## plants one on purpose to see it counted.
 static var say_trips: bool = true
@@ -177,10 +190,15 @@ static func show(doc: ModelDocument) -> void:
 ## A [class Ticket] of the model the window shows now: what an intent begun
 ## now acts on (Builder.carry, Builder.by). Null while the window holds none.
 static func ticket_now() -> Ticket:
-	var doc: ModelDocument = _shown.get_ref() as ModelDocument if _shown != null else null
+	var doc: ModelDocument = shown_doc()
 	if doc == null or not is_instance_valid(doc.world):
 		return null
 	return doc.ticket()
+
+
+## The document the window shows ([method show]); null while it holds none.
+static func shown_doc() -> ModelDocument:
+	return _shown.get_ref() as ModelDocument if _shown != null else null
 
 
 ## [param work] run as one edit of this document, by [param actor] (Builder
@@ -197,6 +215,8 @@ static func ticket_now() -> Ticket:
 ## [method Builder.by]'s to say, as before.
 func edit(actor: String, label: String, work: Callable) -> Variant:
 	var planned: Ticket = Builder.intent.ticket
+	if not _for_me(planned, label):
+		return null
 	if planned != null and not admits(planned, label):
 		return null
 	var was: int = world.model_revision + world.steps_revision
@@ -209,6 +229,48 @@ func edit(actor: String, label: String, work: Callable) -> Variant:
 		planned.follow()
 		planned.called = label
 	return out
+
+
+## Whether an edit by an intent holding [param planned] (null: the root, the
+## person's hand on the model shown) is this document's at all, with the window
+## holding several (documents step 4, DocumentManager): one planned in another
+## document that is still open, or the root's on a document not shown, is a
+## write landing in the wrong document. Refused, nothing of it run, and
+## tripped as a fault of the app's own code ([member wrong_document]): what
+## made it held a document that is not the one it was for. Always true while
+## the window holds one.
+func _for_me(planned: Ticket, label: String) -> bool:
+	if open_count <= 1:
+		return true
+	if planned == null:
+		var shown: ModelDocument = shown_doc()
+		if shown == null or shown == self:
+			return true
+		_wrong("\"%s\" by the person's hand on document %s, which is not the one shown (%s)"
+			% [label, id.left(8), shown.id.left(8)])
+		refused.emit("The change was for a model in another tab; nothing was changed.")
+		return false
+	if planned.doc == self or not planned.current() or not planned.doc.is_open:
+		return true
+	_wrong("\"%s\" planned in document %s landing in document %s" % [label, planned.doc.id.left(8),
+		id.left(8)])
+	# Said once an intent, as a refusal for a model no longer open is.
+	if not planned.told:
+		planned.told = true
+		var named: String = planned.title.strip_edges()
+		refused.emit("The change was for a model in another tab; nothing was changed."
+			if named.is_empty() or named == ModelStore.UNTITLED
+			else "The change was for “%s”, open in another tab; nothing was changed." % named)
+	return false
+
+
+## A write to the wrong document refused ([method _for_me]): counted, and said
+## as the tripwire says its own.
+static func _wrong(what: String) -> void:
+	wrong_document += 1
+	# The code that held the wrong document's builder or world: past the verb.
+	_trip("wrong document: %s, at %s" % [what, _site(true)])
+	last_wrong = last_trip
 
 
 ## Whether an intent holding [param planned] may change this document now:
@@ -294,6 +356,9 @@ static func counts() -> Array:
 static func counts_said() -> String:
 	if tripped == 0 and refused_stale == 0:
 		return ""
+	if wrong_document > 0:
+		return "edits: %d outside the model's edit, %d in the wrong document, %d refused for a model no longer open" \
+			% [tripped - wrong_document, wrong_document, refused_stale]
 	return "edits: %d outside the model's edit, %d refused for a model no longer open" % [tripped,
 		refused_stale]
 
@@ -319,12 +384,12 @@ static func said_since(before: Array) -> String:
 ## world's mutators, AuthorSteps' step changes and the builder's frames that
 ## only pass a change on ([constant _PASSING]); "" where the stack is not had
 ## (a release build).
-static func _site() -> String:
+static func _site(past_the_builder: bool = false) -> String:
 	for frame: Dictionary in get_stack():
 		var source: String = str(frame.get("source", ""))
 		var function: String = str(frame.get("function", ""))
 		if source == _OWN or source == _WORLD or source == _STEPS \
-				or source == _BUILDER and _PASSING.has(function):
+				or source == _BUILDER and (past_the_builder or _PASSING.has(function)):
 			continue
 		return "%s:%d (%s)" % [source, int(frame.get("line", 0)), function]
 	return ""

@@ -1338,7 +1338,7 @@ func _open_candidate(candidate: Dictionary) -> void:
 	# The person's open, of the model open as they pressed (open_text_fetched).
 	var by: Builder.Intent = Builder.carry()
 	if bar != null and not await bar.ask_to_replace("“%s”" % candidate.get("name",
-			str(candidate.get("path", "")).get_file().get_basename())):
+			str(candidate.get("path", "")).get_file().get_basename()), by):
 		return
 	var placed: int = 0
 	if candidate.has("path"):

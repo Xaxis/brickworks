@@ -426,8 +426,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`StudioLook.header_theme`). The ring's hint says a key only where it is another word
   than the item's (`BwRadialMenu.key_beside`). On a phone (PhoneShell) the dock along the
   foot is 64 (Parts, Colour, Move, Turn, Select, Delete, More, `Commands.PHONE_BAR`), Share
-  at the top bar's right, and no line or bar over the model; how a finger moves what is
-  selected is a BwToast the first two times (`PhoneShell._tell_selected`). The integrated studio
+  at the top bar's right, and no line, bar or toast over the model, upright or on its side
+  (phoneparts 2026-12-07): what was just said ("Opened Car", "Saved", undid…) stands for 4 s
+  in the top bar where the model's name is (`PhoneShell._lay_said`, "phone_said", the
+  phone's state `said`), the name drawn clear under it and a tap on it renaming as ever; how a
+  finger moves what is selected is said there the first two times (`PhoneShell._tell_selected`).
+  Its Parts sheet holds the parts browser (`PhoneShell._mount_browser`). The integrated studio
   is walked as a person builds by `ngint_walk probe` (`--walk=full|simple|phone`,
   `--only=dark|light`, `--pictures=DIR`): a new model, 20 parts from the browser (the first
   seat both settling and snapping in its frame), select and drag, turn and colour by the
@@ -2052,38 +2056,46 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`submit_design` `floor`, `floor_colour`): none for a vehicle, a baseplate
   in its ground's colour for a scene, made part of the build when the design
   is done, and says so in the chat.
-- `tour` (`src/ui/first_build.gd`, `FirstBuild`): Build your first model
-  (APP_UX A12), a line in the strip along the top of the model, never over
-  it. Offered once on a device (`first_build` in `user://shell.cfg`: offered,
-  skipped or done), on a first visit, to a person in front of the window once
-  signed in, and only while the baseplate holds nothing of theirs (the
-  example car untouched, or empty in a new window): never to a viewer,
-  a model opened from a link, a phone, or someone whose own model came back.
-  An offer not taken goes by itself (APP_UX4 quiet) at the third part put
-  down by hand (`Builder.placed`, a person's only) or any model opened
-  (`ModelStore.loaded`: theirs or an example), however it was offered;
-  File, New and Clear keep it. `quiet probe` checks those.
-  Nothing changes until **Start**, which takes the car off for "My first
-  model" (`Main._make_room`), or over the person's own model runs File, New,
-  which asks first when it is unsaved. **Skip** ends it in one click; Help,
-  Take the tour brings it back. Seven steps, each one short line naming the
-  key the person's keymap gives (`Keymap.written`) and a frame round what to
-  use: a part put down (the bin), turned (Rotate tool, R), coloured (the
-  palette), moved (Move tool, W A S D), copied (Clone tool, Ctrl+D), the view
-  turned (the view cube; the drag the view preset turns with, or 1 to 7), and
-  saved (Save, Ctrl+S); then Done. A step moves on when the model, the view
-  or the store shows it done, whatever way it was asked for: it reads the
-  model as the step began against the model now, never the input. The last
-  line names the assistant only while it is shown. `first build probe`
-  (windowed, 1280 x 720; 1400 x 900 by `PROBE_SIZE`) checks the offer by
-  itself with the car untouched and nothing covering the model, Skip in one
-  click, not offered again in a run of its own on the same data folder, then
-  Help to Done by keys and clicks in 25 acts or fewer (a part put down
-  unturned, a turn in hand not yet put down and the wheel's zoom each leave
-  their step where it is), and each step again another way (File, New over
-  a saved model, R on a selection, a colour clicked with it selected, a drag,
-  Edit, Copy and Paste, 1, File, Save). `columns probe` checks its first step
-  brings the bin out of its fold and frames its parts.
+- First visit's welcome (`src/ui/first_welcome.gd`, `FirstWelcome`, reached through `Later`;
+  `Main._welcome`, firstbuild4): signed in with nothing saved here or in the account, one BwDialog over
+  a bare baseplate, never the example car (`Main._maybe_start`: the car the start opened behind the
+  sign-in screen comes off untouched; studiostart's rule for a new device), a BwSheet under 600 units
+  across, the same family as Welcome back. Three doors, building first: **Build your first model**
+  (`welcome_guide`, left out once the house was done or skipped), **Start from a blank plate**
+  (`welcome_blank`: File, New, nothing asked), **Open a file** (`welcome_open`: File, Open, called inside
+  the press so a browser's file chooser opens); at its foot Build with Simple | Full (`start_simple`,
+  `start_full`: `Main.use_controls`, switched at once and kept, the welcome still up). No AI on it. ×
+  or Escape puts it away; a model opened behind it (the bar's `opened`) puts it away too. It replaced
+  StudioStart's first-visit card (Start in Simple, New model) and the old FirstBuild offer line.
+  `firststart probe` checks it at 390 and 1280, `carrev2 probe` the bare start.
+- `tour` (`src/ui/first_build.gd`, `FirstBuild`): Build your first model (firstbuild4), a house of eight
+  parts (four 2 x 4 bricks, four 2 x 2 slopes: every one in Simple's tray as well as Full's Parts) in
+  the studio's own places, nothing over the model; the tab says "My first house" from the first step,
+  and the view is framed on the house's footprint, three studs round it, at every size
+  (`FirstBuild._frame_house`). Every control the line names is named as its button names itself
+  (`FirstBuild._named`: the registry's `bar_label`, its SHORT word; `_menu_of` for More's File;
+  `PartsBin.said_name` for a part), never a literal.
+  `/app?tour` (`--tour`) begins it as the studio opens. The status line's left (`StatusBar.set_guide`;
+  on a phone the line shows while it runs, above the dock) says the one next thing to do with the step
+  ("Part 2 of 8") and **Skip**; the control it names is ringed where it lives (`FirstBuild.Ring` in the
+  HUD): the part's tile in the parts finder (`Main.parts_finder`, `PartsDock.show_part` /
+  `PartsBin.show_part` scroll it into sight) or a phone's Parts, the
+  colour at the panel's foot (`parts_hand_colour15`/`4`) or a phone's Colour, Rotate on the tool bar
+  (with a part in hand it turns it, as R does) or a phone's or Simple's Turn, the app bar's Undo, the
+  tab's Save dot (a phone's More, Save), Share at the end; a ghost in the scene glows where the part
+  goes, and the hand is drawn onto it (`Builder.magnet`). The lesson comes from the house and the hand,
+  never the input: part not in hand, wrong colour, wrong turn, then the glowing place; Undo is taught
+  after the fourth part and the part put back; the person's own Save ends it (kept as done, "My first
+  house"); Done or a part put down after puts the line away, or 20 s. Skip in one press, kept as
+  skipped; Help, Take the tour (`tour`) begins it again on a plate of its own (File, New asks over
+  unsaved work). Simple: its tray's tile (`SimpleLayer.tile_of`), its colours, its Turn; a finger's tap
+  on the ghost puts the part (`SimpleLayer._guide_catches`). Simple's Turn (its button, the tool bar's,
+  R) turns the brick in hand first (`SimpleLayer.turns_in_hand`), the selection only with none: it
+  turned the brick just put down while the next was in hand. `first build probe` (windowed; PROBE_SIZE
+  1280x800, 1440x900, 390x844, 360x800; `--simple`, `--light`, `--skip`, `--pictures=DIR`) checks the
+  welcome (dialog or sheet, three doors, Build first, whole, no AI), the house finished by pressing what
+  the line names in 40 presses or fewer, the ring and the line never over the model's room, saved,
+  kept as done, and Skip then Help.
 - `settings` (`src/ui/controls_dialog.gd`, "," and Tools, Settings…; a BwDialog since
   12-06 through BwPanel, a sheet on a phone): its sections down the left (General,
   Navigation, Look, Sound and touch, Assistant, Updates; `settings_section_<id>`)
@@ -5262,13 +5274,11 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   `PROBE_SIZE=390x844 tools/probe.sh simplestart_probe`, `PROBE_SIZE=820x1180
   ... -- --tablet`, `PROBE_SIZE=1280x800 ...`; `-- --pictures=DIR`): signed in
   with nothing saved (studio_start_probe's stand-in server). On a phone or
-  tablet the first screen offers Start in Simple, strong, beside New model,
-  plain, its line naming both (`StudioStart.begin_simple`,
-  `Main._offer_simple`); one press: the screen gone, Simple up and kept
-  (ShellPrefs controls), an empty plate, nothing asked. On a desktop the
-  header's Simple over the untouched example car (`Main._simple_over_example`):
-  the car put away for Simple's own empty plate, nothing asked, no Build your
-  first model offer (its steps name Full's controls). Then Simple's Save and Share (`SimpleLayer._save`,
+  tablet the first visit's welcome (`FirstWelcome`) offers Simple at its foot
+  and Start from a blank plate; Simple, then the blank plate: the welcome
+  gone, Simple up and kept (ShellPrefs controls), an empty plate, nothing
+  asked. On a desktop the header's Simple over the first visit's bare plate:
+  Simple's own empty plate, nothing asked, no Build your first model begun. Then Simple's Save and Share (`SimpleLayer._save`,
   `_share`, `button("save")`): at least 44 points tall, inside the window,
   over none of Fit, Undo, Redo, Turn, Copy, Delete, the tray or the header,
   dimmed while only the plate is there; two bricks put down light them; Save

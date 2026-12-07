@@ -965,6 +965,47 @@ Whether what you built is still there tomorrow, and still means the same thing.
   model cleared, New or restored once the call is at work on A: B as opened,
   both files untouched),
   `simplestart3` (MCP brickify over the untouched car lays its parts).
+- `document tabs: a second live document` (docedit6, documents step 4; off by
+  default: Settings' pref `doc_tabs` (ShellPrefs) or `--doc-tabs`,
+  `DocumentManager.tabs_on`; `DocumentManager.forced` for a probe). Off, a
+  window holds one model replaced in place, as before. On, Open (every
+  `ModelBar.ask_to_replace`, the opener's intent `by` moved with it) and New
+  (`ask_for_new`) over a model that is somebody's work go to a document of
+  their own (`Main.open_document`, `_make_document`: its own BrickWorld and
+  Builder under Main/Documents, numbered apart by `BrickWorld.number_from`,
+  and its own ModelStore writing its work to
+  `sessions/<tab>/docs/<id>.ldr`, `ModelStore.journal`, never the tab's
+  autosave or its records); an untouched Untitled one, or the first visit's
+  untouched car, is replaced in place (`DocumentManager.untouched`); a save
+  put back from Versions… goes in its place, asked first
+  (`ask_to_replace(..., beside=false)`). The strip's tabs switch
+  (`DocTabs.show_tabs`, `tab_picked`; the tab's × only on a lone tab;
+  `DocumentManager.show_view` -> `leaving` -> `Main._leave_document`: Simple
+  left so its set-aside selection goes back into its own model, typed words
+  kept, a part in hand put back, the camera kept in its `DocView`; then
+  `active_changed` -> `Main._show_document`, Simple back over the one shown):
+  the one left hidden as it stands, and every field, Callable and signal
+  connection the window's panels hold of it moved to the one shown
+  (`DocRebind.move`, a walk of the window's objects; a document's own parts
+  and an actor working in one, `holds_document()`: a design run, a live Build
+  together session, keep theirs, and rejoin the window's model when they let
+  go, `Main._follow_released`). Every document's store ticks; an edit landing
+  in a document other than its intent's, or the person's hand on one not
+  shown, is refused, tripped (`ModelDocument.wrong_document`, the site past
+  the builder's verb) and said once an intent ("The change was for “A”, open
+  in another tab; nothing was changed."); a refused verb of the builder's
+  answers in its own type (`Builder.edit` -> `_nothing_of`: 0, false, []).
+  `src/dev/docs_probe.gd` (open: A and B in tabs of their own over the car,
+  `DocRebind.holders` empty for each hidden one; families: browser, paint,
+  move, delete, Simple's tray, tabs switched in Simple, MCP edit_model, a
+  design run landing in B while the person paints A, Together's partner in A
+  while B shows, the other exactly as it was by hash; save: each saved by its
+  own Save, reopened, the
+  same by hash, A's unshown part kept, each journal its own; wire: a missed
+  holder's write and a call landing through the other tab's builder, each
+  refused, told and counted; speed: switch times and two Orthancs' memory;
+  no wrong-document write but the planted). Flag on for any
+  probe: `tools/probe.sh NAME --doc-tabs`.
 - `Save writes only into its own file` (viewfix, 2026-11-24, viewreview F1):
   Save writes unasked only into the saved model the working model is: the one
   it was opened from or last saved to (`ModelStore._known_path`,
