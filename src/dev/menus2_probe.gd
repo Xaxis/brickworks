@@ -169,34 +169,40 @@ func _measure(title: String, popup: PopupMenu) -> void:
 			rows += 1
 			if popup.get_item_icon(index) != null:
 				pictured.append(popup.get_item_text(index).get_slice(Shell.KEY_AFTER, 0))
-	# The pitch of its first two rows, each lit in turn: where the lit box's
-	# top moves to from one to the next.
+	# The rows' pitch as the window draws them: where each row's words begin,
+	# down a band of the menu's words (no row lit), and the commonest step
+	# from one to the next (a line between groups makes a longer one).
 	popup.set_focused_item(-1)
 	await RenderingServer.frame_post_draw
 	var plain: Image = root.get_texture().get_image()
 	var scale: float = root.get_final_transform().get_scale().y
 	var tops: Array[int] = []
-	# Two rows inside the menu, not its first, whose lit box stops at the
-	# panel's room above it and reads a row short.
-	var first: int = 1
-	while first + 1 < popup.item_count and (popup.is_item_separator(first) or popup.is_item_separator(first + 1)):
-		first += 1
-	for index: int in [first, first + 1]:
-		popup.set_focused_item(index)
-		await RenderingServer.frame_post_draw
-		var lit: Image = root.get_texture().get_image()
-		var x: int = roundi((popup.position.x + popup.size.x / 2.0) * scale)
-		var top: int = -1
-		for y: int in range(maxi(roundi(popup.position.y * scale), 0),
-				mini(roundi((popup.position.y + 160) * scale), lit.get_height())):
-			var a: Color = lit.get_pixel(x, y)
-			var b: Color = plain.get_pixel(x, y)
-			if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) > 0.02:
-				top = y
+	var in_words: bool = false
+	var left: int = roundi((popup.position.x + 40) * scale)
+	var right: int = mini(roundi((popup.position.x + 200) * scale), plain.get_width())
+	for y: int in range(maxi(roundi(popup.position.y * scale), 0),
+			mini(roundi((popup.position.y + popup.size.y) * scale), plain.get_height())):
+		var bright: bool = false
+		for x: int in range(left, right):
+			var c: Color = plain.get_pixel(x, y)
+			if c.r + c.g + c.b > 1.4:
+				bright = true
 				break
-		tops.append(top)
-	popup.set_focused_item(-1)
-	var row: float = (tops[1] - tops[0]) / scale if tops[0] >= 0 and tops[1] >= 0 else 0.0
+		if bright and not in_words:
+			tops.append(y)
+		in_words = bright
+	var steps: Dictionary = {}
+	for n: int in range(1, tops.size()):
+		var step: int = tops[n] - tops[n - 1]
+		steps[step] = int(steps.get(step, 0)) + 1
+	var row: float = 0.0
+	var most: int = 0
+	for step: int in steps:
+		# A pitch one unit off its neighbour is the same row, rounded.
+		var count: int = int(steps[step]) + int(steps.get(step - 1, 0)) + int(steps.get(step + 1, 0))
+		if count > most:
+			most = count
+			row = step / scale
 	print("    %s: %d rows, %d lines, %d wide, its rows %.0f apart; pictured: %s" % [title, rows, lines,
 		popup.size.x, row, ", ".join(pictured)])
 	_check("%s is at least 300 wide (%d)" % [title, popup.size.x], popup.size.x >= 300)
