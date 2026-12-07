@@ -14144,7 +14144,12 @@ func search_parts() -> void:
 ## go at the next key, so what was typed next ran as a shortcut instead, "-"
 ## zooming out (controls_probe, rel-m385), and nothing typed showed anywhere.
 func parts_finder() -> Control:
-	if _parts_dock != null and _parts_slot != null and _parts_dock.get_parent() == _parts_slot:
+	# In the left column's slot, or under the studio's frame in its left
+	# panel's Parts page in that slot (LeftPanel.lend): asked for its own
+	# parent alone, the frame's browser was not the finder, and Search the
+	# parts (Ctrl+Shift+F) put the keys in the bin out of sight, and the page
+	# was told none of the browser's controls (placing, bin: rel-m390).
+	if _parts_dock != null and _parts_slot != null and _parts_slot.is_ancestor_of(_parts_dock):
 		return _parts_dock
 	return _bin
 
