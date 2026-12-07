@@ -736,7 +736,7 @@ try {
     // its own way out.
     if (step("rest")) {
       const REST = [["parts_list", /InventoryPanel/], ["collection", /Collection/],
-        ["part_maker", /ElementDialog/], ["hidden_colours", /HiddenColoursPanel/], ["keys", /ControlsDialog|^Settings$/],
+        ["part_maker", /ElementDialog/], ["hidden_colours", /HiddenColoursPanel/], ["keys", /ControlsDialog|^Keys and controls$/],
         ["about", /^About/], ["clear", /^Clear/], ["floor_custom", /^Baseplate size/]];
       for (const [row, dialog] of REST) {
         if (!(await more(row))) continue;
