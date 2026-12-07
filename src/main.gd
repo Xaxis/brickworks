@@ -2404,9 +2404,7 @@ func model_cover(across: int = 12, down: int = 8) -> Dictionary:
 	var floating: Array[Control] = []
 	# Where the interface is drawn, found once: every canvas layer, the
 	# topmost first, and any control drawn straight onto the window.
-	var canvases: Array[Node] = []
-	_canvas_roots(get_tree().root, canvases)
-	canvases.sort_custom(func(a: Node, b: Node) -> bool: return _layer_of(a) > _layer_of(b))
+	var canvases: Array[Node] = _canvases()
 	for i: int in across:
 		for j: int in down:
 			var at: Vector2 = rect.position + Vector2((i + 0.5) / across * rect.size.x,
@@ -2446,17 +2444,7 @@ static func _layer_of(node: Node) -> int:
 ## the app keeps of its panels, and any control there that takes the
 ## mouse, so a panel added later and laid over the model is found too.
 func _covering(at: Vector2, canvases: Array[Node]) -> String:
-	var control: Control = null
-	for canvas: Node in canvases:
-		if canvas is CanvasLayer and not (canvas as CanvasLayer).visible:
-			continue
-		var found: Control = _control_at(canvas, at) if canvas is CanvasLayer \
-			else _control_in(canvas, at)
-		# The drag sheet is under the pointer during a drag, over everything,
-		# and is not a panel: what is under it is asked about instead.
-		if found != null and not (_cursors != null and _cursors.is_shield(found)):
-			control = found
-			break
+	var control: Control = _front_at(at, canvases)
 	var cube: bool = control != null and _gizmo != null \
 		and (control == _gizmo or _gizmo.is_ancestor_of(control))
 	if control != null and not cube:
@@ -2469,6 +2457,31 @@ func _covering(at: Vector2, canvases: Array[Node]) -> String:
 				return name
 		return "a panel"
 	return ""
+
+
+## Where the interface is drawn: every canvas layer, the topmost first, and
+## any control drawn straight onto the window.
+func _canvases() -> Array[Node]:
+	var canvases: Array[Node] = []
+	_canvas_roots(get_tree().root, canvases)
+	canvases.sort_custom(func(a: Node, b: Node) -> bool: return _layer_of(a) > _layer_of(b))
+	return canvases
+
+
+## What a press at a point of the window lands on: the topmost shown control
+## there that takes the mouse, over every canvas layer ([param canvases], as
+## [method _canvases] finds them if not given). The drag sheet, under the
+## pointer over everything during a drag and no panel, is passed over for
+## what is under it.
+func _front_at(at: Vector2, canvases: Array[Node] = []) -> Control:
+	for canvas: Node in canvases if not canvases.is_empty() else _canvases():
+		if canvas is CanvasLayer and not (canvas as CanvasLayer).visible:
+			continue
+		var found: Control = _control_at(canvas, at) if canvas is CanvasLayer \
+			else _control_in(canvas, at)
+		if found != null and not (_cursors != null and _cursors.is_shield(found)):
+			return found
+	return null
 
 
 ## The topmost shown control at a point that takes the mouse there, found
@@ -8387,6 +8400,7 @@ func _build_ui() -> void:
 	_steps.thumbnails = _thumbnails
 	# The end of the timeline shows the model again as it was, which is
 	# with whatever was hidden by hand still hidden.
+	_steps.front_at = _front_at
 	_steps.reveal.connect(_steps_revealed)
 	_steps.reveal_upto.connect(_steps_revealed_upto)
 	_steps.export_wanted.connect(_booklet_wanted)
