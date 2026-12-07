@@ -161,7 +161,7 @@ func _build(phone: bool) -> void:
 	_read()
 	_opened_at = depth
 	_scroll.custom_minimum_size.y = _rows.row * mini(entries.size() + 1,
-		ROWS_SHOWN_PHONE if phone else ROWS_SHOWN) + (Rows.CAPTION if depth < entries.size() else 0.0)
+		ROWS_SHOWN_PHONE if phone else ROWS_SHOWN) + (Rows.CAPTION if not entries.is_empty() else 0.0)
 	_follow.call_deferred()
 
 
@@ -276,9 +276,12 @@ func _follow() -> void:
 	# In the middle of the list, the steps before it and after it in sight
 	# either side, as a video's scrubber keeps its frame: at the top, a
 	# step back meant nothing above it to see.
+	# On a row's top edge, so no row shows cut in half above the rest.
 	var top: float = _rows.row_top(depth)
 	var view: float = _scroll.size.y if _scroll.size.y > 0.0 else _scroll.custom_minimum_size.y
-	_scroll.scroll_vertical = maxi(int(top + (_rows.row + Rows.CAPTION) * 0.5 - view * 0.5), 0)
+	var want: float = top + (_rows.row + Rows.CAPTION) * 0.5 - view * 0.5
+	var first: int = clampi(ceili(want / _rows.row), 0, depth)
+	_scroll.scroll_vertical = int(_rows.row_top(first)) if want > 0.0 else 0
 
 
 ## Put away: the model stays where it was scrubbed to.
