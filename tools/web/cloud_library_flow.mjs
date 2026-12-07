@@ -271,13 +271,21 @@ async function typeInto(page, control, words) {
   await page.keyboard.press("Enter");
   return true;
 }
-// File › Open, as a person picks a model from it: the toolbar's Open, the
-// first letter of its name typed once the menu is up (a menu jumps to the
-// first item it begins; framesDrawn says why not a word), Enter. "Rename"
-// typed against the clock opened the example barn owl (2026-10-31).
+// File › Open, as a person picks a model from it: the toolbar's Open where
+// there is one, else Ctrl+O (the studio's frame has File's Open… and its
+// keys, no toolbar Open), the first letter of its name typed once the menu
+// is up (a menu jumps to the first item it begins; framesDrawn says why not
+// a word), Enter. "Rename" typed against the clock opened the example barn
+// owl (2026-10-31).
 async function openFromMenu(page, word) {
-  if (!(await press(page, "open"))) return false;
-  await framesDrawn(page);
+  const told = await page.evaluate(() => window.brickworksControls || {});
+  if (told.open || !told.menu_file) {
+    if (!(await press(page, "open"))) return false;
+  } else {
+    await page.focus("canvas").catch(() => {});
+    await page.keyboard.press("Control+o");
+  }
+  await framesDrawn(page, 6);
   await page.keyboard.type(word[0]);
   await page.waitForTimeout(600);
   await page.keyboard.press("Enter");
