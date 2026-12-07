@@ -84,8 +84,8 @@ and 97 uses of the stock dialogs; after steps 2 and 6 (unit questions,
 12-06) the ceilings are 1,614 overrides, 164 boxes and 16 uses of the stock
 dialogs, all 16 in the plumbing the file choosers still need (look.gd,
 touch_sizing.gd, modal_dialogs.gd, main.gd reading any window's words). After
-the six panels over the model moved (unit uxaudit, 12-07) they are 1,453
-overrides and 144 boxes. A unit that moves a screen onto the system lowers
+the six panels over the model moved and the window took the system's theme
+(unit uxaudit, 12-07) they are 1,445 overrides and 143 boxes. A unit that moves a screen onto the system lowers
 the ceilings in the same commit; the numbers only fall.
 
 ## Tokens
@@ -397,6 +397,16 @@ few. Each surface it moves closes by the law above.
    Every engine control then takes the system's look at once; walk every
    screen for what an override was holding up. Ends family A's grey title
    bar and the 6 alphas of the panel's dark typed by hand.
+   **Done as the window's theme (unit uxaudit, 12-07).** Not the project
+   setting, which cannot follow light and dark: `BwTheme.dress_window` sets
+   the root window's theme to the system's at Main's start and again as
+   `set_dark` turns, so every control with no theme of its own above it
+   (the HUD's panels and bars, the timeline, the tool column, the engine's
+   own windows) takes Inter at the type scale and the system's controls,
+   where they took the engine's Open Sans at 16 and grey buttons edged by
+   hand. look.gd's changes to the engine's default theme stay underneath,
+   for what the system's theme has no type of (a stock dialog's default
+   button); `Look.link` takes the theme's link colour, not a blue of its own.
 2. **Questions** (BwDialog; family A): the 29 stock dialogs made with
    `.new()` (Clear the baseplate, Start new, Save changes, Save and Save as,
    About, Delete and Rename a saved model, Plan steps, Move to and Name a

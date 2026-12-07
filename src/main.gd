@@ -2616,6 +2616,9 @@ func _ready() -> void:
 	# Look.buttons).
 	Look.dialogs()
 	Look.buttons()
+	# And the window's own theme the system's: what has no theme of its own
+	# takes the system's type and controls, not the engine's (uxaudit).
+	BwTheme.dress_window(get_tree())
 	IdleDraw.for_the_app()
 	# Panels asleep at rest, woken by what gives them work (Wake).
 	Wake.for_the_app()

@@ -78,6 +78,19 @@ static func path(is_dark: bool, is_touch: bool = false) -> String:
 const FOLLOWS := &"bw_theme_follows"
 
 
+## The window's own theme, the system's (the migration's first step,
+## uxaudit 12-07): every control with no theme of its own above it (the
+## HUD's panels and bars, the timeline, the tool column, the engine's own
+## windows) takes the system's type, controls and roles. They took the
+## engine's: its grey buttons edged by hand (Look.buttons), its fields, its
+## Open Sans at 16 beside the frame's Inter at 13, so one screen showed two
+## products. A surface that brings its own theme (the frame, the dialogs,
+## Simple) keeps it.
+static func dress_window(tree: SceneTree) -> void:
+	if tree != null and tree.root != null:
+		tree.root.theme = theme(dark, false)
+
+
 ## Light or dark for every surface at once (ngint, 12-06): before it, the
 ## studio's frame was dark whatever [member dark] said while Simple, the
 ## parts browser and the ring each followed it in their own way, so a light
@@ -86,6 +99,7 @@ static func set_dark(tree: SceneTree, is_dark: bool) -> void:
 	if dark == is_dark:
 		return
 	dark = is_dark
+	dress_window(tree)
 	# Every menu (the engine's PopupMenu) in the Menu look of the new theme.
 	BwMenu.follow_theme()
 	if tree != null:
