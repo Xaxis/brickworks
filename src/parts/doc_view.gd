@@ -15,6 +15,17 @@ var lens: String = ""
 ## shown and put back when it is shown again (CadCamera.put_state); {} for
 ## a tab that has not been left.
 var camera: Dictionary = {}
+## Whether its model had changes not saved when it was last shown: its dot on
+## the strip while another tab is shown (the model shown says its own).
+var dirty: bool = false
+## A tab brought back at a start from tabs.json whose work is read from its
+## journal the first time it is shown (Main._load_journal): {"journal",
+## "said", "title"}; {} once read, or for any other tab.
+var pending: Dictionary = {}
+## The file on the computer its model's Save writes (ModelBar.disk), kept
+## while another tab is shown: the bar holds the shown model's alone, and a
+## Save in another tab of the same name wrote over this one's file.
+var disk: FileBinding = null
 
 
 func _init(onto: ModelDocument) -> void:

@@ -1033,7 +1033,8 @@ func _build() -> void:
 	# carried, the bin in their place.
 	_undo = _round("undo", "Undo", "undo", _big())
 	_redo = _round("redo", "Redo", "redo", _big())
-	_turn = _round("turn", "Turn", "rotate", ACT)
+	# Rotate, the act's one name: the tool bar's and the phone's dock's.
+	_turn = _round("turn", "Rotate", "rotate", ACT)
 	_copy = _round("copy", "Copy", "duplicate", ACT)
 	_delete = _round("delete", "Delete", "delete", ACT)
 	_bin = _round("bin", "Drop here to delete", "delete", BIG + 12.0, &"SimpleBin")

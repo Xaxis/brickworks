@@ -53,6 +53,7 @@ Each tab has a short name while your AI can reach it, on the toolbar: `Tab k7qd`
 - **A chat that has not chosen asks first.** With one tab open, a new chat works there. With several, its first change does nothing until it chooses a tab, by its name or its model's (*work in the castle tab*).
 - **A chat stays in its tab** until it chooses another. Clicking into another tab to watch changes nothing.
 - **Two chats in one tab?** Account has **Keep this one** beside each; the other is asked to choose another tab.
+- **Models in tabs of the app keep to their own.** Your AI works on the model shown. Show another model's tab after it looked, and its next change does nothing: it is told you changed tabs, and looks at the model shown before it changes anything, as each model numbers its own parts.
 - **Undo keeps to its own chat.** An AI's `undo` takes back only the steps its own chat made. It stops at a step you made yourself, even one you made while it was working, and at one another chat made. Your own **Undo** takes back any step.
 
 ![Account's Your AI: Claude connected since 4 Oct and last used 1 Nov, this tab's name k7qd to say to Claude, no chat working in it yet, New chat for this tab, Open in Claude and Disconnect Claude.](/docs/img/connector-account.webp "Account: your AI apps, this tab's name and a new chat for it.")

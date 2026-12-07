@@ -203,13 +203,15 @@ func _raised_head(phone: PhoneShell, sheet: Control) -> void:
 	var sheets: Array = phone.get("_sheets")
 	var see_through: Array[String] = []
 	for each: Control in sheets:
-		var face := each.get_theme_stylebox("panel") as StyleBoxFlat
+		# Its face, the theme's Sheet role (phonelook), drawn by the point.
+		var face := (each.get("face") as Control).get_theme_stylebox("panel") as StyleBoxFlat
 		if face == null or face.bg_color.a < 1.0:
 			see_through.append("%s %.3f" % [each.get("title"), face.bg_color.a if face != null else -1.0])
 	_check("every sheet's body opaque (%d sheets; see-through: %s)" % [sheets.size(),
 		", ".join(see_through) if not see_through.is_empty() else "none"],
 		not sheets.is_empty() and see_through.is_empty())
-	var head: Control = sheet.get("handle")
+	# The buttons stand on the head's title line (phonelook), under its grip.
+	var head: Control = sheet.get("title_row")
 	var tall: Array[String] = []
 	var heights: Dictionary = {}
 	for child: Node in head.get_children():

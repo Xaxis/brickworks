@@ -22,7 +22,7 @@ Simple is Brickworks with fewer, bigger controls: a tray of common parts along t
 
 Tap **Simple** or **Full** in the header, on a phone, a tablet or a computer. Your choice is kept on that device; Brickworks starts in Full until you pick Simple. Where Full's header has no room for both, **Simple mode** is in **More** on a phone, or in **…** on a computer.
 
-The welcome on your first visit has **Build with Simple | Full** at its foot: pick Simple there and its three ways in (**Build your first model**, **Start from a blank plate**, **Open a file**) start in Simple, and Simple stays your choice next time. Picking Simple while the example car is still untouched puts it away and gives you an empty plate; once you have changed anything about it, the car is yours and Simple keeps it. In Simple, **Turn** turns the brick in your hand first, the next one you put down; with nothing in hand it turns the bricks you chose on the model.
+The welcome on your first visit has **Build with Simple | Full** at its foot: pick Simple there and its three ways in (**Build your first model**, **Start from a blank plate**, **Open a file**) start in Simple, and Simple stays your choice next time. Picking Simple while the example car is still untouched puts it away and gives you an empty plate; once you have changed anything about it, the car is yours and Simple keeps it. In Simple, **Rotate** turns the brick in your hand first, the next one you put down; with nothing in hand it turns the bricks you chose on the model.
 
 Switching changes only the controls: every part, your undo steps and your saved file stay as they are. On a phone, the header's **Menu** is Simple's one menu, with **Settings…** in it, so Interface size and Language change without leaving Simple.
 

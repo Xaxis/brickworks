@@ -425,13 +425,23 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `retheme()` on `BwTheme.FOLLOWS`); the app bar is dark in both
   (`StudioLook.header_theme`). The ring's hint says a key only where it is another word
   than the item's (`BwRadialMenu.key_beside`). On a phone (PhoneShell) the dock along the
-  foot is 64 (Parts, Colour, Move, Turn, Select, Delete, More, `Commands.PHONE_BAR`), Share
+  foot is 64 (Parts, Colour, Move, Rotate, Select, Delete, More, `Commands.PHONE_BAR`; the
+  control names stay phone_turn and the rest), one of them pressed, the open sheet's, and the
+  tool in use inked in the accent and not while a sheet is open (`PhoneShell._in_use`), Share
   at the top bar's right, and no line, bar or toast over the model, upright or on its side
   (phoneparts 2026-12-07): what was just said ("Opened Car", "Saved", undid…) stands for 4 s
   in the top bar where the model's name is (`PhoneShell._lay_said`, "phone_said", the
   phone's state `said`), the name drawn clear under it and a tap on it renaming as ever; how a
   finger moves what is selected is said there the first two times (`PhoneShell._tell_selected`).
-  Its Parts sheet holds the parts browser (`PhoneShell._mount_browser`). The integrated studio
+  Its Parts sheet holds the parts browser (`PhoneShell._mount_browser`). Every phone and
+  tablet sheet (Parts, Colour, More, This part, Open recent: `PhoneShell.Sheet`) wears a
+  question's sheet look (phonelook 2026-12-07): its face is the touch theme's Sheet role
+  (FrameLeft/FrameRight beside the model), SheetHandle grip, DialogTitle with Done a
+  SecondaryButton on the title's line, rows ListRow, More's tiles CardButton, laid out by
+  the point in `Sheet.face` and drawn PhoneShell.p(1) to the point; the browser in it brings
+  no face (`DockInSheet`, `DockBodyInSheet`, `DockFootInSheet`), and its strip shows only
+  chips whole, the rest under More… (`PartsDock._fit_strip`, places by their twins there).
+  Pictured by bench/results/phonelook-2026-12-07/shots.mjs. The integrated studio
   is walked as a person builds by `ngint_walk probe` (`--walk=full|simple|phone`,
   `--only=dark|light`, `--pictures=DIR`): a new model, 20 parts from the browser (the first
   seat both settling and snapping in its frame), select and drag, turn and colour by the

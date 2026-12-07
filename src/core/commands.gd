@@ -202,7 +202,7 @@ func names() -> Array[String]:
 const MENUS: Array = [
 	# As LAYOUT.md has it, with Quit last on the desktop.
 	["File", ["new", "open", ">recent", "-", "save", "save_as", "versions", "-",
-		">import", ">export", "instructions", "-", "share", "-", "close_tab", "quit"]],
+		">import", ">export", "instructions", "-", "share", "-", "close_tab", ">tabs", "quit"]],
 	# History is the timeline beside Undo and Redo (HistoryTimeline), where
 	# Blender has its Undo History; it replaced the submenu of the same name.
 	["Edit", ["undo", "redo", "history", "-", "cut_parts", "copy", "paste", "duplicate", "delete", "-",
@@ -265,6 +265,8 @@ const SUBMENUS: Dictionary = {
 	# A model from somewhere else: the library's sets and shared models first,
 	# then into this model, then a file of each kind.
 	"import": ["library", "import_into", "-", "import_ldraw", "import_io", "import_lxf", "import_mesh"],
+	# The window's tabs (documents step 5): along them, and the one closed last back.
+	"tabs": ["next_tab", "previous_tab", "-", "reopen_tab"],
 	# The instructions are File's own row, Print instructions… (LAYOUT.md).
 	"export": ["export_ldraw", "export_io", "export_3d", "export_picture",
 		"export_bricklink",
@@ -344,7 +346,7 @@ const SUBMENUS: Dictionary = {
 
 ## A submenu's own words, as its row in the menu above says them. "recent"
 ## and "history" are filled as they open (Shell._fill_recent, _fill_history).
-const SUBMENU_WORDS: Dictionary = {"recent": "Open recent", "import": "Import",
+const SUBMENU_WORDS: Dictionary = {"recent": "Open recent", "import": "Import", "tabs": "Tabs",
 	"export": "Export", "history": "History", "select_by": "Select by",
 	"show_hide": "Show and hide",
 	"viewpoint": "Viewpoint", "cut_away": "Cut away by", "panels": "Panels",
@@ -543,8 +545,9 @@ const ICONS: Dictionary = {"copy": "copy", "paste": "paste", "duplicate": "dupli
 	"swing": "swing", "enter_assembly": "submodel"}
 
 ## A command's word where a bar has a fingertip's room: the phone's row,
-## each of whose commands has one here.
-const SHORT: Dictionary = {"panel_parts": "Parts", "panel_colour": "Colour", "rotate_held": "Turn",
+## each of whose commands has one here. Rotate, as the tool bar names the
+## act: the phone's dock said Turn for it (phonelook, 12-07).
+const SHORT: Dictionary = {"panel_parts": "Parts", "panel_colour": "Colour", "rotate_held": "Rotate",
 	"tip_held": "Tip", "mode_select": "Select", "delete": "Delete",
 	# The studio's tool bar, a word under each picture (docs/STUDIO_LAYOUT.md).
 	"mode_place": "Place", "timeline": "Steps", "stability": "Stability", "instructions": "Booklet",

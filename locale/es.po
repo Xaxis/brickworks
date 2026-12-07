@@ -21104,6 +21104,60 @@ msgstr "Los %d colores"
 msgid "The change was for a model in another tab; nothing was changed."
 msgstr "La modificación era para un modelo en otra pestaña; no se cambió nada."
 
+msgid "Next tab"
+msgstr "Pestaña siguiente"
+
+msgid "Previous tab"
+msgstr "Pestaña anterior"
+
+msgid "Reopen closed tab"
+msgstr "Volver a abrir la pestaña cerrada"
+
+msgid "Tabs"
+msgstr "Pestañas"
+
+msgid "Show the model in the tab to the right"
+msgstr "Mostrar el modelo de la pestaña de la derecha"
+
+msgid "Show the model in the tab to the left"
+msgstr "Mostrar el modelo de la pestaña de la izquierda"
+
+msgid "Open the tab closed last again, as it was when it closed"
+msgstr "Volver a abrir la última pestaña cerrada, tal como estaba al cerrarla"
+
+msgid "Every open model"
+msgstr "Todos los modelos abiertos"
+
+msgid "Open models"
+msgstr "Modelos abiertos"
+
+msgid "“%s” has changes not saved. Closing its tab without saving loses them."
+msgstr "«%s» tiene cambios sin guardar. Cerrar su pestaña sin guardar los pierde."
+
+msgid "closed “%s”"
+msgstr "«%s» cerrado"
+
+msgid "reopened “%s”"
+msgstr "«%s» abierto de nuevo"
+
+msgid "no closed tab to reopen"
+msgstr "no hay ninguna pestaña cerrada que volver a abrir"
+
+msgid "kept “%s” open"
+msgstr "«%s» sigue abierto"
+
+msgid "could not bring back “%s”: its work was not kept"
+msgstr "no se pudo recuperar «%s»: su trabajo no se guardó"
+
+msgid "could not reopen “%s”: its work was not kept"
+msgstr "no se pudo volver a abrir «%s»: su trabajo no se guardó"
+
+msgid "%s is working in “%s”: stop it first, then close its tab"
+msgstr "%s está trabajando en «%s»: deténgalo primero y luego cierre su pestaña"
+
+msgid "Close %s"
+msgstr "Cerrar %s"
+
 msgid "The change was for “%s”, open in another tab; nothing was changed."
 msgstr "La modificación era para «%s», abierto en otra pestaña; no se cambió nada."
 msgid "Part %d of %d"
@@ -21282,3 +21336,19 @@ msgstr "Mantén pulsado, o clic derecho, para el Historial"
 
 msgid "Every change so far on a line: drag through it and the model goes back and forward"
 msgstr "Cada cambio hasta ahora en una línea: arrastra y el modelo va hacia atrás y hacia adelante"
+
+# docedit8: document tabs, each answer for the model it was asked about
+msgid "not started new: another model was opened"
+msgstr "no se ha empezado uno nuevo: se abrió otro modelo"
+
+msgid "not started new: another model was shown"
+msgstr "no se ha empezado uno nuevo: se mostró otro modelo"
+
+msgid "nothing done: another model was shown first"
+msgstr "no se ha hecho nada: antes se mostró otro modelo"
+
+msgid "not brought in: another model was shown"
+msgstr "no se ha traído: se mostró otro modelo"
+
+msgid "showing “%s” once this model is open"
+msgstr "se mostrará «%s» en cuanto este modelo esté abierto"

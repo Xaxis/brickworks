@@ -1640,7 +1640,9 @@ class ReadingCopy extends RefCounted:
 	func step(until: int) -> bool:
 		if dropped:
 			return false
-		if _from.revision != _revision or _cells.revision != _cells_revision:
+		# Its model's tab closed while it copied (documents step 5): the world
+		# freed, let go of as for a change.
+		if not is_instance_valid(_from) or _from.revision != _revision or _cells.revision != _cells_revision:
 			drop()
 			return false
 		# Whether this slice has copied nothing yet.
