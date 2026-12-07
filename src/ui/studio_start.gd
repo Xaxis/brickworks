@@ -541,10 +541,12 @@ func _fill_prompt() -> void:
 	var from_skeleton: bool = BwSkeleton.waiting(_prompt_box)
 	var held: float = _prompt_box.get_child(1).size.y if from_skeleton and _prompt_box.get_child_count() > 1 \
 		else 0.0
-	BwSkeleton.hold(_prompt_box, from_skeleton)
+	var prompt: Variant = answer.get("prompt")
+	# The skeleton's height kept for the card that comes, not for a row that
+	# says it did not: a one-line row over the card's empty room read as broken.
+	BwSkeleton.hold(_prompt_box, from_skeleton and prompt is Dictionary)
 	_clear(_prompt_box)
 	_prompt_box.add_child(_section("This week's quick build"))
-	var prompt: Variant = answer.get("prompt")
 	if not prompt is Dictionary:
 		if asked == "asking" or asked.is_empty():
 			_prompt_box.add_child(_prompt_card({}))
@@ -631,9 +633,9 @@ func _prompt_card(week: Dictionary) -> PanelContainer:
 
 func _fill_came() -> void:
 	var from_skeleton: bool = BwSkeleton.waiting(_came_list)
-	BwSkeleton.hold(_came_list, from_skeleton)
-	_clear(_came_list)
 	var came: Array = answer.get("came", []) if answer.get("came") is Array else []
+	BwSkeleton.hold(_came_list, from_skeleton and not came.is_empty())
+	_clear(_came_list)
 	if came.is_empty():
 		if asked == "asking" or asked.is_empty():
 			# As many rows as came back last time, each a row's own size.
