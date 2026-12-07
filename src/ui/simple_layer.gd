@@ -902,6 +902,11 @@ func _build() -> void:
 		strip.add_child(more_cell)
 	_more_colours = _swatch("simple_colour_more", SimpleMore.title_of(SimpleMore.COLOUR_SHEET))
 	_more_colours.icon = Icons.icon_for(Toolbar.TOOLS + "grid.svg", p(20), Icons.density(self))
+	# Its picture the grid of more, tinted as an icon's is (IconButton): a
+	# swatch draws its picture untinted, white, which a light tray lost.
+	# Folded, it is a swatch of the chosen colour (_paint_well).
+	if not _colours_folded:
+		_more_colours.theme_type_variation = &"IconButton"
 	_more_colours.pressed.connect(open_more.bind(SimpleMore.COLOUR_SHEET))
 	more_cell.add_child(_more_colours)
 

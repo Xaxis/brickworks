@@ -78,8 +78,10 @@ func _case_tray() -> void:
 	_check("%d swatches the browser's (SwatchButton, a dot), the chosen %d alone pressed, none drawn by hand %s"
 		% [swatches.size(), chosen, str(bad)], not swatches.is_empty() and bad.is_empty())
 	var more_colours: Button = named.get("simple_colour_more")
-	_check("the colours' More is a swatch too", more_colours != null
-		and more_colours.theme_type_variation == &"SwatchButton")
+	_check("the colours' More the theme's icon button, or folded a swatch of the chosen colour (%s)"
+		% (more_colours.theme_type_variation if more_colours != null else &"none"), more_colours != null
+		and more_colours.theme_type_variation == (&"SwatchButton" if bool(_simple.get("_colours_folded"))
+			else &"IconButton"))
 	# The tiles: the browser's, a ThumbTile in a CardButton.
 	var tiles: Array = _simple.get("_tiles")
 	var odd: Array = []
@@ -114,7 +116,7 @@ func _case_tray() -> void:
 	for segmented: BwSegmented in segments:
 		for segment: Button in segmented.buttons():
 			if segment.button_pressed:
-				picked.append(segment.name)
+				picked.append(String(segment.name))
 	_check("...and Plates alone chosen in the kinds' tracks (%s)" % str(picked), picked == ["simple_group_plates"])
 	var bricks: Button = _named().get("simple_group_bricks")
 	bricks.pressed.emit()
@@ -214,8 +216,14 @@ func _case_bytes() -> void:
 	var centre: Vector3 = floor.area.get_center() if floor != null else Vector3.ZERO
 	var colours: Array = [4, 1, 14, 2, 15, 0, 25, 10]
 	var put: int = 0
+	# Specials pressed and left: its parts (a window, a flower) are refused
+	# headless on both trees alike, so the twenty come from the other four.
+	var specials: Button = _named().get("simple_group_specials")
+	if specials != null:
+		specials.pressed.emit()
+	await _frames(3)
 	for n: int in 20:
-		var group: Array = SimpleLayer.GROUPS[n % SimpleLayer.GROUPS.size()]
+		var group: Array = SimpleLayer.GROUPS[n % 4]
 		var tab: Button = _named().get("simple_group_%s" % str(group[0]).to_lower())
 		if tab != null:
 			tab.pressed.emit()
@@ -227,7 +235,7 @@ func _case_bytes() -> void:
 		var row: Array = _row()
 		if row.is_empty():
 			continue
-		var part: String = row[(n / SimpleLayer.GROUPS.size()) % row.size()]
+		var part: String = row[(n / 4) % row.size()]
 		var at3: Vector3 = centre + Vector3(-120.0 + (n % 5) * 60.0, 24.0, -90.0 + (n / 5) * 60.0)
 		var at: Vector2 = _camera.unproject_position(at3)
 		var before: int = _world.brick_count()
@@ -246,7 +254,7 @@ func _case_bytes() -> void:
 	hash.update(text)
 	print("bytes: %d put, %d bytes, sha256 %s" % [put, text.size(), hash.finish().hex_encode()])
 	_check("twenty taken from the tray by its kinds and colours, %d put down, written to %s" % [put, path],
-		ok and put >= 18 and text.size() > 0)
+		ok and put == 20 and text.size() > 0)
 
 
 ## The parts row shown, in order.

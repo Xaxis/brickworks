@@ -172,6 +172,16 @@ static func _own_roles(theme: Theme, dark: bool) -> void:
 			face.content_margin_bottom = 0
 			theme.set_stylebox(state, type, face)
 
+	# The parts browser's tile (CardButton) in Simple's calm form: a part's
+	# picture fills it, and a row's More has its word whole in 48 points,
+	# four a side as the tray's own tiles had (the dock's twelve cut More to
+	# "Mo" at 390).
+	for state: StringName in theme.get_stylebox_list("CardButton"):
+		var card: StyleBox = theme.get_stylebox(state, "CardButton").duplicate()
+		for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			card.set_content_margin(side, 4)
+		theme.set_stylebox(state, "CardButton", card)
+
 	# The tray's rows and columns, a GAP apart (SimpleLayer.GAP), the colours'
 	# grid with none, and the sheet of more's grid of tiles.
 	for pair: Array in [["SimpleColumn", "VBoxContainer", "separation"],
