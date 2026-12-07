@@ -111,6 +111,7 @@ const HELPERS: Dictionary = {
 	"DialogColumn": "VBoxContainer",
 	"TitleRow": "HBoxContainer",
 	"ButtonRow": "HBoxContainer",
+	"ButtonFlow": "HFlowContainer",
 	"ButtonStack": "VBoxContainer",
 	"FieldColumn": "VBoxContainer",
 	"ToolRow": "HBoxContainer",
@@ -541,6 +542,11 @@ func _layout() -> void:
 		theme.set_constant("separation", type, BwTokens.space(step) if not step.is_empty() else 2)
 	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		theme.set_constant(side, "DockContent", BwTokens.space("s3"))
+	# A row of buttons that flows onto a second line where the room is short
+	# (the parts list's head, the Library's shelves and filters; uxaudit):
+	# a ButtonRow's room across and down.
+	for item: String in ["h_separation", "v_separation"]:
+		theme.set_constant(item, "ButtonFlow", BwTokens.space("s2"))
 
 
 # -- the parts every role is made of ------------------------------------------

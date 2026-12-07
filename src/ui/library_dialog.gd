@@ -204,8 +204,7 @@ func _build() -> void:
 	add_child(column)
 
 	var header := HFlowContainer.new()
-	header.add_theme_constant_override("h_separation", 6)
-	header.add_theme_constant_override("v_separation", 6)
+	header.theme_type_variation = &"ButtonFlow"
 	column.add_child(header)
 	# The second shelf is the gallery the site names so (brickworks.diy/gallery),
 	# where a remix begins: called Community here, it was one place by two names (ux12).
@@ -224,8 +223,7 @@ func _build() -> void:
 
 	# The search and the filters first, the shelf's note after them.
 	var filters := HFlowContainer.new()
-	filters.add_theme_constant_override("h_separation", 6)
-	filters.add_theme_constant_override("v_separation", 6)
+	filters.theme_type_variation = &"ButtonFlow"
 	column.add_child(filters)
 	_search = LineEdit.new()
 	_search.custom_minimum_size = Vector2(220, 0)

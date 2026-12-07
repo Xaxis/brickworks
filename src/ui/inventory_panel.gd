@@ -220,8 +220,11 @@ func _build() -> void:
 	column.theme_type_variation = &"DialogColumn"
 	add_child(column)
 
-	var header := HBoxContainer.new()
-	header.theme_type_variation = &"ButtonRow"
+	# Its words and its seven buttons flow onto a second line where the room
+	# is short: one row of them held a phone's sheet 600 points wide, its
+	# rows cut at both sides (uxaudit, the parts list at 390).
+	var header := HFlowContainer.new()
+	header.theme_type_variation = &"ButtonFlow"
 	column.add_child(header)
 
 	# What the list comes to (its counts, or what a search found): the
@@ -248,15 +251,14 @@ func _build() -> void:
 	# beside it: the button itself writes the list as they were last chosen.
 	_bricklink_wants = _header_button(header, "",
 		"BrickLink wanted list: new or used, which of your wanted lists, and an email when one is listed")
-	# A drop-down's own arrow: the font has no small one.
+	# A drop-down's own arrow: the font has no small one. A picture alone,
+	# so the system's IconButton, the arrow in the middle of its square: in
+	# a dialog's wider button with the arrow held 12 wide in 24 it was an
+	# empty box (uxaudit); at its own size at the box's left, a phone's
+	# 44-point box showed a speck in a corner (ux12, the parts list at 390).
+	_bricklink_wants.theme_type_variation = &"IconButton"
 	_bricklink_wants.icon = get_theme_icon("arrow", "OptionButton")
-	# In the middle of its box and as wide as a letter: at its own size, at
-	# the box's left, a phone's 44-point box showed a speck in a corner and
-	# read as a button with nothing on it (ux12, the parts list at 390).
 	_bricklink_wants.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bricklink_wants.expand_icon = true
-	_bricklink_wants.add_theme_constant_override("icon_max_width", 12)
-	_bricklink_wants.custom_minimum_size.x = 24.0
 	_bricklink_wants.pressed.connect(ask_bricklink)
 	_rebrickable = _header_button(header, "Rebrickable",
 		"A Rebrickable parts list (.csv), to import into a list of your own")

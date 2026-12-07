@@ -86,7 +86,7 @@ dialogs, all 16 in the plumbing the file choosers still need (look.gd,
 touch_sizing.gd, modal_dialogs.gd, main.gd reading any window's words). After
 the six panels over the model moved, the window took the system's theme and
 the tool column and the panels beside the model took roles (unit uxaudit,
-12-07) they are 1,433 overrides and 132 boxes. A unit that moves a screen
+12-07) they are 1,428 overrides and 132 boxes. A unit that moves a screen
 onto the system lowers the ceilings in the same commit; the numbers only
 fall.
 
@@ -233,8 +233,10 @@ has rest, hover, pressed (and on, for a toggle), disabled and focus.
 Helpers, the parts of components, are roles too: Scrim, SheetHandle,
 SegmentedTrack, SegmentedThumb, SegmentedInTrack, FieldLabel, FieldHelp,
 FieldError, DockTitle, ToolGroupLabel, and the containers' room (DialogColumn,
-TitleRow, ButtonRow, ButtonStack, FieldColumn, ToolRow, ToolGroupColumn,
-DockColumn, DockContent, ToastRow, PopoverColumn, SegmentRow). The pictures
+TitleRow, ButtonRow, ButtonFlow (an HFlowContainer: buttons that go onto a
+second line where the room is short), ButtonStack, FieldColumn, ToolRow,
+ToolGroupColumn, DockColumn, DockContent, ToastRow, PopoverColumn,
+SegmentRow). The pictures
 (close, more, the chevrons, a number box's arrows) are the type `BwIcons`,
 DPITextures drawn again at whatever scale they are shown; the marks of a
 tick box, a radio and a switch are in each theme's own colours.

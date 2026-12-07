@@ -238,6 +238,7 @@ func open() -> void:
 	# lights (APP_UX5 #7): the model's lights as it keeps them now.
 	_list_lamps(0)
 	_describe()
+	_lay_out_for_room()
 	HudFront.show_panel(self)
 	_is_open = true
 	# The window's own model is behind the dialog's dim: not drawing it while the
@@ -418,6 +419,7 @@ func _build() -> void:
 	body.add_theme_constant_override("separation", 18)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body)
+	_body = body
 
 	# The picture, and what is happening to it.
 	var left := VBoxContainer.new()
@@ -732,7 +734,27 @@ func _note(into: Control) -> Label:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size = Vector2(330, 0)
 	into.add_child(label)
+	_notes.append(label)
 	return label
+
+
+## The picture beside the choices, or over them.
+var _body: HBoxContainer
+## The choices' notes, 330 wide beside the picture.
+var _notes: Array[Label] = []
+
+
+## Laid out for the room it opens in, by the test its BwPanel makes a dialog
+## or a sheet by: at a desk the picture beside the choices; in a phone's
+## sheet the picture over them and the choices as wide as the sheet. Side by
+## side in a sheet, the choices' 360 ran off a 390-point phone (uxaudit).
+func _lay_out_for_room() -> void:
+	var narrow: bool = BwTheme.narrow(get_viewport().get_visible_rect().size.x)
+	_body.vertical = narrow
+	_choices.custom_minimum_size.x = 0.0 if narrow else 360.0
+	_choices.size_flags_vertical = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_FILL
+	for label: Label in _notes:
+		label.custom_minimum_size.x = 0.0 if narrow else 330.0
 
 
 func _button(into: Control, words: String, action: Callable, tip: String,
