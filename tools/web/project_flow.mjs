@@ -88,9 +88,11 @@ async function storedModels() {
   }));
 }
 
-// The first line of every autosave the browser holds, by its path: each
-// tab keeps its own (user://sessions/<tab>/autosave.ldr, TabSession), and
-// the title is the one the app reopens under.
+// The name each autosave the browser holds calls its model, by its path:
+// each tab keeps its own (user://sessions/<tab>/autosave.ldr, TabSession).
+// Read as the app reads it (ModelStore.title_in): its Brickworks TITLE line
+// where it has one, as a file of someone else's (the example car) keeps
+// its own first line and is named under it, else its first line.
 async function storedAutosaves() {
   return page.evaluate(() => new Promise((resolve) => {
     const found = {};
@@ -103,11 +105,12 @@ async function storedAutosaves() {
         const c = e.target.result;
         if (!c) { resolve(found); return; }
         if (String(c.key).endsWith("/autosave.ldr") && c.value && c.value.contents) {
-          // Its line end as the file has it: the example car is CRLF, and
-          // a rename keeps a file's line ends (ModelStore._retitled); a
-          // byte-order mark before it, as the app writes one.
-          found[String(c.key)] = new TextDecoder().decode(c.value.contents).replace(/^﻿/, "")
-            .split(/\r?\n/)[0];
+          // Past a byte-order mark, its lines however they end (the car is CRLF).
+          const lines = new TextDecoder().decode(c.value.contents).slice(0, 4096)
+            .replace(new RegExp(`^${String.fromCharCode(0xfeff)}`), "").split(/\r?\n/);
+          const titled = lines.find((line) => /^0\s+!BRICKWORKS\s+TITLE\s/.test(line.trim()));
+          found[String(c.key)] = titled ? titled.trim().replace(/^0\s+!BRICKWORKS\s+TITLE\s+/, "")
+            : lines[0].trim().replace(/^0\s+/, "");
         }
         c.continue();
       };
@@ -163,7 +166,7 @@ let named = false;
 let headed = {};
 for (let n = 0; n < 240 && !named; n++) {
   headed = await storedAutosaves();
-  named = Object.values(headed).includes(`0 ${NAME}`);
+  named = Object.values(headed).includes(NAME);
   if (!named) await page.waitForTimeout(500);
 }
 check(`...and so does the autosave, under its name: ${JSON.stringify(headed)}`, named);
