@@ -327,7 +327,7 @@ func _two_after_first(first_parts: int) -> Node:
 	_builder.placed.connect(_two_heard)
 	# The session's step (Builder.by), as ClaudeStep keeps a call's: tfq5
 	# decides by whose each step is.
-	Builder.by("first", func() -> void:
+	Builder.by(Builder.begin("first"), func() -> void:
 		var steps: Array = []
 		for n: int in first_parts:
 			var at := Transform3D(Basis.IDENTITY, Vector3(n * 80.0, 0.0, 0.0))

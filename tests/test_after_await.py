@@ -124,6 +124,16 @@ def test_every_write_after_a_wait_enters_its_intent() -> None:
                          "%s lines %s" % (key, at[:4]) for key, at in sorted(new.items())[:12])))
 
 
+def test_only_an_intent_enters() -> None:
+    """A name entered after a wait began a fresh intent on whatever model was open then, so a
+    session's edit_model landed in the model opened while it was checked (editrev3 F1). Each entry
+    takes an Intent, typed, so a String handed to one fails to parse rather than pass this sweep."""
+    builder = (ROOT / "src/assembly/builder.gd").read_text(encoding="utf-8")
+    for entry in ("by", "by_wait", "on", "on_wait"):
+        assert re.search(r"^static func %s\(\w+: Intent, act: Callable\)" % entry, builder, re.M), (
+            "Builder.%s must take an Intent, never a name" % entry)
+
+
 def test_every_reviewed_writer_is_still_one() -> None:
     gone = sorted(key for key in REVIEWED if key not in sweep())
     assert not gone, "listed as reviewed but no longer writing after a wait (take them off the list): %s" % gone

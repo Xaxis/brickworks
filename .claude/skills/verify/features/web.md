@@ -694,12 +694,14 @@ plan with Claude as the client.
   call, each building only in its own tab (2026-10-17; the run's log is in
   `bench/results/tabpair-2026-10-17/claude_pair2`). Undo per chat: a step is the
   person's unless a session's own code kept it. CommandSocket runs each call's tool
-  inside `Builder.by_wait(CommandSocket.actor_of(chat, connection), ...)` and hands
-  that actor to the call itself (`AppTools.run(..., by)`, `_run_own(..., by)`); a tool
-  reads `Builder.acting` at its entry, before any wait, and carries it to the step it
-  keeps after waiting (`Builder.by(by, ...)`: each AppTools tool, `GrabDrag.for_session`,
-  `EditVerbs.press`, `Working.attend`, `MotionPlayer.pace`; the panel's run reads it
-  once into `Assistant._run_by`, the person's ""). No shared member says who acts, so a
+  inside `Builder.by_wait` as an intent begun for `CommandSocket.actor_of(chat,
+  connection)` (`Builder.begin`) and hands that intent to the call itself
+  (`AppTools.run(..., by)`, `Assistant.use_tool(..., by)`, `_run_own(..., by)`); a tool
+  carries it (`Builder.carry` at its entry, before any wait) to the step it keeps after
+  waiting (`Builder.by(by, ...)`: each AppTools tool, `GrabDrag.for_session`,
+  `EditVerbs.press`, `Working.attend`, `MotionPlayer.pace`, the Assistant's tools; the
+  panel's run begins it once as Send is pressed, `Assistant._run`, the person's ""). No
+  shared member says who acts, so a
   call not queued (save, review, clear) running beside another cannot change whose a
   step is (`savereview4_attack_probe` F1/F3). Such a step holds `by` (`Builder.BY`), and
   nothing is read off the clock. A call's own change with no step of its own is kept by

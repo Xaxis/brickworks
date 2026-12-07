@@ -124,7 +124,7 @@ func _run() -> void:
 	# mcp: edit_model is no AppTools tool; the connector hands it to the
 	# window's assistant (CommandSocket: assistant.use_tool), as a session's.
 	var assistant: Assistant = _main.get("_assistant")
-	var said: String = str(await Builder.by_wait("docedit-chat", func() -> Variant:
+	var said: String = str(await Builder.by_wait(Builder.begin("docedit-chat"), func() -> Variant:
 		return await assistant.use_tool("edit_model", {"recolor": [{"bricks": [laid[8], laid[9]],
 			"color": 1}], "remove": [laid[10]]})))
 	print("  edit_model said: %s" % said.get_slice("\n", 0).left(160))

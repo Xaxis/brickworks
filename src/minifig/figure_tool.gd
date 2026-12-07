@@ -414,14 +414,14 @@ const CLEAR_REACH := 6
 
 ## Stand the figure the arguments describe in the world. A coroutine: a
 ## part not yet to hand is fetched first. Returns {ok, text, ids, box}. Its
-## parts are put down as [param maker] (a Builder.Intent, or a session's
-## name), else as the intent acting as it is asked (Builder.carry), after its
-## waits too: so the step of the call or run that asked holds them
+## parts are put down as [param by], the call or run that asked
+## (Builder.Intent), else as the intent acting as it is asked (Builder.carry),
+## after its waits too: so the step of the call or run that asked holds them
 ## (ClaudeStep), and nobody else's, and in another model opened meanwhile it
 ## stands in neither.
 static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
-		builder: Builder, maker: Variant = null) -> Dictionary:
-	var by: Variant = Builder.carry() if maker == null else maker
+		builder: Builder, by: Builder.Intent = null) -> Dictionary:
+	by = Builder.carry(by)
 	# Whose parts are whose, and the arms each torso is worn with: fetched on
 	# the web the first time a figure is asked for.
 	await SetKnowledge.ensure(builder)

@@ -4125,16 +4125,17 @@ func _in_edit() -> bool:
 	return world == null or world.editing > 0 or world.document == null
 
 
-## [param act] run as the intent [param who] names ([method _entered]): an
-## [class Intent] carried past a wait, entered again; or an actor, the
-## session [param who] ("" the person), whose steps it keeps ([constant BY])
-## and what it changes with no step noted as theirs ([method naming]). What
+## [param act] run as the intent [param who] ([method begin], [method carry]),
+## entered again after a wait: its actor's steps it keeps ([constant BY]) and
+## what it changes with no step noted as theirs ([method naming]). What
 ## [param act] returns. An intent whose model is no longer open is refused
 ## here: [param act] never runs, the person is told once, and null is
 ## returned. [param act] runs to its end without waiting: one that waits goes
-## through [method by_wait].
-static func by(who: Variant, act: Callable) -> Variant:
-	return _as(_entered(who), true, act)
+## through [method by_wait]. Only an intent enters: a name after a wait began
+## a fresh one on whatever model was open then, so a session's edit_model
+## landed in the model opened while it was checked (editrev3 F1).
+static func by(who: Intent, act: Callable) -> Variant:
+	return _as(who, true, act)
 
 
 ## [param act] run on the model the intent [param carried] is for, and
@@ -4167,23 +4168,24 @@ static func _as(entered: Intent, naming: bool, act: Callable) -> Variant:
 ## ([method by], [method on]): read where the work begins, before its first
 ## wait, so its ticket is the model it was asked in. At the root (the
 ## person's hand: nothing begun) one begun here, on the model open now.
-static func carry() -> Intent:
+## [param given] instead when there is one: what a writer handed no intent
+## carries.
+static func carry(given: Intent = null) -> Intent:
+	if given != null:
+		return given
 	if intent.ticket != null:
 		return intent
 	return Intent.new(intent.actor, ModelDocument.ticket_now())
 
 
-## The intent [param who] names: an [class Intent], itself; an actor ("" the
-## person), part of the intent acting now (on its model, the same ticket, so
-## its own edits move that on too), or at the root one begun here, on the
-## model open now.
-static func _entered(who: Variant) -> Intent:
-	if who is Intent:
-		return who
-	var actor: String = str(who)
-	if intent.ticket == null:
-		return Intent.new(actor, ModelDocument.ticket_now())
-	return intent if intent.actor == actor else Intent.new(actor, intent.ticket)
+## An intent of [param actor]'s ("" the person) begun where their work begins,
+## before its first wait: a session's call as it takes the app
+## (CommandSocket._by), a design run as Send is pressed (Assistant._start). On
+## the model of the intent acting now (the same ticket, so its own edits move
+## that on too), else on the model open now. Never after a wait: what waited
+## carries the intent it began with.
+static func begin(actor: String) -> Intent:
+	return Intent.new(actor, carry().ticket)
 
 
 ## Whether [param entered] may act now: it is on no model, or its model is
@@ -4243,8 +4245,8 @@ static func laid_as(maker: String, act: Callable) -> Variant:
 ## frames later does with the intent it carried ([method carry]: EditVerbs
 ## .press, replace_selection_paced). So whatever the person does while a
 ## session's call waits on a frame is theirs. Refused as [method by] refuses.
-static func by_wait(who: Variant, act: Callable) -> Variant:
-	return await _as_waiting(_entered(who), true, act)
+static func by_wait(who: Intent, act: Callable) -> Variant:
+	return await _as_waiting(who, true, act)
 
 
 ## [method on] for [param act] that may wait, awaited, as [method by_wait]:

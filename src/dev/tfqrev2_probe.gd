@@ -220,7 +220,7 @@ func _call_as(chat: String, tool: String, arguments: Dictionary) -> String:
 func _feature_lay(assistant: Node, bricks: Array) -> void:
 	_bg = {}
 	var feature := FeaturePass.new(assistant)
-	var ids: Array[int] = await feature.lay(bricks, [], "feature")
+	var ids: Array[int] = await feature.lay(bricks, [], Builder.begin("feature"))
 	_bg["said"] = "laid %d" % ids.size()
 	_bg["done"] = true
 
@@ -229,7 +229,7 @@ func _surface_edit(assistant: Node, bricks: Array) -> void:
 	_bg = {}
 	var surface := SurfacePass.new(assistant)
 	var none: Array[int] = []
-	var ids: Array[int] = await surface._edit(bricks, none, false, "surface")
+	var ids: Array[int] = await surface._edit(bricks, none, false, Builder.begin("surface"))
 	_bg["said"] = "laid %d (%s)" % [ids.size(), str(surface.get("_why_not"))]
 	_bg["done"] = true
 
@@ -417,7 +417,7 @@ func _two_with_first(first_parts: int) -> Node:
 		if two.get("_theirs") is Dictionary else Callable()
 	if _heard.is_valid():
 		_builder.placed.connect(_heard)
-	Builder.by("first", func() -> void:
+	Builder.by(Builder.begin("first"), func() -> void:
 		var steps: Array = []
 		for n: int in first_parts:
 			var at := Transform3D(Basis.IDENTITY, Vector3(n * 80.0, 24.0, 0.0))
@@ -521,7 +521,7 @@ func _two_cases() -> void:
 	# second is not put over it.
 	two = await _two_with_first(3)
 	_select(_ids())
-	Builder.by("first", func() -> void: _builder.name_group("Tower"))
+	Builder.by(Builder.begin("first"), func() -> void: _builder.name_group("Tower"))
 	_builder.clear_selection()
 	two.call("_first_ended", true, "first")
 	var assemblies: Assemblies = (_main.get("_shell") as Shell).assemblies

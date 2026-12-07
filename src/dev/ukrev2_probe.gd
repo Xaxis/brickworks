@@ -200,7 +200,7 @@ func _call_under_brickify() -> Array:
 	await _bare()
 	var text0: String = _store.saved_text()
 	var before: Dictionary = _socket._before_change("edit_model", CHAT)
-	Builder.by(CHAT, func() -> void:
+	Builder.by(Builder.begin(CHAT), func() -> void:
 		var id: int = _world.add_brick("3001", 1, Transform3D(Basis(), Vector3(-400, 0, -400)))
 		_builder.record([{"undo": "remove", "brick": id}], "the chat's brick"))
 	var snap_s: PackedStringArray = _snap()
@@ -216,7 +216,7 @@ func _under() -> void:
 	var text0: String = got[0]
 	var snap_s: PackedStringArray = got[2]
 	var made_mid: String = _store.made_with
-	_socket._one_step("edit_model", got[1], CHAT)
+	_socket._one_step("edit_model", got[1], Builder.begin(CHAT))
 	await _frames(4)
 	var both: String = _store.saved_text()
 	var snap_both: PackedStringArray = _snap()
@@ -240,7 +240,7 @@ func _under() -> void:
 	print("\nU2 the same, then Ctrl+Z twice (the person takes both back)")
 	got = await _call_under_brickify()
 	text0 = got[0]
-	_socket._one_step("edit_model", got[1], CHAT)
+	_socket._one_step("edit_model", got[1], Builder.begin(CHAT))
 	await _frames(4)
 	await _undo(false)
 	print("    MEASURE U2 after one Ctrl+Z: made %s" % _store.made_with)
@@ -257,7 +257,7 @@ func _redo_kept() -> void:
 	await _bare()
 	var text0: String = _store.saved_text()
 	var before: Dictionary = _socket._before_change("edit_model", CHAT)
-	Builder.by(CHAT, func() -> void:
+	Builder.by(Builder.begin(CHAT), func() -> void:
 		var id: int = _world.add_brick("3001", 1, Transform3D(Basis(), Vector3(-400, 0, -400)))
 		_builder.record([{"undo": "remove", "brick": id}], "the chat's brick"))
 	print("    " + await _brickify(_fox(), 8, false))
@@ -265,7 +265,7 @@ func _redo_kept() -> void:
 	await _undo(false)
 	print("    MEASURE R1 Brickify undone, the call not ended: made %s, history %d, redo %d" % [
 		_store.made_with, _builder.history_depth(), (_builder.get("_redo") as Array).size()])
-	_socket._one_step("edit_model", before, CHAT)
+	_socket._one_step("edit_model", before, Builder.begin(CHAT))
 	await _frames(4)
 	print("    MEASURE R1 the call ended: made %s, redo %d" % [_store.made_with,
 		(_builder.get("_redo") as Array).size()])

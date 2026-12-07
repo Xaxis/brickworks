@@ -5,7 +5,9 @@
 ##
 ##   godot --headless --path . --script src/dev/editrev3_probe.gd
 ##
-## EDITREV3_CASES=tools,bytes2 (both by default).
+## EDITREV3_CASES=tools2,tools3,restore,panel by default (the suite's, since
+## docedit4 carries the call's intent: each must refuse); tools and bytes2 by
+## name.
 ##
 ## tools: the Assistant's tools a session calls over MCP that wait and then
 ## write with whose they are carried as a NAME, not an intent (use_tool hands
@@ -81,8 +83,11 @@ func _run() -> void:
 	DirAccess.copy_absolute(_path("editrev3_a"), _path("editrev3_a2"))
 	_put_fixture("swapfind_car.mpd", "editrev3_car.ldr")
 	var cases: Array = Array(OS.get_environment("EDITREV3_CASES").split(",", false))
+	# The suite's: every F1 attack made once the call is at work on A, which must
+	# all refuse (docedit4). tools (ungated) and bytes2 (SHA-256 to compare by
+	# hand) by name.
 	if cases.is_empty():
-		cases = ["tools", "bytes2"]
+		cases = ["tools2", "tools3", "restore", "panel"]
 	for name: String in cases:
 		print("\n== %s" % name)
 		await call("_case_" + name)

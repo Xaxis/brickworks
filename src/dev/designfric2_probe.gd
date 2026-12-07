@@ -472,7 +472,7 @@ func _copy_step_undone() -> void:
 	var mesh: Lbm.PartMesh = _library.mesh_for("3003")
 	var at: Transform3D = _assistant._square_transform(Assistant.Placement.from_dict(
 		{"part": "3003", "x": 8, "y": 1, "z": 8}), mesh)
-	var brick_id: int = int(Builder.by(ACTOR, _world.add_brick.bind("3003", 25, at)))
+	var brick_id: int = int(Builder.by(Builder.begin(ACTOR), _world.add_brick.bind("3003", 25, at)))
 	_builder.register(brick_id, "3003", at)
 	var brick: BrickWorld.Brick = _world.get_brick(brick_id)
 	brick.group = "post"
@@ -487,7 +487,7 @@ func _copy_step_undone() -> void:
 	_assistant.callv("_steps_carried", args)
 	var given: bool = _world.unit_steps.has("post#1")
 	_ok(given, "L1 the copy put down whole is given a step", _world.unit_steps)
-	Builder.by(ACTOR, func() -> bool:
+	Builder.by(Builder.begin(ACTOR), func() -> bool:
 		return ClaudeStep.record(_builder, _world, _store.scenery, mark, -1, false))
 	_builder.undo(false)
 	var gone: bool = _world.get_brick(brick_id) == null

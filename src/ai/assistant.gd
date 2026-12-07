@@ -225,8 +225,9 @@ func art_picture() -> Image:
 
 ## make_art: a plan read at the edge, laid, and put down in place of what
 ## was there, as the mosaic dialog's Build does. The answer is the picture
-## face on, for whoever made the plan to judge it by.
-func _make_art(args: Dictionary) -> Variant:
+## face on, for whoever made the plan to judge it by. Laid as [param by], the
+## run or the call that asked ([method _tool_answer]).
+func _make_art(args: Dictionary, by: Builder.Intent) -> Variant:
 	var plan: ArtPlan = ArtPlan.parse(args, library)
 	if not plan.ok():
 		progress.emit("a Brick Art plan that could not be laid")
@@ -238,10 +239,9 @@ func _make_art(args: Dictionary) -> Variant:
 		return "Nothing was laid: the picture came to no studs."
 	if world == null or builder == null:
 		return "There is no baseplate here to lay it on."
-	# Laid as the run that asked, or the call (Builder.carry), past the wait
-	# for its parts: in another model opened meanwhile, refused. Its own clear
-	# moves its model on, so the run goes on in the world it cleared.
-	var by: Builder.Intent = _run if _busy and _run != null else Builder.carry()
+	# Laid as the run that asked, or the call, past the wait for its parts: in
+	# another model opened meanwhile, refused. Its own clear moves its model
+	# on, so the run goes on in the world it cleared.
 	await _ensure_parts(art.model())
 	if Builder.on(by, _lay_art.bind(art)) == null:
 		return "Nothing was laid: %s" % ModelDocument.last_refusal
@@ -289,10 +289,9 @@ func _make_art(args: Dictionary) -> Variant:
 
 ## [param art] put down in place of the model ([method _make_art]); true.
 func _lay_art(art: MosaicArt.Art) -> bool:
+	# Its own clear moves its intent's model on (ModelDocument.edit): the run
+	# goes on in the world it cleared.
 	ModelDocument.edit_world(world, "art", world.clear)
-	# Its own clear: the run goes on in the world it cleared.
-	if _busy:
-		_run_generation = world.generation()
 	builder.lattice.clear()
 	builder.forget_history()
 	scenery.clear()
@@ -1197,7 +1196,7 @@ func design(brief: String) -> bool:
 		return false
 	_messages.clear()
 	_drop_sketches()
-	_start(brief, Builder.acting)
+	_start(brief, Builder.carry())
 	return true
 
 
@@ -1217,7 +1216,7 @@ func sketch(brief: String) -> bool:
 	_drop_sketches()
 	_sketch_brief = brief
 	_sketch_round = true
-	_start(brief, Builder.acting)
+	_start(brief, Builder.carry())
 	return true
 
 
@@ -1534,14 +1533,14 @@ func _sketches_shown() -> void:
 ## Put sketch [param number] down and go on from it; the others are dropped.
 ## The app's own: the whole model designed from it, a fresh conversation at
 ## the person's model and effort ("" when that has begun). From outside:
-## what to do next, said to the session. [param by] whose the choice is
-## (Builder.BY), else whoever is [member Builder.acting] as it is asked: the
-## person's card in the panel, a session's choose_sketch.
-func choose_sketch(number: int, by: Variant = null) -> String:
+## what to do next, said to the session. [param by] the intent the choice is
+## made as (Builder.Intent), else the one acting as it is asked
+## (Builder.carry): the person's card in the panel, a session's choose_sketch.
+func choose_sketch(number: int, by: Builder.Intent = null) -> String:
 	# Whose the choice is and the model it is chosen for, carried past the
 	# wait for its parts: in another opened meanwhile it goes down in neither
 	# (_apply).
-	var as_by: Builder.Intent = _intent_of(by)
+	var as_by: Builder.Intent = Builder.carry(by)
 	var actor: String = as_by.actor
 	if _busy:
 		return "Not now — a design is running. Choose when it has finished."
@@ -1585,8 +1584,10 @@ func choose_sketch(number: int, by: Variant = null) -> String:
 		if ClaudeStep.record(builder, world, scenery, mark):
 			ClaudeStep.own_laid(builder, world, scenery, builder.last_step(), MAKER)
 		return ""
+	# The run goes on as the choice it was made from, on the model the sketch
+	# went down in.
 	_chosen_sketch = one
-	_start(_sketch_brief, actor, mark)
+	_start(_sketch_brief, as_by, mark)
 	_chosen_sketch = null
 	return ""
 
@@ -1603,7 +1604,7 @@ func revise(instruction: String) -> bool:
 		return false
 	if _messages.is_empty():
 		return design(instruction)
-	_start(instruction, Builder.acting)
+	_start(instruction, Builder.carry())
 	return true
 
 
@@ -1672,15 +1673,14 @@ func _record_run() -> void:
 	run_kept.emit()
 
 
-## The model this run designs for (BrickWorld.generation): another opened,
-## a new one begun or the baseplate cleared while a turn is in the air, and
-## the run ends without putting anything on the one there now.
-var _run_generation: int = -1
-## The run as an intent (Builder.Intent), begun with [member
-## _run_generation]: its actor [member _run_by]'s and the model it designs
-## for, what its designs and checks land as (_apply) and are refused in any
-## other model; its own clears move that model on with them.
-var _run: Builder.Intent = null
+## The run as an intent (Builder.Intent), begun as it starts ([method
+## _start]): its actor [member _run_by]'s and the model it designs for, what
+## every change of its code lands as, its tools' among them (_run_tool), and
+## is refused as in any other model; its own clears move that model on with
+## them. Another opened, a new one begun or the baseplate cleared while a turn
+## is in the air, and the run ends without putting anything on the one there
+## now ([method _model_gone]). On no model until a run begins.
+var _run: Builder.Intent = Builder.Intent.new()
 ## Runs begun ([method _start]): a wait of a run that is over hears the next
 ## run's reply, so what it heard is its own only while this is unchanged.
 ## cancel() stops _http without its request_completed, and the Stopped run's
@@ -1691,9 +1691,9 @@ var _run: Builder.Intent = null
 var _runs_begun: int = 0
 
 
-## Whether the model this run was designing for is gone (_run_generation).
+## Whether the model this run was designing for is gone ([member _run]).
 func _model_moved() -> bool:
-	return _busy and world != null and world.generation() != _run_generation
+	return _busy and not _run.holds()
 
 
 ## The same, the run ended if so: nothing more is put down and nothing put
@@ -1725,11 +1725,12 @@ func _model_gone() -> bool:
 const MODEL_GONE := "stopped: another model was opened, and nothing more was built"
 
 
-## A run begun, as [param by]'s, read by its caller as it was asked and never
-## after a wait; or, with [param mark], as the maker of the ledger that mark
-## opened as the sketch it designs from went down (choose_sketch), which is
-## then its one source. Nothing while a run is going already.
-func _start(text: String, by: String, mark: Dictionary = {}) -> void:
+## A run begun as the intent [param by] ([member _run]): the person's, taken
+## by its caller as Send is pressed (Builder.carry) and never after a wait,
+## or the choice the sketch it designs from was put down as (choose_sketch),
+## with [param mark] the ledger that opened as it went down, which is then
+## its one source. Nothing while a run is going already.
+func _start(text: String, by: Builder.Intent, mark: Dictionary = {}) -> void:
 	if _busy:
 		return
 	# What this request changes is one undo step, Claude's, kept as it ends
@@ -1740,19 +1741,18 @@ func _start(text: String, by: String, mark: Dictionary = {}) -> void:
 		_run_mark = mark
 	elif not _scoped:
 		_run_mark = ClaudeStep.mark(builder, world, scenery,
-			"Claude's design" if _messages.is_empty() else "Claude's change", by)
+			"Claude's design" if _messages.is_empty() else "Claude's change", by.actor)
 	if not _run_mark.is_empty():
 		_run_ledger = _run_mark["ledger"]
 	elif world != null:
-		_run_ledger = world.open_ledger(by, scenery)
+		_run_ledger = world.open_ledger(by.actor, scenery)
 	else:
 		_run_ledger = BrickWorld.Ledger.new()
-		_run_ledger.by = by
+		_run_ledger.by = by.actor
 	# At work as its ledger's maker from here (BrickWorld.at_work).
 	_busy = true
 	_runs_begun += 1
-	_run_generation = world.generation() if world != null else -1
-	_run = Builder.Intent.new(by, Builder.carry().ticket)
+	_run = by
 	_repairs = 0
 	_turns = 0
 	_nudges = 0
@@ -1896,10 +1896,12 @@ func _snapshot() -> Array[Dictionary]:
 ## Ids are minted afresh — BrickWorld numbers from one and the old ones
 ## are gone — so _placed_ids is rebuilt from which bricks were the
 ## assistant's, or a later design would refuse to replace its own work.
-## The run's own changes ([member _run_by]'s), so its step pairs what it
-## took down with what it put back (ClaudeStep.record).
+## The run's own changes ([member _run]'s), so its step pairs what it took
+## down with what it put back (ClaudeStep.record), on the model it was for
+## alone: Stopped after another was opened, the ids it took down there name
+## that model's parts.
 func _restore() -> void:
-	Builder.by(_run_by, _put_back_before)
+	Builder.by(_run, _put_back_before)
 
 
 func _put_back_before() -> void:
@@ -2013,9 +2015,9 @@ func _send() -> void:
 					continue
 				if not _sketching:
 					_sketching = true
-					Builder.by(_run_by, _begin_sketch)
+					Builder.by(_run, _begin_sketch)
 				# The run's own, as what replaces it is (ClaudeStep).
-				Builder.by(_run_by, _sketch_one.bind(Placement.from_dict(raw),
+				Builder.by(_run, _sketch_one.bind(Placement.from_dict(raw),
 					_sketching_sections)))
 		_streaming = reader
 		reader.run(url, headers, JSON.stringify(body))
@@ -2130,9 +2132,11 @@ func clear_sketch() -> void:
 
 
 ## This app's own run's sketch taken off, as the run's own change
-## ([member _run_by]'s), as it was drawn.
+## ([member _run]'s), as it was drawn.
 func _take_sketch_off() -> void:
-	Builder.by(_run_by, func() -> void:
+	if _sketched_ids.is_empty():
+		return
+	Builder.by(_run, func() -> void:
 		ModelDocument.edit_world(world, "sketch", func() -> void:
 			for brick_id: int in _sketched_ids:
 				builder.lattice.release(brick_id)
@@ -2282,10 +2286,10 @@ func _on_response(result: Array) -> void:
 			tool_results.append({
 				"type": "tool_result",
 				"tool_use_id": block.get("id", ""),
-				"content": await _run_tool(block, _run_by),
+				"content": await _run_tool(block, _run),
 			})
-			# A tool that waited on parts: the next is never run on another
-			# model opened meanwhile.
+			# Another model opened while a tool waited: what it would have changed
+			# there was refused ([member _run]), and the run ends before the next.
 			if _model_gone():
 				return
 
@@ -3045,8 +3049,7 @@ func _detail_next(also: Array = []) -> bool:
 			progress.emit("working the %s (feature %d of %d)" % [one["name"], of,
 				_features.size()])
 			_feature_now = str(one["name"])
-			var brief: Variant = await _feature_brief(_feature_now, of, _features.size(), true,
-				_run_by)
+			var brief: Variant = await _feature_brief(_feature_now, of, _features.size(), true, _run)
 			if not _busy:
 				return true
 			_note_feature("looked up %s" % _feature_now)
@@ -3538,7 +3541,7 @@ func _stop(ok: bool, summary: String) -> void:
 	var scoped: bool = _scoped
 	_scoped = false
 	# The tag goes into the run's own step, kept below ([method _keep_run_tags]).
-	var tag_by: String = _run_by
+	var tag_by: Builder.Intent = _run
 	if not scoped:
 		var left: String = _tag_assemblies(false)
 		if not left.is_empty():
@@ -3576,13 +3579,13 @@ func _stop(ok: bool, summary: String) -> void:
 ## [param by]'s, when the run kept none. Kept before the run's step, a tag
 ## step naming every part the design laid had those parts left out of the
 ## run's step (ClaudeStep.record keeps out what a step names).
-func _keep_run_tags(newest: Dictionary, by: String) -> void:
+func _keep_run_tags(newest: Dictionary, by: Builder.Intent) -> void:
 	var undo: Array = _tag_undo
 	_tag_undo = []
 	if undo.is_empty() or builder == null:
 		return
 	var now: Dictionary = builder.last_step()
-	if not now.is_empty() and not is_same(now, newest) and Builder.whose(now) == by:
+	if not now.is_empty() and not is_same(now, newest) and Builder.whose(now) == by.actor:
 		builder.extend_last(undo)
 	else:
 		Builder.by(by, builder.record.bind(undo, TAGGED_WORDS))
@@ -3592,11 +3595,12 @@ func _keep_run_tags(newest: Dictionary, by: String) -> void:
 
 
 ## What a tool hands back, and what it did for the feature being worked, if
-## one is (see [method _feature_brief]). [param by] whose the call is
-## (Builder.BY): what it keeps once it has waited is kept as theirs. Else
-## whoever is [member Builder.acting] as it is asked.
-func _run_tool(block: Dictionary, by: Variant = null) -> Variant:
-	var actor: String = Builder.acting if by == null else str(by)
+## one is (see [method _feature_brief]). [param by] the call or run it is
+## made in (Builder.Intent: CommandSocket._by, [member _run]), else the intent
+## acting as it is asked (Builder.carry): what it changes once it has waited
+## lands as it, on the model it was asked of alone.
+func _run_tool(block: Dictionary, by: Builder.Intent = null) -> Variant:
+	by = Builder.carry(by)
 	# all_steps read at the edge into a real bool, or refused before anything
 	# runs: "true" and 1 were script errors in the step gate, which then let
 	# the change through (stepreview F2).
@@ -3616,7 +3620,7 @@ func _run_tool(block: Dictionary, by: Variant = null) -> Variant:
 		str(block.get("name", "")))
 	if changes:
 		world.outside += 1
-	var answer: Variant = await _tool_answer(block, actor)
+	var answer: Variant = await _tool_answer(block, by)
 	if changes:
 		world.outside += 1
 	if str(block.get("name", "")) == "find_techniques":
@@ -3700,8 +3704,10 @@ static func _with_line(answer: Variant, line: String) -> Variant:
 ##
 ## A String for most of them. An Array of content blocks when the answer
 ## includes a picture, which Anthropic accepts in a tool result exactly
-## as it does in a message. [param by] whose the call is ([method _run_tool]).
-func _tool_answer(block: Dictionary, by: String) -> Variant:
+## as it does in a message. [param by] the call or run it is made in
+## ([method _run_tool]), handed to every tool that changes the model, which
+## lands as it past its waits.
+func _tool_answer(block: Dictionary, by: Builder.Intent) -> Variant:
 	# Awaited by the caller, because checking a design may first have to
 	# fetch the geometry for parts this build has not loaded.
 	var name: String = block.get("name", "")
@@ -3775,13 +3781,12 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 			# _run_by]): a chat's check of 400 bricks while the person's own
 			# design in the panel was at work went down on it, "Claude's
 			# design (408 put down)" for a hut of 12 (savereview4).
-			var applied: bool = _busy and by == _run_by and not trial.placements.is_empty() \
+			var applied: bool = _busy and by.actor == _run_by and not trial.placements.is_empty() \
 				and not _edited and not _keeps_to_focus() and not as_it_stands
-			# As the run, in the model it is for (_run): refused in another,
-			# and the run ends.
-			if applied and not await _apply(trial, false, true, _run) and _busy and not _run.holds():
-				_model_gone()
-				return MODEL_GONE
+			# As the run, in the model it is for (_run): refused in another, and
+			# the run ends after it (_on_response).
+			if applied and not await _apply(trial, false, true, _run) and not _run.holds():
+				return "Not applied: %s" % ModelDocument.last_refusal
 			progress.emit("checked %d bricks%s: %s" % [
 				trial.placements.size(), _shorthand_used(args),
 				report["summary"]])
@@ -3957,7 +3962,7 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 			if _keeps_to_focus():
 				return _not_while_scoped()
 			progress.emit("laying out a Brick Art picture")
-			return await _make_art(args)
+			return await _make_art(args, by)
 		"look_at_picture":
 			progress.emit("looking at the picture")
 			return _look_at_picture()
@@ -3983,6 +3988,12 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 				+ "should be, the right size for the place, facing the right way?",
 				"corner", (stood["box"] as AABB).grow(60.0))
 		"edit_model":
+			# Asked of a model no longer open (another opened, New, Clear or a
+			# restore since its call or run began, or while its caller waited):
+			# refused before anything is read or checked, the person told once
+			# (Builder.Intent). Asked again below, after its own waits.
+			if not by.admitted():
+				return "Not applied: %s" % ModelDocument.last_refusal
 			# At a step of the person's timeline, parts of later steps are not
 			# on their screen: changed only when the call says all_steps, as
 			# the window's own edits reach only what the step shows
@@ -4070,9 +4081,15 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 			if scoped and focus.before == null and ModelShot.possible():
 				_ensure_shot().highlight = {}
 				focus.before = await _shot.take(world, "corner", scenery, focus.region)
-			# No wait from here to the edit's last part: what it changes is
-			# worked out against its own read, and refused where the model
-			# changed under it meanwhile ([method _changed_since_read]).
+			# No wait from here to the edit's last part. Asked of a model no
+			# longer open (another opened, New, Clear or a restore while it was
+			# checked): refused, nothing of it lands, and the person is told
+			# (Builder.Intent). Then what it changes is worked out against its
+			# own read, and refused where the model changed under it meanwhile
+			# ([method _changed_since_read]).
+			if not by.admitted():
+				progress.emit("tried a change on a model no longer open")
+				return "Not applied: %s" % ModelDocument.last_refusal
 			var plan: Array = _edit_plan(edited)
 			var moved_on: String = _changed_since_read(edited, plan)
 			if not moved_on.is_empty():
@@ -4080,12 +4097,12 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 				return moved_on
 			# What the edit itself changes, part by part, for its own step about
 			# the selection ([method _gather_focus_step]).
-			var own: BrickWorld.Ledger = world.open_ledger(by, scenery) if scoped else null
+			var own: BrickWorld.Ledger = world.open_ledger(by.actor, scenery) if scoped else null
 			# Where what it takes off stood, for the picture of what changed.
 			var gone: AABB = _bounds_of(_bricks_numbered(args.get("remove", []))) \
 				if lean else AABB()
-			# As [param by]'s, whose the edit is, for the step its run or call
-			# keeps of what it changed (ClaudeStep).
+			# As [param by], the call or run it is made in: its actor's, for the
+			# step it keeps of what it changed (ClaudeStep), on its model.
 			Builder.by(by, _apply_edit.bind(edited, plan))
 			if own != null:
 				world.close_ledger(own)
@@ -12429,8 +12446,9 @@ static func _subject_words(text: String) -> String:
 ## feature goes (FeaturePass), and hands it over with a picture of it
 ## standing there, to accept, adjust or reject with settle_feature. When
 ## nothing fits, the pieces it tried and the worked technique, to build it.
-## [param picture] adds the picture where one can be taken.
-func _feature_brief(name: String, of: int, count: int, picture: bool, by: String) -> Variant:
+## [param picture] adds the picture where one can be taken. Its piece laid as
+## [param by], the run or call it is worked in.
+func _feature_brief(name: String, of: int, count: int, picture: bool, by: Builder.Intent) -> Variant:
 	var said := PackedStringArray()
 	said.append("The %s — feature %d of %d." % [name, of, count])
 	var one: FeaturePass.Proposal = null
@@ -12537,7 +12555,8 @@ func _proposal_picture(one: FeaturePass.Proposal) -> Dictionary:
 ## settle_feature: what the design says of the app's piece for a feature.
 ## In the loop the loop then hands the next feature; from outside this
 ## answer does, with its piece laid, and after the last says what is next.
-func _settle_feature(args: Dictionary, quiet: bool, by: String) -> Variant:
+## What it lays or takes off, as [param by], the run or call it is said in.
+func _settle_feature(args: Dictionary, quiet: bool, by: Builder.Intent) -> Variant:
 	var asked: String = str(args.get("feature", "")).strip_edges()
 	var names: Array[String] = _features if _busy else _outside_features
 	# Several at once, for a verdict that lays nothing: a design that built
@@ -13003,7 +13022,7 @@ func design_done() -> bool:
 ## The loop's turn for the surface pass, with [param also] first: false when
 ## it found nothing, so the creative pass comes straight after.
 func _surface_turn(also: Array) -> bool:
-	var handed: Variant = await surface_pass().hand(_run_by)
+	var handed: Variant = await surface_pass().hand(_run)
 	if not _busy:
 		return true
 	if surface_pass().findings.is_empty():
@@ -13025,12 +13044,13 @@ func _surface_turn(also: Array) -> bool:
 
 ## review_model {"surface": true}, for a session from outside: the pass laid
 ## on the model as it stands, with what comes after it.
-## [param by] whose the review is, else whoever is [member Builder.acting].
-func surface_review(by: Variant = null) -> Variant:
-	var actor: String = Builder.acting if by == null else str(by)
+## [param by] the call it is made in, else the intent acting as it is asked
+## (Builder.carry): what the pass lays lands as it.
+func surface_review(by: Builder.Intent = null) -> Variant:
+	by = Builder.carry(by)
 	if _bricks_inside({}).is_empty():
 		return "The baseplate is bare: there is nothing to review."
-	var handed: Variant = await surface_pass().hand(actor)
+	var handed: Variant = await surface_pass().hand(by)
 	var then: String = ("Then the creative pass: review_model {\"creative\": true}."
 		if not _outside_creative_handed else "Then save_model.")
 	if handed is Array:
@@ -20723,16 +20743,15 @@ func _swaps_found(model: Model, fresh: Array[Placement], doomed: PackedInt64Arra
 ##
 ## [param by] the intent the design lands as (Builder.Intent), carried past
 ## the waits for its check and its parts (use_tool, choose_sketch, the run's
-## own); else the one acting as it begins ([method _intent_of]). Its actor's
+## own); else the one acting as it begins (Builder.carry). Its actor's
 ## the design is (Builder.BY): the floor it chose is kept as theirs once it
 ## is down, frames later. Each part taken off or put down is its edit, on its
 ## model: once another is open in its place the landing is refused at the
 ## first, nothing lands in the model there now, what was put down went with
 ## the model it was for, and the person is told. False then; true once down.
 func _apply(model: Model, finished: bool = true, gradually: bool = false,
-		by: Variant = null) -> bool:
-	var as_by: Builder.Intent = _intent_of(by)
-	var actor: String = as_by.actor
+		by: Builder.Intent = null) -> bool:
+	var as_by: Builder.Intent = Builder.carry(by)
 	if not as_by.admitted():
 		return _landing_refused(false)
 	if gradually:
@@ -20857,7 +20876,7 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 	if not as_by.admitted():
 		return _landing_refused(gradually)
 	if stepped:
-		Builder.on(as_by, builder.edit.bind("design", _steps_carried.bind(fresh_ids, gone, actor)))
+		Builder.on(as_by, builder.edit.bind("design", _steps_carried.bind(fresh_ids, gone, as_by)))
 	if gradually:
 		world.release_drawing()
 
@@ -20881,16 +20900,6 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 	else:
 		sketched.emit(_placed_ids.size())
 	return true
-
-
-## The intent [param by] names for [method _apply]: itself, carried; else
-## the one acting now (Builder.carry), as the session [param by] says when
-## it names one.
-func _intent_of(by: Variant) -> Builder.Intent:
-	if by is Builder.Intent:
-		return by
-	var now: Builder.Intent = Builder.carry()
-	return now if by == null or str(by) == now.actor else Builder.Intent.new(str(by), now.ticket)
 
 
 ## A design's landing refused, the model it was for no longer open ([method
@@ -20918,10 +20927,10 @@ func _landing_refused(held: bool) -> bool:
 ## A step carried is kept whatever the part rests on now: a brick moved onto
 ## one in the last step keeps its first, and the booklet builds it in the air
 ## until then (dfrev F3, parked after three reviews). What follow_saved
-## changes beyond the parts (a copy's own step) goes into [param actor]'s
-## step of the design, so its Undo takes that back too (dfrev L1); the parts'
-## steps go with the parts.
-func _steps_carried(fresh: PackedInt64Array, gone: Array, actor: String) -> void:
+## changes beyond the parts (a copy's own step) goes into the step of the
+## design [param by] lands, so its Undo takes that back too (dfrev L1); the
+## parts' steps go with the parts.
+func _steps_carried(fresh: PackedInt64Array, gone: Array, by: Builder.Intent) -> void:
 	var taken: Dictionary = {}
 	var left: Array = []
 	for pass_: int in 2:
@@ -20971,7 +20980,7 @@ func _steps_carried(fresh: PackedInt64Array, gone: Array, actor: String) -> void
 		true).filter(func(step: Dictionary) -> bool:
 			return not (str(step.get("undo", "")) == "restep" and put_down.has(int(step["brick"]))))
 	if not undo.is_empty():
-		Builder.by(actor, world.note_undo.bind(undo))
+		Builder.by(by, world.note_undo.bind(undo))
 
 
 ## The same brick, as far as putting a design down again goes: the part,
@@ -23027,7 +23036,7 @@ const PLACE_REACH := 4.0 * 20.0
 const PLACE_TRIES := 3
 
 
-func _place_technique(args: Dictionary, by: String) -> Variant:
+func _place_technique(args: Dictionary, by: Builder.Intent) -> Variant:
 	var id: String = str(args.get("id", ""))
 	await RealSnippets.ensure(self)
 	var entry: Dictionary = RealSnippets.entry(id)
@@ -23158,7 +23167,7 @@ func _piece_sizes(entry: Dictionary) -> String:
 ## with it. Its names are made the model's own ("torso 2" where a torso
 ## stands), so a second figure attaches to its own parts. One built in
 ## sections is copied from show_technique instead.
-func _place_worked(technique: Dictionary, args: Dictionary, by: String) -> Variant:
+func _place_worked(technique: Dictionary, args: Dictionary, by: Builder.Intent) -> Variant:
 	if not (technique.get("sections", []) as Array).is_empty() \
 			or not (technique.get("repeat_section", []) as Array).is_empty():
 		return ("\"%s\" is built in sections, which place_technique does not lay: copy it "
@@ -23806,19 +23815,21 @@ static func gear_ratio_said(args: Dictionary) -> String:
 ## get "Received. Checking it now." for a design that was never checked
 ## and never built.
 ##
-## Whose the call is (Builder.BY) is read once, as it begins: the session
-## the socket runs it for (CommandSocket._by), and handed to what keeps its
-## steps once it has waited, its design's floor above all.
-func use_tool(name: String, input: Dictionary) -> Variant:
+## [param by] the call (Builder.Intent): begun as the socket runs it
+## (CommandSocket._by), else the intent acting as it is asked
+## (Builder.carry), and handed to every tool that changes the model, which
+## lands as it past its waits: whose it is, and on the model it was asked of
+## alone.
+func use_tool(name: String, input: Dictionary, by: Builder.Intent = null) -> Variant:
 	# The call, and the model it is for, carried past the waits for the
-	# design's check and its parts (Builder.carry): in another model opened
-	# meanwhile the design is built in neither (_apply).
-	var by: Builder.Intent = Builder.carry()
+	# design's check and its parts: in another model opened meanwhile the
+	# design is built in neither (_apply), and an edit lands in neither.
+	by = Builder.carry(by)
 	var bare: bool = name == "submit_design" and world != null \
 		and world.brick_count() <= scenery.size()
 	var sketching: bool = bool(input.get("sketch", false)) or _sketch_round
 	_room_unused = false
-	var answer: Variant = await _run_tool({"name": name, "input": input}, by.actor)
+	var answer: Variant = await _run_tool({"name": name, "input": input}, by)
 	if name != "submit_design":
 		return answer
 	if _pending == null:
@@ -24343,11 +24354,11 @@ static func _span(from: float, to: float) -> String:
 
 ## The review this app's own designer gives a model, for a session doing
 ## its own designing: the whole, or one named assembly close up.
-## [param by] whose the review is (Builder.BY), else whoever is [member
-## Builder.acting] as it is asked: what a feature's piece keeps is theirs.
+## [param by] the call the review is made in, else the intent acting as it
+## is asked (Builder.carry): a feature's piece it lays lands as it.
 func review(assembly: String, feature: String = "", creative: bool = false,
-		by: Variant = null) -> Variant:
-	var actor: String = Builder.acting if by == null else str(by)
+		by: Builder.Intent = null) -> Variant:
+	by = Builder.carry(by)
 	# A coroutine for the whole model's check below: callers await it.
 	var everything: Array[BrickWorld.Brick] = _bricks_inside({})
 	if everything.is_empty():
@@ -24355,7 +24366,7 @@ func review(assembly: String, feature: String = "", creative: bool = false,
 	if creative:
 		return _creative_review()
 	if not feature.strip_edges().is_empty():
-		return await _review_feature(feature.strip_edges(), actor)
+		return await _review_feature(feature.strip_edges(), by)
 	# What the last assembly reviewed brought, for the next one to know.
 	if not _outside_reviewing.is_empty():
 		var before: Dictionary = _outside_reviewing["parts"]
@@ -24404,7 +24415,7 @@ func review(assembly: String, feature: String = "", creative: bool = false,
 		if not left.is_empty():
 			said.append("Once the silhouette is right, the first feature, the %s — the app "
 				% left[0] + "has laid a real set's piece for it:")
-			return _joined("\n\n".join(said), await _review_feature(left[0], actor))
+			return _joined("\n\n".join(said), await _review_feature(left[0], by))
 		return "\n\n".join(said)
 	var one: Dictionary = {}
 	for named: Dictionary in _outside_assemblies:
@@ -24536,8 +24547,8 @@ static func _exact_faults_said(report: Dictionary) -> String:
 ## Orthanc's last act was to save, with two of its three assemblies never
 ## reviewed: so saving hands it the next, as this app's own loop hands each
 ## assembly back in turn.
-func next_review(by: Variant = null) -> Variant:
-	var actor: String = Builder.acting if by == null else str(by)
+func next_review(by: Builder.Intent = null) -> Variant:
+	by = Builder.carry(by)
 	# A coroutine because review is: callers await it. Called as the model is
 	# saved, so what stands is kept.
 	_outside_unsaved = false
@@ -24547,7 +24558,7 @@ func next_review(by: Variant = null) -> Variant:
 		return _joined(_first(passed, "Before it is finished: %d of its %d features %s not "
 			% [undone.size(), _outside_features.size(), "is" if undone.size() == 1 else "are"]
 			+ "settled yet (%s). The next is the %s." % [", ".join(undone), undone[0]]),
-			await _review_feature(undone[0], actor))
+			await _review_feature(undone[0], by))
 	# Parts placed for a person (is_design) have no assemblies to detail one
 	# by one: a save that handed the side pod's back would be the designer's
 	# method by another door.
@@ -24572,7 +24583,7 @@ func next_review(by: Variant = null) -> Variant:
 	return _joined(_first(passed_too, "Before it is finished: %d of its %d assemblies %s not had "
 		% [left.size(), _outside_assemblies.size(), "has" if left.size() == 1 else "have"]
 		+ "a close look (%s). This app's own designer details each in turn; the " % ", ".join(left)
-		+ "next is the %s." % name), await review(name, "", false, actor))
+		+ "next is the %s." % name), await review(name, "", false, by))
 
 
 ## Whether a session from outside may save yet: "" when it may; otherwise
@@ -24583,13 +24594,13 @@ func next_review(by: Variant = null) -> Variant:
 ## [param before_write]: asked before a bench's file is written, where the
 ## parts the exact check refuses are taken off first ([method _exact_save_gate]);
 ## asked after a person's file is written, it only speaks.
-func save_gate(before_write: bool = false, by: Variant = null) -> Variant:
-	var actor: String = Builder.acting if by == null else str(by)
+func save_gate(before_write: bool = false, by: Builder.Intent = null) -> Variant:
+	by = Builder.carry(by)
 	if _busy or not _outside_standing:
 		return ""
 	var left: Array[String] = _features_left()
 	if left.is_empty():
-		return await _exact_save_gate(before_write, actor)
+		return await _exact_save_gate(before_write, by)
 	progress.emit("not saved: %d features not settled" % left.size())
 	return _joined(("Not saved yet: %d of its %d features %s not settled (%s). For each, "
 		% [left.size(), _outside_features.size(), "is" if left.size() == 1 else "are",
@@ -24597,7 +24608,7 @@ func save_gate(before_write: bool = false, by: Variant = null) -> Variant:
 		+ "settle_feature accepts it (adjusted if need be), asks for the next, rejects "
 		+ "it with a reason, says you built it, or skips it; built and skip settle "
 		+ "several in one call (\"feature\": \"all\"). Then save again. The %s:" % left[0],
-		await _review_feature(left[0], actor))
+		await _review_feature(left[0], by))
 
 
 ## Times saving has been held back for what the exact check finds; after
@@ -24642,7 +24653,7 @@ var _pieces_advised: bool = false
 ## twice at most, and never changes the model: taking the gear off there left
 ## the person's baseplate without the part their file held, and their next
 ## Save wrote it without (savereview F1). "" lets it save.
-func _exact_save_gate(before_write: bool, by: String) -> String:
+func _exact_save_gate(before_write: bool, by: Builder.Intent) -> String:
 	if world == null or world.brick_count() == 0:
 		return ""
 	if not before_write and _exact_save_refusals >= MOST_EXACT_REFUSALS:
@@ -24690,7 +24701,7 @@ const SAVE_CHECKS := 3
 ## call's edits (CommandSocket._one_step), and undo puts them all back. The
 ## words say which and why, for the save's answer; what could not come off is
 ## saved as it stands, and said with what to fix.
-func _saved_without(model: Model, report: Dictionary, faults: String, by: String) -> String:
+func _saved_without(model: Model, report: Dictionary, faults: String, by: Builder.Intent) -> String:
 	var fix: String = _fix_said(faults)
 	var taken: Array = []
 	for _check: int in SAVE_CHECKS:
@@ -24869,7 +24880,7 @@ func _not_yet_reviewed() -> Array[String]:
 ## A feature for a session from outside: how real sets built it and the
 ## worked technique, and from now until the next review what it uses is
 ## put down to this feature.
-func _review_feature(name: String, by: String) -> Variant:
+func _review_feature(name: String, by: Builder.Intent) -> Variant:
 	var known: String = name
 	for listed: String in _outside_features:
 		if listed.to_lower() == name.to_lower():
@@ -25300,7 +25311,7 @@ static func _box_words(box: AABB) -> String:
 
 ## edit_selection: edit_model, kept to the selection's room, asking the
 ## person first for any more room it says it needs.
-func _edit_selection(args: Dictionary, by: String) -> Variant:
+func _edit_selection(args: Dictionary, by: Builder.Intent) -> Variant:
 	var selected: Array = builder.selection.keys() if builder != null else []
 	if not _focus_alive():
 		var why: String = focus_on(selected)
@@ -25954,9 +25965,9 @@ func _refused_beyond(beyond: PackedStringArray) -> String:
 ## holds them part by part, made one step of the history (with whatever else
 ## this request changed before it), new parts put in the selection's
 ## sub-assembly, the selection now what it became. Kept as [param by]'s
-## (Builder.BY), whose the edit is; gathered into the step before it only
-## when that is theirs too.
-func _gather_focus_step(noted: BrickWorld.Ledger, by: String) -> String:
+## actor's (Builder.BY), the edit's call or run; gathered into the step
+## before it only when that is theirs too.
+func _gather_focus_step(noted: BrickWorld.Ledger, by: Builder.Intent) -> String:
 	_focus_refused = ""
 	var steps: Array = ClaudeStep.steps_of(noted, world, scenery)
 	if steps.is_empty():
@@ -26003,7 +26014,7 @@ func _gather_focus_step(noted: BrickWorld.Ledger, by: String) -> String:
 	# parts went into the person's step, theirs to undo, and the chat's
 	# undo could not take it back.
 	if not focus.step.is_empty() and is_same(builder.last_step(), focus.step) \
-			and Builder.whose(focus.step) == by:
+			and Builder.whose(focus.step) == by.actor:
 		focus.own_steps = own + focus.own_steps
 		focus.step["steps"] = steps + (focus.step["steps"] as Array)
 		focus.step["words"] = "%s's change to the selection (%s)" \
@@ -26204,7 +26215,7 @@ func about_selection(text: String) -> bool:
 	_scoped = true
 	_scoped_talk = true
 	focus.step = {}
-	_start(text, Builder.acting)
+	_start(text, Builder.carry())
 	return true
 
 

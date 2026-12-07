@@ -412,7 +412,7 @@ func _two_after_first(first_parts: int) -> Node:
 	_builder.placed.connect(_two_heard)
 	# Laid as the first design lays its parts: one step, the session's
 	# (Builder.by, as ClaudeStep keeps a call's).
-	Builder.by("first", func() -> void:
+	Builder.by(Builder.begin("first"), func() -> void:
 		var steps: Array = []
 		for n: int in first_parts:
 			var at := Transform3D(Basis.IDENTITY, Vector3(n * 80.0, 0.0, 0.0))

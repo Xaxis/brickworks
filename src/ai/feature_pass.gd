@@ -438,11 +438,11 @@ static func names_it(entry: Dictionary, said: PackedStringArray, nouns: Array) -
 
 
 ## Lay the best piece that fits for a feature, as its proposal, unless one
-## already stands. Awaited. [param by] whose the proposal is (Builder.BY),
-## else whoever is [member Builder.acting] as it is asked: what laying it
-## keeps frames later is theirs.
-func propose(name: String, by: Variant = null) -> Proposal:
-	var actor: String = Builder.acting if by == null else str(by)
+## already stands. Awaited. [param by] the run or call it is laid as
+## (Builder.Intent), else the intent acting as it is asked (Builder.carry):
+## what laying it changes frames later lands as it, on its model alone.
+func propose(name: String, by: Builder.Intent = null) -> Proposal:
+	by = Builder.carry(by)
 	var key: String = name.to_lower()
 	var one: Proposal = proposals.get(key)
 	if one == null:
@@ -456,13 +456,13 @@ func propose(name: String, by: Variant = null) -> Proposal:
 		one.guessed = bool(one.spot.get("guessed", false))
 	if one.candidates.is_empty() and one.next == 0:
 		one.candidates = candidates_for(name)
-	await _lay_next(one, actor)
+	await _lay_next(one, by)
 	return one
 
 
 ## Lay the next candidate that fits, from one.next on. Leaves one.piece
-## empty when none does. Laid as [param actor]'s ([method propose]).
-func _lay_next(one: Proposal, actor: String) -> void:
+## empty when none does. Laid as [param by] ([method propose]).
+func _lay_next(one: Proposal, by: Builder.Intent) -> void:
 	one.piece = {}
 	one.ids = []
 	one.copies = []
@@ -481,7 +481,7 @@ func _lay_next(one: Proposal, actor: String) -> void:
 			one.unsuited = why
 			continue
 		tries += 1
-		var ids: Array[int] = await lay(fit["bricks"], [], actor)
+		var ids: Array[int] = await lay(fit["bricks"], [], by)
 		if ids.is_empty():
 			one.missed.append(str(entry["id"]))
 			continue
@@ -494,7 +494,7 @@ func _lay_next(one: Proposal, actor: String) -> void:
 		if _plural(one.feature) and not other.is_empty():
 			var second: Dictionary = await fit(entry, other, in_wall)
 			if not second.is_empty() and unsuited(one.feature, other, second).is_empty():
-				var more: Array[int] = await lay(second["bricks"], [], actor)
+				var more: Array[int] = await lay(second["bricks"], [], by)
 				if not more.is_empty():
 					one.ids.append_array(more)
 					one.copies.append(second)
@@ -751,19 +751,19 @@ static func _shifted(bricks: Array, by: Vector3) -> Array:
 
 
 ## Lay bricks through edit_model, checked like any edit; the ids they were
-## given, or none when it was refused. As [param by]'s (Builder.BY), else
-## whoever is [member Builder.acting] as it is asked. Its ids are the parts
+## given, or none when it was refused. As [param by] (Builder.Intent), else
+## the intent acting as it is asked (Builder.carry). Its ids are the parts
 ## the edit itself laid (BrickWorld.Ledger), never every part new since it
 ## began: one the person's own design laid meanwhile was the piece's, and
 ## taking the piece off took it.
-func lay(bricks: Array, remove: Array[int] = [], by: Variant = null) -> Array[int]:
-	var actor: String = Builder.acting if by == null else str(by)
+func lay(bricks: Array, remove: Array[int] = [], by: Builder.Intent = null) -> Array[int]:
+	by = Builder.carry(by)
 	var input: Dictionary = {"add": bricks}
 	if not remove.is_empty():
 		input["remove"] = remove
-	var own: BrickWorld.Ledger = assistant.world.open_ledger(actor, assistant.scenery)
+	var own: BrickWorld.Ledger = assistant.world.open_ledger(by.actor, assistant.scenery)
 	assistant._laying_whole = true
-	var answer: Variant = await assistant._run_tool({"name": "edit_model", "input": input}, actor)
+	var answer: Variant = await assistant._run_tool({"name": "edit_model", "input": input}, by)
 	assistant._laying_whole = false
 	assistant.world.close_ledger(own)
 	var head: String = str(answer if answer is String else "")
@@ -775,9 +775,9 @@ func lay(bricks: Array, remove: Array[int] = [], by: Variant = null) -> Array[in
 
 
 ## Take the proposal's bricks off, those still standing. True when they
-## are gone. As [param by]'s, else whoever is [member Builder.acting].
-func take_off(one: Proposal, by: Variant = null) -> bool:
-	var actor: String = Builder.acting if by == null else str(by)
+## are gone. As [param by], else the intent acting as it is asked.
+func take_off(one: Proposal, by: Builder.Intent = null) -> bool:
+	by = Builder.carry(by)
 	var standing: Array = []
 	for id: int in one.ids:
 		if assistant.world.get_brick(id) != null:
@@ -787,7 +787,7 @@ func take_off(one: Proposal, by: Variant = null) -> bool:
 		return true
 	assistant._laying_whole = true
 	var answer: Variant = await assistant._run_tool({"name": "edit_model",
-		"input": {"remove": standing}}, actor)
+		"input": {"remove": standing}}, by)
 	assistant._laying_whole = false
 	var head: String = str(answer if answer is String else "")
 	if head.begins_with("Not applied") or head.begins_with("That would"):
@@ -799,10 +799,10 @@ func take_off(one: Proposal, by: Variant = null) -> bool:
 ## The same piece laid again, moved by whole studs and plates, turned, or
 ## recoloured: in one edit with taking the old copies off, so a refusal
 ## leaves it where it was. "" when it went down; why not otherwise. As
-## [param maker]'s (Builder.BY), else whoever is [member Builder.acting].
+## [param maker] (Builder.Intent), else the intent acting as it is asked.
 func adjust(one: Proposal, move: Dictionary, turns: int, recolor: Dictionary,
-		maker: Variant = null) -> String:
-	var actor: String = Builder.acting if maker == null else str(maker)
+		maker: Builder.Intent = null) -> String:
+	maker = Builder.carry(maker)
 	var bricks: Array = []
 	var copies: Array = []
 	for n: int in one.copies.size():
@@ -832,7 +832,7 @@ func adjust(one: Proposal, move: Dictionary, turns: int, recolor: Dictionary,
 	for id: int in one.ids:
 		if assistant.world.get_brick(id) != null:
 			standing.append(id)
-	var ids: Array[int] = await lay(bricks, standing, actor)
+	var ids: Array[int] = await lay(bricks, standing, maker)
 	if ids.is_empty():
 		return ("Not applied: laid there it would run into the model or hold by "
 			+ "nothing, so it stays where it was. Move it less, or the other way.")

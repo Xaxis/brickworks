@@ -155,7 +155,7 @@ func _door() -> void:
 	# edit_model as the connector hands it to the window (CommandSocket:
 	# assistant.use_tool), as a session's.
 	var assistant: Assistant = _main.get("_assistant")
-	var said: String = str(await Builder.by_wait("docedit-chat", func() -> Variant:
+	var said: String = str(await Builder.by_wait(Builder.begin("docedit-chat"), func() -> Variant:
 		return await assistant.use_tool("edit_model", {"recolor": [{"bricks": [put], "color": 14}]})))
 	_check("a session's edit_model painted it: %s" % said.get_slice("\n", 0).left(80),
 		_world.get_brick(put) != null and _world.get_brick(put).color_code == 14)
@@ -316,9 +316,9 @@ func _passing() -> void:
 	await _fresh()
 	var tripped: int = ModelDocument.tripped
 	var excused: int = ModelDocument.probe_writes
-	var by: int = int(Builder.by("docedit-chat", _world.add_brick.bind("3001", 2,
+	var by: int = int(Builder.by(Builder.begin("docedit-chat"), _world.add_brick.bind("3001", 2,
 		Transform3D(Basis.IDENTITY, Vector3(400, 0, 0)))))
-	var waited: Variant = await Builder.by_wait("docedit-chat", _world.add_brick.bind("3001", 3,
+	var waited: Variant = await Builder.by_wait(Builder.begin("docedit-chat"), _world.add_brick.bind("3001", 3,
 		Transform3D(Basis.IDENTITY, Vector3(480, 0, 0))))
 	var laid: Variant = Builder.laid_as("assistant", _world.add_brick.bind("3001", 5,
 		Transform3D(Basis.IDENTITY, Vector3(560, 0, 0))))
@@ -329,7 +329,7 @@ func _passing() -> void:
 		and ModelDocument.tripped == tripped)
 	ModelDocument.say_trips = false
 	ModelDocument.excuse_probes = false
-	Builder.by("docedit-chat", _world.add_brick.bind("3001", 2, Transform3D(Basis.IDENTITY, Vector3(640, 0, 0))))
+	Builder.by(Builder.begin("docedit-chat"), _world.add_brick.bind("3001", 2, Transform3D(Basis.IDENTITY, Vector3(640, 0, 0))))
 	ModelDocument.excuse_probes = true
 	ModelDocument.say_trips = true
 	_check("with the excuse off, the trip names this file, not builder.gd: %s" % _quoted(ModelDocument.last_trip).left(160),

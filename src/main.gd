@@ -8912,7 +8912,7 @@ func _make_assistant() -> void:
 		# Whoever's floor it was, whoever acts as the design ends: the
 		# person's own design in the panel, a chat's at work beside it.
 		if not _plate_after_design.is_empty() and ok:
-			Builder.by(str(_plate_after_design["by"]), floor_part_of_model.bind(true))
+			Builder.by(_plate_after_design["by"] as Builder.Intent, floor_part_of_model.bind(true))
 		_plate_after_design = {}
 		# Framed again as it ends: the loop's own passes lay parts of their
 		# own after the design.
@@ -12664,8 +12664,9 @@ func choose_floor(chosen: ModelFloor) -> void:
 ## The design's baseplate is made part of the model when the design is
 ## done: while it is being designed, the plate is the floor, and the
 ## pictures the designer judges by are of the model and not a green square.
-## {} or, while it waits, {"by": whose the floor's choice was} (Builder.BY),
-## for its step to be theirs as the design ends.
+## {} or, while it waits, {"by": the intent the floor was chosen as}
+## (Builder.Intent), for its step to be theirs as the design ends, and on the
+## model it was chosen for alone.
 var _plate_after_design: Dictionary = {}
 
 
@@ -12699,7 +12700,7 @@ func _on_floor_chosen(choice: Dictionary) -> void:
 		if _assistant_made != null and _assistant_made.is_busy():
 			# Made part of the model as the design ends, frames on: as the
 			# floor's chooser's, read now, never whoever acts then.
-			_plate_after_design = {"by": Builder.acting}
+			_plate_after_design = {"by": Builder.carry()}
 		else:
 			floor_part_of_model(true)
 	# Once, not at every revision of the design.

@@ -777,9 +777,9 @@ func _two_actors() -> void:
 	var before: Dictionary = _socket._before_change("edit_model", CHAT)
 	await _panel_lays(0)
 	var panel_depth: int = _builder.history_depth()
-	Builder.by(CHAT, func() -> int:
+	Builder.by(Builder.begin(CHAT), func() -> int:
 		return _world.add_brick("3001", 1, Transform3D(Basis(), Vector3(0, 0, 600))))
-	_socket._one_step("edit_model", before, CHAT)
+	_socket._one_step("edit_model", before, Builder.begin(CHAT))
 	await _frames(4)
 	print("    MEASURE D4 history %d -> %d, newest the chat's: %s; made %s" % [panel_depth,
 		_builder.history_depth(), Builder.whose(_builder.last_step()) == CHAT, _store.made_with])
@@ -797,12 +797,12 @@ func _two_actors() -> void:
 	await _bare()
 	text = _store.saved_text()
 	before = _socket._before_change("edit_model", CHAT)
-	Builder.by(CHAT, func() -> void:
+	Builder.by(Builder.begin(CHAT), func() -> void:
 		var id: int = _world.add_brick("3001", 1, Transform3D(Basis(), Vector3(0, 0, 600)))
 		_builder.record([{"undo": "remove", "brick": id}], "the chat's brick"))
 	var made_mid: String = _store.made_with
 	await _panel_lays(0)
-	_socket._one_step("edit_model", before, CHAT)
+	_socket._one_step("edit_model", before, Builder.begin(CHAT))
 	await _frames(4)
 	print("    MEASURE D5 made mid-call %s, after %s; newest the chat's: %s" % [made_mid, _store.made_with,
 		Builder.whose(_builder.last_step()) == CHAT])

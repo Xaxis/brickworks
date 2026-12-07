@@ -104,7 +104,7 @@ func _finish_one(path: String, brief: String, finished: String) -> Dictionary:
 	var outline_before := FacesFinish.Outline.new(assistant, model)
 	var finish: FacesFinish = assistant.faces_finish()
 	var finishing: int = Time.get_ticks_msec()
-	var last: Dictionary = await finish.run(Builder.acting)
+	var last: Dictionary = await finish.run(Builder.carry())
 	out["finish_seconds"] = (Time.get_ticks_msec() - finishing) / 1000.0
 	out["family"] = str(last.get("family", ""))
 	out["ms"] = last.get("ms", {})

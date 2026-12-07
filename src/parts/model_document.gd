@@ -92,7 +92,7 @@ const _STEPS := "res://src/assembly/author_steps.gd"
 ## code that handed them its work (a probe's Builder.by with a world's own
 ## add bound in it is the probe's), never Builder.by.
 const _PASSING := ["edit", "_in_edit", "by", "by_wait", "on", "on_wait", "_as", "_as_waiting", "go",
-	"laid_as", "carry", "_entered", "_admitted", "admitted"]
+	"laid_as", "carry", "begin", "_admitted", "admitted"]
 
 ## What a refused change is called, by the label its edit was given: "The
 ## design was for “Castle”, ...". A label not here is "The change".

@@ -1623,17 +1623,17 @@ func has(tool: String) -> bool:
 ## [param work] is the Working job a long call reports to (ToolJobs): the
 ## bar the person sees, and what the session's job tool reads.
 ##
-## [param by] whose the call is (CommandSocket.actor_of), read once here and
-## never "": a call to a session's tools is a session's, so with none given
-## it is whoever is [member Builder.acting], else the call's chat or
-## connection's. The tool runs as theirs to its first wait, and every tool
-## reads it at its own entry, which nothing below awaits before, to carry it
-## to the steps it keeps frames later.
-func run(tool: String, input: Dictionary, work: Working.Job = null, by: Variant = null) -> Variant:
-	var actor: String = str(by) if by != null and not str(by).is_empty() \
-		else Builder.acting if not Builder.acting.is_empty() \
-		else CommandSocket.actor_of(chat, connection)
-	return await Builder.by_wait(actor, _tool.bind(tool, input, work))
+## [param by] the call (CommandSocket._by), whose actor is never "": a call to
+## a session's tools is a session's, so with none given it is the intent of
+## whoever is [member Builder.acting], else one begun here as the call's chat
+## or connection's. The tool runs as it to its first wait, and every tool
+## reads it at its own entry (Builder.carry), which nothing below awaits
+## before, to carry it to what it changes frames later.
+func run(tool: String, input: Dictionary, work: Working.Job = null, by: Builder.Intent = null) -> Variant:
+	if by == null:
+		by = Builder.carry() if not Builder.acting.is_empty() \
+			else Builder.begin(CommandSocket.actor_of(chat, connection))
+	return await Builder.by_wait(by, _tool.bind(tool, input, work))
 
 
 ## [method run]'s tool, run as its session's ([member Builder.acting] at its

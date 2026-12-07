@@ -172,7 +172,7 @@ func _twin() -> void:
 		return
 	var twin: ModelStore = _store._snapshot_store(copies[0], copies[1])
 	var then: String = twin.made_with
-	var chat_id: int = int(Builder.by(CHAT, func() -> int:
+	var chat_id: int = int(Builder.by(Builder.begin(CHAT), func() -> int:
 		var id: int = _world.add_brick("3001", 1, Transform3D(Basis(), Vector3(-400, 0, -400)))
 		_builder.record([{"undo": "remove", "brick": id}], "the chat's brick")
 		return id))
@@ -200,7 +200,7 @@ func _wait() -> void:
 	# PaletteTool._placed laid theirs before undokeep4.
 	print("\nA0 (measured) a bare act, in no call and keeping no step, lays a part after a frame")
 	await _bare()
-	var bare: Array = await Builder.by_wait(CHAT, func() -> Variant:
+	var bare: Array = await Builder.by_wait(Builder.begin(CHAT), func() -> Variant:
 		await process_frame
 		return [_world.add_brick("3001", 2, Transform3D(Basis(), Vector3(400, 0, 400)))])
 	print("    MEASURE A0 the part: %s" % _maker(int(bare[0])))
@@ -239,8 +239,8 @@ func _wait() -> void:
 func _waiting_call(first: bool) -> Array:
 	var before: Dictionary = _socket._before_change("edit_model", CHAT)
 	_socket._working(before, true)
-	var ids: Array = await Builder.by_wait(CHAT, func() -> Variant:
-		var by: String = Builder.acting
+	var ids: Array = await Builder.by_wait(Builder.begin(CHAT), func() -> Variant:
+		var by: Builder.Intent = Builder.carry()
 		var out: Array = []
 		if first:
 			out.append(_world.add_brick("3001", 1, Transform3D(Basis(), Vector3(-400, 0, -400))))
@@ -250,7 +250,7 @@ func _waiting_call(first: bool) -> Array:
 		out.append(after)
 		return out)
 	_socket._working(before, false)
-	_socket._one_step("edit_model", before, CHAT)
+	_socket._one_step("edit_model", before, Builder.begin(CHAT))
 	await _frames(4)
 	return ids
 
@@ -461,13 +461,13 @@ func _fs() -> void:
 	await _bare()
 	var text0: String = _store.saved_text()
 	var before: Dictionary = _socket._before_change("edit_model", CHAT)
-	Builder.by(CHAT, func() -> void:
+	Builder.by(Builder.begin(CHAT), func() -> void:
 		var id: int = _world.add_brick("3001", 1, Transform3D(Basis(), Vector3(-400, 0, -400)))
 		_builder.record([{"undo": "remove", "brick": id}], "the chat's brick"))
 	print("    " + await _brickify(_fox(), 8, false))
 	await _frames(8)
 	await _undo(false)
-	_socket._one_step("edit_model", before, CHAT)
+	_socket._one_step("edit_model", before, Builder.begin(CHAT))
 	await _frames(4)
 	_check("F2 the call ended: made with the assistant (%s)" % _store.made_with, _store.made_with == "assistant")
 	if not (_builder.get("_redo") as Array).is_empty():

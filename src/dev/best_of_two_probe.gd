@@ -196,7 +196,7 @@ func _decided(text: String, first_ok: bool, second_ok: bool, stopped: bool,
 ## the session's (Builder.by), as ClaudeStep keeps them.
 func _first_parts(builder: Builder) -> void:
 	for at: Vector3 in [Vector3(0, 24, 0), Vector3(0, 48, 0)]:
-		Builder.by("first", func() -> void:
+		Builder.by(Builder.begin("first"), func() -> void:
 			var steps: Array = builder.swap_bricks(PackedInt64Array(), [{"part": "3001",
 				"color": 1, "at": Transform3D(Basis.IDENTITY, at)}])
 			builder.record(steps, "a call"))

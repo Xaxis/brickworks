@@ -922,11 +922,24 @@ Whether what you built is still there tomorrow, and still means the same thing.
   runs, null is returned, nothing lands in either model, and the person is
   told once an intent over the model (`ModelDocument.refused` ->
   `ModelBar.say_over`: "The design was for “Castle”, which is no longer
-  open; nothing was changed."). A refused session's call answers with the
+  open; nothing was changed."). Only an intent enters (docedit4, editrev3
+  F1): `by`, `by_wait`, `on` and `on_wait` take a typed `Builder.Intent`, and
+  a name begins one only where work begins (`Builder.begin`: a session's
+  call in `CommandSocket._run`, which hands it to `Assistant.use_tool`,
+  `AppTools.run` and `_run_own`; the panel's run in `Assistant._start` as
+  Send is pressed, `_run`). The Assistant's tool layer carries it whole
+  (`_run_tool`, `_tool_answer`, edit_model, place_technique, add_rooms,
+  restyle_model, edit_selection, settle_feature, settle_surface, the review's
+  feature and surface passes, `FigureTool.add`, `FacesFinish.run`), so a
+  session's edit_model that waited on its check is refused in a model opened
+  meanwhile ("Not applied: The change was for “A”, which is no longer open;
+  nothing was changed.") and the call keeps no step there
+  (`CommandSocket._one_step`). A refused session's call answers with the
   refusal (`CommandSocket._by`). Refusals are counted (`refused_stale`),
   never a trip. `tests/test_after_await.py` fails on a model write after a
   wait outside an intent's entry (its REVIEWED list says why each left at
-  the root is safe). The tripwire: a mutator (add,
+  the root is safe), and on an entry that takes anything but an Intent. The
+  tripwire: a mutator (add,
   remove, move, paint, turn, clear, a move out of hand, a step) with no edit
   open says `EDIT TRIPWIRE: ...` with its call site, the code that handed its
   work to `Builder.by`, `by_wait` or `laid_as` (push_error in a debug build;
@@ -947,6 +960,10 @@ Whether what you built is still there tomorrow, and still means the same thing.
   started on A, B opened while it waits: B exactly as opened),
   `src/dev/editrev2_probe.gd` EDITREV2_CASES=steps,undo,move,submit (MCP
   edit_steps, undo, move_part and submit_design with B opened as each waits),
+  `src/dev/editrev3_probe.gd` EDITREV3_CASES=tools2,tools3,restore,panel (MCP
+  edit_model, place_technique and the panel's own run with B opened, the
+  model cleared, New or restored once the call is at work on A: B as opened,
+  both files untouched),
   `simplestart3` (MCP brickify over the untouched car lays its parts).
 - `Save writes only into its own file` (viewfix, 2026-11-24, viewreview F1):
   Save writes unasked only into the saved model the working model is: the one
