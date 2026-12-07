@@ -320,6 +320,27 @@ func close_button() -> Button:
 	return _close if _close != null else get_node(^"%Close") as Button
 
 
+## [param control] laid over the dialog, in its layer: the next step a panel
+## opens over itself (the minifigure builder's mould and print editors,
+## Make a part's part from a 3D file), never a second dialog. It keeps
+## to the dialog's room, goes and comes with it, and is carried into the
+## sheet or the dialog the panel moves to (BwPanel).
+func cover(control: Control) -> void:
+	if control.get_parent() != null:
+		control.get_parent().remove_child(control)
+	(get_node(^"%Root") as Control).add_child(control)
+	if not _covers.has(control):
+		_covers.append(control)
+
+
+## What [method cover] laid over it.
+func covers() -> Array[Control]:
+	return _covers.filter(func(control: Control) -> bool: return is_instance_valid(control))
+
+
+var _covers: Array[Control] = []
+
+
 ## The height of everything but its body: the title row, the room between,
 ## its face's margins. A panel's body that wants [code]n[/code] units asks
 ## for a dialog n + this tall.

@@ -230,15 +230,11 @@ func _build() -> void:
 	_search = LineEdit.new()
 	_search.custom_minimum_size = Vector2(220, 0)
 	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_search.add_theme_font_size_override("font_size", 12)
+	# The system's field, as the choices beside it are (uxaudit): it was the
+	# engine's box edged by hand, a second field look in one dialog.
+	_search.theme_type_variation = &"Field"
 	_search.clear_button_enabled = true
 	_search.resized.connect(_fit_search_words)
-	# Edged as the buttons beside it are (Look.OUTLINE), inside the same box.
-	var engine := ThemeDB.get_default_theme().get_stylebox("normal", "LineEdit") as StyleBoxFlat
-	var edged: StyleBoxFlat = engine.duplicate() if engine != null else StyleBoxFlat.new()
-	edged.border_color = Look.OUTLINE
-	edged.set_border_width_all(1)
-	_search.add_theme_stylebox_override("normal", edged)
 	_search.accessibility_description = ("%s+F comes here; Escape clears it; Enter opens the first "
 		+ "found") % EditVerbs.held_key()
 	# Escape clears the words; once there are none it leaves the field, not
@@ -368,7 +364,7 @@ func _build() -> void:
 func _choice(row: Container, named: String, tip: String) -> OptionButton:
 	var choice := OptionButton.new()
 	choice.focus_mode = Control.FOCUS_NONE
-	choice.add_theme_font_size_override("font_size", 12)
+	choice.theme_type_variation = &"FieldOption"
 	choice.tooltip_text = tip
 	choice.add_item("Any " + {"library_theme": "theme", "library_decade": "year",
 		"library_kind": "kind", "library_size": "size"}[named])

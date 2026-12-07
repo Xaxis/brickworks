@@ -115,6 +115,9 @@ func _open() -> void:
 		var old: BwDialog = dialog
 		content.get_parent().remove_child(content)
 		_make()
+		# What it laid over itself (an editor) goes with it.
+		for laid: Control in old.covers():
+			dialog.cover(laid)
 		old.queue_free()
 		content.visible = true
 		_moving = false

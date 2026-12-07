@@ -9516,10 +9516,9 @@ func _rig_lights() -> Array[DirectionalLight3D]:
 func _make_inventory() -> void:
 	var list: PanelContainer = Later.make(&"InventoryPanel")
 	_inventory_made = list
-	list.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_add_to_hud(list)
-	_inset(list, 860.0, 600.0)
-	get_viewport().size_changed.connect(func() -> void: _inset(list, 860.0, 600.0))
+	# A dialog over the model (a sheet on a phone), its title and x the
+	# dialog's (uxaudit): it had a face, a title and a Close of its own.
+	BwPanel.hold(self, "Parts list", list, 860.0, 600.0)
 	# Its own BrickLink and Rebrickable buttons.
 	list.shop_wanted.connect(func(shop: String) -> void:
 		list.tell(await _exports.shop_list(shop, {}, true)))
@@ -9542,9 +9541,9 @@ func _make_figures() -> void:
 	figures.thumbnails = _thumbnails
 	# A mould saved signed in is kept on the account too (MouldsOnAccount).
 	figures.set("account", _account)
-	_add_to_hud(figures)
-	_inset(figures, 1040.0, 660.0)
-	get_viewport().size_changed.connect(func() -> void: _inset(figures, 1040.0, 660.0))
+	# A dialog over the model (a sheet on a phone), its title and x the
+	# dialog's (uxaudit); its mould and print editors laid over it.
+	BwPanel.hold(self, "Minifigure", figures, 1040.0, 660.0)
 	figures.place_wanted.connect(_hold_figure)
 
 
@@ -9598,10 +9597,9 @@ func _make_mosaic() -> void:
 	_mosaic_made = mosaic
 	mosaic.library = _library
 	mosaic.claude_shown = ShellPrefs.assistant_shown()
-	_add_to_hud(mosaic)
-	_inset(mosaic, MOSAIC_WIDE, MOSAIC_TALL)
-	get_viewport().size_changed.connect(func() -> void:
-		_inset(mosaic, MOSAIC_WIDE, MOSAIC_TALL))
+	# A dialog over the model (a sheet on a phone), its title and x the
+	# dialog's (uxaudit): it had a face and a title of its own.
+	BwPanel.hold(self, "Build this picture", mosaic, MOSAIC_WIDE, MOSAIC_TALL)
 	mosaic.build_wanted.connect(_build_mosaic)
 	mosaic.art_wanted.connect(_build_art)
 	mosaic.claude_wanted.connect(_design_art_with_claude)
@@ -9672,9 +9670,9 @@ func _make_elements() -> void:
 	var elements: PanelContainer = Later.make(&"ElementDialog")
 	_elements_made = elements
 	elements.library = _library
-	_add_to_hud(elements)
-	_inset(elements, 440.0, 760.0)
-	get_viewport().size_changed.connect(func() -> void: _inset(elements, 440.0, 760.0))
+	# A dialog over the model (a sheet on a phone), its title and x the
+	# dialog's (uxaudit); a part from a 3D file is laid over it (BwDialog.cover).
+	BwPanel.hold(self, "Make a part", elements, 440.0, 760.0)
 	elements.made.connect(func(part_id: String) -> void:
 		_bin.populate()
 		_bin.show_category("Custom")
@@ -9766,11 +9764,11 @@ func _make_render() -> void:
 				box = box.merge(_box_of(brick)) if any else _box_of(brick)
 				any = true
 		return box if any else _built_bounds()
-	_add_to_hud(render)
+	# A dialog over the model (a sheet on a phone), its title and x the
+	# dialog's, as Share, Settings and the Library are (uxaudit): it had a
+	# face, a Close and a veil of its own.
 	var kind: GDScript = Later.script(&"RenderDialog")
-	var fit: Callable = func() -> void: _inset(render, float(kind.WIDE), float(kind.TALL))
-	fit.call()
-	get_viewport().size_changed.connect(fit)
+	BwPanel.hold(self, "Render", render, float(kind.WIDE), float(kind.TALL))
 	# A Best render, a turntable, an animation or a build video says when it
 	# is done, while nobody is looking (DoneNote).
 	_done_note().follow_render(render)

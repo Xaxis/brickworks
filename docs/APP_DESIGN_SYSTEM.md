@@ -83,9 +83,10 @@ its ceiling. It began (themecore) at 1,736 overrides, 179 hand-drawn boxes
 and 97 uses of the stock dialogs; after steps 2 and 6 (unit questions,
 12-06) the ceilings are 1,614 overrides, 164 boxes and 16 uses of the stock
 dialogs, all 16 in the plumbing the file choosers still need (look.gd,
-touch_sizing.gd, modal_dialogs.gd, main.gd reading any window's words). A
-unit that moves a screen onto the system lowers the ceilings in the same
-commit; the numbers only fall.
+touch_sizing.gd, modal_dialogs.gd, main.gd reading any window's words). After
+the six panels over the model moved (unit uxaudit, 12-07) they are 1,453
+overrides and 144 boxes. A unit that moves a screen onto the system lowers
+the ceilings in the same commit; the numbers only fall.
 
 ## Tokens
 
@@ -423,6 +424,19 @@ few. Each surface it moves closes by the law above.
    Render's own button; main.gd's own list of what Escape closes
    (`main.gd:15312`) goes with it. Share's 5.2 s first open is its own
    unit's to cut (it builds its whole form at once).
+   **Done for twelve (units panels, 12-06, and uxaudit, 12-07).** Share,
+   Settings, Keys, Account, the Library and My collection, then Render,
+   the minifigure builder, Mosaic, Make a part and the parts list are each
+   a BwPanel: the dialog's title and ×, its dim (Render's own veil gone),
+   Escape, a sheet on a phone, light and dark. Their answers are the
+   roles (Render's "this one" the PrimaryButton, not a blue of its own;
+   Build it and Add to parts the primary beside Cancel). An editor a panel
+   opens over itself (the mould and print editors, a part from a 3D file)
+   is laid over its dialog by `BwDialog.cover`, its next step and never a
+   second dialog, and goes with it into a sheet. Brickify keeps its place in
+   the HUD, as once laid it sits in a corner beside the model while it is
+   turned; it wears the Dialog role, its title and × as a dialog's. Left:
+   Print on a part, Printed versions and the sticker sheet (step 8's).
 4. **Docks** (BwDock; family D): the parts bin, the model tree, Properties,
    the assistant (radius 0 today), and the tool column's panels (Motions,
    Simulate, Stress, Colour the hidden parts, Comments on parts, Compare,

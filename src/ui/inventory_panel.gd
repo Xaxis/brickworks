@@ -85,7 +85,6 @@ var _pickabrick: Button
 ## What the last list written said: where it went, and the parts left off it
 ## by name. Wrapped at the panel's foot, as many lines as it needs.
 var _note: Label
-var _done: Button
 # rareswap (APP_UX9 #12): the rare lots' row, and their swaps in its place.
 var _world: BrickWorld
 var _scenery: Dictionary = {}
@@ -169,8 +168,11 @@ func controls_by_name() -> Dictionary:
 	if not visible:
 		return {}
 	var named: Dictionary = {"parts_need": _need, "parts_csv": _csv,
-		"parts_bricklink": _bricklink, "parts_rebrickable": _rebrickable, "parts_done": _done,
-		"parts_find": _find}
+		"parts_bricklink": _bricklink, "parts_rebrickable": _rebrickable, "parts_find": _find}
+	# Its close is its dialog's x (BwPanel), by the name a check pressed it by.
+	var held: BwPanel = BwPanel.of(self)
+	if held != null:
+		named["parts_done"] = held.dialog.close_button()
 	named["parts_bricklink_wants"] = _bricklink_wants
 	named["parts_pickabrick"] = _pickabrick
 	if _sort.visible:
@@ -202,32 +204,30 @@ func _ready() -> void:
 	visible = false
 	_build()
 	visibility_changed.connect(func() -> void:
-		if not visible and thumbnails != null:
-			thumbnails.watch(self, []))
+		if not visible:
+			if thumbnails != null:
+				thumbnails.watch(self, [])
+			# Put away by its dialog's x or Escape as by hide_list (BwPanel).
+			if not _hiding:
+				hide_list())
 
 
 func _build() -> void:
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.98)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	backing.content_margin_left = 18
-	backing.content_margin_right = 18
-	backing.content_margin_top = 14
-	backing.content_margin_bottom = 14
-	add_theme_stylebox_override("panel", backing)
-
+	# A dialog's body (BwPanel, Main._make_inventory): its title, "Parts
+	# list", and its x are the dialog's, as every panel over the model has
+	# them; it drew a face, a title at 15 and a Close of its own (uxaudit).
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	column.theme_type_variation = &"DialogColumn"
 	add_child(column)
 
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 10)
+	header.theme_type_variation = &"ButtonRow"
 	column.add_child(header)
 
+	# What the list comes to (its counts, or what a search found): the
+	# dialog's words, under its title.
 	_heading = Label.new()
-	_heading.add_theme_font_size_override("font_size", 15)
+	_heading.theme_type_variation = &"DialogBody"
 	_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_heading)
 
@@ -265,9 +265,7 @@ func _build() -> void:
 		"A list of LEGO® element numbers (.csv), to upload at LEGO® Pick a Brick: the parts it has no number for are named")
 	_pickabrick.pressed.connect(func() -> void: shop_wanted.emit("pickabrick"))
 
-	# Close, as every window and panel of the app closes (Look.CLOSE).
-	_done = _header_button(header, "Close", "")
-	_done.pressed.connect(hide_list)
+	# Its close is its dialog's x (BwPanel), at the title row's right.
 
 	_find = LineEdit.new()
 	_find.placeholder_text = "Find in the model: a part's number, its name, a colour…"
@@ -564,6 +562,7 @@ func _end_fill() -> void:
 
 
 func hide_list() -> void:
+	_hiding = true
 	_end_fill()
 	_submitted = false
 	_was_at = _scroll.scroll_vertical
@@ -572,7 +571,12 @@ func hide_list() -> void:
 	if _find.has_focus():
 		_find.release_focus()
 	visible = false
+	_hiding = false
 	closed.emit()
+
+
+## Inside hide_list, whose own hiding is not put away a second time.
+var _hiding: bool = false
 
 
 func _counts() -> String:
