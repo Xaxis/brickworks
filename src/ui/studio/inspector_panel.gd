@@ -24,6 +24,8 @@ var _buttons: Dictionary = {}
 var _facts: GridContainer
 var _fact_values: Dictionary = {}
 var _looked_at: int = 0
+## The line over the model's facts: shown only under a selection's card.
+var _rule: HSeparator
 
 
 func _init() -> void:
@@ -100,9 +102,9 @@ func _ready() -> void:
 		button.pressed.connect(func() -> void: shell.run(command))
 		_actions.add_child(button)
 		_buttons[command] = button
-	var rule := HSeparator.new()
-	rule.name = "ModelRule"
-	body.add_child(rule)
+	_rule = HSeparator.new()
+	_rule.name = "ModelRule"
+	body.add_child(_rule)
 	var model_head := Label.new()
 	model_head.name = "ModelHead"
 	model_head.theme_type_variation = &"PanelTitle"
@@ -138,6 +140,7 @@ func show_state() -> void:
 	var selected: int = shell.builder.selection.size()
 	_count.text = tr("%d selected") % selected if selected > 0 else tr("Nothing selected")
 	_actions.visible = selected > 0
+	_rule.visible = selected > 0
 	for command: String in _buttons:
 		var button: Button = _buttons[command]
 		var usable: bool = shell.can(command)
@@ -148,9 +151,15 @@ func show_state() -> void:
 	var said: Dictionary = shell.status.fields()
 	var counts: PackedStringArray = str(said.get("counts", "")).split(" · ", false)
 	_fact(&"Parts", counts[0] if counts.size() > 0 else "")
-	_fact(&"Stands", counts[1].capitalize() if counts.size() > 1 and not counts[1].ends_with(" g") else "")
+	var stands: String = counts[1] if counts.size() > 1 and not counts[1].ends_with(" g") else ""
+	_fact(&"Stands", stands.left(1).to_upper() + stands.substr(1))
 	_fact(&"Weight", str(said.get("weight", "")))
-	_fact(&"Size", str(said.get("size", "")) if selected == 0 else _fact_values["Size"].text)
+	# The model's size, worked out by the status line though it shows it no
+	# more under the frame (StatusBar.framed): read while nothing is selected,
+	# when it is the model's and not the selection's.
+	var size: Label = shell.status.get("_size") as Label
+	if selected == 0 and size != null:
+		_fact(&"Size", size.text)
 
 
 func _fact(fact: StringName, words: String) -> void:

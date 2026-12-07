@@ -2279,11 +2279,13 @@ class Cell extends Button:
 			tile.size = Vector2(square, square)
 			# Two lines of the name, then the number under them, each its
 			# font's own height: a name that wrapped ran over the number.
+			# Left-aligned under the picture, as the layout's tiles are
+			# (docs/STUDIO_LAYOUT.md: picture, name, number).
 			var line: float = _line_tall(name_label)
-			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			name_label.position = Vector2(pad, pad + square + 1.0)
 			name_label.size = Vector2(square, line * 2.0)
-			number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			number_label.position = Vector2(pad, pad + square + 1.0 + line * 2.0)
 			number_label.size = Vector2(square, _line_tall(number_label))
 			star.position = Vector2(5.0, 5.0)
