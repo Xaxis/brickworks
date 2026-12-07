@@ -305,7 +305,7 @@ func _lay(laid: Mosaic.Laid, mine: int, generation: int) -> void:
 	# The parts taken off first, then the plate back to its size.
 	if not floor_step.is_empty():
 		steps.append(floor_step)
-	builder.record(steps, "started from a picture (%d plates)" % ids.size())
+	Builder.on(by, builder.record.bind(steps, "started from a picture (%d plates)" % ids.size()))
 	if app.has_method("_on_model_edited"):
 		app.call("_on_model_edited")
 	counts["laid"] = int(counts["laid"]) + 1

@@ -14838,15 +14838,15 @@ func _on_touch_tool(what: String) -> void:
 			_refresh_preview()
 			_bar.say("on its %s" % _builder.held_face)
 		"undo":
+			# The press, carried past the panel's own undo (Builder.carry): in
+			# another model opened meanwhile it undoes nothing, not even that open.
+			var by: Builder.Intent = Builder.carry()
 			# My collection open: its last Built press, as Ctrl+Z takes it.
 			var taken: String = await _verbs.panel_undo.call()
 			if not taken.is_empty():
 				_bar.say(taken)
-			elif _builder.undo():
-				_refresh_preview()
-				_on_model_edited()
-			elif not await _bar.reopen():
-				_bar.say("nothing to undo")
+			else:
+				await Builder.on_wait(by, _touch_undo)
 		"redo":
 			if _builder.redo():
 				_refresh_preview()
@@ -16219,12 +16219,26 @@ func _key_pressed(key: InputEventKey) -> void:
 				return
 
 
+## The phone bar's Undo of the model: its newest step, else the open it
+## followed (ModelBar.reopen).
+func _touch_undo() -> void:
+	if _builder.undo():
+		_refresh_preview()
+		_on_model_edited()
+	elif not await _bar.reopen():
+		_bar.say("nothing to undo")
+
+
 ## Delete or Backspace: the selection taken off, said first when it is a
 ## big one (EditVerbs._say_first), since that is one long frame.
 func _delete_selection() -> void:
+	# The press, carried past the frame it is said first in (Builder.carry):
+	# in another model opened meanwhile it takes nothing off.
+	var by: Builder.Intent = Builder.carry()
 	var job: Working.Job = await _verbs._say_first(_builder.selection.size(),
 		"Taking off %s parts…")
-	var gone: int = _builder.remove_selection()
+	var removed: Variant = Builder.on(by, _builder.remove_selection)
+	var gone: int = removed if removed is int else 0
 	if gone > 0:
 		_on_model_edited()
 		_bar.say("removed %d" % gone)
