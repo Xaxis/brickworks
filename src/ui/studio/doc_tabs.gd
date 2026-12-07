@@ -504,11 +504,17 @@ func dress_name() -> void:
 		_name.text_changed.connect(show_name.unbind(1))
 		_name.focus_entered.connect(show_name)
 		_name.focus_exited.connect(show_name)
-	# The field's own colour, read with the field's words shown, and given
-	# the label before it is laid out: its resize clears the field's
-	# colour (show_name), and read after it the title was drawn blank.
+	# The field's colour as its theme gives it, never as the field has it at
+	# the moment: show_name makes the field's own words transparent while the
+	# label shows them, and a read that met that drew the title blank, once
+	# after the label's resize and again as Take the tour put the example
+	# car away for "My first house" (firstbuild4: the tab stood empty, its
+	# dot and × alone, until the next dressing).
 	_name.remove_theme_color_override("font_color")
-	shown.add_theme_color_override("font_color", _name.get_theme_color("font_color"))
+	var drawn: Color = _name.get_theme_color("font_color")
+	if _name.theme != null and _name.theme.has_color(&"font_color", &"LineEdit"):
+		drawn = _name.theme.get_color(&"font_color", &"LineEdit")
+	shown.add_theme_color_override("font_color", drawn)
 	shown.add_theme_font_override("font", _name.get_theme_font("font"))
 	shown.add_theme_font_size_override("font_size", _name.get_theme_font_size("font_size"))
 	var face: StyleBox = _name.get_theme_stylebox("normal")

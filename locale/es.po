@@ -12036,7 +12036,6 @@ msgstr "Primero nombra la página"
 
 # Page setup… (pagesetup2): a style taken away, the picture's size, a picture the file lacks
 
-
 msgid "Remove…"
 msgstr "Quitar…"
 
@@ -21161,3 +21160,179 @@ msgstr "Cerrar %s"
 
 msgid "The change was for “%s”, open in another tab; nothing was changed."
 msgstr "La modificación era para «%s», abierto en otra pestaña; no se cambió nada."
+msgid "Part %d of %d"
+msgstr "Pieza %d de %d"
+
+msgid "Tap %s, then %s."
+msgstr "Toca %s y luego %s."
+
+msgid "Tap %s in %s."
+msgstr "Toca %s en %s."
+
+msgid "Click %s in %s."
+msgstr "Haz clic en %s en %s."
+
+msgid "Make it white: tap %s, then white."
+msgstr "Hazlo blanco: toca %s y luego blanco."
+
+msgid "The roof is red: tap %s, then red."
+msgstr "El tejado es rojo: toca %s y luego rojo."
+
+msgid "Make it white: tap white under the parts."
+msgstr "Hazlo blanco: toca blanco bajo las piezas."
+
+msgid "The roof is red: tap red under the parts."
+msgstr "El tejado es rojo: toca rojo bajo las piezas."
+
+msgid "Make it white: click white under the parts."
+msgstr "Hazlo blanco: haz clic en blanco bajo las piezas."
+
+msgid "The roof is red: click red under the parts."
+msgstr "El tejado es rojo: haz clic en rojo bajo las piezas."
+
+msgid "Turn it to match the glow: tap %s."
+msgstr "Gíralo como el brillo: toca %s."
+
+msgid "Turn it to match the glow: click %s."
+msgstr "Gíralo como el brillo: haz clic en %s."
+
+msgid "Turn it to match the glow: click %s, or press %s."
+msgstr "Gíralo como el brillo: haz clic en %s o pulsa %s."
+
+msgid "Tap the glowing brick to put yours there."
+msgstr "Toca el ladrillo que brilla para poner el tuyo ahí."
+
+msgid "Click the glowing brick to put yours there."
+msgstr "Haz clic en el ladrillo que brilla para poner el tuyo ahí."
+
+msgid "And one more beside it: tap the glowing brick."
+msgstr "Y otro al lado: toca el ladrillo que brilla."
+
+msgid "And one more beside it: click the glowing brick."
+msgstr "Y otro al lado: haz clic en el ladrillo que brilla."
+
+msgid "The next one goes across: tap the glowing brick."
+msgstr "El siguiente va atravesado: toca el ladrillo que brilla."
+
+msgid "The next one goes across: click the glowing brick."
+msgstr "El siguiente va atravesado: haz clic en el ladrillo que brilla."
+
+msgid "Now the roof: tap the glowing slope."
+msgstr "Ahora el tejado: toca la pendiente que brilla."
+
+msgid "Now the roof: click the glowing slope."
+msgstr "Ahora el tejado: haz clic en la pendiente que brilla."
+
+msgid "%s takes back what you did last: tap %s."
+msgstr "%s quita lo último que hiciste: toca %s."
+
+msgid "%s takes back what you did last: click %s."
+msgstr "%s quita lo último que hiciste: haz clic en %s."
+
+msgid "%s takes back what you did last: click %s, or press %s."
+msgstr "%s quita lo último que hiciste: haz clic en %s o pulsa %s."
+
+msgid "Gone, and just as easy to put back: tap the glowing brick."
+msgstr "Ya no está, y es igual de fácil volver a ponerlo: toca el ladrillo que brilla."
+
+msgid "Gone, and just as easy to put back: click the glowing brick."
+msgstr "Ya no está, y es igual de fácil volver a ponerlo: haz clic en el ladrillo que brilla."
+
+msgid "Not quite where the glow is: tap %s to take it back."
+msgstr "No está justo donde brilla: toca %s para quitarlo."
+
+msgid "Not quite where the glow is: click %s to take it back."
+msgstr "No está justo donde brilla: haz clic en %s para quitarlo."
+
+msgid "Every part is in. Save your house: tap %s, then %s, then %s."
+msgstr "Ya están todas las piezas. Guarda tu casa: toca %s, luego %s y luego %s."
+
+msgid "Every part is in. Save your house: tap %s."
+msgstr "Ya están todas las piezas. Guarda tu casa: toca %s."
+
+msgid "Every part is in. Save your house: click the dot on its tab."
+msgstr "Ya están todas las piezas. Guarda tu casa: haz clic en el punto de su pestaña."
+
+msgid "Every part is in. Save your house: click the dot on its tab, or press %s."
+msgstr "Ya están todas las piezas. Guarda tu casa: haz clic en el punto de su pestaña o pulsa %s."
+
+msgid "Your first house is built"
+msgstr "Tu primera casa está construida"
+
+msgid "Saved as yours. Share it with %s, or keep building."
+msgstr "Guardada como tuya. Compártela con %s o sigue construyendo."
+
+msgid "End the first model here: it is yours"
+msgstr "Terminar aquí el primer modelo: es tuyo"
+
+msgid "Pick a way in. Each one starts a model of your own."
+msgstr "Elige cómo empezar. Cada opción empieza un modelo tuyo."
+
+msgid "A small house, one part at a time: the next step is always said"
+msgstr "Una casita, pieza a pieza: siempre se indica el siguiente paso"
+
+msgid "Start from a blank plate"
+msgstr "Empezar con una placa vacía"
+
+msgid "An empty baseplate and every part"
+msgstr "Una placa base vacía y todas las piezas"
+
+msgid "Open a file"
+msgstr "Abrir un archivo"
+
+msgid "A model from this computer: Studio, LDraw or Brickworks"
+msgstr "Un modelo de este ordenador: Studio, LDraw o Brickworks"
+
+msgid "Build with"
+msgstr "Construir con"
+
+msgid "Simple: big bricks from a tray, by finger or mouse."
+msgstr "Sencillo: ladrillos grandes de una bandeja, con el dedo o el ratón."
+
+msgid "Full: every part, colour and tool."
+msgstr "Completo: todas las piezas, colores y herramientas."
+
+msgid "With a part in hand, it turns that part a quarter, as %s does."
+msgstr "Con una pieza en la mano, la gira un cuarto, como %s."
+
+msgid "With a part in hand, it turns that part a quarter."
+msgstr "Con una pieza en la mano, la gira un cuarto."
+
+msgid "Build your first model: a small house, one part at a time, the next step in the status line"
+msgstr "Construye tu primer modelo: una casita, pieza a pieza, con el siguiente paso en la barra de estado"
+
+msgid "%s comes in"
+msgstr "%s existe en"
+
+msgid "rare"
+msgstr "rara"
+
+msgid "Selected · drag to move · hold for actions"
+msgstr "Seleccionada · arrastra para mover · mantén pulsado para acciones"
+
+msgid "%d selected · drag to move · hold for actions"
+msgstr "Selección: %d · arrastra para mover · mantén pulsado para acciones"
+
+# undotimeline2: the History (HistoryTimeline)
+msgid "No changes yet"
+msgstr "Aún no hay cambios"
+
+msgid "Before the first change"
+msgstr "Antes del primer cambio"
+
+msgid "Redo brings these back; a new change replaces them"
+msgstr "Rehacer los trae de vuelta; un cambio nuevo los reemplaza"
+
+msgid "in Build together, Undo takes back your own steps: the History is for a model of your own"
+msgstr "en Construir juntos, Deshacer retira tus propios pasos: el Historial es para un modelo tuyo"
+
+msgid "went forward %d step"
+msgid_plural "went forward %d steps"
+msgstr[0] "avanzó %d paso"
+msgstr[1] "avanzó %d pasos"
+
+msgid "Hold, or right-click, for the History"
+msgstr "Mantén pulsado, o clic derecho, para el Historial"
+
+msgid "Every change so far on a line: drag through it and the model goes back and forward"
+msgstr "Cada cambio hasta ahora en una línea: arrastra y el modelo va hacia atrás y hacia adelante"

@@ -203,7 +203,9 @@ const MENUS: Array = [
 	# As LAYOUT.md has it, with Quit last on the desktop.
 	["File", ["new", "open", ">recent", "-", "save", "save_as", "versions", "-",
 		">import", ">export", "instructions", "-", "share", "-", "close_tab", ">tabs", "quit"]],
-	["Edit", ["undo", "redo", ">history", "-", "cut_parts", "copy", "paste", "duplicate", "delete", "-",
+	# History is the timeline beside Undo and Redo (HistoryTimeline), where
+	# Blender has its Undo History; it replaced the submenu of the same name.
+	["Edit", ["undo", "redo", "history", "-", "cut_parts", "copy", "paste", "duplicate", "delete", "-",
 		"select_all", "select_none", ">select_by", "-", ">show_hide", "-", "clear"]],
 	["View", [">viewpoint", "fit_model", "fit_selection", "fit", "-", "ortho", ">floor",
 		">edges_studs", "-", ">cut_away", "xray", ">overlays", "-",
@@ -664,6 +666,7 @@ const SYNONYMS: Dictionary = {
 	"mode_zoom": ["magnify"], "rotate_held": ["spin"], "tip_held": ["tilt"],
 	"step_new": ["add step"], "step_close": ["end step", "add step"], "step_delete": ["remove step"],
 	"booklet_page_setup": ["paper", "page size"], "versions": ["history", "backup"],
+	"history": ["undo history", "timeline", "go back", "scrub"],
 	"library": ["sets", "examples", "gallery"], "collection": ["owned", "inventory"],
 	"account": ["sign in", "sign out", "log in", "log out", "profile"],
 	"docs": ["help", "manual"], "tour": ["tutorial", "learn"], "whats_this": ["help"],

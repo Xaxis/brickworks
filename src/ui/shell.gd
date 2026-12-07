@@ -38,7 +38,8 @@ var sections: Node:
 		return _sections
 var _sections: Node = null
 var grid: StudGrid
-## Build your first model, along the top of the model: src/ui/first_build.gd.
+## Build your first model, in the status line and on the controls it names:
+## src/ui/first_build.gd.
 var first_build: FirstBuild
 ## What the person owns, made with the window and fetched as they sign in,
 ## as it was when My collection's panel was made with the window: Bring in a
@@ -345,11 +346,12 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 	grid.floor_layer = app.get("_floor")
 	app.add_child(grid)
 
-	# Offered once on a first visit, and from Help, Take the tour: in the
-	# strip along the top of the model, never over it.
+	# The first visit's welcome's first door, and Help, Take the tour: its
+	# line in the status line's left, its ring on the control it names,
+	# nothing over the model.
 	first_build = FirstBuild.new()
 	first_build.shell = self
-	notices.add_child(first_build)
+	add_child(first_build)
 
 	# What the person owns, fetched as they sign in ([member collection_store]).
 	collection_store = CollectionStore.new()
@@ -1111,6 +1113,11 @@ func _define() -> void:
 		"Take back the last change")
 	_add("redo", "Redo", CTRL | SHIFT | KEY_Z, func() -> void: await verbs.press("redo"),
 		func() -> bool: return not builder._redo.is_empty() or store.can_reopen(true), "Put it back")
+	# Every change on a line, hanging from the bar's Undo and Redo, to scrub
+	# back and forward (HistoryTimeline). Ctrl+Alt+Z, Blender's Undo History
+	# key beside Undo's own: no other command, preset or browser keeps it.
+	_add("history", "History", CTRL | ALT | KEY_Z, func() -> void: app.call("toggle_history"),
+		_has_history, "Every change so far on a line: drag through it and the model goes back and forward")
 	# Not "cut": that is the cut-away (K), defined under View, and a second
 	# command of one name replaced the first, so Edit, Cut sliced the model
 	# open instead of taking the selection off it.
@@ -1663,7 +1670,7 @@ func _define() -> void:
 		Callable(),
 		"What every button and key does")
 	_add("tour", "Take the tour", 0, func() -> void: first_build.start(), Callable(),
-		"Build your first model, seven short steps done in the app")
+		"Build your first model: a small house, one part at a time, the next step in the status line")
 	# src/ui/whats_this.gd (APP_UX4 whatsthis): the next click on any control
 	# says what it does instead of doing it, as LeoCAD's, Qt's and Windows'
 	# own. Shift+F1 there and here, kept for itself as F1 is (Keymap.FIXED).
@@ -1753,12 +1760,11 @@ func _replace() -> void:
 		phone.call("open_parts")
 	else:
 		app.call("_bring_out_bin")
-		# Under the studio's frame the parts browser stands where the bin was,
-		# the bin folded out of sight: Like this is shown there.
-		if app.get("_frame") != null:
-			var dock: Control = app.call("parts_dock")
-			if dock != null:
-				dock.call("show_place", "Like this")
+	# Under the studio's frame, and in a phone's Parts sheet, the parts browser
+	# stands where the bin was, the bin out of sight: Like this is shown there.
+	var finder: Control = app.call("parts_finder")
+	if finder != null and finder != bin:
+		finder.call("show_place", "Like this")
 	bar.say("Choose the part to put in its place: a click on one in Like this swaps it"
 		if phone == null else "Choose the part to put in its place: a tap on one in Like this swaps it")
 
@@ -2379,6 +2385,14 @@ func _open_recent(_menu_of: PopupMenu, id: int) -> void:
 	if placed >= 0:
 		bar.opened.emit(placed)
 		bar.offer_moved(not _recent[id].example, _recent[id].path)
+
+
+## Whether the model in front has a step to go back or forward to: the
+## History's (HistoryTimeline) to open.
+func _has_history() -> bool:
+	var docs: DocumentManager = app.get("_docs") if app != null else null
+	var shown: Builder = docs.active().doc.builder if docs != null and docs.active() != null else builder
+	return shown != null and (shown.history_depth() > 0 or not shown._redo.is_empty())
 
 
 func _fill_history(menu: PopupMenu) -> void:

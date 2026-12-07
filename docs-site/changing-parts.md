@@ -142,7 +142,20 @@ lib:angled sections
 
 ## Undo {#undo}
 
-[[Ctrl+Z]] undoes and [[Ctrl+Shift+Z]] redoes. Undo and Redo are at the top bar's right too, and **Edit › History** lists the steps to go back to. Whatever an AI puts down is one undo step too.
+[[Ctrl+Z]] undoes and [[Ctrl+Shift+Z]] redoes. Undo and Redo are on the top bar too, and whatever an AI puts down is one undo step.
+
+### The History {#history}
+
+Every change you have made is on a line you can scrub, like a video of your build. Hold Undo or Redo on the top bar (or right-click either, or click the small arrow beside them, or **Edit › History**, [[Ctrl+Alt+Z]]) and the History opens under them:
+
+- Drag along the bar at its top and the model goes back and forward with your hand, one change at a time. Click a change in the list, or a tick on the bar, to jump there. [[Left]] and [[Right]] step, [[Home]] and [[End]] go to either end.
+- Each change is said as Undo says it ("placed Brick 2 x 4", "painted 3 parts"), with who made it (you, or your assistant) and when.
+- The changes after the point you are at are dimmed: Redo brings them back, and a new change replaces them, as with Undo.
+- Press [[Esc]] or click beside it, and the model stays where you left it.
+
+On a phone, hold Undo or Redo and the History rises from the foot of the screen, the model in full view above it. In Simple, hold the big Undo.
+
+![The History open under Undo and Redo: the scrubber three changes back, the changes listed with who made them and when, the three after it dimmed.](/docs/img/building-history.webp "Hold Undo or Redo for the History: drag along it and the model goes back and forward with you.")
 
 <!-- covers
 ui:undo and redo
