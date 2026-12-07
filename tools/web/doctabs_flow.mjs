@@ -212,6 +212,9 @@ for (const size of SIZES) {
         && (await controls()).tab_sheet_close_2 && (await controls()).tab_sheet_new));
       await page.keyboard.press("Escape");
       await framesDrawn(page, 6);
+      // Gone, not going: a sheet still sliding away told its rows, and the
+      // next show() took it for open and tapped a row that went with it.
+      await until(controls, (c) => !c.tab_sheet_0, 10);
     }
     // 2. B shown, saved, changed.
     await show("Tabs B");
@@ -300,6 +303,7 @@ for (const size of SIZES) {
       await page.mouse.up();
       await framesDrawn(page, 6);
       await page.keyboard.press("Escape");
+      await until(controls, (c) => !c.tab_sheet_0, 10);
     } else {
       // The tab shown (a press on another shows it first, and the strip is
       // laid again under the pointer) dragged by its name onto the near half
