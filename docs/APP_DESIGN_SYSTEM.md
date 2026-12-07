@@ -400,16 +400,19 @@ few. Each surface it moves closes by the law above.
    Every engine control then takes the system's look at once; walk every
    screen for what an override was holding up. Ends family A's grey title
    bar and the 6 alphas of the panel's dark typed by hand.
-   **Done as the window's theme (unit uxaudit, 12-07).** Not the project
-   setting, which cannot follow light and dark: `BwTheme.dress_window` sets
-   the root window's theme to the system's at Main's start and again as
-   `set_dark` turns, so every control with no theme of its own above it
-   (the HUD's panels and bars, the timeline, the tool column, the engine's
-   own windows) takes Inter at the type scale and the system's controls,
+   **Done in the engine's default theme (unit uxaudit, 12-07).** Not the
+   project setting, which cannot follow light and dark, nor the root
+   window's theme, which a control under a CanvasLayer (the whole HUD)
+   never reaches: `BwTheme.dress_window` merges the system's theme into the
+   engine's default theme once Main has made its first pictures
+   (`Look.apply`), and `set_dark` merges the other one, so every control
+   with no theme of its own above it (the HUD's panels and bars, the
+   timeline, the tool column, the engine's own windows) takes Inter at the
+   type scale, the system's controls and marks, and resolves every role,
    where they took the engine's Open Sans at 16 and grey buttons edged by
-   hand. look.gd's changes to the engine's default theme stay underneath,
-   for what the system's theme has no type of (a stock dialog's default
-   button); `Look.link` takes the theme's link colour, not a blue of its own.
+   hand. look.gd's changes stay for what the system's theme has no type of
+   (a stock dialog's default button); `Look.link` takes the theme's link
+   colour, not a blue of its own.
 2. **Questions** (BwDialog; family A): the 29 stock dialogs made with
    `.new()` (Clear the baseplate, Start new, Save changes, Save and Save as,
    About, Delete and Rename a saved model, Plan steps, Move to and Name a

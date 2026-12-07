@@ -116,8 +116,19 @@ func _run() -> void:
 	# Something in the bell, as a person would have after a while.
 	Notices.post("uxaudit_opened", "Opened Car", "", Callable(), "61 parts")
 	Notices.post("uxaudit_saved", "Saved on this device", "", Callable(), "")
+	# The model as it opened, to open again before each theme's pass: Simple
+	# and the timeline's commands can leave another model up.
+	var start_file: String = ProjectSettings.globalize_path("user://uxaudit_start.mpd")
+	_main.call("save_model", start_file)
 	for theme: String in _themes:
 		_theme = theme
+		if world.brick_count() != _bricks_at_start:
+			_main.call("_open", start_file)
+			for _n: int in 300:
+				await process_frame
+				if world.brick_count() == _bricks_at_start:
+					break
+			(_main.get("_builder") as Builder).clear_selection()
 		BwTheme.set_dark(self, theme == "dark")
 		await _settle()
 		if _only.is_empty():
@@ -286,6 +297,10 @@ func _dialogs() -> void:
 ## made) is taken back, so the next picture shows the same studio.
 func _back_to_the_model() -> void:
 	var world: BrickWorld = _main.get("_world")
+	# Out of the timeline's steps, which a command may leave on.
+	if _shell.can("step_close"):
+		_shell.run("step_close")
+		await _frames(6)
 	for _n: int in 3:
 		if world.brick_count() == _bricks_at_start:
 			break

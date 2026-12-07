@@ -78,17 +78,21 @@ static func path(is_dark: bool, is_touch: bool = false) -> String:
 const FOLLOWS := &"bw_theme_follows"
 
 
-## The window's own theme, the system's (the migration's first step,
-## uxaudit 12-07): every control with no theme of its own above it (the
-## HUD's panels and bars, the timeline, the tool column, the engine's own
-## windows) takes the system's type, controls and roles. They took the
-## engine's: its grey buttons edged by hand (Look.buttons), its fields, its
-## Open Sans at 16 beside the frame's Inter at 13, so one screen showed two
-## products. A surface that brings its own theme (the frame, the dialogs,
-## Simple) keeps it.
-static func dress_window(tree: SceneTree) -> void:
-	if tree != null and tree.root != null:
-		tree.root.theme = theme(dark, false)
+## The system's theme as the one every control falls back to (the
+## migration's first step, uxaudit 12-07): every control with no theme of
+## its own above it (the HUD's panels and bars, the timeline, the tool
+## column, the engine's own windows) takes the system's type, controls and
+## roles. They took the engine's: its grey buttons edged by hand
+## (Look.buttons), its fields, its Open Sans at 16 beside the frame's Inter
+## at 13, so one screen showed two products. A surface that brings its own
+## theme (the frame, the dialogs, Simple) keeps it.
+## Merged into the engine's default theme, not set on the root window: a
+## control under a CanvasLayer (the whole HUD) finds no theme owner above
+## its layer, and falls back to the default theme alone. Merged again from
+## the other theme as light and dark turn: both define every item, so each
+## merge overwrites the last.
+static func dress_window(_tree: SceneTree = null) -> void:
+	ThemeDB.get_default_theme().merge_with(theme(dark, false))
 
 
 ## Light or dark for every surface at once (ngint, 12-06): before it, the

@@ -2616,9 +2616,6 @@ func _ready() -> void:
 	# Look.buttons).
 	Look.dialogs()
 	Look.buttons()
-	# And the window's own theme the system's: what has no theme of its own
-	# takes the system's type and controls, not the engine's (uxaudit).
-	BwTheme.dress_window(get_tree())
 	IdleDraw.for_the_app()
 	# Panels asleep at rest, woken by what gives them work (Wake).
 	Wake.for_the_app()
@@ -8072,6 +8069,10 @@ func _build_ui() -> void:
 	# Before the first panel, so every tick box and switch is made with
 	# pictures that show on a dark panel; redrawn when the density changes.
 	Look.apply(get_viewport())
+	# Then the system's theme over the engine's, Look's own above among it:
+	# what has no theme of its own takes the system's type, controls, marks
+	# and roles, not the engine's (BwTheme.dress_window, uxaudit).
+	BwTheme.dress_window()
 	get_tree().root.size_changed.connect(func() -> void:
 		Look.apply.call_deferred(get_viewport()))
 
