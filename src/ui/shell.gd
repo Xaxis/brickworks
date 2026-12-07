@@ -1746,12 +1746,11 @@ func _replace() -> void:
 		phone.call("open_parts")
 	else:
 		app.call("_bring_out_bin")
-		# Under the studio's frame the parts browser stands where the bin was,
-		# the bin folded out of sight: Like this is shown there.
-		if app.get("_frame") != null:
-			var dock: Control = app.call("parts_dock")
-			if dock != null:
-				dock.call("show_place", "Like this")
+	# Under the studio's frame, and in a phone's Parts sheet, the parts browser
+	# stands where the bin was, the bin out of sight: Like this is shown there.
+	var finder: Control = app.call("parts_finder")
+	if finder != null and finder != bin:
+		finder.call("show_place", "Like this")
 	bar.say("Choose the part to put in its place: a click on one in Like this swaps it"
 		if phone == null else "Choose the part to put in its place: a tap on one in Like this swaps it")
 

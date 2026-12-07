@@ -50,7 +50,13 @@ var shell: Shell
 ## in units, and Main's column keeps clear of them by this (Main
 ## ._phone_bars_room).
 signal laid_out
+## The old parts bin: made by Main and kept here out of sight, for what still
+## works through it (the Colour sheet's choice, a set built from, Like this's
+## list). No finger reaches it (phoneparts).
 var bin: PartsBin
+## The parts browser the Parts sheet holds (Main.parts_dock, PartsDock under a
+## finger), the desktop's own, drawn by the point.
+var browser: Control
 ## Laid out wide, for a tablet (Phone.wide).
 var wide: bool = false
 ## A phone held on its side, wider than tall: the row of tools is a rail
@@ -295,13 +301,12 @@ func _rebuild() -> void:
 		if _rail != rail_was:
 			laid_out.emit()
 		return
-	# The parts in sight, in sight again once the bin is in its new sheet.
-	var in_sight: int = bin.first_in_sight()
-	if bin.get_parent() != null:
-		bin.get_parent().remove_child(bin)
-	# The search back in the bin before the head it stands in is freed with
-	# its sheet.
-	bin.set_head(null, null)
+	# The browser and the bin are Main's: taken out before their sheet and
+	# holder are freed, and put in the new ones.
+	for kept: Control in [browser, bin]:
+		if kept != null and kept.get_parent() != null:
+			kept.get_parent().remove_child(kept)
+	_name.self_modulate.a = 1.0
 	if _name.get_parent() != null:
 		_name.get_parent().remove_child(_name)
 	# What was open opens again, laid out for the new size.
@@ -323,7 +328,6 @@ func _rebuild() -> void:
 			_fill_more()
 		_make_room(sheet)
 		sheet.open(str(one[1]))
-	bin.scroll_back(in_sight)
 
 
 ## Light or dark changed (BwTheme.set_dark): the bars made again in the
@@ -499,6 +503,21 @@ func _build() -> void:
 		top_row.add_child(_menu)
 	top_row.add_child(_share)
 	_share_top()
+	# What was just said, where the name stands while it is said (_lay_said):
+	# the phone's own line, in the bar, never over the model.
+	_said_line = Label.new()
+	_said_line.name = "phone_said"
+	_said_line.visible = false
+	_said_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_said_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_said_line.max_lines_visible = 2
+	_said_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+	_said_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_said_line.add_theme_font_size_override("font_size", ceili(p(14)))
+	_said_line.add_theme_constant_override("line_spacing", 0)
+	_said_line.add_theme_color_override("font_color", _tone("ink"))
+	_said_line.accessibility_live = AccessibilityServer.LIVE_POLITE
+	add_child(_said_line)
 
 	# Along the foot: one row. On a phone on its side, a rail down the right
 	# edge under the header instead, its tools in the middle of its height
@@ -612,25 +631,16 @@ func _build() -> void:
 		shell.run("show_all"))
 	add_child(_show_all)
 
+	# The Parts sheet holds the desktop's parts browser (PartsDock), laid out
+	# for a finger (phoneparts, 12-07): the same search, places, kinds, tiles,
+	# Techniques and the part in hand's colours as the studio's left panel,
+	# where it held the old bin, which no other mode shows any more.
 	_parts = _sheet("Parts", false)
-	# The bin heads itself "Parts", with its own buttons beside.
-	_parts.set_shown_title("")
-	_parts.body.add_child(bin)
-	# Drawn for this layout's points to the unit: a phone turned has others.
-	bin.draw_at(_k)
-	bin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	# Its search stands in the head beside Done, kept in place as the list
-	# scrolls (PartsBin.set_head).
-	_parts.head_for_field()
-	bin.set_head(_parts.handle, _parts.done)
-	# A part picked is in hand: the sheet goes, and the model is all there.
-	# So does a construction or a sub-assembly, held whole (Techniques,
-	# Palettes): held with the sheet up over the model, there was nowhere
-	# in sight to put it down (bintech, 2026-11-08).
-	if not bin.part_chosen.is_connected(_part_picked):
-		bin.part_chosen.connect(_part_picked)
-	if not bin.construction_chosen.is_connected(_held_whole):
-		bin.construction_chosen.connect(_held_whole)
+	_mount_browser()
+	# The old bin out of sight, for what still works through it.
+	if bin != null:
+		bin.visible = false
+		add_child(bin)
 	_colours = _sheet("Colour", true)
 	_more = _sheet("More", true)
 	_head_more()
@@ -826,12 +836,93 @@ func _part_picked(_part_id: String) -> void:
 	# A tablet's stays, beside the model, for the next.
 	if wide:
 		return
-	if _parts != null and _parts.is_open() and not bin.is_dragging_part():
+	if _parts != null and _parts.is_open() and not bool(browser.call(&"is_dragging_part")):
 		_parts.close()
 
 
 func _held_whole(_parts_held: Array, _name: String) -> void:
 	_part_picked("")
+
+
+## The parts browser in the Parts sheet, drawn by the point: the browser is
+## laid out in the units its Theme is drawn in, as a desktop's, and a phone's
+## browser has more units than points (735 across 390), so it is drawn that
+## much larger in a holder ([BrowserHolder]), as the floating surfaces are
+## (BwTheme.surface_scale). Its own header (the title, the swatch, tiles or a
+## list) is the sheet's head here, as the studio's left panel hides it
+## (Main, under the frame); its colours a row at its foot where the room
+## allows, and on a phone the Colour sheet, opened from that foot, with the
+## part in hand's colours and its sets in words (_fill_colours).
+func _mount_browser() -> void:
+	if browser == null:
+		browser = app.call("parts_dock")
+	var holder := BrowserHolder.new()
+	holder.name = "PartsBrowser"
+	holder.k = _k
+	holder.browser = browser
+	_parts.body.add_child(holder)
+	holder.add_child(browser)
+	holder.fit()
+	var head: Control = browser.find_child("Head", true, false) as Control
+	if head != null:
+		head.visible = false
+	# The few swatches at its foot only where a panel down a tablet's side has
+	# the height: a phone's half sheet had its first row of tiles cut by them.
+	var swatches: Control = browser.find_child("PaletteColours", true, false) as Control
+	if swatches != null:
+		swatches.visible = wide
+	# A part picked is in hand: the sheet goes, and the model is all there.
+	# So does a construction held whole (Techniques): held with the sheet up
+	# over the model, there was nowhere in sight to put it down (bintech).
+	if not browser.is_connected(&"part_chosen", _part_picked):
+		browser.connect(&"part_chosen", _part_picked)
+	if not browser.is_connected(&"construction_chosen", _held_whole):
+		browser.connect(&"construction_chosen", _held_whole)
+	# Its "All N colours": the Colour sheet, the part in hand's first.
+	if not browser.is_connected(&"colours_wanted", _colours_for_part):
+		browser.connect(&"colours_wanted", _colours_for_part)
+
+
+func _colours_for_part() -> void:
+	if not _colours.is_open():
+		_chose("colour")
+
+
+## The parts browser drawn [member k] times larger than its units, filling
+## this holder: its size the holder's over k. A container lays a child out at
+## its own size and draws it scaled past its edge, so the holder is a plain
+## Control that sizes the browser itself.
+class BrowserHolder extends Control:
+	var browser: Control
+	var k: float = 1.0
+
+	func _init() -> void:
+		clip_contents = true
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		resized.connect(fit)
+
+	func _ready() -> void:
+		if browser != null and not browser.minimum_size_changed.is_connected(update_minimum_size):
+			browser.minimum_size_changed.connect(update_minimum_size)
+
+	func _exit_tree() -> void:
+		if browser != null and browser.minimum_size_changed.is_connected(update_minimum_size):
+			browser.minimum_size_changed.disconnect(update_minimum_size)
+
+	## Its height what the browser needs, drawn; its width the sheet's to give.
+	func _get_minimum_size() -> Vector2:
+		if browser == null or browser.get_parent() != self:
+			return Vector2.ZERO
+		return Vector2(0.0, browser.get_combined_minimum_size().y * k)
+
+	func fit() -> void:
+		if browser == null or browser.get_parent() != self:
+			return
+		browser.scale = Vector2(k, k)
+		browser.position = Vector2.ZERO
+		browser.size = size / maxf(k, 0.01)
 
 
 ## A bar's backing, the desktop's own colour.
@@ -1263,6 +1354,7 @@ func _process(_delta: float) -> void:
 		app.call("_match_screen_density")
 		_rebuild()
 	_lay_pill()
+	_lay_said()
 	_show_tools()
 	# The name's unsaved dot, as the desktop tab's (DocTabs.show_unsaved).
 	if _dirty != null:
@@ -1349,26 +1441,56 @@ func say(words: String) -> void:
 		_said_until = 0
 		return
 	_said = said
-	_said_until = Time.get_ticks_msec() + 4000
+	_said_until = Time.get_ticks_msec() + SAID_MS
 	if not is_inside_tree():
 		return
-	var bar: ModelBar = app.get("_bar") if app != null else null
-	var undoes: bool = bar != null and bar.said_undo and shell != null
-	var act: String = tr("Undo") if undoes else ""
-	var undo: Callable = (func() -> void: shell.run("undo")) if undoes else Callable()
-	# Said again within a second (a drag's line as it goes): the same toast
-	# says it, never one a frame.
-	var now: int = Time.get_ticks_msec()
-	if _last_toast != null and is_instance_valid(_last_toast) and _last_toast.staying() \
-			and now - _last_note_ms < 1000:
-		_last_toast.reword(said, act, undo)
-	else:
-		_last_toast = BwToast.say(self, said, act, undo)
-	_last_note_ms = now
+	_lay_said()
 
 
-var _last_toast: BwToast
-var _last_note_ms: int = 0
+## How long what was just said stands in the top bar.
+const SAID_MS := 4000
+
+
+## What was just said, in the top bar where the model's name stands, for
+## [constant SAID_MS] (phoneparts, 12-07): the name back after it, or at once
+## when a finger goes to the name. It was a toast over the model's foot
+## (BwToast), "Opened Car", "Saved", a part taken, over the model on every
+## phone (fit_check: "844x390 by hand: toast over 4844 px² of the model"); the
+## desktop says it in its status line (StudioFrame) and nothing floats over
+## the model on either (docs/STUDIO_LAYOUT.md). Its Undo is the bar's own, a
+## tap away beside it. The name stays where it is, only drawn clear, so a tap
+## there renames as ever.
+func _lay_said() -> void:
+	if _said_line == null or _name == null:
+		return
+	var on: bool = Time.get_ticks_msec() < _said_until and not _said.is_empty() \
+		and _name.is_visible_in_tree() and not _name.has_focus() and not simple
+	if not on:
+		if _said_line.visible:
+			_said_line.visible = false
+			_name.self_modulate.a = 1.0
+			if _dirty != null:
+				_dirty.self_modulate.a = 1.0
+		return
+	if _said_line.text != _said:
+		_said_line.text = _said
+	var rect: Rect2 = _name.get_global_rect()
+	# Over the name and its unsaved dot, which says nothing while it is cleared.
+	if _dirty != null and _dirty.visible:
+		rect = rect.merge(_dirty.get_global_rect())
+	var at: Vector2 = rect.position - get_global_rect().position
+	if _said_line.position != at:
+		_said_line.position = at
+	if _said_line.size != rect.size:
+		_said_line.size = rect.size
+	if not _said_line.visible:
+		_said_line.visible = true
+		_name.self_modulate.a = 0.0
+		if _dirty != null:
+			_dirty.self_modulate.a = 0.0
+
+
+var _said_line: Label
 
 
 ## The toasts' foot on a phone: the model's room's, over the bars and, in
@@ -1440,8 +1562,10 @@ func hint() -> String:
 			return _line("%s selected, %d parts" % [Assemblies.label(whole), count], "hold, then Edit inside, to change one")
 		# How a finger moves it: a note that fades, the first two times on
 		# this device (ngint's _tell_selected), never a standing line.
-		_tell_selected("%d selected · drag to move · Select adds more · hold for actions" % count
-			if count > 1 else "Selected · drag to move · Select adds more · hold for actions")
+		# Short enough for the top bar's two lines at 360 (_lay_said); Select
+		# says itself on the row.
+		_tell_selected("%d selected · drag to move · hold for actions" % count
+			if count > 1 else "Selected · drag to move · hold for actions")
 		return ""
 	return _line("", "Parts to pick one · tap a part to select · drag turns the view · pinch zooms")
 
@@ -1465,7 +1589,11 @@ func _tell_selected(words: String) -> void:
 	if told >= SELECTED_TOLD:
 		return
 	ShellPrefs.put("phone_selected_told", told + 1)
-	BwToast.say(self, words)
+	# In the top bar's line, as what was just said is (_lay_said): a toast
+	# over the model's foot before (phoneparts).
+	_said = words
+	_said_until = Time.get_ticks_msec() + SAID_MS
+	_lay_said()
 
 
 ## [method _whole_assembly]'s: how many parts the sub-assembly has in all
@@ -1589,7 +1717,10 @@ func _lay_pill() -> void:
 	var drawer: bool = not wide and _drawer_open()
 	# On its side a phone's sheets stand beside the model, as a tablet's do.
 	var beside: bool = wide or side
-	var shown: bool = not words.is_empty() and not drawer and (beside or not _any_open()) and room_for_words
+	# Nothing over the model on a phone on its side either, as upright
+	# (phoneparts): the line is a tablet's alone; hint() tells the page.
+	var shown: bool = not words.is_empty() and not drawer and (beside or not _any_open()) and room_for_words \
+		and not side
 	if _pill.visible != shown:
 		_pill.visible = shown
 	if _fit.visible == drawer and not _phone_bar():
@@ -1947,6 +2078,8 @@ func _fill_colours() -> void:
 	var app_paints: bool = bool(app.call("_swatch_paints"))
 	_colours.add_note("Paints the selection" if app_paints else "For the part you put down next")
 	var chosen: int = bin.selected_color()
+	if not app_paints:
+		_part_colours(library, chosen)
 	for group: Array in PartsBin.GROUPS:
 		var colors: Array[PartLibrary.BrickColor] = []
 		for code: int in library.colors:
@@ -1994,6 +2127,85 @@ func _fill_colours() -> void:
 	_colours.add_control(everything)
 
 
+## The most of the part in hand's colours the Colour sheet lists above the rest.
+const PART_COLOURS_MOST := 24
+
+
+## The part in hand's own colours at the Colour sheet's top, most sets first,
+## each swatch saying under it in how many sets the part comes in it, "rare"
+## at PartLibrary.RARE_IN or fewer: what the desktop's palette says in its
+## tooltips (PartsDock._tip_hand, PartsBin.swatch_tip), which a finger never
+## raises. The old bin's palette on a phone said it in tooltips alone.
+## Said again when the part's colours file comes (the web fetches it).
+func _part_colours(library: PartLibrary, chosen: int) -> void:
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var info: PartLibrary.PartInfo = library.parts.get(builder.held_part) if builder != null else null
+	if info == null:
+		return
+	var counts: Variant = library.colour_sets_of(info.id)
+	if counts == null:
+		if not library.colour_sets_came.is_connected(_colours_came):
+			library.colour_sets_came.connect(_colours_came, CONNECT_ONE_SHOT)
+	var codes: Array[int] = []
+	var sets: Dictionary = {}
+	for code: int in library.colors:
+		if code in PartsBin.NOT_A_COLOUR:
+			continue
+		var many: int = library.sets_in_colour(info.id, code)
+		if many > 0 or info.colors.has(code):
+			codes.append(code)
+			sets[code] = maxi(many, 0)
+	if codes.is_empty():
+		return
+	codes.sort_custom(func(a: int, b: int) -> bool:
+		return int(sets[a]) > int(sets[b]) or (int(sets[a]) == int(sets[b]) and a < b))
+	codes.resize(mini(codes.size(), PART_COLOURS_MOST))
+	_colours.add_heading(tr("%s comes in") % PartsBin.said_name(info))
+	var flow := HFlowContainer.new()
+	flow.name = "PartColours"
+	flow.add_theme_constant_override("h_separation", ceili(p(6)))
+	flow.add_theme_constant_override("v_separation", ceili(p(8)))
+	for code: int in codes:
+		var color: PartLibrary.BrickColor = library.colors[code]
+		var cell := VBoxContainer.new()
+		cell.name = "part_colour_%d" % code
+		cell.set_meta(&"part_code", code)
+		cell.add_theme_constant_override("separation", ceili(p(2)))
+		cell.mouse_filter = Control.MOUSE_FILTER_PASS
+		var swatch := PartsBin.Swatch.new(color)
+		swatch.custom_minimum_size = Vector2(p(Phone.TARGET + 6.0), p(Phone.TARGET))
+		swatch.set_pressed_no_signal(code == chosen)
+		swatch.mouse_filter = Control.MOUSE_FILTER_PASS
+		swatch.tooltip_text = PartsBin.swatch_tip(library, color, info, 1, int(sets[code]))
+		swatch.accessibility_description = swatch.tooltip_text.get_slice("\n", 1)
+		swatch.pressed.connect(func() -> void:
+			bin.choose_colour(code)
+			_colours.close())
+		cell.add_child(swatch)
+		# Its count under it, and "rare" under that at three sets or fewer.
+		var many: int = int(sets[code])
+		var counted := Label.new()
+		counted.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		counted.text = tr("1 set") if many == 1 else tr("%s sets") % PartsBin._comma(many) if many > 0 else ""
+		var rare := Label.new()
+		rare.text = "rare"
+		rare.visible = many > 0 and many <= PartLibrary.RARE_IN
+		for said: Label in [counted, rare]:
+			said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			said.add_theme_font_size_override("font_size", ceili(p(Phone.LEAST_TEXT)))
+			said.add_theme_color_override("font_color", _tone("ink", 0.72))
+			said.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cell.add_child(said)
+		rare.add_theme_color_override("font_color", BwTokens.colour("accent", BwTheme.dark))
+		flow.add_child(cell)
+	_colours.add_control(flow)
+
+
+func _colours_came() -> void:
+	if _colours != null and _colours.is_open():
+		_fill_colours()
+
+
 ## Where a browser check finds the phone's controls, by name.
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
@@ -2003,6 +2215,9 @@ func controls_by_name() -> Dictionary:
 	if _show_all != null and _show_all.is_visible_in_tree():
 		out["phone_show_all"] = _show_all
 	out["phone_name"] = _name
+	# What was just said, in the name's place for a while (_lay_said).
+	if _said_line != null and _said_line.visible:
+		out["phone_said"] = _said_line
 	# The desktop's mark is hidden here: this one is the app's menu, or in a
 	# browser the way home with Menu the app's menu.
 	out["app_menu"] = _menu if _menu != null else _mark
@@ -2033,6 +2248,11 @@ func controls_by_name() -> Dictionary:
 			out["phone_quick_" + str(tile.get_meta("command"))] = tile
 		for swatch: Control in sheet.swatches():
 			out["phone_swatch_%d" % int(swatch.get_meta("code"))] = swatch
+		# The part in hand's own colours at the Colour sheet's top.
+		var own: Node = sheet.find_child("PartColours", true, false)
+		if own != null:
+			for cell: Node in own.get_children():
+				out["phone_part_colour_%d" % int(cell.get_meta(&"part_code"))] = cell.get_child(0)
 	return out
 
 
@@ -2057,6 +2277,7 @@ func state() -> Dictionary:
 	# (_share_top): tools/web/fit_check.mjs takes it missing from the bar
 	# only when More says it holds it.
 	return {"sheet": open, "sheet_state": how, "sheets": titles, "wide": wide, "side": side, "hint": hint(),
+		"said": _said_line.text if _said_line != null and _said_line.visible else "",
 		"adding": verbs != null and verbs.adding,
 		"redo_on_top": redo != null and redo.is_visible_in_tree(), "more_redo": more_holds("redo")}
 
@@ -2425,10 +2646,6 @@ class Sheet extends PanelContainer:
 			if phone.side:
 				across = minf(phone.p(PhoneShell.SIDE_PHONE),
 					room.x - rail - phone.p(PhoneShell.MODEL_LEAST))
-				# The parts' panel as wide as the tiles it shows, and no
-				# empty column beside them: the model has the rest.
-				if phone.bin != null and phone.bin.get_parent() == body:
-					across = phone.bin.snug_across(across, get_theme_stylebox("panel").get_minimum_size().x)
 			# The width what it holds is fitted to (LaidOut.ACROSS): the
 			# parts bin's tiles and chips, read from the window, held it 452
 			# of a 768 tablet's width (greenreds2).

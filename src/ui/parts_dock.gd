@@ -453,9 +453,13 @@ func _build() -> void:
 	# The places, then the kinds of part.
 	# At a desk they wrap, never cut at the column's edge (studio2: "Fits"
 	# was cut in half at 288); a finger's sheet keeps its strip across.
+	# Under a finger the places lead the kinds' strip, one row of chips across
+	# the sheet (phone.png: All, Bricks, Plates…): two strips took 88 points
+	# of a half sheet, and its first row of tiles was cut.
 	var places: Container = HBoxContainer.new() if by_finger else HFlowContainer.new()
 	places.name = "Places"
-	inner.add_child(places)
+	if not by_finger:
+		inner.add_child(places)
 	for place: String in PLACES:
 		var chip := Button.new()
 		chip.name = "Place" + place
@@ -465,6 +469,7 @@ func _build() -> void:
 		chip.text = tr(str(PLACE_WORDS[place]))
 		chip.tooltip_text = _place_tip(place)
 		chip.pressed.connect(show_place.bind(place))
+		chip.set_meta(&"place", place)
 		places.add_child(chip)
 		_place_chips[place] = chip
 	# The kinds in a strip that moves across, More at its end where it is
@@ -482,6 +487,10 @@ func _build() -> void:
 		kinds_line.add_child(_kinds_scroll)
 		_kinds_row = HBoxContainer.new()
 		_kinds_scroll.add_child(_kinds_row)
+		for chip: Node in places.get_children():
+			places.remove_child(chip)
+			_kinds_row.add_child(chip)
+		places.free()
 	else:
 		# The kinds in the same wrapping line, More… after them.
 		_kinds_row = kinds_line
@@ -700,7 +709,8 @@ func _count_kinds() -> void:
 
 func _fill_kinds() -> void:
 	for child: Node in _kinds_row.get_children():
-		if child != _more_kinds and child != _kinds_scroll:
+		# Not the places that lead a finger's strip (_build).
+		if child != _more_kinds and child != _kinds_scroll and not child.has_meta(&"place"):
 			child.queue_free()
 	for child: Node in _kinds_flow.get_children():
 		child.queue_free()
@@ -2173,7 +2183,9 @@ func controls_by_name() -> Dictionary:
 		out["parts_place_" + place.to_lower()] = _place_chips[place]
 	for kind: String in _kind_chips:
 		out["parts_kind_" + kind.to_lower().replace(" ", "_")] = _kind_chips[kind]
-	# The part in hand's colours at the foot, by colour code.
+	# The part in hand's colours at the foot, by colour code, and every colour
+	# (on a phone the Colour sheet, the part in hand's first).
+	out["parts_all_colours"] = _hand_all
 	for swatch: Node in _hand_colours.get_children():
 		out["parts_hand_" + swatch.name.to_lower()] = swatch
 	# The tiles wholly in sight: the pool keeps a row past the grid's foot,
@@ -2649,14 +2661,18 @@ class Grid extends Control:
 
 	## A finger's drag over the tiles moves them, once it has gone
 	## [constant PartsDock.DRAG_START]; let go, they glide on and slow.
+	## The finger moves in the window's units; the tiles in the grid's, which
+	## a phone's sheet draws larger, by the point (PhoneShell's browser): as
+	## told, the tiles ran ahead of the finger by that much.
 	func finger_scroll(motion: InputEventMouseMotion, from: Vector2) -> void:
+		var drawn: float = maxf(get_global_transform().get_scale().y, 0.01)
 		if not scrolled_by_finger:
-			if motion.global_position.distance_to(from) < PartsDock.DRAG_START:
+			if motion.global_position.distance_to(from) < PartsDock.DRAG_START * drawn:
 				return
 			scrolled_by_finger = true
 			_finger_last = motion.global_position
 			_fling = 0.0
-		var moved: float = _finger_last.y - motion.global_position.y
+		var moved: float = (_finger_last.y - motion.global_position.y) / drawn
 		_finger_last = motion.global_position
 		var now: int = Time.get_ticks_msec()
 		var dt: float = maxf(float(now - _finger_at) / 1000.0, 0.008)

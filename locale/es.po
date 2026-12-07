@@ -21056,3 +21056,21 @@ msgstr "Buscar entre %s piezas"
 
 msgid "All %d colours"
 msgstr "Los %d colores"
+
+msgid "%s comes in"
+msgstr "%s existe en"
+
+msgid "%s sets"
+msgstr "%s sets"
+
+msgid "1 set"
+msgstr "1 set"
+
+msgid "rare"
+msgstr "rara"
+
+msgid "Selected · drag to move · hold for actions"
+msgstr "Seleccionada · arrastra para mover · mantén pulsado para acciones"
+
+msgid "%d selected · drag to move · hold for actions"
+msgstr "Selección: %d · arrastra para mover · mantén pulsado para acciones"

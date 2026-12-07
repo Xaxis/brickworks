@@ -14137,7 +14137,9 @@ func search_parts() -> void:
 		_phone.call("open_parts")
 	if _bin:
 		# The column opened first, if it was folded away: the search box is in it.
-		_bin_dock.set_open(true)
+		# A phone's parts are its Parts sheet, its drawer the model tree's.
+		if _phone == null:
+			_bin_dock.set_open(true)
 		parts_finder().call(&"focus_search")
 
 
@@ -14154,6 +14156,10 @@ func parts_finder() -> Control:
 	# parts (Ctrl+Shift+F) put the keys in the bin out of sight, and the page
 	# was told none of the browser's controls (placing, bin: rel-m390).
 	if _parts_dock != null and _parts_slot != null and _parts_slot.is_ancestor_of(_parts_dock):
+		return _parts_dock
+	# A phone's or a tablet's Parts sheet holds the browser too (phoneparts):
+	# the bin is kept out of sight in the phone's layout.
+	if _parts_dock != null and _phone != null and _phone.is_ancestor_of(_parts_dock):
 		return _parts_dock
 	return _bin
 
