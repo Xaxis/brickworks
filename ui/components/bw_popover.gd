@@ -29,6 +29,7 @@ var anchor: Control
 var _content: Control
 var _title: String = ""
 var _headed: bool = false
+var _dismissing: bool = false
 var _closing: bool = false
 var _tween: Tween
 var _above: bool = false
@@ -163,9 +164,19 @@ func _first_focus() -> void:
 		stop.grab_focus(true)
 
 
+## A press beside it puts it away as the button comes up, the press and its
+## release both its own. Put away at the press, it let go of the pointer and
+## the release went on to what was under it: with a part in hand, the click
+## that put the colours away put the part down on the model too (allcolours,
+## 12-07).
 func _on_outside(event: InputEvent) -> void:
 	var press := event as InputEventMouseButton
-	if press != null and press.pressed and not _panel.get_global_rect().has_point(press.global_position):
+	if press == null:
+		return
+	if press.pressed and not _panel.get_global_rect().has_point(press.global_position):
+		_dismissing = true
+		get_viewport().set_input_as_handled()
+	elif not press.pressed and _dismissing:
 		get_viewport().set_input_as_handled()
 		close()
 

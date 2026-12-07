@@ -264,8 +264,11 @@ func _judge(how: String, anchor: Control, picture: String, part: String, code: i
 	_check("  and puts the picker away", BwPopover.current() == null)
 	BwPopover.close_any()
 	await _settle()
-	# Put away by Escape, its ×, and a click beside it.
+	# Put away by Escape, its ×, and a click beside it; and nothing else done
+	# by them (the click beside it put the part in hand down, once).
+	var world: BrickWorld = _main.get("_world")
 	for way: String in ["Escape", "its ×", "a click beside it"]:
+		var parts: int = world.brick_count()
 		await again.call()
 		await _settle()
 		var open: BwPopover = BwPopover.current()
@@ -290,7 +293,8 @@ func _judge(how: String, anchor: Control, picture: String, part: String, code: i
 					beside = Vector2(window.size.x * 0.9, window.size.y * 0.5)
 				await _click_at(beside)
 		await _settle()
-		_check("  %s puts it away" % way, BwPopover.current() == null)
+		_check("  %s puts it away, and does nothing else (%d parts, %d before)" % [way, world.brick_count(),
+			parts], BwPopover.current() == null and world.brick_count() == parts)
 		BwPopover.close_any()
 		await _settle()
 
