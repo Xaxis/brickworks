@@ -207,7 +207,20 @@ func _way_in() -> bool:
 	# real first visit has it, put away by its ✕ before the car's page and
 	# panels are worked; left up, every drag and tap landed on it (rel-m338).
 	await SignInHelper.put_away_first_screen(_main)
+	await _put_away_welcome()
 	return account.signed_in()
+
+
+## A first visit's welcome (FirstWelcome) over the bare baseplate since the
+## guided first build (12-07), and again whenever the model is bare: put away
+## as its ✕ does, else every drag and tap on a page lands on it.
+func _put_away_welcome() -> void:
+	await _frames(10)
+	var welcome: RefCounted = _main.get("_welcome_shown")
+	if welcome != null and bool(welcome.call("is_open")):
+		welcome.call("put_away")
+		await _frames(6)
+		print("    (the first visit's welcome put away, as its ✕ does)")
 
 
 ## Signed in with a password grant on an account the admin key made: the
@@ -238,6 +251,7 @@ func _page_editor() -> void:
 	# car: the car is opened as the doors are.
 	if _world.brick_count() <= 20:
 		await _open("res://models/car.ldr")
+	await _put_away_welcome()
 	_check("the car is on the baseplate (%d parts)" % _world.brick_count(), _world.brick_count() > 20)
 	var editor: PageEditor = _main.get("_page_editor")
 	var state: Dictionary = await _lay_out_page(editor)
