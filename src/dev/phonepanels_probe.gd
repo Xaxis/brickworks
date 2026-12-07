@@ -234,6 +234,10 @@ func _sign_in(account: Account, email: String) -> String:
 
 
 func _page_editor() -> void:
+	# A first visit opens on the guided first build since 12-07, not the
+	# car: the car is opened as the doors are.
+	if _world.brick_count() <= 20:
+		await _open("res://models/car.ldr")
 	_check("the car is on the baseplate (%d parts)" % _world.brick_count(), _world.brick_count() > 20)
 	var editor: PageEditor = _main.get("_page_editor")
 	var state: Dictionary = await _lay_out_page(editor)
@@ -328,6 +332,11 @@ func _page_editor() -> void:
 	await _tap(_middle(editor.controls_by_name()["page_add_arrow"]))
 	await _until(func() -> bool: return not bool(editor.page_state().get("laying", false)), 10.0)
 	var page: Rect2 = (editor.controls_by_name()["page_canvas"] as Control).get_global_rect()
+	var steps: StepsBar = _main.get("_steps")
+	var step_was: int = _step_number(steps)
+	var bar: Rect2 = steps.get_global_rect() if steps.is_visible_in_tree() else Rect2()
+	print("    the drag starts %s the timeline's bar, which the page covers" % (
+		"over" if bar.has_point(page.position + page.size * Vector2(0.12, 0.62)) else "clear of"))
 	await _finger_drag(page.position + page.size * Vector2(0.12, 0.62),
 		page.position + page.size * Vector2(0.32, 0.8))
 	var drawn: Callable = func() -> bool:
@@ -336,6 +345,11 @@ func _page_editor() -> void:
 			and not bool(now_state.get("laying", false))
 	await _until(drawn, 10.0)
 	await _frames(10)
+	# The bar under the page hears presses before the window gives them out;
+	# it took this drag for its swipe and the page never heard the finger
+	# lift (uxaudit J3).
+	_check("the drag on the page leaves the timeline under it on its step (%d, was %d)"
+		% [_step_number(steps), step_was], _step_number(steps) == step_was)
 	var arrow: int = -1
 	for n: int in editor._items.size():
 		if editor._items[n]["kind"] == "arrow":
@@ -385,9 +399,29 @@ func _put_away_page_editor() -> void:
 	if editor != null and editor.is_open():
 		editor.close()
 		await _frames(6)
+	# Nothing over it now: a thumb across the bar turns its step, toward
+	# the steps there are (uxaudit2: the bar takes only presses that land on it).
+	var steps: StepsBar = _main.get("_steps")
+	if steps.is_visible_in_tree() and steps.current_step() != null:
+		var was: int = _step_number(steps)
+		var bar: Rect2 = steps.get_global_rect()
+		var y: float = bar.end.y - bar.size.y * 0.25
+		var left: Vector2 = Vector2(bar.position.x + bar.size.x * 0.2, y)
+		var right: Vector2 = Vector2(bar.position.x + bar.size.x * 0.8, y)
+		var back: bool = was > 1
+		await _finger_drag(left if back else right, right if back else left, 10, 0.1)
+		await _frames(20)
+		var now: int = _step_number(steps)
+		_check("a thumb across the timeline's bar turns its step (%d to %d)" % [was, now],
+			now == was + (-1 if back else 1))
 	if (_main.get("_steps") as StepsBar).visible:
 		_shell.run("timeline")
 		await _frames(10)
+
+
+static func _step_number(steps: StepsBar) -> int:
+	var step: Instructions.Step = steps.current_step()
+	return step.number if step != null else 0
 
 
 ## Lay out the page…, as a person reaches it: from the timeline, on its step.
