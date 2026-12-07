@@ -100,6 +100,15 @@ async function take(id) {
   const first = await where("first part", 30);
   await page.mouse.click(first.x, first.y);
   const s = await until((now) => now.mode === "place" && String(now.held || "") === id, 15);
+  if (String(s.held || "") !== id) {
+    // What the page showed when the part did not come to hand, to be read
+    // rather than guessed at (rel-m392 failed here twice on its preview).
+    await page.screenshot({ path: `${out}/take_${id}_failed.png` }).catch(() => {});
+    const named = await page.evaluate(() => Object.keys(window.brickworksControls || {}));
+    log(`take ${id}: held ${s.held || "nothing"}, mode ${s.mode}, found ${JSON.stringify((s.found || []).slice(0, 3))}, `
+      + `first part at ${JSON.stringify(first)}, dialogs ${JSON.stringify(s.dialogs || [])}, `
+      + `controls ${named.filter((n) => /^(new_|save_|question|dialog)/.test(n)).join(" ") || "none of a question"}`);
+  }
   return String(s.held || "") === id;
 }
 
