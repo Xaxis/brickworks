@@ -221,8 +221,13 @@ func _run() -> void:
 	var built: int = world.brick_count() - store.scenery.size()
 	await _a_while(5)
 	if framed:
-		# The tab's dot, now there is something not saved.
-		save = layer.call("button", "save") as Button
+		# The tab's dot, now there is something not saved: shown as the
+		# world's rebuild lands (ModelBar.show_unsaved), a few frames on.
+		for _n: int in 120:
+			save = layer.call("button", "save") as Button
+			if save != null and save.is_visible_in_tree() and save.name != "simple_save":
+				break
+			await process_frame
 		_check(save != null and save.is_visible_in_tree() and save.name != "simple_save",
 			"(d) under the frame, the tab's Save dot shown once something is built (%s)"
 			% (_rect(save) if save != null and save.is_visible_in_tree() else "none"))
@@ -266,8 +271,12 @@ func _run() -> void:
 	await _settle()
 	await _a_while(20)
 	await _picture("simplestart_%s_share.png" % size)
-	var over: bool = panel != null and panel.visible and panel.get_parent() == layer.get_parent() \
-		and panel.get_index() > layer.get_index()
+	# In front of Simple's controls: drawn after them. Under the studio's
+	# frame the panel is mounted with the frame's, not beside Simple's layer,
+	# so it is told by the order the tree draws in, not by one parent's
+	# children (redprobes: "behind" while it stood dimming everything).
+	var over: bool = panel != null and panel.visible and (panel.is_greater_than(layer)
+		or panel.get_viewport() != layer.get_viewport())
 	_check(over and screen.intersects(panel.get_global_rect()),
 		"(e) Share pressed: the share panel open over Simple's controls (%s)"
 		% ("open, in front" if over else ("open, behind" if panel != null and panel.visible else "not open")))
