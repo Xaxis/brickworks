@@ -84,6 +84,59 @@ func _init() -> void:
 	add_child(_new)
 
 
+## Another tab pressed, by its place along the strip ([method show_tabs]):
+## the window shows its model (DocumentManager.show_view).
+signal tab_picked(index: int)
+
+## The other models' tabs, as [method show_tabs] laid them.
+var _others: Array[Button] = []
+
+
+## The strip as the window's models stand, with document tabs on
+## (DocumentManager.tabs_on): one tab each, [param titles] in their order,
+## the one at [param shown] the tab holding the name, its dot and ×; each other
+## a press away (a plain switcher until the strip is whole, docmodel.md step 5).
+func show_tabs(titles: PackedStringArray, shown: int) -> void:
+	# × closes a tab once closing asks what a dirty one asks (step 5); until
+	# then it is offered on the one tab alone, where it starts a new model in
+	# its place, asking first, as it always has.
+	_close.visible = titles.size() <= 1
+	for other: Button in _others:
+		other.queue_free()
+	_others.clear()
+	var at: int = 0
+	for n: int in titles.size():
+		if n == shown:
+			move_child(_tab, at)
+		else:
+			var other := Button.new()
+			other.name = "doc_tab_%d" % n
+			other.theme_type_variation = &"SecondaryButton"
+			other.text = cut_title(titles[n])
+			other.tooltip_text = titles[n]
+			other.accessibility_name = titles[n]
+			other.focus_mode = Control.FOCUS_NONE
+			other.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			other.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			other.pressed.connect(func() -> void: tab_picked.emit(n))
+			add_child(other)
+			move_child(other, at)
+			_others.append(other)
+		at += 1
+	move_child(_new, get_child_count() - 1)
+
+
+## A model's title short enough for a tab of its own: at most 18 letters.
+static func cut_title(title: String) -> String:
+	return title if title.length() <= 18 else title.left(17).rstrip(" ,;:-") + "…"
+
+
+## The tab pressed at [param n] along the strip, as a person's press does: a
+## probe's way in.
+func pick(n: int) -> void:
+	tab_picked.emit(n)
+
+
 ## The model bar's name field, in the tab between the dot and ×.
 ##
 ## Its width is the bar's to give (ModelBar._fit_mark, PhoneShell._share_top),
@@ -241,6 +294,9 @@ func tell_save_tip(words: String) -> void:
 ## as the save control while it shows (tabs and firstminute press it).
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {"doc_tab": _tab, "doc_close": _close, "doc_new": _new}
+	for other: Button in _others:
+		if not other.is_queued_for_deletion():
+			out[String(other.name)] = other
 	if _dot.visible:
 		out["save"] = _dot
 	return out

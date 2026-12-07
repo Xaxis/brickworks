@@ -2594,6 +2594,8 @@ func _ready() -> void:
 	_docs.name = "Documents"
 	add_child(_docs)
 	_docs.hold(_world, _builder)
+	# A tab shown: the window follows its document (documents step 4).
+	_docs.active_changed.connect(_show_document)
 	if not OS.has_feature("web"):
 		get_window().title = "Brickworks %s" % BuildInfo.version()
 	# The last log lines, for Help, Send feedback… to offer (RecentLog).
@@ -6253,7 +6255,7 @@ func _maybe_open_library() -> void:
 		_set_address("")
 		_bar.say("could not open %s: %s" % [title, got["error"]])
 		return
-	if not await _bar.ask_to_replace("“%s”" % title):
+	if not await _bar.ask_to_replace("“%s”" % title, by):
 		_set_address("")
 		return
 	if _assistant_made != null:
@@ -7753,6 +7755,147 @@ func _called_now(from: String, to: String) -> void:
 	_bar.model_named.emit(to)
 
 
+## How many documents this window has made beside its first: what numbers each
+## new one's world apart from every other's (BrickWorld.number_from).
+var _documents_made: int = 0
+## How long the last switch of tabs held its frame, ms (_show_document): read
+## by docs_probe against its bar.
+var last_switch_ms: float = 0.0
+## What the last switch moved (DocRebind.move's counts).
+var last_switch_moved: Dictionary = {}
+
+
+## A new document of its own, shown in a new tab to the right of the one shown
+## (documents step 4: DocumentManager.tabs_on). Its tab.
+func open_document() -> DocView:
+	var view: DocView = _docs.add(_make_document())
+	_docs.show_view(view)
+	_show_tabs()
+	return view
+
+
+## What an open or New goes into with document tabs on (ModelBar.new_document):
+## a new document, shown, for a model to go into beside the one shown; null to
+## go into the one shown in place, when it is nobody's work yet
+## (DocumentManager.untouched): an untouched Untitled tab is replaced.
+func _document_for_open() -> ModelDocument:
+	if DocumentManager.untouched(_docs.active().doc):
+		return null
+	return open_document().doc
+
+
+## A document of its own: its world and builder under Documents, hidden until
+## shown, and its store, made and set as the window's first were (_ready,
+## _build_ui), its work written to its own journal (ModelStore.journal).
+func _make_document() -> ModelDocument:
+	_documents_made += 1
+	var world := BrickWorld.new()
+	world.name = "BrickWorld%d" % _documents_made
+	world.library = _library
+	world.rebuilds_in_slices = _world.rebuilds_in_slices
+	world.rebuild_slice_us = _world.rebuild_slice_us
+	world.edges_shown = _world.edges_shown
+	world.studs_shown = _world.studs_shown
+	world.number_from(_documents_made * BrickWorld.NUMBERED_APART)
+	world.visible = false
+	_docs.add_child(world)
+	var builder := Builder.new()
+	builder.name = "Builder%d" % _documents_made
+	builder.visible = false
+	_docs.add_child(builder)
+	builder.process_mode = Node.PROCESS_MODE_DISABLED
+	builder.world = world
+	builder.library = _library
+	var store := ModelStore.new()
+	store.keeps = _store.keeps
+	store.world = world
+	store.library = _library
+	store.builder = builder
+	store.motion_rebase = _store.motion_rebase
+	store.journal = ModelStore.journals() + store.doc_id + ".ldr"
+	DirAccess.make_dir_recursive_absolute(ModelStore.journals())
+	var doc := ModelDocument.new(world, builder, store)
+	# Its builder's hooks as the window set the first one's (the steps bar's,
+	# the assemblies', the floor's), each made on this document's own parts
+	# where it was on the first's.
+	DocRebind.copy_hooks(_builder, builder, DocRebind.pairs(_docs.active().doc, doc))
+	builder.forgot_hook = store.forgot
+	builder.motions_hook = store._follow_motions
+	builder.scenery = store.scenery
+	doc.refused.connect(_bar.say_over)
+	return doc
+
+
+## The window moved to [param view]'s document from [param was]'s
+## (DocumentManager.active_changed): the one left hidden as it stands, its
+## view kept with its tab; Main's model fields, every panel's and the
+## connections to the model moved to the one shown (DocRebind.move); its view
+## put back, or framed the first time; and what the panels show of the model
+## said again.
+func _show_document(view: DocView, was: DocView) -> void:
+	var began: int = Time.get_ticks_usec()
+	if was != null:
+		was.camera = _camera.state()
+		# Anything in hand is put back where it stood in the model it came off.
+		if was.doc.builder.holds_lifted_part():
+			was.doc.builder.put_hand_back()
+		if _shell != null and _shell.assemblies != null:
+			_shell.assemblies.enter("")
+		was.doc.world.visible = false
+		was.doc.builder.visible = false
+		was.doc.builder.process_mode = Node.PROCESS_MODE_DISABLED
+		var moving: int = Time.get_ticks_usec()
+		last_switch_moved = DocRebind.move(get_tree().root, was.doc, view.doc, _docs.docs)
+		last_switch_moved["ms"] = snappedf((Time.get_ticks_usec() - moving) / 1000.0, 0.1)
+		# The part in the person's hand goes with them.
+		view.doc.builder.held_part = was.doc.builder.held_part
+		view.doc.builder.held_color = was.doc.builder.held_color
+		view.doc.builder.held_rotation = was.doc.builder.held_rotation
+	view.doc.world.visible = true
+	view.doc.builder.visible = true
+	view.doc.builder.process_mode = Node.PROCESS_MODE_INHERIT
+	if view.camera.is_empty():
+		_camera.frame(_built_bounds())
+	else:
+		_camera.put_state(view.camera)
+	# What the panels show of the model: drawn again, its selection, its name.
+	view.doc.world.rebuilt.emit(view.doc.world.brick_count(), _drawn[0], _drawn[1])
+	view.doc.builder.selection_changed.emit(view.doc.builder.selection.size())
+	if _bar != null and _store != null:
+		_bar._name.text = _store.title
+		_bar.model_named.emit(_store.title)
+		_bar.show_unsaved()
+	last_switch_ms = (Time.get_ticks_usec() - began) / 1000.0
+	_show_tabs()
+
+
+## An actor that held a document while it worked (a design run, a Build
+## together session: DocRebind.holding) and has let go of one the window no
+## longer shows: it follows the window's model again (DocRebind.rejoin), so
+## its next run or session begins on the one shown.
+func _follow_released() -> void:
+	for actor: Node in [_assistant_made, _together_made]:
+		if actor == null or not is_instance_valid(actor) or DocRebind.holding(actor) != null:
+			continue
+		var held: BrickWorld = actor.get("world") as BrickWorld
+		if held == null or held == _world:
+			continue
+		var was: ModelDocument = _docs.doc_of_world(held)
+		if was != null:
+			DocRebind.rejoin(actor, was, _docs.active().doc, _docs.docs)
+
+
+## The tab strip as the window's documents stand: each tab's title, the one
+## shown marked (DocTabs.show_tabs). Only with document tabs on.
+func _show_tabs() -> void:
+	if _bar == null or _bar.tabs == null or not DocumentManager.tabs_on():
+		return
+	var titles: PackedStringArray = PackedStringArray()
+	for each: DocView in _docs.views:
+		titles.append(each.doc.store.title if each.doc.store != null else ModelStore.UNTITLED)
+	_bar.tabs.show_tabs(titles, _docs.views.find(_docs.active()))
+
+
 func _build_ui() -> void:
 	# Before anything reads it: /app?assistant=on.
 	_assistant_from_address()
@@ -7914,6 +8057,15 @@ func _build_ui() -> void:
 	# A change planned in a model no longer open, refused (ModelDocument
 	# .admits): said over the model, over whatever else is said this frame.
 	_docs.active().doc.refused.connect(_bar.say_over)
+	# Document tabs (DocumentManager.tabs_on, off by default): an open or New
+	# over a model of somebody's goes to a tab of its own, and the strip's
+	# tabs switch between them.
+	if DocumentManager.tabs_on():
+		_bar.new_document = _document_for_open
+		_bar.tabs.tab_picked.connect(func(n: int) -> void:
+			if n >= 0 and n < _docs.views.size():
+				_docs.show_view(_docs.views[n]))
+		_bar.model_named.connect(func(_named: String) -> void: _show_tabs())
 	# The header's Simple | Full (AppHeader.controls_switch).
 	_bar.controls_picked.connect(func(layer: StringName) -> void: use_controls(layer))
 	# The assistant remembers which bricks were its own by id, and
@@ -12584,6 +12736,15 @@ func _on_part_fetched(part_id: String) -> void:
 	_store.as_opened(func() -> void:
 		if _store.place_awaited(part_id) > 0:
 			_on_landed())
+	# And in the window's other documents (documents step 4), each on its own
+	# model: a part one of them waits for comes once, shown or not.
+	if _docs.docs.size() > 1:
+		for doc: ModelDocument in _docs.docs:
+			if doc.store == null or doc.store == _store or doc.store.awaited.is_empty():
+				continue
+			var waiting: ModelStore = doc.store
+			Builder.on(Builder.Intent.new("", doc.ticket()), func() -> void:
+				waiting.as_opened(func() -> void: waiting.place_awaited(part_id)))
 	if _builder.held_part == part_id:
 		_refresh_preview()
 		if _in_hand(part_id):
@@ -13682,6 +13843,13 @@ func _process_main(_delta: float) -> void:
 	if _store != null:
 		_store.tick()
 		_watch_other_tabs()
+	# The window's other documents keep their work too, shown or not: one an
+	# actor builds in while another is shown is written to its own journal.
+	if _docs.docs.size() > 1:
+		for doc: ModelDocument in _docs.docs:
+			if doc.store != null and doc.store != _store:
+				doc.store.tick()
+		_follow_released()
 	var weighing: int = Time.get_ticks_usec()
 	_weigh()
 	_weighed_us = Time.get_ticks_usec() - weighing
@@ -14560,7 +14728,7 @@ func _open_came(item: Dictionary) -> void:
 				and _viewing.is_empty():
 			ahead = _ask_pins(id)
 		var placed: int = -1
-		if await _bar.ask_to_replace("“%s”" % path.get_file().get_basename()):
+		if await _bar.ask_to_replace("“%s”" % path.get_file().get_basename(), by):
 			var opened: Variant = await Builder.on_wait(by, _bar.open_with_progress.bind(path))
 			placed = opened if opened is int else -1
 		if placed < 0:

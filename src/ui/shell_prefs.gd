@@ -61,6 +61,10 @@ const DEFAULTS: Dictionary = {
 	# over the model has been shown, by its English words ([method
 	# first_use]): twice, then the line keeps to what is so.
 	"first_hints": {},
+	# Document tabs (DocumentManager.tabs_on): Open and New go to a tab of
+	# their own, the models open beside each other. Off until the tab strip
+	# is whole (docmodel.md, step 5); --doc-tabs turns it on for one run.
+	"doc_tabs": false,
 	# Build your first model (FirstBuild): "" until it is offered or taken,
 	# then "offered", "skipped" or "done". Offered once on a device, on a
 	# first visit, and never again unasked.
