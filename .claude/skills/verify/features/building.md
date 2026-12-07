@@ -2046,18 +2046,24 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   is done, and says so in the chat.
 - First visit's welcome (`src/ui/first_welcome.gd`, `FirstWelcome`, reached through `Later`;
   `Main._welcome`, firstbuild4): signed in with nothing saved here or in the account, one BwDialog over
-  the example car (a BwSheet under 600 units across), the same family as Welcome back. Three doors,
-  building first: **Build your first model** (`welcome_guide`, left out once the house was done or
-  skipped), **Start from a blank plate** (`welcome_blank`: File, New over the untouched car asks nothing),
-  **Open a file** (`welcome_open`: File, Open, called inside the press so a browser's file chooser opens);
-  at its foot Build with Simple | Full (`start_simple`, `start_full`: `Main.use_controls`, switched at once
-  and kept, the welcome still up). No AI on it. × or Escape puts it away, the car behind. It replaced
+  a bare baseplate, never the example car (`Main._maybe_start`: the car the start opened behind the
+  sign-in screen comes off untouched; studiostart's rule for a new device), a BwSheet under 600 units
+  across, the same family as Welcome back. Three doors, building first: **Build your first model**
+  (`welcome_guide`, left out once the house was done or skipped), **Start from a blank plate**
+  (`welcome_blank`: File, New, nothing asked), **Open a file** (`welcome_open`: File, Open, called inside
+  the press so a browser's file chooser opens); at its foot Build with Simple | Full (`start_simple`,
+  `start_full`: `Main.use_controls`, switched at once and kept, the welcome still up). No AI on it. ×
+  or Escape puts it away; a model opened behind it (the bar's `opened`) puts it away too. It replaced
   StudioStart's first-visit card (Start in Simple, New model) and the old FirstBuild offer line.
-- `tour` (`src/ui/first_build.gd`, `FirstBuild`): Build your first model (firstbuild4), a house of six
-  parts in the studio's own places, nothing over the model. The status line's left (`StatusBar.set_guide`;
+  `firststart probe` checks it at 390 and 1280, `carrev2 probe` the bare start.
+- `tour` (`src/ui/first_build.gd`, `FirstBuild`): Build your first model (firstbuild4), a house of eight
+  parts (four 2 x 4 bricks, four 2 x 2 slopes: every one in Simple's tray as well as Full's Parts) in
+  the studio's own places, nothing over the model; the tab says "My first house" from the first step.
+  `/app?tour` (`--tour`) begins it as the studio opens. The status line's left (`StatusBar.set_guide`;
   on a phone the line shows while it runs, above the dock) says the one next thing to do with the step
-  ("Part 2 of 6") and **Skip**; the control it names is ringed where it lives (`FirstBuild.Ring` in the
-  HUD): the part's tile in Parts (`PartsDock.show_part` scrolls it into sight) or a phone's Parts, the
+  ("Part 2 of 8") and **Skip**; the control it names is ringed where it lives (`FirstBuild.Ring` in the
+  HUD): the part's tile in the parts finder (`Main.parts_finder`, `PartsDock.show_part` /
+  `PartsBin.show_part` scroll it into sight) or a phone's Parts, the
   colour at the panel's foot (`parts_hand_colour15`/`4`) or a phone's Colour, Rotate on the tool bar
   (with a part in hand it turns it, as R does) or a phone's or Simple's Turn, the app bar's Undo, the
   tab's Save dot (a phone's More, Save), Share at the end; a ghost in the scene glows where the part
@@ -2067,7 +2073,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   house"); Done or a part put down after puts the line away, or 20 s. Skip in one press, kept as
   skipped; Help, Take the tour (`tour`) begins it again on a plate of its own (File, New asks over
   unsaved work). Simple: its tray's tile (`SimpleLayer.tile_of`), its colours, its Turn; a finger's tap
-  on the ghost puts the part (`SimpleLayer._guide_catches`). `first build probe` (windowed; PROBE_SIZE
+  on the ghost puts the part (`SimpleLayer._guide_catches`). Simple's Turn (its button, the tool bar's,
+  R) turns the brick in hand first (`SimpleLayer.turns_in_hand`), the selection only with none: it
+  turned the brick just put down while the next was in hand. `first build probe` (windowed; PROBE_SIZE
   1280x800, 1440x900, 390x844, 360x800; `--simple`, `--light`, `--skip`, `--pictures=DIR`) checks the
   welcome (dialog or sheet, three doors, Build first, whole, no AI), the house finished by pressing what
   the line names in 40 presses or fewer, the ring and the line never over the model's room, saved,

@@ -1,5 +1,6 @@
 ## A first visit's welcome (firstbuild4): one dialog, a sheet on a phone
-## (BwDialog.create), the same family as Welcome back, over the example car.
+## (BwDialog.create), the same family as Welcome back, over the bare baseplate
+## a first visit starts on (never the example car: Main._maybe_start).
 ## Three doors, building first, each one press:
 ##
 ##   Build your first model   a small house built with the person, the next
@@ -12,8 +13,8 @@
 ## and kept (Main.use_controls), so a phone's first visit meets Simple where
 ## its top bar has no room for the switch. No AI on it: the assistant is
 ## turned on in Settings or Tools, never offered to somebody new (docs/
-## NEXTGEN.md 6). Its × or Escape puts it away, the example car behind it to
-## look at.
+## NEXTGEN.md 6). Its × or Escape puts it away, the empty baseplate behind it
+## ready to build on.
 ##
 ## It replaced Build your first model's line over the model's top on a
 ## desktop and a card of four ways in on a phone (firstbuild2), each its own

@@ -3,7 +3,8 @@
 ## sent to the window on the control the line names, every check what the
 ## app did. Signed in, nothing saved here or in the account:
 ##
-##   (a) one welcome over the example car: a dialog, a sheet under 600 units
+##   (a) one welcome over an empty baseplate, never the example car (studio
+##       start's rule for a new device): a dialog, a sheet under 600 units
 ##       across; three doors, Build your first model first, each whole in the
 ##       window and a fingertip tall on touch; no AI on it;
 ##   (b) Simple chosen at its foot (--simple) switches at once, the welcome up;
@@ -13,11 +14,13 @@
 ##       the frame; nothing of the guide over the model (the ring and the line
 ##       clear of the model's room); a picture of the window;
 ##   (e) the house finished by pressing what the line names and the glowing
-##       ghost alone, in 40 presses or fewer: six parts standing, saved as the
+##       ghost alone, in 40 presses or fewer: every part standing, saved as the
 ##       person's own by their press of Save, Done on the line, and it is kept
 ##       as done;
 ##   (f) --skip: Skip ends it in one press, kept as skipped, and Help, Take
 ##       the tour brings it back.
+##   (g) --car: Help, Take the tour over the example car untouched: the car
+##       off, the house begun, and its tab names it.
 ##
 ##   PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR
 ##   PROBE_SIZE=390x844 tools/probe.sh first_build_probe -- --pictures=DIR      a phone
@@ -45,7 +48,10 @@ func _run() -> void:
 	var simple: bool = false
 	var light: bool = false
 	var skip: bool = false
+	var car: bool = false
 	for given: String in OS.get_cmdline_user_args():
+		if given == "--car":
+			car = true
 		if given.begins_with("--pictures="):
 			_pictures = given.substr("--pictures=".length())
 		elif given == "--simple":
@@ -93,7 +99,11 @@ func _run() -> void:
 	await _a_while(30)
 	await _settle()
 	var up: bool = welcome != null and bool(welcome.call("is_open"))
-	_check(up and bool(_main.call("car_untouched")), "(a) %s: the welcome is up over the example car" % _size)
+	var world: BrickWorld = _main.get("_world")
+	var plate: int = (_main.get("_store") as ModelStore).scenery.size()
+	_check(up and not bool(_main.call("car_untouched")) and world.brick_count() <= plate,
+		"(a) %s: the welcome is up over an empty baseplate, never the example car (%d parts)"
+		% [_size, world.brick_count() - plate])
 	if not up:
 		_finish()
 		return
@@ -110,6 +120,27 @@ func _run() -> void:
 		named = welcome.call("controls_by_name")
 	var shell: Shell = _main.get("_shell")
 	var guide: FirstBuild = shell.first_build
+	if car:
+		# Help, Take the tour over the example car untouched (a check's
+		# browser, a device that skipped the welcome): the car comes off for
+		# the house, and the tab names the house too.
+		welcome.call("put_away")
+		await _a_while(20)
+		_main.call("_open", "res://models/car.ldr")
+		_main.set("_sample_untouched", true)
+		await _a_while(60)
+		_check(bool(_main.call("car_untouched")), "(g) the example car open, untouched")
+		shell.run("tour")
+		for _n: int in 240:
+			await process_frame
+			if guide.is_running():
+				break
+		await _a_while(30)
+		_check(guide.is_running(), "...Help, Take the tour over it begins the house (%s)" % guide.step_name())
+		await _the_name_shown(shell)
+		await _picture("%s_02_tour_over_car.png" % _tag)
+		_finish()
+		return
 	await _press_now(named["welcome_guide"])
 	for _n: int in 240:
 		await process_frame
@@ -117,10 +148,11 @@ func _run() -> void:
 			break
 	await _a_while(20)
 	_check(guide.is_running() and not bool(welcome.call("is_open")) and not bool(_main.call("car_untouched")),
-		"(c) Build your first model pressed: the welcome away, the car off, the house begun")
+		"(c) Build your first model pressed: the welcome away, the house begun")
 	var line: Control = shell.status.guide
 	_check(line != null and line.is_visible_in_tree() and shell.status.get_global_rect().encloses(line.get_global_rect()),
 		"...its line in the status line (%s in %s)" % [_rect(line), _rect(shell.status)])
+	await _the_name_shown(shell)
 	if skip:
 		await _skip_and_back(guide, shell)
 		_finish()
@@ -159,6 +191,31 @@ func _the_welcome(welcome: RefCounted) -> void:
 	var said: String = " ".join(words)
 	var ai: Array = NO_AI.filter(func(word: String) -> bool: return said.contains(word))
 	_check(ai.is_empty(), "...no AI on it (%s)" % (", ".join(ai) if not ai.is_empty() else "none"))
+
+
+## The house's name on its tab (a phone's top bar) from the first step, not
+## only once it is saved: the tab stood empty, a dot and a × (the lead,
+## 12-07).
+func _the_name_shown(shell: Shell) -> void:
+	await _settle()
+	var field: LineEdit = shell.bar.get("_name")
+	var shown: Label = field.get_node_or_null(^"shown_name") as Label if field != null else null
+	var said: String = ""
+	var drawn: bool = false
+	if shown != null and shown.is_visible_in_tree():
+		said = shown.text
+		drawn = shown.get_theme_color("font_color").a > 0.5 and shown.modulate.a > 0.5
+	elif field != null and field.is_visible_in_tree():
+		said = field.text
+		drawn = field.get_theme_color("font_color").a > 0.5
+	_check(said.begins_with(FirstBuild.MODEL_NAME.left(6)) and drawn,
+		"...the tab names the house from the first step (\"%s\", drawn %s; the field \"%s\", focused %s, %s wide)"
+		% [said, drawn, field.text if field != null else "", field.has_focus() if field != null else false,
+		field.size.x if field != null else 0.0])
+	if shown != null and not drawn:
+		print("     the tab's words: colour %s, modulate %s, self %s, field modulate %s, rect %s, field colour %s"
+			% [shown.get_theme_color("font_color"), shown.modulate, shown.self_modulate, field.modulate,
+			shown.get_global_rect(), field.get_theme_color("font_color")])
 
 
 ## (f) Skip in one press, kept as skipped; Help, Take the tour again.
@@ -219,9 +276,9 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	_check(unnamed.is_empty(), "...every step's control ringed where it lives (%s)" % (
 		", ".join(unnamed) if not unnamed.is_empty() else "all"))
 	var store: ModelStore = _main.get("_store")
-	_check(guide.step_name() == "end" and guide.standing() == 6,
-		"(e) the house finished in %d presses (at most %d): %d of 6 standing, at \"%s\"" % [presses, MOST_PRESSES,
-		guide.standing(), guide.step_name()])
+	_check(guide.step_name() == "end" and guide.standing() == FirstBuild.HOUSE.size(),
+		"(e) the house finished in %d presses (at most %d): %d of %d standing, at \"%s\"" % [presses, MOST_PRESSES,
+		guide.standing(), FirstBuild.HOUSE.size(), guide.step_name()])
 	_check(not store.has_unsaved_work() and store.title.begins_with(FirstBuild.MODEL_NAME)
 		and FileAccess.file_exists(ModelStore.saved_path(store.title)),
 		"...saved as the person's own by their Save (\"%s\")" % store.title)

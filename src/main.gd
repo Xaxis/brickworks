@@ -197,6 +197,8 @@ var start_for_probe: bool = false
 ## The first visit's welcome while it is up (FirstWelcome, a RefCounted
 ## holding its dialog), so a second start never puts up a second.
 var _welcome_shown: RefCounted = null
+## /app?tour began Build your first model already (_maybe_start).
+var _tour_begun: bool = false
 var _studio_start: Control
 ## Whether this start has decided on it: shown once a tab, never by itself again.
 var _start_decided: bool = false
@@ -14384,6 +14386,13 @@ func _still_bare() -> bool:
 ## else: no offer, and New three taps away in More, File (appwalk's
 ## first-timer, 2026-11-24).
 func _maybe_start() -> void:
+	# /app?tour: Build your first model begun as the studio opens, once it
+	# is up and nobody's sign-in screen is over it: the docs' first-model
+	# page links it, and fit_check --guide checks the frame with it running.
+	if _has_argument("--tour") and not _tour_begun and _first_open_done and _built and not _gated() \
+			and _shell != null and _shell.first_build != null:
+		_tour_begun = true
+		_shell.first_build.call_deferred("begin")
 	if _start_decided or not _first_open_done or not _built or _gated() or not _start_wanted():
 		return
 	if _builder.history_depth() > 0:
@@ -14395,20 +14404,17 @@ func _maybe_start() -> void:
 		if _cloud.state.is_empty() and _cloud.keeps and not start_for_probe:
 			return
 		_start_decided = true
-		if _still_bare():
-			_start_bare = false
-			_sample_untouched = _open(SAMPLE_MODEL) > 0
-			_lay_baseplate()
-			_camera.frame(_built_bounds())
-			# A device left in Simple: its own plate, never the car.
-			if _sample_untouched and _layer == &"simple":
-				call_deferred("_simple_over_example")
-		# The car opened here, or in _ready when the sign-in came after
-		# the studio started, and not touched since: the first visit's
-		# welcome over it at every size (firstbuild4). A frame on, after
-		# Simple's own plate where the device was left in Simple (deferred
-		# above).
+		# A first visit: the welcome at every size (firstbuild4) over a bare
+		# baseplate, never the example car, the rule studiostart holds a new
+		# device to (the lead, 12-07: the car stood behind a first visit's
+		# welcome). The car the start opened behind the sign-in screen,
+		# before anybody was signed in (_ready), comes off untouched: it is
+		# nobody's.
 		if car_untouched():
+			clear_model()
+			_start_bare = true
+			_camera.frame(_built_bounds())
+		if _still_bare():
 			call_deferred("_welcome")
 		return
 	_start_decided = true
@@ -14422,11 +14428,11 @@ func _maybe_start() -> void:
 ## the same family as Welcome back, with three doors, building first: Build
 ## your first model (FirstBuild, left out once done or skipped), Start from
 ## a blank plate, Open a file. Simple or Full is chosen at its foot and kept.
-## Closed, the example car stays to look at. It was Build your first model's
+## Over the bare baseplate, which stays when it is closed. It was Build your first model's
 ## line over the model's top on a desktop and a welcome card on a phone
 ## (firstbuild2), and before that a car with nothing said.
 func _welcome() -> void:
-	if not car_untouched() or _gated() or not _viewing.is_empty():
+	if not _still_bare() or _gated() or not _viewing.is_empty():
 		return
 	if _welcome_shown != null and is_instance_valid(_welcome_shown):
 		return

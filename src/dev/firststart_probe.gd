@@ -1,6 +1,7 @@
 ## A first visit to the studio, signed in, with no model here or in the
 ## account (appwalk's first-timer, 2026-11-24). At every size the first
-## visit's welcome (FirstWelcome, firstbuild4) comes up over the example car;
+## visit's welcome (FirstWelcome, firstbuild4) comes up over a bare
+## baseplate, never the example car (studiostart's rule for a new device);
 ## one press of Start from a blank plate starts an empty baseplate, nothing
 ## asked. Up again, a model opened behind it (File, Open, a file dropped, a
 ## session's open_model) puts it away. A phone's first visit had had the car
@@ -73,9 +74,9 @@ func _run() -> void:
 	await _settle()
 	var shown: bool = welcome != null and bool(welcome.call("is_open"))
 	await _picture("firststart_%s_first.png" % size)
-	_check(bool(state.get("decided")) and bool(state.get("car")) and world.brick_count() > 30,
-		"the account has nothing: the example car opened (%d parts, decided %s, car %s)"
-		% [world.brick_count(), state.get("decided"), state.get("car")])
+	_check(bool(state.get("decided")) and not bool(state.get("car")) and world.brick_count() <= store.scenery.size(),
+		"the account has nothing: a bare baseplate, never the example car (%d parts, decided %s, car %s)"
+		% [world.brick_count() - store.scenery.size(), state.get("decided"), state.get("car")])
 	# At every size now, a phone's and a desktop's (firstbuild4): one welcome.
 	_check(shown, "...and the first visit's welcome is over it (%s)" % ("up" if shown else "none"))
 	var named: Dictionary = welcome.call("controls_by_name") if shown else {}

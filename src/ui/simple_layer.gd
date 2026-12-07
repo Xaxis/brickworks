@@ -692,10 +692,35 @@ func run_command(command: String) -> bool:
 		"undo", "redo", "save", "share":
 			_run(command)
 		"rotate_held":
-			turn_selected()
+			# The brick in hand first, as R and Full's Turn have it: with a
+			# brick still chosen on the tray after one was put down, Turn
+			# turned the brick just put down (selected by the tap) and never
+			# the next one, so the next could not be turned by a press
+			# (firstbuild4's Simple house, part 3).
+			if turns_in_hand():
+				_turn_hand()
+			else:
+				turn_selected()
 		_:
 			return run_key(command)
 	return true
+
+
+## Whether Turn turns the brick in hand: a brick chosen on the tray, Full's
+## hand in Simple, or a copy carried. The tool bar's Turn is lit for it too
+## (StudioFrame.set_simple).
+func turns_in_hand() -> bool:
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	return builder != null and (builder.is_carrying() or not _held().is_empty())
+
+
+## The brick in hand turned a quarter, as the registry's Turn turns it.
+func _turn_hand() -> void:
+	var verbs: EditVerbs = app.get("_verbs")
+	if verbs == null:
+		return
+	await verbs.press("rotate")
+	app.call("_refresh_preview")
 
 
 func p(points: float) -> float:
@@ -3793,8 +3818,9 @@ func run_key(command: String) -> bool:
 		"fit", "fit_model":
 			fit()
 		"rotate_held":
-			# A brick in hand (the tray's, a copy) turns as ever, in hand.
-			if acts_on().is_empty() or DocumentManager.active_doc(app).builder.is_carrying():
+			# A brick in hand (the tray's, a copy) turns as ever, in hand,
+			# whatever is selected (turns_in_hand).
+			if acts_on().is_empty() or turns_in_hand():
 				return false
 			turn_selected()
 		"delete":

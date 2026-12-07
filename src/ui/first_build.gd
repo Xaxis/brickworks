@@ -1,4 +1,4 @@
-## Build your first model: a small house of six parts, built with the person
+## Build your first model: a small house of eight parts, built with the person
 ## in the studio's own places (firstbuild4, docs/STUDIO_LAYOUT.md). Nothing
 ## of it stands over the model: the status line's left says the one next
 ## thing to do, the control that does it is ringed where it lives (a part's
@@ -42,20 +42,27 @@ const RED := 4
 ## The house, a part a step: [part, colour, quarter turns about up, the
 ## corner nearest the origin in studs across, courses up and studs back].
 ## A 2 x 4 brick's quarter turns are counted in twos (its half turn is the
-## same brick); a slope's row is found from its studs ([method _plan]).
-## Two bricks side by side, two across them (the turn), and a red roof of
-## two slopes back to back: the first as it comes, the second turned round.
+## same brick); a slope's row is found from its studs ([method _plan]), and
+## its x the place along the ridge. Two bricks side by side, two across them
+## (the turn), and a red roof of four 2 x 2 slopes back to back: two as they
+## come, two turned round. Every part is in Simple's tray as well as Full's
+## Parts (SimpleLayer.GROUPS): a 2 x 4 slope is not, and Simple's house
+## stopped at its roof.
 const HOUSE: Array = [
 	["3001", WHITE, 0, Vector3i(0, 0, 0)],
 	["3001", WHITE, 0, Vector3i(0, 0, 2)],
 	["3001", WHITE, 1, Vector3i(0, 1, 0)],
 	["3001", WHITE, 1, Vector3i(2, 1, 0)],
-	["3037", RED, 0, Vector3i(0, 2, 0)],
-	["3037", RED, 2, Vector3i(0, 2, 2)],
+	["3039", RED, 0, Vector3i(0, 2, 0)],
+	["3039", RED, 0, Vector3i(2, 2, 0)],
+	["3039", RED, 2, Vector3i(0, 2, 2)],
+	["3039", RED, 2, Vector3i(2, 2, 2)],
 ]
+## The roof's slope.
+const SLOPE := "3039"
 ## What each part's step says once the hand is ready, by index, and after
 ## which part Undo is taught.
-const TEACH: Array[String] = ["put", "again", "across", "same", "roof", "round"]
+const TEACH: Array[String] = ["put", "again", "across", "same", "roof", "roof", "round", "round"]
 const UNDO_AFTER := 3
 ## LDU: a stud's pitch, a brick's course, a stud's height over its top.
 const STUD := 20.0
@@ -402,18 +409,21 @@ func _plan() -> bool:
 	# The house's corner on the plate's stud grid, the house in its middle.
 	var across: float = plate.position.x + roundf((plate.size.x * 0.5 - 2.0 * STUD) / STUD) * STUD
 	var back: float = plate.position.z + roundf((plate.size.z * 0.5 - 2.0 * STUD) / STUD) * STUD
-	# The roof: two slopes back to back, the ridge along the slope's long
-	# side as it comes into the hand, so the first needs no turn and the
-	# second is turned round.
+	# The roof: slopes back to back, the ridge along the house's middle as
+	# the slope comes into the hand, so the first row needs no turn and the
+	# second is turned round. Which way a slope goes down is read off its
+	# studs, along x or z: a square slope's box does not say.
 	var high: float = 1.0
 	var deep_on_x: bool = false
 	for step: Array in HOUSE:
 		var part: Lbm.PartMesh = library.mesh_for(str(step[0]))
 		if part == null:
 			return false
-		if str(step[0]) == "3037":
-			deep_on_x = part.bounds.size.x < part.bounds.size.z
-			high = _high_side(part, deep_on_x)
+		if str(step[0]) == SLOPE:
+			var on_x: float = _high_side(part, true)
+			var on_z: float = _high_side(part, false)
+			deep_on_x = absf(on_x) > absf(on_z)
+			high = on_x if deep_on_x else on_z
 	_targets.clear()
 	for n: int in HOUSE.size():
 		var step: Array = HOUSE[n]
@@ -422,14 +432,15 @@ func _plan() -> bool:
 		var turns: int = int(step[2])
 		var cell: Vector3i = step[3]
 		var counting: Array = [posmod(turns, 4)]
-		if id == "3037":
-			# Its high side at the ridge, the house's middle: the first on
-			# the side its high side looks away from, the second on the other.
-			var low_half: int = 0 if (high > 0.0) == (n == 4) else 2
+		if id == SLOPE:
+			# Its high side at the ridge, the house's middle: those as they
+			# come on the side their high side looks away from, those turned
+			# round on the other; along the ridge by the step's x.
+			var low_half: int = 0 if (high > 0.0) == (turns == 0) else 2
 			if deep_on_x:
-				cell = Vector3i(low_half, cell.y, 0)
+				cell = Vector3i(low_half, cell.y, cell.x)
 			else:
-				cell = Vector3i(0, cell.y, low_half)
+				cell = Vector3i(cell.x, cell.y, low_half)
 		else:
 			counting.append(posmod(turns + 2, 4))
 		var basis: Basis = BrickLattice.basis_for("up", turns)
@@ -698,7 +709,7 @@ func _follow() -> void:
 		_words.tooltip_text = words
 	var narrow: bool = shell.app.get_viewport().get_visible_rect().size.x < NARROW
 	_tag.visible = not narrow or ending
-	# Wrapped on a phone, over two lines: cut, "Tap Parts, then Brick 2 × 4"
+	# Wrapped on a phone, over two lines: cut, "Tap Parts, then Brick 2×4"
 	# lost the part.
 	var wrap: int = TextServer.AUTOWRAP_WORD_SMART if narrow else TextServer.AUTOWRAP_OFF
 	if _words.autowrap_mode != wrap:
@@ -754,10 +765,10 @@ func _say(said: String, touch: bool, part: String, _colour: int) -> String:
 	match said:
 		"pick":
 			if phone_full:
-				return atr("Tap Parts, then Brick 2 × 4.") if brick else atr("Tap Parts, then Slope 45° 2 × 4.")
+				return atr("Tap Parts, then Brick 2×4.") if brick else atr("Tap Parts, then Slope 45 2×2.")
 			if touch:
-				return atr("Tap Brick 2 × 4 in Parts.") if brick else atr("Tap Slope 45° 2 × 4 in Parts.")
-			return atr("Click Brick 2 × 4 in Parts.") if brick else atr("Click Slope 45° 2 × 4 in Parts.")
+				return atr("Tap Brick 2×4 in Parts.") if brick else atr("Tap Slope 45 2×2 in Parts.")
+			return atr("Click Brick 2×4 in Parts.") if brick else atr("Click Slope 45 2×2 in Parts.")
 		"colour":
 			if phone_full:
 				return atr("Make it white: tap Colour, then white.") if white \
@@ -831,22 +842,19 @@ func _target(said: String, part: String, colour: int) -> Control:
 		"pick":
 			if simple != null:
 				return simple.call("tile_of", part)
-			if phone != null:
-				# A phone's Parts: its button, then the part's tile in its sheet.
-				if not named.has("phone_sheet_parts"):
-					return named.get("phone_parts")
-				var bin: Node = shell.app.get("_bin")
-				var in_sheet: Variant = bin.call("show_part", part) if bin != null else null
-				return in_sheet if in_sheet is Control else named.get("part search")
-			var tile: Control = named.get("parts_tile_" + part)
-			if tile != null and tile.is_visible_in_tree():
-				return tile
-			var dock: Node = shell.app.get("_parts_dock")
-			if dock != null and dock.has_method("show_part"):
-				var shown: Variant = dock.call("show_part", part)
+			# A phone's Parts: its button, then the part's tile in its sheet.
+			if phone != null and not named.has("phone_sheet_parts"):
+				return named.get("phone_parts")
+			# The parts finder the person sees (Main.parts_finder: the
+			# browser in the left panel or a phone's sheet, or the old bin
+			# where a phone's sheet still holds it): the part's tile scrolled
+			# into sight, else its search.
+			var finder: Node = shell.app.call("parts_finder")
+			if finder != null and finder.has_method("show_part"):
+				var shown: Variant = finder.call("show_part", part)
 				if shown is Control:
 					return shown
-			return named.get("parts_search")
+			return named.get("parts_search", named.get("part search"))
 		"colour":
 			if simple != null:
 				return named.get("simple_colour_%d" % colour)

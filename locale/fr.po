@@ -21105,23 +21105,23 @@ msgstr "Les %d couleurs"
 msgid "Part %d of %d"
 msgstr "Pièce %d sur %d"
 
-msgid "Tap Parts, then Brick 2 × 4."
-msgstr "Touchez Pièces, puis Brick 2 × 4."
+msgid "Tap Parts, then Brick 2×4."
+msgstr "Touchez Pièces, puis Brick 2×4."
 
-msgid "Tap Parts, then Slope 45° 2 × 4."
-msgstr "Touchez Pièces, puis Slope 45° 2 × 4."
+msgid "Tap Parts, then Slope 45 2×2."
+msgstr "Touchez Pièces, puis Slope 45 2×2."
 
-msgid "Tap Brick 2 × 4 in Parts."
-msgstr "Touchez Brick 2 × 4 dans Pièces."
+msgid "Tap Brick 2×4 in Parts."
+msgstr "Touchez Brick 2×4 dans Pièces."
 
-msgid "Tap Slope 45° 2 × 4 in Parts."
-msgstr "Touchez Slope 45° 2 × 4 dans Pièces."
+msgid "Tap Slope 45 2×2 in Parts."
+msgstr "Touchez Slope 45 2×2 dans Pièces."
 
-msgid "Click Brick 2 × 4 in Parts."
-msgstr "Cliquez sur Brick 2 × 4 dans Pièces."
+msgid "Click Brick 2×4 in Parts."
+msgstr "Cliquez sur Brick 2×4 dans Pièces."
 
-msgid "Click Slope 45° 2 × 4 in Parts."
-msgstr "Cliquez sur Slope 45° 2 × 4 dans Pièces."
+msgid "Click Slope 45 2×2 in Parts."
+msgstr "Cliquez sur Slope 45 2×2 dans Pièces."
 
 msgid "Make it white: tap Colour, then white."
 msgstr "Mettez-la en blanc : touchez Couleur, puis blanc."
