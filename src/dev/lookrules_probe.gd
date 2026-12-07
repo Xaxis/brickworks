@@ -394,8 +394,10 @@ func _words_of(controls: Array[Control], where: String) -> void:
 		_read_words += 1
 		var box: Rect2 = ink[0]
 		var rect: Rect2 = ink[1]
-		var above: float = box.position.y - rect.position.y
-		var below: float = rect.end.y - box.end.y
+		# In whole pixel rows: the ink's rows against the rows the button's box
+		# covers (a box at y 100.5 covers from row 100 or 101, as drawn).
+		var above: float = box.position.y - roundf(rect.position.y)
+		var below: float = roundf(rect.end.y) - box.end.y
 		var what: String = "%s (%s, \"%s\")" % [_path(button), _role(button), button.text.left(24)]
 		if absf(above - below) > 1.01:
 			_fault("padding", "node:" + _path(button), where, "%s: its words %.0f px from its top, %.0f from its foot"
