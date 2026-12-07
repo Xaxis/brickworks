@@ -4,11 +4,11 @@
 ##
 ## Nothing selected: the model's facts (its parts, size, weight, whether it
 ## stands). One part: its card (SelectionCard: picture, name, number, colour,
-## place, turn, step), its size, then Duplicate, Hide and Delete, then the
-## model's facts under a line. Several: their count, their colour, their size
-## together, the same actions. The sizes are the status line's (StatusBar,
-## ModelSize), which shows them no more under the frame: said here the frame
-## they change (modelinfo_probe).
+## place, turn, step; its size on the number line), then Duplicate, Hide and
+## Delete, then the model's facts under a line. Several: their count, their
+## colour, their size together, the same actions. The sizes are the status
+## line's (StatusBar, ModelSize), which shows them no more under the frame:
+## said here the frame they change (modelinfo_probe).
 ## What the bar floating beside the selection did is here and in the
 ## right-click menu.
 extends PanelContainer
@@ -89,8 +89,8 @@ func _ready() -> void:
 		card.size_flags_vertical = Control.SIZE_FILL
 		# Its own scroll is this panel's: it stands as tall as it is.
 		(card as ScrollContainer).vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	# How big what is selected is, as the model's facts say the model's: one
-	# part's, or several together, to see whether a wing will fit (APP_UX5).
+	# How big several selected parts are together, as the model's facts say
+	# the model's, to see whether a wing will fit (APP_UX5).
 	_picked = GridContainer.new()
 	_picked.name = "SelectionFacts"
 	_picked.columns = 2
@@ -192,7 +192,9 @@ func show_state() -> void:
 	var theirs: bool = str(said.get("size_after", "")) == "selected"
 	if not theirs:
 		_fact(&"Size", words)
-	var picked: bool = selected > 0 and theirs and not words.is_empty()
+	# One part's card says its size on its number line (SelectionCard); this
+	# row is for several, whose card is their count alone.
+	var picked: bool = selected > 1 and theirs and not words.is_empty()
 	if _picked.visible != picked:
 		_picked.visible = picked
 	if picked and _picked_size.text != words:

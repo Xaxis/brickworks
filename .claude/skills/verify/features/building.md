@@ -1609,8 +1609,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   10.8 studs, 15 plates high · 3.60 × 8.64 × 4.96 cm" (the plates to the
   highest part's body, an upright part's top studs left off, as a wall's
   height is counted, so a tyre on its edge is 4½; the centimetres with
-  them, as a shelf needs), the baseplate left out; with parts selected, theirs,
-  under their card (`SelectionFacts`, under "N selected"); worked out by the
+  them, as a shelf needs), the baseplate left out; one part selected, its studs and plates on its
+  card's number line; several, their size together under the card
+  (`SelectionFacts`, under "N selected"); worked out by the
   status line (`StatusBar._size`, hidden under the frame) in the frame the model
   or the selection changes, and said by the inspector that frame
   (`StatusBar.size_said`). The facts' Weight is the status line's grams;

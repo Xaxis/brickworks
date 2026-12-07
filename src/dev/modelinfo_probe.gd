@@ -191,10 +191,11 @@ func _judge(what: String, said: String, bricks: Array) -> bool:
 		["width in studs", float(got["x"]) * 20.0 * LDU_MM, truth.size.x * LDU_MM],
 		["depth in studs", float(got["z"]) * 20.0 * LDU_MM, truth.size.z * LDU_MM],
 		["height in plates (its top's studs not counted)", float(got["y"]) * 8.0 * LDU_MM,
-			(_body_top(bricks) - truth.position.y) * LDU_MM],
-		["width in cm", float(got["cx"]) * 10.0, truth.size.x * LDU_MM],
-		["depth in cm", float(got["cz"]) * 10.0, truth.size.z * LDU_MM],
-		["height in cm (studs and all)", float(got["cy"]) * 10.0, truth.size.y * LDU_MM]]
+			(_body_top(bricks) - truth.position.y) * LDU_MM]]
+	if got.has("cx"):
+		off.append_array([["width in cm", float(got["cx"]) * 10.0, truth.size.x * LDU_MM],
+			["depth in cm", float(got["cz"]) * 10.0, truth.size.z * LDU_MM],
+			["height in cm (studs and all)", float(got["cy"]) * 10.0, truth.size.y * LDU_MM]])
 	var all: bool = true
 	var lines := PackedStringArray()
 	for one: Array in off:
@@ -220,10 +221,10 @@ func _selected() -> void:
 	await _frames(2)
 	var said: String = _bar()
 	_said["one"] = said
-	var count: Label = _inspector().find_child("Count", true, false)
-	_check("2: one 2 x 4 plate selected: the inspector says its size, \"%s\", under \"%s\", in sight" % [
-		said, count.text if count != null else ""], not said.is_empty() and _says_selection()
-		and _in_window(_inspector().find_child("selection_size", true, false)))
+	# One part: its card's number line says its size (studs and plates).
+	_check("2: one 2 x 4 plate selected: its card says its size, \"%s\" (\"%s\"), in sight" % [
+		said, _size_label().text if _size_label() != null else ""], not said.is_empty()
+		and _in_window(_size_label()))
 	if plate != 0:
 		_judge("2: the 2 x 4 plate", said, [_world.get_brick(plate)])
 	await _shot_bar("one_plate")
@@ -233,8 +234,9 @@ func _selected() -> void:
 	await _frames(2)
 	said = _bar()
 	_said["plates"] = said
-	_check("2: the car's %d 1 x 2 plates selected: \"%s\"" % [plates.size(), said],
-		plates.size() == 8 and not said.is_empty())
+	_check("2: the car's %d 1 x 2 plates selected: their size together under the card, \"%s\", in sight"
+		% [plates.size(), said], plates.size() == 8 and not said.is_empty() and _says_selection()
+		and _in_window(_size_label()))
 	_judge("2: the eight 1 x 2 plates", said, plates)
 	# A wheel's tyre, stood on its edge: no studs, so its whole height, 4½
 	# plates. "4 over a whole plate is a stud" read it as 4.
@@ -333,9 +335,9 @@ func _matches(said: String, bricks: Array) -> bool:
 	return absf(float(got["x"]) * 20.0 - truth.size.x) * LDU_MM <= NEAR_MM \
 		and absf(float(got["z"]) * 20.0 - truth.size.z) * LDU_MM <= NEAR_MM \
 		and absf(float(got["y"]) * 8.0 - high) * LDU_MM <= NEAR_MM \
-		and absf(float(got["cx"]) * 10.0 - truth.size.x * LDU_MM) <= NEAR_MM \
-		and absf(float(got["cz"]) * 10.0 - truth.size.z * LDU_MM) <= NEAR_MM \
-		and absf(float(got["cy"]) * 10.0 - truth.size.y * LDU_MM) <= NEAR_MM
+		and (not got.has("cx") or (absf(float(got["cx"]) * 10.0 - truth.size.x * LDU_MM) <= NEAR_MM
+			and absf(float(got["cz"]) * 10.0 - truth.size.z * LDU_MM) <= NEAR_MM
+			and absf(float(got["cy"]) * 10.0 - truth.size.y * LDU_MM) <= NEAR_MM))
 
 
 # -- 4: nothing cut ----------------------------------------------------------------------
@@ -428,8 +430,7 @@ func _uncut(what: String) -> void:
 			cut.append("\"%s\" %.0f px wide for words of %.0f" % [words, rect.size.x, least])
 	# The size where the frame says it: the inspector's (selection or model).
 	var size_said: String = _bar()
-	var size_label: Control = _inspector().find_child(
-		"selection_size" if _says_selection() else "fact_size", true, false)
+	var size_label: Control = _size_label()
 	_check("%s: the size in sight in the inspector (\"%s\")" % [what, size_said],
 		not size_said.is_empty() and _in_window(size_label))
 	_check("%s: nothing on the status bar cut (%s)%s" % [what, ", ".join(shown),
@@ -617,17 +618,32 @@ func _orthanc() -> void:
 ## selection's under its card while it is said there, else the model's facts'
 ## Size. Named "the bar" for the status bar that said it before the frame.
 func _bar() -> String:
+	if _builder.selection.size() == 1:
+		var line: String = _size_label().text
+		return line.get_slice(" · ", 1) if line.contains(" · ") else ""
+	return _size_label().text if _size_label() != null else ""
+
+
+## The label that says the size the frame says now: one part's on its card's
+## number line ("3020 · 4 × 2 studs, 1 plate high"), several parts' under the
+## card, else the model's facts' Size.
+func _size_label() -> Label:
+	var panel: Control = _inspector()
+	if panel == null:
+		return null
+	if _builder.selection.size() == 1:
+		var card: Node = panel.get("card")
+		return card.get("_number") if card != null else null
 	if _says_selection():
-		return (_inspector().find_child("selection_size", true, false) as Label).text
-	var model: Label = _inspector().find_child("fact_size", true, false) if _inspector() != null else null
-	return model.text if model != null else ""
+		return panel.find_child("selection_size", true, false)
+	return panel.find_child("fact_size", true, false)
 
 
-## Whether the inspector says the selection's size, under its card.
+## Whether the inspector says several selected parts' size, under the card.
 func _says_selection() -> bool:
 	var panel: Control = _inspector()
 	var grid: Control = panel.find_child("SelectionFacts", true, false) if panel != null else null
-	return grid != null and grid.visible and not _builder.selection.is_empty()
+	return grid != null and grid.visible and _builder.selection.size() > 1
 
 
 ## The frame's inspector (InspectorPanel), or null outside the frame.
@@ -648,13 +664,18 @@ func _show_inspector() -> void:
 ## "4½ × 10.8 studs, 15 plates high · 3.6 × 8.64 × 4.96 cm" as its numbers; null
 ## when it is not that.
 func _read(said: String) -> Variant:
+	# One part's card says its studs and plates alone ("3020 · 4 × 2 studs,
+	# 1 plate high"): no centimetres to read there.
 	var found: RegExMatch = RegEx.create_from_string(
-		r"^(\S+) × (\S+) studs, (\S+) plates? high · (\S+) × (\S+) × (\S+) cm$").search(said)
+		r"^(\S+) × (\S+) studs, (\S+) plates? high(?: · (\S+) × (\S+) × (\S+) cm)?$").search(said)
 	if found == null:
 		return null
-	return {"x": _number(found.get_string(1)), "z": _number(found.get_string(2)),
-		"y": _number(found.get_string(3)), "cx": found.get_string(4).to_float(),
-		"cz": found.get_string(5).to_float(), "cy": found.get_string(6).to_float()}
+	var got: Dictionary = {"x": _number(found.get_string(1)), "z": _number(found.get_string(2)),
+		"y": _number(found.get_string(3))}
+	if not found.get_string(4).is_empty():
+		got.merge({"cx": found.get_string(4).to_float(), "cz": found.get_string(5).to_float(),
+			"cy": found.get_string(6).to_float()})
+	return got
 
 
 func _number(text: String) -> float:
