@@ -21353,3 +21353,5 @@ msgstr "nicht übernommen: ein anderes Modell wurde gezeigt"
 
 msgid "showing “%s” once this model is open"
 msgstr "„%s“ wird gezeigt, sobald dieses Modell geöffnet ist"
+msgid "This model's steps are the timeline's to work out: Build, Timeline."
+msgstr "Die Schritte dieses Modells ermittelt die Zeitleiste: Bauen, Zeitleiste."

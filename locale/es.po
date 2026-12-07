@@ -21352,3 +21352,5 @@ msgstr "no se ha traído: se mostró otro modelo"
 
 msgid "showing “%s” once this model is open"
 msgstr "se mostrará «%s» en cuanto este modelo esté abierto"
+msgid "This model's steps are the timeline's to work out: Build, Timeline."
+msgstr "Los pasos de este modelo los calcula la línea de tiempo: Construir, Línea de tiempo."

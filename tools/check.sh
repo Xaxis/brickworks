@@ -131,7 +131,7 @@ ratchet() {  # NAME CEILING PATTERN [GLOBS...]: one count of the app's code agai
     return 1
   fi
 }
-ratchet "colours, sizes and boxes set on one control (add_theme_*_override, theme_override_)" 1461 \
+ratchet "colours, sizes and boxes set on one control (add_theme_*_override, theme_override_)" 1460 \
   'add_theme_[a-z_]+_override\(|theme_override_(colors|constants|fonts|font_sizes|icons|styles)/' \
   --include='*.gd' --include='*.tscn' || exit 1
 ratchet "boxes drawn by hand (StyleBoxFlat.new, a StyleBoxFlat in a scene)" 146 \

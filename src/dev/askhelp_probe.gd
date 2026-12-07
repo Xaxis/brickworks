@@ -489,19 +489,15 @@ func _an_answer(id: int, by: String, colour: int, body: String) -> Dictionary:
 
 # -- helpers ---------------------------------------------------------------------
 
-## Share as a person reaches it: the toolbar's, or on a phone More, then its
-## Share.
+## Share as a person reaches it: the toolbar's, or on a phone the top bar's
+## (phone.png; More has no Share since phonelook2).
 func _share_button() -> Control:
 	if not _phone:
 		var shell: Shell = _main.get("_shell")
 		return shell.toolbar.controls_by_name().get("tool_share") if shell.toolbar != null else null
 	var phone: Control = _main.get("_phone")
-	var more: Control = phone.call("controls_by_name").get("phone_more")
-	if more == null:
-		return null
-	await _press(more)
 	await _settle()
-	return phone.call("controls_by_name").get("phone_quick_share")
+	return phone.call("controls_by_name").get("phone_share")
 
 
 func _asked(panel: SharePanel, n: int) -> void:
