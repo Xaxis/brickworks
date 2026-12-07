@@ -231,7 +231,11 @@ for (const size of SIZES) {
     check(`Don't save: B closed (${now ? now.titles.join(", ") : "still open"}), its file as it was`,
       Boolean(now) && (await fileSha()) === saved);
     // 3c. Reopen closed tab, then Close tab and Save.
+    console.log(`        closed tabs kept: ${JSON.stringify((await tabs()).closed)}`);
+    await page.focus("canvas").catch(() => {});
     await page.keyboard.press("Alt+Shift+T");
+    await page.waitForTimeout(1500);
+    console.log(`        said after Alt+Shift+T: ${((await page.evaluate(() => window.brickworksState || {})) || {}).said}`);
     now = await until(tabs, (t) => (t.titles || []).includes("Tabs B") && t.titles[t.shown] === "Tabs B", 60);
     check(`Reopen closed tab: B back, shown, still changed (${now ? now.titles.join(", ") : "not back"})`,
       Boolean(now) && now.dirty[now.shown]);

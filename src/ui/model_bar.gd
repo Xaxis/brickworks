@@ -470,7 +470,15 @@ func _place_finder_key() -> void:
 	var chip: Vector2 = _finder_key.get_combined_minimum_size()
 	_finder_key.size = chip
 	_finder_key.position = Vector2(finder.size.x - chip.x - 8.0, (finder.size.y - chip.y) * 0.5)
-	_finder_key.visible = not finder.text.is_empty() \
+	# Only where its words leave the chip room: at 200 across (under 1200, or
+	# beside tabs that need the room) it stood over "parts".
+	var words: float = finder.get_theme_font("font").get_string_size(finder.atr(finder.text),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, finder.get_theme_font_size("font_size")).x
+	var picture: float = finder.icon.get_width() + finder.get_theme_constant("h_separation") \
+		if finder.icon != null else 0.0
+	var room: bool = finder.size.x >= finder.get_theme_stylebox("normal").get_minimum_size().x + picture \
+		+ words + chip.x + 12.0
+	_finder_key.visible = room and not finder.text.is_empty() \
 		and not (_finder_key.get_child(0) as Label).text.is_empty()
 
 

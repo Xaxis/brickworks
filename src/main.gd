@@ -8019,6 +8019,8 @@ func _title_of(view: DocView) -> String:
 
 ## Where the next start finds the window's tabs, beside the tab's autosave.
 const TABS_FILE := "tabs.json"
+## The window's tabs' commands, run by their keys (_unhandled_key_input).
+const TAB_COMMANDS: Array[String] = ["close_tab", "next_tab", "previous_tab", "reopen_tab"]
 ## Closed tabs kept for Reopen closed tab, newest last.
 const CLOSED_KEPT := 20
 ## How long a closed tab's journal is kept, s (docmodel.md 3.4: a week).
@@ -16872,7 +16874,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	# (Shell.WHILE_LAYING): nothing reads it or changes it until it is down.
 	if _store.laying and (_shell == null or not _shell.can(command)) and _zoom_key(key) == 0:
 		return
-	if command.is_empty():
+	# The window's tabs' keys run their commands as their menu rows do: no
+	# verb or shortcut of the key's own answers them (Shell.handle_key), and
+	# Ctrl+W, Ctrl+Shift+T and a browser's Alt+Shift+T did nothing.
+	if command in TAB_COMMANDS:
+		_shell.run(command)
+	elif command.is_empty():
 		_key_pressed(key)
 	else:
 		_shell.attend(command, _key_pressed.bind(key))

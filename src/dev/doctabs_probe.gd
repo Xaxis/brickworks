@@ -463,6 +463,33 @@ func _case_keys() -> void:
 		var accel: int = int(command.get("accel")) if command != null else 0
 		_check("%s is a command, its key %s" % [name, Keymap.listed_key(accel)], command != null and accel != 0)
 	_check("File › Tabs holds them", Commands.SUBMENUS.has("tabs") and Commands.SUBMENUS["tabs"].has("reopen_tab"))
+	# The keys as a person presses them, through the window's input and the
+	# keymap: Ctrl+W closes the tab shown (nothing changed in it, nothing
+	# asked), Ctrl+Shift+T brings it back.
+	await _open(MODELS + "tabs_more_9.ldr")
+	var count: int = _docs.views.size()
+	await _press(KEY_W, true, false)
+	_check("Ctrl+W pressed: the tab shown closed (%d -> %d)" % [count, _docs.views.size()],
+		_docs.views.size() == count - 1 and _view_titled("More model 9") == null)
+	await _press(KEY_T, true, true)
+	await _settled()
+	_check("Ctrl+Shift+T pressed: it is back and shown (%s)" % ", ".join(_titles()),
+		_view_titled("More model 9") != null and _docs.active() == _view_titled("More model 9"))
+
+
+## [param code] pressed and let go as a keyboard does, with Ctrl and Shift as given.
+func _press(code: Key, ctrl: bool, shift: bool) -> void:
+	for down: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.physical_keycode = code
+		key.ctrl_pressed = ctrl
+		key.shift_pressed = shift
+		key.pressed = down
+		Input.parse_input_event(key)
+		Input.flush_buffered_events()
+		await _frames(3)
+	await _frames(20)
 
 
 func _case_restore() -> void:
@@ -531,7 +558,9 @@ func _case_sheet() -> void:
 func _case_back() -> void:
 	var store: ModelStore = _main.get("_store")
 	# The start's own restore of the tab's model, then its tabs (Main's start
-	# does both; a probe's start does neither).
+	# does both; a probe's start does neither, and opens the example car,
+	# which a start that brings back an empty tab never does: taken off first).
+	await _bar._start_new()
 	await store.restore_fetched()
 	store.listen()
 	await _frames(10)
