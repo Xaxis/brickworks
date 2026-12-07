@@ -21,6 +21,9 @@ const SUGGESTIONS: Array[String] = [
 ]
 
 var assistant: Assistant
+## What the head's fold does, under the studio's frame: the right column to
+## its rail (panelfold, Main.fold_side). Not set elsewhere, and no fold shows.
+var fold: Callable
 
 var _log: VBoxContainer
 var _scroll: ScrollContainer
@@ -154,6 +157,12 @@ func _build() -> void:
 	clear.add_theme_font_size_override("font_size", 12)
 	clear.pressed.connect(new_chat)
 	header.add_child(clear)
+	# Its fold at the head's outer corner, as every side panel's (panelfold):
+	# under the studio's frame alone, which hands it [member fold].
+	if fold.is_valid():
+		var folds: Button = (load("res://src/ui/studio/fold_rail.gd") as GDScript).call("fold_button", "right",
+			"Hide the assistant ({panel_right})", func() -> void: fold.call())
+		header.add_child(folds)
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

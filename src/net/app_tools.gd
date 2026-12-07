@@ -174,6 +174,7 @@ const WINDOW_ONLY: Dictionary = {
 	"panel_*": "the window's panels",
 	"history": "the person's timeline of the model's steps to scrub by hand; a session takes back its own with its undo tool",
 	"reset_panels": "the window's panels, laid out as the person left them",
+	"focus_model": "the window's panels, every one folded to its rail and back: the person's layout",
 	"show_properties": "the window's panels",
 	"full_screen": "the window's panels",
 	"simple_mode": "the person's controls over the model, Simple or Full: theirs to pick; a session's tools are the same in both",

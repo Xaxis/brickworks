@@ -21288,3 +21288,36 @@ msgstr "Maintenez, ou clic droit, pour l'Historique"
 
 msgid "Every change so far on a line: drag through it and the model goes back and forward"
 msgstr "Chaque modification jusqu'ici sur une ligne : faites glisser et le modèle recule et avance"
+
+msgid "Left panel"
+msgstr "Panneau de gauche"
+
+msgid "Right panel"
+msgstr "Panneau de droite"
+
+msgid "Timeline panel"
+msgstr "Panneau de la chronologie"
+
+msgid "Focus the model"
+msgstr "Se concentrer sur le modèle"
+
+msgid "The parts, the model tree and the steps beside the model, or folded to a rail at the window's edge"
+msgstr "Les pièces, l'arborescence du modèle et les étapes à côté du modèle, ou repliées en une barre au bord de la fenêtre"
+
+msgid "The inspector or the assistant beside the model, or folded to a rail at the window's edge"
+msgstr "L'inspecteur ou l'assistant à côté du modèle, ou replié en une barre au bord de la fenêtre"
+
+msgid "The timeline under the model, or folded to a bar of the step it is on"
+msgstr "La chronologie sous le modèle, ou repliée en une barre de l'étape où elle se trouve"
+
+msgid "Every panel folded to its rail, the model in the whole window; again to bring them back"
+msgstr "Chaque panneau replié en sa barre, le modèle dans toute la fenêtre ; encore une fois pour les ramener"
+
+msgid "Show the timeline"
+msgstr "Afficher la chronologie"
+
+msgid "Hose, cable or chain"
+msgstr "Tuyau, câble ou chaîne"
+
+msgid "Finish surfaces"
+msgstr "Finition des surfaces"

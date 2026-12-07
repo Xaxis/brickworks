@@ -60,6 +60,24 @@
    ]
   },
   {
+   "id": "panels-folded",
+   "source": "app",
+   "setup": [
+    {
+     "run": "focus_model",
+     "after": 40
+    }
+   ],
+   "crop": "window",
+   "width": 1200,
+   "alt": "The window with every side panel folded: a slim rail down the left edge with the pictures of Parts, Model and Steps, a slim rail down the right edge with the inspector's, and the model across the whole width between them.",
+   "caption": "Focus the model (Ctrl+\\): each side panel folded to its rail.",
+   "features": [
+    "ui:side panels fold to their edge",
+    "ui:docked panels"
+   ]
+  },
+  {
    "id": "panels-settings",
    "source": "app",
    "setup": [

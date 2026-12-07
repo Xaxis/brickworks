@@ -880,6 +880,36 @@
 					"words": "Panels",
 					"items": [
 						{
+							"name": "focus_model",
+							"words": "Focus the model",
+							"key": "Ctrl+\\",
+							"tip": "Every panel folded to its rail, the model in the whole window; again to bring them back"
+						},
+						{
+							"line": true
+						},
+						{
+							"name": "panel_left",
+							"words": "Left panel",
+							"key": "Ctrl+[",
+							"tip": "The parts, the model tree and the steps beside the model, or folded to a rail at the window's edge"
+						},
+						{
+							"name": "panel_right",
+							"words": "Right panel",
+							"key": "Ctrl+]",
+							"tip": "The inspector or the assistant beside the model, or folded to a rail at the window's edge"
+						},
+						{
+							"name": "panel_timeline",
+							"words": "Timeline panel",
+							"key": "",
+							"tip": "The timeline under the model, or folded to a bar of the step it is on"
+						},
+						{
+							"line": true
+						},
+						{
 							"name": "panel_parts",
 							"words": "Parts bin",
 							"key": "",
@@ -2305,6 +2335,10 @@
 		"saved_view_8": "alt-shift-8",
 		"saved_view_9": "alt-shift-9",
 		"render_views": "",
+		"panel_left": "Ctrl-[",
+		"panel_right": "Ctrl-]",
+		"panel_timeline": "",
+		"focus_model": "Ctrl-\\",
 		"panel_parts": "",
 		"panel_assistant": "",
 		"panel_properties": "",

@@ -400,6 +400,10 @@ func _frame() -> void:
 	right.border_color = _c("line")
 	right.border_width_left = 1
 	theme.set_stylebox("panel", "FrameRight", right)
+	# A side panel folded is its rail on the same ground (panelfold, FoldRail):
+	# this wide, its tabs' pictures down it as icon buttons.
+	for side: String in ["FrameLeft", "FrameRight"]:
+		theme.set_constant("rail_width", side, 40)
 	# A side panel's tab: its words alone, the one shown with the accent's
 	# line along its foot.
 	var tab_on: StyleBoxFlat = _box("PanelTab_pressed", none, 0, 0, 9)
@@ -986,8 +990,8 @@ func _menus() -> void:
 		theme.set_color("font_separator_color", type, _c("ink_faint"))
 		# The rows' pictures, and the chevron of a row with a submenu.
 		theme.set_color("icon_color", type, _c("ink_soft"))
-		# A row is its words' line and this: 30 units (read off the window by
-		# menus2_probe: the engine's line of Inter at 13 is 14 units).
+		# A row is its words' line and this: 30 units (menus2_probe reads the
+		# pitch off a 1440 x 900 window, a unit a pixel since the frame).
 		theme.set_constant("v_separation", type, MENU_ROW - MENU_LINE)
 		theme.set_constant("h_separation", type, 10)
 		theme.set_constant("item_start_padding", type, 10)
@@ -1018,10 +1022,10 @@ func _menus() -> void:
 		theme.set_stylebox(state, rows, _box(rows + "_" + state, _menu_lit(), r1, 10, 0))
 	for state: String in ["hovered", "hovered_dimmed", "cursor", "cursor_unfocused"]:
 		theme.set_stylebox(state, rows, _empty(rows + "_" + state))
-	# A list puts its spacing above a row and below it, round a line of 13:
-	# 8 and 8, and a unit more inside, make the menu's 30 (menus2_probe).
-	theme.set_constant("v_separation", rows, 8)
-	theme.set_constant("inner_item_margin_top", rows, 1)
+	# A list puts its spacing above a row and below it, round the line of
+	# MENU_LINE: 7 and 7 make the menu's 30 (palette_probe reads the rows).
+	theme.set_constant("v_separation", rows, (MENU_ROW - MENU_LINE) / 2)
+	theme.set_constant("inner_item_margin_top", rows, 0)
 	theme.set_constant("inner_item_margin_left", rows, 10)
 	theme.set_constant("inner_item_margin_right", rows, 10)
 	theme.set_constant("draw_guides", rows, 0)
@@ -1031,9 +1035,12 @@ func _menus() -> void:
 
 
 ## A menu row's height, in units (menu.png), and the engine's line of the
-## menus' words in it (Inter at 13).
+## menus' words in it: Inter at 13 is 16 units high (Font.get_height, 15.98).
+## 14 was read off a window drawn at 0.92, where a 32-unit row came out 30
+## pixels; at a unit a pixel (main.screen_factor) the rows were 32 and the
+## menus 7% taller than menu.png's (redprobes, 12-07).
 const MENU_ROW := 30
-const MENU_LINE := 14
+const MENU_LINE := 16
 
 
 ## A menu's lit row: in dark the faintest lift (menu.png's, one step over the

@@ -51,13 +51,26 @@ The status bar says how many parts the model has, whether it stands, its weight,
 ui:model size and weight
 -->
 
-## Docked panels {#panels}
+## Folding the panels {#panels}
 
-Fold a panel by its header, and drag the bar between two to share the room. A click on a column's strip folds it to the edge; another brings it back. In a window about 1,350 pixels wide or more, both columns show beside the model; narrower, one at a time. **View › Panels** shows or hides each, and [[Tab]] all of them. The layout is remembered.
+![The window with every side panel folded: a slim rail down the left edge with the pictures of Parts, Model and Steps, a slim rail down the right edge with the inspector's, and the model across the whole width between them.](/docs/img/panels-folded.webp "Focus the model (Ctrl+\): each side panel folded to its rail.")
+
+Every side panel folds to its own edge the same way. The chevron at the outer corner of its head (‹ on the left panel, › on the inspector and the assistant) folds it to a slim **rail**, and the model takes the room at once. The rail shows the panel's tabs as pictures: click one to bring the panel back on that tab, or the chevron at the rail's foot to bring it back as it was.
+
+- **Left panel**: [[Ctrl+[]], or **View › Panels › Left panel**. Its rail shows Parts, Model and Steps.
+- **Right panel** (the inspector, or the assistant): [[Ctrl+]]], or **View › Panels › Right panel**.
+- **A tool's panel** beside the model (Stress, Simulate, Motions and the rest) has the same chevron: it folds to the left rail as a picture of its own and keeps working; click the picture to bring it back.
+- **The timeline** folds down to a thin bar that says the step it is on ("Step 3 of 12"); click the bar to bring it back.
+- **Focus the model**, [[Ctrl+\]] (or [[Tab]]), folds every panel at once; press it again and each comes back as it was.
+
+**View › Panels** ticks the panels that are open. What you fold is remembered for next time. In a window about 1,350 pixels wide or more both side panels show beside the model; narrower, they take turns: opening one folds the other to its rail. Simple's panel folds the same way. On a phone the panels are sheets that rise from the foot, and nothing folds.
+
+Inside a panel, fold a section by its header, and drag the bar between two to share the room.
 
 Panels that open over the model (the keys sheet, Render, the parts list) stack like windows: the last opened is in front, and a click or its key brings one forward.
 
 <!-- covers
+ui:side panels fold to their edge
 ui:docked panels
 ui:remembered layout
 ui:the panel asked for last in front

@@ -323,7 +323,9 @@ const SUBMENUS: Dictionary = {
 		"-", "booklet_page_setup"],
 	# The window's panels, each shown or put away: set once a session, so
 	# folded beside Split view and Full screen (menurows).
-	"panels": ["panel_parts", "panel_assistant", "panel_properties", "panel_outliner",
+	# Each side folded to its rail and back, and all at once (panelfold).
+	"panels": ["focus_model", "-", "panel_left", "panel_right", "panel_timeline", "-",
+		"panel_parts", "panel_assistant", "panel_properties", "panel_outliner",
 		"panel_colour", "panel_keys", "-", "reset_panels"],
 	# Where the step's picture is seen from: its turns, its tilts and its zoom.
 	"booklet_view": ["booklet_turn_left", "booklet_turn_right", "booklet_tilt_up",
@@ -543,8 +545,9 @@ const ICONS: Dictionary = {"copy": "copy", "paste": "paste", "duplicate": "dupli
 	"swing": "swing", "enter_assembly": "submodel"}
 
 ## A command's word where a bar has a fingertip's room: the phone's row,
-## each of whose commands has one here.
-const SHORT: Dictionary = {"panel_parts": "Parts", "panel_colour": "Colour", "rotate_held": "Turn",
+## each of whose commands has one here. Rotate, as the tool bar names the
+## act: the phone's dock said Turn for it (phonelook, 12-07).
+const SHORT: Dictionary = {"panel_parts": "Parts", "panel_colour": "Colour", "rotate_held": "Rotate",
 	"tip_held": "Tip", "mode_select": "Select", "delete": "Delete",
 	# The studio's tool bar, a word under each picture (docs/STUDIO_LAYOUT.md).
 	"mode_place": "Place", "timeline": "Steps", "stability": "Stability", "instructions": "Booklet",

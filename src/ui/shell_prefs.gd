@@ -100,6 +100,9 @@ const DEFAULTS: Dictionary = {
 	# them (SideDock.make_resizable); 0 for the width the window gives them.
 	"parts_width": 0.0,
 	"properties_width": 0.0,
+	# The timeline's zone under the model folded to its bar of the step it is
+	# on (panelfold, StepsBar.set_folded), as it was last left.
+	"timeline_folded": false,
 	"grid": false,
 	# View, Connection points (JointMarks): where a part connects, marked
 	# while one is in hand and on the part under the pointer.

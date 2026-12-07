@@ -396,6 +396,48 @@ const MOST_OF_WINDOW := 0.55
 var _held: ScrollContainer
 
 
+## The zone folded to a bar of its step (panelfold): the fold's chevron, and
+## the bar a press brings it back by.
+var _fold: Button
+var _folded_bar: Button
+var _folded: bool = false
+## Told as the zone folds or opens, for the menus' tick and the pref (Main).
+signal folded_changed(folded: bool)
+
+
+## The desktop's zone folded to a thin bar, "Step 3 of 12", or open. A
+## phone's bar is its five, and never folds.
+func set_folded(fold: bool) -> void:
+	if _held == null or _folded_bar == null:
+		return
+	_folded = fold
+	_held.visible = not fold
+	_folded_bar.visible = fold
+	# Folded, a thin bar on the status line's look (FrameStatus), its words
+	# the step; open, its zone (FrameTimeline).
+	theme_type_variation = &"FrameStatus" if fold else &"FrameTimeline"
+	_fold.set("picture", &"fold_up" if fold else &"fold_down")
+	_fold.notification(NOTIFICATION_THEME_CHANGED)
+	Keymap.tell(_fold, "Show the timeline ({panel_timeline})" if fold else "Hide the timeline ({panel_timeline})")
+	_say_folded()
+	folded_changed.emit(fold)
+
+
+func is_folded() -> bool:
+	return _folded
+
+
+## The folded bar's words: the step it is on, of how many.
+func _say_folded() -> void:
+	if _folded_bar == null or not _folded:
+		return
+	var at: Instructions.Step = current_step()
+	if at != null and not _steps.is_empty():
+		_folded_bar.text = tr("Step %d of %d") % [at.number, _steps[-1].number]
+	else:
+		_folded_bar.text = tr("%d of %d") % [_shown, _length()]
+
+
 ## The bar as tall as its rows, or MOST_OF_WINDOW of the window where they
 ## are taller.
 func _cap_height() -> void:
@@ -428,9 +470,33 @@ func _build() -> void:
 		# foot (wide150b).
 		_held = ScrollContainer.new()
 		_held.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_held.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_held.add_child(column)
-		add_child(_held)
+		# Its fold at the zone's outer corner, a chevron down, as every side
+		# panel's toward its edge (panelfold, FoldRail.fold_button); folded,
+		# the zone is a bar of the step it is on, a press bringing it back.
+		var zone := HBoxContainer.new()
+		zone.name = "Zone"
+		zone.theme_type_variation = &"FrameRow"
+		add_child(zone)
+		zone.add_child(_held)
+		_folded_bar = Button.new()
+		_folded_bar.name = "timeline_unfold"
+		_folded_bar.theme_type_variation = &"ListRow"
+		_folded_bar.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_folded_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_folded_bar.focus_mode = Control.FOCUS_ACCESSIBILITY
+		_folded_bar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		_folded_bar.tooltip_text = "Show the timeline"
+		_folded_bar.visible = false
+		_folded_bar.pressed.connect(set_folded.bind(false))
+		zone.add_child(_folded_bar)
+		var rail: GDScript = load("res://src/ui/studio/fold_rail.gd")
+		_fold = rail.call("fold_button", "down", "Hide the timeline ({panel_timeline})",
+			func() -> void: set_folded(not _folded)) as Button
+		_fold.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		zone.add_child(_fold)
 		column.minimum_size_changed.connect(_cap_height)
 		get_viewport().size_changed.connect(_cap_height)
 
@@ -2375,6 +2441,7 @@ func _show(count: int) -> void:
 		return
 	_shown = clampi(count, 0, _order.size())
 	_slider.set_value_no_signal(_shown)
+	_say_folded.call_deferred()
 
 	var of: String = "%d of %d bricks" % [_shown, _order.size()]
 	if _mode == 1 or _step_ends.is_empty():
