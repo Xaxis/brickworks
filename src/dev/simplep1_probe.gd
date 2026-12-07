@@ -314,8 +314,10 @@ func _the_layer() -> void:
 	var pictured: int = 0
 	for _n: int in 600:
 		pictured = 0
-		for picture: TextureRect in _simple.get("_pictures"):
-			if picture.texture != null:
+		# A tile's picture: the parts browser's ThumbTile (simpletray), a
+		# TextureRect before; each holds its picture in texture.
+		for picture: Control in _simple.get("_pictures"):
+			if picture.get("texture") != null:
 				pictured += 1
 		if pictured == 6:
 			break

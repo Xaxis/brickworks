@@ -5,20 +5,30 @@
 ## (73 of them in simple_layer.gd and simple_more.gd).
 ##
 ## The roles are themecore's (res://ui/theme/brickworks_dark.tres and
-## _light.tres: Chip, IconButton, Toast, Field, PrimaryButton...), the
-## studio frame's own, and the few Simple needs that it has not yet, drawn
-## here from the same tokens (BwTokens) until the design system draws them:
+## _light.tres: Sheet, CardButton, SegmentedInTrack, IconButton, Field,
+## DialogTitle, Toast, PrimaryButton...), the parts browser's (PartsDockLook:
+## SwatchButton, TileName), the studio frame's own, and the few Simple needs
+## that they have not yet, drawn here from the same tokens (BwTokens):
 ##
 ##   SimpleTray, SimpleTraySide   the tray along the foot, or down a phone's
-##                                side on its side: the sheet's ground
-##   SimpleTab, SimpleTile(On)    a group's chip and a part's tile in it, the
-##                                chosen one on the accent's edge
+##                                side on its side: the design system's sheet
+##                                (Sheet) at the tray's own margins
+##   SimpleSegment14/13/12        a kind of part in the tray's BwSegmented
+##                                (SegmentedInTrack), its words at the largest
+##                                size that fits every kind whole
 ##   SimpleRound, SimpleWorded    a button over the model, a fingertip or a
 ##                                thumb across, with its picture, or its word
 ##   SimpleBin                    the bin a carried brick is dropped on
-##   SimpleMore(On)               the quiet More at a row's end
 ##   SimpleLine, SimpleLineText   the line saying what a finger does now: the
 ##                                studio's note over the model (Toast)
+##   SimpleSheet                  the sheet of more: Sheet standing on the
+##                                tray, its shadow cast up off it
+##
+## The tray and its sheet of more are the parts browser's pieces in Simple's
+## calm form (simpletray, 12-06): a part is the browser's tile (CardButton
+## round a ThumbTile, its name a TileName in the sheet), a colour its swatch
+## (SwatchButton, PartsDock.swatch_icon, a dot here), the kinds a BwSegmented
+## and the sheet the design system's (Sheet, DialogTitle, Field, IconButton).
 ##
 ## Simple is sized in points (Phone.per_point, the interface's size), so the
 ## Theme is made at the layer's scale: every size, margin and corner times
@@ -28,6 +38,12 @@
 ## No class_name: preloaded where it is used, so the class list a checkout
 ## was imported with stays its own (as StudioLook, PartsDockLook).
 extends RefCounted
+
+const PartsDockLook := preload("res://src/ui/parts_dock_look.gd")
+
+## The parts browser's roles the tray and its sheet are drawn by, which the
+## design system's Theme has not (PartsDockLook draws them).
+const DOCK_ROLES: Array[String] = ["SwatchButton", "TileName", "TileNumber"]
 
 static var _made: Dictionary = {}
 
@@ -40,6 +56,9 @@ static func theme(dark: bool, k: float, dense: float) -> Theme:
 		return _made[key]
 	var out := Theme.new()
 	out.merge_with(BwTheme.theme(dark))
+	var dock: Theme = PartsDockLook.theme(dark)
+	for type: String in DOCK_ROLES:
+		_copy_role(dock, out, type)
 	_own_roles(out, dark)
 	var scaled: Theme = _scaled(out, k, dense)
 	_made[key] = scaled
@@ -90,61 +109,109 @@ static func _panel(theme: Theme, type: String, face: StyleBoxFlat) -> void:
 	theme.set_stylebox("panel", type, face)
 
 
+## [param type] as [param from] draws it, every item of it, in [param to].
+static func _copy_role(from: Theme, to: Theme, type: String) -> void:
+	to.add_type(type)
+	var base: StringName = from.get_type_variation_base(type)
+	if base != &"":
+		to.set_type_variation(type, base)
+	for name: StringName in from.get_stylebox_list(type):
+		to.set_stylebox(name, type, from.get_stylebox(name, type))
+	for name: StringName in from.get_color_list(type):
+		to.set_color(name, type, from.get_color(name, type))
+	for name: StringName in from.get_constant_list(type):
+		to.set_constant(name, type, from.get_constant(name, type))
+	for name: StringName in from.get_font_size_list(type):
+		to.set_font_size(name, type, from.get_font_size(name, type))
+	for name: StringName in from.get_font_list(type):
+		to.set_font(name, type, from.get_font(name, type))
+	for name: StringName in from.get_icon_list(type):
+		to.set_icon(name, type, from.get_icon(name, type))
+
+
 static func _own_roles(theme: Theme, dark: bool) -> void:
-	var panel: Color = _c(dark, "panel")
 	var panel_hi: Color = _c(dark, "panel_hi")
 	var raised: Color = _c(dark, "raised")
 	var line: Color = _c(dark, "line")
 	var strong: Color = _c(dark, "line_strong")
 	var ink: Color = _c(dark, "ink")
-	var soft: Color = _c(dark, "ink_soft")
 	var faint: Color = _c(dark, "ink_faint")
 	var accent_edge: Color = _c(dark, "accent_edge")
 	var accent_soft: Color = _c(dark, "accent_soft")
 	# The chosen ground: the accent's soft wash over a tile's.
 	var lit: Color = panel_hi.blend(accent_soft)
 
-	# The tray: the sheet's ground, opaque, its top edge a line; down a
-	# phone's side, its left edge.
-	var tray: StyleBoxFlat = _face(panel, 0, line, 0, Vector4(8, 4, 8, 8))
-	tray.border_width_top = 1
-	tray.corner_radius_top_left = 14
-	tray.corner_radius_top_right = 14
+	# The tray: the design system's sheet (Sheet) from the window's foot, at
+	# the tray's own margins (SimpleLayer.MARGIN round its rows, GAP over
+	# them), which its height is worked out from; down a phone's side on its
+	# side, the same sheet from the right edge.
+	var sheet: StyleBoxFlat = theme.get_stylebox("panel", "Sheet") as StyleBoxFlat
+	var tray: StyleBoxFlat = sheet.duplicate()
+	for side: int in [SIDE_LEFT, SIDE_RIGHT, SIDE_BOTTOM]:
+		tray.set_content_margin(side, 8)
+	tray.content_margin_top = 4
 	_panel(theme, "SimpleTray", tray)
-	var side: StyleBoxFlat = _face(panel, 0, line, 0, Vector4(8, 4, 8, 8))
-	side.border_width_left = 1
-	side.corner_radius_top_left = 14
-	_panel(theme, "SimpleTraySide", side)
+	var down: StyleBoxFlat = tray.duplicate()
+	down.corner_radius_top_right = 0
+	down.border_width_right = 0
+	down.border_width_left = maxi(sheet.border_width_top, 1)
+	_panel(theme, "SimpleTraySide", down)
 
-	# A group's chip: the word in its share of the row, 4 a side, at the
-	# largest of SimpleLayer.TAB_FONTS that fits every group's word whole
-	# (SimpleTab14, SimpleTab13, SimpleTab12).
+	# A kind of part in the tray's BwSegmented: the track's own segment, its
+	# words at the largest of SimpleLayer.TAB_FONTS that fits every kind's
+	# word whole (SimpleSegment14, 13, 12).
+	# Its track keeps its room at the sides only: each kind a whole fingertip
+	# tall (44 points, simplep1), the track no taller than the tray's row.
+	var track: StyleBox = theme.get_stylebox("panel", "SegmentedTrack").duplicate()
+	track.content_margin_top = 0
+	track.content_margin_bottom = 0
+	theme.set_stylebox("panel", "SegmentedTrack", track)
+	# Four a side, as the kinds share a phone's width (SimpleLayer._tab_fit).
 	for size: int in [14, 13, 12]:
-		var type: String = "SimpleTab%d" % size
-		_button(theme, type, {
-			"normal": _face(_c(dark, "highlight"), 10, line, 1, Vector4(4, 0, 4, 0)),
-			"hover": _face(_c(dark, "highlight"), 10, strong, 1, Vector4(4, 0, 4, 0)),
-			"pressed": _face(lit, 10, accent_edge, 2, Vector4(4, 0, 4, 0)),
-			"hover_pressed": _face(lit, 10, accent_edge, 2, Vector4(4, 0, 4, 0)),
-			"focus": _face(Color.TRANSPARENT, 10, _c(dark, "focus"), 2, Vector4(4, 0, 4, 0)),
-		}, soft, ink, faint, size)
-		theme.set_font("font", type, theme.get_font("font", "Chip"))
+		var type: String = "SimpleSegment%d" % size
+		theme.add_type(type)
+		theme.set_type_variation(type, "SegmentedInTrack")
+		theme.set_font_size("font_size", type, size)
+		for state: StringName in theme.get_stylebox_list("SegmentedInTrack"):
+			var face: StyleBox = theme.get_stylebox(state, "SegmentedInTrack").duplicate()
+			face.content_margin_left = 4
+			face.content_margin_right = 4
+			face.content_margin_top = 0
+			face.content_margin_bottom = 0
+			theme.set_stylebox(state, type, face)
 
-	# The tray's rows and columns, a GAP apart (SimpleLayer.GAP), and the
-	# colours' grid with none.
+	# The parts browser's tile (CardButton) in Simple's calm form: a part's
+	# picture fills it, and a row's More has its word whole in 48 points,
+	# four a side as the tray's own tiles had (the dock's twelve cut More to
+	# "Mo" at 390).
+	# And its swatch (SwatchButton), the colour's dot as big as a fingertip's
+	# swatch holds (SimpleLayer.SWATCH less four a side).
+	for type: String in ["CardButton", "SwatchButton"]:
+		for state: StringName in theme.get_stylebox_list(type):
+			var card: StyleBox = theme.get_stylebox(state, type).duplicate()
+			for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+				card.set_content_margin(side, 4)
+			theme.set_stylebox(state, type, card)
+
+	# The sheet of more: the design system's sheet, risen from the tray and
+	# standing on it, its shadow cast up over the model, never down over the
+	# tray it stands on (Sheet's own fell on the colours).
+	var risen: StyleBoxFlat = sheet.duplicate()
+	risen.shadow_offset = Vector2(0, -absf(risen.shadow_offset.y) - risen.shadow_size * 0.5)
+	_panel(theme, "SimpleSheet", risen)
+
+	# The tray's rows and columns, a GAP apart (SimpleLayer.GAP), the colours'
+	# grid with none, and the sheet of more's grid of tiles.
 	for pair: Array in [["SimpleColumn", "VBoxContainer", "separation"],
 			["SimpleRow", "HBoxContainer", "separation"]]:
 		theme.add_type(pair[0])
 		theme.set_type_variation(pair[0], pair[1])
 		theme.set_constant(pair[2], pair[0], 4)
-	theme.add_type("SimpleGrid")
-	theme.set_type_variation("SimpleGrid", "GridContainer")
-	theme.set_constant("h_separation", "SimpleGrid", 0)
-	theme.set_constant("v_separation", "SimpleGrid", 0)
-
-	# A part's tile, and the chosen one's.
-	_panel(theme, "SimpleTile", _face(panel_hi, 12, line, 1, Vector4(4, 4, 4, 4)))
-	_panel(theme, "SimpleTileOn", _face(lit, 12, accent_edge, 2, Vector4(4, 4, 4, 4)))
+	for grid: Array in [["SimpleGrid", 0], ["SimpleSheetGrid", 6]]:
+		theme.add_type(grid[0])
+		theme.set_type_variation(grid[0], "GridContainer")
+		theme.set_constant("h_separation", grid[0], int(grid[1]))
+		theme.set_constant("v_separation", grid[0], int(grid[1]))
 
 	# A button over the model: the floating bars' family, a fingertip or a
 	# thumb across (its size the button's own), its picture or its word.
@@ -172,65 +239,9 @@ static func _own_roles(theme: Theme, dark: bool) -> void:
 	_button(theme, "SimpleBin", {"normal": _face(Color(bad.darkened(0.25), 0.94), 14, strong, 1,
 		Vector4(4, 4, 4, 4))}, Color.WHITE, Color.WHITE, Color.WHITE, 15)
 
-	# The quiet More at a row's end, lit while its sheet is up.
-	var more: Dictionary = {
-		"normal": _face(_c(dark, "highlight"), 12, strong, 1, Vector4(4, 4, 4, 4)),
-		"hover": _face(raised, 12, strong, 1, Vector4(4, 4, 4, 4)),
-	}
-	_button(theme, "SimpleMore", more, soft, ink, faint, 12)
-	_button(theme, "SimpleMoreOn", {"normal": _face(lit, 12, accent_edge, 2, Vector4(4, 4, 4, 4))},
-		ink, ink, faint, 12)
-	theme.set_font("font", "SimpleMore", theme.get_font("font", "Chip"))
-	theme.set_font("font", "SimpleMoreOn", theme.get_font("font", "Chip"))
-
-	# The sheet of every part or every colour (SimpleMore): a raised card over
-	# the model, its title, its search, its line, and its grid of cells.
-	var sheet: StyleBoxFlat = _face(panel_hi, 16, line, 1, Vector4(10, 10, 10, 10))
-	sheet.shadow_color = _c(dark, "shadow_soft")
-	sheet.shadow_size = 10
-	_panel(theme, "SimpleSheet", sheet)
-	for row: Array in [["SimpleSheetColumn", "VBoxContainer", 8], ["SimpleSheetRow", "HBoxContainer", 8],
-			["SimpleCellColumn", "VBoxContainer", 0], ["SimpleSwatchColumn", "VBoxContainer", 4]]:
-		theme.add_type(row[0])
-		theme.set_type_variation(row[0], row[1])
-		theme.set_constant("separation", row[0], int(row[2]))
-	theme.add_type("SimpleSheetGrid")
-	theme.set_type_variation("SimpleSheetGrid", "GridContainer")
-	theme.set_constant("h_separation", "SimpleSheetGrid", 6)
-	theme.set_constant("v_separation", "SimpleSheetGrid", 6)
-	for label: Array in [["SimpleSheetTitle", ink, 17], ["SimpleSheetLine", soft, 13],
-			["SimpleCellName", soft, 12], ["SimpleCellNameDim", faint, 12]]:
-		theme.add_type(label[0])
-		theme.set_type_variation(label[0], "Label")
-		theme.set_color("font_color", label[0], label[1])
-		theme.set_font_size("font_size", label[0], int(label[2]))
-	theme.set_font("font", "SimpleSheetTitle", theme.get_font("font", "DialogTitle"))
-	# Its search: the theme's field, a fingertip's words, rounded as the sheet.
-	theme.add_type("SimpleSearch")
-	theme.set_type_variation("SimpleSearch", "LineEdit")
-	for name: StringName in theme.get_color_list("Field"):
-		theme.set_color(name, "SimpleSearch", theme.get_color(name, "Field"))
-	theme.set_font_size("font_size", "SimpleSearch", 16)
-	var field: StyleBoxFlat = _face(_c(dark, "field"), 12, _c(dark, "field_edge"), 1, Vector4(14, 0, 10, 0))
-	theme.set_stylebox("normal", "SimpleSearch", field)
-	theme.set_stylebox("read_only", "SimpleSearch", field)
-	theme.set_stylebox("focus", "SimpleSearch", _face(Color.TRANSPARENT, 12, _c(dark, "focus"), 2,
-		Vector4(14, 0, 10, 0)))
-	# A cell of the grid, the chosen one's, and the sheet's close.
-	var cell_focus: StyleBoxFlat = _face(raised, 12, _c(dark, "focus"), 2, Vector4(4, 4, 4, 4))
-	_button(theme, "SimpleCell", {
-		"normal": _face(raised, 12, line, 1, Vector4(4, 4, 4, 4)),
-		"hover": _face(raised.lightened(0.06), 12, strong, 1, Vector4(4, 4, 4, 4)),
-		"pressed": _face(lit, 12, accent_edge, 2, Vector4(4, 4, 4, 4)),
-		"hover_pressed": _face(lit, 12, accent_edge, 2, Vector4(4, 4, 4, 4)),
-		"focus": cell_focus,
-	}, ink, ink, faint, 12)
-	_button(theme, "SimpleCellOn", {"normal": _face(lit, 12, accent_edge, 2, Vector4(4, 4, 4, 4)),
-		"focus": cell_focus}, ink, ink, faint, 12)
-	_button(theme, "SimpleClose", {
-		"normal": _face(_c(dark, "highlight"), 21, line, 1, Vector4(4, 4, 4, 4)),
-		"hover": _face(raised, 21, strong, 1, Vector4(4, 4, 4, 4)),
-	}, soft, ink, faint, 13)
+	# The sheet of every part or every colour (SimpleMore): the design
+	# system's sheet (Sheet) risen from the tray, its grip, title, close and
+	# search the sheet's own roles; its tiles the parts browser's.
 
 	# Describe it's line across the model's top: the sheet's card, a field,
 	# and Build it, the one strong act (PrimaryButton).
