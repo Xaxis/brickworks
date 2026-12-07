@@ -1,7 +1,7 @@
 ---
 title: Menus and commands
 nav: Menus and commands
-description: Every command in the Brickworks menu, File, Edit, View, Build, Make, Tools and Help, with its key and what it does.
+description: Every command in the six menus, File, Edit, View, Build, Tools and Help, with its key and what it does, and the bell's notices.
 generated: menus
 toc: 2
 ---
@@ -10,15 +10,22 @@ ui:menus and toolbar
 ui:the app menu
 -->
 
-Every command Brickworks has is in a menu, and you can find any of them by typing a few letters of its name.
+Every command Brickworks has is in exactly one of six menus, **File**, **Edit**, **View**, **Build**, **Tools** and **Help**, under one name, the same in the menus, the tool bar, the search and these pages. Each menu is groups of related commands with a line between them; the main command of a group has its picture, its key is at the right, a **›** opens a submenu, and **…** is only on a command that asks you something before it acts. Right-click a part or empty space for the commands of what is under the pointer, in the same look. You can also find any command by typing a few letters of its name.
 
-## Find a command {#find-a-command}
+## Search commands and parts {#find-a-command}
 <!-- covers
 ui:find a command
 -->
 
-![Find a command with colour typed: the commands whose names say colour, each with where it is in the menus and its key; those that cannot be used yet are greyed, saying what they wait for, and the chosen one's tooltip is under the list.](/docs/img/menus-find-command.webp "Find a command (Ctrl+/), with colour typed.")
+![Find a command with colour typed: the commands whose names say colour, each with where it is in the menus and its key; those that cannot be used yet are greyed, saying what they wait for, and the chosen one's tooltip is under the list.](/docs/img/menus-find-command.webp "Search commands and parts (Ctrl+K), with colour typed.")
 
-Press [[Ctrl+/]], or choose **Find a command…** in the Brickworks menu, and type a few letters of a command's name or of its menu: "same colour", "export picture", "turn left". Each row says the command's key and where it is in the menus. [[↑]] and [[↓]] move, or the pointer lights the row it is over; [[Enter]] or a click runs it as its menu would, [[Esc]] puts the box away. A command that cannot be used yet stays in the list, greyed, saying what it waits for, such as "Select a part first". The ones you ran last come first. A part's number or words of its name, such as 3001 or hand mirror, list the part under the commands, and [[Enter]] takes it into your hand.
+Press [[Ctrl+K]], click the search field in the top bar, or choose **Help › Search commands and parts**, and type a few letters of a command's name or of its menu: "same colour", "export picture", "turn left". Each row says the command's key and where it is in the menus. [[↑]] and [[↓]] move, or the pointer lights the row it is over; [[Enter]] or a click runs it as its menu would, [[Esc]] puts the box away. A command that cannot be used yet stays in the list, greyed, saying what it waits for, such as "Select a part first". The ones you ran last come first. A part's number or words of its name, such as 3001 or hand mirror, list the part under the commands, and [[Enter]] takes it into your hand.
+
+## Notices {#notices}
+<!-- covers
+ui:the bell's notices
+-->
+
+What Brickworks has to tell you that is not the answer to what you just did waits behind the bell in the top bar, never over the model: the month's challenge, the offer of the first-model tour, a model kept when the last one could not be opened, a new version. The bell has a yellow dot while there is something you have not seen; click it for the list, newest first, each with its one action (**Rules**, **Start**, **Report this**, **Update and restart**). What needs an answer before you go on is asked in a dialog instead.
 
 ## The menus {#the-menus}

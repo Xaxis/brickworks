@@ -37,7 +37,7 @@ const first = args.bypass
   : url;
 mkdirSync(out, { recursive: true });
 
-const DESKTOP_ROWS = ["About Brickworks", "Send feedback…", "-", "Find a command…", "-", "Brickworks website",
+const DESKTOP_ROWS = ["About Brickworks", "Send feedback…", "-", "Search commands and parts", "-", "Brickworks website",
   "Documentation", "-", "Account…", "-", "Back to brickworks.diy"];
 // A phone's Menu (PhoneShell) has Settings… after Send feedback…: it has no menu bar, and in
 // Simple no More, so Settings was out of reach there (Shell.app_rows, phonewalk 2026-12-04).
@@ -86,9 +86,10 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
       check("a click opens Help", await until(page, async () => ((await state()).help_menu || []).length > 0, 20));
       const rows = (await state()).help_menu || [];
       const want = ["About Brickworks", "Send feedback…", "Brickworks website", "Documentation", "Back to brickworks.diy"];
+      // Every command in one of the six menus (menus2): Search commands and
+      // parts and Account… are Help's too, beside the bar's own controls.
       check(`...the app's own rows after its own: ${rows.join(", ")}`,
-        want.every((r) => rows.includes(r)) && !rows.includes("Account…") && !rows.includes("Find a command…")
-        && rows.indexOf("About Brickworks") > rows.indexOf("Report a bug…"));
+        want.every((r) => rows.includes(r)) && rows.indexOf("About Brickworks") > rows.indexOf("Report a bug…"));
       await page.screenshot({ path: `${out}/${size}_help.png` });
       await page.keyboard.press("Escape");
     }

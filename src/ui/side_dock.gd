@@ -290,6 +290,21 @@ func is_open() -> bool:
 	return _open
 
 
+## A zone of the studio's frame (studio2, docs/STUDIO_LAYOUT.md): no strip at
+## its edge and no slide; shown and hidden from View and its key, its width
+## dragged at its inner edge. The strips down both sides of the model were
+## the frame the owner called disorganized (12-07).
+var fixed: bool = false
+
+
+func fix_in_place() -> void:
+	fixed = true
+	if _rails != null:
+		_rails.visible = false
+	if _rail != null:
+		_rail.visible = false
+
+
 ## The strip that opens and folds the panel, for the page to find
 ## (Main._tell_page): on a phone it is the only way to the panel.
 func rail() -> Control:
@@ -322,7 +337,7 @@ func set_open(open: bool, animate: bool = true) -> void:
 	var target: float = _full_width if open else 0.0
 	if _tween and _tween.is_running():
 		_tween.kill()
-	if not animate:
+	if not animate or fixed:
 		_holder.custom_minimum_size.x = target
 		_settled()
 		return

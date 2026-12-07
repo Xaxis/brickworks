@@ -90,7 +90,7 @@ def test_each_pressable_role_has_every_state_and_a_ring_outside_it() -> None:
                 assert f"{role}/styles/{state}" in items, (name, role, state)
             ring = subs[items[f"{role}/styles/focus"].split('"')[1]]
             assert ring.get("draw_center") == "false" and int(ring.get("border_width_top", 0)) >= 2, (name, role)
-            if role not in ("ListRow", "DocTab"):  # BwThemeBuilder.INSET_RINGS: rows and tabs edge to edge
+            if role not in ("ListRow", "DocTab", "PanelTab"):  # BwThemeBuilder.INSET_RINGS: rows and tabs edge to edge
                 assert float(ring.get("expand_margin_top", 0)) >= 2, (name, role)
 
 
@@ -160,7 +160,8 @@ def test_a_touch_theme_pads_every_target_to_a_finger() -> None:
             before = float(desk_subs[desk[box].split('"')[1]]["content_margin_top"])
             after = float(touch_subs[touch[box].split('"')[1]]["content_margin_top"])
             assert after - before == grows, (colour, role, before, after)
-        assert touch["Menu/constants/v_separation"] == "28" and desk["Menu/constants/v_separation"] == "8"
+        # A menu's row: 30 units at a desk (menus2, menu.png), a finger's 44 on touch.
+        assert touch["Menu/constants/v_separation"] == "28" and desk["Menu/constants/v_separation"] == "16"
 
 
 def test_the_engines_own_controls_are_styled() -> None:

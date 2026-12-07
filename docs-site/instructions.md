@@ -10,12 +10,12 @@ nav: Instructions and booklets
 description: Build steps, the timeline that plays them, and the booklet of building instructions Brickworks lays out from them, saved as a PDF.
 ---
 
-Build steps are the order a model goes together in. From them Brickworks lays out building instructions as a set's booklet has them, ready to print or save as a PDF. Steps are in **Build › Build steps** and on the timeline ([[B]]); the booklet is **File › Export › Instructions…** ([[Alt+B]]).
+Build steps are the order a model goes together in. From them Brickworks lays out building instructions as a set's booklet has them, ready to print or save as a PDF. Steps are in **Build › Build steps** and on the timeline ([[B]]); the booklet is **File › Print instructions…** ([[Ctrl+P]]).
 
 ## A booklet in three steps {#quick}
 
 1. As you build, press [[E]] each time a step is done: whatever you put down since the last step becomes one.
-2. Press [[Alt+B]]. The booklet opens in a tab of its own: a cover, each step's picture with the parts it adds in a box, sub-assemblies built in callouts beside the step they go on, and the parts list at the back.
+2. Press [[Ctrl+P]]. The booklet opens in a tab of its own: a cover, each step's picture with the parts it adds in a box, sub-assemblies built in callouts beside the step they go on, and the parts list at the back.
 3. Press **Save as PDF** at the top of the booklet, or **Print**.
 
 A model from Studio, LDCad or LeoCAD already has its author's steps, so you can go straight to step 2.
@@ -183,7 +183,7 @@ ui:find a step by what it places
 
 ## The booklet {#booklet}
 
-**File › Export › Instructions…**, beside the other files a model is written as ([[Alt+B]], or **Instructions** at the model's foot or on the timeline), lays the booklet out from the steps and opens it in its own tab. In the desktop app it first asks where to save it, a PDF first: name it `.pdf` and the PDF is written there and opens in your PDF reader; choose **Web page** as the type and the booklet opens in your browser, to print or save as a PDF there.
+**File › Print instructions…**, beside the other files a model is written as ([[Ctrl+P]], or **Instructions** at the model's foot or on the timeline), lays the booklet out from the steps and opens it in its own tab. In the desktop app it first asks where to save it, a PDF first: name it `.pdf` and the PDF is written there and opens in your PDF reader; choose **Web page** as the type and the booklet opens in your browser, to print or save as a PDF there.
 
 A big model's booklet takes a while to draw. Open another model, or change this one, before it is done and it stops: nothing is written, and the status bar says **Instructions stopped: the model changed**. Press it again for the model as it is now.
 

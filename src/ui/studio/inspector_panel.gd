@@ -1,0 +1,186 @@
+## The inspector (studio2, 12-07; docs/STUDIO_LAYOUT.md): one fixed panel down
+## the right, 300 wide (260 to 420 by dragging its edge), there whether or not
+## anything is selected, so the model never slides as a click selects.
+##
+## Nothing selected: the model's facts (its parts, size, weight, whether it
+## stands). One part: its card (SelectionCard: picture, name, number, colour,
+## place, turn, step), then Duplicate, Hide and Delete, then the model's
+## facts under a line. Several: their count, their colour, the same actions.
+## What the bar floating beside the selection did is here and in the
+## right-click menu.
+extends PanelContainer
+
+const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+
+## The selection's actions, by command, in the layout's order.
+const ACTIONS: Array[String] = ["duplicate", "hide", "delete"]
+
+var shell: Shell
+## The selection card (SelectionCard), made by Main and lent here.
+var card: Control
+var _count: Label
+var _actions: HBoxContainer
+var _buttons: Dictionary = {}
+var _facts: GridContainer
+var _fact_values: Dictionary = {}
+var _looked_at: int = 0
+## The line over the model's facts: shown only under a selection's card.
+var _rule: HSeparator
+
+
+func _init() -> void:
+	name = "InspectorPanel"
+
+
+func _ready() -> void:
+	StudioLook.dress(self, &"FrameRight")
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var column := VBoxContainer.new()
+	column.name = "Column"
+	column.theme_type_variation = &"FrameColumn"
+	add_child(column)
+	var head := MarginContainer.new()
+	head.name = "Head"
+	head.custom_minimum_size = Vector2(0, 40)
+	head.theme_type_variation = &"PanelHeadPad"
+	column.add_child(head)
+	var head_row := HBoxContainer.new()
+	head.add_child(head_row)
+	var title := Label.new()
+	title.name = "Title"
+	title.theme_type_variation = &"PanelTitle"
+	title.text = tr("Inspector")
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head_row.add_child(title)
+	_count = Label.new()
+	_count.name = "Count"
+	_count.theme_type_variation = &"PanelNote"
+	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head_row.add_child(_count)
+	var line := HSeparator.new()
+	line.theme_type_variation = &"FrameLine"
+	column.add_child(line)
+	var scroll := ScrollContainer.new()
+	scroll.name = "Scroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(scroll)
+	var pad := MarginContainer.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad.theme_type_variation = &"PanelPad"
+	scroll.add_child(pad)
+	var body := VBoxContainer.new()
+	body.name = "Body"
+	body.theme_type_variation = &"InspectColumn"
+	pad.add_child(body)
+	if card != null:
+		if card.get_parent() != null:
+			card.get_parent().remove_child(card)
+		body.add_child(card)
+		card.set("fit_tall", false)
+		card.size_flags_vertical = Control.SIZE_FILL
+		# Its own scroll is this panel's: it stands as tall as it is.
+		(card as ScrollContainer).vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_actions = HBoxContainer.new()
+	_actions.name = "Actions"
+	_actions.theme_type_variation = &"ActionRow"
+	body.add_child(_actions)
+	for command: String in ACTIONS:
+		var button := Button.new()
+		button.name = "inspect_" + command
+		button.theme_type_variation = &"SecondaryButton"
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.text = shell.commands.by_name[command].label() if shell.commands.by_name.has(command) \
+			else command.capitalize()
+		button.tooltip_text = button.text
+		var keys: String = shell.key_words(command)
+		if not keys.is_empty():
+			button.tooltip_text += "   " + keys
+		button.focus_mode = Control.FOCUS_ACCESSIBILITY
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		button.pressed.connect(func() -> void: shell.run(command))
+		_actions.add_child(button)
+		_buttons[command] = button
+	_rule = HSeparator.new()
+	_rule.name = "ModelRule"
+	body.add_child(_rule)
+	var model_head := Label.new()
+	model_head.name = "ModelHead"
+	model_head.theme_type_variation = &"PanelTitle"
+	model_head.text = tr("Model")
+	body.add_child(model_head)
+	_facts = GridContainer.new()
+	_facts.name = "Facts"
+	_facts.columns = 2
+	_facts.theme_type_variation = &"FactGrid"
+	body.add_child(_facts)
+	for fact: String in ["Parts", "Size", "Weight", "Stands"]:
+		var label := Label.new()
+		label.theme_type_variation = &"PanelNote"
+		label.text = tr(fact)
+		_facts.add_child(label)
+		var value := Label.new()
+		value.name = "fact_" + fact.to_lower()
+		value.theme_type_variation = &"StatusText"
+		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_facts.add_child(value)
+		_fact_values[fact] = value
+	shell.builder.selection_changed.connect(func(_count_now: int) -> void: show_state())
+	show_state()
+
+
+## As the selection and the model are now: its count in the header, the
+## actions shown while there is a selection and greyed where they cannot run,
+## the model's facts from the status line's own (StatusBar.fields).
+func show_state() -> void:
+	if shell == null or _count == null:
+		return
+	var selected: int = shell.builder.selection.size()
+	_count.text = tr("%d selected") % selected if selected > 0 else tr("Nothing selected")
+	_actions.visible = selected > 0
+	_rule.visible = selected > 0
+	for command: String in _buttons:
+		var button: Button = _buttons[command]
+		var usable: bool = shell.can(command)
+		if button.disabled == usable:
+			button.disabled = not usable
+	if shell.status == null:
+		return
+	var said: Dictionary = shell.status.fields()
+	var counts: PackedStringArray = str(said.get("counts", "")).split(" · ", false)
+	_fact(&"Parts", counts[0] if counts.size() > 0 else "")
+	var stands: String = counts[1] if counts.size() > 1 and not counts[1].ends_with(" g") else ""
+	_fact(&"Stands", stands.left(1).to_upper() + stands.substr(1))
+	_fact(&"Weight", str(said.get("weight", "")))
+	# The model's size, worked out by the status line though it shows it no
+	# more under the frame (StatusBar.framed): read while nothing is selected,
+	# when it is the model's and not the selection's.
+	var size: Label = shell.status.get("_size") as Label
+	if selected == 0 and size != null:
+		_fact(&"Size", size.text)
+
+
+func _fact(fact: StringName, words: String) -> void:
+	var value: Label = _fact_values.get(str(fact))
+	if value != null and value.text != words:
+		value.text = words
+
+
+func _process(_delta: float) -> void:
+	var now: int = Time.get_ticks_msec()
+	if now - _looked_at < 250:
+		return
+	_looked_at = now
+	show_state()
+	if not Wake.owed(_looked_at):
+		Wake.rest(self)
+
+
+## Every control of the panel by the name a check presses it by.
+func controls_by_name() -> Dictionary:
+	var out: Dictionary = {}
+	for command: String in _buttons:
+		out["inspect_" + command] = _buttons[command]
+	return out

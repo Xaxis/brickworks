@@ -77,9 +77,9 @@ if (check("the app comes up", await until(page, async () => Boolean((await contr
     return now.bricks > 0 && now.awaited === 0;
   }, 120));
   await page.focus("canvas");
-  await page.keyboard.press("Control+Slash");
+  await page.keyboard.press("Control+k");
   const opened = await until(page, async () => (await box()).open === true, 20);
-  check("Ctrl+/ opens Find a command", opened);
+  check("Ctrl+K opens Search commands and parts", opened);
   await page.waitForTimeout(1000);
   const first = await box();
   check(`...where it is meant on its first open, under the toolbar: ${where(first)}`, placed(first));
@@ -114,7 +114,7 @@ if (check("the app comes up", await until(page, async () => Boolean((await contr
   // Nothing selected: Mirror is there, says why, and runs nothing.
   await page.focus("canvas");
   await page.keyboard.press("Escape");
-  await page.keyboard.press("Control+Slash");
+  await page.keyboard.press("Control+k");
   await until(page, async () => (await box()).open === true, 20);
   check("opened again, Render is first, the last one run",
     await until(page, async () => ((await box()).rows || [])[0] === "render", 10));

@@ -2562,6 +2562,14 @@
       "tests": []
     },
     {
+      "id": "cli:menus2 probe",
+      "kind": "cli",
+      "entry": "src/dev/menus2_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh menus2_probe --pictures=DIR   (every top menu, the menu on a part and on empty space, the search and the bell's list in dark and light; every menu 300 wide with 30-unit rows, every command in exactly one of the six menus)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:minifig avatar layers",
       "kind": "cli",
       "entry": "tools/web/minifig_layers.mjs",
@@ -4457,10 +4465,10 @@
       "tests": []
     },
     {
-      "id": "cli:studioshell probe",
+      "id": "cli:studio2 probe",
       "kind": "cli",
-      "entry": "src/dev/studioshell_probe.gd",
-      "reach": "tools/probe.sh studioshell_probe --pictures=DIR; PROBE_SIZE=1920x1080 tools/probe.sh studioshell_probe --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh studioshell_probe --pictures=DIR --phone --tag=390x844   (the studio frame's rail, columns, tab and slim bar, a part selected with its bar beside it and not over it; pictures of each)",
+      "entry": "src/dev/studio2_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh studio2_probe --pictures=DIR; PROBE_SIZE=1280x800 and 1024x768 the same; PROBE_SIZE=390x844 tools/probe.sh studio2_probe --pictures=DIR --phone   (the six zones' sizes, the tool bar's 14 tools in order, no control over another, nothing but the view cube over the model, no words cut or under 12 px, a phone's targets 44; nothing selected, a part selected with Rotate on, light, Simple; pictures of each)",
       "area": "building",
       "tests": []
     },
@@ -8150,7 +8158,7 @@
       "id": "ui:find a command",
       "kind": "ui",
       "entry": "src/ui/command_palette.gd",
-      "reach": "godot --path .  (Ctrl+/, Ctrl+Shift+P on the desktop, or the Brickworks menu's Find a command\u2026: type, Up and Down, Return)",
+      "reach": "godot --path .  (Ctrl+K, the app bar's search field (CommandPalette.open_under), or Help, Search commands and parts: one popover in the menus' look, commands with their keys and parts; type, Up and Down, Return)  (PROBE_SIZE=1440x900 tools/probe.sh menus2_probe --pictures=DIR: search_dark/light.png)",
       "area": "building",
       "tests": []
     },
@@ -8473,7 +8481,7 @@
       "id": "ui:menus and toolbar",
       "kind": "ui",
       "entry": "src/ui/shell.gd",
-      "reach": "godot --path .  (the menus along the top and the toolbar under them, its labelled groups File, Edit, Select, Place, Transform, Snap, Colour, View, Model, Steps, each button's tooltip its command's words, key and help)",
+      "reach": "godot --path .  (the six menus along the top, File Edit View Build Tools Help (Commands.MENUS), every command in exactly one, each in the one Menu look (BwMenu: 30-unit rows, a picture on each group's main command, the key right-aligned, rounded 10); the toolbar under them, its labelled groups File, Edit, Select, Place, Transform, Snap, Colour, View, Model, Steps, each button's tooltip its command's words, key and help)",
       "area": "building",
       "tests": []
     },
@@ -9656,6 +9664,17 @@
       "tests": []
     },
     {
+      "id": "ui:the bell's notices",
+      "kind": "ui",
+      "entry": "src/ui/notices.gd",
+      "reach": "godot --path .  (the app bar's bell: a challenge, the tour's offer, a model kept from an autosave, an update and the model opened, each posted by id with its one action (Notices.post), listed newest first under the bell in the menus' look (Notices.open_list), the dot while Notices.unread() > 0)  (PROBE_SIZE=1440x900 tools/probe.sh menus2_probe --pictures=DIR: notices_dark/light.png and the act/replace checks)",
+      "area": "building",
+      "tests": [
+        "tests/test_adminclaude.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
       "id": "ui:the beta bar",
       "kind": "ui",
       "entry": "web/betabar.js",
@@ -9963,11 +9982,27 @@
       "tests": []
     },
     {
+      "id": "ui:the inspector",
+      "kind": "ui",
+      "entry": "src/ui/studio/inspector_panel.gd",
+      "reach": "godot --path .  (down the right, always there: nothing selected, the model's parts, size, weight and whether it stands; a part selected, its card, then Duplicate, Hide and Delete, then the model's facts)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "ui:the latest in talk on the home page",
       "kind": "ui",
       "entry": "web/home-feed.js",
       "reach": "https://brickworks.diy/ (Talk's newest threads as posts of the feed, each with its latest reply, from GET /api/people?op=talk_latest&n=6&reply=1&talking=24; none before talk.sql)",
       "area": "web",
+      "tests": []
+    },
+    {
+      "id": "ui:the left panel",
+      "kind": "ui",
+      "entry": "src/ui/studio/left_panel.gd",
+      "reach": "godot --path .  (Parts, Model and Steps tabs over the parts browser, the model tree and the model's steps, a step's row showing the timeline on it; Simple's tray in Simple)",
+      "area": "building",
       "tests": []
     },
     {
@@ -10085,15 +10120,7 @@
       "id": "ui:the selection card",
       "kind": "ui",
       "entry": "src/ui/studio/selection_card.gd",
-      "reach": "godot --path .  (click a part in Full: down the right its picture, name and number, colour swatches of the colours it was made in, X Y Z Turn Tilt Roll to type, its step with \u2212 and +, a note; on a phone Properties on the bar beside it opens the same in a sheet)",
-      "area": "building",
-      "tests": []
-    },
-    {
-      "id": "ui:the selection's floating bar",
-      "kind": "ui",
-      "entry": "src/ui/studio/selection_bar.gd",
-      "reach": "godot --path .  (click a part in Full: the bar stands over it, below it with no room above, beside it with neither, never on it; it follows an orbit)",
+      "reach": "godot --path .  (click a part in Full: in the inspector its picture, name and number, colour swatches of the colours it was made in, X Y Z Turn Tilt Roll to type, its step with \u2212 and +, a note; on a phone the part's own sheet, a finger held on it, has Properties)",
       "area": "building",
       "tests": []
     },
@@ -10151,7 +10178,7 @@
       "id": "ui:the studio frame",
       "kind": "ui",
       "entry": "src/ui/studio/studio_frame.gd",
-      "reach": "godot --path .  (Full on a desktop's width: one slim top bar with the model as a tab, the labelled tool rail down the model's left, a part selected has its bar of turn, colour, copy, hinge, delete and more beside it, the view's tools and the ? at the model's foot on the right, Steps, Instructions, Render and Parts list on the left, what the app says in a note over the model, the foot line facts only)",
+      "reach": "godot --path .  (six fixed zones, docs/STUDIO_LAYOUT.md: app bar 44 with the bell; tool bar 56 with the registry's tools in the hand's order, Snap and Turn, Steps Stability Booklet Render; left panel 288 with Parts, Model and Steps tabs; the model with the view cube alone over it; the inspector 300; the status line 28. Simple in the same frame: its few tools in the tool bar, its tray the left panel. tools/probe.sh studio2_probe --pictures=DIR)",
       "area": "building",
       "tests": []
     },
@@ -10179,6 +10206,14 @@
         "tests/test_insights.py",
         "tests/test_suggest.py"
       ]
+    },
+    {
+      "id": "ui:the tool bar",
+      "kind": "ui",
+      "entry": "src/ui/studio/tool_bar.gd",
+      "reach": "godot --path .  (under the app bar: Select Place Move Rotate Hinge Connect, Paint Clone Hide Delete, the Snap and Turn pickers, and Steps Stability Booklet Render at the right; the tool on raised with the accent's line; pictures alone under 1200 wide; Simple's Turn Duplicate Delete Fit in Simple)",
+      "area": "building",
+      "tests": []
     },
     {
       "id": "ui:the view kept over the floor and on the model",

@@ -133,29 +133,29 @@ func _run() -> void:
 	await _settle()
 	var chosen: Array = _layer.call("acts_on")
 	_check("a tap on the blue brick chooses it (%s)" % str(chosen), chosen == [blue])
-	# Beside it under the frame; a phone keeps Turn, Copy and Delete by the
-	# thumb, and has no bar.
-	var bar_beside: Control = _layer.get("_selection_bar") if new_frame else null
+	# Under the frame Simple's acts are its tool bar's (studio2, docs/
+	# STUDIO_LAYOUT.md): no bar floats beside the brick. A phone keeps Turn,
+	# Copy and Delete by the thumb.
+	var bar_beside: Control = frame.get("tool_bar") if new_frame and frame != null else null
 	if new_frame and frame == null:
 		_check("a phone's Turn, Copy and Delete by the thumb, no bar beside", bar_beside == null
 			and (_layer.call("button", "turn") as Button).is_visible_in_tree())
 	if new_frame and frame != null:
-		_check("the selection's bar stands beside it, the studio's own",
-			bar_beside != null and bar_beside.is_visible_in_tree())
+		_check("the tool bar holds Simple's acts", bar_beside != null and bar_beside.is_visible_in_tree())
 		if bar_beside != null and bar_beside.is_visible_in_tree():
 			var names: Array = (bar_beside.call("controls_by_name") as Dictionary).keys()
 			names.sort()
-			_check("...with Simple's acts, each a command of the registry's Simple flag: %s" % str(names),
-				names == ["selection_delete", "selection_duplicate", "selection_find_colour", "selection_rotate_held"])
+			_check("...each a command of the registry's Simple flag: %s" % str(names),
+				names == ["simple_tool_delete", "simple_tool_duplicate", "simple_tool_fit", "simple_tool_rotate_held"])
 			for name: String in names:
-				var command: Variant = (_main.get("_shell") as Shell).command(name.trim_prefix("selection_"))
+				var command: Variant = (_main.get("_shell") as Shell).command(name.trim_prefix("simple_tool_"))
 				_check("   %s is Simple's and Full's" % name, command != null and str(command.modes) == "both")
-			var box: Variant = bar_beside.call("_on_screen", _main.call("_selection_bounds"))
-			_check("...and not over the brick", box != null and not bar_beside.get_global_rect().intersects(box))
-			# Turn from the bar is Simple's own Turn: one quarter, one Undo.
+			_check("...and none of it over the model",
+				not bar_beside.get_global_rect().intersects((_main.get("_over_model") as Control).get_global_rect()))
+			# Turn from the tool bar is Simple's own Turn: one quarter, one Undo.
 			var turned_from: Transform3D = _world.get_brick(blue).transform
 			var depth: int = _builder.history_depth()
-			var turn: Button = (bar_beside.call("controls_by_name") as Dictionary)["selection_rotate_held"]
+			var turn: Button = (bar_beside.call("controls_by_name") as Dictionary)["simple_tool_rotate_held"]
 			turn.pressed.emit()
 			await _settle()
 			_check("Turn on the bar turns the brick a quarter, one step to undo",

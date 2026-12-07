@@ -54,7 +54,7 @@ def test_a_command_has_one_menu_home() -> None:
 def test_every_phone_button_has_its_word() -> None:
     bar = re.findall(r'\["(\w+)", "(\w*)", "(\w*)"\]', block("PHONE_BAR"))
     short = dict(re.findall(r'"(\w+)": "([^"]+)"', block("SHORT", "{", "}")))
-    assert [b[0] for b in bar] == ["parts", "colour", "turn", "tip", "select", "delete", "more"]
+    assert [b[0] for b in bar] == ["parts", "colour", "move", "turn", "select", "delete", "more"]
     for what, command, _icon in bar:
         assert what == "more" or command in short, f"the phone's {what} ({command}) has no short word"
 

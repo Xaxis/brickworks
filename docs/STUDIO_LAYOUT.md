@@ -1,0 +1,51 @@
+# The studio's layout (12-07, the owner: "inconsistent", "disorganized chaos" beside the other CAD programs; "start over")
+
+The target pictures are in docs/layout/: desk.png (1440 x 900, a part selected, Rotate on), menu.png (File open) and
+phone.png (390 x 844, Parts sheet up). The lead's studio.html (bench/results/lead-2026-11-05/studio2/) draws them, so every size and colour below can be read off it.
+The app must look like these pictures, zone by zone. Pros' tools (Fusion 360, Onshape, Studio, Blender) all keep fixed
+zones and never float controls over the model; neither do we.
+
+## Zones (desktop, any window 1024 wide or more)
+| zone | size | holds |
+|---|---|---|
+| App bar | 44 high | logo; menus File Edit View Build Tools Help; document tabs (name, unsaved dot, close, +); command search (300 wide, "Search commands and parts", Ctrl K); Undo, Redo; Simple / Full; Share (the one yellow button); notices bell; account |
+| Tool bar | 56 high | Select Place Move Rotate Hinge Connect, then Paint Clone Hide Delete, then Snap and Turn pickers; at its right end Steps, Stability, Booklet, Render. Icon above label, 58 wide. The tool on: raised fill and a yellow underline |
+| Left panel | 288 wide (240-420 by dragging its edge) | tabs Parts, Model (the tree), Steps (the step list). Parts: search; kind chips that wrap, never cut; a heading with the count; a 3-across grid of tiles (picture, name, number); the colour palette docked at its foot |
+| Viewport | the rest | the model, the view cube at its top right, the gizmos in the scene. NOTHING else: no rail, no floating tool groups, no banners, no toasts, no bars at the selection |
+| Inspector | 300 wide (260-420) | nothing selected: the model's facts. One part: its card (picture, name, number, colour, step), Colour, Position, Rotation, Connection, then Clone Hide Delete. Several: their count, shared colour, the same actions |
+| Status bar | 28 high | left: what the tool on does, or the last action said for 4 s ("Placed Brick 2 x 4"); right: bricks and weight, snap and turn, saved state |
+
+- The left panel and the inspector are hidden and shown from View (and a key each); the viewport takes their room.
+  They never overlap the viewport or each other.
+- Below 1200 wide the tool bar drops its labels (icons with tooltips) and the side panels narrow to 260.
+- Every notice that today is a banner or a toast over the model (a challenge, the tour offer, a restored autosave, an
+  update, "Opened Car") goes to the bell's list; the bell gets a yellow dot when there is something new. Errors that
+  need an answer are a dialog.
+- The radial menu stays (it appears only on demand, at the pointer). The floating bar at the selection goes: its
+  actions are in the inspector and the right-click menu.
+
+## Menus (menu.png)
+- One look for every menu (top menus, the right-click menu, submenus, pickers): 300 wide at least, rows 30 high,
+  a 16 px icon column (an icon only on the first, main command of a group; the column stays aligned), the label, the
+  shortcut right-aligned in the muted colour, a chevron for a submenu, separators between groups. Rounded 10, one
+  shadow.
+- "…" only on a command that opens a dialog asking for more before it acts.
+- Each command has one name, the registry's, the same in the menus, the tool bar, the command search and the docs.
+- File: New model, Open…, Open recent ›, | Save, Save as…, Versions…, | Import ›, Export ›, Print instructions…, |
+  Share…, | Close tab. Edit, View, Build, Tools and Help follow the same rules; every registry command is in one of
+  them.
+
+## Look
+Dark: frame #0e0f12, bars and panels #16181c, fields and cards #1d2025, raised #262a31, lines #2b2f37 and #353a43;
+text #eceef2, #a8aeb9, #737a86; the one accent #f2c230 (Share, the tool on, the chosen chip, the chosen colour);
+green #3fb97a for "held". Radius 7-8 (menus 10). Text 13, small text 12, never under 12. One icon set (stroke icons,
+1.75 wide). Light mode is the same layout with the light values of the same roles.
+
+## Phone (phone.png, windows under 600 wide)
+App bar 52: menu, the model's name (its tabs in a dropdown) with its unsaved dot, Undo, Redo, Share. The viewport.
+A dock of 64 at the foot: Parts, Colour, Move, Rotate, Delete, More. Parts, Model, Steps and the inspector are sheets
+that rise over the viewport with a grab handle. Targets 44 or more.
+
+## Simple
+The same frame. Its tool bar holds Simple's few tools; the left panel is Parts with its colours; no Model or Steps
+tabs; no inspector. Switching keeps the model and the camera.

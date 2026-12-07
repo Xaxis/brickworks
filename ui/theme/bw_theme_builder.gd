@@ -59,9 +59,29 @@ const ROLES: Dictionary = {
 	"FloatingBar": "PanelContainer",
 	"Toolbar": "PanelContainer",
 	"RadialMenu": "Control",
+	# The studio's frame in fixed zones (studio2, 12-07; docs/STUDIO_LAYOUT.md):
+	# the app bar's and the tool bar's ground, a tool of the tool bar (its
+	# picture over its word, the one on raised with the accent's line under
+	# it), the Snap and Turn pickers, the side panels' grounds with their line
+	# on the model's side, a side panel's tab, a panel's title and the words
+	# beside it, and the line along the window's foot.
+	"FrameBar": "PanelContainer",
+	"FrameTool": "Button",
+	"FramePicker": "Button",
+	"FrameLeft": "PanelContainer",
+	"FrameRight": "PanelContainer",
+	"PanelTab": "Button",
+	"PanelTitle": "Label",
+	"PanelNote": "Label",
+	"FrameStatus": "PanelContainer",
+	"FramePage": "PanelContainer",
+	# A menu's title on the app bar (File, Edit…): its words muted until the
+	# pointer is on it or its menu is open (menus2, menu.png).
+	"MenuBarButton": "MenuButton",
+	"PaletteRows": "Tree",
 }
 ## Roles whose focus ring is drawn inside them: they stand edge to edge.
-const INSET_RINGS: Array[String] = ["ListRow", "DocTab"]
+const INSET_RINGS: Array[String] = ["ListRow", "DocTab", "PanelTab"]
 const HELPERS: Dictionary = {
 	"CardButton": "Button",
 	"DockTitle": "Label",
@@ -96,6 +116,26 @@ const HELPERS: Dictionary = {
 	"ToastRow": "HBoxContainer",
 	"PopoverColumn": "VBoxContainer",
 	"SegmentRow": "HBoxContainer",
+	# The studio frame's containers (studio2): a zone's column and row edge to
+	# edge, a tool group's row and its room either side, the pickers' row, a
+	# side panel's tabs, its head's and its body's room, the inspector's
+	# column, its actions and its facts, and a line between groups or under
+	# a head.
+	"FrameColumn": "VBoxContainer",
+	"FrameRow": "HBoxContainer",
+	"ToolGroupRow": "HBoxContainer",
+	"ToolGroupPad": "MarginContainer",
+	"PickerRow": "HBoxContainer",
+	"PanelTabRow": "HBoxContainer",
+	"PanelHeadPad": "MarginContainer",
+	"PanelPad": "MarginContainer",
+	"InspectColumn": "VBoxContainer",
+	"ActionRow": "HBoxContainer",
+	"FactGrid": "GridContainer",
+	"FrameLine": "HSeparator",
+	"FrameLineV": "VSeparator",
+	# The inspector's number boxes: three to a row in its 300.
+	"InspectNumber": "LineEdit",
 }
 ## Each container role's room, in BwTokens.SPACE steps.
 const ROOM: Dictionary = {
@@ -177,6 +217,7 @@ func _make() -> void:
 	_menus()
 	_layout()
 	_studio()
+	_frame()
 	_engine_types()
 	_lists()
 	_tabs()
@@ -290,6 +331,99 @@ func _studio() -> void:
 	_font("RadialMenu", "medium", "small")
 
 
+## The studio's frame in fixed zones (studio2, docs/STUDIO_LAYOUT.md): every
+## size here is the layout's (app bar 44, tool bar 56, a tool 58 by 46, the
+## status line 28), drawn by the frame's own controls in these roles.
+func _frame() -> void:
+	var none := Color.TRANSPARENT
+	var corner: int = 7
+	# The app bar's and the tool bar's ground, a line under each.
+	var bar: StyleBoxFlat = _box("FrameBar", _c("panel"), 0, 10, 0)
+	bar.border_color = _c("line")
+	bar.border_width_bottom = 1
+	theme.set_stylebox("panel", "FrameBar", bar)
+	# A tool: its picture over its word, the words 12; the one on raised,
+	# with the accent's line under it (the tool bar draws the line, in
+	# "underline").
+	_button("FrameTool", {
+		"normal": _box("FrameTool_normal", none, corner, 4, 3),
+		"hover": _box("FrameTool_hover", _c("panel_hi"), corner, 4, 3),
+		"pressed": _box("FrameTool_pressed", _c("raised"), corner, 4, 3),
+		"disabled": _box("FrameTool_disabled", none, corner, 4, 3),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, corner, "text", "tiny")
+	theme.set_constant("h_separation", "FrameTool", 3)
+	theme.set_constant("icon_max_width", "FrameTool", 18)
+	theme.set_color("underline", "FrameTool", _c("accent"))
+	# Snap and Turn: a field's ground and edge, 30 high, its words 12.
+	_button("FramePicker", {
+		"normal": _box("FramePicker_normal", _c("panel_hi"), corner, 9, 4, _c("line_strong"), 1),
+		"hover": _box("FramePicker_hover", _c("raised"), corner, 9, 4, _c("field_edge"), 1),
+		"pressed": _box("FramePicker_pressed", _c("raised"), corner, 9, 4, _c("accent_edge"), 1),
+		"disabled": _box("FramePicker_disabled", none, corner, 9, 4, _c("line"), 1),
+	}, {"normal": "ink", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, corner, "medium", "tiny")
+	theme.set_constant("icon_max_width", "FramePicker", 16)
+	# The side panels: the bars' ground, a line on the model's side.
+	var left: StyleBoxFlat = _box("FrameLeft", _c("panel"), 0, 0, 0)
+	left.border_color = _c("line")
+	left.border_width_right = 1
+	theme.set_stylebox("panel", "FrameLeft", left)
+	var right: StyleBoxFlat = _box("FrameRight", _c("panel"), 0, 0, 0)
+	right.border_color = _c("line")
+	right.border_width_left = 1
+	theme.set_stylebox("panel", "FrameRight", right)
+	# A side panel's tab: its words alone, the one shown with the accent's
+	# line along its foot.
+	var tab_on: StyleBoxFlat = _box("PanelTab_pressed", none, 0, 0, 9)
+	tab_on.content_margin_top = 12
+	tab_on.border_color = _c("accent")
+	tab_on.border_width_bottom = 2
+	var tab: Dictionary = {}
+	for state: String in ["normal", "hover", "disabled"]:
+		var box: StyleBoxFlat = _box("PanelTab_" + state, none, 0, 0, 9)
+		box.content_margin_top = 12
+		tab[state] = box
+	tab["pressed"] = tab_on
+	_button("PanelTab", tab, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"},
+		0, "medium", "small", true)
+	_label("PanelTitle", "ink", "strong", "small")
+	_label("PanelNote", "ink_faint", "text", "tiny")
+	# The line along the window's foot: 28 high, its words 12.
+	var status: StyleBoxFlat = _box("FrameStatus", _c("panel"), 0, 12, 0)
+	status.border_color = _c("line")
+	status.border_width_top = 1
+	theme.set_stylebox("panel", "FrameStatus", status)
+	# A side panel's page (the parts browser, the model tree, the steps): on
+	# the panel's own ground, edge to edge.
+	theme.set_stylebox("panel", "FramePage", _box("FramePage", none, 0, 0, 0))
+	# The frame's containers' room, the layout's.
+	for pair: Array in [["FrameColumn", 0], ["FrameRow", 0], ["ToolGroupRow", 2], ["PickerRow", 6],
+			["PanelTabRow", 18], ["InspectColumn", 14], ["ActionRow", 6], ["FrameLine", 1], ["FrameLineV", 1]]:
+		theme.set_constant("separation", pair[0], pair[1])
+	theme.set_constant("h_separation", "FactGrid", 14)
+	theme.set_constant("v_separation", "FactGrid", 6)
+	for side: String in ["margin_left", "margin_right"]:
+		theme.set_constant(side, "ToolGroupPad", 6)
+		theme.set_constant(side, "PanelHeadPad", 14)
+	for side: String in ["margin_top", "margin_bottom"]:
+		theme.set_constant(side, "ToolGroupPad", 0)
+		theme.set_constant(side, "PanelHeadPad", 0)
+	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		theme.set_constant(side, "PanelPad", 14)
+	# The inspector's numbers: a number box's words with less room round
+	# them, three to a row in the panel's 300 (studioshell's needed 312).
+	var number: StyleBoxFlat = _box("InspectNumber_normal", _c("field"), BwTokens.radius("r1"), 6, 7,
+		_c("field_edge"), 1)
+	number.corner_radius_top_right = 0
+	number.corner_radius_bottom_right = 0
+	number.border_width_right = 0
+	theme.set_stylebox("normal", "InspectNumber", number)
+	theme.set_stylebox("focus", "InspectNumber", _ring("InspectNumber_focus", BwTokens.radius("r1")))
+	theme.set_stylebox("read_only", "InspectNumber", _box("InspectNumber_read_only", none, BwTokens.radius("r1"), 6, 7,
+		_c("line"), 1))
+	_field_colours("InspectNumber")
+	theme.set_constant("minimum_character_width", "InspectNumber", 3)
+
+
 ## The room between and around things: each container role's separation,
 ## two units where its step is none (tools in a row, a segmented choice).
 func _layout() -> void:
@@ -387,8 +521,10 @@ func _icons() -> void:
 		for suffix: String in ["", "_disabled", "_mirrored", "_disabled_mirrored"]:
 			theme.set_icon(state + suffix, "CheckButton", picture)
 	theme.set_icon("arrow", "OptionButton", theme.get_icon("chevron_down", "BwIcons"))
-	theme.set_icon("submenu", "PopupMenu", theme.get_icon("chevron_right", "BwIcons"))
-	theme.set_icon("submenu_mirrored", "PopupMenu", theme.get_icon("chevron_left", "BwIcons"))
+	# The line pictures of the menus, the command search and the notices,
+	# white: a menu tints each row's picture with its icon_color.
+	for icon: String in BwLineIcons.SHAPES:
+		theme.set_icon(icon, "BwLineIcons", _picture("line_" + icon, BwLineIcons.svg(icon)))
 
 
 # -- surfaces: what other things stand on --------------------------------------
@@ -683,11 +819,21 @@ func _fields() -> void:
 # -- menus ---------------------------------------------------------------------
 
 
+## Every menu's one look (menus2, 12-07; the target is studio2/menu.png): the
+## menus along the top, their submenus, the menu on a part or on empty space,
+## the pickers and any PopupMenu at all, as the engine's own PopupMenu is the
+## same as the Menu role. On the raised ground, rounded 10 with one edge and
+## one shadow, 6 units of room round its rows; each row 30 tall, its picture
+## in a 16-unit column that stays aligned, its words, and its key at its right
+## in the muted colour; the row under the pointer lit by the faint line's fill;
+## a hairline between groups. BwMenu dresses a menu the app makes (its least
+## width, the pictures' tint).
 func _menus() -> void:
+	var r1: int = BwTokens.radius("r1")
 	for type: String in ["Menu", "PopupMenu"]:
-		theme.set_stylebox("panel", type, _box(type + "_panel", _c("raised"), BwTokens.radius("r2"), 4, 4,
-			_c("line_strong"), 1, "e2"))
-		theme.set_stylebox("hover", type, _box(type + "_hover", _c("accent_soft"), BwTokens.radius("r1"), 8, 4))
+		theme.set_stylebox("panel", type, _box(type + "_panel", _c("raised"), BwTokens.radius("r2"), 6, 6,
+			_c("line_strong"), 1, "e3"))
+		theme.set_stylebox("hover", type, _box(type + "_hover", _menu_lit(), r1, 10, 0))
 		var line: StyleBoxLine = StyleBoxLine.new()
 		line.color = _c("line_strong")
 		line.thickness = 1
@@ -698,18 +844,70 @@ func _menus() -> void:
 		theme.set_stylebox("labeled_separator_right", type, _empty(type + "_labeled_right"))
 		theme.set_color("font_color", type, _c("ink"))
 		theme.set_color("font_hover_color", type, _c("ink"))
-		theme.set_color("font_disabled_color", type, _c("ink_faint"))
-		# A row's key reads on the lit row too (ink_faint was 3.6:1 there).
+		# A row's key and a greyed row in the muted ink: ink_faint, the
+		# target's, is 3.8:1 on the lit row, and every state of a row reads
+		# 4.5:1 or better (keysheet_probe).
+		theme.set_color("font_disabled_color", type, _c("ink_soft"))
 		theme.set_color("font_accelerator_color", type, _c("ink_soft"))
 		theme.set_color("font_separator_color", type, _c("ink_faint"))
-		theme.set_constant("v_separation", type, 8)
-		theme.set_constant("h_separation", type, 8)
-		theme.set_constant("item_start_padding", type, 8)
+		# The rows' pictures, and the chevron of a row with a submenu.
+		theme.set_color("icon_color", type, _c("ink_soft"))
+		# A row is its words' line and this: 30 units (read off the window by
+		# menus2_probe: the engine's line of Inter at 13 is 14 units).
+		theme.set_constant("v_separation", type, MENU_ROW - MENU_LINE)
+		theme.set_constant("h_separation", type, 10)
+		theme.set_constant("item_start_padding", type, 10)
 		theme.set_constant("item_end_padding", type, 10)
 		theme.set_constant("icon_max_width", type, 16)
+		# Read by BwMenu: no menu is narrower than this.
+		theme.set_constant("min_width", type, 300)
 		_font(type, "text", "small")
 		theme.set_font("font_separator", type, fonts["strong"])
 		theme.set_font_size("font_separator_size", type, BwTokens.size("tiny"))
+	theme.set_icon("submenu", "PopupMenu", _tinted("Menu_submenu", "chevron_right", "ink_faint"))
+	theme.set_icon("submenu_mirrored", "PopupMenu", _tinted("Menu_submenu_mirrored", "chevron_left", "ink_faint"))
+	# A menu's title on the app bar: muted words, the raised fill under the
+	# pointer and while its menu is open.
+	var none := Color.TRANSPARENT
+	_button("MenuBarButton", {
+		"normal": _box("MenuBarButton_normal", none, r1, 9, 6),
+		"hover": _box("MenuBarButton_hover", _c("line"), r1, 9, 6),
+		"pressed": _box("MenuBarButton_pressed", _c("line_strong"), r1, 9, 6),
+		"disabled": _box("MenuBarButton_disabled", none, r1, 9, 6),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "text")
+	# The command search's rows (CommandPalette): a menu's rows in a list, the
+	# lit one the menu's lit row, no box round the keys' row, 30 units each.
+	var rows := "PaletteRows"
+	theme.set_stylebox("panel", rows, _empty(rows + "_panel"))
+	theme.set_stylebox("focus", rows, _empty(rows + "_focus"))
+	for state: String in ["selected", "selected_focus", "hovered_selected", "hovered_selected_focus"]:
+		theme.set_stylebox(state, rows, _box(rows + "_" + state, _menu_lit(), r1, 10, 0))
+	for state: String in ["hovered", "hovered_dimmed", "cursor", "cursor_unfocused"]:
+		theme.set_stylebox(state, rows, _empty(rows + "_" + state))
+	# A list puts its spacing above a row and below it, round a line of 13:
+	# 8 and 8, and a unit more inside, make the menu's 30 (menus2_probe).
+	theme.set_constant("v_separation", rows, 8)
+	theme.set_constant("inner_item_margin_top", rows, 1)
+	theme.set_constant("inner_item_margin_left", rows, 10)
+	theme.set_constant("inner_item_margin_right", rows, 10)
+	theme.set_constant("draw_guides", rows, 0)
+	for item: String in ["font_color", "font_hovered_color", "font_selected_color", "font_hovered_selected_color"]:
+		theme.set_color(item, rows, _c("ink"))
+	_font(rows, "text", "small")
+
+
+## A menu row's height, in units (menu.png), and the engine's line of the
+## menus' words in it (Inter at 13).
+const MENU_ROW := 30
+const MENU_LINE := 14
+
+
+## A menu's lit row: in dark the faintest lift (menu.png's, one step over the
+## menu's ground), so a greyed row's words still read 4.5:1 on it as the
+## window draws them (keysheet_probe: 4.3:1 on the faint line's fill); in
+## light the faint line, white on the white menu being nothing.
+func _menu_lit() -> Color:
+	return _c("highlight") if dark else _c("line")
 
 
 # -- the engine's other controls, once the theme is the app's ------------------

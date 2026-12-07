@@ -20966,3 +20966,66 @@ msgstr "%s piezas del set, cada una en su color"
 
 msgid "A set's number: build from its parts above"
 msgstr "Un número de set: construye con sus piezas arriba"
+
+msgid "Inspector"
+msgstr "Inspector"
+
+msgid "Nothing selected"
+msgstr "Nada seleccionado"
+
+msgid "Weight"
+msgstr "Peso"
+
+msgid "Stands"
+msgstr "Se sostiene"
+
+msgid "Print instructions…"
+msgstr "Imprimir instrucciones…"
+
+msgid "Search commands and parts"
+msgstr "Buscar comandos y piezas"
+
+msgid "Close tab"
+msgstr "Cerrar pestaña"
+
+msgid "Close this model's tab; a model not saved asks first"
+msgstr "Cerrar la pestaña de este modelo; un modelo sin guardar pregunta antes"
+
+msgid "Change parts"
+msgstr "Cambiar piezas"
+
+msgid "Overlays"
+msgstr "Superposiciones"
+
+msgid "My sets"
+msgstr "Mis sets"
+
+msgid "Sections"
+msgstr "Secciones"
+
+msgid "Tool"
+msgstr "Herramienta"
+
+msgid "Notices"
+msgstr "Avisos"
+
+msgid "Nothing new"
+msgstr "Nada nuevo"
+
+msgid "Stability"
+msgstr "Estabilidad"
+
+msgid "Booklet"
+msgstr "Instrucciones"
+
+msgid "No parts yet: the steps come as the model is built."
+msgstr "Aún no hay piezas: los pasos llegan a medida que se construye el modelo."
+
+msgid "An empty plate: start from a picture, or describe what to build"
+msgstr "Una placa vacía: empieza con una imagen o describe qué construir"
+
+msgid "This model's steps are the timeline's to work out: press Steps in the tool bar."
+msgstr "Los pasos de este modelo los calcula la línea de tiempo: pulsa Pasos en la barra de herramientas."
+
+msgid "Just now"
+msgstr "Ahora mismo"

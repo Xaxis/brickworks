@@ -103,9 +103,13 @@ const LEADING: Array[String] = ["Brick", "Plate", "Tile", "Slope", "Technic", "W
 	"Arch", "Hinge", "Panel", "Window", "Door", "Minifig", "Plant", "Animal"]
 ## How many kinds the strip shows before "More".
 const KINDS_SHOWN := 12
+## At a desk, the kinds wrapping under the places before More… (studio2).
+const KINDS_AT_DESK := 6
 ## A tile's least width, in units, at a desk and under a finger: three across
 ## a 320-unit dock.
-const TILE_LEAST := 92.0
+## 80: three across in the studio's left panel at its 288 (studio2,
+## docs/STUDIO_LAYOUT.md).
+const TILE_LEAST := 80.0
 const TILE_FINGER := 108.0
 ## Room under a tile's picture for its name (two lines) and number.
 const TILE_WORDS := 56.0
@@ -166,7 +170,7 @@ var _list_button: Button
 var _place_chips: Dictionary = {}
 var _kind_chips: Dictionary = {}
 var _kinds_scroll: ScrollContainer
-var _kinds_row: HBoxContainer
+var _kinds_row: Container
 var _more_kinds: Button
 var _kinds_panel: PanelContainer
 var _kinds_flow: HFlowContainer
@@ -438,7 +442,9 @@ func _build() -> void:
 	_step_line.add_child(_step_stop)
 
 	# The places, then the kinds of part.
-	var places := HBoxContainer.new()
+	# At a desk they wrap, never cut at the column's edge (studio2: "Fits"
+	# was cut in half at 288); a finger's sheet keeps its strip across.
+	var places: Container = HBoxContainer.new() if by_finger else HFlowContainer.new()
 	places.name = "Places"
 	inner.add_child(places)
 	for place: String in PLACES:
@@ -454,7 +460,7 @@ func _build() -> void:
 		_place_chips[place] = chip
 	# The kinds in a strip that moves across, More at its end where it is
 	# always seen.
-	var kinds_line := HBoxContainer.new()
+	var kinds_line: Container = HBoxContainer.new() if by_finger else HFlowContainer.new()
 	kinds_line.name = "KindsLine"
 	inner.add_child(kinds_line)
 	_kinds_scroll = ScrollContainer.new()
@@ -463,9 +469,13 @@ func _build() -> void:
 	_kinds_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_kinds_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_kinds_scroll.gui_input.connect(_kinds_wheel)
-	kinds_line.add_child(_kinds_scroll)
-	_kinds_row = HBoxContainer.new()
-	_kinds_scroll.add_child(_kinds_row)
+	if by_finger:
+		kinds_line.add_child(_kinds_scroll)
+		_kinds_row = HBoxContainer.new()
+		_kinds_scroll.add_child(_kinds_row)
+	else:
+		# The kinds in the same wrapping line, More… after them.
+		_kinds_row = kinds_line
 	_more_kinds = Button.new()
 	_more_kinds.name = "MoreKinds"
 	_more_kinds.theme_type_variation = &"Chip"
@@ -675,14 +685,18 @@ func _count_kinds() -> void:
 
 func _fill_kinds() -> void:
 	for child: Node in _kinds_row.get_children():
-		child.queue_free()
+		if child != _more_kinds and child != _kinds_scroll:
+			child.queue_free()
 	for child: Node in _kinds_flow.get_children():
 		child.queue_free()
 	_kind_chips.clear()
-	for n: int in mini(KINDS_SHOWN, _kinds.size()):
+	# At a desk the everyday few wrap under the places, the rest under More….
+	for n: int in mini(KINDS_SHOWN if by_finger else KINDS_AT_DESK, _kinds.size()):
 		var chip: Button = _kind_chip(_kinds[n], false)
 		_kinds_row.add_child(chip)
 		_kind_chips[_kinds[n]] = chip
+	if _more_kinds.get_parent() == _kinds_row:
+		_kinds_row.move_child(_more_kinds, -1)
 	_more_kinds.tooltip_text = tr("Techniques, new parts, and every kind of part, %d of them") \
 		% _kinds.size()
 	for kind: String in _kinds:
@@ -2265,11 +2279,13 @@ class Cell extends Button:
 			tile.size = Vector2(square, square)
 			# Two lines of the name, then the number under them, each its
 			# font's own height: a name that wrapped ran over the number.
+			# Left-aligned under the picture, as the layout's tiles are
+			# (docs/STUDIO_LAYOUT.md: picture, name, number).
 			var line: float = _line_tall(name_label)
-			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			name_label.position = Vector2(pad, pad + square + 1.0)
 			name_label.size = Vector2(square, line * 2.0)
-			number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			number_label.position = Vector2(pad, pad + square + 1.0 + line * 2.0)
 			number_label.size = Vector2(square, _line_tall(number_label))
 			star.position = Vector2(5.0, 5.0)

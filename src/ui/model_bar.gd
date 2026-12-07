@@ -28,6 +28,8 @@ var finder: Button
 var undo_button: Button
 var redo_button: Button
 var share_button: Button
+## The notices' bell (Notices), before Account.
+var bell: Button
 ## Save, before Share, in Simple alone (simpleshell): Full saves from its
 ## File menu and its key, and Simple has no menus.
 var save_button: Button
@@ -92,6 +94,8 @@ const MARK := "res://assets/ui/mark.svg"
 ## narrow window (_fit_mark).
 const NAME_WIDE := 200.0
 const NAME_NARROW := 120.0
+## The command search's width in the app bar (docs/STUDIO_LAYOUT.md: 300).
+const FINDER_WIDE := 300.0
 
 var _name: LineEdit
 ## Written by say(); the status bar shows it (use_status).
@@ -299,7 +303,7 @@ func _build() -> void:
 	push.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(push)
 	finder = _studio_button(push, "finder", "Find a command", "search", &"SecondaryButton", "palette")
-	finder.custom_minimum_size.x = 220.0
+	finder.custom_minimum_size.x = FINDER_WIDE
 	finder.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	undo_button = _studio_button(row, "undo", "", "undo", &"IconButton", "undo")
 	redo_button = _studio_button(row, "redo", "", "redo", &"IconButton", "redo")
@@ -340,6 +344,21 @@ func _build() -> void:
 	if home != null:
 		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(mark)
+	# The bell: what used to be a banner or a toast over the model, listed
+	# (Notices; the list is NoticesList's), a yellow dot while one is new.
+	# Before your account, as the layout has it (docs/STUDIO_LAYOUT.md).
+	bell = BellButton.new()
+	bell.name = "bell"
+	StudioLook.dress_header(bell, &"IconButton")
+	bell.icon = StudioLook.icon("bell", 18.0, self)
+	bell.focus_mode = Control.FOCUS_NONE
+	bell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bell.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	bell.tooltip_text = tr("Notices")
+	bell.accessibility_name = tr("Notices")
+	bell.pressed.connect(open_notices)
+	row.add_child(bell)
+	Notices.board().changed.connect(bell.queue_redraw)
 	# Who is signed in, and the way out. Everyone using Brickworks is.
 	_account = _button(row, "Account", _account_pressed, "Who is signed in, and Sign out")
 	_account.name = "account"
@@ -365,6 +384,23 @@ func _build() -> void:
 	_saves = PopupMenu.new()
 	_saves.id_pressed.connect(_on_pick)
 	add_child(_saves)
+
+
+## The bell's list under it (Notices.open_list), which marks every line read
+## as it opens.
+func open_notices() -> void:
+	Notices.open_list(bell)
+
+
+## The bell: its picture, and a yellow dot at its corner while a line of the
+## list is new (Notices.unread).
+class BellButton extends Button:
+	func _draw() -> void:
+		if Notices.unread() <= 0:
+			return
+		var at := Vector2(size.x - 9.0, 8.0)
+		draw_circle(at, 5.5, BwTokens.colour("panel", true))
+		draw_circle(at, 4.0, BwTokens.colour("accent", true))
 
 
 ## A button of the studio's bar (studioshell), drawn by the frame's theme as
@@ -416,7 +452,7 @@ func _fit_studio_buttons() -> void:
 		return
 	var narrow: bool = _narrow()
 	finder.text = "" if narrow else str(finder.get_meta("words", "Find a command"))
-	finder.custom_minimum_size.x = 0.0 if narrow else 220.0
+	finder.custom_minimum_size.x = 0.0 if narrow else (FINDER_WIDE if Room.across() >= 1200.0 else 200.0)
 	share_button.text = "" if narrow else tr("Share")
 
 
@@ -506,8 +542,11 @@ func bind(to: ModelStore) -> void:
 			store.world, store.library, store.scenery)
 		# A toast's words, whole and short, the count as the interface
 		# writes one (the lead, 12-06: "opened Castle — 2497 ..." was cut).
-		_say(("Opened %s · 1 brick" % name) if parts == 1
-			else ("Opened %s · %s bricks" % [name, Working.comma(parts)])))
+		var opened: String = ("Opened %s · 1 brick" % name) if parts == 1 \
+			else ("Opened %s · %s bricks" % [name, Working.comma(parts)])
+		# Said on the status line for a while; a confirmation, so never the
+		# bell's (the bell keeps what wants attention later).
+		_say(opened))
 	store.begun.connect(func(name: String) -> void:
 		on_disk = ""
 		_name.text = name
@@ -563,7 +602,9 @@ func _fit_header() -> void:
 	# the window, and the whole column with it (wingreview3 F3).
 	if not Phone.on():
 		_fit_studio_buttons()
-		var least: float = minf(pt, LEAST_PT)
+		# Under the studio's frame the bar keeps its size, its words 12 and 13
+		# (docs/STUDIO_LAYOUT.md): the menus fold into "…" first.
+		var least: float = pt if framed else minf(pt, LEAST_PT)
 		var shown: int = _shown_at(gutter, least, true)
 		var fits: float = _fitting_pt(gutter, shown, true)
 		# Simple | Full on the row only where it folds no menu and makes the
