@@ -169,36 +169,25 @@ func _window() -> void:
 		not found.is_empty() and found[0] == "3039" and builder.held_color == 1 and colour_before != 1)
 	await _shot(tag + "_6_photo_found")
 
-	# 3. The part in hand, its colours and the sets each comes in.
+	# 3. The palette at the foot with a part in hand (studio3, desk.png): the
+	# colours most built with, the one in use lit; never the part (its
+	# colours and their sets are the colour popover's, item 9).
 	builder.held_color = 4
 	dock.search_for("3001")
 	await _until_answered(dock, "3001")
 	dock.take_first()
-	for _n: int in 120:
-		await process_frame
-		if library.colour_sets_of("3001") != null and dock.controls_by_name().has("parts_hand_colour4"):
-			break
 	await _frames(5)
 	var hand: Dictionary = dock.controls_by_name()
-	var red: Control = hand.get("parts_hand_colour4")
-	var sets: int = library.sets_in_colour("3001", 4)
+	var red: BaseButton = hand.get("parts_hand_colour4")
 	var swatches: int = hand.keys().filter(func(key: String) -> bool:
 		return key.begins_with("parts_hand_colour")).size()
 	var said: String = red.tooltip_text if red != null else ""
-	_check("3001 in hand: the foot shows %d of its colours; Red's says \"%s\" (%d sets in its file)"
-		% [swatches, said.replace("\n", " / "), sets], red != null and red.is_visible_in_tree()
-		and swatches >= (5 if _phone else 8) and sets > 3 and said.contains("3001 comes in it, in %s sets" % Working.comma(sets)))
-	var rare_ok: bool = true
-	for key: String in hand:
-		if key.begins_with("parts_hand_colour"):
-			var words: String = (hand[key] as Control).tooltip_text
-			if words.contains("rare in this colour"):
-				var count: RegExMatch = RegEx.create_from_string("in (\\d+) sets?").search(words)
-				rare_ok = rare_ok and count != null and int(count.get_string(1)) <= 3
-	_check("each swatch said rare names three sets or fewer", rare_ok)
+	_check("3001 in hand: the foot's palette shows %d colours, Red's lit and saying \"%s\""
+		% [swatches, said], red != null and red.is_visible_in_tree() and red.button_pressed
+		and swatches >= (5 if _phone else 8) and said == PartsDock.colour_said(library.color(4)))
 	await _wait_pictures(dock)
 	await _shot(tag + "_7_in_hand")
-	var blue: Button = hand.get("parts_hand_colour1")
+	var blue: BaseButton = hand.get("parts_hand_colour1")
 	if blue != null:
 		blue.pressed.emit()
 	await _frames(3)

@@ -42,6 +42,9 @@ class_name PartsDock
 extends PanelContainer
 
 const Look := preload("res://src/ui/parts_dock_look.gd")
+## The inspector's swatch, a square of the colour ringed when chosen: the
+## palette's, so the two read as one (desk.png).
+const SelectionCard := preload("res://src/ui/studio/selection_card.gd")
 
 ## A part was taken in hand: by a click on its tile, at the start of a drag,
 ## or by Enter. Main's _on_part_chosen, as the bin's.
@@ -75,11 +78,12 @@ const NEW := "New"
 const MORE_PLACES: Array[String] = [TECHNIQUES, NEW]
 ## A construction's picture's key with the thumbnails (PartsBin's TECHNIQUE).
 const TECHNIQUE_KEY := "technique:"
-## The rows of swatches the part in hand shows at the foot, at a desk and
-## under a finger (a phone's sheet has room for a row), before "+N": the rest
-## are the colour popover's, by the header's swatch.
-const HAND_ROWS := 2
-const HAND_ROWS_FINGER := 1
+## The palette at the foot (desk.png): the colours most built with, in
+## LDraw's codes, ten across at a desk in two rows; under a finger one row of
+## as many as fit. Every other colour is the link's ("All 75 colours").
+const PALETTE: Array[int] = [0, 15, 4, 14, 1, 2, 71, 72, 70, 19,
+	25, 10, 73, 484, 28, 27, 29, 322, 320, 7]
+const PALETTE_ACROSS := 10
 ## How sure Brickognize must be of a photo's colour for it to be taken.
 const PHOTO_COLOUR_LEAST := 0.3
 ## What could stand in the selection's place (Replace…): listed and swapped
@@ -231,12 +235,14 @@ var _telling: BwDialog
 var _guesses: Dictionary = {}
 ## The part in hand at the foot: its name, its line, its colours.
 var _hand: PanelContainer
-var _hand_tile: ThumbTile
+var _hand_chip: TextureRect
 var _hand_name: Label
-var _hand_line: Label
-var _hand_colours: HFlowContainer
+var _hand_all: Button
+var _hand_colours: GridContainer
 var _hand_of: String = "-"
 var _hand_colour: int = -1
+## The dock's width the palette was laid out at.
+var _hand_width: int = -1
 ## The old bin, kept as the model of a set built from (PartsBin.build_from:
 ## the set's parts, what is left of each as the model is built, a booklet
 ## followed), which the browser shows: Main's _bin. My collection's Build
@@ -366,7 +372,10 @@ func _build() -> void:
 	# sits in it as its clear button does.
 	_search.theme_type_variation = &"SearchField"
 	_search.clear_button_enabled = true
-	_search.placeholder_text = tr("Search parts: 2x4, slope 45, 3001, red")
+	# Words that fit the field (desk.png): the examples it was given ran
+	# past its end, cut at "slope 45,"; they are its tooltip.
+	_search.placeholder_text = tr("Search parts")
+	_search.tooltip_text = tr("Search parts: 2x4, slope 45, 3001, red")
 	_search.accessibility_name = tr("Search parts")
 	_search.text_changed.connect(_on_typed)
 	_search.text_submitted.connect(func(_text: String) -> void: take_first())
@@ -538,38 +547,45 @@ func _build() -> void:
 	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	inner.add_child(_grid)
 
-	# The part in hand, at the foot: its name and every colour it comes in,
-	# the most used first, each saying in how many sets; a click on one makes
-	# it the colour for new parts. Shown while a part is in hand.
+	# The colour palette at the foot (desk.png): the colour for new parts, its
+	# swatch and name, one link to every colour, and the colours most built
+	# with, ten across; a click on one makes it the colour for new parts (and
+	# paints nothing). Never a part: the part in hand is lit in the grid.
 	_hand = PanelContainer.new()
-	_hand.name = "InHand"
+	_hand.name = "Palette"
 	_hand.theme_type_variation = &"DockFoot"
-	_hand.visible = false
 	column.add_child(_hand)
 	var hand_column := VBoxContainer.new()
+	hand_column.theme_type_variation = &"ButtonStack"
 	_hand.add_child(hand_column)
 	var hand_row := HBoxContainer.new()
+	hand_row.theme_type_variation = &"TitleRow"
 	hand_column.add_child(hand_row)
-	_hand_tile = ThumbTile.new()
-	_hand_tile.custom_minimum_size = Vector2(36, 36)
-	_hand_tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hand_row.add_child(_hand_tile)
-	var hand_words := VBoxContainer.new()
-	hand_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hand_words.alignment = BoxContainer.ALIGNMENT_CENTER
-	hand_row.add_child(hand_words)
+	_hand_chip = TextureRect.new()
+	_hand_chip.name = "PaletteColour"
+	_hand_chip.custom_minimum_size = Vector2(22, 22)
+	_hand_chip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_hand_chip.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_hand_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hand_row.add_child(_hand_chip)
 	_hand_name = Label.new()
-	_hand_name.name = "HandName"
-	_hand_name.theme_type_variation = &"TileName"
+	_hand_name.name = "PaletteName"
+	_hand_name.theme_type_variation = &"DockTitle"
+	_hand_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hand_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	hand_words.add_child(_hand_name)
-	_hand_line = Label.new()
-	_hand_line.name = "HandLine"
-	_hand_line.theme_type_variation = &"StatusText"
-	_hand_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	hand_words.add_child(_hand_line)
-	_hand_colours = HFlowContainer.new()
-	_hand_colours.name = "HandColours"
+	_hand_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hand_row.add_child(_hand_name)
+	_hand_all = Button.new()
+	_hand_all.name = "PaletteAll"
+	_hand_all.theme_type_variation = &"QuietButton"
+	_hand_all.focus_mode = Control.FOCUS_ACCESSIBILITY
+	_hand_all.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_hand_all.tooltip_text = tr("Every colour, with the sets each comes in")
+	_hand_all.pressed.connect(_on_swatch)
+	hand_row.add_child(_hand_all)
+	_hand_colours = GridContainer.new()
+	_hand_colours.name = "PaletteColours"
+	_hand_colours.columns = PALETTE_ACROSS
 	hand_column.add_child(_hand_colours)
 
 
@@ -641,8 +657,7 @@ func _on_catalogue(_count: int = 0) -> void:
 	_fill_colours()
 	_show_colour(true)
 	_light_places()
-	_search.placeholder_text = tr("Search %s parts: 2x4, slope 45, 3001, red") \
-		% PartsBin._comma(_reachable_count())
+	_search.placeholder_text = tr("Search %s parts") % PartsBin._comma(_reachable_count())
 	library.prepare_search()
 	_relist()
 
@@ -919,8 +934,8 @@ func _process(_delta: float) -> void:
 	if builder != null and builder.held_part != _lit:
 		_lit = builder.held_part
 		_grid.light()
-	# The part in hand at the foot, from wherever it was taken (here, the
-	# eyedropper, a key, a session), and its colour lit there.
+	# The palette at the foot, the colour for new parts lit there, from
+	# wherever it was chosen (here, the eyedropper, a key, a session).
 	var holding: String = builder.held_part if builder != null else _lit
 	if holding != _hand_of or held_colour() != _hand_colour:
 		_show_hand()
@@ -1623,102 +1638,68 @@ func show_guesses(guesses: Array) -> void:
 
 # ------------------------------------------------------- the part in hand
 
-## The part in hand at the foot, with every colour it comes in by the sets
-## that have it, the most used first: a click on one makes it the colour for
-## new parts; "+N" opens every colour (colours_wanted). Hidden with nothing
-## in hand. Said again when a part's colours file comes (the web fetches it).
+## The palette at the foot (desk.png): the colour for new parts, its swatch
+## and name, "All 75 colours" (every colour: colours_wanted), and the colours
+## most built with, ten across, the one in use lit; a click on one makes it
+## the colour for new parts. Made again only when that colour or the dock's
+## width changes. Never a part: the part in hand is lit in the grid above
+## (the foot showed "Brick 2×4 · 3001" with a Brick 1×2 selected).
 func _show_hand() -> void:
-	var holding: String = builder.held_part if builder != null else _lit
-	_hand_of = holding
-	_hand_colour = held_colour()
-	var info: PartLibrary.PartInfo = library.parts.get(holding) if library != null else null
-	_hand.visible = info != null
-	if info == null:
+	_hand_of = builder.held_part if builder != null else _lit
+	if library == null:
 		return
-	if not library.colour_sets_came.is_connected(_on_colour_sets):
-		library.colour_sets_came.connect(_on_colour_sets)
-	var said: String = PartsBin.said_name(info)
-	_hand_name.text = "%s · %s" % [said, info.id]
-	_hand_name.tooltip_text = _hand_name.text
-	_hand_tile.show_part(info.id, info.fixed_colour if info.fixed_colour >= 0 else _hand_colour,
-		info.decor() != 0, true)
-	if thumbnails != null:
-		var ready: ImageTexture = thumbnails.peek(info.id, _hand_tile.color_code, _hand_tile.printed)
-		if ready != null:
-			_hand_tile.show_picture(ready, false)
-		else:
-			var watched: Array[ThumbTile] = [_hand_tile]
-			thumbnails.watch(_hand, watched)
+	var held: int = held_colour()
+	var width: int = roundi(_hand.size.x)
+	if held == _hand_colour and width == _hand_width and _hand_colours.get_child_count() > 0:
+		return
+	_hand_colour = held
+	_hand_width = width
+	var colour: PartLibrary.BrickColor = library.color(held)
+	if colour != null:
+		_hand_chip.texture = _colour_icon(colour.shown, 22)
+		_hand_name.text = PartsDock.colour_said(colour)
+		_hand_chip.tooltip_text = tr("Colour for new parts: %s") % _hand_name.text
+	var current: int = 0
+	for code: int in library.colors:
+		if library.is_current(code):
+			current += 1
+	_hand_all.text = tr("All %d colours") % current if current > 0 else tr("All colours")
 	for child: Node in _hand_colours.get_children():
 		_hand_colours.remove_child(child)
 		child.queue_free()
-	var row: Variant = library.colour_sets_of(info.id)
-	if row == null:
-		_hand_line.text = tr("Counting the sets it comes in…")
-		return
-	# Each colour it was made in, or a set has it in, by how many sets.
-	var codes: Array = []
-	for code: Variant in info.colors:
-		if library.colors.has(int(code)) and not codes.has(int(code)):
-			codes.append(int(code))
-	for code: Variant in row:
-		if library.colors.has(int(code)) and int(row[code]) > 0 and not codes.has(int(code)):
-			codes.append(int(code))
-	var sets: Dictionary = {}
-	for code: int in codes:
-		sets[code] = library.sets_in_colour(info.id, code)
-	codes.sort_custom(func(a: int, b: int) -> bool: return int(sets[a]) > int(sets[b]))
-	if codes.is_empty():
-		_hand_line.text = tr("No set is known to have it")
-	else:
-		var top: PartLibrary.BrickColor = library.color(int(codes[0]))
-		_hand_line.text = tr("%d colours, most in %s") % [codes.size(), PartsDock.colour_said(top)] \
-			if int(sets[codes[0]]) > 0 else tr_n("Comes in %d colour", "Comes in %d colours", codes.size()) \
-			% codes.size()
-	_hand_line.tooltip_text = _hand_line.text
-	# As many as the rows hold at the dock's width, measured on the first
-	# swatch as the theme sizes it; "+N" in the last places.
-	var made: Array[Button] = []
-	for n: int in mini(codes.size(), 48):
-		var code: int = codes[n]
-		var colour: PartLibrary.BrickColor = library.color(code)
-		var swatch := _icon_button("Colour%d" % code, "")
-		swatch.theme_type_variation = &"SwatchButton"
+	var side: float = 44.0 if by_finger else 22.0
+	var gap: float = float(_hand_colours.get_theme_constant("h_separation"))
+	var room: float = _hand_colours.size.x if _hand_colours.size.x > 0.0 else size.x - 24.0
+	var across: int = PALETTE_ACROSS if not by_finger else clampi(floori((room + gap) / (side + gap)), 4,
+		PALETTE_ACROSS)
+	_hand_colours.columns = across
+	var shown: int = 0
+	for code: int in PALETTE:
+		if shown >= (PALETTE.size() if not by_finger else across) or not library.colors.has(code):
+			continue
+		var each: PartLibrary.BrickColor = library.color(code)
+		# A square of the colour, ringed in the accent when it is the one in
+		# use, as the inspector's (a SwatchButton's padding made ten 296 wide,
+		# past the panel's 260).
+		var swatch := TextureButton.new()
+		swatch.name = "Colour%d" % code
 		swatch.toggle_mode = true
-		swatch.custom_minimum_size = Vector2(44, 44) if by_finger else Vector2(24, 24)
-		swatch.icon = _colour_icon(colour.shown, 14)
-		swatch.set_pressed_no_signal(code == _hand_colour)
-		swatch.tooltip_text = PartsBin.swatch_tip(library, colour, info, 1, int(sets[code]))
-		swatch.accessibility_name = PartsDock.colour_said(colour)
-		swatch.accessibility_description = swatch.tooltip_text.get_slice("\n", 1)
+		swatch.focus_mode = Control.FOCUS_ACCESSIBILITY
+		swatch.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		swatch.custom_minimum_size = Vector2(side, side)
+		swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		swatch.ignore_texture_size = true
+		swatch.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		swatch.texture_normal = SelectionCard.swatch_picture(each.shown, false)
+		swatch.texture_hover = SelectionCard.swatch_picture(each.shown, true)
+		swatch.texture_pressed = SelectionCard.swatch_picture(each.shown, true)
+		swatch.set_pressed_no_signal(code == held)
+		swatch.tooltip_text = PartsDock.colour_said(each)
+		swatch.accessibility_name = swatch.tooltip_text
 		swatch.pressed.connect(choose_colour.bind(code))
 		_hand_colours.add_child(swatch)
-		made.append(swatch)
-	var side: float = maxf(made[0].get_combined_minimum_size().x, 44.0 if by_finger else 24.0) \
-		if not made.is_empty() else 24.0
-	var gap: float = float(_hand_colours.get_theme_constant("h_separation"))
-	var width: float = _hand_colours.size.x if _hand_colours.size.x > 0.0 else size.x - 24.0
-	var across: int = maxi(4, floori((width + gap) / (side + gap)))
-	var room: int = across * (HAND_ROWS_FINGER if by_finger else HAND_ROWS)
-	var shown: int = codes.size() if codes.size() <= room else room - 2
-	for n: int in range(shown, made.size()):
-		_hand_colours.remove_child(made[n])
-		made[n].queue_free()
-	if codes.size() > shown:
-		var rest := Button.new()
-		rest.name = "AllColours"
-		rest.theme_type_variation = &"Chip"
-		rest.focus_mode = Control.FOCUS_ACCESSIBILITY
-		rest.text = "+%d" % (codes.size() - shown)
-		rest.tooltip_text = tr("Every colour, with the sets each comes in")
-		rest.pressed.connect(_on_swatch)
-		_hand_colours.add_child(rest)
+		shown += 1
 	_fit_touch()
-
-
-## A part's colours file came: the part in hand's colours said again.
-func _on_colour_sets() -> void:
-	_hand_of = "-"
 
 
 ## New's parts: those first made in the catalogue's last two years, the
@@ -2219,6 +2200,9 @@ func grid() -> Grid:
 ## at its corner, a star when it is a favourite. Pooled by the grid and
 ## bound to whichever part is listed where it stands.
 class Cell extends Button:
+	## How far inside the tile's corner its count of versions sits.
+	const BADGE_INSET := 8.0
+
 	var tile: ThumbTile
 	var name_label: Label
 	var number_label: Label
@@ -2317,14 +2301,16 @@ class Cell extends Button:
 		var size_now: int = label.get_theme_font_size("font_size")
 		return font.get_height(size_now) + label.get_theme_constant("line_spacing") if font != null else 16.0
 
-	## The count at the tile's top right corner, or at a row's end.
+	## The count inside the tile's top right corner, clear of its edge and
+	## its rounding (at 4 units it read as sitting on the tile's top edge),
+	## or at a row's end.
 	func _place_badge() -> void:
 		var badge_size: Vector2 = badge.get_combined_minimum_size()
 		badge.size = badge_size
 		if listed:
 			badge.position = Vector2(size.x - badge_size.x - 6.0, (size.y - badge_size.y) * 0.5)
 		else:
-			badge.position = Vector2(size.x - badge_size.x - 4.0, 4.0)
+			badge.position = Vector2(size.x - badge_size.x - BADGE_INSET, BADGE_INSET)
 
 	## The part at [param at] of the list, drawn in [param colour].
 	func bind(item: Array, at: int, colour: int, thumbs: PartThumbnails, star_icon: Texture2D) -> void:

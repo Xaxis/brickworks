@@ -21050,3 +21050,9 @@ msgstr "%s : faites glisser pour le changer"
 
 msgid "dragged"
 msgstr "glissé"
+
+msgid "Search %s parts"
+msgstr "Rechercher parmi %s pièces"
+
+msgid "All %d colours"
+msgstr "Les %d couleurs"

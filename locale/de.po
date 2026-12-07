@@ -21050,3 +21050,9 @@ msgstr "%s: ziehen, um ihn zu ändern"
 
 msgid "dragged"
 msgstr "gezogen"
+
+msgid "Search %s parts"
+msgstr "%s Teile durchsuchen"
+
+msgid "All %d colours"
+msgstr "Alle %d Farben"
