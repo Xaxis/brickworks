@@ -246,7 +246,7 @@ func ask(host: Node = null) -> Result:
 		# were a letter a line while hidden, and the frame stayed that tall.
 		_refit_soon()
 		_trap_focus.call_deferred()
-		_let_drags_through.call_deferred()
+		_for_a_finger.call_deferred()
 		_animate(true)
 	else:
 		layer = BwTheme.OVERLAY_LAYER + _open.size()
@@ -392,7 +392,7 @@ func _ready() -> void:
 		return
 	_open.append(self)
 	_trap_focus.call_deferred()
-	_let_drags_through.call_deferred()
+	_for_a_finger.call_deferred()
 	_animate(true)
 	if sizing != null and sizing.has_signal(&"keyboard_moved"):
 		_above_keyboard.call_deferred(sizing)
@@ -473,17 +473,18 @@ func _above_keyboard(sizing: Node) -> void:
 		holders.append_array(held.get_children())
 
 
-## Laid out for a finger, a drag anywhere over what scrolls in it scrolls
-## it, from a checkbox or a picture as from the space between: the app's
-## TouchSizing says what lets a drag by (found by its group, as for the
-## keyboard). A finger stopped on Share's first checkbox on a phone, its
-## question box below the fold out of reach (sharesimple at webkit_390).
-func _let_drags_through() -> void:
+## Laid out for a finger, what the touch theme cannot carry, by the app's
+## TouchSizing (found by its group, as for the keyboard): a drag anywhere
+## over what scrolls in it scrolls it, and every link is a fingertip tall.
+## A finger stopped on Share's first checkbox on a phone, its question box
+## below the fold out of reach (sharesimple at webkit_390); About's, Share's
+## and Account's links were words 15 units tall (dialogs at 430 and 1024).
+func _for_a_finger() -> void:
 	if _panel == null or not (BwTheme.touch or BwTheme.surface_touch):
 		return
 	var sizing: Node = get_tree().get_first_node_in_group(&"touch_sizing")
-	if sizing != null and sizing.has_method(&"let_drags_through"):
-		sizing.call(&"let_drags_through", _panel)
+	if sizing != null and sizing.has_method(&"for_a_finger"):
+		sizing.call(&"for_a_finger", _panel)
 
 
 ## The field typed in brought into sight in whatever scrolls round it, once

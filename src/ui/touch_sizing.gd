@@ -676,19 +676,29 @@ static func _for_drags(control: Control) -> void:
 		(control as BaseButton).action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 
 
-## [method _for_drags] for everything in [param root]: the app's own
-## surfaces (BwDialog, BwSheet), drawn for a finger by their theme and so
-## never sized here, ask for it as they open. Share's form on a phone's
-## sheet scrolled by a drag on its picture and stopped at the first
-## checkbox under the finger, the question box below it out of reach
-## (sharesimple at webkit_390).
-func let_drags_through(root: Node) -> void:
+## What a finger needs that a theme cannot give, for everything in [param
+## root]: the app's own surfaces (BwDialog, BwSheet), drawn for a finger by
+## their touch theme and so never sized here, ask for it as they open.
+## Drags let through to what scrolls ([method _for_drags]): Share's form on
+## a phone's sheet stopped at the first checkbox under the finger, the
+## question box below it out of reach (sharesimple at webkit_390). And each
+## link a fingertip tall, its words level with those beside it: a link
+## draws no box for the theme to size, and About's, Share's and Account's
+## were words 15 units tall (dialogs at 430 and 1024). In the surface's own
+## units, which are points.
+func for_a_finger(root: Node) -> void:
 	var walk: Array[Node] = [root]
 	while not walk.is_empty():
 		var node: Node = walk.pop_back()
 		walk.append_array(node.get_children())
-		if node is Control:
-			_for_drags(node as Control)
+		var control := node as Control
+		if control == null:
+			continue
+		_for_drags(control)
+		var link := control as LinkButton
+		if link != null and link.custom_minimum_size.y < BwTokens.CONTROL_TOUCH:
+			link.custom_minimum_size.y = BwTokens.CONTROL_TOUCH
+			_level_beside(link)
 
 
 ## Whether something round [param control] scrolls up and down, or slides
