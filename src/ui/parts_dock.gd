@@ -813,19 +813,31 @@ static var _swatches: Dictionary = {}
 ## across at [param dense] pixels to a unit, its edge a unit a step darker so
 ## a white one stands on a white panel. [param round], a dot of it, as
 ## Simple's tray has its colours (simpletray): the same swatch in Simple's
-## calm form, drawn smooth at any density (an SVG's), made once.
-static func swatch_icon(shown: Color, tall: float, dense: float, round: bool = false) -> Texture2D:
+## calm form, drawn smooth at any density (an SVG's), made once. A dot on
+## [param ground] (given: its alpha not 0) has a rim toward the ground's
+## opposite only where it would not stand out from it (under twice the
+## contrast, as WCAG counts it): black and the dark browns on a dark tray,
+## white and the light greys on a light one, as Simple's own faces had.
+static func swatch_icon(shown: Color, tall: float, dense: float, round: bool = false,
+		ground: Color = Color(0, 0, 0, 0)) -> Texture2D:
 	var px: int = maxi(roundi(tall * dense), 8)
-	var key: String = "%s %d %d %s" % [shown.to_html(), px, roundi(tall), round]
+	var key: String = "%s %d %d %s %s" % [shown.to_html(), px, roundi(tall), round, ground.to_html()]
 	if _swatches.has(key):
 		return _swatches[key]
 	var image := Image.create(px, px, false, Image.FORMAT_RGBA8)
 	var edge: float = maxf(roundf(dense), 1.0)
 	if round:
 		var half: float = px * 0.5
+		var rim: Color = shown.darkened(0.35)
+		if ground.a > 0.0:
+			edge = maxf(2.0, roundf(px * 0.06))
+			var light: float = shown.srgb_to_linear().get_luminance() + 0.05
+			var under: float = ground.srgb_to_linear().get_luminance() + 0.05
+			var ink: Color = Color.WHITE if ground.get_luminance() < 0.5 else Color.BLACK
+			rim = shown.lerp(ink, 0.32) if maxf(light, under) / minf(light, under) < 2.0 else shown
 		var svg: String = ("<svg xmlns='http://www.w3.org/2000/svg' width='%d' height='%d'>"
 			+ "<circle cx='%f' cy='%f' r='%f' fill='#%s'/><circle cx='%f' cy='%f' r='%f' fill='#%s'/></svg>") % [
-			px, px, half, half, half, shown.darkened(0.35).to_html(false), half, half, half - edge,
+			px, px, half, half, half, rim.to_html(false), half, half, half - edge,
 			shown.to_html(false)]
 		if image.load_svg_from_string(svg) != OK:
 			image = Image.create(px, px, false, Image.FORMAT_RGBA8)
