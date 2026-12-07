@@ -142,8 +142,27 @@ for (const size of SIZES) {
     }
     return k === now.shown ? "doc_close" : `doc_close_${k}`;
   };
+  // Open… by its key (Ctrl+O), then From a file, its first row, as
+  // openFromFile does under the studio's frame: at 1024 the menus are folded
+  // and no Open is told, where openFromFile looks for one.
+  const chooseFile = async () => {
+    for (let n = 0; n < 3; n++) {
+      page.choosers.length = 0;
+      await page.focus("canvas").catch(() => {});
+      await page.keyboard.press("Control+o");
+      await framesDrawn(page, 6);
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      for (let wait = 0; wait < 60 && page.choosers.length === 0; wait++) await page.waitForTimeout(500);
+      const chooser = page.choosers.shift();
+      if (chooser) return chooser;
+      await page.keyboard.press("Escape");
+      await framesDrawn(page, 3);
+    }
+    return openFromFile(page, null, { shots: out });
+  };
   const opened = async (title, file) => {
-    const chooser = await openFromFile(page, null, { shots: out });
+    const chooser = await chooseFile();
     await chooser.setFiles(file);
     return until(tabs, (t) => (t.titles || []).includes(title) && t.titles[t.shown] === title, 120);
   };
@@ -251,6 +270,9 @@ for (const size of SIZES) {
     now = await tabs();
     const order = now.titles.slice();
     const shownTitle = now.titles[now.shown];
+    // The tab dragged and the one it is let go past (a phone's: the first and last rows).
+    let moved = order[0];
+    let past = order[order.length - 1];
     if (phone) {
       await sheet();
       const from = await where("tab_sheet_0");
@@ -262,17 +284,24 @@ for (const size of SIZES) {
       await framesDrawn(page, 6);
       await page.keyboard.press("Escape");
     } else {
+      // The first and last tabs on the strip (where the bar is narrow, the
+      // rest are in ⌄ and not drawn): the first dragged past the last.
       const c = await controls();
-      const from = c[now.shown === 0 ? "doc_tab" : "doc_tab_0"];
-      const last = order.length - 1;
-      const to = c[now.shown === last ? "doc_tab" : `doc_tab_${last}`];
+      const name = (k) => (k === now.shown ? "doc_tab" : `doc_tab_${k}`);
+      const drawn = order.map((_, k) => k).filter((k) => c[name(k)]);
+      const first = drawn[0];
+      const last = drawn[drawn.length - 1];
+      const from = c[name(first)];
+      const to = c[name(last)];
+      moved = order[first];
+      past = order[last];
       await page.mouse.move(from.x, from.y);
       await page.mouse.down();
       for (let k = 1; k <= 12; k++) await page.mouse.move(from.x + ((to.x + to.w / 3 - from.x) * k) / 12, from.y);
       await page.mouse.up();
     }
-    now = await until(tabs, (t) => t.titles && t.titles[t.titles.length - 1] === order[0], 20);
-    check(`the first tab dragged past the last (${order.join(", ")} -> ${now ? now.titles.join(", ") : "unmoved"}), `
+    now = await until(tabs, (t) => t.titles && t.titles.indexOf(moved) > t.titles.indexOf(past), 20);
+    check(`the first tab drawn dragged past the last (${order.join(", ")} -> ${now ? now.titles.join(", ") : "unmoved"}), `
       + "the one shown still shown", Boolean(now) && now.titles[now.shown] === shownTitle);
     await shot("moved");
     // 5. Each tab turned its own way, then the page reloaded.

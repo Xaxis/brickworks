@@ -239,6 +239,33 @@
 					"tip": "Close this model's tab; a model not saved asks first"
 				},
 				{
+					"submenu": "tabs",
+					"words": "Tabs",
+					"items": [
+						{
+							"name": "next_tab",
+							"words": "Next tab",
+							"key": "Ctrl+Tab",
+							"tip": "Show the model in the tab to the right"
+						},
+						{
+							"name": "previous_tab",
+							"words": "Previous tab",
+							"key": "Ctrl+Shift+Tab",
+							"tip": "Show the model in the tab to the left"
+						},
+						{
+							"line": true
+						},
+						{
+							"name": "reopen_tab",
+							"words": "Reopen closed tab",
+							"key": "Ctrl+Shift+T",
+							"tip": "Open the tab closed last again, as it was when it closed"
+						}
+					]
+				},
+				{
 					"name": "quit",
 					"words": "Quit",
 					"key": "Ctrl+Q",
@@ -2169,6 +2196,9 @@
 		"account": "",
 		"quit": "Ctrl-Q",
 		"close_tab": "Ctrl-W",
+		"next_tab": "Ctrl-Tab",
+		"previous_tab": "Ctrl-shift-Tab",
+		"reopen_tab": "Ctrl-shift-T",
 		"undo": "Ctrl-Z",
 		"redo": "Ctrl-shift-Z",
 		"cut_parts": "Ctrl-X",
