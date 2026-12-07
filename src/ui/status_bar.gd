@@ -46,6 +46,10 @@ var _selected: Label
 ## How big the model is, after its counts; while parts are selected, how big
 ## they are, after "3 selected" (ModelSize).
 var _size: Label
+## The size's words changed (the model's, or the selection's while parts
+## are selected), the frame they did: the frame's inspector says them, the
+## bar itself not showing them under the frame.
+signal size_said(words: String)
 ## What the size was worked out for: the model's revision and the selection.
 var _size_key: Array = []
 ## The selection moved on from [member _size_key], and its measure is still
@@ -489,12 +493,15 @@ func _show_size() -> void:
 		measured = ModelSize.of_model(world, shell.library, scenery, ModelSize.coming(shell.store))
 	_size_owed = false
 	_size_key = key
-	_size.text = measured.words()
+	var words: String = measured.words()
+	var changed: bool = _size.text != words
+	_size.text = words
 	# Beside what it measures: the model's after its counts and weight.
 	var after: Label = _selected if picked else _weight
 	var row: Node = _size.get_parent()
 	var line: Control = _size.get_meta("line")
 	if line.get_index() != after.get_index() + 1:
+		changed = true
 		row.remove_child(line)
 		row.remove_child(_size)
 		var at: int = after.get_index() + 1
@@ -502,6 +509,9 @@ func _show_size() -> void:
 		row.move_child(line, at)
 		row.add_child(_size)
 		row.move_child(_size, at + 1)
+	# Said once it stands beside what it measures (fields' size_after).
+	if changed:
+		size_said.emit(words)
 
 
 ## Where the part in hand goes if put down now: "x 2½, z −1 studs · 3 plates

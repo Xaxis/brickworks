@@ -64,7 +64,7 @@ With no AI app connected and no other AI chosen, the panel asks for an Anthropic
 ![A part's right-click menu with the assistant on: Ask Claude about this…, with its key Ctrl+K, at the top, above the menu's other commands.](/docs/img/ai-ask.webp "Right-click a part: Ask Claude about this…")
 
 1. Select the parts to change.
-2. Right-click one and choose **Ask Claude about this…**, or press [[Ctrl+K]] (also in the **Tools** menu).
+2. Right-click one and choose **Ask Claude about this…**, or press [[Ctrl+Shift+K]] (also in the **Tools** menu).
 3. Say what you want: *make this wing longer*, *why does this fall off?*, *add a door here*.
 
 The AI may change only the selected parts and the space just round them, or a bigger box if it asks and you allow it. Everything else stays where it is, and a change that reaches outside is refused whole. In [View › Stress](/docs/the-view#stress), a red part's menu also has **Ask Claude to brace this…**.

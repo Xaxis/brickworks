@@ -17,6 +17,10 @@ class_name UpdateOffer
 extends Node
 
 var store: ModelStore
+## The window's documents (Main's): Reload writes every tab's model and waits
+## for each, not only the one shown (editrev5 F2). A probe's offer may give
+## none: then [member store]'s alone.
+var documents: DocumentManager
 ## Takes the page away and brings the newer build: a probe replaces it.
 ## To the app's own address, keeping only a shared model being looked at
 ## (?view=): what opened a model once (?model=, ?copy=) opened it again in
@@ -45,11 +49,11 @@ var _reload_off: bool = false
 var _reloading: bool = false
 ## Past the wait with the model not stored: the next press reloads.
 var _anyway: bool = false
-## Past the wait, the model's file it waited on, watched from then on: the
-## words and the button say whether it is stored now, both ways. Set once,
+## Past the wait, the models' files it waited on, watched from then on: the
+## words and the button say whether they are stored now, both ways. Set once,
 ## a store landing later still said "Not in this browser's storage yet"
 ## with Reload anyway (pfrev2 L1).
-var _watched: String = ""
+var _watched: PackedStringArray = PackedStringArray()
 var _since_look: float = 0.0
 ## Offered this visit; and Not now chosen, which asks no more this visit.
 var _offered: bool = false
@@ -121,16 +125,16 @@ func reload() -> void:
 	_reload_off = true
 	if store != null and not _anyway:
 		store.touch()
-	var path: String = store.write_now() if store != null else ""
-	if not _anyway and not path.is_empty() and not stored_now.call(path):
+	var paths: PackedStringArray = _write_all()
+	if not _anyway and not _stored(paths):
 		_words = "Keeping this tab's model first…"
 		_raise()
 		var waited: float = 0.0
-		while not stored_now.call(path) and waited < wait_s:
+		while not _stored(paths) and waited < wait_s:
 			await get_tree().create_timer(0.25).timeout
 			waited += 0.25
-		if not stored_now.call(path):
-			_watched = path
+		if not _stored(paths):
+			_watched = paths
 			_say_stored(false)
 			_reload_off = false
 			_reloading = false
@@ -152,7 +156,24 @@ func _process(delta: float) -> void:
 	if _since_look < 0.25:
 		return
 	_since_look = 0.0
-	_say_stored(bool(stored_now.call(_watched)))
+	_say_stored(_stored(_watched))
+
+
+## Every tab's model written now, the files that hold them ([member
+## documents]; else [member store]'s alone).
+func _write_all() -> PackedStringArray:
+	if documents != null:
+		return documents.write_all()
+	var path: String = store.write_now() if store != null else ""
+	return PackedStringArray([path]) if not path.is_empty() else PackedStringArray()
+
+
+## Whether each of [param paths] is in the browser's storage ([member stored_now]).
+func _stored(paths: PackedStringArray) -> bool:
+	for path: String in paths:
+		if not bool(stored_now.call(path)):
+			return false
+	return true
 
 
 func _say_stored(stored: bool) -> void:

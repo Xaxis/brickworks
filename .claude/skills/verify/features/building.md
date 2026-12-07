@@ -425,13 +425,23 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `retheme()` on `BwTheme.FOLLOWS`); the app bar is dark in both
   (`StudioLook.header_theme`). The ring's hint says a key only where it is another word
   than the item's (`BwRadialMenu.key_beside`). On a phone (PhoneShell) the dock along the
-  foot is 64 (Parts, Colour, Move, Turn, Select, Delete, More, `Commands.PHONE_BAR`), Share
+  foot is 64 (Parts, Colour, Move, Rotate, Select, Delete, More, `Commands.PHONE_BAR`; the
+  control names stay phone_turn and the rest), one of them pressed, the open sheet's, and the
+  tool in use inked in the accent and not while a sheet is open (`PhoneShell._in_use`), Share
   at the top bar's right, and no line, bar or toast over the model, upright or on its side
   (phoneparts 2026-12-07): what was just said ("Opened Car", "Saved", undid…) stands for 4 s
   in the top bar where the model's name is (`PhoneShell._lay_said`, "phone_said", the
   phone's state `said`), the name drawn clear under it and a tap on it renaming as ever; how a
   finger moves what is selected is said there the first two times (`PhoneShell._tell_selected`).
-  Its Parts sheet holds the parts browser (`PhoneShell._mount_browser`). The integrated studio
+  Its Parts sheet holds the parts browser (`PhoneShell._mount_browser`). Every phone and
+  tablet sheet (Parts, Colour, More, This part, Open recent: `PhoneShell.Sheet`) wears a
+  question's sheet look (phonelook 2026-12-07): its face is the touch theme's Sheet role
+  (FrameLeft/FrameRight beside the model), SheetHandle grip, DialogTitle with Done a
+  SecondaryButton on the title's line, rows ListRow, More's tiles CardButton, laid out by
+  the point in `Sheet.face` and drawn PhoneShell.p(1) to the point; the browser in it brings
+  no face (`DockInSheet`, `DockBodyInSheet`, `DockFootInSheet`), and its strip shows only
+  chips whole, the rest under More… (`PartsDock._fit_strip`, places by their twins there).
+  Pictured by bench/results/phonelook-2026-12-07/shots.mjs. The integrated studio
   is walked as a person builds by `ngint_walk probe` (`--walk=full|simple|phone`,
   `--only=dark|light`, `--pictures=DIR`): a new model, 20 parts from the browser (the first
   seat both settling and snapping in its frame), select and drag, turn and colour by the
@@ -1607,24 +1617,30 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   column wider than the window, or a status line cut mid-word; its pictures
   are before and after a put.
 - `model size and weight` (`src/assembly/model_size.gd`, APP_UX5 modelinfo):
-  the model's size beside its counts on the status bar, the car's "4.5 ×
+  under the studio's frame the inspector says it (`src/ui/studio/inspector_panel.gd`;
+  the status line keeps the bricks and the weight, docs/STUDIO_LAYOUT.md): the
+  model's size in its facts beside Parts, the car's "4.5 ×
   10.8 studs, 15 plates high · 3.60 × 8.64 × 4.96 cm" (the plates to the
   highest part's body, an upright part's top studs left off, as a wall's
   height is counted, so a tyre on its edge is 4½; the centimetres with
-  them, as a shelf needs), the baseplate left out; with parts selected, theirs, after "N
-  selected"; worked out again in the frame the model or the selection
-  changes, and only then. Properties with nothing selected says the same
-  size and "About 52 g", the status bar's grams; `in_view` says the size in
+  them, as a shelf needs), the baseplate left out; one part selected, its studs and plates on its
+  card's number line; several, their size together under the card
+  (`SelectionFacts`, under "N selected"); worked out by the
+  status line (`StatusBar._size`, hidden under the frame) in the frame the model
+  or the selection changes, and said by the inspector that frame
+  (`StatusBar.size_said`). The facts' Weight is the status line's grams;
+  `in_view` says the size in
   centimetres and the weight, and the selection's size. The weight is each
   part's from its shape (`Stability.grams`): the catalogue lists no part's
   weight. `tools/probe.sh modelinfo_probe` (windowed, 1400x900 by its
-  header, made 1280x720 too) judges every number within 0.1 mm of the box
-  round every vertex of the car's meshes, the bar the frame after Delete,
-  Ctrl+Z and Ctrl+Shift+Z, nothing on the bar cut with every column open
-  (nothing selected, a part selected, a brick in hand), Properties, in_view
+  header, made 1280x720 too, the inspector shown by View, Properties where the
+  columns take turns) judges every number within 0.1 mm of the box
+  round every vertex of the car's meshes, the inspector's size the frame after Delete,
+  Ctrl+Z and Ctrl+Shift+Z, nothing on the status line cut and the size in the
+  window (nothing selected, a part selected, a brick in hand), the facts' weight, in_view
   over MCP, the words in de, fr and es, and Orthanc's 9,429 parts measured in
-  under a frame. By hand: open the car, read the foot of the window; click a
-  part; Properties with nothing selected.
+  under a frame. By hand: open the car, read the inspector's Model facts; click a
+  part and read the Size under its card.
   - One weight, one style of number (APP_UX6 #4 weighsure). The weight after
     the counts ("61 bricks · stands up · 52 g") is the status bar's own
     label (`StatusBar._weight`), the model as it is in that frame
@@ -2102,7 +2118,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   only" or "Show the assistant", kept on this device (`assistant` in
   `user://shell.cfg`). Off, nothing of AI is anywhere in the window: no
   assistant column or rail (its key form, Sketch first and the connector's
-  switch are in it), no Ask Claude in Edit or on a part and Ctrl+K does
+  switch are in it), no Ask Claude in Edit or on a part and Ctrl+Shift+K (its
+  key; Ctrl+K is Search commands and parts, the assistant on or off) does
   nothing, no View, Panels, Assistant or Tools, Claude connector…, no brief or Design
   with Claude in Brick Art, no Claude in Account, the sign-in screen, My
   collection or About, and Build your first model without its last line about it. The connector is held

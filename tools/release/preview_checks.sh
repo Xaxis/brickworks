@@ -618,6 +618,12 @@ declare -A CMD=(
   # none with it shut, as every release's preview has it. A throwaway, deleted.
   [bugreport]="tools/web/bugreport_flow.mjs --url=$P --out=$S/${TAG}_bugreport"
   [tabs]="tools/web/tabs_flow.mjs --url=$P/app --out=$S/${TAG}_tabs"
+  # A window's own tabs (documents step 5, docedit7): three models opened at
+  # 1280, 1024 and 390, the first dragged past the last, a changed one closed
+  # by × and Cancel, the middle button and Don't save, Close tab and Save, each
+  # answer proven by its file's SHA-256, Reopen closed tab, and a reload that
+  # finds the same tabs, order, tab shown and cameras. The pool's account.
+  [doctabs]="tools/web/doctabs_flow.mjs --url=$P/app --out=$S/${TAG}_doctabs"
   # Two chats, two tabs: the relay's rules alone, then the app in two tabs.
   [tabpair_probe]="tools/web/tabpair_probe.mjs --url=$P"
   [tabpair]="tools/web/tabpair_flow.mjs --url=$P/app --out=$S/${TAG}_tabpair"

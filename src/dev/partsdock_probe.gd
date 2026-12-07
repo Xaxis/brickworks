@@ -419,12 +419,20 @@ func _place(dock: PartsDock, bin_dock: Control, world: BrickWorld) -> void:
 	# Today's bin, its tile for 3001: the dock over it put away, the column
 	# under it where it was all along, so the model's view is the same. Under
 	# the frame the two share the parts column (Main._parts_slot), the bin's
-	# folded out of sight: shown in the dock's place while it is used.
+	# folded out of sight: shown in the dock's place while it is used. Since
+	# the studio started over (studio2) the dock is the left panel's Parts
+	# page, the panel the slot's other child: the panel is put away for it.
 	var stack: Control = _main.get("_stack")
-	var framed: bool = stack != null and dock.get_parent() == stack.get_parent()
+	var frame: Node = _main.get("_frame")
+	var panel: Control = frame.get("left") if frame != null else null
+	var in_panel: bool = stack != null and panel != null and panel.is_ancestor_of(dock) \
+		and panel.get_parent() == stack.get_parent()
+	var framed: bool = stack != null and (dock.get_parent() == stack.get_parent() or in_panel)
 	var stack_was: bool = stack != null and stack.visible
 	if framed:
 		stack.visible = true
+		if in_panel:
+			panel.visible = false
 	else:
 		dock.get_parent().visible = false
 	dock.visible = false
@@ -440,6 +448,8 @@ func _place(dock: PartsDock, bin_dock: Control, world: BrickWorld) -> void:
 	# The dock, its tile for 3001, over the column again.
 	if framed:
 		stack.visible = stack_was
+		if in_panel:
+			panel.visible = true
 	else:
 		dock.get_parent().visible = true
 	dock.visible = true

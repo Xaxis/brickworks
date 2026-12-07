@@ -99,6 +99,21 @@ var _assistant: Button
 ## for it (_share_top): More, View, Assistant opens it where there is not.
 var _assistant_wanted: bool = false
 var _name: LineEdit
+## ⌄ beside the name, with document tabs on: the sheet of the open models.
+var _tabs_button: Button = null
+## How many models the window has open (Main._show_tabs).
+var _tabs_open: int = 1
+
+
+## The window's open models counted (Main._show_tabs): ⌄ shows while there is
+## more than one, and the bar is shared out again.
+func show_tabs(count: int) -> void:
+	if count == _tabs_open:
+		return
+	_tabs_open = count
+	if _tabs_button != null:
+		_tabs_button.visible = count > 1
+		_share_top.call_deferred()
 ## Simple | Full (AppHeader.controls_switch), before Menu.
 var _switch: PanelContainer
 ## Simple's controls are up (set_simple): only the header is this shell's.
@@ -431,6 +446,24 @@ func _build() -> void:
 	_dirty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dirty.visible = false
 	top_row.add_child(_dirty)
+	# Its tabs (documents step 5): no strip on a phone; ⌄ beside the name
+	# (phone.png) opens the sheet of the open models (Main.open_tab_sheet).
+	_tabs_button = null
+	if DocumentManager.tabs_on():
+		_tabs_button = Button.new()
+		_tabs_button.name = "phone_tabs"
+		StudioLook.dress(_tabs_button, &"IconButton")
+		_tabs_button.icon = StudioLook.theme().get_icon(&"chevron_down", &"BwIcons")
+		_tabs_button.tooltip_text = "Open models"
+		_tabs_button.accessibility_name = "Open models"
+		_tabs_button.custom_minimum_size = Vector2(p(Phone.TARGET), p(Phone.TARGET))
+		_tabs_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_tabs_button.pressed.connect(func() -> void: app.call("open_tab_sheet"))
+		# Only while there is another model to go to (show_tabs): with one, its
+		# room is the name's and the assistant's (fit_check at 360 found the
+		# assistant's button given way to it).
+		_tabs_button.visible = _tabs_open > 1
+		top_row.add_child(_tabs_button)
 	if wide:
 		var gap := Control.new()
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -851,11 +884,11 @@ func _held_whole(_parts_held: Array, _name: String) -> void:
 	_part_picked("")
 
 
-## The parts browser in the Parts sheet, drawn by the point: the browser is
-## laid out in the units its Theme is drawn in, as a desktop's, and a phone's
-## browser has more units than points (735 across 390), so it is drawn that
-## much larger in a holder ([BrowserHolder]), as the floating surfaces are
-## (BwTheme.surface_scale). Its own header (the title, the swatch, tiles or a
+## The parts browser in the Parts sheet, drawn by the point as everything a
+## sheet holds is (Sheet.face): the browser is laid out in the units its
+## Theme is drawn in, as a desktop's, and a phone's browser has more units
+## than points (735 across 390). It brings no face of its own there: the
+## sheet's is its face (PartsDock.in_sheet). Its own header (the title, the swatch, tiles or a
 ## list) is the sheet's head here, as the studio's left panel hides it
 ## (Main, under the frame); its colours a row at its foot where the room
 ## allows, and on a phone the Colour sheet, opened from that foot, with the
@@ -874,7 +907,6 @@ func _mount_browser() -> void:
 		holder = BrowserHolder.new()
 		holder.name = "PartsBrowser"
 		_parts.body.add_child(holder)
-	holder.k = _k
 	holder.browser = browser
 	if browser.get_parent() != holder:
 		if browser.get_parent() != null:
@@ -977,13 +1009,13 @@ func _warm_soon(_count: int = 0) -> void:
 	unseen.queue_free()
 
 
-## The parts browser drawn [member k] times larger than its units, filling
-## this holder: its size the holder's over k. A container lays a child out at
-## its own size and draws it scaled past its edge, so the holder is a plain
-## Control that sizes the browser itself.
+## The parts browser filling this holder, in the sheet's face (drawn by the
+## point there): a plain Control that sizes the browser itself, so the
+## browser's least width is never the sheet's (its tiles fit what they are
+## given), and that takes back the browser the warm-up drew scaled
+## ([method PhoneShell._warm_soon]) at its own scale.
 class BrowserHolder extends Control:
 	var browser: Control
-	var k: float = 1.0
 
 	func _init() -> void:
 		clip_contents = true
@@ -1000,18 +1032,18 @@ class BrowserHolder extends Control:
 		if browser != null and browser.minimum_size_changed.is_connected(update_minimum_size):
 			browser.minimum_size_changed.disconnect(update_minimum_size)
 
-	## Its height what the browser needs, drawn; its width the sheet's to give.
+	## Its height what the browser needs; its width the sheet's to give.
 	func _get_minimum_size() -> Vector2:
 		if browser == null or browser.get_parent() != self:
 			return Vector2.ZERO
-		return Vector2(0.0, browser.get_combined_minimum_size().y * k)
+		return Vector2(0.0, browser.get_combined_minimum_size().y)
 
 	func fit() -> void:
 		if browser == null or browser.get_parent() != self:
 			return
-		browser.scale = Vector2(k, k)
+		browser.scale = Vector2.ONE
 		browser.position = Vector2.ZERO
-		browser.size = size / maxf(k, 0.01)
+		browser.size = size
 
 
 ## A bar's backing, the desktop's own colour.
@@ -1031,12 +1063,13 @@ func _bar_panel() -> PanelContainer:
 	return panel
 
 
+## A bar's button: no face at rest, and pressed (the open sheet's button,
+## or a finger on it) the chosen look every chip and row has, the accent's
+## soft ground.
 func _faces(button: Button, corner: float) -> void:
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		var face := StyleBoxFlat.new()
-		face.bg_color = {"normal": Color(1, 1, 1, 0.0), "hover": Color(1, 1, 1, 0.0),
-			"pressed": LIT, "hover_pressed": LIT, "disabled": Color(1, 1, 1, 0.0),
-			"focus": Color(1, 1, 1, 0.0)}[state]
+		face.bg_color = _tone("accent_soft") if state.contains("pressed") else Color(1, 1, 1, 0.0)
 		face.set_corner_radius_all(int(corner))
 		face.content_margin_left = p(2)
 		face.content_margin_right = p(2)
@@ -1044,12 +1077,20 @@ func _faces(button: Button, corner: float) -> void:
 		face.content_margin_bottom = p(2)
 		button.add_theme_stylebox_override(state, face)
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_color_override("font_color", _tone("ink", 0.9))
-	button.add_theme_color_override("font_pressed_color", _tone("ink"))
-	button.add_theme_color_override("font_hover_color", _tone("ink", 0.9))
+	_ink(button, _tone("ink", 0.9))
+
+
+## [param button]'s words and picture in [param ink], greyed where it can
+## not be pressed.
+func _ink(button: Button, ink: Color) -> void:
+	# Every state's, hovered and pressed too: a finger's last tap leaves the
+	# pointer on the open sheet's button, and its word was the engine's white
+	# on the light theme's pressed ground.
+	for item: String in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color",
+			"font_focus_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color",
+			"icon_hover_pressed_color", "icon_focus_color"]:
+		button.add_theme_color_override(item, ink)
 	button.add_theme_color_override("font_disabled_color", _tone("ink", 0.35))
-	for item: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color"]:
-		button.add_theme_color_override(item, _tone("ink", 0.9))
 
 
 func _icon_button(icon: String, across: float) -> Button:
@@ -1427,7 +1468,6 @@ func _sheet(title: String, scrolls: bool) -> Sheet:
 	sheet.phone = self
 	sheet.title = title
 	sheet.scrolls = scrolls
-	sheet.themed = title == "Parts"
 	# On a phone on its side too: beside the model, not over all of it.
 	if wide or side:
 		sheet.edge = "left" if title == "Parts" else "right"
@@ -1484,16 +1524,21 @@ func _show_tools() -> void:
 	# Adding ends with Select, and with anything taken in hand.
 	if verbs.adding and holding:
 		verbs.adding = false
-	_lit("select", verbs.mode == "select" and not holding)
 	_show_adding(verbs.adding)
 	var chat: SideDock = app.get("_chat_dock")
 	_lit("assistant", chat != null and chat.is_open())
-	_lit("delete", verbs.mode == "delete")
+	# One control of the dock pressed: the open sheet's. The tool in use is
+	# said quietly, its picture and word in the accent's ink, and not while a
+	# sheet is open over the model (phonelook: Parts and Select each wore the
+	# same lit face at once).
+	var open: bool = _any_open()
 	_lit("parts", _parts.is_open())
 	_lit("colour", _colours.is_open())
 	_lit("more", _more.is_open())
+	_in_use("select", not open and verbs.mode == "select" and not holding)
+	_in_use("delete", not open and verbs.mode == "delete")
+	_in_use("move", not open and verbs.mode == "move")
 	(_tool_buttons["turn"] as Button).disabled = not (holding or selected)
-	_lit("move", verbs.mode == "move")
 	(_tool_buttons["undo"] as Button).disabled = not shell.can("undo")
 	(_tool_buttons["redo"] as Button).disabled = not shell.can("redo")
 
@@ -1518,6 +1563,17 @@ func _lit(what: String, on: bool) -> void:
 		button.toggle_mode = true
 	if button.button_pressed != on:
 		button.set_pressed_no_signal(on)
+
+
+## The tool [param what] in use, or not: its picture and word in the
+## accent's ink, never a pressed face. Inked only when it changes: an
+## override set every frame is the window drawn every frame (IdleDraw).
+func _in_use(what: String, on: bool) -> void:
+	var button: Button = _tool_buttons.get(what)
+	if button == null or bool(button.get_meta(&"in_use", false)) == on:
+		return
+	button.set_meta(&"in_use", on)
+	_ink(button, _tone("accent_edge") if on else _tone("ink", 0.9))
 
 
 ## What was just said (ModelBar.said): a toast over the model's foot
@@ -2044,7 +2100,13 @@ func _fill_context(words: String) -> void:
 		var row: Button = _context.rows().back() as Button
 		if item == "paint" and row != null:
 			var colour: PartLibrary.BrickColor = library.color(builder.held_color)
-			row.icon = shell._swatch(colour.shown, p(20))
+			# At the row's end, as it is: a row's icon is tinted with its words.
+			var swatch := TextureRect.new()
+			swatch.name = "paint_colour"
+			swatch.texture = shell._swatch(colour.shown, 20)
+			swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_pin(swatch, 1.0, 0.5, 1.0, 0.5, Rect2(-34, -10, -14, 10))
+			row.add_child(swatch)
 			row.accessibility_description = "With %s" % colour.name
 
 
@@ -2101,12 +2163,12 @@ var _more_open: Dictionary = {}
 ## Help as before. Each is in its menu too, and the window's own rule for
 ## a command shown or not (Shell._shown) holds here as there.
 func _head_more() -> void:
-	if _more == null or _more.handle == null or shell == null:
+	if _more == null or _more.title_row == null or shell == null:
 		return
 	for what: String in ["settings", "account"]:
 		var command: Shell.Command = shell.command(what)
 		var shown: bool = command != null and not shell._shown([what]).is_empty()
-		var button: Button = _more.handle.get_node_or_null(NodePath("head_" + what)) as Button
+		var button: Button = _more.title_row.get_node_or_null(NodePath("head_" + what)) as Button
 		if button == null:
 			if not shown:
 				continue
@@ -2119,15 +2181,10 @@ func _head_more() -> void:
 		if not bool(button.get_meta("gives_way", false)) and button.visible != shown:
 			button.visible = shown
 		if shown:
-			# Its menu's words, without the "…" a menu row has, with Done's
-			# air round them: at 390 x 844 in German "Einstellungen" touched
-			# its button's edges.
+			# Its menu's words, without the "…" a menu row has, with the
+			# role's air round them, as Done has.
 			button.text = String(tr(command.words)).trim_suffix("…").strip_edges()
 			button.accessibility_name = button.text
-			var font: Font = button.get_theme_font("font")
-			var wide: float = font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-				button.get_theme_font_size("font_size")).x
-			button.custom_minimum_size.x = maxf(_more.done.custom_minimum_size.x, ceilf(wide + p(20)))
 	_more.fit_head()
 
 
@@ -2195,12 +2252,13 @@ func _fill_colours() -> void:
 			continue
 		colors.sort_custom(PartsBin._in_palette_order)
 		_colours.add_heading(str(group[0]))
+		# By the point, as the sheet's face lays out what it holds.
 		var flow := HFlowContainer.new()
-		flow.add_theme_constant_override("h_separation", ceili(p(6)))
-		flow.add_theme_constant_override("v_separation", ceili(p(6)))
+		flow.add_theme_constant_override("h_separation", 6)
+		flow.add_theme_constant_override("v_separation", 6)
 		for color: PartLibrary.BrickColor in colors:
 			var swatch := PartsBin.Swatch.new(color)
-			swatch.custom_minimum_size = Vector2(p(Phone.TARGET + 2.0), p(Phone.TARGET + 2.0))
+			swatch.custom_minimum_size = Vector2(Phone.TARGET + 2.0, Phone.TARGET + 2.0)
 			swatch.set_pressed_no_signal(color.code == chosen)
 			swatch.name = "swatch_%d" % color.code
 			# A finger dragged over them scrolls the sheet, as over More's
@@ -2216,8 +2274,7 @@ func _fill_colours() -> void:
 		_colours.add_control(flow)
 	var everything := Button.new()
 	everything.text = "Only the current colours" if _all_colours else "Every colour"
-	everything.custom_minimum_size = Vector2(0, p(Phone.TARGET + 4.0))
-	everything.add_theme_font_size_override("font_size", ceili(p(15)))
+	everything.theme_type_variation = &"SecondaryButton"
 	everything.focus_mode = Control.FOCUS_NONE
 	everything.mouse_filter = Control.MOUSE_FILTER_PASS
 	everything.pressed.connect(func() -> void:
@@ -2266,17 +2323,17 @@ func _part_colours(library: PartLibrary, chosen: int) -> void:
 	_colours.add_heading(tr("%s comes in") % PartsBin.said_name(info))
 	var flow := HFlowContainer.new()
 	flow.name = "PartColours"
-	flow.add_theme_constant_override("h_separation", ceili(p(6)))
-	flow.add_theme_constant_override("v_separation", ceili(p(8)))
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 8)
 	for code: int in codes:
 		var color: PartLibrary.BrickColor = library.colors[code]
 		var cell := VBoxContainer.new()
 		cell.name = "part_colour_%d" % code
 		cell.set_meta(&"part_code", code)
-		cell.add_theme_constant_override("separation", ceili(p(2)))
+		cell.add_theme_constant_override("separation", 2)
 		cell.mouse_filter = Control.MOUSE_FILTER_PASS
 		var swatch := PartsBin.Swatch.new(color)
-		swatch.custom_minimum_size = Vector2(p(Phone.TARGET + 6.0), p(Phone.TARGET))
+		swatch.custom_minimum_size = Vector2(Phone.TARGET + 6.0, Phone.TARGET)
 		swatch.set_pressed_no_signal(code == chosen)
 		swatch.mouse_filter = Control.MOUSE_FILTER_PASS
 		swatch.tooltip_text = PartsBin.swatch_tip(library, color, info, 1, int(sets[code]))
@@ -2294,12 +2351,12 @@ func _part_colours(library: PartLibrary, chosen: int) -> void:
 		rare.text = "rare"
 		rare.visible = many > 0 and many <= PartLibrary.RARE_IN
 		for said: Label in [counted, rare]:
+			said.theme_type_variation = &"StatusText"
 			said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			said.add_theme_font_size_override("font_size", ceili(p(Phone.LEAST_TEXT)))
-			said.add_theme_color_override("font_color", _tone("ink", 0.72))
 			said.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			cell.add_child(said)
-		rare.add_theme_color_override("font_color", BwTokens.colour("accent", BwTheme.dark))
+		# The accent's ink, readable on light as on dark.
+		rare.add_theme_color_override("font_color", BwTokens.colour("accent_edge", BwTheme.dark))
 		flow.add_child(cell)
 	_colours.add_control(flow)
 
@@ -2318,6 +2375,8 @@ func controls_by_name() -> Dictionary:
 	if _show_all != null and _show_all.is_visible_in_tree():
 		out["phone_show_all"] = _show_all
 	out["phone_name"] = _name
+	if _tabs_button != null and _tabs_button.is_visible_in_tree():
+		out["phone_tabs"] = _tabs_button
 	# What was just said, in the name's place for a while (_lay_said).
 	if _said_line != null and _said_line.visible:
 		out["phone_said"] = _said_line
@@ -2339,7 +2398,7 @@ func controls_by_name() -> Dictionary:
 		out[key] = sheet.handle
 		out[key + "_done"] = sheet.done
 		# More's Settings and Account beside Done (_head_more).
-		for extra: Node in sheet.handle.get_children():
+		for extra: Node in sheet.title_row.get_children():
 			if extra.has_meta("head") and (extra as Control).is_visible_in_tree():
 				out[key + "_" + str(extra.get_meta("head"))] = extra
 		out[key.replace("phone_sheet_", "phone_panel_")] = sheet
@@ -2438,7 +2497,7 @@ class RowPicture extends Control:
 			draw_circle(middle, 8.0 * unit, colour)
 		elif kind == "assistant":
 			# The spark its rail has (SideDock), in the middle of the button.
-			var ink := Color(1, 1, 1, 0.9)
+			var ink: Color = PhoneShell._tone("ink", 0.9)
 			var centre: Vector2 = size * 0.5
 			for one: Array in [[centre + Vector2(-phone.p(1.5), phone.p(1.5)), phone.p(10.0)],
 					[centre + Vector2(phone.p(7.0), -phone.p(7.0)), phone.p(4.3)]]:
@@ -2449,16 +2508,34 @@ class RowPicture extends Control:
 					c + Vector2(r, 0), c + Vector2(w, w), c + Vector2(0, r), c + Vector2(-w, w),
 					c + Vector2(-r, 0), c + Vector2(-w, -w)]), ink)
 		else:
+			# In the bar's ink, light or dark: white, they were not seen on a
+			# light bar.
 			for n: int in 3:
 				draw_circle(middle + Vector2(7.0 * unit * (n - 1), 0), 2.2 * unit,
-					Color(1, 1, 1, 0.9))
+					PhoneShell._tone("ink", 0.9))
 
 
 ## A sheet that comes up from the foot of the screen: half of it, all of
 ## it, or as tall as what it holds. Its handle is dragged up and down, and
 ## let go it settles at the nearest, or goes if it was pulled most of the
 ## way down. On a tablet, a panel down one side between the bars instead.
-class Sheet extends PanelContainer:
+##
+## It wears the app's one sheet look, a question's (BwSheet), from the touch
+## theme's roles alone: the Sheet face (its round top corners, its edge and
+## its shadow), the SheetHandle grip, the DialogTitle on the TitleRow with
+## Done a SecondaryButton at its end, and the roles of what it lists
+## (ListRow, CardButton, SectionHeader). A tablet's panel down a side wears
+## the studio's side panel (FrameLeft, FrameRight). Light or dark as the app
+## is (PhoneShell.retheme makes the sheets again). It drew a face of its own
+## before (phonelook, 12-07): corners of 14 where a question's are 20, a
+## fixed dark in light, a grip drawn by hand and Done the engine's square
+## grey box over its round corner, beside the questions' sheets.
+##
+## What it holds is laid out by the point in [member face] and drawn that
+## many window units to the point (PhoneShell.p), as a question on a phone's
+## browser is drawn (BwTheme.surface_scale): the theme's sizes are points.
+## The sheet itself is placed in the window's units, as before.
+class Sheet extends Control:
 	var phone: PhoneShell
 	var title: String = ""
 	var scrolls: bool = true
@@ -2468,8 +2545,13 @@ class Sheet extends PanelContainer:
 	var edge: String = "foot"
 	## The panel this one put away for its room, back when this goes.
 	var set_aside: Sheet
+	## What it wears and holds, by the point.
+	var face: PanelContainer
 	var body: VBoxContainer
+	## The grip and the title's line, dragged to size the sheet.
 	var handle: Control
+	## The title's line: the title, a button of More's (head_button), Done.
+	var title_row: HBoxContainer
 	var done: Button
 	var _list: VBoxContainer
 	var _title: Label
@@ -2480,77 +2562,78 @@ class Sheet extends PanelContainer:
 	## far enough to drag the sheet (_button_input).
 	var _button_press: InputEventMouseButton
 	var _button_drags: bool = false
-	## Drawn in the theme of the moment, light or dark, by its roles' colours
-	## and the frame's Theme (StudioLook): the Parts sheet, whose parts
-	## browser is light in light, and was set in a dark sheet's head and edges
-	## (phoneparts). The rest are drawn for the dark their rows were made for.
-	var themed: bool = false
 
 	func _ready() -> void:
 		visible = false
 		mouse_filter = Control.MOUSE_FILTER_STOP
-		var face := StyleBoxFlat.new()
-		# Opaque: raised over the keyboard on an SE, its head over the
-		# Simple chips, "Show the assistant" read through behind Done at
-		# 0.985 (devicewalk2). No sheet's body lets what is under it read.
-		face.bg_color = PhoneShell._tone("panel") if themed else Color(0.12, 0.13, 0.155, 1.0)
-		face.border_color = PhoneShell._tone("line") if themed else Color(1, 1, 1, 0.12)
-		if themed:
-			theme = StudioLook.theme()
-		if edge == "foot":
-			face.border_width_top = 1
-			face.corner_radius_top_left = ceili(phone.p(14))
-			face.corner_radius_top_right = ceili(phone.p(14))
-		else:
-			# Its edge to the model, as a desktop column has.
-			face.border_width_right = 1 if edge == "left" else 0
-			face.border_width_left = 1 if edge == "right" else 0
-		face.content_margin_left = phone.p(10)
-		face.content_margin_right = phone.p(10)
-		face.content_margin_bottom = phone.p(8)
-		add_theme_stylebox_override("panel", face)
+		# The touch theme a question's sheet takes (BwSheet._theme), light or
+		# dark as the app is now. Opaque: raised over the keyboard on an SE,
+		# "Show the assistant" read through behind Done at 0.985 (devicewalk2).
+		face = PanelContainer.new()
+		face.name = "Face"
+		face.theme = BwTheme.theme(BwTheme.dark, true)
+		face.theme_type_variation = &"Sheet" if edge == "foot" \
+			else (&"FrameLeft" if edge == "left" else &"FrameRight")
+		face.minimum_size_changed.connect(update_minimum_size)
+		add_child(face)
+		resized.connect(_fit_face)
 		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation", ceili(phone.p(4)))
-		add_child(column)
-		# The handle: the grip and the title, dragged to size the sheet.
-		var head := HBoxContainer.new()
-		head.custom_minimum_size = Vector2(0, phone.p(Phone.TARGET + 4.0))
+		column.theme_type_variation = &"DialogColumn"
+		# A side panel's room either side as the studio's panels' heads have it
+		# (PanelHeadPad), none over and under: a phone on its side has 329
+		# points of height for it; a sheet's room is its face's own.
+		if edge == "foot":
+			face.add_child(column)
+		else:
+			var pad := MarginContainer.new()
+			pad.theme_type_variation = &"PanelHeadPad"
+			face.add_child(pad)
+			pad.add_child(column)
+		# The handle: the grip and the title's line, dragged to size the sheet.
+		var head := VBoxContainer.new()
+		head.name = "Head"
+		# The grip's room over the title as a question's sheet has it.
+		head.theme_type_variation = &"DialogColumn"
 		head.mouse_filter = Control.MOUSE_FILTER_STOP
 		head.gui_input.connect(_head_input)
 		column.add_child(head)
 		handle = head
+		title_row = HBoxContainer.new()
+		title_row.theme_type_variation = &"TitleRow"
 		# A swipe begun anywhere on the head moves the sheet, as a phone's
-		# sheet moves: on its field (FlingScroll holds a finger's press on
-		# it until it is a tap) and on its buttons (_button_input), not only
-		# on the strip they leave free. The Parts sheet's search filled the
-		# head's middle (binsearch), and a swipe there focused the search and
-		# left the sheet half way (rel-m379's phone check, sheetswipe).
+		# sheet moves: on its buttons too (_button_input), not only on the
+		# strip they leave free (rel-m379's phone check, sheetswipe).
 		if edge == "foot":
 			head.set_meta(FlingScroll.DRAGS, _head_input)
-			head.child_entered_tree.connect(_hand_drags)
-		# The grip: a short rounded line at its top middle. A tablet's
-		# panel is not dragged.
-		if edge == "foot":
-			head.draw.connect(func() -> void:
-				var wide: float = phone.p(36)
-				head.draw_rect(Rect2(Vector2((head.size.x - wide) * 0.5, phone.p(3)),
-					Vector2(wide, phone.p(5))), PhoneShell._tone("ink", 0.35) if themed else Color(1, 1, 1, 0.35)))
+			title_row.child_entered_tree.connect(_hand_drags)
+			# The grip at its top middle, as a question's sheet has it. A
+			# tablet's panel is not dragged.
+			var grip := CenterContainer.new()
+			grip.custom_minimum_size.y = 12.0
+			grip.mouse_default_cursor_shape = Control.CURSOR_VSIZE
+			head.add_child(grip)
+			var line := Panel.new()
+			line.custom_minimum_size = Vector2(36, 4)
+			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			line.theme_type_variation = &"SheetHandle"
+			grip.add_child(line)
+		head.add_child(title_row)
 		_title = Label.new()
 		_title.text = title
-		_title.add_theme_font_size_override("font_size", ceili(phone.p(17)))
+		_title.theme_type_variation = &"DialogTitle"
 		_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_title.clip_text = true
 		_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 		_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		head.add_child(_title)
+		title_row.add_child(_title)
 		done = Button.new()
 		done.text = "Done"
+		done.theme_type_variation = &"SecondaryButton"
 		done.focus_mode = Control.FOCUS_NONE
-		done.custom_minimum_size = Vector2(phone.p(72), phone.p(Phone.TARGET))
-		done.add_theme_font_size_override("font_size", ceili(phone.p(16)))
+		done.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		done.pressed.connect(close)
-		head.add_child(done)
+		title_row.add_child(done)
 		body = VBoxContainer.new()
 		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		column.add_child(body)
@@ -2559,10 +2642,13 @@ class Sheet extends PanelContainer:
 			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 			scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			body.add_child(scroll)
+			# Its rows edge to edge, as a list's rows touch (ListRow's ring is
+			# inside them).
 			_list = VBoxContainer.new()
+			_list.theme_type_variation = &"FrameColumn"
 			_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			_list.add_theme_constant_override("separation", ceili(phone.p(2)))
 			scroll.add_child(_list)
+		_fit_face()
 		get_viewport().size_changed.connect(_place, CONNECT_DEFERRED)
 		# A panel is as tall as the room between the bars, which what it
 		# holds is laid out to only once it is shown: hidden, the bin's
@@ -2578,61 +2664,53 @@ class Sheet extends PanelContainer:
 		# Drawn or not by the new words (fit_head), not the last ones'.
 		fit_head()
 
-	## A button in the head before Done, dressed as Done is, named
+	## A button on the title's line before Done, dressed as Done is, named
 	## "head_" + [param what]: More's Settings and Account
 	## (PhoneShell._head_more).
 	func head_button(what: String, action: Callable) -> Button:
 		var button := Button.new()
 		button.name = "head_" + what
 		button.set_meta("head", what)
+		button.theme_type_variation = &"SecondaryButton"
 		button.focus_mode = Control.FOCUS_NONE
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		button.custom_minimum_size = Vector2(0, phone.p(Phone.TARGET))
-		button.add_theme_font_size_override("font_size", ceili(phone.p(16)))
 		button.pressed.connect(action)
-		handle.add_child(button)
-		handle.move_child(button, done.get_index())
-		_grip_over_row()
+		title_row.add_child(button)
+		title_row.move_child(button, done.get_index())
 		return button
 
-	## The head given to a field in the title's place, as wide as the head
-	## leaves it: the Parts sheet's search (PartsBin.set_head), its words
-	## the sheet's name. Called before the field is put in the head, which
-	## stands as Done stands.
-	func head_for_field() -> void:
-		_title.visible = false
-		_grip_over_row()
+	## The face, by the point, drawn over the whole sheet.
+	func _fit_face() -> void:
+		var k: float = phone.p(1.0)
+		face.scale = Vector2(k, k)
+		face.position = Vector2.ZERO
+		face.size = size / k
 
-	## A sheet from the foot has its grip at the head's top middle, where
-	## only the title stood: with buttons across the middle (German's
-	## "Einstellungen" at 390), the grip lay on a button's edge, and with the
-	## Parts sheet's search across its head nothing was left to drag. The
-	## head grows by the grip's room and its row sits under it.
-	func _grip_over_row() -> void:
-		if edge != "foot":
-			return
-		handle.custom_minimum_size.y = phone.p(Phone.TARGET + 4.0 + 6.0)
-		for child: Node in handle.get_children():
-			(child as Control).size_flags_vertical = Control.SIZE_SHRINK_END
-		_title.custom_minimum_size.y = phone.p(Phone.TARGET)
+	## As tall and wide as its face is, drawn.
+	func _get_minimum_size() -> Vector2:
+		return face.get_combined_minimum_size() * phone.p(1.0) if face != null else Vector2.ZERO
 
-	## The head inside the sheet's width: a button that gives way
-	## ("gives_way") is put away while the head with it is wider than the
+	## The title's line inside the sheet's width: a button that gives way
+	## ("gives_way") is put away while the line with it is wider than the
 	## sheet, the title cut first. A head wider than its sheet made the
-	## sheet as wide, its foot's edge off the screen.
+	## sheet as wide, its foot's edge off the screen. [param across] in the
+	## window's units; measured by the point, as the face is laid out.
 	func fit_head(across: float = -1.0) -> void:
-		if handle == null:
+		if title_row == null:
 			return
-		if across < 0.0:
-			across = float(get_meta(LaidOut.ACROSS, size.x))
-		var inside: float = across - get_theme_stylebox("panel").get_minimum_size().x
-		var gap: float = float(handle.get_theme_constant("separation"))
+		var inside: float = (float(face.get_meta(LaidOut.ACROSS, face.size.x)) if across < 0.0
+			else across / phone.p(1.0)) - face.get_theme_stylebox("panel").get_minimum_size().x
+		var pad := face.get_child(0) as MarginContainer
+		if pad != null:
+			inside -= float(pad.get_theme_constant("margin_left") + pad.get_theme_constant("margin_right"))
+		var gap: float = float(title_row.get_theme_constant("separation"))
 		# Measured, not tried: a button shown and hidden again to see is a
 		# change of the head's least size, which places the sheet again,
 		# which tries again, a frame drawn every frame (IdleDraw).
 		var used: float = -gap
 		var giving: Array[Control] = []
-		for child: Node in handle.get_children():
+		for child: Node in title_row.get_children():
 			var control: Control = child as Control
 			if control == null:
 				continue
@@ -2666,11 +2744,6 @@ class Sheet extends PanelContainer:
 			_title.get_theme_font_size("font_size")).x
 		var room: float = inside - used + _title.get_combined_minimum_size().x
 		_title.self_modulate.a = 1.0 if needs <= room + 0.5 else 0.0
-
-	## What the head says, where that is not its name.
-	func set_shown_title(words: String) -> void:
-		_title.text = words
-		fit_head()
 
 	func is_open() -> bool:
 		return state != "closed"
@@ -2727,10 +2800,11 @@ class Sheet extends PanelContainer:
 			"full":
 				return full
 			"fit":
-				var wants: float = phone.p(Phone.TARGET + 24.0)
+				# Its face with every row it lists, drawn.
+				var wants: float = face.get_combined_minimum_size().y
 				if _list != null:
 					wants += _list.get_combined_minimum_size().y
-				return clampf(wants, room.y * 0.3, full)
+				return clampf(wants * phone.p(1.0), room.y * 0.3, full)
 		return room.y * 0.5
 
 	func _place() -> void:
@@ -2756,17 +2830,17 @@ class Sheet extends PanelContainer:
 			if phone.side:
 				across = minf(phone.p(PhoneShell.SIDE_PHONE),
 					room.x - rail - phone.p(PhoneShell.MODEL_LEAST))
-			# The width what it holds is fitted to (LaidOut.ACROSS): the
-			# parts bin's tiles and chips, read from the window, held it 452
-			# of a 768 tablet's width (greenreds2).
-			set_meta(LaidOut.ACROSS, across)
+			# The width what it holds is fitted to (LaidOut.ACROSS), by the
+			# point as it is laid out: the parts bin's tiles and chips, read
+			# from the window, held it 452 of a 768 tablet's width (greenreds2).
+			face.set_meta(LaidOut.ACROSS, across / phone.p(1.0))
 			fit_head(across)
 			custom_minimum_size = Vector2(across, tall)
 			size = Vector2(get_combined_minimum_size().x, tall)
 			position = Vector2(0.0 if edge == "left" else room.x - rail - size.x, top)
 			return
 		var wide: float = minf(room.x, phone.p(560))
-		set_meta(LaidOut.ACROSS, wide)
+		face.set_meta(LaidOut.ACROSS, wide / phone.p(1.0))
 		fit_head(wide)
 		# Its foot on the screen's: taller than asked where what it holds
 		# needs more, up to the whole screen.
@@ -2877,53 +2951,40 @@ class Sheet extends PanelContainer:
 	func add_control(control: Control) -> void:
 		_list.add_child(control)
 
+	## Words over the rows after them: a section's header (SectionHeader),
+	## with a row's air above it.
 	func add_heading(words: String) -> void:
 		var label := Label.new()
 		label.text = words
-		label.add_theme_font_size_override("font_size", ceili(phone.p(13)))
-		label.add_theme_color_override("font_color", Color(0.62, 0.74, 1.0, 0.95))
-		label.custom_minimum_size = Vector2(0, phone.p(30))
+		label.theme_type_variation = &"SectionHeader"
+		label.custom_minimum_size = Vector2(0, 28)
 		label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_list.add_child(label)
 
-	## A menu's name, a row of its own: tapped, its commands open under it,
-	## and fold again. Its words in the headings' colour, and a chevron at
-	## its end that points down while it is open.
+	## A menu's name, a row of its own (ListRow): tapped, its commands open
+	## under it, and fold again. A chevron at its end that points down while
+	## it is open, the theme's own.
 	func add_section(words: String, open: bool, toggled: Callable) -> void:
 		var row := Button.new()
 		row.text = words
+		row.theme_type_variation = &"ListRow"
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.icon = face.get_theme_icon(&"chevron_down" if open else &"chevron_right", &"BwIcons")
+		row.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.focus_mode = Control.FOCUS_NONE
-		row.custom_minimum_size = Vector2(0, phone.p(Phone.TARGET + 4.0))
-		row.add_theme_font_size_override("font_size", ceili(phone.p(16)))
 		row.set_meta("section", words)
 		row.name = "section_" + words.to_lower()
 		row.accessibility_description = "open" if open else "folded"
 		# A finger dragged over it scrolls the list, as over the rows.
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
-		for state_name: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-			var face := StyleBoxFlat.new()
-			face.bg_color = Color(1, 1, 1, 0.14) if state_name == "pressed" else Color(1, 1, 1, 0.045)
-			face.set_corner_radius_all(ceili(phone.p(8)))
-			face.content_margin_left = phone.p(14)
-			face.content_margin_right = phone.p(14)
-			row.add_theme_stylebox_override(state_name, face)
-		for colour: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-			row.add_theme_color_override(colour, Color(0.62, 0.74, 1.0, 0.95))
-		var chevron := PhoneShell.Chevron.new()
-		chevron.open = open
-		chevron.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		PhoneShell._pin(chevron, 1.0, 0.0, 1.0, 1.0, Rect2(-phone.p(14 + 16), 0, -phone.p(14), 0))
-		row.add_child(chevron)
 		row.pressed.connect(toggled)
 		_list.add_child(row)
 
 	func add_note(words: String) -> void:
 		var label := Label.new()
 		label.text = words
-		label.add_theme_font_size_override("font_size", ceili(phone.p(13)))
-		label.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
+		label.theme_type_variation = &"DialogBody"
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_list.add_child(label)
@@ -2946,8 +3007,8 @@ class Sheet extends PanelContainer:
 		grid.columns = 2 if _halves() \
 			else clampi(floori(minf(_room().x, phone.p(560)) / phone.p(130)), 2, 4)
 		grid.set_meta("tiles", true)
-		grid.add_theme_constant_override("h_separation", ceili(phone.p(6)))
-		grid.add_theme_constant_override("v_separation", ceili(phone.p(6)))
+		grid.add_theme_constant_override("h_separation", BwTokens.space("s2"))
+		grid.add_theme_constant_override("v_separation", BwTokens.space("s2"))
 		grid.mouse_filter = Control.MOUSE_FILTER_PASS
 		# A reason most greyed tiles share is said once, over them: on an
 		# empty model nine tiles each said "Put a part on the baseplate
@@ -2967,8 +3028,7 @@ class Sheet extends PanelContainer:
 			var said := Label.new()
 			said.name = "tiles_why"
 			said.text = shared
-			said.add_theme_font_size_override("font_size", ceili(phone.p(14)))
-			said.add_theme_color_override("font_color", Color(1, 1, 1, 0.62))
+			said.theme_type_variation = &"DialogBody"
 			said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			said.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2979,6 +3039,9 @@ class Sheet extends PanelContainer:
 			var tile: Button = _row_to(words, item, phone._show_recent) if item == PhoneShell.RECENT \
 				else _row(words, item)
 			tile.name = "quick_" + item
+			# A card pressed whole, as a tile is (CardButton), where a row of
+			# a list is words alone.
+			tile.theme_type_variation = &"CardButton"
 			# Its words without the menu's "…", in the window's language: a
 			# tile is a button, and four to a line the "…" wrapped onto a
 			# line of its own ("Instructions" over "…"). Its reason under
@@ -3017,7 +3080,8 @@ class Sheet extends PanelContainer:
 		# The grid's own width once laid out (its wrapping tiles ask for
 		# little, so it is the sheet's); before, the sheet's inside its own
 		# margins and its scroller's.
-		var across: float = grid.size.x if grid.size.x > 0.0 else minf(_room().x, phone.p(560)) - phone.p(40)
+		var across: float = grid.size.x if grid.size.x > 0.0 \
+			else (minf(_room().x, phone.p(560)) - phone.p(40)) / phone.p(1.0)
 		var gap: float = float(grid.get_theme_constant("h_separation"))
 		var margins: float = first.get_theme_stylebox("normal").get_minimum_size().x
 		var columns: int = int(grid.get_meta("most_columns", grid.columns))
@@ -3026,9 +3090,12 @@ class Sheet extends PanelContainer:
 		if grid.columns != columns:
 			grid.columns = columns
 
+	## A row of a list (ListRow), a finger's height in the touch theme, lit
+	## (the role's chosen look) where its command is on.
 	func _row(words: String, command: String) -> Button:
 		var row := Button.new()
 		row.text = words
+		row.theme_type_variation = &"ListRow"
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.focus_mode = Control.FOCUS_NONE
 		# A second line where the sheet is narrower than its words: cut at a
@@ -3036,23 +3103,13 @@ class Sheet extends PanelContainer:
 		# reads, and a phone on its side, its sheet beside the model, cut
 		# five of File's rows so (sizes_probe).
 		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.custom_minimum_size = Vector2(0, phone.p(Phone.TARGET + 4.0))
-		row.add_theme_font_size_override("font_size", ceili(phone.p(16)))
 		row.set_meta("command", command)
 		row.name = "row_" + command
 		# A finger dragged over the rows scrolls the list (TouchSizing).
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
-		var on: int = phone.shell.ticked(command)
-		for state_name: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-			var face := StyleBoxFlat.new()
-			face.bg_color = Color(1, 1, 1, 0.045) if on != 1 else Color(0.36, 0.6, 1.0, 0.28)
-			if state_name == "pressed":
-				face.bg_color = Color(1, 1, 1, 0.14)
-			face.set_corner_radius_all(ceili(phone.p(8)))
-			face.content_margin_left = phone.p(14)
-			face.content_margin_right = phone.p(14)
-			row.add_theme_stylebox_override(state_name, face)
-		row.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.32))
+		if phone.shell.ticked(command) == 1:
+			row.toggle_mode = true
+			row.set_pressed_no_signal(true)
 		row.disabled = not phone.shell.can(command)
 		# A greyed row says why under its name, as Find a command says it
 		# beside one: on a phone signed out, Share sat greyed with no word
@@ -3074,22 +3131,13 @@ class Sheet extends PanelContainer:
 	func _row_to(words: String, name: String, action: Callable) -> Button:
 		var row := Button.new()
 		row.text = words
+		row.theme_type_variation = &"ListRow"
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.focus_mode = Control.FOCUS_NONE
 		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.custom_minimum_size = Vector2(0, phone.p(Phone.TARGET + 4.0))
-		row.add_theme_font_size_override("font_size", ceili(phone.p(16)))
 		row.set_meta("command", name)
 		row.name = "row_" + name
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
-		for state_name: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-			var face := StyleBoxFlat.new()
-			face.bg_color = Color(1, 1, 1, 0.14) if state_name == "pressed" else Color(1, 1, 1, 0.045)
-			face.set_corner_radius_all(ceili(phone.p(8)))
-			face.content_margin_left = phone.p(14)
-			face.content_margin_right = phone.p(14)
-			row.add_theme_stylebox_override(state_name, face)
-		row.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.32))
 		row.pressed.connect(func() -> void:
 			close()
 			action.call())
@@ -3137,19 +3185,4 @@ class Sheet extends PanelContainer:
 				if child is Button and child.has_meta("section"):
 					out.append(child)
 		return out
-
-
-## The mark at the end of a menu's name in More: pointing on while it is
-## folded, down while it is open.
-class Chevron extends Control:
-	var open: bool = false
-
-	func _draw() -> void:
-		var middle: Vector2 = size * 0.5
-		var arm: float = minf(size.x, size.y) * 0.22
-		var points := PackedVector2Array([middle + Vector2(-arm, -arm * 0.5), middle + Vector2(0, arm * 0.5),
-			middle + Vector2(arm, -arm * 0.5)]) if open \
-			else PackedVector2Array([middle + Vector2(-arm * 0.5, -arm), middle + Vector2(arm * 0.5, 0),
-				middle + Vector2(-arm * 0.5, arm)])
-		draw_polyline(points, Color(0.62, 0.74, 1.0, 0.95), maxf(1.5, arm * 0.3), true)
 

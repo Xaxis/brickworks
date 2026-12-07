@@ -212,18 +212,23 @@ func _measure(title: String, popup: PopupMenu) -> void:
 		right, str(tops.slice(0, 12))])
 	_check("%s is at least 300 wide (%d)" % [title, popup.size.x], popup.size.x >= 300)
 	_check("%s's rows are 30 pixels apart at 1440 x 900, as menu.png's (%.0f)" % [title, row], absf(row - 30.0) <= 1.0)
-	# As tall as its words, its last row and its edges, no taller than 63% of
-	# the window (keys3, palette_probe at 1280 x 720: the app's units scale
-	# with the window's height, so the share is the same at 900). The words
-	# of the bar over the menu's shadow, the first few pixels, are not its.
+	# As tall as its words, its last row and its edges: at most 16 rows (the
+	# rarer families are submenus, menus2) and whole in a laptop's 720. It was
+	# 63% of the window, when the app's units scaled with the window's height
+	# (keys3, palette_probe at 1280 x 720); since the frame a unit is a point
+	# at every size (shortscreen), so the menu stands as tall at 720 as here,
+	# and 16 rows of menu.png's 30 with their lines are 64% of 900 (redprobes).
+	# The words of the bar over the menu's shadow, the first few pixels, are
+	# not its.
 	var own: Array[int] = []
 	for top: int in tops:
 		if top > roundi(popup.position.y * scale) + 12:
 			own.append(top)
 	if not title.begins_with("the menu on") and own.size() > 1:
 		var drawn: float = float(own.back() - own.front() + 36)
-		_check("%s is %d of the window's %d pixels, 63%% at most (%.0f%%)" % [title, drawn,
-			plain.get_height(), 100.0 * drawn / plain.get_height()], drawn <= 0.63 * plain.get_height())
+		var foot: float = popup.position.y * scale + drawn
+		_check("%s is %d rows (16 at most) and %d pixels, its foot at %d, whole in a 720 window" % [title,
+			rows, drawn, foot], rows <= 16 and foot <= 720.0)
 	# The assistant is opt-in and quiet (NEXTGEN 6): off, none of its rows.
 	if not _shell.assistant_shown:
 		_check("%s has no Ask Claude row with the assistant off" % title,

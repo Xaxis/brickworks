@@ -97,6 +97,56 @@
     "ui:versions of a model",
     "lib:model versions"
    ]
+  },
+  {
+   "id": "saving-tabs",
+   "source": "app",
+   "setup": [
+    {
+     "open": "res://models/car.ldr",
+     "after": 30
+    },
+    {
+     "call": "open_document"
+    },
+    {
+     "open": "res://models/boat.ldr",
+     "after": 30
+    },
+    {
+     "call": "open_document"
+    },
+    {
+     "open": "res://models/house.ldr",
+     "after": 30
+    },
+    {
+     "call": "_bar.tabs.pick",
+     "args": [
+      0
+     ]
+    },
+    {
+     "frames": 30
+    },
+    {
+     "select": {
+      "part": "3004",
+      "nth": 1
+     }
+    },
+    {
+     "key": "Delete",
+     "after": 20
+    }
+   ],
+   "crop": "_bar.tabs",
+   "pad": 10,
+   "alt": "The top bar with three models open in tabs: Car with its yellow dot for changes not saved and its ×, then Boat and House, each with its ×, then +.",
+   "caption": "Each open model is a tab: its name, its dot while it has changes not saved, and × to close it.",
+   "features": [
+    "ui:the model as a tab"
+   ]
   }
  ]
 }

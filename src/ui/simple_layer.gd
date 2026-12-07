@@ -1033,7 +1033,8 @@ func _build() -> void:
 	# carried, the bin in their place.
 	_undo = _round("undo", "Undo", "undo", _big())
 	_redo = _round("redo", "Redo", "redo", _big())
-	_turn = _round("turn", "Turn", "rotate", ACT)
+	# Rotate, the act's one name: the tool bar's and the phone's dock's.
+	_turn = _round("turn", "Rotate", "rotate", ACT)
 	_copy = _round("copy", "Copy", "duplicate", ACT)
 	_delete = _round("delete", "Delete", "delete", ACT)
 	_bin = _round("bin", "Drop here to delete", "delete", BIG + 12.0, &"SimpleBin")
@@ -3838,7 +3839,7 @@ func run_key(command: String) -> bool:
 		"find_colour":
 			open_more(SimpleMore.COLOUR_SHEET)
 		# Full's keys for a picture or a model brought in as bricks (Ctrl+I)
-		# and for asking Claude (Ctrl+K) are the empty plate's two offers,
+		# and for asking Claude (Ctrl+Shift+K) are the empty plate's two offers,
 		# where they are offered; else why not, and never Full's own.
 		"brickify":
 			if _from_picture != null and _from_picture.visible:

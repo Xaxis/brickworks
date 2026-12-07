@@ -266,6 +266,23 @@ static func _standin(dark: bool) -> Theme:
 	var foot := _box(_c(dark, "panel_hi"), 0, 10, 8, line, 0)
 	foot.border_width_top = 1
 	theme.set_stylebox("panel", "DockFoot", foot)
+	# The same three under a finger, where the browser is always in a sheet (a
+	# phone's or a tablet's Parts sheet, PhoneShell.Sheet): no face of their
+	# own, the sheet's face theirs and its room round them; the part in hand
+	# under a line, on the sheet's ground (phonelook: the browser's bordered
+	# panel inside the sheet was a frame inside a frame).
+	theme.add_type("DockInSheet")
+	theme.set_type_variation("DockInSheet", "PanelContainer")
+	theme.set_stylebox("panel", "DockInSheet", StyleBoxEmpty.new())
+	theme.add_type("DockBodyInSheet")
+	theme.set_type_variation("DockBodyInSheet", "MarginContainer")
+	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		theme.set_constant(side, "DockBodyInSheet", 0)
+	theme.add_type("DockFootInSheet")
+	theme.set_type_variation("DockFootInSheet", "PanelContainer")
+	var foot_in := _box(Color.TRANSPARENT, 0, 0, 8, line, 0)
+	foot_in.border_width_top = 1
+	theme.set_stylebox("panel", "DockFootInSheet", foot_in)
 	# Building from a set: its line, a mode the dock is in, on the accent's
 	# soft ground.
 	theme.add_type("DockBanner")

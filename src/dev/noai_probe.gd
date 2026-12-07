@@ -170,10 +170,11 @@ func _nothing_of_ai(when: String) -> void:
 	await _shot("2_right_click_%s" % when.replace(" ", "_"))
 	if context != null:
 		context.hide()
-	# Ctrl+K, the key Ask Claude had.
-	await _key(KEY_K, true)
+	# Ctrl+Shift+K, the key Ask Claude has (Ctrl+K is Search commands and
+	# parts since menus2).
+	await _key(KEY_K, true, true)
 	await _frames(6)
-	_ok(not chat.visible and not chat.is_open(), "Ctrl+K on a selection does nothing")
+	_ok(not chat.visible and not chat.is_open(), "Ctrl+Shift+K on a selection does nothing")
 	builder.selection.clear()
 	builder.selection_changed.emit(0)
 
@@ -333,10 +334,10 @@ func _all_of_it_back(how: String) -> void:
 	context.hide()
 	chat.set_open(false)
 	await _frames(int(SideDock.SLIDE_SECONDS * 60) + 10)
-	await _key(KEY_K, true)
+	await _key(KEY_K, true, true)
 	await _frames(int(SideDock.SLIDE_SECONDS * 60) + 10)
 	var panel: ChatPanel = _main.get("_chat")
-	_ok(chat.is_open() and panel._chip.visible, "Ctrl+K asks about the selection again")
+	_ok(chat.is_open() and panel._chip.visible, "Ctrl+Shift+K asks about the selection again")
 	await _shot("6_assistant_back_%s" % how)
 	builder.selection.clear()
 	builder.selection_changed.emit(0)
@@ -608,12 +609,13 @@ func _click(at: Vector2) -> void:
 	await _frames(4)
 
 
-func _key(code: Key, command: bool = false) -> void:
+func _key(code: Key, command: bool = false, shift: bool = false) -> void:
 	for down: bool in [true, false]:
 		var event := InputEventKey.new()
 		event.keycode = code
 		event.physical_keycode = code
 		event.ctrl_pressed = command
+		event.shift_pressed = shift
 		event.pressed = down
 		Input.parse_input_event(event)
 		await _frames(2)

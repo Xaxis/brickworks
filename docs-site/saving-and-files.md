@@ -104,8 +104,23 @@ ui:rename or delete saved models
 
 ## Start another model {#new}
 
-- **File › New model** ([[Ctrl+N]]) starts a model on an empty baseplate, asking first if the one there has changes not saved.
-- **View › New tab** starts one in a tab of its own, leaving this one as it is (**New window**, [[Ctrl+Shift+N]], in the desktop app).
+- **File › New model** ([[Ctrl+N]]) or **+** at the end of the tabs starts a model on an empty baseplate in a tab of its own, beside the one you are in.
+- **View › New tab** starts one in a browser tab of its own (**New window**, [[Ctrl+Shift+N]], in the desktop app).
+
+## Several models at once {#tabs}
+
+![The top bar with three models open in tabs: Car with its yellow dot for changes not saved and its ×, then Boat and House, each with its ×, then +.](/docs/img/saving-tabs.webp "Each open model is a tab: its name, its dot while it has changes not saved, and × to close it.")
+
+Every model you open or start gets a tab of its own along the top bar, to the right of the one you are in, and the others stay as you left them, each with its own Undo. An empty Untitled tab nobody has touched is used for the next model instead.
+
+- **Click a tab** to show its model, where you were looking at it from. **Next tab** and **Previous tab** go along them ([[Ctrl+Tab]] and [[Ctrl+Shift+Tab]]; in a browser, which keeps those for its own tabs, [[Alt+PageDown]] and [[Alt+PageUp]]). A tab clicked while a model is still opening is shown as soon as that model is in.
+- **Drag a tab** along the bar to put it somewhere else.
+- **The dot** on a tab says its model has changes not saved. On the tab you are in, the dot is Save: click it.
+- **Close a tab** with its **×**, the middle mouse button, or **File › Close tab** ([[Ctrl+W]]; [[Alt+Shift+W]] in a browser). A model with changes not saved asks first: **Save**, **Don't save**, or **Cancel** to keep it open.
+- **File › Tabs › Reopen closed tab** ([[Ctrl+Shift+T]]; [[Alt+Shift+T]] in a browser) brings back the tab you closed last, as it was, changes and all. Closed tabs are kept for a week.
+- When there are more tabs than the bar has room for, the rest are in the list at the end of the tabs (**⌄** and how many); it lists every open model.
+- Close the browser tab or the app and open it again: every tab comes back, in its order, the one you were in shown, each looked at from where you left it.
+- On a phone there is no row of tabs: the **⌄** beside the model's name opens the list of open models, with **×** to close one and **New model**.
 - **File › Clear the baseplate…** takes every brick off the model you are in. It asks first, and it cannot be undone.
 
 ## Get an earlier save back {#versions}

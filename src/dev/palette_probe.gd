@@ -6,7 +6,8 @@
 ##
 ## Every key here is an input event against the real window:
 ##
-## - Ctrl+/ opens the box over the model with the keys in it. Every
+## - Ctrl+K (and Ctrl+/) opens the box over the model with the keys in it,
+##   the assistant on or off: Ctrl+Shift+K is Ask Claude's. Every
 ##   command in the shell's table is found by typing its words, reached
 ##   with Down and run with Return: the box hands it to Shell.run, as its
 ##   menu row does (a stand-in records it, so nothing opens a file dialog,
@@ -19,14 +20,15 @@
 ##   "turn left", "xray", "export picture", "lock". The recent first.
 ## - Ctrl+Shift+P opens it too; the app's menu has Find a command… with its
 ##   key; Escape puts it away and the keys go back to the model.
-## - No command is in two of the menus; Edit is at most 25 rows and fits in
-##   63% of the window; Help is Keys, What's This? and the tour, Report a
+## - No command is in two of the six menus, and the logo's menu holds Help's
+##   rows about the app alone; Edit is at most 25 rows and stands whole in
+##   the window; Help is Keys, What's This? and the tour, Report a
 ##   bug… (bugreport, e2cc9e032: one press from anywhere while the beta is
 ##   open), and on the desktop the updater's Check for updates…, Reinstall
 ##   and Restart.
-## - The menu on a part holds Duplicate, Replace, the same part and colour,
-##   the moves a step earlier and later and the swing on a hinge, each with
-##   its key, and each runs from there.
+## - The menu on a part holds Duplicate, Replace, and in its submenus
+##   (menus2) the same part and colour, the moves a step earlier and later
+##   and the swing on a hinge, each with its key, and each runs from there.
 ##
 ## Pictures in shots/palette/, named by the window's size.
 extends SceneTree
@@ -101,42 +103,52 @@ func _run() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
-## A7: each command in one menu; Edit short enough to read; Help two rows;
-## the app's menu has Find a command with its key.
+## A7: each command in one of the six menus; Edit short enough to read and
+## whole in the window; Help the app's own rows; the app's menu has Find a
+## command with its key.
 func _menus() -> void:
-	var homes: Dictionary = {}
-	var popups: Array[PopupMenu] = [(_main.get("_bar") as ModelBar).mark.get_popup()]
-	for button: MenuButton in _shell.get("_menus"):
-		popups.append(button.get_popup())
 	var ids: Array = _shell.get("_ids")
-	for popup: PopupMenu in popups:
-		for sub: PopupMenu in [popup] + _submenus(popup):
-			for index: int in sub.item_count:
-				var id: int = sub.get_item_id(index)
-				if sub.is_item_separator(index) or id < 0 or id >= ids.size():
-					continue
-				var named: String = ids[id]
-				homes[named] = int(homes.get(named, 0)) + 1
+	# The six menus along the bar, each command in one (menus2). The mark's
+	# own menu (the logo on the desktop, Menu on a phone and over the plain
+	# header) repeats Help's rows about the app by design (Shell.menu_rows,
+	# menus2's MENUS.txt), so it is checked against Help, not counted.
+	var homes: Dictionary = {}
+	for button: MenuButton in _shell.get("_menus"):
+		_count_rows(button.get_popup(), ids, homes)
 	var twice: Array = homes.keys().filter(func(named: String) -> bool: return homes[named] > 1)
-	_check("no command is in two menus (%d commands in the menus%s)" % [homes.size(),
+	_check("no command is in two of the six menus (%d commands in them%s)" % [homes.size(),
 		"" if twice.is_empty() else "; twice: " + ", ".join(twice)], twice.is_empty() and homes.size() > 150)
+	var help_homes: Dictionary = {}
+	_count_rows(_shell.menu("Help").get_popup(), ids, help_homes)
+	var app_rows: Dictionary = {}
+	_count_rows((_main.get("_bar") as ModelBar).mark.get_popup(), ids, app_rows)
+	var not_help: Array = app_rows.keys().filter(func(named: String) -> bool:
+		return not help_homes.has(named))
+	_check("the logo's menu holds Help's rows about the app and no other (%s%s)" % [", ".join(app_rows.keys()),
+		"" if not_help.is_empty() else "; not in Help: " + ", ".join(not_help)],
+		not app_rows.is_empty() and not_help.is_empty())
 	# Where Find a command says a command lives is the row a person opens:
-	# Instructions in File › Export, and in no other menu.
+	# Print instructions… in File (docs/STUDIO_LAYOUT.md's File, menus2; it
+	# was File › Export › Instructions…), and in no other menu.
 	var home: String = Keymap.menu_row("instructions")
-	_check("Instructions in File › Export alone (Find a command says %s; in %d menus)" % [home,
-		int(homes.get("instructions", 0))], home == "File › Export › " + Keymap.words("instructions")
+	_check("Print instructions… in File alone (Find a command says %s; in %d menus)" % [home,
+		int(homes.get("instructions", 0))], home == "File › " + Keymap.words("instructions")
 		and homes.get("instructions", 0) == 1)
 	var edit: MenuButton = _shell.menu("Edit")
 	edit.show_popup()
 	await _frames(10)
 	var popup: PopupMenu = edit.get_popup()
-	var tall: float = root.get_visible_rect().size.y
-	# 25 rows were allowed when Edit was 23 at 60%; the 25th (Find and
-	# replace…, swapfind) measured 62% at 1280 x 720, so the height holds the
-	# rows the count allows and the count is what stops another.
-	_check("Edit has %d rows (at most 25), %d units tall in a window of %d (at most 63%%)" % [
-		popup.item_count, popup.size.y, roundi(tall)],
-		popup.item_count <= 25 and popup.size.y <= tall * 0.63)
+	var room: Rect2 = root.get_visible_rect()
+	# 25 rows were allowed when Edit was 23 at 60% of a window drawn to its
+	# height; the 25th (Find and replace…, swapfind) measured 62% at 1280 x
+	# 720. Since the frame a unit is a point at every size (shortscreen): a
+	# short window gives the model less height, never the words, so Edit's
+	# share of 720 grew with no row added. What a person needs of it is every
+	# row in sight: the menu whole in the window, the count what stops another.
+	var drawn := Rect2(Vector2(popup.position), Vector2(popup.size))
+	_check("Edit has %d rows (at most 25), %d units tall, whole in a window of %d (%s)" % [
+		popup.item_count, popup.size.y, roundi(room.size.y), drawn],
+		popup.item_count <= 25 and room.encloses(drawn))
 	await _shot("edit_menu")
 	popup.hide()
 	await _frames(4)
@@ -205,6 +217,18 @@ func _menus() -> void:
 		_shell.key_words("brickify"), said.get("I", "not listed"), _shell.key_words("brickify"),
 		_shell.key_words("xray")], str(said.get(_shell.key_words("brickify"), "")).contains("brickify")
 		and not str(said.get("I", "")).contains("brickify") and _shell.key_words("xray") == "I")
+
+
+## Each command row of [param popup] and its submenus counted into
+## [param homes] by its name.
+func _count_rows(popup: PopupMenu, ids: Array, homes: Dictionary) -> void:
+	for sub: PopupMenu in [popup] + _submenus(popup):
+		for index: int in sub.item_count:
+			var id: int = sub.get_item_id(index)
+			if sub.is_item_separator(index) or id < 0 or id >= ids.size():
+				continue
+			var named: String = ids[id]
+			homes[named] = int(homes.get(named, 0)) + 1
 
 
 func _submenus(popup: PopupMenu) -> Array[PopupMenu]:
@@ -386,8 +410,12 @@ func _greyed() -> void:
 	var rows: Array = _palette.get("_names")
 	var item: TreeItem = (_palette.get("_list") as Tree).get_root().get_child(0)
 	var why: String = _shell.why_not("mirror")
-	_check("with nothing selected Mirror is listed, greyed, saying why (\"%s\", \"%s\")" % [
-		item.get_text(0), item.get_text(1)], rows[0] == "mirror" and item.get_custom_color(0).a < 0.6
+	# Greyed in the menus' look since menus2 (c4c9a36d3): the faint ink, as a
+	# menu's greyed row, where it was the ink at half strength.
+	var faint: Color = BwTokens.colour("ink_faint", BwTheme.dark)
+	_check("with nothing selected Mirror is listed, greyed in the faint ink, saying why (\"%s\" in %s, \"%s\")" % [
+		item.get_text(0), item.get_custom_color(0).to_html(false), item.get_text(1)], rows[0] == "mirror"
+		and (item.get_custom_color(0).is_equal_approx(faint) or item.get_custom_color(0).a < 0.6)
 		and item.get_text(1) == why and why == "Select a part first")
 	# A part where its name has the word, never by a keyword alone: "mirror"
 	# listed Minifig Cutlery Spoon (80179, keyword Mirror), and Thorn
@@ -492,20 +520,27 @@ func _part_menu() -> void:
 	for index: int in menu.item_count:
 		words.append("-" if menu.is_item_separator(index) else menu.get_item_text(index))
 	print("    the menu on a part: %s" % " | ".join(words))
+	# Since menus2 the rarer of them are a level down, as menu.png groups
+	# them: Select by › the same part and colour, Build steps › the step
+	# moves, Change parts › Swing on its hinge; Duplicate and Replace… on
+	# the menu itself.
 	var keyed: Array[String] = []
+	var where: PackedStringArray = []
 	for named: String in ["duplicate", "replace", "select_part", "select_colour", "step_prev",
 			"step_next", "swing"]:
-		var at: int = _shell.item_index(menu, named)
+		var row: Array = _row_of(menu, named)
 		var key: String = _shell.key_words(named)
-		var shows: bool = key.is_empty() or menu.get_item_accelerator(at) != 0 \
-			or menu.get_item_text(at).ends_with(key)
-		if at < 0 or not shows:
+		var held: PopupMenu = row[0]
+		var at: int = row[1]
+		var shows: bool = at >= 0 and (key.is_empty() or held.get_item_accelerator(at) != 0
+			or held.get_item_text(at).ends_with(key))
+		if not shows:
 			keyed.append(named)
-	_check("a right click on a part holds Duplicate, Replace, Select the same part and colour, the "
-		+ "step moves and Swing on its hinge, each with its key%s" % (
-		"" if keyed.is_empty() else ": not " + ", ".join(keyed)), keyed.is_empty())
-	_check("...Swing on its hinge greyed on a part on studs", menu.is_item_disabled(
-		_shell.item_index(menu, "swing")))
+		where.append("%s%s" % ["" if held == menu else str(held.name) + " › ", named])
+	_check("a right click on a part holds Duplicate, Replace, Select by › the same part and colour, "
+		+ "Build steps › the step moves and Change parts › Swing on its hinge, each with its key (%s)%s"
+		% [", ".join(where), "" if keyed.is_empty() else ": not " + ", ".join(keyed)], keyed.is_empty())
+	_check("...Swing on its hinge greyed on a part on studs", _greyed_row(menu, "swing"))
 	await _shot("part_menu")
 	menu.hide()
 	await _frames(4)
@@ -559,8 +594,8 @@ func _part_menu() -> void:
 		_world.get_brick(blue).step == was)
 	var turned: Transform3D = _world.get_brick(hinged).transform
 	menu = await _right_click(hinged)
-	_check("on the hinge's top, Swing on its hinge is not greyed",
-		not menu.is_item_disabled(_shell.item_index(menu, "swing")))
+	_check("on the hinge's top, Swing on its hinge is not greyed", _row_of(menu, "swing")[1] >= 0
+		and not _greyed_row(menu, "swing"))
 	menu.hide()
 	await _from_menu(hinged, "swing")
 	var angle: float = rad_to_deg(turned.basis.get_rotation_quaternion().angle_to(
@@ -568,13 +603,44 @@ func _part_menu() -> void:
 	_check("...and swings it %.1f degrees on its pin" % angle, absf(angle - EditVerbs.SWING) < 0.5)
 
 
+## The menu, or the submenu of it, that holds [param named]'s row, and the
+## row's index there (-1 in none).
+func _row_of(menu: PopupMenu, named: String) -> Array:
+	for held: PopupMenu in [menu] + _submenus(menu):
+		var at: int = _shell.item_index(held, named)
+		if at >= 0:
+			return [held, at]
+	return [menu, -1]
+
+
+## Whether [param named]'s row is greyed as a person sees it: a submenu's
+## rows are made current as it opens (Shell._refresh on about_to_popup).
+func _greyed_row(menu: PopupMenu, named: String) -> bool:
+	var row: Array = _row_of(menu, named)
+	var held: PopupMenu = row[0]
+	if int(row[1]) < 0:
+		return false
+	if held != menu:
+		held.about_to_popup.emit()
+	return held.is_item_disabled(int(row[1]))
+
+
+## A right click on [param brick_id], then its row of [param named] chosen,
+## in the menu or the submenu holding it, as a person points through to it.
 func _from_menu(brick_id: int, named: String) -> void:
 	_builder.clear_selection()
 	await _frames(2)
 	var menu: PopupMenu = await _right_click(brick_id)
 	if _builder.selection.keys() != [brick_id]:
 		print("    (the right click for %s took %s, not %d)" % [named, str(_builder.selection.keys()), brick_id])
-	menu.id_pressed.emit(menu.get_item_id(_shell.item_index(menu, named)))
+	var row: Array = _row_of(menu, named)
+	var held: PopupMenu = row[0]
+	if int(row[1]) >= 0:
+		if held != menu:
+			held.about_to_popup.emit()
+		held.id_pressed.emit(held.get_item_id(int(row[1])))
+	else:
+		print("    (no row of %s in the menu on a part)" % named)
 	menu.hide()
 	await _frames(6)
 
