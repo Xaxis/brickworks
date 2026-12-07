@@ -524,12 +524,14 @@ func _build() -> void:
 	_quality_note.custom_minimum_size.y = 30
 
 	_heading(right, "Look")
+	# Two to a line: the looks rendered (As in the window, Product) over the
+	# looks drawn in lines (Line art, Comic; LineArt.drawn_in_lines). Four in
+	# one row did not fit the column in French ("Comme dans la fenêtre").
 	_looks = _segments(right, RenderSettings.LOOKS.values(),
 		RenderSettings.LOOKS.keys().find(settings.look), func(n: int) -> void:
 			settings.look = str(RenderSettings.LOOKS.keys()[n])
 			_describe()
-			_ask_preview())
-	_drawn_looks_below()
+			_ask_preview(), 2)
 	_look_note = _note(right)
 	_look_note.custom_minimum_size.y = 30
 
@@ -823,32 +825,13 @@ func _notification(what: int) -> void:
 		_list_lamps(_lamp.selected)
 
 
-## A row of buttons of which one is down.
-func _segments(into: Control, names: Array, chosen: int, picked: Callable) -> Array[Button]:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 2)
-	into.add_child(row)
-	var group := ButtonGroup.new()
-	var out: Array[Button] = []
-	for n: int in names.size():
-		var button := Button.new()
-		button.text = str(names[n])
-		button.toggle_mode = true
-		button.button_group = group
-		button.button_pressed = n == chosen
-		button.focus_mode = Control.FOCUS_NONE
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.add_theme_font_size_override("font_size", 12)
-		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var down := StyleBoxFlat.new()
-		down.bg_color = Look.CHOSEN
-		down.set_corner_radius_all(3)
-		down.content_margin_top = 3
-		down.content_margin_bottom = 3
-		button.add_theme_stylebox_override("pressed", down)
-		button.pressed.connect(func() -> void: picked.call(n))
-		row.add_child(button)
-		out.append(button)
+## One of [param names], the system's segmented choice (BwSegmented.row_of),
+## at most [param most] to a line where it is more than 0.
+func _segments(into: Control, names: Array, chosen: int, picked: Callable,
+		most: int = 0) -> Array[Button]:
+	var out: Array[Button] = BwSegmented.row_of(into, names, chosen, most)
+	for n: int in out.size():
+		out[n].pressed.connect(func() -> void: picked.call(n))
 	return out
 
 
@@ -1058,21 +1041,6 @@ func _describe() -> void:
 
 
 # -- lineart (APP_UX7 #22): the Line art and Comic looks' words --------------
-
-
-## The looks drawn in ink (LineArt) on a row of their own under the
-## photographed ones, one choice across the two: four in one row did not fit
-## the column in French ("Comme dans la fenêtre", "Photo produit", "Dessin au
-## trait", "BD").
-func _drawn_looks_below() -> void:
-	var first: Control = _looks[0].get_parent()
-	var second := HBoxContainer.new()
-	second.add_theme_constant_override("separation", 2)
-	first.add_sibling(second)
-	var keys: Array = RenderSettings.LOOKS.keys()
-	for n: int in _looks.size():
-		if LineArt.drawn_in_lines(str(keys[n])):
-			_looks[n].reparent(second, false)
 
 
 ## What a line look (LineArt) is, in the Look row's note; and, since the

@@ -112,6 +112,7 @@ const HELPERS: Dictionary = {
 	"TitleRow": "HBoxContainer",
 	"ButtonRow": "HBoxContainer",
 	"ButtonFlow": "HFlowContainer",
+	"SegmentFlow": "HFlowContainer",
 	"ButtonStack": "VBoxContainer",
 	"FieldColumn": "VBoxContainer",
 	"ToolRow": "HBoxContainer",
@@ -547,6 +548,10 @@ func _layout() -> void:
 	# a ButtonRow's room across and down.
 	for item: String in ["h_separation", "v_separation"]:
 		theme.set_constant(item, "ButtonFlow", BwTokens.space("s2"))
+	# A segmented choice's segments that go onto even lines where its track
+	# is short (BwSegmented.row_of): a SegmentRow's two units across and down.
+	for item: String in ["h_separation", "v_separation"]:
+		theme.set_constant(item, "SegmentFlow", 2)
 
 
 # -- the parts every role is made of ------------------------------------------

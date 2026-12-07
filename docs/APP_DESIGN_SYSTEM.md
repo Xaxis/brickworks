@@ -236,7 +236,8 @@ FieldError, DockTitle, ToolGroupLabel, and the containers' room (DialogColumn,
 TitleRow, ButtonRow, ButtonFlow (an HFlowContainer: buttons that go onto a
 second line where the room is short), ButtonStack, FieldColumn, ToolRow,
 ToolGroupColumn, DockColumn, DockContent, ToastRow, PopoverColumn,
-SegmentRow). The pictures
+SegmentRow, SegmentFlow (segments that go onto even lines where their track
+is short)). The pictures
 (close, more, the chevrons, a number box's arrows) are the type `BwIcons`,
 DPITextures drawn again at whatever scale they are shown; the marks of a
 tick box, a radio and a switch are in each theme's own colours.
@@ -373,6 +374,11 @@ the edge the bad colour and tells a screen reader.
 **BwSegmented**: one of a few: `BwSegmented.make(["Build", "Paint"], 0,
 "Mode")`, `changed(index)`. The chosen look slides to the new one. A radio
 group to a screen reader; Tab stops on the chosen one, the arrows choose.
+A choice whose owner keeps its buttons (Render's rows, the flex tool's kinds)
+is `BwSegmented.row_of(into, names, chosen, most)`: the same track and the
+Segmented role's buttons, on one line where they fit whole, else on even
+lines (at most `most` to a line), so no segment is squeezed narrower than
+its words.
 
 ## The gallery and the checks
 
