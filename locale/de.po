@@ -21101,3 +21101,9 @@ msgstr "%s Teile durchsuchen"
 
 msgid "All %d colours"
 msgstr "Alle %d Farben"
+
+msgid "The change was for a model in another tab; nothing was changed."
+msgstr "Die Änderung war für ein Modell in einem anderen Tab; nichts wurde geändert."
+
+msgid "The change was for “%s”, open in another tab; nothing was changed."
+msgstr "Die Änderung war für „%s“, das in einem anderen Tab geöffnet ist; nichts wurde geändert."

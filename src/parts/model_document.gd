@@ -248,11 +248,19 @@ func _for_me(planned: Ticket, label: String) -> bool:
 			return true
 		_wrong("\"%s\" by the person's hand on document %s, which is not the one shown (%s)"
 			% [label, id.left(8), shown.id.left(8)])
+		refused.emit("The change was for a model in another tab; nothing was changed.")
 		return false
 	if planned.doc == self or not planned.current() or not planned.doc.is_open:
 		return true
 	_wrong("\"%s\" planned in document %s landing in document %s" % [label, planned.doc.id.left(8),
 		id.left(8)])
+	# Said once an intent, as a refusal for a model no longer open is.
+	if not planned.told:
+		planned.told = true
+		var named: String = planned.title.strip_edges()
+		refused.emit("The change was for a model in another tab; nothing was changed."
+			if named.is_empty() or named == ModelStore.UNTITLED
+			else "The change was for “%s”, open in another tab; nothing was changed." % named)
 	return false
 
 
@@ -260,9 +268,9 @@ func _for_me(planned: Ticket, label: String) -> bool:
 ## as the tripwire says its own.
 static func _wrong(what: String) -> void:
 	wrong_document += 1
-	last_wrong = "EDIT TRIPWIRE: wrong document: %s, at %s" % [what, _site()]
-	_trip(what)
-	last_trip = last_wrong
+	# The code that held the wrong document's builder or world: past the verb.
+	_trip("wrong document: %s, at %s" % [what, _site(true)])
+	last_wrong = last_trip
 
 
 ## Whether an intent holding [param planned] may change this document now:
@@ -376,12 +384,12 @@ static func said_since(before: Array) -> String:
 ## world's mutators, AuthorSteps' step changes and the builder's frames that
 ## only pass a change on ([constant _PASSING]); "" where the stack is not had
 ## (a release build).
-static func _site() -> String:
+static func _site(past_the_builder: bool = false) -> String:
 	for frame: Dictionary in get_stack():
 		var source: String = str(frame.get("source", ""))
 		var function: String = str(frame.get("function", ""))
 		if source == _OWN or source == _WORLD or source == _STEPS \
-				or source == _BUILDER and _PASSING.has(function):
+				or source == _BUILDER and (past_the_builder or _PASSING.has(function)):
 			continue
 		return "%s:%d (%s)" % [source, int(frame.get("line", 0)), function]
 	return ""

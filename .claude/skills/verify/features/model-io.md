@@ -991,15 +991,20 @@ Whether what you built is still there tomorrow, and still means the same thing.
   together session, keep theirs, and rejoin the window's model when they let
   go, `Main._follow_released`). Every document's store ticks; an edit landing
   in a document other than its intent's, or the person's hand on one not
-  shown, is refused and tripped (`ModelDocument.wrong_document`).
+  shown, is refused, tripped (`ModelDocument.wrong_document`, the site past
+  the builder's verb) and said once an intent ("The change was for “A”, open
+  in another tab; nothing was changed."); a refused verb of the builder's
+  answers in its own type (`Builder.edit` -> `_nothing_of`: 0, false, []).
   `src/dev/docs_probe.gd` (open: A and B in tabs of their own over the car,
   `DocRebind.holders` empty for each hidden one; families: browser, paint,
   move, delete, Simple's tray, tabs switched in Simple, MCP edit_model, a
   design run landing in B while the person paints A, Together's partner in A
   while B shows, the other exactly as it was by hash; save: each saved by its
   own Save, reopened, the
-  same by hash, A's unshown part kept, each journal its own; speed: switch
-  times and two Orthancs' memory; 0 wrong-document writes). Flag on for any
+  same by hash, A's unshown part kept, each journal its own; wire: a missed
+  holder's write and a call landing through the other tab's builder, each
+  refused, told and counted; speed: switch times and two Orthancs' memory;
+  no wrong-document write but the planted). Flag on for any
   probe: `tools/probe.sh NAME --doc-tabs`.
 - `Save writes only into its own file` (viewfix, 2026-11-24, viewreview F1):
   Save writes unasked only into the saved model the working model is: the one
