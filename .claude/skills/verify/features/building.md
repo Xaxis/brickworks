@@ -2058,7 +2058,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `firststart probe` checks it at 390 and 1280, `carrev2 probe` the bare start.
 - `tour` (`src/ui/first_build.gd`, `FirstBuild`): Build your first model (firstbuild4), a house of eight
   parts (four 2 x 4 bricks, four 2 x 2 slopes: every one in Simple's tray as well as Full's Parts) in
-  the studio's own places, nothing over the model; the tab says "My first house" from the first step.
+  the studio's own places, nothing over the model; the tab says "My first house" from the first step,
+  and the view is framed on the house's footprint, three studs round it, at every size
+  (`FirstBuild._frame_house`). Every control the line names is named as its button names itself
+  (`FirstBuild._named`: the registry's `bar_label`, its SHORT word; `_menu_of` for More's File;
+  `PartsBin.said_name` for a part), never a literal.
   `/app?tour` (`--tour`) begins it as the studio opens. The status line's left (`StatusBar.set_guide`;
   on a phone the line shows while it runs, above the dock) says the one next thing to do with the step
   ("Part 2 of 8") and **Skip**; the control it names is ringed where it lives (`FirstBuild.Ring` in the
