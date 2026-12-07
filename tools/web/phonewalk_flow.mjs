@@ -985,7 +985,13 @@ function person(page, cdp, width, height, size, choosers) {
     let walked = 0;
     const bad = [];
     for (const half of ["first", "after_fit"]) {
-      if (half === "after_fit") await untimed(() => press("phone_fit"));
+      // Fit over the model, or More's first tile on a phone held upright
+      // (phone.png, studio3).
+      if (half === "after_fit") await untimed(async () => {
+        if (await where("phone_fit", 3)) return press("phone_fit");
+        await press("phone_more");
+        await press("phone_quick_fit");
+      });
       else await untimed(async () => { await page.keyboard.press("0"); await page.waitForTimeout(1500); });
       const counts = { under: 0, lost: 0, looking_up: 0 };
       for (let n = 0; n < 100; n++) {
