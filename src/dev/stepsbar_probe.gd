@@ -12,6 +12,7 @@
 ## moves the keys and folds nothing, and folds the panels only while the
 ## model has the keys.
 ##
+##   godot --path . --resolution 1440x900 --script src/dev/stepsbar_probe.gd -- --pictures=DIR
 ##   PROBE_SIZE=1440x900 tools/probe.sh stepsbar_probe --pictures=DIR
 ##   PROBE_SIZE=1280x720 tools/probe.sh stepsbar_probe --pictures=DIR
 ##
