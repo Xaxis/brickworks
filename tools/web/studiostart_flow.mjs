@@ -29,7 +29,7 @@
 //   5. A gallery search pressed: a copy of their own on the baseplate.
 //
 // Pictures and summary.json in --out.
-import { launch } from "./browser.mjs";
+import { clickStill, launch } from "./browser.mjs";
 import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
@@ -117,10 +117,13 @@ const state = (page) => page.evaluate(() => ({ ...(window.brickworksShare || {})
   .catch(() => ({}));
 
 /// Pressed where the app says the control is (window.brickworksControls).
+// Pressed where it has come to rest, scrolled into sight first when its list
+// cuts it off (browser.mjs clickStill), as a person presses it: the gallery's
+// first tile stood half under the welcome's foot in the studio's new look,
+// and a click at its first-told middle opened nothing (rel-m390).
 async function press(page, name, touch) {
-  const at = await until(page, (n) => (window.brickworksControls || {})[n], `the control ${name}`, 20, name);
-  if (touch) await page.touchscreen.tap(at.x, at.y);
-  else await page.mouse.click(at.x, at.y);
+  await until(page, (n) => (window.brickworksControls || {})[n], `the control ${name}`, 20, name);
+  await clickStill(page, name, { act: (at) => touch ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y) });
 }
 
 const text = (name, title) => `${readFileSync(path.join(root, "models", `${name}.ldr`), "utf8").replace(/^0 [^\r\n]*/, `0 ${title}`)

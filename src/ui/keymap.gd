@@ -125,7 +125,8 @@ const PRESET_KEYS: Dictionary = {
 		"select_none": CTRL | SHIFT | KEY_A, "select_alike": ALT | KEY_A,
 		"select_find": CTRL | KEY_F, "replace": ALT | KEY_R, "grid": ALT | KEY_G,
 		"stability": ALT | KEY_K, "simulate": ALT | KEY_U, "pose": ALT | KEY_O,
-		"reference": ALT | KEY_N, "instructions": ALT | KEY_B,
+		# Print instructions… on every app's print key (menus2, menu.png).
+		"reference": ALT | KEY_N, "instructions": CTRL | KEY_P,
 		# keys2 (docs/app_ux3/keys.md, 2026-11-06): the rest a builder
 		# reaches for once a model or more. Render on F9, the render key of
 		# the wider 3D field (3ds Max, LightWave, Modo): no LEGO® CAD keys

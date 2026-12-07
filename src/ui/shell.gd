@@ -292,7 +292,7 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 		bar.menus.add_child(button)
 	_fold_into(bar.more)
 	var app_menu: PopupMenu = bar.mark.get_popup()
-	_fill(app_menu, app_rows())
+	_fill(app_menu, app_rows(), {})
 	app_menu.id_pressed.connect(_on_id)
 	app_menu.about_to_popup.connect(func() -> void: _refresh(app_menu))
 	var holds: String = ("About, feedback, finding a command, the website, the docs and your "
@@ -440,6 +440,11 @@ func _toggle_section(section: Control) -> void:
 		dock.set_open(true)
 		return
 	section.call("set_open", not bool(section.call("is_open")))
+
+
+## Under the studio's frame of fixed zones on a desktop (studio2).
+func _framed() -> bool:
+	return app != null and app.get("_frame") != null and app.get("_phone") == null
 
 
 func _section_shown(section: Control) -> bool:
@@ -947,12 +952,15 @@ static func key_text(accel: int) -> String:
 ## engine's own name for it and has no way to be told other words; for a
 ## key it misnames, the character it would draw for itself. The menus never
 ## answer a key (Shell._menu), so this is only ever read, never pressed.
-const SHOWN_AS: Dictionary = {KEY_QUOTELEFT: 0x201B, KEY_COMMA: 0x201A, KEY_SLASH: 0x2215}
+## The step keys, Shift-[ and Shift-], as Inter's ⁅ and ⁆ (menus2): written
+## into the row's words they stood beside its name, not in the keys' column.
+const SHOWN_AS: Dictionary = {KEY_QUOTELEFT: 0x201B, KEY_COMMA: 0x201A, KEY_SLASH: 0x2215,
+	KEY_BRACKETLEFT: 0x2045, KEY_BRACKETRIGHT: 0x2046}
 
 
-## Keys with no look-alike the menus' font has (the step keys, Shift-[ and
-## Shift-]): none, and the menu writes the key into the line instead.
-const UNDRAWN: Array[int] = [KEY_BRACKETLEFT, KEY_BRACKETRIGHT]
+## Keys with no look-alike the menus' font has: none now, and the menu would
+## write such a key into the line instead.
+const UNDRAWN: Array[int] = []
 
 
 static func menu_accel(accel: int) -> int:
@@ -969,7 +977,7 @@ func _define() -> void:
 	var something: Callable = func() -> bool:
 		return world.brick_count() > store.scenery.size()
 	# File
-	_add("new", "New", CTRL | KEY_N, bar.ask_for_new, Callable(),
+	_add("new", "New model", CTRL | KEY_N, bar.ask_for_new, Callable(),
 		"Start a new model on an empty baseplate")
 	# src/parts/tab_session.gd. Ctrl+Shift+N is the browser's own there.
 	var web: bool = OS.has_feature("web")
@@ -1054,7 +1062,7 @@ func _define() -> void:
 	# src/ui/pose_panel.gd.
 	_add("pose", "Motions…", 0, func() -> void: app.call("open_pose"), something,
 		"The model's own movements, Open the doors or Lift the boom: played, recorded by dragging the parts, and rendered")
-	_add("instructions", "Instructions…", 0, _instructions, something,
+	_add("instructions", "Print instructions…", CTRL | KEY_P, _instructions, something,
 		"Building instructions for this model, step by step, to print or to save as a PDF")
 	_add("share", "Share…", 0, func() -> void: app.call("_share_wanted"), something,
 		"A link anyone can open to see this model, its steps and its parts list")
@@ -1080,6 +1088,14 @@ func _define() -> void:
 		bar.end_typing()
 		app.get_tree().quit(),
 		func() -> bool: return not OS.has_feature("web"))
+	# The model's tab closed, as its × does (DocTabs.close_wanted): File's
+	# last row (LAYOUT.md). Ctrl+W is a browser's own in a tab.
+	_add("close_tab", "Close tab", 0 if OS.has_feature("web") else CTRL | KEY_W, func() -> void:
+		if bar.tabs != null:
+			bar.tabs.close_wanted.emit()
+		else:
+			bar.ask_for_new(),
+		Callable(), "Close this model's tab; a model not saved asks first")
 	# Edit
 	# An open is the oldest step: Undo past every change since brings back
 	# the model it took off (ModelStore.reopen).
@@ -1186,7 +1202,7 @@ func _define() -> void:
 		% roundi(EditVerbs.SWING))
 	# src/ai/selection_scope.gd: Claude changes these parts and the room round
 	# them, and nothing else.
-	_add("ask_claude", "Ask Claude about this…", CTRL | KEY_K,
+	_add("ask_claude", "Ask Claude about this…", CTRL | SHIFT | KEY_K,
 		func() -> void: app.call("ask_about_selection"), selected,
 		"Ask Claude to change the selected parts, and only them, or ask about them")
 	# On a part View, Stress shows weak: the part and what holds it, asked
@@ -1422,10 +1438,17 @@ func _define() -> void:
 		(app.get("_chat_dock") as SideDock).toggle())
 	_ticked("panel_assistant", func() -> bool:
 		return (app.get("_chat_dock") as SideDock).is_open())
-	_add("panel_properties", "Properties", 0, func() -> void: _toggle_section(inspector),
+	# Under the studio's frame (studio2) the inspector is a zone of its own,
+	# shown and hidden whole; the model tree is the left panel's Model tab.
+	_add("panel_properties", "Properties", 0, func() -> void:
+		if _framed():
+			(app.get("_props_dock") as SideDock).toggle()
+		else:
+			_toggle_section(inspector),
 		Callable(),
 		"What is selected: its part, colour, where it stands and what it is joined to")
-	_ticked("panel_properties", func() -> bool: return _section_shown(inspector))
+	_ticked("panel_properties", func() -> bool:
+		return (app.get("_props_dock") as SideDock).is_open() if _framed() else _section_shown(inspector))
 	_add("show_properties", "Properties", 0, func() -> void:
 		SideDock.of(inspector).set_open(true)
 		inspector.set_open(true)
@@ -1466,9 +1489,9 @@ func _define() -> void:
 		"Every part this model needs, by colour and count")
 	_add("collection", "My collection…", 0, func() -> void: collection.open("own"), Callable(),
 		"The sets and parts you own: from Rebrickable, BrickLink, or typed in")
-	_add("collection_need", "What do I need?…", 0, func() -> void: collection.open("need"),
+	_add("collection_need", "What do I need?", 0, func() -> void: collection.open("need"),
 		something, "What this model uses that you do not own, and what could stand in")
-	_add("collection_build", "What can I build?…", 0, func() -> void: collection.open("build"),
+	_add("collection_build", "What can I build?", 0, func() -> void: collection.open("build"),
 		Callable(), "Models ranked by how much of each you already own")
 	var assembly: Callable = func() -> bool:
 		return not assemblies.selected_assembly().is_empty()
@@ -1511,9 +1534,18 @@ func _define() -> void:
 	_add("explode", "Exploded view", SHIFT | KEY_Y, func() -> void: sections.toggle_explode(),
 		something, "Every section drawn apart, and back together ({explode} again)")
 	_ticked("explode", func() -> bool: return _sections != null and _sections.is_exploded())
-	_add("panel_outliner", "Model tree", 0, func() -> void: _toggle_section(outliner),
+	_add("panel_outliner", "Model tree", 0, func() -> void:
+		if _framed():
+			(app.get("_bin_dock") as SideDock).set_open(true)
+			app.get("_frame").get("left").call("choose", "Model")
+		else:
+			_toggle_section(outliner),
 		Callable(), "The model's sub-assemblies by name, inside one another")
-	_ticked("panel_outliner", func() -> bool: return _section_shown(outliner))
+	_ticked("panel_outliner", func() -> bool:
+		if _framed():
+			return (app.get("_bin_dock") as SideDock).is_open() \
+				and str(app.get("_frame").get("left").call("chosen")) == "Model"
+		return _section_shown(outliner))
 	# The colours under the parts bin fold and size as every section does
 	# (PanelStack), and a reset puts every section back.
 	_add("panel_colour", "Colour", 0, func() -> void: _toggle_section(_colours()), Callable(),
@@ -1640,7 +1672,7 @@ func _define() -> void:
 		"Quit and start again. The model on the baseplate comes back as it is.")
 	# src/ui/command_palette.gd: Figma's key for its Actions. Ctrl+Shift+P
 	# too on the desktop (handle_key); a browser keeps that one.
-	_add("palette", "Find a command…", CTRL | KEY_SLASH, func() -> void: palette.open(), Callable(),
+	_add("palette", "Search commands and parts", CTRL | KEY_K, func() -> void: palette.open(), Callable(),
 		"Any command by its name or its menu: type a few letters, then Enter")
 	# brickworks.diy/docs: every menu, tool and page of the site, written
 	# out (docs-site/, tools/docs_site.py). The owner asked for it, 2026-10-29.
@@ -1765,13 +1797,9 @@ func _context_of(kind: String) -> PopupMenu:
 		return menu
 	menu = PopupMenu.new()
 	menu.name = "context_" + kind
-	_fill(menu, Commands.CONTEXT[kind])
+	_fill(menu, Commands.CONTEXT[kind], Commands.RIGHT_CLICK_ICONS)
 	menu.id_pressed.connect(_on_id)
-	var density: float = Icons.density(model_area)
-	for index: int in menu.item_count:
-		var found: Command = _commands.get(_row_name(menu, index))
-		if found != null and not found.icon.is_empty():
-			menu.set_item_icon(index, Icons.icon_for(Toolbar.TOOLS + found.icon + ".svg", 16.0, density))
+	menu.about_to_popup.connect(BwMenu.tint.bind(menu))
 	if kind == "part":
 		var brace_at: int = item_index(menu, "brace")
 		_brace_id = menu.get_item_id(brace_at) if brace_at != -1 else -1
@@ -1789,22 +1817,8 @@ func _warm_contexts(seconds: float) -> void:
 	if tree == null:
 		return
 	await tree.create_timer(seconds).timeout
-	# Their pictures first, each drawn in a frame of its own (Icons keeps
-	# them): the part's menu drawing its twelve in one frame with its rows
-	# took 23 to 26 ms of it on a loaded box.
-	var drawn: Dictionary = {}
-	for kind: String in Commands.CONTEXT:
-		for item: String in Commands.CONTEXT[kind]:
-			var found: Command = _commands.get(item)
-			if found == null or found.icon.is_empty() or drawn.has(found.icon):
-				continue
-			if not is_inside_tree():
-				return
-			drawn[found.icon] = true
-			var started: int = Time.get_ticks_usec()
-			Icons.icon_for(Toolbar.TOOLS + found.icon + ".svg", 16.0, Icons.density(model_area))
-			contexts_made_ms = maxf(contexts_made_ms, (Time.get_ticks_usec() - started) / 1000.0)
-			await tree.process_frame
+	# Their pictures are the theme's line pictures (BwMenu.set_icon), drawn
+	# with the theme: nothing to draw ahead.
 	for kind: String in Commands.CONTEXT:
 		if not is_inside_tree():
 			return
@@ -1853,8 +1867,6 @@ func item_index(popup: PopupMenu, name: String) -> int:
 func _fold_into(more: MenuButton) -> void:
 	_dress_menu(more)
 	var popup: PopupMenu = more.get_popup()
-	popup.add_theme_font_size_override("font_size", 13)
-	popup.submenu_popup_delay = SUBMENU_DELAY
 	_with_submenus.append(popup)
 	for n: int in MENUS.size():
 		var menu: Array = MENUS[n]
@@ -1905,28 +1917,17 @@ func _menu(title: String, items: Array) -> MenuButton:
 	return button
 
 
-## A menu's look on the bar: its words, no face until pointed at.
+## A menu's title on the bar: the theme's MenuBarButton (BwMenu), its words
+## muted, no face until pointed at or open; its menu in the one Menu look.
 func _dress_menu(button: MenuButton) -> void:
-	button.flat = true
+	button.theme_type_variation = &"MenuBarButton"
 	button.switch_on_hover = true
 	button.focus_mode = Control.FOCUS_NONE
 	# The keys are the app's own (EditVerbs, main), and a menu that also
 	# answered them would do everything twice. The menu only shows them.
 	button.set_disable_shortcuts(true)
-	button.add_theme_font_size_override("font_size", 13)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	for state: String in ["normal", "hover", "pressed", "focus"]:
-		var face := StyleBoxFlat.new()
-		face.bg_color = {"normal": Color(1, 1, 1, 0.0), "hover": Color(1, 1, 1, 0.1),
-			"pressed": Color(0.36, 0.6, 1.0, 0.3), "focus": Color(1, 1, 1, 0.0)}[state]
-		face.set_corner_radius_all(4)
-		face.content_margin_left = 8
-		face.content_margin_right = 8
-		face.content_margin_top = 3
-		face.content_margin_bottom = 3
-		button.add_theme_stylebox_override(state, face)
-	button.add_theme_color_override("font_color", Color(1, 1, 1, 0.86))
-	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	BwMenu.dress(button.get_popup())
 
 
 ## How long the pointer rests on a submenu's row before the submenu opens.
@@ -2068,12 +2069,11 @@ static func submenu_timer(popup: PopupMenu) -> Timer:
 	return null
 
 
-func _fill(popup: PopupMenu, items: Array) -> void:
-	# The theme's Menu (themecore's type variation), where the project's
-	# theme has one; PopupMenu's own until it does.
-	popup.theme_type_variation = &"Menu"
-	popup.add_theme_font_size_override("font_size", 13)
-	popup.submenu_popup_delay = SUBMENU_DELAY
+## [param popup]'s rows from [param items] (Commands' layout), a picture on
+## each row [param icons] names (Commands.MENU_ICONS, RIGHT_CLICK_ICONS).
+func _fill(popup: PopupMenu, items: Array, icons: Dictionary = Commands.MENU_ICONS) -> void:
+	# The one Menu look (BwMenu): no menu sets a look of its own.
+	BwMenu.dress(popup)
 	for item: String in _shown(items):
 		if item.begins_with("-"):
 			# "-Select": a line with words over the rows after it.
@@ -2082,10 +2082,11 @@ func _fill(popup: PopupMenu, items: Array) -> void:
 			var sub := PopupMenu.new()
 			var kind: String = item.substr(1)
 			sub.name = kind
-			sub.add_theme_font_size_override("font_size", 13)
-			sub.submenu_popup_delay = SUBMENU_DELAY
+			BwMenu.dress(sub)
 			# An id no command has, so the row is never taken for one.
 			popup.add_submenu_node_item(SUBMENU_WORDS[kind], sub, SUBMENU_ID + popup.item_count)
+			if icons.has(item):
+				BwMenu.set_icon(popup, popup.item_count - 1, str(icons[item]))
 			sub.visibility_changed.connect(_show_row_point.bind(popup, sub))
 			if not _with_submenus.has(popup):
 				_with_submenus.append(popup)
@@ -2120,6 +2121,9 @@ func _fill(popup: PopupMenu, items: Array) -> void:
 			_show_key(popup, popup.get_item_index(id), found)
 			if not found.tip.is_empty():
 				popup.set_item_tooltip(popup.get_item_index(id), found.tip)
+			# A picture on the main command of its group alone (menu.png).
+			if icons.has(item):
+				BwMenu.set_icon(popup, popup.get_item_index(id), str(icons[item]))
 
 
 ## A menu's rows as the window shows them: without the assistant's while
@@ -2161,14 +2165,6 @@ func app_rows() -> Array:
 	return out
 
 
-## Whether the app's own menu's rows are Help's: in a browser under the
-## studio's frame (no phone), where a separate Menu beside Account stood on a
-## wide window whose menus were already on the bar (the lead, 12-06). The
-## bar's Find a command and Account are their own controls there.
-func app_rows_in_help() -> bool:
-	return bool(ModelBar.AppHeader.web_layout) and app != null and app.get("_phone") == null
-
-
 ## The menu bar's menu called [param title] ("Help"), or null before it is made.
 func menu_popup(title: String) -> PopupMenu:
 	for n: int in mini(_menus.size(), MENUS.size()):
@@ -2177,20 +2173,10 @@ func menu_popup(title: String) -> PopupMenu:
 	return null
 
 
-## Menu [param n]'s rows: Commands.MENUS', and Help with the app's own menu's
-## rows after its own where [method app_rows_in_help].
+## Menu [param n]'s rows: Commands.MENUS'. Help holds the app's own menu's
+## rows itself (menus2): every command is in one of the six.
 func menu_rows(n: int) -> Array:
-	var rows: Array = MENUS[n][1]
-	if str(MENUS[n][0]) != "Help" or not app_rows_in_help():
-		return rows
-	var out: Array = rows.duplicate()
-	out.append("-")
-	for row: String in app_rows():
-		if row != "palette" and row != "account" and not (row == "-" and str(out.back()) == "-"):
-			out.append(row)
-	while str(out.back()) == "-":
-		out.pop_back()
-	return out
+	return MENUS[n][1]
 
 
 ## The menus as a phone's More lists them: Commands.touch_menus.
@@ -2251,7 +2237,7 @@ func _fill_again() -> void:
 	# The app's menu too: Beta hub is in it for a tester alone.
 	var app_menu: PopupMenu = bar.mark.get_popup()
 	app_menu.clear(true)
-	_fill(app_menu, app_rows())
+	_fill(app_menu, app_rows(), {})
 	for kind: String in _contexts:
 		(_contexts[kind] as PopupMenu).queue_free()
 	_contexts.clear()
@@ -2276,6 +2262,7 @@ const KEY_AFTER := "    "
 ## Greyed where it would do nothing, ticked where it is on, and its key the
 ## one the keymap gives it now.
 func _refresh(popup: PopupMenu) -> void:
+	BwMenu.tint(popup)
 	for index: int in popup.item_count:
 		var id: int = popup.get_item_id(index)
 		if popup.is_item_separator(index) or id < 0 or id >= _ids.size():

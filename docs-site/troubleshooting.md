@@ -32,7 +32,7 @@ Press **Reload** when it suits you. The model in that tab comes back as it is, u
 
 ## I can't find a command {#find-a-command}
 
-Press [[Ctrl+/]] (**Brickworks › Find a command…**), type a few letters of its name or its menu, and press [[Enter]]. A greyed command says what it waits for, such as *Select a part first*. Every menu and its keys are in [Menus](/docs/menus).
+Press [[Ctrl+K]] (**Help › Search commands and parts**), type a few letters of its name or its menu, and press [[Enter]]. A greyed command says what it waits for, such as *Select a part first*. Every menu and its keys are in [Menus](/docs/menus).
 
 ## A part did not come {#missing-part}
 

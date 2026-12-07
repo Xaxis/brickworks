@@ -100,6 +100,23 @@ async function controlAt(page, name, seconds = 400) {
   await page.screenshot({ path: `${out}/missing_${name}.png` }).catch(() => {});
   return null;
 }
+// The update's Reload: the bell's list holds it (Notices, menus2) under
+// the app bar's bell, opened by a click; a build with no bell asks in a
+// dialog (UpdateOffer, update_reload). Whichever shows first, within
+// [seconds]; null for neither.
+const BELLS = ["bell", "notices_bell", "studio_bell"];
+async function reloadControl(page, seconds) {
+  for (let n = 0; n < seconds * 2; n++) {
+    const named = await page.evaluate(() => window.brickworksControls || {}).catch(() => ({}));
+    if (named.notice_act_update) return { ...named.notice_act_update, via: "the bell's list" };
+    if (named.update_reload) return { ...named.update_reload, via: "the update's dialog" };
+    const bell = BELLS.map((b) => named[b]).find(Boolean);
+    if (bell && n % 4 === 0) await page.mouse.click(bell.x, bell.y);
+    await page.waitForTimeout(500);
+  }
+  await page.screenshot({ path: `${out}/missing_reload.png` }).catch(() => {});
+  return null;
+}
 async function until(test, seconds) {
   for (let n = 0; n < seconds * 2; n++) {
     if (await test().catch(() => false)) return true;
@@ -252,10 +269,10 @@ const seenFrom = Date.now();
 await page.bringToFront();
 // The person coming back to the tab.
 await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-const reload = await controlAt(page, "update_reload", 90);
+const reload = await reloadControl(page, 90);
 await page.screenshot({ path: `${out}/1_banner.png` }).catch(() => {});
-check(`the banner shows, with Reload, within ${Math.round((Date.now() - seenFrom) / 1000)} s of the tab being looked at`,
-  Boolean(reload));
+check(`the update is offered, with Reload${reload ? ` in ${reload.via}` : ""}, within ${
+  Math.round((Date.now() - seenFrom) / 1000)} s of the tab being looked at`, Boolean(reload));
 const said = await page.evaluate(() => window.brickworksNewer ? window.brickworksNewer() : "");
 check(`...and the page knows which build is live: ${said || "nothing"}`, said === after);
 
@@ -292,7 +309,7 @@ if (!reload) {
   if (!nextDeploy) live = before;
   const navigated = page.waitForEvent("framenavigated", { timeout: 120000 }).then(() => Date.now()).catch(() => 0);
   const pressedAt = Date.now();
-  const at = await controlAt(page, "update_reload", 10);
+  const at = await reloadControl(page, 10);
   await page.mouse.click(at.x, at.y);
   const went = await navigated;
   check(`Reload reloads the page${went ? ` in ${((went - pressedAt) / 1000).toFixed(1)} s` : ""}, asking nothing${
@@ -314,7 +331,10 @@ if (!reload) {
   await page.waitForTimeout(3000);
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await page.waitForTimeout(4000);
-  const still = await page.evaluate(() => Boolean((window.brickworksControls || {}).update_reload));
+  const still = await page.evaluate(() => {
+    const named = window.brickworksControls || {};
+    return Boolean(named.update_reload || named.notice_act_update);
+  });
   check(`...and the banner gone, the tab on the live build: ${await page.evaluate(() => window.brickworksNewer ? window.brickworksNewer() || "it is" : "no check")}`,
     !still);
   await page.screenshot({ path: `${out}/2_reloaded.png` }).catch(() => {});

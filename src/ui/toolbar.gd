@@ -262,7 +262,6 @@ func _chooser(icon: String) -> OptionButton:
 		face.content_margin_top = 2
 		face.content_margin_bottom = 2
 		chooser.add_theme_stylebox_override(state, face)
-	chooser.get_popup().add_theme_font_size_override("font_size", 13)
 	return chooser
 
 

@@ -84,11 +84,14 @@ func _run() -> void:
 		_check("the top bar is the studio's own: the model's tab, Undo, Redo and Share in sight",
 			bar.tabs.is_visible_in_tree() and bar.undo_button.is_visible_in_tree()
 			and bar.redo_button.is_visible_in_tree() and bar.share_button.is_visible_in_tree())
-		_check("...and the menus and Find a command are Full's alone",
-			not bar.menus.is_visible_in_tree() and not bar.finder.is_visible_in_tree())
+		# Simple's app bar is Full's, every piece (studio3): the menus and the
+		# search too, and no Save button of Simple's own (Save is the tab's
+		# unsaved dot and Ctrl+S in both).
+		_check("...and the menus and the command search are there as in Full",
+			bar.menus.is_visible_in_tree() and bar.finder.is_visible_in_tree())
 		var save: Button = bar.get("save_button")
-		_check("Save in the top bar, as Simple has no File menu", save != null and save.is_visible_in_tree())
-		for what: String in ["undo", "redo", "save", "share"]:
+		_check("no Save button in Simple alone", save == null or not save.is_visible_in_tree())
+		for what: String in ["undo", "redo", "share"]:
 			var own: Button = _layer.call("button", what)
 			_check("Simple's own %s is the top bar's (%s)" % [what, own.get_path() if own != null else "none"],
 				own != null and own.is_visible_in_tree() and bar.is_ancestor_of(own))
@@ -133,29 +136,29 @@ func _run() -> void:
 	await _settle()
 	var chosen: Array = _layer.call("acts_on")
 	_check("a tap on the blue brick chooses it (%s)" % str(chosen), chosen == [blue])
-	# Beside it under the frame; a phone keeps Turn, Copy and Delete by the
-	# thumb, and has no bar.
-	var bar_beside: Control = _layer.get("_selection_bar") if new_frame else null
+	# Under the frame Simple's acts are its tool bar's (studio2, docs/
+	# STUDIO_LAYOUT.md): no bar floats beside the brick. A phone keeps Turn,
+	# Copy and Delete by the thumb.
+	var bar_beside: Control = frame.get("tool_bar") if new_frame and frame != null else null
 	if new_frame and frame == null:
 		_check("a phone's Turn, Copy and Delete by the thumb, no bar beside", bar_beside == null
 			and (_layer.call("button", "turn") as Button).is_visible_in_tree())
 	if new_frame and frame != null:
-		_check("the selection's bar stands beside it, the studio's own",
-			bar_beside != null and bar_beside.is_visible_in_tree())
+		_check("the tool bar holds Simple's acts", bar_beside != null and bar_beside.is_visible_in_tree())
 		if bar_beside != null and bar_beside.is_visible_in_tree():
 			var names: Array = (bar_beside.call("controls_by_name") as Dictionary).keys()
 			names.sort()
-			_check("...with Simple's acts, each a command of the registry's Simple flag: %s" % str(names),
-				names == ["selection_delete", "selection_duplicate", "selection_find_colour", "selection_rotate_held"])
+			_check("...each a command of the registry's Simple flag: %s" % str(names),
+				names == ["simple_tool_delete", "simple_tool_duplicate", "simple_tool_fit", "simple_tool_rotate_held"])
 			for name: String in names:
-				var command: Variant = (_main.get("_shell") as Shell).command(name.trim_prefix("selection_"))
+				var command: Variant = (_main.get("_shell") as Shell).command(name.trim_prefix("simple_tool_"))
 				_check("   %s is Simple's and Full's" % name, command != null and str(command.modes) == "both")
-			var box: Variant = bar_beside.call("_on_screen", _main.call("_selection_bounds"))
-			_check("...and not over the brick", box != null and not bar_beside.get_global_rect().intersects(box))
-			# Turn from the bar is Simple's own Turn: one quarter, one Undo.
+			_check("...and none of it over the model",
+				not bar_beside.get_global_rect().intersects((_main.get("_over_model") as Control).get_global_rect()))
+			# Turn from the tool bar is Simple's own Turn: one quarter, one Undo.
 			var turned_from: Transform3D = _world.get_brick(blue).transform
 			var depth: int = _builder.history_depth()
-			var turn: Button = (bar_beside.call("controls_by_name") as Dictionary)["selection_rotate_held"]
+			var turn: Button = (bar_beside.call("controls_by_name") as Dictionary)["simple_tool_rotate_held"]
 			turn.pressed.emit()
 			await _settle()
 			_check("Turn on the bar turns the brick a quarter, one step to undo",

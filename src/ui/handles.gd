@@ -118,6 +118,10 @@ const FINGER_PICK := Phone.TARGET * 0.5 + 1.0
 const FINGER_RADIUS := 120.0
 const FINGER_LARGEST := 140.0
 const FINGER_OUTER_GAP := Phone.TARGET + 2.0
+## The share of its view's narrower side the rings, the outer one and a
+## fingertip round it take at most under a finger: at a half the rings ran past
+## a 390 phone's edges whenever the part was off the middle (studio3).
+const FINGER_SHARE := 0.36
 const FINGER_PANE: Array[float] = [0.25, 0.75]
 const FINGER_SLOP := 10.0
 const FINGER_TAG := 48.0
@@ -276,6 +280,11 @@ func pick_pivot(at: Vector2) -> bool:
 
 
 func _scale() -> float:
+	# Laid out for a finger, a point's units: the window's content scale
+	# drew the rings past a 390 phone's edges and the tag's words 36 high
+	# (studio3, the frame's pictures).
+	if _finger():
+		return _points(1.0)
 	var window: Window = get_window() if is_inside_tree() else null
 	return window.content_scale_factor if window != null and window.content_scale_factor > 0.0 \
 		else 1.0
@@ -362,7 +371,7 @@ func _radius(view: int = CadCamera.MAIN) -> float:
 		# a phone held sideways has less room down than the rings want.
 		var room: Rect2 = _overlays.rect(view) if _overlays != null else Rect2()
 		if room.has_area():
-			most = clampf(minf(room.size.x, room.size.y) * 0.5
+			most = clampf(minf(room.size.x, room.size.y) * FINGER_SHARE
 				- _points(FINGER_OUTER_GAP + FINGER_PICK), RADIUS * scale, most)
 			least = minf(least, most)
 	_radius_now[view] = clampf(reach, least, maxf(least, most))
@@ -585,7 +594,9 @@ func _drawn_at() -> Vector3:
 ## and while dragging how far it has gone: its box on the screen.
 func _tag_box(said: String = "", view: int = CadCamera.MAIN) -> Rect2:
 	var at: Vector3 = _drawn_at()
-	if camera == null or camera.behind(at, view) or _overlays == null:
+	# None under a finger: a phone's tag stood over the model as a label a
+	# mouse's hover would raise (studio3); the axes are More's there.
+	if camera == null or camera.behind(at, view) or _overlays == null or _finger():
 		return Rect2()
 	var middle: Vector2 = camera.screen_of(at, view)
 	var font: Font = _overlays.font()
@@ -782,6 +793,8 @@ func _draw_handles(canvas: Control, view: int) -> void:
 	var size: int = roundi(12 * scale)
 	if drag.is_empty():
 		var box: Rect2 = _tag_box("", view)
+		if not box.has_area():
+			return
 		var face := StyleBoxFlat.new()
 		face.bg_color = Look.FACE
 		face.border_color = LIT if lit.get("kind") == "frame" else Look.EDGE
@@ -804,6 +817,8 @@ func _draw_handles(canvas: Control, view: int) -> void:
 	if drag.get("stuck") != null:
 		said += " · no room further"
 	var box: Rect2 = _tag_box(said, view)
+	if not box.has_area():
+		return
 	var face := StyleBoxFlat.new()
 	face.bg_color = Look.FACE
 	face.border_color = Look.EDGE

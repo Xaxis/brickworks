@@ -144,6 +144,7 @@ const WINDOW_ONLY: Dictionary = {
 	"together": "lets another account build in the person's model, by a link they send: theirs to decide",
 	"comments": "a comment pinned to a part is a person's own words to the people who build the model with them; a session says what it has to say in its own replies",
 	"quit": "closes the app the session is driving",
+	"close_tab": "closes the tab the session is connected to; clear_model begins a new model there",
 	"new_window": "opens another tab or window for the person, on a model of its own; a session works in the tab it is connected to, and clear_model begins a new model there",
 	"connector": "connects Claude to this tab; a session is already connected",
 	"select_*": "picks parts for the person's next command; a session names parts by number (look_at_model) and reads the person's pick with selection",

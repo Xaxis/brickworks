@@ -138,6 +138,8 @@ func _show() -> void:
 		_go.text = "Update and restart"
 		_go.tooltip_text = "Restart into Brickworks %s now. The model on the baseplate comes back as it is." % version
 	visible = true
+	# In the bell's list too (Notices), reworded as the download goes.
+	Notices.post("update", _words.text, "" if _go.disabled else _go.text, _pressed, "", "download")
 
 
 func _pressed() -> void:

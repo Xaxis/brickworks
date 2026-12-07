@@ -64,11 +64,11 @@
 ##                     model is new to it. A finger's ghost waiting for its
 ##                     tap is taken down when the model changes under it.
 ##
-## One product at two depths (simpleshell, 12-06): on a desktop's width,
-## under the studio's frame (src/ui/studio/), Simple keeps the frame's top
-## bar, whose Undo, Redo, Save and Share are Simple's (ModelBar.set_simple),
-## and what can be done to a chosen brick floats beside it in the frame's
-## own bar (SelectionBar) with Simple's acts. Every act is a command of the
+## One product at two depths (simpleshell, 12-06; studio2, 12-07): on a
+## desktop's width Simple stands in the studio's frame of fixed zones
+## (framed): the app bar's Undo, Redo, Save and Share are Simple's
+## (ModelBar.set_simple), the tool bar holds Turn, Duplicate, Delete and Fit,
+## the left panel its tray, and nothing floats over the model. Every act is a command of the
 ## registry (Commands.SIMPLE flags Simple's), run through [method
 ## run_command], so a command has one name and one key in both. Every
 ## control takes its look from the theme by role (SimpleLook), nothing of
@@ -77,23 +77,13 @@ class_name SimpleLayer
 extends Control
 
 const SimpleLook := preload("res://src/ui/simple_look.gd")
-const SelectionBarScript := preload("res://src/ui/studio/selection_bar.gd")
+## The parts browser's theme: Simple's kinds in the frame are its chips.
+const DockLook := preload("res://src/ui/parts_dock_look.gd")
+## In the studio's frame (studio3): the parts as Full's grid, three across,
+## the most used of the group's kind, as many as this.
+const FRAMED_ACROSS := 3
+const FRAMED_PARTS := 30
 
-
-## The frame's way to the commands, Simple's own acts first: the selection's
-## bar asks here, and what Simple does for a command (its Turn, its Copy,
-## its Delete on what it chose) is what runs.
-class SimpleCommands extends "res://src/ui/studio/commands_adapter.gd":
-	var layer: SimpleLayer
-
-	func can(name: String) -> bool:
-		if name in ["rotate_held", "duplicate", "delete", "find_colour"]:
-			return not layer.acts_on().is_empty()
-		return super(name)
-
-	func run(name: String) -> void:
-		if not layer.run_command(name):
-			super(name)
 
 ## The tray's groups, in order, and the six parts of each a newcomer starts
 ## with, the most built with first: a row with room for fewer than six
@@ -192,7 +182,7 @@ var _side: bool = false
 var _tabs: Array[Button] = []
 var _segments: Array[BwSegmented] = []
 ## The group's parts' row, and its tiles and their pictures.
-var _parts_row: HBoxContainer
+var _parts_row: Container
 var _tiles: Array[Control] = []
 var _pictures: Array[ThumbTile] = []
 var _swatches: Array[Button] = []
@@ -326,10 +316,6 @@ var _look: Theme
 var _left_with: Dictionary = {}
 ## Simple came back to its own view (entered): not framed again.
 var _keep_view: bool = false
-## What can be done to a chosen brick, beside it: the studio frame's own bar
-## with Simple's acts (SelectionBar). Made under the frame only, a desktop's
-## width; a phone keeps Turn, Copy and Delete by the thumb.
-var _selection_bar: PanelContainer = null
 ## The sheet of every part of a kind, or every colour (SimpleMore), and the
 ## More at the end of the parts row and of the colours.
 var _more: SimpleMore
@@ -425,6 +411,9 @@ var _built_in: String = ""
 ## How many of a row's parts its tiles show before its More (as many as
 ## fit a fingertip each, three to six).
 var _tile_count: int = 6
+## In the frame, whether the parts shown are the group's whole list
+## (_framed_parts) or its six while that list is put in order.
+var _framed_whole: bool = false
 var _rebuild_queued: bool = false
 
 # A seat being drawn: brick id -> where it stands; how far over it it
@@ -567,8 +556,6 @@ func _ready() -> void:
 	_start.layer = self
 	add_child(_start)
 	_start.changed.connect(_start_changed)
-	if _in_frame():
-		_make_selection_bar()
 	_build()
 	_more = SimpleMore.new()
 	_more.layer = self
@@ -638,39 +625,62 @@ func _in_frame() -> bool:
 	return app != null and app.get("_frame") != null
 
 
+## Simple in the studio's frame of fixed zones on a desktop's width (studio2,
+## docs/STUDIO_LAYOUT.md): its tray is the left panel's page, Turn, Copy,
+## Delete and Fit are the tool bar's, Undo, Redo, Save and Share the app
+## bar's, the empty plate's offers a line of the bell's list, and nothing of
+## it is laid over the model.
+func framed() -> bool:
+	return _in_frame() and app.get("_phone") == null
+
+
+## The model's zone in the frame: the room between the panels and the bars.
+func _zone() -> Rect2:
+	var view: Control = app.get("_over_model") if app != null else null
+	return view.get_global_rect() if view != null and view.is_inside_tree() \
+		else get_viewport().get_visible_rect()
+
+
+## The tray's width in the frame, in points: the left panel's.
+func _frame_across() -> float:
+	var frame: Node = app.get("_frame")
+	var left: Control = frame.get("left") as Control if frame != null else null
+	var wide: float = left.size.x if left != null and left.size.x > 0.0 else 288.0
+	return wide / maxf(_k, 0.001)
+
+
+## Out of sight in the frame: what would float over the model.
+var _frame_hold: Control = null
+
+
+func _into_frame() -> void:
+	_frame_hold = Control.new()
+	_frame_hold.name = "frame_hold"
+	_frame_hold.visible = false
+	_frame_hold.position = Vector2(-100000.0, -100000.0)
+	_frame_hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_frame_hold)
+	for floating: Control in [_fit, _pill, _from_picture, _describe, _stop_run, _bin]:
+		if floating != null and floating.get_parent() == self:
+			floating.reparent(_frame_hold, false)
+	app.call("lend_simple_tray", _foot)
+
+
+## The empty plate's offers, a line of the bell's list in the frame.
+func _offers_to_bell() -> void:
+	if _from_picture == null:
+		return
+	if _from_picture.visible or _describe.visible:
+		Notices.post("simple_start", tr("An empty plate: start from a picture, or describe what to build"),
+			tr("Start from a picture"), start_from_picture)
+	else:
+		Notices.drop("simple_start")
+
+
 ## [param control] drawn by Simple's theme as [param role].
 func _dress(control: Control, role: StringName) -> void:
 	control.theme = _look
 	control.theme_type_variation = role
-
-
-## The frame's bar beside the selection, with the acts of Simple's that the
-## registry flags (Commands.SIMPLE): Turn, the colour, Copy, Delete. Shown
-## while a brick is chosen and nothing is in hand ([method _bar_allowed]).
-func _make_selection_bar() -> void:
-	var commands := SimpleCommands.new()
-	commands.shell = app.get("_shell")
-	commands.layer = self
-	_selection_bar = SelectionBarScript.new()
-	_selection_bar.set("commands", commands)
-	_selection_bar.set("only", Commands.SIMPLE)
-	_selection_bar.set("builder", DocumentManager.active_doc(app).builder)
-	_selection_bar.set("camera", app.get("_camera"))
-	_selection_bar.set("world", DocumentManager.active_doc(app).world)
-	_selection_bar.set("library", app.get("_library"))
-	_selection_bar.set("bounds_of", func() -> AABB: return app.call("_selection_bounds"))
-	_selection_bar.set("room_of", func() -> Rect2: return model_room(get_viewport().get_visible_rect()))
-	_selection_bar.set("allowed", _bar_allowed)
-	add_child(_selection_bar)
-
-
-## Whether the selection's bar may show: Simple up, a brick chosen, and
-## nothing in hand, carried, held or on its way.
-func _bar_allowed() -> bool:
-	var builder: Builder = DocumentManager.active_doc(app).builder
-	return _up() and not acts_on().is_empty() and _held().is_empty() and not _moving and _hold == 0 \
-		and _finger < 0 and not _mouse and (builder == null or not builder.is_carrying()) \
-		and not bool(app.call("radial_up"))
 
 
 ## What Simple does for [param command], a command of the registry: the same
@@ -694,9 +704,13 @@ func p(points: float) -> float:
 
 func _rebuild() -> void:
 	_rebuild_queued = false
+	# The tray lent to the frame's left panel goes with the rest.
+	if _foot != null and is_instance_valid(_foot) and _foot.get_parent() != self:
+		_foot.get_parent().remove_child(_foot)
+		_foot.queue_free()
 	for child: Node in get_children():
 		if child == notices_slot or child == steps_slot or child == _more or child == _start or child == _ask \
-				or child == _selection_bar:
+:
 			continue
 		remove_child(child)
 		child.queue_free()
@@ -768,7 +782,13 @@ func _build() -> void:
 	_side = false
 	_colours_folded = false
 	var tab_lay := Vector2.ZERO
-	if Phone.on() and not Phone.wide() and room.x > room.y:
+	if framed():
+		# The left panel's page: its width, two rows of colours.
+		_side = true
+		across = _frame_across()
+		tab_lay = _tab_fit(across - 2.0 * MARGIN)
+		colour_rows = 2
+	elif Phone.on() and not Phone.wide() and room.x > room.y:
 		var down: float = (room.y - _header_foot()) / maxf(_k, 0.001)
 		tab_lay = _tab_fit(SIDE_TRAY - 2.0 * MARGIN)
 		var rest: float = _tray_rest(ceili(GROUPS.size() / tab_lay.y))
@@ -851,7 +871,10 @@ func _build() -> void:
 	_tray_tall = colour_rows * SWATCH_ROW + _tray_rest(tab_rows)
 	var column := VBoxContainer.new()
 	column.theme_type_variation = &"SimpleColumn"
-	if _side:
+	if framed():
+		# Lent to the left panel (_into_frame): its container lays it out.
+		_foot.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	elif _side:
 		# Down the right edge from the header to the screen's foot, what it
 		# holds at its foot where the thumb rests: the parts lowest.
 		_foot.anchor_left = 1.0
@@ -912,16 +935,34 @@ func _build() -> void:
 	_more_colours.pressed.connect(open_more.bind(SimpleMore.COLOUR_SHEET))
 	more_cell.add_child(_more_colours)
 
+	# In the studio's frame (studio3): the left panel filled as Full's is,
+	# the kinds one row of Full's chips, then the group's parts as Full's
+	# 3-across grid of tiles, filling the panel and scrolling.
+	_segments.clear()
+	if framed():
+		_framed_kinds(column)
+		var scroll := ScrollContainer.new()
+		scroll.name = "simple_parts_scroll"
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		column.add_child(scroll)
+		var grid := GridContainer.new()
+		grid.columns = FRAMED_ACROSS
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.theme_type_variation = &"SimpleGrid"
+		scroll.add_child(grid)
+		_parts_row = grid
+		_fill_parts_row()
 	# The groups: the design system's segmented choice (BwSegmented), on as
 	# many rows as their words need whole, a track a row; the group shown
 	# chosen in its row's, none in the other's.
 	var tab_column := VBoxContainer.new()
 	tab_column.theme_type_variation = &"SimpleColumn"
-	column.add_child(tab_column)
-	_segments.clear()
+	if not framed():
+		column.add_child(tab_column)
 	var per_tabs: int = int(tab_lay.y)
 	var tabs: HBoxContainer = null
-	for first: int in range(0, GROUPS.size(), per_tabs):
+	for first: int in (range(0, GROUPS.size(), per_tabs) if not framed() else []):
 		tabs = HBoxContainer.new()
 		tabs.theme_type_variation = &"SimpleRow"
 		tab_column.add_child(tabs)
@@ -956,10 +997,11 @@ func _build() -> void:
 		tabs.add_child(more_cell)
 
 	# The group's parts, pictured in the colour chosen.
-	_parts_row = HBoxContainer.new()
-	_parts_row.theme_type_variation = &"SimpleRow"
-	column.add_child(_parts_row)
-	_fill_parts_row()
+	if not framed():
+		_parts_row = HBoxContainer.new()
+		_parts_row.theme_type_variation = &"SimpleRow"
+		column.add_child(_parts_row)
+		_fill_parts_row()
 
 	# Over the model's foot: Undo and Redo by the thumb at the left, and a
 	# selected brick's Turn, Copy and Delete at the right; while one is
@@ -1028,6 +1070,52 @@ func _build() -> void:
 	add_child(_pill)
 	_build_notice_line()
 	_lay_out()
+	if framed():
+		_into_frame()
+
+
+## The kinds in the frame (studio3): the parts browser's own chips (its Chip
+## role, its theme), the group shown lit; a press shows that group's parts.
+## They wrap onto a second row where the panel is too narrow, as Full's do,
+## never cut at its edge ("Sp…").
+func _framed_kinds(column: VBoxContainer) -> void:
+	var row := HFlowContainer.new()
+	row.name = "simple_kinds"
+	row.theme = DockLook.theme(BwTheme.dark)
+	column.add_child(row)
+	var group := ButtonGroup.new()
+	for n: int in GROUPS.size():
+		var chip := Button.new()
+		chip.name = "simple_group_%s" % str(GROUPS[n][0]).to_lower()
+		chip.theme_type_variation = &"Chip"
+		chip.text = str(GROUPS[n][0])
+		chip.toggle_mode = true
+		chip.button_group = group
+		chip.focus_mode = Control.FOCUS_ACCESSIBILITY
+		chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		chip.set_pressed_no_signal(n == _group)
+		chip.pressed.connect(_on_group.bind(n))
+		row.add_child(chip)
+		_tabs.append(chip)
+
+
+## The group's parts in the frame: the most used of its kind, as many as
+## FRAMED_PARTS, once Simple's sheet of more has put them in order (it
+## does at its own pace, _ensure_order); its own six till then.
+func _framed_parts() -> Array:
+	if _more != null and SimpleMore.ordered():
+		_framed_whole = true
+		return Array(_more.parts_of(_group)).slice(0, FRAMED_PARTS)
+	if _more != null:
+		_more.call("_ensure_order")
+	_framed_whole = false
+	return row_parts(_group)
+
+
+## A tile's side in the frame: a third of the left panel, as Full's tiles.
+func _framed_side() -> float:
+	var room: float = _frame_across() * _k - p(MARGIN) * 2.0 - p(GAP) * float(FRAMED_ACROSS - 1)
+	return floorf(maxf(room / float(FRAMED_ACROSS), p(TILE)))
 
 
 ## The group's parts in [member _parts_row]: each the parts browser's tile
@@ -1042,7 +1130,9 @@ func _fill_parts_row() -> void:
 	_tiles.clear()
 	_pictures.clear()
 	_drawn_in.clear()
-	_row = row_parts(_group).slice(0, _tile_count)
+	_row = _framed_parts() if framed() else row_parts(_group).slice(0, _tile_count)
+	# In the frame each tile as Full's: a third of the panel, square.
+	var side: float = _framed_side() if framed() else p(TILE)
 	for n: int in _row.size():
 		var part: String = _row[n]
 		var tile := Button.new()
@@ -1051,7 +1141,7 @@ func _fill_parts_row() -> void:
 		tile.toggle_mode = true
 		tile.focus_mode = Control.FOCUS_NONE
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tile.custom_minimum_size = Vector2(p(Phone.TARGET), p(TILE))
+		tile.custom_minimum_size = Vector2(p(Phone.TARGET), side)
 		tile.mouse_filter = Control.MOUSE_FILTER_STOP
 		tile.accessibility_name = _part_name(part)
 		tile.tooltip_text = tile.accessibility_name
@@ -1078,7 +1168,9 @@ func _fill_parts_row() -> void:
 	_more_parts.theme_type_variation = &"CardButton"
 	_more_parts.toggle_mode = true
 	_more_parts.focus_mode = Control.FOCUS_NONE
-	_more_parts.custom_minimum_size = Vector2(p(48), p(TILE))
+	_more_parts.custom_minimum_size = Vector2(p(48), side)
+	if framed():
+		_more_parts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_more_parts.accessibility_name = SimpleMore.title_of(_group)
 	_more_parts.tooltip_text = _more_parts.accessibility_name
 	# Drawn in the language shown, as every button's own words are: set as
@@ -1280,8 +1372,16 @@ func _lay_out() -> void:
 	# the bar of five with its parts came down past the middle, over both.
 	var side_column: bool = room.x / maxf(_k, 0.001) >= ONE_ROW
 	var bar_left: float = p(MARGIN + 4.0) + p(BIG) + p(MARGIN) if side_column else 0.0
-	steps_slot.position = Vector2(bar_left, top if _row_under else _row_foot())
-	steps_slot.size = Vector2(model_right - bar_left, 0.0)
+	var slot_at := Vector2(bar_left, top if _row_under else _row_foot())
+	var slot_across: float = model_right - bar_left
+	if framed():
+		# Across the model's zone's top, under the tool bar. Set once: set
+		# twice, each a resize, it laid out again without end.
+		var zone: Rect2 = _zone()
+		slot_at = zone.position
+		slot_across = zone.size.x
+	steps_slot.position = slot_at
+	steps_slot.size = Vector2(slot_across, 0.0)
 	# The bar told its room: the slot grows to the bar's least width, and at
 	# 667 x 375 and 150% a bar fitted wider kept it so, More under the tray.
 	var across: float = model_right - bar_left
@@ -1915,6 +2015,8 @@ func _header_foot() -> float:
 	var phone: Control = app.get("_phone")
 	if phone != null:
 		return float(phone.call("top_height"))
+	if framed():
+		return _zone().position.y
 	var bar: Control = app.get("_bar")
 	if bar != null and bar.is_visible_in_tree():
 		return bar.get_global_rect().end.y
@@ -1936,11 +2038,15 @@ func _big() -> float:
 ## Where the model's room ends below, in the window's units: over the tray
 ## along the foot, or the screen's foot beside the tray down the side.
 func _model_foot(room: Vector2) -> float:
+	if framed():
+		return _zone().end.y
 	return room.y if _side else room.y - p(_tray_tall)
 
 
 ## Where the model's room ends on the right, in the window's units.
 func _model_right(room: Vector2) -> float:
+	if framed():
+		return _zone().end.x
 	return room.x - p(SIDE_TRAY) if _side else room.x
 
 
@@ -1952,6 +2058,9 @@ func model_room(window: Rect2) -> Rect2:
 	var top: float = _header_foot()
 	if steps_slot != null and steps_slot.size.y > 0.0:
 		top = steps_slot.position.y + steps_slot.size.y
+	if framed():
+		var zone: Rect2 = _zone()
+		return Rect2(zone.position.x, top, zone.size.x, maxf(zone.end.y - top, 1.0))
 	var bottom: float = window.position.y + _model_foot(window.size)
 	var right: float = window.position.x + _model_right(window.size)
 	return Rect2(window.position.x, top, maxf(right - window.position.x, 1.0), maxf(bottom - top, 1.0))
@@ -3824,7 +3933,9 @@ func _say(words: String, ms: int = SAID_MS, toast: bool = true) -> void:
 	_said = words
 	_said_until = Time.get_ticks_msec() + ms
 	_why_held = false
-	if toast and not words.strip_edges().is_empty() and is_visible_in_tree():
+	# In the studio's frame what is said is the status line's (_tell_status):
+	# nothing over the model.
+	if toast and not words.strip_edges().is_empty() and is_visible_in_tree() and not framed():
 		BwToast.say(self, words)
 
 
@@ -3857,6 +3968,11 @@ func _hear(words: String) -> void:
 
 func _lay_pill() -> void:
 	if _pill == null:
+		return
+	if framed():
+		if _pill.visible:
+			_pill.visible = false
+		_tell_status()
 		return
 	var words: String = line()
 	var room: Vector2 = get_viewport().get_visible_rect().size
@@ -3967,6 +4083,23 @@ func _lay_pill() -> void:
 		and _more.covers(_pill.get_global_rect().get_center()))
 	if _pill.visible != shown:
 		_pill.visible = shown
+
+
+## In the studio's frame Simple's line is the status line's left (studio3):
+## its own short hint ("Drag a brick onto the model · drag the view to turn
+## it"), what it just said ("Simple leaves 2 parts as they are…"), or on the
+## empty plate what to do first. Its pill floated over the model's foot, and
+## the line's left said Full's Select hint, cut off.
+func _tell_status() -> void:
+	var shell: Shell = app.get("_shell")
+	if shell == null or shell.status == null:
+		return
+	var words: String = hint()
+	var counts: String = str(app.get("_counts_base"))
+	if counts.begins_with("Nothing built yet") and not _said_now:
+		words = counts
+	if shell.status.idle_words != words:
+		shell.status.idle_words = words
 
 
 ## How tall Simple's line's band is at [param inner] across ([method
@@ -4669,6 +4802,15 @@ func _process(_delta: float) -> void:
 		_stamp_moves()
 	if _holding_now():
 		_take_hold()
+	# The frame's grid of parts filled with the group's whole list once it is
+	# in order (_framed_parts), its six shown till then; not under a press.
+	if not _framed_whole and _parts_row is GridContainer:
+		if SimpleMore.ordered() and _chosen.is_empty():
+			_fill_parts_row()
+		elif _more != null:
+			# Put in order at its own pace; asked again until it starts (the
+			# sheet of more is made after the tray's first build).
+			_more.call("_ensure_order")
 	_picture_tiles()
 	if not _hold_drawn:
 		_seat_frame()
@@ -4701,8 +4843,6 @@ func _process(_delta: float) -> void:
 		_bin.visible = _moving
 	# The selection's bar by the chosen brick while nothing is in hand:
 	# shown again as the moment ends, put away as one begins.
-	if _selection_bar != null and _selection_bar.visible != _bar_allowed():
-		_selection_bar.call("follow", true)
 	# Nothing is aimed while no finger is: the ghost a stale pointer left goes.
 	# A part in hand keeps its own (the switch check's 2 x 4 from the studio's
 	# pick had its ghost taken each frame, and nothing could go down).
@@ -4777,8 +4917,6 @@ func controls_by_name() -> Dictionary:
 			var shown: Button = button(what)
 			if shown != null and shown.is_visible_in_tree() and shown.name != "simple_" + what:
 				out["simple_" + what] = shown
-	if _selection_bar != null:
-		out.merge(_selection_bar.call("controls_by_name"))
 	return out
 
 
@@ -4823,17 +4961,24 @@ func shown_group() -> int:
 
 ## The round button named [param what] ("undo", "turn", "bin"...), for a check.
 ## Under the studio's frame, Undo, Redo, Save and Share are the top bar's,
-## and Turn, Copy and Delete the selection's bar's (IN_FRAME).
+## and Turn, Copy and Delete the tool bar's (IN_FRAME).
 func button(what: String) -> Button:
 	if _in_frame() and IN_FRAME.has(what):
 		var command: String = IN_FRAME[what]
 		var bar: ModelBar = app.get("_bar")
 		var shown: Button = null
 		if command in ["undo", "redo", "save", "share"] and bar != null:
-			shown = {"undo": bar.undo_button, "redo": bar.redo_button, "save": bar.save_button,
+			# Save is the tab's unsaved dot in both modes (studio3): none
+			# while everything is saved.
+			shown = {"undo": bar.undo_button, "redo": bar.redo_button,
+				"save": bar.tabs.controls_by_name().get("save") as Button if bar.tabs != null else null,
 				"share": bar.share_button}[command]
-		elif _selection_bar != null:
-			shown = (_selection_bar.get("_buttons") as Dictionary).get(command)
+		else:
+			# The tool bar's, in Simple (studio2).
+			var frame: Node = app.get("_frame")
+			var tools: Node = frame.get("tool_bar") if frame != null else null
+			if tools != null:
+				shown = (tools.get("_simple_buttons") as Dictionary).get(command)
 		if shown != null:
 			return shown
 	return {"undo": _undo, "redo": _redo, "turn": _turn, "copy": _copy, "delete": _delete,
@@ -5341,6 +5486,9 @@ func _giving_way() -> Array[Control]:
 ## foot (wide, where Undo and Redo stand up the side), else in a column, the
 ## first on top, over the Undo row where even one does not fit beside it.
 func _lay_offers(force: bool = false) -> void:
+	if framed():
+		_offers_to_bell()
+		return
 	if _from_picture == null or _undo == null or _redo == null:
 		return
 	var shown: Array[Button] = []
