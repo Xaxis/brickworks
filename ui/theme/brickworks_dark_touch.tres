@@ -1797,6 +1797,66 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 corner_detail = 6
 
+[sub_resource type="StyleBoxEmpty" id="PaletteRows_cursor"]
+
+[sub_resource type="StyleBoxEmpty" id="PaletteRows_cursor_unfocused"]
+
+[sub_resource type="StyleBoxEmpty" id="PaletteRows_focus"]
+
+[sub_resource type="StyleBoxEmpty" id="PaletteRows_hovered"]
+
+[sub_resource type="StyleBoxEmpty" id="PaletteRows_hovered_dimmed"]
+
+[sub_resource type="StyleBoxFlat" id="PaletteRows_hovered_selected"]
+content_margin_left = 10.0
+content_margin_top = 0.0
+content_margin_right = 10.0
+content_margin_bottom = 0.0
+bg_color = Color(1, 1, 1, 0.078431375)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="PaletteRows_hovered_selected_focus"]
+content_margin_left = 10.0
+content_margin_top = 0.0
+content_margin_right = 10.0
+content_margin_bottom = 0.0
+bg_color = Color(1, 1, 1, 0.078431375)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 6
+
+[sub_resource type="StyleBoxEmpty" id="PaletteRows_panel"]
+
+[sub_resource type="StyleBoxFlat" id="PaletteRows_selected"]
+content_margin_left = 10.0
+content_margin_top = 0.0
+content_margin_right = 10.0
+content_margin_bottom = 0.0
+bg_color = Color(1, 1, 1, 0.078431375)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="PaletteRows_selected_focus"]
+content_margin_left = 10.0
+content_margin_top = 0.0
+content_margin_right = 10.0
+content_margin_bottom = 0.0
+bg_color = Color(1, 1, 1, 0.078431375)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 6
+
 [sub_resource type="StyleBoxFlat" id="Panel"]
 content_margin_left = 0.0
 content_margin_top = 0.0
@@ -3928,6 +3988,27 @@ OptionButton/styles/focus = SubResource("FieldOption_focus")
 OptionButton/styles/hover = SubResource("FieldOption_hover")
 OptionButton/styles/normal = SubResource("FieldOption_normal")
 OptionButton/styles/pressed = SubResource("FieldOption_pressed")
+PaletteRows/base_type = &"Tree"
+PaletteRows/colors/font_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+PaletteRows/colors/font_hovered_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+PaletteRows/colors/font_hovered_selected_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+PaletteRows/colors/font_selected_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+PaletteRows/constants/draw_guides = 0
+PaletteRows/constants/inner_item_margin_left = 10
+PaletteRows/constants/inner_item_margin_right = 10
+PaletteRows/constants/v_separation = 14
+PaletteRows/font_sizes/font_size = 13
+PaletteRows/fonts/font = SubResource("font_text")
+PaletteRows/styles/cursor = SubResource("PaletteRows_cursor")
+PaletteRows/styles/cursor_unfocused = SubResource("PaletteRows_cursor_unfocused")
+PaletteRows/styles/focus = SubResource("PaletteRows_focus")
+PaletteRows/styles/hovered = SubResource("PaletteRows_hovered")
+PaletteRows/styles/hovered_dimmed = SubResource("PaletteRows_hovered_dimmed")
+PaletteRows/styles/hovered_selected = SubResource("PaletteRows_hovered_selected")
+PaletteRows/styles/hovered_selected_focus = SubResource("PaletteRows_hovered_selected_focus")
+PaletteRows/styles/panel = SubResource("PaletteRows_panel")
+PaletteRows/styles/selected = SubResource("PaletteRows_selected")
+PaletteRows/styles/selected_focus = SubResource("PaletteRows_selected_focus")
 Panel/styles/panel = SubResource("Panel")
 PanelContainer/styles/panel = SubResource("PanelContainer")
 Popover/base_type = &"PanelContainer"

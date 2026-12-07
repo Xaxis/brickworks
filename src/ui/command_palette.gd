@@ -41,7 +41,7 @@ const MARGIN := 12.0
 const UNDER := 24.0
 ## The words' sizes: a row's name, and what is beside it (its menu, why it
 ## is greyed, its key), at the desktop's size; a phone's sizing grows both.
-const NAME_SIZE := 14
+const NAME_SIZE := 13
 const BESIDE_SIZE := 12
 ## The foot says the lit row's tip in at most this many lines, always as
 ## tall as that: a foot one line for one row and two for the next moved
@@ -88,22 +88,19 @@ static var _apart: RegEx
 func _ready() -> void:
 	name = "command_palette"
 	transient = true
-	var face := StyleBoxFlat.new()
-	face.bg_color = Look.FACE
-	face.border_color = Look.EDGE
-	face.set_border_width_all(1)
-	face.set_corner_radius_all(8)
-	face.set_content_margin_all(10)
-	add_theme_stylebox_override("panel", face)
+	# One popover in the menus' look (menus2): the Menu role's face, the
+	# design system's field and rows, from the theme of the moment (open()).
+	theme = BwTheme.theme()
+	theme_type_variation = &"Menu"
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
+	column.theme_type_variation = &"PopoverColumn"
 	add_child(column)
 	_field = LineEdit.new()
 	_field.name = "palette_field"
-	_field.placeholder_text = "Find a command…"
-	_field.accessibility_name = "Find a command"
+	_field.placeholder_text = "Search commands and parts"
+	_field.accessibility_name = "Search commands and parts"
 	_field.clear_button_enabled = true
-	_field.add_theme_font_size_override("font_size", 15)
+	_field.right_icon = BwTheme.theme().get_icon(&"search", &"BwLineIcons")
 	_field.text_changed.connect(func(_text: String) -> void: _fill())
 	# Return on a greyed row leaves the box up with the words still being
 	# typed: let go of, the field ended its typing and the box went with it
@@ -126,32 +123,13 @@ func _ready() -> void:
 	for beside: int in [1, 2]:
 		_list.set_column_expand(beside, false)
 		_list.set_column_clip_content(beside, true)
-	_list.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	_list.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	for state: String in ["selected", "selected_focus", "hovered_selected", "hovered_selected_focus"]:
-		var lit := StyleBoxFlat.new()
-		lit.bg_color = Look.CHOSEN
-		lit.set_corner_radius_all(4)
-		_list.add_theme_stylebox_override(state, lit)
-	# One lit row: the pointer lights the row it is on (_on_list_input)
-	# rather than a grey one of its own beside the blue (the web's first
-	# picture, 11-27), and no box round the row the keys are on.
-	for state: String in ["hovered", "hovered_dimmed", "cursor", "cursor_unfocused"]:
-		_list.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	# Every row as tall as the next: what is beside a name is smaller than
-	# it, and the spacing is the row's (the engine puts it above and below).
-	_list.add_theme_constant_override("v_separation", 7)
+	# The rows as a menu's: the theme's list rows (PaletteRows), one lit row,
+	# the one the keys or the pointer are on (_on_list_input), with no box
+	# round the keys' row; every row as tall as a menu's.
+	_list.theme_type_variation = &"PaletteRows"
 	# A row's words in a tooltip sat over the rows under it: the foot says
 	# the lit row's, and a part's whole name.
 	_list.auto_tooltip = false
-	_list.add_theme_constant_override("inner_item_margin_left", 8)
-	_list.add_theme_constant_override("inner_item_margin_right", 8)
-	_list.add_theme_constant_override("draw_guides", 0)
-	_list.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
-	_list.add_theme_color_override("font_selected_color", Color.WHITE)
-	_list.add_theme_color_override("font_hovered_color", Color(1, 1, 1, 0.92))
-	_list.add_theme_color_override("font_hovered_selected_color", Color.WHITE)
-	_list.add_theme_font_size_override("font_size", NAME_SIZE)
 	# A row runs as the press comes up on it, as a menu's does. Run on the
 	# press, the box went from under the finger and its release fell on the
 	# model behind: a click there, which took the selection away before the
@@ -167,8 +145,7 @@ func _ready() -> void:
 	_foot.max_lines_visible = FOOT_LINES
 	_foot.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_foot.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_foot.add_theme_font_size_override("font_size", 13)
-	_foot.add_theme_color_override("font_color", Color(1, 1, 1, 0.72))
+	_foot.theme_type_variation = &"FieldHelp"
 	column.add_child(_foot)
 	# A phone's sizing (TouchSizing) grows the words, the field and the rows
 	# once the box shows: laid out again for them, once it is done.
@@ -187,6 +164,16 @@ func _ready() -> void:
 ## over it are left in sight), in the middle of it across, and wholly in the
 ## window.
 func open() -> void:
+	open_under(null)
+
+
+## Open as the popover of [param control] (the app bar's search field,
+## LAYOUT.md): under it, its left edge on the control's, kept in the window;
+## over the model's middle as [method open] has it when [param control] is
+## null (Ctrl K).
+func open_under(control: Control) -> void:
+	# Light or dark as the app is now (BwTheme.set_dark).
+	theme = BwTheme.theme()
 	var room: Rect2 = _room()
 	var over: Rect2 = shell.model_area.get_global_rect() if shell.model_area != null else room
 	_wide = minf(WIDE, room.size.x - 2.0 * MARGIN)
@@ -194,6 +181,10 @@ func open() -> void:
 	var left: float = clampf(over.get_center().x - _wide / 2.0, room.position.x + MARGIN,
 		room.end.x - _wide - MARGIN)
 	_at = Vector2i(roundi(left), roundi(maxf(over.position.y + UNDER, room.position.y + MARGIN)))
+	if control != null and control.is_visible_in_tree():
+		var anchor: Rect2 = control.get_global_rect()
+		_at = Vector2i(roundi(clampf(anchor.position.x, room.position.x + MARGIN, room.end.x - _wide - MARGIN)),
+			roundi(anchor.end.y + 6.0))
 	_field.text = ""
 	_fill()
 	# A window too short for even a row under the model's top: as low as
@@ -531,13 +522,13 @@ func _add_rows(upto: int) -> void:
 		# Its tip is the foot's when it is lit, as the pointer lights it: a
 		# tooltip too sat over the rows under it.
 		if why.is_empty():
-			item.set_custom_color(1, Color(1, 1, 1, 0.62))
-			item.set_custom_color(2, Color(1, 1, 1, 0.72))
+			item.set_custom_color(1, _ink("ink_soft"))
+			item.set_custom_color(2, _ink("ink_soft"))
 		else:
 			# Greyed, and what it waits for in the colour of a note.
-			item.set_custom_color(0, Color(1, 1, 1, 0.48))
-			item.set_custom_color(1, Color(1.0, 0.84, 0.55, 0.9))
-			item.set_custom_color(2, Color(1, 1, 1, 0.42))
+			item.set_custom_color(0, _ink("ink_faint"))
+			item.set_custom_color(1, _ink("accent_ink"))
+			item.set_custom_color(2, _ink("ink_faint"))
 	_filled_to = maxi(_filled_to, upto)
 
 
@@ -545,7 +536,7 @@ func _part_row(item: TreeItem, part_id: String) -> void:
 	var info: PartLibrary.PartInfo = shell.library.parts.get(part_id)
 	item.set_text(0, Inventory._tidy(info.name) if info != null else part_id)
 	item.set_text(1, "Part %s" % part_id)
-	item.set_custom_color(1, Color(1, 1, 1, 0.62))
+	item.set_custom_color(1, _ink("ink_soft"))
 
 
 ## The rows' words at their sizes, the columns fitted to them, and the list
@@ -713,6 +704,11 @@ func _on_key(event: InputEvent) -> void:
 	if by != 0:
 		_light(_lit + by)
 		_field.accept_event()
+
+
+## The ink [param role] (BwTokens) in light or dark as the app is now.
+static func _ink(role: String) -> Color:
+	return BwTokens.colour(role, BwTheme.dark)
 
 
 func _words(named: String) -> String:

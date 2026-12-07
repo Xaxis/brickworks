@@ -85,10 +85,18 @@ func offer_report(report: Callable) -> void:
 func tell(said: String) -> void:
 	_words.text = said
 	visible = true
+	# In the bell's list too (Notices), its Report this the one action.
+	Notices.post(key, title, tr("Report this") if _report.is_valid() else "",
+		func() -> void:
+			if _report.is_valid():
+				_report.call()
+			dismiss(),
+		said, "refresh")
 
 
 func dismiss() -> void:
 	visible = false
+	Notices.drop(key)
 
 
 func words() -> String:

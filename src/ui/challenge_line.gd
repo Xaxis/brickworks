@@ -254,7 +254,9 @@ func _redraw_line() -> void:
 	if not stands and not _revealed:
 		if is_inside_tree() and not was_told(said):
 			told(said)
-			BwToast.say(self, whole, tr("Rules") if str(said["kind"]) == "month" else tr("Brief"), reveal)
+			# The bell's list (Notices), not a toast over the model (menus2).
+			Notices.post("challenge", whole, tr("Rules") if str(said["kind"]) == "month" else tr("Brief"),
+				reveal, "", "trophy")
 		visible = false
 		return
 	if lines <= 1:

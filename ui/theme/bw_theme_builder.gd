@@ -62,6 +62,7 @@ const ROLES: Dictionary = {
 	# A menu's title on the app bar (File, Edit…): its words muted until the
 	# pointer is on it or its menu is open (menus2, menu.png).
 	"MenuBarButton": "MenuButton",
+	"PaletteRows": "Tree",
 }
 ## Roles whose focus ring is drawn inside them: they stand edge to edge.
 const INSET_RINGS: Array[String] = ["ListRow", "DocTab"]
@@ -721,8 +722,8 @@ func _menus() -> void:
 		theme.set_color("font_separator_color", type, _c("ink_faint"))
 		# The rows' pictures, and the chevron of a row with a submenu.
 		theme.set_color("icon_color", type, _c("ink_soft"))
-		# A row is its words' height and this: 30 units with the text's 18.
-		theme.set_constant("v_separation", type, MENU_ROW - 18)
+		# A row is its words' height and this: 30 units.
+		theme.set_constant("v_separation", type, MENU_ROW - _words_tall())
 		theme.set_constant("h_separation", type, 10)
 		theme.set_constant("item_start_padding", type, 10)
 		theme.set_constant("item_end_padding", type, 10)
@@ -743,10 +744,31 @@ func _menus() -> void:
 		"pressed": _box("MenuBarButton_pressed", _c("line_strong"), r1, 9, 6),
 		"disabled": _box("MenuBarButton_disabled", none, r1, 9, 6),
 	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "text")
+	# The command search's rows (CommandPalette): a menu's rows in a list, the
+	# lit one the menu's lit row, no box round the keys' row, 30 units each.
+	var rows := "PaletteRows"
+	theme.set_stylebox("panel", rows, _empty(rows + "_panel"))
+	theme.set_stylebox("focus", rows, _empty(rows + "_focus"))
+	for state: String in ["selected", "selected_focus", "hovered_selected", "hovered_selected_focus"]:
+		theme.set_stylebox(state, rows, _box(rows + "_" + state, _c("line"), r1, 10, 0))
+	for state: String in ["hovered", "hovered_dimmed", "cursor", "cursor_unfocused"]:
+		theme.set_stylebox(state, rows, _empty(rows + "_" + state))
+	theme.set_constant("v_separation", rows, MENU_ROW - _words_tall())
+	theme.set_constant("inner_item_margin_left", rows, 10)
+	theme.set_constant("inner_item_margin_right", rows, 10)
+	theme.set_constant("draw_guides", rows, 0)
+	for item: String in ["font_color", "font_hovered_color", "font_selected_color", "font_hovered_selected_color"]:
+		theme.set_color(item, rows, _c("ink"))
+	_font(rows, "text", "small")
 
 
 ## A menu row's height, in units (menu.png).
 const MENU_ROW := 30
+
+
+## A line of the words' height at the default size, in whole units.
+func _words_tall() -> int:
+	return ceili((fonts["text"] as Font).get_height(BwTokens.size("small")))
 
 
 # -- the engine's other controls, once the theme is the app's ------------------

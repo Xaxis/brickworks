@@ -1,0 +1,186 @@
+## The bell's list (menus2, 12-07): what the app has to tell that is not an
+## answer to what was just done, kept in one place behind the app bar's bell
+## instead of over the model. The owner called the frame "disorganized chaos";
+## LAYOUT.md (bench/results/lead-2026-11-05/studio2) keeps the viewport for
+## the model alone: a challenge, the tour's offer, a model kept from an
+## autosave, an update and "Opened Car" each were a banner or a toast over it.
+##
+##   Notices.post("update", "Brickworks 0.18 is ready", "Update", _update)
+##   Notices.board().changed.connect(_redraw_dot)   # the frame's bell
+##   Notices.open_list(bell)                        # the bell pressed
+##
+## A notice has an id: posted again, it replaces its old self (an update's
+## progress, the challenge's days left), never repeats. The newest first;
+## each with at most one action, which runs and takes the notice away. The
+## list's look is the menus' (BwPopover in the Menu role's face, the line
+## pictures, the muted ink for when and what more). Errors that need an
+## answer are a BwDialog, never a notice. The frame (studio2) owns the bell
+## and its yellow dot, drawn while [method unread] is more than 0.
+class_name Notices
+extends RefCounted
+
+## The list changed: a notice posted, acted on, dropped, or all read.
+signal changed
+
+## The list holds at most this many, the oldest going first.
+const MOST := 20
+## The popover's width, in units.
+const WIDE := 340.0
+
+static var _board: Notices
+
+var _items: Array[Dictionary] = []
+
+
+## The one list the app keeps.
+static func board() -> Notices:
+	if _board == null:
+		_board = Notices.new()
+	return _board
+
+
+## Notice [param id] says [param words], with [param act_words] running
+## [param act] (none when empty), [param detail] in the muted ink under it,
+## and the line picture [param icon] (BwLineIcons; the bell's when "").
+static func post(id: String, words: String, act_words: String = "", act: Callable = Callable(),
+		detail: String = "", icon: String = "") -> void:
+	var list: Notices = board()
+	list._remove(id)
+	list._items.push_front({"id": id, "words": words, "detail": detail, "act_words": act_words,
+		"act": act, "at_ms": Time.get_ticks_msec(), "read": false, "icon": icon})
+	while list._items.size() > MOST:
+		list._items.pop_back()
+	list.changed.emit()
+
+
+## Notice [param id] taken away, if it is there.
+static func drop(id: String) -> void:
+	if board()._remove(id):
+		board().changed.emit()
+
+
+## Every notice, the newest first: {id, words, detail, act_words, at_ms, read}.
+static func items() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for item: Dictionary in board()._items:
+		var copy: Dictionary = item.duplicate()
+		copy.erase("act")
+		out.append(copy)
+	return out
+
+
+## How many have not been seen in the list.
+static func unread() -> int:
+	var count: int = 0
+	for item: Dictionary in board()._items:
+		if not bool(item["read"]):
+			count += 1
+	return count
+
+
+## Every notice seen: the list was opened.
+static func mark_read() -> void:
+	var any: bool = false
+	for item: Dictionary in board()._items:
+		any = any or not bool(item["read"])
+		item["read"] = true
+	if any:
+		board().changed.emit()
+
+
+## Notice [param id]'s action run, as its button in the list does, and the
+## notice taken away. False when there is no such notice or it has none.
+static func act(id: String) -> bool:
+	for item: Dictionary in board()._items:
+		if str(item["id"]) == id:
+			var run: Callable = item["act"]
+			drop(id)
+			if run.is_valid():
+				run.call()
+				return true
+			return false
+	return false
+
+
+## The list under [param bell], the newest first, each notice's words, when
+## and what more in the muted ink, and its one action; "Nothing new" when
+## there is none. Opening it marks every notice read.
+static func open_list(bell: Control) -> BwPopover:
+	var column := VBoxContainer.new()
+	column.name = "notices_list"
+	column.theme_type_variation = &"PopoverColumn"
+	column.custom_minimum_size.x = WIDE
+	var shown: Array[Dictionary] = board()._items
+	if shown.is_empty():
+		var none := Label.new()
+		none.name = "notices_none"
+		none.text = "Nothing new"
+		none.theme_type_variation = &"FieldHelp"
+		column.add_child(none)
+	var popover: BwPopover
+	for item: Dictionary in shown:
+		column.add_child(_row(item, func() -> void:
+			if is_instance_valid(popover):
+				popover.close()
+			act(str(item["id"]))))
+	popover = BwPopover.open_at(bell, column, "Notices")
+	mark_read()
+	return popover
+
+
+## One notice's row: its picture, its words over when and what more, and its
+## action at the right.
+static func _row(item: Dictionary, pressed: Callable) -> Control:
+	var row := HBoxContainer.new()
+	row.name = "notice_" + str(item["id"])
+	row.theme_type_variation = &"TitleRow"
+	var picture := TextureRect.new()
+	var icon: String = str(item["icon"]) if not str(item["icon"]).is_empty() else "bell"
+	picture.texture = BwTheme.theme().get_icon(StringName(icon), &"BwLineIcons")
+	picture.modulate = BwTokens.colour("ink_soft", BwTheme.dark)
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	picture.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	picture.custom_minimum_size = Vector2(16, 20)
+	row.add_child(picture)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.theme_type_variation = &"FieldColumn"
+	row.add_child(words)
+	var said := Label.new()
+	said.text = str(item["words"])
+	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	said.theme_type_variation = &"DialogBody"
+	words.add_child(said)
+	var more := Label.new()
+	var ago: String = _ago(int(item["at_ms"]))
+	more.text = ago if str(item["detail"]).is_empty() else "%s · %s" % [str(item["detail"]), ago]
+	more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	more.theme_type_variation = &"FieldHelp"
+	words.add_child(more)
+	if not str(item["act_words"]).is_empty():
+		var button := Button.new()
+		button.name = "notice_act_" + str(item["id"])
+		button.text = str(item["act_words"])
+		button.theme_type_variation = &"SecondaryButton"
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		button.pressed.connect(pressed)
+		row.add_child(button)
+	return row
+
+
+## When, in a few words: "Just now", "4 min ago", "2 h ago".
+static func _ago(at_ms: int) -> String:
+	var minutes: int = (Time.get_ticks_msec() - at_ms) / 60000
+	if minutes < 1:
+		return "Just now"
+	if minutes < 60:
+		return "%d min ago" % minutes
+	return "%d h ago" % (minutes / 60)
+
+
+func _remove(id: String) -> bool:
+	for at: int in _items.size():
+		if str(_items[at]["id"]) == id:
+			_items.remove_at(at)
+			return true
+	return false

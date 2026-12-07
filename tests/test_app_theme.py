@@ -160,7 +160,8 @@ def test_a_touch_theme_pads_every_target_to_a_finger() -> None:
             before = float(desk_subs[desk[box].split('"')[1]]["content_margin_top"])
             after = float(touch_subs[touch[box].split('"')[1]]["content_margin_top"])
             assert after - before == grows, (colour, role, before, after)
-        assert touch["Menu/constants/v_separation"] == "28" and desk["Menu/constants/v_separation"] == "8"
+        # A menu's row: 30 units at a desk (menus2, menu.png), a finger's 44 on touch.
+        assert touch["Menu/constants/v_separation"] == "28" and desk["Menu/constants/v_separation"] == "14"
 
 
 def test_the_engines_own_controls_are_styled() -> None:

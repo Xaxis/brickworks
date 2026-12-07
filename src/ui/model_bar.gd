@@ -506,8 +506,11 @@ func bind(to: ModelStore) -> void:
 			store.world, store.library, store.scenery)
 		# A toast's words, whole and short, the count as the interface
 		# writes one (the lead, 12-06: "opened Castle — 2497 ..." was cut).
-		_say(("Opened %s · 1 brick" % name) if parts == 1
-			else ("Opened %s · %s bricks" % [name, Working.comma(parts)])))
+		var opened: String = ("Opened %s · 1 brick" % name) if parts == 1 \
+			else ("Opened %s · %s bricks" % [name, Working.comma(parts)])
+		_say(opened)
+		# And in the bell's list (Notices), the model's tab named.
+		Notices.post("opened", opened, "", Callable(), "", "folder_open"))
 	store.begun.connect(func(name: String) -> void:
 		on_disk = ""
 		_name.text = name
