@@ -189,7 +189,10 @@ async function started(page, until) {
       new Promise((done) => setTimeout(() => done(undefined), Math.max(until - Date.now(), 0)))]);
     if (now === undefined) break;
     where = now || where;
-    if (where && (where.save || where.phone_more)) break;
+    // Under the studio's frame the tool bar's Select says it is laid out:
+    // it has no Save of its own, and every desktop size waited out the
+    // whole START_MS (rel-m394's preview: "up in 300 s" at each).
+    if (where && (where.save || where.studio_mode_select || where.phone_more)) break;
     await page.waitForTimeout(500);
   }
   return where;
