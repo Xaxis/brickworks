@@ -205,6 +205,8 @@ func _measure(title: String, popup: PopupMenu) -> void:
 			row = step / scale
 	print("    %s: %d rows, %d lines, %d wide, its rows %.0f apart; pictured: %s" % [title, rows, lines,
 		popup.size.x, row, ", ".join(pictured)])
+	print("      at %s, %s; words from x %d to %d begin at %s" % [str(popup.position), str(popup.size), left,
+		right, str(tops.slice(0, 12))])
 	_check("%s is at least 300 wide (%d)" % [title, popup.size.x], popup.size.x >= 300)
 	_check("%s's rows are 30 tall (%.0f)" % [title, row], absf(row - 30.0) <= 1.0)
 	# The main commands alone: some rows, never every row (menu.png: 8 of 11).
