@@ -238,20 +238,13 @@ func _make_art(args: Dictionary) -> Variant:
 		return "Nothing was laid: the picture came to no studs."
 	if world == null or builder == null:
 		return "There is no baseplate here to lay it on."
-	var planned: ModelDocument.Ticket = builder.ticket()
+	# Laid as the run that asked, or the call (Builder.carry), past the wait
+	# for its parts: in another model opened meanwhile, refused. Its own clear
+	# moves its model on, so the run goes on in the world it cleared.
+	var by: Builder.Intent = _run if _busy and _run != null else Builder.carry()
 	await _ensure_parts(art.model())
-	if not ModelDocument.lands(planned, "art"):
+	if Builder.on(by, _lay_art.bind(art)) == null:
 		return "Nothing was laid: %s" % ModelDocument.last_refusal
-	ModelDocument.edit_world(world, "art", world.clear, planned)
-	# Its own clear: the run goes on in the world it cleared.
-	if _busy:
-		_run_generation = world.generation()
-		_run_ticket = builder.ticket()
-	builder.lattice.clear()
-	builder.forget_history()
-	scenery.clear()
-	forget_built()
-	_placed_ids = Builder.laid_as(MAKER, MosaicArt.put_down.bind(art, world, builder, self))
 	_pending = null
 	# A finished piece of work, as an edit is: a run that lays it and says
 	# so has finished, rather than being asked to build something.
@@ -292,6 +285,20 @@ func _make_art(args: Dictionary) -> Variant:
 		{"type": "text", "text": "%s\n\n%s\n\n%s" % [ArtPlan.CRITIQUE, ArtPlan.REFERENCE,
 			ArtPlan.next_step(_art_laid)]},
 	]
+
+
+## [param art] put down in place of the model ([method _make_art]); true.
+func _lay_art(art: MosaicArt.Art) -> bool:
+	ModelDocument.edit_world(world, "art", world.clear)
+	# Its own clear: the run goes on in the world it cleared.
+	if _busy:
+		_run_generation = world.generation()
+	builder.lattice.clear()
+	builder.forget_history()
+	scenery.clear()
+	forget_built()
+	_placed_ids = Builder.laid_as(MAKER, MosaicArt.put_down.bind(art, world, builder, self))
+	return true
 
 
 ## look_at_picture: what make_art would lay, for a session that cannot
@@ -1531,7 +1538,11 @@ func _sketches_shown() -> void:
 ## (Builder.BY), else whoever is [member Builder.acting] as it is asked: the
 ## person's card in the panel, a session's choose_sketch.
 func choose_sketch(number: int, by: Variant = null) -> String:
-	var actor: String = Builder.acting if by == null else str(by)
+	# Whose the choice is and the model it is chosen for, carried past the
+	# wait for its parts: in another opened meanwhile it goes down in neither
+	# (_apply).
+	var as_by: Builder.Intent = _intent_of(by)
+	var actor: String = as_by.actor
 	if _busy:
 		return "Not now — a design is running. Choose when it has finished."
 	if _held_sketches.is_empty():
@@ -1540,9 +1551,6 @@ func choose_sketch(number: int, by: Variant = null) -> String:
 	if number < 1 or number > _held_sketches.size():
 		return "There is no sketch %d; choose 1 to %d." % [number, _held_sketches.size()]
 	var one: Sketches.Sketch = _held_sketches[number - 1]
-	# The model it is chosen for, before the wait for its parts: another
-	# opened meanwhile, it goes down in neither (_apply).
-	var planned: ModelDocument.Ticket = builder.ticket() if builder != null else null
 	var outside: bool = _sketches_outside
 	_held_sketches = []
 	_sketch_redo = 0
@@ -1560,7 +1568,7 @@ func choose_sketch(number: int, by: Variant = null) -> String:
 		_run_mark = {}
 		mark = ClaudeStep.mark(builder, world, scenery, "Claude's design", actor)
 	await _ensure_parts(model)
-	if not await _apply(model, true, true, actor, planned) and planned != null and not planned.current():
+	if not await _apply(model, true, true, as_by) and not as_by.holds():
 		# Its step's mark was of the model it was chosen for, gone with it;
 		# no run begins from it.
 		ClaudeStep.drop(world, mark)
@@ -1668,10 +1676,11 @@ func _record_run() -> void:
 ## a new one begun or the baseplate cleared while a turn is in the air, and
 ## the run ends without putting anything on the one there now.
 var _run_generation: int = -1
-## The same model as a ModelDocument.Ticket, taken with [member
-## _run_generation]: what the run's designs and checks land in (_apply), and
-## are refused in any other.
-var _run_ticket: ModelDocument.Ticket = null
+## The run as an intent (Builder.Intent), begun with [member
+## _run_generation]: its actor [member _run_by]'s and the model it designs
+## for, what its designs and checks land as (_apply) and are refused in any
+## other model; its own clears move that model on with them.
+var _run: Builder.Intent = null
 ## Runs begun ([method _start]): a wait of a run that is over hears the next
 ## run's reply, so what it heard is its own only while this is unchanged.
 ## cancel() stops _http without its request_completed, and the Stopped run's
@@ -1743,7 +1752,7 @@ func _start(text: String, by: String, mark: Dictionary = {}) -> void:
 	_busy = true
 	_runs_begun += 1
 	_run_generation = world.generation() if world != null else -1
-	_run_ticket = builder.ticket() if builder != null else null
+	_run = Builder.Intent.new(by, Builder.carry().ticket)
 	_repairs = 0
 	_turns = 0
 	_nudges = 0
@@ -2382,9 +2391,9 @@ func _on_response(result: Array) -> void:
 
 	if report["ok"]:
 		await _ensure_parts(_pending)
-		# In the model the run is for (_run_ticket): refused in another
+		# As the run, in the model it is for (_run): refused in another
 		# opened while it was checked or its parts came, and the run ends.
-		if not await _apply(_pending, true, true, _run_by, _run_ticket) and _busy:
+		if not await _apply(_pending, true, true, _run) and _busy:
 			_model_gone()
 			return
 		if not _busy:
@@ -3768,10 +3777,9 @@ func _tool_answer(block: Dictionary, by: String) -> Variant:
 			# design (408 put down)" for a hut of 12 (savereview4).
 			var applied: bool = _busy and by == _run_by and not trial.placements.is_empty() \
 				and not _edited and not _keeps_to_focus() and not as_it_stands
-			# In the model the run is for (_run_ticket): refused in another,
+			# As the run, in the model it is for (_run): refused in another,
 			# and the run ends.
-			if applied and not await _apply(trial, false, true, by, _run_ticket) and _busy \
-					and _run_ticket != null and not _run_ticket.current():
+			if applied and not await _apply(trial, false, true, _run) and _busy and not _run.holds():
 				_model_gone()
 				return MODEL_GONE
 			progress.emit("checked %d bricks%s: %s" % [
@@ -20713,24 +20721,19 @@ func _swaps_found(model: Model, fresh: Array[Placement], doomed: PackedInt64Arra
 ## Stop puts the model back as it was (_restore) from what has been placed
 ## so far, and the rest is then not placed.
 ##
-## [param by] whose the design is (Builder.BY), else whoever is [member
-## Builder.acting] as it begins: the floor it chose is kept as theirs once
-## it is down, frames later.
-##
-## [param planned] is the model the design is for (ModelDocument.Ticket),
-## taken where it was asked for, before the waits for its check and its
-## parts (use_tool, choose_sketch, the run's own as it began); else the model
-## as this begins. Each part taken off or put down is an edit of that model,
-## and once another is open in its place the landing stops at the first part
-## refused: nothing lands in the model there now, what was put down went with
-## the model it was for, and the person is told (ModelDocument.admits). False
-## then; true once it is down.
+## [param by] the intent the design lands as (Builder.Intent), carried past
+## the waits for its check and its parts (use_tool, choose_sketch, the run's
+## own); else the one acting as it begins ([method _intent_of]). Its actor's
+## the design is (Builder.BY): the floor it chose is kept as theirs once it
+## is down, frames later. Each part taken off or put down is its edit, on its
+## model: once another is open in its place the landing is refused at the
+## first, nothing lands in the model there now, what was put down went with
+## the model it was for, and the person is told. False then; true once down.
 func _apply(model: Model, finished: bool = true, gradually: bool = false,
-		by: Variant = null, planned: ModelDocument.Ticket = null) -> bool:
-	var actor: String = Builder.acting if by == null else str(by)
-	if planned == null:
-		planned = builder.ticket()
-	if not ModelDocument.lands(planned, "design"):
+		by: Variant = null) -> bool:
+	var as_by: Builder.Intent = _intent_of(by)
+	var actor: String = as_by.actor
+	if not as_by.admitted():
 		return _landing_refused(false)
 	if gradually:
 		world.hold_drawing()
@@ -20759,8 +20762,6 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 		standing[key].append(brick_id)
 		if gradually and pace.due():
 			await pace.next()
-			if not ModelDocument.lands(planned, "design"):
-				return _landing_refused(gradually)
 			if running and not _busy:
 				world.release_drawing()
 				return false
@@ -20786,8 +20787,6 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 			kept[index] = same.pop_back()
 		if gradually and pace.due():
 			await pace.next()
-			if not ModelDocument.lands(planned, "design"):
-				return _landing_refused(gradually)
 			if running and not _busy:
 				world.release_drawing()
 				return false
@@ -20799,7 +20798,11 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 	# meanwhile (savereview5 F1).
 	#
 	# A model given steps keeps them (_steps_carried): what each part taken
-	# off stood in, and where, for the part put down in its place.
+	# off stood in, and where, for the part put down in its place. What it
+	# read of the model across the waits was of the model it is for, or of
+	# one opened since, where it is refused here (the person told).
+	if not as_by.admitted():
+		return _landing_refused(gradually)
 	var stepped: bool = AuthorSteps.any(world, scenery)
 	var gone: Array = []
 	for key: String in standing:
@@ -20809,7 +20812,7 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 				gone.append([library.resolve(leaving.part_id), leaving.color_code,
 					BrickLattice._bound_of(builder.lattice.boxes_of(brick_id)), leaving.step])
 			builder.lattice.release(brick_id)
-			Builder.by(actor, builder.edit.bind("design", world.remove_brick.bind(brick_id), planned))
+			Builder.by(as_by, builder.edit.bind("design", world.remove_brick.bind(brick_id)))
 	_sketched_ids = PackedInt64Array()
 	_placed_ids = PackedInt64Array()
 	_placed_of = {}
@@ -20821,8 +20824,14 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 		var placement: Placement = model.placements[index]
 		var brick_id: int = kept.get(index, 0)
 		if brick_id == 0:
-			brick_id = int(Builder.by(actor, builder.edit.bind("design", world.add_brick.bind(placement.part,
-				placement.color, at_of[index], 0, MAKER), planned)))
+			var laid: Variant = Builder.by(as_by, builder.edit.bind("design", world.add_brick.bind(
+				placement.part, placement.color, at_of[index], 0, MAKER)))
+			if laid == null:
+				# Another model open in its place: what was put down went with
+				# the one it was for, and nothing more lands, here or in the
+				# Stop below (its ids are that model's).
+				return _landing_refused(gradually)
+			brick_id = laid
 			if brick_id == 0:
 				continue
 			builder.register(brick_id, placement.part, at_of[index])
@@ -20833,10 +20842,7 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 			_placed_ids.append(brick_id)
 		if gradually and pace.due():
 			await pace.next()
-			# Another model open in its place: what was put down went with the
-			# one it was for, and nothing more lands, here or in the Stop
-			# below (its ids are that model's).
-			if not ModelDocument.lands(planned, "design"):
+			if not as_by.admitted():
 				return _landing_refused(gradually)
 			if running and not _busy:
 				# Stop put back the model from what had been placed; what
@@ -20845,12 +20851,13 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 					var standing_id: int = kept.get(later, 0)
 					if standing_id != 0:
 						builder.lattice.release(standing_id)
-						Builder.by(actor, builder.edit.bind("design", world.remove_brick.bind(standing_id),
-							planned))
+						Builder.by(as_by, builder.edit.bind("design", world.remove_brick.bind(standing_id)))
 				world.release_drawing()
 				return false
+	if not as_by.admitted():
+		return _landing_refused(gradually)
 	if stepped:
-		builder.edit("design", _steps_carried.bind(fresh_ids, gone, actor), planned)
+		Builder.on(as_by, builder.edit.bind("design", _steps_carried.bind(fresh_ids, gone, actor)))
 	if gradually:
 		world.release_drawing()
 
@@ -20869,11 +20876,21 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 		if not model.stands_on.is_empty():
 			# The floor's step is the design's, after its checks have waited:
 			# whoever's it was as it began, whoever else acts meanwhile.
-			Builder.by(actor, floor_chosen.emit.bind(model.stands_on))
+			Builder.by(as_by, floor_chosen.emit.bind(model.stands_on))
 		built.emit(_placed_ids.size())
 	else:
 		sketched.emit(_placed_ids.size())
 	return true
+
+
+## The intent [param by] names for [method _apply]: itself, carried; else
+## the one acting now (Builder.carry), as the session [param by] says when
+## it names one.
+func _intent_of(by: Variant) -> Builder.Intent:
+	if by is Builder.Intent:
+		return by
+	var now: Builder.Intent = Builder.carry()
+	return now if by == null or str(by) == now.actor else Builder.Intent.new(str(by), now.ticket)
 
 
 ## A design's landing refused, the model it was for no longer open ([method
@@ -23793,16 +23810,15 @@ static func gear_ratio_said(args: Dictionary) -> String:
 ## the socket runs it for (CommandSocket._by), and handed to what keeps its
 ## steps once it has waited, its design's floor above all.
 func use_tool(name: String, input: Dictionary) -> Variant:
-	var by: String = Builder.acting
-	# The model the call is for, as it begins, before the waits for the
-	# design's check and its parts: another opened meanwhile, the design is
-	# built in neither (_apply).
-	var planned: ModelDocument.Ticket = builder.ticket() if builder != null else null
+	# The call, and the model it is for, carried past the waits for the
+	# design's check and its parts (Builder.carry): in another model opened
+	# meanwhile the design is built in neither (_apply).
+	var by: Builder.Intent = Builder.carry()
 	var bare: bool = name == "submit_design" and world != null \
 		and world.brick_count() <= scenery.size()
 	var sketching: bool = bool(input.get("sketch", false)) or _sketch_round
 	_room_unused = false
-	var answer: Variant = await _run_tool({"name": name, "input": input}, by)
+	var answer: Variant = await _run_tool({"name": name, "input": input}, by.actor)
 	if name != "submit_design":
 		return answer
 	if _pending == null:
@@ -23819,7 +23835,7 @@ func use_tool(name: String, input: Dictionary) -> Variant:
 		return _not_applied("Not applied — it does not hold together yet.\n%s%s"
 			% [report["feedback"], _where_it_would_stand(design, report)])
 	await _ensure_parts(design)
-	if not await _apply(design, true, true, by, planned) and planned != null and not planned.current():
+	if not await _apply(design, true, true, by) and not by.holds():
 		return _not_applied("Not built: %s Nothing of the design is on the model open now."
 			% ModelDocument.last_refusal)
 	var designing: bool = is_design(design)

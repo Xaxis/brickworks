@@ -31,6 +31,8 @@ func hold(world: BrickWorld, builder: Builder, store: ModelStore = null) -> Mode
 	docs.append(doc)
 	views.append(view)
 	_active = view
+	# What an intent begun now acts on (Builder.Intent).
+	ModelDocument.show(doc)
 	return doc
 
 

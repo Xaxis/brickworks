@@ -10312,9 +10312,9 @@ func default_view() -> void:
 func _build_mosaic(options: Mosaic.Options) -> void:
 	if _mosaic_source == null:
 		return
-	# The model it is laid in place of, before its waits: another opened
-	# meanwhile is left as it is (ModelDocument.edit refuses it).
-	var planned: ModelDocument.Ticket = ModelDocument.ticket_of(_world)
+	# Laid as the intent that asked for it, past its waits (Builder.carry):
+	# in another model opened meanwhile nothing of it runs.
+	var by: Builder.Intent = Builder.carry()
 	_bar.say("laying it out…")
 	await get_tree().process_frame
 
@@ -10328,9 +10328,11 @@ func _build_mosaic(options: Mosaic.Options) -> void:
 		return
 	# On the web the larger plates may be fetched rather than shipped.
 	await Mosaic.fetch(laid, _library)
-	if not ModelDocument.lands(planned, "art"):
-		return
+	Builder.by(by, _lay_mosaic.bind(laid))
 
+
+## [param laid] put down in place of the model.
+func _lay_mosaic(laid: Mosaic.Laid) -> void:
 	_edit("clear", _world.clear)
 	_builder.lattice.clear()
 	_builder.forget_history()
@@ -10372,7 +10374,9 @@ const MOSAIC_TALL := 720.0
 func _build_art(options: RefCounted) -> void:
 	if _mosaic_source == null:
 		return
-	var planned: ModelDocument.Ticket = ModelDocument.ticket_of(_world)
+	# Laid as the intent that asked for it, past its waits (Builder.carry):
+	# in another model opened meanwhile nothing of it runs.
+	var by: Builder.Intent = Builder.carry()
 	var job: Working.Job = Working.begin("Laying the picture out as Brick Art…")
 	await job.shown()
 	var art: RefCounted = _mosaic_made.current_art() if _mosaic_made != null else null
@@ -10396,30 +10400,28 @@ func _build_art(options: RefCounted) -> void:
 		_library.mesh_for(part_id)
 	await _assistant._ensure_parts(art.model())
 	await job.next()
-	# Laid in place of the model it was asked over: another opened while it
-	# was worked out is left as it is (ModelDocument.edit refuses it).
-	if not ModelDocument.lands(planned, "art"):
-		job.end()
-		return
+	# Its own clear moves its model on with it, and the slices land as it
+	# (MosaicArt.put_down_paced carries it). Another model opened meanwhile:
+	# nothing of it lands, and nothing is checked or kept on that one.
+	await Builder.by_wait(by, _lay_art.bind(art, job))
+	job.say("Checking it holds together…")
+	job.count(0, 0)
+	# Looked at and checked in a frame of its own, not the last slice's.
+	await job.next()
+	await Builder.by_wait(by, _art_laid.bind(art))
+	job.end()
 
+
+## [param art] put down in place of the model, a slice a frame, counted on
+## [param job].
+func _lay_art(art: RefCounted, job: Working.Job) -> void:
 	_edit("clear", _world.clear)
 	_builder.lattice.clear()
 	_builder.forget_history()
 	_assistant.forget_built()
 	_store.scenery.clear()
 	job.say("Putting down %s parts…" % Working.comma(art.placements.size()))
-	var laid_in: ModelDocument.Ticket = ModelDocument.ticket_of(_world)
 	await Later.script(&"MosaicArt").put_down_paced(art, _world, _builder, _assistant, job)
-	# Another model opened while it went down: nothing is checked or kept on it.
-	if laid_in != null and not laid_in.current():
-		job.end()
-		return
-	job.say("Checking it holds together…")
-	job.count(0, 0)
-	# Looked at and checked in a frame of its own, not the last slice's.
-	await job.next()
-	await _art_laid(art)
-	job.end()
 
 
 ## The mosaic dialog's Design with Claude: the picture handed to the

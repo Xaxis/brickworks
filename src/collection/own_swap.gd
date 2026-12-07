@@ -663,18 +663,11 @@ const CHANGED_WORDS := "the model changed while the swaps were worked out: nothi
 ## model (FindReplace.replace_all), no more of a lot's than its swap was
 ## given. A model changed in between is left as it is and said ([constant
 ## CHANGED_WORDS]).
-func swap(lots: Array, finder: FindReplace, planned: ModelDocument.Ticket = null) -> Dictionary:
-	# Whose its step is, carried past the paced work (Builder.acting).
-	var by: String = Builder.acting
+func swap(lots: Array, finder: FindReplace) -> Dictionary:
+	# Whose its step is and the model it is for, carried past the paced work
+	# (Builder.carry): in another model opened meanwhile nothing is swapped.
+	var by: Builder.Intent = Builder.carry()
 	var builder: Builder = finder.builder
-	# And the model it is planned in ([param planned], taken where the swap
-	# was asked for, before its waits; else now): another opened meanwhile,
-	# nothing is swapped in either (ModelDocument.edit refuses it, and the
-	# person is told).
-	if planned == null:
-		planned = builder.ticket()
-	if not ModelDocument.lands(planned, "own swap"):
-		return RareSwap.refused_out()
 	var put_back: int = finder.put_back_held()
 	var swapped: int = 0
 	var changed: int = 0
@@ -718,14 +711,15 @@ func swap(lots: Array, finder: FindReplace, planned: ModelDocument.Ticket = null
 	if _job == null:
 		_job = Working.begin(_doing)
 	await pace.next()
-	if not ModelDocument.lands(planned, "own swap"):
-		_end()
-		return RareSwap.refused_out()
 	if _changed(finder):
 		_end()
 		stayed.append(CHANGED_WORDS)
 		return out
-	var done: Array = Builder.by(by, builder.edit.bind("own swap", finder.replace_all.bind(jobs), planned))
+	var replaced: Variant = Builder.by(by, builder.edit.bind("own swap", finder.replace_all.bind(jobs)))
+	if replaced == null:
+		_end()
+		return RareSwap.refused_out()
+	var done: Array = replaced
 	for n: int in done.size():
 		changed += int(done[n]["changed"])
 		if int(done[n]["changed"]) > 0:
@@ -733,7 +727,7 @@ func swap(lots: Array, finder: FindReplace, planned: ModelDocument.Ticket = null
 		if not str(done[n].get("stayed", "")).is_empty():
 			stayed.append("%s: %s" % [(jobs[n]["lot"] as Lot).name, str(done[n]["stayed"])])
 	var words: String = swapped_words(swapped, changed)
-	if changed > 0 and Builder.whose(builder.last_step()) == by:
+	if changed > 0 and Builder.whose(builder.last_step()) == by.actor:
 		builder.name_newest(words)
 	_look(finder)
 	_end()

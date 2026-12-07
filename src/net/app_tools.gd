@@ -1639,7 +1639,7 @@ func run(tool: String, input: Dictionary, work: Working.Job = null, by: Variant 
 ## [method run]'s tool, run as its session's ([member Builder.acting] at its
 ## entry, which each tool reads before it waits).
 func _tool(tool: String, input: Dictionary, work: Working.Job) -> Variant:
-	var by: String = Builder.acting
+	var by: Builder.Intent = Builder.carry()
 	var refused: String = refusal(tool, input)
 	if not refused.is_empty():
 		return refused
@@ -2174,10 +2174,11 @@ func _set_floor(input: Dictionary) -> String:
 		", part of the model" if floor_layer.has_own_plate() else ""]
 
 
-## Whatever [param by] put into the history since it was [param depth] deep,
-## as one undo step: one call, one undo.
-func _one_undo_since(depth: int, by: String) -> void:
-	(DocumentManager.active_doc(app).builder as Builder).fold_since(depth, "", by)
+## Whatever [param by] (a Builder.Intent or its actor) put into the history
+## since it was [param depth] deep, as one undo step: one call, one undo.
+func _one_undo_since(depth: int, by: Variant) -> void:
+	(DocumentManager.active_doc(app).builder as Builder).fold_since(depth, "",
+		(by as Builder.Intent).actor if by is Builder.Intent else str(by))
 
 
 # -- the build steps ------------------------------------------------------------
@@ -2188,7 +2189,7 @@ const STEPS_PACED_FROM := 300
 
 
 func _edit_steps(input: Dictionary) -> String:
-	var by: String = Builder.acting
+	var by: Builder.Intent = Builder.carry()
 	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
 	var store: ModelStore = DocumentManager.active_doc(app).store
@@ -2414,7 +2415,7 @@ func _booklet_layout(input: Dictionary) -> String:
 ## sets it): one undo. With nothing asked, how it is set up and the styles
 ## kept.
 func _page_setup(input: Dictionary) -> String:
-	var by: String = Builder.acting
+	var by: Builder.Intent = Builder.carry()
 	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var shell: Shell = app.get("_shell")
 	if input.is_empty():
@@ -2474,7 +2475,7 @@ func _page_picture(input: Dictionary, field: String) -> Variant:
 
 ## How a step is printed, set (Shell.change_look): one undo.
 func _edit_booklet(input: Dictionary) -> String:
-	var by: String = Builder.acting
+	var by: Builder.Intent = Builder.carry()
 	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
 	var store: ModelStore = DocumentManager.active_doc(app).store
@@ -2524,8 +2525,8 @@ func _edit_booklet(input: Dictionary) -> String:
 		return await _follow_page(at, by)
 	var fields: Dictionary = {}
 	if input.has("highlight"):
-		var on: String = Builder.by(by, shell.change_look.bind("highlight", at,
-			{"highlight": bool(input["highlight"])}))
+		var on: String = str(Builder.by(by, shell.change_look.bind("highlight", at,
+			{"highlight": bool(input["highlight"])})))
 		if input.size() <= 2:
 			return on
 	if input.has("turn") or input.has("tilt"):
@@ -2566,7 +2567,7 @@ func _edit_booklet(input: Dictionary) -> String:
 		return ("Say what to set: turn=, tilt=, zoom=, size=, page=, parts=, sign=, callout=, "
 			+ "per_page=, pull=, colours=, colours_all=, actual_size=, preview=, lock= or freeze=. "
 			+ "booklet_layout says how each step is printed now.")
-	var said: String = Builder.by(by, shell.change_look.bind("set", at, fields))
+	var said: String = str(Builder.by(by, shell.change_look.bind("set", at, fields)))
 	var now: String = ""
 	if at.authored_step >= 0 or AuthorSteps.any(world, store.scenery):
 		var again: Instructions.Step = _step_numbered(Instructions.plan(world, library,
@@ -2755,7 +2756,7 @@ static func _guides_said(guides: Dictionary) -> String:
 ## The page by hand (Shell.change_look "place", "note", "text"), as the
 ## page editor's drags and Add words do: one undo. Each kept with the room
 ## the step has on its page now, as the page editor keeps it.
-func _edit_page(input: Dictionary, at: Instructions.Step, by: String) -> String:
+func _edit_page(input: Dictionary, at: Instructions.Step, by: Builder.Intent) -> String:
 	var still: Callable = (DocumentManager.active_doc(app).store as ModelStore).still_as_now()
 	var entry: Booklet.Entry = await _laid_entry(at)
 	if not still.call():
@@ -2857,7 +2858,7 @@ func _edit_page_on(input: Dictionary, at: Instructions.Step, entry: Booklet.Entr
 
 ## The page step [param at] is on laid out on every later page with as
 ## many steps, as the page editor's Apply to later pages does: one undo.
-func _follow_page(at: Instructions.Step, by: String) -> String:
+func _follow_page(at: Instructions.Step, by: Builder.Intent) -> String:
 	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var store: ModelStore = DocumentManager.active_doc(app).store
 	var maker: BookletMaker = _laying_maker()
@@ -2877,8 +2878,8 @@ func _follow_page(at: Instructions.Step, by: String) -> String:
 		if (later["laid"] as Array).is_empty():
 			return "No page after page %d has %d steps." % [pages[index].number,
 				pages[index].entries.size()]
-		var said: String = Builder.by(by, (app.get("_shell") as Shell).place_pages.bind(later["placed"],
-			"page %d's layout on %d later pages" % [pages[index].number, (later["laid"] as Array).size()]))
+		var said: String = str(Builder.by(by, (app.get("_shell") as Shell).place_pages.bind(later["placed"],
+			"page %d's layout on %d later pages" % [pages[index].number, (later["laid"] as Array).size()])))
 		if not (later["locked"] as Array).is_empty():
 			said += "; locked pages %s passed by" % ", ".join(PackedStringArray(
 				(later["locked"] as Array).map(func(page: int) -> String: return str(page))))
@@ -2896,7 +2897,7 @@ func _follow_page(at: Instructions.Step, by: String) -> String:
 ## written. A false where the page is not held is as if it were absent:
 ## "" and [param input] without it, for the call's other fields. A step
 ## that does not start its page is said with the step that does.
-func _hold_page(input: Dictionary, at: Instructions.Step, by: String) -> String:
+func _hold_page(input: Dictionary, at: Instructions.Step, by: Builder.Intent) -> String:
 	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var store: ModelStore = DocumentManager.active_doc(app).store
 	var maker: BookletMaker = _laying_maker()
@@ -3307,7 +3308,7 @@ func _brick(number: int) -> BrickWorld.Brick:
 
 
 func _lay_flex(input: Dictionary) -> String:
-	var by: String = Builder.acting
+	var by: Builder.Intent = Builder.carry()
 	var flex: FlexTool = app.get("_flex")
 	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var library: PartLibrary = app.get("_library")
@@ -3491,10 +3492,10 @@ const NO_JOINTS := ("a joint is a sub-assembly on a hinge, a turntable, a clip o
 const STUCK_DEGREES: Array[float] = [10.0, 90.0]
 
 
-## [param maker] whose the call is, else whoever is [member Builder.acting]
-## as it begins: what it keeps once it has waited is theirs.
+## [param maker] the call (a Builder.Intent carried), else the one acting as
+## it begins: what it keeps once it has waited is theirs, on its model.
 func _pose(input: Dictionary, maker: Variant = null) -> String:
-	var by: String = Builder.acting if maker == null else str(maker)
+	var by: Builder.Intent = maker if maker is Builder.Intent else Builder.carry()
 	var panel: PosePanel = app.get("_pose")
 	# lock= checked before anything is read or written (jointlock): false is
 	# the same as absent while nothing is locked.
@@ -3609,7 +3610,10 @@ func _pose(input: Dictionary, maker: Variant = null) -> String:
 	var wanted: float = clampf(float(input["degrees"]), -180.0, 180.0)
 	var world: BrickWorld = DocumentManager.active_doc(app).world
 	var before: Vector3 = _middle_of(world, joint.ids)
-	var reached: float = Builder.by(by, panel.set_angle.bind(joint.path, wanted))
+	var turned: Variant = Builder.by(by, panel.set_angle.bind(joint.path, wanted))
+	if turned == null:
+		return "Nothing changed: %s" % ModelDocument.last_refusal
+	var reached: float = turned
 	if not panel.poser.refused.is_empty():
 		return "%s. Nothing was changed." % panel.poser.refused
 	# Which way it went, in the plates look_at_model counts: a turn goes by
@@ -3692,7 +3696,7 @@ func _drag_joint_words(grabbing: GrabDrag, drag: Array) -> String:
 ## pose_model joint= one of [method _drag_joints]: turned to degrees= from
 ## where it was built, as move_part turns it (GrabDrag.for_session), one
 ## step to undo; with no degrees=, where it stands.
-func _pose_drag(grabbing: GrabDrag, drag: Array, input: Dictionary, by: String) -> String:
+func _pose_drag(grabbing: GrabDrag, drag: Array, input: Dictionary, by: Builder.Intent) -> String:
 	var ids: PackedInt64Array = drag[2]
 	var part: String = "#%d" % int(ids[0])
 	var held: Variant = grabbing.held_of([int(ids[0])])
@@ -3705,8 +3709,8 @@ func _pose_drag(grabbing: GrabDrag, drag: Array, input: Dictionary, by: String) 
 			+ "where it was built, turned by the right hand about its line.") % [_drag_joint_words(grabbing,
 				drag), roundi(now)]
 	var wanted: float = clampf(float(input["degrees"]), -180.0, 180.0)
-	var said: String = await Builder.by_wait(by, func() -> Variant:
-		return await grabbing.for_session({"part": part, "degrees": wanted - now}))
+	var said: String = str(await Builder.by_wait(by, func() -> Variant:
+		return await grabbing.for_session({"part": part, "degrees": wanted - now})))
 	return "%s, to %d° from where it was built:\n%s%s" % [part, roundi(wanted), said,
 		await _pose_holds()]
 
@@ -3731,17 +3735,17 @@ static func _drag_sides(drag: Array) -> Array:
 ## [param input]'s lock=false unlocks it before [param pose] runs, true locks
 ## it after, each one step to undo; and [param pose]'s answer with what the
 ## lock did. A joint the lock holds refuses [param pose] with its words.
-func _with_lock(panel: PosePanel, sides: Array, input: Dictionary, by: String,
+func _with_lock(panel: PosePanel, sides: Array, input: Dictionary, by: Builder.Intent,
 		pose: Callable) -> String:
 	var lines := PackedStringArray()
 	if input.has("lock") and not bool(input["lock"]):
-		lines.append(Builder.by(by, panel.set_lock.bind(sides[0], sides[1], false)))
+		lines.append(str(Builder.by(by, panel.set_lock.bind(sides[0], sides[1], false))))
 	if input.has("degrees") or not input.has("lock"):
-		lines.append(await Builder.by_wait(by, pose))
+		lines.append(str(await Builder.by_wait(by, pose)))
 	if input.has("lock") and bool(input["lock"]):
 		var refused: bool = lines.size() > 0 and lines[lines.size() - 1].contains(Motions.UNLOCK_WORDS)
 		if not refused:
-			lines.append(Builder.by(by, panel.set_lock.bind(sides[0], sides[1], true)))
+			lines.append(str(Builder.by(by, panel.set_lock.bind(sides[0], sides[1], true))))
 			# What a turn of it now does, tried on a drag's grab, nothing moved.
 			var turned: Variant = (app.get("_grab_drag") as GrabDrag).held_of(Array(sides[1]).slice(0, 1)) \
 				if (sides[1] as Array).size() == 2 else null
@@ -4374,7 +4378,7 @@ static func _place(value: float, joint: Motions.Joint) -> String:
 ## check with the model put back.
 func _define_motion(input: Dictionary) -> String:
 	# Read at entry, before the first wait: the session the call is.
-	var by: String = Builder.acting
+	var by: Builder.Intent = Builder.carry()
 	var player: MotionPlayer = app.get("_motions")
 	var builder: Builder = DocumentManager.active_doc(app).builder
 	if player == null:
@@ -5122,8 +5126,9 @@ func _undo(input: Dictionary) -> String:
 	var others: String = ""
 	var persons: String = ""
 	var store: ModelStore = DocumentManager.active_doc(app).store
-	# Read at entry, before the first wait: the session the call is.
-	var me: String = Builder.acting
+	# Read at entry, before the first wait: the session the call is, and the
+	# model it undoes in (Builder.carry): in another opened meanwhile, none.
+	var me: Builder.Intent = Builder.carry()
 	for _n: int in count:
 		# The newest step recorded: what the person holds in hand is theirs,
 		# and stays there (Builder.undo; figreview3 F5).
@@ -5146,7 +5151,7 @@ func _undo(input: Dictionary) -> String:
 		if whose.is_empty():
 			persons = words
 			break
-		if whose != me:
+		if whose != me.actor:
 			others = words
 			break
 		# Each press as this session's, past the waits of the presses before it
@@ -5188,7 +5193,7 @@ func _undo(input: Dictionary) -> String:
 
 
 func _open(input: Dictionary) -> String:
-	var by: String = Builder.acting
+	var by: Builder.Intent = Builder.carry()
 	if bool(input.get("into", false)):
 		return await _open_into(input)
 	var store: ModelStore = DocumentManager.active_doc(app).store
@@ -5210,7 +5215,7 @@ func _open(input: Dictionary) -> String:
 	var over: Dictionary = store.opened_over.back() if not store.opened_over.is_empty() else {}
 	var said: String = await _open_now(input)
 	# The session's own open, for its undo to take back and no other's.
-	store.opened_by(by, over)
+	store.opened_by(by.actor, over)
 	# Opened: what its file names by a moved or alias number, or has no file
 	# for, said; and with replace_moved, the moved and alias ones replaced.
 	if store.world.generation() == before or not store.not_opened.is_empty():
@@ -5266,7 +5271,7 @@ static func _first(before: String, then: String) -> String:
 ## all does (ModelBar.replace_moved). Each number in a few words, at most
 ## MovedParts.SAID_ROWS of them and how many more: 10179-1's every sub-model
 ## named was 5,000 characters (mvreview F5).
-func _moved_said(store: ModelStore, replace: bool, by: String) -> String:
+func _moved_said(store: ModelStore, replace: bool, by: Builder.Intent) -> String:
 	var renumbered := PackedStringArray()
 	var absent := PackedStringArray()
 	var numbers: Array = store.moved.keys()
@@ -5287,7 +5292,7 @@ func _moved_said(store: ModelStore, replace: bool, by: String) -> String:
 			+ "together…). Its moved and alias parts: %s.") % _some(renumbered)
 	if replace and not renumbered.is_empty():
 		var bar: ModelBar = app.get("_bar")
-		var done: String = Builder.by(by, bar.replace_moved.bind(store.moved.keys()))
+		var done: String = str(Builder.by(by, bar.replace_moved.bind(store.moved.keys())))
 		if done.begins_with("Could not"):
 			return " " + done
 		said = (" Replaced, in every sub-model, as one step (undo puts back the file as it was): "
@@ -5578,11 +5583,11 @@ func _library_id_of(books: ModelLibrary, said: String) -> String:
 ## gallery model goes in only where its licence lets it be built on
 ## (LibraryDialog.may_build_on), its maker credited in its sub-model's header.
 func _open_into(input: Dictionary) -> String:
-	var by: String = Builder.acting
+	# The call, carried past its waits for the file and its parts
+	# (Builder.carry): in another model opened meanwhile it goes into neither.
+	var by: Builder.Intent = Builder.carry()
 	var store: ModelStore = DocumentManager.active_doc(app).store
 	var builder: Builder = DocumentManager.active_doc(app).builder
-	# The model the call is for, before its waits for the file and its parts.
-	var planned: ModelDocument.Ticket = DocumentManager.active_doc(app).ticket()
 	var name: String = str(input.get("name", "")).strip_edges().trim_suffix(".ldr")
 	var text: String = ""
 	var called: String = ""
@@ -5656,18 +5661,19 @@ func _open_into(input: Dictionary) -> String:
 	var held: Dictionary = await store.held_from(text, file, null, called, credited)
 	if not str(held["error"]).is_empty():
 		return "Could not put %s in this model: %s. The model is as it was." % [called, held["error"]]
-	# Into the model the call began in: another opened while the file was
-	# read or fetched, it goes into neither.
-	if not ModelDocument.lands(planned, "into"):
-		return "Not put in: %s" % ModelDocument.last_refusal
 	# What the person holds is theirs: never let go of to take this up. A copy
 	# in their hand (a paste, a duplicate) went, gone with nothing to undo.
 	if builder.is_carrying() and builder.carrying.by.is_empty() and not builder.carrying.lifted:
 		return ("Could not put %s in this model: the person is holding %s to put down. Ask them "
 			+ "to put it down or away (Esc) first; the model is as it was.") % [called,
 				Builder._many(builder.carrying.items.size())]
-	builder.cancel_carry()
-	Builder.by(by, builder.hold_copy.bind(held["items"]))
+	# Taken up as the call, into the model it began in: in another opened
+	# while the file was read or fetched, refused, and it goes into neither.
+	if Builder.by(by, func() -> bool:
+		builder.cancel_carry()
+		builder.hold_copy(held["items"])
+		return true) == null:
+		return "Not put in: %s" % ModelDocument.last_refusal
 	builder.carrying.bring(held)
 	builder.carrying.turn(clampi(int(input.get("turn", 0)), 0, 3))
 	var spot: Variant = _into_spot(builder, input)
@@ -5679,7 +5685,8 @@ func _open_into(input: Dictionary) -> String:
 	# Put down once the file has been read or fetched: the session's still.
 	# Refused, the Builder's one outcome (Builder.refuse): nothing put, the
 	# hand empty, and why in the answer's words, as the person is told it.
-	var first: int = Builder.by(by, builder.place)
+	var placed: Variant = Builder.by(by, builder.place)
+	var first: int = placed if placed is int else 0
 	if first == 0:
 		var why: String = Builder.refusal_words(str(builder.refusal.get("why", Builder.NO_ROOM)), "")
 		return "Could not put %s down: %s. The model is as it was." % [held["name"], why]
@@ -7817,7 +7824,7 @@ static func submodel_named(asked: String, paths: PackedStringArray) -> String:
 
 
 func _brickify(input: Dictionary, work: Working.Job = null) -> String:
-	var by: String = Builder.acting
+	var by: Builder.Intent = Builder.carry()
 	var dialog: BrickifyDialog = app.get("_brickify")
 	if dialog == null:
 		return "This app has no Brickify."
@@ -8046,7 +8053,7 @@ static func _near(host: String) -> bool:
 
 
 func _print_part(input: Dictionary) -> String:
-	var by: String = Builder.acting
+	var by: Builder.Intent = Builder.carry()
 	var studio: PrintStudio = app.get("_studio")
 	if studio == null:
 		return "This app has no print designer."
@@ -8065,12 +8072,12 @@ func _print_part(input: Dictionary) -> String:
 	if input.has("version") or input.has("sticker_part"):
 		var done: String
 		if input.has("version"):
-			done = await Builder.by_wait(by, func() -> Variant: return await studio.swap_to(
-				PackedInt64Array([brick.id]), str(input["version"]).strip_edges().to_lower()))
+			done = str(await Builder.by_wait(by, func() -> Variant: return await studio.swap_to(
+				PackedInt64Array([brick.id]), str(input["version"]).strip_edges().to_lower())))
 		else:
-			done = await Builder.by_wait(by, func() -> Variant: return await studio.stick_part_on(brick.id,
+			done = str(await Builder.by_wait(by, func() -> Variant: return await studio.stick_part_on(brick.id,
 				str(input.get("side", "+z")), str(input["sticker_part"]).strip_edges().to_lower(),
-				int(input.get("colour", Stickers.FILM))))
+				int(input.get("colour", Stickers.FILM)))))
 		_one_undo_since(depth, by)
 		var put: BrickWorld.Brick = (DocumentManager.active_doc(app).world as BrickWorld).get_brick(studio.last_placed)
 		return done if put == null or not (done.begins_with("Swapped") or done.begins_with("Stuck")) \
@@ -8126,11 +8133,11 @@ func _print_part(input: Dictionary) -> String:
 	var said: String
 	# Drawn once the picture has come, frames on: the session's still.
 	if sticker:
-		said = await Builder.by_wait(by, func() -> Variant: return await studio.sticker_on(brick.id,
-			str(input.get("side", "+z")), bool(input.get("span", true)), picture, title))
+		said = str(await Builder.by_wait(by, func() -> Variant: return await studio.sticker_on(brick.id,
+			str(input.get("side", "+z")), bool(input.get("span", true)), picture, title)))
 	else:
-		said = await Builder.by_wait(by, func() -> Variant: return await studio.print_on(brick.id, picture,
-			str(input.get("area", "")), title))
+		said = str(await Builder.by_wait(by, func() -> Variant: return await studio.print_on(brick.id, picture,
+			str(input.get("area", "")), title)))
 	_one_undo_since(depth, by)
 	var placed: BrickWorld.Brick = (DocumentManager.active_doc(app).world as BrickWorld).get_brick(studio.last_placed)
 	if placed == null:
@@ -8676,8 +8683,7 @@ func _point_at(input: Dictionary) -> String:
 ## swap, swapped as one undo step as the parts list's rare row swaps them,
 ## or only the lots= named, or listed with preview=true. Said as the rare
 ## count before and after.
-func _rare_swap(input: Dictionary, finder: RefCounted, by: String, put_back_first: int = 0,
-		planned: ModelDocument.Ticket = null) -> String:
+func _rare_swap(input: Dictionary, finder: RefCounted, by: Builder.Intent, put_back_first: int = 0) -> String:
 	var library: PartLibrary = app.get("_library")
 	var named: Dictionary = {}
 	if input.has("lots"):
@@ -8731,7 +8737,8 @@ func _rare_swap(input: Dictionary, finder: RefCounted, by: String, put_back_firs
 		said.append("Nothing changed (preview): replace_parts rare=true swaps those that keep "
 			+ "the look, lots= [...] only those named.")
 		return "\n".join(said)
-	var done: Dictionary = await Builder.by_wait(by, swapper.call.bind("swap", lots, finder, planned))
+	var swapped: Variant = await Builder.by_wait(by, swapper.call.bind("swap", lots, finder))
+	var done: Dictionary = swapped if swapped != null else Later.script(&"RareSwap").refused_out()
 	var put_back: bool = int(done.get("put_back", 0)) + put_back_first > 0
 	if put_back:
 		said.append(HAND_WORDS)
@@ -8806,8 +8813,7 @@ const HAND_WORDS := "The part in the person's hand went back where it was first,
 ## preview=true. Said as the owned share before and after, and what is still
 ## missing. Every argument is checked before anything is put back or changed
 ## ([method _replace_refused]); a part put back first is said in every answer.
-func _own_swap(input: Dictionary, finder: RefCounted, by: String, put_back_first: int = 0,
-		planned: ModelDocument.Ticket = null) -> String:
+func _own_swap(input: Dictionary, finder: RefCounted, by: Builder.Intent, put_back_first: int = 0) -> String:
 	var library: PartLibrary = app.get("_library")
 	var named: Dictionary = {}
 	if input.has("lots"):
@@ -8891,7 +8897,8 @@ func _own_swap(input: Dictionary, finder: RefCounted, by: String, put_back_first
 		said.append("Nothing changed (preview): replace_parts mine=true swaps those that keep "
 			+ "the look, lots= [...] only those named.")
 		return "\n".join(said)
-	var done: Dictionary = await Builder.by_wait(by, swapper.call.bind("swap", lots, finder, planned))
+	var swapped: Variant = await Builder.by_wait(by, swapper.call.bind("swap", lots, finder))
+	var done: Dictionary = swapped if swapped != null else Later.script(&"RareSwap").refused_out()
 	var put_back: bool = int(done.get("put_back", 0)) + put_back_first > 0
 	if put_back:
 		said.append(HAND_WORDS)
@@ -9096,11 +9103,9 @@ func _replace_refused(input: Dictionary) -> String:
 ## a part to put in by its number as the library has it, never a search's
 ## guess, and named in the answer (F4).
 func _replace_parts(input: Dictionary) -> String:
-	var by: String = Builder.acting
-	# The model the call is for, before its waits for shapes and counts:
-	# another opened meanwhile, nothing is replaced in either
-	# (ModelDocument.edit refuses it).
-	var planned: ModelDocument.Ticket = DocumentManager.active_doc(app).ticket()
+	# The call, carried past its waits for shapes and counts (Builder.carry):
+	# in another model opened meanwhile nothing is replaced.
+	var by: Builder.Intent = Builder.carry()
 	var finder: RefCounted = Later.script(&"FindReplace").new(app)
 	var first: int = _put_back_first
 	_put_back_first = 0
@@ -9110,10 +9115,10 @@ func _replace_parts(input: Dictionary) -> String:
 	# Only rare=true is the rare swap: a client that sends every boolean
 	# sends rare=false with a plain find= and replace= (rsreview F4).
 	if input.get("rare") == true:
-		return await _rare_swap(input, finder, by, first, planned)
+		return await _rare_swap(input, finder, by, first)
 	# ownswap: the same, only mine=true (a false one is as if not sent).
 	if input.get("mine") == true:
-		return await _own_swap(input, finder, by, first, planned)
+		return await _own_swap(input, finder, by, first)
 	var asked: Dictionary = input.get("find", {}) if input.get("find") is Dictionary else {}
 	var into: Dictionary = input.get("replace", {}) if input.get("replace") is Dictionary else {}
 	var where: String = str(input.get("where", "all"))
@@ -9155,13 +9160,12 @@ func _replace_parts(input: Dictionary) -> String:
 		return listed + puts + ("\n" + ahead if not ahead.is_empty() else "") \
 			+ ("\nNothing changed (preview)." if changes else "\nGive replace= to change them.")
 	var ahead: String = await finder.call("ahead", found, put)
-	# The parts found are the model's the call began in: another opened while
-	# the shape came, none of them is replaced.
-	if not ModelDocument.lands(planned, "replace"):
+	# Replaced once the new part's shape is here: the session's still, and in
+	# another model opened while the shape came, none of them is replaced.
+	var replaced: Variant = Builder.by(by, builder.edit.bind("replace", finder.call.bind("replace", found, put)))
+	if replaced == null:
 		return "Nothing changed: %s" % ModelDocument.last_refusal
-	# Replaced once the new part's shape is here: the session's still.
-	var done: Dictionary = Builder.by(by, builder.edit.bind("replace", finder.call.bind("replace", found, put),
-		planned))
+	var done: Dictionary = replaced
 	var said: String = listed + puts + ("\n" + ahead if not ahead.is_empty() else "") \
 		+ ("\nThe part in the person's hand went back where it was first, as Escape puts it."
 			if put_back > 0 else "")

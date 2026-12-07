@@ -1304,9 +1304,18 @@ static func asked_of(chat: String, connection: String, caller: String) -> String
 	return "%s/%s" % [actor, caller] if actor == NO_SESSION and not caller.is_empty() else actor
 
 
-## [param act] run as [param actor]'s (Builder.by_wait), awaited.
+## [param act] run as [param actor]'s (Builder.by_wait), awaited: the call
+## begins as an intent of theirs here, on the model open as it takes the app
+## (Builder.Intent), and every writer under it, past any wait, carries it.
+## Refused anywhere (another model opened while it worked), its answer is the
+## refusal: nothing of it is on the model open now, whatever its code said.
 static func _by(actor: String, act: Callable) -> Variant:
-	return await Builder.by_wait(actor, act)
+	var call := Builder.Intent.new(actor, Builder.carry().ticket)
+	var answer: Variant = await Builder.by_wait(call, act)
+	if call.ticket == null or not call.ticket.told:
+		return answer
+	var words: String = ModelDocument.refusal_words(call.ticket, call.ticket.called)
+	return answer if answer is String and (answer as String).contains(words) else "Not done: %s" % words
 
 
 ## Wait until no other tool is running, then take the app.

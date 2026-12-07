@@ -774,12 +774,11 @@ func _place_model(turn: Basis, box: AABB) -> void:
 
 ## Work it out and put it down. Returns when it is down, or did not go.
 ## [param job] is a session's (ToolJobs): the same bar, handed in.
-## Whose the brickify under way is (Builder.acting as it began): its step
-## is kept as theirs when it lands, frames later ([method _put_down]).
-var _by: String = ""
-## The model the brickify under way is laid in (ModelDocument.Ticket, as it
-## began): each slice put down asks it first, and stops in another.
-var _planned: ModelDocument.Ticket = null
+## The brickify under way, as it began (Builder.carry): whose its step is,
+## and the model it is for. It lands as it, frames later ([method
+## _put_down]): the room it makes there is its own, and in another model
+## opened meanwhile nothing of it lands.
+var _by: Builder.Intent = Builder.Intent.new()
 
 
 func brickify(job: Working.Job = null) -> void:
@@ -791,12 +790,9 @@ func brickify(job: Working.Job = null) -> void:
 		_set_landed(false)
 		_title.text = "Brickify “%s”" % _mesh.name
 	_busy = true
-	# Whose the step it puts down is, carried to the frame it lands in: the
-	# session's that asked, or the person's Brickify (Builder.acting).
-	_by = Builder.acting
-	# And the model it is laid in, before its waits: another opened while it
-	# is worked out or put down, nothing more lands (ModelDocument.edit).
-	_planned = builder.ticket() if builder != null else null
+	# Carried to the frames it lands in: the session's call that asked, or
+	# the person's Brickify.
+	_by = Builder.carry()
 	_stopped = false
 	last_summary = ""
 	_set_enabled(false)
@@ -884,14 +880,18 @@ func brickify(job: Working.Job = null) -> void:
 	job.can_cancel = false
 	job.say("Putting %s parts down…" % Working.comma(result["model"].placements.size()))
 	_put_job = job
-	var ids: PackedInt64Array = await _put_down(result, mesh.name)
-	if _planned != null and not _planned.current():
+	# On the model it began on: the room it makes there (placing, Main
+	# ._make_room) is its own and moves that on with it.
+	var put: Variant = await Builder.on_wait(_by, _put_down.bind(result, mesh.name))
+	if put == null:
+		# Refused: another model was opened since it began (the person told).
 		_put_job = null
 		job.end()
 		_busy = false
 		_set_enabled(true)
 		_status.text = ModelDocument.last_refusal
 		return
+	var ids: PackedInt64Array = put
 	# What follows it down (the camera, the model told it changed) in a frame
 	# of its own, as the selection it ends with is.
 	await job.next()
@@ -991,7 +991,7 @@ func _fetch_parts() -> PackedStringArray:
 ## before each part, with the parts put down only once it was spent; asking
 ## took no time, so it never was, and the whole bunny went down at the end in
 ## one frame, two seconds of a browser's (progress_check, 2026-10-15).
-func _put_down(result: Dictionary, name: String) -> PackedInt64Array:
+func _put_down(result: Dictionary, name: String) -> Variant:
 	placing.emit(name)
 	var model: RefCounted = result["model"]
 	var grid: RefCounted = result["grid"]
@@ -1042,16 +1042,17 @@ func _put_down(result: Dictionary, name: String) -> PackedInt64Array:
 	# Brickify, or Claude when a session asked for it (a session's parts are
 	# Claude's, Builder.maker_now). Said of each slice as it goes down, as
 	# the slices go down a frame apart.
-	var maker: String = "brickify" if _by.is_empty() else "assistant"
+	var maker: String = "brickify" if _by.actor.is_empty() else "assistant"
 	while from < adds.size():
-		# Another model opened since it began: what went down went with the
-		# model it was for, and nothing more lands (brickify says so).
-		if not ModelDocument.lands(_planned, "brickify"):
-			world.release_drawing()
-			return PackedInt64Array()
 		var upto: int = mini(from + PUT_AT_ONCE, adds.size())
-		steps.append_array(Builder.laid_as(maker,
+		# As the brickify, each slice: refused (null) in another model opened
+		# since it began, and nothing more lands.
+		var slice: Variant = Builder.on(_by, Builder.laid_as.bind(maker,
 			builder.swap_bricks.bind(PackedInt64Array(), adds.slice(from, upto))))
+		if slice == null:
+			world.release_drawing()
+			return null
+		steps.append_array(slice)
 		from = upto
 		if from < adds.size() and pace.due():
 			if _put_job != null:
@@ -1060,9 +1061,15 @@ func _put_down(result: Dictionary, name: String) -> PackedInt64Array:
 	# Drawn, undone as one and selected in a frame after the last of them.
 	await pace.next()
 	world.release_drawing()
-	# Its step is kept on the model it was laid in, never one opened since.
-	if not ModelDocument.lands(_planned, "brickify"):
-		return PackedInt64Array()
+	# Its step kept on the model it was laid in, never one opened since.
+	return Builder.on(_by, _keep_laid.bind(steps, path, panel_paths, plan, after))
+
+
+## The step of a brickify's parts ([param steps], put down at [param path])
+## kept with its panels' and its own build steps after [param after]; the
+## parts laid, by id.
+func _keep_laid(steps: Array, path: String, panel_paths: PackedStringArray, plan: RefCounted,
+		after: int) -> PackedInt64Array:
 	var ids := PackedInt64Array()
 	for step: Dictionary in steps:
 		ids.append(int(step["brick"]))
@@ -1084,7 +1091,7 @@ func _put_down(result: Dictionary, name: String) -> PackedInt64Array:
 		landing.call(builder.last_step())
 	# Selected for the person who pressed Brickify. A session's leaves the
 	# person's selection theirs: the person's C after it painted the build.
-	if _by.is_empty():
+	if _by.actor.is_empty():
 		builder.clear_selection()
 		for brick_id: int in ids:
 			builder.selection[brick_id] = true

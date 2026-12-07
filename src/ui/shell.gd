@@ -3284,7 +3284,8 @@ func change_steps(op: String, ids: Array, at: Instructions.Step, ask: bool = fal
 	# One edit of the model (ModelDocument.edit), its steps' door as the
 	# builder's verbs are its parts': the keys, the timeline, the menu and a
 	# session's edit_steps alike.
-	return ModelDocument.edit_world(world, "steps", _change_steps_now.bind(op, ids, at, ask))
+	var said: Variant = ModelDocument.edit_world(world, "steps", _change_steps_now.bind(op, ids, at, ask))
+	return str(said) if said != null else ModelDocument.last_refusal
 
 
 func _change_steps_now(op: String, ids: Array, at: Instructions.Step, ask: bool) -> String:
@@ -3689,7 +3690,8 @@ const HELD_FIELDS: Array[String] = ["turn", "how", "zoom", "size", "page", "part
 func change_look(op: String, at: Instructions.Step, fields: Dictionary = {}) -> String:
 	# One edit of the model (ModelDocument.edit): the first look on a model
 	# with no steps of its own gives it its steps.
-	return ModelDocument.edit_world(world, "steps", _change_look_now.bind(op, at, fields))
+	var said: Variant = ModelDocument.edit_world(world, "steps", _change_look_now.bind(op, at, fields))
+	return str(said) if said != null else ModelDocument.last_refusal
 
 
 func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> String:

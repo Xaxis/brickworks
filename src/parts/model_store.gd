@@ -3448,6 +3448,11 @@ signal shown
 ## lattice.
 func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 		job: Working.Job) -> void:
+	# Whoever opens, carried to the clear frames on (Builder.carry): the
+	# clear is their own edit, and moves their model on with it, so a
+	# session's open_model goes on in the model it opened; another's open
+	# meanwhile refuses this one's clear.
+	var by: Builder.Intent = Builder.carry()
 	open_phases = {}
 	_phase_at = Time.get_ticks_usec()
 	var bom: bool = text.begins_with(LdrModel.bom())
@@ -3583,7 +3588,11 @@ func _open_into(out: Array, text: String, name: String, parsed: LdrModel,
 
 	# What is on the baseplate kept first, so the open can be undone.
 	await _set_aside(job != null)
-	ModelDocument.edit_world(world, "open", world.clear)
+	if Builder.on(by, ModelDocument.edit_world.bind(world, "open", func() -> bool:
+		world.clear()
+		return true)) == null:
+		out.append({"placed": 0, "missing": 0, "waiting": 0, "error": ModelDocument.last_refusal})
+		return
 	builder.lattice.clear()
 	builder.forget_history()
 	scenery.clear()
@@ -4121,6 +4130,9 @@ func register_later(least_us: int = FramePace.LEAST_US) -> void:
 ## ([method _open_into]), the job counting it.
 func open_text_fetched(text: String, name: String = "model", parsed: LdrModel = null,
 		job: Working.Job = null) -> Dictionary:
+	# Whoever opens, carried past the reading and fetching to the open itself
+	# (Builder.carry, _open_into).
+	var by: Builder.Intent = Builder.carry()
 	var began: int = Time.get_ticks_usec()
 	var model: LdrModel = parsed
 	if model == null and job != null and text.length() >= READ_OFF_FRAME_FROM:
@@ -4148,9 +4160,12 @@ func open_text_fetched(text: String, name: String = "model", parsed: LdrModel = 
 	var fetched_in: float = (Time.get_ticks_usec() - began) / 1000.0
 	var out: Array = []
 	if job != null:
-		await _open_into(out, text, name, model, job)
+		await Builder.on_wait(by, _open_into.bind(out, text, name, model, job))
 	else:
-		_open_into(out, text, name, model, null)
+		Builder.on(by, _open_into.bind(out, text, name, model, null))
+	if out.is_empty():
+		# Refused: another model was opened since this one was asked for.
+		out.append({"placed": 0, "missing": 0, "waiting": 0, "error": ModelDocument.last_refusal})
 	_asked(asking)
 	not_opened = str(out[0]["error"])
 	open_phases["parse"] = parsed_in

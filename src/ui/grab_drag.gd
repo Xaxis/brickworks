@@ -628,8 +628,9 @@ func _keep(held: Grab, cells: Dictionary = {}) -> String:
 					"words": "%s; then it %s, falling for %s s" % [words, fell["words"],
 						Balance.tidy(fall_seconds)],
 					"step": "then it %s" % fell["words"],
-					# The model it falls in, laid frames later (_lay_fallen).
-					"planned": ModelDocument.ticket_of(world)}
+					# The let-go it is, laid frames later on its model
+					# (_lay_fallen, Builder.carry).
+					"by": Builder.carry()}
 				last_words = _falling["words"]
 				say.call("%s…" % _capital(str(fell["words"])))
 				return last_words
@@ -760,11 +761,11 @@ func _fall_frame() -> void:
 	_falling = {}
 	fall_clock_s = seconds
 	world.set_drawn({})
-	# Another model opened while it fell: its parts' numbers are another's, so
-	# nothing of the fall is laid (ModelDocument.edit refuses it, and says so).
-	if not ModelDocument.lands(fell.get("planned"), "fall"):
+	# Laid on the model it fell in: in another opened while it fell (its parts'
+	# numbers another's) nothing of the fall is laid, refused and said.
+	if Builder.on(fell["by"], _lay_fallen.bind(fell["from"], fell["turn"], int(fell["depth"]),
+			str(fell["step"]))) == null:
 		return
-	_lay_fallen(fell["from"], fell["turn"], int(fell["depth"]), str(fell["step"]), fell.get("planned"))
 	var words: String = _capital(str(fell["words"]))
 	if _land(timing, int(fell["depth"]), words):
 		return
@@ -822,11 +823,10 @@ func _keep_landing(held: Grab, why: String) -> void:
 
 
 ## Every part turned by [param turn] from [param from], kept as one step with
-## what came before it since [param depth]. Returns the words. [param planned]:
-## the model the fall was worked out in, frames before (ModelDocument.Ticket).
-func _lay_fallen(from: Dictionary, turn: Transform3D, depth: int, words: String,
-		planned: ModelDocument.Ticket = null) -> String:
-	return ModelDocument.edit_world(world, "fall", _lay_fallen_now.bind(from, turn, depth, words), planned)
+## what came before it since [param depth]. Returns the words.
+func _lay_fallen(from: Dictionary, turn: Transform3D, depth: int, words: String) -> String:
+	var laid: Variant = ModelDocument.edit_world(world, "fall", _lay_fallen_now.bind(from, turn, depth, words))
+	return str(laid) if laid != null else ""
 
 
 func _lay_fallen_now(from: Dictionary, turn: Transform3D, depth: int, words: String) -> String:
@@ -1019,9 +1019,11 @@ func _exit_tree() -> void:
 ## here. Worked out here, the Ducati's chassis turned 40° held the window
 ## 16-20 s, its inner joints settling (technic lever, jobs70, 2026-10-21).
 func for_session(input: Dictionary) -> String:
-	# Whose its step is, carried to the frames it is kept in: the session's
-	# that asked (Builder.acting as it begins), never whoever acts meanwhile.
-	var by: String = Builder.acting
+	# Whose its step is and the model it moves parts of, carried to the
+	# frames it is kept in: the session's call that asked (Builder.carry as
+	# it begins), never whoever acts meanwhile, and in another model opened
+	# meanwhile nothing moves.
+	var by: Builder.Intent = Builder.carry()
 	var asked: String = str(input.get("part", "")).strip_edges()
 	var ids: Array = _named_parts(asked)
 	if ids.is_empty():
@@ -1030,7 +1032,8 @@ func for_session(input: Dictionary) -> String:
 	if not is_ready():
 		await _ready_for_session()
 	if input.has("to"):
-		return Builder.by(by, _chain_for_session.bind(int(ids[0]), input["to"]))
+		var chained: Variant = Builder.by(by, _chain_for_session.bind(int(ids[0]), input["to"]))
+		return str(chained) if chained != null else ModelDocument.last_refusal
 	# The parts' exact shapes read first, as for a reading on a worker: off
 	# the main thread one not read yet is taken for one with joints
 	# (Bodies._unknown_shape). On a worker but in a browser, as there.
@@ -1109,9 +1112,7 @@ func _lock_on(ids: Array) -> String:
 	return "" if lock == null else " %s." % Motions.lock_words(lock, world, library, builder)
 
 
-func _move_for_session(ids: Array, input: Dictionary, by: String) -> String:
-	# The model the move is worked out in, committed frames later.
-	var planned: ModelDocument.Ticket = builder.ticket()
+func _move_for_session(ids: Array, input: Dictionary, by: Builder.Intent) -> String:
 	var held: Grab = await _worked(func() -> Variant: return _taken(ids), "take hold of a part")
 	var first: int = ids[0]
 	var state: String = held.state
@@ -1211,14 +1212,15 @@ func _move_for_session(ids: Array, input: Dictionary, by: String) -> String:
 	var own: String = _own_copies(held)
 	var step_words: String = held.step_words()
 	var cells: Dictionary = await _cells_for(held)
-	# Another model opened while the move was worked out: nothing moves in
-	# either (ModelDocument.edit refuses it), and the session is told.
-	if not ModelDocument.lands(planned, "grab"):
-		return ModelDocument.last_refusal
-	var moved: int = Builder.by(by, func() -> int:
-		var kept: int = builder.edit("grab", held.commit.bind(step_words, cells), planned)
+	# Kept as the call that asked: in another model opened while the move was
+	# worked out it is refused, nothing moves in either, and the session is told.
+	var kept_as: Variant = Builder.by(by, func() -> int:
+		var kept: int = builder.edit("grab", held.commit.bind(step_words, cells))
 		builder.fold_since(depth)
 		return kept)
+	if kept_as == null:
+		return ModelDocument.last_refusal
+	var moved: int = kept_as
 	if moved == 0:
 		lines.append("It did not move: %s" % (("%s holds it, pulled to its full length." % held.stretch_words)
 			if stopped and not held.stretch_words.is_empty() else _in_the_way(held)

@@ -17,14 +17,16 @@
 ##   outside  planted: an add, a move, a paint, a removal, a turn and a clear
 ##            made with no edit open, the probe's excuse taken away: each trips
 ##            the wire once, as an outside change, and names this file's line.
-##   stale    a ticket taken on "Castle", the model cleared for a new one, then
-##            an edit handed the ticket: refused, its work never runs, nothing
-##            lands, no revision moves, counted as refused (never a trip), and
-##            the person told once in plain words naming Castle; the counts
-##            said for the counts line and for a session over MCP.
-##   await    the same across real waits, through the builder's own edit
-##            (Builder.edit), another model opened between: refused, the part
-##            keeps its colour; a ticket of the model still open lands.
+##   stale    an intent begun on "Castle" (Builder.carry), the model cleared
+##            by someone else, then the intent entered again: refused, its
+##            work never runs, nothing lands, no revision moves, counted as
+##            refused (never a trip), and the person told once in plain words
+##            naming Castle; the counts said for the counts line and for a
+##            session over MCP. An intent's own clear moves its model on with
+##            it, so what it lays after lands; another's clear then stales it.
+##   await    the same across real waits, the builder's verbs entered as the
+##            intent (Builder.by), another model opened between: refused, the
+##            part keeps its colour; an intent on the model still open lands.
 ##   passing  a probe's adds handed through Builder.by, by_wait and laid_as are
 ##            the probe's (excused), never a trip named on builder.gd.
 ##   steps    a step edit through Shell.change_steps moves the revision and
@@ -209,24 +211,27 @@ func _outside() -> void:
 func _stale() -> void:
 	await _fresh()
 	_store.title = "Castle"
-	var planned: ModelDocument.Ticket = _doc.ticket()
-	_check("a ticket names the model now: its id, generation and name",
-		planned.id == _doc.id and planned.generation == _world.generation() and planned.holds(_doc)
-		and planned.title == "Castle")
+	# An intent begun at the root, as a press or a call begins (Builder.carry).
+	var by: Builder.Intent = Builder.carry()
+	var planned: ModelDocument.Ticket = by.ticket
+	_check("an intent begun now holds a ticket of the model now: its id, generation and name",
+		planned != null and planned.id == _doc.id and planned.generation == _world.generation()
+		and planned.holds(_doc) and planned.title == "Castle" and by.holds())
 	_main.call("clear_model")
 	await _frames(3)
-	_check("cleared for a new model, it no longer holds (%s -> %s)" % [planned.id.left(8), _doc.id.left(8)],
-		not planned.holds(_doc))
+	_check("cleared by someone else for a new model, it no longer holds (%s -> %s)"
+		% [planned.id.left(8), _doc.id.left(8)], not by.holds())
 	var tripped: int = ModelDocument.tripped
 	var refused: int = ModelDocument.refused_stale
 	var parts: int = _world.brick_count()
 	var revision: int = _doc.revision
 	var bar: ModelBar = _main.get("_bar")
 	var ran: Array = [false]
-	var landed: Variant = _doc.edit("", "design", func() -> int:
+	planned.called = "design"
+	var landed: Variant = Builder.by(by, ModelDocument.edit_world.bind(_world, "design", func() -> int:
 		ran[0] = true
-		return _world.add_brick("3001", 4, Transform3D.IDENTITY), planned)
-	_check("an edit planned in the model before is refused: its work never runs (%s), nothing lands (%d -> %d)"
+		return _world.add_brick("3001", 4, Transform3D.IDENTITY)))
+	_check("the intent entered again after the wait is refused: its work never runs (%s), nothing lands (%d -> %d)"
 		% [ran[0], parts, _world.brick_count()], not ran[0] and landed == null and _world.brick_count() == parts)
 	_check("and moves no revision (%d -> %d)" % [revision, _doc.revision], _doc.revision == revision)
 	_check("counted as refused (%d), never a trip (%d)" % [ModelDocument.refused_stale - refused,
@@ -242,46 +247,62 @@ func _stale() -> void:
 		DirAccess.make_dir_recursive_absolute(_pictures)
 		root.get_texture().get_image().save_png(shot)
 		print("  picture: %s" % shot)
-	_doc.edit("", "design", func() -> int: return _world.add_brick("3001", 4, Transform3D.IDENTITY), planned)
+	Builder.on(by, ModelDocument.edit_world.bind(_world, "design", func() -> int:
+		return _world.add_brick("3001", 4, Transform3D.IDENTITY)))
 	bar.say("something else")
-	_check("told once a plan, however many of its pieces are refused (%d refusals)"
+	_check("told once an intent, however many of its pieces are refused (%d refusals)"
 		% (ModelDocument.refused_stale - refused), planned.told and ModelDocument.refused_stale == refused + 2)
-	_check("lands() says no for it, yes for none",
-		not ModelDocument.lands(planned, "design") and ModelDocument.lands(null, "design"))
-	var fresh: ModelDocument.Ticket = _doc.ticket()
-	var made: Variant = _doc.edit("", "fresh", func() -> int:
-		return _world.add_brick("3003", 1, Transform3D(Basis.IDENTITY, Vector3(80, 0, 0))), fresh)
-	_check("an edit with a ticket of the model open lands (%s)" % str(made), made is int and int(made) != 0)
+	_check("admitted() says no for it, yes for an intent on no model",
+		not by.admitted() and Builder.Intent.new().admitted())
+	var made: Variant = Builder.by(Builder.carry(), ModelDocument.edit_world.bind(_world, "fresh", func() -> int:
+		return _world.add_brick("3003", 1, Transform3D(Basis.IDENTITY, Vector3(80, 0, 0)))))
+	_check("an intent begun on the model open lands (%s)" % str(made), made is int and int(made) != 0)
 	_check("the counts are said for the counts line: \"%s\"" % ModelDocument.counts_said(),
 		ModelDocument.counts_said().contains("refused"))
 	var before: Array = [ModelDocument.tripped, ModelDocument.refused_stale - 1]
 	_check("and for a session over MCP: \"%s\"" % ModelDocument.said_since(before).left(120),
 		ModelDocument.said_since(before).begins_with("Refused: The design was for “Castle”"))
+	# An intent's own room: its own clear moves its model on with it, so what
+	# it lays after (as Brickify over the untouched car) lands; another's
+	# clear after that stales it.
+	var own: Builder.Intent = Builder.carry()
+	var first_id: String = _doc.id
+	await _frames(2)
+	refused = ModelDocument.refused_stale
+	Builder.on(own, func() -> void: _main.call("clear_model"))
+	_check("its own clear (%s -> %s) leaves it holding" % [first_id.left(8), _doc.id.left(8)],
+		_doc.id != first_id and own.holds())
+	await _frames(2)
+	var after_room: Variant = Builder.on(own, ModelDocument.edit_world.bind(_world, "brickify", func() -> int:
+		return _world.add_brick("3001", 14, Transform3D(Basis.IDENTITY, Vector3(160, 0, 0)))))
+	_check("and what it lays after its own room lands (%s), refusing nothing" % str(after_room),
+		after_room is int and int(after_room) != 0 and ModelDocument.refused_stale == refused)
+	_main.call("clear_model")
+	_check("someone else's clear then stales it", not own.holds())
 	_builder.forget_history()
 
 
 func _await() -> void:
 	await _fresh()
 	var put: int = _builder.put_part("3001", 4, _on_floor(0, 0))
-	var planned: ModelDocument.Ticket = _builder.ticket()
+	var by: Builder.Intent = Builder.carry()
 	await _frames(5)
 	var refused: int = ModelDocument.refused_stale
-	var moved: int = _builder.edit("move", _builder.move_bricks.bind({put: _on_floor(0, 80)}), planned)
-	_check("planned before a wait in the model still open: lands, refuses nothing (%d)" % moved,
-		moved == 1 and ModelDocument.refused_stale == refused)
-	planned = _builder.ticket()
+	var moved: Variant = Builder.by(by, _builder.move_bricks.bind({put: _on_floor(0, 80)}))
+	_check("an intent carried past a wait on the model still open: lands, refuses nothing (%s)" % str(moved),
+		moved is int and int(moved) == 1 and ModelDocument.refused_stale == refused)
+	by = Builder.carry()
 	_main.call("_open", CAR)
 	for _n: int in 600:
 		await process_frame
 		if _world.brick_count() > 20 and not _world.is_being_laid():
 			break
 	await _frames(10)
-	_check("another model opened between (%d parts)" % _world.brick_count(), not planned.holds(_doc))
+	_check("another model opened between (%d parts)" % _world.brick_count(), not by.holds())
 	var one: int = _world.bricks()[0].id if _world.brick_count() > 0 else 0
 	var colour: int = _world.get_brick(one).color_code
-	var painted: Variant = _builder.edit("paint", _builder.paint_brick.bind(one, 4 if colour != 4 else 1),
-		planned)
-	_check("a paint planned in the model before the wait is refused (%s): the part keeps its colour (%d)"
+	var painted: Variant = Builder.by(by, _builder.paint_brick.bind(one, 4 if colour != 4 else 1))
+	_check("a paint carried past the wait is refused (%s): the part keeps its colour (%d)"
 		% [str(painted), _world.get_brick(one).color_code],
 		painted == null and _world.get_brick(one).color_code == colour
 		and ModelDocument.refused_stale == refused + 1)

@@ -1405,9 +1405,15 @@ func _on_pick(id: int) -> void:
 ## down, in a browser drawing in software, Orthanc took 16 s, and 8.8 s with
 ## slices of a tenth of a second, against 3.7 s in one frame (2026-10-13).
 func open_with_progress(path: String) -> int:
+	# Whoever opens (the person's Open, a session's open_model), carried past
+	# the bar's frame to the open (Builder.carry, ModelStore._open_into).
+	var by: Builder.Intent = Builder.carry()
 	var job: Working.Job = Working.begin("Opening %s…" % path.get_file())
 	await job.shown()
-	var placed: int = await store.open_fetched(path, job)
+	var opened: Variant = await Builder.on_wait(by, store.open_fetched.bind(path, job))
+	if opened == null:
+		store.not_opened = ModelDocument.last_refusal
+	var placed: int = opened if opened is int else 0
 	job.end()
 	if not store.not_opened.is_empty():
 		_say("could not open %s: %s" % [path.get_file(), store.not_opened])

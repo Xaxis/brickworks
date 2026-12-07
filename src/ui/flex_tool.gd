@@ -829,12 +829,9 @@ func _lay_now() -> Flex.Laid:
 func _put() -> void:
 	if _laying:
 		return
-	# Whose its step is, carried past the fetch (Builder.acting): a
-	# session's lay_flex, or the person's click.
-	var by: String = Builder.acting
-	# And the model it is laid in, before the fetch: another opened
-	# meanwhile, it is laid in neither (ModelDocument.edit refuses it).
-	var planned: ModelDocument.Ticket = builder.ticket()
+	# Carried past the fetch (Builder.carry): a session's lay_flex, or the
+	# person's click, whose step it is and the model it is laid in.
+	var by: Builder.Intent = Builder.carry()
 	var laid: Flex.Laid = _lay_now()
 	if laid == null:
 		_draw()
@@ -857,14 +854,6 @@ func _put() -> void:
 	if not await _fetch(wanted.keys()):
 		_laying = false
 		_status.text = "could not fetch the parts for it; try again"
-		return
-	if not ModelDocument.lands(planned, "place"):
-		_laying = false
-		_status.text = ModelDocument.last_refusal
-		# Said to a session's lay_flex as why nothing was laid.
-		_laid = Flex.Laid.new()
-		_laid.warnings.append(_status.text)
-		_draw()
 		return
 	var first: bool = _item.is_empty()
 	if first:
@@ -892,7 +881,19 @@ func _put() -> void:
 			"path": _item})
 	# Laid as whoever's the step is: after the fetch's wait Builder.acting is
 	# the person's again, and a session's hose stood as theirs (ukrev3 B).
-	var steps: Array = Builder.by(by, builder.swap_bricks.bind(assemblies.ids_under(_item), adds))
+	# In another model opened meanwhile it is refused, and laid in neither.
+	var swapped: Variant = Builder.by(by, builder.swap_bricks.bind(assemblies.ids_under(_item), adds))
+	if swapped == null:
+		if first:
+			_item = ""
+		_laying = false
+		_status.text = ModelDocument.last_refusal
+		# Said to a session's lay_flex as why nothing was laid.
+		_laid = Flex.Laid.new()
+		_laid.warnings.append(_status.text)
+		_draw()
+		return
+	var steps: Array = swapped
 	var depth: int = builder.history_depth()
 	var words: String = ("laid %s" if first else "reshaped %s") % Assemblies.label(_item)
 	Builder.by(by, builder.record.bind(steps, words))
@@ -902,7 +903,7 @@ func _put() -> void:
 			_depth = depth
 			_session_words = words
 		else:
-			builder.fold_since(_depth, _session_words, by)
+			builder.fold_since(_depth, _session_words, by.actor)
 		if _is_spring():
 			_turns = laid.links
 	_laid = laid

@@ -119,12 +119,54 @@ const BY := "by"
 ## parts the person had made (tfqrev2 F3).
 var person_changes: int = 0
 
-## The session keeping steps now ([constant BY]), "" for the person: of the
-## code running now, so one for the whole app, as there is one main thread.
-## Set only by [method by] and [method by_wait], for code that runs to its
-## end without waiting: a step the person makes while a session's call waits
-## on a frame can never be kept as the session's.
-static var acting: String = ""
+## What is being done, and on which model: a person's gesture, a session's
+## call, a design run, a Brickify, a swap, a fetch. Its [member actor] keeps
+## its steps ([constant BY]); its [member ticket] is the model it began on
+## (ModelDocument.Ticket), taken as it begins, before its first wait. Every
+## edit made while it acts ([member intent]) reads the ticket there
+## (ModelDocument.edit): another's open, New, Clear or restore since refuses
+## it, and an edit of its own that clears, opens or makes room moves the
+## ticket on with it, so an intent never stales itself. Code that waits
+## carries it past the wait ([method carry] before; [method by], or [method
+## on] for its model alone, after), and an intent entered again whose model
+## has gone refuses at once: nothing it would do there runs, and the person
+## is told once.
+class Intent extends RefCounted:
+	var actor: String = ""
+	## Null for the root (the person's hand, which never waits) and where the
+	## window holds no model.
+	var ticket: ModelDocument.Ticket = null
+
+	func _init(who: String = "", on_model: ModelDocument.Ticket = null) -> void:
+		actor = who
+		ticket = on_model
+
+	## Whether the model it began on is still the one open, as it was left by
+	## its own edits (always, for one on no model).
+	func holds() -> bool:
+		return ticket == null or ticket.current()
+
+	## [method holds], and if not refused as entering it is ([method
+	## Builder.by]): counted, and the person told once. What code that has
+	## waited asks before it acts on what it read of the model, not only
+	## before it writes.
+	func admitted() -> bool:
+		return Builder._admitted(self)
+
+
+## The intent acting now ([class Intent]): of the code running now, so one
+## for the whole app, as there is one main thread. The root between intents:
+## the person's hand, on whatever model is open as it acts. Set only by
+## [method by] and [method by_wait], for code that runs to its end without
+## waiting: a step the person makes while a session's call waits on a frame
+## can never be kept as the session's, nor refused for its model.
+static var intent: Intent = Intent.new()
+
+## The session keeping steps now ([constant BY]), "" for the person: the
+## [member intent]'s actor.
+static var acting: String:
+	get:
+		return intent.actor
 
 ## The bricks that are scenery (ModelStore.scenery), for the steps that
 ## move a baseplate into the model and back (FloorLayer.adopt).
@@ -2656,14 +2698,12 @@ const REPLACE_ON_A_WORKER_FROM := 600
 ## second of one frame (replacefast). Asked of a copy of the lattice that
 ## changes as the swaps would ([method _replace_plan]), and the swaps then
 ## made here as planned. When the model changed meanwhile, all of it is
-## asked again as it now is. A coroutine; its step is whoever began it's
-## ([member acting] then), landed frames later.
+## asked again as it now is. A coroutine; it lands frames later as the
+## intent that began it ([method carry] then): its step is theirs, and in
+## another model opened meanwhile nothing lands (refused, the person told).
 func replace_selection_paced(part_id: String, in_place: bool = false) -> Vector2i:
 	air_left = PackedInt64Array()
-	var maker: String = acting
-	# The model it is asked in: another opened while it is planned, nothing
-	# lands (ModelDocument.edit refuses it, and the person is told).
-	var planned_in: ModelDocument.Ticket = ticket()
+	var maker: Intent = carry()
 	var alive: PackedInt64Array = _living_selection()
 	var into: Lbm.PartMesh = library.mesh_for(part_id)
 	if alive.is_empty() or into == null:
@@ -2697,10 +2737,9 @@ func replace_selection_paced(part_id: String, in_place: bool = false) -> Vector2
 	sharing.lock()
 	var plan: Variant = planned[0]
 	sharing.unlock()
-	if not ModelDocument.lands(planned_in, "replace"):
-		return Vector2i.ZERO
-	return by(maker, edit.bind("replace", _land_replace.bind(alive, part_id, in_place, into, plan, model_at),
-		planned_in))
+	var landed: Variant = by(maker, edit.bind("replace", _land_replace.bind(alive, part_id, in_place, into, plan,
+		model_at)))
+	return landed if landed is Vector2i else Vector2i.ZERO
 
 
 ## The swaps [method replace_selection_paced] planned on a worker, made: or
@@ -4069,13 +4108,13 @@ func _keep(step: Dictionary, at: int = -1) -> void:
 
 
 ## [param work] run as one edit of the model this builder changes
-## (ModelDocument.edit: the one door its parts change through), as [member
-## acting]'s and called [param label]; just run where the world is no
-## document's (a builder of covers alone). Every verb here that changes a
-## part changes it in one. [param planned]: the ModelDocument.Ticket a change
-## planned before a wait was planned under. What [param work] returns.
-func edit(label: String, work: Callable, planned: ModelDocument.Ticket = null) -> Variant:
-	return ModelDocument.edit_world(world, label, work, planned)
+## (ModelDocument.edit: the one door its parts change through), by the
+## [member intent] acting now and called [param label]; just run where the
+## world is no document's (a builder of covers alone). Every verb here that
+## changes a part changes it in one. What [param work] returns, null when the
+## intent's model is no longer open (refused, and [param work] never run).
+func edit(label: String, work: Callable) -> Variant:
+	return ModelDocument.edit_world(world, label, work)
 
 
 ## Whether a verb called now is inside an edit already (or changes no
@@ -4086,24 +4125,72 @@ func _in_edit() -> bool:
 	return world == null or world.editing > 0 or world.document == null
 
 
-## A ModelDocument.Ticket of the model this builder changes now, to hand to
-## [method edit] after a wait; null where its world is no document's.
-func ticket() -> ModelDocument.Ticket:
-	return ModelDocument.ticket_of(world)
+## [param act] run as the intent [param who] names ([method _entered]): an
+## [class Intent] carried past a wait, entered again; or an actor, the
+## session [param who] ("" the person), whose steps it keeps ([constant BY])
+## and what it changes with no step noted as theirs ([method naming]). What
+## [param act] returns. An intent whose model is no longer open is refused
+## here: [param act] never runs, the person is told once, and null is
+## returned. [param act] runs to its end without waiting: one that waits goes
+## through [method by_wait].
+static func by(who: Variant, act: Callable) -> Variant:
+	return _as(_entered(who), true, act)
 
 
-## [param act] run, the steps it keeps kept as the session [param actor]'s
-## ([constant BY]), "" the person's, and what it changes with no step noted
-## as theirs ([method naming]); what it returns. [param act] runs to its end
-## without waiting: one that waits goes through [method by_wait].
-static func by(actor: String, act: Callable) -> Variant:
-	var was: String = acting
-	acting = actor
-	_naming += 1
+## [param act] run on the model the intent [param carried] is for, and
+## nothing else of it: whose its changes are stays the code running now's
+## (after a wait, the root's: the person's hand), as code that writes after a
+## wait with no [method by] always changed the model. Refused as [method by]
+## refuses, in another model opened since it began (null, [param act] not
+## run), and its own edits move [param carried]'s model on with them.
+static func on(carried: Intent, act: Callable) -> Variant:
+	return _as(Intent.new(acting, carried.ticket), false, act)
+
+
+## [param act] run as [param entered], said whose its changes are ([method
+## naming]) when [param naming]; refused when its model is no longer open.
+static func _as(entered: Intent, naming: bool, act: Callable) -> Variant:
+	if not _admitted(entered):
+		return null
+	var was: Intent = intent
+	intent = entered
+	if naming:
+		_naming += 1
 	var out: Variant = act.call()
-	_naming -= 1
-	acting = was
+	if naming:
+		_naming -= 1
+	intent = was
 	return out
+
+
+## The intent acting now, to carry past a wait and enter again after it
+## ([method by], [method on]): read where the work begins, before its first
+## wait, so its ticket is the model it was asked in. At the root (the
+## person's hand: nothing begun) one begun here, on the model open now.
+static func carry() -> Intent:
+	if intent.ticket != null:
+		return intent
+	return Intent.new(intent.actor, ModelDocument.ticket_now())
+
+
+## The intent [param who] names: an [class Intent], itself; an actor ("" the
+## person), part of the intent acting now (on its model, the same ticket, so
+## its own edits move that on too), or at the root one begun here, on the
+## model open now.
+static func _entered(who: Variant) -> Intent:
+	if who is Intent:
+		return who
+	var actor: String = str(who)
+	if intent.ticket == null:
+		return Intent.new(actor, ModelDocument.ticket_now())
+	return intent if intent.actor == actor else Intent.new(actor, intent.ticket)
+
+
+## Whether [param entered] may act now: it is on no model, or its model is
+## still open. If not it is refused (ModelDocument.admits: counted, and the
+## person told once for it).
+static func _admitted(entered: Intent) -> bool:
+	return entered.ticket == null or entered.ticket.doc.admits(entered.ticket, entered.ticket.called)
 
 
 ## How deep the code running now is in acts that say whose they are ([method
@@ -4150,21 +4237,36 @@ static func laid_as(maker: String, act: Callable) -> Variant:
 
 
 ## [method by] for [param act] that may wait, awaited: `await
-## Builder.by_wait(chat, func() -> Variant: return await tool())`. Its steps
-## are [param actor]'s only as far as its first wait: what it keeps after one
-## is the person's unless it says whose again, as a tool that lands its
-## change frames later does with the session it began with
-## (EditVerbs.press, replace_selection_paced). So whatever the person does
-## while a session's call waits on a frame is theirs.
-static func by_wait(actor: String, act: Callable) -> Variant:
+## Builder.by_wait(chat, func() -> Variant: return await tool())`. It acts as
+## [param who]'s intent only as far as its first wait: after one it is the
+## root's unless it enters its intent again, as a tool that lands its change
+## frames later does with the intent it carried ([method carry]: EditVerbs
+## .press, replace_selection_paced). So whatever the person does while a
+## session's call waits on a frame is theirs. Refused as [method by] refuses.
+static func by_wait(who: Variant, act: Callable) -> Variant:
+	return await _as_waiting(_entered(who), true, act)
+
+
+## [method on] for [param act] that may wait, awaited, as [method by_wait]:
+## on [param carried]'s model as far as its first wait.
+static func on_wait(carried: Intent, act: Callable) -> Variant:
+	return await _as_waiting(Intent.new(acting, carried.ticket), false, act)
+
+
+## [method _as] for [param act] that may wait, awaited.
+static func _as_waiting(entered: Intent, naming: bool, act: Callable) -> Variant:
+	if not _admitted(entered):
+		return null
 	var going := _Acting.new()
-	var was: String = acting
-	acting = actor
-	_naming += 1
+	var was: Intent = intent
+	intent = entered
+	if naming:
+		_naming += 1
 	# Not awaited: it hands back at the act's first wait, and goes on.
 	going.go(act)
-	_naming -= 1
-	acting = was
+	if naming:
+		_naming -= 1
+	intent = was
 	if not going.finished:
 		await going.ended
 	return going.value

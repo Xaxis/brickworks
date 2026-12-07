@@ -18,12 +18,14 @@
 ## Its parts and their steps change through one door, [method edit] (step 3):
 ## the builder's verbs and every other writer of the model change it inside
 ## one. A change made outside one trips a wire that names its call site
-## ([method trip_outside]). A change planned in this model before a wait
-## carries a [class Ticket] taken where it was asked for, and once the model
-## it was planned in is gone (another opened, New, Clear) it is refused:
-## nothing of it lands, and the person is told ([signal refused]). Its world
-## holds it while it stands (BrickWorld.document), which is how a change finds
-## the edit it must be made in.
+## ([method trip_outside]). Each edit is made by the intent acting
+## (Builder.intent: a gesture, a call, a run), which holds a [class Ticket]
+## of the model it began on: once someone else has opened another, New,
+## Clear or a restore, it is refused there: nothing of it lands, and the
+## person is told ([signal refused]). Its own edits move its ticket on, so
+## the room an intent makes for itself never stales it. Its world holds it
+## while it stands (BrickWorld.document), which is how a change finds the
+## edit it must be made in.
 class_name ModelDocument
 extends RefCounted
 
@@ -84,12 +86,13 @@ const _OWN := "res://src/parts/model_document.gd"
 const _WORLD := "res://src/render/brick_world.gd"
 const _BUILDER := "res://src/assembly/builder.gd"
 const _STEPS := "res://src/assembly/author_steps.gd"
-## The builder's frames that only pass a change on: its door and ticket, and
-## the wrappers that say whose a change is (Builder.by, by_wait and the
-## coroutine by_wait runs, laid_as). Named past, the change's caller is the
+## The builder's frames that only pass a change on: its door, and
+## the wrappers that say whose a change is and on which model (Builder.by,
+## by_wait, on, on_wait and the coroutine they run, laid_as). Named past, the change's caller is the
 ## code that handed them its work (a probe's Builder.by with a world's own
 ## add bound in it is the probe's), never Builder.by.
-const _PASSING := ["edit", "ticket", "_in_edit", "by", "by_wait", "go", "laid_as"]
+const _PASSING := ["edit", "_in_edit", "by", "by_wait", "on", "on_wait", "_as", "_as_waiting", "go",
+	"laid_as"]
 
 ## What a refused change is called, by the label its edit was given: "The
 ## design was for “Castle”, ...". A label not here is "The change".
@@ -109,33 +112,44 @@ func _init(world_now: BrickWorld, builder_now: Builder, store_now: ModelStore = 
 		world.document = self
 
 
-## What a plan is made in: the document, which model it holds (its id and its
-## world's generation, each moved by an open, New and Clear), the model's name
-## then, and where the code that took it stands. Taken where a change is
-## asked for, before its first wait (a tool's call, a press, a choice), by
-## code that changes the model after a wait from a plan made before it, and
-## handed to [method edit]: once the document holds another model, the edit
-## is refused and runs nothing ([method admits]).
+## The model an intent acts on (Builder.Intent): the document, which model it
+## holds (its id and its world's generation, each moved by an open, New, Clear
+## and a restore), the model's name then, and where the code that began it
+## stands. Taken as the intent begins, before its first wait (a tool's call, a
+## press, a run's start), and moved on by the intent's own edits ([method
+## follow]): only another's change to the document stales it, and an edit by
+## an intent holding a stale one is refused and runs nothing ([method admits]).
 class Ticket extends RefCounted:
 	var doc: ModelDocument
 	var id: String
 	var generation: int
 	var revision: int
-	## The model's name as the plan was made: what the person is told the
+	## The model's name as the intent began: what the person is told the
 	## change was for, once it is refused.
 	var title: String
 	var site: String
-	## Whether the person has been told this plan was refused: once, however
+	## What its edits were called (the last that landed): what a refusal on
+	## entering the intent again is called ([constant _CALLED]).
+	var called: String = ""
+	## Whether the person has been told this intent was refused: once, however
 	## many of its parts are refused after.
 	var told: bool = false
 
 	## Whether [param now] is still the model this was taken in.
 	func holds(now: ModelDocument) -> bool:
-		return now == doc and now.id == id and now.world.generation() == generation
+		return now == doc and now.id == id and is_instance_valid(now.world) \
+			and now.world.generation() == generation
 
 	## Whether the model this was taken in is still its document's.
 	func current() -> bool:
 		return holds(doc)
+
+	## Moved on to the model its document holds now: an edit of its own
+	## intent's made it (an open, a clear, the room a design makes).
+	func follow() -> void:
+		id = doc.id
+		generation = doc.world.generation()
+		revision = doc.revision
 
 
 ## A [class Ticket] of the model this document holds now.
@@ -150,19 +164,39 @@ func ticket() -> Ticket:
 	return taken
 
 
+## The document the window shows (DocumentManager's active one), held weakly:
+## what an intent begun with no model named begins on ([method ticket_now]).
+static var _shown: WeakRef = null
+
+
+## [param doc] is the one the window shows now (DocumentManager).
+static func show(doc: ModelDocument) -> void:
+	_shown = weakref(doc) if doc != null else null
+
+
+## A [class Ticket] of the model the window shows now: what an intent begun
+## now acts on (Builder.carry, Builder.by). Null while the window holds none.
+static func ticket_now() -> Ticket:
+	var doc: ModelDocument = _shown.get_ref() as ModelDocument if _shown != null else null
+	if doc == null or not is_instance_valid(doc.world):
+		return null
+	return doc.ticket()
+
+
 ## [param work] run as one edit of this document, by [param actor] (Builder
 ## .BY's: "" the person) and called [param label]: the one door its parts are
 ## changed through. What [param work] returns. Its world's parts may change
 ## only while one is open ([member BrickWorld.editing]); edits nest, and the
 ## outermost that changed a part or a step moves [member revision]. [param
 ## work] runs to its end without waiting: a wait would leave the edit open to
-## whatever runs meanwhile. [param planned] is the [class Ticket] the change
-## was planned under, before a wait: one of a model no longer open refuses
-## it ([method admits]), [param work] is not run, and null is returned, so a
-## writer that lands a plan over frames asks [method lands] before each piece
-## and stops at the first refused. It changes nothing else of how the change
-## is made: who it is kept as is [method Builder.by]'s to say, as before.
-func edit(actor: String, label: String, work: Callable, planned: Ticket = null) -> Variant:
+## whatever runs meanwhile. It is made by the intent acting now
+## (Builder.intent): one whose model is no longer this document's refuses it
+## ([method admits]), [param work] is not run, and null is returned; one whose
+## model it is moves its ticket on with it ([method Ticket.follow]), so an
+## open, clear or room of its own never stales it. Who it is kept as is
+## [method Builder.by]'s to say, as before.
+func edit(actor: String, label: String, work: Callable) -> Variant:
+	var planned: Ticket = Builder.intent.ticket
 	if planned != null and not admits(planned, label):
 		return null
 	var was: int = world.model_revision + world.steps_revision
@@ -171,13 +205,17 @@ func edit(actor: String, label: String, work: Callable, planned: Ticket = null) 
 	world.editing -= 1
 	if world.editing == 0 and world.model_revision + world.steps_revision != was:
 		revision += 1
+	if planned != null:
+		planned.follow()
+		planned.called = label
 	return out
 
 
-## Whether a change planned under [param planned] may land here now: the
-## model it was planned in is the one this document holds. If not it is
-## refused: counted, and the person told once for the plan, in words naming
-## the model it was for ([signal refused]). [param label] is the edit's.
+## Whether an intent holding [param planned] may change this document now:
+## the model it began on, as its own edits left it, is the one this holds.
+## If not it is refused: counted, and the person told once for the intent, in
+## words naming the model it was for ([signal refused]). [param label] is
+## what the change is called ([constant _CALLED]).
 func admits(planned: Ticket, label: String) -> bool:
 	if planned.holds(self):
 		return true
@@ -187,20 +225,13 @@ func admits(planned: Ticket, label: String) -> bool:
 	if not planned.told:
 		planned.told = true
 		if OS.is_debug_build():
-			print("EDIT REFUSED: \"%s\" planned at %s, landing at %s: %s" % [label, planned.site, _site(), words])
+			print("EDIT REFUSED: \"%s\" begun at %s, refused at %s: %s" % [label, planned.site, _site(), words])
 		refused.emit(words)
 	return false
 
 
-## Whether a change planned under [param planned] may land now (null: planned
-## in no document, so yes): what a writer landing a plan over frames asks
-## before each piece, stopping at the first no ([method admits]).
-static func lands(planned: Ticket, label: String) -> bool:
-	return planned == null or planned.doc.admits(planned, label)
-
-
-## What the person is told of a change planned under [param planned] and
-## refused: what it was, and for which model.
+## What the person is told of a change by an intent holding [param planned]
+## and refused: what it was, and for which model.
 static func refusal_words(planned: Ticket, label: String) -> String:
 	var named: String = planned.title.strip_edges()
 	if named.is_empty() or named == ModelStore.UNTITLED:
@@ -218,19 +249,13 @@ static func refusal_words(planned: Ticket, label: String) -> String:
 
 
 ## [param work] run as an edit of the document [param world] is the parts of
-## ([method edit], by whoever the code running now names, [member Builder
-## .acting]), or just run where it is no document's (a copy, a stage, a
-## scratch world). What [param work] returns, null when refused.
-static func edit_world(world: BrickWorld, label: String, work: Callable, planned: Ticket = null) -> Variant:
+## ([method edit], by the intent acting now, [member Builder.intent]), or
+## just run where it is no document's (a copy, a stage, a scratch world).
+## What [param work] returns, null when refused.
+static func edit_world(world: BrickWorld, label: String, work: Callable) -> Variant:
 	if world == null or world.document == null:
 		return work.call()
-	return world.document.edit(Builder.acting, label, work, planned)
-
-
-## A [class Ticket] of the model [param world] holds, null where it is no
-## document's.
-static func ticket_of(world: BrickWorld) -> Ticket:
-	return world.document.ticket() if world != null and world.document != null else null
+	return world.document.edit(Builder.acting, label, work)
 
 
 ## [param world]'s part [param brick_id] changed by [param op] with no edit of

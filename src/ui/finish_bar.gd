@@ -330,10 +330,9 @@ func lay_now() -> Dictionary:
 	busy = true
 	_laying = true
 	_show()
-	# The model Lay was pressed in, before its first wait: another opened
-	# while it lays, nothing more lands and no step of it is kept there
-	# (ModelDocument.edit refuses it, and the person is told).
-	var planned: ModelDocument.Ticket = _builder.ticket()
+	# The press, carried past its waits (Builder.carry): in another model
+	# opened while it lays, nothing more lands and no step of it is kept.
+	var by: Builder.Intent = Builder.carry()
 	var job: Working.Job = Working.begin(tr("Laying the finish…"), total)
 	await job.shown()
 	var depth: int = _builder.history_depth()
@@ -346,7 +345,7 @@ func lay_now() -> Dictionary:
 	# of the person's made while this goes on is a step of its own, never
 	# folded into the finish.
 	var places: Array = []
-	var going: Dictionary = {"seen": _world.revision, "done": 0, "changed": false, "planned": planned}
+	var going: Dictionary = {"seen": _world.revision, "done": 0, "changed": false}
 	# Drawn whole once it is all down, as a design put down a slice at a
 	# time is (Assistant._apply), the ghosts showing it meanwhile: drawn as
 	# it went, each slice's frame was also the model's every reader after a
@@ -374,7 +373,10 @@ func lay_now() -> Dictionary:
 		if _world.revision != int(going["seen"]):
 			left.append(tr("the model was changed while it was laid: the rest is left"))
 			break
-		var steps: Array = await _swap_paced(one, pace, going)
+		var swapped: Variant = await Builder.on_wait(by, _swap_paced.bind(one, pace, going))
+		if swapped == null:
+			going["changed"] = true
+		var steps: Array = swapped if swapped is Array else []
 		await get_tree().process_frame
 		phase = "lay: after swap"
 		await pace.next()
@@ -387,19 +389,21 @@ func lay_now() -> Dictionary:
 	_groups = {}
 	_world.release_drawing()
 	job.end()
-	# What it laid went with the model it was laid in: no step of it on another.
-	if not ModelDocument.lands(planned, "finish"):
-		places = []
-		laid = 0
-		parts = 0
-		taken = 0
-		left = PackedStringArray([ModelDocument.last_refusal])
 	# What the app works out after an edit, in a frame of its own.
 	if not places.is_empty():
 		await pace.next()
 	if not places.is_empty():
 		phase = "lay: record"
-		_builder.record(places, tr("finished the surfaces: %d parts") % parts)
+		# Kept on the model it was laid in, as the press: in another opened
+		# since it is refused (the person told), and none of it is laid.
+		Builder.on(by, _builder.record.bind(places, tr("finished the surfaces: %d parts") % parts))
+	if not by.holds():
+		places = []
+		laid = 0
+		parts = 0
+		taken = 0
+		left = PackedStringArray([ModelDocument.refusal_words(by.ticket, "finish")])
+	if not places.is_empty():
 		if app != null and app.has_method("_on_model_edited"):
 			# What the app works out after an edit (56 ms on Orthanc), in a
 			# frame apart from the record and from the bar's close.
@@ -612,6 +616,8 @@ func _holds(one: SurfacePass.Finding, skip: Dictionary, pace: FramePace,
 ## someone else's meanwhile is said in [param going] (changed), and no
 ## finding after it is laid.
 func _swap_paced(one: SurfacePass.Finding, pace: FramePace, going: Dictionary) -> Array:
+	# Each part after a wait laid as the Lay that began it (Builder.carry).
+	var by: Builder.Intent = Builder.carry()
 	var adds: Array = _adds_of(one)
 	phase = "lay: take off"
 	for id: int in one.remove if not _groups.is_empty() else []:
@@ -630,14 +636,15 @@ func _swap_paced(one: SurfacePass.Finding, pace: FramePace, going: Dictionary) -
 			phase = "lay: the world"
 			await get_tree().process_frame
 			await pace.next()
-			# Another model open in its place: none of the rest lands there.
-			if not ModelDocument.lands(going.get("planned"), "finish"):
-				going["changed"] = true
-				return []
 			if _world.revision != int(going["seen"]):
 				going["changed"] = true
 		phase = "lay: put down"
-		var down: Array = _builder.swap_bricks(PackedInt64Array(), [item])
+		var landed: Variant = Builder.on(by, _builder.swap_bricks.bind(PackedInt64Array(), [item]))
+		if landed == null:
+			# Another model open in its place: none of the rest lands there.
+			going["changed"] = true
+			return []
+		var down: Array = landed
 		if not down.is_empty() and not _groups.is_empty():
 			var key: String = "%s#%d" % [item["path"], int(item["step"])]
 			_groups[key] = int(_groups.get(key, 0)) + 1
