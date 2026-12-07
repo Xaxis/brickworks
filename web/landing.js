@@ -46,6 +46,9 @@ const HANDLE = /^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$/;
 const SETS = 4;
 // Posts put in at a time: the first page's, and each Show more's.
 const PAGE = 12;
+// The skeletons the stream holds while its posts come, as index.html holds
+// them: a row of four at its widest, the fourth shown only there.
+const BONES = 4;
 const html = document.documentElement;
 // The checks' own pool where the address asks for it (?tests=1), as the gallery's and Talk's.
 const TESTS = new URLSearchParams(location.search).get("tests") === "1" ? "&tests=1" : "";
@@ -180,6 +183,40 @@ let ended = false;
 // older one's answers stale, and they are dropped.
 let run = 0;
 
+/// The stream's skeletons in its place, while its posts are asked for.
+function bones() {
+  stream.innerHTML = Array.from({ length: BONES }, postSkeletonHtml).join("");
+}
+
+/// The feed that did not come, said in the stream's place as one row (the
+/// one loading pattern, site.css .state): [words], and Retry, which puts the
+/// skeletons back and asks again.
+function broken(words) {
+  const row = document.createElement("p");
+  row.className = "state";
+  row.setAttribute("role", "alert");
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.className = "link";
+  retry.textContent = say("Retry");
+  retry.addEventListener("click", () => {
+    bones();
+    draw();
+  });
+  row.append(`${words} `, retry);
+  stream.replaceChildren(row);
+}
+
+/// Show more's page that did not come: said under the stream, the button
+/// saying Retry, which asks for that page again, as the gallery's pager
+/// does (web/pager.js trouble); "" puts Show more back.
+function moreTrouble(words) {
+  if (!words && !("trouble" in more.dataset)) return;
+  more.toggleAttribute("data-trouble", Boolean(words));
+  streamSaid.textContent = words;
+  more.textContent = words ? say("Retry") : say("Show more");
+}
+
 /// Puts in up to PAGE of what is waiting, under what is there, and says
 /// whether there is more.
 function putIn() {
@@ -201,17 +238,23 @@ async function draw({ first = false, kept = false } = {}) {
   page = 1;
   ended = false;
   stream.setAttribute("aria-busy", "true");
+  moreTrouble("");
   streamSaid.textContent = "";
   let items;
+  // What went wrong, in words, when Following's answer did not come.
+  let failed = "";
   if (tab === "following") {
-    items = await following(mine);
+    const got = await following(mine);
+    if (!got) return;
+    items = got.items;
+    failed = got.failed || "";
   } else {
     const got = await answers(feeds(tab, 1));
     if (mine !== run) return;
     items = compose(got, { tab });
     ended = !(got.top?.more || got.newest?.more);
   }
-  if (mine !== run || items === null) return;
+  if (mine !== run) return;
   // Kept too after a sign-in: what they were doing in a post (a comment
   // typed, a like) stays where it is, the post told what is so for them.
   const keep = (first && served) || kept;
@@ -240,10 +283,15 @@ async function draw({ first = false, kept = false } = {}) {
   else if (stream.children.length < PAGE) putIn();
   more.hidden = waiting.length === 0 && ended;
   if (!stream.querySelector(".post:not(.skeleton)")) {
-    stream.replaceChildren();
-    streamSaid.textContent = tab === "following"
-      ? say("Nothing from the people you follow yet. Follow builders from their posts, and what they make comes here.")
-      : say("Brickworks could not show the feed just now. Try again in a minute.");
+    more.hidden = true;
+    if (tab === "following" && !failed) {
+      stream.replaceChildren();
+      streamSaid.textContent = say("Nothing from the people you follow yet. Follow builders from their posts, and what they make comes here.");
+    } else {
+      // For you and New are never empty (the house's own builds are in
+      // them): nothing to show is an answer that did not come.
+      broken(failed || say("Brickworks could not show the feed just now."));
+    }
   } else if (tab === "following" && !followOthers) {
     // Their own posts alone (a newcomer's first build): under them, how
     // the tab fills.
@@ -256,8 +304,9 @@ async function draw({ first = false, kept = false } = {}) {
 
 /// The Following tab's posts: what the people the person follows made,
 /// newest first (/api/people?op=feed, as /feed shows it, which marks it
-/// seen), from [before] (the last post's time) for Show more; null when the
-/// draw went stale.
+/// seen), from [before] (the last post's time) for Show more: {items}, or
+/// {items: [], failed} with what went wrong in words when the answer did not
+/// come, for the caller to say in its place; null when the draw went stale.
 let followBefore = null;
 // Whether Following's first page had anybody's posts but the person's own.
 let followOthers = true;
@@ -270,8 +319,7 @@ async function following(mine, before = null) {
   const answer = await call(`/api/people?op=feed${lang}${before ? `&before=${encodeURIComponent(before)}` : ""}`).catch(() => null);
   if (mine !== run) return null;
   if (!answer || answer.status !== 200) {
-    streamSaid.textContent = told(answer?.body?.error, say("Brickworks could not show your feed just now. Try again in a minute."));
-    return [];
+    return { items: [], failed: told(answer?.body?.error, say("Brickworks could not show your feed just now.")) };
   }
   const rows = Array.isArray(answer.body.rows) ? answer.body.rows : [];
   ended = !answer.body.more || !rows.length;
@@ -281,15 +329,16 @@ async function following(mine, before = null) {
   if (!before) followOthers = rows.some((row) => row?.mine !== true);
   // A model shared and then given a new version is one post, its newest.
   const seen = before ? shownKeys() : new Set();
-  return rows.map(feedItem).filter((item) => {
+  return { items: rows.map(feedItem).filter((item) => {
     if (!item || seen.has(keyOf(item))) return false;
     seen.add(keyOf(item));
     return true;
-  });
+  }) };
 }
 
 /// Show more: what was asked and not shown yet, then the lists' next page,
-/// mixed as the first was.
+/// mixed as the first was. A page that did not come is said, and the button
+/// stays, saying Retry: it used to go, as if the feed had ended.
 async function showMore() {
   if (waiting.length) {
     putIn();
@@ -300,11 +349,17 @@ async function showMore() {
     return;
   }
   const mine = run;
+  moreTrouble("");
   more.setAttribute("aria-busy", "true");
   if (tab === "following") {
-    waiting = (await following(mine, followBefore)) || [];
+    const got = await following(mine, followBefore);
     more.removeAttribute("aria-busy");
-    if (mine !== run) return;
+    if (!got || mine !== run) return;
+    if (got.failed) {
+      moreTrouble(say("That page did not load just now."));
+      return;
+    }
+    waiting = got.items;
     if (waiting.length) putIn();
     more.hidden = waiting.length === 0 && ended;
     return;
@@ -313,6 +368,12 @@ async function showMore() {
   const got = await answers(feeds(tab, page));
   more.removeAttribute("aria-busy");
   if (mine !== run) return;
+  // Neither list answered: that page again on Retry.
+  if (!got.top && !got.newest) {
+    page -= 1;
+    moreTrouble(say("That page did not load just now."));
+    return;
+  }
   ended = !(got.top?.more || got.newest?.more);
   waiting = compose(got, { tab, skip: shownKeys() });
   if (!waiting.length) {
@@ -332,7 +393,7 @@ function choose(chosen, { focus = false } = {}) {
   }
   if (focus) chosen.focus();
   tab = chosen.dataset.tab;
-  stream.innerHTML = Array.from({ length: 3 }, postSkeletonHtml).join("");
+  bones();
   draw();
 }
 

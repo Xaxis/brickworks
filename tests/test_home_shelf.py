@@ -72,7 +72,9 @@ TALK = {"ready": True, "threads": [
 def test_nothing_read_keeps_the_skeletons():
     items, page = written({})
     assert items == []
-    assert feed(page).count('class="post skeleton"') == 3
+    # Four: a row of the widest grid (four columns from 1560 px), the fourth
+    # hidden below that, so no row is short while the feed comes (loadingux).
+    assert feed(page).count('class="post skeleton"') == 4
     assert 'data-stream="skeleton"' in page and 'data-stream="served"' not in page
 
 

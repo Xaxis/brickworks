@@ -45,6 +45,8 @@ import { collectionsList } from "/collections.js";
   // (api/share.js): an address with tests=1 asks, and keeps asking.
   const tests = new URLSearchParams(location.search).get("tests") === "1";
   const SITE = "https://brickworks.diy";
+  // The skeleton cards the page opens with (gallery.html #models).
+  const BONES = 16;
 
   // The list shown, its pager, and whether a question is being asked anew.
   let on = null;
@@ -245,9 +247,14 @@ import { collectionsList } from "/collections.js";
     on.clear();
     ask();
   });
+  // Retry puts the page's sixteen skeletons back while it asks (gallery.html
+  // holds as many), as the page opened with them: a blank grid until the
+  // answer came read as nothing happening (the one loading pattern, site.css
+  // .skeleton).
   $("retry").addEventListener("click", () => {
     $("broken").hidden = true;
     $("loading").hidden = false;
+    grid.replaceChildren(...Array.from({ length: BONES }, skeleton));
     asking();
     paged.start(paged.state.last || 1, { restore: false });
   });
