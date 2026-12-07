@@ -119,9 +119,6 @@ func _run() -> void:
 			_pictures = arg.trim_prefix("--pictures=")
 		elif arg.begins_with("--doctabs-phase="):
 			_phase = arg.trim_prefix("--doctabs-phase=")
-	# Tabs are off by default until editrev5's findings are fixed (docedit8):
-	# this probe's cases are the strip's, so it turns them on for its run.
-	DocumentManager.forced = true
 	TabSession._id = SESSION
 	_main = load("res://src/main.tscn").instantiate()
 	root.add_child(_main)
@@ -145,7 +142,8 @@ func _run() -> void:
 	for n: int in 10:
 		_write(MODELS + "tabs_more_%d.ldr" % n, A_TEXT.replace("Tabs A", "More model %d" % n)
 			.replace("tabs_a.ldr", "tabs_more_%d.ldr" % n))
-	_check("document tabs are on for this run", DocumentManager.tabs_on())
+	_check("document tabs are on by default (the pref, no switch given)",
+		DocumentManager.tabs_on() and not DocumentManager.forced and bool(ShellPrefs.value("doc_tabs")))
 	for case: String in _cases:
 		print("\n== %s" % case)
 		match case:

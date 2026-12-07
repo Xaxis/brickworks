@@ -63,10 +63,10 @@ const DEFAULTS: Dictionary = {
 	"first_hints": {},
 	# Document tabs (DocumentManager.tabs_on): Open and New go to a tab of
 	# their own, the models open beside each other, and the window's tabs come
-	# back at the next start. Off until editrev5's eight ways work lands in the
-	# wrong model or is lost with tabs on are fixed (docedit8); off, a window
-	# holds one model, replaced in place.
-	"doc_tabs": false,
+	# back at the next start. On since the strip is whole (docedit7) and
+	# editrev5's eight ways work landed in the wrong model or was lost are
+	# fixed (docedit8); off, a window holds one model, replaced in place.
+	"doc_tabs": true,
 	# Build your first model (FirstBuild): "" until it is offered or taken,
 	# then "offered", "skipped" or "done". Offered once on a device, on a
 	# first visit, and never again unasked.
