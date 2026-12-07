@@ -238,6 +238,7 @@ func _selected() -> void:
 		% [plates.size(), said], plates.size() == 8 and not said.is_empty() and _says_selection()
 		and _in_window(_size_label()))
 	_judge("2: the eight 1 x 2 plates", said, plates)
+	await _shot("eight_plates")
 	# A wheel's tyre, stood on its edge: no studs, so its whole height, 4½
 	# plates. "4 over a whole plate is a stud" read it as 4.
 	var tyre: BrickWorld.Brick = null
