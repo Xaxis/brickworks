@@ -30,10 +30,10 @@ const WIDE := 360.0
 ## Rows shown before the list scrolls: on a desk, and under a phone's thumb
 ## with the model above in view.
 const ROWS_SHOWN := 10
-const ROWS_SHOWN_PHONE := 5
+const ROWS_SHOWN_PHONE := 4
 ## The pictures by what a step did (BwLineIcons).
 const ICONS: Dictionary = {"place": "boxes", "remove": "trash", "paint": "paint", "move": "move",
-	"change": "sliders"}
+	"turn": "rotate", "change": "sliders"}
 
 ## The one open, if one is.
 static var _shown: HistoryTimeline = null
@@ -273,12 +273,12 @@ func _said() -> void:
 func _follow() -> void:
 	if _scroll == null or not is_inside_tree():
 		return
+	# In the middle of the list, the steps before it and after it in sight
+	# either side, as a video's scrubber keeps its frame: at the top, a
+	# step back meant nothing above it to see.
 	var top: float = _rows.row_top(depth)
 	var view: float = _scroll.size.y if _scroll.size.y > 0.0 else _scroll.custom_minimum_size.y
-	if top < _scroll.scroll_vertical:
-		_scroll.scroll_vertical = int(top)
-	elif top + _rows.row > _scroll.scroll_vertical + view:
-		_scroll.scroll_vertical = int(top + _rows.row - view + Rows.CAPTION)
+	_scroll.scroll_vertical = maxi(int(top + (_rows.row + Rows.CAPTION) * 0.5 - view * 0.5), 0)
 
 
 ## Put away: the model stays where it was scrubbed to.
@@ -408,7 +408,7 @@ class Scrubber extends Control:
 				draw_line(Vector2(x, mid - 6.0), Vector2(x, mid + 6.0), colour, 1.0)
 		draw_circle(Vector2(at, mid), 8.0, BwTokens.colour("raised", dark))
 		draw_circle(Vector2(at, mid), 6.5, accent)
-		if has_focus():
+		if has_focus(true):
 			draw_arc(Vector2(at, mid), 10.5, 0.0, TAU, 32, BwTokens.colour("focus", dark), 2.0, true)
 
 

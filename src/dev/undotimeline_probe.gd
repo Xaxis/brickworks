@@ -458,19 +458,30 @@ func _case_speed() -> void:
 	_take_fields()
 	var parts: int = _world.brick_count() - _store.scenery.size()
 	_check("10297-1 open: %d parts" % parts, parts >= 3000)
-	# 120 steps: parts here and there moved a stud up and painted.
+	# 120 steps of three kinds, each one that is always made: a part of the
+	# model painted a colour it is not, a brick put down in the clear air
+	# above the model, and that brick moved a stud along.
 	var ids: Array = []
+	var top: float = -INF
 	for brick: BrickWorld.Brick in _world.bricks():
 		if not _store.scenery.has(brick.id):
 			ids.append(brick.id)
+			top = maxf(top, brick.transform.origin.y)
 	var start: int = _builder.history_depth()
+	var laid: int = 0
 	for n: int in 120:
-		var id: int = ids[(n * 97) % ids.size()]
-		if n % 3 == 2:
-			_builder.paint_brick(id, [4, 1, 14][n % 3])
-		else:
-			_builder.select_bricks([id])
-			_builder.move_selection(Vector3i(0, 3, 0))
+		match n % 3:
+			0:
+				var brick: BrickWorld.Brick = _world.get_brick(ids[(n * 97) % ids.size()])
+				_builder.paint_brick(brick.id, 4 if brick.color_code != 4 else 1)
+			1:
+				var at := Transform3D(Basis.IDENTITY,
+					Vector3((n % 10) * 80.0, top + 400.0 + 24.0 * (n / 10), 0.0))
+				laid = _builder.put_part("3001", 14, at)
+			2:
+				if laid != 0:
+					_builder.select_bricks([laid])
+					_builder.move_selection(Vector3i(0, 0, 10))
 		_verbs.edited.call()
 		if n % 20 == 19:
 			await _frames(1)

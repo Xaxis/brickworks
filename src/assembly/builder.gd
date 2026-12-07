@@ -9076,7 +9076,7 @@ func history_words(most: int = 25, hand: bool = true) -> PackedStringArray:
 
 ## Every step on one line, oldest first: those Undo takes back, then those
 ## Redo puts back in the order it would: {words, by, kept_ms, kind}, [param
-## kind] "place", "remove", "paint", "move" or "change" (HistoryTimeline).
+## kind] "place", "remove", "paint", "move", "turn" or "change" (HistoryTimeline).
 ## [method history_depth] of them are done. Read only: the History's rows.
 func timeline() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -9091,7 +9091,7 @@ func timeline() -> Array[Dictionary]:
 func _line_of(step: Dictionary, words: String) -> Dictionary:
 	var verb: String = words.get_slice(" ", 0)
 	var kind: String = {"placed": "place", "removed": "remove", "painted": "paint",
-		"moved": "move"}.get(verb, "change")
+		"moved": "move", "turned": "turn"}.get(verb, "change")
 	return {"words": words, "by": whose(step), "kept_ms": int(step.get(KEPT, -1)), "kind": kind}
 
 
