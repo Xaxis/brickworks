@@ -595,7 +595,10 @@ func _save_into(answer: Array) -> void:
 
 
 func _replace_into(answer: Array) -> void:
-	answer.append(await _bar.ask_to_replace("another model"))
+	# In place, as a save put back from Versions… goes (beside false): with
+	# document tabs on, an open beside asks nothing, its model in a tab of its
+	# own (docedit8 runs this with tabs on and off).
+	answer.append(await _bar.ask_to_replace("another model", null, false))
 
 
 ## Up to [param most] frames until [param done] holds; whether it did.

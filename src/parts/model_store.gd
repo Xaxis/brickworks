@@ -826,6 +826,15 @@ func _snapshot_text(title_now: String, with_steps: bool, worked_at: Callable,
 		"write the model's file", reading)
 	said["worker_ms"] = (Time.get_ticks_usec() - sent) / 1000.0
 	last_snapshot = said
+	# Its world gone while the worker wrote (its tab closed, the window gone):
+	# nothing of it lands, and nothing reads the world freed. Read, it crashed
+	# a probe that closed the window with a hidden castle's autosave on a
+	# worker (docedit8, editrev5's quit case, 1 run in 3).
+	if not is_instance_valid(world):
+		WorkerTasks.let_go(copies)
+		if not part.is_empty():
+			DirAccess.remove_absolute(part)
+		return {}
 	if world.generation() == copies[0].generation():
 		_took_from(twin)
 	else:

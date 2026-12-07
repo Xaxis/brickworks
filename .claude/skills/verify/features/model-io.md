@@ -1048,6 +1048,22 @@ Whether what you built is still there tomorrow, and still means the same thing.
   by SHA-256 with `window.brickworksTabFiles`). `src/dev/doctabs_probe.gd`
   (strip 1/3/12, move, close three ways by bytes, keys, restore by a second
   run on the same session), `tools/web/doctabs_flow.mjs` (1280, 1024, 390).
+  docedit8 (editrev5's eight): quit, a hidden page, a lost WebGL context and
+  the update paths write every tab (`DocumentManager.write_all`, then
+  tabs.json); each document keeps its Undo copies of what an open took off in
+  its own folder (`ModelStore.aside_folder`, `opened_over/<journal>/`); a
+  session's call that may change the model while another model is shown than
+  the one its last call ran in is refused and said (`CommandSocket
+  .read_elsewhere`; a look is never refused); a tab pressed while the model
+  shown is being opened waits for it to land (`Main.show_tab`,
+  `ModelBar.opening`/`is_opening`/`until_landed`; close, reopen and an open
+  beside wait too); the bar's Save, open, new and bring-in take their store
+  before any wait; Start a new model? carries the model it was asked about
+  (`_answer_new`); a lifted part goes back and its hand lets go when its tab
+  is left (`_lifted_across`); each tab keeps its own computer file for Save
+  (`DocView.disk`); DocRebind's reading warmed a little a frame from the start
+  (`DocRebind.warm_begin`/`warm_step`, `Main.warm_rebind`).
+  `src/dev/editrev5_probe.gd` (tabs on; `--er5-flag=off` its controls).
 - `Save writes only into its own file` (viewfix, 2026-11-24, viewreview F1):
   Save writes unasked only into the saved model the working model is: the one
   it was opened from or last saved to (`ModelStore._known_path`,
