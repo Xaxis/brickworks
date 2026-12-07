@@ -247,8 +247,10 @@ for (const phone of [false, true]) {
     check(`${number}: and folds them again`, (closed.found || [])[0] === number);
   }
 
-  // 3. A part from a photo.
-  if (phone) {
+  // 3. A part from a photo. On a phone the Parts sheet up, opened only if it
+  // is not: it stands on the dock (phonelook2), so Parts is in reach with
+  // the sheet up, and a second press puts it away, as a person's would.
+  if (phone && !(await where("phone_sheet_parts", 2))) {
     await press("phone_parts");
   }
   await press("photo search");
