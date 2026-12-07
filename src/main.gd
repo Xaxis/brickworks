@@ -783,10 +783,14 @@ var _library: PartLibrary
 ## numbers, notes, the key strip — on exactly the screens most people
 ## have. So no window that keeps its panels is drawn below MOST_SHRUNK,
 ## on the desktop as in a browser; the model's column gives up the room.
-## 1.0 since the frame of fixed zones (studio2, docs/STUDIO_LAYOUT.md): its
-## sizes are a window's pixels (app bar 44, tool bar 56, words 12 and 13),
-## and at 0.92 every word of 12 was drawn 11 px high.
+## 1.0 since the frame of fixed zones (studio2, docs/STUDIO_LAYOUT.md) on a
+## window FULL_SIZE_DOWN or more tall: its sizes are a window's pixels (app
+## bar 44, tool bar 56, words 12 and 13), and at 0.92 every word of 12 was
+## drawn 11 px high. A shorter window (a laptop's 720) keeps SHORT_SHRUNK, so
+## a long menu still fits it (palette_probe: Edit's 24 rows in 63% of 720).
 const MOST_SHRUNK := 1.0
+const SHORT_SHRUNK := 0.92
+const FULL_SIZE_DOWN := 768.0
 
 
 ## The content scale for a window this many points across and down: a
@@ -796,8 +800,9 @@ static func screen_factor(across: float, down: float, web: bool) -> float:
 	if across < ROOMY and web:
 		var wanted: float = minf(across / 720.0, down / 480.0)
 		return clampf(wanted / stretched, 1.0, 3.0)
-	if stretched < MOST_SHRUNK:
-		return MOST_SHRUNK / stretched
+	var least: float = MOST_SHRUNK if down >= FULL_SIZE_DOWN else SHORT_SHRUNK
+	if stretched < least:
+		return least / stretched
 	return 1.0
 
 
