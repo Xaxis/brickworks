@@ -10595,6 +10595,9 @@ var _columns: String = ""
 var _arranging: bool = false
 ## The columns Tab put away, to bring back.
 var _tabbed: Array = []
+## Under the frame where the columns take turns: the left panel folded for
+## the inspector or the assistant, to come back when that folds.
+var _frame_folded_left: bool = false
 
 
 ## Settings, Assistant (AI): the assistant in the window, or nothing of it
@@ -11085,10 +11088,15 @@ func _fit_bin(opening: SideDock = null) -> void:
 
 
 ## The studio's frame in fixed zones (studio2): the left panel and the
-## inspector at the layout's widths, or as dragged; both beside the model at
-## any desktop width, never taking turns or folding to drawers.
+## inspector at the layout's widths, or as dragged. Both beside the model from
+## SIDES_BOTH_FROM across; narrower, they take turns, so the model keeps its
+## 60% (MODEL_SHARE): the left panel, or the inspector or the assistant once
+## asked for. Both at once at 1100 x 700 left the model 55% of the window
+## (tools/web/fit_check.mjs stopped rel-m389), as Fusion and Onshape show one
+## panel beside the model in a small window.
 func _fit_frame_sides() -> void:
-	var narrow: bool = get_viewport().get_visible_rect().size.x < SIDES_NARROW_BELOW
+	var units: float = get_viewport().get_visible_rect().size.x
+	var narrow: bool = units < SIDES_NARROW_BELOW
 	for side: Array in [[_bin_dock, "parts_width", LEFT_WIDE, LEFT_LEAST],
 			[_props_dock, "properties_width", RIGHT_WIDE, RIGHT_LEAST]]:
 		var dock: SideDock = side[0]
@@ -11100,9 +11108,15 @@ func _fit_frame_sides() -> void:
 			wide = clampf(chosen, float(side[3]), SIDE_MOST)
 		dock.set_open_width(wide)
 	_chat_dock.set_open_width(SIDES_NARROW if narrow else SIDE_WIDE)
-	if _columns != "wide":
-		_columns = "wide"
+	var share: String = "wide" if units >= SIDES_BOTH_FROM else "turns"
+	if _columns != share:
+		_columns = share
 		_arrange_columns()
+		# A narrow window opened with the inspector or the assistant in the
+		# left panel's place (as last left) brings the left panel back when
+		# that closes, as one opened then does.
+		_frame_folded_left = share == "turns" and not _bin_dock.is_open() \
+			and ((_props_dock != null and _props_dock.is_open()) or _chat_dock.is_open())
 
 
 ## The studio's frame in fixed zones (studio2, docs/STUDIO_LAYOUT.md): the left
@@ -11112,6 +11126,10 @@ const LEFT_WIDE := 288.0
 const RIGHT_WIDE := 300.0
 const SIDES_NARROW := 260.0
 const SIDES_NARROW_BELOW := 1200.0
+## Where the left panel and the inspector stand beside the model together:
+## from here across (in the interface's units) the model keeps over half the
+## window beside both (BOTH_SHARE); narrower they take turns (_fit_frame_sides).
+const SIDES_BOTH_FROM := 1350.0
 const LEFT_LEAST := 240.0
 const RIGHT_LEAST := 260.0
 const SIDE_MOST := 420.0
@@ -11612,9 +11630,24 @@ func _docks() -> Array[SideDock]:
 func _column_opening(dock: SideDock) -> void:
 	if _arranging:
 		return
-	# The frame's zones stand side by side at every desktop width (studio2).
+	# The frame's zones stand side by side where both fit (studio2), and
+	# take turns where they do not: the left panel folded for the inspector
+	# or the assistant comes back when that folds (_column_toggled).
 	if _frame != null and _phone == null:
 		_fit_frame_sides()
+		if _columns == "turns":
+			# Folded as the window's arranging, not the person's: [param dock]
+			# is not open yet, and _column_toggled read the left panel folded
+			# with nothing in its place and brought it straight back.
+			_arranging = true
+			for other: SideDock in _docks():
+				if (other == _bin_dock) != (dock == _bin_dock) and other.is_open():
+					if other == _bin_dock:
+						_frame_folded_left = true
+					other.set_open(false, false)
+			_arranging = false
+			if dock == _bin_dock:
+				_frame_folded_left = false
 		return
 	# Where both show, the right-hand column opens beside the bin, which
 	# gives it the room (_fit_bin), while the model keeps its least beside
@@ -11649,6 +11682,15 @@ func _column_toggled() -> void:
 			if _chat_dock.visible:
 				ShellPrefs.put("assistant_open", _chat_dock.is_open())
 		"turns":
+			# Under the frame the left panel the inspector or the assistant
+			# took the place of comes back as that folds: the frame has no
+			# rail to bring it back by.
+			if _frame != null and _frame_folded_left and not _bin_dock.is_open() \
+					and not props and not _chat_dock.is_open():
+				_frame_folded_left = false
+				_arranging = true
+				_bin_dock.set_open(true, false)
+				_arranging = false
 			ShellPrefs.put("narrow_side", "parts" if _bin_dock.is_open()
 				else ("assistant" if _chat_dock.is_open() else ("properties" if props else "")))
 

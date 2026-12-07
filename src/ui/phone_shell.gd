@@ -955,6 +955,9 @@ func _share_top() -> void:
 		return
 	var row: HBoxContainer = _name.get_parent() as HBoxContainer
 	var gap: float = row.get_theme_constant("separation")
+	# Share with its word, unless that word is what the assistant's button
+	# needs (below).
+	_share_worded(true)
 	var inside: float = get_viewport().get_visible_rect().size.x - p(AppHeader.GUTTER_NARROW) * 2.0
 	# Everything but the name, Redo shown, each with its gap before it, and a
 	# unit each for the box rounding its children's places: without, the
@@ -980,6 +983,16 @@ func _share_top() -> void:
 	redo.visible = room >= p(NAME_LEAST)
 	if not redo.visible:
 		room += redo.get_combined_minimum_size().x + gap
+	# Then Share's word, the assistant's button kept: turned on, it is the
+	# assistant's one way in from the bar, and Share's picture is Share as
+	# a phone's own share button is. With Share's word on the bar (phone.png)
+	# a 390 phone with the assistant on had no button for it (fit_check,
+	# rel-m389).
+	if _assistant != null and _assistant_wanted and room < p(NAME_LEAST) and _share != null \
+			and _share.get_parent() == row:
+		var worded: float = _share.get_combined_minimum_size().x
+		_share_worded(false)
+		room += worded - _share.get_combined_minimum_size().x
 	# Then the assistant's button, turned on, where Redo going was not room
 	# enough: at 150% with it the bar was 115 px wider than a 390 phone
 	# (app_a11y). More, View, Assistant still opens it.
@@ -988,6 +1001,17 @@ func _share_top() -> void:
 		if _assistant_wanted and not _assistant.visible:
 			room += _assistant.get_combined_minimum_size().x + gap
 	_name.custom_minimum_size.x = minf(p(WIDE_NAME if wide else NAME), maxf(room, 0.0))
+
+
+## Share on the top bar with its word, or its picture alone, a fingertip
+## square, named in its tooltip and to a screen reader.
+func _share_worded(worded: bool) -> void:
+	if _share == null:
+		return
+	_share.text = tr("Share") if worded else ""
+	_share.tooltip_text = "" if worded else tr("Share")
+	_share.accessibility_name = tr("Share")
+	_share.custom_minimum_size.x = 0.0 if worded else p(Phone.TARGET)
 
 
 ## Each its share, and its word under its picture where the word fits the
