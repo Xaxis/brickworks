@@ -276,6 +276,11 @@ func pick_pivot(at: Vector2) -> bool:
 
 
 func _scale() -> float:
+	# Laid out for a finger, a point's units: the window's content scale
+	# drew the rings past a 390 phone's edges and the tag's words 36 high
+	# (studio3, the frame's pictures).
+	if _finger():
+		return _points(1.0)
 	var window: Window = get_window() if is_inside_tree() else null
 	return window.content_scale_factor if window != null and window.content_scale_factor > 0.0 \
 		else 1.0
@@ -585,7 +590,9 @@ func _drawn_at() -> Vector3:
 ## and while dragging how far it has gone: its box on the screen.
 func _tag_box(said: String = "", view: int = CadCamera.MAIN) -> Rect2:
 	var at: Vector3 = _drawn_at()
-	if camera == null or camera.behind(at, view) or _overlays == null:
+	# None under a finger: a phone's tag stood over the model as a label a
+	# mouse's hover would raise (studio3); the axes are More's there.
+	if camera == null or camera.behind(at, view) or _overlays == null or _finger():
 		return Rect2()
 	var middle: Vector2 = camera.screen_of(at, view)
 	var font: Font = _overlays.font()
@@ -782,6 +789,8 @@ func _draw_handles(canvas: Control, view: int) -> void:
 	var size: int = roundi(12 * scale)
 	if drag.is_empty():
 		var box: Rect2 = _tag_box("", view)
+		if not box.has_area():
+			return
 		var face := StyleBoxFlat.new()
 		face.bg_color = Look.FACE
 		face.border_color = LIT if lit.get("kind") == "frame" else Look.EDGE
@@ -804,6 +813,8 @@ func _draw_handles(canvas: Control, view: int) -> void:
 	if drag.get("stuck") != null:
 		said += " · no room further"
 	var box: Rect2 = _tag_box(said, view)
+	if not box.has_area():
+		return
 	var face := StyleBoxFlat.new()
 	face.bg_color = Look.FACE
 	face.border_color = Look.EDGE
