@@ -1007,8 +1007,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   no wrong-document write but the planted). Flag on for any
   probe: `tools/probe.sh NAME --doc-tabs`.
 - `document tabs: the strip, the close question and restore` (docedit7,
-  documents step 5; ON by default since: ShellPrefs `doc_tabs` true, Settings
-  can turn it off). The strip (`src/ui/studio/doc_tabs.gd`, one
+  documents step 5; OFF by default until editrev5's findings are fixed
+  (docedit8): ShellPrefs `doc_tabs`, `--doc-tabs`; doctabs_probe turns it on
+  for its run). The strip (`src/ui/studio/doc_tabs.gd`, one
   `src/ui/studio/doc_tab.gd` a tab, drawn in the theme's DocTab role): each
   model a tab (title, dot while it has changes not saved, ×), the tab shown
   holding the bar's name field and its dot that is Save; + New; the tabs past
