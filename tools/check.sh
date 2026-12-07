@@ -131,10 +131,10 @@ ratchet() {  # NAME CEILING PATTERN [GLOBS...]: one count of the app's code agai
     return 1
   fi
 }
-ratchet "colours, sizes and boxes set on one control (add_theme_*_override, theme_override_)" 1424 \
+ratchet "colours, sizes and boxes set on one control (add_theme_*_override, theme_override_)" 1421 \
   'add_theme_[a-z_]+_override\(|theme_override_(colors|constants|fonts|font_sizes|icons|styles)/' \
   --include='*.gd' --include='*.tscn' || exit 1
-ratchet "boxes drawn by hand (StyleBoxFlat.new, a StyleBoxFlat in a scene)" 132 \
+ratchet "boxes drawn by hand (StyleBoxFlat.new, a StyleBoxFlat in a scene)" 131 \
   'StyleBoxFlat\.new\(|type="StyleBoxFlat"' --include='*.gd' --include='*.tscn' || exit 1
 ratchet "uses of the engine's own dialogs (AcceptDialog, ConfirmationDialog)" 16 \
   '\b(AcceptDialog|ConfirmationDialog)\b' --include='*.gd' --include='*.tscn' || exit 1

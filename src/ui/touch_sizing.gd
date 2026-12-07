@@ -701,6 +701,26 @@ func for_a_finger(root: Node) -> void:
 			_level_beside(link)
 
 
+## A desktop panel held in a phone's sheet (BwPanel: Render, the parts list,
+## the minifigure builder, Make a part, Settings, the Library…): everything a
+## finger presses is a fingertip each way, as size_tree made the HUD's panels
+## before they were dialogs. The sheet draws in points already, so no type is
+## scaled here. Render's choices and the parts list's rows were 30 points
+## tall in their sheets (uxaudit, dialogs_flow at 390).
+func fingers(root: Node) -> void:
+	var least: float = BwTokens.CONTROL_TOUCH
+	var walk: Array[Node] = [root]
+	while not walk.is_empty():
+		var node: Node = walk.pop_back()
+		walk.append_array(node.get_children())
+		var control := node as Control
+		if control == null or not takes(control):
+			continue
+		var own: Vector2 = control.custom_minimum_size
+		if own.x < least or own.y < least:
+			control.custom_minimum_size = Vector2(maxf(own.x, least), maxf(own.y, least))
+
+
 ## Whether something round [param control] scrolls up and down, or slides
 ## sideways only (a row of chips).
 static func _scrolls_round(control: Control) -> bool:

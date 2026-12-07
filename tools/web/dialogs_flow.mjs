@@ -579,15 +579,15 @@ try {
     // Find: a part number typed above the keyboard.
     if (step("find")) {
       await more("select_find");
-      await audit("find", /InventoryPanel/, ["parts_find", "parts_done"]);
+      await audit("find", /InventoryPanel|^Parts list$/, ["parts_find", "parts_done"]);
       if (await typeInto("parts_find", "3001")) {
-        await audit("find_typing", /InventoryPanel/, ["parts_find", "parts_done"]);
+        await audit("find_typing", /InventoryPanel|^Parts list$/, ["parts_find", "parts_done"]);
       }
       await press("parts_done", 5);
       await keyboard(0);
       const after = await ask();
       check(`Find put away by its Done (${JSON.stringify(after?.dialogs)})`,
-        !(after?.dialogs || []).some((d) => /InventoryPanel/.test(d)));
+        !(after?.dialogs || []).some((d) => /InventoryPanel|^Parts list$/.test(d)));
     }
 
     // Instructions: the booklet's own tab, its Save as PDF a fingertip.
@@ -714,7 +714,7 @@ try {
     // Render: a quick picture made, and downloaded.
     if (step("render")) {
       await more("render");
-      await audit("render", /RenderDialog/, ["render_quick", "render_size_720p", "render_picture", "render_close"]);
+      await audit("render", /RenderDialog|^Render$/, ["render_quick", "render_size_720p", "render_picture", "render_close"]);
       // Quick and small where a finger reaches them, as a person who wants
       // a picture soon chooses: the choices scroll on a phone.
       for (const name of ["render_quick", "render_size_720p"]) {
@@ -727,16 +727,16 @@ try {
         const got = await file;
         check(`Render: a picture made, ${got ? got.suggestedFilename() : "nothing"} downloaded`,
           Boolean(got && /\.png$/i.test(got.suggestedFilename())));
-        await audit("rendered", /RenderDialog/, ["render_picture", "render_close"]);
+        await audit("rendered", /RenderDialog|^Render$/, ["render_picture", "render_close"]);
       }
-      await close("render", /RenderDialog/);
+      await close("render", /RenderDialog|^Render$/);
     }
 
     // And the rest of what More opens: each open, its audit, and away by
     // its own way out.
     if (step("rest")) {
-      const REST = [["parts_list", /InventoryPanel/], ["collection", /Collection/],
-        ["part_maker", /ElementDialog/], ["hidden_colours", /HiddenColoursPanel/], ["keys", /ControlsDialog|^Keys and controls$/],
+      const REST = [["parts_list", /InventoryPanel|^Parts list$/], ["collection", /Collection/],
+        ["part_maker", /ElementDialog|^Make a part$/], ["hidden_colours", /HiddenColoursPanel/], ["keys", /ControlsDialog|^Keys and controls$/],
         ["about", /^About/], ["clear", /^Clear/], ["floor_custom", /^Baseplate size/]];
       for (const [row, dialog] of REST) {
         if (!(await more(row))) continue;
@@ -760,13 +760,13 @@ try {
       const form = ["minifig_name", "minifig_surprise", "minifig_close", "minifig_head", "minifig_torso",
         "minifig_keep", "minifig_place"];
       await more("minifig");
-      await audit("minifig", /MinifigDialog/, form);
+      await audit("minifig", /MinifigDialog|^Minifigure$/, form);
       const was = (await state()).bench || {};
       if (await press("minifig_torso", 20)) {
         const choices = ["minifig_search", "minifig_choice", "minifig_keep", "minifig_place"];
-        await audit("minifig_torso", /MinifigDialog/, choices);
+        await audit("minifig_torso", /MinifigDialog|^Minifigure$/, choices);
         if (await typeInto("minifig_search", "jacket")) {
-          await audit("minifig_typing", /MinifigDialog/, ["minifig_search", "minifig_choice"]);
+          await audit("minifig_typing", /MinifigDialog|^Minifigure$/, ["minifig_search", "minifig_choice"]);
           await keyboard(0);
           await page.waitForTimeout(600);
         }
@@ -775,16 +775,16 @@ try {
         const torso = (s.bench || {}).torso || "";
         check(`a torso chosen by its tile (${was.torso || "none"} to ${torso || "none"})`,
           Boolean(torso) && torso !== was.torso);
-        await audit("minifig_chosen", /MinifigDialog/, choices);
+        await audit("minifig_chosen", /MinifigDialog|^Minifigure$/, choices);
         if (await where("minifig_back", 2)) {
           await press("minifig_back", 5);
-          await audit("minifig_back", /MinifigDialog/, form);
+          await audit("minifig_back", /MinifigDialog|^Minifigure$/, form);
         }
         if (await press("minifig_place", 10)) {
           s = await until((now) => now.figure_held, 20);
           const after = await ask();
           check(`Place in model: the builder put away, the figure in hand (${JSON.stringify(after?.dialogs)})`,
-            s.figure_held && !(after?.dialogs || []).some((d) => /MinifigDialog/.test(d)));
+            s.figure_held && !(after?.dialogs || []).some((d) => /MinifigDialog|^Minifigure$/.test(d)));
           // Fit over the model, or More's first tile on a phone held upright
           // (phone.png, studio3).
           if (await where("phone_fit", 3)) await press("phone_fit", 5);

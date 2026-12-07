@@ -86,7 +86,7 @@ dialogs, all 16 in the plumbing the file choosers still need (look.gd,
 touch_sizing.gd, modal_dialogs.gd, main.gd reading any window's words). After
 the six panels over the model moved, the window took the system's theme and
 the tool column and the panels beside the model took roles (unit uxaudit,
-12-07) they are 1,424 overrides and 132 boxes. A unit that moves a screen
+12-07) they are 1,421 overrides and 131 boxes. A unit that moves a screen
 onto the system lowers the ceilings in the same commit; the numbers only
 fall.
 

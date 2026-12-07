@@ -702,13 +702,10 @@ func _row(lot: Inventory.Lot) -> Button:
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.tooltip_text = "Select %s in the model" % (
 		"it" if lot.count == 1 else "these %d" % lot.count)
-	button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	for state: String in ["hover", "pressed"]:
-		var lit := StyleBoxFlat.new()
-		lit.bg_color = Color(1, 1, 1, 0.07 if state == "hover" else 0.12)
-		lit.set_corner_radius_all(3)
-		button.add_theme_stylebox_override(state, lit)
+	# The system's row of a list (ListRow, uxaudit): lit under the pointer,
+	# a finger tall in a phone's sheet by the touch theme. Its own faces
+	# kept it 30 points tall there once it left TouchSizing for a BwPanel.
+	button.theme_type_variation = &"ListRow"
 	var what: String = "%s in %s" % [lot.name, lot.color_name]
 	var ids: PackedInt64Array = lot.bricks
 	button.pressed.connect(func() -> void: _choose(ids, what))
