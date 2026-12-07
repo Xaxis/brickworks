@@ -38,7 +38,8 @@ var sections: Node:
 		return _sections
 var _sections: Node = null
 var grid: StudGrid
-## Build your first model, along the top of the model: src/ui/first_build.gd.
+## Build your first model, in the status line and on the controls it names:
+## src/ui/first_build.gd.
 var first_build: FirstBuild
 ## What the person owns, made with the window and fetched as they sign in,
 ## as it was when My collection's panel was made with the window: Bring in a
@@ -345,11 +346,12 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 	grid.floor_layer = app.get("_floor")
 	app.add_child(grid)
 
-	# Offered once on a first visit, and from Help, Take the tour: in the
-	# strip along the top of the model, never over it.
+	# The first visit's welcome's first door, and Help, Take the tour: its
+	# line in the status line's left, its ring on the control it names,
+	# nothing over the model.
 	first_build = FirstBuild.new()
 	first_build.shell = self
-	notices.add_child(first_build)
+	add_child(first_build)
 
 	# What the person owns, fetched as they sign in ([member collection_store]).
 	collection_store = CollectionStore.new()
@@ -1656,7 +1658,7 @@ func _define() -> void:
 		Callable(),
 		"What every button and key does")
 	_add("tour", "Take the tour", 0, func() -> void: first_build.start(), Callable(),
-		"Build your first model, seven short steps done in the app")
+		"Build your first model: a small house, one part at a time, the next step in the status line")
 	# src/ui/whats_this.gd (APP_UX4 whatsthis): the next click on any control
 	# says what it does instead of doing it, as LeoCAD's, Qt's and Windows'
 	# own. Shift+F1 there and here, kept for itself as F1 is (Keymap.FIXED).
@@ -1746,12 +1748,11 @@ func _replace() -> void:
 		phone.call("open_parts")
 	else:
 		app.call("_bring_out_bin")
-		# Under the studio's frame the parts browser stands where the bin was,
-		# the bin folded out of sight: Like this is shown there.
-		if app.get("_frame") != null:
-			var dock: Control = app.call("parts_dock")
-			if dock != null:
-				dock.call("show_place", "Like this")
+	# Under the studio's frame, and in a phone's Parts sheet, the parts browser
+	# stands where the bin was, the bin out of sight: Like this is shown there.
+	var finder: Control = app.call("parts_finder")
+	if finder != null and finder != bin:
+		finder.call("show_place", "Like this")
 	bar.say("Choose the part to put in its place: a click on one in Like this swaps it"
 		if phone == null else "Choose the part to put in its place: a tap on one in Like this swaps it")
 
@@ -2365,7 +2366,7 @@ func _open_recent(_menu_of: PopupMenu, id: int) -> void:
 		return
 	# The person's open, of the model open as they chose it (ModelBar._on_pick).
 	var by: Builder.Intent = Builder.carry()
-	if not await bar.ask_to_replace("“%s”" % _recent[id].name):
+	if not await bar.ask_to_replace("“%s”" % _recent[id].name, by):
 		return
 	var opened: Variant = await Builder.on_wait(by, bar.open_with_progress.bind(_recent[id].path))
 	var placed: int = opened if opened is int else -1

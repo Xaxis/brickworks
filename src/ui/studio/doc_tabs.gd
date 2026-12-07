@@ -84,6 +84,62 @@ func _init() -> void:
 	add_child(_new)
 
 
+## Another tab pressed, by its place along the strip ([method show_tabs]):
+## the window shows its model (DocumentManager.show_view).
+signal tab_picked(index: int)
+
+## The other models' tabs, as [method show_tabs] laid them.
+var _others: Array[Button] = []
+
+
+## The strip as the window's models stand, with document tabs on
+## (DocumentManager.tabs_on): one tab each, [param titles] in their order,
+## the one at [param shown] the tab holding the name, its dot and ×; each other
+## a press away (a plain switcher until the strip is whole, docmodel.md step 5).
+func show_tabs(titles: PackedStringArray, shown: int) -> void:
+	# × closes a tab once closing asks what a dirty one asks (step 5); until
+	# then it is offered on the one tab alone, where it starts a new model in
+	# its place, asking first, as it always has.
+	_close.visible = titles.size() <= 1
+	for other: Button in _others:
+		other.queue_free()
+	_others.clear()
+	var at: int = 0
+	for n: int in titles.size():
+		if n == shown:
+			move_child(_tab, at)
+		else:
+			var other := Button.new()
+			other.name = "doc_tab_%d" % n
+			# Quieter than the tab shown, which has the panel's face round
+			# its name: words alone, dimmed, a press away.
+			other.flat = true
+			other.modulate = Color(1, 1, 1, 0.72)
+			other.text = cut_title(titles[n])
+			other.tooltip_text = titles[n]
+			other.accessibility_name = titles[n]
+			other.focus_mode = Control.FOCUS_NONE
+			other.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			other.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			other.pressed.connect(func() -> void: tab_picked.emit(n))
+			add_child(other)
+			move_child(other, at)
+			_others.append(other)
+		at += 1
+	move_child(_new, get_child_count() - 1)
+
+
+## A model's title short enough for a tab of its own: at most 18 letters.
+static func cut_title(title: String) -> String:
+	return title if title.length() <= 18 else title.left(17).rstrip(" ,;:-") + "…"
+
+
+## The tab pressed at [param n] along the strip, as a person's press does: a
+## probe's way in.
+func pick(n: int) -> void:
+	tab_picked.emit(n)
+
+
 ## The model bar's name field, in the tab between the dot and ×.
 ##
 ## Its width is the bar's to give (ModelBar._fit_mark, PhoneShell._share_top),
@@ -140,11 +196,17 @@ func dress_name() -> void:
 		_name.text_changed.connect(show_name.unbind(1))
 		_name.focus_entered.connect(show_name)
 		_name.focus_exited.connect(show_name)
-	# The field's own colour, read with the field's words shown, and given
-	# the label before it is laid out: its resize clears the field's
-	# colour (show_name), and read after it the title was drawn blank.
+	# The field's colour as its theme gives it, never as the field has it at
+	# the moment: show_name makes the field's own words transparent while the
+	# label shows them, and a read that met that drew the title blank, once
+	# after the label's resize and again as Take the tour put the example
+	# car away for "My first house" (firstbuild4: the tab stood empty, its
+	# dot and × alone, until the next dressing).
 	_name.remove_theme_color_override("font_color")
-	shown.add_theme_color_override("font_color", _name.get_theme_color("font_color"))
+	var drawn: Color = _name.get_theme_color("font_color")
+	if _name.theme != null and _name.theme.has_color(&"font_color", &"LineEdit"):
+		drawn = _name.theme.get_color(&"font_color", &"LineEdit")
+	shown.add_theme_color_override("font_color", drawn)
 	shown.add_theme_font_override("font", _name.get_theme_font("font"))
 	shown.add_theme_font_size_override("font_size", _name.get_theme_font_size("font_size"))
 	var face: StyleBox = _name.get_theme_stylebox("normal")
@@ -241,6 +303,9 @@ func tell_save_tip(words: String) -> void:
 ## as the save control while it shows (tabs and firstminute press it).
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {"doc_tab": _tab, "doc_close": _close, "doc_new": _new}
+	for other: Button in _others:
+		if not other.is_queued_for_deletion():
+			out[String(other.name)] = other
 	if _dot.visible:
 		out["save"] = _dot
 	return out

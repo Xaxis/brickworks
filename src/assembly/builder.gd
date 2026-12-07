@@ -222,6 +222,12 @@ var held_put: Callable = Callable()
 ## moved) (ModelStore._held_follow): what a move put down calls, as its
 ## parts are put down anew, not moved. Unset, they stay.
 var held_follow: Callable = Callable()
+## A place the part in hand is drawn to while the pointer is over it, (ray
+## origin, ray direction, held part, the hand's basis) -> a Transform3D, or
+## null to leave the aim as it is: Build your first model's ghost
+## (FirstBuild._magnet), so a click or a tap anywhere on it puts the part
+## there. Unset, nothing draws the hand.
+var magnet: Callable = Callable()
 
 signal placed(brick_id: int, part_id: String)
 signal removed(brick_id: int)
@@ -4111,10 +4117,37 @@ func _keep(step: Dictionary, at: int = -1) -> void:
 ## (ModelDocument.edit: the one door its parts change through), by the
 ## [member intent] acting now and called [param label]; just run where the
 ## world is no document's (a builder of covers alone). Every verb here that
-## changes a part changes it in one. What [param work] returns, null when the
-## intent's model is no longer open (refused, and [param work] never run).
+## changes a part changes it in one. What [param work] returns; refused (the
+## intent's model no longer open, or another document's: [param work] never
+## run), the nothing of the type [param work] returns (0, false, [], {}), so a
+## verb that hands its edit's answer back says nothing was done, as its type
+## says it: null into a verb typed int stopped it with a script error.
 func edit(label: String, work: Callable) -> Variant:
-	return ModelDocument.edit_world(world, label, work)
+	var out: Variant = ModelDocument.edit_world(world, label, work)
+	return out if out != null else _nothing_of(work)
+
+
+## The type each verb's work returns, by its method's name ([method edit]).
+static var _returns: Dictionary = {}
+
+
+## The nothing of the type [param work]'s method returns; null for one that
+## returns nothing or any Variant, or a lambda.
+func _nothing_of(work: Callable) -> Variant:
+	# Another's work handed in (a finder's, a hold's): its caller reads the
+	# null a refusal gives, as before.
+	if work.get_object() != self:
+		return null
+	var method: StringName = work.get_method()
+	if not _returns.has(method):
+		var type: int = TYPE_NIL
+		for each: Dictionary in get_method_list():
+			if StringName(str(each["name"])) == method:
+				type = int((each["return"] as Dictionary).get("type", TYPE_NIL))
+				break
+		_returns[method] = type
+	var returns: int = _returns[method]
+	return null if returns == TYPE_NIL else type_convert(null, returns)
 
 
 ## Whether a verb called now is inside an edit already (or changes no
@@ -5280,6 +5313,12 @@ func _aim_single(origin: Vector3, direction: Vector3) -> void:
 	if lift > 0.0:
 		_ghost_transform.origin.y += lift
 		_ghost_valid = _hand_room(_ghost_transform)
+	if magnet.is_valid():
+		var drawn: Variant = magnet.call(origin, direction, held_part, basis)
+		if drawn is Transform3D:
+			_ghost_transform = drawn
+			_seated_on = 0
+			_ghost_valid = _hand_room(_ghost_transform)
 	_show_ghost(part)
 
 

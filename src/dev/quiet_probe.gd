@@ -5,16 +5,9 @@
 ##   PROBE_SIZE=1400x900 tools/probe.sh quiet_probe
 ##
 ## The bar (docs/APP_UX4.md, the units, row 9):
-## 1. The first build's offer goes once a person has put down 3 parts by
-##    hand, or opened a model of theirs or the car, and is still offered on a
-##    first empty baseplate. A first visit offers it by itself over the car;
-##    a part put down, and a second, leave it; the third takes it away. Help,
-##    Take the tour offers it again (the walk's way to it), and File, Open of
-##    a model saved here takes it away; so does the car opened from File,
-##    Open's examples; File, New keeps it over the empty baseplate. And a
-##    first visit that starts on an empty baseplate (a new window) is offered
-##    it by itself: a run of its own, in a window of its own, on a data
-##    folder of its own.
+## 1. (The first build's offer that went by itself is gone: a first visit is
+##    welcomed by one dialog, FirstWelcome, which first_build_probe checks;
+##    firstbuild4.)
 ## 2. The render queue closes with Escape, and Settings, Cut away's strip and
 ##    every dialog opened after it are drawn over it. Drawn over is read off
 ##    the window's own picture: where what opened lies over the queue's
@@ -87,11 +80,9 @@ func _check(what: String, ok: bool) -> void:
 
 
 func _run() -> void:
-	var first_empty: bool = OS.get_cmdline_user_args().has("--first-empty")
+	var first_empty: bool = false
 	var own_folder: bool = _own_data_folder()
 	ShellPrefs.kept_by_a_check = own_folder
-	# A person in front of the window, as a first visit has one.
-	FirstBuild.offered_for_probe = true
 	if DisplayServer.get_name() == "headless":
 		print("  quiet probe: needs a window")
 		quit(1)
@@ -126,16 +117,11 @@ func _run() -> void:
 		if library.search_ready():
 			break
 		await process_frame
-	if first_empty:
-		await _offered_on_empty()
-	else:
+	if true:
 		print("  a %d x %d window, %s units across" % [size.x, size.y,
 			root.get_visible_rect().size.x])
 		if not own_folder:
 			_check("a data folder of this run's own, for a first visit (run by tools/probe.sh)", false)
-		await _offer_by_hand()
-		await _offer_asked_for()
-		await _first_empty_baseplate(own_folder)
 		await _split_with_the_assistant()
 		await _queue_escape()
 		await _queue_under_settings_and_cut()
@@ -155,111 +141,6 @@ func _own_data_folder() -> bool:
 	var data: String = OS.get_environment("XDG_DATA_HOME")
 	return not data.is_empty() and data.simplify_path() \
 		!= OS.get_environment("HOME").path_join(".local/share").simplify_path()
-
-
-# -- 1. the first build's offer ------------------------------------------------------
-
-## A first visit: offered by itself over the car; three parts put down by
-## hand, and it goes.
-func _offer_by_hand() -> void:
-	print("\n  1. the first build's offer, on a first visit")
-	for _n: int in 1200:
-		if _first.step_name() == "offer":
-			break
-		await process_frame
-	await _frames(10)
-	var cars: int = _parts()
-	_check("a first visit is offered it by itself, over the car's %d parts (%s)"
-		% [cars, _first.step_name()], _first.step_name() == "offer"
-		and bool(_first.get("_by_itself")) and cars > 0)
-	await _shot("1_offered")
-	var box: AABB = _main.call("_built_bounds")
-	var spots: Array[Vector3] = []
-	for n: int in 3:
-		spots.append(Vector3(box.end.x + 60.0, 0.0, box.get_center().z + (n - 1) * 60.0))
-	for n: int in 3:
-		if not (_main.get("_verbs") as EditVerbs).shows_ghost():
-			await _click(_any_tile())
-		await _click(_camera.unproject_position(spots[n]))
-		var still: bool = _first.step_name() == "offer"
-		if n < 2:
-			_check("part %d put down by hand (%d parts): still offered (%s)"
-				% [n + 1, _parts() - cars, _first.step_name()], _parts() == cars + n + 1 and still)
-		else:
-			_check("part 3 put down by hand (%d parts): the offer is gone (%s)"
-				% [_parts() - cars, _first.step_name()], _parts() == cars + 3 and not still
-				and not _first.is_visible_in_tree())
-	_check("...kept as offered, so it is not offered again (%s)" % ShellPrefs.value("first_build"),
-		ShellPrefs.value("first_build") == "offered")
-	await _key(KEY_ESCAPE)
-	await _shot("1_gone_after_three")
-
-
-## Help, Take the tour offers it again (the walk's way to it): a model of the
-## person's opened, or the car, takes it away; File, New keeps it.
-func _offer_asked_for() -> void:
-	print("\n  1. the offer from Help, then a model opened")
-	# Still up (it did not go), it is put away first: Help's is the one the
-	# walk found over the model.
-	if _first.is_running():
-		await _click(_offer_button("first_build_skip"))
-	_check("this model saved here, as a model of the person's",
-		_store.save_as("Quiet wall"))
-	await _frames(10)
-	await _from_menu("Help", "tour")
-	_check("Help, Take the tour offers it (%s)" % _first.step_name(), _first.step_name() == "offer")
-	await _open_listed("Quiet wall")
-	_check("File, Open of a model saved here (%s, %d parts): the offer is gone (%s)"
-		% [_store.title, _parts(), _first.step_name()],
-		_store.title == "Quiet wall" and _parts() > 0 and not _first.is_running())
-	await _from_menu("Help", "tour")
-	_check("Help offers it again (%s)" % _first.step_name(), _first.step_name() == "offer")
-	await _open_listed("car")
-	_check("the car opened from File, Open's examples (%s, %d parts): the offer is gone (%s)"
-		% [_store.title, _parts(), _first.step_name()], _parts() > 0 and not _first.is_running())
-	await _from_menu("Help", "tour")
-	await _from_menu("File", "new")
-	await _settle()
-	_check("File, New, an empty baseplate (%d parts): still offered (%s)"
-		% [_parts(), _first.step_name()], _parts() == 0 and _first.step_name() == "offer")
-	await _shot("1_offered_on_new")
-	await _click(_offer_button("first_build_skip"))
-	_check("...and Skip ends it", not _first.is_running())
-
-
-## A first visit that starts on an empty baseplate (a new window): its own
-## run, in a window of its own, on a data folder of its own.
-func _first_empty_baseplate(own_folder: bool) -> void:
-	print("\n  1. a first visit on an empty baseplate, in a run of its own")
-	if not own_folder:
-		_check("a data folder of this run's own to make another in", false)
-		return
-	var data: String = OS.get_environment("XDG_DATA_HOME")
-	var fresh: String = data.path_join("first-empty")
-	DirAccess.make_dir_recursive_absolute(fresh)
-	var size: Vector2i = DisplayServer.window_get_size()
-	OS.set_environment("XDG_DATA_HOME", fresh)
-	var output: Array = []
-	var code: int = OS.execute(OS.get_executable_path(), ["--path",
-		ProjectSettings.globalize_path("res://"), "--resolution", "%dx%d" % [size.x, size.y],
-		"--script", "res://src/dev/quiet_probe.gd", "--", "--first-empty",
-		TabSession.NEW_WINDOW], output, true)
-	OS.set_environment("XDG_DATA_HOME", data)
-	for line: String in "\n".join(output).split("\n"):
-		if line.begins_with("  ok") or line.begins_with("  FAIL"):
-			print("  " + line)
-	_check("that run passed (exit %d)" % code, code == 0)
-
-
-func _offered_on_empty() -> void:
-	var until: int = Time.get_ticks_msec() + FirstBuild.LOOK_WAIT_MS + 6000
-	while Time.get_ticks_msec() < until and not bool(_first.get("_decided")):
-		await process_frame
-	await _frames(30)
-	_check("a first visit on an empty baseplate (%d parts, \"%s\") is offered it by itself (%s)"
-		% [_parts(), _store.title, _first.step_name()], _parts() == 0
-		and _first.step_name() == "offer" and bool(_first.get("_by_itself")))
-	await _shot("1_offered_on_empty")
 
 
 # -- 2. the render queue gives way -------------------------------------------------
@@ -643,14 +524,6 @@ func _open_listed(named: String) -> void:
 		if not _store.laying and _parts() > 0:
 			break
 	await _settle()
-
-
-func _offer_button(name: String) -> Vector2:
-	var found: Dictionary = _first.controls_by_name()
-	if not found.has(name):
-		_check("%s is shown" % name, false)
-		return Vector2.ZERO
-	return (found[name] as Control).get_global_rect().get_center()
 
 
 ## A tile of the bin's in sight: a 2 x 4 brick if there is one.

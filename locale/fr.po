@@ -12036,7 +12036,6 @@ msgstr "Nommez d’abord la page"
 
 # Page setup… (pagesetup2): a style taken away, the picture's size, a picture the file lacks
 
-
 msgid "Remove…"
 msgstr "Retirer…"
 
@@ -21101,3 +21100,161 @@ msgstr "Rechercher parmi %s pièces"
 
 msgid "All %d colours"
 msgstr "Les %d couleurs"
+
+msgid "The change was for a model in another tab; nothing was changed."
+msgstr "La modification était pour un modèle dans un autre onglet ; rien n'a été changé."
+
+msgid "The change was for “%s”, open in another tab; nothing was changed."
+msgstr "La modification était pour « %s », ouvert dans un autre onglet ; rien n'a été changé."
+msgid "Part %d of %d"
+msgstr "Pièce %d sur %d"
+
+msgid "Tap %s, then %s."
+msgstr "Touchez %s, puis %s."
+
+msgid "Tap %s in %s."
+msgstr "Touchez %s dans %s."
+
+msgid "Click %s in %s."
+msgstr "Cliquez sur %s dans %s."
+
+msgid "Make it white: tap %s, then white."
+msgstr "Mettez-la en blanc : touchez %s, puis blanc."
+
+msgid "The roof is red: tap %s, then red."
+msgstr "Le toit est rouge : touchez %s, puis rouge."
+
+msgid "Make it white: tap white under the parts."
+msgstr "Mettez-la en blanc : touchez blanc sous les pièces."
+
+msgid "The roof is red: tap red under the parts."
+msgstr "Le toit est rouge : touchez rouge sous les pièces."
+
+msgid "Make it white: click white under the parts."
+msgstr "Mettez-la en blanc : cliquez sur blanc sous les pièces."
+
+msgid "The roof is red: click red under the parts."
+msgstr "Le toit est rouge : cliquez sur rouge sous les pièces."
+
+msgid "Turn it to match the glow: tap %s."
+msgstr "Tournez-la comme la lueur : touchez %s."
+
+msgid "Turn it to match the glow: click %s."
+msgstr "Tournez-la comme la lueur : cliquez sur %s."
+
+msgid "Turn it to match the glow: click %s, or press %s."
+msgstr "Tournez-la comme la lueur : cliquez sur %s, ou appuyez sur %s."
+
+msgid "Tap the glowing brick to put yours there."
+msgstr "Touchez la brique lumineuse pour y poser la vôtre."
+
+msgid "Click the glowing brick to put yours there."
+msgstr "Cliquez sur la brique lumineuse pour y poser la vôtre."
+
+msgid "And one more beside it: tap the glowing brick."
+msgstr "Et une autre à côté : touchez la brique lumineuse."
+
+msgid "And one more beside it: click the glowing brick."
+msgstr "Et une autre à côté : cliquez sur la brique lumineuse."
+
+msgid "The next one goes across: tap the glowing brick."
+msgstr "La suivante se pose en travers : touchez la brique lumineuse."
+
+msgid "The next one goes across: click the glowing brick."
+msgstr "La suivante se pose en travers : cliquez sur la brique lumineuse."
+
+msgid "Now the roof: tap the glowing slope."
+msgstr "Maintenant le toit : touchez la pente lumineuse."
+
+msgid "Now the roof: click the glowing slope."
+msgstr "Maintenant le toit : cliquez sur la pente lumineuse."
+
+msgid "%s takes back what you did last: tap %s."
+msgstr "%s reprend votre dernière action : touchez %s."
+
+msgid "%s takes back what you did last: click %s."
+msgstr "%s reprend votre dernière action : cliquez sur %s."
+
+msgid "%s takes back what you did last: click %s, or press %s."
+msgstr "%s reprend votre dernière action : cliquez sur %s, ou appuyez sur %s."
+
+msgid "Gone, and just as easy to put back: tap the glowing brick."
+msgstr "Partie, et tout aussi facile à remettre : touchez la brique lumineuse."
+
+msgid "Gone, and just as easy to put back: click the glowing brick."
+msgstr "Partie, et tout aussi facile à remettre : cliquez sur la brique lumineuse."
+
+msgid "Not quite where the glow is: tap %s to take it back."
+msgstr "Pas tout à fait sur la lueur : touchez %s pour la reprendre."
+
+msgid "Not quite where the glow is: click %s to take it back."
+msgstr "Pas tout à fait sur la lueur : cliquez sur %s pour la reprendre."
+
+msgid "Every part is in. Save your house: tap %s, then %s, then %s."
+msgstr "Toutes les pièces sont là. Enregistrez votre maison : touchez %s, puis %s, puis %s."
+
+msgid "Every part is in. Save your house: tap %s."
+msgstr "Toutes les pièces sont là. Enregistrez votre maison : touchez %s."
+
+msgid "Every part is in. Save your house: click the dot on its tab."
+msgstr "Toutes les pièces sont là. Enregistrez votre maison : cliquez sur le point de son onglet."
+
+msgid "Every part is in. Save your house: click the dot on its tab, or press %s."
+msgstr "Toutes les pièces sont là. Enregistrez votre maison : cliquez sur le point de son onglet, ou appuyez sur %s."
+
+msgid "Your first house is built"
+msgstr "Votre première maison est construite"
+
+msgid "Saved as yours. Share it with %s, or keep building."
+msgstr "Enregistrée à votre nom. Partagez-la avec %s, ou continuez à construire."
+
+msgid "End the first model here: it is yours"
+msgstr "Terminer le premier modèle ici : il est à vous"
+
+msgid "Pick a way in. Each one starts a model of your own."
+msgstr "Choisissez une entrée. Chacune commence un modèle à vous."
+
+msgid "A small house, one part at a time: the next step is always said"
+msgstr "Une petite maison, pièce par pièce : l’étape suivante est toujours indiquée"
+
+msgid "Start from a blank plate"
+msgstr "Partir d’une plaque vide"
+
+msgid "An empty baseplate and every part"
+msgstr "Une plaque de base vide et toutes les pièces"
+
+msgid "Open a file"
+msgstr "Ouvrir un fichier"
+
+msgid "A model from this computer: Studio, LDraw or Brickworks"
+msgstr "Un modèle de cet ordinateur : Studio, LDraw ou Brickworks"
+
+msgid "Build with"
+msgstr "Construire avec"
+
+msgid "Simple: big bricks from a tray, by finger or mouse."
+msgstr "Simple : de grosses briques dans un bac, au doigt ou à la souris."
+
+msgid "Full: every part, colour and tool."
+msgstr "Complet : toutes les pièces, couleurs et outils."
+
+msgid "With a part in hand, it turns that part a quarter, as %s does."
+msgstr "Avec une pièce en main, il la tourne d’un quart, comme %s."
+
+msgid "With a part in hand, it turns that part a quarter."
+msgstr "Avec une pièce en main, il la tourne d’un quart."
+
+msgid "Build your first model: a small house, one part at a time, the next step in the status line"
+msgstr "Construisez votre premier modèle : une petite maison, pièce par pièce, l’étape suivante dans la barre d’état"
+
+msgid "%s comes in"
+msgstr "%s existe en"
+
+msgid "rare"
+msgstr "rare"
+
+msgid "Selected · drag to move · hold for actions"
+msgstr "Sélectionnée · faites glisser pour déplacer · maintenez pour les actions"
+
+msgid "%d selected · drag to move · hold for actions"
+msgstr "Sélection : %d · faites glisser pour déplacer · maintenez pour les actions"

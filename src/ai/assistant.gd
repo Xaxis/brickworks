@@ -1691,6 +1691,14 @@ var _run: Builder.Intent = Builder.Intent.new()
 var _runs_begun: int = 0
 
 
+## The document a run designs in, from its start ([member _run]) to its end: it
+## keeps it while the window shows another (documents step 4,
+## DocRebind.holding), and builds there; null between runs, when the panel
+## follows the window's model and the next run takes the one shown.
+func holds_document() -> ModelDocument:
+	return _run.ticket.doc if _busy and _run.ticket != null else null
+
+
 ## Whether the model this run was designing for is gone ([member _run]).
 func _model_moved() -> bool:
 	return _busy and not _run.holds()

@@ -271,7 +271,7 @@ func own_undo(again: bool = false) -> void:
 ## in that frame refuses it, and an Undo never takes back that open.
 func press(name: String, person: bool = true) -> void:
 	var by: Builder.Intent = Builder.carry()
-	if together != null and together.live and (name == "undo" or name == "redo"):
+	if _together_here() and (name == "undo" or name == "redo"):
 		var words: String = together.undo(name == "redo")
 		if not words.is_empty():
 			edited.call()
@@ -705,10 +705,18 @@ func make_unique(path: String = "") -> String:
 	return fresh
 
 
+## Whether a Build together session is live in the model shown: its Undo is
+## then the person's own steps in it. A session in another of the window's
+## documents (documents step 4) keeps its history there, and Undo here is this
+## model's.
+func _together_here() -> bool:
+	return together != null and together.live and together.get("world") == world
+
+
 ## Back through the history to before the step ``count`` steps ago.
 func go_back(count: int) -> int:
 	# A session's history is each person's own: steps back are Undo's.
-	if together != null and together.live:
+	if _together_here():
 		var went: int = 0
 		while went < count and not together.undo().is_empty():
 			went += 1

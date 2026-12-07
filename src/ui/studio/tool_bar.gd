@@ -119,9 +119,19 @@ func _group(row: HBoxContainer, names: Array[String], into: Dictionary) -> Contr
 		button.tooltip_text = commands.tip(command)
 		button.accessibility_name = commands.words(command)
 		var simple_one: bool = into == _simple_buttons
+		if command == "mode_rotate":
+			var turn_key: String = commands.key("rotate_held")
+			button.tooltip_text += "\n" + (tr("With a part in hand, it turns that part a quarter, as %s does.")
+				% turn_key if not turn_key.is_empty() else tr("With a part in hand, it turns that part a quarter."))
 		button.pressed.connect(func() -> void:
 			if simple_one and run_simple.is_valid():
 				run_simple.call(command)
+			elif command == "mode_rotate" and _hand_full():
+				# A part in hand from Parts: Rotate turns it, as R does, and
+				# the hand keeps it. Choosing the Rotate tool put it away,
+				# and the press turned nothing (firstbuild4: Build your first
+				# model's turn, by clicks alone).
+				shell.run_key("rotate_held")
 			else:
 				commands.run(command)
 			show_state())
@@ -130,6 +140,14 @@ func _group(row: HBoxContainer, names: Array[String], into: Dictionary) -> Contr
 	var holder: MarginContainer = _padded(group)
 	row.add_child(holder)
 	return holder
+
+
+## Whether a part is in hand to put down: taken from Parts, or a copy carried.
+func _hand_full() -> bool:
+	if shell == null or shell.verbs == null:
+		return false
+	return (shell.verbs.mode == "place" and not shell.builder.held_part.is_empty()) \
+		or shell.builder.is_carrying()
 
 
 ## A line between groups, the bars' own.

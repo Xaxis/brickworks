@@ -176,7 +176,16 @@ func _case_signed_start() -> void:
 	var decided: bool = bool(_main.get("_start_decided"))
 	_note2("Main._maybe_start over the bare baseplate (bare %s): decided %s, \"%s\"" % [str(bare),
 		str(decided), _store.title])
-	await _judge_start_car("a signed-in start's car (Main._maybe_start)")
+	# Never the example car on a new device now (firstbuild4): the bare
+	# baseplate stays, the first visit's welcome over it.
+	await _frames(30)
+	var opened: bool = _store.example and _parts_now().size() > 0
+	_check("a signed-in start with no model: the bare baseplate stays, never the example car (%d parts)"
+		% _parts_now().size(), not opened and bool(_main.call("_still_bare")))
+	var welcome: RefCounted = _main.get("_welcome_shown")
+	_check("...the first visit's welcome over it", welcome != null and bool(welcome.call("is_open")))
+	if welcome != null:
+		welcome.call("put_away")
 	var start: Control = _main.get("_studio_start")
 	if start != null:
 		start.call("close", "probe")

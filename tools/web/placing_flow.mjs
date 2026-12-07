@@ -160,13 +160,17 @@ async function aimAndPut(x, y, { keep = false } = {}) {
 // then start new", and the model was never cleared, so the next search typed
 // into a save question (launchfix, its local runs).
 async function clearedByNew() {
-  for (let n = 0; n < 10 && (await state()).bricks > 0; n++) {
-    const discard = (await page.evaluate(() => window.brickworksControls || {})).new_discard;
+  // Under load the question can be up a beat before its controls are published:
+  // wait for new_discard rather than press Return, which is "Save" (rel-m395).
+  for (let n = 0; n < 40 && (await state()).bricks > 0; n++) {
+    const shown = await page.evaluate(() => window.brickworksControls || {});
+    const discard = shown.new_discard;
     if (discard) {
       await page.mouse.click(discard.x, discard.y);
       await page.waitForTimeout(1500);
     } else {
-      await key("Enter", 1500);
+      if (n % 8 === 7) log(`New: no new_discard yet, ${(await state()).bricks} bricks, controls ${Object.keys(shown).filter((k) => /new|save|discard|cancel/.test(k)).join(" ")}`);
+      await page.waitForTimeout(500);
     }
   }
 }
