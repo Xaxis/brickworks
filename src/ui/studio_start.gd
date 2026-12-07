@@ -227,9 +227,10 @@ func _ready() -> void:
 		if begin_new.is_valid():
 			begin_new.call())
 	_head.add_child(_new)
-	_close = _close_button()
-	_close.tooltip_text = "Put this away (Esc): the model is behind it"
-	_close.pressed.connect(func() -> void: close("closed"))
+	# The system's close, as every dialog's x (BwDialog.close_control): it
+	# was a "×" at 22, off the type scale, on faces of its own (uxaudit E1).
+	_close = BwDialog.close_control(func() -> void: close("closed"),
+		"Put this away (Esc): the model is behind it")
 	_head.add_child(_close)
 	_name("start_new", _new)
 	_name("start_close", _close)
@@ -806,31 +807,6 @@ func _face_button(button: Button, fill: Color, lit: Color) -> void:
 		face.set_border_width_all(1)
 		face.set_corner_radius_all(10)
 		button.add_theme_stylebox_override(state, face)
-
-
-## A close button as a window's: a sign in a square, its ground only under
-## the pointer.
-func _close_button() -> Button:
-	var button := Button.new()
-	button.text = "×"
-	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.custom_minimum_size = Vector2(34, 34)
-	button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	button.add_theme_font_size_override("font_size", 22)
-	for state: String in ["normal", "hover", "pressed", "disabled"]:
-		var face := StyleBoxFlat.new()
-		face.bg_color = Color(1, 1, 1, 0.0 if state == "normal" or state == "disabled"
-			else (0.10 if state == "hover" else 0.16))
-		face.set_corner_radius_all(8)
-		face.content_margin_left = 4
-		face.content_margin_right = 4
-		face.content_margin_top = 0
-		face.content_margin_bottom = 2
-		button.add_theme_stylebox_override(state, face)
-	for colour: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-		button.add_theme_color_override(colour, Color(0.86, 0.88, 0.92) if colour == "font_color" else Color.WHITE)
-	return button
 
 
 func _button(words: String, main: bool) -> Button:
