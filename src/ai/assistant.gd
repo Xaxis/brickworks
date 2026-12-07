@@ -23093,6 +23093,9 @@ func _place_technique(args: Dictionary, by: Builder.Intent) -> Variant:
 		var first: String = str(said if said is String else (said as Array)[0].get("text", ""))
 		if not (first.begins_with("Not applied") or first.begins_with("That would")):
 			break
+		# Refused for a model no longer open: no other place is tried.
+		if not by.holds():
+			return said
 		refused = first.get_slice("\n", 0)
 		passed[str(found["corner"])] = true
 		said = null
@@ -23266,6 +23269,9 @@ func _place_worked(technique: Dictionary, args: Dictionary, by: Builder.Intent) 
 	_laying_whole = true
 	var said: Variant = await _run_tool({"name": "edit_model", "input": {"add": bricks}}, by)
 	_laying_whole = false
+	# Refused for a model no longer open: that alone is the answer.
+	if not by.holds():
+		return said
 	var rows := PackedStringArray()
 	for raw: Variant in bricks:
 		rows.append(JSON.stringify(raw))
