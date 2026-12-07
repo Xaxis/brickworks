@@ -32,7 +32,7 @@
 //
 // A picture of each stage to --out (<size>_<nn>_<stage>.png). Exits 0 when
 // every check passed, 1 otherwise.
-import { launch, openFromFile, framesDrawn, START_MS } from "./browser.mjs";
+import { clickStill, launch, openFromFile, framesDrawn, START_MS } from "./browser.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 
@@ -101,8 +101,12 @@ for (const size of SIZES) {
       await shot(`never_${name}`);
       throw new Error(`the app never showed ${name}`);
     }
-    if (phone && button === "left") await page.touchscreen.tap(at.x, at.y);
-    else await page.mouse.click(at.x, at.y, { button });
+    // A phone's controls rise in sheets: tapped once they stand still.
+    if (phone && button === "left") {
+      await clickStill(page, name, { seconds, act: (still) => page.touchscreen.tap(still.x, still.y) });
+    } else {
+      await page.mouse.click(at.x, at.y, { button });
+    }
     await framesDrawn(page, 3);
     return at;
   };
@@ -126,8 +130,11 @@ for (const size of SIZES) {
     const k = (now.titles || []).indexOf(title);
     if (k < 0 || k === now.shown) return k;
     if (phone) {
+      // Once the sheet has come to rest: it rises over a moment, and a tap at
+      // where a row was told mid-rise met the dim beside it.
       await sheet();
-      await press(`tab_sheet_${k}`);
+      await clickStill(page, `tab_sheet_${k}`, { seconds: 20, act: (at) => page.touchscreen.tap(at.x, at.y) });
+      await framesDrawn(page, 3);
     } else {
       await press(k === now.shown ? "doc_tab" : `doc_tab_${k}`);
     }
@@ -285,24 +292,27 @@ for (const size of SIZES) {
       await framesDrawn(page, 6);
       await page.keyboard.press("Escape");
     } else {
-      // The first and last tabs on the strip (where the bar is narrow, the
-      // rest are in ⌄ and not drawn): the first dragged past the last.
-      const c = await controls();
-      const name = (k) => (k === now.shown ? "doc_tab" : `doc_tab_${k}`);
-      const drawn = order.map((_, k) => k).filter((k) => c[name(k)]);
-      const first = drawn[0];
-      const last = drawn[drawn.length - 1];
-      const from = c[name(first)];
-      const to = c[name(last)];
-      moved = order[first];
-      past = order[last];
-      await page.mouse.move(from.x, from.y);
-      await page.mouse.down();
-      for (let k = 1; k <= 12; k++) await page.mouse.move(from.x + ((to.x + to.w / 3 - from.x) * k) / 12, from.y);
-      await page.mouse.up();
+      // The tab shown (a press on another shows it first, and the strip is
+      // laid again under the pointer) dragged by its name onto the near half
+      // of the first tab drawn (where the bar is narrow, the rest are in ⌄).
+      const c = await until(controls, (t) => t.doc_tab, 20) || {};
+      const drawn = order.map((_, k) => k).filter((k) => k !== now.shown && c[`doc_tab_${k}`]);
+      const from = c.doc_tab;
+      const to = drawn.length ? c[`doc_tab_${drawn[0]}`] : null;
+      if (from && to) {
+        moved = shownTitle;
+        past = order[drawn[0]];
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down();
+        for (let k = 1; k <= 12; k++) await page.mouse.move(from.x + ((to.x - to.w / 3 - from.x) * k) / 12, from.y);
+        await page.mouse.up();
+      } else {
+        console.log(`  --    no other tab drawn to drag onto (${Object.keys(c).filter((n) => n.startsWith("doc_")).join(", ")})`);
+      }
     }
-    now = await until(tabs, (t) => t.titles && t.titles.indexOf(moved) > t.titles.indexOf(past), 20);
-    check(`the first tab drawn dragged past the last (${order.join(", ")} -> ${now ? now.titles.join(", ") : "unmoved"}), `
+    now = await until(tabs, (t) => t.titles && (phone ? t.titles.indexOf(moved) > t.titles.indexOf(past)
+      : t.titles.indexOf(moved) < t.titles.indexOf(past)), 20);
+    check(`a tab dragged along the strip moves there (${order.join(", ")} -> ${now ? now.titles.join(", ") : "unmoved"}), `
       + "the one shown still shown", Boolean(now) && now.titles[now.shown] === shownTitle);
     await shot("moved");
     // 5. Each tab turned its own way, then the page reloaded.
