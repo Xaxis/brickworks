@@ -93,6 +93,9 @@ var _closing: bool = false
 var _squeezed: Array[Control] = []
 ## What it holds that put something away for the keyboard (squeeze_for_keyboard).
 var _squeezers: Array[Node] = []
+## How much of the window, in the surface's units, the on-screen keyboard
+## covers while a field in it is typed in: no part of its height (_fit_height).
+var _under: float = 0.0
 ## The frame it came up in, and how many after it Escape closes it.
 var _up_frame: int = 0
 const ESCAPE_AFTER_FRAMES := 2
@@ -412,6 +415,14 @@ func _above_keyboard(sizing: Node) -> void:
 		return
 	var under: float = float(sizing.call(&"keyboard_over", self)) / maxf(BwTheme.surface_scale, 0.01)
 	_frame.offset_bottom = _frame.offset_top - under
+	# Its height fitted to the room the keyboard leaves, what scrolls in it
+	# scrolling there: lifted whole, Share stood taller than that room, its
+	# title and Close above the window and Publish under the keys
+	# (dialogs_430, dialogs_1024).
+	if not is_equal_approx(_under, maxf(under, 0.0)):
+		_under = maxf(under, 0.0)
+		_fit_height(room_size())
+		_show_typed.call_deferred()
 	if under <= 0.0:
 		for put_away: Control in _squeezed:
 			if is_instance_valid(put_away):
@@ -458,6 +469,23 @@ func _above_keyboard(sizing: Node) -> void:
 			_squeezers.append(held)
 			continue
 		holders.append_array(held.get_children())
+
+
+## The field typed in brought into sight in whatever scrolls round it, once
+## the panel is laid out in the room the keyboard leaves: measured at once,
+## the list was as tall as before the keyboard came.
+func _show_typed() -> void:
+	await get_tree().process_frame
+	if _closing or _panel == null:
+		return
+	var field: Control = get_viewport().gui_get_focus_owner()
+	if field == null or not _panel.is_ancestor_of(field):
+		return
+	var up: Node = field.get_parent()
+	while up != null and up != _panel:
+		if up is ScrollContainer:
+			(up as ScrollContainer).ensure_control_visible(field)
+		up = up.get_parent()
 
 
 ## The window's room in the surface's own units: its points where the app
@@ -518,6 +546,7 @@ func _refit_soon() -> void:
 ## A panel's height: [member height] where the window has it, its body
 ## taking what the title row leaves (a sheet overrides this).
 func _fit_height(room: Vector2) -> void:
+	room.y -= _under
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL if height > 0.0 else Control.SIZE_FILL
 	_panel.custom_minimum_size.y = minf(height, room.y - 32.0) if height > 0.0 else 0.0
 	# A panel's scrolled body as tall as its content wants, up to what the
