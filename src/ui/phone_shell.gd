@@ -866,14 +866,18 @@ func _ensure_browser() -> void:
 func _mount_browser() -> void:
 	if browser == null:
 		browser = app.call("parts_dock")
-	if browser.get_parent() != null:
-		browser.get_parent().remove_child(browser)
-	var holder := BrowserHolder.new()
-	holder.name = "PartsBrowser"
+	# The sheet's own holder, made once a sheet (a turn makes a new sheet).
+	var holder: BrowserHolder = _parts.body.get_node_or_null(^"PartsBrowser") as BrowserHolder
+	if holder == null:
+		holder = BrowserHolder.new()
+		holder.name = "PartsBrowser"
+		_parts.body.add_child(holder)
 	holder.k = _k
 	holder.browser = browser
-	_parts.body.add_child(holder)
-	holder.add_child(browser)
+	if browser.get_parent() != holder:
+		if browser.get_parent() != null:
+			browser.get_parent().remove_child(browser)
+		holder.add_child(browser)
 	holder.fit()
 	var head: Control = browser.find_child("Head", true, false) as Control
 	if head != null:
@@ -938,22 +942,37 @@ func _warm_soon(_count: int = 0) -> void:
 		return
 	_warmed = true
 	_ensure_browser()
-	var sheet: Sheet = _parts
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var across: float = minf(room.x, p(560)) if not (wide or side) else p(SIDE)
-	# Laid out in this one call, shown for it alone: no frame is drawn and no
-	# question of the page's answered while it is shown. A container under a
-	# hidden one lays nothing out, and shown for two frames under the screen's
-	# foot, tablet_flow's "nothing off the screen" found its head there.
-	sheet.position = Vector2(0.0, room.y + p(8))
-	sheet.visible = true
-	sheet.custom_minimum_size = Vector2(across, room.y * 0.5)
-	sheet.size = sheet.custom_minimum_size
-	# Each container lays out what it holds at the size its own holder has
-	# just given it, from the sheet down: the browser at its size by the
-	# point (BrowserHolder.fit, on its resize), its tiles bound.
-	sheet.propagate_notification(Container.NOTIFICATION_SORT_CHILDREN)
-	sheet.visible = false
+	# Drawn once at the sheet's size in a window of no size (clip_contents):
+	# laid out, its words shaped and its tiles drawn the first time, with
+	# nothing of it on the screen, under the model or off it, for a finger or
+	# the page's look. Laid out alone, the first open still took 104 to 119 ms
+	# (sheetspeed): drawing it the first time was the cost.
+	var mount: Control = browser.get_parent() as Control
+	var unseen := Control.new()
+	unseen.name = "PartsUnseen"
+	unseen.clip_contents = true
+	unseen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(unseen)
+	unseen.size = Vector2.ZERO
+	mount.remove_child(browser)
+	unseen.add_child(browser)
+	browser.scale = Vector2(_k, _k)
+	browser.position = Vector2.ZERO
+	browser.size = Vector2(across - p(20), room.y * 0.5 - p(Phone.TARGET + 20.0)) / maxf(_k, 0.01)
+	# Back in its sheet two frames on, one drawn between them, or at once
+	# where Parts is tapped first (_ensure_browser). A turn meanwhile frees the
+	# window with the bars and mounts it in the new sheet (_rebuild, _build).
+	for _n: int in 2:
+		await get_tree().process_frame
+	if not is_instance_valid(unseen):
+		return
+	if browser.get_parent() == unseen:
+		unseen.remove_child(browser)
+		if _parts != null and is_instance_valid(_parts):
+			_mount_browser()
+	unseen.queue_free()
 
 
 ## The parts browser drawn [member k] times larger than its units, filling
@@ -2264,7 +2283,7 @@ func _part_colours(library: PartLibrary, chosen: int) -> void:
 		var many: int = int(sets[code])
 		var counted := Label.new()
 		counted.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		counted.text = tr("1 set") if many == 1 else tr("%s sets") % PartsBin._comma(many) if many > 0 else ""
+		counted.text = tr_n("%s set", "%s sets", many) % PartsBin._comma(many) if many > 0 else ""
 		var rare := Label.new()
 		rare.text = "rare"
 		rare.visible = many > 0 and many <= PartLibrary.RARE_IN

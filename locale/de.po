@@ -21060,12 +21060,6 @@ msgstr "Alle %d Farben"
 msgid "%s comes in"
 msgstr "%s gibt es in"
 
-msgid "%s sets"
-msgstr "%s Sets"
-
-msgid "1 set"
-msgstr "1 Set"
-
 msgid "rare"
 msgstr "selten"
 
