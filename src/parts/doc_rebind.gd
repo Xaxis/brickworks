@@ -146,7 +146,36 @@ static func _under_a_doc(node: Node, docs: Array) -> bool:
 	return false
 
 
-## The fields of [param script] (and the scripts it extends) worth reading.
+## Properties read through an accessor (`var x: T:` and `get:`), by script:
+## never read by a walk. Most make what they give the first time they are read
+## (Main's _assistant, Shell's pattern_dialog): read by a switch, the window's
+## first switch made every lazy panel there is, Pattern's fields stood over
+## the model (fit_check at 1600), and the switch held the window 1.7 to 2.8 s
+## (editrev5 F8). What each gives is kept in a field of its own (_assistant_made,
+## _pattern_dialog), which a walk reads. tests/test_doc_rebind_accessors.py
+## keeps the list whole.
+const READ_THROUGH: Dictionary = {
+	"res://src/ai/assistant.gd": [&"library"],
+	"res://src/assembly/balance.gd": [&"library"],
+	"res://src/assembly/bodies.gd": [&"library"],
+	"res://src/assembly/grab.gd": [&"library"],
+	"res://src/assembly/motion_player.gd": [&"library"],
+	"res://src/main.gd": [&"_chat", &"_connector", &"_together", &"_share_panel", &"_page_editor",
+		&"_inventory", &"_mosaic", &"_brickify", &"_elements", &"_studio", &"_controls", &"_figures",
+		&"_render", &"_pose", &"_motions", &"_simulate", &"_hidden_colours", &"_saved_models", &"_exports",
+		&"_assistant", &"_hud_front"],
+	"res://src/ui/edit_verbs.gd": [&"_naming", &"_name_field", &"connect_tool", &"pattern"],
+	"res://src/ui/grab_drag.gd": [&"library"],
+	"res://src/ui/render_dialog.gd": [&"_preset_name"],
+	"res://src/ui/save_to.gd": [&"open_with", &"show_with"],
+	"res://src/ui/shell.gd": [&"sections", &"collection", &"library_dialog", &"stud_map", &"versions",
+		&"compare", &"pattern_dialog", &"feedback", &"palette", &"context"],
+	"res://src/ui/steps_bar.gd": [&"_naming", &"_naming_field"],
+}
+
+
+## The fields of [param script] (and the scripts it extends) worth reading:
+## never one read through an accessor ([constant READ_THROUGH]).
 static func _names_of(script: Script) -> Array[StringName]:
 	var known: Variant = _names.get(script.get_instance_id())
 	if known != null:
@@ -155,6 +184,8 @@ static func _names_of(script: Script) -> Array[StringName]:
 	var seen: Dictionary = {}
 	var at: Script = script
 	while at != null:
+		for skipped: StringName in READ_THROUGH.get(at.resource_path, []):
+			seen[skipped] = true
 		for property: Dictionary in at.get_script_property_list():
 			if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE == 0:
 				continue
