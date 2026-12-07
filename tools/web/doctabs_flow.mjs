@@ -108,7 +108,8 @@ for (const size of SIZES) {
   };
   const up = async () => {
     await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
-    const there = await until(controls, (c) => c[phone ? "phone_tabs" : "doc_new"], START_MS / 1000);
+    // A phone's ⌄ shows only with a second model open: its name first.
+    const there = await until(controls, (c) => c[phone ? "phone_name" : "doc_new"], START_MS / 1000);
     if (!there) throw new Error("the app never came up with its tabs");
     for (const name of ["start_close", "first_build_skip"]) {
       if (await where(name, 4)) await press(name, 5);
@@ -325,7 +326,7 @@ for (const size of SIZES) {
     await show(before.titles[1]);
     await page.waitForTimeout(4500);
     await page.reload({ waitUntil: "domcontentloaded", timeout: 180000 });
-    await until(controls, (c) => c[phone ? "phone_tabs" : "doc_new"], START_MS / 1000);
+    await until(controls, (c) => c[phone ? "phone_name" : "doc_new"], START_MS / 1000);
     now = await until(tabs, (t) => (t.titles || []).length === before.titles.length, 60);
     await shot("reloaded");
     check(`reloaded: the same tabs in the same order (${now ? now.titles.join(", ") : "none"})`,

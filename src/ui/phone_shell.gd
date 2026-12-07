@@ -95,6 +95,19 @@ var _assistant_wanted: bool = false
 var _name: LineEdit
 ## ⌄ beside the name, with document tabs on: the sheet of the open models.
 var _tabs_button: Button = null
+## How many models the window has open (Main._show_tabs).
+var _tabs_open: int = 1
+
+
+## The window's open models counted (Main._show_tabs): ⌄ shows while there is
+## more than one, and the bar is shared out again.
+func show_tabs(count: int) -> void:
+	if count == _tabs_open:
+		return
+	_tabs_open = count
+	if _tabs_button != null:
+		_tabs_button.visible = count > 1
+		_share_top.call_deferred()
 ## Simple | Full (AppHeader.controls_switch), before Menu.
 var _switch: PanelContainer
 ## Simple's controls are up (set_simple): only the header is this shell's.
@@ -442,6 +455,10 @@ func _build() -> void:
 		_tabs_button.custom_minimum_size = Vector2(p(Phone.TARGET), p(Phone.TARGET))
 		_tabs_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_tabs_button.pressed.connect(func() -> void: app.call("open_tab_sheet"))
+		# Only while there is another model to go to (show_tabs): with one, its
+		# room is the name's and the assistant's (fit_check at 360 found the
+		# assistant's button given way to it).
+		_tabs_button.visible = _tabs_open > 1
 		top_row.add_child(_tabs_button)
 	if wide:
 		var gap := Control.new()

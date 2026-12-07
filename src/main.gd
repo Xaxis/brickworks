@@ -7968,6 +7968,8 @@ func _show_tabs() -> void:
 		dirty.append(_bar.tabs.is_unsaved_shown() if each == shown else each.dirty)
 	_bar.tabs.show_tabs(titles, _docs.views.find(shown), dirty)
 	_bar.refit_tabs()
+	if _phone != null and _phone.has_method(&"show_tabs"):
+		_phone.call("show_tabs", titles.size())
 	if _tab_sheet != null and is_instance_valid(_tab_sheet):
 		_tab_sheet.call("fill", titles, _docs.views.find(shown), dirty)
 	_keep_tabs()
