@@ -202,13 +202,13 @@ func _measure(title: String, popup: PopupMenu) -> void:
 		var count: int = int(steps[step]) + int(steps.get(step - 1, 0)) + int(steps.get(step + 1, 0))
 		if count > most:
 			most = count
-			row = step / scale
+			row = step
 	print("    %s: %d rows, %d lines, %d wide, its rows %.0f apart; pictured: %s" % [title, rows, lines,
 		popup.size.x, row, ", ".join(pictured)])
 	print("      at %s, %s; words from x %d to %d begin at %s" % [str(popup.position), str(popup.size), left,
 		right, str(tops.slice(0, 12))])
 	_check("%s is at least 300 wide (%d)" % [title, popup.size.x], popup.size.x >= 300)
-	_check("%s's rows are 30 tall (%.0f)" % [title, row], absf(row - 30.0) <= 1.0)
+	_check("%s's rows are 30 pixels apart at 1440 x 900, as menu.png's (%.0f)" % [title, row], absf(row - 30.0) <= 1.0)
 	# The main commands alone: some rows, never every row (menu.png: 8 of 11).
 	_check("%s has a picture on some rows, not all (%d of %d)" % [title, pictured.size(), rows],
 		pictured.size() >= 1 and pictured.size() < rows)
