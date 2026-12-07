@@ -503,7 +503,9 @@ const ICONS: Dictionary = {"copy": "copy", "paste": "paste", "duplicate": "dupli
 ## A command's word where a bar has a fingertip's room: the phone's row,
 ## each of whose commands has one here.
 const SHORT: Dictionary = {"panel_parts": "Parts", "panel_colour": "Colour", "rotate_held": "Turn",
-	"tip_held": "Tip", "mode_select": "Select", "delete": "Delete"}
+	"tip_held": "Tip", "mode_select": "Select", "delete": "Delete",
+	# The studio's tool bar, a word under each picture (docs/STUDIO_LAYOUT.md).
+	"mode_place": "Place", "timeline": "Steps", "stability": "Stability", "instructions": "Booklet"}
 
 ## The phone's row's last button, every menu's commands: no command.
 const MORE := "More"

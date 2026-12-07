@@ -28,6 +28,8 @@ var finder: Button
 var undo_button: Button
 var redo_button: Button
 var share_button: Button
+## The notices' bell (Notices), before Account.
+var bell: Button
 ## Save, before Share, in Simple alone (simpleshell): Full saves from its
 ## File menu and its key, and Simple has no menus.
 var save_button: Button
@@ -340,6 +342,21 @@ func _build() -> void:
 	if home != null:
 		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(mark)
+	# The bell: what used to be a banner or a toast over the model, listed
+	# (Notices; the list is NoticesList's), a yellow dot while one is new.
+	# Before your account, as the layout has it (docs/STUDIO_LAYOUT.md).
+	bell = BellButton.new()
+	bell.name = "bell"
+	StudioLook.dress_header(bell, &"IconButton")
+	bell.icon = StudioLook.icon("bell", 18.0, self)
+	bell.focus_mode = Control.FOCUS_NONE
+	bell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bell.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	bell.tooltip_text = tr("Notices")
+	bell.accessibility_name = tr("Notices")
+	bell.pressed.connect(open_notices)
+	row.add_child(bell)
+	Notices.hub().changed.connect(bell.queue_redraw)
 	# Who is signed in, and the way out. Everyone using Brickworks is.
 	_account = _button(row, "Account", _account_pressed, "Who is signed in, and Sign out")
 	_account.name = "account"
@@ -365,6 +382,55 @@ func _build() -> void:
 	_saves = PopupMenu.new()
 	_saves.id_pressed.connect(_on_pick)
 	add_child(_saves)
+
+
+## The bell's list under it: NoticesList's popover where that is in this
+## build (menus2), else a plain menu of the lines, a press running a line's
+## action. Every line seen as it opens.
+func open_notices() -> void:
+	var under: Rect2 = bell.get_global_rect()
+	if ResourceLoader.exists(NOTICES_LIST):
+		var list: Script = load(NOTICES_LIST)
+		list.call("open", self, under)
+		Notices.mark_seen()
+		return
+	if _notices_menu == null:
+		_notices_menu = PopupMenu.new()
+		_notices_menu.name = "notices_menu"
+		add_child(_notices_menu)
+		_notices_menu.index_pressed.connect(func(index: int) -> void:
+			var key: String = str(_notices_menu.get_item_metadata(index))
+			if not key.is_empty():
+				Notices.act(key))
+	_notices_menu.clear()
+	var lines: Array[Dictionary] = Notices.items()
+	if lines.is_empty():
+		_notices_menu.add_item(tr("Nothing new"))
+		_notices_menu.set_item_disabled(0, true)
+	for line: Dictionary in lines:
+		var action: String = str(line["action"])
+		_notices_menu.add_item(str(line["text"]) + ("   ·   " + action if not action.is_empty() else ""))
+		_notices_menu.set_item_metadata(_notices_menu.item_count - 1, str(line["key"]))
+	_notices_menu.reset_size()
+	_notices_menu.popup(Rect2i(Vector2i(roundi(under.end.x - _notices_menu.size.x), roundi(under.end.y + 4.0)),
+		Vector2i.ZERO))
+	Notices.mark_seen()
+
+
+## The list's popover (menus2); this build's own plain menu where it is not.
+const NOTICES_LIST := "res://src/ui/studio/notices_list.gd"
+var _notices_menu: PopupMenu = null
+
+
+## The bell: its picture, and a yellow dot at its corner while a line of the
+## list is new (Notices.unread).
+class BellButton extends Button:
+	func _draw() -> void:
+		if Notices.unread() <= 0:
+			return
+		var at := Vector2(size.x - 9.0, 8.0)
+		draw_circle(at, 5.5, BwTokens.colour("panel", true))
+		draw_circle(at, 4.0, BwTokens.colour("accent", true))
 
 
 ## A button of the studio's bar (studioshell), drawn by the frame's theme as

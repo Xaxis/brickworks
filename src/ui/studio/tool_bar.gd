@@ -1,0 +1,297 @@
+## The tool bar under the app bar (studio2, 12-07; docs/STUDIO_LAYOUT.md): one
+## fixed row 56 high across the window, never over the model. The tools in
+## the hand's order (Select, Place, Move, Rotate, Hinge, Connect), then what
+## is done to parts (Paint, Clone, Hide, Delete), then what a part snaps to
+## and how far a turn goes; at its right end what is made from the model
+## (Steps, Stability, Booklet, Render). Each is a command of the registry
+## (Commands.TOOLBAR gives its picture), its picture over its word; the tool
+## on is raised with the accent's line under it. Below 1200 units across the
+## words go and the pictures stay, the words in their tooltips.
+##
+## It replaced the rail floating down the model's left and the two groups
+## floating at its foot (studioshell), which the owner called disorganized
+## beside every other CAD program (12-07).
+extends PanelContainer
+
+const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+
+## The rows, in the layout's order: each a group of commands, the pickers
+## between the second and the last.
+const TOOLS: Array[String] = ["mode_select", "mode_place", "mode_move", "mode_rotate", "mode_hinge",
+	"mode_connect"]
+const EDITS: Array[String] = ["mode_paint", "mode_clone", "mode_hide", "mode_delete"]
+const MAKING: Array[String] = ["timeline", "stability", "instructions", "render"]
+## Pictures the registry's toolbar does not name (Commands.TOOLBAR).
+const PICTURES: Dictionary = {"stability": "stability"}
+const TALL := 56.0
+const TOOL := Vector2(58, 46)
+const TOOL_NARROW := Vector2(40, 46)
+## Under this many units across, the tools' pictures alone.
+const WORDS_FROM := 1200.0
+
+var commands: RefCounted
+var shell: Shell
+## Every tool and making button by its command.
+var buttons: Dictionary = {}
+var snap_picker: Button
+var turn_picker: Button
+var _menu: PopupMenu
+var _worded: int = -1
+
+
+func _ready() -> void:
+	name = "ToolBar"
+	StudioLook.dress(self, &"FrameBar")
+	custom_minimum_size = Vector2(0, TALL)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var row := HBoxContainer.new()
+	row.name = "ToolRow"
+	row.theme_type_variation = &"FrameRow"
+	add_child(row)
+	_group(row, TOOLS)
+	_line(row)
+	_group(row, EDITS)
+	_line(row)
+	var pickers := HBoxContainer.new()
+	pickers.name = "Pickers"
+	pickers.theme_type_variation = &"PickerRow"
+	pickers.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(_padded(pickers))
+	snap_picker = _picker(pickers, "snap", "Snap", "snap")
+	turn_picker = _picker(pickers, "turn", "Turn", "angle")
+	var push := Control.new()
+	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	push.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(push)
+	_group(row, MAKING)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+	show_state()
+	_tint()
+
+
+## A group of tools, each its picture over its word.
+func _group(row: HBoxContainer, names: Array[String]) -> void:
+	var group := HBoxContainer.new()
+	group.theme_type_variation = &"ToolGroupRow"
+	group.alignment = BoxContainer.ALIGNMENT_CENTER
+	for command: String in names:
+		var button := ToolButton.new()
+		button.name = "tool_" + command
+		StudioLook.dress(button, &"FrameTool")
+		button.focus_mode = Control.FOCUS_NONE
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		button.expand_icon = false
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		button.custom_minimum_size = TOOL
+		button.icon = StudioLook.icon(_picture(command), 18.0, self)
+		button.toggle_mode = commands.ticked(command) >= 0
+		button.set_meta("words", commands.label(command))
+		button.tooltip_text = commands.tip(command)
+		button.accessibility_name = commands.words(command)
+		button.pressed.connect(func() -> void:
+			commands.run(command)
+			show_state())
+		group.add_child(button)
+		buttons[command] = button
+	row.add_child(_padded(group))
+
+
+## A line between groups, the bars' own.
+func _line(row: HBoxContainer) -> void:
+	var line := VSeparator.new()
+	line.theme_type_variation = &"FrameLineV"
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(line)
+
+
+## [param inner] with the room the layout gives a group either side.
+func _padded(inner: Control) -> MarginContainer:
+	var pad := MarginContainer.new()
+	pad.theme_type_variation = &"ToolGroupPad"
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_child(inner)
+	return pad
+
+
+## The registry's picture for [param command] (Commands.TOOLBAR).
+static func _picture(command: String) -> String:
+	if PICTURES.has(command):
+		return str(PICTURES[command])
+	for group: Array in Commands.TOOLBAR:
+		for item: Array in group[2]:
+			if str(item[0]) == command:
+				return str(item[1])
+	return "tip"
+
+
+## Snap or Turn: its picture, its name muted, what it is now, a chevron; a
+## press drops its choices under it.
+func _picker(into: HBoxContainer, kind: String, words: String, picture: String) -> Button:
+	var button := Button.new()
+	button.name = "picker_" + kind
+	StudioLook.dress(button, &"FramePicker")
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.tooltip_text = tr(str(Commands.BAR_ITEMS["@" + kind][1])) if Commands.BAR_ITEMS.has("@" + kind) \
+		else tr(words)
+	var row := HBoxContainer.new()
+	row.theme_type_variation = &"PickerRow"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 0)
+	button.add_child(row)
+	var pad_left := Control.new()
+	pad_left.custom_minimum_size = Vector2(3, 0)
+	pad_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(pad_left)
+	row.add_child(_picture_rect(picture, 16.0, &"ink"))
+	var name_label := Label.new()
+	name_label.text = words
+	name_label.theme_type_variation = &"PanelNote"
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(name_label)
+	var value := Label.new()
+	value.name = "Value"
+	value.theme_type_variation = &"PanelTitle"
+	value.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(value)
+	row.add_child(_picture_rect("chevron_down", 14.0, &"ink_faint"))
+	var pad_right := Control.new()
+	pad_right.custom_minimum_size = Vector2(3, 0)
+	pad_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(pad_right)
+	row.minimum_size_changed.connect(func() -> void:
+		button.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, 30))
+	button.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, 30)
+	button.pressed.connect(func() -> void: open_picker(kind))
+	into.add_child(button)
+	return button
+
+
+func _picture_rect(picture: String, tall: float, _ink: StringName) -> TextureRect:
+	var rect := TextureRect.new()
+	rect.texture = StudioLook.icon(picture, tall, self)
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Tinted as the picker's words are, light or dark.
+	rect.set_meta("ink", _ink)
+	_tinted.append(rect)
+	return rect
+
+
+## The pickers' pictures, tinted with the theme's ink as it changes.
+var _tinted: Array[TextureRect] = []
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED:
+		_tint()
+
+
+func _tint() -> void:
+	for rect: TextureRect in _tinted:
+		var faint: bool = StringName(rect.get_meta("ink", &"ink")) == &"ink_faint"
+		rect.self_modulate = get_theme_color(&"font_disabled_color" if faint else &"font_color", &"FramePicker")
+
+
+## Snap's or Turn's choices dropped under its picker, the one now ticked.
+func open_picker(kind: String) -> void:
+	if _menu == null:
+		_menu = PopupMenu.new()
+		_menu.name = "picker_menu"
+		add_child(_menu)
+		_menu.id_pressed.connect(func(id: int) -> void:
+			if id < 100:
+				shell.set_snap(str(Toolbar.SNAP_CHOICES[id][0]))
+			else:
+				shell.set_turn_step(Toolbar.TURN_CHOICES[id - 100])
+			show_state())
+	_menu.clear()
+	var under: Button = snap_picker if kind == "snap" else turn_picker
+	if kind == "snap":
+		for n: int in Toolbar.SNAP_CHOICES.size():
+			_menu.add_radio_check_item(tr(str(Toolbar.SNAP_CHOICES[n][1])), n)
+			_menu.set_item_checked(_menu.item_count - 1, shell.verbs.snap == str(Toolbar.SNAP_CHOICES[n][0]))
+	else:
+		for n: int in Toolbar.TURN_CHOICES.size():
+			_menu.add_radio_check_item("%d°" % roundi(Toolbar.TURN_CHOICES[n]), 100 + n)
+			_menu.set_item_checked(_menu.item_count - 1,
+				is_equal_approx(shell.verbs.turn_step, Toolbar.TURN_CHOICES[n]))
+	_menu.reset_size()
+	var at: Rect2 = under.get_global_rect()
+	_menu.popup(Rect2i(Vector2i(roundi(at.position.x), roundi(at.end.y + 4.0)), Vector2i.ZERO))
+
+
+## The words under the pictures where the window has the room, else the
+## pictures alone, the words in their tooltips.
+func _fit() -> void:
+	if not is_inside_tree():
+		return
+	var worded: int = 1 if get_viewport().get_visible_rect().size.x >= WORDS_FROM else 0
+	if worded == _worded:
+		return
+	_worded = worded
+	for command: String in buttons:
+		var button: Button = buttons[command]
+		button.text = tr(str(button.get_meta("words", ""))) if worded == 1 else ""
+		button.custom_minimum_size = TOOL if worded == 1 else TOOL_NARROW
+
+
+## Lit and greyed as things stand: the tool on, the timeline up; a command
+## that cannot run now greyed. Snap's and Turn's choice now in their pickers.
+func show_state() -> void:
+	if commands == null:
+		return
+	for command: String in buttons:
+		var button: Button = buttons[command]
+		var usable: bool = commands.can(command)
+		if button.disabled == usable:
+			button.disabled = not usable
+		if button.toggle_mode:
+			var on: bool = commands.ticked(command) == 1
+			if button.button_pressed != on:
+				button.set_pressed_no_signal(on)
+				button.queue_redraw()
+	if shell == null or shell.verbs == null:
+		return
+	var snap_words: String = ""
+	for choice: Array in Toolbar.SNAP_CHOICES:
+		if str(choice[0]) == shell.verbs.snap:
+			snap_words = tr(str(choice[1]))
+	_say(snap_picker, snap_words)
+	_say(turn_picker, "%d°" % roundi(shell.verbs.turn_step))
+
+
+func _say(picker: Button, words: String) -> void:
+	if picker == null:
+		return
+	var value: Label = picker.find_child("Value", true, false) as Label
+	if value != null and value.text != words:
+		value.text = words
+
+
+## Every control of the bar by the name a check presses it by.
+func controls_by_name() -> Dictionary:
+	var out: Dictionary = {}
+	for command: String in buttons:
+		out["tool_" + command] = buttons[command]
+		out["studio_" + command] = buttons[command]
+	if buttons.has("instructions"):
+		out["instructions"] = buttons["instructions"]
+	out["picker_snap"] = snap_picker
+	out["picker_turn"] = turn_picker
+	return out
+
+
+## A tool: the theme's FrameTool, with the accent's line under it while on.
+class ToolButton extends Button:
+	func _draw() -> void:
+		if toggle_mode and button_pressed:
+			var line: Color = get_theme_color(&"underline", &"FrameTool")
+			draw_rect(Rect2(14.0, size.y - 4.0, maxf(size.x - 28.0, 4.0), 2.0), line)
