@@ -1061,7 +1061,12 @@ Whether what you built is still there tomorrow, and still means the same thing.
   (`_answer_new`); a lifted part goes back and its hand lets go when its tab
   is left (`_lifted_across`); each tab keeps its own computer file for Save
   (`DocView.disk`); DocRebind's reading warmed a little a frame from the start
-  (`DocRebind.warm_begin`/`warm_step`, `Main.warm_rebind`).
+  (`DocRebind.warm_begin`/`warm_step`, `Main.warm_rebind`), and a walk never
+  reads a property through its accessor, which would make a lazy panel
+  (`DocRebind.READ_THROUGH`, `tests/test_doc_rebind_accessors.py`). While the
+  tabs need the search's room at 1200+ (`ModelBar._finder_gives`), History's
+  chevron after Redo hides too, so a second tab stands beside the one shown at
+  1280 x 800.
   `src/dev/editrev5_probe.gd` (tabs on; `--er5-flag=off` its controls).
 - `Save writes only into its own file` (viewfix, 2026-11-24, viewreview F1):
   Save writes unasked only into the saved model the working model is: the one
