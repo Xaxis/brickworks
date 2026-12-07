@@ -1,29 +1,61 @@
-## The open models as tabs along the top bar (studioshell, 12-06), as every
-## modern editor has them: the model's name, a dot while it has changes not
-## saved, and × to close it; + for a new one. One tab today; the doctabs unit
-## gives it a model of tabs and sub-model tabs, and this strip draws them.
+## The open models as tabs along the top bar (studioshell, 12-06; documents
+## step 5, docedit7), as every modern editor has them and desk.png draws
+## them: each model's name, a dot while it has changes not saved, and × to
+## close it; + for a new one. More tabs than the bar has room for go into
+## the list at the strip's end (⌄ and how many), the tab shown always on the
+## strip; a tab dragged along the strip moves there.
 ##
-## The name is the model bar's own field, held in the tab (hold_name), so
-## naming a model works as it always has: a click takes the whole name, Enter
-## keeps it, Escape puts it back.
+## The tab shown holds the model bar's own name field (hold_name), so naming
+## a model works as it always has: a click takes the whole name, Enter keeps
+## it, Escape puts it back. Its dot is the bar's Save. A drag begun on the
+## name moves the tab, and a click that does not move names it.
+##
+## The window's tabs are Main's (DocumentManager); this draws them as Main
+## says they stand (show_tabs) and says what the person asked of them.
 extends HBoxContainer
 
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+const DocTabScript := preload("res://src/ui/studio/doc_tab.gd")
 
 signal new_wanted
+## The shown tab's × (File › Close tab, Ctrl+W): closing the model shown.
 signal close_wanted
 ## The dot pressed: the model saved, as File › Save and Ctrl+S save it.
 signal save_wanted
+## Another tab pressed, by its place along the strip ([method show_tabs]):
+## the window shows its model (DocumentManager.show_view).
+signal tab_picked(index: int)
+## The × of the tab at [param index], or the middle button let go over it.
+signal tab_close_wanted(index: int)
+## The tab at [param from] dragged and let go to stand at [param to].
+signal tab_moved(from: int, to: int)
 
-var _tab: PanelContainer
-var _row: HBoxContainer
+## The tabs, in their order along the strip, each a DocTab; kept between
+## showings, so a drag begun on one outlives the press that showed it.
+var _tabs: Array[Control] = []
+## The tabs' room, laid by hand (_lay): as wide as the bar gives it
+## ([method fit]), so tabs past its room never push the bar's other
+## controls onto a second line.
+var _box: Control
+## The tabs the strip has no room for, listed; "⌄ 3" while any is.
+var _more: MenuButton
+var _new: Button
 ## The unsaved dot, which is the bar's Save (the lead, 12-06): no Save button
 ## on the top bar; while the model has changes not saved the dot is there, a
 ## button that says "Save (Ctrl+S)" under the pointer and saves when pressed.
 var _dot: Label
-var _close: Button
-var _new: Button
 var _name: LineEdit
+## Where the tab shown stands.
+var _shown: int = 0
+var _titles: PackedStringArray = PackedStringArray(["Untitled"])
+var _dirty: Array = [false]
+## The room the bar gives the tabs, in units ([method fit]); INF until it says.
+var _room: float = INF
+## Which tabs are on the strip now, from and to (inclusive).
+var _from: int = 0
+var _to: int = 0
+## A press on the name field not yet a click or a drag (_name_input).
+var _pressed_at: Vector2 = Vector2.INF
 
 
 func _init() -> void:
@@ -32,15 +64,13 @@ func _init() -> void:
 	theme_type_variation = &"ToolRow"
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	# The tab: the design system's panel (PanelContainer's own face) round
-	# the name, its dot and ×.
-	_tab = PanelContainer.new()
-	_tab.name = "doc_tab"
-	_tab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	add_child(_tab)
-	_row = HBoxContainer.new()
-	_row.theme_type_variation = &"ToolRow"
-	_tab.add_child(_row)
+	_box = Control.new()
+	_box.name = "doc_tab_room"
+	_box.clip_contents = true
+	_box.mouse_filter = Control.MOUSE_FILTER_PASS
+	_box.size_flags_vertical = Control.SIZE_FILL
+	_box.resized.connect(_lay)
+	add_child(_box)
 	# The dot as the words it always was, the size of a letter: as a button
 	# it took the button's height, and at 150% the bar's row grew past its
 	# slot and the mark stood above the window (app_a11y). A press on it, or
@@ -62,15 +92,21 @@ func _init() -> void:
 	_dot.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_dot.gui_input.connect(_dot_input)
 	_dot.visible = false
-	_close = Button.new()
-	_close.name = "doc_close"
-	_close.theme_type_variation = &"IconButton"
-	_close.text = "×"
-	_close.tooltip_text = "Close this model"
-	_close.accessibility_name = "Close this model"
-	FocusGuard.by_keyboard(_close)
-	_close.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_close.pressed.connect(func() -> void: close_wanted.emit())
+	_more = MenuButton.new()
+	_more.name = "doc_more"
+	_more.theme_type_variation = &"IconButton"
+	_more.text = "⌄"
+	_more.tooltip_text = "Every open model"
+	_more.accessibility_name = "Every open model"
+	_more.flat = true
+	FocusGuard.by_keyboard(_more)
+	_more.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_more.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_more.visible = false
+	_more.about_to_popup.connect(_fill_more)
+	_more.get_popup().id_pressed.connect(func(id: int) -> void: tab_picked.emit(id))
+	BwMenu.dress(_more.get_popup())
+	add_child(_more)
 	_new = Button.new()
 	_new.name = "doc_new"
 	_new.theme_type_variation = &"IconButton"
@@ -82,51 +118,229 @@ func _init() -> void:
 	_new.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_new.pressed.connect(func() -> void: new_wanted.emit())
 	add_child(_new)
-
-
-## Another tab pressed, by its place along the strip ([method show_tabs]):
-## the window shows its model (DocumentManager.show_view).
-signal tab_picked(index: int)
-
-## The other models' tabs, as [method show_tabs] laid them.
-var _others: Array[Button] = []
+	_sync_tabs(1)
 
 
 ## The strip as the window's models stand, with document tabs on
 ## (DocumentManager.tabs_on): one tab each, [param titles] in their order,
-## the one at [param shown] the tab holding the name, its dot and ×; each other
-## a press away (a plain switcher until the strip is whole, docmodel.md step 5).
-func show_tabs(titles: PackedStringArray, shown: int) -> void:
-	# × closes a tab once closing asks what a dirty one asks (step 5); until
-	# then it is offered on the one tab alone, where it starts a new model in
-	# its place, asking first, as it always has.
-	_close.visible = titles.size() <= 1
-	for other: Button in _others:
-		other.queue_free()
-	_others.clear()
-	var at: int = 0
-	for n: int in titles.size():
-		if n == shown:
-			move_child(_tab, at)
-		else:
-			var other := Button.new()
-			other.name = "doc_tab_%d" % n
-			# Quieter than the tab shown, which has the panel's face round
-			# its name: words alone, dimmed, a press away.
-			other.flat = true
-			other.modulate = Color(1, 1, 1, 0.72)
-			other.text = cut_title(titles[n])
-			other.tooltip_text = titles[n]
-			other.accessibility_name = titles[n]
-			other.focus_mode = Control.FOCUS_NONE
-			other.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			other.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			other.pressed.connect(func() -> void: tab_picked.emit(n))
-			add_child(other)
-			move_child(other, at)
-			_others.append(other)
-		at += 1
-	move_child(_new, get_child_count() - 1)
+## the one at [param shown] the tab holding the name, its dot and ×, each
+## with a dot where [param dirty] says it has changes not saved.
+func show_tabs(titles: PackedStringArray, shown: int, dirty: Array = []) -> void:
+	_titles = titles.duplicate()
+	_shown = clampi(shown, 0, maxi(titles.size() - 1, 0))
+	_dirty = dirty.duplicate()
+	_dirty.resize(titles.size())
+	_sync_tabs(titles.size())
+	_lay()
+
+
+## As many tab controls as there are tabs, the name in the one shown, each told
+## how it stands.
+func _sync_tabs(count: int) -> void:
+	count = maxi(count, 1)
+	while _tabs.size() < count:
+		var tab: Control = DocTabScript.new()
+		tab.name = "doc_tab_%d" % _tabs.size()
+		tab.picked.connect(_picked.bind(tab))
+		tab.close_pressed.connect(_closing.bind(tab))
+		tab.dropped_on.connect(_dropped.bind(tab))
+		# A name typed, a dot come: laid again, a frame on.
+		tab.minimum_size_changed.connect(_lay_soon)
+		_box.add_child(tab)
+		_tabs.append(tab)
+	while _tabs.size() > count:
+		var gone: Control = _tabs.pop_back()
+		if gone.is_ancestor_of(_name) or gone.is_ancestor_of(_dot):
+			_park_name()
+		gone.queue_free()
+	for n: int in _tabs.size():
+		var tab: Control = _tabs[n]
+		var title: String = _titles[n] if n < _titles.size() else "Untitled"
+		tab.name = "doc_tab" if n == _shown else "doc_tab_%d" % n
+		(tab.get("close") as Button).name = "doc_close" if n == _shown else "doc_close_%d" % n
+		tab.call("show_as", title, n, n == _shown, n < _dirty.size() and bool(_dirty[n]))
+	if _name != null:
+		_hold_in(_tabs[_shown])
+
+
+## The name field and the Save dot out of whichever tab held them.
+func _park_name() -> void:
+	for control: Control in [_name, _dot]:
+		if control != null and control.get_parent() != null:
+			control.get_parent().remove_child(control)
+
+
+## The name field and the dot in [param tab]'s row, before its own dot and ×:
+## the tab shown. A field being typed in stays where it is.
+func _hold_in(tab: Control) -> void:
+	var row: HBoxContainer = tab.get("row")
+	var holder: Node = _name.get_parent()
+	if holder == row:
+		return
+	# A phone's top bar holds it (PhoneShell): its own there.
+	if holder != null and not _box.is_ancestor_of(holder):
+		return
+	var typing: bool = _name.has_focus()
+	_park_name()
+	row.add_child(_name)
+	row.move_child(_name, 0)
+	row.add_child(_dot)
+	row.move_child(_dot, 1)
+	if typing:
+		_name.grab_focus()
+	show_name.call_deferred()
+
+
+## The room the bar gives the tabs, in units (ModelBar._fit_mark): the tab
+## shown is always on the strip; the others stand round it while they fit,
+## the rest in the list (⌄).
+func fit(room: float) -> void:
+	if is_equal_approx(room, _room):
+		return
+	_room = room
+	_lay()
+
+
+var _lay_owed: bool = false
+
+
+func _lay_soon() -> void:
+	if not _lay_owed:
+		_lay_owed = true
+		(func() -> void:
+			_lay_owed = false
+			_lay()).call_deferred()
+
+
+## Which tabs stand on the strip, and where: a run along the order that holds
+## the tab shown, begun as far left as the room lets; the box as wide as they
+## are; ⌄ shown while any is left off, saying how many.
+func _lay() -> void:
+	if _tabs.is_empty():
+		return
+	var widths: Array[float] = []
+	for tab: Control in _tabs:
+		widths.append(tab.get_combined_minimum_size().x)
+	var gap: float = float(get_theme_constant(&"separation"))
+	var room: float = _room if _room < INF else 1e9
+	var shown: int = clampi(_shown, 0, _tabs.size() - 1)
+	# The first place a run holding the tab shown fits from, then as far on
+	# as the room lets.
+	var from: int = shown
+	for start: int in range(0, shown + 1):
+		if _run(widths, start, shown, gap) <= room:
+			from = start
+			break
+	var to: int = shown
+	while to + 1 < _tabs.size() and _run(widths, from, to + 1, gap) <= room:
+		to += 1
+	_from = from
+	_to = to
+	var x: float = 0.0
+	var tall: float = _box.size.y
+	for n: int in _tabs.size():
+		var tab: Control = _tabs[n]
+		tab.visible = n >= from and n <= to
+		if not tab.visible:
+			continue
+		var own: Vector2 = tab.get_combined_minimum_size()
+		tab.position = Vector2(x, floorf((tall - own.y) * 0.5) if tall > own.y else 0.0)
+		tab.size = own
+		x += own.x + gap
+	var across: float = maxf(x - gap, 0.0)
+	if not is_equal_approx(_box.custom_minimum_size.x, across):
+		_box.custom_minimum_size.x = across
+	var left_off: int = _tabs.size() - (to - from + 1)
+	_more.visible = left_off > 0
+	_more.text = "⌄ %d" % left_off if left_off > 0 else "⌄"
+	_more.accessibility_name = tr("Every open model") + (" (%d more)" % left_off if left_off > 0 else "")
+	var high: float = 0.0
+	for tab: Control in _tabs:
+		high = maxf(high, tab.get_combined_minimum_size().y)
+	if not is_equal_approx(_box.custom_minimum_size.y, high):
+		_box.custom_minimum_size.y = high
+
+
+## Across the tabs from [param from] to [param to], the gaps between them.
+static func _run(widths: Array[float], from: int, to: int, gap: float) -> float:
+	var across: float = 0.0
+	for n: int in range(from, to + 1):
+		across += widths[n] + (gap if n > from else 0.0)
+	return across
+
+
+## What the strip takes whatever else it shows: the tab shown without its
+## name, ⌄ where there is more than one tab, and +.
+func least_without_name() -> float:
+	var gap: float = float(get_theme_constant(&"separation"))
+	var shown: Control = _tabs[clampi(_shown, 0, _tabs.size() - 1)]
+	var held: float = _name.get_combined_minimum_size().x if _name != null and shown.is_ancestor_of(_name) else 0.0
+	var across: float = shown.get_combined_minimum_size().x - held + gap + _new.get_combined_minimum_size().x
+	if _tabs.size() > 1:
+		across += gap + _more.get_combined_minimum_size().x
+	return across
+
+
+## The tab shown across without the name it holds.
+func shown_without_name() -> float:
+	var shown: Control = _tabs[clampi(_shown, 0, _tabs.size() - 1)]
+	var held: float = _name.get_combined_minimum_size().x if _name != null and shown.is_ancestor_of(_name) else 0.0
+	return shown.get_combined_minimum_size().x - held
+
+
+## The tabs on the strip now, by their places along it (from, to).
+func on_strip() -> Vector2i:
+	return Vector2i(_from, _to)
+
+
+## Every open model, for ⌄: each with its dot, the one shown ticked.
+func _fill_more() -> void:
+	var popup: PopupMenu = _more.get_popup()
+	popup.clear()
+	for n: int in _titles.size():
+		var dirty: bool = n < _dirty.size() and bool(_dirty[n])
+		popup.add_radio_check_item(_titles[n] + ("  ●" if dirty else ""), n)
+		popup.set_item_checked(popup.get_item_index(n), n == _shown)
+	BwMenu.dress(popup)
+
+
+func _picked(tab: Control) -> void:
+	var n: int = _tabs.find(tab)
+	if n >= 0 and n != _shown:
+		tab_picked.emit(n)
+
+
+func _closing(tab: Control) -> void:
+	var n: int = _tabs.find(tab)
+	if n < 0:
+		return
+	if n == _shown:
+		close_wanted.emit()
+	else:
+		tab_close_wanted.emit(n)
+
+
+## A tab dragged from [param from] let go on [param tab], before it or after.
+func _dropped(from: int, before: bool, tab: Control) -> void:
+	var onto: int = _tabs.find(tab)
+	if onto < 0 or from < 0 or from >= _tabs.size():
+		return
+	var to: int = onto if before else onto + 1
+	if from < to:
+		to -= 1
+	if to != from:
+		tab_moved.emit(from, to)
+
+
+func _can_drop_data(_where: Vector2, data: Variant) -> bool:
+	return data is Dictionary and (data as Dictionary).has(DocTabScript.DRAG)
+
+
+## Let go past the tabs (on ⌄, +, or the strip's end): the last.
+func _drop_data(_where: Vector2, data: Variant) -> void:
+	var from: int = int((data as Dictionary)[DocTabScript.DRAG])
+	if from >= 0 and from < _tabs.size() - 1:
+		tab_moved.emit(from, _tabs.size() - 1)
 
 
 ## A model's title short enough for a tab of its own: at most 18 letters.
@@ -140,7 +354,8 @@ func pick(n: int) -> void:
 	tab_picked.emit(n)
 
 
-## The model bar's name field, in the tab between the dot and ×.
+## The model bar's name field, in the tab shown between its words' place and
+## its dot.
 ##
 ## Its width is the bar's to give (ModelBar._fit_mark, PhoneShell._share_top),
 ## never its words': a field that grew to its text (expand_to_text_length)
@@ -151,16 +366,60 @@ func pick(n: int) -> void:
 ## field once it is tapped to rename.
 func hold_name(field: LineEdit) -> void:
 	_name = field
-	if field.get_parent() != null:
-		field.get_parent().remove_child(field)
 	field.theme = StudioLook.header_theme()
 	# Words on the tab until it is clicked to rename, then a field.
 	field.flat = true
 	field.custom_minimum_size = Vector2(NAME_LEAST, 0)
-	_row.add_child(field)
-	_row.add_child(_dot)
-	_row.add_child(_close)
+	# A drag begun on the name moves the tab; a click that does not, names it.
+	field.gui_input.connect(_name_input)
+	field.set_drag_forwarding(Callable(), _can_drop_on_name, _drop_on_name)
+	_park_name()
+	_hold_in(_tabs[_shown])
 	dress_name()
+
+
+## A press on the name field, not yet typed in: held until it is a click (the
+## field takes the keys, and the whole name, as a click always gave it) or a
+## drag past a few units (the tab moves, as any other tab's drag). The field's
+## own press, let through, took the keys at once and a drag selected words.
+func _name_input(event: InputEvent) -> void:
+	if _name.has_focus() or not _name.editable:
+		_pressed_at = Vector2.INF
+		return
+	var press := event as InputEventMouseButton
+	if press != null and press.button_index == MOUSE_BUTTON_MIDDLE:
+		_name.accept_event()
+		if not press.pressed:
+			close_wanted.emit()
+		return
+	if press != null and press.button_index == MOUSE_BUTTON_LEFT:
+		_name.accept_event()
+		if press.pressed:
+			_pressed_at = press.position
+		elif _pressed_at != Vector2.INF:
+			_pressed_at = Vector2.INF
+			_name.grab_focus()
+		return
+	var motion := event as InputEventMouseMotion
+	if motion != null and _pressed_at != Vector2.INF:
+		_name.accept_event()
+		if motion.position.distance_to(_pressed_at) > DRAG_AFTER and _tabs.size() > 1:
+			_pressed_at = Vector2.INF
+			var tab: Control = _tabs[clampi(_shown, 0, _tabs.size() - 1)]
+			_name.force_drag(DocTabScript.drag_of(tab), null)
+
+
+## Units a press on the name moves before it is a drag of the tab.
+const DRAG_AFTER := 6.0
+
+
+func _can_drop_on_name(_where: Vector2, data: Variant) -> bool:
+	return data is Dictionary and (data as Dictionary).has(DocTabScript.DRAG)
+
+
+func _drop_on_name(where: Vector2, data: Variant) -> void:
+	var tab: Control = _tabs[clampi(_shown, 0, _tabs.size() - 1)]
+	_dropped(int((data as Dictionary)[DocTabScript.DRAG]), where.x < _name.size.x * 0.5, tab)
 
 
 ## The least a name's field is across, in units: "Untitled" a tab no
@@ -216,6 +475,8 @@ func dress_name() -> void:
 ## name changes (model_named), which a field's text set in code does not
 ## tell its text_changed.
 func show_name() -> void:
+	if _name == null:
+		return
 	var shown: Label = _name.get_node_or_null(^"shown_name") as Label
 	if shown == null:
 		return
@@ -270,6 +531,8 @@ static func _ended(kept: String) -> String:
 func show_unsaved(unsaved: bool) -> void:
 	if _dot.visible != unsaved:
 		_dot.visible = unsaved
+	if _shown < _dirty.size() and bool(_dirty[_shown]) != unsaved:
+		_dirty[_shown] = unsaved
 
 
 func is_unsaved_shown() -> bool:
@@ -293,13 +556,27 @@ func tell_save_tip(words: String) -> void:
 	_dot.tooltip_text = words
 
 
-## The tab's controls by the names a browser check presses them by; the dot
-## as the save control while it shows (tabs and firstminute press it).
+## How many tabs the strip draws.
+func count() -> int:
+	return _titles.size()
+
+
+## The tabs' controls by the names a browser check presses them by: the tab
+## shown "doc_tab", its × "doc_close"; each other tab on the strip
+## "doc_tab_N" and its × "doc_close_N", N its place along the strip; ⌄
+## "doc_more" while it shows; the dot as the save control while it shows
+## (tabs and firstminute press it).
 func controls_by_name() -> Dictionary:
-	var out: Dictionary = {"doc_tab": _tab, "doc_close": _close, "doc_new": _new}
-	for other: Button in _others:
-		if not other.is_queued_for_deletion():
-			out[String(other.name)] = other
+	var out: Dictionary = {"doc_new": _new}
+	for n: int in _tabs.size():
+		var tab: Control = _tabs[n]
+		if tab.is_queued_for_deletion() or not tab.visible:
+			continue
+		out[String(tab.name)] = tab
+		var close: Button = tab.get("close")
+		out[String(close.name)] = close
+	if _more.visible:
+		out["doc_more"] = _more
 	if _dot.visible:
 		out["save"] = _dot
 	return out

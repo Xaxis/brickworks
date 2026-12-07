@@ -93,6 +93,8 @@ var _assistant: Button
 ## for it (_share_top): More, View, Assistant opens it where there is not.
 var _assistant_wanted: bool = false
 var _name: LineEdit
+## ⌄ beside the name, with document tabs on: the sheet of the open models.
+var _tabs_button: Button = null
 ## Simple | Full (AppHeader.controls_switch), before Menu.
 var _switch: PanelContainer
 ## Simple's controls are up (set_simple): only the header is this shell's.
@@ -427,6 +429,20 @@ func _build() -> void:
 	_dirty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dirty.visible = false
 	top_row.add_child(_dirty)
+	# Its tabs (documents step 5): no strip on a phone; ⌄ beside the name
+	# (phone.png) opens the sheet of the open models (Main.open_tab_sheet).
+	_tabs_button = null
+	if DocumentManager.tabs_on():
+		_tabs_button = Button.new()
+		_tabs_button.name = "phone_tabs"
+		StudioLook.dress(_tabs_button, &"IconButton")
+		_tabs_button.icon = StudioLook.theme().get_icon(&"chevron_down", &"BwIcons")
+		_tabs_button.tooltip_text = "Open models"
+		_tabs_button.accessibility_name = "Open models"
+		_tabs_button.custom_minimum_size = Vector2(p(Phone.TARGET), p(Phone.TARGET))
+		_tabs_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_tabs_button.pressed.connect(func() -> void: app.call("open_tab_sheet"))
+		top_row.add_child(_tabs_button)
 	if wide:
 		var gap := Control.new()
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2003,6 +2019,8 @@ func controls_by_name() -> Dictionary:
 	if _show_all != null and _show_all.is_visible_in_tree():
 		out["phone_show_all"] = _show_all
 	out["phone_name"] = _name
+	if _tabs_button != null and _tabs_button.is_visible_in_tree():
+		out["phone_tabs"] = _tabs_button
 	# The desktop's mark is hidden here: this one is the app's menu, or in a
 	# browser the way home with Menu the app's menu.
 	out["app_menu"] = _menu if _menu != null else _mark

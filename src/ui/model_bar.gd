@@ -283,7 +283,7 @@ func _build() -> void:
 	tabs = DocTabsScript.new()
 	tabs.hold_name(_name)
 	tabs.new_wanted.connect(ask_for_new)
-	tabs.close_wanted.connect(ask_for_new.bind(false))
+	tabs.close_wanted.connect(close_tab)
 	# The unsaved dot is the bar's Save: as File › Save runs it.
 	tabs.save_wanted.connect(func() -> void: command_wanted.emit("save"))
 	row.add_child(tabs)
@@ -970,6 +970,10 @@ func _fit_mark() -> void:
 		box = maxf(DocTabsScript.NAME_LEAST, minf(box, tabs.name_wants()))
 		if not is_equal_approx(_name.custom_minimum_size.x, box):
 			_name.custom_minimum_size.x = box
+		# The other tabs stand in what is left beside the one shown, the rest
+		# in its list (DocTabs.fit): they never take the bar's controls' room.
+		tabs.fit(INF if row.size.x <= 0.0 else floorf(row.size.x - wide - bare) - 2.0
+			+ tabs.shown_without_name())
 		wide += box
 	# The mark alone, as Figma's and Linear's bars have theirs (studioshell):
 	# the bar's room is the model's tab and the tools'. Its name is its
@@ -978,10 +982,11 @@ func _fit_mark() -> void:
 		brand.text = ""
 
 
-## The model's tab across without its name: its frame, the dot, × and +.
+## The tabs across without the name, whatever other tabs stand beside the one
+## shown: its frame, the dot and ×, the list of them all (⌄) and +. The other
+## tabs take only the room left (DocTabs.fit).
 func _tab_without_name() -> float:
-	var held: bool = tabs.is_ancestor_of(_name) and _name.visible
-	return tabs.get_combined_minimum_size().x - (_name.get_combined_minimum_size().x if held else 0.0)
+	return tabs.least_without_name()
 
 
 func controls_by_name() -> Dictionary:
@@ -1015,6 +1020,11 @@ func controls_by_name() -> Dictionary:
 		out["save_name_cancel"] = _ask_name.dialog.secondary_button()
 		if _ask_name.dialog.extra_button().visible:
 			out["save_name_replace"] = _ask_name.dialog.extra_button()
+	# And a tab's close (ask_to_close).
+	if _confirm_close != null:
+		out["close_save"] = _confirm_close.primary_button()
+		out["close_discard"] = _confirm_close.extra_button()
+		out["close_cancel"] = _confirm_close.secondary_button()
 	# And an open's.
 	if _confirm_open != null:
 		out["replace_save"] = _confirm_open.primary_button()
@@ -2114,6 +2124,57 @@ func reopen(again: bool = false) -> bool:
 ## null to go into the one shown in place (nobody's work yet). Unset, a window
 ## holds one model, replaced in place.
 var new_document: Callable = Callable()
+## With document tabs on (Main sets it): the tab shown closed, asking first
+## when its model has changes not saved (Main.close_view). Unset, the one
+## tab's × starts a new model in its place, asking first, as New does.
+var close_document: Callable = Callable()
+var _confirm_close: BwDialog
+
+
+## The tab shown closed: its ×, the middle button on it, File › Close tab
+## and its key.
+func close_tab() -> void:
+	if close_document.is_valid():
+		close_document.call()
+	else:
+		ask_for_new(false)
+
+
+## Closing the tab shown: true to close it. Its model saved, or changes it has
+## not saved let go, as the person answers "Save changes to “Castle”?" with
+## Save (true once the save is made), Don't save (true) or Cancel (false). Not
+## asked when there is nothing it would lose.
+func ask_to_close() -> bool:
+	if _confirm_close != null:
+		return false
+	end_typing()
+	if store == null or store.laying or not store.has_unsaved_work():
+		return true
+	var name: String = model_name()
+	_confirm_close = BwDialog.create(self, tr("Save changes to “%s”?") % name,
+		tr("“%s” has changes not saved. Closing its tab without saving loses them.") % name,
+		tr("Save"), tr("Cancel"))
+	_confirm_close.extra_text = tr("Don't save")
+	_confirm_close.extra_danger = true
+	var answer: BwDialog.Result = await _confirm_close.ask()
+	_confirm_close = null
+	match answer:
+		BwDialog.Result.PRIMARY:
+			return await _on_save()
+		BwDialog.Result.EXTRA:
+			return true
+	_say("kept “%s” open" % name)
+	return false
+
+
+## The close question while it is up (a probe answers it).
+func close_question() -> BwDialog:
+	return _confirm_close
+
+
+## The tabs laid again to the bar's room (DocTabs.fit), as the strip changes.
+func refit_tabs() -> void:
+	_fit_mark.call_deferred()
 
 
 ## Whether an open or New goes to a tab of its own ([member new_document]): one

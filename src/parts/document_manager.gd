@@ -93,6 +93,53 @@ func show_view(view: DocView) -> void:
 	active_changed.emit(view, was)
 
 
+## The tab at [param from] moved to stand at [param to] (a drag along the
+## strip); the tab shown stays shown.
+func move_view(from: int, to: int) -> void:
+	if from < 0 or from >= views.size() or to < 0 or to >= views.size() or from == to:
+		return
+	var view: DocView = views[from]
+	views.remove_at(from)
+	views.insert(to, view)
+
+
+## [param view] taken off the strip, not shown (DocumentManager.show_view
+## another first): its document closed for good ([method ModelDocument
+## .is_open] false, its world and builder freed), or, for the window's first
+## document ([param keep]), kept hidden and empty for the next new tab to
+## take: Main's own world, builder and store, which the tab's autosave and
+## the scene's paths are of.
+func remove(view: DocView, keep: bool = false) -> void:
+	if view == _active or not views.has(view):
+		return
+	views.erase(view)
+	if keep:
+		return
+	var doc: ModelDocument = view.doc
+	docs.erase(doc)
+	ModelDocument.open_count = docs.size()
+	doc.is_open = false
+	for node: Node in [doc.world, doc.builder]:
+		if node != null and is_instance_valid(node):
+			node.queue_free()
+
+
+## The window's first document, Main's own (hold), while it is off the strip
+## ([method remove] keep): the next new tab's; null while it is on it.
+func parked() -> ModelDocument:
+	if docs.is_empty():
+		return null
+	return docs[0] if view_of(docs[0]) == null else null
+
+
+## [param doc], kept off the strip ([method remove] keep), put back on it to
+## the right of the tab shown, not shown yet. Its tab.
+func unpark(doc: ModelDocument) -> DocView:
+	var view := DocView.new(doc)
+	views.insert(views.find(_active) + 1 if _active != null else views.size(), view)
+	return view
+
+
 ## The tab of [param doc], the whole model's; null for none.
 func view_of(doc: ModelDocument) -> DocView:
 	for view: DocView in views:
@@ -122,7 +169,7 @@ func view_along(step: int) -> DocView:
 ## file, nothing built and nothing to undo. What Open and New replace in place
 ## rather than open beside (docmodel.md 3.4).
 static func untouched(doc: ModelDocument) -> bool:
-	if doc == null or doc.store == null or doc.world == null:
+	if doc == null or doc.store == null or doc.world == null or doc.restoring:
 		return false
 	var store: ModelStore = doc.store
 	# The first visit's example car, untouched, is nobody's either (ModelStore

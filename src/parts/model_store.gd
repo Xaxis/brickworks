@@ -1187,6 +1187,23 @@ func restore_fetched() -> int:
 	return _restored(text, await open_text_fetched(by, text, autosave().get_file()))
 
 
+## A window's other document brought back from its own journal (documents step
+## 5: a tab tabs.json lists at a start, or a closed tab reopened): [param text]
+## the work as the journal kept it, [param said] what bound it then ([method
+## journal_said]: its file and the bytes it was made against). Bound as the
+## tab's own autosave is by its journal ([method _bind_restored]): known as its
+## file when the file still holds those bytes, else bound unread, and Save
+## asks. How many parts came back, as [method restore_fetched] says it.
+func restore_journal(text: String, said: Dictionary) -> int:
+	var by: Builder.Intent = Builder.carry()
+	_saves_said = {}
+	_landed = ""
+	unrestored = ""
+	left_empty = false
+	_left = {"own": false, "said": "", "record": {}, "sum": "", "time": 0, "journal": said}
+	return _restored(text, await open_text_fetched(by, text, own_autosave().get_file()))
+
+
 ## What [method _autosaved] does first, for a restore from a save: nothing
 ## said of the last start, and the autosave's leftovers swept.
 func _restore_begun() -> void:

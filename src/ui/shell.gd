@@ -1090,12 +1090,19 @@ func _define() -> void:
 		func() -> bool: return not OS.has_feature("web"))
 	# The model's tab closed, as its × does (DocTabs.close_wanted): File's
 	# last row (LAYOUT.md). Ctrl+W is a browser's own in a tab.
-	_add("close_tab", "Close tab", 0 if OS.has_feature("web") else CTRL | KEY_W, func() -> void:
-		if bar.tabs != null:
-			bar.tabs.close_wanted.emit()
-		else:
-			bar.ask_for_new(),
+	# A browser keeps Ctrl+W, Ctrl+Tab and Ctrl+Shift+T for its own tabs: in
+	# one, Alt with W, Page Down and Page Up, and Alt+Shift+T (docmodel.md 3.4).
+	_add("close_tab", "Close tab", ALT | SHIFT | KEY_W if web else CTRL | KEY_W, bar.close_tab,
 		Callable(), "Close this model's tab; a model not saved asks first")
+	# Documents step 5: the window's tabs (Main.tab_along, reopen_closed).
+	var tabs_open: Callable = func() -> bool: return DocumentManager.tabs_on()
+	_add("next_tab", "Next tab", ALT | KEY_PAGEDOWN if web else CTRL | KEY_TAB,
+		func() -> void: app.call("tab_along", 1), tabs_open, "Show the model in the tab to the right")
+	_add("previous_tab", "Previous tab", ALT | KEY_PAGEUP if web else CTRL | SHIFT | KEY_TAB,
+		func() -> void: app.call("tab_along", -1), tabs_open, "Show the model in the tab to the left")
+	_add("reopen_tab", "Reopen closed tab", ALT | SHIFT | KEY_T if web else CTRL | SHIFT | KEY_T,
+		func() -> void: app.call("reopen_closed"), tabs_open,
+		"Open the tab closed last again, as it was when it closed")
 	# Edit
 	# An open is the oldest step: Undo past every change since brings back
 	# the model it took off (ModelStore.reopen).

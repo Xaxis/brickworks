@@ -62,6 +62,8 @@ var _bin_props: Inspector
 const StudioFrameScript := preload("res://src/ui/studio/studio_frame.gd")
 var _frame: Node = null
 const SelectionCardScript := preload("res://src/ui/studio/selection_card.gd")
+## A phone's sheet of the open models (open_tab_sheet).
+const TabSheet := preload("res://src/ui/studio/tab_sheet.gd")
 ## Under the frame, what is selected, down the right (_mount_selection_card).
 var _selection_card: ScrollContainer = null
 ## The properties' column opened by a selection, not by the person: folded
@@ -1191,6 +1193,10 @@ func _tell_page_now() -> void:
 		"scenery": _store.scenery.size(),
 		"own_plate": _floor != null and _floor.has_own_plate(),
 		"held": _builder.held_part,
+		# The window's tabs (documents step 5, tools/web/doctabs_flow.mjs):
+		# each one's title, dot and camera, the one shown, the close question
+		# while it is up, and each open or closed tab's saved file by its bytes.
+		"tabs": tabs_state(),
 		# ...or a minifigure, and the one on the Minifigure builder's bench
 		# while it is open, part by slot (tools/web/dialogs_flow.mjs builds
 		# one by finger and stands it in the model).
@@ -1888,6 +1894,9 @@ func _page_controls() -> Dictionary:
 		named.merge(_bar.controls_by_name())
 	# The bell's list while it is open: each notice's action (menus2).
 	named.merge(Notices.controls_by_name())
+	# A phone's sheet of the open models while it is up (open_tab_sheet).
+	if _tab_sheet != null and is_instance_valid(_tab_sheet):
+		named.merge(_tab_sheet.call("controls_by_name"))
 	if _figures_made != null and _figures_made.visible:
 		named.merge(_figures.controls_by_name())
 	if _render_made != null and _render_made.visible:
@@ -2874,6 +2883,14 @@ func _ready() -> void:
 	# real before framing them.
 	await get_tree().process_frame
 	_camera.frame(_built_bounds())
+	# The window's other tabs as it left them (tabs.json), after its own
+	# model: only on a start that brought that back, not one that opened a
+	# model it was given. Until then tabs.json is not written (_keep_tabs).
+	if stress.is_empty() and wanted.is_empty() and given.is_empty() and _copying.is_empty() \
+			and not OS.get_cmdline_args().has("--script"):
+		restore_tabs()
+	else:
+		_tabs_ready = true
 	# The model that came back may be one saved before parts were seated
 	# by their footprint.
 	if _seat_offer != null:
@@ -7785,6 +7802,15 @@ func open_document() -> DocView:
 func _document_for_open() -> ModelDocument:
 	if DocumentManager.untouched(_docs.active().doc):
 		return null
+	# The window's first document, its tab closed and its model emptied
+	# (_drop_view): the new tab's, rather than a world more.
+	var spare: ModelDocument = _docs.parked()
+	if spare != null:
+		var view: DocView = _docs.unpark(spare)
+		view.camera = {}
+		_docs.show_view(view)
+		_show_tabs()
+		return spare
 	return open_document().doc
 
 
@@ -7827,6 +7853,10 @@ func _make_document() -> ModelDocument:
 	builder.motions_hook = store._follow_motions
 	builder.scenery = store.scenery
 	doc.refused.connect(_bar.say_over)
+	# Its changes heard from now, as the first document's are once the start
+	# has its model (_ready: _store.listen): each written to its journal, so a
+	# window closed with it open brings it back (documents step 5, tabs.json).
+	store.listen()
 	return doc
 
 
@@ -7851,6 +7881,9 @@ func _leave_document(was: DocView) -> void:
 	if _bar != null:
 		_bar.end_typing()
 	was.camera = _camera.state()
+	# Its dot on the strip while another tab is shown (DocView.dirty).
+	if _bar != null and _bar.tabs != null:
+		was.dirty = _bar.tabs.is_unsaved_shown()
 	if was.doc.builder.holds_lifted_part():
 		was.doc.builder.put_hand_back()
 	if _shell != null and _shell.assemblies != null:
@@ -7884,6 +7917,10 @@ func _show_document(view: DocView, was: DocView) -> void:
 		_camera.frame(_built_bounds())
 	else:
 		_camera.put_state(view.camera)
+	# A tab brought back at the start: its work read now, the first time it
+	# is shown (documents step 5).
+	if not view.pending.is_empty():
+		_load_journal(view, view.pending)
 	# What the panels show of the model: drawn again, its selection, its name.
 	view.doc.world.rebuilt.emit(view.doc.world.brick_count(), _drawn[0], _drawn[1])
 	view.doc.builder.selection_changed.emit(view.doc.builder.selection.size())
@@ -7914,15 +7951,392 @@ func _follow_released() -> void:
 			DocRebind.rejoin(actor, was, _docs.active().doc, _docs.docs)
 
 
-## The tab strip as the window's documents stand: each tab's title, the one
-## shown marked (DocTabs.show_tabs). Only with document tabs on.
+## The tab strip as the window's documents stand: each tab's title and its
+## dot, the one shown marked (DocTabs.show_tabs), a phone's sheet of them if
+## it is up; and the next start told (tabs.json). Only with document tabs on.
 func _show_tabs() -> void:
 	if _bar == null or _bar.tabs == null or not DocumentManager.tabs_on():
 		return
 	var titles: PackedStringArray = PackedStringArray()
+	var dirty: Array = []
+	var shown: DocView = _docs.active()
 	for each: DocView in _docs.views:
-		titles.append(each.doc.store.title if each.doc.store != null else ModelStore.UNTITLED)
-	_bar.tabs.show_tabs(titles, _docs.views.find(_docs.active()))
+		titles.append(_title_of(each))
+		dirty.append(_bar.tabs.is_unsaved_shown() if each == shown else each.dirty)
+	_bar.tabs.show_tabs(titles, _docs.views.find(shown), dirty)
+	_bar.refit_tabs()
+	if _tab_sheet != null and is_instance_valid(_tab_sheet):
+		_tab_sheet.call("fill", titles, _docs.views.find(shown), dirty)
+	_keep_tabs()
+
+
+## The window's tabs as a check reads them: {"titles", "dirty", "shown",
+## "cameras" (each tab's focus, yaw, pitch and distance), "asking" (the close
+## question's title while it is up), "files" (each saved model a tab of this
+## window is or was bound to: its SHA-256 now), "closed" (titles, newest last)}.
+func tabs_state() -> Dictionary:
+	if _docs == null or _docs.active() == null or _bar == null or _bar.tabs == null:
+		return {}
+	var tabs: Dictionary = _tabs_now()
+	var titles: Array = []
+	var dirty: Array = []
+	var cameras: Array = []
+	for entry: Dictionary in tabs["tabs"]:
+		titles.append(str(entry.get("title", "")))
+		dirty.append(bool(entry.get("dirty", false)))
+		cameras.append(entry.get("camera", {}))
+	for view: DocView in _docs.views:
+		var binding: FileBinding = view.doc.store.binding if view.doc.store != null else null
+		if binding != null:
+			_tab_files[binding.path] = true
+	var files: Dictionary = {}
+	# Hashed only for a check that asks (window.brickworksTabFiles): not twice
+	# a second for everybody.
+	var asked: bool = OS.has_feature("web") \
+		and bool(JavaScriptBridge.eval("window.brickworksTabFiles === true", true))
+	for path: String in _tab_files if asked else {}:
+		files[path.get_file()] = FileBinding.sha_of(FileAccess.get_file_as_bytes(path)) \
+			if FileAccess.file_exists(path) else ""
+	var asking: BwDialog = _bar.close_question()
+	return {"titles": titles, "dirty": dirty, "shown": int(tabs["active"]), "cameras": cameras,
+		"asking": asking.title if asking != null else "", "files": files,
+		"closed": _closed.map(func(said: Dictionary) -> String: return str(said.get("title", "")))}
+
+
+## Every file a tab of this window has been bound to (tabs_state).
+var _tab_files: Dictionary = {}
+
+
+## A tab's title: its model's, or what tabs.json said of one not read yet.
+func _title_of(view: DocView) -> String:
+	if not view.pending.is_empty():
+		return str(view.pending.get("title", ModelStore.UNTITLED))
+	return view.doc.store.title if view.doc.store != null else ModelStore.UNTITLED
+
+
+## Where the next start finds the window's tabs, beside the tab's autosave.
+const TABS_FILE := "tabs.json"
+## Closed tabs kept for Reopen closed tab, newest last.
+const CLOSED_KEPT := 20
+## How long a closed tab's journal is kept, s (docmodel.md 3.4: a week).
+const CLOSED_FOR_S := 7 * 24 * 3600
+## Closed tabs, newest last: {"journal", "said", "title", "camera", "at"}.
+var _closed: Array = []
+## What tabs.json holds now (_keep_tabs), not written again the same.
+var _tabs_said: String = ""
+## The tab being closed while its question is up (close_view).
+var _closing_view: DocView = null
+## When tabs.json was last looked at against the window, ms.
+var _tabs_looked_at: int = 0
+## The start has brought the tabs back (restore_tabs) or opened what it was
+## given: tabs.json is written from then on, never over the list it reads.
+var _tabs_ready: bool = false
+## A phone's sheet of the open models while it is up (open_tab_sheet).
+var _tab_sheet: Node = null
+
+
+## What the next start brings back (hot exit, docmodel.md 3.4: as VS Code
+## does): the tabs in their order, the one shown, each one's camera and dot,
+## and for each of the window's other documents its journal and what bound it
+## (ModelStore.journal_said); the first document's work is the tab's own
+## autosave, as it always was ("home"). The closed ones too, for Reopen
+## closed tab.
+func _tabs_now() -> Dictionary:
+	var shown: DocView = _docs.active()
+	var out: Array = []
+	for view: DocView in _docs.views:
+		var camera: Dictionary = _camera.state() if view == shown and _camera != null else view.camera
+		var dirty: bool = _bar.tabs.is_unsaved_shown() if view == shown else view.dirty
+		if not view.pending.is_empty():
+			var waiting: Dictionary = view.pending.duplicate()
+			waiting["camera"] = camera
+			out.append(waiting)
+			continue
+		var store: ModelStore = view.doc.store
+		var entry: Dictionary = {"title": store.title, "camera": camera, "dirty": dirty}
+		if store.journal.is_empty():
+			entry["home"] = true
+		else:
+			entry["journal"] = store.journal
+			entry["said"] = store.journal_said(store.title)
+		out.append(entry)
+	return {"version": 1, "active": _docs.views.find(shown), "tabs": out, "closed": _closed}
+
+
+## tabs.json written as the window's tabs stand, when that has changed: at
+## every open, close, move and switch, and every two seconds for a camera
+## moved or a model saved or renamed (_process_main).
+func _keep_tabs() -> void:
+	if not _tabs_ready or not DocumentManager.tabs_on() or not _viewing.is_empty() \
+			or _docs.active() == null or _bar == null or _bar.tabs == null or _camera == null:
+		return
+	var said: String = JSON.stringify(_tabs_now())
+	if said == _tabs_said:
+		return
+	_tabs_said = said
+	var file: FileAccess = FileAccess.open(TabSession.path(TABS_FILE), FileAccess.WRITE)
+	if file != null:
+		file.store_string(said)
+
+
+## What tabs.json says, or {}.
+func _read_tabs() -> Dictionary:
+	var path: String = TabSession.path(TABS_FILE)
+	if not FileAccess.file_exists(path):
+		return {}
+	var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return read if read is Dictionary else {}
+
+
+## [param path] is one of this window's journals: in its own folder
+## (ModelStore.journals), an .ldr, there now. Nothing tabs.json names outside
+## it is read.
+static func _journal_ours(path: String) -> bool:
+	return path.begins_with(ModelStore.journals()) and path.get_base_dir() + "/" == ModelStore.journals() \
+		and path.get_extension() == "ldr" and not path.get_file().begins_with(".") \
+		and FileAccess.file_exists(path)
+
+
+static func _as_dict(said: Variant) -> Dictionary:
+	return said if said is Dictionary else {}
+
+
+## The window's tabs as tabs.json left them (hot exit): their order, the one
+## shown and each one's camera. Each other document is made now and its work
+## read from its journal the first time it is shown (_load_journal), so only
+## the tab shown costs the start a model's open. The tab's own model, the
+## first document's, came back as it always did, from the tab's autosave; a
+## list that leaves it out had it closed, and it stays off the strip, empty,
+## for the next new tab. Main's start calls it once the model is back; a
+## probe, as it likes.
+func restore_tabs() -> void:
+	_tabs_ready = true
+	if not DocumentManager.tabs_on() or _docs.views.size() != 1:
+		return
+	var kept: Dictionary = _read_tabs()
+	var home: DocView = _docs.views[0]
+	var order: Array[DocView] = []
+	for entry: Variant in kept.get("tabs", []):
+		var said: Dictionary = _as_dict(entry)
+		if bool(said.get("home", false)):
+			if not order.has(home):
+				home.camera = _as_dict(said.get("camera"))
+				order.append(home)
+			continue
+		var journal: String = str(said.get("journal", ""))
+		if not _journal_ours(journal):
+			continue
+		var doc: ModelDocument = _make_document()
+		doc.store.journal = journal
+		doc.restoring = true
+		var view: DocView = _docs.add(doc)
+		view.pending = said.duplicate()
+		view.camera = _as_dict(said.get("camera"))
+		view.dirty = bool(said.get("dirty", false))
+		order.append(view)
+	_closed = []
+	for entry: Variant in kept.get("closed", []):
+		var said: Dictionary = _as_dict(entry)
+		if _journal_ours(str(said.get("journal", ""))):
+			_closed.append(said)
+	_sweep_journals(order)
+	if order.is_empty():
+		return
+	_docs.views.assign(order)
+	var shown: int = clampi(int(kept.get("active", 0)), 0, order.size() - 1)
+	if order[shown] == home:
+		if not home.camera.is_empty():
+			_camera.put_state(home.camera)
+	else:
+		_docs.show_view(order[shown])
+	_show_tabs()
+
+
+## The journals of documents neither open nor closed in the last week taken
+## away: a window's other documents leave theirs when the tab goes.
+func _sweep_journals(open: Array[DocView]) -> void:
+	var kept: Dictionary = {}
+	for view: DocView in open:
+		kept[view.doc.store.journal] = true
+	for said: Dictionary in _closed:
+		kept[str(said.get("journal", ""))] = true
+	var folder: String = ModelStore.journals()
+	if not DirAccess.dir_exists_absolute(folder):
+		return
+	var now: int = int(Time.get_unix_time_from_system())
+	for name: String in DirAccess.get_files_at(folder):
+		var path: String = folder + name
+		if kept.has(path) or not name.ends_with(".ldr"):
+			continue
+		if now - FileAccess.get_modified_time(path) > CLOSED_FOR_S:
+			DirAccess.remove_absolute(path)
+
+
+## [param view]'s work read from the journal [param entry] names (a tab
+## brought back at the start, the first time it is shown; a closed tab
+## reopened): bound to its file as the journal said (ModelStore
+## .restore_journal), its camera put back, and its changes heard from then on.
+func _load_journal(view: DocView, entry: Dictionary) -> int:
+	view.pending = {}
+	var doc: ModelDocument = view.doc
+	doc.restoring = true
+	var kept: ModelStore.Kept = ModelStore.read_kept(str(entry.get("journal", "")))
+	var text: String = LdrModel.text_of(kept.model) if kept.found else ""
+	var placed: int = 0
+	if not text.is_empty():
+		placed = await doc.store.restore_journal(text, _as_dict(entry.get("said")))
+	doc.restoring = false
+	doc.store.listen()
+	if view == _docs.active() and _bar != null:
+		_bar._name.text = doc.store.title
+		_bar.model_named.emit(doc.store.title)
+		_bar.show_unsaved()
+		await get_tree().process_frame
+		if view.camera.is_empty():
+			_camera.frame(_built_bounds())
+		else:
+			_camera.put_state(view.camera)
+	if text.is_empty() and _bar != null:
+		_bar.say("could not bring back “%s”: its work was not kept" % str(entry.get("title", ModelStore.UNTITLED)))
+	_show_tabs()
+	return placed
+
+
+## Who is working in [param doc] so that its tab cannot close under them: a
+## design run, a Build together session (DocRebind.holding); "" for nobody.
+func _working_in(doc: ModelDocument) -> String:
+	if DocRebind.holding(_assistant_made) == doc:
+		return "Claude"
+	if DocRebind.holding(_together_made) == doc:
+		return "Build together"
+	return ""
+
+
+## The tab [param view] closed (its ×, the middle button on it, File › Close
+## tab and its key): shown first, then asked once if its model has changes
+## not saved (ModelBar.ask_to_close: Save, Don't save, Cancel), and taken off
+## the strip, its work kept a week for Reopen closed tab. Closing the last tab
+## leaves a new Untitled one. Not while somebody works in it (_working_in).
+func close_view(view: DocView) -> void:
+	if _closing_view != null or view == null or not _docs.views.has(view):
+		return
+	var actor: String = _working_in(view.doc)
+	if not actor.is_empty():
+		_bar.say("%s is working in “%s”: stop it first, then close its tab" % [actor, _title_of(view)])
+		return
+	_closing_view = view
+	if view != _docs.active():
+		_docs.show_view(view)
+		while view.doc.restoring:
+			await get_tree().process_frame
+	var closing: bool = await _bar.ask_to_close()
+	if closing and _docs.views.has(view) and view == _docs.active():
+		await _drop_view(view)
+	_closing_view = null
+
+
+## The tab shown, [param view], off the strip once its question is answered:
+## the tab beside it shown (the one to its right, else its left), and its
+## document closed (DocumentManager.remove), or, for the window's first, its
+## model emptied in place and kept off the strip for the next new tab. The
+## last tab closed is emptied in place, or gives way to that one.
+func _drop_view(view: DocView) -> void:
+	var doc: ModelDocument = view.doc
+	var title: String = _title_of(view)
+	var home: bool = doc.store.journal.is_empty()
+	_remember_closed(view)
+	if home:
+		# Main's own, the tab's autosave: a new model in its place, as New makes one.
+		await _bar._start_new()
+		_store.write_now()
+	var next: DocView = null
+	if _docs.views.size() > 1:
+		var at: int = _docs.views.find(view)
+		next = _docs.views[at + 1] if at + 1 < _docs.views.size() else _docs.views[at - 1]
+	elif not home and _docs.parked() != null:
+		next = _docs.unpark(_docs.parked())
+	if next != null:
+		_docs.show_view(next)
+		_docs.remove(view, home)
+	_show_tabs()
+	_bar.say("closed “%s”" % title)
+
+
+## [param view], shown, about to close: its work as it stands written to a
+## journal kept for Reopen closed tab, with what bound it and its camera. The
+## first document's work is the tab's autosave, which the next model takes:
+## copied to a journal of its own first.
+func _remember_closed(view: DocView) -> void:
+	var store: ModelStore = view.doc.store
+	store.write_now()
+	var journal: String = store.journal
+	if journal.is_empty():
+		DirAccess.make_dir_recursive_absolute(ModelStore.journals())
+		journal = ModelStore.journals() + (store.doc_id if ModelDocument.is_id(store.doc_id)
+			else ModelDocument.new_id()) + ".ldr"
+		if DirAccess.copy_absolute(ModelStore.autosave(), journal) != OK:
+			return
+	_closed.append({"journal": journal, "said": store.journal_said(store.title), "title": store.title,
+		"camera": _camera.state(), "at": int(Time.get_unix_time_from_system())})
+	while _closed.size() > CLOSED_KEPT:
+		_closed.pop_front()
+
+
+## The tab closed last back (Ctrl+Shift+T), to the right of the one shown or
+## in place of an untouched Untitled one, as it was when it closed: its work,
+## its file, its camera.
+func reopen_closed() -> void:
+	if _closed.is_empty():
+		_bar.say("no closed tab to reopen")
+		return
+	var entry: Dictionary = _closed.pop_back()
+	if not _journal_ours(str(entry.get("journal", ""))):
+		_bar.say("could not reopen “%s”: its work was not kept" % str(entry.get("title", "")))
+		_keep_tabs()
+		return
+	_document_for_open()
+	var view: DocView = _docs.active()
+	view.camera = _as_dict(entry.get("camera"))
+	view.doc.restoring = true
+	_show_tabs()
+	await _load_journal(view, entry)
+	_bar.say("reopened “%s”" % _title_of(view))
+
+
+## The tab [param step] along from the one shown (1 the next, -1 the one
+## before, round the ends) shown: Ctrl+Tab and Ctrl+Shift+Tab.
+func tab_along(step: int) -> void:
+	var view: DocView = _docs.view_along(step)
+	if view != null:
+		_docs.show_view(view)
+
+
+## The tab at [param from] put at [param to] (a drag along the strip).
+func move_tab(from: int, to: int) -> void:
+	_docs.move_view(from, to)
+	_show_tabs()
+
+
+## A phone's sheet of the open models (the name's ⌄ in its top bar): each
+## with its dot, a tap shows it, × closes it, and New.
+func open_tab_sheet() -> void:
+	if _tab_sheet != null and is_instance_valid(_tab_sheet):
+		return
+	_tab_sheet = TabSheet.new()
+	add_child(_tab_sheet)
+	_tab_sheet.connect("picked", func(n: int) -> void:
+		if n >= 0 and n < _docs.views.size():
+			_docs.show_view(_docs.views[n]))
+	_tab_sheet.connect("closing", func(n: int) -> void:
+		if n >= 0 and n < _docs.views.size():
+			close_view(_docs.views[n]))
+	_tab_sheet.connect("new_wanted", func() -> void: _bar.ask_for_new())
+	_tab_sheet.connect("moved", move_tab)
+	_show_tabs()
+	await _tab_sheet.call("ask", self)
+	if is_instance_valid(_tab_sheet):
+		_tab_sheet.queue_free()
+	_tab_sheet = null
 
 
 func _build_ui() -> void:
@@ -8095,6 +8509,13 @@ func _build_ui() -> void:
 			if n >= 0 and n < _docs.views.size():
 				_docs.show_view(_docs.views[n]))
 		_bar.model_named.connect(func(_named: String) -> void: _show_tabs())
+		# Closing a tab asks what a dirty one asks (close_view); a drag moves it.
+		_bar.close_document = func() -> void: close_view(_docs.active())
+		_bar.tabs.tab_close_wanted.connect(func(n: int) -> void:
+			if n >= 0 and n < _docs.views.size():
+				close_view(_docs.views[n]))
+		_bar.tabs.tab_moved.connect(move_tab)
+		_show_tabs()
 	# The header's Simple | Full (AppHeader.controls_switch).
 	_bar.controls_picked.connect(func(layer: StringName) -> void: use_controls(layer))
 	# The assistant remembers which bricks were its own by id, and
@@ -13876,9 +14297,14 @@ func _process_main(_delta: float) -> void:
 	# actor builds in while another is shown is written to its own journal.
 	if _docs.docs.size() > 1:
 		for doc: ModelDocument in _docs.docs:
-			if doc.store != null and doc.store != _store:
+			if doc.store != null and doc.store != _store and not doc.restoring:
 				doc.store.tick()
 		_follow_released()
+	# tabs.json, for a camera moved or a model saved or renamed since: looked
+	# at every two seconds, written only when it says something new.
+	if Time.get_ticks_msec() - _tabs_looked_at >= 2000:
+		_tabs_looked_at = Time.get_ticks_msec()
+		_keep_tabs()
 	var weighing: int = Time.get_ticks_usec()
 	_weigh()
 	_weighed_us = Time.get_ticks_usec() - weighing
@@ -16257,6 +16683,15 @@ func _cursor_state() -> Cursors.Situation:
 ## interface; a menu or a dialog that is open still gets it first, being
 ## a window of its own.
 func _input(event: InputEvent) -> void:
+	# Ctrl+Tab and Ctrl+Shift+Tab along the window's tabs, ahead of the
+	# interface, which takes Tab with any keys held to move its focus.
+	var along := event as InputEventKey
+	if along != null and along.pressed and not along.echo and along.keycode == KEY_TAB and along.ctrl_pressed \
+			and not along.alt_pressed and DocumentManager.tabs_on() and _shell != null \
+			and _viewing.is_empty() and BwDialog.open_now().is_empty():
+		get_viewport().set_input_as_handled()
+		_shell.run("previous_tab" if along.shift_pressed else "next_tab")
+		return
 	# A finger's lift on a phone ends its hold here, ahead of the interface,
 	# which can keep it from the model: a tap whose click opened a dialog
 	# (More, Save) has its lift go to the dialog, and Godot then hands the
