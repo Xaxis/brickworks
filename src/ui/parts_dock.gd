@@ -1651,6 +1651,7 @@ func _show_hand() -> void:
 	var held: int = held_colour()
 	var width: int = roundi(_hand.size.x)
 	if held == _hand_colour and width == _hand_width and _hand_colours.get_child_count() > 0:
+		_tip_hand()
 		return
 	_hand_colour = held
 	_hand_width = width
@@ -1699,7 +1700,43 @@ func _show_hand() -> void:
 		swatch.pressed.connect(choose_colour.bind(code))
 		_hand_colours.add_child(swatch)
 		shown += 1
+	_tip_hand()
 	_fit_touch()
+
+
+## Each swatch of the palette says its colour, and with a part in hand in how
+## many sets that part comes in it, "rare in this colour" at three or fewer
+## (PartsBin.swatch_tip), as the palette of the part's own colours said it
+## before the frame's (rarity, rel-m387). The palette drawn fixed (desk.png)
+## said the colour's name alone, and "3001 comes in it, in 1,011 sets" was
+## nowhere at a glance (bin, rel-m392). Said again when the part's colours
+## file comes (the web fetches it).
+func _tip_hand() -> void:
+	if library == null:
+		return
+	var info: PartLibrary.PartInfo = library.parts.get(_hand_of)
+	var counted: bool = info != null and library.colour_sets_of(info.id) != null
+	if info != null and not counted and not library.colour_sets_came.is_connected(_tip_hand):
+		library.colour_sets_came.connect(_tip_hand, CONNECT_ONE_SHOT)
+	for child: Node in _hand_colours.get_children():
+		var swatch: Control = child as Control
+		var each: PartLibrary.BrickColor = library.color(int(str(child.name).trim_prefix("Colour")))
+		if swatch == null or each == null:
+			continue
+		var tip: String = PartsDock.colour_said(each)
+		if counted:
+			# Made in it, never made in it, or not known, as the bin's swatches
+			# work it out (PartsBin._mark_swatches): a set that has it is proof.
+			var sets: int = library.sets_in_colour(info.id, each.code)
+			var made: int = 0
+			if info.availability_known():
+				made = 1 if info.colors.has(each.code) else (-1 if info.never_made_in(each.code) else 0)
+			if made < 0 and sets > 0:
+				made = 1 if each.plain_code == each.code else 0
+			tip = PartsBin.swatch_tip(library, each, info, made, sets)
+		swatch.tooltip_text = tip
+		swatch.accessibility_name = PartsDock.colour_said(each)
+		swatch.accessibility_description = tip.get_slice("\n", 1) if counted else ""
 
 
 ## New's parts: those first made in the catalogue's last two years, the
