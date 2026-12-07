@@ -533,6 +533,66 @@ func _case_person() -> void:
 # -- opentext -------------------------------------------------------------------------
 
 
+## As opentext, C made big enough (4,000 parts) that B is opened and changed
+## by a session before C's read ends: what is left of B's change once C
+## lands, and whether an Undo brings B back.
+func _case_opentext2() -> void:
+	_write_grid("editrev4_c2", 4000, 8, 14, -4000)
+	var text: String = FileAccess.get_file_as_string(MODELS + "editrev4_c2.ldr")
+	print("  C2's text: %d characters" % text.length())
+	await _open("editrev4_a")
+	var b_file: String = _file_sha("editrev4_b")
+	var before: Array = _trips()
+	var result: Array = []
+	var go: Callable = func() -> void:
+		result.append(await _bar.open_text_with_progress(text, "editrev4_c2"))
+	go.call()
+	await _frames(1)
+	var said: Array = []
+	_say_later("open_model", {"name": "editrev4_b", "discard_changes": true}, said)
+	for _n: int in 900:
+		if not said.is_empty():
+			break
+		await process_frame
+	var said2: Array = []
+	_say_later("edit_model", {"add": [{"part": "3001", "color": 2, "x": -40, "y": 0, "z": -40},
+		{"part": "3001", "color": 2, "x": -40, "y": 3, "z": -40},
+		{"part": "3001", "color": 2, "x": -36, "y": 0, "z": -40}]}, said2)
+	for _n: int in 900:
+		if not said2.is_empty():
+			break
+		await process_frame
+	var b_title: String = _store.title
+	var b_parts: int = _ids().size()
+	var b_colours: String = _colours()
+	var c_first: bool = not result.is_empty()
+	var unsaved: bool = _store.has_unsaved_work()
+	print("  the session's open: %s" % str(said[0] if not said.is_empty() else "(never)").left(100))
+	print("  the session's edit: %s" % str(said2[0] if not said2.is_empty() else "(never)").left(100))
+	print("  then: %s %d parts %s unsaved=%s, C2 landed already: %s" % [b_title, b_parts, b_colours, unsaved,
+		c_first])
+	for _n: int in 6000:
+		if not result.is_empty():
+			break
+		await process_frame
+	await _settled()
+	print("OPENTEXT2 after C2 title=%s parts=%d colours=%s trips=%s told=%s" % [_store.title, _ids().size(),
+		_colours(), _since(before), _status()])
+	var undo_said: Array = []
+	for n: int in 2:
+		await _verbs.press("undo", true)
+		await _frames(40)
+		await _settled()
+		undo_said.append("%s %d %s" % [_store.title, _ids().size(), _colours()])
+	print("OPENTEXT2 undo x2: %s; B's file same: %s" % [" / ".join(undo_said), _file_sha("editrev4_b") == b_file])
+	if c_first or b_title != "editrev4_b" or not b_colours.contains("c2="):
+		print("  (B was not open with the session's change before C2 landed: nothing to judge)")
+		return
+	var kept: bool = _colours().contains("c2=") or " / ".join(undo_said).contains("c2=")
+	_check("the session's change to B, made while C2 was read, is not lost when C2 lands (in view, or by Undo)",
+		kept)
+
+
 ## The person's open of C's text (900 parts, read on a worker), B opened by a
 ## session and three bricks added to it while C is read.
 func _case_opentext() -> void:
