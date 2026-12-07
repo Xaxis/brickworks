@@ -51,6 +51,10 @@ const DARK: Dictionary = {
 	"shadow": "#00000099",
 	"shadow_soft": "#00000059",
 	"highlight": "#ffffff0d",
+	# A skeleton's blocks (BwSkeleton): the ink at a whisper, so they read
+	# as a quiet fill on whatever surface they stand on (a panel, a card, a
+	# dialog, the welcome's own dark card), as the site's .bone does.
+	"bone": "#ffffff14",
 	# The toast is the page's ink as its ground (the site's .toast).
 	"toast": "#f3f4f6",
 	"on_toast": "#0b0c0e",
@@ -84,6 +88,7 @@ const LIGHT: Dictionary = {
 	"shadow": "#14203259",
 	"shadow_soft": "#10182812",
 	"highlight": "#ffffffe6",
+	"bone": "#11131712",
 	"toast": "#111317",
 	"on_toast": "#fbfbfa",
 }
@@ -153,6 +158,10 @@ const MOTION: Dictionary = {
 	"toast": 4.0,
 	"snap": 0.075,
 	"settle": 0.11,
+	# Loading (BwSkeleton): a skeleton breathes once in this, and what came
+	# fades in over its place in "reveal" (the site's .bone, its breathe).
+	"pulse": 1.2,
+	"reveal": 0.12,
 }
 const RISE: float = 8.0
 ## cubic-bezier(0.2, 0.7, 0.2, 1): the site's --ease, an ease-out.
