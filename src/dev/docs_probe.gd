@@ -148,8 +148,11 @@ func _run() -> void:
 			_:
 				_check("a case called %s" % case, false)
 	print("")
+	# Quoted without the wire's marker, which probe.sh fails a run on: that is
+	# for real ones, and these are planted.
 	_check("no write landed in the wrong document (%d, %d of them planted): %s" % [ModelDocument.wrong_document,
-		_planted, ModelDocument.last_wrong.left(200)], ModelDocument.wrong_document == _planted)
+		_planted, ModelDocument.last_wrong.trim_prefix("EDIT TRIPWIRE: ").left(200)],
+		ModelDocument.wrong_document == _planted)
 	_check("and none outside an edit (%d tripped, %d planted)" % [ModelDocument.tripped, _planted],
 		ModelDocument.tripped == _planted)
 	print("TRIPS wrong %d, tripped %d, refused %d, probe's own %d" % [ModelDocument.wrong_document,
