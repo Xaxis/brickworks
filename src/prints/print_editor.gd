@@ -154,15 +154,27 @@ func open_sticker(face: Stickers.Face, title: String = "") -> void:
 	area.guides = [[Vector2(area.size.x * 0.5, 0), Vector2(area.size.x * 0.5, area.size.y)]]
 	_areas = [area]
 	_papers = {"sticker": PrintPaint.new(area.size.x, area.size.y)}
-	_title.text = Language.count(face.bricks.size(), "Draw a sticker, %s x %s mm, for %d part",
+	_titled(Language.count(face.bricks.size(), "Draw a sticker, %s x %s mm, for %d part",
 		"Draw a sticker, %s x %s mm, for %d parts") % [Stickers._mm(size.x), Stickers._mm(size.y),
-		face.bricks.size()]
+		face.bricks.size()])
 	_save.disabled = false
 	_status.text = ""
 	_fill_tabs()
 	_fill_starts()
 	_build_preview()
 	_choose_area(0)
+
+
+## Its title: the holding dialog's where it is one's body (from Prints), its
+## own row's where it is laid over the minifigure builder's dialog, whose
+## title is the builder's.
+func _titled(words: String) -> void:
+	_title.text = words
+	var held: BwPanel = BwPanel.of(self)
+	_title.visible = held == null
+	_close.visible = held == null
+	if held != null:
+		held.set_title(words)
 
 
 ## Print on another part by its number: the slot is kept only if the part
@@ -209,9 +221,8 @@ func _begin(part_id: String) -> void:
 	for area: PartPrints.Area in _areas:
 		_papers[area.key] = PrintPaint.new(area.size.x, area.size.y)
 	var info: PartLibrary.PartInfo = library.parts.get(base)
-	_title.text = "Draw a print on %s" % (Minifig._plain(info.name) if info != null else base)
-	if slot == "legs" and with.has("hips"):
-		_title.text = "Draw a print on the hips and legs"
+	_titled("Draw a print on the hips and legs" if slot == "legs" and with.has("hips")
+		else "Draw a print on %s" % (Minifig._plain(info.name) if info != null else base))
 	if _areas.is_empty():
 		_status.text = "%s has no face a print can go on." % base
 		_save.disabled = true
@@ -232,16 +243,11 @@ func _begin(part_id: String) -> void:
 # -- building the panel ------------------------------------------------------
 
 
+## No face of its own (uxaudit F3): from Prints a dialog's body (BwPanel,
+## PrintStudio.setup), whose title, x and dim are the dialog's; laid over
+## the minifigure builder's dialog, the Dialog role's face (its _overlay).
+## It drew a dark of its own at corners 6 and covered the app bar.
 func _build() -> void:
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.99)
-	backing.border_color = Color(1, 1, 1, 0.16)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	for side: String in ["left", "right", "top", "bottom"]:
-		backing.set("content_margin_" + side, 14)
-	add_theme_stylebox_override("panel", backing)
-
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	add_child(column)
@@ -250,7 +256,7 @@ func _build() -> void:
 	header.add_theme_constant_override("separation", 8)
 	column.add_child(header)
 	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 15)
+	_title.theme_type_variation = &"DialogTitle"
 	_title.clip_text = true
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)

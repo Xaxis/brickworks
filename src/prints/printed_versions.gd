@@ -22,44 +22,28 @@ var thumbnails: PartThumbnails
 var _plain: String = ""
 var _ids := PackedInt64Array()
 var _colour: int = 15
-var _heading: Label
 var _search: LineEdit
 var _grid: GridContainer
 var _scroll: ScrollContainer
 var _status: Label
 var _sight: ThumbTile.Sight
-var _close: Button
 
 
+## A dialog's body (BwPanel, PrintStudio.setup): its title, its x and
+## Escape are the dialog's, as every panel over the model has them. It drew a
+## face, a title at 15 and a close of its own, and covered the window to 80
+## units of its edges (uxaudit F3).
 func _ready() -> void:
 	visible = false
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.99)
-	backing.border_color = Color(1, 1, 1, 0.16)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	for side: String in ["left", "right", "top", "bottom"]:
-		backing.set("content_margin_" + side, 14)
-	add_theme_stylebox_override("panel", backing)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
+	column.theme_type_variation = &"DialogColumn"
 	add_child(column)
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 8)
-	column.add_child(header)
-	_heading = Label.new()
-	_heading.add_theme_font_size_override("font_size", 15)
-	_heading.clip_text = true
-	_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(_heading)
 	_search = LineEdit.new()
+	_search.theme_type_variation = &"Field"
 	_search.placeholder_text = "words on it: control panel…"
-	_search.custom_minimum_size = Vector2(220, 0)
 	_search.tooltip_text = "Only the versions whose name has every word typed"
 	_search.text_changed.connect(func(_text: String) -> void: _fill())
-	header.add_child(_search)
-	_close = BwDialog.close_control(close, "Back to the model (Escape)")
-	header.add_child(_close)
+	column.add_child(_search)
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -92,10 +76,12 @@ func open(plain: String, ids: PackedInt64Array, colour: int) -> void:
 	var all: Array[PartLibrary.PartInfo] = studio.versions_of(plain)
 	var printed: int = all.filter(func(one: PartLibrary.PartInfo) -> bool:
 		return one.decor() & PartLibrary.PartInfo.PRINTED != 0).size()
-	_heading.text = Language.count(printed, "Printed versions of %s %s: %d print%s",
-		"Printed versions of %s %s: %d prints%s") % [plain,
-		Inventory._tidy(info.name) if info != null else "", printed,
-		", %d stickered" % (all.size() - printed) if all.size() > printed else ""]
+	var held: BwPanel = BwPanel.of(self)
+	if held != null:
+		held.set_title(Language.count(printed, "Printed versions of %s %s: %d print%s",
+			"Printed versions of %s %s: %d prints%s") % [plain,
+			Inventory._tidy(info.name) if info != null else "", printed,
+			", %d stickered" % (all.size() - printed) if all.size() > printed else ""])
 	_search.text = ""
 	_status.text = ("Click one to swap %s for it, in %s colour, where it stands. Edit, Undo "
 		% ["the part" if ids.size() == 1 else "the %d parts" % ids.size(),
@@ -173,13 +159,6 @@ func _process(_delta: float) -> void:
 	thumbnails.watch(self, _sight.tiles())
 
 
-func _input(event: InputEvent) -> void:
-	if visible and event is InputEventKey and (event as InputEventKey).pressed \
-			and (event as InputEventKey).keycode == KEY_ESCAPE:
-		close()
-		get_viewport().set_input_as_handled()
-
-
 ## Every other key stops here while it is open: they are the model's
 ## shortcuts, and a word typed into the search is not a command.
 func _unhandled_key_input(_event: InputEvent) -> void:
@@ -190,7 +169,10 @@ func _unhandled_key_input(_event: InputEvent) -> void:
 ## Its controls by name, for a browser check: the search, Close, and the
 ## first cells as version_<n> (0 is the plain part while nothing is typed).
 func controls_by_name() -> Dictionary:
-	var named: Dictionary = {"versions_search": _search, "versions_close": _close}
+	var named: Dictionary = {"versions_search": _search}
+	var held: BwPanel = BwPanel.of(self)
+	if held != null:
+		named["versions_close"] = held.dialog.close_button()
 	var n: int = 0
 	for cell: Node in _grid.get_children():
 		if n >= 24:

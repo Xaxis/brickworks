@@ -1010,6 +1010,9 @@ func _overlay(editor: Control) -> void:
 	# A panel of the HUD's as the builder is, in front while it shows and
 	# under the sign-in screen (HudFront).
 	HudFront.add_beside(self, editor)
+	# The dialog's face, laid over the builder's dialog as its next step:
+	# the print editor has none of its own (uxaudit F3).
+	editor.theme_type_variation = &"Dialog"
 	editor.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side: Side in [SIDE_LEFT, SIDE_TOP]:
 		editor.set_offset(side, 24)
