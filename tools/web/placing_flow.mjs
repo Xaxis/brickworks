@@ -395,6 +395,19 @@ if (ONLY.includes("balance")) {
   page.choosers = [];
   page.on("filechooser", (chooser) => page.choosers.push(chooser));
   await openFromFile(page, path, { shots: out, optional: true });
+  // Over the parts stage's model, not saved: the app asks first (Save
+  // changes to "Untitled"?), and the flow's own scratch work is let go by
+  // Don't save, as a person does. Unanswered, the open waited behind it and
+  // "4262" was typed under the question (rel-m392's preview).
+  let asked = null;
+  for (let n = 0; n < 20 && !asked; n++) {
+    asked = (await controls()).replace_discard || null;
+    if (!asked) await page.waitForTimeout(500);
+  }
+  if (asked) {
+    await page.mouse.click(asked.x, asked.y);
+    log("balance: the scratch model let go by Don't save");
+  }
   const opened = await until((s) => /^opened \d+ parts/.test(s.said || ""), 240);
   log(`balance: "${opened.said}"`);
   await page.waitForTimeout(4000);
