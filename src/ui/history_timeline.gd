@@ -300,6 +300,10 @@ func _closed() -> void:
 	set_process(false)
 	var moved: int = depth - _opened_at
 	var verbs: EditVerbs = app.get("_verbs") if is_instance_valid(app) else null
+	# The status line says how far it went, and Redo's key; a phone's has no
+	# status line, and its words would float over the model as a toast.
+	if surface is BwDialog:
+		return
 	if verbs != null and moved < 0:
 		verbs.say.call(Keymap.filled(Language.count(-moved, "went back %d step — {redo|goes forward again}",
 			"went back %d steps — {redo|goes forward again}")) % -moved)
