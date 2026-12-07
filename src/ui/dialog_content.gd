@@ -138,8 +138,11 @@ func _dialog_ready(asked: BwDialog) -> void:
 	primary.disabled = primary_disabled
 	# A width it was given for a desktop is never wider than the window it
 	# is in: a phone's sheet is the window's width. Its own too: Comments'
-	# 460 stood its sheet 34 units past each side of a 390 window.
-	var most: float = asked.get_viewport().get_visible_rect().size.x - 64.0
+	# 460 stood its sheet 34 units past each side of a 390 window. In the
+	# dialog's own units (room_size), which a phone draws larger: in the
+	# window's, 735 on a 390 phone, Versions' 420 and Build together's 440
+	# passed and ran their sheets off the screen (uxaudit2, as H2 in BwPanel).
+	var most: float = asked.room_size().x - 64.0
 	if custom_minimum_size.x > most:
 		custom_minimum_size.x = maxf(most, 120.0)
 	_narrow(self, most)
