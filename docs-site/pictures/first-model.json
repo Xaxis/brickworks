@@ -4,10 +4,7 @@
    "id": "first-model-welcome",
    "source": "app",
    "setup": [
-    {"set": "_start_bare", "value": true},
-    {"run": "new", "after": 30},
-    {"call": "_welcome"},
-    {"frames": 40}
+    {"frames": 60}
    ],
    "settle": 30,
    "crop": "window",
@@ -21,7 +18,8 @@
    "id": "first-model-window",
    "source": "app",
    "setup": [
-    {"run": "new", "after": 30},
+    {"call": "_welcome_shown.put_away"},
+    {"frames": 30},
     {"run": "tour"},
     {"frames": 60}
    ],

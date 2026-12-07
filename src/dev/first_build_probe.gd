@@ -126,10 +126,20 @@ func _run() -> void:
 		# the house, and the tab names the house too.
 		welcome.call("put_away")
 		await _a_while(20)
+		print("     the tab's colour, welcome put away: %s" % _name_colour(shell))
 		_main.call("_open", "res://models/car.ldr")
 		_main.set("_sample_untouched", true)
 		await _a_while(60)
+		print("     the tab's colour, the car open: %s" % _name_colour(shell))
 		_check(bool(_main.call("car_untouched")), "(g) the example car open, untouched")
+		_main.call("clear_model")
+		print("     the tab's colour, just after clear_model: %s" % _name_colour(shell))
+		await _a_while(10)
+		print("     the tab's colour, cleared: %s" % _name_colour(shell))
+		_main.call("_open", "res://models/car.ldr")
+		_main.set("_sample_untouched", true)
+		await _a_while(60)
+		print("     the tab's colour, the car again: %s" % _name_colour(shell))
 		shell.run("tour")
 		for _n: int in 240:
 			await process_frame
@@ -138,6 +148,14 @@ func _run() -> void:
 		await _a_while(30)
 		_check(guide.is_running(), "...Help, Take the tour over it begins the house (%s)" % guide.step_name())
 		await _the_name_shown(shell)
+		var field: LineEdit = shell.bar.get("_name")
+		field.remove_theme_color_override("font_color")
+		print("     the field's own colour, its override taken off: %s; the header theme's LineEdit: %s"
+			% [field.get_theme_color("font_color"),
+			field.theme.get_color("font_color", "LineEdit") if field.theme != null else "none"])
+		shell.bar.tabs.call("dress_name")
+		await _a_while(5)
+		print("     the tab's colour, dressed again: %s" % _name_colour(shell))
 		await _picture("%s_02_tour_over_car.png" % _tag)
 		_finish()
 		return
@@ -218,6 +236,14 @@ func _the_name_shown(shell: Shell) -> void:
 			shown.get_global_rect(), field.get_theme_color("font_color")])
 
 
+func _name_colour(shell: Shell) -> String:
+	var field: LineEdit = shell.bar.get("_name")
+	var shown: Label = field.get_node_or_null(^"shown_name") as Label if field != null else null
+	if shown == null:
+		return "no label"
+	return "\"%s\" %s (visible %s)" % [shown.text, shown.get_theme_color("font_color"), shown.visible]
+
+
 ## (f) Skip in one press, kept as skipped; Help, Take the tour again.
 func _skip_and_back(guide: FirstBuild, shell: Shell) -> void:
 	await _press_now(guide.controls_by_name()["first_build_skip"])
@@ -245,8 +271,18 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 			break
 		var model: Rect2 = _main.call("_model_rect")
 		var ring: Control = guide.get("_ring")
-		if ring.visible and model.grow(-4.0).intersects(Rect2(ring.get_global_rect().position + ring.get("rect").position,
-				ring.get("rect").size)):
+		# A phone's sheets rise over the model by design (phone.png): a
+		# control ringed inside an open one is in its place, not over it.
+		var in_sheet: bool = false
+		var lit_now: Control = guide.get("lit")
+		var phone: Node = _main.get("_phone")
+		if phone != null and lit_now != null:
+			var phone_named: Dictionary = phone.call("controls_by_name")
+			for key: String in phone_named:
+				if key.begins_with("phone_panel_") and (phone_named[key] as Node).is_ancestor_of(lit_now):
+					in_sheet = true
+		if ring.visible and not in_sheet and model.grow(-4.0).intersects(Rect2(
+				ring.get_global_rect().position + ring.get("rect").position, ring.get("rect").size)):
 			over.append("%s ring %s" % [lesson, ring.get("rect")])
 		var line: Control = shell.status.guide
 		if line.is_visible_in_tree() and model.grow(-1.0).intersects(line.get_global_rect()):

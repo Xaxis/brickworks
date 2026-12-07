@@ -874,8 +874,13 @@ func _target(said: String, part: String, colour: int) -> Control:
 			return named.get("tool_undo", named.get("simple_undo"))
 		"save":
 			if phone != null and simple == null:
+				# More, then its File (its menus open folded), then Save.
+				if not named.has("phone_sheet_more"):
+					return named.get("phone_more")
 				var row: Control = named.get("phone_row_save")
-				return row if row != null else named.get("phone_more")
+				if row != null and row.is_visible_in_tree():
+					return row
+				return named.get("phone_section_file", named.get("phone_more"))
 			return named.get("save", named.get("simple_save"))
 		"end":
 			return named.get("tool_share", named.get("phone_share", named.get("simple_share")))
