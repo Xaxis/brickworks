@@ -176,7 +176,9 @@ func _measure(title: String, popup: PopupMenu) -> void:
 	var plain: Image = root.get_texture().get_image()
 	var scale: float = root.get_final_transform().get_scale().y
 	var tops: Array[int] = []
-	var first: int = 0
+	# Two rows inside the menu, not its first, whose lit box stops at the
+	# panel's room above it and reads a row short.
+	var first: int = 1
 	while first + 1 < popup.item_count and (popup.is_item_separator(first) or popup.is_item_separator(first + 1)):
 		first += 1
 	for index: int in [first, first + 1]:
