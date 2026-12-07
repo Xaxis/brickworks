@@ -1178,8 +1178,10 @@ func _define() -> void:
 		func() -> void: Later.script(&"SplitMerge").merge(verbs), selected,
 		"The selected plates, bricks and tiles of a colour into the fewest real parts made in it: three plates high a brick")
 	# J, which had no command: on the menu on a part, and found by name.
+	# Asked at every selection by its bar: whether there is a joint, its angle
+	# worked out only when it swings (Builder.hinge_offered).
 	_add("swing", "Swing on its hinge", KEY_J, func() -> void: verbs.swing(EditVerbs.SWING),
-		func() -> bool: return builder.hinge_angle() != null,
+		func() -> bool: return builder.hinge_offered(),
 		"Swing the selection %d° about the hinge, clip or turntable it hangs from; {swing_back|swings it back}"
 		% roundi(EditVerbs.SWING))
 	# src/ai/selection_scope.gd: Claude changes these parts and the room round
