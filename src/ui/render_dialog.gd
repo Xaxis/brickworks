@@ -757,6 +757,9 @@ func _lay_out_for_room() -> void:
 	var narrow: bool = BwTheme.narrow(get_viewport().get_visible_rect().size.x
 		/ BwTheme.surface_scale_now())
 	_body.vertical = narrow
+	# The picture as wide as the sheet, a third of it tall: its 600 x 400
+	# held the sheet 600 wide.
+	_preview.custom_minimum_size = Vector2(0, 200) if narrow else Vector2(PREVIEW)
 	_choices.custom_minimum_size.x = 0.0 if narrow else 360.0
 	_choices.size_flags_vertical = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_FILL
 	for label: Label in _notes:
