@@ -21,7 +21,8 @@
 // window shows (window.brickworksWords: each control on screen, every row of
 // every menu and of the menu on a part) searched for Claude, assistant, AI,
 // Sketch first and Anthropic: on the first screen, with the menu on
-// a part open, and with Brick Art open. Ctrl+K on a selection opens nothing.
+// a part open, and with Brick Art open. Ctrl+Shift+K (Ask Claude's key) on a
+// selection opens nothing.
 // Then Settings, Assistant, chosen on by the person: its rail, Ask Claude in the
 // menus and on a part, and Design with Claude, all back. Then Settings (the
 // comma key), "Build by hand only", Settings saying Claude connections are
@@ -230,9 +231,9 @@ await shot("right_click_off");
 await key("Escape");
 const part = await aPart();
 if (part) await click(part);
-await key("Control+k", 2000);
+await key("Control+Shift+K", 2000);
 s = await state();
-ok(s.assistant === false && s.columns.assistant === false, "Ctrl+K on a selection opens nothing");
+ok(s.assistant === false && s.columns.assistant === false, "Ctrl+Shift+K on a selection opens nothing");
 await key("Escape");
 ok(await brickArt(), "Make, Mosaic from a picture… opens Brick Art on the picture");
 const art = await controls();

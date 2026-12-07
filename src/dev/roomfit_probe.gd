@@ -1,5 +1,5 @@
-## The parts bin and Properties get room, at a laptop's sizes and wider
-## (docs/APP_UX.md A10, its Bar):
+## The parts and what is selected get room, at a laptop's sizes and wider
+## (docs/APP_UX.md A10, its Bar; the studio's frame, docs/STUDIO_LAYOUT.md):
 ##
 ##   godot --path . --resolution 1920x1080 --script src/dev/roomfit_probe.gd
 ##
@@ -9,24 +9,36 @@
 ## model's 60% they took turns: the assistant, turned on, folded the bin to
 ## its rail at every size up to 1920 x 1080 (roomfit, 2026-11-05).
 ##
+## Since the studio started over (studio2, 12-07) the columns are the frame's
+## fixed zones: the left panel (its Parts page the parts browser, PartsDock,
+## three large tiles across) and the inspector (InspectorPanel, the selection
+## card's Position, Rotation and Colour), with no rails: View shows and hides
+## each. From 1350 points across both stand beside the model; narrower they
+## take turns, the left panel first, the inspector or the assistant opened in
+## its place from View, and the left panel back as that closes. The assistant
+## shares the inspector's column. (redprobes, 12-07: the bin's 24 and 40
+## small tiles, the compact properties under the bin and the rails were the
+## frame before; the checks follow what the frame does.)
+##
 ## The window is made each size in turn, 1280 x 720, 1400 x 900, 1600 x 900
 ## and 1920 x 1080, as a person's window is dragged, inside Xvfb's screen of
 ## the header's size. Through the root window: DisplayServer.window_set_size
 ## alone, on Xvfb with no window manager, says the window is the new size
 ## and never tells the viewport, which stayed 1920 x 1080. At each:
-## - nothing selected, the assistant off, as a first visit opens: the bin's
-##   parts wholly in sight inside its column, at least 24 at 1280 x 720 and
-##   40 at 1400 x 900 and wider;
-## - a part clicked in the model: its place, turn and colour in sight with
-##   the bin, no rail clicked, down the right or under the bin
-##   (Inspector.compact), 12 parts or more still in sight, and nothing of the
-##   bin's column wider than the column (a bin 7 across in a column made 6
-##   was cut off at its edge);
-## - the assistant turned on: at 1400 px and wider it opens beside the bin,
-##   the bin open with 12 parts or more and the part's boxes; below, where
-##   one column shows, it may fold the bin to its rail, and the Parts rail
-##   brings it back; the Properties rail swaps the properties back in, every
-##   field in sight;
+## - nothing selected, the assistant off, as a first visit opens: the left
+##   panel on Parts, its tiles wholly in sight inside it, at least two rows of
+##   three in a 720 window and three rows (desk.png's) in one 900 or taller;
+## - a part clicked in the model: from 1400 px its place, turn and colour in
+##   sight in the inspector down the right with no other press, and the parts
+##   as they were (a click never slides the model); at 1280 the left panel
+##   stays, and View, Properties opens the inspector in its place with them,
+##   and closed, the left panel comes back; nothing of the left panel wider
+##   than it (a grid cut off at its edge);
+## - the assistant turned on: at 1400 px and wider it opens down the right
+##   in the inspector's column, beside the parts, the part still selected;
+##   below, it takes the left panel's place. View, Properties swaps the
+##   inspector back, every field in sight, and at 1280 View, Parts bin brings
+##   the left panel back;
 ## - nothing but the view cube over the model, and the model keeps half the
 ##   width or more beside both columns, 60% where they take turns.
 ## Pictures go to shots/roomfit/<width>x<height>/.
@@ -35,17 +47,22 @@ extends SceneTree
 const SHOTS := "res://shots/roomfit/"
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1400, 900), Vector2i(1600, 900),
 	Vector2i(1920, 1080)]
-## The Bar's: the window that gets both columns, and the parts in sight.
+## The Bar's: the window that gets both columns.
 const BOTH_FROM := 1400
-const LEAST_TILES_LAPTOP := 24
-const LEAST_TILES := 40
-## Parts in sight while a part's boxes are, or the assistant is, beside the
-## bin (laptop_probe's least).
-const LEAST_BESIDE := 12
+## Parts wholly in sight in the left panel: its grid three across (the
+## layout's), two rows of it in a 720 window (laptop_probe's six) and three in
+## a 900 one (desk.png's), the room under the search, the kinds and the
+## colours at its foot.
+const LEAST_TILES_LAPTOP := 6
+const LEAST_TILES := 9
+## The selected part's boxes, by the names a check presses them by.
+const BOXES: Array[String] = ["prop_x", "prop_y", "prop_z", "prop_turn", "prop_tilt", "prop_roll",
+	"prop_colour"]
 
 var _failures: int = 0
 var _main: Node
-var _bin: PartsBin
+var _frame: Node
+var _dock: PartsDock
 var _builder: Builder
 var _shell: Shell
 var _out: String = ""
@@ -72,32 +89,39 @@ func _run() -> void:
 	var playback: BuildPlayback = _main.get("_playback")
 	if playback != null:
 		playback.stop()
-	_bin = _main.get("_bin")
 	_builder = _main.get("_builder")
 	_shell = _main.get("_shell")
+	_frame = _main.get("_frame")
+	_dock = _main.call("parts_finder") as PartsDock
 	var library: PartLibrary = _main.get("_library")
 	for _n: int in 600:
 		if library.search_ready() and (_main.get("_world") as BrickWorld).brick_count() > 0:
 			break
 		await process_frame
 	await _frames(30)
+	_check("the studio's frame is up, the parts browser its left panel's Parts page",
+		_frame != null and _dock != null and (_frame.get("left") as Control).is_ancestor_of(_dock))
+	if _frame == null or _dock == null:
+		print("roomfit: %d FAILED" % _failures)
+		quit(1)
+		return
 	var table: Array[String] = []
 	for size: Vector2i in SIZES:
 		table.append(await _at(size))
 	print("")
-	print("  size        parts  parts with a part  boxes hidden  assistant: bin, parts  model")
+	print("  size        parts  parts with a part  boxes hidden  assistant: parts, in sight  model")
 	for line: String in table:
 		print("  " + line)
 	print("")
 	if _failures == 0:
-		print("roomfit: at each size the bin's parts, every property and the assistant in sight")
+		print("roomfit: at each size the parts, every property and the assistant in sight")
 	else:
 		print("roomfit: %d FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
 
 ## One window size, from a first visit's start to the assistant beside the
-## bin; a line for the table at the end.
+## parts; a line for the table at the end.
 func _at(size: Vector2i) -> String:
 	root.size = size
 	await _frames(40)
@@ -115,31 +139,37 @@ func _at(size: Vector2i) -> String:
 	var bin_dock: SideDock = _main.get("_bin_dock")
 	var chat_dock: SideDock = _main.get("_chat_dock")
 	var props_dock: SideDock = _main.get("_props_dock")
+	var left: Control = _frame.get("left")
 	var both: bool = size.x >= BOTH_FROM
-	var least: int = LEAST_TILES if size.x >= BOTH_FROM else LEAST_TILES_LAPTOP
+	var least: int = LEAST_TILES if size.y >= 900 else LEAST_TILES_LAPTOP
 
-	# A first visit's: nothing selected, the assistant off, the bin open.
+	# A first visit's: nothing selected, the assistant off, the left panel on
+	# its Parts page, and from 1400 px the inspector in its zone beside it
+	# (the size before may have left either folded: View brings each back).
 	_builder.clear_selection()
-	if (_main.get("_chat_dock") as SideDock).visible:
+	if chat_dock.visible:
 		_main.call("set_assistant", false)
+	await _settle()
 	if not bin_dock.is_open():
-		await _click(bin_dock.rail().get_global_rect().get_center())
-	# The right-hand column folded to its rail, as a first visit has it: the
-	# size before left it open on the properties.
-	if props_dock != null and props_dock.is_open():
-		await _click(props_dock.rail().get_global_rect().get_center())
+		_shell.run("panel_parts")
+	if both and props_dock != null and not props_dock.is_open():
+		_shell.run("panel_properties")
+	if left.call("chosen") != "Parts":
+		left.call("choose", "Parts")
 	await _settle()
 	_say_geometry()
 	var first: int = _tiles_in_sight()
-	_check("nothing selected, the bin open with %d parts wholly in sight (%d across), %d or more"
-		% [first, _bin._grid.columns, least], bin_dock.is_open() and first >= least)
+	_check("nothing selected, the left panel open on Parts with %d parts wholly in sight (%d across), %d or more"
+		% [first, _grid().columns, least], bin_dock.is_open() and left.call("chosen") == "Parts"
+		and first >= least)
 	var share: float = _model_share()
-	_nothing_over_the_model("the bin")
+	_nothing_over_the_model("the parts")
 	await _shot("1_first")
 
-	# A part picked out of the model: every one of its boxes in sight with
-	# the bin, no rail clicked, in the properties down the right or, where
-	# they are folded, under the bin (Inspector.compact).
+	# A part picked out of the model: from 1400 px every one of its boxes in
+	# sight in the inspector, which stands there with a selection or none; at
+	# 1280 the left panel stays, and the inspector opens in its place from
+	# View.
 	var picked: bool = await _click_a_part()
 	_check("a part clicked in the model is selected", picked)
 	await _settle()
@@ -147,16 +177,36 @@ func _at(size: Vector2i) -> String:
 	var hidden: Array = _boxes_out_of_sight()
 	var hidden_first: int = hidden.size()
 	var with_part: int = _tiles_in_sight()
-	_check("with it selected its place, turn and colour are in sight, no rail clicked (%s)"
-		% (_where_boxes() if hidden.is_empty() else "out of sight: %s" % ", ".join(hidden)),
-		hidden.is_empty())
-	_check("...and the bin stays open, %d parts in sight, %d or more" % [with_part, LEAST_BESIDE],
-		bin_dock.is_open() and with_part >= LEAST_BESIDE)
-	_check("...nothing in the bin's column cut off at its edge (%s)" % _cut_off(),
-		_cut_off().is_empty())
+	if both:
+		_check("with it selected its place, turn and colour are in sight in the inspector down the right, no other press (%s)"
+			% ("all of them" if hidden.is_empty() else "out of sight: %s" % ", ".join(hidden)),
+			hidden.is_empty())
+		_check("...and the parts stay open as they were, %d in sight, %d or more" % [with_part, least],
+			bin_dock.is_open() and with_part >= least)
+	else:
+		_check("with it selected the left panel stays open, %d parts in sight, %d or more, the inspector taking turns with it"
+			% [with_part, least], bin_dock.is_open() and with_part >= least
+			and not (props_dock != null and props_dock.is_open()))
+	_check("...nothing in the left panel cut off at its edge (%s)" % _cut_off(), _cut_off().is_empty())
 	share = minf(share, _model_share())
-	_nothing_over_the_model("the bin and the properties")
+	_nothing_over_the_model("the parts and the inspector" if both else "the parts")
 	await _shot("2_part_selected")
+	if not both:
+		_shell.run("panel_properties")
+		await _settle()
+		_say_geometry()
+		hidden = _boxes_out_of_sight()
+		_check("...View, Properties opens the inspector in the left panel's place, the part's place, turn and colour in sight (%s)"
+			% ("all of them" if hidden.is_empty() else "out of sight: %s" % ", ".join(hidden)),
+			hidden.is_empty() and props_dock.is_open() and not bin_dock.is_open())
+		share = minf(share, _model_share())
+		_nothing_over_the_model("the inspector")
+		await _shot("2b_properties")
+		_shell.run("panel_properties")
+		await _settle()
+		var back: int = _tiles_in_sight()
+		_check("...and closed again, the left panel comes back, %d parts in sight" % back,
+			bin_dock.is_open() and not props_dock.is_open() and back >= least)
 
 	# The assistant turned on, as Settings or the first visit's offer does,
 	# the part still selected.
@@ -169,39 +219,40 @@ func _at(size: Vector2i) -> String:
 	_check("the assistant turned on opens down the right",
 		chat_dock.is_open() and chat != null and chat.is_visible_in_tree())
 	if both:
-		hidden = _boxes_out_of_sight()
-		_check("...beside the bin, which stays open with %d parts in sight, %d or more"
-			% [beside, LEAST_BESIDE], bin_dock.is_open() and beside >= LEAST_BESIDE)
-		_check("...and the part's place, turn and colour in sight with them (%s)"
-			% (_where_boxes() if hidden.is_empty() else "out of sight: %s" % ", ".join(hidden)),
-			hidden.is_empty())
-		_check("...nothing in the bin's column cut off at its edge (%s)" % _cut_off(),
-			_cut_off().is_empty())
+		_check("...beside the parts, which stay open with %d in sight, %d or more" % [beside, least],
+			bin_dock.is_open() and beside >= least)
+		_check("...in the inspector's column, the part still selected (its boxes are View, Properties away)",
+			not props_dock.is_open() and not _builder.selection.is_empty())
+		_check("...nothing in the left panel cut off at its edge (%s)" % _cut_off(), _cut_off().is_empty())
 	else:
-		_check("...and where one column shows, the bin folds to its rail (%d parts)" % beside,
-			bin_dock.is_open() or bin_dock.rail().is_visible_in_tree())
+		_check("...and where one column shows, it takes the left panel's place (%d parts in sight)" % beside,
+			not bin_dock.is_open() and bool(_main.get("_frame_folded_left")))
 	share = minf(share, _model_share())
-	_nothing_over_the_model("the bin and the assistant")
+	_nothing_over_the_model("the parts and the assistant" if both else "the assistant")
 	await _shot("3_assistant")
-	# Its tab's neighbour: the properties again, in the same column.
+	# The inspector again, in the same column, from View.
 	if props_dock != null:
-		await _click(props_dock.rail().get_global_rect().get_center())
+		_shell.run("panel_properties")
 		await _settle()
-		_check("the Properties rail swaps them back in the right column, the bin as it was",
-			props_dock.is_open() and not chat_dock.is_open()
-			and _fields_out_of_sight().is_empty() and bin_dock.is_open() == both)
+		var out: Array = _fields_out_of_sight()
+		_check("View, Properties swaps the inspector back in the right column, every field in sight (%s), the parts as they were"
+			% ("all" if out.is_empty() else "out of sight: %s" % ", ".join(out)),
+			props_dock.is_open() and not chat_dock.is_open() and out.is_empty()
+			and bin_dock.is_open() == both)
+		share = minf(share, _model_share())
 	if not bin_dock.is_open():
-		await _click(bin_dock.rail().get_global_rect().get_center())
+		_shell.run("panel_parts")
 		await _settle()
-		_check("the Parts rail brings the bin back", bin_dock.is_open())
+		_check("View, Parts bin brings the left panel back, %d parts in sight" % _tiles_in_sight(),
+			bin_dock.is_open() and _tiles_in_sight() >= least)
 	_check("the model keeps %d%% of the width or more throughout (%d%%)"
 		% [roundi(_least_share(both) * 100.0), roundi(share * 100.0)], share >= _least_share(both))
 	_main.call("set_assistant", false)
 	_builder.clear_selection()
 	await _settle()
-	return "%-11s %5d  %17d  %12s  %15s, %5d  %4d%%" % ["%dx%d" % [size.x, size.y], first,
+	return "%-11s %5d  %17d  %12s  %15s, %8d  %4d%%" % ["%dx%d" % [size.x, size.y], first,
 		with_part, "none" if hidden_first == 0 else str(hidden_first),
-		"open" if kept else "folds", beside, roundi(share * 100.0)]
+		"beside" if kept else "in its place", beside, roundi(share * 100.0)]
 
 
 func _settle() -> void:
@@ -210,21 +261,22 @@ func _settle() -> void:
 	await _frames(10)
 
 
-## Each part's tile wholly inside the bin's scroller: what a person sees
-## without scrolling.
+func _grid() -> PartsDock.Grid:
+	return _dock.get("_grid")
+
+
+## Each part's tile wholly inside the browser's grid and the left panel:
+## what a person sees without scrolling.
 func _tiles_in_sight() -> int:
-	var scroll: ScrollContainer = _bin._scroll
-	if not scroll.is_visible_in_tree() or not (_main.get("_bin_dock") as SideDock).is_open():
+	var grid: PartsDock.Grid = _grid()
+	var left: Control = _frame.get("left")
+	if not grid.is_visible_in_tree() or not (_main.get("_bin_dock") as SideDock).is_open():
 		return 0
-	# Inside the scroller, and inside the dock's room: a bin wider than its
-	# column is cut off at the column's edge, its last tiles half drawn.
-	var holder: Control = (_main.get("_bin_dock") as SideDock)._holder
-	var window: Rect2 = scroll.get_global_rect().intersection(holder.get_global_rect()) \
-		.intersection(Rect2(Vector2.ZERO, root.get_visible_rect().size))
+	var window: Rect2 = grid.get_global_rect().intersection(left.get_global_rect()) \
+		.intersection(Rect2(Vector2.ZERO, root.get_visible_rect().size)).grow(0.5)
 	var count: int = 0
-	for cell: Node in _bin._grid.get_children():
-		var tile := cell as Control
-		if tile != null and tile.visible and window.encloses(tile.get_global_rect()):
+	for tile: Control in grid.visible_cells():
+		if tile.is_visible_in_tree() and window.encloses(tile.get_global_rect()):
 			count += 1
 	return count
 
@@ -235,24 +287,18 @@ func _least_share(both: bool) -> float:
 	return 0.5 if both else 0.6
 
 
-## The selected part's boxes a person cannot see: in the properties down the
-## right when they are open, every field and none behind a scroller; else in
-## the compact one under the bin, its place, turn and colour wholly inside
-## the bin's column.
+## The selected part's boxes a person cannot see: its place, turn and colour
+## in the inspector's selection card, each wholly inside the inspector's
+## scroller and the window.
 func _boxes_out_of_sight() -> Array:
 	var props_dock: SideDock = _main.get("_props_dock")
-	if props_dock != null and props_dock.is_open():
-		return _fields_out_of_sight()
-	var near: Inspector = _main.get("_bin_props")
-	if near == null or not near.is_visible_in_tree():
-		return ["the properties, open neither down the right nor under the bin"]
-	var holder: Control = (_main.get("_bin_dock") as SideDock)._holder
-	var window: Rect2 = holder.get_global_rect().intersection(Rect2(Vector2.ZERO,
-		root.get_visible_rect().size)).grow(0.5)
-	var named: Dictionary = near.controls_by_name()
+	var panel: Control = _frame.get("inspector")
+	if props_dock == null or not props_dock.is_open() or panel == null or not panel.is_visible_in_tree():
+		return ["the inspector, folded"]
+	var window: Rect2 = _inspector_window(panel)
+	var named: Dictionary = (_main.get("_selection_card") as Control).call("controls_by_name")
 	var out: Array = []
-	for name: String in ["prop_x", "prop_y", "prop_z", "prop_turn", "prop_tilt", "prop_roll",
-			"prop_colour"]:
+	for name: String in BOXES:
 		var control := named.get(name) as Control
 		if control == null or not control.is_visible_in_tree() \
 				or not window.encloses(control.get_global_rect()):
@@ -260,52 +306,62 @@ func _boxes_out_of_sight() -> Array:
 	return out
 
 
-func _where_boxes() -> String:
-	var props_dock: SideDock = _main.get("_props_dock")
-	return "down the right" if props_dock != null and props_dock.is_open() else "under the bin"
+## What of the inspector a person sees: its scroller's room in the window.
+func _inspector_window(panel: Control) -> Rect2:
+	var scroll := panel.find_child("Scroll", true, false) as ScrollContainer
+	var room: Rect2 = scroll.get_global_rect() if scroll != null else panel.get_global_rect()
+	return room.intersection(panel.get_global_rect()).intersection(Rect2(Vector2.ZERO,
+		root.get_visible_rect().size)).grow(0.5)
 
 
-## What of the bin's column is wider than the column: its sections, which
-## the column cuts off at its edge.
+## What of the left panel is wider than the panel: its pages' least widths,
+## or a tile of the grid past its edge, which the panel cuts off.
 func _cut_off() -> String:
-	var holder: Control = (_main.get("_bin_dock") as SideDock)._holder
+	var left: Control = _frame.get("left")
 	var out: Array = []
-	for section: Control in (_main.get("_stack") as PanelStack).sections():
-		if section.visible and section.get_combined_minimum_size().x > holder.size.x + 0.5:
-			out.append("%s %d of %d" % [section.name if section.name != "" else section.get_class(),
-				section.get_combined_minimum_size().x, holder.size.x])
+	if left.get_combined_minimum_size().x > left.size.x + 0.5:
+		out.append("the panel %d of %d" % [left.get_combined_minimum_size().x, left.size.x])
+	var edge: float = left.get_global_rect().end.x + 0.5
+	for tile: Control in _grid().visible_cells():
+		if tile.is_visible_in_tree() and tile.get_global_rect().end.x > edge:
+			out.append("a tile to x %d past %d" % [tile.get_global_rect().end.x, edge])
+			break
 	return ", ".join(out)
 
 
-## The properties' fields a person cannot see without scrolling: each one
-## shown and not wholly inside the panel's scroller, or the scroller holding
-## more than it shows.
+## The inspector's fields a person cannot see without scrolling: each box
+## and button of the selection card and its actions shown and not wholly
+## inside the inspector's scroller. A long panel may scroll in a short
+## window (the layout); what it holds past its foot is said, not failed.
 func _fields_out_of_sight() -> Array:
 	var out: Array = []
-	var inspector: Inspector = _shell.inspector
-	var scroll: ScrollContainer = inspector._scroll
-	if not scroll.is_visible_in_tree():
-		return ["the whole panel"]
-	var window: Rect2 = scroll.get_global_rect().intersection(Rect2(Vector2.ZERO,
-		root.get_visible_rect().size))
-	for node: Node in inspector._body.find_children("*", "Control", true, false):
+	var panel: Control = _frame.get("inspector")
+	if panel == null or not panel.is_visible_in_tree():
+		return ["the whole inspector"]
+	var window: Rect2 = _inspector_window(panel)
+	var body: Node = panel.find_child("Body", true, false)
+	for node: Node in body.find_children("*", "Control", true, false):
 		var field := node as Control
 		if not (field is SpinBox or field is Button) or not field.is_visible_in_tree():
 			continue
-		if not window.grow(0.5).encloses(field.get_global_rect()):
+		# A box's own arrows and a button inside another field are that
+		# field's, measured with it.
+		if field.get_parent() is SpinBox:
+			continue
+		if not window.encloses(field.get_global_rect()):
 			out.append(_name_of(field))
-	var bar: VScrollBar = scroll.get_v_scroll_bar()
-	if bar.max_value - bar.page > 1.0:
-		out.append("%d units behind the scroller" % (bar.max_value - bar.page))
+	var scroll := panel.find_child("Scroll", true, false) as ScrollContainer
+	var bar: VScrollBar = scroll.get_v_scroll_bar() if scroll != null else null
+	if bar != null and bar.max_value - bar.page > 1.0:
+		print("    the inspector holds %d units past its foot (the model's facts), scrolled to"
+			% (bar.max_value - bar.page))
 	return out
 
 
 func _name_of(field: Control) -> String:
-	if field is Button:
+	if field is Button and not (field as Button).text.is_empty():
 		return "\"%s\"" % (field as Button).text
-	var at: int = field.get_index()
-	var label := field.get_parent().get_child(at - 1) as Label if at > 0 else null
-	return label.text if label != null else field.name
+	return str(field.name)
 
 
 func _model_rect() -> Rect2:
@@ -350,23 +406,16 @@ func _click_a_part() -> bool:
 
 
 func _say_geometry() -> void:
-	var stack: Control = _main.get("_stack")
-	var parts: Array = []
-	for section: Control in (stack as PanelStack).sections():
-		if section.visible:
-			parts.append("%s %d" % [section.name if section.name != "" else section.get_class(),
-				section.size.y])
-	print("    left column %d x %d: %s; bin grid %d x %d, %d across" % [stack.size.x,
-		stack.size.y, ", ".join(parts), _bin._scroll.size.x, _bin._scroll.size.y,
-		_bin._grid.columns])
-	var side: Variant = _main.get("_side")
-	if side is PanelStack and (side as Control).is_visible_in_tree():
-		parts = []
-		for section: Control in (side as PanelStack).sections():
-			if section.visible:
-				parts.append("%s %d" % [section.get_class(), section.size.y])
-		print("    right column %d x %d: %s" % [(side as Control).size.x,
-			(side as Control).size.y, ", ".join(parts)])
+	var left: Control = _frame.get("left")
+	var grid: PartsDock.Grid = _grid()
+	print("    left panel %d x %d (%s, page %s); its grid %d x %d, %d across" % [left.size.x, left.size.y,
+		"open" if (_main.get("_bin_dock") as SideDock).is_open() else "folded", left.call("chosen"),
+		grid.size.x, grid.size.y, grid.columns])
+	var panel: Control = _frame.get("inspector")
+	var chat: Control = _main.get("_chat")
+	print("    inspector %s; assistant %s" % [
+		"%d x %d" % [panel.size.x, panel.size.y] if panel != null and panel.is_visible_in_tree() else "folded",
+		"%d x %d" % [chat.size.x, chat.size.y] if chat != null and chat.is_visible_in_tree() else "folded"])
 	print("    model %d units of %d, columns \"%s\"" % [_model_rect().size.x,
 		root.get_visible_rect().size.x, _main.get("_columns")])
 

@@ -233,7 +233,7 @@ repeated act, or a choice inside a sheet already opened. Never a menu of words, 
   as it was, another AI keeps what it built. However the run ends, everything it built is one step
   of the history (`Builder.fold_since` for each actor's steps since it began; the person's own
   steps meanwhile stay theirs), and the line says how it ended.
-- **Keys.** Full's [[Ctrl+I]] (Brickify) and [[Ctrl+K]] (Ask Claude) are kept in Simple
+- **Keys.** Full's [[Ctrl+I]] (Brickify) and [[Ctrl+Shift+K]] (Ask Claude) are kept in Simple
   (`SIMPLE_KEEPS`) as the two offers: each opens its offer where it is shown, else says why not,
   and never opens Full's own.
 - **Words** in en/de/fr/es (`locale/*.po`).

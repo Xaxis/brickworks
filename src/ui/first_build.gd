@@ -966,9 +966,16 @@ func _turned_wrong() -> bool:
 
 
 ## Parts in sight for the first part: the left panel on its Parts tab where
-## it was on another.
+## it was on another, and out where it was put away for the assistant or the
+## inspector (a laptop's window, where the columns take turns: View, Parts,
+## as a person would). Its first step rang a tile out of sight behind the
+## assistant (columns_probe, redprobes 12-07).
 func _show_parts() -> void:
 	var frame: Node = shell.app.get("_frame")
 	var left: Variant = frame.get("left") if frame != null else null
 	if left is Control and (left as Control).has_method("choose"):
 		(left as Control).call("choose", "Parts")
+	# Full's desk alone: Simple has its own tray, and a phone its Parts sheet.
+	var dock: Variant = shell.app.get("_bin_dock") if frame != null else null
+	if dock is SideDock and not (dock as SideDock).is_open() and _simple() == null and _phone() == null:
+		shell.run("panel_parts")

@@ -33,11 +33,28 @@
 ## dragged to 300 and folded; the bin stays folded, the assistant shows, the
 ## tree comes out of its fold once and keeps its height.
 ##
+## Under the studio's frame (studio2, docs/STUDIO_LAYOUT.md) the columns are
+## fixed zones with no rail: the left panel (Parts, the browser's tiles, with
+## Model and Steps as its tabs) and the inspector (SelectionCard: colour,
+## position, rotation, and the selection's actions), shown and hidden from
+## View. Under 1350 points across they take turns: on a first visit the left
+## panel shows with six of the browser's tiles or more wholly in sight and the
+## inspector is put away; View, Properties opens it in the left panel's place
+## with every box of the selected part in sight (a short window's panel may
+## scroll the model's facts under them), the assistant opens in the same
+## place, and closing what took the left panel's place brings it back by
+## itself. Take the tour's offer is a line of the bell's list (nothing over
+## the model): its Start brings the parts back for the first step, and the
+## tour lays nothing over the model.
+##
 ## PROBE_SIZE=1400x900 and 1920x1080 run it at those sizes. Pictures go to
 ## shots/columns/<width>x<height>/.
 extends SceneTree
 
 const SHOTS := "res://shots/columns/"
+## The parts browser's tiles wholly in sight in the left panel at the least:
+## big pictures, three across (laptop_probe's LEAST_TILES_FRAMED).
+const LEAST_TILES := 6
 
 var _failures: int = 0
 var _main: Node
@@ -115,30 +132,35 @@ func _first_visit() -> void:
 	var props_dock: SideDock = _main.get("_props_dock")
 	var chat_dock: SideDock = _main.get("_chat_dock")
 	var wide: bool = _main.get("_columns") == "wide"
+	var left: Control = (_main.get("_frame") as Node).get("left")
 	var tiles: int = _tiles_in_sight()
-	_check("the parts bin is open, %d parts wholly in sight, %d across"
-		% [tiles, _bin._grid.columns], bin_dock.is_open() and tiles >= 24)
-	_check("the model tree and the properties are folded to their rail down the right",
-		props_dock != null and not props_dock.is_open()
-		and props_dock.rail().is_visible_in_tree()
-		and props_dock.rail().get_global_rect().position.x >= _model_rect().end.x - 1.0)
+	# The left panel: the parts browser's tiles, the model tree its Model tab.
+	_check("the left panel shows its Parts, %d of the browser's tiles wholly in sight (%d or more), the model tree its Model tab"
+		% [tiles, LEAST_TILES], bin_dock.is_open() and left.is_visible_in_tree()
+		and str(left.call("chosen")) == "Parts" and (left.get("tabs") as Dictionary).has("Model")
+		and tiles >= LEAST_TILES)
+	# The inspector: beside the model where both fit, put away where they
+	# take turns, and no rail down either side.
+	_check("the inspector is %s, and no rail stands down either side (%s)" % [
+		"beside the model" if wide else "put away where the columns take turns", _main.get("_columns")],
+		props_dock != null and props_dock.is_open() == wide and not _rail_shown())
 	_model_keeps_its_share("the model")
 	await _shot("1_first_visit")
 
 	# A part clicked in the model, as a person picks one out; where one
-	# column shows at a time, the Properties rail brings them out.
+	# column shows at a time, View, Properties brings the inspector out.
 	var picked: bool = await _click_a_part()
 	_check("a part clicked in the model is selected", picked)
 	await _frames(20)
 	if props_dock != null and not props_dock.is_open():
-		await _click(props_dock.rail().get_global_rect().get_center())
+		_shell.run("panel_properties")
 		await _frames(30)
-		_check("the Properties rail opens them, %s" % ("beside the bin" if wide
-			else "folding the bin"), props_dock.is_open() and bin_dock.is_open() == wide)
+		_check("View, Properties opens the inspector, %s" % ("beside the parts" if wide
+			else "in the left panel's place"), props_dock.is_open() and bin_dock.is_open() == wide)
 	var hidden: Array = _fields_out_of_sight()
-	_check("with it selected every property is in sight, none behind a scroller%s"
+	_check("with it selected every box of the inspector's is in sight, none behind a scroller%s"
 		% ("" if hidden.is_empty() else " (out of sight: %s)" % ", ".join(hidden)),
-		_shell.inspector.is_visible_in_tree() and hidden.is_empty())
+		_inspector_shown() and hidden.is_empty())
 	_model_keeps_its_share("...and the model")
 	_say_geometry()
 	await _shot("2_part_selected")
@@ -150,40 +172,39 @@ func _first_visit() -> void:
 	_check("the assistant turned on opens down the right (%s)" % _main.get("_columns"),
 		chat_dock.is_open() and (_main.get("_chat") as Control).is_visible_in_tree())
 	if wide:
-		_check("and the parts bin stays open beside it, %d parts in sight" % tiles,
-			bin_dock.is_open() and tiles >= 24)
+		_check("and the parts stay beside it, %d of their tiles in sight" % tiles,
+			bin_dock.is_open() and tiles >= LEAST_TILES)
 	else:
-		_check("and the parts bin is folded to its rail", not bin_dock.is_open()
-			and bin_dock.rail().is_visible_in_tree())
+		_check("and the left panel is put away for it, the inspector too (no rail)", not bin_dock.is_open()
+			and not props_dock.is_open() and not _rail_shown())
 	_model_keeps_its_share("the model")
 	await _shot("3_assistant")
 
-	# Its rail's Properties, as a person clicks it.
-	var rail: Control = props_dock.rail() if props_dock != null else null
-	if rail != null:
-		await _click(rail.get_global_rect().get_center())
-		await _frames(30)
-	_check("the Properties rail brings the properties back, the assistant folded",
+	# View, Properties, as a person picks it from the View menu: the
+	# inspector back in the assistant's place.
+	_shell.run("panel_properties")
+	await _frames(30)
+	_check("View, Properties brings the inspector back, the assistant put away, every box in sight",
 		props_dock != null and props_dock.is_open() and not chat_dock.is_open()
-		and _shell.inspector.is_visible_in_tree() and _fields_out_of_sight().is_empty())
+		and _inspector_shown() and _fields_out_of_sight().is_empty())
 	await _shot("4_properties_again")
-	# The Parts rail: the bin back, and where one column shows at a time
-	# the right-hand one folded, and the part still selected has its place,
-	# turn and colour under the bin (laptop_probe), the bin 12 parts or more.
-	if not bin_dock.is_open():
-		await _click(bin_dock.rail().get_global_rect().get_center())
+	# Where they take turns, the inspector closed as it was opened, View,
+	# Properties, and the left panel comes back by itself with its parts, the
+	# part still selected (the layout's turns: the compact properties that
+	# stood under the bin are gone with the bin, the inspector their one place).
+	if not wide:
+		_shell.run("panel_properties")
 		await _frames(30)
 	tiles = _tiles_in_sight()
-	var under: Array = _compact_out_of_sight()
-	_check("the Parts rail brings the bin back, %d parts in sight%s" % [tiles,
-		"" if wide else (", the right-hand column folded, the selected part's place, turn and "
-		+ "colour under it%s" % ("" if under.is_empty() else " (out of sight: %s)"
-		% ", ".join(under)))], bin_dock.is_open() and tiles >= (24 if wide else 12)
-		and (wide or not (props_dock.is_open() or chat_dock.is_open()) and under.is_empty()))
+	_check("%s, %d of the parts' tiles in sight, the part still selected" % [
+		"the parts beside the inspector" if wide else
+		"View, Properties again puts the inspector away and the left panel comes back by itself",
+		tiles], bin_dock.is_open() and tiles >= LEAST_TILES and not _builder.selection.is_empty()
+		and (wide or not (props_dock.is_open() or chat_dock.is_open())))
 	_model_keeps_its_share("...and the model")
 	await _shot("4a_bin_and_properties")
 
-	# View, Assistant: a command, not the rail, shows it again.
+	# View, Assistant: a command shows it again, in the inspector's column.
 	_shell.run("panel_assistant")
 	await _frames(30)
 	_check("View, Assistant shows the assistant in the right column",
@@ -191,20 +212,22 @@ func _first_visit() -> void:
 	# View, Properties: back to them, with them in sight.
 	_shell.run("panel_properties")
 	await _frames(30)
-	_check("View, Properties shows them again, ticked",
-		props_dock != null and props_dock.is_open() and _shell.inspector.is_visible_in_tree()
+	_check("View, Properties shows the inspector again, ticked",
+		props_dock != null and props_dock.is_open() and _inspector_shown()
 		and _shell.ticked("panel_properties") == 1)
 	_shell.run("panel_properties")
 	await _frames(30)
-	_check("and again folds them, unticked",
-		not _shell.inspector.is_open() and not _shell.ticked("panel_properties") == 1)
+	_check("and again puts it away, unticked",
+		not props_dock.is_open() and not _inspector_shown() and not _shell.ticked("panel_properties") == 1)
 	_shell.run("panel_properties")
 	await _frames(30)
 
-	# Build your first model, from Help, Take the tour: Start, and its first
-	# step brings the bin out from behind the assistant's column and frames
-	# its parts, its line along the top of the model, not over it, and the
-	# model keeping its share.
+	# Build your first model, from Help, Take the tour, begun with the
+	# assistant in the left panel's place (firstbuild4's tour, merged with
+	# redprobes' frame columns): its first step rings its part's tile in the
+	# left panel's Parts, which comes back from behind the assistant, its line
+	# is the status line's, nothing over the model, and the model keeps its
+	# share.
 	_shell.run("panel_assistant")
 	await _frames(30)
 	_shell.run("tour")
@@ -224,6 +247,9 @@ func _first_visit() -> void:
 		% [first.step_name(), lit.get_global_rect() if lit != null else Rect2(), below],
 		first.step_name() == "pick" and lit != null and lit.is_visible_in_tree()
 		and not below.grow(-2.0).intersects(lit.get_global_rect()))
+	_check("...the left panel's Parts back in the assistant's place (%s, the assistant %s)"
+		% [left.call("chosen") if bin_dock.is_open() else "put away", "open" if chat_dock.is_open() else "put away"],
+		bin_dock.is_open() and not chat_dock.is_open() and str(left.call("chosen")) == "Parts")
 	var line: Control = _shell.status.guide
 	_check("...its line in the status line, not over the model (%s, model %s)"
 		% [line.get_global_rect(), below],
@@ -263,8 +289,21 @@ func _saved_layout() -> void:
 
 
 ## Each part's tile wholly inside the bin's scroller: what a person sees
-## without scrolling.
+## without scrolling. Under the frame, the parts browser's tiles in the left
+## panel (PartsDock), as laptop_probe counts them.
 func _tiles_in_sight() -> int:
+	if _main.get("_frame") != null:
+		var dock: Control = _main.call("parts_dock")
+		if not dock.is_visible_in_tree():
+			return 0
+		var grid: Control = dock.call("grid")
+		var seen: Rect2 = grid.get_global_rect().intersection(dock.get_global_rect())
+		var shown: int = 0
+		for cell: Variant in grid.call("visible_cells"):
+			var tile := cell as Control
+			if tile != null and tile.visible and cell.info != null and seen.encloses(tile.get_global_rect()):
+				shown += 1
+		return shown
 	var scroll: ScrollContainer = _bin._scroll
 	if not scroll.is_visible_in_tree():
 		return 0
@@ -282,6 +321,8 @@ func _tiles_in_sight() -> int:
 ## more than it shows.
 func _fields_out_of_sight() -> Array:
 	var out: Array = []
+	if _main.get("_frame") != null:
+		return _frame_fields_out_of_sight()
 	var inspector: Inspector = _shell.inspector
 	var scroll: ScrollContainer = inspector._scroll
 	if not scroll.is_visible_in_tree():
@@ -308,21 +349,49 @@ func _name_of(field: Control) -> String:
 	return label.text if label != null else field.name
 
 
-## The boxes of the compact properties under the bin that a person cannot
-## see: its place, its turn and its colour's name.
-func _compact_out_of_sight() -> Array:
-	var near: Inspector = _main.get("_bin_props")
-	if near == null or not near.is_visible_in_tree():
-		return ["all of them"]
-	var window := Rect2(Vector2.ZERO, root.get_visible_rect().size)
-	var named: Dictionary = near.controls_by_name()
+## Under the frame, the inspector's boxes and buttons for the selection a
+## person cannot see without scrolling: the card's colour, position and
+## rotation, its step, and the actions, each wholly inside the panel's
+## scroller and the window. The model's facts under them may scroll on a
+## short window (docs/STUDIO_LAYOUT.md: a long panel scrolls).
+func _frame_fields_out_of_sight() -> Array:
+	var panel: Control = (_main.get("_frame") as Node).get("inspector")
+	if panel == null or not panel.is_visible_in_tree():
+		return ["the whole panel"]
+	var scroll: ScrollContainer = panel.find_child("Scroll", true, false) as ScrollContainer
+	var window: Rect2 = scroll.get_global_rect().intersection(Rect2(Vector2.ZERO,
+		root.get_visible_rect().size))
 	var out: Array = []
-	for name: String in ["prop_x", "prop_y", "prop_z", "prop_turn", "prop_tilt", "prop_roll",
-			"prop_colour"]:
+	var named: Dictionary = (_main.get("_selection_card") as Control).call("controls_by_name")
+	for name: String in ["prop_x", "prop_y", "prop_z", "prop_turn", "prop_tilt", "prop_roll", "prop_colour"]:
 		var control := named.get(name) as Control
-		if control == null or not window.encloses(control.get_global_rect()):
+		if control == null or not control.is_visible_in_tree() or not window.grow(0.5).encloses(control.get_global_rect()):
 			out.append(name.trim_prefix("prop_"))
+	for node: Node in panel.find_children("*", "Control", true, false):
+		var field := node as Control
+		if not (field is SpinBox or field is Button) or not field.is_visible_in_tree():
+			continue
+		if not window.grow(0.5).encloses(field.get_global_rect()):
+			out.append(_name_of(field))
 	return out
+
+
+## Whether the inspector is in sight: the frame's (InspectorPanel), or the
+## properties' before it.
+func _inspector_shown() -> bool:
+	if _main.get("_frame") != null:
+		var panel: Control = (_main.get("_frame") as Node).get("inspector")
+		return panel != null and panel.is_visible_in_tree()
+	return _shell.inspector.is_visible_in_tree()
+
+
+## Whether a side column's rail stands anywhere: the frame has none.
+func _rail_shown() -> bool:
+	for name: String in ["_bin_dock", "_props_dock", "_chat_dock"]:
+		var dock: SideDock = _main.get(name)
+		if dock != null and dock.rail() != null and dock.rail().is_visible_in_tree():
+			return true
+	return false
 
 
 ## The model's column, where a click lands on the model.

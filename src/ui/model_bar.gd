@@ -518,14 +518,16 @@ func _show_history_button() -> void:
 var can_command: Callable
 
 
-## The tab's dot as the model is: changes not saved, or none; and Undo and
-## Redo greyed where there is nothing to take back or put back.
+## The tab's dot as the model is: changes not saved, or none; Undo and Redo
+## greyed where there is nothing to take back or put back, and Share while
+## nothing is built (the menus' Share… is greyed then too: Simple's own Share
+## waited, dimmed, on an empty plate, and the frame's stood lit, simplestart).
 func show_unsaved() -> void:
 	if tabs != null and store != null:
 		tabs.show_unsaved(store.has_unsaved_work())
 	if can_command.is_valid():
 		for pair: Array in [[undo_button, "undo"], [redo_button, "redo"], [history_button, "history"],
-				[save_button, "save"]]:
+				[save_button, "save"], [share_button, "share"]]:
 			var button: Button = pair[0]
 			if button != null:
 				button.disabled = not bool(can_command.call(str(pair[1])))
