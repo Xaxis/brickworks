@@ -223,6 +223,10 @@ func _case_layer() -> void:
 	if full != null:
 		full.pressed.emit()
 	await _frames(6)
+	# Simple's room is the frame's model zone, wider than Full's beside the
+	# inspector (studio2), so the view eases back to Full's over some frames:
+	# held to it once still.
+	await _settle()
 	_ok(_main.call("controls_layer") == &"full" and column.visible and (phone == null or phone.visible)
 		and not simple.visible, "Full pressed: the studio's controls back, Simple's gone")
 	_ok(bool(_main.call("_over_panel_at", studio_point)), "%s is the studio's again" % studio_point)
