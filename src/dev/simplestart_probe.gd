@@ -173,22 +173,42 @@ func _run() -> void:
 				in_way.append("%s over %s" % [mine.name, control.name])
 	var foot: Control = (layer.call("controls_by_name") as Dictionary).get("simple_foot") as Control
 	var top: float = float(layer.call("_header_foot"))
-	for mine: Button in [save, share]:
-		if foot != null and foot.get_global_rect().intersects(mine.get_global_rect()):
-			in_way.append("%s over the tray" % mine.name)
-		if mine.get_global_rect().position.y < top - 0.5:
-			in_way.append("%s over the header" % mine.name)
-	if save.get_global_rect().intersects(share.get_global_rect()):
-		in_way.append("save over share")
-	_check(save.is_visible_in_tree() and share.is_visible_in_tree()
-		and save.size.y >= tall and share.size.y >= tall
-		and screen.encloses(save.get_global_rect()) and screen.encloses(share.get_global_rect())
-		and in_way.is_empty(),
-		"(c) Save (%s, %d tall) and Share (%s, %d tall) shown, at least %d, inside the window, in nobody's way %s"
-		% [_rect(save), roundi(save.size.y), _rect(share), roundi(share.size.y), ceili(tall), in_way])
-	_check(save.disabled and share.disabled,
-		"...and dimmed while nothing is built (save %s, share %s)"
-		% ["dimmed" if save.disabled else "lit", "dimmed" if share.disabled else "lit"])
+	# Under the studio's frame on a desktop's width (docs/STUDIO_LAYOUT.md:
+	# Simple is the same frame, its app bar Full's) Share is the app bar's
+	# one yellow button and Save the tab's unsaved dot (studio3), there once
+	# something is not saved: in the header by design, at a desk's sizes. A
+	# phone's and a tablet's are Simple's own, a fingertip tall, under it.
+	var framed: bool = bool(layer.call("_in_frame")) and not touch
+	if framed:
+		var header: Rect2 = bar.get_global_rect()
+		for mine: Button in [share]:
+			if foot != null and foot.get_global_rect().intersects(mine.get_global_rect()):
+				in_way.append("%s over the tray" % mine.name)
+		_check(share.is_visible_in_tree() and header.grow(0.5).encloses(share.get_global_rect())
+			and screen.encloses(share.get_global_rect()) and in_way.is_empty(),
+			"(c) under the frame, Share the app bar's as in Full (%s in the bar %s), inside the window, in nobody's way %s"
+			% [_rect(share), _rect(bar), in_way])
+		var dot: bool = save.is_visible_in_tree() and save.name != "simple_save"
+		_check(not dot and share.disabled,
+			"...and while nothing is built no Save dot on the tab, nothing to save (%s), and Share greyed (%s)"
+			% ["a dot" if dot else "none", "greyed" if share.disabled else "lit"])
+	else:
+		for mine: Button in [save, share]:
+			if foot != null and foot.get_global_rect().intersects(mine.get_global_rect()):
+				in_way.append("%s over the tray" % mine.name)
+			if mine.get_global_rect().position.y < top - 0.5:
+				in_way.append("%s over the header" % mine.name)
+		if save.get_global_rect().intersects(share.get_global_rect()):
+			in_way.append("save over share")
+		_check(save.is_visible_in_tree() and share.is_visible_in_tree()
+			and save.size.y >= tall and share.size.y >= tall
+			and screen.encloses(save.get_global_rect()) and screen.encloses(share.get_global_rect())
+			and in_way.is_empty(),
+			"(c) Save (%s, %d tall) and Share (%s, %d tall) shown, at least %d, inside the window, in nobody's way %s"
+			% [_rect(save), roundi(save.size.y), _rect(share), roundi(share.size.y), ceili(tall), in_way])
+		_check(save.disabled and share.disabled,
+			"...and dimmed while nothing is built (save %s, share %s)"
+			% ["dimmed" if save.disabled else "lit", "dimmed" if share.disabled else "lit"])
 
 	# (d) Two bricks down, then Save: the name asked, and saved under it.
 	var room: Rect2 = layer.call("model_room", root.get_visible_rect()) as Rect2
@@ -200,6 +220,12 @@ func _run() -> void:
 		await _a_while(10)
 	var built: int = world.brick_count() - store.scenery.size()
 	await _a_while(5)
+	if framed:
+		# The tab's dot, now there is something not saved.
+		save = layer.call("button", "save") as Button
+		_check(save != null and save.is_visible_in_tree() and save.name != "simple_save",
+			"(d) under the frame, the tab's Save dot shown once something is built (%s)"
+			% (_rect(save) if save != null and save.is_visible_in_tree() else "none"))
 	_check(built >= 1 and not save.disabled and not share.disabled,
 		"(d) %d bricks put down: Save and Share lit (save %s, share %s)"
 		% [built, "lit" if not save.disabled else "dimmed", "lit" if not share.disabled else "dimmed"])
