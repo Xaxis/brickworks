@@ -1039,7 +1039,8 @@ Whether what you built is still there tomorrow, and still means the same thing.
   is shown (`DocView.pending`, `ModelDocument.restoring`, `_load_journal` ->
   `ModelStore.restore_journal`: bound as the journal said, known when its
   file still holds those bytes). Journals of tabs neither open nor closed in a
-  week are swept. A phone: ⌄ beside the name (`phone_tabs`) opens
+  week are swept. A phone: ⌄ beside the name (`phone_tabs`, shown while two
+  or more models are open: `PhoneShell.show_tabs`) opens
   `src/ui/studio/tab_sheet.gd` (`tab_sheet_N`, `tab_sheet_close_N`,
   `tab_sheet_new`; a row dragged moves its tab). The page is told
   `brickworksState.tabs` (titles, dirty, shown, cameras, asking, closed; files
