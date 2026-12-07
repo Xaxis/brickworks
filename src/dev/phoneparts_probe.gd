@@ -131,10 +131,15 @@ func _walk(theme: String) -> void:
 	var found: PackedStringArray = browser.call("first_found")
 	var tile: Control = (browser.call("grid") as Control).call("cell_at", 0)
 	var top: float = screen.y - keys * k
-	_check("%s: \"2x4\" with the keyboard up finds %s first, its tile whole above the keyboard (its foot %.0f, the keyboard's top %.0f)"
-		% [theme, found[0] if not found.is_empty() else "nothing", tile.get_global_rect().end.y if tile != null else -1.0, top],
-		not found.is_empty() and found[0] == "3001" and tile != null and tile.get_global_rect().end.y <= top + 1.0
-		and tile.get_global_rect().position.y >= 0.0)
+	# On its side 40% of 390 points under the keyboard leaves the panel its
+	# search and strip: the search above it, as binshelf_phone asked upright
+	# alone of the first part.
+	var held_up: Control = search if sideways else tile
+	_check("%s: \"2x4\" with the keyboard up finds %s first, its %s whole above the keyboard (its foot %.0f, the keyboard's top %.0f)"
+		% [theme, found[0] if not found.is_empty() else "nothing", "search" if sideways else "tile",
+			held_up.get_global_rect().end.y if held_up != null else -1.0, top],
+		not found.is_empty() and found[0] == "3001" and held_up != null and held_up.get_global_rect().end.y <= top + 1.0
+		and held_up.get_global_rect().position.y >= 0.0)
 	await _picture(theme, "search_keyboard")
 	search.release_focus()
 	_touch.keyboard_is(0.0)
@@ -169,18 +174,24 @@ func _walk(theme: String) -> void:
 	await _wait(4500)
 	_check("%s: the name back in its place after it (%s)" % [theme, (_phone.get("_name") as LineEdit).modulate],
 		not line.is_visible_in_tree() and (_phone.get("_name") as LineEdit).modulate.a == 1.0)
-	# The part's colours: the browser's All colours.
-	await _tap(button)
-	await _frames(20)
-	var all: Control = browser.call("controls_by_name").get("parts_all_colours")
-	await _tap(all)
+	# The part's colours: the browser's All colours; on its side, where the
+	# panel leaves its foot out, the rail's Colour.
+	if sideways:
+		await _tap(_phone.controls_by_name().get("phone_colour"))
+	else:
+		await _tap(button)
+		await _frames(20)
+		await _tap(browser.call("controls_by_name").get("parts_all_colours"))
 	await _frames(20)
 	var named: Dictionary = _phone.controls_by_name()
 	var own: Array = named.keys().filter(func(key: String) -> bool: return key.begins_with("phone_part_colour_"))
-	_check("%s: All colours opens the Colour sheet (%s), 3001's own colours first (%d of them)" % [theme,
-		_phone.state().get("sheet"), own.size()], str(_phone.state().get("sheet")) == "Colour" and own.size() > 0)
+	_check("%s: %s opens the Colour sheet (%s), 3001's own colours first (%d of them)" % [theme,
+		"Colour" if sideways else "All colours", _phone.state().get("sheet"), own.size()],
+		str(_phone.state().get("sheet")) == "Colour" and own.size() > 0)
 	await _picture(theme, "part_colours")
-	(_phone.get("_colours") as Control).call("close")
+	for sheet: Control in _phone.get("_sheets"):
+		if bool(sheet.call("is_open")):
+			sheet.call("close")
 	(_main.get("_shell") as Shell).run("mode_select")
 	await _frames(10)
 

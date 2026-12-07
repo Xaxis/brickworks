@@ -1387,6 +1387,7 @@ func _sheet(title: String, scrolls: bool) -> Sheet:
 	sheet.phone = self
 	sheet.title = title
 	sheet.scrolls = scrolls
+	sheet.themed = title == "Parts"
 	# On a phone on its side too: beside the model, not over all of it.
 	if wide or side:
 		sheet.edge = "left" if title == "Parts" else "right"
@@ -2435,6 +2436,11 @@ class Sheet extends PanelContainer:
 	## far enough to drag the sheet (_button_input).
 	var _button_press: InputEventMouseButton
 	var _button_drags: bool = false
+	## Drawn in the theme of the moment, light or dark, by its roles' colours
+	## and the frame's Theme (StudioLook): the Parts sheet, whose parts
+	## browser is light in light, and was set in a dark sheet's head and edges
+	## (phoneparts). The rest are drawn for the dark their rows were made for.
+	var themed: bool = false
 
 	func _ready() -> void:
 		visible = false
@@ -2443,8 +2449,10 @@ class Sheet extends PanelContainer:
 		# Opaque: raised over the keyboard on an SE, its head over the
 		# Simple chips, "Show the assistant" read through behind Done at
 		# 0.985 (devicewalk2). No sheet's body lets what is under it read.
-		face.bg_color = Color(0.12, 0.13, 0.155, 1.0)
-		face.border_color = Color(1, 1, 1, 0.12)
+		face.bg_color = PhoneShell._tone("panel") if themed else Color(0.12, 0.13, 0.155, 1.0)
+		face.border_color = PhoneShell._tone("line") if themed else Color(1, 1, 1, 0.12)
+		if themed:
+			theme = StudioLook.theme()
 		if edge == "foot":
 			face.border_width_top = 1
 			face.corner_radius_top_left = ceili(phone.p(14))
@@ -2482,7 +2490,7 @@ class Sheet extends PanelContainer:
 			head.draw.connect(func() -> void:
 				var wide: float = phone.p(36)
 				head.draw_rect(Rect2(Vector2((head.size.x - wide) * 0.5, phone.p(3)),
-					Vector2(wide, phone.p(5))), Color(1, 1, 1, 0.35)))
+					Vector2(wide, phone.p(5))), PhoneShell._tone("ink", 0.35) if themed else Color(1, 1, 1, 0.35)))
 		_title = Label.new()
 		_title.text = title
 		_title.add_theme_font_size_override("font_size", ceili(phone.p(17)))
