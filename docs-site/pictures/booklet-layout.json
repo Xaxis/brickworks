@@ -37,11 +37,38 @@
    "crop": "_page_editor_made",
    "pad": 0,
    "alt": "Lay out the page, on page 2 of the car's booklet: four steps, each with its picture, parts box and number in a dashed box to drag; rulers along the top and left; and along the top Add words, Add a picture, Draw an arrow, Turn and Opacity, Put back, Apply to later pages and Done.",
-   "caption": "Lay out the page… on the timeline's Booklet row.",
+   "caption": "Lay out… in the Booklet's panel.",
    "features": [
     "ui:the booklet page by hand"
    ],
    "width": 1000
+  },
+  {
+   "id": "booklet-panel",
+   "source": "app",
+   "setup": [
+    {
+     "run": "booklet_tools",
+     "after": 240
+    },
+    {
+     "call": "_steps.show_step",
+     "args": [3]
+    },
+    {
+     "frames": 30
+    }
+   ],
+   "crop": [
+    "_tool_column",
+    "_over_model",
+    "_steps"
+   ],
+   "alt": "The Booklet's panel beside the model: Booklet, Step 3 of 12; the step's name and Name…; View with Turn left, Turn right, Higher, Lower, This view, Usual view, Zoom in and Zoom out; Page with Bigger, Smaller, New page, Alone and the steps on a page; Show with Parts list, Callout, Outline new and Lay out…; then Page setup… and Print instructions…; the timeline under the model.",
+   "caption": "Booklet on the tool bar: how each step prints.",
+   "features": [
+    "ui:the booklet by hand"
+   ]
   }
  ]
 }
