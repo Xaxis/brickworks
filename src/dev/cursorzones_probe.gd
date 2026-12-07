@@ -423,6 +423,13 @@ func _sweep() -> void:
 		await _frames(6)
 		var popup: PopupMenu = file_menu.get_popup()
 		var under: Rect2 = file_menu.get_global_rect()
+		# The owner's own case, pictured at one spot before and after: File's
+		# menu open, the pointer on File's foot where the menu meets it.
+		await _move_to(Vector2(under.get_center().x, under.end.y + 3.0))
+		await _frames(6)
+		var at_file: Dictionary = await _x_says("paint_file_menu_open_at_file", true)
+		_check("Paint, File's menu open, the pointer at File's foot: the X server draws %s" % _x_word(at_file),
+			not _is_any_picture(at_file))
 		var rect := Rect2(Vector2(under.position.x - 8.0, under.end.y + 1.0),
 			Vector2(popup.size) / root.get_final_transform().get_scale() + Vector2(16.0, 8.0))
 		var inside: Array[Vector2] = []
@@ -483,7 +490,10 @@ func _sweep_spots(what: String, spots: Array[Vector2], model: Rect2, popup: Wind
 	var unsaid: int = 0
 	var stood: int = 0
 	for at: Vector2 in spots:
-		if model.has_area() and model.grow(-1.0).has_point(at):
+		# The zone's own edge rows count as the model: the status line's face
+		# starts a unit or two below its box, and the view shows through there
+		# (870 and 871 at 1400 x 900).
+		if model.has_area() and model.grow(2.0).has_point(at):
 			continue
 		await _move_to(at)
 		stood += 1

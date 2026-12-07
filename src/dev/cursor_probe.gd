@@ -742,6 +742,11 @@ func _the_way_back() -> void:
 		# hand of a button that has gone.
 		await _expect_not_shape("...and the hand goes with it",
 			DisplayServer.CURSOR_POINTING_HAND)
+	# A panel with no Close of its own (its × closes it now) put away by
+	# Escape: left open, it holds the window, and the pointer over the model
+	# behind it is the interface's (cursorzones), not placing.
+	if controls.visible:
+		await _key_tap(KEY_ESCAPE)
 	await _move_to(_middle)
 	await _expect("back to placing", "place")
 
