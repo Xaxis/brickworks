@@ -79,7 +79,7 @@
 // --model=FILE --parts=N opens FILE, of N parts, where Orthanc is opened:
 // --only=timeline with a model whose author's steps are taken out times the
 // planner (Instructions.plan_paced) in the browser.
-import { controlsWith, launch, openColumnFor, openFromFile, typeInMenu } from "./browser.mjs";
+import { askApp, controlsWith, launch, openColumnFor, openFromFile, typeInMenu } from "./browser.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { deflateSync } from "node:zlib";
@@ -671,15 +671,28 @@ try {
       await h.quiet(3000, 120000);
     };
     if (wanted("select_colour")) {
-      // One part selected, then every part of its colour, from the
-      // toolbar's Select by.
-      await page.mouse.click(view.x, view.y);
-      await page.waitForTimeout(3000);
+      // One part selected, then every part of its colour. The part is one
+      // the app says is on the page (Layout's targets): the view's middle
+      // is empty sky beside the tower under the studio's frame, and the
+      // click there selected nothing.
+      const layout = await askApp(page, "Layout", { seconds: 15 });
+      for (const target of [...((layout && layout.targets) || []), view]) {
+        await page.mouse.click(target.x, target.y);
+        await page.waitForTimeout(1500);
+        if (((await page.evaluate(() => window.brickworksState || {})).selected || 0) > 0) break;
+      }
       await h.quiet(2000, 60000);
-      // Its first item, Same colour, by Down: a menu searches on from the
-      // item it is on, so "Same" typed ran on past it, to Everything
-      // connected.
-      await fromMenu(page, "tool_select", [["", 1]]);
+      // Same colour found by its words in Find a command (Ctrl+/), lit
+      // first, and run by Return: the old toolbar's Select by is gone under
+      // the studio's frame, its rows in Edit > Select by and the part's
+      // own menu.
+      await page.mouse.move(view.x, view.y);
+      await page.keyboard.press("Control+Slash");
+      await page.waitForTimeout(800);
+      await page.keyboard.type("same colour", { delay: 60 });
+      const lit = async () => ((await page.evaluate(() => window.brickworksState || {})).palette || {}).lit;
+      for (let n = 0; n < 40 && (await lit()) !== "select_colour"; n++) await page.waitForTimeout(250);
+      if ((await lit()) !== "select_colour") throw new Error(`Find a command lit ${await lit()}, not Same colour`);
       await measure(page, "select_colour", () => page.keyboard.press("Enter"),
       async (s) => idle(s), async () => false, 300, true);
       await page.keyboard.press("Escape");

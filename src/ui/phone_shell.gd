@@ -371,10 +371,8 @@ func _build() -> void:
 	_name.custom_minimum_size = Vector2(p(WIDE_NAME if wide else NAME), p(Phone.TARGET))
 	_name.size_flags_horizontal = Control.SIZE_FILL if wide else Control.SIZE_EXPAND_FILL
 	_name.add_theme_font_size_override("font_size", ceili(p(16)))
-	# Its width is the bar's to give (_share_top): a field's own least, four
-	# M's at this font, was wider than the room at 150%, and the bar ran 33
-	# px off a 390 phone, Menu half gone (app_a11y, nightly 2026-11-24).
-	_name.add_theme_constant_override("minimum_character_width", 0)
+	# Its width is the bar's to give (_share_top): ModelBar made it with no
+	# least of its own.
 	top_row.add_child(_name)
 	# Drawn as the tab draws it, cut with "…" past its room, at a finger's
 	# size (DocTabs.dress_name).

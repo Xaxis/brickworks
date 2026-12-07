@@ -524,9 +524,11 @@ try {
     // Settings: Reduce motion changed, and changed back.
     if (step("settings")) {
       await more("settings");
-      // Its sections listed (panels, 12-06): Look's, where these two are.
+      // Its sections listed (panels, 12-06): Look's, where these two are. On
+      // a phone's sheet the section is pushed over the list, the title
+      // naming it ("Settings: Look").
       if (await where("settings_section_look", 8)) await press("settings_section_look", 5);
-      const told = await audit("settings", /ControlsDialog|^Settings$/, ["reduce_motion", "interface_size", "settings_done"]);
+      const told = await audit("settings", /ControlsDialog|^Settings(: .+)?$/, ["reduce_motion", "interface_size", "settings_done"]);
       const box = await where("reduce_motion", 5);
       const was = (told?.targets || []).find((t) => box && Math.abs(t.box[0] + t.box[2] / 2 - box.x) < 3
         && Math.abs(t.box[1] + t.box[3] / 2 - box.y) < 3);
@@ -534,7 +536,7 @@ try {
         await tap(box);
         const now = (await ask())?.targets.find((t) => t.name === was.name);
         check(`tapped: Reduce motion changed (${was.on} to ${now?.on})`, now && now.on !== was.on);
-        await audit("setting_changed", /ControlsDialog|^Settings$/, ["reduce_motion", "settings_done"]);
+        await audit("setting_changed", /ControlsDialog|^Settings(: .+)?$/, ["reduce_motion", "settings_done"]);
         await tap(await where("reduce_motion", 5));
       }
       await press("settings_done", 5);
@@ -734,7 +736,7 @@ try {
     // its own way out.
     if (step("rest")) {
       const REST = [["parts_list", /InventoryPanel/], ["collection", /Collection/],
-        ["part_maker", /ElementDialog/], ["hidden_colours", /HiddenColoursPanel/], ["keys", /ControlsDialog|^Settings$/],
+        ["part_maker", /ElementDialog/], ["hidden_colours", /HiddenColoursPanel/], ["keys", /ControlsDialog|^Keys and controls$/],
         ["about", /^About/], ["clear", /^Clear/], ["floor_custom", /^Baseplate size/]];
       for (const [row, dialog] of REST) {
         if (!(await more(row))) continue;

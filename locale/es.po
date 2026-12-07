@@ -18267,6 +18267,9 @@ msgstr "Todas las demás piezas"
 msgid "Every colour"
 msgstr "Todos los colores"
 
+msgid "Kind of part"
+msgstr "Tipo de pieza"
+
 msgid "Find a colour by name"
 msgstr "Buscar un color por su nombre"
 

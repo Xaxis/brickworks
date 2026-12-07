@@ -44,8 +44,7 @@ function check(what, ok) {
 
 // Saved as a person saves under the studio's frame: the tab's unsaved dot
 // (the bar's Save, published as "save") while there are changes not saved,
-// else Ctrl+S, File › Save's key. An example only renamed has no change, so no
-// dot, and this flow found no save control (launchfix, round 2).
+// else Ctrl+S, File › Save's key, which saves whatever there is.
 async function saveIt() {
   const dot = await page.evaluate(() => (window.brickworksControls || {}).save);
   if (dot) {
@@ -89,21 +88,29 @@ async function storedModels() {
   }));
 }
 
-// The first line of the autosave as the browser holds it: the title the
-// app will reopen under.
-async function storedAutosaveTitle() {
+// The name each autosave the browser holds calls its model, by its path:
+// each tab keeps its own (user://sessions/<tab>/autosave.ldr, TabSession).
+// Read as the app reads it (ModelStore.title_in): its Brickworks TITLE line
+// where it has one, as a file of someone else's (the example car) keeps
+// its own first line and is named under it, else its first line.
+async function storedAutosaves() {
   return page.evaluate(() => new Promise((resolve) => {
+    const found = {};
     const req = indexedDB.open("/userfs");
-    req.onerror = () => resolve("");
+    req.onerror = () => resolve(found);
     req.onsuccess = () => {
       const db = req.result;
-      if (!db.objectStoreNames.contains("FILE_DATA")) { resolve(""); return; }
+      if (!db.objectStoreNames.contains("FILE_DATA")) { resolve(found); return; }
       db.transaction("FILE_DATA", "readonly").objectStore("FILE_DATA").openCursor().onsuccess = (e) => {
         const c = e.target.result;
-        if (!c) { resolve(""); return; }
+        if (!c) { resolve(found); return; }
         if (String(c.key).endsWith("/autosave.ldr") && c.value && c.value.contents) {
-          resolve(new TextDecoder().decode(c.value.contents).split("\n")[0]);
-          return;
+          // Past a byte-order mark, its lines however they end (the car is CRLF).
+          const lines = new TextDecoder().decode(c.value.contents).slice(0, 4096)
+            .replace(new RegExp(`^${String.fromCharCode(0xfeff)}`), "").split(/\r?\n/);
+          const titled = lines.find((line) => /^0\s+!BRICKWORKS\s+TITLE\s/.test(line.trim()));
+          found[String(c.key)] = titled ? titled.trim().replace(/^0\s+!BRICKWORKS\s+TITLE\s+/, "")
+            : lines[0].trim().replace(/^0\s+/, "");
         }
         c.continue();
       };
@@ -133,6 +140,10 @@ await page.keyboard.type(NAME);
 await page.keyboard.press("Enter");
 check(`typing a name puts it in the tab: "${await page.title()}"`,
   await titleBecomes(`${NAME} — Brickworks`, 10));
+// The example named by the person has no file yet: the name is a change not
+// saved, and the tab's dot, the bar's Save, shows it (the lead, 12-06).
+const dot = await controlAt("save");
+check("named, the example is a change not saved: the tab's dot shows, Save", Boolean(dot));
 const savedAt = Date.now();
 await saveIt();
 let kept = -1;
@@ -152,11 +163,13 @@ for (let n = 0; n < 60 && !settled; n++) {
 check("...and the page sees it land, with nothing left on its way", settled);
 // And the autosave, which is what a reload opens.
 let named = false;
+let headed = {};
 for (let n = 0; n < 240 && !named; n++) {
-  named = (await storedAutosaveTitle()) === `0 ${NAME}`;
+  headed = await storedAutosaves();
+  named = Object.values(headed).includes(NAME);
   if (!named) await page.waitForTimeout(500);
 }
-check("...and so does the autosave, under its name", named);
+check(`...and so does the autosave, under its name: ${JSON.stringify(headed)}`, named);
 await page.screenshot({ path: `${out}/1_saved.png` });
 
 await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });

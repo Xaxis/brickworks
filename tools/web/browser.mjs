@@ -583,10 +583,15 @@ async function intoSight(page, name, at, still, tried = []) {
     for (let y = near; y >= top && y <= foot && places.length < 8; y -= way * 24) {
       if (!over(at.x, y)) places.push([at.x, y]);
     }
+    // Drawn on from the next place where one stops moving the list: a field
+    // scrolled under the finger keeps the drag for itself, and a person
+    // puts the finger down beside it. Simple's Share at webkit_390 moved
+    // 494 px from its first place, then stopped on a field, and the box
+    // was left cut off by the foot.
     for (const [x, y] of places) {
       if (inView(x, y)) continue;
-      const moved = await turn(x, y, way);
-      if (!at || !at.clipped || moved) return at;
+      await turn(x, y, way);
+      if (!at || !at.clipped) return at;
     }
     return at;
   }

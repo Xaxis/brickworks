@@ -430,6 +430,11 @@ func setup() -> void:
 	_shot_card = PanelContainer.new()
 	_shot_card.theme_type_variation = &"Card"
 	_shot_card.custom_minimum_size.y = SHOT_TALL
+	# A finger drawn up from the picture, or a wheel turned over it, scrolls
+	# the form, as from anywhere else on it: a card takes every press for
+	# itself, and on a 390 phone the question box, below the form's fold,
+	# could not be reached (sharesimple at webkit_390).
+	_shot_card.mouse_filter = Control.MOUSE_FILTER_PASS
 	column.add_child(_shot_card)
 	_shot = TextureRect.new()
 	_shot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1003,11 +1008,14 @@ func _dress() -> void:
 		_answers.move_child(_publish, _answers.get_child_count() - 1)
 		_answers.move_child(_sign_in, _answers.get_child_count() - 2)
 	_shot_card.custom_minimum_size.y = SHOT_TALL_PHONE if phone else SHOT_TALL
-	# Its links a finger's height in a phone's sheet: "guidelines" was a word
-	# 58 by 15 under the thumb (dialogs_430).
+	# Its links a finger's height wherever a finger works it, as the touch
+	# theme sizes the buttons beside them: "guidelines" was a word 58 by 15
+	# under the thumb on a phone's sheet (dialogs_430), and on a tablet's
+	# dialog after the sheet's alone was fixed (dialogs_1024).
+	var finger: bool = phone or BwTheme.touch or BwTheme.surface_touch
 	for link: LinkButton in [_guidelines, _ask_open]:
 		if link != null:
-			link.custom_minimum_size.y = BwTokens.CONTROL_TOUCH if phone else 0.0
+			link.custom_minimum_size.y = BwTokens.CONTROL_TOUCH if finger else 0.0
 	_publish.theme_type_variation = &"SecondaryButton" if _sign_in.visible else &"PrimaryButton"
 
 
