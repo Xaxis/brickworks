@@ -117,15 +117,17 @@ static func open_list(bell: Control) -> BwPopover:
 		none.text = "Nothing new"
 		none.theme_type_variation = &"FieldHelp"
 		column.add_child(none)
-	var popover: BwPopover
+	# The popover is made after its rows: held here, as a lambda keeps the
+	# value a variable had when it was made.
+	var opened: Array[BwPopover] = [null]
 	for item: Dictionary in shown:
 		column.add_child(_row(item, func() -> void:
-			if is_instance_valid(popover):
-				popover.close()
+			if is_instance_valid(opened[0]):
+				opened[0].close()
 			act(str(item["id"]))))
-	popover = BwPopover.open_at(bell, column, "Notices")
+	opened[0] = BwPopover.open_at(bell, column, "Notices")
 	mark_read()
-	return popover
+	return opened[0]
 
 
 ## One notice's row: its picture, its words over when and what more, and its

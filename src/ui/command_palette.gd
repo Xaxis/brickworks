@@ -100,7 +100,6 @@ func _ready() -> void:
 	_field.placeholder_text = "Search commands and parts"
 	_field.accessibility_name = "Search commands and parts"
 	_field.clear_button_enabled = true
-	_field.right_icon = BwTheme.theme().get_icon(&"search", &"BwLineIcons")
 	_field.text_changed.connect(func(_text: String) -> void: _fill())
 	# Return on a greyed row leaves the box up with the words still being
 	# typed: let go of, the field ended its typing and the box went with it
