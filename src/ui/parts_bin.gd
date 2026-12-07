@@ -1374,6 +1374,7 @@ func _build_swatches() -> void:
 		_build_found(asked)
 		return
 
+	_add_part_colours()
 	var current: int = 0
 	var total: int = 0
 	for group: Array in GROUPS:
@@ -1397,8 +1398,7 @@ func _build_swatches() -> void:
 
 		var title := Label.new()
 		title.text = group[0]
-		title.add_theme_font_size_override("font_size", 11)
-		title.modulate = Color(1, 1, 1, 0.7)
+		title.theme_type_variation = &"SectionHeader"
 		# At a word onto a second line in a narrow column: whole, in German
 		# "Glitter, opal, …" held the colours 364 wide in a 340 dock, and the
 		# bin's buttons above were cut at its edge (wide150b).
@@ -1423,6 +1423,112 @@ func _build_swatches() -> void:
 			"Also the %d colours not in a set since %d, or in no set inventory"
 				% [total - current, library.recent_since])
 	_mark_swatches()
+
+
+## The most of a part's own colours listed above the groups.
+const PART_COLOURS_MOST := 24
+## The part (and whether its sets were counted) the palette was last made
+## for: made again when that changes while it is in sight.
+var _built_for: String = ""
+## The part's own colours' swatches, lit with the groups' as the colour changes.
+var _part_swatches: Dictionary = {}
+
+
+## The part in hand's (or the one selected's) own colours above the groups,
+## most sets first, each with in how many sets the part comes in it under
+## its swatch: what the phone's Colour sheet lists first (PhoneShell
+## ._part_colours), read at a glance in the desktop's picker too, where only
+## a tooltip said it (allcolours, 12-07). The colour in use is lit.
+func _add_part_colours() -> void:
+	var info: PartLibrary.PartInfo = _subject()
+	_built_for = _part_key(info)
+	_part_swatches.clear()
+	if info == null:
+		return
+	var listed: Array = PartsBin.part_colours(library, info, PART_COLOURS_MOST)
+	if listed.is_empty():
+		return
+	var title := Label.new()
+	title.name = "PartColoursTitle"
+	title.theme_type_variation = &"SectionHeader"
+	title.text = tr("%s comes in") % PartsBin.said_name(info)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD
+	LaidOut.hold_a_word(title)
+	_palette.add_child(title)
+	var flow := HFlowContainer.new()
+	flow.name = "PartColours"
+	for pair: Array in listed:
+		var code: int = int(pair[0])
+		var many: int = int(pair[1])
+		var color: PartLibrary.BrickColor = library.colors[code]
+		# Each as wide as the widest count, "1,114 sets", so they stand in
+		# columns with room between them: as wide as their words they ran
+		# together ("1,114 sets 1,093 sets").
+		var cell := VBoxContainer.new()
+		cell.name = "part_colour_%d" % code
+		cell.custom_minimum_size.x = PART_CELL
+		cell.alignment = BoxContainer.ALIGNMENT_CENTER
+		var swatch := Swatch.new(color)
+		swatch.custom_minimum_size = Vector2(PART_SWATCH.x, PART_SWATCH.y)
+		swatch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		swatch.made_in = 1
+		swatch.set_pressed_no_signal(code == _selected_color)
+		swatch.tooltip_text = PartsBin.swatch_tip(library, color, info, 1, many)
+		swatch.accessibility_description = swatch.tooltip_text.trim_prefix(color.name).strip_edges()
+		swatch.pressed.connect(func() -> void:
+			_on_colour(code)
+			swatch_pressed.emit(code))
+		_part_swatches[code] = swatch
+		cell.add_child(swatch)
+		var counted := Label.new()
+		counted.theme_type_variation = &"StatusText"
+		counted.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		counted.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		counted.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		counted.text = tr_n("%s set", "%s sets", many) % _comma(many) if many > 0 else ""
+		cell.add_child(counted)
+		flow.add_child(cell)
+	_palette.add_child(flow)
+	var line := HSeparator.new()
+	_palette.add_child(line)
+
+
+## A swatch of the part's own colours: wider than the groups', its count under it.
+const PART_SWATCH := Vector2(34.0, 20.0)
+const PART_CELL := 60.0
+
+
+func _part_key(info: PartLibrary.PartInfo) -> String:
+	if info == null:
+		return ""
+	return "%s %s" % [info.id, library.colour_sets_of(info.id) != null]
+
+
+## [param info]'s own colours, [code, sets] each, the most sets first, at
+## most [param most]: every colour a set has it in, and those its colour list
+## names. Each by its own count from the part's row: sets_in_colour gives a
+## finish of a colour its plain colour's sets (PhoneShell._part_colours).
+static func part_colours(from: PartLibrary, info: PartLibrary.PartInfo, most: int) -> Array:
+	var counts: Variant = from.colour_sets_of(info.id)
+	var row: Dictionary = counts if counts is Dictionary else {}
+	var out: Array = []
+	for code: int in from.colors:
+		if code in NOT_A_COLOUR:
+			continue
+		var many: int = int(row.get(code, 0))
+		if many > 0 or info.colors.has(code):
+			out.append([code, many])
+	out.sort_custom(func(a: Array, b: Array) -> bool:
+		return int(a[1]) > int(b[1]) or (int(a[1]) == int(b[1]) and int(a[0]) < int(b[0])))
+	out.resize(mini(out.size(), most))
+	return out
+
+
+## The palette made again if the part it lists first is not the one in hand
+## (or selected) any more: as it is lent to the studio's colour picker.
+func fresh_palette() -> void:
+	if library != null and _palette != null and _part_key(_subject()) != _built_for:
+		_build_swatches()
 
 
 ## The palette while a colour is asked for by name or number: the colours
@@ -1756,10 +1862,12 @@ func _on_colour(code: int, again: bool = true) -> void:
 	if not _swatches.has(code) and _is_offered(code, true):
 		_all_colours.set_pressed_no_signal(true)
 		_build_swatches()
-	for key: int in _swatches:
-		var swatch: Swatch = _swatches[key]
-		swatch.set_pressed_no_signal(key == code)
-		swatch.queue_redraw()
+	for lit: Dictionary in [_swatches, _part_swatches]:
+		for key: int in lit:
+			var swatch: Swatch = lit[key]
+			if is_instance_valid(swatch):
+				swatch.set_pressed_no_signal(key == code)
+				swatch.queue_redraw()
 	_say_colour()
 	color_chosen.emit(code)
 	# Only the parts made in it: other parts, listed again.
@@ -1859,6 +1967,13 @@ func _mark_swatches() -> void:
 	if library == null:
 		return
 	var info: PartLibrary.PartInfo = _subject()
+	# In sight with another part, or its sets just come: its own colours
+	# listed first again (made only while seen: a selection's every change
+	# came here, and the palette is out of sight under the frame).
+	if _palette != null and _palette.is_visible_in_tree() and _colour_find.text.strip_edges().is_empty() \
+			and _part_key(info) != _built_for:
+		_build_swatches()
+		return
 	# A part's sets in each colour come a file at a time on the web: the
 	# tooltips are said again when its file is in.
 	if not library.colour_sets_came.is_connected(_mark_swatches):
