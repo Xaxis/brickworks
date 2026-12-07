@@ -424,8 +424,9 @@ func _sweep() -> void:
 		var popup: PopupMenu = file_menu.get_popup()
 		var under: Rect2 = file_menu.get_global_rect()
 		# The owner's own case, pictured at one spot before and after: File's
-		# menu open, the pointer on File's foot where the menu meets it.
-		await _move_to(Vector2(under.get_center().x, under.end.y + 3.0))
+		# menu open, the pointer where it meets File's foot, at the menu's
+		# top edge (on pre261 the bucket, 2547 of the 4487 spots below).
+		await _move_to(Vector2(under.position.x + 4.5, under.end.y + 1.5))
 		await _frames(6)
 		var at_file: Dictionary = await _x_says("paint_file_menu_open_at_file", true)
 		_check("Paint, File's menu open, the pointer at File's foot: the X server draws %s" % _x_word(at_file),
