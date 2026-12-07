@@ -99,6 +99,9 @@ const HELPERS: Dictionary = {
 	"FieldError": "Label",
 	"ToastText": "Label",
 	"ToastAction": "Button",
+	# A document tab's ×, inside the tab: the scale's 24 (lookrules; as an
+	# IconButton it was 32 and stood the app bar 46, past its 44).
+	"TabClose": "Button",
 	"TooltipText": "Label",
 	"StatusText": "Label",
 	"ToolGroupLabel": "Label",
@@ -273,6 +276,10 @@ func _touch_sizes() -> void:
 		# height is its words' line and its room to the unit's fraction
 		# ([method _pad]). It was a unit spare each side, 46 (lookrules).
 		var extra: float = (BwTokens.CONTROL_TOUCH - float(DESK_HEIGHT[type])) / 2.0
+		# A field lays out an empty line at the font's 15.98, not 16: the 0.02
+		# more each side, or an empty field is 43.98 (app_theme_probe).
+		if type in ["Field", "FieldHover", "FieldInvalid", "FieldSpinText", "LineEdit"]:
+			extra += (16.0 - (fonts["text"] as Font).get_height(BwTokens.size("small"))) / 2.0
 		if extra <= 0.0:
 			continue
 		for item: String in theme.get_stylebox_list(type):
@@ -591,10 +598,10 @@ func _c(name: String) -> Color:
 ## control [param height] of BwTokens.HEIGHTS tall, the same above as below
 ## (lookrules: the line of Inter at 12 is 14.75 units, so a chip's room is
 ## 4.625, not the 5 that made it 25).
-func _pad(height: String, size: String, whole: bool = true) -> float:
+func _pad(height: String, size: String, whole: bool = true, weight: String = "medium") -> float:
 	# A button takes its words' line whole: Inter at 13 is 15.98 units, laid out as 16.
-	# A field ([param whole] false) takes it as it is.
-	var line: float = (fonts["medium"] as Font).get_height(BwTokens.size(size))
+	# A field ([param whole] false) takes it as it is, in its own weight's line.
+	var line: float = (fonts[weight] as Font).get_height(BwTokens.size(size))
 	if whole:
 		line = ceilf(line)
 	return (float(BwTokens.HEIGHTS[height]) - line) / 2.0
@@ -865,6 +872,13 @@ func _buttons() -> void:
 		"pressed": _box("CardButton_pressed", _c("panel"), r2, 12, 12, _c("accent_edge"), 1),
 		"disabled": _box("CardButton_disabled", _c("panel"), r2, 12, 12, _c("line"), 1),
 	}, {"normal": "ink", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r2, "text", "small")
+	var close_down: float = _pad("xs", "small")
+	_button("TabClose", {
+		"normal": _box("TabClose_normal", none, r1, 4, close_down),
+		"hover": _box("TabClose_hover", _c("line"), r1, 4, close_down),
+		"pressed": _box("TabClose_pressed", _c("line_strong"), r1, 4, close_down),
+		"disabled": _box("TabClose_disabled", none, r1, 4, close_down),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1)
 	# The toast's own button (Undo): its colours, its hairline the line role
 	# of the theme the toast's ground is (it is inverted), the page's ground
 	# as its ring.
@@ -915,9 +929,10 @@ func _field_colours(type: String) -> void:
 
 func _fields() -> void:
 	var r1: int = BwTokens.radius("r1")
-	# A field's line is Inter's 15.98, not a whole 16: 8.01 above and below make
-	# it 32 exactly, and 44 for a finger (43.98 was short of it, app_theme_probe).
-	var field: float = _pad("md", "small", false)
+	# A field with words lays them out on a whole 16, as a button does: 8 above
+	# and below make it 32 (8.01 made the document tab's name 32.02, and its row
+	# 33: the app bar 46, fit_check).
+	var field: float = _pad("md", "small")
 	# Field: the field's fill and its edge, 3:1 on its fill and on every
 	# surface (the site's --field-edge); the pointer firms the edge
 	# (FieldHover, which BwField sets), a wrong value turns it the bad

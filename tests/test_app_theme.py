@@ -173,7 +173,8 @@ def test_a_touch_theme_pads_every_target_to_a_finger() -> None:
             box = f"{role}/styles/normal"
             before = float(desk_subs[desk[box].split('"')[1]]["content_margin_top"])
             after = float(touch_subs[touch[box].split('"')[1]]["content_margin_top"])
-            assert after - before == grows, (colour, role, before, after)
+            # A field grows 0.01 more: an empty one lays out Inter's 15.98, not 16.
+            assert abs(after - before - grows) < 0.02, (colour, role, before, after)
         # A menu's row: 30 units at a desk (menus2, menu.png), a finger's 44 on touch:
         # the gap round Inter at 13's 16-unit line (redprobes: it was set for 14).
         assert touch["Menu/constants/v_separation"] == "28" and desk["Menu/constants/v_separation"] == "14"

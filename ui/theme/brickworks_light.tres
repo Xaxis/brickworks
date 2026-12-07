@@ -1134,9 +1134,9 @@ expand_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxFlat" id="Field_normal"]
 content_margin_left = 10.0
-content_margin_top = 8.010416
+content_margin_top = 8.0
 content_margin_right = 10.0
-content_margin_bottom = 8.010416
+content_margin_bottom = 8.0
 bg_color = Color(0.9529412, 0.9529412, 0.94509804, 1)
 border_width_left = 1
 border_width_top = 1
@@ -1150,9 +1150,9 @@ corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="Field_read_only"]
 content_margin_left = 10.0
-content_margin_top = 8.010416
+content_margin_top = 8.0
 content_margin_right = 10.0
-content_margin_bottom = 8.010416
+content_margin_bottom = 8.0
 bg_color = Color(1, 1, 1, 0)
 border_width_left = 1
 border_width_top = 1
@@ -1182,9 +1182,9 @@ expand_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxFlat" id="FieldHover_normal"]
 content_margin_left = 10.0
-content_margin_top = 8.010416
+content_margin_top = 8.0
 content_margin_right = 10.0
-content_margin_bottom = 8.010416
+content_margin_bottom = 8.0
 bg_color = Color(0.9529412, 0.9529412, 0.94509804, 1)
 border_width_left = 1
 border_width_top = 1
@@ -1198,9 +1198,9 @@ corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="FieldHover_read_only"]
 content_margin_left = 10.0
-content_margin_top = 8.010416
+content_margin_top = 8.0
 content_margin_right = 10.0
-content_margin_bottom = 8.010416
+content_margin_bottom = 8.0
 bg_color = Color(1, 1, 1, 0)
 border_width_left = 1
 border_width_top = 1
@@ -1230,9 +1230,9 @@ expand_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxFlat" id="FieldInvalid_normal"]
 content_margin_left = 10.0
-content_margin_top = 8.010416
+content_margin_top = 8.0
 content_margin_right = 10.0
-content_margin_bottom = 8.010416
+content_margin_bottom = 8.0
 bg_color = Color(0.9529412, 0.9529412, 0.94509804, 1)
 border_width_left = 1
 border_width_top = 1
@@ -1246,9 +1246,9 @@ corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="FieldInvalid_read_only"]
 content_margin_left = 10.0
-content_margin_top = 8.010416
+content_margin_top = 8.0
 content_margin_right = 10.0
-content_margin_bottom = 8.010416
+content_margin_bottom = 8.0
 bg_color = Color(1, 1, 1, 0)
 border_width_left = 1
 border_width_top = 1
@@ -1462,9 +1462,9 @@ expand_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxFlat" id="FieldSpinText_normal"]
 content_margin_left = 10.0
-content_margin_top = 8.010416
+content_margin_top = 8.0
 content_margin_right = 10.0
-content_margin_bottom = 8.010416
+content_margin_bottom = 8.0
 bg_color = Color(0.9529412, 0.9529412, 0.94509804, 1)
 border_width_left = 1
 border_width_top = 1
@@ -1475,9 +1475,9 @@ corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="FieldSpinText_read_only"]
 content_margin_left = 10.0
-content_margin_top = 8.010416
+content_margin_top = 8.0
 content_margin_right = 10.0
-content_margin_bottom = 8.010416
+content_margin_bottom = 8.0
 bg_color = Color(1, 1, 1, 0)
 border_width_left = 1
 border_width_top = 1
@@ -2159,9 +2159,9 @@ expand_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxFlat" id="LineEdit_normal"]
 content_margin_left = 10.0
-content_margin_top = 8.010416
+content_margin_top = 8.0
 content_margin_right = 10.0
-content_margin_bottom = 8.010416
+content_margin_bottom = 8.0
 bg_color = Color(0.9529412, 0.9529412, 0.94509804, 1)
 border_width_left = 1
 border_width_top = 1
@@ -2175,9 +2175,9 @@ corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="LineEdit_read_only"]
 content_margin_left = 10.0
-content_margin_top = 8.010416
+content_margin_top = 8.0
 content_margin_right = 10.0
-content_margin_bottom = 8.010416
+content_margin_bottom = 8.0
 bg_color = Color(1, 1, 1, 0)
 border_width_left = 1
 border_width_top = 1
@@ -3298,6 +3298,66 @@ content_margin_top = 6.0
 content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="TabClose_disabled"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="TabClose_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.12156863, 0.37254903, 0.7490196, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="TabClose_hover"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.06666667, 0.07450981, 0.09019608, 0.12156863)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="TabClose_normal"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="TabClose_pressed"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.06666667, 0.07450981, 0.09019608, 0.2)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
@@ -5204,6 +5264,28 @@ TabBar/styles/tab_focus = SubResource("TabBar_tab_focus")
 TabBar/styles/tab_hovered = SubResource("TabBar_tab_hovered")
 TabBar/styles/tab_selected = SubResource("TabBar_tab_selected")
 TabBar/styles/tab_unselected = SubResource("TabBar_tab_unselected")
+TabClose/base_type = &"Button"
+TabClose/colors/font_color = Color(0.27058825, 0.2901961, 0.32941177, 1)
+TabClose/colors/font_disabled_color = Color(0.35686275, 0.38039216, 0.41960785, 1)
+TabClose/colors/font_focus_color = Color(0.27058825, 0.2901961, 0.32941177, 1)
+TabClose/colors/font_hover_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+TabClose/colors/font_hover_pressed_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+TabClose/colors/font_pressed_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+TabClose/colors/icon_disabled_color = Color(0.35686275, 0.38039216, 0.41960785, 1)
+TabClose/colors/icon_focus_color = Color(0.27058825, 0.2901961, 0.32941177, 1)
+TabClose/colors/icon_hover_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+TabClose/colors/icon_hover_pressed_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+TabClose/colors/icon_normal_color = Color(0.27058825, 0.2901961, 0.32941177, 1)
+TabClose/colors/icon_pressed_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
+TabClose/constants/h_separation = 6
+TabClose/constants/icon_max_width = 18
+TabClose/font_sizes/font_size = 13
+TabClose/fonts/font = SubResource("font_medium")
+TabClose/styles/disabled = SubResource("TabClose_disabled")
+TabClose/styles/focus = SubResource("TabClose_focus")
+TabClose/styles/hover = SubResource("TabClose_hover")
+TabClose/styles/normal = SubResource("TabClose_normal")
+TabClose/styles/pressed = SubResource("TabClose_pressed")
 TabContainer/colors/drop_mark_color = Color(0.6509804, 0.4862745, 0, 1)
 TabContainer/colors/font_disabled_color = Color(0.35686275, 0.38039216, 0.41960785, 1)
 TabContainer/colors/font_hovered_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
