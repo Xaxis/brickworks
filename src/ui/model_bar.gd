@@ -25,6 +25,8 @@ var tabs: DocTabsScript
 ## Finding a command, undo, redo and Share on the studio's bar (studioshell):
 ## each asks for its command by name ([signal command_wanted]).
 var finder: Button
+## Its key in a chip at its end (studio3).
+var _finder_key: PanelContainer
 var undo_button: Button
 var redo_button: Button
 var share_button: Button
@@ -302,9 +304,20 @@ func _build() -> void:
 	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	push.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(push)
-	finder = _studio_button(push, "finder", "Find a command", "search", &"SecondaryButton", "palette")
+	finder = _studio_button(push, "finder", "Search commands and parts", "search", &"AppSearch", "palette")
 	finder.custom_minimum_size.x = FINDER_WIDE
 	finder.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	# Its key in a chip at its end (desk.png: "Ctrl K").
+	_finder_key = PanelContainer.new()
+	_finder_key.name = "finder_key"
+	StudioLook.dress_header(_finder_key, &"KeyChip")
+	_finder_key.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var key_words := Label.new()
+	key_words.theme_type_variation = &"KeyChipText"
+	key_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_finder_key.add_child(key_words)
+	finder.add_child(_finder_key)
+	finder.resized.connect(_place_finder_key)
 	undo_button = _studio_button(row, "undo", "", "undo", &"IconButton", "undo")
 	redo_button = _studio_button(row, "redo", "", "redo", &"IconButton", "redo")
 
@@ -399,8 +412,8 @@ class BellButton extends Button:
 		if Notices.unread() <= 0:
 			return
 		var at := Vector2(size.x - 9.0, 8.0)
-		draw_circle(at, 5.5, BwTokens.colour("panel", true))
-		draw_circle(at, 4.0, BwTokens.colour("accent", true))
+		draw_circle(at, 5.5, BwTokens.colour("panel", BwTheme.dark))
+		draw_circle(at, 4.0, BwTokens.colour("accent", BwTheme.dark))
 
 
 ## A button of the studio's bar (studioshell), drawn by the frame's theme as
@@ -439,9 +452,26 @@ func tell_tips(tip: Callable) -> void:
 		if said.size() == 2:
 			tabs.tell_save_tip("%s (%s)" % [said[0], said[1]])
 	if finder != null:
-		finder.set_meta("words", str(tip.call("palette")))
+		# "Search commands and parts   Ctrl+K": the words in the field, the
+		# key in its chip as desk.png writes it, "Ctrl K".
+		var said: PackedStringArray = str(tip.call("palette")).split("   ", false)
+		finder.set_meta("words", said[0] if not said.is_empty() else tr("Search commands and parts"))
 		finder.text = str(finder.get_meta("words"))
+		(_finder_key.get_child(0) as Label).text = said[1].replace("+", " ") if said.size() > 1 else ""
+		_finder_key.visible = said.size() > 1
 	_fit_studio_buttons()
+
+
+## The key's chip at the search's right end, in its middle.
+func _place_finder_key() -> void:
+	if _finder_key == null or finder == null:
+		return
+	_finder_key.reset_size()
+	var chip: Vector2 = _finder_key.get_combined_minimum_size()
+	_finder_key.size = chip
+	_finder_key.position = Vector2(finder.size.x - chip.x - 8.0, (finder.size.y - chip.y) * 0.5)
+	_finder_key.visible = not finder.text.is_empty() \
+		and not (_finder_key.get_child(0) as Label).text.is_empty()
 
 
 ## Find a command and Share as their pictures alone below FOLD_ALL_BELOW,
@@ -451,7 +481,7 @@ func _fit_studio_buttons() -> void:
 	if finder == null or share_button == null:
 		return
 	var narrow: bool = _narrow()
-	finder.text = "" if narrow else str(finder.get_meta("words", "Find a command"))
+	finder.text = "" if narrow else str(finder.get_meta("words", "Search commands and parts"))
 	finder.custom_minimum_size.x = 0.0 if narrow else (FINDER_WIDE if Room.across() >= 1200.0 else 200.0)
 	share_button.text = "" if narrow else tr("Share")
 
@@ -633,14 +663,23 @@ func _fit_header() -> void:
 		pt = minf(pt, maxf(fits, 0.5))
 	points = pt
 	var density: float = Icons.density(brand)
-	add_theme_stylebox_override("panel", AppHeader.ground(pt, gutter))
+	var ground: StyleBoxFlat = AppHeader.ground(pt, gutter)
+	# Under the studio's frame the bar is the frame's, light or dark as every
+	# zone is (studio3): it stayed the site's dark in the light theme.
+	if framed:
+		ground.bg_color = BwTokens.colour("panel", BwTheme.dark)
+		ground.border_color = BwTokens.colour("line", BwTheme.dark)
+	add_theme_stylebox_override("panel", ground)
 	custom_minimum_size.y = ((AppHeader.TALL if Phone.on() else AppHeader.SLIM) + AppHeader.LINE) * pt
 	AppHeader.dress_mark(brand, pt)
 	brand.accessibility_name = NAME
 	if home != null:
 		AppHeader.dress_button(mark, pt)
-	AppHeader.dress_button(_account, pt)
-	AppHeader.dress_switch(controls, pt, false)
+	if framed and not Phone.on():
+		_dress_framed()
+	else:
+		AppHeader.dress_button(_account, pt)
+		AppHeader.dress_switch(controls, pt, false)
 	_dress_count(pt)
 	if is_equal_approx(density, _mark_drawn_at) and is_equal_approx(pt, _mark_drawn_pt):
 		return
@@ -654,6 +693,48 @@ func _fit_header() -> void:
 ## has changed width.
 func refit() -> void:
 	_fit_header.call_deferred()
+
+
+## The bar's own controls under the studio's frame, as desk.png draws them
+## (studio3), from the theme of the moment by role: the account a round
+## avatar with the person's picture, Simple | Full a track with the chosen
+## side raised. The site's header dressed them in its own dark, a yellow
+## edge on the chosen side and "Account" in words.
+func _dress_framed() -> void:
+	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		_account.remove_theme_stylebox_override(state)
+	for colour: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
+		_account.remove_theme_color_override(colour)
+	_account.remove_theme_font_size_override("font_size")
+	StudioLook.dress_header(_account, &"AppAvatar")
+	_account.text = ""
+	_account.icon = StudioLook.icon("user", 18.0, self)
+	_account.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_account.custom_minimum_size = Vector2(32, 32)
+	controls.remove_theme_stylebox_override("panel")
+	StudioLook.dress_header(controls, &"SegmentedTrack")
+	var row: HBoxContainer = controls.get_child(0) as HBoxContainer
+	row.remove_theme_constant_override("separation")
+	row.theme_type_variation = &"SegmentRow"
+	for child: Node in row.get_children():
+		var button := child as Button
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			button.remove_theme_stylebox_override(state)
+		for colour: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color",
+				"font_hover_pressed_color"]:
+			button.remove_theme_color_override(colour)
+		button.remove_theme_font_override("font")
+		button.remove_theme_font_size_override("font_size")
+		button.theme_type_variation = &"AppSegment"
+		button.custom_minimum_size = Vector2(0, 26)
+	# The menus' titles took the project's theme, dark, and read pale grey on
+	# a light bar; the model's name keeps the colour it was dressed in.
+	for part: Control in [menus, more]:
+		if part != null:
+			part.theme = StudioLook.theme()
+	if tabs != null:
+		tabs.dress_name()
+	_place_finder_key()
 
 
 var _mark_drawn_at: float = 0.0
@@ -820,18 +901,17 @@ func set_plain(yes: bool) -> void:
 
 ## Simple's header (Main.use_controls): plain, as Build it's is, the switch
 ## kept and Simple chosen on it; back in Full, the studio's whole.
-## Under the studio's frame ([member framed], simpleshell) Simple's bar is
-## the studio's: the model's tab, Undo, Redo, Save and Share stay, and only
-## the menus and Find a command, Full's index of its every command, go.
+## Under the studio's frame ([member framed]) Simple's app bar is Full's,
+## every piece of it (studio3, docs/STUDIO_LAYOUT.md: "the same frame"):
+## only the tool bar's tools differ. No Save button in one mode alone: Save
+## is the tab's unsaved dot and Ctrl+S in both.
 func set_simple(yes: bool) -> void:
 	simple = yes
-	set_plain(yes)
-	if framed:
-		for part: Control in [tabs, undo_button, redo_button, share_button]:
-			if part != null:
-				part.visible = true
-	if save_button != null:
-		save_button.visible = yes and framed
+	# A name being typed is taken as the mode changes, and the keys are the
+	# new mode's: the name stays in sight now, where before it was put away.
+	if _name != null and _name.has_focus():
+		_name.release_focus()
+	set_plain(yes and not framed)
 	show_controls(&"simple" if yes else &"full")
 
 
@@ -987,7 +1067,8 @@ func _say_account() -> void:
 func account_words() -> String:
 	if _account == null:
 		return ""
-	return _account.text if _feed == 0 else "%s · %s" % [_account.text, _count.text]
+	var words: String = _account.text if not _account.text.is_empty() else "Account"
+	return words if _feed == 0 else "%s · %s" % [words, _count.text]
 
 
 ## The count's look: the site's .count, a pill of its accent 18 points

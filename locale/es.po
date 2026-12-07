@@ -21029,3 +21029,30 @@ msgstr "Los pasos de este modelo los calcula la línea de tiempo: pulsa Pasos en
 
 msgid "Just now"
 msgstr "Ahora mismo"
+
+msgid "studs · plates"
+msgstr "espigas · placas"
+
+msgid "Rotation"
+msgstr "Rotación"
+
+msgid "Across, in studs"
+msgstr "A lo ancho, en espigas"
+
+msgid "Up from the baseplate, in plates (three to a brick)"
+msgstr "Altura sobre la placa base, en placas (tres por ladrillo)"
+
+msgid "Front to back, in studs"
+msgstr "De delante hacia atrás, en espigas"
+
+msgid "%s: drag to change it"
+msgstr "%s: arrastra para cambiarlo"
+
+msgid "dragged"
+msgstr "arrastrado"
+
+msgid "Search %s parts"
+msgstr "Buscar entre %s piezas"
+
+msgid "All %d colours"
+msgstr "Los %d colores"
