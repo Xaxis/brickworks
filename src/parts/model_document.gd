@@ -81,6 +81,10 @@ static var last_wrong: String = ""
 static var open_count: int = 0
 ## Whether the window still holds it: false once it is closed.
 var is_open: bool = true
+## Its work still to come back from its journal (documents step 5: a tab
+## restored at a start, or reopened, read the first time it is shown): no
+## new model's, so an open never takes its place (DocumentManager.untouched).
+var restoring: bool = false
 ## Said out loud (push_error, in a debug build): off only for the probe that
 ## plants one on purpose to see it counted.
 static var say_trips: bool = true
