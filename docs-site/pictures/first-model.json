@@ -1,21 +1,41 @@
 {
  "shots": [
   {
+   "id": "first-model-welcome",
+   "source": "app",
+   "setup": [
+    {"frames": 60}
+   ],
+   "settle": 30,
+   "crop": "window",
+   "width": 1200,
+   "alt": "A first visit's welcome over an empty baseplate: three choices, Build your first model, Start from a blank plate and Open a file, and Build with Simple or Full at its foot.",
+   "caption": "A first visit's welcome: build your first model, start on a blank plate, or open a file.",
+   "features": ["ui:tour"],
+   "first_visit": true
+  },
+  {
    "id": "first-model-window",
    "source": "app",
-   "setup": [],
+   "setup": [
+    {"call": "_welcome_shown.put_away"},
+    {"frames": 30},
+    {"run": "tour"},
+    {"frames": 60}
+   ],
+   "settle": 30,
    "crop": "window",
    "width": 1200,
    "marks": [
     {"at": "_bar", "n": "1", "side": "right"},
-    {"at": "_shell.toolbar", "n": "2", "side": "right"},
-    {"at": "_bin", "n": "3"},
+    {"at": "_frame.tool_bar", "n": "2", "side": "right"},
+    {"at": "_frame.left", "n": "3", "side": "right"},
     {"at": "_gizmo", "n": "4", "side": "right"},
-    {"at": "_shell.first_build", "n": "5", "side": "right"}
+    {"at": "_shell.status", "n": "5", "side": "right"}
    ],
-   "alt": "The Brickworks window on a first visit, a red car on the baseplate. Numbered outlines mark 1, the menus along the top; 2, the toolbar; 3, the parts bin on the left; 4, the view cube; 5, Build your first model's offer over the model.",
-   "caption": "The window: 1 menus, 2 toolbar, 3 parts bin, 4 view cube, 5 Build your first model.",
-   "features": ["ui:menus and toolbar", "ui:parts bin", "ui:view cube"],
+   "alt": "The Brickworks window with Build your first model under way on an empty baseplate. Numbered outlines mark 1, the menus and the model's tab along the top; 2, the tool bar; 3, Parts on the left, with Brick 2 x 4 ringed; 4, the view cube; 5, the status line, which says the next step.",
+   "caption": "The window: 1 menus and tabs, 2 tool bar, 3 Parts, 4 view cube, 5 the status line, where Build your first model says what to do next.",
+   "features": ["ui:menus and toolbar", "ui:parts browser", "ui:view cube", "ui:tour"],
    "first_visit": true
   },
   {

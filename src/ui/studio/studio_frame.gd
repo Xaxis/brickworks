@@ -106,7 +106,15 @@ func set_simple(yes: bool) -> void:
 			shell.run(command)
 	tool_bar.simple_can = func(command: String) -> bool:
 		var simple: Node = app.get("_simple")
-		return command == "fit" or (simple != null and not (simple.call("acts_on") as Array).is_empty())
+		if command == "fit":
+			return true
+		if simple == null:
+			return false
+		# Turn turns the brick in hand first (SimpleLayer.turns_in_hand): it
+		# was greyed with a brick in hand and nothing selected.
+		if command == "rotate_held" and bool(simple.call("turns_in_hand")):
+			return true
+		return not (simple.call("acts_on") as Array).is_empty()
 	tool_bar.call("set_simple", yes)
 	left.call("set_simple", yes)
 

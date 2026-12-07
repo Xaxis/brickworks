@@ -83,6 +83,10 @@ const SHEET_PATH := "res://ui/components/bw_sheet.tscn"
 ## Closing hides it, and [method ask] shows it again: a panel kept with its
 ## body (Share, Settings), rather than a question freed once answered.
 @export var kept: bool = false
+## The window behind it dimmed. Off for a sheet whose point is the model
+## above it (the History, scrubbed with the model moving in plain view); it
+## holds the window all the same.
+@export var dim: bool = true
 ## The model it is asked over (Builder.carry as [method ask] puts it up). An
 ## answer given once that model is no longer open is DISMISSED as it closes,
 ## and the person told the change was refused, so no answer acts on another
@@ -401,6 +405,7 @@ func close(answer: Result) -> void:
 func _ready() -> void:
 	_up_frame = Engine.get_process_frames()
 	_root.theme = _theme()
+	_scrim.visible = dim
 	_title.text = title
 	_panel.accessibility_name = title
 	_panel.accessibility_description = message

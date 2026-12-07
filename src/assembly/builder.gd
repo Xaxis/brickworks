@@ -109,6 +109,11 @@ var _redo: Array[Dictionary] = []
 ## of the person's panel design laid meanwhile).
 const BY := "by"
 
+## When a step was made (Time.get_ticks_msec), kept with it through its undo
+## and its redo as its words are: the History's "4 min ago" (HistoryTimeline).
+## Nothing reads it to decide anything.
+const KEPT := "kept_ms"
+
 ## How many times a person has changed the model: each step kept as the
 ## person's ([constant BY] ""), and each change a Build together partner's
 ## side sent (Together._put, which keeps no step here). Work that lands later
@@ -222,6 +227,12 @@ var held_put: Callable = Callable()
 ## moved) (ModelStore._held_follow): what a move put down calls, as its
 ## parts are put down anew, not moved. Unset, they stay.
 var held_follow: Callable = Callable()
+## A place the part in hand is drawn to while the pointer is over it, (ray
+## origin, ray direction, held part, the hand's basis) -> a Transform3D, or
+## null to leave the aim as it is: Build your first model's ghost
+## (FirstBuild._magnet), so a click or a tap anywhere on it puts the part
+## there. Unset, nothing draws the hand.
+var magnet: Callable = Callable()
 
 signal placed(brick_id: int, part_id: String)
 signal removed(brick_id: int)
@@ -772,6 +783,8 @@ func _undo_now(person: bool) -> bool:
 	# Still whoever made it, to redo: a session's redo laid again the part
 	# the person had taken back themselves (savereview2 U4).
 	carry_whose(step, back)
+	if step.has(KEPT):
+		back[KEPT] = step[KEPT]
 	_redo.append(back)
 	settled = _history.back() if not _history.is_empty() else {}
 	# What an undo took away is no longer selected: an outline round
@@ -801,6 +814,8 @@ func _redo_now() -> bool:
 	# Whoever made it, whoever redoes it: kept as it was, never as the
 	# session redoing it.
 	carry_whose(step, again)
+	if step.has(KEPT):
+		again[KEPT] = step[KEPT]
 	_history.append(again)
 	settled = again
 	_living_selection()
@@ -4064,6 +4079,8 @@ func _fold_run(run: Array[Dictionary], words: String, by: String) -> void:
 		"words": words if not words.is_empty() else "; ".join(said)}
 	if not by.is_empty():
 		group[BY] = by
+	if run.back().has(KEPT):
+		group[KEPT] = run.back()[KEPT]
 	_history.append(group)
 
 
@@ -4099,6 +4116,8 @@ func record(steps: Array, words: String, at: int = -1) -> void:
 func _keep(step: Dictionary, at: int = -1) -> void:
 	if not acting.is_empty() and not step.has(BY):
 		step[BY] = acting
+	if not step.has(KEPT):
+		step[KEPT] = Time.get_ticks_msec()
 	if whose(step).is_empty():
 		person_changes += 1
 	if at < 0 or at >= _history.size():
@@ -5307,6 +5326,12 @@ func _aim_single(origin: Vector3, direction: Vector3) -> void:
 	if lift > 0.0:
 		_ghost_transform.origin.y += lift
 		_ghost_valid = _hand_room(_ghost_transform)
+	if magnet.is_valid():
+		var drawn: Variant = magnet.call(origin, direction, held_part, basis)
+		if drawn is Transform3D:
+			_ghost_transform = drawn
+			_seated_on = 0
+			_ghost_valid = _hand_room(_ghost_transform)
 	_show_ghost(part)
 
 
@@ -9059,6 +9084,27 @@ func history_words(most: int = 25, hand: bool = true) -> PackedStringArray:
 		out.append(_words_for(_history[n]))
 		n -= 1
 	return out
+
+
+## Every step on one line, oldest first: those Undo takes back, then those
+## Redo puts back in the order it would: {words, by, kept_ms, kind}, [param
+## kind] "place", "remove", "paint", "move", "turn" or "change" (HistoryTimeline).
+## [method history_depth] of them are done. Read only: the History's rows.
+func timeline() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for step: Dictionary in _history:
+		out.append(_line_of(step, _words_for(step)))
+	for n: int in range(_redo.size() - 1, -1, -1):
+		var step: Dictionary = _redo[n]
+		out.append(_line_of(step, str(step.get("words", ""))))
+	return out
+
+
+func _line_of(step: Dictionary, words: String) -> Dictionary:
+	var verb: String = words.get_slice(" ", 0)
+	var kind: String = {"placed": "place", "removed": "remove", "painted": "paint",
+		"moved": "move", "turned": "turn"}.get(verb, "change")
+	return {"words": words, "by": whose(step), "kept_ms": int(step.get(KEPT, -1)), "kind": kind}
 
 
 func _words_for(step: Dictionary) -> String:

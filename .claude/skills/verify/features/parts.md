@@ -54,6 +54,21 @@ geometry in front of them.
   studio's frame: own palettes (Claude's palette tool has them), the Prints
   toggle (the browser folds prints under their part instead), the sticker
   sheet's button, and a model's own sub-assembly named in the search.
+  On a phone or a tablet (phoneparts 2026-12-07) the Parts sheet holds the
+  browser too, under a finger (`by_finger`): `PhoneShell._mount_browser` puts
+  it in a `BrowserHolder` that draws it by the point (its units times
+  `Phone.per_point`, as BwDialog's surfaces are), its header put away (the
+  sheet's head says Parts), the places leading the kinds' one strip, the
+  palette's swatches only on a tablet's panel; a tile tapped takes the part
+  and the sheet goes; its "All N colours" ("parts_all_colours") opens the
+  Colour sheet with the part in hand's colours first, most sets first, each
+  saying under it in how many sets ("phone_part_colour_N",
+  `PhoneShell._part_colours`). `Main.parts_finder()` is the browser there, so
+  "part search", "first part" and the state's `found` are the browser's. The
+  old bin is kept out of sight in the phone's layout (the Colour sheet's
+  choice, a set built from, Like this's list work through it); Make a part,
+  Print on a part and Put a sticker on are More's. Pictured by
+  `bench/results/phoneparts-2026-12-07/shots.mjs` from a local export.
 - `a part made while the library is read` (`src/parts/part_library.gd`,
   `PartLibrary.begin_reading`, `bind`, `here`; libread 2026-11-28): every
   worker that reads the library reads a version of it, its own object

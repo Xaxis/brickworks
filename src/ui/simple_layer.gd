@@ -692,10 +692,35 @@ func run_command(command: String) -> bool:
 		"undo", "redo", "save", "share":
 			_run(command)
 		"rotate_held":
-			turn_selected()
+			# The brick in hand first, as R and Full's Turn have it: with a
+			# brick still chosen on the tray after one was put down, Turn
+			# turned the brick just put down (selected by the tap) and never
+			# the next one, so the next could not be turned by a press
+			# (firstbuild4's Simple house, part 3).
+			if turns_in_hand():
+				_turn_hand()
+			else:
+				turn_selected()
 		_:
 			return run_key(command)
 	return true
+
+
+## Whether Turn turns the brick in hand: a brick chosen on the tray, Full's
+## hand in Simple, or a copy carried. The tool bar's Turn is lit for it too
+## (StudioFrame.set_simple).
+func turns_in_hand() -> bool:
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	return builder != null and (builder.is_carrying() or not _held().is_empty())
+
+
+## The brick in hand turned a quarter, as the registry's Turn turns it.
+func _turn_hand() -> void:
+	var verbs: EditVerbs = app.get("_verbs")
+	if verbs == null:
+		return
+	await verbs.press("rotate")
+	app.call("_refresh_preview")
 
 
 func p(points: float) -> float:
@@ -1026,6 +1051,9 @@ func _build() -> void:
 	for pair: Array in [[_save, "save"], [_share, "share"], [_undo, "undo"], [_redo, "redo"],
 			[_turn, "rotate_held"], [_copy, "duplicate"], [_delete, "delete"], [_fit, "fit"]]:
 		(pair[0] as Button).pressed.connect(run_command.bind(str(pair[1])))
+	# Its Undo held is the History, Simple's only way to it: no new control.
+	var undo: Button = _undo
+	HoldOpens.attach(undo, func() -> void: app.call("toggle_history", undo))
 	# Under the studio's frame the top bar's Undo, Redo, Save and Share are
 	# Simple's (ModelBar.set_simple), and Turn, Copy and Delete stand by the
 	# chosen brick in the selection's bar: made, for what reads them, never
@@ -3415,6 +3443,22 @@ func _tap_tile(part: String) -> void:
 		_put_hand_away()
 
 
+## The tray's choice let go of: Build your first model empties the hand once
+## the house stands, for its Save (FirstBuild).
+func choose(part: String, _colour_too: int = -1) -> void:
+	if part.is_empty():
+		_unchoose()
+
+
+## Whether Build your first model has its ghost under [param at] with the
+## part in hand: a finger's first tap there puts it down.
+func _guide_catches(at: Vector2) -> bool:
+	var shell: Shell = app.get("_shell") if app != null else null
+	if shell == null or shell.first_build == null or not shell.first_build.is_running():
+		return false
+	return shell.first_build.catches(at, _held())
+
+
 ## [param part] in hand in the colour chosen, as the bin's pick has it, and
 ## the way the tray shows it: upright, unturned, held by no joint. Full's
 ## hand kept those of the part it last had (a part laid on its side in Full
@@ -3777,8 +3821,9 @@ func run_key(command: String) -> bool:
 		"fit", "fit_model":
 			fit()
 		"rotate_held":
-			# A brick in hand (the tray's, a copy) turns as ever, in hand.
-			if acts_on().is_empty() or DocumentManager.active_doc(app).builder.is_carrying():
+			# A brick in hand (the tray's, a copy) turns as ever, in hand,
+			# whatever is selected (turns_in_hand).
+			if acts_on().is_empty() or turns_in_hand():
 				return false
 			turn_selected()
 		"delete":
@@ -4517,7 +4562,9 @@ func _release(at: Vector2) -> void:
 		if not _chosen.is_empty():
 			_take(_chosen)
 		last_drop = {"aimed": at, "put": [], "from": "tap"}
-		if mouse:
+		# On Build your first model's glowing ghost, a finger's first tap
+		# puts the part there: the ghost already shows where it goes.
+		if mouse or _guide_catches(at):
 			_ghost_shown = false
 			_place_at(at)
 			builder.hide_preview()

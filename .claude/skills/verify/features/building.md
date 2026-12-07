@@ -2,7 +2,7 @@
 
 Pointing at a stud and getting a brick there, selecting several, taking it back.
 
-<!-- covers: scene:main, ui:place and remove, ui:box select, ui:selection outline, cli:selection outline in a browser, ui:the hover drawn at the device's pace, ui:selection edits, ui:undo and redo, ui:copy paste and duplicate, ui:patterns, ui:move and turn a selection, ui:select by colour part or connection, ui:hide and show only, ui:menus and toolbar, ui:the studio frame, ui:the model as a tab, ui:the tool bar, ui:the left panel, ui:the inspector, ui:the bell's notices, ui:columns sized by a drag, cli:studio2 probe, cli:studio3 probe, cli:timelinemore probe, ui:the app menu, cli:app menu probe, cli:app menu in a browser, cli:submenus probe, cli:submenus in a browser, ui:one header in every mode, cli:appchrome probe, ui:tooltips let clicks through, ui:tool modes, ui:properties panel, ui:properties under the bin, ui:status bar, ui:model size and weight, ui:accessibility, ui:snap and turn step, ui:lock parts, ui:stud grid, ui:tour, ui:remembered layout, ui:assistant on or off, cli:no AI in a browser, ui:interface languages, cli:languages probe, ui:replace part, ui:undo history, ui:mirror a selection, ui:place under a part and on side studs, ui:snap onto a joint, ui:ball joints by hand, ui:on by the joint it was picked up by, ui:a pose that holds its own weight, ui:swing on a hinge, ui:typed place and hinge, cli:off-grid probe, cli:placing probe, cli:placing in a browser, ui:hoses and chains by hand, cli:hoses and chains by hand in a browser, ui:bands and springs by hand, cli:springs probe, ui:sub-assemblies, ui:model tree, ui:sections, lib:sections suggested, cli:sections in a browser, ui:measure, ui:docked panels, ui:what the app is busy with, ui:floor, cli:floor in a browser, cli:build a real set by hand in a browser, ui:grab and move on a joint, lib:rigid bodies and joints, lib:moving a body on its joint, cli:grab in a browser, lib:moving a chain of joints, lib:closed loops of joints, lib:racks and their pinions, lib:worms hold their gears, lib:linear actuators, lib:a model that tips falls, lib:swinging on a free joint, lib:coasting when flung, lib:hoses follow a grab, cli:the builder's frames after a change, ui:gears put in mesh by hand, ui:train tracks end to end, ui:meet on hinges, ui:type a number while moving, cli:typed moves probe, ui:find a command, ui:one command registry, ui:right-click menus, cli:palette probe, cli:first build probe, cli:palette in a browser, ui:connect by a point, cli:connect probe, ui:handles on the selection, cli:handles probe, cli:set walk probe, ui:split and merge parts, cli:splitmerge probe, ui:a dragged part carries what rests on it, cli:carryrest probe, ui:measure and handles by finger, cli:fingertools probe, ui:more's first rows and adding to a selection by finger, cli:smalls2 probe, ui:a phone's chrome gives the model the screen, cli:phonechrome probe, cli:challengefit probe, ui:find and replace everywhere, cli:swapfind probe, cli:swapfind phone probe, ui:copies follow only where a person could, cli:followfix probe, cli:mirrorwarm probe, cli:wingplace probe, cli:room steady probe, ui:rare lots swapped for common ones, ui:a model rebuilt from what you own, cli:rareswap probe, cli:ownswap probe, cli:rsreview probe, cli:rsreview phone probe, ui:finish the surfaces, cli:finishpass probe, cli:fpfix probe, cli:fpjudge probe, cli:seatswap probe, cli:smalls9 probe, cli:grabselect probe, ui:edit at a step, cli:stepedit probe, cli:stepreview probe, cli:paste from another tab, cli:pastereview probe, cli:pastereview flow, cli:simgrab probe, cli:wide150 probe, cli:studio words probe, ui:simple's controls swapped in live, cli:simple_switch probe, ui:simple mode, cli:simplep1 probe, cli:simple2 probe, cli:simple3 probe, cli:simplereview3 probe, cli:simple4 probe, cli:simpletap probe, cli:steproom probe, cli:simplereview4 probe, cli:simplesides probe, cli:simplestart probe, cli:simplesave probe, cli:simplestart2 probe, cli:carreview probe, cli:simplestart3 probe, cli:carrev2 probe, cli:simplestart4 probe, cli:carfix probe, ui:every part and every colour in simple, cli:simplemore probe, ui:more like this and the stack in simple, cli:simplemore2 probe, cli:simplemore3 probe, cli:smrev probe, ui:start from a picture or a description in simple, cli:simplestart5 probe, cli:simplestart browser flow, cli:appwalk3 probe, cli:railfit probe, cli:simpleshort probe, cli:uprightfit probe, cli:langpat probe, cli:ipadtap probe, cli:framefit probe, cli:framefit tablet probe, cli:plurals probe, cli:phonewalk probe, cli:framesize probe, cli:framesize tablet probe, cli:phonewalk2 probe, ui:radial menu, cli:radial menu probe, scene:ui/components/bw_radial_menu, cli:simpleshell probe, cli:simpletray probe, ui:the selection card, ui:sound and touch, cli:feel_audio probe, cli:sound_settings probe, cli:sound and touch in a browser, cli:menus2 probe -->
+<!-- covers: scene:main, ui:place and remove, ui:box select, ui:selection outline, cli:selection outline in a browser, ui:the hover drawn at the device's pace, ui:selection edits, ui:undo and redo, ui:copy paste and duplicate, ui:patterns, ui:move and turn a selection, ui:select by colour part or connection, ui:hide and show only, ui:menus and toolbar, ui:the studio frame, ui:the model as a tab, ui:the tool bar, ui:the left panel, ui:the inspector, ui:the bell's notices, ui:columns sized by a drag, cli:studio2 probe, cli:studio3 probe, cli:timelinemore probe, ui:the app menu, cli:app menu probe, cli:app menu in a browser, cli:submenus probe, cli:submenus in a browser, ui:one header in every mode, cli:appchrome probe, ui:tooltips let clicks through, ui:tool modes, ui:properties panel, ui:properties under the bin, ui:status bar, ui:model size and weight, ui:accessibility, ui:snap and turn step, ui:lock parts, ui:stud grid, ui:tour, ui:remembered layout, ui:assistant on or off, cli:no AI in a browser, ui:interface languages, cli:languages probe, ui:replace part, ui:undo history, ui:mirror a selection, ui:place under a part and on side studs, ui:snap onto a joint, ui:ball joints by hand, ui:on by the joint it was picked up by, ui:a pose that holds its own weight, ui:swing on a hinge, ui:typed place and hinge, cli:off-grid probe, cli:placing probe, cli:placing in a browser, ui:hoses and chains by hand, cli:hoses and chains by hand in a browser, ui:bands and springs by hand, cli:springs probe, ui:sub-assemblies, ui:model tree, ui:sections, lib:sections suggested, cli:sections in a browser, ui:measure, ui:docked panels, ui:what the app is busy with, ui:floor, cli:floor in a browser, cli:build a real set by hand in a browser, ui:grab and move on a joint, lib:rigid bodies and joints, lib:moving a body on its joint, cli:grab in a browser, lib:moving a chain of joints, lib:closed loops of joints, lib:racks and their pinions, lib:worms hold their gears, lib:linear actuators, lib:a model that tips falls, lib:swinging on a free joint, lib:coasting when flung, lib:hoses follow a grab, cli:the builder's frames after a change, ui:gears put in mesh by hand, ui:train tracks end to end, ui:meet on hinges, ui:type a number while moving, cli:typed moves probe, ui:find a command, ui:one command registry, ui:right-click menus, cli:palette probe, cli:first build probe, cli:palette in a browser, ui:connect by a point, cli:connect probe, ui:handles on the selection, cli:handles probe, cli:set walk probe, ui:split and merge parts, cli:splitmerge probe, ui:a dragged part carries what rests on it, cli:carryrest probe, ui:measure and handles by finger, cli:fingertools probe, ui:more's first rows and adding to a selection by finger, cli:smalls2 probe, ui:a phone's chrome gives the model the screen, cli:phonechrome probe, cli:challengefit probe, ui:find and replace everywhere, cli:swapfind probe, cli:swapfind phone probe, ui:copies follow only where a person could, cli:followfix probe, cli:mirrorwarm probe, cli:wingplace probe, cli:room steady probe, ui:rare lots swapped for common ones, ui:a model rebuilt from what you own, cli:rareswap probe, cli:ownswap probe, cli:rsreview probe, cli:rsreview phone probe, ui:finish the surfaces, cli:finishpass probe, cli:fpfix probe, cli:fpjudge probe, cli:seatswap probe, cli:smalls9 probe, cli:grabselect probe, ui:edit at a step, cli:stepedit probe, cli:stepreview probe, cli:paste from another tab, cli:pastereview probe, cli:pastereview flow, cli:simgrab probe, cli:wide150 probe, cli:studio words probe, ui:simple's controls swapped in live, cli:simple_switch probe, ui:simple mode, cli:simplep1 probe, cli:simple2 probe, cli:simple3 probe, cli:simplereview3 probe, cli:simple4 probe, cli:simpletap probe, cli:steproom probe, cli:simplereview4 probe, cli:simplesides probe, cli:simplestart probe, cli:simplesave probe, cli:simplestart2 probe, cli:carreview probe, cli:simplestart3 probe, cli:carrev2 probe, cli:simplestart4 probe, cli:carfix probe, ui:every part and every colour in simple, cli:simplemore probe, ui:more like this and the stack in simple, cli:simplemore2 probe, cli:simplemore3 probe, cli:smrev probe, ui:start from a picture or a description in simple, cli:simplestart5 probe, cli:simplestart browser flow, cli:appwalk3 probe, cli:railfit probe, cli:simpleshort probe, cli:uprightfit probe, cli:langpat probe, cli:ipadtap probe, cli:framefit probe, cli:framefit tablet probe, cli:plurals probe, cli:phonewalk probe, cli:framesize probe, cli:framesize tablet probe, cli:phonewalk2 probe, ui:radial menu, cli:radial menu probe, scene:ui/components/bw_radial_menu, cli:simpleshell probe, cli:simpletray probe, ui:the selection card, ui:sound and touch, cli:feel_audio probe, cli:sound_settings probe, cli:sound and touch in a browser, cli:menus2 probe, cli:undotimeline probe -->
 
 ## Sub-features
 
@@ -426,8 +426,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`StudioLook.header_theme`). The ring's hint says a key only where it is another word
   than the item's (`BwRadialMenu.key_beside`). On a phone (PhoneShell) the dock along the
   foot is 64 (Parts, Colour, Move, Turn, Select, Delete, More, `Commands.PHONE_BAR`), Share
-  at the top bar's right, and no line or bar over the model; how a finger moves what is
-  selected is a BwToast the first two times (`PhoneShell._tell_selected`). The integrated studio
+  at the top bar's right, and no line, bar or toast over the model, upright or on its side
+  (phoneparts 2026-12-07): what was just said ("Opened Car", "Saved", undid…) stands for 4 s
+  in the top bar where the model's name is (`PhoneShell._lay_said`, "phone_said", the
+  phone's state `said`), the name drawn clear under it and a tap on it renaming as ever; how a
+  finger moves what is selected is said there the first two times (`PhoneShell._tell_selected`).
+  Its Parts sheet holds the parts browser (`PhoneShell._mount_browser`). The integrated studio
   is walked as a person builds by `ngint_walk probe` (`--walk=full|simple|phone`,
   `--only=dark|light`, `--pictures=DIR`): a new model, 20 parts from the browser (the first
   seat both settling and snapping in its frame), select and drag, turn and colour by the
@@ -2046,38 +2050,46 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`submit_design` `floor`, `floor_colour`): none for a vehicle, a baseplate
   in its ground's colour for a scene, made part of the build when the design
   is done, and says so in the chat.
-- `tour` (`src/ui/first_build.gd`, `FirstBuild`): Build your first model
-  (APP_UX A12), a line in the strip along the top of the model, never over
-  it. Offered once on a device (`first_build` in `user://shell.cfg`: offered,
-  skipped or done), on a first visit, to a person in front of the window once
-  signed in, and only while the baseplate holds nothing of theirs (the
-  example car untouched, or empty in a new window): never to a viewer,
-  a model opened from a link, a phone, or someone whose own model came back.
-  An offer not taken goes by itself (APP_UX4 quiet) at the third part put
-  down by hand (`Builder.placed`, a person's only) or any model opened
-  (`ModelStore.loaded`: theirs or an example), however it was offered;
-  File, New and Clear keep it. `quiet probe` checks those.
-  Nothing changes until **Start**, which takes the car off for "My first
-  model" (`Main._make_room`), or over the person's own model runs File, New,
-  which asks first when it is unsaved. **Skip** ends it in one click; Help,
-  Take the tour brings it back. Seven steps, each one short line naming the
-  key the person's keymap gives (`Keymap.written`) and a frame round what to
-  use: a part put down (the bin), turned (Rotate tool, R), coloured (the
-  palette), moved (Move tool, W A S D), copied (Clone tool, Ctrl+D), the view
-  turned (the view cube; the drag the view preset turns with, or 1 to 7), and
-  saved (Save, Ctrl+S); then Done. A step moves on when the model, the view
-  or the store shows it done, whatever way it was asked for: it reads the
-  model as the step began against the model now, never the input. The last
-  line names the assistant only while it is shown. `first build probe`
-  (windowed, 1280 x 720; 1400 x 900 by `PROBE_SIZE`) checks the offer by
-  itself with the car untouched and nothing covering the model, Skip in one
-  click, not offered again in a run of its own on the same data folder, then
-  Help to Done by keys and clicks in 25 acts or fewer (a part put down
-  unturned, a turn in hand not yet put down and the wheel's zoom each leave
-  their step where it is), and each step again another way (File, New over
-  a saved model, R on a selection, a colour clicked with it selected, a drag,
-  Edit, Copy and Paste, 1, File, Save). `columns probe` checks its first step
-  brings the bin out of its fold and frames its parts.
+- First visit's welcome (`src/ui/first_welcome.gd`, `FirstWelcome`, reached through `Later`;
+  `Main._welcome`, firstbuild4): signed in with nothing saved here or in the account, one BwDialog over
+  a bare baseplate, never the example car (`Main._maybe_start`: the car the start opened behind the
+  sign-in screen comes off untouched; studiostart's rule for a new device), a BwSheet under 600 units
+  across, the same family as Welcome back. Three doors, building first: **Build your first model**
+  (`welcome_guide`, left out once the house was done or skipped), **Start from a blank plate**
+  (`welcome_blank`: File, New, nothing asked), **Open a file** (`welcome_open`: File, Open, called inside
+  the press so a browser's file chooser opens); at its foot Build with Simple | Full (`start_simple`,
+  `start_full`: `Main.use_controls`, switched at once and kept, the welcome still up). No AI on it. ×
+  or Escape puts it away; a model opened behind it (the bar's `opened`) puts it away too. It replaced
+  StudioStart's first-visit card (Start in Simple, New model) and the old FirstBuild offer line.
+  `firststart probe` checks it at 390 and 1280, `carrev2 probe` the bare start.
+- `tour` (`src/ui/first_build.gd`, `FirstBuild`): Build your first model (firstbuild4), a house of eight
+  parts (four 2 x 4 bricks, four 2 x 2 slopes: every one in Simple's tray as well as Full's Parts) in
+  the studio's own places, nothing over the model; the tab says "My first house" from the first step,
+  and the view is framed on the house's footprint, three studs round it, at every size
+  (`FirstBuild._frame_house`). Every control the line names is named as its button names itself
+  (`FirstBuild._named`: the registry's `bar_label`, its SHORT word; `_menu_of` for More's File;
+  `PartsBin.said_name` for a part), never a literal.
+  `/app?tour` (`--tour`) begins it as the studio opens. The status line's left (`StatusBar.set_guide`;
+  on a phone the line shows while it runs, above the dock) says the one next thing to do with the step
+  ("Part 2 of 8") and **Skip**; the control it names is ringed where it lives (`FirstBuild.Ring` in the
+  HUD): the part's tile in the parts finder (`Main.parts_finder`, `PartsDock.show_part` /
+  `PartsBin.show_part` scroll it into sight) or a phone's Parts, the
+  colour at the panel's foot (`parts_hand_colour15`/`4`) or a phone's Colour, Rotate on the tool bar
+  (with a part in hand it turns it, as R does) or a phone's or Simple's Turn, the app bar's Undo, the
+  tab's Save dot (a phone's More, Save), Share at the end; a ghost in the scene glows where the part
+  goes, and the hand is drawn onto it (`Builder.magnet`). The lesson comes from the house and the hand,
+  never the input: part not in hand, wrong colour, wrong turn, then the glowing place; Undo is taught
+  after the fourth part and the part put back; the person's own Save ends it (kept as done, "My first
+  house"); Done or a part put down after puts the line away, or 20 s. Skip in one press, kept as
+  skipped; Help, Take the tour (`tour`) begins it again on a plate of its own (File, New asks over
+  unsaved work). Simple: its tray's tile (`SimpleLayer.tile_of`), its colours, its Turn; a finger's tap
+  on the ghost puts the part (`SimpleLayer._guide_catches`). Simple's Turn (its button, the tool bar's,
+  R) turns the brick in hand first (`SimpleLayer.turns_in_hand`), the selection only with none: it
+  turned the brick just put down while the next was in hand. `first build probe` (windowed; PROBE_SIZE
+  1280x800, 1440x900, 390x844, 360x800; `--simple`, `--light`, `--skip`, `--pictures=DIR`) checks the
+  welcome (dialog or sheet, three doors, Build first, whole, no AI), the house finished by pressing what
+  the line names in 40 presses or fewer, the ring and the line never over the model's room, saved,
+  kept as done, and Skip then Help.
 - `settings` (`src/ui/controls_dialog.gd`, "," and Tools, Settings…; a BwDialog since
   12-06 through BwPanel, a sheet on a phone): its sections down the left (General,
   Navigation, Look, Sound and touch, Assistant, Updates; `settings_section_<id>`)
@@ -2379,9 +2391,19 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   give. Locked parts are left and said. On a phone More, Edit lists it and
   the bar is laid out for a finger (`TouchSizing.place_panel`), its list
   scrolled by a finger's drag.
-- `undo history`: History (on the toolbar, and Edit, History) lists the steps in words, newest first ("swapped 2
-  parts for Brick 2 x 3", "painted 2 parts"); choosing one goes back to before
-  it (`Builder.undo_steps`).
+- `undo history` (`src/ui/history_timeline.gd`, undotimeline2): the History hangs from the app bar's Undo
+  and Redo like a menu (a BwPopover; a BwSheet on a phone, the model left undimmed above it). Opened by
+  holding either arrow or right-clicking it (`HoldOpens`: the press it was is forgotten, so it does not also
+  undo), the chevron after Redo, Edit, History or `Ctrl+Alt+Z`; on the phone by holding its Undo or Redo; in
+  Simple only by holding its Undo. A scrubber, one tick a step, and the steps oldest first with Undo's words,
+  who made each (you, or an assistant's session: `Builder.BY`) and when (`Builder.KEPT`); the point lit, the
+  steps after it dimmed under "Redo brings these back; a new change replaces them". Dragging moves the model
+  step by step; a click on a row or the bar jumps; arrows step, Home and End. It moves the model only by
+  `Builder.undo_steps` and `redo`, the world's drawing held through a jump (one rebuild). It reads
+  `DocumentManager.active_doc(main)` and closes when another model comes to the front. Check:
+  `tools/probe.sh undotimeline_probe` (exact against Edit, Undo and Redo at every point, SHA-256 of the save
+  after, 10297-1 timings); pictures: `PROBE_SIZE=1280x800 tools/probe.sh undotimeline_probe --pictures=DIR`
+  and `PROBE_SIZE=390x844 ... --pictures=DIR --phone`.
 - `mirror a selection` (`src/assembly/mirror.gd`): `Shift-M` or Edit, Mirror makes the
   selection its mirror image left to right as the view sees it, in place, one
   step. A reflection is not something plastic can do, so each part goes where
@@ -5255,13 +5277,11 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   `PROBE_SIZE=390x844 tools/probe.sh simplestart_probe`, `PROBE_SIZE=820x1180
   ... -- --tablet`, `PROBE_SIZE=1280x800 ...`; `-- --pictures=DIR`): signed in
   with nothing saved (studio_start_probe's stand-in server). On a phone or
-  tablet the first screen offers Start in Simple, strong, beside New model,
-  plain, its line naming both (`StudioStart.begin_simple`,
-  `Main._offer_simple`); one press: the screen gone, Simple up and kept
-  (ShellPrefs controls), an empty plate, nothing asked. On a desktop the
-  header's Simple over the untouched example car (`Main._simple_over_example`):
-  the car put away for Simple's own empty plate, nothing asked, no Build your
-  first model offer (its steps name Full's controls). Then Simple's Save and Share (`SimpleLayer._save`,
+  tablet the first visit's welcome (`FirstWelcome`) offers Simple at its foot
+  and Start from a blank plate; Simple, then the blank plate: the welcome
+  gone, Simple up and kept (ShellPrefs controls), an empty plate, nothing
+  asked. On a desktop the header's Simple over the first visit's bare plate:
+  Simple's own empty plate, nothing asked, no Build your first model begun. Then Simple's Save and Share (`SimpleLayer._save`,
   `_share`, `button("save")`): at least 44 points tall, inside the window,
   over none of Fit, Undo, Redo, Turn, Copy, Delete, the tray or the header,
   dimmed while only the plate is there; two bricks put down light them; Save
