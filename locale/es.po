@@ -584,8 +584,8 @@ msgid "Exploded view"
 msgstr "Vista explosionada"
 
 # Make
-msgid "Minifigure builder…"
-msgstr "Creador de minifiguras…"
+msgid "Minifigure builder"
+msgstr "Creador de minifiguras"
 
 msgid "Mosaic from a picture…"
 msgstr "Mosaico a partir de una imagen…"
@@ -3665,11 +3665,17 @@ msgid "%s° between the %s and the %s"
 msgstr "%s° entre %s y %s"
 
 # Opening and saving: File, Open's list, Godot's file dialog, the Library, Save as, Versions, Saved models, the confirmations, Export a 3D model
-msgid "From a file (LDraw, Studio .io, LDD .lxf)…"
-msgstr "Desde un archivo (LDraw, Studio .io, LDD .lxf)…"
+msgid "From a file…"
+msgstr "Desde un archivo…"
 
-msgid "From the library: real sets and the gallery's models…"
-msgstr "De la biblioteca: sets reales y modelos de la galería…"
+msgid "LDraw, Studio .io or LDD .lxf"
+msgstr "LDraw, Studio .io o LDD .lxf"
+
+msgid "From the library…"
+msgstr "De la biblioteca…"
+
+msgid "Real sets and the gallery's models"
+msgstr "Sets reales y modelos de la galería"
 
 msgid "Rename or delete saved models…"
 msgstr "Cambiar el nombre o eliminar modelos guardados…"

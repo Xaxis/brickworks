@@ -22,7 +22,7 @@ On a touch screen, and in a browser window as small as a phone, the studio is la
 ## Taps, holds and two fingers {#gestures}
 
 - **Tap** a part to select it, or to put down the part in your hand.
-- **Hold** a finger still on a part for its actions, the ones used most first: **Delete**, **Paint with** your colour, **Duplicate** and **Copy**, with **Properties** last. Holding takes nothing off.
+- **Hold** a finger still on a part for its actions, the ones used most first: **Delete**, **Paint with** your colour, **Clone** and **Copy**, with **Properties** last. Holding takes nothing off.
 - **Drag** on the empty space round the model to turn the view, or with two fingers; **pinch** to zoom. Two fingers turned about each other turn the model as far as they turn. A drag that starts on a part, with **Select**, moves the part.
 - **Tap with two fingers** to undo and **with three** to redo. Fingers that turn, slide or pinch never undo.
 - **Double-tap** a part to select it and turn it a quarter, as **Turn** does. Double-tap a part of a sub-assembly to go inside it; **Done** brings you back out.

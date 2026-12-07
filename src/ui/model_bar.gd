@@ -1534,8 +1534,12 @@ func _on_open() -> void:
 	# could not read the format it writes.
 	# "From a file", not "on this computer": on a phone or a tablet, where
 	# it opens the device's own files, that was wrong (ux12, the walk at 390).
-	_saves.add_item("From a file (LDraw, Studio .io, LDD .lxf)…", IMPORT)
-	_saves.add_item("From the library: real sets and the gallery's models…", LIBRARY)
+	# Short, what each holds said in its tooltip: at their length the menu
+	# stood 411 wide on a 390 phone (uxaudit2, J5).
+	_saves.add_item("From a file…", IMPORT)
+	_saves.set_item_tooltip(_saves.item_count - 1, "LDraw, Studio .io or LDD .lxf")
+	_saves.add_item("From the library…", LIBRARY)
+	_saves.set_item_tooltip(_saves.item_count - 1, "Real sets and the gallery's models")
 	# With the other commands, above the saves. Under them, forty saves put
 	# it below the window's foot, out of sight until the menu was scrolled,
 	# and no tap on a phone found it (fling272b, 2026-10-26).
@@ -1879,8 +1883,10 @@ func into_model() -> void:
 	_into_entries = store.list_saved()
 	var examples: Array[ModelStore.Entry] = store.list_examples()
 	_into.clear()
-	_into.add_item("From a file (LDraw, Studio .io, LDD .lxf)…", IMPORT)
-	_into.add_item("From the library: real sets and the gallery's models…", LIBRARY)
+	_into.add_item("From a file…", IMPORT)
+	_into.set_item_tooltip(_into.item_count - 1, "LDraw, Studio .io or LDD .lxf")
+	_into.add_item("From the library…", LIBRARY)
+	_into.set_item_tooltip(_into.item_count - 1, "Real sets and the gallery's models")
 	_into.add_separator("Put in this model, then click where it goes")
 	for n: int in _into_entries.size():
 		_into.add_item(_into_entries[n].describe(), n)
