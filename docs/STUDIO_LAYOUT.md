@@ -18,6 +18,9 @@ zones and never float controls over the model; neither do we.
 - The left panel and the inspector are hidden and shown from View (and a key each); the viewport takes their room.
   They never overlap the viewport or each other.
 - Below 1200 wide the tool bar drops its labels (icons with tooltips) and the side panels narrow to 260.
+- Below 1350 wide the left panel and the inspector take turns beside the model, so the model keeps 60% of the window:
+  the left panel shows; the inspector (View) or the assistant opens in its place, and the left panel comes back when
+  it closes. A phone's top bar with the assistant on shows Share as its picture alone.
 - Every notice that today is a banner or a toast over the model (a challenge, the tour offer, a restored autosave, an
   update, "Opened Car") goes to the bell's list; the bell gets a yellow dot when there is something new. Errors that
   need an answer are a dialog.
