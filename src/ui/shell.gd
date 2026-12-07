@@ -3206,10 +3206,13 @@ func handle_key(key: InputEventKey) -> bool:
 		KEY_K:
 			if not held:
 				return run("cut_flip" if key.shift_pressed else "cut")
-			# Ctrl+K: ask Claude about the selection, the key other editors
-			# give asking AI about what is selected.
-			if not key.shift_pressed:
-				return run("ask_claude")
+			# Ctrl+K: Search commands and parts, the app bar's search (Figma's
+			# and Linear's key for theirs; docs/STUDIO_LAYOUT.md). Ctrl+Shift+K
+			# asks Claude about the selection, as the menus say. Ctrl+K asked
+			# Claude here after the menus gave it the search (menus2), so with
+			# the assistant on the box opened and the keys went to the
+			# assistant (palette_probe, redprobes 12-07).
+			return run("ask_claude" if key.shift_pressed else "palette")
 		KEY_I:
 			# Straight to it rather than through the command, which is
 			# greyed with nothing selected: the key says what to select.
