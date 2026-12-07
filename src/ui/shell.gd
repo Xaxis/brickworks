@@ -1420,12 +1420,12 @@ func _define() -> void:
 		func() -> bool: return _stud_map_on() or world.brick_count() > store.scenery.size(),
 		"Every part coloured by where its studs point: up, down, or to the front, back, left or right")
 	_ticked("stud_map", _stud_map_on)
-	# View, Connection points (APP_UX9 jointmarks): where a part connects,
-	# marked while a part is in hand and on the part under the pointer.
+	# View, Connection points (APP_UX9 jointmarks): where the part in hand
+	# can connect, marked quietly near it (studmarks).
 	_add("joint_marks", "Connection points", 0,
 		func() -> void: set_joint_marks(not bool(ShellPrefs.value("joint_marks"))), Callable(),
-		"Mark where parts connect, on the parts near the one in hand and on the part under the "
-		+ "pointer: studs, pins, axles, bars and balls filled, what takes them hollow")
+		"Mark faintly where the part in hand can connect, on the parts near it: a small ring on "
+		+ "each stud, hole, pin or axle it fits")
 	_ticked("joint_marks", func() -> bool: return bool(ShellPrefs.value("joint_marks")))
 	# Shift: Q alone takes the last part back into hand (Tools, Place).
 	_add("turn_left", "Turn the model left", SHIFT | KEY_Q,
@@ -4653,22 +4653,19 @@ func set_joint_marks(on: bool) -> void:
 	set_process(on and joint_marks == null)
 
 
-## The marks (JointMarks) are made the first time a part is in hand or under
-## the pointer with them on: their code is not compiled for the first screen
-## (Later), and nothing here runs once they are made or while they are off.
+## The marks (JointMarks) are made the first time a part is in hand with
+## them on: their code is not compiled for the first screen (Later), and
+## nothing here runs once they are made or while they are off.
 func _process(_delta: float) -> void:
-	if builder == null or library == null or stress == null or store == null:
+	if builder == null or library == null or store == null:
 		return
-	var under: int = int(stress.hovered.call())
-	if builder.has_preview() or (under > 0 and not store.scenery.has(under)):
+	if builder.has_preview():
 		set_process(false)
 		var marks: Node3D = Later.make(&"JointMarks")
 		marks.builder = builder
 		marks.world = world
 		marks.library = library
-		marks.camera = camera
 		marks.scenery = store.scenery
-		marks.hovered = func() -> int: return int(stress.hovered.call())
 		joint_marks = marks
 		# In the builder, which a picture puts aside (Picture.aside).
 		builder.add_child(marks)

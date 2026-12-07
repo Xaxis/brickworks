@@ -1011,13 +1011,27 @@ picture the assistant is shown.
   connectors and read off the picture view by view; the window's colours
   and legend; pictures in SEEING2_SHOTS or user://seeing2_probe).
 - `connection points` (`src/ui/joint_marks.gd`, `JointMarks`, a Later class
-  made by `Shell._process` the first time a part is in hand or under the
-  pointer; `Builder.joint_end`; APP_UX9 jointmarks): View › Connection
-  points, on out of the box (ShellPrefs `joint_marks`), marks where parts
-  connect: with a part in hand, those of the parts within four studs of it
-  (`REACH`, nearest first, `MOST` 2,000 at most, a part of more than `BIG`
-  marks only those near where it is pointed at); with nothing in hand, the
-  part under the pointer's. Read from the part as the hand seats it
+  made by `Shell._process` the first time a part is in hand;
+  `Builder.joint_end`; APP_UX9 jointmarks, quiet since studmarks 12-07):
+  View › Connection points, on out of the box (ShellPrefs `joint_marks`),
+  marks where the part in hand can connect on the parts within four studs
+  of it (`REACH`, nearest first, `MOST` 2,000 at most, a part of more than
+  `BIG` marks only those near where it is pointed at); nothing with nothing
+  in hand. In the window each mark is quiet: its shape's outline alone at
+  `QUIET_SIZE` (a stud's a 3 LDU ring on its top), a line `LINE_PX` wide,
+  translucent (`QUIET_ALPHA`), no fill and no edge, in the theme's focus
+  blue, deep on a light part and pale on a dark one or in a hole
+  (`BuildFeel.deep_on`, by WCAG contrast); whole within `SOFT` of the part
+  in hand's box, fading to none at `REACH`; gone where it is under a few
+  pixels; grey ones (what the hand cannot take) not drawn; those inside the
+  ghost's box left to BuildFeel's lit rings (where it lands: a 3.6 LDU ring
+  on each stud's top, 2.25 px, the same blue by the ghost's colour). The
+  owner's ask: the solid blue discs in dark rims on every open stud
+  swamped the model. `tools/probe.sh studmarks_probe -- --pictures=DIR
+  [--light] [--phone]` pictures the car, close, the hotel and close on its
+  roof with the marks on and off and checks they cover under 3% of the
+  model's pixels; `--time` times the hotel's frame with them on and off.
+  Read from the part as the hand seats it
   (`JointSnap.ends_for`, the stud connectors, `PartMesh.sockets`): filled for
   what goes in (stud, pin, axle as a cross, bar, ball, hinge pin), hollow
   for what takes one (anti-stud, pin hole, axle hole as a cross, clip,
@@ -1031,11 +1045,13 @@ picture the assistant is shown.
   take, faint grey what it cannot (`JointSnap.mates`; studs and anti-studs
   by the hand's own), amber the hand's own end on the joint it is aimed at,
   over everything. Drawn as one MultiMesh of quads, the shapes worked out in
-  the shader, a dark edge 1.25 px round each; flat on its face and gone from
+  the shader (a session's picture in full, a dark edge 1.25 px round each);
+  flat on its face and gone from
   behind, balls and sockets to the eye, bars and clips along their length.
-  The card cuts the batch to `REACH` of the hand each frame (the shader's
-  `near_lo`/`near_hi`, set by `_show_near`; a session's picture draws with
-  the shared material, uncut), so the batch holds the parts within `REACH`
+  The card fades and cuts the batch to `REACH` of the hand each frame (the
+  shader's `near_from`/`near_lo`/`near_hi`, the part in hand's frame and
+  box, set by `_show_near`; a session's picture draws with the shared
+  material, full and uncut), so the batch holds the parts within `REACH`
   and a margin (none at first, half `SLACK` then `SLACK` while the parts
   found stay under a quarter of `MOST`, a step back when they reach it, so
   Orthanc is found within `REACH` alone) and
