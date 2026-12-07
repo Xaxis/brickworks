@@ -300,7 +300,7 @@ func _more(size: Vector2i, scale: float, lang: String) -> void:
 			"yes" if shown else "no", settings.text if shown else "", _r(at)])
 	var account_shown: bool = account != null and account.is_visible_in_tree()
 	if account_shown:
-		_ok(screen.grow(0.5).encloses(account.get_global_rect()) and account.size.y / k >= LEAST,
+		_ok(screen.grow(0.5).encloses(account.get_global_rect()) and account.get_global_rect().size.y / k >= LEAST,
 			"%s: Account the row under it, on the screen: \"%s\" %s" % [label, account.text,
 				_r(account.get_global_rect())])
 	else:
