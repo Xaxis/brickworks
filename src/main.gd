@@ -781,16 +781,18 @@ var _library: PartLibrary
 ## narrower than the layout. At 1280 x 720 the stretch alone drew all of it
 ## at 0.8, so text set at eleven units was under nine pixels — part
 ## numbers, notes, the key strip — on exactly the screens most people
-## have. So no window that keeps its panels is drawn below MOST_SHRUNK,
-## on the desktop as in a browser; the model's column gives up the room.
-## 1.0 since the frame of fixed zones (studio2, docs/STUDIO_LAYOUT.md): its
-## sizes are a window's pixels (app bar 44, tool bar 56, status 28, words 12
-## and 13), at any height. A window under 768 tall (a laptop's 1280 x 720, a
-## browser on a 1366 x 768 screen) was drawn at 0.92 so Edit's menu kept to
-## 63% of it: every word of 12 came out 11 px, the tool bar 51. A short window
-## gives the model less height instead, and a long panel scrolls; Edit is 13
-## rows since Build took Paint and Replace, and keeps to 63% at 1.0.
-const MOST_SHRUNK := 1.0
+## have. So no window that keeps its panels was drawn below 1.0, on the
+## desktop as in a browser; the model's column gives up the room.
+## Since the frame of fixed zones (studio2, docs/STUDIO_LAYOUT.md) a unit is a
+## point at every desktop size: its sizes are a window's (app bar 44, tool bar
+## 56, status 28, words 12 and 13). A window under 768 tall (a laptop's 1280 x
+## 720, a browser on a 1366 x 768 screen) was drawn at 0.92 so Edit's menu kept
+## to 63% of it: every word of 12 came out 11 px, the tool bar 51. One over
+## 1600 x 900 was drawn larger, a 1920 x 1080 one at 1.2: the tool bar 67, the
+## words of 13 at 16. Now a short window gives the model less height and a
+## long panel scrolls (Edit stands whole in 720, to y 530), and a big one gives
+## the model the room, as every CAD program does; Settings, Interface size is
+## for eyes that want it larger.
 
 
 ## The content scale for a window this many points across and down: a
@@ -800,9 +802,7 @@ static func screen_factor(across: float, down: float, web: bool) -> float:
 	if across < ROOMY and web:
 		var wanted: float = minf(across / 720.0, down / 480.0)
 		return clampf(wanted / stretched, 1.0, 3.0)
-	if stretched < MOST_SHRUNK:
-		return MOST_SHRUNK / stretched
-	return 1.0
+	return 1.0 / stretched
 
 
 ## The interface's height, in its own units, below which the frame runs off
@@ -11180,7 +11180,7 @@ static func _parts_wide(across: int) -> float:
 
 
 ## The least the model's room is left beside the columns, in the interface's
-## units: 400 px at the smallest the interface is drawn (MOST_SHRUNK). Where
+## units: 440 px on a desktop, a unit a point (screen_factor). Where
 ## both columns show, one opened beside the other and the tools' column that
 ## would leave the model less folds the other, as where they take turns: at
 ## 1400 x 900 the bin, Stress and the assistant together left it 393 px.
