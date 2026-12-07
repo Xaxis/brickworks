@@ -2538,13 +2538,14 @@ class Sheet extends Control:
 		resized.connect(_fit_face)
 		var column := VBoxContainer.new()
 		column.theme_type_variation = &"DialogColumn"
-		# A side panel's room inside its edges as the studio's panels have it
-		# (PanelPad); a sheet's is its face's own.
+		# A side panel's room either side as the studio's panels' heads have it
+		# (PanelHeadPad), none over and under: a phone on its side has 329
+		# points of height for it; a sheet's room is its face's own.
 		if edge == "foot":
 			face.add_child(column)
 		else:
 			var pad := MarginContainer.new()
-			pad.theme_type_variation = &"PanelPad"
+			pad.theme_type_variation = &"PanelHeadPad"
 			face.add_child(pad)
 			pad.add_child(column)
 		# The handle: the grip and the title's line, dragged to size the sheet.
@@ -2600,7 +2601,10 @@ class Sheet extends Control:
 			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 			scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			body.add_child(scroll)
+			# Its rows edge to edge, as a list's rows touch (ListRow's ring is
+			# inside them).
 			_list = VBoxContainer.new()
+			_list.theme_type_variation = &"FrameColumn"
 			_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			scroll.add_child(_list)
 		_fit_face()
