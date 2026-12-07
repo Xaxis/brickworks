@@ -103,11 +103,6 @@ const NAME_WIDE := 200.0
 const NAME_NARROW := 120.0
 ## The command search's width in the app bar (docs/STUDIO_LAYOUT.md: 300).
 const FINDER_WIDE := 300.0
-## Its width while the tabs need its room (_fit_mark, _finder_gives): at 1280
-## with History's ⌄ after Redo, 200 left room for the tab shown and ⌄ alone,
-## and a click on another of three tabs had to go through the list (docedit8,
-## doctabs_flow at 1280).
-const FINDER_GIVING := 160.0
 
 var _name: LineEdit
 ## Written by say(); the status bar shows it (use_status).
@@ -512,9 +507,8 @@ func _fit_studio_buttons() -> void:
 		return
 	var narrow: bool = _narrow()
 	finder.text = "" if narrow else str(finder.get_meta("words", "Search commands and parts"))
-	var wide: bool = Room.across() >= 1200.0
-	finder.custom_minimum_size.x = 0.0 if narrow else (200.0 if not wide
-		else FINDER_GIVING if _finder_gives else FINDER_WIDE)
+	finder.custom_minimum_size.x = 0.0 if narrow else (FINDER_WIDE if Room.across() >= 1200.0 \
+		and not _finder_gives else 200.0)
 	share_button.text = "" if narrow else tr("Share")
 	_show_history_button()
 
@@ -1021,9 +1015,9 @@ func _fit_mark() -> void:
 		var tabs_room: float = INF if row.size.x <= 0.0 else floorf(row.size.x - wide - bare) - 2.0 \
 			+ tabs.shown_without_name()
 		tabs.fit(tabs_room)
-		# The search gives the tabs 140 units (300 to FINDER_GIVING) while
-		# they would not all stand whole beside it at 300: at 1280 three tabs
-		# had room for one and ⌄.
+		# The search gives the tabs its last 100 units (300 to 200, as under
+		# 1200 across) while they would not all stand whole beside it at 300:
+		# at 1280 three tabs had room for one and ⌄.
 		if tabs_room < INF and not _narrow() and Room.across() >= 1200.0:
 			var at_wide: float = tabs_room - (FINDER_WIDE - finder.custom_minimum_size.x)
 			var gives: bool = tabs.count() > 1 and not tabs.fits_whole(at_wide)
