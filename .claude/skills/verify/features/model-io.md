@@ -975,11 +975,16 @@ Whether what you built is still there tomorrow, and still means the same thing.
   Builder under Main/Documents, numbered apart by `BrickWorld.number_from`,
   and its own ModelStore writing its work to
   `sessions/<tab>/docs/<id>.ldr`, `ModelStore.journal`, never the tab's
-  autosave or its records); an untouched Untitled one is replaced in place
-  (`DocumentManager.untouched`). The strip's tabs switch
-  (`DocTabs.show_tabs`, `tab_picked`; `DocumentManager.show_view` ->
-  `active_changed` -> `Main._show_document`): the one left hidden as it stands
-  (its camera kept in its `DocView`), and every field, Callable and signal
+  autosave or its records); an untouched Untitled one, or the first visit's
+  untouched car, is replaced in place (`DocumentManager.untouched`); a save
+  put back from Versions… goes in its place, asked first
+  (`ask_to_replace(..., beside=false)`). The strip's tabs switch
+  (`DocTabs.show_tabs`, `tab_picked`; the tab's × only on a lone tab;
+  `DocumentManager.show_view` -> `leaving` -> `Main._leave_document`: Simple
+  left so its set-aside selection goes back into its own model, typed words
+  kept, a part in hand put back, the camera kept in its `DocView`; then
+  `active_changed` -> `Main._show_document`, Simple back over the one shown):
+  the one left hidden as it stands, and every field, Callable and signal
   connection the window's panels hold of it moved to the one shown
   (`DocRebind.move`, a walk of the window's objects; a document's own parts
   and an actor working in one, `holds_document()`: a design run, a live Build
@@ -989,9 +994,10 @@ Whether what you built is still there tomorrow, and still means the same thing.
   shown, is refused and tripped (`ModelDocument.wrong_document`).
   `src/dev/docs_probe.gd` (open: A and B in tabs of their own over the car,
   `DocRebind.holders` empty for each hidden one; families: browser, paint,
-  move, delete, Simple's tray, MCP edit_model, a design run landing in B while
-  the person paints A, Together's partner in A while B shows, the other
-  exactly as it was by hash; save: each saved by its own Save, reopened, the
+  move, delete, Simple's tray, tabs switched in Simple, MCP edit_model, a
+  design run landing in B while the person paints A, Together's partner in A
+  while B shows, the other exactly as it was by hash; save: each saved by its
+  own Save, reopened, the
   same by hash, A's unshown part kept, each journal its own; speed: switch
   times and two Orthancs' memory; 0 wrong-document writes). Flag on for any
   probe: `tools/probe.sh NAME --doc-tabs`.

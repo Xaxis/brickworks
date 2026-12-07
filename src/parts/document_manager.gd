@@ -20,6 +20,10 @@ extends Node
 ## The tab shown changed from [param was] to [param view]: what follows "the
 ## model" moves to [param view]'s document (Main._show_document).
 signal active_changed(view: DocView, was: DocView)
+## [param view], shown still, is about to be left ([method show_view]): what
+## the window holds of it is put away while it is the model shown
+## (Main._leave_document), before [signal active_changed].
+signal leaving(view: DocView)
 
 ## Settings' pref that turns document tabs on (ShellPrefs).
 const PREF := "doc_tabs"
@@ -82,6 +86,8 @@ func show_view(view: DocView) -> void:
 	if view == _active or not views.has(view):
 		return
 	var was: DocView = _active
+	if was != null:
+		leaving.emit(was)
 	_active = view
 	ModelDocument.show(view.doc)
 	active_changed.emit(view, was)

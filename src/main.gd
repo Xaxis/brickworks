@@ -2595,6 +2595,7 @@ func _ready() -> void:
 	add_child(_docs)
 	_docs.hold(_world, _builder)
 	# A tab shown: the window follows its document (documents step 4).
+	_docs.leaving.connect(_leave_document)
 	_docs.active_changed.connect(_show_document)
 	if not OS.has_feature("web"):
 		get_window().title = "Brickworks %s" % BuildInfo.version()
@@ -7826,21 +7827,43 @@ func _make_document() -> ModelDocument:
 	return doc
 
 
+## Whether the window was in Simple as it left a document (_leave_document):
+## Simple comes back over the one shown (_show_document).
+var _simple_across: bool = false
+## When the window began leaving a document, usec: the switch's time counts it.
+var _leaving_at: int = 0
+
+
+## [param was], still the model shown, about to be left
+## (DocumentManager.leaving): what the window holds of it put away while it
+## is. Simple left (it puts the studio's selection and placing back into the
+## model it set them aside from: SimpleLayer reads the shown one), words being
+## typed kept as its name (ModelBar.end_typing), a part in hand put back where
+## it stood, an assembly being edited left, and its view kept with its tab.
+func _leave_document(was: DocView) -> void:
+	_leaving_at = Time.get_ticks_usec()
+	_simple_across = _layer == &"simple"
+	if _simple_across:
+		use_controls(&"full")
+	if _bar != null:
+		_bar.end_typing()
+	was.camera = _camera.state()
+	if was.doc.builder.holds_lifted_part():
+		was.doc.builder.put_hand_back()
+	if _shell != null and _shell.assemblies != null:
+		_shell.assemblies.enter("")
+
+
 ## The window moved to [param view]'s document from [param was]'s
-## (DocumentManager.active_changed): the one left hidden as it stands, its
-## view kept with its tab; Main's model fields, every panel's and the
-## connections to the model moved to the one shown (DocRebind.move); its view
-## put back, or framed the first time; and what the panels show of the model
-## said again.
+## (DocumentManager.active_changed, after _leave_document): the one left
+## hidden as it stands; Main's model fields, every panel's and the connections
+## to the model moved to the one shown (DocRebind.move); its view put back, or
+## framed the first time; what the panels show of the model said again; and
+## Simple back if the window was in it.
 func _show_document(view: DocView, was: DocView) -> void:
-	var began: int = Time.get_ticks_usec()
+	var began: int = _leaving_at if was != null and _leaving_at > 0 else Time.get_ticks_usec()
+	_leaving_at = 0
 	if was != null:
-		was.camera = _camera.state()
-		# Anything in hand is put back where it stood in the model it came off.
-		if was.doc.builder.holds_lifted_part():
-			was.doc.builder.put_hand_back()
-		if _shell != null and _shell.assemblies != null:
-			_shell.assemblies.enter("")
 		was.doc.world.visible = false
 		was.doc.builder.visible = false
 		was.doc.builder.process_mode = Node.PROCESS_MODE_DISABLED
@@ -7865,6 +7888,9 @@ func _show_document(view: DocView, was: DocView) -> void:
 		_bar._name.text = _store.title
 		_bar.model_named.emit(_store.title)
 		_bar.show_unsaved()
+	if _simple_across:
+		_simple_across = false
+		use_controls(&"simple")
 	last_switch_ms = (Time.get_ticks_usec() - began) / 1000.0
 	_show_tabs()
 

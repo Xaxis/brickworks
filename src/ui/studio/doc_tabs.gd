@@ -111,7 +111,10 @@ func show_tabs(titles: PackedStringArray, shown: int) -> void:
 		else:
 			var other := Button.new()
 			other.name = "doc_tab_%d" % n
-			other.theme_type_variation = &"SecondaryButton"
+			# Quieter than the tab shown, which has the panel's face round
+			# its name: words alone, dimmed, a press away.
+			other.flat = true
+			other.modulate = Color(1, 1, 1, 0.72)
 			other.text = cut_title(titles[n])
 			other.tooltip_text = titles[n]
 			other.accessibility_name = titles[n]

@@ -2052,14 +2052,16 @@ func ldraw_extension() -> String:
 ## brings it back (ModelStore.opened_over). Every way a person opens a
 ## model over this one asks this: File › Open, the examples, Open recent, a
 ## file from the computer, Collection › Open and Versions.
-func ask_to_replace(opening: String, by: Builder.Intent = null) -> bool:
+func ask_to_replace(opening: String, by: Builder.Intent = null, beside: bool = true) -> bool:
 	# One question at once: a second open while it is asked waits for none.
 	if _confirm_open != null:
 		return false
 	end_typing()
 	# With document tabs on, the model opens in a tab of its own, and what is
-	# open stays as it is in its own: nothing to ask.
-	if _beside(by):
+	# open stays as it is in its own: nothing to ask. Not with [param beside]
+	# false: a save of this model put back (Versions…) is its own history, and
+	# goes in its place, asked first, as before.
+	if beside and _beside(by):
 		return true
 	# Half a model being laid is nothing of anybody's.
 	if store == null or store.laying or not store.has_unsaved_work():
