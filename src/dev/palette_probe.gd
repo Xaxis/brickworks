@@ -410,8 +410,12 @@ func _greyed() -> void:
 	var rows: Array = _palette.get("_names")
 	var item: TreeItem = (_palette.get("_list") as Tree).get_root().get_child(0)
 	var why: String = _shell.why_not("mirror")
-	_check("with nothing selected Mirror is listed, greyed, saying why (\"%s\", \"%s\")" % [
-		item.get_text(0), item.get_text(1)], rows[0] == "mirror" and item.get_custom_color(0).a < 0.6
+	# Greyed in the menus' look since menus2 (c4c9a36d3): the faint ink, as a
+	# menu's greyed row, where it was the ink at half strength.
+	var faint: Color = BwTokens.colour("ink_faint", BwTheme.dark)
+	_check("with nothing selected Mirror is listed, greyed in the faint ink, saying why (\"%s\" in %s, \"%s\")" % [
+		item.get_text(0), item.get_custom_color(0).to_html(false), item.get_text(1)], rows[0] == "mirror"
+		and (item.get_custom_color(0).is_equal_approx(faint) or item.get_custom_color(0).a < 0.6)
 		and item.get_text(1) == why and why == "Select a part first")
 	# A part where its name has the word, never by a keyword alone: "mirror"
 	# listed Minifig Cutlery Spoon (80179, keyword Mirror), and Thorn
