@@ -63,8 +63,16 @@ static var _kept: SelectionFacts = null
 static var _kept_key: Array = []
 ## A walk of [member _kept] going on over frames ([method _walk_kept]).
 static var _walking: bool = false
-## Who is told when the kept facts are whole ([method when_whole]).
-static var _waiting: Array[Callable] = []
+
+## Who is told when the kept facts are whole ([method when_whole]), kept on
+## the app's tree (TreeKept): a static's list would keep a lambda past the
+## scripts, and that corrupts the heap at quit.
+class Waiting:
+	var calls: Array[Callable] = []
+
+
+static func _waiting() -> Array[Callable]:
+	return (TreeKept.one(&"selection_facts_waiting", Waiting) as Waiting).calls
 
 
 ## The facts of [param builder]'s selection on [param world]: the same
@@ -104,16 +112,18 @@ static func of(builder: Builder, world: BrickWorld, library: PartLibrary) -> Sel
 ## until they did, stayed blank for good after Ctrl-A on Orthanc, nothing
 ## selected and the app quiet (bulkrev F1, 2026-12-06).
 static func when_whole(call: Callable) -> void:
-	if not _waiting.has(call):
-		_waiting.append(call)
+	var waiting: Array[Callable] = _waiting()
+	if not waiting.has(call):
+		waiting.append(call)
 	if _kept == null or _kept.is_whole():
 		_tell_waiting()
 
 
 ## Everyone waiting told, at the end of the frame, once.
 static func _tell_waiting() -> void:
-	var told: Array[Callable] = _waiting
-	_waiting = []
+	var waiting: Array[Callable] = _waiting()
+	var told: Array[Callable] = waiting.duplicate()
+	waiting.clear()
 	for call: Callable in told:
 		if call.is_valid():
 			call.call_deferred()
@@ -212,7 +222,7 @@ func _walk(until: int) -> void:
 	# a small selection's made since: said at the frame's end, to whoever
 	# showed a count meanwhile. Facts moved on from are not the latest: they
 	# tell nobody.
-	if self == _kept and is_whole() and not _waiting.is_empty():
+	if self == _kept and is_whole() and not _waiting().is_empty():
 		_tell_waiting()
 
 

@@ -25,7 +25,8 @@ extends RefCounted
 
 ## Per script, the names of its fields that can hold a document's part or
 ## lead to an object that does: Objects, untyped ones, Dictionaries (the
-## scenery) and Callables. Read once a script.
+## scenery) and Callables. Read once a script, kept by the script's instance
+## id: a static holding the scripts themselves is freed after them at quit.
 static var _names: Dictionary = {}
 
 
@@ -71,7 +72,7 @@ static func _keeps_their_own() -> Array:
 ## ([method _names_of]), whether its objects keep their own document
 ## ([method _keeps_their_own]), whether they can be actors ([method holding])].
 static func _kind_of(script: Script) -> Array:
-	var known: Variant = _kinds.get(script)
+	var known: Variant = _kinds.get(script.get_instance_id())
 	if known != null:
 		return known
 	var keeps: bool = false
@@ -86,7 +87,7 @@ static func _kind_of(script: Script) -> Array:
 				actor = true
 		at = at.get_base_script()
 	var kind: Array = [_names_of(script), keeps, actor]
-	_kinds[script] = kind
+	_kinds[script.get_instance_id()] = kind
 	return kind
 
 
@@ -104,7 +105,7 @@ static func _under_a_doc(node: Node, docs: Array) -> bool:
 
 ## The fields of [param script] (and the scripts it extends) worth reading.
 static func _names_of(script: Script) -> Array[StringName]:
-	var known: Variant = _names.get(script)
+	var known: Variant = _names.get(script.get_instance_id())
 	if known != null:
 		return known
 	var out: Array[StringName] = []
@@ -123,7 +124,7 @@ static func _names_of(script: Script) -> Array[StringName]:
 			seen[called] = true
 			out.append(called)
 		at = at.get_base_script()
-	_names[script] = out
+	_names[script.get_instance_id()] = out
 	return out
 
 

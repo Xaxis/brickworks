@@ -27,6 +27,10 @@
 ##             as it stood (every part, place and colour by hash), A's part the
 ##             app cannot show still in its file; each document's work in its
 ##             own journal, never the other's or the tab's.
+##   wire      planted: a holder still holding A while B is shown puts a part
+##             at the person's hand, and a call begun on A lands through B's
+##             builder: each refused, nothing in either model, tripped as a
+##             wrong-document write, and the person told in plain words.
 ##   speed     a switch on a small model, and Orthanc's first show, timed
 ##             (Main.last_switch_ms); two Orthancs open, the memory measured.
 ## Every case ends with the tripwire: no write landed in the wrong document
@@ -66,7 +70,9 @@ var _b: ModelDocument
 var _car: ModelDocument
 var _socket: Variant
 var _rpc_id: int = 0
-var _cases: PackedStringArray = PackedStringArray(["open", "families", "save", "speed"])
+var _cases: PackedStringArray = PackedStringArray(["open", "families", "save", "wire", "speed"])
+## Wrong-document writes the wire case makes on purpose, each refused.
+var _planted: int = 0
 ## The worst switch timed on a small model, ms.
 var _worst_switch: float = 0.0
 ## --pictures=DIR: in a window, the strip as it stands saved there.
@@ -137,12 +143,18 @@ func _run() -> void:
 				await _case_save()
 			"speed":
 				await _case_speed()
+			"wire":
+				await _case_wire()
 			_:
 				_check("a case called %s" % case, false)
 	print("")
-	_check("no write landed in the wrong document (%d): %s" % [ModelDocument.wrong_document,
-		ModelDocument.last_wrong.left(200)], ModelDocument.wrong_document == 0)
-	_check("and none outside an edit (%d tripped)" % ModelDocument.tripped, ModelDocument.tripped == 0)
+	# Quoted without the wire's marker, which probe.sh fails a run on: that is
+	# for real ones, and these are planted.
+	_check("no write landed in the wrong document (%d, %d of them planted): %s" % [ModelDocument.wrong_document,
+		_planted, ModelDocument.last_wrong.trim_prefix("EDIT TRIPWIRE: ").left(200)],
+		ModelDocument.wrong_document == _planted)
+	_check("and none outside an edit (%d tripped, %d planted)" % [ModelDocument.tripped, _planted],
+		ModelDocument.tripped == _planted)
 	print("TRIPS wrong %d, tripped %d, refused %d, probe's own %d" % [ModelDocument.wrong_document,
 		ModelDocument.tripped, ModelDocument.refused_stale, ModelDocument.probe_writes])
 	print("docs: %s" % ("all checks pass" if _failures == 0 else "%d FAILED" % _failures))
@@ -573,6 +585,37 @@ static func _journal_parts(doc: ModelDocument) -> int:
 		if line.strip_edges().begins_with("1 "):
 			count += 1
 	return count
+
+
+func _case_wire() -> void:
+	if _a == null:
+		await _case_open()
+	await _show(_b)
+	ModelDocument.say_trips = false
+	var a_was: String = _sig(_a)
+	var b_was: String = _sig(_b)
+	var wrong: int = ModelDocument.wrong_document
+	# A panel the switch missed, still holding A's builder, at the person's hand.
+	var put: Variant = _a.builder.put_part("3001", 1, Transform3D(Basis.IDENTITY, Vector3(800.0, -24.0, 0.0)))
+	_planted += 1
+	var said: String = _bar.status_text()
+	_check("a part put into A, hidden, at the person's hand: refused (%s), A as it was, the person told: \"%s\""
+		% [str(put), said], (put == null or int(put) == 0) and _sig(_a) == a_was
+		and ModelDocument.wrong_document == wrong + 1 and said.contains("another tab"))
+	# A call at work on A (its intent begun there) landing through B's builder.
+	var by := Builder.Intent.new("docs-chat", _a.ticket())
+	_a.store.title = "Docs A"
+	by.ticket.title = "Docs A"
+	var landed: Variant = Builder.by(by, func() -> int:
+		return _b.builder.put_part("3001", 1, Transform3D(Basis.IDENTITY, Vector3(800.0, -24.0, 0.0))))
+	_planted += 1
+	said = _bar.status_text()
+	_check("a call begun on A landing in B: refused (%s), B as it was, told: \"%s\"" % [str(landed), said],
+		(landed == null or int(landed) == 0) and _sig(_b) == b_was and _sig(_a) == a_was
+		and ModelDocument.wrong_document == wrong + 2 and said.contains("“Docs A”, open in another tab"))
+	_check("each said as the wire says it: %s" % ModelDocument.last_wrong.trim_prefix("EDIT TRIPWIRE: ").left(160),
+		ModelDocument.last_wrong.contains("wrong document") and ModelDocument.last_wrong.contains("docs_probe.gd"))
+	ModelDocument.say_trips = true
 
 
 func _case_speed() -> void:

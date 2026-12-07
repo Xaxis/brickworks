@@ -62,13 +62,19 @@
 ## still going: booklet, its job over, quit cleanly on pre261 (5 of 5). And
 ## reading and updating dumped core, their task or thread left to the engine
 ## (WorkerTasks).
+## And noted-close and noted-menu: close and menu with a note in the bell's
+## list first, as after a crash ("the model could not be restored", whose
+## Report this and the strip's line are lambdas of the app's scripts). On
+## pre261 eeed8e286 (12-07) the list was a static's, kept those lambdas past
+## the scene tree, and every quit with a note in it aborted ("corrupted size
+## vs. prev_size", quitcrash); the list is the tree's now (TreeKept).
 ## Each exits 0 with no abort said (ABORTS).
 extends SceneTree
 
 const PARTS := 1000
 const WAYS := ["close", "menu", "brickify", "render", "render-again", "render-keep", "render-cut",
 	"render-turn", "booklet-asking", "save-asking", "booklet-drawing", "booklet", "reading",
-	"updating"]
+	"updating", "noted-close", "noted-menu"]
 ## A model this big is read on a worker for well over a frame (40,000 parts:
 ## 1.7 MB of text).
 const READ_PARTS := 40000
@@ -149,6 +155,9 @@ func _parent() -> void:
 		var after: int = _parts(_said(output, "AUTOSAVE "))
 		_check("%s: the app quit with the model's weigh on a worker (%d task out)" % [way, out],
 			weighing and out > 0)
+		if way.begins_with("noted-"):
+			_check("%s: with %s note(s) in the bell's list" % [way, _said(output, "NOTICES ")],
+				int(_said(output, "NOTICES ")) > 0)
 		_check("%s: and exited 0 (%d)" % [way, code], code == 0)
 		_check("%s: the %d parts deleted just before are off in the autosave (%d parts, %d before, "
 			% [way, took, after, before] + "%d at the quit)" % now,
@@ -288,7 +297,12 @@ func _child() -> void:
 			break
 	print("TOOK %d" % builder.remove_selection())
 	print("NOW %d" % ModelStore.count_in(store.to_text(store.title)))
-	match way:
+	if way.begins_with("noted-"):
+		(main.get("_restore_notice") as RestoreNotice).tell("A probe's model could not be restored.")
+		for _n: int in 3:
+			await process_frame
+		print("NOTICES %d" % Notices.items().size())
+	match way.trim_prefix("noted-"):
 		"menu":
 			main.get("_shell").call("run", "quit")
 		_:
