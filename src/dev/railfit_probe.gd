@@ -284,19 +284,27 @@ func _more(size: Vector2i, scale: float, lang: String) -> void:
 	var account: Button = named.get("phone_sheet_more_account") as Button
 	_ok(sheet != null and screen.grow(0.5).encloses(sheet.get_global_rect()),
 		"%s: More wholly on the screen %s" % [label, _r(sheet.get_global_rect()) if sheet != null else "(none)"])
+	# Settings and Account rows of More's list, as a menu's last rows
+	# (phonelook2), brought into sight by a finger's drag where the list is
+	# taller than the sheet.
+	for row: Button in [settings, account]:
+		var list: ScrollContainer = row.get_parent().get_parent() as ScrollContainer if row != null else null
+		if list != null:
+			list.ensure_control_visible(row)
+	await _frames(6)
 	var shown: bool = settings != null and settings.is_visible_in_tree()
 	var at: Rect2 = settings.get_global_rect() if shown else Rect2()
 	_ok(shown and screen.grow(0.5).encloses(at) and sheet.get_global_rect().grow(0.5).encloses(at)
 		and at.size.y / k >= LEAST and at.size.x / k >= LEAST,
-		"%s: Settings in More's head, on the screen without a scroll: %s \"%s\" %s" % [label,
+		"%s: Settings a row of More, on the screen once scrolled to: %s \"%s\" %s" % [label,
 			"yes" if shown else "no", settings.text if shown else "", _r(at)])
 	var account_shown: bool = account != null and account.is_visible_in_tree()
 	if account_shown:
 		_ok(screen.grow(0.5).encloses(account.get_global_rect()) and account.size.y / k >= LEAST,
-			"%s: Account beside it, on the screen: \"%s\" %s" % [label, account.text,
+			"%s: Account the row under it, on the screen: \"%s\" %s" % [label, account.text,
 				_r(account.get_global_rect())])
 	else:
-		print("  --    %s: Account gives way in More's head (no room); it is in Help" % label)
+		print("  --    %s: no Account row (signed out of a window without accounts)" % label)
 	# More's title whole or not drawn: never a cut word ("Meh", "Mor").
 	var title: Label = (_phone.get("_more") as Object).get("_title") as Label
 	if title != null and title.is_visible_in_tree():

@@ -21282,3 +21282,6 @@ msgstr "Gedrückt halten oder rechtsklicken für den Verlauf"
 
 msgid "Every change so far on a line: drag through it and the model goes back and forward"
 msgstr "Jede Änderung bisher auf einer Linie: zieh hindurch, und das Modell geht zurück und vorwärts"
+
+msgid "This model's steps are the timeline's to work out: Build, Timeline."
+msgstr "Die Schritte dieses Modells ermittelt die Zeitleiste: Bauen, Zeitleiste."
