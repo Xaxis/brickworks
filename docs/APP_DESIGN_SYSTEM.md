@@ -84,9 +84,11 @@ and 97 uses of the stock dialogs; after steps 2 and 6 (unit questions,
 12-06) the ceilings are 1,614 overrides, 164 boxes and 16 uses of the stock
 dialogs, all 16 in the plumbing the file choosers still need (look.gd,
 touch_sizing.gd, modal_dialogs.gd, main.gd reading any window's words). After
-the six panels over the model moved and the window took the system's theme
-(unit uxaudit, 12-07) they are 1,445 overrides and 143 boxes. A unit that moves a screen onto the system lowers
-the ceilings in the same commit; the numbers only fall.
+the six panels over the model moved, the window took the system's theme and
+the tool column and the panels beside the model took roles (unit uxaudit,
+12-07) they are 1,433 overrides and 132 boxes. A unit that moves a screen
+onto the system lowers the ceilings in the same commit; the numbers only
+fall.
 
 ## Tokens
 
@@ -218,6 +220,7 @@ has rest, hover, pressed (and on, for a toggle), disabled and focus.
 | Toast | PanelContainer | a toast's face (BwToast); ToastText, ToastAction |
 | Tooltip | PanelContainer | a tooltip made by hand (TooltipText); the engine's tooltip has the same look |
 | StatusBar | PanelContainer | the line along the window's foot (StatusText) |
+| ToolPanel | PanelContainer | a panel of the tool column beside the model (Motions, Simulate, Stress, the hose tool, Colour the hidden parts): no face, a side panel's room, a hairline under it; the column itself is FrameLeft |
 | TopBar | PanelContainer | the studio's slim bar along its top, 44 units with a 32-unit control in it (also a separation for the row in it) |
 | DocTab | Button | a document's tab: words at rest, the panel's ground and the accent's line at its foot when shown (pressed); its `dirty` dot (in `dirty_color`) and `close` pictures; ring inside |
 | Toolbar | PanelContainer | the command registry's toolbar (also a separation for its row) |
@@ -452,6 +455,15 @@ few. Each surface it moves closes by the law above.
    Simulate, Stress, Colour the hidden parts, Comments on parts, Compare,
    Cable/hose with its Done and no Escape), with the studio's new layout
    (task 241).
+   **Their looks done (unit uxaudit, 12-07).** The tool column is a side
+   panel of the frame's (FrameLeft) and its panels are flat on it
+   (ToolPanel), as the inspector's sections are; the surfaces that stand
+   beside the model (Find and replace, Finish the surfaces, the render
+   queue, the compare panels, Comments on parts) wear the Popover face.
+   Each drew the same dark box with corners 6 by hand. Every one closes
+   with the × (`BwDialog.close_control`), its own tooltip kept, where each
+   had a Close in words. Their Escape and their moving into a BwDock are
+   still to do.
 5. **Toolbars** (BwToolbar; Toolbar, TopBar, ToolRail, FloatingBar): the
    toolbar, the timeline, the find and finish bars, Build it's bars, the
    split view's bar (no Escape), the print and mould tools, fed by the

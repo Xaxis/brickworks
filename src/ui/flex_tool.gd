@@ -1463,16 +1463,9 @@ func _draw() -> void:
 
 func _build_panel() -> void:
 	panel = PanelContainer.new()
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.95)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	backing.content_margin_left = 14
-	backing.content_margin_right = 14
-	backing.content_margin_top = 11
-	backing.content_margin_bottom = 12
-	panel.add_theme_stylebox_override("panel", backing)
+	# A panel of the tool column, flat on its ground (the ToolPanel role,
+	# uxaudit): it drew a bordered face of its own, as four others did.
+	panel.theme_type_variation = &"ToolPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.custom_minimum_size = Vector2(300, 0)
 	var column := VBoxContainer.new()

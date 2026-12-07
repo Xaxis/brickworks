@@ -8276,10 +8276,10 @@ func _build_ui() -> void:
 	_tool_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_tool_column.visible = false
 	# Backed all the way down: below a short panel the model was drawn
-	# where a click does not reach it.
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13)
-	_tool_column.add_theme_stylebox_override("panel", backing)
+	# where a click does not reach it. A side panel of the frame's, its
+	# ground and the line on the model's side (FrameLeft, uxaudit), its
+	# panels flat on it (ToolPanel); it was a dark of its own.
+	_tool_column.theme_type_variation = &"FrameLeft"
 	layout.add_child(_tool_column)
 	_tool_panels = VBoxContainer.new()
 	_tool_panels.size_flags_horizontal = Control.SIZE_EXPAND_FILL

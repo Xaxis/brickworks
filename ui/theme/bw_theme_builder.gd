@@ -75,6 +75,10 @@ const ROLES: Dictionary = {
 	"PanelNote": "Label",
 	"FrameStatus": "PanelContainer",
 	"FramePage": "PanelContainer",
+	# A panel of the tool column beside the model (Motions, Simulate,
+	# Stress, the hose tool, Colour the hidden parts; uxaudit): flat on the
+	# column's ground, as the inspector's sections are.
+	"ToolPanel": "PanelContainer",
 	# A menu's title on the app bar (File, Edit…): its words muted until the
 	# pointer is on it or its menu is open (menus2, menu.png).
 	"MenuBarButton": "MenuButton",
@@ -414,6 +418,13 @@ func _frame() -> void:
 	# A side panel's page (the parts browser, the model tree, the steps): on
 	# the panel's own ground, edge to edge.
 	theme.set_stylebox("panel", "FramePage", _box("FramePage", none, 0, 0, 0))
+	# A panel of the tool column (FrameLeft's ground): no face of its own,
+	# a side panel's room round what it holds and a hairline under it to
+	# the next. Each drew a bordered card of its own in a dark of its own.
+	var tool: StyleBoxFlat = _box("ToolPanel", none, 0, 14, 12)
+	tool.border_color = _c("line")
+	tool.border_width_bottom = 1
+	theme.set_stylebox("panel", "ToolPanel", tool)
 	# The frame's containers' room, the layout's.
 	for pair: Array in [["FrameColumn", 0], ["FrameRow", 0], ["ToolGroupRow", 2], ["PickerRow", 6],
 			["PanelTabRow", 18], ["InspectColumn", 14], ["ActionRow", 6], ["FrameLine", 1], ["FrameLineV", 1]]:
