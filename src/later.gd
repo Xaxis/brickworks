@@ -53,6 +53,7 @@ const PATHS: Dictionary[StringName, String] = {
 	&"PhoneShell": "res://src/ui/phone_shell.gd",
 	# The parts browser, made when the studio mounts it (Main.parts_dock).
 	&"PartsDock": "res://src/ui/parts_dock.gd",
+	&"HistoryTimeline": "res://src/ui/history_timeline.gd",
 	# Simple's controls over the model, made the first time the studio
 	# goes into Simple (Main.use_controls).
 	&"SimpleLayer": "res://src/ui/simple_layer.gd",

@@ -1051,6 +1051,9 @@ func _build() -> void:
 	for pair: Array in [[_save, "save"], [_share, "share"], [_undo, "undo"], [_redo, "redo"],
 			[_turn, "rotate_held"], [_copy, "duplicate"], [_delete, "delete"], [_fit, "fit"]]:
 		(pair[0] as Button).pressed.connect(run_command.bind(str(pair[1])))
+	# Its Undo held is the History, Simple's only way to it: no new control.
+	var undo: Button = _undo
+	HoldOpens.attach(undo, func() -> void: app.call("toggle_history", undo))
 	# Under the studio's frame the top bar's Undo, Redo, Save and Share are
 	# Simple's (ModelBar.set_simple), and Turn, Copy and Delete stand by the
 	# chosen brick in the selection's bar: made, for what reads them, never
@@ -3835,7 +3838,7 @@ func run_key(command: String) -> bool:
 		"find_colour":
 			open_more(SimpleMore.COLOUR_SHEET)
 		# Full's keys for a picture or a model brought in as bricks (Ctrl+I)
-		# and for asking Claude (Ctrl+K) are the empty plate's two offers,
+		# and for asking Claude (Ctrl+Shift+K) are the empty plate's two offers,
 		# where they are offered; else why not, and never Full's own.
 		"brickify":
 			if _from_picture != null and _from_picture.visible:

@@ -21,6 +21,17 @@
 ## next tile, as a person must, and each is counted: none may be. The bin
 ## keeps 12 parts wholly in sight and the model 60% of the width throughout.
 ##
+## Under the studio's frame (studio2, docs/STUDIO_LAYOUT.md) there are no
+## rails: from 1350 points across the left panel and the inspector stand
+## beside the model together, and each part's boxes are in sight with the
+## parts, no press at all. Under 1350 (a laptop's 1280 x 720) they take turns
+## so the model keeps 60%: the left panel shows, View, Properties opens the
+## inspector in its place, and closing it brings the left panel back by
+## itself. There each part costs that one press each way and no other: the
+## parts in sight as it is laid, its boxes in sight once the inspector is
+## open, the left panel back with its parts once it closes. The boxes read
+## in studs across and plates up (SelectionCard), the turn in degrees.
+##
 ## PROBE_SIZE=1400x900 runs it at that size. Pictures in
 ## shots/laptop/<width>x<height>/.
 extends SceneTree
@@ -54,6 +65,11 @@ var _camera: CadCamera
 var _library: PartLibrary
 var _out: String = ""
 var _rail_clicks: int = 0
+## Under the frame where the columns take turns: View, Properties pressed to
+## open the inspector and to close it, and how often the left panel came back
+## by itself as it closed.
+var _view_presses: int = 0
+var _came_back: int = 0
 var _bin_folds: int = 0
 var _fewest_tiles: int = 1 << 30
 var _least_share: float = 1.0
@@ -103,14 +119,15 @@ func _run() -> void:
 	_main.call("clear_model")
 	_camera.frame(AABB(Vector3(-260, 0, -160), Vector3(520, 60, 320)))
 	await _frames(40)
-	# Under the studio's frame (studioshell) a laptop shows both columns
-	# ("wide"), the bin narrower beside the properties; before, they took
-	# turns and the bin was wider.
+	# Under the studio's frame (studio2) both columns stand beside the model
+	# from SIDES_BOTH_FROM points across, and under it they take turns, as
+	# the columns did before it.
 	var framed: bool = _main.get("_frame") != null
-	_check("a laptop's columns are %s (\"%s\") and the bin is open, %d parts in sight"
-		% ["both shown" if framed else "taking turns", _main.get("_columns"), _tiles_in_sight()],
-		_main.get("_columns") == ("wide" if framed else "turns") and bin_dock.is_open()
-		and _tiles_in_sight() >= (_least_tiles() if framed else 24))
+	var turns_wanted: bool = not framed or Room.across() < _both_from()
+	_check("a laptop's columns are %s (\"%s\" at %d points across) and the parts are open, %d in sight"
+		% ["taking turns" if turns_wanted else "both shown", _main.get("_columns"), roundi(Room.across()),
+		_tiles_in_sight()], _main.get("_columns") == ("turns" if turns_wanted else "wide")
+		and bin_dock.is_open() and _tiles_in_sight() >= (_least_tiles() if framed else 24))
 	_keeps_share()
 
 	var laid: int = 0
@@ -129,18 +146,29 @@ func _run() -> void:
 		laid == PARTS)
 	_check("rail clicks to reach the boxes and the bin again: %d" % _rail_clicks,
 		_rail_clicks == 0)
-	_check("the bin never folded (%d folds), and showed %d parts or more in sight throughout"
-		% [_bin_folds, _fewest_tiles], _bin_folds == 0 and _fewest_tiles >= _least_tiles())
-	# Under the studio's frame (studioshell, 12-06) both columns stand beside
-	# the model at a laptop's width, as Figma's and Studio's do, and the model
-	# keeps half; the columns took turns before, for its 60%.
-	var least: float = 0.5 if _main.get("_frame") != null else 0.6
+	var turns: bool = framed and _main.get("_columns") == "turns"
+	if turns:
+		# The layout's turns: one press of View, Properties to open the
+		# inspector in the left panel's place and one to close it, the left
+		# panel back by itself each time, the parts in sight whenever it shows.
+		_check("View, Properties pressed %d times for %d parts, once to open the inspector and once to close it, "
+			% [_view_presses, laid] + "the left panel back by itself %d times, folded only for it (%d folds), %d parts or more in sight"
+			% [_came_back, _bin_folds, _fewest_tiles], _view_presses == 2 * laid and _came_back == laid
+			and _bin_folds == laid and _fewest_tiles >= _least_tiles())
+	else:
+		_check("the bin never folded (%d folds), no View press (%d), and showed %d parts or more in sight throughout"
+			% [_bin_folds, _view_presses, _fewest_tiles], _bin_folds == 0 and _view_presses == 0
+			and _fewest_tiles >= _least_tiles())
+	# Beside both columns the model keeps half (BOTH_SHARE), and 60% where
+	# they take turns (MODEL_SHARE), under the frame as before it.
+	var least: float = 0.5 if framed and not turns else 0.6
 	_check("the model kept %d%% of the width or more throughout (want %d%%)" % [floori(_least_share * 100.0),
 		roundi(least * 100.0)], _least_share >= least)
 	await _shot("3_five_typed")
 	print("")
 	if _failures == 0:
-		print("laptop: the bin and the selected part's place, turn and colour in sight at once")
+		print("laptop: %s" % ("the parts, then the selected part's place, turn and colour, by one View press each way"
+			if turns else "the bin and the selected part's place, turn and colour in sight at once"))
 	else:
 		print("laptop: %d FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -184,21 +212,27 @@ func _lay_and_type(n: int, tile: Control) -> bool:
 	var selected: bool = _builder.selection.size() == 1 and _builder.selection.has(put.id)
 	if n == 0:
 		await _shot("1_selected")
+	# Where the frame's columns take turns the parts are in sight as the part
+	# is laid and selected, and its boxes once View, Properties has put the
+	# inspector in their place: each read where it shows.
+	var turns: bool = _main.get("_frame") != null and _main.get("_columns") == "turns"
+	var tiles_laid: int = _tiles_in_sight()
 	var fields: Dictionary = await _boxes()
-	var tiles: int = _tiles_in_sight()
+	var tiles: int = tiles_laid if turns else _tiles_in_sight()
 	_fewest_tiles = mini(_fewest_tiles, tiles)
 	var stands: Vector3 = put.transform.origin
 	_check("%d. %s laid from its tile and selected by a click: X, Y, Z and Turn in sight and "
-		% [n + 1, name] + "reading where it stands (%s), the bin open with %d parts in sight"
-		% [_numbers(stands), tiles], selected and _reads(fields, stands, put)
-		and (_main.get("_bin_dock") as SideDock).is_open() and tiles >= _least_tiles())
+		% [n + 1, name] + "reading where it stands (%s), the %s with %d parts in sight"
+		% [_numbers(stands), "parts open as it was laid" if turns else "bin open", tiles],
+		selected and _reads(fields, stands, put)
+		and (turns or (_main.get("_bin_dock") as SideDock).is_open()) and tiles >= _least_tiles())
 	_keeps_share()
 	if fields.is_empty():
 		await _bin_back()
 		return true
 	var want := Vector3(FIRST_X + STEP_X * n + 20.0, stands.y, TYPED_Z)
-	await _type_in(fields["prop_x"], String.num(want.x, 2))
-	await _type_in(fields["prop_z"], String.num(want.z, 2))
+	await _type_in(fields["prop_x"], String.num(want.x / _unit("prop_x"), 3))
+	await _type_in(fields["prop_z"], String.num(want.z / _unit("prop_z"), 3))
 	fields = await _boxes()
 	stands = put.transform.origin
 	_check("   ...typed to X %s, Z %s: it stands at %s, and the boxes say so"
@@ -206,9 +240,13 @@ func _lay_and_type(n: int, tile: Control) -> bool:
 		stands.distance_to(want) < 0.05 and _reads(fields, stands, put))
 	if n == 0:
 		await _turn_and_paint(put)
-	_fewest_tiles = mini(_fewest_tiles, _tiles_in_sight())
+	# Where they take turns the parts are counted once the left panel is back.
+	if not turns:
+		_fewest_tiles = mini(_fewest_tiles, _tiles_in_sight())
 	_keeps_share()
 	await _bin_back()
+	if turns:
+		_fewest_tiles = mini(_fewest_tiles, _tiles_in_sight())
 	return true
 
 
@@ -265,6 +303,16 @@ func _boxes() -> Dictionary:
 	var found: Dictionary = _in_sight()
 	if found.has("prop_x"):
 		return found
+	# The frame has no rail: the inspector is View, Properties, which takes
+	# the left panel's place where the columns take turns.
+	if _main.get("_frame") != null:
+		_view_presses += 1
+		(_main.get("_shell") as Shell).run("panel_properties")
+		await _frames(20)
+		found = _in_sight()
+		if _view_presses == 1:
+			await _shot("1b_view_properties")
+		return found
 	var rail: Control = (_main.get("_props_dock") as SideDock).rail()
 	_rail_clicks += 1
 	print("    the boxes are not in sight with the bin open: the Properties rail clicked")
@@ -295,6 +343,22 @@ func _bin_back() -> void:
 	var dock: SideDock = _main.get("_bin_dock")
 	if dock.is_open():
 		return
+	# Under the frame: the inspector closed as it was opened, View,
+	# Properties, and the left panel comes back by itself (the layout's
+	# turns); only where it does not is View, Parts pressed, a rail's worth.
+	var props: SideDock = _main.get("_props_dock")
+	if _main.get("_frame") != null:
+		if props != null and props.is_open():
+			_view_presses += 1
+			(_main.get("_shell") as Shell).run("panel_properties")
+			await _frames(20)
+			if dock.is_open():
+				_came_back += 1
+				return
+		_rail_clicks += 1
+		(_main.get("_shell") as Shell).run("panel_parts")
+		await _frames(20)
+		return
 	_rail_clicks += 1
 	await _click(dock.rail().get_global_rect().get_center())
 	await create_timer(SideDock.SLIDE_SECONDS + 0.2).timeout
@@ -306,10 +370,25 @@ func _bin_back() -> void:
 func _reads(fields: Dictionary, stands: Vector3, brick: BrickWorld.Brick) -> bool:
 	for n: int in 3:
 		var name: String = ["prop_x", "prop_y", "prop_z"][n]
-		if not fields.has(name) or absf((fields[name] as SpinBox).value - stands[n]) > 0.011:
+		# The frame's boxes to a thousandth of a stud or plate, 0.02 LDU.
+		var near: float = 0.011 if is_equal_approx(_unit(name), 1.0) else 0.021
+		if not fields.has(name) or absf((fields[name] as SpinBox).value * _unit(name) - stands[n]) > near:
 			return false
 	return fields.has("prop_turn") and absf((fields["prop_turn"] as SpinBox).value
 		- snappedf(Inspector._yaw_of(brick.transform.basis), 0.1)) < 0.051
+
+
+## LDU in one of a box's units: under the frame Position is in studs across
+## and plates up (SelectionCard.STUD, PLATE); the properties' were in LDU.
+func _unit(name: String) -> float:
+	if _main.get("_frame") == null:
+		return 1.0
+	return 8.0 if name == "prop_y" else 20.0
+
+
+## From how many points across the frame shows both columns (Main).
+func _both_from() -> float:
+	return float(_main.get_script().get_script_constant_map().get("SIDES_BOTH_FROM", 1350.0))
 
 
 ## Click into a box, select what is in it, type, Enter.

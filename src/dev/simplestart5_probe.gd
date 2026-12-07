@@ -390,7 +390,7 @@ func _run() -> void:
 
 	print("\n(e) the keys")
 	var keeps: Array = (_main.get_script() as GDScript).get_script_constant_map().get("SIMPLE_KEEPS", [])
-	_check(keeps.has("brickify") and keeps.has("ask_claude"), "Ctrl+I and Ctrl+K are kept in Simple")
+	_check(keeps.has("brickify") and keeps.has("ask_claude"), "Ctrl+I and Ctrl+Shift+K are kept in Simple")
 	_check(_layer.run_key("ask_claude") and _layer.describe_field().is_visible_in_tree(),
 		"Ctrl+K on the empty plate opens Describe it")
 	_layer.reset(false)

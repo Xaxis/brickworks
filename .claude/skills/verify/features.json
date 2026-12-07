@@ -4937,6 +4937,14 @@
       "tests": []
     },
     {
+      "id": "cli:undotimeline probe",
+      "kind": "cli",
+      "entry": "src/dev/undotimeline_probe.gd",
+      "reach": "tools/probe.sh undotimeline_probe   (30 mixed steps scrubbed to every point equal to Edit, Undo and Redo, the save's SHA-256 the same after; a new change drops the steps ahead; 10297-1 a scrub step under 16 ms and a 100-step jump under 500 ms drawn once; another document in front closes it; in a window Undo held opens it without undoing)  (--pictures=DIR in a window for the popover and, with --phone, the sheet, dark and light)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:unrestored probe",
       "kind": "cli",
       "entry": "src/dev/unrestored_probe.gd",
@@ -7599,7 +7607,7 @@
       "id": "ui:ask claude about the selection",
       "kind": "ui",
       "entry": "src/ai/selection_scope.gd",
-      "reach": "godot --path .  (select parts, right-click one: Ask Claude about this\u2026, or Ctrl+K; over MCP the selection and edit_selection tools)",
+      "reach": "godot --path .  (select parts, right-click one: Ask Claude about this\u2026, or Ctrl+Shift+K; over MCP the selection and edit_selection tools)",
       "area": "assistant",
       "tests": []
     },
@@ -8580,7 +8588,7 @@
       "id": "ui:model size and weight",
       "kind": "ui",
       "entry": "src/assembly/model_size.gd",
-      "reach": "tools/probe.sh modelinfo_probe   (the status bar beside the counts: \"4.5 \u00d7 10.8 studs, 15 plates high \u00b7 3.60 \u00d7 8.64 \u00d7 4.96 cm\", the plates without the top's studs, the centimetres with them; parts selected: theirs, after \"N selected\"; Properties with nothing selected: the size and \"About 52 g\", the status bar's grams; in_view over MCP: the size in centimetres and the weight. Windowed, pictures in shots/modelinfo/); tools/probe.sh weighsure_probe   (the weight after the counts, \"61 bricks \u00b7 stands up \u00b7 52 g\", the model's in every frame, parts on their way counted; one style of number a line. Windowed, pictures in shots/weighsure/)",
+      "reach": "tools/probe.sh modelinfo_probe   (under the frame the inspector's model facts beside Parts: \"4.5 \u00d7 10.8 studs, 15 plates high \u00b7 3.60 \u00d7 8.64 \u00d7 4.96 cm\", the plates without the top's studs, the centimetres with them; parts selected: theirs, under their card; the facts' weight the status line's grams; in_view over MCP: the size in centimetres and the weight. Windowed, pictures in shots/modelinfo/); tools/probe.sh weighsure_probe   (the weight after the counts, \"61 bricks \u00b7 stands up \u00b7 52 g\", the model's in every frame, parts on their way counted; one style of number a line. Windowed, pictures in shots/weighsure/)",
       "area": "building",
       "tests": []
     },
@@ -10455,8 +10463,8 @@
     {
       "id": "ui:undo history",
       "kind": "ui",
-      "entry": "src/ui/toolbar.gd",
-      "reach": "godot --path .  (History on the toolbar, or Edit, History)",
+      "entry": "src/ui/history_timeline.gd",
+      "reach": "godot --path .  (hold the app bar's Undo or Redo, right-click either, the chevron beside them, Edit, History or Ctrl+Alt+Z: the History popover, a BwSheet on a phone; in Simple hold its Undo; drag the scrubber, click a row, arrows, Home, End)  (tools/probe.sh undotimeline_probe; PROBE_SIZE=1280x800 tools/probe.sh undotimeline_probe --pictures=DIR, and PROBE_SIZE=390x844 ... --phone)",
       "area": "building",
       "tests": []
     },

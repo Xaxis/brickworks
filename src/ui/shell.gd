@@ -1106,6 +1106,11 @@ func _define() -> void:
 		"Take back the last change")
 	_add("redo", "Redo", CTRL | SHIFT | KEY_Z, func() -> void: await verbs.press("redo"),
 		func() -> bool: return not builder._redo.is_empty() or store.can_reopen(true), "Put it back")
+	# Every change on a line, hanging from the bar's Undo and Redo, to scrub
+	# back and forward (HistoryTimeline). Ctrl+Alt+Z, Blender's Undo History
+	# key beside Undo's own: no other command, preset or browser keeps it.
+	_add("history", "History", CTRL | ALT | KEY_Z, func() -> void: app.call("toggle_history"),
+		_has_history, "Every change so far on a line: drag through it and the model goes back and forward")
 	# Not "cut": that is the cut-away (K), defined under View, and a second
 	# command of one name replaced the first, so Edit, Cut sliced the model
 	# open instead of taking the selection off it.
@@ -2375,6 +2380,14 @@ func _open_recent(_menu_of: PopupMenu, id: int) -> void:
 		bar.offer_moved(not _recent[id].example, _recent[id].path)
 
 
+## Whether the model in front has a step to go back or forward to: the
+## History's (HistoryTimeline) to open.
+func _has_history() -> bool:
+	var docs: DocumentManager = app.get("_docs") if app != null else null
+	var shown: Builder = docs.active().doc.builder if docs != null and docs.active() != null else builder
+	return shown != null and (shown.history_depth() > 0 or not shown._redo.is_empty())
+
+
 func _fill_history(menu: PopupMenu) -> void:
 	menu.clear()
 	var said: PackedStringArray = builder.history_words(25)
@@ -3207,10 +3220,13 @@ func handle_key(key: InputEventKey) -> bool:
 		KEY_K:
 			if not held:
 				return run("cut_flip" if key.shift_pressed else "cut")
-			# Ctrl+K: ask Claude about the selection, the key other editors
-			# give asking AI about what is selected.
-			if not key.shift_pressed:
-				return run("ask_claude")
+			# Ctrl+K: Search commands and parts, the app bar's search (Figma's
+			# and Linear's key for theirs; docs/STUDIO_LAYOUT.md). Ctrl+Shift+K
+			# asks Claude about the selection, as the menus say. Ctrl+K asked
+			# Claude here after the menus gave it the search (menus2), so with
+			# the assistant on the box opened and the keys went to the
+			# assistant (palette_probe, redprobes 12-07).
+			return run("ask_claude" if key.shift_pressed else "palette")
 		KEY_I:
 			# Straight to it rather than through the command, which is
 			# greyed with nothing selected: the key says what to select.
