@@ -12,6 +12,251 @@ content_margin_bottom = 16.0
 bg_color = Color(0.08235294, 0.09019608, 0.105882354, 1)
 corner_detail = 6
 
+[sub_resource type="FontVariation" id="font_medium"]
+base_font = ExtResource("1_ecpq7")
+
+[sub_resource type="StyleBoxFlat" id="AppAvatar_disabled"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 1, 1, 0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.078431375)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="AppAvatar_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4862745, 0.72156864, 1, 1)
+corner_radius_top_left = 1003
+corner_radius_top_right = 1003
+corner_radius_bottom_right = 1003
+corner_radius_bottom_left = 1003
+corner_detail = 6
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="AppAvatar_hover"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.10980392, 0.12156863, 0.14117648, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.41960785, 0.44313726, 0.48235294, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="AppAvatar_normal"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.13333334, 0.14901961, 0.17254902, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.16078432)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="AppAvatar_pressed"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.10980392, 0.12156863, 0.14117648, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.9490196, 0.8039216, 0.21568628, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+corner_detail = 6
+
+[sub_resource type="FontVariation" id="font_text"]
+base_font = ExtResource("2_vwh4v")
+
+[sub_resource type="StyleBoxFlat" id="AppSearch_disabled"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.10980392, 0.12156863, 0.14117648, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.078431375)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="AppSearch_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4862745, 0.72156864, 1, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+corner_detail = 6
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="AppSearch_hover"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.13333334, 0.14901961, 0.17254902, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.16078432)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="AppSearch_normal"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.10980392, 0.12156863, 0.14117648, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.078431375)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="AppSearch_pressed"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.13333334, 0.14901961, 0.17254902, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.16078432)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="AppSegment_disabled"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="AppSegment_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4862745, 0.72156864, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="AppSegment_hover"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 1, 1, 0.078431375)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="AppSegment_normal"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="AppSegment_pressed"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
+bg_color = Color(0.13333334, 0.14901961, 0.17254902, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.16078432)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.34901962)
+shadow_size = 2
+shadow_offset = Vector2(0, 1)
+
 [sub_resource type="StyleBoxFlat" id="AxisField"]
 content_margin_left = 9.0
 content_margin_top = 0.0
@@ -45,12 +290,6 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 corner_detail = 6
-
-[sub_resource type="FontVariation" id="font_medium"]
-base_font = ExtResource("1_ecpq7")
-
-[sub_resource type="FontVariation" id="font_text"]
-base_font = ExtResource("2_vwh4v")
 
 [sub_resource type="StyleBoxEmpty" id="AxisNumber_focus"]
 
@@ -1873,6 +2112,23 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="KeyChip"]
+content_margin_left = 6.0
+content_margin_top = 1.0
+content_margin_right = 6.0
+content_margin_bottom = 1.0
+bg_color = Color(1, 1, 1, 0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.16078432)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
 corner_detail = 6
 
 [sub_resource type="StyleBoxFlat" id="LineEdit_focus"]
@@ -3860,6 +4116,72 @@ default_font_size = 13
 AcceptDialog/styles/panel = SubResource("AcceptDialog")
 ActionRow/base_type = &"HBoxContainer"
 ActionRow/constants/separation = 6
+AppAvatar/base_type = &"Button"
+AppAvatar/colors/font_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+AppAvatar/colors/font_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+AppAvatar/colors/font_focus_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+AppAvatar/colors/font_hover_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AppAvatar/colors/font_hover_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AppAvatar/colors/font_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AppAvatar/colors/icon_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+AppAvatar/colors/icon_focus_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+AppAvatar/colors/icon_hover_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AppAvatar/colors/icon_hover_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AppAvatar/colors/icon_normal_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+AppAvatar/colors/icon_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AppAvatar/constants/h_separation = 6
+AppAvatar/constants/icon_max_width = 18
+AppAvatar/font_sizes/font_size = 13
+AppAvatar/fonts/font = SubResource("font_medium")
+AppAvatar/styles/disabled = SubResource("AppAvatar_disabled")
+AppAvatar/styles/focus = SubResource("AppAvatar_focus")
+AppAvatar/styles/hover = SubResource("AppAvatar_hover")
+AppAvatar/styles/normal = SubResource("AppAvatar_normal")
+AppAvatar/styles/pressed = SubResource("AppAvatar_pressed")
+AppSearch/base_type = &"Button"
+AppSearch/colors/font_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+AppSearch/colors/font_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+AppSearch/colors/font_focus_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+AppSearch/colors/font_hover_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+AppSearch/colors/font_hover_pressed_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+AppSearch/colors/font_pressed_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+AppSearch/colors/icon_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+AppSearch/colors/icon_focus_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+AppSearch/colors/icon_hover_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+AppSearch/colors/icon_hover_pressed_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+AppSearch/colors/icon_normal_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+AppSearch/colors/icon_pressed_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+AppSearch/constants/h_separation = 8
+AppSearch/constants/icon_max_width = 16
+AppSearch/font_sizes/font_size = 13
+AppSearch/fonts/font = SubResource("font_text")
+AppSearch/styles/disabled = SubResource("AppSearch_disabled")
+AppSearch/styles/focus = SubResource("AppSearch_focus")
+AppSearch/styles/hover = SubResource("AppSearch_hover")
+AppSearch/styles/normal = SubResource("AppSearch_normal")
+AppSearch/styles/pressed = SubResource("AppSearch_pressed")
+AppSegment/base_type = &"Button"
+AppSegment/colors/font_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+AppSegment/colors/font_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+AppSegment/colors/font_focus_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+AppSegment/colors/font_hover_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AppSegment/colors/font_hover_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AppSegment/colors/font_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AppSegment/colors/icon_disabled_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+AppSegment/colors/icon_focus_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+AppSegment/colors/icon_hover_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AppSegment/colors/icon_hover_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AppSegment/colors/icon_normal_color = Color(0.7058824, 0.7254902, 0.7607843, 1)
+AppSegment/colors/icon_pressed_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
+AppSegment/constants/h_separation = 6
+AppSegment/constants/icon_max_width = 18
+AppSegment/font_sizes/font_size = 13
+AppSegment/fonts/font = SubResource("font_medium")
+AppSegment/styles/disabled = SubResource("AppSegment_disabled")
+AppSegment/styles/focus = SubResource("AppSegment_focus")
+AppSegment/styles/hover = SubResource("AppSegment_hover")
+AppSegment/styles/normal = SubResource("AppSegment_normal")
+AppSegment/styles/pressed = SubResource("AppSegment_pressed")
 AxisField/base_type = &"PanelContainer"
 AxisField/styles/panel = SubResource("AxisField")
 AxisFieldFocus/base_type = &"PanelContainer"
@@ -4427,6 +4749,12 @@ ItemList/styles/hovered_selected_focus = SubResource("ItemList_hovered_selected_
 ItemList/styles/panel = SubResource("ItemList_panel")
 ItemList/styles/selected = SubResource("ItemList_selected")
 ItemList/styles/selected_focus = SubResource("ItemList_selected_focus")
+KeyChip/base_type = &"PanelContainer"
+KeyChip/styles/panel = SubResource("KeyChip")
+KeyChipText/base_type = &"Label"
+KeyChipText/colors/font_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+KeyChipText/font_sizes/font_size = 12
+KeyChipText/fonts/font = SubResource("font_medium")
 Label/colors/font_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
 Label/font_sizes/font_size = 13
 Label/fonts/font = SubResource("font_text")

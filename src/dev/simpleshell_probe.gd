@@ -84,11 +84,14 @@ func _run() -> void:
 		_check("the top bar is the studio's own: the model's tab, Undo, Redo and Share in sight",
 			bar.tabs.is_visible_in_tree() and bar.undo_button.is_visible_in_tree()
 			and bar.redo_button.is_visible_in_tree() and bar.share_button.is_visible_in_tree())
-		_check("...and the menus and Find a command are Full's alone",
-			not bar.menus.is_visible_in_tree() and not bar.finder.is_visible_in_tree())
+		# Simple's app bar is Full's, every piece (studio3): the menus and the
+		# search too, and no Save button of Simple's own (Save is the tab's
+		# unsaved dot and Ctrl+S in both).
+		_check("...and the menus and the command search are there as in Full",
+			bar.menus.is_visible_in_tree() and bar.finder.is_visible_in_tree())
 		var save: Button = bar.get("save_button")
-		_check("Save in the top bar, as Simple has no File menu", save != null and save.is_visible_in_tree())
-		for what: String in ["undo", "redo", "save", "share"]:
+		_check("no Save button in Simple alone", save == null or not save.is_visible_in_tree())
+		for what: String in ["undo", "redo", "share"]:
 			var own: Button = _layer.call("button", what)
 			_check("Simple's own %s is the top bar's (%s)" % [what, own.get_path() if own != null else "none"],
 				own != null and own.is_visible_in_tree() and bar.is_ancestor_of(own))

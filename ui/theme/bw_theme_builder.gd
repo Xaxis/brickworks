@@ -147,6 +147,14 @@ const HELPERS: Dictionary = {
 	"Stepper": "PanelContainer",
 	"StepperButton": "Button",
 	"StepperText": "Label",
+	# The app bar's own (studio3, desk.png): Simple | Full on a track, the
+	# chosen one raised; the command search, a filled muted field with its
+	# key in a chip; the account, a round avatar.
+	"AppSegment": "Button",
+	"AppSearch": "Button",
+	"KeyChip": "PanelContainer",
+	"KeyChipText": "Label",
+	"AppAvatar": "Button",
 }
 ## Each container role's room, in BwTokens.SPACE steps.
 const ROOM: Dictionary = {
@@ -475,6 +483,43 @@ func _axis_fields() -> void:
 	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1 - 2, "medium", "body",
 		true)
 	_label("StepperText", "ink", "medium", "small")
+	_app_bar()
+
+
+## The app bar's own controls (studio3, desk.png), light and dark alike.
+func _app_bar() -> void:
+	var r1: int = BwTokens.radius("r1")
+	var none := Color.TRANSPARENT
+	# One side of Simple | Full on its track (SegmentedTrack): the chosen one
+	# raised on the panel's ground with the raised shadow, no accent edge.
+	_button("AppSegment", {
+		"normal": _box("AppSegment_normal", none, r1 - 2, 12, 4),
+		"hover": _box("AppSegment_hover", _c("line"), r1 - 2, 12, 4),
+		"pressed": _box("AppSegment_pressed", _c("raised"), r1 - 2, 12, 4, _c("line_strong"), 1, "e1"),
+		"disabled": _box("AppSegment_disabled", none, r1 - 2, 12, 4),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1 - 2, "medium",
+		"small", true)
+	# The command search: a filled, muted field, its words the faint ink.
+	_button("AppSearch", {
+		"normal": _box("AppSearch_normal", _c("panel_hi"), r1, 12, 6, _c("line"), 1),
+		"hover": _box("AppSearch_hover", _c("raised"), r1, 12, 6, _c("line_strong"), 1),
+		"pressed": _box("AppSearch_pressed", _c("raised"), r1, 12, 6, _c("line_strong"), 1),
+		"disabled": _box("AppSearch_disabled", _c("panel_hi"), r1, 12, 6, _c("line"), 1),
+	}, {"normal": "ink_faint", "hover": "ink_soft", "pressed": "ink_soft", "disabled": "ink_faint"}, r1, "text",
+		"small")
+	theme.set_constant("h_separation", "AppSearch", 8)
+	theme.set_constant("icon_max_width", "AppSearch", 16)
+	# Its key, in a chip at its end.
+	theme.set_stylebox("panel", "KeyChip", _box("KeyChip", none, 5, 6, 1, _c("line_strong"), 1))
+	_label("KeyChipText", "ink_faint", "medium", "tiny")
+	# The account: a round avatar, the person's picture in it.
+	_button("AppAvatar", {
+		"normal": _box("AppAvatar_normal", _c("raised"), 999, 6, 6, _c("line_strong"), 1),
+		"hover": _box("AppAvatar_hover", _c("panel_hi"), 999, 6, 6, _c("field_edge"), 1),
+		"pressed": _box("AppAvatar_pressed", _c("panel_hi"), 999, 6, 6, _c("accent_edge"), 1),
+		"disabled": _box("AppAvatar_disabled", none, 999, 6, 6, _c("line"), 1),
+	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, 999)
+	theme.set_constant("icon_max_width", "AppAvatar", 18)
 
 
 ## The room between and around things: each container role's separation,

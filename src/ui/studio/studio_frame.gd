@@ -133,10 +133,12 @@ func _process(_delta: float) -> void:
 		Wake.rest(self)
 
 
-## Light or dark changed (BwTheme.set_dark): every zone dressed again.
+## Light or dark changed (BwTheme.set_dark): every zone dressed again, the
+## app bar with them (studio3), its ground laid again in the new colours.
 func retheme() -> void:
 	if app != null:
-		BwTheme.redress(app, [shell.bar])
+		BwTheme.redress(app)
+		shell.bar.refit()
 
 
 ## Every control of the frame by the name a check presses it by.
