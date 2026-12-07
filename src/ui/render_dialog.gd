@@ -415,7 +415,9 @@ func _build() -> void:
 	column.theme_type_variation = &"DialogColumn"
 	add_child(column)
 
-	var body := HBoxContainer.new()
+	# A BoxContainer, not an HBoxContainer: an HBoxContainer's orientation
+	# is fixed, and _lay_out_for_room turns this one upright in a sheet.
+	var body := BoxContainer.new()
 	body.add_theme_constant_override("separation", 18)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body)
@@ -739,7 +741,7 @@ func _note(into: Control) -> Label:
 
 
 ## The picture beside the choices, or over them.
-var _body: HBoxContainer
+var _body: BoxContainer
 ## The choices' notes, 330 wide beside the picture.
 var _notes: Array[Label] = []
 

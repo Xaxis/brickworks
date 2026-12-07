@@ -696,7 +696,8 @@ func _process(_delta: float) -> void:
 ## A row, which is a button: clicked, it selects its parts in the model.
 func _row(lot: Inventory.Lot) -> Button:
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(0, ROW)
+	# A fingertip tall on a phone or a tablet, in the sheet's points.
+	button.custom_minimum_size = Vector2(0, BwTokens.CONTROL_TOUCH if Phone.on() else ROW)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
