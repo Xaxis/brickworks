@@ -10,14 +10,14 @@
 ##   godot --path . --resolution 390x844 --script src/dev/simplestart_probe.gd -- --pictures=DIR
 ##
 ## (a) A first visit on a phone or a tablet, signed in, nothing saved: the
-##     first screen offers Start in Simple as its strong button, New model
-##     beside it plain, and its line says what each gives. In a desktop's
-##     window there is no first screen (Simple is in the header there).
-## (b) One press of Start in Simple: the screen gone, Simple's controls up
-##     and kept for next time, an empty baseplate, nothing asked. On a
-##     desktop the header's Simple over the untouched example car: the car
-##     put away for Simple's own empty plate, nothing asked, and Build your
-##     first model not offered over it (its steps name Full's controls).
+##     first visit's welcome (FirstWelcome, firstbuild4) offers Simple at its
+##     foot and Start from a blank plate among its doors. On a desktop the
+##     welcome is put away (Simple is in the header there).
+## (b) Simple, then Start from a blank plate: the welcome gone, Simple's
+##     controls up and kept for next time, an empty baseplate, nothing asked.
+##     On a desktop the header's Simple over the first visit's bare plate:
+##     Simple's own empty plate, nothing asked, Build your first model not
+##     begun.
 ## (c) In Simple, Save and Share are on the screen, each a fingertip tall,
 ##     inside the window and over none of Simple's other controls, the
 ##     header or the tray; and they wait, dimmed, while nothing is built.
@@ -86,48 +86,52 @@ func _run() -> void:
 	var world: BrickWorld = _main.get("_world")
 	var store: ModelStore = _main.get("_store")
 	var bar: ModelBar = _main.get("_bar")
-	var start: Control = _main.get("_studio_start")
-	var shown: bool = start != null and start.visible
-	var named: Dictionary = start.call("controls_by_name") if shown else {}
+	# The first visit's welcome at every size (FirstWelcome, firstbuild4):
+	# Simple | Full at its foot, Start from a blank plate among its doors.
+	var welcome: RefCounted = null
+	for _n: int in 300:
+		welcome = _main.get("_welcome_shown")
+		if welcome != null and bool(welcome.call("is_open")):
+			break
+		await process_frame
+	var shown: bool = welcome != null and bool(welcome.call("is_open"))
+	var named: Dictionary = welcome.call("controls_by_name") if shown else {}
 	var simple_button: Button = named.get("start_simple") as Button
-	var new_button: Button = named.get("start_new") as Button
+	var blank_button: Button = named.get("welcome_blank") as Button
 	await _picture("simplestart_%s_first.png" % size)
 
 	# (a) and (b): the way into Simple.
 	if touch:
-		var lead: Label = start.get("_lead") as Label if shown else null
-		_check(shown and simple_button != null and _strong(simple_button) and new_button != null
-			and not _strong(new_button),
-			"(a) a first visit on a %s: Start in Simple the strong button (%s), New model beside it plain (%s)"
-			% ["tablet" if tablet else "phone", "yes" if _strong(simple_button) else "no",
-			"no button" if new_button == null else ("strong" if _strong(new_button) else "plain")])
-		_check(lead != null and lead.text.contains("Simple") and lead.text.contains("New model"),
-			"...its line says what each gives: \"%s\"" % (lead.text if lead != null else ""))
-		if simple_button == null:
+		_check(shown and simple_button != null and blank_button != null,
+			"(a) a first visit on a %s: the welcome offers Simple at its foot (%s), Start from a blank plate (%s)"
+			% ["tablet" if tablet else "phone", "yes" if simple_button != null else "no",
+			"yes" if blank_button != null else "no"])
+		if simple_button == null or blank_button == null:
 			_finish()
 			return
-		await _into_sight(simple_button)
 		await _press_now(simple_button)
+		await _a_while(30)
+		await _press_now(blank_button)
 		for _n: int in 180:
 			await process_frame
-			if not start.visible and StringName(_main.call("controls_layer")) == &"simple" \
+			if not bool(welcome.call("is_open")) and StringName(_main.call("controls_layer")) == &"simple" \
 					and world.brick_count() <= store.scenery.size():
 				break
 		await _settle()
 		await _a_while(30)
-		var asked: bool = false
-		for node: Node in root.find_children("*", "AcceptDialog", true, false):
-			asked = asked or (node as Window).visible
-		_check(not start.visible and StringName(_main.call("controls_layer")) == &"simple"
+		var asked: bool = BwDialog.newest() != null
+		_check(not bool(welcome.call("is_open")) and StringName(_main.call("controls_layer")) == &"simple"
 			and str(ShellPrefs.value("controls")) == "simple"
 			and world.brick_count() <= store.scenery.size() and store.scenery.size() > 0 and not asked,
-			"(b) one press of Start in Simple: the screen %s, controls %s (kept: %s), %d parts on %d of baseplate, asked %s"
-			% ["gone" if not start.visible else "still up", _main.call("controls_layer"),
+			"(b) Simple, then Start from a blank plate: the welcome %s, controls %s (kept: %s), %d parts on %d of baseplate, asked %s"
+			% ["gone" if not bool(welcome.call("is_open")) else "still up", _main.call("controls_layer"),
 			ShellPrefs.value("controls"), world.brick_count() - store.scenery.size(), store.scenery.size(), asked])
 	else:
-		_check(not shown or simple_button == null,
-			"(a) a desktop's window: no Start in Simple on a first screen (%s)"
-			% ("none shown" if not shown else "offered"))
+		# A desktop's window: the header has Simple | Full; the welcome put
+		# away by its ×, the car behind it.
+		if shown:
+			welcome.call("put_away")
+			await _a_while(20)
 		var car: int = world.brick_count() - store.scenery.size()
 		var untouched: bool = bool(_main.get("_sample_untouched"))
 		# The header's Simple, as its switch calls it.
@@ -142,10 +146,12 @@ func _run() -> void:
 			asked = asked or (node as Window).visible
 		var first_build: Node = (_main.get("_shell") as Shell).first_build
 		var offer: String = str(first_build.call("step_name")) if first_build != null else ""
-		_check(untouched and car > 30 and StringName(_main.call("controls_layer")) == &"simple"
+		# A first visit starts on a bare baseplate now, never the example car
+		# (firstbuild4); over the car untouched, as before, Simple's own plate.
+		_check(((untouched and car > 30) or car == 0) and StringName(_main.call("controls_layer")) == &"simple"
 			and world.brick_count() <= store.scenery.size() and store.title == ModelStore.UNTITLED
-			and not asked and offer != "offer",
-			"(b) the header's Simple over the untouched example car (%d parts, untouched %s): Simple's own empty plate (%d parts, \"%s\"), nothing asked (%s), no Build your first model offer (%s)"
+			and not asked and offer.is_empty(),
+			"(b) the header's Simple over a first visit's baseplate (%d parts, the car untouched %s): Simple's own empty plate (%d parts, \"%s\"), nothing asked (%s), no Build your first model begun (%s)"
 			% [car, untouched, world.brick_count() - store.scenery.size(), store.title, asked,
 			offer if not offer.is_empty() else "none"])
 	var layer: Control = _main.get("_simple")
@@ -240,8 +246,15 @@ func _run() -> void:
 	await _settle()
 	await _a_while(20)
 	await _picture("simplestart_%s_share.png" % size)
-	var over: bool = panel != null and panel.visible and panel.get_parent() == layer.get_parent() \
-		and panel.get_index() > layer.get_index()
+	# Share is a panel in a BwDialog since 12-06 (b5338a691): a layer over
+	# the whole window, Simple's controls under it. Before, a sibling of
+	# Simple's layer drawn after it.
+	var held_in: Node = panel.get_parent() if panel != null else null
+	while held_in != null and not held_in is BwDialog:
+		held_in = held_in.get_parent()
+	var over: bool = panel != null and panel.is_visible_in_tree() and (
+		(held_in is BwDialog and (held_in as BwDialog).is_shown())
+		or (panel.get_parent() == layer.get_parent() and panel.get_index() > layer.get_index()))
 	_check(over and screen.intersects(panel.get_global_rect()),
 		"(e) Share pressed: the share panel open over Simple's controls (%s)"
 		% ("open, in front" if over else ("open, behind" if panel != null and panel.visible else "not open")))

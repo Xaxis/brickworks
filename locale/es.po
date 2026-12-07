@@ -21107,3 +21107,152 @@ msgstr "La modificación era para un modelo en otra pestaña; no se cambió nada
 
 msgid "The change was for “%s”, open in another tab; nothing was changed."
 msgstr "La modificación era para «%s», abierto en otra pestaña; no se cambió nada."
+msgid "Part %d of %d"
+msgstr "Pieza %d de %d"
+
+msgid "Tap Parts, then Brick 2×4."
+msgstr "Toca Piezas y luego Brick 2×4."
+
+msgid "Tap Parts, then Slope 45 2×2."
+msgstr "Toca Piezas y luego Slope 45 2×2."
+
+msgid "Tap Brick 2×4 in Parts."
+msgstr "Toca Brick 2×4 en Piezas."
+
+msgid "Tap Slope 45 2×2 in Parts."
+msgstr "Toca Slope 45 2×2 en Piezas."
+
+msgid "Click Brick 2×4 in Parts."
+msgstr "Haz clic en Brick 2×4 en Piezas."
+
+msgid "Click Slope 45 2×2 in Parts."
+msgstr "Haz clic en Slope 45 2×2 en Piezas."
+
+msgid "Make it white: tap Colour, then white."
+msgstr "Hazlo blanco: toca Color y luego blanco."
+
+msgid "The roof is red: tap Colour, then red."
+msgstr "El tejado es rojo: toca Color y luego rojo."
+
+msgid "Make it white: tap white under the parts."
+msgstr "Hazlo blanco: toca blanco bajo las piezas."
+
+msgid "The roof is red: tap red under the parts."
+msgstr "El tejado es rojo: toca rojo bajo las piezas."
+
+msgid "Make it white: click white under the parts."
+msgstr "Hazlo blanco: haz clic en blanco bajo las piezas."
+
+msgid "The roof is red: click red under the parts."
+msgstr "El tejado es rojo: haz clic en rojo bajo las piezas."
+
+msgid "Turn it to match the glow: tap Turn."
+msgstr "Gíralo como el brillo: toca Giro."
+
+msgid "Turn it to match the glow: click Turn."
+msgstr "Gíralo como el brillo: haz clic en Giro."
+
+msgid "Turn it to match the glow: click Rotate."
+msgstr "Gíralo como el brillo: haz clic en Girar."
+
+msgid "Turn it to match the glow: click Rotate, or press %s."
+msgstr "Gíralo como el brillo: haz clic en Girar o pulsa %s."
+
+msgid "Tap the glowing brick to put yours there."
+msgstr "Toca el ladrillo que brilla para poner el tuyo ahí."
+
+msgid "Click the glowing brick to put yours there."
+msgstr "Haz clic en el ladrillo que brilla para poner el tuyo ahí."
+
+msgid "And one more beside it: tap the glowing brick."
+msgstr "Y otro al lado: toca el ladrillo que brilla."
+
+msgid "And one more beside it: click the glowing brick."
+msgstr "Y otro al lado: haz clic en el ladrillo que brilla."
+
+msgid "The next one goes across: tap the glowing brick."
+msgstr "El siguiente va atravesado: toca el ladrillo que brilla."
+
+msgid "The next one goes across: click the glowing brick."
+msgstr "El siguiente va atravesado: haz clic en el ladrillo que brilla."
+
+msgid "Now the roof: tap the glowing slope."
+msgstr "Ahora el tejado: toca la pendiente que brilla."
+
+msgid "Now the roof: click the glowing slope."
+msgstr "Ahora el tejado: haz clic en la pendiente que brilla."
+
+msgid "Undo takes back what you did last: tap Undo."
+msgstr "Deshacer quita lo último que hiciste: toca Deshacer."
+
+msgid "Undo takes back what you did last: click Undo."
+msgstr "Deshacer quita lo último que hiciste: haz clic en Deshacer."
+
+msgid "Undo takes back what you did last: click Undo, or press %s."
+msgstr "Deshacer quita lo último que hiciste: haz clic en Deshacer o pulsa %s."
+
+msgid "Gone, and just as easy to put back: tap the glowing brick."
+msgstr "Ya no está, y es igual de fácil volver a ponerlo: toca el ladrillo que brilla."
+
+msgid "Gone, and just as easy to put back: click the glowing brick."
+msgstr "Ya no está, y es igual de fácil volver a ponerlo: haz clic en el ladrillo que brilla."
+
+msgid "Not quite where the glow is: tap Undo to take it back."
+msgstr "No está justo donde brilla: toca Deshacer para quitarlo."
+
+msgid "Not quite where the glow is: click Undo to take it back."
+msgstr "No está justo donde brilla: haz clic en Deshacer para quitarlo."
+
+msgid "Every part is in. Save your house: tap More, then Save."
+msgstr "Ya están todas las piezas. Guarda tu casa: toca Más y luego Guardar."
+
+msgid "Every part is in. Save your house: tap Save."
+msgstr "Ya están todas las piezas. Guarda tu casa: toca Guardar."
+
+msgid "Every part is in. Save your house: click the dot on its tab."
+msgstr "Ya están todas las piezas. Guarda tu casa: haz clic en el punto de su pestaña."
+
+msgid "Every part is in. Save your house: click the dot on its tab, or press %s."
+msgstr "Ya están todas las piezas. Guarda tu casa: haz clic en el punto de su pestaña o pulsa %s."
+
+msgid "Your first house is built"
+msgstr "Tu primera casa está construida"
+
+msgid "Saved as yours. Share it with Share, or keep building."
+msgstr "Guardada como tuya. Compártela con Compartir o sigue construyendo."
+
+msgid "End the first model here: it is yours"
+msgstr "Terminar aquí el primer modelo: es tuyo"
+
+msgid "Pick a way in. Each one starts a model of your own."
+msgstr "Elige cómo empezar. Cada opción empieza un modelo tuyo."
+
+msgid "A small house, one part at a time: the next step is always said"
+msgstr "Una casita, pieza a pieza: siempre se indica el siguiente paso"
+
+msgid "Start from a blank plate"
+msgstr "Empezar con una placa vacía"
+
+msgid "An empty baseplate and every part"
+msgstr "Una placa base vacía y todas las piezas"
+
+msgid "Open a file"
+msgstr "Abrir un archivo"
+
+msgid "A model from this computer: Studio, LDraw or Brickworks"
+msgstr "Un modelo de este ordenador: Studio, LDraw o Brickworks"
+
+msgid "Build with"
+msgstr "Construir con"
+
+msgid "Simple: big bricks from a tray, by finger or mouse."
+msgstr "Sencillo: ladrillos grandes de una bandeja, con el dedo o el ratón."
+
+msgid "Full: every part, colour and tool."
+msgstr "Completo: todas las piezas, colores y herramientas."
+
+msgid "With a part in hand, Rotate turns it a quarter, as R does."
+msgstr "Con una pieza en la mano, Girar la gira un cuarto, como R."
+
+msgid "Build your first model: a small house, one part at a time, the next step in the status line"
+msgstr "Construye tu primer modelo: una casita, pieza a pieza, con el siguiente paso en la barra de estado"

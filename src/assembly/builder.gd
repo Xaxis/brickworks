@@ -222,6 +222,12 @@ var held_put: Callable = Callable()
 ## moved) (ModelStore._held_follow): what a move put down calls, as its
 ## parts are put down anew, not moved. Unset, they stay.
 var held_follow: Callable = Callable()
+## A place the part in hand is drawn to while the pointer is over it, (ray
+## origin, ray direction, held part, the hand's basis) -> a Transform3D, or
+## null to leave the aim as it is: Build your first model's ghost
+## (FirstBuild._magnet), so a click or a tap anywhere on it puts the part
+## there. Unset, nothing draws the hand.
+var magnet: Callable = Callable()
 
 signal placed(brick_id: int, part_id: String)
 signal removed(brick_id: int)
@@ -5307,6 +5313,12 @@ func _aim_single(origin: Vector3, direction: Vector3) -> void:
 	if lift > 0.0:
 		_ghost_transform.origin.y += lift
 		_ghost_valid = _hand_room(_ghost_transform)
+	if magnet.is_valid():
+		var drawn: Variant = magnet.call(origin, direction, held_part, basis)
+		if drawn is Transform3D:
+			_ghost_transform = drawn
+			_seated_on = 0
+			_ghost_valid = _hand_room(_ghost_transform)
 	_show_ghost(part)
 
 

@@ -210,18 +210,24 @@ func _first_visit() -> void:
 	_shell.run("tour")
 	await _frames(5)
 	var first: FirstBuild = _shell.first_build
-	await _click((first.controls_by_name()["first_build_go"] as Control).get_global_rect().get_center())
+	if not first.is_running():
+		var asked: BwDialog = BwDialog.newest()
+		if asked != null:
+			asked.close(BwDialog.Result.EXTRA if asked.extra_button().visible else BwDialog.Result.PRIMARY)
 	await create_timer(SideDock.SLIDE_SECONDS + 0.2).timeout
-	await _frames(5)
-	var parts: Control = _bin.controls_by_name()["parts list"]
-	var lit: Rect2 = (first.get("_frame") as Control).get("lit")
-	_check("Build your first model's first step opens the bin and frames its parts (%s: %s round %s)"
-		% [first.step_name(), lit, parts.get_global_rect()],
-		first.step_name() == "put" and bin_dock.is_open() and lit.encloses(parts.get_global_rect()))
+	await _frames(20)
+	# Its first step rings Brick 2 x 4's tile in Parts, in the left column
+	# (firstbuild4), and its line is the status line's: not over the model.
+	var lit: Control = first.get("lit")
 	var below: Rect2 = (_main.get("_over_model") as Control).get_global_rect()
-	_check("...its line along the top of the model, not over it (%s above %s)"
-		% [first.get_global_rect(), below],
-		first.is_visible_in_tree() and first.get_global_rect().end.y <= below.position.y + 1.0)
+	_check("Build your first model's first step rings its part's tile, beside the model (%s: %s, model %s)"
+		% [first.step_name(), lit.get_global_rect() if lit != null else Rect2(), below],
+		first.step_name() == "pick" and lit != null and lit.is_visible_in_tree()
+		and not below.grow(-2.0).intersects(lit.get_global_rect()))
+	var line: Control = _shell.status.guide
+	_check("...its line in the status line, not over the model (%s, model %s)"
+		% [line.get_global_rect(), below],
+		line.is_visible_in_tree() and not below.grow(-1.0).intersects(line.get_global_rect()))
 	_model_keeps_its_share("...and the model")
 	await _shot("4b_first_build")
 	first.stop()

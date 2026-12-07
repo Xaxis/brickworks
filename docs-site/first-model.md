@@ -8,20 +8,22 @@ nav: Your first model
 description: Put parts down, colour and turn them, make a step, save the model and share it, in about ten minutes.
 ---
 
-This walks through one small model, from an empty baseplate to a link you can send, in about ten minutes. Open [brickworks.diy/app](/app) and sign in; the window looks like this.
+This walks through one small model, from an empty baseplate to a link you can send, in about ten minutes. Open [brickworks.diy/app](/app) and sign in. A first visit is welcomed with three ways in: **Build your first model**, **Start from a blank plate** and **Open a file**, with **Simple** or **Full** to build with at its foot.
+
+![A first visit's welcome over an empty baseplate: three choices, Build your first model, Start from a blank plate and Open a file, and Build with Simple or Full at its foot.](/docs/img/first-model-welcome.webp "A first visit's welcome: build your first model, start on a blank plate, or open a file.")
 
 Came from somebody's model? **Open in the studio** on its page brings you here with that model as your own copy, and offers **Recolour a part**, **Add a part** and **Build it** to start with ([a copy to change](/docs/model-pages#open)); the steps below work on it the same way.
 
-![The Brickworks window on a first visit, a red car on the baseplate. Numbered outlines mark 1, the menus along the top; 2, the toolbar; 3, the parts bin on the left; 4, the view cube; 5, Build your first model's offer over the model.](/docs/img/first-model-window.webp "The window: 1 menus, 2 toolbar, 3 parts bin, 4 view cube, 5 Build your first model.")
+![The Brickworks window with Build your first model under way on an empty baseplate. Numbered outlines mark 1, the menus and the model's tab along the top; 2, the tool bar; 3, Parts on the left, with Brick 2 x 4 ringed; 4, the view cube; 5, the status line, which says the next step.](/docs/img/first-model-window.webp "The window: 1 menus and tabs, 2 tool bar, 3 Parts, 4 view cube, 5 the status line, where Build your first model says what to do next.")
 
 > [!TIP]
 > Lost? Press [[Ctrl+K]] (**Help › Search commands and parts**) and type what you want to do: *save*, *mirror*, *steps*. Each row says its key and its menu, and [[Enter]] runs it.
 
 ## 1. Take the tour, or skip it {#tour}
 
-A first visit offers **Build your first model** along the top of the model: seven short steps, each done in the app, not read about. **Start** gives you a baseplate of your own (the example car comes off; a model of yours is kept, and **File › New model** asks first if it is not saved). Each step says one thing, frames what to use and names your key for it, and moves on when the app sees it done, whichever way you do it: put a part down, turn it, colour it, move it, copy it, turn the view, and save.
+**Build your first model** builds a small house with you, eight parts, in Simple or Full, by mouse or by finger. Nothing covers the model: the **status line** at the foot of the window says the one next thing to do, the control it names is ringed in yellow where it lives (a part's tile in **Parts**, a colour under the parts, **Rotate**, **Undo**, the dot on the model's tab that saves it), and the place the part goes glows on the baseplate. Each step moves on when the app sees it done, whichever way you do it: take a brick from Parts, make it white, put it down where it glows, turn one to lie across, take one back with **Undo**, put a red roof on, and save your house. With a part in hand, **Rotate** on the tool bar turns it, as [[R]] does.
 
-**Skip** ends it at any step. The offer also goes by itself once you put three parts down by hand or open a model. **Help › Take the tour** brings it back.
+**Skip** on the status line ends it at any step, and it is not offered again; **Help › Take the tour** brings it back, on a baseplate of its own (**File › New model** asks first if your model is not saved). A link to [/app?tour](/app?tour) starts it too.
 
 <!-- covers
 ui:tour
@@ -29,7 +31,7 @@ ui:tour
 
 ## 2. Put a part down {#place}
 
-Click a part in the **parts bin** on the left, or press [[/]], type its name and click it: it is now *in hand* and follows the pointer over the baseplate, snapping to the studs. Click to put it down. It stays in hand, so each click puts down another. Press [[Esc]] or right-click to let go, and [[Q]] to take the last part back.
+Click a part in **Parts** on the left, or press [[/]], type its name and click it: it is now *in hand* and follows the pointer over the baseplate, snapping to the studs. Click to put it down. It stays in hand, so each click puts down another. Press [[Esc]] or right-click to let go, and [[Q]] to take the last part back.
 
 ![An empty green baseplate with a red 2 x 4 brick in hand, drawn where it will go under the pointer.](/docs/img/first-model-in-hand.webp "A part in hand follows the pointer and snaps to the studs; a click puts it down.")
 

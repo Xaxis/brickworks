@@ -1,14 +1,11 @@
 ## A first visit to the studio, signed in, with no model here or in the
-## account (appwalk's first-timer, 2026-11-24). On a phone, or in a window a
-## phone's width, where Build your first model has no room (FirstBuild
-## .fits_here), the studio's first screen comes up over the example car,
-## welcoming: its title says so, Continue is empty, and New model is its one
-## strong button; one press of it starts an empty baseplate, nothing asked.
-## Up again, a model opened behind it (File, Open, a file dropped, a
-## session's open_model) puts it away.
-## A phone's first visit had had the car and nothing else, New three taps
-## away in More, File. In a desktop's window, the car with no first screen,
-## as before: Build your first model offers its steps there.
+## account (appwalk's first-timer, 2026-11-24). At every size the first
+## visit's welcome (FirstWelcome, firstbuild4) comes up over a bare
+## baseplate, never the example car (studiostart's rule for a new device);
+## one press of Start from a blank plate starts an empty baseplate, nothing
+## asked. Up again, a model opened behind it (File, Open, a file dropped, a
+## session's open_model) puts it away. A phone's first visit had had the car
+## and nothing else, New three taps away in More, File.
 ##
 ##   PROBE_SIZE=390x844 tools/probe.sh firststart_probe       a phone
 ##   PROBE_SIZE=1280x800 tools/probe.sh firststart_probe      a desktop's
@@ -68,76 +65,55 @@ func _run() -> void:
 	var world: BrickWorld = _main.get("_world")
 	var store: ModelStore = _main.get("_store")
 	var shell: Shell = _main.get("_shell")
-	# Called by name, so the probe runs on a build from before fits_here too.
-	var room: bool = bool(shell.first_build.call("fits_here")) if shell.first_build.has_method("fits_here") \
-		else not phone
-	var start: Control = _main.get("_studio_start")
-	var shown: bool = start != null and start.visible
-	await _picture("firststart_%s_first.png" % size)
-	_check(bool(state.get("decided")) and bool(state.get("car")) and world.brick_count() > 30,
-		"the account has nothing: the example car opened (%d parts, decided %s, car %s)"
-		% [world.brick_count(), state.get("decided"), state.get("car")])
-	if not phone:
-		_check(room and not shown,
-			"a desktop's window: Build your first model has room (%s) and no first screen covers the car (%s)"
-			% [room, "shown" if shown else "none"])
-		_finish()
-		return
-	_check(not room, "a phone: Build your first model has no room here (fits_here %s)" % room)
-	_check(shown and bool(state.get("welcoming")) and str(state.get("title")) == "Welcome to Brickworks"
-		and int(state.get("continue", -1)) == 0,
-		"...so the first screen is over the car, welcoming: \"%s\", %d to continue"
-		% [state.get("title", ""), int(state.get("continue", -1))])
-	var named: Dictionary = start.call("controls_by_name") if shown else {}
-	var new_button: Button = named.get("start_new") as Button
-	# Where the studio offers Simple (a phone's Full, appwalk2) Start in
-	# Simple is the strong one, New model beside it; elsewhere New model.
-	var simple_button: Button = named.get("start_simple") as Button
-	var lead: Button = simple_button if simple_button != null else new_button
-	_check(new_button != null and _strong(lead),
-		"...%s its strong button, New model shown (%s)"
-		% ["Start in Simple" if lead == simple_button else "New model", "yes" if new_button != null else "no"])
-	if new_button == null:
-		_finish()
-		return
-	await _into_sight(new_button)
-	await _press_now(new_button)
-	for _n: int in 120:
+	var welcome: RefCounted = null
+	for _n: int in 300:
 		await process_frame
-		if not start.visible and world.brick_count() <= store.scenery.size():
+		welcome = _main.get("_welcome_shown")
+		if welcome != null and bool(welcome.call("is_open")):
 			break
 	await _settle()
-	var asked: bool = false
-	for node: Node in root.find_children("*", "AcceptDialog", true, false):
-		asked = asked or (node as Window).visible
-	await _picture("firststart_%s_new.png" % size)
-	_check(not start.visible and world.brick_count() <= store.scenery.size() and not asked
-		and store.title == ModelStore.UNTITLED,
-		"...one press of New model: the screen gone (%s), an empty baseplate (%d parts), nothing asked (%s)"
-		% ["gone" if not start.visible else "still up", world.brick_count() - store.scenery.size(), asked])
-	# Up again, and a model opened behind it as File, Open, a file dropped
-	# or a session's open_model opens one (the open, then the bar's opened):
-	# what the person came to, so the screen goes. It stayed over the model,
-	# still saying the example car was behind it (m338reds).
-	start.call("open", [], false, true)
+	var shown: bool = welcome != null and bool(welcome.call("is_open"))
+	await _picture("firststart_%s_first.png" % size)
+	_check(bool(state.get("decided")) and not bool(state.get("car")) and world.brick_count() <= store.scenery.size(),
+		"the account has nothing: a bare baseplate, never the example car (%d parts, decided %s, car %s)"
+		% [world.brick_count() - store.scenery.size(), state.get("decided"), state.get("car")])
+	# At every size now, a phone's and a desktop's (firstbuild4): one welcome.
+	_check(shown, "...and the first visit's welcome is over it (%s)" % ("up" if shown else "none"))
+	var named: Dictionary = welcome.call("controls_by_name") if shown else {}
+	var blank: Button = named.get("welcome_blank") as Button
+	_check(blank != null, "...Start from a blank plate on it")
+	if blank == null:
+		_finish()
+		return
+	await _press_now(blank)
+	for _n: int in 120:
+		await process_frame
+		if not bool(welcome.call("is_open")) and world.brick_count() <= store.scenery.size():
+			break
 	await _settle()
+	var asked: bool = BwDialog.newest() != null
+	await _picture("firststart_%s_new.png" % size)
+	_check(not bool(welcome.call("is_open")) and world.brick_count() <= store.scenery.size() and not asked
+		and store.title == ModelStore.UNTITLED,
+		"...one press of Start from a blank plate: the welcome gone, an empty baseplate (%d parts), nothing asked (%s)"
+		% [world.brick_count() - store.scenery.size(), asked])
+	# Up again, and a model opened behind it as File, Open, a file dropped or
+	# a session's open_model opens one (the open, then the bar's opened): what
+	# the person came to, so it goes (m338reds).
 	var bar: ModelBar = _main.get("_bar")
+	var again: RefCounted = Later.make(&"FirstWelcome")
+	again.call("open", _main, {"blank": func() -> void: pass, "opened": bar.opened})
+	await _settle()
 	var placed: int = await bar.open_with_progress(ProjectSettings.globalize_path(OPENED))
 	if placed >= 0:
 		bar.opened.emit(placed)
 	for _n: int in 60:
 		await process_frame
-		if not start.visible:
+		if not bool(again.call("is_open")):
 			break
 	await _settle()
 	await _picture("firststart_%s_opened.png" % size)
-	_check(placed > 0 and not start.visible,
-		"...up again, a model opened behind it (%d parts): the screen goes (%s)"
-		% [placed, "gone" if not start.visible else "still up"])
+	_check(placed > 0 and not bool(again.call("is_open")),
+		"...up again, a model opened behind it (%d parts): the welcome goes (%s)"
+		% [placed, "gone" if not bool(again.call("is_open")) else "still up"])
 	_finish()
-
-
-## Whether [param button] wears the strong face (StudioStart._face's main).
-func _strong(button: Button) -> bool:
-	var face: StyleBoxFlat = button.get_theme_stylebox("normal") as StyleBoxFlat if button != null else null
-	return face != null and face.bg_color.is_equal_approx(Look.STRONG)

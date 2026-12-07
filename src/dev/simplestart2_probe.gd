@@ -204,8 +204,11 @@ func _case_oldsave() -> void:
 # -- offer -----------------------------------------------------------------------------
 
 
+## Start in Simple, offered over the untouched car alone: the first visit's
+## welcome now (FirstWelcome, firstbuild4), its Simple | Full at its foot,
+## which Main puts up only over the car untouched (Main._welcome).
 func _offered() -> bool:
-	return _main.has_method("_offer_simple") and bool(_main.call("_offer_simple"))
+	return not _desktop and bool(_main.call("car_untouched"))
 
 
 func _case_offer() -> void:

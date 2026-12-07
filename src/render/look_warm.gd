@@ -51,6 +51,9 @@ const LOOKS: Dictionary = {
 		"res://src/render/outline_mask_cut.gdshader"],
 	# X-ray's see-through parts, and what a cut leaves as ghosts.
 	&"see_through": ["res://src/render/see_through.gdshader"],
+	# Build your first model's glowing place for the next part (FirstBuild):
+	# first drawn the moment the welcome's first door is pressed.
+	&"guide": ["res://src/ui/first_build.gd"],
 }
 
 ## What is not warmed, and why: each is drawn by a viewport or a tool of its
@@ -131,6 +134,9 @@ var library: PartLibrary
 var marks_shown: Callable = func() -> bool: return false
 ## JointMarks' own warm, (builder, at) -> void, made on first use (Later).
 var marks_warm: Callable = Callable()
+## Build your first model's ghost drawn once, (mesh, at) -> void
+## (FirstBuild.warm).
+var guide_warm: Callable = Callable()
 
 ## The frame's cuts now (FrameBudget.cuts), () -> Array.
 var cuts_now: Callable = func() -> Array: return []
@@ -205,6 +211,9 @@ func _warm(look: StringName, item: String) -> void:
 				outline.warm_look(mesh, at)
 		&"pivot":
 			pivot.warm(at)
+		&"guide":
+			if guide_warm.is_valid():
+				guide_warm.call(mesh, at)
 		&"carry":
 			builder.carrying.warm(mesh, at)
 		&"plastic", &"cut", &"see_through":
