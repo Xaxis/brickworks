@@ -204,14 +204,15 @@ const MENUS: Array = [
 	["File", ["new", "open", ">recent", "-", "save", "save_as", "versions", "-",
 		">import", ">export", "instructions", "-", "share", "-", "close_tab", "quit"]],
 	["Edit", ["undo", "redo", ">history", "-", "cut_parts", "copy", "paste", "duplicate", "delete", "-",
-		"select_all", "select_none", ">select_by", "-", ">show_hide", "-",
-		"paint", "replace", ">change", "-", "clear"]],
+		"select_all", "select_none", ">select_by", "-", ">show_hide", "-", "clear"]],
 	["View", [">viewpoint", "fit_model", "fit_selection", "fit", "-", "ortho", ">floor",
 		">edges_studs", "-", ">cut_away", "xray", ">overlays", "-",
 		">panels", "show_properties", "split_view", "full_screen", "new_window", "simple_mode"]],
+	# What changes the parts (Paint, Replace, Change parts) is building, beside
+	# Mirror and Pattern (the lead, 12-07: Edit was 64% of a 720 window).
 	["Build", ["timeline", "step_close", ">steps", ">booklet", "pose", "-",
-		"parts_list", ">collection", "-", "mirror", "pattern", ">assembly", ">sections", "explode",
-		"-", ">make"]],
+		"paint", "replace", ">change", "-", "mirror", "pattern", ">assembly", ">sections", "explode",
+		"-", "parts_list", ">collection", ">make"]],
 	["Tools", [">tool", "-", "measure", "stability", "simulate", "hidden_colours", "reseat", "-",
 		"render", "render_queue", ">compares", "-", "together", "together_point", "comments", "-",
 		"ask_claude", "brace", "connector", "-", "settings", "sound_settings", "sound"]],
@@ -240,7 +241,7 @@ const MENU_ICONS: Dictionary = {
 ## The same for the right-click menus ([constant CONTEXT]): each group's
 ## main command.
 const RIGHT_CLICK_ICONS: Dictionary = {
-	"ask_claude": "sparkle", "enter_assembly": "boxes", "select_connected": "pointer",
+	"ask_claude": "sparkle", ">select_by": "pointer", ">steps": "steps", "enter_assembly": "boxes", "select_connected": "pointer",
 	"select_submodel": "pointer", "hide": "eye_off", "copy": "copy", "paint": "paint",
 	"step_prev": "steps", "make_submodel": "boxes", "show_properties": "info", "paste": "copy",
 	"select_all": "pointer", "show_all": "eye_off", "fit_model": "frame", "step_name": "steps",
@@ -438,13 +439,15 @@ const BAR_ITEMS: Dictionary = {
 ## Edit has them, and what is done to the whole model (sections, the
 ## exploded view) on empty space, not on a part.
 const CONTEXT: Dictionary = {
-	"part": ["select_connected", "select_part", "select_colour", "-", "copy", "duplicate", "delete",
-		"-", "hide", "isolate", "lock", "-", "paint", "replace", ">change", "-",
-		"step_prev", "step_next", "step_to", "-", "make_submodel", "-", "comments", "together_point",
-		"-", "ask_claude", "brace", "-", "show_properties"],
+	# What applies to the part under the pointer, and no more (the lead,
+	# 12-07): Properties is the inspector's, always open in the frame; Ask
+	# Claude and its brace only while the assistant is on (Shell._shown).
+	"part": [">select_by", "-", "copy", "duplicate", "delete", "-", "hide", "isolate", "lock", "-",
+		"paint", "replace", ">change", "-", ">steps", "make_submodel", "-", "comments",
+		"-", "ask_claude", "brace"],
 	"group": ["enter_assembly", "rename_assembly", "make_unique", "leave_submodel", "-",
 		"select_submodel", "select_connected", "-", "copy", "duplicate", "delete", "-", "hide", "isolate",
-		"-", "paint", "-", "step_prev", "step_next", "step_to", "-", "comments", "-",
+		"-", "paint", "-", "step_prev", "step_next", "step_to", "-", "comments", "together_point", "-",
 		"show_properties"],
 	"step": ["step_name", "-", "step_close", "step_new", "-", "step_earlier", "step_later",
 		"step_merge", "step_delete", "-", "instructions", "booklet_preview", "parts_list"],

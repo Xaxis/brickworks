@@ -45,12 +45,18 @@ def part_menu() -> list[str]:
 
 
 def test_by_use_holds_every_command_once() -> None:
-    menu = part_menu()
+    """Every command of the desk's menu on a part is on a finger's sheet,
+    once; the sheet lists whole what the desk folds (Select by ›, Steps ›,
+    Change parts ›), and keeps rows the desk's shorter menu left to the
+    inspector (Properties) and to the sub-assembly's menu (Point it out)."""
     by_use = [item for item in constant("PART_BY_USE") if not item.startswith("-")]
     assert len(by_use) == len(set(by_use)), "a command twice in PART_BY_USE"
-    assert sorted(by_use) == sorted(menu), (
-        f"missing from the sheet: {sorted(set(menu) - set(by_use))}; "
-        f"not on the menu: {sorted(set(by_use) - set(menu))}")
+    text = LAYOUT.read_text()
+    found = re.search(r'^\t"part": \[(.*?)\],\n', text, re.S | re.M)
+    top = [item for item in re.findall(r'"([^"]*)"', found.group(1)) if not item[0] in "->"]
+    assert set(top) <= set(by_use), f"missing from the sheet: {sorted(set(top) - set(by_use))}"
+    assert set(by_use) <= set(part_menu()) | {"show_properties", "together_point"}, (
+        f"not on the menu: {sorted(set(by_use) - set(part_menu()))}")
 
 
 def test_the_part_edits_come_first() -> None:

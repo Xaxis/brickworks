@@ -129,8 +129,26 @@ static func open_list(bell: Control) -> BwPopover:
 				opened[0].close()
 			act(str(item["id"]))))
 	opened[0] = BwPopover.open_at(bell, column, "Notices")
+	_list = column
 	mark_read()
 	return opened[0]
+
+
+## The open list's actions by the name a browser check presses them by,
+## "notice_act_<id>" (reload_flow presses the update's); {} while it is shut.
+static func controls_by_name() -> Dictionary:
+	var out: Dictionary = {}
+	if not is_instance_valid(_list) or not _list.is_visible_in_tree():
+		return out
+	for row: Node in _list.get_children():
+		for child: Node in row.get_children():
+			if child is Button and str(child.name).begins_with("notice_act_"):
+				out[str(child.name)] = child
+	return out
+
+
+## The list open now, for [method controls_by_name].
+static var _list: Control
 
 
 ## One notice's row: its picture, its words over when and what more, and its

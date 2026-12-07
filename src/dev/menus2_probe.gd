@@ -213,6 +213,22 @@ func _measure(title: String, popup: PopupMenu) -> void:
 		right, str(tops.slice(0, 12))])
 	_check("%s is at least 300 wide (%d)" % [title, popup.size.x], popup.size.x >= 300)
 	_check("%s's rows are 30 pixels apart at 1440 x 900, as menu.png's (%.0f)" % [title, row], absf(row - 30.0) <= 1.0)
+	# As tall as its words, its last row and its edges, no taller than 63% of
+	# the window (keys3, palette_probe at 1280 x 720: the app's units scale
+	# with the window's height, so the share is the same at 900). The words
+	# of the bar over the menu's shadow, the first few pixels, are not its.
+	var own: Array[int] = []
+	for top: int in tops:
+		if top > roundi(popup.position.y * scale) + 12:
+			own.append(top)
+	if not title.begins_with("the menu on") and own.size() > 1:
+		var drawn: float = float(own.back() - own.front() + 36)
+		_check("%s is %d of the window's %d pixels, 63%% at most (%.0f%%)" % [title, drawn,
+			plain.get_height(), 100.0 * drawn / plain.get_height()], drawn <= 0.63 * plain.get_height())
+	# The assistant is opt-in and quiet (NEXTGEN 6): off, none of its rows.
+	if not _shell.assistant_shown:
+		_check("%s has no Ask Claude row with the assistant off" % title,
+			_shell.item_index(popup, "ask_claude") == -1 and _shell.item_index(popup, "brace") == -1)
 	# The main commands alone: some rows, never every row (menu.png: 8 of 11).
 	_check("%s has a picture on some rows, not all (%d of %d)" % [title, pictured.size(), rows],
 		pictured.size() >= 1 and pictured.size() < rows)

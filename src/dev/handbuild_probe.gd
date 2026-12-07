@@ -1484,9 +1484,12 @@ func _author_steps() -> void:
 	var texts := PackedStringArray()
 	for index: int in edit_menu.item_count:
 		texts.append(edit_menu.get_item_text(index))
-	# The menu cannot write "[" as a key (Shell.UNDRAWN), so the line says it.
+	# The step keys in the keys' column, as Inter's look-alike brackets
+	# (Shell.SHOWN_AS, menus2), every key of every menu on the right.
 	_check("Build, Build steps lists the step edits, with their keys (%s)" % ", ".join(texts),
-		"Move to previous step    Shift+[" in texts and "Move to next step    Shift+]" in texts
+		"Move to previous step" in texts and "Move to next step" in texts
+		and edit_menu.get_item_accelerator(edit_menu.get_item_index(shell.menu_id("step_prev")))
+			== KEY_MASK_SHIFT | 0x2045
 		and "New step from selection" in texts and "Merge with the next step" in texts
 		and edit_menu.get_item_accelerator(edit_menu.get_item_index(shell.menu_id("step_new")))
 			== KEY_MASK_SHIFT | KEY_N)

@@ -947,12 +947,15 @@ static func key_text(accel: int) -> String:
 ## engine's own name for it and has no way to be told other words; for a
 ## key it misnames, the character it would draw for itself. The menus never
 ## answer a key (Shell._menu), so this is only ever read, never pressed.
-const SHOWN_AS: Dictionary = {KEY_QUOTELEFT: 0x201B, KEY_COMMA: 0x201A, KEY_SLASH: 0x2215}
+## The step keys, Shift-[ and Shift-], as Inter's ⁅ and ⁆ (menus2): written
+## into the row's words they stood beside its name, not in the keys' column.
+const SHOWN_AS: Dictionary = {KEY_QUOTELEFT: 0x201B, KEY_COMMA: 0x201A, KEY_SLASH: 0x2215,
+	KEY_BRACKETLEFT: 0x2045, KEY_BRACKETRIGHT: 0x2046}
 
 
-## Keys with no look-alike the menus' font has (the step keys, Shift-[ and
-## Shift-]): none, and the menu writes the key into the line instead.
-const UNDRAWN: Array[int] = [KEY_BRACKETLEFT, KEY_BRACKETRIGHT]
+## Keys with no look-alike the menus' font has: none now, and the menu would
+## write such a key into the line instead.
+const UNDRAWN: Array[int] = []
 
 
 static func menu_accel(accel: int) -> int:
