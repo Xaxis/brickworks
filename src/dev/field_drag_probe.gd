@@ -182,7 +182,7 @@ func _run() -> void:
 		return dock.is_open() or _shell.run("panel_assistant"))
 	for name: String in OPENERS:
 		await _container(name, func() -> bool: return _shell.run(name))
-		# The library's cards, once its sets have come (Looking… before).
+		# The library's cards, once its sets have come (their skeletons before).
 		if name == "library":
 			await _container("the library's sets", func() -> bool:
 				if not _shell.run("library"):
@@ -190,7 +190,7 @@ func _run() -> void:
 				var grid: GridContainer = _shell.library_dialog.get("_grid")
 				for _n: int in 60:
 					await _wait(250)
-					if grid.get_child_count() > 0:
+					if grid.get_child_count() > 0 and not BwSkeleton.waiting(grid):
 						return true
 				return false)
 

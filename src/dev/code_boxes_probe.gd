@@ -188,8 +188,9 @@ func _run() -> void:
 	var still: bool = true
 	for box: LineEdit in boxes:
 		still = still and not box.editable
-	_ok(still and (named["signin_go"] as Button).text == "Checking…",
-		"the boxes still while it is checked, Sign in saying Checking…")
+	var go: Button = named["signin_go"]
+	_ok(still and go.text == "Sign in" and BwSpinner.is_busy(go) and go.disabled,
+		"the boxes still while it is checked, Sign in busy with its ring and its words kept")
 	var shaken: float = 0.0
 	for _n: int in 40:
 		await process_frame

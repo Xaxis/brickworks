@@ -61,6 +61,10 @@ const DEFAULTS: Dictionary = {
 	# over the model has been shown, by its English words ([method
 	# first_use]): twice, then the line keeps to what is so.
 	"first_hints": {},
+	# How many models Continue and how many rows What came back showed the
+	# last time the studio's first screen had them (StudioStart._seen): its
+	# skeletons hold that many places while the answer comes.
+	"start_seen": {},
 	# Document tabs (DocumentManager.tabs_on): Open and New go to a tab of
 	# their own, the models open beside each other, and the window's tabs come
 	# back at the next start. On since the strip is whole (docedit7) and

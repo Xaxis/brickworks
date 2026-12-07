@@ -73,6 +73,8 @@ const SAMPLES: Array = [16, 32, 64, 128]
 var _preview: TextureRect
 var _shown: Image
 var _progress: ProgressBar
+## The work's words and its bar together (BwProgress): _status and _progress.
+var _meter: BwProgress
 var _status: Label
 var _quality: Array[Button] = []
 var _quality_note: Label
@@ -474,19 +476,17 @@ func _build() -> void:
 	_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.add_child(_preview)
 
-	_progress = ProgressBar.new()
-	_progress.min_value = 0.0
-	_progress.max_value = 1.0
-	_progress.step = 0.001
-	_progress.show_percentage = false
-	_progress.custom_minimum_size = Vector2(0, 6)
-	left.add_child(_progress)
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", 12)
 	_status.modulate = Color(1, 1, 1, 0.75)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size = Vector2(0, 34)
-	left.add_child(_status)
+	# Its words and the thin bar under them, at the dialog's foot (BwProgress,
+	# docs/APP_DESIGN_SYSTEM.md "Loading"): "Path tracing · 40%".
+	_meter = BwProgress.make("", _status)
+	left.add_child(_meter)
+	_progress = _meter.bar
+	_progress.step = 0.001
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 8)
 	left.add_child(actions)
@@ -1709,7 +1709,7 @@ func _on_progress(fraction: float, words: String) -> void:
 		_job.percent = true
 		_job.count(roundi(fraction * 100.0), 100)
 	var said: String = words.substr(0, 1).to_upper() + words.substr(1)
-	_status.text = "%s… %d%%" % [said, roundi(fraction * 100.0)]
+	_meter.share(fraction, said)
 
 
 ## A finished piece of a picture drawn in pieces, shown as it comes.
