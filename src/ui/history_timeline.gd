@@ -192,7 +192,10 @@ func _read() -> void:
 ## Anything that moved the history but this (Ctrl+Z, a new change, a
 ## session's step) read again; another model in front puts it away.
 func _process(_delta: float) -> void:
-	if DocumentManager.active_doc(app) != doc:
+	# The popover is the window's, not the app's: with the app gone (a
+	# check's window taken down under it) it has nothing to read.
+	if not is_instance_valid(app) or not app.is_inside_tree() \
+			or DocumentManager.active_doc(app) != doc:
 		close()
 		return
 	var b: Builder = builder()
@@ -252,7 +255,7 @@ func go_to(point: int) -> void:
 ## saved state, the steps.
 func _tell() -> void:
 	_owed = false
-	var verbs: EditVerbs = app.get("_verbs")
+	var verbs: EditVerbs = app.get("_verbs") if is_instance_valid(app) else null
 	if verbs != null:
 		verbs.edited.call()
 		verbs.aim_again.call()
