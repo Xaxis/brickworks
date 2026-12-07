@@ -3937,9 +3937,12 @@ func _on_account_changed() -> void:
 	_maybe_copy()
 	_maybe_share()
 	_maybe_join_together()
-	# Signed out: what the first screen asked as them goes with it.
-	if _studio_start != null and not _account.signed_in():
-		_studio_start.call("forget")
+	# Signed out: what the first screen asked as them goes with it, the pins
+	# asked ahead of its rows too.
+	if not _account.signed_in():
+		_pins_ahead.clear()
+		if _studio_start != null:
+			_studio_start.call("forget")
 	_maybe_start()
 	_tell_connector_who()
 

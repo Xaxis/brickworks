@@ -29,6 +29,7 @@
 ## (d) The ask ahead fails: the part is lit all the same, by an ask after the
 ##     open, as before this.
 ## (e) Rows on no part, or on the model open, ask nothing ahead.
+## (f) Signed out: the pins asked ahead as them are let go.
 ##
 ## One PASS or FAIL line per check; it exits 1 on any FAIL.
 extends SceneTree
@@ -201,6 +202,16 @@ func _run() -> void:
 		{"kind": "photo", "model": "Pr0bePhoto", "pinned": false}])
 	_check(fake.asks.size() == asked and (_main.get("_pins_ahead") as Dictionary).is_empty(),
 		"(e) none for a row on no part, nor for the model open (%d asks)" % (fake.asks.size() - asked))
+
+	print("\n(f) signed out")
+	await _open_other(bar, other_path)
+	listed.call([item])
+	var held: int = (_main.get("_pins_ahead") as Dictionary).size()
+	account.state = Account.State.SIGNED_OUT
+	account.changed.emit()
+	_check(held == 1 and (_main.get("_pins_ahead") as Dictionary).is_empty(),
+		"(f) the pins asked ahead as them go with the sign-out (%d held, then %d)"
+		% [held, (_main.get("_pins_ahead") as Dictionary).size()])
 	_finish()
 
 
