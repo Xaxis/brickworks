@@ -5,7 +5,7 @@ rules:
   - In Simple a new model starts on a 16 x 16 plate.
   - While the plate is empty, Simple offers Start from a picture at the model's foot, and Describe it beside it only when the person's own assistant is on and ready; both go when a part goes down, while a part is in hand or a sheet is open, and come back when the plate is empty again (New, or the last part undone or deleted). Neither is a dialog or a menu.
   - Start from a picture lays the chosen picture in plates, 32 studs along its long side, on a plate grown to fit; Describe it sends the words to the AI designer through the person's own assistant, with Stop. Either lands as one Undo.
-  - On a phone or tablet, a first visit's welcome offers Start in Simple beside New model.
+  - A first visit's welcome, at every size, offers Simple or Full at its foot, kept once chosen.
   - On a phone, the header's Menu is Simple's one menu, with Settings… in it.
   - Each tray row ends in More, which opens every part of that kind in the library, most used first; the colours end in More, which opens every colour by name. A part or colour taken from them comes first in its row from then on, kept on that device.
   - Simple shows a part nothing under which takes a stud (a minifigure's torso, a Technic pin) in its More, dimmed, and refuses it with the reason; Full places it.
@@ -22,7 +22,7 @@ Simple is Brickworks with fewer, bigger controls: a tray of common parts along t
 
 Tap **Simple** or **Full** in the header, on a phone, a tablet or a computer. Your choice is kept on that device; Brickworks starts in Full until you pick Simple. Where Full's header has no room for both, **Simple mode** is in **More** on a phone, or in **…** on a computer.
 
-On a phone or a tablet, the studio's welcome on your first visit offers **Start in Simple** beside **New model**. Picking Simple while the example car is still untouched puts it away and gives you an empty plate; once you have changed anything about it, the car is yours and Simple keeps it.
+The welcome on your first visit has **Build with Simple | Full** at its foot: pick Simple there and its three ways in (**Build your first model**, **Start from a blank plate**, **Open a file**) start in Simple, and Simple stays your choice next time. Picking Simple while the example car is still untouched puts it away and gives you an empty plate; once you have changed anything about it, the car is yours and Simple keeps it. In Simple, **Turn** turns the brick in your hand first, the next one you put down; with nothing in hand it turns the bricks you chose on the model.
 
 Switching changes only the controls: every part, your undo steps and your saved file stay as they are. On a phone, the header's **Menu** is Simple's one menu, with **Settings…** in it, so Interface size and Language change without leaving Simple.
 
