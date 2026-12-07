@@ -8028,6 +8028,20 @@
     },
     {
       "kind": "cli",
+      "label": "lookrules probe",
+      "entry": "src/dev/lookrules_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh lookrules_probe -- --pictures=DIR; PROBE_SIZE=390x844 ... --phone (every surface uxaudit walks: edges, heights, words centred, rooms, rounded corners; 0 faults is the bar)",
+      "area": "design-system"
+    },
+    {
+      "kind": "cli",
+      "label": "corners probe",
+      "entry": "src/dev/corners_probe.gd",
+      "reach": "PROBE_COMPAT=1 PROBE_SIZE=1200x720 tools/probe.sh corners_probe -- --pictures=DIR (rounded corners magnified at 1x, 2x, 3x, dark and light; pictures only)",
+      "area": "design-system"
+    },
+    {
+      "kind": "cli",
       "label": "questions look probe",
       "entry": "src/dev/questions_look_probe.gd",
       "reach": "tools/probe.sh questions_look_probe -- --pictures=DIR [--light]; PROBE_SIZE=390x844 too; run beside a checkout from before the move for the before pictures",

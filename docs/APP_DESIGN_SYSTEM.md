@@ -101,7 +101,7 @@ warm white, the same yellow for the way in, the same blue focus, the same red.
 | `bg`, `bg_soft` | `#0b0c0e`, `#101215` | `#fbfbfa`, `#f3f3f1` | the window's ground; a status line, a track |
 | `panel`, `panel_hi` | `#15171b`, `#1c1f24` | `#ffffff`, `#f7f7f5` | a dock, a dialog; a card, a hover |
 | `raised` | `#22262c` | `#ffffff` | a menu, a popover, a tooltip (app only: above a panel) |
-| `line`, `line_strong` | white 8%, 16% | ink 10%, 20% | a hairline; a separator, a menu's edge |
+| `line`, `line_strong` | white 10%, 16% | ink 12%, 20% | `line` is the one line role: every outline (a field, a secondary button, a chip, a picker, a card, a dialog, a menu, a separator); `line_strong` only a pressed fill |
 | `ink`, `ink_soft`, `ink_faint` | `#f3f4f6`, `#b4b9c2`, `#8b929d` | `#111317`, `#454a54`, `#5b616b` | words, secondary words, quiet words |
 | `accent`, `accent_hi`, `accent_down` | `#f2cd37`, `#ffdc55`, `#d9b52a` | same, `#e0bb26` pressed | the primary button |
 | `on_accent` | `#17130a` | same | words on the accent |
@@ -129,6 +129,27 @@ The rest:
   dialog r3, a sheet's top r4.
 - **Controls** (`CONTROL`): 32 at a desk, 28 compact, 44 for a finger (the
   site's `--control-h`; a sheet's buttons).
+- **Lines, heights, corners** (lookrules, 12-07; the owner's three asks):
+  - Every outline is the `line` role, a hairline at low contrast on the
+    surface it sits on; the accent's colours (`accent`, `accent_edge`,
+    `focus`) only for the focus ring and the chosen. A filled primary has no
+    edge, a secondary a hairline, a quiet button none until hover; a field a
+    hairline and the focus ring. A control's own see-through grey edge is
+    drawn as the line role too (`BwTheme.lined`).
+  - Every button's and field's height is one of `HEIGHTS` (24 chip, 28 row,
+    tab, segment; 32 button, field, picker; 40 panel tab, card; 44 a finger;
+    48 a tool), its room above and below its words the same, worked out from
+    the font's line (`BwThemeBuilder._pad`). Rooms between controls are on
+    the 4-unit grid, set by a container role, never a number of a control's
+    own.
+  - Every rounded box is drawn smooth at the window's density
+    (`BwTheme.follow`, wired in main): as many sides as keep each within a
+    tenth of a pixel of the round, softened over a pixel, no line thinner
+    than a pixel, a see-through line laid on a solid fill; again whenever
+    the density changes. A box a control makes for itself is smoothed as it
+    is given it.
+  - `lookrules_probe` measures all of it on every surface (0 is the bar);
+    `corners_probe` pictures the corners at 1x, 2x and 3x.
 - **Elevation** (`ELEVATION`): e1 resting (a button, a card), e2 raised (a
   menu, a popover, a tooltip), e3 floating (a dialog, a sheet, a toast).
 - **Focus**: a 2-unit ring in `focus`, 2 units outside the control, its corners

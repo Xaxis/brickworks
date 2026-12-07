@@ -1514,6 +1514,14 @@
       "tests": []
     },
     {
+      "id": "cli:corners probe",
+      "kind": "cli",
+      "entry": "src/dev/corners_probe.gd",
+      "reach": "PROBE_COMPAT=1 PROBE_SIZE=1200x720 tools/probe.sh corners_probe -- --pictures=DIR (rounded corners magnified at 1x, 2x, 3x, dark and light; pictures only)",
+      "area": "design-system",
+      "tests": []
+    },
+    {
       "id": "cli:decorated parts in a browser",
       "kind": "cli",
       "entry": "tools/web/decor_flow.mjs",
@@ -2414,6 +2422,14 @@
       "entry": "src/dev/localbricks_probe.gd",
       "reach": "tools/relay_probe.sh localbricks   (a window, 1280x720; PROBE_SIZE=1400x900; -- --shots=DIR: through the sign-in screen with a password, 7140-1's lots marked by edit_collection missing= (each said was N, now M; none=true refused while marked) and refused past its inventory, Build from it 282 of 285, a restart and another device, two tabs at once one refused, a tab a newer build followed leaving the copy on this device, two copies 566 of 570 and one of them 284 of 285, signed out nothing held, the words in de/fr/es)",
       "area": "collection",
+      "tests": []
+    },
+    {
+      "id": "cli:lookrules probe",
+      "kind": "cli",
+      "entry": "src/dev/lookrules_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh lookrules_probe -- --pictures=DIR; PROBE_SIZE=390x844 ... --phone (every surface uxaudit walks: edges, heights, words centred, rooms, rounded corners; 0 faults is the bar)",
+      "area": "design-system",
       "tests": []
     },
     {

@@ -47,6 +47,13 @@ text #eceef2, #a8aeb9, #737a86; the one accent #f2c230 (Share, the tool on, the 
 green #3fb97a for "held". Radius 7-8 (menus 10). Text 13, small text 12, never under 12. One icon set (stroke icons,
 1.75 wide). Light mode is the same layout with the light values of the same roles.
 
+Lines, heights and corners (the owner, 12-07: "what color borders should be and minute spacing between tops and
+bottoms of buttons", "all the curved borders ... aren't antialiased"): every outline one subtle hairline (white 10% on
+dark, ink 12% on light), the accent only for focus and the chosen, no edge on a filled primary; every button and field
+24, 28, 32, 40, 44 or 48 high with its words centred (as much room above as below); rooms on the 4-unit grid; every
+rounded box anti-aliased at the window's density. All of it is the theme's (docs/APP_DESIGN_SYSTEM.md "Lines, heights,
+corners"), never a control's own, and lookrules_probe measures it.
+
 ## Phone (phone.png, windows under 600 wide)
 App bar 52: menu, the model's name (its tabs in a dropdown) with its unsaved dot, Undo, Redo, Share. The viewport.
 A dock of 64 at the foot: Parts, Colour, Move, Rotate, Delete, More. Parts, Model, Steps and the inspector are sheets
