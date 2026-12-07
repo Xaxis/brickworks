@@ -752,6 +752,34 @@ func _row(lot: Inventory.Lot) -> Button:
 	swatch.add_theme_stylebox_override("panel", style)
 	row.add_child(swatch)
 
+	var place: String = place_of(lot)
+	# A phone's sheet: the name, and under it its number, colour and place
+	# as a note. The desk's columns of 74, 150 and 110 left a 390 sheet no
+	# room for the name, wrapped one letter a line (uxaudit H3).
+	if Phone.on() and not Phone.wide():
+		button.custom_minimum_size.y = BwTokens.CONTROL_TOUCH + 12.0
+		var lines := VBoxContainer.new()
+		lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lines.alignment = BoxContainer.ALIGNMENT_CENTER
+		lines.add_theme_constant_override("separation", 0)
+		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(lines)
+		var named := Label.new()
+		named.text = lot.name
+		named.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		named.max_lines_visible = 2
+		lines.add_child(named)
+		var note := Label.new()
+		note.theme_type_variation = &"PanelNote"
+		note.text = " · ".join(PackedStringArray([lot.part_id, lot.color_name]
+			+ ([place] if not place.is_empty() else [])))
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lines.add_child(note)
+		if not place.is_empty():
+			button.tooltip_text += "\nKept in “%s”" % place
+		_over_said(lot, button, row)
+		return button
+
 	var id := Label.new()
 	id.text = lot.part_id
 	id.custom_minimum_size = Vector2(74, 0)
@@ -776,10 +804,10 @@ func _row(lot: Inventory.Lot) -> Button:
 	shade.modulate = Color(1, 1, 1, 0.6)
 	shade.clip_text = true
 	row.add_child(shade)
-	# On a phone or a tablet the row is a fingertip tall, two lines of its
-	# words: the name and the colour wrap there rather than lose their ends.
-	# Cut, "Hinge Plate 1 x 4 with Car Roo" and "Trans Very Light Bl" were
-	# all a phone showed of them (sizes_probe, every size).
+	# On a tablet the row is a fingertip tall, two lines of its words: the
+	# name and the colour wrap there rather than lose their ends. Cut, "Hinge
+	# Plate 1 x 4 with Car Roo" and "Trans Very Light Bl" were all a phone
+	# showed of them (sizes_probe, every size).
 	if Phone.on():
 		for words: Label in [name, shade]:
 			words.clip_text = false
@@ -788,7 +816,6 @@ func _row(lot: Inventory.Lot) -> Button:
 	# Where it is kept (partplaces), as the person named it: a column of
 	# its own while they keep any places, empty for a part kept nowhere, so
 	# the colours stay in one column.
-	var place: String = place_of(lot)
 	if not _places.is_empty():
 		var kept := Label.new()
 		kept.text = place
@@ -802,7 +829,13 @@ func _row(lot: Inventory.Lot) -> Button:
 			kept.tooltip_text = "Kept in “%s”" % place
 			button.tooltip_text += "\nKept in “%s”" % place
 
-	# More of it than the bin's sets or the person's own bricks hold.
+	_over_said(lot, button, row)
+	return button
+
+
+## More of [param lot] than the bin's sets or the person's own bricks hold,
+## said at the end of its [param row].
+func _over_said(lot: Inventory.Lot, button: Button, row: HBoxContainer) -> void:
 	var past: int = over_of(lot)
 	if past > 0:
 		var over := Label.new()
@@ -813,7 +846,6 @@ func _row(lot: Inventory.Lot) -> Button:
 		row.add_child(over)
 		button.tooltip_text += "\n%d over the %d in %s" % [past,
 			int(held.get(Collection.key_of(lot.part_id, lot.color_code, library), 0)), held_title]
-	return button
 
 
 ## How many of [param lot]'s part and colour the model has past what the bin
