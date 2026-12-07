@@ -23,7 +23,7 @@
 ##            tool in use is not inked; with none open nothing is pressed and
 ##            Select (the tool in use) is inked; the dock says Rotate;
 ##   sheets   Colour, More (Settings and Account SecondaryButtons beside Done)
-##            and This part wear the same face, and a question (Save as, a
+##            and This part wear the same face, and a question (Delete's, a
 ##            BwSheet on a phone) is pictured beside them.
 ## --pictures=DIR keeps each, <theme>_<what>_<w>x<h>.png.
 extends SceneTree
@@ -165,12 +165,15 @@ func _walk(theme: String) -> void:
 	await _picture(theme, "this_part")
 	(_phone.get("_context") as Control).call("close")
 	await _frames(6)
-	# A question beside them: Save as, a BwSheet on a phone.
-	(_main.get("_shell") as Shell).run("save_as")
+	# A question beside them, as Delete asks it of a saved model: a BwSheet
+	# on a phone, a BwDialog on a tablet.
+	var asked: BwDialog = BwDialog.create(_main, "Delete “Car”?",
+		"“Car” is deleted on this device. Undo, here, puts it back.", "Delete", "Cancel")
+	asked.danger = true
+	asked.ask()
 	await _frames(30)
-	var asked: BwDialog = BwDialog.newest()
-	_check("%s: Save as asks in the app's own question (%s)" % [theme,
-		asked.get_class() if asked != null else "none"], asked != null)
+	_check("%s: a question asks in the app's own (%s)" % [theme, "a sheet" if asked is BwSheet else "a dialog"],
+		BwDialog.newest() == asked and asked.is_shown())
 	await _picture(theme, "question")
 	if asked != null:
 		asked.close(BwDialog.Result.DISMISSED)
