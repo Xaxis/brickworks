@@ -21112,6 +21112,61 @@ msgstr "Die Änderung war für ein Modell in einem anderen Tab; nichts wurde ge�
 
 msgid "The change was for “%s”, open in another tab; nothing was changed."
 msgstr "Die Änderung war für „%s“, das in einem anderen Tab geöffnet ist; nichts wurde geändert."
+
+msgid "Next tab"
+msgstr "Nächster Tab"
+
+msgid "Previous tab"
+msgstr "Vorheriger Tab"
+
+msgid "Reopen closed tab"
+msgstr "Geschlossenen Tab wieder öffnen"
+
+msgid "Tabs"
+msgstr "Tabs"
+
+msgid "Show the model in the tab to the right"
+msgstr "Das Modell im Tab rechts zeigen"
+
+msgid "Show the model in the tab to the left"
+msgstr "Das Modell im Tab links zeigen"
+
+msgid "Open the tab closed last again, as it was when it closed"
+msgstr "Den zuletzt geschlossenen Tab wieder öffnen, so wie er beim Schließen war"
+
+msgid "Every open model"
+msgstr "Alle geöffneten Modelle"
+
+msgid "Open models"
+msgstr "Geöffnete Modelle"
+
+msgid "“%s” has changes not saved. Closing its tab without saving loses them."
+msgstr "„%s“ hat nicht gespeicherte Änderungen. Wird sein Tab ohne Speichern geschlossen, gehen sie verloren."
+
+msgid "closed “%s”"
+msgstr "„%s“ geschlossen"
+
+msgid "reopened “%s”"
+msgstr "„%s“ wieder geöffnet"
+
+msgid "no closed tab to reopen"
+msgstr "kein geschlossener Tab zum Wiederöffnen"
+
+msgid "kept “%s” open"
+msgstr "„%s“ bleibt geöffnet"
+
+msgid "could not bring back “%s”: its work was not kept"
+msgstr "„%s“ konnte nicht zurückgeholt werden: seine Arbeit wurde nicht behalten"
+
+msgid "could not reopen “%s”: its work was not kept"
+msgstr "„%s“ konnte nicht wieder geöffnet werden: seine Arbeit wurde nicht behalten"
+
+msgid "%s is working in “%s”: stop it first, then close its tab"
+msgstr "%s arbeitet in „%s“: zuerst anhalten, dann seinen Tab schließen"
+
+msgid "Close %s"
+msgstr "%s schließen"
+
 msgid "Part %d of %d"
 msgstr "Teil %d von %d"
 
@@ -21321,3 +21376,19 @@ msgstr "Schlauch, Kabel oder Kette"
 
 msgid "Finish surfaces"
 msgstr "Oberflächen veredeln"
+
+# docedit8: document tabs, each answer for the model it was asked about
+msgid "not started new: another model was opened"
+msgstr "nicht neu begonnen: ein anderes Modell wurde geöffnet"
+
+msgid "not started new: another model was shown"
+msgstr "nicht neu begonnen: ein anderes Modell wurde gezeigt"
+
+msgid "nothing done: another model was shown first"
+msgstr "nichts getan: zuerst wurde ein anderes Modell gezeigt"
+
+msgid "not brought in: another model was shown"
+msgstr "nicht übernommen: ein anderes Modell wurde gezeigt"
+
+msgid "showing “%s” once this model is open"
+msgstr "„%s“ wird gezeigt, sobald dieses Modell geöffnet ist"

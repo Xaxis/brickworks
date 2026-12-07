@@ -884,6 +884,11 @@ func _call(name: String, input: Dictionary, entry: ToolJobs.Entry = null, chat: 
 	var holding: ToolJobs.Entry = jobs.running()
 	if holding != null:
 		return [jobs.busy(holding), true]
+	# A change asked of a model the session has not read: refused and said,
+	# never made in the other model by its numbers.
+	var elsewhere: String = read_elsewhere(name, actor_of(chat, connection))
+	if not elsewhere.is_empty():
+		return [elsewhere, true]
 	# A review or a save reads Claude's parts before any tool of the
 	# assistant's runs (Assistant._run_tool follows them too).
 	if assistant != null:
@@ -943,6 +948,39 @@ func _call(name: String, input: Dictionary, entry: ToolJobs.Entry = null, chat: 
 			answer = await _run(name, input, work, chat, who, connection, caller)
 		_hand_back()
 		return answer, doing, entry), true]
+
+
+## The model each session's last call ran in, by its actor ([method
+## actor_of]): {"doc": a WeakRef of its ModelDocument, "title"}.
+var _read_in: Dictionary = {}
+
+
+## Why a call of [param name]'s by [param actor] is refused because the model
+## shown is not the one the session's last call ran in, or "": a window with
+## document tabs holds several models, every one numbering its parts from 1,
+## and a session that read part numbers in one and then changed "parts 1 and
+## 2" after the person pressed another's tab recoloured that model's parts
+## (editrev5 F4). A call that only looks (or writes a file) is never refused,
+## and is how a session takes the model shown as its own again; any other is,
+## until it has. The model a call runs in is the session's from then on: the
+## one shown, or the one a design run holds while it works in it
+## (DocRebind.holding), whose calls go on there whatever tab is pressed.
+func read_elsewhere(name: String, actor: String) -> String:
+	var docs: DocumentManager = app.get("_docs") as DocumentManager if app != null else null
+	if docs == null or docs.active() == null:
+		return ""
+	var held: ModelDocument = DocRebind.holding(assistant)
+	var shown: ModelDocument = held if held != null else docs.active().doc
+	var was: Dictionary = _read_in.get(actor, {})
+	var read: ModelDocument = (was["doc"] as WeakRef).get_ref() as ModelDocument if not was.is_empty() else null
+	if was.is_empty() or read == shown or leaves_the_model(name):
+		_read_in[actor] = {"doc": weakref(shown), "title": shown.store.title if shown.store != null else ""}
+		return ""
+	var now: String = shown.store.title if shown.store != null else ModelStore.UNTITLED
+	return ("Nothing was changed: the model shown is “%s” now, not “%s”, which your last call read%s. "
+		+ "Part numbers are each model's own. Look at the model shown (look_at_model) before changing it.") \
+		% [now, str(was["title"]), " (the person changed tabs)" if read != null and read.is_open
+			else " (its tab is closed)"]
 
 
 ## What the assistant last said it was doing, for the words of a call that

@@ -288,7 +288,7 @@ func _build() -> void:
 	tabs = DocTabsScript.new()
 	tabs.hold_name(_name)
 	tabs.new_wanted.connect(ask_for_new)
-	tabs.close_wanted.connect(ask_for_new.bind(false))
+	tabs.close_wanted.connect(close_tab)
 	# The unsaved dot is the bar's Save: as File › Save runs it.
 	tabs.save_wanted.connect(func() -> void: command_wanted.emit("save"))
 	row.add_child(tabs)
@@ -487,7 +487,15 @@ func _place_finder_key() -> void:
 	var chip: Vector2 = _finder_key.get_combined_minimum_size()
 	_finder_key.size = chip
 	_finder_key.position = Vector2(finder.size.x - chip.x - 8.0, (finder.size.y - chip.y) * 0.5)
-	_finder_key.visible = not finder.text.is_empty() \
+	# Only where its words leave the chip room: at 200 across (under 1200, or
+	# beside tabs that need the room) it stood over "parts".
+	var words: float = finder.get_theme_font("font").get_string_size(finder.atr(finder.text),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, finder.get_theme_font_size("font_size")).x
+	var picture: float = finder.icon.get_width() + finder.get_theme_constant("h_separation") \
+		if finder.icon != null else 0.0
+	var room: bool = finder.size.x >= finder.get_theme_stylebox("normal").get_minimum_size().x + picture \
+		+ words + chip.x + 12.0
+	_finder_key.visible = room and not finder.text.is_empty() \
 		and not (_finder_key.get_child(0) as Label).text.is_empty()
 
 
@@ -498,7 +506,7 @@ func _fit_studio_buttons() -> void:
 	if finder == null or share_button == null:
 		return
 	var narrow: bool = _narrow()
-	var roomy: bool = Room.across() >= 1200.0
+	var roomy: bool = Room.across() >= 1200.0 and not _finder_gives
 	# At 200 wide "Search commands and parts" ran under its "Ctrl K" chip
 	# (uxaudit2, 1024 x 768): "Search" there, the whole in its tooltip.
 	finder.text = "" if narrow else (str(finder.get_meta("words", "Search commands and parts")) if roomy
@@ -514,7 +522,12 @@ func _fit_studio_buttons() -> void:
 ## open the History, as they do everywhere.
 func _show_history_button() -> void:
 	if history_button != null:
-		history_button.visible = not plain and not simple and Room.across() >= 1200.0
+		# And not while the tabs need the room (_finder_gives), as the search
+		# gives them its own: at 1280 with three models it took the room a
+		# second tab stood in (docedit7's strip before it came), and every
+		# other model was reached through ⌄ alone (docedit8, doctabs_flow).
+		history_button.visible = not plain and not simple and Room.across() >= 1200.0 \
+			and not _finder_gives
 
 
 ## Whether a command can be used now (Shell.can), for Undo and Redo greyed
@@ -1007,6 +1020,21 @@ func _fit_mark() -> void:
 		box = maxf(DocTabsScript.NAME_LEAST, minf(box, tabs.name_wants()))
 		if not is_equal_approx(_name.custom_minimum_size.x, box):
 			_name.custom_minimum_size.x = box
+		# The other tabs stand in what is left beside the one shown, the rest
+		# in its list (DocTabs.fit): they never take the bar's controls' room.
+		var tabs_room: float = INF if row.size.x <= 0.0 else floorf(row.size.x - wide - bare) - 2.0 \
+			+ tabs.shown_without_name()
+		tabs.fit(tabs_room)
+		# The search gives the tabs its last 100 units (300 to 200, as under
+		# 1200 across) while they would not all stand whole beside it at 300:
+		# at 1280 three tabs had room for one and ⌄.
+		if tabs_room < INF and not _narrow() and Room.across() >= 1200.0:
+			var at_wide: float = tabs_room - (FINDER_WIDE - finder.custom_minimum_size.x)
+			var gives: bool = tabs.count() > 1 and not tabs.fits_whole(at_wide)
+			if gives != _finder_gives:
+				_finder_gives = gives
+				_fit_studio_buttons()
+				_fit_mark.call_deferred()
 		wide += box
 	# The mark alone, as Figma's and Linear's bars have theirs (studioshell):
 	# the bar's room is the model's tab and the tools'. Its name is its
@@ -1015,10 +1043,11 @@ func _fit_mark() -> void:
 		brand.text = ""
 
 
-## The model's tab across without its name: its frame, the dot, × and +.
+## The tabs across without the name, whatever other tabs stand beside the one
+## shown: its frame, the dot and ×, the list of them all (⌄) and +. The other
+## tabs take only the room left (DocTabs.fit).
 func _tab_without_name() -> float:
-	var held: bool = tabs.is_ancestor_of(_name) and _name.visible
-	return tabs.get_combined_minimum_size().x - (_name.get_combined_minimum_size().x if held else 0.0)
+	return tabs.least_without_name()
 
 
 func controls_by_name() -> Dictionary:
@@ -1053,6 +1082,11 @@ func controls_by_name() -> Dictionary:
 		out["save_name_cancel"] = _ask_name.dialog.secondary_button()
 		if _ask_name.dialog.extra_button().visible:
 			out["save_name_replace"] = _ask_name.dialog.extra_button()
+	# And a tab's close (ask_to_close).
+	if _confirm_close != null:
+		out["close_save"] = _confirm_close.primary_button()
+		out["close_discard"] = _confirm_close.extra_button()
+		out["close_cancel"] = _confirm_close.secondary_button()
 	# And an open's.
 	if _confirm_open != null:
 		out["replace_save"] = _confirm_open.primary_button()
@@ -1309,47 +1343,53 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 	if store == null:
 		return false
 	end_typing()
-	if world.brick_count() == 0:
+	# The model the press was made on, its store and its file on the computer
+	# taken before any wait: a tab pressed while the save asks or writes shows
+	# another model, and the bar's own fields follow that one (DocRebind). Read
+	# after the wait, the castle's Save went to the model shown and was dropped
+	# as "another model was opened" (editrev5 F5).
+	var s: ModelStore = store
+	var known: FileBinding = disk
+	if s.world.brick_count() == 0:
 		_say("nothing to save")
 		return false
 	# The model the press was made on ([param press], or now): one opened or
 	# begun while the save asks or writes is never written under this one's
 	# name (ModelStore.model_now, wholereview2 F1).
-	var model: int = store.model_now() if press < 0 else press
+	var model: int = s.model_now() if press < 0 else press
 	var name: String = model_name()
 	# A model nobody has named is asked what to call it first.
-	if name == ModelStore.UNTITLED and on_disk.is_empty():
+	if name == ModelStore.UNTITLED and known == null:
 		name = await ask_name()
 		if name.is_empty():
 			_say("not saved")
 			return false
-		if store.model_now() != model:
+		if s.model_now() != model:
 			_say(ModelStore.ANOTHER_OPENED)
 			return false
-		_name.text = name
-		_name.text_changed.emit(name)
+		_call_model(s, name)
 	var saved: bool = false
 	var over: bool = replace
 	while true:
-		if store.model_now() != model:
+		if s.model_now() != model:
 			_say(ModelStore.ANOTHER_OPENED)
 			return false
 		# The model's own file while the name is its own (ModelStore.save_target):
 		# opened from stall.ldr and called "Market Stall", Save writes stall.ldr.
-		var to: String = store.save_target(name)
-		if not store.says_writing():
-			saved = store.save_as(name, over, to)
+		var to: String = s.save_target(name)
+		if not s.says_writing():
+			saved = s.save_as(name, over, to)
 		elif _saving != null:
 			return false
 		else:
 			_saving = Working.begin("Saving “%s”…" % name, 0, true)
 			await _saving.shown()
-			saved = await store.save_as_paced(name, _saving, over, model, to)
+			saved = await s.save_as_paced(name, _saving, over, model, to)
 			var stopped: bool = _saving.cancelled
 			_saving.end()
 			_saving = null
 			# Stopped by another model put on the baseplate, not by Cancel.
-			if store.model_now() != model:
+			if s.model_now() != model:
 				_say(ModelStore.ANOTHER_OPENED)
 				return false
 			if stopped:
@@ -1358,37 +1398,35 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 		# A saved model that is not this one has the name: asked for one of its
 		# own, or whether to replace that model, never written over unasked
 		# (ModelStore._saved_over_another).
-		if saved or store.taken.is_empty() or over:
+		if saved or s.taken.is_empty() or over:
 			break
-		var answer: Array = await ask_name_taken(store.taken)
+		var answer: Array = await ask_name_taken(s.taken)
 		if str(answer[0]).is_empty():
-			_say("not saved: “%s” is a saved model already" % store.taken)
+			_say("not saved: “%s” is a saved model already" % s.taken)
 			return false
 		# The name chosen is this model's: never given to one opened while
 		# the dialog was up (pubbind), whose title and changed mark it set.
-		if store.model_now() != model:
+		if s.model_now() != model:
 			_say(ModelStore.ANOTHER_OPENED)
 			return false
 		over = bool(answer[1])
 		name = str(answer[0])
-		_name.text = name
-		_name.text_changed.emit(name)
+		_call_model(s, name)
 	if not saved:
-		_say(store.refused if not store.refused.is_empty() else "could not save that name")
-	elif not on_disk.is_empty() and on_disk.get_file().get_basename().strip_edges() == name:
+		_say(s.refused if not s.refused.is_empty() else "could not save that name")
+	elif known != null and known.path.get_file().get_basename().strip_edges() == name:
 		# Written only while it holds what the person chose in the save dialog,
 		# or what this model wrote there since (ModelStore._export_text,
 		# gaterev G3, bindrev F1).
-		var known: FileBinding = disk
-		store.refused = ""
-		if await store.export_paced(known.path, name, model, known):
+		s.refused = ""
+		if await s.export_paced(known.path, name, model, known):
 			SaveTo.wrote(known.path)
 			_say("saved “%s” — wrote %s" % [name, known.path])
-		elif store.model_now() != model:
+		elif s.model_now() != model:
 			_say("saved “%s” here, but did not write %s: another model was opened" % [name, known.path])
 			return false
 		else:
-			_say("saved “%s” here, but %s" % [name, store.refused if not store.refused.is_empty()
+			_say("saved “%s” here, but %s" % [name, s.refused if not s.refused.is_empty()
 				else "could not write %s" % known.path])
 			return false
 	# Kept: a quiet chime (FeelEvents), the person's own Save, never the
@@ -1396,6 +1434,20 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 	if saved:
 		FeelEvents.fire(FeelEvents.SAVE, {"name": name})
 	return saved
+
+
+## [param s]'s model called [param name], as a name typed in the field calls
+## it: through the field while it is the model shown, else by its store alone,
+## the field being another model's since a tab was pressed (editrev5 F5).
+func _call_model(s: ModelStore, name: String) -> void:
+	if s == store:
+		_name.text = name
+		_name.text_changed.emit(name)
+		return
+	s.title = name.strip_edges() if not name.strip_edges().is_empty() else ModelStore.UNTITLED
+	if not s.has_own_file():
+		s.named_unsaved = true
+	s.touch()
 
 
 ## The name a model nobody has named is saved under, asked as Save as asks
@@ -1449,6 +1501,29 @@ func ask_name_taken(name: String) -> Array:
 
 ## The save going, while it works out the build order.
 var _saving: Working.Job = null
+## How many of the bar's opens are under way, from their call to their
+## landing (open_with_progress, open_text_with_progress, open_version,
+## reopen, a file's import): while any is, a tab pressed waits for it to land
+## and be followed ([signal opened]), so what follows an open (its floor, its
+## view, Simple's framing) is never done to another model (Main.show_tab).
+var opening: int = 0
+## The longest a tab waits for an open to land, ms: past it the tab is shown
+## all the same (an open that never answers holds no tab for good).
+const LANDING_WAIT_MS := 60000
+
+
+## Whether the model shown is being opened: by the bar, or laid over frames
+## by an open of any other way in (ModelStore.laying).
+func is_opening() -> bool:
+	return opening > 0 or (store != null and store.laying)
+
+
+## Once the model shown is not being opened ([method is_opening]), or after
+## [constant LANDING_WAIT_MS]; at once when it is not.
+func until_landed() -> void:
+	var since: int = Time.get_ticks_msec()
+	while is_opening() and is_inside_tree() and Time.get_ticks_msec() - since < LANDING_WAIT_MS:
+		await get_tree().process_frame
 ## The file on the computer that Save as wrote on the desktop, which each
 ## Save writes again while the model keeps the file's name: null for none.
 ## Known by its bytes ([FileBinding]): as they were when the person chose it in
@@ -1481,34 +1556,43 @@ func save_to_file(path: String, model: int = -1) -> bool:
 	if model >= 0 and store != null and store.model_now() != model:
 		_say(ModelStore.ANOTHER_OPENED)
 		return false
-	var mine: int = store.model_now() if store != null else -1
+	if store == null:
+		return false
+	# This model's store and the file it is bound to, taken before the save's
+	# waits: a tab pressed meanwhile shows another (editrev5 F5).
+	var s: ModelStore = store
+	var mine: int = s.model_now()
 	var called: String = path.get_file().get_basename()
 	# Known as it is now: the dialog asked the person about what is there, and
 	# that is what they chose to replace.
 	disk = FileBinding.read(path)
+	var bound: FileBinding = disk
 	_name.text = called
 	_name.text_changed.emit(called)
 	if not await _on_save(mine):
 		return false
-	if model_name() == called.strip_edges():
+	if s.title == called.strip_edges():
 		return true
 	# A saved model that is not this one had the file's name, and the person
 	# gave this one another (ask_name_taken): the file they chose is written
 	# all the same, as it is named; Save writes it again only while the model
 	# keeps the file's name.
-	var name: String = model_name()
-	if await store.export_paced(path, name, mine, disk if disk != null and disk.path == path else null):
+	var name: String = s.title
+	if await s.export_paced(path, name, mine, bound):
 		SaveTo.wrote(path)
 		_say("saved “%s” — wrote %s" % [name, path])
 		return true
-	_say("saved “%s” here, but %s %s" % [name, "did not write" if store.model_now() != mine
-		else "could not write", path + (": another model was opened" if store.model_now() != mine else "")])
+	_say("saved “%s” here, but %s %s" % [name, "did not write" if s.model_now() != mine
+		else "could not write", path + (": another model was opened" if s.model_now() != mine else "")])
 	return false
 
 
-## "Save, then start new": the new model only once the save has been made.
-func _save_then_new() -> void:
-	if await _on_save():
+## "Save, then start new": the new model only once the save has been made, and
+## only for the model it was asked about ([param asked], _answer_new).
+func _save_then_new(asked: int = -1) -> void:
+	if not _still_asked(asked):
+		return
+	if await _on_save(asked) and _still_asked(asked):
 		await _start_new()
 
 
@@ -1613,19 +1697,26 @@ func open_with_progress(path: String) -> int:
 	# Whoever opens (the person's Open, a session's open_model), carried past
 	# the bar's frame to the open (Builder.carry, ModelStore._open_into).
 	var by: Builder.Intent = Builder.carry()
+	# The store it opens into, taken before the bar's wait: read after it, a
+	# tab pressed in the wait sent the castle's open to the model shown, and
+	# only the wrong-document check stopped it (editrev5 F5). And counted as
+	# under way, so that a tab pressed meanwhile waits for it (Main.show_tab).
+	var s: ModelStore = store
+	opening += 1
 	var job: Working.Job = Working.begin("Opening %s…" % path.get_file())
 	await job.shown()
-	var opened: Variant = await Builder.on_wait(by, store.open_fetched.bind(path, job))
+	var opened: Variant = await Builder.on_wait(by, s.open_fetched.bind(path, job))
+	opening -= 1
 	if opened == null:
-		store.not_opened = ModelDocument.last_refusal
+		s.not_opened = ModelDocument.last_refusal
 	var placed: int = opened if opened is int else 0
 	job.end()
-	if not store.not_opened.is_empty():
-		_say("could not open %s: %s" % [path.get_file(), store.not_opened])
+	if not s.not_opened.is_empty():
+		_say("could not open %s: %s" % [path.get_file(), s.not_opened])
 		return -1
 	# What it could not show, said as a file's open says it.
-	if not unshown_words(store).is_empty():
-		_say("opened %s%s" % [store.title, unshown_words(store)])
+	if not unshown_words(s).is_empty():
+		_say("opened %s%s" % [s.title, unshown_words(s)])
 	return placed
 
 
@@ -1696,6 +1787,10 @@ func open_text_with_progress(text: String, name: String) -> Dictionary:
 	# meanwhile (editrev4 F2). A caller that waits first carries from its own
 	# start and enters with Builder.on_wait.
 	var by: Builder.Intent = Builder.carry()
+	# The store it opens into, taken before any wait, and the open counted as
+	# under way (open_with_progress, editrev5 F5).
+	var s: ModelStore = store
+	opening += 1
 	var at_once: bool = text.length() < OPENED_AT_ONCE_MOST
 	var job: Working.Job = Working.begin("Reading %s (%s)…" % [name, ModelLibrary.size_words(text.length())])
 	var parsed: LdrModel = null
@@ -1705,24 +1800,27 @@ func open_text_with_progress(text: String, name: String) -> Dictionary:
 		await job.shown()
 		parsed = await read_off_frame(text, name)
 	if parsed != null:
-		store.ask_geometry(parsed)
+		s.ask_geometry(parsed)
 	if parsed != null and not parsed.generated.is_empty():
 		job.say("Building the flexible parts of %s…" % name)
-		await CustomParts.warm_skins(store.library, parsed)
+		await CustomParts.warm_skins(s.library, parsed)
 	job.end()
 	job = Working.begin("Opening %s…" % name)
 	if not at_once:
 		await job.shown()
-	var result: Dictionary = await store.open_text_fetched(by, text, name, parsed, job)
+	var result: Dictionary = await s.open_text_fetched(by, text, name, parsed, job)
+	opening -= 1
 	job.end()
 	if not str(result["error"]).is_empty():
 		result["placed"] = 0
 		return result
-	if store.title != name:
-		store.title = name
-		_name.text = name
-		model_named.emit(name)
-		store.touch()
+	if s.title != name:
+		s.title = name
+		# The field is the model shown's: another's once a tab was pressed.
+		if s == store:
+			_name.text = name
+			model_named.emit(name)
+		s.touch()
 	return result
 
 
@@ -1851,15 +1949,20 @@ func open_version(version: ModelVersions.Version, name: String = "") -> int:
 		name = store.title
 	# Whoever opens it, carried past the bar's frame (ModelStore.open_version).
 	var by: Builder.Intent = Builder.carry()
+	# Its store taken before the wait, the open counted as under way
+	# (open_with_progress, editrev5 F5).
+	var s: ModelStore = store
+	opening += 1
 	var job: Working.Job = Working.begin("Opening “%s” as saved %s…" % [name, version.when()])
 	await job.shown()
-	var landed: Variant = await Builder.on_wait(by, store.open_version.bind(version.path, name, job))
+	var landed: Variant = await Builder.on_wait(by, s.open_version.bind(version.path, name, job))
+	opening -= 1
 	if landed == null:
-		store.not_opened = ModelDocument.last_refusal
+		s.not_opened = ModelDocument.last_refusal
 	var placed: int = landed if landed is int else 0
 	job.end()
-	if not store.not_opened.is_empty():
-		_say("could not open “%s” as saved %s: %s" % [name, version.when(), store.not_opened])
+	if not s.not_opened.is_empty():
+		_say("could not open “%s” as saved %s: %s" % [name, version.when(), s.not_opened])
 		return -1
 	opened.emit(placed)
 	_say("opened “%s” as saved %s, %d parts — Save makes it the newest save"
@@ -1949,19 +2052,26 @@ func _into_file() -> void:
 ## parts are in hand.
 func hold_text(text: String, file_name: String, called: String = "",
 		credited: Dictionary = {}) -> int:
+	# The model it goes into, taken before the read's waits: the hand it is
+	# put in is the model shown's, so with another shown by then it is not
+	# put in any (editrev5 F5).
+	var s: ModelStore = store
 	var job: Working.Job = Working.begin("Reading %s…" % (called if not called.is_empty()
 		else file_name.get_file()))
 	await job.shown()
-	var held: Dictionary = await store.held_from(text, file_name, job, called, credited)
+	var held: Dictionary = await s.held_from(text, file_name, job, called, credited)
 	job.end()
 	if not str(held["error"]).is_empty():
 		_say("could not put it in this model: %s" % held["error"])
+		return 0
+	if s != store:
+		_say("not brought in: another model was shown")
 		return 0
 	var count: int = int(hold_parts.call(held["items"], str(held["name"]))) \
 		if hold_parts.is_valid() else 0
 	if count == 0:
 		return 0
-	store.builder.carrying.bring(held)
+	s.builder.carrying.bring(held)
 	var by: String = str(credited.get("by", "")).strip_edges()
 	# What is in hand, said once; its keys are the ? sheet's and the
 	# tooltips', never a line's.
@@ -2022,20 +2132,26 @@ func _import() -> void:
 			# only in the click itself.
 			if not await ask_to_replace("“%s”" % file_name.get_file(), by):
 				return
+			# The store it opens into (a tab of its own, made by the question),
+			# taken before the bar's wait, the open counted as under way
+			# (open_with_progress, editrev5 F5).
+			var s: ModelStore = store
+			opening += 1
 			# The status bar says so first (Working), and has been drawn
 			# before it begins; a big file is read and laid over frames,
 			# counted there (see open_with_progress).
 			var job: Working.Job = Working.begin("Opening %s…" % file_name.get_file())
 			await job.shown()
-			var result: Dictionary = await store.open_text_fetched(
+			var result: Dictionary = await s.open_text_fetched(
 				by, text, file_name.get_basename(), null, job)
+			opening -= 1
 			job.end()
 			if not str(result["error"]).is_empty():
 				_say(str(result["error"]))
 				return
 			opened.emit(int(result["placed"]))
 			var note: String = "opened %d parts" % int(result["placed"]) + left_out_words(result) \
-				+ looks_words(store)
+				+ looks_words(s)
 			if not _picker.notes.is_empty():
 				note += " — " + _picker.notes
 			_say(note)
@@ -2109,7 +2225,10 @@ func ask_to_replace(opening: String, by: Builder.Intent = null, beside: bool = t
 	# With document tabs on, the model opens in a tab of its own, and what is
 	# open stays as it is in its own: nothing to ask. Not with [param beside]
 	# false: a save of this model put back (Versions…) is its own history, and
-	# goes in its place, asked first, as before.
+	# goes in its place, asked first, as before. Once an open under way has
+	# landed: its tab is not left before (opening).
+	if beside and new_document.is_valid():
+		await until_landed()
 	if beside and _beside(by):
 		return true
 	# Half a model being laid is nothing of anybody's.
@@ -2143,15 +2262,20 @@ func reopen(again: bool = false) -> bool:
 	var words: String = store.reopen_words(again)
 	# Whoever takes it back, carried past the bar's frame (ModelStore.reopen).
 	var by: Builder.Intent = Builder.carry()
+	# Its store taken before the wait, the open counted as under way
+	# (open_with_progress, editrev5 F5).
+	var s: ModelStore = store
+	opening += 1
 	var job: Working.Job = Working.begin("Taking back: %s…" % words if not again else "Again: %s…" % words)
 	await job.shown()
-	var landed: Variant = await Builder.on_wait(by, store.reopen.bind(again, job))
+	var landed: Variant = await Builder.on_wait(by, s.reopen.bind(again, job))
+	opening -= 1
 	if landed == null:
-		store.not_opened = ModelDocument.last_refusal
+		s.not_opened = ModelDocument.last_refusal
 	var placed: int = landed if landed is int else -1
 	job.end()
 	if placed < 0:
-		_say("could not %s %s: %s" % ["redo" if again else "take back", words, store.not_opened])
+		_say("could not %s %s: %s" % ["redo" if again else "take back", words, s.not_opened])
 		return false
 	opened.emit(placed)
 	_say("%s: %s" % ["redid" if again else "undid", words])
@@ -2163,6 +2287,59 @@ func reopen(again: bool = false) -> bool:
 ## null to go into the one shown in place (nobody's work yet). Unset, a window
 ## holds one model, replaced in place.
 var new_document: Callable = Callable()
+## With document tabs on (Main sets it): the tab shown closed, asking first
+## when its model has changes not saved (Main.close_view). Unset, the one
+## tab's × starts a new model in its place, asking first, as New does.
+var close_document: Callable = Callable()
+var _confirm_close: BwDialog
+## The search narrowed to 200 for the tabs (_fit_mark).
+var _finder_gives: bool = false
+
+
+## The tab shown closed: its ×, the middle button on it, File › Close tab
+## and its key.
+func close_tab() -> void:
+	if close_document.is_valid():
+		close_document.call()
+	else:
+		ask_for_new(false)
+
+
+## Closing the tab shown: true to close it. Its model saved, or changes it has
+## not saved let go, as the person answers "Save changes to “Castle”?" with
+## Save (true once the save is made), Don't save (true) or Cancel (false). Not
+## asked when there is nothing it would lose.
+func ask_to_close() -> bool:
+	if _confirm_close != null:
+		return false
+	end_typing()
+	if store == null or store.laying or not store.has_unsaved_work():
+		return true
+	var name: String = model_name()
+	_confirm_close = BwDialog.create(self, tr("Save changes to “%s”?") % name,
+		tr("“%s” has changes not saved. Closing its tab without saving loses them.") % name,
+		tr("Save"), tr("Cancel"))
+	_confirm_close.extra_text = tr("Don't save")
+	_confirm_close.extra_danger = true
+	var answer: BwDialog.Result = await _confirm_close.ask()
+	_confirm_close = null
+	match answer:
+		BwDialog.Result.PRIMARY:
+			return await _on_save()
+		BwDialog.Result.EXTRA:
+			return true
+	_say("kept “%s” open" % name)
+	return false
+
+
+## The close question while it is up (a probe answers it).
+func close_question() -> BwDialog:
+	return _confirm_close
+
+
+## The tabs laid again to the bar's room (DocTabs.fit), as the strip changes.
+func refit_tabs() -> void:
+	_fit_mark.call_deferred()
 
 
 ## Whether an open or New goes to a tab of its own ([member new_document]): one
@@ -2186,8 +2363,14 @@ func _beside(by: Builder.Intent) -> bool:
 func ask_for_new(beside: bool = true) -> void:
 	end_typing()
 	# With document tabs on, a new model in a tab of its own: nothing lost.
-	if beside and _beside(null):
-		await _start_new()
+	# Begun for that tab's document (the intent moved with it, as an open's):
+	# File › New and Ctrl+N run under the tab shown when pressed, and its
+	# begin was refused as a write into the wrong document.
+	var by: Builder.Intent = Builder.carry()
+	if beside and new_document.is_valid():
+		await until_landed()
+	if beside and _beside(by):
+		await Builder.on_wait(by, _start_new)
 		return
 	if store != null and store.has_unsaved_work():
 		# Asked, not waited on: New returns as it did while the question is up.
@@ -2200,7 +2383,13 @@ func ask_for_new(beside: bool = true) -> void:
 ## Start a new model? Save, then start new (the primary), Cancel, and apart
 ## from them Start new without saving, which loses the changes (the danger
 ## answer).
+##
+## The answer is for the model it was asked about (as Clear's is,
+## _clear_asked_for): one opened in its place or shown in a tab of its own
+## while the question is up is never emptied (editrev5 F6: Start new without
+## saving, asked of First, emptied the model opened beside it meanwhile).
 func _answer_new() -> void:
+	var asked: int = store.model_now() if store != null else -1
 	_confirm_new = BwDialog.create(self, tr("Start a new model?"),
 		tr("“%s” is not saved as it is now. A new model replaces it on the baseplate.") % model_name(),
 		tr("Save, then start new"), tr("Cancel"))
@@ -2210,18 +2399,45 @@ func _answer_new() -> void:
 	_confirm_new = null
 	match answer:
 		BwDialog.Result.PRIMARY:
-			attend.call("save_new", _save_then_new)
+			attend.call("save_new", _save_then_new.bind(asked))
 		BwDialog.Result.EXTRA:
-			attend.call("new", _start_new)
+			attend.call("new", _new_if_asked.bind(asked))
 
 
+## Whether the model shown is still the one a question was asked about
+## ([param asked], ModelStore.model_now then; -1 for none): said when not.
+func _still_asked(asked: int) -> bool:
+	if asked < 0 or store == null or store.model_now() == asked:
+		return true
+	_say("not started new: another model was opened")
+	return false
+
+
+## Start new without saving, for the model it was asked about only.
+func _new_if_asked(asked: int) -> void:
+	if _still_asked(asked):
+		await _start_new()
+
+
+## A new model in place of the one shown. Its world, builder and store taken
+## before the wait for the bar to be drawn: a tab pressed in that wait shows
+## another model, which is never the one emptied (editrev5 F5); the new model
+## is not begun then, and said so.
 func _start_new() -> void:
-	var job: Working.Job = await _say_first("Clearing %s parts…")
-	ModelDocument.edit_world(world, "new", world.clear)
-	builder.lattice.clear()
-	builder.forget_history()
-	if store != null:
-		store.begin(ModelStore.UNTITLED)
+	var s: ModelStore = store
+	var w: BrickWorld = world
+	var b: Builder = builder
+	var job: Working.Job = await _say_first("Clearing %s parts…", w)
+	if w != world:
+		if job != null:
+			job.end()
+		_say("not started new: another model was shown")
+		return
+	ModelDocument.edit_world(w, "new", w.clear)
+	b.lattice.clear()
+	b.forget_history()
+	if s != null:
+		s.begin(ModelStore.UNTITLED)
 	started_new.emit()
 	if job != null:
 		job.end()
@@ -2229,11 +2445,13 @@ func _start_new() -> void:
 
 
 ## For taking a big model off the baseplate, one long frame: the status bar
-## says so first (Working) and has been drawn before it starts.
-func _say_first(words: String) -> Working.Job:
-	if world.brick_count() < EditVerbs.BIG_CHANGE:
+## says so first (Working) and has been drawn before it starts. [param of]:
+## the world to be taken off, the one shown when not given.
+func _say_first(words: String, of: BrickWorld = null) -> Working.Job:
+	var w: BrickWorld = of if of != null else world
+	if w.brick_count() < EditVerbs.BIG_CHANGE:
 		return null
-	var job: Working.Job = Working.begin(words % Working.comma(world.brick_count()))
+	var job: Working.Job = Working.begin(words % Working.comma(w.brick_count()))
 	await job.shown()
 	return job
 

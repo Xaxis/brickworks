@@ -1006,6 +1006,68 @@ Whether what you built is still there tomorrow, and still means the same thing.
   refused, told and counted; speed: switch times and two Orthancs' memory;
   no wrong-document write but the planted). Flag on for any
   probe: `tools/probe.sh NAME --doc-tabs`.
+- `document tabs: the strip, the close question and restore` (docedit7,
+  documents step 5; ON by default since docedit8 fixed editrev5's findings:
+  ShellPrefs `doc_tabs` true, Settings can turn it off). The strip (`src/ui/studio/doc_tabs.gd`, one
+  `src/ui/studio/doc_tab.gd` a tab, drawn in the theme's DocTab role): each
+  model a tab (title, dot while it has changes not saved, ×), the tab shown
+  holding the bar's name field and its dot that is Save; + New; the tabs past
+  the bar's room in ⌄ ("⌄ 5", `doc_more`, every model listed), the shown tab
+  always on the strip, the strip given only what the row leaves
+  (`DocTabs.fit` from `ModelBar._fit_mark`, `least_without_name` in the
+  header's points), so the bar stays one line; a drag moves a tab
+  (`dropped_on`, `tab_moved` -> `Main.move_tab`; a drag begun on the name
+  field past 6 units moves its tab, a click names it); middle button and ×
+  close (`tab_close_wanted`, `close_wanted` -> `ModelBar.close_tab` ->
+  `Main.close_view`). Closing shows the tab, then asks once if its model has
+  changes not saved (`ModelBar.ask_to_close`: Save, Don't save, Cancel;
+  `close_save`/`close_discard`/`close_cancel`), refuses while a design run or
+  Build together works in it (`_working_in`), keeps its work a week for
+  Reopen closed tab (`_remember_closed`, `_closed`), and shows its neighbour;
+  the window's first document (Main's own, the tab's autosave) is emptied in
+  place and kept off the strip for the next New (`DocumentManager.remove`
+  keep, `parked`, `unpark`). Keys (File › Tabs, `Commands.SUBMENUS.tabs`):
+  Close tab Ctrl+W, Next tab Ctrl+Tab, Previous tab Ctrl+Shift+Tab, Reopen
+  closed tab Ctrl+Shift+T; in a browser Alt+Shift+W, Alt+PageDown, Alt+PageUp,
+  Alt+Shift+T (`Main._input` takes Ctrl+Tab ahead of the focus). Hot exit:
+  `sessions/<tab>/tabs.json` (`Main._keep_tabs`, on every change and every
+  2 s once the start has restored, `_tabs_ready`): order, tab shown, each
+  camera and dot, each other document's journal and binding
+  (`ModelStore.journal_said`), the closed ones; the start restores it after
+  its own model (`Main.restore_tabs`, not for --model/--stress/a given file/
+  ?copy= or --script), each other tab read from its journal the first time it
+  is shown (`DocView.pending`, `ModelDocument.restoring`, `_load_journal` ->
+  `ModelStore.restore_journal`: bound as the journal said, known when its
+  file still holds those bytes). Journals of tabs neither open nor closed in a
+  week are swept. A phone: ⌄ beside the name (`phone_tabs`, shown while two
+  or more models are open: `PhoneShell.show_tabs`) opens
+  `src/ui/studio/tab_sheet.gd` (`tab_sheet_N`, `tab_sheet_close_N`,
+  `tab_sheet_new`; a row dragged moves its tab). The page is told
+  `brickworksState.tabs` (titles, dirty, shown, cameras, asking, closed; files
+  by SHA-256 with `window.brickworksTabFiles`). `src/dev/doctabs_probe.gd`
+  (strip 1/3/12, move, close three ways by bytes, keys, restore by a second
+  run on the same session), `tools/web/doctabs_flow.mjs` (1280, 1024, 390).
+  docedit8 (editrev5's eight): quit, a hidden page, a lost WebGL context and
+  the update paths write every tab (`DocumentManager.write_all`, then
+  tabs.json); each document keeps its Undo copies of what an open took off in
+  its own folder (`ModelStore.aside_folder`, `opened_over/<journal>/`); a
+  session's call that may change the model while another model is shown than
+  the one its last call ran in is refused and said (`CommandSocket
+  .read_elsewhere`; a look is never refused); a tab pressed while the model
+  shown is being opened waits for it to land (`Main.show_tab`,
+  `ModelBar.opening`/`is_opening`/`until_landed`; close, reopen and an open
+  beside wait too); the bar's Save, open, new and bring-in take their store
+  before any wait; Start a new model? carries the model it was asked about
+  (`_answer_new`); a lifted part goes back and its hand lets go when its tab
+  is left (`_lifted_across`); each tab keeps its own computer file for Save
+  (`DocView.disk`); DocRebind's reading warmed a little a frame from the start
+  (`DocRebind.warm_begin`/`warm_step`, `Main.warm_rebind`), and a walk never
+  reads a property through its accessor, which would make a lazy panel
+  (`DocRebind.READ_THROUGH`, `tests/test_doc_rebind_accessors.py`). While the
+  tabs need the search's room at 1200+ (`ModelBar._finder_gives`), History's
+  chevron after Redo hides too, so a second tab stands beside the one shown at
+  1280 x 800.
+  `src/dev/editrev5_probe.gd` (tabs on; `--er5-flag=off` its controls).
 - `Save writes only into its own file` (viewfix, 2026-11-24, viewreview F1):
   Save writes unasked only into the saved model the working model is: the one
   it was opened from or last saved to (`ModelStore._known_path`,

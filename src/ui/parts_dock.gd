@@ -56,8 +56,10 @@ signal part_dropped(at: Vector2)
 ## The colour for new parts was chosen here: in the header's few, or by a
 ## colour named in the search and a part taken from it.
 signal color_chosen(color_code: int)
-## The swatch was pressed: the inspector's full colour grid is wanted.
-signal colours_wanted
+## The swatch or "All N colours" was pressed ([param from]): every colour is
+## wanted, in the one picker by it (Main._colours_for_parts; a phone's
+## Colour sheet, PhoneShell).
+signal colours_wanted(from: Control)
 ## A part was taken by the keyboard: the keys are the model's now.
 signal chose_by_keyboard
 ## A construction was chosen under Techniques: its parts as Carry holds them,
@@ -138,10 +140,6 @@ const DRAG_START := 8.0
 ## these a few ms.
 const QUICK_PARTS := 2500
 const QUICK_FIRST := 60
-## The colours offered in the header, LEGO's most used today (LDraw codes):
-## the whole grid is the inspector's.
-const COMMON_COLOURS: Array[int] = [15, 0, 4, 1, 14, 2, 71, 72, 19, 70, 25, 28, 320, 272, 288, 27,
-	322, 191, 26, 5, 73, 378, 47, 36]
 ## The commands the browser adds to the command registry (cmdregistry), by
 ## id: [words, key]. run_command(id) runs one. An adapter until the
 ## registry lands, which reads this table.
@@ -186,8 +184,6 @@ var _kinds_row: Container
 var _more_kinds: Button
 var _kinds_panel: PanelContainer
 var _kinds_flow: HFlowContainer
-var _colours_panel: PanelContainer
-var _colours_flow: HFlowContainer
 var _status: Label
 var _grid: Grid
 
@@ -338,7 +334,7 @@ func _build() -> void:
 	head_row.add_child(title)
 	_swatch = _icon_button("Swatch", "")
 	_swatch.theme_type_variation = &"SwatchButton"
-	_swatch.pressed.connect(_on_swatch)
+	_swatch.pressed.connect(_on_swatch.bind(_swatch))
 	head_row.add_child(_swatch)
 	_grid_button = _icon_button("AsTiles", "tiles")
 	_grid_button.toggle_mode = true
@@ -359,25 +355,6 @@ func _build() -> void:
 	var inner := VBoxContainer.new()
 	inner.name = "Inner"
 	body.add_child(inner)
-
-	# The few colours for new parts, opened by the swatch.
-	_colours_panel = PanelContainer.new()
-	_colours_panel.name = "Colours"
-	_colours_panel.theme_type_variation = &"Popover"
-	_colours_panel.visible = false
-	inner.add_child(_colours_panel)
-	var colours_column := VBoxContainer.new()
-	_colours_panel.add_child(colours_column)
-	_colours_flow = HFlowContainer.new()
-	colours_column.add_child(_colours_flow)
-	var all_colours := Button.new()
-	all_colours.name = "AllColours"
-	all_colours.theme_type_variation = &"Chip"
-	all_colours.text = tr("All colours…")
-	all_colours.pressed.connect(func() -> void:
-		_colours_panel.visible = false
-		colours_wanted.emit())
-	colours_column.add_child(all_colours)
 
 	# Search first.
 	_search = LineEdit.new()
@@ -624,7 +601,7 @@ func _build() -> void:
 	_hand_all.focus_mode = Control.FOCUS_ACCESSIBILITY
 	_hand_all.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_hand_all.tooltip_text = tr("Every colour, with the sets each comes in")
-	_hand_all.pressed.connect(_on_swatch)
+	_hand_all.pressed.connect(_on_swatch.bind(_hand_all))
 	hand_row.add_child(_hand_all)
 	_hand_colours = GridContainer.new()
 	_hand_colours.name = "PaletteColours"
@@ -701,7 +678,6 @@ func _on_catalogue(_count: int = 0) -> void:
 	_count_kinds()
 	_read_colour_names()
 	_fill_kinds()
-	_fill_colours()
 	_show_colour(true)
 	_light_places()
 	_search.placeholder_text = tr("Search %s parts") % PartsBin._comma(_reachable_count())
@@ -903,25 +879,6 @@ func _read_colour_names() -> void:
 			_colour_names[str(pair[0])] = int(pair[1])
 
 
-func _fill_colours() -> void:
-	for child: Node in _colours_flow.get_children():
-		child.queue_free()
-	for code: int in COMMON_COLOURS:
-		var colour: PartLibrary.BrickColor = library.color(code)
-		if colour == null:
-			continue
-		var button := _icon_button("Colour%d" % code, "")
-		button.theme_type_variation = &"SwatchButton"
-		button.custom_minimum_size = Vector2(26, 26)
-		button.icon = _colour_icon(colour.shown, 16)
-		button.tooltip_text = PartsDock.colour_said(colour)
-		button.accessibility_name = button.tooltip_text
-		button.pressed.connect(func() -> void:
-			_colours_panel.visible = false
-			choose_colour(code))
-		_colours_flow.add_child(button)
-
-
 ## A square of [param shown], [param tall] units, its edge a step darker so a
 ## white one stands on a white panel.
 func _colour_icon(shown: Color, tall: int) -> Texture2D:
@@ -977,13 +934,12 @@ static func swatch_icon(shown: Color, tall: float, dense: float, round: bool = f
 	return texture
 
 
-func _on_swatch() -> void:
-	# The inspector's full grid where the studio has one; the few here too,
-	# so a colour is a press away in the dock alone (the phone's sheet).
-	if colours_wanted.get_connections().is_empty():
-		_colours_panel.visible = not _colours_panel.visible
-	else:
-		colours_wanted.emit()
+## Every colour, in the one picker by [param from], the control pressed. The
+## dock had its own few colours in a panel inside it for when nothing took
+## this; the studio and the phone both take it, so no one could reach that
+## panel, and it went (allcolours, 12-07).
+func _on_swatch(from: Control) -> void:
+	colours_wanted.emit(from)
 
 
 ## The colour for new parts: the builder's. Followed every frame it changes,

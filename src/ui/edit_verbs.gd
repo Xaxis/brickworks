@@ -213,6 +213,16 @@ func _say_first(count: int, words: String) -> Working.Job:
 	return job
 
 
+## Whether the model shown is still the one [param verb] was pressed on
+## ([param pressed_on], its builder then) after [method _say_first]'s wait
+## ([param job], null when it waited for nothing): said when not.
+func _shown_since(pressed_on: Builder, job: Working.Job, _verb: String) -> bool:
+	if job == null or pressed_on == builder:
+		return true
+	say.call("nothing done: another model was shown first")
+	return false
+
+
 ## [method press]'s Undo, once it is said: the newest step taken back, else
 ## the open it followed ([member reopen]).
 func _undo_pressed(person: bool) -> void:
@@ -305,18 +315,24 @@ func press(name: String, person: bool = true) -> void:
 		put_away_unsaid()
 		say.call("put the copy away")
 		return
+	# The model the press was made on: a tab pressed while the bar is drawn
+	# shows another, whose history or selection is never the one acted on
+	# (editrev5 F5's sibling): not done then, and said.
+	var pressed_on: Builder = builder
 	match name:
 		"undo":
 			var job: Working.Job = await _say_first(builder.next_change_size(),
 				"Undoing a change to %s parts…")
-			await Builder.on_wait(by, _undo_pressed.bind(person))
+			if _shown_since(pressed_on, job, "undo"):
+				await Builder.on_wait(by, _undo_pressed.bind(person))
 			if job != null:
 				job.end()
 			aim_again.call()
 		"redo":
 			var job: Working.Job = await _say_first(builder.next_change_size(true),
 				"Redoing a change to %s parts…")
-			await Builder.on_wait(by, _redo_pressed.bind(person))
+			if _shown_since(pressed_on, job, "redo"):
+				await Builder.on_wait(by, _redo_pressed.bind(person))
 			if job != null:
 				job.end()
 			aim_again.call()
@@ -351,6 +367,10 @@ func press(name: String, person: bool = true) -> void:
 		"delete":
 			var job: Working.Job = await _say_first(builder.selection.size(),
 				"Taking off %s parts…")
+			if not _shown_since(pressed_on, job, "delete"):
+				if job != null:
+					job.end()
+				return
 			var removed: Variant = Builder.by(by, builder.remove_selection)
 			var gone: int = removed if removed is int else 0
 			if gone > 0:
