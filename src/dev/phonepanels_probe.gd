@@ -586,7 +586,7 @@ func _motions() -> void:
 	# and the check read "62 to 62" (pre261 and here alike).
 	var share: float = inverse_lerp(slider.min_value, slider.max_value, place) \
 		if slider.max_value > slider.min_value else 0.0
-	var ends: Array[float] = [0.25, 0.7] if share < 0.5 else [0.75, 0.3]
+	var ends: Array = [0.25, 0.7] if share < 0.5 else [0.75, 0.3]
 	await _finger_drag(Vector2(r.position.x + r.size.x * ends[0], r.get_center().y),
 		Vector2(r.position.x + r.size.x * ends[1], r.get_center().y))
 	await _frames(10)
