@@ -501,6 +501,16 @@ func _fit_studio_buttons() -> void:
 	finder.text = "" if narrow else str(finder.get_meta("words", "Search commands and parts"))
 	finder.custom_minimum_size.x = 0.0 if narrow else (FINDER_WIDE if Room.across() >= 1200.0 else 200.0)
 	share_button.text = "" if narrow else tr("Share")
+	_show_history_button()
+
+
+## The History's chevron after Redo: in Full, where the row has room for it.
+## Under 1200 across (where the tool bar drops its words) it folded Simple |
+## Full into "…" at 1100 (fit_check): there the arrows' hold and right click
+## open the History, as they do everywhere.
+func _show_history_button() -> void:
+	if history_button != null:
+		history_button.visible = not plain and not simple and Room.across() >= 1200.0
 
 
 ## Whether a command can be used now (Shell.can), for Undo and Redo greyed
@@ -914,8 +924,7 @@ func set_plain(yes: bool) -> void:
 	for part: Control in [menus, tabs, finder, undo_button, redo_button, share_button]:
 		if part != null:
 			part.visible = not yes
-	if history_button != null:
-		history_button.visible = not yes and not simple
+	_show_history_button()
 	_show_switch()
 	more.visible = not yes and (menus_shown < _menu_buttons().size() or switch_folded)
 	if _claude_tab != null:
@@ -938,8 +947,7 @@ func set_simple(yes: bool) -> void:
 	set_plain(yes and not framed)
 	show_controls(&"simple" if yes else &"full")
 	# Simple opens the History by holding its Undo alone: no new control.
-	if history_button != null:
-		history_button.visible = not yes and not plain
+	_show_history_button()
 
 
 ## Which of Simple | Full the switch shows chosen.
