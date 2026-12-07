@@ -117,7 +117,13 @@ func _run() -> void:
 	await process_frame
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
-	_width = int(root.get_visible_rect().size.x)
+	# Named by the window's width (1440, 390): the app lays itself out in
+	# units of its own, 1600 across at either.
+	_width = DisplayServer.window_get_size().x if DisplayServer.get_name() != "headless" \
+		else int(root.get_visible_rect().size.x)
+	# The pointer away in a corner: a part's tooltip under it stood over the pictures.
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.warp_mouse(Vector2i(2, 2))
 	_save_models()
 	var shared := _shared()
 	var pictures := HeldPictures.new()
