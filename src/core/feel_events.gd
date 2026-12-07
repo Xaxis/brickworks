@@ -21,10 +21,9 @@
 ##   autosave).
 ## - [constant DONE]: a build step ended (Build, Next step).
 ##
-## Answer by connecting a method to [signal fired] on [method hub], never a
-## lambda: the hub is a static's, and a lambda kept in a static corrupted the
-## heap at exit (static-callable-lambda-crash). A method's connection goes
-## when its object does.
+## Answer by connecting to [signal fired] on [method hub]. The hub is kept on
+## the app's tree (TreeKept), so a lambda connected to it is let go with the
+## tree; a static's kept it past the scripts and corrupted the heap at quit.
 class_name FeelEvents
 extends RefCounted
 
@@ -46,14 +45,9 @@ signal fired(event: StringName, detail: Dictionary)
 ## the command, the page.
 signal changed()
 
-static var _hub: FeelEvents = null
-
-
 ## The one hub the app's events are said on.
 static func hub() -> FeelEvents:
-	if _hub == null:
-		_hub = FeelEvents.new()
-	return _hub
+	return TreeKept.one(&"feel_events", FeelEvents) as FeelEvents
 
 
 ## Say [param event]: on the main thread alone (a worker's Builder, a
