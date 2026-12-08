@@ -169,7 +169,7 @@ const READ_THROUGH: Dictionary = {
 	"res://src/ui/render_dialog.gd": [&"_preset_name"],
 	"res://src/ui/save_to.gd": [&"open_with", &"show_with"],
 	"res://src/ui/shell.gd": [&"sections", &"collection", &"library_dialog", &"stud_map", &"versions",
-		&"compare", &"pattern_dialog", &"feedback", &"palette", &"context"],
+		&"compare", &"pattern_dialog", &"feedback", &"palette", &"context", &"toolbar"],
 	"res://src/ui/steps_bar.gd": [&"_naming", &"_naming_field"],
 }
 

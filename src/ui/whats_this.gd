@@ -395,9 +395,10 @@ func _state_of(control: Control) -> String:
 
 ## The command a toolbar button runs, or "".
 func _command_of(control: Control) -> String:
-	if shell == null or shell.toolbar == null:
+	# A toolbar not made yet has no button to be pointed at (Shell.toolbar).
+	if shell == null or shell._toolbar == null:
 		return ""
-	var named: Dictionary = shell.toolbar.controls_by_name()
+	var named: Dictionary = shell._toolbar.controls_by_name()
 	for key: String in named:
 		if named[key] == control:
 			return key.trim_prefix("tool_")

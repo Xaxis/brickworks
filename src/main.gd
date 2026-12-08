@@ -2403,7 +2403,7 @@ func _panels_by_name() -> Dictionary:
 		"menus": _bar, "notices": _notices, "steps": _steps, "keys": _hint, "cube": _gizmo,
 		"touch_tools": _tools}
 	if _shell != null:
-		out.merge({"toolbar": _shell.toolbar, "status": _shell.status,
+		out.merge({"toolbar": _shell._toolbar, "status": _shell.status,
 			"model_tree": _shell.outliner, "properties": _shell.inspector})
 	# The frame's tool bar under the app bar (studio2): tools/web/fit_check.mjs
 	# holds it, the app bar and the status line to the layout's heights.
@@ -4252,7 +4252,7 @@ func _enter_view() -> void:
 	if _seat_offer != null:
 		_seat_offer.asks = false
 		_seat_offer.dismiss()
-	for hidden: Control in [_shell.toolbar, _shell.inspector, _shell.outliner,
+	for hidden: Control in [_shell._toolbar, _shell.inspector, _shell.outliner,
 			_shell.banner, _bin_dock, _props_dock, _chat_dock, _tools]:
 		if hidden != null:
 			hidden.visible = false
@@ -10299,8 +10299,8 @@ func _keys_changed() -> void:
 	# And the keys a preset or the keys sheet set, in the toolbar's
 	# tooltips and every other a key is named in (Keymap.tell); the
 	# menus read theirs as they open.
-	if _shell != null:
-		_shell.toolbar.tell_keys()
+	if _shell != null and _shell._toolbar != null:
+		_shell._toolbar.tell_keys()
 	Keymap.retell(get_tree().root)
 
 
@@ -10569,7 +10569,11 @@ func _warm_first_pick() -> void:
 	var drawn: int = Engine.get_frames_drawn()
 	var told: int = -1
 	for _n: int in 600:
-		if Engine.get_frames_drawn() >= drawn + 2 and _bin != null and not _bin.first_found().is_empty():
+		# The parts a person picks from: the browser's (parts_finder). The bin
+		# lists nothing until something asks it to (PartsBin.populate).
+		var finder: Control = parts_finder()
+		if Engine.get_frames_drawn() >= drawn + 2 and finder != null \
+				and (finder == _bin or not (finder.call(&"first_found") as PackedStringArray).is_empty()):
 			if not OS.has_feature("web") or (told >= 0 and _told_page_at != told):
 				break
 			if told < 0:
@@ -16744,7 +16748,6 @@ func _dress_for_phone() -> void:
 	# Every line drawn in a mouse's words said for a finger: the panels'
 	# own status lines too, Simulate's "Click an axle or a crank" (smalls2).
 	Phone.speak_to_a_finger()
-	_shell.toolbar.visible = false
 	_shell.status.only_the_work()
 	_hint.visible = false
 	# Its room kept whatever the key strip's setting: it is the room of the

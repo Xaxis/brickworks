@@ -23,7 +23,24 @@ var world: BrickWorld
 var library: PartLibrary
 var store: ModelStore
 
-var toolbar: Toolbar
+## The registry's old row of tools (Toolbar). No layout shows it: the studio's
+## frame has a tool bar of its own and a phone its own row. So it is made the
+## first time something asks for it (What's this reads its words), out of
+## sight under the menus, never at the start: made there, it was 0.3 s of a
+## browser's start, and its forty icons drawn at each new density besides
+## (buildlazy, 12-08).
+var toolbar: Toolbar:
+	get:
+		if _toolbar == null and _toolbar_column != null:
+			_toolbar = Toolbar.new()
+			_toolbar.shell = self
+			_toolbar.visible = false
+			_toolbar_column.add_child(_toolbar)
+			_toolbar_column.move_child(_toolbar, bar.get_index() + 1)
+		return _toolbar
+## The toolbar if it has been made, else null; where it goes when it is.
+var _toolbar: Toolbar = null
+var _toolbar_column: Control = null
 var status: StatusBar
 ## Where the keys go between the frame's controls (FocusGuard): Main gives it
 ## the studio frame's zones in the order Tab walks them.
@@ -304,10 +321,8 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 	bar.mark.tooltip_text = "Brickworks\n" + holds
 	bar.mark.accessibility_description = holds
 
-	toolbar = Toolbar.new()
-	toolbar.shell = self
-	column.add_child(toolbar)
-	column.move_child(toolbar, bar.get_index() + 1)
+	# Under the menus when something asks for it ([member toolbar]).
+	_toolbar_column = column
 
 	status = StatusBar.new()
 	status.shell = self
@@ -4696,7 +4711,7 @@ func _step_at(at: Instructions.Step) -> Array:
 
 ## Whether a point is over the shell's own panels rather than the model.
 func covers(point: Vector2) -> bool:
-	for panel: Control in [toolbar, inspector, status, outliner, banner, see_inside.bar]:
+	for panel: Control in [_toolbar, inspector, status, outliner, banner, see_inside.bar]:
 		if panel != null and panel.is_visible_in_tree() \
 				and panel.get_global_rect().has_point(point):
 			return true
@@ -4919,8 +4934,8 @@ func controls_by_name() -> Dictionary:
 		out["menu_" + button.text.to_lower()] = button
 	if bar != null and bar.more.visible:
 		out["more_menus"] = bar.more
-	if toolbar != null:
-		out.merge(toolbar.controls_by_name())
+	if _toolbar != null:
+		out.merge(_toolbar.controls_by_name())
 	if inspector != null:
 		out.merge(inspector.controls_by_name())
 	if outliner != null:
