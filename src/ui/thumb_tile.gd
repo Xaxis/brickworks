@@ -6,11 +6,12 @@
 ## render. The tiles still waiting were empty squares, which look the same
 ## as a part with no picture at all, and a part that could not be drawn
 ## stayed one for ever. Now a tile that is waiting is a placeholder the
-## size of the picture to come, with a band of light crossing it; the
-## picture fades in over it when it lands; and a part that cannot be
+## size of the picture to come, breathing as every loading placeholder does
+## (BwSkeleton: one look for everything that loads, the owner's 12-07 ask);
+## the picture fades in over it when it lands; and a part that cannot be
 ## drawn says so.
 ##
-## Nothing here runs per frame while waiting. The shimmer is one shader
+## Nothing here runs per frame while waiting. The breath is one shader
 ## shared by every tile and driven by TIME, so a waiting tile costs a draw
 ## and no script. Only the fade processes, for a fifth of a second after a
 ## picture lands, and only on the tile it landed on.
@@ -37,8 +38,6 @@ extends Control
 enum State { LOADING, READY, FAILED }
 
 const FADE_SECONDS := 0.2
-
-static var _shimmer: ShaderMaterial
 
 var part_id: String = ""
 var color_code: int = 0
@@ -196,15 +195,10 @@ static func warm(viewport: Viewport, info: PartLibrary.PartInfo, colour: Color) 
 	viewport.add_child.call_deferred(tile)
 
 
-## The light crossing a waiting picture, or none under Settings, Reduce
-## motion: the placeholder keeps still.
+## A waiting picture's breath, every loading placeholder's (BwSkeleton), or
+## none under Reduce motion (Settings' or the system's): it keeps still.
 static func _shimmer_material() -> ShaderMaterial:
-	if ShellPrefs.reduce_motion():
-		return null
-	if _shimmer == null:
-		_shimmer = ShaderMaterial.new()
-		_shimmer.shader = preload("res://src/ui/shimmer.gdshader")
-	return _shimmer
+	return BwSkeleton._breathing()
 
 
 ## The square the picture is drawn in: the previews are square, kept
@@ -274,7 +268,9 @@ func _draw_placeholder(strength: float) -> void:
 		block = Rect2(Vector2(square.get_center().x - side * 0.5,
 			square.position.y + square.size.y * 0.08), Vector2(side, side))
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color(1, 1, 1, 0.075 * strength)
+	# The skeletons' quiet fill, in light or dark as the app is.
+	var bone: Color = BwTokens.colour("bone", BwTheme.dark)
+	box.bg_color = Color(bone, bone.a * strength)
 	box.set_corner_radius_all(int(clampf(block.size.x * 0.12, 3.0, 8.0)))
 	draw_style_box(box, block)
 	if not caption.is_empty():

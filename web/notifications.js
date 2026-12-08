@@ -294,29 +294,60 @@ function groupOf(one, i = 0) {
   return item;
 }
 
+// The list that did not come, said in its place as one row with Retry
+// (site.css .state, the one loading pattern), which puts the skeleton rows
+// back while it asks again.
+const unloaded = document.createElement("p");
+unloaded.className = "state";
+unloaded.hidden = true;
+unloaded.setAttribute("role", "alert");
+const unloadedSaid = document.createElement("span");
+const retry = document.createElement("button");
+retry.type = "button";
+retry.className = "link";
+retry.textContent = say("Retry");
+retry.addEventListener("click", () => {
+  unloaded.hidden = true;
+  $("loading").hidden = false;
+  load();
+});
+unloaded.append(unloadedSaid, " ", retry);
+$("loading").after(unloaded);
+
 // Signed in, the skeleton (notifications.html #loading) holds the list's
 // place while it is asked, and the list is drawn whole when it comes.
 async function load() {
   if (!signedIn()) {
     $("loading").hidden = true;
+    unloaded.hidden = true;
     $("signed-out").hidden = false;
     $("signed-in").hidden = true;
     document.documentElement.dataset.notifications = "signed-out";
     return;
   }
   $("signed-out").hidden = true;
-  const answer = await call(`/api/people?op=notifications${LANG}${view === "done" ? "&view=done" : ""}`);
+  let answer;
+  try {
+    answer = await call(`/api/people?op=notifications${LANG}${view === "done" ? "&view=done" : ""}`);
+  } catch {
+    // No answer at all (offline, the connection dropped): said as one that
+    // failed is, not a skeleton left up for good.
+    answer = { status: 0, body: {} };
+  }
   if (answer.status === 401) {
     signOut();
     return load();
   }
   $("loading").hidden = true;
-  $("signed-in").hidden = false;
   if (answer.status !== 200) {
-    $("said").textContent = told(answer.body.error, say("Brickworks could not show your notifications just now. Try again in a minute."));
+    $("signed-in").hidden = true;
+    unloadedSaid.textContent = told(answer.body.error, say("Brickworks could not show your notifications just now."));
+    unloaded.hidden = false;
     document.documentElement.dataset.notifications = "failed";
     return;
   }
+  unloaded.hidden = true;
+  $("signed-in").hidden = false;
   choosing = answer.body.chosen === true;
   const all = Array.isArray(answer.body.groups) ? answer.body.groups : [];
   // Your achievements are a card in the aside, the rest the list.

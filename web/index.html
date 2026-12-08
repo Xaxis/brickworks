@@ -257,6 +257,12 @@
 @media (width >= 1560px) { .stream { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (width < 700px) { .stream > .post.try .post-pic { aspect-ratio: 4 / 5; } }
 .stream[aria-busy="true"] { cursor: progress; }
+/* Four skeletons until the posts come, a whole row of the stream at its
+   widest (four columns from 1560 px: three left a hole in it); narrower,
+   the fourth is not shown and three stand as they did. */
+@media (width < 1560px) { .stream > .post.skeleton:nth-child(4) { display: none; } }
+/* The feed that did not come: one row across the stream, in its place. */
+.stream > .state { grid-column: 1 / -1; }
 .stream-more { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-4); margin: var(--s-6) 0 0; }
 .stream-more [hidden] { display: none; }
 .stream-said { margin: var(--s-4) 0 0; text-align: center; color: var(--ink-soft); }
@@ -448,9 +454,10 @@
 			     watchers this moment, first; nothing while there are none. -->
 			<div class="live-now" data-live-now hidden></div>
 			<div class="stream" id="stream" data-stream="skeleton" aria-busy="false"><!--feed-->
-				<div class="post skeleton" aria-hidden="true"><div class="post-head"><span class="bone round"></span><span class="bone short"></span></div><div class="post-pic"></div><div class="post-words"><span class="bone wide"></span><span class="bone"></span><span class="bone short"></span></div></div>
-				<div class="post skeleton" aria-hidden="true"><div class="post-head"><span class="bone round"></span><span class="bone short"></span></div><div class="post-pic"></div><div class="post-words"><span class="bone wide"></span><span class="bone"></span><span class="bone short"></span></div></div>
-				<div class="post skeleton" aria-hidden="true"><div class="post-head"><span class="bone round"></span><span class="bone short"></span></div><div class="post-pic"></div><div class="post-words"><span class="bone wide"></span><span class="bone"></span><span class="bone short"></span></div></div>
+				<div class="post skeleton" aria-hidden="true"><div class="post-head"><span class="bone round"></span><span class="bone short"></span></div><div class="post-pic"></div><div class="post-words"><span class="post-title"><span class="bone line wide"></span><span class="bone line"></span></span><span class="post-made"><span class="bone line short"></span></span><span class="post-acts"><span class="bone round"></span><span class="bone round"></span><span class="bone button"></span><span class="bone round"></span></span></div></div>
+				<div class="post skeleton" aria-hidden="true"><div class="post-head"><span class="bone round"></span><span class="bone short"></span></div><div class="post-pic"></div><div class="post-words"><span class="post-title"><span class="bone line wide"></span><span class="bone line"></span></span><span class="post-made"><span class="bone line short"></span></span><span class="post-acts"><span class="bone round"></span><span class="bone round"></span><span class="bone button"></span><span class="bone round"></span></span></div></div>
+				<div class="post skeleton" aria-hidden="true"><div class="post-head"><span class="bone round"></span><span class="bone short"></span></div><div class="post-pic"></div><div class="post-words"><span class="post-title"><span class="bone line wide"></span><span class="bone line"></span></span><span class="post-made"><span class="bone line short"></span></span><span class="post-acts"><span class="bone round"></span><span class="bone round"></span><span class="bone button"></span><span class="bone round"></span></span></div></div>
+				<div class="post skeleton" aria-hidden="true"><div class="post-head"><span class="bone round"></span><span class="bone short"></span></div><div class="post-pic"></div><div class="post-words"><span class="post-title"><span class="bone line wide"></span><span class="bone line"></span></span><span class="post-made"><span class="bone line short"></span></span><span class="post-acts"><span class="bone round"></span><span class="bone round"></span><span class="bone button"></span><span class="bone round"></span></span></div></div>
 			<!--/feed--></div>
 			<p class="stream-said" id="stream-said" role="status"></p>
 			<p class="stream-more"><button type="button" class="cta ghost" id="feed-more" hidden>Show more</button></p>
