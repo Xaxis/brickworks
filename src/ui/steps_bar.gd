@@ -1667,6 +1667,11 @@ func _lay_rows() -> void:
 	_edit_tag.visible = editing
 	_edits.visible = editing
 	_new_button.visible = editing and stepped
+	# Editing, the transport is Back, Play and Next: Start and End (Home,
+	# End) give their room to the edits' words, which at 1440 beside the
+	# inspector otherwise went to their pictures alone.
+	for name: String in ["steps_start", "steps_end"]:
+		(_named[name] as Control).visible = not editing
 	_edit_more.visible = editing
 	_edit_done.visible = editing
 	_edit_button.visible = follower or not editing and (editable or _following)
