@@ -2308,6 +2308,20 @@ Whether what you built is still there tomorrow, and still means the same thing.
   the newer replaces the car, saved and unchanged; none keeps the car; a
   touched car stays; red on the base); `cloud_library_flow` step 2 (browser B
   opens on the model by itself).
+- `open dialog of model cards` (`src/ui/open_dialog.gd`, Main._open_models,
+  ModelBar.open_dialog; uxfixB, uxaudit3 #5, 2026-12-08): File › Open… and
+  Ctrl+O open a BwPanel dialog (a sheet on a phone) of CardButton cards, the
+  saved models newest first then the examples, each its picture (drawn by
+  StudioStart.picture_into, the start screen's drawer and cache), name,
+  bricks and when saved; From a file… (`open_from_file`), From the library…
+  (`open_from_library`) and Rename or delete… (`open_manage`) at its head;
+  cards told as `open_saved_N`, `open_example_N` and `open_card:<name>`.
+  One Escape or its × (`open_done`) closes it; a card or a head button goes
+  through ModelBar._on_pick by the old menu's ids. Check:
+  `open_menu_reach_probe` (forty saves, the dialog in one place wherever the
+  pointer is, every command and the last card in the window, Rename or
+  delete, a card opens its model, one Escape) and `uxfixb_probe`; the web
+  flows press `open_from_file` (browser.mjs openFromFile).
 - `rename or delete saved models`, `account full offer` and `desktop cloud
   probe` (`src/ui/saved_models_dialog.gd`, `src/ui/account_full_offer.gd`,
   `ModelStore.delete_saved`/`rename_saved`/`put_back`,

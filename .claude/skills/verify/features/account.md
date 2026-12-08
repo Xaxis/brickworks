@@ -469,7 +469,12 @@ they have. A Claude connector belongs to the account that switched it on.
   a phone, through BwPanel: the model's picture at its top, its form on
   BwField, one primary (Publish; Sign in while nobody is), closed by its ×
   (`share_done`) and Escape, its first open drawn within 300 ms by
-  `panels_probe`): publishes the open model as the
+  `panels_probe`; one job since uxfixB, uxaudit3 #4, 12-08: Full's few are
+  the picture, the name, List it in the gallery and Publish, the challenge's
+  Enter and Ask the builders under More options, the heading in the
+  SectionHeader role, the guidelines one RichTextLabel sentence
+  (`share_guidelines`, the whole line its target); `uxfixb_probe`,
+  `sharesimple_probe` (c)): publishes the open model as the
   signed-in account (`POST /api/share`, [web](web.md)) — its LDraw
   (`ModelStore.to_text`, made parts and prints inside), the name, the name to
   credit only when Show who made it is ticked (offered from the address before

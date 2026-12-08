@@ -2573,6 +2573,18 @@ picture the assistant is shown.
   browser by the row's buttons and the keys (Right, Ctrl-Z, Ctrl-Shift-Z) on
   106-1, makes the booklet from the timeline's Instructions, reads its pages
   (`section.page[data-steps]`), prints it to PDF and exports the file.
+- `the booklet page in the view` (Main._show_booklet_page, a PageEditor with
+  `in_view`; uxfixB, uxaudit3 #3, 2026-12-08): while the Booklet's panel is
+  open, the page the timeline's step is on is drawn in `_over_model` (the
+  view's zone) in place of the model, read-only, without rulers, guides or
+  the editor's row; it follows the timeline's step and every change (its
+  _process), and a click on it (`booklet_page`) lays it out by hand
+  (Shell.edit_look "lay_out"). Its state is `booklet_page` in the app's
+  state. The printed booklet's bar (Booklet._head) wears the studio's dark
+  chrome, Print the yellow primary. Check: `uxfixb_probe` (1280 x 720, and
+  PROBE_SIZE=390x844 --phone): the page in the zone with its pictures and
+  parts list, the panel beside it, it follows to the last step, a click lays
+  it out and Escape comes back, the panel shut brings the model back.
 - `the booklet page by hand` (the Booklet row's Lay out page…, or Build,
   Booklet page, Lay out the page…; `src/ui/page_editor.gd`): the step's page
   to scale, from `BookletMaker.lay_out_only`, then its steps' pictures and
