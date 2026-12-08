@@ -1811,7 +1811,7 @@ const SAME_LINE := 1e-3
 ## How long one pair is swept before the slice reads its clock, µs.
 const PAIR_US := 1500
 ## Pieces a ring of them takes in at a time ([method _piece_ring]).
-const RING_PIECES := 200
+const RING_PIECES := 100
 
 ## Whether this sweep is the one a pair at a time.
 var _fast: bool = false

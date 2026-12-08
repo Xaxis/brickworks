@@ -1081,7 +1081,7 @@ swept apart by its speed bounds and near every 2 LDU, one turn of its own if it
 repeats; a drag's loop or a held train keeps the old step-together sweep.
 `tools/probe.sh sweepfast_probe` ends "sweepfast: PASS (0 failed)": the orrery's
 whole cycle (285.83 crank turns on, one back) in 0.5 s of work (8c0a5b28d: about 1.9
-h; 2179 s for its 64 turns), no slice of the panel's 8 ms (`STOP_SLICE_MS`) past 12
+h; 2179 s for its 64 turns), no slice of the panel's 6 ms (`STOP_SLICE_MS`) past 12
 ms, nothing met; the kart as the old sweep says; a 1 x 1 brick 30° ahead of Venus's
 arm met by #335 at 27.3° and by #355 at -24.1° back, as the old sweep meets it.
 `-- --cross` (minutes: the old sweep runs beside it) adds Venus behind, Mercury's

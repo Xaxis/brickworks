@@ -24,8 +24,9 @@ extends SceneTree
 
 ## The whole check of the orrery's cycle, seconds of work at most.
 const BAR_S := 10.0
-## How far a slice may run past its budget, ms.
-const OVERRUN_MS := 4.0
+## How far a slice may run past its budget, ms: a shape read or its tree
+## built the first time, once a part, on a loaded box.
+const OVERRUN_MS := 6.0
 
 var _failures: int = 0
 var _library: PartLibrary

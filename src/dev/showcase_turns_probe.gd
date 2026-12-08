@@ -178,7 +178,9 @@ func _round_parts() -> void:
 			if one[1] else "round about none", axis], shape != null and (axis >= 0) == bool(one[1]))
 	# In the orrery's sweep: every quarter of every ring tested as placed.
 	var sim: Simulation = _driven(_bricks("res://models/orrery.ldr"), "")
-	sim.begin_stops(1.0)
+	# Each part's shape and roundness are read as the sweep goes, a slice a
+	# frame (sweepfast), so it is swept first.
+	_swept(sim, 1.0)
 	var at: Dictionary = sim.placed(0.1)
 	var quarters: int = 0
 	var as_placed: int = 0

@@ -6273,7 +6273,7 @@ swept. The first meeting is bisected as before, between the last turn its
 pair was clear and the first it met, over every part paired; a brick stood
 in the way of Venus's or Mercury's arm, or a kart's wheel, is met where
 and by what the old sweep met it (`tools/probe.sh sweepfast_probe -- --cross`).
-The panel takes 8 ms of it a frame.
+The panel takes 6 ms of it a frame.
 
 Measured (`tools/probe.sh motion_probe`, three models built part by part):
 
