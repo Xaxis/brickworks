@@ -182,10 +182,13 @@ func _name_of(part: String) -> String:
 	return PartsBin.said_name(info) if info != null else part
 
 
-## A point over the plate's middle, a little toward the viewer.
+## A point over the plate's middle, [param step] places of 50 points across.
+## The plate's own middle on the screen (simplep1's _base_point), not the
+## room's: Simple frames the empty plate clear of what floats at the room's
+## foot (SimpleLayer.floats_view), and 30 points under the room's middle was
+## the plate's front edge at 390 x 844, where a 1 x 8 rightly stood off it.
 func _plate_spot(step: int = 0) -> Vector2:
-	var room: Rect2 = _simple.call("model_room", root.get_visible_rect())
-	return room.get_center() + Vector2(Phone.px(root, -50.0 + 50.0 * step), Phone.px(root, 30.0))
+	return _base_point(0.0, 0.0) + Vector2(Phone.px(root, -50.0 + 50.0 * step), 0.0)
 
 
 ## A placed part tapped, as a finger does (headless: the layer's own press).
@@ -340,34 +343,71 @@ func _case_tray() -> void:
 	await _note_whole(window, [strip, (_control("simple_more_bricks").get_parent() as Control).get_global_rect()])
 
 
-## Simple's longest line, its note on the parts it leaves as they are, read
-## whole in each language: every line of it shown, on the screen and clear
-## of the tray (cut at two lines, a 390 phone lost its end).
+## Simple's longest line, its note on the parts it leaves alone, read whole
+## in each language where Simple's words show ([method _said_shown]): every
+## word of what is shown in sight, none cut, on the screen and clear of the
+## tray (cut at two lines, a 390 phone lost its end). On a phone that is the
+## status line over the tray (4f1f2b692: nothing over the model), one line
+## that drops a line's last " · " parts where they do not fit: the note says
+## what Full does first and why after one.
 func _note_whole(window: Rect2, tray: Array) -> void:
 	var layer: Control = _sheet().layer
 	for code: String in ["en", "de", "fr", "es"]:
 		Language.apply(code)
-		layer.call("_say", layer.atr("Simple leaves %d parts as they are (in sub-assemblies, locked, tilted or bendy):"
-			+ " Full changes them") % 2, 6000)
+		var note: String = layer.atr("Simple leaves %d parts alone: Full changes them"
+			+ " · in sub-assemblies, locked, tilted or bendy") % 2
+		layer.call("_say", note, 6000)
 		await _frames(3)
-		# What Simple says is a toast (BwToast, step 6 of the design
-		# system), no longer its line: the newest one is read as it is.
-		var toasts: Array[BwToast] = BwToast.shown()
-		var toast: BwToast = toasts.back() if not toasts.is_empty() else null
-		var words: Label = toast.get_node(^"%Text") as Label if toast != null else null
-		var pill: Control = toast.get_node(^"%Panel") as Control if toast != null else null
-		var box: Rect2 = pill.get_global_rect() if pill != null else Rect2()
+		var shown: Array = _said_shown()
+		var words: Label = shown[0]
+		var box: Rect2 = shown[1]
+		var text: String = words.text if words != null else ""
 		var clear: bool = tray.all(func(r: Variant) -> bool: return not (r as Rect2).intersects(box))
-		_check("%s: the note on parts left as they are reads whole (%d of %d lines shown, %s, clear of the tray %s)"
-			% [code, words.get_visible_line_count() if words != null else 0,
-				words.get_line_count() if words != null else 0, str(box.size.round()), clear],
-			words != null and words.text.contains("2")
-			and words.get_visible_line_count() == words.get_line_count() and window.encloses(box) and clear)
+		_check("%s: the note on parts left alone reads whole (\"%s\" on %s, %s, %s, clear of the tray %s)"
+			% [code, text, shown[2], str(box.size.round()), "every word in sight" if _uncut(words)
+				else "CUT", clear], text.contains("2") and text.contains(layer.atr("Full"))
+			and (note == text or note.begins_with(text + " · ")) and _uncut(words)
+			and window.encloses(box) and clear)
 		if code == "de":
 			await _shot("note_de")
 	Language.apply("en")
 	layer.call("_say", "", 0)
 	await _frames(2)
+
+
+## Where what Simple just said shows: [its words' label, the box it stands
+## in, which]. On a phone the status line over the tray (PhoneShell's, while
+## the phone's bar is Simple's); in the frame the status bar's line; else a
+## toast (BwToast).
+func _said_shown() -> Array:
+	var phone: Control = _main.get("_phone")
+	if phone != null:
+		var strip: Control = phone.get("_strip")
+		return [phone.get("_strip_words"), strip.get_global_rect() if strip.is_visible_in_tree() else Rect2(),
+			"the status line"]
+	if bool(_simple.call("framed")):
+		var status: Control = (_main.get("_shell") as Shell).status
+		var line: Label = status.get("_hint")
+		return [line, line.get_global_rect(), "the status bar"]
+	var toasts: Array[BwToast] = BwToast.shown()
+	if toasts.is_empty():
+		return [null, Rect2(), "nowhere"]
+	var toast: BwToast = toasts.back()
+	return [toast.get_node(^"%Text"), (toast.get_node(^"%Panel") as Control).get_global_rect(), "a toast"]
+
+
+## Whether [param words] shows all it holds: every line of a label that
+## wraps, and a one-line label's text no wider than its room (one that clips
+## or trims keeps its whole text, drawn cut).
+func _uncut(words: Label) -> bool:
+	if words == null or not words.is_visible_in_tree() or words.text.is_empty():
+		return false
+	if words.autowrap_mode != TextServer.AUTOWRAP_OFF:
+		return words.get_visible_line_count() == words.get_line_count()
+	var font: Font = words.get_theme_font("font")
+	var size: int = words.get_theme_font_size("font_size")
+	var room: float = words.size.x - words.get_theme_stylebox("normal").get_minimum_size().x
+	return font.get_string_size(words.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= room + 0.5
 
 
 # -- every part -----------------------------------------------------------------------

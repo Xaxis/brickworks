@@ -245,8 +245,8 @@ func _one(size: float) -> void:
 		roundi(window.size.y * pt), "short" if short else "not short", ", upright" if upright else ""])
 	_check("%s%%: the step bar still up" % tag, _steps.is_playing_back() and _steps.is_visible_in_tree())
 	# Simple's line saying what it leaves alone, as it says it on opening a set.
-	_simple.call("_say", _simple.atr("Simple leaves %d parts as they are (in sub-assemblies, locked, tilted or bendy): "
-		+ "Full changes them") % 165, 600000)
+	_simple.call("_say", _simple.atr("Simple leaves %d parts alone: Full changes them · in sub-assemblies, locked, "
+		+ "tilted or bendy") % 165, 600000)
 	await _frames(30)
 	_measure("%s%% line" % tag, phone)
 	await _pic("%s_line" % tag)
