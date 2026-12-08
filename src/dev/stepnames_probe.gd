@@ -210,7 +210,12 @@ func _editor() -> void:
 	if button != null and not button.is_visible_in_tree() and more != null and more.is_visible_in_tree():
 		await _press_on(more)
 		await _frames(20)
-	# At a desk, the Booklet's panel from the tool bar's Booklet (stepsbar).
+	# At a desk, the Booklet's panel from the tool bar's Booklet (stepsbar),
+	# a first visit's Welcome put away first, as a person does: over the
+	# frame, it took the click.
+	for open_dialog: BwDialog in BwDialog.open_now():
+		open_dialog.close(BwDialog.Result.DISMISSED)
+	await _frames(20)
 	var frame: Node = _main.get("_frame")
 	var booklet: Control = (frame.get("tool_bar").call("controls_by_name") as Dictionary).get("booklet") \
 		if frame != null else null
