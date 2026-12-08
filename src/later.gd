@@ -62,6 +62,7 @@ const PATHS: Dictionary[StringName, String] = {
 	&"PrintStudio": "res://src/prints/print_studio.gd",
 	&"RenderDialog": "res://src/ui/render_dialog.gd",
 	&"SavedModelsDialog": "res://src/ui/saved_models_dialog.gd",
+	&"OpenDialog": "res://src/ui/open_dialog.gd",
 	&"SharePanel": "res://src/ui/share_panel.gd",
 	&"ShareView": "res://src/ui/share_view.gd",
 	# partpins: comments on a part of a shared model, made when an answer

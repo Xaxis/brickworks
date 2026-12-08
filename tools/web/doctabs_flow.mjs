@@ -181,17 +181,17 @@ for (const size of SIZES) {
     }
     return k === now.shown ? "doc_close" : `doc_close_${k}`;
   };
-  // Open… by its key (Ctrl+O), then From a file, its first row, as
-  // openFromFile does under the studio's frame: at 1024 the menus are folded
-  // and no Open is told, where openFromFile looks for one.
+  // Open… by its key (Ctrl+O), then From a file at the head of its dialog of
+  // cards (OpenDialog, uxaudit3 #5), as openFromFile does under the studio's
+  // frame: at 1024 the menus are folded and no Open is told, where
+  // openFromFile looks for one.
   const chooseFile = async () => {
     for (let n = 0; n < 3; n++) {
       page.choosers.length = 0;
       await page.focus("canvas").catch(() => {});
       await page.keyboard.press("Control+o");
       await framesDrawn(page, 6);
-      await page.keyboard.press("ArrowDown");
-      await page.keyboard.press("Enter");
+      await clickStill(page, "open_from_file", { optional: true, seconds: 20 });
       for (let wait = 0; wait < 60 && page.choosers.length === 0; wait++) await page.waitForTimeout(500);
       const chooser = page.choosers.shift();
       if (chooser) return chooser;
