@@ -8242,6 +8242,13 @@
       "entry": "src/dev/corners_probe.gd",
       "reach": "PROBE_COMPAT=1 PROBE_SIZE=1200x720 tools/probe.sh corners_probe -- --pictures=DIR (rounded corners magnified at 1x, 2x, 3x, dark and light; pictures only)",
       "area": "design-system"
+    },
+    {
+      "kind": "cli",
+      "label": "padding probe",
+      "entry": "src/dev/padding_probe.gd",
+      "reach": "PROBE_SIZE=1600x1000 tools/probe.sh padding_probe -- --pictures=DIR (every Button role at each height of the size scale, 1x 2x 3x, dark and light, desk and touch, and a tool's picture over its word: words centred within a pixel; 0 off centre is the bar)",
+      "area": "design-system"
     }
   ]
 }

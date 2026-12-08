@@ -110,12 +110,9 @@ func _group(row: HBoxContainer, names: Array[String], into: Dictionary) -> Contr
 		StudioLook.dress(button, &"FrameTool")
 		button.focus_mode = Control.FOCUS_NONE
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		button.expand_icon = false
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		button.custom_minimum_size = TOOL
-		button.icon = StudioLook.icon(_picture(command), 18.0, self)
+		button.picture = StudioLook.icon(_picture(command), 18.0, self)
 		button.toggle_mode = commands.ticked(command) >= 0
 		button.set_meta("words", commands.label(command))
 		button.tooltip_text = commands.tip(command)
@@ -293,8 +290,8 @@ func _fit() -> void:
 	_worded = worded
 	for each: Dictionary in [buttons, _simple_buttons]:
 		for command: String in each:
-			var button: Button = each[command]
-			button.text = tr(str(button.get_meta("words", ""))) if worded == 1 else ""
+			var button: BwToolButton = each[command]
+			button.word = tr(str(button.get_meta("words", ""))) if worded == 1 else ""
 			button.custom_minimum_size = TOOL if worded == 1 else TOOL_NARROW
 
 
@@ -355,9 +352,11 @@ func controls_by_name() -> Dictionary:
 	return out
 
 
-## A tool: the theme's FrameTool, with the accent's line under it while on.
-class ToolButton extends Button:
+## A tool: the theme's FrameTool, its picture over its word (BwToolButton),
+## with the accent's line under it while on.
+class ToolButton extends BwToolButton:
 	func _draw() -> void:
+		super()
 		if toggle_mode and button_pressed:
 			var line: Color = get_theme_color(&"underline", &"FrameTool")
 			draw_rect(Rect2(14.0, size.y - 4.0, maxf(size.x - 28.0, 4.0), 2.0), line)

@@ -155,7 +155,7 @@ func _checks() -> void:
 		var bare: Array = []
 		for tool: Array in PhoneShell.TOOLS:
 			var button: Button = buttons.get(str(tool[0]))
-			if button != null and button.text.is_empty():
+			if button != null and BwToolButton.words_of(button).is_empty():
 				bare.append(str(tool[1]))
 		_check("the phone row says its words (bare: %s)" % ", ".join(bare), bare.is_empty())
 	var maker: Shell.Command = _shell.command("part_maker")

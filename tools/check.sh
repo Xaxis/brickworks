@@ -136,7 +136,17 @@ ratchet "colours, sizes and boxes set on one control (add_theme_*_override, them
   --include='*.gd' --include='*.tscn' || exit 1
 ratchet "boxes drawn by hand (StyleBoxFlat.new, a StyleBoxFlat in a scene)" 118 \
   'StyleBoxFlat\.new\(|type="StyleBoxFlat"' --include='*.gd' --include='*.tscn' || exit 1
-ratchet "uses of the engine's own dialogs (AcceptDialog, ConfirmationDialog)" 16 \
+# The app makes none of the engine's dialogs (lookrules2, 12-07: 16 to 7, the
+# rest words in comments). The 7 left are each about the one it cannot make
+# itself, the file chooser (FileDialog, a ConfirmationDialog, where a desktop
+# has no chooser of its own) and the questions that chooser asks itself
+# (replace the file? a new folder's name), which are its internal children:
+#   look.gd     the "AcceptDialog" theme type their faces come from; the OK of
+#               one with a second button marked as the default
+#   touch_sizing.gd  their words wrapped and buttons a fingertip tall, their
+#               frame, a Cancel kept above the keyboard, their words read, a
+#               menu told from a dialog
+ratchet "uses of the engine's own dialogs (AcceptDialog, ConfirmationDialog)" 7 \
   '\b(AcceptDialog|ConfirmationDialog)\b' --include='*.gd' --include='*.tscn' || exit 1
 # --lists: only these, which a merge can ask in seconds.
 case " $* " in *" --lists "*) echo "check: every probe in src/dev is in a list, the site asks in its own dialog, every call names a method that is there, and the app's hand-set looks did not grow"; exit 0 ;; esac

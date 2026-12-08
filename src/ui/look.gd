@@ -149,9 +149,9 @@ static func apply(viewport: Viewport) -> void:
 
 ## The engine's own windows in the look of the app's panels (LibraryDialog,
 ## RenderDialog): their dark face, faint edge and round corners for every
-## dialog's frame, title bar and body (an AcceptDialog, a
-## ConfirmationDialog, a FileDialog, and the questions a FileDialog asks
-## itself), and on the desktop every popup (the colour picker's). Put in the
+## engine dialog's frame, title bar and body (a FileDialog, the one left,
+## and the questions it asks itself), and on the desktop every popup (the
+## colour picker's). Put in the
 ## default theme before the first window is made, as the tick boxes are, so
 ## it reaches every one without touching any; sizes stay the engine's, so
 ## nothing in them moves. The engine's grey sat beside panels in the app's
@@ -173,8 +173,7 @@ static func dialogs() -> void:
 ## Every button of the engine's edged with [constant OUTLINE], inside its
 ## own box, so nothing moves; and every dialog's default button, its OK
 ## where it has others beside it, in [constant STRONG], told apart from
-## them (any AcceptDialog's: a question's, a FileDialog's, and a plain
-## dialog's with a button added beside its OK). In the default theme
+## them (a FileDialog's, and the questions it asks itself). In the default theme
 ## before the first button is made, as [method dialogs] is.
 static func buttons() -> void:
 	var theme: Theme = ThemeDB.get_default_theme()
