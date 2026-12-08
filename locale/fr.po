@@ -21528,3 +21528,7 @@ msgstr "Masquer l'assistant (%s)"
 
 msgid "Drag to make the panel wider or narrower"
 msgstr "Glisser pour élargir ou rétrécir le panneau"
+
+# A saved model with no parts, on its card in Open
+msgid "Empty"
+msgstr "Vide"

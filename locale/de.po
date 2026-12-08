@@ -21529,3 +21529,7 @@ msgstr "Assistent ausblenden (%s)"
 
 msgid "Drag to make the panel wider or narrower"
 msgstr "Ziehen, um den Bereich breiter oder schmaler zu machen"
+
+# A saved model with no parts, on its card in Open
+msgid "Empty"
+msgstr "Leer"
