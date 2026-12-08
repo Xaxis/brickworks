@@ -93,6 +93,9 @@ func _run() -> void:
 			_step = maxi(1, arg.trim_prefix("--step=").to_int())
 		elif arg.begins_with("--pictures="):
 			_pictures = arg.trim_prefix("--pictures=")
+		elif arg == "--no-guard":
+			# The sweep's own cost without the guard: what the guard adds.
+			SettleGuard.wanted = false
 		elif arg == "--measure":
 			# The guard counts and says nothing: what settling frames hear,
 			# printed at the end, the measure its ceilings come from.
@@ -142,7 +145,11 @@ func _run() -> void:
 	await SignInHelper.put_away_first_screen(_main)
 	_guard = SettleGuard.on(self)
 	_shell = _main.get("_shell")
-	if not _check(_guard != null, "the settle guard watches this run (a debug build's)"):
+	if not SettleGuard.wanted:
+		# --no-guard: one that hears nothing, for the sweep's time alone.
+		_guard = SettleGuard.new()
+		_check(SettleGuard.on(self) == null, "no settle guard in this run (--no-guard)")
+	elif not _check(_guard != null, "the settle guard watches this run (a debug build's)"):
 		_finish()
 		return
 	if _main.call("controls_layer") != &"full":
@@ -418,6 +425,8 @@ func _check(ok: bool, what: String) -> bool:
 
 
 func _finish() -> void:
+	if _guard != null and not _guard.is_inside_tree():
+		_guard.free()
 	print("")
 	print("layout_settle_probe: %s" % ("every layout settled" if _failures == 0 else "%d FAIL" % _failures))
 	quit(1 if _failures > 0 else 0)
