@@ -150,12 +150,23 @@ for (const spec of SIZES) {
         for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) counts[Math.round(luma(x, y))] += 1;
         const ground = counts.indexOf(Math.max(...counts));
         let foot = -1;
+        // Each row's ink in the words' first letters (U and n, 12 px), whose
+        // rows two tabs both called Untitled share exactly when on one line.
+        const first = Math.min(x1, x0 + Math.round(12 * scale));
+        const rows = [];
         for (let y = y0; y < y1; y++) {
           let ink = 0;
-          for (let x = x0; x < x1; x++) if (Math.abs(luma(x, y) - ground) > 60) ink += 1;
+          let head = 0;
+          for (let x = x0; x < x1; x++) {
+            if (Math.abs(luma(x, y) - ground) > 60) {
+              ink += 1;
+              if (x < first) head += 1;
+            }
+          }
           if (ink >= 2) foot = y;
+          rows[y] = head;
         }
-        return { name: s.name, foot: foot < 0 ? null : foot / scale };
+        return { name: s.name, foot: foot < 0 ? null : foot / scale, rows, scale };
       });
     }, [drawn.png.toString("base64"), spans, drawn.band]);
     await reader.close();
@@ -164,6 +175,26 @@ for (const spec of SIZES) {
       || Math.abs(f.foot - shownFoot) > 1);
     check(`${when}: every tab's words on the shown tab's line (${feet.map((f) => `${f.name} ${f.foot === null ? "-" : f.foot.toFixed(1)}`).join(", ")})`,
       feet.length >= 2 && off.length === 0);
+    // The same word on two tabs (the shown Untitled 2 and an Untitled): its
+    // letters' rows matched at every shift up to 4 px; on one line the best
+    // is 0. A foot read from different words (Car's round C) is a pixel
+    // apart on one line, so this is the exact one.
+    const t = await tabs();
+    const titleOf = (name) => (name === "doc_tab" ? (t.titles || [])[t.shown] : (t.titles || [])[Number(name.split("_")[2])]);
+    const shown = feet.find((f) => f.name === "doc_tab");
+    const twin = feet.find((f) => f.name !== "doc_tab" && /^Untitled/.test(titleOf(f.name) || ""));
+    if (shown && twin && /^Untitled/.test(titleOf("doc_tab") || "")) {
+      let best = null;
+      for (let shift = -4 * shown.scale; shift <= 4 * shown.scale; shift++) {
+        let miss = 0;
+        for (let y = 0; y < shown.rows.length; y++) {
+          miss += Math.abs((shown.rows[y] || 0) - (twin.rows[y + shift] || 0));
+        }
+        if (best === null || miss < best.miss) best = { shift, miss };
+      }
+      check(`${when}: "${titleOf("doc_tab")}" and "${titleOf(twin.name)}" stand on one line, to the pixel `
+        + `(their letters' rows line up shifted ${best.shift / shown.scale} px)`, best.shift === 0);
+    }
   };
   const up = async () => {
     await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });

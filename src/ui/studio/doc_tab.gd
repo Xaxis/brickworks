@@ -206,7 +206,12 @@ func _draw_words() -> void:
 	var font: Font = get_theme_font(&"font", &"DocTab")
 	var tall: int = get_theme_font_size(&"font_size", &"DocTab")
 	var line: Rect2 = line_box()
-	draw_string(font, Vector2(line.position.x, words_baseline()), cut(), HORIZONTAL_ALIGNMENT_LEFT,
+	# The strip's one line, where the shown tab's name stands (DocTabs
+	# .words_line), else its own.
+	var strip: Node = get_parent().get_parent() if get_parent() != null else null
+	var on: float = float(strip.call("words_line")) if strip != null and strip.has_method(&"words_line") else NAN
+	var base: float = words_baseline() if is_nan(on) else on - global_position.y
+	draw_string(font, Vector2(line.position.x, base), cut(), HORIZONTAL_ALIGNMENT_LEFT,
 		_words.custom_minimum_size.x, tall, get_theme_color(&"font_hover_color" if _hovered else &"font_color",
 		&"DocTab"))
 

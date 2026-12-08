@@ -273,6 +273,8 @@ func _lay() -> void:
 		high = maxf(high, tab.get_combined_minimum_size().y)
 	if not is_equal_approx(_box.custom_minimum_size.y, high):
 		_box.custom_minimum_size.y = high
+	# Laid again, each on the name's line where it stands now.
+	_redraw_tabs()
 
 
 ## The fewest units another tab's words are squeezed to (about five letters
@@ -431,6 +433,8 @@ func hold_name(field: LineEdit) -> void:
 	field.custom_minimum_size = Vector2(NAME_LEAST, 0)
 	# A drag begun on the name moves the tab; a click that does not, names it.
 	field.gui_input.connect(_name_input)
+	# Its line is every tab's (words_line): moved, they are drawn on it again.
+	field.item_rect_changed.connect(_redraw_tabs)
 	field.focus_entered.connect(func() -> void: _keys_on = Engine.get_process_frames())
 	field.set_drag_forwarding(Callable(), _can_drop_on_name, _drop_on_name)
 	_park_name()
@@ -563,6 +567,33 @@ func dress_name() -> void:
 	shown.offset_left = face.get_margin(SIDE_LEFT)
 	shown.offset_right = 0.0
 	show_name()
+
+
+## The strip's one line for its words, in the window's units (a y): where the
+## shown tab's name stands, as its Label lays its one line (its margins, the
+## half of what is left over taken down to a whole unit, then the font's
+## ascent). Every other tab draws its words on it (DocTab._draw_words), so the
+## tab that has just given the name up stands on the name's line in the same
+## frame: laid on their own boxes, they stood 1 to 3 px lower (tabfix, the
+## strip's pixels). NAN while the strip holds no name (a phone's top bar does).
+func words_line() -> float:
+	if _name == null or not _box.is_ancestor_of(_name):
+		return NAN
+	var shown: Label = _name.get_node_or_null(^"shown_name") as Label
+	if shown == null:
+		return NAN
+	var font: Font = shown.get_theme_font("font")
+	var size: int = shown.get_theme_font_size("font_size")
+	var face: StyleBox = shown.get_theme_stylebox("normal")
+	var inner: float = shown.size.y - face.get_margin(SIDE_TOP) - face.get_margin(SIDE_BOTTOM)
+	return shown.global_position.y + face.get_margin(SIDE_TOP) \
+		+ floorf((inner - font.get_height(size)) * 0.5) + font.get_ascent(size)
+
+
+## Every tab drawn again: the name's line moved (words_line).
+func _redraw_tabs() -> void:
+	for tab: Control in _tabs:
+		tab.queue_redraw()
 
 
 ## The name as it is now, cut where it must be: ModelBar calls it as the
