@@ -41,7 +41,7 @@ func setup() -> void:
 	# as a billing arrangement.
 	var title := Label.new()
 	title.text = "Design with Claude"
-	title.add_theme_font_size_override("font_size", 16)
+	title.add_theme_font_size_override("font_size", 15)
 	add_child(title)
 
 	var what := Label.new()

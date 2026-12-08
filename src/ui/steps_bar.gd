@@ -298,6 +298,11 @@ var _parts_folded: bool = false
 var _parts_in_more: Button
 ## A swipe along the bar: where the finger came down, or x < 0.
 var _swipe_from := Vector2(-1, -1)
+## What a press at a point of the window lands on, as the window finds it
+## (Main._front_at): func(at: Vector2) -> Control. The bar hears presses in
+## _input, before the window gives them out, so it asks this whether one is
+## its own (_lands_here). Unset in a check's bare bar: its rectangle alone.
+var front_at: Callable
 ## Points, as Build it's: how far a thumb goes for a swipe, and a picture.
 const SWIPE := 56.0
 const PICTURE := 40.0
@@ -391,6 +396,48 @@ const MOST_OF_WINDOW := 0.55
 var _held: ScrollContainer
 
 
+## The zone folded to a bar of its step (panelfold): the fold's chevron, and
+## the bar a press brings it back by.
+var _fold: Button
+var _folded_bar: Button
+var _folded: bool = false
+## Told as the zone folds or opens, for the menus' tick and the pref (Main).
+signal folded_changed(folded: bool)
+
+
+## The desktop's zone folded to a thin bar, "Step 3 of 12", or open. A
+## phone's bar is its five, and never folds.
+func set_folded(fold: bool) -> void:
+	if _held == null or _folded_bar == null:
+		return
+	_folded = fold
+	_held.visible = not fold
+	_folded_bar.visible = fold
+	# Folded, a thin bar on the status line's look (FrameStatus), its words
+	# the step; open, its zone (FrameTimeline).
+	theme_type_variation = &"FrameStatus" if fold else &"FrameTimeline"
+	_fold.set("picture", &"fold_up" if fold else &"fold_down")
+	_fold.notification(NOTIFICATION_THEME_CHANGED)
+	Keymap.tell(_fold, "Show the timeline ({panel_timeline})" if fold else "Hide the timeline ({panel_timeline})")
+	_say_folded()
+	folded_changed.emit(fold)
+
+
+func is_folded() -> bool:
+	return _folded
+
+
+## The folded bar's words: the step it is on, of how many.
+func _say_folded() -> void:
+	if _folded_bar == null or not _folded:
+		return
+	var at: Instructions.Step = current_step()
+	if at != null and not _steps.is_empty():
+		_folded_bar.text = tr("Step %d of %d") % [at.number, _steps[-1].number]
+	else:
+		_folded_bar.text = tr("%d of %d") % [_shown, _length()]
+
+
 ## The bar as tall as its rows, or MOST_OF_WINDOW of the window where they
 ## are taller.
 func _cap_height() -> void:
@@ -402,15 +449,14 @@ func _cap_height() -> void:
 
 func _build() -> void:
 	_compact = Phone.on() and not Phone.wide()
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.09, 0.10, 0.12, 0.93)
-	backing.border_color = Color(1, 1, 1, 0.12)
-	backing.border_width_top = 1
-	backing.content_margin_left = SIDES
-	backing.content_margin_right = SIDES
-	backing.content_margin_top = 7
-	backing.content_margin_bottom = 7
-	add_theme_stylebox_override("panel", backing)
+	# Its own zone under the model (FrameTimeline; uxaudit C3): the frame's
+	# ground edge to edge, where it was a translucent dark of its own with
+	# the model's foot showing round it.
+	theme_type_variation = &"FrameTimeline"
+	# A phone's bar slims its room as its window asks (_fit_compact): a copy
+	# of the zone's box of its own, so the theme's is never changed.
+	if _compact:
+		add_theme_stylebox_override("panel", get_theme_stylebox(&"panel").duplicate())
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
@@ -424,9 +470,33 @@ func _build() -> void:
 		# foot (wide150b).
 		_held = ScrollContainer.new()
 		_held.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_held.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_held.add_child(column)
-		add_child(_held)
+		# Its fold at the zone's outer corner, a chevron down, as every side
+		# panel's toward its edge (panelfold, FoldRail.fold_button); folded,
+		# the zone is a bar of the step it is on, a press bringing it back.
+		var zone := HBoxContainer.new()
+		zone.name = "Zone"
+		zone.theme_type_variation = &"FrameRow"
+		add_child(zone)
+		zone.add_child(_held)
+		_folded_bar = Button.new()
+		_folded_bar.name = "timeline_unfold"
+		_folded_bar.theme_type_variation = &"ListRow"
+		_folded_bar.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_folded_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_folded_bar.focus_mode = Control.FOCUS_ACCESSIBILITY
+		_folded_bar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		_folded_bar.tooltip_text = "Show the timeline"
+		_folded_bar.visible = false
+		_folded_bar.pressed.connect(set_folded.bind(false))
+		zone.add_child(_folded_bar)
+		var rail: GDScript = load("res://src/ui/studio/fold_rail.gd")
+		_fold = rail.call("fold_button", "down", "Hide the timeline ({panel_timeline})",
+			func() -> void: set_folded(not _folded)) as Button
+		_fold.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		zone.add_child(_fold)
 		column.minimum_size_changed.connect(_cap_height)
 		get_viewport().size_changed.connect(_cap_height)
 
@@ -1600,7 +1670,7 @@ func _input(event: InputEvent) -> void:
 	# and animation program has one. Not in Simple, whose bar is its own.
 	if button != null and button.button_index == MOUSE_BUTTON_RIGHT and not button.pressed \
 			and shell != null and is_visible_in_tree() and not Phone.on() \
-			and get_global_rect().has_point(button.position):
+			and _lands_here(button.position):
 		get_viewport().set_input_as_handled()
 		shell.open_context(button.position, "step")
 		return
@@ -1625,8 +1695,22 @@ func _input(event: InputEvent) -> void:
 			step_back()
 
 
-func _swipes_at(point: Vector2) -> bool:
+## Whether a press at [param point] lands on the bar: in it, with nothing
+## drawn over it there. Over the bar's foot, a phone's page laid out by hand
+## (PageEditor, the whole window) took a drag that ran a little more across
+## than down as the bar's swipe: the timeline stepped and the page never
+## heard the finger lift, so no arrow was drawn (uxaudit J3).
+func _lands_here(point: Vector2) -> bool:
 	if not get_global_rect().has_point(point):
+		return false
+	if not front_at.is_valid():
+		return true
+	var hit: Control = front_at.call(point)
+	return hit != null and (hit == self or is_ancestor_of(hit))
+
+
+func _swipes_at(point: Vector2) -> bool:
+	if not _lands_here(point):
 		return false
 	for away: Control in [_row, _strip_slide]:
 		if away != null and away.is_visible_in_tree() and away.get_global_rect().has_point(point):
@@ -2357,6 +2441,7 @@ func _show(count: int) -> void:
 		return
 	_shown = clampi(count, 0, _order.size())
 	_slider.set_value_no_signal(_shown)
+	_say_folded.call_deferred()
 
 	var of: String = "%d of %d bricks" % [_shown, _order.size()]
 	if _mode == 1 or _step_ends.is_empty():

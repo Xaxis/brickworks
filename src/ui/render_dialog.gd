@@ -132,7 +132,6 @@ var _building_button: Button
 var _cancel_button: Button
 var _finish_button: Button
 var _again_button: Button
-var _close_button: Button
 
 var _background: int = 0
 ## Animation's camera: fitted to what the parts sweep (RenderSettings.on_what_moves).
@@ -167,7 +166,11 @@ func _ready() -> void:
 	visible = false
 	settings.view = "current"
 	_build()
-	_add_scrim.call_deferred()
+	# Hidden however it is hidden (Escape, the dialog's x, close()), it
+	# stops what it drew for (BwPanel holds it: uxaudit).
+	visibility_changed.connect(func() -> void:
+		if not visible:
+			_put_away())
 	get_tree().root.window_input.connect(func(_event: InputEvent) -> void:
 		_touched_ms = Time.get_ticks_msec())
 
@@ -210,27 +213,6 @@ func _warm_when_idle() -> void:
 	renderer.warm_up(func() -> bool: return Time.get_ticks_msec() - _touched_ms >= WARM_IDLE_MS)
 
 
-## A dark veil over the window behind the panel, which stops clicks reaching
-## the model and lets the window stop drawing it (see [method open]).
-var _scrim: ColorRect
-
-
-func _add_scrim() -> void:
-	var parent: Node = get_parent()
-	if parent == null:
-		return
-	_scrim = ColorRect.new()
-	_scrim.color = Color(0.0, 0.0, 0.0, 0.6)
-	_scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_scrim.visible = visible
-	parent.add_child(_scrim)
-	parent.move_child(_scrim, get_index())
-	# Just under the panel wherever it goes: Render brought to the front
-	# brings its veil (HudFront).
-	_scrim.set_meta(HudFront.UNDER, self)
-
-
 ## Whether nobody can see the window, as Main decides it (Main._watch_view):
 ## its 3D drawing is left off when the panel closes then.
 static func _nobody_looking() -> bool:
@@ -256,10 +238,10 @@ func open() -> void:
 	# lights (APP_UX5 #7): the model's lights as it keeps them now.
 	_list_lamps(0)
 	_describe()
+	_lay_out_for_room()
 	HudFront.show_panel(self)
-	if _scrim != null:
-		_scrim.visible = true
-	# The window's own model is behind the veil: not drawing it while the
+	_is_open = true
+	# The window's own model is behind the dialog's dim: not drawing it while the
 	# panel is up gives the render the whole graphics card. In a browser
 	# drawing in software a frame of the window is seconds, and every
 	# picture read back waited for it.
@@ -321,13 +303,21 @@ func last_picture() -> Image:
 
 
 func close() -> void:
-	if not visible:
+	visible = false
+
+
+## Whether it was opened and not yet put away: hidden is put away once.
+var _is_open: bool = false
+
+
+## Put away, by close(), Escape or its dialog's x: a render under way
+## stops and the window draws its model again.
+func _put_away() -> void:
+	if not _is_open:
 		return
+	_is_open = false
 	if renderer != null and renderer.is_busy():
 		renderer.cancel()
-	visible = false
-	if _scrim != null:
-		_scrim.visible = false
 	get_viewport().disable_3d = _nobody_looking()
 	_loop.clear()
 	closed.emit()
@@ -416,42 +406,29 @@ func _process(delta: float) -> void:
 
 
 func _build() -> void:
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.98)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	backing.content_margin_left = 18
-	backing.content_margin_right = 18
-	backing.content_margin_top = 15
-	backing.content_margin_bottom = 15
-	add_theme_stylebox_override("panel", backing)
+	# A dialog's body (BwPanel, Main._make_render): its title, "Render", and
+	# its x are the dialog's, as every panel over the model has them. It drew
+	# a face, a title at 15, a Close and a veil of its own (uxaudit).
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	column.theme_type_variation = &"DialogColumn"
 	add_child(column)
 
-	var header := HBoxContainer.new()
-	column.add_child(header)
-	var title := Label.new()
-	title.text = "Render"
-	title.add_theme_font_size_override("font_size", 15)
-	header.add_child(title)
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(gap)
-	_close_button = _button(header, "Close", close, "Back to the model (Escape)")
-
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 18)
+	# A BoxContainer, not an HBoxContainer: an HBoxContainer's orientation
+	# is fixed, and _lay_out_for_room turns this one upright in a sheet.
+	var body := BoxContainer.new()
+	# Its room the theme's (lookrules): 16 between the picture and the choices,
+	# 8 between rows, the 4-unit grid; each was a number of its own (18, 6).
+	body.theme_type_variation = &"DialogColumn"
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body)
+	_body = body
 
 	# The picture, and what is happening to it.
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.add_theme_constant_override("separation", 8)
+	left.theme_type_variation = &"ButtonStack"
 	body.add_child(left)
 	var frame := PanelContainer.new()
 	var well := StyleBoxFlat.new()
@@ -487,8 +464,10 @@ func _build() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size = Vector2(0, 34)
 	left.add_child(_status)
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 8)
+	# Its acts flow onto a second line where the room is short (ButtonFlow):
+	# four on one row ran off a phone's sheet at both sides (uxaudit).
+	var actions := HFlowContainer.new()
+	actions.theme_type_variation = &"ButtonFlow"
 	left.add_child(actions)
 	_picture_button = _button(actions, "Render picture", func() -> void: _start("picture"),
 		"Draw it at the size and quality chosen, and keep it", true)
@@ -515,7 +494,7 @@ func _build() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
 	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 6)
+	right.theme_type_variation = &"ButtonStack"
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(right)
 
@@ -523,7 +502,7 @@ func _build() -> void:
 	# actions, the list and the name, on any model (RenderSettings.presets).
 	_heading(right, "Preset")
 	var preset_row := HBoxContainer.new()
-	preset_row.add_theme_constant_override("separation", 6)
+	preset_row.theme_type_variation = &"ButtonRow"
 	right.add_child(preset_row)
 	_preset = OptionButton.new()
 	_preset.add_theme_font_size_override("font_size", 12)
@@ -547,12 +526,14 @@ func _build() -> void:
 	_quality_note.custom_minimum_size.y = 30
 
 	_heading(right, "Look")
+	# Two to a line: the looks rendered (As in the window, Product) over the
+	# looks drawn in lines (Line art, Comic; LineArt.drawn_in_lines). Four in
+	# one row did not fit the column in French ("Comme dans la fenêtre").
 	_looks = _segments(right, RenderSettings.LOOKS.values(),
 		RenderSettings.LOOKS.keys().find(settings.look), func(n: int) -> void:
 			settings.look = str(RenderSettings.LOOKS.keys()[n])
 			_describe()
-			_ask_preview())
-	_drawn_looks_below()
+			_ask_preview(), 2)
 	_look_note = _note(right)
 	_look_note.custom_minimum_size.y = 30
 
@@ -574,7 +555,7 @@ func _build() -> void:
 		size_names.append(choice[0])
 	_sizes = _segments(right, size_names, 1, _pick_size)
 	_custom = HBoxContainer.new()
-	_custom.add_theme_constant_override("separation", 6)
+	_custom.theme_type_variation = &"ButtonRow"
 	right.add_child(_custom)
 	_width = _spin(_custom, 1920)
 	var by := Label.new()
@@ -592,7 +573,7 @@ func _build() -> void:
 	_picker = ColorPickerButton.new()
 	_picker.color = COLOUR
 	_picker.edit_alpha = false
-	_picker.custom_minimum_size = Vector2(0, 26)
+	_picker.custom_minimum_size = Vector2(0, BwTokens.CONTROL_SMALL)
 	_picker.tooltip_text = "The backdrop's colour"
 	_picker.visible = false
 	_picker.color_changed.connect(func(colour: Color) -> void:
@@ -668,7 +649,7 @@ func _build() -> void:
 
 	_heading(right, "Depth of field")
 	var lens_row := HBoxContainer.new()
-	lens_row.add_theme_constant_override("separation", 8)
+	lens_row.theme_type_variation = &"ButtonRow"
 	right.add_child(lens_row)
 	_stop = OptionButton.new()
 	_stop.add_theme_font_size_override("font_size", 12)
@@ -761,7 +742,32 @@ func _note(into: Control) -> Label:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size = Vector2(330, 0)
 	into.add_child(label)
+	_notes.append(label)
 	return label
+
+
+## The picture beside the choices, or over them.
+var _body: BoxContainer
+## The choices' notes, 330 wide beside the picture.
+var _notes: Array[Label] = []
+
+
+## Laid out for the room it opens in, by the test its BwPanel makes a dialog
+## or a sheet by (in points): at a desk the picture beside the choices; in
+## a phone's sheet the picture over them and the choices as wide as the
+## sheet. Side by side in a sheet, the choices' 360 ran off a 390-point
+## phone (uxaudit).
+func _lay_out_for_room() -> void:
+	var narrow: bool = BwTheme.narrow(get_viewport().get_visible_rect().size.x
+		/ BwTheme.surface_scale_now())
+	_body.vertical = narrow
+	# The picture as wide as the sheet, a third of it tall: its 600 x 400
+	# held the sheet 600 wide.
+	_preview.custom_minimum_size = Vector2(0, 200) if narrow else Vector2(PREVIEW)
+	_choices.custom_minimum_size.x = 0.0 if narrow else 360.0
+	_choices.size_flags_vertical = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_FILL
+	for label: Label in _notes:
+		label.custom_minimum_size.x = 0.0 if narrow else 330.0
 
 
 func _button(into: Control, words: String, action: Callable, tip: String,
@@ -777,28 +783,10 @@ func _button(into: Control, words: String, action: Callable, tip: String,
 	return button
 
 
-## [param button] drawn as the one Return presses, or as the others.
+## [param button] drawn as the one Return presses (the system's primary,
+## the one yellow of a dialog), or as the others. It was a blue drawn here.
 static func _strong(button: Button, strong: bool) -> void:
-	button.add_theme_font_size_override("font_size", 13 if strong else 12)
-	if not strong:
-		for item: String in ["normal", "hover"]:
-			button.remove_theme_stylebox_override(item)
-		for item: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-			button.remove_theme_color_override(item)
-		return
-	var face := StyleBoxFlat.new()
-	face.bg_color = Look.STRONG
-	face.set_corner_radius_all(4)
-	face.content_margin_left = 12
-	face.content_margin_right = 12
-	face.content_margin_top = 5
-	face.content_margin_bottom = 5
-	button.add_theme_stylebox_override("normal", face)
-	var hover: StyleBoxFlat = face.duplicate()
-	hover.bg_color = Look.STRONG_HOVER
-	button.add_theme_stylebox_override("hover", hover)
-	for item: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-		button.add_theme_color_override(item, Color(1, 1, 1))
+	button.theme_type_variation = &"PrimaryButton" if strong else &""
 
 
 ## Return renders [param kind] from now on, its button drawn strong.
@@ -839,39 +827,20 @@ func _notification(what: int) -> void:
 		_list_lamps(_lamp.selected)
 
 
-## A row of buttons of which one is down.
-func _segments(into: Control, names: Array, chosen: int, picked: Callable) -> Array[Button]:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 2)
-	into.add_child(row)
-	var group := ButtonGroup.new()
-	var out: Array[Button] = []
-	for n: int in names.size():
-		var button := Button.new()
-		button.text = str(names[n])
-		button.toggle_mode = true
-		button.button_group = group
-		button.button_pressed = n == chosen
-		button.focus_mode = Control.FOCUS_NONE
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.add_theme_font_size_override("font_size", 12)
-		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var down := StyleBoxFlat.new()
-		down.bg_color = Look.CHOSEN
-		down.set_corner_radius_all(3)
-		down.content_margin_top = 3
-		down.content_margin_bottom = 3
-		button.add_theme_stylebox_override("pressed", down)
-		button.pressed.connect(func() -> void: picked.call(n))
-		row.add_child(button)
-		out.append(button)
+## One of [param names], the system's segmented choice (BwSegmented.row_of),
+## at most [param most] to a line where it is more than 0.
+func _segments(into: Control, names: Array, chosen: int, picked: Callable,
+		most: int = 0) -> Array[Button]:
+	var out: Array[Button] = BwSegmented.row_of(into, names, chosen, most)
+	for n: int in out.size():
+		out[n].pressed.connect(func() -> void: picked.call(n))
 	return out
 
 
 func _slider(into: Control, words: String, low: float, high: float, value: float,
 		step: float, moved: Callable) -> HSlider:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.theme_type_variation = &"ButtonRow"
 	into.add_child(row)
 	var label := Label.new()
 	label.text = words
@@ -1074,21 +1043,6 @@ func _describe() -> void:
 
 
 # -- lineart (APP_UX7 #22): the Line art and Comic looks' words --------------
-
-
-## The looks drawn in ink (LineArt) on a row of their own under the
-## photographed ones, one choice across the two: four in one row did not fit
-## the column in French ("Comme dans la fenêtre", "Photo produit", "Dessin au
-## trait", "BD").
-func _drawn_looks_below() -> void:
-	var first: Control = _looks[0].get_parent()
-	var second := HBoxContainer.new()
-	second.add_theme_constant_override("separation", 2)
-	first.add_sibling(second)
-	var keys: Array = RenderSettings.LOOKS.keys()
-	for n: int in _looks.size():
-		if LineArt.drawn_in_lines(str(keys[n])):
-			_looks[n].reparent(second, false)
 
 
 ## What a line look (LineArt) is, in the Look row's note; and, since the
@@ -1775,7 +1729,10 @@ func controls_by_name() -> Dictionary:
 	named_controls["render_cancel"] = _cancel_button
 	named_controls["render_finish"] = _finish_button
 	named_controls["render_again"] = _again_button
-	named_controls["render_close"] = _close_button
+	# Its close is its dialog's x (BwPanel), by the name a check pressed it by.
+	var held: BwPanel = BwPanel.of(self)
+	if held != null:
+		named_controls["render_close"] = held.dialog.close_button()
 	named_controls["render_light"] = _light
 	named_controls["render_stage"] = _stage
 	named_controls["render_view"] = _view
@@ -1865,7 +1822,7 @@ var _lamp_tips: PackedStringArray = []
 func _build_lamps(into: Control) -> void:
 	_heading(into, "Lights in the model")
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	row.theme_type_variation = &"ButtonRow"
 	into.add_child(row)
 	_lamp = OptionButton.new()
 	_lamp.add_theme_font_size_override("font_size", 12)
@@ -1877,14 +1834,14 @@ func _build_lamps(into: Control) -> void:
 	row.add_child(_lamp)
 	_lamp_colour = ColorPickerButton.new()
 	_lamp_colour.edit_alpha = false
-	_lamp_colour.custom_minimum_size = Vector2(36, 26)
+	_lamp_colour.custom_minimum_size = Vector2(36, BwTokens.CONTROL_SMALL)
 	_lamp_colour.tooltip_text = "The light's colour"
 	_lamp_colour.color_changed.connect(func(colour: Color) -> void:
 		_change_lamp({"colour": "#" + colour.to_html(false)}))
 	row.add_child(_lamp_colour)
 	_lamp_remove = _button(row, "Remove", _remove_lamp, "Take this light out of the model")
 	_lamp_rows = VBoxContainer.new()
-	_lamp_rows.add_theme_constant_override("separation", 6)
+	_lamp_rows.theme_type_variation = &"ButtonStack"
 	into.add_child(_lamp_rows)
 	_lamp_strength = _slider(_lamp_rows, "Strength", 0.05, SceneLights.STRONGEST, 1.0, 0.01,
 		func(value: float) -> void: _change_lamp({"strength": snappedf(value, 0.01)}))
@@ -1897,7 +1854,7 @@ func _build_lamps(into: Control) -> void:
 		func(value: float) -> void: _change_lamp({"size": value}))
 	_lamp_size.exp_edit = true
 	var placing := HBoxContainer.new()
-	placing.add_theme_constant_override("separation", 6)
+	placing.theme_type_variation = &"ButtonRow"
 	_lamp_rows.add_child(placing)
 	_lamp_shadows = CheckBox.new()
 	_lamp_shadows.text = "Shadows"
@@ -1910,7 +1867,7 @@ func _build_lamps(into: Control) -> void:
 	_lamp_over = _button(placing, "Over the selection", _lamp_to_selection,
 		"Hang the light over the selected parts, or over the model, shining down on them")
 	var adding := HBoxContainer.new()
-	adding.add_theme_constant_override("separation", 4)
+	adding.theme_type_variation = &"FieldColumn"
 	into.add_child(adding)
 	var add_words := Label.new()
 	add_words.text = "Add"

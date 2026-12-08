@@ -33,6 +33,12 @@ var _rule: HSeparator
 var _picked: GridContainer
 var _picked_size: Label
 var _hears_size: bool = false
+## The head's fold (FoldRail.fold_button) and what it does: the frame folds
+## the right column to its rail (Main.fold_side).
+var fold: Callable
+var _fold: Button
+
+const FoldRailScript := preload("res://src/ui/studio/fold_rail.gd")
 
 
 func _init() -> void:
@@ -65,6 +71,11 @@ func _ready() -> void:
 	_count.theme_type_variation = &"PanelNote"
 	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head_row.add_child(_count)
+	# Its fold at the head's outer corner, as every side panel's (panelfold).
+	_fold = FoldRailScript.fold_button("right", "Hide the inspector ({panel_right})", func() -> void:
+		if fold.is_valid():
+			fold.call())
+	head_row.add_child(_fold)
 	var line := HSeparator.new()
 	line.theme_type_variation = &"FrameLine"
 	column.add_child(line)
@@ -222,4 +233,5 @@ func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
 	for command: String in _buttons:
 		out["inspect_" + command] = _buttons[command]
+	out["fold_right"] = _fold
 	return out

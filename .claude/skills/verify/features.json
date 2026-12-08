@@ -1522,6 +1522,14 @@
       "tests": []
     },
     {
+      "id": "cli:corners probe",
+      "kind": "cli",
+      "entry": "src/dev/corners_probe.gd",
+      "reach": "PROBE_COMPAT=1 PROBE_SIZE=1200x720 tools/probe.sh corners_probe -- --pictures=DIR (rounded corners magnified at 1x, 2x, 3x, dark and light; pictures only)",
+      "area": "design-system",
+      "tests": []
+    },
+    {
       "id": "cli:decorated parts in a browser",
       "kind": "cli",
       "entry": "tools/web/decor_flow.mjs",
@@ -2422,6 +2430,14 @@
       "entry": "src/dev/localbricks_probe.gd",
       "reach": "tools/relay_probe.sh localbricks   (a window, 1280x720; PROBE_SIZE=1400x900; -- --shots=DIR: through the sign-in screen with a password, 7140-1's lots marked by edit_collection missing= (each said was N, now M; none=true refused while marked) and refused past its inventory, Build from it 282 of 285, a restart and another device, two tabs at once one refused, a tab a newer build followed leaving the copy on this device, two copies 566 of 570 and one of them 284 of 285, signed out nothing held, the words in de/fr/es)",
       "area": "collection",
+      "tests": []
+    },
+    {
+      "id": "cli:lookrules probe",
+      "kind": "cli",
+      "entry": "src/dev/lookrules_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh lookrules_probe -- --pictures=DIR; PROBE_SIZE=390x844 ... --phone (every surface uxaudit walks: edges, heights, words centred, rooms, rounded corners; 0 faults is the bar)",
+      "area": "design-system",
       "tests": []
     },
     {
@@ -9407,6 +9423,14 @@
       "tests": []
     },
     {
+      "id": "ui:side panels fold to their edge",
+      "kind": "ui",
+      "entry": "src/ui/studio/fold_rail.gd",
+      "reach": "godot --path .  (the chevron at each side panel's head folds it to a 40-wide rail at its edge: the left panel, the inspector and the assistant, a tool's panel to the left rail, the timeline to a bar of its step; the rail's pictures and foot bring it back; Ctrl+[, Ctrl+], View \u203a Panels, Focus the model Ctrl+\\ and Tab; kept in ShellPrefs; ?panels=folded / --panels=folded opens folded) and tools/probe.sh sidefold_probe",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "ui:sign in with github",
       "kind": "ui",
       "entry": "api/_ways.js",
@@ -10184,7 +10208,7 @@
       "id": "ui:the panel asked for last in front",
       "kind": "ui",
       "entry": "src/ui/hud_front.gd",
-      "reach": "tools/probe.sh hudfront_probe   (Find with \"87087\", then F1 or F9: the keys sheet or Render opens over Find's list; any HUD panel shown by a key, a menu, a button or MCP, clicked, or given the keys comes to the front, under the sign-in screen; Render's veil comes with Render)",
+      "reach": "tools/probe.sh hudfront_probe   (Find with \"87087\", then F1 or F9: the keys sheet or Render opens over Find's list; any HUD panel shown by a key, a menu, a button or MCP, clicked, or given the keys comes to the front, under the sign-in screen. Since 12-07 (uxaudit) the keys sheet, Render, the minifigure builder, Mosaic, Make a part, Share, Account, My collection and the Library are dialogs (BwPanel), each over the HUD and holding the window until closed, so their pairs fail here on pre261 as on later trees: the probe's pairs are the HUD's own panels' alone)",
       "area": "view",
       "tests": []
     },

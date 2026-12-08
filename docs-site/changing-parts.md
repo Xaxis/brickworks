@@ -15,7 +15,7 @@ Everything here works on the selection: click a part, or see [Selecting and edit
 
 ## Copy, paste and duplicate {#copy}
 
-Select, then [[Ctrl+C]] and [[Ctrl+V]]; [[Ctrl+X]] cuts. The pasted copy is in hand: a click puts it down, [[R]] turns it and [[Esc]] puts it away. [[Ctrl+D]] (**Edit › Duplicate**) puts the copy down at once beside the original, seated on what it stood on and selected, so a drag takes it where it goes; [[Ctrl+D]] again puts another beside that, and one [[Ctrl+Z]] takes a copy back. With the **Clone** tool a click holds a copy, and another stays in hand for the next, so five window bays are five clicks. [[Ctrl]]-drag on a part copies it straight off.
+Select, then [[Ctrl+C]] and [[Ctrl+V]]; [[Ctrl+X]] cuts. The pasted copy is in hand: a click puts it down, [[R]] turns it and [[Esc]] puts it away. [[Ctrl+D]] (**Edit › Clone**, or **Clone** in the inspector) puts the copy down at once beside the original, seated on what it stood on and selected, so a drag takes it where it goes; [[Ctrl+D]] again puts another beside that, and one [[Ctrl+Z]] takes a copy back. With the **Clone** tool a click holds a copy, and another stays in hand for the next, so five window bays are five clicks. [[Ctrl]]-drag on a part copies it straight off.
 
 <!-- covers
 ui:copy paste and duplicate

@@ -14,7 +14,7 @@
    "width": 1000,
    "settle": 60,
    "alt": "The minifigure builder: the figure's slots down the left, the heads that fit the chosen slot in the middle with colours under them, and the figure turning on the right with Keep and Place in model.",
-   "caption": "Make › Minifigure builder… (M): a figure from real parts, slot by slot.",
+   "caption": "Make › Minifigure builder (M): a figure from real parts, slot by slot.",
    "features": [
     "ui:minifig builder"
    ]

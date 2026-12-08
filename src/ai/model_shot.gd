@@ -749,7 +749,8 @@ func board(pictures: Array[Image], labels: PackedStringArray, cell: int, columns
 		label.text = labels[index] if index < labels.size() else ""
 		label.position = Vector2(at.x + 10, at.y + 3)
 		label.size = Vector2(cell - 20, LABEL_HIGH - 6)
-		label.add_theme_font_size_override("font_size", 22)
+		# 20, the type scale's step (uxaudit E1): it was 22, off the scale.
+		label.add_theme_font_size_override("font_size", 20)
 		label.add_theme_color_override("font_color", LABEL_INK)
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		room.add_child(label)

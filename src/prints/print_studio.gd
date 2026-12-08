@@ -44,17 +44,21 @@ var last_placed: int = 0
 
 func setup(on: Node) -> void:
 	overlay = on
+	# Each a panel over the model as every other is (BwPanel): the dialog's
+	# face, title, x, dim and Escape, a sheet on a phone. Each drew its own
+	# and covered the window to 24, 120 and 80 units of its edges, the editor
+	# over the app bar (uxaudit F3).
 	editor = PrintEditor.new()
 	editor.library = library
-	_cover(editor)
+	BwPanel.hold(overlay, "Draw a print", editor, 1320.0, 860.0)
 	editor.made.connect(_on_made)
 	sheet = StickerSheetDialog.new()
 	sheet.studio = self
-	_cover(sheet, 120)
+	BwPanel.hold(overlay, "Sticker sheet", sheet, 760.0, 640.0)
 	versions = PrintedVersions.new()
 	versions.studio = self
 	versions.thumbnails = thumbnails
-	_cover(versions, 80)
+	BwPanel.hold(overlay, "Printed versions", versions, 1000.0, 720.0)
 	_picking = Control.new()
 	_picking.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_picking.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -62,15 +66,6 @@ func setup(on: Node) -> void:
 	_picking.mouse_default_cursor_shape = Control.CURSOR_CROSS
 	_picking.gui_input.connect(_on_pick_input)
 	overlay.add_child(_picking)
-
-
-func _cover(panel: Control, inset: int = 24) -> void:
-	overlay.add_child(panel)
-	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side: Side in [SIDE_LEFT, SIDE_TOP]:
-		panel.set_offset(side, inset)
-	for side: Side in [SIDE_RIGHT, SIDE_BOTTOM]:
-		panel.set_offset(side, -inset)
 
 
 ## Print on a part: the one in hand, or a 2 x 2 tile.

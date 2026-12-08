@@ -584,8 +584,8 @@ msgid "Exploded view"
 msgstr "Vista explosionada"
 
 # Make
-msgid "Minifigure builder…"
-msgstr "Creador de minifiguras…"
+msgid "Minifigure builder"
+msgstr "Creador de minifiguras"
 
 msgid "Mosaic from a picture…"
 msgstr "Mosaico a partir de una imagen…"
@@ -3665,11 +3665,17 @@ msgid "%s° between the %s and the %s"
 msgstr "%s° entre %s y %s"
 
 # Opening and saving: File, Open's list, Godot's file dialog, the Library, Save as, Versions, Saved models, the confirmations, Export a 3D model
-msgid "From a file (LDraw, Studio .io, LDD .lxf)…"
-msgstr "Desde un archivo (LDraw, Studio .io, LDD .lxf)…"
+msgid "From a file…"
+msgstr "Desde un archivo…"
 
-msgid "From the library: real sets and the gallery's models…"
-msgstr "De la biblioteca: sets reales y modelos de la galería…"
+msgid "LDraw, Studio .io or LDD .lxf"
+msgstr "LDraw, Studio .io o LDD .lxf"
+
+msgid "From the library…"
+msgstr "De la biblioteca…"
+
+msgid "Real sets and the gallery's models"
+msgstr "Sets reales y modelos de la galería"
 
 msgid "Rename or delete saved models…"
 msgstr "Cambiar el nombre o eliminar modelos guardados…"
@@ -21354,3 +21360,35 @@ msgid "showing “%s” once this model is open"
 msgstr "se mostrará «%s» en cuanto este modelo esté abierto"
 msgid "This model's steps are the timeline's to work out: Build, Timeline."
 msgstr "Los pasos de este modelo los calcula la línea de tiempo: Construir, Línea de tiempo."
+msgid "Left panel"
+msgstr "Panel izquierdo"
+
+msgid "Right panel"
+msgstr "Panel derecho"
+
+msgid "Timeline panel"
+msgstr "Panel de la línea de tiempo"
+
+msgid "Focus the model"
+msgstr "Centrarse en el modelo"
+
+msgid "The parts, the model tree and the steps beside the model, or folded to a rail at the window's edge"
+msgstr "Las piezas, el árbol del modelo y los pasos junto al modelo, o plegados en una barra en el borde de la ventana"
+
+msgid "The inspector or the assistant beside the model, or folded to a rail at the window's edge"
+msgstr "El inspector o el asistente junto al modelo, o plegado en una barra en el borde de la ventana"
+
+msgid "The timeline under the model, or folded to a bar of the step it is on"
+msgstr "La línea de tiempo bajo el modelo, o plegada en una barra del paso en que está"
+
+msgid "Every panel folded to its rail, the model in the whole window; again to bring them back"
+msgstr "Cada panel plegado en su barra, el modelo en toda la ventana; otra vez para traerlos de vuelta"
+
+msgid "Show the timeline"
+msgstr "Mostrar la línea de tiempo"
+
+msgid "Hose, cable or chain"
+msgstr "Manguera, cable o cadena"
+
+msgid "Finish surfaces"
+msgstr "Acabado de superficies"

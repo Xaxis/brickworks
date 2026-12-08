@@ -1127,7 +1127,9 @@ func _define() -> void:
 		"Copy the selection")
 	_add("paste", "Paste", CTRL | KEY_V, func() -> void: verbs.paste(), Callable(),
 		"Hold a copy of what was copied: click to put it down, {rotate_held|turns it}")
-	_add("duplicate", "Duplicate", CTRL | KEY_D, func() -> void: verbs.duplicate_beside(),
+	# Clone, as the tool bar's tool and the drawn inspector (desk.png) say:
+	# the act on the selection, as Hide is beside the Hide tool (uxaudit2 D3).
+	_add("duplicate", "Clone", CTRL | KEY_D, func() -> void: verbs.duplicate_beside(),
 		selected, "Put a copy of the selection down beside it, selected to move on")
 	# src/assembly/pattern.gd, src/ui/pattern_dialog.gd.
 	_add("pattern", "Pattern…", CTRL | SHIFT | KEY_D, func() -> void:
@@ -1445,6 +1447,23 @@ func _define() -> void:
 	_add("render_views", "Render each saved view", 0, render_saved_views,
 		func() -> bool: return not world.saved_views.is_empty() and bool(something.call()),
 		"Queue a picture from each view saved with the model, with Render's settings")
+	# panelfold (12-07): every side panel folds to a rail at its edge and back,
+	# one pattern (Main.fold_side); Focus the model folds them all, as Figma's
+	# Ctrl+\ shows and hides its panels. Under the studio's frame.
+	var folds: Callable = func() -> bool: return app.get("_left_rail") != null
+	_add("panel_left", "Left panel", CTRL | KEY_BRACKETLEFT, func() -> void: app.call("toggle_side", "left"),
+		folds, "The parts, the model tree and the steps beside the model, or folded to a rail at the window's edge")
+	_ticked("panel_left", func() -> bool: return bool(app.call("side_open", "left")))
+	_add("panel_right", "Right panel", CTRL | KEY_BRACKETRIGHT, func() -> void: app.call("toggle_side", "right"),
+		folds, "The inspector or the assistant beside the model, or folded to a rail at the window's edge")
+	_ticked("panel_right", func() -> bool: return bool(app.call("side_open", "right")))
+	_add("panel_timeline", "Timeline panel", 0, func() -> void: app.call("toggle_side", "timeline"),
+		func() -> bool: return bool(folds.call()) and (app.get("_steps") as StepsBar).is_playing_back(),
+		"The timeline under the model, or folded to a bar of the step it is on")
+	_ticked("panel_timeline", func() -> bool: return bool(app.call("side_open", "timeline")))
+	_add("focus_model", "Focus the model", CTRL | KEY_BACKSLASH, func() -> void: app.call("focus_model"),
+		folds, "Every panel folded to its rail, the model in the whole window; again to bring them back")
+	_ticked("focus_model", func() -> bool: return bool(folds.call()) and bool(app.call("focused")))
 	_add("panel_parts", "Parts bin", 0, func() -> void:
 		(app.get("_bin_dock") as SideDock).toggle())
 	_ticked("panel_parts", func() -> bool: return (app.get("_bin_dock") as SideDock).is_open())
@@ -1567,7 +1586,9 @@ func _define() -> void:
 	_ticked("panel_colour", func() -> bool: return _section_shown(_colours()))
 	_add("reset_panels", "Reset panel layout", 0, reset_panels, Callable(),
 		"Every panel open again and as tall as at first: the parts bin, Colour, the model tree and the properties")
-	_add("minifig", "Minifigure builder…", KEY_M, func() -> void: bar.minifig_wanted.emit(),
+	# No "…": it opens its panel and asks nothing first (the "…" rule,
+	# docs/STUDIO_LAYOUT.md; uxaudit2 D4). Mosaic's asks for a picture.
+	_add("minifig", "Minifigure builder", KEY_M, func() -> void: bar.minifig_wanted.emit(),
 		Callable(), "Make a minifigure from real parts and stand it in the model")
 	_add("mosaic", "Mosaic from a picture…", 0,
 		func() -> void: bar.mosaic_wanted.emit(), Callable(),
@@ -3213,6 +3234,14 @@ func handle_key(key: InputEventKey) -> bool:
 	if held and key.shift_pressed and key.keycode == KEY_N and not OS.has_feature("web"):
 		run("new_window")
 		return true
+	# The side panels to their rails and back, and all at once (panelfold):
+	# Ctrl+[ and Ctrl+], Ctrl+\. Where there is no frame to fold, [ and ]
+	# are the colour keys still.
+	if held and not key.shift_pressed and not key.alt_pressed:
+		var side: String = {KEY_BRACKETLEFT: "panel_left", KEY_BRACKETRIGHT: "panel_right",
+			KEY_BACKSLASH: "focus_model"}.get(key.keycode, "")
+		if not side.is_empty() and run(side):
+			return true
 	match key.keycode:
 		KEY_F11:
 			run("full_screen")

@@ -31,6 +31,13 @@ var _steps_for: int = -1
 var _simple: bool = false
 var _head: Control
 var _head_line: Control
+## The head's fold (FoldRail.fold_button) and what it does: the frame folds
+## the panel to its rail (Main.fold_side).
+var fold: Callable
+var _fold: Button
+var _simple_title: Label
+
+const FoldRailScript := preload("res://src/ui/studio/fold_rail.gd")
 
 
 func _init() -> void:
@@ -52,6 +59,21 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.theme_type_variation = &"PanelTabRow"
 	head.add_child(row)
+	# Its fold at the head's outer corner (panelfold, FoldRail): every side
+	# panel's, the same control in the same place, toward the edge it folds to.
+	_fold = FoldRailScript.fold_button("left", "Hide the left panel ({panel_left})", func() -> void:
+		if fold.is_valid():
+			fold.call())
+	row.add_child(_fold)
+	# Simple's panel has no tabs: its name, beside the same fold.
+	_simple_title = Label.new()
+	_simple_title.name = "SimpleTitle"
+	_simple_title.theme_type_variation = &"PanelTitle"
+	_simple_title.text = tr("Parts")
+	_simple_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_simple_title.size_flags_vertical = Control.SIZE_FILL
+	_simple_title.visible = false
+	row.add_child(_simple_title)
 	for page: String in PAGES:
 		var tab := Button.new()
 		tab.name = "panel_tab_" + page.to_lower()
@@ -119,8 +141,10 @@ func chosen() -> String:
 ## as the page "Simple"), no tabs to the tree or the steps.
 func set_simple(yes: bool) -> void:
 	_simple = yes
-	_head.visible = not yes
-	_head_line.visible = not yes
+	# The head stays for its fold (panelfold): Simple's panel folds as Full's.
+	for tab: Button in tabs.values():
+		tab.visible = not yes
+	_simple_title.visible = yes
 	choose("Simple" if yes else "Parts")
 
 
@@ -188,6 +212,7 @@ func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
 	for page: String in tabs:
 		out["panel_tab_" + page.to_lower()] = tabs[page]
+	out["fold_left"] = _fold
 	if _chosen == "Steps":
 		for row: Node in _steps_list.get_children():
 			out[str(row.name)] = row

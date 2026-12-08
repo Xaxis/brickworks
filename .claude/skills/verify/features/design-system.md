@@ -8,7 +8,7 @@ migration steps 2 and 6): no AcceptDialog or ConfirmationDialog is made in
 src/, every name is asked by NameQuestion, and what just happened is a
 BwToast.
 
-<!-- covers: lib:the app's themes and tokens, scene:src/dev/ui_gallery, scene:ui/components/bw_dialog, scene:ui/components/bw_sheet, scene:ui/components/bw_popover, scene:ui/components/bw_toast, scene:ui/components/bw_dock, scene:ui/components/bw_toolbar, scene:ui/components/bw_tool_group, scene:ui/components/bw_field, scene:ui/components/bw_segmented, lib:the one name question, lib:a panel asked in a dialog, cli:questions probe, cli:questions look probe -->
+<!-- covers: lib:the app's themes and tokens, cli:lookrules probe, cli:corners probe, scene:src/dev/ui_gallery, scene:ui/components/bw_dialog, scene:ui/components/bw_sheet, scene:ui/components/bw_popover, scene:ui/components/bw_toast, scene:ui/components/bw_dock, scene:ui/components/bw_toolbar, scene:ui/components/bw_tool_group, scene:ui/components/bw_field, scene:ui/components/bw_segmented, lib:the one name question, lib:a panel asked in a dialog, cli:questions probe, cli:questions look probe -->
 
 ## Sub-features
 
@@ -16,7 +16,10 @@ BwToast.
   type, space, corners, elevation, motion), BwThemeBuilder (every role a type
   variation in every state), `make_themes.gd` writing brickworks_light.tres and
   brickworks_dark.tres, Inter in three MSDF faces. Change a token, run
-  `make_themes.gd`, commit the three files together.
+  `make_themes.gd`, commit the three files together. The one line role,
+  the size scale (`HEIGHTS`) and every rounded box drawn smooth at the
+  window's density (`BwTheme.follow`, `smooth`, `lined`) since lookrules
+  (12-07).
 - `ui_gallery` (src/dev/ui_gallery.tscn): every role in every state, the live
   components, and a studio's frame with a dialog, popover and toast over it,
   Light | Dark at its top.
@@ -50,13 +53,15 @@ BwToast.
 | What | Command | Proves |
 |---|---|---|
 | the themes are the tokens' | `godot --headless --path . --script res://ui/theme/make_themes.gd -- --check` | exit 0: both .tres are what the tokens make now; a theme edited by hand or a token changed without a run says what differs |
-| roles, contrast, components | `tools/probe.sh app_theme_probe` | every role in both themes with every state and a focus ring; every words colour 4.5:1 and every edge 3:1 measured off the themes; the type MSDF in three weights; each component driven (answers, Escape, a click beside, focus in and back, a sheet on a phone, a toast's act, a dock's fold and width kept, a toolbar's More, a field's error, a segmented choice by the arrows) |
+| roles, contrast, components | `tools/probe.sh app_theme_probe` | every role in both themes with every state and a focus ring; every words colour 4.5:1, every control's edge the line role and the focus ring 3:1, measured off the themes; the type MSDF in three weights; each component driven (answers, Escape, a click beside, focus in and back, a sheet on a phone, a toast's act, a dock's fold and width kept, a toolbar's More, a field's error, a segmented choice by the arrows) |
 | pictures and timing | `tools/probe.sh ui_gallery_probe -- --pictures=DIR` | DIR/sheet.png and index.html: every picture at 1280 x 800, 1920 x 1080 and 390 x 844 in light and dark; a dialog shows in the next frame drawn after `ask()`, settles in its 180 ms and closes in 120 with no frame over 33 ms (after `BwTheme.warm`; `--cold` without) |
 | the Python side | `python3 tools/minitest.py tests/test_app_theme.py tests/test_pck_split.py` | the roles, states and contrast read from the .tres files; ui/ sent with the web's data pack |
 | the panels on BwPanel | `PROBE_SIZE=1280x800 tools/probe.sh panels_probe --pictures=DIR` (and `--light`; `PROBE_SIZE=390x844 ... --phone`) | each panel opened by its command 6 s after the model is up, drawn within 300 ms (Share, Settings), one close control, at most one primary, Escape closes it; DIR has a picture of each (Share's More options too) |
 | no hand-set looks added | `tools/check.sh --lists` | the app's code has no more `add_theme_*_override`, `StyleBoxFlat.new` or stock dialogs than its ceilings (1,512, 156 and 16 after units panels and questions) |
 | every name asked one way | `tools/probe.sh questions_probe -- --case=asks`; `-- --case=bytes --bytes-out=DIR` | the name question at each site (Save, Save as, Rename a saved model, a step, a sub-assembly, a palette, a preset): a taken name, in another letter case too, said under the field before any press, the primary off, Use “… 2” taking the free one, Replace it only over the same file, Esc saving nothing; and 20 saves through the questions whose files' sha256 are the same as ngint's for the same answers (run it in a checkout from before too and compare its manifest) |
 | each question by eye | `tools/probe.sh questions_look_probe -- --pictures=DIR` (and `PROBE_SIZE=390x844`; `--light` for the light theme) | each moved question pictured at 1280 and 390 in both themes, beside the same run in a checkout from before: one ×, the primary right (first on a phone), danger answers red, no grey title bar |
+| lines, heights, rooms, corners | `PROBE_SIZE=1440x900 tools/probe.sh lookrules_probe -- --pictures=DIR` (and `PROBE_SIZE=390x844 ... --phone`) | on every surface uxaudit walks, dark and light: every edge the line role or the accent's (focus, the chosen); every button and field on `BwTokens.HEIGHTS`; a button's words (a capital's ink off the pixels) as far from its top as its foot within a pixel; rooms on the 4-unit grid; every rounded box (theme's or a control's own) anti-aliased over a pixel or more with `BwTheme.corner_sides` for its radius. The last line counts each fault once; DIR/lookrules.json names them |
+| corners close up | `PROBE_COMPAT=1 PROBE_SIZE=1200x720 tools/probe.sh corners_probe -- --pictures=DIR` | a button, a chip, a card, a round button, a colour's circle and a sheet's top corners at 1x, 2x and 3x, dark and light, each corner magnified pixel for pixel: no facets, dots or steps |
 | the name key's table | `python3 tools/minitest.py tests/test_name_canonical.py` | data/name_canonical.txt is Unicode's (tools/name_canonical.py), every code point decomposes as NFD, marks in canonical order, one key for one name in two forms or cases |
 | by eye | `godot --path . src/dev/ui_gallery.tscn` | the page at the window's size; Light | Dark at its top |
 

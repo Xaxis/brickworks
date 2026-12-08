@@ -5279,7 +5279,7 @@
       "kind": "ui",
       "label": "the panel asked for last in front",
       "entry": "src/ui/hud_front.gd",
-      "reach": "tools/probe.sh hudfront_probe   (Find with \"87087\", then F1 or F9: the keys sheet or Render opens over Find's list; any HUD panel shown by a key, a menu, a button or MCP, clicked, or given the keys comes to the front, under the sign-in screen; Render's veil comes with Render)",
+      "reach": "tools/probe.sh hudfront_probe   (Find with \"87087\", then F1 or F9: the keys sheet or Render opens over Find's list; any HUD panel shown by a key, a menu, a button or MCP, clicked, or given the keys comes to the front, under the sign-in screen. Since 12-07 (uxaudit) the keys sheet, Render, the minifigure builder, Mosaic, Make a part, Share, Account, My collection and the Library are dialogs (BwPanel), each over the HUD and holding the window until closed, so their pairs fail here on pre261 as on later trees: the probe's pairs are the HUD's own panels' alone)",
       "area": "view"
     },
     {
@@ -8221,6 +8221,27 @@
       "entry": "src/dev/undotimeline_probe.gd",
       "reach": "tools/probe.sh undotimeline_probe   (30 mixed steps scrubbed to every point equal to Edit, Undo and Redo, the save's SHA-256 the same after; a new change drops the steps ahead; 10297-1 a scrub step under 16 ms and a 100-step jump under 500 ms drawn once; another document in front closes it; in a window Undo held opens it without undoing)  (--pictures=DIR in a window for the popover and, with --phone, the sheet, dark and light)",
       "area": "building"
+    },
+    {
+      "kind": "ui",
+      "label": "side panels fold to their edge",
+      "entry": "src/ui/studio/fold_rail.gd",
+      "reach": "godot --path .  (the chevron at each side panel's head folds it to a 40-wide rail at its edge: the left panel, the inspector and the assistant, a tool's panel to the left rail, the timeline to a bar of its step; the rail's pictures and foot bring it back; Ctrl+[, Ctrl+], View › Panels, Focus the model Ctrl+\\ and Tab; kept in ShellPrefs; ?panels=folded / --panels=folded opens folded) and tools/probe.sh sidefold_probe",
+      "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "lookrules probe",
+      "entry": "src/dev/lookrules_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh lookrules_probe -- --pictures=DIR; PROBE_SIZE=390x844 ... --phone (every surface uxaudit walks: edges, heights, words centred, rooms, rounded corners; 0 faults is the bar)",
+      "area": "design-system"
+    },
+    {
+      "kind": "cli",
+      "label": "corners probe",
+      "entry": "src/dev/corners_probe.gd",
+      "reach": "PROBE_COMPAT=1 PROBE_SIZE=1200x720 tools/probe.sh corners_probe -- --pictures=DIR (rounded corners magnified at 1x, 2x, 3x, dark and light; pictures only)",
+      "area": "design-system"
     }
   ]
 }

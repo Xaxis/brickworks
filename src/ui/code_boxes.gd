@@ -67,7 +67,7 @@ func setup(count: int) -> void:
 	for at: int in count:
 		var box := LineEdit.new()
 		box.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_theme_font_size_override("font_size", 22)
+		box.add_theme_font_size_override("font_size", 20)
 		# As narrow as the row lays it: a LineEdit is four "M"s wide by
 		# itself, 92 px at this size, and eight of them ran off the card.
 		box.add_theme_constant_override("minimum_character_width", 0)

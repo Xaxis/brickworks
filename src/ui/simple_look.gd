@@ -33,7 +33,7 @@
 ## Simple is sized in points (Phone.per_point, the interface's size), so the
 ## Theme is made at the layer's scale: every size, margin and corner times
 ## the points' units ([method theme]), and each round edge drawn smooth at
-## the window's density (SimpleLayer.smooth). Made once per scale and theme.
+## the window's density (BwTheme.smooth). Made once per scale and theme.
 ##
 ## No class_name: preloaded where it is used, so the class list a checkout
 ## was imported with stays its own (as StudioLook, PartsDockLook).
@@ -287,6 +287,9 @@ static func _scaled(source: Theme, k: float, dense: float) -> Theme:
 			if box == null:
 				continue
 			box = box.duplicate()
+			# Sized from the box as made, not as the window's density smoothed it.
+			if box is StyleBoxFlat:
+				BwTheme.plain(box as StyleBoxFlat)
 			for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 				if box.get_content_margin(side) >= 0.0:
 					box.set_content_margin(side, box.get_content_margin(side) * k)
@@ -303,6 +306,6 @@ static func _scaled(source: Theme, k: float, dense: float) -> Theme:
 					flat.set_expand_margin(side, flat.get_expand_margin(side) * k)
 				flat.shadow_size = roundi(flat.shadow_size * k)
 				flat.shadow_offset *= k
-				SimpleLayer.smooth(flat, dense, k)
+				BwTheme.smooth(flat, dense)
 			out.set_stylebox(name, type, box)
 	return out
