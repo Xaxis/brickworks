@@ -152,15 +152,20 @@ for (const spec of SIZES) {
         let foot = -1;
         // Each row's ink in the words' first letters (U and n, 12 px), whose
         // rows two tabs both called Untitled share exactly when on one line.
-        const first = Math.min(x1, x0 + Math.round(12 * scale));
+        // From the word's first ink: the name field's words start further in
+        // than a tab's own.
+        const inked = (x, y) => Math.abs(luma(x, y) - ground) > 60;
+        let start = x0;
+        while (start < x1 && ![...Array(y1 - y0).keys()].some((k) => inked(start, y0 + k))) start += 1;
+        const first = Math.min(x1, start + Math.round(12 * scale));
         const rows = [];
         for (let y = y0; y < y1; y++) {
           let ink = 0;
           let head = 0;
           for (let x = x0; x < x1; x++) {
-            if (Math.abs(luma(x, y) - ground) > 60) {
+            if (inked(x, y)) {
               ink += 1;
-              if (x < first) head += 1;
+              if (x >= start && x < first) head += 1;
             }
           }
           if (ink >= 2) foot = y;
