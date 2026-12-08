@@ -38,11 +38,23 @@ def sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+## Judged well, but its roof's halves stand apart: the physical check failed it.
+LOOKS = "0 FILE looks.ldr\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 3039.dat\n"
+## Judged well and never checked.
+UNCHECKED = "0 FILE unchecked.ldr\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 3040.dat\n"
+TESTED = {"tests": {name: {"ok": True, "why": ""} for name in ("whole", "stands", "parts", "steps")}}
+
+
 @pytest.fixture()
 def gate(tmp_path: Path) -> Path:
     path = tmp_path / "GATE.txt"
     path.write_text(f"# a comment\nPASS {sha(GOOD)} good \"Good\": share 0.6 vs bar 0.4\n"
-                    f"FAIL {sha(BAD)} bad \"Bad\": share 0.0 vs bar 0.4; boxy\n", encoding="utf-8")
+                    f"FAIL {sha(BAD)} bad \"Bad\": share 0.0 vs bar 0.4; boxy\n"
+                    f"PASS {sha(LOOKS)} looks \"Looks\": share 0.6 vs bar 0.4\n"
+                    f"PASS {sha(UNCHECKED)} unchecked \"Unchecked\": share 0.6 vs bar 0.4\n"
+                    f"AUDIT PASS {sha(GOOD)} good: 0 faults, stands\n"
+                    f"AUDIT PASS {sha(LOOKS)} looks: 0 faults, stands\n"
+                    f"AUDIT FAIL {sha(LOOKS)} looks: ridge gap 1\n", encoding="utf-8")
     return path
 
 
@@ -60,11 +72,14 @@ def refusal(text: str, gate: Path) -> str | None:
     return json.loads(done.stdout)
 
 
-def bodies(tmp_path: Path, *models: str) -> Path:
+def bodies(tmp_path: Path, *models: str, tested: dict | None = TESTED) -> Path:
     folder = tmp_path / "bodies"
     folder.mkdir()
     for n, model in enumerate(models, 1):
-        (folder / f"{n}.json").write_text(json.dumps({"name": f"Build {n}", "author": "Tester", "model": model}))
+        body = {"name": f"Build {n}", "author": "Tester", "model": model}
+        if tested is not None:
+            body["tested"] = tested
+        (folder / f"{n}.json").write_text(json.dumps(body))
     return folder
 
 
@@ -85,6 +100,32 @@ def test_no_line_refuses(gate: Path) -> None:
 def test_one_byte_changed_is_another_file(gate: Path) -> None:
     said = refusal(GOOD.replace("3001", "3002"), gate)
     assert said and "no PASS line" in said
+
+
+def test_a_judged_file_the_physical_check_never_saw_is_refused(gate: Path) -> None:
+    said = refusal(UNCHECKED, gate)
+    assert said and "no AUDIT PASS line" in said and sha(UNCHECKED)[:12] in said
+
+
+def test_the_newest_audit_line_counts_so_a_fail_takes_back_a_pass(gate: Path) -> None:
+    said = refusal(LOOKS, gate)
+    assert said and "roof_audit failed it" in said and "ridge gap 1" in said
+
+
+def test_owner_publish_refuses_a_body_whose_tested_did_not_pass_all_four(gate: Path, tmp_path: Path) -> None:
+    failed = {"tests": dict(TESTED["tests"], stands={"ok": False, "why": "a log hangs from a round brick"})}
+    folder = bodies(tmp_path, GOOD, tested=failed)
+    done = subprocess.run(["node", "tools/web/owner_publish.mjs", "--handle=nobody", f"--dir={folder}"], cwd=ROOT,
+                          env=env_without_keys(gate), capture_output=True, text=True, timeout=60)
+    assert done.returncode == 3, done.stdout + done.stderr
+    assert "REFUSED  1.json Build 1: refused: Tested did not pass stands" in done.stdout
+
+
+def test_owner_publish_refuses_a_body_with_no_tested(gate: Path, tmp_path: Path) -> None:
+    folder = bodies(tmp_path, GOOD, tested=None)
+    done = subprocess.run(["node", "tools/web/owner_publish.mjs", "--handle=nobody", f"--dir={folder}"], cwd=ROOT,
+                          env=env_without_keys(gate), capture_output=True, text=True, timeout=60)
+    assert done.returncode == 3 and "carries no Tested finding" in done.stdout, done.stdout + done.stderr
 
 
 def test_owner_publish_refuses_an_ungated_body_before_anything(gate: Path, tmp_path: Path) -> None:
@@ -137,7 +178,11 @@ def test_the_real_gate_file_is_well_formed() -> None:
     text = (ROOT / "docs" / "showcase" / "GATE.txt").read_text(encoding="utf-8")
     lines = [line for line in text.splitlines() if line.strip() and not line.startswith("#")]
     own = [line for line in lines if line.startswith("OWN ")]
-    verdicts = [line for line in lines if not line.startswith("OWN ")]
+    audits = [line for line in lines if line.startswith("AUDIT ")]
+    verdicts = [line for line in lines if not line.startswith(("OWN ", "AUDIT "))]
+    # The physical check's lines (src/dev/roof_audit.gd --gate): a verdict and a file's 64-hex hash.
+    for line in audits:
+        assert re.match(r"^AUDIT (PASS|FAIL) [0-9a-f]{64} \S+: \S", line), line
     assert verdicts
     ids = []
     for line in verdicts:

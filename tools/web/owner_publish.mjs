@@ -14,9 +14,13 @@
 // THE GATE (docs/showcase/BAR.md; owner, 2026-11-30: the builds we share must
 // not suck). A body is published only when docs/showcase/GATE.txt has a PASS
 // line for its model's file (tools/web/showcase_gate.mjs): it passed the blind
-// lineup beside real fan MOCs and official sets, and the lead said go. Every
-// body of DIR is checked before anything is asked of the site, and a run with
-// any body refused publishes none of them.
+// lineup beside real fan MOCs and official sets, and the lead said go; an
+// AUDIT PASS line for the same file (src/dev/roof_audit.gd --gate: every part
+// seated, held and clear, roof halves met or capped and resting, it stands;
+// owner, 12-07: "the roofs don't physically work nor sit flat"); and its
+// Tested passed all four (whole, stands, parts, steps). Every body of DIR is
+// checked before anything is asked of the site, and a run with any body
+// refused publishes none of them.
 //
 // --unlist=ID takes the account's model out of the gallery and nothing else:
 // the Share panel's own update path (publishModel with its link), sent its
@@ -55,7 +59,7 @@
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
-import { gateOf, refusedByGate } from "./showcase_gate.mjs";
+import { gateOf, refusedByGate, refusedByTested } from "./showcase_gate.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
@@ -77,7 +81,7 @@ const bodyNumbers = () => {
 if (args.dir) {
   const refused = bodyNumbers().map((n) => {
     const body = JSON.parse(readFileSync(join(args.dir, `${n}.json`), "utf8"));
-    const why = refusedByGate(String(body.model || ""));
+    const why = refusedByGate(String(body.model || "")) || refusedByTested(body.tested);
     return why ? `  REFUSED  ${n}.json ${body.name}: ${why}` : null;
   }).filter(Boolean);
   if (refused.length) {
@@ -162,6 +166,7 @@ if (args.unlist || args.list) {
       + "&order=at.desc&limit=1"))[0] : null;
     const tested = kept ? { v: 1, app: kept.app, model: kept.file_hash, parts: kept.parts, steps: kept.steps,
       tests: kept.tests } : undefined;
+    if (listed && refusedByTested(tested)) throw new Refusal(refusedByTested(tested), 422);
     const { answer } = await publishModel(claims, { id, name: row.name, ...(row.author ? { author: row.author } : {}),
       model, image, cutout, thumb, listed, tested }, request);
     await Promise.allSettled(after);
