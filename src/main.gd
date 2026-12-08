@@ -601,6 +601,13 @@ var _hidden_colours_made: PanelContainer = null
 var _tool_column: ScrollContainer
 ## Whether it is that sheet, for the phone's hint pill to stand above.
 var _tool_sheet: bool = false
+## How wide the column stood beside the model when it was last there: what
+## it would take there again (_tool_crowds_model). A panel sized for a
+## finger is wider than SIMULATE_WIDTH.
+var _tool_beside_across: float = 0.0
+## The frame the column last moved in: it moves at most once a frame
+## (_place_tool_column).
+var _tool_moved_frame: int = -1
 ## What the column holds, one above the other.
 var _tool_panels: VBoxContainer
 ## Whether opening the column folded the parts column, to put it back.
@@ -16832,6 +16839,20 @@ func _place_tool_column() -> void:
 	if under == _tool_sheet:
 		_size_tool_sheet()
 		return
+	# Moved once this frame already: where that move leaves the model is
+	# seen next frame. Asked again by the room's own resize in the same run
+	# of deferred calls, Colour the hidden parts on a 1024 tablet went under
+	# the model and back beside it for ever, and the frame never ended
+	# (rel-m405's dialogs_1024: the page heard nothing for 300 s after Sign
+	# out, then the wasm trapped).
+	var frame: int = Engine.get_process_frames()
+	if frame == _tool_moved_frame:
+		if not get_tree().process_frame.is_connected(_place_tool_column):
+			get_tree().process_frame.connect(_place_tool_column, CONNECT_ONE_SHOT)
+		return
+	_tool_moved_frame = frame
+	if under and _tool_column.is_visible_in_tree():
+		_tool_beside_across = _tool_column.size.x
 	_tool_sheet = under
 	var middle: Control = _over_model.get_parent() as Control
 	var beside: Control = _bin_dock.get_parent() as Control
@@ -16874,7 +16895,11 @@ func _tool_crowds_model() -> bool:
 		return false
 	var room: float = _model_rect().size.x
 	if _tool_sheet:
-		room -= SIMULATE_WIDTH
+		# As wide as it stood there, not Simulate's width: Colour the hidden
+		# parts sized for a finger took about 680 of a 1024 tablet's points
+		# beside the model, crowded it, went under, and from there was
+		# reckoned 360 wide, so it went back beside it, and so on (rel-m405).
+		room -= maxf(SIMULATE_WIDTH, _tool_beside_across)
 	return room < MODEL_LEAST
 
 

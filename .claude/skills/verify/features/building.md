@@ -893,7 +893,16 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   instead, and beside it again as the screen turns (`Main._place_tool_column`,
   `Main.PHONE_SHEET`): beside it, a panel sized for a finger ran the layout
   past the screen's right edge (Simulate's took the model off a 390-point
-  phone, Colour the hidden parts' its buttons off a 768-point tablet). Its
+  phone, Colour the hidden parts' its buttons off a 768-point tablet). On a
+  tablet on its side it goes under the model while beside it would leave the
+  model under `MODEL_LEAST`, reckoned from under it at the width it stood
+  beside (`_tool_beside_across`, not Simulate's 360), and it moves at most
+  once a frame: rel-m405's dialogs_1024 had Colour the hidden parts, about
+  680 points wide, go under and back beside for ever in one frame after
+  Sign out, and the wasm trapped. Proved in the web build only
+  (`tools/web/dialogs_flow.mjs --sizes=1024x768` on a local export behind
+  `relay_server.mjs --static`, .env sourced): headless, the column never
+  crowds the model. Its
   panels are kept to the screen's width there, and beside the model on a
   touch screen to what the rest of the row leaves (`Main._fit_tool_panel`:
   words wrapped, rows let flow and pictures narrowed, `TouchSizing.fit_panel`),
