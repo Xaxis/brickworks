@@ -2075,10 +2075,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   lines between the baseplate's studs, every fourth brighter; with no
   baseplate, over the ground the floor covers (`FloorLayer.area`).
 - `floor` (`src/render/floor_layer.gd`, `src/parts/model_floor.gd`): what the
-  model stands on, per model, laid by every open (`Main._open` lays it, the
-  open's own, as the bar's open does; apphunt2: the docs' windows open there,
-  and a file whose floor was a baseplate stood on nothing laid, so View, Floor's
-  same baseplate did nothing; `floor_lay_probe`, headless). View, Floor: Baseplate 16, 32 or 48 square, or
+  model stands on, per model, laid by every open a person makes (the bar's
+  `opened`, as the open's own; `Main._open` leaves it to its caller, and the
+  docs' windows opened there alone, so a file whose floor was a baseplate
+  stood on nothing laid and View, Floor's same baseplate did nothing: their open
+  step now opens as File, Open does and refuses a picture whose floor
+  `FloorLayer.is_stale`, apphunt2; `floor_lay_probe`, headless). View, Floor: Baseplate 16, 32 or 48 square, or
   any size in eights (Baseplate, other size…, cut into the baseplates LDraw
   has: 24 x 24 is a 3334 and a 3497), in a colour baseplates come in
   (Baseplate colour); Grid floor (no plate: a faint ground with a line

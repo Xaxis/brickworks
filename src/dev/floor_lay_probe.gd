@@ -3,13 +3,15 @@
 ##   godot --headless --path . --script src/dev/floor_lay_probe.gd
 ##
 ## siteshots2's stability scene: neither View › Floor › Baseplate 32 × 32
-## nor a file's FLOOR line laid a scenery plate under the tipping arm. Main
-## ._open, how the docs' windows, the start and a copy's open open a file,
-## left the floor to its callers, and the docs' windows never laid it: the
-## arm (Brickworks' own file, no FLOOR line) stood on the floor new models
-## get, a dark green 32 × 32, with nothing laid, so the menu's 32 × 32 and
-## Dark green were that floor already and did nothing. Here, opened the same
-## way and the commands run as a menu runs them (Shell.run):
+## nor a file's FLOOR line laid a scenery plate under the tipping arm. The
+## app was right; the docs' windows opened with Main._open alone, which leaves
+## the floor to its caller, and never said the bar had opened: the arm
+## (Brickworks' own file, no FLOOR line) stood on the floor new models get, a
+## dark green 32 × 32, with nothing laid, so the menu's 32 × 32 and Dark green
+## were that floor already and did nothing. docs_shots_probe's open step now
+## opens as File, Open does and refuses a picture whose floor is not laid.
+## Here, opened as File, Open opens (Main._open, then the bar's opened, as
+## that step does) and the commands run as a menu runs them (Shell.run):
 ##   - Brickworks' own file with no FLOOR line: its plate laid as it opens,
 ##     and still there after Baseplate 32 × 32 and Dark green;
 ##   - a file on the grid, then Baseplate 32 × 32 and Dark green;
@@ -102,10 +104,12 @@ func _write(path: String, text: String) -> void:
 	file.close()
 
 
-## [param path] opened as the docs' windows open one, and settled: nothing
-## to save, the floor laid being the open's own.
+## [param path] opened as File, Open and the docs' windows open one, and
+## settled: nothing to save, the floor laid being the open's own.
 func _opened(path: String) -> void:
 	var placed: int = int(_main.call("_open", path))
+	if placed > 0:
+		(_main.get("_bar") as ModelBar).opened.emit(placed)
 	for _n: int in 3000:
 		if not _store.laying and _store.awaited.is_empty():
 			break

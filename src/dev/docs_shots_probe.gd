@@ -409,6 +409,14 @@ func _take(shot: Dictionary) -> void:
 	var gate: Variant = _main.get("_gate")
 	if gate is CanvasItem and (gate as CanvasItem).is_visible_in_tree():
 		_failed.append("the sign-in screen was over the window when it was to be read")
+	# What the model stands on laid as its floor says, as a person's window
+	# has it: the open step skipped File, Open's floor, and siteshots2's
+	# stability scene stood on a baseplate nobody laid (apphunt2).
+	var floor_layer: Variant = _main.get("_floor")
+	if floor_layer is FloorLayer and str(_main.get("_viewing")).is_empty() \
+			and (floor_layer as FloorLayer).is_stale():
+		_failed.append("the floor says %s and what is laid is not that"
+			% (_main.get("_store") as ModelStore).model_floor.words())
 	if not _failed.is_empty():
 		_say(id, {"ok": false, "why": "; ".join(_failed)})
 		quit(1)
@@ -583,6 +591,12 @@ func _do(step: Dictionary) -> void:
 		var placed: int = int(_main.call("_open", str(step["open"])))
 		if placed <= 0:
 			_failed.append("%s opened no parts" % step["open"])
+		# As File, Open opens one: the bar says it opened, and the app lays its
+		# floor and frames the view (Main's opened). Main._open alone left the
+		# floor unlaid: a model whose floor was a baseplate stood on nothing,
+		# and View, Floor's same baseplate then did nothing (apphunt2).
+		else:
+			(_main.get("_bar") as ModelBar).opened.emit(placed)
 		# An open places its parts before it returns; a frame draws them. (It
 		# waited on BrickWorld.loading(), which no build had: one frame, always.)
 		await process_frame
