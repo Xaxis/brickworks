@@ -154,8 +154,18 @@ for (const size of SIZES) {
       await sheet();
       await clickStill(page, `tab_sheet_${k}`, { seconds: 20, act: (at) => page.touchscreen.tap(at.x, at.y) });
       await framesDrawn(page, 3);
+    } else if (await where(`doc_tab_${k}`, 3)) {
+      await press(`doc_tab_${k}`);
     } else {
-      await press(k === now.shown ? "doc_tab" : `doc_tab_${k}`);
+      // Past the bar's room it is in ⌄, as a person finds it: the list
+      // opened by the pointer, its row k gone down to and taken. Pressed by
+      // its strip name alone, a tab in ⌄ stopped the walk ("never showed
+      // doc_tab_0") wherever the bar had room for two (tabfix, on live too).
+      await press("doc_more");
+      await framesDrawn(page, 4);
+      for (let d = 0; d <= k; d++) await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      await framesDrawn(page, 3);
     }
     await until(tabs, (t) => t.shown === k, 30);
     return k;
