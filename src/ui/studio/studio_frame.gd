@@ -58,10 +58,8 @@ func mount(column: Control) -> void:
 	add_to_group(BwTheme.FOLLOWS)
 	commands = CommandsAdapter.new()
 	commands.shell = shell
-	# The registry's old bar of pictures stays made for what reads its
-	# choosers' state, never shown: the tool bar is its every button.
-	if shell.toolbar != null:
-		shell.toolbar.visible = false
+	# The registry's old bar of pictures is made, out of sight, only when
+	# something asks for it (Shell.toolbar): the tool bar is its every button.
 	tool_bar = ToolBarScript.new()
 	tool_bar.commands = commands
 	tool_bar.shell = shell
