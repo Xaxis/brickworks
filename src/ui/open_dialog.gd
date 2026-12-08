@@ -201,8 +201,7 @@ func _card(entry: ModelStore.Entry, place: int) -> Button:
 
 ## "61 bricks · today at 07:48", an example's bricks alone.
 static func facts_of(entry: ModelStore.Entry) -> String:
-	var bricks: String = TranslationServer.translate(Language.count(entry.bricks, "%d brick", "%d bricks")) \
-		% entry.bricks
+	var bricks: String = TranslationServer.translate_plural("%d brick", "%d bricks", entry.bricks) % entry.bricks
 	return bricks if entry.example else "%s · %s" % [bricks, ModelVersions.when_saved(entry.modified)]
 
 

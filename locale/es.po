@@ -21444,3 +21444,24 @@ msgstr "Por página: según quepan"
 
 msgid "As they fit"
 msgstr "Según quepan"
+
+msgid "Your models"
+msgstr "Tus modelos"
+
+msgid "Rename or delete…"
+msgstr "Cambiar el nombre o eliminar…"
+
+msgid "Nothing saved yet: a model you save is here, newest first."
+msgstr "Aún no hay nada guardado: un modelo que guardes aparece aquí, el más reciente primero."
+
+msgid "An LDraw model (.ldr, .mpd), a Studio .io or an LDD .lxf"
+msgstr "Un modelo LDraw (.ldr, .mpd), un .io de Studio o un .lxf de LDD"
+
+msgid "Rename your saved models, or delete those you no longer need"
+msgstr "Cambia el nombre de tus modelos guardados o elimina los que ya no necesites"
+
+msgid "Lay out this page by hand: drag its pictures, parts list, callout and numbers, and add words and pictures"
+msgstr "Maquetar esta página a mano: arrastra sus imágenes, su lista de piezas, su recuadro y sus números, y añade palabras e imágenes"
+
+msgid "The booklet's page"
+msgstr "La página del manual"

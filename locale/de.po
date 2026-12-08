@@ -21445,3 +21445,24 @@ msgstr "Pro Seite: wie es passt"
 
 msgid "As they fit"
 msgstr "Wie sie passen"
+
+msgid "Your models"
+msgstr "Deine Modelle"
+
+msgid "Rename or delete…"
+msgstr "Umbenennen oder löschen…"
+
+msgid "Nothing saved yet: a model you save is here, newest first."
+msgstr "Noch nichts gespeichert: Ein Modell, das du speicherst, steht hier, das neueste zuerst."
+
+msgid "An LDraw model (.ldr, .mpd), a Studio .io or an LDD .lxf"
+msgstr "Ein LDraw-Modell (.ldr, .mpd), eine Studio-.io oder eine LDD-.lxf"
+
+msgid "Rename your saved models, or delete those you no longer need"
+msgstr "Benenne deine gespeicherten Modelle um oder lösche die, die du nicht mehr brauchst"
+
+msgid "Lay out this page by hand: drag its pictures, parts list, callout and numbers, and add words and pictures"
+msgstr "Diese Seite von Hand gestalten: Bilder, Teileliste, Callout und Nummern ziehen und eigene Worte und Bilder hinzufügen"
+
+msgid "The booklet's page"
+msgstr "Die Seite der Anleitung"
