@@ -152,8 +152,12 @@ for (const [width, height, phone] of [[1280, 800, false], [390, 844, true], [844
         if (view) await hit(view);
       }
       // Settings open on a section of its own (panels, 12-06): Look's row
-      // in its list, as a person picks it.
-      const look = (await controls()).settings_section_look;
+      // in its list, as a person picks it: scrolled to first where the list
+      // stands scrolled past it (844 x 390 at 150%, the list kept where the
+      // last visit's finger left it, Look above its top, and a tap at Look's
+      // place met the dialog's title).
+      let look = (await controls()).settings_section_look;
+      if (look && phone && look.clipped) look = await scrollTo("settings_section_look", look);
       if (look) await hit(look);
       else if (tries % 8 === 0) await page.keyboard.press("Comma");
       await page.waitForTimeout(500);
