@@ -215,6 +215,11 @@ func tell(given: Dictionary) -> void:
 	if not given.is_empty() and str(given.get("id")) != str(challenge.get("id")):
 		checked = {}
 		checked_revision = -1
+	elif given.get("rules") != challenge.get("rules"):
+		# The same challenge with other rules (its set's lots kept again):
+		# ticked again on the model as it is. Ticked only when the model
+		# changed, the line kept the old rules' verdict (apphunt2).
+		checked_revision = -1
 	challenge = given
 	if not challenge.is_empty():
 		Language.keep_name(str(challenge["title"]))

@@ -944,6 +944,10 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   account got only the bare list, and the owner never saw the form filled in.
   `chat_probe` and `connect_form_probe` (windowed, the real app, what it hands
   `Outside`) check both kinds of account; `oauth_flow` on a deployment.
+  Tools › Connect your AI… (`connector`) opens the assistant's column and
+  scrolls its panel to the form, whole (`ChatPanel.show_connector`): the panel
+  scrolls as a whole, and the form stood past its foot under the status bar
+  (apphunt2; `connect_view_probe`, 1400 x 900 and 1280 x 720).
   Links beside it open, one at a time, **Claude Code** (one click copies the
   `claude mcp add --transport http brickworks …/api/mcp` command and opens
   "Copied. Run it in a terminal, then type /mcp …" under the link: neither

@@ -331,14 +331,24 @@ static func _run(widths: Array[float], from: int, to: int, gap: float) -> float:
 
 
 ## What the strip takes whatever else it shows: the tab shown without its
-## name, ⌄ where there is more than one tab, and +.
-func least_without_name() -> float:
+## name, ⌄ where there is more than one tab, and +. With [param at_least], ⌄
+## as it reads at the strip's least, every other tab in it ("⌄ 5"), not as it
+## reads now: what it reads follows the room the bar gives the tabs (_lay), so
+## the bar's fold table (ModelBar.row_needs) measured the row 12 units wider
+## while tabs were in ⌄ than while none were, and folded by the tabs' room
+## (ahmerge).
+func least_without_name(at_least: bool = false) -> float:
 	var gap: float = float(get_theme_constant(&"separation"))
 	var shown: Control = _tabs[clampi(_shown, 0, _tabs.size() - 1)]
 	var held: float = _name.get_combined_minimum_size().x if _name != null and shown.is_ancestor_of(_name) else 0.0
 	var across: float = shown.get_combined_minimum_size().x - held + gap + _new.get_combined_minimum_size().x
 	if _tabs.size() > 1:
 		across += gap + _more.get_combined_minimum_size().x
+		if at_least:
+			var font: Font = _more.get_theme_font(&"font")
+			var size: int = _more.get_theme_font_size(&"font_size")
+			across += font.get_string_size("⌄ %d" % (_tabs.size() - 1), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x \
+				- font.get_string_size(_more.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	return across
 
 
