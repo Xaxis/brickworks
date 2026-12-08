@@ -360,6 +360,10 @@
                 },
                 "type": "array"
               },
+              "cap": {
+                "description": "roof: the ridge row's colour",
+                "type": "integer"
+              },
               "color": {
                 "description": "fill, rock, shell: the colour (rock: 72 if not said; shell: its panels, 71); figure: its clothes or its body; sculpt: all of it but a solid that says its own",
                 "type": "integer"
@@ -413,6 +417,10 @@
                 ],
                 "type": "string"
               },
+              "eaves": {
+                "description": "roof: studs along the ridge from gable wall to gable wall, both in it",
+                "type": "number"
+              },
               "edge_color": {
                 "description": "fill: a second colour for the outside stud of every layer — hull plating, a trim, a kerb.",
                 "type": "integer"
@@ -447,9 +455,17 @@
                 "description": "shell: its ring, hinges and column (72 unless said)",
                 "type": "integer"
               },
+              "gable_color": {
+                "description": "roof: the gables' colour, the walls' under them (15)",
+                "type": "integer"
+              },
               "height": {
                 "description": "rock: how tall, in plates. figure: a person's, feet to crown, 20 to 60 plates (34 and over at the larger size); a head's neck",
                 "type": "number"
+              },
+              "hinge_color": {
+                "description": "roof: its hinges' colour (72)",
+                "type": "integer"
               },
               "kind": {
                 "description": "shell: a dome on its ring, or a ball on a stand. figure: a person (a statue, a mascot, a robot), an animal on four legs, or a head on a neck",
@@ -494,12 +510,16 @@
                 "description": "prism: faces left out at the back, so the rooms inside show; with piers, any number opens the core's whole back, the piers there left closed",
                 "type": "integer"
               },
+              "overhang": {
+                "description": "roof: studs the halves reach past the eave walls (1)",
+                "type": "integer"
+              },
               "panels": {
                 "description": "shape: its straight sides as tiles on bricks with side studs every other course (true, the default), or plain bricks (false).",
                 "type": "boolean"
               },
               "pattern": {
-                "description": "repeat: the bricks again, stepped each time. mirror: everything so far, reflected about a line — build one side and mirror it rather than writing both. fill: a footprint tiled with the largest plates that fit, or with rise 3 a wall of short bricks in a running bond — and with layers, a shrink and a wall it is a dome, a cone, a hull, a tube or a bowl in one object. rock: a crag in one object — courses stepping in unevenly towards a peak off the middle, faced with slopes, cheese slopes, pebbles and bare ledges in two greys; a different seed is a different rock. studs_out: a face built sideways in one object — courses of 1x1 bricks with a side stud, tied by plates, each stud carrying a tile, round tile, round plate or cheese slope laid on its side; the arithmetic of where a side stud is, done for you. prism: a many-sided shaft in one object — a tower, a pier, a turret of 5 to 16 sides, each face a bonded wall turned to its angle about the middle (at is the middle), grooved where the faces meet. round: anything round in section, in one object — a column, a rocket stage, a lighthouse, a silo, a boiler, a fuselage, a tree trunk — of the round parts sets use at each diameter (round bricks, cylinder halves, corner rounds tied by round plates), colour bands, cones, Technic struts and spokes up its stack, ending in a nose; upright or lying along x or z. shape: a body that is not a box, said as solids — a loft through cross-sections, an extruded side profile, a revolve, a box with rounded or cut corners and edges, an ellipsoid or dome — less any cuts, laid in the parts a builder would choose: bricks and plates inside, slopes and curved slopes fitted to the surface's fall, inverted slopes under it, wedge plates on a diagonal edge, round parts where a section is round, a side that curves up and down laid on its side on side studs, tiles on top, one half and its mirror; a car's body, a hull, a fuselage, an animal's body. Another shape standing on it keeps its studs there. sculpt: a rounded, organic body, 6 to 40 studs, said as solids and laid by Brickify — an ellipsoid, an egg, a capsule or a superellipsoid, or several joined (a body and its head, a pear's two lobes, a muzzle) — round from the side as well as from above, its surface curved and inverted slopes, in one piece, about a part a stud of its surface; then detail it with your own parts: a face, ears, limbs, a tail (read_guide \"outline\"). shell: a dome or a ball bigger than a dish, in one object — twelve strips of flat panels on clip hinges round a ring, each band's panels sized to its round, the strips taking turns low and high so the high ones lap the low ones' edges, tapered with wedge plates, each band lapping the one above, under a dish; a ball hangs the same strips under the ring on a stand. Its bands are sections (\"shell 3.2\": strip 3, band 2) an edit can turn or repaint. figure: a character in one object, built as a set builds one — a person, a four-legged animal or a head on a neck, every limb, the head and the tail on a working joint (ball shoulders, a turning or ball neck, a tail on a bar), posed by words, sized and coloured as said, its parts named to build on and pose again.",
+                "description": "repeat: the bricks again, stepped each time. mirror: everything so far, reflected about a line — build one side and mirror it rather than writing both. fill: a footprint tiled with the largest plates that fit, or with rise 3 a wall of short bricks in a running bond — and with layers, a shrink and a wall it is a dome, a cone, a hull, a tube or a bowl in one object. rock: a crag in one object — courses stepping in unevenly towards a peak off the middle, faced with slopes, cheese slopes, pebbles and bare ledges in two greys; a different seed is a different rock. studs_out: a face built sideways in one object — courses of 1x1 bricks with a side stud, tied by plates, each stud carrying a tile, round tile, round plate or cheese slope laid on its side; the arithmetic of where a side stud is, done for you. prism: a many-sided shaft in one object — a tower, a pier, a turret of 5 to 16 sides, each face a bonded wall turned to its angle about the middle (at is the middle), grooved where the faces meet. round: anything round in section, in one object — a column, a rocket stage, a lighthouse, a silo, a boiler, a fuselage, a tree trunk — of the round parts sets use at each diameter (round bricks, cylinder halves, corner rounds tied by round plates), colour bands, cones, Technic struts and spokes up its stack, ending in a nose; upright or lying along x or z. shape: a body that is not a box, said as solids — a loft through cross-sections, an extruded side profile, a revolve, a box with rounded or cut corners and edges, an ellipsoid or dome — less any cuts, laid in the parts a builder would choose: bricks and plates inside, slopes and curved slopes fitted to the surface's fall, inverted slopes under it, wedge plates on a diagonal edge, round parts where a section is round, a side that curves up and down laid on its side on side studs, tiles on top, one half and its mirror; a car's body, a hull, a fuselage, an animal's body. Another shape standing on it keeps its studs there. sculpt: a rounded, organic body, 6 to 40 studs, said as solids and laid by Brickify — an ellipsoid, an egg, a capsule or a superellipsoid, or several joined (a body and its head, a pear's two lobes, a muzzle) — round from the side as well as from above, its surface curved and inverted slopes, in one piece, about a part a stud of its surface; then detail it with your own parts: a face, ears, limbs, a tail (read_guide \"outline\"). shell: a dome or a ball bigger than a dish, in one object — twelve strips of flat panels on clip hinges round a ring, each band's panels sized to its round, the strips taking turns low and high so the high ones lap the low ones' edges, tapered with wedge plates, each band lapping the one above, under a dish; a ball hangs the same strips under the ring on a stand. Its bands are sections (\"shell 3.2\": strip 3, band 2) an edit can turn or repaint. figure: a character in one object, built as a set builds one — a person, a four-legged animal or a head on a neck, every limb, the head and the tail on a working joint (ball shoulders, a turning or ball neck, a tail on a bar), posed by words, sized and coloured as said, its parts named to build on and pose again. roof: a pitched roof that stands, in one object — two flat halves of plates and tiles on tilting hinges along the eave walls' tops (at is their outer corner, y their top), each cut to the length that reaches the ridge at its pitch, the one lapping over the other's top edge and resting on it, its top row the cap, and the gables built up under both in courses cut to the pitch; its halves are sections (\"roof left\", \"roof right\").",
                 "enum": [
                   "repeat",
                   "mirror",
@@ -511,7 +531,8 @@
                   "shape",
                   "sculpt",
                   "shell",
-                  "figure"
+                  "figure",
+                  "roof"
                 ],
                 "type": "string"
               },
@@ -559,6 +580,10 @@
                 },
                 "type": "object"
               },
+              "pitch": {
+                "description": "roof: degrees from level, 20 to 60 (45); laid at the nearest at which its halves meet, and said back",
+                "type": "number"
+              },
               "plinth": {
                 "description": "prism: {\"steps\": 1 to 4, \"out\": studs, \"stair\": true, \"rock\": true} — the tower raised on square terraces stepping down from its foot, two courses each, their tops tiled in the second tone up to its faces, with a stair cut into the front (+z) up to its door's level, and crags in its dark tones rising against it at their corners and sides (rock: false for none). The reply says the tower's foot (and add_rooms' y).",
                 "properties": {
@@ -588,6 +613,14 @@
               "revolve": {
                 "description": "shape: {\"axis\": \"y\", \"x\" or \"z\", \"centre\": [x, y, z], \"profile\": [[along it (plates up y, studs along x or z), radius in studs], ...]}; along x or z, \"screen\" as on an extrude.",
                 "type": "object"
+              },
+              "ridge": {
+                "description": "roof: the way its ridge runs (z)",
+                "enum": [
+                  "x",
+                  "z"
+                ],
+                "type": "string"
               },
               "rise": {
                 "description": "fill: plates between layers. 1 for plates, which is the default; 3 for courses of bricks.",
@@ -623,6 +656,10 @@
                   "type": "object"
                 },
                 "type": "array"
+              },
+              "span": {
+                "description": "roof: studs across from eave wall to eave wall, both walls in it",
+                "type": "number"
               },
               "stack": {
                 "description": "round: what goes up the axis, bottom first, each square on the last. {\"plates\": N} a length of body (\"color\" a band of another colour, \"diameter\" wider or narrower, \"spokes\": 4 or 2 its top plate reaching a stud out with a \"tile\" on each reach — grid fins, gallery brackets, yard stubs); {\"cones\": 9 or 1} cones under a round plate (\"cone_color\") — nozzles, engine bells, lamps; {\"technic\": true, \"struts\": 0-4} a course with a pin hole out of each side and a Technic beam pinned on that many sides (\"strut_color\", \"strut_length\" in holes) — legs, stays; {\"nose\": cone, ogive, dome, point or flat} its top, and the end of the stack.",
@@ -686,6 +723,10 @@
               },
               "top_color": {
                 "description": "shape: the colour of its top tiles and slopes, if not its own.",
+                "type": "integer"
+              },
+              "under_color": {
+                "description": "roof: the plates under its tiles (the tiles' colour)",
                 "type": "integer"
               },
               "wall": {
@@ -2469,6 +2510,10 @@
                 },
                 "type": "array"
               },
+              "cap": {
+                "description": "roof: the ridge row's colour",
+                "type": "integer"
+              },
               "color": {
                 "description": "fill, rock, shell: the colour (rock: 72 if not said; shell: its panels, 71); figure: its clothes or its body; sculpt: all of it but a solid that says its own",
                 "type": "integer"
@@ -2522,6 +2567,10 @@
                 ],
                 "type": "string"
               },
+              "eaves": {
+                "description": "roof: studs along the ridge from gable wall to gable wall, both in it",
+                "type": "number"
+              },
               "edge_color": {
                 "description": "fill: a second colour for the outside stud of every layer — hull plating, a trim, a kerb.",
                 "type": "integer"
@@ -2556,9 +2605,17 @@
                 "description": "shell: its ring, hinges and column (72 unless said)",
                 "type": "integer"
               },
+              "gable_color": {
+                "description": "roof: the gables' colour, the walls' under them (15)",
+                "type": "integer"
+              },
               "height": {
                 "description": "rock: how tall, in plates. figure: a person's, feet to crown, 20 to 60 plates (34 and over at the larger size); a head's neck",
                 "type": "number"
+              },
+              "hinge_color": {
+                "description": "roof: its hinges' colour (72)",
+                "type": "integer"
               },
               "kind": {
                 "description": "shell: a dome on its ring, or a ball on a stand. figure: a person (a statue, a mascot, a robot), an animal on four legs, or a head on a neck",
@@ -2603,12 +2660,16 @@
                 "description": "prism: faces left out at the back, so the rooms inside show; with piers, any number opens the core's whole back, the piers there left closed",
                 "type": "integer"
               },
+              "overhang": {
+                "description": "roof: studs the halves reach past the eave walls (1)",
+                "type": "integer"
+              },
               "panels": {
                 "description": "shape: its straight sides as tiles on bricks with side studs every other course (true, the default), or plain bricks (false).",
                 "type": "boolean"
               },
               "pattern": {
-                "description": "repeat: the bricks again, stepped each time. mirror: everything so far, reflected about a line — build one side and mirror it rather than writing both. fill: a footprint tiled with the largest plates that fit, or with rise 3 a wall of short bricks in a running bond — and with layers, a shrink and a wall it is a dome, a cone, a hull, a tube or a bowl in one object. rock: a crag in one object — courses stepping in unevenly towards a peak off the middle, faced with slopes, cheese slopes, pebbles and bare ledges in two greys; a different seed is a different rock. studs_out: a face built sideways in one object — courses of 1x1 bricks with a side stud, tied by plates, each stud carrying a tile, round tile, round plate or cheese slope laid on its side; the arithmetic of where a side stud is, done for you. prism: a many-sided shaft in one object — a tower, a pier, a turret of 5 to 16 sides, each face a bonded wall turned to its angle about the middle (at is the middle), grooved where the faces meet. round: anything round in section, in one object — a column, a rocket stage, a lighthouse, a silo, a boiler, a fuselage, a tree trunk — of the round parts sets use at each diameter (round bricks, cylinder halves, corner rounds tied by round plates), colour bands, cones, Technic struts and spokes up its stack, ending in a nose; upright or lying along x or z. shape: a body that is not a box, said as solids — a loft through cross-sections, an extruded side profile, a revolve, a box with rounded or cut corners and edges, an ellipsoid or dome — less any cuts, laid in the parts a builder would choose: bricks and plates inside, slopes and curved slopes fitted to the surface's fall, inverted slopes under it, wedge plates on a diagonal edge, round parts where a section is round, a side that curves up and down laid on its side on side studs, tiles on top, one half and its mirror; a car's body, a hull, a fuselage, an animal's body. Another shape standing on it keeps its studs there. sculpt: a rounded, organic body, 6 to 40 studs, said as solids and laid by Brickify — an ellipsoid, an egg, a capsule or a superellipsoid, or several joined (a body and its head, a pear's two lobes, a muzzle) — round from the side as well as from above, its surface curved and inverted slopes, in one piece, about a part a stud of its surface; then detail it with your own parts: a face, ears, limbs, a tail (read_guide \"outline\"). shell: a dome or a ball bigger than a dish, in one object — twelve strips of flat panels on clip hinges round a ring, each band's panels sized to its round, the strips taking turns low and high so the high ones lap the low ones' edges, tapered with wedge plates, each band lapping the one above, under a dish; a ball hangs the same strips under the ring on a stand. Its bands are sections (\"shell 3.2\": strip 3, band 2) an edit can turn or repaint. figure: a character in one object, built as a set builds one — a person, a four-legged animal or a head on a neck, every limb, the head and the tail on a working joint (ball shoulders, a turning or ball neck, a tail on a bar), posed by words, sized and coloured as said, its parts named to build on and pose again.",
+                "description": "repeat: the bricks again, stepped each time. mirror: everything so far, reflected about a line — build one side and mirror it rather than writing both. fill: a footprint tiled with the largest plates that fit, or with rise 3 a wall of short bricks in a running bond — and with layers, a shrink and a wall it is a dome, a cone, a hull, a tube or a bowl in one object. rock: a crag in one object — courses stepping in unevenly towards a peak off the middle, faced with slopes, cheese slopes, pebbles and bare ledges in two greys; a different seed is a different rock. studs_out: a face built sideways in one object — courses of 1x1 bricks with a side stud, tied by plates, each stud carrying a tile, round tile, round plate or cheese slope laid on its side; the arithmetic of where a side stud is, done for you. prism: a many-sided shaft in one object — a tower, a pier, a turret of 5 to 16 sides, each face a bonded wall turned to its angle about the middle (at is the middle), grooved where the faces meet. round: anything round in section, in one object — a column, a rocket stage, a lighthouse, a silo, a boiler, a fuselage, a tree trunk — of the round parts sets use at each diameter (round bricks, cylinder halves, corner rounds tied by round plates), colour bands, cones, Technic struts and spokes up its stack, ending in a nose; upright or lying along x or z. shape: a body that is not a box, said as solids — a loft through cross-sections, an extruded side profile, a revolve, a box with rounded or cut corners and edges, an ellipsoid or dome — less any cuts, laid in the parts a builder would choose: bricks and plates inside, slopes and curved slopes fitted to the surface's fall, inverted slopes under it, wedge plates on a diagonal edge, round parts where a section is round, a side that curves up and down laid on its side on side studs, tiles on top, one half and its mirror; a car's body, a hull, a fuselage, an animal's body. Another shape standing on it keeps its studs there. sculpt: a rounded, organic body, 6 to 40 studs, said as solids and laid by Brickify — an ellipsoid, an egg, a capsule or a superellipsoid, or several joined (a body and its head, a pear's two lobes, a muzzle) — round from the side as well as from above, its surface curved and inverted slopes, in one piece, about a part a stud of its surface; then detail it with your own parts: a face, ears, limbs, a tail (read_guide \"outline\"). shell: a dome or a ball bigger than a dish, in one object — twelve strips of flat panels on clip hinges round a ring, each band's panels sized to its round, the strips taking turns low and high so the high ones lap the low ones' edges, tapered with wedge plates, each band lapping the one above, under a dish; a ball hangs the same strips under the ring on a stand. Its bands are sections (\"shell 3.2\": strip 3, band 2) an edit can turn or repaint. figure: a character in one object, built as a set builds one — a person, a four-legged animal or a head on a neck, every limb, the head and the tail on a working joint (ball shoulders, a turning or ball neck, a tail on a bar), posed by words, sized and coloured as said, its parts named to build on and pose again. roof: a pitched roof that stands, in one object — two flat halves of plates and tiles on tilting hinges along the eave walls' tops (at is their outer corner, y their top), each cut to the length that reaches the ridge at its pitch, the one lapping over the other's top edge and resting on it, its top row the cap, and the gables built up under both in courses cut to the pitch; its halves are sections (\"roof left\", \"roof right\").",
                 "enum": [
                   "repeat",
                   "mirror",
@@ -2620,7 +2681,8 @@
                   "shape",
                   "sculpt",
                   "shell",
-                  "figure"
+                  "figure",
+                  "roof"
                 ],
                 "type": "string"
               },
@@ -2668,6 +2730,10 @@
                 },
                 "type": "object"
               },
+              "pitch": {
+                "description": "roof: degrees from level, 20 to 60 (45); laid at the nearest at which its halves meet, and said back",
+                "type": "number"
+              },
               "plinth": {
                 "description": "prism: {\"steps\": 1 to 4, \"out\": studs, \"stair\": true, \"rock\": true} — the tower raised on square terraces stepping down from its foot, two courses each, their tops tiled in the second tone up to its faces, with a stair cut into the front (+z) up to its door's level, and crags in its dark tones rising against it at their corners and sides (rock: false for none). The reply says the tower's foot (and add_rooms' y).",
                 "properties": {
@@ -2697,6 +2763,14 @@
               "revolve": {
                 "description": "shape: {\"axis\": \"y\", \"x\" or \"z\", \"centre\": [x, y, z], \"profile\": [[along it (plates up y, studs along x or z), radius in studs], ...]}; along x or z, \"screen\" as on an extrude.",
                 "type": "object"
+              },
+              "ridge": {
+                "description": "roof: the way its ridge runs (z)",
+                "enum": [
+                  "x",
+                  "z"
+                ],
+                "type": "string"
               },
               "rise": {
                 "description": "fill: plates between layers. 1 for plates, which is the default; 3 for courses of bricks.",
@@ -2732,6 +2806,10 @@
                   "type": "object"
                 },
                 "type": "array"
+              },
+              "span": {
+                "description": "roof: studs across from eave wall to eave wall, both walls in it",
+                "type": "number"
               },
               "stack": {
                 "description": "round: what goes up the axis, bottom first, each square on the last. {\"plates\": N} a length of body (\"color\" a band of another colour, \"diameter\" wider or narrower, \"spokes\": 4 or 2 its top plate reaching a stud out with a \"tile\" on each reach — grid fins, gallery brackets, yard stubs); {\"cones\": 9 or 1} cones under a round plate (\"cone_color\") — nozzles, engine bells, lamps; {\"technic\": true, \"struts\": 0-4} a course with a pin hole out of each side and a Technic beam pinned on that many sides (\"strut_color\", \"strut_length\" in holes) — legs, stays; {\"nose\": cone, ogive, dome, point or flat} its top, and the end of the stack.",
@@ -2795,6 +2873,10 @@
               },
               "top_color": {
                 "description": "shape: the colour of its top tiles and slopes, if not its own.",
+                "type": "integer"
+              },
+              "under_color": {
+                "description": "roof: the plates under its tiles (the tiles' colour)",
                 "type": "integer"
               },
               "wall": {
