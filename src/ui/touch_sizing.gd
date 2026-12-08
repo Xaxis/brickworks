@@ -41,6 +41,10 @@ const GROUP := &"touch_sized"
 ## dialogs (size_panel): sized, and left where they are.
 const SIZED := &"touch_sized_only"
 
+## A desktop panel a dialog holds for a finger (fingers): what comes into it
+## later is sized as it comes.
+const FINGERED := &"touch_fingered"
+
 ## What a control was on the desktop, and what it was given here.
 const WAS := &"touch_was"
 
@@ -157,6 +161,12 @@ func _on_added(node: Node) -> void:
 	var holder: Node = _dialog_of(control)
 	if holder != null and (holder in _open or holder.is_in_group(SIZED)):
 		_size_later.call_deferred(control)
+	elif _in_fingered(control):
+		# Put into a panel a dialog holds for a finger ([method fingers]):
+		# the builder's swatches for the slot chosen, and its shelf's note,
+		# came after the dialog was sized and stayed 17 points and 11
+		# (rel-m405's dialogs_1024).
+		_finger_later.call_deferred(control)
 
 
 ## Untyped until checked, as every argument handed on to a later frame or
@@ -709,8 +719,33 @@ func for_a_finger(root: Node) -> void:
 ## points already, so type is only raised to the least, never scaled.
 ## Render's choices and the parts list's rows were 30 points tall in their
 ## sheets (uxaudit); on a tablet held sideways the builder's swatches were
-## 17 points and its notes 11 (uxaudit2, dialogs_flow at 1024).
+## 17 points and its notes 11 (uxaudit2, dialogs_flow at 1024). What is put
+## in it later is sized so as it comes ([method _on_added]).
 func fingers(root: Node) -> void:
+	root.add_to_group(FINGERED)
+	_finger_tree(root)
+
+
+## Whether [param control] is in a panel [method fingers] sized.
+static func _in_fingered(control: Node) -> bool:
+	var up: Node = control.get_parent()
+	while up != null and not up is Window:
+		if up.is_in_group(FINGERED):
+			return true
+		up = up.get_parent()
+	return false
+
+
+## Untyped until checked, as [method _size_later] says why.
+func _finger_later(held: Variant) -> void:
+	if not is_instance_valid(held):
+		return
+	var control: Control = held
+	if control.is_inside_tree():
+		_finger_tree(control)
+
+
+func _finger_tree(root: Node) -> void:
 	var least: float = BwTokens.CONTROL_TOUCH
 	var words: int = ceili(Phone.LEAST_TEXT)
 	var walk: Array[Node] = [root]
