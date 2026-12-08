@@ -87,8 +87,6 @@ var _previous: Button
 var _next: Button
 var _at: Label
 var _chips: Dictionary = {}
-## A row's looks, one of each for every row.
-var _faces: Dictionary = {}
 var _offer: Label
 var _strengthen: Button
 var _mine: CheckBox
@@ -358,7 +356,7 @@ func _key(into: Control, rows: Array) -> VBoxContainer:
 		var words := Label.new()
 		words.text = each[1]
 		words.add_theme_font_size_override("font_size", 11)
-		words.modulate = Color(1, 1, 1, 0.75)
+		words.theme_type_variation = BwTheme.words_role(0.75)
 		row.add_child(words)
 	return legend
 
@@ -512,19 +510,10 @@ func _row(n: int) -> Button:
 	button.clip_text = true
 	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	button.add_theme_font_size_override("font_size", 12)
-	if _faces.is_empty():
-		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
-			var face := StyleBoxFlat.new()
-			face.bg_color = {"normal": Color(1, 1, 1, 0.0), "hover": Color(1, 1, 1, 0.08),
-				"pressed": Color(0.36, 0.6, 1.0, 0.35), "hover_pressed": Color(0.36, 0.6, 1.0, 0.45)}[state]
-			face.set_corner_radius_all(4)
-			face.content_margin_left = 6
-			face.content_margin_right = 6
-			face.content_margin_top = 2
-			face.content_margin_bottom = 2
-			_faces[state] = face
-	for state: String in _faces:
-		button.add_theme_stylebox_override(state, _faces[state])
+	# A row of a list in the theme's ListRow, the chosen in the accent's tint,
+	# light or dark: its own faces were white over the ground, nothing on the
+	# light column (toolcolumn).
+	button.theme_type_variation = &"ListRow"
 	button.pressed.connect(func() -> void: _choose(n))
 	_rows.add_child(button)
 	return button
@@ -610,7 +599,7 @@ func _build() -> void:
 	header.add_child(_close)
 	_count = _words(column, 13, 1.0)
 	_tips = _words(column, 12, 1.0)
-	_tips.add_theme_color_override("font_color", StressView.RED.lightened(0.25))
+	_tips.theme_type_variation = &"FieldError"
 	_tips.visible = false
 	_legend = _key(column, [[StressView.RED, "Past its working load: the first to give"],
 			[StressView.AMBER, "Near it: holds it less than twice over"],
@@ -666,7 +655,7 @@ func _build() -> void:
 		"The next weakest joint, selected and in view")
 	_at = Label.new()
 	_at.add_theme_font_size_override("font_size", 11)
-	_at.modulate = Color(1, 1, 1, 0.65)
+	_at.theme_type_variation = BwTheme.words_role(0.65)
 	_at.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_at.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	steps.add_child(_at)
@@ -678,7 +667,8 @@ func _words(into: Control, size: int, alpha: float) -> Label:
 	label.add_theme_font_size_override("font_size", size)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size = Vector2(WIDE - 28.0, 0)
-	label.modulate = Color(1, 1, 1, alpha)
+	# Quieter words in the theme's soft or faint ink, never a fade of it.
+	label.theme_type_variation = BwTheme.words_role(alpha)
 	into.add_child(label)
 	return label
 

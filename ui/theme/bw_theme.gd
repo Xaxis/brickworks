@@ -281,13 +281,60 @@ static func smooth_theme(theme: Theme, dense: float, thin: float = -1.0) -> void
 	var held: bool = theme.is_blocking_signals()
 	theme.set_block_signals(true)
 	for type: StringName in theme.get_type_list():
+		var worded: bool = _a_button(theme, type)
 		for name: StringName in theme.get_stylebox_list(type):
 			var flat := theme.get_stylebox(name, type) as StyleBoxFlat
 			if flat != null:
 				smooth(flat, dense, thin)
+				if worded and WORDED_BOXES.has(str(name)):
+					centre_words(flat, dense)
 	theme.set_block_signals(held)
 	if not held:
 		theme.emit_changed()
+
+
+## A button's faces that hold its words (not its focus ring, drawn over).
+const WORDED_BOXES: Array[String] = ["normal", "hover", "pressed", "disabled", "hover_pressed", "normal_mirrored",
+	"hover_mirrored", "pressed_mirrored", "disabled_mirrored", "hover_pressed_mirrored"]
+
+
+## Whether [param type] of [param theme] is a Button's, or a variation of one.
+static func _a_button(theme: Theme, type: StringName) -> bool:
+	var at: StringName = type
+	for _i: int in 8:
+		if at in [&"Button", &"MenuButton", &"OptionButton", &"CheckBox", &"CheckButton", &"LinkButton"]:
+			return true
+		at = theme.get_type_variation_base(at)
+		if at == &"":
+			return false
+	return false
+
+
+## A button's words a pixel lower where a unit is two pixels or more
+## (lookrules2, 12-07; the owner: "minute spacing between tops and bottoms of
+## buttons"). The engine lays a line's box in the middle of the face, but
+## draws its glyphs a pixel high once the window is drawn at 2x or 3x:
+## padding_probe read every role's capital 1 px nearer its top than its foot
+## there (142 of 154 at 2x), and within a pixel at 1x. The face's room above
+## is made a pixel more and its room below a pixel less, from the box as it
+## was made, at [param dense] pixels a unit; its height is the same.
+static func centre_words(face: StyleBoxFlat, dense: float) -> void:
+	var now := Vector2(face.content_margin_top, face.content_margin_bottom)
+	var base: Vector2 = face.get_meta(&"bw_words_base", now)
+	if not now.is_equal_approx(face.get_meta(&"bw_words_out", now)):
+		base = now
+	face.set_meta(&"bw_words_base", base)
+	if base.x < 0.0 or base.y < 0.0:
+		return
+	var nudge: float = 1.0 / dense if dense >= 1.5 else 0.0
+	# A face with no room below (a tool's, a stepper's end) takes it all
+	# above: its height is its control's least, never its words' line.
+	var out := Vector2(base.x + nudge, maxf(base.y - nudge, 0.0))
+	face.set_meta(&"bw_words_out", out)
+	if now.is_equal_approx(out):
+		return
+	face.content_margin_top = out.x
+	face.content_margin_bottom = out.y
 
 
 ## The boxes a control of each kind draws, by item: what [method follow]
@@ -336,6 +383,8 @@ static func smooth_own(control: Control, dense: float, thin: float = -1.0) -> vo
 			if flat != null:
 				lined(flat, item == "focus" or item == "tab_focus")
 				smooth(flat, dense, thin)
+				if control is Button and WORDED_BOXES.has(item):
+					centre_words(flat, dense)
 
 
 ## A button or a field short of a step of the size scale (BwTokens.HEIGHTS)
@@ -500,6 +549,17 @@ class Smoother extends Node:
 			control.theme_changed.connect(_settle.bind(control))
 			if control is Button or control is LineEdit:
 				control.minimum_size_changed.connect(BwTheme.on_scale.bind(control))
+
+
+## The theme's words role nearest ink faded to [param alpha]: the ink
+## itself (&"", a plain Label's), its soft (StatusText's) or its faint
+## (PanelNote's), each at least 4.5:1 on the theme's surfaces, light and dark.
+## The tool column's panels quietened words by a fade of their modulate,
+## which over a light ground read grey on white at 4:1 (toolcolumn, 12-07).
+static func words_role(alpha: float) -> StringName:
+	if alpha >= 0.95:
+		return &""
+	return &"StatusText" if alpha >= 0.7 else &"PanelNote"
 
 
 ## [param name] of BwTokens.MOTION in seconds, or none at all when the

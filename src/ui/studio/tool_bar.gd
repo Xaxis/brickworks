@@ -20,12 +20,15 @@ const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 const TOOLS: Array[String] = ["mode_select", "mode_place", "mode_move", "mode_rotate", "mode_hinge",
 	"mode_connect"]
 const EDITS: Array[String] = ["mode_paint", "mode_clone", "mode_hide", "mode_delete"]
-const MAKING: Array[String] = ["timeline", "stability", "instructions", "render"]
+## Booklet opens the Booklet's page tools beside the model (stepsbar), Print
+## instructions… among them; it printed at once.
+const MAKING: Array[String] = ["timeline", "stability", "booklet_tools", "render"]
 ## Simple's few, in the same bar (set_simple): what is done to the brick
 ## chosen, and framing the model. Run as Simple runs them (run_simple).
 const SIMPLE_TOOLS: Array[String] = ["rotate_held", "duplicate", "delete", "fit"]
 ## Pictures the registry's toolbar does not name (Commands.TOOLBAR).
-const PICTURES: Dictionary = {"stability": "stability", "rotate_held": "rotate", "duplicate": "clone",
+const PICTURES: Dictionary = {"stability": "stability", "booklet_tools": "booklet", "rotate_held": "rotate",
+	"duplicate": "clone",
 	"delete": "delete", "fit": "fit"}
 const TALL := 56.0
 ## A tool, its picture over its word: the size scale's 48 (lookrules; it was
@@ -108,18 +111,22 @@ func _group(row: HBoxContainer, names: Array[String], into: Dictionary) -> Contr
 		var button := ToolButton.new()
 		button.name = "tool_" + command
 		StudioLook.dress(button, &"FrameTool")
-		button.focus_mode = Control.FOCUS_NONE
+		# Tab and the arrows reach it, the theme's focus ring round it, and
+		# Return or the space bar press it; a click leaves the keys with the
+		# model (toolcolumn: no tool could be reached by keys).
+		FocusGuard.by_keyboard(button)
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		button.expand_icon = false
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		button.custom_minimum_size = TOOL
-		button.icon = StudioLook.icon(_picture(command), 18.0, self)
+		button.picture = StudioLook.icon(_picture(command), 18.0, self)
 		button.toggle_mode = commands.ticked(command) >= 0
 		button.set_meta("words", commands.label(command))
 		button.tooltip_text = commands.tip(command)
-		button.accessibility_name = commands.words(command)
+		# Its words and its key to a screen reader, "Select tool, V", as the
+		# registry's old bar said them.
+		var keys: String = commands.key(command)
+		button.accessibility_name = commands.words(command) if keys.is_empty() \
+			else "%s, %s" % [commands.words(command), keys]
 		var simple_one: bool = into == _simple_buttons
 		if command == "mode_rotate":
 			var turn_key: String = commands.key("rotate_held")
@@ -187,7 +194,8 @@ func _picker(into: HBoxContainer, kind: String, words: String, picture: String) 
 	var button := Button.new()
 	button.name = "picker_" + kind
 	StudioLook.dress(button, &"FramePicker")
-	button.focus_mode = Control.FOCUS_NONE
+	FocusGuard.by_keyboard(button)
+	button.accessibility_name = words
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.tooltip_text = tr(str(Commands.BAR_ITEMS["@" + kind][1])) if Commands.BAR_ITEMS.has("@" + kind) \
@@ -293,8 +301,8 @@ func _fit() -> void:
 	_worded = worded
 	for each: Dictionary in [buttons, _simple_buttons]:
 		for command: String in each:
-			var button: Button = each[command]
-			button.text = tr(str(button.get_meta("words", ""))) if worded == 1 else ""
+			var button: BwToolButton = each[command]
+			button.word = tr(str(button.get_meta("words", ""))) if worded == 1 else ""
 			button.custom_minimum_size = TOOL if worded == 1 else TOOL_NARROW
 
 
@@ -348,16 +356,20 @@ func controls_by_name() -> Dictionary:
 	for command: String in buttons:
 		out["tool_" + command] = buttons[command]
 		out["studio_" + command] = buttons[command]
-	if buttons.has("instructions"):
-		out["instructions"] = buttons["instructions"]
+	# The Booklet, by the name the booklet's flows knew it by; its Print is
+	# the panel's (StepsBar, booklet_print).
+	if buttons.has("booklet_tools"):
+		out["booklet"] = buttons["booklet_tools"]
 	out["picker_snap"] = snap_picker
 	out["picker_turn"] = turn_picker
 	return out
 
 
-## A tool: the theme's FrameTool, with the accent's line under it while on.
-class ToolButton extends Button:
+## A tool: the theme's FrameTool, its picture over its word (BwToolButton),
+## with the accent's line under it while on.
+class ToolButton extends BwToolButton:
 	func _draw() -> void:
+		super()
 		if toggle_mode and button_pressed:
 			var line: Color = get_theme_color(&"underline", &"FrameTool")
 			draw_rect(Rect2(14.0, size.y - 4.0, maxf(size.x - 28.0, 4.0), 2.0), line)

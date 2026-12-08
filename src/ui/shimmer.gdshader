@@ -1,33 +1,26 @@
-// The light that crosses a part's picture while it is still being drawn.
+// The breath of everything standing in for content on its way: a
+// skeleton's blocks (BwSkeleton) and a part's tile waiting for its picture
+// (ThumbTile), one look for all of them (docs/APP_DESIGN_SYSTEM.md
+// "Loading"; the owner, 12-07: everything that loads, one way). Full at the
+// start of each breath, faint at its middle, eased both ways, as the site's
+// .bone breathes (web/site.css breathe).
 //
-// Placed by where it is on screen rather than per tile, so every
-// placeholder in sight is lit by the same band as it passes: a page of
-// them reads as one surface loading, not forty squares pulsing on their
-// own clocks.
+// It was a band of light crossing the parts bin's tiles; the welcome's
+// lists, the library and the site breathed their own ways or not at all.
 //
-// It lifts only what is already drawn, by multiplying its opacity, so
-// the faint fill of a placeholder brightens and the space around it
-// stays empty.
-//
-// Driven by TIME, which is the point: the tiles run no script while they
-// wait, one scrolled out of sight is culled and costs nothing, and once
-// nothing on screen is waiting nothing draws with this at all.
+// Driven by TIME, so every placeholder on the window breathes together, as
+// one surface loading, and runs no script while it waits; once nothing on
+// screen is waiting nothing draws with this at all. A shader reading TIME
+// has the window drawn every frame it is on it: only what is truly on its
+// way wears it, and never under Reduce motion.
 shader_type canvas_item;
 
-// Seconds for the band to travel from one repeat to the next.
-uniform float seconds = 1.5;
-// Pixels between one band and the next, measured along the slant. Wider
-// than the parts bin, so it never has two at once.
-uniform float repeat = 760.0;
-// The band's half-width, in pixels.
-uniform float width = 110.0;
-// How much brighter a placeholder is under the middle of the band.
-uniform float strength = 1.4;
+// Seconds for one breath (BwTokens.MOTION "pulse").
+uniform float seconds = 1.2;
+// How faint at the middle of a breath.
+uniform float least = 0.55;
 
 void fragment() {
-	// On a slant, so it reads as light passing rather than as a wipe.
-	float along = FRAGCOORD.x + FRAGCOORD.y * 0.45;
-	float offset = mod(along - TIME * repeat / seconds, repeat) - repeat * 0.5;
-	float light = exp(-(offset * offset) / (width * width));
-	COLOR.a *= 1.0 + strength * light;
+	float t = 0.5 - 0.5 * cos(TIME * 6.2831853 / seconds);
+	COLOR.a *= mix(1.0, least, t);
 }

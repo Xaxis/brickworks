@@ -616,6 +616,10 @@ html:has(.site-head :focus) { scroll-padding-top: 0; }
 .search-results a > :is(img, .pic) { width: 64px; height: 48px; }
 .search-results a > .avatar { width: 44px; height: 44px; margin-inline: 10px; }
 @media (width >= 900px) { .search-results { grid-template-columns: 1fr 1fr; } }
+/* Its rows while the results are asked (web/site-search.js searching): a
+   result's own row, its picture a bone at the picture's size, so the rows
+   that come take their places without a move. */
+.search-results.skeleton a > .bone { margin: 0; }
 [data-search-panels] .more { margin: var(--s-5) 0 0; }
 .search-again { width: 100%; }
 @media (width < 1100px) {
@@ -1115,11 +1119,19 @@ main > section + section { border-top: 1px solid var(--line); }
    web/card.js skeletonHtml), a row's or a panel's (.skeleton); its words
    are .bone bars in the panel's lighter tone, breathing slowly. Taken out
    whole for what came, never filled in, so what came is drawn new rather
-   than moved. Read out as one status, not as its bones. */
+   than moved. Read out as one status, not as its bones.
+   It is the one loading pattern, the site's and the app's alike
+   (docs/APP_DESIGN_SYSTEM.md, "Loading"): bones in the content's shape
+   while it comes, a spinner only inside a pressed button, a failure as one
+   .state row in the content's place with a Retry that puts the bones back
+   while it asks again, and nothing as one .state row with the one thing to
+   do. The bones breathe at the app's 1.2 s, so a page and the app beside
+   it keep one rhythm; under reduced motion they stand still (the
+   animation-duration rule at the foot of the motion section). */
 .skeleton { pointer-events: none; }
 .bone {
 	display: block; height: 0.8em; width: 70%; margin: 0.35em 0; border-radius: var(--r-1);
-	background: var(--panel-hi); animation: breathe 1.6s ease-in-out infinite;
+	background: var(--panel-hi); animation: breathe 1.2s ease-in-out infinite;
 }
 .bone.short { width: 45%; }
 .bone.wide { width: 92%; }
@@ -1132,7 +1144,7 @@ main > section + section { border-top: 1px solid var(--line); }
 	display: flex; flex-direction: column; min-width: 0; border-radius: var(--radius); overflow: hidden;
 	border: 1px solid var(--line); background: var(--panel); container-type: inline-size;
 }
-.skeleton-card .frame { aspect-ratio: 4 / 3; background: var(--picture-ground); animation: breathe 1.6s ease-in-out infinite; }
+.skeleton-card .frame { aspect-ratio: 4 / 3; background: var(--picture-ground); animation: breathe 1.2s ease-in-out infinite; }
 /* As tall as a row of cards' words: a name of two lines (16 px at every
    width), the designer's line (24 px, two lines on a card narrower than
    190 px, where their name and its size wrap), and one line of what it has
@@ -2888,9 +2900,21 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 .post.people .note { margin: auto 0 0; }
 /* A photo of a real build: its own shape, on the photo's ground. */
 .post.photo .post-pic { aspect-ratio: 4 / 3; background: var(--photo-ground); }
-/* A post on its way: its shape, held. */
-.post.skeleton .post-pic { border-block: 0; }
+/* A post on its way: its shape, held, as tall as a build's post (the
+   commonest) so nothing moves when the posts come. Its picture keeps the
+   real one's edges, unseen; its title the two lines' room a real one keeps
+   (.post-title), a bone a line; then the line of how it was made, and the
+   row of controls at its foot, a bone the size of each: like, comments,
+   the studio's door (as narrow as "Studio" where the real one says that)
+   and More (web/home-feed.js postSkeletonHtml). */
+.post.skeleton .post-pic { border-block-color: transparent; }
 .post.skeleton .post-head .bone { flex: none; margin: 0; }
+.post.skeleton .post-title { display: flex; flex-direction: column; min-height: calc(2em * 1.35); }
+.post.skeleton .post-acts { flex-wrap: nowrap; margin-top: auto; }
+.post.skeleton .post-acts .bone { flex: none; height: 36px; margin: 0; }
+.post.skeleton .post-acts .bone.round { width: 36px; }
+.post.skeleton .post-acts .bone.button { flex-shrink: 1; min-width: 0; margin-left: auto; }
+@container (width < 420px) { .post.skeleton .post-acts .bone.button { width: 76px; } }
 /* The 3D view in a post's picture (web/view3d.css .showcase .view3d): the
    picture's 4:3, not a model page's 1200 x 630. */
 .post-pic.showcase > .view3d { inset: 0; height: 100%; aspect-ratio: auto; border-radius: 0; }

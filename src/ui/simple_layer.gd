@@ -1192,7 +1192,9 @@ func _fill_parts_row() -> void:
 		_pictures.append(picture)
 	# Every part of the kind, at the row's end: narrower than a part, its
 	# picture the grid of more and its word under it, a tile as the parts are.
-	_more_parts = Button.new()
+	# Its picture over its word, laid out by itself (BwToolButton, lookrules2).
+	var more_parts := BwToolButton.new()
+	_more_parts = more_parts
 	_more_parts.name = "simple_more_%s" % str(GROUPS[_group][0]).to_lower()
 	_more_parts.theme_type_variation = &"CardButton"
 	_more_parts.toggle_mode = true
@@ -1204,11 +1206,8 @@ func _fill_parts_row() -> void:
 	_more_parts.tooltip_text = _more_parts.accessibility_name
 	# Drawn in the language shown, as every button's own words are: set as
 	# atr's German it stayed Mehr in English.
-	_more_parts.text = "More"
-	_more_parts.icon = Icons.icon_for(Toolbar.TOOLS + "grid.svg", p(20), Icons.density(self))
-	_more_parts.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_more_parts.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	_more_parts.clip_text = true
+	more_parts.word = "More"
+	more_parts.picture = Icons.icon_for(Toolbar.TOOLS + "grid.svg", p(20), Icons.density(self))
 	_more_parts.pressed.connect(func() -> void: open_more(_group))
 	_parts_row.add_child(_more_parts)
 	_dress_tiles()

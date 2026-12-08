@@ -422,7 +422,8 @@ func _build() -> void:
 	column.add_child(_legend)
 	_summary = _words(column, 11, 0.65)
 	_warning = _words(column, 12, 1.0)
-	_warning.add_theme_color_override("font_color", Color(1.0, 0.78, 0.5))
+	# In the theme's bad, light or dark (toolcolumn).
+	_warning.theme_type_variation = &"FieldError"
 	_warning.visible = false
 	_anyway = CheckBox.new()
 	_anyway.text = "Recolour the set's hidden parts all the same"
@@ -451,7 +452,7 @@ func _picture(into: Control, caption: String) -> TextureRect:
 	var words := Label.new()
 	words.text = caption
 	words.add_theme_font_size_override("font_size", 11)
-	words.modulate = Color(1, 1, 1, 0.6)
+	words.theme_type_variation = BwTheme.words_role(0.6)
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(words)
 	return rect
@@ -462,7 +463,8 @@ func _words(into: Control, size: int, alpha: float) -> Label:
 	label.add_theme_font_size_override("font_size", size)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size = Vector2(PICTURE * 2 + 10, 0)
-	label.modulate = Color(1, 1, 1, alpha)
+	# Quieter words in the theme's soft or faint ink, never a fade of it.
+	label.theme_type_variation = BwTheme.words_role(alpha)
 	into.add_child(label)
 	return label
 

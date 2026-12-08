@@ -378,7 +378,7 @@ func _build() -> void:
 	StudioLook.dress_header(bell, &"IconButton")
 	# 16 as the bar's other pictures: an IconButton is 32 with one (lookrules).
 	bell.icon = StudioLook.icon("bell", 16.0, self)
-	bell.focus_mode = Control.FOCUS_NONE
+	FocusGuard.by_keyboard(bell)
 	bell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bell.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	bell.tooltip_text = tr("Notices")
@@ -432,15 +432,16 @@ class BellButton extends Button:
 
 ## A button of the studio's bar (studioshell), drawn by the frame's theme as
 ## [param role], its picture assets/ui/tools/[param picture].svg: a press asks
-## for [param command] ([signal command_wanted]). Never keeps the keyboard,
-## as the bar's other buttons do not (_button).
+## for [param command] ([signal command_wanted]). Tab and the arrows reach it
+## and a click never keeps the keyboard, as the bar's other buttons
+## (FocusGuard.by_keyboard; _button).
 func _studio_button(row: Container, called: String, words: String, picture: String, role: StringName,
 		command: String) -> Button:
 	var button := Button.new()
 	button.name = called
 	StudioLook.dress_header(button, role)
 	button.text = words
-	button.focus_mode = Control.FOCUS_NONE
+	FocusGuard.by_keyboard(button)
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.icon = StudioLook.icon(picture, 16.0, self)
@@ -577,7 +578,12 @@ func _button(row: Container, text: String, action: Callable,
 	#
 	# Every other panel in the app already did this. This row was the
 	# one that did not.
-	button.focus_mode = Control.FOCUS_NONE
+	#
+	# So a click never keeps it, and Tab and the arrows still reach it
+	# (FocusGuard.by_keyboard: the keys are its only while Tab put them
+	# there); with no focus at all, a keyboard alone could not reach the
+	# bar (toolcolumn, 12-07).
+	FocusGuard.by_keyboard(button)
 	button.add_theme_font_size_override("font_size", 13)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	# A face of its own, faint until pointed at. They were words on the

@@ -1645,7 +1645,7 @@ ${header}
     <div class="media">
     <a class="picture" id="model-picture" href="${escapeHtml(viewer)}" aria-label="${escapeHtml(say("View {name} in 3D", { name: model.name }))}"
       data-scene="${sceneAt}/scene.json"${changed?.drawn ? ` data-changes="/m/${id}/changes.json?n=${changed.n}"` : ""} data-parts="${Number(shownModel.parts) || 0}">${picture
-      ? `<span class="waiting" aria-hidden="true">${asText(say("Loading its picture…"))}</span><img ${mainPicture} alt="${escapeHtml(model.name)}" width="1200" height="630" fetchpriority="high">`
+      ? `<span class="waiting"><span class="visually-hidden">${asText(say("Loading its picture…"))}</span></span><img ${mainPicture} alt="${escapeHtml(model.name)}" width="1200" height="630" fetchpriority="high">`
       : `<span class="none">${asText(say("No picture"))}</span>`}<span class="go" aria-hidden="true">${asText(say("View in 3D"))}</span></a>
     ${mediaStrip(model, picture, photos, small)}
     </div>
@@ -1775,7 +1775,13 @@ function partsSection(at, parts) {
     + `<div class="parts-shops"><a class="cta ghost small" href="${at}/parts.xml" download>BrickLink XML</a>`
     + `<a class="cta ghost small" href="${at}/parts.csv" download>Rebrickable CSV</a>${pickABrickLinks(at, pab)}</div></div>`
     + pickABrickNote(pab)
-    + `<ul class="lot-list" style="min-height:${Math.min(LOTS_SHOWN, rows) * LOT_ROW}px"></ul>`
+    // A skeleton row for each row it will show first, a lot's shape in
+    // bones (its picture, its name, how many), breathing in the room kept,
+    // so the list's place never stands empty while it comes (web/directory.css
+    // .lot-list .skeleton).
+    + `<ul class="lot-list" style="min-height:${Math.min(LOTS_SHOWN, rows) * LOT_ROW}px">`
+    + '<li class="skeleton" aria-hidden="true"><span class="bone"></span><span class="bone"></span><span class="bone"></span></li>'
+      .repeat(Math.min(LOTS_SHOWN, rows)) + "</ul>"
     // Show all in the page from the start where the list will need it, so
     // its row is in the space kept too: put in only with the list, it moved
     // everything under the panel 48 px (checkdrift, 2026-11-23).

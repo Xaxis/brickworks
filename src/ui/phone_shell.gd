@@ -144,6 +144,9 @@ var _look_again_at: int = 0
 const TOP := AppHeader.TALL + AppHeader.LINE
 ## The dock along the foot: 64, as phone.png draws it (docs/STUDIO_LAYOUT.md).
 const ROW := 64.0
+## A dock button's height: the size scale's 48 (BwTokens.HEIGHTS xl, a tool's
+## picture over its word), 8 above and below it in the dock's 64.
+const DOCK_TOOL := 48.0
 ## A tablet's panel, across: the parts bin's own width and its margins.
 const SIDE := 400.0
 ## A phone's panel on its side, across, where the model keeps MODEL_LEAST:
@@ -155,7 +158,7 @@ const SIDE_PHONE := 440.0
 const RAIL_TOOL := 60.0
 ## A rail button's height, at most: the foot row's own, its picture over
 ## its word.
-const RAIL_TALL := ROW - 10.0
+const RAIL_TALL := DOCK_TOOL
 ## The least air beside a rail button's word, to the next column's.
 const RAIL_AIR := 8.0
 ## The most columns the rail takes with its words beside their pictures,
@@ -354,6 +357,11 @@ func _rebuild() -> void:
 ## theme's colours (studio3: the phone stayed dark in light).
 func retheme() -> void:
 	_k = -1.0
+	# The tools' column, its sheet here, in the theme of the moment: a phone
+	# has no studio frame to dress it with the zones (toolcolumn).
+	var tools: Control = app.get("_tool_column")
+	if tools != null:
+		BwTheme.redress(tools)
 	# After the frame has dressed the bar's pieces again (StudioFrame.retheme).
 	_rebuild.call_deferred()
 
@@ -756,8 +764,9 @@ func _lay_rail() -> void:
 	_rail_words = _rail_mode != "alone"
 	var rows: int = ceili(TOOLS.size() / float(columns))
 	# As tall as the foot row's buttons where there is room, as tall as each
-	# needs where there is not, and never less.
-	var tall: float = maxf(cell.y, minf(p(RAIL_TALL), floorf(down / rows)))
+	# needs where there is not, and never less: a height of the size scale
+	# either way (lookrules2: 52 and 54 were not).
+	var tall: float = _on_scale(cell.y, minf(p(RAIL_TALL), floorf(down / rows)))
 	_rail_cell = Vector2(cell.x, tall)
 	_rail = cell.x * columns + face.x
 	_pin(_row, 1.0, 0.0, 1.0, 1.0, Rect2(-_rail, p(TOP), 0, 0))
@@ -765,6 +774,25 @@ func _lay_rail() -> void:
 	for button: Node in grid.get_children():
 		_rail_dress(button as Button, _rail_mode)
 		(button as Control).custom_minimum_size = _rail_cell
+
+
+## The tallest height of the size scale (BwTokens.HEIGHTS, in points) from
+## [param least] to [param most] units; where none is, the least step over
+## [param least].
+func _on_scale(least: float, most: float) -> float:
+	var steps: Array = BwTokens.HEIGHTS.values()
+	steps.sort()
+	var best: float = -1.0
+	for step: Variant in steps:
+		var tall: float = p(float(step))
+		if tall >= least - 0.01 and tall <= most + 0.01:
+			best = tall
+	if best > 0.0:
+		return best
+	for step: Variant in steps:
+		if p(float(step)) >= least - 0.01:
+			return p(float(step))
+	return least
 
 
 ## The fewest columns, up to [param most], in which the rail's rows each
@@ -779,9 +807,8 @@ func _rail_columns(down: float, least: float, most: int = RAIL_MOST) -> int:
 ## A rail button's picture and word put as [param mode] lays them out
 ## ([method _lay_rail]): over, beside, or the picture alone.
 func _rail_dress(button: Button, mode: String) -> void:
-	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if mode == "beside" else HORIZONTAL_ALIGNMENT_CENTER
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT if mode == "beside" else HORIZONTAL_ALIGNMENT_CENTER
-	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP if mode == "over" else VERTICAL_ALIGNMENT_CENTER
+	(button as BwToolButton).lay = BwToolButton.Lay.BESIDE if mode == "beside" else BwToolButton.Lay.OVER
 
 
 ## The least cell a rail button needs laid out as [param mode] with its
@@ -794,18 +821,18 @@ func _rail_dress(button: Button, mode: String) -> void:
 func _rail_cell_for(grid: GridContainer, mode: String) -> Vector2:
 	var cell := Vector2(p(Phone.TARGET + 4.0), p(Phone.TARGET))
 	for node: Node in grid.get_children():
-		var button: Button = node as Button
+		var button: BwToolButton = node as BwToolButton
 		_rail_dress(button, mode)
 		var word: String = str(button.get_meta("word", ""))
-		button.text = "" if mode == "alone" else word
-		button.icon = _row_picture(button, p(24))
-		var least: Vector2 = button.get_minimum_size()
+		button.word = "" if mode == "alone" else word
+		button.picture = _row_picture(button, p(24))
+		var least: Vector2 = button.needs()
 		cell.y = maxf(cell.y, ceilf(least.y))
 		if mode == "alone":
 			continue
 		var wide: float = _word_needs(button) + p(RAIL_AIR)
 		if mode == "beside":
-			wide += float(button.icon.get_width()) + float(button.get_theme_constant("h_separation"))
+			wide += float(button.picture.get_width()) + button.gap
 		cell.x = maxf(cell.x, maxf(p(RAIL_TOOL), wide))
 	return cell
 
@@ -1360,25 +1387,25 @@ func _open_app_menu() -> void:
 	menu.popup()
 
 
-## One of the row's buttons: a picture over a word.
+## One of the row's buttons: a picture over a word, laid out by itself
+## (BwToolButton), on the size scale's 48 (lookrules2: the engine's own
+## top-picture Button stood 56 tall and put Rotate's word 35 px under it).
 func _tool(what: String, word: String, icon: String) -> Button:
-	var button := Button.new()
+	var button := BwToolButton.new()
 	button.name = "phone_" + what
-	button.text = word
+	button.word = word
 	# Said by its word, shown or not (_share_row).
 	button.accessibility_name = word
 	button.set_meta("word", word)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	# A fingertip wide, or its share of the row (_share_row).
-	button.custom_minimum_size = Vector2(_row_share(), p(ROW - 10))
+	button.custom_minimum_size = Vector2(_row_share(), p(DOCK_TOOL))
 	button.add_theme_font_size_override("font_size", ceili(p(12)))
-	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	button.clip_text = true
 	_faces(button, p(10))
 	if not icon.is_empty():
 		button.set_meta("icon_path", Toolbar.TOOLS + icon + ".svg")
-		button.icon = Icons.icon_for(Toolbar.TOOLS + icon + ".svg", p(24), Icons.density(self))
+		button.picture = Icons.icon_for(Toolbar.TOOLS + icon + ".svg", p(24), Icons.density(self))
 	else:
 		# Colour and More draw their own picture over the word.
 		var drawn := RowPicture.new()
@@ -1388,7 +1415,7 @@ func _tool(what: String, word: String, icon: String) -> Button:
 		PhoneShell._pin(drawn, 0.0, 0.0, 1.0, 1.0, Rect2())
 		button.add_child(drawn)
 		# Room above the word for the picture, in the window's units.
-		button.icon = _row_picture(button, p(24))
+		button.picture = _row_picture(button, p(24))
 		if what == "colour":
 			_colour_button = button
 	button.pressed.connect(_chose.bind(what))
@@ -1531,23 +1558,23 @@ func _share_row() -> void:
 	if side:
 		tall = _rail_cell.y
 	for tool: Array in TOOLS:
-		var button: Button = _tool_buttons.get(str(tool[0]))
+		var button: BwToolButton = _tool_buttons.get(str(tool[0]))
 		if button == null:
 			continue
-		button.text = str(tool[1]) if fits else ""
+		button.word = str(tool[1]) if fits else ""
 		button.tooltip_text = "" if fits else str(tool[1])
 		var picture: Texture2D = _row_picture(button, p(24))
-		button.icon = picture
+		button.picture = picture
 		# Shrunk only by what it is over: floored whatever it was, every
 		# picture lost up to a unit wherever 24 points is not whole (23.6
 		# at 844 x 390), though it fitted.
-		var over: float = button.get_combined_minimum_size().y - tall
+		var over: float = button.needs().y - minf(tall, button.custom_minimum_size.y)
 		var high: float = floorf(p(24) - over) if over > 0.0 else p(24)
 		var inside_face: float = button.custom_minimum_size.x - button.get_theme_stylebox("normal").get_minimum_size().x
 		if picture.get_width() > inside_face:
 			high = minf(high, floorf(p(24) * inside_face / picture.get_width()))
 		if high < p(24):
-			button.icon = _row_picture(button, high)
+			button.picture = _row_picture(button, high)
 		# Colour's swatch and More's dots drawn where, and as big as, the
 		# picture they stand for is now (RowPicture).
 		for child: Node in button.get_children():
@@ -2713,19 +2740,14 @@ class RowPicture extends Control:
 		# Drawn at a fixed place and size, the swatch stayed whole while the
 		# row's pictures were made smaller, and lay over the word "Colour"
 		# (the rail at 150%, livereds373).
-		var button: Button = get_parent() as Button
+		var button: BwToolButton = get_parent() as BwToolButton
 		var high: float = phone.p(24)
 		var middle := Vector2(size.x * 0.5, phone.p(2) + high * 0.5)
-		if button != null and button.icon != null and kind != "assistant":
-			high = float(button.icon.get_height())
-			var face: StyleBox = button.get_theme_stylebox("normal")
-			var inside := Rect2(face.get_margin(SIDE_LEFT), face.get_margin(SIDE_TOP),
-				size.x - face.get_minimum_size().x, size.y - face.get_minimum_size().y)
-			middle = Vector2(inside.get_center().x, inside.position.y + high * 0.5)
-			if button.icon_alignment == HORIZONTAL_ALIGNMENT_LEFT:
-				middle.x = inside.position.x + float(button.icon.get_width()) * 0.5
-			if button.vertical_icon_alignment == VERTICAL_ALIGNMENT_CENTER:
-				middle.y = inside.get_center().y
+		if button != null and button.picture != null and kind != "assistant":
+			# Where the button lays the blank picture out (BwToolButton).
+			var room: Rect2 = button.picture_rect()
+			high = room.size.y
+			middle = room.get_center()
 		var unit: float = high / 24.0
 		if kind == "colour":
 			var colour: Color = _colour()

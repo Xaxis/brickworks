@@ -90,8 +90,9 @@ func _walk(theme: String) -> void:
 		"a tablet" if _phone.wide else ("on its side" if _phone.side else "upright")])
 	var named: Dictionary = _phone.controls_by_name()
 	var turn: Button = named.get("phone_turn") as Button
-	_check("%s: the dock says Rotate for its turn (\"%s\")" % [theme, turn.text if turn != null else "none"],
-		turn != null and (turn.text == "Rotate" or turn.tooltip_text == "Rotate"))
+	var turn_says: String = BwToolButton.words_of(turn) if turn != null else "none"
+	_check("%s: the dock says Rotate for its turn (\"%s\")" % [theme, turn_says],
+		turn != null and (turn_says == "Rotate" or turn.tooltip_text == "Rotate"))
 	await _dock(theme, "")
 	await _picture(theme, "studio")
 	# Parts (a tablet may have it open beside the model already).

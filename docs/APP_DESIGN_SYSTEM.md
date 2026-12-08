@@ -386,6 +386,17 @@ under its name, and comes back as the window widens. A tool in More is the
 tool: choosing it presses the button. `group.add_tool("Paint", icon, "B",
 toggle)`. The command registry (task 243) feeds these.
 
+**BwToolButton** (ui/components/bw_tool_button.gd): a tool, its picture over
+its word, laid out by itself, never by the engine's top-picture Button (which
+put the tool bar's words 2 px over the foot and 11 under the picture). The
+picture's ink and the word's capitals are one block centred in the face, a
+grid step (4) between them, as much room above the picture as below the word,
+snapped to the window's pixels at any density. `tool.picture = icon`,
+`tool.word = "Move"` ("" for the picture alone, in the middle), `tool.lay =
+BwToolButton.Lay.BESIDE` for a rail on its side. Its `text` and `icon` stay
+empty: a check reads `BwToolButton.words_of(button)`. The tool bar, the phone
+dock and its rail, and Simple's More use it, each on the size scale's 48.
+
 **BwField**: a form's question: label, control, help, error.
 `BwField.text("Model name", "My castle", "Shown on its page")`,
 `BwField.number("How many", 1, 99)`, `BwField.choice("Colour", [...])`;
@@ -400,6 +411,50 @@ is `BwSegmented.row_of(into, names, chosen, most)`: the same track and the
 Segmented role's buttons, on one line where they fit whole, else on even
 lines (at most `most` to a line), so no segment is squeezed narrower than
 its words.
+
+## Loading
+
+The owner, 12-07: Welcome back and everywhere else that loads should load
+one way. Each surface had its own (loadingux's inventory,
+bench/results/loadingux-2026-12-07/): "Looking…" in a list's place, an empty
+dark frame where a picture would be, a gallery strip that grew when its
+answer came, "Sending…" in place of a button's words, a failure said in a
+status line far from the place, a band of light crossing the parts' tiles
+alone. Now there are five pieces, the same in the app and on the site
+(web/site.css `.skeleton`, `.bone`, `.state`, `.spinner`):
+
+- **Skeleton** (BwSkeleton): while content comes, its place shows blocks in
+  the content's own shape and size, a tile's picture square and its two
+  lines, a row's face and its lines, a card, in the quiet fill (`bone`),
+  breathing once every 1.2 s (MOTION `pulse`), still under Reduce motion.
+  Built by the surface's own builders, so it is the content's size by
+  construction: `BwSkeleton.cover(frame)` breathes a picture's frame,
+  `BwSkeleton.on_line(label, 0.7)` makes a label of the words' own size a
+  line still to come, `on_lines` a paragraph's, `block` and `disc` a
+  button's and a face's. The content comes in its place and fades in over
+  120 ms (`reveal`); `hold` keeps the place the skeleton's height when
+  fewer came than it guessed, so nothing under it moves. A list guesses as
+  many as it showed last time (Welcome back keeps them, ShellPrefs
+  `start_seen`). Never a blank box, never "Loading…" words in its place.
+  A part's tile waiting for its picture breathes with the same material.
+- **Spinner** (BwSpinner): only inside the button whose act is running,
+  before its words, which stay; the button busy and not pressable twice,
+  its look kept. `BwSpinner.busy(button, true)`, then false. Never floating.
+- **Progress** (BwProgress): work over a second that knows how far along it
+  is: its words, "Rendering · 12 of 40 frames", and a thin bar, at the foot
+  of the surface doing it (a dialog's foot), never over the model. The
+  studio's own long work (opening a big model) says the same in the status
+  line (Working).
+- **Error** (BwStateRow.error): one row in the content's place, what failed
+  in words and Retry, which puts the skeletons back while it asks again.
+  Never only a status line, never a toast, never a skeleton left breathing.
+- **Empty** (BwStateRow.empty): one row, what is empty and the one thing to
+  do about it ("Nothing in the gallery matches. Try fewer words." with
+  Clear the search).
+
+`loading_probe` holds every loader and checks each place: skeletons up and
+no word of loading, the content landing at the skeletons' size with nothing
+under it moved, Retry and the empty row.
 
 ## The gallery and the checks
 

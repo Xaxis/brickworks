@@ -20,7 +20,7 @@
 ## Either way above the on-screen keyboard while it is up, with the field
 ## being typed in scrolled into sight.
 ##
-## Godot's own dialogs (AcceptDialog and the rest) are found as they are
+## Godot's own dialogs (a FileDialog and its questions) are found as they are
 ## made and sized each time they show; Main's panels over the model are
 ## placed by Main._inset, which hands them here. Nothing is made on a
 ## desktop, which keeps its dialogs to the pixel (desktop_same.mjs).
@@ -893,7 +893,7 @@ func _size_window(window: Window) -> void:
 		# Its words wrap at the screen's width rather than run off it.
 		dialog.dialog_autowrap = true
 		# Its own buttons are sized by its theme, again at every layout of it
-		# (AcceptDialog._update_child_rects): a size given them is undone.
+		# (the engine's _update_child_rects): a size given them is undone.
 		for item: StringName in [&"buttons_min_width", &"buttons_min_height"]:
 			dialog.add_theme_constant_override(item, maxi(least, dialog.get_theme_constant(item)))
 	window.set_meta(WAS, was)

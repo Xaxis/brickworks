@@ -317,7 +317,9 @@ const SUBMENUS: Dictionary = {
 		"-", "step_name"],
 	# The step's picture first: its view, folded (menurows), and its size on
 	# the page.
-	"booklet": [">booklet_view", "booklet_bigger", "booklet_smaller", "-", "booklet_new_page",
+	# The Booklet's panel with all of these first (stepsbar; the tool bar's
+	# Booklet): Build itself is at its 16 rows.
+	"booklet": ["booklet_tools", "-", ">booklet_view", "booklet_bigger", "booklet_smaller", "-", "booklet_new_page",
 		"booklet_alone", "booklet_parts", "booklet_callout", "booklet_per_page", "-",
 		"booklet_lay_out", "booklet_highlight",
 		"-", "booklet_pull", "booklet_colours", "booklet_actual_size", "booklet_preview",
@@ -552,6 +554,8 @@ const SHORT: Dictionary = {"panel_parts": "Parts", "panel_colour": "Colour", "ro
 	"tip_held": "Tip", "mode_select": "Select", "delete": "Delete",
 	# The studio's tool bar, a word under each picture (docs/STUDIO_LAYOUT.md).
 	"mode_place": "Place", "timeline": "Steps", "stability": "Stability", "instructions": "Booklet",
+	# The tool bar's Booklet opens its page tools (stepsbar); Print is in them.
+	"booklet_tools": "Booklet",
 	"mode_move": "Move"}
 
 ## The phone's row's last button, every menu's commands: no command.
@@ -641,6 +645,7 @@ const SYNONYMS: Dictionary = {
 	"sound_settings": ["volume", "audio", "haptics", "vibration", "vibrate", "touch feedback"],
 	"measure": ["ruler", "distance", "dimension"], "timeline": ["steps", "playback", "animation"],
 	"instructions": ["booklet", "manual", "pdf", "print", "steps"],
+	"booklet_tools": ["booklet", "instructions", "page", "layout", "callout"],
 	"parts_list": ["bom", "bill of materials", "inventory"],
 	"render": ["photo", "photoreal", "raytrace", "image"], "export_picture": ["png", "screenshot", "image"],
 	"export_ldraw": ["ldr", "mpd"], "export_io": ["studio", "io"],

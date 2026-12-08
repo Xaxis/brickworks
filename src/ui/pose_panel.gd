@@ -1069,7 +1069,7 @@ func _joint_row(motion: Motions.Motion, joint: Motions.Joint) -> void:
 		var words := Label.new()
 		words.text = player.gone_words(joint).left(1).to_upper() + player.gone_words(joint).substr(1) + "."
 		words.add_theme_font_size_override("font_size", 11)
-		words.modulate = Color(1, 1, 1, 0.7)
+		words.theme_type_variation = BwTheme.words_role(0.7)
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.custom_minimum_size = Vector2(WIDE - 24, 0)
 		row.add_child(words)
@@ -1145,7 +1145,8 @@ func _joint_row(motion: Motions.Motion, joint: Motions.Joint) -> void:
 	# Where the joint it turns droops (posehold): how far over, by the row.
 	var droop := Label.new()
 	droop.add_theme_font_size_override("font_size", 11)
-	droop.add_theme_color_override("font_color", BalanceMark.TIPS.lerp(Color.WHITE, 0.35))
+	# In the theme's bad, light or dark (toolcolumn).
+	droop.theme_type_variation = &"FieldError"
 	droop.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	droop.custom_minimum_size = Vector2(WIDE - 24, 0)
 	droop.visible = false
@@ -1168,13 +1169,8 @@ func _style_slider(slider: HSlider) -> void:
 	slider.scrollable = false
 	slider.custom_minimum_size = Vector2(WIDE - 40, 18)
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# A track to see, as Simulate's scrub has.
-	var track := StyleBoxFlat.new()
-	track.bg_color = Color(1, 1, 1, 0.16)
-	track.set_corner_radius_all(2)
-	track.content_margin_top = 2
-	track.content_margin_bottom = 2
-	slider.add_theme_stylebox_override("slider", track)
+	# The theme's track (line_strong), as Simulate's scrub has, seen on the
+	# light column too (toolcolumn).
 
 
 ## The editor's time set to [param t] seconds: each slider where its joint
@@ -1874,7 +1870,7 @@ func _fill_sequence() -> void:
 		words.clip_text = true
 		words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		if one == null:
-			words.modulate = Color(1, 1, 1, 0.55)
+			words.theme_type_variation = BwTheme.words_role(0.55)
 		row.add_child(words)
 		var at: int = n
 		var up := _button(row, "Up", func() -> void: move_in_sequence(at, -1), "Play it one sooner")
@@ -2548,9 +2544,9 @@ func show_hold(report: Balance.Report) -> void:
 			line.mouse_filter = Control.MOUSE_FILTER_PASS
 			# What droops in the tint Stress marks red with; the rest quieter.
 			if droops and n <= mini(PoseHold.drooping(report).size(), 3):
-				line.add_theme_color_override("font_color", BalanceMark.TIPS.lerp(Color.WHITE, 0.35))
+				line.theme_type_variation = &"FieldError"
 			else:
-				line.modulate = Color(1, 1, 1, 0.8)
+				line.theme_type_variation = BwTheme.words_role(0.8)
 			_hold.add_child(line)
 		_fit_later()
 	_hold.visible = not words.is_empty()
@@ -2755,7 +2751,7 @@ func _build() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size = Vector2(WIDE, 0)
 	_status.mouse_filter = Control.MOUSE_FILTER_PASS
-	_status.modulate = Color(1, 1, 1, 0.8)
+	_status.theme_type_variation = BwTheme.words_role(0.8)
 	foot.add_child(_status)
 
 
@@ -2763,7 +2759,9 @@ func _heading(into: Control, words: String) -> Label:
 	var heading := Label.new()
 	heading.text = words
 	heading.add_theme_font_size_override("font_size", 12)
-	heading.modulate = Color(1, 1, 1, 0.55)
+	# The theme's faint ink, light or dark: a fade of it read 4.1:1 on the
+	# light column (toolcolumn).
+	heading.theme_type_variation = BwTheme.words_role(0.55)
 	into.add_child(heading)
 	return heading
 
@@ -2852,7 +2850,7 @@ func _build_editor(into: Control) -> void:
 	_record_words = Label.new()
 	_record_words.text = RECORD_WORDS
 	_record_words.add_theme_font_size_override("font_size", 11)
-	_record_words.modulate = Color(1, 1, 1, 0.6)
+	_record_words.theme_type_variation = BwTheme.words_role(0.6)
 	recording.add_child(_record_words)
 	var playing := HBoxContainer.new()
 	playing.add_theme_constant_override("separation", 6)
@@ -2985,7 +2983,7 @@ func _build_camera(into: Control) -> void:
 	_camera_words.add_theme_font_size_override("font_size", 11)
 	_camera_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_camera_words.custom_minimum_size = Vector2(WIDE - 24, 0)
-	_camera_words.modulate = Color(1, 1, 1, 0.7)
+	_camera_words.theme_type_variation = BwTheme.words_role(0.7)
 	into.add_child(_camera_words)
 	# Under the joints' keys and above the chosen key's row, as a joint's
 	# strip is: a camera key pressed shows that row below its strip, so the
@@ -3053,7 +3051,7 @@ func _build_path(into: Control) -> void:
 	_path_words.add_theme_font_size_override("font_size", 11)
 	_path_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_path_words.custom_minimum_size = Vector2(WIDE - 24, 0)
-	_path_words.modulate = Color(1, 1, 1, 0.7)
+	_path_words.theme_type_variation = BwTheme.words_role(0.7)
 	into.add_child(_path_words)
 
 
@@ -3533,13 +3531,18 @@ class KeyStrip extends Control:
 
 	func _draw() -> void:
 		var mid: float = size.y * 0.5
-		draw_rect(Rect2(INSET, mid - 2.0, size.x - 2.0 * INSET, 4.0), Color(1, 1, 1, 0.16))
+		# The theme's slider track and ink, light or dark (toolcolumn): white
+		# of its own was nothing on the light column.
+		var track: StyleBoxFlat = get_theme_stylebox("slider", "HSlider") as StyleBoxFlat
+		var ink: Color = get_theme_color("font_color", "Label")
+		draw_rect(Rect2(INSET, mid - 2.0, size.x - 2.0 * INSET, 4.0),
+			track.bg_color if track != null else Color(ink, 0.16))
 		draw_line(Vector2(_x_of(now), 0.0), Vector2(_x_of(now), size.y), Look.ACCENT, 1.0)
 		for n: int in times.size():
 			var t: float = _drag_t if n == _dragging else float(times[n])
 			var x: float = _x_of(t)
 			var r: float = maxf(4.5, size.y * 0.18)
-			var colour: Color = Look.ACCENT if n == chosen or also.has(n) else Color(1, 1, 1, 0.85)
+			var colour: Color = Look.ACCENT if n == chosen or also.has(n) else Color(ink, 0.85)
 			draw_colored_polygon(PackedVector2Array([Vector2(x, mid - r), Vector2(x + r, mid),
 				Vector2(x, mid + r), Vector2(x - r, mid)]), colour)
 

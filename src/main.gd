@@ -2223,8 +2223,8 @@ func _words_in(node: Node, out: PackedStringArray) -> void:
 				out.append(str(value))
 	elif node is Window and not (node as Window).visible:
 		return
-	elif node is AcceptDialog:
-		out.append((node as AcceptDialog).dialog_text)
+	elif node is FileDialog:
+		out.append((node as FileDialog).dialog_text)
 	for child: Node in node.get_children():
 		_words_in(child, out)
 
@@ -8854,6 +8854,12 @@ func _build_ui() -> void:
 	# where a click does not reach it. A side panel of the frame's, its
 	# ground and the line on the model's side (FrameLeft, uxaudit), its
 	# panels flat on it (ToolPanel); it was a dark of its own.
+	# In the frame's theme, light or dark as every zone is (StudioFrame
+	# .retheme redresses it with them): with none of its own it took the
+	# engine's default, which is the dark one (BwTheme.dress_window), and
+	# Booklet, Stress, Simulate and Motions stood dark beside a light left
+	# panel (toolcolumn, 12-07).
+	_tool_column.theme = BwTheme.theme()
 	_tool_column.theme_type_variation = &"FrameLeft"
 	layout.add_child(_tool_column)
 	_tool_panels = VBoxContainer.new()
@@ -9492,6 +9498,10 @@ func _build_ui() -> void:
 	if _frame != null:
 		_mount_selection_card()
 		_make_fold_rails()
+		# Tab along the frame in its drawn order, the arrows along its bars
+		# (toolcolumn, 12-07: no tool could be reached by keys).
+		_shell.focus_guard.zones = _keyboard_zones
+		_shell.focus_guard.bars = func() -> Array: return [_shell.bar, _frame.tool_bar]
 	_counts = _shell.status.counts
 
 	# The ruler, made as it is first taken out.
@@ -9683,6 +9693,17 @@ func _build_ui() -> void:
 	_tool_panels.add_child(_shell.stress.panel)
 	_give_fold(_shell.stress.panel)
 	_shell.stress.panel.visibility_changed.connect(_tool_column_shown)
+	# The Booklet's panel (stepsbar): how each step prints, beside the model
+	# with the timeline, a tool's panel like Stress's; a phone keeps them in
+	# its bar's More.
+	if _steps.booklet_panel != null:
+		_tool_panels.add_child(_steps.booklet_panel)
+		_give_fold(_steps.booklet_panel)
+		_steps.booklet_panel.visibility_changed.connect(_tool_column_shown)
+		_steps.booklet_toggled.connect(func(_open: bool) -> void:
+			var bar: Node = _frame.get("tool_bar") if _frame != null else null
+			if bar != null:
+				bar.call("show_state"))
 	_builder.selection_changed.connect(func(count: int) -> void:
 		_outline.show_selection(_builder.selection)
 		_tell_bin_selection()
@@ -12128,7 +12149,8 @@ func _tool_column_shown() -> void:
 	var open: bool = _shown(_simulate_made) or _flex.panel.visible or _shown(_pose_made) \
 		or _shown(_hidden_colours_made) or _shell.stress.panel.visible \
 		or _shown(_finish_made) and _finish_made.get_parent() == _tool_panels \
-		or _part_pins != null and _part_pins.list_open()
+		or _part_pins != null and _part_pins.list_open() \
+		or _steps.booklet_open() and _steps.booklet_panel.get_parent() == _tool_panels
 	# Folded to the left rail (panelfold) while a panel stays open; the last
 	# one closed, the column unfolds for the next.
 	if not open:
@@ -12627,6 +12649,15 @@ var _tools_folded: bool = false
 var _focus_kept: Dictionary = {}
 
 
+## The studio frame's zones in the order Tab walks them (FocusGuard.zones),
+## as they are drawn: the app bar, the tool bar, the left rail and panel, the
+## tools' column, the model's own controls (the view cube), the right column
+## and its rail, the timeline under them.
+func _keyboard_zones() -> Array:
+	return [_shell.bar, _frame.tool_bar, _left_rail, _bin_dock, _tool_column, _gizmo, _props_dock, _chat_dock,
+		_right_rail, _steps]
+
+
 ## The two rails, at the row's ends: the left one before the left panel, the
 ## right one after the right column, each shown while its side is folded.
 func _make_fold_rails() -> void:
@@ -12649,6 +12680,9 @@ func _make_fold_rails() -> void:
 			_show_rails())
 	_frame.left.set("fold", fold_side.bind("left"))
 	_frame.inspector.set("fold", fold_side.bind("right"))
+	# Each rail's chevron where its panel's head had its fold (stepsbar).
+	_left_rail.set("align_to", (_frame.left.call("controls_by_name") as Dictionary).get("fold_left"))
+	_right_rail.set("align_to", (_frame.inspector.call("controls_by_name") as Dictionary).get("fold_right"))
 	# ?panels=folded (--panels=folded): opened with every side on its rail, as
 	# Focus the model leaves it, and kept so (fit_check measures the frame so).
 	if _panels_asked() == "folded":
@@ -12712,7 +12746,8 @@ func _tool_items() -> Array:
 		[_hidden_colours_made, "hidden_colours", "paint", "Colour the hidden parts"],
 		[_shell.stress.panel if _shell != null else null, "stress", "pulse", "Stress"],
 		[_finish_made, "finish", "paint", "Finish surfaces"],
-		[_part_pins, "comments", "message", "Comments on parts"]]
+		[_part_pins, "comments", "message", "Comments on parts"],
+		[_steps.booklet_panel if _steps != null else null, "booklet", "book", "Booklet"]]
 	for one: Array in known:
 		var panel: Control = one[0] as Control
 		if panel != null and panel.visible and _tool_panels.is_ancestor_of(panel):
@@ -13264,6 +13299,25 @@ func _toggle_steps(resume: bool = true) -> void:
 	if _layer == &"simple":
 		return
 	await _steps.start(_world, _library, _store.scenery, resume)
+
+
+## The tool bar's Booklet (stepsbar): how each step prints, in its panel
+## beside the model, with the timeline its tools are for; again, put away.
+## On a phone, the timeline's More, where its rows are.
+func toggle_booklet() -> void:
+	if _steps.booklet_panel == null:
+		if not _steps.is_playing_back():
+			await _toggle_steps()
+		if _steps.is_playing_back():
+			_steps.open_more()
+		return
+	if _steps.booklet_open():
+		_steps.show_booklet(false)
+		return
+	if not _steps.is_playing_back():
+		await _toggle_steps()
+	if _steps.is_playing_back():
+		_steps.show_booklet(true)
 
 
 func _on_model_changed() -> void:
@@ -16881,7 +16935,7 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 				if control is BaseButton and (control as BaseButton).toggle_mode:
 					target["on"] = (control as BaseButton).button_pressed
 				if control is Button:
-					target["text"] = (control as Button).text.substr(0, 40)
+					target["text"] = BwToolButton.words_of(control as Button).substr(0, 40)
 				# A question's ×, the app's own (BwDialog): its way out, as a
 				# window's title-bar close is.
 				if holder is BwDialog and control.name == &"Close" and control.accessibility_name == "Close":
@@ -16893,7 +16947,7 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 			if control is Label:
 				words = (control as Label).text
 			elif control is Button:
-				words = (control as Button).text
+				words = BwToolButton.words_of(control as Button)
 			elif control is LineEdit:
 				var field: LineEdit = control
 				words = field.text if not field.text.is_empty() else field.placeholder_text

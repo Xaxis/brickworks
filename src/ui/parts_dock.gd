@@ -609,6 +609,9 @@ func _build() -> void:
 	_hand_colours = GridContainer.new()
 	_hand_colours.name = "PaletteColours"
 	_hand_colours.columns = PALETTE_ACROSS
+	# Left and Right walk the colours in order (toolcolumn): the engine's
+	# nearest to the right of a row's first swatch was a part's tile.
+	FocusGuard.along(_hand_colours)
 	hand_column.add_child(_hand_colours)
 
 
@@ -1766,7 +1769,9 @@ func _show_hand() -> void:
 		var swatch := TextureButton.new()
 		swatch.name = "Colour%d" % code
 		swatch.toggle_mode = true
-		swatch.focus_mode = Control.FOCUS_ACCESSIBILITY
+		# Tab and the arrows reach it, ringed as under the pointer while the
+		# keys are on it (toolcolumn); a click leaves them with the model.
+		FocusGuard.by_keyboard(swatch)
 		swatch.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		swatch.custom_minimum_size = Vector2(side, side)
 		swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1775,6 +1780,7 @@ func _show_hand() -> void:
 		swatch.texture_normal = SelectionCard.swatch_picture(each.shown, false)
 		swatch.texture_hover = SelectionCard.swatch_picture(each.shown, true)
 		swatch.texture_pressed = SelectionCard.swatch_picture(each.shown, true)
+		swatch.texture_focused = SelectionCard.swatch_picture(each.shown, true)
 		swatch.set_pressed_no_signal(code == held)
 		swatch.tooltip_text = PartsDock.colour_said(each)
 		swatch.accessibility_name = swatch.tooltip_text
