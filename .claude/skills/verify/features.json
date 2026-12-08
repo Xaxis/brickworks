@@ -2319,6 +2319,14 @@
       "tests": []
     },
     {
+      "id": "cli:layout settle probe",
+      "kind": "cli",
+      "entry": "src/dev/layout_settle_probe.gd",
+      "reach": "tools/probe.sh layout_settle_probe   (windowed, 2880x2532: the desktop laid out as a browser, 1440 to 760 and back in steps of 24 units (the phone's 10) at 1x then 2x in each state (signed out and in, each tools' panel, three and six tabs, Simple, each side panel folded), then a tablet by finger and a phone at 3x in runs of their own; -- --layout=desktop|tablet|phone --states=out,in,panels,tabs3,tabs6,simple,left,right --ratios=1,2 --step=N --measure; every frame settles under the settle guard and 30 still frames end each sweep)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:lean release lists",
       "kind": "cli",
       "entry": "tools/release/lean.py",
@@ -3978,6 +3986,14 @@
       "kind": "cli",
       "entry": "tools/web/sets_flow.mjs",
       "reach": "BW_BYPASS=$VERCEL_BYPASS node --env-file=.env tools/web/sets_flow.mjs --url=<preview> --out=DIR [--no-app]   (preview_checks.sh sets_flow: the library's every set, a set with and without a 3D model, parts with our pictures, weight and first paint (the first visit after a deploy said with its slowest fetches, a visitor after it held to 2.5 s), Parts you own for a throwaway, Open its parts landing in the app's bin, the sitemaps)",
+      "area": "web",
+      "tests": []
+    },
+    {
+      "id": "cli:settle guard",
+      "kind": "cli",
+      "entry": "src/ui/settle_guard.gd",
+      "reach": "any debug run of src/main.tscn (every probe): a control past its ceiling in one frame (100 resized, minimum size or sorts, a theme change re-entering its own call, entered the tree 3 times) prints LAYOUT LOOP naming it and the function; tools/probe.sh fails the run and tools/probe_watch.py ends it at once; off in a release build",
       "area": "web",
       "tests": []
     },

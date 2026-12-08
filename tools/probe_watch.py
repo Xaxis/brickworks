@@ -18,6 +18,11 @@ errors through as they come, and ends it when it can no longer end on its own:
   overflow" with its backtrace 44,020 times starting and kept on for its hour,
   a 96 GB log that filled the disk; still talking, it was never quiet enough
   for GRACE, and the lead read its log's "0 FAIL" (12-07).
+- It printed the settle guard's line (src/ui/settle_guard.gd, "LAYOUT LOOP:"):
+  a frame whose layout went past the guard's ceiling, which may never end.
+  Ended at once, exit 1: three such loops in a day ran the message queue out
+  of memory minutes later, or held the run quiet until SILENCE (layoutloop,
+  12-08).
 
 Any of these says so in one line, WORDS first (probe.sh passes "probe.sh:
 NAME"), naming this watchdog, and that line is the run's last. The command's
@@ -75,6 +80,8 @@ import sys
 import time
 
 ERROR = re.compile(rb"SCRIPT ERROR|Parse Error|Failed to load script")
+# The settle guard's line (src/ui/settle_guard.gd's MARK): a frame that may never end.
+LOOP = re.compile(rb"LAYOUT LOOP:[^\n]*")
 # Its words name it, and tools/probe.sh reads this phrase to say a run's end only once.
 ENDED = "so the watchdog (tools/probe_watch.py) ended it"
 GRACE, SILENCE = 120.0, 3600.0
@@ -178,6 +185,7 @@ class Run:
         self.capped = False
         self.seen: dict[bytes, int] = {}  # each script error line, how often
         self.repeated: tuple[bytes, int] | None = None  # the first said more than REPEATS times
+        self.looped: bytes | None = None  # the settle guard's first line, once it ends
         self.partial: dict[int, bytes] = {}  # each pipe's line not yet ended
         out_read, out_write = os.pipe()
         err_read, err_write = (out_read, out_write) if _one_sink() else os.pipe()
@@ -250,6 +258,12 @@ class Run:
         text = self.partial.get(read, b"") + data
         lines = text.split(b"\n")
         self.partial[read] = lines.pop()[-4096:]  # the line not yet ended
+        if self.looped is None and b"LAYOUT LOOP:" in text:
+            for line in lines:
+                found = LOOP.search(line)
+                if found:
+                    self.looped = found.group(0)[:300]
+                    break
         if self.repeated is not None or not ERROR.search(text):
             return
         for line in lines:
@@ -345,6 +359,12 @@ def main(argv: list[str]) -> int:
                 else:
                     deadline = min(run.last + grace, run.erred + silence)
                 got = run.read_some(deadline - time.monotonic())
+                if run.looped is not None:  # a frame whose layout never settles: ended at once
+                    run.end()
+                    said = "%s printed a layout that never settles (%s), %s: failed" % (
+                        label, run.looped.decode(errors="replace")[:200], ENDED)
+                    _write(("\n" if run.tail[-1:] not in (b"", b"\n") else "").encode() + (said + "\n").encode())
+                    return 1
                 if run.repeated is not None:  # a loop of one error: ended at once
                     run.end()
                     line, times = run.repeated
