@@ -137,7 +137,7 @@ func _build() -> void:
 	column.add_child(_none)
 	# Two columns or one, as the sheet is wide or narrow.
 	scroll.resized.connect(func() -> void:
-		if _keys.visible and _columns() != _rows.get_child_count():
+		if _keys.visible and (_columns() != _rows.get_child_count() or _stacks() != _stacked):
 			_fill())
 
 	# Settings (panels, 12-06): its sections listed down the left and one
@@ -442,10 +442,12 @@ func _fill() -> void:
 	for section: String in sections:
 		count += (in_section[section] as Array).size() + 1
 	var columns: Array[VBoxContainer] = []
+	_stacked = _stacks()
 	for _n: int in _columns():
 		var holder := VBoxContainer.new()
 		holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		holder.add_theme_constant_override("separation", 3)
+		# Stacked rows are two lines each: the grid's row gap between them.
+		holder.add_theme_constant_override("separation", BwTokens.space("s3") if _stacked else 3)
 		_rows.add_child(holder)
 		columns.append(holder)
 	var at: int = 0
@@ -599,6 +601,19 @@ func _take_key(key: InputEventKey) -> void:
 ## Two columns where the sheet is wide enough for them, else one.
 func _columns() -> int:
 	return 2 if size.x >= TWO_COLUMNS else 1
+
+
+## Under this many units across (a phone's sheet), each row is two lines:
+## its keys and pointer, then what it does across the whole width. Beside a
+## key column 178 wide, the words had 140 points of a 390 phone and "select;
+## with a part in hand, put it down" ran to seven or eight lines (polish1).
+const STACKED := 600.0
+## Whether the rows were laid out stacked ([method _fill]).
+var _stacked: bool = false
+
+
+func _stacks() -> bool:
+	return size.x > 0.0 and size.x < STACKED
 
 
 ## Whether [param binding]'s keys, words or section say every one of
@@ -764,12 +779,20 @@ func _heading(text: String, after_something: bool) -> Control:
 
 ## Keys, the pointer it shows, and what it does.
 func _row(binding: ControlsHint.Binding, density: float) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	# At a desk: keys right-aligned in their column, the pointer, the words.
+	# Stacked (_stacks): the keys and the pointer on one line from the left,
+	# the words under them across the whole width.
+	var row: BoxContainer = VBoxContainer.new() if _stacked else HBoxContainer.new()
+	row.add_theme_constant_override("separation", BwTokens.space("s1") if _stacked else 10)
+	var line: BoxContainer = row
+	if _stacked:
+		line = HBoxContainer.new()
+		line.add_theme_constant_override("separation", 10)
+		row.add_child(line)
 
 	var keys := HBoxContainer.new()
-	keys.alignment = BoxContainer.ALIGNMENT_END
-	keys.custom_minimum_size = Vector2(KEYS_WIDE, 0)
+	keys.alignment = BoxContainer.ALIGNMENT_BEGIN if _stacked else BoxContainer.ALIGNMENT_END
+	keys.custom_minimum_size = Vector2(0.0 if _stacked else KEYS_WIDE, 0)
 	keys.add_theme_constant_override("separation", 6)
 	for n: int in binding.keys.size():
 		var key: String = binding.keys[n]
@@ -784,7 +807,7 @@ func _row(binding: ControlsHint.Binding, density: float) -> Control:
 		if drawn.mouse_filter == Control.MOUSE_FILTER_IGNORE:
 			drawn.mouse_filter = Control.MOUSE_FILTER_PASS
 		keys.add_child(drawn)
-	row.add_child(keys)
+	line.add_child(keys)
 
 	var pointer := CenterContainer.new()
 	pointer.custom_minimum_size = Vector2(POINTER_WIDE, KEY_TALL)
@@ -799,7 +822,7 @@ func _row(binding: ControlsHint.Binding, density: float) -> Control:
 		picture.tooltip_text = "the pointer that says so"
 		picture.mouse_filter = Control.MOUSE_FILTER_PASS
 		pointer.add_child(picture)
-	row.add_child(pointer)
+	line.add_child(pointer)
 
 	var verb := Label.new()
 	verb.text = binding.verb

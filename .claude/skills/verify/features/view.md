@@ -1091,7 +1091,10 @@ picture the assistant is shown.
   `open_keys()`), never shown with it (APP_UX A1: the keys were a scroller one
   row tall over the settings). The sheet is `SHEET_WIDE` (Main insets it again
   on `face_changed`, at `wide()`), two columns of whole sections as tall as the
-  window; its box (focused as it opens, not on a touchscreen) keeps the rows
+  window; under 600 units across (a phone's sheet, `ControlsDialog.STACKED`)
+  one column of rows each two lines, its keys and pointer over what it does
+  at full width, its keys the theme's KeyChip (check: `keys_phone_probe`,
+  `PROBE_SIZE=390x844`, polish1); its box (focused as it opens, not on a touchscreen) keeps the rows
   whose keys, words or section say every word typed, and the letters typed run
   no tool; Escape in it closes the sheet. Besides the list it adds each key a
   menu shows that the list does not name (Open, Save as, the steps, the
