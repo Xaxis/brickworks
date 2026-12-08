@@ -89,6 +89,10 @@
      "after": 30
     },
     {
+     "click": "_controls.#settings_section_assistant",
+     "after": 30
+    },
+    {
      "click": "_controls.ai_open",
      "after": 30
     },
@@ -103,7 +107,7 @@
    ],
    "pad": 8,
    "alt": "Settings' AI page with Another AI, on your own API key chosen: the provider, OpenAI, a box to paste its API key with Show, and Remember on this device.",
-   "caption": "Tools › Settings…, AI: Claude…, then Another AI.",
+   "caption": "Tools › Settings…, Assistant, AI: Claude…, then Another AI.",
    "features": [
     "ui:choose the AI that designs"
    ]

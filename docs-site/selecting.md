@@ -115,7 +115,7 @@ Once you know where a command is, a quick flick toward it chooses it without wai
 
 ## Swing on a hinge {#swing}
 
-Select what hangs from a hinge, a clip or a turntable and press [[J]] to swing it one way, [[Shift+J]] the other, as far as it has room. Its exact angle is typed in [Properties](/docs/panels-and-settings#properties); to swing a chain of hinges until two parts meet, see [Meet on hinges](/docs/joints-and-mechanisms#meet).
+Select what hangs from a hinge, a clip or a turntable and press [[J]] to swing it one way, [[Shift+J]] the other, as far as it has room. Its exact angle is typed in the inspector's **Hinge** ([Properties](/docs/panels-and-settings#properties)); to swing a chain of hinges until two parts meet, see [Meet on hinges](/docs/joints-and-mechanisms#meet).
 
 <!-- covers
 ui:swing on a hinge

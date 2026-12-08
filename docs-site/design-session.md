@@ -100,7 +100,7 @@ Through the connector, a chat that opens on the model already in its tab, with a
 
 ## When something goes wrong {#troubleshooting}
 
-- **"No Brickworks tab is open"**: open [brickworks.diy/app](/app), signed in with the account the assistant connected with, and turn the assistant on (**Tools › Settings…**, *Assistant (AI)*). Then ask again.
+- **"No Brickworks tab is open"**: open [brickworks.diy/app](/app), signed in with the account the assistant connected with, and turn the assistant on (**Tools › Settings…**, **Assistant**). Then ask again.
 - **"The browser has paused it"**: a browser pauses a tab out of view. Bring the Brickworks tab into view for a moment; the connector waits 20 seconds for it before it says so.
 - **A design refused**: the answer says what failed, part by part, and the assistant fixes it and submits again. Nothing that fails reaches the baseplate.
 - **A tool is missing**, or **it built in the wrong tab**: see [Troubleshooting](/docs/troubleshooting#new-tools) and [the wrong tab](/docs/troubleshooting#wrong-tab).

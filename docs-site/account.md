@@ -17,7 +17,7 @@ Your account keeps your models, your collection and your profile, and the app an
 ![Your account, a dialog with its × at the top: Signed in as you@example.com, signed in on this device until you sign out, where your models are kept, then Your AI: not connected, with Connect Claude, and Sign out at its foot.](/docs/img/account-panel.webp "Account, from the top bar, with the assistant on.")
 
 - who is signed in, and where your models are kept: on this device and with your account, and whether the browser has agreed not to clear them;
-- with the assistant on (**Tools › Settings…**, *Assistant (AI)*), **Your AI**: the AI apps connected to your account, since when and when last used, with **Connect** (**Open in Claude** once Claude is connected) and **Disconnect**; once connected, this tab's name to say to your AI, its chats, and **New chat for this tab** ([the connector](/docs/connector#tabs)). With the assistant off, nothing here speaks of AI;
+- with the assistant on (**Tools › Settings…**, **Assistant**), **Your AI**: the AI apps connected to your account, since when and when last used, with **Connect** (**Open in Claude** once Claude is connected) and **Disconnect**; once connected, this tab's name to say to your AI, its chats, and **New chat for this tab** ([the connector](/docs/connector#tabs)). With the assistant off, nothing here speaks of AI;
 - what is new in your feed, and **Open your feed**;
 - while the [beta](/docs/beta) is open, **Beta**: join or leave in one press;
 - **Sign out** at its foot, which signs this device out and keeps your models on it; its **×** or
