@@ -531,8 +531,10 @@ func find_stops(simulation: Simulation, panel: bool = false) -> void:
 			return
 
 
-## Milliseconds of finding where it stops a frame.
-const STOP_SLICE_MS := 12.0
+## Milliseconds of finding where it stops a frame: with the frame's own
+## drawing, under 16 (sweepfast: the orrery's whole cycle is under a second
+## of it; at 12 a frame its 2,200 steps a turn took most of an hour).
+const STOP_SLICE_MS := 8.0
 
 
 ## Whether the motion's stops are found and Play and the slider keep short of

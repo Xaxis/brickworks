@@ -1460,6 +1460,7 @@ var _standing: Array = []         ## Exact.Item of each part that does not move
 var _standing_keys := PackedInt64Array()
 var _grid: Dictionary = {}        ## Vector3i -> PackedInt32Array of _standing
 var _forgiven: Dictionary = {}    ## Vector2i(lower, higher) -> Exact.Forgiven, null or true
+var _moves: Dictionary = {}       ## brick id -> true, for each part that moves
 
 
 ## Begin finding where the driver's motion stops: [param span] turns on, as
@@ -1488,6 +1489,14 @@ func begin_stops(span: float) -> void:
 		return
 	if grab != null and grab.linkage != null and not grab.linkage.is_slide():
 		loop_reach = _loop_reach()
+	# The gear reading's own tree, every pose a function of the turn alone:
+	# swept a pair at a time, over the whole of the cycle asked.
+	_fast = grab == null and holds.is_empty()
+	if _fast:
+		_ready_clear()
+		_sweep = {"phase": "ready", "n": 0, "keys": model.parts.keys(), "way": 1.0,
+			"to": clampf(span, 1.0, MOST_TURNS)}
+		return
 	_ready_to_meet()
 	_sweep = {"way": 1.0, "to": minf(clampf(span, 1.0, MOST_CHECKED), loop_reach.y)}
 	_sweep_from(0.0)
@@ -1498,6 +1507,12 @@ func stops_step(budget_ms: float) -> bool:
 	if stops_done:
 		return true
 	var began: int = Time.get_ticks_usec()
+	if _fast:
+		while float(Time.get_ticks_usec() - began) / 1000.0 < budget_ms:
+			if _fast_one():
+				stops_done = true
+				return true
+		return false
 	while float(Time.get_ticks_usec() - began) / 1000.0 < budget_ms:
 		if not _sweep_one():
 			continue
@@ -1564,6 +1579,13 @@ func _loop_reach() -> Vector2:
 ## Each part's shape, reach and weight, and what stands still put in a grid
 ## to be found near what moves.
 func _ready_to_meet() -> void:
+	_ready_clear()
+	for key: int in model.parts:
+		_ready_part(key)
+
+
+## [method _ready_to_meet] begun: what it fills emptied.
+func _ready_clear() -> void:
 	_shapes.clear()
 	_corners.clear()
 	_body.clear()
@@ -1573,41 +1595,44 @@ func _ready_to_meet() -> void:
 	_standing_keys = PackedInt64Array()
 	_grid.clear()
 	_forgiven.clear()
+	_moves.clear()
 	unshaped = 0
-	var moves: Dictionary = {}
 	for key: Variant in moving:
-		moves[int(key)] = true
-	for key: int in model.parts:
-		var piece: Mechanism.Piece = model.parts[key]
-		var shape: Exact.Shape = Exact.shape_for(library, piece.part)
-		if shape == null or not shape.has_pieces():
-			unshaped += 1
-			shape = null
-		else:
-			_shapes[key] = shape
-		if not moves.has(key):
-			if shape != null:
-				var item := Exact.Item.new(shape, piece.at)
-				for cell: Vector3i in Simulation._cells(item):
-					var there: PackedInt32Array = _grid.get(cell, PackedInt32Array())
-					there.append(_standing.size())
-					_grid[cell] = there
-				_standing.append(item)
-				_standing_keys.append(key)
-			continue
-		if piece.mesh != null:
-			var box: AABB = piece.mesh.bounds
-			var corners := PackedVector3Array()
-			for n: int in 8:
-				corners.append(box.position + box.size * Vector3(n & 1, (n >> 1) & 1, (n >> 2) & 1))
-			_corners[key] = corners
-			_body[key] = model.body_of(key)
-			var round: int = Simulation._round_axis(library.parts.get(piece.part), box, shape)
-			if round >= 0:
-				_round[key] = [box.get_center(), Vector3(round == 0, round == 1, round == 2)]
-			var info: PartLibrary.PartInfo = library.parts.get(piece.part)
-			if info != null:
-				_grams[key] = [Stability.grams(info), box.get_center()]
+		_moves[int(key)] = true
+
+
+## And one part of it: its shape, and where it stands or how it moves.
+func _ready_part(key: int) -> void:
+	var piece: Mechanism.Piece = model.parts[key]
+	var shape: Exact.Shape = Exact.shape_for(library, piece.part)
+	if shape == null or not shape.has_pieces():
+		unshaped += 1
+		shape = null
+	else:
+		_shapes[key] = shape
+	if not _moves.has(key):
+		if shape != null:
+			var item := Exact.Item.new(shape, piece.at)
+			for cell: Vector3i in Simulation._cells(item):
+				var there: PackedInt32Array = _grid.get(cell, PackedInt32Array())
+				there.append(_standing.size())
+				_grid[cell] = there
+			_standing.append(item)
+			_standing_keys.append(key)
+		return
+	if piece.mesh != null:
+		var box: AABB = piece.mesh.bounds
+		var corners := PackedVector3Array()
+		for n: int in 8:
+			corners.append(box.position + box.size * Vector3(n & 1, (n >> 1) & 1, (n >> 2) & 1))
+		_corners[key] = corners
+		_body[key] = model.body_of(key)
+		var round: int = Simulation._round_axis(library.parts.get(piece.part), box, shape)
+		if round >= 0:
+			_round[key] = [box.get_center(), Vector3(round == 0, round == 1, round == 2)]
+		var info: PartLibrary.PartInfo = library.parts.get(piece.part)
+		if info != null:
+			_grams[key] = [Stability.grams(info), box.get_center()]
 
 
 ## The axis [param info]'s part is round about (0, 1 or 2 of its own), or -1:
@@ -1751,6 +1776,718 @@ func _moved(key: int, from: Transform3D, to: Transform3D) -> float:
 	return most
 
 
+# -- the sweep a pair at a time --------------------------------------------------------
+#
+# sweepfast (2026-12-07): the sweep above steps every moving part together,
+# as far as the fastest goes 2 LDU, and tests every due part against all the
+# others at each step. On the orrery that was 2,200 steps a crank turn at
+# 11 ms each, 36 minutes for the 64 turns it checked, and nearly two hours
+# for the whole of Neptune's 285.8. A gear reading's tree (no drag, no holds)
+# poses every part as a function of the turn alone, so here each pair that
+# can meet is swept on its own:
+#   - each moving part's tested box is carried by its joints (_chain), and
+#     goes no faster than the sum of each joint's rate times how far the box
+#     can be from its line (_speed), so where two boxes are apart nothing
+#     needs testing until the gap could close, and near they are tested every
+#     STEP_LDU either goes, as the sweep above tests a part;
+#   - what can never reach another is never paired: the boxes of where each
+#     could ever be (_reach), and about a line every joint that moves them is
+#     parallel to, how near and far from it and how far along it each comes
+#     (_annulus): Venus's arm and Mercury's ring go round one line, 22 LDU
+#     apart;
+#   - a pair moved by one joint, or two on one line, repeats after a turn of
+#     it against the other (_period), and is swept that far only;
+#   - toothed pairs in mesh, forgiven always, are never swept.
+# The first meeting is then found between the last turn its pair was clear
+# and the first it met, as before, over every part that is paired.
+
+## A part whose tested box goes no faster than this, LDU a turn of the
+## driver, stands still as tested: a gear on its own axle.
+const STILL_LDU := 1e-6
+## Lines as near parallel as this (the cosine), and as near as this (LDU),
+## are one.
+const SAME_WAY := 1.0 - 1e-6
+const SAME_LINE := 1e-3
+## How long one pair is swept before the slice reads its clock, µs.
+const PAIR_US := 1500
+## Pieces a ring of them takes in at a time ([method _piece_ring]).
+const RING_PIECES := 200
+
+## Whether this sweep is the one a pair at a time.
+var _fast: bool = false
+var _chain: Dictionary = {}       ## brick id -> Array of Mechanism.Joint that turn it, ground first
+var _carry: Dictionary = {}       ## brick id -> those that move its tested box
+var _spun: Dictionary = {}        ## brick id -> its middle, for a part tested as moved by it alone
+var _speed: Dictionary = {}       ## brick id -> LDU a turn its tested box's corners go at most
+var _reach: Dictionary = {}       ## brick id -> [lo, hi] of where its tested box can ever be
+var _box: Dictionary = {}         ## brick id -> its shape's box's eight corners where it was built
+var _still: Dictionary = {}       ## brick id -> Exact.Item, for a part that never moves as tested
+var _order: Dictionary = {}       ## brick id -> its place in placed()'s order
+var _annuli: Dictionary = {}      ## "key line" -> [_annulus]
+var _piece_rings: Dictionary = {} ## "key line" -> [_piece_ring so far, the next piece]
+var _pending: bool = false        ## a ring of pieces asked for is not all in yet
+var _pairs: Array = []            ## [key, other, period] of each pair swept
+var _live: Array = []             ## the moving parts paired, in placed()'s order
+
+
+## One piece of the sweep a pair at a time, none longer than a few ms: true
+## once it is all done.
+func _fast_one() -> bool:
+	var n: int = _sweep["n"]
+	match str(_sweep["phase"]):
+		"ready":
+			var keys: Array = _sweep["keys"]
+			if n < keys.size():
+				_ready_part(int(keys[n]))
+				_sweep["n"] = n + 1
+				return false
+			_order.clear()
+			for key: Variant in placed(0.0):
+				_order[int(key)] = _order.size()
+			_chain.clear()
+			_carry.clear()
+			_spun.clear()
+			_speed.clear()
+			_reach.clear()
+			_box.clear()
+			_still.clear()
+			_annuli.clear()
+			_piece_rings.clear()
+			_pairs.clear()
+			var movers: Array = _order.keys().filter(func(key: int) -> bool: return _shapes.has(key))
+			_sweep.merge({"phase": "parts", "n": 0, "movers": movers}, true)
+		"parts":
+			var movers: Array = _sweep["movers"]
+			if n < movers.size():
+				_fast_part(int(movers[n]))
+				_sweep["n"] = n + 1
+				return false
+			_sweep.merge({"phase": "near", "n": 0, "maybe": []}, true)
+		"near":
+			var movers: Array = _sweep["movers"]
+			if n < movers.size():
+				_near(n, movers, _sweep["maybe"])
+				_sweep["n"] = n + 1
+				return false
+			_sweep.merge({"phase": "pair", "n": 0}, true)
+		"pair":
+			var maybe: Array = _sweep["maybe"]
+			if n < maybe.size():
+				var pair: Vector2i = maybe[n]
+				if _pair_up(pair.x, pair.y):
+					_sweep["n"] = n + 1
+				return false
+			var live: Dictionary = {}
+			for pair: Array in _pairs:
+				live[pair[0]] = true
+				if _moves.has(pair[1]):
+					live[pair[1]] = true
+			_live = live.keys()
+			_live.sort_custom(func(a: int, b: int) -> bool: return int(_order[a]) < int(_order[b]))
+			_sweep_way(1.0)
+		"sweep":
+			if n >= _pairs.size():
+				return _swept()
+			if _sweep_pair(_pairs[n]):
+				_sweep.merge({"n": n + 1, "s": -1.0}, true)
+		"bisect":
+			return _bisect_one()
+		"weigh":
+			if _weigh_one():
+				if float(_sweep["way"]) > 0.0 and checked.x < 0.0 and not periodic:
+					_sweep["way"] = -1.0
+					_sweep["to"] = checked.x
+					_sweep_from(0.0)
+					return false
+				placed(0.0)
+				return true
+	return false
+
+
+## Each moving part's joints, how fast its tested box goes, and where it can
+## ever be.
+func _fast_part(key: int) -> void:
+	var body: int = model.body_of(int(followers[key]) if followers.has(key) else key)
+	var chain: Array = []
+	for joint: Mechanism.Joint in model.path(body):
+		if joint.rate != 0.0:
+			chain.append(joint)
+	_chain[key] = chain
+	var at: Transform3D = model.rest[key]
+	var shape: Exact.Shape = _shapes[key]
+	var corners := PackedVector3Array()
+	for n: int in 8:
+		corners.append(at * (shape.lo + (shape.hi - shape.lo) * Vector3(n & 1, (n >> 1) & 1, (n >> 2) & 1)))
+	_box[key] = corners
+	var carry: Array = chain
+	var round: Array = _round.get(key, [])
+	if not round.is_empty():
+		# Tested as moved by its middle alone while every joint turns it about
+		# lines along its own axis ([method _as_tested]); then the joints whose
+		# lines run through its middle never move it.
+		var axis: Vector3 = (at.basis * (round[1] as Vector3)).normalized()
+		var along: bool = true
+		for joint: Mechanism.Joint in chain:
+			along = along and absf(axis.dot(joint.way.normalized())) >= SAME_WAY
+		if along:
+			var middle: Vector3 = at * (round[0] as Vector3)
+			_spun[key] = middle
+			carry = chain.duplicate()
+			while not carry.is_empty() and Simulation._off_line(middle, (carry.back() as Mechanism.Joint).point,
+					(carry.back() as Mechanism.Joint).way) < SAME_LINE:
+				carry.pop_back()
+	_carry[key] = carry
+	var speed: float = 0.0
+	if _spun.has(key):
+		speed = Simulation._speed_of(_spun[key], carry)
+	else:
+		for corner: Vector3 in corners:
+			speed = maxf(speed, Simulation._speed_of(corner, carry))
+	_speed[key] = speed
+	if speed <= STILL_LDU:
+		var item := Exact.Item.new(shape, _as_tested(key, at))
+		_still[key] = item
+		_reach[key] = [item.lo, item.hi]
+		return
+	var first: Mechanism.Joint = carry[0]
+	var ring: Array = _annulus(key, first.point, first.way.normalized())
+	if not ring.is_empty():
+		_reach[key] = Simulation._ring_box(ring, first.point, first.way.normalized())
+		return
+	# Joints on lines across each other: within the furthest any corner can
+	# be from the first joint's point.
+	var most: float = 0.0
+	if _spun.has(key):
+		var middle: Vector3 = _spun[key]
+		var size: float = 0.0
+		for corner: Vector3 in corners:
+			size = maxf(size, corner.distance_to(middle))
+		most = Simulation._chain_reach(middle, carry) + size
+	else:
+		for corner: Vector3 in corners:
+			most = maxf(most, Simulation._chain_reach(corner, carry))
+	_reach[key] = [first.point - Vector3.ONE * most, first.point + Vector3.ONE * most]
+
+
+## How far [param point] can be from [param chain]'s first joint's point,
+## LDU, as every joint turns: from its last's point, and on from each joint's
+## point to the one before (each turn keeps those apart as they were).
+static func _chain_reach(point: Vector3, chain: Array) -> float:
+	var k: int = chain.size() - 1
+	var reach: float = point.distance_to((chain[k] as Mechanism.Joint).point)
+	for i: int in range(k - 1, -1, -1):
+		reach += (chain[i + 1] as Mechanism.Joint).point.distance_to((chain[i] as Mechanism.Joint).point)
+	return reach
+
+
+## How fast [param point] (where it was built) can go as [param chain]'s
+## joints turn, LDU a turn of the driver: each joint's rate times how far the
+## point can be from its line, as far as from its last joint's line, and no
+## further than [method _chain_reach] from each joint before.
+static func _speed_of(point: Vector3, chain: Array) -> float:
+	if chain.is_empty():
+		return 0.0
+	var k: int = chain.size() - 1
+	var last: Mechanism.Joint = chain[k]
+	var sum: float = absf(last.rate) * Simulation._off_line(point, last.point, last.way)
+	var reach: float = point.distance_to(last.point)
+	for i: int in range(k - 1, -1, -1):
+		var joint: Mechanism.Joint = chain[i]
+		reach += (chain[i + 1] as Mechanism.Joint).point.distance_to(joint.point)
+		sum += absf(joint.rate) * reach
+	return TAU * sum
+
+
+## How far [param point] is from the line through [param on] along [param way].
+static func _off_line(point: Vector3, on: Vector3, way: Vector3) -> float:
+	var off: Vector3 = point - on
+	var unit: Vector3 = way.normalized()
+	return (off - unit * off.dot(unit)).length()
+
+
+## Where part [param key]'s tested box can ever be about the line through
+## [param point] along [param way] (a unit vector), when every joint that
+## moves it is parallel to the line: [least and most distance from the line,
+## least and most along it]; empty when one is not. With [param pieces], of
+## its own convex pieces rather than its box: a gear ring quarter's box
+## reaches in to the ring's middle, the quarter a band at its rim.
+func _annulus(key: int, point: Vector3, way: Vector3, pieces: bool = false) -> Array:
+	var said: String = "%d %s %s %s" % [key, point, way, pieces]
+	if _annuli.has(said):
+		return _annuli[said]
+	var carry: Array = _carry.get(key, []) if float(_speed.get(key, 0.0)) > STILL_LDU else []
+	var ring: Array = []
+	var parallel: bool = true
+	for joint: Mechanism.Joint in carry:
+		parallel = parallel and absf(joint.way.normalized().dot(way)) >= SAME_WAY
+	var corners: PackedVector3Array = _box[key] if _box.has(key) else Simulation._corners_of(_still[key])
+	if pieces and _spun.has(key) and parallel and not carry.is_empty():
+		# Its pieces' corners where it was built, round its middle below.
+		corners = PackedVector3Array()
+		for piece: Exact.Piece in (_shapes[key] as Exact.Shape).pieces:
+			for vert: Vector3 in piece.verts:
+				corners.append((model.rest[key] as Transform3D) * vert)
+	if not parallel:
+		ring = []
+	elif carry.is_empty():
+		ring = _piece_ring(key, (_still[key] as Exact.Item).at, point, way) if pieces \
+			else Simulation._box_ring(corners, point, way)
+		if ring.is_empty():
+			return ring
+	else:
+		var inner: Mechanism.Joint = carry.back()
+		if _spun.has(key):
+			var middle: Vector3 = _spun[key]
+			var off: float = Simulation._off_line(middle, inner.point, way)
+			ring = [off, off, middle.dot(way), middle.dot(way)]
+		elif pieces:
+			ring = _piece_ring(key, model.rest[key], inner.point, way)
+			if ring.is_empty():
+				return ring
+		else:
+			ring = Simulation._box_ring(corners, inner.point, way)
+		# Carried round each joint before it, then round the line asked.
+		var from: Vector3 = inner.point
+		for i: int in range(carry.size() - 2, -1, -1):
+			var joint: Mechanism.Joint = carry[i]
+			ring = Simulation._round_line(ring, Simulation._off_line(from, joint.point, way))
+			from = joint.point
+		ring = Simulation._round_line(ring, Simulation._off_line(from, point, way))
+		if _spun.has(key):
+			# The box, unturned, about its middle wherever that goes.
+			var middle: Vector3 = _spun[key]
+			var wide: float = 0.0
+			var down: float = INF
+			var up: float = -INF
+			for corner: Vector3 in corners:
+				var off: Vector3 = corner - middle
+				var along: float = off.dot(way)
+				wide = maxf(wide, (off - way * along).length())
+				down = minf(down, along)
+				up = maxf(up, along)
+			ring = [maxf(0.0, float(ring[0]) - wide), float(ring[1]) + wide, float(ring[2]) + down,
+				float(ring[3]) + up]
+	_annuli[said] = ring
+	return ring
+
+
+## A ring about a line carried round another line [param apart] LDU from it
+## and parallel: how near and far from that one it can come.
+static func _round_line(ring: Array, apart: float) -> Array:
+	var near: float = float(ring[0])
+	var far: float = float(ring[1])
+	var least: float = 0.0
+	if apart < near:
+		least = near - apart
+	elif apart > far:
+		least = apart - far
+	return [least, apart + far, ring[2], ring[3]]
+
+
+## A box's [param corners] about the line through [param point] along
+## [param way]: [least and most distance from it, least and most along it].
+## Least is to the box's shadow on a plane across the line, 0 where the line
+## goes through it.
+static func _box_ring(corners: PackedVector3Array, point: Vector3, way: Vector3) -> Array:
+	var u: Vector3 = way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized()
+	var v: Vector3 = way.cross(u)
+	var flat := PackedVector2Array()
+	var most: float = 0.0
+	var down: float = INF
+	var up: float = -INF
+	for corner: Vector3 in corners:
+		var off: Vector3 = corner - point
+		var spot := Vector2(off.dot(u), off.dot(v))
+		flat.append(spot)
+		most = maxf(most, spot.length())
+		down = minf(down, corner.dot(way))
+		up = maxf(up, corner.dot(way))
+	return [Simulation._shadow_off(flat), most, down, up]
+
+
+## How near the middle of a plane comes to the convex hull of [param flat]
+## (points on it): 0 inside.
+static func _shadow_off(flat: PackedVector2Array) -> float:
+	var hull: PackedVector2Array = Geometry2D.convex_hull(flat)
+	if hull.size() >= 4 and Geometry2D.is_point_in_polygon(Vector2.ZERO, hull):
+		return 0.0
+	if hull.size() < 2:
+		return hull[0].length() if hull.size() == 1 else 0.0
+	var least: float = INF
+	for i: int in hull.size() - 1:
+		least = minf(least, Geometry2D.get_closest_point_to_segment(Vector2.ZERO, hull[i], hull[i + 1]).length())
+	return least
+
+
+## [method _box_ring] of part [param key]'s convex pieces as it stands at
+## [param at]: least the nearest any piece's shadow comes, the rest of their
+## corners. [constant RING_PIECES] pieces a call, kept between calls (a beam
+## 15 has 1,655): the ring once every piece is in, else empty, and
+## [member _pending] set.
+func _piece_ring(key: int, at: Transform3D, point: Vector3, way: Vector3) -> Array:
+	var said: String = "%d %s %s" % [key, point, way]
+	var got: Array = _piece_rings.get(said, [INF, 0.0, INF, -INF, 0])
+	var shape: Exact.Shape = _shapes[key]
+	var from: int = got[4]
+	if from < shape.pieces.size():
+		var u: Vector3 = way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized()
+		var v: Vector3 = way.cross(u)
+		for p: int in range(from, mini(from + RING_PIECES, shape.pieces.size())):
+			var flat := PackedVector2Array()
+			for vert: Vector3 in shape.pieces[p].verts:
+				var corner: Vector3 = at * vert
+				var off: Vector3 = corner - point
+				var spot := Vector2(off.dot(u), off.dot(v))
+				flat.append(spot)
+				got[1] = maxf(got[1], spot.length())
+				got[2] = minf(got[2], corner.dot(way))
+				got[3] = maxf(got[3], corner.dot(way))
+			if not flat.is_empty():
+				got[0] = minf(got[0], Simulation._shadow_off(flat))
+		got[4] = mini(from + RING_PIECES, shape.pieces.size())
+		_piece_rings[said] = got
+	if int(got[4]) < shape.pieces.size():
+		_pending = true
+		return []
+	return got.slice(0, 4)
+
+
+## The box round a ring about the line through [param point] along [param
+## way]: [lo, hi].
+static func _ring_box(ring: Array, point: Vector3, way: Vector3) -> Array:
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	var far: float = float(ring[1])
+	for along: float in [float(ring[2]), float(ring[3])]:
+		var at: Vector3 = point + way * (along - point.dot(way))
+		lo = lo.min(at)
+		hi = hi.max(at)
+	var across := Vector3(sqrt(maxf(0.0, 1.0 - way.x * way.x)), sqrt(maxf(0.0, 1.0 - way.y * way.y)),
+		sqrt(maxf(0.0, 1.0 - way.z * way.z))) * far
+	return [lo - across, hi + across]
+
+
+static func _corners_of(item: Exact.Item) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for n: int in 8:
+		out.append(item.at * (item.shape.lo + (item.shape.hi - item.shape.lo) * Vector3(n & 1, (n >> 1) & 1, (n >> 2) & 1)))
+	return out
+
+
+## The pairs moving part [param n] of [param movers] could make, by where
+## each can ever be, put in [param maybe]: with each moving part after it,
+## and each part that stands.
+func _near(n: int, movers: Array, maybe: Array) -> void:
+	var key: int = movers[n]
+	var reach: Array = _reach[key]
+	var lo: Vector3 = reach[0]
+	var hi: Vector3 = reach[1]
+	for m: int in range(n + 1, movers.size()):
+		var other: int = movers[m]
+		if grab == null and _body.get(key, -1) == _body.get(other, -2):
+			continue
+		var theirs: Array = _reach[other]
+		if Simulation._apart(lo, hi, theirs[0], theirs[1]):
+			continue
+		maybe.append(Vector2i(key, other))
+	for s: int in _standing.size():
+		var item: Exact.Item = _standing[s]
+		if not Simulation._apart(lo, hi, item.lo, item.hi):
+			maybe.append(Vector2i(key, _standing_keys[s]))
+
+
+## Whether two boxes overlap by no more than TAU along some axis, as
+## Exact.candidates passes them by.
+static func _apart(lo: Vector3, hi: Vector3, o_lo: Vector3, o_hi: Vector3) -> bool:
+	return minf(hi.x, o_hi.x) - maxf(lo.x, o_lo.x) <= Exact.TAU \
+		or minf(hi.y, o_hi.y) - maxf(lo.y, o_lo.y) <= Exact.TAU \
+		or minf(hi.z, o_hi.z) - maxf(lo.z, o_lo.z) <= Exact.TAU
+
+
+## [param key] (moving) and [param other] swept as a pair, unless about a
+## line they both go round they never come near, or they are toothed parts
+## in mesh. False while a ring of pieces it needs is still being taken in:
+## asked again.
+func _pair_up(key: int, other: int) -> bool:
+	if not _still.has(other) and not _moves.has(other):
+		_still[other] = _standing[_standing_keys.find(other)]
+		_box[other] = Simulation._corners_of(_still[other])
+	var lines: Array = []
+	for one: int in [key, other]:
+		var carry: Array = _carry.get(one, []) if float(_speed.get(one, 0.0)) > STILL_LDU else []
+		if not carry.is_empty():
+			lines.append(carry[0])
+	for pieces: bool in [false, true]:
+		for joint: Mechanism.Joint in lines:
+			var way: Vector3 = joint.way.normalized()
+			_pending = false
+			var mine: Array = _annulus(key, joint.point, way, pieces)
+			var theirs: Array = _annulus(other, joint.point, way, pieces)
+			if _pending:
+				return false
+			if not mine.is_empty() and not theirs.is_empty() and (float(mine[1]) < float(theirs[0])
+					or float(theirs[1]) < float(mine[0]) or float(mine[3]) < float(theirs[2])
+					or float(theirs[3]) < float(mine[2])):
+				return true
+	var pair := Vector2i(mini(key, other), maxi(key, other))
+	if not _forgiven.has(pair):
+		_forgiven[pair] = _forgive(pair.x, pair.y)
+	if not _forgiven[pair] is bool:
+		_pairs.append([key, other, _period(key, other)])
+	return true
+
+
+## Turns of the driver after which [param key] and [param other] stand as
+## they did against each other again: one joint's turn when one joint moves
+## the one against the other, or two on one line, each the other's way; 0
+## when they never move against each other; INF when nothing short is
+## known.
+func _period(key: int, other: int) -> float:
+	var one: Array = _carry.get(key, []) if float(_speed.get(key, 0.0)) > STILL_LDU else []
+	var two: Array = _carry.get(other, []) if float(_speed.get(other, 0.0)) > STILL_LDU else []
+	if not _spun.has(key) and not _spun.has(other):
+		# The joints both hang from move them together.
+		var common: int = 0
+		while common < mini(one.size(), two.size()) and one[common] == two[common]:
+			common += 1
+		one = one.slice(common)
+		two = two.slice(common)
+		if one.is_empty() and two.is_empty():
+			return 0.0
+		if one.size() == 1 and two.size() == 1:
+			var a: Mechanism.Joint = one[0]
+			var b: Mechanism.Joint = two[0]
+			var dot: float = a.way.normalized().dot(b.way.normalized())
+			if absf(dot) >= SAME_WAY and Simulation._off_line(b.point, a.point, a.way) < SAME_LINE:
+				var rate: float = absf(b.rate * signf(dot) - a.rate)
+				return 0.0 if rate < STILL else 1.0 / rate
+	var joints: Dictionary = {}
+	for joint: Mechanism.Joint in one + two:
+		joints[joint] = true
+	if joints.is_empty():
+		return 0.0
+	if joints.size() == 1:
+		return 1.0 / absf((joints.keys()[0] as Mechanism.Joint).rate)
+	return INF
+
+
+## Where part [param key] stands with the driver turned [param turns], as
+## [method placed] has it.
+func _placed_one(key: int, turns: float) -> Transform3D:
+	var at := Transform3D.IDENTITY
+	var angle: float = turns * TAU
+	for joint: Mechanism.Joint in _chain[key]:
+		var turn := Basis(joint.way, joint.rate * angle)
+		var both: Transform3D = at * Transform3D(turn, joint.point - turn * joint.point)
+		at = Transform3D(both.basis.orthonormalized(), both.origin)
+	return at * (model.rest[key] as Transform3D)
+
+
+## Begin sweeping every pair [param way] (1 on, -1 back).
+func _sweep_way(way: float) -> void:
+	_sweep["phase"] = "sweep"
+	_sweep["way"] = way
+	if way < 0.0:
+		_sweep["to"] = maxf(-BACK_TURNS, loop_reach.x)
+	_sweep["n"] = 0
+	_sweep["s"] = -1.0
+	_sweep["best"] = {}
+	_sweep["best_s"] = INF
+
+
+## Tests of one pair along its sweep, for [constant PAIR_US] at most: true
+## once the pair is done, met or swept as far as it goes before it repeats.
+## Apart, nothing is tested till the gap could close at both their speeds;
+## near, every STEP_LDU either goes.
+func _sweep_pair(pair: Array) -> bool:
+	var key: int = pair[0]
+	var other: int = pair[1]
+	var period: float = pair[2]
+	var way: float = _sweep["way"]
+	var end: float = absf(float(_sweep["to"]))
+	if period > 0.0:
+		end = minf(end, period)
+	var best: float = _sweep["best_s"]
+	var s: float = _sweep["s"]
+	var was: float = float(_sweep.get("was", 0.0))
+	if s < 0.0:
+		# Two that never move against each other are tested once, at the
+		# end, as the sweep above tests every part there.
+		s = end if period == 0.0 else 0.0
+		was = 0.0
+	var mine: float = _speed[key]
+	var theirs: float = float(_speed.get(other, 0.0))
+	var both: float = mine + theirs
+	var near: float = STEP_LDU / maxf(mine, theirs) if maxf(mine, theirs) > STILL_LDU else INF
+	var shape: Exact.Shape = _shapes[key]
+	var still: Exact.Item = _still.get(key)
+	var other_still: Exact.Item = _still.get(other)
+	var began: int = Time.get_ticks_usec()
+	while Time.get_ticks_usec() - began < PAIR_US:
+		if s > best:
+			return true
+		var turns: float = way * s
+		var at: Transform3D
+		var tested: Transform3D
+		var lo: Vector3
+		var hi: Vector3
+		if still != null:
+			tested = still.at
+			lo = still.lo
+			hi = still.hi
+		else:
+			at = _placed_one(key, turns)
+			tested = _as_tested(key, at)
+			var box: Array = Exact.box_in(shape.lo, shape.hi, tested)
+			lo = box[0]
+			hi = box[1]
+		var other_at: Transform3D
+		var other_tested: Transform3D
+		var o_lo: Vector3
+		var o_hi: Vector3
+		if other_still != null:
+			other_tested = other_still.at
+			o_lo = other_still.lo
+			o_hi = other_still.hi
+		else:
+			other_at = _placed_one(other, turns)
+			other_tested = _as_tested(other, other_at)
+			var box: Array = Exact.box_in(_shapes[other].lo, _shapes[other].hi, other_tested)
+			o_lo = box[0]
+			o_hi = box[1]
+		# The most they stand apart along any axis (less than -TAU: near).
+		var gap: float = maxf(maxf(maxf(lo.x - o_hi.x, o_lo.x - hi.x), maxf(lo.y - o_hi.y, o_lo.y - hi.y)),
+			maxf(lo.z - o_hi.z, o_lo.z - hi.z))
+		if gap < -Exact.TAU and s > 0.0:
+			if still != null:
+				at = _placed_one(key, turns)
+			var item: Exact.Item = still if still != null else Exact.Item.new(shape, tested)
+			var other_item: Exact.Item = other_still
+			var other_turned: Exact.Item = other_still
+			if other_still == null:
+				other_item = Exact.Item.new(_shapes[other], other_tested)
+				other_turned = Exact.Item.new(_shapes[other], other_at)
+			elif _moves.has(other):
+				other_turned = Exact.Item.new(_shapes[other], _placed_one(other, turns))
+			var hit: Dictionary = _judge(key, item, Exact.Item.new(shape, at), other, other_item, other_turned)
+			if not hit.is_empty():
+				_sweep["best"] = hit
+				_sweep["best_s"] = s
+				_sweep["best_was"] = was
+				return true
+		if s >= end:
+			return true
+		var step: float = near
+		if gap >= -Exact.TAU:
+			step = maxf(step, (gap + Exact.TAU) / both) if both > STILL_LDU else INF
+		was = s
+		s = minf(s + step, end)
+	_sweep["s"] = s
+	_sweep["was"] = was
+	return false
+
+
+## Every pair swept this way: on to where they first meet, or the other way,
+## or done.
+func _swept() -> bool:
+	var way: float = _sweep["way"]
+	var best: Dictionary = _sweep["best"]
+	if not best.is_empty():
+		_sweep["phase"] = "bisect"
+		_sweep["low"] = way * float(_sweep["best_was"])
+		_sweep["high"] = way * float(_sweep["best_s"])
+		_sweep["hit"] = best
+		_sweep["n"] = 0
+		return false
+	if way > 0.0:
+		checked.y = float(_sweep["to"])
+	else:
+		checked.x = float(_sweep["to"])
+	return _way_done()
+
+
+## The first turn where they meet, between [code]low[/code] (clear) and
+## [code]high[/code] (met), one halving at a time: every part paired is
+## tested there, as [method _first_meeting] does.
+func _bisect_one() -> bool:
+	var low: float = _sweep["low"]
+	var high: float = _sweep["high"]
+	var n: int = _sweep["n"]
+	if absf(high - low) > MEET_TO and n < 40:
+		var middle: float = (low + high) * 0.5
+		var pose: Dictionary = {}
+		for key: int in _live:
+			pose[key] = _placed_one(key, middle)
+		var there: Dictionary = _meeting(pose)
+		if there.is_empty():
+			_sweep["low"] = middle
+		else:
+			_sweep["high"] = middle
+			_sweep["hit"] = there
+		_sweep["n"] = n + 1
+		return false
+	var found: Dictionary = (_sweep["hit"] as Dictionary).duplicate()
+	found["turns"] = high
+	found["clear"] = low
+	if float(_sweep["way"]) > 0.0:
+		meets = found
+		checked.y = high
+	else:
+		meets_back = found
+		checked.x = high
+	return _way_done()
+
+
+## A way swept: back next, unless it came round with nothing meeting; then
+## the motor weighed over what was checked; then done.
+func _way_done() -> bool:
+	var way: float = _sweep["way"]
+	if way > 0.0:
+		if not (meets.is_empty() and _comes_round(checked.y)):
+			_sweep_way(-1.0)
+			return false
+		periodic = true
+		checked.x = -checked.y
+	if motor != 0 and not unfixed:
+		_sweep = {"phase": "weigh", "n": 0, "way": 1.0, "to": checked.y}
+		_sweep_from(0.0)
+		return false
+	placed(0.0)
+	return true
+
+
+## One step of the motor's weighing over what was checked, with the steps
+## [method _sweep_one] takes: true when this way is done.
+func _weigh_one() -> bool:
+	var way: float = _sweep["way"]
+	var at: float = _sweep["at"]
+	var to: float = _sweep["to"]
+	if (to - at) * way <= LEAST_STEP:
+		return true
+	var step: float = _sweep["step"]
+	var next: float = at + way * step
+	if (to - next) * way < 0.0:
+		next = to
+	var pose: Dictionary = placed(next)
+	var was: Dictionary = _sweep["pose"]
+	var travel: float = 0.0
+	for key: Variant in pose:
+		travel = maxf(travel, _moved(int(key), _as_tested(int(key), was.get(key, pose[key])),
+			_as_tested(int(key), pose[key])))
+	if travel > STEP_LDU and absf(next - at) > LEAST_STEP * 2.0:
+		_sweep["step"] = absf(next - at) * 0.5
+		return false
+	if way > 0.0:
+		_weigh_step(at, next, pose)
+	else:
+		_weigh_back(at, next, pose)
+	_sweep["at"] = next
+	_sweep["pose"] = pose
+	var grow: float = 2.0 if travel <= 0.0 else clampf(STEP_LDU * 0.9 / travel, 0.5, 2.0)
+	_sweep["step"] = clampf(absf(next - at) * grow, LEAST_STEP, MOST_STEP)
+	return (to - next) * way <= LEAST_STEP
+
+
 ## The last turn where the parts that met were tested clear: the first
 ## meeting is looked for from there.
 func _clear_for(hit: Dictionary, at: float) -> float:
@@ -1891,16 +2628,19 @@ func _forgive(a: int, b: int) -> Variant:
 	var piece_b: Mechanism.Piece = model.parts[b]
 	var shape_a: Exact.Shape = _shapes[a]
 	var shape_b: Exact.Shape = _shapes[b]
-	var at_rest: Array = Exact.overlaps(Exact.Item.new(shape_a, piece_a.at), Exact.Item.new(shape_b, piece_b.at))
-	if Simulation._toothed(piece_a.part) and Simulation._toothed(piece_b.part):
-		if not at_rest.is_empty():
-			return true
+	var toothed: bool = Simulation._toothed(piece_a.part) and Simulation._toothed(piece_b.part)
+	if toothed:
+		# Their coupling asked first: two gears' teeth overlapping as built
+		# were most of the time a sweep took to begin (sweepfast).
 		for coupling: Mechanism.Coupling in model.couplings:
 			if (coupling.one.key == a and coupling.other.key == b) \
 					or (coupling.one.key == b and coupling.other.key == a):
 				return true
 		if model.meshes_coming_round(a, b):
 			return true
+	var at_rest: Array = Exact.overlaps(Exact.Item.new(shape_a, piece_a.at), Exact.Item.new(shape_b, piece_b.at))
+	if toothed and not at_rest.is_empty():
+		return true
 	var but := Exact.Forgiven.new()
 	for hit: Array in at_rest:
 		but.pairs[(int(hit[2]) << 20) | int(hit[1])] = true
