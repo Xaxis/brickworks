@@ -16,7 +16,7 @@
 ## the 12's. Here:
 ##   - every Simulate model on the site or in the docs (SHOWN), read as the
 ##     app reads it, driven as the page drives it, swept as Simulate sweeps
-##     it over its first TURNS turns on and a turn back: nothing meets;
+##     it over its whole cycle on and a turn back: nothing meets;
 ##   - a gear ring quarter is not round about its box's middle and is tested
 ##     as placed; a 24, an axle and a bush still are (Exact.round_about);
 ##   - every quarter of the orrery's Mercury ring meshes the 12 inside it as
@@ -25,18 +25,19 @@
 ##   - a real meeting still stops it: a 1 x 1 brick stood in Venus's arm's
 ##     way, 30° ahead of it, is met by the arm where the parts as placed
 ##     first overlap, to 0.5°.
-## The whole cycle Simulate checks (64 turns of the crank) takes it half an
-## hour, so TURNS is the part the pictures and the first minute of /compare's
-## clip show; the rest of the cycle is the same parts at other angles.
+## Each is swept over the whole of its cycle, as Simulate sweeps it: the
+## orrery's 285.8 crank turns took the sweep that stepped every part
+## together most of two hours, and swept a pair at a time take it under a
+## second (sweepfast, 2026-12-07).
 extends SceneTree
 
 ## The mechanisms shown in Simulate: the model, the part that drives it (""
-## for the part its sub-assembly's name marks, as Simulate picks), where it is
-## shown, and how many turns of the driver are swept.
+## for the part its sub-assembly's name marks, as Simulate picks), and where
+## it is shown. Each is swept over its whole cycle (Simulation.cycle).
 const SHOWN: Array = [
-	{"model": "res://models/orrery.ldr", "driver": "", "turns": 2.0,
+	{"model": "res://models/orrery.ldr", "driver": "",
 		"where": "web/compare.html's clip (and the landing page's picture of it)"},
-	{"model": "res://tests/fixtures/mcpwalk/steering_kart2.ldr", "driver": "2819", "turns": 1.0,
+	{"model": "res://tests/fixtures/mcpwalk/steering_kart2.ldr", "driver": "2819",
 		"where": "docs-site/joints-and-mechanisms.md#simulate (joints-steering)"},
 ]
 ## How far ahead of Venus's arm the brick in its way stands, degrees.
@@ -138,7 +139,7 @@ func _turns(shown: Dictionary) -> void:
 		sim.driver >= 0 and bool(sim.solved.get("ok", false)) and not sim.moving.is_empty())
 	if sim.moving.is_empty():
 		return
-	var turns: float = minf(float(shown["turns"]), sim.cycle())
+	var turns: float = sim.cycle()
 	var took: int = _swept(sim, turns)
 	print("    swept %s back to %s on in %d ms: %s" % [Simulation.angle(sim.checked.x),
 		Simulation.angle(sim.checked.y), took, " | ".join(sim.stop_lines())])
@@ -147,7 +148,7 @@ func _turns(shown: Dictionary) -> void:
 		_met(sim, sim.meets_back)], sim.meets.is_empty() and sim.meets_back.is_empty()
 		and sim.stall.is_empty() and sim.stop_on() == INF)
 	_check("...checked all of it: %s on of %s" % [Simulation.angle(sim.checked.y), Simulation.angle(turns)],
-		sim.checked.y >= minf(turns, sim.loop_reach.y) - 1e-6)
+		sim.checked.y >= minf(turns, sim.loop_reach.y) - 1e-3)
 
 
 func _met(sim: Simulation, met: Dictionary) -> String:
@@ -177,7 +178,9 @@ func _round_parts() -> void:
 			if one[1] else "round about none", axis], shape != null and (axis >= 0) == bool(one[1]))
 	# In the orrery's sweep: every quarter of every ring tested as placed.
 	var sim: Simulation = _driven(_bricks("res://models/orrery.ldr"), "")
-	sim.begin_stops(1.0)
+	# Each part's shape and roundness are read as the sweep goes, a slice a
+	# frame (sweepfast), so it is swept first.
+	_swept(sim, 1.0)
 	var at: Dictionary = sim.placed(0.1)
 	var quarters: int = 0
 	var as_placed: int = 0
