@@ -9423,6 +9423,14 @@
       "tests": []
     },
     {
+      "id": "ui:side panels fold to their edge",
+      "kind": "ui",
+      "entry": "src/ui/studio/fold_rail.gd",
+      "reach": "godot --path .  (the chevron at each side panel's head folds it to a 40-wide rail at its edge: the left panel, the inspector and the assistant, a tool's panel to the left rail, the timeline to a bar of its step; the rail's pictures and foot bring it back; Ctrl+[, Ctrl+], View \u203a Panels, Focus the model Ctrl+\\ and Tab; kept in ShellPrefs; ?panels=folded / --panels=folded opens folded) and tools/probe.sh sidefold_probe",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "ui:sign in with github",
       "kind": "ui",
       "entry": "api/_ways.js",
@@ -10094,14 +10102,6 @@
       "kind": "ui",
       "entry": "src/ui/studio/left_panel.gd",
       "reach": "godot --path .  (Parts, Model and Steps tabs over the parts browser, the model tree and the model's steps, a step's row showing the timeline on it; Simple's tray in Simple)",
-      "area": "building",
-      "tests": []
-    },
-    {
-      "id": "ui:side panels fold to their edge",
-      "kind": "ui",
-      "entry": "src/ui/studio/fold_rail.gd",
-      "reach": "godot --path .  (the chevron at each side panel's head folds it to a 40-wide rail at its edge: the left panel, the inspector and the assistant, a tool's panel to the left rail, the timeline to a bar of its step; the rail's pictures and foot bring it back; Ctrl+[, Ctrl+], View › Panels, Focus the model Ctrl+\\ and Tab; kept in ShellPrefs; ?panels=folded / --panels=folded opens folded) and tools/probe.sh sidefold_probe",
       "area": "building",
       "tests": []
     },
