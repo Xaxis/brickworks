@@ -31,7 +31,7 @@
 // Pictures and summary.json in --out.
 import { clickStill, launch } from "./browser.mjs";
 import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import path from "node:path";
@@ -83,9 +83,18 @@ async function context(as, { width = 1280, height = 800, touch = false, scheme =
   return made;
 }
 
+// Everything each page said, in console_<who>.txt: rel-m402's 1280 page
+// stopped with a bare "RuntimeError: null function", and what the engine
+// printed before it was dropped.
 function listen(page, who) {
-  page.on("pageerror", (e) => errors.push(`${who}: ${String(e).slice(0, 200)}`));
+  const said = path.join(out, `console_${who.replace(/\W+/g, "_")}.txt`);
+  const keep = (line) => appendFileSync(said, `${new Date().toISOString()} ${line}\n`);
+  page.on("pageerror", (e) => {
+    errors.push(`${who}: ${String(e).slice(0, 200)}`);
+    keep(`PAGEERROR ${String(e && e.stack || e)}`);
+  });
   page.on("console", (m) => {
+    keep(`${m.type()} ${m.text()}`);
     if (/SCRIPT ERROR|Parse Error/.test(m.text())) errors.push(`${who}: ${m.text().slice(0, 220)}`);
   });
 }
@@ -225,6 +234,21 @@ try {
       // Their models brought here and kept, then the same browser again.
       await until(page, () => ((window.brickworksState || {}).studio_start || {}).here >= 3, "their models here", 120)
         .catch(() => null);
+      // The browser the pin is pressed in (step 3) left on another of their
+      // models, so it comes back to that one and the press opens the tower
+      // over it, the open the 1 s is for. Which one it came back to was
+      // its own: nine releases in ten it was the tower, and the open over
+      // another (rel-m402's, which stopped the app) went unpressed.
+      if (size.name === "1280" && scheme === "dark") {
+        const names = ((await state(page)).studio_start || {}).names || [];
+        const other = names.findIndex((one) => one === "Start House");
+        if (other >= 0) {
+          await press(page, `start_continue_${other}`, false);
+          const on = await until(page, () => ({ ...(window.brickworksShare || {}), ...(window.brickworksState || {}) })
+            .title === "Start House" ? true : null, "Start House open", 60).catch(() => false);
+          console.log(`  --    1280 dark left on “Start House” for the pin's press${on ? "" : ": it never opened"}`);
+        }
+      }
       await page.waitForTimeout(3000);
       await page.reload({ waitUntil: "load" });
       const again = await watch(page, "back again");
@@ -267,6 +291,15 @@ try {
       // it. Which one this browser came back to is its own (the newest
       // kept, as it came), so the line says which it timed.
       const over = (await state(pinPage)).title;
+      // Whether the app still runs as the press comes: it tells the page its
+      // controls afresh twice a second (Main._tell_page_now), a new object
+      // each time. rel-m402's had stopped, and nothing said when.
+      const alive = await pinPage.evaluate(() => new Promise((done) => {
+        const was = window.brickworksControls;
+        setTimeout(() => done(window.brickworksControls !== was), 2000);
+      })).catch(() => false);
+      console.log(`  --    the app ${alive ? "runs" : "has stopped (no telling in 2 s)"} as the pin is pressed`
+        + `${errors.length ? `; the page said: ${errors.join(" / ")}` : ""}`);
       const pressed = Date.now();
       await press(pinPage, `start_came_${row}`, false);
       const lit = await until(pinPage, (comment) => {
