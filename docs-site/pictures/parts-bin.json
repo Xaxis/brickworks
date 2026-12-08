@@ -4,12 +4,12 @@
    "id": "parts-bin-search",
    "source": "app",
    "setup": [
-    {"click": "_bin._search"},
+    {"click": "_parts_dock._search"},
     {"type": "slope 2 x 2", "after": 20},
     {"frames": 120}
    ],
    "settle": 60,
-   "crop": "_bin",
+   "crop": "_parts_dock",
    "pad": 0,
    "alt": "The Parts tab with slope 2 x 2 typed in its search, how many it found under the chips, and the slopes it found as tiles with their names and numbers.",
    "caption": "Type what you want: the parts browser finds it by name, number or the words builders use.",
@@ -22,7 +22,7 @@
     {"frames": 60}
    ],
    "settle": 60,
-   "crop": "_bin",
+   "crop": "_parts_dock",
    "pad": 0,
    "alt": "The Parts tab as it opens: the search, the chips under it from All to More…, how many parts it shows, and a grid of part tiles with their names and numbers.",
    "caption": "The parts browser's chips and its parts.",
