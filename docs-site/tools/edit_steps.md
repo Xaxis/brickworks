@@ -10,4 +10,4 @@ The model's build steps, the order the booklet and the timeline follow, as Edit,
 
 A photo of a part the person holds, from where they have built to: `{"picture_url": "https://example.com/part.jpg", "from": 12, "agreed": true}` answers with Brickognize's top three guesses and the first step from 12 that places the part, with every other step that does. Tell the person first that the photo goes to Brickognize, a third party, as Build it does ([Where does this part go?](/docs/model-pages#where-does-this-go)); without `agreed`, unless they have agreed in the app, it says so and sends nothing.
 
-One part by its number, to name the step it is in: `{"find": "#41"}` answers "#41, a red 2 x 4 brick, is placed in step 3" with the step's name if it has one. A design submitted again keeps its steps: name them once, and the names stay on the steps whose parts did not move.
+One part by its number, to name the step it is in: `{"find": "#41"}` answers "#41, 3001 Brick 2×4, Red (4), is placed in step 3" with the step's name if it has one. A design submitted again keeps its steps: name them once, and the names stay on the steps whose parts did not move.

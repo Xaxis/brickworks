@@ -1113,7 +1113,7 @@ static func _num(value: float) -> String:
 
 static func _name(library: PartLibrary, part_id: String) -> String:
 	var info: PartLibrary.PartInfo = library.parts.get(part_id) if library != null else null
-	return Inventory._tidy(info.name) if info != null else part_id
+	return PartWords.english(info.name) if info != null else part_id
 
 
 static func _colour(library: PartLibrary, code: int) -> String:

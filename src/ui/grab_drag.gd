@@ -913,7 +913,7 @@ func _standing_words(weighed: Balance.Report, live: bool) -> String:
 		if one.ratio <= 1.0:
 			break
 		var info: PartLibrary.PartInfo = library.parts.get(one.beyond_part)
-		var name: String = Bodies._short(info.name) if info != null else one.beyond_part
+		var name: String = PartWords.english(info.name) if info != null else one.beyond_part
 		# Each joint by its kind: a pin or an axle has no studs to count, and
 		# what nothing holds has no load to divide ("the Technic Steering
 		# Arm's 0 studs carry about 3801304x", drivereview F9, drvcheck A).

@@ -1426,18 +1426,21 @@ export function pinOf(bricks, index) {
     full: near.length <= PIN.most, with: [...beside.values()] };
 }
 
-/// A part's name said after "the": "2 × 4 brick" for a plain "Brick 2 x 4"
-/// (a kind and its size, as LDraw names the common ones), else its name as
-/// it is, each "x" between two numbers a "×". "" for none.
+/// A part's name said after "the", its size written as the app writes one
+/// (PinPlace.part_said, PartWords.english; words2: "2 × 4" here, "2×4" on
+/// its tile): "2×4 brick" for a plain "Brick  2 x  4" (a kind and its
+/// size, as LDraw names the common ones), else its name, LDraw's marks and
+/// padding out and each "x" between two numbers a "×". "" for none.
 export function partSaid(name) {
-  const named = String(name ?? "").trim().replace(/\s+/g, " ").replace(/(\d)\s*x\s*(?=\d)/gi, "$1 × ");
-  const plain = /^(brick|plate|tile|slope|panel|wedge plate|round brick|round plate|round tile)\s+(\d+(?: × \d+){1,2})$/i
+  const named = String(name ?? "").trim().replace(/^[=~_|]+/, "").trim().replace(/\s+/g, " ")
+    .replace(/(\d)\s*[x×]\s*(?=\d)/gi, "$1×").replaceAll("Slope Brick ", "Slope ");
+  const plain = /^(brick|plate|tile|slope|panel|wedge plate|round brick|round plate|round tile)\s+(\d+(?:×\d+){1,2})$/i
     .exec(named);
   return plain ? `${plain[2]} ${plain[1].toLowerCase()}` : named;
 }
 
-/// Where a pinned comment is, in words: "on the 2 × 4 brick, step 12",
-/// "on the 2 × 4 brick", "on a part, step 12", with [name] the part's name
+/// Where a pinned comment is, in words: "on the 2×4 brick, step 12",
+/// "on the 2×4 brick", "on a part, step 12", with [name] the part's name
 /// (the page's or the app's, partSaid's) or "" while it is not known.
 export function pinSaid(name, step) {
   const part = partSaid(name);

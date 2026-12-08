@@ -1867,7 +1867,7 @@ func _info(key: int) -> PartLibrary.PartInfo:
 ## "the Technic Bush (#80)".
 func _part_named(key: int) -> String:
 	var info: PartLibrary.PartInfo = _info(key)
-	return "the %s (#%d)" % [Bodies._short(info.name) if info != null else "part", key]
+	return "the %s (#%d)" % [PartWords.english(info.name) if info != null else "part", key]
 
 
 ## "a", "a and b", "a, b and c".
@@ -2463,15 +2463,8 @@ func named(bodies_list: Array) -> String:
 	if best.is_empty():
 		var brick: BrickWorld.Brick = world.get_brick(heaviest)
 		var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if brick != null else null
-		best = "the %s" % _short(info.name if info != null else "part")
+		best = "the %s" % (PartWords.english(info.name) if info != null else "part")
 	return "%s, %d part%s" % [best, count, "" if count == 1 else "s"]
-
-
-static func _short(name: String) -> String:
-	var out: String = name.strip_edges()
-	while out.contains("  "):
-		out = out.replace("  ", " ")
-	return out
 
 
 static func _one_stud(info: PartLibrary.PartInfo) -> bool:

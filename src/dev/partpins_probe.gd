@@ -172,8 +172,8 @@ func _the_rule() -> void:
 	var said: Array = [PinPlace.said("Brick  2 x  4", 12), PinPlace.said("Brick 2 x 4", 0),
 		PinPlace.said("", 3), PinPlace.said("", 0), PinPlace.part_said("Plate 1 x 2 x 3"),
 		PinPlace.where("Brick 2 x 4", 12, {"moved": true}, 1), PinPlace.where("Brick 2 x 4", 12, {}, 2)]
-	_check(said == ["on the 2 × 4 brick, step 12", "on the 2 × 4 brick", "on a part, step 3", "on a part",
-		"1 × 2 × 3 plate", "on the 2 × 4 brick, step 12, moved since", "on version 2"],
+	_check(said == ["on the 2×4 brick, step 12", "on the 2×4 brick", "on a part, step 3", "on a part",
+		"1×2×3 plate", "on the 2×4 brick, step 12, moved since", "on version 2"],
 		"(c) the words where a pin is, as the page says them (%s)" % [said])
 
 

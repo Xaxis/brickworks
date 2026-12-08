@@ -2986,7 +2986,7 @@ func _parts_words(bricks: Dictionary) -> String:
 	var library: PartLibrary = builder.library
 	var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if library != null else null
 	var colour: String = library.color(brick.color_code).name if library != null else ""
-	return "%s %s" % [colour, Inventory._tidy(info.name) if info != null else brick.part_id]
+	return "%s %s" % [colour, PartWords.english(info.name) if info != null else brick.part_id]
 
 
 ## A point's name over its parts, in the pointer's colour, at a fixed size

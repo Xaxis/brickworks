@@ -301,7 +301,7 @@ export function askScene(ask) {
   return `${at}/scene.json${ask.step ? `?step=${ask.step}` : ""}`;
 }
 
-/// A part as a thread says it: "2 × 4 brick" (web/card.js partSaid), ""
+/// A part as a thread says it: "2×4 brick" (web/card.js partSaid), ""
 /// for a part not named.
 export const partWords = (part) => partSaid(part?.name ?? "");
 // An asked part's chip: its colour too, as LDraw names it, so two parts of
@@ -383,7 +383,7 @@ function setAskHtml(ask, at) {
 </section>`;
 }
 
-/// The line over an answer on a part: "On the 2 × 4 brick", a button that
+/// The line over an answer on a part: "On the 2×4 brick", a button that
 /// turns the thread's 3D to it. "" for a post on no part.
 export function pinLineHtml(post) {
   if (!post?.pin) return "";

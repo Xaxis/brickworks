@@ -717,7 +717,7 @@ static func lock_name(lock: Lock, world: BrickWorld, library: PartLibrary, build
 	var named := func(id: int, ref: Joint) -> String:
 		var brick: BrickWorld.Brick = world.get_brick(id) if id != 0 else null
 		var info: PartLibrary.PartInfo = library.parts.get(ref.part) if library != null else null
-		var what: String = Inventory._tidy(info.name) if info != null else ref.part
+		var what: String = PartWords.english(info.name) if info != null else ref.part
 		return "#%d %s" % [id, what] if brick != null else "the %s" % what
 	var path: String = Assemblies.path_of(world.get_brick(a)) if a != 0 else ""
 	var other: String = Assemblies.path_of(world.get_brick(b)) if b != 0 else ""

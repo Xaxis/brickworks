@@ -695,7 +695,7 @@ func _by_hand(twelve: Array) -> void:
 		else:
 			# By its number, or by its words, with its colour's name.
 			how = "%s %s" % [colour, str(lot["part"])] if n < 5 \
-				else "%s %s" % [colour.to_lower(), Inventory._tidy(info.name).to_lower()]
+				else "%s %s" % [colour.to_lower(), PartWords.english(info.name).to_lower()]
 			var field: LineEdit = (_dialog.call("controls_by_name") as Dictionary)["collection_loose_search"]
 			field.text = how
 			field.text_submitted.emit(how)

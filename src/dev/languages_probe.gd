@@ -351,7 +351,7 @@ func _gather() -> void:
 		if not colour.lego_name.is_empty():
 			_names["LEGO® %s%s" % [colour.lego_name.replace("_", " "),
 				(" %d" % colour.lego_ids[0]) if not colour.lego_ids.is_empty() else ""]] = true
-	_names[Inventory._tidy((library.parts["3001"] as PartLibrary.PartInfo).name)] = true
+	_names[PartWords.english((library.parts["3001"] as PartLibrary.PartInfo).name)] = true
 	for model: Dictionary in Brain.CHOICES:
 		_names[str(model["name"])] = true
 	# And a shop's, on the button that sends a list to it.
@@ -543,12 +543,11 @@ func _gather_status() -> void:
 		var info: PartLibrary.PartInfo = library.parts[part_id]
 		_plain_names[_plain(info.name)] = true
 		_plain_names[_plain(PartsBin.tile_name(info))] = true
-		_plain_names[_plain(Inventory._tidy(info.name))] = true
 		# The app's one name for it (PartWords.english), its brackets kept.
 		_plain_names[_plain(PartWords.english(info.name))] = true
 		# And as a hose's list and a figure's slots shorten it.
 		_plain_names[_plain(Flex.item_name("", library, part_id))] = true
-		_plain_names[_plain(MinifigDialog._short(info.name))] = true
+		_plain_names[_plain(MinifigDialog._short(PartWords.english(info.name)))] = true
 	# Each on the part put down, selected.
 	var on_it: Callable = func() -> void:
 		builder.select_brick(_brick, false)
@@ -1201,7 +1200,7 @@ func _part_names(code: String) -> void:
 		builder.select_brick(brick, false)
 		await _frames(6)
 		var title: Label = _shell.inspector.get("_title")
-		var english: String = Inventory._tidy((library.parts[world.get_brick(brick).part_id]
+		var english: String = PartWords.english((library.parts[world.get_brick(brick).part_id]
 			as PartLibrary.PartInfo).name)
 		var said: String = _say_part(english, code)
 		titles.append(title.atr(title.text))

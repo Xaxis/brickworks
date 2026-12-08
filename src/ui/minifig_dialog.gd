@@ -764,7 +764,7 @@ func _refresh_slots() -> void:
 		var what: String = "none"
 		if not part.is_empty():
 			var info: PartLibrary.PartInfo = library.parts.get(part)
-			what = _short(info.name if info != null else part)
+			what = _short(PartWords.english(info.name) if info != null else part)
 		if part in [Minifig.PLAIN_HIPS, Minifig.PLAIN_LEGS, "973", "3626c", "3626b",
 				Minifig.ARM_RIGHT, Minifig.HAND]:
 			what = "plain"
@@ -784,9 +784,9 @@ func _refresh_slots() -> void:
 	_slots_moved = true
 
 
-## A part's name without what every name in the slot says.
-static func _short(full: String) -> String:
-	var text: String = full.strip_edges().replace("  ", " ")
+## A part's one name (PartWords.english) without what every name in the
+## slot says.
+static func _short(text: String) -> String:
 	for lead: String in ["Minifig Torso with ", "Minifig Head with ",
 			"Minifig Hips and Legs ", "Minifig Hips with ", "Minifig Leg Right with ",
 			"Minifig "]:
@@ -887,8 +887,8 @@ func _cell(info: PartLibrary.PartInfo) -> Button:
 		cell.text = "none"
 		cell.tooltip_text = "Nothing in this slot"
 	else:
-		cell.tooltip_text = "%s\n%s" % [info.id, info.name.strip_edges().replace("  ", " ")]
-		cell.accessibility_name = "%s, %s" % [Inventory._tidy(info.name), info.id]
+		cell.tooltip_text = "%s\n%s" % [info.id, PartWords.shown(info.name, info.id)]
+		cell.accessibility_name = "%s, %s" % [PartWords.shown(info.name, info.id), info.id]
 		# Named while it waits: these cells have no label, and a grid of
 		# forty identical placeholders says nothing about what is coming.
 		var tile := ThumbTile.new()

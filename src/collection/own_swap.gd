@@ -778,7 +778,7 @@ func into_words(lot: Lot) -> String:
 	var said: String = ""
 	if not lot.into_part.is_empty():
 		var info: PartLibrary.PartInfo = library.parts.get(lot.into_part)
-		var named: String = Inventory._tidy(info.name) if info != null else lot.into_part
+		var named: String = PartWords.english(info.name) if info != null else lot.into_part
 		if lot.drops_print():
 			said = "the plain %s (%s) in its colour, without its print" % [named, lot.into_part]
 		elif lot.more_points > 0:

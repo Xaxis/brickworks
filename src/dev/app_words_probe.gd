@@ -22,9 +22,13 @@ var _faults: Dictionary = {}
 
 ## An unfilled token of Keymap's ({rotate_held}, {fit|…}).
 var _token := RegEx.create_from_string("\\{[a-z0-9_]+(\\|[^}]*)?\\}")
-## LDraw's size written apart, " x " between two numbers: the one name
-## writes it 2×4 (PartWords.english).
-var _apart := RegEx.create_from_string("\\d x \\d")
+## LDraw's size written apart, " x " between two numbers, with its padding
+## or without ("Brick  2 x  4", "Brick 2 x 4"): the one name writes it 2×4
+## (PartWords.english).
+var _apart := RegEx.create_from_string("\\d +x +\\d")
+## LDraw's mark of its own kind of file left on a name: an alias's "=", a
+## part not used alone's "~" ("=Tile 1 x 2", "~Spring").
+var _marked := RegEx.create_from_string("(^|[ (\"'])[=~][A-Z][a-z]")
 ## A count on the colours' act ("All 90 colours", "All 320").
 var _counted := RegEx.create_from_string("^All [0-9,]+( colours)?$")
 
@@ -90,7 +94,10 @@ func _run() -> void:
 		var info: PartLibrary.PartInfo = library.parts.get(one.part_id)
 		if info != null:
 			var named: String = PartWords.shown(info.name, info.id)
-			for other: String in [Inventory._tidy(info.name), named.replace("×", " × ")]:
+			# LDraw's as it pads it, tidied of its padding as the old tidy
+			# did, and the one name with its size spaced out.
+			for other: String in [info.name.strip_edges(), _squeezed(info.name),
+					named.replace("×", " × ")]:
 				if other != named and _apart_size(other):
 					seconds[other] = named
 		var colour: PartLibrary.BrickColor = library.color(one.color_code)
@@ -143,6 +150,11 @@ func _run() -> void:
 	await _frames(6)
 	builder.clear_selection()
 
+	# Beyond the main screens (words2, 12-08): the tools a session reads and
+	# tells the person from, the reports and panels the tools menu opens.
+	await _read_further(shell, first, seconds)
+	builder.clear_selection()
+
 	# The parts browser: its search and the line under it count the same.
 	var dock: Control = _main.call("parts_dock")
 	var search: LineEdit = dock.get("_search")
@@ -167,9 +179,81 @@ func _run() -> void:
 	_finish()
 
 
-## Whether [param text] writes a size apart ("2 x 4", "2 × 4").
+## Whether [param text] writes a size apart ("2 x 4", "2 × 4", "2 x  4").
 func _apart_size(text: String) -> bool:
-	return RegEx.create_from_string("\\d [x×] \\d").search(text) != null
+	return RegEx.create_from_string("\\d +[x×] +\\d").search(text) != null
+
+
+## LDraw's name with its padding squeezed out and its marks taken off, as
+## the old tidy (Inventory._tidy, gone since words2) left it: "Brick 2 x 4".
+func _squeezed(raw: String) -> String:
+	var name: String = raw.strip_edges().lstrip("=~_|").strip_edges()
+	while name.contains("  "):
+		name = name.replace("  ", " ")
+	return name
+
+
+## The words a session reads and passes on (the MCP tools' answers, which
+## the assistant's tools are), and the reports and panels the Tools menu
+## opens, each read whole. A colour beside its number ("Red (4)") is a
+## tool's argument there, as a part's number is, so only a part's second
+## spelling and LEGO's name for a colour count in an answer.
+func _read_further(shell: Shell, brick: int, seconds: Dictionary) -> void:
+	var answers: Dictionary = {}
+	for other: String in seconds:
+		if not other.ends_with(")"):
+			answers[other] = seconds[other]
+	var tools := AppTools.new()
+	tools.app = _main
+	tools.assistant = _main.get("_assistant")
+	var builder: Builder = _main.get("_builder")
+	builder.select_bricks([brick], false)
+	await _frames(4)
+	for asked: Array in [["parts_list", {}], ["selection", {}], ["search_parts", {"query": "brick 2x4"}],
+			["search_parts", {"like": "3001"}], ["find_parts_like", {"query": "a wheel"}],
+			["weakest_joints", {"count": 6}], ["list_motions", {}], ["in_view", {}],
+			["booklet_page", {"page": 2}], ["look_at_model", {}],
+			["where_to_attach", {"part": "3001", "limit": 4}]]:
+		# The window's tools (AppTools), else the designer's (the assistant's,
+		# as a session's call reaches them through CommandSocket).
+		var answer: Variant = null
+		if tools.has(str(asked[0])):
+			answer = await tools.run(str(asked[0]), asked[1])
+		else:
+			answer = await (_main.get("_assistant") as Assistant).use_tool(str(asked[0]), asked[1])
+		var text: String = _text_of(answer)
+		_check("%s answered (%d characters): \"%s\"" % [asked[0], text.length(),
+			text.left(70).replace("\n", " / ")], not text.is_empty() and not text.begins_with("No tool called"))
+		for line: String in text.split("\n", false):
+			_judge(line, "the MCP tools", "tool %s" % asked[0], answers)
+	builder.clear_selection()
+	await _frames(4)
+	# The reports a person opens from the Tools menu, read with the model.
+	for name: String in ["stress", "weak_joints", "stability", "collection"]:
+		if shell.command(name) == null:
+			continue
+		shell.run(name)
+		await _frames(30)
+		_read_all("the %s report" % name, seconds)
+		shell.run(name)
+		await _frames(10)
+
+
+## An answer's words: a tool's text, or the text blocks beside its pictures.
+func _text_of(answer: Variant) -> String:
+	if answer is String:
+		return answer
+	if answer is Dictionary:
+		return str((answer as Dictionary).get("text", JSON.stringify(answer)))
+	if answer is Array:
+		var out := PackedStringArray()
+		for block: Variant in answer:
+			if block is Dictionary and (block as Dictionary).has("text"):
+				out.append(str(block["text"]))
+			elif block is String:
+				out.append(block)
+		return "\n".join(out)
+	return str(answer)
 
 
 ## The parts browser's line under its search.
@@ -228,8 +312,17 @@ func _judge(said: String, state: String, where: String, seconds: Dictionary) -> 
 	var found: RegExMatch = _token.search(said)
 	if found != null:
 		_fault(state, where, "an unfilled %s" % found.get_string(), said)
-	if _apart.search(said) != null:
-		_fault(state, where, "a size written apart", said)
+	var apart: RegExMatch = _apart.search(said)
+	if apart != null:
+		# Each name once: what stands before the size ("Brick 2 x 4").
+		var from: int = maxi(0, said.rfind(" ", maxi(0, apart.get_start() - 2)))
+		from = maxi(0, said.rfind(" ", maxi(0, from - 1)))
+		_fault(state, where, "a size written apart (\"%s\")"
+			% said.substr(from, apart.get_end() - from).strip_edges(), said)
+	var marked: RegExMatch = _marked.search(said)
+	if marked != null:
+		_fault(state, where, "LDraw's mark on a name (\"%s\")" % said.substr(marked.get_start(), 12).strip_edges(),
+			said)
 	if _counted.search(said.strip_edges()) != null or said.contains("variants folded"):
 		_fault(state, where, "a count on the colours' act", said)
 	for other: String in seconds:

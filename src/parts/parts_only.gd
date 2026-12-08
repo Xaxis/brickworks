@@ -131,7 +131,7 @@ static func on_model(world: BrickWorld, scenery: Dictionary,
 		for brick_id: Variant in ids.slice(0, 3):
 			numbers.append("#%d" % int(brick_id))
 		named_parts.append("%s%s x%d (%s%s)" % [part_id,
-			(" " + info.name.strip_edges()) if info != null else "", ids.size(),
+			(" " + PartWords.english(info.name)) if info != null else "", ids.size(),
 			", ".join(numbers), ", ..." if ids.size() > 3 else ""])
 	return ("This run uses only %s, and the model has parts that are not among them: %s. "
 		% [named(), "; ".join(named_parts)] + "Swap each with edit_model for one "

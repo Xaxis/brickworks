@@ -5049,7 +5049,7 @@ static func tile_name(info: PartLibrary.PartInfo) -> String:
 	var bare: String = BRACKETED.sub(name, "", true)
 	if not bare.strip_edges().is_empty():
 		name = bare
-	return Inventory._tidy(name)
+	return PartWords.english(name)
 
 
 ## [param info]'s tile name in the language in use, as LEGO's own sites
@@ -6318,7 +6318,7 @@ func _say_last(world: BrickWorld) -> void:
 func _part_and_colour(key: String) -> Array:
 	var info: PartLibrary.PartInfo = library.parts.get(Collection.part_of(key))
 	var colour: PartLibrary.BrickColor = library.color(Collection.colour_of(key))
-	return [Inventory._tidy(info.name) if info != null else Collection.part_of(key),
+	return [PartWords.english(info.name) if info != null else Collection.part_of(key),
 		colour.name.replace("_", " ") if colour != null else "colour %d" % Collection.colour_of(key)]
 
 

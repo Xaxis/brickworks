@@ -379,7 +379,7 @@ func swap_to(ids: PackedInt64Array, version: String) -> String:
 		return "Nothing swapped: %s has no room where %s stands." % [version,
 			"they stand" if ids.size() > 1 else "it stands"]
 	return Language.count(done.x, "Swapped %d part for %s, %s%s.", "Swapped %d parts for %s, %s%s.") % [
-		done.x, version, Inventory._tidy(info.name), "" if done.y == 0 else "; %d had no room for it" % done.y]
+		done.x, version, PartWords.english(info.name), "" if done.y == 0 else "; %d had no room for it" % done.y]
 
 
 ## The parts [param ids] selected and replaced by [param version] where they

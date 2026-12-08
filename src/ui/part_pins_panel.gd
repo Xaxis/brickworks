@@ -1,7 +1,7 @@
 ## The comments people left on parts of this model on brickworks.diy, for
 ## its builder in the studio (partpins, 2026-11-23): each open one with its
 ## number (the dot on its part), who wrote it and when, what they said and
-## where it is ("On the 2 × 4 brick, step 12", PinPlace), pressed to select
+## where it is ("On the 2×4 brick, step 12", PinPlace), pressed to select
 ## its part and turn the view to it; Resolve, one press, folds it under
 ## Resolved, where Reopen brings it back. What Resolve does is the server's
 ## (PartPins sends it): the site shows it resolved, folded away, too.

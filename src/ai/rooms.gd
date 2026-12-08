@@ -1910,5 +1910,5 @@ static func _counted(names: Array) -> Array:
 		times[name] = int(times.get(name, 0)) + 1
 	var out: Array = []
 	for name: Variant in order:
-		out.append("%s x %d" % [name, times[name]] if int(times[name]) > 1 else str(name))
+		out.append("%s × %d" % [name, times[name]] if int(times[name]) > 1 else str(name))
 	return out

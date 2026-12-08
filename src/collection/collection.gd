@@ -867,7 +867,7 @@ static func brief_note(on_hand: Dictionary, library: PartLibrary = null) -> Stri
 	for part: String in shapes.slice(0, 20):
 		var info: PartLibrary.PartInfo = library.parts.get(part) if library != null else null
 		shape_words.append("%s %s (%d)" % [part,
-			Inventory._tidy(info.name) if info != null else "", int(by_shape[part])])
+			PartWords.english(info.name) if info != null else "", int(by_shape[part])])
 	return ("Build this only from the person's own collection: %d pieces in %d lots. "
 		+ "Use parts and colours they own; search_parts lists what they own first and "
 		+ "says how many of each colour. Where the design needs more of a part than they "

@@ -143,12 +143,14 @@ console.log(JSON.stringify({
 def test_a_pin_says_its_part_in_words() -> None:
     said = node("""
 import { partSaid, pinSaid } from "./web/card.js";
-console.log(JSON.stringify([partSaid("Brick 2 x 4"), partSaid("Plate 1 x 2"), partSaid("Slope Brick 45 2 x 1"),
-  partSaid("Technic Beam 3"), partSaid(""), pinSaid("Brick 2 x 4", 12), pinSaid("Brick 2 x 4", null), pinSaid("", 3),
-  pinSaid("", null)]));
+console.log(JSON.stringify([partSaid("Brick  2 x  4"), partSaid("Plate 1 x 2"), partSaid("Slope Brick 45 2 x 1"),
+  partSaid("Technic Beam 3"), partSaid(""), pinSaid("Brick 2 x 4", 12), pinSaid("Brick 2×4", null), pinSaid("", 3),
+  pinSaid("", null), partSaid("=Tile 1 x 2 with Groove")]));
 """)
-    assert said == ["2 × 4 brick", "1 × 2 plate", "Slope Brick 45 2 × 1", "Technic Beam 3", "", "on the 2 × 4 brick, step 12",
-                    "on the 2 × 4 brick", "on a part, step 3", "on a part"]
+    # A size written as the app writes it everywhere (words2): "2×4", never
+    # "2 × 4" here and "2×4" on the part's tile.
+    assert said == ["2×4 brick", "1×2 plate", "Slope 45 2×1", "Technic Beam 3", "", "on the 2×4 brick, step 12",
+                    "on the 2×4 brick", "on a part, step 3", "on a part", "Tile 1×2 with Groove"]
 
 
 def test_a_notification_of_a_pin_says_on_a_part() -> None:

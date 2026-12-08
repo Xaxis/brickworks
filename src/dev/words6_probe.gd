@@ -459,7 +459,7 @@ func _as_event(at: Vector2) -> Vector2:
 
 func _named(part: String) -> String:
 	var info: PartLibrary.PartInfo = _library.parts.get(part)
-	return Inventory._tidy(info.name) if info != null else part
+	return PartWords.english(info.name) if info != null else part
 
 
 func _rows(ids: PackedStringArray) -> String:

@@ -660,7 +660,7 @@ func _show_one(brick: BrickWorld.Brick) -> void:
 	var info: PartLibrary.PartInfo = library.parts.get(brick.part_id)
 	_title.visible = true
 	_ids.visible = true
-	_title.text = Inventory._tidy(info.name) if info != null else brick.part_id
+	_title.text = PartWords.english(info.name) if info != null else brick.part_id
 	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 	var custom: bool = library.custom.has(brick.part_id)
 	_ids.text = ("Made here · %s" % brick.part_id) if custom else (
@@ -799,7 +799,7 @@ func _show_many(selected: SelectionFacts) -> void:
 	for part_id: String in most.slice(0, 4):
 		var info: PartLibrary.PartInfo = library.parts.get(part_id)
 		lines.append("%d × %s" % [int(kinds[part_id]),
-			Inventory._tidy(info.name) if info != null else part_id])
+			PartWords.english(info.name) if info != null else part_id])
 	if most.size() > 4:
 		lines.append("and %d other kinds" % (most.size() - 4))
 	_ids.text = "\n".join(lines)
@@ -877,17 +877,22 @@ func _show_colours(codes: Array[int]) -> void:
 	if codes.size() > 1:
 		var names := PackedStringArray()
 		for code: int in codes.slice(0, 4):
-			names.append(library.color(code).name.replace("_", " "))
+			names.append(PartWords.colour_shown(library.color(code)))
 		_colour.text = "%d colours: %s%s" % [codes.size(), ", ".join(names),
 			"…" if codes.size() > 4 else ""]
 		return
-	var words: String = "%s (%d)" % [first.name.replace("_", " "), first.code]
+	# The colour's one name (PartWords.colour_shown), as the palette and the
+	# selection card say it; its numbers are ids beside it, LEGO's name for
+	# it labelled as LEGO's (words2: "Red (4)" and "LEGO® Bright Red 21"
+	# read as two more names for Red).
+	var words: String = PartWords.colour_shown(first)
 	var plain: int = library.plain_code(first.code)
 	var lego: String = ""
-	if not first.lego_name.is_empty():
-		lego = "LEGO® %s%s" % [first.lego_name.replace("_", " "),
-			(" %d" % first.lego_ids[0]) if not first.lego_ids.is_empty() else ""]
-	var shops := PackedStringArray()
+	var lego_name: String = first.lego_name.replace("_", " ")
+	if not lego_name.is_empty() and lego_name != words:
+		lego = "LEGO® name: %s%s" % [lego_name,
+			(" (%d)" % first.lego_ids[0]) if not first.lego_ids.is_empty() else ""]
+	var shops := PackedStringArray(["LDraw %d" % first.code])
 	if library.bricklink_colour(plain) >= 0:
 		shops.append("BrickLink %d" % library.bricklink_colour(plain))
 	if first.rebrickable_id >= 0:

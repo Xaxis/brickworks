@@ -185,7 +185,7 @@ static func listing(flattened: Array, said: PackedStringArray, missing: Dictiona
 			if not target.is_empty():
 				var to: PartLibrary.PartInfo = library.parts.get(str(target["to"]))
 				# Its name without the padding LDraw aligns its names by ("Plate  1 x  2").
-				target["name"] = Inventory._tidy(to.name) if to != null else ""
+				target["name"] = PartWords.english(to.name) if to != null else ""
 				target["count"] = 0
 				target["in"] = {}
 				target["lines"] = {}

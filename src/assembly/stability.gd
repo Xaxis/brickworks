@@ -429,7 +429,7 @@ func _find_floating(bricks: Array, boxes_of: Dictionary, weighed: Balance.Report
 			continue
 		var ids: Array = members[root]
 		var info: PartLibrary.PartInfo = library.parts.get(named[ids[0]]) if library != null else null
-		var name: String = Inventory._tidy(info.name) if info != null else str(named[ids[0]])
+		var name: String = PartWords.english(info.name) if info != null else str(named[ids[0]])
 		var message: String = "%s touches nothing: it floats in the air" % name
 		if ids.size() == 2:
 			message = "%s and the part with it touch nothing else: they float in the air" % name

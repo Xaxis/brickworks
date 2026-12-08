@@ -49,7 +49,7 @@ static func items_for(world: BrickWorld, library: PartLibrary) -> Array:
 			var item := Item.new()
 			item.picture = picture
 			item.size_mm = size
-			item.label = "%s  %s x %s mm" % [_title(info.name if info != null else id),
+			item.label = "%s  %s × %s mm" % [_title(PartWords.english(info.name) if info != null else id),
 				String.num(size.x, 1), String.num(size.y, 1)]
 			out.append(item)
 	return out

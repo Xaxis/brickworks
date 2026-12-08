@@ -126,7 +126,7 @@ func joint_words(joint: Motions.Joint) -> String:
 	if joint.by == "assembly" or joint.lead == 0 or world.get_brick(joint.lead) == null:
 		return joint_name(joint)
 	var info: PartLibrary.PartInfo = library.parts.get(world.get_brick(joint.lead).part_id)
-	return "#%d (%s)" % [joint.lead, Inventory._tidy(info.name) if info != null else joint.part]
+	return "#%d (%s)" % [joint.lead, PartWords.english(info.name) if info != null else joint.part]
 
 
 ## What a ref that finds nothing says: "its hinge is gone: no Door 1 x 3 x 1
@@ -136,7 +136,7 @@ func gone_words(joint: Motions.Joint) -> String:
 		return "its joint is gone: the model has no sub-assembly %s" % joint.assembly
 	var info: PartLibrary.PartInfo = library.parts.get(joint.part)
 	return "its joint is gone: no %s (%s, colour %d) where it was" % [
-		Inventory._tidy(info.name) if info != null else "part", joint.part, joint.colour]
+		PartWords.english(info.name) if info != null else "part", joint.part, joint.colour]
 
 
 ## A joint for a motion, from a part or a sub-assembly as move_part names it

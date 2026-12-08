@@ -1979,10 +1979,10 @@ static func question_for(step: int) -> String:
 
 
 ## What a question is about, in words: "Asks in Talk's Help about step 12,
-## with the 2 × 4 brick in red lit in 3D." One line for each count of parts
+## with the 2×4 brick in red lit in 3D." One line for each count of parts
 ## named, each part in a place of its own: the locale's pattern then takes
 ## each part whole ("the %s in %s"), where one place holding the list ("the
-## 2 × 4 brick in red and the 1 × 2 plate in blue") was read as one part
+## 2×4 brick in red and the 1×2 plate in blue") was read as one part
 ## (greenreds).
 static func about_words(step: int, parts: Array) -> String:
 	var named: Array = []

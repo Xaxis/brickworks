@@ -1946,13 +1946,11 @@ static func _node(id: int, nodes: Dictionary, by_id: Dictionary, library: PartLi
 	return node
 
 
-## A part as a person reads its name: "Plate 1 x 2", not "Plate  1 x  2".
+## A part as a person reads its name, the app's one way: "Plate 1×2", not
+## "Plate  1 x  2" (PartWords.english).
 static func _named(part: String, library: PartLibrary) -> String:
 	var info: PartLibrary.PartInfo = library.parts.get(part)
-	var name: String = info.name if info != null and not info.name.is_empty() else part
-	while name.contains("  "):
-		name = name.replace("  ", " ")
-	return name.strip_edges().trim_prefix("~")
+	return PartWords.english(info.name) if info != null and not info.name.is_empty() else part
 
 
 static func _counted(n: int, one: String) -> String:

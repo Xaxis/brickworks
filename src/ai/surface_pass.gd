@@ -4018,7 +4018,7 @@ func _pieces_said(one: Finding) -> String:
 		return int(count[a]) > int(count[b]))
 	var said := PackedStringArray()
 	for id: Variant in ids:
-		said.append("%d x %s %s" % [int(count[id]), str(id), assistant._part_called(str(id))])
+		said.append("%d × %s %s" % [int(count[id]), str(id), assistant._part_called(str(id))])
 	var text: String = ", ".join(said)
 	if not one.remove.is_empty():
 		text += ", in place of %d brick%s" % [one.remove.size(), "" if one.remove.size() == 1 else "s"]

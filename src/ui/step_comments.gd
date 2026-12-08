@@ -25,9 +25,9 @@
 ##
 ## A comment on a part (partpins, 2026-11-23) is written from the menu on a
 ## part (PartPins): the panel opens on the box with a line saying which part
-## it goes on ("On the 2 × 4 brick") and Cancel. Listed, such a comment says
+## it goes on ("On the 2×4 brick") and Cancel. Listed, such a comment says
 ## where it is in a line of its own that turns the view to its part ("On
-## the 2 × 4 brick, step 12"), beside its number on the model; a resolved one
+## the 2×4 brick, step 12"), beside its number on the model; a resolved one
 ## is folded under Resolved.
 class_name StepComments
 extends Control
@@ -337,7 +337,7 @@ func close() -> void:
 
 
 ## Open on the box for a comment on [param part] (PartPins.part_of), saying
-## so in [param words] ("On the 2 × 4 brick"), with Cancel.
+## so in [param words] ("On the 2×4 brick"), with Cancel.
 func aim(part: Dictionary, words: String) -> void:
 	if not known or part.is_empty():
 		return

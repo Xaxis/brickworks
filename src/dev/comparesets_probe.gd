@@ -324,7 +324,7 @@ func _car_from_7140() -> void:
 	var unnamed: Array = []
 	for lot: Array in unnumbered:
 		var info: PartLibrary.PartInfo = _library.parts.get(str(lot[1]))
-		var name: String = Inventory._tidy(info.name) if info != null else str(lot[1])
+		var name: String = PartWords.english(info.name) if info != null else str(lot[1])
 		if not note.contains("%d × %s" % [int(lot[0]), name]):
 			unnamed.append("%s/%d" % [lot[1], lot[2]])
 	_check("the %d lots with no element number are named under the buttons (%s)" % [unnumbered.size(),

@@ -359,7 +359,7 @@ func _family_first(library: PartLibrary, bin: PartsBin) -> void:
 		var other := PackedStringArray()
 		for id: String in tiles:
 			if word.search(library.parts[id].name.to_lower()) == null:
-				other.append("%s (%s)" % [id, Inventory._tidy(library.parts[id].name)])
+				other.append("%s (%s)" % [id, PartWords.english(library.parts[id].name)])
 		var ok: bool = tiles.size() == FAMILY_TILES and other.is_empty()
 		if not ok:
 			_failures += 1
