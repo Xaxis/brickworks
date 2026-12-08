@@ -7335,6 +7335,13 @@
     },
     {
       "kind": "cli",
+      "label": "start scale probe",
+      "entry": "src/dev/start_scale_probe.gd",
+      "reach": "tools/probe.sh start_scale_probe -- --pictures=DIR   (windowed, 2800x1800 as a browser at 2x, then 3x in a run of its own; --ratio=N one alone: built and its first frame drawn within 180 s at that density, the theme's follower at it, no error said, the density to 1x and back with none; fails on lookrules2's centre_words with Stack overflow)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
       "label": "minifig maker tiles",
       "entry": "tools/web/minifig_tiles.mjs",
       "reach": "~/.claude/claude-core/bin/heavy node tools/web/minifig_tiles.mjs --deps=DIR [--only=faces,hair]   (DIR has node_modules/three 0.186.1; writes web/minifig/tiles/<group>-<hash>-b|p.webp and web/minifig/figure.json; run after changing a list in web/minifig-parts.js)",
