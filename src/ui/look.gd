@@ -167,7 +167,13 @@ static func _draw_pictures(theme: Theme, density: float) -> void:
 ## app asks. Every menu (the menu bar's, a part's, a list's) is the design
 ## system's Menu (BwMenu.follow_theme), on the web too.
 static func dialogs() -> void:
+	# One change of the theme (BwTheme.as_one): each item set alone told every
+	# control with no theme above it (startcost, 12-08).
 	var theme: Theme = ThemeDB.get_default_theme()
+	BwTheme.as_one([theme], func() -> void: _dialogs(theme))
+
+
+static func _dialogs(theme: Theme) -> void:
 	_face(theme, "embedded_border", "Window", true)
 	_face(theme, "embedded_unfocused_border", "Window", true)
 	_face(theme, "panel", "AcceptDialog", false)
@@ -183,7 +189,12 @@ static func dialogs() -> void:
 ## them (a FileDialog's, and the questions it asks itself). In the default theme
 ## before the first button is made, as [method dialogs] is.
 static func buttons() -> void:
+	# One change of the theme, as [method dialogs].
 	var theme: Theme = ThemeDB.get_default_theme()
+	BwTheme.as_one([theme], func() -> void: _buttons(theme))
+
+
+static func _buttons(theme: Theme) -> void:
 	# And a tab not chosen, which the colour picker's modes are drawn as
 	# (RGB, HSV, Linear: 1.2:1), and the print designer's areas.
 	var states: Dictionary = {"Button": ["normal", "hover", "pressed"],
