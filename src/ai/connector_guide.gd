@@ -16,7 +16,7 @@ checks that it holds together, and refuses what does not. Only the start of \
 these instructions may reach you: read_guide gives any section of the rest \
 in full.
 
-HOW TO WORK — the way a set is designed:
+HOW TO WORK:
  1. plan_scale with the real thing's length; find_reference for anything \
 that exists; how_real_sets_build_this with the subject: real sets' parts, \
 and the faults the judge found in our own designs of it, to design out.
@@ -41,9 +41,9 @@ settle_surface.
 touches, the best one or two added; where the brief lists the scene, on \
 what it names. Then save_model.
 
-THE RULES: nothing overlaps; nothing floats (every part on the ground or on \
-a part under it); the model is one connected thing — parts side by side are \
-not joined, only stacking joins, so stagger the joints.
+THE RULES: nothing overlaps; nothing floats; the model is one connected \
+thing — parts side by side are not joined, only stacking joins, so stagger \
+the joints.
 
 A MECHANISM (gears, axles, a crank, a turntable): read_guide "pins" first. \
 Put a pin, an axle, a gear or a bush by its line, axis "z" and the x, y, z \
@@ -51,9 +51,12 @@ attachment_points gives the hole, never by its corner. Gears mesh 1.25 LDU \
 a tooth apart: an 8 and a 24, 2 studs. A ratio no two gears give: \
 search_gear_ratio.
 
-A ROUNDED BODY (an animal, a fruit, a figure's belly, a curved car): \
-read_guide "outline" first, and search_parts its outline parts before you \
-lay it. A dome or a sphere: read_guide "round". Never plates stepped in.
+A ROUNDED BODY (an animal, a curved car): read_guide "outline" first, and \
+search_parts its outline parts before you lay it. A dome or a sphere: \
+read_guide "round". Never plates stepped in.
+
+A PITCHED ROOF: the "roof" pattern (trim, snow, openings, saddle), never \
+halves hinged by hand.
 
 ASKED ABOUT A SELECTION (parts the person selected): selection, then \
 where_to_attach (with part=, placements that fit as they are), then \

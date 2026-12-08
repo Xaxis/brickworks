@@ -233,25 +233,139 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 			bricks.append({"part": Hinges.KINDS[Hinges.TILTING][1], "color": hinge,
 				"x": section.top_at.x + on.x, "y": section.top_at.y, "z": section.top_at.z + on.z,
 				"rot": section.top_rot, "section": section.name})
-	# The gables, cut to the pitch under both halves; none where the house has
-	# its own ("gables": false, a roof laid again on gables already built).
+	# The gables, cut to the pitch under both halves and filled to their
+	# undersides; none where the house has its own ("gables": false, a roof
+	# laid again on gables already built).
 	var spans: Array = [[-over, int(lengths[0]) - over], [1 + over - int(lengths[1]), 1 + over]]
 	var courses: int = 0
 	for row: int in ([0, eaves - 1] if pattern.get("gables", true) != false else []):
-		var heights: Array = []
+		var tops: Array = []
 		for c: int in range(1, span - 1):
-			heights.append(_step(halves, spans, along_x, ax, ay, az, c, row, w0, w1))
-		courses = maxi(courses, heights.max())
-		_gable(bricks, heights, along_x, ax, ay, az, row, gable)
+			tops.append(_topped(halves, spans, along_x, ax, ay, az, c, row, w0, w1))
+		for top: Array in tops:
+			courses = maxi(courses, int(top[0]))
+		_gable(bricks, tops, along_x, ax, ay, az, row, gable)
+	# A cupola's seat on the ridge: the cap row left bare over two studs, a
+	# hinge on it turned back level, a 2 x 2 plate on that (roofbuild4's barn).
+	var saddled: String = ""
+	var saddle: Variant = pattern.get("saddle")
+	if saddle is Dictionary or saddle is float or saddle is int:
+		saddled = _saddle(bricks, raws, saddle if saddle is Dictionary else {"at": saddle}, name, names[lapper],
+			lapper, along_x, ax, az, eaves, lengths[lapper], over, cap, snow >= 0, trouble)
+		if saddled.is_empty():
+			return {}
+	var holes_at: Array = []
+	for n: int in openings.size():
+		holes_at.append(_opening_box(halves, along_x, openings[n], thick))
 	var said: String = ("roof '%s': halves %d and %d studs up the slope at %s degrees (asked %s), "
 		% [name, lengths[0], lengths[1], Hinges._num(snappedf(pitch, 0.1)), Hinges._num(snappedf(asked, 0.1))]
 		+ "the %s lapping the %s's top edge and resting on it, its top row the cap; %d hinges a side; "
 		% [names[lapper].trim_prefix(name + " "), names[1 - lapper].trim_prefix(name + " "), offsets.size() + 1]
-		+ "gables %d plates high in steps under both halves; %d parts. Its halves are sections '%s' and '%s'"
-		% [courses, bricks.size() + 4, names[0], names[1]]
-		+ ("; openings through it: %d, %d studs of roof left out, ringed by the trim; each column stands on what is under it"
-			% [openings.size(), holed] if not openings.is_empty() else ""))
-	return {"sections": raws, "bricks": bricks, "said": said, "pitch": pitch, "lengths": lengths}
+		+ "gables %d plates high under both halves, each step topped with a slope or a tile up to the roof; %d parts. Its halves are sections '%s' and '%s'"
+		% [courses, bricks.size() + 4 + (1 if not saddled.is_empty() else 0), names[0], names[1]]
+		+ ("; openings through it: %d, %d studs of roof left out, ringed by the trim: stand a column (a chimney) in each from what is under it, up past the roof, or check_design refuses the hole"
+			% [openings.size(), holed] if not openings.is_empty() else "")
+		+ saddled)
+	return {"sections": raws, "bricks": bricks, "said": said, "pitch": pitch, "lengths": lengths,
+		"openings": holes_at}
+
+
+## Where opening [param opening] is, for the check that something rises
+## through it: {x, z, w, d} as said and the LDU heights its roof spans there,
+## the half's surface over the opening's own footprint, plate to tile.
+static func _opening_box(halves: Array, along_x: bool, opening: Dictionary, thick: float) -> Dictionary:
+	var low: float = INF
+	var high: float = -INF
+	for half: Assistant.Section in halves:
+		var back: Transform3D = half.placed().affine_inverse()
+		var at: Transform3D = half.placed()
+		for a: float in [float(opening["x"]), float(opening["x"]) + float(opening["w"])]:
+			for b: float in [float(opening["z"]), float(opening["z"]) + float(opening["d"])]:
+				# Where the half's plane stands over that corner: its local
+				# point straight below or above it, along the world's up.
+				var p := Vector3(a * STUD, 0.0, b * STUD)
+				var local: Vector3 = back * p
+				var up_w: Vector3 = back.basis * Vector3.UP
+				if absf(up_w.y) < 0.01:
+					continue
+				var t: float = -local.y / up_w.y
+				var on: Vector3 = at * (local + up_w * t)
+				var lengthwise: float = (local + up_w * t).x if along_x else (local + up_w * t).z
+				var up_slope: float = _up(local + up_w * t, along_x)
+				if up_slope < -3.0 * STUD or up_slope > 40.0 * STUD or lengthwise < -4.0 * STUD:
+					continue
+				low = minf(low, on.y)
+				high = maxf(high, on.y + thick * PLATE)
+	return {"x": opening["x"], "z": opening["z"], "w": opening["w"], "d": opening["d"], "low": low, "high": high}
+
+
+## The cupola's seat [param saddle] ({at: studs along the ridge from the
+## gable at 0, as the eaves count; color}): the lapping half [param lap]'s
+## cap row left bare of tiles over the two studs from there, a tilting hinge
+## on them turned back level (section "<name> saddle" within the half), and a
+## 2 x 2 plate on it over the ridge, on which a cupola, a bell or a vane is
+## built in that section. Said back with where; "" with why in [param trouble].
+static func _saddle(bricks: Array, raws: Array, saddle: Dictionary, name: String, lap: String, lapper: int,
+		along_x: bool, ax: int, az: int, eaves: int, long: int, over: int, cap: int, snowed: bool,
+		trouble: Array) -> String:
+	var from: int = roundi(float(saddle.get("at", saddle.get("z", saddle.get("x", (eaves - 2) / 2)))))
+	if from < 1 or from > eaves - 3:
+		trouble.append("roof '%s': saddle at is the stud along the ridge from the gable (0) where the cupola's two studs begin, 1 to %d (said %s)"
+			% [name, eaves - 3, str(saddle.get("at", ""))])
+		return ""
+	var half: Dictionary = raws[lapper]
+	# The cap row: the lapping half's last row up its slope (its first, for the right or front).
+	var top: int = (long - 1 - over) if lapper == 0 else (1 + over - long)
+	var y: int = 2 if snowed else 1
+	var lengths: Dictionary = {}
+	for n: int in TILES:
+		lengths[TILES[n]] = n
+	var kept: Array = []
+	var bare: int = 0
+	for brick: Dictionary in bricks:
+		var part: String = str(brick["part"])
+		var row: int = int(brick["z"]) if along_x else int(brick["x"])
+		var start: int = int(brick["x"]) if along_x else int(brick["z"])
+		var end: int = start + int(lengths.get(part, 0))
+		# Only the cap row's tiles along the ridge, not a verge's up the slope.
+		if str(brick.get("section", "")) != lap or int(brick["y"]) != y or row != top \
+				or not lengths.has(part) or int(brick.get("rot", 0)) != (0 if along_x else 1) \
+				or end <= from or start >= from + 2:
+			kept.append(brick)
+			continue
+		# A cap tile over the seat: its studs either side tiled again.
+		bare += 1
+		for run: Array in [[start, mini(end, from)], [maxi(start, from + 2), end]]:
+			var along: int = run[0]
+			if int(run[1]) <= along:
+				continue
+			for piece: int in _split(int(run[1]) - along, TILES.keys(), false):
+				kept.append(_on(lap, along_x, TILES[piece], int(brick["color"]), top, y, along, true))
+				along += piece
+	if bare == 0:
+		trouble.append("roof '%s': no cap row on the %s to seat a saddle on at %d" % [name, lap, from])
+		return ""
+	bricks.assign(kept)
+	var seat: String = name + " saddle"
+	var color: int = int(saddle.get("color", cap))
+	var raw: Dictionary = {"name": seat, "within": lap, "y": y, "hinge": "tilting", "hinge_color": color}
+	if along_x:
+		raw["x"] = from
+		raw["z"] = top
+		raw["pitch"] = -float(half["pitch"])
+	else:
+		raw["x"] = top
+		raw["z"] = from
+		raw["roll"] = -float(half["roll"])
+	raws.append(raw)
+	var back: bool = lapper == 1
+	bricks.append({"part": str(saddle.get("part", "3022")), "color": color,
+		"x": 0 if along_x else (-1 if back else 0), "y": 0, "z": (-1 if back else 0) if along_x else 0,
+		"rot": 0, "section": seat})
+	return ("; a saddle on the ridge %d-%d studs along: section '%s', a level 2 x 2 plate on a hinge on the cap, "
+		% [from, from + 1, seat] + "x %d to %d, z %d to %d in it; build the cupola on its studs (y 1 up) in that section"
+		% [-1 if back and not along_x else 0, 0 if back and not along_x else 1,
+			-1 if back and along_x else 0, 0 if back and along_x else 1])
 
 
 ## The pitch nearest [param asked] at which the far half, [param length] studs
@@ -359,29 +473,84 @@ static func _step(halves: Array, spans: Array, along_x: bool, ax: int, ay: int, 
 		for a: float in [STUD_IN, STUD - STUD_IN]:
 			for b: float in [STUD_IN, STUD - STUD_IN]:
 				points.append([a, top + STUD_TALL, b])
-		var clear: bool = true
-		for p: Array in points:
-			# Across the roof is x and along it z, or the other way round.
-			var world := Vector3((ax + row) * STUD + float(p[2]), float(p[1]), (az + c) * STUD + float(p[0])) \
-				if along_x else Vector3((ax + c) * STUD + float(p[0]), float(p[1]), (az + row) * STUD + float(p[2]))
-			for side: int in 2:
-				var mine: Vector3 = _local(halves[side], world)
-				var up: float = _up(mine, along_x)
-				var lengthwise: float = mine.x if along_x else mine.z
-				var reach: Array = spans[side]
-				if up < float(reach[0]) * STUD - 1.0 or up > float(reach[1]) * STUD + 1.0 \
-						or lengthwise < w0 * STUD - 1.0 or lengthwise > w1 * STUD + 1.0:
-					continue
-				var limit: float = -HINGE_DEEP if up > -1.0 and up < STUD + 1.0 else 0.0
-				if mine.y > limit - UNDER:
-					clear = false
-					break
-			if not clear:
-				break
-		if not clear:
+		if not _clear(halves, spans, along_x, ax, az, c, row, w0, w1, points):
 			break
 		best = plates
 	return best
+
+
+## The cheese slope (54200) a gable's step is topped with: its top's height
+## over its foot at its low edge, two-thirds of the way up and at its high
+## edge, LDU, the high side its own -z (as [constant LIP_WIDE]'s).
+const CHEESE := "54200"
+const CHEESE_TOP: Array = [[0.0, 4.0], [16.0, 13.6], [20.0, 16.0]]
+const CAP_TILE := "3070b"
+
+
+## A gable's column [param c] filled to the halves' undersides: [plates of
+## the column, the part on its top, its turn], the part a cheese slope rising
+## toward the ridge or a tile, whichever stands nearer the roof all across
+## the stud, so no stud of the gable shows under the roof. [plates, "", 0]
+## where neither fits (under a hinge at the eave).
+static func _topped(halves: Array, spans: Array, along_x: bool, ax: int, ay: int, az: int, c: int, row: int,
+		w0: int, w1: int) -> Array:
+	var best: Array = [_step(halves, spans, along_x, ax, ay, az, c, row, w0, w1), "", 0]
+	var filled: float = -INF
+	# A tile, then a cheese slope rising each way across the roof: [its
+	# points' heights over the step, the high side's way, mean height].
+	var tops: Array = [[[[0.0, 8.0], [STUD, 8.0]], 0, 8.0]]
+	for way: int in [1, -1]:
+		var points: Array = []
+		for p: Array in CHEESE_TOP:
+			points.append([float(p[0]) if way > 0 else STUD - float(p[0]), float(p[1])])
+		tops.append([points, way, 10.0])
+	for top: Array in tops:
+		var plates: int = -1
+		for k: int in range(0, 80):
+			var points: Array = []
+			for p: Array in top[0]:
+				for b: float in [0.0, STUD]:
+					points.append([float(p[0]), (ay + k) * PLATE + float(p[1]), b])
+			if not _clear(halves, spans, along_x, ax, az, c, row, w0, w1, points):
+				break
+			plates = k
+		if plates < 0:
+			continue
+		var mean: float = (ay + plates) * PLATE + float(top[2])
+		if mean <= filled + 0.01:
+			continue
+		filled = mean
+		var way: int = top[1]
+		# The high side up the roof: +across is +x (ridge along z) or +z.
+		var turn: int = 0
+		if way != 0:
+			turn = (3 if way > 0 else 1) if not along_x else (2 if way > 0 else 0)
+		best = [plates, CAP_TILE if way == 0 else CHEESE, turn]
+	return best
+
+
+## Whether every point of [param points] ([across in the stud, LDU up, along
+## in the stud]) over the gable's column [param c] on row [param row] stands
+## [constant UNDER] under each half's underside, or under its hinges' tops
+## near its eave.
+static func _clear(halves: Array, spans: Array, along_x: bool, ax: int, az: int, c: int, row: int,
+		w0: int, w1: int, points: Array) -> bool:
+	for p: Array in points:
+		# Across the roof is x and along it z, or the other way round.
+		var world := Vector3((ax + row) * STUD + float(p[2]), float(p[1]), (az + c) * STUD + float(p[0])) \
+			if along_x else Vector3((ax + c) * STUD + float(p[0]), float(p[1]), (az + row) * STUD + float(p[2]))
+		for side: int in 2:
+			var mine: Vector3 = _local(halves[side], world)
+			var up: float = _up(mine, along_x)
+			var lengthwise: float = mine.x if along_x else mine.z
+			var reach: Array = spans[side]
+			if up < float(reach[0]) * STUD - 1.0 or up > float(reach[1]) * STUD + 1.0 \
+					or lengthwise < w0 * STUD - 1.0 or lengthwise > w1 * STUD + 1.0:
+				continue
+			var limit: float = -HINGE_DEEP if up > -1.0 and up < STUD + 1.0 else 0.0
+			if mine.y > limit - UNDER:
+				return false
+	return true
 
 
 ## A half's parts in [param section]: plate strips running [param long] studs
@@ -733,9 +902,17 @@ static func _split(length: int, sizes: Array, flip: bool) -> Array:
 
 
 ## A gable's courses on its wall's top at [param row]: course k a run of plates
-## over every column whose step rises past it, laid from alternate ends.
-static func _gable(bricks: Array, heights: Array, along_x: bool, ax: int, ay: int, az: int, row: int,
+## over every column whose step rises past it, laid from alternate ends; on
+## each column's top its slope or tile ([method _topped]: [param tops]).
+static func _gable(bricks: Array, tops: Array, along_x: bool, ax: int, ay: int, az: int, row: int,
 		color: int) -> void:
+	var heights: Array = tops.map(func(top: Array) -> int: return int(top[0]))
+	for c: int in tops.size():
+		var part: String = tops[c][1]
+		if part.is_empty():
+			continue
+		bricks.append({"part": part, "color": color, "x": ax + row if along_x else ax + c + 1,
+			"y": ay + int(tops[c][0]), "z": az + c + 1 if along_x else az + row, "rot": int(tops[c][2])})
 	var tallest: int = heights.max() if not heights.is_empty() else 0
 	for k: int in tallest:
 		var c: int = 0

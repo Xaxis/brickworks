@@ -12,6 +12,11 @@
 ##   resting, overlap or floating fault;
 ## - the halves lap within 2 LDU at the ridge, laid at a pitch near the one
 ##   asked, and the same along x as along z;
+## - its gables are filled (roofdesign): every step topped with a cheese slope
+##   or a tile up to the roof, no gable stud left open under it;
+## - a saddle for a cupola is laid on the cap and checks clean; an opening
+##   nothing rises through is refused as a "roof hole", said where, and the
+##   same with a chimney standing in it passes;
 ## - a span the pattern cannot lay is refused with what it takes;
 ## - submit_design builds it, every part; --roof-file= saves it there, for
 ##   roof_audit --gate and the Share panel's Tested.
@@ -73,6 +78,41 @@ func _run() -> void:
 		"laid at %s degrees, near the 45 asked" % str(laid.get("pitch", "?")), str(laid))
 	_ok(checked.contains("lapping") and checked.contains("degrees (asked 45)"),
 		"its roof is said back: the halves' lengths, the pitch laid at, the lap", checked)
+
+	# Gable fill (roofdesign): every gable step topped with a slope or a tile
+	# up to the roof, no stud of the gable left open under it.
+	var capped: int = 0
+	var bare: int = 0
+	for brick: Dictionary in laid.get("bricks", []):
+		if brick.has("section"):
+			continue
+		if str(brick["part"]) in [Roofs.CHEESE, Roofs.CAP_TILE]:
+			capped += 1
+	var columns: int = 2 * (8 - 2)
+	bare = columns - capped
+	_ok(capped >= columns - 4 and checked.contains("topped with a slope"),
+		"the gables filled: %d of %d steps topped with a slope or a tile (%d bare, under the eave hinges)" % [
+			capped, columns, bare], str(laid.get("bricks", []).slice(0, 4)))
+
+	print("\n1b. a saddle for a cupola on the ridge, and a chimney through an opening")
+	var saddled: Dictionary = _house(false, 8, 10, 45.0)
+	((saddled["patterns"] as Array)[0] as Dictionary)["saddle"] = {"at": 4}
+	var with_saddle: String = await _say("check_design", saddled)
+	print(_short(with_saddle))
+	_ok(not _faulted(with_saddle) and with_saddle.contains("section 'roof saddle'"),
+		"a saddle is laid on the cap and checks clean", with_saddle)
+	var holed: Dictionary = _house(false, 8, 10, 45.0)
+	((holed["patterns"] as Array)[0] as Dictionary)["openings"] = [{"x": 2, "z": 4, "w": 2, "d": 2}]
+	var open: String = await _say("check_design", holed)
+	_ok(open.contains("roof hole") and open.contains("x 2, z 4"),
+		"an opening nothing rises through is refused as a hole, said where", open)
+	# The chimney: 2 x 2 bricks from the floor up past the roof.
+	for k: int in 10:
+		(holed["bricks"] as Array).append({"part": "3003", "color": 71, "x": 2, "y": 1 + 3 * k, "z": 4, "rot": 0})
+	var chimney: String = await _say("check_design", holed)
+	print(_short(chimney))
+	_ok(not chimney.contains("roof hole") and not _faulted(chimney),
+		"with a chimney standing in it, the opening passes", chimney)
 
 	print("\n2. the same along x, 6 across, at 35 degrees")
 	var along_x: String = await _say("check_design", _house(true, 6, 8, 35.0))
@@ -177,7 +217,8 @@ func _count(design: Dictionary) -> int:
 
 
 static func _faulted(said: String) -> bool:
-	for word: String in ["roof ridge", "roof resting", "overlap", "floating", "not laid", "Refused", "refused"]:
+	for word: String in ["roof ridge", "roof resting", "roof hole", "roof break", "overlap", "floating",
+			"not laid", "Refused", "refused"]:
 		if said.contains(word):
 			return true
 	return false
