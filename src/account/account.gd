@@ -208,6 +208,12 @@ func signed_in() -> bool:
 	return state == State.SIGNED_IN
 
 
+## Whether [param address] is an orangecheck account's made-up one
+## (web/account.js madeUp), never shown as theirs.
+static func made_up(address: String) -> bool:
+	return address.to_lower().ends_with("@oc.brickworks.diy")
+
+
 ## Whether the app may be used: somebody is signed in, or this deployment
 ## has no accounts to sign in to.
 func lets_in() -> bool:

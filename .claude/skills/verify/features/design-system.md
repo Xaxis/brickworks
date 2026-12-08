@@ -81,4 +81,5 @@ Each component, by eye in the gallery and by `app_theme_probe -- --only=NAME`:
 | `bw_toolbar`, `bw_tool_group` | the toolbar under Live, and in 250 units with More | `toolbar`: all shown with room, the last groups in More, More's rows press the tool |
 | `bw_field` | the Fields row | `field`: named and told, an error in the help's place |
 | `bw_segmented` | under Live and in the popover | `segmented`: one Tab stop, the arrows choose, the look slides |
+| `bw_face` | not in the gallery: the account button and Welcome back's rows | `avatar_probe -- --checks`: the site's colours, own picture else the handle's minifigure (closer when small), the letter until it comes, one ask, the house's mark; the account's face through sign-in, a new picture, light/dark, refits, Simple, sign-out |
 | `bw_skeleton`, `bw_spinner`, `bw_progress`, `bw_state_row` | not in the gallery: driven where they are used | `loading_probe` (skeletons, error and empty rows), `code_boxes_probe` (the spinner), Render's foot (BwProgress, `render_probe`) |
