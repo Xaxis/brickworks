@@ -480,6 +480,33 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   taken off, the pattern laid on the same eave walls, pitch and colours, old
   ridge parts the new halves run into taken off and said, the result audited
   whole (exit 0 only on AUDIT PASS).
+  The pattern dresses both halves alike (roofbuild3, 12-07): "trim" (the eave
+  row, the verges and a collar round each opening), "snow" (a plate-and-tile
+  blanket a plate proud of the trim, its edge over the eave a row of curved
+  slopes 15068/11477), "openings" [{x, z, w, d}] (columns rising through the
+  roof: the cells they pass left out, whole strips, ringed by the collar). The
+  repair takes them as `--trim= --snow= --opening=X,Z,W,D` and
+  `--column=X,Z,W,D[,PART[,COLOUR[,RISE]]]` (an opening with a column built
+  in courses of PART from the highest part under it, the parts that stood
+  over it set on top, centred, at their old height or, with RISE, clear of
+  the roof that many studs round); `--gambrel` lays a gambrel's four halves:
+  the upper pair by the pattern on its purlins, each lower half on its eave
+  wall as steep as puts its top edge 0.5 LDU under the upper half's eave and
+  its top end against the purlin under the break, clear of it. roof_audit
+  pairs a ridge's halves only as each other's nearest facing half, and holds
+  a gambrel's steeper lower half to the same meet at its break ("ridge gap"
+  / "ridge overlap" there) and to unrested. Pictures:
+  bench/results/roofbuild3-2026-12-07/.
+  `--cupola=X,Z,W,D[,PART[,COLOUR]]` (roofbuild4, 12-07) seats what stood over
+  X,Z on the ridge, both halves whole: the lapping half's cap tiles left off
+  two studs, a tilting hinge there turned level (section "cupola" within that
+  half) and a base PART (3022) on it, the old head centred on the base. The
+  new parts go in steps of their own after the file's (lower halves, the half
+  lapped, the lapping half, the cupola) and a column's in the step of what it
+  stands on, so the Share panel's Tested passes its steps (the app's own plan
+  put a plate down in the air and hid the chalet's chimney). Check: the
+  repaired file's AUDIT PASS, then gallery_seed.gd's body has tested 4/4.
+  Pictures and bodies: bench/results/roofbuild4-2026-12-07/.
 - `characters laid on joints`: `src/ai/figure_pattern.gd` (`FigurePattern`), read
   by `Assistant._with_figures` ahead of a design's own bricks. One entry of
   submit_design's or check_design's patterns, `{"pattern": "figure", "kind":

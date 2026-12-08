@@ -18055,20 +18055,23 @@ msgstr "Ausgewählt · ziehen zum Verschieben · Auswählen nimmt weitere dazu �
 msgid "%d selected · drag to move · Select adds more · hold for actions"
 msgstr "%d ausgewählt · ziehen zum Verschieben · Auswählen nimmt weitere dazu · halten für Aktionen"
 
-msgid "%d selected · tap parts to add or take out · Select when done"
-msgstr "%d ausgewählt · Teile antippen zum Dazunehmen oder Herausnehmen · Auswählen, wenn fertig"
+msgid "%d selected · tap parts to add or take out · tap nothing when done"
+msgstr "%d ausgewählt · Teile antippen zum Dazunehmen oder Herausnehmen · ins Leere tippen, wenn fertig"
 
-msgid "Tap parts to select them · Select when done"
-msgstr "Teile antippen, um sie auszuwählen · Auswählen, wenn fertig"
+msgid "Tap parts to select them · tap nothing when done"
+msgstr "Teile antippen, um sie auszuwählen · ins Leere tippen, wenn fertig"
 
-msgid "Tap to put %s down · drag turns the view · two fingers turn and zoom"
-msgstr "Antippen, um %s abzusetzen · Ziehen dreht die Ansicht · zwei Finger drehen und zoomen"
+msgid "Tap to put %s down · Delete puts it back · drag turns the view"
+msgstr "Antippen, um %s abzusetzen · Löschen legt es zurück · Ziehen dreht die Ansicht"
 
-msgid "Tap where it goes · Select puts it back"
-msgstr "Antippen, wo es hinkommt · Auswählen legt es zurück"
+msgid "Tap where it goes · Delete puts it back"
+msgstr "Antippen, wo es hinkommt · Löschen legt es zurück"
 
-msgid "Tap a part to take it off · Select when done"
-msgstr "Ein Teil antippen, um es abzunehmen · Auswählen, wenn fertig"
+msgid "Tap a part to take it off · Delete again when done"
+msgstr "Ein Teil antippen, um es abzunehmen · noch einmal Löschen, wenn fertig"
+
+msgid "Select more"
+msgstr "Weitere auswählen"
 
 msgid "Tap a part to paint it"
 msgstr "Ein Teil antippen, um es einzufärben"

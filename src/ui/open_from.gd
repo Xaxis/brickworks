@@ -31,7 +31,19 @@ static func ask(dialog: FileDialog, kind: String) -> void:
 		dialog.set_meta(&"open_from", kind)
 		dialog.file_selected.connect(OpenFrom._chosen.bind(kind))
 	dialog.current_dir = start(kind)
+	dress(dialog)
 	dialog.popup_centered()
+
+
+## [param dialog] in the theme of the moment, light or dark, as every dialog
+## of the app opens: the engine's file chooser stays (a whole file browser,
+## its places, its hidden files, its typed path; the web has the browser's
+## own), and wears the app's roles. It took the default theme, the dark one
+## alone, and stood dark in a light app (lookrules3). The desk's form: under
+## a finger TouchSizing makes its every target a fingertip itself, and on the
+## touch form as well its buttons stood 47.
+static func dress(dialog: FileDialog) -> void:
+	dialog.theme = BwTheme.theme(BwTheme.dark, false)
 
 
 ## The folder a chooser of [param kind] opens in.

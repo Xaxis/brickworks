@@ -399,7 +399,10 @@ func _frame() -> void:
 	theme.set_constant("icon_max_width", "FrameTool", 18)
 	theme.set_color("underline", "FrameTool", _c("accent"))
 	# Snap and Turn: a field's ground and its hairline, 32 high, its words 12.
-	var picker: float = _pad("md", "tiny")
+	# Its room above and below for its 16 picture (a chevron, BwLineIcons),
+	# the tallest it holds: room for its words alone made one with a chevron
+	# 33 (the steps' speed, lookrules3).
+	var picker: float = (float(BwTokens.HEIGHTS["md"]) - 16.0) / 2.0
 	_button("FramePicker", {
 		"normal": _box("FramePicker_normal", _c("panel_hi"), corner, 9, picker, _c("line"), 1),
 		"hover": _box("FramePicker_hover", _c("raised"), corner, 9, picker, _c("line"), 1),
@@ -773,6 +776,10 @@ func _button(type: String, boxes: Dictionary, ink: Dictionary, corner: int,
 		weight: String = "medium", size: String = "small", inset_ring: bool = false, ring: String = "focus") -> void:
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
 		theme.set_stylebox(state, type, boxes[state])
+	# The one on under the pointer: its pressed face (lookrules3). Without it
+	# the engine's own grey-edged face drew a toggle on under the pointer,
+	# and a filled primary with an edge.
+	theme.set_stylebox("hover_pressed", type, boxes.get("hover_pressed", boxes["pressed"]))
 	theme.set_stylebox("focus", type, _ring(type + "_focus", corner, inset_ring, ring))
 	var words: Dictionary = {"font_color": "normal", "font_hover_color": "hover", "font_focus_color": "normal",
 		"font_pressed_color": "pressed", "font_hover_pressed_color": "pressed", "font_disabled_color": "disabled",
@@ -896,7 +903,7 @@ func _buttons() -> void:
 		"strong", "small", false, "on_toast")
 	# The engine's own buttons, when the theme is the app's: secondary.
 	for type: String in ["Button", "MenuButton"]:
-		for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 			theme.set_stylebox(state, type, theme.get_stylebox(state, "SecondaryButton"))
 		for item: String in theme.get_color_list("SecondaryButton"):
 			theme.set_color(item, type, theme.get_color(item, "SecondaryButton"))
@@ -946,6 +953,10 @@ func _fields() -> void:
 		theme.set_stylebox("normal", type, _box(type + "_normal", _c("field"), r1, 10, field, _c(edges[type]), 1))
 		theme.set_stylebox("focus", type, _ring(type + "_focus", r1))
 		theme.set_stylebox("read_only", type, _box(type + "_read_only", Color.TRANSPARENT, r1, 10, field, _c("line"), 1))
+		# Its clear button the theme's small cross, as a tab's: the engine's
+		# own, taller than the words' line, made a field with one 33 (the
+		# steps' find, lookrules3).
+		theme.set_icon("clear", type, theme.get_icon("close_small", "BwIcons"))
 		_field_colours(type)
 	# The words of a number box, joined to its buttons on the right.
 	var text: StyleBoxFlat = _box("FieldSpinText_normal", _c("field"), r1, 10, field, _c("line"), 1)
@@ -997,7 +1008,7 @@ func _fields() -> void:
 	theme.set_constant("modulate_arrow", "FieldOption", 1)
 	theme.set_constant("arrow_margin", "FieldOption", 8)
 	theme.set_icon("arrow", "FieldOption", theme.get_icon("chevron_down", "BwIcons"))
-	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		theme.set_stylebox(state, "OptionButton", theme.get_stylebox(state, "FieldOption"))
 	for item: String in theme.get_color_list("FieldOption"):
 		theme.set_color(item, "OptionButton", theme.get_color(item, "FieldOption"))

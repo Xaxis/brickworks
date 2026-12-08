@@ -65,6 +65,11 @@ const DEFAULTS: Dictionary = {
 	# last time the studio's first screen had them (StudioStart._seen): its
 	# skeletons hold that many places while the answer comes.
 	"start_seen": {},
+	# Who the account signed in was last told to be (AccountPanel.person),
+	# {user_id, person: {handle, name, picture}}: the account button shows
+	# their face at the next start before the deployment is asked; emptied
+	# at sign-out.
+	"account_face": {},
 	# Build your first model (FirstBuild): "" until it is offered or taken,
 	# then "offered", "skipped" or "done". Offered once on a device, on a
 	# first visit, and never again unasked.

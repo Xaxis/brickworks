@@ -56,12 +56,15 @@ static func fonts() -> Dictionary:
 	for name: String in BwTokens.WEIGHT:
 		var font := FontVariation.new()
 		font.base_font = load(FONT % int(BwTokens.WEIGHT[name])) as FontFile
+		# Its glyphs in the middle of their line (BwTokens.WORDS_DOWN).
+		font.baseline_offset = BwTokens.WORDS_DOWN
 		font.resource_scene_unique_id = "font_" + name
 		made[name] = font
 	# Emphasis in words at length (RichTextLabel's italics): the words' face
 	# slanted, as Inter's own italic is not shipped.
 	var oblique := FontVariation.new()
 	oblique.base_font = load(FONT % int(BwTokens.WEIGHT["text"])) as FontFile
+	oblique.baseline_offset = BwTokens.WORDS_DOWN
 	oblique.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(0.2, 1.0), Vector2.ZERO)
 	oblique.resource_scene_unique_id = "font_oblique"
 	made["oblique"] = oblique
@@ -109,7 +112,7 @@ static func _value(item: Variant) -> Variant:
 	if item is FontVariation:
 		var font: FontVariation = item
 		return ["FontVariation", font.base_font.resource_path if font.base_font != null else "",
-			font.variation_opentype, font.variation_transform]
+			font.variation_opentype, font.variation_transform, font.baseline_offset]
 	if item is Resource:
 		var resource: Resource = item
 		var fields: Array = [resource.get_class()]

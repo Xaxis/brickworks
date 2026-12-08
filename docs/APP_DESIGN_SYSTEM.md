@@ -25,7 +25,8 @@ unset, and the screens move onto it one by one ("Migration", below).
     ui/theme/bw_theme.gd           BwTheme: which theme, the motion, warm()
     ui/theme/fonts/                Inter, three faces (SIL OFL 1.1)
     ui/components/                 BwDialog, BwSheet, BwPopover, BwToast, BwDock,
-                                   BwToolbar, BwToolGroup, BwField, BwSegmented, BwSurface
+                                   BwToolbar, BwToolGroup, BwField, BwSegmented, BwSurface,
+                                   BwFace (a person, as the site draws one)
     src/dev/ui_gallery.tscn        every role and component in every state
 
 ## The rules
@@ -455,6 +456,30 @@ alone. Now there are five pieces, the same in the app and on the site
 `loading_probe` holds every loader and checks each place: skeletons up and
 no word of loading, the content landing at the skeletons' size with nothing
 under it moved, Retry and the empty row.
+
+## Faces
+
+A person is drawn one way everywhere: **BwFace** (ui/components/bw_face.gd),
+the site's avatar (web/card.js avatarHtml) in the app. Their own picture
+(api/people.js `?op=avatar&id=`, a photo they cropped or a minifigure they
+made on Edit profile) over the whole disc; else the minifigure made from
+their handle (`?op=avatar&handle=`), head and shoulders closer under 64
+across as the site's `.minifig`; Brickworks' own account its mark. Under the
+picture, while it comes and where none comes, the first letter of their
+name on their colour (`BwFace.tone_of`, the site's avatarTone and the
+minifigure's own ground), white. Never an address from anywhere else. A face
+nobody has said yet breathes (a round bone) until it is said, and is never
+left breathing: with nothing to be had, the letter.
+
+    var face := BwFace.made(40.0)
+    face.show_person({"handle": "ada", "name": "Ada", "picture": ""})
+
+The account button (ModelBar: round, the button's size inside the AppAvatar
+ring, under the frame and in the plain header), More's Account on a phone
+and Welcome back's rows are each one, so none can differ from another. Who
+is signed in comes with the feed's count (AccountPanel.person, feedCount's
+`me`) and is kept for the next start (ShellPrefs `account_face`, and in a
+browser the site's own `brickworks.me`). `avatar_probe` checks it.
 
 ## The gallery and the checks
 

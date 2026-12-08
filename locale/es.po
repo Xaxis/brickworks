@@ -18055,20 +18055,23 @@ msgstr "Seleccionada · arrastra para mover · Seleccionar añade más · manté
 msgid "%d selected · drag to move · Select adds more · hold for actions"
 msgstr "Selección: %d · arrastra para mover · Seleccionar añade más · mantén pulsado para acciones"
 
-msgid "%d selected · tap parts to add or take out · Select when done"
-msgstr "Selección: %d · toca piezas para añadirlas o quitarlas · Seleccionar al terminar"
+msgid "%d selected · tap parts to add or take out · tap nothing when done"
+msgstr "Selección: %d · toca piezas para añadirlas o quitarlas · toca el vacío al terminar"
 
-msgid "Tap parts to select them · Select when done"
-msgstr "Toca piezas para seleccionarlas · Seleccionar al terminar"
+msgid "Tap parts to select them · tap nothing when done"
+msgstr "Toca piezas para seleccionarlas · toca el vacío al terminar"
 
-msgid "Tap to put %s down · drag turns the view · two fingers turn and zoom"
-msgstr "Toca para colocar %s · arrastrar gira la vista · dos dedos giran y hacen zoom"
+msgid "Tap to put %s down · Delete puts it back · drag turns the view"
+msgstr "Toca para colocar %s · Eliminar la devuelve · arrastrar gira la vista"
 
-msgid "Tap where it goes · Select puts it back"
-msgstr "Toca donde va · Seleccionar la devuelve"
+msgid "Tap where it goes · Delete puts it back"
+msgstr "Toca donde va · Eliminar la devuelve"
 
-msgid "Tap a part to take it off · Select when done"
-msgstr "Toca una pieza para quitarla · Seleccionar al terminar"
+msgid "Tap a part to take it off · Delete again when done"
+msgstr "Toca una pieza para quitarla · Eliminar de nuevo al terminar"
+
+msgid "Select more"
+msgstr "Seleccionar más"
 
 msgid "Tap a part to paint it"
 msgstr "Toca una pieza para pintarla"

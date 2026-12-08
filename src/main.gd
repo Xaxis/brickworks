@@ -1350,6 +1350,8 @@ func _tell_page_now() -> void:
 		"feed": {"count": _account_panel.feed_count if _account_panel != null else 0,
 			"account": _bar.account_words() if _bar != null else "",
 			"panel": _account_panel.feed_words() if _account_panel != null else ""},
+		# The face Account wears (BwFace, tools/web/app_face_flow.mjs).
+		"face": _bar.face_state() if _bar != null else {},
 		# Which columns are open, and how the window shares them out: a
 		# narrow window shows one at a time, so a browser flow knows which
 		# rail to click for a control in the other (openColumnFor in
@@ -8630,6 +8632,8 @@ func _build_ui() -> void:
 	_model_library.parts = _library
 	_model_library.deployment = _deployment
 	add_child(_model_library)
+	# People's pictures, on Account and in Welcome back (BwFace).
+	BwFace.source = _model_library
 
 	# The assistant is made the first time it is asked for (_make_assistant).
 
@@ -9738,6 +9742,9 @@ func _build_ui() -> void:
 	BwPanel.hold(self, "Your account", _account_panel, AccountPanel.WIDE)
 	_bar.account_wanted.connect(_account_panel.open)
 	_account_panel.feed_counted.connect(_bar.show_feed_count)
+	# Account wears the face of whoever is signed in, as the deployment says.
+	_account_panel.person_told.connect(_bar.show_person)
+	_bar.show_person(_account_panel.person)
 	_account_panel.sign_out_wanted.connect(func() -> void:
 		if _connector_made != null:
 			_connector_made.stop()

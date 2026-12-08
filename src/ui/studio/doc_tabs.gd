@@ -56,6 +56,9 @@ var _from: int = 0
 var _to: int = 0
 ## A press on the name field not yet a click or a drag (_name_input).
 var _pressed_at: Vector2 = Vector2.INF
+## The frame the name field last took the keys: a press's own, when it is
+## this frame's (_name_input).
+var _keys_on: int = -1
 
 
 func _init() -> void:
@@ -423,6 +426,7 @@ func hold_name(field: LineEdit) -> void:
 	field.custom_minimum_size = Vector2(NAME_LEAST, 0)
 	# A drag begun on the name moves the tab; a click that does not, names it.
 	field.gui_input.connect(_name_input)
+	field.focus_entered.connect(func() -> void: _keys_on = Engine.get_process_frames())
 	field.set_drag_forwarding(Callable(), _can_drop_on_name, _drop_on_name)
 	_park_name()
 	_hold_in(_tabs[_shown])
@@ -433,9 +437,16 @@ func hold_name(field: LineEdit) -> void:
 ## field takes the keys, and the whole name, as a click always gave it) or a
 ## drag past a few units (the tab moves, as any other tab's drag). The field's
 ## own press, let through, took the keys at once and a drag selected words.
+##
+## Typed in means it had the keys before this press: Godot gives a pressed
+## control the keys before it hears the press, so the field always had them
+## here and every drag of the shown tab selected its name instead (doctabs_flow,
+## "unmoved", in the browser and on a desktop alike; phonefix).
 func _name_input(event: InputEvent) -> void:
-	if _name.has_focus() or not _name.editable:
+	if not _name.editable:
 		_pressed_at = Vector2.INF
+		return
+	if _pressed_at == Vector2.INF and _name.has_focus() and _keys_on != Engine.get_process_frames():
 		return
 	var press := event as InputEventMouseButton
 	if press != null and press.button_index == MOUSE_BUTTON_MIDDLE:
@@ -457,7 +468,9 @@ func _name_input(event: InputEvent) -> void:
 		if motion.position.distance_to(_pressed_at) > DRAG_AFTER and _tabs.size() > 1:
 			_pressed_at = Vector2.INF
 			var tab: Control = _tabs[clampi(_shown, 0, _tabs.size() - 1)]
-			_name.force_drag(DocTabScript.drag_of(tab), null)
+			# The keys the press gave it go: a tab dragged is not renamed.
+			_name.release_focus()
+			_name.force_drag(DocTabScript.drag_of(tab), DocTabScript.preview_of(tab))
 
 
 ## Units a press on the name moves before it is a drag of the tab.

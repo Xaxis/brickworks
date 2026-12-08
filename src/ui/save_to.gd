@@ -102,6 +102,7 @@ static func ask(file_name: String, into: String = "", title: String = "Export",
 	showing = dialog
 	Working.asking += 1
 	Working.asked += 1
+	OpenFrom.dress(dialog)
 	dialog.popup_centered()
 	var path: String = await answer.given
 	Working.asking -= 1

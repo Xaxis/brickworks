@@ -7,10 +7,13 @@
 ## ink, read off the window's pixels, as far from the button's top as from
 ## its foot within a pixel. And a tool's picture over its word (the tool
 ## bar's, the phone dock's: BwToolButton where the tree has it, else the
-## engine's top-picture Button as the bar had it), the ink of the two as far
-## from the top as from the foot. Close-ups of a tool, a dock button, a
-## dialog's foot and a chip at 1x and 2x, magnified pixel for pixel, go in
-## DIR; the faults in DIR/padding.json. 0 is the bar.
+## engine's top-picture Button as the bar had it), the picture's square and
+## the word as far from the top as from the foot; and a row of tools with
+## their real pictures, every word's foot on one pixel row (lookrules3: one
+## line across the tool bar, at 1x, 2x and 3x). Close-ups of the tool bar's
+## first six, the phone dock's row, the inspector's stepper, a dialog's foot
+## and a chip at 1x, 2x and 3x, magnified pixel for pixel, go in DIR; the
+## faults in DIR/padding.json. 0 is the bar.
 ##
 ##   PROBE_SIZE=1600x1000 tools/probe.sh padding_probe -- --pictures=DIR
 ##   godot --path . --resolution 1600x1000 --script src/dev/padding_probe.gd -- --pictures=DIR
@@ -65,17 +68,19 @@ func _run() -> void:
 			for scale: float in _scales:
 				await _roles(theme_name == "dark", touch == "yes", scale)
 				await _tools(theme_name == "dark", touch == "yes", scale)
-	for scale: float in [1.0, 2.0]:
+	_picture_shares()
+	for scale: float in [1.0, 2.0, 3.0]:
 		await _close_ups(scale)
 	follower.queue_free()
 	var file := FileAccess.open(_out.path_join("padding.json"), FileAccess.WRITE)
-	file.store_string(JSON.stringify({"read": _read, "faults": _faults, "shots": _shots}, " "))
+	file.store_string(JSON.stringify({"read": _read, "lines": _lined, "faults": _faults, "shots": _shots}, " "))
 	file.close()
 	print("")
-	print("padding: %d buttons read, %d off centre" % [_read, _faults.size()])
-	print("  %s  padding: %s" % ["ok  " if _faults.is_empty() else "FAIL", "0 off centre" if _faults.is_empty()
-		else "%d off centre (%s)" % [_faults.size(), _out.path_join("padding.json")]])
-	quit(0 if _faults.is_empty() and _read > 0 else 1)
+	print("padding: %d buttons read, %d rows of tools read for their line, %d off" % [_read, _lined,
+		_faults.size()])
+	print("  %s  padding: %s" % ["ok  " if _faults.is_empty() else "FAIL", "0 off centre or off the line"
+		if _faults.is_empty() else "%d off (%s)" % [_faults.size(), _out.path_join("padding.json")]])
+	quit(0 if _faults.is_empty() and _read > 0 and _lined > 0 and _pictures_read > 0 else 1)
 
 
 ## A unit as many pixels as [param scale]: the window's own stretch taken out.
@@ -90,7 +95,10 @@ func _ground(dark: bool, touch: bool) -> Panel:
 	BwTheme.dark = dark
 	var ground := Panel.new()
 	ground.theme = BwTheme.theme(dark, touch)
-	ground.theme_type_variation = &"FramePage"
+	# The tool bar's ground, the panel's colour: FramePage has none, and in
+	# light every button with no face of its own stood on the window's dark
+	# grey, its dark words not found and not read (lookrules3).
+	ground.theme_type_variation = &"FrameBar"
 	ground.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(ground)
 	return ground
@@ -164,25 +172,143 @@ func _measure(buttons: Array[Button]) -> void:
 				print("  FAIL %s" % what)
 
 
-## A tool's picture over its word: the tool bar's (FrameTool, 48) and the
-## phone dock's (48, its word 12).
+## A tool's picture over its word: the tool bar's (FrameTool, 48, its
+## picture 18) and the phone dock's (48, its picture 24, its word 12). Each
+## laid in its picture's square (a solid square of its size stands in for
+## the picture: the square's top as far from the top as the word's foot from
+## the foot); and with the real pictures, the bar's words on one line, each
+## word's foot on the same pixel row (lookrules3; tools_2x showed Move's word
+## under Select's).
 func _tools(dark: bool, touch: bool, scale: float) -> void:
 	await _scale_to(scale)
 	var ground: Panel = _ground(dark, touch)
 	var tag: String = "%s%s %dx" % ["dark" if dark else "light", " touch" if touch else "", roundi(scale)]
-	var made: Array[Button] = []
-	var x: float = 8.0
-	for picture: String in ["pointer", "move", "rotate", "paint", "delete", "render"]:
-		var tool: Button = _tool(picture, "H")
-		tool.position = Vector2(x, 8)
-		tool.set_meta("label", "%s tool %s" % [tag, picture])
-		ground.add_child(tool)
-		tool.size = tool.custom_minimum_size
-		made.append(tool)
-		x += 64.0
-	await _measure(made)
+	for row: Array in [["bar", &"FrameTool", 18.0, 0], ["dock", &"", 24.0, 12]]:
+		var made: Array[Button] = []
+		var x: float = 8.0
+		for picture: String in PICTURES:
+			var tool: Button = _tool(picture, "H", row[1], 48.0, row[2])
+			if int(row[3]) > 0:
+				tool.add_theme_font_size_override("font_size", int(row[3]))
+			tool.position = Vector2(x, 8)
+			tool.set_meta("label", "%s %s tool %s" % [tag, row[0], picture])
+			ground.add_child(tool)
+			tool.size = tool.custom_minimum_size
+			made.append(tool)
+			x += 64.0
+		# The line: the real pictures, each word's foot.
+		var real: Dictionary = await _inks(made)
+		var feet: Array = []
+		for tool: Button in made:
+			if real.has(tool.get_instance_id()):
+				feet.append([(real[tool.get_instance_id()][0] as Rect2).end.y, str(tool.get_meta("label"))])
+		_lined += 1
+		if feet.size() == made.size():
+			feet.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+			if float(feet[-1][0]) - float(feet[0][0]) > 0.5:
+				var what: String = "%s %s: words on two lines, %s's %.0f px under %s's" % [tag, row[0],
+					str(feet[-1][1]).get_slice(" ", -1), float(feet[-1][0]) - float(feet[0][0]),
+					str(feet[0][1]).get_slice(" ", -1)]
+				_faults.append(what)
+				print("  FAIL %s" % what)
+		else:
+			_faults.append("%s %s: %d of %d tools' words not found" % [tag, row[0], feet.size(), made.size()])
+		# Centred: the squares.
+		for tool: Button in made:
+			var art: Texture2D = tool.get("picture") if tool is BwToolButton else tool.icon
+			var square: Texture2D = _square(art)
+			if tool is BwToolButton:
+				tool.set("picture", square)
+			else:
+				tool.icon = square
+		await _measure(made)
+		for tool: Button in made:
+			tool.queue_free()
 	ground.queue_free()
 	await process_frame
+
+
+## Every tool's picture (the tool bar's, Simple's in it, the phone dock's)
+## filling as much of its square as the rest, within 15%, its ink's middle
+## within 6% of the square's: Hinge's was a small mark low in its square
+## beside Move's and Connect's (lookrules3). Its ink is what is past two
+## fifths opaque, drawn from its SVG four times over.
+func _picture_shares() -> void:
+	var bar: GDScript = load("res://src/ui/studio/tool_bar.gd")
+	var constants: Dictionary = bar.get_script_constant_map()
+	var names: Array[String] = []
+	for group: String in ["TOOLS", "EDITS", "MAKING", "SIMPLE_TOOLS"]:
+		for command: String in constants.get(group, []):
+			var picture: String = str(bar.call("_picture", command))
+			if not names.has(picture):
+				names.append(picture)
+	for tool: Array in Commands.phone_bar():
+		if not str(tool[2]).is_empty() and not names.has(str(tool[2])):
+			names.append(str(tool[2]))
+	if not names.has("select_more"):
+		names.append("select_more")
+	var shares: Dictionary = {}
+	var middles: Dictionary = {}
+	for name: String in names:
+		var image := Image.new()
+		if image.load_svg_from_string(FileAccess.get_file_as_string(Toolbar.TOOLS + name + ".svg"), 4.0) != OK:
+			_faults.append("tool picture %s: not drawn" % name)
+			continue
+		var first := Vector2i(-1, -1)
+		var last := Vector2i(-1, -1)
+		for y: int in image.get_height():
+			for x: int in image.get_width():
+				if image.get_pixel(x, y).a > 0.4:
+					first.x = x if first.x < 0 else mini(first.x, x)
+					last.x = maxi(last.x, x)
+					if first.y < 0:
+						first.y = y
+					last.y = y
+		var side: Vector2 = Vector2(image.get_size())
+		var ink := Rect2(Vector2(first), Vector2(last - first + Vector2i.ONE))
+		shares[name] = maxf(ink.size.x / side.x, ink.size.y / side.y)
+		middles[name] = (ink.get_center() - side * 0.5) / side
+	var sorted: Array = shares.values()
+	sorted.sort()
+	var median: float = float(sorted[sorted.size() / 2]) if not sorted.is_empty() else 0.0
+	_pictures_read = shares.size()
+	for name: String in shares:
+		var share: float = float(shares[name])
+		var middle: Vector2 = middles[name]
+		if absf(share / maxf(median, 0.01) - 1.0) > 0.15:
+			_faults.append("tool picture %s fills %.0f%% of its square, the tools' %.0f%%" % [name, share * 100.0,
+				median * 100.0])
+			print("  FAIL %s" % _faults[-1])
+		if absf(middle.x) > 0.06 or absf(middle.y) > 0.06:
+			_faults.append("tool picture %s: its ink's middle %.0f%%, %.0f%% off its square's" % [name,
+				middle.x * 100.0, middle.y * 100.0])
+			print("  FAIL %s" % _faults[-1])
+	print("  ok   %d tool pictures each fill %.0f%% of their square within 15%%" % [shares.size(), median * 100.0]
+		if _faults.filter(func(f: String) -> bool: return f.begins_with("tool picture")).is_empty()
+		else "  %d tool pictures read" % shares.size())
+
+
+## How many tool pictures were read for their fill.
+var _pictures_read: int = 0
+
+
+## The pictures the tools are read with: the tool bar's first six (Select,
+## Place, Move, Rotate, Hinge, Connect), and the dock's Parts and More;
+## eight, as many as a row holds whole at 3x in the probe's window.
+const PICTURES: Array[String] = ["pointer", "build", "move", "rotate", "swing", "connect", "parts", "more"]
+
+## How many rows of tools were read for their line.
+var _lined: int = 0
+
+
+## A solid square of [param picture]'s size (lookrules_probe's).
+func _square(picture: Texture2D) -> Texture2D:
+	var size: Vector2 = picture.get_size()
+	var image := Image.create(maxi(1, picture.get_width()), maxi(1, picture.get_height()), false, Image.FORMAT_RGBA8)
+	image.fill(Color.WHITE)
+	var square := ImageTexture.create_from_image(image)
+	square.set_size_override(Vector2i(roundi(size.x), roundi(size.y)))
+	return square
 
 
 ## A tool as this tree makes one: BwToolButton, or the engine's Button with
@@ -212,37 +338,77 @@ func _density() -> float:
 	return maxf(absf(root.get_final_transform().get_scale().y), 0.25)
 
 
-## A tool, a dock button, a dialog's foot and a chip, as the app has them,
-## cut out and magnified pixel for pixel.
+## The tool bar's first six tools, the phone dock's row, the inspector's
+## stepper (− Step +), a dialog's foot and a chip, as the app has them, cut
+## out and magnified pixel for pixel.
 func _close_ups(scale: float) -> void:
 	await _scale_to(scale)
 	var ground: Panel = _ground(true, false)
 	var pieces: Dictionary = {}
-	var tool: Button = _tool("pointer", "Select")
-	tool.position = Vector2(16, 16)
-	var tool2: Button = _tool("move", "Move")
-	tool2.position = Vector2(76, 16)
-	var dock: Button = _tool("rotate", "Rotate", &"", 48.0, 24.0)
-	dock.add_theme_font_size_override("font_size", 12)
-	dock.custom_minimum_size = Vector2(54, 48)
-	dock.position = Vector2(150, 16)
+	var made: Array[Control] = []
+	var row: Array[Control] = []
+	for one: Array in [["pointer", "Select"], ["build", "Place"], ["move", "Move"], ["rotate", "Rotate"],
+			["swing", "Hinge"], ["connect", "Connect"]]:
+		var tool: Button = _tool(one[0], one[1])
+		tool.position = Vector2(16 + 60 * row.size(), 16)
+		row.append(tool)
+	made.append_array(row)
+	var dock: Array[Control] = []
+	for one: Array in [["parts", "Parts"], ["move", "Move"], ["rotate", "Rotate"], ["pointer", "Select"],
+			["delete", "Delete"], ["more", "More"]]:
+		var button: Button = _tool(one[0], one[1], &"", 48.0, 24.0)
+		button.add_theme_font_size_override("font_size", 12)
+		# Each word whole, as the dock fits its row (54 cut Parts to "Part").
+		button.custom_minimum_size = Vector2(66, 48)
+		button.position = Vector2(16 + 68 * dock.size(), 76)
+		# The dock's Rotate greyed with nothing in hand, as the app has it.
+		button.disabled = one[1] == "Rotate"
+		dock.append(button)
+	made.append_array(dock)
+	var stepper := PanelContainer.new()
+	stepper.theme_type_variation = &"Stepper"
+	stepper.custom_minimum_size = Vector2(200, 0)
+	stepper.position = Vector2(16, 136)
+	var steps := HBoxContainer.new()
+	steps.theme_type_variation = &"ToolRow"
+	stepper.add_child(steps)
+	for words: String in ["−", "Step 4", "+"]:
+		if words.begins_with("Step"):
+			var label := Label.new()
+			label.text = words
+			label.theme_type_variation = &"StepperText"
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			steps.add_child(label)
+		else:
+			var end := Button.new()
+			end.text = words
+			end.theme_type_variation = &"StepperButton"
+			end.custom_minimum_size = Vector2(32, BwTokens.CONTROL_SMALL)
+			steps.add_child(end)
+	made.append(stepper)
 	var cancel := Button.new()
 	cancel.text = "Cancel"
 	cancel.theme_type_variation = &"SecondaryButton"
-	cancel.position = Vector2(16, 90)
+	cancel.position = Vector2(240, 136)
 	var save := Button.new()
 	save.text = "Save"
 	save.theme_type_variation = &"PrimaryButton"
-	save.position = Vector2(100, 90)
+	save.position = Vector2(324, 136)
 	var chip := Button.new()
 	chip.text = "Bricks"
 	chip.theme_type_variation = &"Chip"
-	chip.position = Vector2(16, 140)
-	for control: Button in [tool, tool2, dock, cancel, save, chip]:
+	chip.position = Vector2(16, 190)
+	made.append_array([cancel, save, chip])
+	for control: Control in made:
 		ground.add_child(control)
 		control.size = control.get_combined_minimum_size()
-	pieces["tools"] = Rect2(tool.position, Vector2(tool2.position.x + tool2.size.x - tool.position.x, tool.size.y))
-	pieces["dock"] = Rect2(dock.position, dock.size)
+	pieces["tools"] = Rect2(row[0].position, Vector2(row[-1].position.x + row[-1].size.x - row[0].position.x,
+		row[0].size.y))
+	pieces["dock"] = Rect2(dock[0].position, Vector2(dock[-1].position.x + dock[-1].size.x - dock[0].position.x,
+		dock[0].size.y))
+	pieces["stepper"] = Rect2(stepper.position, stepper.size)
 	pieces["footer"] = Rect2(cancel.position, Vector2(save.position.x + save.size.x - cancel.position.x,
 		maxf(cancel.size.y, save.size.y)))
 	pieces["chip"] = Rect2(chip.position, chip.size)
@@ -256,7 +422,7 @@ func _close_ups(scale: float) -> void:
 		var from := Vector2i(roundi(rect.position.x * dense), roundi(rect.position.y * dense))
 		var span := Vector2i(roundi(rect.size.x * dense), roundi(rect.size.y * dense))
 		var cut: Image = image.get_region(Rect2i(from, span))
-		var times: int = maxi(1, roundi(480.0 / span.x))
+		var times: int = maxi(1, roundi(960.0 / span.x))
 		cut.resize(span.x * times, span.y * times, Image.INTERPOLATE_NEAREST)
 		var name: String = "%s_%dx.png" % [piece, roundi(scale)]
 		cut.save_png(_out.path_join(name))
@@ -294,7 +460,9 @@ func _inks(buttons: Array[Button]) -> Dictionary:
 		if right - left < 4 or foot - top < 4 or right >= image.get_width() or foot >= image.get_height():
 			continue
 		var ground: Color = image.get_pixel(left, roundi(rect.get_center().y))
-		var ink: Color = button.get_theme_color("font_disabled_color" if button.disabled else "font_color")
+		# As drawn: a see-through ink laid on its ground (lookrules_probe's).
+		var ink: Color = ground.blend(button.get_theme_color("font_disabled_color" if button.disabled
+			else "font_color"))
 		var reach: float = _apart(ink, ground)
 		if reach < 0.15:
 			continue

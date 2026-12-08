@@ -267,7 +267,9 @@ try {
     // a person taps a part, not the tile's middle; then its "+N".
     let held = await take("3004");
     check(`searched "3004" and tapped its tile: in hand (${held})`, held === "3004");
-    await press("phone_select");
+    // Put back by the dock's Delete, as the line over the model says (the
+    // dock has no Select, phone.png).
+    await press("phone_delete");
     await until((now) => now.mode === "select", 5);
     const tile = await where("first part", 20);
     let fold = await where("first fold", 5);
@@ -323,10 +325,13 @@ try {
     check(`the house: ${s.bricks} parts (${(s.parts || []).join(", ")})`, s.bricks >= 8);
     await audit("house");
 
-    // 7. Recolour one: Select, a tap on a brick, Colour, blue.
-    await press("phone_select");
+    // 7. Recolour one: what is in hand put back (Delete, as the line says),
+    // a tap on a brick, Colour, blue.
+    const parts = s.bricks;
+    if (s.mode === "place" || s.carrying) await press("phone_delete");
     s = await until((now) => now.mode === "select" && !now.carrying, 5);
-    check(`Select: nothing in hand (${s.mode})`, s.mode === "select");
+    check(`Delete: nothing in hand (${s.mode}), no part taken off (${s.bricks} of ${parts})`,
+      s.mode === "select" && s.bricks === parts);
     laid = await layout();
     const targets = (laid || {}).targets || [];
     const brick = targets.find((t) => t.part === "3001") || targets[0];

@@ -427,12 +427,14 @@ func _colour_field(field: String, tip: String) -> ColorPickerButton:
 ## A colour button with an edge round its colour: the theme's buttons have
 ## none, and the booklet's own near-black step numbers drew a bar the colour
 ## of the dialog, read as an empty row (booklook, 1400x900).
+## Its edge the one line role in every state (BwTheme.lined makes it so), the
+## pointer's hover a lighter ground, not a brighter edge (lookrules3).
 static func _framed(button: ColorPickerButton) -> void:
 	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 		var edge := StyleBoxFlat.new()
 		edge.draw_center = state != "focus"
-		edge.bg_color = Color(1, 1, 1, 0.06)
-		edge.border_color = Color(1, 1, 1, 0.55 if state in ["hover", "focus"] else 0.3)
+		edge.bg_color = Color(1, 1, 1, 0.12 if state == "hover" else 0.06)
+		edge.border_color = Color(1, 1, 1, 0.55 if state == "focus" else 0.3)
 		edge.set_border_width_all(1)
 		edge.set_corner_radius_all(3)
 		edge.set_content_margin_all(3)

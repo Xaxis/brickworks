@@ -160,15 +160,28 @@ static func smooth(face: StyleBoxFlat, dense: float, thin: float = -1.0) -> Styl
 		thin = dense
 	var radius: int = maxi(maxi(face.corner_radius_top_left, face.corner_radius_top_right),
 		maxi(face.corner_radius_bottom_left, face.corner_radius_bottom_right))
-	if radius == 0:
+	# A square box only has its see-through line laid on its solid fill: the
+	# engine draws a fill inside its line, so the line showed what is behind
+	# the box. Behind the frame's bars and side panels is the model's view,
+	# and their hairline came out a mid grey between two white bars in light
+	# and a pale grey between two dark ones (lookrules3).
+	if radius == 0 and not face.has_meta(&"bw_smooth_base") and not _line_over_fill(face):
 		return face
 	# Each time from the box as it was made, so a new density is never laid
 	# on the last one's widened line; a box changed since it was smoothed (a
 	# copy given a colour of its own) is taken as made anew.
 	var now: Array = _edges(face)
 	var base: Array = face.get_meta(&"bw_smooth_base", [])
-	if base.is_empty() or now != face.get_meta(&"bw_smooth_out", []):
-		base = now
+	var out: Array = face.get_meta(&"bw_smooth_out", [])
+	if base.is_empty() or now != out:
+		# A copy given room or corners of its own, its line still the one laid
+		# here, keeps the line it was made with: it took the line laid on its
+		# fill (an opaque grey) as its colour for good, an edge of no role
+		# (lookrules3: the parts browser's search, Simple's tray and tiles).
+		if not base.is_empty() and out.size() == now.size() and now.slice(0, 6) == out.slice(0, 6):
+			base = base.slice(0, 6) + now.slice(6)
+		else:
+			base = now
 		face.set_meta(&"bw_smooth_base", base)
 	elif face.get_meta(&"bw_smooth_at", Vector2.ZERO).is_equal_approx(Vector2(dense, thin)) \
 			and face.get_meta(&"bw_smooth_fill", Color.TRANSPARENT) == face.bg_color:
@@ -221,9 +234,11 @@ static func _put_edges(face: StyleBoxFlat, edges: Array) -> void:
 static func _smooth_from(face: StyleBoxFlat, base: Array, radius: int, dense: float, thin: float) -> void:
 	_put_edges(face, base)
 	var sides: Array[int] = [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]
-	face.corner_detail = corner_sides(float(radius), dense)
-	face.anti_aliasing = true
-	face.anti_aliasing_size = soft_pixels(dense)
+	# A square box keeps its crisp edges: nothing round to soften.
+	if radius > 0:
+		face.corner_detail = corner_sides(float(radius), dense)
+		face.anti_aliasing = true
+		face.anti_aliasing_size = soft_pixels(dense)
 	var widths: int = 0
 	var least: int = least_line(thin)
 	var thinnest: int = least
@@ -248,8 +263,17 @@ static func _smooth_from(face: StyleBoxFlat, base: Array, radius: int, dense: fl
 	var filled: bool = face.draw_center and face.bg_color.a > 0.0
 	if filled and face.bg_color.a >= 1.0 and face.border_color.a < 1.0:
 		face.border_color = face.bg_color.blend(face.border_color)
-	elif filled and (face.border_color.a < 1.0 or face.bg_color.a < 1.0):
+	elif filled and radius > 0 and (face.border_color.a < 1.0 or face.bg_color.a < 1.0):
 		face.border_blend = true
+
+
+## Whether [param face] draws a see-through line round a solid fill: the line
+## it means is that line laid on its fill.
+static func _line_over_fill(face: StyleBoxFlat) -> bool:
+	var widths: int = face.border_width_left + face.border_width_top + face.border_width_right \
+		+ face.border_width_bottom
+	return widths > 0 and face.border_color.a > 0.0 and face.border_color.a < 1.0 and face.draw_center \
+		and face.bg_color.a >= 1.0
 
 
 ## How many straight sides a corner of [param radius] units is drawn with at
@@ -280,61 +304,18 @@ static func smooth_theme(theme: Theme, dense: float, thin: float = -1.0) -> void
 	# control under it.
 	var held: bool = theme.is_blocking_signals()
 	theme.set_block_signals(true)
+	# A button's words are centred by the type itself (BwTokens.WORDS_DOWN,
+	# lookrules3): a pixel added above at 2x and 3x (lookrules2's
+	# centre_words) mended 12 and 13 alone, and half of it a face with no
+	# room below.
 	for type: StringName in theme.get_type_list():
-		var worded: bool = _a_button(theme, type)
 		for name: StringName in theme.get_stylebox_list(type):
 			var flat := theme.get_stylebox(name, type) as StyleBoxFlat
 			if flat != null:
 				smooth(flat, dense, thin)
-				if worded and WORDED_BOXES.has(str(name)):
-					centre_words(flat, dense)
 	theme.set_block_signals(held)
 	if not held:
 		theme.emit_changed()
-
-
-## A button's faces that hold its words (not its focus ring, drawn over).
-const WORDED_BOXES: Array[String] = ["normal", "hover", "pressed", "disabled", "hover_pressed", "normal_mirrored",
-	"hover_mirrored", "pressed_mirrored", "disabled_mirrored", "hover_pressed_mirrored"]
-
-
-## Whether [param type] of [param theme] is a Button's, or a variation of one.
-static func _a_button(theme: Theme, type: StringName) -> bool:
-	var at: StringName = type
-	for _i: int in 8:
-		if at in [&"Button", &"MenuButton", &"OptionButton", &"CheckBox", &"CheckButton", &"LinkButton"]:
-			return true
-		at = theme.get_type_variation_base(at)
-		if at == &"":
-			return false
-	return false
-
-
-## A button's words a pixel lower where a unit is two pixels or more
-## (lookrules2, 12-07; the owner: "minute spacing between tops and bottoms of
-## buttons"). The engine lays a line's box in the middle of the face, but
-## draws its glyphs a pixel high once the window is drawn at 2x or 3x:
-## padding_probe read every role's capital 1 px nearer its top than its foot
-## there (142 of 154 at 2x), and within a pixel at 1x. The face's room above
-## is made a pixel more and its room below a pixel less, from the box as it
-## was made, at [param dense] pixels a unit; its height is the same.
-static func centre_words(face: StyleBoxFlat, dense: float) -> void:
-	var now := Vector2(face.content_margin_top, face.content_margin_bottom)
-	var base: Vector2 = face.get_meta(&"bw_words_base", now)
-	if not now.is_equal_approx(face.get_meta(&"bw_words_out", now)):
-		base = now
-	face.set_meta(&"bw_words_base", base)
-	if base.x < 0.0 or base.y < 0.0:
-		return
-	var nudge: float = 1.0 / dense if dense >= 1.5 else 0.0
-	# A face with no room below (a tool's, a stepper's end) takes it all
-	# above: its height is its control's least, never its words' line.
-	var out := Vector2(base.x + nudge, maxf(base.y - nudge, 0.0))
-	face.set_meta(&"bw_words_out", out)
-	if now.is_equal_approx(out):
-		return
-	face.content_margin_top = out.x
-	face.content_margin_bottom = out.y
 
 
 ## The boxes a control of each kind draws, by item: what [method follow]
@@ -383,8 +364,6 @@ static func smooth_own(control: Control, dense: float, thin: float = -1.0) -> vo
 			if flat != null:
 				lined(flat, item == "focus" or item == "tab_focus")
 				smooth(flat, dense, thin)
-				if control is Button and WORDED_BOXES.has(item):
-					centre_words(flat, dense)
 
 
 ## A button or a field short of a step of the size scale (BwTokens.HEIGHTS)

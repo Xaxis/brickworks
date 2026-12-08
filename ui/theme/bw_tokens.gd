@@ -117,6 +117,19 @@ const TYPE: Dictionary = {
 ## titles 650-700.
 const WEIGHT: Dictionary = {"text": 400, "medium": 500, "strong": 620}
 
+## How far the type's glyphs sit below where the engine lays them, as a
+## fraction of a line (FontVariation.baseline_offset), every face, every size
+## (lookrules3; the owner, 12-07: "minute spacing between tops and bottoms of
+## buttons"). The engine centres a line's box in a button, but draws Inter's
+## distance-field glyphs a twentieth of their size high: read off the
+## window's pixels, a capital stood 1 px nearer a button's top than its foot
+## at 13 and 1x, 2 at 14 and 2x, 3 to 5 at 14 to 18 and 3x, whatever the
+## button's height or room. A pixel added above at 2x and 3x (lookrules2)
+## mended 12 and 13 alone. Lowered by this fraction of its line, every size
+## from 11 to 18 at 1x, 2x and 3x stands within a pixel of the middle
+## (0.03 left 14 at 2x high, 0.04 put 13 at 3x low).
+const WORDS_DOWN: float = 0.035
+
 ## A 4-unit grid: the room inside and between everything.
 const SPACE: Dictionary = {"s1": 4, "s2": 8, "s3": 12, "s4": 16, "s5": 24, "s6": 32, "s7": 48, "s8": 64}
 
