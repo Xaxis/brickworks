@@ -16,14 +16,15 @@
 ##
 ## The window is the browser's canvas in device pixels, and the room in points
 ## is that over the ratio (Room.device_ratio), laid out as the web lays a
-## browser out (Main.scaled_as_web): 2800 x 1800 at 2 is 1400 x 900 @2x, as
-## fit_check's; at 3 it is 933 x 600 @3x. A start is once a run (Main's
-## statics), so 2x is started here and 3x in a run of its own after it, in
-## the same window's size, data folder and GPU lease; --ratio=N starts N alone.
+## browser out (Main.scaled_as_web): 4200 x 2700 at 3 is 1400 x 900 @3x, and
+## 2800 x 1800 at 2 is 1400 x 900 @2x, fit_check's. A start is once a run
+## (Main's statics), so 3x is started here and 2x in a run of its own after
+## it, in a window two thirds the size, the same data folder and GPU lease;
+## --ratio=N starts N alone in this window.
 ##
-##   tools/probe.sh start_scale_probe                 2x, then 3x
-##   tools/probe.sh start_scale_probe --ratio=3       3x alone
-##   godot --path . --resolution 2800x1800 --script src/dev/start_scale_probe.gd -- --pictures=DIR
+##   tools/probe.sh start_scale_probe                 3x, then 2x
+##   PROBE_SIZE=2800x1800 tools/probe.sh start_scale_probe --ratio=2       2x alone
+##   godot --path . --resolution 4200x2700 --script src/dev/start_scale_probe.gd -- --pictures=DIR
 ##
 ## No network (BRICKWORKS_API to a closed port). One PASS or FAIL line per
 ## check; it exits 1 on any FAIL.
@@ -33,8 +34,8 @@ extends SceneTree
 ## from source here is 15-40 s under load, the web's 11 s.
 const START_MOST := 180.0
 
-var _ratio: float = 2.0
-## Whether this run starts its ratio alone (--ratio given), or 2x and then 3x.
+var _ratio: float = 3.0
+## Whether this run starts its ratio alone (--ratio given), or 3x and then 2x.
 var _alone: bool = false
 var _pictures: String = ""
 var _failures: int = 0
@@ -148,18 +149,19 @@ func _run() -> void:
 		% [dense, at_one, back, smoothed])
 	_said_none(errors_turned, "no error as the density changed")
 	if not _alone:
-		await _three_alone()
+		await _two_alone()
 	_finish()
 
 
-## 3x started in a run of its own, this window's size, after this one's app
-## is let go: its lines said here, its exit a check.
-func _three_alone() -> void:
+## 2x started in a run of its own, the same room in points in a window two
+## thirds this one's (2800 x 1800 for 4200 x 2700), after this one's app is
+## let go: its lines said here, its exit a check.
+func _two_alone() -> void:
 	_main.queue_free()
 	await _a_while(10)
-	var window: Vector2i = DisplayServer.window_get_size()
+	var window: Vector2i = DisplayServer.window_get_size() * 2 / 3
 	var args: PackedStringArray = ["--path", ProjectSettings.globalize_path("res://"), "--resolution",
-		"%dx%d" % [window.x, window.y], "--script", "res://src/dev/start_scale_probe.gd", "--", "--ratio=3"]
+		"%dx%d" % [window.x, window.y], "--script", "res://src/dev/start_scale_probe.gd", "--", "--ratio=2"]
 	if not _pictures.is_empty():
 		args.append("--pictures=" + _pictures)
 	print("")
@@ -169,7 +171,7 @@ func _three_alone() -> void:
 		if line.begins_with("start_scale_probe") or line.begins_with("PASS") or line.begins_with("FAIL") \
 				or line.begins_with("    ") or line.contains("Stack overflow"):
 			print(line)
-	_check(code == 0, "it starts at @3x too, in a run of its own (exit %d)" % code)
+	_check(code == 0, "it starts at @2x too, in a run of its own (exit %d)" % code)
 
 
 func _window_dense() -> float:
@@ -206,5 +208,6 @@ func _check(ok: bool, what: String) -> void:
 
 func _finish() -> void:
 	print("")
-	print("%d FAILED" % _failures if _failures else "the app starts at @%sx: every check passed" % str(_ratio))
+	print("%d FAILED" % _failures if _failures else "the app starts at @%sx%s: every check passed"
+		% [str(_ratio), "" if _alone else " and @2x"])
 	quit(1 if _failures else 0)

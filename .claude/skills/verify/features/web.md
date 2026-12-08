@@ -6474,10 +6474,10 @@ plan with Claude as the client.
   column calls `openColumnFor(page, name)` (`tools/web/browser.mjs`), which
   clicks that column's rail as a person would, by `brickworksState.columns`.
 - `start scale probe` (`src/dev/start_scale_probe.gd`, windowed, in the suite):
-  `tools/probe.sh start_scale_probe` starts the app in a 2800 x 1800 window
-  laid out as a browser at 2x, then at 3x in a run of its own (`--ratio=N`
-  starts one alone; `Room.device_ratio`, `Main.scaled_as_web`: 1400 x 900 @2x,
-  933 x 600 @3x): each built and its first frame drawn within 180 s, drawn at the ratio's density
+  `tools/probe.sh start_scale_probe` starts the app in a 4200 x 2700 window
+  laid out as a browser at 3x, then in a 2800 x 1800 one at 2x in a run of its
+  own, both 1400 x 900 in points (`--ratio=N` starts one alone in the window
+  given; `Room.device_ratio`, `Main.scaled_as_web`): each built and its first frame drawn within 180 s, drawn at the ratio's density
   with the theme's follower (`BwTheme.Smoother`) at it, no error said on the
   way, and the density taken to 1x and back with none either. rel-m403's
   preview never started at 2x or 3x (startfix, 12-07): lookrules2's
