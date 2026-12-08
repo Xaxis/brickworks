@@ -75,7 +75,7 @@ Each component, by eye in the gallery and by `app_theme_probe -- --only=NAME`:
 |---|---|---|
 | `bw_dialog` | the "dialog" pictures (the studio's frame with it over), and the dialog sample under Surfaces | `dialog`: answers, Escape, a click beside (kept with a field or a danger answer), Tab round, Return in a field, the keys back |
 | `bw_sheet` | `dialog_390x844_*.png` | `sheet`: chosen on a phone's window, its width at the foot, buttons stacked a finger tall, a tap above |
-| `bw_popover` | the "popover" pictures (from the Colour tool) | `popover`: under its control, the keys in, one at a time, Escape |
+| `bw_popover` | the "popover" pictures (from the Colour tool) | `popover`: under its control, the keys in, one at a time, Escape; the keys back to whoever had them as it opened (its control reached by Tab, a field, else the model: `controls_probe`'s arrows and Tab after Shift+C, polish1) |
 | `bw_toast` | every overlay picture, and above a sheet at 390 | `toast`: at the foot, read out, its act, three at most, gone by itself |
 | `bw_dock` | Parts and Steps (folded) under Live, Parts and Properties in the frame | `dock`: named, folds, the grip's arrow keys, its most, kept |
 | `bw_toolbar`, `bw_tool_group` | the toolbar under Live, and in 250 units with More | `toolbar`: all shown with room, the last groups in More, More's rows press the tool |

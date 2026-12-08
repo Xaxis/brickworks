@@ -564,7 +564,7 @@ func _start_setting(action: String, chip: PanelContainer, lit: StyleBox) -> void
 	for child: Node in chip.get_children():
 		chip.remove_child(child)
 		child.queue_free()
-	chip.add_child(ControlsHint.cap("press a key", KEY_TALL, 12))
+	chip.add_child(ControlsHint.cap("press a key", KEY_TALL, 12, true))
 	_say("press the key for %s; Esc keeps %s" % [Keymap.words(action),
 		Keymap.listed(action) if Keymap.key_of(action) != 0 else "it with none"])
 
