@@ -601,10 +601,6 @@ var _hidden_colours_made: PanelContainer = null
 var _tool_column: ScrollContainer
 ## Whether it is that sheet, for the phone's hint pill to stand above.
 var _tool_sheet: bool = false
-## How wide the column stood beside the model when it was last there: what
-## it would take there again (_tool_crowds_model). A panel sized for a
-## finger is wider than SIMULATE_WIDTH.
-var _tool_beside_across: float = 0.0
 ## The frame the column last moved in: it moves at most once a frame
 ## (_place_tool_column).
 var _tool_moved_frame: int = -1
@@ -16608,8 +16604,12 @@ func _dress_for_phone() -> void:
 	_place_tool_column()
 	get_viewport().size_changed.connect(_place_tool_column)
 	# And as a drawer, the parts or the column itself comes and goes beside
-	# the model on a tablet: the room the column would leave the model.
-	(_over_model.get_parent() as Control).resized.connect(_place_tool_column, CONNECT_DEFERRED)
+	# the model on a tablet: the room the column would leave the model. On the
+	# model's room's own resize, which _model_rect reads: on its column's, a
+	# sort before the room's, Colour the hidden parts was placed against the
+	# room as it stood before the column came (960 across), stayed beside
+	# it, and left the model 322 of a 1024 tablet's 960 (partmaker).
+	_over_model.resized.connect(_place_tool_column, CONNECT_DEFERRED)
 	_phone_bars_room()
 	_phone.laid_out.connect(_phone_bars_room)
 	# The timeline's buttons a fingertip each way, as a panel over the model
@@ -16851,8 +16851,6 @@ func _place_tool_column() -> void:
 			get_tree().process_frame.connect(_place_tool_column, CONNECT_ONE_SHOT)
 		return
 	_tool_moved_frame = frame
-	if under and _tool_column.is_visible_in_tree():
-		_tool_beside_across = _tool_column.size.x
 	_tool_sheet = under
 	var middle: Control = _over_model.get_parent() as Control
 	var beside: Control = _bin_dock.get_parent() as Control
@@ -16889,18 +16887,38 @@ func _size_tool_sheet() -> void:
 
 
 ## Whether the tools' column, shown beside the model, leaves it less than
-## its least room: as it stands beside it, or, from under it, as it would.
+## its least room: as it stands beside it, or, from under it, as it would,
+## the column as wide as it would stand there now ([method _tool_column_beside]).
+## Reckoned from under at Simulate's 360, Colour the hidden parts, sized for a
+## finger and about 640 wide beside the model on a 1024 tablet, crowded it,
+## went under, fitted, went back, and so on: the frame never ended and the
+## live site's tab crashed (rel-m401, partmaker; rel-m405, signoutfix).
+## Reckoned at the width it last stood beside, it was the width of whatever
+## panel stood there last, not of the one open now, and before any had, 360.
+## From under the count is never kinder than beside, so once beside on it, it
+## stays.
 func _tool_crowds_model() -> bool:
 	if _tool_column == null or not _tool_column.visible:
 		return false
 	var room: float = _model_rect().size.x
 	if _tool_sheet:
-		# As wide as it stood there, not Simulate's width: Colour the hidden
-		# parts sized for a finger took about 680 of a 1024 tablet's points
-		# beside the model, crowded it, went under, and from there was
-		# reckoned 360 wide, so it went back beside it, and so on (rel-m405).
-		room -= maxf(SIMULATE_WIDTH, _tool_beside_across)
+		room -= _tool_column_beside()
 	return room < MODEL_LEAST
+
+
+## The room the tools' column takes from the model beside it, as its panels
+## stand now: their least, its frame's margins and a scroll bar whether one
+## shows or not, never under SIMULATE_WIDTH, and the row's gap before it.
+## Never less than it takes there: under the model its panels are fitted to
+## the window's width (_fit_tool_panel), never narrower than beside.
+func _tool_column_beside() -> float:
+	var least: float = _tool_panels.get_combined_minimum_size().x \
+		+ _tool_column.get_v_scroll_bar().get_combined_minimum_size().x
+	var frame: StyleBox = _tool_column.get_theme_stylebox(&"panel")
+	if frame != null:
+		least += frame.get_minimum_size().x
+	var row: Container = _bin_dock.get_parent() as Container
+	return maxf(SIMULATE_WIDTH, least) + float(row.get_theme_constant(&"separation"))
 
 
 ## One of the tools' panels on a touch screen, wider than the column's
