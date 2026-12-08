@@ -12,7 +12,7 @@ Your account keeps your models, your collection and your profile, and the app an
 
 ## Account in the app {#account-panel}
 
-**Account** on the top bar opens it; a number beside the word (*Account · 3*) is what came into your feed since you last looked.
+**Account** at the right end of the top bar opens it. It shows your own picture, or your minifig, as the site does ([your picture](/docs/profiles#avatar)): the first letter of your name on your colour while it loads, and the person when nobody is signed in. A picture or minifig you save on the site's Edit profile shows there the next time the app asks, as you come back to its tab or open Account. A number on it is what came into your feed since you last looked. On a phone it is **Account** under **More**, with the same picture.
 
 ![The Account panel: Signed in as you@example.com, signed in on this device until you sign out, where your models are kept, then Your AI: not connected, with Connect Claude, and Sign out and Close at its foot.](/docs/img/account-panel.webp "Account, from the top bar, with the assistant on.")
 

@@ -26,7 +26,7 @@ api:GET/POST /api/people
 
 ### Your picture {#avatar}
 
-Everybody starts with a minifig made from their handle: a face, hair or a hat and a torso of real parts from the LDraw™ library, the same on every page. You can make your own, or put a picture of your own in its place.
+Everybody starts with a minifig made from their handle: a face, hair or a hat and a torso of real parts from the LDraw™ library, the same on every page. You can make your own, or put a picture of your own in its place. The app shows it too: on [Account](/docs/account#account-panel) at the right of its top bar, and beside whoever is in *What came back* when you open it.
 
 **Edit profile › Make a minifig** opens the maker on your minifig, in 3D, built of real parts. Drag it to turn it (or focus it and use the arrow keys; Home turns it back), and press a part of it to open that part's tab. The tabs, in the order a figure is made:
 
@@ -118,7 +118,7 @@ lib:blocking a person
 
 ## Your feed {#feed}
 
-[brickworks.diy/feed](/feed) is what the people you follow made, newest first: new models, new versions, photos of builds, and models added to lists you follow. Your own work is in it too, as soon as you post it: a model you list in the gallery, a new version of one, a photo of your build, a challenge entry, each said *You shared…* and never counted as new. With nothing new from anyone else it shows **Latest on Brickworks** and designers to follow under your own. The home page's **Following** tab is the same feed. In the app, **Account** says how many posts are new (*Account · 3*), with **Open your feed**.
+[brickworks.diy/feed](/feed) is what the people you follow made, newest first: new models, new versions, photos of builds, and models added to lists you follow. Your own work is in it too, as soon as you post it: a model you list in the gallery, a new version of one, a photo of your build, a challenge entry, each said *You shared…* and never counted as new. With nothing new from anyone else it shows **Latest on Brickworks** and designers to follow under your own. The home page's **Following** tab is the same feed. In the app, the number on **Account** (your picture at the right end of the top bar) says how many posts are new, and Account has **Open your feed**.
 
 <!-- covers
 ui:your feed page
