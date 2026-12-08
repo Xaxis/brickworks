@@ -123,6 +123,14 @@ func _open_and_read(theme: String) -> void:
 				words.theme_type_variation == &"FieldHelp")
 			var icon: Texture2D = glyph.get_theme_icon(&"cube", &"BwLineIcons")
 			_check("%s: the outline the theme's own, in its ink" % theme, glyph.texture == icon)
+			# Seen: the outline (drawn white, tinted) at least 3:1 on its card.
+			var face: StyleBoxFlat = empty_card.get_theme_stylebox(&"normal") as StyleBoxFlat
+			var ground: Color = face.bg_color if face != null else Color.WHITE
+			var drawn: Color = glyph.self_modulate * glyph.modulate
+			drawn = ground.lerp(Color(drawn.r, drawn.g, drawn.b), drawn.a)
+			var ratio: float = _contrast(drawn, ground)
+			_check("%s: the outline %.1f:1 on its card (%s on %s), 3:1 at the least" % [theme, ratio,
+				drawn.to_html(false), ground.to_html(false)], ratio >= 3.0)
 	if one_card != null:
 		var shown: TextureRect = one_card.find_child("Shown", true, false) as TextureRect
 		_check("%s: the one-brick model's card pictured, not called empty" % theme,
@@ -131,6 +139,14 @@ func _open_and_read(theme: String) -> void:
 	await _picture("open_empty_" + theme)
 	dialog.visible = false
 	await _frames(10)
+
+
+## WCAG's contrast of two opaque colours (relative luminance of the linear
+## values: get_luminance alone weighs the sRGB ones, and read 2.4:1 for 6:1).
+static func _contrast(a: Color, b: Color) -> float:
+	var la: float = a.srgb_to_linear().get_luminance()
+	var lb: float = b.srgb_to_linear().get_luminance()
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
 
 
 func _write(path: String, text: String) -> void:

@@ -52,13 +52,18 @@ static func empty_picture(place: Control, said: String = "Empty") -> Control:
 	glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	glyph.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	# Quiet: the line picture in the theme's ink, half there.
-	glyph.modulate.a = 0.5
-	# In the ink of the theme it stands in, light or dark, as it changes.
+	# Quiet, and still seen: the line picture (drawn white, BwLineIcons) in
+	# the ink of the words under it, the help role's, light or dark as it
+	# changes: over 3:1 on the card in both. Half of white was all but gone
+	# on light's white card (polish1).
 	var dress := func() -> void:
 		if glyph.has_theme_icon(&"cube", &"BwLineIcons"):
 			glyph.texture = glyph.get_theme_icon(&"cube", &"BwLineIcons")
+		glyph.self_modulate = glyph.get_theme_color(&"font_color", &"FieldHelp")
 	glyph.theme_changed.connect(dress)
+	# Made before it is in the window, it read the theme of no window (dark's
+	# ink on light's card, 1.6:1): dressed again once it is in one.
+	glyph.tree_entered.connect(func() -> void: dress.call_deferred())
 	column.add_child(glyph)
 	var words := Label.new()
 	words.name = "Words"
