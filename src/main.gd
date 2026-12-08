@@ -8854,6 +8854,12 @@ func _build_ui() -> void:
 	# where a click does not reach it. A side panel of the frame's, its
 	# ground and the line on the model's side (FrameLeft, uxaudit), its
 	# panels flat on it (ToolPanel); it was a dark of its own.
+	# In the frame's theme, light or dark as every zone is (StudioFrame
+	# .retheme redresses it with them): with none of its own it took the
+	# engine's default, which is the dark one (BwTheme.dress_window), and
+	# Booklet, Stress, Simulate and Motions stood dark beside a light left
+	# panel (toolcolumn, 12-07).
+	_tool_column.theme = BwTheme.theme()
 	_tool_column.theme_type_variation = &"FrameLeft"
 	layout.add_child(_tool_column)
 	_tool_panels = VBoxContainer.new()
@@ -9492,6 +9498,10 @@ func _build_ui() -> void:
 	if _frame != null:
 		_mount_selection_card()
 		_make_fold_rails()
+		# Tab along the frame in its drawn order, the arrows along its bars
+		# (toolcolumn, 12-07: no tool could be reached by keys).
+		_shell.focus_guard.zones = _keyboard_zones
+		_shell.focus_guard.bars = func() -> Array: return [_shell.bar, _frame.tool_bar]
 	_counts = _shell.status.counts
 
 	# The ruler, made as it is first taken out.
@@ -12637,6 +12647,15 @@ var _tools_folded: bool = false
 ## What Focus the model folded, to bring back: {"left", "right", "tools",
 ## "timeline"}; empty when it folded nothing.
 var _focus_kept: Dictionary = {}
+
+
+## The studio frame's zones in the order Tab walks them (FocusGuard.zones),
+## as they are drawn: the app bar, the tool bar, the left rail and panel, the
+## tools' column, the model's own controls (the view cube), the right column
+## and its rail, the timeline under them.
+func _keyboard_zones() -> Array:
+	return [_shell.bar, _frame.tool_bar, _left_rail, _bin_dock, _tool_column, _gizmo, _props_dock, _chat_dock,
+		_right_rail, _steps]
 
 
 ## The two rails, at the row's ends: the left one before the left panel, the

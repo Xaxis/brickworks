@@ -50,10 +50,21 @@ var _port: int = 13321
 var _server: int = 0
 var _main: Node
 var _steps: StepsBar
-var _store: ModelStore
-var _world: BrickWorld
+## The window's model as it is now, read at each use: Build it opens the set
+## in a tab of its own beside the first (document tabs), and a builder read at
+## the start stayed the first tab's, whose undo never moved: "one undo (0, was
+## 0)" (toolcolumn, 12-07; the app's own holders follow the tab shown,
+## toolcolumn_probe --parts=tabs).
+var _store: ModelStore:
+	get:
+		return _main.get("_store") if _main != null else null
+var _world: BrickWorld:
+	get:
+		return _main.get("_world") if _main != null else null
 var _camera: CadCamera
-var _builder: Builder
+var _builder: Builder:
+	get:
+		return _main.get("_builder") if _main != null else null
 var _verbs: Node
 var _shell: Shell
 var _bar: ModelBar
@@ -131,12 +142,9 @@ func _run() -> void:
 		root.content_scale_factor = main_script.sized_factor(Room.across(), Room.down(), true,
 			ShellPrefs.interface_size(), true)
 	await _frames(20)
-	_store = _main.get("_store")
 	_store.keeps = false
 	_steps = _main.get("_steps")
-	_world = _main.get("_world")
 	_camera = _main.get("_camera")
-	_builder = _main.get("_builder")
 	_verbs = _main.get("_verbs")
 	_shell = _main.get("_shell")
 	_bar = _main.get("_bar")

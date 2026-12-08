@@ -25,6 +25,9 @@ var store: ModelStore
 
 var toolbar: Toolbar
 var status: StatusBar
+## Where the keys go between the frame's controls (FocusGuard): Main gives it
+## the studio frame's zones in the order Tab walks them.
+var focus_guard: FocusGuard
 var inspector: Inspector
 var assemblies: Assemblies
 var outliner: Outliner
@@ -377,6 +380,7 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 	var guard := FocusGuard.new()
 	guard.interface_top = column
 	add_child(guard)
+	focus_guard = guard
 	# And names for the parts of Godot's own dialogs it leaves unnamed.
 	add_child(Access.new())
 	# And the window's tree whole, as it is drawn, where the engine tells it
@@ -1964,7 +1968,9 @@ func _menu(title: String, items: Array) -> MenuButton:
 func _dress_menu(button: MenuButton) -> void:
 	button.theme_type_variation = &"MenuBarButton"
 	button.switch_on_hover = true
-	button.focus_mode = Control.FOCUS_NONE
+	# Tab and the arrows reach it, Return opens it; a click leaves the keys
+	# with the model (toolcolumn), as the app's mark beside it.
+	FocusGuard.by_keyboard(button)
 	# The keys are the app's own (EditVerbs, main), and a menu that also
 	# answered them would do everything twice. The menu only shows them.
 	button.set_disable_shortcuts(true)

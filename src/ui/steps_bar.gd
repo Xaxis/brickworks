@@ -953,7 +953,9 @@ func _strip_icon(picture: String, name_as: String, said: String, tip: String) ->
 	button.picture = StringName(picture)
 	button.custom_minimum_size = Vector2(32, 32)
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	button.focus_mode = Control.FOCUS_NONE
+	# Tab reaches the timeline's buttons too, the frame's last zone
+	# (toolcolumn); a click leaves the keys with the model.
+	FocusGuard.by_keyboard(button)
 	button.tooltip_text = tip
 	button.accessibility_name = said
 	button.set_meta(&"words", said)
@@ -968,7 +970,7 @@ func _strip_button(words: String, role: StringName, picture: String = "") -> But
 	var button := Button.new()
 	button.text = words
 	button.theme_type_variation = role
-	button.focus_mode = Control.FOCUS_NONE
+	FocusGuard.by_keyboard(button)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.set_meta(&"words", words)

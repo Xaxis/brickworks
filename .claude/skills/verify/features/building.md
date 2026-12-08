@@ -1735,7 +1735,18 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   then (Tab in a field gives the keys back to the model, as the owner asked;
   the next F6 goes on) the toolbar, the bin's buttons, tabs, parts and
   colours, the view cube's buttons; Tab goes along, arrows walk a row or
-  the grid, Return presses, F6 goes back to the model. A click never keeps
+  the grid, Return presses, F6 goes back to the model. Under the studio's
+  frame (toolcolumn, 12-07) Tab and Shift+Tab walk its zones in their drawn
+  order, `FocusGuard.zones` from `Main._keyboard_zones` (the app bar, the
+  tool bar, the left rail and panel, the tools' column, the view cube, the
+  right column, the timeline), round from the last to the first; Left and
+  Right walk the app bar and the tool bar (`FocusGuard.bars`) and a row
+  marked `FocusGuard.along` (the parts' palette) round their ends; every
+  button of the frame's bars, its menus, the left panel's tabs, the
+  palette, the inspector's actions, the timeline's and the rails' is
+  `by_keyboard`, ringed in the theme's focus colour while the keys are on
+  it (`tools/probe.sh toolcolumn_probe --parts=keys --pictures=DIR`:
+  keys_NN_ZONE.png at each zone's first, keys_ring_select.png). A click never keeps
   the keys on these (`FocusGuard.by_keyboard`), and `Access` puts every
   button made with no focus in reach as it is made: menus, dialogs, the
   sign-in screen. The sign-in screen and Main's inset dialogs are

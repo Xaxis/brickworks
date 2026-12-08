@@ -139,7 +139,7 @@ func _ready() -> void:
 		var keys: String = shell.key_words(command)
 		if not keys.is_empty():
 			button.tooltip_text += "   " + keys
-		button.focus_mode = Control.FOCUS_ACCESSIBILITY
+		FocusGuard.by_keyboard(button)
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		button.pressed.connect(func() -> void: shell.run(command))
 		_actions.add_child(button)
