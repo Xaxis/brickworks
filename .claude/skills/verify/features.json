@@ -2795,7 +2795,7 @@
       "id": "cli:narrowfit probe",
       "kind": "cli",
       "entry": "src/dev/narrowfit_probe.gd",
-      "reach": "PROBE_SIZE=2200x1600 tools/probe.sh narrowfit_probe --pictures=DIR [--ratios=1,2] [--widths=933] [--heights=600] [--desktop] [--simple]   (760 to 1100 points across at 600, 700 and 800 down and 760 x 560, at 1x and 2x, laid out as a browser lays it out: every control of the bars whole and inside the window, none over another, the bars 44/56/28; a line a size with the folds holding and each bar's need; pictures and narrowfit.json for bench/results/narrowfit-2026-12-07/sheet.py)",
+      "reach": "PROBE_SIZE=2200x1600 tools/probe.sh narrowfit_probe --pictures=DIR [--ratios=1,2] [--widths=933] [--heights=600] [--langs=de,fr,es] [--simple] [--desktop]   (English in Full at 760 to 1100 points across at 600, 700 and 800 down and 760 x 560, at 1x and 2x, then German, French and Spanish in Full and all four in Simple at each width 600 down and 760 x 560 at 1x, laid out as a browser lays it out: every control of the bars whole and inside the window, none over another, the bars 44/56/28; a line a size, its language and mode first, with the folds holding and each bar's need; any of the options runs that alone; pictures and narrowfit.json for bench/results/narrowfit-2026-12-07/sheet.py)",
       "area": "building",
       "tests": []
     },
