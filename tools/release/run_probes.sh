@@ -37,6 +37,10 @@ for spec in "$@"; do
   elif [ "$ok" = 0 ] && ! grep -qE 'lossless|passed|every check|all ok' "$log"; then
     verdict="unproven (no ok line)"; bad=1
   fi
+  # A run that did not pass (never ran to its end, a script error, a full
+  # disk, no result) is one FAIL at the least: a reader of fail= alone read
+  # "fail=0" for a run that never ended (12-07).
+  [ "$verdict" = passed ] || [ "$fail" != 0 ] || fail=1
   echo "$name exit=$code ok=$ok fail=$fail $verdict"
   [ "$verdict" = passed ] || grep -E '^\s*FAIL|no web pack|SKIPPED|SCRIPT ERROR|two scripts are|not run:' "$log" | head -3 | sed 's/^/    /'
 done

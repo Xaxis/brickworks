@@ -780,16 +780,21 @@ probe_one() {
   # As tools/suite lists it: open_menu_reach run bare held rel-m234.
   (cd "$W" && PROBE_LISTED=1 bash tools/probe.sh "$1") > "$log" 2>&1
   code=$?
-  echo "$code $(grep -cE '^\s*FAIL' "$log")" > "$RO/${TAG}_probe_$1.exit"
+  # A run that failed is one FAIL at the least (never ran to its end, a
+  # script error, a full disk): "exit=1 FAIL=0" was read as 0 FAIL (12-07).
+  local fails; fails=$(grep -cE '^\s*FAIL' "$log")
+  [ "$code" = 0 ] || [ "$fails" -gt 0 ] || fails=1
+  echo "$code $fails" > "$RO/${TAG}_probe_$1.exit"
 }
 
-# A probe's answer: "CODE FAILS", or "none 0" when its run wrote none (killed
-# before its end). Read into the caller's code and fails, never left at the
-# probe before's: a read of a missing file kept them, and a probe that never
-# answered passed as the one before it had.
+# A probe's answer: "CODE FAILS", or "none 1" when its run wrote none (killed
+# before its end): a missing answer is a FAIL, never "FAIL=0". Read into the
+# caller's code and fails, never left at the probe before's: a read of a
+# missing file kept them, and a probe that never answered passed as the one
+# before it had.
 probe_read() {
-  code=none fails=0
-  read -r code fails 2>/dev/null < "$RO/${TAG}_probe_$1.exit" || { code=none fails=0; }
+  code=none fails=1
+  read -r code fails 2>/dev/null < "$RO/${TAG}_probe_$1.exit" || { code=none fails=1; }
 }
 
 # What a probe's exit was, in words: never ran (no slot, killed, no answer)

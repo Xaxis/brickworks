@@ -229,7 +229,8 @@ def test_g6_a_browser_check_that_printed_nothing_is_not_passed():
         run = _run(["bash", str(r / "tools/release/preview_checks.sh"), "http://127.0.0.1:9", str(r), "g6", "io"],
                    env, r, RELEASE_OUT=str(out_dir))
         line = (out_dir / "g6.out").read_text().splitlines()[0]
-        assert line.startswith("io exit=0 fails=0"), run.stdout + run.stderr + line
+        # Proved nothing is one FAIL on the line too, never fails=0 (guards, 12-07).
+        assert line.startswith("io exit=0 fails=1"), run.stdout + run.stderr + line
         judged = subprocess.run(
             ["bash", "-c", '. "$1" SHIP >/dev/null 2>&1; passed "$2" 1 && echo PASSED || echo HELD',
              "_", str(r / "tools/release/preview_lib.sh"), str(out_dir / "g6.out")],
