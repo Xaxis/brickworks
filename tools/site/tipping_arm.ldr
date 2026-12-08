@@ -2,8 +2,6 @@
 0 Name: tipping_arm.ldr
 0 Author: Brickworks
 0 The home page's "Will it stand?" picture (tools/site/shots.jsonl, stability): a small base, a column at its edge and a long arm out past it, so Check stability draws the base, the centre of mass beyond it and the line to it.
-0 It stands on the old dark green baseplate, as the picture always had: on the bare grid floor it floated on grey.
-0 !BRICKWORKS FLOOR BASEPLATE 32 32 288
 1 4 0 0 0 1 0 0 0 1 0 0 0 1 3031.dat
 1 4 20 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
 1 4 20 -48 0 1 0 0 0 1 0 0 0 1 3003.dat
