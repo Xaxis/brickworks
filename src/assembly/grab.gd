@@ -2386,7 +2386,13 @@ func _round_on(key: int, point: Vector3, way: Vector3) -> bool:
 		if absf(local[k]) > 0.999:
 			var a: float = size[(k + 1) % 3]
 			var b: float = size[(k + 2) % 3]
-			return absf(a - b) <= 2.0
+			if absf(a - b) > 2.0:
+				return false
+			# As wide as deep is not round: a gear ring's quarter, moved as
+			# round about its box's middle, swung out past its ring
+			# (Exact.round_about). One with no shape is judged as before.
+			var shape: Exact.Shape = Exact.shape_for(library, brick.part_id)
+			return shape == null or not shape.has_pieces() or Exact.round_about(shape, info.bounds, k)
 	return false
 
 

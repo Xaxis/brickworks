@@ -1071,6 +1071,28 @@ static func couple(one: Gear, other: Gear) -> Coupling:
 	return Mechanism.new()._couple(one, other)
 
 
+## Whether parts [param a] and [param b] (keys) are a ring's part and a gear
+## on that ring's pitch circle, short of its arc: as the ring turns its arc
+## comes round to the gear and their teeth mesh, as the part of it the gear
+## meshes now does. The orrery's Mercury ring, four quarters round a 12,
+## meshes it with each quarter in turn (orrery, 12-07).
+func meshes_coming_round(a: int, b: int) -> bool:
+	var one: Gear = null
+	var other: Gear = null
+	for gear: Gear in gears:
+		if gear.key == a:
+			one = gear
+		elif gear.key == b:
+			other = gear
+	if one == null or other == null or one.body == other.body:
+		return false
+	if one.kind == "ring":
+		return _ring_mesh(one, other, true) != null
+	if other.kind == "ring":
+		return _ring_mesh(other, one, true) != null
+	return false
+
+
 func _gear_mesh(one: Gear, other: Gear) -> Coupling:
 	var dot: float = one.axis.dot(other.axis)
 	var gap: Vector3 = other.centre - one.centre
@@ -1147,9 +1169,9 @@ func _gear_mesh(one: Gear, other: Gear) -> Coupling:
 
 
 ## A gear inside a ring: centres R - r apart in one plane, the teeth
-## meeting on the ring's pitch circle, where the ring's arc reaches.
-## Both turn the same way.
-func _ring_mesh(ring: Gear, gear: Gear) -> Coupling:
+## meeting on the ring's pitch circle, where the ring's arc reaches (or
+## anywhere on it, [param whole]). Both turn the same way.
+func _ring_mesh(ring: Gear, gear: Gear, whole: bool = false) -> Coupling:
 	if gear.kind in ["ring", "bevel", "worm", "knob"] or absf(ring.axis.dot(gear.axis)) < 0.999:
 		return null
 	var gap: Vector3 = gear.centre - ring.centre
@@ -1161,7 +1183,7 @@ func _ring_mesh(ring: Gear, gear: Gear) -> Coupling:
 	if absf(across.length() - ideal) > MESH_SLACK + FLOAT_SLACK:
 		return null
 	var toward: Vector3 = across.normalized()
-	if ring.arc_middle != Vector3.ZERO and toward.angle_to(ring.arc_middle) > ring.arc_half:
+	if not whole and ring.arc_middle != Vector3.ZERO and toward.angle_to(ring.arc_middle) > ring.arc_half:
 		return null
 	var mesh := Coupling.new()
 	mesh.one = ring

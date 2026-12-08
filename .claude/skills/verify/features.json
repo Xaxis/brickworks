@@ -9518,7 +9518,7 @@
       "id": "ui:simulate mechanism",
       "kind": "ui",
       "entry": "src/ui/simulate_panel.gd",
-      "reach": "MESA_VK_WSI_DEBUG=sw xvfb-run -a godot --path . --resolution 1400x900 --script src/dev/simulate_probe.gd   (by hand: Tools, Simulate mechanism\u2026, click an axle or a crank; over MCP: simulate_mechanism)",
+      "reach": "MESA_VK_WSI_DEBUG=sw xvfb-run -a godot --path . --resolution 1400x900 --script src/dev/simulate_probe.gd; tools/probe.sh showcase_turns_probe (headless: every model the site and docs show in Simulate turns with nothing meeting, the orrery two crank turns on and one back, and a brick in Venus's arm's way still met where they overlap)   (by hand: Tools, Simulate mechanism\u2026, click an axle or a crank; over MCP: simulate_mechanism)",
       "area": "geometry",
       "tests": []
     },
