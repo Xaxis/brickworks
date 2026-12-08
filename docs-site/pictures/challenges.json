@@ -314,11 +314,21 @@
     {
      "run": "share",
      "after": 60
+    },
+    {
+     "click": "_share_panel._more_button",
+     "after": 30
+    },
+    {
+     "see": "_share_panel._enter_said"
+    },
+    {
+     "frames": 30
     }
    ],
    "crop": "_share_panel.@face",
-   "alt": "Share for the sports car: its picture, its name, List it in the gallery and More options, Ask the builders, and at its foot Enter Wheels and tracks, saying Enter lists it in the gallery with your name on it, publishes it and enters it, over Publish.",
-   "caption": "Enter, over Publish while the model keeps the rules: one press publishes and enters it.",
+   "alt": "Share for the sports car with More options open: Enter Wheels and tracks, saying Enter lists it in the gallery with your name on it, publishes it and enters it, then Ask the builders, and Publish at its foot.",
+   "caption": "Enter, under More options while the model keeps the rules: one press publishes and enters it.",
    "features": [
     "ui:Enter from Share"
    ]
@@ -399,7 +409,7 @@
    ],
    "crop": "#entries",
    "pad": 8,
-   "alt": "Entries two at a time: the sports car and the go-kart side by side, each turning in 3D with its name and This one under it, and nobody's name or votes anywhere; then See every entry.",
+   "alt": "Entries two at a time: the sports car and the go-kart side by side, each with View in 3D, and its name and This one under it, and nobody's name or votes anywhere; then See every entry.",
    "caption": "The fan vote two at a time, brickworks.diy/challenge?pair=hand.",
    "features": [
     "ui:the fan vote two at a time"

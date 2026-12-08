@@ -16,7 +16,7 @@
     "test-account"
    ],
    "wait": "a.picture img",
-   "alt": "A model's page: the model's picture with View in 3D, its pictures and the tabs Overview, Comments, Parts, Builds and Remixes under it, and beside it its name and designer, Build it, Open in the studio with With your Claude, the bar of Like, Save, Share and More, and its facts.",
+   "alt": "A model's page: the model's picture with View in 3D and the tabs About, Parts, Comments, Builds and Remixes under it, and beside it its name and designer, Build it, Open in Brickworks with With your Claude, the bar of Like, Save, Share and More, and its facts.",
    "caption": "A shared model's page.",
    "features": [
     "ui:shared model page and card",
@@ -195,7 +195,7 @@
    ],
    "crop": "#comments",
    "pad": 12,
-   "alt": "The Comments of a model's page: Ivy Hart's comment on the 2 × 4 brick, step 12, with its pin's number, then Jon Reyes's on the whole model, and under them Resolved (1), Jon Reyes's comment on the 2 × 2 plate folded away.",
+   "alt": "The Comments of a model's page: Jon Reyes's comment on the whole model, then Ivy Hart's on the 2 × 4 brick, step 12, with its pin's number, and under them Resolved (1), Jon Reyes's comment on the 2 × 2 plate folded away.",
    "caption": "Comments on parts, on a model's page.",
    "features": [
     "ui:comment on a part in 3D",
@@ -499,6 +499,10 @@
     },
     {
      "wait": "#claude-panel"
+    },
+    {
+     "fill": "#claude-panel textarea, #claude-panel input[type=text]",
+     "text": "Make the roof dark blue"
     }
    ],
    "crop": [
@@ -506,7 +510,7 @@
     "#claude-panel"
    ],
    "pad": 12,
-   "alt": "A model's page with Open in the studio and its second half, With your Claude, pressed: under them Change it with your Claude, What should it change? with Make the roof dark blue typed, Copy for Claude, and No connector yet? Connect Claude.",
+   "alt": "A model's page with Open in Brickworks and its second half, With your Claude, pressed: under them Change it with your Claude, What should it change? with Make the roof dark blue typed, Copy for Claude, and No connector yet? Connect Claude.",
    "caption": "With your Claude, on a model's page.",
    "features": [
     "ui:change a model with your Claude"
@@ -957,7 +961,7 @@
    "crop": "#remixes .remix-tree",
    "pad": 12,
    "alt": "A model's Remixes tab as a tree: the model, marked This model, and its remixes under it, each with its picture, name, maker and what it changed.",
-   "caption": "The Remixes tab, both ways.",
+   "caption": "The Remixes tab: the model and what was made from it.",
    "features": [
     "ui:what a remix changed and the remix tree"
    ]
@@ -1027,6 +1031,9 @@
     },
     {
      "wait": ".parts-shops.missing:not([hidden])"
+    },
+    {
+     "run": "window.scrollTo(0, document.querySelector('#parts-h').getBoundingClientRect().top + window.scrollY - 160)"
     }
    ],
    "crop": [
@@ -1034,7 +1041,7 @@
     "#parts .lot-list li.lot >> nth=3"
    ],
    "pad": 12,
-   "alt": "A model's Parts tab, signed in with a collection: You have 138 of its 187 parts (73%): 49 missing, in 19 lots; All, Missing and Have all with how many lots each, Missing chosen; BrickLink XML, Rebrickable CSV and LEGO® Pick a Brick CSV of just those; and the lots short, each with how many more and how many you have.",
+   "alt": "A model's Parts tab, signed in with a collection: You have 138 of its 187 parts (73%): 49 missing, in 19 lots; All, Missing and Have all with how many lots each, Missing chosen; BrickLink XML, Rebrickable CSV and LEGO® Pick a Brick CSV of just those; and the lots short, each with how many more.",
    "caption": "What you're missing, on a model's Parts tab.",
    "features": [
     "ui:a model's parts and its download"
@@ -1070,6 +1077,9 @@
     },
     {
      "wait": ".parts-shops.missing:not([hidden])"
+    },
+    {
+     "run": "window.scrollTo(0, document.querySelector('#parts-h').getBoundingClientRect().top + window.scrollY - 160)"
     }
    ],
    "crop": [

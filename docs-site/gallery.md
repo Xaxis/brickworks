@@ -28,7 +28,7 @@ As you type, it shows what it finds in five groups, the one that matches best fi
 
 The [home page](/) is a feed of what builders make and say. Signed out, a headline and a line over it say what Brickworks is, beside a short loop of the studio at work; **Start building, free** opens the app, and **See what people build** opens the gallery.
 
-![The home page on a computer, signed out: Design LEGO® models in your browser, its line, Start building, free and See what people build, beside a window of the studio building a little house; then What builders are making, with the first posts and this month's challenge.](/docs/img/home-first-screen.webp "The home page signed out: what Brickworks is beside the studio at work, then the feed.")
+![The home page on a computer, signed out: Design LEGO® models in your browser, its line, Open the studio and See what people build, beside a window of the studio building a little house; then What builders are making, with the first posts and this month's challenge.](/docs/img/home-first-screen.webp "The home page signed out: what Brickworks is beside the studio at work, then the feed.")
 
 Then comes **What builders are making**, a grid of posts of one size, so each row lines up: one post a row on a phone, two on a tablet, three on a laptop and four on a wide screen.
 
@@ -40,7 +40,7 @@ Then comes **What builders are making**, a grid of posts of one size, so each ro
 
 Press **3D** on a picture, or rest the pointer on it, to turn the model in its place; [[Esc]] puts the picture back. With a mouse, **3D** shows while the pointer is on the post. The comment button, **Add a comment** and **Reply** open the box right in the post: what you post shows there at once, under the latest, and you never leave the feed. Like, a comment and Follow ask you to sign in there and then, and go on once you are in; what you typed is kept and posted from where you were. **Show more** at the end adds more posts.
 
-![The home page on a phone, signed out: Design LEGO® models in your browser, its line beside the studio on a phone, Start building, free and See what people build, and under them What builders are making with the first post, the week's pick.](/docs/img/home-phone.webp "On a phone, the feed starts in the first screen.")
+![The home page on a phone, signed out: Design LEGO® models in your browser, its line beside the studio on a phone, Open the studio and See what people build, and under them What builders are making with the first post, the week's pick.](/docs/img/home-phone.webp "On a phone, the feed starts in the first screen.")
 
 Signed in, the headline gives way to a search, which finds models, builders and real sets as you type, with **Share a build** beside it, which opens [the share panel](/docs/sharing) in the app for your last model, and **Share a file from another program** ([from a file](/docs/sharing#from-a-file)); the feed has three tabs: **For you**, everything, as you have it; **Following**, what the people you follow made; and **New**, the newest first. The arrow keys move along the tabs. In the search, the down arrow moves into what it found, [[Enter]] opens one, or the gallery's own search with what you typed; [[/]] puts the cursor in it. While it is on the screen it is the page's one search: the [search at the top](#site-search) comes back once you scroll past it.
 

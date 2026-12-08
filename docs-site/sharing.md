@@ -54,7 +54,7 @@ ui:the model turning in its link's preview
 
 On your own model's page, **Share** has **Post it elsewhere**: a kit for each place builders show their models, made in your browser from what the page has published (its picture, the model in 3D for more angles, its parts list) and checked against that place's rules. Every kit's words carry your model's link. Only you see it, signed in, on a model you shared.
 
-![Share's sheet on your own model's page: its link with Copy link, Post it to each network, Embed it in a page, then Post it elsewhere with a button for each of r/legomoc, r/lego, Instagram, LEGO® Ideas, Rebrickable and Flickr.](/docs/img/sharing-post-kits.webp "Share on your own model's page, with Post it elsewhere.")
+![Share's sheet on your own model's page: its link with Copy link, Post it to each network, then Post it elsewhere with a button for each of r/legomoc, r/lego, Instagram, LEGO® Ideas, Rebrickable and Flickr, and Embed it in a page.](/docs/img/sharing-post-kits.webp "Share on your own model's page, with Post it elsewhere.")
 
 Press a place and its kit is made in a few seconds; a phone takes longer. It shows its pictures, its words with **Copy** beside each, and that place's rules, each with a link to the rule itself: any it does not keep come first, saying why, and any only you can keep (a group's own etiquette) are said once.
 
@@ -74,7 +74,7 @@ Press a place and its kit is made in a few seconds; a phone takes longer. It sho
 
 ![The Rebrickable kit: its pictures, its description with the model's link, and its rules: the parts list as Rebrickable's CSV, the instructions yours to add, then Save the kit and Open Rebrickable.](/docs/img/sharing-kit-rebrickable.webp "The kit for Rebrickable.")
 
-![The Flickr kit: the largest picture, 2560 pixels across, its description with the model's link, and Flickr's rules, then Save the kit and Open Flickr.](/docs/img/sharing-kit-flickr.webp "The kit for Flickr.")
+![The Flickr kit: its largest picture, its description with the model's link, and Flickr's rules, then Save the kit and Open Flickr.](/docs/img/sharing-kit-flickr.webp "The kit for Flickr.")
 
 On a phone, **Share the files** hands the kit to your phone's own share sheet, where the browser can share files; everywhere, **Save the kit** saves it as one zip, under 50 MB, with a `post.txt` of its words and each rule's page. **Open** goes to the place, to post it there. Brickworks posts nothing anywhere and signs in to none of them: you post it yourself, from your own account.
 

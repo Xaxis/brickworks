@@ -17,7 +17,7 @@
    ],
    "wait": "#stream > .post.build .post-pic img",
    "crop": "viewport",
-   "alt": "The home page on a computer, signed out: Design LEGO® models in your browser, its line, Start building, free and See what people build, beside a window of the studio building a little house; then What builders are making, with the first posts and this month's challenge.",
+   "alt": "The home page on a computer, signed out: Design LEGO® models in your browser, its line, Open the studio and See what people build, beside a window of the studio building a little house; then What builders are making, with the first posts and this month's challenge.",
    "caption": "The home page signed out: what Brickworks is beside the studio at work, then the feed.",
    "features": [
     "ui:landing page",
@@ -95,7 +95,7 @@
    "phone": true,
    "wait": "#stream > .post.build .post-pic img",
    "crop": "viewport",
-   "alt": "The home page on a phone, signed out: Design LEGO® models in your browser, its line beside the studio on a phone, Start building, free and See what people build, and under them What builders are making with the first post, the week's pick.",
+   "alt": "The home page on a phone, signed out: Design LEGO® models in your browser, its line beside the studio on a phone, Open the studio and See what people build, and under them What builders are making with the first post, the week's pick.",
    "caption": "On a phone, the feed starts in the first screen.",
    "features": [
     "ui:landing page",
@@ -170,6 +170,8 @@
     "test-account"
    ],
    "wait": "#models article.model img",
+   "crop": [".site-head", "#models article.model >> nth=2"],
+   "pad": 0,
    "alt": "The gallery's front on a computer: the heading, search and tabs, then the Week's pick across the page, its picture large beside its name, why it is picked, Build it and Open in Brickworks, and under it the cards three to a row, each with its picture, name, designer, part count, Like, comments and Remix.",
    "caption": "The gallery's front: Top, all time.",
    "features": [

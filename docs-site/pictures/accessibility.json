@@ -21,9 +21,12 @@
      "after": 30
     }
    ],
-   "crop": "@focus",
-   "pad": 64,
-   "alt": "Part tiles in the Parts tab with one marked at its four corners: where the keys are, moved there with the arrows.",
+   "crop": "_parts_dock",
+   "pad": 0,
+   "marks": [
+    {"at": "@focus", "n": "1", "side": "right"}
+   ],
+   "alt": "The Parts tab with one part's tile marked at its four corners, outlined here as 1: where the keys are, moved there with the arrows.",
    "caption": "The arrows move the keyboard's focus through the part tiles; Enter takes the part.",
    "features": [
     "ui:accessibility",

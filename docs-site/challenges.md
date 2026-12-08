@@ -30,7 +30,7 @@ Its **Rules** opens *This month's challenge*, with its rules ticked on the model
 
 When the model keeps the rules, [Share](/docs/sharing#share) says **Enter Wheels and tracks** under **More options**, with how you built it: **Built by hand** or **Built with the assistant**. One press lists it in the gallery with your name on it, publishes it and enters it, and the status line says it is in and where to see it. While a rule is broken, Enter says what to change, and **Publish** alone still publishes.
 
-![Share for the sports car: its picture, its name, List it in the gallery and More options, Ask the builders, and at its foot Enter Wheels and tracks, saying Enter lists it in the gallery with your name on it, publishes it and enters it, over Publish.](/docs/img/challenge-share-enter.webp "Enter, over Publish while the model keeps the rules: one press publishes and enters it.")
+![Share for the sports car with More options open: Enter Wheels and tracks, saying Enter lists it in the gallery with your name on it, publishes it and enters it, then Ask the builders, and Publish at its foot.](/docs/img/challenge-share-enter.webp "Enter, under More options while the model keeps the rules: one press publishes and enters it.")
 
 A copy of this week's [quick build](#quick-build) names the quick build in the bell's list instead, once you have read its brief, and its **Brief** opens *This week's quick build*.
 
@@ -57,7 +57,7 @@ Signed in and 13 or over, press **Vote for it** on the entry you like best in ea
 
 **Compare them two at a time, in 3D**, over the entries, shows two of a group side by side (one above the other on a phone), each turning in 3D, with only its name: nobody's name, no likes and no votes. Press **This one** under the one you like more: it stays, and the next entry comes beside it, until you have seen them all. Then **Vote for** the one left, asked once more as every vote is. **See every entry** goes back to the cards.
 
-![Entries two at a time: the sports car and the go-kart side by side, each turning in 3D with its name and This one under it, and nobody's name or votes anywhere; then See every entry.](/docs/img/challenge-pair.webp "The fan vote two at a time, brickworks.diy/challenge?pair=hand.")
+![Entries two at a time: the sports car and the go-kart side by side, each with View in 3D, and its name and This one under it, and nobody's name or votes anywhere; then See every entry.](/docs/img/challenge-pair.webp "The fan vote two at a time, brickworks.diy/challenge?pair=hand.")
 
 <!-- covers
 ui:the fan vote two at a time

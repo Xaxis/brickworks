@@ -139,7 +139,13 @@
     },
     {
      "click": "_elements._chamfer",
-     "after": 120
+     "after": 60
+    },
+    {
+     "see": "_elements._chamfer"
+    },
+    {
+     "frames": 60
     }
    ],
    "crop": "@opened",

@@ -243,20 +243,33 @@ async function serverMade(name, query, host, proto) {
 }
 
 /// The box round everything [crop] names on [page], [pad] round it, inside the window.
+/// A box past the window's foot was cut there without a word: gallery-owned-phone
+/// came out 3 pixels tall, the share kits lost their buttons (captions, 12-08). So
+/// the window is made tall enough to hold it, as a taller screen would show it,
+/// and the box measured again; one above the window's top is scrolled to first.
 async function boxOf(page, crop, pad, width, height) {
-  const boxes = [];
-  for (const one of Array.isArray(crop) ? crop : [crop]) {
-    const box = await page.locator(one).first().boundingBox();
-    if (!box) throw new Error(`nothing to frame at ${one}`);
-    boxes.push(box);
+  const selectors = Array.isArray(crop) ? crop : [crop];
+  for (let tries = 0; ; tries++) {
+    const boxes = [];
+    for (const one of selectors) {
+      const box = await page.locator(one).first().boundingBox();
+      if (!box) throw new Error(`nothing to frame at ${one}`);
+      boxes.push(box);
+    }
+    const left = Math.min(...boxes.map((b) => b.x)) - pad;
+    const top = Math.min(...boxes.map((b) => b.y)) - pad;
+    const right = Math.max(...boxes.map((b) => b.x + b.width)) + pad;
+    const bottom = Math.max(...boxes.map((b) => b.y + b.height)) + pad;
+    const tall = page.viewportSize().height;
+    if ((top >= 0 && bottom <= tall) || tries >= 3) {
+      const x = Math.max(0, Math.floor(left));
+      const y = Math.max(0, Math.floor(top));
+      return { x, y, width: Math.min(width - x, Math.ceil(right - x)), height: Math.min(tall - y, Math.ceil(bottom - y)) };
+    }
+    if (top < 0) await page.evaluate((by) => window.scrollBy(0, by), Math.floor(top));
+    else await page.setViewportSize({ width, height: Math.min(4000, Math.ceil(bottom) + 1) });
+    await page.waitForTimeout(400);
   }
-  const left = Math.min(...boxes.map((b) => b.x)) - pad;
-  const top = Math.min(...boxes.map((b) => b.y)) - pad;
-  const right = Math.max(...boxes.map((b) => b.x + b.width)) + pad;
-  const bottom = Math.max(...boxes.map((b) => b.y + b.height)) + pad;
-  const x = Math.max(0, Math.floor(left));
-  const y = Math.max(0, Math.floor(top));
-  return { x, y, width: Math.min(width - x, Math.ceil(right - x)), height: Math.min(height - y, Math.ceil(bottom - y)) };
 }
 
 /// A person's step on the page.

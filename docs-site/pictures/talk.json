@@ -390,7 +390,7 @@
      }
     ]
    },
-   "alt": "A Show and tell thread: its title, the model's card, the first post with the step it names as a card of its own and @mira-builds as a link, Mira's answer and the builder's reply, each with Reply and Report, and under them Sign in to reply.",
+   "alt": "A Show and tell thread: its title, the model's card, the first post with the step it names as a card of its own and @mira-builds as a link, Mira's answer and the builder's reply, each with Reply and Report, and under them the box to reply in.",
    "caption": "A thread, with a model and a step pasted as links.",
    "features": [
     "ui:a thread in talk"
@@ -402,7 +402,7 @@
    "route": "/talk/t/15",
    "viewport": [
     1280,
-    1180
+    1600
    ],
    "themes": [
     "dark",
