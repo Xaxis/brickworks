@@ -1476,32 +1476,63 @@ static func _head(document: Document, with_parts: bool = true) -> String:
   --page: #%s; --box: #%s; --box-line: #%s;
   --callout: #fff3c8; --callout-line: #34393f; --ink: #15191e;
 }
+/* The site's own controls on the screen round the pages (web/site.css, its
+   tokens, both themes): dark unless light was chosen (data-theme, set as the
+   site's web/theme.js sets it) or, with nothing chosen, the computer is light.
+   The light set twice, as the site has it: CSS cannot say "this attribute or
+   this media query" in one rule. Printed, none of it shows. */
+:root {
+  --bar-desk: #101215; --bar-panel: #15171b; --bar-panel-hi: #1c1f24; --bar-hover: #22262c;
+  --bar-line: rgba(255,255,255,.08); --bar-line-strong: rgba(255,255,255,.16);
+  --bar-ink: #f3f4f6; --bar-ink-soft: #b4b9c2; --bar-field: #101215; --bar-field-edge: #6b717b;
+  --bar-focus: #7cb8ff; --bar-shadow: 0 2px 14px rgba(0,0,0,.45);
+  --bar-chevron: url("data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%%3E%%3Cpath d='M3 4.5l3 3 3-3' stroke='%%23b4b9c2' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%%3E%%3C/svg%%3E");
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bar-desk: #f3f3f1; --bar-panel: #ffffff; --bar-panel-hi: #f7f7f5; --bar-hover: #f3f3f1;
+  --bar-line: rgba(17,19,23,.1); --bar-line-strong: rgba(17,19,23,.2);
+  --bar-ink: #111317; --bar-ink-soft: #454a54; --bar-field: #f3f3f1; --bar-field-edge: #80868f;
+  --bar-focus: #1f5fbf; --bar-shadow: 0 1px 2px rgba(16,24,40,.06), 0 12px 32px -12px rgba(16,24,40,.2);
+  --bar-chevron: url("data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%%3E%%3Cpath d='M3 4.5l3 3 3-3' stroke='%%23454a54' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%%3E%%3C/svg%%3E");
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --bar-desk: #f3f3f1; --bar-panel: #ffffff; --bar-panel-hi: #f7f7f5; --bar-hover: #f3f3f1;
+    --bar-line: rgba(17,19,23,.1); --bar-line-strong: rgba(17,19,23,.2);
+    --bar-ink: #111317; --bar-ink-soft: #454a54; --bar-field: #f3f3f1; --bar-field-edge: #80868f;
+    --bar-focus: #1f5fbf; --bar-shadow: 0 1px 2px rgba(16,24,40,.06), 0 12px 32px -12px rgba(16,24,40,.2);
+    --bar-chevron: url("data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%%3E%%3Cpath d='M3 4.5l3 3 3-3' stroke='%%23454a54' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%%3E%%3C/svg%%3E");
+    color-scheme: light;
+  }
+}
 @media screen {
   :root { --mm: min(3.78px, calc((100vw - 24px) / %s)); }
-  body { background: #101215; }
-  .page { margin: 12px auto; box-shadow: 0 2px 14px rgba(0,0,0,.45); }
-  /* The studio's own controls (BwTokens, the site's .btn): its dark chrome,
-     a hairline under it, buttons 32 high on the 4/8 grid, one yellow primary
-     (Print), the rest secondary, its picker as its fields are; a focus ring
-     in the focus blue (uxaudit3 #3: the browser's own grey buttons). */
+  body { background: var(--bar-desk); }
+  .page { margin: 12px auto; box-shadow: var(--bar-shadow); }
+  /* The site's bar and buttons (its .btn): a hairline under it, buttons 32
+     high on the 4/8 grid, one yellow primary (Print, the same in both
+     themes), the rest secondary, its pickers as its fields are, a focus ring
+     in the theme's focus blue (uxaudit3 #3: the browser's own grey buttons). */
   .bar { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; gap: 8px;
-    align-items: center; padding: 8px 16px; background: #15171b; color: #f3f4f6;
-    border-bottom: 1px solid rgba(255,255,255,.1);
+    align-items: center; padding: 8px 16px; background: var(--bar-panel); color: var(--bar-ink);
+    border-bottom: 1px solid var(--bar-line);
     font: 500 14px/1.2 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   .bar > span:first-child { font-weight: 600; margin-right: auto; overflow: hidden;
     text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
   .bar button, .bar select { font: inherit; height: 32px; padding: 0 14px; border-radius: 8px;
-    border: 1px solid rgba(255,255,255,.16); background: #1c1f24; color: #f3f4f6; cursor: pointer; }
-  .bar button:hover, .bar select:hover { background: #22262c; border-color: rgba(255,255,255,.24); }
-  .bar button:focus-visible, .bar select:focus-visible { outline: 2px solid #7cb8ff; outline-offset: 2px; }
+    border: 1px solid var(--bar-line-strong); background: var(--bar-panel-hi); color: var(--bar-ink);
+    cursor: pointer; }
+  .bar button:hover, .bar select:hover { background: var(--bar-hover); border-color: var(--bar-field-edge); }
+  .bar button:focus-visible, .bar select:focus-visible { outline: 2px solid var(--bar-focus); outline-offset: 2px; }
   .bar button:disabled { opacity: .5; cursor: default; }
   .bar button.primary { background: #f2cd37; border-color: #f2cd37; color: #17130a; font-weight: 600; }
   .bar button.primary:hover { background: #ffdc55; border-color: #ffdc55; }
-  .bar select { appearance: none; -webkit-appearance: none; padding-right: 32px; background-color: #101215;
-    border-color: #6b717b; background-repeat: no-repeat; background-position: right 10px center;
-    background-image: url("data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%%3E%%3Cpath d='M3 4.5l3 3 3-3' stroke='%%23b4b9c2' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%%3E%%3C/svg%%3E"); }
-  .bar select option { background: #1c1f24; color: #f3f4f6; }
-  #saved { color: #b4b9c2; font-weight: 400; }
+  .bar select { appearance: none; -webkit-appearance: none; padding-right: 32px;
+    background-color: var(--bar-field); border-color: var(--bar-field-edge); background-repeat: no-repeat;
+    background-position: right 10px center; background-image: var(--bar-chevron); }
+  #saved { color: var(--bar-ink-soft); font-weight: 400; }
   #save-web:not([hidden]) { display: inline-flex; gap: 8px; align-items: center; }
 }
 @media screen and (pointer: coarse) {
