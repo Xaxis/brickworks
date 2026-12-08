@@ -2526,7 +2526,7 @@ func _fill_colours() -> void:
 const PART_COLOURS_MOST := 24
 
 
-## The part in hand's own colours at the Colour sheet's top, most sets first,
+## The part in hand's own colours at the Colour sheet's top, in the palette's order,
 ## each swatch saying under it in how many sets the part comes in it, "rare"
 ## at PartLibrary.RARE_IN or fewer: what the desktop's palette says in its
 ## tooltips (PartsDock._tip_hand, PartsBin.swatch_tip), which a finger never
@@ -2541,24 +2541,16 @@ func _part_colours(library: PartLibrary, chosen: int) -> void:
 	if counts == null:
 		if not library.colour_sets_came.is_connected(_colours_came):
 			library.colour_sets_came.connect(_colours_came, CONNECT_ONE_SHOT)
-	# Each colour by its own count, from the part's row: sets_in_colour gives a
-	# finish of a colour its plain colour's sets, and Black's three finishes
-	# each said 1,114 sets of a Brick 2 x 4 made in plain Black alone.
-	var row: Dictionary = counts if counts is Dictionary else {}
+	# The desktop palette's own list and order (PartsBin.part_colours): fixed
+	# before the part's counts come, which fill in under the swatches. Sorted
+	# by them here, the list jumped about as they came (phonefix).
 	var codes: Array[int] = []
 	var sets: Dictionary = {}
-	for code: int in library.colors:
-		if code in PartsBin.NOT_A_COLOUR:
-			continue
-		var many: int = int(row.get(code, 0))
-		if many > 0 or info.colors.has(code):
-			codes.append(code)
-			sets[code] = many
+	for one: Array in PartsBin.part_colours(library, info, PART_COLOURS_MOST):
+		codes.append(int(one[0]))
+		sets[int(one[0])] = int(one[1])
 	if codes.is_empty():
 		return
-	codes.sort_custom(func(a: int, b: int) -> bool:
-		return int(sets[a]) > int(sets[b]) or (int(sets[a]) == int(sets[b]) and a < b))
-	codes.resize(mini(codes.size(), PART_COLOURS_MOST))
 	_colours.add_heading(tr("%s comes in") % PartsBin.said_name(info))
 	var flow := HFlowContainer.new()
 	flow.name = "PartColours"
