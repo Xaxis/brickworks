@@ -504,7 +504,9 @@ const PHONE_BAR: Array = [
 	["turn", "rotate_held", "rotate"],
 	["select", "mode_select", "pointer"],
 	["delete", "delete", "delete"],
-	["more", "", ""],
+	# The icon set's three dots, in its square as every tool's picture
+	# (lookrules3): drawn by hand they sat off the row's line.
+	["more", "", "more"],
 ]
 
 ## More's first rows, above the menus' names, the most used as a menu leads

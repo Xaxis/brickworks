@@ -649,6 +649,9 @@ func _button(row: Container, text: String, action: Callable, named: String = "",
 	button.text = text
 	button.tooltip_text = tip
 	button.add_theme_font_size_override("font_size", 12)
+	# Its own height on the size scale, in the middle of its row: beside a
+	# heading of two lines it was stretched to 35 (lookrules_probe).
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.pressed.connect(action)
 	row.add_child(button)
 	if not named.is_empty():
