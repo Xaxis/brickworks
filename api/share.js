@@ -2143,7 +2143,10 @@ ${scriptWords}${siteChrome().head}
      page around the frame; across it turns the model. */
   .media { flex: 1; min-height: 0; position: relative; }
   a.picture { display: block; height: 100%; background: var(--picture-ground); touch-action: pan-y pinch-zoom; }
-  a.picture img, a.picture video { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* The whole model, on its ground: covering the frame cut a wide model's
+     ends off (a challenge's pair showed the sports car without its nose and
+     its driver halved, polish3 12-08). */
+  a.picture img, a.picture video { display: block; width: 100%; height: 100%; object-fit: contain; }
   .embed .view3d { inset: 0; width: auto; aspect-ratio: auto; border: 0; border-radius: 0; }
   /* Its clip's Pause and Play, a corner of the picture's own. */
   .media > [data-clip-toggle] { position: absolute; top: var(--s-2); right: var(--s-2); background: var(--panel); }

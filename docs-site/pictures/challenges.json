@@ -399,7 +399,7 @@
    ],
    "crop": "#entries",
    "pad": 8,
-   "alt": "Entries two at a time: the sports car and the go-kart side by side, each turning in 3D with its name and This one under it, and nobody's name or votes anywhere; then See every entry.",
+   "alt": "Entries two at a time: the sports car and the go-kart side by side, each with View in 3D, and its name and This one under it, and nobody's name or votes anywhere; then See every entry.",
    "caption": "The fan vote two at a time, brickworks.diy/challenge?pair=hand.",
    "features": [
     "ui:the fan vote two at a time"

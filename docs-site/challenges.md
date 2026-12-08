@@ -57,7 +57,7 @@ Signed in and 13 or over, press **Vote for it** on the entry you like best in ea
 
 **Compare them two at a time, in 3D**, over the entries, shows two of a group side by side (one above the other on a phone), each turning in 3D, with only its name: nobody's name, no likes and no votes. Press **This one** under the one you like more: it stays, and the next entry comes beside it, until you have seen them all. Then **Vote for** the one left, asked once more as every vote is. **See every entry** goes back to the cards.
 
-![Entries two at a time: the sports car and the go-kart side by side, each turning in 3D with its name and This one under it, and nobody's name or votes anywhere; then See every entry.](/docs/img/challenge-pair.webp "The fan vote two at a time, brickworks.diy/challenge?pair=hand.")
+![Entries two at a time: the sports car and the go-kart side by side, each with View in 3D, and its name and This one under it, and nobody's name or votes anywhere; then See every entry.](/docs/img/challenge-pair.webp "The fan vote two at a time, brickworks.diy/challenge?pair=hand.")
 
 <!-- covers
 ui:the fan vote two at a time
