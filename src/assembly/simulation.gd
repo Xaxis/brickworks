@@ -1602,7 +1602,7 @@ func _ready_to_meet() -> void:
 				corners.append(box.position + box.size * Vector3(n & 1, (n >> 1) & 1, (n >> 2) & 1))
 			_corners[key] = corners
 			_body[key] = model.body_of(key)
-			var round: int = Simulation._round_axis(library.parts.get(piece.part), box)
+			var round: int = Simulation._round_axis(library.parts.get(piece.part), box, shape)
 			if round >= 0:
 				_round[key] = [box.get_center(), Vector3(round == 0, round == 1, round == 2)]
 			var info: PartLibrary.PartInfo = library.parts.get(piece.part)
@@ -1611,9 +1611,11 @@ func _ready_to_meet() -> void:
 
 
 ## The axis [param info]'s part is round about (0, 1 or 2 of its own), or -1:
-## named as round, and as wide as deep about it to 2 LDU (a gear, a wheel,
-## an axle, a pin, a bush, a round brick).
-static func _round_axis(info: PartLibrary.PartInfo, box: AABB) -> int:
+## named as round, as wide as deep about it to 2 LDU, and its [param shape]
+## round about the line through its box's middle (Exact.round_about): a gear,
+## a wheel, an axle, a pin, a bush, a round brick; not a gear ring's quarter.
+## A part with no shape is never tested, so is said round by its name and box.
+static func _round_axis(info: PartLibrary.PartInfo, box: AABB, shape: Exact.Shape = null) -> int:
 	if info == null:
 		return -1
 	var name: String = info.name.to_lower()
@@ -1628,7 +1630,7 @@ static func _round_axis(info: PartLibrary.PartInfo, box: AABB) -> int:
 	for k: int in 3:
 		var across: float = absf(box.size[(k + 1) % 3] - box.size[(k + 2) % 3])
 		if across <= 2.0 and (best < 0 or across < absf(box.size[(best + 1) % 3]
-				- box.size[(best + 2) % 3])):
+				- box.size[(best + 2) % 3])) and (shape == null or Exact.round_about(shape, box, k)):
 			best = k
 	return best
 
@@ -1880,7 +1882,8 @@ func _judge(key: int, item: Exact.Item, item_turned: Exact.Item, other: int, oth
 ## What two parts are forgiven when one moves against the other: true for two
 ## toothed parts in mesh, gears or a pinion and its rack, whose teeth pass
 ## through each other's drawn shapes as they go round (Grab forgives a pair
-## built into each other whole); else the pieces each joint between their
+## built into each other whole), or that come into mesh as a ring's arc comes
+## round (Mechanism.meshes_coming_round); else the pieces each joint between their
 ## bodies runs through (a pin in its hole, a beam on it), and the pairs of
 ## pieces built into each other; null for nothing.
 func _forgive(a: int, b: int) -> Variant:
@@ -1896,6 +1899,8 @@ func _forgive(a: int, b: int) -> Variant:
 			if (coupling.one.key == a and coupling.other.key == b) \
 					or (coupling.one.key == b and coupling.other.key == a):
 				return true
+		if model.meshes_coming_round(a, b):
+			return true
 	var but := Exact.Forgiven.new()
 	for hit: Array in at_rest:
 		but.pairs[(int(hit[2]) << 20) | int(hit[1])] = true
