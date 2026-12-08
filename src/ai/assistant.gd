@@ -1095,6 +1095,10 @@ class Model extends RefCounted:
 	var feature_spots: Dictionary = {}
 	## What it stands on, as floor_chosen says it; empty when not said.
 	var stands_on: Dictionary = {}
+	## The openings its roof patterns left for a column to rise through, each
+	## {roof, x, z, w, d, low, high}: the studs said and the LDU heights the
+	## roof spans there (Roofs). The check refuses one nothing fills.
+	var roof_openings: Array = []
 	## Of an edit ([method Assistant._edit]), the model it was worked out from,
 	## as it was read: each part by number -> [part, colour, where it stood].
 	## An edit lands seconds after its read (the check gives frames back), and
@@ -8458,6 +8462,7 @@ func _read_model(args: Dictionary) -> Model:
 	model.name = str(args.get("name", "Model"))
 	model.description = str(args.get("description", ""))
 	model.stands_on = _floor_of(args)
+	model.roof_openings = args.get("roof_openings", []) if args.get("roof_openings") is Array else []
 	_read_sections(model, args)
 	for section: Section in model.sections.values().duplicate():
 		if section.hinge:
@@ -13388,16 +13393,22 @@ func _with_roofs(args: Dictionary, trouble: Array, said: Array) -> Dictionary:
 		if args.get("sections") is Array else []
 	var bricks: Array = (args.get("bricks", []) as Array).duplicate() \
 		if args.get("bricks") is Array else []
+	var openings: Array = []
 	for n: int in roofs.size():
-		var laid: Dictionary = Roofs.lay(roofs[n], _fitted_hinge, trouble,
-			"roof" if n == 0 else "roof %d" % (n + 1))
+		var named: String = "roof" if n == 0 else "roof %d" % (n + 1)
+		var laid: Dictionary = Roofs.lay(roofs[n], _fitted_hinge, trouble, named)
 		if laid.is_empty():
 			continue
 		sections.append_array(laid["sections"])
 		bricks.append_array(laid["bricks"])
 		said.append(str(laid["said"]))
+		for opening: Dictionary in laid.get("openings", []):
+			var one: Dictionary = opening.duplicate()
+			one["roof"] = str((roofs[n] as Dictionary).get("name", named))
+			openings.append(one)
 	out["sections"] = sections
 	out["bricks"] = bricks
+	out["roof_openings"] = openings
 	return out
 
 
@@ -18733,6 +18744,9 @@ func _roof_faults(model: Model, exact: ExactCheck) -> Array:
 	if exact == null:
 		return []
 	var halves: Array = []
+	## Every part of a leaning section, whatever it holds up: not a column
+	## rising through an opening (RoofCheck.holes).
+	var roofing: Dictionary = {}
 	for name: String in model.sections:
 		var section: Section = model.sections[name]
 		if not section.hinge or not section.leans():
@@ -18741,6 +18755,7 @@ func _roof_faults(model: Model, exact: ExactCheck) -> Array:
 		for index: int in mini(model.placements.size(), exact.items.size()):
 			if model.placements[index].section == name and exact.items[index] != null:
 				members.append(index)
+				roofing[index] = true
 		if members.is_empty():
 			continue
 		var frame: Transform3D = section.hinge_frame()
@@ -18748,7 +18763,7 @@ func _roof_faults(model: Model, exact: ExactCheck) -> Array:
 			"up": (section.placed().basis * Vector3.UP).normalized(),
 			"pin": frame * section.pin_from_corner,
 			"line": (frame.basis * Section.pin_of(section.axis)).normalized()})
-	return RoofCheck.faults(halves, exact.items)
+	return RoofCheck.faults(halves, exact.items) + RoofCheck.holes(model.roof_openings, exact.items, roofing)
 
 
 func _check_sections_attached(model: Model, cells_of: Dictionary,
@@ -21620,10 +21635,17 @@ set's. Say it as one pattern: {"pattern": "roof", "at": {"x": 0, "y": 13, \
 "cap": 308, "gable_color": 15}, at the outer corner of the eave walls' \
 tops. It lays both halves on tilting hinges, cut to meet: the left laps \
 the right's top edge and rests on it, its top row the cap, and the gables \
-rise under both in courses cut to the pitch, so the roof closes and sits \
-on the house; it says back the pitch it laid. Its halves are sections \
+rise under both in courses cut to the pitch, each step topped with a \
+slope up to the roof's underside, so the roof closes and sits on the \
+house; it says back the pitch it laid. Its halves are sections \
 "roof left" and "roof right" (back and front with "ridge": "x"), to \
-dress like any. By hand, build each half flat, plates across with tiles \
+dress like any. Its options: "trim" a colour for the eave row and the \
+verges; "snow" a blanket on the field; "openings" [{x, z, w, d}] left out \
+where a chimney rises, whose column you stand there from below up past \
+the roof (an opening nothing fills is refused as a hole); "saddle" {at} \
+a level plate on the ridge for a cupola, built in section "roof saddle" \
+from y 1; "lap" which half runs over. It lays pitched roofs only, not hips \
+or gambrels. By hand, build each half flat, plates across with tiles \
 on them, and hang it on hinges along the wall's top at the eave: the left half \
 {name: "roof left", x: 5, y: 35, z: 2, roll: 45, hinge: "tilting", \
 hinges: 3}, its bricks from x 0 (x -1 for the overhang) up to the ridge, \
@@ -26614,8 +26636,11 @@ func _tools() -> Array:
 					+ "top), each cut to the length that reaches the ridge at "
 					+ "its pitch, the one lapping over the other's top edge and "
 					+ "resting on it, its top row the cap, and the gables "
-					+ "built up under both in courses cut to the pitch; its "
-					+ "halves are sections (\"roof left\", \"roof right\")."},
+					+ "built up under both in courses cut to the pitch, each "
+					+ "step topped with a slope up to the roof; dressed with "
+					+ "trim, snow, openings for a chimney and a saddle for a "
+					+ "cupola; its halves are sections (\"roof left\", \"roof "
+					+ "right\"). Pitched only: no hip or gambrel."},
 			"span": {"type": "number", "description":
 				"roof: studs across from eave wall to eave wall, both walls in it"},
 			"eaves": {"type": "number", "description":
@@ -26633,6 +26658,35 @@ func _tools() -> Array:
 			"under_color": {"type": "integer", "description":
 				"roof: the plates under its tiles (the tiles' colour)"},
 			"hinge_color": {"type": "integer", "description": "roof: its hinges' colour (72)"},
+			"trim": {"type": "integer", "description":
+				"roof: a colour for the eave row, the verges over the gables and a "
+				+ "collar round each opening, both halves alike"},
+			"snow": {"type": "integer", "description":
+				"roof: a colour for a blanket on its field, a plate proud of the "
+				+ "trim, its edge over the eave curved slopes (15 for snow)"},
+			"openings": {"type": "array", "description":
+				"roof: where a chimney or a post rises through it, each {x, z, w, d} "
+				+ "in studs as a brick's corner and size: those cells are left out, "
+				+ "ringed by the trim, and the column is yours to stand there from "
+				+ "what is under it up past the roof; an opening nothing fills is a "
+				+ "hole, refused",
+				"items": {"type": "object", "properties": {"x": {"type": "integer"},
+					"z": {"type": "integer"}, "w": {"type": "integer"}, "d": {"type": "integer"}},
+					"additionalProperties": false}},
+			"saddle": {"type": "object", "description":
+				"roof: a cupola's seat on the ridge, nothing cut through: {at: studs "
+				+ "along the ridge from its gable, color, part (3022)}, a level 2 x 2 "
+				+ "plate on a hinge on the cap, section \"roof saddle\": build the "
+				+ "cupola, bell or vane on it in that section, from y 1",
+				"properties": {"at": {"type": "integer"}, "color": {"type": "integer"},
+					"part": {"type": "string"}},
+				"additionalProperties": false},
+			"lap": {"type": "string", "enum": ["left", "right", "back", "front"], "description":
+				"roof: which half laps the other at the ridge and runs on past it (left, or back)"},
+			"gables": {"type": "boolean", "description":
+				"roof: false when the house's walls already rise to the pitch under it (true)"},
+			"gable_overhang": {"type": "integer", "description":
+				"roof: studs the halves reach past the gables (1)"},
 			"times": {"type": "integer", "description": "repeat: how many"},
 			"step": {"type": "object", "description":
 				"repeat: how far each copy moves, in studs and plates",

@@ -12,11 +12,22 @@
 ##   something within REST_GAP of a part in the far half of its length from
 ##   that line: the gable, the other half, a cap. A panel on one friction hinge
 ##   with its far edge in the air swings when it is pressed.
+## - as roof_audit asks too (roofdesign, 12-07: the designer refused what the
+##   audit fails, so a new design's roof comes out right with no repair): a
+##   ridge is two halves each the other's nearest facing half, and they do not
+##   run through each other (COLLIDE); a gambrel's steeper lower half meets the
+##   flatter half over it at the break as a ridge's halves meet, and rests;
+##   and an opening a roof pattern left has something rising through it, or
+##   it is a hole open to the sky ([method holes]).
 ##
 ## src/dev/roof_audit.gd measures the same of a model file, with no sections
 ## to say which parts are a half. Pure: items are Exact.Items (or null).
 class_name RoofCheck
 extends RefCounted
+
+## How far two halves may run into each other at the ridge, LDU: the lattice's
+## cell, as roof_audit's COLLIDE.
+const COLLIDE := 2.0
 
 ## How far apart two halves may stop at the ridge, LDU: the lattice's cell.
 const RIDGE_GAP := 2.0
@@ -36,6 +47,8 @@ static func faults(halves: Array, items: Array) -> Array:
 		var up: Vector3 = half["up"]
 		return up.y >= 0.2 and up.y <= 0.985 and not (half["members"] as Array).is_empty())
 	var in_ridge: Dictionary = {}
+	var facing: Array = []    ## [x, y, nearest pair]
+	var least: Dictionary = {}    ## x -> the nearest any half facing it comes
 	for x: int in leaning.size():
 		for y: int in range(x + 1, leaning.size()):
 			var one: Dictionary = leaning[x]
@@ -52,12 +65,34 @@ static func faults(halves: Array, items: Array) -> Array:
 			var nearest: Array = nearest_pair(items, tops(items, one["members"]), tops(items, other["members"]))
 			if nearest.is_empty() or float(nearest[2]) > RIDGE_NEAR:
 				continue
-			in_ridge[x] = true
-			in_ridge[y] = true
-			var gap: float = nearest[2]
-			if gap <= RIDGE_GAP or capped(items, int(nearest[0]), int(nearest[1]), one["members"] + other["members"]):
-				continue
-			out.append(["roof ridge", ("sections '%s' and '%s' are the two halves of a roof, and their tops stop "
+			facing.append([x, y, nearest])
+			for k: int in [x, y]:
+				least[k] = minf(float(least.get(k, INF)), float(nearest[2]))
+	for pair: Array in facing:
+		var x: int = pair[0]
+		var y: int = pair[1]
+		var nearest: Array = pair[2]
+		var one: Dictionary = leaning[x]
+		var other: Dictionary = leaning[y]
+		var gap: float = nearest[2]
+		# A ridge is two halves each the other's nearest facing half: a
+		# gambrel's steep lower half faces the upper half across the ridge
+		# too, which meets its own other half first (its break is below).
+		if gap > float(least[x]) + 0.001 or gap > float(least[y]) + 0.001:
+			continue
+		in_ridge[x] = true
+		in_ridge[y] = true
+		var clash: Dictionary = Exact.clash(items[int(nearest[0])], items[int(nearest[1])])
+		if float(clash.get("depth", 0.0)) > COLLIDE:
+			out.append(["roof ridge", ("sections '%s' and '%s' are the two halves of a roof, and they run %s LDU "
+				% [one["name"], other["name"], str(snappedf(float(clash["depth"]), 0.1))])
+				+ "into each other at the ridge: no real roof closes so. Shorten the one that runs on past the "
+				+ "other, or lower its pitch, so its underside clears the other's top edge; a {\"pattern\": "
+				+ "\"roof\"} laps them for you."])
+			continue
+		if gap <= RIDGE_GAP or capped(items, int(nearest[0]), int(nearest[1]), one["members"] + other["members"]):
+			continue
+		out.append(["roof ridge", ("sections '%s' and '%s' are the two halves of a roof, and their tops stop "
 				% [one["name"], other["name"]]) + ("%s LDU apart at the ridge with nothing over the gap: a slit of "
 				% str(snappedf(gap, 0.1))) + "open air along the whole ridge. A half tipped by its pitch reaches "
 				+ "only its length x cos(pitch) across, so make each half (half the span + the overhang) / "
@@ -67,6 +102,43 @@ static func faults(halves: Array, items: Array) -> Array:
 				+ "first, hinge \"clip\", at its top edge; or cap the gap with a ridge row joined to both. "
 				+ "Simplest: say the roof as {\"pattern\": \"roof\"} (span, eaves, pitch), which lays both "
 				+ "halves cut to meet, lapped at the ridge, and the gables under them."])
+	# A gambrel's breaks: a half no ridge pairs, leaning the same way as a
+	# paired half over it and steeper, its top within RIDGE_NEAR of it.
+	for x: int in leaning.size():
+		if in_ridge.has(x):
+			continue
+		var low: Dictionary = leaning[x]
+		var up: Vector3 = low["up"]
+		var flat := Vector2(up.x, up.z).normalized()
+		var best: Array = []
+		var over: int = -1
+		for y: int in in_ridge:
+			var high: Dictionary = leaning[y]
+			var above: Vector3 = high["up"]
+			if Vector2(above.x, above.z).normalized().dot(flat) < 0.95 or above.y <= up.y:
+				continue
+			if middle(items, high["members"]).y <= middle(items, low["members"]).y:
+				continue
+			var nearest: Array = nearest_pair(items, tops(items, low["members"]), high["members"])
+			if not nearest.is_empty() and float(nearest[2]) <= RIDGE_NEAR \
+					and (best.is_empty() or float(nearest[2]) < float(best[2])):
+				best = nearest
+				over = y
+		if best.is_empty():
+			continue
+		in_ridge[x] = true
+		var clash: Dictionary = Exact.clash(items[int(best[0])], items[int(best[1])])
+		if float(clash.get("depth", 0.0)) > COLLIDE:
+			out.append(["roof break", ("section '%s' is a gambrel's lower half under '%s', and they run %s LDU into "
+				% [low["name"], leaning[over]["name"], str(snappedf(float(clash["depth"]), 0.1))])
+				+ "each other at the break. Make the lower half a stud shorter or steeper, so its top edge stands "
+				+ "under the upper half's eave and meets it there."])
+		elif float(best[2]) > RIDGE_GAP:
+			out.append(["roof break", ("section '%s' is a gambrel's lower half under '%s', and they stand %s LDU "
+				% [low["name"], leaning[over]["name"], str(snappedf(float(best[2]), 0.1))])
+				+ "apart at the break: a slit of open air along the whole roof. Make the lower half as long and "
+				+ "as steep as puts its top edge within 2 LDU under the upper half's eave (length x cos(pitch) "
+				+ "across, less its hinge's offset)."])
 	for x: int in in_ridge:
 		var half: Dictionary = leaning[x]
 		if not rests(items, half):
@@ -76,6 +148,48 @@ static func faults(halves: Array, items: Array) -> Array:
 				+ "pitch (slopes of its angle, or steps whose corners meet its underside), so it lies on the "
 				+ "gable along its length; or join its top edge to the other half at the ridge. A "
 				+ "{\"pattern\": \"roof\"} lays the gables cut to the pitch under its halves for you."])
+	return out
+
+
+## The openings of [param openings] (each {roof, x, z, w, d, low, high}: a roof
+## pattern's, the studs left out and the LDU heights its roof spans there)
+## that nothing rises through, each [kind, words]: at the middle of each of
+## its studs, at a quarter, half and three quarters of the roof's height
+## there, some part not of a roof's half ([param roofing], item -> true) must
+## stand. A post too thin or a chimney stopped under the roof leaves sky.
+static func holes(openings: Array, items: Array, roofing: Dictionary) -> Array:
+	var out: Array = []
+	for opening: Dictionary in openings:
+		var low: float = float(opening.get("low", INF))
+		var high: float = float(opening.get("high", -INF))
+		if not is_finite(low) or not is_finite(high) or high <= low:
+			continue
+		var open: Array = []
+		for i: int in int(opening["w"]):
+			for j: int in int(opening["d"]):
+				var x: float = (float(opening["x"]) + i + 0.5) * 20.0
+				var z: float = (float(opening["z"]) + j + 0.5) * 20.0
+				for f: float in [0.25, 0.5, 0.75]:
+					var p := Vector3(x, lerpf(low, high, f), z)
+					var filled: bool = false
+					for k: int in items.size():
+						var item: Exact.Item = items[k]
+						if item == null or roofing.has(k):
+							continue
+						if p.x >= item.lo.x - 1.0 and p.x <= item.hi.x + 1.0 and p.y >= item.lo.y - 1.0 \
+								and p.y <= item.hi.y + 1.0 and p.z >= item.lo.z - 1.0 and p.z <= item.hi.z + 1.0:
+							filled = true
+							break
+					if not filled:
+						open.append("%d, %d" % [int(opening["x"]) + i, int(opening["z"]) + j])
+						break
+		if open.is_empty():
+			continue
+		out.append(["roof hole", ("roof '%s' has an opening at x %d, z %d (%d x %d studs) with nothing rising "
+			% [str(opening.get("roof", "roof")), int(opening["x"]), int(opening["z"]), int(opening["w"]),
+				int(opening["d"])]) + ("through it at stud %s: a hole open to the sky. Stand its column there, "
+			% " and ".join(PackedStringArray(open.slice(0, 3)))) + "a chimney of bricks as wide as the opening "
+			+ "from the floor or a beam under it up past the roof, or take the opening out of the roof."])
 	return out
 
 
@@ -137,12 +251,18 @@ static func _near_past(a: Exact.Item, b: Exact.Item, pin: Vector3, way: Vector3,
 	return false
 
 
-## A half's parts at its top: within a plate and a half of its highest.
+## A half's parts at its top: within [constant TOP_BAND] of its highest, so
+## its underside's plates there are among them however thick it is. At a
+## plate and a half, a snow roof's three plates at 33 degrees left out the
+## lapping half's own underside: its cap and blanket were measured 6.8 LDU
+## off the other half's edge, which lay 0.5 under that plate, and a roof the
+## pattern laid closed was refused four times (roofdesign's chalet, 12-07).
+const TOP_BAND := 30.0
 static func tops(items: Array, members: Array) -> Array:
 	var top: float = -INF
 	for i: int in members:
 		top = maxf(top, (items[i] as Exact.Item).high().y)
-	return members.filter(func(i: int) -> bool: return (items[i] as Exact.Item).high().y >= top - 12.0)
+	return members.filter(func(i: int) -> bool: return (items[i] as Exact.Item).high().y >= top - TOP_BAND)
 
 
 static func middle(items: Array, members: Array) -> Vector3:

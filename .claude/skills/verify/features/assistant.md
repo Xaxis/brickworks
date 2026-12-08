@@ -507,6 +507,26 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   put a plate down in the air and hid the chalet's chimney). Check: the
   repaired file's AUDIT PASS, then gallery_seed.gd's body has tested 4/4.
   Pictures and bodies: bench/results/roofbuild4-2026-12-07/.
+  The designer's own roofs (roofdesign, 12-07: a NEW design comes out right
+  with no repair): submit_design's and check_design's pattern schema names
+  "trim", "snow", "openings", "saddle", "lap", "gables" and "gable_overhang"
+  (pitched only: no hip or gambrel), the guide head (docs-site/
+  design-session.md, A PITCHED ROOF) says to use the pattern and what is
+  refused, within the ~3,800 characters a session reads. The gables are
+  filled: each step (`Roofs._topped`) topped with a cheese slope (54200)
+  rising to the ridge or a tile (3070b), whichever stands nearer the
+  underside, so no gable stud shows. "saddle": {at, color, part} leaves the
+  lapping half's cap bare over two studs and seats section "roof saddle" (a
+  tilting hinge turned level, a 3022 on it) for a cupola built in it. The
+  check refuses as roof_audit does (`RoofCheck`): a ridge is each other's
+  nearest facing pair, halves run >2 LDU into each other ("roof ridge"), a
+  gambrel's lower half that does not meet the upper at its break ("roof
+  break", and it must rest), and an opening nothing rises through ("roof
+  hole": `RoofCheck.holes` samples each stud of the opening at the roof's
+  heights there, `Model.roof_openings` from `Roofs._opening_box`). Check:
+  `roofpattern_probe` (1: gables filled, 1b: saddle clean, a bare opening
+  refused, a chimney in it passes); the five fresh designs:
+  bench/results/roofdesign-2026-12-07/ (tools/designs.sh, one heavy job).
 - `characters laid on joints`: `src/ai/figure_pattern.gd` (`FigurePattern`), read
   by `Assistant._with_figures` ahead of a design's own bricks. One entry of
   submit_design's or check_design's patterns, `{"pattern": "figure", "kind":

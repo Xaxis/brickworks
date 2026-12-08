@@ -9390,7 +9390,10 @@ rests leaning 46°, its far end on the floor, and Plate 1 x 1 Round is held
 by Plate 6 x 16 on 1 stud past where it lets go"), and with five it holds
 and passes; a 1 x 1 brick in
 Light Blue fails parts ("never made in Light Blue"); a brick held by nothing
-fails whole ("Brick 1 x 1 falls"); the finding names its file's
+fails whole ("Brick 1 x 1 falls"); a window's glass (86210) seated in its
+frame (60594) as sets seat it passes whole, held by the frame
+(`Tested._nested`, the Nests table the build check holds inserts by;
+roofdesign 12-07: a fresh cottage's panes were "held by nothing"); the finding names its file's
 fingerprint and the app's version; 10218-1 (2,042 parts, 190 steps) tested in
 about 2.2 s.
 
