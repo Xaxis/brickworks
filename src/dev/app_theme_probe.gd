@@ -132,6 +132,11 @@ func _touch_and_base() -> void:
 				button.icon = picture
 				button.text = "Word"
 				button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+			elif role == "FramePicker":
+				# A picker's 16 picture beside its words (Snap, Turn, the steps'
+				# speed): its face is laid out for it (lookrules3).
+				button.icon = picture
+				button.text = "Word"
 			else:
 				button.text = "Word"
 			host.add_child(button)
