@@ -306,8 +306,7 @@ func _build() -> void:
 	# Its parts flow onto a second line where a phone's sheet has no room
 	# for them in one.
 	var header := HFlowContainer.new()
-	header.add_theme_constant_override("h_separation", 8)
-	header.add_theme_constant_override("v_separation", 8)
+	header.theme_type_variation = &"ButtonFlow"
 	column.add_child(header)
 	_title = Label.new()
 	_title.theme_type_variation = &"DialogTitle"
@@ -409,8 +408,7 @@ func _build_tools() -> Control:
 	_tool_column = column
 	# The tools a column at a desk (each as wide as it), rows across a phone.
 	var tools := HFlowContainer.new()
-	tools.add_theme_constant_override("h_separation", 4)
-	tools.add_theme_constant_override("v_separation", 4)
+	tools.theme_type_variation = &"ButtonFlow"
 	column.add_child(tools)
 	var group := ButtonGroup.new()
 	var names: Dictionary = {"brush": "Brush", "eraser": "Eraser", "line": "Line",
