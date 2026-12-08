@@ -230,6 +230,72 @@ func plates() -> Array:
 	return out
 
 
+## This floor made the least that holds [param box] with a stud to spare, in
+## eights each way, as baseplates are cut (16 x 8, 24 x 16 and 32 x 16 are
+## single plates): what a design's floor is laid at. Rounded up to a square, a
+## scene 19 studs by 12 stood on 32 x 32 and one 33 across on 48 x 48, which
+## every view then showed as an empty field round a small model.
+func fitted_to(box: AABB) -> ModelFloor:
+	var made: ModelFloor = copy()
+	var wide: int = int(ceil(box.size.x / BrickLattice.STUD)) + 2
+	var long: int = int(ceil(box.size.z / BrickLattice.STUD)) + 2
+	made.across = clampi(ceili(wide / 8.0) * 8, LEAST, MOST)
+	made.deep = clampi(ceili(long / 8.0) * 8, LEAST, MOST)
+	return made
+
+
+## The colour this floor's plates are laid in: [member colour] where every
+## plate it is cut into was made in it, else the baseplate colour nearest it
+## (CIEDE2000) that every one of them was made in, from the one table of
+## which part comes in which colour (PartInfo.never_made_in, as the Tested
+## mark asks it). The chalet a design stood on 16 x 24 and 8 x 24 baseplates
+## in White, which neither was made in, and Tested refused it (roofdesign,
+## 12-07). [member colour] itself where no colour suits them all.
+func made_colour(library: PartLibrary) -> int:
+	if library == null or kind != BASEPLATE:
+		return colour
+	var infos: Array = []
+	for plate: Array in plates():
+		var info: PartLibrary.PartInfo = library.parts.get(str(plate[0]))
+		if info != null:
+			infos.append(info)
+	var fits: Callable = func(code: int) -> bool:
+		for info: PartLibrary.PartInfo in infos:
+			if info.never_made_in(code):
+				return false
+		return true
+	if fits.call(colour):
+		return colour
+	var want: PartLibrary.BrickColor = library.colors.get(colour)
+	if want == null:
+		return colour
+	var here: Vector3 = HiddenColours.lab(want.rgb)
+	var best: int = colour
+	var gap: float = INF
+	for pair: Array in COLOURS:
+		var code: int = int(pair[0])
+		var other: PartLibrary.BrickColor = library.colors.get(code)
+		if other == null or not fits.call(code):
+			continue
+		var apart: float = HiddenColours.de2000(here, HiddenColours.lab(other.rgb))
+		if apart < gap:
+			gap = apart
+			best = code
+	return best
+
+
+## The plates this floor is cut into, by name and size, for a sentence:
+## "Baseplate 16 x 24 and Baseplate 8 x 24".
+func plates_named(library: PartLibrary) -> String:
+	var named := PackedStringArray()
+	for plate: Array in plates():
+		var info: PartLibrary.PartInfo = library.parts.get(str(plate[0])) if library != null else null
+		var one: String = info.name if info != null else str(plate[0])
+		if not one in named:
+			named.append(one)
+	return " and ".join(named)
+
+
 ## The size a side of [param studs] is laid at: the nearest whole eight.
 static func _eights(studs: int) -> int:
 	return maxi(int(round(studs / 8.0)) * 8, LEAST)
