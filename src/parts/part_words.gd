@@ -428,6 +428,15 @@ static func english(raw: String) -> String:
 static var SIZE_APART := RegEx.create_from_string("(\\d) [x×] (?=\\d)")
 
 
+## A colour's one name, as the app shows it everywhere (uxfixC: "Red" in the
+## palette, never "Red (4)" or "LEGO® Bright Red" beside it): LDraw's, in the
+## language in use ("Light Bluish Grey").
+static func colour_shown(shade: PartLibrary.BrickColor) -> String:
+	var name: String = shade.name.replace("_", " ")
+	var said: String = colour(name, Language.current())
+	return name if said.is_empty() else said
+
+
 ## A part's name, as LDraw writes it or the bin shows it ("Brick 1×2",
 ## "Plate 1 x 2 with Door Rail"), in [param code]'s language, or "". Also
 ## as a pin and Ask the builders say a plain one after "the" ("2 × 4

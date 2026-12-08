@@ -1561,7 +1561,7 @@ func _build_found(asked: String) -> void:
 	title.modulate = Color(1, 1, 1, 0.7)
 	# The first by name, so a person types only until it is the one wanted.
 	title.text = "No colour is called that" if found.is_empty() \
-		else "%s first of %d: Enter takes it" % [PartsDock.colour_said(found[0]), found.size()]
+		else "%s first of %d: Enter takes it" % [PartWords.colour_shown(found[0]), found.size()]
 	_found_first = -1 if found.is_empty() else found[0].code
 	_palette.add_child(title)
 	if not found.is_empty():
@@ -2035,9 +2035,9 @@ func _swatch_tip(color: PartLibrary.BrickColor, info: PartLibrary.PartInfo,
 ## part in hand (PartsDock) as for the bin's grid: one wording.
 static func swatch_tip(from: PartLibrary, color: PartLibrary.BrickColor, info: PartLibrary.PartInfo,
 		made: int, sets: int = -1) -> String:
-	# The colour's one name (PartsDock.colour_said), never its LDraw number
+	# The colour's one name (PartWords.colour_shown), never its LDraw number
 	# beside it: "Dark Grey (8)" here was "Dark Grey" everywhere else.
-	var tip: String = "%s, %s" % [PartsDock.colour_said(color), color.finish_name()]
+	var tip: String = "%s, %s" % [PartWords.colour_shown(color), color.finish_name()]
 	if not from.is_current(color.code) and from.recent_since > 0:
 		if from.colour_use(color.code).y > 0:
 			tip += "\nnot in a set since %d" % from.recent_since

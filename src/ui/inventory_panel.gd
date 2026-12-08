@@ -702,14 +702,14 @@ func _process(_delta: float) -> void:
 
 ## A row, which is a button: clicked, it selects its parts in the model.
 ## A lot's part and colour as the app names them everywhere (PartWords.shown,
-## PartsDock.colour_said); the lot keeps LDraw's for the files it writes.
+## PartWords.colour_shown); the lot keeps LDraw's for the files it writes.
 func _named(lot: Inventory.Lot) -> String:
 	return PartWords.shown(lot.name, lot.part_id) if not lot.custom else lot.name
 
 
 func _shade(lot: Inventory.Lot) -> String:
 	var colour: PartLibrary.BrickColor = library.color(lot.color_code) if library != null else null
-	return PartsDock.colour_said(colour) if colour != null else lot.color_name
+	return PartWords.colour_shown(colour) if colour != null else lot.color_name
 
 
 func _row(lot: Inventory.Lot) -> Button:

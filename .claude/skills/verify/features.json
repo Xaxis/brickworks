@@ -746,7 +746,7 @@
       "id": "cli:app words probe",
       "kind": "cli",
       "entry": "src/dev/app_words_probe.gd",
-      "reach": "tools/probe.sh app_words_probe --headless   (the app's words said one way: the studio with Car, a part in hand, a part chosen, the timeline and the Parts list read whole, every menu row and command: no unfilled {placeholder}, no size written apart, no second spelling of a part (PartWords.shown: Brick 2\u00d74) or a colour (PartsDock.colour_said: no \"(4)\", no \"LEGO\u00ae \u2026\"), no count on the colours' act; the search counts the parts its line does)",
+      "reach": "tools/probe.sh app_words_probe --headless   (the app's words said one way: the studio with Car, a part in hand, a part chosen, the timeline and the Parts list read whole, every menu row and command: no unfilled {placeholder}, no size written apart, no second spelling of a part (PartWords.shown: Brick 2\u00d74) or a colour (PartWords.colour_shown: no \"(4)\", no \"LEGO\u00ae \u2026\"), no count on the colours' act; the search counts the parts its line does)",
       "area": "building",
       "tests": []
     },

@@ -463,11 +463,11 @@ func _on_steps_planned() -> void:
 func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo) -> void:
 	var library: PartLibrary = shell.library
 	var colour: PartLibrary.BrickColor = library.color(first.color_code)
-	# The app's one name for a colour (PartsDock.colour_said); LEGO's own
+	# The app's one name for a colour (PartWords.colour_shown); LEGO's own
 	# for it, where it differs, labelled as LEGO's, never a second name of
 	# the app's (uxaudit3 item 6: "LEGO® Bright Red" here, "Red" in the
 	# palette).
-	_colour_name.text = PartsDock.colour_said(colour)
+	_colour_name.text = PartWords.colour_shown(colour)
 	var lego: String = colour.lego_name.replace("_", " ")
 	_colour_name.tooltip_text = tr("LEGO® name: %s") % lego \
 		if not lego.is_empty() and lego != _colour_name.text else ""
@@ -518,7 +518,7 @@ func _swatch(code: int, chosen: bool) -> TextureButton:
 	button.texture_hover = swatch_picture(colour.rgb, true)
 	button.texture_pressed = swatch_picture(colour.rgb, true)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.tooltip_text = PartsDock.colour_said(colour)
+	button.tooltip_text = PartWords.colour_shown(colour)
 	button.accessibility_name = button.tooltip_text
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(func() -> void:

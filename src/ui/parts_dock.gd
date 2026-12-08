@@ -841,9 +841,7 @@ static func kind_said(kind: String) -> String:
 
 ## A colour's name in the language in use ("Light Bluish Grey").
 static func colour_said(colour: PartLibrary.BrickColor) -> String:
-	var name: String = colour.name.replace("_", " ")
-	var said: String = PartWords.colour(name, Language.current())
-	return name if said.is_empty() else said
+	return PartWords.colour_shown(colour)
 
 
 ## A vertical wheel over the strip of kinds moves it across.

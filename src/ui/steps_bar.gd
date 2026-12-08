@@ -2172,7 +2172,7 @@ func step_lots_of(at: Instructions.Step) -> Array[Dictionary]:
 			var info: PartLibrary.PartInfo = _library.parts.get(brick.part_id)
 			var name: String = PartWords.shown(info.name, brick.part_id) if info != null else brick.part_id
 			counts[key] = {"part": brick.part_id, "colour": brick.color_code, "count": 0,
-				"name": name, "colour_name": PartsDock.colour_said(_library.color(brick.color_code))}
+				"name": name, "colour_name": PartWords.colour_shown(_library.color(brick.color_code))}
 		counts[key]["count"] = int(counts[key]["count"]) + 1
 	for lot: Dictionary in counts.values():
 		out.append(lot)
