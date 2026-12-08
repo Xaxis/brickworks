@@ -683,8 +683,13 @@ func _case_colours() -> void:
 	# A brick the Bricks row still shows after the parts case's two took the
 	# row's front (a window's put drags it from its tile).
 	# Behind the parts case's two (a 390 window's _plate_spot(1) lands on the
-	# side of its Brick 1 x 6, where Simple rightly puts nothing).
-	var spot: Vector2 = _plate_spot(1) - Vector2(0, Phone.px(root, 70.0))
+	# side of its Brick 1 x 6, where Simple rightly puts nothing): halfway
+	# from the plate's middle to its far edge, whichever way that is on the
+	# screen (70 points over its middle was past the edge once the drags
+	# aimed at the plate's own middle).
+	var one_way: Vector2 = _base_point(0.0, 0.5)
+	var other_way: Vector2 = _base_point(0.0, -0.5)
+	var spot: Vector2 = one_way if one_way.y < other_way.y else other_way
 	# Back to Bricks by its tab, as a person goes (the refuse case left
 	# Specials up): _put's own switch hands back a tile not yet laid out,
 	# and its drag began at the tray's corner.
