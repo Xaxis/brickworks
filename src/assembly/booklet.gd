@@ -1478,21 +1478,37 @@ static func _head(document: Document, with_parts: bool = true) -> String:
 }
 @media screen {
   :root { --mm: min(3.78px, calc((100vw - 24px) / %s)); }
-  body { background: #5f6b78; }
-  .page { margin: 12px auto; box-shadow: 0 2px 14px rgba(0,0,0,.35); }
-  .bar { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; gap: 12px;
-    align-items: center; justify-content: center; padding: 8px;
-    background: #27313c; color: #e8eef4; font: 14px system-ui, sans-serif; }
-  .bar button { font: inherit; padding: 5px 14px; border-radius: 6px;
-    border: 0; background: #e3ecf4; color: #17202a; cursor: pointer; }
-  .bar select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 0;
-    background: #e3ecf4; color: #17202a; }
-  #save-web:not([hidden]) { display: inline-flex; gap: 6px; align-items: center; }
+  body { background: #101215; }
+  .page { margin: 12px auto; box-shadow: 0 2px 14px rgba(0,0,0,.45); }
+  /* The studio's own controls (BwTokens, the site's .btn): its dark chrome,
+     a hairline under it, buttons 32 high on the 4/8 grid, one yellow primary
+     (Print), the rest secondary, its picker as its fields are; a focus ring
+     in the focus blue (uxaudit3 #3: the browser's own grey buttons). */
+  .bar { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; gap: 8px;
+    align-items: center; padding: 8px 16px; background: #15171b; color: #f3f4f6;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+    font: 500 14px/1.2 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .bar > span:first-child { font-weight: 600; margin-right: auto; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
+  .bar button, .bar select { font: inherit; height: 32px; padding: 0 14px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,.16); background: #1c1f24; color: #f3f4f6; cursor: pointer; }
+  .bar button:hover, .bar select:hover { background: #22262c; border-color: rgba(255,255,255,.24); }
+  .bar button:focus-visible, .bar select:focus-visible { outline: 2px solid #7cb8ff; outline-offset: 2px; }
+  .bar button:disabled { opacity: .5; cursor: default; }
+  .bar button.primary { background: #f2cd37; border-color: #f2cd37; color: #17130a; font-weight: 600; }
+  .bar button.primary:hover { background: #ffdc55; border-color: #ffdc55; }
+  .bar select { appearance: none; -webkit-appearance: none; padding-right: 32px; background-color: #101215;
+    border-color: #6b717b; background-repeat: no-repeat; background-position: right 10px center;
+    background-image: url("data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%%3E%%3Cpath d='M3 4.5l3 3 3-3' stroke='%%23b4b9c2' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%%3E%%3C/svg%%3E"); }
+  .bar select option { background: #1c1f24; color: #f3f4f6; }
+  #saved { color: #b4b9c2; font-weight: 400; }
+  #save-web:not([hidden]) { display: inline-flex; gap: 8px; align-items: center; }
 }
 @media screen and (pointer: coarse) {
   .bar { flex-wrap: wrap; font-size: 16px; }
-  .bar button, .bar select { min-height: 44px; min-width: 44px; padding: 10px 16px; }
-  #save-web:not([hidden]) { flex-wrap: wrap; justify-content: center; }
+  .bar button, .bar select { height: auto; min-height: 44px; min-width: 44px; padding: 10px 16px; }
+  .bar select { padding-right: 36px; }
+  #save-web:not([hidden]) { flex-wrap: wrap; }
 }
 @media screen and (max-width: 600px) {
   .bar { position: static; }
@@ -1538,7 +1554,7 @@ svg.over { position: absolute; left: 0; top: 0; width: 100%%; height: 100%%; ove
   margin-right: calc(1 * var(--mm)); box-shadow: inset 0 0 0 calc(.2 * var(--mm)) rgba(0,0,0,.3); }
 %s
 </style>
-<div class="bar"><span>%s</span><button>Print</button><button id="save-pdf" hidden>Save as PDF</button><button id="save-png" hidden>Save pages as PNG</button><span id="save-web" hidden><select id="web-layout" aria-label="How the web page lays out the steps"><option value="long">One long page</option><option value="steps">A page per step</option></select><select id="web-theme" aria-label="Light or dark"><option value="light">Light</option><option value="dark">Dark</option></select><button id="save-html">Save as web page</button></span><span id="saved" role="status" hidden></span></div>
+<div class="bar"><span>%s</span><button class="primary">Print</button><button id="save-pdf" hidden>Save as PDF</button><button id="save-png" hidden>Save pages as PNG</button><span id="save-web" hidden><select id="web-layout" aria-label="How the web page lays out the steps"><option value="long">One long page</option><option value="steps">A page per step</option></select><select id="web-theme" aria-label="Light or dark"><option value="light">Light</option><option value="dark">Dark</option></select><button id="save-html">Save as web page</button></span><span id="saved" role="status" hidden></span></div>
 %s
 <main>""" % [policy(), _escape(document.title), sheet.colour.to_html(false),
 		sheet.box_fill.to_html(false), sheet.box_frame.to_html(false), _whole(size.x),
