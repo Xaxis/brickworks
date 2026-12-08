@@ -31,7 +31,9 @@
 ##   {"key": "Ctrl+Shift+Z"}                a key, as a person presses it
 ##   {"type": "hinge"}                      words typed into whatever has the keys
 ##   {"mouse": [x, y]} / {"click": [x, y]}  the pointer, in the window's pixels;
-##   {"click": "path"}                      or the middle of a control,
+##   {"click": "path"}                      or the middle of a control, scrolled
+##                                          into sight first as a hand scrolls to it,
+##   {"see": "path"}                        a control scrolled into sight, no click,
 ##   {"click": {"part": "3001"}}            or the top of a part
 ##   {"right_click": ...}                   the same with the other button
 ##   {"drag": "path", "from": [0.2, 0.3], "to": [0.6, 0.7]}  the left button held
@@ -62,7 +64,8 @@
 ## skipped, the offer of the assistant closed) unless "first_visit": true.
 ## And the picture: "crop" ("window", a path, "@opened" for the panel or
 ## window the setup put in sight, "@pointer" for where a step left the
-## pointer (with "pad", a square round it), [x, y, w, h], or a list of
+## pointer (with "pad", a square round it), {"drawn": path} for where a
+## TextureRect's picture is drawn in it, [x, y, w, h], or a list of
 ## those, joined), "pad" (pixels round a crop), "tooltip" (true: a tooltip
 ## up is the point; otherwise one fails the picture), "marks" ([{"at": path,
 ## "n": 1}]: an outline and a numbered disc drawn over the window, in the
@@ -644,9 +647,22 @@ func _do(step: Dictionary) -> void:
 		if at != null:
 			_move(at)
 			_pointer_placed = true
+	elif step.has("see"):
+		var shown: Variant = _node(str(step["see"]))
+		if shown is Control:
+			await _scroll_to(shown)
+		else:
+			_failed.append("nothing to scroll to at %s" % step["see"])
 	elif step.has("click") or step.has("right_click"):
 		var right: bool = step.has("right_click")
-		var at: Variant = _point(step["right_click"] if right else step["click"])
+		var given: Variant = step["right_click"] if right else step["click"]
+		# A control below a scrolled column's fold (Render's Lights in the
+		# model): its middle is outside the dialog, and the click landed on
+		# whatever was there (render-lights took Dark with no bulb, 12-08).
+		var target: Variant = _node(given) if given is String else null
+		if target is Control:
+			await _scroll_to(target)
+		var at: Variant = _point(given)
 		if at != null:
 			await _click(at, MOUSE_BUTTON_RIGHT if right else MOUSE_BUTTON_LEFT, int(step.get("times", 1)))
 	elif step.has("drag"):
@@ -826,6 +842,22 @@ func _point(given: Variant) -> Variant:
 		return _over(given)
 	_failed.append("no point at %s" % str(given))
 	return null
+
+
+## [param control] brought into sight in every scrolled column it is in,
+## innermost first, as a hand scrolls to it.
+func _scroll_to(control: Control) -> void:
+	var moved := false
+	var at: Node = control.get_parent()
+	while at != null:
+		if at is ScrollContainer:
+			var column: ScrollContainer = at
+			var before := Vector2i(column.scroll_horizontal, column.scroll_vertical)
+			column.ensure_control_visible(control)
+			moved = moved or before != Vector2i(column.scroll_horizontal, column.scroll_vertical)
+		at = at.get_parent()
+	if moved:
+		await _frames(4)
 
 
 func _move(at: Vector2) -> void:
@@ -1025,6 +1057,22 @@ func _to_window(viewport: Viewport, inner: Transform2D) -> Transform2D:
 	return at
 
 
+## Where a TextureRect's picture is drawn, in the window's pixels: Render's
+## draft is a 16:9 picture centred in a taller frame, and a crop of the
+## frame put its empty bands above and below "the car rendered on white".
+func _drawn(path: String) -> Variant:
+	var shown: Variant = _node(path)
+	var frame: Variant = _rect_of(path)
+	if not shown is TextureRect or frame == null or (shown as TextureRect).texture == null:
+		_failed.append("no picture drawn at %s" % path)
+		return null
+	var box: Rect2 = frame
+	var picture: Vector2 = (shown as TextureRect).texture.get_size()
+	var scale: float = minf(box.size.x / picture.x, box.size.y / picture.y)
+	var size: Vector2 = picture * scale
+	return Rect2(box.position + (box.size - size) / 2.0, size)
+
+
 ## The part of the window a picture shows, padded and kept inside it.
 func _crop(given: Variant, pad: int, size: Vector2i) -> Variant:
 	var whole := Rect2i(Vector2i.ZERO, size)
@@ -1046,6 +1094,8 @@ func _crop(given: Variant, pad: int, size: Vector2i) -> Variant:
 				_failed.append("no step put the pointer anywhere (@pointer)")
 		elif one is String:
 			rect = _rect_of(one)
+		elif one is Dictionary and (one as Dictionary).has("drawn"):
+			rect = _drawn(str(one["drawn"]))
 		if rect == null:
 			if _failed.is_empty():
 				_failed.append("no crop at %s" % str(one))
