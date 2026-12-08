@@ -122,9 +122,11 @@ func _run() -> void:
 	# the bin, and --desktop by hand.
 	if _simple._bar_owns():
 		print("  (the top bar holds Undo, Redo, Save, Share and Fit: no round button of theirs moves with the tray)")
+		var bar_names: Array[String] = ["undo", "redo", "save", "share", "fit"]
+		var bar_stood: Dictionary = _rects(bar_names)
 		await _tray_by(160.0)
-		_check(_moved_of(stood).is_empty(), "the tray 160 points taller moves none of the bar's (%s)"
-			% _said(_moved_of(stood)))
+		_check(_moved_of(bar_stood).is_empty(), "the tray 160 points taller moves none of the bar's (%s)"
+			% _said(_moved_of(bar_stood)))
 		await _tray_by(-160.0)
 		await _field_case()
 		await _came_case()
