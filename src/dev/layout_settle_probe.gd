@@ -4,7 +4,7 @@
 ##   godot --path . --resolution 2880x2532 --script src/dev/layout_settle_probe.gd
 ##   tools/probe.sh layout_settle_probe                          the desktop, then the tablet and the phone
 ##   tools/probe.sh layout_settle_probe -- --layout=tablet       one layout alone (desktop, tablet, phone)
-##   ... -- --states=out,tabs3 --step=8 --ratios=1,2             fewer states, another step
+##   ... -- --states=out,tabs3 --step=8 --ratios=1,2 --across=1300,1440 --panels=hidden_colours   narrower
 ##
 ## Three layout loops reached releases in one day, each a frame that never
 ## ended: centre_words through the theme's follower (2x and 3x), ModelBar's
@@ -50,18 +50,27 @@ const PANELS: Array[String] = ["simulate", "pose", "flex", "hidden_colours", "st
 	"booklet"]
 const ALL_STATES: Array[String] = ["out", "in", "panels", "tabs3", "tabs6", "simple", "left", "right"]
 ## Each layout: the size it starts at (units), its device ratios, the sweep's
-## [narrowest, widest] across, and the size turned to (none for the desktop).
+## [narrowest, widest] across, the size turned to (none for the desktop), and
+## its step: under the History chevron's width (about 28 units), the band in
+## which ModelBar's old fit flipped, so a sweep lands in such a band. A
+## windowed frame took 1 to 6 s on the loaded box (12-08): --step=8 is the
+## fine sweep, by hand.
 const LAYOUTS: Dictionary = {
-	"desktop": {"size": Vector2i(1440, 900), "ratios": [1.0, 2.0], "across": [760, 1440], "turn": Vector2i.ZERO},
-	"tablet": {"size": Vector2i(1024, 768), "ratios": [1.0], "across": [900, 1194], "turn": Vector2i(768, 1024)},
-	"phone": {"size": Vector2i(390, 844), "ratios": [3.0], "across": [360, 430], "turn": Vector2i(844, 390)},
+	"desktop": {"size": Vector2i(1440, 900), "ratios": [1.0, 2.0], "across": [760, 1440], "turn": Vector2i.ZERO,
+		"step": 24},
+	"tablet": {"size": Vector2i(1024, 768), "ratios": [1.0], "across": [900, 1194], "turn": Vector2i(768, 1024),
+		"step": 24},
+	"phone": {"size": Vector2i(390, 844), "ratios": [3.0], "across": [360, 430], "turn": Vector2i(844, 390),
+		"step": 10},
 }
 
 var _layout: String = "desktop"
 var _alone: bool = false
 var _states: Array[String] = ALL_STATES.duplicate()
 var _ratios: Array[float] = []
-var _step: int = 8
+## Units between sizes; 0 for the layout's own (LAYOUTS' step).
+var _step: int = 0
+var _step_given: bool = false
 ## The sweep's [narrowest, widest] across, when not the layout's own.
 var _across: Array = []
 var _panels: Array[String] = PANELS.duplicate()
@@ -123,6 +132,9 @@ func _run() -> void:
 	if _ratios.is_empty():
 		for ratio: float in spec["ratios"]:
 			_ratios.append(ratio)
+	_step_given = _step > 0
+	if not _step_given:
+		_step = int(spec["step"])
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
@@ -399,7 +411,9 @@ func _layout_alone(other: String) -> void:
 		"layout_settle_probe --layout=" + other, "--silence", "900", "--", OS.get_executable_path(), "--path",
 		ProjectSettings.globalize_path("res://"), "--resolution", "%dx%d" % [DisplayServer.window_get_size().x,
 			DisplayServer.window_get_size().y], "--script", "res://src/dev/layout_settle_probe.gd", "--",
-		"--layout=" + other, "--step=%d" % _step, "--states=" + ",".join(_states)]
+		"--layout=" + other, "--states=" + ",".join(_states)]
+	if _step_given:
+		args.append("--step=%d" % _step)
 	if not _pictures.is_empty():
 		args.append("--pictures=" + _pictures)
 	if SettleGuard.measuring:

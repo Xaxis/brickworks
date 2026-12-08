@@ -6510,7 +6510,8 @@ plan with Claude as the client.
   browser (`Main.scaled_as_web`, `Room.device_ratio`) in a 2880 x 2532 window
   and, in each state (signed out; signed in, told who, her face; each tools'
   panel open; Car, Boat and House in tabs; six tabs; Simple; each side panel
-  folded), sizes it 1440 to 760 and back in steps of 8 units at 1x and then
+  folded), sizes it 1440 to 760 and back in steps of 24 units (the phone's
+  10, under the History chevron's width, ModelBar's old flip band) at 1x and then
   2x, 900 down; then a tablet by finger at 1024 x 768 (900 to 1194, turned
   upright and back) and a phone at 3x at 390 x 844 (360 to 430, turned on its
   side) in runs of their own. Every frame must settle under the guard, and
