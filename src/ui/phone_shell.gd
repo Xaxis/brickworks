@@ -1093,7 +1093,7 @@ func _give_tree_back() -> void:
 		if page.name == "ModelPage":
 			page.queue_free()
 	tree.scale = Vector2.ONE
-	tree.add_theme_stylebox_override("panel", PanelStack.section_style())
+	PanelStack.dress_section(tree)
 	if is_instance_valid(from):
 		from.add_child(tree)
 		from.move_child(tree, mini(int(_tree_home[1]), from.get_child_count() - 1))

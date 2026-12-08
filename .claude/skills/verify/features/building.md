@@ -6251,7 +6251,10 @@ In a browser: `tools/web/buildsound_flow.mjs` on a local export's relay (its hea
   (`PartWords.shown`: LDraw's, tidied, sizes as builders write them, "Brick 2×4", in the language in use; a
   tile drops its brackets, `PartsBin.tile_name`), one for a colour (`PartWords.colour_shown`; LEGO's own only as
   "LEGO® name: …" in the inspector's tooltip), the colours' act "All colours" everywhere, the parts browser's
-  search counting what its line does. It reads every word under the window in five states and every command's,
+  search naming the whole catalogue (`PartsDock.catalogue_count`, the site's 28,548) and the line under it two
+  numbers that add up to it ("10,466 parts · 18,082 more: prints, versions and older parts"). Settings' list
+  marks only the section shown (`BwSegmented.press_only`: a ButtonGroup keeps one pressed only for a press). It
+  reads every word under the window in five states and every command's,
   and fails on an unfilled `{token}`, a size written apart, a second spelling of a part or colour of the model,
   or a count on the colours' act. A new string that names a part goes through `PartWords.shown`.
 - `uxfixc probe`: `PROBE_SIZE=1440x900 tools/probe.sh uxfixc_probe -- --pictures=DIR`: the theme's three ways in,

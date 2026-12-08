@@ -21477,3 +21477,6 @@ msgstr "También colores antiguos"
 
 msgid "%s prints and versions inside"
 msgstr "%s impresiones y versiones dentro"
+
+msgid "%s more: prints, versions and older parts"
+msgstr "%s más: impresiones, versiones y piezas antiguas"

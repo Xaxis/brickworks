@@ -147,9 +147,14 @@ func _run() -> void:
 	var dock: Control = _main.call("parts_dock")
 	var search: LineEdit = dock.get("_search")
 	var status: String = _said_under(dock)
-	var counted: String = search.placeholder_text.trim_prefix("Search ").trim_suffix(" parts")
-	_check("the search and the list under it count the parts once: \"%s\" over \"%s\"" % [
-		search.placeholder_text, status], status.begins_with(counted + " parts"))
+	var whole: int = int(search.placeholder_text.trim_prefix("Search ").trim_suffix(" parts").replace(",", ""))
+	var numbers: Array[int] = []
+	for found: RegExMatch in RegEx.create_from_string("[0-9][0-9,]*").search_all(status):
+		numbers.append(int(found.get_string().replace(",", "")))
+	_check("the search names the whole catalogue (%d, the one count %d), and the line's two numbers add up to it: \"%s\""
+		% [whole, int(dock.call("catalogue_count")), status],
+		whole == int(dock.call("catalogue_count")) and whole > 20000 and numbers.size() >= 2
+		and numbers[0] + numbers[1] == whole)
 	_check("...and say what is folded as people say it: \"%s\"" % status,
 		not status.contains("variants folded"))
 

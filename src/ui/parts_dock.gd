@@ -686,11 +686,22 @@ func _on_catalogue(_count: int = 0) -> void:
 	_fill_kinds()
 	_show_colour(true)
 	_light_places()
-	# Its count is the list's own once it is laid (_say_status): one count of
-	# the parts, never a catalogue's 28,548 over the list's 10,466.
-	_search.placeholder_text = tr("Search parts")
+	# The whole catalogue, as the site and the README count it (28,548): the
+	# one count (catalogue_count), and the line under it adds up to it.
+	_search.placeholder_text = tr("Search %s parts") % PartsBin._comma(catalogue_count())
 	library.prepare_search()
 	_relist()
+
+
+## The parts the catalogue has, the one count the app and the site say:
+## every part that is no alias of another, that a person can reach, and has
+## a kind (the search finds every one; the list shows the plain ones, the
+## rest inside their tiles or by search).
+func catalogue_count() -> int:
+	var count: int = 0
+	for kind: String in _kind_counts:
+		count += int(_kind_counts[kind])
+	return count
 
 
 func _count_kinds() -> void:
@@ -1904,10 +1915,14 @@ func _say_status() -> void:
 				line = tr("No part answers \"%s\": try fewer words") % _query.strip_edges()
 			else:
 				line = tr_n("%s part", "%s parts", count) % PartsBin._comma(count)
-				# Every part listed, nothing asked: the search says the same
-				# count the line under it does.
-				if _query.strip_edges().is_empty() and where.is_empty() and _set_title.is_empty():
-					_search.placeholder_text = tr("Search %s parts") % PartsBin._comma(count)
+				# Every part listed, nothing asked: the line's two numbers are
+				# the search's whole catalogue (catalogue_count), what the list
+				# shows and the rest, so the counts add up.
+				var more: int = catalogue_count() - count
+				if _query.strip_edges().is_empty() and where.is_empty() and _set_title.is_empty() \
+						and _named_colour < 0 and more > 0:
+					line += " · " + tr("%s more: prints, versions and older parts") % PartsBin._comma(more)
+					folded = 0
 	if count > 0 and folded > 0:
 		# Said as people say it: the prints and other versions of a part
 		# are inside its tile (+N), not "variants folded".

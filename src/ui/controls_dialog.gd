@@ -320,8 +320,11 @@ func _show_section(id: String) -> void:
 	_ai_page.visible = false
 	for key: String in _section_pages:
 		(_section_pages[key] as Control).visible = key == id
-	if _section_rows.has(id):
-		(_section_rows[id] as Button).set_pressed_no_signal(true)
+	# Only the section shown is marked. set_pressed_no_signal leaves the
+	# group's last row pressed too, so General, Navigation and Look stood
+	# chosen at once while Look was shown (uxaudit3 light pictures).
+	for key: String in _section_rows:
+		(_section_rows[key] as Button).set_pressed_no_signal(key == id)
 	_settings.visible = not id.is_empty() or not _on_phone()
 	_settings.scroll_vertical = 0
 	if id == "sound":
@@ -1274,7 +1277,7 @@ func _show_ai(on: bool) -> void:
 		return
 	if section_shown.is_empty() or not _on_phone():
 		section_shown = "assistant"
-	(_section_rows["assistant"] as Button).set_pressed_no_signal(true)
+	BwSegmented.press_only(_section_rows["assistant"] as Button)
 	_settings.visible = false
 	_ai_page.visible = true
 	_lay_out_face()

@@ -100,9 +100,98 @@ func _run() -> void:
 	await _news()
 	await _cube()
 	await _shot("1440_dark_studio")
+	await _keys("dark")
 	await _themes()
+	await _settings_rows()
+	ThemeChoice.choose("light")
+	await _settle()
+	await _keys("light")
+	await _settings_rows()
+	ThemeChoice.choose("system")
+	await _settle()
 	await _dialogs()
 	_finish()
+
+
+# -- the keyboard's ring --------------------------------------------------------
+
+
+## uxaudit3 saw no ring after 6 and 16 Tabs: from the model Tab is the app's
+## own key (the panels away and back, Focus the model), so an even count
+## gives the same picture. F6 goes into the frame, and Tab walks it with the
+## theme's ring on the control the keys are on, in dark and in light.
+func _keys(theme: String) -> void:
+	root.gui_release_focus()
+	await _frames(4)
+	await _key(KEY_F6)
+	var first: Control = root.gui_get_focus_owner()
+	_check("%s: F6 from the model goes into the frame (%s)" % [theme, first.get_class() if first != null else "nothing"],
+		first != null and (_bar as Control).is_ancestor_of(first))
+	for _n: int in 5:
+		await _key(KEY_TAB)
+	var on: Control = root.gui_get_focus_owner()
+	var ring: StyleBoxFlat = on.get_theme_stylebox(&"focus") as StyleBoxFlat if on != null else null
+	var want: Color = BwTokens.colour("focus", theme == "dark")
+	var seen: Color = Color.TRANSPARENT
+	if on != null and DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		var image: Image = root.get_texture().get_image()
+		var spot: Vector2 = on.get_screen_transform() * Vector2(-2.0, on.size.y * 0.5)
+		seen = image.get_pixel(clampi(int(spot.x), 0, image.get_width() - 1),
+			clampi(int(spot.y), 0, image.get_height() - 1))
+	await _shot("1440_%s_keys_ring" % theme)
+	_check("%s: five Tabs on, the keys on %s, ringed in the theme's focus colour (ring %s, want %s, on the screen %s)" % [
+		theme, on.get_class() if on != null else "nothing", ring.border_color.to_html(false) if ring != null else "none",
+		want.to_html(false), seen.to_html(false)],
+		on != null and on.has_focus(true) and ring != null and ring.border_color.is_equal_approx(want)
+		and absf(seen.r - want.r) + absf(seen.g - want.g) + absf(seen.b - want.b) < 0.3)
+	root.gui_release_focus()
+	await _frames(4)
+
+
+func _key(code: Key) -> void:
+	for down: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.physical_keycode = code
+		key.pressed = down
+		Input.parse_input_event(key)
+		Input.flush_buffered_events()
+		await process_frame
+	await _frames(4)
+
+
+# -- Settings' list --------------------------------------------------------------
+
+
+## Only the section shown is marked in Settings' list (the light picture
+## had General, Navigation and Look all chosen), and its look is not the
+## pointer's: the chosen row's face differs from the hover face.
+func _settings_rows() -> void:
+	var controls: Control = _main.get("_controls")
+	controls.call("open_at", "general")
+	await _settle()
+	controls.call("open_at", "navigation")
+	await _settle()
+	controls.call("open_at", "look")
+	await _settle()
+	var named: Dictionary = controls.call("controls_by_name")
+	var chosen := PackedStringArray()
+	for name: String in named:
+		if name.begins_with("settings_section_") and (named[name] as Button).button_pressed:
+			chosen.append(name.trim_prefix("settings_section_"))
+	var row: Button = named.get("settings_section_look") as Button
+	var pressed: StyleBoxFlat = row.get_theme_stylebox(&"pressed") as StyleBoxFlat if row != null else null
+	var hover: StyleBoxFlat = row.get_theme_stylebox(&"hover") as StyleBoxFlat if row != null else null
+	var theme: String = "dark" if BwTheme.dark else "light"
+	_check("%s: Settings' list marks only the section shown (%s), its face not the pointer's (%s against %s)" % [
+		theme, ", ".join(chosen), pressed.bg_color.to_html() if pressed != null else "?",
+		hover.bg_color.to_html() if hover != null else "?"],
+		chosen == PackedStringArray(["look"]) and pressed != null and hover != null
+		and not pressed.bg_color.is_equal_approx(hover.bg_color))
+	await _shot("1440_%s_settings_rows" % theme)
+	(controls as CanvasItem).visible = false
+	await _settle()
 
 
 # -- news: one badge -------------------------------------------------------------

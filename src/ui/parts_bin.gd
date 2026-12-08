@@ -628,7 +628,7 @@ func _build() -> void:
 	colours.state_when_folded = true
 	colours.name = "Colours"
 	colours.mouse_filter = Control.MOUSE_FILTER_STOP
-	colours.add_theme_stylebox_override("panel", PanelStack.section_style())
+	PanelStack.dress_section(colours)
 	var colour_box := VBoxContainer.new()
 	colour_box.add_theme_constant_override("separation", 6)
 	colours.add_child(colour_box)
