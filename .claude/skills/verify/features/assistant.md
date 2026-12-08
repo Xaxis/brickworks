@@ -497,6 +497,16 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   a gambrel's steeper lower half to the same meet at its break ("ridge gap"
   / "ridge overlap" there) and to unrested. Pictures:
   bench/results/roofbuild3-2026-12-07/.
+  `--cupola=X,Z,W,D[,PART[,COLOUR]]` (roofbuild4, 12-07) seats what stood over
+  X,Z on the ridge, both halves whole: the lapping half's cap tiles left off
+  two studs, a tilting hinge there turned level (section "cupola" within that
+  half) and a base PART (3022) on it, the old head centred on the base. The
+  new parts go in steps of their own after the file's (lower halves, the half
+  lapped, the lapping half, the cupola) and a column's in the step of what it
+  stands on, so the Share panel's Tested passes its steps (the app's own plan
+  put a plate down in the air and hid the chalet's chimney). Check: the
+  repaired file's AUDIT PASS, then gallery_seed.gd's body has tested 4/4.
+  Pictures and bodies: bench/results/roofbuild4-2026-12-07/.
 - `characters laid on joints`: `src/ai/figure_pattern.gd` (`FigurePattern`), read
   by `Assistant._with_figures` ahead of a design's own bricks. One entry of
   submit_design's or check_design's patterns, `{"pattern": "figure", "kind":
