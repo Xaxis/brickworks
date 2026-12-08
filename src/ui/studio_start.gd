@@ -97,14 +97,16 @@ var _lead: Label
 var _close: Button
 var _new: Button
 var _continue: GridContainer
-var _continue_none: Label
+## Where Continue says it has nothing (a BwStateRow), under its grid.
+var _continue_none: VBoxContainer
 var _middle: GridContainer
 var _prompt_box: VBoxContainer
 var _came_list: VBoxContainer
 var _search: LineEdit
 var _found_title: Label
 var _found_grid: GridContainer
-var _found_said: Label
+## Where the gallery says it found nothing or could not be reached (a BwStateRow).
+var _found_said: VBoxContainer
 var _keep: CheckBox
 var _typed: Timer
 var _named: Dictionary = {}
@@ -240,8 +242,7 @@ func _ready() -> void:
 	_continue.add_theme_constant_override("h_separation", 12)
 	_continue.add_theme_constant_override("v_separation", 12)
 	column.add_child(_continue)
-	_continue_none = _label("Nothing saved yet: a model you save is here next time, on any device you sign in on.",
-		13, Look.GREYED, true)
+	_continue_none = VBoxContainer.new()
 	_continue_none.visible = false
 	column.add_child(_continue_none)
 
@@ -292,7 +293,7 @@ func _ready() -> void:
 	_found_grid.add_theme_constant_override("h_separation", 12)
 	_found_grid.add_theme_constant_override("v_separation", 12)
 	column.add_child(_found_grid)
-	_found_said = _label("", 13, Look.GREYED, true)
+	_found_said = VBoxContainer.new()
 	_found_said.visible = false
 	column.add_child(_found_said)
 
@@ -430,6 +431,11 @@ func _ask() -> void:
 		_fill_came()
 		return
 	asked = "asking"
+	# Nothing to show meanwhile (the first ask, or Retry after it failed):
+	# the skeletons in its places, not the error left up while it asks again.
+	if answer.is_empty():
+		_fill_prompt()
+		_fill_came()
 	var token: String = await account.access_token()
 	var got: Dictionary = await shared.studio_start(token, Language.current()) if not token.is_empty() \
 		else {"code": 401}
@@ -465,7 +471,10 @@ func _find(words: String) -> void:
 		return
 	_finding = true
 	finding = words
-	_found_title.text = "Looking…" if words.is_empty() else "Looking for “%s”…" % words
+	# The title it will have over the tiles' skeletons in their places, never
+	# "Looking…" where the tiles will be.
+	_found_title.text = "New in the gallery" if words.is_empty() else "Found for “%s”" % words
+	_found_skeletons()
 	# Searched as them, so nobody they blocked is in it; the first page as
 	# anybody, which the gallery's cache answers at once.
 	var token: String = await account.access_token() \
@@ -492,10 +501,24 @@ func _find(words: String) -> void:
 # -- what each part shows ----------------------------------------------------------
 
 func _fill_continue() -> void:
+	var from_skeleton: bool = BwSkeleton.waiting(_continue)
+	BwSkeleton.hold(_continue, from_skeleton and not models.is_empty())
 	_clear(_continue)
-	_continue_none.visible = models.is_empty()
-	_continue_none.text = "Bringing your models here from your account…" if _bringing \
-		else "Nothing saved yet: a model you save is here next time, on any device you sign in on."
+	_clear(_continue_none)
+	_continue_none.visible = models.is_empty() and not _bringing
+	if models.is_empty():
+		if _bringing:
+			# Their models on their way from the account: as many tiles as
+			# it listed last time, each the tile's own size.
+			for _n: int in _seen("continue", CONTINUE_MOST, CONTINUE_MOST):
+				_continue.add_child(_tile_skeleton(PICTURE))
+		else:
+			_continue_none.add_child(BwStateRow.empty(
+				"Nothing saved yet: a model you save is here next time, on any device you sign in on.",
+				"", Callable(), 1))
+		_counted()
+		return
+	_keep_seen("continue", models.size())
 	var n: int = 0
 	for one: Dictionary in models:
 		var facts: String = "%s · %s" % [_parts_words(int(one["bricks"])), _ago_unix(int(one["modified"]))]
@@ -509,39 +532,82 @@ func _fill_continue() -> void:
 				open_saved.call(path))
 		_continue.add_child(tile)
 		_name("start_continue_%d" % n, tile)
+		if from_skeleton:
+			BwSkeleton.reveal(tile)
 		n += 1
 	_counted()
 
 
 func _fill_prompt() -> void:
+	var from_skeleton: bool = BwSkeleton.waiting(_prompt_box)
+	var held: float = _prompt_box.get_child(1).size.y if from_skeleton and _prompt_box.get_child_count() > 1 \
+		else 0.0
+	var prompt: Variant = answer.get("prompt")
+	# The skeleton's height kept for the card that comes, not for a row that
+	# says it did not: a one-line row over the card's empty room read as broken.
+	BwSkeleton.hold(_prompt_box, from_skeleton and prompt is Dictionary)
 	_clear(_prompt_box)
 	_prompt_box.add_child(_section("This week's quick build"))
-	var prompt: Variant = answer.get("prompt")
 	if not prompt is Dictionary:
-		_prompt_box.add_child(_label("Looking…" if asked == "asking" or asked.is_empty()
-			else ("No quick build this week: the month's challenge is on its page." if asked == "ok"
-				else "Brickworks could not be reached just now."), 13, Look.GREYED, true))
+		if asked == "asking" or asked.is_empty():
+			_prompt_box.add_child(_prompt_card({}))
+		elif asked == "ok":
+			_prompt_box.add_child(BwStateRow.empty("No quick build this week: the month's challenge is on its page.",
+				"", Callable(), 1))
+		else:
+			_prompt_box.add_child(BwStateRow.error("Brickworks could not be reached just now.", _ask, 1))
 		_counted()
 		return
-	var week: Dictionary = prompt
-	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", _tile_face(Color(0.20, 0.42, 0.85, 0.14), Color(0.56, 0.74, 1.0, 0.35)))
+	var box: PanelContainer = _prompt_card(prompt)
+	# As tall as its skeleton stood: a brief of one line leaves the card's
+	# room, not a card that shrinks under the eye.
+	box.custom_minimum_size.y = held
 	_prompt_box.add_child(box)
+	if from_skeleton:
+		BwSkeleton.reveal(box)
+	_counted()
+
+
+## The week's quick build as a card, or with [param week] empty its
+## skeleton: the same card, its words' lines and its button as bones.
+func _prompt_card(week: Dictionary) -> PanelContainer:
+	var waiting: bool = week.is_empty()
+	var box := PanelContainer.new()
+	box.name = "StartPrompt"
+	box.add_theme_stylebox_override("panel", _tile_face(Color(0.20, 0.42, 0.85, 0.14), Color(0.56, 0.74, 1.0, 0.35)))
 	var inside := VBoxContainer.new()
 	inside.add_theme_constant_override("separation", 6)
 	box.add_child(inside)
-	var title := _label(str(week.get("title", "")), 17, Color(0.97, 0.97, 0.98), true)
-	inside.add_child(title)
+	# One line, its whole on the tooltip; the brief three at most: the card
+	# is the same height whatever the week says, so its skeleton is too.
+	var title := _label(str(week.get("title", "")), 17, Color(0.97, 0.97, 0.98))
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.tooltip_text = title.text
+	title.mouse_filter = Control.MOUSE_FILTER_PASS
+	inside.add_child(BwSkeleton.on_line(title, 0.55, 1) if waiting else title)
 	var brief := _label(str(week.get("brief", "")).left(240), 13, Color(0.86, 0.88, 0.92), true)
-	brief.max_lines_visible = 4
-	inside.add_child(brief)
+	brief.max_lines_visible = 3
+	brief.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	inside.add_child(BwSkeleton.on_lines(brief, [0.96, 0.9, 0.62], 1) if waiting else brief)
 	var facts := PackedStringArray()
 	var day: String = SharedModels.day_words(str(week.get("ends_on", "")))
 	if not day.is_empty():
 		facts.append("Publish by %s" % day)
 	var entries: int = int(week.get("entries", 0)) if week.get("entries") is float or week.get("entries") is int else 0
 	facts.append("1 entry so far" if entries == 1 else "%d entries so far" % entries)
-	inside.add_child(_label(" · ".join(facts), 12, Look.GREYED, true))
+	var facts_line := _label(" · ".join(facts), 12, Look.GREYED)
+	facts_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	inside.add_child(BwSkeleton.on_line(facts_line, 0.4, 1) if waiting else facts_line)
+	if waiting:
+		# The button's own size, measured from the button it will be.
+		var like := _button("Start from its template", true)
+		var tall: Vector2 = like.get_combined_minimum_size()
+		like.free()
+		var bone := BwSkeleton.block(tall.x, tall.y, 8.0)
+		bone.dark = 1
+		bone.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		inside.add_child(bone)
+		return box
 	var start: String = str(week.get("start", "")) if week.get("start") is String else ""
 	var template: String = start.get_slice("copy=", 1).get_slice("&", 0) if start.contains("copy=") else ""
 	# A week with no template: its page, with its brief, its entries and how
@@ -563,16 +629,26 @@ func _fill_prompt() -> void:
 			copy.call(template))
 	inside.add_child(go)
 	_name("start_prompt", go)
-	_counted()
+	return box
 
 
 func _fill_came() -> void:
-	_clear(_came_list)
+	var from_skeleton: bool = BwSkeleton.waiting(_came_list)
 	var came: Array = answer.get("came", []) if answer.get("came") is Array else []
+	BwSkeleton.hold(_came_list, from_skeleton and not came.is_empty())
+	_clear(_came_list)
 	if came.is_empty():
-		_came_list.add_child(_label("Looking…" if asked == "asking" or asked.is_empty()
-			else ("Nothing yet. Share a model, and comments, builds and remixes of it come back here."
-				if asked == "ok" else "Brickworks could not be reached just now."), 13, Look.GREYED, true))
+		if asked == "asking" or asked.is_empty():
+			# As many rows as came back last time, each a row's own size.
+			for _n: int in _seen("came", 3, CAME_MOST):
+				_came_list.add_child(_came_skeleton())
+		elif asked == "ok":
+			_keep_seen("came", 0)
+			_came_list.add_child(BwStateRow.empty(
+				"Nothing yet. Share a model, and comments, builds and remixes of it come back here.",
+				"", Callable(), 1))
+		else:
+			_came_list.add_child(BwStateRow.error("Brickworks could not be reached just now.", _ask, 1))
 		_counted()
 		return
 	var n: int = 0
@@ -582,17 +658,30 @@ func _fill_came() -> void:
 		if not one is Dictionary:
 			continue
 		var item: Dictionary = one
-		_came_list.add_child(_came_row(item, n))
+		var row: Button = _came_row(item, n)
+		_came_list.add_child(row)
+		if from_skeleton:
+			BwSkeleton.reveal(row)
 		n += 1
+	_keep_seen("came", n)
 	_counted()
 
 
+## A came-back row's skeleton: the row's own frame and height, the face's
+## disc and its first two lines (the row with nothing in it).
+func _came_skeleton() -> Button:
+	return _came_row({}, -1)
+
+
 func _came_row(item: Dictionary, n: int) -> Button:
+	var waiting: bool = item.is_empty()
 	var row := Button.new()
-	row.name = "StartCame%d" % n
+	row.name = "StartCame%d" % n if not waiting else "StartCameWaiting"
 	row.focus_mode = Control.FOCUS_NONE
-	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE if waiting else Control.MOUSE_FILTER_PASS
+	row.disabled = waiting
+	if not waiting:
+		row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	row.custom_minimum_size = Vector2(0, 58.0 * text_k)
 	row.clip_contents = true
 	_face_button(row, Color(1, 1, 1, 0.035), Color(1, 1, 1, 0.08))
@@ -604,13 +693,20 @@ func _came_row(item: Dictionary, n: int) -> Button:
 	line.add_theme_constant_override("separation", 10)
 	row.add_child(line)
 	var who: String = str(item.get("who", "")) if item.get("who") is String else ""
-	line.add_child(_face_of(item.get("by"), who))
+	var face: Control = _face_of(item.get("by"), who) if not waiting else BwSkeleton.disc(roundf(FACE * text_k))
+	if waiting:
+		(face as BwSkeleton).dark = 1
+	line.add_child(face)
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_theme_constant_override("separation", 1)
 	line.add_child(words)
+	if waiting:
+		words.add_child(BwSkeleton.on_line(_label(" ", 13, Color.WHITE), 0.8, 1))
+		words.add_child(BwSkeleton.on_line(_label(" ", 11, Color.WHITE), 0.45, 1))
+		return row
 	var said: String = str(item.get("line", "")).replace("{who}", who if not who.is_empty() else "A builder")
 	var head := _label(said, 13, Color(0.95, 0.95, 0.96))
 	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -649,12 +745,22 @@ func _came_row(item: Dictionary, n: int) -> Button:
 
 
 func _fill_found(answered: bool) -> void:
+	var from_skeleton: bool = BwSkeleton.waiting(_found_grid)
+	# Its tiles where the skeletons stood; a row in their place when none came.
+	BwSkeleton.hold(_found_grid, from_skeleton and not found.is_empty())
 	_clear(_found_grid)
+	_clear(_found_said)
 	_found_title.text = ("New in the gallery" if found_for.is_empty() else "Found for “%s”" % found_for) \
 		if not found.is_empty() else ""
 	_found_said.visible = found.is_empty()
-	_found_said.text = ("Nothing in the gallery matches. Try fewer words." if answered
-		else "The gallery could not be reached just now.")
+	if found.is_empty():
+		var words: String = found_for
+		_found_said.add_child(BwStateRow.empty("Nothing in the gallery matches. Try fewer words.",
+			"Clear the search", func() -> void:
+				_search.text = ""
+				_find(""), 1) if answered and not words.is_empty()
+			else (BwStateRow.empty("Nothing is in the gallery yet.", "", Callable(), 1) if answered
+				else BwStateRow.error("The gallery could not be reached just now.", func() -> void: _find(words), 1)))
 	var n: int = 0
 	for one: Dictionary in found:
 		var id: String = str(one["id"])
@@ -673,8 +779,21 @@ func _fill_found(answered: bool) -> void:
 				copy.call(id))
 		_found_grid.add_child(tile)
 		_name("start_found_%d" % n, tile)
+		if from_skeleton:
+			BwSkeleton.reveal(tile)
 		n += 1
 	_counted()
+
+
+## The gallery's tiles' skeletons in their places while it is asked (its
+## first page or a search): as many as it shows, each a tile's own size.
+func _found_skeletons() -> void:
+	_found_grid.custom_minimum_size.y = 0.0
+	_clear(_found_grid)
+	_clear(_found_said)
+	_found_said.visible = false
+	for _n: int in FOUND_MOST:
+		_found_grid.add_child(_tile_skeleton(PICTURE * 0.82))
 
 
 ## Three real things shown (a model of theirs, a notice, the week's build,
@@ -693,6 +812,25 @@ func real_items() -> int:
 func _chose(what: Dictionary) -> void:
 	chosen = what
 	close("chosen")
+
+
+## How many of [param what] ("continue", "came") it showed the last time it
+## had an answer (ShellPrefs "start_seen"), at least one and at most
+## [param most]: its skeletons hold that many places, so a return visit's
+## page holds the size its answer will have. [param otherwise] before then.
+static func _seen(what: String, otherwise: int, most: int) -> int:
+	var seen: Variant = ShellPrefs.value("start_seen")
+	var n: Variant = (seen as Dictionary).get(what) if seen is Dictionary else null
+	return clampi(int(n), 1, most) if n is int or n is float else otherwise
+
+
+static func _keep_seen(what: String, n: int) -> void:
+	var seen: Variant = ShellPrefs.value("start_seen")
+	var kept: Dictionary = (seen as Dictionary).duplicate() if seen is Dictionary else {}
+	if kept.get(what) is int and int(kept[what]) == n:
+		return
+	kept[what] = n
+	ShellPrefs.put("start_seen", kept)
 
 
 # -- laid out ------------------------------------------------------------------------
@@ -753,6 +891,7 @@ func _tile(title: String, facts: String, picture: String, picture_size: Vector2,
 	inside.add_theme_constant_override("separation", 3)
 	tile.add_child(inside)
 	var frame := Panel.new()
+	frame.name = "Frame"
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.custom_minimum_size = Vector2(0, picture_size.y - 12.0)
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -770,20 +909,54 @@ func _tile(title: String, facts: String, picture: String, picture_size: Vector2,
 	shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.add_child(shown)
 	# Its stored picture, or, with none or none that comes, its own file
-	# drawn: a model is shown as itself, never as a letter.
+	# drawn: a model is shown as itself, never as a letter. Its place
+	# breathes until one lands (_landed).
+	if not picture.is_empty() or not model_path.is_empty():
+		BwSkeleton.cover(frame, 1, 6.0)
 	if not picture.is_empty():
 		_picture_into(shown, picture, func() -> void:
 			if not model_path.is_empty():
-				_drawn_into(shown, model_path))
+				_drawn_into(shown, model_path)
+			else:
+				_landed(shown, null))
 	elif not model_path.is_empty():
 		_drawn_into(shown, model_path)
 	var name_line := _label(title, 13, Color(0.96, 0.96, 0.97))
+	name_line.name = "NameLine"
 	name_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	inside.add_child(name_line)
 	var facts_line := _label(facts, 11, Look.GREYED)
+	facts_line.name = "FactsLine"
 	facts_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	inside.add_child(facts_line)
 	return tile
+
+
+## A tile's skeleton: the tile's own frame and size, its picture's place
+## and its two lines breathing; not pressable.
+func _tile_skeleton(picture_size: Vector2) -> Button:
+	var tile: Button = _tile("", "", "", picture_size)
+	tile.name = "TileWaiting"
+	tile.disabled = true
+	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	BwSkeleton.cover(tile.find_child("Frame", true, false) as Control, 1, 6.0)
+	BwSkeleton.on_line(tile.find_child("NameLine", true, false) as Label, 0.7, 1)
+	BwSkeleton.on_line(tile.find_child("FactsLine", true, false) as Label, 0.45, 1)
+	return tile
+
+
+## A tile's picture come, [param texture] (null: none to be had, its file
+## not drawn either): its place stops breathing and the picture fades in.
+func _landed(rect: TextureRect, texture: Texture2D, whole: bool = true) -> void:
+	if not is_instance_valid(rect):
+		return
+	BwSkeleton.clear(rect.get_parent() as Control)
+	if texture == null:
+		return
+	rect.texture = texture
+	rect.set_meta("whole", whole)
+	BwSkeleton.reveal(rect)
 
 
 func _tile_face(fill: Color, edge: Color) -> StyleBoxFlat:
@@ -901,7 +1074,9 @@ func page_state() -> Dictionary:
 		"shown_ms": shown_ms, "filled_ms": filled_ms, "chosen": chosen, "items": items,
 		"names": models.map(func(one: Dictionary) -> String: return str(one["name"])),
 		"pictured": _pictured(_continue), "whole": _pictured(_continue, true), "held": _held.size(),
-		"faces": _faces()}
+		"faces": _faces(), "skeletons": get_tree().get_nodes_in_group(BwSkeleton.GROUP).filter(
+			func(bone: Node) -> bool: return is_ancestor_of(bone) and (bone as Control).is_visible_in_tree()).size()
+			if is_inside_tree() else 0}
 
 
 ## How many of [param grid]'s tiles show a picture; with [param whole], a
@@ -952,9 +1127,10 @@ func _picture_into(rect: TextureRect, address: String, otherwise: Callable = Cal
 	if texture == null:
 		if otherwise.is_valid():
 			otherwise.call()
+		else:
+			_landed(rect, null)
 		return
-	rect.texture = texture
-	rect.set_meta("whole", true)
+	_landed(rect, texture, true)
 	if hidden != null and is_instance_valid(hidden):
 		hidden.visible = false
 
@@ -981,6 +1157,8 @@ func _draw_all() -> void:
 			if Time.get_ticks_msec() - since < COMING_MS:
 				_drawing.append(job)
 				await get_tree().create_timer(1.0).timeout
+			else:
+				_landed(rect, null)
 			continue
 		var waited_out: bool = Time.get_ticks_msec() - since >= COMING_MS
 		var drawn: Array = await _drawing_of(path, waited_out)
@@ -990,9 +1168,7 @@ func _draw_all() -> void:
 		if waiting.is_empty() or waited_out:
 			# Whole, or all it will ever have: what the tile shows.
 			_held.erase(path)
-			if drawn[0] != null:
-				rect.texture = drawn[0]
-				rect.set_meta("whole", bool(drawn[1]))
+			_landed(rect, drawn[0], bool(drawn[1]))
 			continue
 		# Parts still coming over the wire: nothing shown yet, and drawn again
 		# once they have come (_part_came), never as a model with holes in it.

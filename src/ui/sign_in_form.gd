@@ -479,12 +479,16 @@ func _to_way(name: String) -> void:
 
 func _set_busy(busy: bool) -> void:
 	_busy = busy
+	# The button pressed busy with a ring before its words, which stay
+	# (docs/APP_DESIGN_SYSTEM.md "Loading"); neither pressable meanwhile.
+	BwSpinner.busy(_send, busy and _step == Step.ADDRESS)
+	BwSpinner.busy(_verify, busy and _step == Step.CODE)
 	_send.disabled = busy
 	_verify.disabled = busy
 	_email.editable = not busy
 	_code_row.set_editable(not busy)
-	_send.text = "Sending…" if busy and _step == Step.ADDRESS else "Email me a code"
-	_verify.text = "Checking…" if busy and _step == Step.CODE else "Sign in"
+	_send.text = "Email me a code"
+	_verify.text = "Sign in"
 	if busy:
 		_note.visible = false
 

@@ -343,13 +343,20 @@ export function photoPostHtml(photo) {
     + `<p class="post-verbs"><a class="cta ghost small" href="${escapeHtml(appAt(`view=${photo.model}&build`))}">${escapeHtml(say("Build it too"))}</a></p></div></article>`;
 }
 
-/// A post's skeleton: the home holds three in its page (web/index.html)
-/// until the stream is drawn, and puts them back while a tab's posts come
+/// A post's skeleton, a build's post in bones at its size (site.css
+/// .post.skeleton): its head, its picture, its title's two lines, the line
+/// of how it was made and its row of controls (like, comments, the studio's
+/// door, More). The home holds four in its page (web/index.html), a row at
+/// the stream's widest, the fourth shown only there, until the stream is
+/// drawn, and puts them back while a tab's posts come and on Retry
 /// (web/landing.js); tools/web/card_check.mjs keeps the page's copies this.
 export function postSkeletonHtml() {
   return '<div class="post skeleton" aria-hidden="true"><div class="post-head"><span class="bone round"></span>'
-    + '<span class="bone short"></span></div><div class="post-pic"></div><div class="post-words"><span class="bone wide"></span>'
-    + '<span class="bone"></span><span class="bone short"></span></div></div>';
+    + '<span class="bone short"></span></div><div class="post-pic"></div><div class="post-words">'
+    + '<span class="post-title"><span class="bone line wide"></span><span class="bone line"></span></span>'
+    + '<span class="post-made"><span class="bone line short"></span></span>'
+    + '<span class="post-acts"><span class="bone round"></span><span class="bone round"></span><span class="bone button"></span>'
+    + '<span class="bone round"></span></span></div></div>';
 }
 
 /// One item of the stream as HTML.

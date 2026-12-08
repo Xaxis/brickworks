@@ -1448,6 +1448,10 @@ func _add_part_colours() -> void:
 	var listed: Array = PartsBin.part_colours(library, info, PART_COLOURS_MOST)
 	if listed.is_empty():
 		return
+	# Its sets' counts still on their way over the wire: each count's place a
+	# line's bone until they come (colour_sets_came builds this again), not a
+	# blank that fills in later (docs/APP_DESIGN_SYSTEM.md "Loading").
+	var counts_coming: bool = library.colour_sets_of(info.id) == null
 	var title := Label.new()
 	title.name = "PartColoursTitle"
 	title.theme_type_variation = &"SectionHeader"
@@ -1486,6 +1490,8 @@ func _add_part_colours() -> void:
 		counted.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		counted.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		counted.text = tr_n("%s set", "%s sets", many) % _comma(many) if many > 0 else ""
+		if counts_coming:
+			BwSkeleton.on_line(counted, 0.72)
 		cell.add_child(counted)
 		flow.add_child(cell)
 	_palette.add_child(flow)

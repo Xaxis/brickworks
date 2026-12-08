@@ -40,6 +40,9 @@ const TALL := 700.0
 const CARD := 168.0
 const GAP := 10.0
 const COVER_TALL := 112.0
+## Cards' skeletons laid while a page is asked: three rows of four, more
+## than the dialog shows at once.
+const SKELETONS := 12
 ## Covers asked for at once.
 const FETCHING := 4
 ## The gallery's sorts, as its page names them (api/_directory.js SORTS).
@@ -59,6 +62,7 @@ var _source: String = "sets"
 var _tabs: Dictionary = {}
 var _controls: Dictionary = {}
 var _status: Label
+var _trouble: VBoxContainer
 var _note: Label
 var _search: LineEdit
 var _theme: OptionButton
@@ -286,6 +290,11 @@ func _build() -> void:
 	# How many the words found, said to a screen reader as it changes.
 	_status.accessibility_live = AccessibilityServer.LIVE_POLITE
 	column.add_child(_status)
+	# Where the list says it could not be had, with Retry (BwStateRow), in
+	# the cards' place.
+	_trouble = VBoxContainer.new()
+	_trouble.visible = false
+	column.add_child(_trouble)
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -544,7 +553,13 @@ func asking() -> Dictionary:
 func _fill() -> void:
 	_asked += 1
 	var asked: int = _asked
-	_say("Looking…")
+	# The cards' skeletons in their places while the page is asked, never
+	# "Looking…" over the last page's cards (docs/APP_DESIGN_SYSTEM.md "Loading").
+	_say("")
+	_show_trouble("")
+	_none.visible = false
+	_scroll.visible = true
+	_lay_skeletons(clampi(_shown.size(), 4, SKELETONS) if not _shown.is_empty() else SKELETONS)
 	var found: Dictionary
 	if _source == "sets":
 		found = await _sets(asking())
@@ -567,9 +582,14 @@ func _fill() -> void:
 	var none: bool = bool(found.get("answered", false)) and _shown.is_empty() and not words.is_empty()
 	if none:
 		_say_none(words)
+	# Not answered at all: what failed, and Retry, where the cards would be.
+	var failed: bool = not bool(found.get("answered", false)) and _shown.is_empty()
+	_show_trouble(str(found.get("said", "")) if failed else "")
+	if failed:
+		_say("")
 	_none.visible = none
-	_scroll.visible = not none
-	_status.visible = not none
+	_scroll.visible = not none and not failed
+	_status.visible = not none and not failed
 	last = {"asked": asked, "source": _source, "ask": asking(), "total": int(found.get("total", _shown.size())),
 		"shown": _shown.map(func(one: Dictionary) -> String: return str(one["id"])),
 		"status": _status.text, "none": _none_words.text if none else ""}
@@ -702,13 +722,17 @@ func _lay_grid() -> void:
 
 
 func _lay_cards() -> void:
+	var from_skeleton: bool = BwSkeleton.waiting(_grid)
 	for child: Node in _grid.get_children():
 		_grid.remove_child(child)
 		child.queue_free()
 	_controls.erase("library_open_first")
 	_wanted.clear()
 	for n: int in _shown.size():
-		_grid.add_child(_card(_shown[n], n == 0))
+		var card: Control = _card(_shown[n], n == 0)
+		_grid.add_child(card)
+		if from_skeleton:
+			BwSkeleton.reveal(card)
 	_lay_grid()
 	for card: Dictionary in _shown:
 		if not _covers.has(str(card["picture"])):
@@ -740,6 +764,9 @@ func _card(card: Dictionary, first: bool) -> Control:
 	cover.texture = _covers.get(str(card["picture"]))
 	cover.set_meta("picture", str(card["picture"]))
 	column.add_child(cover)
+	# Its place breathes until its cover comes (_fetch_covers).
+	if not _covers.has(str(card["picture"])) and not str(card["picture"]).is_empty():
+		BwSkeleton.cover(cover)
 	# A set's name is a name, drawn as it is in any language (Language): a
 	# set named Car stays Car. Its theme's names too, and its words in the
 	# language ("City > Polizei").
@@ -774,6 +801,52 @@ func _card(card: Dictionary, first: bool) -> Control:
 	return panel
 
 
+## [param n] cards' skeletons in the grid while a page is asked: each a
+## card's own frame and size, its cover, its lines and its two buttons as
+## bones, not pressable.
+func _lay_skeletons(n: int) -> void:
+	for child: Node in _grid.get_children():
+		_grid.remove_child(child)
+		child.queue_free()
+	_controls.erase("library_open_first")
+	_controls.erase("library_put_first")
+	for _n: int in n:
+		var panel: Control = _card({"id": "", "name": " ", "facts": " ", "theme": "", "credit": " ",
+			"picture": "", "kind": "community", "licence": ""}, false)
+		panel.name = "CardWaiting"
+		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var lines: int = 0
+		for node: Node in panel.find_children("*", "", true, false):
+			if node is TextureRect:
+				BwSkeleton.cover(node as Control)
+			elif node is Label:
+				BwSkeleton.on_line(node as Label, [0.8, 0.5, 0.6][mini(lines, 2)])
+				lines += 1
+			elif node is Button:
+				var button: Button = node
+				button.disabled = true
+				button.focus_mode = Control.FOCUS_NONE
+				button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				button.self_modulate = Color(1, 1, 1, 0)
+				BwSkeleton.cover(button)
+		_grid.add_child(panel)
+	_lay_grid()
+
+
+## [param said] as what failed, with Retry asking again, in the cards'
+## place; "" puts it away.
+func _show_trouble(said: String) -> void:
+	for child: Node in _trouble.get_children():
+		_trouble.remove_child(child)
+		child.queue_free()
+	_trouble.visible = not said.is_empty()
+	if said.is_empty():
+		return
+	var row := BwStateRow.error(said, func() -> void: await _fill())
+	_trouble.add_child(row)
+	_controls["library_retry"] = row.button
+
+
 func _label(text: String, size: int, fade: float) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -802,7 +875,9 @@ func _fetch_covers() -> void:
 		for shown: Node in _grid.get_children():
 			var rect: TextureRect = shown.find_child("cover", true, false) as TextureRect
 			if rect != null and str(rect.get_meta("picture", "")) == picture:
+				BwSkeleton.clear(rect)
 				rect.texture = texture
+				BwSkeleton.reveal(rect)
 	_fetchers -= 1
 	_tell_page()
 

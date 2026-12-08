@@ -803,8 +803,16 @@ function startParts(section) {
     list.style.minHeight = show === "all" ? reserved : "";
     if (all) all.hidden = open || rows.length <= LOTS_SHOWN;
   };
+  // The list that did not come, said in its place as one row with Retry
+  // (site.css .state, the one loading pattern); made the first time.
+  let unloaded = null;
   const load = () => {
     if (asked) return asked;
+    // Asked, or asked again: the list's skeleton rows in its place (api/share.js
+    // partsSection), not the row that said it did not come.
+    if (unloaded) unloaded.hidden = true;
+    list.hidden = false;
+    list.setAttribute("aria-busy", "true");
     // What draws the pictures, asked for beside the list and only with it,
     // so a visit that never comes near the list loads neither.
     const drawer = import("/part-pictures.js").catch(() => null);
@@ -815,10 +823,24 @@ function startParts(section) {
         if (!body || !Array.isArray(body.lots)) {
           list.removeAttribute("aria-busy");
           if (all) all.hidden = true;
-          const item = document.createElement("li");
-          item.className = "group";
-          item.textContent = say("The list did not come. Reload the page to ask for it again.");
-          list.replaceChildren(item);
+          // Its skeleton rows kept, out of sight, for Retry to show again.
+          list.hidden = true;
+          if (!unloaded) {
+            unloaded = document.createElement("p");
+            unloaded.className = "state";
+            unloaded.setAttribute("role", "alert");
+            const retry = document.createElement("button");
+            retry.type = "button";
+            retry.className = "link";
+            retry.textContent = say("Retry");
+            retry.addEventListener("click", () => {
+              if (all) all.hidden = open;
+              load();
+            });
+            unloaded.append(`${say("The parts list did not load just now.")} `, retry);
+            list.after(unloaded);
+          }
+          unloaded.hidden = false;
           asked = null;
           return null;
         }
@@ -1113,15 +1135,36 @@ function startComments(section) {
     return one.older ? say("{where}, an older version", { where }) : where;
   };
   const tell = (text) => { said.textContent = text; };
+  // The comments that did not come, said in their place as one row with
+  // Retry (site.css .state, the one loading pattern), which puts the
+  // skeleton back while they are asked again, where none are drawn yet.
+  const unloaded = document.createElement("p");
+  unloaded.className = "state";
+  unloaded.hidden = true;
+  unloaded.setAttribute("role", "alert");
+  const unloadedSaid = document.createElement("span");
+  unloaded.append(unloadedSaid, " ", button(say("Retry"), () => {
+    unloaded.hidden = true;
+    const hold = document.getElementById("comments-hold");
+    if (hold) hold.hidden = false;
+    load();
+  }));
+  section.querySelector(".comments-body").before(unloaded);
 
   async function load() {
     const path = `/api/people?op=comments&id=${model}&v=${version}`;
     let answer;
-    if (signedIn()) {
-      answer = await call(path);
-    } else {
-      const reply = await fetch(path, { headers: { accept: "application/json" } });
-      answer = { status: reply.status, body: await reply.json().catch(() => ({})) };
+    try {
+      if (signedIn()) {
+        answer = await call(path);
+      } else {
+        const reply = await fetch(path, { headers: { accept: "application/json" } });
+        answer = { status: reply.status, body: await reply.json().catch(() => ({})) };
+      }
+    } catch {
+      // No answer at all (offline, the connection dropped): said as one
+      // that failed is, not a skeleton left up for good.
+      answer = { status: 0, body: {} };
     }
     // The skeleton holding its place (api/share.js commentsSection) goes in
     // the frame it is drawn in.
@@ -1136,10 +1179,14 @@ function startComments(section) {
       return;
     }
     if (answer.status !== 200) {
-      // Its tab says why, where the comments would be.
-      hold?.remove();
-      return tell(told(answer.body.error, say("The comments did not load just now.")));
+      // Its tab says why, where the comments would be; the skeleton kept,
+      // out of sight, for Retry.
+      if (hold) hold.hidden = true;
+      unloadedSaid.textContent = told(answer.body.error, say("The comments did not load just now."));
+      unloaded.hidden = false;
+      return;
     }
+    unloaded.hidden = true;
     state = answer.body;
     // Its likes and builds as they are now, over what the kept page said.
     if (state.counts) {
