@@ -62,6 +62,11 @@ func _run() -> void:
 	_check("the window up and settled, still none loaded: %s" % ", ".join(_loaded()),
 		_loaded().is_empty())
 	_check("and nothing asked Later for one: %s" % str(_took()), _took().is_empty())
+	# What no layout shows is not made by the start either (buildlazy, 12-08):
+	# the registry's old toolbar (Shell.toolbar; the tab walk made it once,
+	# right after the first frame) and the hidden bin's list of parts.
+	_check("the old toolbar no layout shows is not made", _shell.get("_toolbar") == null)
+	_check("...nor the hidden bin's list of parts", bool((_main.get("_bin") as Node).get("_list_due")))
 	# A signed-in person's collection arrives a few seconds after the window
 	# is made (Shell.collection_store): it told the assistant, and asking for
 	# it made one then, on the web 5 to 9 s of compiling under the person's
