@@ -16,11 +16,12 @@
 ##    its row of steps and its Booklet row shown (steps_bar start(), which
 ##    set them only on a change of order); its Lay out the page… a
 ##    fingertip each way, and a tap on it opens the page editor.
-## 3. select: a part tapped, Select tapped while lit, two more tapped: three
-##    selected, said in the line over the model; one of them tapped again
-##    takes it out; a tap on nothing keeps them; Select again ends it and a
-##    tap selects one alone. Three painted in 6 taps at most (the desktop's
-##    4: the walk's 9 one at a time).
+## 3. select: a finger held on a part, its sheet's Select more, two more
+##    tapped: three selected, said in the line over the model; one of them
+##    tapped again takes it out; a tap on nothing keeps them and ends it, and
+##    a tap selects one alone. Three painted in 6 taps at most (the desktop's
+##    4: the walk's 9 one at a time). The dock has no Select (phone.png,
+##    phonefix).
 ## 4. line: the line over the model laid out as ever while the probe holds
 ##    the scale (PhoneShell.holds_scale): six seconds after "opened Car —
 ##    61 bricks", with Motions open, it says what a finger does now and
@@ -382,14 +383,22 @@ func _select() -> void:
 	_builder.clear_selection()
 	await _frames(4)
 	_presses = 0
-	await _tap(parts[0][1])
-	_check("a tap selects one (%d)" % _builder.selection.size(), _builder.selection.size() == 1
+	# A finger held on it: what the phone's hold does once its time is up
+	# (Main._on_phone_hold), the part selected and its sheet up.
+	_presses += 1
+	_main.call("_right_click", parts[0][1])
+	await _frames(12)
+	_check("a hold selects one (%d)" % _builder.selection.size(), _builder.selection.size() == 1
 		and _builder.selection.has(ids[0]))
-	await _tap(_middle(_named("phone_select")))
+	var more: Control = _named("phone_row_select_more")
+	_check("its sheet has Select more", more != null and more.is_visible_in_tree())
+	if more != null:
+		await _tap(_middle(more))
+		await _frames(10)
 	var adding: bool = (_verbs.get("adding") == true)
 	var hint: String = str((_phone.call("state") as Dictionary).get("hint", ""))
-	_check("Select, tapped while lit, adds by tap: the line says \"%s\"" % hint,
-		adding and "add" in hint and "Select" in hint)
+	_check("Select more adds by tap: the line says \"%s\"" % hint,
+		adding and "add" in hint and "nothing" in hint)
 	await _tap(parts[1][1])
 	await _tap(parts[2][1])
 	_check("two more tapped: %d selected (%s)" % [_builder.selection.size(), ids],
@@ -410,19 +419,18 @@ func _select() -> void:
 		return _world.get_brick(id) != null and _world.get_brick(id).color_code == code).size()
 	_check("three painted in %d taps (the desktop's 4; at most 8): %d of 3" % [_presses, painted],
 		painted == 3 and _presses <= 8)
-	# One taken out, a tap on nothing, Select again.
+	# One taken out, then a tap on nothing ends it.
 	await _tap(parts[1][1])
 	_check("a part tapped again is taken out (%d selected)" % _builder.selection.size(),
 		_builder.selection.size() == 2 and not _builder.selection.has(ids[1]))
 	await _tap(_empty_spot())
-	_check("a tap on nothing keeps them (%d selected)" % _builder.selection.size(),
-		_builder.selection.size() == 2)
-	await _tap(_middle(_named("phone_select")))
-	_check("Select again ends it", not (_verbs.get("adding") == true))
+	_check("a tap on nothing keeps them (%d selected) and ends it" % _builder.selection.size(),
+		_builder.selection.size() == 2 and not (_verbs.get("adding") == true))
 	await _tap(parts[2][1])
 	_check("then a tap selects one alone (%d)" % _builder.selection.size(),
 		_builder.selection.size() == 1 and _builder.selection.has(ids[2]))
-	_check("taps before Colour: %d (a part, Select, two parts)" % taps, taps == 4)
+	_check("presses before Colour: %d (a hold, Select more, two parts)" % taps, taps == 4)
+	_check("the dock has no Select (phone.png)", _named("phone_select") == null)
 	_builder.clear_selection()
 
 

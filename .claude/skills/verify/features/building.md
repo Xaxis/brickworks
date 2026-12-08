@@ -4270,11 +4270,12 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   on no button; the title is whole or not drawn, never a cut word ("Meh",
   "Mor"). `railfit_tablet_probe` (1024 x 768, 768 x 1024, 1280 x 800) and
   `railfit_probe` (844 x 390, 390 x 844) at 100% and 150% in en and de:
-  Settings on the screen with no scroll, pressed it opens Settings. Select tapped
-  while lit with nothing in hand turns `EditVerbs.adding` on (the pointer
-  with a plus; the hint says "tap parts to add or take out · Select when
-  done"): each tap adds a part or takes it out, a tap on nothing keeps them,
-  Select or another tool ends it; a hold is still the part's actions. The
+  Settings on the screen with no scroll, pressed it opens Settings. The dock
+  has no Select (phone.png, phonefix): a hold's sheet's Select more
+  (`row_select_more`) turns `EditVerbs.adding` on (the hint says "tap parts
+  to add or take out · tap nothing when done"): each tap adds a part or takes
+  it out, a tap on nothing keeps them and ends it, as another tool does; the
+  dock's Delete puts back what is in hand (`PhoneShell._chose`). The
   timeline: its Booklet row shown on a model as it first opens
   (`StepsBar.start` sets the order's rows every time); its buttons a
   fingertip (`TouchSizing.size_panel`), on a phone held upright its rows of
@@ -5305,7 +5306,7 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   colour, in sight. Then in Full and Simple a part lifted off a three-part
   model: Settings (More's head in Full, the menu's command in Simple) keeps
   it in hand, a pointer move and a tap on Settings neither move it nor put it
-  down, closed it is still in hand and Select puts it back where it stood;
+  down, closed it is still in hand and Delete puts it back where it stood;
   Account's Sign out puts it back where it stood, nothing in hand. Every part
   where it stood each time. Pictures `part_*`, `colour_*`, `hand_*`.
 - `simplesides probe` (`src/dev/simplesides_probe.gd`; `PROBE_SIZE=390x844

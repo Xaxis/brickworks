@@ -1601,19 +1601,13 @@ func _chose(what: String) -> void:
 			else:
 				verbs.press("tip")
 				app.call("_refresh_preview")
-		"select":
-			# Lit, with nothing in hand: a finger's way to add to the
-			# selection (EditVerbs.adding), on and off, as a phone's photos
-			# and files have Select. Else what a right click does: lets go
-			# of what is in hand.
-			var holding: bool = verbs.shows_ghost() or builder.is_carrying() \
-				or builder.is_holding_figure()
-			if verbs.mode == "select" and not holding:
-				verbs.adding = not verbs.adding
-			else:
-				app.call("_right_click")
 		"delete":
-			if not builder.selection.is_empty():
+			# With something in hand, what a right click does: it is put
+			# back, as the line over the model says (hint). The dock has no
+			# Select (phone.png), whose press this was.
+			if verbs.shows_ghost() or builder.is_carrying() or builder.is_holding_figure():
+				app.call("_right_click")
+			elif not builder.selection.is_empty():
 				shell.run("delete")
 			else:
 				shell.run("mode_delete" if verbs.mode != "delete" else "mode_select")
@@ -1762,10 +1756,10 @@ func _show_tools() -> void:
 		_share_top()
 	var holding: bool = verbs.shows_ghost() or builder.is_carrying()
 	var selected: bool = not builder.selection.is_empty()
-	# Adding ends with Select, and with anything taken in hand.
+	# Adding ends with a tap on nothing (EditVerbs.click), and with anything
+	# taken in hand.
 	if verbs.adding and holding:
 		verbs.adding = false
-	_show_adding(verbs.adding)
 	var chat: SideDock = app.get("_chat_dock")
 	_lit("assistant", chat != null and chat.is_open())
 	# One control of the dock pressed: the open sheet's. The tool in use is
@@ -1776,24 +1770,11 @@ func _show_tools() -> void:
 	_lit("parts", _parts.is_open())
 	_lit("colour", _colours.is_open())
 	_lit("more", _more.is_open())
-	_in_use("select", not open and verbs.mode == "select" and not holding)
 	_in_use("delete", not open and verbs.mode == "delete")
 	_in_use("move", not open and verbs.mode == "move")
 	(_tool_buttons["turn"] as Button).disabled = not (holding or selected)
 	(_tool_buttons["undo"] as Button).disabled = not shell.can("undo")
 	(_tool_buttons["redo"] as Button).disabled = not shell.can("redo")
-
-
-## Select's picture while a tap adds a part to the selection or takes it
-## out: the pointer with a plus. Said by its words too.
-func _show_adding(on: bool) -> void:
-	var button: Button = _tool_buttons.get("select")
-	if button == null or bool(button.get_meta("adding", false)) == on:
-		return
-	button.set_meta("adding", on)
-	button.icon = Icons.icon_for(Toolbar.TOOLS + ("select_more" if on else "pointer") + ".svg",
-		p(24), Icons.density(self))
-	button.accessibility_description = "on: a tap adds a part or takes it out" if on else ""
 
 
 func _lit(what: String, on: bool) -> void:
@@ -1932,21 +1913,24 @@ func hint() -> String:
 	# Something carried whole (a construction, a paste, parts lifted) before
 	# the part in hand, which is only the last one taken: holding "window in
 	# a wall", the line said "Tap to put Brick 2 x 4 down" (bintech).
+	# What ends each, said where the dock has no Select (phone.png): Delete
+	# puts back what is in hand, the tool pressed again ends it, a tap on
+	# nothing ends adding.
 	if builder.is_carrying():
-		return _line("Tap where it goes", "Select puts it back")
+		return _line("Tap where it goes", "Delete puts it back")
 	if verbs.shows_ghost():
 		var info: PartLibrary.PartInfo = library.parts.get(builder.held_part)
 		var name: String = Inventory._tidy(info.name) if info != null else builder.held_part
-		return _line("Tap to put %s down" % name, "drag turns the view · two fingers turn and zoom")
+		return _line("Tap to put %s down" % name, "Delete puts it back · drag turns the view")
 	match verbs.mode:
 		"delete":
-			return _line("Tap a part to take it off", "Select when done")
+			return _line("Tap a part to take it off", "Delete again when done")
 		"paint":
 			return _line("Tap a part to paint it")
 	if verbs.adding and verbs.mode == "select":
 		var many: int = builder.selection.size()
-		return _line("%d selected" % many, "tap parts to add or take out · Select when done") if many > 0 \
-			else _line("Tap parts to select them", "Select when done")
+		return _line("%d selected" % many, "tap parts to add or take out · tap nothing when done") \
+			if many > 0 else _line("Tap parts to select them", "tap nothing when done")
 	if not builder.selection.is_empty():
 		var count: int = builder.selection.size()
 		var whole: String = _whole_assembly()
@@ -2333,6 +2317,15 @@ func _fill_context(words: String) -> void:
 		if item.begins_with("-"):
 			if item.length() > 1:
 				_context.add_heading(item.substr(1))
+			# A finger's Shift: each tap after it adds a part or takes it
+			# out, a tap on nothing ends it (EditVerbs.adding), as a hold on
+			# a phone's photo begins choosing more. The dock's Select did it
+			# before phone.png drew the dock without one (phonefix).
+			if item == "-Select":
+				_context.add_row_to("Select more", "select_more", func() -> void:
+					var verbs: EditVerbs = app.get("_verbs")
+					if verbs != null and verbs.mode == "select":
+						verbs.adding = true)
 			continue
 		var command: Commands.Command = shell.command(item)
 		if command == null:

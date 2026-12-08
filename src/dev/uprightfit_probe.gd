@@ -17,7 +17,7 @@
 ##              from the header's menu (the same command). Over a part in
 ##              hand it keeps it: a move of the pointer over Settings and a
 ##              tap on it neither move it nor put it down; closed, the part
-##              is still in hand, and Select puts it back where it stood.
+##              is still in hand, and Delete puts it back where it stood.
 ##   Sign out   from Account (More's head, or the menu in Simple): the part
 ##              goes back where it stood, as Esc puts it, and nothing is in
 ##              hand under the sign-in screen.
@@ -288,9 +288,10 @@ func _in_hand(size: Vector2i, layer: StringName, what: String) -> void:
 			panel.hide()
 		await _frames(20)
 		_ok(builder.is_carrying(), "%s: Settings closed, the part is still in hand" % label)
-		# Put back by the person's own way: Select lets go of what is in hand.
+		# Put back by the person's own way: the dock's Delete puts back what
+		# is in hand (no Select on the dock, phone.png).
 		if layer == &"full":
-			_phone.call("_chose", "select")
+			_phone.call("_chose", "delete")
 		else:
 			(_main.get("_verbs") as EditVerbs).put_away()
 		await _frames(10)
