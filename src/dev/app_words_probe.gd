@@ -153,9 +153,12 @@ func _run() -> void:
 	_check("...and say what is folded as people say it: \"%s\"" % status,
 		not status.contains("variants folded"))
 
-	_check("%d words read, %d faults" % [_read, _faults.size()], _faults.is_empty())
-	for fault: String in _faults.keys().slice(0, 40):
-		print("    %s" % fault)
+	_check("%d words read, %d faults, in %d places" % [_read, _faults.size(), _places.size()], _faults.is_empty())
+	# Each place once, by where it is and what is wrong, with how often and
+	# one example: the list to mend.
+	for place: String in _places:
+		print("    %dx %s" % [int(_places[place][0]), place])
+		print("        e.g. %s" % str(_places[place][1]))
 	_finish()
 
 
@@ -219,26 +222,46 @@ func _judge(said: String, state: String, where: String, seconds: Dictionary) -> 
 	_read += 1
 	var found: RegExMatch = _token.search(said)
 	if found != null:
-		_faults["%s: %s says %s (\"%s\")" % [state, where, found.get_string(), said.left(80)]] = true
+		_fault(state, where, "an unfilled %s" % found.get_string(), said)
 	if _apart.search(said) != null:
-		_faults["%s: %s writes a size apart (\"%s\")" % [state, where, said.left(80)]] = true
+		_fault(state, where, "a size written apart", said)
 	if _counted.search(said.strip_edges()) != null or said.contains("variants folded"):
-		_faults["%s: %s counts the colours' act (\"%s\")" % [state, where, said.left(80)]] = true
+		_fault(state, where, "a count on the colours' act", said)
 	for other: String in seconds:
 		if said.contains(other):
-			_faults["%s: %s says \"%s\", the app's name being \"%s\"" % [state, where, other,
-				seconds[other]]] = true
+			_fault(state, where, "a second spelling (\"%s\" for \"%s\")" % [other, seconds[other]], said)
 
 
+## A fault kept, and its place counted: where it is (its node's path without
+## the engine's numbers) and what is wrong.
+func _fault(state: String, where: String, what: String, said: String) -> void:
+	var key: String = "%s: %s: %s" % [state, where, what]
+	_faults[key] = true
+	var place: String = "%s: %s" % [_unnumbered.sub(where, "", true), what.get_slice(" (", 0)]
+	if not _places.has(place):
+		_places[place] = [0, "%s (\"%s\")" % [what, said.left(90).replace("\n", " / ")]]
+	_places[place][0] = int(_places[place][0]) + 1
+
+
+## Each place a fault is, once: [count, an example].
+var _places: Dictionary = {}
+var _unnumbered := RegEx.create_from_string("@[A-Za-z]+@\\d+")
+
+
+## Where [param node] is, as its maker is found: the nearest script of the
+## app's above it (or its own) and the node's own kind and name.
 func _path(node: Node) -> String:
-	var out: String = str(node.name)
-	var up: Node = node.get_parent()
-	for _n: int in 3:
-		if up == null or up == root:
+	var up: Node = node
+	while up != null and up != root:
+		var script: Script = up.get_script() as Script
+		if script != null and script.resource_path.begins_with("res://src/") or \
+				script != null and script.resource_path.begins_with("res://ui/"):
 			break
-		out = str(up.name) + "/" + out
 		up = up.get_parent()
-	return out
+	var maker: String = up.get_script().resource_path.get_file() if up != null and up != root \
+		and up.get_script() != null else "?"
+	var own: String = str(node.name) if not str(node.name).begins_with("@") else node.get_class()
+	return "%s › %s" % [maker, own]
 
 
 func _finish() -> void:

@@ -39,6 +39,10 @@ var _line_of: Callable = Callable()
 
 func _ready() -> void:
 	visible = false
+	# Light or dark as the app is (ThemeChoice): under the HUD it took the
+	# engine's default, the dark theme, and stood dark in a light studio.
+	theme = BwTheme.theme()
+	add_to_group(BwTheme.FOLLOWS)
 	# The system's floating face (Popover, uxaudit), as every surface that
 	# stands beside the model: it drew one of its own, as five others did.
 	theme_type_variation = &"Popover"
@@ -90,6 +94,11 @@ func _button(into: Control, words: String, action: Callable, tip: String) -> But
 	button.pressed.connect(action)
 	into.add_child(button)
 	return button
+
+
+## Light or dark changed (BwTheme.set_dark): dressed in the theme of now.
+func retheme() -> void:
+	BwTheme.redress(self)
 
 
 func open() -> void:

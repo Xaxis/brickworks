@@ -50,7 +50,16 @@ var _find_colours_for: String = "-"
 func _ready() -> void:
 	visible = false
 	_finder = FindReplace.new(app)
+	# Light or dark as the app is (ThemeChoice): under the HUD it took the
+	# engine's default, the dark theme, and stood dark in a light studio.
+	theme = BwTheme.theme()
+	add_to_group(BwTheme.FOLLOWS)
 	_build()
+
+
+## Light or dark changed (BwTheme.set_dark): dressed in the theme of now.
+func retheme() -> void:
+	BwTheme.redress(self)
 
 
 # -- for the window and a probe -------------------------------------------------

@@ -4431,15 +4431,15 @@ msgid "%d Dec"
 msgstr "%d dic."
 
 # The parts bin's tiles: a tile's tooltip, and the count of the prints, stickers and assemblies folded under it
-msgid "%d x %d studs, %s"
-msgstr "%d x %d espigas, %s"
+msgid "%d × %d studs, %s"
+msgstr "%d × %d espigas, %s"
 
 # A part one brick high: its height, in ladrillo (a count of parts is piezas)
-msgid "%d x %d studs, 1 brick"
-msgstr "%d x %d espigas, 1 ladrillo"
+msgid "%d × %d studs, 1 brick"
+msgstr "%d × %d espigas, 1 ladrillo"
 
-msgid "%d x %d, %s, 1 brick"
-msgstr "%d x %d, %s, 1 ladrillo"
+msgid "%d × %d, %s, 1 brick"
+msgstr "%d × %d, %s, 1 ladrillo"
 
 msgid "Right-click to keep it in Favourites, or drag it onto the model"
 msgstr "Clic derecho para guardarla en Favoritos, o arrástrala al modelo"
@@ -13040,8 +13040,8 @@ msgstr "Cortar con un plano a lo largo de Y"
 msgid "Cut away by a plane along Z"
 msgstr "Cortar con un plano a lo largo de Z"
 
-msgid "%d x %d, %s, %s"
-msgstr "%d x %d, %s, %s"
+msgid "%d × %d, %s, %s"
+msgstr "%d × %d, %s, %s"
 
 msgid "a stud on one side"
 msgstr "una espiga en un lado"

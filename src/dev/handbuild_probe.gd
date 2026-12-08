@@ -987,7 +987,7 @@ func _replace_and_history() -> void:
 	_check("...on its studs", _all_on_studs())
 	var words: PackedStringArray = _builder.history_words()
 	_check("the history says what was done, newest first (%s)" % str(words),
-		words.size() >= 2 and words[0].begins_with("swapped 2 parts for Brick 2 x 3")
+		words.size() >= 2 and words[0].begins_with("swapped 2 parts for Brick 2×3")
 		and words[1] == "painted 2 parts")
 	var menu: MenuButton = shell.toolbar._buttons["history"]
 	await _click(menu.get_global_rect().get_center())

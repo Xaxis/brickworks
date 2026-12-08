@@ -4948,16 +4948,18 @@ func _new_part_button() -> Button:
 ## for a set's, its [param key], its part and colour.
 func _bind_part_button(button: Button, info: PartLibrary.PartInfo, key: String,
 		colour: int) -> void:
-	# LDraw pads its names into columns, "Brick  1 x  2", which reads as
-	# a typo in a tooltip.
-	button.tooltip_text = "%s\n%s\n%s" % [info.id, Inventory._tidy(info.name), size_words(info)]
+	# The app's one name for the part (PartWords.shown): LDraw's padded
+	# "Brick  1 x  2" read as a typo, and its tidied "Brick 1 x 2" was a
+	# second spelling beside the tile's "Brick 1×2".
+	var named: String = PartWords.shown(info.name, info.id)
+	button.tooltip_text = "%s\n%s\n%s" % [info.id, named, size_words(info)]
 	# The id, on the button, rather than read back out of the tooltip.
 	# The tooltip starts with the id and then a newline, so matching it
 	# by prefix lights 30055 when you pick 3005 — and there is no reason
 	# for a lookup to go through a string meant for a person.
 	button.set_meta("part", info.id)
 	# Its title, as a screen reader says it, and its number and size after.
-	button.accessibility_name = "%s, %s" % [Inventory._tidy(info.name), info.id]
+	button.accessibility_name = "%s, %s" % [named, info.id]
 	button.accessibility_description = size_words(info)
 	button.button_pressed = info.id == _selected_part and colour == _selected_color
 	button.tooltip_text += "\nRight-click to keep it in Favourites, or drag it onto the model"
@@ -5426,20 +5428,21 @@ static func side_words(info: PartLibrary.PartInfo) -> String:
 	return ON_SIDES_WORDS[clampi(sides, 1, 4)]
 
 
-## A tile's size line: "2 x 4 studs, 1 brick"; and for a part with studs on
-## its sides, the studs on top and then those: "1 x 1, a stud on one side, 1
-## brick" (87087), where its box made it "1 x 2 studs".
+## A tile's size line: "2 × 4 studs, 1 brick"; and for a part with studs on
+## its sides, the studs on top and then those: "1 × 1, a stud on one side, 1
+## brick" (87087), where its box made it "1 × 2 studs". A size is written
+## with "×", as the inspector's and the model's are (ModelSize.studs_words).
 static func size_words(info: PartLibrary.PartInfo) -> String:
 	var studs: Vector2i = top_studs(info)
 	var sides: String = side_words(info)
 	# A brick's height is a sentence of its own, so a language says it in
 	# bricks (Stein), where "1 brick" alone is a count of parts (Teil).
 	if _height_text(info) == "1 brick":
-		return "%d x %d studs, 1 brick" % [studs.x, studs.y] if sides.is_empty() \
-			else "%d x %d, %s, 1 brick" % [studs.x, studs.y, sides]
+		return "%d × %d studs, 1 brick" % [studs.x, studs.y] if sides.is_empty() \
+			else "%d × %d, %s, 1 brick" % [studs.x, studs.y, sides]
 	if sides.is_empty():
-		return "%d x %d studs, %s" % [studs.x, studs.y, _height_text(info)]
-	return "%d x %d, %s, %s" % [studs.x, studs.y, sides, _height_text(info)]
+		return "%d × %d studs, %s" % [studs.x, studs.y, _height_text(info)]
+	return "%d × %d, %s, %s" % [studs.x, studs.y, sides, _height_text(info)]
 
 
 ## [param colour], a set's tile's own, is taken in hand with the part.
