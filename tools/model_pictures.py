@@ -47,6 +47,9 @@ detect_3d/compress_to=0
 """
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import probe_watch  # noqa: E402
+
 def examples() -> list[str]:
     return sorted(p.stem for p in MODELS.glob("*.ldr") if p.stem not in NOT_EXAMPLES)
 
@@ -72,7 +75,9 @@ def make(names: list[str]) -> int:
     failed = 0
     for name in names:
         out = PICTURES / f"{name}.png"
-        done = subprocess.run([godot, "--headless", "--path", str(ROOT), "--thumbnail",
+        # Under the probes' watchdog (tools/probe_watch.py), as every tool that runs godot is: a run that
+        # spins or falls silent is ended, not left holding the box.
+        done = subprocess.run([*probe_watch.command(f"model_pictures {name}"), godot, "--headless", "--path", str(ROOT), "--thumbnail",
                                f"models/{name}.ldr", str(out), str(SIZE)],
                               cwd=ROOT, capture_output=True, text=True, timeout=600)
         line = [l for l in (done.stdout + done.stderr).splitlines() if l.startswith("thumbnail")]
