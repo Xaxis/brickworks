@@ -75,6 +75,21 @@ var _feed_link: LinkButton
 var _feed_asking := false
 var _feed_asked_at := -INF
 
+## Who is signed in, as the site's header draws them (api/_notifications.js
+## feedCount's me): {handle, name, picture}; {} for an account with no
+## profile (or none to be had: the address's letter); null while nobody has
+## said. Told with the feed's count, at sign-in, at the window's return, and
+## every five minutes, so a picture saved on the site's Edit profile shows at
+## the next telling; the account button and More's Account wear it (BwFace).
+signal person_told(person: Variant)
+var person: Variant = null
+## Whose [member person] is (Account.user_id): a new account asks at once.
+var _person_for: String = ""
+## Where the last telling is kept for the next start: this browser's site
+## keeps its header's (web/follow.js KEPT), the app its own (ShellPrefs).
+const SITE_KEPT := "brickworks.me"
+const KEPT := "account_face"
+
 
 func setup(with_account: Account) -> void:
 	account = with_account
@@ -225,20 +240,95 @@ func ask_feed(now: bool = false) -> void:
 		return
 	_feed_asking = true
 	_feed_asked_at = at
+	var asked_for: String = account.user_id
 	var token: String = await account.access_token()
 	if token.is_empty():
 		_feed_asking = false
 		_show_feed(0)
+		_tell_person(null, asked_for)
 		return
 	var headers := PackedStringArray(["authorization: Bearer " + token])
 	var result: Array = await PageFetch.ask(self, Deployment.api_base() + "/api/people?op=feed_count", headers,
 		HTTPClient.METHOD_GET, "", 20.0)
 	_feed_asking = false
-	if int(result[0]) != HTTPRequest.RESULT_SUCCESS or int(result[1]) != 200:
+	if account.user_id != asked_for:
+		# Somebody else signed in while it was asked: about nobody here now.
+		if account.signed_in():
+			ask_feed.call_deferred(true)
 		return
-	var said: Variant = JSON.parse_string((result[3] as PackedByteArray).get_string_from_utf8())
-	if said is Dictionary:
+	var said: Variant = JSON.parse_string((result[3] as PackedByteArray).get_string_from_utf8()) \
+		if int(result[0]) == HTTPRequest.RESULT_SUCCESS and int(result[1]) == 200 else null
+	if said is Dictionary and bool((said as Dictionary).get("signed_in", true)):
+		# null: an account with no profile, drawn from its address.
+		var me: Variant = (said as Dictionary).get("me")
+		_tell_person(me if me is Dictionary else {}, asked_for)
 		_show_feed(int((said as Dictionary).get("count", 0)))
+	else:
+		_tell_person(null, asked_for)
+
+
+## [param me] as the deployment said it ({handle, name, picture}, {} for no
+## profile; null when it could not be asked) for [param whose] account: kept
+## and shown. Not asked, an account told nothing yet is drawn from its
+## address ({}, kept nowhere) rather than left waiting; one told before
+## keeps what it was told.
+func _tell_person(me: Variant, whose: String) -> void:
+	if whose != account.user_id or not account.signed_in():
+		return
+	_person_for = whose
+	if me == null:
+		if person != null:
+			return
+		person = {}
+		person_told.emit(person)
+		return
+	var told: Dictionary = {}
+	for key: String in ["handle", "name", "picture"]:
+		if (me as Dictionary).get(key) is String and not str((me as Dictionary)[key]).is_empty():
+			told[key] = str((me as Dictionary)[key])
+	ShellPrefs.put(KEPT, {"user_id": whose, "person": told})
+	if person is Dictionary and person == told:
+		return
+	person = told
+	person_told.emit(person)
+
+
+## Who the account signed in was last told to be, kept on this device (the
+## site's header's, in a browser, when it is this account's), or null.
+func kept_person() -> Variant:
+	if not account.signed_in() or account.user_id.is_empty():
+		return null
+	if OS.has_feature("web"):
+		var text: Variant = JavaScriptBridge.eval(
+			"(function(){try{return localStorage.getItem(%s)||''}catch(e){return ''}})()"
+			% JSON.stringify(SITE_KEPT), true)
+		var kept: Variant = JSON.parse_string(str(text)) if not str(text).is_empty() else null
+		if kept is Dictionary and str((kept as Dictionary).get("email", "")) == account.email \
+				and (kept as Dictionary).has("me"):
+			var me: Variant = (kept as Dictionary)["me"]
+			return me if me is Dictionary else {}
+	var own: Variant = ShellPrefs.value(KEPT)
+	if own is Dictionary and str((own as Dictionary).get("user_id", "")) == account.user_id \
+			and (own as Dictionary).get("person") is Dictionary:
+		return (own as Dictionary)["person"]
+	return null
+
+
+## The account changed: whoever it is now, from what was kept for them until
+## the deployment says; nobody, and nothing kept.
+func _follow_person() -> void:
+	if not account.signed_in():
+		if person != null or not _person_for.is_empty():
+			person = null
+			_person_for = ""
+			ShellPrefs.put(KEPT, {})
+			person_told.emit(null)
+		return
+	if _person_for == account.user_id:
+		return
+	_person_for = account.user_id
+	person = kept_person()
+	person_told.emit(person)
 
 
 func _show_feed(count: int) -> void:
@@ -412,9 +502,13 @@ func _line(text: String, size: int, _alpha: float) -> Label:
 func _follow() -> void:
 	if not account.signed_in():
 		visible = false
+	# Somebody new (signed in, or in as somebody else): asked at once, not
+	# after the twenty seconds the last one's ask holds it.
+	var someone_new: bool = account.signed_in() and _person_for != account.user_id
+	_follow_person()
 	if _feed_line != null:
 		if account.signed_in():
-			ask_feed()
+			ask_feed(someone_new)
 		elif feed_count != 0 or _feed_line.visible:
 			_show_feed(0)
 	_who.text = "Signed in as %s" % account.email if not account.email.is_empty() \

@@ -86,6 +86,15 @@ they have. A Claude connector belongs to the account that switched it on.
   start-up outlasted the 20 s timeout fetched no such part all visit
   (`fetch_retry_probe`'s last part).
 - `account panel` (`src/ui/account_panel.gd`): Account on the toolbar.
+  **Account wears the builder's own face** (avatar, 12-07): their picture or
+  minifigure, round, the button's size (BwFace, docs/APP_DESIGN_SYSTEM.md
+  "Faces"), their letter on their colour while it comes; the person signed
+  out. Who it is comes with the feed's count (`AccountPanel.person`,
+  `person_told`, feedCount's `me`), is kept for the next start (ShellPrefs
+  `account_face`; the site's `brickworks.me` in a browser) and emptied at
+  sign-out; More's Account row wears it on a phone. Checked by
+  `tools/probe.sh avatar_probe --checks` (and `--checks --phone`), pictured by
+  `PROBE_SIZE=1440x900 tools/probe.sh avatar_probe --pictures=DIR`.
   "Signed in as …", whether it was confirmed or is the offline one, what the
   account holds, Sign out (which switches the tab's connector off first;
   Claude stays connected to the account), and for the owner on the web a link

@@ -133,9 +133,6 @@ const COMING_MS := 120000
 ## How often a drawing held for its parts looks whether they have come, beside
 ## the library's word of each (PartLibrary.fetched).
 const HELD_LOOK_S := 3.0
-## The site's avatar colours, in its order (web/site.css --avatar-N).
-const TONES: Array[Color] = [Color("#b42318"), Color("#1f5fbf"), Color("#1f7a3d"), Color("#7a3fb0"),
-	Color("#9a4a00"), Color("#0e6f8a"), Color("#a3175a"), Color("#4b5563")]
 const FACE := 40.0
 ## Pictures drawn this run, by the file's hash; what waits to be drawn
 ## ([rect, path, since]), one at a time.
@@ -1132,14 +1129,9 @@ static func _picture_of(link: String) -> String:
 	return "%s/m/%s.webp" % [Deployment.api_base(), link]
 
 
-static func _absolute(address: String) -> String:
-	return address if address.begins_with("http") else Deployment.api_base() + address
-
-
 ## The picture at [param address] into [param rect]; [param otherwise] called
 ## when there is none to be had.
-func _picture_into(rect: TextureRect, address: String, otherwise: Callable = Callable(),
-		hidden: Control = null) -> void:
+func _picture_into(rect: TextureRect, address: String, otherwise: Callable = Callable()) -> void:
 	var texture: Texture2D = null
 	if _covers.has(address):
 		texture = _covers[address]
@@ -1156,8 +1148,6 @@ func _picture_into(rect: TextureRect, address: String, otherwise: Callable = Cal
 			_landed(rect, null)
 		return
 	_landed(rect, texture, true)
-	if hidden != null and is_instance_valid(hidden):
-		hidden.visible = false
 
 
 ## [param rect] given the picture of the model file at [param path], drawn
@@ -1365,53 +1355,13 @@ func _drawing_of(path: String, partial: bool = false) -> Array:
 	return [texture, missing.is_empty(), waiting]
 
 
-## Whoever a came-back row names, as the site shows them (web/card.js
-## avatarHtml): their picture, or the first letter of their name on their
-## colour. [param who] names one the answer gives no person for.
+## Whoever a came-back row names, as the site and the account button show
+## them (BwFace): their picture or minifigure over the first letter of their
+## name on their colour. [param who] names one the answer gives no person for.
 func _face_of(by: Variant, who: String) -> Control:
-	var person: Dictionary = by if by is Dictionary else {}
-	var handle: String = str(person.get("handle", ""))
-	var named: String = str(person.get("name", "")).strip_edges()
-	var said: String = named if not named.is_empty() else (handle if not handle.is_empty() else who)
-	var across: float = roundf(FACE * text_k)
-	var face := Panel.new()
-	face.name = "Face"
-	face.custom_minimum_size = Vector2(across, across)
-	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	face.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	var disc := StyleBoxFlat.new()
-	disc.set_corner_radius_all(ceili(across * 0.5))
-	disc.bg_color = tone_of(handle if not handle.is_empty() else said) if not said.is_empty() \
-		else Color(1, 1, 1, 0.12)
-	face.add_theme_stylebox_override("panel", disc)
-	var letter := _label(said.left(1).to_upper() if not said.is_empty() else "?", 17, Color.WHITE)
-	letter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	face.add_child(letter)
-	var picture: String = str(person.get("picture", ""))
-	if picture.begins_with("/api/people?op=avatar&id="):
-		var shown := TextureRect.new()
-		shown.name = "Picture"
-		shown.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		shown.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		face.add_child(shown)
-		_picture_into(shown, _absolute(picture), Callable(), letter)
+	var face := BwFace.made(roundf(FACE * text_k))
+	face.show_person(by if by is Dictionary else {}, who, pictures)
 	return face
-
-
-## A person's colour, as the site picks it (web/card.js avatarTone): FNV-1a
-## of their handle, lower case, into the eight.
-static func tone_of(handle: String) -> Color:
-	var mixed: int = 0x811c9dc5
-	var lower: String = handle.to_lower()
-	for i: int in lower.length():
-		mixed = mixed ^ lower.unicode_at(i)
-		mixed = (mixed * 0x01000193) & 0xFFFFFFFF
-	return TONES[mixed % 8]
 
 
 ## The link a saved model was shared under (its 0 !BRICKWORKS SHARE line,

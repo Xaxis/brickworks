@@ -8627,6 +8627,8 @@ func _build_ui() -> void:
 	_model_library.parts = _library
 	_model_library.deployment = _deployment
 	add_child(_model_library)
+	# People's pictures, on Account and in Welcome back (BwFace).
+	BwFace.source = _model_library
 
 	# The assistant is made the first time it is asked for (_make_assistant).
 
@@ -9735,6 +9737,9 @@ func _build_ui() -> void:
 	BwPanel.hold(self, "Your account", _account_panel, AccountPanel.WIDE)
 	_bar.account_wanted.connect(_account_panel.open)
 	_account_panel.feed_counted.connect(_bar.show_feed_count)
+	# Account wears the face of whoever is signed in, as the deployment says.
+	_account_panel.person_told.connect(_bar.show_person)
+	_bar.show_person(_account_panel.person)
 	_account_panel.sign_out_wanted.connect(func() -> void:
 		if _connector_made != null:
 			_connector_made.stop()

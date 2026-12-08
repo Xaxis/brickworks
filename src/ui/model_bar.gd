@@ -738,6 +738,7 @@ func _fit_header() -> void:
 	else:
 		AppHeader.dress_button(_account, pt)
 		AppHeader.dress_switch(controls, pt, false)
+	_dress_face()
 	_dress_count(pt)
 	if is_equal_approx(density, _mark_drawn_at) and is_equal_approx(pt, _mark_drawn_pt):
 		return
@@ -755,20 +756,10 @@ func refit() -> void:
 
 ## The bar's own controls under the studio's frame, as desk.png draws them
 ## (studio3), from the theme of the moment by role: the account a round
-## avatar with the person's picture, Simple | Full a track with the chosen
-## side raised. The site's header dressed them in its own dark, a yellow
-## edge on the chosen side and "Account" in words.
+## avatar (_dress_face), Simple | Full a track with the chosen side raised.
+## The site's header dressed them in its own dark, a yellow edge on the
+## chosen side and "Account" in words.
 func _dress_framed() -> void:
-	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
-		_account.remove_theme_stylebox_override(state)
-	for colour: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
-		_account.remove_theme_color_override(colour)
-	_account.remove_theme_font_size_override("font_size")
-	StudioLook.dress_header(_account, &"AppAvatar")
-	_account.text = ""
-	_account.icon = StudioLook.icon("user", 18.0, self)
-	_account.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_account.custom_minimum_size = Vector2(32, 32)
 	controls.remove_theme_stylebox_override("panel")
 	StudioLook.dress_header(controls, &"SegmentedTrack")
 	var row: HBoxContainer = controls.get_child(0) as HBoxContainer
@@ -840,7 +831,10 @@ func _fitting_pt(gutter: float, shown: int, with_switch: bool = true) -> float:
 		elif not control.visible and not studio:
 			continue
 		units += gap
-		if control == _account or (home != null and control == mark):
+		if control == _account and face_shown() and not (framed and not Phone.on()):
+			# The plain header's face: round, a target across (_dress_face).
+			per_pt += AppHeader.target()
+		elif control == _account or (home != null and control == mark):
 			var button: Button = control as Button
 			per_pt += 28.0 + font.get_string_size(button.atr(button.text), HORIZONTAL_ALIGNMENT_LEFT, -1,
 				15 if Phone.on() else 13).x
@@ -1117,8 +1111,101 @@ const REPLACE_WORDS := "Replace it"
 ## no room for an address, and a button the width of one pushed Clear off
 ## a phone.
 func show_account(email: String) -> void:
+	var was: bool = face_shown()
 	_email = email
 	_say_account()
+	_dress_face()
+	if face_shown() != was:
+		refit()
+
+
+## Who is signed in, as the site's header draws them (AccountPanel.person):
+## {handle, name, picture}, {} for an account with no profile, null while
+## nobody has said. Account wears their face (_dress_face).
+func show_person(person: Variant) -> void:
+	_person = person.duplicate() if person is Dictionary else null
+	_dress_face()
+	person_shown.emit()
+
+
+## Told when Account's face changed person, for what else wears it (More's
+## Account on a phone).
+signal person_shown()
+var _person: Variant = null
+var _face: BwFace
+
+
+## Whether Account shows a face: somebody is signed in, and has a name to
+## draw (an orangecheck account with no profile has only a made-up address,
+## never shown as theirs: the person stands for them, as signed out).
+func face_shown() -> bool:
+	return not _email.is_empty() and not (_person is Dictionary and (_person as Dictionary).is_empty()
+		and Account.made_up(_email))
+
+
+## [param face] showing whoever Account shows (More's Account row): false,
+## and nothing shown, while nobody is signed in.
+func dress_face(face: BwFace) -> bool:
+	if not face_shown():
+		return false
+	if _person == null:
+		face.show_waiting()
+	else:
+		face.show_person(_person as Dictionary, _email)
+	return true
+
+
+## Account as who is signed in (the owner, 12-07: "the user account icon
+## isnt loading the users account image/minifig in the app"): their face
+## (BwFace, as Welcome back's rows and the site's header draw a person),
+## round, the button's size, under the studio's frame and in the plain
+## header alike (the viewer, Build it, a phone's). Their letter on their
+## colour while the picture comes; breathing only until the deployment first
+## says who. Signed out, the person under the frame, "Account" in words in
+## the plain header, as before.
+func _dress_face() -> void:
+	if _account == null:
+		return
+	var desk: bool = framed and not Phone.on()
+	var shown: bool = face_shown()
+	if desk or shown:
+		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+			_account.remove_theme_stylebox_override(state)
+		for colour: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
+			_account.remove_theme_color_override(colour)
+		_account.remove_theme_font_size_override("font_size")
+		StudioLook.dress_header(_account, &"AppAvatar")
+		_account.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var across: float = 32.0 if desk else roundf(AppHeader.target() * points)
+		_account.custom_minimum_size = Vector2(across, across)
+		_account.text = ""
+	if not shown:
+		if _face != null:
+			_face.visible = false
+		if desk:
+			_account.icon = StudioLook.icon("user", 18.0, self)
+		else:
+			# The site's header button again (AppHeader.dress_button), as
+			# before anyone signed in.
+			_account.theme = null
+			_account.theme_type_variation = &""
+			_account.icon = null
+			_account.text = "Account"
+		return
+	_account.icon = null
+	if _face == null:
+		_face = BwFace.new()
+		_face.name = "account_face"
+		# Inside the avatar's fine ring (AppAvatar), under the feed's count.
+		_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_face.offset_left = 1.0
+		_face.offset_top = 1.0
+		_face.offset_right = -1.0
+		_face.offset_bottom = -1.0
+		_account.add_child(_face)
+		_account.move_child(_face, 0)
+	_face.visible = true
+	dress_face(_face)
 
 
 ## What came into the feed since it was last opened (AccountPanel.ask_feed):

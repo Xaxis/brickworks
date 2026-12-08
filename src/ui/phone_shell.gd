@@ -2425,6 +2425,28 @@ func _fill_more() -> void:
 		row.name = "head_" + what
 		# The name a check presses it by, as it had in the head (controls_by_name).
 		row.set_meta("head", what)
+		if what == "account":
+			_account_face(row)
+
+
+## More's Account wears the face the desktop's Account does (ModelBar
+## dress_face, BwFace), in its picture's place and size; the person while
+## nobody is signed in.
+func _account_face(row: Button) -> void:
+	var bar: ModelBar = app.get("_bar") as ModelBar
+	if bar == null or row.icon == null:
+		return
+	var across: Vector2 = row.icon.get_size()
+	var face := BwFace.made(across.y)
+	if not bar.dress_face(face):
+		face.free()
+		return
+	face.name = "account_face"
+	# Its words where every row's are, after a picture's room.
+	row.icon = Sheet._blank(across)
+	var inset: float = row.get_theme_stylebox(&"normal").get_margin(SIDE_LEFT)
+	_pin(face, 0.0, 0.5, 0.0, 0.5, Rect2(inset, -across.y * 0.5, inset + across.x, across.y * 0.5))
+	row.add_child(face)
 
 
 ## More's first rows: [constant QUICK] as the window offers them.
