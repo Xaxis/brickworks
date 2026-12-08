@@ -3587,7 +3587,16 @@ tools/probe.sh saved_without_attack_probe              # savereview's attacks: a
 ```
 
 Proves it when they end "save_whole_probe: PASS" and "saved_without_attack_probe:
-PASS". On BrickBench (or a held design memory), and only there, save_model on a
+PASS". **A design's save says what the Tested mark finds** (designtested, 12-07):
+once the gates pass, save_model runs the Share panel's Tested mark on the file it
+just wrote (`CommandSocket._tested_said`, `SharedPages.attach_tested`) for a design
+submitted from outside (`Assistant.designing_from_outside`), and a failed test is
+said with what to do ("Not finished yet: the Share panel's Tested mark ... would
+refuse this file. whole: ..."), twice a design at most (`tested_refusals`,
+`MOST_TESTED_REFUSALS`); the file is written whole either way. The fresh ski lodge's
+skis on two hinge tops passed every design check and failed Tested's whole test.
+Check: the rerun of the lodge's brief, bench/results/designtested-2026-12-07/
+(tools/rerun.sh), whose transcript hears it. On BrickBench (or a held design memory), and only there, save_model on a
 model with a part the exact check finds unheld or colliding no longer refuses the
 whole save: before the file is written (`save_gate(true)`), `Assistant._saved_without`
 takes off the design's own parts at fault, never a locked one, and of a collision with
