@@ -160,7 +160,7 @@ func _zones(frame: Node) -> void:
 	var tools: Dictionary = tool_bar.call("controls_by_name")
 	var order: Array[String] = []
 	for command: String in ["mode_select", "mode_place", "mode_move", "mode_rotate", "mode_hinge", "mode_connect",
-			"mode_paint", "mode_clone", "mode_hide", "mode_delete", "timeline", "stability", "instructions", "render"]:
+			"mode_paint", "mode_clone", "mode_hide", "mode_delete", "timeline", "stability", "booklet_tools", "render"]:
 		if tools.has("tool_" + command):
 			order.append(command)
 	_check("the tool bar holds the layout's 14 tools (%d)" % order.size(), order.size() == 14)

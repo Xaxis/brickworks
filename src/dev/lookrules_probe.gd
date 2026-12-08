@@ -434,14 +434,16 @@ func _clipped(control: Control) -> bool:
 	return false
 
 
-## A tool's picture and word (BwToolButton), which it lays out itself: its
-## word put as "H" and its picture as the square it is laid in (a solid
-## square of its size: each icon's strokes have their own room inside it),
-## the square's top as far from the button's top as the capital's foot from
-## its foot; a word beside its picture on the square's centre line; a
-## picture alone in the middle. And the tools of one row on one line
-## (lookrules3; tools_2x showed Move's word under Select's): every word's
-## foot, with the real pictures, on the same pixel row.
+## A tool's picture and word (BwToolButton), which it lays out itself: the
+## top of the square its picture is drawn in (each icon's strokes have their
+## own room inside it; BwToolButton.picture_rect, where it draws it) as far
+## from the button's top as its word's foot, read off the pixels with the
+## word put as "H", from its foot; a word beside its picture on the square's
+## centre line; a picture alone in the middle. And the tools of one row on
+## one line (lookrules3; tools_2x showed Move's word under Select's): every
+## word's foot on the same pixel row. A bar that lays its tools out again
+## puts its own words back (the phone dock): a word that hangs under its
+## line (g, p, y) is then not read.
 func _tools_of(controls: Array[Control], where: String) -> void:
 	var tools: Array[Button] = []
 	for control: Control in controls:
@@ -463,14 +465,20 @@ func _tools_of(controls: Array[Control], where: String) -> void:
 			tool.word = "H"
 		if tool.lay == BwToolButton.Lay.BESIDE and tool.picture != null and not tool.word.is_empty():
 			tool.picture = null
-	# The words' line with the real pictures first: each row's words' feet.
+	# The words' feet with the real pictures, and where each square is drawn.
 	var real: Dictionary = await _inks(tools)
-	_baselines(tools, real, where)
+	var squares: Dictionary = {}
 	for button: Button in tools:
 		var tool := button as BwToolButton
-		if tool.picture != null:
-			tool.picture = _square(tool.picture)
-	var whole: Dictionary = await _inks(tools)
+		var read: Variant = real.get(tool.get_instance_id())
+		if read != null and _hangs(tool.word):
+			real.erase(tool.get_instance_id())
+		elif read != null and tool.picture != null:
+			var to_pixels: Transform2D = tool.get_viewport().get_final_transform() \
+				* tool.get_global_transform_with_canvas()
+			squares[tool.get_instance_id()] = to_pixels * tool.picture_rect()
+	_baselines(tools, real, where)
+	var whole: Dictionary = real
 	var beside: Array[Button] = []
 	for n: int in tools.size():
 		var tool := tools[n] as BwToolButton
@@ -493,14 +501,21 @@ func _tools_of(controls: Array[Control], where: String) -> void:
 		_read_words += 1
 		var box: Rect2 = ink[0]
 		var rect: Rect2 = ink[1]
+		var square: Variant = squares.get(tool.get_instance_id())
+		if square != null and tool.lay == BwToolButton.Lay.OVER:
+			# Its square's top, and its word's foot (or the square's foot with
+			# no word under it).
+			box = Rect2(box.position.x, (square as Rect2).position.y, box.size.x,
+				(box.end.y if not tool.word.is_empty() else (square as Rect2).end.y) - (square as Rect2).position.y)
 		var above: float = box.position.y - roundf(rect.position.y)
 		var below: float = roundf(rect.end.y) - box.end.y
 		var what: String = "%s (%s, tool \"%s\")" % [_path(tool), _role(tool), tool.word.left(24)]
 		if absf(above - below) > 1.01:
-			_fault("padding", "node:" + _path(tool), where, "%s: its %s %.0f px from its top, %.0f from its foot"
+			_fault("padding", "node:" + _path(tool), where,
+				"%s: its %s %.0f px from its top, %.0f from its foot (its box %.1f px tall, its picture %s)"
 				% [what, "picture and word" if not tool.word.is_empty() and tool.picture != null
 				and tool.lay == BwToolButton.Lay.OVER else ("word" if not tool.word.is_empty() else "picture"),
-				above, below])
+				above, below, rect.size.y, str(tool.picture.get_size()) if tool.picture != null else "none"])
 		var picture: Variant = pictures.get(tool.get_instance_id())
 		if picture != null:
 			var off: float = (picture[0] as Rect2).get_center().y - box.get_center().y
@@ -535,9 +550,23 @@ func _baselines(tools: Array[Button], inks: Dictionary, where: String) -> void:
 			if float(one[1]) < float(high[1]):
 				high = one
 		if float(low[1]) - float(high[1]) > 0.5:
+			var pictures: PackedStringArray = []
+			for one: Array in row:
+				var tool := one[0] as BwToolButton
+				pictures.append("%s %s" % [tool.name, str(tool.picture.get_size()) if tool.picture != null else "none"])
 			_fault("padding", "line:" + _path((low[0] as Node).get_parent()), where,
-				"%s: the tools' words on two lines, %s's %.0f px under %s's" % [_path((low[0] as Node).get_parent()),
-				(low[0] as Node).name, float(low[1]) - float(high[1]), (high[0] as Node).name])
+				"%s: the tools' words on two lines, %s's %.0f px under %s's (pictures: %s)" % [
+				_path((low[0] as Node).get_parent()), (low[0] as Node).name, float(low[1]) - float(high[1]),
+				(high[0] as Node).name, ", ".join(pictures)])
+
+
+## Whether [param words] hang under their line (a descender): their ink's
+## foot is not their line's.
+func _hangs(words: String) -> bool:
+	for letter: String in ["g", "j", "p", "q", "y", ",", ";"]:
+		if words.contains(letter):
+			return true
+	return false
 
 
 ## A solid square of [param picture]'s size: the room a tool lays its picture
@@ -584,11 +613,12 @@ func _inks(buttons: Array[Button]) -> Dictionary:
 		var right: int = floori(rect.end.x - maxf(radius, edge) - 1.0)
 		if right - left < 4 or foot - top < 4 or right >= image.get_width() or foot >= image.get_height():
 			continue
-		# Its ground at its top left, inside its edge and its corner: at its
-		# left on its middle row it was Save's S, where a button lays its words
-		# out again whatever is put in them (Simple's Save and Share,
-		# lookrules3), and its words were measured against themselves.
-		var ground: Color = image.get_pixel(left, top)
+		# Its ground where two of three places inside it agree (its top left,
+		# its left and right on its middle row): its left on its middle row
+		# alone was Save's S, where a button lays its words out again whatever
+		# is put in them (Simple's Save and Share, lookrules3), and its words
+		# were measured against themselves.
+		var ground: Color = _ground_of(image, left, right, top, roundi(rect.get_center().y))
 		# The words' colour as drawn: a greyed button's faint ink measured
 		# against its full colour lost its capitals' soft top row; and a
 		# see-through one (a greyed dock button's ink at 35%) laid on its
@@ -604,10 +634,12 @@ func _inks(buttons: Array[Button]) -> Dictionary:
 		var last: int = -1
 		for y: int in range(top, foot + 1):
 			# A row inked from end to end is a line across it (the bar's edge
-			# above a panel's tab, the line under its row), never its words,
-			# which stand inside its margins.
+			# above a panel's tab, the line under its row), never its words:
+			# a word as wide as a narrow button (the phone dock's Delete) inks
+			# both its ends, not the whole row (lookrules3).
 			if _apart(image.get_pixel(left, y), ground) > reach * 0.4 \
-					and _apart(image.get_pixel(right, y), ground) > reach * 0.4:
+					and _apart(image.get_pixel(right, y), ground) > reach * 0.4 \
+					and _inked(image, left, right, y, ground, reach * 0.4) > 0.9:
 				continue
 			for x: int in range(left, right + 1):
 				var pixel: Color = image.get_pixel(x, y)
@@ -626,6 +658,28 @@ func _inks(buttons: Array[Button]) -> Dictionary:
 
 func _apart(a: Color, b: Color) -> float:
 	return (absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)) / 3.0
+
+
+## The share of row [param y] from [param left] to [param right] that
+## stands off [param ground] by more than [param apart].
+func _inked(image: Image, left: int, right: int, y: int, ground: Color, apart: float) -> float:
+	var count: int = 0
+	for x: int in range(left, right + 1):
+		if _apart(image.get_pixel(x, y), ground) > apart:
+			count += 1
+	return float(count) / float(maxi(1, right - left + 1))
+
+
+## A button's ground: the colour two of its top left, its left and its right
+## on [param middle] agree on (within a few hundredths), else its top left.
+func _ground_of(image: Image, left: int, right: int, top: int, middle: int) -> Color:
+	var places: Array[Color] = [image.get_pixel(left, top), image.get_pixel(left, middle),
+		image.get_pixel(right, middle)]
+	for a: int in 3:
+		for b: int in range(a + 1, 3):
+			if _apart(places[a], places[b]) < 0.04:
+				return places[a]
+	return places[0]
 
 
 ## How coloured [param c] is: 0 for a grey (words and pictures are), the
