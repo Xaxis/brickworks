@@ -1629,6 +1629,8 @@ func use_controls(layer: StringName) -> bool:
 		if not steps.is_empty():
 			_timeline_back(steps)
 	_show_notices()
+	# Simple's panel folds as Full's; it has no right column, nor its rail.
+	_show_rails()
 	_hover_again()
 	# View, Weak joints as the layer has it: off in Simple out of the box.
 	_tint_weak(weighed_if_current())
@@ -8966,6 +8968,7 @@ func _build_ui() -> void:
 		var at: Instructions.Step = _steps.current_step()
 		return at.number if at != null else -1
 	middle.add_child(_steps)
+	_keep_timeline_fold()
 	# The line over a phone's model kept above the bar as it opens, grows
 	# with a step's parts and goes: it was placed once, over the bar's five
 	# when they came after it (ux15's docs picture, "opened Car" over Next).
@@ -9485,6 +9488,7 @@ func _build_ui() -> void:
 	_bin.column = colours_column
 	if _frame != null:
 		_mount_selection_card()
+		_make_fold_rails()
 	_counts = _shell.status.counts
 
 	# The ruler, made as it is first taken out.
@@ -9501,6 +9505,7 @@ func _build_ui() -> void:
 	_flex.say = _bar.say
 	add_child(_flex)
 	_tool_panels.add_child(_flex.panel)
+	_give_fold(_flex.panel)
 	_flex.panel.visibility_changed.connect(_tool_column_shown)
 	_flex.changed.connect(_on_model_edited)
 	_make_grab_drag()
@@ -9673,6 +9678,7 @@ func _build_ui() -> void:
 	# View, Stress's legend under them: at the model's right edge under the
 	# view cube it covered the parts there, and a click on one landed on it.
 	_tool_panels.add_child(_shell.stress.panel)
+	_give_fold(_shell.stress.panel)
 	_shell.stress.panel.visibility_changed.connect(_tool_column_shown)
 	_builder.selection_changed.connect(func(count: int) -> void:
 		_outline.show_selection(_builder.selection)
@@ -9903,6 +9909,9 @@ func _make_chat() -> void:
 	chat.claude_code_here = not ClaudeCode.found().is_empty()
 	chat.copilot_here = not CopilotCli.found().is_empty()
 	chat.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Its head's fold, as every side panel's under the frame (panelfold).
+	if _left_rail != null:
+		chat.set("fold", fold_side.bind("right"))
 	_chat_seat.add_child(chat)
 	chat.bind(_assistant)
 	# Claude as the client, on the person's own plan: this tab offered as
@@ -10054,6 +10063,7 @@ var _fingered: bool = false
 func _seat_tool_panel(panel: Control) -> void:
 	_tool_panels.add_child(panel)
 	_tool_panels.move_child(panel, _shell.stress.panel.get_index())
+	_give_fold(panel)
 	panel.visibility_changed.connect(_tool_column_shown)
 	if _fingered:
 		_touch.size_panel(panel)
@@ -12041,17 +12051,8 @@ func _model_rect() -> Rect2:
 		if _tool_column != null and _tool_column.visible:
 			rect.position.x = maxf(rect.position.x, _tool_column.get_global_rect().end.x)
 		rect.size.x = across - SideDock.RAIL_WIDTH - rect.position.x
-	# Under the studio's frame the properties come and go with the selection
-	# (_inspector_follows): the view is centred on the room they leave even
-	# while they are folded, so a click that selects does not slide the model
-	# from under the pointer as they come, nor back as they go (studioshell).
-	# Its right edge held where the properties' column begins, open, folded
-	# or sliding.
-	if _frame != null and _columns == "wide" and _props_dock != null and not _chat_dock.is_open():
-		var edge: float = get_viewport().get_visible_rect().size.x - SideDock.RAIL_WIDTH \
-			- _right_wide() - SideDock.DockGrip.WIDE
-		if rect.end.x > edge and edge - rect.position.x > rect.size.x * 0.5:
-			rect.size.x = edge - rect.position.x
+	# The frame's inspector no longer comes and goes with the selection
+	# (studio2): folded to its rail (panelfold), the model has its room.
 	# A tablet's panels stand beside the model, as the desktop's columns do.
 	if _phone != null:
 		rect = _phone.model_room(rect)
@@ -12125,6 +12126,13 @@ func _tool_column_shown() -> void:
 		or _shown(_hidden_colours_made) or _shell.stress.panel.visible \
 		or _shown(_finish_made) and _finish_made.get_parent() == _tool_panels \
 		or _part_pins != null and _part_pins.list_open()
+	# Folded to the left rail (panelfold) while a panel stays open; the last
+	# one closed, the column unfolds for the next.
+	if not open:
+		_tools_folded = false
+	_show_rails()
+	if open:
+		open = not _tools_folded
 	if open == _tool_column.visible:
 		return
 	var room: Rect2 = _model_rect()
@@ -12564,7 +12572,12 @@ func _bring_out_bin() -> void:
 
 
 ## Tab: both columns away, for looking at the model, and back as they were.
+## Under the studio's frame, Focus the model (panelfold): the timeline and a
+## tool's panel with them, each to its rail.
 func _tab_columns() -> void:
+	if _left_rail != null:
+		focus_model()
+		return
 	var docks: Array[SideDock] = _docks()
 	if docks.any(func(dock: SideDock) -> bool: return dock.is_open()):
 		_tabbed = docks.filter(func(dock: SideDock) -> bool: return dock.is_open())
@@ -12580,6 +12593,320 @@ func _tab_columns() -> void:
 	for dock: SideDock in back:
 		if dock != null and dock.visible:
 			dock.set_open(true)
+
+
+# -- panelfold: every side panel folds to its edge, one pattern (12-07) ----------
+#
+# The owner, 12-07: every side panel folds away to its side, as the pro CAD
+# programs' do. Open, a panel's head has a chevron at its outer corner
+# (FoldRail.fold_button); folded, it is a rail at its edge (FoldRail), a zone
+# of the frame as the panel was, its tabs' pictures down it. The left panel
+# (Parts, Model, Steps), the right column (the inspector, the assistant), a
+# tool's panel beside the model (to the left rail, the side it stands on) and
+# the timeline (to a bar of its step). Ctrl+[, Ctrl+] and View › Panels; Focus
+# the model (Ctrl+\, and Tab) folds them all and brings them back. Kept in
+# ShellPrefs as the columns always were (parts_open, frame_inspector,
+# assistant_open, narrow_side; timeline_folded). Desktop and tablet frames
+# only: a phone's panels are sheets.
+
+const FoldRailScript := preload("res://src/ui/studio/fold_rail.gd")
+
+## The rails at the window's edges, under the frame; null elsewhere.
+var _left_rail: Control = null
+var _right_rail: Control = null
+## The right column's tab last open, "inspector" or "assistant": its rail's
+## chevron opens it as it was.
+var _right_last: String = "inspector"
+## The tools' column folded to the left rail while a tool's panel is open.
+var _tools_folded: bool = false
+## What Focus the model folded, to bring back: {"left", "right", "tools",
+## "timeline"}; empty when it folded nothing.
+var _focus_kept: Dictionary = {}
+
+
+## The two rails, at the row's ends: the left one before the left panel, the
+## right one after the right column, each shown while its side is folded.
+func _make_fold_rails() -> void:
+	var row: Control = _bin_dock.get_parent() as Control
+	_left_rail = FoldRailScript.new(0)
+	_left_rail.set("foot_tip", "Show the left panel ({panel_left})")
+	row.add_child(_left_rail)
+	row.move_child(_left_rail, 0)
+	_right_rail = FoldRailScript.new(1)
+	_right_rail.set("foot_tip", "Show the right panel ({panel_right})")
+	row.add_child(_right_rail)
+	row.move_child(_right_rail, _chat_dock.get_index() + 1)
+	_left_rail.connect("chosen", _rail_chosen.bind("left"))
+	_right_rail.connect("chosen", _rail_chosen.bind("right"))
+	for dock: SideDock in _docks():
+		dock.moving.connect(func(_open: bool) -> void: _show_rails())
+		dock.toggled.connect(func(open: bool) -> void:
+			if open and dock != _bin_dock:
+				_right_last = "assistant" if dock == _chat_dock else "inspector"
+			_show_rails())
+	_frame.left.set("fold", fold_side.bind("left"))
+	_frame.inspector.set("fold", fold_side.bind("right"))
+	# ?panels=folded (--panels=folded): opened with every side on its rail, as
+	# Focus the model leaves it, and kept so (fit_check measures the frame so).
+	if _panels_asked() == "folded":
+		_frame_folded_left = false
+		for dock: SideDock in _docks():
+			dock.set_open(false, false)
+	_show_rails()
+
+
+## What the address (?panels=) or the command line (--panels=) asks of the
+## side panels: "folded", or "".
+func _panels_asked() -> String:
+	var asked: String = _argument("--panels")
+	if OS.has_feature("web"):
+		var said: Variant = JavaScriptBridge.eval(
+			"new URLSearchParams(location.search).get('panels') || ''", true)
+		asked = str(said) if said != null else ""
+	return asked
+
+
+## Each rail shown while its side is folded (and done sliding), with its
+## pictures: the left panel's tabs, and a tool's panel folded while it is
+## open; the right column's tabs. Simple has no right column.
+func _show_rails() -> void:
+	if _left_rail == null:
+		return
+	var simple: bool = _layer == &"simple"
+	var left: Array = [["parts", "brick", tr("Parts")]]
+	if not simple:
+		left.append(["model", "tree", tr("Model tree")])
+		left.append(["steps", "steps", tr("Steps")])
+	var tools: Array = _tool_items() if _tools_folded and not simple else []
+	if not tools.is_empty():
+		left.append("-")
+		left.append_array(tools)
+	_left_rail.call("set_items", left)
+	_left_rail.visible = _bin_dock.settled_shut() or not tools.is_empty()
+	var right: Array = [["inspector", "sliders", tr("Inspector")]]
+	if _chat_dock.visible or (simple and ShellPrefs.assistant_shown()):
+		right.append(["assistant", "sparkle", tr("Assistant")])
+	_right_rail.call("set_items", right)
+	_right_rail.visible = not simple and (_props_dock == null or _props_dock.settled_shut()) \
+		and (not _chat_dock.visible or _chat_dock.settled_shut())
+	# Each side's slide ends at its rail's width, so the model's room never
+	# jumps as the rail takes the panel's place (SideDock._slide_zone); none
+	# where the rail already stands for something else.
+	var wide: float = float(_left_rail.call("width"))
+	_bin_dock.rail_room = 0.0 if not tools.is_empty() else wide
+	for dock: SideDock in [_props_dock, _chat_dock]:
+		if dock != null:
+			dock.rail_room = wide
+
+
+## The tools' panels open in the column beside the model, as rail pictures:
+## [name, picture, its title].
+func _tool_items() -> Array:
+	var out: Array = []
+	var known: Array = [[_simulate_made, "simulate", "pulse", "Simulate mechanism"],
+		[_pose_made, "pose", "rotate", "Motions"],
+		[_flex.panel if _flex != null else null, "flex", "wand", "Hose, cable or chain"],
+		[_hidden_colours_made, "hidden_colours", "paint", "Colour the hidden parts"],
+		[_shell.stress.panel if _shell != null else null, "stress", "pulse", "Stress"],
+		[_finish_made, "finish", "paint", "Finish surfaces"],
+		[_part_pins, "comments", "message", "Comments on parts"]]
+	for one: Array in known:
+		var panel: Control = one[0] as Control
+		if panel != null and panel.visible and _tool_panels.is_ancestor_of(panel):
+			out.append([one[1], one[2], tr(str(one[3]))])
+	if out.is_empty() and _tool_open():
+		out.append(["tools", "sliders", tr("Tools")])
+	return out
+
+
+## A tool's panel beside the model given the side panels' fold at its head's
+## outer corner (FoldRail.fold_button): the tools' column stands left of the
+## model, so a chevron left, to the left rail, where its picture waits while
+## it stays open. Its head is its first row; under the frame alone.
+func _give_fold(panel: Control) -> void:
+	if _frame == null or _phone != null:
+		return
+	var rows: Array[Node] = [panel]
+	while not rows.is_empty():
+		var at: Node = rows.pop_front()
+		if at is HBoxContainer:
+			var title: String = ""
+			for child: Node in at.get_children():
+				if child is Label:
+					title = (child as Label).text
+					break
+			var fold: Button = FoldRailScript.fold_button("left", "Hide %s to the left rail" % (title
+				if not title.is_empty() else "this panel"), fold_side.bind("tools"))
+			at.add_child(fold)
+			at.move_child(fold, 0)
+			return
+		rows.append_array(at.get_children())
+
+
+## Whether a tool's panel is open in the column beside the model, shown or
+## folded.
+func _tool_open() -> bool:
+	for panel: Node in _tool_panels.get_children():
+		if panel is Control and (panel as Control).visible:
+			return true
+	return false
+
+
+## A side folded to its rail: "left", "right", "tools" or "timeline". From its
+## head's chevron, Ctrl+[ or Ctrl+], View › Panels and Focus the model.
+func fold_side(side: String) -> void:
+	match side:
+		"left":
+			_bin_dock.set_open(false)
+		"right":
+			for dock: SideDock in [_props_dock, _chat_dock]:
+				if dock != null and dock.is_open():
+					dock.set_open(false)
+		"tools":
+			_fold_tools(true)
+		"timeline":
+			_fold_timeline(true)
+
+
+## A side brought out from its rail, as it was: the left panel on its tab, the
+## right column on the tab last open.
+func unfold_side(side: String) -> void:
+	match side:
+		"left":
+			_bin_dock.set_open(true)
+		"right":
+			if _right_last == "assistant" and _chat_dock.visible:
+				_chat_dock.set_open(true)
+			elif _props_dock != null:
+				_props_dock.set_open(true)
+		"tools":
+			_fold_tools(false)
+		"timeline":
+			_fold_timeline(false)
+
+
+## Ctrl+[ and Ctrl+], View › Panels' Left panel and Right panel.
+func toggle_side(side: String) -> void:
+	if side_open(side):
+		fold_side(side)
+	else:
+		unfold_side(side)
+
+
+## Whether [param side] is open, not folded to its rail.
+func side_open(side: String) -> bool:
+	match side:
+		"left":
+			return _bin_dock != null and _bin_dock.is_open()
+		"right":
+			return _right_column_open() != null
+		"tools":
+			return _tool_open() and not _tools_folded
+		"timeline":
+			return _steps != null and _steps.is_playing_back() and not _steps.is_folded()
+	return false
+
+
+## A picture of a rail pressed: the panel open on that tab; the chevron at
+## the rail's foot ([param tab] ""), the panel as it was.
+func _rail_chosen(tab: String, side: String) -> void:
+	if side == "right":
+		match tab:
+			"inspector":
+				if _props_dock != null:
+					_props_dock.set_open(true)
+			"assistant":
+				if not _chat_dock.visible:
+					set_assistant(true)
+				_chat_dock.set_open(true)
+			_:
+				unfold_side("right")
+		return
+	match tab:
+		"parts", "model", "steps":
+			_frame.left.call("choose", tab.capitalize())
+			_bin_dock.set_open(true)
+		"":
+			if _bin_dock.is_open():
+				_fold_tools(false)
+			else:
+				_bin_dock.set_open(true)
+				if _tools_folded:
+					_fold_tools(false)
+		_:
+			_fold_tools(false)
+
+
+## Folded or brought back, the tools' column beside the model: its panels
+## stay open (Stress keeps weighing, Simulate its run), only out of sight,
+## each a picture on the left rail.
+func _fold_tools(fold: bool) -> void:
+	if _tool_column == null or fold == _tools_folded:
+		return
+	if fold and not _tool_open():
+		return
+	_tools_folded = fold
+	_tool_column.visible = _tool_open() and not _tools_folded
+	_fit_bin()
+	_show_rails()
+
+
+## Every panel folded to its rail, the model in the whole frame; again, every
+## one that was open back as it was (View › Panels, Ctrl+\, Tab). Figma's
+## Ctrl+\ shows and hides its panels so.
+func focus_model() -> void:
+	if not focused():
+		_focus_kept = {"left": side_open("left"), "right": _right_column_open() != null,
+			"right_tab": _right_last, "tools": side_open("tools"), "timeline": side_open("timeline")}
+		# Folded by the person, nothing comes back by itself (_column_toggled).
+		_frame_folded_left = false
+		for side: String in ["left", "right", "tools", "timeline"]:
+			if side_open(side):
+				fold_side(side)
+		return
+	var kept: Dictionary = _focus_kept
+	_focus_kept = {}
+	if kept.is_empty():
+		kept = {"left": true, "right": _columns == "wide", "right_tab": _right_last}
+	_right_last = str(kept.get("right_tab", _right_last))
+	# Where the columns take turns one comes back, the left panel first.
+	var both: bool = _columns == "wide"
+	if bool(kept.get("left", false)):
+		unfold_side("left")
+	if bool(kept.get("right", false)) and (both or not bool(kept.get("left", false))):
+		unfold_side("right")
+	if bool(kept.get("tools", false)):
+		unfold_side("tools")
+	if bool(kept.get("timeline", false)):
+		unfold_side("timeline")
+
+
+## Every side folded: the left panel and the right column, the tools' panels
+## and the timeline where they are open.
+func focused() -> bool:
+	for side: String in ["left", "right", "tools", "timeline"]:
+		if side_open(side):
+			return false
+	return true
+
+
+## The timeline's zone under the model folded to its bar ("Step 3 of 12") or
+## open (StepsBar.set_folded), kept as it was left (_keep_timeline_fold).
+func _fold_timeline(fold: bool) -> void:
+	if _steps == null or not _steps.is_playing_back():
+		return
+	_steps.set_folded(fold)
+
+
+## The timeline folded or open as it was last left, each time it comes up;
+## and kept as it is folded or opened (ShellPrefs "timeline_folded").
+func _keep_timeline_fold() -> void:
+	_steps.folded_changed.connect(func(folded: bool) -> void:
+		ShellPrefs.put("timeline_folded", folded))
+	_steps.visibility_changed.connect(func() -> void:
+		var kept: bool = bool(ShellPrefs.value("timeline_folded"))
+		if _steps.visible and kept != _steps.is_folded():
+			_steps.set_folded(kept))
 
 
 ## The strip over the model shows while something in it does.

@@ -8221,6 +8221,13 @@
       "entry": "src/dev/undotimeline_probe.gd",
       "reach": "tools/probe.sh undotimeline_probe   (30 mixed steps scrubbed to every point equal to Edit, Undo and Redo, the save's SHA-256 the same after; a new change drops the steps ahead; 10297-1 a scrub step under 16 ms and a 100-step jump under 500 ms drawn once; another document in front closes it; in a window Undo held opens it without undoing)  (--pictures=DIR in a window for the popover and, with --phone, the sheet, dark and light)",
       "area": "building"
+    },
+    {
+      "kind": "ui",
+      "label": "side panels fold to their edge",
+      "entry": "src/ui/studio/fold_rail.gd",
+      "reach": "godot --path .  (the chevron at each side panel's head folds it to a 40-wide rail at its edge: the left panel, the inspector and the assistant, a tool's panel to the left rail, the timeline to a bar of its step; the rail's pictures and foot bring it back; Ctrl+[, Ctrl+], View › Panels, Focus the model Ctrl+\\ and Tab; kept in ShellPrefs; ?panels=folded / --panels=folded opens folded) and tools/probe.sh sidefold_probe",
+      "area": "building"
     }
   ]
 }
