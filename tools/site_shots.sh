@@ -56,7 +56,8 @@ step() {
 for cut in desktop phone; do
   step "hero-$cut" python3 tools/site/hero_capture.py --only="$cut" --snapshot="$snap" --sheets="$run/sheets"
 done
-# Its cuts, not its held ones (the orrery's Simulate, until it turns again).
+# Its cuts: a cut the app cannot yet play as a selling clip waits under "held",
+# untaken (the orrery's Simulate did, 12-07, until its stop check was quick).
 for cut in $(python3 -c 'import json; print(*json.load(open("tools/site/compare_capture.json"))["cuts"])'); do
   step "compare-$cut" python3 tools/site/hero_capture.py --plan=tools/site/compare_capture.json --only="$cut" \
     --snapshot="$snap" --sheets="$run/sheets"

@@ -403,7 +403,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (panelfold, `src/ui/studio/fold_rail.gd`, `Main.fold_side` and the panelfold section of
   main.gd): one chevron (`FoldRail.fold_button`, IconButton) at the outer corner of each
   head, `fold_left` on the left panel, `fold_right` on the inspector and the assistant, a
-  tool's panel's (`Main._give_fold`) and the timeline's `Fold` (StepsBar.set_folded, its bar
+  tool's panel's (`Main._give_fold`: first in the row of the panel's title, its first
+  Label down the panel, a title standing alone given a row of its own; apphunt2: breadth
+  first it took Cable, hose or chain's hidden Add a bend row and floated over Done;
+  `tool_fold_probe`, windowed, every tool of the column) and the timeline's `Fold` (StepsBar.set_folded, its bar
   `timeline_unfold`); folded, a 40-wide rail (`FrameLeft`/`FrameRight` `rail_width`) at the
   window's edge, `rail_left_parts|model|steps|<tool>|unfold`, `rail_right_inspector|
   assistant|unfold` (`FoldRail.controls_by_name`), the unfold chevron at the rail's TOP in
@@ -870,9 +873,15 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   phone's drawer Colour gives what the tree and the properties need at their
   least, its foot never past the drawer's (`PanelStack.room_for`). View,
   Panels, Colour folds it; View, Panels, Reset panel layout
-  (`reset_panels`, `PanelStack.reset`) puts every section back. Probes:
-  `panelfold_probe` (1280 x 720; PROBE_SIZE=1920x1080) and
-  `panelfold_phone_probe` (390 x 844). The tree
+  (`reset_panels`, `PanelStack.reset`) puts every section back. At a desk the
+  studio's frame stacks nothing (studio2): those columns are made and out of
+  sight, so there View, Panels, Colour opens the left panel on Parts, its
+  palette at the foot, ticked while it shows, and Reset panel layout
+  (`Main.reset_frame`) opens every side at its first width, the left panel on
+  Parts (apphunt3: both acted on the hidden sections alone). Probes:
+  `panelfold_probe` (1280 x 720, the frame: Colour, the Model page whole,
+  Reset; PROBE_SIZE=1920x1080) and `panelfold_phone_probe` (390 x 844, the
+  drawer's stack). The tree
   comes out of its fold once, the first time a device has the right column
   (`right_column`): folded, the column was an empty Properties. The model's
   part of the window is what is left, with nothing over it but the view cube:
@@ -962,7 +971,20 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   drawer or the parts out, and back beside it when they go
   (`Main._place_tool_column`, `_tool_crowds_model`): Stress and the
   assistant's drawer left a 1024 x 768 tablet's model 233 px. Nothing the
-  person opened is put away for the room. `timelinefit_probe` (APP_UX6
+  person opened is put away for the room. From under the model the column is
+  reckoned as wide as it would stand beside it now (`_tool_column_beside`:
+  its panels' least, frame, scroll bar and the row's gap), never kinder than
+  beside; it is placed on the model's room's own resize (`_over_model`, which
+  `_model_rect` reads), and moves at most once a frame. Reckoned at 360, More >
+  Colour the hidden parts on a 1024 x 768 tablet went under and back without
+  end and the live site's tab crashed (rel-m401, "Message queue out of
+  memory"; partmaker, signoutfix); placed on the model's column's resize, it
+  read the room before it was laid out and stood beside a model 322 across.
+  `toolcolumn_settle_probe` (windowed, 1024 x 768 laid out as a tablet's
+  browser) opens Hidden colours from its command, then Simulate in its place:
+  each settles, and the column never stands beside a model under its least.
+  `tools/web/dialogs_flow.mjs --sizes=1024x768 --only=rest
+  --rows=hidden_colours` is the same on a web export. `timelinefit_probe` (APP_UX6
   timelinefit) opens them in two orders at 1280 x 720 and 1400 x 900, and
   `timelinefit_tablet_probe` the tablet's own at 1024 x 768, and reads every
   control along the window's edges inside it. Probe: `roomfit_probe` (1280 x 720,
@@ -1419,7 +1441,17 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`Main._phone_audit`) now walks into Godot's dialogs (their internal
   buttons, title, close button), a menu's items and a tree's rows, says what
   is open (`dialogs`), the keyboard and the field typed in (`typing`), and
-  counts a dialog's part under the keyboard as off the screen. Proved by
+  counts a dialog's part under the keyboard as off the screen. A target
+  that is its dialog's way out says `close`: a window's title-bar ×, a
+  question's own × (BwDialog), and a panel's × made by
+  `BwDialog.close_control` (Colour the hidden parts': only a question's was
+  told until dlgold, 12-08, so the check found "no way out"). A BwPanel's
+  dialog is named by its title (My collection, not CollectionDialog).
+  `touch_ways_out_probe` (in a 1024 x 768 window only, pictures with
+  `--pictures=DIR`; headless the root stays 1600 x 1200 with no tablet's
+  sizing) opens My collection, Colour the hidden parts
+  and the Minifigure builder's search with the keyboard up and reads that
+  audit. Proved by
   `tools/web/dialogs_flow.mjs` (preview checks `dialogs`, `dialogs_430`,
   `dialogs_768` and `dialogs_1024`, a size each), at 390 x 844,
   430 x 932 (3x), 768 x 1024 and 1024 x 768 (2x) with touch events: from More,
@@ -1598,7 +1630,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   half rows tall (84 at a fingertip each are taller than a phone), and the
   grid's columns are worked out with a fingertip's cell. While the keyboard
   is up on a phone the figure and the colours make way for what the search
-  finds (`_make_way`). The same controls moved, never made again; nothing is
+  finds (`_make_way`: the keyboard over its own field, `TouchSizing
+  .keyboard_over(self)`; held in a BwPanel the dialog typed in is the one
+  round it, so asking `typing_in(self)` made no way and 25 colours stood
+  under a 1024 tablet's keyboard until dlgold, 12-08; `touch_ways_out_probe`
+  checks it at 1024 x 768). The same controls moved, never made again; nothing is
   moved on a desktop. The page is told the figure on the bench and whether
   one is held (`bench`, `figure_held` in `window.brickworksState`).
 - `tooltips kept inside the window` (`Tooltips.keep_inside`, 2026-10-25):
@@ -2016,7 +2052,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   name-taken question (the name never lands on another), a link's copy and
   MCP open_model link= (never saved into the person's models as the copy),
   and a design run of the assistant (`Assistant._model_gone`: its reply,
-  stream and next tool never build on a model opened meanwhile). The share
+  stream and next tool never build on a model opened meanwhile; its model
+  is its document's, the ticket `Builder.carry` takes of the document
+  shown, so `pubbind_probe --cases=assistant` clears the shown document's
+  world: a world of the probe's own, in no document, ended nothing, 4 FAIL
+  from the documents until dlgold, 12-08). The share
   panel shows the model on the baseplate while it is open
   (`SharePanel._show_model`, `_follow_model`): nothing typed for one model
   is published with another. Every act of the panel (Publish, Share
@@ -2097,7 +2137,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   lines between the baseplate's studs, every fourth brighter; with no
   baseplate, over the ground the floor covers (`FloorLayer.area`).
 - `floor` (`src/render/floor_layer.gd`, `src/parts/model_floor.gd`): what the
-  model stands on, per model. View, Floor: Baseplate 16, 32 or 48 square, or
+  model stands on, per model, laid by every open a person makes (the bar's
+  `opened`, as the open's own; `Main._open` leaves it to its caller, and the
+  docs' windows opened there alone, so a file whose floor was a baseplate
+  stood on nothing laid and View, Floor's same baseplate did nothing: their open
+  step now opens as File, Open does and refuses a picture whose floor
+  `FloorLayer.is_stale`, apphunt2; `floor_lay_probe`, headless). View, Floor: Baseplate 16, 32 or 48 square, or
   any size in eights (Baseplate, other size…, cut into the baseplates LDraw
   has: 24 x 24 is a 3334 and a 3497), in a colour baseplates come in
   (Baseplate colour); Grid floor (no plate: a faint ground with a line

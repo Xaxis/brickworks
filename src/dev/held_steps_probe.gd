@@ -15,6 +15,13 @@
 ## unchanged. A
 ## bench design whose planned steps already pass (sculpt170's model-043) is
 ## left exactly as planned.
+##
+## Each is given as a file with no steps of its own (_worked): the planner's
+## and the mend's to work out. The fixtures keep the 0 STEP lines the
+## designer's save wrote on 10-24, and since stepkeep2 (21e09a751, 11-22) an
+## app's own file comes back in the steps it was saved in, so the share
+## carried those old steps as they were, never planned: "(0 waited, 0
+## sooner)", 3 FAILED on every run since (apphunt3, 12-08).
 extends SceneTree
 
 const HOUSE := "res://src/dev/fixtures/house/"
@@ -55,7 +62,7 @@ func _run() -> void:
 
 	for name: String in ["fox", "pagoda", "robot"]:
 		print("\n%s, as the designer saved it" % name)
-		var text: String = FileAccess.get_file_as_string(HOUSE + name + ".ldr")
+		var text: String = _worked(FileAccess.get_file_as_string(HOUSE + name + ".ldr"))
 		HeldSteps.mends = false
 		var alone: Dictionary = (await SharedPages.attach_tested(text, _library, _store))["tested"]
 		HeldSteps.mends = true
@@ -77,7 +84,7 @@ func _run() -> void:
 			"...and the file the share carries is the file, but for the pages")
 
 	print("\na design whose planned steps already build")
-	var builds: String = FileAccess.get_file_as_string(BUILDS)
+	var builds: String = _worked(FileAccess.get_file_as_string(BUILDS))
 	HeldSteps.mends = false
 	var planned: String = str((await SharedPages.attach_tested(builds, _library, _store))["text"])
 	HeldSteps.mends = true
@@ -89,6 +96,18 @@ func _run() -> void:
 	print("%d FAILED" % _failures if _failures else
 		"the worked-out steps put each part on what holds it, and leave what builds as it was planned")
 	quit(1 if _failures else 0)
+
+
+## [param text] with no steps of its own: its 0 STEP and 0 ROTSTEP lines
+## left out, so its steps are worked out (LdrModel.steps_are_saved is false),
+## as they were when the designer saved it.
+func _worked(text: String) -> String:
+	var kept := PackedStringArray()
+	for line: String in text.split("\n"):
+		var trimmed: String = line.strip_edges()
+		if trimmed != "0 STEP" and not trimmed.begins_with("0 ROTSTEP"):
+			kept.append(line)
+	return "\n".join(kept)
 
 
 ## Whether every part of the model in [param text] is in exactly one of the

@@ -456,6 +456,15 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   `roofpitch_probe` (its 6-wide house now said to have both faults). Files are
   judged by `src/dev/roof_audit.gd` (`roof_selftest_probe`; `--gate` prints the
   AUDIT lines `api/_showcase.js` needs to publish: web.md's showcase gate).
+- `a part over its studs refused` (apphunt3, 12-08): `src/ai/seats.gd` (`Seats`),
+  the audit's seat measure moved out of roof_audit so both ask one test:
+  `Assistant._check` (`_hover_faults`) refuses as "hovering" a part of the design
+  whose holes stand more than 1 LDU past the studs BrickNet puts them on (it joins
+  up to 3), with the audit's exceptions (a part between, a stud that does not
+  reach, a clip pressed home a cell high), naming the part, how far, the part
+  under it and what to do. Check: `tools/probe.sh hoverseat_probe` (designtested's
+  canal house: its 4L bar 1.5 LDU over a bicycle's studs, failed by the audit and
+  refused by check_design; the bakery passes both) and `roof_selftest_probe`.
 - `the roof pattern` (roofbuild2, 12-07): `src/ai/roofs.gd` (`Roofs`), read by
   `Assistant._with_roofs` after the shells. One entry of submit_design's or
   check_design's patterns, `{"pattern": "roof", "at" (the eave walls' outer
@@ -944,6 +953,10 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   account got only the bare list, and the owner never saw the form filled in.
   `chat_probe` and `connect_form_probe` (windowed, the real app, what it hands
   `Outside`) check both kinds of account; `oauth_flow` on a deployment.
+  Tools › Connect your AI… (`connector`) opens the assistant's column and
+  scrolls its panel to the form, whole (`ChatPanel.show_connector`): the panel
+  scrolls as a whole, and the form stood past its foot under the status bar
+  (apphunt2; `connect_view_probe`, 1400 x 900 and 1280 x 720).
   Links beside it open, one at a time, **Claude Code** (one click copies the
   `claude mcp add --transport http brickworks …/api/mcp` command and opens
   "Copied. Run it in a terminal, then type /mcp …" under the link: neither

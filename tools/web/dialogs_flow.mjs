@@ -55,12 +55,14 @@
 // keyboard is the visual viewport made shorter, as a phone's is. The
 // dialog's own named controls (window.brickworksControls) are measured
 // too, so a build whose audit cannot see dialogs still fails with counts.
-// --only=save_as,share runs those steps alone; --hold=MS holds each tap
+// --only=save_as,share runs those steps alone (--rows=a,b: of the rest, those
+// rows alone); --hold=MS holds each tap
 // down that long before the finger lifts; --slow=N runs the page's CPU N
 // times slower. Pictures go to --out,
-// <size>_<n>_<what>.png.
+// <size>_<n>_<what>.png, and every line the page wrote to its console to
+// <out>/<size>_console.txt, so a tab that crashed says what it said last.
 import { askApp, clickStill, launch, START_MS } from "./browser.mjs";
-import { mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync } from "node:fs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
@@ -74,6 +76,8 @@ const first = bypass
 const out = String(args.out || "shots/dialogs");
 const SIZES = String(args.sizes || "390x844,430x932,768x1024,1024x768").split(",");
 const ONLY = args.only ? String(args.only).split(",") : null;
+// --rows=hidden_colours,keys: the rest step opens those of its rows alone.
+const ROWS = args.rows ? String(args.rows).split(",") : null;
 // --hold=MS: each tap held down that long before the finger lifts, as a
 // person's is (about 100 ms) or longer, and rolled a pixel or two first, as
 // a finger is; 0, the default, taps at once.
@@ -113,10 +117,14 @@ try {
     });
     const page = await context.newPage();
     const errors = [];
-    page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
+    const said = `${out}/${size}_console.txt`;
+    const note = (line) => appendFileSync(said, `[${Math.round((Date.now() - t0) / 1000)}s] ${line}\n`);
+    page.on("pageerror", (e) => { errors.push(String(e).slice(0, 200)); note(`pageerror ${e.stack || e}`); });
     page.on("console", (m) => {
+      note(`${m.type()} ${m.text()}`);
       if (/SCRIPT ERROR|Parse Error|USER ERROR/.test(m.text())) errors.push(m.text().slice(0, 300));
     });
+    page.on("crash", () => note("the tab crashed"));
     const cdp = await context.newCDPSession(page);
     // --slow=N: the page's CPU N times slower, as a slow phone's or a busy box's.
     if (SLOW > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: SLOW });
@@ -733,12 +741,15 @@ try {
     }
 
     // And the rest of what More opens: each open, its audit, and away by
-    // its own way out.
+    // its own way out. A design-system dialog (BwPanel) is told by its
+    // title: My collection became one (56f95771d) and /Collection/ no
+    // longer matched it, so its targets were counted as no one's (dlgold).
     if (step("rest")) {
-      const REST = [["parts_list", /InventoryPanel|^Parts list$/], ["collection", /Collection/],
+      const REST = [["parts_list", /InventoryPanel|^Parts list$/], ["collection", /CollectionDialog|^My collection$/],
         ["part_maker", /ElementDialog|^Make a part$/], ["hidden_colours", /HiddenColoursPanel/], ["keys", /ControlsDialog|^Keys and controls$/],
         ["about", /^About/], ["clear", /^Clear/], ["floor_custom", /^Baseplate size/]];
       for (const [row, dialog] of REST) {
+        if (ROWS && !ROWS.includes(row)) continue;
         if (!(await more(row))) continue;
         await audit(row, dialog);
         await close(row, dialog);

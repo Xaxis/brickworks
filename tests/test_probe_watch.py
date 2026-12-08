@@ -156,6 +156,32 @@ def test_a_run_that_errs_and_never_stops_talking_is_ended_at_the_silence_bound()
         "probe.sh: thing_probe printed a script error (above) and was still running 3 s after it, " + ENDED + ": failed")
 
 
+LOOP_LINE = ("LAYOUT LOOP: Main/HUD/Column heard resized 100 times in one frame (frame 912): in "
+             "main._place_tool_column; heard by main._place_tool_column (resized)")
+
+
+def test_a_layout_that_never_settles_is_ended_at_once_and_fails():
+    """The settle guard's line (src/ui/settle_guard.gd): the frame it names may never end, and a
+    debug run's deferred calls fill the queue minutes later, so the run ends at once (layoutloop)."""
+    out, took = _watch(f"echo '  ok    one'; echo '{LOOP_LINE}'; sleep 300", "--grace", "60", "--silence", "60")
+    text = out.stdout.decode()
+    assert out.returncode == 1, text
+    assert took < 10 + 5, took  # at once, inside the TERM-then-KILL
+    last = text.rstrip("\n").splitlines()[-1]
+    assert last == ("probe.sh: thing_probe printed a layout that never settles (" + LOOP_LINE + "), " + ENDED
+                    + ": failed"), last
+    assert text.count(ENDED) == 1
+
+
+def test_a_layout_loop_said_while_still_talking_is_ended_too():
+    """Its frame still printing (the engine's "Message queue out of memory" lines) is no reprieve."""
+    out, took = _watch(f"echo '{LOOP_LINE}'; while :; do echo 'ERROR: Message queue out of memory'; sleep 0.1; done",
+                       "--grace", "60", "--silence", "60")
+    assert out.returncode == 1
+    assert took < 10 + 5, took
+    assert "printed a layout that never settles" in out.stdout.decode().rstrip("\n").splitlines()[-1]
+
+
 def test_a_silent_run_never_ran_to_its_end():
     out, took = _watch("echo 'Godot Engine'; sleep 300", "--silence", "2")
     text = out.stdout.decode()
@@ -287,6 +313,15 @@ def test_probe_sh_says_a_silent_run_never_ran_to_its_end_once(tmp_path):
     assert out.stdout.count("NEVER RAN") == 1, out.stdout
     assert "probe.sh: thing_probe NEVER RAN to its end: it printed nothing for 1 s, " + ENDED in out.stdout
     assert "PROBE_TIMEOUT" not in out.stdout
+
+
+def test_probe_sh_fails_a_layout_that_never_settles_in_the_watchdogs_words(tmp_path):
+    out = _probe(tmp_path, FAKE_GODOT_OUT="  ok    one\\n" + LOOP_LINE + "\\n", FAKE_GODOT_SLEEP="300")
+    assert out.returncode == 1, out.stdout
+    assert "probe.sh: thing_probe printed a layout that never settles (LAYOUT LOOP: Main/HUD/Column" in out.stdout
+    assert out.stdout.count("never settles") == 1, out.stdout
+    assert out.stdout.rstrip("\n").splitlines()[-1] == "probe.sh: thing: 1 ok, 1 FAIL: failed (exit 1)" \
+        or "1 FAIL: failed (exit 1)" in out.stdout.rstrip("\n").splitlines()[-1]
 
 
 def test_probe_sh_words_for_an_error_that_quits_are_as_before(tmp_path):
