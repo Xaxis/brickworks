@@ -82,7 +82,9 @@
 					"setup": [
 						{"open": "res://models/orrery.ldr", "after": 60},
 						{"run": "fit_model", "after": 40},
-						{"run": "simulate", "after": 420},
+						{"run": "simulate", "after": 120},
+						{"until": "_shell.status.working.visible", "is": false, "within": 3600},
+						{"run": "fit_model", "after": 40},
 						{"glide": {"xy": [0.6, 0.6]}, "frames": 1}
 					],
 					"steps": [

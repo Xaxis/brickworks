@@ -92,6 +92,9 @@ REFUSED = [
     (r"(?i)gathering the light", "the render at work"),
     (r"(?i)\bsaving\b", "a save at work"),
     (r"(?i)working out", "work under way"),
+    # Simulate's "Checking where it stops…" in the status line, under the
+    # compare page's first orrery clip (siteshots2, 12-07).
+    (r"(?i)\bchecking\b", "a check under way"),
     (r"(?i)\bloading\b", "a load under way"),
     (r"(?i)\brendering\b", "a render at work"),
     (r"(?i)\bpublishing\b", "a publish at work"),
