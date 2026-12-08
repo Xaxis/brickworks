@@ -65,12 +65,15 @@ Every side panel folds to its own edge the same way. The chevron at the outer co
 
 **View › Panels** ticks the panels that are open. What you fold is remembered for next time. In a window about 1,350 pixels wide or more both side panels show beside the model; narrower, they take turns: opening one folds the other to its rail. Simple's panel folds the same way. On a phone the panels are sheets that rise from the foot, and nothing folds.
 
+In a narrow window the bars fold in a fixed order so nothing leaves the window or covers another control: the tools lose their words, Find a command becomes its picture, Simple | Full becomes one control, Share becomes its picture, the menus gather into one **Menu**, Snap and Turn keep only their pictures, and below about 800 pixels the left panel waits on its rail. The model keeps most of the width at every size.
+
 Inside a panel, fold a section by its header, and drag the bar between two to share the room.
 
 Panels that open over the model (the keys sheet, Render, the parts list) stack like windows: the last opened is in front, and a click or its key brings one forward.
 
 <!-- covers
 ui:side panels fold to their edge
+ui:the frame folds in a narrow window
 ui:docked panels
 ui:remembered layout
 ui:the panel asked for last in front
