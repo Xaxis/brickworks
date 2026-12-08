@@ -2223,8 +2223,8 @@ func _words_in(node: Node, out: PackedStringArray) -> void:
 				out.append(str(value))
 	elif node is Window and not (node as Window).visible:
 		return
-	elif node is AcceptDialog:
-		out.append((node as AcceptDialog).dialog_text)
+	elif node is FileDialog:
+		out.append((node as FileDialog).dialog_text)
 	for child: Node in node.get_children():
 		_words_in(child, out)
 
@@ -16916,7 +16916,7 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 				if control is BaseButton and (control as BaseButton).toggle_mode:
 					target["on"] = (control as BaseButton).button_pressed
 				if control is Button:
-					target["text"] = (control as Button).text.substr(0, 40)
+					target["text"] = BwToolButton.words_of(control as Button).substr(0, 40)
 				# A question's ×, the app's own (BwDialog): its way out, as a
 				# window's title-bar close is.
 				if holder is BwDialog and control.name == &"Close" and control.accessibility_name == "Close":
@@ -16928,7 +16928,7 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 			if control is Label:
 				words = (control as Label).text
 			elif control is Button:
-				words = (control as Button).text
+				words = BwToolButton.words_of(control as Button)
 			elif control is LineEdit:
 				var field: LineEdit = control
 				words = field.text if not field.text.is_empty() else field.placeholder_text

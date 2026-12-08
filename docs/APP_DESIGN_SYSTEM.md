@@ -386,6 +386,17 @@ under its name, and comes back as the window widens. A tool in More is the
 tool: choosing it presses the button. `group.add_tool("Paint", icon, "B",
 toggle)`. The command registry (task 243) feeds these.
 
+**BwToolButton** (ui/components/bw_tool_button.gd): a tool, its picture over
+its word, laid out by itself, never by the engine's top-picture Button (which
+put the tool bar's words 2 px over the foot and 11 under the picture). The
+picture's ink and the word's capitals are one block centred in the face, a
+grid step (4) between them, as much room above the picture as below the word,
+snapped to the window's pixels at any density. `tool.picture = icon`,
+`tool.word = "Move"` ("" for the picture alone, in the middle), `tool.lay =
+BwToolButton.Lay.BESIDE` for a rail on its side. Its `text` and `icon` stay
+empty: a check reads `BwToolButton.words_of(button)`. The tool bar, the phone
+dock and its rail, and Simple's More use it, each on the size scale's 48.
+
 **BwField**: a form's question: label, control, help, error.
 `BwField.text("Model name", "My castle", "Shown on its page")`,
 `BwField.number("How many", 1, 99)`, `BwField.choice("Colour", [...])`;
