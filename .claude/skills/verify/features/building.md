@@ -470,7 +470,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   Account (still `phone_sheet_more_settings`/`_account`), no Share; and Settings' rows give
   way on a phone's sheet (`ControlsDialog._fit_rows`), so at 150% on a 390 phone it is
   inside the window. Checked by `phonelook2 probe` (`--pictures=DIR`; PROBE_SIZE 360x780,
-  430x932, 1024x1366). The integrated studio
+  430x932, 1024x1366). The leftovers a person met (phonefix, 2026-12-07) by `phonefix
+  probe` (`--pictures=DIR`, 390 x 844): the dock without Select, Delete putting back what is
+  in hand, a hold's Select more (`row_select_more`) adding by taps until a tap on nothing; a
+  part's colours in `PartsBin.part_colours`' fixed order; File's Open cutting a long saved
+  name with "…" (`TouchSizing._trim`); Draw a print stacked inside a phone's sheet
+  (`PrintEditor._fit_room`). The integrated studio
   is walked as a person builds by `ngint_walk probe` (`--walk=full|simple|phone`,
   `--only=dark|light`, `--pictures=DIR`): a new model, 20 parts from the browser (the first
   seat both settling and snapping in its frame), select and drag, turn and colour by the
