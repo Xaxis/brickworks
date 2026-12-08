@@ -1068,9 +1068,11 @@ Whether what you built is still there tomorrow, and still means the same thing.
   coalesces the fits, FITS_A_FRAME, and the search gives the tabs its room
   as the row stands not giving, the History's chevron counted: the docs'
   window ran the message queue out of memory, apphunt2; the fold table's
-  `ModelBar.row_needs` adds the same room back (`_given`), one number giving
-  or not, and six tabs 1240 down to 760 and back settle with the app bar's
-  folds monotonic and the same either way, ahmerge),
+  `ModelBar.row_needs` adds the same room back (`_given`) and counts ⌄ at the
+  strip's least, every other tab in it (`DocTabs.least_without_name`), one
+  number giving or not, and six tabs 1400 down to 760 and back, at each fold
+  point, settle with the app bar's folds monotonic and the same either way,
+  ahmerge),
   `tools/web/doctabs_flow.mjs` (1280, 1024, 390;
   since tabfix every press is the pointer over the drawn control, then a
   click: first the strip's + twice and × three ways, a phone's sheet New and

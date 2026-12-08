@@ -150,7 +150,8 @@ func _sweep(what: String, from: int, to: int, step: int) -> void:
 			least = minf(least, float(span[0]))
 			most = maxf(most, float(span[1]))
 			parts.append("%s %d..%d" % ["giving" if gives else "keeping", span[0], span[1]])
-		one = one and most - least < 0.5
+		# Within a unit: the words' measures are fractions (⌄ "⌄ 2" or "⌄ 3").
+		one = one and most - least < 1.0
 		said.append("%s: %s" % [folds if not folds.is_empty() else "no folds", ", ".join(parts)])
 	_check("%s: the fold table's measure of the row the same at every width, the search giving or not (%s)"
 		% [what, "; ".join(said)], one)
@@ -183,7 +184,7 @@ func _case_fit() -> void:
 		await _open(MODELS + model + ".ldr")
 	_check("six tabs (%s)" % ", ".join(_titles()), _titles().size() == 6)
 	await _sweep("six tabs", 1200, 1920, 120)
-	await _fold_sweep("six tabs", 1240, 760, 16)
+	await _fold_sweep("six tabs", 1400, 760, 4)
 	# Renamed as typed.
 	var field: LineEdit = _bar.get("_name")
 	for across: int in [1400]:
@@ -227,52 +228,77 @@ func _case_fit() -> void:
 
 ## The fold table (src/ui/studio/folds.gd) taking the app bar's next fold
 ## until the row fits, with the tabs wanting the search's room: the window
-## from [param wide] down to [param narrow] in steps of [param step] and back
-## up. At each width the row settled (_after: no fold changing in the quiet
-## frames either), the folds as many or more than at the width before it on the
-## way down and as many or fewer on the way up, and the same at a width
+## from [param wide] down to [param narrow] and back up, through the widths
+## [param step] either side of each width an app bar's fold of the table holds
+## under, and of each width the row's own measure takes the next fold at
+## (ModelBar.row_needs, read at each width on the way down with the folds
+## holding there). At each width the row settled (_after: no fold changing in the
+## quiet frames either), the folds as many or more than at the width before it
+## on the way down and as many or fewer on the way up, and the same at a width
 ## whichever side it was reached from.
 func _fold_sweep(what: String, wide: int, narrow: int, step: int) -> void:
-	var down: Array[int] = []
-	for across: int in range(wide, narrow - 1, -step):
-		down.append(across)
-	var up: Array[int] = down.duplicate()
-	up.reverse()
+	var ahead: Dictionary = {narrow: true}
+	for row: Array in Folds.TABLE:
+		for each: int in [int(row[2]) + step, int(row[2]) - step]:
+			if row[1] == &"app" and each < wide and each > narrow:
+				ahead[each] = true
 	var bad := PackedStringArray()
 	var held: Dictionary = {}
+	var down: Array[int] = []
 	var began: int = Time.get_ticks_msec()
-	for leg: Array in [[down, true], [up, false]]:
-		var before: PackedStringArray = _app_folds()
-		for across: int in leg[0]:
-			root.size = Vector2i(across, 900)
-			var why: String = await _after(4)
-			var now: PackedStringArray = _app_folds()
-			if not why.is_empty():
-				bad.append("%d: %s" % [across, why])
-			# Each fold of the narrower width's a fold of the wider's too.
-			var narrower: PackedStringArray = now if leg[1] else before
-			var wider: PackedStringArray = before if leg[1] else now
-			for fold: String in wider:
-				if not narrower.has(fold):
-					bad.append("%d %s: %s unfolded narrower (%s to %s)" % [across, "down" if leg[1] else "up",
-						fold, ",".join(before), ",".join(now)])
-			if held.has(across) and held[across] != now:
-				bad.append("%d: %s on the way down, %s on the way up" % [across, ",".join(held[across]), ",".join(now)])
-			held[across] = now
-			before = now
+	var before: PackedStringArray = _app_folds()
+	var across: int = wide
+	while across > 0:
+		down.append(across)
+		var now: PackedStringArray = await _fold_at(across, bad)
+		for fold: String in before:
+			if not now.has(fold):
+				bad.append("%d down: %s unfolded narrower (%s to %s)" % [across, fold, ",".join(before), ",".join(now)])
+		held[across] = now
+		before = now
+		# Narrower than the row needs with these folds, the table takes the next.
+		var need: float = float(_bar.call("row_needs"))
+		for each: int in [ceili(need) + step, floori(need) - step]:
+			if each < across and each > narrow:
+				ahead[each] = true
+		var next: int = 0
+		for each: int in ahead:
+			if each < across and each > next:
+				next = each
+		across = next
+	var up: Array[int] = down.duplicate()
+	up.reverse()
+	for width: int in up.slice(1):
+		var now: PackedStringArray = await _fold_at(width, bad)
+		for fold: String in now:
+			if not before.has(fold):
+				bad.append("%d up: %s folded wider (%s to %s)" % [width, fold, ",".join(before), ",".join(now)])
+		if held[width] != now:
+			bad.append("%d: %s on the way down, %s on the way up" % [width, ",".join(held[width]), ",".join(now)])
+		before = now
 	var points := PackedStringArray()
 	var last: String = "-"
-	for across: int in down:
-		var folds: String = ",".join(held[across])
+	for width: int in down:
+		var folds: String = ",".join(held[width])
 		if folds != last:
-			points.append("%d %s" % [across, folds if not folds.is_empty() else "none"])
+			points.append("%d %s" % [width, folds if not folds.is_empty() else "none"])
 			last = folds
 	_check("%s: %d widths %d down to %d and back in %d s, each settled, the folds as many or more as it narrows and the same either way (%s)%s"
-		% [what, down.size() * 2, wide, narrow, (Time.get_ticks_msec() - began) / 1000, "; ".join(points),
+		% [what, down.size() * 2 - 1, wide, narrow, (Time.get_ticks_msec() - began) / 1000, "; ".join(points),
 		"" if bad.is_empty() else ": " + "; ".join(bad.slice(0, 4)) + (" and %d more" % (bad.size() - 4)
 			if bad.size() > 4 else "")], bad.is_empty())
 	root.size = Vector2i(1400, 900)
 	await _after(6)
+
+
+## The window [param across] wide, the row settled (else why, into [param bad]):
+## the app bar's folds holding then.
+func _fold_at(across: int, bad: PackedStringArray) -> PackedStringArray:
+	root.size = Vector2i(across, 900)
+	var why: String = await _after(4)
+	if not why.is_empty():
+		bad.append("%d: %s" % [across, why])
+	return _app_folds()
 
 
 ## The window's width below which the three tabs no longer stand whole beside
