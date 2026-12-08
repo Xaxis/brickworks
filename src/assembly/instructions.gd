@@ -2501,13 +2501,23 @@ static func _hung_from_side(steps: Array[Step], read: Dictionary, assemblies: Ar
 		for member: Node2 in assemblies[n].members:
 			member_of[member.id] = n
 	var near: Dictionary = (read.get("holding", {}) as Dictionary).get("near", {})
+	var step_of: Dictionary = {}     ## a main-build part's id -> its step's index
+	for n: int in steps.size():
+		if not steps[n].in_callout():
+			for brick_id: int in steps[n].brick_ids:
+				step_of[brick_id] = n
 	for id: int in Later.script(&"HeldSteps").hidden_ids(steps, read, library):
 		if member_of.has(id):
 			continue
+		# Joined to one sub-assembly built on the side, and otherwise only to
+		# parts that go in with it, in its own step: the ski lodge's chimney
+		# plate, on the roof's studs and its chimney's brick beside it.
 		var from: int = -1
 		var alone: bool = true
 		for other: int in (near.get(id, {}) as Dictionary):
 			var which: int = int(member_of.get(other, -2))
+			if which < 0 and step_of.has(other) and int(step_of[other]) == int(step_of.get(id, -1)):
+				continue
 			if which < 0 or (from >= 0 and which != from):
 				alone = false
 				break

@@ -1665,6 +1665,16 @@ func _run_own(tool: String, input: Dictionary, by: Builder.Intent = null, asks: 
 					return Assistant._joined(written + " The model as it stood is kept; saving "
 						+ "again writes over this file.", unsettled if not unsettled.is_empty()
 						else _finished_not(held))
+				# What the Share panel's Tested mark finds of the file just
+				# written, said while there is a design to fix: the ski lodge's
+				# skis on two hinge tops passed every check a design asks and
+				# failed Tested's whole test, which nobody told its designer
+				# (designtested, 12-07).
+				var marked: String = await _tested_said(assistant, store, path)
+				if not marked.is_empty():
+					assistant.progress.emit("saved %s; Tested would refuse it" % file)
+					return Assistant._joined(written + " The model as it stood is kept; saving "
+						+ "again writes over this file.", marked)
 			if assistant != null:
 				written = Assistant._joined(written, assistant.save_advice())
 			# A run's last act is to save: so saving hands back the next
@@ -1729,6 +1739,33 @@ static func _unsettled_said(assistant: Assistant) -> String:
 
 ## The save gate's words (Assistant.save_gate) said of a file written: "Not
 ## saved yet" read as the save refused, so it is "Not finished yet".
+## The Tested mark's finding on the design file at [param path], as a share
+## makes it (SharedPages.attach_tested), in words for its designer: "" when it
+## passes, or once [member Assistant.tested_refusals] has said it twice for
+## this design, so a session that cannot fix a test is not held for ever.
+func _tested_said(assistant: Assistant, store: ModelStore, path: String) -> String:
+	if assistant.tested_refusals >= Assistant.MOST_TESTED_REFUSALS or store == null \
+			or not assistant.designing_from_outside():
+		return ""
+	var text: String = FileAccess.get_file_as_string(path)
+	if text.is_empty():
+		return ""
+	var found: Dictionary = (await SharedPages.attach_tested(text, store.world.library, store)).get("tested", {})
+	var tests: Dictionary = found.get("tests", {})
+	var failed := PackedStringArray()
+	for test: String in ["whole", "stands", "steps", "parts"]:
+		var one: Dictionary = tests.get(test, {})
+		if not one.is_empty() and not bool(one.get("ok", false)):
+			failed.append("%s: %s" % [test, str(one.get("why", ""))])
+	if failed.is_empty():
+		return ""
+	assistant.tested_refusals += 1
+	return ("Not finished yet: the Share panel's Tested mark, which a person reads as buildable, "
+		+ "would refuse this file. %s. Fix each with edit_model (a part that falls off goes on studs or "
+		% "; ".join(failed) + "a joint that hold it; a part hidden or in the air at a step, edit_steps), "
+		+ "then save again.")
+
+
 static func _finished_not(held: Variant) -> Variant:
 	var said: Callable = func(text: String) -> String:
 		for was: String in ["Not saved yet: ", "Not saved yet. "]:

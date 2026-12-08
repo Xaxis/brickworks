@@ -22,6 +22,7 @@
 extends SceneTree
 
 const FILE := "res://src/dev/fixtures/house/keeper_roofdesign.ldr"
+const LODGE := "res://src/dev/fixtures/house/skilodge_designtested.ldr"
 
 var _failures: int = 0
 var _main: Node
@@ -78,6 +79,19 @@ func _run() -> void:
 			_passes(mended, "stands"), _passes(mended, "whole")])
 	_ok(int(mended.get("parts", 0)) == int(alone.get("parts", -1)) and int(mended.get("parts", 0)) > 500,
 		"...every part in it: %d parts, as without it" % int(mended.get("parts", 0)))
+
+	# designtested's own ski lodge: its chimney's 2 x 6 plate on the roof's
+	# studs and on its chimney's brick, which goes in with it in its step.
+	print("\nthe ski lodge, its chimney plate on the roof built in the hand")
+	var lodge: String = FileAccess.get_file_as_string(LODGE)
+	Instructions.reopens = false
+	var lodge_alone: Dictionary = await _saved_and_tested(lodge)
+	Instructions.reopens = true
+	var lodge_mended: Dictionary = await _saved_and_tested(lodge)
+	print("  without: %s\n  with: %s" % [_why(lodge_alone, "steps"), _why(lodge_mended, "steps")])
+	_ok(not _passes(lodge_alone, "steps") and _why(lodge_alone, "steps").contains("Plate 2 x 6 is hidden")
+			and _passes(lodge_mended, "steps") and _passes(lodge_mended, "stands"),
+		"hidden under the roof without it, in sight with it, standing at every step")
 
 	print("%d FAILED" % _failures if _failures else
 		"a part hanging from a sub-assembly built on the side is built with it where it stands, in sight")

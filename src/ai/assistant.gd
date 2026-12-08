@@ -24017,6 +24017,7 @@ func use_tool(name: String, input: Dictionary, by: Builder.Intent = null) -> Var
 		_outside_reviewing = {}
 		_detail_added = []
 		_exact_save_refusals = 0
+		tested_refusals = 0
 		_pieces_advised = false
 		# Submitted again with the same features keeps what was done for them,
 		# and the surface pass where it was told no.
@@ -24778,6 +24779,16 @@ func save_gate(before_write: bool = false, by: Builder.Intent = null) -> Variant
 ## cannot fix a part for ever.
 var _exact_save_refusals: int = 0
 const MOST_EXACT_REFUSALS := 2
+## Times a design's save has said what the Tested mark finds of its file
+## (CommandSocket._tested_said), at most MOST_TESTED_REFUSALS a design.
+var tested_refusals: int = 0
+const MOST_TESTED_REFUSALS := 2
+
+
+## Whether the model standing is a design submitted from outside (not parts
+## placed for a person), which saving tells what the Tested mark finds.
+func designing_from_outside() -> bool:
+	return _outside_standing and _outside_designed
 
 ## A BrickBench run: tools/bench/brickbench.py starts each design with
 ## --brickbench, and only then does saving wait on a part BrickNet's graph
