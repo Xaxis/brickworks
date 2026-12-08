@@ -1425,8 +1425,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `BwDialog.close_control` (Colour the hidden parts': only a question's was
   told until dlgold, 12-08, so the check found "no way out"). A BwPanel's
   dialog is named by its title (My collection, not CollectionDialog).
-  `touch_ways_out_probe` (headless `--no-window`, pictures in a 1024 x 768
-  window with `--pictures=DIR`) opens My collection, Colour the hidden parts
+  `touch_ways_out_probe` (in a 1024 x 768 window only, pictures with
+  `--pictures=DIR`; headless the root stays 1600 x 1200 with no tablet's
+  sizing) opens My collection, Colour the hidden parts
   and the Minifigure builder's search with the keyboard up and reads that
   audit. Proved by
   `tools/web/dialogs_flow.mjs` (preview checks `dialogs`, `dialogs_430`,

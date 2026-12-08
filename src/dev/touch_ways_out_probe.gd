@@ -3,11 +3,11 @@
 ## 12-08: four reds of that check that live had too).
 ##
 ##   godot --path . --resolution 1024x768 --script src/dev/touch_ways_out_probe.gd -- [--pictures=DIR]
-##   godot --headless --path . --script src/dev/touch_ways_out_probe.gd -- --no-window
-## In a window, --pictures=DIR keeps the window at each step as
-## DIR/<step>.png, the keyboard drawn as a dark band where a tablet's stands.
-## Headless (--no-window, as tools/suite lists it) the root is made 1024 x 768
-## first: probe.sh gives a headless run no --resolution.
+## --pictures=DIR keeps the window at each step as DIR/<step>.png, the
+## keyboard drawn as a dark band where a tablet's stands. In a window only:
+## headless the app keeps a 1600 x 1200 root whatever it is asked, with no
+## tablet's scale and none of its targets a fingertip, so nothing here is
+## measured as a tablet has it.
 ##
 ##   collection      My collection: the app's audit (Main._phone_audit, what
 ##                   the check's Phone ask is answered) names it by its title,
@@ -56,7 +56,9 @@ func _run() -> void:
 			_pictures = arg.trim_prefix("--pictures=")
 	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
 	if DisplayServer.get_name() == "headless":
-		root.size = Vector2i(1024, 768)
+		print("  no window: this probe needs one (its header)")
+		quit(1)
+		return
 	# A tablet held sideways, laid out for a finger, as dialogs_1024 is.
 	Phone._on = 1
 	Phone._wide = true
