@@ -24,9 +24,9 @@
      "frames": 10
     }
    ],
-   "crop": "_account_panel",
+   "crop": "@opened",
    "pad": 0,
-   "alt": "The Account panel: Signed in as you@example.com, signed in on this device until you sign out, where your models are kept, then Your AI: not connected, with Connect Claude, and Sign out and Close at its foot.",
+   "alt": "Your account, a dialog with its × at the top: Signed in as you@example.com, signed in on this device until you sign out, where your models are kept, then Your AI: not connected, with Connect Claude, and Sign out at its foot.",
    "caption": "Account, from the top bar, with the assistant on.",
    "features": [
     "ui:account panel"
