@@ -1123,7 +1123,7 @@ func _give_tree_back() -> void:
 		if page.name == "ModelPage":
 			page.queue_free()
 	tree.scale = Vector2.ONE
-	tree.add_theme_stylebox_override("panel", PanelStack.section_style())
+	PanelStack.dress_section(tree)
 	if is_instance_valid(from):
 		from.add_child(tree)
 		from.move_child(tree, mini(int(_tree_home[1]), from.get_child_count() - 1))
@@ -2054,7 +2054,7 @@ func hint() -> String:
 		return _line("Tap where it goes", "Delete puts it back")
 	if verbs.shows_ghost():
 		var info: PartLibrary.PartInfo = library.parts.get(builder.held_part)
-		var name: String = Inventory._tidy(info.name) if info != null else builder.held_part
+		var name: String = PartWords.shown(info.name, info.id) if info != null else builder.held_part
 		return _line("Tap to put %s down" % name, "Delete puts it back · drag turns the view")
 	match verbs.mode:
 		"delete":

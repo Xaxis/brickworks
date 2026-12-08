@@ -544,6 +544,8 @@ func _gather_status() -> void:
 		_plain_names[_plain(info.name)] = true
 		_plain_names[_plain(PartsBin.tile_name(info))] = true
 		_plain_names[_plain(Inventory._tidy(info.name))] = true
+		# The app's one name for it (PartWords.english), its brackets kept.
+		_plain_names[_plain(PartWords.english(info.name))] = true
 		# And as a hose's list and a figure's slots shorten it.
 		_plain_names[_plain(Flex.item_name("", library, part_id))] = true
 		_plain_names[_plain(MinifigDialog._short(info.name))] = true

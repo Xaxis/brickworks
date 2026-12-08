@@ -34,6 +34,9 @@ extends PanelContainer
 
 ## The tallest a row is: its picture's side.
 const ROW := 30
+## The rows' most height before they scroll: the dialog as tall as it was
+## (600) with a long list, and as tall as a short one.
+const LIST_MOST := 400.0
 
 var library: PartLibrary
 ## Draws the rows' pictures, those in sight (main's, the parts bin's own).
@@ -530,6 +533,10 @@ func _fill(world: BrickWorld, from_library: PartLibrary,
 				return false
 	_filling = false
 	_end_fill()
+	# As tall as every row of the model, up to LIST_MOST: the dialog hugs a
+	# short list (uxaudit3 item 7: one row in a 600-unit box). By the rows
+	# the model has, once a fill; a find narrowing them keeps the height.
+	_scroll.custom_minimum_size.y = minf(_rows.get_combined_minimum_size().y, LIST_MOST)
 	_sight.forget()
 	# Where it was, when it is the same model's list again: the way to find
 	# one part, look at it, and come back for the next.
@@ -694,6 +701,17 @@ func _process(_delta: float) -> void:
 
 
 ## A row, which is a button: clicked, it selects its parts in the model.
+## A lot's part and colour as the app names them everywhere (PartWords.shown,
+## PartWords.colour_shown); the lot keeps LDraw's for the files it writes.
+func _named(lot: Inventory.Lot) -> String:
+	return PartWords.shown(lot.name, lot.part_id) if not lot.custom else lot.name
+
+
+func _shade(lot: Inventory.Lot) -> String:
+	var colour: PartLibrary.BrickColor = library.color(lot.color_code) if library != null else null
+	return PartWords.colour_shown(colour) if colour != null else lot.color_name
+
+
 func _row(lot: Inventory.Lot) -> Button:
 	var button := Button.new()
 	# A fingertip tall on a phone or a tablet, in the sheet's points.
@@ -764,13 +782,13 @@ func _row(lot: Inventory.Lot) -> Button:
 		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(lines)
 		var named := Label.new()
-		named.text = lot.name
+		named.text = _named(lot)
 		named.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		named.max_lines_visible = 2
 		lines.add_child(named)
 		var note := Label.new()
 		note.theme_type_variation = &"PanelNote"
-		note.text = " · ".join(PackedStringArray([lot.part_id, lot.color_name]
+		note.text = " · ".join(PackedStringArray([lot.part_id, _shade(lot)]
 			+ ([place] if not place.is_empty() else [])))
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lines.add_child(note)
@@ -788,7 +806,7 @@ func _row(lot: Inventory.Lot) -> Button:
 	row.add_child(id)
 
 	var name := Label.new()
-	name.text = lot.name
+	name.text = _named(lot)
 	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name.clip_text = true
 	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -796,7 +814,7 @@ func _row(lot: Inventory.Lot) -> Button:
 	row.add_child(name)
 
 	var shade := Label.new()
-	shade.text = lot.color_name
+	shade.text = _shade(lot)
 	shade.custom_minimum_size = Vector2(150, 0)
 	shade.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	shade.add_theme_font_size_override("font_size", 12)
@@ -942,6 +960,9 @@ func _build_swaps(column: Container) -> void:
 	_swaps_scroll = ScrollContainer.new()
 	_swaps_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_swaps_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# The rows' whole room while it stands in their place: the dialog hugs
+	# the rows, and they are hidden under it.
+	_swaps_scroll.custom_minimum_size.y = LIST_MOST
 	_swaps_scroll.visible = false
 	column.add_child(_swaps_scroll)
 	_swaps = VBoxContainer.new()

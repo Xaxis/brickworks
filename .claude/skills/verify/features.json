@@ -743,6 +743,14 @@
       "tests": []
     },
     {
+      "id": "cli:app words probe",
+      "kind": "cli",
+      "entry": "src/dev/app_words_probe.gd",
+      "reach": "tools/probe.sh app_words_probe --headless   (the app's words said one way: the studio with Car, a part in hand, a part chosen, the timeline and the Parts list read whole, every menu row and command: no unfilled {placeholder}, no size written apart, no second spelling of a part (PartWords.shown: Brick 2\u00d74) or a colour (PartWords.colour_shown: no \"(4)\", no \"LEGO\u00ae \u2026\"), no count on the colours' act; the search names the whole catalogue, PartsDock.catalogue_count, and the line's two numbers add up to it)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:appchrome probe",
       "kind": "cli",
       "entry": "src/dev/appchrome_probe.gd",
@@ -5105,6 +5113,14 @@
       "tests": []
     },
     {
+      "id": "cli:uxfixc probe",
+      "kind": "cli",
+      "entry": "src/dev/uxfixc_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh uxfixc_probe -- --pictures=DIR   (View \u203a Theme and Settings \u203a Look's System, Light and Dark, System following the computer; the feed's count on the bell, none on Account; the cube's four icon buttons apart on one panel; a name question with no error before an edit; Versions and a short Parts list hugging what they hold)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:versions browser flow",
       "kind": "cli",
       "entry": "tools/web/versions_flow.mjs",
@@ -6886,7 +6902,7 @@
       "id": "lib:the one name question",
       "kind": "lib",
       "entry": "src/ui/name_question.gd",
-      "reach": "NameQuestion: Save's name, Save as, Rename a saved model, a step's, a sub-assembly's, a palette's, a render preset's and a saved view's name, each a BwDialog (a BwSheet on a phone) whose field says a taken name (NameKey: one Unicode form, one letter case) as it is typed, offers the next free one, and Replace it in red where the holder may be replaced; tools/probe.sh questions_probe",
+      "reach": "NameQuestion: Save's name, Save as, Rename a saved model, a step's, a sub-assembly's, a palette's, a render preset's and a saved view's name, each a BwDialog (a BwSheet on a phone) whose field says a taken name (NameKey: one Unicode form, one letter case) as it is typed, offers the next free one, and Replace it in red where the holder may be replaced; nothing said against the name offered until it is edited (Save as of an untitled model offers none), an invalid field ringed the bad colour alone; tools/probe.sh questions_probe; tools/probe.sh uxfixc_probe",
       "area": "design-system",
       "tests": []
     },
@@ -8548,6 +8564,14 @@
       "tests": []
     },
     {
+      "id": "ui:light and dark theme",
+      "kind": "ui",
+      "entry": "src/ui/theme_choice.gd",
+      "reach": "godot --path .  (View \u203a Theme \u203a System, Light, Dark; Settings \u203a Look \u203a Theme, the same three; \"theme\", \"light\" or \"dark\" in the command search. In a browser the choice is the site's own, localStorage brickworks.theme, so the site and the app follow each other, an open tab of either at once; System follows the computer as it turns. A check's run opens dark under System)  (PROBE_SIZE=1440x900 tools/probe.sh uxfixc_probe --pictures=DIR)",
+      "area": "view",
+      "tests": []
+    },
+    {
       "id": "ui:lights in the model",
       "kind": "ui",
       "entry": "src/assembly/scene_lights.gd",
@@ -9831,7 +9855,7 @@
       "id": "ui:the bell's notices",
       "kind": "ui",
       "entry": "src/ui/notices.gd",
-      "reach": "godot --path .  (the app bar's bell: a challenge, the tour's offer, a model kept from an autosave, an update and the model opened, each posted by id with its one action (Notices.post), listed newest first under the bell in the menus' look (Notices.open_list), the dot while Notices.unread() > 0)  (PROBE_SIZE=1440x900 tools/probe.sh menus2_probe --pictures=DIR: notices_dark/light.png and the act/replace checks)",
+      "reach": "godot --path .  (the app bar's bell: a challenge, the tour's offer, a model kept from an autosave, an update and the model opened, each posted by id with its one action (Notices.post), listed newest first under the bell in the menus' look (Notices.open_list), the dot while Notices.unread() > 0; signed in, the feed's count on the bell in its place, with a line in the list that opens the feed: news has one place, Account shows the face alone)  (PROBE_SIZE=1440x900 tools/probe.sh menus2_probe --pictures=DIR: notices_dark/light.png and the act/replace checks; tools/probe.sh uxfixc_probe: the bell's count)",
       "area": "building",
       "tests": [
         "tests/test_adminclaude.py",
@@ -10602,7 +10626,7 @@
       "id": "ui:view cube",
       "kind": "ui",
       "entry": "src/ui/view_cube.gd",
-      "reach": "godot --path . --resolution 1200x800 --script src/dev/gizmo_probe.gd",
+      "reach": "godot --path . --resolution 1200x800 --script src/dev/gizmo_probe.gd  (the cube over its row: slide, zoom out, zoom in and fit, four of the system's icon buttons on one floating panel, 4 apart, a hover face each; PROBE_SIZE=1440x900 tools/probe.sh uxfixc_probe --pictures=DIR checks the row)",
       "area": "view",
       "tests": []
     },

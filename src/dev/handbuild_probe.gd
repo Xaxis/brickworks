@@ -987,7 +987,7 @@ func _replace_and_history() -> void:
 	_check("...on its studs", _all_on_studs())
 	var words: PackedStringArray = _builder.history_words()
 	_check("the history says what was done, newest first (%s)" % str(words),
-		words.size() >= 2 and words[0].begins_with("swapped 2 parts for Brick 2 x 3")
+		words.size() >= 2 and words[0].begins_with("swapped 2 parts for Brick 2×3")
 		and words[1] == "painted 2 parts")
 	var menu: MenuButton = shell.toolbar._buttons["history"]
 	await _click(menu.get_global_rect().get_center())
@@ -2758,14 +2758,14 @@ func _the_note_says_the_selection() -> void:
 	await _frames(6)
 	_check("a brick selected: the note under the palette describes it (%s)" % bin._colour_note.text,
 		_builder.selection.keys() == [red]
-		and bin._colour_note.text.begins_with("Brick 2 x 4 in Red, selected"))
+		and bin._colour_note.text.begins_with("Brick 2×4 in Red, selected"))
 	_check("...and the palette has not moved (%.0f px)" % white.get_global_rect().position.y,
 		is_equal_approx(white.get_global_rect().position.y, was))
 	await _click(white.get_global_rect().get_center())
 	await _frames(6)
 	_check("...and the colour clicked paints it, and the note says so (%s)" % bin._colour_note.text,
 		_world.get_brick(red).color_code == 15
-		and bin._colour_note.text.begins_with("Brick 2 x 4 in White, selected"))
+		and bin._colour_note.text.begins_with("Brick 2×4 in White, selected"))
 	await _shot("first_timer_selection_note")
 	await _key(KEY_Z, true)
 	await _key(KEY_ESCAPE)

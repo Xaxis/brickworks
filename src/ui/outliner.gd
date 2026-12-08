@@ -50,9 +50,15 @@ var _renaming: bool = false
 signal toggled(open: bool)
 
 
+## Light or dark changed (BwTheme.set_dark): its face laid in the new one.
+func retheme() -> void:
+	PanelStack.dress_section(self)
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_theme_stylebox_override("panel", PanelStack.section_style())
+	add_to_group(BwTheme.FOLLOWS)
+	PanelStack.dress_section(self)
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)

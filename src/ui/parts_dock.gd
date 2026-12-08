@@ -686,12 +686,18 @@ func _on_catalogue(_count: int = 0) -> void:
 	_fill_kinds()
 	_show_colour(true)
 	_light_places()
-	_search.placeholder_text = tr("Search %s parts") % PartsBin._comma(_reachable_count())
+	# The whole catalogue, as the site and the README count it (28,548): the
+	# one count (catalogue_count), and the line under it adds up to it.
+	_search.placeholder_text = tr("Search %s parts") % PartsBin._comma(catalogue_count())
 	library.prepare_search()
 	_relist()
 
 
-func _reachable_count() -> int:
+## The parts the catalogue has, the one count the app and the site say:
+## every part that is no alias of another, that a person can reach, and has
+## a kind (the search finds every one; the list shows the plain ones, the
+## rest inside their tiles or by search).
+func catalogue_count() -> int:
 	var count: int = 0
 	for kind: String in _kind_counts:
 		count += int(_kind_counts[kind])
@@ -846,9 +852,7 @@ static func kind_said(kind: String) -> String:
 
 ## A colour's name in the language in use ("Light Bluish Grey").
 static func colour_said(colour: PartLibrary.BrickColor) -> String:
-	var name: String = colour.name.replace("_", " ")
-	var said: String = PartWords.colour(name, Language.current())
-	return name if said.is_empty() else said
+	return PartWords.colour_shown(colour)
 
 
 ## A vertical wheel over the strip of kinds moves it across.
@@ -1724,11 +1728,9 @@ func _show_hand() -> void:
 		_hand_chip.texture = _colour_icon(colour.shown, 22)
 		_hand_name.text = PartsDock.colour_said(colour)
 		_hand_chip.tooltip_text = tr("Colour for new parts: %s") % _hand_name.text
-	var current: int = 0
-	for code: int in library.colors:
-		if library.is_current(code):
-			current += 1
-	_hand_all.text = tr("All %d colours") % current if current > 0 else tr("All colours")
+	# The act's one name, as the inspector and the command say it: the count
+	# was the palette's alone ("All 90 colours" beside the picker's "All 320").
+	_hand_all.text = tr("All colours")
 	for child: Node in _hand_colours.get_children():
 		_hand_colours.remove_child(child)
 		child.queue_free()
@@ -1913,8 +1915,18 @@ func _say_status() -> void:
 				line = tr("No part answers \"%s\": try fewer words") % _query.strip_edges()
 			else:
 				line = tr_n("%s part", "%s parts", count) % PartsBin._comma(count)
+				# Every part listed, nothing asked: the line's two numbers are
+				# the search's whole catalogue (catalogue_count), what the list
+				# shows and the rest, so the counts add up.
+				var more: int = catalogue_count() - count
+				if _query.strip_edges().is_empty() and where.is_empty() and _set_title.is_empty() \
+						and _named_colour < 0 and more > 0:
+					line += " · " + tr("%s more: prints, versions and older parts") % PartsBin._comma(more)
+					folded = 0
 	if count > 0 and folded > 0:
-		line += " · " + tr("%s variants folded") % PartsBin._comma(folded)
+		# Said as people say it: the prints and other versions of a part
+		# are inside its tile (+N), not "variants folded".
+		line += " · " + tr("%s prints and versions inside") % PartsBin._comma(folded)
 	if not where.is_empty() and count > 0:
 		line += " · " + where
 	if _named_colour >= 0 and library.color(_named_colour) != null:

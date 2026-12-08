@@ -628,7 +628,7 @@ func _build() -> void:
 	colours.state_when_folded = true
 	colours.name = "Colours"
 	colours.mouse_filter = Control.MOUSE_FILTER_STOP
-	colours.add_theme_stylebox_override("panel", PanelStack.section_style())
+	PanelStack.dress_section(colours)
 	var colour_box := VBoxContainer.new()
 	colour_box.add_theme_constant_override("separation", 6)
 	colours.add_child(colour_box)
@@ -1442,7 +1442,9 @@ func _build_swatches() -> void:
 			_palette.add_child(_flow_of(rest))
 
 	colour_total = total
-	_all_colours.text = "Current only" if everything else "All %d" % total
+	# What the press does, in words; the counts are its tooltip's. "All 320"
+	# beside the palette's "All 90 colours" was one act with two counts.
+	_all_colours.text = "Current only" if everything else "Older colours too"
 	if library.recent_since > 0:
 		_all_colours.tooltip_text = (
 			"Only the %d colours in sets since %d" % [current, library.recent_since]
@@ -1586,8 +1588,7 @@ func _build_found(asked: String) -> void:
 	title.modulate = Color(1, 1, 1, 0.7)
 	# The first by name, so a person types only until it is the one wanted.
 	title.text = "No colour is called that" if found.is_empty() \
-		else "%s (%d) first of %d: Enter takes it" % [found[0].name, found[0].code,
-			found.size()]
+		else "%s first of %d: Enter takes it" % [PartWords.colour_shown(found[0]), found.size()]
 	_found_first = -1 if found.is_empty() else found[0].code
 	_palette.add_child(title)
 	if not found.is_empty():
@@ -2061,7 +2062,9 @@ func _swatch_tip(color: PartLibrary.BrickColor, info: PartLibrary.PartInfo,
 ## part in hand (PartsDock) as for the bin's grid: one wording.
 static func swatch_tip(from: PartLibrary, color: PartLibrary.BrickColor, info: PartLibrary.PartInfo,
 		made: int, sets: int = -1) -> String:
-	var tip: String = "%s (%d), %s" % [color.name, color.code, color.finish_name()]
+	# The colour's one name (PartWords.colour_shown), never its LDraw number
+	# beside it: "Dark Grey (8)" here was "Dark Grey" everywhere else.
+	var tip: String = "%s, %s" % [PartWords.colour_shown(color), color.finish_name()]
 	if not from.is_current(color.code) and from.recent_since > 0:
 		if from.colour_use(color.code).y > 0:
 			tip += "\nnot in a set since %d" % from.recent_since
@@ -2093,8 +2096,8 @@ func _say_colour() -> void:
 			count += int(_chosen_parts[part])
 		var what: String = "%d parts" % count
 		if info != null:
-			what = Inventory._tidy(info.name) if count == 1 \
-				else "%d × %s" % [count, Inventory._tidy(info.name)]
+			what = PartWords.shown(info.name, info.id) if count == 1 \
+				else "%d × %s" % [count, PartWords.shown(info.name, info.id)]
 		var colour: String = " in %d colours" % _chosen_colours.size()
 		if _chosen_colours.size() == 1:
 			colour = " in " + library.color(int(_chosen_colours.keys()[0])).name
@@ -4976,16 +4979,18 @@ func _new_part_button() -> Button:
 ## for a set's, its [param key], its part and colour.
 func _bind_part_button(button: Button, info: PartLibrary.PartInfo, key: String,
 		colour: int) -> void:
-	# LDraw pads its names into columns, "Brick  1 x  2", which reads as
-	# a typo in a tooltip.
-	button.tooltip_text = "%s\n%s\n%s" % [info.id, Inventory._tidy(info.name), size_words(info)]
+	# The app's one name for the part (PartWords.shown): LDraw's padded
+	# "Brick  1 x  2" read as a typo, and its tidied "Brick 1 x 2" was a
+	# second spelling beside the tile's "Brick 1×2".
+	var named: String = PartWords.shown(info.name, info.id)
+	button.tooltip_text = "%s\n%s\n%s" % [info.id, named, size_words(info)]
 	# The id, on the button, rather than read back out of the tooltip.
 	# The tooltip starts with the id and then a newline, so matching it
 	# by prefix lights 30055 when you pick 3005 — and there is no reason
 	# for a lookup to go through a string meant for a person.
 	button.set_meta("part", info.id)
 	# Its title, as a screen reader says it, and its number and size after.
-	button.accessibility_name = "%s, %s" % [Inventory._tidy(info.name), info.id]
+	button.accessibility_name = "%s, %s" % [named, info.id]
 	button.accessibility_description = size_words(info)
 	button.button_pressed = info.id == _selected_part and colour == _selected_color
 	button.tooltip_text += "\nRight-click to keep it in Favourites, or drag it onto the model"
@@ -5038,14 +5043,12 @@ static func tile_name(info: PartLibrary.PartInfo) -> String:
 		var given: String = PartPrints.given_name(info.name)
 		if not given.is_empty():
 			return given
-	var name: String = Inventory._tidy(info.name)
-	while not name.is_empty() and name[0] in ["=", "~", "_"]:
-		name = name.substr(1)
+	# The app's one name for a part (PartWords.english), its brackets left
+	# to the tooltip.
+	var name: String = PartWords.english(info.name)
 	var bare: String = BRACKETED.sub(name, "", true)
 	if not bare.strip_edges().is_empty():
 		name = bare
-	name = SIZE_WORDS.sub(name, "$1×", true)
-	name = name.replace("Slope Brick ", "Slope ")
 	return Inventory._tidy(name)
 
 
@@ -5063,9 +5066,8 @@ static func said_name(info: PartLibrary.PartInfo) -> String:
 
 
 ## What a name puts in brackets, "(Thick C-Clip)", which a tile leaves to
-## its tooltip; and a size's " x " between two numbers.
+## its tooltip.
 static var BRACKETED := RegEx.create_from_string("\\s*[(\\[][^)\\]]*[)\\]]")
-static var SIZE_WORDS := RegEx.create_from_string("(\\d) x (?=\\d)")
 
 
 ## [param label]'s name in its lines at [param width]: broken between words,
@@ -5457,20 +5459,21 @@ static func side_words(info: PartLibrary.PartInfo) -> String:
 	return ON_SIDES_WORDS[clampi(sides, 1, 4)]
 
 
-## A tile's size line: "2 x 4 studs, 1 brick"; and for a part with studs on
-## its sides, the studs on top and then those: "1 x 1, a stud on one side, 1
-## brick" (87087), where its box made it "1 x 2 studs".
+## A tile's size line: "2 × 4 studs, 1 brick"; and for a part with studs on
+## its sides, the studs on top and then those: "1 × 1, a stud on one side, 1
+## brick" (87087), where its box made it "1 × 2 studs". A size is written
+## with "×", as the inspector's and the model's are (ModelSize.studs_words).
 static func size_words(info: PartLibrary.PartInfo) -> String:
 	var studs: Vector2i = top_studs(info)
 	var sides: String = side_words(info)
 	# A brick's height is a sentence of its own, so a language says it in
 	# bricks (Stein), where "1 brick" alone is a count of parts (Teil).
 	if _height_text(info) == "1 brick":
-		return "%d x %d studs, 1 brick" % [studs.x, studs.y] if sides.is_empty() \
-			else "%d x %d, %s, 1 brick" % [studs.x, studs.y, sides]
+		return "%d × %d studs, 1 brick" % [studs.x, studs.y] if sides.is_empty() \
+			else "%d × %d, %s, 1 brick" % [studs.x, studs.y, sides]
 	if sides.is_empty():
-		return "%d x %d studs, %s" % [studs.x, studs.y, _height_text(info)]
-	return "%d x %d, %s, %s" % [studs.x, studs.y, sides, _height_text(info)]
+		return "%d × %d studs, %s" % [studs.x, studs.y, _height_text(info)]
+	return "%d × %d, %s, %s" % [studs.x, studs.y, sides, _height_text(info)]
 
 
 ## [param colour], a set's tile's own, is taken in hand with the part.

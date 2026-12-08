@@ -547,10 +547,12 @@ async function theApp(when, count) {
     await page.goto(`${site}/app`, { waitUntil: "domcontentloaded", timeout: 180000 });
     const feed = await until(page, (wanted) => {
       const said = (window.brickworksState || {}).feed;
-      return said && said.count === wanted && said.account && said.panel ? said : null;
-    }, `the app's Account (${count}, ${width} px)`, 300, count);
-    check(`at ${width} px the app's Account says "${feed.account}"`,
-      count ? feed.account === `Account · ${count}` : feed.account === "Account");
+      return said && said.count === wanted && said.bell && said.panel ? said : null;
+    }, `the app's bell (${count}, ${width} px)`, 300, count);
+    // The count is the bell's, the one place news has (uxfixC); Account
+    // shows the face alone.
+    check(`at ${width} px the app's bell says "${feed.bell}", Account "${feed.account}"`,
+      (count ? feed.bell === `Notices · ${count}` : feed.bell === "Notices") && feed.account === "Account");
     if (phone) {
       await shot(page, "9_app_account-phone.png");
       await app.close();

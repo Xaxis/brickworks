@@ -951,7 +951,11 @@ func _fields() -> void:
 	var edges: Dictionary = {"Field": "line", "FieldHover": "line", "FieldInvalid": "bad", "LineEdit": "line"}
 	for type: String in edges:
 		theme.set_stylebox("normal", type, _box(type + "_normal", _c("field"), r1, 10, field, _c(edges[type]), 1))
-		theme.set_stylebox("focus", type, _ring(type + "_focus", r1))
+		# One state at a time: a wrong value typed with the keys in it rings
+		# the bad colour alone, never the focus blue round the red edge
+		# (uxaudit3 item 7, Save as).
+		theme.set_stylebox("focus", type, _ring(type + "_focus", r1, false,
+			"bad" if type == "FieldInvalid" else "focus"))
 		theme.set_stylebox("read_only", type, _box(type + "_read_only", Color.TRANSPARENT, r1, 10, field, _c("line"), 1))
 		# Its clear button the theme's small cross, as a tab's: the engine's
 		# own, taller than the words' line, made a field with one 33 (the

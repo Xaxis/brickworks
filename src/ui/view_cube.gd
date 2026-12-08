@@ -20,10 +20,17 @@
 class_name ViewCube
 extends Control
 
+const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 const CUBE := 84.0
 const TOUCH_CUBE := 116.0
-const ROW := 28.0
+## The row under it: four of the system's small icon buttons (24 at a desk,
+## the size scale's chip; 40 for a finger), a gap between each, on one
+## panel. They were four 28-unit discs on an 84-unit row, each over the
+## next (uxaudit3 item 10: "a blob").
+const ROW := 24.0
 const TOUCH_ROW := 40.0
+const ROW_GAP := 4.0
+const ROW_ROOM := 4.0
 
 ## The six faces: the direction each looks from (towards the eye) and its
 ## name. +z is the front: CadCamera's "front" stands at +z.
@@ -59,9 +66,19 @@ static func row_size() -> float:
 	return TOUCH_ROW if DisplayServer.is_touchscreen_available() else ROW
 
 
+## The row's width: four buttons, the gaps between, its panel's room.
+static func row_wide() -> float:
+	return 4.0 * row_size() + 3.0 * ROW_GAP + 2.0 * ROW_ROOM
+
+
 ## The room it takes: the cube, and the row under it.
 static func size_for() -> Vector2:
-	return Vector2(cube_size(), cube_size() + row_size() + 4.0)
+	return Vector2(maxf(cube_size(), row_wide()), cube_size() + 6.0 + row_size() + 2.0 * ROW_ROOM)
+
+
+## Where the cube's square starts across: centred over the row.
+static func cube_left() -> float:
+	return (size_for().x - cube_size()) * 0.5
 
 
 func _ready() -> void:
@@ -76,7 +93,9 @@ func _ready() -> void:
 	Keymap.tell(self, "{view_front}, {view_back}, {view_left}, {view_right}, {view_top}, {view_bottom} and "
 		+ "{view_iso} look from the front, back, left, right, top, bottom and a corner", &"accessibility_description")
 	_font = ThemeDB.fallback_font
+	add_to_group(BwTheme.FOLLOWS)
 	var cube: float = cube_size()
+	var left: float = cube_left()
 	var arrow: float = 16.0 if cube < 100.0 else 22.0
 	# Round the cube: turn the view a step left, right, up, down.
 	for entry: Array in [["cube_turn_left", Vector2(-1, 0), Vector2(0, (cube - arrow) * 0.5)],
@@ -87,7 +106,7 @@ func _ready() -> void:
 		made.camera = camera
 		made.kind = "turn"
 		made.way = entry[1]
-		made.position = entry[2]
+		made.position = entry[2] + Vector2(left, 0.0)
 		made.size = Vector2(arrow, arrow)
 		var towards: String = {"cube_turn_left": "left", "cube_turn_right": "right",
 			"cube_turn_up": "up", "cube_turn_down": "down"}[entry[0]]
@@ -96,9 +115,9 @@ func _ready() -> void:
 		made.accessibility_name = "Turn the view %s" % towards
 		add_child(made)
 		_arrows[entry[0]] = made
-	# Under it: slide, zoom out, zoom in, fit.
+	# Under it: slide, zoom out, zoom in, fit, on their panel (drawn here).
 	var row: float = row_size()
-	var gap: float = (cube - row * 4.0) / 3.0
+	var row_left: float = (size_for().x - row_wide()) * 0.5 + ROW_ROOM
 	var kinds: Array = [["cube_pan", "pan", "Slide the view — drag this, or click one of its arrows",
 			"Slide the view: {nudge_forward}, {nudge_left}, {nudge_back} and {nudge_right}"],
 		["cube_zoom_out", "zoom_out", "Zoom out — click, hold, or drag up and down", "Zoom out, {zoom_out}"],
@@ -111,7 +130,7 @@ func _ready() -> void:
 		made.fit = func() -> void:
 			if fit.is_valid():
 				fit.call()
-		made.position = Vector2(n * (row + gap), cube + 4.0)
+		made.position = Vector2(row_left + n * (row + ROW_GAP), cube + 6.0 + ROW_ROOM)
 		made.size = Vector2(row, row)
 		Keymap.tell(made, kinds[n][2])
 		Keymap.tell(made, kinds[n][3], &"accessibility_name")
@@ -175,13 +194,26 @@ func _half() -> float:
 ## A point of the unit cube (each axis -1 to 1) on this control.
 func _to_screen(point: Vector3) -> Vector2:
 	var seen: Vector3 = _seen(point)
-	return Vector2(cube_size() * 0.5, cube_size() * 0.5) + Vector2(seen.x, -seen.y) * _half()
+	return Vector2(cube_left() + cube_size() * 0.5, cube_size() * 0.5) + Vector2(seen.x, -seen.y) * _half()
+
+
+## Light or dark changed (BwTheme.set_dark): the row's panel and its
+## buttons drawn in the theme of now.
+func retheme() -> void:
+	queue_redraw()
+	for child: Node in get_children():
+		(child as CanvasItem).queue_redraw()
 
 
 func _draw() -> void:
+	# The row's panel: the system's bar that floats over the view
+	# (FloatingBar), the four buttons on it.
+	var row_box := Rect2(Vector2((size.x - row_wide()) * 0.5, cube_size() + 6.0),
+		Vector2(row_wide(), row_size() + 2.0 * ROW_ROOM))
+	draw_style_box(BwTheme.theme().get_stylebox(&"panel", &"FloatingBar"), row_box)
 	if camera == null:
 		return
-	var middle := Vector2(cube_size() * 0.5, cube_size() * 0.5)
+	var middle := Vector2(cube_left() + cube_size() * 0.5, cube_size() * 0.5)
 	draw_circle(middle, cube_size() * 0.5 - 1.0, Color(0.11, 0.12, 0.14, 0.55))
 	var faces: Array = FACES.duplicate()
 	faces.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -439,40 +471,39 @@ class NavButton extends Control:
 				if fit.is_valid():
 					fit.call()
 
+	## The row's buttons' pictures: the tool bar's Pan and Fit, the line set's
+	## zooms.
+	const PICTURES: Dictionary = {"pan": "pan", "fit": "fit"}
+
 	func _draw() -> void:
 		var middle: Vector2 = size * 0.5
 		var r: float = minf(size.x, size.y) * 0.5
 		var down: bool = _down_at >= 0
-		var ink := Color(0.89, 0.9, 0.93) if not _hover else Color(0.56, 0.74, 1.0)
 		if kind != "turn":
-			var face := Color(0.16, 0.17, 0.2, 0.92) if not down else Color(0.24, 0.34, 0.52, 0.95)
-			draw_circle(middle, r - 0.5, face)
-			draw_arc(middle, r - 0.5, 0.0, TAU, 32, Color(1, 1, 1, 0.14), 1.0, true)
-		match kind:
-			"turn":
-				# A triangle pointing the way it turns the view.
-				var tip: Vector2 = middle + Vector2(way.x, -way.y) * r * 0.8
-				var side := Vector2(-way.y, -way.x) * r * 0.6
-				var back: Vector2 = middle - Vector2(way.x, -way.y) * r * 0.35
-				var shade := ink if not down else Color(0.36, 0.6, 1.0)
-				draw_colored_polygon(PackedVector2Array([tip, back + side, back - side]), shade)
-			"pan":
-				for dir: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-					var tip: Vector2 = middle + dir * r * 0.72
-					var side := Vector2(dir.y, dir.x) * r * 0.22
-					var back: Vector2 = middle + dir * r * 0.4
-					draw_colored_polygon(PackedVector2Array([tip, back + side, back - side]), ink)
-				draw_circle(middle, r * 0.14, ink)
-			"zoom_in", "zoom_out":
-				draw_line(middle - Vector2(r * 0.45, 0), middle + Vector2(r * 0.45, 0), ink, 2.0, true)
-				if kind == "zoom_in":
-					draw_line(middle - Vector2(0, r * 0.45), middle + Vector2(0, r * 0.45), ink, 2.0, true)
-			"fit":
-				var e: float = r * 0.42
-				for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-					var at: Vector2 = middle + corner * e
-					draw_line(at, at - Vector2(corner.x * e * 0.55, 0), ink, 1.8, true)
-					draw_line(at, at - Vector2(0, corner.y * e * 0.55), ink, 1.8, true)
+			# The system's small icon button (IconButton): no face at rest,
+			# the line's fill under the pointer, the strong line's pressed,
+			# its picture in the theme's icon ink.
+			var theme: Theme = BwTheme.theme()
+			var state: StringName = &"pressed" if down else &"hover" if _hover else &"normal"
+			draw_style_box(theme.get_stylebox(state, &"IconButton"), Rect2(Vector2.ZERO, size))
+			var tint: Color = theme.get_color(&"icon_hover_color" if _hover or down else &"icon_normal_color",
+				&"IconButton")
+			var tall: float = 16.0 if size.x < 32.0 else 20.0
+			var picture: Texture2D = StudioLook.icon(PICTURES[kind], tall, self) if PICTURES.has(kind) \
+				else theme.get_icon(StringName(kind), &"BwLineIcons")
+			if picture != null:
+				draw_texture_rect(picture, Rect2(middle - Vector2(tall, tall) * 0.5, Vector2(tall, tall)), false,
+					tint)
+			if has_focus(true):
+				draw_style_box(theme.get_stylebox(&"focus", &"IconButton"), Rect2(Vector2.ZERO, size))
+			return
+		# A turn arrow: a triangle pointing the way it turns the view.
+		var ink := Color(0.89, 0.9, 0.93) if not _hover else Color(0.56, 0.74, 1.0)
+		var tip: Vector2 = middle + Vector2(way.x, -way.y) * r * 0.8
+		var side := Vector2(-way.y, -way.x) * r * 0.6
+		var back: Vector2 = middle - Vector2(way.x, -way.y) * r * 0.35
+		var shade := ink if not down else Color(0.36, 0.6, 1.0)
+		draw_colored_polygon(PackedVector2Array([tip, back + side, back - side]), shade)
 		# The ring Tab and the arrows bring, as the toolbar's buttons have.
 		if has_focus(true):
 			draw_arc(middle, r + 1.0, 0.0, TAU, 32, Look.ACCENT, 2.0, true)

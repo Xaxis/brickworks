@@ -110,6 +110,7 @@ signal sized(section: Control)
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	clip_contents = true
+	add_to_group(BwTheme.FOLLOWS)
 
 
 ## Add a section under the others. ``kept_as`` names its height in
@@ -364,10 +365,20 @@ static func whole_height(section: Control) -> float:
 
 ## The backing a section of the column wears: the column's own colour,
 ## with a line over it to part it from the one above.
+## A section's face in the theme of now (BwTheme.dark): the panel's fill and
+## the line role's edge. It was dark whatever the theme, and the Model tree
+## on the left panel's Model page drew dark ink on it in light (uxfixC's
+## light pictures); a section that follows light and dark lays it again.
+## [param section] in a section's face of the theme of now; called again
+## by a section that follows light and dark (retheme).
+static func dress_section(section: Control) -> void:
+	section.add_theme_stylebox_override("panel", section_style())
+
+
 static func section_style() -> StyleBoxFlat:
 	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.11, 0.12, 0.14, 0.94)
-	backing.border_color = Color(1, 1, 1, 0.08)
+	backing.bg_color = BwTokens.colour("panel", BwTheme.dark)
+	backing.border_color = BwTokens.colour("line", BwTheme.dark)
 	backing.border_width_top = 1
 	backing.content_margin_left = 10
 	backing.content_margin_right = 10
@@ -551,7 +562,17 @@ func _get_minimum_size() -> Vector2:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.11, 0.12, 0.14, 0.94))
+	# The panel's fill of the theme of now; drawn again as light or dark
+	# changes (retheme): it stood dark in a light studio (uxfixC).
+	draw_rect(Rect2(Vector2.ZERO, size), BwTokens.colour("panel", BwTheme.dark))
+
+
+## Light or dark changed (BwTheme.set_dark): its fill and its marks drawn
+## again in the theme of now.
+func retheme() -> void:
+	queue_redraw()
+	for child: Node in find_children("*", "Control", true, false):
+		(child as Control).queue_redraw()
 
 
 ## The header every section of a column wears: the chevron, the name and
@@ -679,7 +700,7 @@ class Arrow extends Control:
 		else:
 			points = PackedVector2Array([Vector2(s.x * 0.35, s.y * 0.2),
 				Vector2(s.x * 0.72, s.y * 0.5), Vector2(s.x * 0.35, s.y * 0.8)])
-		draw_colored_polygon(points, Color(1, 1, 1, 0.7))
+		draw_colored_polygon(points, Color(BwTokens.colour("ink", BwTheme.dark), 0.7))
 
 
 ## A section that folds what it is given ([method folds_away]) under its
@@ -697,7 +718,14 @@ class Fold extends PanelContainer:
 	var _open: bool = true
 	var _folding: Array[Control] = []
 
+	## Light or dark changed (BwTheme.set_dark): a section's face its maker
+	## gave it (PanelStack.section_style) laid again in the theme of now.
+	func retheme() -> void:
+		if has_theme_stylebox_override("panel"):
+			PanelStack.dress_section(self)
+
 	func _init(name_words: String, about_words: String, kept_as: String) -> void:
+		add_to_group(BwTheme.FOLLOWS)
 		kept_open_as = kept_as
 		section_head = Head.new(name_words, about_words)
 		section_head.pressed.connect(func() -> void: set_open(not _open))
@@ -821,10 +849,10 @@ class Bar extends Control:
 	func _draw() -> void:
 		var lit: bool = _dragging or _hovered or has_focus()
 		var middle: float = size.y * 0.5
-		var tint: Color = Look.ACCENT if lit else Color(1, 1, 1, 1)
+		var tint: Color = Look.ACCENT if lit else BwTokens.colour("ink", BwTheme.dark)
 		if stack != null and stack.bar_room > 0.0:
 			# A phone's: a handle in a strip of its own, as a sheet's.
-			draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.09, 0.1, 1.0))
+			draw_rect(Rect2(Vector2.ZERO, size), BwTokens.colour("bg_soft", BwTheme.dark))
 			var wide: float = minf(size.x * 0.25, size.y * 1.2)
 			var thick: float = maxf(4.0, size.y * 0.1)
 			draw_rect(Rect2(size.x * 0.5 - wide * 0.5, middle - thick * 0.5, wide, thick),

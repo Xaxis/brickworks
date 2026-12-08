@@ -617,7 +617,7 @@ func _show_spec() -> void:
 	_filling = true
 	var shown: Button = _family_buttons.get(_spec.family)
 	if shown != null:
-		shown.set_pressed_no_signal(true)
+		BwSegmented.press_only(shown)
 	_across.value = _spec.across
 	_deep.value = _spec.deep
 	_plates.value = _spec.plates

@@ -61,6 +61,18 @@ static func make(choices: PackedStringArray, chosen: int = 0, named: String = ""
 ## whole, else on even lines, so none is squeezed narrower than its words:
 ## Render's chosen "White" was drawn here by hand with no room at its sides,
 ## and in a short row it shrank to its word (uxaudit2).
+## [param button] marked as its group's one choice, saying nothing: every
+## other button of its ButtonGroup let go. A ButtonGroup keeps one pressed
+## only for a press; set_pressed_no_signal(true) alone left the last choice
+## marked too (Settings showed General, Navigation and Look all chosen).
+static func press_only(button: BaseButton) -> void:
+	if button.button_group != null:
+		for other: BaseButton in button.button_group.get_buttons():
+			if other != button:
+				other.set_pressed_no_signal(false)
+	button.set_pressed_no_signal(true)
+
+
 static func row_of(into: Control, choices: Array, chosen: int, most: int = 0) -> Array[Button]:
 	var track := PanelContainer.new()
 	track.theme_type_variation = &"SegmentedTrack"

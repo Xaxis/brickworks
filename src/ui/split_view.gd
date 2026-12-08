@@ -338,7 +338,7 @@ func show_side(which: String) -> void:
 	ShellPrefs.put("split_side", which)
 	var button: Button = _sides[which]
 	if not button.button_pressed:
-		button.set_pressed_no_signal(true)
+		BwSegmented.press_only(button)
 	_posed = []
 	_follow()
 
