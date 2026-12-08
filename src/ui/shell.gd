@@ -465,12 +465,17 @@ func _colours() -> Control:
 
 
 ## Every section of every column open again, at its first height (View,
-## Panels, Reset panel layout).
+## Panels, Reset panel layout); under the studio's frame, whose columns of
+## sections are out of sight, every side open again at its first width, the
+## left panel on Parts (Main.reset_frame): a reset there put back only those
+## hidden sections, and nothing a person could see moved (apphunt3).
 func reset_panels() -> void:
 	for column: String in ["_stack", "_side"]:
 		var stack: PanelStack = app.get(column)
 		if stack != null:
 			stack.reset()
+	if _framed():
+		app.call("reset_frame")
 
 
 ## Define one command: its words, key and help, bound to what does it. Its
@@ -1598,12 +1603,26 @@ func _define() -> void:
 				and str(app.get("_frame").get("left").call("chosen")) == "Model"
 		return _section_shown(outliner))
 	# The colours under the parts bin fold and size as every section does
-	# (PanelStack), and a reset puts every section back.
-	_add("panel_colour", "Colour", 0, func() -> void: _toggle_section(_colours()), Callable(),
-		"The colour in hand: for the part put down next, or to paint what is selected")
-	_ticked("panel_colour", func() -> bool: return _section_shown(_colours()))
+	# (PanelStack), and a reset puts every section back. Under the studio's
+	# frame the colours are docked at the foot of the left panel's Parts
+	# page, and the bin's column with its Colour section is out of sight:
+	# Colour showed a tick and its press folded that hidden section, so
+	# nothing a person could see changed (apphunt3).
+	_add("panel_colour", "Colour", 0, func() -> void:
+		if _framed():
+			(app.get("_bin_dock") as SideDock).set_open(true)
+			app.get("_frame").get("left").call("choose", "Parts")
+		else:
+			_toggle_section(_colours()),
+		Callable(), "The colour in hand: for the part put down next, or to paint what is selected")
+	_ticked("panel_colour", func() -> bool:
+		if _framed():
+			return (app.get("_bin_dock") as SideDock).is_open() \
+				and str(app.get("_frame").get("left").call("chosen")) == "Parts"
+		return _section_shown(_colours()))
 	_add("reset_panels", "Reset panel layout", 0, reset_panels, Callable(),
-		"Every panel open again and as tall as at first: the parts bin, Colour, the model tree and the properties")
+		"Every panel open again and at its first size: the left panel on Parts, the inspector, "
+		+ "the tool panel and the timeline")
 	# No "…": it opens its panel and asks nothing first (the "…" rule,
 	# docs/STUDIO_LAYOUT.md; uxaudit2 D4). Mosaic's asks for a picture.
 	_add("minifig", "Minifigure builder", KEY_M, func() -> void: bar.minifig_wanted.emit(),

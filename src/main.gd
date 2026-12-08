@@ -12898,6 +12898,25 @@ func unfold_side(side: String) -> void:
 			_fold_timeline(false)
 
 
+## View › Panels › Reset panel layout under the studio's frame: the left panel
+## and the inspector at their first widths, every side open, the tool panel and
+## the timeline out of their folds, the left panel on Parts. Where the sides
+## take turns (under 1350 across) the left panel is the one shown.
+func reset_frame() -> void:
+	if _frame == null:
+		return
+	ShellPrefs.put("parts_width", 0.0)
+	ShellPrefs.put("properties_width", 0.0)
+	ShellPrefs.put("timeline_folded", false)
+	_fit_frame_sides()
+	for side: String in ["tools", "timeline"]:
+		unfold_side(side)
+	if _columns == "wide" and _props_dock != null:
+		_props_dock.set_open(true)
+	unfold_side("left")
+	_frame.left.call("choose", "Parts")
+
+
 ## Ctrl+[ and Ctrl+], View › Panels' Left panel and Right panel.
 func toggle_side(side: String) -> void:
 	if side_open(side):
