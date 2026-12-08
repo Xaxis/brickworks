@@ -495,8 +495,7 @@ func _as_a_chip() -> void:
 	_toggle.custom_minimum_size.x = 0.0
 	var backing: StyleBoxFlat = get_theme_stylebox("panel") as StyleBoxFlat
 	if backing != null:
-		backing.content_margin_top = 0.0
-		backing.content_margin_bottom = 0.0
+		BwTheme.room(backing, SIDE_TOP, 0.0, SIDE_BOTTOM, 0.0)
 
 
 ## Hide the line for this challenge: kept, so it stays hidden until the
