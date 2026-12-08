@@ -282,7 +282,14 @@ for (const size of SIZES) {
       await press(await closeOf("Tabs B"));
     } else {
       const k = (await tabs()).titles.indexOf("Tabs B");
-      await press(`doc_tab_${k}`, 30, "middle");
+      // Where the strip has no room for B's tab (1024, B in ⌄), nothing of it
+      // to press with the middle button: B shown from ⌄ and its own ×.
+      if ((await until(controls, (c) => c[`doc_tab_${k}`] || c.doc_more, 10) || {})[`doc_tab_${k}`]) {
+        await press(`doc_tab_${k}`, 30, "middle");
+      } else {
+        await show("Tabs B");
+        await press("doc_close");
+      }
     }
     const asking = await until(tabs, (t) => Boolean(t.asking), 30);
     check(`the close asked over B, shown (${asking ? asking.asking : "nothing asked"})`,
@@ -294,14 +301,27 @@ for (const size of SIZES) {
       Boolean(now) && (await fileSha()) === saved);
     // 3c. Reopen closed tab, then Close tab and Save.
     console.log(`        closed tabs kept: ${JSON.stringify((await tabs()).closed)}`);
-    await page.focus("canvas").catch(() => {});
-    await page.keyboard.press("Alt+Shift+T");
+    if (phone) {
+      // A phone has no keys: the command found by More's Search, as a person
+      // finds one there.
+      await press("phone_more");
+      await press("phone_quick_palette");
+      await framesDrawn(page, 6);
+      await page.keyboard.type("reopen closed", { delay: 40 });
+      await framesDrawn(page, 6);
+      await page.keyboard.press("Enter");
+    } else {
+      await page.focus("canvas").catch(() => {});
+      await page.keyboard.press("Alt+Shift+T");
+    }
     await page.waitForTimeout(1500);
-    console.log(`        said after Alt+Shift+T: ${((await page.evaluate(() => window.brickworksState || {})) || {}).said}`);
+    console.log(`        said after Reopen closed tab: ${((await page.evaluate(() => window.brickworksState || {})) || {}).said}`);
     now = await until(tabs, (t) => (t.titles || []).includes("Tabs B") && t.titles[t.shown] === "Tabs B", 60);
     check(`Reopen closed tab: B back, shown, still changed (${now ? now.titles.join(", ") : "not back"})`,
       Boolean(now) && now.dirty[now.shown]);
-    await page.keyboard.press("Alt+Shift+W");
+    // Close tab: on a phone B's × in the sheet of open models.
+    if (phone) await press(await closeOf("Tabs B"));
+    else await page.keyboard.press("Alt+Shift+W");
     await press("close_save", 30);
     now = await until(tabs, (t) => !(t.titles || []).includes("Tabs B"), 60);
     const after = await until(fileSha, (s) => s && s !== saved, 30);
