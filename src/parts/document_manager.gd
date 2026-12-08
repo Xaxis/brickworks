@@ -6,8 +6,8 @@
 ## outside Main reads it here ([method active_doc]), so that a window holding
 ## several answers each with its own.
 ##
-## With document tabs on ([method tabs_on]: Settings' pref or --doc-tabs; off by
-## default, docmodel.md section 4, step 4), Open and New go to a document of
+## With document tabs on ([method tabs_on]: always, but for a check that turns
+## them off; docmodel.md section 4, step 4), Open and New go to a document of
 ## their own ([method add]), each with its own world, builder, lattice and store
 ## under this node, and [method show_view] switches the window between them:
 ## Main's model fields, its panels and whatever follows "the model" move to the
@@ -28,14 +28,9 @@ signal leaving(view: DocView)
 ## start reads of the window's tabs is written too (Main._keep_tabs).
 signal wrote_all
 
-## Settings' pref that turns document tabs on (ShellPrefs).
-const PREF := "doc_tabs"
-## The command line's switch that does.
-const SWITCH := "--doc-tabs"
-
-## Document tabs on for this run whatever the pref says: a probe's way in
-## (docs_probe), set before the window is made.
-static var forced: bool = false
+## Document tabs off for this run: a check of the window that holds one model,
+## replaced in place (editrev5 --er5-flag=off), set before the window is made.
+static var off: bool = false
 
 var docs: Array[ModelDocument] = []
 ## In the order the tabs stand.
@@ -43,13 +38,18 @@ var views: Array[DocView] = []
 var _active: DocView = null
 
 
-## Whether Open and New go to a document of their own: --doc-tabs, or the pref
-## (Settings). Off by default; off, a window holds one model, replaced in place
-## as it always was.
+## Whether Open and New go to a document of their own, and the strip's + and ×
+## open and close tabs: always, but for a check that turns them [member off].
+##
+## Not a setting. It was ShellPrefs' "doc_tabs", which no Settings row ever
+## showed, and ShellPrefs.put wrote every default to shell.cfg with whatever
+## it was saving: each browser that used rel-m396 or rel-m397, while the
+## default was false, kept doc_tabs=false and read it back as a choice. There
+## the + and × were the bar's New in place, a "Start a new model?" or the
+## model emptied, never a tab (the owner, 12-07: "the new tab and close tab
+## features in the app dont work at all"; tabfix).
 static func tabs_on() -> bool:
-	if forced or OS.get_cmdline_user_args().has(SWITCH):
-		return true
-	return bool(ShellPrefs.value(PREF))
+	return not off
 
 
 ## The tab shown: the model the person sees, and what "the model" is to

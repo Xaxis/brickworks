@@ -619,7 +619,9 @@ declare -A CMD=(
   # none with it shut, as every release's preview has it. A throwaway, deleted.
   [bugreport]="tools/web/bugreport_flow.mjs --url=$P --out=$S/${TAG}_bugreport"
   [tabs]="tools/web/tabs_flow.mjs --url=$P/app --out=$S/${TAG}_tabs"
-  # A window's own tabs (documents step 5, docedit7): three models opened at
+  # A window's own tabs (documents step 5, docedit7): the strip's + twice and
+  # × three ways pressed by the pointer (a phone: its sheet's New and ×, by a
+  # finger; tabfix), three models opened at
   # 1280, 1024 and 390, the first dragged past the last, a changed one closed
   # by × and Cancel, the middle button and Don't save, Close tab and Save, each
   # answer proven by its file's SHA-256, Reopen closed tab, and a reload that
@@ -664,8 +666,12 @@ declare -A CMD=(
   # local only: together_timing.mjs. A measure with no verdict: where the
   # time of a change goes, stage by stage, as the model grows richer; the
   # flow above holds the bar (docs/TOGETHER.md).
-  # File > New tab: a second tab on an empty model of its own, kept across
-  # a reload, the first tab untouched (src/parts/tab_session.gd).
+  # The tab strip's + and × pressed by the pointer where they are drawn
+  # (tabfix): + twice from an untouched model, each a new empty tab beside it,
+  # shown (Untitled, Untitled 2), the first model kept, every tab's words on
+  # one line in the pixels right after; × on the tab shown, another, the last; at
+  # 1280 and 1440, and as a returning visitor whose settings file says
+  # doc_tabs=false (rel-m396/m397's). The pool's account.
   [newtab]="tools/web/newtab_flow.mjs --url=$P/app --out=$S/${TAG}_newtab"
   # Copied in one tab, pasted in another: the newest copy in any of the
   # site's tabs, kept in its localStorage (EditVerbs.SHARED_COPY, appwalk).

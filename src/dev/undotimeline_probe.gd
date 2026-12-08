@@ -85,8 +85,6 @@ func _run() -> void:
 		else Array(OS.get_environment("UNDOTIMELINE_CASES").split(",", false))
 	if OS.get_cmdline_user_args().has("--exact-only"):
 		cases = cases.filter(func(name: String) -> bool: return name in ["exact", "new_change", "doc"])
-	if cases.has("doc"):
-		DocumentManager.forced = true
 	create_timer(1500.0).timeout.connect(func() -> void:
 		print("undotimeline probe: not finished in time")
 		quit(1))

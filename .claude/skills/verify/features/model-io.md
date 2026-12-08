@@ -965,10 +965,13 @@ Whether what you built is still there tomorrow, and still means the same thing.
   model cleared, New or restored once the call is at work on A: B as opened,
   both files untouched),
   `simplestart3` (MCP brickify over the untouched car lays its parts).
-- `document tabs: a second live document` (docedit6, documents step 4; off by
-  default: Settings' pref `doc_tabs` (ShellPrefs) or `--doc-tabs`,
-  `DocumentManager.tabs_on`; `DocumentManager.forced` for a probe). Off, a
-  window holds one model replaced in place, as before. On, Open (every
+- `document tabs: a second live document` (docedit6, documents step 4; always
+  on since tabfix, `DocumentManager.tabs_on`; `DocumentManager.off` for a
+  probe of the one-model window, editrev5 `--er5-flag=off`. Not a setting: the
+  pref `doc_tabs` it was, never in Settings, was kept as false in every
+  browser that used rel-m396/m397, as ShellPrefs.put wrote every default, and
+  there + and × were New in place; put now writes only what differs from
+  `ShellPrefs.DEFAULTS`). Off, a window holds one model replaced in place. On, Open (every
   `ModelBar.ask_to_replace`, the opener's intent `by` moved with it) and New
   (`ask_for_new`) over a model that is somebody's work go to a document of
   their own (`Main.open_document`, `_make_document`: its own BrickWorld and
@@ -1007,11 +1010,24 @@ Whether what you built is still there tomorrow, and still means the same thing.
   no wrong-document write but the planted). Flag on for any
   probe: `tools/probe.sh NAME --doc-tabs`.
 - `document tabs: the strip, the close question and restore` (docedit7,
-  documents step 5; ON by default since docedit8 fixed editrev5's findings:
-  ShellPrefs `doc_tabs` true, Settings can turn it off). The strip (`src/ui/studio/doc_tabs.gd`, one
+  documents step 5; always on). The strip (`src/ui/studio/doc_tabs.gd`, one
   `src/ui/studio/doc_tab.gd` a tab, drawn in the theme's DocTab role): each
   model a tab (title, dot while it has changes not saved, ×), the tab shown
-  holding the bar's name field and its dot that is Save; + New; the tabs past
+  holding the bar's name field and its dot that is Save; + New tab
+  (`ModelBar.new_tab`, `Main._document_for_open(true)`: an empty Untitled
+  tab beside the one shown, shown, whatever that one holds, nothing asked; an
+  untouched model is not replaced as by Open or New; the phone sheet's New
+  model the same; File › Tabs › New tab, Ctrl+T, Alt+Shift+N in a browser;
+  the + says its key in its tooltip, `DocTabs.tell_new_tip`); Untitled tabs
+  numbered as an editor numbers new files (`Main._title_of`, `DocView.untitled`:
+  Untitled, Untitled 2, the lowest number no open Untitled tab has, kept while
+  the tab stays Untitled; the tab's words and the shown name's drawing only,
+  `DocTabs._number`, never the model's name); every tab's words drawn on its
+  own line box (`DocTab.line_box`, `words_baseline`), the shown name's field
+  centred on the same box, so a tab that has just given up the name field
+  draws on the same line (it drew 3 px low on the row's stale room); the
+  middle button lifted on the shown name closes the tab even when its press
+  gave the field the keys (`DocTabs._middle_typing`); the tabs past
   the bar's room in ⌄ ("⌄ 5", `doc_more`, every model listed), the shown tab
   always on the strip, the strip given only what the row leaves
   (`DocTabs.fit` from `ModelBar._fit_mark`, `least_without_name` in the
@@ -1046,7 +1062,10 @@ Whether what you built is still there tomorrow, and still means the same thing.
   `brickworksState.tabs` (titles, dirty, shown, cameras, asking, closed; files
   by SHA-256 with `window.brickworksTabFiles`). `src/dev/doctabs_probe.gd`
   (strip 1/3/12, move, close three ways by bytes, keys, restore by a second
-  run on the same session), `tools/web/doctabs_flow.mjs` (1280, 1024, 390).
+  run on the same session), `tools/web/doctabs_flow.mjs` (1280, 1024, 390;
+  since tabfix every press is the pointer over the drawn control, then a
+  click: first the strip's + twice and × three ways, a phone's sheet New and
+  × once three models are open).
   docedit8 (editrev5's eight): quit, a hidden page, a lost WebGL context and
   the update paths write every tab (`DocumentManager.write_all`, then
   tabs.json); each document keeps its Undo copies of what an open took off in
@@ -1226,9 +1245,10 @@ Whether what you built is still there tomorrow, and still means the same thing.
   given a different model over its port autosaves into its own session; both
   stopped and started again one after the other, the first reopens the model
   written last and the second the other one, not the same one twice.
-- `new tab or window`: File, New tab in a browser (New window on the
+- `new tab or window`: View, New browser tab in a browser (New window on the
   desktop, Ctrl+Shift+N there; the browser keeps Ctrl+T, Ctrl+N and
-  Ctrl+Shift+N) starts another model in a tab of its own, this one left as
+  Ctrl+Shift+N; "New tab" is the app's own tab since tabfix, `new_tab`)
+  starts another model in a browser tab of its own, this one left as
   it is (`TabSession.open_another`, 2026-10-19). The owner asked how a person
   even starts a new model in another tab: there was no way from the app, and
   a tab opened by hand came up on the newest model no tab held. On the web it
@@ -1258,20 +1278,23 @@ Whether what you built is still there tomorrow, and still means the same thing.
   takes the tower's session, the newest no window holds. It stops both copies
   (every child of its process) by id. Not in the suite: two more copies of the
   app take ~20 s each to come up.
-- `new tab browser flow`: `tools/web/newtab_flow.mjs`, against a local export
-  (`node tools/web/relay_server.mjs 8890 --static=build/web`, `.env`
-  sourced, signed in as the test account). An older tab renamed and closed,
-  so its session is nobody's (stored, with its name on its
-  `0 !BRICKWORKS TITLE` line: the example car keeps its own first line);
-  tab A renamed. File > New tab clicked in A (the
-  menu's second row, by position) opens B at `?new=1` on the same path; B has
-  an id of its own (not A's, not the older one's), `?new` gone from its
-  address, an empty baseplate, Untitled, and its empty working model stored
-  under its session; A is as it was. B reloaded is B and still empty; a 2 x 4
-  brick put down in it, stored, and B reloaded again keeps it. A third tab
-  opened by hand takes the older model's session, as before. Pictures of the
-  File menu at 1280 and 390 px wide (`1_file_menu.png`,
-  `6_file_menu_390.png`).
+- `new tab browser flow`: `tools/web/newtab_flow.mjs` (tabfix, 12-07), against
+  a local export (`python3 tools/web/serve.py build/web PORT --parts
+  assets/generated/parts --delay 0`, `.env` sourced, signed in as the test
+  account) or a preview. The tab strip's + and × pressed by the pointer where
+  the app says they are drawn (hovered first, then clicked; never a menu or a
+  key), at 1280 x 800 and 1440 x 900 in new profiles, then 1280 x 800 as a
+  returning visitor whose stored settings file says `doc_tabs=false` (written
+  into the page's IndexedDB `/userfs`, as rel-m396/m397 left it): + twice from
+  the first visit's model, each a new empty tab beside the one shown and
+  shown, Untitled then Untitled 2, the first model untouched when its tab is
+  pressed; the strip's pixels read right after each + and after the tab is
+  pressed, every tab's words' foot within a pixel of the shown tab's; × on the tab
+  shown, × on another tab, × on the last (one empty Untitled left). The tab
+  count and the tab shown (`brickworksState.tabs`) and the parts after each;
+  a picture of the strip after each press. On live main c41b70660 + emptied
+  the untouched tab in place and made no tab, and with the stored file + and
+  × were New in place (bench/results/tabfix-2026-12-07/before/).
 - `library`: File, Library… (after Open…), or File, Open…, "From the library:
   real sets and the community's models…" beside the file picker, opens
   `src/ui/library_dialog.gd` over the model: two shelves, LDraw sets (every
