@@ -512,8 +512,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   Parts, Model and Steps (`Sheet.add_tabs`, `PhoneShell._show_page`: Model lends the
   model tree from its drawer, drawn in the window's units by `PhoneShell.Unscaled`, and
   gives it back as the page or the sheet goes; Steps a row a step, a tap showing the
-  timeline there), and its half stop is two whole rows of tiles and the colours' line
-  (`PhoneShell._parts_half`, `Sheet.half_wants`); More is a menu's rows
+  timeline there), and its half stop is whole rows of tiles and the colours' line
+  (`PhoneShell._parts_half`, `Sheet.half_wants`): two where they leave the model a
+  quarter of the screen above the sheet (`HALF_MODEL_LEAST`), else one, and a sheet at
+  its half stop cuts the model's room (`PhoneShell.model_room`), so the view frames the
+  model above it (polish3, 12-08: the car sat behind the sheet); More is a menu's rows
   (`PhoneShell._fill_more`, `Sheet.add_menu_row`, `_picture`: a line picture, the words,
   a chevron where it opens a list): Save, Open recent, Search, Fit, Simple mode
   (`Commands.MORE_TILES`, still `phone_quick_<command>`), File to Help, then Settings and

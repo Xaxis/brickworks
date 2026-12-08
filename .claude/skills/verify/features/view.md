@@ -1528,7 +1528,9 @@ picture the assistant is shown.
   (right): read in `_input` before the buttons, so a swipe that began on one
   presses nothing (`_let_go_of_presses`). Parts shows the step's parts as
   pictures with their counts (`_lay_strip`, `step_lots_of`, the studio's
-  `Thumbnails`), laid again only for another step. The steps of the same
+  `Thumbnails`), laid again only for another step, each picture on a booklet
+  callout's pale card (`StepsBar._picture_ground`, `BwTheme.CALLOUT_GROUND`, as
+  Build it's), so a black part reads on the dark bar and a white one on the light. The steps of the same
   model opened again come back to the step left (`_kept_at`, `_kept_key`;
   `Main._toggle_steps(resume)`; a set's Build it from step one does not). The
   viewer on a phone gets `TouchSizing` for its sheets, its bar's buttons on a
