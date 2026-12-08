@@ -85,12 +85,13 @@
 						{"run": "simulate", "after": 60},
 						{"until": "_shell.status.working.visible", "is": false, "within": 300},
 						{"run": "fit_model", "after": 40},
+						{"zoom": 0.65, "frames": 10, "after": 20},
 						{"glide": {"xy": [0.6, 0.6]}, "frames": 1}
 					],
 					"steps": [
 						{"frames": 10},
 						{"tap": "_simulate._play", "frames": 16},
-						{"glide": {"xy": [0.62, 0.62]}, "frames": 20},
+						{"glide": {"xy": [0.86, 0.8]}, "frames": 20},
 						{"frames": 190}
 					],
 					"hold": 4
