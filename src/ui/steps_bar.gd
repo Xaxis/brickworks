@@ -1343,7 +1343,11 @@ func _popup_under(menu: PopupMenu, under: Control) -> void:
 	var y: float = at.end.y + 4.0
 	if y + tall > get_viewport().get_visible_rect().size.y:
 		y = at.position.y - tall - 4.0
-	var x: float = minf(at.position.x, get_viewport().get_visible_rect().size.x - menu.size.x - 4.0)
+	# Opened from the strip's right (Edit steps' "…") it hangs to the left of
+	# its button's right edge, over the model, not under the inspector.
+	var across: float = get_viewport().get_visible_rect().size.x
+	var x: float = at.end.x - menu.size.x if at.get_center().x > across / 2.0 else at.position.x
+	x = clampf(x, 4.0, maxf(across - menu.size.x - 4.0, 4.0))
 	menu.popup(Rect2i(Vector2i(roundi(x), roundi(y)), Vector2i.ZERO))
 
 
