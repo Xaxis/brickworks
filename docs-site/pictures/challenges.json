@@ -17,7 +17,7 @@
    ],
    "wait": ".model[data-entry]",
    "now": "2026-11-23T12:00:00Z",
-   "crop": [".site-head", ".model[data-entry] >> nth=-1"],
+   "crop": [".site-head", ".model[data-entry]:visible >> nth=-1"],
    "pad": 0,
    "alt": "This month's challenge page: its title and brief, The rules Brickworks checks, Enter a model and Share, and beside them the time left with its days; this week's quick build; then the tabs Entries and How it works, the entries Built by hand and Built with the assistant, Compare them two at a time, and each entry's card.",
    "caption": "brickworks.diy/challenge.",
