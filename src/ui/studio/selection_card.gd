@@ -19,6 +19,8 @@ const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 ## sight as the row has room for.
 const SWATCHES_MOST := 30
 const SWATCH := 22.0
+## The most colours of several parts named on rest of their count.
+const NAMED_MOST := 8
 ## A stud across and a plate up, in LDU: Position is in studs and plates.
 const STUD := 20.0
 const PLATE := 8.0
@@ -396,13 +398,15 @@ func refresh() -> void:
 		return
 	_column.visible = true
 	var first: BrickWorld.Brick = bricks[0]
-	var key: String = "%s|%d|%d|%s" % [str(ids.size()), first.id, first.color_code, str(first.transform)]
+	var one: bool = ids.size() == 1
+	var codes: Array = [] if one else _selection_colours()
+	var key: String = "%s|%d|%d|%s|%s" % [str(ids.size()), first.id, first.color_code, str(first.transform),
+		str(codes)]
 	if key == _shown_for:
 		return
 	_shown_for = key
 	var library: PartLibrary = shell.library
 	var info: PartLibrary.PartInfo = library.parts.get(first.part_id)
-	var one: bool = ids.size() == 1
 	_brick_id = first.id if one else 0
 	_picture.visible = one and thumbnails != null
 	if _picture.visible:
@@ -423,7 +427,7 @@ func refresh() -> void:
 	var size: String = ModelSize.of_bricks([first], library).studs_words() if one else ""
 	_number.text = (first.part_id.trim_suffix(".dat") + ((" · " + size) if not size.is_empty() else "")) \
 		if one else ""
-	_show_colour(first, info)
+	_show_colour(first, info, codes)
 	for row: Control in [_place, _turn, _place_head, _turn_head]:
 		row.visible = one
 	if one:
@@ -458,36 +462,64 @@ func _on_steps_planned() -> void:
 		_show_step(_brick_id)
 
 
+## The colours of several parts selected, in the order they were met: empty
+## while a big selection's are still being worked out (SelectionFacts), and
+## the card asked again once they are.
+func _selection_colours() -> Array:
+	var facts: SelectionFacts = SelectionFacts.of(shell.builder, shell.world, shell.library)
+	if not facts.is_whole():
+		SelectionFacts.when_whole(_colours_whole)
+		return []
+	return facts.colours.keys()
+
+
+func _colours_whole() -> void:
+	_shown_for = ""
+	refresh()
+
+
 ## The colour by name, and a row of swatches of the colours the part was
-## made in, its own ringed: one click paints the selection.
-func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo) -> void:
+## made in, its own ringed: one click paints the selection. Several parts
+## in more than one colour [param codes]: how many colours, their names on
+## rest, and no swatch ringed, never the first part's colour as if it were
+## all of theirs (docshots2, 12-08: ten parts in Light and Dark Bluish Grey
+## and Black said "Light Bluish Grey", where Properties had said "3 colours").
+func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo, codes: Array) -> void:
 	var library: PartLibrary = shell.library
 	var colour: PartLibrary.BrickColor = library.color(first.color_code)
-	# The app's one name for a colour (PartWords.colour_shown); LEGO's own
-	# for it, where it differs, labelled as LEGO's, never a second name of
-	# the app's (uxaudit3 item 6: "LEGO® Bright Red" here, "Red" in the
-	# palette).
-	_colour_name.text = PartWords.colour_shown(colour)
-	var lego: String = colour.lego_name.replace("_", " ")
-	_colour_name.tooltip_text = tr("LEGO® name: %s") % lego \
-		if not lego.is_empty() and lego != _colour_name.text else ""
+	var mixed: bool = codes.size() > 1
+	if mixed:
+		_colour_name.text = Counted.of(codes.size(), "colour")
+		var names := PackedStringArray()
+		for code: Variant in codes.slice(0, NAMED_MOST):
+			names.append(PartWords.colour_shown(library.color(int(code))))
+		_colour_name.tooltip_text = ", ".join(names) + ("…" if codes.size() > NAMED_MOST else "")
+	else:
+		# The app's one name for a colour (PartWords.colour_shown); LEGO's own
+		# for it, where it differs, labelled as LEGO's, never a second name of
+		# the app's (uxaudit3 item 6: "LEGO® Bright Red" here, "Red" in the
+		# palette).
+		_colour_name.text = PartWords.colour_shown(colour)
+		var lego: String = colour.lego_name.replace("_", " ")
+		_colour_name.tooltip_text = tr("LEGO® name: %s") % lego \
+			if not lego.is_empty() and lego != _colour_name.text else ""
 	_all.visible = all_colours.is_valid()
 	# Made again only for another part or colour: a move or a turn keeps the
 	# swatch a press may be on.
-	var swatches_for: String = "%s|%d" % [first.part_id, first.color_code]
+	var swatches_for: String = "%s|%d|%s" % [first.part_id, first.color_code, mixed]
 	if swatches_for == _swatches_for:
 		return
 	_swatches_for = swatches_for
 	for child: Node in _swatches.get_children():
 		_swatches.remove_child(child)
 		child.queue_free()
-	var codes: Array[int] = [first.color_code]
+	var made_in: Array[int] = [first.color_code]
 	if info != null:
 		for code: int in info.colors:
 			if code != first.color_code:
-				codes.append(code)
-	for code: int in codes.slice(0, SWATCHES_MOST):
-		_swatches.add_child(_swatch(code, code == first.color_code))
+				made_in.append(code)
+	for code: int in made_in.slice(0, SWATCHES_MOST):
+		_swatches.add_child(_swatch(code, code == first.color_code and not mixed))
 	_fit_swatches()
 
 

@@ -393,7 +393,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   timeline on it). The model's zone: the view cube and the scene's gizmos only.
   `the inspector` (`src/ui/studio/inspector_panel.gd`, 300, always there): the selection
   card (`selection_card.gd`: picture, name, number, colour swatches, X Y Z Turn Tilt Roll,
-  step, note), `inspect_duplicate`, `inspect_hide`, `inspect_delete`, and the model's parts,
+  step, note; several parts in more than one colour say "3 colours", their names on rest,
+  no swatch ringed, from `SelectionFacts` once whole: docshots2, `studio3_probe`
+  `_several_colours`), `inspect_duplicate`, `inspect_hide`, `inspect_delete`, and the model's parts,
   size, weight and whether it stands, read off the status line's own facts. The status line
   (28): what was said for a while, else what the tool does; the counts, weight, snap and
   turn (`StatusBar.framed` leaves the selection's count and size to the inspector). The
