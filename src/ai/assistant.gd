@@ -8451,6 +8451,7 @@ func _read_model(args: Dictionary) -> Model:
 	var shell_trouble: Array = []
 	var shell_said: Array = []
 	args = _with_shells(args, shell_trouble, shell_said)
+	args = _with_roofs(args, shell_trouble, shell_said)
 	args = _with_figures(args, shell_trouble, shell_said)
 	args = _with_sculpts(args, shell_trouble, shell_said)
 	var model := Model.new()
@@ -13366,6 +13367,48 @@ func _with_shells(args: Dictionary, trouble: Array, said: Array) -> Dictionary:
 	return out
 
 
+## The pitched roofs a design says ({"pattern": "roof"}), laid into it as the
+## two hinged halves, their hinges and the gables under them (Roofs) before
+## anything is read, as a shell is: so a roof is checked, edited and read back
+## as any hinged section is. Said by hand, every half stopped short of the
+## ridge or rested on nothing (roofaudit, 12-07); here its length and pitch
+## are worked on this build's own hinge.
+func _with_roofs(args: Dictionary, trouble: Array, said: Array) -> Dictionary:
+	var patterns: Array = args.get("patterns", []) if args.get("patterns") is Array else []
+	var roofs: Array = patterns.filter(func(raw: Variant) -> bool:
+		return raw is Dictionary and str((raw as Dictionary).get("pattern", "")).to_lower() == "roof")
+	if roofs.is_empty():
+		return args
+	var out: Dictionary = args.duplicate()
+	out["patterns"] = patterns.filter(func(raw: Variant) -> bool: return not roofs.has(raw))
+	if library == null or builder == null or not Hinges.available(Hinges.TILTING, library):
+		trouble.append("roof: this build cannot lay a tilting hinge (3937/3938), which a roof's halves hang on")
+		return out
+	var sections: Array = (args.get("sections", []) as Array).duplicate() \
+		if args.get("sections") is Array else []
+	var bricks: Array = (args.get("bricks", []) as Array).duplicate() \
+		if args.get("bricks") is Array else []
+	for n: int in roofs.size():
+		var laid: Dictionary = Roofs.lay(roofs[n], _fitted_hinge, trouble,
+			"roof" if n == 0 else "roof %d" % (n + 1))
+		if laid.is_empty():
+			continue
+		sections.append_array(laid["sections"])
+		bricks.append_array(laid["bricks"])
+		said.append(str(laid["said"]))
+	out["sections"] = sections
+	out["bricks"] = bricks
+	return out
+
+
+## A hinged section as [param raw] says it, its joint fitted on this build's
+## parts, or null where it cannot be.
+func _fitted_hinge(raw: Dictionary) -> Section:
+	var section := Section.from_dict(raw)
+	_fit_hinge(section)
+	return section if section.hinge else null
+
+
 ## The characters a design says ({"pattern": "figure"}), laid into it as the
 ## named, jointed bricks they are (FigurePattern), ahead of the design's own
 ## bricks so those can attach to them by name, a hat to "hair.stud[0]". A
@@ -13524,7 +13567,7 @@ func _sculpt_ready(args: Dictionary) -> void:
 			wanted.placements.append(Placement.from_dict({"part": id}))
 		await _ensure_parts(wanted)
 		# Where the design stands on them, as the read will see it.
-		var bricks: Variant = _with_figures(_with_shells(args, [], []), [], []).get("bricks")
+		var bricks: Variant = _with_figures(_with_roofs(_with_shells(args, [], []), [], []), [], []).get("bricks")
 		var feet: Dictionary = Patterns.feet_of(bricks if bricks is Array else [], library)
 		var unlaid: Array = sculpts.filter(func(raw: Dictionary) -> bool:
 			return not _sculpts_laid.has(_sculpt_key(raw, feet)))
@@ -13583,7 +13626,7 @@ static func _patterns_key(plain: Array, written: Array) -> String:
 func _shapes_ready(args: Dictionary) -> void:
 	if library == null or OS.has_feature("nothreads"):
 		return
-	var read: Dictionary = _with_sculpts(_with_figures(_with_shells(args, [], []), [], []), [], [])
+	var read: Dictionary = _with_sculpts(_with_figures(_with_roofs(_with_shells(args, [], []), [], []), [], []), [], [])
 	var patterns: Array = read.get("patterns", []) if read.get("patterns") is Array else []
 	var plain: Array = _plain_patterns(patterns)
 	if not plain.any(func(raw: Variant) -> bool:
@@ -21572,8 +21615,16 @@ else does.
 
 A pitched roof is the commonest of these, and slopes stepped one stud in \
 and one brick up for every course read as a staircase beside a real \
-set's. Build each half flat instead, plates across with tiles on them, \
-and hang it on hinges along the wall's top at the eave: the left half \
+set's. Say it as one pattern: {"pattern": "roof", "at": {"x": 0, "y": 13, \
+"z": 0}, "span": 8, "eaves": 10, "pitch": 45, "overhang": 1, "color": 320, \
+"cap": 308, "gable_color": 15}, at the outer corner of the eave walls' \
+tops. It lays both halves on tilting hinges, cut to meet: the left laps \
+the right's top edge and rests on it, its top row the cap, and the gables \
+rise under both in courses cut to the pitch, so the roof closes and sits \
+on the house; it says back the pitch it laid. Its halves are sections \
+"roof left" and "roof right" (back and front with "ridge": "x"), to \
+dress like any. By hand, build each half flat, plates across with tiles \
+on them, and hang it on hinges along the wall's top at the eave: the left half \
 {name: "roof left", x: 5, y: 35, z: 2, roll: 45, hinge: "tilting", \
 hinges: 3}, its bricks from x 0 (x -1 for the overhang) up to the ridge, \
 and the right half the same at the right wall with roll -45, its bricks \
@@ -26492,7 +26543,7 @@ func _tools() -> Array:
 		"properties": {
 			"pattern": {"type": "string",
 				"enum": ["repeat", "mirror", "fill", "rock", "studs_out", "prism",
-					"round", "shape", "sculpt", "shell", "figure"],
+					"round", "shape", "sculpt", "shell", "figure", "roof"],
 				"description":
 					"repeat: the bricks again, stepped each time. "
 					+ "mirror: everything so far, reflected about a line "
@@ -26556,7 +26607,32 @@ func _tools() -> Array:
 					+ "or a head on a neck, every limb, the head and the tail on "
 					+ "a working joint (ball shoulders, a turning or ball neck, a "
 					+ "tail on a bar), posed by words, sized and coloured as said, "
-					+ "its parts named to build on and pose again."},
+					+ "its parts named to build on and pose again. roof: a "
+					+ "pitched roof that stands, in one object — two flat "
+					+ "halves of plates and tiles on tilting hinges along the "
+					+ "eave walls' tops (at is their outer corner, y their "
+					+ "top), each cut to the length that reaches the ridge at "
+					+ "its pitch, the one lapping over the other's top edge and "
+					+ "resting on it, its top row the cap, and the gables "
+					+ "built up under both in courses cut to the pitch; its "
+					+ "halves are sections (\"roof left\", \"roof right\")."},
+			"span": {"type": "number", "description":
+				"roof: studs across from eave wall to eave wall, both walls in it"},
+			"eaves": {"type": "number", "description":
+				"roof: studs along the ridge from gable wall to gable wall, both in it"},
+			"pitch": {"type": "number", "description":
+				"roof: degrees from level, 20 to 60 (45); laid at the nearest "
+				+ "at which its halves meet, and said back"},
+			"overhang": {"type": "integer", "description":
+				"roof: studs the halves reach past the eave walls (1)"},
+			"ridge": {"type": "string", "enum": ["x", "z"], "description":
+				"roof: the way its ridge runs (z)"},
+			"cap": {"type": "integer", "description": "roof: the ridge row's colour"},
+			"gable_color": {"type": "integer", "description":
+				"roof: the gables' colour, the walls' under them (15)"},
+			"under_color": {"type": "integer", "description":
+				"roof: the plates under its tiles (the tiles' colour)"},
+			"hinge_color": {"type": "integer", "description": "roof: its hinges' colour (72)"},
 			"times": {"type": "integer", "description": "repeat: how many"},
 			"step": {"type": "object", "description":
 				"repeat: how far each copy moves, in studs and plates",

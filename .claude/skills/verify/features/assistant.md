@@ -456,6 +456,30 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   `roofpitch_probe` (its 6-wide house now said to have both faults). Files are
   judged by `src/dev/roof_audit.gd` (`roof_selftest_probe`; `--gate` prints the
   AUDIT lines `api/_showcase.js` needs to publish: web.md's showcase gate).
+- `the roof pattern` (roofbuild2, 12-07): `src/ai/roofs.gd` (`Roofs`), read by
+  `Assistant._with_roofs` after the shells. One entry of submit_design's or
+  check_design's patterns, `{"pattern": "roof", "at" (the eave walls' outer
+  corner, y their top), "span", "eaves", "pitch", "overhang", "ridge": "z"|"x",
+  "color", "cap", "gable_color", "under_color", "hinge_color"}`: two sections
+  ("roof left"/"roof right", or "back"/"front") on tilting hinges, the pitch
+  solved on the app's own hinge (Section.placed) so the near half laps the far
+  half's top edge 0.5 LDU over it, a hinge pair every 2-4 studs of eave clear
+  of the gables, plate strips up the slope tied by tile rows whose seams never
+  fall on a strip's edge, and gable courses cut under both halves. Check:
+  `tools/probe.sh roofpattern_probe` (check_design passes a house along z and
+  along x, the pitch said back, a 2-stud span refused, submit_design builds
+  it; `--roof-file=` saves it for `roof_audit.gd --gate`). Pictures of any
+  roof: `src/dev/roof_views.gd -- --model=FILE --pictures=PREFIX` (gpu, a
+  window: hero, side, back, roof, along the ridge, from below cut at the eaves).
+  "lap": "right" (or "front") has the other half lap; "gables": false lays none
+  (a house with its own). A built model's roof that does not close or rest is
+  laid again by `src/dev/roof_repair.gd -- --repair=IN --repaired=OUT
+  [--lap=right] [--keep=left|right] [--overhang=N]` (headless; --keep lays
+  only the other half again, lapping the kept one's top edge, for a half
+  something stands on): its highest pair of halves and their 3937/3938
+  taken off, the pattern laid on the same eave walls, pitch and colours, old
+  ridge parts the new halves run into taken off and said, the result audited
+  whole (exit 0 only on AUDIT PASS).
 - `characters laid on joints`: `src/ai/figure_pattern.gd` (`FigurePattern`), read
   by `Assistant._with_figures` ahead of a design's own bricks. One entry of
   submit_design's or check_design's patterns, `{"pattern": "figure", "kind":
