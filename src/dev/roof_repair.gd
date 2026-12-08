@@ -31,6 +31,9 @@ func _repair_main() -> void:
 	var cap: int = -1
 	var lap: String = ""
 	var keep: String = ""
+	## --colour= and --under= in place of the colours read off the old halves'
+	## tiles and plates (a snow roof's white top is its plates').
+	var colours: Dictionary = {}
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--repair="):
 			source = argument.trim_prefix("--repair=")
@@ -44,6 +47,10 @@ func _repair_main() -> void:
 			lap = argument.trim_prefix("--lap=")
 		elif argument.begins_with("--keep="):
 			keep = argument.trim_prefix("--keep=")
+		elif argument.begins_with("--colour="):
+			colours["color"] = argument.trim_prefix("--colour=").to_int()
+		elif argument.begins_with("--under="):
+			colours["under_color"] = argument.trim_prefix("--under=").to_int()
 	if source.is_empty() or target.is_empty() or not await _setup():
 		print("roof_repair: --repair=IN --repaired=OUT, and a catalogue")
 		quit(1)
@@ -62,6 +69,9 @@ func _repair_main() -> void:
 		pattern["cap"] = cap
 	if not lap.is_empty():
 		pattern["lap"] = lap
+	pattern.merge(colours, true)
+	if cap < 0 and colours.has("color"):
+		pattern["cap"] = colours["color"]
 	print("old halves: %d parts and %d hinge bases; laid again as %s" % [(roof["parts"] as Array).size(),
 		(roof["bases"] as Array).size(), JSON.stringify(pattern)])
 	var design: Dictionary = {}
