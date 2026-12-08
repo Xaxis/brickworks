@@ -6273,8 +6273,9 @@ In a browser: `tools/web/buildsound_flow.mjs` on a local export's relay (its hea
   Since words2 (12-08) it also reads the MCP tools' answers a session tells a person from (parts_list,
   selection, search_parts, find_parts_like, weakest_joints, list_motions, in_view, booklet_page, look_at_model,
   where_to_attach) and the Stress, Weak joints, Stability and My sets panels, and fails on LDraw's padding
-  ("Brick  2 x  4") or marks ("=Tile") too: 122 faults at bd4d67b45, 0 after. A count before a part is
-  "4 × 3024", never "4 x 3024". `tests/test_one_part_name.py` reads the code behind the rest: a PartInfo's
+  ("Brick  2 x  4") or marks ("=Tile") too: 144 faults at bd4d67b45, 0 after. A count before a part is
+  "4 × 3024", never "4 x 3024". `tests/test_one_part_name.py` (108 at bd4d67b45, 0 after) reads the code
+  behind the rest: a PartInfo's
   `.name` read raw outside the data uses it lists (a search, a kind told by its words, a file) is a second
   spelling; words go through `PartWords.english` (in a sentence the app translates whole, or the AI reads) or
   `PartWords.shown` (a name alone). `Inventory._tidy` is gone; the site's twin is `tidy` in `api/_parts.js`
