@@ -87,6 +87,18 @@ var sticker_face: Stickers.Face = null
 var _sticker_preview: MeshInstance3D
 var _tab_markers: Dictionary = {}     ## tab index -> a control laid over it
 
+## What [method _fit_room] lays out for the room: the whole, scrolled where
+## a phone's sheet is shorter than it; the header, its parts flowing to a
+## second line; the body, its tools, canvas and preview side by side or
+## stacked; the tools' column and their buttons; the preview's column and
+## its picture.
+var _scroll: ScrollContainer
+var _body: BoxContainer
+var _tool_scroll: ScrollContainer
+var _tool_column: VBoxContainer
+var _side: VBoxContainer
+var _preview_frame: SubViewportContainer
+
 var _viewport: SubViewport
 var _camera: Camera3D
 var _turntable: Node3D
@@ -115,6 +127,7 @@ func open(part_id: String, for_slot: String, colour: int, with_parts: Dictionary
 	colour_code = colour
 	with = with_parts
 	HudFront.show_panel(self)
+	_fit_room()
 	base = PartPrints.mould_of(library, part_id)
 	_name.text = ""
 	var needed: Array = [base]
@@ -131,6 +144,35 @@ func close() -> void:
 	closed.emit()
 
 
+## Laid out for the room it opens in. A phone's sheet is about 700 units
+## across, and its tools (176), canvas (420) and preview (270) side by side,
+## under a header of fixed widths, wanted 890: it ran off both sides of a
+## 390 screen (uxaudit2). There they stack, each the sheet's width, the
+## tools in rows, the header's parts on a second line where they need it,
+## and the whole scrolls by a finger off the canvas. At a desk as before.
+func _fit_room() -> void:
+	var held: BwPanel = BwPanel.of(self)
+	var narrow: bool = held.on_phone() if held != null else BwTheme.narrow(
+		get_viewport().get_visible_rect().size.x / BwTheme.surface_scale_now())
+	_body.vertical = narrow
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if narrow \
+		else ScrollContainer.SCROLL_MODE_DISABLED
+	_tool_scroll.custom_minimum_size.x = 0.0 if narrow else 176.0
+	_tool_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if narrow \
+		else ScrollContainer.SCROLL_MODE_AUTO
+	_tool_column.custom_minimum_size.x = 0.0 if narrow else 160.0
+	for button: Button in _tools.values():
+		button.custom_minimum_size.x = 0.0 if narrow else 160.0
+	_canvas.custom_minimum_size.x = 0.0 if narrow else 420.0
+	_side.custom_minimum_size.x = 0.0 if narrow else 270.0
+	_preview_frame.custom_minimum_size.x = 0.0 if narrow else 270.0
+	var fill: int = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_FILL
+	for part: Control in [_tool_scroll, _side, _other, _name]:
+		part.size_flags_horizontal = fill
+	_other.custom_minimum_size.x = 0.0 if narrow else 150.0
+	_name.custom_minimum_size.x = 0.0 if narrow else 170.0
+
+
 ## Draw a sticker for a face of the model: the canvas is the sticker, the
 ## face's rectangle less LEGO's 0.1 mm a side and a margin; the preview is
 ## the sticker itself. Saving makes it and hands its id back (slot
@@ -142,6 +184,7 @@ func open_sticker(face: Stickers.Face, title: String = "") -> void:
 	with = {}
 	colour_code = Stickers.FILM
 	HudFront.show_panel(self)
+	_fit_room()
 	_name.text = title
 	_save.text = "Save sticker"
 	var size: Vector2 = face.sticker_size()
@@ -248,12 +291,23 @@ func _begin(part_id: String) -> void:
 ## the minifigure builder's dialog, the Dialog role's face (its _overlay).
 ## It drew a dark of its own at corners 6 and covered the app bar.
 func _build() -> void:
+	# Scrolled only on a phone, where its parts stack taller than the sheet
+	# (_fit_room); at a desk as tall as what it holds, as before.
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(_scroll)
 	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 8)
-	add_child(column)
+	_scroll.add_child(column)
 
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 8)
+	# Its parts flow onto a second line where a phone's sheet has no room
+	# for them in one.
+	var header := HFlowContainer.new()
+	header.add_theme_constant_override("h_separation", 8)
+	header.add_theme_constant_override("v_separation", 8)
 	column.add_child(header)
 	_title = Label.new()
 	_title.theme_type_variation = &"DialogTitle"
@@ -285,16 +339,17 @@ func _build() -> void:
 	_close = BwDialog.close_control(close, "Back to the figure without saving (Escape)")
 	header.add_child(_close)
 
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 12)
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(body)
-	body.add_child(_build_tools())
+	# Tools, canvas and preview side by side at a desk, stacked on a phone.
+	_body = BoxContainer.new()
+	_body.add_theme_constant_override("separation", 12)
+	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(_body)
+	_body.add_child(_build_tools())
 
 	var middle := VBoxContainer.new()
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	middle.add_theme_constant_override("separation", 6)
-	body.add_child(middle)
+	_body.add_child(middle)
 	_tabs = TabBar.new()
 	_tabs.focus_mode = Control.FOCUS_NONE
 	_tabs.tab_changed.connect(_choose_area)
@@ -335,7 +390,7 @@ func _build() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	middle.add_child(_status)
 
-	body.add_child(_build_side())
+	_body.add_child(_build_side())
 	_files = PictureFile.new()
 	add_child(_files)
 	_files.picked.connect(add_picture)
@@ -343,13 +398,20 @@ func _build() -> void:
 
 
 func _build_tools() -> Control:
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(176, 0)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tool_scroll = ScrollContainer.new()
+	_tool_scroll.custom_minimum_size = Vector2(176, 0)
+	_tool_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var column := VBoxContainer.new()
 	column.custom_minimum_size = Vector2(160, 0)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 4)
-	scroll.add_child(column)
+	_tool_scroll.add_child(column)
+	_tool_column = column
+	# The tools a column at a desk (each as wide as it), rows across a phone.
+	var tools := HFlowContainer.new()
+	tools.add_theme_constant_override("h_separation", 4)
+	tools.add_theme_constant_override("v_separation", 4)
+	column.add_child(tools)
 	var group := ButtonGroup.new()
 	var names: Dictionary = {"brush": "Brush", "eraser": "Eraser", "line": "Line",
 		"box": "Box", "oval": "Oval", "fill": "Fill", "text": "Text", "pick": "Pick a colour",
@@ -374,8 +436,10 @@ func _build_tools() -> Control:
 		button.focus_mode = Control.FOCUS_NONE
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.add_theme_font_size_override("font_size", 12)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size.x = 160.0
 		button.pressed.connect(_choose_tool.bind(tool))
-		column.add_child(button)
+		tools.add_child(button)
 		_tools[tool] = button
 	(_tools["brush"] as Button).set_pressed_no_signal(true)
 	column.add_child(HSeparator.new())
@@ -428,7 +492,7 @@ func _build_tools() -> Control:
 	Keymap.tell(_button(undo_row, "Undo", _undo, ""), "Take the last change back ({undo})")
 	Keymap.tell(_button(undo_row, "Redo", _redo, ""), "Put it back again ({redo})")
 	column.add_child(_build_picture_panel())
-	return scroll
+	return _tool_scroll
 
 
 ## The picture panel: how the active layer's picture is placed and inked.
@@ -630,9 +694,11 @@ func _build_side() -> Control:
 	var column := VBoxContainer.new()
 	column.custom_minimum_size = Vector2(270, 0)
 	column.add_theme_constant_override("separation", 6)
+	_side = column
 	var frame := SubViewportContainer.new()
 	frame.stretch = true
 	frame.custom_minimum_size = Vector2(270, 250)
+	_preview_frame = frame
 	frame.tooltip_text = "The part wearing the print as it is drawn. Drag to turn it"
 	frame.accessibility_name = "The part wearing the print"
 	frame.gui_input.connect(_on_preview_input)
