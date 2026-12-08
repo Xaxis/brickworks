@@ -98,6 +98,8 @@ static func word_font(control: Control) -> Font:
 	bold.base_font = control.get_theme_default_font() if control != null else ThemeDB.fallback_font
 	bold.variation_embolden = 0.7
 	bold.spacing_glyph = -1
+	# In the middle of its line, as the type's every face (BwTokens.WORDS_DOWN).
+	bold.baseline_offset = BwTokens.WORDS_DOWN
 	return bold
 
 

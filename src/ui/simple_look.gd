@@ -103,6 +103,17 @@ static func _button(theme: Theme, type: String, faces: Dictionary, ink: Color, i
 	theme.set_constant("h_separation", type, 6)
 
 
+## A copy of one of the theme's boxes as it was made, not as the window's
+## density smoothed it: a smoothed box holds its see-through line laid on its
+## fill (an opaque grey), and a copy given room of its own kept that grey as
+## its colour for good, an edge of no role (lookrules3).
+static func _copy(box: StyleBox) -> StyleBox:
+	var out: StyleBox = box.duplicate()
+	if out is StyleBoxFlat:
+		BwTheme.plain(out as StyleBoxFlat)
+	return out
+
+
 static func _panel(theme: Theme, type: String, face: StyleBoxFlat) -> void:
 	theme.add_type(type)
 	theme.set_type_variation(type, "PanelContainer")
@@ -133,7 +144,6 @@ static func _own_roles(theme: Theme, dark: bool) -> void:
 	var panel_hi: Color = _c(dark, "panel_hi")
 	var raised: Color = _c(dark, "raised")
 	var line: Color = _c(dark, "line")
-	var strong: Color = _c(dark, "line_strong")
 	var ink: Color = _c(dark, "ink")
 	var faint: Color = _c(dark, "ink_faint")
 	var accent_edge: Color = _c(dark, "accent_edge")
@@ -145,7 +155,7 @@ static func _own_roles(theme: Theme, dark: bool) -> void:
 	# the tray's own margins (SimpleLayer.MARGIN round its rows, GAP over
 	# them), which its height is worked out from; down a phone's side on its
 	# side, the same sheet from the right edge.
-	var sheet: StyleBoxFlat = theme.get_stylebox("panel", "Sheet") as StyleBoxFlat
+	var sheet: StyleBoxFlat = _copy(theme.get_stylebox("panel", "Sheet")) as StyleBoxFlat
 	var tray: StyleBoxFlat = sheet.duplicate()
 	for side: int in [SIDE_LEFT, SIDE_RIGHT, SIDE_BOTTOM]:
 		tray.set_content_margin(side, 8)
@@ -162,7 +172,7 @@ static func _own_roles(theme: Theme, dark: bool) -> void:
 	# word whole (SimpleSegment14, 13, 12).
 	# Its track keeps its room at the sides only: each kind a whole fingertip
 	# tall (44 points, simplep1), the track no taller than the tray's row.
-	var track: StyleBox = theme.get_stylebox("panel", "SegmentedTrack").duplicate()
+	var track: StyleBox = _copy(theme.get_stylebox("panel", "SegmentedTrack"))
 	track.content_margin_top = 0
 	track.content_margin_bottom = 0
 	theme.set_stylebox("panel", "SegmentedTrack", track)
@@ -173,7 +183,7 @@ static func _own_roles(theme: Theme, dark: bool) -> void:
 		theme.set_type_variation(type, "SegmentedInTrack")
 		theme.set_font_size("font_size", type, size)
 		for state: StringName in theme.get_stylebox_list("SegmentedInTrack"):
-			var face: StyleBox = theme.get_stylebox(state, "SegmentedInTrack").duplicate()
+			var face: StyleBox = _copy(theme.get_stylebox(state, "SegmentedInTrack"))
 			face.content_margin_left = 4
 			face.content_margin_right = 4
 			face.content_margin_top = 0
@@ -188,7 +198,7 @@ static func _own_roles(theme: Theme, dark: bool) -> void:
 	# swatch holds (SimpleLayer.SWATCH less four a side).
 	for type: String in ["CardButton", "SwatchButton"]:
 		for state: StringName in theme.get_stylebox_list(type):
-			var card: StyleBox = theme.get_stylebox(state, type).duplicate()
+			var card: StyleBox = _copy(theme.get_stylebox(state, type))
 			for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 				card.set_content_margin(side, 4)
 			theme.set_stylebox(state, type, card)
@@ -215,10 +225,12 @@ static func _own_roles(theme: Theme, dark: bool) -> void:
 
 	# A button over the model: the floating bars' family, a fingertip or a
 	# thumb across (its size the button's own), its picture or its word.
+	# Edged in the one line role, as every outline (lookrules3; the strong
+	# line was an edge of no role).
 	var over: Color = Color(panel_hi, 0.94)
 	var round_faces: Dictionary = {
-		"normal": _face(over, 14, strong, 1, Vector4(4, 4, 4, 4)),
-		"hover": _face(raised, 14, strong, 1, Vector4(4, 4, 4, 4)),
+		"normal": _face(over, 14, line, 1, Vector4(4, 4, 4, 4)),
+		"hover": _face(raised, 14, line, 1, Vector4(4, 4, 4, 4)),
 		"pressed": _face(lit, 14, accent_edge, 1, Vector4(4, 4, 4, 4)),
 		"hover_pressed": _face(lit, 14, accent_edge, 1, Vector4(4, 4, 4, 4)),
 		# Its ground kept, its edge and picture faint: a see-through ground let
@@ -236,7 +248,7 @@ static func _own_roles(theme: Theme, dark: bool) -> void:
 	_button(theme, "SimpleWorded", worded, ink, ink, faint, 15)
 	theme.set_font("font", "SimpleWorded", theme.get_font("font", "IconButton"))
 	var bad: Color = _c(dark, "bad")
-	_button(theme, "SimpleBin", {"normal": _face(Color(bad.darkened(0.25), 0.94), 14, strong, 1,
+	_button(theme, "SimpleBin", {"normal": _face(Color(bad.darkened(0.25), 0.94), 14, line, 1,
 		Vector4(4, 4, 4, 4))}, Color.WHITE, Color.WHITE, Color.WHITE, 15)
 
 	# The sheet of every part or every colour (SimpleMore): the design
@@ -245,14 +257,14 @@ static func _own_roles(theme: Theme, dark: bool) -> void:
 
 	# Describe it's line across the model's top: the sheet's card, a field,
 	# and Build it, the one strong act (PrimaryButton).
-	_panel(theme, "SimpleAsk", _face(panel_hi, 14, strong, 1, Vector4(8, 6, 6, 6)))
+	_panel(theme, "SimpleAsk", _face(panel_hi, 14, line, 1, Vector4(8, 6, 6, 6)))
 	theme.add_type("SimpleAskRow")
 	theme.set_type_variation("SimpleAskRow", "HBoxContainer")
 	theme.set_constant("separation", "SimpleAskRow", 8)
 
 	# What a finger does now: the studio's note over the model (Toast), in
 	# Simple's room.
-	var note: StyleBoxFlat = (theme.get_stylebox("panel", "Toast") as StyleBoxFlat).duplicate()
+	var note: StyleBoxFlat = _copy(theme.get_stylebox("panel", "Toast")) as StyleBoxFlat
 	note.content_margin_left = 12
 	note.content_margin_right = 12
 	note.content_margin_top = 6

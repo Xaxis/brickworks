@@ -8247,7 +8247,7 @@
       "kind": "cli",
       "label": "padding probe",
       "entry": "src/dev/padding_probe.gd",
-      "reach": "PROBE_SIZE=1600x1000 tools/probe.sh padding_probe -- --pictures=DIR (every Button role at each height of the size scale, 1x 2x 3x, dark and light, desk and touch, and a tool's picture over its word: words centred within a pixel; 0 off centre is the bar)",
+      "reach": "PROBE_SIZE=1600x1000 tools/probe.sh padding_probe -- --pictures=DIR (every Button role at each height of the size scale, 1x 2x 3x, dark and light, desk and touch, and a tool's picture's square over its word: words centred within a pixel, a row of tools' words on one pixel row; close-ups of the tool bar, the phone dock and the stepper; 0 off centre or off the line is the bar)",
       "area": "design-system"
     }
   ]
