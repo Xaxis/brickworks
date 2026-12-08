@@ -1088,6 +1088,13 @@ arm met by #335 at 27.3° and by #355 at -24.1° back, as the old sweep meets it
 beam ahead, a brick inside Mercury's gear ring (its quarters' boxes sweep it, their
 band never: met by neither), and the kart part furthest from its joint's line, each
 crossed with the old sweep. `showcase_turns` sweeps the orrery's and the kart's whole cycles.
+`tools/probe.sh sweepdiff_probe` (~3 min) ends "sweepdiff: PASS (0 failed)": 60 seeded
+cases (a brick at a drawn angle, distance and height by a moving part of the two-planet
+orrery, the kart and the showcase orrery), each swept the new way and the old on one
+reading, the same first meeting on and back to 0.5°, or where the exact judge every 0.05°
+first meets when the old sweep meets late; `-- --seed=N --cases=N` another draw, `-- --only=N`
+one case with each bisection said. A pair whose next test falls past another pair's
+meeting is tested at that turn (`Simulation._sweep_pair`, simopen).
 Opening Simulate (simopen): the panel takes the drag's joints (`grabbing`, set as it is
 made), reads the mechanism on a worker at any size where there are threads, and for a
 model with a gear train up to 1,500 parts finds it read ahead

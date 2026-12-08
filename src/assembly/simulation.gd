@@ -2373,8 +2373,19 @@ func _sweep_pair(pair: Array) -> bool:
 	var other_still: Exact.Item = _still.get(other)
 	var began: int = Time.get_ticks_usec()
 	while Time.get_ticks_usec() - began < PAIR_US:
+		# Past where another pair met first, it is tested there, not left: its
+		# last test may be well short of that turn, and a meeting of its own
+		# in between came after the other's clear test, where the first turn
+		# was looked for from (simopen's differential: a kart part met a brick
+		# at -3.3° going back, said at -4.1°, the bisection begun at -4.11°
+		# from another pair's clear test while this pair's last was at 0°).
+		# Two that never move against each other meet everywhere or nowhere.
+		var cut: bool = false
 		if s > best:
-			return true
+			if period == 0.0 or best <= was:
+				return true
+			s = best
+			cut = true
 		var turns: float = way * s
 		var at: Transform3D
 		var tested: Transform3D
@@ -2420,11 +2431,16 @@ func _sweep_pair(pair: Array) -> bool:
 				other_turned = Exact.Item.new(_shapes[other], _placed_one(other, turns))
 			var hit: Dictionary = _judge(key, item, Exact.Item.new(shape, at), other, other_item, other_turned)
 			if not hit.is_empty():
+				# Met at the same turn as the pair before: the first turn is
+				# looked for from the earlier of the two clear tests.
+				if s >= best:
+					_sweep["best_was"] = minf(float(_sweep["best_was"]), was)
+					return true
 				_sweep["best"] = hit
 				_sweep["best_s"] = s
 				_sweep["best_was"] = was
 				return true
-		if s >= end:
+		if s >= end or cut:
 			return true
 		var step: float = near
 		if gap >= -Exact.TAU:

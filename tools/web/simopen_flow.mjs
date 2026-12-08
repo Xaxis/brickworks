@@ -38,6 +38,28 @@ const ok = (passed, line) => {
 
 const browser = await launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+// Each shader program linked, and how long the page waited on its status
+// (memory: brickworks-web-shader-links): a frame that waits on SwiftShader
+// to link a look drawn for the first time is the drawing's, not the app's.
+await page.addInitScript(() => {
+  window.glLinks = [];
+  const proto = WebGL2RenderingContext.prototype;
+  const link = proto.linkProgram;
+  proto.linkProgram = function (program) {
+    const began = performance.now();
+    const out = link.call(this, program);
+    window.glLinks.push(["link", began, performance.now() - began]);
+    return out;
+  };
+  const param = proto.getProgramParameter;
+  proto.getProgramParameter = function (program, name) {
+    const began = performance.now();
+    const out = param.call(this, program, name);
+    const took = performance.now() - began;
+    if (took > 5) window.glLinks.push(["status", began, took]);
+    return out;
+  };
+});
 const errors = [];
 page.on("console", (m) => {
   if (/SCRIPT ERROR|USER SCRIPT ERROR|Uncaught/.test(m.text())) errors.push(m.text());
@@ -102,6 +124,7 @@ await wait(3000);
 const before = said(await gaps());
 
 const pressed = Date.now();
+await page.evaluate(() => { window.pressedAt = performance.now(); });
 await page.keyboard.press("Alt+u");
 let read = {};
 let readAt = 0;
@@ -120,6 +143,9 @@ for (let n = 0; n < 2400; n++) {
   await wait(50);
 }
 const during = said(await gaps());
+// The programs linked from the press on: [what, ms from the press, ms it took].
+const links = await page.evaluate(() => (window.glLinks || []).filter((l) => l[1] >= window.pressedAt)
+  .map((l) => [l[0], Math.round(l[1] - window.pressedAt), Math.round(l[2])]));
 await page.screenshot({ path: `${out}/orrery_simulate.png` });
 const seconds = readAt ? (readAt - pressed) / 1000 : Infinity;
 console.log(`    Alt+U to the readout ${seconds.toFixed(2)} s (the page polled every 50 ms); to the stops said`
@@ -128,6 +154,8 @@ console.log(`    the app's own account, ms from the press: ${JSON.stringify(read
 console.log(`    frames, ms between them: before ${JSON.stringify(before)}; to the readout ${JSON.stringify(toRead)};`
   + ` to the stops ${JSON.stringify(during)}`);
 console.log(`    readout: ${String(read.readout || "").split("\n")[0]}; stops: ${String(read.stops || "").replace(/\n/g, " | ").slice(0, 200)}`);
+console.log(`    shader programs from the press: ${links.filter((l) => l[0] === "link").length} linked;`
+  + ` waits on a link's status over 5 ms [ms from the press, ms]: ${JSON.stringify(links.filter((l) => l[0] === "status").map((l) => [l[1], l[2]]))}`);
 ok(seconds < BAR_S, `the readout ${seconds.toFixed(2)} s after Alt+U (under ${BAR_S} s)`);
 ok(during.most <= FRAME_MS, `no frame past ${FRAME_MS} ms from the press until the stops are said (${during.most.toFixed(1)} ms)`);
 ok(/nothing meets/.test(read.stops || ""), "nothing meets over the cycle, as the desktop says");

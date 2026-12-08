@@ -6270,10 +6270,27 @@ pieces leave 53, none of which ever moves against the other. A pair
 moved by one joint, or two on one line, repeats after a turn of one
 against the other and is swept that far; toothed parts in mesh are never
 swept. The first meeting is bisected as before, between the last turn its
-pair was clear and the first it met, over every part paired; a brick stood
-in the way of Venus's or Mercury's arm, or a kart's wheel, is met where
-and by what the old sweep met it (`tools/probe.sh sweepfast_probe -- --cross`).
+pair was clear and the first it met, over every part paired; a pair whose
+next test would come after a meeting another pair found is tested at that
+turn, and met there, the bisection begins at its own last clear test
+(simopen: a kart part that met a brick at -3.3° was said at -4.1°). A
+brick stood in the way of Venus's or Mercury's arm, or a kart's wheel, is
+met where and by what the old sweep met it (`tools/probe.sh sweepfast_probe
+-- --cross`), and on 60 seeded cases over the two-planet orrery, the kart
+and the showcase orrery every meeting the old sweep finds the new one finds
+at the same turn to 0.5°, or, where the old one meets late (it tests a
+slow part only once it has gone 2 LDU), where the exact judge looked at
+every 0.05° first meets (`tools/probe.sh sweepdiff_probe`).
 The panel takes 6 ms of it a frame.
+
+Opening Simulate (simopen, 2026-12-07) reads nothing on the frame: the
+panel takes the joints the drag read ahead, and for a model with a gear
+train (up to 1,500 parts) its mechanism is read on a worker once those
+joints are, so the orrery's readout comes 0.06 s after Alt+U on the
+desktop and 0.1-0.2 s in a browser (before: 1.7 s and 21.1 s, one frame of
+15.6 s in the browser). The loops a drive holds come a drag a frame, and
+the cycle's poses, its balance and the arm furthest out are worked out on
+workers (`tools/probe.sh simopen_probe`, `tools/web/simopen_flow.mjs`).
 
 Measured (`tools/probe.sh motion_probe`, three models built part by part):
 
