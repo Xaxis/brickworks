@@ -160,7 +160,12 @@ static func smooth(face: StyleBoxFlat, dense: float, thin: float = -1.0) -> Styl
 		thin = dense
 	var radius: int = maxi(maxi(face.corner_radius_top_left, face.corner_radius_top_right),
 		maxi(face.corner_radius_bottom_left, face.corner_radius_bottom_right))
-	if radius == 0:
+	# A square box only has its see-through line laid on its solid fill: the
+	# engine draws a fill inside its line, so the line showed what is behind
+	# the box. Behind the frame's bars and side panels is the model's view,
+	# and their hairline came out a mid grey between two white bars in light
+	# and a pale grey between two dark ones (lookrules3).
+	if radius == 0 and not face.has_meta(&"bw_smooth_base") and not _line_over_fill(face):
 		return face
 	# Each time from the box as it was made, so a new density is never laid
 	# on the last one's widened line; a box changed since it was smoothed (a
@@ -229,9 +234,11 @@ static func _put_edges(face: StyleBoxFlat, edges: Array) -> void:
 static func _smooth_from(face: StyleBoxFlat, base: Array, radius: int, dense: float, thin: float) -> void:
 	_put_edges(face, base)
 	var sides: Array[int] = [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]
-	face.corner_detail = corner_sides(float(radius), dense)
-	face.anti_aliasing = true
-	face.anti_aliasing_size = soft_pixels(dense)
+	# A square box keeps its crisp edges: nothing round to soften.
+	if radius > 0:
+		face.corner_detail = corner_sides(float(radius), dense)
+		face.anti_aliasing = true
+		face.anti_aliasing_size = soft_pixels(dense)
 	var widths: int = 0
 	var least: int = least_line(thin)
 	var thinnest: int = least
@@ -256,8 +263,17 @@ static func _smooth_from(face: StyleBoxFlat, base: Array, radius: int, dense: fl
 	var filled: bool = face.draw_center and face.bg_color.a > 0.0
 	if filled and face.bg_color.a >= 1.0 and face.border_color.a < 1.0:
 		face.border_color = face.bg_color.blend(face.border_color)
-	elif filled and (face.border_color.a < 1.0 or face.bg_color.a < 1.0):
+	elif filled and radius > 0 and (face.border_color.a < 1.0 or face.bg_color.a < 1.0):
 		face.border_blend = true
+
+
+## Whether [param face] draws a see-through line round a solid fill: the line
+## it means is that line laid on its fill.
+static func _line_over_fill(face: StyleBoxFlat) -> bool:
+	var widths: int = face.border_width_left + face.border_width_top + face.border_width_right \
+		+ face.border_width_bottom
+	return widths > 0 and face.border_color.a > 0.0 and face.border_color.a < 1.0 and face.draw_center \
+		and face.bg_color.a >= 1.0
 
 
 ## How many straight sides a corner of [param radius] units is drawn with at

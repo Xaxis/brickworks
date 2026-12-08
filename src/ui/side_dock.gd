@@ -94,10 +94,17 @@ func drag_width(width: float) -> void:
 	set_open_width(clampf(width, least_width, most_width))
 
 
-## The grip: a strip a few units wide with the cursor for sizing a column,
-## lit while pointed at or dragged.
+## The grip: the panel's edge with the cursor for sizing a column, lit while
+## pointed at or dragged. It takes no room in its row: the panel's own line
+## is the one line between it and what is beside it (lookrules3; the owner:
+## "what color borders should be"). Six units wide and see-through, it showed
+## the model between the Parts panel and an open tool column (Stress, the
+## Booklet) as a grey bar. A press takes it up [constant GRAB] either side.
 class DockGrip extends Control:
-	const WIDE := 6.0
+	## The room it takes in its row.
+	const WIDE := 0.0
+	## How far either side of the panel's edge it is taken hold of.
+	const GRAB := 4.0
 	var dock: SideDock
 	var _from_x: float = 0.0
 	var _from_width: float = 0.0
@@ -136,9 +143,14 @@ class DockGrip extends Control:
 			dock.drag_width(_from_width + (by if dock.edge == SideDock.Edge.LEFT else -by))
 			accept_event()
 
+	## Taken hold of [constant GRAB] either side of its edge, though it is
+	## drawn no wider than the panel's line.
+	func _has_point(point: Vector2) -> bool:
+		return point.y >= 0.0 and point.y <= size.y and point.x >= -GRAB and point.x <= size.x + GRAB
+
 	func _draw() -> void:
 		if _lit:
-			draw_rect(Rect2(Vector2((size.x - 2.0) / 2.0, 0), Vector2(2.0, size.y)), Color(0.949, 0.804, 0.216, 0.8))
+			draw_rect(Rect2(Vector2(size.x * 0.5 - 1.0, 0), Vector2(2.0, size.y)), Color(0.949, 0.804, 0.216, 0.8))
 
 
 ## On a phone (PhoneShell): the rail shows only while the panel is open, as
