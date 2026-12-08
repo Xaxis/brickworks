@@ -91,8 +91,24 @@ func _probe_name() -> String:
 
 
 ## New pressed now: whether it asked (and the question put away unanswered).
+##
+## With document tabs on (always, for a person, since rel-m398), New over a
+## model that is somebody's goes into a tab of its own beside it and asks
+## nothing: the model stays as it was in its own tab, so nothing is lost
+## (DocumentManager.untouched decides; only the untouched car or an empty
+## Untitled is replaced in place, asking first if it has changes not saved).
+## [member _new_beside] says New went beside and the model's tab kept it as it
+## was. That new tab is then closed with its ×, as a person closes a tab they
+## did not want (empty, nothing asked), so the model's own tab is shown again:
+## this probe's _world, _builder and _store are that tab's. Left open, every
+## case after it worked on a tab not shown (EDIT TRIPWIRE: "by the person's
+## hand on document … which is not the one shown", redprobes2).
 func _new_asks() -> bool:
 	var bar: ModelBar = _bar()
+	var docs: DocumentManager = _main.get("_docs")
+	var was: DocView = docs.active()
+	var text_was: String = _store.saved_text()
+	_new_beside = false
 	var ask: BwDialog = bar.get("_confirm_new")
 	if ask != null:
 		ask.close(BwDialog.Result.DISMISSED)
@@ -103,7 +119,35 @@ func _new_asks() -> bool:
 	if ask != null:
 		ask.close(BwDialog.Result.DISMISSED)
 	await _frames(2)
+	var beside: DocView = docs.active()
+	if beside != was and docs.views.has(was):
+		_main.call("close_view", beside)
+		for _n: int in 300:
+			await process_frame
+			var closing: BwDialog = bar.close_question()
+			if closing != null:
+				closing.close(BwDialog.Result.EXTRA)
+			if not docs.views.has(beside):
+				break
+		await _frames(4)
+		if docs.active() != was:
+			_main.call("show_tab", was)
+			await _frames(4)
+		_new_beside = docs.active() == was and _store.saved_text() == text_was
+		_note2("...New went into a tab of its own beside the model (closed again: %s), the model's tab kept it as it was: %s"
+			% [str(not docs.views.has(beside)), str(_new_beside)])
 	return asked
+
+
+## New, pressed by [method _new_asks], went into a tab of its own and left the
+## model as it was in its tab: nothing of it lost, nothing asked.
+var _new_beside: bool = false
+
+
+## Whether New kept the model: it asked before it went ([param asked]), or it
+## went beside it, the model kept in its tab ([member _new_beside]).
+func _new_keeps(asked: bool) -> bool:
+	return asked or _new_beside
 
 
 func _house_opened() -> bool:

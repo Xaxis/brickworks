@@ -200,7 +200,8 @@ func _case_subcache() -> void:
 		times.all(func(ms: float) -> bool: return ms < ASK_MS) and after_ms < ASK_MS)
 	_check("...not the car as it ships (said %s, after a write %s; untouched %s)" % [str(said), str(after),
 		str(untouched)], not said.has(true) and not after and not untouched)
-	_check("...New asks (asked %s)" % str(asked), asked)
+	_check("...New keeps it, asking or beside it (asked %s, beside %s)" % [str(asked), str(_new_beside)],
+		_new_keeps(asked))
 	_check("...a write of the model moves nothing its answer is kept by (%s -> %s)" % [str(was), str(now)],
 		was == now)
 	await _to_full()
