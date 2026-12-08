@@ -29,6 +29,8 @@ const TALL := 640.0
 const CARD_LEAST := 160.0
 const PICTURE_TALL := 104.0
 const GAP := 8.0
+## The examples' pictures, made once and shipped (tools/model_pictures.py).
+const PICTURES := "res://assets/ui/models/"
 
 ## A card or a head button was pressed: ModelBar's id for it.
 signal chose(id: int)
@@ -175,7 +177,14 @@ func _card(entry: ModelStore.Entry, place: int) -> Button:
 	shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.add_child(shown)
-	if draw_picture.is_valid():
+	# An example's picture ships with the app (tools/model_pictures.py), there
+	# at once; a saved model's is its own (its gallery picture when it has a
+	# link, else drawn from its file and kept), its place breathing until it
+	# comes, never a blank card.
+	var shipped: String = PICTURES + entry.path.get_file().get_basename() + ".png"
+	if entry.example and ResourceLoader.exists(shipped):
+		shown.texture = load(shipped)
+	elif draw_picture.is_valid():
 		BwSkeleton.cover(frame, -1, 6.0)
 		draw_picture.call(shown, entry.path)
 	var called := Label.new()

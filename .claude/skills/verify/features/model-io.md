@@ -2311,8 +2311,12 @@ Whether what you built is still there tomorrow, and still means the same thing.
 - `open dialog of model cards` (`src/ui/open_dialog.gd`, Main._open_models,
   ModelBar.open_dialog; uxfixB, uxaudit3 #5, 2026-12-08): File › Open… and
   Ctrl+O open a BwPanel dialog (a sheet on a phone) of CardButton cards, the
-  saved models newest first then the examples, each its picture (drawn by
-  StudioStart.picture_into, the start screen's drawer and cache), name,
+  saved models newest first then the examples, each its picture (an
+  example's shipped at `assets/ui/models/<name>.png`, made once by
+  `heavy python3 tools/model_pictures.py`, `--check` in the suite through
+  tests/test_model_pictures.py; a saved model's its gallery picture or
+  drawn by StudioStart.picture_into, the start screen's drawer and cache,
+  its place breathing (BwSkeleton) until it comes), name,
   bricks and when saved; From a file… (`open_from_file`), From the library…
   (`open_from_library`) and Rename or delete… (`open_manage`) at its head;
   cards told as `open_saved_N`, `open_example_N` and `open_card:<name>`.

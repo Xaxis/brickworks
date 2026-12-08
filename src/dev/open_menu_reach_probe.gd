@@ -176,14 +176,26 @@ func _open_a_card(shell: Shell) -> void:
 	var card: Button = named.get("open_saved_0")
 	if not _check("\n  the first saved model's card is there", card != null):
 		return
+	# Every saved model's picture drawn before the run ends: a drawing on a
+	# worker cut off by the quit takes the engine down with it.
+	for _n: int in 1800:
+		var state: Dictionary = dialog.call("page_state")
+		if int(state["pictured"]) >= int(state["cards"]):
+			break
+		await process_frame
+	var state: Dictionary = dialog.call("page_state")
+	_check("every card has its picture (%d of %d)" % [int(state["pictured"]), int(state["cards"])],
+		int(state["pictured"]) == int(state["cards"]))
 	var store: ModelStore = _main.get("_store")
+	var world: BrickWorld = _main.get("_world")
 	card.pressed.emit()
 	for _n: int in 600:
 		await process_frame
-		if store.title.begins_with("Saved model"):
+		if world.brick_count() > 0 and not dialog.is_visible_in_tree():
 			break
-	_check("pressed, it opens its model (\"%s\") and the dialog goes" % store.title,
-		store.title.begins_with("Saved model") and not dialog.is_visible_in_tree())
+	# Its card's model: the saves are the house, so it opens as "House".
+	_check("pressed, it opens its model (\"%s\", %d parts) and the dialog goes" % [store.title, world.brick_count()],
+		world.brick_count() > 0 and card.tooltip_text.contains(store.title) and not dialog.is_visible_in_tree())
 
 
 func _say(rect: Rect2) -> String:
