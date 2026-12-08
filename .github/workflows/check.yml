@@ -21,6 +21,10 @@ name: check
 on:
   workflow_dispatch:
 
+# The repository is public: the run's token reads the code and nothing more.
+permissions:
+  contents: read
+
 jobs:
   python:
     runs-on: ubuntu-latest
