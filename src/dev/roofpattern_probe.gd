@@ -126,6 +126,17 @@ func _run() -> void:
 	var snowed: String = await _say("check_design", snowy)
 	print(_short(snowed))
 	_ok(not _faulted(snowed), "check_design passes a snow roof laid closed at a shallow pitch", snowed)
+	# An option sent as false is not said: snow false lays no blanket, never a black one.
+	var unsaid: Dictionary = _house(false, 8, 10, 45.0)
+	((unsaid["patterns"] as Array)[0] as Dictionary)["snow"] = false
+	((unsaid["patterns"] as Array)[0] as Dictionary)["trim"] = false
+	((unsaid["patterns"] as Array)[0] as Dictionary)["saddle"] = false
+	var plain: Dictionary = _laid(unsaid)
+	var black: int = (plain.get("bricks", []) as Array).filter(func(b: Dictionary) -> bool:
+		return int(b["color"]) == 0 or str(b["part"]) == Roofs.LIP_WIDE).size()
+	_ok(not plain.is_empty() and black == 0 and (plain["bricks"] as Array).size() == (laid["bricks"] as Array).size(),
+		"snow, trim and saddle sent as false lay the plain roof (%d parts, %d black or blanket)" % [
+			(plain.get("bricks", []) as Array).size(), black], "")
 
 	print("\n2. the same along x, 6 across, at 35 degrees")
 	var along_x: String = await _say("check_design", _house(true, 6, 8, 35.0))

@@ -127,8 +127,10 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 	var cap: int = int(pattern.get("cap", pattern.get("cap_color", tiles)))
 	var gable: int = int(pattern.get("gable_color", 15))
 	var hinge: int = int(pattern.get("hinge_color", 72))
-	var snow: int = int(pattern.get("snow", -1))
-	var trim: int = int(pattern.get("trim", under if snow >= 0 else -1))
+	# A colour each; false (or null) is not said, never colour 0, black.
+	var snow: int = int(pattern["snow"]) if pattern.get("snow") is float or pattern.get("snow") is int else -1
+	var trim: int = int(pattern["trim"]) if pattern.get("trim") is float or pattern.get("trim") is int \
+		else (under if snow >= 0 else -1)
 	var openings: Array = []
 	for raw: Variant in (pattern.get("openings", []) if pattern.get("openings") is Array else []):
 		if raw is Dictionary:
