@@ -304,7 +304,13 @@ for (const size of SIZES) {
     if (phone) {
       // A phone has no keys: the command found by More's Search, as a person
       // finds one there.
-      await press("phone_more");
+      // More up once the sheet B's close left has gone (a tap while it
+      // still slid away met its dim, and More never rose).
+      for (let n = 0; n < 3 && !(await where("phone_sheet_more", 3)); n++) {
+        await until(controls, (c) => !c.tab_sheet_0, 10);
+        await framesDrawn(page, 6);
+        await press("phone_more");
+      }
       await press("phone_quick_palette");
       await framesDrawn(page, 6);
       await page.keyboard.type("reopen closed", { delay: 40 });
