@@ -2580,8 +2580,11 @@ picture the assistant is shown.
   the editor's row; it follows the timeline's step and every change (its
   _process), and a click on it (`booklet_page`) lays it out by hand
   (Shell.edit_look "lay_out"). Its state is `booklet_page` in the app's
-  state. The printed booklet's bar (Booklet._head) wears the studio's dark
-  chrome, Print the yellow primary. Check: `uxfixb_probe` (1280 x 720, and
+  state. The printed booklet's bar (Booklet._head) wears the site's tokens
+  in both themes, Print the yellow primary: dark unless light is chosen
+  (`data-theme` on its <html>, put there on the web by BookletOut._theme_tab
+  from the site's `brickworks.theme`) or, nothing chosen, the computer is
+  light (`prefers-color-scheme`). Check: `uxfixb_probe` (1280 x 720, and
   PROBE_SIZE=390x844 --phone): the page in the zone with its pictures and
   parts list, the panel beside it, it follows to the last step, a click lays
   it out and Escape comes back, the panel shut brings the model back.
