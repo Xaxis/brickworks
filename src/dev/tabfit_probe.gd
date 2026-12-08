@@ -313,7 +313,11 @@ func _turning_edge() -> int:
 	var each: Array = tabs.get("_tabs")
 	for n: int in each.size():
 		whole += float((each[n] as Control).call("natural_width")) + (gap if n > 0 else 0.0)
-	var spare: float = float(tabs.call("room")) - whole
+	# The room as if the search kept its 300 (ModelBar._given): the tabs' room
+	# while it gives is the History's chevron and 100 more, and an edge read
+	# from it fell 123 below the true one, the band unswept (ahmerge).
+	var given: float = float(_bar.call("_given")) if _bar.has_method("_given") else 0.0
+	var spare: float = float(tabs.call("room")) - given - whole
 	print("  (at 1400 the three take %d of %d units, the search %s)" % [whole, float(tabs.call("room")),
 		"giving" if bool(_bar.get("_finder_gives")) else "whole"])
 	return 1400 - int(floorf(spare))

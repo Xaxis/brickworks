@@ -602,9 +602,11 @@ func _apply_folds() -> void:
 
 
 ## The app bar's row on one line, in units: each control it shows with the
-## gap before it, the model's tab at its narrowest (_fit_mark), the room the
-## search gives the tabs now (_given) and the bar's own margins. Wider than
-## the window, the row wraps (HFlowContainer) or runs off it.
+## gap before it, the model's tab at its narrowest (_fit_mark), every other
+## tab in ⌄ whatever the strip shows now (DocTabs.least_without_name), the
+## room the search gives the tabs now (_given) and the bar's own margins: what
+## the tabs have at the moment never moves the folds. Wider than the window,
+## the row wraps (HFlowContainer) or runs off it.
 func row_needs() -> float:
 	var row: HFlowContainer = brand.get_parent()
 	var gap: float = float(row.get_theme_constant("h_separation"))
@@ -617,7 +619,8 @@ func row_needs() -> float:
 		units += 0.0 if first else gap
 		first = false
 		if control == tabs:
-			units += _tab_without_name() + maxf(DocTabsScript.NAME_LEAST, minf(tabs.name_wants(), NAME_NARROW))
+			units += tabs.least_without_name(true) + maxf(DocTabsScript.NAME_LEAST,
+				minf(tabs.name_wants(), NAME_NARROW))
 		elif control == menus:
 			for button: MenuButton in _menu_buttons():
 				if button.visible:
