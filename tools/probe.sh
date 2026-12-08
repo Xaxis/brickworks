@@ -63,6 +63,11 @@ set -u
 name=${1:?usage: probe.sh NAME [ARGS…]}; shift
 name=${name%.gd}; name=${name##*/}
 cd "$(dirname "$0")/.." || exit 1
+# Godot's own file log (user://logs/godot.log) repeats what the watcher reads on stdout, and nothing caps it: probes
+# spinning on varied output wrote 90, 53 and 47 GB of it into /tmp/probe-data.* and filled the disk three times on
+# 12-07. The project's override.cfg turns it off for every Godot run in this tree; the exports leave the file out,
+# so a person's app still keeps its log.
+grep -qs 'enable_file_logging.pc=false' override.cfg || printf '[debug]\nfile_logging/enable_file_logging.pc=false\n' >> override.cfg
 # A timeout round this script counts heavy's queue: refused here, at once.
 # shellcheck source=release/queue_wrap.sh
 . tools/release/queue_wrap.sh
