@@ -684,6 +684,11 @@ func check_stops() -> void:
 	if sim != simulation:
 		return
 	_stops.text = "\n".join(sim.stop_lines())
+	# In the theme's bad only where something stops it: a train that goes all
+	# the way round with nothing meeting is good news, and said in red it read
+	# as a fault (the orrery's clip on the compare page, orreryclip 12-08).
+	var stops: bool = sim.stop_on() != INF or sim.stop_back() != -INF
+	_stops.theme_type_variation = &"FieldError" if stops else BwTheme.words_role(0.92)
 	_where.disabled = sim.stop_on() == INF
 
 
@@ -1803,6 +1808,7 @@ func _build() -> void:
 	# orange of its own read 1.7:1 on the light column (toolcolumn).
 	_trouble = _words(column, 12, 1.0)
 	_trouble.theme_type_variation = &"FieldError"
+	# Where it stops: in the bad when something stops it (check_stops).
 	_stops = _words(column, 12, 1.0)
 	_stops.theme_type_variation = &"FieldError"
 	var legend := _words(column, 11, 0.6)

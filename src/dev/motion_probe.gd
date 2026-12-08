@@ -193,6 +193,9 @@ func _arm_and_wall() -> void:
 		and stops.contains("all the way round"))
 	var stop_button: Button = _panel.controls_by_name().get("simulate_stop")
 	_check("...and Go to the stop has nowhere to go", stop_button != null and stop_button.disabled)
+	# Good news in the panel's own words, not in red as a fault (orreryclip).
+	_check("...said in the readout's ink, not the theme's bad (%s)" % _stops_style(),
+		_stops_style() != &"FieldError")
 	await _shot("1_arm_alone")
 	# Which way the arm turns going on: its top goes to -x turning anticlockwise
 	# about +z, seen from the front.
@@ -223,6 +226,7 @@ func _arm_and_wall() -> void:
 		% [met * 360.0, int(WALL_AT)], absf(met * 360.0 - WALL_AT) <= 2.0
 		and stops.contains("MEETS") and stops.contains("#%d" % wall)
 		and int(meets.get("other", 0)) == wall and arm.has(int(meets.get("key", 0))))
+	_check("...in the theme's bad (%s)" % _stops_style(), _stops_style() == &"FieldError")
 	_check("...not before: at %.2f° every part is clear" % (float(meets.get("clear", 0.0))
 		* 360.0), float(meets.get("clear", -INF)) * 360.0 > WALL_AT - 2.0
 		and sim.has_method("_meeting")
@@ -804,6 +808,12 @@ static func _found(sim: Simulation, what: String, empty: Variant = {}) -> Varian
 
 func _stops_said() -> String:
 	return str(_panel.said().get("stops", ""))
+
+
+## How the panel's stops are drawn: &"FieldError" (the theme's bad) or a words role.
+func _stops_style() -> StringName:
+	var label: Variant = _panel.get("_stops")
+	return (label as Label).theme_type_variation if label is Label else &"none"
 
 
 ## Whether every part in [param pose] is drawn where it says.

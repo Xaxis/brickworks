@@ -1107,7 +1107,9 @@ to the readout under 1 s (229ee0062: 1.7 s, one frame 0.9-1.1 s) and no frame pa
 until the stops are said; `panel.took` / `window.brickworksSimulate.took` say each step in
 ms from the press. In a browser, `tools/web/simopen_flow.mjs` (local only) on a local
 export (sweepfast's FINDINGS before: 21.1 s, one 15.6 s frame). The panel's line under
-the readout says it, **Go to the stop** turns the driver there, the slider and Play go
+the readout says it, in the theme's bad (`FieldError`) only when something stops the
+driver; a train that goes all the way round with nothing meeting is said in the readout's
+ink (orreryclip, 2026-12-08: motion_probe's arm checks both, alone and against the beam). **Go to the stop** turns the driver there, the slider and Play go
 no further, and `simulate_mechanism` returns the same lines with its picture taken at
 the stop. `tools/probe.sh motion_probe` (`PROBE_SIZE=1280x720` for the small window,
 `-- only=arm|fourbar|motor|spike|loose|pul|hub|pieces`) builds eight models part by part and ends on
