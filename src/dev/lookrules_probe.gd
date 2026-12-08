@@ -544,12 +544,18 @@ func _baselines(tools: Array[Button], inks: Dictionary, where: String) -> void:
 			continue
 		var low: Array = row[0]
 		var high: Array = row[0]
+		# On one pixel row while each word is the flat-footed "H"; within a
+		# pixel where the bar put its own words back (the phone dock), as a
+		# round letter's foot (e, o, S) dips under the line by a fiftieth of
+		# its size and its softened edge may make a row of it.
+		var flat: bool = true
 		for one: Array in row:
 			if float(one[1]) > float(low[1]):
 				low = one
 			if float(one[1]) < float(high[1]):
 				high = one
-		if float(low[1]) - float(high[1]) > 0.5:
+			flat = flat and (one[0] as BwToolButton).word == "H"
+		if float(low[1]) - float(high[1]) > (0.5 if flat else 1.01):
 			var pictures: PackedStringArray = []
 			for one: Array in row:
 				var tool := one[0] as BwToolButton
