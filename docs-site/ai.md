@@ -11,7 +11,7 @@ nav: The assistant
 description: Have an AI design a model from a sentence, sketch ideas first, or change only the parts you select, in the assistant panel or from your own AI app.
 ---
 
-The assistant designs a whole model from a sentence, changes only the parts you select, or answers a question about them. It builds with the real parts and the checks you do: the app decides whether each part fits and holds, so what goes on the baseplate is buildable. It is the panel on the right once it is on (**Tools › Settings…**, *Assistant (AI)*, **Show the assistant**).
+The assistant designs a whole model from a sentence, changes only the parts you select, or answers a question about them. It builds with the real parts and the checks you do: the app decides whether each part fits and holds, so what goes on the baseplate is buildable. It is the panel on the right once it is on (**Tools › Settings…**, **Assistant**, **Show the assistant**).
 
 ## Choose who designs {#ways}
 
@@ -19,7 +19,7 @@ Every AI is your own, set up once in [Connect your AI](/docs/connect):
 
 - **Your AI app**, Claude, ChatGPT, Gemini, Claude Code or another, through [the connector](/docs/connector): you type the brief in that app, and it builds in your tab.
 - **Claude on your own Anthropic key**, in the panel itself.
-- **Another AI on your own key**, from OpenAI, Google, OpenRouter and others, chosen in **Tools › Settings…**, **AI: Claude…**.
+- **Another AI on your own key**, from OpenAI, Google, OpenRouter and others, chosen in **Tools › Settings…**, **Assistant**, **AI: Claude…**.
 
 ## Build a model from a sentence {#panel}
 
