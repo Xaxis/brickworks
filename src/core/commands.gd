@@ -212,7 +212,7 @@ const MENUS: Array = [
 		">panels", "show_properties", "split_view", "full_screen", "new_window", "simple_mode"]],
 	# What changes the parts (Paint, Replace, Change parts) is building, beside
 	# Mirror and Pattern (the lead, 12-07: Edit was 64% of a 720 window).
-	["Build", ["timeline", "step_close", ">steps", "booklet_tools", ">booklet", "pose", "-",
+	["Build", ["timeline", "step_close", ">steps", ">booklet", "pose", "-",
 		"paint", "replace", ">change", "-", "mirror", "pattern", ">assembly", ">sections", "explode",
 		"-", "parts_list", ">collection", ">make"]],
 	["Tools", [">tool", "-", "measure", "stability", "simulate", "hidden_colours", "reseat", "-",
@@ -317,7 +317,9 @@ const SUBMENUS: Dictionary = {
 		"-", "step_name"],
 	# The step's picture first: its view, folded (menurows), and its size on
 	# the page.
-	"booklet": [">booklet_view", "booklet_bigger", "booklet_smaller", "-", "booklet_new_page",
+	# The Booklet's panel with all of these first (stepsbar; the tool bar's
+	# Booklet): Build itself is at its 16 rows.
+	"booklet": ["booklet_tools", "-", ">booklet_view", "booklet_bigger", "booklet_smaller", "-", "booklet_new_page",
 		"booklet_alone", "booklet_parts", "booklet_callout", "booklet_per_page", "-",
 		"booklet_lay_out", "booklet_highlight",
 		"-", "booklet_pull", "booklet_colours", "booklet_actual_size", "booklet_preview",

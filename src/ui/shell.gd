@@ -4351,8 +4351,10 @@ func place_pages(placed: Array, words: String) -> String:
 	# A step a lock holds is passed by, as change_look refuses it (ptfix).
 	var free: Array = []
 	var passed: Array = []
+	# Typed on both sides: an untyped [] for none stopped Apply to later pages
+	# with a script error whenever no page was locked (booklet_later, 12-07).
 	var plan: Array[Instructions.Step] = Instructions.plan(world, library, store.scenery, {}, true) \
-		if BookletLooks.any_lock(world) else []
+		if BookletLooks.any_lock(world) else ([] as Array[Instructions.Step])
 	for one: Array in placed:
 		var where: Array = _step_at(one[0])
 		var start: int = BookletLooks.held_by(world, plan, BookletLooks.key(BookletLooks.definition_of(

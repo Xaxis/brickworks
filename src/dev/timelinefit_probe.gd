@@ -417,6 +417,11 @@ func _press_the_ends() -> void:
 		await _settle()
 	var named: Dictionary = _steps.controls_by_name()
 	var booklet: Button = named["steps_booklet"]
+	# Under Stress's panel in the tool column, scrolled to as a person does.
+	var column: ScrollContainer = _main.get("_tool_column") as ScrollContainer
+	if column != null and column.is_ancestor_of(booklet):
+		column.ensure_control_visible(booklet)
+		await _frames(6)
 	var reached: bool = await _press_on(booklet)
 	for _n: int in 120:
 		if SaveTo.showing != null:

@@ -210,7 +210,14 @@ func _editor() -> void:
 	if button != null and not button.is_visible_in_tree() and more != null and more.is_visible_in_tree():
 		await _press_on(more)
 		await _frames(20)
-	_check("the timeline on step 3 of the author's steps (%s), its Booklet row with Name… (%s)" % [
+	# At a desk, the Booklet's panel from the tool bar's Booklet (stepsbar).
+	var frame: Node = _main.get("_frame")
+	var booklet: Control = (frame.get("tool_bar").call("controls_by_name") as Dictionary).get("booklet") \
+		if frame != null else null
+	if button != null and not button.is_visible_in_tree() and booklet != null and booklet.is_visible_in_tree():
+		await _press_on(booklet)
+		await _frames(20)
+	_check("the timeline on step 3 of the author's steps (%s), the Booklet's Name… (%s)" % [
 		_caption(), _said_control(button)], _caption().begins_with("Step 3 of 4")
 		and button != null and button.is_visible_in_tree())
 	var depth: int = _builder.history_depth()

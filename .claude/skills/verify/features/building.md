@@ -427,7 +427,7 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   `_fit_strip` finds room), `steps_edit_more` (its `edit_menu`: Step earlier, Step later,
   Name the step…, Plan steps, Order) and `steps_edit_done`. The booklet's page tools are
   the Booklet's panel (`StepsBar._build_booklet`, seated in Main's tool column), opened by
-  the tool bar's Booklet (`booklet_tools`, Build › Booklet tools; tool bar name `booklet`):
+  the tool bar's Booklet (`booklet_tools`, Build › Booklet page › Booklet tools; tool bar name `booklet`):
   `booklet_*` and `steps_name`, Page setup… and Print instructions… (`booklet_print`,
   `steps_booklet`). A phone keeps its five and its More. `stepsbar probe` (1440x900;
   PROBE_SIZE=1280x720) drives it dark and light with pictures, the folds' chevrons and Tab. The strip of notices over the model never shows under the
