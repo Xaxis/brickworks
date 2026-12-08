@@ -59,6 +59,15 @@ class FakeShared extends SharedModels:
 	## ?op=challenge_rules's challenge, null for none.
 	var challenge: Variant = null
 	var asked: int = 0
+	## The challenge's ask held unanswered until the probe has made its rules
+	## from the house: the line asks 2.5 s after the start
+	## (Main.CHALLENGE_LINE_AFTER), on a busy box before the house was open
+	## and read, and was told there was none; asked again only after an hour
+	## or a sign-in, it stayed hidden: "the line is made and shown (0 asked)"
+	## (apphunt2, 12-07). A server slow to answer, as one may be.
+	var holding: bool = true
+	## Asks heard, answered or not yet.
+	var heard: int = 0
 	var published: Array[Dictionary] = []
 	var entered: Array[Dictionary] = []
 	var order: Array[String] = []
@@ -67,6 +76,9 @@ class FakeShared extends SharedModels:
 		var tree: SceneTree = Engine.get_main_loop() as SceneTree
 		await tree.process_frame
 		if path.begins_with("/api/people?op=challenge_rules"):
+			heard += 1
+			while holding:
+				await tree.process_frame
 			asked += 1
 			return _wire(200, {"ready": true, "challenge": challenge})
 		if path.begins_with("/api/people?op=challenge_entry"):
@@ -170,9 +182,12 @@ func _run() -> void:
 		full_lots.append([part, colour, int(needs[key])])
 		short_lots.append([part, colour, int(needs[key]) - (1 if key == biggest else 0)])
 	fake.challenge = _challenge(77, parts - 1, short_lots, true)
+	print("  the line %s, %d ask(s) held till now" % ["made" if _main.get("_challenge_line") != null
+		else "not made yet", fake.heard])
 
 	# 1. The line.
 	var asked: int = fake.asked
+	fake.holding = false
 	_line = await _until_line()
 	if not _check("the line is made and shown (%d asked)" % (fake.asked - asked), _line != null and _line.visible):
 		_finish()
