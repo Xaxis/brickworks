@@ -15469,6 +15469,12 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 	_check_sections_attached(model, cells_of, lattice, issues, crowded,
 		stuck, boxes_of, joined, rounds, exact)
 
+	# A roof's two halves meet at the ridge or are capped, and each rests on
+	# something past its hinge (RoofCheck): five listed builds hung each half
+	# on its eave hinges, held, with a slit 25-39 LDU wide along the ridge.
+	for found: Array in _roof_faults(model, exact):
+		_note(issues, str(found[0]), str(found[1]))
+
 	# Held by a connection, as BrickBench's stability check wants: a part of
 	# this design resting on another with nothing joining them falls when
 	# the model is picked up, and its simulation lets it fall. Not said again
@@ -18677,6 +18683,31 @@ static func _sections_present(model: Model, cells_of: Dictionary) -> Array:
 ## whether or not the section is fixed to anything — so a nacelle can be
 ## perfectly built and floating a stud clear of the hull, and every
 ## other check will say the model is fine.
+## The roof faults of a design's hinged, leaning sections, each [kind, words]
+## ([method RoofCheck.faults]): each section a half, its parts by their exact
+## shapes, its joint line where its hinge's pin is.
+func _roof_faults(model: Model, exact: ExactCheck) -> Array:
+	if exact == null:
+		return []
+	var halves: Array = []
+	for name: String in model.sections:
+		var section: Section = model.sections[name]
+		if not section.hinge or not section.leans():
+			continue
+		var members: Array = []
+		for index: int in mini(model.placements.size(), exact.items.size()):
+			if model.placements[index].section == name and exact.items[index] != null:
+				members.append(index)
+		if members.is_empty():
+			continue
+		var frame: Transform3D = section.hinge_frame()
+		halves.append({"name": name, "members": members,
+			"up": (section.placed().basis * Vector3.UP).normalized(),
+			"pin": frame * section.pin_from_corner,
+			"line": (frame.basis * Section.pin_of(section.axis)).normalized()})
+	return RoofCheck.faults(halves, exact.items)
+
+
 func _check_sections_attached(model: Model, cells_of: Dictionary,
 		lattice: BrickLattice, issues: Dictionary,
 		crowded: Dictionary = {}, stuck: Dictionary = {},
@@ -21546,9 +21577,19 @@ and hang it on hinges along the wall's top at the eave: the left half \
 {name: "roof left", x: 5, y: 35, z: 2, roll: 45, hinge: "tilting", \
 hinges: 3}, its bricks from x 0 (x -1 for the overhang) up to the ridge, \
 and the right half the same at the right wall with roll -45, its bricks \
-from x 1 down to the ridge. Under it the gables step in a stud a course, \
-which a 45 degree roof clears; a slit where the halves meet at the ridge \
-is a real roof's, and a ridge of double slopes or tiles can cap it.
+from x 1 down to the ridge. A half tipped by its pitch reaches only its \
+length x cos(pitch) across, so it is (half the span + the overhang) / \
+cos(pitch) studs long up the slope, less its hinge's offset: at 45 degrees \
+a 4-stud half-span takes a half 6 studs long, not 4. The two must meet at \
+the ridge, their tops within 2 LDU, or be joined there: a plate with a bar \
+on its end (60478) along one half's top edge and a plate with a clip on its \
+end (63868) on the other's, or the second half a section within the first, \
+hinge "clip", at its top edge; a ridge of double slopes or tiles then caps \
+it. A slit at the ridge is open air along the whole roof, and check_design \
+refuses it. And each half rests on the house past its hinge: build the \
+gables up under it, cut to the pitch, so it lies on them along its length; \
+a half held only by its eave hinges with its top in the air swings when \
+pressed, and is refused too.
 
 Something rigid and turned meets a flat face along a line, so the \
 height at which a section touches the hull without digging into it is \
