@@ -175,6 +175,13 @@ func _run() -> void:
 	_ok(_passes(loose, "steps"), "...and is not held against its step too: %s" % _why(loose, "steps"))
 	_ok(Tested.words(loose).begins_with("Not marked Tested") and Tested.words(stacked).begins_with("Marked Tested"),
 		"the share panel says which, plainly: \"%s\"" % Tested.words(loose))
+	# A window's glass seated in its frame as sets seat it (Nests: 86210 in
+	# 60594, 8 down and 4 in) is held by the frame: roofdesign's fresh cottage
+	# (12-07) had 3 of its 6 panes "held by nothing".
+	var glazed: Dictionary = await _test(_model("glazed", [
+		[["3710", 72, Vector3(0, 0, 0)]], [["60594", 15, Vector3(0, -72, 0)]], [["86210", 47, Vector3(0, -64, 4)]]]))
+	print("  %s" % _said(glazed))
+	_ok(_passes(glazed, "whole"), "a window's glass seated in its frame is held by it: %s" % _why(glazed, "whole"))
 
 	print("\nthe finding names its file")
 	var made: Dictionary = await SharedPages.attach_tested(_model("named", [[["3001", 4, Vector3.ZERO]]]),
