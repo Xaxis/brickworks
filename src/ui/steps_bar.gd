@@ -3923,7 +3923,7 @@ func _build_find(row: Container, column: Container) -> void:
 	_find.placeholder_text = "Find a step by part or colour"
 	_find.accessibility_name = "Find a step by part or colour"
 	_find.tooltip_text = ("The steps that place a part, found by its number (3001), its name "
-		+ "(brick 2 x 4), its colour (red) or both (red 3001). Enter goes to each in turn, "
+		+ "(brick 2x4), its colour (red) or both (red 3001). Enter goes to each in turn, "
 		+ "Escape clears it")
 	_find.clear_button_enabled = true
 	# Enter again goes to the next, so the field stays being typed in (and

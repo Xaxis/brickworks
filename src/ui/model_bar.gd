@@ -1508,7 +1508,9 @@ func _place_count() -> void:
 		return
 	_count.reset_size()
 	var above: float = maxf(bell.get_global_rect().position.y - get_global_rect().position.y, 0.0)
-	_count.position = Vector2(bell.size.x - _count.size.x + 7.0 * _count_pt,
+	# Its right edge at most a point past the bell's: Account stands 4 points
+	# beside it, and the count stood over Account's edge (uxfixc_probe).
+	_count.position = Vector2(bell.size.x - _count.size.x + 1.0 * _count_pt,
 		-minf(7.0 * _count_pt, above))
 
 

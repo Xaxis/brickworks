@@ -2069,8 +2069,8 @@ func _say_colour() -> void:
 			count += int(_chosen_parts[part])
 		var what: String = "%d parts" % count
 		if info != null:
-			what = Inventory._tidy(info.name) if count == 1 \
-				else "%d × %s" % [count, Inventory._tidy(info.name)]
+			what = PartWords.shown(info.name, info.id) if count == 1 \
+				else "%d × %s" % [count, PartWords.shown(info.name, info.id)]
 		var colour: String = " in %d colours" % _chosen_colours.size()
 		if _chosen_colours.size() == 1:
 			colour = " in " + library.color(int(_chosen_colours.keys()[0])).name

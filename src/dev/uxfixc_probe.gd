@@ -133,8 +133,9 @@ func _news() -> void:
 		var count_box: Rect2 = count.get_global_rect()
 		_check("...the count over the bell's top right corner (%s on %s), clear of Account (%s)" % [
 			str(count_box), str(bell_box), str(account.get_global_rect() if account != null else Rect2())],
-			count_box.intersects(bell_box) and count_box.position.x > bell_box.get_center().x
-			and (account == null or not count_box.intersects(account.get_global_rect().grow(-2.0))))
+			count_box.intersects(bell_box) and count_box.end.x <= bell_box.end.x + 2.0
+			and count_box.position.y < bell_box.get_center().y
+			and (account == null or not count_box.intersects(account.get_global_rect())))
 	_bar.show_feed_count(22)
 	_check("...the same count told again posts nothing new (%d unread)" % Notices.unread(), Notices.unread() >= 1)
 	_bar.show_feed_count(0)
@@ -191,11 +192,13 @@ func _themes() -> void:
 		and _shell.command("theme_dark") != null)
 	_shell.run("theme_light")
 	await _settle()
-	var frame: Control = _main.get("_frame")
+	var frame: Node = _main.get("_frame")
+	var left: Control = frame.get("left") as Control if frame != null else null
 	_check("View › Theme › Light: the studio light at once (dark %s, chosen \"%s\", kept \"%s\")" % [
 		BwTheme.dark, ThemeChoice.chosen(), ShellPrefs.value("theme")],
 		not BwTheme.dark and ThemeChoice.chosen() == "light" and str(ShellPrefs.value("theme")) == "light")
-	_check("...the frame dressed in the light theme", frame != null and frame.theme != dark_theme)
+	_check("...the frame's left panel dressed in the light theme", left != null and left.theme != null
+		and left.theme != dark_theme and left.theme != BwTheme.theme(true, true))
 	_check("...its menu row ticked", _shell.command("theme_light").checked() == 1
 		and _shell.command("theme_dark").checked() == 0)
 	await _shot("1440_light_studio")

@@ -1220,7 +1220,7 @@ func _define() -> void:
 	# src/assembly/split_merge.gd: Studio's Split and Merge, on its keys.
 	_add("split_parts", "Split into smaller parts", ALT | KEY_S,
 		func() -> void: Later.script(&"SplitMerge").split(verbs), selected,
-		"Plates, bricks and tiles into 1 x 1s, a 1 x 1 brick into three plates, slopes into 1-wide slopes, on the same studs")
+		"Plates, bricks and tiles into 1×1s, a 1×1 brick into three plates, slopes into 1-wide slopes, on the same studs")
 	_add("merge_parts", "Merge into bigger parts", ALT | KEY_M,
 		func() -> void: Later.script(&"SplitMerge").merge(verbs), selected,
 		"The selected plates, bricks and tiles of a colour into the fewest real parts made in it: three plates high a brick")

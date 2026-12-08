@@ -364,10 +364,14 @@ static func whole_height(section: Control) -> float:
 
 ## The backing a section of the column wears: the column's own colour,
 ## with a line over it to part it from the one above.
+## A section's face in the theme of now (BwTheme.dark): the panel's fill and
+## the line role's edge. It was dark whatever the theme, and the Model tree
+## on the left panel's Model page drew dark ink on it in light (uxfixC's
+## light pictures); a section that follows light and dark lays it again.
 static func section_style() -> StyleBoxFlat:
 	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.11, 0.12, 0.14, 0.94)
-	backing.border_color = Color(1, 1, 1, 0.08)
+	backing.bg_color = BwTokens.colour("panel", BwTheme.dark)
+	backing.border_color = BwTokens.colour("line", BwTheme.dark)
 	backing.border_width_top = 1
 	backing.content_margin_left = 10
 	backing.content_margin_right = 10

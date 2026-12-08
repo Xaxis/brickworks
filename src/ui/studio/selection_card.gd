@@ -464,12 +464,12 @@ func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo) -> void:
 	var library: PartLibrary = shell.library
 	var colour: PartLibrary.BrickColor = library.color(first.color_code)
 	# The app's one name for a colour (PartsDock.colour_said); LEGO's own
-	# for it, where it differs, said as what LEGO calls it, never as a
-	# second name of the app's (uxaudit3 item 6: "LEGO® Bright Red" here,
-	# "Red" in the palette).
+	# for it, where it differs, labelled as LEGO's, never a second name of
+	# the app's (uxaudit3 item 6: "LEGO® Bright Red" here, "Red" in the
+	# palette).
 	_colour_name.text = PartsDock.colour_said(colour)
 	var lego: String = colour.lego_name.replace("_", " ")
-	_colour_name.tooltip_text = tr("LEGO calls it %s") % lego \
+	_colour_name.tooltip_text = tr("LEGO® name: %s") % lego \
 		if not lego.is_empty() and lego != _colour_name.text else ""
 	_all.visible = all_colours.is_valid()
 	# Made again only for another part or colour: a move or a turn keeps the

@@ -1335,7 +1335,7 @@
 							"name": "split_parts",
 							"words": "Split into smaller parts",
 							"key": "Alt+S",
-							"tip": "Plates, bricks and tiles into 1 x 1s, a 1 x 1 brick into three plates, slopes into 1-wide slopes, on the same studs"
+							"tip": "Plates, bricks and tiles into 1×1s, a 1×1 brick into three plates, slopes into 1-wide slopes, on the same studs"
 						},
 						{
 							"name": "merge_parts",
@@ -2054,7 +2054,7 @@
 					"name": "split_parts",
 					"words": "Split into smaller parts",
 					"key": "Alt+S",
-					"tip": "Plates, bricks and tiles into 1 x 1s, a 1 x 1 brick into three plates, slopes into 1-wide slopes, on the same studs"
+					"tip": "Plates, bricks and tiles into 1×1s, a 1×1 brick into three plates, slopes into 1-wide slopes, on the same studs"
 				},
 				{
 					"name": "merge_parts",

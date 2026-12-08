@@ -384,7 +384,7 @@ func _show_state() -> void:
 		var command: Commands.Command = shell.command("mode_place")
 		var key: String = shell.key_words("mode_place")
 		place.tooltip_text = "%s%s\n%s: %s" % [command.label(), ("   " + key) if not key.is_empty() else "",
-			Inventory._tidy(info.name) if info != null else held, command.tip]
+			PartWords.shown(info.name, info.id) if info != null else held, command.tip]
 		place.accessibility_name = command.label() + ((", " + key) if not key.is_empty() else "")
 	var snap_at: int = SNAP_CHOICES.map(func(c: Array) -> String: return str(c[0])).find(
 		shell.verbs.snap)
