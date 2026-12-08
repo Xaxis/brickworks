@@ -26,7 +26,7 @@ The welcome on your first visit has **Build with Simple | Full** at its foot: pi
 
 Switching changes only the controls: every part, your undo steps and your saved file stay as they are. On a phone, the header's **Menu** is Simple's one menu, with **Settings…** in it, so Interface size and Language change without leaving Simple.
 
-![Brickworks on a computer in Simple: the studio's top bar with the model's tab, the menus and the search, Undo and Redo, Simple pressed beside Full, Share and the bell with its dot; Simple's Rotate, Clone, Delete and Fit in the tool bar; the left panel's twelve colours and More in two rows, the group tabs and the bricks; the empty 16 by 16 plate beside it.](/docs/img/simple-desktop.webp "The same Simple on a computer, in the studio's own frame: Full is one click away, with the same top bar, and the bell offers Start from a picture while the plate is empty.")
+![Brickworks on a computer in Simple: the top bar with the model's tab, menus, search, Undo, Redo, Simple beside Full, Share and the bell with its dot; Rotate, Clone, Delete and Fit in the tool bar; twelve colours and More on two rows, the group tabs and the bricks on the left; the empty plate beside them.](/docs/img/simple-desktop.webp "The same Simple on a computer, in the studio's own frame: Full is one click away, with the same top bar, and the bell offers Start from a picture while the plate is empty.")
 
 <!-- covers
 ui:simple's controls swapped in live
