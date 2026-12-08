@@ -15,7 +15,7 @@
 						{"floor": "grid"},
 						{"call": "clear_model", "after": 30},
 						{"lay": "res://tools/site/hero_house.ldr", "parts": 1},
-						{"recent": ["3001", "3037", "3941", "3942c"], "after": 10},
+						{"recent": ["3001", "3037", "3941"], "after": 10},
 						{"look": {"yaw": -0.61, "pitch": 0.5}},
 						{"frame_on": "res://tools/site/hero_house.ldr", "margin": 1.0, "after": 60},
 						{"glide": {"xy": [0.62, 0.5]}, "frames": 1}
