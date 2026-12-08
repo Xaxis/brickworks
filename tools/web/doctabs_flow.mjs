@@ -221,25 +221,31 @@ for (const size of SIZES) {
           Boolean(now) && now.titles[now.shown] === "Untitled" && parts === 0 && now.titles[was.shown] === first);
         await shot(`plus_${k}`);
       }
-      // × on the tab shown: the one beside it shown.
+      // × on another tab, the first Untitled, not shown, where the strip has
+      // room to draw it (at 1024 the others are in ⌄; × on the one shown then).
+      const other = was.shown + 1;
+      if ((await controls())[`doc_close_${other}`]) {
+        await press(`doc_close_${other}`);
+        await closeAnswered();
+        const now = await until(tabs, (t) => (t.titles || []).length === count + 1, 30);
+        check(`× on another tab closes that one, the one shown stays: ${titlesOf(now || await tabs())}, `
+          + `shown ${now ? now.shown : "-"}`, Boolean(now) && now.shown === was.shown + 1 && now.titles[now.shown] === "Untitled");
+      } else {
+        console.log(`  --    the other tabs are in ⌄ at ${size}: × on the one shown instead`);
+        await press("doc_close");
+        await closeAnswered();
+        const now = await until(tabs, (t) => (t.titles || []).length === count + 1, 30);
+        check(`× on the tab shown closes it: ${titlesOf(now || await tabs())}`, Boolean(now));
+      }
+      await shot("closed_other");
+      // × on the tab shown: the first model's tab shown, its model as it was.
       await press("doc_close");
       await closeAnswered();
-      let now = await until(tabs, (t) => (t.titles || []).length === count + 1, 30);
-      check(`× on the tab shown closes it: ${titlesOf(now || await tabs())}, shown ${now ? now.shown : "-"}`,
-        Boolean(now) && now.shown === was.shown + 1);
-      await shot("closed_shown");
-      // The first tab pressed: its model as it was, + took nothing from it.
-      await show(first);
+      let now = await until(tabs, (t) => (t.titles || []).length === count && t.titles[t.shown] === first, 30);
       const back = await until(state, (s) => s.bricks === firstParts, 30);
-      check(`the first tab's model is as it was (${first}, ${back ? back.bricks : (await state()).bricks} of ${firstParts} parts)`,
-        Boolean(back));
-      // × on another tab: the Untitled one, not shown.
-      const other = (await tabs()).titles.findIndex((title, n) => n !== was.shown && title === "Untitled");
-      await press(`doc_close_${other}`);
-      await closeAnswered();
-      now = await until(tabs, (t) => (t.titles || []).length === count, 30);
-      check(`× on another tab closes that one: ${titlesOf(now || await tabs())}, ${first} still shown`,
-        Boolean(now) && now.titles[now.shown] === first);
+      check(`× on the tab shown closes it, ${first} shown beside it, its model as it was: ${titlesOf(now || await tabs())}, `
+        + `${(await state()).bricks} of ${firstParts} parts`, Boolean(now) && Boolean(back));
+      await shot("closed_shown");
       // × on the last tab: one empty Untitled tab is left.
       await press("doc_close");
       await closeAnswered();
