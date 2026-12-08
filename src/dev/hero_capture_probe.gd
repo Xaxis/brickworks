@@ -753,6 +753,10 @@ func _drop(one: Dictionary) -> void:
 ## [turns, point], or [] when none does within a few tries. Asked of the
 ## builder as the pointer asks it, all inside one frame, so nothing of the
 ## asking is drawn; the ghost is aimed where the pointer is again after.
+## From the middle of its foot first, then from each quarter of it: the
+## middle can be the one point that misses (the tree's cone on its round
+## brick in the 1920 x 1200 framing found no place from there, and
+## siteshots took the cone out of the loop for it, 12-07).
 func _aim_for(p: LdrModel.Placement) -> Array:
 	var builder: Builder = _main.get("_builder")
 	var camera: CadCamera = _main.get("_camera")
@@ -762,22 +766,27 @@ func _aim_for(p: LdrModel.Placement) -> Array:
 	var back: Transform2D = window.affine_inverse()
 	var was: int = builder.held_rotation
 	var found: Array = []
-	for k: int in 4:
-		var turns: int = posmod(was + k, 4)
-		builder.held_rotation = turns
-		# First the middle of its foot, on what it will stand on.
-		var foot := Vector3(want.get_center().x, want.position.y, want.get_center().z)
-		var at: Vector2 = window * camera.screen_of(foot)
-		for _try: int in 8:
-			var seen: Vector2 = back * at
-			builder.update_preview(camera.ray_origin(seen), camera.ray_normal(seen))
-			if not builder.has_preview():
+	var foot := Vector3(want.get_center().x, want.position.y, want.get_center().z)
+	var starts: Array[Vector3] = [foot]
+	for side: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		starts.append(foot + Vector3(want.size.x * 0.25 * side.x, 0.0, want.size.z * 0.25 * side.y))
+	for start: Vector3 in starts:
+		for k: int in 4:
+			var turns: int = posmod(was + k, 4)
+			builder.held_rotation = turns
+			var at: Vector2 = window * camera.screen_of(start)
+			for _try: int in 8:
+				var seen: Vector2 = back * at
+				builder.update_preview(camera.ray_origin(seen), camera.ray_normal(seen))
+				if not builder.has_preview():
+					break
+				var ghost: Transform3D = builder.ghost_transform()
+				if _same_place(ghost, p.transform, local):
+					found = [turns, at]
+					break
+				at += window.basis_xform(camera.screen_of(p.transform.origin) - camera.screen_of(ghost.origin))
+			if not found.is_empty():
 				break
-			var ghost: Transform3D = builder.ghost_transform()
-			if _same_place(ghost, p.transform, local):
-				found = [turns, at]
-				break
-			at += window.basis_xform(camera.screen_of(p.transform.origin) - camera.screen_of(ghost.origin))
 		if not found.is_empty():
 			break
 	builder.held_rotation = was
