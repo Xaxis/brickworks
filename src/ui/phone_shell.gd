@@ -2317,21 +2317,23 @@ func _fill_context(words: String) -> void:
 		if item.begins_with("-"):
 			if item.length() > 1:
 				_context.add_heading(item.substr(1))
-			# A finger's Shift: each tap after it adds a part or takes it
-			# out, a tap on nothing ends it (EditVerbs.adding), as a hold on
-			# a phone's photo begins choosing more. The dock's Select did it
-			# before phone.png drew the dock without one (phonefix).
-			if item == "-Select":
-				_context.add_row_to("Select more", "select_more", func() -> void:
-					var verbs: EditVerbs = app.get("_verbs")
-					if verbs != null and verbs.mode == "select":
-						verbs.adding = true)
 			continue
 		var command: Commands.Command = shell.command(item)
 		if command == null:
 			continue
 		_context.add_row(command.words, item)
 		var row: Button = _context.rows().back() as Button
+		# A finger's Shift: each tap after it adds a part or takes it out, a
+		# tap on nothing ends it (EditVerbs.adding), as a hold on a phone's
+		# photo begins choosing more. The dock's Select did it before
+		# phone.png drew the dock without one (phonefix). After Copy, in
+		# sight without a scroll: under the Select heading it stood below
+		# the sheet's foot at 390.
+		if item == "copy":
+			_context.add_row_to("Select more", "select_more", func() -> void:
+				var verbs: EditVerbs = app.get("_verbs")
+				if verbs != null and verbs.mode == "select":
+					verbs.adding = true)
 		if item == "paint" and row != null:
 			var colour: PartLibrary.BrickColor = library.color(builder.held_color)
 			# At the row's end, as it is: a row's icon is tinted with its words.

@@ -768,12 +768,18 @@ const TRIMMED := &"touch_trimmed"
 ## (ModelStore.Entry.describe) keeps its "— what" and the name is cut, as a
 ## file list cuts a name; the whole words are its tooltip.
 static func _trim(menu: PopupMenu, font: Font, size: int, across: float) -> void:
+	var before: Dictionary = menu.get_meta(TRIMMED, {})
 	var cut: Dictionary = {}
 	for n: int in menu.item_count:
 		var words: String = menu.get_item_text(n)
+		# Cut again from its own words, never from a cut.
+		if before.has(n) and words == str(before[n][1]):
+			words = str(before[n][0])
 		var icon: Texture2D = menu.get_item_icon(n)
 		var room: float = across - (float(icon.get_width()) + 6.0 if icon != null else 0.0)
 		if words.is_empty() or _wide(font, size, words) <= room:
+			if words != menu.get_item_text(n):
+				menu.set_item_text(n, words)
 			continue
 		var head: String = words
 		var tail: String = ""
@@ -1199,6 +1205,20 @@ func _lay_window(window: Window) -> void:
 	var menu: bool = window is Popup and not window is AcceptDialog
 	var size: Vector2 = Vector2(window.size)
 	var least: Vector2 = Vector2(window.get_contents_minimum_size())
+	# A menu's widest row still wider than the room, its paddings, gutters
+	# and frame now known: cut by as much again (_trim). Its words alone
+	# were measured as it showed, and File's Open with a long saved name
+	# stood 757 across in a 720 window (phonefix_probe).
+	var items := window as PopupMenu
+	if items != null and least.x > space.size.x - k * 16.0:
+		var font: Font = items.get_theme_font("font")
+		var font_size: int = items.get_theme_font_size("font_size")
+		if font != null:
+			var widest: float = 0.0
+			for n: int in items.item_count:
+				widest = maxf(widest, _wide(font, font_size, items.get_item_text(n)))
+			_trim(items, font, font_size, widest - (least.x - (space.size.x - k * 16.0)))
+			least = Vector2(window.get_contents_minimum_size())
 	if menu:
 		size = size.max(least)
 		# One opened at a point stays beside it at the size it has now.
