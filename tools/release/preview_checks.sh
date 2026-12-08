@@ -668,7 +668,8 @@ declare -A CMD=(
   # flow above holds the bar (docs/TOGETHER.md).
   # The tab strip's + and × pressed by the pointer where they are drawn
   # (tabfix): + twice from an untouched model, each a new empty tab beside it,
-  # shown, the first model kept; × on the tab shown, another, the last; at
+  # shown (Untitled, Untitled 2), the first model kept, every tab's words on
+  # one line in the pixels right after; × on the tab shown, another, the last; at
   # 1280 and 1440, and as a returning visitor whose settings file says
   # doc_tabs=false (rel-m396/m397's). The pool's account.
   [newtab]="tools/web/newtab_flow.mjs --url=$P/app --out=$S/${TAG}_newtab"

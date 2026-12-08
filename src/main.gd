@@ -8055,10 +8055,11 @@ func tabs_state() -> Dictionary:
 	var dirty: Array = []
 	var cameras: Array = []
 	for entry: Dictionary in tabs["tabs"]:
-		titles.append(str(entry.get("title", "")))
 		dirty.append(bool(entry.get("dirty", false)))
 		cameras.append(entry.get("camera", {}))
 	for view: DocView in _docs.views:
+		# As the strip draws them: "Untitled 2" (_title_of).
+		titles.append(_title_of(view))
 		var binding: FileBinding = view.doc.store.binding if view.doc.store != null else null
 		if binding != null:
 			_tab_files[binding.path] = true
@@ -8082,6 +8083,29 @@ var _tab_files: Dictionary = {}
 
 ## A tab's title: its model's, or what tabs.json said of one not read yet.
 func _title_of(view: DocView) -> String:
+	var title: String = _named(view)
+	if title != ModelStore.UNTITLED:
+		view.untitled = 0
+		return title
+	# Numbered as every editor numbers its new files, the lowest number no
+	# other open Untitled tab has: two tabs both "Untitled" could not be told
+	# apart (the lead, 12-07). The tab's words only: the model's name stays
+	# Untitled, so a name the person types is never given a number, and an
+	# untouched Untitled is still nobody's work (DocumentManager.untouched).
+	if view.untitled <= 0:
+		var taken: Dictionary = {}
+		for other: DocView in _docs.views:
+			if other != view and other.untitled > 0 and _named(other) == ModelStore.UNTITLED:
+				taken[other.untitled] = true
+		view.untitled = 1
+		while taken.has(view.untitled):
+			view.untitled += 1
+	return ModelStore.UNTITLED if view.untitled == 1 else "%s %d" % [ModelStore.UNTITLED, view.untitled]
+
+
+## [param view]'s model's own name, no number given: its title, or as tabs.json
+## said it while its work is not read yet.
+func _named(view: DocView) -> String:
 	if not view.pending.is_empty():
 		return str(view.pending.get("title", ModelStore.UNTITLED))
 	return view.doc.store.title if view.doc.store != null else ModelStore.UNTITLED

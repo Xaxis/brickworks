@@ -1018,7 +1018,16 @@ Whether what you built is still there tomorrow, and still means the same thing.
   tab beside the one shown, shown, whatever that one holds, nothing asked; an
   untouched model is not replaced as by Open or New; the phone sheet's New
   model the same; File › Tabs › New tab, Ctrl+T, Alt+Shift+N in a browser;
-  the + says its key in its tooltip, `DocTabs.tell_new_tip`); the tabs past
+  the + says its key in its tooltip, `DocTabs.tell_new_tip`); Untitled tabs
+  numbered as an editor numbers new files (`Main._title_of`, `DocView.untitled`:
+  Untitled, Untitled 2, the lowest number no open Untitled tab has, kept while
+  the tab stays Untitled; the tab's words and the shown name's drawing only,
+  `DocTabs._number`, never the model's name); every tab's words drawn on its
+  own line box (`DocTab.line_box`, `words_baseline`), the shown name's field
+  centred on the same box, so a tab that has just given up the name field
+  draws on the same line (it drew 3 px low on the row's stale room); the
+  middle button lifted on the shown name closes the tab even when its press
+  gave the field the keys (`DocTabs._middle_typing`); the tabs past
   the bar's room in ⌄ ("⌄ 5", `doc_more`, every model listed), the shown tab
   always on the strip, the strip given only what the row leaves
   (`DocTabs.fit` from `ModelBar._fit_mark`, `least_without_name` in the
@@ -1277,8 +1286,10 @@ Whether what you built is still there tomorrow, and still means the same thing.
   key), at 1280 x 800 and 1440 x 900 in new profiles, then 1280 x 800 as a
   returning visitor whose stored settings file says `doc_tabs=false` (written
   into the page's IndexedDB `/userfs`, as rel-m396/m397 left it): + twice from
-  the first visit's model, each a new empty Untitled tab beside the one shown
-  and shown, the first model untouched when its tab is pressed; × on the tab
+  the first visit's model, each a new empty tab beside the one shown and
+  shown, Untitled then Untitled 2, the first model untouched when its tab is
+  pressed; the strip's pixels read right after each + and after the tab is
+  pressed, every tab's words' foot within a pixel of the shown tab's; × on the tab
   shown, × on another tab, × on the last (one empty Untitled left). The tab
   count and the tab shown (`brickworksState.tabs`) and the parts after each;
   a picture of the strip after each press. On live main c41b70660 + emptied

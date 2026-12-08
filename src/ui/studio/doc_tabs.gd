@@ -59,6 +59,9 @@ var _pressed_at: Vector2 = Vector2.INF
 ## The frame the name field last took the keys: a press's own, when it is
 ## this frame's (_name_input).
 var _keys_on: int = -1
+## The name was being typed in when the middle button went down on it: its
+## lift is the field's, not the tab's close.
+var _middle_typing: bool = false
 
 
 func _init() -> void:
@@ -137,6 +140,8 @@ func show_tabs(titles: PackedStringArray, shown: int, dirty: Array = []) -> void
 	_dirty.resize(titles.size())
 	_sync_tabs(titles.size())
 	_lay()
+	# Its number, where Main gave the shown tab one.
+	show_name()
 
 
 ## As many tab controls as there are tabs, the name in the one shown, each told
@@ -446,13 +451,23 @@ func _name_input(event: InputEvent) -> void:
 	if not _name.editable:
 		_pressed_at = Vector2.INF
 		return
-	if _pressed_at == Vector2.INF and _name.has_focus() and _keys_on != Engine.get_process_frames():
-		return
 	var press := event as InputEventMouseButton
+	# The middle button closes the tab, as on any other tab, unless the name
+	# had the keys before it was pressed: the press may give them to the field
+	# first (the drag's trap), and its lift, a frame on, read that as typing
+	# and was never heard (tabfix).
 	if press != null and press.button_index == MOUSE_BUTTON_MIDDLE:
+		if press.pressed:
+			_middle_typing = _name.has_focus() and _keys_on != Engine.get_process_frames()
+		if _middle_typing:
+			return
 		_name.accept_event()
 		if not press.pressed:
+			if _name.has_focus():
+				_name.release_focus()
 			close_wanted.emit()
+		return
+	if _pressed_at == Vector2.INF and _name.has_focus() and _keys_on != Engine.get_process_frames():
 		return
 	if press != null and press.button_index == MOUSE_BUTTON_LEFT:
 		_name.accept_event()
@@ -495,9 +510,18 @@ const NAME_LEAST := 48.0
 ## field's margins, a unit for the caret.
 func name_wants() -> float:
 	var font: Font = _name.get_theme_font("font")
-	var words: float = font.get_string_size(_name.atr(_name.text), HORIZONTAL_ALIGNMENT_LEFT, -1,
+	var words: float = font.get_string_size(_name.atr(_name.text) + _number(), HORIZONTAL_ALIGNMENT_LEFT, -1,
 		_name.get_theme_font_size("font_size")).x
 	return ceilf(words + _name.get_theme_stylebox("normal").get_minimum_size().x + 1.0)
+
+
+## " 2" where Main numbers the shown tab "Untitled 2" (Main._title_of) and the
+## field holds the model's own name, Untitled; "" otherwise.
+func _number() -> String:
+	if _name == null or _name.text != ModelStore.UNTITLED or _shown >= _titles.size() \
+			or not _titles[_shown].begins_with(ModelStore.UNTITLED + " "):
+		return ""
+	return _titles[_shown].substr(ModelStore.UNTITLED.length())
 
 
 ## The model's name drawn over its field while nobody types in it: cut at a
@@ -554,12 +578,15 @@ func show_name() -> void:
 	# Against the field's room, not the label's size, which grows to its
 	# words.
 	var room: float = _name.size.x - shown.offset_left + shown.offset_right
-	var whole: String = shown.atr(_name.text)
+	# "Untitled 2" where Main numbers the tab (Main._title_of): the field
+	# keeps the model's own name, Untitled, which renaming replaces whole.
+	var number: String = _number()
+	var whole: String = shown.atr(_name.text) + number
 	var cut: bool = _wide(shown, whole) > room
 	# Cut by us, at the last letter that leaves room for "…", the one
 	# character, right after it: Godot's own cut at a word gave up most of
 	# the room ("The H ..." in 118 points at 390, a space and three dots).
-	shown.text = cut_to(shown, whole, room) if cut else _name.text
+	shown.text = cut_to(shown, whole, room) if cut else (_name.text if number.is_empty() else whole)
 	# The whole name where the tab shows less of it; what the field is for
 	# where it shows all.
 	# Untranslated: the tooltip says it in the language of the moment it shows,

@@ -230,7 +230,8 @@ for (const size of SIZES) {
         const parts = (await state()).bricks;
         check(`+ (${k}) opens a tab of its own beside the one shown, and shows it: ${titlesOf(now || await tabs())}, `
           + `shown ${now ? now.shown : "-"}, ${parts} parts`,
-          Boolean(now) && now.titles[now.shown] === "Untitled" && parts === 0 && now.titles[was.shown] === first);
+          Boolean(now) && now.titles[now.shown] === (k === 1 ? "Untitled" : "Untitled 2") && parts === 0
+          && now.titles[was.shown] === first);
         await shot(`plus_${k}`);
       }
       // × on another tab, the first Untitled, not shown, where the strip has
@@ -241,7 +242,7 @@ for (const size of SIZES) {
         await closeAnswered();
         const now = await until(tabs, (t) => (t.titles || []).length === count + 1, 30);
         check(`× on another tab closes that one, the one shown stays: ${titlesOf(now || await tabs())}, `
-          + `shown ${now ? now.shown : "-"}`, Boolean(now) && now.shown === was.shown + 1 && now.titles[now.shown] === "Untitled");
+          + `shown ${now ? now.shown : "-"}`, Boolean(now) && now.shown === was.shown + 1 && now.titles[now.shown] === "Untitled 2");
       } else {
         console.log(`  --    the other tabs are in ⌄ at ${size}: × on the one shown instead`);
         await press("doc_close");

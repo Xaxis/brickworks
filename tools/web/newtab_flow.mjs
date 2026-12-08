@@ -104,6 +104,67 @@ for (const spec of SIZES) {
     if (await until(tabs, (t) => Boolean(t.asking), 3)) await press("close_discard");
   };
   const said = (t) => `${(t.titles || []).join(" | ")} (shown ${t.shown})`;
+  // The strip's pixels as the page draws them now (the top bar's band).
+  const stripNow = async () => {
+    const c = await controls();
+    const band = c.app_header ? Math.ceil(c.app_header.y + c.app_header.h / 2) : 48;
+    return { png: await page.screenshot({ clip: { x: 0, y: 0, width, height: band } }), band };
+  };
+  // Each tab's words, read off [drawn] (stripNow) where the app says the tab
+  // and its × stand: the lowest row of ink between the tab's start and its ×,
+  // its words' foot (no tab title here has a descender). Every tab's on one
+  // line with the tab shown's, within a pixel: the tab that gave the name
+  // field to a new one drew its words 3 px low (tabfix, 12-07).
+  const wordsLevel = async (drawn, when) => {
+    // Where the tabs stand once the page is told the strip as it is now.
+    const named = (t, re) => Object.keys(t).filter((k) => re.test(k)).length;
+    const c = await until(controls, (t) => named(t, /^doc_tab(_\d+)?$/) >= 2
+      && named(t, /^doc_tab(_\d+)?$/) === named(t, /^doc_close(_\d+)?$/), 10) || await controls();
+    const tabsDrawn = Object.keys(c).filter((k) => /^doc_tab(_\d+)?$/.test(k) && c[k.replace("doc_tab", "doc_close")]);
+    const spans = tabsDrawn.map((k) => {
+      const tab = c[k];
+      const close = c[k.replace("doc_tab", "doc_close")];
+      // Rows inside the tab, short of its foot, where the tab shown draws
+      // its accent's 2 px line.
+      return { name: k, x0: Math.ceil(tab.x - tab.w / 2 + 6), x1: Math.floor(close.x - close.w / 2 - 2),
+        y0: Math.max(0, Math.ceil(tab.y - tab.h / 2 + 2)), y1: Math.floor(tab.y + tab.h / 2 - 4) };
+    }).filter((s) => s.x1 - s.x0 > 8 && s.y1 - s.y0 > 8);
+    const reader = await context.newPage();
+    const feet = await reader.evaluate(async ([data, spans, band]) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const g = canvas.getContext("2d");
+      g.drawImage(bitmap, 0, 0);
+      const scale = bitmap.height / band;
+      const pixels = g.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      const luma = (x, y) => {
+        const i = (y * bitmap.width + x) * 4;
+        return 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
+      };
+      return spans.map((s) => {
+        const x0 = Math.round(s.x0 * scale);
+        const x1 = Math.round(s.x1 * scale);
+        const y0 = Math.round(s.y0 * scale);
+        const y1 = Math.min(bitmap.height, Math.round(s.y1 * scale));
+        const counts = new Array(256).fill(0);
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) counts[Math.round(luma(x, y))] += 1;
+        const ground = counts.indexOf(Math.max(...counts));
+        let foot = -1;
+        for (let y = y0; y < y1; y++) {
+          let ink = 0;
+          for (let x = x0; x < x1; x++) if (Math.abs(luma(x, y) - ground) > 60) ink += 1;
+          if (ink >= 2) foot = y;
+        }
+        return { name: s.name, foot: foot < 0 ? null : foot / scale };
+      });
+    }, [drawn.png.toString("base64"), spans, drawn.band]);
+    await reader.close();
+    const shownFoot = (feet.find((f) => f.name === "doc_tab") || {}).foot;
+    const off = feet.filter((f) => f.foot === null || shownFoot === undefined || shownFoot === null
+      || Math.abs(f.foot - shownFoot) > 1);
+    check(`${when}: every tab's words on the shown tab's line (${feet.map((f) => `${f.name} ${f.foot === null ? "-" : f.foot.toFixed(1)}`).join(", ")})`,
+      feet.length >= 2 && off.length === 0);
+  };
   const up = async () => {
     await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
     if (!(await until(controls, (c) => c.doc_new, START_MS / 1000))) throw new Error("the app never showed its tab strip");
@@ -144,10 +205,15 @@ for (const spec of SIZES) {
     // 1-2. + twice.
     for (let k = 1; k <= 2; k++) {
       await press("doc_new");
+      // The strip as drawn on the frame right after the press.
+      const drawn = await stripNow();
       const now = await until(tabs, (t) => (t.titles || []).length === count + k && t.shown === was.shown + k, 30);
       const parts = (await state()).bricks;
-      check(`+ (${k}): a tab of its own beside the one shown, shown, an empty Untitled: ${said(now || await tabs())}, ${parts} parts`,
-        Boolean(now) && now.titles[now.shown] === "Untitled" && parts === 0 && now.titles[was.shown] === firstTitle);
+      // Numbered as an editor numbers new files: Untitled, then Untitled 2.
+      const called = k === 1 ? "Untitled" : "Untitled 2";
+      check(`+ (${k}): a tab of its own beside the one shown, shown, an empty ${called}: ${said(now || await tabs())}, ${parts} parts`,
+        Boolean(now) && now.titles[now.shown] === called && parts === 0 && now.titles[was.shown] === firstTitle);
+      await wordsLevel(drawn, `right after + (${k})`);
       await shot(`plus_${k}`);
     }
     // 3. × on the tab shown.
@@ -159,7 +225,9 @@ for (const spec of SIZES) {
     await shot("closed_shown");
     // The first model's tab pressed: as it was.
     await press(`doc_tab_${was.shown}`);
+    const switched = await stripNow();
     const back = await until(state, (s) => (s.tabs || {}).shown === was.shown && s.bricks === firstParts, 30);
+    await wordsLevel(switched, "right after a tab is pressed");
     check(`the first tab, pressed, has its model as it was: "${firstTitle}", ${(await state()).bricks} of ${firstParts} parts`,
       Boolean(back));
     // 4. × on another tab, not shown.
