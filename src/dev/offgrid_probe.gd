@@ -511,11 +511,12 @@ func _frame_on(want: Transform3D, mesh: Lbm.PartMesh) -> void:
 ## (Hinge), then its place (X, Y, Z). Returns what was typed.
 func _type_to(brick_id: int, want: Transform3D) -> Array:
 	var typed: Array = []
-	var inspector: Inspector = _shell.inspector if _shell != null else null
-	if inspector == null:
-		return ["no Properties"]
-	await _open_column(inspector)
-	inspector.set_open(true)
+	if _shell == null:
+		return ["no inspector"]
+	# The inspector down the right (the studio's frame, 12-06), brought in by
+	# View, Properties where the window has it folded.
+	_shell.run("show_properties")
+	await _frames(20)
 	await _select(brick_id)
 	if not _builder.selection.has(brick_id):
 		return ["could not select it"]
@@ -528,18 +529,22 @@ func _type_to(brick_id: int, want: Transform3D) -> Array:
 		var angle: Variant = _builder.hinge_angle()
 		var to: Variant = _hinge_of(brick_id, want)
 		if angle != null and to != null:
-			await _type_in(inspector, "prop_hinge", String.num(float(to), 2))
+			await _type_in("prop_hinge", String.num(float(to), 2))
 			typed.append("Hinge %s" % String.num(float(to), 2))
 	got = _world.get_brick(brick_id).transform
 	# Each box is a move of its own: one refused where the others have not
 	# yet moved it clear ("no room there") is typed again after them, as a
 	# person types it again.
+	# In the inspector's units: studs across and front to back, plates up
+	# (SelectionCard: 20 and 8 LDU), to the ten-thousandth.
 	var names: Array = ["prop_x", "prop_y", "prop_z"]
+	var unit: Array = [20.0, 8.0, 20.0]
 	for _pass: int in 3:
 		for n: int in 3:
 			if absf(got.origin[n] - want.origin[n]) > EXACT_PLACE * 0.5:
-				await _type_in(inspector, names[n], String.num(snappedf(want.origin[n], 0.01), 2))
-				typed.append("%s %s" % ["XYZ"[n], String.num(snappedf(want.origin[n], 0.01), 2)])
+				var words: String = String.num(want.origin[n] / float(unit[n]), 4)
+				await _type_in(names[n], words)
+				typed.append("%s %s" % ["XYZ"[n], words])
 				got = _world.get_brick(brick_id).transform
 		if got.origin.distance_to(want.origin) <= EXACT_PLACE:
 			break
@@ -599,32 +604,23 @@ func _select(brick_id: int) -> void:
 			await _frames(2)
 
 
-## Where the parts bin and the right-hand column take turns
-## (Main._fit_panels), the column [param panel] is in is opened by its rail,
-## as a person opens it.
-func _open_column(panel: Control) -> void:
-	var dock: SideDock = SideDock.of(panel)
-	if dock == null or dock.is_open():
-		return
-	await _click(dock.rail().get_global_rect().get_center())
-	await _frames(30)
-	if not dock.is_open():
-		print("    its rail did not open %s's column" % panel.name)
-
-
-## Click into a box in Properties, select what is in it, type, Enter.
-func _type_in(inspector: Inspector, name: String, text: String) -> void:
+## Click into a box in the inspector, select what is in it, type, Enter.
+## The box by the name Properties gave it, where the app draws it now
+## (SelectionCard under the studio's frame).
+func _type_in(name: String, text: String) -> void:
 	await _frames(6)
-	var controls: Dictionary = inspector.controls_by_name()
+	var controls: Dictionary = _main.call("_page_controls")
 	var spin: SpinBox = controls.get(name)
 	if spin == null:
-		print("    no %s in Properties" % name)
+		print("    no %s in the inspector" % name)
 		return
 	var field: LineEdit = spin.get_line_edit()
 	# Scrolled to, as a person scrolls a panel the column gives little room.
-	var scroll: ScrollContainer = inspector.get("_scroll")
+	var scroll: Node = spin.get_parent()
+	while scroll != null and not scroll is ScrollContainer:
+		scroll = scroll.get_parent()
 	if scroll != null:
-		scroll.ensure_control_visible(spin)
+		(scroll as ScrollContainer).ensure_control_visible(spin)
 		await _frames(4)
 	await _click(field.get_global_rect().get_center())
 	if not field.has_focus():

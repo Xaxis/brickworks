@@ -68,6 +68,7 @@ func _run() -> void:
 	var card: Control = _main.get("_selection_card")
 	var fields: Dictionary = card.call("controls_by_name")
 	await _inspector(shell, builder, world, chosen, card, fields)
+	await _several_colours(shell, builder, world, card)
 	await _palette(shell, builder)
 	_search_and_tiles()
 	await _simple(shell)
@@ -290,6 +291,56 @@ func _inspector(shell: Shell, builder: Builder, world: BrickWorld, chosen: Brick
 		and (scroll.get_global_rect().encloses(facts.get_global_rect())
 		or scroll.get_v_scroll_bar().max_value > scroll.size.y)
 	_check("the model's facts are in sight or the body scrolls to them", inside)
+
+
+## Several parts selected (docshots2, 12-08): in one colour, the card names
+## it; in more than one, it says how many, names them on rest and rings no
+## swatch. Ten parts in Light and Dark Bluish Grey and Black said "Light
+## Bluish Grey", the first part's, with its swatch ringed as theirs.
+func _several_colours(shell: Shell, builder: Builder, world: BrickWorld, card: Control) -> void:
+	var by_colour: Dictionary = {}
+	for brick: Variant in (world.get("_bricks") as Dictionary).values():
+		if brick is BrickWorld.Brick:
+			var code: int = (brick as BrickWorld.Brick).color_code
+			if not by_colour.has(code):
+				by_colour[code] = []
+			(by_colour[code] as Array).append((brick as BrickWorld.Brick).id)
+	var same: Array = []
+	var mixed: Array = []
+	for code: Variant in by_colour:
+		var ids: Array = by_colour[code]
+		if same.is_empty() and ids.size() >= 2:
+			same = ids.slice(0, 2)
+		if mixed.size() < 3:
+			mixed.append(ids[0])
+	_check("the model has two parts of one colour and three colours (%d colours)" % by_colour.size(),
+		same.size() == 2 and mixed.size() == 3)
+	if same.size() != 2 or mixed.size() != 3:
+		return
+	var said: Label = card.get("_colour_name")
+	builder.select_bricks(same)
+	await _settle()
+	var one_colour: String = PartWords.colour_shown(shell.library.color(world.get_brick(int(same[0])).color_code))
+	var rung: int = 0
+	for swatch: Variant in (card.call("swatches_by_colour") as Dictionary).values():
+		if (swatch as BaseButton).button_pressed:
+			rung += 1
+	_check("two parts of one colour: the card names it, \"%s\" (says \"%s\"), its swatch ringed (%d)"
+		% [one_colour, said.text, rung], said.text == one_colour and rung == 1)
+	builder.select_bricks(mixed)
+	await _settle()
+	var names := PackedStringArray()
+	for id: Variant in mixed:
+		names.append(PartWords.colour_shown(shell.library.color(world.get_brick(int(id)).color_code)))
+	rung = 0
+	for swatch: Variant in (card.call("swatches_by_colour") as Dictionary).values():
+		if (swatch as BaseButton).button_pressed:
+			rung += 1
+	_check("three parts in three colours: \"%s\", never the first's \"%s\" (says \"%s\", on rest \"%s\"), no swatch ringed (%d)"
+		% [Counted.of(3, "colour"), names[0], said.text, said.tooltip_text, rung],
+		said.text == Counted.of(3, "colour") and said.tooltip_text == ", ".join(names) and rung == 0)
+	builder_clear()
+	await _settle()
 
 
 ## The left panel's foot: the colour palette, never a part.

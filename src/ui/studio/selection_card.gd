@@ -19,6 +19,8 @@ const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 ## sight as the row has room for.
 const SWATCHES_MOST := 30
 const SWATCH := 22.0
+## The most colours of several parts named on rest of their count.
+const NAMED_MOST := 8
 ## A stud across and a plate up, in LDU: Position is in studs and plates.
 const STUD := 20.0
 const PLATE := 8.0
@@ -108,6 +110,24 @@ var _z: SpinBox
 var _yaw: SpinBox
 var _tilt: SpinBox
 var _roll: SpinBox
+## The joint the selection hangs from (docshots2, 12-08; the layout's
+## Connection, under Rotation): Hinge, how far it stands swung about the
+## hinge, pin, axle or clip it hangs from, in degrees off square, typed or
+## dragged on as Rotation's numbers are, each swing one undo as J's; and
+## Meet, for two parts, every hinge between them swung so they meet
+## (HingeAlign). The old Properties' joint row: the frame put it away with
+## Properties on 12-06, and the docs still sent people to it.
+var _joint_head: HBoxContainer
+var _joint_title: Label
+var _joint: HBoxContainer
+var _hinge_box: Control
+var _hinge: SpinBox
+## The angle shown, what a number typed is swung from.
+var _hinged: float = 0.0
+var _meet: Button
+var _joint_room: Control
+## The selection and the model the Hinge's angle was asked for, a frame on.
+var _angle_for: Array = []
 ## The Step's stepper, − Step 5 of 16 +: one box.
 var _stepper: PanelContainer
 var _step: Label
@@ -209,6 +229,38 @@ func _ready() -> void:
 	_yaw.value_changed.connect(func(_value: float) -> void: _turned())
 	for spin: SpinBox in [_tilt, _roll]:
 		spin.value_changed.connect(func(_value: float) -> void: _tipped())
+
+	# The joint it hangs from: Hinge, θ in degrees off square, and Meet for
+	# two parts, in one row (shown only where they apply).
+	_joint_head = _header("Hinge")
+	_joint_title = _joint_head.get_child(0) as Label
+	_joint = _axis_row()
+	_hinge = _axis_field(_joint, "θ", "How far it is turned about the hinge, pin, axle or clip it hangs "
+		+ "from, in degrees off square: type an angle to swing it there", "°")
+	_hinge.name = "prop_hinge"
+	_hinge_box = _hinge.get_parent().get_parent()
+	_hinge_box.name = "axis_hinge"
+	_hinge.value_changed.connect(func(_value: float) -> void: _swung())
+	_meet = Button.new()
+	_meet.name = "prop_meet"
+	_meet.theme_type_variation = &"SecondaryButton"
+	_meet.text = tr("Meet")
+	_meet.tooltip_text = tr("Swing the hinges, clips and turntables between the two selected parts so they "
+		+ "meet: a ring closes, a wing meets its strut. One step to undo")
+	_meet.accessibility_name = tr("Meet")
+	_meet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_meet.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	FocusGuard.by_keyboard(_meet)
+	_meet.pressed.connect(_met)
+	_joint.add_child(_meet)
+	# Hinge a third of the row, under Rotation's X; Meet, or the room where
+	# it would be, the other two thirds.
+	_joint_room = Control.new()
+	_joint_room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_joint.add_child(_joint_room)
+	for wide: Control in [_meet, _joint_room]:
+		wide.size_flags_stretch_ratio = 2.0
+	_show_joint(false, false)
 
 	# Its step in the instructions: one stepper, − Step 5 of 16 +.
 	_stepper = PanelContainer.new()
@@ -357,7 +409,7 @@ func _scrub(event: InputEvent, spin: SpinBox, letter: String) -> void:
 ## How far a step of a drag on [param spin]'s letter goes: the snap's step
 ## across or up, in studs or plates; the turn's step in degrees.
 func _scrub_step(spin: SpinBox) -> float:
-	if spin in [_yaw, _tilt, _roll]:
+	if spin in [_yaw, _tilt, _roll, _hinge]:
 		return shell.verbs.turn_step
 	var snap: Array = EditVerbs.SNAPS[shell.verbs.snap]
 	return float(snap[1]) / PLATE if spin == _y else float(snap[0]) / STUD
@@ -396,13 +448,15 @@ func refresh() -> void:
 		return
 	_column.visible = true
 	var first: BrickWorld.Brick = bricks[0]
-	var key: String = "%s|%d|%d|%s" % [str(ids.size()), first.id, first.color_code, str(first.transform)]
+	var one: bool = ids.size() == 1
+	var codes: Array = [] if one else _selection_colours()
+	var key: String = "%s|%d|%d|%s|%s" % [str(ids.size()), first.id, first.color_code, str(first.transform),
+		str(codes)]
 	if key == _shown_for:
 		return
 	_shown_for = key
 	var library: PartLibrary = shell.library
 	var info: PartLibrary.PartInfo = library.parts.get(first.part_id)
-	var one: bool = ids.size() == 1
 	_brick_id = first.id if one else 0
 	_picture.visible = one and thumbnails != null
 	if _picture.visible:
@@ -423,7 +477,7 @@ func refresh() -> void:
 	var size: String = ModelSize.of_bricks([first], library).studs_words() if one else ""
 	_number.text = (first.part_id.trim_suffix(".dat") + ((" · " + size) if not size.is_empty() else "")) \
 		if one else ""
-	_show_colour(first, info)
+	_show_colour(first, info, codes)
 	for row: Control in [_place, _turn, _place_head, _turn_head]:
 		row.visible = one
 	if one:
@@ -432,6 +486,9 @@ func refresh() -> void:
 	_note_field.visible = one and pin_note.is_valid()
 	_note_head.visible = _note_field.visible
 	_show_step(first.id if one else 0)
+	# Hinge where the selection hangs from a joint a swing turns it about,
+	# asked as the Hinge tool asks (Builder.hinge_offered); Meet for two.
+	_show_joint(shell.builder.hinge_offered(), ids.size() == 2)
 
 
 ## "− Step 4 + of 12" for the part, once the steps are planned.
@@ -458,36 +515,64 @@ func _on_steps_planned() -> void:
 		_show_step(_brick_id)
 
 
+## The colours of several parts selected, in the order they were met: empty
+## while a big selection's are still being worked out (SelectionFacts), and
+## the card asked again once they are.
+func _selection_colours() -> Array:
+	var facts: SelectionFacts = SelectionFacts.of(shell.builder, shell.world, shell.library)
+	if not facts.is_whole():
+		SelectionFacts.when_whole(_colours_whole)
+		return []
+	return facts.colours.keys()
+
+
+func _colours_whole() -> void:
+	_shown_for = ""
+	refresh()
+
+
 ## The colour by name, and a row of swatches of the colours the part was
-## made in, its own ringed: one click paints the selection.
-func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo) -> void:
+## made in, its own ringed: one click paints the selection. Several parts
+## in more than one colour [param codes]: how many colours, their names on
+## rest, and no swatch ringed, never the first part's colour as if it were
+## all of theirs (docshots2, 12-08: ten parts in Light and Dark Bluish Grey
+## and Black said "Light Bluish Grey", where Properties had said "3 colours").
+func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo, codes: Array) -> void:
 	var library: PartLibrary = shell.library
 	var colour: PartLibrary.BrickColor = library.color(first.color_code)
-	# The app's one name for a colour (PartWords.colour_shown); LEGO's own
-	# for it, where it differs, labelled as LEGO's, never a second name of
-	# the app's (uxaudit3 item 6: "LEGO® Bright Red" here, "Red" in the
-	# palette).
-	_colour_name.text = PartWords.colour_shown(colour)
-	var lego: String = colour.lego_name.replace("_", " ")
-	_colour_name.tooltip_text = "LEGO® name: %s" % lego \
-		if not lego.is_empty() and lego != _colour_name.text else ""
+	var mixed: bool = codes.size() > 1
+	if mixed:
+		_colour_name.text = Counted.of(codes.size(), "colour")
+		var names := PackedStringArray()
+		for code: Variant in codes.slice(0, NAMED_MOST):
+			names.append(PartWords.colour_shown(library.color(int(code))))
+		_colour_name.tooltip_text = ", ".join(names) + ("…" if codes.size() > NAMED_MOST else "")
+	else:
+		# The app's one name for a colour (PartWords.colour_shown); LEGO's own
+		# for it, where it differs, labelled as LEGO's, never a second name of
+		# the app's (uxaudit3 item 6: "LEGO® Bright Red" here, "Red" in the
+		# palette).
+		_colour_name.text = PartWords.colour_shown(colour)
+		var lego: String = colour.lego_name.replace("_", " ")
+		_colour_name.tooltip_text = "LEGO® name: %s" % lego \
+			if not lego.is_empty() and lego != _colour_name.text else ""
 	_all.visible = all_colours.is_valid()
 	# Made again only for another part or colour: a move or a turn keeps the
 	# swatch a press may be on.
-	var swatches_for: String = "%s|%d" % [first.part_id, first.color_code]
+	var swatches_for: String = "%s|%d|%s" % [first.part_id, first.color_code, mixed]
 	if swatches_for == _swatches_for:
 		return
 	_swatches_for = swatches_for
 	for child: Node in _swatches.get_children():
 		_swatches.remove_child(child)
 		child.queue_free()
-	var codes: Array[int] = [first.color_code]
+	var made_in: Array[int] = [first.color_code]
 	if info != null:
 		for code: int in info.colors:
 			if code != first.color_code:
-				codes.append(code)
-	for code: int in codes.slice(0, SWATCHES_MOST):
-		_swatches.add_child(_swatch(code, code == first.color_code))
+				made_in.append(code)
+	for code: int in made_in.slice(0, SWATCHES_MOST):
+		_swatches.add_child(_swatch(code, code == first.color_code and not mixed))
 	_fit_swatches()
 
 
@@ -618,6 +703,85 @@ func _tipped() -> void:
 	refresh()
 
 
+## The joint row: Hinge where the selection hangs from a joint, Meet for two
+## parts, neither and no row where neither applies.
+func _show_joint(hinged: bool, two: bool) -> void:
+	_joint_head.visible = hinged or two
+	_joint.visible = hinged or two
+	_joint_title.text = tr("Hinge") if hinged else tr("Hinges")
+	_hinge_box.visible = hinged
+	_meet.visible = two
+	_joint_room.visible = hinged and not two
+	if hinged and shell != null:
+		_angle_later()
+
+
+## The Hinge's angle, a frame after what changed. Worked out in full it reads
+## the joints of the parts round the selection with one another, 7 to 12 ms
+## of a click on 10030-1 (Builder.hinge_offered), so never in the click's
+## frame; the row is there from the click, its number a frame on.
+func _angle_later() -> void:
+	var asked: Array = [shell.builder.selection_revision, shell.world.revision]
+	if asked == _angle_for:
+		return
+	_angle_for = asked
+	await get_tree().process_frame
+	if not is_inside_tree() or asked != _angle_for or not _hinge_box.visible:
+		return
+	var angle: Variant = shell.builder.hinge_angle()
+	if angle == null:
+		_show_joint(false, _meet.visible)
+		return
+	_hinged = float(angle)
+	_hinge.set_value_no_signal(snappedf(_hinged, 0.01))
+	(_hinge as AxisBox).tidy(false)
+
+
+## An angle typed in Hinge, or a drag on its θ: the selection swung about its
+## joint by the difference, as J swings it (Builder.swing_selection), one
+## undo; or put back and said why.
+func _swung() -> void:
+	var by: float = _hinge.value - _hinged
+	if absf(by) < 0.005:
+		return
+	if shell.builder.swing_selection(by) > 0:
+		_hinged = _hinge.value
+		shell.verbs.edited.call()
+		shell.bar.say("swung to %s° on its joint" % AxisBox.said(_hinge.value))
+	else:
+		_hinge.set_value_no_signal(snappedf(_hinged, 0.01))
+		shell.bar.say("no room to swing it there, or it hangs from no joint")
+	_shown_for = ""
+	refresh()
+
+
+## Meet pressed: the joints between the two selected parts swung so they
+## meet, as one step (HingeAlign), or nothing moved and said why. The
+## model's bodies as the grab last read them, when that is still the model.
+func _met() -> void:
+	var ids: Array = shell.builder.selection.keys()
+	if ids.size() != 2:
+		shell.bar.say("select the two parts that should meet")
+		return
+	var align: RefCounted = Later.make(&"HingeAlign")
+	align.world = shell.world
+	align.builder = shell.builder
+	align.library = shell.library
+	var drag: Variant = shell.app.get("_grab_drag") if shell.app != null else null
+	var bodies: Bodies = (drag as GrabDrag).read_bodies() if drag is GrabDrag else null
+	if bodies == null or bodies.revision != shell.world.revision:
+		bodies = Bodies.read(shell.world, shell.library, shell.builder.lattice,
+			shell.store.scenery if shell.store != null else {}, shell.builder.locked)
+	align.bodies = bodies
+	if align.solve(int(ids[0]), int(ids[1])) and align.commit() > 0:
+		shell.verbs.edited.call()
+		shell.bar.say(align.said)
+	else:
+		shell.bar.say(align.why if not align.why.is_empty() else "they meet where they stand already")
+	_shown_for = ""
+	refresh()
+
+
 ## The note typed, pinned to the part (one undo, as File, Comments… pins).
 func _pin_note(text: String) -> void:
 	if _brick_id == 0 or text.strip_edges().is_empty() or not pin_note.is_valid():
@@ -639,8 +803,16 @@ func swatches_by_colour() -> Dictionary:
 ## The boxes by the names the properties' had (prop_x and the rest), for the
 ## checks and the page that type into them.
 func controls_by_name() -> Dictionary:
-	if not is_visible_in_tree() or not _place.visible:
+	if not is_visible_in_tree():
 		return {}
-	return {"prop_x": _x, "prop_y": _y, "prop_z": _z, "prop_turn": _yaw, "prop_tilt": _tilt,
-		"prop_roll": _roll, "prop_colour": _colour_name, "inspect_note": _note,
-		"inspect_all_colours": _all}
+	var out: Dictionary = {}
+	if _place.visible:
+		out = {"prop_x": _x, "prop_y": _y, "prop_z": _z, "prop_turn": _yaw, "prop_tilt": _tilt,
+			"prop_roll": _roll, "prop_colour": _colour_name, "inspect_note": _note,
+			"inspect_all_colours": _all}
+	# The joint row's, by the names the properties' had.
+	if _hinge_box.is_visible_in_tree():
+		out["prop_hinge"] = _hinge
+	if _meet.is_visible_in_tree():
+		out["prop_meet"] = _meet
+	return out

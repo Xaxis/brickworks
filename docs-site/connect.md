@@ -1,5 +1,5 @@
 ---
-ai: The ways to have an AI design in Brickworks, every one of them the person's own: the AI app they already use (Claude, ChatGPT, Gemini, Claude Code, Cursor and the others below) through the connector, each with a page saying how it adds Brickworks; Claude on their own Anthropic key in the assistant panel; or another AI on their own key (OpenAI, Google Gemini, OpenRouter, Mistral and others, or a model on their own computer), chosen in Settings, AI. All of them work in the web app. The assistant must be switched on first (Settings, Assistant (AI)).
+ai: The ways to have an AI design in Brickworks, every one of them the person's own: the AI app they already use (Claude, ChatGPT, Gemini, Claude Code, Cursor and the others below) through the connector, each with a page saying how it adds Brickworks; Claude on their own Anthropic key in the assistant panel; or another AI on their own key (OpenAI, Google Gemini, OpenRouter, Mistral and others, or a model on their own computer), chosen in Settings, Assistant, AI. All of them work in the web app. The assistant must be switched on first (Settings, Assistant, Show the assistant).
 rules:
   - The connector's address is https://brickworks.diy/api/mcp, the same for every account and every AI app.
   - With Build by hand only, the assistant's panel, its commands and the connector are gone from the window.
@@ -16,7 +16,7 @@ Brickworks has no AI of its own: you bring yours, so it is never limited and Bri
 
 ## Turn the assistant on {#assistant-on}
 
-**Tools › Settings…** ([[,]]), then under *Assistant (AI)* choose **Show the assistant**, or [open the app with it on](/app?assistant=on). A first visit builds by hand, and with **Build by hand only** chosen the assistant's panel, its menu commands and the connector are all gone from the window.
+**Tools › Settings…** ([[,]]), then **Assistant**, and choose **Show the assistant**, or [open the app with it on](/app?assistant=on). A first visit builds by hand, and with **Build by hand only** chosen the assistant's panel, its menu commands and the connector are all gone from the window.
 
 <!-- covers
 ui:assistant on or off
@@ -66,9 +66,9 @@ Measured at the default setting, a small house took 11 minutes and $2.40, and a 
 
 ## Another AI on your own key {#other-ai}
 
-![Settings' AI page with Another AI, on your own API key chosen: the provider, OpenAI, a box to paste its API key with Show, and Remember on this device.](/docs/img/connect-other-ai.webp "Tools › Settings…, AI: Claude…, then Another AI.")
+![Settings' AI page with Another AI, on your own API key chosen: the provider, OpenAI, a box to paste its API key with Show, and Remember on this device.](/docs/img/connect-other-ai.webp "Tools › Settings…, Assistant, AI: Claude…, then Another AI.")
 
-1. **Tools › Settings…** ([[,]]), then **AI: Claude…** beside *Assistant (AI)*. The link names who designs now.
+1. **Tools › Settings…** ([[,]]), then **Assistant**, then **AI: Claude…** under its two choices. The link names who designs now.
 2. Choose **Another AI, on your own API key**.
 3. **Provider**: OpenAI, the Anthropic API, Google Gemini, OpenRouter, Mistral, Groq, Together, DeepSeek or xAI; Ollama, LM Studio or vLLM on your own computer; or any other server that speaks OpenAI's Chat Completions, at an **Address** you give.
 4. **API key**: paste it and press [[Enter]]. It is kept at once and the field cleared; its fingerprint (`sk-pro…abcd`) says which key is kept. **Show** shows it as you type, untick **Remember on this device** to keep it for this visit only, and **Forget the key** deletes it.
