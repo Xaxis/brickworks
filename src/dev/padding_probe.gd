@@ -68,6 +68,7 @@ func _run() -> void:
 			for scale: float in _scales:
 				await _roles(theme_name == "dark", touch == "yes", scale)
 				await _tools(theme_name == "dark", touch == "yes", scale)
+	_picture_shares()
 	for scale: float in [1.0, 2.0, 3.0]:
 		await _close_ups(scale)
 	follower.queue_free()
@@ -79,7 +80,7 @@ func _run() -> void:
 		_faults.size()])
 	print("  %s  padding: %s" % ["ok  " if _faults.is_empty() else "FAIL", "0 off centre or off the line"
 		if _faults.is_empty() else "%d off (%s)" % [_faults.size(), _out.path_join("padding.json")]])
-	quit(0 if _faults.is_empty() and _read > 0 and _lined > 0 else 1)
+	quit(0 if _faults.is_empty() and _read > 0 and _lined > 0 and _pictures_read > 0 else 1)
 
 
 ## A unit as many pixels as [param scale]: the window's own stretch taken out.
@@ -225,6 +226,70 @@ func _tools(dark: bool, touch: bool, scale: float) -> void:
 			tool.queue_free()
 	ground.queue_free()
 	await process_frame
+
+
+## Every tool's picture (the tool bar's, Simple's in it, the phone dock's)
+## filling as much of its square as the rest, within 15%, its ink's middle
+## within 6% of the square's: Hinge's was a small mark low in its square
+## beside Move's and Connect's (lookrules3). Its ink is what is past two
+## fifths opaque, drawn from its SVG four times over.
+func _picture_shares() -> void:
+	var bar: GDScript = load("res://src/ui/studio/tool_bar.gd")
+	var constants: Dictionary = bar.get_script_constant_map()
+	var names: Array[String] = []
+	for group: String in ["TOOLS", "EDITS", "MAKING", "SIMPLE_TOOLS"]:
+		for command: String in constants.get(group, []):
+			var picture: String = str(bar.call("_picture", command))
+			if not names.has(picture):
+				names.append(picture)
+	for tool: Array in Commands.phone_bar():
+		if not str(tool[2]).is_empty() and not names.has(str(tool[2])):
+			names.append(str(tool[2]))
+	if not names.has("select_more"):
+		names.append("select_more")
+	var shares: Dictionary = {}
+	var middles: Dictionary = {}
+	for name: String in names:
+		var image := Image.new()
+		if image.load_svg_from_string(FileAccess.get_file_as_string(Toolbar.TOOLS + name + ".svg"), 4.0) != OK:
+			_faults.append("tool picture %s: not drawn" % name)
+			continue
+		var first := Vector2i(-1, -1)
+		var last := Vector2i(-1, -1)
+		for y: int in image.get_height():
+			for x: int in image.get_width():
+				if image.get_pixel(x, y).a > 0.4:
+					first.x = x if first.x < 0 else mini(first.x, x)
+					last.x = maxi(last.x, x)
+					if first.y < 0:
+						first.y = y
+					last.y = y
+		var side: Vector2 = Vector2(image.get_size())
+		var ink := Rect2(Vector2(first), Vector2(last - first + Vector2i.ONE))
+		shares[name] = maxf(ink.size.x / side.x, ink.size.y / side.y)
+		middles[name] = (ink.get_center() - side * 0.5) / side
+	var sorted: Array = shares.values()
+	sorted.sort()
+	var median: float = float(sorted[sorted.size() / 2]) if not sorted.is_empty() else 0.0
+	_pictures_read = shares.size()
+	for name: String in shares:
+		var share: float = float(shares[name])
+		var middle: Vector2 = middles[name]
+		if absf(share / maxf(median, 0.01) - 1.0) > 0.15:
+			_faults.append("tool picture %s fills %.0f%% of its square, the tools' %.0f%%" % [name, share * 100.0,
+				median * 100.0])
+			print("  FAIL %s" % _faults[-1])
+		if absf(middle.x) > 0.06 or absf(middle.y) > 0.06:
+			_faults.append("tool picture %s: its ink's middle %.0f%%, %.0f%% off its square's" % [name,
+				middle.x * 100.0, middle.y * 100.0])
+			print("  FAIL %s" % _faults[-1])
+	print("  ok   %d tool pictures each fill %.0f%% of their square within 15%%" % [shares.size(), median * 100.0]
+		if _faults.filter(func(f: String) -> bool: return f.begins_with("tool picture")).is_empty()
+		else "  %d tool pictures read" % shares.size())
+
+
+## How many tool pictures were read for their fill.
+var _pictures_read: int = 0
 
 
 ## The pictures the tools are read with: the tool bar's first six (Select,
