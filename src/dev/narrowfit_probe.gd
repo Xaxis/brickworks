@@ -10,9 +10,16 @@
 ## across, the app bar and the tool bar off its right edge; fit_check asked
 ## no desktop window under 1100.
 ##
+## Then the longer words (foldsfix, 12-08): German, French and Spanish in
+## Full, and Simple in all four, each width at 1x and 600 down and the floor,
+## as their lines say ("de 933x600@1.0x", "Simple fr 800x600@1.0x"). Their
+## words are what moves the folds (the bar takes its next fold in the table's
+## order while wider than the window), and the height and the ratio do not.
+##
 ##   godot --path . --resolution 2200x1600 --script src/dev/narrowfit_probe.gd -- --pictures=DIR
 ##   PROBE_SIZE=2200x1600 tools/probe.sh narrowfit_probe --pictures=DIR
-##   ... -- --ratios=2 --widths=933 --heights=600     one size
+##   ... -- --ratios=2 --widths=933 --heights=600     one size, English and Full
+##   ... -- --langs=de,fr --simple                    those languages alone, in Simple
 ##   ... -- --desktop     laid out as the desktop app (no browser's scale)
 ##
 ## The window (and Xvfb's screen) must hold the largest size at the largest
@@ -41,7 +48,13 @@ var _heights: Array[int] = HEIGHTS.duplicate()
 var _floor: bool = true
 var _web: bool = true
 var _simple: bool = false
+## The languages asked by --langs, English where none are.
+var _langs: Array[String] = []
+## Sizes, ratios, languages or Simple asked: those alone (_passes).
+var _asked: bool = false
 var _results: Array = []
+## What the run lays out now, for its lines and pictures: "", "de ", "Simple fr ".
+var _pass: String = ""
 
 
 func _initialize() -> void:
@@ -50,6 +63,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	for arg: String in OS.get_cmdline_user_args():
+		_asked = _asked or arg.get_slice("=", 0) in ["--ratios", "--widths", "--heights", "--simple", "--langs"]
 		if arg.begins_with("--pictures="):
 			_out = arg.trim_prefix("--pictures=")
 		elif arg.begins_with("--ratios="):
@@ -70,6 +84,9 @@ func _run() -> void:
 			_web = false
 		elif arg == "--simple":
 			_simple = true
+		elif arg.begins_with("--langs="):
+			for each: String in arg.trim_prefix("--langs=").split(",", false):
+				_langs.append(each)
 	if not _out.is_empty():
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out))
 	ShellPrefs.kept_by_a_check = _own_data_folder()
@@ -109,23 +126,52 @@ func _run() -> void:
 		if world.brick_count() > 0:
 			break
 		await process_frame
-	if _simple:
-		_main.call("use_controls", &"simple")
-	await _settle()
-	print("narrowfit_probe: laid out as %s, %s" % ["a browser" if _web else "the desktop app",
-		"Simple" if _simple else "Full"])
+	print("narrowfit_probe: laid out as %s" % ("a browser" if _web else "the desktop app"))
+	for run: Dictionary in _passes():
+		var lang: String = run["lang"]
+		var simple: bool = run["simple"]
+		Language.apply(lang)
+		_main.call("use_controls", &"simple" if simple else &"full")
+		_pass = ("Simple " if simple else "") + ("" if lang == "en" else lang + " ")
+		await _settle()
+		print("narrowfit_probe: %s, %s" % ["Simple" if simple else "Full", lang])
+		var sizes: Array[Vector2i] = run["sizes"]
+		for ratio: float in run["ratios"]:
+			Room.device_ratio = ratio
+			# Widest first, as a window dragged narrower goes.
+			for n: int in range(sizes.size() - 1, -1, -1):
+				await _measure(sizes[n], ratio)
+	Language.apply("en")
+	_finish()
+
+
+## What the run lays out, in turn: {lang, simple, sizes, ratios}. Asked
+## (--langs, --simple, --widths, --heights, --ratios), those; else English in
+## Full at every size and ratio, then German, French and Spanish in Full and
+## all four in Simple at each width 600 down and the floor, at 1x: what the
+## longer words fold is across, so one height and one ratio say it.
+func _passes() -> Array[Dictionary]:
 	var sizes: Array[Vector2i] = []
 	for w: int in _widths:
 		for h: int in _heights:
 			sizes.append(Vector2i(w, h))
 	if _floor:
 		sizes.append(FLOOR)
-	for ratio: float in _ratios:
-		Room.device_ratio = ratio
-		# Widest first, as a window dragged narrower goes.
-		for n: int in range(sizes.size() - 1, -1, -1):
-			await _measure(sizes[n], ratio)
-	_finish()
+	var out: Array[Dictionary] = []
+	if _asked:
+		for lang: String in (_langs if not _langs.is_empty() else ["en"] as Array[String]):
+			out.append({"lang": lang, "simple": _simple, "sizes": sizes, "ratios": _ratios})
+		return out
+	out.append({"lang": "en", "simple": false, "sizes": sizes, "ratios": _ratios})
+	var words: Array[Vector2i] = []
+	for w: int in _widths:
+		words.append(Vector2i(w, HEIGHTS[0]))
+	words.append(FLOOR)
+	for lang: String in ["de", "fr", "es"]:
+		out.append({"lang": lang, "simple": false, "sizes": words, "ratios": [1.0]})
+	for lang: String in ["en", "de", "fr", "es"]:
+		out.append({"lang": lang, "simple": true, "sizes": words, "ratios": [1.0]})
+	return out
 
 
 ## narrowfit.json beside the pictures, after every size: a run stopped part
@@ -156,7 +202,7 @@ func _measure(points: Vector2i, ratio: float) -> void:
 	await _frames(8)
 	await create_timer(0.45).timeout
 	await _frames(6)
-	var label: String = "%dx%d@%sx" % [points.x, points.y, str(ratio)]
+	var label: String = "%s%dx%d@%sx" % [_pass, points.x, points.y, str(ratio)]
 	var got: Vector2i = DisplayServer.window_get_size()
 	if got != pixels or root.size != pixels:
 		_check(false, "%s: the window would not size (%dx%d)" % [label, got.x, got.y])
@@ -229,10 +275,11 @@ func _measure(points: Vector2i, ratio: float) -> void:
 		else null
 	if folds != null:
 		state["folds"] = ",".join(folds.call("holding"))
-	var picture: String = await _shot(label)
+	var picture: String = await _shot(label, points)
 	var ok: bool = leaves.is_empty() and cut.is_empty() and overlaps.is_empty() and over_model.is_empty() \
 		and wrong.is_empty()
-	_results.append({"size": label, "w": points.x, "h": points.y, "ratio": ratio, "units": snappedf(window.size.x, 0.1),
+	_results.append({"size": label, "lang": TranslationServer.get_locale(), "simple": _pass.begins_with("Simple"),
+		"w": points.x, "h": points.y, "ratio": ratio, "units": snappedf(window.size.x, 0.1),
 		"per_point": snappedf(per_point, 0.001), "heights": heights, "leaves": leaves, "cut": cut,
 		"overlaps": overlaps, "over_model": over_model, "bars_wrong": wrong, "state": state, "picture": picture})
 	_write()
@@ -385,18 +432,16 @@ func _frames(count: int) -> void:
 
 
 ## The window as it is now, at its size in points: the path, or "".
-func _shot(label: String) -> String:
+func _shot(label: String, wanted: Vector2i) -> String:
 	if _out.is_empty():
 		return ""
 	await RenderingServer.frame_post_draw
 	var image: Image = root.get_texture().get_image()
 	if image == null:
 		return ""
-	var points: PackedStringArray = label.split("@")[0].split("x")
-	var wanted := Vector2i(points[0].to_int(), points[1].to_int())
 	if image.get_size() != wanted:
 		image.resize(wanted.x, wanted.y, Image.INTERPOLATE_LANCZOS)
-	var path: String = ProjectSettings.globalize_path(_out.path_join(label + ".png"))
+	var path: String = ProjectSettings.globalize_path(_out.path_join(label.replace(" ", "_") + ".png"))
 	return path if image.save_png(path) == OK else ""
 
 

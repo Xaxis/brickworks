@@ -460,8 +460,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   points is a unit a point like the desktop app (`Main.screen_factor` gives the 720-unit
   scale to the phone's layout alone); before, 933 x 600 was 746 units and its bars ran off.
   `narrowfit probe` (PROBE_SIZE=2200x1600) sizes one window through 760-1100 x 600/700/800
-  and 760 x 560 at 1x and 2x and fails any control of the bars cut or outside the window,
-  any overlap, or bars not 44/56/28; fit_check asks 1024x640@1x, 933x600@2x (in --quick too)
+  and 760 x 560 at 1x and 2x, then German, French and Spanish in Full and all four in
+  Simple at each width 600 down at 1x (`--langs=de --simple` for one), and fails any
+  control of the bars cut or outside the window, any overlap, or bars not 44/56/28; fit_check asks 1024x640@1x, 933x600@2x (in --quick too)
   and 800x600@1x, with every bar control whole on the page. `studio2 probe` checks the zones at 1440x900, 1280x800, 1024x768 and 390x844
   (`--phone`): their sizes, the 14 tools in order, no control over another, nothing but
   the view cube over the model, no words cut or under 12 px, a phone's targets 44, and takes

@@ -876,9 +876,17 @@ func _match_screen_density() -> void:
 	# the person's interface size scales it as it scales the phone's.
 	if Phone.wide():
 		factor = Phone.tablet_factor(across, down) * ShellPrefs.interface_size()
-	# Only when it changes: setting it resizes the visible rect, which
-	# is what calls this again.
-	if absf(get_window().content_scale_factor - factor) > 0.01:
+	# Only when it changes: setting it resizes the visible rect, which is
+	# what calls this again, and the factor (of the window alone) is then the
+	# same. Changed by any amount, not 0.01 or more: under 1600 across a
+	# point is 1600 / width of the factor, so a window narrowed or widened by
+	# less than about 1% (8 units at 1300) kept the factor, and the window's
+	# units with it, it was last set at: 1307 and 1303 wide were laid out
+	# 1311 units across, scaled down, and the app bar folded as for 1311.
+	# The frame was laid out to the width the window had come from, its
+	# folds different at one width going narrower and wider (foldsfix,
+	# tabfit's sweep at 1173, 1298, 1299 and 1307).
+	if not is_equal_approx(get_window().content_scale_factor, factor):
 		get_window().content_scale_factor = factor
 
 

@@ -1072,7 +1072,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   strip's least, every other tab in it (`DocTabs.least_without_name`), one
   number giving or not, and six tabs 1400 down to 760 and back, at each fold
   point, settle with the app bar's folds monotonic and the same either way,
-  ahmerge),
+  ahmerge, each laid out a unit a point: `Main._match_screen_density` sets
+  the window's scale on any change, not 1% or more, or a window moved a few
+  units kept the units it came from, foldsfix),
   `tools/web/doctabs_flow.mjs` (1280, 1024, 390;
   since tabfix every press is the pointer over the drawn control, then a
   click: first the strip's + twice and × three ways, a phone's sheet New and
