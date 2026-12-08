@@ -38,6 +38,16 @@ const OVER := &"over_the_frame"
 ## keys there for the next words; Escape in it empty leaves it as in any
 ## field (LibraryDialog's search).
 const CLEAR_ON_ESCAPE := &"clear_on_escape"
+## Marks a row or a grid whose Left and Right walk its controls in order,
+## round from the last to the first ([method along]).
+const ALONG := &"keys_along"
+
+
+## [param container]'s controls walked by Left and Right in their order,
+## round its end: a palette's swatches, where the engine's nearest control
+## to the right of the row's first was a part's tile above it (toolcolumn).
+static func along(container: Control) -> void:
+	container.set_meta(ALONG, true)
 
 
 ## [param control] in the keyboard's order: Tab and the arrows reach it, and
@@ -150,6 +160,8 @@ func _input(event: InputEvent) -> void:
 	if focused == null:
 		_tab_in(event)
 		return
+	if _walk(focused, event):
+		return
 	# F6, the key every desktop app and browser moves between its panes
 	# with: from a control the keys go back to the model, and the next F6
 	# comes back to where they were.
@@ -246,11 +258,102 @@ func _tab_in(event: InputEvent) -> void:
 	_left = null
 	if from == null or not from.is_visible_in_tree():
 		return
-	var next: Control = from.find_prev_valid_focus() if key.shift_pressed \
-		else from.find_next_valid_focus()
+	var next: Control = _next_from(from, key.shift_pressed)
 	if next != null:
 		next.grab_focus()
 		get_viewport().set_input_as_handled()
+
+
+## The frame's zones in the order Tab walks them, as they are drawn: the app
+## bar, the tool bar, the left panel and the tools' column, the model's own
+## controls, the right column, the timeline (Main gives them, as an answer
+## asked at each press, so a zone made later is in it). The engine's own
+## order is the tree's, where the timeline under the model comes before the
+## right column beside it.
+var zones: Callable = Callable()
+## The zones whose arrows walk along them, end to end and round: the app bar
+## and the tool bar (a toolbar's arrows, as every desktop app's).
+var bars: Callable = Callable()
+
+
+## Tab and Shift+Tab on a control of the frame on to the next of [member
+## zones]' controls, or the one before, round from the last to the first;
+## Left and Right along a bar ([member bars]). Not in a field (Tab gives the
+## keys back to the model there, the owner's ask) nor over the frame (a
+## dialog keeps its own Tab): whether it was done.
+func _walk(focused: Control, event: InputEvent) -> bool:
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or key.ctrl_pressed or key.alt_pressed or key.meta_pressed:
+		return false
+	if focused is LineEdit or focused is TextEdit or _over(focused) != null:
+		return false
+	var step: int = 0
+	var roots: Array = []
+	if key.keycode == KEY_TAB:
+		step = -1 if key.shift_pressed else 1
+		roots = zones.call() if zones.is_valid() else []
+	elif key.keycode == KEY_LEFT or key.keycode == KEY_RIGHT:
+		step = -1 if key.keycode == KEY_LEFT else 1
+		for bar: Variant in (bars.call() if bars.is_valid() else []):
+			if bar is Control and is_instance_valid(bar) and (bar as Control).is_ancestor_of(focused):
+				roots = [bar]
+		# A row or a grid marked to be walked so ([method along]).
+		var up: Node = focused.get_parent()
+		while roots.is_empty() and up != null:
+			if up is Control and up.has_meta(ALONG):
+				roots = [up]
+			up = up.get_parent()
+	if step == 0 or roots.is_empty():
+		return false
+	var stops: Array[Control] = stops_of(roots)
+	var at: int = stops.find(focused)
+	if at < 0:
+		return false
+	var next: Control = stops[posmod(at + step, stops.size())]
+	next.grab_focus()
+	get_viewport().set_input_as_handled()
+	return true
+
+
+## The control after [param from] (before it, [param back]) in the frame's
+## order where it is one of the frame's, or the interface's top (the first
+## or the last of them); in the engine's order anywhere else (a dialog).
+func _next_from(from: Control, back: bool) -> Control:
+	if _over(from) == null and zones.is_valid():
+		var stops: Array[Control] = stops_of(zones.call())
+		if not stops.is_empty():
+			var at: int = stops.find(from)
+			if at >= 0:
+				return stops[posmod(at + (-1 if back else 1), stops.size())]
+			if from == interface_top:
+				return stops[-1] if back else stops[0]
+	return from.find_prev_valid_focus() if back else from.find_next_valid_focus()
+
+
+## The controls Tab reaches under [param roots], in their order and each
+## root's tree order, once each: shown, taking the keys (by Tab, or by a screen
+## reader where it is running), not greyed.
+func stops_of(roots: Array) -> Array[Control]:
+	var out: Array[Control] = []
+	var seen: Dictionary = {}
+	var reader: bool = get_tree().is_accessibility_enabled()
+	for at: Variant in roots:
+		if at is Control and is_instance_valid(at) and (at as Control).is_visible_in_tree():
+			_gather(at, out, seen, reader)
+	return out
+
+
+func _gather(node: Node, out: Array[Control], seen: Dictionary, reader: bool) -> void:
+	if node is Window or (node is CanvasItem and not (node as CanvasItem).visible):
+		return
+	var control: Control = node as Control
+	if control != null and not seen.has(control) and (control.focus_mode == Control.FOCUS_ALL
+			or reader and control.focus_mode == Control.FOCUS_ACCESSIBILITY) \
+			and not (control is BaseButton and (control as BaseButton).disabled):
+		seen[control] = true
+		out.append(control)
+	for child: Node in node.get_children():
+		_gather(child, out, seen, reader)
 
 
 ## What lies over the frame and shows, the last made of them: or null.

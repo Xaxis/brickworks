@@ -16,6 +16,18 @@
 ##     button's are exempt); no ground in it dark in light or light in dark.
 ##     They drew the dark theme's faces in both: the column took the engine's
 ##     default theme, which is the dark one (BwTheme.dress_window).
+##   keys: the frame by keyboard alone (a11y_keys's "Tab reaches the toolbar"
+##     failed: the tool bar's and the app bar's buttons took no keys). F6 from
+##     the model goes in at the app bar; Tab walks every control of the frame
+##     in its drawn order, the zones first reached app bar, tool bar, left
+##     panel, the model's own (the view cube), the right column, the timeline
+##     (keys_ZONE.png at each zone's first), and every tool of the tool bar on
+##     the way; the tool the keys are on is ringed in the theme's focus colour
+##     on the screen; Shift+Tab walks back across a zone's edge; Right and Left
+##     walk the tool bar and round its end, the view still; Return and the
+##     space bar press a tool (Place, Select); a click on a tool leaves the
+##     keys with the model; Tab in the parts' search gives the keys back to the
+##     model (FocusGuard) and F6 goes on from it in the frame's order.
 ##   tabs: follower_probe's "one undo (0, was 0)" since document tabs, asked of
 ##     the app: a set opened by Build it goes into a tab of its own beside the
 ##     model; it is followed to step 5, the tabs switched away and back, its
@@ -100,6 +112,8 @@ func _run() -> void:
 		return
 	if _parts.has("look"):
 		await _look()
+	if _parts.has("keys"):
+		await _keys()
 	if _parts.has("tabs"):
 		await _tabs()
 	_finish()
@@ -315,6 +329,199 @@ func _pixel(control: Control, inset: Vector2) -> Color:
 	return image.get_pixel(x, y)
 
 
+# -- keys --------------------------------------------------------------------
+
+const ZONE_NAMES: Array[String] = ["app bar", "tool bar", "left rail", "left panel", "tool column", "model",
+	"right column", "assistant", "right rail", "timeline"]
+## The order the frame is drawn in, as Tab should first reach each zone.
+const ZONE_ORDER: Array[String] = ["app bar", "tool bar", "left panel", "model", "right column", "timeline"]
+
+
+func _keys() -> void:
+	print("\nkeys: the frame by keyboard alone")
+	var guard: FocusGuard = _shell.focus_guard
+	if not _check("the frame gives FocusGuard its zones", guard != null and guard.zones.is_valid()):
+		return
+	var zones: Array = guard.zones.call()
+	var tool_bar: Control = _frame.get("tool_bar")
+	var camera: CadCamera = _main.get("_camera")
+	var verbs: Node = _main.get("_verbs")
+	# The timeline up, so its zone has its controls.
+	var steps: StepsBar = _main.get("_steps")
+	if not steps.visible:
+		_shell.run("timeline")
+		await _until(func() -> bool: return steps.is_playing_back() and not steps.is_starting(), 900)
+		await _settle()
+	root.gui_release_focus()
+	await _frames(4)
+	_check("from the model nothing has the keys", _focused() == null)
+	await _key(KEY_F6)
+	var first: Control = _focused()
+	_check("F6 from the model goes into the frame at the app bar (%s)" % _said(first),
+		first != null and (_shell.bar as Control).is_ancestor_of(first))
+	# Tab along the whole frame, round to where it began.
+	var stops: Array[Control] = guard.stops_of(zones)
+	var order: Array[String] = []
+	var tools_reached: Dictionary = {}
+	var pressed: int = 0
+	var back_at_start: bool = false
+	while pressed < stops.size() + 20:
+		var on: Control = _focused()
+		if on == null:
+			# A field gave the keys back to the model (FocusGuard): F6 goes on.
+			await _key(KEY_F6)
+			pressed += 1
+			continue
+		var zone: String = _zone_of(on, zones)
+		if not zone.is_empty() and not order.has(zone):
+			order.append(zone)
+			await _shot("keys_%02d_%s" % [order.size(), zone.replace(" ", "_")])
+		if tool_bar.is_ancestor_of(on):
+			tools_reached[on] = true
+		await _key(KEY_TAB)
+		pressed += 1
+		if _focused() == first:
+			back_at_start = true
+			break
+	var wanted: Array[String] = []
+	for zone: String in ZONE_ORDER:
+		if order.has(zone):
+			wanted.append(zone)
+	_check("Tab reaches the zones in the frame's order: %s" % ", ".join(order),
+		order.slice(0, wanted.size()) == wanted and wanted.size() >= 5)
+	var tools: Dictionary = (tool_bar.call("controls_by_name") as Dictionary)
+	var buttons: Array = []
+	for name: String in tools:
+		if str(name).begins_with("tool_") or str(name).begins_with("picker_"):
+			if not buttons.has(tools[name]) and (tools[name] as Control).is_visible_in_tree() \
+					and not (tools[name] as BaseButton).disabled:
+				buttons.append(tools[name])
+	_check("...every tool of the tool bar on the way (%d of %d)" % [tools_reached.size(), buttons.size()],
+		buttons.all(func(b: Variant) -> bool: return tools_reached.has(b)))
+	_check("...and round to where it began after the last (%d presses, %d stops)" % [pressed, stops.size()],
+		back_at_start)
+	# The tool the keys are on, ringed in the theme's focus colour.
+	var select: Button = tools.get("tool_mode_select") as Button
+	var place: Button = tools.get("tool_mode_place") as Button
+	select.grab_focus()
+	await _frames(6)
+	var ring: StyleBoxFlat = select.get_theme_stylebox("focus") as StyleBoxFlat
+	var focus_colour: Color = ring.border_color if ring != null else Color.TRANSPARENT
+	var seen: Color = await _pixel_at(select, Vector2(-3.0, select.size.y * 0.5))
+	await _shot("keys_ring_select")
+	_check("the tool the keys are on is ringed: its focus shown (%s), the theme's ring %s, on the screen %s"
+		% ["yes" if select.has_focus(true) else "NO", _hex(focus_colour), _hex(seen)],
+		select.has_focus(true) and ring != null and ring.border_width_left >= 2 and _near(seen, focus_colour, 24.0))
+	# Shift+Tab back across the tool bar's first edge.
+	await _key(KEY_TAB, true)
+	_check("Shift+Tab from the first tool goes back to the app bar (%s)" % _said(_focused()),
+		_focused() != null and (_shell.bar as Control).is_ancestor_of(_focused()))
+	await _key(KEY_TAB)
+	_check("...and Tab comes back to it (%s)" % _said(_focused()), _focused() == select)
+	# The arrows along the bar, the view still.
+	var facing: Transform3D = camera.global_transform
+	await _key(KEY_RIGHT)
+	_check("Right walks the tool bar (%s)" % _said(_focused()), _focused() == place)
+	await _key(KEY_LEFT)
+	_check("...Left back (%s)" % _said(_focused()), _focused() == select)
+	await _key(KEY_LEFT)
+	_check("...and round its end to its last (%s)" % _said(_focused()),
+		_focused() != null and tool_bar.is_ancestor_of(_focused()) and _focused() != select)
+	await _key(KEY_RIGHT)
+	_check("...and back (%s), the view still all along" % _said(_focused()),
+		_focused() == select and camera.global_transform.is_equal_approx(facing))
+	# Return and the space bar press a tool.
+	await _key(KEY_RIGHT)
+	await _key(KEY_ENTER)
+	await _frames(10)
+	_check("Return on Place takes the Place tool (%s)" % str(verbs.get("mode")), str(verbs.get("mode")) == "place")
+	await _key(KEY_LEFT)
+	await _key(KEY_SPACE)
+	await _frames(10)
+	_check("the space bar on Select takes the Select tool (%s)" % str(verbs.get("mode")),
+		str(verbs.get("mode")) == "select")
+	# A click leaves the keys with the model.
+	await _click(place.get_global_rect().get_center())
+	await _frames(10)
+	_check("a click on Place takes it (%s) and leaves the keys with the model (%s)" % [str(verbs.get("mode")),
+		_said(_focused())], str(verbs.get("mode")) == "place" and _focused() == null)
+	_shell.run("mode_select")
+	# A field keeps FocusGuard's way: Tab gives the keys back to the model,
+	# and F6 goes on from it in the frame's order.
+	var field: LineEdit = null
+	for stop: Control in guard.stops_of(zones):
+		if stop is LineEdit and (_main.get("_bin_dock") as Control).is_ancestor_of(stop):
+			field = stop
+			break
+	if _check("the parts' search is one of the frame's stops", field != null):
+		field.grab_focus()
+		await _frames(4)
+		await _key(KEY_TAB)
+		_check("Tab in the parts' search gives the keys back to the model", _focused() == null)
+		await _key(KEY_F6)
+		var after: Control = _focused()
+		var listed: Array[Control] = guard.stops_of(zones)
+		_check("...and F6 goes on to the next of the frame's (%s)" % _said(after),
+			after != null and listed.find(after) == listed.find(field) + 1)
+	root.gui_release_focus()
+	await _frames(4)
+
+
+func _zone_of(control: Control, zones: Array) -> String:
+	for n: int in zones.size():
+		var zone: Variant = zones[n]
+		if zone is Control and is_instance_valid(zone) and ((zone as Control) == control
+				or (zone as Control).is_ancestor_of(control)):
+			return ZONE_NAMES[n] if n < ZONE_NAMES.size() else str(n)
+	return ""
+
+
+func _focused() -> Control:
+	return root.gui_get_focus_owner()
+
+
+func _said(control: Control) -> String:
+	if control == null:
+		return "nothing"
+	var words: String = control.accessibility_name
+	if words.is_empty() and control is Button:
+		words = (control as Button).text
+	return "%s \"%s\"" % [control.get_class(), words]
+
+
+func _click(at: Vector2) -> void:
+	var window := Vector2(DisplayServer.window_get_size())
+	var scale: Vector2 = window / root.get_visible_rect().size if DisplayServer.get_name() != "headless" \
+		else Vector2.ONE
+	var move := InputEventMouseMotion.new()
+	move.position = at * scale
+	move.global_position = move.position
+	Input.parse_input_event(move)
+	await _frames(2)
+	for down: bool in [true, false]:
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = down
+		press.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		press.position = at * scale
+		press.global_position = press.position
+		Input.parse_input_event(press)
+		Input.flush_buffered_events()
+		await _frames(2)
+
+
+## The colour drawn at [param at] from [param control]'s top left (outside it
+## where negative).
+func _pixel_at(control: Control, at: Vector2) -> Color:
+	if DisplayServer.get_name() == "headless":
+		return Color.TRANSPARENT
+	await RenderingServer.frame_post_draw
+	var image: Image = root.get_texture().get_image()
+	var spot: Vector2 = control.get_screen_transform() * at
+	return image.get_pixel(clampi(int(spot.x), 0, image.get_width() - 1),
+		clampi(int(spot.y), 0, image.get_height() - 1))
+
+
 # -- tabs --------------------------------------------------------------------
 
 func _tabs() -> void:
@@ -356,7 +563,7 @@ func _tabs() -> void:
 	_check("following: the follower's bar", str(steps.bar_state().get("bar", "")) == "follower")
 	# Followed to step 5.
 	steps.to_start()
-	for _n: int in 4:
+	for _n: int in 5:
 		steps.step_forward()
 		await _frames(2)
 	await _frames(10)
@@ -436,7 +643,11 @@ func _press(steps: StepsBar, name: String) -> void:
 	if control == null or not control.is_visible_in_tree():
 		_check("%s is on the screen to press" % name, false)
 		return
-	control.pressed.emit()
+	# As a click does: a toggle turned (Edit steps hears toggled), else pressed.
+	if control.toggle_mode:
+		control.button_pressed = not control.button_pressed
+	else:
+		control.pressed.emit()
 
 
 func _steps_count(steps: StepsBar) -> int:
@@ -523,6 +734,9 @@ func _own_data_folder() -> bool:
 
 
 func _finish() -> void:
+	# The stand-in library holds the run's output open (probe.sh's tee) while
+	# it lives: stopped on every way out.
+	_stop_server()
 	print("")
 	if _failures == 0:
 		print("toolcolumn probe: all passed")

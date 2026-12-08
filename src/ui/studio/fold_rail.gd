@@ -252,7 +252,10 @@ class RailIcon extends Button:
 	func _init() -> void:
 		theme_type_variation = &"IconButton"
 		custom_minimum_size = Vector2(32, 32)
-		focus_mode = Control.FOCUS_ACCESSIBILITY
+		# Tab and the arrows reach it (a fold, a rail's picture), not a
+		# screen reader's alone (toolcolumn); a click leaves the keys with
+		# the model.
+		FocusGuard.by_keyboard(self)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		expand_icon = false

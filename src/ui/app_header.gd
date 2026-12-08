@@ -175,7 +175,9 @@ static func controls_switch(pt: float, finger: bool, pick: Callable,
 		button.tooltip_text = str(one[2])
 		button.toggle_mode = true
 		button.button_group = group
-		button.focus_mode = Control.FOCUS_NONE
+		# Tab and the arrows reach it; a click leaves the keys with the model
+		# (toolcolumn).
+		FocusGuard.by_keyboard(button)
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		button.set_meta("controls", one[0])
 		var mine: StringName = one[0]

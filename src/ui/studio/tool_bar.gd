@@ -111,7 +111,10 @@ func _group(row: HBoxContainer, names: Array[String], into: Dictionary) -> Contr
 		var button := ToolButton.new()
 		button.name = "tool_" + command
 		StudioLook.dress(button, &"FrameTool")
-		button.focus_mode = Control.FOCUS_NONE
+		# Tab and the arrows reach it, the theme's focus ring round it, and
+		# Return or the space bar press it; a click leaves the keys with the
+		# model (toolcolumn: no tool could be reached by keys).
+		FocusGuard.by_keyboard(button)
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
@@ -122,7 +125,11 @@ func _group(row: HBoxContainer, names: Array[String], into: Dictionary) -> Contr
 		button.toggle_mode = commands.ticked(command) >= 0
 		button.set_meta("words", commands.label(command))
 		button.tooltip_text = commands.tip(command)
-		button.accessibility_name = commands.words(command)
+		# Its words and its key to a screen reader, "Select tool, V", as the
+		# registry's old bar said them.
+		var keys: String = commands.key(command)
+		button.accessibility_name = commands.words(command) if keys.is_empty() \
+			else "%s, %s" % [commands.words(command), keys]
 		var simple_one: bool = into == _simple_buttons
 		if command == "mode_rotate":
 			var turn_key: String = commands.key("rotate_held")
@@ -190,7 +197,8 @@ func _picker(into: HBoxContainer, kind: String, words: String, picture: String) 
 	var button := Button.new()
 	button.name = "picker_" + kind
 	StudioLook.dress(button, &"FramePicker")
-	button.focus_mode = Control.FOCUS_NONE
+	FocusGuard.by_keyboard(button)
+	button.accessibility_name = words
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.tooltip_text = tr(str(Commands.BAR_ITEMS["@" + kind][1])) if Commands.BAR_ITEMS.has("@" + kind) \
