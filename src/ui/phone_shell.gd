@@ -1353,7 +1353,10 @@ func _ink(button: Button, ink: Color) -> void:
 			"font_focus_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color",
 			"icon_hover_pressed_color", "icon_focus_color"]:
 		button.add_theme_color_override(item, ink)
-	button.add_theme_color_override("font_disabled_color", _tone("ink", 0.35))
+	# Its picture greyed as its word is: the theme's own grey drew a greyed
+	# Rotate's arrow brighter than its word (lookrules3).
+	for item: String in ["font_disabled_color", "icon_disabled_color"]:
+		button.add_theme_color_override(item, _tone("ink", 0.35))
 
 
 func _icon_button(icon: String, across: float) -> Button:
@@ -1402,7 +1405,7 @@ func _tool(what: String, word: String, icon: String) -> Button:
 		button.set_meta("icon_path", Toolbar.TOOLS + icon + ".svg")
 		button.picture = Icons.icon_for(Toolbar.TOOLS + icon + ".svg", p(24), Icons.density(self))
 	else:
-		# Colour and More draw their own picture over the word.
+		# Colour draws its own picture over the word: the colour in hand.
 		var drawn := RowPicture.new()
 		drawn.kind = what
 		drawn.phone = self
@@ -1570,22 +1573,23 @@ func _share_row() -> void:
 			high = minf(high, floorf(p(24) * inside_face / picture.get_width()))
 		if high < p(24):
 			button.picture = _row_picture(button, high)
-		# Colour's swatch and More's dots drawn where, and as big as, the
-		# picture they stand for is now (RowPicture).
+		# Colour's swatch drawn where, and as big as, the picture it stands
+		# for is now (RowPicture).
 		for child: Node in button.get_children():
 			if child is RowPicture:
 				(child as RowPicture).queue_redraw()
 
 
 ## A row button's picture [param high] units tall: its own icon, or for
-## Colour and More, which draw their own over the word (RowPicture), a blank
-## that keeps the room for it.
+## Colour, which draws its own over the word (RowPicture), a blank square
+## that keeps the room for it: the square every picture of the row is laid
+## in (BwToolButton), so its word sits on the row's one line.
 func _row_picture(button: Button, high: float) -> Texture2D:
 	var path: String = str(button.get_meta("icon_path", ""))
 	if not path.is_empty():
 		return Icons.icon_for(path, high, Icons.density(self))
-	# Colour's swatch and More's dots are drawn (RowPicture): an empty
-	# square holds their place, so a word beside it starts after it.
+	# Colour's swatch is drawn (RowPicture): an empty square holds its place,
+	# so a word beside it starts after it.
 	var side: int = maxi(1, roundi(high))
 	return ImageTexture.create_from_image(Image.create(side, side, false, Image.FORMAT_RGBA8))
 
@@ -1813,8 +1817,12 @@ func _show_adding(on: bool) -> void:
 	if button == null or bool(button.get_meta("adding", false)) == on:
 		return
 	button.set_meta("adding", on)
-	button.picture = Icons.icon_for(Toolbar.TOOLS + ("select_more" if on else "pointer") + ".svg",
-		p(24), Icons.density(self))
+	# In the square the row's pictures are drawn in now (_share_row), and
+	# kept as its picture when the row is fitted again: drawn at 24 points
+	# in a row fitted smaller, its word stood 2 px under the row's line.
+	button.set_meta("icon_path", Toolbar.TOOLS + ("select_more" if on else "pointer") + ".svg")
+	var high: float = button.picture.get_size().y if button.picture != null else p(24)
+	button.picture = _row_picture(button, high)
 	button.accessibility_description = "on: a tap adds a part or takes it out" if on else ""
 
 
@@ -2776,12 +2784,6 @@ class RowPicture extends Control:
 				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(w, -w),
 					c + Vector2(r, 0), c + Vector2(w, w), c + Vector2(0, r), c + Vector2(-w, w),
 					c + Vector2(-r, 0), c + Vector2(-w, -w)]), ink)
-		else:
-			# In the bar's ink, light or dark: white, they were not seen on a
-			# light bar.
-			for n: int in 3:
-				draw_circle(middle + Vector2(7.0 * unit * (n - 1), 0), 2.2 * unit,
-					PhoneShell._tone("ink", 0.9))
 
 
 ## A sheet that comes up from the foot of the screen: half of it, all of

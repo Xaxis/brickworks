@@ -4,9 +4,15 @@
 ## margin and its words against the foot, and gives the gap between whatever
 ## the height leaves: the tool bar's words sat 2 px over its foot and 11 under
 ## their picture, the phone dock's Rotate 3 px from its top and 35 from its
-## foot. Here the picture's ink and the word's capitals are one block, centred
-## in the face with as much room above the picture as below the word, a grid
-## step (BwTokens.SPACE s1) between them, at any height and density.
+## foot. Here the picture's square and the word's capitals are one block,
+## centred in the face with as much room above the square as below the word,
+## a grid step (BwTokens.SPACE s1) between them, at any height and density.
+##
+## The picture's square, not its ink (lookrules3): each icon is drawn in a
+## square of one size with its own room round its strokes, and a block made
+## of the ink put Move's word a pixel or two under Select's along the bar.
+## Every tool of a row is one height with one square, so every word stands
+## on one line and every picture in one row of squares, as on a CAD tool bar.
 ##
 ##   var tool := BwToolButton.new()
 ##   tool.theme_type_variation = &"FrameTool"
@@ -56,9 +62,6 @@ var gap: float = float(BwTokens.SPACE["s1"])
 var _line: TextLine = null
 var _line_key: String = ""
 
-## Each picture's ink (what its pixels cover), in its own units, by texture.
-static var _inks: Dictionary = {}
-
 
 ## The words [param button] shows: a tool's word, or any button's text, for a
 ## check or a screen's audit that reads what is written on it.
@@ -85,7 +88,7 @@ func needs() -> Vector2:
 		return room + said
 	if lay == Lay.BESIDE:
 		return room + Vector2(art.x + gap + said.x, maxf(art.y, said.y))
-	return room + Vector2(maxf(art.x, said.x), _ink(picture).size.y + gap + said.y)
+	return room + Vector2(maxf(art.x, said.x), art.y + gap + said.y)
 
 
 ## Where the picture is drawn, in its own units: a control that draws a
@@ -111,12 +114,10 @@ func _laid() -> Array:
 	var inner := Rect2(Vector2.ZERO, size)
 	if face != null:
 		# The face's room above and below as one, each half of the two: the
-		# picture and word are laid to the pixel here, and the pixel a text
-		# button's words are lowered by (BwTheme.centre_words) is not theirs.
+		# picture and word are laid to the pixel here.
 		var down: float = (face.get_margin(SIDE_TOP) + face.get_margin(SIDE_BOTTOM)) * 0.5
 		inner = Rect2(Vector2(face.get_margin(SIDE_LEFT), down), size - face.get_minimum_size())
 	var art: Vector2 = picture.get_size() if picture != null else Vector2.ZERO
-	var art_ink: Rect2 = _ink(picture) if picture != null else Rect2()
 	var line: TextLine = _words()
 	var cap: float = _cap()
 	var wide: float = line.get_line_width() if line != null else 0.0
@@ -124,23 +125,32 @@ func _laid() -> Array:
 	var art_at := Vector2.ZERO
 	var line_at := Vector2.ZERO
 	if line == null:
-		# The picture alone: its ink in the middle.
-		art_at = inner.get_center() - art_ink.get_center()
+		# The picture alone: its square in the middle.
+		art_at = inner.get_center() - art * 0.5
 	elif picture == null:
 		line_at = Vector2(inner.get_center().x - wide * 0.5, inner.get_center().y - cap * 0.5 - (ascent - cap))
 	elif lay == Lay.BESIDE:
 		var across: float = art.x + gap + wide
 		var left: float = inner.position.x if alignment == HORIZONTAL_ALIGNMENT_LEFT \
 			else inner.get_center().x - across * 0.5
-		art_at = Vector2(left, inner.get_center().y - art_ink.get_center().y)
+		art_at = Vector2(left, inner.get_center().y - art.y * 0.5)
 		line_at = Vector2(left + art.x + gap, inner.get_center().y - cap * 0.5 - (ascent - cap))
 	else:
-		# The picture's ink, the gap, the capitals: one block in the middle.
-		var block: float = art_ink.size.y + gap + cap
+		# The picture's square, the gap, the capitals: one block in the
+		# middle, the same for every tool of the row's height.
+		var block: float = art.y + gap + cap
 		var top: float = _snap_y(inner.get_center().y - block * 0.5)
-		art_at = Vector2(inner.get_center().x - art.x * 0.5, top - art_ink.position.y)
-		var cap_top: float = top + art_ink.size.y + gap
-		line_at = Vector2(inner.get_center().x - wide * 0.5, cap_top - (ascent - cap))
+		art_at = Vector2(inner.get_center().x - art.x * 0.5, top)
+		var cap_top: float = top + art.y + gap
+		# The block ends at the word's foot, where the line puts it: the
+		# type's lowering (BwTokens.WORDS_DOWN) balances a capital's drawn top
+		# against its foot in a line's box, and here it put the block 2 px
+		# low at 3x (lookrules3).
+		var lowered: float = 0.0
+		var font := get_theme_font(&"font") as FontVariation
+		if font != null:
+			lowered = font.baseline_offset * (ascent + line.get_line_descent())
+		line_at = Vector2(inner.get_center().x - wide * 0.5, cap_top - (ascent - cap) - lowered)
 	return [Rect2(_snap(art_at), art), _snap(line_at)]
 
 
@@ -193,40 +203,6 @@ func _ink_colours() -> Array[Color]:
 				words = &"font_focus_color"
 				art = &"icon_focus_color"
 	return [get_theme_color(words), get_theme_color(art)]
-
-
-## What [param texture]'s pixels cover, in its own units: a line picture's
-## ink sits inside its square with room round it, and that room is not the
-## picture's.
-static func _ink(texture: Texture2D) -> Rect2:
-	var whole := Rect2(Vector2.ZERO, texture.get_size())
-	var key: int = texture.get_instance_id()
-	if _inks.has(key):
-		return _inks[key]
-	var image: Image = texture.get_image()
-	var ink: Rect2 = whole
-	if image != null and not image.is_empty() and image.get_width() > 0 and image.get_height() > 0:
-		if image.is_compressed():
-			image.decompress()
-		# The rows and columns the eye sees inked: past two fifths opaque, not
-		# the soft edge a line picture's anti-aliasing leaves round it (with
-		# it the picture's ink was its whole square, and the tool's block sat
-		# a pixel low at 1x).
-		var first := Vector2i(-1, -1)
-		var last := Vector2i(-1, -1)
-		for y: int in image.get_height():
-			for x: int in image.get_width():
-				if image.get_pixel(x, y).a > 0.4:
-					first.x = x if first.x < 0 else mini(first.x, x)
-					last.x = maxi(last.x, x)
-					if first.y < 0:
-						first.y = y
-					last.y = y
-		if first.y >= 0:
-			var k := Vector2(whole.size.x / image.get_width(), whole.size.y / image.get_height())
-			ink = Rect2(Vector2(first) * k, Vector2(last - first + Vector2i.ONE) * k)
-	_inks[key] = ink
-	return ink
 
 
 ## [param at] on the window's pixel grid, so a line of ink starts on a whole
