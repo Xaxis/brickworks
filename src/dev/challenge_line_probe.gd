@@ -35,6 +35,9 @@
 ##      line saying it is in and where. Share's Enter then says it is in.
 ##   6. Hide: gone in one press, gone again when the challenge is asked again;
 ##      the next challenge said.
+##   7. As the app has it (not standing): a new challenge a line of the bell's
+##      list, unread; the next start in it again, read; its Rules shows the
+##      line and takes it from the list; its × hides it there too.
 ##
 ## Pictures in shots/challenge_line/: line-<w>.png, rules-<w>.png, enter-<w>.png.
 extends SceneTree
@@ -325,29 +328,45 @@ func _run() -> void:
 	_check("the next challenge said: \"%s\"" % _line.call("page_state")["text"], _line.visible
 		and str(_line.call("page_state")["text"]).begins_with("Castles in the air"))
 
-	# 7. As the app has it: a challenge said once, as a note that fades,
-	# never a line standing over the model at every start (the lead, 12-06).
+	# 7. As the app has it: a challenge is a line of the bell's list at every
+	# start, unread only the first time, never a line standing over the model
+	# (the lead, 12-06; menus2). Said once and gone, it was in no place after
+	# its first start (apphunt).
 	_line.set("stands", false)
-	for toast: BwToast in BwToast.shown():
-		toast.go()
 	fake.challenge = _challenge(79, 0, [], false, "Winter village")
 	_line.call("ask")
 	await _frames(20)
-	var notes: Array = BwToast.shown().map(func(toast: BwToast) -> String: return toast.words)
-	_check("a new challenge is a note, not a line over the model (%s; the line %s)" % [str(notes),
-		"shown" if _line.visible else "out of sight"], not _line.visible
-		and notes.any(func(words: String) -> bool: return words.begins_with("Winter village")))
-	for toast: BwToast in BwToast.shown():
-		toast.go()
-	await _frames(10)
+	var listed: Dictionary = _listed()
+	_check("a new challenge is a line of the bell's list, unread, not a line over the model (%s; the line %s)"
+		% [JSON.stringify(listed), "shown" if _line.visible else "out of sight"], not _line.visible
+		and str(listed.get("words", "")).begins_with("Winter village") and not bool(listed.get("read", true)))
+	Notices.mark_read()
+	# The next start: the bell's list empty again, the line asked afresh.
+	Notices.drop("challenge")
+	_line.set("listed", false)
 	_line.call("ask")
 	await _frames(20)
-	_check("asked again (the next start), not said again (%d notes)" % BwToast.shown().size(),
-		BwToast.shown().is_empty() and not _line.visible)
-	_line.call("reveal")
+	listed = _listed()
+	_check("the next start: in the bell's list again, read, no dot for it (%s)" % JSON.stringify(listed),
+		not _line.visible and str(listed.get("words", "")).begins_with("Winter village")
+		and bool(listed.get("read", false)) and Notices.unread() == 0)
+	_check("its Rules in the list shows the line, its rules open, and the list no longer holds it",
+		Notices.act("challenge") and _line.visible and bool(_line.get("open_rules")) and _listed().is_empty())
 	await _frames(5)
-	_check("its Rules shows the line, its rules open", _line.visible and bool(_line.get("open_rules")))
+	named = _line.call("controls_by_name")
+	await _press(named["challenge_hide"], "Hide")
+	await _frames(5)
+	_check("its × hides it for this challenge, in the list too (%s)" % JSON.stringify(_listed()),
+		not _line.visible and _listed().is_empty())
 	_finish()
+
+
+## The bell's line for the challenge, {} while it holds none.
+func _listed() -> Dictionary:
+	for item: Dictionary in Notices.items():
+		if str(item["id"]) == "challenge":
+			return item
+	return {}
 
 
 ## The challenge as ?op=challenge_rules answers it.

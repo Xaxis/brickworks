@@ -186,6 +186,10 @@ static func panel(host: Node, title_words: String, content: Control, wide: float
 	scroll.add_child(content)
 	made.body().add_child(scroll)
 	made._scroll = scroll
+	# As tall as what it holds now, not as it opened: Account's Your AI and
+	# its connections come seconds after it opens, and a body fitted only
+	# then kept that height and scrolled, Sign out cut off at its foot.
+	content.minimum_size_changed.connect(made._content_grew)
 	host.get_viewport().add_child(made)
 	return made
 
@@ -627,6 +631,21 @@ func _refit_soon() -> void:
 		await get_tree().process_frame
 		if not is_shown():
 			return
+		_refit()
+
+
+## A panel's content wants another height while it is up: fitted again at
+## the next frame, once however many things changed in this one.
+var _refit_owed: bool = false
+
+
+func _content_grew() -> void:
+	if _refit_owed or not is_shown():
+		return
+	_refit_owed = true
+	await get_tree().process_frame
+	_refit_owed = false
+	if is_shown():
 		_refit()
 
 

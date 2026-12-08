@@ -22,10 +22,18 @@
 ## known. Never a test one: those are told only to a page asked with
 ## tests=1, which the studio never asks.
 ##
-## Above the model as every notice is (Main._notices), never over it: one
-## line at its narrowest, its name cut short before the days left are.
-## Hide takes it away for this challenge, and the next one is said again
-## (kept on this machine, [member where]).
+## In the studio's frame (studio2) nothing stands over the model or above it:
+## the line is a line of the bell's list (Notices) while a challenge is open,
+## at every start, unread only the first time this machine is told of it; its
+## Rules opens it as a dialog (Main holds it in a BwPanel), the rules ticked
+## on the model, and its × puts it back in the list. Told once and gone, it
+## was in no place the studio showed after its first start; and its Rules
+## put it in the strip, which the frame keeps down (apphunt, 12-07).
+##
+## On a phone, above the model as every notice is (Main._notices), never
+## over it: one line at its narrowest, its name cut short before the days
+## left are. Hide takes it away for this challenge, and the next one is said
+## again (kept on this machine, [member where]).
 ##
 ## The parts and the set are ticked live: each time the model changes, at
 ## most once a second, from the text a publish would send, read off the
@@ -86,6 +94,12 @@ var stands: bool = false:
 		_redraw_line()
 ## The note's Rules was pressed: the line, its rules open, for this run.
 var _revealed: bool = false
+## Whether the bell's list holds the line now (Notices, "challenge"), and
+## the words it holds.
+var listed: bool = false
+var _listed_words: String = ""
+## Held in a dialog (Main, in the studio's frame), this wide.
+const WIDE := 440.0
 
 var _toggle: Button
 var _hide: Button
@@ -175,6 +189,7 @@ func _ready() -> void:
 	_timer.timeout.connect(_tick)
 	add_child(_timer)
 	_timer.start()
+	visibility_changed.connect(_closed_in_dialog)
 
 
 ## The month's challenge asked of the server: as the app starts, each
@@ -240,6 +255,7 @@ func _redraw_line() -> void:
 	var hidden_now: bool = said.is_empty() or is_hidden(said) \
 		or (str(said["kind"]) == "prompt" and prompt_notice != null and prompt_notice.visible)
 	if hidden_now:
+		_unlist()
 		visible = false
 		return
 	var days: int = ChallengeRules.days_left(str(said["day"]), _today())
@@ -252,13 +268,14 @@ func _redraw_line() -> void:
 			bits.append(bit)
 	var whole: String = " · ".join(bits)
 	if not stands and not _revealed:
-		if is_inside_tree() and not was_told(said):
-			told(said)
-			# The bell's list (Notices), not a toast over the model (menus2).
-			Notices.post("challenge", whole, tr("Rules") if str(said["kind"]) == "month" else tr("Brief"),
-				reveal, "", "trophy")
+		if is_inside_tree():
+			_list(said, whole)
 		visible = false
 		return
+	_unlist()
+	var held: BwPanel = BwPanel.of(self)
+	if held != null:
+		_as_held(held, said)
 	if lines <= 1:
 		_toggle.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 		_toggle.text = whole
@@ -519,7 +536,52 @@ func hide_for_now() -> void:
 ## rules open, ticked on the model as it is built; its × puts it away.
 func reveal() -> void:
 	_revealed = true
+	_unlist()
 	show_rules(true)
+
+
+## In the bell's list (the bell's own words for it, and its Rules or Brief):
+## said again as its words change (the days left, the rules kept), never
+## twice the same. Unread only while this machine has not been told of it
+## before, or has not yet seen it in the list.
+func _list(said: Dictionary, whole: String) -> void:
+	if listed and whole == _listed_words:
+		return
+	var read: bool = Notices.is_read("challenge") if listed else was_told(said)
+	told(said)
+	Notices.post("challenge", whole, tr("Rules") if str(said["kind"]) == "month" else tr("Brief"),
+		reveal, "", "trophy", read)
+	listed = true
+	_listed_words = whole
+
+
+## Out of the bell's list: shown itself, hidden for this challenge, or none.
+func _unlist() -> void:
+	if listed:
+		Notices.drop("challenge")
+	listed = false
+	_listed_words = ""
+
+
+## Held in a dialog (BwPanel): the dialog's title says what it is and its ×
+## closes it, so the line's own × goes; its words a heading, never a fold;
+## the dialog's face its face.
+func _as_held(held: BwPanel, said: Dictionary) -> void:
+	held.set_title(tr("This month's challenge") if str(said["kind"]) == "month" else tr("This week's quick build"))
+	_hide.visible = false
+	_toggle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if has_theme_stylebox_override("panel"):
+		remove_theme_stylebox_override("panel")
+
+
+## Closed by its dialog's × or Escape (BwPanel hides it): back in the bell's
+## list, read, as before its Rules was pressed.
+func _closed_in_dialog() -> void:
+	if visible or not _revealed or BwPanel.of(self) == null:
+		return
+	_revealed = false
+	open_rules = false
+	_redraw_line.call_deferred()
 
 
 ## Whether [param said] was told as a note already, on this machine.

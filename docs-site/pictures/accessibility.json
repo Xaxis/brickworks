@@ -88,7 +88,7 @@
    "crop": "window",
    "width": 1200,
    "settle": 60,
-   "alt": "The Brickworks window at Interface size 150%: the menus, the toolbar, the parts bin's tiles and the words all half as big again, the model as before.",
+   "alt": "The Brickworks window at Interface size 150%: the top bar, the tool bar, the parts browser's tiles and colours, the inspector and the words all half as big again, the model as before.",
    "caption": "Settings, Interface size 150%: every control and word bigger.",
    "features": [
     "ui:accessibility"
