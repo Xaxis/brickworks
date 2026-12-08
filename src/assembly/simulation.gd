@@ -131,6 +131,9 @@ var library: PartLibrary
 var names: Dictionary = {}
 ## Body -> its parts' brick ids.
 var keys_of: Dictionary = {}
+## Body -> true: named by what it is, its part ([method _parts_name]), which
+## says its number already ([method named_with_parts]).
+var _by_parts: Dictionary = {}
 ## "the baseplate and what stands on it" or "the largest rigid part".
 var base_said: String = ""
 ## The body that drives, -1 for none.
@@ -470,9 +473,20 @@ static func _frame_holds(loose: Mechanism, body: int, framed: Dictionary, from: 
 # -- names ----------------------------------------------------------------------
 
 
+## Each body named. By its sub-assembly where it is most of it ("Earth", "Tilt
+## wheel"); else by what it is ([method _parts_name]). A sub-assembly that
+## holds the whole model named every group in it after the model: a kart's
+## steering wheel, its wheels and its gears were all "car", "car (#3)", "car
+## (#22)" (joints-steering, captions 12-08).
 func _name_bodies(labels: Dictionary) -> void:
 	names.clear()
 	keys_of.clear()
+	_by_parts.clear()
+	var whole: Dictionary = {}   ## label -> how many parts it has, in every body
+	for key: Variant in labels:
+		var label: String = str(labels[key])
+		if not label.is_empty():
+			whole[label] = int(whole.get(label, 0)) + 1
 	var taken: Dictionary = {}   ## name -> the bodies called it
 	for body: int in model.bodies:
 		var keys: Array = model.bodies[body]
@@ -489,7 +503,12 @@ func _name_bodies(labels: Dictionary) -> void:
 		for label: String in counted:
 			if best.is_empty() or int(counted[label]) > int(counted[best]):
 				best = label
-		var name: String = best if not best.is_empty() else _parts_name(body)
+		# The sub-assembly's name is this body's only where the body is most
+		# of it; a few of its parts turning in it are a group of their own.
+		var name: String = best if not best.is_empty() and int(counted[best]) * 2 > int(whole.get(best, 0)) else ""
+		if name.is_empty():
+			name = _parts_name(body)
+			_by_parts[body] = true
 		if not taken.has(name):
 			taken[name] = []
 		(taken[name] as Array).append(body)
@@ -514,7 +533,8 @@ func _first_key(body: int) -> int:
 	return least
 
 
-## A body named by what is in it: its gear, else its first parts.
+## A body named by what is in it: its gear, else its largest part by name
+## ("the Technic Steering Wheel Small #26"), else its first parts by number.
 func _parts_name(body: int) -> String:
 	var gear: Mechanism.Gear = null
 	for one: Mechanism.Gear in model.gears:
@@ -526,6 +546,22 @@ func _parts_name(body: int) -> String:
 		return "the %s #%d" % [kind, gear.key]
 	var keys: Array = (keys_of.get(body, []) as Array).duplicate()
 	keys.sort()
+	# The part that is most of what is seen of it: a steering wheel on its
+	# axle, a tyre on its rim.
+	var largest: int = -1
+	var most: float = 0.0
+	for key: int in keys:
+		var piece: Mechanism.Piece = model.parts[key]
+		if piece.mesh == null:
+			continue
+		var size: Vector3 = piece.mesh.bounds.size
+		if size.x * size.y * size.z > most:
+			most = size.x * size.y * size.z
+			largest = key
+	if largest >= 0 and library != null:
+		var info: PartLibrary.PartInfo = library.parts.get((model.parts[largest] as Mechanism.Piece).part)
+		if info != null and not info.name.is_empty():
+			return "the %s #%d" % [PartWords.shown(info.name, info.id), largest]
 	var said := PackedStringArray()
 	for key: int in keys.slice(0, 2):
 		said.append("#%d %s" % [key, (model.parts[key] as Mechanism.Piece).part])
@@ -540,8 +576,8 @@ func named_with_parts(body: int, most: int = 3) -> String:
 	var name: String = str(names.get(body, "?"))
 	var keys: Array = (keys_of.get(body, []) as Array).duplicate()
 	keys.sort()
-	# Named by its parts already.
-	if name.begins_with("#") and keys.size() <= 2:
+	# Named by its parts already, or by its part and that part's number.
+	if (name.begins_with("#") and keys.size() <= 2) or (_by_parts.has(body) and name.begins_with("the ")):
 		return name
 	var said := PackedStringArray()
 	for key: int in keys.slice(0, most):
