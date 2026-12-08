@@ -962,7 +962,20 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   drawer or the parts out, and back beside it when they go
   (`Main._place_tool_column`, `_tool_crowds_model`): Stress and the
   assistant's drawer left a 1024 x 768 tablet's model 233 px. Nothing the
-  person opened is put away for the room. `timelinefit_probe` (APP_UX6
+  person opened is put away for the room. From under the model the column is
+  reckoned as wide as it would stand beside it now (`_tool_column_beside`:
+  its panels' least, frame, scroll bar and the row's gap), never kinder than
+  beside; it is placed on the model's room's own resize (`_over_model`, which
+  `_model_rect` reads), and moves at most once a frame. Reckoned at 360, More >
+  Colour the hidden parts on a 1024 x 768 tablet went under and back without
+  end and the live site's tab crashed (rel-m401, "Message queue out of
+  memory"; partmaker, signoutfix); placed on the model's column's resize, it
+  read the room before it was laid out and stood beside a model 322 across.
+  `toolcolumn_settle_probe` (windowed, 1024 x 768 laid out as a tablet's
+  browser) opens Hidden colours from its command, then Simulate in its place:
+  each settles, and the column never stands beside a model under its least.
+  `tools/web/dialogs_flow.mjs --sizes=1024x768 --only=rest
+  --rows=hidden_colours` is the same on a web export. `timelinefit_probe` (APP_UX6
   timelinefit) opens them in two orders at 1280 x 720 and 1400 x 900, and
   `timelinefit_tablet_probe` the tablet's own at 1024 x 768, and reads every
   control along the window's edges inside it. Probe: `roomfit_probe` (1280 x 720,
