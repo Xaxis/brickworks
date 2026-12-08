@@ -3904,7 +3904,6 @@ func _give_room_back(made: Dictionary) -> bool:
 		return false
 	if bool(made["car"]):
 		_sample_untouched = _open(SAMPLE_MODEL) > 0
-		_lay_baseplate()
 		if _chat_made != null:
 			_chat_made.note("The design did not stand: the example car is back.")
 	else:
@@ -13979,6 +13978,12 @@ func _open(path: String) -> int:
 	# Whatever this opens takes the car's flag as the world is cleared for it
 	# (_build_ui); the car's own opens set it again after (_ready, _maybe_start).
 	var placed: int = _store.open(path)
+	# And what it stands on, as its FLOOR line says, laid with it: the world
+	# was cleared of the last model's plates, and only some of the callers
+	# laid it after. The docs' windows open here and a file whose line said a
+	# dark green 32 × 32 stood on nothing laid (siteshots2's stability scene).
+	# The open's own, as the bar's open lays it: no change to save.
+	_store.as_opened(_lay_baseplate)
 	if not _store.awaited.is_empty():
 		_bar.say("%d bricks — fetching %d more…%s" % [placed, _store.awaited.size(),
 			ModelBar.unshown_words(_store)])
