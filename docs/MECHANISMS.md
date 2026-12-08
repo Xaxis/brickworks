@@ -6291,6 +6291,11 @@ desktop and 0.1-0.2 s in a browser (before: 1.7 s and 21.1 s, one frame of
 15.6 s in the browser). The loops a drive holds come a drag a frame, and
 the cycle's poses, its balance and the arm furthest out are worked out on
 workers (`tools/probe.sh simopen_probe`, `tools/web/simopen_flow.mjs`).
+Until then a model of 600 parts or more was simulated without the drag's
+joints at all; with them, a part the gear reading turns that the drag reads
+as gripped to the frame carries nothing as a follower (42042's gearbox axle
+swung a round plate on the far fairing into its panel, and the crane stopped
+at 0°: `tools/probe.sh wires_probe`).
 
 Measured (`tools/probe.sh motion_probe`, three models built part by part):
 

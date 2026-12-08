@@ -994,7 +994,13 @@ func _follow(body: int) -> void:
 	for key: int in moving:
 		mine[key] = true
 		var one: int = int(bodies.body_of.get(key, -1))
-		if one >= 0 and not carrier_of.has(one):
+		# Not a body the drag's joints hold as the ground: where they read a
+		# part the gear reading turns as gripped to the frame, the frame's
+		# parts hung on it. 42042's gearbox axle, gripped by an axle joiner,
+		# swung a round plate on the far fairing 200 LDU out round its line,
+		# into the panel it stands on, and its crane stopped at 0° (simopen,
+		# once Simulate had the drag's joints for a model of 1,404 parts).
+		if one >= 0 and not carrier_of.has(one) and not bodies.anchors.has(one):
 			carrier_of[one] = key
 	var rides: Callable = func(key: int) -> bool:
 		if mine.has(key):
