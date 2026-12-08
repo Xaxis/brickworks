@@ -13,6 +13,27 @@ extends RefCounted
 
 const WHERE := "user://shell.cfg"
 
+## The file's form, its [meta] version: 2 holds only what differs from
+## [constant DEFAULTS], so each value in it is the person's own. A file with
+## none (1) was written whole by every put before tabfix (12-07): each default
+## of its day with the person's choices, and a default changed since stayed
+## at its old value there, read back as chosen.
+const VERSION := 2
+
+## Each default live has changed (main's history, the date the new one went
+## live), with the values it had before: in a file written whole, one of
+## those was the day's default, not a choice, and it is read as unset so
+## today's default applies. A file of [constant VERSION] keeps them, chosen.
+## doc_tabs (false until 12-07) is no setting now (DocumentManager.tabs_on).
+const FORMER_DEFAULTS: Dictionary = {
+	"outliner_open": [true],  # false since 10-12
+	"assistant_open": [true],  # false since 10-13
+	"narrow_side": ["assistant"],  # "parts" since 10-13
+	"tree_height": [170.0],  # 210 since 10-17
+	"properties_open": [true],  # false since 11-05
+	"key_strip": [true],  # false since 12-06
+}
+
 ## Every setting and what a first visit gets.
 const DEFAULTS: Dictionary = {
 	"parts_open": true,
@@ -306,6 +327,7 @@ static func put(name: String, to: Variant) -> void:
 	if not keeps():
 		return
 	var file := ConfigFile.new()
+	file.set_value("meta", "version", VERSION)
 	for key: String in _values:
 		if not DEFAULTS.has(key) or not _same(_values[key], DEFAULTS[key]):
 			file.set_value("shell", key, _values[key])
@@ -336,8 +358,14 @@ static func _read() -> void:
 	var file := ConfigFile.new()
 	if file.load(WHERE) != OK:
 		return
+	var whole: bool = int(file.get_value("meta", "version", 1)) < VERSION
 	for key: String in DEFAULTS:
 		var kept: Variant = file.get_value("shell", key, DEFAULTS[key])
+		# A file written whole holding a default of its day: unset, so
+		# today's default applies (FORMER_DEFAULTS).
+		if whole and FORMER_DEFAULTS.has(key) \
+				and (FORMER_DEFAULTS[key] as Array).any(func(was: Variant) -> bool: return _same(kept, was)):
+			continue
 		# Only a value of the kind expected: a file edited by hand, or
 		# written by a later version, must not break the layout.
 		if typeof(kept) == typeof(DEFAULTS[key]) \
