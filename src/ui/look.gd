@@ -126,6 +126,13 @@ static func apply(viewport: Viewport) -> void:
 		return
 	_drawn_at = density
 	var theme: Theme = ThemeDB.get_default_theme()
+	# The theme and its pictures as one change (BwTheme.as_one): each picture
+	# redrawn said so twice, and the theme told every control with no theme
+	# above it each time, 62 times at each new density (startcost, 12-08).
+	BwTheme.as_one([theme] + _textures.values(), func() -> void: _draw_pictures(theme, density))
+
+
+static func _draw_pictures(theme: Theme, density: float) -> void:
 	for item: String in PICTURES:
 		var how: Array = PICTURES[item]
 		var drawn := Image.new()

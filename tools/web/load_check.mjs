@@ -21,6 +21,10 @@
 //                                 its GC, wasm and compile events) to DIR/LABEL.json;
 //                                 tools/web/trace_window.py says where a stretch
 //                                 of the page's clock went
+//     --ratio=N                   the desktop's window at N device pixels a CSS
+//                                 pixel (a 2x screen); each load also says its
+//                                 frames of 50 ms or more in the 10 s after its
+//                                 first frame (--watch keeps the page that long)
 //     --phone                     a phone's window, 390 x 844 at 3x, by touch: a
 //                                 phone keeps the bin behind a button, so the load
 //                                 is timed to its first frame, not to the bin
@@ -149,8 +153,14 @@ const asPerson = !args["inspector-frames"];
 if (traceDir) mkdirSync(traceDir, { recursive: true });
 // --phone: a phone's window; its load ends at the first frame (the goal).
 const phone = Boolean(args.phone);
+// --ratio=N: the desktop's window at N device pixels a CSS pixel (a 2x
+// screen), the app's theme then smoothed at that density (startcost).
+const ratio = args.ratio && args.ratio !== true ? Number(args.ratio) : 1;
 const WINDOW = phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
-  : { viewport: { width: 1280, height: 800 } };
+  : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: ratio };
+// The seconds after the first frame whose long tasks (the page's frames of
+// 50 ms or more) are said: how the first seconds feel once something shows.
+const FIRST_SECONDS = 10;
 const goal = (m) => (phone ? m?.firstFrame : m?.interactive);
 const goalSaid = phone ? "first frame" : "interactive";
 // What a trace records: the page's tasks and console stamps (the page's
@@ -432,6 +442,8 @@ async function load(context, profile, label, at = url) {
     const after = stalls.filter(([t]) => t >= marks.interactive - 50 && t <= marks.interactive + watchMs);
     const worst = after.reduce((w, s) => (s[1] > w[1] ? s : w), [NaN, 0]);
     watched = { seconds: watchMs / 1000, worst: worst[1], at: worst[0], stalls: after };
+    // The long tasks to now: the marks hold those to interactive only.
+    marks.longtasks = await page.evaluate(() => window.__load.longtasks).catch(() => marks.longtasks);
   }
   // What the app loaded on first use (Later), by then: when and how long.
   const loaded = await page.evaluate(() => window.brickworksLoaded || null).catch(() => null);
@@ -469,13 +481,20 @@ async function load(context, profile, label, at = url) {
   const ends = build.filter((f) => f.end <= until).map((f) => f.end);
   const net = ends.length ? Math.max(...ends) : NaN;
   const bytes = files.reduce((n, f) => n + f.before, 0);
+  // The long tasks in the first FIRST_SECONDS after the first frame (as far
+  // as the page was watched: --watch keeps it open past interactive).
+  const ten = Number.isFinite(marks?.firstFrame) && marks.firstFrame > 0
+    ? (marks.longtasks || []).filter(([t]) => t >= marks.firstFrame && t < marks.firstFrame + FIRST_SECONDS * 1000) : [];
+  const longest = ten.reduce((a, b) => (b[1] > a[1] ? b : a), [NaN, 0]);
+  const firstTen = { seconds: FIRST_SECONDS, count: ten.length, longest: Math.round(longest[1]), at: Math.round(longest[0]),
+    each: ten.map(([t, d]) => [Math.round(t), Math.round(d)]) };
   if (marks) delete marks.longtasks;
   if (picked && picked.at) {
     // A part of the pick fetched alone from the store, after the click.
     picked.fetched = files.filter((f) => f.path.endsWith(".lbm") && f.start >= picked.at).length;
   }
   const start = startAccount(files, marks, until);
-  const run = { label, profile, phone, marks, net, cpu, cpuAll, busy, bytes, start, files, errors: errors.slice(0, 5), navStart, picked, loaded, watched };
+  const run = { label, profile, phone, ratio, marks, net, cpu, cpuAll, busy, bytes, start, files, errors: errors.slice(0, 5), navStart, picked, loaded, watched, firstTen };
   await page.close().catch(() => {});
   return run;
 }
@@ -544,6 +563,10 @@ function sayRun(run) {
     + `${sec(run.cpuAll)} s all threads), ${mb(run.bytes)} MB before ${goalSaid}`
     + (run.errors.length ? ` (page errors: ${run.errors.join(" | ")})` : ""));
   sayStart(run);
+  if (run.firstTen) {
+    console.log(`    the ${run.firstTen.seconds} s after the first frame: ${run.firstTen.count} frames of 50 ms or more, the longest `
+      + `${run.firstTen.longest} ms${run.firstTen.count ? ` at ${sec(run.firstTen.at)} s` : ""}`);
+  }
   if (run.picked) {
     console.log(`    first pick of ${pickId}: in hand with its ghost ${Number.isFinite(run.picked.ms) ? `${Math.round(run.picked.ms)} ms` : `never (${run.picked.why})`}`
       + ` after the click, ${run.picked.fetched ?? 0} part file${run.picked.fetched === 1 ? "" : "s"} fetched for it alone`);
