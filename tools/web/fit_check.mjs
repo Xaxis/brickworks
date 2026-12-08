@@ -119,6 +119,14 @@ const ALL = [
   [1280, 720, 1, ONE, 0.6],
   [1100, 700, 1, ONE, 0.6],
   [1100, 760, 2, ONE, 0.6],
+  // Narrow desktop windows with a mouse (narrowfit): a laptop's half-screen
+  // browser, a tablet's landscape with a mouse, a browser zoomed in. Every web
+  // window under 1024 points was given the phone's 720-unit scale, and at
+  // 933 x 600 the app bar and the tool bar ran off the right edge; nothing
+  // here asked under 1100. The frame folds instead (src/ui/studio/folds.gd).
+  [1024, 640, 1, ONE, 0.6],
+  [933, 600, 2, ONE, 0.6],
+  [800, 600, 1, ONE, 0.6],
   [390, 844, 3, PHONE, 0],
   // The narrowest phone in use (an older iPhone mini or SE at its zoom,
   // most small Androids) and a big one (ux15).
@@ -135,6 +143,11 @@ const ALL = [
 const ZONES = [["menus", 44], ["tool_bar", 56], ["status", 28]];
 // Names a build from before they were published says nothing of.
 const RAILS = ["parts_rail", "assistant_rail"];
+// The app bar's and the tool bar's controls by the names the frame publishes
+// them (StudioFrame and ModelBar controls_by_name): each must be whole on a
+// desktop's page.
+const BAR_CONTROL = (name) => /^(tool_|studio_|picker_|doc_)/.test(name)
+  || ["model_name", "account", "app_menu", "app_home", "bell", "new", "booklet", "mode_one"].includes(name);
 // The controls of panels that must never be over the model, for a build
 // that publishes only centres.
 const PANEL_CONTROLS = ["outliner", "outliner_tree", "properties", "prop_x", "prop_y", "prop_z",
@@ -142,7 +155,8 @@ const PANEL_CONTROLS = ["outliner", "outliner_tree", "properties", "prop_x", "pr
 // The deploy's: the density that broke, a laptop, and a phone.
 // --phones: the phones alone, upright and on their side.
 const CASES = args.quick
-  ? ALL.filter(([w, h, r]) => (w === 1400 && r === 2) || (w === 1100 && h === 700) || w === 390)
+  ? ALL.filter(([w, h, r]) => (w === 1400 && r === 2) || (w === 1100 && h === 700) || w === 390
+    || (w === 933 && r === 2))
   : args.phones ? ALL.filter(([, , , wanted]) => wanted === PHONE)
   : ALL;
 
@@ -310,6 +324,18 @@ async function fits(page, label, wanted, share, width, height) {
       continue;
     }
     if (at.x < 0 || at.x > width || at.y < 0 || at.y > height) outside.push(`${name} at ${at.x},${at.y}`);
+  }
+  // On a desktop, every control of the app bar and the tool bar whole on the
+  // page, not only those asked for by name: at 933 x 600 Share, the bell,
+  // Account and the tool bar's last four were off its right edge while every
+  // name asked for was on it (narrowfit).
+  if (!isPhone(width, height)) {
+    for (const [name, at] of Object.entries(where)) {
+      if (!BAR_CONTROL(name) || at.clipped || !Number.isFinite(at.w)) continue;
+      if (at.x - at.w / 2 < -1 || at.x + at.w / 2 > width + 1 || at.y - at.h / 2 < -1 || at.y + at.h / 2 > height + 1) {
+        outside.push(`${name} [${at.x - at.w / 2},${at.y - at.h / 2} ${at.w}x${at.h}] not whole on the page`);
+      }
+    }
   }
 
   // The model's part of the window, and what is over it.

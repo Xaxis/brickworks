@@ -32,7 +32,7 @@ func _run() -> void:
 				root.size_changed.disconnect(call)
 		var main_script: GDScript = _main.get_script()
 		root.content_scale_factor = main_script.sized_factor(Room.across(), Room.down(), true,
-			DisplayServer.screen_get_scale())
+			DisplayServer.screen_get_scale(), true)
 	_world = _main.get("_world")
 	_builder = _main.get("_builder")
 	_store = _main.get("_store")

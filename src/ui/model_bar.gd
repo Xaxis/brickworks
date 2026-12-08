@@ -19,6 +19,8 @@ const AppHeader := preload("res://src/ui/app_header.gd")
 ## The model as a tab (studioshell): src/ui/studio/doc_tabs.gd.
 const DocTabsScript := preload("res://src/ui/studio/doc_tabs.gd")
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+## What folds as the window narrows (narrowfit): the frame's one table.
+const Folds := preload("res://src/ui/studio/folds.gd")
 
 ## The open models as tabs, the name field in the first (DocTabs).
 var tabs: DocTabsScript
@@ -70,6 +72,10 @@ var plain: bool = false
 ## on the plain one Simple keeps (set_simple); not on the viewer's, Build
 ## it's or the page laid out by hand.
 var controls: PanelContainer
+## Simple | Full as one control where the row is narrow (Folds switch_one,
+## narrowfit): the mode on now with a chevron, both modes in its menu.
+var mode_button: Button
+var _mode_menu: PopupMenu
 ## Simple's header: plain, the switch kept (Main.use_controls).
 var simple: bool = false
 ## Simple | Full put away for a row too narrow for it, Simple a row of "…"
@@ -361,6 +367,19 @@ func _build() -> void:
 	controls = AppHeader.controls_switch(1.0, false, func(layer: StringName) -> void:
 		controls_picked.emit(layer), &"simple" if simple else &"full")
 	row.add_child(controls)
+	# The switch as one control in a narrow window (Folds switch_one): the mode
+	# on now and a chevron, Simple and Full under it.
+	mode_button = Button.new()
+	mode_button.name = "mode_one"
+	StudioLook.dress_header(mode_button, &"SecondaryButton")
+	FocusGuard.by_keyboard(mode_button)
+	mode_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mode_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	mode_button.icon = StudioLook.icon("chevron_down", 14.0, self)
+	mode_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	mode_button.visible = false
+	mode_button.pressed.connect(_open_mode_menu)
+	row.add_child(mode_button)
 	# Share, the one strong button, before your account (studioshell).
 	save_button = _studio_button(row, "save", "Save", "save", &"SecondaryButton", "save")
 	save_button.visible = false
@@ -505,35 +524,80 @@ func _place_finder_key() -> void:
 		and not (_finder_key.get_child(0) as Label).text.is_empty()
 
 
-## Find a command and Share as their pictures alone below FOLD_ALL_BELOW,
-## their words in their tooltips: in a window that narrow the row kept them
-## whole and went onto a second line (app_menu_probe at 720 units).
+## Find a command and Share as the frame's folds say (Folds, narrowfit): the
+## search 300 wide in its words, 200 saying "Search" (finder_short), its
+## picture alone (finder_icon); Share in words or its picture (share_icon),
+## the words in their tooltips. Off the frame (a phone's top bar is its own),
+## the window's width alone says, as it did.
 func _fit_studio_buttons() -> void:
 	if finder == null or share_button == null:
 		return
-	var narrow: bool = _narrow()
-	var roomy: bool = Room.across() >= 1200.0 and not _finder_gives
+	var narrow: bool = Folds.on(&"finder_icon") if framed else _narrow()
+	var short: bool = (Folds.on(&"finder_short") if framed else Room.across() < 1200.0) or _finder_gives
 	# At 200 wide "Search commands and parts" ran under its "Ctrl K" chip
 	# (uxaudit2, 1024 x 768): "Search" there, the whole in its tooltip.
-	finder.text = "" if narrow else (str(finder.get_meta("words", "Search commands and parts")) if roomy
-		else tr("Search"))
-	finder.custom_minimum_size.x = 0.0 if narrow else (FINDER_WIDE if roomy else 200.0)
-	share_button.text = "" if narrow else tr("Share")
+	finder.text = "" if narrow else (tr("Search") if short
+		else str(finder.get_meta("words", "Search commands and parts")))
+	finder.custom_minimum_size.x = 0.0 if narrow else (200.0 if short else FINDER_WIDE)
+	share_button.text = "" if (Folds.on(&"share_icon") if framed else _narrow()) else tr("Share")
 	_show_history_button()
 
 
 ## The History's chevron after Redo: in Full, where the row has room for it.
-## Under 1200 across (where the tool bar drops its words) it folded Simple |
-## Full into "…" at 1100 (fit_check): there the arrows' hold and right click
-## open the History, as they do everywhere.
+## Folded with the search's words (finder_short, under 1200 across, where the
+## tool bar drops its words): it folded Simple | Full into "…" at 1100
+## (fit_check). There the arrows' hold and right click open the History, as
+## they do everywhere.
 func _show_history_button() -> void:
 	if history_button != null:
 		# And not while the tabs need the room (_finder_gives), as the search
 		# gives them its own: at 1280 with three models it took the room a
 		# second tab stood in (docedit7's strip before it came), and every
 		# other model was reached through ⌄ alone (docedit8, doctabs_flow).
-		history_button.visible = not plain and not simple and Room.across() >= 1200.0 \
-			and not _finder_gives
+		var short: bool = Folds.on(&"finder_short") if framed else Room.across() < 1200.0
+		history_button.visible = not plain and not simple and not short and not _finder_gives
+
+
+## The app bar folded to the window (Folds, narrowfit): the table's folds for
+## its width, and the next while the row is still wider than the bar.
+func _fit_folds() -> void:
+	var room: float = get_viewport().get_visible_rect().size.x
+	Folds.fit(&"app", room, _apply_folds, func() -> bool: return row_needs() <= room)
+
+
+## The search, Share, Simple | Full and the menus as the folds hold now.
+func _apply_folds() -> void:
+	_fit_studio_buttons()
+	switch_folded = false
+	_show_switch()
+	_fold_menus(0 if Folds.on(&"menus_one") else _menu_buttons().size())
+
+
+## The app bar's row on one line, in units: each control it shows with the
+## gap before it, the model's tab at its narrowest (_fit_mark), and the bar's
+## own margins. Wider than the window, the row wraps (HFlowContainer) or runs
+## off it.
+func row_needs() -> float:
+	var row: HFlowContainer = brand.get_parent()
+	var gap: float = float(row.get_theme_constant("h_separation"))
+	var units: float = 0.0
+	var first: bool = true
+	for child: Node in row.get_children():
+		var control: Control = child as Control
+		if control == null or not control.visible:
+			continue
+		units += 0.0 if first else gap
+		first = false
+		if control == tabs:
+			units += _tab_without_name() + maxf(DocTabsScript.NAME_LEAST, minf(tabs.name_wants(), NAME_NARROW))
+		elif control == menus:
+			for button: MenuButton in _menu_buttons():
+				if button.visible:
+					units += _menu_width(button) + float(menus.get_theme_constant("separation"))
+		else:
+			units += control.get_combined_minimum_size().x
+	var ground: StyleBox = get_theme_stylebox("panel")
+	return units + (ground.get_minimum_size().x if ground != null else 0.0)
 
 
 ## Whether a command can be used now (Shell.can), for Undo and Redo greyed
@@ -692,11 +756,17 @@ func _fit_header() -> void:
 	# Below the toolbar's size the menus give way instead, the last first,
 	# into "…": at 150% or in German a narrow window's row was wider than
 	# the window, and the whole column with it (wingreview3 F3).
-	if not Phone.on():
-		_fit_studio_buttons()
+	if framed and not Phone.on():
 		# Under the studio's frame the bar keeps its size, its words 12 and 13
-		# (docs/STUDIO_LAYOUT.md): the menus fold into "…" first.
-		var least: float = pt if framed else minf(pt, LEAST_PT)
+		# (docs/STUDIO_LAYOUT.md), at every width: what gives way is the frame's
+		# one table of folds (narrowfit), once the bar is dressed below. The
+		# header made smaller, and the menus folded one at a time into "…", let
+		# a 933-point window's row run off its side.
+		if home != null:
+			mark.visible = plain
+	elif not Phone.on():
+		_fit_studio_buttons()
+		var least: float = minf(pt, LEAST_PT)
 		var shown: int = _shown_at(gutter, least, true)
 		var fits: float = _fitting_pt(gutter, shown, true)
 		# Simple | Full on the row only where it folds no menu and makes the
@@ -744,6 +814,8 @@ func _fit_header() -> void:
 		AppHeader.dress_switch(controls, pt, false)
 	_dress_face()
 	_dress_count(pt)
+	if framed and not Phone.on():
+		_fit_folds()
 	if is_equal_approx(density, _mark_drawn_at) and is_equal_approx(pt, _mark_drawn_pt):
 		return
 	_mark_drawn_at = density
@@ -884,7 +956,53 @@ func _shown_at(gutter: float, least: float, with_switch: bool) -> int:
 ## (the way back), on Full's header unless folded, never on the viewer's,
 ## Build it's or the page laid out by hand.
 func _show_switch() -> void:
-	controls.visible = simple or (not plain and not switch_folded)
+	var wanted: bool = simple or (not plain and not switch_folded)
+	# One control where the frame's folds say (switch_one, narrowfit).
+	var one: bool = framed and not Phone.on() and Folds.on(&"switch_one")
+	controls.visible = wanted and not one
+	if mode_button != null:
+		mode_button.visible = wanted and one
+		_name_mode_button()
+
+
+## The one control's words: the mode on now, its tooltip the switch's.
+func _name_mode_button() -> void:
+	if mode_button == null:
+		return
+	var on: Button = null
+	for child: Node in (controls.get_child(0) as Container).get_children():
+		if child is Button and (child as Button).button_pressed:
+			on = child
+	if on == null:
+		return
+	if mode_button.text != on.text:
+		mode_button.text = on.text
+	mode_button.tooltip_text = on.tooltip_text
+	mode_button.accessibility_name = on.text
+
+
+## Simple and Full under the one control, the mode on now ticked; one picked
+## as the switch picks it.
+func _open_mode_menu() -> void:
+	if _mode_menu == null:
+		_mode_menu = PopupMenu.new()
+		_mode_menu.name = "mode_menu"
+		add_child(_mode_menu)
+		_mode_menu.id_pressed.connect(func(id: int) -> void:
+			controls_picked.emit(&"simple" if id == 0 else &"full"))
+	_mode_menu.clear()
+	var n: int = 0
+	for child: Node in (controls.get_child(0) as Container).get_children():
+		var button := child as Button
+		if button == null:
+			continue
+		_mode_menu.add_radio_check_item(button.text, n)
+		_mode_menu.set_item_checked(n, button.button_pressed)
+		_mode_menu.set_item_tooltip(n, button.tooltip_text)
+		n += 1
+	_mode_menu.reset_size()
+	var at: Rect2 = mode_button.get_global_rect()
+	_mode_menu.popup(Rect2i(Vector2i(roundi(at.position.x), roundi(at.end.y + 4.0)), Vector2i.ZERO))
 
 
 ## The menus on the row, in order (Shell's), "…" not among them.
@@ -977,6 +1095,7 @@ func set_simple(yes: bool) -> void:
 ## Which of Simple | Full the switch shows chosen.
 func show_controls(layer: StringName) -> void:
 	AppHeader.show_controls(controls, layer)
+	_name_mode_button()
 
 
 ## Account pressed: who is signed in, in the app; on somebody else's model,
@@ -1033,7 +1152,7 @@ func _fit_mark() -> void:
 		# The search gives the tabs its last 100 units (300 to 200, as under
 		# 1200 across) while they would not all stand whole beside it at 300:
 		# at 1280 three tabs had room for one and ⌄.
-		if tabs_room < INF and not _narrow() and Room.across() >= 1200.0:
+		if tabs_room < INF and not (Folds.on(&"finder_short") if framed else Room.across() < 1200.0):
 			var at_wide: float = tabs_room - (FINDER_WIDE - finder.custom_minimum_size.x)
 			var gives: bool = tabs.count() > 1 and not tabs.fits_whole(at_wide)
 			if gives != _finder_gives:
@@ -1059,6 +1178,9 @@ func controls_by_name() -> Dictionary:
 	var out: Dictionary = {"model_name": _name, "account": _account, "app_menu": mark, "app_header": self}
 	if home != null:
 		out["app_home"] = home
+	# Simple | Full as one control in a narrow window (narrowfit).
+	if mode_button != null and mode_button.is_visible_in_tree():
+		out["mode_one"] = mode_button
 	if tabs != null and tabs.is_visible_in_tree():
 		out.merge(tabs.controls_by_name())
 		out["studio_finder"] = finder
