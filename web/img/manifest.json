@@ -74,15 +74,16 @@
  {
   "slug": "compare-simulate",
   "files": {
-   "poster": "compare-simulate.webp",
-   "webm": "compare-simulate.webm",
-   "mp4": "compare-simulate.mp4"
+   "poster": "compare-simulate-1200.webp",
+   "poster-600": "compare-simulate-600.webp",
+   "av1": "compare-simulate.av1.mp4",
+   "h264": "compare-simulate.h264.mp4"
   },
   "width": 1200,
   "height": 750,
-  "source": "~/.claude/claude-core/bin/heavy xvfb-run -a --server-args=\"-screen 0 1600x1000x24\" node --env-file=.env tools/web/compare_media.mjs --url=https://brickworks.diy/app (headed Chromium on SwiftShader, the window grabbed by ffmpeg's x11grab), 2026-10-13, then node tools/web/compare_media.mjs --encode (its CROPS); scene simulate: Tools, Simulate mechanism…, Play for 150 s, the 43 frames the page drew kept at 8 a second; poster: the panel's readout. Kept until Simulate turns the orrery again (pre261 stops it at 6.7 degrees, unit orrery): then tools/site/compare_capture.json's held cut is retaken",
-  "subject": "Tools, Simulate mechanism on the orrery",
-  "alt": "Tools, Simulate mechanism on an orrery of the Sun and eight planets: the panel lists each planet's year against NASA's, Mercury 0.24 Earth years against 0.2408 and Mars 1.875 against 1.8808, and the gears, tinted blue for slow and orange for fast, turn the planets' arms round the central shaft.",
+  "source": "tools/site_shots.sh: tools/site/hero_capture.py --plan=tools/site/compare_capture.json, cut simulate (the orrery, its stop check done before Play), retaken 2026-12-08 (orreryclip); October's browser-filmed clip until then",
+  "subject": "Simulate mechanism on the orrery",
+  "alt": "An orrery of the Sun and eight planets in the studio, Simulate mechanism open beside it: the panel lists each planet's year against NASA's, Mercury 0.24 Earth years against 0.2408 and Mars 1.875 against 1.8808, and says the crank turns all the way round with nothing meeting. Play is pressed, and the gears, tinted blue for slow and orange for fast, turn the planets' arms round the central shaft.",
   "caption": "Gear trains turn at their real ratios"
  },
  {
