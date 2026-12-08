@@ -35,16 +35,17 @@ const MARK := "LAYOUT LOOP:"
 ## What a control hears that a layout pass makes, counted.
 const SIGNALS: Array[StringName] = [&"resized", &"minimum_size_changed", &"sort_children", &"theme_changed"]
 ## The most of any one of them one control may hear in one frame. A settling
-## frame's most across layout_settle_probe's sizes and states was well under
-## it; the two deferred loops heard them without end.
+## frame's most across layout_settle_probe's sweep was 6 resized, 3 minimum
+## sizes and 5 sorts; the two deferred loops heard them without end.
 const HEARD_A_FRAME := 100
 ## theme_changed is said inside the change that makes it, so a loop through it
 ## is a call that re-enters itself (centre_words' through the follower, about
 ## 300 deep before the stack ran out), seen on the stack each HEARD_A_FRAME.
 ## Without one it is a burst, bounded by the theme: the follower smoothing
 ## every box at a new density pings each control holding one, once a
-## property. Only this many of those is a loop.
-const THEME_BURST := 50 * HEARD_A_FRAME
+## property (2,074 times on one control in the start's frame, measured; a
+## settling frame's most of the others was 6). Only this many is a loop.
+const THEME_BURST := 100 * HEARD_A_FRAME
 ## The same script call this many times on the stack has re-entered itself.
 const REENTERED := 3
 ## The times one control may enter the tree in one frame: placed, and moved
@@ -249,8 +250,11 @@ func _listeners() -> PackedStringArray:
 				if target == self or target == null:
 					continue
 				var script: Script = target.get_script() as Script
+				# An inner class's script has no path of its own: its node's name
+				# (BwTheme's follower is BwSmoother).
 				var owner_name: String = script.resource_path.get_file().get_basename() \
-					if script != null and not script.resource_path.is_empty() else target.get_class()
+					if script != null and not script.resource_path.is_empty() \
+					else (str((target as Node).name) if target is Node else target.get_class())
 				var named: String = "%s.%s (%s)" % [owner_name, call.get_method(), SIGNALS[which]]
 				var into: PackedStringArray = deferred if int(link["flags"]) & CONNECT_DEFERRED else direct
 				if not into.has(named):
