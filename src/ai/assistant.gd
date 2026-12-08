@@ -8462,6 +8462,7 @@ func _read_model(args: Dictionary) -> Model:
 	model.name = str(args.get("name", "Model"))
 	model.description = str(args.get("description", ""))
 	model.stands_on = _floor_of(args)
+	_floor_said = ""
 	model.roof_openings = args.get("roof_openings", []) if args.get("roof_openings") is Array else []
 	_read_sections(model, args)
 	for section: Section in model.sections.values().duplicate():
@@ -13094,6 +13095,9 @@ static func _queue_assemblies(named: Array[Dictionary]) -> Array[Dictionary]:
 ## What the last design or edit read gave its parts that they were not asked
 ## as, a colour or a number ([method _given_said]), or "".
 var _made_said: String = ""
+## What the last design's floor was laid in that it did not say ([method
+## _floor_made]), or "".
+var _floor_said: String = ""
 ## What the last design read said of the parts its mirror patterns made with
 ## no mirror image, or could not make ([method _mirror_images]), or "": in
 ## every reply to it, a design's or a few parts' ([method _placed_said]).
@@ -20990,6 +20994,7 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 		if not named.is_empty() and named != "Model":
 			titled.emit(named)
 		if not model.stands_on.is_empty():
+			_floor_made(model.stands_on)
 			# The floor's step is the design's, after its checks have waited:
 			# whoever's it was as it began, whoever else acts meanwhile.
 			Builder.by(as_by, floor_chosen.emit.bind(model.stands_on))
@@ -20997,6 +21002,31 @@ func _apply(model: Model, finished: bool = true, gradually: bool = false,
 	else:
 		sketched.emit(_placed_ids.size())
 	return true
+
+
+## The baseplate a design said it stands on, in a colour every plate it is cut
+## into was made in (ModelFloor.made_colour), as [method _made_colours] puts
+## each part it places in one: [param stands_on]'s colour switched where it was
+## not, and the switch said in [member _floor_said] for the design's answer.
+## The chalet stood on 16 x 24 and 8 x 24 baseplates in White, never made in
+## it, and Tested refused it (roofdesign, 12-07).
+func _floor_made(stands_on: Dictionary) -> void:
+	var asked: int = int(stands_on.get("colour", -1))
+	if library == null or asked < 0 or str(stands_on.get("kind", "")) != ModelFloor.BASEPLATE:
+		return
+	var standing: Array[BrickWorld.Brick] = []
+	for brick: BrickWorld.Brick in world.bricks():
+		if not scenery.has(brick.id):
+			standing.append(brick)
+	var floor: ModelFloor = ModelFloor.make(ModelFloor.BASEPLATE, 32, 32, asked) \
+		.fitted_to(_bounds_of(standing))
+	var made: int = floor.made_colour(library)
+	if made == asked:
+		return
+	stands_on["colour"] = made
+	_floor_said = ("Its baseplate (%s) was never made in %d %s, so it is laid in %d %s, the nearest "
+		% [floor.plates_named(library), asked, _colour_name(asked), made, _colour_name(made)]
+		+ "colour every plate of it was made in.")
 
 
 ## A design's landing refused, the model it was for no longer open ([method
@@ -22600,8 +22630,10 @@ ramp down, a turret or a jib on a turntable, a hook on its line — a \
 section on a hinge or a turntable.
   A display stand with a nameplate, for a display model: a black base, \
 a plaque on it, the model held up the way it is shown. The plaque is \
-printed (a printed tile or slope that names the subject or its story); \
-a blank one reads as unfinished. Joined to the model — or, where it \
+printed (a printed tile or slope that names the subject or its story, \
+or a sticker drawn on a plain tile: print_part sticker=true; a print \
+drawn here is no real element and fails Tested); a blank one reads as \
+unfinished. Joined to the model — or, where it \
 stands apart (a plaque in front of a car), named as an assembly of its \
 own: a piece apart that nothing names is a part that has come off, and \
 fails.
@@ -24124,6 +24156,8 @@ func _built_from_outside(design: Model, report: Dictionary) -> String:
 	var apart: String = str(report.get("pieces_said", ""))
 	if not apart.is_empty():
 		said.append(apart)
+	if not _floor_said.is_empty():
+		said.append(_floor_said)
 	var numbers: String = _numbers_said()
 	if not numbers.is_empty():
 		said.append(numbers)

@@ -3988,7 +3988,19 @@ Their VQA and ELO need Gemma 4 31B in about 62 GB of GPU memory: not run here.
   twelve house models and three of sculpt170's six bench designs failing the
   mark's parts test; recoloured so, all eighteen pass it, same parts in the
   same places. `availability_probe` checks 3030 in 484 Dark Orange goes in 70
-  Reddish Brown, added and recoloured, and is said.
+  Reddish Brown, added and recoloured, and is said. **The same for every part
+  a design puts in** (designtested, 12-07): its floor's baseplates
+  (`ModelFloor.made_colour`, the nearest baseplate colour every plate it is cut
+  into was made in, from `Assistant._floor_made` and `main._on_floor_chosen`;
+  said in the design's answer, `_floor_said`) and a figure's parts and
+  accessories (`FigureTool.made_colours`, said in add_minifig's answer).
+  roofdesign's chalet stood on 16 x 24 and 8 x 24 baseplates in White and its
+  skier wore a Blue knit cap, none made. **One rule for stickers**: a sticker
+  drawn here (`Stickers.is_sticker`) is the model's own sheet, as a set's, and
+  passes Tested's parts test, counted ("1 sticker drawn for its own sheet");
+  a print or part made here still fails it, and print_part's answer for a
+  print drawn here says so. Check: `designtested_probe` (a 24 x 24 White floor,
+  a Blue knit cap, a sticker on a tile through `SharedPages.attach_tested`).
 - **An edit that changes nothing says so, and why** (`Assistant._edit`,
   `_unchanged_why`, 2026-10-24). A recolour to the colour a part is, or to
   one its part was never made in whose nearest is the colour it is, changes
