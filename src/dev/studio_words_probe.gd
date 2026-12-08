@@ -443,7 +443,7 @@ func _gather_names() -> void:
 		var info: PartLibrary.PartInfo = library.parts[part_id]
 		_plain_names[_plain(info.name)] = true
 		_plain_names[_plain(PartsBin.tile_name(info))] = true
-		_plain_names[_plain(Inventory._tidy(info.name))] = true
+		_plain_names[_plain(PartWords.english(info.name))] = true
 
 
 ## Whether [param text] is names alone: each part a join divides it into a

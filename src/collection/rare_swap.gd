@@ -748,7 +748,7 @@ func into_words(lot: Lot) -> String:
 		return "no swap in %d sets or more: %s" % [COMMON_IN, lot.none_why]
 	if not lot.into_part.is_empty():
 		var info: PartLibrary.PartInfo = library.parts.get(lot.into_part)
-		var named: String = Inventory._tidy(info.name) if info != null else lot.into_part
+		var named: String = PartWords.english(info.name) if info != null else lot.into_part
 		if lot.drops_print():
 			return ("the plain %s (%s), without its print, %s" % [named, lot.into_part,
 				sets_words(lot.into_sets)]) + ("; still made in its colour"

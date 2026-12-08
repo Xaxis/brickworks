@@ -535,8 +535,8 @@ func _reading(text: String) -> PackedStringArray:
 		var code: int = int(key.get_slice("|", 1))
 		var info: PartLibrary.PartInfo = known.get(id) as PartLibrary.PartInfo
 		var colour: Variant = library.colors.get(code) if library != null else null
-		said.append("%d x %s %s, %s" % [int(by_part[key]), id,
-			Inventory._tidy(info.name) if info != null else "(made in the app)",
+		said.append("%d × %s %s, %s" % [int(by_part[key]), id,
+			PartWords.english(info.name) if info != null else "(made in the app)",
 			(colour as PartLibrary.BrickColor).name if colour is PartLibrary.BrickColor else "colour %d" % code])
 	if not said.is_empty():
 		lines.append("The most used: %s." % "; ".join(said))

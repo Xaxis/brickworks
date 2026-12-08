@@ -375,7 +375,7 @@ static func merge_bricks(builder: Builder, ids: Array, select: bool) -> Dictiona
 			"words": "no room to merge them there" if refused > 0
 				else "no real part%s is made of these: nothing merged" % named}
 	var words: String = "merged %s into %s" % [Builder._many(removes.size()),
-		"a " + Inventory._tidy(library.parts[str(adds[0]["part"])].name) if adds.size() == 1
+		"a " + PartWords.english(library.parts[str(adds[0]["part"])].name) if adds.size() == 1
 		else str(adds.size())]
 	var made: PackedInt64Array = _swap(builder, ids, removes, adds, words, select)
 	if refused > 0:
@@ -696,7 +696,7 @@ static func _tables(library: PartLibrary) -> void:
 		var info: PartLibrary.PartInfo = library.parts[id]
 		if info.is_redirect() or info.custom or not info.category in ["Brick", "Plate", "Tile", "Slope"]:
 			continue
-		var name: String = Inventory._tidy(info.name)
+		var name: String = PartWords.english(info.name)
 		var found: RegExMatch = _plain_name.search(name)
 		if found != null:
 			var kind: String = found.get_string(1)

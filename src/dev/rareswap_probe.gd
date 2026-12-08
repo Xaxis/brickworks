@@ -761,7 +761,7 @@ func _case_words() -> void:
 		texts.append("rare: " + RareSwap.sets_words(lot.sets))
 		names.append_array([lot.name, lot.colour_name])
 		if not lot.into_part.is_empty() and _library.parts.has(lot.into_part):
-			names.append(Inventory._tidy((_library.parts[lot.into_part] as PartLibrary.PartInfo).name))
+			names.append(PartWords.english((_library.parts[lot.into_part] as PartLibrary.PartInfo).name))
 		if lot.into_colour >= 0:
 			names.append(_library.color(lot.into_colour).name.replace("_", " "))
 	names.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())

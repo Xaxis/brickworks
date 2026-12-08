@@ -297,7 +297,7 @@ func _alone(brick_id: int) -> Dictionary:
 	var whole: int = SelectBy.connected(_world, _builder.lattice, [brick_id], _store.scenery).size() - 1
 	var look_ms: float = (Time.get_ticks_usec() - t0) / 1000.0
 	return {"id": brick_id, "at": at, "path": path, "joined": whole, "words": _words(whole),
-		"name": Inventory._tidy(info.name) if info != null else brick.part_id, "look": look_ms}
+		"name": PartWords.english(info.name) if info != null else brick.part_id, "look": look_ms}
 
 
 ## Editing inside [param path], as a double click on it enters it; the

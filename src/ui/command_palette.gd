@@ -533,7 +533,7 @@ func _add_rows(upto: int) -> void:
 
 func _part_row(item: TreeItem, part_id: String) -> void:
 	var info: PartLibrary.PartInfo = shell.library.parts.get(part_id)
-	item.set_text(0, Inventory._tidy(info.name) if info != null else part_id)
+	item.set_text(0, PartWords.english(info.name) if info != null else part_id)
 	item.set_text(1, "Part %s" % part_id)
 	item.set_custom_color(1, _ink("ink_soft"))
 

@@ -26,7 +26,7 @@ extends Control
 
 ## Comment on this part was chosen: [param part] is the part as a pin sends
 ## it ({part, colour, at}) with its brick, its name and how the box says it
-## (said: "On the 2 × 4 brick").
+## (said: "On the 2×4 brick").
 signal comment_wanted(part: Dictionary)
 ## A pin's part was lit (the viewer) or selected (the studio), and framed.
 signal shown(brick_id: int)
@@ -413,7 +413,7 @@ func brick_of(one: Dictionary) -> int:
 
 
 ## How [param one] is said where it is listed: {words, number, pressable,
-## resolved}: "On the 2 × 4 brick, step 12", with ", moved since" for a part
+## resolved}: "On the 2×4 brick, step 12", with ", moved since" for a part
 ## moved since; "On version 2" for one on no part of the model shown, which
 ## is not pressed.
 func line_of(one: Dictionary) -> Dictionary:

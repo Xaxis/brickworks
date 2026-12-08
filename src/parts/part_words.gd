@@ -376,8 +376,9 @@ const PLAIN: Dictionary = {"à": "a", "â": "a", "ä": "a", "á": "a", "ç": "c"
 	"ú": "u", "ù": "u", "û": "u", "ü": "u", "ß": "ss", "œ": "oe"}
 
 ## A size or a count as LDraw writes it: 2, 1×2, 1 x 2 x 0.667, 1/2, 4L, 12V, #3.
-## A plain part as PinPlace.part_said words it: its size, then its kind.
-static var PLAIN_SAID := RegEx.create_from_string("^(\\d+(?: × \\d+){1,2}) ([a-z]+(?: [a-z]+)?)$")
+## A plain part as PinPlace.part_said words it: its size, then its kind
+## ("2×4 brick"; "2 × 4 brick" before words2).
+static var PLAIN_SAID := RegEx.create_from_string("^(\\d+(?: ?× ?\\d+){1,2}) ([a-z]+(?: [a-z]+)?)$")
 static var NUMBER := RegEx.create_from_string(
 	"^(#?\\d+(\\.\\d+)?(/\\d+)?|\\.\\d+)( ?[x×] ?(\\d+(\\.\\d+)?(/\\d+)?|\\.\\d+))*(L|V|mm)?$")
 ## The nouns by their English, singular and plural: -> [entry, whether plural].

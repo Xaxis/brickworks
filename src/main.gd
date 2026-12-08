@@ -5154,10 +5154,10 @@ func _ask_context() -> Dictionary:
 				continue
 			var info: PartLibrary.PartInfo = _library.parts.get(str(one["part"]))
 			var colour: PartLibrary.BrickColor = _library.colors.get(int(one["colour"]))
-			var said: String = pins.part_said(info.name if info != null else "")
+			var said: String = pins.part_said(PartWords.english(info.name) if info != null else "")
 			# Each its own pattern of the locale's, "the %s in %s", its two
 			# places a part's name and a colour's, which PartWords says: with a
-			# comma for the colour ("the 2 × 4 brick, red"), a list of two
+			# comma for the colour ("the 2×4 brick, red"), a list of two
 			# parts could not be told from one, and stayed English (greenreds).
 			var hue: String = colour.name.replace("_", " ").to_lower() if colour != null else ""
 			one["words"] = ("the %s in %s" % [said, hue] if not hue.is_empty() else "the %s in its own colour" % said) \
@@ -7720,7 +7720,7 @@ func _visitor_words(words: String) -> String:
 		var brick: BrickWorld.Brick = _world.get_brick(one.get_string(1).to_int())
 		var info: PartLibrary.PartInfo = _library.parts.get(brick.part_id) if brick != null else null
 		if info != null:
-			said = said.left(one.get_start()) + "the " + Inventory._tidy(info.name) + said.substr(one.get_end())
+			said = said.left(one.get_start()) + "the " + PartWords.english(info.name) + said.substr(one.get_end())
 	return said
 
 
@@ -7864,7 +7864,7 @@ func _view_hover() -> void:
 	var shown: BrickWorld.Brick = _world.get_brick(under)
 	var info: PartLibrary.PartInfo = _library.parts.get(shown.part_id)
 	var colour: PartLibrary.BrickColor = _library.color(shown.color_code)
-	_share_view.hover("%s · %s" % [Inventory._tidy(info.name) if info != null else shown.part_id,
+	_share_view.hover("%s · %s" % [PartWords.english(info.name) if info != null else shown.part_id,
 		colour.name if colour != null else "colour %d" % shown.color_code], at)
 
 
@@ -10442,7 +10442,7 @@ func _make_elements() -> void:
 		_on_part_chosen(part_id)
 		var info: PartLibrary.PartInfo = _library.parts.get(part_id)
 		_bar.say("made %s — it is in the parts bin under Custom" % (
-			Inventory._tidy(info.name) if info != null else part_id)))
+			PartWords.english(info.name) if info != null else part_id)))
 
 
 ## [member _studio], its scripts compiled a few frames apart the first time

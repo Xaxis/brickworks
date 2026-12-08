@@ -122,7 +122,7 @@ static func _mesh_row(library: PartLibrary, part_id: String) -> Array:
 		return [part_id, "", part_id, -10, -24, -10, 10, 0, 10]
 	var box: AABB = info.bounds
 	var made: bool = info.custom or library.custom.has(part_id)
-	return [part_id, "" if made else info.mesh_hash, Inventory._tidy(info.name),
+	return [part_id, "" if made else info.mesh_hash, PartWords.english(info.name),
 		box.position.x, box.position.y, box.position.z, box.end.x, box.end.y, box.end.z]
 
 

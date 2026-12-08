@@ -225,7 +225,7 @@ static func describe(library: PartLibrary, id: String) -> String:
 			+ "A bar %d LDU (%d stud%s) long and 8 across, drawn standing as 87994 is: its "
 			+ "origin is its top end and the rest of it below. A clip grips it anywhere "
 			+ "along it, and either end goes into a hollow stud (3062b's); turn it to lie "
-			+ "level.") % [id, Inventory._tidy(info.name), id, made.across * 20, made.across,
+			+ "level.") % [id, PartWords.english(info.name), id, made.across * 20, made.across,
 			"" if made.across == 1 else "s"]
 	var size: Vector3i = PartEditor.size_of(mesh)
 	var top: int = 0
@@ -249,7 +249,7 @@ static func describe(library: PartLibrary, id: String) -> String:
 				under += 1
 	var said := PackedStringArray()
 	said.append("Made part \"%s\": %s. It is in the parts library now (Custom) — use \"%s\" as "
-		% [id, Inventory._tidy(info.name), id]
+		% [id, PartWords.english(info.name), id]
 		+ "the part in check_design, edit_model or submit_design like any other, and a "
 		+ "saved model carries it.")
 	# The height as it is, not rounded to a whole plate: a bracket's upright

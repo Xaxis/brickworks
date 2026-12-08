@@ -591,7 +591,7 @@ func _named_part(id: int) -> String:
 
 static func _named(library: PartLibrary, part_id: String) -> String:
 	var info: PartLibrary.PartInfo = library.parts.get(part_id) if library != null else null
-	return Inventory._tidy(info.name) if info != null else part_id
+	return PartWords.english(info.name) if info != null else part_id
 
 
 ## What a session reads of the view (AppTools' weakest_joints), from the

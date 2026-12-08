@@ -87,6 +87,8 @@ _data("src/ui/element_dialog.gd", "a part made from another: its file's title, L
       "if info.custom else ElementMaker.from_part(id, info.name, info.size.y,")
 _data("src/ui/parts_bin.gd", "the given name of a print of your own, kept in its title",
       "var given: String = PartPrints.given_name(info.name)")
+_data("src/ui/parts_bin.gd", "a search's and an order's score, read from the name's words",
+      "var name: String = _squeeze(info.name)", "var name: String = _squeeze(info.name.strip_edges())")
 _data("src/prints/print_editor.gd", "the given name of a print of your own, kept in its title",
       "if info != null and not PartPrints.given_name(info.name).is_empty():",
       "_name.text = PartPrints.given_name(info.name)")

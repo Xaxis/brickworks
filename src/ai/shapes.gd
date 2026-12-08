@@ -6735,7 +6735,7 @@ class Plan extends RefCounted:
 		# Said only if it is still there once the shape is joined and pruned
 		# (Shapes.lay): a windscreen said and not laid is worse than none said.
 		var laid: String = (("The screen at %s is a windscreen, %s (%s), %d studs across, "
-			% [where, id, info.name if info != null else id, w])
+			% [where, id, PartWords.english(info.name) if info != null else id, w])
 			+ "its foot at %s %s standing on the plates at y=%s, leaning back %d plates over "
 			% [spec["along"], name_of.call(foot_at), Shapes._num(base + y0 + origin.y), h]
 			+ "%d studs to its top row at %s %s, the roof on its top studs two plates over it."

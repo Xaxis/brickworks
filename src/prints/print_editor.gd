@@ -265,7 +265,7 @@ func _begin(part_id: String) -> void:
 		_papers[area.key] = PrintPaint.new(area.size.x, area.size.y)
 	var info: PartLibrary.PartInfo = library.parts.get(base)
 	_titled("Draw a print on the hips and legs" if slot == "legs" and with.has("hips")
-		else "Draw a print on %s" % (Minifig._plain(info.name) if info != null else base))
+		else "Draw a print on %s" % (PartWords.english(info.name) if info != null else base))
 	if _areas.is_empty():
 		_status.text = "%s has no face a print can go on." % base
 		_save.disabled = true
@@ -930,17 +930,18 @@ func _fill_starts() -> void:
 		_starts.append(["Starter: " + kind, "starter:" + kind])
 	for id: String in PartPrints.bases:
 		if not base.is_empty() and PartPrints.bases[id] == base and library.parts.has(id):
-			_starts.append(["Made here: " + _short(library.parts[id].name), id])
+			_starts.append(["Made here: " + _short(PartWords.english(library.parts[id].name)), id])
 	if not base.is_empty():
 		for info: PartLibrary.PartInfo in PartPrints.prints_of(library, base, 80):
-			_starts.append(["%s %s" % [info.id, _short(info.name)], info.id])
+			_starts.append(["%s %s" % [info.id, _short(PartWords.english(info.name))], info.id])
 	for entry: Array in _starts:
 		_start.add_item(str(entry[0]))
 	_start.select(0)
 
 
-static func _short(full: String) -> String:
-	var text: String = Minifig._plain(full)
+## [param text], a part's one name (PartWords.english), after its " with ":
+## what sets a print apart from its base.
+static func _short(text: String) -> String:
 	var cut: int = text.find(" with ")
 	return text.substr(cut + 6) if cut > 0 else text
 

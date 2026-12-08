@@ -112,7 +112,7 @@ func _row(id: String, count: int) -> Control:
 	var size: Vector2 = Stickers.size_of(library, id) * Lbm.LDU_MM
 	var info: PartLibrary.PartInfo = library.parts.get(id)
 	var words := Label.new()
-	words.text = "%s\n%s x %s mm%s" % [StickerSheet._title(info.name if info != null else id),
+	words.text = "%s\n%s × %s mm%s" % [StickerSheet._title(PartWords.english(info.name) if info != null else id),
 		String.num(size.x, 1), String.num(size.y, 1), "  ·  %d on the model" % count if count > 0 else ""]
 	words.add_theme_font_size_override("font_size", 12)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL

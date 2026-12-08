@@ -968,7 +968,7 @@ static func where_words(found: Dictionary) -> String:
 
 func part_name(part_id: String) -> String:
 	var info: PartLibrary.PartInfo = library.parts.get(part_id)
-	return Inventory._tidy(info.name) if info != null else part_id
+	return PartWords.english(info.name) if info != null else part_id
 
 
 func colour_name(code: int) -> String:

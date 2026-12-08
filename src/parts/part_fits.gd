@@ -117,7 +117,7 @@ static func for_parts(library: PartLibrary, subjects: PackedStringArray,
 		if not _offerable(library, info):
 			continue
 		var how: int = 0
-		if not halves.is_empty() and halves.has(Inventory._tidy(info.name).to_lower()):
+		if not halves.is_empty() and halves.has(PartWords.english(info.name).to_lower()):
 			how = OTHER_HALF
 		var kinds: Dictionary = kinds_of(info)
 		for kind: String in kinds:
@@ -161,7 +161,7 @@ static func for_parts(library: PartLibrary, subjects: PackedStringArray,
 static func put_on(builder: Builder, library: PartLibrary, on: PackedInt64Array,
 		part_id: String, colour: int, eye: Vector3) -> Dictionary:
 	var info: PartLibrary.PartInfo = library.parts.get(part_id)
-	var named: String = Inventory._tidy(info.name) if info != null else part_id
+	var named: String = PartWords.english(info.name) if info != null else part_id
 	if library.mesh_for(part_id) == null:
 		return {"brick": 0, "words": "%s is not here yet" % named}
 	var bricks: Array[BrickWorld.Brick] = []
@@ -194,7 +194,7 @@ static func put_on(builder: Builder, library: PartLibrary, on: PackedInt64Array,
 				var under: BrickWorld.Brick = builder.world.get_brick(site.brick)
 				var theirs: PartLibrary.PartInfo = library.parts.get(under.part_id)
 				return {"brick": made, "words": "put %s on %s" % [named, JointSnap.describe(site,
-					Inventory._tidy(theirs.name) if theirs != null else under.part_id)]}
+					PartWords.english(theirs.name) if theirs != null else under.part_id)]}
 
 	# On studs, or under them: a 1 x 1 round plate on a jumper's.
 	var mine: Array = Attach.points_of(library, part_id)
@@ -220,7 +220,7 @@ static func put_on(builder: Builder, library: PartLibrary, on: PackedInt64Array,
 				if made != 0:
 					var theirs: PartLibrary.PartInfo = library.parts.get(brick.part_id)
 					return {"brick": made, "words": "put %s %s %s" % [named, wanted[2],
-						Inventory._tidy(theirs.name) if theirs != null else brick.part_id]}
+						PartWords.english(theirs.name) if theirs != null else brick.part_id]}
 	if mated == 0:
 		return {"brick": 0, "words": "%s has nothing that goes on what is selected" % named}
 	return {"brick": 0, "words": "no room for %s on what is selected: every place it goes on is taken"
@@ -251,7 +251,7 @@ static func _put(builder: Builder, part_id: String, colour: int, at: Transform3D
 ## The name of a part's other half, lowercase, where LDraw numbers the two
 ## halves of one part apart: "Hinge 1 x 2 Top" for "Hinge 1 x 2 Base".
 static func _other_half(name: String) -> String:
-	var words: PackedStringArray = Inventory._tidy(name).to_lower().split(" ", false)
+	var words: PackedStringArray = PartWords.english(name).to_lower().split(" ", false)
 	for n: int in words.size():
 		if HALVES.has(words[n]):
 			words[n] = HALVES[words[n]]

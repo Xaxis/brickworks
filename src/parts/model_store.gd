@@ -4954,7 +4954,7 @@ func _gone_words(motions: Motions, gone: Array) -> String:
 			if motion.joints().has(joint):
 				names.append(Motions.quoted(motion.name))
 		var info: PartLibrary.PartInfo = library.parts.get(joint.part) if library != null else null
-		said.append("%s (%s, %s, colour %d)" % [", ".join(names), Inventory._tidy(info.name) if info != null
+		said.append("%s (%s, %s, colour %d)" % [", ".join(names), PartWords.english(info.name) if info != null
 			else "part", joint.part, joint.colour])
 	return ("a motion's joint has no part where it was, kept in the file as it was: %s" if gone.size() == 1
 		else "%d motions' joints have no part where they were, kept in the file as they were: %s") % (

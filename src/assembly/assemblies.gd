@@ -2643,7 +2643,7 @@ func _room_words_part(path: String, part_id: String) -> String:
 		return "No room in %s: move what is in the way there, or use Build › Make this copy unique" \
 			% label(path)
 	return "No room in %s: %s is in the way there. Move it, or use Build › Make this copy unique" \
-		% [label(path), Inventory._tidy(info.name)]
+		% [label(path), PartWords.english(info.name)]
 
 
 ## Each other copy of [param level] (what is in hand goes into it) that lies
@@ -2831,7 +2831,7 @@ func lock_words(path: String, part_id: String = "") -> String:
 		return "Locked in one copy of %s: unlock it, or use Build › Make this copy unique" \
 			% definition(leaf(path))
 	return "Locked in one copy of %s: %s. Unlock it, or use Build › Make this copy unique" \
-		% [definition(leaf(path)), Inventory._tidy(info.name)]
+		% [definition(leaf(path)), PartWords.english(info.name)]
 
 
 ## An edit refused for the copy at [param path], where [param blocker] (a
@@ -2847,7 +2847,7 @@ func room_words(path: String, blocker: int) -> String:
 		return "No room in %s: move what is in the way there, or use Build › Make this copy unique" \
 			% label(path)
 	return "No room in %s: %s is in the way there. Move it, or use Build › Make this copy unique" \
-		% [label(path), Inventory._tidy(info.name)]
+		% [label(path), PartWords.english(info.name)]
 
 
 ## What [param undo], AuthorSteps.ensure's for a step edit, gave: the steps

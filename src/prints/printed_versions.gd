@@ -80,7 +80,7 @@ func open(plain: String, ids: PackedInt64Array, colour: int) -> void:
 	if held != null:
 		held.set_title(Language.count(printed, "Printed versions of %s %s: %d print%s",
 			"Printed versions of %s %s: %d prints%s") % [plain,
-			Inventory._tidy(info.name) if info != null else "", printed,
+			PartWords.english(info.name) if info != null else "", printed,
 			", %d stickered" % (all.size() - printed) if all.size() > printed else ""])
 	_search.text = ""
 	_status.text = ("Click one to swap %s for it, in %s colour, where it stands. Edit, Undo "
@@ -116,8 +116,8 @@ func _cell(info: PartLibrary.PartInfo, words: String) -> Button:
 	var cell := Button.new()
 	cell.custom_minimum_size = CELL
 	cell.focus_mode = Control.FOCUS_NONE
-	cell.tooltip_text = "%s\n%s" % [info.id, info.name.strip_edges().replace("  ", " ")]
-	cell.accessibility_name = "%s, %s" % [Inventory._tidy(info.name), info.id]
+	cell.tooltip_text = "%s\n%s" % [info.id, PartWords.shown(info.name, info.id)]
+	cell.accessibility_name = "%s, %s" % [PartWords.shown(info.name, info.id), info.id]
 	cell.set_meta("part", info.id)
 	var tile := ThumbTile.new()
 	tile.caption = info.id

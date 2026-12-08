@@ -22,7 +22,7 @@ ui:parts bin
 
 Press [[/]] and type what you want: *2x4 brick*, *slope 45*, *wheel*, *window*, a part number like *3001*, or what is printed on it, with *print*: *control panel print*. Click a part to take it in hand.
 
-- A size alone is a brick: *2x4* lists Brick 2 × 4 first. A size with a kind lists that kind first: *2x2 tile* is tiles.
+- A size alone is a brick: *2x4* lists Brick 2×4 first. A size with a kind lists that kind first: *2x2 tile* is tiles.
 - Builders' words work: *SNOT* finds bricks with side studs and brackets, *cheese* the small slopes, *Erling* the headlight brick, *Travis* the brick with studs on four sides, *macaroni* the curved corners, *roof* the plain slopes the LEGO Group calls roof tiles (parts named Roof follow).
 - A part's name and number are under its picture. A count like **+82** on a tile is its prints and other versions, folded under it: press the count, or [[V]], to show them.
 
@@ -78,7 +78,7 @@ Select a part, or take one in hand, and choose **Fits**: the browser lists what 
 
 ## Like this {#like-this}
 
-**Like this** lists parts of its size and kind first, those real sets use most, then the rest of its size (a 2 × 4 brick's Plate 2 × 4 and Tile 2 × 4), then its kind in other sizes. Click one, or tap it, and every selected part is swapped for it, keeping its place, turn, colour and step. **Edit › Replace…**, or Replace… on a part's right-click menu, opens it for the selection.
+**Like this** lists parts of its size and kind first, those real sets use most, then the rest of its size (a 2×4 brick's Plate 2×4 and Tile 2×4), then its kind in other sizes. Click one, or tap it, and every selected part is swapped for it, keeping its place, turn, colour and step. **Edit › Replace…**, or Replace… on a part's right-click menu, opens it for the selection.
 
 ## Choose a colour {#colours}
 

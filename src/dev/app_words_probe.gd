@@ -216,7 +216,8 @@ func _read_further(shell: Shell, brick: int, seconds: Dictionary) -> void:
 			["where_to_attach", {"part": "3001", "limit": 4}]]:
 		var answer: Variant = await tools.run(str(asked[0]), asked[1])
 		var text: String = _text_of(answer)
-		_check("%s answered (%d characters)" % [asked[0], text.length()], not text.is_empty())
+		_check("%s answered (%d characters): \"%s\"" % [asked[0], text.length(),
+			text.left(70).replace("\n", " / ")], not text.is_empty())
 		for line: String in text.split("\n", false):
 			_judge(line, "the MCP tools", "tool %s" % asked[0], answers)
 	builder.clear_selection()

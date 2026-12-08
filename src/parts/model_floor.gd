@@ -285,12 +285,12 @@ func made_colour(library: PartLibrary) -> int:
 
 
 ## The plates this floor is cut into, by name and size, for a sentence:
-## "Baseplate 16 x 24 and Baseplate 8 x 24".
+## "Baseplate 16×24 and Baseplate 8×24".
 func plates_named(library: PartLibrary) -> String:
 	var named := PackedStringArray()
 	for plate: Array in plates():
 		var info: PartLibrary.PartInfo = library.parts.get(str(plate[0])) if library != null else null
-		var one: String = info.name if info != null else str(plate[0])
+		var one: String = PartWords.english(info.name) if info != null else str(plate[0])
 		if not one in named:
 			named.append(one)
 	return " and ".join(named)

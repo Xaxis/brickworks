@@ -23,7 +23,7 @@
 //
 // And comments on a part (partpins, 2026-11-23, supabase/comment_pins.sql):
 // where the comments say pins can be written, a part pressed in the 3D view
-// (its menu's Comment on this part) puts "On the 2 × 4 brick" over the box,
+// (its menu's Comment on this part) puts "On the 2×4 brick" over the box,
 // with Cancel, and the comment sent is a pin on it. Each pin says the part
 // and step it is on as a button that opens the 3D view and turns it there,
 // numbered oldest first, as its dot and the studio's list number it; on

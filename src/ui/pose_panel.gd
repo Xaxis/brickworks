@@ -2598,7 +2598,7 @@ func _droop_of(joint: Motions.Joint) -> Balance.JointLoad:
 func _part_name(id: int) -> String:
 	var brick: BrickWorld.Brick = world.get_brick(id)
 	var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if brick != null else null
-	return "#%d (%s)" % [id, Inventory._tidy(info.name)] if info != null else "#%d" % id
+	return "#%d (%s)" % [id, PartWords.english(info.name)] if info != null else "#%d" % id
 
 
 ## The history as it stands: its depth and its newest step, the same

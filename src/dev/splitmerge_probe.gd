@@ -347,7 +347,7 @@ func _only_part(part: String) -> BrickWorld.Brick:
 
 
 func _name(part: String) -> String:
-	return Inventory._tidy(_library.parts[part].name) if _library.parts.has(part) else part
+	return PartWords.english(_library.parts[part].name) if _library.parts.has(part) else part
 
 
 func _made(part: String, colour: int) -> bool:

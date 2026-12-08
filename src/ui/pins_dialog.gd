@@ -194,7 +194,7 @@ func _row(pin: PinnedComments.Pin, number: int, why: String) -> Control:
 
 func _part_name(part: String) -> String:
 	var info: PartLibrary.PartInfo = builder.library.parts.get(part) if builder.library != null else null
-	return Inventory._tidy(info.name) if info != null else part
+	return PartWords.english(info.name) if info != null else part
 
 
 func _on_pin() -> void:
