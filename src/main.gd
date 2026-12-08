@@ -4101,17 +4101,54 @@ func _tell_connector_who() -> void:
 const CHALLENGE_LINE_AFTER := 2.5
 
 
+## Whether the challenge's line is still to be made here.
+func _challenge_line_wanted() -> bool:
+	if _challenge_line != null or not _viewing.is_empty() or _notices == null or not _built:
+		return false
+	# A probe's or a check's run (Outside.held) is never told the real
+	# month's challenge, which would be over the model in every one of its
+	# pictures while one is open: only a probe's own SharedModels is asked.
+	return not (Outside.held() and _shared.get_script() == SharedModels)
+
+
+## The challenge's line made a moment after the start, its script compiled
+## on a worker first while the frames go on (Later.script_in_background):
+## compiled in the frame it was made in, it held that frame 0.1 to 0.4 s in a
+## browser at 2x, two seconds after the studio showed (startcost, 12-08).
+func _make_challenge_line_soon() -> void:
+	if not _challenge_line_wanted():
+		return
+	await _after_pick_warm()
+	await Later.script_in_background(&"ChallengeLine", null)
+	_make_challenge_line()
+
+
+## Whether the first pick's warm-up is still to compile here what it compiles
+## here (the marks' script: _warm_first_pick): set as the studio is built on
+## the web, where it runs.
+var _pick_warm_due: bool = false
+## The most a compile on a worker waits for it ([method _after_pick_warm]).
+const PICK_WARM_WAIT_MS := 20000
+
+
+## Until the first pick's warm-up has compiled its scripts here, at most
+## PICK_WARM_WAIT_MS: a worker's compile holds the scripts' cache while it
+## runs, and a compile here waits for it whole. Render's on a worker, begun
+## first, made the marks' 0.3 s compile a frame of 1.0 to 1.1 s at 2x in a
+## browser (startcost, 12-08). Whatever is compiled on a worker after the
+## start waits for this first.
+func _after_pick_warm() -> void:
+	var since: int = Time.get_ticks_msec()
+	while _pick_warm_due and Time.get_ticks_msec() - since < PICK_WARM_WAIT_MS:
+		await get_tree().process_frame
+
+
 ## The challenge's line (ChallengeLine), with the model's other notices: the
 ## month's challenge open now or this week's quick build, its rules ticked
 ## on the model; Publish to enter on it opens Share. Not in the viewer,
 ## which has no model of its own to enter.
 func _make_challenge_line() -> void:
-	if _challenge_line != null or not _viewing.is_empty() or _notices == null or not _built:
-		return
-	# A probe's or a check's run (Outside.held) is never told the real
-	# month's challenge, which would be over the model in every one of its
-	# pictures while one is open: only a probe's own SharedModels is asked.
-	if Outside.held() and _shared.get_script() == SharedModels:
+	if not _challenge_line_wanted():
 		return
 	_challenge_line = Later.make(&"ChallengeLine")
 	_challenge_line.set("store", _store)
@@ -8551,6 +8588,9 @@ func open_tab_sheet() -> void:
 func _build_ui() -> void:
 	# Before anything reads it: /app?assistant=on.
 	_assistant_from_address()
+	# What is compiled on a worker after the start waits for the first pick's
+	# warm-up, which the web's studio runs once it is up (_after_pick_warm).
+	_pick_warm_due = OS.has_feature("web") and _renders_when_idle and _viewing.is_empty()
 	# The library has no scene tree of its own, so it borrows this one to
 	# park its HTTP requests on.
 	_library.set_fetch_host(self)
@@ -9637,7 +9677,7 @@ func _build_ui() -> void:
 	# The challenge open now, in one line over the model: made once the first
 	# screen is up, so none of its code is in the first compile (Later), and
 	# asked of the server then.
-	get_tree().create_timer(CHALLENGE_LINE_AFTER).timeout.connect(_make_challenge_line)
+	get_tree().create_timer(CHALLENGE_LINE_AFTER).timeout.connect(_make_challenge_line_soon)
 	# Someone else's file an edit has written whole: how many of its own
 	# lines that leaves out, said once as it is edited (ModelStore).
 	_store.lines_left_out.connect(_bar.say)
@@ -10480,7 +10520,7 @@ static var _renders_when_idle: bool = not OS.get_cmdline_args().has("--script")
 
 
 func _render_when_idle() -> void:
-	if _render_made != null or not _built or not _renders_when_idle:
+	if _render_made != null or not _built or not _renders_when_idle or _render_compiling:
 		return
 	var now: int = Time.get_ticks_msec()
 	if Engine.get_frames_drawn() != _drawn_frames:
@@ -10488,7 +10528,24 @@ func _render_when_idle() -> void:
 		_drawn_ms = now
 	if now - _drawn_ms < RENDER_IDLE_MS or now - _touched_ms < RENDER_IDLE_MS:
 		return
+	# Its scripts compiled on a worker first, the frames going on, and made at
+	# the next idle frame after: compiled in the frame it was made in, that
+	# frame was the longest of the first ten seconds in every browser start at
+	# 2x, 0.7 to 3.4 s (startcost, 12-08). A first person's click three seconds
+	# in waited for all of it.
+	if not Later.loaded(&"RenderDialog") or not Later.loaded(&"DoneNote"):
+		_render_compiling = true
+		await _after_pick_warm()
+		await Later.script_in_background(&"RenderDialog", null)
+		# And the done note it is followed by (_done_note).
+		await Later.script_in_background(&"DoneNote", null)
+		_render_compiling = false
+		return
 	_make_render()
+
+
+## Whether Render's scripts are being compiled on a worker (_render_when_idle).
+var _render_compiling: bool = false
 
 
 ## What the first part picked from the bin draws and the first screen does
@@ -10518,6 +10575,13 @@ func _warm_first_pick() -> void:
 			if told < 0:
 				told = _told_page_at
 		await get_tree().process_frame
+	# The marks' script compiled here, a frame of its own, before anything
+	# after the start is compiled on a worker (_after_pick_warm): a compile
+	# here waits for a worker's whole.
+	if bool(ShellPrefs.value("joint_marks")):
+		Later.script(&"JointMarks")
+		await get_tree().process_frame
+	_pick_warm_due = false
 	# Then every other look, in idle frames (LookWarm): the outline, the
 	# pivot's cross, a grab's ghost and each kind of plastic.
 	_looks_warm = LookWarm.new()
@@ -10553,6 +10617,7 @@ var _looks_warm: LookWarm = null
 ## Share's chain named it).
 func _warm_panels() -> void:
 	await get_tree().create_timer(PANELS_WARM_AFTER).timeout
+	await _after_pick_warm()
 	for name: StringName in PANELS_FIRST:
 		await Later.script_in_background(name, null)
 	# Their look: the theme, the dialog's and the sheet's scenes and the

@@ -338,24 +338,72 @@ static func least_line(dense: float, _point: float = 1.0) -> int:
 ## Every rounded box of [param theme] smoothed at [param dense] ([param thin]
 ## as [method smooth]'s).
 static func smooth_theme(theme: Theme, dense: float, thin: float = -1.0) -> void:
-	if theme == null:
+	smooth_themes([theme], dense, thin)
+
+
+## Every rounded box of [param themes] smoothed at [param dense] ([param thin]
+## as [method smooth]'s) as one change ([method as_one]): each theme holding
+## one, and each control drawing one, told once, after.
+## A theme's boxes are shared: the engine's default theme holds the dark
+## theme's own (dress_window), as do the parts browser's and Simple's merged
+## themes. Smoothed with the dark theme's signals held, each box still said it
+## changed to every other theme holding it, and each of those told every
+## control under it: one control heard its theme change 2,074 times in the
+## start's frame (layoutloop, 12-08), its every theme item read again each
+## time, for one change. A button's words are centred by the type itself
+## (BwTokens.WORDS_DOWN, lookrules3), never by a smoothing.
+static func smooth_themes(themes: Array, dense: float, thin: float = -1.0) -> void:
+	if thin <= 0.0:
+		thin = dense
+	var due: Array = []
+	var seen: Dictionary = {}
+	for theme: Theme in themes:
+		if theme == null:
+			continue
+		for type: StringName in theme.get_type_list():
+			for name: StringName in theme.get_stylebox_list(type):
+				var flat := theme.get_stylebox(name, type) as StyleBoxFlat
+				if flat == null or seen.has(flat):
+					continue
+				seen[flat] = true
+				if _smooth_due(flat, dense, thin):
+					due.append(flat)
+	if due.is_empty():
 		return
-	# One saying that the theme changed, not one a box: each re-laid every
-	# control under it.
-	var held: bool = theme.is_blocking_signals()
-	theme.set_block_signals(true)
-	# A button's words are centred by the type itself (BwTokens.WORDS_DOWN,
-	# lookrules3): a pixel added above at 2x and 3x (lookrules2's
-	# centre_words) mended 12 and 13 alone, and half of it a face with no
-	# room below.
-	for type: StringName in theme.get_type_list():
-		for name: StringName in theme.get_stylebox_list(type):
-			var flat := theme.get_stylebox(name, type) as StyleBoxFlat
-			if flat != null:
-				smooth(flat, dense, thin)
-	theme.set_block_signals(held)
-	if not held:
-		theme.emit_changed()
+	as_one(due, func() -> void:
+		for flat: StyleBoxFlat in due:
+			smooth(flat, dense, thin))
+
+
+## [param change] made to the resources [param things] (a theme's boxes, its
+## pictures, the theme itself) as one change: none says it changed while it
+## is made, and after, each that listens to any of them (a theme holding a
+## box, the theme's own followers, a control drawing a box of its own) is
+## told once, however many of them it holds. Told one by one, a theme told
+## every control under it once for each (smooth_themes).
+static func as_one(things: Array, change: Callable) -> void:
+	var held: Array[bool] = []
+	for thing: Object in things:
+		held.append(thing.is_blocking_signals())
+		thing.set_block_signals(true)
+	change.call()
+	for n: int in things.size():
+		(things[n] as Object).set_block_signals(held[n])
+	# Each listener once, by its call (a theme's follow of its boxes is one
+	# call for them all), deferred where it asked to be.
+	var told: Dictionary = {}
+	for n: int in things.size():
+		if held[n]:
+			continue
+		for link: Dictionary in (things[n] as Object).get_signal_connection_list(&"changed"):
+			told[link["callable"]] = int(link["flags"])
+	for call: Callable in told:
+		if not call.is_valid():
+			continue
+		if int(told[call]) & Object.CONNECT_DEFERRED:
+			call.call_deferred()
+		else:
+			call.call()
 
 
 ## The boxes a control of each kind draws, by item: what [method follow]
@@ -395,18 +443,25 @@ static func follow(window: Window) -> Node:
 static func smooth_own(control: Control, dense: float, thin: float = -1.0) -> void:
 	if thin <= 0.0:
 		thin = dense
+	# Each box that needs it lined and smoothed (a focus ring by its own rule),
+	# all of them one change (as_one): a button's eleven faces said one by one
+	# told it eleven times, and the line given alone said a box changed with it
+	# not yet smoothed.
+	var focus_of: Dictionary = {}
 	for item: String in _own_items(control):
 		if control.has_theme_stylebox_override(item):
 			var flat := control.get_theme_stylebox(item) as StyleBoxFlat
-			if flat == null:
+			if flat == null or focus_of.has(flat):
 				continue
 			var focus: bool = item == "focus" or item == "tab_focus"
-			# Its line and its smoothing one change: the line given alone said
-			# the box changed with it not yet smoothed.
 			if _line_due(flat, focus) or _smooth_due(flat, dense, thin):
-				at_once(flat, func() -> void:
-					lined(flat, focus)
-					smooth(flat, dense, thin))
+				focus_of[flat] = focus
+	if focus_of.is_empty():
+		return
+	as_one(focus_of.keys(), func() -> void:
+		for flat: StyleBoxFlat in focus_of:
+			lined(flat, bool(focus_of[flat]))
+			smooth(flat, dense, thin))
 
 
 ## Whether [method smooth_own] would change any of [param control]'s own
@@ -568,11 +623,16 @@ class Smoother extends Node:
 		dense = most
 		thin = least
 		_themes.clear()
+		# The four themes and the default theme as one change: they share boxes.
+		var themes: Array = []
 		for is_dark: bool in [true, false]:
 			for is_touch: bool in [false, true]:
 				if ResourceLoader.exists(BwTheme.path(is_dark, is_touch)):
-					_theme_once(BwTheme.theme(is_dark, is_touch))
-		_theme_once(ThemeDB.get_default_theme())
+					themes.append(BwTheme.theme(is_dark, is_touch))
+		themes.append(ThemeDB.get_default_theme())
+		for theme: Theme in themes:
+			_themes[theme.get_instance_id()] = Vector2(dense, thin)
+		BwTheme.smooth_themes(themes, dense, thin)
 		var walk: Array[Node] = [get_tree().root]
 		while not walk.is_empty():
 			var node: Node = walk.pop_back()
