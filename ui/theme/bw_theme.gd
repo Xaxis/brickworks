@@ -514,6 +514,17 @@ class Smoother extends Node:
 				control.minimum_size_changed.connect(BwTheme.on_scale.bind(control))
 
 
+## The theme's words role nearest ink faded to [param alpha]: the ink
+## itself (&"", a plain Label's), its soft (StatusText's) or its faint
+## (PanelNote's), each at least 4.5:1 on the theme's surfaces, light and dark.
+## The tool column's panels quietened words by a fade of their modulate,
+## which over a light ground read grey on white at 4:1 (toolcolumn, 12-07).
+static func words_role(alpha: float) -> StringName:
+	if alpha >= 0.95:
+		return &""
+	return &"StatusText" if alpha >= 0.7 else &"PanelNote"
+
+
 ## [param name] of BwTokens.MOTION in seconds, or none at all when the
 ## system asks for reduced motion: nothing then moves, it is just there.
 static func duration(name: String) -> float:

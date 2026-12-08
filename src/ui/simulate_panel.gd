@@ -1614,10 +1614,12 @@ func _build() -> void:
 		_show_readout())
 	column.add_child(_reference)
 	_readout = _words(column, 12, 0.92)
+	# What is wrong in the theme's bad (FieldError's), light or dark: a pale
+	# orange of its own read 1.7:1 on the light column (toolcolumn).
 	_trouble = _words(column, 12, 1.0)
-	_trouble.add_theme_color_override("font_color", Color(1.0, 0.72, 0.55))
+	_trouble.theme_type_variation = &"FieldError"
 	_stops = _words(column, 12, 1.0)
-	_stops.add_theme_color_override("font_color", Color(1.0, 0.72, 0.55))
+	_stops.theme_type_variation = &"FieldError"
 	var legend := _words(column, 11, 0.6)
 	legend.text = ("Tinted by speed, blue slow to orange fast; the driver white; red, the meshes "
 		+ "that lock it or the parts that meet; amber, free; violet, floating. The model itself "
@@ -1647,13 +1649,8 @@ func _build() -> void:
 	_scrub.accessibility_name = "Where in the cycle"
 	_scrub.focus_mode = Control.FOCUS_NONE
 	_scrub.custom_minimum_size = Vector2(300, 18)
-	# A track to see, as Pose's sliders have.
-	var track := StyleBoxFlat.new()
-	track.bg_color = Color(1, 1, 1, 0.16)
-	track.set_corner_radius_all(2)
-	track.content_margin_top = 2
-	track.content_margin_bottom = 2
-	_scrub.add_theme_stylebox_override("slider", track)
+	# The theme's track (line_strong), seen on the light column too: white
+	# at 16% of its own was nothing there (toolcolumn).
 	_scrub.value_changed.connect(func(value: float) -> void:
 		if not _quiet:
 			scrub_to(value))
@@ -1910,7 +1907,8 @@ func _words(into: Control, size: int, alpha: float) -> Label:
 	label.add_theme_font_size_override("font_size", size)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size = Vector2(320, 0)
-	label.modulate = Color(1, 1, 1, alpha)
+	# Quieter words in the theme's soft or faint ink, never a fade of it.
+	label.theme_type_variation = BwTheme.words_role(alpha)
 	into.add_child(label)
 	return label
 

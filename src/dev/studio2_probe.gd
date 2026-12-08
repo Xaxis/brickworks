@@ -159,6 +159,8 @@ func _zones(frame: Node) -> void:
 		_check("closed again, the left panel is back", left.is_visible_in_tree() and not inspector.is_visible_in_tree())
 	var tools: Dictionary = tool_bar.call("controls_by_name")
 	var order: Array[String] = []
+	# The Booklet's panel in Instructions' place since stepsbar (12-07): the
+	# bar's Booklet is booklet_tools.
 	for command: String in ["mode_select", "mode_place", "mode_move", "mode_rotate", "mode_hinge", "mode_connect",
 			"mode_paint", "mode_clone", "mode_hide", "mode_delete", "timeline", "stability", "booklet_tools", "render"]:
 		if tools.has("tool_" + command):

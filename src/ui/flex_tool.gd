@@ -639,7 +639,7 @@ func _let_go() -> void:
 		_show_result()
 		_status.text = "That would bend it round %.0f LDU, and a %s goes no tighter than %.0f: it is left as it was." \
 			% [trial.tightest, str(Flex.KINDS[kind]["label"]).to_lower(), least + 0.25]
-		_status.modulate = Color(1.0, 0.78, 0.35)
+		_status.theme_type_variation = &"FieldError"
 		_draw()
 		return
 	_put()
@@ -1346,8 +1346,11 @@ func _show_result(laid: Flex.Laid = null) -> void:
 			name, shown.length, minf(shown.tightest, 9999.0)])
 		lines.append_array(shown.warnings)
 	_status.text = "\n".join(lines)
-	_status.modulate = Color(1.0, 0.78, 0.35) if not shown.warnings.is_empty() \
-		else Color(1, 1, 1, 0.8)
+	# A warning in the theme's bad, the rest in its soft ink, light or dark:
+	# an orange tint of the ink was near black on the light column
+	# (toolcolumn).
+	_status.theme_type_variation = &"FieldError" if not shown.warnings.is_empty() \
+		else BwTheme.words_role(0.8)
 
 
 func _tell(words: String) -> void:

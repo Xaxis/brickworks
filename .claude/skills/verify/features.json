@@ -4881,6 +4881,14 @@
       "tests": []
     },
     {
+      "id": "cli:toolcolumn probe",
+      "kind": "cli",
+      "entry": "src/dev/toolcolumn_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh toolcolumn_probe --parts=look,keys,tabs --pictures=DIR (the tool column's panels and the fold rails on the left panel's ground in dark and light, every word 4.5:1; the frame by keyboard in its drawn order with the focus ring on the screen; a step edit and its undo across a switch of tabs, nothing holding the hidden tab)",
+      "area": "design-system",
+      "tests": []
+    },
+    {
       "id": "cli:turntable browser flow",
       "kind": "cli",
       "entry": "tools/web/turntable_flow.mjs",

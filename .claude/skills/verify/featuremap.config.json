@@ -8249,6 +8249,13 @@
       "entry": "src/dev/padding_probe.gd",
       "reach": "PROBE_SIZE=1600x1000 tools/probe.sh padding_probe -- --pictures=DIR (every Button role at each height of the size scale, 1x 2x 3x, dark and light, desk and touch, and a tool's picture's square over its word: words centred within a pixel, a row of tools' words on one pixel row; close-ups of the tool bar, the phone dock and the stepper; 0 off centre or off the line is the bar)",
       "area": "design-system"
+    },
+    {
+      "kind": "cli",
+      "label": "toolcolumn probe",
+      "entry": "src/dev/toolcolumn_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh toolcolumn_probe --parts=look,keys,tabs --pictures=DIR (the tool column's panels and the fold rails on the left panel's ground in dark and light, every word 4.5:1; the frame by keyboard in its drawn order with the focus ring on the screen; a step edit and its undo across a switch of tabs, nothing holding the hidden tab)",
+      "area": "design-system"
     }
   ]
 }

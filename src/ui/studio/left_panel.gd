@@ -86,7 +86,9 @@ func _ready() -> void:
 		StudioLook.dress(tab, &"PanelTab")
 		tab.text = tr(page)
 		tab.toggle_mode = true
-		tab.focus_mode = Control.FOCUS_ACCESSIBILITY
+		# Tab and the arrows reach it, not a screen reader's alone
+		# (toolcolumn); a click leaves the keys with the model.
+		FocusGuard.by_keyboard(tab)
 		tab.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		tab.pressed.connect(choose.bind(page))
 		row.add_child(tab)

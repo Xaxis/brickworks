@@ -42,6 +42,12 @@ func _init(on_edge: int = LEFT) -> void:
 
 
 func _ready() -> void:
+	# In the frame's theme, light or dark as the panel it stands for
+	# (StudioFrame.retheme redresses it): with none of its own it took the
+	# engine's default, the dark one, a dark strip beside a light model
+	# (toolcolumn, 12-07).
+	if theme == null:
+		theme = BwTheme.theme()
 	theme_type_variation = &"FrameLeft" if edge == LEFT else &"FrameRight"
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -246,7 +252,10 @@ class RailIcon extends Button:
 	func _init() -> void:
 		theme_type_variation = &"IconButton"
 		custom_minimum_size = Vector2(32, 32)
-		focus_mode = Control.FOCUS_ACCESSIBILITY
+		# Tab and the arrows reach it (a fold, a rail's picture), not a
+		# screen reader's alone (toolcolumn); a click leaves the keys with
+		# the model.
+		FocusGuard.by_keyboard(self)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		expand_icon = false
