@@ -136,29 +136,10 @@ func _run() -> void:
 			gate = true
 		elif not argument.begins_with("--"):
 			files.append(argument)
-	_library = PartLibrary.new()
-	if not _library.load_catalogue():
+	if not await _setup():
 		print("roof_audit: no catalogue")
 		quit(1)
 		return
-	_world = BrickWorld.new()
-	_world.library = _library
-	get_root().add_child(_world)
-	_builder = Builder.new()
-	_builder.world = _world
-	_builder.library = _library
-	get_root().add_child(_builder)
-	_assistant = Assistant.new()
-	_assistant.library = _library
-	_assistant.world = _world
-	_assistant.builder = _builder
-	get_root().add_child(_assistant)
-	_store = ModelStore.new()
-	_store.world = _world
-	_store.library = _library
-	_store.builder = _builder
-	_store.keeps = false
-	await process_frame
 
 	if selftest:
 		quit(await _selftest())
@@ -186,6 +167,33 @@ func _run() -> void:
 		out.close()
 	print("roof_audit: DONE %d files" % files.size())
 	quit(1 if gate and failed > 0 else 0)
+
+
+## The library, a world and what builds in it, as the app has them; false
+## with no catalogue. Also what src/dev/roof_repair.gd audits its tries with.
+func _setup() -> bool:
+	_library = PartLibrary.new()
+	if not _library.load_catalogue():
+		return false
+	_world = BrickWorld.new()
+	_world.library = _library
+	get_root().add_child(_world)
+	_builder = Builder.new()
+	_builder.world = _world
+	_builder.library = _library
+	get_root().add_child(_builder)
+	_assistant = Assistant.new()
+	_assistant.library = _library
+	_assistant.world = _world
+	_assistant.builder = _builder
+	get_root().add_child(_assistant)
+	_store = ModelStore.new()
+	_store.world = _world
+	_store.library = _library
+	_store.builder = _builder
+	_store.keeps = false
+	await process_frame
+	return true
 
 
 ## The line the showcase gate reads for a file (api/_showcase.js): PASS only

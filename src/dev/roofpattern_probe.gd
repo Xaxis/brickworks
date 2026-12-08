@@ -1,0 +1,219 @@
+## The roof pattern (roofbuild2, Roofs): a small gabled house said with
+## {"pattern": "roof"}, asked of check_design and built by submit_design over
+## MCP as a session asks them (CommandSocket), then saved.
+##
+##   godot --headless --path . --script src/dev/roofpattern_probe.gd [-- --roof-file=FILE]
+##
+## Owner, 12-07: the AI-built sets' roofs "don't physically work nor sit flat".
+## Said by hand, every half stopped short of the ridge or rested on nothing.
+## This asks:
+## - check_design passes the house, its roof said back (halves' lengths, the
+##   pitch it was laid at, the lap at the ridge), with no roof ridge, roof
+##   resting, overlap or floating fault;
+## - the halves lap within 2 LDU at the ridge, laid at a pitch near the one
+##   asked, and the same along x as along z;
+## - a span the pattern cannot lay is refused with what it takes;
+## - submit_design builds it, every part; --roof-file= saves it there, for
+##   roof_audit --gate and the Share panel's Tested.
+extends SceneTree
+
+const CHAT := "probe-roofpattern"
+const WATCHDOG := 1200.0
+var _main: Node
+var _socket: CommandSocket
+var _world: BrickWorld
+var _assistant: Assistant
+var _next: int = 0
+var _fails: int = 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	create_timer(WATCHDOG).timeout.connect(func() -> void:
+		print("roofpattern_probe: not finished in %d s" % int(WATCHDOG))
+		quit(1))
+	SaveTo.native = false
+	Account.where = "user://probe_roofpattern_session.json"
+	Account._clear()
+	_main = load("res://src/main.tscn").instantiate()
+	root.add_child(_main)
+	for _n: int in 1800:
+		await process_frame
+		if bool(_main.get("_built")) and _main.get("_shell") != null and _main.get("_bar") != null:
+			break
+	for _n: int in 30:
+		await process_frame
+	var playback: Variant = _main.get("_playback")
+	if playback is BuildPlayback:
+		(playback as BuildPlayback).stop()
+	_world = _main.get("_world")
+	(_main.get("_store") as ModelStore).keeps = false
+	_assistant = _main.get("_assistant")
+	_socket = CommandSocket.new()
+	_socket.assistant = _assistant
+	_socket.app = _main
+	_main.add_child(_socket)
+	var account: Account = _main.get("_account")
+	while account.state == Account.State.CHECKING:
+		await account.changed
+	await process_frame
+	# The model the app opened with is not the house's: check_design asks a
+	# design against what is on the baseplate.
+	await _say("clear_model", {})
+
+	print("\n1. a house 8 studs across and 10 long under a 45 degree roof, ridge along z")
+	var checked: String = await _say("check_design", _house(false, 8, 10, 45.0))
+	print(_short(checked))
+	_ok(not _faulted(checked), "check_design passes it: no roof ridge, roof resting, overlap or floating", checked)
+	var laid: Dictionary = _laid(_house(false, 8, 10, 45.0))
+	_ok(not laid.is_empty() and absf(float(laid["pitch"]) - 45.0) <= 6.0,
+		"laid at %s degrees, near the 45 asked" % str(laid.get("pitch", "?")), str(laid))
+	_ok(checked.contains("lapping") and checked.contains("degrees (asked 45)"),
+		"its roof is said back: the halves' lengths, the pitch laid at, the lap", checked)
+
+	print("\n2. the same along x, 6 across, at 35 degrees")
+	var along_x: String = await _say("check_design", _house(true, 6, 8, 35.0))
+	print(_short(along_x))
+	_ok(not _faulted(along_x), "check_design passes the roof along x", along_x)
+
+	print("\n3. a span too narrow for two halves")
+	var narrow: Dictionary = _house(false, 8, 10, 45.0)
+	((narrow["patterns"] as Array)[0] as Dictionary)["span"] = 2
+	var refused: String = await _say("check_design", narrow)
+	_ok(refused.contains("span is the studs across"), "a span of 2 is refused with what span is", refused)
+
+	print("\n4. submit_design builds it")
+	var built: String = await _say("submit_design", _house(false, 8, 10, 45.0))
+	print(_short(built))
+	var wanted: int = _count(_house(false, 8, 10, 45.0))
+	_ok(_world.brick_count() >= wanted and wanted > 100,
+		"built: %d parts (%d said and laid)" % [_world.brick_count(), wanted], built)
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--roof-file="):
+			var path: String = arg.trim_prefix("--roof-file=")
+			_ok(bool(_main.call("save_model", path)), "saved to %s" % path, "")
+
+	print("\n%s: %d failure%s" % ["PASS" if _fails == 0 else "FAIL", _fails, "" if _fails == 1 else "s"])
+	quit(0 if _fails == 0 else 1)
+
+
+## A house [param span] studs across and [param eaves] long, walls four
+## bricks high on two plates, under the roof pattern; along x the house is
+## turned: its eave walls along x, its gables at x 0 and x eaves - 1.
+static func _house(along_x: bool, span: int, eaves: int, pitch: float) -> Dictionary:
+	var bricks: Array = []
+	# The floor: 2 x N plates side by side across the span, each the eaves long.
+	for n: int in range(0, span, 2):
+		var at: Dictionary = {"x": n, "z": 0} if not along_x else {"x": 0, "z": n}
+		bricks.append_array(_run_of(PLATES_2, eaves, at, not along_x, 0, 72))
+	# Walls: four courses of bricks, a running bond at the corners.
+	for k: int in 4:
+		var y: int = 1 + 3 * k
+		var odd: bool = k % 2 == 1
+		# The walls along the footprint's x side and its z side.
+		var x_len: int = eaves if along_x else span
+		var z_len: int = span if along_x else eaves
+		for z: int in [0, z_len - 1]:
+			var start: int = 1 if odd else 0
+			bricks.append_array(_run_of(BRICKS, x_len - (2 if odd else 0), {"x": start, "z": z}, false, y, 15))
+		for x: int in [0, x_len - 1]:
+			var start: int = 0 if odd else 1
+			bricks.append_array(_run_of(BRICKS, z_len - (0 if odd else 2), {"x": x, "z": start}, true, y, 15))
+	var roof: Dictionary = {"pattern": "roof", "at": {"x": 0, "y": 13, "z": 0}, "span": span,
+		"eaves": eaves, "pitch": pitch, "overhang": 1, "color": 320, "cap": 308, "gable_color": 15,
+		"hinge_color": 72}
+	if along_x:
+		roof["ridge"] = "x"
+	return {"name": "roofpattern house", "floor": "none", "bricks": bricks, "patterns": [roof]}
+
+
+const BRICKS: Dictionary = {1: "3005", 2: "3004", 3: "3622", 4: "3010", 6: "3009", 8: "3008"}
+const PLATES_2: Dictionary = {2: "3022", 3: "3021", 4: "3020", 6: "3795", 8: "3034", 10: "3832", 12: "2445"}
+
+
+## A run [param length] long of the longest parts in [param parts], from [param at],
+## along z when [param on_z], at [param y] plates.
+static func _run_of(parts: Dictionary, length: int, at: Dictionary, on_z: bool, y: int, color: int) -> Array:
+	var out: Array = []
+	var sizes: Array = parts.keys()
+	sizes.sort()
+	sizes.reverse()
+	var left: int = length
+	var s: int = 0
+	while left > 0:
+		var took: bool = false
+		for size: int in sizes:
+			if size <= left:
+				out.append({"part": parts[size], "color": color, "x": int(at["x"]) + (0 if on_z else s),
+					"y": y, "z": int(at["z"]) + (s if on_z else 0), "rot": 1 if on_z else 0})
+				s += size
+				left -= size
+				took = true
+				break
+		if not took:
+			break
+	return out
+
+
+## What the roof pattern lays for [param design], as Roofs says it: its pitch.
+func _laid(design: Dictionary) -> Dictionary:
+	var trouble: Array = []
+	var raw: Dictionary = (design["patterns"] as Array)[0]
+	var laid: Dictionary = Roofs.lay(raw, _assistant._fitted_hinge, trouble, "roof")
+	if laid.is_empty():
+		print("     not laid: %s" % "; ".join(trouble))
+	return laid
+
+
+## How many parts [param design] comes to once its roof is laid, hinges in.
+func _count(design: Dictionary) -> int:
+	var laid: Dictionary = _laid(design)
+	if laid.is_empty():
+		return 0
+	return (design["bricks"] as Array).size() + (laid["bricks"] as Array).size() + 2 * (laid["sections"] as Array).size()
+
+
+static func _faulted(said: String) -> bool:
+	for word: String in ["roof ridge", "roof resting", "overlap", "floating", "not laid", "Refused", "refused"]:
+		if said.contains(word):
+			return true
+	return false
+
+
+static func _short(said: String) -> String:
+	return "     " + said.strip_edges().left(1600).replace("\n", "\n     ")
+
+
+func _ok(ok: bool, what: String, detail: String) -> void:
+	print("  %s  %s" % ["PASS" if ok else "FAIL", what])
+	if not ok:
+		_fails += 1
+		print("     " + detail.strip_edges().left(1200).replace("\n", "\n     "))
+
+
+func _say(tool: String, arguments: Dictionary) -> String:
+	var said: String = await _one(tool, arguments)
+	var job := RegEx.create_from_string("^Started job (\\d+)")
+	var found: RegExMatch = job.search(said)
+	var polls: int = 0
+	while found != null and polls < 240:
+		said = await _one("job", {"id": int(found.get_string(1))})
+		polls += 1
+		if not said.contains("is still going"):
+			break
+	return said
+
+
+func _one(tool: String, arguments: Dictionary) -> String:
+	_next += 1
+	var answer: Variant = await _socket.answer_rpc({"jsonrpc": "2.0", "id": _next,
+		"method": "tools/call", "params": {"name": tool, "arguments": arguments,
+			"_meta": {CommandSocket.CHAT_KEY: {"chat": CHAT}}}})
+	var text := PackedStringArray()
+	for block: Variant in ((answer as Dictionary).get("result", {}) as Dictionary).get("content", []):
+		if str((block as Dictionary).get("type", "")) == "text":
+			text.append(str((block as Dictionary).get("text", "")))
+	return "\n".join(text)

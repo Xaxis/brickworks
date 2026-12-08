@@ -64,7 +64,9 @@ static func faults(halves: Array, items: Array) -> Array:
 				+ "cos(pitch) studs long up the slope, less its hinge's offset, so the tops meet within 2 LDU; "
 				+ "or join them at the ridge: a plate with a bar on its end (60478) on one half's top edge and a "
 				+ "plate with a clip on its end (63868) on the other's, or the second half a section within the "
-				+ "first, hinge \"clip\", at its top edge; or cap the gap with a ridge row joined to both."])
+				+ "first, hinge \"clip\", at its top edge; or cap the gap with a ridge row joined to both. "
+				+ "Simplest: say the roof as {\"pattern\": \"roof\"} (span, eaves, pitch), which lays both "
+				+ "halves cut to meet, lapped at the ridge, and the gables under them."])
 	for x: int in in_ridge:
 		var half: Dictionary = leaning[x]
 		if not rests(items, half):
@@ -72,7 +74,8 @@ static func faults(halves: Array, items: Array) -> Array:
 				% half["name"]) + "its length, from its hinge line to the ridge: held along one line, it swings "
 				+ "when it is pressed, and does not sit on the house. Build the gable up under it, cut to the "
 				+ "pitch (slopes of its angle, or steps whose corners meet its underside), so it lies on the "
-				+ "gable along its length; or join its top edge to the other half at the ridge."])
+				+ "gable along its length; or join its top edge to the other half at the ridge. A "
+				+ "{\"pattern\": \"roof\"} lays the gables cut to the pitch under its halves for you."])
 	return out
 
 
