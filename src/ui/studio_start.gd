@@ -1028,25 +1028,50 @@ func _label(words: String, font_size: int, colour: Color, wrap: bool = false) ->
 	return made
 
 
+## [param box] emptied, and the names of what it held let go with it
+## (controls_by_name): since loadingux a list is emptied for its skeletons
+## when its ask begins, and filled again only when the answer comes, so a
+## row's or a tile's name held a freed control the whole round trip.
 func _clear(box: Container) -> void:
+	var gone: Array[Node] = []
 	for child: Node in box.get_children():
 		box.remove_child(child)
 		child.queue_free()
+		gone.append(child)
+	if gone.is_empty():
+		return
+	for key: String in _named.keys():
+		var held: Variant = _named[key]
+		if not is_instance_valid(held):
+			_named.erase(key)
+			continue
+		var node: Node = held as Node
+		for child: Node in gone:
+			if child == node or child.is_ancestor_of(node):
+				_named.erase(key)
+				break
 
 
 func _name(key: String, control: Control) -> void:
 	_named[key] = control
 
 
-## Its controls by name, for a browser check (Main._page_controls): only
-## those on show.
+## Its controls by name, for a browser check (Main._page_controls, twice a
+## second on the web): only those on show. Each asked whether it is still
+## there before it is cast: a release build casts a freed object without
+## asking, and calls into the memory it had (rel-m402: "RuntimeError: null
+## function", the 1280 page's app stopped behind Welcome back).
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
 	if not visible:
 		return out
-	for key: String in _named:
-		var control: Control = _named[key] as Control
-		if is_instance_valid(control) and control.is_visible_in_tree():
+	for key: String in _named.keys():
+		var held: Variant = _named[key]
+		if not is_instance_valid(held):
+			_named.erase(key)
+			continue
+		var control: Control = held as Control
+		if control != null and control.is_visible_in_tree():
 			out[key] = control
 	return out
 
