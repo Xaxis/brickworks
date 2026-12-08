@@ -423,6 +423,13 @@ func _until_ticked(done: Callable = Callable()) -> void:
 ## model as it is drawn: its rect against the model's box on screen.
 func _layout(how: String) -> void:
 	await _frames(5)
+	# Measured as a person sees it, the view at rest: opened over the model,
+	# the line has it framed again under the strip (Main._frame_for_chips_soon).
+	var moving: CadCamera = _main.get("_camera")
+	for _n: int in 300:
+		if not moving.is_moving():
+			break
+		await process_frame
 	var window: Rect2 = root.get_visible_rect()
 	var rect: Rect2 = _line.get_global_rect()
 	_check("%s, the line inside the window (%s in %s)" % [how, rect, window.size], rect.position.x >= window.position.x - 0.5

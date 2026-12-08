@@ -11703,6 +11703,50 @@ func _lay_chips_soon() -> void:
 		_lay_chips.call_deferred()
 
 
+## Whether the model is framed clear of a chip opened over it (the challenge's
+## rules), to be framed back into the whole room when it shuts.
+var _chip_framed: bool = false
+
+
+## On touch the challenge's line opens its rules in place, down over the
+## model's top: at 390 x 844 the house framed as it opened lay 80 points under
+## them, its roof hidden while its rules were ticked on it (apphunt3). The
+## framing keeps clear of the strip as it stood (CadCamera.over), and a strip
+## grown afterwards was never heard. So, laid out with a chip open, the model
+## is framed again into the room under the strip, when the strip lies over
+## it; shut, framed back into the whole room. Once the strip has its height.
+func _frame_for_chips_soon(open: bool) -> void:
+	if open == _chip_framed and not open:
+		return
+	await get_tree().process_frame
+	if not is_instance_valid(_chips) or _camera == null or _world == null:
+		return
+	open = open and _chips.visible
+	var box: AABB = _built_bounds()
+	if box.size.length_squared() <= 0.0:
+		_chip_framed = false
+		return
+	if not open:
+		if _chip_framed:
+			_chip_framed = false
+			_camera.frame(box)
+		return
+	var room: Rect2 = _model_rect()
+	var strip := Rect2(room.position, Vector2(room.size.x, _chips.get_global_rect().end.y - room.position.y))
+	if strip.size.y <= 0.0 or strip.size.y >= room.size.y * 0.6:
+		return
+	var drawn := Rect2(_camera.unproject_position(box.get_endpoint(0)), Vector2.ZERO)
+	for n: int in range(1, 8):
+		drawn = drawn.expand(_camera.unproject_position(box.get_endpoint(n)))
+	if not strip.intersects(drawn):
+		return
+	var was: Callable = _camera.over
+	_camera.over = func() -> Array: return [strip]
+	_camera.frame(box)
+	_camera.over = was
+	_chip_framed = true
+
+
 ## The chips laid out for the room the strip has: each in full in one row
 ## on one line, else on two, else one chip with a count. Laid out again only
 ## when what they say, which show, the room or the language changes.
@@ -11728,6 +11772,8 @@ func _lay_chips() -> void:
 		BwTheme.room(strip, SIDE_TOP, 1.5 * per_point, SIDE_BOTTOM, 1.5 * per_point)
 	_chips.visible = not shown.is_empty()
 	_chips_how = ""
+	# The model framed clear of a chip opened over it, and back as it shuts.
+	_frame_for_chips_soon(shown.any(_chip_open))
 	if shown.is_empty():
 		return
 	_for_a_finger(_chips)
