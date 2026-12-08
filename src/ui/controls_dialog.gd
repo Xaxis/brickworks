@@ -987,11 +987,16 @@ func _theme(column: VBoxContainer) -> void:
 		ThemeChoice.choose(ThemeChoice.CHOICES[index])
 		changed.emit())
 	# Chosen elsewhere (the command search, the site in another tab): shown.
-	ThemeChoice.heard.changed.connect(func() -> void:
-		if is_instance_valid(theme_choice):
-			theme_choice.selected = ThemeChoice.CHOICES.find(ThemeChoice.chosen()))
+	# A method, never a lambda: a static's signal holding another script's
+	# lambda aborts the app at quit (quitcrash).
+	ThemeChoice.kept().changed.connect(_show_theme)
 	_setting_row(column, "Theme", theme_choice, "System follows your computer's light or dark; "
 		+ "in a browser the site and the app share one choice")
+
+
+func _show_theme() -> void:
+	if theme_choice != null:
+		theme_choice.selected = ThemeChoice.CHOICES.find(ThemeChoice.chosen())
 
 
 func _interface(column: VBoxContainer) -> void:

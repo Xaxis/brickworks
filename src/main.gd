@@ -8703,7 +8703,7 @@ func _build_ui() -> void:
 	# Light or dark as the person chose (the site's choice in a browser),
 	# else as the computer is, before the first panel is made, and followed
 	# as either changes (ThemeChoice; uxaudit3: light was unreachable).
-	ThemeChoice.start(get_tree())
+	ThemeChoice.start()
 	# Every rounded box drawn smooth at the window's density, again as it
 	# changes (lookrules: the owner saw every corner jagged).
 	BwTheme.follow(get_tree().root)
@@ -9266,6 +9266,8 @@ func _build_ui() -> void:
 	_keymap_sync.taken.connect(_keys_changed)
 	_account.changed.connect(_keymap_sync.account_changed)
 	_keymap_sync.account_changed()
+	# A theme chosen here kept on the account as the site keeps its own.
+	ThemeChoice.kept().keep = _keep_theme
 
 	_picker = PickImage.new()
 	add_child(_picker)
@@ -10255,6 +10257,21 @@ func _make_controls() -> void:
 	controls.changed.connect(_keys_changed)
 	controls.interface_sized.connect(_match_screen_density)
 	controls.keys_set.connect(_keymap_sync.send)
+
+
+## A theme chosen here (ThemeChoice.choose) kept on the account, as the
+## site's web/theme-account.js keeps one chosen there: the site takes the
+## account's at a sign-in, and one it never heard would put the older back.
+## Signed out, or before supabase/theme.sql, the browser keeps it alone.
+func _keep_theme(choice: String) -> void:
+	if _account == null or not _account.signed_in():
+		return
+	var token: String = await _account.access_token()
+	if token.is_empty():
+		return
+	await _account._fetch(Deployment.api_base() + "/api/account?op=theme",
+		PackedStringArray(["content-type: application/json", "authorization: Bearer " + token]),
+		HTTPClient.METHOD_POST, JSON.stringify({"theme": choice}))
 
 
 ## The strip along the bottom names what the middle button does, so it is

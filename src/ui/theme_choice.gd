@@ -15,6 +15,10 @@
 ## navigator.webdriver, whose computer is light unless it asks): its
 ## pictures and colours stay the ones it was written for, and a check of
 ## light asks for it by the choice, as a person does.
+##
+## What it keeps that others connect to (its signal, the account's hook, the
+## browser's callbacks) lives on the app's tree (TreeKept), never in a static:
+## a static holding another script's lambda aborts the app at quit.
 class_name ThemeChoice
 extends RefCounted
 
@@ -24,21 +28,26 @@ const WORDS: PackedStringArray = ["System", "Light", "Dark"]
 ## Where a browser keeps the choice: the site's own key (web/theme.js).
 const KEY := "brickworks.theme"
 
-## Said whenever light or dark changes, or the choice does.
-static var heard := Heard.new()
 ## The computer's answer, as a check gives it (-1: ask the computer; 0
 ## light, 1 dark): a probe that proves System follows the computer.
 static var system_said: int = -1
 
-static var _tree: SceneTree
-## The browser's callbacks, kept: one let go is never called.
-static var _calls: Array = []
-static var _following: bool = false
 
-
-## Says [signal changed] when light or dark, or the choice, changes.
-class Heard extends RefCounted:
+## What is kept on the tree: [signal changed], said when light or dark, or
+## the choice, changes; [member keep], each choice made here kept on the
+## account too (Main: POST /api/account?op=theme, as web/theme-account.js
+## sends the site's; the site asks the account's at a sign-in, and a choice
+## it never heard was put back to the older one there); the browser's
+## callbacks, kept so they are called.
+class Kept extends RefCounted:
 	signal changed
+	var keep: Callable = Callable()
+	var calls: Array = []
+	var following: bool = false
+
+
+static func kept() -> Kept:
+	return TreeKept.one(&"theme_choice", Kept) as Kept
 
 
 ## The choice: "system", "light" or "dark".
@@ -63,7 +72,9 @@ static func choose(choice: String) -> void:
 	else:
 		ShellPrefs.put("theme", choice)
 	apply()
-	heard.changed.emit()
+	kept().changed.emit()
+	if kept().keep.is_valid():
+		kept().keep.call(choice)
 
 
 ## Whether the app is dark under [param choice] (the one made by default).
@@ -95,35 +106,44 @@ static func system_dark() -> bool:
 ## The app in light or dark as the choice says now.
 static func apply() -> void:
 	var was: bool = BwTheme.dark
-	BwTheme.set_dark(_tree, dark_for())
+	BwTheme.set_dark(Engine.get_main_loop() as SceneTree, dark_for())
 	if was != BwTheme.dark:
-		heard.changed.emit()
+		kept().changed.emit()
 
 
 ## Light or dark taken from the choice before the first panel is made, and
 ## followed from now on: the computer's own as it changes, and in a browser
 ## the site's choice made in another tab.
-static func start(tree: SceneTree) -> void:
-	_tree = tree
+static func start() -> void:
 	apply()
-	if _following:
+	var held: Kept = kept()
+	if held.following:
 		return
-	_following = true
+	held.following = true
 	if OS.has_feature("web"):
 		var window: JavaScriptObject = JavaScriptBridge.get_interface("window")
 		if window == null:
 			return
-		var again: JavaScriptObject = JavaScriptBridge.create_callback(func(_args: Array) -> void: apply())
-		_calls.append(again)
+		var again: JavaScriptObject = JavaScriptBridge.create_callback(Callable(ThemeChoice, &"_heard"))
+		held.calls.append(again)
 		var media: JavaScriptObject = window.matchMedia("(prefers-color-scheme: light)")
 		if media != null:
 			media.addEventListener("change", again)
-		var stored: JavaScriptObject = JavaScriptBridge.create_callback(func(args: Array) -> void:
-			var event: JavaScriptObject = args[0] if not args.is_empty() else null
-			if event == null or str(event.key) == KEY:
-				apply()
-				heard.changed.emit())
-		_calls.append(stored)
+		var stored: JavaScriptObject = JavaScriptBridge.create_callback(Callable(ThemeChoice, &"_stored"))
+		held.calls.append(stored)
 		window.addEventListener("storage", stored)
 	elif DisplayServer.get_name() != "headless":
-		DisplayServer.set_system_theme_change_callback(func() -> void: apply())
+		DisplayServer.set_system_theme_change_callback(Callable(ThemeChoice, &"apply"))
+
+
+## The browser's computer turned light or dark.
+static func _heard(_args: Array) -> void:
+	apply()
+
+
+## The site's choice made in another tab (the storage event).
+static func _stored(args: Array) -> void:
+	var event: JavaScriptObject = args[0] if not args.is_empty() else null
+	if event == null or str(event.key) == KEY:
+		apply()
+		kept().changed.emit()
