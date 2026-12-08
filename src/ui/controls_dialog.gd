@@ -221,6 +221,7 @@ func _build() -> void:
 	to_keys.pressed.connect(open_keys)
 	navigation.add_child(to_keys)
 	var look: VBoxContainer = _section_pages["look"]
+	_theme(look)
 	_interface(look)
 	if not OS.has_feature("web"):
 		_graphics(look)
@@ -319,8 +320,11 @@ func _show_section(id: String) -> void:
 	_ai_page.visible = false
 	for key: String in _section_pages:
 		(_section_pages[key] as Control).visible = key == id
-	if _section_rows.has(id):
-		(_section_rows[id] as Button).set_pressed_no_signal(true)
+	# Only the section shown is marked. set_pressed_no_signal leaves the
+	# group's last row pressed too, so General, Navigation and Look stood
+	# chosen at once while Look was shown (uxaudit3 light pictures).
+	for key: String in _section_rows:
+		(_section_rows[key] as Button).set_pressed_no_signal(key == id)
 	_settings.visible = not id.is_empty() or not _on_phone()
 	_settings.scroll_vertical = 0
 	if id == "sound":
@@ -964,6 +968,9 @@ func _presets(column: VBoxContainer) -> void:
 		"Whose keys these are: Brickworks', or those of the program you come from")
 
 
+## Settings, Look, Theme (ThemeChoice): System, Light or Dark, the site's
+## one choice in a browser.
+var theme_choice: BwSegmented
 ## Settings, Interface size and Reduce motion (ShellPrefs): for eyes that
 ## want the words bigger, and for anyone whom motion on a screen makes ill.
 var interface_choice: OptionButton
@@ -971,6 +978,28 @@ var reduce_motion: CheckBox
 ## Settings, Language (Language): English, German, French or Spanish, each
 ## named in its own words, on Interface size's line.
 var language_choice: OptionButton
+
+
+func _theme(column: VBoxContainer) -> void:
+	var words := PackedStringArray()
+	for said: String in ThemeChoice.WORDS:
+		words.append(tr(said))
+	theme_choice = BwSegmented.make(words, ThemeChoice.CHOICES.find(ThemeChoice.chosen()), tr("Theme"))
+	theme_choice.names = PackedStringArray(["theme_system", "theme_light", "theme_dark"])
+	theme_choice.changed.connect(func(index: int) -> void:
+		ThemeChoice.choose(ThemeChoice.CHOICES[index])
+		changed.emit())
+	# Chosen elsewhere (the command search, the site in another tab): shown.
+	# A method, never a lambda: a static's signal holding another script's
+	# lambda aborts the app at quit (quitcrash).
+	ThemeChoice.kept().changed.connect(_show_theme)
+	_setting_row(column, "Theme", theme_choice, "System follows your computer's light or dark; "
+		+ "in a browser the site and the app share one choice")
+
+
+func _show_theme() -> void:
+	if theme_choice != null:
+		theme_choice.selected = ThemeChoice.CHOICES.find(ThemeChoice.chosen())
 
 
 func _interface(column: VBoxContainer) -> void:
@@ -1248,7 +1277,7 @@ func _show_ai(on: bool) -> void:
 		return
 	if section_shown.is_empty() or not _on_phone():
 		section_shown = "assistant"
-	(_section_rows["assistant"] as Button).set_pressed_no_signal(true)
+	BwSegmented.press_only(_section_rows["assistant"] as Button)
 	_settings.visible = false
 	_ai_page.visible = true
 	_lay_out_face()
@@ -1394,6 +1423,10 @@ func controls_by_name() -> Dictionary:
 	# Each section's row, to show it as a person does: settings_section_look.
 	for id: String in _section_rows:
 		named["settings_section_" + id] = _section_rows[id]
+	# Theme's three: theme_system, theme_light, theme_dark.
+	if theme_choice != null and theme_choice.is_node_ready():
+		for segment: Button in theme_choice.buttons():
+			named[str(segment.name)] = segment
 	if _ai_page.visible:
 		named.merge(ai.controls_by_name())
 		named["ai_back"] = _back

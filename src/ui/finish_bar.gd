@@ -96,9 +96,18 @@ var _close: Button
 var _reading: int = 0
 
 
+## Light or dark changed (BwTheme.set_dark): dressed in the theme of now.
+func retheme() -> void:
+	BwTheme.redress(self)
+
+
 func _ready() -> void:
 	visible = false
 	set_process(false)
+	# Light or dark as the app is (ThemeChoice): under the HUD it took the
+	# engine's default, the dark theme, and stood dark in a light studio.
+	theme = BwTheme.theme()
+	add_to_group(BwTheme.FOLLOWS)
 	visibility_changed.connect(func() -> void: set_process(visible))
 	if app != null:
 		_world = DocumentManager.active_doc(app).world

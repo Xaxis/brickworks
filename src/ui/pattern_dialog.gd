@@ -249,7 +249,7 @@ func is_open() -> bool:
 
 func _choose(which: String) -> void:
 	kind = which
-	(_kinds[which] as Button).set_pressed_no_signal(true)
+	BwSegmented.press_only(_kinds[which] as Button)
 	_row.visible = which == "row"
 	_grid.visible = which == "grid"
 	_in_all.visible = which != "grid"

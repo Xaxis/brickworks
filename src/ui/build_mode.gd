@@ -1552,7 +1552,7 @@ static func _chip_words(one: Dictionary) -> String:
 ## this device's own choice (a tap on Whole step still is).
 func party_by_part() -> void:
 	by_part = true
-	_one_part.set_pressed_no_signal(true)
+	BwSegmented.press_only(_one_part)
 	_whole_step.set_pressed_no_signal(false)
 
 

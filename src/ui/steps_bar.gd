@@ -2170,11 +2170,9 @@ func step_lots_of(at: Instructions.Step) -> Array[Dictionary]:
 		var key: String = "%s|%d" % [brick.part_id, brick.color_code]
 		if not counts.has(key):
 			var info: PartLibrary.PartInfo = _library.parts.get(brick.part_id)
-			var name: String = info.name.strip_edges() if info != null else brick.part_id
-			while name.contains("  "):
-				name = name.replace("  ", " ")
+			var name: String = PartWords.shown(info.name, brick.part_id) if info != null else brick.part_id
 			counts[key] = {"part": brick.part_id, "colour": brick.color_code, "count": 0,
-				"name": name, "colour_name": _library.color(brick.color_code).name}
+				"name": name, "colour_name": PartWords.colour_shown(_library.color(brick.color_code))}
 		counts[key]["count"] = int(counts[key]["count"]) + 1
 	for lot: Dictionary in counts.values():
 		out.append(lot)
@@ -3925,7 +3923,7 @@ func _build_find(row: Container, column: Container) -> void:
 	_find.placeholder_text = "Find a step by part or colour"
 	_find.accessibility_name = "Find a step by part or colour"
 	_find.tooltip_text = ("The steps that place a part, found by its number (3001), its name "
-		+ "(brick 2 x 4), its colour (red) or both (red 3001). Enter goes to each in turn, "
+		+ "(brick 2x4), its colour (red) or both (red 3001). Enter goes to each in turn, "
 		+ "Escape clears it")
 	_find.clear_button_enabled = true
 	# Enter again goes to the next, so the field stays being typed in (and

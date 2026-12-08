@@ -153,16 +153,13 @@ class Step extends RefCounted:
 	func attaches() -> bool:
 		return callout > 0 and callout_step == 0
 
-	## "2 × 3001, 1 × 3024", for the panel.
+	## "2 × Brick 2×4, 1 × Plate 1×1", for the panel: each named as the app
+	## names a part everywhere (PartWords.shown).
 	func summary(library: PartLibrary) -> String:
 		var pieces := PackedStringArray()
 		for part_id: String in parts:
 			var info: PartLibrary.PartInfo = library.parts.get(part_id)
-			var name: String = info.name.strip_edges() if info != null else part_id
-			# LDraw pads names into columns, so "Brick  2 x  4" arrives
-			# with the padding still in it and reads as a typo here.
-			while name.contains("  "):
-				name = name.replace("  ", " ")
+			var name: String = PartWords.shown(info.name, part_id) if info != null else part_id
 			pieces.append("%d × %s" % [int(parts[part_id]), name])
 		return ", ".join(pieces)
 

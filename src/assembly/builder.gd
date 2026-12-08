@@ -2524,7 +2524,7 @@ func refused_words() -> String:
 func _named(brick_id: int) -> String:
 	var brick: BrickWorld.Brick = world.get_brick(brick_id)
 	var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if brick != null else null
-	var kind: String = Inventory._tidy(info.name) if info != null else \
+	var kind: String = PartWords.english(info.name) if info != null else \
 		(brick.part_id if brick != null else "part")
 	return "the %s (#%d)" % [kind, brick_id]
 
@@ -3400,7 +3400,7 @@ func _replaced(part_id: String, steps: Array, swapped: PackedInt64Array,
 		return Vector2i(0, refused)
 	var info: PartLibrary.PartInfo = library.parts.get(part_id)
 	_keep({"undo": "group", "steps": steps, "words": "swapped %s for %s" % [
-		_many(swapped.size()), Inventory._tidy(info.name) if info != null else part_id]})
+		_many(swapped.size()), PartWords.english(info.name) if info != null else part_id]})
 	_redo.clear()
 	_select_swapped(swapped, steps)
 	return Vector2i(swapped.size(), refused)
@@ -6139,7 +6139,7 @@ func _onto_a_joint(part: Lbm.PartMesh, origin: Vector3, direction: Vector3,
 	var info: PartLibrary.PartInfo = library.parts.get(struck.part_id) \
 		if struck != null else null
 	_joint_words = JointSnap.describe(site,
-		Inventory._tidy(info.name) if info != null else "a part")
+		PartWords.english(info.name) if info != null else "a part")
 	_hovered = site.brick
 	_seated_on = 0
 	_ghost_transform = _joint_last_at
@@ -6342,7 +6342,7 @@ static func _teeth_words(mine: Mechanism.Gear, theirs: Mechanism.Gear) -> String
 func _part_named(brick_id: int) -> String:
 	var brick: BrickWorld.Brick = world.get_brick(brick_id) if brick_id != 0 else null
 	var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if brick != null else null
-	return "the " + Inventory._tidy(info.name) if info != null else ""
+	return "the " + PartWords.english(info.name) if info != null else ""
 
 
 ## Everything the pose on a joint is worked out from, in one string: the
@@ -9133,7 +9133,9 @@ func _words_for(step: Dictionary) -> String:
 		if step.has("brick") else null
 	var part: String = str(step.get("part", brick.part_id if brick != null else "a part"))
 	var info: PartLibrary.PartInfo = library.parts.get(part) if library != null else null
-	var name: String = Inventory._tidy(info.name) if info != null else part
+	# The app's one spelling of a part (PartWords.english): "placed Brick
+	# 2×4", as its tile and the status line say it.
+	var name: String = PartWords.english(info.name) if info != null else part
 	match kind:
 		"remove":
 			return "placed %s" % name

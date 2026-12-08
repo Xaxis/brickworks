@@ -1379,9 +1379,11 @@ func _tell_page_now() -> void:
 		# (FeedbackDialog, tools/web/feedback_flow.mjs).
 		"feedback": _shell._feedback.page_state() if _shell != null and _shell._feedback != null else {},
 		# What came into the feed since it was last opened: the count on
-		# Account and what its panel says (tools/web/follows_flow.mjs).
+		# the bell, Account's words and what its panel says
+		# (tools/web/follows_flow.mjs).
 		"feed": {"count": _account_panel.feed_count if _account_panel != null else 0,
 			"account": _bar.account_words() if _bar != null else "",
+			"bell": _bar.bell_words() if _bar != null else "",
 			"panel": _account_panel.feed_words() if _account_panel != null else ""},
 		# The face Account wears (BwFace, tools/web/app_face_flow.mjs).
 		"face": _bar.face_state() if _bar != null else {},
@@ -8759,6 +8761,10 @@ func _build_ui() -> void:
 	# what has no theme of its own takes the system's type, controls, marks
 	# and roles, not the engine's (BwTheme.dress_window, uxaudit).
 	BwTheme.dress_window()
+	# Light or dark as the person chose (the site's choice in a browser),
+	# else as the computer is, before the first panel is made, and followed
+	# as either changes (ThemeChoice; uxaudit3: light was unreachable).
+	ThemeChoice.start()
 	# Every rounded box drawn smooth at the window's density, again as it
 	# changes (lookrules: the owner saw every corner jagged).
 	BwTheme.follow(get_tree().root)
@@ -9321,6 +9327,8 @@ func _build_ui() -> void:
 	_keymap_sync.taken.connect(_keys_changed)
 	_account.changed.connect(_keymap_sync.account_changed)
 	_keymap_sync.account_changed()
+	# A theme chosen here kept on the account as the site keeps its own.
+	ThemeChoice.kept().keep = _keep_theme
 
 	_picker = PickImage.new()
 	add_child(_picker)
@@ -10253,7 +10261,8 @@ func _make_inventory() -> void:
 	_inventory_made = list
 	# A dialog over the model (a sheet on a phone), its title and x the
 	# dialog's (uxaudit): it had a face, a title and a Close of its own.
-	BwPanel.hold(self, "Parts list", list, 860.0, 600.0)
+	# As tall as its rows (InventoryPanel.LIST_MOST), never a fixed height.
+	BwPanel.hold(self, "Parts list", list, 860.0)
 	# Its own BrickLink and Rebrickable buttons.
 	list.shop_wanted.connect(func(shop: String) -> void:
 		list.tell(await _exports.shop_list(shop, {}, true)))
@@ -10311,6 +10320,21 @@ func _make_controls() -> void:
 	controls.changed.connect(_keys_changed)
 	controls.interface_sized.connect(_match_screen_density)
 	controls.keys_set.connect(_keymap_sync.send)
+
+
+## A theme chosen here (ThemeChoice.choose) kept on the account, as the
+## site's web/theme-account.js keeps one chosen there: the site takes the
+## account's at a sign-in, and one it never heard would put the older back.
+## Signed out, or before supabase/theme.sql, the browser keeps it alone.
+func _keep_theme(choice: String) -> void:
+	if _account == null or not _account.signed_in():
+		return
+	var token: String = await _account.access_token()
+	if token.is_empty():
+		return
+	await _account._fetch(Deployment.api_base() + "/api/account?op=theme",
+		PackedStringArray(["content-type: application/json", "authorization: Bearer " + token]),
+		HTTPClient.METHOD_POST, JSON.stringify({"theme": choice}))
 
 
 ## The strip along the bottom names what the middle button does, so it is
@@ -17180,7 +17204,7 @@ func _context_title(brick_id: int) -> String:
 		return "%d parts selected" % _builder.selection.size()
 	var brick: BrickWorld.Brick = _world.get_brick(brick_id)
 	var info: PartLibrary.PartInfo = _library.parts.get(brick.part_id) if brick != null else null
-	return Inventory._tidy(info.name) if info != null else "This part"
+	return PartWords.shown(info.name, info.id) if info != null else "This part"
 
 
 ## Every target a finger has on screen and every line of text, in points:

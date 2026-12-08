@@ -413,19 +413,20 @@ func _build() -> void:
 	_account = _button(row, "Account", _account_pressed, "Who is signed in, and Sign out")
 	_account.name = "account"
 	_account.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	# What came into the feed: a count over Account's corner, as the site
-	# draws it (web/site.css .site-head .count), never in its words. In
-	# words ("Account · 3") Account grew as the count came, seconds in, and
-	# moved Menu beside it from under the pointer (appchrome's app_menu_flow
-	# clicked where Menu had been).
+	# What came into the feed: a count over the bell's corner, as the site
+	# draws its own (web/site.css .site-head .count), and a line in the
+	# bell's list that opens the feed. News has one place: the bell (uxfixC;
+	# uxaudit3 item 10: "22" on Account's face beside the bell's own dot).
+	# Never in words beside it: "Account · 3" grew as the count came, seconds
+	# in, and moved Menu from under the pointer (appchrome's app_menu_flow).
 	_count = Label.new()
-	_count.name = "account_count"
+	_count.name = "bell_count"
 	_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_count.visible = false
-	_account.add_child(_count)
-	_account.resized.connect(_place_count)
+	bell.add_child(_count)
+	bell.resized.connect(_place_count)
 
 	# The bar's questions (Clear, Start new, an open's Save changes, Save's
 	# name) are BwDialogs made as each is asked: _ask_to_clear, ask_for_new,
@@ -443,10 +444,13 @@ func open_notices() -> void:
 
 
 ## The bell: its picture, and a yellow dot at its corner while a line of the
-## list is new (Notices.unread).
+## list is new (Notices.unread); the feed's count there instead while it has
+## something new (its own Label, [method ModelBar.show_feed_count]).
 class BellButton extends Button:
+	var counting: bool = false
+
 	func _draw() -> void:
-		if Notices.unread() <= 0:
+		if counting or Notices.unread() <= 0:
 			return
 		var at := Vector2(size.x - 9.0, 8.0)
 		draw_circle(at, 5.5, BwTokens.colour("panel", BwTheme.dark))
@@ -1426,11 +1430,23 @@ func _dress_face() -> void:
 
 
 ## What came into the feed since it was last opened (AccountPanel.ask_feed):
-## a small count on Account, "Account · 3".
+## a small count on the bell, and a line in its list that opens the feed.
 func show_feed_count(count: int) -> void:
+	var was: int = _feed
 	_feed = maxi(count, 0)
 	_say_account()
+	if _feed == was:
+		return
+	if _feed == 0:
+		Notices.drop(FEED_NOTICE)
+	else:
+		var feed: String = (Origin.here() if OS.has_feature("web") else Deployment.api_base()) + "/feed"
+		Notices.post(FEED_NOTICE, tr("%s new in your feed") % _count.text, tr("Open"),
+			func() -> void: Outside.open_link(feed), "", "users")
 
+
+## The bell's line for the feed (Notices).
+const FEED_NOTICE := "feed"
 
 var _email := ""
 var _feed := 0
@@ -1441,21 +1457,28 @@ func _say_account() -> void:
 		return
 	_count.text = "99+" if _feed > 98 else str(_feed)
 	_count.visible = _feed > 0
+	(bell as BellButton).counting = _feed > 0
+	bell.queue_redraw()
+	bell.accessibility_name = bell_words()
+	bell.tooltip_text = tr("Notices") if _feed == 0 else tr("Notices: %s new in your feed") % _count.text
 	_account.accessibility_name = account_words()
 	_place_count.call_deferred()
-	var who: String = ("Signed in as %s. Sign out from here." % _email
+	_account.tooltip_text = ("Signed in as %s. Sign out from here." % _email
 		if not _email.is_empty() else "Who is signed in, and Sign out")
-	_account.tooltip_text = who if _feed == 0 else "%s new in your feed. %s" % [
-		"99+" if _feed > 98 else str(_feed), who]
 
 
-## What Account says now, its count with it ("Account · 3"), for a screen
-## reader and the browser flows.
+## What Account says now, for a screen reader and the browser flows: its
+## words alone, the feed's count being the bell's ([method bell_words]).
 func account_words() -> String:
 	if _account == null:
 		return ""
-	var words: String = _account.text if not _account.text.is_empty() else "Account"
-	return words if _feed == 0 else "%s · %s" % [words, _count.text]
+	return _account.text if not _account.text.is_empty() else "Account"
+
+
+## What the bell says now, the feed's count with it ("Notices · 3"), for a
+## screen reader and the browser flows (follows_flow).
+func bell_words() -> String:
+	return "Notices" if _feed == 0 else "Notices · %s" % _count.text
 
 
 ## The count's look: the site's .count, a pill of its accent 18 points
@@ -1485,11 +1508,13 @@ var _count_pt: float = 1.0
 ## avatar, and at 1400 x 900 the count stood half above the window (uxaudit
 ## C2).
 func _place_count() -> void:
-	if _count == null or _account == null:
+	if _count == null or bell == null:
 		return
 	_count.reset_size()
-	var above: float = maxf(_account.get_global_rect().position.y - get_global_rect().position.y, 0.0)
-	_count.position = Vector2(_account.size.x - _count.size.x + 7.0 * _count_pt,
+	var above: float = maxf(bell.get_global_rect().position.y - get_global_rect().position.y, 0.0)
+	# Its right edge at most a point past the bell's: Account stands 4 points
+	# beside it, and the count stood over Account's edge (uxfixc_probe).
+	_count.position = Vector2(bell.size.x - _count.size.x + 1.0 * _count_pt,
 		-minf(7.0 * _count_pt, above))
 
 

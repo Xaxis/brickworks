@@ -51,7 +51,7 @@ lib:quitting cleanly
 
 ![The view cube in the corner of the view, its faces named, with buttons round it to slide, zoom and fit.](/docs/img/the-view-cube.webp "The view cube: click a face, edge or corner to look from there.")
 
-The cube at the top right turns with the view. Click a face, an edge or a corner to look from there, or drag it to turn. Its arrows turn the view a step a click. Under it: a pad to drag the view sideways, zoom out and in, and fit.
+The cube at the top right turns with the view. Click a face, an edge or a corner to look from there, or drag it to turn. Its arrows turn the view a step a click. Under it, a row of four buttons: slide (drag it, or click toward a side), zoom out, zoom in and fit. Hold a zoom to keep zooming, or drag it up and down.
 
 <!-- covers
 ui:view cube

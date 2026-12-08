@@ -726,7 +726,7 @@ func _refresh_all() -> void:
 
 func _choose_slot(slot: String) -> void:
 	_slot = slot
-	(_slot_buttons[slot] as Button).set_pressed_no_signal(true)
+	BwSegmented.press_only(_slot_buttons[slot] as Button)
 	var noun: String = "things to hold" if Minifig.HELD.has(slot) \
 		else str(Minifig.TITLES[slot]).to_lower()
 	_search.placeholder_text = "Search %s…" % noun

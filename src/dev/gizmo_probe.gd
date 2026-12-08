@@ -38,7 +38,7 @@ func _run() -> void:
 
 	camera.set_view("front")
 	camera._apply(1.0)
-	var middle := Vector2(ViewCube.cube_size(), ViewCube.cube_size()) * 0.5
+	var middle := Vector2(ViewCube.cube_left(), 0.0) + Vector2(ViewCube.cube_size(), ViewCube.cube_size()) * 0.5
 	var front: Vector2 = cube._to_screen(Vector3(0, 0, 1))
 	_check("looking at the front, the front face is in the middle (%s)" % front,
 		front.distance_to(middle) < 3.0)

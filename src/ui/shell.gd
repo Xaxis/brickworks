@@ -1235,7 +1235,7 @@ func _define() -> void:
 	# src/assembly/split_merge.gd: Studio's Split and Merge, on its keys.
 	_add("split_parts", "Split into smaller parts", ALT | KEY_S,
 		func() -> void: Later.script(&"SplitMerge").split(verbs), selected,
-		"Plates, bricks and tiles into 1 x 1s, a 1 x 1 brick into three plates, slopes into 1-wide slopes, on the same studs")
+		"Plates, bricks and tiles into 1×1s, a 1×1 brick into three plates, slopes into 1-wide slopes, on the same studs")
 	_add("merge_parts", "Merge into bigger parts", ALT | KEY_M,
 		func() -> void: Later.script(&"SplitMerge").merge(verbs), selected,
 		"The selected plates, bricks and tiles of a colour into the fewest real parts made in it: three plates high a brick")
@@ -1539,6 +1539,16 @@ func _define() -> void:
 	_add("simple_mode", "Simple mode", 0, func() -> void: app.call("use_controls", &"simple"),
 		func() -> bool: return str(app.get("_viewing")).is_empty(),
 		"Big bricks and fingers: tray, colours, drag to build")
+	# View › Theme: the one choice Settings, Look has (ThemeChoice), found by
+	# "theme", "light" or "dark" in the command search.
+	var theme_tips: PackedStringArray = ["Light or dark as your computer has it",
+		"The app in light, whatever your computer says", "The app in dark, whatever your computer says"]
+	for index: int in ThemeChoice.CHOICES.size():
+		var choice: String = ThemeChoice.CHOICES[index]
+		var made: Command = _add("theme_" + choice, ThemeChoice.WORDS[index],
+			0, func() -> void: ThemeChoice.choose(choice), Callable(), theme_tips[index])
+		made.ticked = func() -> bool: return ThemeChoice.chosen() == choice
+		made.radio = true
 	_add("full_screen", "Full screen", KEY_F11, _toggle_full_screen)
 	_ticked("full_screen", func() -> bool:
 		return DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN \
@@ -2520,8 +2530,11 @@ func _ask_save_as_named() -> void:
 	var model: int = store.model_now() if store != null else -1
 	_save_as = NameQuestion.for_saved_models(store.known_path() if store != null else "", tr("Replace it"))
 	_save_as.label = "Name of the copy"
+	# An untitled model offers no name: "Untitled" is no name to save under,
+	# and offered, it opened refused (uxaudit3 item 7).
+	var offered: String = "" if bar.model_name() == ModelStore.UNTITLED else bar.model_name()
 	var called: String = await _save_as.ask(self, tr("Save as"),
-		tr("What should this copy of the model be called?"), bar.model_name(), tr("Save"))
+		tr("What should this copy of the model be called?"), offered, tr("Save"))
 	var replace: bool = _save_as.replaced
 	_save_as = null
 	if not called.is_empty():

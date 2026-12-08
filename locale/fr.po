@@ -1135,8 +1135,8 @@ msgstr "Pour les testeurs bêta : quoi essayer, ce que nous savons défaillant,
 msgid "Who is signed in, and Sign out"
 msgstr "Qui est connecté, et Se déconnecter"
 
-msgid "Plates, bricks and tiles into 1 x 1s, a 1 x 1 brick into three plates, slopes into 1-wide slopes, on the same studs"
-msgstr "Plaques, briques et plaques lisses en 1 × 1, une brique 1 × 1 en trois plaques, briques inclinées en inclinées de 1 de large, sur les mêmes tenons"
+msgid "Plates, bricks and tiles into 1×1s, a 1×1 brick into three plates, slopes into 1-wide slopes, on the same studs"
+msgstr "Plaques, briques et plaques lisses en 1×1, une brique 1×1 en trois plaques, briques inclinées en inclinées de 1 de large, sur les mêmes tenons"
 
 msgid "The selected plates, bricks and tiles of a colour into the fewest real parts made in it: three plates high a brick"
 msgstr "Les plaques, briques et plaques lisses sélectionnées d'une couleur en un minimum de vraies pièces faites dans cette couleur : trois plaques de haut, une brique"
@@ -4431,15 +4431,15 @@ msgid "%d Dec"
 msgstr "%d déc."
 
 # The parts bin's tiles: a tile's tooltip, and the count of the prints, stickers and assemblies folded under it
-msgid "%d x %d studs, %s"
-msgstr "%d x %d tenons, %s"
+msgid "%d × %d studs, %s"
+msgstr "%d × %d tenons, %s"
 
 # A part one brick high: its height, in brique (a count of parts is pièces)
-msgid "%d x %d studs, 1 brick"
-msgstr "%d x %d tenons, 1 brique"
+msgid "%d × %d studs, 1 brick"
+msgstr "%d × %d tenons, 1 brique"
 
-msgid "%d x %d, %s, 1 brick"
-msgstr "%d x %d, %s, 1 brique"
+msgid "%d × %d, %s, 1 brick"
+msgstr "%d × %d, %s, 1 brique"
 
 msgid "Right-click to keep it in Favourites, or drag it onto the model"
 msgstr "Clic droit pour la garder dans les favoris, ou faites-la glisser sur le modèle"
@@ -5681,7 +5681,7 @@ msgid "Contact shadow under the model"
 msgstr "Ombre de contact sous le modèle"
 
 msgid "Light"
-msgstr "Lumière"
+msgstr "Clair"
 
 msgid "Three lights, as in the window"
 msgstr "Trois lumières, comme dans la fenêtre"
@@ -13040,8 +13040,8 @@ msgstr "Couper par un plan selon Y"
 msgid "Cut away by a plane along Z"
 msgstr "Couper par un plan selon Z"
 
-msgid "%d x %d, %s, %s"
-msgstr "%d x %d, %s, %s"
+msgid "%d × %d, %s, %s"
+msgstr "%d × %d, %s, %s"
 
 msgid "a stud on one side"
 msgstr "un tenon sur un côté"
@@ -15265,8 +15265,8 @@ msgstr "son programme ne tourne pas tel qu'il est écrit (%s), gardé tel quel"
 msgid "Find a step by part or colour"
 msgstr "Trouver une étape par pièce ou couleur"
 
-msgid "The steps that place a part, found by its number (3001), its name (brick 2 x 4), its colour (red) or both (red 3001). Enter goes to each in turn, Escape clears it"
-msgstr "Les étapes qui posent une pièce, trouvées par son numéro (3001), son nom (brique 2 x 4), sa couleur (rouge) ou les deux (rouge 3001). Entrée va à chacune tour à tour, Escape l'efface"
+msgid "The steps that place a part, found by its number (3001), its name (brick 2x4), its colour (red) or both (red 3001). Enter goes to each in turn, Escape clears it"
+msgstr "Les étapes qui posent une pièce, trouvées par son numéro (3001), son nom (brique 2x4), sa couleur (rouge) ou les deux (rouge 3001). Entrée va à chacune tour à tour, Escape l'efface"
 
 msgid "Find…"
 msgstr "Trouver…"
@@ -21468,3 +21468,38 @@ msgstr "La page de la notice"
 
 msgid "Sign in to publish"
 msgstr "Se connecter pour publier"
+msgid "Lighting"
+msgstr "Éclairage"
+
+msgid "System"
+msgstr "Système"
+
+msgid "Theme"
+msgstr "Thème"
+
+msgid "System follows your computer's light or dark; in a browser the site and the app share one choice"
+msgstr "Système suit le clair ou le sombre de votre ordinateur ; dans un navigateur, le site et l'app partagent un seul choix"
+
+msgid "Light or dark as your computer has it"
+msgstr "Clair ou sombre, comme votre ordinateur"
+
+msgid "The app in light, whatever your computer says"
+msgstr "L'app en clair, quoi que dise votre ordinateur"
+
+msgid "The app in dark, whatever your computer says"
+msgstr "L'app en sombre, quoi que dise votre ordinateur"
+
+msgid "Notices: %s new in your feed"
+msgstr "Notifications : %s nouveautés dans votre fil"
+
+msgid "LEGO® name: %s"
+msgstr "Nom LEGO® : %s"
+
+msgid "Older colours too"
+msgstr "Aussi les anciennes couleurs"
+
+msgid "%s prints and versions inside"
+msgstr "%s impressions et versions dedans"
+
+msgid "%s more: prints, versions and older parts"
+msgstr "%s de plus : impressions, versions et pièces anciennes"
