@@ -34,6 +34,33 @@ func _repair_main() -> void:
 	## --colour= and --under= in place of the colours read off the old halves'
 	## tiles and plates (a snow roof's white top is its plates').
 	var colours: Dictionary = {}
+	## --trim=, --snow= and --opening=X,Z,W,D dress both halves alike (Roofs);
+	## --column=X,Z,W,D[,PART[,COLOUR]] is an opening with a column standing in it.
+	var dress: Dictionary = {}
+	var columns: Array = []
+	var gambrel: bool = false
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--trim="):
+			dress["trim"] = argument.trim_prefix("--trim=").to_int()
+		elif argument.begins_with("--snow="):
+			dress["snow"] = argument.trim_prefix("--snow=").to_int()
+		elif argument.begins_with("--opening=") or argument.begins_with("--column="):
+			var bits: PackedStringArray = argument.get_slice("=", 1).split(",")
+			if bits.size() < 4:
+				print("roof_repair: %s wants X,Z,W,D in studs" % argument)
+				quit(1)
+				return
+			var opening: Dictionary = {"x": bits[0].to_int(), "z": bits[1].to_int(), "w": bits[2].to_int(),
+				"d": bits[3].to_int()}
+			if not dress.has("openings"):
+				dress["openings"] = []
+			(dress["openings"] as Array).append(opening)
+			if argument.begins_with("--column="):
+				columns.append({"at": opening, "part": bits[4] if bits.size() > 4 else "3003",
+					"color": bits[5].to_int() if bits.size() > 5 else 71,
+					"rise": bits[6].to_int() if bits.size() > 6 else 0})
+		elif argument == "--gambrel":
+			gambrel = true
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--repair="):
 			source = argument.trim_prefix("--repair=")
@@ -70,12 +97,50 @@ func _repair_main() -> void:
 	if not lap.is_empty():
 		pattern["lap"] = lap
 	pattern.merge(colours, true)
+	pattern.merge(dress, true)
 	if cap < 0 and colours.has("color"):
 		pattern["cap"] = colours["color"]
+	if cap < 0 and dress.has("snow"):
+		pattern["cap"] = dress["snow"]
+	# What stood where a column rises (a chimney's top, a cupola), taken off to
+	# stand again on the column once the roof is laid.
+	for column: Dictionary in columns:
+		column["head"] = _head(column["at"], float(roof["eave"]), roof["parts"] + roof["bases"])
 	print("old halves: %d parts and %d hinge bases; laid again as %s" % [(roof["parts"] as Array).size(),
 		(roof["bases"] as Array).size(), JSON.stringify(pattern)])
 	var design: Dictionary = {}
-	if keep in ["left", "right"]:
+	if gambrel:
+		# Its lower pair: the next pair down, steeper.
+		var lower: Dictionary = _roof(1)
+		if lower.is_empty() or float(lower["pattern"]["pitch"]) <= float(pattern["pitch"]):
+			print("roof_repair: --gambrel wants a steeper pair of halves under the highest")
+			quit(1)
+			return
+		# What stands under the breaks, across the ridge: the purlins and the
+		# upper hinges' bases on them, the gables, within the roof's length.
+		var z_lo: float = INF
+		var z_hi: float = -INF
+		for brick: BrickWorld.Brick in roof["parts"]:
+			z_lo = minf(z_lo, _box(brick).position.z)
+			z_hi = maxf(z_hi, _box(brick).end.z)
+		var walls: Array = []
+		for brick: BrickWorld.Brick in _world.bricks():
+			if not BrickLattice.is_square_to_grid(brick.transform.basis.orthonormalized()) \
+					or (lower["bases"] as Array).has(brick):
+				continue
+			var box: AABB = _box(brick)
+			if box.end.z > z_lo and box.position.z < z_hi and box.end.y > float(lower["eave"]) + 1.0:
+				walls.append(Rect2(box.position.x, box.position.y, box.size.x, box.size.y))
+		for brick: BrickWorld.Brick in roof["parts"] + roof["bases"] + lower["parts"] + lower["bases"]:
+			_world.remove_brick(brick.id)
+		design = _gambrel(lower, pattern, walls)
+		if design.is_empty():
+			quit(1)
+			return
+		roof["from_x"] = minf(float(roof["from_x"]), float(lower["from_x"]))
+		roof["to_x"] = maxf(float(roof["to_x"]), float(lower["to_x"]))
+		roof["eave"] = minf(float(roof["eave"]), float(lower["eave"]))
+	elif keep in ["left", "right"]:
 		# One half kept as it is (something stands on it: the chalet's chimney
 		# on its hinge), the other laid again to lap its top edge.
 		var gone: int = 0 if keep == "right" else 1
@@ -147,6 +212,8 @@ func _repair_main() -> void:
 		for brick: BrickWorld.Brick in off.values():
 			taken.append("%s (colour %d) at %s" % [brick.part_id, brick.color_code, brick.transform.origin])
 			_world.remove_brick(brick.id)
+	for column: Dictionary in columns:
+		print(_stand(column))
 	_store.export_to(target, _store.title)
 	if not taken.is_empty():
 		print("taken off the old ridge: %s" % ", ".join(taken))
@@ -157,18 +224,155 @@ func _repair_main() -> void:
 	quit(0 if line.begins_with("AUDIT PASS") else 1)
 
 
-## The roof's highest two halves facing each other about a ridge along z, and
-## the pattern that lays them again: {"parts", "bases", "eave", "pattern"}.
-func _roof() -> Dictionary:
+## A gambrel laid again (--gambrel): its upper pair by [param pattern] on the
+## purlins it stood on, lapped at the ridge; each half of [param lower] (the
+## steeper pair) on its own eave wall, as long and as steep as puts its top
+## edge [constant Roofs.LAP] under the upper half's eave overhang, nearest its
+## old pitch: so each break meets and is closed from outside, the upper half
+## resting on the lower's top edge there. {"sections", "bricks"}, or {}.
+func _gambrel(lower: Dictionary, pattern: Dictionary, walls: Array) -> Dictionary:
+	var trouble: Array = []
+	var said: Array = []
+	var design: Dictionary = _assistant._with_roofs({"patterns": [pattern]}, trouble, said)
+	if not trouble.is_empty():
+		print("roof_repair: %s" % "; ".join(trouble))
+		return {}
+	print(said[0])
+	var sections: Array = (design["sections"] as Array).duplicate()
+	var bricks: Array = (design["bricks"] as Array).duplicate()
+	var old: float = float(lower["pattern"]["pitch"])
+	var over: int = int(pattern["overhang"])
+	var low_over: int = int(lower["pattern"]["overhang"])
+	var thick: float = 3.0 if int(pattern.get("snow", -1)) >= 0 else 2.0
+	var g: int = int(pattern["gable_overhang"])
+	var eaves: int = int(pattern["eaves"])
+	for side: int in 2:
+		var upper: Assistant.Section = _assistant._fitted_hinge(sections[side])
+		var feet: Array = lower["feet"][side]
+		var sign: float = 1.0 if side == 0 else -1.0
+		var name: String = "gambrel left" if side == 0 else "gambrel right"
+		var raw: Dictionary = {"name": name, "x": feet[0], "y": feet[1], "z": int(pattern["at"]["z"]) + 1,
+			"roll": sign * old, "hinge": "tilting", "hinge_color": lower["pattern"]["hinge_color"]}
+		var section: Assistant.Section = _assistant._fitted_hinge(raw)
+		if upper == null or section == null:
+			print("roof_repair: the gambrel's hinges could not be fitted")
+			return {}
+		var frame: Transform3D = upper.placed().affine_inverse()
+		var best: Array = []    ## [pitch, long, score, off the purlin]
+		for long: int in range(2, 16):
+			var end: float = Roofs._top_end(long, low_over, side == 0)
+			var gap := func(p: float) -> float:
+				section.roll = sign * p
+				var worst: float = -INF
+				for plates: float in [0.0, thick]:
+					worst = maxf(worst, (frame * Roofs._corner(section, false, end, plates, 0.0)).y)
+				return worst + Roofs.LAP
+			var was: float = gap.call(35.0)
+			var p: float = 35.25
+			while p <= 85.0:
+				var now: float = gap.call(p)
+				if signf(now) != signf(was):
+					var lo: float = p - 0.25
+					var hi: float = p
+					for _n: int in 30:
+						var mid: float = (lo + hi) * 0.5
+						if signf(gap.call(mid)) == signf(was):
+							lo = mid
+						else:
+							hi = mid
+					var root: float = (lo + hi) * 0.5
+					section.roll = sign * root
+					# Under the upper half's eave overhang, clear of its hinge's stud;
+					# its top end clear of the purlin under the break, leaning on it.
+					var x: float = (frame * Roofs._corner(section, false, end, thick, 0.0)).x
+					var out: float = -x if side == 0 else x - Roofs.STUD
+					var lean: float = _leaning(section, low_over, end, thick, walls)
+					print("  %s: %d studs at %.2f degrees: %.1f LDU out under the eave, %s off the purlin" % [
+						name, long, root, out, "into it" if lean < 0.0 else "%.2f LDU" % lean])
+					if out > 1.0 and out < over * Roofs.STUD - 2.0 and lean >= 0.0:
+						# Leaning on the purlin (within REST) first, then nearest the old pitch.
+						var score: float = absf(root - old) + (0.0 if lean <= REST else 100.0)
+						if best.is_empty() or score < float(best[2]):
+							best = [root, long, score, lean]
+				was = now
+				p += 0.25
+		if best.is_empty():
+			print("roof_repair: no pitch from 35 to 85 degrees puts the %s's top edge under the upper half's eave" % name)
+			return {}
+		section.roll = sign * float(best[0])
+		raw["roll"] = snappedf(sign * float(best[0]), 0.001)
+		var long: int = best[1]
+		var low: int = -low_over if side == 0 else 1 + low_over - long
+		var eave: int = low if side == 0 else low + long - 1
+		var trim: int = int(pattern.get("trim", -1))
+		var snow: int = int(pattern.get("snow", -1))
+		if trim >= 0 or snow >= 0:
+			Roofs._dressed(bricks, name, false, low, long, -1 - g, eaves - 1 + g, eave, 1 if side == 0 else -1, {},
+				int(pattern["under_color"]), int(pattern["color"]), -9999, int(pattern["cap"]), trim, snow)
+		else:
+			Roofs._panel(bricks, name, false, low, long, -1 - g, eaves - 1 + g, int(pattern["under_color"]),
+				int(pattern["color"]), -1, int(pattern["cap"]))
+		var last: int = eaves - 4
+		if last >= 2:
+			var count: int = 1 + ceili(last / 4.0)
+			for n: int in range(1, count):
+				var along: int = roundi(last * n / float(count - 1))
+				bricks.append({"part": "3937", "color": raw["hinge_color"], "x": section.x, "y": section.y,
+					"z": section.z + along, "rot": section.base_rot})
+				bricks.append({"part": "3938", "color": raw["hinge_color"], "x": section.top_at.x,
+					"y": section.top_at.y, "z": section.top_at.z + along, "rot": section.top_rot, "section": name})
+		sections.append(raw)
+		print("%s laid again: %d studs up its slope at %.1f degrees (was %.1f), its top edge under the upper half's eave, its top end %.2f LDU off the purlin under the break" % [
+			name, long, float(best[0]), old, float(best[3])])
+	return {"sections": sections, "bricks": bricks}
+
+
+## How far a gambrel's lower half [param section], at its pitch, stands off
+## what is under its break, LDU, or -1 when it runs into it: its upper half
+## (from halfway up to its top end [param end], [param thick] plates thick)
+## against [param walls], the sections across the ridge (x, y) of the parts
+## square to the grid there (a purlin, its hinge bases, the gables).
+func _leaning(section: Assistant.Section, low_over: int, end: float, thick: float, walls: Array) -> float:
+	var eave_end: float = float(-low_over) if end > 0.0 else float(1 + low_over)
+	var middle: float = (end + eave_end) * 0.5
+	var slab := PackedVector2Array()
+	for at: Array in [[middle, 0.0], [end, 0.0], [end, thick], [middle, thick]]:
+		var p: Vector3 = Roofs._corner(section, false, float(at[0]), float(at[1]), 0.0)
+		slab.append(Vector2(p.x, p.y))
+	var least: float = INF
+	for wall: Rect2 in walls:
+		var inside: Rect2 = wall.grow(-0.25)
+		var box := PackedVector2Array([inside.position, Vector2(inside.end.x, inside.position.y), inside.end,
+			Vector2(inside.position.x, inside.end.y)])
+		if not Geometry2D.intersect_polygons(slab, box).is_empty():
+			return -1.0
+		for p: Vector2 in slab:
+			least = minf(least, Vector2(maxf(maxf(wall.position.x - p.x, p.x - wall.end.x), 0.0),
+				maxf(maxf(wall.position.y - p.y, p.y - wall.end.y), 0.0)).length())
+		for corner: Vector2 in [wall.position, Vector2(wall.end.x, wall.position.y), wall.end,
+				Vector2(wall.position.x, wall.end.y)]:
+			for n: int in 4:
+				least = minf(least, corner.distance_to(Geometry2D.get_closest_point_to_segment(corner, slab[n],
+					slab[(n + 1) % 4])))
+	return least
+
+
+## The roof's [param rank]-th highest two halves facing each other about a
+## ridge along z (0 the highest), and the pattern that lays them again:
+## {"parts", "bases", "eave", "pattern"}.
+func _roof(rank: int = 0) -> Dictionary:
 	var groups: Dictionary = {}    ## lean in whole degrees about z -> [bricks]
 	for brick: BrickWorld.Brick in _world.bricks():
 		var basis: Basis = brick.transform.basis.orthonormalized()
 		if BrickLattice.is_square_to_grid(basis):
 			continue
+		# Its own up, studs up the half (a gambrel's lower half leans 65
+		# degrees); a part on its side in a half, the column most upright.
 		var up: Vector3 = basis.y
-		for column: Vector3 in [basis.x, basis.z]:
-			if absf(column.y) > absf(up.y):
-				up = column
+		if up.y < 0.35:
+			for column: Vector3 in [basis.x, basis.z]:
+				if absf(column.y) > absf(up.y):
+					up = column
 		if up.y < 0.0:
 			up = -up
 		if up.y < 0.2 or up.y > 0.985 or absf(up.z) > 0.02:
@@ -177,18 +381,17 @@ func _roof() -> Dictionary:
 		if not groups.has(lean):
 			groups[lean] = []
 		(groups[lean] as Array).append(brick)
-	var best: Array = []
-	var highest: float = -INF
+	var pairs: Array = []
 	for lean: int in groups:
 		# The left half's face looks toward -x: it rises toward +x.
 		if lean >= 0 or not groups.has(-lean):
 			continue
 		var height: float = maxf(_top_of(groups[lean]), _top_of(groups[-lean]))
-		if height > highest:
-			highest = height
-			best = [groups[lean], groups[-lean], absf(float(lean))]
-	if best.is_empty():
+		pairs.append([groups[lean], groups[-lean], absf(float(lean)), height])
+	pairs.sort_custom(func(a: Array, b: Array) -> bool: return float(a[3]) > float(b[3]))
+	if rank >= pairs.size():
 		return {}
+	var best: Array = pairs[rank]
 	var bases: Array = []
 	var half_bases: Array = []
 	var feet: Array = []    ## per half: [stud x, plates y]
@@ -330,6 +533,118 @@ func _half(roof: Dictionary, gone: int, pattern: Dictionary) -> Dictionary:
 	print("%s laid again: %d studs up its slope at %.1f degrees (was %.1f), lapping the kept half's top edge" % [
 		name, long, best, old])
 	return {"sections": [raw], "bricks": bricks}
+
+
+## What stood over the column [param at] (studs {x, z, w, d}) above the roof's
+## [param eave]: the parts square to the grid whose shape lies within it (a
+## stud's half over, an old chimney stood off the grid on a hinge), taken off
+## the model and kept as {"parts": [{part, color, at}], "box"} to stand again
+## on the column. A hinge an old head stood on goes, not kept: it hinged
+## nothing once the roof under it is laid again.
+func _head(at: Dictionary, eave: float, roof_parts: Array) -> Dictionary:
+	var lo := Vector2(float(at["x"]) * STUD_LDU - 10.0, float(at["z"]) * STUD_LDU - 10.0)
+	var hi := Vector2(float(at["x"] + at["w"]) * STUD_LDU + 10.0, float(at["z"] + at["d"]) * STUD_LDU + 10.0)
+	var skip: Dictionary = {}
+	for brick: BrickWorld.Brick in roof_parts:
+		skip[brick.id] = true
+	var parts: Array = []
+	var box := AABB()
+	var gone: Array = []
+	for brick: BrickWorld.Brick in _world.bricks():
+		if skip.has(brick.id) or not BrickLattice.is_square_to_grid(brick.transform.basis.orthonormalized()):
+			continue
+		var shape: AABB = _box(brick)
+		if shape.position.y < eave - 0.5 or shape.position.x < lo.x or shape.end.x > hi.x \
+				or shape.position.z < lo.y or shape.end.z > hi.y:
+			continue
+		gone.append(brick.id)
+		if brick.part_id in ["3937", "3938"]:
+			continue
+		box = shape if parts.is_empty() else box.merge(shape)
+		parts.append({"part": brick.part_id, "color": brick.color_code, "at": brick.transform})
+	for id: int in gone:
+		_world.remove_brick(id)
+	print("column at %s: %d parts over it taken off to stand on it again" % [JSON.stringify(at), parts.size()])
+	return {"parts": parts, "box": box}
+
+
+## A column [param column] ({at, part, color, head}) built up from the highest
+## part under it, square to the grid, in courses of its part (a 1 x 2 laid two
+## a course, each course turned across the one under it), through the roof's
+## opening, as high as clears the roof round it by its top's lowest part; its
+## head set on top, centred on it, its look kept. Said back.
+func _stand(column: Dictionary) -> String:
+	var at: Dictionary = column["at"]
+	var head: Dictionary = column["head"]
+	var x0: float = float(at["x"]) * STUD_LDU
+	var x1: float = float(at["x"] + at["w"]) * STUD_LDU
+	var z0: float = float(at["z"]) * STUD_LDU
+	var z1: float = float(at["z"] + at["d"]) * STUD_LDU
+	var old_bottom: float = (head["box"] as AABB).position.y if not (head["parts"] as Array).is_empty() else INF
+	var base: float = -INF
+	var roof_top: float = -INF
+	var round_: float = float(column.get("rise", 0)) * STUD_LDU
+	for brick: BrickWorld.Brick in _world.bricks():
+		var mesh: Lbm.PartMesh = _library.mesh_for(brick.part_id)
+		if mesh == null:
+			continue
+		if not BrickLattice.is_square_to_grid(brick.transform.basis.orthonormalized()):
+			# The roof round it, "rise" studs out: its corners there.
+			for i: int in 8:
+				var corner: Vector3 = brick.transform * mesh.bounds.get_endpoint(i)
+				if corner.x > x0 - round_ and corner.x < x1 + round_ and corner.z > z0 - round_ \
+						and corner.z < z1 + round_:
+					roof_top = maxf(roof_top, corner.y)
+			continue
+		var box: AABB = _box(brick)
+		if box.position.x < x1 - 0.5 and box.end.x > x0 + 0.5 and box.position.z < z1 - 0.5 \
+				and box.end.z > z0 + 0.5 and box.end.y <= old_bottom + 0.5:
+			# Its top face, under its studs: on the plates' lattice.
+			base = maxf(base, floorf((box.end.y + 0.01) / PLATE_LDU) * PLATE_LDU)
+	if base == -INF:
+		return "column at %s: nothing under it to stand on" % JSON.stringify(at)
+	# The part's own footprint and height, in studs and plates.
+	var mesh: Lbm.PartMesh = _library.mesh_for(str(column["part"]))
+	var size: Vector3 = mesh.bounds.size
+	var across: int = roundi(minf(size.x, size.z) / STUD_LDU)
+	var course: float = 3.0 * PLATE_LDU
+	# The head where it stood, to the nearest course; or, with "rise", wholly
+	# over the roof that many studs round it (a cupola stands clear of a ridge).
+	var courses: int = maxi(1, roundi((old_bottom - base) / course)) if old_bottom < INF else 1
+	if int(column.get("rise", 0)) > 0 or old_bottom == INF:
+		courses = maxi(courses, ceili((roof_top - base) / course - 0.01))
+	var new_bottom: float = base + courses * course
+	# The head's lowest course runs along x or z: the column's top course across it.
+	var lowest_along_x: bool = true
+	for kept: Dictionary in head["parts"]:
+		var shape: AABB = (kept["at"] as Transform3D) * _library.mesh_for(str(kept["part"])).bounds
+		if absf(shape.position.y - old_bottom) < 1.0:
+			lowest_along_x = shape.size.x > shape.size.z + 1.0
+	var bricks: Array = []
+	for k: int in courses:
+		var y: int = roundi(base / PLATE_LDU) + 3 * k
+		if across >= mini(int(at["w"]), int(at["d"])):
+			bricks.append({"part": column["part"], "color": column["color"], "x": at["x"], "y": y, "z": at["z"],
+				"rot": 0})
+			continue
+		var along_x: bool = (courses - 1 - k) % 2 == (0 if not lowest_along_x else 1)
+		for n: int in 2:
+			bricks.append({"part": column["part"], "color": column["color"],
+				"x": int(at["x"]) + (0 if along_x else n), "y": y, "z": int(at["z"]) + (n if along_x else 0),
+				"rot": 0 if along_x else 1})
+	var model: Assistant.Model = _assistant._read_model({"name": "column", "sections": [], "bricks": bricks})
+	for placement: Assistant.Placement in model.placements:
+		var part: Lbm.PartMesh = _library.mesh_for(placement.part)
+		if part != null:
+			_world.add_brick(placement.part, placement.color, _assistant._transform(placement, part, null))
+	var middle: Vector3 = (head["box"] as AABB).get_center() if not (head["parts"] as Array).is_empty() else Vector3.ZERO
+	var shift := Vector3((x0 + x1) * 0.5 - middle.x, new_bottom - old_bottom, (z0 + z1) * 0.5 - middle.z)
+	for kept: Dictionary in head["parts"]:
+		var was: Transform3D = kept["at"]
+		_world.add_brick(str(kept["part"]), int(kept["color"]), Transform3D(was.basis, was.origin + shift))
+	return "column at %s: %d courses of %s from %.0f LDU up, through the roof (its top round it %.1f), its head of %d parts on it at %.0f (moved %.1f, %.1f, %.1f)" % [
+		JSON.stringify(at), courses, column["part"], base, roof_top, (head["parts"] as Array).size(), new_bottom,
+		shift.x, shift.y, shift.z]
 
 
 ## The tiles a roof's half is surfaced with, which give the new halves' colour.

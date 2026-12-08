@@ -21,6 +21,17 @@
 ##             gables a stud when it is one or more
 ##   color     the tiles; under_color the plates under them; cap the ridge
 ##             row's; gable_color the gables'; hinge_color the hinges'
+##   trim      a colour for the eave row, the verges (the halves' edges over
+##             the gables) and a collar round each opening, the same on both
+##             halves (a grey edge round a snow roof)
+##   snow      a colour for a blanket over the field: a plate and a tile, so it
+##             stands a plate proud of the trim, its edge over the eave a row of
+##             curved slopes (as a builder dresses a winter roof)
+##   openings  [{x, z, w, d}]: columns rising through the roof (a chimney, a
+##             cupola's post), each its corner cell and its studs across x and z
+##             as a brick is placed: each half leaves out the cells a column
+##             passes through, ringed by the trim, and the column stands on what
+##             is under it, not on the roof
 ##
 ## What it lays, and why:
 ##   halves  plate strips up the slope tied by rows of tiles along the ridge in
@@ -69,6 +80,13 @@ const PLATES: Dictionary = {1: "3024", 2: "3023b", 3: "3623", 4: "3710", 6: "366
 	10: "4477", 12: "60479"}
 const WIDE: Dictionary = {2: "3022", 3: "3021", 4: "3020", 6: "3795", 8: "3034", 10: "3832", 12: "2445"}
 const TILES: Dictionary = {1: "3070b", 2: "3069b", 3: "63864", 4: "2431", 6: "6636", 8: "4162"}
+## A snow blanket's edge: curved slopes two deep up the slope, two wide or one.
+const LIP_WIDE := "15068"
+const LIP_ONE := "11477"
+## How far a column through the roof keeps from the cells round it, LDU.
+const CLEAR := 0.5
+## A dressed half's cells.
+enum Cell { HOLE, TRIM, COLLAR, LIP, FIELD }
 
 
 ## The roof [param pattern] says, as {"sections", "bricks", "said"}, or {} with
@@ -109,6 +127,17 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 	var cap: int = int(pattern.get("cap", pattern.get("cap_color", tiles)))
 	var gable: int = int(pattern.get("gable_color", 15))
 	var hinge: int = int(pattern.get("hinge_color", 72))
+	var snow: int = int(pattern.get("snow", -1))
+	var trim: int = int(pattern.get("trim", under if snow >= 0 else -1))
+	var openings: Array = []
+	for raw: Variant in (pattern.get("openings", []) if pattern.get("openings") is Array else []):
+		if raw is Dictionary:
+			var o: Dictionary = raw
+			openings.append({"x": roundi(float(o.get("x", 0))), "z": roundi(float(o.get("z", 0))),
+				"w": maxi(1, roundi(float(o.get("w", 2)))), "d": maxi(1, roundi(float(o.get("d", 2))))})
+	# How thick a half is, in plates, at its top edge: a plate and a tile, and a
+	# blanket's plate more.
+	var thick: float = 3.0 if snow >= 0 else 2.0
 
 	# The two halves' sections, as a design says them, fitted on the app's hinge.
 	var names: Array = [name + (" back" if along_x else " left"), name + (" front" if along_x else " right")]
@@ -146,7 +175,7 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 	var guess: int = roundi((span * 0.5 + over) / cos(deg_to_rad(asked)))
 	var best: Array = []    ## [pitch, far's length]
 	for length: int in range(maxi(2, guess - 4), guess + 5):
-		var pitch: float = _meeting(near, far, along_x, length, over, asked, sign, far_left)
+		var pitch: float = _meeting(near, far, along_x, length, over, asked, sign, far_left, thick)
 		if is_nan(pitch):
 			continue
 		if best.is_empty() or absf(pitch - asked) < absf(float(best[0]) - asked):
@@ -159,7 +188,7 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 	var far_long: int = best[1]
 	_tip(near, far, along_x, sign * pitch)
 	# The near half runs PAST on beyond the far half's top edge.
-	var edge: Vector3 = _local(near, _corner(far, along_x, _top_end(far_long, over, far_left), 2.0, 0.0))
+	var edge: Vector3 = _local(near, _corner(far, along_x, _top_end(far_long, over, far_left), thick, 0.0))
 	var reach: float = _up(edge, along_x) * sign
 	var near_long: int = ceili((reach + PAST) / STUD + over + (0.0 if lapper == 0 else 1.0) - 0.001)
 	var lengths: Array = [near_long, far_long] if lapper == 0 else [far_long, near_long]
@@ -173,12 +202,21 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 	var w0: int = -1 - gable_over
 	var w1: int = eaves - 1 + gable_over
 	# The halves: strips up the slope, rows of tiles along the ridge.
+	var holed: int = 0
 	for side: int in 2:
 		var long: int = lengths[side]
 		var low: int = -over if side == 0 else 1 + over - long
 		# The lapping half's row at the ridge is the cap: the left's last, the right's first.
 		var cap_row: int = -1 if side != lapper else ((long - 1) if side == 0 else 0)
-		_panel(bricks, names[side], along_x, low, long, w0, w1, under, tiles, cap_row, cap)
+		if trim < 0 and snow < 0 and openings.is_empty():
+			_panel(bricks, names[side], along_x, low, long, w0, w1, under, tiles, cap_row, cap)
+			continue
+		var holes: Dictionary = _holes(halves[side], along_x, low, long, w0, w1, openings, thick)
+		holed += holes.size()
+		# The eave's row: the left's (or back's) first, the other's last.
+		var eave: int = low if side == 0 else low + long - 1
+		_dressed(bricks, names[side], along_x, low, long, w0, w1, eave, 1 if side == 0 else -1, holes, under,
+			tiles, low + cap_row if cap_row >= 0 else -9999, cap, trim, snow)
 	# The hinges along the eave past the first, clear of the gables' rows.
 	var offsets: Array = []
 	var last: int = eaves - 4
@@ -210,7 +248,9 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 		+ "the %s lapping the %s's top edge and resting on it, its top row the cap; %d hinges a side; "
 		% [names[lapper].trim_prefix(name + " "), names[1 - lapper].trim_prefix(name + " "), offsets.size() + 1]
 		+ "gables %d plates high in steps under both halves; %d parts. Its halves are sections '%s' and '%s'"
-		% [courses, bricks.size() + 4, names[0], names[1]])
+		% [courses, bricks.size() + 4, names[0], names[1]]
+		+ ("; %d opening%s through it (%d studs of roof left out, ringed by the trim): each column stands on what is under it"
+			% [openings.size(), "" if openings.size() == 1 else "s", holed] if not openings.is_empty() else ""))
 	return {"sections": raws, "bricks": bricks, "said": said, "pitch": pitch, "lengths": lengths}
 
 
@@ -219,20 +259,20 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 ## [param sign] is the near half's lean (1 the left or back, -1 the other);
 ## [param far_left] whether the far half is the left (or back).
 static func _meeting(near: Assistant.Section, far: Assistant.Section, along_x: bool, length: int, over: int,
-		asked: float, sign: float = 1.0, far_left: bool = false) -> float:
+		asked: float, sign: float = 1.0, far_left: bool = false, thick: float = 2.0) -> float:
 	var found: Array = []
 	var was: float = NAN
 	var step: float = 0.5
 	var pitch: float = LEAST
 	while pitch <= MOST + 0.001:
-		var now: float = _lap(near, far, along_x, length, over, pitch, sign, far_left)
+		var now: float = _lap(near, far, along_x, length, over, pitch, sign, far_left, thick)
 		if not is_nan(was) and signf(now) != signf(was):
 			var lo: float = pitch - step
 			var hi: float = pitch
 			var at_lo: float = was
 			for _n: int in 30:
 				var mid: float = (lo + hi) * 0.5
-				var there: float = _lap(near, far, along_x, length, over, mid, sign, far_left)
+				var there: float = _lap(near, far, along_x, length, over, mid, sign, far_left, thick)
 				if signf(there) == signf(at_lo):
 					lo = mid
 					at_lo = there
@@ -247,7 +287,7 @@ static func _meeting(near: Assistant.Section, far: Assistant.Section, along_x: b
 	var end: float = _top_end(length, over, far_left)
 	for root: float in found:
 		_tip(near, far, along_x, sign * root)
-		var up: float = _up(_local(near, _corner(far, along_x, end, 2.0, 0.0)), along_x) * sign
+		var up: float = _up(_local(near, _corner(far, along_x, end, thick, 0.0)), along_x) * sign
 		if up < 2.0 * STUD or up > float(length + 2 * over + 4) * STUD:
 			continue
 		if is_nan(best) or absf(root - asked) < absf(best - asked):
@@ -259,11 +299,11 @@ static func _meeting(near: Assistant.Section, far: Assistant.Section, along_x: b
 ## [constant LAP]: at its highest corner, top or bottom of its end. Below zero
 ## the edge is under the near half by more than LAP.
 static func _lap(near: Assistant.Section, far: Assistant.Section, along_x: bool, length: int, over: int,
-		pitch: float, sign: float = 1.0, far_left: bool = false) -> float:
+		pitch: float, sign: float = 1.0, far_left: bool = false, thick: float = 2.0) -> float:
 	_tip(near, far, along_x, sign * pitch)
 	var end: float = _top_end(length, over, far_left)
 	var most: float = -INF
-	for plates: float in [0.0, 2.0]:
+	for plates: float in [0.0, thick]:
 		most = maxf(most, _local(near, _corner(far, along_x, end, plates, 0.0)).y)
 	return most + LAP
 
@@ -371,6 +411,259 @@ static func _panel(bricks: Array, section: String, along_x: bool, low: int, long
 		for piece: int in pieces:
 			bricks.append(_on(section, along_x, TILES[piece], cap if r == cap_row else tiles, low + r, 1, at, true))
 			at += piece
+
+
+## The cells of a half (Vector2i(up, along) -> which opening) that a column rising
+## through the roof passes through: a cell's shape, [param thick] plates and a
+## stud deep, seen from above, overlaps the column's by more than [constant
+## CLEAR] (a cell only touching its face stays: a part's side against it).
+## The half is laid at its pitch already (its Section placed).
+static func _holes(half: Assistant.Section, along_x: bool, low: int, long: int, w0: int, w1: int,
+		openings: Array, thick: float) -> Dictionary:
+	var out: Dictionary = {}
+	if openings.is_empty():
+		return out
+	var at: Transform3D = half.placed()
+	var deep: float = thick * PLATE + STUD_TALL
+	for s: int in range(low, low + long):
+		for w: int in range(w0, w1):
+			var lo := Vector3(INF, INF, INF)
+			var hi := Vector3(-INF, -INF, -INF)
+			for a: float in [s * STUD, (s + 1) * STUD]:
+				for b: float in [w * STUD, (w + 1) * STUD]:
+					for t: float in [0.0, deep]:
+						var p: Vector3 = at * (Vector3(b, t, a) if along_x else Vector3(a, t, b))
+						lo = lo.min(p)
+						hi = hi.max(p)
+			for n: int in openings.size():
+				var o: Dictionary = openings[n]
+				if hi.x > o["x"] * STUD + CLEAR and lo.x < (o["x"] + o["w"]) * STUD - CLEAR \
+						and hi.z > o["z"] * STUD + CLEAR and lo.z < (o["z"] + o["d"]) * STUD - CLEAR:
+					out[Vector2i(s, w)] = n
+	return out
+
+
+## A half dressed cell by cell: its plates in strips two wide up the slope as
+## [method _panel] lays them, round [param holes]; on them the eave's row (the
+## row [param eave]), the verges (the first and last studs along the ridge) and
+## a collar round each hole in [param trim]'s colour; the rest the field, in
+## rows along the ridge whose seams never fall on a strip's edge: tiles, or
+## with [param snow] a blanket, a plate and a tile, a plate proud of the trim,
+## its edge over the eave's row two rows of curved slopes. [param toward] is
+## which way up the slope runs in rows, 1 or -1; [param cap_row] the row whose
+## top is the ridge's cap.
+static func _dressed(bricks: Array, section: String, along_x: bool, low: int, long: int, w0: int, w1: int,
+		eave: int, toward: int, holes: Dictionary, under: int, tiles: int, cap_row: int, cap: int, trim: int,
+		snow: int) -> void:
+	var kind: Dictionary = {}
+	# Each opening's collar: the rectangle of cells a stud round its hole.
+	var boxes: Dictionary = {}    ## opening -> Rect2i of its hole, in (up, along)
+	for cell: Vector2i in holes:
+		var n: int = holes[cell]
+		boxes[n] = (boxes[n] as Rect2i).expand(cell) if boxes.has(n) else Rect2i(cell, Vector2i.ZERO)
+	var collar: Dictionary = {}
+	for n: int in boxes:
+		var box: Rect2i = boxes[n]
+		for s: int in range(box.position.x - 1, box.end.x + 2):
+			for w: int in range(box.position.y - 1, box.end.y + 2):
+				collar[Vector2i(s, w)] = n
+	for s: int in range(low, low + long):
+		for w: int in range(w0, w1):
+			var cell := Vector2i(s, w)
+			if holes.has(cell):
+				kind[cell] = Cell.HOLE
+				continue
+			var k: int = Cell.FIELD
+			if trim >= 0 and (s == eave or w == w0 or w == w1 - 1):
+				k = Cell.TRIM
+			elif collar.has(cell):
+				k = Cell.COLLAR
+			kind[cell] = k
+	# The blanket's edge: the two rows over the eave's, where both are field.
+	var lip: Dictionary = {}
+	if snow >= 0:
+		var first: int = eave + toward
+		var second: int = eave + 2 * toward
+		for w: int in range(w0, w1):
+			if kind.get(Vector2i(first, w), -1) == Cell.FIELD and kind.get(Vector2i(second, w), -1) == Cell.FIELD:
+				lip[w] = true
+				kind[Vector2i(first, w)] = Cell.LIP
+				kind[Vector2i(second, w)] = Cell.LIP
+	# The plates: strips up the slope, two wide, a hole's columns whole strips,
+	# and an odd width's one-wide strip inside, where the rows over it tie it
+	# (at a verge only its trim would lie on it).
+	var starts: Dictionary = {}
+	for n: int in boxes:
+		starts[(boxes[n] as Rect2i).position.y] = true
+		starts[(boxes[n] as Rect2i).end.y + 1] = true
+	var strips: Array = _strips(w0, w1, starts)
+	if trim >= 0 and (int(strips.back()[1]) == 1 or int(strips[0][1]) == 1):
+		# A strip begins an odd number of studs in, so the one before it is
+		# the one-wide.
+		var middle: int = w0 + (w1 - w0) / 2
+		starts[middle + (1 if (middle - w0) % 2 == 0 else 0)] = true
+		var again: Array = _strips(w0, w1, starts)
+		if int(again.back()[1]) == 2 and int(again[0][1]) == 2:
+			strips = again
+	var seams: Dictionary = {}
+	for one: Array in strips:
+		seams[int(one[0])] = true
+	seams.erase(w0)
+	for strip: int in strips.size():
+		var w: int = strips[strip][0]
+		var wide: int = strips[strip][1]
+		var s: int = low
+		while s < low + long:
+			var mask: int = _mask(kind, s, w, wide)
+			var e: int = s
+			while e < low + long and _mask(kind, e, w, wide) == mask:
+				e += 1
+			if mask == 3 and wide == 2:
+				var at: int = s
+				for piece: int in _split(e - s, [1] + WIDE.keys(), strip % 2 == 1):
+					bricks.append(_on(section, along_x, PLATES[2] if piece == 1 else WIDE[piece], under, at, 0, w,
+						piece == 1))
+					at += piece
+			else:
+				for c: int in wide:
+					if mask & (1 << c) == 0:
+						continue
+					var at: int = s
+					for piece: int in _split(e - s, PLATES.keys(), strip % 2 == 1):
+						bricks.append(_on(section, along_x, PLATES[piece], under, at, 0, w + c, false))
+						at += piece
+			s = e
+	# The trim: the verges up the slope; the eave's row and what rings a hole
+	# row by row below.
+	for v: int in ([w0, w1 - 1] if trim >= 0 else []):
+		var s2: int = low
+		while s2 < low + long:
+			if s2 == eave or kind.get(Vector2i(s2, v), -1) != Cell.TRIM:
+				s2 += 1
+				continue
+			var e2: int = s2
+			while e2 < low + long and e2 != eave and kind.get(Vector2i(e2, v), -1) == Cell.TRIM:
+				e2 += 1
+			var at2: int = s2
+			for piece: int in _split(e2 - s2, TILES.keys(), false):
+				bricks.append(_on(section, along_x, TILES[piece], trim, at2, 1, v, false))
+				at2 += piece
+			s2 = e2
+	# A collar: its ends tiles along the ridge a stud past the hole each side,
+	# across the strips' edges there, so each ties the strip the hole cut to
+	# the strips beside it; its sides tiles up the slope beside the hole, on
+	# the strips beside it, which the hole leaves whole.
+	var ring: int = trim if trim >= 0 else tiles
+	for n: int in boxes:
+		var box: Rect2i = boxes[n]
+		for s4: int in [box.position.x - 1, box.end.x + 1]:
+			for run: Array in _runs(kind, s4, box.position.y - 1, box.end.y + 2, Cell.COLLAR):
+				_row(bricks, section, along_x, TILES, ring, s4, 1, run, seams, 0)
+		for v: int in [box.position.y - 1, box.end.y + 1]:
+			var s3: int = box.position.x
+			while s3 <= box.end.x:
+				if kind.get(Vector2i(s3, v), -1) != Cell.COLLAR:
+					s3 += 1
+					continue
+				var e3: int = s3
+				while e3 <= box.end.x and kind.get(Vector2i(e3, v), -1) == Cell.COLLAR:
+					e3 += 1
+				var at3: int = s3
+				for piece: int in _split(e3 - s3, TILES.keys(), false):
+					bricks.append(_on(section, along_x, TILES[piece], ring, at3, 1, v, false))
+					at3 += piece
+				s3 = e3
+	for s: int in range(low, low + long):
+		var r: int = absi(s - eave)
+		var verges: int = 1 if trim >= 0 and s != eave else 0
+		for run: Array in _runs(kind, s, w0 + verges, w1 - verges, Cell.TRIM):
+			_row(bricks, section, along_x, TILES, trim if trim >= 0 else tiles, s, 1, run, seams, r)
+		# The field, a row of tiles; or a blanket, a plate and its tile over it.
+		var top: int = cap if s == cap_row else (snow if snow >= 0 else tiles)
+		for run: Array in _runs(kind, s, w0, w1, Cell.FIELD):
+			if snow >= 0:
+				_row(bricks, section, along_x, PLATES, snow, s, 1, run, seams, r)
+				_row(bricks, section, along_x, TILES, top, s, 2, run, seams, r + 1)
+			else:
+				_row(bricks, section, along_x, TILES, top, s, 1, run, seams, r)
+	# The blanket's edge: curved slopes two rows deep falling to the eave, two
+	# wide across a strip's edge, one wide where a run's end leaves one.
+	var lower: int = mini(eave + toward, eave + 2 * toward)
+	# A curved slope's high side is its own -z: turned to face up the slope.
+	var turn: int = posmod((3 if toward > 0 else 1) + (3 if along_x else 0), 4)
+	var c2: int = w0
+	while c2 < w1:
+		if not lip.has(c2):
+			c2 += 1
+			continue
+		var wide2: int = 2 if lip.has(c2 + 1) and not seams.has(c2 + 2) and seams.has(c2 + 1) else 1
+		var x: int = c2 if along_x else lower
+		var z: int = lower if along_x else c2
+		bricks.append({"part": LIP_WIDE if wide2 == 2 else LIP_ONE, "color": snow, "x": x, "y": 1, "z": z,
+			"rot": turn, "section": section})
+		c2 += wide2
+
+
+## Which of a strip's columns at row [param s] are roof (not a hole): bit 0 the
+## first, bit 1 the second.
+static func _mask(kind: Dictionary, s: int, w: int, wide: int) -> int:
+	var mask: int = 0
+	for c: int in wide:
+		if kind.get(Vector2i(s, w + c), Cell.HOLE) != Cell.HOLE:
+			mask |= 1 << c
+	return mask
+
+
+## The runs [from, to) along the ridge of row [param s] whose cells are [param want].
+static func _runs(kind: Dictionary, s: int, from: int, to: int, want: int) -> Array:
+	var out: Array = []
+	var w: int = from
+	while w < to:
+		if kind.get(Vector2i(s, w), -1) != want:
+			w += 1
+			continue
+		var e: int = w
+		while e < to and kind.get(Vector2i(s, e), -1) == want:
+			e += 1
+		out.append([w, e])
+		w = e
+	return out
+
+
+## A half's plate strips from [param w0] to [param w1]: [[first column, 1 or
+## 2 wide]], two wide but where a strip must begin at a column in [param
+## starts] (a hole's first, the one past its last).
+static func _strips(w0: int, w1: int, starts: Dictionary) -> Array:
+	var out: Array = []
+	var w: int = w0
+	while w < w1:
+		var wide: int = 1 if w + 1 >= w1 or starts.has(w + 1) else 2
+		out.append([w, wide])
+		w += wide
+	return out
+
+
+## A run along the ridge in pieces from [param sizes] (a part a length), at
+## [param plates] up, its seams never on a strip's edge ([param seams]), so
+## each piece over an edge ties the strips both sides; staggered row to row by
+## [param r].
+static func _row(bricks: Array, section: String, along_x: bool, sizes: Dictionary, color: int, s: int,
+		plates: int, run: Array, seams: Dictionary, r: int) -> void:
+	var sorted: Array = sizes.keys()
+	sorted.sort()
+	sorted.reverse()
+	var at: int = run[0]
+	var first: bool = true
+	while at < int(run[1]):
+		var left: int = int(run[1]) - at
+		var valid: Array = sorted.filter(func(size: int) -> bool:
+			return size <= left and (size == left or not seams.has(at + size)))
+		var pick: int = sorted.back()
+		if not valid.is_empty():
+			pick = valid.back() if first and r % 2 == 1 else valid[0]
+		bricks.append(_on(section, along_x, sizes[pick], color, s, plates, at, true))
+		at += pick
+		first = false
 
 
 ## A part in a half, at [param up] studs up its slope axis, [param plates] up,

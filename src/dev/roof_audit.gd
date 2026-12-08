@@ -793,6 +793,8 @@ func _ridges(items: Array, bricks: Array, held: Union, measured: Array, halves: 
 		return out
 	var keys: Array = groups.keys()
 	var said: Dictionary = {}
+	var facing: Array = []    ## [key, key, nearest pair]
+	var least: Dictionary = {}    ## key -> the nearest any half facing it comes
 	for x: int in keys.size():
 		for y: int in range(x + 1, keys.size()):
 			var one: Array = _tops(items, groups[keys[x]])
@@ -814,27 +816,89 @@ func _ridges(items: Array, bricks: Array, held: Union, measured: Array, halves: 
 			var gap: float = nearest[2]
 			if gap > RIDGE_NEAR:
 				continue
-			# A roof's two halves: what unrested asks of (a wing, a hatch or a
-			# solar panel on one hinge is meant to stand out in the air).
-			(halves["paired"] as Dictionary)[keys[x]] = true
-			(halves["paired"] as Dictionary)[keys[y]] = true
-			var a: int = nearest[0]
-			var b: int = nearest[1]
-			var key: String = "%d,%d" % [mini(a, b), maxi(a, b)]
-			if said.has(key):
+			facing.append([keys[x], keys[y], nearest])
+			for key: String in [keys[x], keys[y]]:
+				least[key] = minf(float(least.get(key, INF)), gap)
+	for pair: Array in facing:
+		var nearest: Array = pair[2]
+		var gap: float = nearest[2]
+		# A ridge is two halves each the other's nearest facing half: a
+		# gambrel's steep lower half faces the upper half across the ridge
+		# too, which meets its own other half first (its break is below).
+		if gap > float(least[pair[0]]) + 0.001 or gap > float(least[pair[1]]) + 0.001:
+			continue
+		# A roof's two halves: what unrested asks of (a wing, a hatch or a
+		# solar panel on one hinge is meant to stand out in the air).
+		(halves["paired"] as Dictionary)[pair[0]] = true
+		(halves["paired"] as Dictionary)[pair[1]] = true
+		var a: int = nearest[0]
+		var b: int = nearest[1]
+		var key: String = "%d,%d" % [mini(a, b), maxi(a, b)]
+		if said.has(key):
+			continue
+		said[key] = true
+		var clash: Dictionary = Exact.clash(items[a], items[b])
+		measured.append([snappedf(gap, 0.1), bricks[a].id, bricks[b].id,
+			snappedf(float(clash.get("depth", 0.0)), 0.1), _capped(items, a, b, held)])
+		if not clash.is_empty():
+			out.append(_fault("ridge overlap", b, a, bricks, float(clash["depth"]),
+				"roof halves run %s LDU into each other at the ridge: %s and %s" % [
+					_n(float(clash["depth"])), _name(bricks, a), _name(bricks, b)]))
+		elif gap > RIDGE_GAP and not _capped(items, a, b, held):
+			out.append(_fault("ridge gap", b, a, bricks, gap,
+				"roof halves stand %s LDU apart at the ridge: %s and %s, nothing over the gap" % [
+					_n(gap), _name(bricks, a), _name(bricks, b)]))
+	out.append_array(_breaks(items, bricks, measured, halves))
+	return out
+
+
+## A gambrel's breaks: a half no ridge pairs, leaning the same way as a paired
+## half above it and steeper, whose top comes within RIDGE_NEAR of it, is that
+## roof's lower half. It is a roof's half too (unrested asks of it), and it must
+## meet the half above at the break as a ridge's halves meet: neither apart by
+## more than RIDGE_GAP nor through each other.
+func _breaks(items: Array, bricks: Array, measured: Array, halves: Dictionary) -> Array:
+	var out: Array = []
+	var turned: Dictionary = halves["ups"]
+	var groups: Dictionary = halves["groups"]
+	var paired: Dictionary = halves["paired"]
+	for key: String in groups:
+		if paired.has(key):
+			continue
+		var tops: Array = _tops(items, groups[key])
+		var up: Vector3 = turned[tops[0]]
+		var flat := Vector2(up.x, up.z).normalized()
+		var best: Array = []
+		for other: String in groups:
+			if not paired.has(other) or other == key:
 				continue
-			said[key] = true
-			var clash: Dictionary = Exact.clash(items[a], items[b])
-			measured.append([snappedf(gap, 0.1), bricks[a].id, bricks[b].id,
-				snappedf(float(clash.get("depth", 0.0)), 0.1), _capped(items, a, b, held)])
-			if not clash.is_empty():
-				out.append(_fault("ridge overlap", b, a, bricks, float(clash["depth"]),
-					"roof halves run %s LDU into each other at the ridge: %s and %s" % [
-						_n(float(clash["depth"])), _name(bricks, a), _name(bricks, b)]))
-			elif gap > RIDGE_GAP and not _capped(items, a, b, held):
-				out.append(_fault("ridge gap", b, a, bricks, gap,
-					"roof halves stand %s LDU apart at the ridge: %s and %s, nothing over the gap" % [
-						_n(gap), _name(bricks, a), _name(bricks, b)]))
+			var members: Array = groups[other]
+			var above: Vector3 = turned[members[0]]
+			if Vector2(above.x, above.z).normalized().dot(flat) < 0.95 or above.y <= up.y:
+				continue
+			if _middle(items, members).y <= _middle(items, groups[key]).y:
+				continue
+			var nearest: Array = _nearest_pair(items, tops, members)
+			if not nearest.is_empty() and float(nearest[2]) <= RIDGE_NEAR \
+					and (best.is_empty() or float(nearest[2]) < float(best[2])):
+				best = nearest
+		if best.is_empty():
+			continue
+		paired[key] = true
+		var a: int = best[0]
+		var b: int = best[1]
+		var gap: float = best[2]
+		var clash: Dictionary = Exact.clash(items[a], items[b])
+		measured.append([snappedf(gap, 0.1), bricks[a].id, bricks[b].id,
+			snappedf(float(clash.get("depth", 0.0)), 0.1), false])
+		if not clash.is_empty():
+			out.append(_fault("ridge overlap", b, a, bricks, float(clash["depth"]),
+				"a gambrel's halves run %s LDU into each other at its break: %s and %s" % [
+					_n(float(clash["depth"])), _name(bricks, a), _name(bricks, b)]))
+		elif gap > RIDGE_GAP:
+			out.append(_fault("ridge gap", b, a, bricks, gap,
+				"a gambrel's halves stand %s LDU apart at its break: %s and %s" % [
+					_n(gap), _name(bricks, a), _name(bricks, b)]))
 	return out
 
 
