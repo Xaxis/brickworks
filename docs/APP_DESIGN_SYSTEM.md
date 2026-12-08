@@ -281,7 +281,9 @@ pictures' colours; its fields, lists and buttons are the controls above).
 `brickworks_light_touch.tres` and `brickworks_dark_touch.tres`, made by the
 same builder: every target padded to a finger's 44 units (a unit spare,
 measured by app_theme_probe on each role), menu, tree and list rows as tall,
-wider scroll bars, a larger slider knob. A phone's or a tablet's layout
+wider scroll bars (10 units; 6 at a desk, a pill filling its track: the
+engine makes a bar as thick as its `scroll` track, so an empty track with
+no room drew every bar 0 wide until lostfeat, 12-08), a larger slider knob. A phone's or a tablet's layout
 takes `BwTheme.theme(dark, true)` (or sets `BwTheme.touch`); the colours,
 corners and type are the desk's, so the two read as one product.
 

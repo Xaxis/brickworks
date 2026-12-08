@@ -3,7 +3,7 @@ ai: Simple is a second set of controls for the same studio, picked in the header
 rules:
   - Simple and Full edit the same model: switching keeps every part, the undo steps and the save.
   - In Simple a new model starts on a 16 x 16 plate.
-  - While the plate is empty, Simple offers Start from a picture at the model's foot, and Describe it beside it only when the person's own assistant is on and ready; both go when a part goes down, while a part is in hand or a sheet is open, and come back when the plate is empty again (New, or the last part undone or deleted). Neither is a dialog or a menu.
+  - While the plate is empty, Simple offers Start from a picture at the model's foot (on a computer, a line in the bell's list, as nothing of Simple's lies over the model there), and Describe it beside it only when the person's own assistant is on and ready; both go when a part goes down, while a part is in hand or a sheet is open, and come back when the plate is empty again (New, or the last part undone or deleted). Neither is a dialog or a menu.
   - Start from a picture lays the chosen picture in plates, 32 studs along its long side, on a plate grown to fit; Describe it sends the words to the AI designer through the person's own assistant, with Stop. Either lands as one Undo.
   - A first visit's welcome, at every size, offers Simple or Full at its foot, kept once chosen.
   - On a phone, the header's Menu is Simple's one menu, with Settings… in it.
@@ -26,7 +26,7 @@ The welcome on your first visit has **Build with Simple | Full** at its foot: pi
 
 Switching changes only the controls: every part, your undo steps and your saved file stay as they are. On a phone, the header's **Menu** is Simple's one menu, with **Settings…** in it, so Interface size and Language change without leaving Simple.
 
-![Brickworks on a computer in Simple: the studio's top bar with the model's tab, Undo and Redo, Simple pressed beside Full, Save and Share; the empty plate with Start from a picture at its foot, Fit at the top right, and the tray: twelve colours and More in one row, the five group tabs, and six bricks and More.](/docs/img/simple-desktop.webp "The same Simple on a computer, in the studio's own frame: Full is one click away, with the same top bar.")
+![Brickworks on a computer in Simple: the top bar with the model's tab, menus, search, Undo, Redo, Simple beside Full, Share and the bell with its dot; Rotate, Clone, Delete and Fit in the tool bar; twelve colours and More on two rows, the group tabs and the bricks on the left; the empty plate beside them.](/docs/img/simple-desktop.webp "The same Simple on a computer, in the studio's own frame: Full is one click away, with the same top bar, and the bell offers Start from a picture while the plate is empty.")
 
 <!-- covers
 ui:simple's controls swapped in live
@@ -34,7 +34,7 @@ ui:simple's controls swapped in live
 
 ## Start from a picture, or describe it {#start}
 
-While the plate is empty, **Start from a picture** waits at the foot of the model. If your own assistant is on (your own key, or your own Claude Code or Copilot, set up under **Settings › AI**), **Describe it** waits beside it. Nothing opens by itself: they go the moment you put a part down, and come back whenever the plate is empty again.
+While the plate is empty, **Start from a picture** waits at the foot of the model. On a computer nothing of Simple's lies over the model, so it waits in the bell's list at the top right instead, the bell marked with a dot; [[Ctrl+I]] works everywhere. If your own assistant is on (your own key, or your own Claude Code or Copilot, set up under **Settings › AI**), **Describe it** waits beside it. Nothing opens by itself: they go the moment you put a part down, and come back whenever the plate is empty again.
 
 - **Start from a picture** opens your device's picture chooser. The picture is laid on the plate in flat plates, 32 studs along its long side, and the plate grows to fit it.
 - **Describe it** opens one line across the top of the model, where a phone's keyboard never covers it. Say what to build ("a red fire engine") and tap **Build it**, or press [[Enter]]. **Stop** stops it.
