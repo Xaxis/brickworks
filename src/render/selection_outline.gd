@@ -160,8 +160,10 @@ var _most_while_moving: int = MOST_WHILE_MOVING
 
 
 func _ready() -> void:
-	# Over the 3D view, under the HUD (layer 1) and every panel in it.
-	layer = 0
+	# Over the 3D view, under the HUD (layer 1) and every panel in it, and
+	# under the handles and Connect's points (ViewOverlays, layer 0): a
+	# canvas layer under the default one is still drawn over the 3D view.
+	layer = -1
 	var adapter: String = RenderingServer.get_video_adapter_name().to_lower()
 	for name: String in SOFTWARE:
 		if adapter.contains(name):
