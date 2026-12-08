@@ -527,12 +527,12 @@ func _press_named(name: String) -> void:
 		if control is BaseButton:
 			(control as BaseButton).button_down.connect(down)
 		await _click(control.get_global_rect().get_center(), MOUSE_BUTTON_LEFT, control)
-		control.gui_input.disconnect(listen)
-		if control is BaseButton:
-			(control as BaseButton).button_down.disconnect(down)
-		print("  --    %s heard %s; hovered %s; the pointer over %s" % [name, ", ".join(heard),
-			str(control.call("is_hovered")) if control is BaseButton else "-",
-			str(root.gui_get_hovered_control().name) if root.gui_get_hovered_control() != null else "nothing"])
+		# A × pressed takes its tab, and itself, away.
+		if is_instance_valid(control):
+			control.gui_input.disconnect(listen)
+			if control is BaseButton:
+				(control as BaseButton).button_down.disconnect(down)
+		print("  --    %s heard %s" % [name, ", ".join(heard)])
 
 
 ## A press and a lift of [param button] at [param at] (the window's units),
