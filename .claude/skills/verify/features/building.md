@@ -403,7 +403,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (panelfold, `src/ui/studio/fold_rail.gd`, `Main.fold_side` and the panelfold section of
   main.gd): one chevron (`FoldRail.fold_button`, IconButton) at the outer corner of each
   head, `fold_left` on the left panel, `fold_right` on the inspector and the assistant, a
-  tool's panel's (`Main._give_fold`) and the timeline's `Fold` (StepsBar.set_folded, its bar
+  tool's panel's (`Main._give_fold`: first in the row of the panel's title, its first
+  Label down the panel, a title standing alone given a row of its own; apphunt2: breadth
+  first it took Cable, hose or chain's hidden Add a bend row and floated over Done;
+  `tool_fold_probe`, windowed, every tool of the column) and the timeline's `Fold` (StepsBar.set_folded, its bar
   `timeline_unfold`); folded, a 40-wide rail (`FrameLeft`/`FrameRight` `rail_width`) at the
   window's edge, `rail_left_parts|model|steps|<tool>|unfold`, `rail_right_inspector|
   assistant|unfold` (`FoldRail.controls_by_name`), the unfold chevron at the rail's TOP in
@@ -870,9 +873,15 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   phone's drawer Colour gives what the tree and the properties need at their
   least, its foot never past the drawer's (`PanelStack.room_for`). View,
   Panels, Colour folds it; View, Panels, Reset panel layout
-  (`reset_panels`, `PanelStack.reset`) puts every section back. Probes:
-  `panelfold_probe` (1280 x 720; PROBE_SIZE=1920x1080) and
-  `panelfold_phone_probe` (390 x 844). The tree
+  (`reset_panels`, `PanelStack.reset`) puts every section back. At a desk the
+  studio's frame stacks nothing (studio2): those columns are made and out of
+  sight, so there View, Panels, Colour opens the left panel on Parts, its
+  palette at the foot, ticked while it shows, and Reset panel layout
+  (`Main.reset_frame`) opens every side at its first width, the left panel on
+  Parts (apphunt3: both acted on the hidden sections alone). Probes:
+  `panelfold_probe` (1280 x 720, the frame: Colour, the Model page whole,
+  Reset; PROBE_SIZE=1920x1080) and `panelfold_phone_probe` (390 x 844, the
+  drawer's stack). The tree
   comes out of its fold once, the first time a device has the right column
   (`right_column`): folded, the column was an empty Properties. The model's
   part of the window is what is left, with nothing over it but the view cube:
@@ -962,7 +971,20 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   drawer or the parts out, and back beside it when they go
   (`Main._place_tool_column`, `_tool_crowds_model`): Stress and the
   assistant's drawer left a 1024 x 768 tablet's model 233 px. Nothing the
-  person opened is put away for the room. `timelinefit_probe` (APP_UX6
+  person opened is put away for the room. From under the model the column is
+  reckoned as wide as it would stand beside it now (`_tool_column_beside`:
+  its panels' least, frame, scroll bar and the row's gap), never kinder than
+  beside; it is placed on the model's room's own resize (`_over_model`, which
+  `_model_rect` reads), and moves at most once a frame. Reckoned at 360, More >
+  Colour the hidden parts on a 1024 x 768 tablet went under and back without
+  end and the live site's tab crashed (rel-m401, "Message queue out of
+  memory"; partmaker, signoutfix); placed on the model's column's resize, it
+  read the room before it was laid out and stood beside a model 322 across.
+  `toolcolumn_settle_probe` (windowed, 1024 x 768 laid out as a tablet's
+  browser) opens Hidden colours from its command, then Simulate in its place:
+  each settles, and the column never stands beside a model under its least.
+  `tools/web/dialogs_flow.mjs --sizes=1024x768 --only=rest
+  --rows=hidden_colours` is the same on a web export. `timelinefit_probe` (APP_UX6
   timelinefit) opens them in two orders at 1280 x 720 and 1400 x 900, and
   `timelinefit_tablet_probe` the tablet's own at 1024 x 768, and reads every
   control along the window's edges inside it. Probe: `roomfit_probe` (1280 x 720,
@@ -2097,7 +2119,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   lines between the baseplate's studs, every fourth brighter; with no
   baseplate, over the ground the floor covers (`FloorLayer.area`).
 - `floor` (`src/render/floor_layer.gd`, `src/parts/model_floor.gd`): what the
-  model stands on, per model. View, Floor: Baseplate 16, 32 or 48 square, or
+  model stands on, per model, laid by every open a person makes (the bar's
+  `opened`, as the open's own; `Main._open` leaves it to its caller, and the
+  docs' windows opened there alone, so a file whose floor was a baseplate
+  stood on nothing laid and View, Floor's same baseplate did nothing: their open
+  step now opens as File, Open does and refuses a picture whose floor
+  `FloorLayer.is_stale`, apphunt2; `floor_lay_probe`, headless). View, Floor: Baseplate 16, 32 or 48 square, or
   any size in eights (Baseplate, other size…, cut into the baseplates LDraw
   has: 24 x 24 is a 3334 and a 3497), in a colour baseplates come in
   (Baseplate colour); Grid floor (no plate: a faint ground with a line

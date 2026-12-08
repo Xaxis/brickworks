@@ -15532,6 +15532,11 @@ func _check(model: Model, alone: bool = false, weigh: bool = false,
 	# on its eave hinges, held, with a slit 25-39 LDU wide along the ridge.
 	for found: Array in _roof_faults(model, exact):
 		_note(issues, str(found[0]), str(found[1]))
+	# And every part sits on the studs it is on, as the strict audit asks
+	# (Seats): BrickNet pairs a stud and a hole up to 3 LDU apart, so a part
+	# 1.5 LDU over its studs was held here and failed there.
+	for said: String in _hover_faults(model, exact):
+		_note(issues, "hovering", said)
 
 	# Held by a connection, as BrickBench's stability check wants: a part of
 	# this design resting on another with nothing joining them falls when
@@ -18768,6 +18773,44 @@ func _roof_faults(model: Model, exact: ExactCheck) -> Array:
 			"pin": frame * section.pin_from_corner,
 			"line": (frame.basis * Section.pin_of(section.axis)).normalized()})
 	return RoofCheck.faults(halves, exact.items) + RoofCheck.holes(model.roof_openings, exact.items, roofing)
+
+
+## The parts of the design standing over the studs they are on, each said with
+## what to do: the strict audit's own test (Seats.off_studs, which
+## src/dev/roof_audit.gd asks too), with its exceptions (a part between, a
+## stud whose tip does not reach, a clip pressed home a lattice cell high).
+## BrickNet joins a stud and a hole up to 3 LDU apart (Exact.POS_THR), so this
+## check held a part 1.5 LDU over its studs, which grips nothing:
+## designtested's canal house put a 4L bar so over a bicycle's studs, the
+## audit failed it, and check_design passed it (apphunt3, 12-08). Of the parts
+## the exact check judges (_exact_subject: what this change puts down or
+## moves, and what the session placed when the model is checked as it
+## stands), never one a person built that a design was put beside.
+func _hover_faults(model: Model, exact: ExactCheck) -> Array:
+	if exact == null or not exact.any() or library == null:
+		return []
+	var roofs: Dictionary = {}
+	for i: int in exact.items.size():
+		if exact.items[i] != null and Seats.roof_part(library, exact.parts[i], exact.items[i]):
+			roofs[i] = true
+	var found: Dictionary = Seats.off_studs(exact.items, roofs)
+	var judged: Array = found.keys().filter(func(i: int) -> bool:
+		return i < exact.placements and _exact_subject(model, i))
+	judged.sort()
+	var out: Array = []
+	for i: int in judged:
+		var worst: Array = found[i]
+		var seat: Dictionary = worst[1]
+		if Seats.kind(seat) != "hover":
+			continue
+		var section: String = model.placements[i].section
+		var along: String = str(snappedf(float(seat["along"]), 0.1))
+		out.append(("%s%s hovers %s LDU over the studs of %s it is on: its holes stand past the studs' "
+			% [_exact_name(model, exact, i), "" if section.is_empty() else " in section '%s'" % section,
+				along, _exact_name(model, exact, int(worst[0]))])
+			+ "tops, so they grip nothing and it is held there by nothing. Put it down on them, "
+			+ "%s LDU along the studs, or on studs it reaches." % along)
+	return out
 
 
 func _check_sections_attached(model: Model, cells_of: Dictionary,

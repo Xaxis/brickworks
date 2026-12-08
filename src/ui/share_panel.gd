@@ -655,10 +655,15 @@ func setup() -> void:
 	column.add_child(_more_button)
 
 	# Enter the month's challenge: one press more than Publish, and only
-	# while its rules pass on the model (_follow_enter).
+	# while its rules pass on the model (_follow_enter). An act that
+	# publishes, so in the foot with Publish, under the scroll and over what
+	# publishing agrees to: in the form it came after every field, and with
+	# More options open (how it was built) a 390 x 844 phone had it at y 899,
+	# below the screen (apphunt3).
 	_enter_row = HBoxContainer.new()
 	_enter_row.theme_type_variation = &"ButtonRow"
-	column.add_child(_enter_row)
+	_foot.add_child(_enter_row)
+	_foot.move_child(_enter_row, 0)
 	_show(_enter_row, false)
 	_enter = Button.new()
 	_enter.theme_type_variation = &"SecondaryButton"
@@ -679,7 +684,8 @@ func setup() -> void:
 	_way.tooltip_text = "How it was built: the challenge judges the two apart"
 	_enter_row.add_child(_way)
 	_enter_said = _line("", 11, 0.75)
-	column.add_child(_enter_said)
+	_foot.add_child(_enter_said)
+	_foot.move_child(_enter_said, 1)
 	_show(_enter_said, false)
 	# Ask the builders: the open step, its question in Talk.
 	var ask_head: Label = Label.new()
@@ -794,6 +800,7 @@ func setup() -> void:
 	# The dialog's height follows what it shows (a link come, More options
 	# opened): Main asks for wanted_tall again.
 	column.minimum_size_changed.connect(func() -> void: relaid.emit())
+	_foot.minimum_size_changed.connect(func() -> void: relaid.emit())
 	# The line about a question follows the model while the panel is open.
 	visibility_changed.connect(func() -> void: set_process(visible))
 	set_process(false)

@@ -601,10 +601,6 @@ var _hidden_colours_made: PanelContainer = null
 var _tool_column: ScrollContainer
 ## Whether it is that sheet, for the phone's hint pill to stand above.
 var _tool_sheet: bool = false
-## How wide the column stood beside the model when it was last there: what
-## it would take there again (_tool_crowds_model). A panel sized for a
-## finger is wider than SIMULATE_WIDTH.
-var _tool_beside_across: float = 0.0
 ## The frame the column last moved in: it moves at most once a frame
 ## (_place_tool_column).
 var _tool_moved_frame: int = -1
@@ -11719,6 +11715,50 @@ func _lay_chips_soon() -> void:
 		_lay_chips.call_deferred()
 
 
+## Whether the model is framed clear of a chip opened over it (the challenge's
+## rules), to be framed back into the whole room when it shuts.
+var _chip_framed: bool = false
+
+
+## On touch the challenge's line opens its rules in place, down over the
+## model's top: at 390 x 844 the house framed as it opened lay 80 points under
+## them, its roof hidden while its rules were ticked on it (apphunt3). The
+## framing keeps clear of the strip as it stood (CadCamera.over), and a strip
+## grown afterwards was never heard. So, laid out with a chip open, the model
+## is framed again into the room under the strip, when the strip lies over
+## it; shut, framed back into the whole room. Once the strip has its height.
+func _frame_for_chips_soon(open: bool) -> void:
+	if open == _chip_framed and not open:
+		return
+	await get_tree().process_frame
+	if not is_instance_valid(_chips) or _camera == null or _world == null:
+		return
+	open = open and _chips.visible
+	var box: AABB = _built_bounds()
+	if box.size.length_squared() <= 0.0:
+		_chip_framed = false
+		return
+	if not open:
+		if _chip_framed:
+			_chip_framed = false
+			_camera.frame(box)
+		return
+	var room: Rect2 = _model_rect()
+	var strip := Rect2(room.position, Vector2(room.size.x, _chips.get_global_rect().end.y - room.position.y))
+	if strip.size.y <= 0.0 or strip.size.y >= room.size.y * 0.6:
+		return
+	var drawn := Rect2(_camera.unproject_position(box.get_endpoint(0)), Vector2.ZERO)
+	for n: int in range(1, 8):
+		drawn = drawn.expand(_camera.unproject_position(box.get_endpoint(n)))
+	if not strip.intersects(drawn):
+		return
+	var was: Callable = _camera.over
+	_camera.over = func() -> Array: return [strip]
+	_camera.frame(box)
+	_camera.over = was
+	_chip_framed = true
+
+
 ## The chips laid out for the room the strip has: each in full in one row
 ## on one line, else on two, else one chip with a count. Laid out again only
 ## when what they say, which show, the room or the language changes.
@@ -11744,6 +11784,8 @@ func _lay_chips() -> void:
 		BwTheme.room(strip, SIDE_TOP, 1.5 * per_point, SIDE_BOTTOM, 1.5 * per_point)
 	_chips.visible = not shown.is_empty()
 	_chips_how = ""
+	# The model framed clear of a chip opened over it, and back as it shuts.
+	_frame_for_chips_soon(shown.any(_chip_open))
 	if shown.is_empty():
 		return
 	_for_a_finger(_chips)
@@ -12856,25 +12898,43 @@ func _tool_items() -> Array:
 ## A tool's panel beside the model given the side panels' fold at its head's
 ## outer corner (FoldRail.fold_button): the tools' column stands left of the
 ## model, so a chevron left, to the left rail, where its picture waits while
-## it stays open. Its head is its first row; under the frame alone.
+## it stays open. Its head is the row its title stands in, the panel's first
+## words read down it as drawn; under the frame alone. The first row found
+## breadth first was taken for the head before (panelfold): Cable, hose or
+## chain's title stands alone above its choices, so its chevron went into the
+## row of Add a bend and Straighten, hidden until a hose is laid, and stood
+## alone over Done (siteshots2's joints-flex). A title alone in its column is
+## given a row of its own.
 func _give_fold(panel: Control) -> void:
 	if _frame == null or _phone != null:
 		return
-	var rows: Array[Node] = [panel]
-	while not rows.is_empty():
-		var at: Node = rows.pop_front()
-		if at is HBoxContainer:
-			var title: String = ""
-			for child: Node in at.get_children():
-				if child is Label:
-					title = (child as Label).text
-					break
-			var fold: Button = FoldRailScript.fold_button("left", "Hide %s to the left rail" % (title
-				if not title.is_empty() else "this panel"), fold_side.bind("tools"))
-			at.add_child(fold)
-			at.move_child(fold, 0)
-			return
-		rows.append_array(at.get_children())
+	var title: Label = _first_words(panel)
+	if title == null:
+		return
+	var head := title.get_parent() as HBoxContainer
+	if head == null:
+		var column: Node = title.get_parent()
+		var at: int = title.get_index()
+		head = HBoxContainer.new()
+		column.add_child(head)
+		column.move_child(head, at)
+		title.reparent(head, false)
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var fold: Button = FoldRailScript.fold_button("left", "Hide %s to the left rail" % (title.text
+		if not title.text.is_empty() else "this panel"), fold_side.bind("tools"))
+	head.add_child(fold)
+	head.move_child(fold, 0)
+
+
+## The first Label under [param at] in the order it is drawn, top down.
+static func _first_words(at: Node) -> Label:
+	for child: Node in at.get_children():
+		if child is Label:
+			return child as Label
+		var inner: Label = _first_words(child)
+		if inner != null:
+			return inner
+	return null
 
 
 ## Whether a tool's panel is open in the column beside the model, shown or
@@ -12917,6 +12977,25 @@ func unfold_side(side: String) -> void:
 			_fold_tools(false)
 		"timeline":
 			_fold_timeline(false)
+
+
+## View › Panels › Reset panel layout under the studio's frame: the left panel
+## and the inspector at their first widths, every side open, the tool panel and
+## the timeline out of their folds, the left panel on Parts. Where the sides
+## take turns (under 1350 across) the left panel is the one shown.
+func reset_frame() -> void:
+	if _frame == null:
+		return
+	ShellPrefs.put("parts_width", 0.0)
+	ShellPrefs.put("properties_width", 0.0)
+	ShellPrefs.put("timeline_folded", false)
+	_fit_frame_sides()
+	for side: String in ["tools", "timeline"]:
+		unfold_side(side)
+	if _columns == "wide" and _props_dock != null:
+		_props_dock.set_open(true)
+	unfold_side("left")
+	_frame.left.call("choose", "Parts")
 
 
 ## Ctrl+[ and Ctrl+], View › Panels' Left panel and Right panel.
@@ -14006,6 +14085,10 @@ func _tell_bin_selection() -> void:
 ## Open an LDraw model and place every part of it. Returns how many landed.
 ## Open a model through the store, the one way models open: stood on the
 ## ground, and parts not yet fetched put down as they arrive (_on_part_fetched).
+## Its floor and the view on it are the caller's: the start lays them after
+## every way it opens, and a person's open is the bar's, whose opened lays the
+## floor as the open's own and frames the view. A caller that stops here has
+## a model on a floor nobody laid (the docs' windows did, apphunt2).
 func _open(path: String) -> int:
 	# Whatever this opens takes the car's flag as the world is cleared for it
 	# (_build_ui); the car's own opens set it again after (_ready, _maybe_start).
@@ -16611,8 +16694,12 @@ func _dress_for_phone() -> void:
 	_place_tool_column()
 	get_viewport().size_changed.connect(_place_tool_column)
 	# And as a drawer, the parts or the column itself comes and goes beside
-	# the model on a tablet: the room the column would leave the model.
-	(_over_model.get_parent() as Control).resized.connect(_place_tool_column, CONNECT_DEFERRED)
+	# the model on a tablet: the room the column would leave the model. On the
+	# model's room's own resize, which _model_rect reads: on its column's, a
+	# sort before the room's, Colour the hidden parts was placed against the
+	# room as it stood before the column came (960 across), stayed beside
+	# it, and left the model 322 of a 1024 tablet's 960 (partmaker).
+	_over_model.resized.connect(_place_tool_column, CONNECT_DEFERRED)
 	_phone_bars_room()
 	_phone.laid_out.connect(_phone_bars_room)
 	# The timeline's buttons a fingertip each way, as a panel over the model
@@ -16854,8 +16941,6 @@ func _place_tool_column() -> void:
 			get_tree().process_frame.connect(_place_tool_column, CONNECT_ONE_SHOT)
 		return
 	_tool_moved_frame = frame
-	if under and _tool_column.is_visible_in_tree():
-		_tool_beside_across = _tool_column.size.x
 	_tool_sheet = under
 	var middle: Control = _over_model.get_parent() as Control
 	var beside: Control = _bin_dock.get_parent() as Control
@@ -16892,18 +16977,38 @@ func _size_tool_sheet() -> void:
 
 
 ## Whether the tools' column, shown beside the model, leaves it less than
-## its least room: as it stands beside it, or, from under it, as it would.
+## its least room: as it stands beside it, or, from under it, as it would,
+## the column as wide as it would stand there now ([method _tool_column_beside]).
+## Reckoned from under at Simulate's 360, Colour the hidden parts, sized for a
+## finger and about 640 wide beside the model on a 1024 tablet, crowded it,
+## went under, fitted, went back, and so on: the frame never ended and the
+## live site's tab crashed (rel-m401, partmaker; rel-m405, signoutfix).
+## Reckoned at the width it last stood beside, it was the width of whatever
+## panel stood there last, not of the one open now, and before any had, 360.
+## From under the count is never kinder than beside, so once beside on it, it
+## stays.
 func _tool_crowds_model() -> bool:
 	if _tool_column == null or not _tool_column.visible:
 		return false
 	var room: float = _model_rect().size.x
 	if _tool_sheet:
-		# As wide as it stood there, not Simulate's width: Colour the hidden
-		# parts sized for a finger took about 680 of a 1024 tablet's points
-		# beside the model, crowded it, went under, and from there was
-		# reckoned 360 wide, so it went back beside it, and so on (rel-m405).
-		room -= maxf(SIMULATE_WIDTH, _tool_beside_across)
+		room -= _tool_column_beside()
 	return room < MODEL_LEAST
+
+
+## The room the tools' column takes from the model beside it, as its panels
+## stand now: their least, its frame's margins and a scroll bar whether one
+## shows or not, never under SIMULATE_WIDTH, and the row's gap before it.
+## Never less than it takes there: under the model its panels are fitted to
+## the window's width (_fit_tool_panel), never narrower than beside.
+func _tool_column_beside() -> float:
+	var least: float = _tool_panels.get_combined_minimum_size().x \
+		+ _tool_column.get_v_scroll_bar().get_combined_minimum_size().x
+	var frame: StyleBox = _tool_column.get_theme_stylebox(&"panel")
+	if frame != null:
+		least += frame.get_minimum_size().x
+	var row: Container = _bin_dock.get_parent() as Container
+	return maxf(SIMULATE_WIDTH, least) + float(row.get_theme_constant(&"separation"))
 
 
 ## One of the tools' panels on a touch screen, wider than the column's

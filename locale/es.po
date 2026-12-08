@@ -14384,8 +14384,8 @@ msgstr "Cambiar el tamaño de los paneles"
 msgid "Reset panel layout"
 msgstr "Restablecer los paneles"
 
-msgid "Every panel open again and as tall as at first: the parts bin, Colour, the model tree and the properties"
-msgstr "Cada panel abierto de nuevo y tan alto como al principio: la caja de piezas, Color, el árbol del modelo y las propiedades"
+msgid "Every panel open again and at its first size: the left panel on Parts, the inspector, the tool panel and the timeline"
+msgstr "Cada panel abierto de nuevo y a su tamaño del principio: el panel izquierdo en Piezas, el inspector, el panel de herramientas y la línea de tiempo"
 
 # A file written where nobody was asked takes the next free name, and an STL's
 # or a 3MF's line says whether each object is a closed solid (APP_UX8 #11, mcpreach).
