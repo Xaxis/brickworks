@@ -94,7 +94,10 @@ they have. A Claude connector belongs to the account that switched it on.
   `account_face`; the site's `brickworks.me` in a browser) and emptied at
   sign-out; More's Account row wears it on a phone. Checked by
   `tools/probe.sh avatar_probe --checks` (and `--checks --phone`), pictured by
-  `PROBE_SIZE=1440x900 tools/probe.sh avatar_probe --pictures=DIR`.
+  `PROBE_SIZE=1440x900 tools/probe.sh avatar_probe --pictures=DIR`; in the
+  web build by `tools/web/app_face_flow.mjs --url=<local export>/index.html`
+  (with .env sourced), which answers who the test account is and the real
+  minifigure's JPEG in the page.
   "Signed in as …", whether it was confirmed or is the offline one, what the
   account holds, Sign out (which switches the tab's connector off first;
   Claude stays connected to the account), and for the owner on the web a link

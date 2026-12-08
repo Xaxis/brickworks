@@ -202,10 +202,12 @@ func _the_app() -> void:
 	var face: BwFace = bar.get("_face")
 	_check((face == null or not face.visible) and (_phone or button.icon != null),
 		"signed out: the person, no face")
-	await _shoot("signed_out")
+	await _shoot_both("signed_out")
 	# Signed in, nothing kept and nothing said yet.
+	# A fresh start's: no picture fetched yet.
+	BwFace._pictures.clear()
 	_sign_in(account, EMAIL, "00000000-0000-4000-8000-00000a7a7a01")
-	await _frames(2)
+	# As the sign-in is told, before the deployment can be asked.
 	face = bar.get("_face")
 	_check(face != null and face.visible and face.waiting() and button.icon == null,
 		"signed in, nobody has said who yet: the face's place breathes, not the person")
@@ -222,7 +224,8 @@ func _the_app() -> void:
 	panel.call("_tell_person", {"handle": "ada-builds", "name": "Ada"}, account.user_id)
 	await _frames(2)
 	_check(face.letter == "A" and face.tone == BwFace.tone_of("ada-builds") and not face.pictured,
-		"told who: Ada's letter on Ada's colour at once")
+		"told who: Ada's letter on Ada's colour at once (%s, %s, pictured %s)" % [face.letter,
+			face.tone.to_html(false), face.pictured])
 	_pictures.hold = false
 	await _until(func() -> bool: return face.pictured)
 	_check(face.pictured and face.address.ends_with("op=avatar&handle=ada-builds"),
@@ -233,7 +236,7 @@ func _the_app() -> void:
 	_check(kept is Dictionary and str((kept as Dictionary).get("user_id", "")) == account.user_id
 		and ((kept as Dictionary).get("person", {}) as Dictionary).get("handle", "") == "ada-builds",
 		"kept for the next start, as this account's")
-	await _shoot("minifig")
+	await _shoot_both("minifig")
 	# A picture saved on Edit profile: the minifigure stays until it has come.
 	_pictures.hold = true
 	panel.call("_tell_person", {"handle": "ada-builds", "name": "Ada", "picture": ADA_PICTURE}, account.user_id)
@@ -264,11 +267,13 @@ func _the_app() -> void:
 		await _shoot("picture_simple")
 		_main.call("use_controls", &"full")
 		await _settle()
-		var shell: Shell = _main.get("_shell")
-		if shell.command("new_tab") != null:
-			shell.run("new_tab")
+		if bar.tabs != null:
+			bar.tabs.new_wanted.emit()
 			await _settle()
-			_check(face.is_visible_in_tree() and face.pictured and button.icon == null, "a new tab: the same face")
+			bar.tabs.tab_picked.emit(0)
+			await _settle()
+			_check(face.is_visible_in_tree() and face.pictured and button.icon == null,
+				"a new tab and back: the same face")
 	# Welcome back draws the same person with the same component.
 	var start: Control = _main.get("_studio_start")
 	if start != null:
@@ -366,6 +371,18 @@ func _shoot(tag: String) -> void:
 	if close.save_png(path) == OK:
 		print("    picture: %s" % path)
 	image.save_png(ProjectSettings.globalize_path(_out.path_join("whole_" + name)))
+
+
+## [param tag] pictured dark, then light, then dark again.
+func _shoot_both(tag: String) -> void:
+	if _out.is_empty() or DisplayServer.get_name() == "headless":
+		return
+	await _shoot(tag)
+	BwTheme.set_dark(self, false)
+	await _settle()
+	await _shoot(tag)
+	BwTheme.set_dark(self, true)
+	await _settle()
 
 
 func _until(done: Callable, frames: int = 300) -> void:

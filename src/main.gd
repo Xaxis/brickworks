@@ -1350,6 +1350,8 @@ func _tell_page_now() -> void:
 		"feed": {"count": _account_panel.feed_count if _account_panel != null else 0,
 			"account": _bar.account_words() if _bar != null else "",
 			"panel": _account_panel.feed_words() if _account_panel != null else ""},
+		# The face Account wears (BwFace, tools/web/app_face_flow.mjs).
+		"face": _bar.face_state() if _bar != null else {},
 		# Which columns are open, and how the window shares them out: a
 		# narrow window shows one at a time, so a browser flow knows which
 		# rail to click for a control in the other (openColumnFor in

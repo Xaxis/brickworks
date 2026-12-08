@@ -1143,6 +1143,15 @@ func face_shown() -> bool:
 		and Account.made_up(_email))
 
 
+## What Account's face shows, for a probe and the browser flows
+## (tools/web/app_face_flow.mjs): {shown} alone while it shows none.
+func face_state() -> Dictionary:
+	if _face == null or not _face.visible or not face_shown():
+		return {"shown": false}
+	return {"shown": true, "letter": _face.letter, "pictured": _face.pictured, "address": _face.address,
+		"waiting": _face.waiting()}
+
+
 ## [param face] showing whoever Account shows (More's Account row): false,
 ## and nothing shown, while nobody is signed in.
 func dress_face(face: BwFace) -> bool:
