@@ -474,7 +474,9 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   "lap": "right" (or "front") has the other half lap; "gables": false lays none
   (a house with its own). A built model's roof that does not close or rest is
   laid again by `src/dev/roof_repair.gd -- --repair=IN --repaired=OUT
-  [--lap=right]` (headless): its highest pair of halves and their 3937/3938
+  [--lap=right] [--keep=left|right] [--overhang=N]` (headless; --keep lays
+  only the other half again, lapping the kept one's top edge, for a half
+  something stands on): its highest pair of halves and their 3937/3938
   taken off, the pattern laid on the same eave walls, pitch and colours, old
   ridge parts the new halves run into taken off and said, the result audited
   whole (exit 0 only on AUDIT PASS).
