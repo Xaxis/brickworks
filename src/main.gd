@@ -2647,6 +2647,9 @@ func _ready() -> void:
 		set_process(false)
 		get_tree().quit()
 		return
+	# A debug run's layouts counted frame by frame, and one that never settles
+	# named (SettleGuard): three such loops reached releases in a day.
+	SettleGuard.watch(get_tree())
 	_docs = DocumentManager.new()
 	_docs.name = "Documents"
 	add_child(_docs)
