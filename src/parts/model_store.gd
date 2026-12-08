@@ -2649,9 +2649,11 @@ func has_unsaved_work() -> bool:
 	# car, untouched, asked whether to save it. The car is that by what Save
 	# would write of it, the one rule ([method as_shipped]): a guest's parts,
 	# or a cut kept, with nothing to undo were somebody's (carreview F1,
-	# carrev2 F3).
+	# carrev2 F3). Touched, it is saved where a save holds it as it stands, as
+	# any model is: a session's save_model of the car with a light put in
+	# wrote lights_car.ldr, and the car still said it had changes not saved.
 	if _is_first_car():
-		return not as_shipped()
+		return not as_shipped() and not _held_by_a_save()
 	# Another example, while there is nothing to undo (an Open forgets the
 	# history) and nothing done was forgotten ([method forgot]).
 	if example and builder != null and builder.history_depth() == 0 and not _forgot_now():
@@ -2667,12 +2669,19 @@ func has_unsaved_work() -> bool:
 	# Nor an empty baseplate, unless a picture to build over is laid on it.
 	if world.brick_count() - scenery.size() <= 0 and reference.is_empty():
 		return false
-	# The model written out and compared only when there is a saved one to
-	# compare it with: on Orthanc that is a third of a second, and New asks
-	# this before it can ask anything else.
-	# Saved under another name is saved too: a session's save_model
-	# "small-observatory.ldr" of Small Observatory, and its open_model a
-	# moment later said the model had changes that were not saved.
+	return not _held_by_a_save()
+
+
+## Whether a file the model was saved to holds it as it stands: its own file,
+## its title's, or the last it was saved to under another name.
+##
+## The model written out and compared only when there is a saved one to
+## compare it with: on Orthanc that is a third of a second, and New asks
+## this before it can ask anything else.
+## Saved under another name is saved too: a session's save_model
+## "small-observatory.ldr" of Small Observatory, and its open_model a
+## moment later said the model had changes that were not saved.
+func _held_by_a_save() -> bool:
 	var written: String = ""
 	var now := PackedStringArray()
 	var own_now := PackedStringArray()
@@ -2699,7 +2708,7 @@ func has_unsaved_work() -> bool:
 		# floor, each written in no part's line, were nothing to lose, and
 		# New started over without a word (smalls6 item 4).
 		if _brick_lines(text) == now and _app_lines(text) == own_now:
-			return false
+			return true
 		# A save written in the steps a person sees puts a copy's parts in
 		# the section that places them (AuthorSteps.IN_PARENT), and its
 		# lines are not the copy's own: the observatory saved over MCP said
@@ -2708,8 +2717,8 @@ func has_unsaved_work() -> bool:
 		# the same lines, whichever section has them.
 		if text.contains(LdrModel.IN_META) and _placed_lines(text) == _placed_lines(written) \
 				and _app_lines(text, false) == _app_lines(written, false):
-			return false
-	return true
+			return true
+	return false
 
 
 ## The app's own lines of [param text] ("0 !BRICKWORKS …", in any case), and
