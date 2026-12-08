@@ -376,7 +376,8 @@ func _build() -> void:
 	bell = BellButton.new()
 	bell.name = "bell"
 	StudioLook.dress_header(bell, &"IconButton")
-	bell.icon = StudioLook.icon("bell", 18.0, self)
+	# 16 as the bar's other pictures: an IconButton is 32 with one (lookrules).
+	bell.icon = StudioLook.icon("bell", 16.0, self)
 	bell.focus_mode = Control.FOCUS_NONE
 	bell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bell.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -777,7 +778,7 @@ func _dress_framed() -> void:
 		button.remove_theme_font_override("font")
 		button.remove_theme_font_size_override("font_size")
 		button.theme_type_variation = &"AppSegment"
-		button.custom_minimum_size = Vector2(0, 26)
+		button.custom_minimum_size = Vector2(0, BwTokens.CONTROL_SMALL)
 	# The menus' titles took the project's theme, dark, and read pale grey on
 	# a light bar; the model's name keeps the colour it was dressed in.
 	for part: Control in [menus, more]:

@@ -8637,6 +8637,9 @@ func _build_ui() -> void:
 	# what has no theme of its own takes the system's type, controls, marks
 	# and roles, not the engine's (BwTheme.dress_window, uxaudit).
 	BwTheme.dress_window()
+	# Every rounded box drawn smooth at the window's density, again as it
+	# changes (lookrules: the owner saw every corner jagged).
+	BwTheme.follow(get_tree().root)
 	get_tree().root.size_changed.connect(func() -> void:
 		Look.apply.call_deferred(get_viewport()))
 

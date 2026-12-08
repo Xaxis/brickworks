@@ -68,7 +68,8 @@ func _init() -> void:
 	row.add_child(dot)
 	close = Button.new()
 	close.name = "doc_close"
-	close.theme_type_variation = &"IconButton"
+	# The scale's 24 inside the tab: an IconButton's 32 stood the app bar 46 (lookrules).
+	close.theme_type_variation = &"TabClose"
 	close.text = "×"
 	close.tooltip_text = "Close this model"
 	FocusGuard.by_keyboard(close)

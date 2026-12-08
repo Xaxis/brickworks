@@ -26,14 +26,14 @@ const ACCENT_HOVER := Color(0.78, 0.87, 1.0)
 ## The face of the app's panels and its edge (LibraryDialog._build), which
 ## [method dialogs] gives the engine's windows.
 const FACE := Color(0.10, 0.11, 0.13, 0.98)
-const EDGE := Color(1, 1, 1, 0.14)
-## The edge round a button of the engine's, so it is seen to be one: the
-## tick boxes' outline (UNCHECKED), at least 3:1 on every face the app has
-## (WCAG 1.4.11), and still so where the window is drawn smaller than the
-## app is laid out for and a line of one unit is spread over two pixels.
-## The engine's fill alone, black at 60% on the dark face, was 1.0:1, and
-## "Start a session", Cancel, Join read as words (contrast270, 2026-10-26).
-const OUTLINE := Color(0.83, 0.85, 0.89)
+## The line role on these dark faces (BwTokens "line", white 10%): every
+## outline one subtle hairline, the accent only for focus and the chosen
+## (lookrules, 12-07: the owner called the bright grey outlines wrong).
+const EDGE := Color(1, 1, 1, 0.10196)
+## The edge round a button of the engine's: the line role too. It was a pale
+## grey at 3:1 (contrast270, 2026-10-26), which read as a bright outline
+## round every button; a button is told by its fill and its words now.
+const OUTLINE := EDGE
 ## A dialog's default button (its OK), and the app's own strong ones
 ## (Render picture): white words at least 4.5:1 on it, it at least 3:1 on
 ## the face. Render's blue was 3.4:1 under its words.
