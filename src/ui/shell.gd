@@ -2619,7 +2619,10 @@ func weigh_balance(given: Variant = null, show: bool = true, tint: bool = true,
 	judge.floor_ids = store.scenery.duplicate()
 	var weighed: Array = [null]
 	var generation: int = world.generation()
-	if world.brick_count() < WEIGH_OFF_THREAD_FROM or OS.has_feature("nothreads"):
+	# The work is the parts times the poses: Simulate's 72 poses of the
+	# orrery's 502 parts held its frame 0.9 s on the desktop (simopen).
+	if world.brick_count() * maxi(1, poses.size()) < WEIGH_OFF_THREAD_FROM \
+			or OS.has_feature("nothreads"):
 		judge.lattice = builder.lattice
 		weighed[0] = judge.measure(world.bricks(), poses)
 	else:
@@ -2657,9 +2660,10 @@ func _show_balance(report: Balance.Report, show: bool, tint: bool) -> Balance.Re
 	return report
 
 
-## From this many parts the weighing goes to a worker: it is asked for, and
-## Working shows while it runs. The status bar's is on a worker at any size
-## (Main._weigh), since it runs after every change.
+## From this many parts weighed in all (the parts times the poses) the
+## weighing goes to a worker: it is asked for, and Working shows while it
+## runs. The status bar's is on a worker at any size (Main._weigh), since it
+## runs after every change.
 const WEIGH_OFF_THREAD_FROM := 600
 
 

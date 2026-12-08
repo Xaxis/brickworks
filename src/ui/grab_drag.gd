@@ -21,6 +21,10 @@
 class_name GrabDrag
 extends Node
 
+## A reading on a worker taken in for the model as it stands: Main reads
+## Simulate's mechanism ahead on it for a model with a gear train (simopen).
+signal joints_read
+
 ## A model that would tip leans this far over the edge while it is dragged,
 ## degrees: enough to see, not a fall.
 const LEAN := 4.0
@@ -1938,7 +1942,8 @@ func _reading_done(keep: bool, wait: bool = false) -> bool:
 	library.end_reading(_readying)
 	_readying = -1
 	var ended: bool = _reading_stop.asked()
-	if _ready_for == world.revision and keep and not ended:
+	var adopted: bool = _ready_for == world.revision and keep and not ended
+	if adopted:
 		_adopt(_ready_out, _ready_for)
 		unread_shapes = _reading_unread
 	elif ended:
@@ -1955,6 +1960,8 @@ func _reading_done(keep: bool, wait: bool = false) -> bool:
 	WorkerTasks.let_go(copies)
 	taken_ms = float(Time.get_ticks_usec() - began) / 1000.0
 	taken_worst_ms = maxf(taken_worst_ms, taken_ms)
+	if adopted:
+		joints_read.emit()
 	return true
 
 

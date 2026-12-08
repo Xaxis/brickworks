@@ -172,6 +172,13 @@ func _start() -> void:
 	var account: Account = _main.get("_account")
 	while account.state == Account.State.CHECKING:
 		await account.changed
+	# Signed in with a data folder of its own and no model saved, this is a
+	# first visit, and since 6ec7c2b50 a first visit is welcomed: the
+	# welcome's dialog came up over the rig a moment after the start, the
+	# click on the program box landed on it and the program was typed into
+	# nothing (16 FAIL from "the bar's program typed into the box", simopen).
+	# The start is decided already, as for somebody who has begun.
+	_main.set("_start_decided", true)
 	account.email = "hubprogram-probe@example.com"
 	account._access = "probe.signed.in"
 	account._expires_at = Time.get_unix_time_from_system() + 3600.0

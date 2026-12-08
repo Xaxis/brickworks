@@ -716,8 +716,9 @@ func best() -> int:
 
 ## Drive [param body] one turn: every rate, what turns, what moves. Returns
 ## Mechanism.solve's answer.
-func drive(body: int) -> Dictionary:
+func drive(body: int, loops_now: bool = true) -> Dictionary:
 	driver = body
+	_hold_plan = {}
 	rates.clear()
 	turning.clear()
 	moving.clear()
@@ -754,9 +755,29 @@ func drive(body: int) -> Dictionary:
 			moving.append_array(model.bodies[one])
 	_take_hold(body)
 	if grab == null:
-		_hold_train(body)
-		_follow(body)
+		_hold_begin(body)
+		if loops_now:
+			while not hold_step(INF):
+				pass
 	return solved
+
+
+## The loops a drive begun with loops_now false holds ([method _hold_begin])
+## and what follows them, read a drag at a time within [param budget_ms]:
+## true once all are, and [member moving] whole. Its rates and readout are
+## the drive's already: Simulate shows them on the frame it drives, and the
+## orrery's three drags (35 ms of that frame on the desktop, a browser's
+## several times that) come on the frames after (simopen).
+func hold_step(budget_ms: float) -> bool:
+	if _hold_plan.is_empty():
+		return true
+	var began: int = Time.get_ticks_usec()
+	while not _hold_one():
+		if float(Time.get_ticks_usec() - began) / 1000.0 >= budget_ms:
+			return false
+	_follow(int(_hold_plan["driver"]))
+	_hold_plan = {}
+	return true
 
 
 ## The loops the gear train turns on beyond its driver, each held by a drag
@@ -775,9 +796,12 @@ const HOLDS_MOST := 6
 const HOLDS_MS := 3000.0
 
 
-## [member holds] for a drive of [param driver_body] by the gear reading.
-func _hold_train(driver_body: int) -> void:
+## [member holds] for a drive of [param driver_body] by the gear reading:
+## what [method _hold_one] asks a drag at a time ([member _hold_plan]), and
+## what follows ([method _follow]) once they are asked ([method hold_step]).
+func _hold_begin(driver_body: int) -> void:
 	holds.clear()
+	_hold_plan = {"driver": driver_body, "asked": [], "at": 0, "work_ms": 0.0}
 	if world == null or builder == null or bodies == null or not bool(solved.get("ok", false)):
 		return
 	var turns: Callable = func(one: int) -> bool:
@@ -814,7 +838,6 @@ func _hold_train(driver_body: int) -> void:
 					asked.append(one)
 	if asked.is_empty():
 		return
-	var began: int = Time.get_ticks_msec()
 	var driver_rates: Array = _tree_rates()
 	var placed_by: Dictionary = {}   ## brick id -> true, held already
 	# The driver turns as it is turned, with what it carries: a drag on a loop
@@ -835,63 +858,89 @@ func _hold_train(driver_body: int) -> void:
 		if not undecided.has(one) and not model.is_frame(one) and model.omega(one).length() > STILL:
 			for key: int in model.bodies[one]:
 				by_gears[key] = true
-	for one: int in asked:
-		if holds.size() >= HOLDS_MOST or float(Time.get_ticks_msec() - began) > HOLDS_MS:
+	_hold_plan["asked"] = asked
+	_hold_plan["driver_rates"] = driver_rates
+	_hold_plan["placed_by"] = placed_by
+	_hold_plan["by_gears"] = by_gears
+
+
+## The next body [member _hold_plan] asks a drag of read, its hold kept when
+## it holds a loop: true once none is left (or [constant HOLDS_MOST] are
+## held, or [constant HOLDS_MS] of work is spent), with what they hold put
+## in [member moving].
+func _hold_one() -> bool:
+	var asked: Array = _hold_plan.get("asked", [])
+	var at: int = int(_hold_plan.get("at", 0))
+	if at >= asked.size() or holds.size() >= HOLDS_MOST or float(_hold_plan["work_ms"]) > HOLDS_MS:
+		for hold: Dictionary in holds:
+			for key: Variant in hold["keys"]:
+				if not moving.has(key):
+					moving.append(key)
+		return true
+	_hold_plan["at"] = at + 1
+	var began: int = Time.get_ticks_usec()
+	_hold_body(int(asked[at]), _hold_plan["driver_rates"], _hold_plan["placed_by"], _hold_plan["by_gears"])
+	_hold_plan["work_ms"] = float(_hold_plan["work_ms"]) + float(Time.get_ticks_usec() - began) / 1000.0
+	return false
+
+
+## A drag on [param one] asked whether it holds a loop the gear reading
+## cannot close, and its hold kept in [member holds] when it does.
+func _hold_body(one: int, driver_rates: Array, placed_by: Dictionary, by_gears: Dictionary) -> void:
+	var joint: Mechanism.Joint = model.joint_of(one)
+	if joint == null:
+		return
+	var rate: float = joint.rate
+	var part: int = -1
+	for key: int in model.bodies.get(one, []):
+		if bodies.body_of.has(key) and world.get_brick(key) != null and not placed_by.has(key):
+			part = key
 			break
-		var joint: Mechanism.Joint = model.joint_of(one)
-		if joint == null:
+	if part < 0:
+		return
+	var held := Grab.new()
+	held.world = world
+	held.builder = builder
+	held.library = library
+	held.bodies = bodies
+	held.shared_mechanism = model
+	held.begin(part, world.get_brick(part).transform.origin)
+	var held_rates: Array = _tree_rates()
+	_set_tree_rates(driver_rates)
+	if held.state != "moves" or held.mode != "turn" or held.linkage == null \
+			or not Bodies._same_line(held.pivot, held.axis.normalized(), joint.point, joint.way.normalized()):
+		return
+	var sign: float = rate * (1.0 if held.axis.dot(joint.way) > 0.0 else -1.0)
+	var hold: Dictionary = {"grab": held, "sign": sign, "rates": held_rates, "keys": {}}
+	# What its loop places that the gear reading does not place so: the
+	# drag's own section, its loop and what hangs on them, not the train
+	# the gear reading turns with it.
+	var step: Dictionary = _hold_pose(hold, 1.0 / 72.0)
+	for key: Variant in step.keys():
+		if not model.rest.has(key):
+			step.erase(key)
+	var gear_at: Dictionary = model.pose_of(TAU / 72.0, step)
+	for key: Variant in step:
+		if held.coupled.has(key) or placed_by.has(key) or by_gears.has(key):
 			continue
-		var rate: float = joint.rate
-		var part: int = -1
-		for key: int in model.bodies.get(one, []):
-			if bodies.body_of.has(key) and world.get_brick(key) != null and not placed_by.has(key):
-				part = key
-				break
-		if part < 0:
-			continue
-		var held := Grab.new()
-		held.world = world
-		held.builder = builder
-		held.library = library
-		held.bodies = bodies
-		held.shared_mechanism = model
-		held.begin(part, world.get_brick(part).transform.origin)
-		var held_rates: Array = _tree_rates()
-		_set_tree_rates(driver_rates)
-		if held.state != "moves" or held.mode != "turn" or held.linkage == null \
-				or not Bodies._same_line(held.pivot, held.axis.normalized(), joint.point, joint.way.normalized()):
-			continue
-		var sign: float = rate * (1.0 if held.axis.dot(joint.way) > 0.0 else -1.0)
-		var hold: Dictionary = {"grab": held, "sign": sign, "rates": held_rates, "keys": {}}
-		# What its loop places that the gear reading does not place so: the
-		# drag's own section, its loop and what hangs on them, not the train
-		# the gear reading turns with it.
-		var step: Dictionary = _hold_pose(hold, 1.0 / 72.0)
-		for key: Variant in step.keys():
-			if not model.rest.has(key):
-				step.erase(key)
-		var gear_at: Dictionary = model.pose_of(TAU / 72.0, step)
-		for key: Variant in step:
-			if held.coupled.has(key) or placed_by.has(key) or by_gears.has(key):
-				continue
-			var one_at: Transform3D = step[key]
-			var other_at: Transform3D = gear_at[key]
-			var turned: Basis = one_at.basis.orthonormalized() * other_at.basis.orthonormalized().inverse()
-			if one_at.origin.distance_to(other_at.origin) > 0.05 or turned.get_rotation_quaternion().get_angle() > 0.002:
-				(hold["keys"] as Dictionary)[key] = true
-		if (hold["keys"] as Dictionary).is_empty():
-			continue
-		# The whole of what it moves is its, as one: a rod it swings with the
-		# piston it pushes.
-		for key: Variant in step:
-			if not held.coupled.has(key) and not placed_by.has(key) and not by_gears.has(key):
-				(hold["keys"] as Dictionary)[key] = true
-				placed_by[key] = true
-		holds.append(hold)
-	for hold: Dictionary in holds:
-		for key: Variant in hold["keys"]:
-			if not moving.has(key):
-				moving.append(key)
+		var one_at: Transform3D = step[key]
+		var other_at: Transform3D = gear_at[key]
+		var turned: Basis = one_at.basis.orthonormalized() * other_at.basis.orthonormalized().inverse()
+		if one_at.origin.distance_to(other_at.origin) > 0.05 or turned.get_rotation_quaternion().get_angle() > 0.002:
+			(hold["keys"] as Dictionary)[key] = true
+	if (hold["keys"] as Dictionary).is_empty():
+		return
+	# The whole of what it moves is its, as one: a rod it swings with the
+	# piston it pushes.
+	for key: Variant in step:
+		if not held.coupled.has(key) and not placed_by.has(key) and not by_gears.has(key):
+			(hold["keys"] as Dictionary)[key] = true
+			placed_by[key] = true
+	holds.append(hold)
+
+
+## A drive's loops still to be asked ([method _hold_begin]): {} when none is.
+var _hold_plan: Dictionary = {}
 
 
 ## The tree's joints' rates as solved: [rate, free] for each, in order.
@@ -945,7 +994,13 @@ func _follow(body: int) -> void:
 	for key: int in moving:
 		mine[key] = true
 		var one: int = int(bodies.body_of.get(key, -1))
-		if one >= 0 and not carrier_of.has(one):
+		# Not a body the drag's joints hold as the ground: where they read a
+		# part the gear reading turns as gripped to the frame, the frame's
+		# parts hung on it. 42042's gearbox axle, gripped by an axle joiner,
+		# swung a round plate on the far fairing 200 LDU out round its line,
+		# into the panel it stands on, and its crane stopped at 0° (simopen,
+		# once Simulate had the drag's joints for a model of 1,404 parts).
+		if one >= 0 and not carrier_of.has(one) and not bodies.anchors.has(one):
 			carrier_of[one] = key
 	var rides: Callable = func(key: int) -> bool:
 		if mine.has(key):
@@ -2324,8 +2379,19 @@ func _sweep_pair(pair: Array) -> bool:
 	var other_still: Exact.Item = _still.get(other)
 	var began: int = Time.get_ticks_usec()
 	while Time.get_ticks_usec() - began < PAIR_US:
+		# Past where another pair met first, it is tested there, not left: its
+		# last test may be well short of that turn, and a meeting of its own
+		# in between came after the other's clear test, where the first turn
+		# was looked for from (simopen's differential: a kart part met a brick
+		# at -3.3° going back, said at -4.1°, the bisection begun at -4.11°
+		# from another pair's clear test while this pair's last was at 0°).
+		# Two that never move against each other meet everywhere or nowhere.
+		var cut: bool = false
 		if s > best:
-			return true
+			if period == 0.0 or best <= was:
+				return true
+			s = best
+			cut = true
 		var turns: float = way * s
 		var at: Transform3D
 		var tested: Transform3D
@@ -2371,11 +2437,16 @@ func _sweep_pair(pair: Array) -> bool:
 				other_turned = Exact.Item.new(_shapes[other], _placed_one(other, turns))
 			var hit: Dictionary = _judge(key, item, Exact.Item.new(shape, at), other, other_item, other_turned)
 			if not hit.is_empty():
+				# Met at the same turn as the pair before: the first turn is
+				# looked for from the earlier of the two clear tests.
+				if s >= best:
+					_sweep["best_was"] = minf(float(_sweep["best_was"]), was)
+					return true
 				_sweep["best"] = hit
 				_sweep["best_s"] = s
 				_sweep["best_was"] = was
 				return true
-		if s >= end:
+		if s >= end or cut:
 			return true
 		var step: float = near
 		if gap >= -Exact.TAU:
