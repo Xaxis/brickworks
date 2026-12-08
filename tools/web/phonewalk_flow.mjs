@@ -1237,13 +1237,15 @@ function person(page, cdp, width, height, size, choosers) {
 
     async collection() {
       if (!(await moreRow("collection"))) return { why: "More has no My collection" };
+      // Told by its title since it is a design-system dialog (56f95771d).
+      const mine = (d) => /CollectionDialog|^My collection$/.test(d);
       let told = null;
       for (let n = 0; n < 20; n++) {
         told = await ask();
-        if ((told?.dialogs || []).some((d) => /Collection/.test(d))) break;
+        if ((told?.dialogs || []).some(mine)) break;
         await page.waitForTimeout(500);
       }
-      const open = (told?.dialogs || []).some((d) => /Collection/.test(d));
+      const open = (told?.dialogs || []).some(mine);
       note(`open: ${JSON.stringify(told?.dialogs || [])}`);
       return { done: open, why: "My collection did not open" };
     },

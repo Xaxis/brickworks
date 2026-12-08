@@ -733,9 +733,11 @@ try {
     }
 
     // And the rest of what More opens: each open, its audit, and away by
-    // its own way out.
+    // its own way out. A design-system dialog (BwPanel) is told by its
+    // title: My collection became one (56f95771d) and /Collection/ no
+    // longer matched it, so its targets were counted as no one's (dlgold).
     if (step("rest")) {
-      const REST = [["parts_list", /InventoryPanel|^Parts list$/], ["collection", /Collection/],
+      const REST = [["parts_list", /InventoryPanel|^Parts list$/], ["collection", /CollectionDialog|^My collection$/],
         ["part_maker", /ElementDialog|^Make a part$/], ["hidden_colours", /HiddenColoursPanel/], ["keys", /ControlsDialog|^Keys and controls$/],
         ["about", /^About/], ["clear", /^Clear/], ["floor_custom", /^Baseplate size/]];
       for (const [row, dialog] of REST) {
