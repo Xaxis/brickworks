@@ -10,8 +10,15 @@
 //   BW_BYPASS=… node tools/web/doctabs_flow.mjs --url=<preview>/app --out=DIR
 //
 // --sizes=1280x800,1024x768,390x844 (the default). Each size, in a context of
-// its own (a new browser profile), signed in as browser.mjs signs a flow in:
+// its own (a new browser profile), signed in as browser.mjs signs a flow in.
+// Every control is pressed where the app says it is drawn, the pointer
+// brought over it first (a phone: tapped once it stands still):
 //
+//   0. The strip's + twice, from the first visit's model and from the
+//      Untitled + made: each a new empty tab beside the one shown, shown, the
+//      first model untouched; × on the tab shown, × on another, × on the
+//      last (one Untitled left). A phone: the sheet's New and × after 1.
+//      Before tabfix (12-07) + on an untouched model emptied it in place.
 //   1. Open… > From a file three times (Tabs A, Tabs B, Tabs C): three tabs, in
 //      the order opened, the last shown (the first visit's untouched model is
 //      replaced in place).
@@ -105,10 +112,22 @@ for (const size of SIZES) {
     if (phone && button === "left") {
       await clickStill(page, name, { seconds, act: (still) => page.touchscreen.tap(still.x, still.y) });
     } else {
-      await page.mouse.click(at.x, at.y, { button });
+      // The pointer brought over it first, as a person's comes (its hover
+      // drawn), then pressed where the app says it is drawn now.
+      await page.mouse.move(at.x - 12, at.y + 10);
+      await page.mouse.move(at.x, at.y, { steps: 4 });
+      await framesDrawn(page, 2);
+      const still = (await controls())[name] || at;
+      await page.mouse.click(still.x, still.y, { button });
     }
     await framesDrawn(page, 3);
     return at;
+  };
+  const state = async () => (await page.evaluate(() => window.brickworksState || {})) || {};
+  const titlesOf = (t) => (t && t.titles ? t.titles.join(", ") : "none");
+  // A × that asked (a model not saved): Don't save, as the walk wants it gone.
+  const closeAnswered = async () => {
+    if (await until(tabs, (t) => Boolean(t.asking), 3)) await press("close_discard", 20);
   };
   const up = async () => {
     await page.goto(first, { waitUntil: "domcontentloaded", timeout: 180000 });
@@ -182,6 +201,53 @@ for (const size of SIZES) {
   try {
     await up();
     await shot("start");
+    // 0. The strip's + and × pressed where they are drawn, by the pointer,
+    //    never a menu or a key in their place (tabfix, 12-07; a phone's sheet
+    //    after step 1, its ⌄ there only with a second model). Each + opens an
+    //    empty Untitled tab of its own beside the one shown and shows it,
+    //    whatever that one holds: the first visit's model, then the Untitled +
+    //    itself made. A × closes the tab it is on; the last leaves an Untitled.
+    if (!phone) {
+      const was = await tabs();
+      const count = (was.titles || []).length;
+      const first = (was.titles || [])[was.shown];
+      const firstParts = (await state()).bricks;
+      for (let k = 1; k <= 2; k++) {
+        await press("doc_new");
+        const now = await until(tabs, (t) => (t.titles || []).length === count + k && t.shown === was.shown + k, 30);
+        const parts = (await state()).bricks;
+        check(`+ (${k}) opens a tab of its own beside the one shown, and shows it: ${titlesOf(now || await tabs())}, `
+          + `shown ${now ? now.shown : "-"}, ${parts} parts`,
+          Boolean(now) && now.titles[now.shown] === "Untitled" && parts === 0 && now.titles[was.shown] === first);
+        await shot(`plus_${k}`);
+      }
+      // × on the tab shown: the one beside it shown.
+      await press("doc_close");
+      await closeAnswered();
+      let now = await until(tabs, (t) => (t.titles || []).length === count + 1, 30);
+      check(`× on the tab shown closes it: ${titlesOf(now || await tabs())}, shown ${now ? now.shown : "-"}`,
+        Boolean(now) && now.shown === was.shown + 1);
+      await shot("closed_shown");
+      // The first tab pressed: its model as it was, + took nothing from it.
+      await show(first);
+      const back = await until(state, (s) => s.bricks === firstParts, 30);
+      check(`the first tab's model is as it was (${first}, ${back ? back.bricks : (await state()).bricks} of ${firstParts} parts)`,
+        Boolean(back));
+      // × on another tab: the Untitled one, not shown.
+      const other = (await tabs()).titles.findIndex((title, n) => n !== was.shown && title === "Untitled");
+      await press(`doc_close_${other}`);
+      await closeAnswered();
+      now = await until(tabs, (t) => (t.titles || []).length === count, 30);
+      check(`× on another tab closes that one: ${titlesOf(now || await tabs())}, ${first} still shown`,
+        Boolean(now) && now.titles[now.shown] === first);
+      // × on the last tab: one empty Untitled tab is left.
+      await press("doc_close");
+      await closeAnswered();
+      now = await until(tabs, (t) => (t.titles || []).length === 1 && t.titles[0] === "Untitled", 30);
+      check(`× on the last tab leaves one empty Untitled tab: ${titlesOf(now || await tabs())}, `
+        + `${(await state()).bricks} parts`, Boolean(now) && (await state()).bricks === 0);
+      await shot("last_closed");
+    }
     // 1. Three models opened.
     for (const title of ["Tabs A", "Tabs B", "Tabs C"]) {
       check(`${title} opened in a tab of its own, shown`, Boolean(await opened(title, FILES[title])));
@@ -210,6 +276,22 @@ for (const size of SIZES) {
       await shot("sheet");
       check("the sheet lists the three, each with its ×, and New", Boolean((await controls()).tab_sheet_2
         && (await controls()).tab_sheet_close_2 && (await controls()).tab_sheet_new));
+      // Its New model tapped: an empty Untitled tab of its own beside C, shown
+      // (tabfix: it was the bar's New, in place over an untouched model).
+      const was = await tabs();
+      await press("tab_sheet_new");
+      let now = await until(tabs, (t) => (t.titles || []).length === 4 && t.titles[t.shown] === "Untitled", 30);
+      check(`the sheet's New model: a tab of its own, shown (${titlesOf(now || await tabs())}), `
+        + `${(await state()).bricks} parts`, Boolean(now) && now.shown === was.shown + 1 && (await state()).bricks === 0);
+      await shot("sheet_new");
+      // Its × on that new tab: closed, C shown again.
+      await until(controls, (c) => !c.tab_sheet_0, 10);
+      await sheet();
+      await press(`tab_sheet_close_${(await tabs()).shown}`);
+      await closeAnswered();
+      now = await until(tabs, (t) => (t.titles || []).length === 3, 30);
+      check(`the sheet's × on it: closed (${titlesOf(now || await tabs())})`,
+        Boolean(now) && JSON.stringify(now.titles) === JSON.stringify(["Tabs A", "Tabs B", "Tabs C"]));
       await page.keyboard.press("Escape");
       await framesDrawn(page, 6);
       // Gone, not going: a sheet still sliding away told its rows, and the

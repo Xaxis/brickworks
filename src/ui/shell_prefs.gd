@@ -65,12 +65,6 @@ const DEFAULTS: Dictionary = {
 	# last time the studio's first screen had them (StudioStart._seen): its
 	# skeletons hold that many places while the answer comes.
 	"start_seen": {},
-	# Document tabs (DocumentManager.tabs_on): Open and New go to a tab of
-	# their own, the models open beside each other, and the window's tabs come
-	# back at the next start. On since the strip is whole (docedit7) and
-	# editrev5's eight ways work landed in the wrong model or was lost are
-	# fixed (docedit8); off, a window holds one model, replaced in place.
-	"doc_tabs": true,
 	# Build your first model (FirstBuild): "" until it is offered or taken,
 	# then "offered", "skipped" or "done". Offered once on a device, on a
 	# first visit, and never again unasked.
@@ -293,7 +287,12 @@ static func first_use(key: String, most: int = 2) -> bool:
 	return true
 
 
-## Set one, and write the lot.
+## Set one, and write the lot: each one not as [constant DEFAULTS] has it.
+## A default is never written down, so a default changed later reaches every
+## device. Written with the rest, a default of the day was read back as the
+## person's own choice for good: doc_tabs=false, kept by every browser that
+## used rel-m396 or rel-m397, left the tab strip's + and × doing New in place
+## after tabs came on (tabfix, 12-07).
 static func put(name: String, to: Variant) -> void:
 	_load()
 	if _values.get(name) == to:
@@ -303,8 +302,17 @@ static func put(name: String, to: Variant) -> void:
 		return
 	var file := ConfigFile.new()
 	for key: String in _values:
-		file.set_value("shell", key, _values[key])
+		if not DEFAULTS.has(key) or not _same(_values[key], DEFAULTS[key]):
+			file.set_value("shell", key, _values[key])
 	file.save(WHERE)
+
+
+## Whether [param value] is [param default]: of the same kind (a float's 1 as
+## 1.0) and equal, arrays and dictionaries by what they hold.
+static func _same(value: Variant, default: Variant) -> bool:
+	if default is float and (value is float or value is int):
+		return is_equal_approx(float(value), float(default))
+	return typeof(value) == typeof(default) and value == default
 
 
 static func _load() -> void:

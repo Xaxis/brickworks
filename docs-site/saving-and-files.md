@@ -104,8 +104,9 @@ ui:rename or delete saved models
 
 ## Start another model {#new}
 
-- **File › New model** ([[Ctrl+N]]) or **+** at the end of the tabs starts a model on an empty baseplate in a tab of its own, beside the one you are in.
-- **View › New tab** starts one in a browser tab of its own (**New window**, [[Ctrl+Shift+N]], in the desktop app).
+- **+** at the end of the tabs, or **File › Tabs › New tab** ([[Ctrl+T]]; [[Alt+Shift+N]] in a browser), opens a new tab beside the one you are in, on an empty baseplate. The model you were in stays as it is in its own tab, even one you have not touched yet.
+- **File › New model** ([[Ctrl+N]]) starts a model on an empty baseplate in a tab of its own too, or in place of an empty Untitled one nobody has touched.
+- **View › New browser tab** starts one in a browser tab of its own (**New window**, [[Ctrl+Shift+N]], in the desktop app).
 
 ## Several models at once {#tabs}
 

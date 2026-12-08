@@ -142,8 +142,8 @@ func _run() -> void:
 	for n: int in 10:
 		_write(MODELS + "tabs_more_%d.ldr" % n, A_TEXT.replace("Tabs A", "More model %d" % n)
 			.replace("tabs_a.ldr", "tabs_more_%d.ldr" % n))
-	_check("document tabs are on by default (the pref, no switch given)",
-		DocumentManager.tabs_on() and not DocumentManager.forced and bool(ShellPrefs.value("doc_tabs")))
+	_check("document tabs are on, nothing given",
+		DocumentManager.tabs_on() and not DocumentManager.off)
 	for case: String in _cases:
 		print("\n== %s" % case)
 		match case:

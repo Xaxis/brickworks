@@ -111,8 +111,10 @@ func _init() -> void:
 	_new.name = "doc_new"
 	_new.theme_type_variation = &"IconButton"
 	_new.text = "+"
-	_new.tooltip_text = "New model"
-	_new.accessibility_name = "New model"
+	# A new tab, the model shown kept (ModelBar.new_tab): "New tab (Ctrl+T)"
+	# once the commands are known (tell_new_tip).
+	_new.tooltip_text = "New tab"
+	_new.accessibility_name = "New tab"
 	FocusGuard.by_keyboard(_new)
 	_new.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_new.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -609,6 +611,11 @@ func _dot_input(event: InputEvent) -> void:
 ## Its tooltip with the key as this keyboard writes it: "Save (Ctrl+S)".
 func tell_save_tip(words: String) -> void:
 	_dot.tooltip_text = words
+
+
+## The +'s, the same way: "New tab (Ctrl+T)", "New tab (Alt+Shift+N)" in a browser.
+func tell_new_tip(words: String) -> void:
+	_new.tooltip_text = words
 
 
 ## How many tabs the strip draws.

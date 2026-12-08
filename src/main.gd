@@ -7825,9 +7825,11 @@ func open_document() -> DocView:
 ## What an open or New goes into with document tabs on (ModelBar.new_document):
 ## a new document, shown, for a model to go into beside the one shown; null to
 ## go into the one shown in place, when it is nobody's work yet
-## (DocumentManager.untouched): an untouched Untitled tab is replaced.
-func _document_for_open() -> ModelDocument:
-	if DocumentManager.untouched(_docs.active().doc):
+## (DocumentManager.untouched): an untouched Untitled tab is replaced. With
+## [param always] (the strip's +, ModelBar.new_tab), a new document whatever
+## the one shown holds.
+func _document_for_open(always: bool = false) -> ModelDocument:
+	if not always and DocumentManager.untouched(_docs.active().doc):
 		return null
 	# The window's first document, its tab closed and its model emptied
 	# (_drop_view): the new tab's, rather than a world more.
@@ -8480,7 +8482,8 @@ func open_tab_sheet() -> void:
 	_tab_sheet.connect("closing", func(n: int) -> void:
 		if n >= 0 and n < _docs.views.size():
 			close_view(_docs.views[n]))
-	_tab_sheet.connect("new_wanted", func() -> void: _bar.ask_for_new())
+	# New model at its foot: a tab of its own, as the strip's + (ModelBar.new_tab).
+	_tab_sheet.connect("new_wanted", func() -> void: _bar.new_tab())
 	_tab_sheet.connect("moved", move_tab)
 	_show_tabs()
 	await _tab_sheet.call("ask", self)
@@ -8657,9 +8660,9 @@ func _build_ui() -> void:
 	# A change planned in a model no longer open, refused (ModelDocument
 	# .admits): said over the model, over whatever else is said this frame.
 	_docs.active().doc.refused.connect(_bar.say_over)
-	# Document tabs (DocumentManager.tabs_on, off by default): an open or New
-	# over a model of somebody's goes to a tab of its own, and the strip's
-	# tabs switch between them.
+	# Document tabs (DocumentManager.tabs_on, off only for a check): an open or
+	# New over a model of somebody's goes to a tab of its own, the strip's +
+	# opens one (ModelBar.new_tab), and its tabs switch between them.
 	if DocumentManager.tabs_on():
 		_bar.new_document = _document_for_open
 		_bar.tabs.tab_picked.connect(func(n: int) -> void:

@@ -341,7 +341,8 @@ func _turn(on: bool, where: String) -> void:
 		"on" if on else "off", str(kept.get_value("shell", "done_note", "none"))
 		if read == OK else "not written"],
 		box.button_pressed == on and bool(ShellPrefs.value("done_note")) == on
-		and (not ShellPrefs.keeps() or (read == OK and kept.get_value("shell", "done_note", null) == on)))
+		and (not ShellPrefs.keeps() or (read == OK
+			and kept.get_value("shell", "done_note", ShellPrefs.DEFAULTS["done_note"]) == on)))
 	await _key(KEY_ESCAPE)
 	await _frames(6)
 	settings.visible = false

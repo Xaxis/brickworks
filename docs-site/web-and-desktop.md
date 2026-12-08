@@ -80,7 +80,7 @@ ui:the engine an iPhone or iPad starts
 
 ## Work on several models at once {#tabs}
 
-Each browser tab is its own model. **View › New tab** opens another, and each tab has a link of its own, `/app?tab=<id>`, that opens its model again in this browser. When the same model is open in two tabs and you save it in one, the other offers **Reload it**.
+Inside the app, **+** opens a model in a tab of its own on the top bar ([Several models at once](/docs/saving-and-files#tabs)). Each browser tab is its own window of the app too: **View › New browser tab** opens another, and each tab has a link of its own, `/app?tab=<id>`, that opens its model again in this browser. When the same model is open in two tabs and you save it in one, the other offers **Reload it**.
 
 <!-- covers
 ui:new tab or window
