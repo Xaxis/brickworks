@@ -16,16 +16,16 @@ Brickworks knows how parts are joined: studs, Technic pins and axles, hinges, cl
 
 ## Swing on a hinge {#hinge}
 
-![The moon rover's solar panel, hinge and all, selected and swung up beside the other lying flat, and the inspector beside it: 10 parts in 3 colours, their size together, and Clone, Hide and Delete.](/docs/img/joints-hinge.webp "Swing on its hinge (J): the panel and its hinge, swung 15° a press.")
+![The moon rover's solar panel, hinge and all, selected and swung up beside the other lying flat, and the inspector beside it saying the 10 parts, in 3 colours, and their Hinge angle, -40°.](/docs/img/joints-hinge.webp "Swing on its hinge (J): the panel, swung 15° a press; the inspector's Hinge says its angle.")
 
 1. Choose the **Hinge** tool ([[Shift+I]], or **Tools › Hinge tool**).
 2. Click a part that hangs on a hinge, a clip or a turntable. Each click swings it 15°; [[Shift]]-click swings it back.
 
-What swings is what is selected. To swing a lid and what is built on it, select them all (or make them a sub-assembly), then press [[J]] with any tool ([[Shift+J]] back), or right-click and choose **Swing on its hinge**. For an exact angle, type it in the **Hinge** field of [Properties](/docs/panels-and-settings#properties). A swing that would run into another part is not made.
+What swings is what is selected. To swing a lid and what is built on it, select them all (or make them a sub-assembly), then press [[J]] with any tool ([[Shift+J]] back), or right-click and choose **Swing on its hinge**. For an exact angle, type it in the inspector's **Hinge**, under Rotation ([Properties](/docs/panels-and-settings#properties)), and press [[Enter]]: one step to undo. A swing that would run into another part is not made.
 
 ## Meet on hinges {#meet}
 
-Select a part and the part it should meet across a chain of hinges, clips or turntables, then press **Meet** in Properties. Every joint between them swings, as little as it can, so a free end of one takes the other: a hinge's finger into its fork, a clip onto a bar. A click hinge stops on its clicks. It is one step to undo; when no swing makes them meet, nothing moves and the status bar says what is in the way.
+Select a part and the part it should meet across a chain of hinges, clips or turntables, then press **Meet** in the inspector, beside Hinge. Every joint between them swings, as little as it can, so a free end of one takes the other: a hinge's finger into its fork, a clip onto a bar. A click hinge stops on its clicks. It is one step to undo; when no swing makes them meet, nothing moves and the status bar says what is in the way.
 
 <!-- covers
 ui:meet on hinges

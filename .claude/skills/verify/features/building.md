@@ -395,7 +395,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   card (`selection_card.gd`: picture, name, number, colour swatches, X Y Z Turn Tilt Roll,
   step, note; several parts in more than one colour say "3 colours", their names on rest,
   no swatch ringed, from `SelectionFacts` once whole: docshots2, `studio3_probe`
-  `_several_colours`), `inspect_duplicate`, `inspect_hide`, `inspect_delete`, and the model's parts,
+  `_several_colours`; under Rotation the Hinge row, θ and Meet, where they apply),
+  `inspect_duplicate`, `inspect_hide`, `inspect_delete`, and the model's parts,
   size, weight and whether it stands, read off the status line's own facts. The status line
   (28): what was said for a while, else what the tool does; the counts, weight, snap and
   turn (`StatusBar.framed` leaves the selection's count and size to the inspector). The
@@ -3202,8 +3203,10 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   (headless) holds the offer to the whole angle's answer over 200 seeded
   selections on 10030-1, 10297-1 and 6685-1 (`--list=FILE` to set beside a
   run from an older tree: the same lines).
-- `meet on hinges` (`src/assembly/hinge_align.gd`, Properties' `Hinges  Meet`
-  with two parts selected; docs/APP_UX.md B4): every hinge, clip and
+- `meet on hinges` (`src/assembly/hinge_align.gd`, the inspector's `prop_meet`
+  in its Hinge row with two parts selected, `SelectionCard._met`; Properties'
+  `Hinges  Meet` before the frame put it away, back in the card by docshots2;
+  docs/APP_UX.md B4): every hinge, clip and
   turntable between the two (Bodies' tree, each side back to the body both
   hang from) swings so a free end of the one meets a free end of the other
   that takes it — a click hinge's finger in a fork, a pin in its eye, a clip
@@ -4853,7 +4856,12 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   pictures in `shots/setwalk/WxH/`, `from=library` for the same walk taken
   from the whole library (search, the number, the tile, the swatch), the
   figure before the set's bin. Rows in `shots/setwalk/<set>.json`.
-- `typed place and hinge` (`src/ui/inspector.gd`, `Builder.move_selection_by`,
+- `typed place and hinge` (under the studio's frame `src/ui/studio/selection_card.gd`:
+  Position in studs and plates, Rotation, and its Hinge row, `prop_hinge` θ shown
+  where `Builder.hinge_offered`, its angle a frame after the click, typed or dragged
+  on by the turn step, one undo; `hinge_align_ui_probe` types 30 and undoes it,
+  `offgrid_probe` types its places and Hinges there; before the frame
+  `src/ui/inspector.gd`, `Builder.move_selection_by`,
   `Builder.hinge_angle`, 2026-10-17): Properties' X, Y and Z move the
   selection by exactly the difference typed, to the hundredth of an LDU
   (whole cells go through `move_selection`, which keeps each cover); they
