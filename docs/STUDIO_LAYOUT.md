@@ -20,10 +20,32 @@ zones and never float controls over the model; neither do we.
 - The sizes are a window's points at any size: a short window (1280 x 720, 1100 x 700) keeps the bars at 44, 56
   and 28 and its words at 12 and 13, the model gives up the height and a long panel scrolls; a big one (1920 x 1080)
   draws them no larger, and the model takes the room. Settings, Interface size makes the whole studio larger.
-- Below 1200 wide the tool bar drops its labels (icons with tooltips) and the side panels narrow to 260.
+- Narrower windows fold by one table (below), so nothing ever leaves the window or overlaps, down to 760 x 560.
 - Below 1350 wide the left panel and the inspector take turns beside the model, so the model keeps 60% of the window:
   the left panel shows; the inspector (View) or the assistant opens in its place, and the left panel comes back when
   it closes. A phone's top bar with the assistant on shows Share as its picture alone.
+
+## Narrow windows (narrowfit, 12-07)
+A desktop window is a unit a point at every width, in a browser as in the desktop app (a browser window under 1024
+was given the phone's 720-unit scale, and at 933 x 600 the bars ran off its right edge). What gives way is one table,
+src/ui/studio/folds.gd; each zone folds in its own order, each fold under its width in units:
+
+| zone | fold | under |
+|---|---|---|
+| tool bar | the tools' words (pictures alone, words in tooltips) | 1200 |
+| tool bar | Snap's and Turn's names (their choice stays; the status line says both) | 920 |
+| app bar | the search 200 wide saying "Search"; the History's chevron (the arrows' hold opens it) | 1200 |
+| app bar | the search its picture alone | 1040 |
+| app bar | Simple \| Full one control: the mode on now and a chevron, both modes in its menu | 1000 |
+| app bar | Share its picture alone | 960 |
+| app bar | the menus in one Menu | 900 |
+| sides | the side panels 260 | 1200 |
+| sides | the right column on its rail (the panels take turns) | 1350 |
+| sides | the left panel on its rail too (back as the window widens, if the fold put it there) | 800 |
+
+A bar still wider than the window (another language, a larger Interface size, a long name) takes its zone's next
+folds in this order until it fits. The bars keep 44, 56 and 28 at every width. narrowfit_probe measures 760-1100
+across at 600, 700 and 800 down and 760 x 560, at 1x and 2x; fit_check asks 1024 x 640, 933 x 600 @2x and 800 x 600.
 - Every notice that today is a banner or a toast over the model (a challenge, the tour offer, a restored autosave, an
   update, "Opened Car") goes to the bell's list; the bell gets a yellow dot when there is something new. Errors that
   need an answer are a dialog.

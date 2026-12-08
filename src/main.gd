@@ -804,9 +804,15 @@ var _library: PartLibrary
 
 ## The content scale for a window this many points across and down: a
 ## pure function of the window, so a check can ask it about any size.
-static func screen_factor(across: float, down: float, web: bool) -> float:
+## About 720 units across for the phone's layout alone ([param phone]): a
+## desktop browser window under ROOMY was given it too, so a 933 x 600 window
+## laid the studio out 746 units across, every bar and word 1.25 points to the
+## unit, and the app bar and the tool bar ran off its right edge (startfix,
+## narrowfit). A desktop window is a unit to the point at every size, as the
+## desktop app's always was; what does not fit folds (Folds).
+static func screen_factor(across: float, down: float, web: bool, phone: bool = false) -> float:
 	var stretched: float = minf(across / 1600.0, down / 900.0)
-	if across < ROOMY and web:
+	if across < ROOMY and web and phone:
 		var wanted: float = minf(across / 720.0, down / 480.0)
 		return clampf(wanted / stretched, 1.0, 3.0)
 	return 1.0 / stretched
@@ -827,7 +833,7 @@ const LEAST_DOWN := 650.0
 ## its own (PhoneShell), laid out in points, and gets all of it too.
 static func sized_factor(across: float, down: float, web: bool, size: float,
 		phone: bool = false) -> float:
-	var screen: float = screen_factor(across, down, web)
+	var screen: float = screen_factor(across, down, web, phone)
 	var factor: float = screen * size
 	if factor > screen and not phone:
 		var stretched: float = minf(across / 1600.0, down / 900.0)
@@ -11946,7 +11952,11 @@ func _fit_bin(opening: SideDock = null) -> void:
 ## panel beside the model in a small window.
 func _fit_frame_sides() -> void:
 	var units: float = get_viewport().get_visible_rect().size.x
-	var narrow: bool = units < SIDES_NARROW_BELOW
+	# The frame's one table of folds (narrowfit): narrower, then the right
+	# column on its rail (turns), then the left panel on its rail too.
+	var sides: Dictionary = StudioFolds.forced(&"sides", units)
+	StudioFolds.hold(&"sides", sides)
+	var narrow: bool = sides.has(&"sides_narrow")
 	for side: Array in [[_bin_dock, "parts_width", LEFT_WIDE, LEFT_LEAST],
 			[_props_dock, "properties_width", RIGHT_WIDE, RIGHT_LEAST]]:
 		var dock: SideDock = side[0]
@@ -11958,10 +11968,11 @@ func _fit_frame_sides() -> void:
 			wide = clampf(chosen, float(side[3]), SIDE_MOST)
 		dock.set_open_width(wide)
 	_chat_dock.set_open_width(SIDES_NARROW if narrow else SIDE_WIDE)
-	# In the window's own points, as fit_check measures it: a short screen
-	# draws the interface smaller, and 1280 x 720 at one pixel to the point
-	# was 1365 units across, both columns, the model 57% of it.
-	var share: String = "wide" if Room.across() >= SIDES_BOTH_FROM else "turns"
+	# In the window's units, a point each at every desktop size since the
+	# frame (a short screen's 1280 x 720 was once 1365 units, both columns, the
+	# model 57% of it); fewer at a larger Interface size, which takes turns
+	# sooner.
+	var share: String = "turns" if sides.has(&"right_rail") else "wide"
 	if _columns != share:
 		_columns = share
 		_arrange_columns()
@@ -11970,6 +11981,19 @@ func _fit_frame_sides() -> void:
 		# that closes, as one opened then does.
 		_frame_folded_left = share == "turns" and not _bin_dock.is_open() \
 			and ((_props_dock != null and _props_dock.is_open()) or _chat_dock.is_open())
+	# The narrowest windows: the left panel on its rail as well, as the window
+	# crosses into them, and out again as it crosses back if the fold put it
+	# there; a person's own fold or unfold in between stands (narrowfit).
+	var left_rail: bool = sides.has(&"left_rail")
+	if left_rail != _left_railed and _bin_dock != null:
+		_left_railed = left_rail
+		if left_rail and _bin_dock.is_open():
+			_rail_folded_left = true
+			_bin_dock.set_open(false)
+		elif not left_rail and _rail_folded_left:
+			_rail_folded_left = false
+			if not _bin_dock.is_open():
+				_bin_dock.set_open(true)
 
 
 ## The studio's frame in fixed zones (studio2, docs/STUDIO_LAYOUT.md): the left
@@ -11978,12 +12002,17 @@ func _fit_frame_sides() -> void:
 const LEFT_WIDE := 288.0
 const RIGHT_WIDE := 300.0
 const SIDES_NARROW := 260.0
-const SIDES_NARROW_BELOW := 1200.0
+## What the frame folds as the window narrows: one table (narrowfit).
+const StudioFolds := preload("res://src/ui/studio/folds.gd")
+const SIDES_NARROW_BELOW: float = StudioFolds.NARROW_BELOW
 ## Where the left panel and the inspector stand beside the model together:
-## from here across (in the window's points, Room.across) the model keeps over
-## half the window beside both (BOTH_SHARE); narrower they take turns
-## (_fit_frame_sides).
-const SIDES_BOTH_FROM := 1350.0
+## from here across the model keeps over half the window beside both
+## (BOTH_SHARE); narrower they take turns (_fit_frame_sides, the folds' table).
+const SIDES_BOTH_FROM: float = StudioFolds.BOTH_FROM
+## The left panel put on its rail by the narrowest windows' fold, to bring
+## back as the window widens again; and whether that fold holds now.
+var _rail_folded_left: bool = false
+var _left_railed: bool = false
 const LEFT_LEAST := 240.0
 const RIGHT_LEAST := 260.0
 const SIDE_MOST := 420.0

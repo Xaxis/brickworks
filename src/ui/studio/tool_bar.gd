@@ -5,8 +5,9 @@
 ## and how far a turn goes; at its right end what is made from the model
 ## (Steps, Stability, Booklet, Render). Each is a command of the registry
 ## (Commands.TOOLBAR gives its picture), its picture over its word; the tool
-## on is raised with the accent's line under it. Below 1200 units across the
-## words go and the pictures stay, the words in their tooltips.
+## on is raised with the accent's line under it. Narrower, the words go and the
+## pictures stay, the words in their tooltips, then Snap's and Turn's names, as
+## the frame's one table of folds says (Folds, narrowfit).
 ##
 ## It replaced the rail floating down the model's left and the two groups
 ## floating at its foot (studioshell), which the owner called disorganized
@@ -14,6 +15,8 @@
 extends PanelContainer
 
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+## What folds as the window narrows (narrowfit): the frame's one table.
+const Folds := preload("res://src/ui/studio/folds.gd")
 
 ## The rows, in the layout's order: each a group of commands, the pickers
 ## between the second and the last.
@@ -35,8 +38,9 @@ const TALL := 56.0
 ## 46, off the 4-unit grid), 4 above and below it in the bar's 56.
 const TOOL := Vector2(58, 48)
 const TOOL_NARROW := Vector2(40, 48)
-## Under this many units across, the tools' pictures alone.
-const WORDS_FROM := 1200.0
+## The narrowest windows' (Folds tools_tight): the picture alone, 36 across.
+const TOOL_TIGHT := Vector2(36, 48)
+var _tight: bool = false
 
 var commands: RefCounted
 var shell: Shell
@@ -99,6 +103,7 @@ func set_simple(yes: bool) -> void:
 	if _simple_group != null:
 		_simple_group.visible = yes
 	show_state()
+	_fit()
 
 
 ## A group of tools, each its picture over its word, into [param into] by
@@ -211,6 +216,7 @@ func _picker(into: HBoxContainer, kind: String, words: String, picture: String) 
 	row.add_child(pad_left)
 	row.add_child(_picture_rect(picture, 16.0, &"ink"))
 	var name_label := Label.new()
+	name_label.name = "Name"
 	name_label.text = words
 	name_label.theme_type_variation = &"PanelNote"
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -254,6 +260,9 @@ var _tinted: Array[TextureRect] = []
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED:
 		_tint()
+	# Other words are other widths: folded again to them (Settings, Language).
+	elif what == NOTIFICATION_TRANSLATION_CHANGED and snap_picker != null:
+		_fit.call_deferred()
 
 
 func _tint() -> void:
@@ -290,20 +299,47 @@ func open_picker(kind: String) -> void:
 	_menu.popup(Rect2i(Vector2i(roundi(at.position.x), roundi(at.end.y + 4.0)), Vector2i.ZERO))
 
 
-## The words under the pictures where the window has the room, else the
-## pictures alone, the words in their tooltips.
+## Folded as the frame's table says for the window's width (Folds): the
+## tools' words, then Snap's and Turn's names; and the next fold while the bar
+## is still wider than the window, so no tool ever leaves it (narrowfit).
 func _fit() -> void:
 	if not is_inside_tree():
 		return
-	var worded: int = 1 if get_viewport().get_visible_rect().size.x >= WORDS_FROM else 0
-	if worded == _worded:
-		return
-	_worded = worded
-	for each: Dictionary in [buttons, _simple_buttons]:
-		for command: String in each:
-			var button: BwToolButton = each[command]
-			button.word = tr(str(button.get_meta("words", ""))) if worded == 1 else ""
-			button.custom_minimum_size = TOOL if worded == 1 else TOOL_NARROW
+	var room: float = get_viewport().get_visible_rect().size.x
+	Folds.fit(&"tools", room, _apply_folds, func() -> bool: return get_combined_minimum_size().x <= room)
+
+
+## The words and the pickers' names as the folds hold now.
+func _apply_folds() -> void:
+	var worded: int = 0 if Folds.on(&"tool_words") else 1
+	var tight: bool = worded == 0 and Folds.on(&"tools_tight")
+	if worded != _worded or tight != _tight:
+		_worded = worded
+		_tight = tight
+		for each: Dictionary in [buttons, _simple_buttons]:
+			for command: String in each:
+				var button: BwToolButton = each[command]
+				button.word = tr(str(button.get_meta("words", ""))) if worded == 1 else ""
+				button.custom_minimum_size = TOOL if worded == 1 else (TOOL_TIGHT if tight else TOOL_NARROW)
+	# Snap's and Turn's words, their name and their choice: the picture and
+	# the chevron stay, the choice in the tooltip and on the status line.
+	var named: bool = not Folds.on(&"picker_words")
+	for picker: Button in [snap_picker, turn_picker]:
+		if picker == null:
+			continue
+		var changed: bool = false
+		for called: String in ["Name", "Value"]:
+			var label: Label = picker.find_child(called, true, false) as Label
+			if label != null and label.visible != named:
+				label.visible = named
+				changed = true
+		if changed:
+			# At once, not on the row's (deferred) signal: the bar is measured
+			# straight after (Folds.fit).
+			var row: Control = picker.get_child(0) as Control
+			picker.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, BwTokens.CONTROL)
+			var value: Label = picker.find_child("Value", true, false) as Label
+			_say(picker, value.text if value != null else "")
 
 
 ## Lit and greyed as things stand: the tool on, the timeline up; a command
@@ -344,6 +380,11 @@ func _say(picker: Button, words: String) -> void:
 	var value: Label = picker.find_child("Value", true, false) as Label
 	if value != null and value.text != words:
 		value.text = words
+	# Its choice in its tooltip while its words are folded (picker_words).
+	if not picker.has_meta("tip"):
+		picker.set_meta("tip", picker.tooltip_text)
+	var tip: String = str(picker.get_meta("tip"))
+	picker.tooltip_text = tip + "\n" + words if value != null and not value.visible and not words.is_empty() else tip
 
 
 ## Every control of the bar by the name a check presses it by.

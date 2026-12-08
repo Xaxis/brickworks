@@ -2782,6 +2782,14 @@
       "tests": []
     },
     {
+      "id": "cli:narrowfit probe",
+      "kind": "cli",
+      "entry": "src/dev/narrowfit_probe.gd",
+      "reach": "PROBE_SIZE=2200x1600 tools/probe.sh narrowfit_probe --pictures=DIR [--ratios=1,2] [--widths=933] [--heights=600] [--desktop] [--simple]   (760 to 1100 points across at 600, 700 and 800 down and 760 x 560, at 1x and 2x, laid out as a browser lays it out: every control of the bars whole and inside the window, none over another, the bars 44/56/28; a line a size with the folds holding and each bar's need; pictures and narrowfit.json for bench/results/narrowfit-2026-12-07/sheet.py)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:needs backfill",
       "kind": "cli",
       "entry": "tools/web/needs_backfill.mjs",
@@ -10020,6 +10028,14 @@
         "tests/test_site_lang.py",
         "tests/test_talk.py"
       ]
+    },
+    {
+      "id": "ui:the frame folds in a narrow window",
+      "kind": "ui",
+      "entry": "src/ui/studio/folds.gd",
+      "reach": "godot --path . --resolution 800x600  (or a browser window under 1024 points with a mouse: the tools' words, then Snap's and Turn's names, the search to 200 and then its picture, Simple | Full one control (mode_one), Share its picture, the menus one Menu, the right column then the left panel on their rails, in the table's order; every control whole and inside the window down to 760 x 560, the bars 44/56/28)",
+      "area": "building",
+      "tests": []
     },
     {
       "id": "ui:the gallery's builds tab",
