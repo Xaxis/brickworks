@@ -952,7 +952,7 @@
    },
    "steps": [
     {
-     "scroll": "#remixes"
+     "click": "[data-tab=remixes]"
     },
     {
      "wait": "#remixes .remix-tree"
@@ -1021,7 +1021,7 @@
    ],
    "steps": [
     {
-     "scroll": "#parts"
+     "click": "[data-tab=parts]"
     },
     {
      "wait": ".parts-mine .segmented:not([hidden])"
@@ -1067,7 +1067,7 @@
    "phone": true,
    "steps": [
     {
-     "scroll": "#parts"
+     "click": "[data-tab=parts]"
     },
     {
      "wait": ".parts-mine .segmented:not([hidden])"
