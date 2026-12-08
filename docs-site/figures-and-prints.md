@@ -14,9 +14,9 @@ Here you make what the parts catalogue does not have: a minifigure of your own, 
 
 ## The minifigure builder {#minifig}
 
-![The minifigure builder: the figure's slots down the left, the heads that fit the chosen slot in the middle with colours under them, and the figure turning on the right with Keep and Place in model.](/docs/img/figures-minifig.webp "Make › Minifigure builder… (M): a figure from real parts, slot by slot.")
+![The minifigure builder: the figure's slots down the left, the heads that fit the chosen slot in the middle with colours under them, and the figure turning on the right with Keep and Place in model.](/docs/img/figures-minifig.webp "Make › Minifigure builder (M): a figure from real parts, slot by slot.")
 
-1. **Build › Make › Minifigure builder…** ([[M]]).
+1. **Build › Make › Minifigure builder** ([[M]]).
 2. Click a slot down the left, from headgear to feet and what it holds in each hand.
 3. Choose a part from every real one that fits the slot, or search them, and a colour: a dot marks the colours that part is really made in.
 4. Name the figure. **Keep** keeps it to use again; **Place in model** puts it in your hand like a part: point at a stud, [[R]] to turn it, click to stand it there.

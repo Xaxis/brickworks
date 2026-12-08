@@ -118,25 +118,12 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.98)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	backing.content_margin_left = 18
-	backing.content_margin_right = 18
-	backing.content_margin_top = 15
-	backing.content_margin_bottom = 15
-	add_theme_stylebox_override("panel", backing)
-
+	# A dialog's body (BwPanel, Main._make_mosaic): its title, "Build this
+	# picture", and its x are the dialog's, as every panel over the model
+	# has them; it drew a face and a title at 15 of its own (uxaudit).
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
+	column.theme_type_variation = &"DialogColumn"
 	add_child(column)
-
-	var title := Label.new()
-	title.text = "Build this picture"
-	title.add_theme_font_size_override("font_size", 15)
-	column.add_child(title)
 
 	_preview = TextureRect.new()
 	_preview.custom_minimum_size = Vector2(300, 150)
@@ -315,13 +302,15 @@ func _build() -> void:
 	claude.add_child(_ask)
 	_name_designer()
 
+	# The answers as every dialog's: the secondary left, the primary right.
 	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 8)
+	buttons.theme_type_variation = &"ButtonRow"
 	buttons.alignment = BoxContainer.ALIGNMENT_END
 	column.add_child(buttons)
 
 	var cancel := Button.new()
 	cancel.text = "Cancel"
+	cancel.theme_type_variation = &"SecondaryButton"
 	cancel.pressed.connect(func() -> void:
 		visible = false
 		cancelled.emit())
@@ -329,6 +318,7 @@ func _build() -> void:
 
 	_go = Button.new()
 	_go.text = "Build it"
+	_go.theme_type_variation = &"PrimaryButton"
 	_go.pressed.connect(build)
 	buttons.add_child(_go)
 

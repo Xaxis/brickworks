@@ -51,7 +51,7 @@ var _out: LinkButton
 var _connector_form: ConnectorForm
 var _spinner_at: int = 0
 var _working: bool = false
-var _settings: HBoxContainer
+var _settings: HFlowContainer
 var _which: OptionButton
 var _how_hard: OptionButton
 ## What the last design cost, kept so it survives the status line being
@@ -109,28 +109,28 @@ const RUN_STEPS := 6
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(340, 0)
+	# As wide as its column (Main.SIDE_WIDE, 260 under 1200), never wider:
+	# a width of its own here, 340 with rows that did not wrap, held it past
+	# the column, which cut its words at every desktop size (uxaudit2).
 	_build()
 	set_process(true)
 
 
 func _build() -> void:
-	# An opaque backing, or the model shows through the text. Slightly
-	# translucent so the viewport still reads as continuous behind it.
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.11, 0.12, 0.14, 0.94)
-	backing.content_margin_left = 10
-	backing.content_margin_right = 10
-	backing.content_margin_top = 10
-	backing.content_margin_bottom = 10
-	add_theme_stylebox_override("panel", backing)
+	# A side panel of the frame's: its ground and the line on the model's
+	# side, the panel's room inside (PanelPad), as the inspector is. It was a
+	# translucent dark drawn here.
+	theme_type_variation = &"FrameRight"
+	var pad := MarginContainer.new()
+	pad.theme_type_variation = &"PanelPad"
+	add_child(pad)
 
 	# Scrolled as a whole where the panel is shorter than what it holds: on a
 	# phone on its side the key's form and Connect Claude ran off the foot
 	# (phone, 2026-10-30). Where it fits, the conversation takes the height.
 	var whole := ScrollContainer.new()
 	whole.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(whole)
+	pad.add_child(whole)
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 8)
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -142,7 +142,9 @@ func _build() -> void:
 
 	var title := Label.new()
 	title.text = "Assistant"
-	title.add_theme_font_size_override("font_size", 16)
+	# A side panel's title, as the inspector's (PanelTitle, uxaudit): it was
+	# 16, off the type scale and larger than every other panel's.
+	title.theme_type_variation = &"PanelTitle"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 
@@ -201,6 +203,8 @@ func _build() -> void:
 	_chip_words.add_theme_font_size_override("font_size", 12)
 	_chip_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chip_words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# A long part's name wraps, rather than standing the column wider.
+	_chip_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	chip_row.add_child(_chip_words)
 	_chip_clear = Button.new()
 	_chip_clear.text = "×"
@@ -299,8 +303,11 @@ func _build() -> void:
 ## Haiku refuses the parameter outright — so the honest thing is for
 ## there to be no control to reach for.
 func _build_settings() -> void:
-	_settings = HBoxContainer.new()
-	_settings.add_theme_constant_override("separation", 6)
+	# Onto a second line where the column is short: the two lists, each as
+	# wide as its longest choice, and My Claude and My Copilot stood about
+	# 410 wide in one row of a 340 column (uxaudit2).
+	_settings = HFlowContainer.new()
+	_settings.theme_type_variation = &"ButtonFlow"
 	_composer.add_child(_settings)
 
 	_which = OptionButton.new()
@@ -982,6 +989,7 @@ func _show_suggestions() -> void:
 		var button := Button.new()
 		button.text = text
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.add_theme_font_size_override("font_size", 12)
 		button.pressed.connect(_on_suggestion.bind(text))
 		_suggestions.add_child(button)

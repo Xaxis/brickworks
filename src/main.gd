@@ -2413,9 +2413,7 @@ func model_cover(across: int = 12, down: int = 8) -> Dictionary:
 	var floating: Array[Control] = []
 	# Where the interface is drawn, found once: every canvas layer, the
 	# topmost first, and any control drawn straight onto the window.
-	var canvases: Array[Node] = []
-	_canvas_roots(get_tree().root, canvases)
-	canvases.sort_custom(func(a: Node, b: Node) -> bool: return _layer_of(a) > _layer_of(b))
+	var canvases: Array[Node] = _canvases()
 	for i: int in across:
 		for j: int in down:
 			var at: Vector2 = rect.position + Vector2((i + 0.5) / across * rect.size.x,
@@ -2455,17 +2453,7 @@ static func _layer_of(node: Node) -> int:
 ## the app keeps of its panels, and any control there that takes the
 ## mouse, so a panel added later and laid over the model is found too.
 func _covering(at: Vector2, canvases: Array[Node]) -> String:
-	var control: Control = null
-	for canvas: Node in canvases:
-		if canvas is CanvasLayer and not (canvas as CanvasLayer).visible:
-			continue
-		var found: Control = _control_at(canvas, at) if canvas is CanvasLayer \
-			else _control_in(canvas, at)
-		# The drag sheet is under the pointer during a drag, over everything,
-		# and is not a panel: what is under it is asked about instead.
-		if found != null and not (_cursors != null and _cursors.is_shield(found)):
-			control = found
-			break
+	var control: Control = _front_at(at, canvases)
 	var cube: bool = control != null and _gizmo != null \
 		and (control == _gizmo or _gizmo.is_ancestor_of(control))
 	if control != null and not cube:
@@ -2478,6 +2466,31 @@ func _covering(at: Vector2, canvases: Array[Node]) -> String:
 				return name
 		return "a panel"
 	return ""
+
+
+## Where the interface is drawn: every canvas layer, the topmost first, and
+## any control drawn straight onto the window.
+func _canvases() -> Array[Node]:
+	var canvases: Array[Node] = []
+	_canvas_roots(get_tree().root, canvases)
+	canvases.sort_custom(func(a: Node, b: Node) -> bool: return _layer_of(a) > _layer_of(b))
+	return canvases
+
+
+## What a press at a point of the window lands on: the topmost shown control
+## there that takes the mouse, over every canvas layer ([param canvases], as
+## [method _canvases] finds them if not given). The drag sheet, under the
+## pointer over everything during a drag and no panel, is passed over for
+## what is under it.
+func _front_at(at: Vector2, canvases: Array[Node] = []) -> Control:
+	for canvas: Node in canvases if not canvases.is_empty() else _canvases():
+		if canvas is CanvasLayer and not (canvas as CanvasLayer).visible:
+			continue
+		var found: Control = _control_at(canvas, at) if canvas is CanvasLayer \
+			else _control_in(canvas, at)
+		if found != null and not (_cursors != null and _cursors.is_shield(found)):
+			return found
+	return null
 
 
 ## The topmost shown control at a point that takes the mouse there, found
@@ -8618,6 +8631,10 @@ func _build_ui() -> void:
 	# Before the first panel, so every tick box and switch is made with
 	# pictures that show on a dark panel; redrawn when the density changes.
 	Look.apply(get_viewport())
+	# Then the system's theme over the engine's, Look's own above among it:
+	# what has no theme of its own takes the system's type, controls, marks
+	# and roles, not the engine's (BwTheme.dress_window, uxaudit).
+	BwTheme.dress_window()
 	get_tree().root.size_changed.connect(func() -> void:
 		Look.apply.call_deferred(get_viewport()))
 
@@ -8829,10 +8846,10 @@ func _build_ui() -> void:
 	_tool_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_tool_column.visible = false
 	# Backed all the way down: below a short panel the model was drawn
-	# where a click does not reach it.
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13)
-	_tool_column.add_theme_stylebox_override("panel", backing)
+	# where a click does not reach it. A side panel of the frame's, its
+	# ground and the line on the model's side (FrameLeft, uxaudit), its
+	# panels flat on it (ToolPanel); it was a dark of its own.
+	_tool_column.theme_type_variation = &"FrameLeft"
 	layout.add_child(_tool_column)
 	_tool_panels = VBoxContainer.new()
 	_tool_panels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -8935,6 +8952,7 @@ func _build_ui() -> void:
 	_steps.thumbnails = _thumbnails
 	# The end of the timeline shows the model again as it was, which is
 	# with whatever was hidden by hand still hidden.
+	_steps.front_at = _front_at
 	_steps.reveal.connect(_steps_revealed)
 	_steps.reveal_upto.connect(_steps_revealed_upto)
 	_steps.export_wanted.connect(_booklet_wanted)
@@ -9023,11 +9041,9 @@ func _build_ui() -> void:
 		hint.offset_top = -wants
 	hint.resized.connect(fit_hint)
 	hint.minimum_size_changed.connect(fit_hint)
-
-	var pad := Control.new()
-	pad.custom_minimum_size = Vector2(0, 6)
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	middle.add_child(pad)
+	# No pad at the column's foot: a 6-unit gap left from the first floating
+	# HUD showed the model between the timeline's zone and the status bar
+	# (uxaudit2, C3).
 
 	# The model tree and the properties down the right, as Figma, Blender and
 	# Onshape keep the inspector there and Studio what is selected: the bin
@@ -10074,10 +10090,9 @@ func _rig_lights() -> Array[DirectionalLight3D]:
 func _make_inventory() -> void:
 	var list: PanelContainer = Later.make(&"InventoryPanel")
 	_inventory_made = list
-	list.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_add_to_hud(list)
-	_inset(list, 860.0, 600.0)
-	get_viewport().size_changed.connect(func() -> void: _inset(list, 860.0, 600.0))
+	# A dialog over the model (a sheet on a phone), its title and x the
+	# dialog's (uxaudit): it had a face, a title and a Close of its own.
+	BwPanel.hold(self, "Parts list", list, 860.0, 600.0)
 	# Its own BrickLink and Rebrickable buttons.
 	list.shop_wanted.connect(func(shop: String) -> void:
 		list.tell(await _exports.shop_list(shop, {}, true)))
@@ -10100,9 +10115,9 @@ func _make_figures() -> void:
 	figures.thumbnails = _thumbnails
 	# A mould saved signed in is kept on the account too (MouldsOnAccount).
 	figures.set("account", _account)
-	_add_to_hud(figures)
-	_inset(figures, 1040.0, 660.0)
-	get_viewport().size_changed.connect(func() -> void: _inset(figures, 1040.0, 660.0))
+	# A dialog over the model (a sheet on a phone), its title and x the
+	# dialog's (uxaudit); its mould and print editors laid over it.
+	BwPanel.hold(self, "Minifigure", figures, 1040.0, 660.0)
 	figures.place_wanted.connect(_hold_figure)
 
 
@@ -10156,10 +10171,9 @@ func _make_mosaic() -> void:
 	_mosaic_made = mosaic
 	mosaic.library = _library
 	mosaic.claude_shown = ShellPrefs.assistant_shown()
-	_add_to_hud(mosaic)
-	_inset(mosaic, MOSAIC_WIDE, MOSAIC_TALL)
-	get_viewport().size_changed.connect(func() -> void:
-		_inset(mosaic, MOSAIC_WIDE, MOSAIC_TALL))
+	# A dialog over the model (a sheet on a phone), its title and x the
+	# dialog's (uxaudit): it had a face and a title of its own.
+	BwPanel.hold(self, "Build this picture", mosaic, MOSAIC_WIDE, MOSAIC_TALL)
 	mosaic.build_wanted.connect(_build_mosaic)
 	mosaic.art_wanted.connect(_build_art)
 	mosaic.claude_wanted.connect(_design_art_with_claude)
@@ -10230,9 +10244,9 @@ func _make_elements() -> void:
 	var elements: PanelContainer = Later.make(&"ElementDialog")
 	_elements_made = elements
 	elements.library = _library
-	_add_to_hud(elements)
-	_inset(elements, 440.0, 760.0)
-	get_viewport().size_changed.connect(func() -> void: _inset(elements, 440.0, 760.0))
+	# A dialog over the model (a sheet on a phone), its title and x the
+	# dialog's (uxaudit); a part from a 3D file is laid over it (BwDialog.cover).
+	BwPanel.hold(self, "Make a part", elements, 440.0, 760.0)
 	elements.made.connect(func(part_id: String) -> void:
 		_bin.populate()
 		_bin.show_category("Custom")
@@ -10324,11 +10338,11 @@ func _make_render() -> void:
 				box = box.merge(_box_of(brick)) if any else _box_of(brick)
 				any = true
 		return box if any else _built_bounds()
-	_add_to_hud(render)
+	# A dialog over the model (a sheet on a phone), its title and x the
+	# dialog's, as Share, Settings and the Library are (uxaudit): it had a
+	# face, a Close and a veil of its own.
 	var kind: GDScript = Later.script(&"RenderDialog")
-	var fit: Callable = func() -> void: _inset(render, float(kind.WIDE), float(kind.TALL))
-	fit.call()
-	get_viewport().size_changed.connect(fit)
+	BwPanel.hold(self, "Render", render, float(kind.WIDE), float(kind.TALL))
 	# A Best render, a turntable, an animation or a build video says when it
 	# is done, while nobody is looking (DoneNote).
 	_done_note().follow_render(render)
@@ -11347,8 +11361,11 @@ func _art_laid(art: RefCounted) -> void:
 
 
 ## Width below which the two panels cannot both sit beside the model.
-## Their design widths plus something worth looking at between them.
-const ROOMY := 1040.0
+## Their design widths plus something worth looking at between them. The
+## frame's fixed zones hold from a window 1024 across (docs/STUDIO_LAYOUT.md):
+## at 1040 a browser's 1024 x 768 was drawn at a phone's scale, 720 units
+## across, and the tool bar and the panels ran off the page (uxaudit2).
+const ROOMY := 1024.0
 ## The share of the window's width the model keeps beside one column where
 ## the columns take turns, one beside the model at a time
 ## (tools/web/fit_check.mjs asks it of a laptop's window: at 1100 x 700 the

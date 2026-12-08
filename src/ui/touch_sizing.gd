@@ -701,6 +701,35 @@ func for_a_finger(root: Node) -> void:
 			_level_beside(link)
 
 
+## A desktop panel held in a dialog for a finger (BwPanel: Render, the parts
+## list, the minifigure builder, Make a part, Settings, the Library…; a
+## phone's sheet, or a tablet's dialog): everything a finger presses is a
+## fingertip each way, and no words under Phone.LEAST_TEXT, as size_tree
+## made the HUD's panels before they were dialogs. The dialog draws in
+## points already, so type is only raised to the least, never scaled.
+## Render's choices and the parts list's rows were 30 points tall in their
+## sheets (uxaudit); on a tablet held sideways the builder's swatches were
+## 17 points and its notes 11 (uxaudit2, dialogs_flow at 1024).
+func fingers(root: Node) -> void:
+	var least: float = BwTokens.CONTROL_TOUCH
+	var words: int = ceili(Phone.LEAST_TEXT)
+	var walk: Array[Node] = [root]
+	while not walk.is_empty():
+		var node: Node = walk.pop_back()
+		walk.append_array(node.get_children())
+		var control := node as Control
+		if control == null:
+			continue
+		if control.has_theme_font_size_override(&"font_size") \
+				and control.get_theme_font_size(&"font_size") < words:
+			control.add_theme_font_size_override(&"font_size", words)
+		if not takes(control):
+			continue
+		var own: Vector2 = control.custom_minimum_size
+		if own.x < least or own.y < least:
+			control.custom_minimum_size = Vector2(maxf(own.x, least), maxf(own.y, least))
+
+
 ## Whether something round [param control] scrolls up and down, or slides
 ## sideways only (a row of chips).
 static func _scrolls_round(control: Control) -> bool:

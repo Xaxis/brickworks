@@ -444,16 +444,9 @@ static func said_of(compared: ModelDiff, saved: ModelVersions.Version, within: S
 
 
 func _build() -> void:
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.95)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	backing.content_margin_left = 14
-	backing.content_margin_right = 14
-	backing.content_margin_top = 11
-	backing.content_margin_bottom = 12
-	add_theme_stylebox_override("panel", backing)
+	# The system's floating face (Popover, uxaudit), as every surface that
+	# stands beside the model: it drew one of its own, as five others did.
+	theme_type_variation = &"Popover"
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	custom_minimum_size = Vector2(WIDE, 0)
 	var column := VBoxContainer.new()
@@ -467,8 +460,9 @@ func _build() -> void:
 	title.add_theme_font_size_override("font_size", 14)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	_close = _button(header, "Close", func() -> void: close(),
+	_close = BwDialog.close_control(func() -> void: close(),
 		"Stop comparing: every part as it was, and the view too (Esc)")
+	header.add_child(_close)
 	_with = _words(column, 12, 0.8)
 	_inside = _words(column, 12, 1.0)
 	_inside.add_theme_color_override("font_color", MOVED.lightened(0.2))
@@ -785,7 +779,8 @@ func _build_parts() -> void:
 	header.add_child(title)
 	_swap = _button(header, "Swap", _swap_sides,
 		"A in B's place and B in A's: what to buy to build the other")
-	_parts_close = _button(header, "Close", func() -> void: close(), "Stop comparing (Esc)")
+	_parts_close = BwDialog.close_control(func() -> void: close(), "Stop comparing (Esc)")
+	header.add_child(_parts_close)
 	for n: int in 2:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
@@ -1334,8 +1329,9 @@ func _build_set() -> void:
 	title.add_theme_font_size_override("font_size", 14)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	_set_close = _button(header, "Close", func() -> void: close(),
+	_set_close = BwDialog.close_control(func() -> void: close(),
 		"Stop comparing: every part as it was, and the view too (Esc)")
+	header.add_child(_set_close)
 	var ask := HBoxContainer.new()
 	ask.add_theme_constant_override("separation", 8)
 	_set_column.add_child(ask)

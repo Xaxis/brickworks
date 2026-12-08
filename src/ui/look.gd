@@ -276,8 +276,11 @@ static func _face(theme: Theme, item: String, type: String, edged: bool) -> void
 	theme.set_stylebox(item, type, face)
 
 
-## A link: blue, underlined, and only as wide as its words, so a click
-## beside it is not a click on it.
+## A link: underlined, and only as wide as its words, so a click beside it
+## is not a click on it; in the theme's link colour (the focus blue, the
+## words' ink under the pointer), light and dark, as the window's theme is
+## the system's (BwTheme.dress_window). It set a pale blue of its own,
+## which read 2:1 on a light panel.
 static func link(text: String, font_size: int = 12) -> LinkButton:
 	var made := LinkButton.new()
 	made.text = text
@@ -285,11 +288,6 @@ static func link(text: String, font_size: int = 12) -> LinkButton:
 	made.underline = LinkButton.UNDERLINE_MODE_ALWAYS
 	made.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	made.add_theme_font_size_override("font_size", font_size)
-	made.add_theme_color_override("font_color", ACCENT)
-	made.add_theme_color_override("font_focus_color", ACCENT)
-	made.add_theme_color_override("font_hover_color", ACCENT_HOVER)
-	made.add_theme_color_override("font_pressed_color", ACCENT_HOVER)
-	made.add_theme_color_override("font_hover_pressed_color", ACCENT_HOVER)
 	return made
 
 

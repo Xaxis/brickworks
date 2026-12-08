@@ -85,7 +85,6 @@ var _pickabrick: Button
 ## What the last list written said: where it went, and the parts left off it
 ## by name. Wrapped at the panel's foot, as many lines as it needs.
 var _note: Label
-var _done: Button
 # rareswap (APP_UX9 #12): the rare lots' row, and their swaps in its place.
 var _world: BrickWorld
 var _scenery: Dictionary = {}
@@ -169,8 +168,11 @@ func controls_by_name() -> Dictionary:
 	if not visible:
 		return {}
 	var named: Dictionary = {"parts_need": _need, "parts_csv": _csv,
-		"parts_bricklink": _bricklink, "parts_rebrickable": _rebrickable, "parts_done": _done,
-		"parts_find": _find}
+		"parts_bricklink": _bricklink, "parts_rebrickable": _rebrickable, "parts_find": _find}
+	# Its close is its dialog's x (BwPanel), by the name a check pressed it by.
+	var held: BwPanel = BwPanel.of(self)
+	if held != null:
+		named["parts_done"] = held.dialog.close_button()
 	named["parts_bricklink_wants"] = _bricklink_wants
 	named["parts_pickabrick"] = _pickabrick
 	if _sort.visible:
@@ -202,32 +204,33 @@ func _ready() -> void:
 	visible = false
 	_build()
 	visibility_changed.connect(func() -> void:
-		if not visible and thumbnails != null:
-			thumbnails.watch(self, []))
+		if not visible:
+			if thumbnails != null:
+				thumbnails.watch(self, [])
+			# Put away by its dialog's x or Escape as by hide_list (BwPanel).
+			if not _hiding:
+				hide_list())
 
 
 func _build() -> void:
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.98)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	backing.content_margin_left = 18
-	backing.content_margin_right = 18
-	backing.content_margin_top = 14
-	backing.content_margin_bottom = 14
-	add_theme_stylebox_override("panel", backing)
-
+	# A dialog's body (BwPanel, Main._make_inventory): its title, "Parts
+	# list", and its x are the dialog's, as every panel over the model has
+	# them; it drew a face, a title at 15 and a Close of its own (uxaudit).
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	column.theme_type_variation = &"DialogColumn"
 	add_child(column)
 
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 10)
+	# Its words and its seven buttons flow onto a second line where the room
+	# is short: one row of them held a phone's sheet 600 points wide, its
+	# rows cut at both sides (uxaudit, the parts list at 390).
+	var header := HFlowContainer.new()
+	header.theme_type_variation = &"ButtonFlow"
 	column.add_child(header)
 
+	# What the list comes to (its counts, or what a search found): the
+	# dialog's words, under its title.
 	_heading = Label.new()
-	_heading.add_theme_font_size_override("font_size", 15)
+	_heading.theme_type_variation = &"DialogBody"
 	_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_heading)
 
@@ -248,15 +251,14 @@ func _build() -> void:
 	# beside it: the button itself writes the list as they were last chosen.
 	_bricklink_wants = _header_button(header, "",
 		"BrickLink wanted list: new or used, which of your wanted lists, and an email when one is listed")
-	# A drop-down's own arrow: the font has no small one.
+	# A drop-down's own arrow: the font has no small one. A picture alone,
+	# so the system's IconButton, the arrow in the middle of its square: in
+	# a dialog's wider button with the arrow held 12 wide in 24 it was an
+	# empty box (uxaudit); at its own size at the box's left, a phone's
+	# 44-point box showed a speck in a corner (ux12, the parts list at 390).
+	_bricklink_wants.theme_type_variation = &"IconButton"
 	_bricklink_wants.icon = get_theme_icon("arrow", "OptionButton")
-	# In the middle of its box and as wide as a letter: at its own size, at
-	# the box's left, a phone's 44-point box showed a speck in a corner and
-	# read as a button with nothing on it (ux12, the parts list at 390).
 	_bricklink_wants.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bricklink_wants.expand_icon = true
-	_bricklink_wants.add_theme_constant_override("icon_max_width", 12)
-	_bricklink_wants.custom_minimum_size.x = 24.0
 	_bricklink_wants.pressed.connect(ask_bricklink)
 	_rebrickable = _header_button(header, "Rebrickable",
 		"A Rebrickable parts list (.csv), to import into a list of your own")
@@ -265,9 +267,7 @@ func _build() -> void:
 		"A list of LEGO® element numbers (.csv), to upload at LEGO® Pick a Brick: the parts it has no number for are named")
 	_pickabrick.pressed.connect(func() -> void: shop_wanted.emit("pickabrick"))
 
-	# Close, as every window and panel of the app closes (Look.CLOSE).
-	_done = _header_button(header, "Close", "")
-	_done.pressed.connect(hide_list)
+	# Its close is its dialog's x (BwPanel), at the title row's right.
 
 	_find = LineEdit.new()
 	_find.placeholder_text = "Find in the model: a part's number, its name, a colour…"
@@ -564,6 +564,7 @@ func _end_fill() -> void:
 
 
 func hide_list() -> void:
+	_hiding = true
 	_end_fill()
 	_submitted = false
 	_was_at = _scroll.scroll_vertical
@@ -572,7 +573,12 @@ func hide_list() -> void:
 	if _find.has_focus():
 		_find.release_focus()
 	visible = false
+	_hiding = false
 	closed.emit()
+
+
+## Inside hide_list, whose own hiding is not put away a second time.
+var _hiding: bool = false
 
 
 func _counts() -> String:
@@ -690,19 +696,17 @@ func _process(_delta: float) -> void:
 ## A row, which is a button: clicked, it selects its parts in the model.
 func _row(lot: Inventory.Lot) -> Button:
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(0, ROW)
+	# A fingertip tall on a phone or a tablet, in the sheet's points.
+	button.custom_minimum_size = Vector2(0, BwTokens.CONTROL_TOUCH if Phone.on() else ROW)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.tooltip_text = "Select %s in the model" % (
 		"it" if lot.count == 1 else "these %d" % lot.count)
-	button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	for state: String in ["hover", "pressed"]:
-		var lit := StyleBoxFlat.new()
-		lit.bg_color = Color(1, 1, 1, 0.07 if state == "hover" else 0.12)
-		lit.set_corner_radius_all(3)
-		button.add_theme_stylebox_override(state, lit)
+	# The system's row of a list (ListRow, uxaudit): lit under the pointer,
+	# a finger tall in a phone's sheet by the touch theme. Its own faces
+	# kept it 30 points tall there once it left TouchSizing for a BwPanel.
+	button.theme_type_variation = &"ListRow"
 	var what: String = "%s in %s" % [lot.name, lot.color_name]
 	var ids: PackedInt64Array = lot.bricks
 	button.pressed.connect(func() -> void: _choose(ids, what))
@@ -748,6 +752,33 @@ func _row(lot: Inventory.Lot) -> Button:
 	swatch.add_theme_stylebox_override("panel", style)
 	row.add_child(swatch)
 
+	var place: String = place_of(lot)
+	# A phone's sheet: the name, and under it its number, colour and place
+	# as a note. The desk's columns of 74, 150 and 110 left a 390 sheet no
+	# room for the name, wrapped one letter a line (uxaudit H3).
+	if Phone.on() and not Phone.wide():
+		button.custom_minimum_size.y = BwTokens.CONTROL_TOUCH + 12.0
+		var lines := VBoxContainer.new()
+		lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lines.alignment = BoxContainer.ALIGNMENT_CENTER
+		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(lines)
+		var named := Label.new()
+		named.text = lot.name
+		named.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		named.max_lines_visible = 2
+		lines.add_child(named)
+		var note := Label.new()
+		note.theme_type_variation = &"PanelNote"
+		note.text = " · ".join(PackedStringArray([lot.part_id, lot.color_name]
+			+ ([place] if not place.is_empty() else [])))
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lines.add_child(note)
+		if not place.is_empty():
+			button.tooltip_text += "\nKept in “%s”" % place
+		_over_said(lot, button, row)
+		return button
+
 	var id := Label.new()
 	id.text = lot.part_id
 	id.custom_minimum_size = Vector2(74, 0)
@@ -772,10 +803,10 @@ func _row(lot: Inventory.Lot) -> Button:
 	shade.modulate = Color(1, 1, 1, 0.6)
 	shade.clip_text = true
 	row.add_child(shade)
-	# On a phone or a tablet the row is a fingertip tall, two lines of its
-	# words: the name and the colour wrap there rather than lose their ends.
-	# Cut, "Hinge Plate 1 x 4 with Car Roo" and "Trans Very Light Bl" were
-	# all a phone showed of them (sizes_probe, every size).
+	# On a tablet the row is a fingertip tall, two lines of its words: the
+	# name and the colour wrap there rather than lose their ends. Cut, "Hinge
+	# Plate 1 x 4 with Car Roo" and "Trans Very Light Bl" were all a phone
+	# showed of them (sizes_probe, every size).
 	if Phone.on():
 		for words: Label in [name, shade]:
 			words.clip_text = false
@@ -784,7 +815,6 @@ func _row(lot: Inventory.Lot) -> Button:
 	# Where it is kept (partplaces), as the person named it: a column of
 	# its own while they keep any places, empty for a part kept nowhere, so
 	# the colours stay in one column.
-	var place: String = place_of(lot)
 	if not _places.is_empty():
 		var kept := Label.new()
 		kept.text = place
@@ -798,7 +828,13 @@ func _row(lot: Inventory.Lot) -> Button:
 			kept.tooltip_text = "Kept in “%s”" % place
 			button.tooltip_text += "\nKept in “%s”" % place
 
-	# More of it than the bin's sets or the person's own bricks hold.
+	_over_said(lot, button, row)
+	return button
+
+
+## More of [param lot] than the bin's sets or the person's own bricks hold,
+## said at the end of its [param row].
+func _over_said(lot: Inventory.Lot, button: Button, row: HBoxContainer) -> void:
 	var past: int = over_of(lot)
 	if past > 0:
 		var over := Label.new()
@@ -809,7 +845,6 @@ func _row(lot: Inventory.Lot) -> Button:
 		row.add_child(over)
 		button.tooltip_text += "\n%d over the %d in %s" % [past,
 			int(held.get(Collection.key_of(lot.part_id, lot.color_code, library), 0)), held_title]
-	return button
 
 
 ## How many of [param lot]'s part and colour the model has past what the bin

@@ -506,9 +506,12 @@ func _fit_studio_buttons() -> void:
 	if finder == null or share_button == null:
 		return
 	var narrow: bool = _narrow()
-	finder.text = "" if narrow else str(finder.get_meta("words", "Search commands and parts"))
-	finder.custom_minimum_size.x = 0.0 if narrow else (FINDER_WIDE if Room.across() >= 1200.0 \
-		and not _finder_gives else 200.0)
+	var roomy: bool = Room.across() >= 1200.0 and not _finder_gives
+	# At 200 wide "Search commands and parts" ran under its "Ctrl K" chip
+	# (uxaudit2, 1024 x 768): "Search" there, the whole in its tooltip.
+	finder.text = "" if narrow else (str(finder.get_meta("words", "Search commands and parts")) if roomy
+		else tr("Search"))
+	finder.custom_minimum_size.x = 0.0 if narrow else (FINDER_WIDE if roomy else 200.0)
 	share_button.text = "" if narrow else tr("Share")
 	_show_history_button()
 
@@ -1166,12 +1169,17 @@ var _count_pt: float = 1.0
 
 
 ## Over Account's top right corner, as the site's sits over its Menu's
-## (top -7, right -7): inside the header's 8-point margin above it.
+## (top -7, right -7): inside the header's 8-point margin above it, and no
+## higher than the bar's top. The frame's 44 bar has about 6 above its 32
+## avatar, and at 1400 x 900 the count stood half above the window (uxaudit
+## C2).
 func _place_count() -> void:
 	if _count == null or _account == null:
 		return
 	_count.reset_size()
-	_count.position = Vector2(_account.size.x - _count.size.x + 7.0 * _count_pt, -7.0 * _count_pt)
+	var above: float = maxf(_account.get_global_rect().position.y - get_global_rect().position.y, 0.0)
+	_count.position = Vector2(_account.size.x - _count.size.x + 7.0 * _count_pt,
+		-minf(7.0 * _count_pt, above))
 
 
 func model_name() -> String:
@@ -1621,8 +1629,12 @@ func _on_open() -> void:
 	# could not read the format it writes.
 	# "From a file", not "on this computer": on a phone or a tablet, where
 	# it opens the device's own files, that was wrong (ux12, the walk at 390).
-	_saves.add_item("From a file (LDraw, Studio .io, LDD .lxf)…", IMPORT)
-	_saves.add_item("From the library: real sets and the gallery's models…", LIBRARY)
+	# Short, what each holds said in its tooltip: at their length the menu
+	# stood 411 wide on a 390 phone (uxaudit2, J5).
+	_saves.add_item("From a file…", IMPORT)
+	_saves.set_item_tooltip(_saves.item_count - 1, "LDraw, Studio .io or LDD .lxf")
+	_saves.add_item("From the library…", LIBRARY)
+	_saves.set_item_tooltip(_saves.item_count - 1, "Real sets and the gallery's models")
 	# With the other commands, above the saves. Under them, forty saves put
 	# it below the window's foot, out of sight until the menu was scrolled,
 	# and no tap on a phone found it (fling272b, 2026-10-26).
@@ -1985,8 +1997,10 @@ func into_model() -> void:
 	_into_entries = store.list_saved()
 	var examples: Array[ModelStore.Entry] = store.list_examples()
 	_into.clear()
-	_into.add_item("From a file (LDraw, Studio .io, LDD .lxf)…", IMPORT)
-	_into.add_item("From the library: real sets and the gallery's models…", LIBRARY)
+	_into.add_item("From a file…", IMPORT)
+	_into.set_item_tooltip(_into.item_count - 1, "LDraw, Studio .io or LDD .lxf")
+	_into.add_item("From the library…", LIBRARY)
+	_into.set_item_tooltip(_into.item_count - 1, "Real sets and the gallery's models")
 	_into.add_separator("Put in this model, then click where it goes")
 	for n: int in _into_entries.size():
 		_into.add_item(_into_entries[n].describe(), n)

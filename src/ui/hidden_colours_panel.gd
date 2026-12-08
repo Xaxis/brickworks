@@ -353,16 +353,9 @@ func _named() -> String:
 
 
 func _build() -> void:
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.96)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	backing.content_margin_left = 14
-	backing.content_margin_right = 14
-	backing.content_margin_top = 11
-	backing.content_margin_bottom = 12
-	add_theme_stylebox_override("panel", backing)
+	# A panel of the tool column, flat on its ground (the ToolPanel role,
+	# uxaudit): it drew a bordered face of its own, as four others did.
+	theme_type_variation = &"ToolPanel"
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 7)
@@ -374,7 +367,8 @@ func _build() -> void:
 	title.add_theme_font_size_override("font_size", 14)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	_close = _button(header, "Close", close, "Leave the model as it is")
+	_close = BwDialog.close_control(close, "Leave the model as it is")
+	header.add_child(_close)
 	_words(column, 12, 0.75).text = ("Big sets colour the parts nobody sees once the model "
 		+ "is finished, so you can tell where you are while you build: a colour for each "
 		+ "section, stage or side. Only parts seen from no side change.")

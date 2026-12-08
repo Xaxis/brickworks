@@ -207,7 +207,20 @@ func _way_in() -> bool:
 	# real first visit has it, put away by its ✕ before the car's page and
 	# panels are worked; left up, every drag and tap landed on it (rel-m338).
 	await SignInHelper.put_away_first_screen(_main)
+	await _put_away_welcome()
 	return account.signed_in()
+
+
+## A first visit's welcome (FirstWelcome) over the bare baseplate since the
+## guided first build (12-07), and again whenever the model is bare: put away
+## as its ✕ does, else every drag and tap on a page lands on it.
+func _put_away_welcome() -> void:
+	await _frames(10)
+	var welcome: RefCounted = _main.get("_welcome_shown")
+	if welcome != null and bool(welcome.call("is_open")):
+		welcome.call("put_away")
+		await _frames(6)
+		print("    (the first visit's welcome put away, as its ✕ does)")
 
 
 ## Signed in with a password grant on an account the admin key made: the
@@ -234,6 +247,11 @@ func _sign_in(account: Account, email: String) -> String:
 
 
 func _page_editor() -> void:
+	# A first visit opens on the guided first build since 12-07, not the
+	# car: the car is opened as the doors are.
+	if _world.brick_count() <= 20:
+		await _open("res://models/car.ldr")
+	await _put_away_welcome()
 	_check("the car is on the baseplate (%d parts)" % _world.brick_count(), _world.brick_count() > 20)
 	var editor: PageEditor = _main.get("_page_editor")
 	var state: Dictionary = await _lay_out_page(editor)
@@ -328,6 +346,11 @@ func _page_editor() -> void:
 	await _tap(_middle(editor.controls_by_name()["page_add_arrow"]))
 	await _until(func() -> bool: return not bool(editor.page_state().get("laying", false)), 10.0)
 	var page: Rect2 = (editor.controls_by_name()["page_canvas"] as Control).get_global_rect()
+	var steps: StepsBar = _main.get("_steps")
+	var step_was: int = _step_number(steps)
+	var bar: Rect2 = steps.get_global_rect() if steps.is_visible_in_tree() else Rect2()
+	print("    the drag starts %s the timeline's bar, which the page covers" % (
+		"over" if bar.has_point(page.position + page.size * Vector2(0.12, 0.62)) else "clear of"))
 	await _finger_drag(page.position + page.size * Vector2(0.12, 0.62),
 		page.position + page.size * Vector2(0.32, 0.8))
 	var drawn: Callable = func() -> bool:
@@ -336,6 +359,11 @@ func _page_editor() -> void:
 			and not bool(now_state.get("laying", false))
 	await _until(drawn, 10.0)
 	await _frames(10)
+	# The bar under the page hears presses before the window gives them out;
+	# it took this drag for its swipe and the page never heard the finger
+	# lift (uxaudit J3).
+	_check("the drag on the page leaves the timeline under it on its step (%d, was %d)"
+		% [_step_number(steps), step_was], _step_number(steps) == step_was)
 	var arrow: int = -1
 	for n: int in editor._items.size():
 		if editor._items[n]["kind"] == "arrow":
@@ -385,9 +413,29 @@ func _put_away_page_editor() -> void:
 	if editor != null and editor.is_open():
 		editor.close()
 		await _frames(6)
+	# Nothing over it now: a thumb across the bar turns its step, toward
+	# the steps there are (uxaudit2: the bar takes only presses that land on it).
+	var steps: StepsBar = _main.get("_steps")
+	if steps.is_visible_in_tree() and steps.current_step() != null:
+		var was: int = _step_number(steps)
+		var bar: Rect2 = steps.get_global_rect()
+		var y: float = bar.end.y - bar.size.y * 0.25
+		var left: Vector2 = Vector2(bar.position.x + bar.size.x * 0.2, y)
+		var right: Vector2 = Vector2(bar.position.x + bar.size.x * 0.8, y)
+		var back: bool = was > 1
+		await _finger_drag(left if back else right, right if back else left, 10, 0.1)
+		await _frames(20)
+		var now: int = _step_number(steps)
+		_check("a thumb across the timeline's bar turns its step (%d to %d)" % [was, now],
+			now == was + (-1 if back else 1))
 	if (_main.get("_steps") as StepsBar).visible:
 		_shell.run("timeline")
 		await _frames(10)
+
+
+static func _step_number(steps: StepsBar) -> int:
+	var step: Instructions.Step = steps.current_step()
+	return step.number if step != null else 0
 
 
 ## Lay out the page…, as a person reaches it: from the timeline, on its step.
@@ -533,8 +581,14 @@ func _motions() -> void:
 	var brought: int = await _bring(slider)
 	var place: float = slider.value
 	var r: Rect2 = slider.get_global_rect()
-	await _finger_drag(Vector2(r.position.x + r.size.x * 0.25, r.get_center().y),
-		Vector2(r.position.x + r.size.x * 0.7, r.get_center().y))
+	# Toward the end the joint is away from: the door swung while recording
+	# can leave it at 62 of its range, the very place a drag to 70% lands,
+	# and the check read "62 to 62" (pre261 and here alike).
+	var share: float = inverse_lerp(slider.min_value, slider.max_value, place) \
+		if slider.max_value > slider.min_value else 0.0
+	var ends: Array = [0.25, 0.7] if share < 0.5 else [0.75, 0.3]
+	await _finger_drag(Vector2(r.position.x + r.size.x * ends[0], r.get_center().y),
+		Vector2(r.position.x + r.size.x * ends[1], r.get_center().y))
 	await _frames(10)
 	# Letting go fills the rows again: the slider read is the new row's.
 	var after: float = place

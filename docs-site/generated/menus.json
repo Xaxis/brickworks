@@ -317,7 +317,7 @@
 				},
 				{
 					"name": "duplicate",
-					"words": "Duplicate",
+					"words": "Clone",
 					"key": "Ctrl+D",
 					"tip": "Put a copy of the selection down beside it, selected to move on"
 				},
@@ -1429,7 +1429,7 @@
 					"items": [
 						{
 							"name": "minifig",
-							"words": "Minifigure builder…",
+							"words": "Minifigure builder",
 							"key": "M",
 							"tip": "Make a minifigure from real parts and stand it in the model"
 						},
@@ -1919,7 +1919,7 @@
 		},
 		{
 			"name": "duplicate",
-			"words": "Duplicate",
+			"words": "Clone",
 			"key": "Ctrl+D",
 			"tip": "Put a copy of the selection down beside it, selected to move on"
 		},

@@ -294,30 +294,47 @@ func _prefetch() -> void:
 	_fetch_parts()
 
 
+## Light or dark changed (BwTheme.set_dark): dressed in the theme of now.
+func retheme() -> void:
+	theme = BwTheme.theme()
+	_done.icon = _done.get_theme_icon(&"close", &"BwIcons")
+
+
 func _build() -> void:
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.98)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	backing.content_margin_left = 18
-	backing.content_margin_right = 18
-	backing.content_margin_top = 15
-	backing.content_margin_bottom = 15
-	add_theme_stylebox_override("panel", backing)
+	# The system's dialog face, title and x (uxaudit): it drew a face, a
+	# title at 15 and a Close at its foot of its own. It stays a panel of
+	# the HUD, not a BwDialog, as once laid it sits in a corner beside the
+	# model, which is turned and picked meanwhile (covers).
+	theme = BwTheme.theme()
+	theme_type_variation = &"Dialog"
+	add_to_group(BwTheme.FOLLOWS)
 
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", 9)
+	column.theme_type_variation = &"DialogColumn"
 	scroll.add_child(column)
 
+	var title_row := HBoxContainer.new()
+	title_row.theme_type_variation = &"TitleRow"
+	column.add_child(title_row)
 	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 15)
+	_title.theme_type_variation = &"DialogTitle"
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	column.add_child(_title)
+	title_row.add_child(_title)
+	# One close, the x at the title row's right, as every dialog's.
+	_done = Button.new()
+	_done.theme_type_variation = &"IconButton"
+	_done.icon = _done.get_theme_icon(&"close", &"BwIcons")
+	_done.tooltip_text = "Close"
+	_done.accessibility_name = "Close"
+	_done.focus_mode = Control.FOCUS_NONE
+	_done.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_done.pressed.connect(close)
+	title_row.add_child(_done)
 	_about = _faint(column)
 
 	_view = SubViewportContainer.new()
@@ -485,9 +502,6 @@ func _build() -> void:
 	_need = _after_button("What do I need?", "What your collection is short of, and what "
 		+ "could stand in")
 	_need.pressed.connect(func() -> void: need_wanted.emit())
-	# Close, as every window and panel of the app closes (Look.CLOSE).
-	_done = _after_button("Close", "")
-	_done.pressed.connect(close)
 
 
 func _after_button(words: String, tip: String) -> Button:

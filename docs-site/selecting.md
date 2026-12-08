@@ -75,7 +75,7 @@ Right-click a part and its menu has, from the top. Every row says what its menu 
 - **Ask Claude about this…**, with the assistant on ([Designing with AI](/docs/ai)), and **Ask Claude to brace this…** while **View › Stress** shows the part weak; **Comments…**, a comment pinned to the part.
 - Under **Select**: **Everything connected**, **Same part**, **Same colour**.
 - **Hide** and **Show only the selection**.
-- **Copy**, **Duplicate**, **Delete**.
+- **Copy**, **Clone**, **Delete**.
 - **Paint the selection**, its swatch the colour in hand, **Split into smaller parts**, **Merge into bigger parts**, **Replace…** (the parts like it, a click on one swaps it) and **Printed versions…**.
 - **Swing on its hinge**, for a part that hangs from one.
 - **Move to previous step**, **Move to next step** and **Move to step…**, for the [build steps](/docs/instructions).

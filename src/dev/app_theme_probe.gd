@@ -126,7 +126,7 @@ func _touch_and_base() -> void:
 			button.theme_type_variation = StringName(role)
 			if role in ["IconButton", "ToolButton", "RailButtonCompact"]:
 				button.icon = picture
-			elif role == "RailButton":
+			elif role in ["RailButton", "FrameTool"]:
 				button.icon = picture
 				button.text = "Word"
 				button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP

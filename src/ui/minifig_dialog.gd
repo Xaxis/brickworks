@@ -243,37 +243,28 @@ func _point(tile: ThumbTile, part: String, colour: int) -> void:
 
 
 func _build() -> void:
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.98)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	backing.content_margin_left = 18
-	backing.content_margin_right = 18
-	backing.content_margin_top = 15
-	backing.content_margin_bottom = 15
-	add_theme_stylebox_override("panel", backing)
-
+	# A dialog's body (BwPanel, Main._make_figures): its title,
+	# "Minifigure", and its x are the dialog's, as every panel over the
+	# model has them; it drew a face, a title at 15 and a Close of its own
+	# (uxaudit). Its mould and print editors are laid over that dialog
+	# (HudFront.add_beside, BwDialog.cover).
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	column.theme_type_variation = &"DialogColumn"
 	add_child(column)
 	_column = column
 
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 8)
+	header.theme_type_variation = &"ButtonRow"
 	column.add_child(header)
 	_header = header
-	var title := Label.new()
-	title.text = "Minifigure"
-	title.add_theme_font_size_override("font_size", 15)
-	header.add_child(title)
+	# Where its title stood: the name's place in the row is kept (_arrange).
+	header.add_child(Control.new())
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(gap)
 	var called := Label.new()
 	called.text = "Name"
-	called.add_theme_font_size_override("font_size", 12)
-	called.modulate = Color(1, 1, 1, 0.7)
+	called.theme_type_variation = &"FieldLabel"
 	header.add_child(called)
 	_called = called
 	_name = LineEdit.new()
@@ -285,7 +276,6 @@ func _build() -> void:
 	header.add_child(_name)
 	_button(header, "Surprise me", _surprise,
 		"A figure from real parts in colours they come in")
-	_button(header, "Close", close, "Back to the model (Escape)")
 
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 14)
@@ -1020,6 +1010,9 @@ func _overlay(editor: Control) -> void:
 	# A panel of the HUD's as the builder is, in front while it shows and
 	# under the sign-in screen (HudFront).
 	HudFront.add_beside(self, editor)
+	# The dialog's face, laid over the builder's dialog as its next step:
+	# the print editor has none of its own (uxaudit F3).
+	editor.theme_type_variation = &"Dialog"
 	editor.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side: Side in [SIDE_LEFT, SIDE_TOP]:
 		editor.set_offset(side, 24)
@@ -1243,7 +1236,10 @@ func controls_by_name() -> Dictionary:
 			"Surprise me": named["minifig_surprise"] = button
 			"Place in model": named["minifig_place"] = button
 			"Keep": named["minifig_keep"] = button
-			"Close": named["minifig_close"] = button
+	# Its close is its dialog's x (BwPanel), by the name a check pressed it by.
+	var held: BwPanel = BwPanel.of(self)
+	if held != null:
+		named["minifig_close"] = held.dialog.close_button()
 	for slot: String in _slot_buttons:
 		named["minifig_" + slot] = _slot_buttons[slot]
 	named["minifig_search"] = _search

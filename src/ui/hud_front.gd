@@ -63,6 +63,12 @@ static func show_panel(panel: Control) -> void:
 ## print and mould editors. Beside it as before where there is no HudFront
 ## (a check's bare panel).
 static func add_beside(beside: Control, panel: Control) -> void:
+	# A panel held in a dialog (BwPanel: the minifigure builder, Make a
+	# part): over that dialog, in its layer, as its next step (uxaudit).
+	var held: BwPanel = BwPanel.of(beside)
+	if held != null:
+		held.dialog.cover(panel)
+		return
 	var parent: Node = beside.get_parent()
 	parent.add_child(panel)
 	var keeper: HudFront = _keeper(beside)
