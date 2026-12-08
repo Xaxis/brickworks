@@ -98,6 +98,9 @@ var _strip_fit: Array = ["", 0.0, ""]
 ## on a phone held upright in Full. It was a round button over the model's
 ## top corner on a tablet and a phone on its side.
 var _fit: Button
+## The top bar's room after the name: a tablet's always, and Simple's on a
+## phone where the name has given way (_share_simple).
+var _top_gap: Control
 ## Share at the top bar's right end (phone.png).
 var _share: Button
 var _mark: Button
@@ -509,11 +512,14 @@ func _build() -> void:
 		# assistant's button given way to it).
 		_tabs_button.visible = _tabs_open > 1
 		top_row.add_child(_tabs_button)
-	if wide:
-		var gap := Control.new()
-		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		top_row.add_child(gap)
+	# The room the name leaves, taken where it shows on a tablet, or where
+	# Simple's bar has given the name way (_share_simple): Share keeps the
+	# bar's right end either way.
+	_top_gap = Control.new()
+	_top_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_top_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top_gap.visible = wide
+	top_row.add_child(_top_gap)
 	# The assistant, while it is on: its drawer's rail shows only while the
 	# drawer is open, so without this a phone that turned it on had no way
 	# to it but More, View, Assistant.
@@ -1488,7 +1494,9 @@ func _share_top() -> void:
 		var control: Control = child as Control
 		var counted: bool = control == redo or control == _fit \
 			or (control == _assistant and _assistant_wanted and not simple) or control == _switch
-		if control == _name or (not control.visible and not counted):
+		# A phone's gap shows only where the name has given way: no room of
+		# the name's (a tablet's always shows, and is counted).
+		if control == _name or (control == _top_gap and not wide) or (not control.visible and not counted):
 			continue
 		rest += control.get_combined_minimum_size().x + gap + 1.0
 	var room: float = inside - rest
@@ -1496,6 +1504,8 @@ func _share_top() -> void:
 		_share_simple(room, redo, gap)
 		return
 	_name.visible = true
+	if _top_gap != null:
+		_top_gap.visible = wide
 	# Simple | Full on the bar only where it costs the name none of its width
 	# and Redo its place: at 390 it took Redo into More and 152 units of the
 	# name (simplereview2 A). Otherwise Simple is a tile of More (_fill_more).
@@ -1554,6 +1564,8 @@ func _share_simple(room: float, redo: Button, gap: float) -> void:
 		_share_worded(false)
 		room += worded - _share.get_combined_minimum_size().x
 	redo.visible = room >= 0.0 or _name.visible
+	if _top_gap != null:
+		_top_gap.visible = wide or not _name.visible
 	_name.custom_minimum_size.x = minf(wants, maxf(room, 0.0)) if _name.visible else 0.0
 
 
