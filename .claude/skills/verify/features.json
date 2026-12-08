@@ -1765,6 +1765,14 @@
       "tests": []
     },
     {
+      "id": "cli:every picture and clip of the app",
+      "kind": "cli",
+      "entry": "tools/site_shots.sh",
+      "reach": "tools/site_shots.sh [--check]   (one locked snapshot of HEAD: the home's loop and the compare page's clips by tools/site/hero_capture.py, the site's stills by tools/site/site_shots.py from tools/site/shots.jsonl, the docs' by tools/docs_shots.py, a probe call each; then site_lang, docs_site --write and the stamp; docs_site --check fails when docs/STUDIO_LAYOUT.md moved on since tools/site/shots.stamp)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "cli:exactsave probe",
       "kind": "cli",
       "entry": "src/dev/exactsave_probe.gd",
@@ -3544,6 +3552,7 @@
       "reach": "python3 tools/site.py /tmp/site",
       "area": "web",
       "tests": [
+        "tests/test_site_shots.py",
         "tests/fixtures/announce/api_check.mjs",
         "tests/fixtures/console/api2_check.mjs",
         "tests/fixtures/console/api_check.mjs",
@@ -8129,6 +8138,7 @@
       "reach": "every page of brickworks.diy: its controls (fields, checkboxes, buttons, dialog, card) in one place (docs/DESIGN_SYSTEM.md)",
       "area": "web",
       "tests": [
+        "tests/test_site_shots.py",
         "tests/fixtures/announce/api_check.mjs",
         "tests/fixtures/console/api2_check.mjs",
         "tests/fixtures/console/api_check.mjs",
@@ -8175,6 +8185,7 @@
         "tests/test_release.py",
         "tests/test_release_train.py",
         "tests/test_showcase_gate.py",
+        "tests/test_site_shots.py",
         "tests/test_suggest.py"
       ]
     },
@@ -8429,6 +8440,7 @@
       "reach": "<deployment>/ any page (web/_shell.html's manifest, apple-touch-icon and title lines; the server's pages through api/_directory.js siteChrome): Chromium finds it installable (tools/web/homescreen_flow.mjs install, at 390 and 1280); offered from a second visit at the window's foot (web/push.js: Install or No thanks, kept, a toast with Settings and Undo; on an iPhone or iPad, Share then Add to Home Screen, OK); never on /settings, /offline, installed, or under the owner's notice; Settings \u203a Notifications' Install Brickworks while the browser offers it",
       "area": "web",
       "tests": [
+        "tests/test_site_shots.py",
         "tests/fixtures/announce/api_check.mjs",
         "tests/fixtures/console/api2_check.mjs",
         "tests/fixtures/console/api_check.mjs",

@@ -1,16 +1,30 @@
 [
  {
+  "slug": "hero",
+  "files": {
+   "1200": "hero-1200.webp",
+   "2400": "hero-2400.webp",
+   "3200": "hero-3200.webp"
+  },
+  "width": 3200,
+  "height": 1800,
+  "source": "tools/site_shots.sh: tools/site/shots.jsonl id hero (src/dev/docs_shots_probe.gd on the GPU, a 3200 x 1800 window at ratio 2, the 1600 x 900 layout), retaken 2026-12-07 (siteshots); shots.lock holds its pixels' sha",
+  "subject": "the studio at work",
+  "alt": "The Brickworks studio with a small modular corner shop of 797 parts open and one of its windows selected: the menus, the model's tab and the search across the top, the tool bar under them, Parts down the left with its search, part tiles and colours, the inspector at the right with the window's colour, place and turn, and in the middle the shop, the window outlined in yellow.",
+  "caption": "The studio, with one of the shop's windows selected."
+ },
+ {
   "slug": "stability",
   "files": {
    "1200": "stability-1200.webp",
-   "400": "stability-400.webp",
-   "720": "stability-720.webp"
+   "720": "stability-720.webp",
+   "400": "stability-400.webp"
   },
   "width": 1200,
   "height": 900,
-  "source": "src/dev/balance_view_probe.gd in a 3200 x 1800 window (the 1600 x 900 layout at 2x; MESA_VK_WSI_DEBUG=sw xvfb-run, godot --resolution 3200x1800), shots/balance/1_tips.png, 2026-10-13, cropped to 900,560 1360 x 1020; 400 x 250, cropped to 16:10 about its middle, for the landing page's six (2026-10-20)",
-  "subject": "Tools, Check stability",
-  "alt": "Tools, Check stability on an arm reaching far past a small base: the base's footprint drawn on the floor in red, the centre of mass marked beyond its edge with a line to it, and the joints carrying more than they can hold tinted a lighter red.",
+  "source": "tools/site_shots.sh: tools/site/shots.jsonl id stability (tools/site/tipping_arm.ldr, Check stability, cut to the view), retaken 2026-12-07 (siteshots); 720 x 450 and 400 x 250 cut from its middle",
+  "subject": "Check stability",
+  "alt": "Check stability on an arm reaching far past a small base: the base's footprint drawn on the floor in red, and the centre of mass marked beyond its edge with a line down to it and a line from it to the base.",
   "caption": "Will it stand?"
  },
  {
@@ -22,51 +36,39 @@
   },
   "width": 1200,
   "height": 900,
-  "source": "BW_RATIO=2 node tools/web/booklet_flow.mjs --url=https://brickworks.diy/app, page-3.png (2036 x 1506, 2026-10-13), cropped to 4:3; 400 x 250, cropped to 16:10 about its middle, for the landing page's six (2026-10-20)",
+  "source": "BW_RATIO=2 node tools/web/booklet_flow.mjs --url=https://brickworks.diy/app, page-3.png (2036 x 1506, 2026-10-13), cropped to 4:3; 400 x 250, cropped to 16:10 about its middle, for the landing page's six (2026-10-20). A printed page, not the studio: kept by siteshots (2026-12-07).",
   "subject": "building instructions booklet",
   "alt": "A page of the building instructions for a small red car: steps 5 to 8, each with a box of the parts it adds above a drawing of the car so far, and a progress bar and the page number along the foot.",
   "caption": "The booklet."
  },
  {
-  "slug": "hero",
-  "files": {
-   "1200": "hero-1200.webp",
-   "2400": "hero-2400.webp",
-   "3200": "hero-3200.webp"
-  },
-  "width": 3200,
-  "height": 1800,
-  "source": "node tools/web/app_shot.mjs --url=https://brickworks.diy/app --ratio=2 with the plan {model: res://models/castle.ldr, menu: menu_view:Key (the key strip off), fold: assistant, click: outliner, cube_zoom_in, cube_zoom_in, view} (3200 x 1800, 2026-10-13)",
-  "subject": "the builder at work (hero)",
-  "alt": "The Brickworks builder with a castle of 2,438 parts open and its gatehouse selected: menus and a toolbar across the top; down the left the parts bin, the model tree of its sub-assemblies, and the gatehouse's properties, a sub-assembly of 406 parts; the view cube at top right; and in the middle a stone castle with towers, a moat and a courtyard, the gatehouse outlined in yellow.",
-  "caption": "The builder, with the castle's gatehouse selected."
- },
- {
   "slug": "compare-tabs",
   "files": {
-   "poster": "compare-tabs.webp",
-   "webm": "compare-tabs.webm",
-   "mp4": "compare-tabs.mp4"
+   "poster": "compare-tabs-1200.webp",
+   "poster-600": "compare-tabs-600.webp",
+   "av1": "compare-tabs.av1.mp4",
+   "h264": "compare-tabs.h264.mp4"
   },
   "width": 1200,
   "height": 750,
-  "source": "~/.claude/claude-core/bin/heavy xvfb-run -a --server-args=\"-screen 0 1600x1000x24\" node --env-file=.env tools/web/compare_media.mjs --url=https://brickworks.diy/app (headed Chromium on SwiftShader, the window grabbed by ffmpeg's x11grab), 2026-10-13, then node tools/web/compare_media.mjs --encode (its CROPS); scene tabs: the castle, kart and orrery tabs brought to the front in turn; poster: scene browser",
-  "subject": "the browser window with three tabs, each its own model",
-  "alt": "A Chromium window at brickworks.diy/app with three tabs open, a castle, a Technic go-kart and an orrery of the Sun and eight planets, each brought to the front in turn and each showing its own model in the builder.",
+  "source": "tools/site_shots.sh: tools/site/hero_capture.py --plan=tools/site/compare_capture.json, cut tabs (src/dev/hero_capture_probe.gd on the GPU), retaken 2026-12-07 (siteshots)",
+  "subject": "three models in the studio's own tabs",
+  "alt": "The Brickworks studio with three models open in tabs of its own, a castle, a lighthouse and a tree, each brought to the front in turn and each showing its own model.",
   "caption": "In a browser, nothing to install"
  },
  {
   "slug": "compare-stability",
   "files": {
-   "poster": "compare-stability.webp",
-   "webm": "compare-stability.webm",
-   "mp4": "compare-stability.mp4"
+   "poster": "compare-stability-1200.webp",
+   "poster-600": "compare-stability-600.webp",
+   "av1": "compare-stability.av1.mp4",
+   "h264": "compare-stability.h264.mp4"
   },
   "width": 1200,
   "height": 750,
-  "source": "~/.claude/claude-core/bin/heavy xvfb-run -a --server-args=\"-screen 0 1600x1000x24\" node --env-file=.env tools/web/compare_media.mjs --url=https://brickworks.diy/app (headed Chromium on SwiftShader, the window grabbed by ffmpeg's x11grab), 2026-10-13, then node tools/web/compare_media.mjs --encode (its CROPS); scene stability: the tree's tab, the parts column folded, Tools, Check stability",
-  "subject": "Tools, Check stability on the tree",
-  "alt": "A tree of LEGO® bricks in the builder: Tools, Check stability is chosen, and the base the tree stands on is drawn green on the baseplate with a line down from its centre of mass, which falls 2 studs inside the back edge.",
+  "source": "tools/site_shots.sh: tools/site/hero_capture.py --plan=tools/site/compare_capture.json, cut stability, retaken 2026-12-07 (siteshots)",
+  "subject": "Check stability on the tree",
+  "alt": "A tree of LEGO® bricks in the studio: Stability is chosen on the tool bar, the base the tree stands on is drawn green on the floor with a line down from its centre of mass, which falls 2 studs inside the back edge, and the view turns to show it.",
   "caption": "Will it stand? Will it hold?"
  },
  {
@@ -78,7 +80,7 @@
   },
   "width": 1200,
   "height": 750,
-  "source": "~/.claude/claude-core/bin/heavy xvfb-run -a --server-args=\"-screen 0 1600x1000x24\" node --env-file=.env tools/web/compare_media.mjs --url=https://brickworks.diy/app (headed Chromium on SwiftShader, the window grabbed by ffmpeg's x11grab), 2026-10-13, then node tools/web/compare_media.mjs --encode (its CROPS); scene simulate: Tools, Simulate mechanism…, Play for 150 s, the 43 frames the page drew kept at 8 a second; poster: the panel's readout",
+  "source": "~/.claude/claude-core/bin/heavy xvfb-run -a --server-args=\"-screen 0 1600x1000x24\" node --env-file=.env tools/web/compare_media.mjs --url=https://brickworks.diy/app (headed Chromium on SwiftShader, the window grabbed by ffmpeg's x11grab), 2026-10-13, then node tools/web/compare_media.mjs --encode (its CROPS); scene simulate: Tools, Simulate mechanism…, Play for 150 s, the 43 frames the page drew kept at 8 a second; poster: the panel's readout. Kept until Simulate turns the orrery again (pre261 stops it at 6.7 degrees, unit orrery): then tools/site/compare_capture.json's held cut is retaken",
   "subject": "Tools, Simulate mechanism on the orrery",
   "alt": "Tools, Simulate mechanism on an orrery of the Sun and eight planets: the panel lists each planet's year against NASA's, Mercury 0.24 Earth years against 0.2408 and Mars 1.875 against 1.8808, and the gears, tinted blue for slow and orange for fast, turn the planets' arms round the central shaft.",
   "caption": "Gear trains turn at their real ratios"
@@ -87,16 +89,14 @@
   "slug": "compare-io",
   "files": {
    "640": "compare-io-640.webp",
-   "1200": "compare-io-1200.webp",
-   "400": "compare-io-400.webp",
-   "720": "compare-io-720.webp"
+   "1200": "compare-io-1200.webp"
   },
   "width": 1200,
   "height": 750,
-  "source": "~/.claude/claude-core/bin/heavy xvfb-run -a --server-args=\"-screen 0 1600x1000x24\" node --env-file=.env tools/web/compare_media.mjs --url=https://brickworks.diy/app (headed Chromium on SwiftShader, the window grabbed by ffmpeg's x11grab), 2026-10-13, then node tools/web/compare_media.mjs --encode (its CROPS); scene io: the tree's tab, File, Export, the .io line lit; 400 x 250, cropped to 16:10 about its middle, for the landing page's six (2026-10-20)",
-  "subject": "File, Export, BrickLink Studio model (.io)",
-  "alt": "The File menu over a tree of LEGO® bricks, with Export open and BrickLink Studio model (.io) lit, among LDraw, 3D model, a picture, a BrickLink wanted list and a Rebrickable parts list.",
-  "caption": "Your Studio files, in and out"
+  "source": "tools/site_shots.sh: tools/site/shots.jsonl id compare-io, retaken 2026-12-07 (siteshots)",
+  "subject": "File, Import, BrickLink Studio model (.io)",
+  "alt": "The File menu over a tree of LEGO® bricks, with Import open and BrickLink Studio model (.io)… lit, among the Library, LDraw, LEGO® Digital Designer and a 3D model to brickify.",
+  "caption": "Your Studio files open here"
  },
  {
   "slug": "compare-export3d",
@@ -106,9 +106,9 @@
   },
   "width": 1200,
   "height": 750,
-  "source": "~/.claude/claude-core/bin/heavy xvfb-run -a --server-args=\"-screen 0 1600x1000x24\" node --env-file=.env tools/web/compare_media.mjs --url=https://brickworks.diy/app (headed Chromium on SwiftShader, the window grabbed by ffmpeg's x11grab), 2026-10-13, then node tools/web/compare_media.mjs --encode (its CROPS); scene export3d: the kart's tab, File, Export, 3D model…, the format list opened",
-  "subject": "Export a 3D model, its formats",
-  "alt": "Export a 3D model, over a Technic go-kart: the model as a 3D file at its real size, for Blender, AR or a 3D printer, with the list of formats open: GLB, glTF, OBJ with its colours, and STL to 3D print.",
+  "source": "tools/site_shots.sh: tools/site/shots.jsonl id compare-export3d, retaken 2026-12-07 (siteshots)",
+  "subject": "Export a 3D model",
+  "alt": "Export a 3D model, over a Technic go-kart: the model as a 3D file at its real size, for Blender or another 3D program, AR or a 3D printer, with GLB chosen as its format.",
   "caption": "STL, OBJ and GLB"
  },
  {
@@ -119,75 +119,21 @@
   },
   "width": 1200,
   "height": 750,
-  "source": "~/.claude/claude-core/bin/heavy xvfb-run -a --server-args=\"-screen 0 1600x1000x24\" node --env-file=.env tools/web/compare_media.mjs --url=https://brickworks.diy/app (headed Chromium on SwiftShader, the window grabbed by ffmpeg's x11grab), 2026-10-13, then node tools/web/compare_media.mjs --encode (its CROPS); scene booklet: the kart's tab, the toolbar's Instructions, the booklet's tab at its last page of steps",
-  "subject": "the kart's booklet in its own tab",
-  "alt": "The go-kart's building instructions in a browser tab of their own beside the app's tabs: step 17, a box of the one part it adds above a drawing of the nearly finished kart, a progress bar along the foot, and Print at the top.",
+  "source": "tools/site_shots.sh: tools/site/shots.jsonl id compare-booklet, retaken 2026-12-07 (siteshots)",
+  "subject": "Booklet on the tool bar",
+  "alt": "The go-kart in the studio with Booklet open from the tool bar at step 12 of 20: how the step prints (its view, its page, the parts list, new parts outlined), Page setup and Print instructions, and the kart's frame as far as that step.",
   "caption": "Instructions in one press"
- },
- {
-  "slug": "simulate",
-  "files": {
-   "1200": "compare-simulate.webp",
-   "720": "simulate-720.webp"
-  },
-  "width": 1200,
-  "height": 750,
-  "source": "compare-simulate.webp (the poster of /compare's gear train video), scaled to 640 x 400 for the landing page, 2026-10-20; 400 x 250, cropped to 16:10 about its middle, for the landing page's six (2026-10-20)",
-  "subject": "Simulate mechanism on the orrery",
-  "alt": "Tools, Simulate mechanism on an orrery of the Sun and eight planets: the panel lists each planet's period in Earth years beside the real one, every one within 0.3%, and the gear trains tinted by speed.",
-  "caption": "Gear trains at their real ratios."
  },
  {
   "slug": "grab",
   "files": {
-   "960": "grab-960.webp",
-   "400": "grab-400.webp",
    "720": "grab-720.webp"
   },
-  "width": 960,
-  "height": 600,
-  "source": "bench/results/grab13-2026-10-19/actuator_42024-1_3_after.png (tools/web/grab_flow.mjs on 42024-1 Container Truck, 1400 x 900), cropped to 334,166 966 x 604, 2026-10-20; 400 x 250, cropped to 16:10 about its middle, for the landing page's six (2026-10-20)",
+  "width": 720,
+  "height": 450,
+  "source": "bench/results/grab13-2026-10-19/actuator_42024-1_3_after.png (tools/web/grab_flow.mjs on 42024-1 Container Truck, 1400 x 900), cropped to 334,166 966 x 604, 2026-10-20. The view alone, no studio around it; shown by docs-site/joints-and-mechanisms.md. Its 400 and 960 copies, shown nowhere, went with siteshots (2026-12-07).",
   "subject": "a Technic boom moved by hand",
   "alt": "The Technic Container Truck in the builder, side on: its red lifting arm swung on its hinges by hand, the linear actuator that drives it stretched to follow and outlined in light blue, above two big wheels on a green baseplate.",
   "caption": "Grab it and it moves like the real one."
- },
- {
-  "slug": "fresh-before",
-  "files": {
-   "400": "fresh-before-400.webp",
-   "720": "fresh-before-720.webp"
-  },
-  "width": 720,
-  "height": 540,
-  "source": "bench/results/ideas-2026-10-27-main315a/chameleon/views_corner.png (1024 x 1024, the bench's corner view of its design for the brief 'A chameleon on a twisty branch, catching a fly with its tongue shot out...'), cropped to 22,140 992 x 744 (4:3) and scaled to 400 and 720 wide, WebP at quality 82 (PIL), 2026-10-29. Judged blind against each other in ideas-2026-10-27-critic315-vs-main315a: the design with fresh eyes won all five dimensions both ways round (this is main315a's, without fresh eyes)",
-  "subject": "an AI's design without fresh eyes (the landing page's before)",
-  "alt": "A chameleon built in bricks without fresh eyes: a boxy green body striped in orange and blue on a brown branch over a dark stand, its tail a flat squared-off spiral behind it and its pink tongue held straight out.",
-  "caption": "Without fresh eyes."
- },
- {
-  "slug": "fresh-after",
-  "files": {
-   "400": "fresh-after-400.webp",
-   "720": "fresh-after-720.webp"
-  },
-  "width": 720,
-  "height": 540,
-  "source": "bench/results/ideas-2026-10-27-critic315/chameleon/views_corner.png (1024 x 1024, the bench's corner view of its design for the brief 'A chameleon on a twisty branch, catching a fly with its tongue shot out...'), cropped to 22,140 992 x 744 (4:3) and scaled to 400 and 720 wide, WebP at quality 82 (PIL), 2026-10-29. Judged blind against each other in ideas-2026-10-27-critic315-vs-main315a: the design with fresh eyes won all five dimensions both ways round (this is critic315's, with fresh eyes)",
-  "subject": "an AI's design with fresh eyes (the landing page's after)",
-  "alt": "The same brief built with fresh eyes: a slimmer chameleon with turret eyes and a crest along its back, its tail curled in a round spiral and its tongue out to a fly, on a twisting branch over a grey-edged stand with plants, rocks and a nameplate.",
-  "caption": "With fresh eyes."
- },
- {
-  "slug": "together",
-  "files": {
-   "720": "together-720.webp",
-   "930": "together-930.webp"
-  },
-  "width": 930,
-  "height": 488,
-  "source": "tools/probe.sh together_pins_probe --shots=DIR (PROBE_SIZE=1400x900, on the GPU, 2026-11-03), 1400x900_07_panel_follow.png cropped to 470,195 930 x 488, for the home's Build together tile (landing)",
-  "subject": "Build together, the panel and another builder's pointer",
-  "alt": "Build together in the app: its panel lists You and Ann, both here, with Follow and Remove beside Ann and a link to copy; on the red car beside it, Ann’s pointer and the part they have selected, outlined in their blue.",
-  "caption": "Build together, live"
  }
 ]

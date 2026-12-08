@@ -7,7 +7,7 @@
     {
      "call": "_picker._read_file",
      "args": [
-      "res://web/img/show-fox-720.webp"
+      "res://tests/fixtures/docs/show-fox-720.webp"
      ],
      "after": 300
     }
@@ -29,7 +29,7 @@
     {
      "call": "_picker._read_file",
      "args": [
-      "res://web/img/show-fox-720.webp"
+      "res://tests/fixtures/docs/show-fox-720.webp"
      ],
      "after": 120
     },

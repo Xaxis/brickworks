@@ -34,10 +34,14 @@
   region that scrolls inside itself on a phone, each row's name held in
   view.
 
-  The pictures and clips are of the live app in a real Chromium window,
-  taken by tools/web/compare_media.mjs (img/manifest.json says how). Clips
-  are muted MP4s with a poster, preload="none", played by compare.js only
-  while on screen.
+  The pictures and clips are of the real app, taken again by one command,
+  tools/site_shots.sh: the stills from tools/site/shots.jsonl, the clips
+  from tools/site/compare_capture.json (siteshots, 2026-12-07; they were a
+  Chromium window filmed in October). Clips are muted MP4s, AV1 with H.264
+  for a browser without it, with a poster, preload="none", played by
+  compare.js only while on screen. The Simulate clip is October's orrery
+  (WebM and MP4) until Simulate turns it again: compare_capture.json holds
+  its cut.
 -->
 <html lang="en">
 <head>
@@ -164,10 +168,10 @@
 			<li class="point">
 				<figure class="shot">
 					<video data-play muted loop playsinline preload="none" controls
-						poster="/img/compare-tabs.webp" width="1200" height="750"
-						aria-label="A Chromium window at brickworks.diy/app with three tabs open, a castle, a Technic go-kart and an orrery of the Sun and eight planets, each brought to the front in turn and each showing its own model in the builder.">
-						<source src="/img/compare-tabs.webm" type="video/webm">
-						<source src="/img/compare-tabs.mp4" type="video/mp4">
+						poster="/img/compare-tabs-1200.webp" width="1200" height="750"
+						aria-label="The Brickworks studio with three models open in tabs of its own, a castle, a lighthouse and a tree, each brought to the front in turn and each showing its own model.">
+						<source src="/img/compare-tabs.av1.mp4" type='video/mp4; codecs="av01.0.08M.08"'>
+						<source src="/img/compare-tabs.h264.mp4" type="video/mp4">
 					</video>
 				</figure>
 				<div>
@@ -180,10 +184,10 @@
 			<li class="point">
 				<figure class="shot">
 					<video data-play muted loop playsinline preload="none" controls
-						poster="/img/compare-stability.webp" width="1200" height="750"
-						aria-label="A tree of LEGO® bricks in the builder: Tools, Check stability is chosen, and the base the tree stands on is drawn green on the baseplate with a line down from its centre of mass, which falls 2 studs inside the back edge.">
-						<source src="/img/compare-stability.webm" type="video/webm">
-						<source src="/img/compare-stability.mp4" type="video/mp4">
+						poster="/img/compare-stability-1200.webp" width="1200" height="750"
+						aria-label="A tree of LEGO® bricks in the studio: Stability is chosen on the tool bar, the base the tree stands on is drawn green on the floor with a line down from its centre of mass, which falls 2 studs inside the back edge, and the view turns to show it.">
+						<source src="/img/compare-stability.av1.mp4" type='video/mp4; codecs="av01.0.08M.08"'>
+						<source src="/img/compare-stability.h264.mp4" type="video/mp4">
 					</video>
 				</figure>
 				<div>
@@ -215,7 +219,7 @@
 						srcset="/img/compare-io-640.webp 640w, /img/compare-io-1200.webp 1200w"
 						sizes="(min-width: 1180px) 670px, (min-width: 760px) 58vw, 100vw"
 						width="1200" height="750" loading="lazy" decoding="async"
-						alt="The File menu over a tree of LEGO® bricks, with Export open and BrickLink Studio model (.io) lit, among LDraw, 3D model, a picture, a BrickLink wanted list and a Rebrickable parts list.">
+						alt="The File menu over a tree of LEGO® bricks, with Import open and BrickLink Studio model (.io)… lit, among the Library, LDraw, LEGO® Digital Designer and a 3D model to brickify.">
 				</figure>
 				<div>
 					<h2>Your Studio files open here</h2>
@@ -230,7 +234,7 @@
 						srcset="/img/compare-export3d-640.webp 640w, /img/compare-export3d-1200.webp 1200w"
 						sizes="(min-width: 1180px) 670px, (min-width: 760px) 58vw, 100vw"
 						width="1200" height="750" loading="lazy" decoding="async"
-						alt="Export a 3D model, over a Technic go-kart: the model as a 3D file at its real size, for Blender, AR or a 3D printer, with the list of formats open: GLB, glTF, OBJ with its colours, and STL to 3D print.">
+						alt="Export a 3D model, over a Technic go-kart: the model as a 3D file at its real size, for Blender or another 3D program, AR or a 3D printer, with GLB chosen as its format.">
 				</figure>
 				<div>
 					<h2>STL, OBJ and GLB</h2>
@@ -245,7 +249,7 @@
 						srcset="/img/compare-booklet-640.webp 640w, /img/compare-booklet-1200.webp 1200w"
 						sizes="(min-width: 1180px) 670px, (min-width: 760px) 58vw, 100vw"
 						width="1200" height="750" loading="lazy" decoding="async"
-						alt="The go-kart's building instructions in a browser tab of their own beside the app's tabs: step 17, a box of the one part it adds above a drawing of the nearly finished kart, a progress bar along the foot, and Print at the top.">
+						alt="The go-kart in the studio with Booklet open from the tool bar at step 12 of 20: how the step prints (its view, its page, the parts list, new parts outlined), Page setup and Print instructions, and the kart's frame as far as that step.">
 				</figure>
 				<div>
 					<h2>Instructions in one press</h2>
