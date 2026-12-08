@@ -31,7 +31,7 @@
       ],
       "settle": 60,
       "crop": "window",
-      "alt": "The parts sheet on a phone, 390 pixels across, over the lower half of the screen: Parts and Done at its head, the search, one strip of All, Recent, Favourites, Fits and the kinds, and the parts as pictures, the colour for new parts at its foot, the red car still in sight above it.",
+      "alt": "The parts sheet on a phone, 390 pixels across, standing on the row of tools: the tabs Parts, Model and Steps and its × at its head, the search, one row of All, Recent, Favourites, Fits and More…, two whole rows of parts as pictures, the colour for new parts at its foot, and the view of the model above it.",
       "caption": "Parts on a phone: the same parts browser as on a computer, laid out for a finger.",
       "features": [
         "ui:a phone's chrome gives the model the screen"

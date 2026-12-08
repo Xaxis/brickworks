@@ -293,7 +293,8 @@ func _notification(what: int) -> void:
 		_share_top()
 		_share_row()
 		(app.get("_bar") as ModelBar).tabs.show_name()
-		_head_more()
+		if _more != null and _more.is_open():
+			_fill_more()
 		if _rail != rail_was:
 			laid_out.emit()
 
@@ -317,7 +318,11 @@ func _rebuild() -> void:
 			laid_out.emit()
 		return
 	# The browser and the bin are Main's: taken out before their sheet and
-	# holder are freed, and put in the new ones.
+	# holder are freed, and put in the new ones; so is the model tree, which
+	# the Model page has lent (_show_page).
+	_give_tree_back()
+	_steps_page = null
+	_steps_for = -1
 	for kept: Control in [browser, bin]:
 		if kept != null and kept.get_parent() != null:
 			kept.get_parent().remove_child(kept)
@@ -671,6 +676,14 @@ func _build() -> void:
 	# Techniques and the part in hand's colours as the studio's left panel,
 	# where it held the old bin, which no other mode shows any more.
 	_parts = _sheet("Parts", false)
+	# Parts, Model and Steps along its top, as the studio's left panel has
+	# them (phone.png): the browser, the model tree, the model's steps.
+	_parts.add_tabs(PAGES, _show_page)
+	_parts.light_tab("Parts")
+	_page = "Parts"
+	# Its half stop two whole rows of tiles and the colours under them.
+	_parts.half_wants = _parts_half
+	_parts.visibility_changed.connect(_parts_seen)
 	# Made the first time it is wanted (_ensure_browser): once the catalogue
 	# is here (_warm_soon), or a tap on Parts before then. Made with the bars,
 	# its script was compiled in the phone's first screen.
@@ -682,7 +695,6 @@ func _build() -> void:
 		add_child(bin)
 	_colours = _sheet("Colour", true)
 	_more = _sheet("More", true)
-	_head_more()
 	_context = _sheet("This part", true)
 	_recent = _sheet("Open recent", true)
 	_show_simple()
@@ -908,11 +920,17 @@ func _mount_browser() -> void:
 		holder.name = "PartsBrowser"
 		_parts.body.add_child(holder)
 	holder.browser = browser
+	holder.visible = _page == "Parts"
 	if browser.get_parent() != holder:
 		if browser.get_parent() != null:
 			browser.get_parent().remove_child(browser)
 		holder.add_child(browser)
 	holder.fit()
+	# Its half stop is as tall as two rows of its tiles, which are as tall as
+	# they are wide: placed again once they are laid out at the sheet's width.
+	var grid: Control = browser.get("_grid") as Control
+	if grid != null and not grid.resized.is_connected(_parts_rows_resized):
+		grid.resized.connect(_parts_rows_resized, CONNECT_DEFERRED)
 	var head: Control = browser.find_child("Head", true, false) as Control
 	if head != null:
 		head.visible = false
@@ -942,6 +960,204 @@ func _mount_browser() -> void:
 func _colours_for_part(_from: Control = null) -> void:
 	if not _colours.is_open():
 		_chose("colour")
+
+
+func _parts_rows_resized() -> void:
+	if _parts != null and is_instance_valid(_parts) and _parts.state == "half":
+		_parts._place()
+
+
+## The Parts sheet's pages, its tabs (the studio's LeftPanel.PAGES).
+const PAGES: Array[String] = ["Parts", "Model", "Steps"]
+## Its half stop's whole rows of tiles, the colours under them (phone.png).
+const HALF_ROWS := 2
+## The most parts whose steps the Steps page plans in a frame, as the studio's
+## left panel (StudioFrame.STEPS_PLANNED_MOST); past it the timeline plans.
+const STEPS_PLANNED_MOST := 400
+## The page the Parts sheet shows.
+var _page: String = "Parts"
+## The Steps page: a row for each of the model's steps.
+var _steps_page: ScrollContainer
+var _steps_list: VBoxContainer
+var _steps_for: int = -1
+## Where the model tree lives while the Model page has it lent: [its parent,
+## its place there, its place among a PanelStack's sections, its head shown].
+var _tree_home: Array = []
+
+
+## [param page] shown in the Parts sheet, its tab lit, the sheet as tall as
+## it was: Parts the browser, Model the model tree (lent from the drawer it
+## lives in, given back as the page or the sheet goes), Steps the model's
+## steps, a row each, a tap showing the timeline at that step.
+func _show_page(page: String) -> void:
+	_page = page if PAGES.has(page) else "Parts"
+	_parts.light_tab(_page)
+	if _page == "Parts":
+		_ensure_browser()
+	var holder: Control = _parts.body.get_node_or_null(^"PartsBrowser") as Control
+	if holder != null:
+		holder.visible = _page == "Parts"
+	if _page == "Model" and _parts.is_open():
+		_lend_tree()
+	else:
+		_give_tree_back()
+	if _page == "Steps":
+		_fill_steps_page()
+	if _steps_page != null:
+		_steps_page.visible = _page == "Steps"
+	_parts._place()
+
+
+## The Parts sheet shown or put away: the model tree lent to its Model page
+## only while it shows.
+func _parts_seen() -> void:
+	if _parts == null or not is_instance_valid(_parts):
+		return
+	if _parts.visible and _page != "Parts":
+		_show_page(_page)
+	elif not _parts.visible:
+		_give_tree_back()
+
+
+func _lend_tree() -> void:
+	var tree: Outliner = shell.outliner if shell != null else null
+	if tree == null or not _tree_home.is_empty():
+		return
+	var from: Node = tree.get_parent()
+	var stack: PanelStack = from as PanelStack
+	var at: int = stack.sections().find(tree) if stack != null else -1
+	if at >= 0:
+		stack.sections().remove_at(at)
+	_tree_home = [from, tree.get_index(), at, tree.section_head.visible if tree.section_head != null else true]
+	if from != null:
+		from.remove_child(tree)
+	# Sized for a finger in the window's units, as its drawer is
+	# (TouchSizing.size_panel): drawn at those here, not by the point again.
+	var page := Unscaled.new()
+	page.name = "ModelPage"
+	page.k = p(1.0)
+	page.add_child(tree)
+	_parts.body.add_child(page)
+	if tree.section_head != null:
+		tree.section_head.visible = false
+	# On the sheet's own face, light or dark as the sheet is: its drawer's
+	# backing is a fixed dark (PanelStack.section_style), which on a light
+	# sheet held the tree's dark words on dark.
+	tree.remove_theme_stylebox_override("panel")
+	tree.set_open(true)
+	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if stack != null:
+		stack.call("_rebuild_bars")
+		stack.queue_sort()
+
+
+func _give_tree_back() -> void:
+	if _tree_home.is_empty():
+		return
+	var tree: Outliner = shell.outliner
+	var from: Node = _tree_home[0]
+	var page: Node = tree.get_parent()
+	if page != null:
+		page.remove_child(tree)
+		if page.name == "ModelPage":
+			page.queue_free()
+	tree.scale = Vector2.ONE
+	tree.add_theme_stylebox_override("panel", PanelStack.section_style())
+	if is_instance_valid(from):
+		from.add_child(tree)
+		from.move_child(tree, mini(int(_tree_home[1]), from.get_child_count() - 1))
+		var stack: PanelStack = from as PanelStack
+		if stack != null and int(_tree_home[2]) >= 0:
+			stack.sections().insert(mini(int(_tree_home[2]), stack.sections().size()), tree)
+			stack.call("_rebuild_bars")
+			stack.queue_sort()
+	if tree.section_head != null:
+		tree.section_head.visible = bool(_tree_home[3])
+	_tree_home.clear()
+
+
+## The Steps page's rows, made again only when the model has changed since:
+## the model's steps as the timeline or the studio's left panel plans them.
+func _fill_steps_page() -> void:
+	if _steps_page == null:
+		_steps_page = ScrollContainer.new()
+		_steps_page.name = "StepsPage"
+		_steps_page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_steps_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_parts.body.add_child(_steps_page)
+		_steps_list = VBoxContainer.new()
+		_steps_list.name = "StepsList"
+		_steps_list.theme_type_variation = &"FrameColumn"
+		_steps_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_steps_page.add_child(_steps_list)
+	var world: BrickWorld = shell.world if shell != null else null
+	if world == null or _steps_for == world.revision:
+		return
+	_steps_for = world.revision
+	for child: Node in _steps_list.get_children():
+		_steps_list.remove_child(child)
+		child.queue_free()
+	var steps: Variant = null
+	var timeline: Node = app.get("_steps")
+	if timeline != null and timeline.visible:
+		steps = timeline.call("steps")
+	elif world.brick_count() <= STEPS_PLANNED_MOST:
+		steps = Instructions.plan(world, shell.library, shell.store.scenery, {}, false)
+	var note := Label.new()
+	note.name = "StepsNote"
+	note.theme_type_variation = &"DialogBody"
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_steps_list.add_child(note)
+	if steps == null:
+		note.text = tr("This model's steps are the timeline's to work out: Build, Timeline.")
+		return
+	var planned: Array = steps
+	note.text = tr("No parts yet: the steps come as the model is built.") if planned.is_empty() \
+		else Language.count(planned.size(), "%d step", "%d steps") % planned.size()
+	for step: Variant in planned:
+		var number: int = int(step.get("number"))
+		var parts: int = 0
+		for count: Variant in (step.get("parts") as Dictionary).values():
+			parts += int(count)
+		var row := Button.new()
+		row.name = "step_row_%d" % number
+		row.theme_type_variation = &"ListRow"
+		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.focus_mode = Control.FOCUS_NONE
+		row.mouse_filter = Control.MOUSE_FILTER_PASS
+		row.text = "%s   ·   %s" % [tr("Step %d") % number, Language.count(parts, "%d part", "%d parts") % parts]
+		row.pressed.connect(_to_step.bind(number))
+		_steps_list.add_child(row)
+
+
+## A step's row tapped: the sheet goes, and the timeline shows that step.
+func _to_step(number: int) -> void:
+	_parts.close()
+	var timeline: Node = app.get("_steps")
+	if timeline == null:
+		return
+	if not timeline.visible:
+		await app.call("_toggle_steps")
+	timeline.call("show_step", number)
+
+
+## The Parts sheet's half stop in the window's units: its head, the search,
+## the chips and [constant HALF_ROWS] whole rows of tiles, then the colours
+## at its foot (phone.png), at the width its tiles are laid out at. -1 where
+## it is not a phone's sheet from the foot.
+func _parts_half() -> float:
+	if browser == null or _parts == null or wide or side:
+		return -1.0
+	var grid: Control = browser.get("_grid") as Control
+	if grid == null:
+		return -1.0
+	var cell: Vector2 = grid.get("cell")
+	var rows: float = cell.y * HALF_ROWS + PartsDock.GAP * (HALF_ROWS - 1)
+	# The face's own (its margins, the head) without what its body holds now,
+	# which on the Model or Steps page is not the browser.
+	var around: float = _parts.face.get_combined_minimum_size().y - _parts.body.get_combined_minimum_size().y
+	return (around + browser.get_combined_minimum_size().y + rows + 1.0) * p(1.0)
 
 
 ## Whether the Parts sheet has been laid out once, under the screen's foot.
@@ -1044,6 +1260,31 @@ class BrowserHolder extends Control:
 		browser.scale = Vector2.ONE
 		browser.position = Vector2.ZERO
 		browser.size = size
+
+
+## What is laid out in the window's units, held in a sheet's face, which is
+## drawn by the point: its one child drawn at 1 / [member k] of the face's
+## scale and as big as the holder in the window's units, so it is the size it
+## would be anywhere else (the model tree, lent to the Parts sheet's Model
+## page from its drawer).
+class Unscaled extends Control:
+	## The window's units to a point (PhoneShell.p(1.0)).
+	var k: float = 1.0
+
+	func _init() -> void:
+		clip_contents = true
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		resized.connect(_fit)
+
+	func _fit() -> void:
+		for child: Node in get_children():
+			var held := child as Control
+			if held != null:
+				held.scale = Vector2.ONE / maxf(k, 0.01)
+				held.position = Vector2.ZERO
+				held.size = size * k
 
 
 ## A bar's backing, the desktop's own colour.
@@ -2114,30 +2355,27 @@ func _fill_context(words: String) -> void:
 ## tap opens and folds again, as the desktop's menu bar has them: File to
 ## Help. walk256 (T2): every command of every menu at once was one list a
 ## hundred rows long to scroll through.
+##
+## In the menu's one look (menu.png, phonelook2): a row each, its picture,
+## its words and, where it opens a list, a chevron, in three groups with a
+## line between. First the most used (QUICK: Save, Open recent, Search, Fit,
+## Simple mode), each one tap; then the menus, File to Help; then Settings
+## and Account, rows as the rest are, where they were boxed buttons beside
+## Done. No Share: the top bar has it.
 func _fill_more() -> void:
 	_more.clear()
-	_head_more()
-	var quick: Array = []
-	for item: String in QUICK:
-		if item == RECENT:
-			# Not where the window opens no saves of its own (a shared
-			# model's viewer, read only).
-			if not shell.read_only:
-				quick.append(item)
-		elif shell.command(item) != null and not shell._shown([item]).is_empty():
-			quick.append(item)
-	# Simple, where the bar has no room for Simple | Full (_share_top): the
-	# last tile, in the place the tiles leave empty at 390.
-	if not simple and _switch != null and not _switch.visible and shell.command("simple_mode") != null:
-		quick.append("simple_mode")
-	# Fit, a phone's held upright: off the model and the bar (studio3).
-	if _phone_bar() and shell.command("fit") != null:
-		quick.push_front("fit")
-	_more.add_tiles(quick)
+	for item: String in _more_first():
+		var recent: bool = item == RECENT
+		var words: String = str(Shell.SUBMENU_WORDS.get(item, item)) if recent else shell.command(item).words
+		var row: Button = _more.add_menu_row(words, item, str(PICTURES.get(item, "")), recent,
+			_show_recent if recent else Callable())
+		row.name = "quick_" + item
+		row.set_meta("quick", true)
+	_more.add_line()
 	for menu: Array in Commands.touch_menus():
 		var name: String = str(menu[0])
 		var open: bool = _more_open.has(name)
-		_more.add_section(name, open, func() -> void:
+		_more.add_section(name, open, str(PICTURES.get(name, "")), func() -> void:
 			if _more_open.has(name):
 				_more_open.erase(name)
 			else:
@@ -2146,46 +2384,54 @@ func _fill_more() -> void:
 			_fill_more.call_deferred())
 		if open:
 			for row: Array in _menu_rows(menu[1] as Array, ""):
-				_more.add_row(str(row[0]), str(row[1]))
+				_more.add_menu_row(str(row[0]), str(row[1]), str(Commands.MENU_ICONS.get(str(row[1]), "")))
+	# Settings and Account, each in its menu too (Tools, Help), and here
+	# where the window shows it (Shell._shown) as there.
+	var last: Array[String] = []
+	for what: String in ["settings", "account"]:
+		if shell.command(what) != null and not shell._shown([what]).is_empty():
+			last.append(what)
+	if not last.is_empty():
+		_more.add_line()
+	for what: String in last:
+		var row: Button = _more.add_menu_row(shell.command(what).words, what, str(PICTURES.get(what, "")))
+		row.name = "head_" + what
+		# The name a check presses it by, as it had in the head (controls_by_name).
+		row.set_meta("head", what)
+
+
+## More's first rows: [constant QUICK] as the window offers them.
+func _more_first() -> Array[String]:
+	var out: Array[String] = []
+	for item: String in QUICK:
+		match item:
+			RECENT:
+				# Not where the window opens no saves of its own (a shared
+				# model's viewer, read only).
+				if not shell.read_only:
+					out.append(item)
+			"fit":
+				# A phone's held upright: off the model and the bar (studio3);
+				# a tablet's and a phone's on its side is over the model.
+				if _phone_bar() and shell.command(item) != null:
+					out.append(item)
+			_:
+				if shell.command(item) != null and not shell._shown([item]).is_empty() \
+						and not (item == "simple_mode" and simple):
+					out.append(item)
+	return out
 
 
 ## The menus open in More, by name, while it is up: each opens folded.
 var _more_open: Dictionary = {}
 
-
-## More's head: Settings and Account beside Done, where they are reached
-## without a scroll on every screen. Settings was the last row of Tools,
-## the sixth of seven menus under thirteen tiles: on a 1024 x 768 tablet
-## below the panel's foot, reached by a drag down a long list and a tap
-## to open Tools (rel-m373's dialogs_1024, the lead's look). Account holds
-## Sign out and who is signed in; it gives way where the head has no room
-## for it beside Settings and Done (a 390 phone at 150%), and stays in
-## Help as before. Each is in its menu too, and the window's own rule for
-## a command shown or not (Shell._shown) holds here as there.
-func _head_more() -> void:
-	if _more == null or _more.title_row == null or shell == null:
-		return
-	for what: String in ["settings", "account"]:
-		var command: Shell.Command = shell.command(what)
-		var shown: bool = command != null and not shell._shown([what]).is_empty()
-		var button: Button = _more.title_row.get_node_or_null(NodePath("head_" + what)) as Button
-		if button == null:
-			if not shown:
-				continue
-			button = _more.head_button(what, func() -> void:
-				_more.close()
-				shell.run(what))
-			button.set_meta("gives_way", what == "account")
-		button.set_meta("wanted", shown)
-		# One that gives way is shown or not by the head's room (fit_head).
-		if not bool(button.get_meta("gives_way", false)) and button.visible != shown:
-			button.visible = shown
-		if shown:
-			# Its menu's words, without the "…" a menu row has, with the
-			# role's air round them, as Done has.
-			button.text = String(tr(command.words)).trim_suffix("…").strip_edges()
-			button.accessibility_name = button.text
-	_more.fit_head()
+## Each of More's rows' pictures (BwLineIcons), by command or menu: a menu's
+## rows have the desktop menu's own (Commands.MENU_ICONS).
+const PICTURES: Dictionary = {
+	"save": "save", RECENT: "clock", "palette": "search", "fit": "frame", "simple_mode": "panel",
+	"File": "file_new", "Edit": "copy", "View": "cube", "Build": "boxes", "Tools": "ruler", "Help": "info",
+	"settings": "sliders", "account": "user",
+}
 
 
 ## More's rows for a menu's items, [words, command] each, a submenu's under
@@ -2397,13 +2643,19 @@ func controls_by_name() -> Dictionary:
 		var key: String = "phone_sheet_" + sheet.title.to_lower().replace(" ", "_")
 		out[key] = sheet.handle
 		out[key + "_done"] = sheet.done
-		# More's Settings and Account beside Done (_head_more).
-		for extra: Node in sheet.title_row.get_children():
-			if extra.has_meta("head") and (extra as Control).is_visible_in_tree():
-				out[key + "_" + str(extra.get_meta("head"))] = extra
 		out[key.replace("phone_sheet_", "phone_panel_")] = sheet
 		for row: Control in sheet.rows():
-			out["phone_row_" + str(row.get_meta("command", row.name))] = row
+			# More's first rows by the names they had as tiles (below), and
+			# its Settings and Account by those they had as buttons beside
+			# Done ("phone_sheet_more_settings"): "phone_row_" is a menu's
+			# row, and a check counts them to see the menus folded.
+			if row.has_meta("head"):
+				out[key + "_" + str(row.get_meta("head"))] = row
+			elif not row.has_meta("quick"):
+				out["phone_row_" + str(row.get_meta("command", row.name))] = row
+		# The Parts sheet's tabs (Parts, Model, Steps).
+		for page: String in sheet.tabs:
+			out[key + "_tab_" + page.to_lower()] = sheet.tabs[page]
 		for row: Control in sheet.sections():
 			out["phone_section_" + str(row.get_meta("section")).to_lower()] = row
 		for tile: Control in sheet.tiles():
@@ -2550,9 +2802,16 @@ class Sheet extends Control:
 	var body: VBoxContainer
 	## The grip and the title's line, dragged to size the sheet.
 	var handle: Control
-	## The title's line: the title, a button of More's (head_button), Done.
+	## The title's line: the title (or its tabs, add_tabs), and the ×.
 	var title_row: HBoxContainer
+	## The × that closes it (named Done).
 	var done: Button
+	## Its tabs by page, where it has them ([method add_tabs]).
+	var tabs: Dictionary = {}
+	## The height of its half stop, in the window's units, where what it holds
+	## says (the Parts sheet's two whole rows of tiles and the colours under
+	## them, PhoneShell._parts_half); else half the room.
+	var half_wants: Callable
 	var _list: VBoxContainer
 	var _title: Label
 	var _drag_from: float = -1.0
@@ -2627,9 +2886,17 @@ class Sheet extends Control:
 		_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 		_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		title_row.add_child(_title)
+		# The one close a sheet has, a question's (BwSheet's Close): the theme's
+		# ×, a fingertip square, named Done for a screen reader and a check. A
+		# boxed Done here beside a question's × was two ways of closing one
+		# kind of thing (phonelook2).
 		done = Button.new()
-		done.text = "Done"
-		done.theme_type_variation = &"SecondaryButton"
+		done.name = "Close"
+		done.theme_type_variation = &"IconButton"
+		done.icon = face.get_theme_icon(&"close", &"BwIcons")
+		done.tooltip_text = "Done"
+		done.accessibility_name = "Done"
+		done.custom_minimum_size = Vector2.ONE * BwTokens.CONTROL_TOUCH
 		done.focus_mode = Control.FOCUS_NONE
 		done.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		done.pressed.connect(close)
@@ -2664,21 +2931,40 @@ class Sheet extends Control:
 		# Drawn or not by the new words (fit_head), not the last ones'.
 		fit_head()
 
-	## A button on the title's line before Done, dressed as Done is, named
-	## "head_" + [param what]: More's Settings and Account
-	## (PhoneShell._head_more).
-	func head_button(what: String, action: Callable) -> Button:
-		var button := Button.new()
-		button.name = "head_" + what
-		button.set_meta("head", what)
-		button.theme_type_variation = &"SecondaryButton"
-		button.focus_mode = Control.FOCUS_NONE
-		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		button.pressed.connect(action)
-		title_row.add_child(button)
-		title_row.move_child(button, done.get_index())
-		return button
+	## Tabs on the title's line in place of the title, as the studio's left
+	## panel has Parts, Model and Steps along its top (phone.png): each a
+	## PanelTab, lit while its page shows, [param choose] called with its page
+	## as it is pressed; a line under them, as under the panel's. The title's
+	## words stay for a screen reader.
+	func add_tabs(pages: Array, choose: Callable) -> void:
+		_title.visible = false
+		var row := HBoxContainer.new()
+		row.name = "Tabs"
+		row.theme_type_variation = &"PanelTabRow"
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title_row.add_child(row)
+		title_row.move_child(row, 0)
+		for page: String in pages:
+			var tab := Button.new()
+			tab.name = "sheet_tab_" + page.to_lower()
+			tab.theme_type_variation = &"PanelTab"
+			tab.text = page
+			tab.toggle_mode = true
+			tab.focus_mode = Control.FOCUS_NONE
+			# A fingertip across too: "Parts" was 33 points (phone_flow).
+			tab.custom_minimum_size.x = BwTokens.CONTROL_TOUCH
+			tab.pressed.connect(choose.bind(page))
+			row.add_child(tab)
+			tabs[page] = tab
+		var line := HSeparator.new()
+		line.theme_type_variation = &"FrameLine"
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		handle.add_child(line)
+
+	## Which tab is lit ([method add_tabs]).
+	func light_tab(page: String) -> void:
+		for name_of: String in tabs:
+			(tabs[name_of] as Button).set_pressed_no_signal(name_of == page)
 
 	## The face, by the point, drawn over the whole sheet.
 	func _fit_face() -> void:
@@ -2793,9 +3079,18 @@ class Sheet extends Control:
 	func _halves() -> bool:
 		return _height_for("half") >= phone.p(PhoneShell.HALF_LEAST)
 
+	## The dock's height under a sheet from the foot, which stands on it
+	## (phone.png): the dock's tools stay in reach with a sheet up, the one
+	## open lit among them. None while the keyboard is up over the dock.
+	func _under() -> float:
+		if edge != "foot" or _keyboard() > 0.0 or phone.simple:
+			return 0.0
+		return phone.foot_height()
+
 	func _height_for(how: String) -> float:
 		var room: Vector2 = _room()
-		var full: float = room.y - phone.p(PhoneShell.TOP) - phone.p(8)
+		var floor_at: float = _under()
+		var full: float = room.y - floor_at - phone.p(PhoneShell.TOP) - phone.p(8)
 		match how:
 			"full":
 				return full
@@ -2805,7 +3100,11 @@ class Sheet extends Control:
 				if _list != null:
 					wants += _list.get_combined_minimum_size().y
 				return clampf(wants * phone.p(1.0), room.y * 0.3, full)
-		return room.y * 0.5
+		if half_wants.is_valid():
+			var wants: float = float(half_wants.call())
+			if wants > 0.0:
+				return minf(wants, full)
+		return (room.y - floor_at) * 0.5
 
 	func _place() -> void:
 		# A sheet taken off the screen has no room to be placed in: turned,
@@ -2845,11 +3144,15 @@ class Sheet extends Control:
 		# Its foot on the screen's: taller than asked where what it holds
 		# needs more, up to the whole screen.
 		custom_minimum_size = Vector2(wide, 0.0)
+		# The half stop measured again for the width it has now (the Parts
+		# sheet's rows are as tall as its tiles are wide).
+		if state == "half" and _drag_from < 0.0 and half_wants.is_valid():
+			_height = _height_for("half")
 		var tall: float = clampf(maxf(_height, get_combined_minimum_size().y), 0.0,
 			_height_for("full"))
 		if typed:
 			tall = _height_for("full")
-		position = Vector2((room.x - wide) * 0.5, room.y - tall)
+		position = Vector2((room.x - wide) * 0.5, room.y - _under() - tall)
 		size = Vector2(wide, tall)
 		custom_minimum_size = Vector2(wide, tall)
 
@@ -2962,16 +3265,14 @@ class Sheet extends Control:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_list.add_child(label)
 
-	## A menu's name, a row of its own (ListRow): tapped, its commands open
-	## under it, and fold again. A chevron at its end that points down while
-	## it is open, the theme's own.
-	func add_section(words: String, open: bool, toggled: Callable) -> void:
+	## A menu's name, a row of its own as a menu's row is (menu.png): its
+	## picture, its words, and a chevron at its end that points down while
+	## it is open. Tapped, its commands open under it, and fold again.
+	func add_section(words: String, open: bool, picture: String, toggled: Callable) -> void:
 		var row := Button.new()
 		row.text = words
 		row.theme_type_variation = &"ListRow"
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.icon = face.get_theme_icon(&"chevron_down" if open else &"chevron_right", &"BwIcons")
-		row.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.focus_mode = Control.FOCUS_NONE
 		row.set_meta("section", words)
 		row.name = "section_" + words.to_lower()
@@ -2980,6 +3281,46 @@ class Sheet extends Control:
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
 		row.pressed.connect(toggled)
 		_list.add_child(row)
+		_picture(row, picture, &"chevron_down" if open else &"chevron_right")
+
+	## A row as a menu's is (menu.png): [param picture] (BwLineIcons) before
+	## its words, every row's words starting at one line whether it has one or
+	## not, and [param chevron] (BwIcons) at its end where the row opens a
+	## list. In the row's own ink, light or dark.
+	func _picture(row: Button, picture: String, chevron: StringName = &"") -> void:
+		var drawn: Texture2D = face.get_theme_icon(StringName(picture), &"BwLineIcons") \
+			if not picture.is_empty() and face.has_theme_icon(StringName(picture), &"BwLineIcons") else null
+		row.icon = drawn if drawn != null else _blank(face.get_theme_icon(&"save", &"BwLineIcons").get_size())
+		if chevron.is_empty():
+			return
+		var mark := TextureRect.new()
+		mark.name = "Chevron"
+		mark.texture = face.get_theme_icon(chevron, &"BwIcons")
+		mark.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mark.self_modulate = row.get_theme_color(&"icon_disabled_color" if row.disabled else &"icon_normal_color")
+		var across: Vector2 = mark.texture.get_size()
+		var inset: float = row.get_theme_stylebox(&"normal").get_margin(SIDE_RIGHT)
+		PhoneShell._pin(mark, 1.0, 0.5, 1.0, 0.5,
+			Rect2(-inset - across.x, -across.y * 0.5, -inset, across.y * 0.5))
+		row.add_child(mark)
+
+	## An empty picture of [param across]: a row without one keeps its words
+	## in line with those that have one.
+	static var _blanks: Dictionary = {}
+
+	static func _blank(across: Vector2) -> Texture2D:
+		var key: Vector2i = Vector2i(maxi(1, roundi(across.x)), maxi(1, roundi(across.y)))
+		if not _blanks.has(key):
+			_blanks[key] = ImageTexture.create_from_image(Image.create(key.x, key.y, false, Image.FORMAT_RGBA8))
+		return _blanks[key]
+
+	## A line between a menu's groups.
+	func add_line() -> void:
+		var line := HSeparator.new()
+		line.theme_type_variation = &"FrameLine"
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_list.add_child(line)
 
 	func add_note(words: String) -> void:
 		var label := Label.new()
@@ -2994,101 +3335,16 @@ class Sheet extends Control:
 	func add_row(words: String, command: String) -> void:
 		_list.add_child(_row(words, command))
 
-	## [param commands] two to a line, each a row of its own as [method
-	## add_row] makes one, its words wrapped onto a second line where they
-	## are longer than the tile (More's QUICK). Four to a line on a phone on
-	## its side, whose sheet is short and wide: two to a line filled it, and
-	## the menus' names stood below its foot where a tap missed them (File
-	## tapped, 0 rows: phone_flow at 844 x 390, smalls2).
-	func add_tiles(commands: Array) -> void:
-		if commands.is_empty():
-			return
-		var grid := GridContainer.new()
-		grid.columns = 2 if _halves() \
-			else clampi(floori(minf(_room().x, phone.p(560)) / phone.p(130)), 2, 4)
-		grid.set_meta("tiles", true)
-		grid.add_theme_constant_override("h_separation", BwTokens.space("s2"))
-		grid.add_theme_constant_override("v_separation", BwTokens.space("s2"))
-		grid.mouse_filter = Control.MOUSE_FILTER_PASS
-		# A reason most greyed tiles share is said once, over them: on an
-		# empty model nine tiles each said "Put a part on the baseplate
-		# first" under their names (ux14's after walk).
-		var reasons: Dictionary = {}
-		for item: String in commands:
-			if item == PhoneShell.RECENT:
-				continue
-			var why: String = phone.shell.why_not(item) if not phone.shell.can(item) else ""
-			if not why.is_empty():
-				reasons[why] = int(reasons.get(why, 0)) + 1
-		var shared: String = ""
-		for why: String in reasons:
-			if int(reasons[why]) >= 2 and (shared.is_empty() or int(reasons[why]) > int(reasons[shared])):
-				shared = why
-		if not shared.is_empty():
-			var said := Label.new()
-			said.name = "tiles_why"
-			said.text = shared
-			said.theme_type_variation = &"DialogBody"
-			said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			said.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_list.add_child(said)
-		for item: String in commands:
-			var words: String = str(Shell.SUBMENU_WORDS.get(item, item)) if item == PhoneShell.RECENT \
-				else phone.shell.command(item).words
-			var tile: Button = _row_to(words, item, phone._show_recent) if item == PhoneShell.RECENT \
-				else _row(words, item)
-			tile.name = "quick_" + item
-			# A card pressed whole, as a tile is (CardButton), where a row of
-			# a list is words alone.
-			tile.theme_type_variation = &"CardButton"
-			# Its words without the menu's "…", in the window's language: a
-			# tile is a button, and four to a line the "…" wrapped onto a
-			# line of its own ("Instructions" over "…"). Its reason under
-			# them only where it is not the one said over the tiles.
-			tile.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-			var own: String = str(tile.get_meta("why", ""))
-			tile.text = String(TranslationServer.translate(words)).trim_suffix("…").strip_edges()
-			if not own.is_empty() and own != shared:
-				tile.text += "\n" + String(TranslationServer.translate(own))
-			tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			tile.clip_text = false
-			tile.autowrap_mode = TextServer.AUTOWRAP_WORD
-			tile.alignment = HORIZONTAL_ALIGNMENT_CENTER
-			grid.add_child(tile)
-		_list.add_child(grid)
-		grid.set_meta("most_columns", grid.columns)
-		_fewer_columns(grid)
-		# Fitted again to the width it is laid out at: the sheet's own, which
-		# on a tablet is narrower than the window's guess (wide150b).
-		grid.resized.connect(_fewer_columns.bind(grid))
-
-	## Fewer tiles to a line while a word of one is wider than a tile: its
-	## words wrap at a word and never inside one. At 150% in French two to
-	## a line was 68 units a tile, and "Enregistrer" (97) was cut in two.
-	func _fewer_columns(grid: GridContainer) -> void:
-		var tiles: Array[Node] = grid.get_children()
-		if tiles.is_empty():
-			return
-		var first: Button = tiles[0] as Button
-		var font: Font = first.get_theme_font("font")
-		var font_size: int = first.get_theme_font_size("font_size")
-		var longest: float = 0.0
-		for tile: Node in tiles:
-			for word: String in (tile as Button).text.replace("\n", " ").split(" ", false):
-				longest = maxf(longest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
-		# The grid's own width once laid out (its wrapping tiles ask for
-		# little, so it is the sheet's); before, the sheet's inside its own
-		# margins and its scroller's.
-		var across: float = grid.size.x if grid.size.x > 0.0 \
-			else (minf(_room().x, phone.p(560)) - phone.p(40)) / phone.p(1.0)
-		var gap: float = float(grid.get_theme_constant("h_separation"))
-		var margins: float = first.get_theme_stylebox("normal").get_minimum_size().x
-		var columns: int = int(grid.get_meta("most_columns", grid.columns))
-		while columns > 1 and (across - gap * (columns - 1)) / columns - margins < longest:
-			columns -= 1
-		if grid.columns != columns:
-			grid.columns = columns
+	## A row as a menu has it ([method _picture]): the command's own row
+	## ([method _row]), or one that does [param action] in place of a command
+	## (Open recent's, [method _row_to]), with [param picture] before its
+	## words and a chevron where it opens a list ([param opens]).
+	func add_menu_row(words: String, command: String, picture: String, opens: bool = false,
+			action: Callable = Callable()) -> Button:
+		var row: Button = _row_to(words, command, action) if action.is_valid() else _row(words, command)
+		_list.add_child(row)
+		_picture(row, picture, &"chevron_right" if opens else &"")
+		return row
 
 	## A row of a list (ListRow), a finger's height in the touch theme, lit
 	## (the role's chosen look) where its command is on.
@@ -3167,14 +3423,14 @@ class Sheet extends Control:
 					out.append(child)
 		return out
 
-	## More's first rows, two to a line ([method add_tiles]).
+	## More's first rows, the most used (PhoneShell.QUICK), named "quick_"
+	## and the command as the tiles they were are.
 	func tiles() -> Array[Control]:
 		var out: Array[Control] = []
 		if _list != null:
 			for child: Node in _list.get_children():
-				if child is GridContainer and child.has_meta("tiles"):
-					for tile: Node in child.get_children():
-						out.append(tile as Control)
+				if child is Button and child.has_meta("quick"):
+					out.append(child as Control)
 		return out
 
 	## More's menu names, each a row that opens its commands.

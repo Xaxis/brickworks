@@ -505,22 +505,19 @@ const PHONE_BAR: Array = [
 	["more", "", ""],
 ]
 
-## More's first rows, two to a line above the menus' names: the commands
-## the walk by finger reached for, each two taps (More and the row) where in
-## its menu it was More, the menu, a drag or more to bring the row into
-## sight and the row: Render 6 to 7 taps to the desktop's 2, Instructions 4
-## to 1, Check stability 4 to 5 to 1, Cut away 9 to 11 to 2, Simulate 9 to 2
-## (docs/app_ux8/phonewalk.md, smalls2). Each is in its menu too, and one
-## the window does not offer (Shell._shown) is left out here as there.
-## Share last (askhelp): More, Share, Ask in Talk is a question in Talk in
-## three taps, File's menu folded under More made it four.
-## Find a command and Open recent second and third (phonechrome): at 820 and
-## 390 More had neither, so the walk's "hide" by name did nothing and the
-## newest save was reached only from the studio's first screen
-## (docs/APP_UX12.md, rough edge 11). "recent" is Open recent's saves, a
-## sheet of them newest first (PhoneShell._show_recent), no command.
-const MORE_TILES: Array[String] = ["save", "palette", "recent", "instructions", "timeline", "render",
-	"measure", "cut", "stability", "simulate", "pose", "select_all", "share"]
+## More's first rows, above the menus' names, the most used as a menu leads
+## with them (phone.png, menu.png; phonelook2): Save, Open recent, Search
+## (Find a command), Fit, Simple mode, each two taps (More and the row).
+## Open recent and Search were missing at 820 and 390, so the walk's "hide"
+## by name did nothing and the newest save was reached only from the
+## studio's first screen (phonechrome, docs/APP_UX12.md, rough edge 11).
+## The rest of what was here (Render, Instructions, Check stability, Cut
+## away, Simulate…) is a row of its menu, one tap more; Share is the top
+## bar's. Each is in its menu too, and one the window does not offer
+## (Shell._shown) is left out here as there; Fit only on a phone held
+## upright, whose model has no Fit over it. "recent" is Open recent's saves,
+## a sheet of them newest first (PhoneShell._show_recent), no command.
+const MORE_TILES: Array[String] = ["save", "recent", "palette", "fit", "simple_mode"]
 
 ## Simple's commands, flagged "both" ([member Command.modes]): the ones its
 ## controls run (the top bar's Undo, Redo, Save and Share, Fit, and the

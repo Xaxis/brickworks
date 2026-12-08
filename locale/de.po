@@ -21432,3 +21432,6 @@ msgstr "Pro Seite: wie es passt"
 
 msgid "As they fit"
 msgstr "Wie sie passen"
+
+msgid "This model's steps are the timeline's to work out: Build, Timeline."
+msgstr "Die Schritte dieses Modells ermittelt die Zeitleiste: Bauen, Zeitleiste."

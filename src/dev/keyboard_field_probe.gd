@@ -188,9 +188,11 @@ func _sheet_search() -> void:
 		await process_frame
 		_touch.keyboard_is(0.0)
 		await _frames(8)
-		_check("sheet %d: the keyboard gone, the sheet back at its own height (%d, was %d) on the screen's foot (%d)"
-			% [n + 1, sheet.size.y, own, sheet.get_global_rect().end.y],
-			absf(sheet.size.y - own) <= 1.0 and absf(sheet.get_global_rect().end.y - screen.y) <= 1.0)
+		# Standing on the row of tools again, as a phone's sheets do (phonelook2).
+		var dock: float = screen.y - phone.foot_height()
+		_check("sheet %d: the keyboard gone, the sheet back at its own height (%d, was %d) on the row of tools (%d, the row's top %d)"
+			% [n + 1, sheet.size.y, own, sheet.get_global_rect().end.y, dock],
+			absf(sheet.size.y - own) <= 1.0 and absf(sheet.get_global_rect().end.y - dock) <= 1.0)
 	phone.call("_chose", "parts")
 	await _frames(10)
 

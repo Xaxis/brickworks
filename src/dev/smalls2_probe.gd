@@ -35,9 +35,11 @@ extends SceneTree
 const CAR := "res://models/car.ldr"
 ## A fingertip, points: Phone.TARGET, read to half a point.
 const LEAST := Phone.TARGET - 0.5
-## The commands More is to have in two taps, as the walk names them.
-const WALKED: Array[String] = ["render", "instructions", "stability", "cut", "measure", "simulate",
-	"pose", "select_all", "timeline"]
+## The commands More leads with, each in two taps (PhoneShell.QUICK, the
+## menu's look since phonelook2: Save, Open recent, Search, Fit, Simple
+## mode); the rest the walk reached for (Cut away, Check stability, the
+## timeline) are rows of their menus, in three.
+const WALKED: Array[String] = ["save", "recent", "palette", "fit", "simple_mode"]
 ## A mouse's words, which a finger has no use for.
 const MOUSE := "\\b([Cc]lick(s|ed|ing)?|[Rr]ight[- ]click|[Hh]over(s|ed|ing)?)\\b"
 
@@ -198,24 +200,25 @@ func _more() -> void:
 	_check("File's name in sight under them (%.0f to %.0f of the list's %.0f to %.0f pt)"
 		% [file_at.position.y / _pt(), file_at.end.y / _pt(), list.position.y / _pt(),
 			list.end.y / _pt()], file != null and list.grow(1.0).encloses(file_at))
-	# Cut away, by its row: More and the row.
+	# Cut away, by its row in View: More, View and the row.
 	var see: SeeInside = _shell.see_inside
 	var was: bool = see.cutting
 	_presses = 1
-	if named.has("phone_quick_cut"):
-		await _tap(_middle(named["phone_quick_cut"]))
+	var cut: Control = await _menu_row("view", "cut")
+	if cut != null:
+		await _tap(_middle(cut))
 		await _frames(10)
-	_check("Cut away from More in %d taps (the desktop's K, 1; at most 2): cutting %s, was %s"
-		% [_presses, see.cutting, was], see.cutting and not was and _presses <= 2)
+	_check("Cut away from More in %d taps (the desktop's K, 1; at most 3): cutting %s, was %s"
+		% [_presses, see.cutting, was], see.cutting and not was and _presses <= 3)
 	if see.cutting:
 		_shell.run("cut")
 		await _frames(5)
-	# Check stability, said: More and the row.
+	# Check stability, said: More, Tools and the row.
 	_presses = 0
 	await _tap(_middle(_named("phone_more")))
 	await _frames(10)
 	var said: String = ""
-	var row: Control = _phone.call("controls_by_name").get("phone_quick_stability") as Control
+	var row: Control = await _menu_row("tools", "stability")
 	if row != null:
 		_bar.say("")
 		await _tap(_middle(row))
@@ -224,9 +227,29 @@ func _more() -> void:
 			said = _bar.status_text()
 			if not said.is_empty():
 				break
-	_check("Check stability from More in %d taps (the desktop's 1; at most 2): said \"%s\""
-		% [_presses, said.left(80)], row != null and not said.is_empty() and _presses <= 2)
+	_check("Check stability from More in %d taps (the desktop's 1; at most 3): said \"%s\""
+		% [_presses, said.left(80)], row != null and not said.is_empty() and _presses <= 3)
 	await _frames(10)
+
+
+## [param command]'s row in More's menu [param menu], opened by a tap on its
+## name and brought into sight as a finger's drag brings it (no tap).
+func _menu_row(menu: String, command: String) -> Control:
+	var section: Control = _phone.call("controls_by_name").get("phone_section_" + menu) as Control
+	if section == null:
+		return null
+	await _tap(_middle(section))
+	await _frames(10)
+	var row: Control = _phone.call("controls_by_name").get("phone_row_" + command) as Control
+	if row == null:
+		return null
+	var up: Node = row.get_parent()
+	while up != null and not (up is ScrollContainer):
+		up = up.get_parent()
+	if up != null:
+		(up as ScrollContainer).ensure_control_visible(row)
+		await _frames(6)
+	return row
 
 
 ## The part of a sheet its rows are drawn in: under its head, above its foot.
@@ -251,7 +274,7 @@ func _timeline() -> void:
 	_presses = 0
 	await _tap(_middle(_named("phone_more")))
 	await _frames(10)
-	var row: Control = _phone.call("controls_by_name").get("phone_quick_timeline") as Control
+	var row: Control = await _menu_row("build", "timeline")
 	if row == null:
 		# The base's: the row in Build, More closed as its row closes it.
 		var done: Control = _phone.call("controls_by_name").get("phone_sheet_more_done") as Control
@@ -266,8 +289,8 @@ func _timeline() -> void:
 		if steps.visible and steps.current_step() != null:
 			break
 	await _frames(20)
-	_check("the timeline from More's row in %d taps (the desktop's B, 1; at most 2)" % _presses,
-		steps.visible and row != null and _presses <= 2)
+	_check("the timeline from More's Build row in %d taps (the desktop's B, 1; at most 3)" % _presses,
+		steps.visible and row != null and _presses <= 3)
 	await _shot("2_timeline")
 	var named: Dictionary = steps.controls_by_name()
 	# Since ux15 a phone's bar is one row of five, the Booklet row in its

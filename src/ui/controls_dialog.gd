@@ -336,6 +336,7 @@ func _lay_out_face() -> void:
 	var phone: bool = _on_phone()
 	_settings_face.vertical = phone
 	var pushed: bool = phone and not section_shown.is_empty()
+	_fit_rows(phone)
 	_nav_scroll.visible = not phone or section_shown.is_empty()
 	_nav.custom_minimum_size.x = 0.0 if phone else NAV_WIDE
 	_pages.visible = not phone or pushed
@@ -385,7 +386,26 @@ func _setting_row(page: VBoxContainer, words: String, control: Control, tip: Str
 	control.accessibility_name = words
 	row.add_child(control)
 	page.add_child(row)
+	_setting_rows.append(row)
 	return row
+
+
+## Every row [method _setting_row] made: on a phone's sheet each gives way to
+## the window's width ([method _fit_rows]).
+var _setting_rows: Array[HBoxContainer] = []
+
+
+## A row's control as wide as its words on a phone's sheet, and the label's
+## words wrapping beside it: at Interface size 150% a 390 phone's sheet is
+## 260 units across, and the label and a control 200 wide held Settings 59
+## units past either side of it, Done off the screen (app_a11y, rel-m396).
+## At a desk the controls line up, CONTROL_WIDE each.
+func _fit_rows(phone: bool) -> void:
+	for row: HBoxContainer in _setting_rows:
+		var words: Label = row.get_child(0) as Label
+		var control: Control = row.get_child(1) as Control
+		control.custom_minimum_size.x = 0.0 if phone else CONTROL_WIDE
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if phone else TextServer.AUTOWRAP_OFF
 
 
 ## The bindings, read from the one place they are written down, and those
@@ -887,6 +907,8 @@ func _toggle(column: VBoxContainer, text: String, why: String,
 	box.tooltip_text = why
 	box.button_pressed = on
 	box.focus_mode = Control.FOCUS_NONE
+	# Its words wrap where the sheet is narrower than they are (150% on a phone).
+	box.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.toggled.connect(func(pressed: bool) -> void:
 		set_it.call(pressed)
 		ViewPrefs.keep()
@@ -995,6 +1017,7 @@ func _done_note_choice(column: VBoxContainer) -> void:
 		+ "attention, or in a browser, a notification says so.")
 	done_note.button_pressed = DoneNote.wanted()
 	done_note.focus_mode = Control.FOCUS_NONE
+	done_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	done_note.toggled.connect(func(on: bool) -> void:
 		DoneNote.want(on)
 		changed.emit())

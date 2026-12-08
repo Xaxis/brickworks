@@ -11,11 +11,22 @@
 ##
 ## One state at a time, worked out afresh every frame by [method choose]
 ## from what is true now — the tool, the keys held, what is under the
-## pointer — and shown through Godot's default cursor shape: the shape the
-## window uses wherever no control is under the pointer, which is exactly
-## the model. Panels, text fields and buttons keep their own (an I-beam, a
-## pointing hand), because the control under the pointer always wins over
-## the default.
+## pointer — and shown through Godot's default cursor shape while the
+## pointer is over the model, and nowhere else.
+##
+## Not everywhere: the default is the shape wherever no control takes the
+## pointer, and that is not only the model. While a menu is open it holds the
+## pointer, so the window's own bar, panels and model under it have no control
+## for the pointer, and neither has the menu's own padding round its rows: all
+## of it showed the default, the tool's picture. Paint's bucket was drawn on
+## File and down File's open menu (the owner, 12-07: "the cursor feature
+## doesn't appropriately change based on the area it's over"; cursorzones_probe
+## found it at 2957 of 3653 spots in and round the menu, the web preview on the
+## bar and the menu's edge). So the tool's state is shown only over the model
+## ([method over_model], and Main's own reckoning of its panels); anywhere else
+## the default is the arrow ([constant INTERFACE]), and each control shows the
+## platform's own: the arrow, the pointing hand on what is pressed, the I-beam
+## in text, a splitter's arrows.
 ##
 ## Polled, not switched by events, because every stale cursor is an
 ## ending that never arrived: a drag let go outside the window, a dialog
@@ -27,8 +38,13 @@
 class_name Cursors
 extends CanvasLayer
 
+## The pointer over the interface: the default the arrow, under whatever the
+## control there asks for.
+const INTERFACE := "interface"
+
 ## The states the system draws, and the shape each is shown as.
 const SYSTEM := {
+	INTERFACE: Input.CURSOR_ARROW,
 	"arrow": Input.CURSOR_ARROW,
 	"select": Input.CURSOR_POINTING_HAND,
 	"blocked": Input.CURSOR_FORBIDDEN,
@@ -119,6 +135,10 @@ class Situation extends RefCounted:
 	## The pointer for what a left drag that starts on nothing does, by
 	## the navigation preset and Shift (ViewPrefs.drag_verb).
 	var left_drag: String = "orbit"
+	## Over one of the app's own panels or overlays, by the app's reckoning
+	## (Main._over_panel_at): a click there is the interface's, not the
+	## model's, whatever control the window finds under the pointer.
+	var over_interface: bool = false
 
 	## A drag is going on: a button holds the view or a part, or draws a
 	## box. Only then does the pointer keep its shape over the panels
@@ -269,10 +289,40 @@ func shielding() -> bool:
 	return _shield.mouse_filter != Control.MOUSE_FILTER_IGNORE
 
 
-## The pointer for what is true now: its state, and the sheet over the
-## panels while a drag goes on.
+## The pointer for what is true now: its state over the model, the sheet
+## over the panels while a drag goes on, and the interface's own elsewhere.
+##
+## A drag begun on the model keeps its pointer across the interface until it
+## is let go (the sheet carries it); then the zone under it has its own.
 func show_for(now: Situation) -> void:
-	show_state(choose(now), now.dragging())
+	var dragging: bool = now.dragging()
+	if not dragging and (now.over_interface or not over_model()):
+		show_state(INTERFACE)
+		return
+	show_state(choose(now), dragging)
+
+
+## Whether the pointer is over the model: no control of the interface under
+## it, and no menu, popup or dialog of the app's over it or holding the
+## window.
+##
+## A menu that is open holds the whole window, as a platform's menus do: a
+## click outside it only closes it, so the model beside it is no place for a
+## tool's pointer either. The same for a dialog that holds the window. A
+## tooltip is passed through, never pointed at.
+func over_model() -> bool:
+	var view: Viewport = get_viewport()
+	var over: Control = view.gui_get_hovered_control()
+	if over != null and over != _shield:
+		return false
+	var at: Vector2 = view.get_mouse_position()
+	for window: Window in view.get_embedded_subwindows():
+		if not window.visible or window.mouse_passthrough or window.unfocusable:
+			continue
+		if window.popup_window or window.exclusive \
+				or Rect2(Vector2(window.position), Vector2(window.size)).has_point(at):
+			return false
+	return true
 
 
 ## Put the pointer in a state, and over the panels as well while

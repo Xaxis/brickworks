@@ -21431,3 +21431,6 @@ msgstr "Par page : selon la place"
 
 msgid "As they fit"
 msgstr "Selon la place"
+
+msgid "This model's steps are the timeline's to work out: Build, Timeline."
+msgstr "Les étapes de ce modèle sont calculées par la chronologie : Construire, Chronologie."

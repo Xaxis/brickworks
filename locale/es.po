@@ -21431,3 +21431,6 @@ msgstr "Por página: según quepan"
 
 msgid "As they fit"
 msgstr "Según quepan"
+
+msgid "This model's steps are the timeline's to work out: Build, Timeline."
+msgstr "Los pasos de este modelo los calcula la línea de tiempo: Construir, Línea de tiempo."

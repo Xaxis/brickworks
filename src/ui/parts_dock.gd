@@ -482,7 +482,8 @@ func _build() -> void:
 			places.remove_child(chip)
 			_kinds_row.add_child(chip)
 		places.free()
-		# Only chips that fit whole, fitted again as the strip's width changes.
+		# Only chips that fit whole, fitted again as the strip's width changes,
+		# More… in the strip straight after the last of them (_fit_strip).
 		_kinds_scroll.resized.connect(_fit_strip)
 	else:
 		# The kinds in the same wrapping line, More… after them.
@@ -494,7 +495,9 @@ func _build() -> void:
 	_more_kinds.focus_mode = Control.FOCUS_ACCESSIBILITY
 	_more_kinds.text = tr("More…")
 	_more_kinds.toggled.connect(func(open: bool) -> void: _kinds_panel.visible = open)
-	kinds_line.add_child(_more_kinds)
+	# Under a finger in the strip, after its last whole chip (phone.png); at a
+	# desk after the kinds in the line that wraps.
+	(_kinds_row if by_finger else kinds_line).add_child(_more_kinds)
 	_kinds_panel = PanelContainer.new()
 	_kinds_panel.name = "AllKinds"
 	_kinds_panel.theme_type_variation = &"Popover"
@@ -755,18 +758,22 @@ func _fill_kinds() -> void:
 ## words misspelt (phonelook, 12-07), as cut chips did at a desk before
 ## studio3 wrapped them. Measured, never shown to see: a chip shown and hidden
 ## again is a change of the strip's size, laid out again (IdleDraw).
+##
+## More… is the strip's last chip, straight after the last whole one
+## (phone.png), its room kept: beside the strip at the line's end, it left a
+## gap the width of a chip that did not fit before it (phonelook2).
 func _fit_strip() -> void:
 	if not by_finger or _kinds_scroll == null or not is_inside_tree():
 		return
-	var room: float = _kinds_scroll.size.x
+	var gap: float = float(_kinds_row.get_theme_constant("separation"))
+	var room: float = _kinds_scroll.size.x - _more_kinds.get_combined_minimum_size().x - gap
 	if room <= 0.0:
 		return
-	var gap: float = float(_kinds_row.get_theme_constant("separation"))
 	var used: float = 0.0
 	var full: bool = false
 	for child: Node in _kinds_row.get_children():
 		var chip := child as Control
-		if chip == null or chip.is_queued_for_deletion():
+		if chip == null or chip.is_queued_for_deletion() or chip == _more_kinds:
 			continue
 		var wants: float = chip.get_combined_minimum_size().x
 		var fits: bool = not full and used + wants <= room + 0.5
