@@ -406,13 +406,31 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   tool's panel's (`Main._give_fold`) and the timeline's `Fold` (StepsBar.set_folded, its bar
   `timeline_unfold`); folded, a 40-wide rail (`FrameLeft`/`FrameRight` `rail_width`) at the
   window's edge, `rail_left_parts|model|steps|<tool>|unfold`, `rail_right_inspector|
-  assistant|unfold` (`FoldRail.controls_by_name`); a 150 ms slide to the rail's width
-  (`SideDock._slide_zone`, none with Reduce motion). Commands `panel_left` (Ctrl+[),
-  `panel_right` (Ctrl+]), `panel_timeline`, `focus_model` (Ctrl+\, and Tab) in View ›
+  assistant|unfold` (`FoldRail.controls_by_name`), the unfold chevron at the rail's TOP in
+  the very spot the head's fold was (stepsbar: `FoldRail.at_edge` puts each head's fold
+  (RAIL-FOLD_SIZE)/2 from the window's edge; it was at the rail's foot); a 150 ms slide to
+  the rail's width (`SideDock._slide_zone`, none with Reduce motion). Commands `panel_left` (Ctrl+[),
+  `panel_right` (Ctrl+]), `panel_timeline`, `focus_model` (Ctrl+\, and Tab while the model
+  has the keys: Tab with a dialog over the frame goes into it, `FocusGuard._tab_in`) in View ›
   Panels, handled in `Shell.handle_key`; kept as parts_open / frame_inspector /
   assistant_open / narrow_side / timeline_folded; `?panels=folded` (`--panels=folded`) opens
   every side folded. `sidefold probe` drives all of it at 1440x900, 1280x800 and 1100x700
-  with pictures. The strip of notices over the model never shows under the
+  with pictures. `the steps timeline is one strip` (stepsbar, 12-07,
+  `StepsBar._build_strip`): a desk's and a tablet's timeline in FrameTimeline, in the
+  theme of the moment (`StepsBar.retheme`, BwTheme.FOLLOWS; it was dark in light), a
+  scrubber line (`ScrubLine`: the steps a tick each, `_draw_scrubber`, the slider over the
+  bricks only in As made and History; its caption) and one row (`Controls`): First, Back,
+  Play/Pause, Next, Last (IconButton, line pictures `first|play|pause|last`), the speed
+  picker `steps_speed` (its menu the speeds and Play backwards, Reverse's home), Find; at
+  rest Edit steps (`steps_edit`) and Done (`steps_done`); Edit steps a mode
+  (`is_editing_steps`): New step, Merge with next, Move to step…, Delete step (words where
+  `_fit_strip` finds room), `steps_edit_more` (its `edit_menu`: Step earlier, Step later,
+  Name the step…, Plan steps, Order) and `steps_edit_done`. The booklet's page tools are
+  the Booklet's panel (`StepsBar._build_booklet`, seated in Main's tool column), opened by
+  the tool bar's Booklet (`booklet_tools`, Build › Booklet page › Booklet tools; tool bar name `booklet`):
+  `booklet_*` and `steps_name`, Page setup… and Print instructions… (`booklet_print`,
+  `steps_booklet`). A phone keeps its five and its More. `stepsbar probe` (1440x900;
+  PROBE_SIZE=1280x720) drives it dark and light with pictures, the folds' chevrons and Tab. The strip of notices over the model never shows under the
   frame: each note in it is a line of the bell's list (`Main._notes_to_bell`), "Opened Car"
   too. Every desktop window draws a pixel a unit (`Main.screen_factor`), short ones (1280 x 720,
   1100 x 700: 0.92 until shortscreen) and big ones (1920 x 1080: 1.2 until shortscreen) too, so

@@ -52,11 +52,16 @@ func _ready() -> void:
 	column.name = "Column"
 	column.theme_type_variation = &"FrameColumn"
 	add_child(column)
+	var top := HBoxContainer.new()
+	top.name = "HeadRow"
+	top.theme_type_variation = &"FrameRow"
+	column.add_child(top)
 	var head := MarginContainer.new()
 	head.name = "Head"
-	head.custom_minimum_size = Vector2(0, 40)
+	head.custom_minimum_size = Vector2(0, FoldRailScript.HEAD_TALL)
 	head.theme_type_variation = &"PanelHeadPad"
-	column.add_child(head)
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(head)
 	var head_row := HBoxContainer.new()
 	head.add_child(head_row)
 	var title := Label.new()
@@ -71,11 +76,12 @@ func _ready() -> void:
 	_count.theme_type_variation = &"PanelNote"
 	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head_row.add_child(_count)
-	# Its fold at the head's outer corner, as every side panel's (panelfold).
+	# Its fold at the head's outer corner, as every side panel's (panelfold),
+	# where the folded rail has its unfold (FoldRail.at_edge).
 	_fold = FoldRailScript.fold_button("right", "Hide the inspector ({panel_right})", func() -> void:
 		if fold.is_valid():
 			fold.call())
-	head_row.add_child(_fold)
+	top.add_child(FoldRailScript.at_edge(_fold, false))
 	var line := HSeparator.new()
 	line.theme_type_variation = &"FrameLine"
 	column.add_child(line)

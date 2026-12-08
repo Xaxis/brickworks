@@ -14,15 +14,15 @@ Brickworks lays the [booklet](/docs/instructions#booklet) out for you. Here is h
 
 ## Change how a step is printed {#booklet-by-hand}
 
-Go to the step on the [timeline](/docs/instructions#timeline) ([[B]]), in **Build order** or **Author's steps**, and use its **Booklet** row, or **Build › Booklet page**:
+![The Booklet's panel beside the model at step 3: Name…; View (turns, Higher, Lower, This view, Usual view, zoom); Page (Bigger, Smaller, New page, Alone, steps on a page); Show (Parts list, Callout, Outline new, Lay out…); Page setup… and Print instructions…; the timeline under the model.](/docs/img/booklet-panel.webp "Booklet on the tool bar: how each step prints.")
 
-- **Turn left**, **Turn right** (45°), **Higher**, **Lower** (15°), **Zoom in** and **Zoom out** change the step's picture; **This view** draws it from where the window looks now, and **Usual view** puts the booklet's angle back. The menu has them under **Step's view**.
-- **Bigger** and **Smaller** draw the step larger or smaller on its page.
-- **New page** starts a page with the step, and **Alone** gives it a page of its own. **Per page** puts at most 1, 2 or 4 steps on a page (**Steps a page** in the menu).
-- **Parts list** shows or leaves off the step's box of parts. **Callout** builds the sub-assembly the step puts on in a box beside it, or on pages of its own.
-- **Outline new** outlines every step's new parts in orange.
+Press **Booklet** on the tool bar (**Build › Booklet page › Booklet tools**). Its panel opens beside the model with the [timeline](/docs/instructions#timeline) under it, and works on the step the timeline is on: go to a step with the timeline's **Back** and **Next** ([[Left]], [[Right]]) or a click on it, and change how that step prints. Its tools, each a picture over its word, are in three groups:
 
-Press one again to put it back.
+- **View**: **Turn left**, **Turn right** (45°), **Higher**, **Lower** (15°), **Zoom in** and **Zoom out** change the step's picture; **This view** draws it from where the window looks now, and **Usual view** puts the booklet's angle back.
+- **Page**: **Bigger** and **Smaller** draw the step larger or smaller on its page; **New page** starts a page with the step, and **Alone** gives it a page of its own. **Steps on a page** puts at most 1, 2 or 4 on a page.
+- **Show**: **Parts list** shows or leaves off the step's box of parts. **Callout** builds the sub-assembly the step puts on in a box beside it, or on pages of its own. **Outline new** outlines every step's new parts in orange. **Lay out…** lays the step's page out by hand ([below](#lay-out)).
+
+A line under them says how the step is set. At the top is the step's name, and **Name…** to give it one; at the foot, **Page setup…** and **Print instructions…**. Press a tool again to put it back. Every one is also in **Build › Booklet page**, the view's under **Step's view**, and in **Search commands** ([[Ctrl+K]]). **Booklet** again, or the panel's ×, puts it away; the timeline stays.
 
 <!-- covers
 ui:the booklet by hand
@@ -83,9 +83,9 @@ ui:the booklet's own cover and colours
 
 ## Lay a page out by hand {#lay-out}
 
-![Lay out the page, on page 2 of the car's booklet: four steps, each with its picture, parts box and number in a dashed box to drag; rulers along the top and left; and along the top Add words, Add a picture, Draw an arrow, Turn and Opacity, Put back, Apply to later pages and Done.](/docs/img/booklet-lay-out.webp "Lay out the page… on the timeline's Booklet row.")
+![Lay out the page, on page 2 of the car's booklet: four steps, each with its picture, parts box and number in a dashed box to drag; rulers along the top and left; and along the top Add words, Add a picture, Draw an arrow, Turn and Opacity, Put back, Apply to later pages and Done.](/docs/img/booklet-lay-out.webp "Lay out… in the Booklet's panel.")
 
-**Lay out page…** on the timeline's Booklet row (**Build › Booklet page › Lay out the page…**) puts the step's page in your hands:
+**Lay out…** in the Booklet's panel (**Build › Booklet page › Lay out the page…**) puts the step's page in your hands:
 
 1. Drag the step's picture, parts list, callout and number where they go, and a corner to size each.
 2. **Add words**, **Add a picture…** or **Draw an arrow**. Drag the dot in the middle of an arrow's stretch to bend it there; double-click a bend to take it out.

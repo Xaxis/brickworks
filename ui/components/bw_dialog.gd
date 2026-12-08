@@ -249,6 +249,13 @@ func ask(host: Node = null) -> Result:
 		visible = true
 		_root.visible = true
 		_root.mouse_filter = Control.MOUSE_FILTER_STOP
+		# Over the frame while it shows (FocusGuard.OVER): Tab in one of its
+		# fields goes on to its next control, and Tab with nothing focused
+		# goes into it, never to the panels behind it (stepsbar, 12-07: Tab
+		# in Page setup's first field gave the keys back to the model behind
+		# it). Only while shown: a dialog made and not yet opened is not over
+		# anything (a11y_keys: F6 went into one).
+		_root.add_to_group(&"over_the_frame")
 		_root.theme = _theme()
 		# Kept hidden since the window was last resized or rescaled, its
 		# ground and frame kept the size they had (a hidden layer's controls
@@ -453,6 +460,8 @@ func _ready() -> void:
 		_hide_kept()
 		return
 	_open.append(self)
+	# Over the frame while it shows (FocusGuard.OVER; ask() says why).
+	_root.add_to_group(&"over_the_frame")
 	_trap_focus.call_deferred()
 	_for_a_finger.call_deferred()
 	_animate(true)
@@ -773,6 +782,7 @@ func _hide_kept() -> void:
 	visible = false
 	_root.visible = false
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.remove_from_group(&"over_the_frame")
 
 
 ## How far it rises as it opens: a sheet overrides this.

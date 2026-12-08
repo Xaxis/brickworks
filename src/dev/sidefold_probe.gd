@@ -2,7 +2,7 @@
 ## owner's ask; docs/STUDIO_LAYOUT.md): the left panel, the right column, a
 ## tool's panel and the timeline each fold by the chevron at its head's outer
 ## corner to a rail (or a bar) at its edge, and come back by the rail's
-## pictures, its foot's chevron, Ctrl+[ and Ctrl+], View › Panels and Focus
+## pictures, its top's chevron (where the head's was), Ctrl+[ and Ctrl+], View › Panels and Focus
 ## the model (Ctrl+\). Folded, the model's room grows by the panel's width
 ## less the rail's, the rails never over the model; where the columns take
 ## turns (under 1350 points) a folded panel is its rail and opening one folds
@@ -105,9 +105,16 @@ func _run() -> void:
 	# The left panel by its chevron.
 	var left_w: float = left.get_global_rect().size.x
 	var grip: float = float(SideDock.DockGrip.WIDE)
-	_press((left.call("controls_by_name") as Dictionary).get("fold_left"), "the left panel's chevron")
+	var head_fold: Control = (left.call("controls_by_name") as Dictionary).get("fold_left")
+	var fold_at: Vector2 = head_fold.get_global_rect().get_center() if head_fold != null else Vector2.ZERO
+	_press(head_fold, "the left panel's chevron")
 	await _settle()
 	_check("its chevron folds the left panel", not left.is_visible_in_tree() and left_rail.visible)
+	# Fold and unfold in the same spot (stepsbar): the rail's chevron at its
+	# top, where the head's was; it was at the rail's foot.
+	var unfold_at: Vector2 = _rail(left_rail, "rail_left_unfold").get_global_rect().get_center()
+	_check("...the rail's chevron at its top, where the head's was (%s, was %s)" % [unfold_at, fold_at],
+		unfold_at.distance_to(fold_at) <= 1.0)
 	_check("...to a rail at the left edge (%s)" % left_rail.get_global_rect(),
 		absf(left_rail.get_global_rect().position.x) <= 0.5)
 	var grew: float = view.size.x - open_w
@@ -116,9 +123,9 @@ func _run() -> void:
 	_check("...its rail shows Parts, Model tree and Steps", _rail_has(left_rail, ["parts", "model", "steps"]))
 	_clear(view, "left folded")
 	await _shot("left_folded")
-	_press(_rail(left_rail, "rail_left_unfold"), "the rail's foot")
+	_press(_rail(left_rail, "rail_left_unfold"), "the rail's chevron")
 	await _settle()
-	_check("the rail's foot brings it back as it was", left.is_visible_in_tree() and not left_rail.visible
+	_check("the rail's chevron brings it back as it was", left.is_visible_in_tree() and not left_rail.visible
 		and absf(view.size.x - open_w) <= 1.0)
 
 	# The right column by its chevron where it stands; by its rail where the
@@ -159,7 +166,7 @@ func _run() -> void:
 		_check("the left panel folds too: one rail each side", left_rail.visible and right_rail.visible)
 		_clear(view, "both rails in turns")
 		await _shot("left_folded")
-		_press(_rail(left_rail, "rail_left_unfold"), "the rail's foot")
+		_press(_rail(left_rail, "rail_left_unfold"), "the rail's chevron")
 		await _settle()
 
 	# The keys: Ctrl+[ and Ctrl+], and the colour in hand stays.
@@ -287,7 +294,7 @@ func _run() -> void:
 		and left_rail.visible and _rail_has(left_rail, ["parts"]) and not _rail_has(left_rail, ["model"]))
 	_clear(view, "Simple folded")
 	await _shot("simple_folded")
-	_press(_rail(left_rail, "rail_left_unfold"), "the rail's foot")
+	_press(_rail(left_rail, "rail_left_unfold"), "the rail's chevron")
 	await _settle()
 	_check("...and back", left.is_visible_in_tree() and not left_rail.visible)
 	_main.call("use_controls", &"full")

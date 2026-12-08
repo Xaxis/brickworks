@@ -21392,3 +21392,43 @@ msgstr "Tuyau, câble ou chaîne"
 
 msgid "Finish surfaces"
 msgstr "Finition des surfaces"
+
+# stepsbar: the timeline as one strip, Edit steps a mode, the Booklet's panel
+msgid "Editing steps"
+msgstr "Modification des étapes"
+
+msgid "Order"
+msgstr "Ordre"
+
+msgid "Booklet tools"
+msgstr "Outils des instructions"
+
+msgid "Steps on a page"
+msgstr "Étapes par page"
+
+msgid "Lay out…"
+msgstr "Mettre en forme…"
+
+msgid "Close the Booklet"
+msgstr "Fermer les instructions"
+
+msgid "More step edits"
+msgstr "Autres modifications d'étape"
+
+msgid "go to a step on the timeline"
+msgstr "allez à une étape sur la chronologie"
+
+msgid "Done editing the steps"
+msgstr "Terminer la modification des étapes"
+
+msgid "As made"
+msgstr "Comme construit"
+
+msgid "Author's steps"
+msgstr "Étapes de l'auteur"
+
+msgid "Per page: as fit"
+msgstr "Par page : selon la place"
+
+msgid "As they fit"
+msgstr "Selon la place"

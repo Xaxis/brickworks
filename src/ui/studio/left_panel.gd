@@ -51,20 +51,26 @@ func _ready() -> void:
 	column.name = "Column"
 	column.theme_type_variation = &"FrameColumn"
 	add_child(column)
+	# Its fold at the head's outer corner (panelfold, FoldRail): every side
+	# panel's, the same control in the same place, toward the edge it folds
+	# to, and where the folded rail has its unfold (FoldRail.at_edge).
+	var top := HBoxContainer.new()
+	top.name = "Head"
+	top.theme_type_variation = &"FrameRow"
+	column.add_child(top)
+	_fold = FoldRailScript.fold_button("left", "Hide the left panel ({panel_left})", func() -> void:
+		if fold.is_valid():
+			fold.call())
+	top.add_child(FoldRailScript.at_edge(_fold, true))
 	var head := MarginContainer.new()
 	head.name = "Tabs"
 	head.theme_type_variation = &"PanelHeadPad"
-	column.add_child(head)
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(head)
 	_head = head
 	var row := HBoxContainer.new()
 	row.theme_type_variation = &"PanelTabRow"
 	head.add_child(row)
-	# Its fold at the head's outer corner (panelfold, FoldRail): every side
-	# panel's, the same control in the same place, toward the edge it folds to.
-	_fold = FoldRailScript.fold_button("left", "Hide the left panel ({panel_left})", func() -> void:
-		if fold.is_valid():
-			fold.call())
-	row.add_child(_fold)
 	# Simple's panel has no tabs: its name, beside the same fold.
 	_simple_title = Label.new()
 	_simple_title.name = "SimpleTitle"

@@ -451,7 +451,12 @@ func _build() -> void:
 	_compact = Phone.on() and not Phone.wide()
 	# Its own zone under the model (FrameTimeline; uxaudit C3): the frame's
 	# ground edge to edge, where it was a translucent dark of its own with
-	# the model's foot showing round it.
+	# the model's foot showing round it. A desk's and a tablet's in the theme
+	# of the moment, light or dark (stepsbar): it fell back to the window's
+	# dark one, dark in light. A phone's five keep their own dark faces.
+	if not _compact:
+		theme = BwTheme.theme()
+		add_to_group(BwTheme.FOLLOWS)
 	theme_type_variation = &"FrameTimeline"
 	# A phone's bar slims its room as its window asks (_fit_compact): a copy
 	# of the zone's box of its own, so the theme's is never changed.
@@ -469,7 +474,11 @@ func _build() -> void:
 		# model's room and more, the status bar pushed off the window's
 		# foot (wide150b).
 		_held = ScrollContainer.new()
-		_held.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		# Never wider than the model's room either (stepsbar): the strip's
+		# row gives way to fit it (_fit_strip), and what still would not fit
+		# a window far too narrow is cut at the zone's edge rather than
+		# holding the window wider than it is.
+		_held.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		_held.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_held.add_child(column)
@@ -499,6 +508,12 @@ func _build() -> void:
 		zone.add_child(_fold)
 		column.minimum_size_changed.connect(_cap_height)
 		get_viewport().size_changed.connect(_cap_height)
+		# A desk's and a tablet's: one strip (stepsbar). A phone's bar below.
+		_build_strip(column)
+		_build_booklet()
+		_lay_follow(column)
+		_watch_ends()
+		return
 
 	# The timeline itself, the width of the window: what is being dragged
 	# is the whole build, and a short slider makes a brick a pixel.
@@ -886,6 +901,641 @@ func _lay_compact(column: VBoxContainer, line: Container, row: Container, back: 
 		control.set_meta(&"for_a_finger", true)
 
 
+# -- stepsbar (12-07): one calm strip, Edit steps a mode, the Booklet's own panel --
+#
+# The owner called the studio "disorganized chaos" beside the other CAD
+# programs, and the timeline was the worst of it: about 30 buttons drawn by
+# hand in three rows, dark in the light theme (uxaudit2). A desk's and a
+# tablet's timeline is now one strip in its zone under the model, every face
+# the theme's: the steps a tick each to click and drag along, what it shows,
+# and one row of controls, First, Back, Play, Next and Last, the speed and a
+# find. Editing the steps is a mode: Edit steps shows its four on the
+# strip's right and the rest in a "…" menu in the menu look, and Done ends
+# it. How the booklet prints a step is the Booklet's, the tool bar's: a
+# panel of the tool column beside the model, its page tools in groups with
+# their pictures. Every command keeps its registry entry, its key and its
+# menu row (Build › Steps, Build › Booklet, the step's right-click menu).
+
+const FoldRailScript := preload("res://src/ui/studio/fold_rail.gd")
+## Edit steps on: its edits on the strip's right, its "…" (_lay_rows).
+var _step_edit: bool = false
+var _edit_tag: Label
+var _edit_more: Button
+var _edit_menu: PopupMenu
+var _edit_done: Button
+var _speed_menu: PopupMenu
+var _transport: Array[Button] = []
+## The step edits' buttons that say their words where the strip has room
+## (_fit_strip), else their pictures alone, as the tool bar under 1200.
+var _edit_worded: Array[Button] = []
+## The Booklet's panel (Main seats it in the tool column), its head's words,
+## and what Print in it does.
+var booklet_panel: PanelContainer
+var _booklet_note: Label
+var _booklet_step_name: Label
+## Told as the Booklet's panel opens or closes (the tool bar's tick, Main).
+signal booklet_toggled(open: bool)
+## The order chosen from the "…" menu's Order rows: its ids from here.
+const ORDER_IDS := 100
+
+
+## Light or dark as the app is now (BwTheme.set_dark): the strip in the
+## theme of the moment.
+func retheme() -> void:
+	theme = BwTheme.theme()
+	_row.queue_redraw()
+
+
+## A picture alone on the theme's icon button (FoldRail.RailIcon): its
+## [param tip] its tooltip and its words to a screen reader as [param said].
+func _strip_icon(picture: String, name_as: String, said: String, tip: String) -> Button:
+	var button: Button = FoldRailScript.RailIcon.new()
+	button.picture = StringName(picture)
+	button.custom_minimum_size = Vector2(32, 32)
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.focus_mode = Control.FOCUS_NONE
+	button.tooltip_text = tip
+	button.accessibility_name = said
+	button.set_meta(&"words", said)
+	if not name_as.is_empty():
+		_named[name_as] = button
+	return button
+
+
+## A button of the strip in the theme's [param role], its picture before its
+## words where it has one.
+func _strip_button(words: String, role: StringName, picture: String = "") -> Button:
+	var button := Button.new()
+	button.text = words
+	button.theme_type_variation = role
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.set_meta(&"words", words)
+	if not picture.is_empty():
+		button.set_meta(&"picture", StringName(picture))
+		_picture_on(button)
+		button.theme_changed.connect(_picture_on.bind(button))
+	return button
+
+
+## [param button]'s line picture from the theme of the moment.
+func _picture_on(button: Button) -> void:
+	var picture: StringName = button.get_meta(&"picture", &"")
+	if not picture.is_empty() and button.has_theme_icon(picture, &"BwLineIcons"):
+		button.icon = button.get_theme_icon(picture, &"BwLineIcons")
+
+
+func _build_strip(column: VBoxContainer) -> void:
+	# The steps, a tick each, the step showing banded and what is built up to
+	# it filled: a click shows a step, a drag goes along it brick by brick,
+	# and the selection dragged from its yellow mark goes into another step
+	# (_draw_row). In the orders that have no steps (as made, the history)
+	# the slider over the bricks in its place. What it shows at its end; the
+	# fold's chevron beside it at the zone's corner.
+	var line := HBoxContainer.new()
+	line.name = "ScrubLine"
+	line.theme_type_variation = &"TitleRow"
+	column.add_child(line)
+	_slider_line = line
+	_row = StepRow.new()
+	_row.bar = self
+	_row.custom_minimum_size = Vector2(SLIDER_LEAST, FoldRailScript.FOLD_SIZE)
+	_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_row.mouse_filter = Control.MOUSE_FILTER_STOP
+	_row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_row.accessibility_name = "Steps: drag the selection onto one to move it there"
+	_row.tooltip_text = " "
+	line.add_child(_row)
+	_named["steps_row"] = _row
+	_slider = HSlider.new()
+	_slider.accessibility_name = "Timeline: the step shown"
+	_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_slider.custom_minimum_size = Vector2(SLIDER_LEAST, 0)
+	_slider.min_value = 0
+	_slider.step = 1
+	_slider.focus_mode = Control.FOCUS_NONE
+	_slider.value_changed.connect(func(value: float) -> void:
+		if int(value) != _shown:
+			_stop_play()
+			_show(int(value)))
+	line.add_child(_slider)
+	_named["steps_slider"] = _slider
+	_caption = Label.new()
+	_caption.theme_type_variation = &"PanelNote"
+	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_caption.mouse_filter = Control.MOUSE_FILTER_PASS
+	line.add_child(_caption)
+	# What the step adds, said by the caption's and the row's tooltip; its
+	# line under the row is the follower's (_say_pieces).
+	_pieces = Label.new()
+	_pieces.theme_type_variation = &"PanelNote"
+	_pieces.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pieces.clip_text = true
+	_pieces.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_pieces.mouse_filter = Control.MOUSE_FILTER_PASS
+	_pieces.visible = false
+	column.add_child(_pieces)
+
+	# The one row of controls.
+	var row := HBoxContainer.new()
+	row.name = "Controls"
+	row.theme_type_variation = &"ActionRow"
+	column.add_child(row)
+	_buttons_row = row
+	var transport := HBoxContainer.new()
+	transport.name = "Transport"
+	transport.theme_type_variation = &"ToolGroupRow"
+	row.add_child(transport)
+	var start: Button = _strip_icon("first", "steps_start", "Start", "Start: an empty baseplate (Home)")
+	start.pressed.connect(to_start)
+	var back: Button = _strip_icon("fold_left", "steps_back", "Back", "Back: the step before (left arrow)")
+	back.pressed.connect(step_back)
+	_play = _strip_icon("play", "steps_play", "Play", "Play the build (space)")
+	_play.theme_type_variation = &"SecondaryButton"
+	_play.pressed.connect(func() -> void: _toggle(1))
+	var forward: Button = _strip_icon("fold_right", "steps_next", "Next", "Next: the step after (right arrow)")
+	forward.pressed.connect(step_forward)
+	var end: Button = _strip_icon("last", "steps_end", "End", "End: the finished model (End)")
+	end.pressed.connect(to_end)
+	for button: Button in [start, back, _play, forward, end]:
+		transport.add_child(button)
+		_transport.append(button)
+	_back = back
+	_forward = forward
+	var gap := VSeparator.new()
+	gap.theme_type_variation = &"FrameLineV"
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(gap)
+	# How fast it plays, and Reverse's home: a picker, its menu the speeds and
+	# Play backwards.
+	_speed = _strip_button("1x", &"FramePicker", "fold_down")
+	_speed.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_speed.tooltip_text = "How fast it plays, or play it backwards"
+	_speed.accessibility_name = "Speed"
+	_speed.pressed.connect(_open_speed)
+	row.add_child(_speed)
+	_named["steps_speed"] = _speed
+	_reverse = Button.new()
+	_reverse.text = "Reverse"
+	_reverse.tooltip_text = "Play it coming apart, back to the start"
+	_reverse.visible = false
+	_reverse.pressed.connect(func() -> void: _toggle(-1))
+	row.add_child(_reverse)
+	_named["steps_reverse"] = _reverse
+	_build_find(row, column)
+	_find.theme_type_variation = &"Field"
+	# The order the steps play in, chosen in Edit steps' "…" (Order): kept
+	# as a control, unseen, for what presses it by name.
+	_order_button = Button.new()
+	_order_button.text = MODES[0]
+	_order_button.visible = false
+	_order_button.tooltip_text = "Build order: how you would put it together. As made: the order what " \
+		+ "stands was placed in. History: every change, removals included. Author's steps: the steps " \
+		+ "the model came with, or that you gave it"
+	_order_button.pressed.connect(func() -> void: set_mode(_next_mode()))
+	row.add_child(_order_button)
+	_named["steps_order"] = _order_button
+
+	# The strip's right: at rest Edit steps and Done; editing, its edits, its
+	# "…" and its Done.
+	_ends = HBoxContainer.new()
+	_ends.name = "Ends"
+	_ends.theme_type_variation = &"ActionRow"
+	_ends.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ends.alignment = BoxContainer.ALIGNMENT_END
+	row.add_child(_ends)
+	_edit_tag = Label.new()
+	_edit_tag.text = "Editing steps"
+	_edit_tag.theme_type_variation = &"PanelNote"
+	_edit_tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_edit_tag.visible = false
+	_ends.add_child(_edit_tag)
+	_edits = HBoxContainer.new()
+	_edits.name = "Edits"
+	_edits.theme_type_variation = &"ToolGroupRow"
+	_edits.visible = false
+	_ends.add_child(_edits)
+	# New step: the selection in a step of its own after this one; nothing
+	# selected, the next part put down starts a step after the last (fullwalk).
+	_new_button = _strip_button("New step", &"QuietButton", "plus")
+	Keymap.tell(_new_button, "The selected parts in a step of their own, after this one ({step_new}); "
+		+ "with nothing selected, the next part you put down starts a new step ({step_close})")
+	_new_button.pressed.connect(_new_step)
+	_edits.add_child(_new_button)
+	_named["steps_new"] = _new_button
+	_edit_worded.append(_new_button)
+	for edit: Array in [
+			["merge", "Merge with next", "merge", "This step and the next made one ({step_merge})"],
+			["to", "Move to step…", "move_to", "The selected parts into any step, its number typed "
+				+ "({step_to}), or dragged from their yellow mark above onto the step"],
+			["delete", "Delete step", "trash", "Take this step out; its parts join the step before. "
+				+ "No part is taken off ({step_delete})"]]:
+		var op: String = edit[0]
+		var made: Button = _strip_button(edit[1], &"QuietButton", edit[2])
+		Keymap.tell(made, edit[3])
+		if op == "to":
+			made.pressed.connect(ask_step_to)
+		else:
+			made.pressed.connect(func() -> void: edit_wanted.emit(op))
+		_edits.add_child(made)
+		_named["steps_" + op] = made
+		_edit_worded.append(made)
+	# The rest of the edits in "…": earlier, later, the step's name, the
+	# steps worked out again, and the order. Each also kept as a control,
+	# unseen, for what presses it by name.
+	for edit: Array in [
+			["earlier", "Earlier", "This step before the one ahead of it ({step_earlier})"],
+			["later", "Later", "This step after the one that follows it ({step_later})"],
+			["plan", "Plan steps", "Work the steps out again from the model as it is, "
+				+ "in place of these. One undo"]]:
+		var op: String = edit[0]
+		var kept := Button.new()
+		kept.text = edit[1]
+		kept.visible = false
+		Keymap.tell(kept, edit[2])
+		kept.pressed.connect(func() -> void: edit_wanted.emit(op))
+		_edits.add_child(kept)
+		_named["steps_" + op] = kept
+	_edit_more = _strip_icon("dots", "steps_edit_more", "More step edits",
+		"Step earlier, Step later, Name the step…, Plan steps, and the order the steps play in")
+	_edit_more.pressed.connect(_open_edit_menu)
+	_edit_more.visible = false
+	_ends.add_child(_edit_more)
+	_edit_done = _strip_button("Done", &"SecondaryButton")
+	_edit_done.tooltip_text = "Done editing the steps"
+	_edit_done.visible = false
+	_edit_done.pressed.connect(func() -> void: _set_editing(false))
+	_ends.add_child(_edit_done)
+	_named["steps_edit_done"] = _edit_done
+	# At rest: Edit steps (the follower's line holds it while it shows) and Done.
+	_close = _strip_button("Done", &"SecondaryButton")
+	_close.tooltip_text = "Back to the whole model"
+	_close.pressed.connect(stop)
+	_ends.add_child(_close)
+	_named["steps_done"] = _close
+	# Its print, Instructions, is the Booklet's (Print instructions…, in its
+	# panel: _build_booklet names it steps_booklet as it was).
+	_row.resized.connect(_fit_strip, CONNECT_DEFERRED)
+	resized.connect(_fit_strip, CONNECT_DEFERRED)
+	if _held != null:
+		_held.resized.connect(_fit_strip, CONNECT_DEFERRED)
+
+
+## The step edits' words where the strip has the room for them beside the
+## transport, else their pictures alone, each its words in its tooltip.
+## Where the strip is narrower than its row (a tool's panel open beside the
+## model, a small window) it gives way a step at a time, as the tool bar
+## drops its words under 1200, until the row fits: editing, the "Editing
+## steps" words, then the edits' words (their pictures stay, their names in
+## their tooltips); at rest, Edit steps' word (its pencil stays), then the
+## find. The row never holds the window wider than it is (the Booklet's panel
+## open at 1440 pushed Share off the window's edge).
+func _fit_strip() -> void:
+	if _buttons_row == null or _compact or not is_inside_tree() or _held == null:
+		return
+	var room: float = _held.size.x
+	if room <= 1.0:
+		return
+	var editing: bool = _step_edit and not _follow_shown()
+	_edit_tag.visible = editing
+	for button: Button in _edit_worded:
+		button.text = tr(str(button.get_meta(&"words", "")))
+	_edit_button.text = tr("Edit steps") if editable else tr("More")
+	_find_in_row.visible = _find_wanted()
+	# The follower's line flows onto a second line where it must: its own.
+	if _follow_shown():
+		return
+	_gave = 0
+	while _gave < 2 and _row_need() > room:
+		_give_way(editing)
+	# Then by the row as it is laid out, a frame on: what it measures here
+	# can be a frame behind a row just shown.
+	_fit_laid()
+
+
+## How many of the strip's ways of giving way are taken now (_give_way).
+var _gave: int = 0
+var _fitting: bool = false
+
+
+## The next way the row gives way: editing, "Editing steps" and then the
+## edits' words; at rest, Edit steps' word and then the find.
+func _give_way(editing: bool) -> void:
+	if editing:
+		if _gave == 0:
+			_edit_tag.visible = false
+		else:
+			for button: Button in _edit_worded:
+				button.text = ""
+	elif _gave == 0:
+		_edit_button.text = ""
+	else:
+		_find_in_row.visible = false
+	_gave += 1
+
+
+## The row laid out wider than the strip shows: the next way given, until it
+## fits or there is none.
+func _fit_laid() -> void:
+	if _fitting or not is_inside_tree():
+		return
+	_fitting = true
+	for _n: int in 3:
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if _held == null or _buttons_row == null or not _buttons_row.is_visible_in_tree() or _follow_shown() \
+				or _gave >= 2 or _buttons_row.size.x <= _held.size.x + 0.5:
+			break
+		_give_way(_step_edit and editable)
+	_fitting = false
+
+
+## The find on the strip's row: in the orders with steps, at rest.
+func _find_wanted() -> bool:
+	return (_mode == AUTHORS or _mode == 0) and not _follow_shown() and not (_step_edit and editable)
+
+
+## How wide the strip's row is at the least, as it is now.
+func _row_need() -> float:
+	var gap: float = float(_buttons_row.get_theme_constant(&"separation"))
+	var need: float = 0.0
+	for row: Container in [_buttons_row, _ends]:
+		for child: Node in row.get_children():
+			var control := child as Control
+			if control != null and control.visible and control != _ends:
+				need += control.get_combined_minimum_size().x + gap
+	return need
+
+
+## The speeds, and Play backwards (Reverse), under the speed's picker.
+func _open_speed() -> void:
+	if _speed_menu == null:
+		_speed_menu = PopupMenu.new()
+		_speed_menu.name = "speed_menu"
+		add_child(_speed_menu)
+		_speed_menu.id_pressed.connect(func(id: int) -> void:
+			if id < SPEEDS.size():
+				_speed_at = id
+				_speed.text = _speed_name()
+			else:
+				_toggle(-1))
+	_speed_menu.clear()
+	for n: int in SPEEDS.size():
+		var speed: float = SPEEDS[n]
+		_speed_menu.add_radio_check_item(("%dx" % int(speed)) if speed >= 1.0 else "%sx" % str(speed), n)
+		_speed_menu.set_item_checked(_speed_menu.item_count - 1, n == _speed_at)
+	_speed_menu.add_separator()
+	_speed_menu.add_item(tr("Pause") if _playing < 0 else tr("Play backwards"), SPEEDS.size())
+	_popup_under(_speed_menu, _speed)
+
+
+## Edit steps' "…": the step earlier or later, its name, the steps worked out
+## again, and the order the timeline plays in, in the menu look.
+func _open_edit_menu() -> void:
+	if _edit_menu == null:
+		_edit_menu = PopupMenu.new()
+		_edit_menu.name = "edit_menu"
+		add_child(_edit_menu)
+		_edit_menu.id_pressed.connect(_edit_chosen)
+	_edit_menu.clear()
+	var has_step: bool = current_step() != null
+	_edit_menu.add_item(tr("Step earlier"), 0)
+	_edit_menu.set_item_disabled(_edit_menu.item_count - 1, not has_step)
+	_edit_menu.add_item(tr("Step later"), 1)
+	_edit_menu.set_item_disabled(_edit_menu.item_count - 1, not has_step)
+	_edit_menu.add_separator()
+	_edit_menu.add_item(tr("Name the step…"), 2)
+	_edit_menu.set_item_disabled(_edit_menu.item_count - 1, not has_step)
+	_edit_menu.add_item(tr("Plan steps"), 3)
+	_edit_menu.add_separator(tr("Order"))
+	for mode_at: int in MODES.size():
+		if mode_at == AUTHORS and not _authored:
+			continue
+		_edit_menu.add_radio_check_item(tr(MODES[mode_at]), ORDER_IDS + mode_at)
+		_edit_menu.set_item_checked(_edit_menu.item_count - 1, mode_at == _mode)
+	_popup_under(_edit_menu, _edit_more)
+
+
+## A row of Edit steps' "…" chosen.
+func _edit_chosen(id: int) -> void:
+	if id >= ORDER_IDS:
+		set_mode(id - ORDER_IDS)
+		return
+	match id:
+		0:
+			edit_wanted.emit("earlier")
+		1:
+			edit_wanted.emit("later")
+		2:
+			ask_step_name()
+		3:
+			edit_wanted.emit("plan")
+
+
+## [param menu] opened against [param under], above it where the window has
+## no room below (the strip is at the window's foot).
+func _popup_under(menu: PopupMenu, under: Control) -> void:
+	menu.reset_size()
+	var at: Rect2 = under.get_global_rect()
+	var tall: float = menu.get_contents_minimum_size().y
+	var y: float = at.end.y + 4.0
+	if y + tall > get_viewport().get_visible_rect().size.y:
+		y = at.position.y - tall - 4.0
+	# Opened from the strip's right (Edit steps' "…") it hangs to the left of
+	# its button's right edge, over the model, not under the inspector.
+	var across: float = get_viewport().get_visible_rect().size.x
+	var x: float = at.end.x - menu.size.x if at.get_center().x > across / 2.0 else at.position.x
+	x = clampf(x, 4.0, maxf(across - menu.size.x - 4.0, 4.0))
+	menu.popup(Rect2i(Vector2i(roundi(x), roundi(y)), Vector2i.ZERO))
+
+
+## The Booklet's panel: how the booklet prints the step the timeline is on,
+## as Studio's Instruction Maker sets each step's view and page, its page
+## tools in groups with their pictures in the tool bar's look; the step's
+## name; the booklet's page setup and its print. A panel of the tool column
+## beside the model (Main seats it), opened by the tool bar's Booklet.
+func _build_booklet() -> void:
+	booklet_panel = PanelContainer.new()
+	booklet_panel.name = "BookletPanel"
+	# In the tool column's theme, as Stress's and Simulate's panels beside it
+	# are: in its own light one it was dark words on the column's dark ground.
+	booklet_panel.theme_type_variation = &"ToolPanel"
+	booklet_panel.visible = false
+	booklet_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	booklet_panel.visibility_changed.connect(func() -> void:
+		if booklet_panel.visible:
+			_show_look()
+			_say_booklet()
+		booklet_toggled.emit(booklet_panel.visible))
+	var column := VBoxContainer.new()
+	column.theme_type_variation = &"DialogColumn"
+	booklet_panel.add_child(column)
+	# Its head: Booklet, the step and its page, and its ×. Main gives it the
+	# side panels' fold at its outer corner (_give_fold): its first row.
+	var head := HBoxContainer.new()
+	head.theme_type_variation = &"TitleRow"
+	column.add_child(head)
+	var title := Label.new()
+	title.text = "Booklet"
+	title.theme_type_variation = &"PanelTitle"
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.add_child(title)
+	_booklet_note = Label.new()
+	_booklet_note.theme_type_variation = &"PanelNote"
+	_booklet_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_booklet_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_booklet_note.clip_text = true
+	head.add_child(_booklet_note)
+	var shut: Button = _strip_icon("close", "booklet_close", "Close the Booklet",
+		"Close the Booklet's panel; the timeline stays")
+	shut.custom_minimum_size = Vector2(FoldRailScript.FOLD_SIZE, FoldRailScript.FOLD_SIZE)
+	shut.pressed.connect(func() -> void: show_booklet(false))
+	head.add_child(shut)
+	# The step's name, and Name… (stepnames): what a step is comes first.
+	var naming_row := HBoxContainer.new()
+	naming_row.theme_type_variation = &"ActionRow"
+	column.add_child(naming_row)
+	_booklet_step_name = Label.new()
+	_booklet_step_name.theme_type_variation = &"PanelTitle"
+	_booklet_step_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_booklet_step_name.clip_text = true
+	_booklet_step_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_booklet_step_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	naming_row.add_child(_booklet_step_name)
+	var naming: Button = _strip_button("Name…", &"SecondaryButton", "tag")
+	Keymap.tell(naming, "What this step is called (\"Build the cockpit\"): said beside its "
+		+ "number here, in Build it and in the booklet ({step_name})")
+	naming.pressed.connect(ask_step_name)
+	naming_row.add_child(naming)
+	_named["steps_name"] = naming
+	_looks = column
+	_booklet_group(column, "View", [
+		["turn_left", "Turn left", "turn_left", "This step's picture with the model turned 45 degrees, and the steps after it until turned again"],
+		["turn_right", "Turn right", "rotate", "Turned 45 degrees the other way"],
+		["tilt_up", "Higher", "higher", "Seen from 15 degrees higher"],
+		["tilt_down", "Lower", "lower", "Seen from 15 degrees lower"],
+		["this_view", "This view", "eye", "This step drawn from the angle the window looks from now"],
+		["usual_view", "Usual view", "home", "Back to the booklet's usual angle from this step"],
+		["zoom_in", "Zoom in", "zoom_in", "Closer in on what this step adds"],
+		["zoom_out", "Zoom out", "zoom_out", "Further out"]])
+	_booklet_group(column, "Page", [
+		["bigger", "Bigger", "bigger", "Drawn larger on the page, so fewer steps share it"],
+		["smaller", "Smaller", "smaller", "Drawn smaller on the page"],
+		["new_page", "New page", "file_new", "This step at the top of a new page"],
+		["alone", "Alone", "page_alone", "This step on a page of its own"]])
+	var per := HBoxContainer.new()
+	per.theme_type_variation = &"ActionRow"
+	column.add_child(per)
+	var per_words := Label.new()
+	per_words.text = "Steps on a page"
+	per_words.theme_type_variation = &"PanelNote"
+	per_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	per_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	per.add_child(per_words)
+	_per_page = _strip_button("Per page: as fit", &"FramePicker")
+	_per_page.tooltip_text = "At most this many steps on a page: as they fit, 1, 2 or 4"
+	_per_page.pressed.connect(func() -> void: look_wanted.emit("per_page"))
+	per.add_child(_per_page)
+	_named["booklet_per_page"] = _per_page
+	_booklet_group(column, "Show", [
+		["parts", "Parts list", "list", "The box of the parts this step adds"],
+		["callout", "Callout", "callout", "The sub-assembly this step puts on built in a box beside it; "
+			+ "off, on pages of its own"],
+		["highlight", "Outline new", "outline", "The parts each step adds outlined in orange, in the "
+			+ "whole booklet"],
+		["lay_out", "Lay out…", "lay_out", "This step's page by hand: drag its picture, parts list, "
+			+ "callout and number, and add words and pictures"]])
+	_look_said = Label.new()
+	_look_said.theme_type_variation = &"PanelNote"
+	_look_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_look_said.custom_minimum_size = Vector2(160, 0)
+	column.add_child(_look_said)
+	_named["booklet_said"] = _look_said
+	var line := HSeparator.new()
+	line.theme_type_variation = &"FrameLine"
+	column.add_child(line)
+	var setup: Button = _strip_button("Page setup…", &"SecondaryButton", "sliders")
+	setup.tooltip_text = "The booklet's paper, margins, colours, cover, header and footer"
+	setup.pressed.connect(func() -> void:
+		if shell != null:
+			shell.run("booklet_page_setup"))
+	column.add_child(setup)
+	_named["booklet_page_setup"] = setup
+	var print_it: Button = _strip_button("Print instructions…", &"SecondaryButton", "printer")
+	print_it.tooltip_text = "These steps as a printable booklet, pictures and parts included"
+	print_it.pressed.connect(func() -> void: export_wanted.emit())
+	column.add_child(print_it)
+	_named["steps_booklet"] = print_it
+	_named["booklet_print"] = print_it
+
+
+## A group of the Booklet's page tools: its name, then a tool each, its
+## picture over its word, four to a row in the tool bar's look (FrameTool).
+func _booklet_group(column: VBoxContainer, words: String, tools: Array) -> void:
+	var name_label := Label.new()
+	name_label.text = words
+	name_label.theme_type_variation = &"SectionHeader"
+	column.add_child(name_label)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.theme_type_variation = &"FactGrid"
+	column.add_child(grid)
+	for tool: Array in tools:
+		var op: String = tool[0]
+		var made := Button.new()
+		made.name = "booklet_" + op
+		made.theme_type_variation = &"FrameTool"
+		made.text = tool[1]
+		made.tooltip_text = tool[3]
+		made.focus_mode = Control.FOCUS_NONE
+		made.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		made.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		made.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		made.expand_icon = false
+		made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		made.custom_minimum_size = Vector2(0, 50)
+		made.set_meta(&"picture", StringName(tool[2]))
+		_picture_on(made)
+		made.theme_changed.connect(_picture_on.bind(made))
+		if op in ["new_page", "alone", "parts", "callout", "highlight"]:
+			made.toggle_mode = true
+			_look_toggles[op] = made
+			made.toggled.connect(func(_on: bool) -> void: look_wanted.emit(op))
+		else:
+			made.pressed.connect(func() -> void: look_wanted.emit(op))
+		grid.add_child(made)
+		_named["booklet_" + op] = made
+
+
+## The Booklet's panel open or shut. Open, the timeline comes up with it:
+## its tools are for the step the timeline is on.
+func show_booklet(open: bool) -> void:
+	if booklet_panel == null:
+		return
+	booklet_panel.visible = open
+
+
+func booklet_open() -> bool:
+	return booklet_panel != null and booklet_panel.visible
+
+
+## The Booklet's head: the step and its page; the step's name.
+func _say_booklet() -> void:
+	if booklet_panel == null or not booklet_panel.visible:
+		return
+	var at: Instructions.Step = booklet_step()
+	if at == null or _steps.is_empty():
+		_booklet_note.text = tr("go to a step on the timeline")
+		_booklet_step_name.text = ""
+		return
+	_booklet_note.text = tr("Step %d of %d") % [at.number, _steps[-1].number]
+	var called: String = at.called()
+	_booklet_step_name.text = called if not called.is_empty() else tr("Step %d") % at.number
+	_booklet_step_name.tooltip_text = _booklet_step_name.text
+
+
 ## The follower's line of a desk's or a tablet's bar (a phone's is its five),
 ## under the row of steps and the step's words: Back, where the build is
 ## ("Step 5 of 11", words), Next, the step's parts as pictures, Edit steps
@@ -920,13 +1570,16 @@ func _lay_follow(column: VBoxContainer) -> void:
 	_strip_slide.add_child(_strip)
 	_strip_slide.set_meta(&"for_a_finger", true)
 	_named["steps_strip"] = _strip_slide
-	_edit_button = _button("Edit steps", "")
+	# Edit steps, the strip's quiet button with its pencil: the step edits on
+	# the strip's right (stepsbar); on a follower's line the author's strip
+	# with them, one press.
+	_edit_button = _strip_button("Edit steps", &"QuietButton", "pencil")
 	_edit_button.toggle_mode = true
-	_edit_button.set_pressed_no_signal(_editing)
+	_edit_button.set_pressed_no_signal(_step_edit)
 	_edit_button.toggled.connect(_set_editing)
 	_named["steps_edit"] = _edit_button
 	_ends.add_child(_edit_button)
-	_ends.move_child(_edit_button, 0)
+	_ends.move_child(_edit_button, _close.get_index())
 	_laid_as = "author"
 
 
@@ -943,67 +1596,110 @@ func _someone_elses() -> bool:
 	return shell != null and shell.store != null and not shell.store.credit.is_empty()
 
 
-## Edit steps pressed: the author's whole bar, or back to the follower's,
-## kept for the next time the bar opens on a model of the same kind. A
-## follower follows steps, so the follower's bar is in the build order or the
-## author's, never as made or the history; the find goes with the rows it is in.
+## Edit steps pressed: the step edits on the strip's right, or Done and back
+## to the strip at rest (stepsbar). On a model followed, the follower's line
+## and the author's strip with its edits, kept for the next time the bar
+## opens on a model of the same kind; where the steps may not be changed (a
+## shared model looked at) its More is the author's strip with no edits. A
+## follower follows steps, so the follower's line is in the build order or
+## the author's, never as made or the history; the find goes with the rows
+## it is in. Editing is in an order with steps.
 func _set_editing(on: bool) -> void:
-	_editing = on
-	_editing_kept["followed" if _following else "own"] = on
-	if not on:
+	if _following or _compact:
+		_editing = on
+		_editing_kept["followed" if _following else "own"] = on
+	else:
+		_editing = true
+	_step_edit = on and editable and not _compact
+	if not on and _following:
 		clear_find()
-		if _mode != 0 and _mode != AUTHORS:
-			set_mode(AUTHORS if _authored else 0)
+	if (_step_edit or (not on and _following)) and _mode != 0 and _mode != AUTHORS:
+		set_mode(AUTHORS if _authored else 0)
 	_lay_rows()
+	_fit_strip.call_deferred()
 	if visible and not _order.is_empty():
 		_show(_shown)
 
 
+## Whether Edit steps is on: its edits on the strip.
+func is_editing_steps() -> bool:
+	return _step_edit and not _follow_shown()
+
+
 ## The rows for the bar as it is now: the follower's line, or the author's
-## rows (Edit steps on, a person's own model, a phone's More), each as the
-## order showing has it.
+## strip at rest or editing (a desk's and a tablet's); a phone's five and
+## its More, each as the order showing has it.
 func _lay_rows() -> void:
 	var stepped: bool = _mode == AUTHORS or _mode == 0
+	if _compact:
+		_edits.visible = _mode == AUTHORS and editable
+		# New step in either order with steps: in the worked-out ones, the
+		# first press gives the model them as its own (Shell.change_steps).
+		_new_button.visible = stepped and editable
+		# The row of steps for the steps a drop changes: the author's, or the
+		# worked-out ones of a model that has none of its own yet.
+		_row_wanted = editable and (_mode == AUTHORS or (_mode == 0 and not _authored))
+		_row.visible = _row_wanted and not _row_folded
+		# The booklet follows the build order or the author's steps.
+		_looks.visible = stepped and editable
+		_find_in_row.visible = stepped
+		if not stepped:
+			_found_line.visible = false
+			if _find_sheet != null:
+				_find_sheet.close(BwDialog.Result.DISMISSED)
+		return
 	var follower: bool = _follow_shown()
-	if _follow_line != null:
-		_edit_button.text = "Edit steps" if editable else "More"
-		_edit_button.tooltip_text = "The author's tools: play, the order, find a step, step edits and the booklet" \
-			if editable else "Play the build, Start and End, the order and Find a step"
-		_edit_button.set_pressed_no_signal(_editing)
-		var laid: String = "follower" if follower else "author"
-		if laid != _laid_as:
-			_laid_as = laid
-			_move_shared(follower)
-		_follow_line.visible = follower
-		_slider_line.visible = not follower
-		_buttons_row.visible = not follower
-		# The row of steps a fingertip tall on a tablet, where it is what a
-		# finger jumps along; a desk's a little taller than the author's.
-		_row.custom_minimum_size.y = (Phone.TARGET * Phone.per_point(get_viewport())
-			if Phone.on() and is_inside_tree() else 22.0) if follower else StepRow.TALL
-	_edits.visible = not follower and _mode == AUTHORS and editable
-	# New step in either order with steps: in the worked-out ones, the first
-	# press gives the model them as its own (Shell.change_steps, ensure).
-	_new_button.visible = not follower and stepped and editable
-	# The row of steps for the steps a drop changes: the author's, or the
-	# worked-out ones of a model that has none of its own yet; a follower's
-	# to jump along.
-	_row_wanted = stepped if follower else editable and (_mode == AUTHORS or (_mode == 0 and not _authored))
+	var editing: bool = _step_edit and not follower and editable
+	_edit_button.text = tr("Edit steps") if editable else tr("More")
+	_edit_button.tooltip_text = ("The step edits on the strip: New step, Merge with next, Move to step…, "
+		+ "Delete step, and Earlier, Later, Name the step…, Plan steps and the order in its …") \
+		if editable else "Play the build, Start and End, the order and Find a step"
+	_edit_button.set_pressed_no_signal(editing if editable else _editing)
+	var laid: String = "follower" if follower else "author"
+	if laid != _laid_as:
+		_laid_as = laid
+		_move_shared(follower)
+	_follow_line.visible = follower
+	_buttons_row.visible = not follower
+	# The steps a fingertip tall on a tablet's follower's line, where they are
+	# what a finger jumps along; the strip's, its line's height.
+	_row.custom_minimum_size.y = (Phone.TARGET * Phone.per_point(get_viewport())
+		if Phone.on() and is_inside_tree() else 22.0) if follower else FoldRailScript.FOLD_SIZE
+	# The strip at rest, or editing: its edits, its "…" and its Done in place
+	# of Edit steps and the timeline's Done; the speed and the find put away
+	# while the steps are changed.
+	_edit_tag.visible = editing
+	_edits.visible = editing
+	_new_button.visible = editing and stepped
+	# Editing, the transport is Back, Play and Next: Start and End (Home,
+	# End) give their room to the edits' words, which at 1440 beside the
+	# inspector otherwise went to their pictures alone.
+	for name: String in ["steps_start", "steps_end"]:
+		(_named[name] as Control).visible = not editing
+	_edit_more.visible = editing
+	_edit_done.visible = editing
+	_edit_button.visible = follower or not editing and (editable or _following)
+	_close.visible = follower or not editing
+	_speed.visible = not follower and not editing
+	# The steps, a tick each, are the strip's scrubber in the orders with
+	# steps (and a follower's to jump along); the slider over the bricks in
+	# the others.
+	_row_wanted = stepped
 	_row.visible = _row_wanted and not _row_folded
-	# The booklet follows the build order or the author's steps, and an
-	# edit of how a step is printed gives a model the worked-out steps
-	# first, as a step edit does.
-	_looks.visible = not follower and stepped and editable
+	_slider_line.visible = not follower or _row_wanted
+	_slider.visible = not follower and not stepped
+	_caption.visible = not follower
 	# A step found by what it places: in the orders that have steps.
-	_find_in_row.visible = stepped
-	if not stepped or follower:
+	_find_in_row.visible = stepped and not follower and not editing
+	if not stepped or follower or editing:
 		_found_line.visible = false
-		if _find_sheet != null:
-			_find_sheet.close(BwDialog.Result.DISMISSED)
+	# The edits' words decided before they are laid out, so the row is never
+	# wider than the strip for a frame.
+	_fit_strip()
 
 
 ## Back, Next, Done and Edit steps into the follower's line, or back where
-## the author's row has them.
+## the author's strip has them.
 func _move_shared(follower: bool) -> void:
 	for moved: Control in [_back, _forward, _close, _edit_button, _where, _strip_slide]:
 		if moved.get_parent() != null:
@@ -1012,12 +1708,12 @@ func _move_shared(follower: bool) -> void:
 		for placed: Control in [_back, _where, _forward, _strip_slide, _edit_button, _close]:
 			_follow_line.add_child(placed)
 		return
-	_buttons_row.add_child(_back)
-	_buttons_row.move_child(_back, 1)
-	_buttons_row.add_child(_forward)
-	_buttons_row.move_child(_forward, 4)
+	var transport: Node = _transport[0].get_parent()
+	transport.add_child(_back)
+	transport.move_child(_back, 1)
+	transport.add_child(_forward)
+	transport.move_child(_forward, 3)
 	_ends.add_child(_edit_button)
-	_ends.move_child(_edit_button, 0)
 	_ends.add_child(_close)
 	# Kept in the line, put away with it.
 	_follow_line.add_child(_where)
@@ -1060,6 +1756,13 @@ func _say_pieces() -> void:
 	# words are the step's number's tip and the row's name then.
 	var folded: bool = _one_line and not _parts_on_short
 	_pieces.visible = not (pictured and _pieces_aside.is_empty()) and not folded
+	# The strip says them in its caption's and its steps' tooltips, its one
+	# row of controls under its scrubber (stepsbar); the follower's line under
+	# its steps, as before.
+	if not _compact:
+		_caption.tooltip_text = _pieces_said
+		if not _follow_shown():
+			_pieces.visible = false
 	if _strip_slide != null:
 		_strip_slide.tooltip_text = _pieces_said if pictured else ""
 		_strip_slide.accessibility_name = _pieces_said if pictured else ""
@@ -1801,23 +2504,11 @@ func _button(label: String, tip: String) -> Button:
 	button.text = label
 	button.tooltip_text = tip
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 11)
 	button.custom_minimum_size = Vector2(52, 0)
-	# A face of their own: drawn flat, the row read as a line of words,
-	# and nothing said which of them could be pressed.
-	# Off (Next at the last step, Back at the start) a face fainter than the
-	# rest: it was the engine's, as bright as one that can be pressed.
-	for state: String in ["normal", "hover", "pressed", "disabled"]:
-		var face := StyleBoxFlat.new()
-		face.bg_color = Color(1, 1, 1, {"normal": 0.08, "hover": 0.16, "pressed": 0.24, "disabled": 0.03}[state])
-		face.border_color = Color(1, 1, 1, 0.06 if state == "disabled" else 0.14)
-		face.set_border_width_all(1)
-		face.set_corner_radius_all(4)
-		face.content_margin_left = 9
-		face.content_margin_right = 9
-		face.content_margin_top = 3
-		face.content_margin_bottom = 3
-		button.add_theme_stylebox_override(state, face)
+	# The theme's secondary button, light or dark (stepsbar): each had a
+	# face drawn by hand, white on the dark it assumed, and read dark in the
+	# light theme. Off (Next at the last step) the theme's disabled face.
+	button.theme_type_variation = &"SecondaryButton"
 	return button
 
 
@@ -1903,6 +2594,12 @@ func replan() -> void:
 func _bar_for(mode: int, following: bool) -> int:
 	_following = following
 	_editing = bool(_editing_kept["followed" if following else "own"])
+	# A desk's own model opens on the author's strip, at rest unless Edit
+	# steps is on (stepsbar); a follower's Edit steps left on is its edits.
+	if not _compact and not following:
+		_editing = true
+	elif not _compact:
+		_step_edit = _editing and editable
 	if _follow_shown() and mode != 0 and mode != AUTHORS:
 		return AUTHORS if _authored else 0
 	return mode
@@ -1980,6 +2677,12 @@ func stop() -> void:
 	# The find goes with the timeline: opened again, on this model or the
 	# next, it starts empty rather than with a list for steps no longer up.
 	clear_find()
+	# Edit steps and the Booklet's panel go with it: opened again, the strip
+	# is at rest (stepsbar).
+	if not _compact and not _following and _step_edit:
+		_step_edit = false
+		_lay_rows()
+	show_booklet(false)
 	visible = false
 	if _strip != null:
 		_lay_strip()
@@ -2021,7 +2724,10 @@ func page_state() -> Dictionary:
 	return {"order": MODES[_mode], "caption": _caption.text, "pieces": _pieces_said,
 		"at": [_shown, _length()],
 		# How the booklet prints the step showing, as the Booklet row says.
-		"look": _look_said.text if _looks != null and _looks.visible else "",
+		"look": _look_said.text if _looks != null and _looks.visible
+			and (booklet_panel == null or booklet_panel.visible) else "",
+		# Edit steps on, and the Booklet's panel open (stepsbar).
+		"editing_steps": is_editing_steps(), "booklet": booklet_open(),
 		# What the find says, and each step it lists (stepsearch).
 		"find": _find.text, "found": _found_said.text if _found_said.is_visible_in_tree() else "",
 		"found_steps": found_steps()}
@@ -2381,15 +3087,28 @@ func _toggle(direction: int) -> void:
 	_playing = direction
 	set_process(true)
 	_owed = 0.0
-	_play.text = "Pause" if direction > 0 else "Play"
-	_reverse.text = "Pause" if direction < 0 else "Reverse"
+	_say_play()
 
 
 func _stop_play() -> void:
 	_playing = 0
-	if _play != null:
-		_play.text = "Play"
-		_reverse.text = "Reverse"
+	_say_play()
+
+
+## Play and Reverse as the playback is: Pause while each plays. On the
+## strip, Play's picture and its name (stepsbar); on a phone, their words.
+func _say_play() -> void:
+	if _play == null:
+		return
+	_reverse.text = "Pause" if _playing < 0 else "Reverse"
+	if _compact:
+		_play.text = "Pause" if _playing > 0 else "Play"
+		return
+	var pausing: bool = _playing != 0
+	_play.set("picture", &"pause" if pausing else &"play")
+	_play.notification(NOTIFICATION_THEME_CHANGED)
+	_play.accessibility_name = "Pause" if pausing else "Play"
+	_play.tooltip_text = "Pause (space)" if pausing else "Play the build (space)"
 
 
 func is_playing() -> bool:
@@ -2507,10 +3226,10 @@ func _show(count: int) -> void:
 
 ## Next and End off at the last step, Back and Start at the empty baseplate:
 ## pressed there they did nothing, and on a phone Next stayed lit blue at
-## "11/11" (APP_UX13 #1, 346-2's own version opened at its last step). At
-## the last step Done is the one lit at a desk or a tablet, the build done
-## and Done the whole model; a phone's five say it beside the step's number
-## (_show_compact), Done being in More there.
+## "11/11" (APP_UX13 #1, 346-2's own version opened at its last step). A
+## phone's five say the end beside the step's number (_show_compact). The
+## strip's Done is no longer lit blue at the last step (stepsbar): one
+## accent, and the theme's faces only.
 func _show_ends() -> void:
 	var at_end: bool = _shown >= _length()
 	var at_start: bool = _shown <= 0
@@ -2518,34 +3237,13 @@ func _show_ends() -> void:
 		(_named[name] as BaseButton).disabled = at_end
 	for name: String in ["steps_back", "steps_start"]:
 		(_named[name] as BaseButton).disabled = at_start
-	_light(_close, at_end and not _compact and not _steps.is_empty())
-
-
-## [param button]'s face the one lit blue, as a dialog's default button is
-## (Look.STRONG), or its own again.
-func _light(button: Button, on: bool) -> void:
-	if button == null or bool(button.get_meta(&"lit", false)) == on:
-		return
-	button.set_meta(&"lit", on)
-	for state: String in ["normal", "hover", "pressed"]:
-		var face := button.get_theme_stylebox(state) as StyleBoxFlat
-		if face == null:
-			continue
-		face = face.duplicate() as StyleBoxFlat
-		face.bg_color = {"normal": Look.STRONG, "hover": Look.STRONG_HOVER, "pressed": Look.STRONG_DOWN}[state] \
-			if on else Color(1, 1, 1, {"normal": 0.08, "hover": 0.16, "pressed": 0.24}[state])
-		button.add_theme_stylebox_override(state, face)
-	for item: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		if on:
-			button.add_theme_color_override(item, Color(1, 1, 1))
-		else:
-			button.remove_theme_color_override(item)
+	_say_booklet()
 
 
 ## How the booklet prints the step showing: the toggles as it is set, and
-## a line saying so.
+## a line saying so. On a desk, while the Booklet's panel is open.
 func _show_look() -> void:
-	if _looks == null or not _looks.visible:
+	if _looks == null or not _looks.visible or (booklet_panel != null and not booklet_panel.visible):
 		return
 	var at: Instructions.Step = booklet_step()
 	var section: String = at.authored_in if at != null else ""
@@ -2560,7 +3258,10 @@ func _show_look() -> void:
 	callout.set_pressed_no_signal(not unit.is_empty() and BookletLooks.callout_on(_world, unit))
 	(_look_toggles["highlight"] as Button).set_pressed_no_signal(BookletLooks.highlight_on(_world))
 	var most: int = int(BookletLooks.booklet(_world).get("per_page", 0))
-	_per_page.text = "Per page: %s" % ("as fit" if most == 0 else str(most))
+	# In the Booklet's panel beside its words, "Steps on a page", its value
+	# alone (stepsbar); a phone's row says both.
+	_per_page.text = ("Per page: %s" % ("as fit" if most == 0 else str(most))) if _compact \
+		else (tr("As they fit") if most == 0 else str(most))
 	var said: String = BookletLooks.said(_world, section, step) if step >= 0 else ""
 	_look_said.text = said if not said.is_empty() else "as the booklet chooses"
 	# A callout's step: its own view first, which the view buttons turn.
@@ -2720,6 +3421,9 @@ func _entered_cell() -> int:
 func _draw_row(row: StepRow) -> void:
 	if _steps.is_empty() or _step_ends.is_empty() or _cell_first.is_empty():
 		return
+	if not _compact and not _follow_shown():
+		_draw_scrubber(row)
+		return
 	var cells: int = _cell_first.size()
 	var wide: float = row.size.x / cells
 	var tall: float = row.size.y
@@ -2743,8 +3447,10 @@ func _draw_row(row: StepRow) -> void:
 		var inner: float = maxf(floorf((cell + 1) * wide / pixel) * pixel - gap - left, pixel)
 		var box := Rect2(left, 0.0, inner, tall)
 		var over: bool = row.over >= first and row.over <= last
-		# One cell a step, the row's height: done, the step showing, or to come.
-		var fill: Color = Color(1, 1, 1, 0.16) if lit > last else Color(1, 1, 1, 0.07)
+		# One cell a step, the row's height: done, the step showing, or to come,
+		# in the theme's ink (light or dark).
+		var ink: Color = BwTokens.colour("ink", BwTheme.dark or _compact)
+		var fill: Color = Color(ink, 0.16) if lit > last else Color(ink, 0.07)
 		if lit >= first and lit <= last:
 			fill = Look.CHOSEN
 		if over and cell != entered:
@@ -2789,8 +3495,83 @@ func _draw_row(row: StepRow) -> void:
 		# page of steps; an author's at the start, where a callout's begin.
 		var inset: float = (inner - size.x) / 2.0 if _follow_shown() else 2.0
 		row.draw_string(font, Vector2(left + inset, baseline), text,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(1, 1, 1, 0.82))
+			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(BwTokens.colour("ink", BwTheme.dark or _compact), 0.82))
 		words_room = size.x + 4.0
+
+
+## The strip's scrubber (stepsbar): a track the row's width, a tick where
+## each step begins, what is built up to now filled in the accent, the step
+## showing banded, a step the find found marked along its top and the
+## selection's steps with a dot under them, and the thumb where it is, brick
+## by brick inside its step. In the theme's roles, light or dark.
+func _draw_scrubber(row: StepRow) -> void:
+	var dark: bool = BwTheme.dark
+	var accent: Color = BwTokens.colour("accent", dark)
+	var cells: int = _cell_first.size()
+	var wide: float = row.size.x / cells
+	var mid: float = floorf(row.size.y / 2.0)
+	var lit: int = _current_index()
+	row.draw_rect(Rect2(0.0, mid - 2.0, row.size.x, 4.0), BwTokens.colour("line_strong", dark))
+	var now_x: float = _scrub_x(row)
+	if now_x > 0.0:
+		row.draw_rect(Rect2(0.0, mid - 2.0, now_x, 4.0), accent)
+	var tick: Color = Color(BwTokens.colour("ink_faint", dark), 0.55)
+	var _drawn: PackedInt32Array = []
+	_drawn.resize(cells)
+	for cell: int in cells:
+		_drawn[cell] = 1
+		var first: int = _cell_first[cell]
+		var last: int = first + _cell_steps(cell) - 1
+		var left: float = roundf(cell * wide)
+		if cell > 0 and wide >= 3.0:
+			row.draw_rect(Rect2(left, mid - 6.0, 1.0, 12.0), tick)
+		if lit >= first and lit <= last:
+			var band := Rect2(left, mid - 8.0, maxf(roundf((cell + 1) * wide) - left, 2.0), 16.0)
+			row.draw_rect(band, BwTokens.colour("accent_soft", dark))
+			row.draw_rect(band, BwTokens.colour("accent_edge", dark), false, 1.0)
+		if row.over >= first and row.over <= last:
+			row.draw_rect(Rect2(left, mid - 8.0, maxf(roundf((cell + 1) * wide) - left, 2.0), 16.0),
+				accent, false, 1.0)
+		if _holds_any(_hit_set, first, last):
+			row.draw_rect(Rect2(left + 1.0, 0.0, maxf(wide - 2.0, 1.0), 2.0), accent)
+		if _holds_any(_marked, first, last):
+			row.draw_circle(Vector2(left + wide / 2.0, row.size.y - 3.0), 3.0, SelectionOutline.SELECTED)
+	_row_drawn = _drawn
+	var thumb := Vector2(clampf(now_x, 7.0, row.size.x - 7.0), mid)
+	row.draw_circle(thumb, 7.0, BwTokens.colour("line_strong", dark))
+	row.draw_circle(thumb, 6.0, Color.WHITE)
+
+
+## Where the strip's thumb is along [param row]: the step showing's cell, as
+## far into it as the bricks up to now are into the step.
+func _scrub_x(row: StepRow) -> float:
+	if _cell_first.is_empty() or _shown <= 0:
+		return 0.0
+	var wide: float = row.size.x / _cell_first.size()
+	var lit: int = clampi(_current_index(), 0, _steps.size() - 1)
+	var cell: int = _cell_of[lit]
+	var first: int = _cell_first[cell]
+	var last: int = first + _cell_steps(cell) - 1
+	var from: int = _step_ends[first - 1] if first > 0 else 0
+	var to: int = _step_ends[last]
+	var into: float = clampf(float(_shown - from) / maxf(float(to - from), 1.0), 0.0, 1.0)
+	return (cell + into) * wide
+
+
+## The bricks at [param x] along the strip's scrubber: the cell under it, as
+## far into its step's bricks as [param x] is into the cell (a drag along the
+## strip goes brick by brick).
+func _scrub_to(row: StepRow, x: float) -> int:
+	if _cell_first.is_empty():
+		return _shown
+	var wide: float = maxf(row.size.x / _cell_first.size(), 1.0)
+	var cell: int = clampi(int(x / wide), 0, _cell_first.size() - 1)
+	var first: int = _cell_first[cell]
+	var last: int = first + _cell_steps(cell) - 1
+	var from: int = _step_ends[first - 1] if first > 0 else 0
+	var to: int = _step_ends[last]
+	var into: float = clampf((x - cell * wide) / wide, 0.0, 1.0)
+	return clampi(from + roundi(into * (to - from)), 0, _length())
 
 
 ## Whether [param marks] holds any of the steps [param from] to [param to].
@@ -2815,7 +3596,15 @@ func _row_input(row: StepRow, event: InputEvent) -> void:
 	# Not from the selection's mark, which is the start of a drag of it.
 	elif motion != null and motion.button_mask & MOUSE_BUTTON_MASK_LEFT != 0 \
 			and not _marked.has(_row_from) and not row.get_viewport().gui_is_dragging():
-		_show_cell(_cell_at(row, motion.position))
+		# The strip's scrubber goes brick by brick, as the slider it replaced
+		# did (stepsbar); a follower's and a phone's row, a step at a time.
+		if not _compact and not _follow_shown():
+			var to: int = _scrub_to(row, motion.position.x)
+			if to != _shown:
+				_stop_play()
+				_show(to)
+		else:
+			_show_cell(_cell_at(row, motion.position))
 		row.accept_event()
 
 
@@ -3149,7 +3938,6 @@ func _build_find(row: Container, column: Container) -> void:
 	# library's search does, and empty is any field's Escape (FocusGuard:
 	# given on, the first Escape had put the timeline away with the find).
 	_find.set_meta(FocusGuard.CLEAR_ON_ESCAPE, true)
-	_find.add_theme_font_size_override("font_size", 11)
 	_find.text_changed.connect(func(_text: String) -> void: _find_now())
 	_find.text_submitted.connect(func(_text: String) -> void: find_next(1))
 	_find.gui_input.connect(_find_key)

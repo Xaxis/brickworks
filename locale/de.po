@@ -21393,3 +21393,43 @@ msgstr "Schlauch, Kabel oder Kette"
 
 msgid "Finish surfaces"
 msgstr "Oberflächen veredeln"
+
+# stepsbar: the timeline as one strip, Edit steps a mode, the Booklet's panel
+msgid "Editing steps"
+msgstr "Schritte werden bearbeitet"
+
+msgid "Order"
+msgstr "Reihenfolge"
+
+msgid "Booklet tools"
+msgstr "Bauanleitungs-Werkzeuge"
+
+msgid "Steps on a page"
+msgstr "Schritte pro Seite"
+
+msgid "Lay out…"
+msgstr "Gestalten…"
+
+msgid "Close the Booklet"
+msgstr "Bauanleitung schließen"
+
+msgid "More step edits"
+msgstr "Weitere Schritt-Änderungen"
+
+msgid "go to a step on the timeline"
+msgstr "gehe zu einem Schritt auf der Zeitleiste"
+
+msgid "Done editing the steps"
+msgstr "Bearbeiten der Schritte beenden"
+
+msgid "As made"
+msgstr "Wie gebaut"
+
+msgid "Author's steps"
+msgstr "Schritte des Autors"
+
+msgid "Per page: as fit"
+msgstr "Pro Seite: wie es passt"
+
+msgid "As they fit"
+msgstr "Wie sie passen"

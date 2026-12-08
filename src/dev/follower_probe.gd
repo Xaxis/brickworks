@@ -24,8 +24,9 @@
 ##      Controls' list); the row draws one cell a step, 11 for 11; at 820 the
 ##      model's room keeps 60% of the window; Next four times reaches step 5,
 ##      "Step 5 of 11", its parts' pictures; a click on cell 3 shows step 3;
-##      Edit steps shows the author's whole bar, every control pre261 showed,
-##      and pressed again the follower's;
+##      Edit steps shows the author's strip with its step edits (stepsbar),
+##      every control pre261 showed kept by its name, and its Done the
+##      follower's again;
 ##   C. an author's step edit with Edit steps on (Merge with next, at step 5)
 ##      is one undo, and Ctrl+Z with the follower's bar back takes it back:
 ##      the steps 11 again, Save's bytes as before; following (Next, Back, a
@@ -401,17 +402,24 @@ func _build_it() -> void:
 		_check("the last step's parts as pictures (\"%s\"), the line \"%s\"" % [end_bar.get("pictures_named", ""),
 			end_bar.get("line", "")], str(end_bar.get("pictures_named", "")).contains(" × ")
 			and not str(end_bar.get("line", "")).contains(" × "))
-		# Edit steps: the author's whole bar, one press away.
+		# Edit steps: the author's strip with its step edits, one press away
+		# (stepsbar: the edits on the strip's right, the rest in its "…" and
+		# the booklet's in the Booklet's panel, each kept by its name).
 		await _click_named("steps_edit")
 		await _frames(10)
 		var author: Array = _step_controls()
 		await _pic("B3_edit_steps")
-		var missing: Array = PRE261_1280.filter(func(name: String) -> bool: return not author.has(name)) \
+		var named: Dictionary = _steps.controls_by_name()
+		var missing: Array = PRE261_1280.filter(func(name: String) -> bool: return not named.has(name)) \
 			if _layout == "desktop" else []
-		_check("Edit steps: the author's whole bar, %d controls; none of pre261's missing (%s)" % [author.size(),
-			", ".join(missing) if not missing.is_empty() else "all there"],
-			missing.is_empty() and author.size() >= 15 and str(_steps.bar_state()["bar"]) == "author")
-		await _click_named("steps_edit")
+		var edits: Array = ["steps_merge", "steps_to", "steps_delete", "steps_edit_more", "steps_edit_done"]
+		var unseen: Array = edits.filter(func(name: String) -> bool: return not author.has(name)) \
+			if _layout == "desktop" else []
+		_check("Edit steps: the author's strip with its edits, %d controls (%s unseen); none of pre261's lost (%s)"
+			% [author.size(), ", ".join(unseen) if not unseen.is_empty() else "none",
+			", ".join(missing) if not missing.is_empty() else "all kept"],
+			missing.is_empty() and unseen.is_empty() and str(_steps.bar_state()["bar"]) == "author")
+		await _click_named("steps_edit_done" if _layout == "desktop" else "steps_edit")
 		await _frames(10)
 		_check("pressed again: the follower's bar, %d controls" % _step_controls().size(),
 			_step_controls().size() <= 6 and str(_steps.bar_state()["bar"]) == "follower")
@@ -451,7 +459,8 @@ func _edit_and_undo() -> void:
 	await _frames(20)
 	_check("Merge with next at step 5: %d steps (was %d), one undo (%d, was %d)" % [_steps_count(), count,
 		_builder.history_depth(), depth], _steps_count() == count - 1 and _builder.history_depth() == depth + 1)
-	await _click_named("steps_edit")
+	# Done ends Edit steps (stepsbar): its button stands where Edit steps was.
+	await _click_named("steps_edit_done")
 	await _frames(10)
 	_check("Edit steps off: the follower's bar", str(_steps.bar_state()["bar"]) == "follower")
 	await _key(KEY_Z, true)
@@ -464,7 +473,7 @@ func _edit_and_undo() -> void:
 	await _frames(10)
 	_check("Edit steps again: Merge with next is there to press (%s)" % str(_step_controls().has("steps_merge")),
 		_step_controls().has("steps_merge"))
-	await _click_named("steps_edit")
+	await _click_named("steps_edit_done")
 	await _frames(6)
 
 
@@ -487,9 +496,11 @@ func _own_model() -> void:
 	if _layout == "phone":
 		_check("a phone's five: %s" % ", ".join(controls), controls.has("steps_next") and controls.has("steps_more"))
 	elif _new:
-		_check("the author's whole bar on the person's own: %d controls (%s)" % [controls.size(), ", ".join(controls)],
-			str(_steps.bar_state()["bar"]) == "author" and controls.has("steps_slider")
-			and controls.has("steps_order") and controls.has("steps_edit"))
+		# The strip at rest (stepsbar): its steps the scrubber, the speed, Edit
+		# steps; the order in Edit steps' "…".
+		_check("the author's strip on the person's own: %d controls (%s)" % [controls.size(), ", ".join(controls)],
+			str(_steps.bar_state()["bar"]) == "author" and controls.has("steps_row")
+			and controls.has("steps_speed") and controls.has("steps_edit"))
 	_steps.stop()
 	await _frames(6)
 

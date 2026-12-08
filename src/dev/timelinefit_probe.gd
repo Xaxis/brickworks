@@ -40,7 +40,10 @@
 ## counted it in its least width saw no room for one line and checked
 ## nothing), Instructions and Done at its right-hand end, and the find there
 ## to type in: the field as wide as FIND_LEAST or wider, or laid out for a
-## finger Find…, which opens the field ready to type in.
+## finger Find…, which opens the field ready to type in. Since stepsbar
+## (12-07) the bar is one strip: Edit steps and Done at its row's right-hand
+## end, the step edits on it with Edit steps on, and Instructions the
+## Booklet's Print instructions… in its panel beside the model.
 ## Pictures in shots/timelinefit/<width>x<height>[_tablet]/.
 extends SceneTree
 
@@ -61,7 +64,7 @@ const WATCHDOG := 900.0
 const SLACK := 0.5
 ## The timeline's row of buttons, by their names (StepsBar.controls_by_name).
 const ROW: Array[String] = ["steps_start", "steps_back", "steps_play", "steps_next", "steps_end",
-	"steps_order", "steps_find", "steps_booklet", "steps_done"]
+	"steps_speed", "steps_find", "steps_edit", "steps_done"]
 
 var _failures: int = 0
 var _main: Node
@@ -265,31 +268,41 @@ func _one_row() -> void:
 			% [lines, "" if lines == 1 else "s", least.x, row.size.x], lines == 1)
 	else:
 		print("    (the row, %.0f units, has no space for one line of %.0f)" % [row.size.x, least.x])
-	_check("...Instructions and Done together at its right-hand end (%s)" % _ends_said(),
+	_check("...Edit steps and Done together at its right-hand end (%s)" % _ends_said(),
 		_ends_at_end())
 	await _find_useful()
 
 
-## Done's right edge on the row's, and Instructions just before it, on one
-## line with each other.
+## The strip's row (stepsbar): the one row of its controls, where Start's
+## transport stands in it.
+func _strip_row() -> Rect2:
+	var named: Dictionary = _steps.controls_by_name()
+	var row: Control = (named["steps_start"] as Control).get_parent() as Control
+	if row.get_parent() is HBoxContainer and str(row.name) == "Transport":
+		row = row.get_parent() as Control
+	return row.get_global_rect()
+
+
+## Done's right edge on the row's, and Edit steps just before it, on one
+## line with each other (stepsbar: Instructions is the Booklet's Print now).
 func _ends_at_end() -> bool:
 	var named: Dictionary = _steps.controls_by_name()
-	var row: Rect2 = ((named["steps_start"] as Control).get_parent() as Control).get_global_rect()
+	var row: Rect2 = _strip_row()
 	var done: Rect2 = (named["steps_done"] as Control).get_global_rect()
-	var booklet: Rect2 = (named["steps_booklet"] as Control).get_global_rect()
-	return absf(row.end.x - done.end.x) <= 1.0 and done.position.x > booklet.end.x \
-		and done.position.x - booklet.end.x <= 12.0 \
-		and absf(done.get_center().y - booklet.get_center().y) <= 1.0
+	var edit: Rect2 = (named["steps_edit"] as Control).get_global_rect()
+	return absf(row.end.x - done.end.x) <= 1.0 and done.position.x > edit.end.x \
+		and done.position.x - edit.end.x <= 12.0 \
+		and absf(done.get_center().y - edit.get_center().y) <= 1.0
 
 
 func _ends_said() -> String:
 	var named: Dictionary = _steps.controls_by_name()
-	var row: Rect2 = ((named["steps_start"] as Control).get_parent() as Control).get_global_rect()
+	var row: Rect2 = _strip_row()
 	var done: Rect2 = (named["steps_done"] as Control).get_global_rect()
-	var booklet: Rect2 = (named["steps_booklet"] as Control).get_global_rect()
-	return "Done %.0f units short of the row's end, Instructions %.0f before it, %.0f apart in height" % [
-		row.end.x - done.end.x, done.position.x - booklet.end.x,
-		absf(done.get_center().y - booklet.get_center().y)]
+	var edit: Rect2 = (named["steps_edit"] as Control).get_global_rect()
+	return "Done %.0f units short of the row's end, Edit steps %.0f before it, %.0f apart in height" % [
+		row.end.x - done.end.x, done.position.x - edit.end.x,
+		absf(done.get_center().y - edit.get_center().y)]
 
 
 ## The find there to use: its field FIND_LEAST wide or more, clicked to type
@@ -348,7 +361,7 @@ func _arrangement(order: Array, authored: bool) -> String:
 	_check("...the model's room %.0f px wide, %.0f or more" % [room_px, LEAST_ROOM_PX],
 		room_px >= LEAST_ROOM_PX)
 	var lines: int = _row_lines()
-	_check("...Instructions and Done together at the right-hand end of their line, the row on %d line%s (%s)"
+	_check("...Edit steps and Done together at the right-hand end of their line, the row on %d line%s (%s)"
 		% [lines, "" if lines == 1 else "s", _ends_said()], _ends_at_end())
 	await _shot(name)
 	if authored:
@@ -369,7 +382,15 @@ func _authors_steps() -> void:
 		_steps.set_mode(StepsBar.AUTHORS)
 	await _settle()
 	var named: Dictionary = _steps.controls_by_name()
-	var edits: Control = named["steps_earlier"]
+	# Edit steps on and the Booklet's panel open (stepsbar): the step edits on
+	# the strip, the booklet's tools in their panel beside the model.
+	var edit_steps: Button = named["steps_edit"]
+	if not edit_steps.button_pressed:
+		edit_steps.button_pressed = true
+	_shell.run("booklet_tools")
+	await _settle()
+	named = _steps.controls_by_name()
+	var edits: Control = named["steps_merge"]
 	var looks: Control = named["booklet_turn_left"]
 	var past: Dictionary = _past_the_window()
 	print("    the author's steps: the step edits %s, the booklet's row %s; the timeline %.0f x %.0f units"
@@ -382,14 +403,25 @@ func _authors_steps() -> void:
 	_check("...and the model's room %.0f px wide, %.0f or more" % [room.size.x * _px(), LEAST_ROOM_PX],
 		room.size.x * _px() >= LEAST_ROOM_PX)
 	await _shot("authors_steps")
+	(_steps.controls_by_name()["steps_edit_done"] as Button).pressed.emit()
+	_shell.run("booklet_tools")
 	_shell.run("undo")
 	await _settled()
 
 
-## Instructions, then Done, each pressed where it is drawn.
+## Instructions (the Booklet's Print instructions…, its panel opened from the
+## tool bar), then Done, each pressed where it is drawn.
 func _press_the_ends() -> void:
+	if not _steps.booklet_open():
+		_shell.run("booklet_tools")
+		await _settle()
 	var named: Dictionary = _steps.controls_by_name()
 	var booklet: Button = named["steps_booklet"]
+	# Under Stress's panel in the tool column, scrolled to as a person does.
+	var column: ScrollContainer = _main.get("_tool_column") as ScrollContainer
+	if column != null and column.is_ancestor_of(booklet):
+		column.ensure_control_visible(booklet)
+		await _frames(6)
 	var reached: bool = await _press_on(booklet)
 	for _n: int in 120:
 		if SaveTo.showing != null:
@@ -403,6 +435,9 @@ func _press_the_ends() -> void:
 		# Put away as a person does, by its Cancel: hidden, then freed.
 		SaveTo.showing.get_cancel_button().pressed.emit()
 		await _frames(10)
+	if _steps.booklet_open():
+		_steps.show_booklet(false)
+		await _settle()
 	var done: Button = named["steps_done"]
 	reached = await _press_on(done)
 	await _frames(10)
@@ -615,6 +650,9 @@ func _row_least() -> Vector2:
 	var named: Dictionary = _steps.controls_by_name()
 	var start: Control = named["steps_start"]
 	var row: Container = start.get_parent()
+	# The strip's transport is a group of its row (stepsbar).
+	if str(row.name) == "Transport":
+		row = row.get_parent() as Container
 	var find: Control = named.get("steps_find")
 	var wide: float = 0.0
 	var count: int = 0
@@ -627,7 +665,7 @@ func _row_least() -> Vector2:
 			count += 1
 			if find != null and (control == find or control.is_ancestor_of(find)):
 				found = least
-	var gap: float = float(row.get_theme_constant("h_separation"))
+	var gap: float = float(row.get_theme_constant("separation" if row is BoxContainer else "h_separation"))
 	return Vector2(wide + gap * maxf(count - 1, 0), found)
 
 

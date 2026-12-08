@@ -95,7 +95,12 @@ try {
   await page.goto(first, { waitUntil: "domcontentloaded", timeout: 120000 });
   const until = Date.now() + 300000;
   let at = null;
-  while (!(at = await page.evaluate(() => (window.brickworksControls || {}).instructions))) {
+  // The studio's tool bar names its Booklet "booklet" (stepsbar); the old
+  // bar, Instructions.
+  while (!(at = await page.evaluate(() => {
+    const named = window.brickworksControls || {};
+    return named.instructions || named.booklet;
+  }))) {
     if (Date.now() > until) throw new Error("the Instructions button never appeared");
     await page.waitForTimeout(1000);
   }
@@ -124,7 +129,10 @@ try {
     console.log(`  (every part arrived in ${Math.round((Date.now() - started) / 1000)} s; `
       + `${waiting === undefined ? "the build does not say what is still on its way" : `${waiting} still on the way`})`);
     check(`${path.basename(model)} opens (${parts} parts)`, parts > 0 && !waiting);
-    at = await page.evaluate(() => (window.brickworksControls || {}).instructions);
+    at = await page.evaluate(() => {
+      const named = window.brickworksControls || {};
+      return named.instructions || named.booklet;
+    });
   }
   // A picture of the app before the press, kept and not checked: a frame
   // of 7636's 372 parts drawn in SwiftShader at a load of 60 to 90 took 5
@@ -137,7 +145,15 @@ try {
   // Where it is now, waited for: the toolbar is laid out again as the car's
   // parts land, and a control is told to the page only once it has stayed
   // where it is drawn (Main._page_places).
-  at = (await controlsWith(page, ["instructions"])).instructions || at;
+  at = (await controlsWith(page, ["instructions", "booklet"], 10000, { any: true })).instructions || at;
+  // Under the studio's frame the tool bar's Booklet opens the Booklet's
+  // panel, and Print instructions… is in it (stepsbar, 12-07).
+  const booklet = (await controlsWith(page, ["booklet"])).booklet;
+  if (booklet) {
+    await page.mouse.click(booklet.x, booklet.y);
+    at = (await controlsWith(page, ["booklet_print"])).booklet_print || at;
+    check("the tool bar's Booklet opens its panel, Print instructions… in it", Boolean(at));
+  }
   const opened = context.waitForEvent("page", { timeout: 30000 });
   await page.mouse.click(at.x, at.y);
   let tab = null;

@@ -1101,6 +1101,15 @@
 					"words": "Booklet page",
 					"items": [
 						{
+							"name": "booklet_tools",
+							"words": "Booklet tools",
+							"key": "",
+							"tip": "How each step prints in the booklet: its view, its size and page, its parts list and callout, its page laid out by hand, the page setup and Print instructions…"
+						},
+						{
+							"line": true
+						},
+						{
 							"submenu": "booklet_view",
 							"words": "Step's view",
 							"items": [
@@ -2378,6 +2387,7 @@
 		"simple_mode": "",
 		"full_screen": "F11",
 		"timeline": "B",
+		"booklet_tools": "",
 		"parts_list": "P",
 		"collection": "",
 		"collection_need": "",

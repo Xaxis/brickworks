@@ -1518,6 +1518,14 @@ func _define() -> void:
 		something, "Play the build from an empty baseplate to the finished model and back")
 	_ticked("timeline", func() -> bool:
 		return (app.get("_steps") as StepsBar).is_playing_back())
+	# The tool bar's Booklet (stepsbar, 12-07): how each step prints, its
+	# page tools in a panel beside the model with the timeline. Print
+	# instructions… (Ctrl+P) is in it and in File.
+	_add("booklet_tools", "Booklet tools", 0, func() -> void: await app.call("toggle_booklet"),
+		something, "How each step prints in the booklet: its view, its size and page, its parts list "
+			+ "and callout, its page laid out by hand, the page setup and Print instructions…")
+	_ticked("booklet_tools", func() -> bool:
+		return (app.get("_steps") as StepsBar).booklet_open())
 	_add("parts_list", "Parts list", KEY_P, func() -> void: bar.parts_wanted.emit(), something,
 		"Every part this model needs, by colour and count")
 	_add("collection", "My collection…", 0, func() -> void: collection.open("own"), Callable(),
@@ -4343,8 +4351,10 @@ func place_pages(placed: Array, words: String) -> String:
 	# A step a lock holds is passed by, as change_look refuses it (ptfix).
 	var free: Array = []
 	var passed: Array = []
+	# Typed on both sides: an untyped [] for none stopped Apply to later pages
+	# with a script error whenever no page was locked (booklet_later, 12-07).
 	var plan: Array[Instructions.Step] = Instructions.plan(world, library, store.scenery, {}, true) \
-		if BookletLooks.any_lock(world) else []
+		if BookletLooks.any_lock(world) else ([] as Array[Instructions.Step])
 	for one: Array in placed:
 		var where: Array = _step_at(one[0])
 		var start: int = BookletLooks.held_by(world, plan, BookletLooks.key(BookletLooks.definition_of(
