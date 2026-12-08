@@ -1117,7 +1117,11 @@ func _picture_in(path: String) -> Variant:
 		drawn.size = picture.min(room)
 		if shown.stretch_mode == TextureRect.STRETCH_KEEP_CENTERED:
 			drawn.position = (room - drawn.size) * 0.5
-	return _to_window(shown.get_viewport(), shown.get_global_transform_with_canvas()) * drawn
+	# Whole pixels inside it: rounded out, a picture's edge kept a line of the
+	# well's dark at its top and right.
+	var at: Rect2 = _to_window(shown.get_viewport(), shown.get_global_transform_with_canvas()) * drawn
+	var start := Vector2(ceilf(at.position.x), ceilf(at.position.y))
+	return Rect2(start, Vector2(floorf(at.end.x), floorf(at.end.y)) - start)
 
 
 ## Every panel and window in sight now, by instance id.
