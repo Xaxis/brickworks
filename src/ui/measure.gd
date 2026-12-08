@@ -52,9 +52,9 @@ var camera: CadCamera
 ## The parts, for the connectors of the one under the pointer.
 var world: BrickWorld
 var library: PartLibrary
-## Where the words go, over the 3D: a Label the HUD owns.
-var label: Label
-## The status line, given each measurement made (Main: the bar's say).
+## The status line, given each measurement made (Main: the bar's say). While
+## it is out the line's hint is [method words] (EditVerbs.hint, PhoneShell
+## .hint): nothing is laid over the model (uxaudit3, item 1).
 var say_line: Callable
 
 var active: bool = false
@@ -167,15 +167,15 @@ func click(at: Vector2, finger: bool = false) -> void:
 		_to = point["at"]
 		_to_end = point["end"]
 		_fixed = true
-		# The status line too: it went on saying "click two points" under a
-		# measurement made, and a screen reader reads the line, not the
-		# label over the model (ux14's walk, p12).
+		# Said on the status line at once: it went on saying "click two points"
+		# under a measurement made (ux14's walk, p12).
 		if say_line.is_valid():
 			say_line.call(words())
 	_draw()
 
 
-## The measurement as words, for the label and for anything checking it.
+## The measurement as words, the status line's while the ruler is out, and
+## for anything checking it.
 func words() -> String:
 	# Laid out for a finger, its words: no Esc to press, and taps.
 	var finger: bool = Phone.on()
@@ -399,9 +399,6 @@ func _end_near(brick_id: int, at: Vector2) -> JointSnap.End:
 func _draw() -> void:
 	_mesh.clear_surfaces()
 	_line.visible = active and _from != null
-	if label != null:
-		label.visible = active
-		label.text = words()
 	if not active or _from == null or _to == null:
 		return
 	var a: Vector3 = _from

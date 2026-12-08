@@ -1827,6 +1827,10 @@ func hint_wants_room() -> bool:
 ## What the mouse will do now, in one line, for the status bar: the tool,
 ## the keys held, and what is under the pointer.
 func hint() -> String:
+	# The ruler out: what it measures, the status line's whole while it is
+	# (Measure.words); it was a pill over the model's top (uxaudit3, item 1).
+	if measure != null and measure.active and measure.has_method("words"):
+		return str(measure.call("words"))
 	var held: String = held_key()
 	if is_view_tool():
 		return {"orbit": "Orbit: drag turns the view", "pan": "Pan: drag slides the view",

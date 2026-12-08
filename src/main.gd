@@ -10763,43 +10763,13 @@ func _make_measure() -> Node3D:
 		_measure.camera = _camera
 		_measure.world = _world
 		_measure.library = _library
+		# What it measures is said on the status line (EditVerbs.hint, a
+		# touch screen's PhoneShell.hint), nothing over the model: it was a
+		# pill at the model's top (uxaudit3, item 1).
 		_measure.say_line = func(line: String) -> void: _bar.say(line)
-		_measure.label = _viewport_label(13)
-		_measure.label.visible = false
-		_measure.label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		_measure.label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		_measure.label.offset_top = 10.0
-		_over_model.add_child(_measure.label)
-		# For a finger in points, as the rest is (TouchSizing): at 13 units
-		# its words were 7 points on a phone (sizes_probe).
-		if _touch != null:
-			_touch.size_panel(_measure.label)
 		add_child(_measure)
 		_verbs.measure = _measure
 	return _measure
-
-
-## A label that reads over the 3D behind it, whatever colour that is.
-##
-## On a dark pill as wide as its words. It was white with a black outline
-## four units thick, which at twelve points filled in every letter's
-## counters: over the pale sky on an ordinary screen "62 bricks" was a
-## grey smudge, and smaller than 1040 points across it could not be read.
-static func _viewport_label(size: int) -> Label:
-	var label := Label.new()
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
-	var pill := StyleBoxFlat.new()
-	pill.bg_color = Color(0.09, 0.1, 0.12, 0.66)
-	pill.set_corner_radius_all(10)
-	pill.content_margin_left = 10
-	pill.content_margin_right = 10
-	pill.content_margin_top = 2
-	pill.content_margin_bottom = 3
-	label.add_theme_stylebox_override("normal", pill)
-	label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
 
 
 ## The key for a direct desktop call. Brain holds the one copy of this,

@@ -479,10 +479,22 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   control names stay phone_turn and the rest), one of them pressed, the open sheet's, and the
   tool in use inked in the accent and not while a sheet is open (`PhoneShell._in_use`), Share
   at the top bar's right, and no line, bar or toast over the model, upright or on its side
-  (phoneparts 2026-12-07): what was just said ("Opened Car", "Saved", undid…) stands for 4 s
-  in the top bar where the model's name is (`PhoneShell._lay_said`, "phone_said", the
-  phone's state `said`), the name drawn clear under it and a tap on it renaming as ever; how a
-  finger moves what is selected is said there the first two times (`PhoneShell._tell_selected`).
+  (phoneparts 2026-12-07). One status line (uxfixA 2026-12-08, uxaudit3 items 1, 2, 9): a
+  28-point strip over the dock (along the foot beside a phone's rail; over Simple's tray in
+  Simple: `PhoneShell.strip_rect`, `SimpleLayer.strip_rect`), a zone the model's room ends
+  over (`PhoneShell.foot_height` holds it, sheets stand on it): what was just said ("Opened
+  Car", "Saved", undid…) for 4 s, else `PhoneShell.hint()` (Measure's words while the ruler
+  is out), else the facts (`PhoneShell.status_words`, "phone_status", the phone's state
+  `said` and `status`); the model's name never gives way to it. Fit is the top bar's after
+  Redo on a tablet or a phone on its side (`_share_top`), More's upright; the unsaved dot
+  is Save ("phone_save", a fingertip round it). How a finger moves what is selected is said
+  there the first two times (`PhoneShell._tell_selected`). In Simple on a touch screen the
+  bar is Simple's (`SimpleLayer._bar_owns`, `PhoneShell._run_bar`, `_share_simple`): its
+  own Save, Share, Undo, Redo, Fit and line held out of sight (`_into_bar`), simple_undo and
+  the rest naming the bar's. At a desk Measure says itself on the status line
+  (`EditVerbs.hint`), no pill over the model. Move's arrows, panes and Connect's points
+  (`ViewOverlays`, layer 0) draw under the HUD, the outline (layer -1) under them. Probe:
+  uxfixa (390x844 --touch; 1366x1024, 1024x768 --touch and 1440x900 by hand).
   Its Parts sheet holds the parts browser (`PhoneShell._mount_browser`). Every phone and
   tablet sheet (Parts, Colour, More, This part, Open recent: `PhoneShell.Sheet`) wears a
   question's sheet look (phonelook 2026-12-07): its face is the touch theme's Sheet role

@@ -634,6 +634,61 @@ func framed() -> bool:
 	return _in_frame() and app.get("_phone") == null
 
 
+## Simple on a touch screen (uxaudit3, item 9): the phone's top bar is
+## Simple's, as the app bar is in the frame. Its Undo, Redo, Fit and Share
+## and its unsaved dot (Save) run Simple's commands (PhoneShell._run_bar),
+## and the phone's status line over the tray says Simple's words
+## ([method status_words]). Simple's own Save, Share, Undo, Redo and Fit and
+## its line, which floated over the model beside the bar's own yellow Share,
+## are made for what reads them and never shown.
+func _bar_owns() -> bool:
+	return not framed() and app != null and app.get("_phone") != null
+
+
+## Out of sight while the phone's bar is Simple's ([method _bar_owns]).
+var _bar_hold: Control = null
+
+
+func _into_bar() -> void:
+	_bar_hold = Control.new()
+	_bar_hold.name = "bar_hold"
+	_bar_hold.visible = false
+	_bar_hold.position = Vector2(-100000.0, -100000.0)
+	_bar_hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_bar_hold)
+	for floating: Control in [_fit, _save, _share, _undo, _redo, _pill]:
+		if floating != null and floating.get_parent() == self:
+			floating.reparent(_bar_hold, false)
+
+
+## What the status line says in Simple (PhoneShell.status_words; the frame's
+## status line, _tell_status): what was just said, else what a finger does
+## now.
+func status_words() -> String:
+	return hint()
+
+
+## Whether something just said is on the status line still: the phone keeps
+## laying the line out until it is done (PhoneShell's rest).
+func saying() -> bool:
+	return Time.get_ticks_msec() < _said_until
+
+
+## Where the phone's status line stands in Simple, [param tall] high: right
+## over the tray along the foot, or along the screen's foot beside the tray
+## down the side. The model's room ends over it ([method _model_foot]).
+func strip_rect(tall: float) -> Rect2:
+	var room: Vector2 = get_viewport().get_visible_rect().size
+	var foot: float = room.y if _side else room.y - p(_tray_tall)
+	return Rect2(0.0, foot - tall, _model_right(room), tall)
+
+
+## The phone's status line's height while the bar is Simple's, else none.
+func _strip_tall() -> float:
+	var phone: Node = app.get("_phone") if app != null else null
+	return float(phone.call("strip_height")) if _bar_owns() and phone != null else 0.0
+
+
 ## The model's zone in the frame: the room between the panels and the bars.
 func _zone() -> Rect2:
 	var view: Control = app.get("_over_model") if app != null else null
@@ -1098,6 +1153,8 @@ func _build() -> void:
 	_pill.add_child(_pill_words)
 	add_child(_pill)
 	_build_notice_line()
+	if _bar_owns():
+		_into_bar()
 	_lay_out()
 	if framed():
 		_into_frame()
@@ -1360,7 +1417,9 @@ func _lay_out() -> void:
 	# On a short window the row is the header's: after Simple | Full, where
 	# nothing of the header's own stands in Simple (_lay_in_header).
 	var short: bool = _short()
-	_in_header = short and _lay_in_header()
+	# The phone's bar Simple's (_bar_owns): no row of Simple's own under the
+	# header, as where the row is the header's.
+	_in_header = _bar_owns() or (short and _lay_in_header())
 	# Upright with a set's steps up, where the row first would leave the model
 	# under half (uprightfit): the bar under the header, the words' line under
 	# it, and the row over the model's top under both.
@@ -1399,7 +1458,8 @@ func _lay_out() -> void:
 	# phone on its side), the bar leaves their column: on a phone on its side
 	# the bar of five with its parts came down past the middle, over both.
 	var side_column: bool = room.x / maxf(_k, 0.001) >= ONE_ROW
-	var bar_left: float = p(MARGIN + 4.0) + p(BIG) + p(MARGIN) if side_column else 0.0
+	# None while they are the phone's bar's (_bar_owns).
+	var bar_left: float = p(MARGIN + 4.0) + p(BIG) + p(MARGIN) if side_column and not _bar_owns() else 0.0
 	var slot_at := Vector2(bar_left, top if _row_under else _row_foot())
 	var slot_across: float = model_right - bar_left
 	if framed():
@@ -1469,7 +1529,8 @@ func _lay_out() -> void:
 	# Turn, Copy and Delete a row up where they would meet Redo: at 150% a
 	# 390 phone is 260 points across, and the two rows were 336.
 	var acts_from: float = model_right - p(MARGIN + 4.0) - 3.0 * p(ACT) - 2.0 * p(MARGIN)
-	_acts_raised = room.x / maxf(_k, 0.001) < ONE_ROW and _redo.position.x + p(_big()) + p(MARGIN) > acts_from
+	_acts_raised = room.x / maxf(_k, 0.001) < ONE_ROW and _redo.position.x + p(_big()) + p(MARGIN) > acts_from \
+		and not _bar_owns()
 	if _acts_raised:
 		act_y = y - p(MARGIN) - p(ACT)
 	var right: float = model_right - p(MARGIN + 4.0)
@@ -2068,7 +2129,8 @@ func _big() -> float:
 func _model_foot(room: Vector2) -> float:
 	if framed():
 		return _zone().end.y
-	return room.y if _side else room.y - p(_tray_tall)
+	# Over the phone's status line too, which stands over the tray (strip_rect).
+	return (room.y if _side else room.y - p(_tray_tall)) - _strip_tall()
 
 
 ## Where the model's room ends on the right, in the window's units.
@@ -2601,9 +2663,11 @@ func floats_view() -> Array[Rect2]:
 
 
 func _view_items() -> Array:
-	var items: Array = _bar_items()
-	if items.is_empty():
+	# Out of sight, nothing (as _bar_items); with the phone's bar Simple's
+	# (_bar_owns), its bar items may be none and Turn, Copy and Delete still show.
+	if _undo == null or not is_visible_in_tree():
 		return []
+	var items: Array = _bar_items()
 	if _band_now.has_area() and _band_now != _band_rest:
 		items.append([Rect2(_band_now.position + get_global_rect().position, _band_now.size), ANYWHERE])
 	var pad: float = p(GAP)
@@ -3925,9 +3989,10 @@ func _say(words: String, ms: int = SAID_MS, toast: bool = true) -> void:
 	_said = words
 	_said_until = Time.get_ticks_msec() + ms
 	_why_held = false
-	# In the studio's frame what is said is the status line's (_tell_status):
-	# nothing over the model.
-	if toast and not words.strip_edges().is_empty() and is_visible_in_tree() and not framed():
+	# In the studio's frame what is said is the status line's (_tell_status),
+	# on a touch screen the phone's (status_words): nothing over the model.
+	if toast and not words.strip_edges().is_empty() and is_visible_in_tree() and not framed() \
+			and not _bar_owns():
 		BwToast.say(self, words)
 
 
@@ -3965,6 +4030,11 @@ func _lay_pill() -> void:
 		if _pill.visible:
 			_pill.visible = false
 		_tell_status()
+		return
+	# The phone's status line says it (status_words): no band of the model's.
+	if _bar_owns():
+		_band_now = Rect2()
+		_band_rest = Rect2()
 		return
 	var words: String = line()
 	var room: Vector2 = get_viewport().get_visible_rect().size
@@ -4906,8 +4976,8 @@ func controls_by_name() -> Dictionary:
 	# Under the frame, Simple's own names press the frame's buttons that do
 	# the same (the top bar's, the selection's bar's), so a check that pressed
 	# simple_undo presses Undo where it is now.
-	if _in_frame():
-		for what: String in IN_FRAME:
+	if _in_frame() or _bar_owns():
+		for what: String in IN_FRAME.keys() + ["fit"]:
 			var shown: Button = button(what)
 			if shown != null and shown.is_visible_in_tree() and shown.name != "simple_" + what:
 				out["simple_" + what] = shown
@@ -4957,6 +5027,14 @@ func shown_group() -> int:
 ## Under the studio's frame, Undo, Redo, Save and Share are the top bar's,
 ## and Turn, Copy and Delete the tool bar's (IN_FRAME).
 func button(what: String) -> Button:
+	# On a touch screen Undo, Redo, Save (the unsaved dot), Share and Fit are
+	# the phone's top bar's (_bar_owns): Redo or Fit where it has room for them.
+	if _bar_owns() and what in ["undo", "redo", "save", "share", "fit"]:
+		var phone: Node = app.get("_phone")
+		var on_bar: Button = (phone.call("controls_by_name") as Dictionary).get("phone_" + what) as Button \
+			if phone != null else null
+		if on_bar != null and on_bar.is_visible_in_tree():
+			return on_bar
 	if _in_frame() and IN_FRAME.has(what):
 		var command: String = IN_FRAME[what]
 		var bar: ModelBar = app.get("_bar")
