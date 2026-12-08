@@ -114,6 +114,19 @@ func _run() -> void:
 	_ok(not chimney.contains("roof hole") and not _faulted(chimney),
 		"with a chimney standing in it, the opening passes", chimney)
 
+	# A snow roof at a shallow pitch (roofdesign's chalet: refused four times as
+	# "roof ridge", 6.8 LDU, though laid closed): its lapping half's underside is
+	# among its top parts however thick the blanket.
+	print("\n1c. a snow roof 14 across at 30 degrees, trimmed, its gables overhung 2")
+	var snowy: Dictionary = _house(false, 14, 10, 30.0)
+	var snow_roof: Dictionary = (snowy["patterns"] as Array)[0]
+	snow_roof["snow"] = 15
+	snow_roof["trim"] = 70
+	snow_roof["gable_overhang"] = 2
+	var snowed: String = await _say("check_design", snowy)
+	print(_short(snowed))
+	_ok(not _faulted(snowed), "check_design passes a snow roof laid closed at a shallow pitch", snowed)
+
 	print("\n2. the same along x, 6 across, at 35 degrees")
 	var along_x: String = await _say("check_design", _house(true, 6, 8, 35.0))
 	print(_short(along_x))

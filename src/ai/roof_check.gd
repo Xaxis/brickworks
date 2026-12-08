@@ -251,12 +251,18 @@ static func _near_past(a: Exact.Item, b: Exact.Item, pin: Vector3, way: Vector3,
 	return false
 
 
-## A half's parts at its top: within a plate and a half of its highest.
+## A half's parts at its top: within [constant TOP_BAND] of its highest, so
+## its underside's plates there are among them however thick it is. At a
+## plate and a half, a snow roof's three plates at 33 degrees left out the
+## lapping half's own underside: its cap and blanket were measured 6.8 LDU
+## off the other half's edge, which lay 0.5 under that plate, and a roof the
+## pattern laid closed was refused four times (roofdesign's chalet, 12-07).
+const TOP_BAND := 30.0
 static func tops(items: Array, members: Array) -> Array:
 	var top: float = -INF
 	for i: int in members:
 		top = maxf(top, (items[i] as Exact.Item).high().y)
-	return members.filter(func(i: int) -> bool: return (items[i] as Exact.Item).high().y >= top - 12.0)
+	return members.filter(func(i: int) -> bool: return (items[i] as Exact.Item).high().y >= top - TOP_BAND)
 
 
 static func middle(items: Array, members: Array) -> Vector3:
