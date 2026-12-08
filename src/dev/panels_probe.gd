@@ -184,6 +184,8 @@ func _one(name: String, tag: String) -> void:
 			print("    %s: %s, shown %s, frame at %s size %s, ground %s, window %s, tweens %d" % [name,
 				dialog.get_class() if not dialog is BwSheet else "BwSheet", dialog.is_shown(),
 				frame.position, frame.size, ground.get_rect(), room, get_processed_tweens().size()])
+	if name == "account":
+		await _grown_while_open(panel, surface)
 	var closes: Array = _buttons(surface, func(button: Button) -> bool:
 		var words: String = (button.text + " " + button.tooltip_text + " " + str(button.accessibility_name)).to_lower()
 		return words.strip_edges() in ["close", "done"] or button.text in ["Close", "Done"] \
@@ -214,6 +216,37 @@ func _sign_in() -> void:
 	account.set("_access", "probe")
 	account.set("_expires_at", Time.get_unix_time_from_system() + 3600.0)
 	account.changed.emit()
+
+
+## Account grown while it is up, as its Your AI and its connections come
+## seconds after it opens (here the beta's row, which needs no server): the
+## dialog follows, its body showing all it holds and Sign out in sight. On
+## pre261 the body kept its height at opening and scrolled, Sign out cut off
+## at its foot (apphunt, the docs' account-panel picture).
+func _grown_while_open(panel: Control, surface: Control) -> void:
+	var scroll: ScrollContainer = surface.find_child("BodyScroll", true, false) as ScrollContainer
+	if scroll == null:
+		print("    a sheet, its body a finger's to scroll: no growth check")
+		return
+	var account: Account = _main.get("_account")
+	var before: float = scroll.size.y
+	account.beta_open = true
+	account.changed.emit()
+	await _settle()
+	var sign_out: Button = null
+	for button: Button in _buttons(panel, func(one: Button) -> bool: return one.text == "Sign out"):
+		sign_out = button
+	var room: float = root.get_visible_rect().size.y
+	var natural: float = panel.get_combined_minimum_size().y
+	var fits: bool = surface.size.y + natural - scroll.size.y < room - 32.0
+	var whole: bool = sign_out != null and scroll.get_global_rect().grow(0.5).encloses(sign_out.get_global_rect()) \
+		and not scroll.get_v_scroll_bar().visible
+	_check("account grown while up (Beta shown): its body %.0f -> %.0f tall for %.0f of content, Sign out in sight%s"
+		% [before, scroll.size.y, natural, "" if fits else " (taller than the window: it scrolls)"],
+		whole or not fits)
+	account.beta_open = false
+	account.changed.emit()
+	await _settle()
 
 
 ## The BwPanel holding [param panel], or null: read by its meta, so this

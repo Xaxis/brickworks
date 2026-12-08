@@ -86,6 +86,18 @@ they have. A Claude connector belongs to the account that switched it on.
   start-up outlasted the 20 s timeout fetched no such part all visit
   (`fetch_retry_probe`'s last part).
 - `account panel` (`src/ui/account_panel.gd`): Account on the toolbar.
+  **Account wears the builder's own face** (avatar, 12-07): their picture or
+  minifigure, round, the button's size (BwFace, docs/APP_DESIGN_SYSTEM.md
+  "Faces"), their letter on their colour while it comes; the person signed
+  out. Who it is comes with the feed's count (`AccountPanel.person`,
+  `person_told`, feedCount's `me`), is kept for the next start (ShellPrefs
+  `account_face`; the site's `brickworks.me` in a browser) and emptied at
+  sign-out; More's Account row wears it on a phone. Checked by
+  `tools/probe.sh avatar_probe --checks` (and `--checks --phone`), pictured by
+  `PROBE_SIZE=1440x900 tools/probe.sh avatar_probe --pictures=DIR`; in the
+  web build by `tools/web/app_face_flow.mjs --url=<local export>/index.html`
+  (with .env sourced), which answers who the test account is and the real
+  minifigure's JPEG in the page.
   "Signed in as …", whether it was confirmed or is the offline one, what the
   account holds, Sign out (which switches the tab's connector off first;
   Claude stays connected to the account), and for the owner on the web a link
@@ -1437,17 +1449,24 @@ type a minted code (`mintCode`) and so still drive the real `/auth/v1/verify`.
   answers): `GET /api/people?op=challenge_rules` (`api/_challenges.js
   challengeRules`, the set's lots as kept by `challenge_set_lots`,
   `supabase/challenge_studio.sql`) read at the edge by
-  `ChallengeRules.rules_in`. Said once per challenge as a note that fades
-  (BwToast, its name, days left and rules kept; kept as told in the line's
-  `where` file, section `told`), its Rules (Brief for a quick build) a press
-  away (`reveal()`), never a line standing over the model at every start
-  (the lead, 12-06); a probe of the line sets `Main.challenge_line_stands`
+  `ChallengeRules.rules_in`. A line of the bell's list (`Notices`, id
+  `challenge`, `ChallengeLine.listed`) while a challenge is open, at every
+  start, unread only the first time this machine is told of it (the line's
+  `where` file, section `told`), its words said again as the days left and
+  the rules kept change; its Rules (Brief for a quick build) a press away
+  (`reveal()`), never a line standing over the model at every start (the
+  lead, 12-06); a probe of the line sets `Main.challenge_line_stands`
   (`ChallengeLine.stands`), and `challenge_line_probe`'s step 7 checks the
-  note. Revealed, one line in the notices strip, its name, days
-  left and "N of M rules kept"; pressed, each rule ticked (`rows`: ok, no,
-  unknown) with what to change, Test it (the four tests,
+  bell's line. In the studio's frame (Full and Simple on a desktop) the
+  line is held in a BwPanel dialog, "This month's challenge" (apphunt,
+  12-07: the frame keeps the strip down, so revealed it was in no place);
+  its x and Escape close it and the bell lists it again; the docs'
+  challenge-bell and challenge-studio pictures press the bell and Rules. On
+  a phone, revealed, one line in the notices strip, its name, days left and
+  "N of M rules kept"; pressed, each rule ticked (`rows`: ok, no, unknown)
+  with what to change, Test it (the four tests,
   `SharedPages.attach_tested`), Publish to enter, See the challenge; x
-  hides it for that challenge. Ticked at most once a second as the model
+  hides it for that challenge, off the bell's list too. Ticked at most once a second as the model
   changes, from `ModelStore.text_for_rules` (the text a publish sends),
   read by `ChallengeRules.read`, a port of `api/share.js` `checkModel` and
   `api/_owned.js` `keyed`/`spelled`, on a worker over 120 KB. A copy of

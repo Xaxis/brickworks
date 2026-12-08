@@ -601,6 +601,13 @@ var _hidden_colours_made: PanelContainer = null
 var _tool_column: ScrollContainer
 ## Whether it is that sheet, for the phone's hint pill to stand above.
 var _tool_sheet: bool = false
+## How wide the column stood beside the model when it was last there: what
+## it would take there again (_tool_crowds_model). A panel sized for a
+## finger is wider than SIMULATE_WIDTH.
+var _tool_beside_across: float = 0.0
+## The frame the column last moved in: it moves at most once a frame
+## (_place_tool_column).
+var _tool_moved_frame: int = -1
 ## What the column holds, one above the other.
 var _tool_panels: VBoxContainer
 ## Whether opening the column folded the parts column, to put it back.
@@ -804,34 +811,47 @@ var _library: PartLibrary
 
 ## The content scale for a window this many points across and down: a
 ## pure function of the window, so a check can ask it about any size.
-static func screen_factor(across: float, down: float, web: bool) -> float:
+## About 720 units across for the phone's layout alone ([param phone]): a
+## desktop browser window under ROOMY was given it too, so a 933 x 600 window
+## laid the studio out 746 units across, every bar and word 1.25 points to the
+## unit, and the app bar and the tool bar ran off its right edge (startfix,
+## narrowfit). A desktop window is a unit to the point at every size, as the
+## desktop app's always was; what does not fit folds (Folds).
+static func screen_factor(across: float, down: float, web: bool, phone: bool = false) -> float:
 	var stretched: float = minf(across / 1600.0, down / 900.0)
-	if across < ROOMY and web:
+	if across < ROOMY and web and phone:
 		var wanted: float = minf(across / 720.0, down / 480.0)
 		return clampf(wanted / stretched, 1.0, 3.0)
 	return 1.0 / stretched
 
 
-## The interface's height, in its own units, below which the frame runs off
-## the window: the menus, the toolbar, a row of parts, the properties, the
-## colours and the status bar, one under another (a11y_size_probe found the
-## colours under the status bar at 579). 650 since the menu bar became the
-## site's header, 61 points where it was 34 (appchrome, AppHeader).
-const LEAST_DOWN := 650.0
+## The interface's height, in its own units, below which the studio's frame
+## runs off the window (studio2, measured by apphunt 12-07): the app bar, the
+## tool bar and the status bar (129), the left panel's tabs (41), the parts
+## search, kinds and count (158), one row of tiles (123) and the colours
+## (104), one under another; the inspector and the tiles scroll. It was 650,
+## the old frame's (the site's 61-point header over the bin, appchrome), and
+## held 150% to 138% in a 1400 x 900 window the new frame fills at 150%.
+const LEAST_DOWN := 560.0
+## And its width: the tool bar with its labels dropped (898), the narrowest
+## the frame lays out; the side panels take turns below 1350.
+const LEAST_WIDE := 900.0
 
 
 ## [method screen_factor], times Settings, Interface size: bigger or smaller
 ## than the window would draw it, for eyes that want it so. Bigger only as
-## far as the frame still fits the window's height: on a laptop's 1280 x 800
-## 150% draws at 140%, and a taller screen gets all of it. A phone's frame is
-## its own (PhoneShell), laid out in points, and gets all of it too.
+## far as the frame still fits the window: on a laptop's 1280 x 800 150%
+## draws at 142%, and a 1400 x 900 window or bigger gets all of it. A
+## phone's frame is its own (PhoneShell), laid out in points, and gets all
+## of it too.
 static func sized_factor(across: float, down: float, web: bool, size: float,
 		phone: bool = false) -> float:
-	var screen: float = screen_factor(across, down, web)
+	var screen: float = screen_factor(across, down, web, phone)
 	var factor: float = screen * size
 	if factor > screen and not phone:
 		var stretched: float = minf(across / 1600.0, down / 900.0)
-		factor = maxf(screen, minf(factor, down / (stretched * LEAST_DOWN)))
+		var fits: float = minf(down / (stretched * LEAST_DOWN), across / (stretched * LEAST_WIDE))
+		factor = maxf(screen, minf(factor, fits))
 	return factor
 
 
@@ -1350,6 +1370,8 @@ func _tell_page_now() -> void:
 		"feed": {"count": _account_panel.feed_count if _account_panel != null else 0,
 			"account": _bar.account_words() if _bar != null else "",
 			"panel": _account_panel.feed_words() if _account_panel != null else ""},
+		# The face Account wears (BwFace, tools/web/app_face_flow.mjs).
+		"face": _bar.face_state() if _bar != null else {},
 		# Which columns are open, and how the window shares them out: a
 		# narrow window shows one at a time, so a browser flow knows which
 		# rail to click for a control in the other (openColumnFor in
@@ -1390,6 +1412,10 @@ func _tell_page_now() -> void:
 		# And what the app is busy with, if anything (Working): its words,
 		# how far along, and how long it has been going.
 		"working": Working.page_state(),
+		# Simulate's mechanism read ahead for the model as it stands
+		# (_read_simulate_ahead; tools/web/simopen_flow.mjs).
+		"simulate_ahead": Later.loaded(&"SimulatePanel") and bool(Later.script(&"SimulatePanel").call(
+			"is_read_ahead", _world, _store.scenery)),
 	}), true)
 	# And a model shared by link: the owner's panel, what the viewer is
 	# showing, how far along its timeline, and whether this run can write
@@ -1629,6 +1655,8 @@ func use_controls(layer: StringName) -> bool:
 		if not steps.is_empty():
 			_timeline_back(steps)
 	_show_notices()
+	# Simple's panel folds as Full's; it has no right column, nor its rail.
+	_show_rails()
 	_hover_again()
 	# View, Weak joints as the layer has it: off in Simple out of the box.
 	_tint_weak(weighed_if_current())
@@ -2221,8 +2249,8 @@ func _words_in(node: Node, out: PackedStringArray) -> void:
 				out.append(str(value))
 	elif node is Window and not (node as Window).visible:
 		return
-	elif node is AcceptDialog:
-		out.append((node as AcceptDialog).dialog_text)
+	elif node is FileDialog:
+		out.append((node as FileDialog).dialog_text)
 	for child: Node in node.get_children():
 		_words_in(child, out)
 
@@ -2413,9 +2441,7 @@ func model_cover(across: int = 12, down: int = 8) -> Dictionary:
 	var floating: Array[Control] = []
 	# Where the interface is drawn, found once: every canvas layer, the
 	# topmost first, and any control drawn straight onto the window.
-	var canvases: Array[Node] = []
-	_canvas_roots(get_tree().root, canvases)
-	canvases.sort_custom(func(a: Node, b: Node) -> bool: return _layer_of(a) > _layer_of(b))
+	var canvases: Array[Node] = _canvases()
 	for i: int in across:
 		for j: int in down:
 			var at: Vector2 = rect.position + Vector2((i + 0.5) / across * rect.size.x,
@@ -2455,17 +2481,7 @@ static func _layer_of(node: Node) -> int:
 ## the app keeps of its panels, and any control there that takes the
 ## mouse, so a panel added later and laid over the model is found too.
 func _covering(at: Vector2, canvases: Array[Node]) -> String:
-	var control: Control = null
-	for canvas: Node in canvases:
-		if canvas is CanvasLayer and not (canvas as CanvasLayer).visible:
-			continue
-		var found: Control = _control_at(canvas, at) if canvas is CanvasLayer \
-			else _control_in(canvas, at)
-		# The drag sheet is under the pointer during a drag, over everything,
-		# and is not a panel: what is under it is asked about instead.
-		if found != null and not (_cursors != null and _cursors.is_shield(found)):
-			control = found
-			break
+	var control: Control = _front_at(at, canvases)
 	var cube: bool = control != null and _gizmo != null \
 		and (control == _gizmo or _gizmo.is_ancestor_of(control))
 	if control != null and not cube:
@@ -2478,6 +2494,31 @@ func _covering(at: Vector2, canvases: Array[Node]) -> String:
 				return name
 		return "a panel"
 	return ""
+
+
+## Where the interface is drawn: every canvas layer, the topmost first, and
+## any control drawn straight onto the window.
+func _canvases() -> Array[Node]:
+	var canvases: Array[Node] = []
+	_canvas_roots(get_tree().root, canvases)
+	canvases.sort_custom(func(a: Node, b: Node) -> bool: return _layer_of(a) > _layer_of(b))
+	return canvases
+
+
+## What a press at a point of the window lands on: the topmost shown control
+## there that takes the mouse, over every canvas layer ([param canvases], as
+## [method _canvases] finds them if not given). The drag sheet, under the
+## pointer over everything during a drag and no panel, is passed over for
+## what is under it.
+func _front_at(at: Vector2, canvases: Array[Node] = []) -> Control:
+	for canvas: Node in canvases if not canvases.is_empty() else _canvases():
+		if canvas is CanvasLayer and not (canvas as CanvasLayer).visible:
+			continue
+		var found: Control = _control_at(canvas, at) if canvas is CanvasLayer \
+			else _control_in(canvas, at)
+		if found != null and not (_cursors != null and _cursors.is_shield(found)):
+			return found
+	return null
 
 
 ## The topmost shown control at a point that takes the mouse there, found
@@ -4085,7 +4126,14 @@ func _make_challenge_line() -> void:
 	if _phone != null:
 		_challenge_line.set("for_a_finger", _for_a_finger)
 	_challenge_line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	if _chips_row != null:
+	if _frame != null:
+		# The studio's frame keeps the strip down (studio2, _show_notices), so
+		# the line in it was a line of the bell's again, and pressed, in no
+		# place shown: a line of the bell's list, its Rules a dialog over the
+		# model as Account's and Share's are, in Full and in Simple (apphunt).
+		# 440 is ChallengeLine.WIDE, a Later class this script never names.
+		BwPanel.hold(self, tr("This month's challenge"), _challenge_line, 440.0)
+	elif _chips_row != null:
 		# On touch a chip of the row (_lay_chips), its words never cut.
 		_challenge_line.set("lines", 1)
 		_challenge_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -7810,9 +7858,11 @@ func open_document() -> DocView:
 ## What an open or New goes into with document tabs on (ModelBar.new_document):
 ## a new document, shown, for a model to go into beside the one shown; null to
 ## go into the one shown in place, when it is nobody's work yet
-## (DocumentManager.untouched): an untouched Untitled tab is replaced.
-func _document_for_open() -> ModelDocument:
-	if DocumentManager.untouched(_docs.active().doc):
+## (DocumentManager.untouched): an untouched Untitled tab is replaced. With
+## [param always] (the strip's +, ModelBar.new_tab), a new document whatever
+## the one shown holds.
+func _document_for_open(always: bool = false) -> ModelDocument:
+	if not always and DocumentManager.untouched(_docs.active().doc):
 		return null
 	# The window's first document, its tab closed and its model emptied
 	# (_drop_view): the new tab's, rather than a world more.
@@ -8036,10 +8086,11 @@ func tabs_state() -> Dictionary:
 	var dirty: Array = []
 	var cameras: Array = []
 	for entry: Dictionary in tabs["tabs"]:
-		titles.append(str(entry.get("title", "")))
 		dirty.append(bool(entry.get("dirty", false)))
 		cameras.append(entry.get("camera", {}))
 	for view: DocView in _docs.views:
+		# As the strip draws them: "Untitled 2" (_title_of).
+		titles.append(_title_of(view))
 		var binding: FileBinding = view.doc.store.binding if view.doc.store != null else null
 		if binding != null:
 			_tab_files[binding.path] = true
@@ -8063,6 +8114,29 @@ var _tab_files: Dictionary = {}
 
 ## A tab's title: its model's, or what tabs.json said of one not read yet.
 func _title_of(view: DocView) -> String:
+	var title: String = _named(view)
+	if title != ModelStore.UNTITLED:
+		view.untitled = 0
+		return title
+	# Numbered as every editor numbers its new files, the lowest number no
+	# other open Untitled tab has: two tabs both "Untitled" could not be told
+	# apart (the lead, 12-07). The tab's words only: the model's name stays
+	# Untitled, so a name the person types is never given a number, and an
+	# untouched Untitled is still nobody's work (DocumentManager.untouched).
+	if view.untitled <= 0:
+		var taken: Dictionary = {}
+		for other: DocView in _docs.views:
+			if other != view and other.untitled > 0 and _named(other) == ModelStore.UNTITLED:
+				taken[other.untitled] = true
+		view.untitled = 1
+		while taken.has(view.untitled):
+			view.untitled += 1
+	return ModelStore.UNTITLED if view.untitled == 1 else "%s %d" % [ModelStore.UNTITLED, view.untitled]
+
+
+## [param view]'s model's own name, no number given: its title, or as tabs.json
+## said it while its work is not read yet.
+func _named(view: DocView) -> String:
 	if not view.pending.is_empty():
 		return str(view.pending.get("title", ModelStore.UNTITLED))
 	return view.doc.store.title if view.doc.store != null else ModelStore.UNTITLED
@@ -8465,7 +8539,8 @@ func open_tab_sheet() -> void:
 	_tab_sheet.connect("closing", func(n: int) -> void:
 		if n >= 0 and n < _docs.views.size():
 			close_view(_docs.views[n]))
-	_tab_sheet.connect("new_wanted", func() -> void: _bar.ask_for_new())
+	# New model at its foot: a tab of its own, as the strip's + (ModelBar.new_tab).
+	_tab_sheet.connect("new_wanted", func() -> void: _bar.new_tab())
 	_tab_sheet.connect("moved", move_tab)
 	_show_tabs()
 	await _tab_sheet.call("ask", self)
@@ -8612,12 +8687,21 @@ func _build_ui() -> void:
 	_model_library.parts = _library
 	_model_library.deployment = _deployment
 	add_child(_model_library)
+	# People's pictures, on Account and in Welcome back (BwFace).
+	BwFace.source = _model_library
 
 	# The assistant is made the first time it is asked for (_make_assistant).
 
 	# Before the first panel, so every tick box and switch is made with
 	# pictures that show on a dark panel; redrawn when the density changes.
 	Look.apply(get_viewport())
+	# Then the system's theme over the engine's, Look's own above among it:
+	# what has no theme of its own takes the system's type, controls, marks
+	# and roles, not the engine's (BwTheme.dress_window, uxaudit).
+	BwTheme.dress_window()
+	# Every rounded box drawn smooth at the window's density, again as it
+	# changes (lookrules: the owner saw every corner jagged).
+	BwTheme.follow(get_tree().root)
 	get_tree().root.size_changed.connect(func() -> void:
 		Look.apply.call_deferred(get_viewport()))
 
@@ -8635,9 +8719,9 @@ func _build_ui() -> void:
 	# A change planned in a model no longer open, refused (ModelDocument
 	# .admits): said over the model, over whatever else is said this frame.
 	_docs.active().doc.refused.connect(_bar.say_over)
-	# Document tabs (DocumentManager.tabs_on, off by default): an open or New
-	# over a model of somebody's goes to a tab of its own, and the strip's
-	# tabs switch between them.
+	# Document tabs (DocumentManager.tabs_on, off only for a check): an open or
+	# New over a model of somebody's goes to a tab of its own, the strip's +
+	# opens one (ModelBar.new_tab), and its tabs switch between them.
 	if DocumentManager.tabs_on():
 		_bar.new_document = _document_for_open
 		_bar.tabs.tab_picked.connect(func(n: int) -> void:
@@ -8829,10 +8913,16 @@ func _build_ui() -> void:
 	_tool_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_tool_column.visible = false
 	# Backed all the way down: below a short panel the model was drawn
-	# where a click does not reach it.
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13)
-	_tool_column.add_theme_stylebox_override("panel", backing)
+	# where a click does not reach it. A side panel of the frame's, its
+	# ground and the line on the model's side (FrameLeft, uxaudit), its
+	# panels flat on it (ToolPanel); it was a dark of its own.
+	# In the frame's theme, light or dark as every zone is (StudioFrame
+	# .retheme redresses it with them): with none of its own it took the
+	# engine's default, which is the dark one (BwTheme.dress_window), and
+	# Booklet, Stress, Simulate and Motions stood dark beside a light left
+	# panel (toolcolumn, 12-07).
+	_tool_column.theme = BwTheme.theme()
+	_tool_column.theme_type_variation = &"FrameLeft"
 	layout.add_child(_tool_column)
 	_tool_panels = VBoxContainer.new()
 	_tool_panels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -8935,6 +9025,7 @@ func _build_ui() -> void:
 	_steps.thumbnails = _thumbnails
 	# The end of the timeline shows the model again as it was, which is
 	# with whatever was hidden by hand still hidden.
+	_steps.front_at = _front_at
 	_steps.reveal.connect(_steps_revealed)
 	_steps.reveal_upto.connect(_steps_revealed_upto)
 	_steps.export_wanted.connect(_booklet_wanted)
@@ -8948,6 +9039,7 @@ func _build_ui() -> void:
 		var at: Instructions.Step = _steps.current_step()
 		return at.number if at != null else -1
 	middle.add_child(_steps)
+	_keep_timeline_fold()
 	# The line over a phone's model kept above the bar as it opens, grows
 	# with a step's parts and goes: it was placed once, over the bar's five
 	# when they came after it (ux15's docs picture, "opened Car" over Next).
@@ -9023,11 +9115,9 @@ func _build_ui() -> void:
 		hint.offset_top = -wants
 	hint.resized.connect(fit_hint)
 	hint.minimum_size_changed.connect(fit_hint)
-
-	var pad := Control.new()
-	pad.custom_minimum_size = Vector2(0, 6)
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	middle.add_child(pad)
+	# No pad at the column's foot: a 6-unit gap left from the first floating
+	# HUD showed the model between the timeline's zone and the status bar
+	# (uxaudit2, C3).
 
 	# The model tree and the properties down the right, as Figma, Blender and
 	# Onshape keep the inspector there and Studio what is selected: the bin
@@ -9469,6 +9559,11 @@ func _build_ui() -> void:
 	_bin.column = colours_column
 	if _frame != null:
 		_mount_selection_card()
+		_make_fold_rails()
+		# Tab along the frame in its drawn order, the arrows along its bars
+		# (toolcolumn, 12-07: no tool could be reached by keys).
+		_shell.focus_guard.zones = _keyboard_zones
+		_shell.focus_guard.bars = func() -> Array: return [_shell.bar, _frame.tool_bar]
 	_counts = _shell.status.counts
 
 	# The ruler, made as it is first taken out.
@@ -9485,6 +9580,7 @@ func _build_ui() -> void:
 	_flex.say = _bar.say
 	add_child(_flex)
 	_tool_panels.add_child(_flex.panel)
+	_give_fold(_flex.panel)
 	_flex.panel.visibility_changed.connect(_tool_column_shown)
 	_flex.changed.connect(_on_model_edited)
 	_make_grab_drag()
@@ -9657,7 +9753,19 @@ func _build_ui() -> void:
 	# View, Stress's legend under them: at the model's right edge under the
 	# view cube it covered the parts there, and a click on one landed on it.
 	_tool_panels.add_child(_shell.stress.panel)
+	_give_fold(_shell.stress.panel)
 	_shell.stress.panel.visibility_changed.connect(_tool_column_shown)
+	# The Booklet's panel (stepsbar): how each step prints, beside the model
+	# with the timeline, a tool's panel like Stress's; a phone keeps them in
+	# its bar's More.
+	if _steps.booklet_panel != null:
+		_tool_panels.add_child(_steps.booklet_panel)
+		_give_fold(_steps.booklet_panel)
+		_steps.booklet_panel.visibility_changed.connect(_tool_column_shown)
+		_steps.booklet_toggled.connect(func(_open: bool) -> void:
+			var bar: Node = _frame.get("tool_bar") if _frame != null else null
+			if bar != null:
+				bar.call("show_state"))
 	_builder.selection_changed.connect(func(count: int) -> void:
 		_outline.show_selection(_builder.selection)
 		_tell_bin_selection()
@@ -9689,6 +9797,9 @@ func _build_ui() -> void:
 	BwPanel.hold(self, "Your account", _account_panel, AccountPanel.WIDE)
 	_bar.account_wanted.connect(_account_panel.open)
 	_account_panel.feed_counted.connect(_bar.show_feed_count)
+	# Account wears the face of whoever is signed in, as the deployment says.
+	_account_panel.person_told.connect(_bar.show_person)
+	_bar.show_person(_account_panel.person)
 	_account_panel.sign_out_wanted.connect(func() -> void:
 		if _connector_made != null:
 			_connector_made.stop()
@@ -9887,6 +9998,9 @@ func _make_chat() -> void:
 	chat.claude_code_here = not ClaudeCode.found().is_empty()
 	chat.copilot_here = not CopilotCli.found().is_empty()
 	chat.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Its head's fold, as every side panel's under the frame (panelfold).
+	if _left_rail != null:
+		chat.set("fold", fold_side.bind("right"))
 	_chat_seat.add_child(chat)
 	chat.bind(_assistant)
 	# Claude as the client, on the person's own plan: this tab offered as
@@ -10038,6 +10152,7 @@ var _fingered: bool = false
 func _seat_tool_panel(panel: Control) -> void:
 	_tool_panels.add_child(panel)
 	_tool_panels.move_child(panel, _shell.stress.panel.get_index())
+	_give_fold(panel)
 	panel.visibility_changed.connect(_tool_column_shown)
 	if _fingered:
 		_touch.size_panel(panel)
@@ -10074,10 +10189,9 @@ func _rig_lights() -> Array[DirectionalLight3D]:
 func _make_inventory() -> void:
 	var list: PanelContainer = Later.make(&"InventoryPanel")
 	_inventory_made = list
-	list.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_add_to_hud(list)
-	_inset(list, 860.0, 600.0)
-	get_viewport().size_changed.connect(func() -> void: _inset(list, 860.0, 600.0))
+	# A dialog over the model (a sheet on a phone), its title and x the
+	# dialog's (uxaudit): it had a face, a title and a Close of its own.
+	BwPanel.hold(self, "Parts list", list, 860.0, 600.0)
 	# Its own BrickLink and Rebrickable buttons.
 	list.shop_wanted.connect(func(shop: String) -> void:
 		list.tell(await _exports.shop_list(shop, {}, true)))
@@ -10100,9 +10214,9 @@ func _make_figures() -> void:
 	figures.thumbnails = _thumbnails
 	# A mould saved signed in is kept on the account too (MouldsOnAccount).
 	figures.set("account", _account)
-	_add_to_hud(figures)
-	_inset(figures, 1040.0, 660.0)
-	get_viewport().size_changed.connect(func() -> void: _inset(figures, 1040.0, 660.0))
+	# A dialog over the model (a sheet on a phone), its title and x the
+	# dialog's (uxaudit); its mould and print editors laid over it.
+	BwPanel.hold(self, "Minifigure", figures, 1040.0, 660.0)
 	figures.place_wanted.connect(_hold_figure)
 
 
@@ -10156,10 +10270,9 @@ func _make_mosaic() -> void:
 	_mosaic_made = mosaic
 	mosaic.library = _library
 	mosaic.claude_shown = ShellPrefs.assistant_shown()
-	_add_to_hud(mosaic)
-	_inset(mosaic, MOSAIC_WIDE, MOSAIC_TALL)
-	get_viewport().size_changed.connect(func() -> void:
-		_inset(mosaic, MOSAIC_WIDE, MOSAIC_TALL))
+	# A dialog over the model (a sheet on a phone), its title and x the
+	# dialog's (uxaudit): it had a face and a title of its own.
+	BwPanel.hold(self, "Build this picture", mosaic, MOSAIC_WIDE, MOSAIC_TALL)
 	mosaic.build_wanted.connect(_build_mosaic)
 	mosaic.art_wanted.connect(_build_art)
 	mosaic.claude_wanted.connect(_design_art_with_claude)
@@ -10230,9 +10343,9 @@ func _make_elements() -> void:
 	var elements: PanelContainer = Later.make(&"ElementDialog")
 	_elements_made = elements
 	elements.library = _library
-	_add_to_hud(elements)
-	_inset(elements, 440.0, 760.0)
-	get_viewport().size_changed.connect(func() -> void: _inset(elements, 440.0, 760.0))
+	# A dialog over the model (a sheet on a phone), its title and x the
+	# dialog's (uxaudit); a part from a 3D file is laid over it (BwDialog.cover).
+	BwPanel.hold(self, "Make a part", elements, 440.0, 760.0)
 	elements.made.connect(func(part_id: String) -> void:
 		_bin.populate()
 		_bin.show_category("Custom")
@@ -10324,11 +10437,11 @@ func _make_render() -> void:
 				box = box.merge(_box_of(brick)) if any else _box_of(brick)
 				any = true
 		return box if any else _built_bounds()
-	_add_to_hud(render)
+	# A dialog over the model (a sheet on a phone), its title and x the
+	# dialog's, as Share, Settings and the Library are (uxaudit): it had a
+	# face, a Close and a veil of its own.
 	var kind: GDScript = Later.script(&"RenderDialog")
-	var fit: Callable = func() -> void: _inset(render, float(kind.WIDE), float(kind.TALL))
-	fit.call()
-	get_viewport().size_changed.connect(fit)
+	BwPanel.hold(self, "Render", render, float(kind.WIDE), float(kind.TALL))
 	# A Best render, a turntable, an animation or a build video says when it
 	# is done, while nobody is looking (DoneNote).
 	_done_note().follow_render(render)
@@ -10567,6 +10680,12 @@ func _make_simulate() -> void:
 	simulate.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_seat_tool_panel(simulate)
 	simulate.held_by_hand = func() -> bool: return _grab_drag != null and _grab_drag.is_grabbing()
+	# The joints the drag reads ahead on a worker, which the panel takes
+	# rather than read them again on the frame. Set only in
+	# _make_grab_drag, a panel made after the drag (made at the first open
+	# since 937fd5278) had none, and read the orrery's joints itself on the
+	# frame Simulate opened on: 15.6 s of one frame in a browser (simopen).
+	simulate.grabbing = _grab_drag
 	_builder.selection_changed.connect(Callable(simulate, &"_on_selection"))
 	# A click on a battery box, a receiver or a hub works its switch, the
 	# part under the pointer, wherever it is in the model (F3).
@@ -11347,8 +11466,11 @@ func _art_laid(art: RefCounted) -> void:
 
 
 ## Width below which the two panels cannot both sit beside the model.
-## Their design widths plus something worth looking at between them.
-const ROOMY := 1040.0
+## Their design widths plus something worth looking at between them. The
+## frame's fixed zones hold from a window 1024 across (docs/STUDIO_LAYOUT.md):
+## at 1040 a browser's 1024 x 768 was drawn at a phone's scale, 720 units
+## across, and the tool bar and the panels ran off the page (uxaudit2).
+const ROOMY := 1024.0
 ## The share of the window's width the model keeps beside one column where
 ## the columns take turns, one beside the model at a time
 ## (tools/web/fit_check.mjs asks it of a laptop's window: at 1100 x 700 the
@@ -11615,9 +11737,8 @@ func _lay_chips() -> void:
 		return
 	_chips_key = key
 	var strip: StyleBoxFlat = _notices.get_theme_stylebox("panel") as StyleBoxFlat
-	if strip != null and strip.content_margin_top != 1.5 * per_point:
-		strip.content_margin_top = 1.5 * per_point
-		strip.content_margin_bottom = 1.5 * per_point
+	if strip != null:
+		BwTheme.room(strip, SIDE_TOP, 1.5 * per_point, SIDE_BOTTOM, 1.5 * per_point)
 	_chips.visible = not shown.is_empty()
 	_chips_how = ""
 	if shown.is_empty():
@@ -11888,7 +12009,11 @@ func _fit_bin(opening: SideDock = null) -> void:
 ## panel beside the model in a small window.
 func _fit_frame_sides() -> void:
 	var units: float = get_viewport().get_visible_rect().size.x
-	var narrow: bool = units < SIDES_NARROW_BELOW
+	# The frame's one table of folds (narrowfit): narrower, then the right
+	# column on its rail (turns), then the left panel on its rail too.
+	var sides: Dictionary = StudioFolds.forced(&"sides", units)
+	StudioFolds.hold(&"sides", sides)
+	var narrow: bool = sides.has(&"sides_narrow")
 	for side: Array in [[_bin_dock, "parts_width", LEFT_WIDE, LEFT_LEAST],
 			[_props_dock, "properties_width", RIGHT_WIDE, RIGHT_LEAST]]:
 		var dock: SideDock = side[0]
@@ -11900,10 +12025,11 @@ func _fit_frame_sides() -> void:
 			wide = clampf(chosen, float(side[3]), SIDE_MOST)
 		dock.set_open_width(wide)
 	_chat_dock.set_open_width(SIDES_NARROW if narrow else SIDE_WIDE)
-	# In the window's own points, as fit_check measures it: a short screen
-	# draws the interface smaller, and 1280 x 720 at one pixel to the point
-	# was 1365 units across, both columns, the model 57% of it.
-	var share: String = "wide" if Room.across() >= SIDES_BOTH_FROM else "turns"
+	# In the window's units, a point each at every desktop size since the
+	# frame (a short screen's 1280 x 720 was once 1365 units, both columns, the
+	# model 57% of it); fewer at a larger Interface size, which takes turns
+	# sooner.
+	var share: String = "turns" if sides.has(&"right_rail") else "wide"
 	if _columns != share:
 		_columns = share
 		_arrange_columns()
@@ -11912,6 +12038,19 @@ func _fit_frame_sides() -> void:
 		# that closes, as one opened then does.
 		_frame_folded_left = share == "turns" and not _bin_dock.is_open() \
 			and ((_props_dock != null and _props_dock.is_open()) or _chat_dock.is_open())
+	# The narrowest windows: the left panel on its rail as well, as the window
+	# crosses into them, and out again as it crosses back if the fold put it
+	# there; a person's own fold or unfold in between stands (narrowfit).
+	var left_rail: bool = sides.has(&"left_rail")
+	if left_rail != _left_railed and _bin_dock != null:
+		_left_railed = left_rail
+		if left_rail and _bin_dock.is_open():
+			_rail_folded_left = true
+			_bin_dock.set_open(false)
+		elif not left_rail and _rail_folded_left:
+			_rail_folded_left = false
+			if not _bin_dock.is_open():
+				_bin_dock.set_open(true)
 
 
 ## The studio's frame in fixed zones (studio2, docs/STUDIO_LAYOUT.md): the left
@@ -11920,12 +12059,17 @@ func _fit_frame_sides() -> void:
 const LEFT_WIDE := 288.0
 const RIGHT_WIDE := 300.0
 const SIDES_NARROW := 260.0
-const SIDES_NARROW_BELOW := 1200.0
+## What the frame folds as the window narrows: one table (narrowfit).
+const StudioFolds := preload("res://src/ui/studio/folds.gd")
+const SIDES_NARROW_BELOW: float = StudioFolds.NARROW_BELOW
 ## Where the left panel and the inspector stand beside the model together:
-## from here across (in the window's points, Room.across) the model keeps over
-## half the window beside both (BOTH_SHARE); narrower they take turns
-## (_fit_frame_sides).
-const SIDES_BOTH_FROM := 1350.0
+## from here across the model keeps over half the window beside both
+## (BOTH_SHARE); narrower they take turns (_fit_frame_sides, the folds' table).
+const SIDES_BOTH_FROM: float = StudioFolds.BOTH_FROM
+## The left panel put on its rail by the narrowest windows' fold, to bring
+## back as the window widens again; and whether that fold holds now.
+var _rail_folded_left: bool = false
+var _left_railed: bool = false
 const LEFT_LEAST := 240.0
 const RIGHT_LEAST := 260.0
 const SIDE_MOST := 420.0
@@ -12024,17 +12168,8 @@ func _model_rect() -> Rect2:
 		if _tool_column != null and _tool_column.visible:
 			rect.position.x = maxf(rect.position.x, _tool_column.get_global_rect().end.x)
 		rect.size.x = across - SideDock.RAIL_WIDTH - rect.position.x
-	# Under the studio's frame the properties come and go with the selection
-	# (_inspector_follows): the view is centred on the room they leave even
-	# while they are folded, so a click that selects does not slide the model
-	# from under the pointer as they come, nor back as they go (studioshell).
-	# Its right edge held where the properties' column begins, open, folded
-	# or sliding.
-	if _frame != null and _columns == "wide" and _props_dock != null and not _chat_dock.is_open():
-		var edge: float = get_viewport().get_visible_rect().size.x - SideDock.RAIL_WIDTH \
-			- _right_wide() - SideDock.DockGrip.WIDE
-		if rect.end.x > edge and edge - rect.position.x > rect.size.x * 0.5:
-			rect.size.x = edge - rect.position.x
+	# The frame's inspector no longer comes and goes with the selection
+	# (studio2): folded to its rail (panelfold), the model has its room.
 	# A tablet's panels stand beside the model, as the desktop's columns do.
 	if _phone != null:
 		rect = _phone.model_room(rect)
@@ -12107,7 +12242,15 @@ func _tool_column_shown() -> void:
 	var open: bool = _shown(_simulate_made) or _flex.panel.visible or _shown(_pose_made) \
 		or _shown(_hidden_colours_made) or _shell.stress.panel.visible \
 		or _shown(_finish_made) and _finish_made.get_parent() == _tool_panels \
-		or _part_pins != null and _part_pins.list_open()
+		or _part_pins != null and _part_pins.list_open() \
+		or _steps.booklet_open() and _steps.booklet_panel.get_parent() == _tool_panels
+	# Folded to the left rail (panelfold) while a panel stays open; the last
+	# one closed, the column unfolds for the next.
+	if not open:
+		_tools_folded = false
+	_show_rails()
+	if open:
+		open = not _tools_folded
 	if open == _tool_column.visible:
 		return
 	var room: Rect2 = _model_rect()
@@ -12547,7 +12690,12 @@ func _bring_out_bin() -> void:
 
 
 ## Tab: both columns away, for looking at the model, and back as they were.
+## Under the studio's frame, Focus the model (panelfold): the timeline and a
+## tool's panel with them, each to its rail.
 func _tab_columns() -> void:
+	if _left_rail != null:
+		focus_model()
+		return
 	var docks: Array[SideDock] = _docks()
 	if docks.any(func(dock: SideDock) -> bool: return dock.is_open()):
 		_tabbed = docks.filter(func(dock: SideDock) -> bool: return dock.is_open())
@@ -12563,6 +12711,333 @@ func _tab_columns() -> void:
 	for dock: SideDock in back:
 		if dock != null and dock.visible:
 			dock.set_open(true)
+
+
+# -- panelfold: every side panel folds to its edge, one pattern (12-07) ----------
+#
+# The owner, 12-07: every side panel folds away to its side, as the pro CAD
+# programs' do. Open, a panel's head has a chevron at its outer corner
+# (FoldRail.fold_button); folded, it is a rail at its edge (FoldRail), a zone
+# of the frame as the panel was, its tabs' pictures down it. The left panel
+# (Parts, Model, Steps), the right column (the inspector, the assistant), a
+# tool's panel beside the model (to the left rail, the side it stands on) and
+# the timeline (to a bar of its step). Ctrl+[, Ctrl+] and View › Panels; Focus
+# the model (Ctrl+\, and Tab) folds them all and brings them back. Kept in
+# ShellPrefs as the columns always were (parts_open, frame_inspector,
+# assistant_open, narrow_side; timeline_folded). Desktop and tablet frames
+# only: a phone's panels are sheets.
+
+const FoldRailScript := preload("res://src/ui/studio/fold_rail.gd")
+
+## The rails at the window's edges, under the frame; null elsewhere.
+var _left_rail: Control = null
+var _right_rail: Control = null
+## The right column's tab last open, "inspector" or "assistant": its rail's
+## chevron opens it as it was.
+var _right_last: String = "inspector"
+## The tools' column folded to the left rail while a tool's panel is open.
+var _tools_folded: bool = false
+## What Focus the model folded, to bring back: {"left", "right", "tools",
+## "timeline"}; empty when it folded nothing.
+var _focus_kept: Dictionary = {}
+
+
+## The studio frame's zones in the order Tab walks them (FocusGuard.zones),
+## as they are drawn: the app bar, the tool bar, the left rail and panel, the
+## tools' column, the model's own controls (the view cube), the right column
+## and its rail, the timeline under them.
+func _keyboard_zones() -> Array:
+	return [_shell.bar, _frame.tool_bar, _left_rail, _bin_dock, _tool_column, _gizmo, _props_dock, _chat_dock,
+		_right_rail, _steps]
+
+
+## The two rails, at the row's ends: the left one before the left panel, the
+## right one after the right column, each shown while its side is folded.
+func _make_fold_rails() -> void:
+	var row: Control = _bin_dock.get_parent() as Control
+	_left_rail = FoldRailScript.new(0)
+	_left_rail.set("foot_tip", "Show the left panel ({panel_left})")
+	row.add_child(_left_rail)
+	row.move_child(_left_rail, 0)
+	_right_rail = FoldRailScript.new(1)
+	_right_rail.set("foot_tip", "Show the right panel ({panel_right})")
+	row.add_child(_right_rail)
+	row.move_child(_right_rail, _chat_dock.get_index() + 1)
+	_left_rail.connect("chosen", _rail_chosen.bind("left"))
+	_right_rail.connect("chosen", _rail_chosen.bind("right"))
+	for dock: SideDock in _docks():
+		dock.moving.connect(func(_open: bool) -> void: _show_rails())
+		dock.toggled.connect(func(open: bool) -> void:
+			if open and dock != _bin_dock:
+				_right_last = "assistant" if dock == _chat_dock else "inspector"
+			_show_rails())
+	_frame.left.set("fold", fold_side.bind("left"))
+	_frame.inspector.set("fold", fold_side.bind("right"))
+	# Each rail's chevron where its panel's head had its fold (stepsbar).
+	_left_rail.set("align_to", (_frame.left.call("controls_by_name") as Dictionary).get("fold_left"))
+	_right_rail.set("align_to", (_frame.inspector.call("controls_by_name") as Dictionary).get("fold_right"))
+	# ?panels=folded (--panels=folded): opened with every side on its rail, as
+	# Focus the model leaves it, and kept so (fit_check measures the frame so).
+	if _panels_asked() == "folded":
+		_frame_folded_left = false
+		for dock: SideDock in _docks():
+			dock.set_open(false, false)
+	_show_rails()
+
+
+## What the address (?panels=) or the command line (--panels=) asks of the
+## side panels: "folded", or "".
+func _panels_asked() -> String:
+	var asked: String = _argument("--panels")
+	if OS.has_feature("web"):
+		var said: Variant = JavaScriptBridge.eval(
+			"new URLSearchParams(location.search).get('panels') || ''", true)
+		asked = str(said) if said != null else ""
+	return asked
+
+
+## Each rail shown while its side is folded (and done sliding), with its
+## pictures: the left panel's tabs, and a tool's panel folded while it is
+## open; the right column's tabs. Simple has no right column.
+func _show_rails() -> void:
+	if _left_rail == null:
+		return
+	var simple: bool = _layer == &"simple"
+	var left: Array = [["parts", "brick", tr("Parts")]]
+	if not simple:
+		left.append(["model", "tree", tr("Model tree")])
+		left.append(["steps", "steps", tr("Steps")])
+	var tools: Array = _tool_items() if _tools_folded and not simple else []
+	if not tools.is_empty():
+		left.append("-")
+		left.append_array(tools)
+	_left_rail.call("set_items", left)
+	_left_rail.visible = _bin_dock.settled_shut() or not tools.is_empty()
+	var right: Array = [["inspector", "sliders", tr("Inspector")]]
+	if _chat_dock.visible or (simple and ShellPrefs.assistant_shown()):
+		right.append(["assistant", "sparkle", tr("Assistant")])
+	_right_rail.call("set_items", right)
+	_right_rail.visible = not simple and (_props_dock == null or _props_dock.settled_shut()) \
+		and (not _chat_dock.visible or _chat_dock.settled_shut())
+	# Each side's slide ends at its rail's width, so the model's room never
+	# jumps as the rail takes the panel's place (SideDock._slide_zone); none
+	# where the rail already stands for something else.
+	var wide: float = float(_left_rail.call("width"))
+	_bin_dock.rail_room = 0.0 if not tools.is_empty() else wide
+	for dock: SideDock in [_props_dock, _chat_dock]:
+		if dock != null:
+			dock.rail_room = wide
+
+
+## The tools' panels open in the column beside the model, as rail pictures:
+## [name, picture, its title].
+func _tool_items() -> Array:
+	var out: Array = []
+	var known: Array = [[_simulate_made, "simulate", "pulse", "Simulate mechanism"],
+		[_pose_made, "pose", "rotate", "Motions"],
+		[_flex.panel if _flex != null else null, "flex", "wand", "Hose, cable or chain"],
+		[_hidden_colours_made, "hidden_colours", "paint", "Colour the hidden parts"],
+		[_shell.stress.panel if _shell != null else null, "stress", "pulse", "Stress"],
+		[_finish_made, "finish", "paint", "Finish surfaces"],
+		[_part_pins, "comments", "message", "Comments on parts"],
+		[_steps.booklet_panel if _steps != null else null, "booklet", "book", "Booklet"]]
+	for one: Array in known:
+		var panel: Control = one[0] as Control
+		if panel != null and panel.visible and _tool_panels.is_ancestor_of(panel):
+			out.append([one[1], one[2], tr(str(one[3]))])
+	if out.is_empty() and _tool_open():
+		out.append(["tools", "sliders", tr("Tools")])
+	return out
+
+
+## A tool's panel beside the model given the side panels' fold at its head's
+## outer corner (FoldRail.fold_button): the tools' column stands left of the
+## model, so a chevron left, to the left rail, where its picture waits while
+## it stays open. Its head is its first row; under the frame alone.
+func _give_fold(panel: Control) -> void:
+	if _frame == null or _phone != null:
+		return
+	var rows: Array[Node] = [panel]
+	while not rows.is_empty():
+		var at: Node = rows.pop_front()
+		if at is HBoxContainer:
+			var title: String = ""
+			for child: Node in at.get_children():
+				if child is Label:
+					title = (child as Label).text
+					break
+			var fold: Button = FoldRailScript.fold_button("left", "Hide %s to the left rail" % (title
+				if not title.is_empty() else "this panel"), fold_side.bind("tools"))
+			at.add_child(fold)
+			at.move_child(fold, 0)
+			return
+		rows.append_array(at.get_children())
+
+
+## Whether a tool's panel is open in the column beside the model, shown or
+## folded.
+func _tool_open() -> bool:
+	for panel: Node in _tool_panels.get_children():
+		if panel is Control and (panel as Control).visible:
+			return true
+	return false
+
+
+## A side folded to its rail: "left", "right", "tools" or "timeline". From its
+## head's chevron, Ctrl+[ or Ctrl+], View › Panels and Focus the model.
+func fold_side(side: String) -> void:
+	match side:
+		"left":
+			_bin_dock.set_open(false)
+		"right":
+			for dock: SideDock in [_props_dock, _chat_dock]:
+				if dock != null and dock.is_open():
+					dock.set_open(false)
+		"tools":
+			_fold_tools(true)
+		"timeline":
+			_fold_timeline(true)
+
+
+## A side brought out from its rail, as it was: the left panel on its tab, the
+## right column on the tab last open.
+func unfold_side(side: String) -> void:
+	match side:
+		"left":
+			_bin_dock.set_open(true)
+		"right":
+			if _right_last == "assistant" and _chat_dock.visible:
+				_chat_dock.set_open(true)
+			elif _props_dock != null:
+				_props_dock.set_open(true)
+		"tools":
+			_fold_tools(false)
+		"timeline":
+			_fold_timeline(false)
+
+
+## Ctrl+[ and Ctrl+], View › Panels' Left panel and Right panel.
+func toggle_side(side: String) -> void:
+	if side_open(side):
+		fold_side(side)
+	else:
+		unfold_side(side)
+
+
+## Whether [param side] is open, not folded to its rail.
+func side_open(side: String) -> bool:
+	match side:
+		"left":
+			return _bin_dock != null and _bin_dock.is_open()
+		"right":
+			return _right_column_open() != null
+		"tools":
+			return _tool_open() and not _tools_folded
+		"timeline":
+			return _steps != null and _steps.is_playing_back() and not _steps.is_folded()
+	return false
+
+
+## A picture of a rail pressed: the panel open on that tab; the chevron at
+## the rail's foot ([param tab] ""), the panel as it was.
+func _rail_chosen(tab: String, side: String) -> void:
+	if side == "right":
+		match tab:
+			"inspector":
+				if _props_dock != null:
+					_props_dock.set_open(true)
+			"assistant":
+				if not _chat_dock.visible:
+					set_assistant(true)
+				_chat_dock.set_open(true)
+			_:
+				unfold_side("right")
+		return
+	match tab:
+		"parts", "model", "steps":
+			_frame.left.call("choose", tab.capitalize())
+			_bin_dock.set_open(true)
+		"":
+			if _bin_dock.is_open():
+				_fold_tools(false)
+			else:
+				_bin_dock.set_open(true)
+				if _tools_folded:
+					_fold_tools(false)
+		_:
+			_fold_tools(false)
+
+
+## Folded or brought back, the tools' column beside the model: its panels
+## stay open (Stress keeps weighing, Simulate its run), only out of sight,
+## each a picture on the left rail.
+func _fold_tools(fold: bool) -> void:
+	if _tool_column == null or fold == _tools_folded:
+		return
+	if fold and not _tool_open():
+		return
+	_tools_folded = fold
+	_tool_column.visible = _tool_open() and not _tools_folded
+	_fit_bin()
+	_show_rails()
+
+
+## Every panel folded to its rail, the model in the whole frame; again, every
+## one that was open back as it was (View › Panels, Ctrl+\, Tab). Figma's
+## Ctrl+\ shows and hides its panels so.
+func focus_model() -> void:
+	if not focused():
+		_focus_kept = {"left": side_open("left"), "right": _right_column_open() != null,
+			"right_tab": _right_last, "tools": side_open("tools"), "timeline": side_open("timeline")}
+		# Folded by the person, nothing comes back by itself (_column_toggled).
+		_frame_folded_left = false
+		for side: String in ["left", "right", "tools", "timeline"]:
+			if side_open(side):
+				fold_side(side)
+		return
+	var kept: Dictionary = _focus_kept
+	_focus_kept = {}
+	if kept.is_empty():
+		kept = {"left": true, "right": _columns == "wide", "right_tab": _right_last}
+	_right_last = str(kept.get("right_tab", _right_last))
+	# Where the columns take turns one comes back, the left panel first.
+	var both: bool = _columns == "wide"
+	if bool(kept.get("left", false)):
+		unfold_side("left")
+	if bool(kept.get("right", false)) and (both or not bool(kept.get("left", false))):
+		unfold_side("right")
+	if bool(kept.get("tools", false)):
+		unfold_side("tools")
+	if bool(kept.get("timeline", false)):
+		unfold_side("timeline")
+
+
+## Every side folded: the left panel and the right column, the tools' panels
+## and the timeline where they are open.
+func focused() -> bool:
+	for side: String in ["left", "right", "tools", "timeline"]:
+		if side_open(side):
+			return false
+	return true
+
+
+## The timeline's zone under the model folded to its bar ("Step 3 of 12") or
+## open (StepsBar.set_folded), kept as it was left (_keep_timeline_fold).
+func _fold_timeline(fold: bool) -> void:
+	if _steps == null or not _steps.is_playing_back():
+		return
+	_steps.set_folded(fold)
+
+
+## The timeline folded or open as it was last left, each time it comes up;
+## and kept as it is folded or opened (ShellPrefs "timeline_folded").
+func _keep_timeline_fold() -> void:
+	_steps.folded_changed.connect(func(folded: bool) -> void:
+		ShellPrefs.put("timeline_folded", folded))
+	_steps.visibility_changed.connect(func() -> void:
+		var kept: bool = bool(ShellPrefs.value("timeline_folded"))
+		if _steps.visible and kept != _steps.is_folded():
+			_steps.set_folded(kept))
 
 
 ## The strip over the model shows while something in it does.
@@ -12917,6 +13392,25 @@ func _toggle_steps(resume: bool = true) -> void:
 	if _layer == &"simple":
 		return
 	await _steps.start(_world, _library, _store.scenery, resume)
+
+
+## The tool bar's Booklet (stepsbar): how each step prints, in its panel
+## beside the model, with the timeline its tools are for; again, put away.
+## On a phone, the timeline's More, where its rows are.
+func toggle_booklet() -> void:
+	if _steps.booklet_panel == null:
+		if not _steps.is_playing_back():
+			await _toggle_steps()
+		if _steps.is_playing_back():
+			_steps.open_more()
+		return
+	if _steps.booklet_open():
+		_steps.show_booklet(false)
+		return
+	if not _steps.is_playing_back():
+		await _toggle_steps()
+	if _steps.is_playing_back():
+		_steps.show_booklet(true)
 
 
 func _on_model_changed() -> void:
@@ -13766,16 +14260,10 @@ func _on_floor_chosen(choice: Dictionary) -> void:
 	if chosen.is_plate():
 		if int(choice.get("colour", -1)) >= 0:
 			chosen.colour = int(choice["colour"])
-		# The least plate the model stands on with a stud to spare, in
-		# eights each way, as baseplates are cut (16 x 8, 24 x 16 and 32 x 16
-		# are single plates). Rounded up to a square, a scene 19 studs by 12
-		# stood on 32 x 32 and one 33 across on 48 x 48, which every view
-		# then showed as an empty field round a small model.
-		var box: AABB = _model_bounds()
-		var wide: int = int(ceil(box.size.x / BrickLattice.STUD)) + 2
-		var deep: int = int(ceil(box.size.z / BrickLattice.STUD)) + 2
-		chosen.across = clampi(ceili(wide / 8.0) * 8, ModelFloor.LEAST, ModelFloor.MOST)
-		chosen.deep = clampi(ceili(deep / 8.0) * 8, ModelFloor.LEAST, ModelFloor.MOST)
+		# The least plate the model stands on with a stud to spare
+		# (ModelFloor.fitted_to), in a colour each of its plates was made in.
+		chosen = chosen.fitted_to(_model_bounds())
+		chosen.colour = chosen.made_colour(_library)
 	var was_own: bool = _floor.has_own_plate()
 	var changed: bool = not chosen.same_as(_store.model_floor)
 	if changed:
@@ -15551,8 +16039,31 @@ func _make_grab_drag() -> void:
 	_grab_drag.edited = _on_model_edited
 	_grab_drag.assemblies = _shell.assemblies
 	add_child(_grab_drag)
+	_grab_drag.joints_read.connect(_read_simulate_ahead)
 	if _simulate_made != null:
 		_simulate.grabbing = _grab_drag
+
+
+## Simulate made ready ahead for a model with a gear train, once the drag's
+## joints are read for it (simopen): its script compiled on a worker and the
+## mechanism read on one (SimulatePanel.read_ahead), so its first open finds
+## both done. At the press they held the frame Simulate opened on: the
+## orrery's compile 0.6 s and its reading 0.4 s on the desktop, and a
+## browser's several times that. Not in a shared model's viewer, which has
+## no Simulate, nor without threads.
+func _read_simulate_ahead() -> void:
+	if _simulate_warming or _grab_drag == null or _grab_drag.read_mechanism() == null \
+			or OS.has_feature("nothreads") or not _viewing.is_empty() \
+			or (_simulate_made != null and _simulate_made.visible):
+		return
+	_simulate_warming = true
+	var script: GDScript = await Later.script_in_background(&"SimulatePanel", null)
+	_simulate_warming = false
+	if script != null and (_simulate_made == null or not _simulate_made.visible):
+		script.call("read_ahead", _world, _library, _store.scenery)
+
+
+var _simulate_warming: bool = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -16328,6 +16839,20 @@ func _place_tool_column() -> void:
 	if under == _tool_sheet:
 		_size_tool_sheet()
 		return
+	# Moved once this frame already: where that move leaves the model is
+	# seen next frame. Asked again by the room's own resize in the same run
+	# of deferred calls, Colour the hidden parts on a 1024 tablet went under
+	# the model and back beside it for ever, and the frame never ended
+	# (rel-m405's dialogs_1024: the page heard nothing for 300 s after Sign
+	# out, then the wasm trapped).
+	var frame: int = Engine.get_process_frames()
+	if frame == _tool_moved_frame:
+		if not get_tree().process_frame.is_connected(_place_tool_column):
+			get_tree().process_frame.connect(_place_tool_column, CONNECT_ONE_SHOT)
+		return
+	_tool_moved_frame = frame
+	if under and _tool_column.is_visible_in_tree():
+		_tool_beside_across = _tool_column.size.x
 	_tool_sheet = under
 	var middle: Control = _over_model.get_parent() as Control
 	var beside: Control = _bin_dock.get_parent() as Control
@@ -16370,7 +16895,11 @@ func _tool_crowds_model() -> bool:
 		return false
 	var room: float = _model_rect().size.x
 	if _tool_sheet:
-		room -= SIMULATE_WIDTH
+		# As wide as it stood there, not Simulate's width: Colour the hidden
+		# parts sized for a finger took about 680 of a 1024 tablet's points
+		# beside the model, crowded it, went under, and from there was
+		# reckoned 360 wide, so it went back beside it, and so on (rel-m405).
+		room -= maxf(SIMULATE_WIDTH, _tool_beside_across)
 	return room < MODEL_LEAST
 
 
@@ -16534,7 +17063,7 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 				if control is BaseButton and (control as BaseButton).toggle_mode:
 					target["on"] = (control as BaseButton).button_pressed
 				if control is Button:
-					target["text"] = (control as Button).text.substr(0, 40)
+					target["text"] = BwToolButton.words_of(control as Button).substr(0, 40)
 				# A question's ×, the app's own (BwDialog): its way out, as a
 				# window's title-bar close is.
 				if holder is BwDialog and control.name == &"Close" and control.accessibility_name == "Close":
@@ -16546,7 +17075,7 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 			if control is Label:
 				words = (control as Label).text
 			elif control is Button:
-				words = (control as Button).text
+				words = BwToolButton.words_of(control as Button)
 			elif control is LineEdit:
 				var field: LineEdit = control
 				words = field.text if not field.text.is_empty() else field.placeholder_text

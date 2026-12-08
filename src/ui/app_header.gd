@@ -98,6 +98,8 @@ static func word_font(control: Control) -> Font:
 	bold.base_font = control.get_theme_default_font() if control != null else ThemeDB.fallback_font
 	bold.variation_embolden = 0.7
 	bold.spacing_glyph = -1
+	# In the middle of its line, as the type's every face (BwTokens.WORDS_DOWN).
+	bold.baseline_offset = BwTokens.WORDS_DOWN
 	return bold
 
 
@@ -175,7 +177,9 @@ static func controls_switch(pt: float, finger: bool, pick: Callable,
 		button.tooltip_text = str(one[2])
 		button.toggle_mode = true
 		button.button_group = group
-		button.focus_mode = Control.FOCUS_NONE
+		# Tab and the arrows reach it; a click leaves the keys with the model
+		# (toolcolumn).
+		FocusGuard.by_keyboard(button)
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		button.set_meta("controls", one[0])
 		var mine: StringName = one[0]

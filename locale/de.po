@@ -61,6 +61,12 @@ msgstr "Neues Fenster"
 msgid "New tab"
 msgstr "Neuer Tab"
 
+msgid "New browser tab"
+msgstr "Neuer Browser-Tab"
+
+msgid "Start a new model in a browser tab of its own"
+msgstr "Ein neues Modell in einem eigenen Browser-Tab beginnen"
+
 msgid "Open…"
 msgstr "Öffnen…"
 
@@ -584,8 +590,8 @@ msgid "Exploded view"
 msgstr "Explosionsansicht"
 
 # Make
-msgid "Minifigure builder…"
-msgstr "Minifiguren-Baukasten…"
+msgid "Minifigure builder"
+msgstr "Minifiguren-Baukasten"
 
 msgid "Mosaic from a picture…"
 msgstr "Mosaik aus einem Bild…"
@@ -3665,11 +3671,17 @@ msgid "%s° between the %s and the %s"
 msgstr "%s° zwischen %s und %s"
 
 # Opening and saving: File, Open's list, Godot's file dialog, the Library, Save as, Versions, Saved models, the confirmations, Export a 3D model
-msgid "From a file (LDraw, Studio .io, LDD .lxf)…"
-msgstr "Aus einer Datei (LDraw, Studio .io, LDD .lxf)…"
+msgid "From a file…"
+msgstr "Aus einer Datei…"
 
-msgid "From the library: real sets and the gallery's models…"
-msgstr "Aus der Bibliothek: echte Sets und Modelle der Galerie…"
+msgid "LDraw, Studio .io or LDD .lxf"
+msgstr "LDraw, Studio .io oder LDD .lxf"
+
+msgid "From the library…"
+msgstr "Aus der Bibliothek…"
+
+msgid "Real sets and the gallery's models"
+msgstr "Echte Sets und Modelle der Galerie"
 
 msgid "Rename or delete saved models…"
 msgstr "Gespeicherte Modelle umbenennen oder löschen…"
@@ -16753,6 +16765,9 @@ msgstr "Der Schnellbau dieser Woche, %s"
 msgid "This month's challenge, %s"
 msgstr "Die Challenge dieses Monats, %s"
 
+msgid "This month's challenge"
+msgstr "Die Challenge dieses Monats"
+
 msgid "ends today"
 msgstr "endet heute"
 
@@ -18043,20 +18058,23 @@ msgstr "Ausgewählt · ziehen zum Verschieben · Auswählen nimmt weitere dazu �
 msgid "%d selected · drag to move · Select adds more · hold for actions"
 msgstr "%d ausgewählt · ziehen zum Verschieben · Auswählen nimmt weitere dazu · halten für Aktionen"
 
-msgid "%d selected · tap parts to add or take out · Select when done"
-msgstr "%d ausgewählt · Teile antippen zum Dazunehmen oder Herausnehmen · Auswählen, wenn fertig"
+msgid "%d selected · tap parts to add or take out · tap nothing when done"
+msgstr "%d ausgewählt · Teile antippen zum Dazunehmen oder Herausnehmen · ins Leere tippen, wenn fertig"
 
-msgid "Tap parts to select them · Select when done"
-msgstr "Teile antippen, um sie auszuwählen · Auswählen, wenn fertig"
+msgid "Tap parts to select them · tap nothing when done"
+msgstr "Teile antippen, um sie auszuwählen · ins Leere tippen, wenn fertig"
 
-msgid "Tap to put %s down · drag turns the view · two fingers turn and zoom"
-msgstr "Antippen, um %s abzusetzen · Ziehen dreht die Ansicht · zwei Finger drehen und zoomen"
+msgid "Tap to put %s down · Delete puts it back · drag turns the view"
+msgstr "Antippen, um %s abzusetzen · Löschen legt es zurück · Ziehen dreht die Ansicht"
 
-msgid "Tap where it goes · Select puts it back"
-msgstr "Antippen, wo es hinkommt · Auswählen legt es zurück"
+msgid "Tap where it goes · Delete puts it back"
+msgstr "Antippen, wo es hinkommt · Löschen legt es zurück"
 
-msgid "Tap a part to take it off · Select when done"
-msgstr "Ein Teil antippen, um es abzunehmen · Auswählen, wenn fertig"
+msgid "Tap a part to take it off · Delete again when done"
+msgstr "Ein Teil antippen, um es abzunehmen · noch einmal Löschen, wenn fertig"
+
+msgid "Select more"
+msgstr "Weitere auswählen"
 
 msgid "Tap a part to paint it"
 msgstr "Ein Teil antippen, um es einzufärben"
@@ -21355,3 +21373,75 @@ msgid "showing “%s” once this model is open"
 msgstr "„%s“ wird gezeigt, sobald dieses Modell geöffnet ist"
 msgid "This model's steps are the timeline's to work out: Build, Timeline."
 msgstr "Die Schritte dieses Modells ermittelt die Zeitleiste: Bauen, Zeitleiste."
+msgid "Left panel"
+msgstr "Linker Bereich"
+
+msgid "Right panel"
+msgstr "Rechter Bereich"
+
+msgid "Timeline panel"
+msgstr "Zeitleisten-Bereich"
+
+msgid "Focus the model"
+msgstr "Auf das Modell konzentrieren"
+
+msgid "The parts, the model tree and the steps beside the model, or folded to a rail at the window's edge"
+msgstr "Die Teile, der Modellbaum und die Schritte neben dem Modell, oder zu einer Leiste am Fensterrand eingeklappt"
+
+msgid "The inspector or the assistant beside the model, or folded to a rail at the window's edge"
+msgstr "Der Inspektor oder der Assistent neben dem Modell, oder zu einer Leiste am Fensterrand eingeklappt"
+
+msgid "The timeline under the model, or folded to a bar of the step it is on"
+msgstr "Die Zeitleiste unter dem Modell, oder zu einer Leiste mit dem Schritt, auf dem sie steht, eingeklappt"
+
+msgid "Every panel folded to its rail, the model in the whole window; again to bring them back"
+msgstr "Jeder Bereich zu seiner Leiste eingeklappt, das Modell im ganzen Fenster; noch einmal, um sie zurückzuholen"
+
+msgid "Show the timeline"
+msgstr "Zeitleiste zeigen"
+
+msgid "Hose, cable or chain"
+msgstr "Schlauch, Kabel oder Kette"
+
+msgid "Finish surfaces"
+msgstr "Oberflächen veredeln"
+
+# stepsbar: the timeline as one strip, Edit steps a mode, the Booklet's panel
+msgid "Editing steps"
+msgstr "Schritte werden bearbeitet"
+
+msgid "Order"
+msgstr "Reihenfolge"
+
+msgid "Booklet tools"
+msgstr "Bauanleitungs-Werkzeuge"
+
+msgid "Steps on a page"
+msgstr "Schritte pro Seite"
+
+msgid "Lay out…"
+msgstr "Gestalten…"
+
+msgid "Close the Booklet"
+msgstr "Bauanleitung schließen"
+
+msgid "More step edits"
+msgstr "Weitere Schritt-Änderungen"
+
+msgid "go to a step on the timeline"
+msgstr "gehe zu einem Schritt auf der Zeitleiste"
+
+msgid "Done editing the steps"
+msgstr "Bearbeiten der Schritte beenden"
+
+msgid "As made"
+msgstr "Wie gebaut"
+
+msgid "Author's steps"
+msgstr "Schritte des Autors"
+
+msgid "Per page: as fit"
+msgstr "Pro Seite: wie es passt"
+
+msgid "As they fit"
+msgstr "Wie sie passen"

@@ -25,7 +25,8 @@ unset, and the screens move onto it one by one ("Migration", below).
     ui/theme/bw_theme.gd           BwTheme: which theme, the motion, warm()
     ui/theme/fonts/                Inter, three faces (SIL OFL 1.1)
     ui/components/                 BwDialog, BwSheet, BwPopover, BwToast, BwDock,
-                                   BwToolbar, BwToolGroup, BwField, BwSegmented, BwSurface
+                                   BwToolbar, BwToolGroup, BwField, BwSegmented, BwSurface,
+                                   BwFace (a person, as the site draws one)
     src/dev/ui_gallery.tscn        every role and component in every state
 
 ## The rules
@@ -83,9 +84,12 @@ its ceiling. It began (themecore) at 1,736 overrides, 179 hand-drawn boxes
 and 97 uses of the stock dialogs; after steps 2 and 6 (unit questions,
 12-06) the ceilings are 1,614 overrides, 164 boxes and 16 uses of the stock
 dialogs, all 16 in the plumbing the file choosers still need (look.gd,
-touch_sizing.gd, modal_dialogs.gd, main.gd reading any window's words). A
-unit that moves a screen onto the system lowers the ceilings in the same
-commit; the numbers only fall.
+touch_sizing.gd, modal_dialogs.gd, main.gd reading any window's words). After
+the six panels over the model moved, the window took the system's theme and
+the tool column and the panels beside the model took roles (unit uxaudit,
+12-07) they are 1,420 overrides and 131 boxes. A unit that moves a screen
+onto the system lowers the ceilings in the same commit; the numbers only
+fall.
 
 ## Tokens
 
@@ -98,7 +102,7 @@ warm white, the same yellow for the way in, the same blue focus, the same red.
 | `bg`, `bg_soft` | `#0b0c0e`, `#101215` | `#fbfbfa`, `#f3f3f1` | the window's ground; a status line, a track |
 | `panel`, `panel_hi` | `#15171b`, `#1c1f24` | `#ffffff`, `#f7f7f5` | a dock, a dialog; a card, a hover |
 | `raised` | `#22262c` | `#ffffff` | a menu, a popover, a tooltip (app only: above a panel) |
-| `line`, `line_strong` | white 8%, 16% | ink 10%, 20% | a hairline; a separator, a menu's edge |
+| `line`, `line_strong` | white 10%, 16% | ink 12%, 20% | `line` is the one line role: every outline (a field, a secondary button, a chip, a picker, a card, a dialog, a menu, a separator); `line_strong` only a pressed fill |
 | `ink`, `ink_soft`, `ink_faint` | `#f3f4f6`, `#b4b9c2`, `#8b929d` | `#111317`, `#454a54`, `#5b616b` | words, secondary words, quiet words |
 | `accent`, `accent_hi`, `accent_down` | `#f2cd37`, `#ffdc55`, `#d9b52a` | same, `#e0bb26` pressed | the primary button |
 | `on_accent` | `#17130a` | same | words on the accent |
@@ -126,6 +130,27 @@ The rest:
   dialog r3, a sheet's top r4.
 - **Controls** (`CONTROL`): 32 at a desk, 28 compact, 44 for a finger (the
   site's `--control-h`; a sheet's buttons).
+- **Lines, heights, corners** (lookrules, 12-07; the owner's three asks):
+  - Every outline is the `line` role, a hairline at low contrast on the
+    surface it sits on; the accent's colours (`accent`, `accent_edge`,
+    `focus`) only for the focus ring and the chosen. A filled primary has no
+    edge, a secondary a hairline, a quiet button none until hover; a field a
+    hairline and the focus ring. A control's own see-through grey edge is
+    drawn as the line role too (`BwTheme.lined`).
+  - Every button's and field's height is one of `HEIGHTS` (24 chip, 28 row,
+    tab, segment; 32 button, field, picker; 40 panel tab, card; 44 a finger;
+    48 a tool), its room above and below its words the same, worked out from
+    the font's line (`BwThemeBuilder._pad`). Rooms between controls are on
+    the 4-unit grid, set by a container role, never a number of a control's
+    own.
+  - Every rounded box is drawn smooth at the window's density
+    (`BwTheme.follow`, wired in main): as many sides as keep each within a
+    tenth of a pixel of the round, softened over a pixel, no line thinner
+    than a pixel, a see-through line laid on a solid fill; again whenever
+    the density changes. A box a control makes for itself is smoothed as it
+    is given it.
+  - `lookrules_probe` measures all of it on every surface (0 is the bar);
+    `corners_probe` pictures the corners at 1x, 2x and 3x.
 - **Elevation** (`ELEVATION`): e1 resting (a button, a card), e2 raised (a
   menu, a popover, a tooltip), e3 floating (a dialog, a sheet, a toast).
 - **Focus**: a 2-unit ring in `focus`, 2 units outside the control, its corners
@@ -217,6 +242,7 @@ has rest, hover, pressed (and on, for a toggle), disabled and focus.
 | Toast | PanelContainer | a toast's face (BwToast); ToastText, ToastAction |
 | Tooltip | PanelContainer | a tooltip made by hand (TooltipText); the engine's tooltip has the same look |
 | StatusBar | PanelContainer | the line along the window's foot (StatusText) |
+| ToolPanel | PanelContainer | a panel of the tool column beside the model (Motions, Simulate, Stress, the hose tool, Colour the hidden parts): no face, a side panel's room, a hairline under it; the column itself is FrameLeft |
 | TopBar | PanelContainer | the studio's slim bar along its top, 44 units with a 32-unit control in it (also a separation for the row in it) |
 | DocTab | Button | a document's tab: words at rest, the panel's ground and the accent's line at its foot when shown (pressed); its `dirty` dot (in `dirty_color`) and `close` pictures; ring inside |
 | Toolbar | PanelContainer | the command registry's toolbar (also a separation for its row) |
@@ -229,8 +255,11 @@ has rest, hover, pressed (and on, for a toggle), disabled and focus.
 Helpers, the parts of components, are roles too: Scrim, SheetHandle,
 SegmentedTrack, SegmentedThumb, SegmentedInTrack, FieldLabel, FieldHelp,
 FieldError, DockTitle, ToolGroupLabel, and the containers' room (DialogColumn,
-TitleRow, ButtonRow, ButtonStack, FieldColumn, ToolRow, ToolGroupColumn,
-DockColumn, DockContent, ToastRow, PopoverColumn, SegmentRow). The pictures
+TitleRow, ButtonRow, ButtonFlow (an HFlowContainer: buttons that go onto a
+second line where the room is short), ButtonStack, FieldColumn, ToolRow,
+ToolGroupColumn, DockColumn, DockContent, ToastRow, PopoverColumn,
+SegmentRow, SegmentFlow (segments that go onto even lines where their track
+is short)). The pictures
 (close, more, the chevrons, a number box's arrows) are the type `BwIcons`,
 DPITextures drawn again at whatever scale they are shown; the marks of a
 tick box, a radio and a switch are in each theme's own colours.
@@ -358,6 +387,17 @@ under its name, and comes back as the window widens. A tool in More is the
 tool: choosing it presses the button. `group.add_tool("Paint", icon, "B",
 toggle)`. The command registry (task 243) feeds these.
 
+**BwToolButton** (ui/components/bw_tool_button.gd): a tool, its picture over
+its word, laid out by itself, never by the engine's top-picture Button (which
+put the tool bar's words 2 px over the foot and 11 under the picture). The
+picture's ink and the word's capitals are one block centred in the face, a
+grid step (4) between them, as much room above the picture as below the word,
+snapped to the window's pixels at any density. `tool.picture = icon`,
+`tool.word = "Move"` ("" for the picture alone, in the middle), `tool.lay =
+BwToolButton.Lay.BESIDE` for a rail on its side. Its `text` and `icon` stay
+empty: a check reads `BwToolButton.words_of(button)`. The tool bar, the phone
+dock and its rail, and Simple's More use it, each on the size scale's 48.
+
 **BwField**: a form's question: label, control, help, error.
 `BwField.text("Model name", "My castle", "Shown on its page")`,
 `BwField.number("How many", 1, 99)`, `BwField.choice("Colour", [...])`;
@@ -367,6 +407,79 @@ the edge the bad colour and tells a screen reader.
 **BwSegmented**: one of a few: `BwSegmented.make(["Build", "Paint"], 0,
 "Mode")`, `changed(index)`. The chosen look slides to the new one. A radio
 group to a screen reader; Tab stops on the chosen one, the arrows choose.
+A choice whose owner keeps its buttons (Render's rows, the flex tool's kinds)
+is `BwSegmented.row_of(into, names, chosen, most)`: the same track and the
+Segmented role's buttons, on one line where they fit whole, else on even
+lines (at most `most` to a line), so no segment is squeezed narrower than
+its words.
+
+## Loading
+
+The owner, 12-07: Welcome back and everywhere else that loads should load
+one way. Each surface had its own (loadingux's inventory,
+bench/results/loadingux-2026-12-07/): "Looking…" in a list's place, an empty
+dark frame where a picture would be, a gallery strip that grew when its
+answer came, "Sending…" in place of a button's words, a failure said in a
+status line far from the place, a band of light crossing the parts' tiles
+alone. Now there are five pieces, the same in the app and on the site
+(web/site.css `.skeleton`, `.bone`, `.state`, `.spinner`):
+
+- **Skeleton** (BwSkeleton): while content comes, its place shows blocks in
+  the content's own shape and size, a tile's picture square and its two
+  lines, a row's face and its lines, a card, in the quiet fill (`bone`),
+  breathing once every 1.2 s (MOTION `pulse`), still under Reduce motion.
+  Built by the surface's own builders, so it is the content's size by
+  construction: `BwSkeleton.cover(frame)` breathes a picture's frame,
+  `BwSkeleton.on_line(label, 0.7)` makes a label of the words' own size a
+  line still to come, `on_lines` a paragraph's, `block` and `disc` a
+  button's and a face's. The content comes in its place and fades in over
+  120 ms (`reveal`); `hold` keeps the place the skeleton's height when
+  fewer came than it guessed, so nothing under it moves. A list guesses as
+  many as it showed last time (Welcome back keeps them, ShellPrefs
+  `start_seen`). Never a blank box, never "Loading…" words in its place.
+  A part's tile waiting for its picture breathes with the same material.
+- **Spinner** (BwSpinner): only inside the button whose act is running,
+  before its words, which stay; the button busy and not pressable twice,
+  its look kept. `BwSpinner.busy(button, true)`, then false. Never floating.
+- **Progress** (BwProgress): work over a second that knows how far along it
+  is: its words, "Rendering · 12 of 40 frames", and a thin bar, at the foot
+  of the surface doing it (a dialog's foot), never over the model. The
+  studio's own long work (opening a big model) says the same in the status
+  line (Working).
+- **Error** (BwStateRow.error): one row in the content's place, what failed
+  in words and Retry, which puts the skeletons back while it asks again.
+  Never only a status line, never a toast, never a skeleton left breathing.
+- **Empty** (BwStateRow.empty): one row, what is empty and the one thing to
+  do about it ("Nothing in the gallery matches. Try fewer words." with
+  Clear the search).
+
+`loading_probe` holds every loader and checks each place: skeletons up and
+no word of loading, the content landing at the skeletons' size with nothing
+under it moved, Retry and the empty row.
+
+## Faces
+
+A person is drawn one way everywhere: **BwFace** (ui/components/bw_face.gd),
+the site's avatar (web/card.js avatarHtml) in the app. Their own picture
+(api/people.js `?op=avatar&id=`, a photo they cropped or a minifigure they
+made on Edit profile) over the whole disc; else the minifigure made from
+their handle (`?op=avatar&handle=`), head and shoulders closer under 64
+across as the site's `.minifig`; Brickworks' own account its mark. Under the
+picture, while it comes and where none comes, the first letter of their
+name on their colour (`BwFace.tone_of`, the site's avatarTone and the
+minifigure's own ground), white. Never an address from anywhere else. A face
+nobody has said yet breathes (a round bone) until it is said, and is never
+left breathing: with nothing to be had, the letter.
+
+    var face := BwFace.made(40.0)
+    face.show_person({"handle": "ada", "name": "Ada", "picture": ""})
+
+The account button (ModelBar: round, the button's size inside the AppAvatar
+ring, under the frame and in the plain header), More's Account on a phone
+and Welcome back's rows are each one, so none can differ from another. Who
+is signed in comes with the feed's count (AccountPanel.person, feedCount's
+`me`) and is kept for the next start (ShellPrefs `account_face`, and in a
+browser the site's own `brickworks.me`). `avatar_probe` checks it.
 
 ## The gallery and the checks
 
@@ -396,6 +509,21 @@ few. Each surface it moves closes by the law above.
    Every engine control then takes the system's look at once; walk every
    screen for what an override was holding up. Ends family A's grey title
    bar and the 6 alphas of the panel's dark typed by hand.
+   **Done in the engine's default theme (unit uxaudit, 12-07).** Not the
+   project setting, which cannot follow light and dark, nor the root
+   window's theme, which a control under a CanvasLayer (the whole HUD)
+   never reaches: `BwTheme.dress_window` merges the system's dark theme into
+   the engine's default theme once Main has made its first pictures
+   (`Look.apply`), so every control with no theme of its own above it (the
+   HUD's panels and bars, the timeline, the tool column, the engine's own
+   windows) takes Inter at the type scale, the system's controls and marks,
+   and resolves every role, where they took the engine's Open Sans at 16 and
+   grey buttons edged by hand. The dark one in light too: the HUD's
+   surfaces not yet the system's draw dark faces by hand, and the light
+   theme's ink on them read dark on dark; what follows light and dark
+   brings its own theme. look.gd's changes stay for what the system's theme
+   has no type of (a stock dialog's default button); `Look.link` takes the
+   theme's link colour, not a blue of its own.
 2. **Questions** (BwDialog; family A): the 29 stock dialogs made with
    `.new()` (Clear the baseplate, Start new, Save changes, Save and Save as,
    About, Delete and Rename a saved model, Plan steps, Move to and Name a
@@ -423,11 +551,33 @@ few. Each surface it moves closes by the law above.
    Render's own button; main.gd's own list of what Escape closes
    (`main.gd:15312`) goes with it. Share's 5.2 s first open is its own
    unit's to cut (it builds its whole form at once).
+   **Done for twelve (units panels, 12-06, and uxaudit, 12-07).** Share,
+   Settings, Keys, Account, the Library and My collection, then Render,
+   the minifigure builder, Mosaic, Make a part and the parts list are each
+   a BwPanel: the dialog's title and ×, its dim (Render's own veil gone),
+   Escape, a sheet on a phone, light and dark. Their answers are the
+   roles (Render's "this one" the PrimaryButton, not a blue of its own;
+   Build it and Add to parts the primary beside Cancel). An editor a panel
+   opens over itself (the mould and print editors, a part from a 3D file)
+   is laid over its dialog by `BwDialog.cover`, its next step and never a
+   second dialog, and goes with it into a sheet. Brickify keeps its place in
+   the HUD, as once laid it sits in a corner beside the model while it is
+   turned; it wears the Dialog role, its title and × as a dialog's. Left:
+   Print on a part, Printed versions and the sticker sheet (step 8's).
 4. **Docks** (BwDock; family D): the parts bin, the model tree, Properties,
    the assistant (radius 0 today), and the tool column's panels (Motions,
    Simulate, Stress, Colour the hidden parts, Comments on parts, Compare,
    Cable/hose with its Done and no Escape), with the studio's new layout
    (task 241).
+   **Their looks done (unit uxaudit, 12-07).** The tool column is a side
+   panel of the frame's (FrameLeft) and its panels are flat on it
+   (ToolPanel), as the inspector's sections are; the surfaces that stand
+   beside the model (Find and replace, Finish the surfaces, the render
+   queue, the compare panels, Comments on parts) wear the Popover face.
+   Each drew the same dark box with corners 6 by hand. Every one closes
+   with the × (`BwDialog.close_control`), its own tooltip kept, where each
+   had a Close in words. Their Escape and their moving into a BwDock are
+   still to do.
 5. **Toolbars** (BwToolbar; Toolbar, TopBar, ToolRail, FloatingBar): the
    toolbar, the timeline, the find and finish bars, Build it's bars, the
    split view's bar (no Escape), the print and mould tools, fed by the

@@ -1448,6 +1448,10 @@ func _add_part_colours() -> void:
 	var listed: Array = PartsBin.part_colours(library, info, PART_COLOURS_MOST)
 	if listed.is_empty():
 		return
+	# Its sets' counts still on their way over the wire: each count's place a
+	# line's bone until they come (colour_sets_came builds this again), not a
+	# blank that fills in later (docs/APP_DESIGN_SYSTEM.md "Loading").
+	var counts_coming: bool = library.colour_sets_of(info.id) == null
 	var title := Label.new()
 	title.name = "PartColoursTitle"
 	title.theme_type_variation = &"SectionHeader"
@@ -1486,6 +1490,8 @@ func _add_part_colours() -> void:
 		counted.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		counted.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		counted.text = tr_n("%s set", "%s sets", many) % _comma(many) if many > 0 else ""
+		if counts_coming:
+			BwSkeleton.on_line(counted, 0.72)
 		cell.add_child(counted)
 		flow.add_child(cell)
 	_palette.add_child(flow)
@@ -1504,23 +1510,36 @@ func _part_key(info: PartLibrary.PartInfo) -> String:
 	return "%s %s" % [info.id, library.colour_sets_of(info.id) != null]
 
 
-## [param info]'s own colours, [code, sets] each, the most sets first, at
-## most [param most]: every colour a set has it in, and those its colour list
-## names. Each by its own count from the part's row: sets_in_colour gives a
-## finish of a colour its plain colour's sets (PhoneShell._part_colours).
+## [param info]'s own colours, [code, sets] each, at most [param most]: those
+## its colour list names, the colours in the most sets of all first (what
+## is known before its counts come), then any other colour a set has it in,
+## the most sets first. The part's own counts, which come a file at a time
+## on the web, fill in under the swatches and never move one: sorted by
+## them, a part's list jumped about as they came in (phonefix). Each by its
+## own count from the part's row: sets_in_colour gives a finish of a colour
+## its plain colour's sets (PhoneShell._part_colours).
 static func part_colours(from: PartLibrary, info: PartLibrary.PartInfo, most: int) -> Array:
 	var counts: Variant = from.colour_sets_of(info.id)
 	var row: Dictionary = counts if counts is Dictionary else {}
-	var out: Array = []
+	var listed: Array = []
+	var more: Array = []
 	for code: int in from.colors:
 		if code in NOT_A_COLOUR:
 			continue
 		var many: int = int(row.get(code, 0))
-		if many > 0 or info.colors.has(code):
-			out.append([code, many])
-	out.sort_custom(func(a: Array, b: Array) -> bool:
-		return int(a[1]) > int(b[1]) or (int(a[1]) == int(b[1]) and int(a[0]) < int(b[0])))
-	out.resize(mini(out.size(), most))
+		if info.colors.has(code):
+			listed.append([code, many, (from.colors[code] as PartLibrary.BrickColor).sets])
+		elif many > 0:
+			more.append([code, many, many])
+	var first_most := func(a: Array, b: Array) -> bool:
+		return int(a[2]) > int(b[2]) or (int(a[2]) == int(b[2]) and int(a[0]) < int(b[0]))
+	listed.sort_custom(first_most)
+	more.sort_custom(first_most)
+	var out: Array = []
+	for one: Array in listed + more:
+		if out.size() >= most:
+			break
+		out.append([one[0], one[1]])
 	return out
 
 

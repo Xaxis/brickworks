@@ -6250,6 +6250,53 @@ fastest goes about that far: the motor rig's arm turns 9 times its motor,
 and testing every part every step took its first reading 95 s; it takes
 11 s. A train that comes round whole with nothing met is not swept back.
 
+A gear train (no loop held as a drag holds it) is swept a pair at a time
+(sweepfast, 2026-12-07). Stepping every part together, the orrery took
+2,200 steps a crank turn at 11 ms each: 36 minutes for the 64 turns it
+then checked, nearly two hours for Neptune's whole 285.8, and "Checking
+where it stops..." stood most of an hour while Play ran. Now its whole
+cycle takes half a second of work. Each moving part's box is carried by
+the joints from the ground to its body, and goes no faster than each
+joint's rate times how far the box can be from its line. Two parts whose
+boxes stand apart are not tested until the gap could close at both their
+speeds; near, they are tested every 2 LDU either goes, as before. Two
+that can never come near are never paired: where each can ever be, and,
+about a line every joint moving them is parallel to, how near and far from
+it and how far along it each comes, first by its box, then by its own
+convex pieces (a gear ring quarter's box reaches in to its ring's middle;
+the quarter itself is a band at the rim). Venus's arm and Mercury's ring go round one
+line 22 LDU apart. Of the orrery's 403 pairs their boxes leave, their
+pieces leave 53, none of which ever moves against the other. A pair
+moved by one joint, or two on one line, repeats after a turn of one
+against the other and is swept that far; toothed parts in mesh are never
+swept. The first meeting is bisected as before, between the last turn its
+pair was clear and the first it met, over every part paired; a pair whose
+next test would come after a meeting another pair found is tested at that
+turn, and met there, the bisection begins at its own last clear test
+(simopen: a kart part that met a brick at -3.3° was said at -4.1°). A
+brick stood in the way of Venus's or Mercury's arm, or a kart's wheel, is
+met where and by what the old sweep met it (`tools/probe.sh sweepfast_probe
+-- --cross`), and on 60 seeded cases over the two-planet orrery, the kart
+and the showcase orrery every meeting the old sweep finds the new one finds
+at the same turn to 0.5°, or, where the old one meets late (it tests a
+slow part only once it has gone 2 LDU), where the exact judge looked at
+every 0.05° first meets (`tools/probe.sh sweepdiff_probe`).
+The panel takes 6 ms of it a frame.
+
+Opening Simulate (simopen, 2026-12-07) reads nothing on the frame: the
+panel takes the joints the drag read ahead, and for a model with a gear
+train (up to 1,500 parts) its mechanism is read on a worker once those
+joints are, so the orrery's readout comes 0.06 s after Alt+U on the
+desktop and 0.1-0.2 s in a browser (before: 1.7 s and 21.1 s, one frame of
+15.6 s in the browser). The loops a drive holds come a drag a frame, and
+the cycle's poses, its balance and the arm furthest out are worked out on
+workers (`tools/probe.sh simopen_probe`, `tools/web/simopen_flow.mjs`).
+Until then a model of 600 parts or more was simulated without the drag's
+joints at all; with them, a part the gear reading turns that the drag reads
+as gripped to the frame carries nothing as a follower (42042's gearbox axle
+swung a round plate on the far fairing into its panel, and the crane stopped
+at 0°: `tools/probe.sh wires_probe`).
+
 Measured (`tools/probe.sh motion_probe`, three models built part by part):
 
 - An arm on a crank axle meets a 7 beam stood to be met at 140°: it meets

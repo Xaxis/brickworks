@@ -266,7 +266,7 @@ const SUBMENUS: Dictionary = {
 	# then into this model, then a file of each kind.
 	"import": ["library", "import_into", "-", "import_ldraw", "import_io", "import_lxf", "import_mesh"],
 	# The window's tabs (documents step 5): along them, and the one closed last back.
-	"tabs": ["next_tab", "previous_tab", "-", "reopen_tab"],
+	"tabs": ["new_tab", "-", "next_tab", "previous_tab", "-", "reopen_tab"],
 	# The instructions are File's own row, Print instructions… (LAYOUT.md).
 	"export": ["export_ldraw", "export_io", "export_3d", "export_picture",
 		"export_bricklink",
@@ -317,7 +317,9 @@ const SUBMENUS: Dictionary = {
 		"-", "step_name"],
 	# The step's picture first: its view, folded (menurows), and its size on
 	# the page.
-	"booklet": [">booklet_view", "booklet_bigger", "booklet_smaller", "-", "booklet_new_page",
+	# The Booklet's panel with all of these first (stepsbar; the tool bar's
+	# Booklet): Build itself is at its 16 rows.
+	"booklet": ["booklet_tools", "-", ">booklet_view", "booklet_bigger", "booklet_smaller", "-", "booklet_new_page",
 		"booklet_alone", "booklet_parts", "booklet_callout", "booklet_per_page", "-",
 		"booklet_lay_out", "booklet_highlight",
 		"-", "booklet_pull", "booklet_colours", "booklet_actual_size", "booklet_preview",
@@ -325,7 +327,9 @@ const SUBMENUS: Dictionary = {
 		"-", "booklet_page_setup"],
 	# The window's panels, each shown or put away: set once a session, so
 	# folded beside Split view and Full screen (menurows).
-	"panels": ["panel_parts", "panel_assistant", "panel_properties", "panel_outliner",
+	# Each side folded to its rail and back, and all at once (panelfold).
+	"panels": ["focus_model", "-", "panel_left", "panel_right", "panel_timeline", "-",
+		"panel_parts", "panel_assistant", "panel_properties", "panel_outliner",
 		"panel_colour", "panel_keys", "-", "reset_panels"],
 	# Where the step's picture is seen from: its turns, its tilts and its zoom.
 	"booklet_view": ["booklet_turn_left", "booklet_turn_right", "booklet_tilt_up",
@@ -489,18 +493,22 @@ const PART_BY_USE: Array = ["delete", "paint", "duplicate", "copy", "replace", "
 ## The phone's row along the foot: [what, the command it stands for, icon].
 ## Each says its command's short word ([constant SHORT]) and runs the
 ## phone's own way of it (PhoneShell._chose): Parts and Colour open their
-## sheets, Turn and Tip turn the selection or the part in hand, Select lit
-## adds to the selection, Delete takes the selection off or is the tool.
-## More, every command of every menu, is no command.
+## sheets, Turn and Tip turn the selection or the part in hand, Delete
+## takes the selection off, puts back what is in hand, or is the tool.
+## More, every command of every menu, is no command. No Select, as phone.png
+## draws it (phonefix): at rest a tap on a part selects it, Move and Delete
+## pressed again go back to rest, and a hold's Select more adds to the
+## selection (PhoneShell._fill_context).
 const PHONE_BAR: Array = [
 	["parts", "panel_parts", "parts"],
 	["colour", "panel_colour", ""],
 	# Move, as phone.png has it (docs/STUDIO_LAYOUT.md): Tip is More's.
 	["move", "mode_move", "move"],
 	["turn", "rotate_held", "rotate"],
-	["select", "mode_select", "pointer"],
 	["delete", "delete", "delete"],
-	["more", "", ""],
+	# The icon set's three dots, in its square as every tool's picture
+	# (lookrules3): drawn by hand they sat off the row's line.
+	["more", "", "more"],
 ]
 
 ## More's first rows, above the menus' names, the most used as a menu leads
@@ -548,6 +556,8 @@ const SHORT: Dictionary = {"panel_parts": "Parts", "panel_colour": "Colour", "ro
 	"tip_held": "Tip", "mode_select": "Select", "delete": "Delete",
 	# The studio's tool bar, a word under each picture (docs/STUDIO_LAYOUT.md).
 	"mode_place": "Place", "timeline": "Steps", "stability": "Stability", "instructions": "Booklet",
+	# The tool bar's Booklet opens its page tools (stepsbar); Print is in them.
+	"booklet_tools": "Booklet",
 	"mode_move": "Move"}
 
 ## The phone's row's last button, every menu's commands: no command.
@@ -637,6 +647,7 @@ const SYNONYMS: Dictionary = {
 	"sound_settings": ["volume", "audio", "haptics", "vibration", "vibrate", "touch feedback"],
 	"measure": ["ruler", "distance", "dimension"], "timeline": ["steps", "playback", "animation"],
 	"instructions": ["booklet", "manual", "pdf", "print", "steps"],
+	"booklet_tools": ["booklet", "instructions", "page", "layout", "callout"],
 	"parts_list": ["bom", "bill of materials", "inventory"],
 	"render": ["photo", "photoreal", "raytrace", "image"], "export_picture": ["png", "screenshot", "image"],
 	"export_ldraw": ["ldr", "mpd"], "export_io": ["studio", "io"],

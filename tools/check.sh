@@ -131,12 +131,22 @@ ratchet() {  # NAME CEILING PATTERN [GLOBS...]: one count of the app's code agai
     return 1
   fi
 }
-ratchet "colours, sizes and boxes set on one control (add_theme_*_override, theme_override_)" 1460 \
+ratchet "colours, sizes and boxes set on one control (add_theme_*_override, theme_override_)" 1352 \
   'add_theme_[a-z_]+_override\(|theme_override_(colors|constants|fonts|font_sizes|icons|styles)/' \
   --include='*.gd' --include='*.tscn' || exit 1
-ratchet "boxes drawn by hand (StyleBoxFlat.new, a StyleBoxFlat in a scene)" 146 \
+ratchet "boxes drawn by hand (StyleBoxFlat.new, a StyleBoxFlat in a scene)" 114 \
   'StyleBoxFlat\.new\(|type="StyleBoxFlat"' --include='*.gd' --include='*.tscn' || exit 1
-ratchet "uses of the engine's own dialogs (AcceptDialog, ConfirmationDialog)" 16 \
+# The app makes none of the engine's dialogs (lookrules2, 12-07: 16 to 7, the
+# rest words in comments). The 7 left are each about the one it cannot make
+# itself, the file chooser (FileDialog, a ConfirmationDialog, where a desktop
+# has no chooser of its own) and the questions that chooser asks itself
+# (replace the file? a new folder's name), which are its internal children:
+#   look.gd     the "AcceptDialog" theme type their faces come from; the OK of
+#               one with a second button marked as the default
+#   touch_sizing.gd  their words wrapped and buttons a fingertip tall, their
+#               frame, a Cancel kept above the keyboard, their words read, a
+#               menu told from a dialog
+ratchet "uses of the engine's own dialogs (AcceptDialog, ConfirmationDialog)" 7 \
   '\b(AcceptDialog|ConfirmationDialog)\b' --include='*.gd' --include='*.tscn' || exit 1
 # --lists: only these, which a merge can ask in seconds.
 case " $* " in *" --lists "*) echo "check: every probe in src/dev is in a list, the site asks in its own dialog, every call names a method that is there, and the app's hand-set looks did not grow"; exit 0 ;; esac
@@ -190,6 +200,8 @@ skipped=0
 # And checks that never finished. A run with one of these in it has not
 # proven what it set out to, whatever the rest of it says.
 unproven=0
+# The checks that failed, counted for the last line (any FAIL below sets fail).
+failed=0
 
 run() {
   local label="$1"; shift
@@ -229,16 +241,24 @@ run() {
   if [ "$status" = 0 ] && grep -qE '^[a-z0-9_ ]+probe: SKIPPED' <<< "$output"; then
     status=3
   fi
+  # A full disk took what it wrote, whatever its exit (lookrules3, 12-07).
+  if [ "$status" = 0 ] && grep -qE 'Errno 28|No space left on device' <<< "$output"; then
+    status=1
+  fi
   if [ "$status" = 124 ]; then
-    # Not a pass and not a failure: nothing was proven either way, and
-    # saying "ok" or "FAIL" would both be claims nobody can stand up.
-    printf '  ----  %s TIMED OUT after %ss\n' "$label" "${PROBE_SECONDS:-600}"
+    # Nothing was proven either way, and it counts as a FAIL: a line of
+    # dashes read as no failure, and "0 FAIL" from a run that never ended
+    # was taken for a pass (phonelook2, 12-07).
+    printf '  FAIL  %s NEVER RAN to its end: TIMED OUT after %ss\n' "$label" "${PROBE_SECONDS:-600}"
     printf '          nothing was proven. Check the load: these starve above about 12\n'
     unproven=$((unproven + 1))
+    failed=$((failed + 1))
+    fail=1
   elif [ "$status" = 0 ]; then
     printf '  ok    %s  %s\n' "$label" "$took"
   else
     printf '  FAIL  %s (exit %s)  %s\n' "$label" "$status" "$took"
+    failed=$((failed + 1))
     # Godot says a crash and a script error in capitals, which this filter
     # once missed: bigmodel failed m87's suite with nothing said under it,
     # and passed alone (2026-10-19). Every probe ends on the same leak
@@ -607,15 +627,18 @@ if [ "$unproven" != 0 ]; then
   echo "$unproven check(s) NEVER FINISHED — nothing is proven about them  (${SECONDS}s)"
   echo "  if the machine is busy, run them again when it is not:"
   echo "    uptime; tools/check.sh"
-  exit 1
 fi
+# The last line counts every failure, a check that never finished among
+# them: never "0 FAIL" for a run that failed.
+[ "$fail" = 0 ] || [ "$failed" -gt 0 ] || failed=1
 if [ "$fail" = 0 ]; then
   if [ "$skipped" = 0 ]; then
-    echo "all checks pass  (${SECONDS}s)"
+    echo "all checks pass, 0 FAIL  (${SECONDS}s)"
   else
-    echo "checks pass, $skipped of them with tests skipped  (${SECONDS}s)"
+    echo "checks pass, 0 FAIL, $skipped of them with tests skipped  (${SECONDS}s)"
   fi
 else
-  echo "something failed  (${SECONDS}s)"
+  never=""; [ "$unproven" = 0 ] || never=", $unproven of them NEVER FINISHED"
+  echo "something failed: $failed FAIL$never  (${SECONDS}s)"
 fi
 exit $fail

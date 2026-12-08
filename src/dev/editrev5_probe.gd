@@ -115,7 +115,7 @@ func _run() -> void:
 			_tabs = false
 		elif arg == "--er5-after-restart":
 			after_restart = true
-	DocumentManager.forced = _tabs
+	DocumentManager.off = not _tabs
 	_main = load("res://src/main.tscn").instantiate()
 	root.add_child(_main)
 	await _frames(120)

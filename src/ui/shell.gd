@@ -25,6 +25,9 @@ var store: ModelStore
 
 var toolbar: Toolbar
 var status: StatusBar
+## Where the keys go between the frame's controls (FocusGuard): Main gives it
+## the studio frame's zones in the order Tab walks them.
+var focus_guard: FocusGuard
 var inspector: Inspector
 var assemblies: Assemblies
 var outliner: Outliner
@@ -377,6 +380,7 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 	var guard := FocusGuard.new()
 	guard.interface_top = column
 	add_child(guard)
+	focus_guard = guard
 	# And names for the parts of Godot's own dialogs it leaves unnamed.
 	add_child(Access.new())
 	# And the window's tree whole, as it is drawn, where the engine tells it
@@ -981,11 +985,12 @@ func _define() -> void:
 	# File
 	_add("new", "New model", CTRL | KEY_N, bar.ask_for_new, Callable(),
 		"Start a new model on an empty baseplate")
-	# src/parts/tab_session.gd. Ctrl+Shift+N is the browser's own there.
+	# src/parts/tab_session.gd. Ctrl+Shift+N is the browser's own there. In a
+	# browser it opens the browser's tab: New tab is the app's own (new_tab).
 	var web: bool = OS.has_feature("web")
-	_add("new_window", "New tab" if web else "New window", 0 if web else CTRL | SHIFT | KEY_N,
+	_add("new_window", "New browser tab" if web else "New window", 0 if web else CTRL | SHIFT | KEY_N,
 		TabSession.open_another, Callable(),
-		"Start a new model in a %s of its own" % ("tab" if web else "window"))
+		"Start a new model in a %s of its own" % ("browser tab" if web else "window"))
 	_add("open", "Open…", CTRL | KEY_O, bar._on_open, Callable(),
 		"Reopen a saved model, an example, or a file from this computer")
 	_add("library", "Library…", 0, func() -> void: library_dialog.open(), Callable(),
@@ -1098,6 +1103,11 @@ func _define() -> void:
 		Callable(), "Close this model's tab; a model not saved asks first")
 	# Documents step 5: the window's tabs (Main.tab_along, reopen_closed).
 	var tabs_open: Callable = func() -> bool: return DocumentManager.tabs_on()
+	# The strip's + (DocTabs.new_wanted): a new model in a tab of its own, the
+	# one shown kept as it is. Ctrl+T on the desktop; a browser keeps Ctrl+T,
+	# so Alt+Shift+N there, beside Close tab's Alt+Shift+W.
+	_add("new_tab", "New tab", ALT | SHIFT | KEY_N if web else CTRL | KEY_T, bar.new_tab, tabs_open,
+		"Start a new model in a tab of its own")
 	_add("next_tab", "Next tab", ALT | KEY_PAGEDOWN if web else CTRL | KEY_TAB,
 		func() -> void: app.call("tab_along", 1), tabs_open, "Show the model in the tab to the right")
 	_add("previous_tab", "Previous tab", ALT | KEY_PAGEUP if web else CTRL | SHIFT | KEY_TAB,
@@ -1127,7 +1137,9 @@ func _define() -> void:
 		"Copy the selection")
 	_add("paste", "Paste", CTRL | KEY_V, func() -> void: verbs.paste(), Callable(),
 		"Hold a copy of what was copied: click to put it down, {rotate_held|turns it}")
-	_add("duplicate", "Duplicate", CTRL | KEY_D, func() -> void: verbs.duplicate_beside(),
+	# Clone, as the tool bar's tool and the drawn inspector (desk.png) say:
+	# the act on the selection, as Hide is beside the Hide tool (uxaudit2 D3).
+	_add("duplicate", "Clone", CTRL | KEY_D, func() -> void: verbs.duplicate_beside(),
 		selected, "Put a copy of the selection down beside it, selected to move on")
 	# src/assembly/pattern.gd, src/ui/pattern_dialog.gd.
 	_add("pattern", "Pattern…", CTRL | SHIFT | KEY_D, func() -> void:
@@ -1445,6 +1457,23 @@ func _define() -> void:
 	_add("render_views", "Render each saved view", 0, render_saved_views,
 		func() -> bool: return not world.saved_views.is_empty() and bool(something.call()),
 		"Queue a picture from each view saved with the model, with Render's settings")
+	# panelfold (12-07): every side panel folds to a rail at its edge and back,
+	# one pattern (Main.fold_side); Focus the model folds them all, as Figma's
+	# Ctrl+\ shows and hides its panels. Under the studio's frame.
+	var folds: Callable = func() -> bool: return app.get("_left_rail") != null
+	_add("panel_left", "Left panel", CTRL | KEY_BRACKETLEFT, func() -> void: app.call("toggle_side", "left"),
+		folds, "The parts, the model tree and the steps beside the model, or folded to a rail at the window's edge")
+	_ticked("panel_left", func() -> bool: return bool(app.call("side_open", "left")))
+	_add("panel_right", "Right panel", CTRL | KEY_BRACKETRIGHT, func() -> void: app.call("toggle_side", "right"),
+		folds, "The inspector or the assistant beside the model, or folded to a rail at the window's edge")
+	_ticked("panel_right", func() -> bool: return bool(app.call("side_open", "right")))
+	_add("panel_timeline", "Timeline panel", 0, func() -> void: app.call("toggle_side", "timeline"),
+		func() -> bool: return bool(folds.call()) and (app.get("_steps") as StepsBar).is_playing_back(),
+		"The timeline under the model, or folded to a bar of the step it is on")
+	_ticked("panel_timeline", func() -> bool: return bool(app.call("side_open", "timeline")))
+	_add("focus_model", "Focus the model", CTRL | KEY_BACKSLASH, func() -> void: app.call("focus_model"),
+		folds, "Every panel folded to its rail, the model in the whole window; again to bring them back")
+	_ticked("focus_model", func() -> bool: return bool(folds.call()) and bool(app.call("focused")))
 	_add("panel_parts", "Parts bin", 0, func() -> void:
 		(app.get("_bin_dock") as SideDock).toggle())
 	_ticked("panel_parts", func() -> bool: return (app.get("_bin_dock") as SideDock).is_open())
@@ -1499,6 +1528,14 @@ func _define() -> void:
 		something, "Play the build from an empty baseplate to the finished model and back")
 	_ticked("timeline", func() -> bool:
 		return (app.get("_steps") as StepsBar).is_playing_back())
+	# The tool bar's Booklet (stepsbar, 12-07): how each step prints, its
+	# page tools in a panel beside the model with the timeline. Print
+	# instructions… (Ctrl+P) is in it and in File.
+	_add("booklet_tools", "Booklet tools", 0, func() -> void: await app.call("toggle_booklet"),
+		something, "How each step prints in the booklet: its view, its size and page, its parts list "
+			+ "and callout, its page laid out by hand, the page setup and Print instructions…")
+	_ticked("booklet_tools", func() -> bool:
+		return (app.get("_steps") as StepsBar).booklet_open())
 	_add("parts_list", "Parts list", KEY_P, func() -> void: bar.parts_wanted.emit(), something,
 		"Every part this model needs, by colour and count")
 	_add("collection", "My collection…", 0, func() -> void: collection.open("own"), Callable(),
@@ -1567,7 +1604,9 @@ func _define() -> void:
 	_ticked("panel_colour", func() -> bool: return _section_shown(_colours()))
 	_add("reset_panels", "Reset panel layout", 0, reset_panels, Callable(),
 		"Every panel open again and as tall as at first: the parts bin, Colour, the model tree and the properties")
-	_add("minifig", "Minifigure builder…", KEY_M, func() -> void: bar.minifig_wanted.emit(),
+	# No "…": it opens its panel and asks nothing first (the "…" rule,
+	# docs/STUDIO_LAYOUT.md; uxaudit2 D4). Mosaic's asks for a picture.
+	_add("minifig", "Minifigure builder", KEY_M, func() -> void: bar.minifig_wanted.emit(),
 		Callable(), "Make a minifigure from real parts and stand it in the model")
 	_add("mosaic", "Mosaic from a picture…", 0,
 		func() -> void: bar.mosaic_wanted.emit(), Callable(),
@@ -1935,7 +1974,9 @@ func _menu(title: String, items: Array) -> MenuButton:
 func _dress_menu(button: MenuButton) -> void:
 	button.theme_type_variation = &"MenuBarButton"
 	button.switch_on_hover = true
-	button.focus_mode = Control.FOCUS_NONE
+	# Tab and the arrows reach it, Return opens it; a click leaves the keys
+	# with the model (toolcolumn), as the app's mark beside it.
+	FocusGuard.by_keyboard(button)
 	# The keys are the app's own (EditVerbs, main), and a menu that also
 	# answered them would do everything twice. The menu only shows them.
 	button.set_disable_shortcuts(true)
@@ -2578,7 +2619,10 @@ func weigh_balance(given: Variant = null, show: bool = true, tint: bool = true,
 	judge.floor_ids = store.scenery.duplicate()
 	var weighed: Array = [null]
 	var generation: int = world.generation()
-	if world.brick_count() < WEIGH_OFF_THREAD_FROM or OS.has_feature("nothreads"):
+	# The work is the parts times the poses: Simulate's 72 poses of the
+	# orrery's 502 parts held its frame 0.9 s on the desktop (simopen).
+	if world.brick_count() * maxi(1, poses.size()) < WEIGH_OFF_THREAD_FROM \
+			or OS.has_feature("nothreads"):
 		judge.lattice = builder.lattice
 		weighed[0] = judge.measure(world.bricks(), poses)
 	else:
@@ -2616,9 +2660,10 @@ func _show_balance(report: Balance.Report, show: bool, tint: bool) -> Balance.Re
 	return report
 
 
-## From this many parts the weighing goes to a worker: it is asked for, and
-## Working shows while it runs. The status bar's is on a worker at any size
-## (Main._weigh), since it runs after every change.
+## From this many parts weighed in all (the parts times the poses) the
+## weighing goes to a worker: it is asked for, and Working shows while it
+## runs. The status bar's is on a worker at any size (Main._weigh), since it
+## runs after every change.
 const WEIGH_OFF_THREAD_FROM := 600
 
 
@@ -3213,6 +3258,14 @@ func handle_key(key: InputEventKey) -> bool:
 	if held and key.shift_pressed and key.keycode == KEY_N and not OS.has_feature("web"):
 		run("new_window")
 		return true
+	# The side panels to their rails and back, and all at once (panelfold):
+	# Ctrl+[ and Ctrl+], Ctrl+\. Where there is no frame to fold, [ and ]
+	# are the colour keys still.
+	if held and not key.shift_pressed and not key.alt_pressed:
+		var side: String = {KEY_BRACKETLEFT: "panel_left", KEY_BRACKETRIGHT: "panel_right",
+			KEY_BACKSLASH: "focus_model"}.get(key.keycode, "")
+		if not side.is_empty() and run(side):
+			return true
 	match key.keycode:
 		KEY_F11:
 			run("full_screen")
@@ -4314,8 +4367,10 @@ func place_pages(placed: Array, words: String) -> String:
 	# A step a lock holds is passed by, as change_look refuses it (ptfix).
 	var free: Array = []
 	var passed: Array = []
+	# Typed on both sides: an untyped [] for none stopped Apply to later pages
+	# with a script error whenever no page was locked (booklet_later, 12-07).
 	var plan: Array[Instructions.Step] = Instructions.plan(world, library, store.scenery, {}, true) \
-		if BookletLooks.any_lock(world) else []
+		if BookletLooks.any_lock(world) else ([] as Array[Instructions.Step])
 	for one: Array in placed:
 		var where: Array = _step_at(one[0])
 		var start: int = BookletLooks.held_by(world, plan, BookletLooks.key(BookletLooks.definition_of(

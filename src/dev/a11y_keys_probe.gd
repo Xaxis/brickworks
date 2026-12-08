@@ -72,6 +72,15 @@ func _run() -> void:
 	_store.keeps = false
 	_main.call("clear_model")
 	await _frames(20)
+	# A first visit's Welcome is a dialog over the frame, which keeps the keys
+	# while it shows (stepsbar: F6 and Tab go into it, as into every dialog):
+	# put away by Escape, as a keyboard's user does, before the frame's walk.
+	for _n: int in 3:
+		if BwDialog.open_now().is_empty():
+			break
+		await _key(KEY_ESCAPE)
+		await _frames(30)
+	_check("no dialog over the frame (%d)" % BwDialog.open_now().size(), BwDialog.open_now().is_empty())
 
 	_check("from launch nothing has the keys", _focused() == null)
 
@@ -90,8 +99,11 @@ func _run() -> void:
 		var after: Control = _focused()
 		_check("...and F6 goes on past it (%s)" % _said(after),
 			after != null and after != first)
+	# The studio frame's tool bar where the frame is (the registry's old bar
+	# is made and never shown there), the old bar where it is not.
+	var bar: Control = _bar()
 	var tool: Control = await _tab_until(func(c: Control) -> bool:
-		return _shell.toolbar.is_ancestor_of(c), 80)
+		return bar.is_ancestor_of(c), 80)
 	_check("Tab reaches the toolbar (%s)" % _said(tool), tool != null)
 	if tool == null:
 		_finish()
@@ -103,19 +115,25 @@ func _run() -> void:
 	await _frames(20)
 	var next_tool: Control = _focused()
 	_check("Right walks the toolbar (%s to %s)" % [_said(tool), _said(next_tool)],
-		next_tool != null and next_tool != tool and _shell.toolbar.is_ancestor_of(next_tool))
+		next_tool != null and next_tool != tool and bar.is_ancestor_of(next_tool))
 	_check("...and the view stays still while it does",
 		_camera.global_transform.is_equal_approx(facing))
 	# A tool chosen from the keyboard: Select, by Return on it.
 	# Said by its command's own words, as its menu row says them (Commands):
 	# the toolbar's "Select" was the Tools menu's "Select tool" (cmdregistry).
-	var select: Control = await _tab_until(func(c: Control) -> bool:
-		return c.accessibility_name == "Select tool, V", 40)
-	_check("Tab reaches Select tool, V", select != null)
+	# The frame's bar begins with it (toolcolumn): Shift+Tab walks back to it
+	# from the tool Right went on to; the old bar had it further on.
+	var select: Control = null
+	for _n: int in 40:
+		var on: Control = _focused()
+		if on != null and on.accessibility_name == "Select tool, V":
+			select = on
+			break
+		await _key(KEY_TAB, bar != _shell.toolbar)
+	_check("Tab reaches Select tool, V (%s)" % _said(select), select != null)
 
 	# On to the parts: past the bin's buttons, its search and its tabs.
-	var tile: Button = await _tab_until(func(c: Control) -> bool:
-		return c is Button and c.has_meta("part") and _bin.is_ancestor_of(c), 200)
+	var tile: Button = await _tab_until(func(c: Control) -> bool: return _is_tile(c), 200)
 	_check("Tab reaches a part in the bin (%s)" % _said(tile), tile != null)
 	if tile == null:
 		_finish()
@@ -123,16 +141,16 @@ func _run() -> void:
 	await _key(KEY_DOWN)
 	var below: Control = _focused()
 	_check("Down walks the grid to the part below (%s)" % _said(below),
-		below != null and below != tile and below.has_meta("part")
+		below != null and below != tile and _is_tile(below)
 		and below.global_position.y > tile.global_position.y)
 	await _key(KEY_RIGHT)
 	var part_tile: Button = _focused() as Button
 	_check("Right to the part beside it (%s)" % _said(part_tile),
-		part_tile != null and part_tile.has_meta("part") and part_tile != below)
-	if part_tile == null or not part_tile.has_meta("part"):
+		part_tile != null and _is_tile(part_tile) and part_tile != below)
+	if part_tile == null or not _is_tile(part_tile):
 		_finish()
 		return
-	var part: String = str(part_tile.get_meta("part"))
+	var part: String = _tile_part(part_tile)
 
 	# Return takes it into hand, and the keys go to the model.
 	var count: int = _count()
@@ -158,17 +176,20 @@ func _run() -> void:
 
 	# A colour, from the keyboard: F6 back in, Tab on to the palette.
 	await _key(KEY_F6)
-	var swatch: Button = await _tab_until(func(c: Control) -> bool:
-		return c is PartsBin.Swatch, 400)
+	var swatch: Control = await _tab_until(func(c: Control) -> bool: return _is_swatch(c), 400)
 	_check("Tab reaches a colour (%s)" % _said(swatch), swatch != null)
 	if swatch != null:
 		await _key(KEY_RIGHT)
-		var other: PartsBin.Swatch = _focused() as PartsBin.Swatch
-		_check("Right to the colour beside it (%s)" % _said(other), other != null)
-		if other != null:
+		var other: Control = _focused()
+		_check("Right to the colour beside it (%s)" % _said(other), other != null and _is_swatch(other)
+			and other != swatch)
+		if other != null and _is_swatch(other):
+			# Read before the press: the parts browser lays its palette out
+			# again for the colour chosen, and the swatch pressed is gone.
+			var named: String = _said(other)
+			var code: int = _swatch_code(other)
 			await _key(KEY_ENTER)
-			_check("Return chooses %s (%d in hand)" % [other.color.name, _builder.held_color],
-				_bin.selected_color() == other.color.code)
+			_check("Return chooses %s (%d in hand)" % [named, _builder.held_color], _colour_chosen() == code)
 
 	# The view cube's buttons: a turn from the keyboard.
 	var turn: Control = await _tab_until(func(c: Control) -> bool:
@@ -189,7 +210,7 @@ func _run() -> void:
 	await _frames(4)
 	var some_tile: Button = _first_tile()
 	if some_tile != null:
-		var clicked: String = str(some_tile.get_meta("part"))
+		var clicked: String = _tile_part(some_tile)
 		await _click(some_tile.get_global_rect().get_center())
 		# A control that let go of the keys while the button was down had its
 		# click cancelled: the bin's tabs did nothing (bin_techniques_probe).
@@ -367,10 +388,65 @@ func _said(control: Control) -> String:
 
 
 func _first_tile() -> Button:
+	if _parts() != _bin:
+		for found: Node in _parts().find_children("*", "Button", true, false):
+			if _is_tile(found as Control) and (found as Control).is_visible_in_tree():
+				return found
+		return null
 	for child: Node in _bin._grid.get_children():
 		if child is Button and child.has_meta("part"):
 			return child
 	return null
+
+
+## The studio frame's tool bar where the frame is (toolcolumn), the
+## registry's old bar where it is not.
+func _bar() -> Control:
+	var frame: Node = _main.get("_frame")
+	var bar: Variant = frame.get("tool_bar") if frame != null else null
+	return bar if bar is Control else _shell.toolbar
+
+
+## The parts browser where the frame shows it (PartsDock), the old bin where
+## it does not.
+func _parts() -> Control:
+	var dock: Variant = _main.get("_parts_dock")
+	return dock if dock is Control and (dock as Control).is_visible_in_tree() else _bin
+
+
+func _is_tile(c: Control) -> bool:
+	if c == null or not c is Button or not _parts().is_ancestor_of(c):
+		return false
+	return c.has_meta("part") or c.get("info") is PartLibrary.PartInfo
+
+
+func _tile_part(c: Control) -> String:
+	if c.has_meta("part"):
+		return str(c.get_meta("part"))
+	var info: Variant = c.get("info")
+	return (info as PartLibrary.PartInfo).id if info is PartLibrary.PartInfo else ""
+
+
+func _is_swatch(c: Control) -> bool:
+	if c == null:
+		return false
+	if c is PartsBin.Swatch:
+		return true
+	return c is TextureButton and _parts().is_ancestor_of(c) and str(c.name).begins_with("Colour")
+
+
+func _swatch_code(c: Control) -> int:
+	if c is PartsBin.Swatch:
+		return (c as PartsBin.Swatch).color.code
+	return int(str(c.name).trim_prefix("Colour"))
+
+
+## The colour chosen to build in: the parts browser's or the bin's.
+func _colour_chosen() -> int:
+	var dock: Control = _parts()
+	if dock != _bin and dock.has_method(&"held_colour"):
+		return int(dock.call(&"held_colour"))
+	return _bin.selected_color()
 
 
 func _count() -> int:
@@ -405,11 +481,12 @@ func _type(text: String) -> void:
 	await _frames(3)
 
 
-func _key(code: Key) -> void:
+func _key(code: Key, shift: bool = false) -> void:
 	for down: bool in [true, false]:
 		var event := InputEventKey.new()
 		event.keycode = code
 		event.physical_keycode = code
+		event.shift_pressed = shift
 		event.pressed = down
 		Input.parse_input_event(event)
 		await process_frame

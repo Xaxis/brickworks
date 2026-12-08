@@ -2,7 +2,7 @@
 
 Pointing at a stud and getting a brick there, selecting several, taking it back.
 
-<!-- covers: scene:main, ui:place and remove, ui:box select, ui:selection outline, cli:selection outline in a browser, ui:the hover drawn at the device's pace, ui:selection edits, ui:undo and redo, ui:copy paste and duplicate, ui:patterns, ui:move and turn a selection, ui:select by colour part or connection, ui:hide and show only, ui:menus and toolbar, ui:the studio frame, ui:the model as a tab, ui:the tool bar, ui:the left panel, ui:the inspector, ui:the bell's notices, ui:columns sized by a drag, cli:studio2 probe, cli:studio3 probe, cli:timelinemore probe, ui:the app menu, cli:app menu probe, cli:app menu in a browser, cli:submenus probe, cli:submenus in a browser, ui:one header in every mode, cli:appchrome probe, ui:tooltips let clicks through, ui:tool modes, ui:properties panel, ui:properties under the bin, ui:status bar, ui:model size and weight, ui:accessibility, ui:snap and turn step, ui:lock parts, ui:stud grid, ui:tour, ui:remembered layout, ui:assistant on or off, cli:no AI in a browser, ui:interface languages, cli:languages probe, ui:replace part, ui:undo history, ui:mirror a selection, ui:place under a part and on side studs, ui:snap onto a joint, ui:ball joints by hand, ui:on by the joint it was picked up by, ui:a pose that holds its own weight, ui:swing on a hinge, ui:typed place and hinge, cli:off-grid probe, cli:placing probe, cli:placing in a browser, ui:hoses and chains by hand, cli:hoses and chains by hand in a browser, ui:bands and springs by hand, cli:springs probe, ui:sub-assemblies, ui:model tree, ui:sections, lib:sections suggested, cli:sections in a browser, ui:measure, ui:docked panels, ui:what the app is busy with, ui:floor, cli:floor in a browser, cli:build a real set by hand in a browser, ui:grab and move on a joint, lib:rigid bodies and joints, lib:moving a body on its joint, cli:grab in a browser, lib:moving a chain of joints, lib:closed loops of joints, lib:racks and their pinions, lib:worms hold their gears, lib:linear actuators, lib:a model that tips falls, lib:swinging on a free joint, lib:coasting when flung, lib:hoses follow a grab, cli:the builder's frames after a change, ui:gears put in mesh by hand, ui:train tracks end to end, ui:meet on hinges, ui:type a number while moving, cli:typed moves probe, ui:find a command, ui:one command registry, ui:right-click menus, cli:palette probe, cli:first build probe, cli:palette in a browser, ui:connect by a point, cli:connect probe, ui:handles on the selection, cli:handles probe, cli:set walk probe, ui:split and merge parts, cli:splitmerge probe, ui:a dragged part carries what rests on it, cli:carryrest probe, ui:measure and handles by finger, cli:fingertools probe, ui:more's first rows and adding to a selection by finger, cli:smalls2 probe, ui:a phone's chrome gives the model the screen, cli:phonechrome probe, cli:challengefit probe, ui:find and replace everywhere, cli:swapfind probe, cli:swapfind phone probe, ui:copies follow only where a person could, cli:followfix probe, cli:mirrorwarm probe, cli:wingplace probe, cli:room steady probe, ui:rare lots swapped for common ones, ui:a model rebuilt from what you own, cli:rareswap probe, cli:ownswap probe, cli:rsreview probe, cli:rsreview phone probe, ui:finish the surfaces, cli:finishpass probe, cli:fpfix probe, cli:fpjudge probe, cli:seatswap probe, cli:smalls9 probe, cli:grabselect probe, ui:edit at a step, cli:stepedit probe, cli:stepreview probe, cli:paste from another tab, cli:pastereview probe, cli:pastereview flow, cli:simgrab probe, cli:wide150 probe, cli:studio words probe, ui:simple's controls swapped in live, cli:simple_switch probe, ui:simple mode, cli:simplep1 probe, cli:simple2 probe, cli:simple3 probe, cli:simplereview3 probe, cli:simple4 probe, cli:simpletap probe, cli:steproom probe, cli:simplereview4 probe, cli:simplesides probe, cli:simplestart probe, cli:simplesave probe, cli:simplestart2 probe, cli:carreview probe, cli:simplestart3 probe, cli:carrev2 probe, cli:simplestart4 probe, cli:carfix probe, ui:every part and every colour in simple, cli:simplemore probe, ui:more like this and the stack in simple, cli:simplemore2 probe, cli:simplemore3 probe, cli:smrev probe, ui:start from a picture or a description in simple, cli:simplestart5 probe, cli:simplestart browser flow, cli:appwalk3 probe, cli:railfit probe, cli:simpleshort probe, cli:uprightfit probe, cli:langpat probe, cli:ipadtap probe, cli:framefit probe, cli:framefit tablet probe, cli:plurals probe, cli:phonewalk probe, cli:framesize probe, cli:framesize tablet probe, cli:phonewalk2 probe, ui:radial menu, cli:radial menu probe, scene:ui/components/bw_radial_menu, cli:simpleshell probe, cli:simpletray probe, ui:the selection card, ui:sound and touch, cli:feel_audio probe, cli:sound_settings probe, cli:sound and touch in a browser, cli:menus2 probe, cli:undotimeline probe -->
+<!-- covers: scene:main, ui:place and remove, ui:box select, ui:selection outline, cli:selection outline in a browser, ui:the hover drawn at the device's pace, ui:selection edits, ui:undo and redo, ui:copy paste and duplicate, ui:patterns, ui:move and turn a selection, ui:select by colour part or connection, ui:hide and show only, ui:menus and toolbar, ui:the studio frame, ui:the frame folds in a narrow window, cli:narrowfit probe, ui:the model as a tab, ui:the tool bar, ui:the left panel, ui:side panels fold to their edge, ui:the inspector, ui:the bell's notices, ui:columns sized by a drag, cli:studio2 probe, cli:studio3 probe, cli:timelinemore probe, ui:the app menu, cli:app menu probe, cli:app menu in a browser, cli:submenus probe, cli:submenus in a browser, ui:one header in every mode, cli:appchrome probe, ui:tooltips let clicks through, ui:tool modes, ui:properties panel, ui:properties under the bin, ui:status bar, ui:model size and weight, ui:accessibility, ui:snap and turn step, ui:lock parts, ui:stud grid, ui:tour, ui:remembered layout, ui:assistant on or off, cli:no AI in a browser, ui:interface languages, cli:languages probe, ui:replace part, ui:undo history, ui:mirror a selection, ui:place under a part and on side studs, ui:snap onto a joint, ui:ball joints by hand, ui:on by the joint it was picked up by, ui:a pose that holds its own weight, ui:swing on a hinge, ui:typed place and hinge, cli:off-grid probe, cli:placing probe, cli:placing in a browser, ui:hoses and chains by hand, cli:hoses and chains by hand in a browser, ui:bands and springs by hand, cli:springs probe, ui:sub-assemblies, ui:model tree, ui:sections, lib:sections suggested, cli:sections in a browser, ui:measure, ui:docked panels, ui:what the app is busy with, ui:floor, cli:floor in a browser, cli:build a real set by hand in a browser, ui:grab and move on a joint, lib:rigid bodies and joints, lib:moving a body on its joint, cli:grab in a browser, lib:moving a chain of joints, lib:closed loops of joints, lib:racks and their pinions, lib:worms hold their gears, lib:linear actuators, lib:a model that tips falls, lib:swinging on a free joint, lib:coasting when flung, lib:hoses follow a grab, cli:the builder's frames after a change, ui:gears put in mesh by hand, ui:train tracks end to end, ui:meet on hinges, ui:type a number while moving, cli:typed moves probe, ui:find a command, ui:one command registry, ui:right-click menus, cli:palette probe, cli:first build probe, cli:palette in a browser, ui:connect by a point, cli:connect probe, ui:handles on the selection, cli:handles probe, cli:set walk probe, ui:split and merge parts, cli:splitmerge probe, ui:a dragged part carries what rests on it, cli:carryrest probe, ui:measure and handles by finger, cli:fingertools probe, ui:more's first rows and adding to a selection by finger, cli:smalls2 probe, ui:a phone's chrome gives the model the screen, cli:phonechrome probe, cli:challengefit probe, ui:find and replace everywhere, cli:swapfind probe, cli:swapfind phone probe, ui:copies follow only where a person could, cli:followfix probe, cli:mirrorwarm probe, cli:wingplace probe, cli:room steady probe, ui:rare lots swapped for common ones, ui:a model rebuilt from what you own, cli:rareswap probe, cli:ownswap probe, cli:rsreview probe, cli:rsreview phone probe, ui:finish the surfaces, cli:finishpass probe, cli:fpfix probe, cli:fpjudge probe, cli:seatswap probe, cli:smalls9 probe, cli:grabselect probe, ui:edit at a step, cli:stepedit probe, cli:stepreview probe, cli:paste from another tab, cli:pastereview probe, cli:pastereview flow, cli:simgrab probe, cli:wide150 probe, cli:studio words probe, ui:simple's controls swapped in live, cli:simple_switch probe, ui:simple mode, cli:simplep1 probe, cli:simple2 probe, cli:simple3 probe, cli:simplereview3 probe, cli:simple4 probe, cli:simpletap probe, cli:steproom probe, cli:simplereview4 probe, cli:simplesides probe, cli:simplestart probe, cli:simplesave probe, cli:simplestart2 probe, cli:carreview probe, cli:simplestart3 probe, cli:carrev2 probe, cli:simplestart4 probe, cli:carfix probe, ui:every part and every colour in simple, cli:simplemore probe, ui:more like this and the stack in simple, cli:simplemore2 probe, cli:simplemore3 probe, cli:smrev probe, ui:start from a picture or a description in simple, cli:simplestart5 probe, cli:simplestart browser flow, cli:appwalk3 probe, cli:railfit probe, cli:simpleshort probe, cli:uprightfit probe, cli:langpat probe, cli:ipadtap probe, cli:framefit probe, cli:framefit tablet probe, cli:plurals probe, cli:phonewalk probe, cli:framesize probe, cli:framesize tablet probe, cli:phonewalk2 probe, ui:radial menu, cli:radial menu probe, scene:ui/components/bw_radial_menu, cli:simpleshell probe, cli:simpletray probe, ui:the selection card, ui:sound and touch, cli:feel_audio probe, cli:sound_settings probe, cli:sound and touch in a browser, cli:menus2 probe, cli:undotimeline probe -->
 
 ## Sub-features
 
@@ -233,7 +233,7 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   they are here, or says it could not and puts nothing down: never part of a
   copy (appfix, from pastereview's F1 to F3; `pastereview probe` headless,
   `pastereview flow` on a local export at 1280 and 390). `Ctrl-D`
-  (Edit, Duplicate; `EditVerbs.duplicate_beside`, `Builder.put_copy_beside`,
+  (Edit, Clone, named Duplicate before uxaudit2; `EditVerbs.duplicate_beside`, `Builder.put_copy_beside`,
   ux14) puts a copy down at once beside the selection, seated where the
   original stood and selected, one undo, the clipboard untouched; with no room
   on any side it holds the copy instead (`ux12_walk_probe --only=x14`: 8 car
@@ -397,22 +397,69 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   size, weight and whether it stands, read off the status line's own facts. The status line
   (28): what was said for a while, else what the tool does; the counts, weight, snap and
   turn (`StatusBar.framed` leaves the selection's count and size to the inspector). The
-  side docks are `SideDock.fix_in_place`: no strip, no slide, sized by their grip
-  (`ShellPrefs` parts_width / properties_width / frame_inspector), always side by side
-  (`Main._fit_frame_sides`). The strip of notices over the model never shows under the
+  side docks are `SideDock.fix_in_place`: no strip of their own, sized by their grip
+  (`ShellPrefs` parts_width / properties_width / frame_inspector), side by side from 1350
+  points, taking turns under it (`Main._fit_frame_sides`). `side panels fold to their edge`
+  (panelfold, `src/ui/studio/fold_rail.gd`, `Main.fold_side` and the panelfold section of
+  main.gd): one chevron (`FoldRail.fold_button`, IconButton) at the outer corner of each
+  head, `fold_left` on the left panel, `fold_right` on the inspector and the assistant, a
+  tool's panel's (`Main._give_fold`) and the timeline's `Fold` (StepsBar.set_folded, its bar
+  `timeline_unfold`); folded, a 40-wide rail (`FrameLeft`/`FrameRight` `rail_width`) at the
+  window's edge, `rail_left_parts|model|steps|<tool>|unfold`, `rail_right_inspector|
+  assistant|unfold` (`FoldRail.controls_by_name`), the unfold chevron at the rail's TOP in
+  the very spot the head's fold was (stepsbar: `FoldRail.at_edge` puts each head's fold
+  (RAIL-FOLD_SIZE)/2 from the window's edge; it was at the rail's foot); a 150 ms slide to
+  the rail's width (`SideDock._slide_zone`, none with Reduce motion). Commands `panel_left` (Ctrl+[),
+  `panel_right` (Ctrl+]), `panel_timeline`, `focus_model` (Ctrl+\, and Tab while the model
+  has the keys: Tab with a dialog over the frame goes into it, `FocusGuard._tab_in`) in View ›
+  Panels, handled in `Shell.handle_key`; kept as parts_open / frame_inspector /
+  assistant_open / narrow_side / timeline_folded; `?panels=folded` (`--panels=folded`) opens
+  every side folded. `sidefold probe` drives all of it at 1440x900, 1280x800 and 1100x700
+  with pictures. `the steps timeline is one strip` (stepsbar, 12-07,
+  `StepsBar._build_strip`): a desk's and a tablet's timeline in FrameTimeline, in the
+  theme of the moment (`StepsBar.retheme`, BwTheme.FOLLOWS; it was dark in light), a
+  scrubber line (`ScrubLine`: the steps a tick each, `_draw_scrubber`, the slider over the
+  bricks only in As made and History; its caption) and one row (`Controls`): First, Back,
+  Play/Pause, Next, Last (IconButton, line pictures `first|play|pause|last`), the speed
+  picker `steps_speed` (its menu the speeds and Play backwards, Reverse's home), Find; at
+  rest Edit steps (`steps_edit`) and Done (`steps_done`); Edit steps a mode
+  (`is_editing_steps`): New step, Merge with next, Move to step…, Delete step (words where
+  `_fit_strip` finds room), `steps_edit_more` (its `edit_menu`: Step earlier, Step later,
+  Name the step…, Plan steps, Order) and `steps_edit_done`. The booklet's page tools are
+  the Booklet's panel (`StepsBar._build_booklet`, seated in Main's tool column), opened by
+  the tool bar's Booklet (`booklet_tools`, Build › Booklet page › Booklet tools; tool bar name `booklet`):
+  `booklet_*` and `steps_name`, Page setup… and Print instructions… (`booklet_print`,
+  `steps_booklet`). A phone keeps its five and its More. `stepsbar probe` (1440x900;
+  PROBE_SIZE=1280x720) drives it dark and light with pictures, the folds' chevrons and Tab. The strip of notices over the model never shows under the
   frame: each note in it is a line of the bell's list (`Main._notes_to_bell`), "Opened Car"
   too. Every desktop window draws a pixel a unit (`Main.screen_factor`), short ones (1280 x 720,
   1100 x 700: 0.92 until shortscreen) and big ones (1920 x 1080: 1.2 until shortscreen) too, so
   the 12 of the layout's words are 12 px; `tools/web/fit_check.mjs` holds the app bar, the tool bar (`tool_bar` in
   `Main._panels_by_name`) and the status line to 44, 56 and 28 points at every desktop size. Simple in the same frame (`SimpleLayer.framed`): the tool
-  bar its Turn, Duplicate, Delete and Fit (`simple_tool_<command>`, run by
+  bar its Turn, Clone, Delete and Fit (`simple_tool_<command>`, run by
   `SimpleLayer.run_command`), the left panel its tray (`Main.lend_simple_tray`), no
   inspector, the empty plate's offer a line of the bell's list; nothing of it floats over
   the model. No bar floats beside the selection anywhere: its acts are the inspector's, the
   tool bar's in Simple, the right-click menu's and the ring's. Every control takes its look
   from the Theme by role (FrameBar, FrameTool, FramePicker, FrameLeft, FrameRight, PanelTab,
   PanelTitle, PanelNote, FrameStatus, FramePage and the containers' roles), no override in
-  code. `studio2 probe` checks the zones at 1440x900, 1280x800, 1024x768 and 390x844
+  code. `the frame folds in a narrow window` (narrowfit, 12-07, `src/ui/studio/folds.gd`,
+  docs/STUDIO_LAYOUT.md "Narrow windows"): one table of folds, each a zone's (tools, app,
+  sides) and the width in units under which it holds: the tools' words (1200), Snap's and
+  Turn's names (920); the search 200 saying Search with the History's chevron gone (1200),
+  the search its picture (1040), Simple | Full one control (`mode_one`, the mode on now and
+  a chevron, both modes in its menu; 1000), Share its picture (960), the menus one Menu
+  (900); the side panels 260 (1200), the right column on its rail (1350), the left panel on
+  its rail too (800, put back as the window widens if the fold put it there). A bar still
+  wider than the window takes its zone's next folds in order until it fits (`Folds.fit`:
+  `ToolBar._fit`, `ModelBar._fit_folds` with `row_needs`), so another language or a larger
+  Interface size folds sooner, never off the edge. A desktop browser window under 1024
+  points is a unit a point like the desktop app (`Main.screen_factor` gives the 720-unit
+  scale to the phone's layout alone); before, 933 x 600 was 746 units and its bars ran off.
+  `narrowfit probe` (PROBE_SIZE=2200x1600) sizes one window through 760-1100 x 600/700/800
+  and 760 x 560 at 1x and 2x and fails any control of the bars cut or outside the window,
+  any overlap, or bars not 44/56/28; fit_check asks 1024x640@1x, 933x600@2x (in --quick too)
+  and 800x600@1x, with every bar control whole on the page. `studio2 probe` checks the zones at 1440x900, 1280x800, 1024x768 and 390x844
   (`--phone`): their sizes, the 14 tools in order, no control over another, nothing but
   the view cube over the model, no words cut or under 12 px, a phone's targets 44, and takes
   pictures dark and light, a part selected and none, and Simple (`--pictures=DIR`).
@@ -457,7 +504,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   Account (still `phone_sheet_more_settings`/`_account`), no Share; and Settings' rows give
   way on a phone's sheet (`ControlsDialog._fit_rows`), so at 150% on a 390 phone it is
   inside the window. Checked by `phonelook2 probe` (`--pictures=DIR`; PROBE_SIZE 360x780,
-  430x932, 1024x1366). The integrated studio
+  430x932, 1024x1366). The leftovers a person met (phonefix, 2026-12-07) by `phonefix
+  probe` (`--pictures=DIR`, 390 x 844): the dock without Select, Delete putting back what is
+  in hand, a hold's Select more (`row_select_more`) adding by taps until a tap on nothing; a
+  part's colours in `PartsBin.part_colours`' fixed order; File's Open cutting a long saved
+  name with "…" (`TouchSizing._trim`); Draw a print stacked inside a phone's sheet
+  (`PrintEditor._fit_room`). The integrated studio
   is walked as a person builds by `ngint_walk probe` (`--walk=full|simple|phone`,
   `--only=dark|light`, `--pictures=DIR`): a new model, 20 parts from the browser (the first
   seat both settling and snapping in its frame), select and drag, turn and colour by the
@@ -841,7 +893,16 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   instead, and beside it again as the screen turns (`Main._place_tool_column`,
   `Main.PHONE_SHEET`): beside it, a panel sized for a finger ran the layout
   past the screen's right edge (Simulate's took the model off a 390-point
-  phone, Colour the hidden parts' its buttons off a 768-point tablet). Its
+  phone, Colour the hidden parts' its buttons off a 768-point tablet). On a
+  tablet on its side it goes under the model while beside it would leave the
+  model under `MODEL_LEAST`, reckoned from under it at the width it stood
+  beside (`_tool_beside_across`, not Simulate's 360), and it moves at most
+  once a frame: rel-m405's dialogs_1024 had Colour the hidden parts, about
+  680 points wide, go under and back beside for ever in one frame after
+  Sign out, and the wasm trapped. Proved in the web build only
+  (`tools/web/dialogs_flow.mjs --sizes=1024x768` on a local export behind
+  `relay_server.mjs --static`, .env sourced): headless, the column never
+  crowds the model. Its
   panels are kept to the screen's width there, and beside the model on a
   touch screen to what the rest of the row leaves (`Main._fit_tool_panel`:
   words wrapped, rows let flow and pictures narrowed, `TouchSizing.fit_panel`),
@@ -1704,7 +1765,18 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   then (Tab in a field gives the keys back to the model, as the owner asked;
   the next F6 goes on) the toolbar, the bin's buttons, tabs, parts and
   colours, the view cube's buttons; Tab goes along, arrows walk a row or
-  the grid, Return presses, F6 goes back to the model. A click never keeps
+  the grid, Return presses, F6 goes back to the model. Under the studio's
+  frame (toolcolumn, 12-07) Tab and Shift+Tab walk its zones in their drawn
+  order, `FocusGuard.zones` from `Main._keyboard_zones` (the app bar, the
+  tool bar, the left rail and panel, the tools' column, the view cube, the
+  right column, the timeline), round from the last to the first; Left and
+  Right walk the app bar and the tool bar (`FocusGuard.bars`) and a row
+  marked `FocusGuard.along` (the parts' palette) round their ends; every
+  button of the frame's bars, its menus, the left panel's tabs, the
+  palette, the inspector's actions, the timeline's and the rails' is
+  `by_keyboard`, ringed in the theme's focus colour while the keys are on
+  it (`tools/probe.sh toolcolumn_probe --parts=keys --pictures=DIR`:
+  keys_NN_ZONE.png at each zone's first, keys_ring_select.png). A click never keeps
   the keys on these (`FocusGuard.by_keyboard`), and `Access` puts every
   button made with no focus in reach as it is made: menus, dialogs, the
   sign-in screen. The sign-in screen and Main's inset dialogs are
@@ -1790,7 +1862,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   ellipsis, `TouchSizing._fit_least`; the panel's 340 and the Console
   link's 332 held a 230-unit drawer 360 wide at 150% on a 390-point
   phone; a control below the screen in the drawer is scrolled to by a
-  finger, dragging the list by its words: a field keeps a press for itself,
+  finger on the list the app says it is in (its `list` rect: Settings'
+  sections down the dialog's left at 844 x 390 and 150% stood still under
+  a drag at the screen's middle, rel-m401), dragging the list by its words: a field keeps a press for itself,
   Godot's LineEdit, so a list dragged by its key field does not move), and whether a
   screen reader in the browser hears the app: it does not, Godot builds no
   AccessKit for the web). Orca on the desktop: in a private
@@ -2308,7 +2382,14 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   strip, the grid, the snap and the turn step are kept in `user://shell.cfg`
   and come back next time; a narrow window shows one column without
   forgetting how a wide one had them. Not read or written under
-  `--script`, so a probe neither sees nor changes anyone's layout.
+  `--script`, so a probe neither sees nor changes anyone's layout. Since
+  tabfix (12-07) the file holds `[meta] version=2` and only what differs from
+  `ShellPrefs.DEFAULTS`; a file with no version was written whole (every
+  default of its day), and a value there equal to one of
+  `ShellPrefs.FORMER_DEFAULTS` (outliner_open, assistant_open, narrow_side,
+  tree_height, properties_open, key_strip: defaults live changed) reads as
+  unset, so today's default applies; `prefs_migrate_probe` (headless) holds
+  each, and a version-2 file keeping them as chosen.
 - `replace part`: (A part inside a sub-model used more than once is swapped in
   every copy, and the line says "— 3 parts more in its other copies", as a
   paint's does: `EditVerbs.replace`, `_laid_in`; ux16's walk 2, a knight's
@@ -4257,11 +4338,12 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   on no button; the title is whole or not drawn, never a cut word ("Meh",
   "Mor"). `railfit_tablet_probe` (1024 x 768, 768 x 1024, 1280 x 800) and
   `railfit_probe` (844 x 390, 390 x 844) at 100% and 150% in en and de:
-  Settings on the screen with no scroll, pressed it opens Settings. Select tapped
-  while lit with nothing in hand turns `EditVerbs.adding` on (the pointer
-  with a plus; the hint says "tap parts to add or take out · Select when
-  done"): each tap adds a part or takes it out, a tap on nothing keeps them,
-  Select or another tool ends it; a hold is still the part's actions. The
+  Settings on the screen with no scroll, pressed it opens Settings. The dock
+  has no Select (phone.png, phonefix): a hold's sheet's Select more
+  (`row_select_more`) turns `EditVerbs.adding` on (the hint says "tap parts
+  to add or take out · tap nothing when done"): each tap adds a part or takes
+  it out, a tap on nothing keeps them and ends it, as another tool does; the
+  dock's Delete puts back what is in hand (`PhoneShell._chose`). The
   timeline: its Booklet row shown on a model as it first opens
   (`StepsBar.start` sets the order's rows every time); its buttons a
   fingertip (`TouchSizing.size_panel`), on a phone held upright its rows of
@@ -5292,7 +5374,7 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   colour, in sight. Then in Full and Simple a part lifted off a three-part
   model: Settings (More's head in Full, the menu's command in Simple) keeps
   it in hand, a pointer move and a tap on Settings neither move it nor put it
-  down, closed it is still in hand and Select puts it back where it stood;
+  down, closed it is still in hand and Delete puts it back where it stood;
   Account's Sign out puts it back where it stood, nothing in hand. Every part
   where it stood each time. Pictures `part_*`, `colour_*`, `hand_*`.
 - `simplesides probe` (`src/dev/simplesides_probe.gd`; `PROBE_SIZE=390x844

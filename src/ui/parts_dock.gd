@@ -113,9 +113,10 @@ const KINDS_SHOWN := 12
 const KINDS_AT_DESK := 6
 ## A tile's least width, in units, at a desk and under a finger: three across
 ## a 320-unit dock.
-## 80: three across in the studio's left panel at its 288 (studio2,
-## docs/STUDIO_LAYOUT.md).
-const TILE_LEAST := 80.0
+## 70: three across in the studio's left panel at its 288 and at the 260 it
+## narrows to under 1200 across (studio2, docs/STUDIO_LAYOUT.md). At 80 the
+## narrow panel held two tiles twice the size (uxaudit2, 1024 x 768).
+const TILE_LEAST := 70.0
 ## 96: three across a phone's sheet at 360 points as at 390 and 430
 ## (phone.png); at 108 a 360 phone had two, each tile half the sheet.
 const TILE_FINGER := 96.0
@@ -608,6 +609,9 @@ func _build() -> void:
 	_hand_colours = GridContainer.new()
 	_hand_colours.name = "PaletteColours"
 	_hand_colours.columns = PALETTE_ACROSS
+	# Left and Right walk the colours in order (toolcolumn): the engine's
+	# nearest to the right of a row's first swatch was a part's tile.
+	FocusGuard.along(_hand_colours)
 	hand_column.add_child(_hand_colours)
 
 
@@ -1744,6 +1748,13 @@ func _show_hand() -> void:
 	# (phonelook).
 	var room: float = LaidOut.offered(_hand_colours) if by_finger \
 		else (_hand_colours.size.x if _hand_colours.size.x > 0.0 else size.x - 24.0)
+	# At a desk, ten across the room its side panel gives it, not the room
+	# ten of 22 took: under 1200 across the panel is 260, and ten of 22 with
+	# their gaps held the whole panel wider than that, cut at its right edge,
+	# tiles, search and all (uxaudit2, 1024 x 768).
+	var holder: SideDock = _side_dock()
+	if not by_finger and holder != null:
+		side = minf(side, floorf((holder.open_width() - 24.0 - gap * (PALETTE_ACROSS - 1)) / PALETTE_ACROSS))
 	var across: int = PALETTE_ACROSS if not by_finger else clampi(floori((room + gap) / (side + gap)), 4,
 		PALETTE_ACROSS)
 	_hand_colours.columns = across
@@ -1758,7 +1769,9 @@ func _show_hand() -> void:
 		var swatch := TextureButton.new()
 		swatch.name = "Colour%d" % code
 		swatch.toggle_mode = true
-		swatch.focus_mode = Control.FOCUS_ACCESSIBILITY
+		# Tab and the arrows reach it, ringed as under the pointer while the
+		# keys are on it (toolcolumn); a click leaves them with the model.
+		FocusGuard.by_keyboard(swatch)
 		swatch.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		swatch.custom_minimum_size = Vector2(side, side)
 		swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1767,6 +1780,7 @@ func _show_hand() -> void:
 		swatch.texture_normal = SelectionCard.swatch_picture(each.shown, false)
 		swatch.texture_hover = SelectionCard.swatch_picture(each.shown, true)
 		swatch.texture_pressed = SelectionCard.swatch_picture(each.shown, true)
+		swatch.texture_focused = SelectionCard.swatch_picture(each.shown, true)
 		swatch.set_pressed_no_signal(code == held)
 		swatch.tooltip_text = PartsDock.colour_said(each)
 		swatch.accessibility_name = swatch.tooltip_text
@@ -1775,6 +1789,15 @@ func _show_hand() -> void:
 		shown += 1
 	_tip_hand()
 	_fit_touch()
+
+
+## The side panel that holds it (the studio's left panel), or null: a
+## phone's sheet, Simple's tray, a check's bare dock.
+func _side_dock() -> SideDock:
+	var node: Node = get_parent()
+	while node != null and not node is SideDock:
+		node = node.get_parent()
+	return node as SideDock
 
 
 ## Each swatch of the palette says its colour, and with a part in hand in how

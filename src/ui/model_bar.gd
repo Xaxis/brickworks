@@ -19,6 +19,8 @@ const AppHeader := preload("res://src/ui/app_header.gd")
 ## The model as a tab (studioshell): src/ui/studio/doc_tabs.gd.
 const DocTabsScript := preload("res://src/ui/studio/doc_tabs.gd")
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+## What folds as the window narrows (narrowfit): the frame's one table.
+const Folds := preload("res://src/ui/studio/folds.gd")
 
 ## The open models as tabs, the name field in the first (DocTabs).
 var tabs: DocTabsScript
@@ -70,6 +72,10 @@ var plain: bool = false
 ## on the plain one Simple keeps (set_simple); not on the viewer's, Build
 ## it's or the page laid out by hand.
 var controls: PanelContainer
+## Simple | Full as one control where the row is narrow (Folds switch_one,
+## narrowfit): the mode on now with a chevron, both modes in its menu.
+var mode_button: Button
+var _mode_menu: PopupMenu
 ## Simple's header: plain, the switch kept (Main.use_controls).
 var simple: bool = false
 ## Simple | Full put away for a row too narrow for it, Simple a row of "…"
@@ -287,7 +293,7 @@ func _build() -> void:
 	# there is starts a new one, asking first as New does.
 	tabs = DocTabsScript.new()
 	tabs.hold_name(_name)
-	tabs.new_wanted.connect(ask_for_new)
+	tabs.new_wanted.connect(new_tab)
 	tabs.close_wanted.connect(close_tab)
 	# The unsaved dot is the bar's Save: as File › Save runs it.
 	tabs.save_wanted.connect(func() -> void: command_wanted.emit("save"))
@@ -361,6 +367,19 @@ func _build() -> void:
 	controls = AppHeader.controls_switch(1.0, false, func(layer: StringName) -> void:
 		controls_picked.emit(layer), &"simple" if simple else &"full")
 	row.add_child(controls)
+	# The switch as one control in a narrow window (Folds switch_one): the mode
+	# on now and a chevron, Simple and Full under it.
+	mode_button = Button.new()
+	mode_button.name = "mode_one"
+	StudioLook.dress_header(mode_button, &"SecondaryButton")
+	FocusGuard.by_keyboard(mode_button)
+	mode_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mode_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	mode_button.icon = StudioLook.icon("chevron_down", 14.0, self)
+	mode_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	mode_button.visible = false
+	mode_button.pressed.connect(_open_mode_menu)
+	row.add_child(mode_button)
 	# Share, the one strong button, before your account (studioshell).
 	save_button = _studio_button(row, "save", "Save", "save", &"SecondaryButton", "save")
 	save_button.visible = false
@@ -376,8 +395,9 @@ func _build() -> void:
 	bell = BellButton.new()
 	bell.name = "bell"
 	StudioLook.dress_header(bell, &"IconButton")
-	bell.icon = StudioLook.icon("bell", 18.0, self)
-	bell.focus_mode = Control.FOCUS_NONE
+	# 16 as the bar's other pictures: an IconButton is 32 with one (lookrules).
+	bell.icon = StudioLook.icon("bell", 16.0, self)
+	FocusGuard.by_keyboard(bell)
 	bell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bell.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	bell.tooltip_text = tr("Notices")
@@ -431,15 +451,16 @@ class BellButton extends Button:
 
 ## A button of the studio's bar (studioshell), drawn by the frame's theme as
 ## [param role], its picture assets/ui/tools/[param picture].svg: a press asks
-## for [param command] ([signal command_wanted]). Never keeps the keyboard,
-## as the bar's other buttons do not (_button).
+## for [param command] ([signal command_wanted]). Tab and the arrows reach it
+## and a click never keeps the keyboard, as the bar's other buttons
+## (FocusGuard.by_keyboard; _button).
 func _studio_button(row: Container, called: String, words: String, picture: String, role: StringName,
 		command: String) -> Button:
 	var button := Button.new()
 	button.name = called
 	StudioLook.dress_header(button, role)
 	button.text = words
-	button.focus_mode = Control.FOCUS_NONE
+	FocusGuard.by_keyboard(button)
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.icon = StudioLook.icon(picture, 16.0, self)
@@ -468,6 +489,10 @@ func tell_tips(tip: Callable) -> void:
 		var said: PackedStringArray = str(tip.call("save")).split("   ", false)
 		if said.size() == 2:
 			tabs.tell_save_tip("%s (%s)" % [said[0], said[1]])
+		# The +'s, "New tab (Ctrl+T)".
+		said = str(tip.call("new_tab")).split("   ", false)
+		if said.size() == 2:
+			tabs.tell_new_tip("%s (%s)" % [said[0], said[1]])
 	if finder != null:
 		# "Search commands and parts   Ctrl+K": the words in the field, the
 		# key in its chip as desk.png writes it, "Ctrl K".
@@ -499,32 +524,80 @@ func _place_finder_key() -> void:
 		and not (_finder_key.get_child(0) as Label).text.is_empty()
 
 
-## Find a command and Share as their pictures alone below FOLD_ALL_BELOW,
-## their words in their tooltips: in a window that narrow the row kept them
-## whole and went onto a second line (app_menu_probe at 720 units).
+## Find a command and Share as the frame's folds say (Folds, narrowfit): the
+## search 300 wide in its words, 200 saying "Search" (finder_short), its
+## picture alone (finder_icon); Share in words or its picture (share_icon),
+## the words in their tooltips. Off the frame (a phone's top bar is its own),
+## the window's width alone says, as it did.
 func _fit_studio_buttons() -> void:
 	if finder == null or share_button == null:
 		return
-	var narrow: bool = _narrow()
-	finder.text = "" if narrow else str(finder.get_meta("words", "Search commands and parts"))
-	finder.custom_minimum_size.x = 0.0 if narrow else (FINDER_WIDE if Room.across() >= 1200.0 \
-		and not _finder_gives else 200.0)
-	share_button.text = "" if narrow else tr("Share")
+	var narrow: bool = Folds.on(&"finder_icon") if framed else _narrow()
+	var short: bool = (Folds.on(&"finder_short") if framed else Room.across() < 1200.0) or _finder_gives
+	# At 200 wide "Search commands and parts" ran under its "Ctrl K" chip
+	# (uxaudit2, 1024 x 768): "Search" there, the whole in its tooltip.
+	finder.text = "" if narrow else (tr("Search") if short
+		else str(finder.get_meta("words", "Search commands and parts")))
+	finder.custom_minimum_size.x = 0.0 if narrow else (200.0 if short else FINDER_WIDE)
+	share_button.text = "" if (Folds.on(&"share_icon") if framed else _narrow()) else tr("Share")
 	_show_history_button()
 
 
 ## The History's chevron after Redo: in Full, where the row has room for it.
-## Under 1200 across (where the tool bar drops its words) it folded Simple |
-## Full into "…" at 1100 (fit_check): there the arrows' hold and right click
-## open the History, as they do everywhere.
+## Folded with the search's words (finder_short, under 1200 across, where the
+## tool bar drops its words): it folded Simple | Full into "…" at 1100
+## (fit_check). There the arrows' hold and right click open the History, as
+## they do everywhere.
 func _show_history_button() -> void:
 	if history_button != null:
 		# And not while the tabs need the room (_finder_gives), as the search
 		# gives them its own: at 1280 with three models it took the room a
 		# second tab stood in (docedit7's strip before it came), and every
 		# other model was reached through ⌄ alone (docedit8, doctabs_flow).
-		history_button.visible = not plain and not simple and Room.across() >= 1200.0 \
-			and not _finder_gives
+		var short: bool = Folds.on(&"finder_short") if framed else Room.across() < 1200.0
+		history_button.visible = not plain and not simple and not short and not _finder_gives
+
+
+## The app bar folded to the window (Folds, narrowfit): the table's folds for
+## its width, and the next while the row is still wider than the bar.
+func _fit_folds() -> void:
+	var room: float = get_viewport().get_visible_rect().size.x
+	Folds.fit(&"app", room, _apply_folds, func() -> bool: return row_needs() <= room)
+
+
+## The search, Share, Simple | Full and the menus as the folds hold now.
+func _apply_folds() -> void:
+	_fit_studio_buttons()
+	switch_folded = false
+	_show_switch()
+	_fold_menus(0 if Folds.on(&"menus_one") else _menu_buttons().size())
+
+
+## The app bar's row on one line, in units: each control it shows with the
+## gap before it, the model's tab at its narrowest (_fit_mark), and the bar's
+## own margins. Wider than the window, the row wraps (HFlowContainer) or runs
+## off it.
+func row_needs() -> float:
+	var row: HFlowContainer = brand.get_parent()
+	var gap: float = float(row.get_theme_constant("h_separation"))
+	var units: float = 0.0
+	var first: bool = true
+	for child: Node in row.get_children():
+		var control: Control = child as Control
+		if control == null or not control.visible:
+			continue
+		units += 0.0 if first else gap
+		first = false
+		if control == tabs:
+			units += _tab_without_name() + maxf(DocTabsScript.NAME_LEAST, minf(tabs.name_wants(), NAME_NARROW))
+		elif control == menus:
+			for button: MenuButton in _menu_buttons():
+				if button.visible:
+					units += _menu_width(button) + float(menus.get_theme_constant("separation"))
+		else:
+			units += control.get_combined_minimum_size().x
+	var ground: StyleBox = get_theme_stylebox("panel")
+	return units + (ground.get_minimum_size().x if ground != null else 0.0)
 
 
 ## Whether a command can be used now (Shell.can), for Undo and Redo greyed
@@ -573,7 +646,12 @@ func _button(row: Container, text: String, action: Callable,
 	#
 	# Every other panel in the app already did this. This row was the
 	# one that did not.
-	button.focus_mode = Control.FOCUS_NONE
+	#
+	# So a click never keeps it, and Tab and the arrows still reach it
+	# (FocusGuard.by_keyboard: the keys are its only while Tab put them
+	# there); with no focus at all, a keyboard alone could not reach the
+	# bar (toolcolumn, 12-07).
+	FocusGuard.by_keyboard(button)
 	button.add_theme_font_size_override("font_size", 13)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	# A face of its own, faint until pointed at. They were words on the
@@ -678,11 +756,17 @@ func _fit_header() -> void:
 	# Below the toolbar's size the menus give way instead, the last first,
 	# into "…": at 150% or in German a narrow window's row was wider than
 	# the window, and the whole column with it (wingreview3 F3).
-	if not Phone.on():
-		_fit_studio_buttons()
+	if framed and not Phone.on():
 		# Under the studio's frame the bar keeps its size, its words 12 and 13
-		# (docs/STUDIO_LAYOUT.md): the menus fold into "…" first.
-		var least: float = pt if framed else minf(pt, LEAST_PT)
+		# (docs/STUDIO_LAYOUT.md), at every width: what gives way is the frame's
+		# one table of folds (narrowfit), once the bar is dressed below. The
+		# header made smaller, and the menus folded one at a time into "…", let
+		# a 933-point window's row run off its side.
+		if home != null:
+			mark.visible = plain
+	elif not Phone.on():
+		_fit_studio_buttons()
+		var least: float = minf(pt, LEAST_PT)
 		var shown: int = _shown_at(gutter, least, true)
 		var fits: float = _fitting_pt(gutter, shown, true)
 		# Simple | Full on the row only where it folds no menu and makes the
@@ -728,7 +812,10 @@ func _fit_header() -> void:
 	else:
 		AppHeader.dress_button(_account, pt)
 		AppHeader.dress_switch(controls, pt, false)
+	_dress_face()
 	_dress_count(pt)
+	if framed and not Phone.on():
+		_fit_folds()
 	if is_equal_approx(density, _mark_drawn_at) and is_equal_approx(pt, _mark_drawn_pt):
 		return
 	_mark_drawn_at = density
@@ -745,20 +832,10 @@ func refit() -> void:
 
 ## The bar's own controls under the studio's frame, as desk.png draws them
 ## (studio3), from the theme of the moment by role: the account a round
-## avatar with the person's picture, Simple | Full a track with the chosen
-## side raised. The site's header dressed them in its own dark, a yellow
-## edge on the chosen side and "Account" in words.
+## avatar (_dress_face), Simple | Full a track with the chosen side raised.
+## The site's header dressed them in its own dark, a yellow edge on the
+## chosen side and "Account" in words.
 func _dress_framed() -> void:
-	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
-		_account.remove_theme_stylebox_override(state)
-	for colour: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
-		_account.remove_theme_color_override(colour)
-	_account.remove_theme_font_size_override("font_size")
-	StudioLook.dress_header(_account, &"AppAvatar")
-	_account.text = ""
-	_account.icon = StudioLook.icon("user", 18.0, self)
-	_account.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_account.custom_minimum_size = Vector2(32, 32)
 	controls.remove_theme_stylebox_override("panel")
 	StudioLook.dress_header(controls, &"SegmentedTrack")
 	var row: HBoxContainer = controls.get_child(0) as HBoxContainer
@@ -774,7 +851,7 @@ func _dress_framed() -> void:
 		button.remove_theme_font_override("font")
 		button.remove_theme_font_size_override("font_size")
 		button.theme_type_variation = &"AppSegment"
-		button.custom_minimum_size = Vector2(0, 26)
+		button.custom_minimum_size = Vector2(0, BwTokens.CONTROL_SMALL)
 	# The menus' titles took the project's theme, dark, and read pale grey on
 	# a light bar; the model's name keeps the colour it was dressed in.
 	for part: Control in [menus, more]:
@@ -830,7 +907,10 @@ func _fitting_pt(gutter: float, shown: int, with_switch: bool = true) -> float:
 		elif not control.visible and not studio:
 			continue
 		units += gap
-		if control == _account or (home != null and control == mark):
+		if control == _account and face_shown() and not (framed and not Phone.on()):
+			# The plain header's face: round, a target across (_dress_face).
+			per_pt += AppHeader.target()
+		elif control == _account or (home != null and control == mark):
 			var button: Button = control as Button
 			per_pt += 28.0 + font.get_string_size(button.atr(button.text), HORIZONTAL_ALIGNMENT_LEFT, -1,
 				15 if Phone.on() else 13).x
@@ -876,7 +956,53 @@ func _shown_at(gutter: float, least: float, with_switch: bool) -> int:
 ## (the way back), on Full's header unless folded, never on the viewer's,
 ## Build it's or the page laid out by hand.
 func _show_switch() -> void:
-	controls.visible = simple or (not plain and not switch_folded)
+	var wanted: bool = simple or (not plain and not switch_folded)
+	# One control where the frame's folds say (switch_one, narrowfit).
+	var one: bool = framed and not Phone.on() and Folds.on(&"switch_one")
+	controls.visible = wanted and not one
+	if mode_button != null:
+		mode_button.visible = wanted and one
+		_name_mode_button()
+
+
+## The one control's words: the mode on now, its tooltip the switch's.
+func _name_mode_button() -> void:
+	if mode_button == null:
+		return
+	var on: Button = null
+	for child: Node in (controls.get_child(0) as Container).get_children():
+		if child is Button and (child as Button).button_pressed:
+			on = child
+	if on == null:
+		return
+	if mode_button.text != on.text:
+		mode_button.text = on.text
+	mode_button.tooltip_text = on.tooltip_text
+	mode_button.accessibility_name = on.text
+
+
+## Simple and Full under the one control, the mode on now ticked; one picked
+## as the switch picks it.
+func _open_mode_menu() -> void:
+	if _mode_menu == null:
+		_mode_menu = PopupMenu.new()
+		_mode_menu.name = "mode_menu"
+		add_child(_mode_menu)
+		_mode_menu.id_pressed.connect(func(id: int) -> void:
+			controls_picked.emit(&"simple" if id == 0 else &"full"))
+	_mode_menu.clear()
+	var n: int = 0
+	for child: Node in (controls.get_child(0) as Container).get_children():
+		var button := child as Button
+		if button == null:
+			continue
+		_mode_menu.add_radio_check_item(button.text, n)
+		_mode_menu.set_item_checked(n, button.button_pressed)
+		_mode_menu.set_item_tooltip(n, button.tooltip_text)
+		n += 1
+	_mode_menu.reset_size()
+	var at: Rect2 = mode_button.get_global_rect()
+	_mode_menu.popup(Rect2i(Vector2i(roundi(at.position.x), roundi(at.end.y + 4.0)), Vector2i.ZERO))
 
 
 ## The menus on the row, in order (Shell's), "…" not among them.
@@ -969,6 +1095,7 @@ func set_simple(yes: bool) -> void:
 ## Which of Simple | Full the switch shows chosen.
 func show_controls(layer: StringName) -> void:
 	AppHeader.show_controls(controls, layer)
+	_name_mode_button()
 
 
 ## Account pressed: who is signed in, in the app; on somebody else's model,
@@ -1025,7 +1152,7 @@ func _fit_mark() -> void:
 		# The search gives the tabs its last 100 units (300 to 200, as under
 		# 1200 across) while they would not all stand whole beside it at 300:
 		# at 1280 three tabs had room for one and ⌄.
-		if tabs_room < INF and not _narrow() and Room.across() >= 1200.0:
+		if tabs_room < INF and not (Folds.on(&"finder_short") if framed else Room.across() < 1200.0):
 			var at_wide: float = tabs_room - (FINDER_WIDE - finder.custom_minimum_size.x)
 			var gives: bool = tabs.count() > 1 and not tabs.fits_whole(at_wide)
 			if gives != _finder_gives:
@@ -1051,6 +1178,9 @@ func controls_by_name() -> Dictionary:
 	var out: Dictionary = {"model_name": _name, "account": _account, "app_menu": mark, "app_header": self}
 	if home != null:
 		out["app_home"] = home
+	# Simple | Full as one control in a narrow window (narrowfit).
+	if mode_button != null and mode_button.is_visible_in_tree():
+		out["mode_one"] = mode_button
 	if tabs != null and tabs.is_visible_in_tree():
 		out.merge(tabs.controls_by_name())
 		out["studio_finder"] = finder
@@ -1107,8 +1237,110 @@ const REPLACE_WORDS := "Replace it"
 ## no room for an address, and a button the width of one pushed Clear off
 ## a phone.
 func show_account(email: String) -> void:
+	var was: bool = face_shown()
 	_email = email
 	_say_account()
+	_dress_face()
+	if face_shown() != was:
+		refit()
+
+
+## Who is signed in, as the site's header draws them (AccountPanel.person):
+## {handle, name, picture}, {} for an account with no profile, null while
+## nobody has said. Account wears their face (_dress_face).
+func show_person(person: Variant) -> void:
+	_person = person.duplicate() if person is Dictionary else null
+	_dress_face()
+	person_shown.emit()
+
+
+## Told when Account's face changed person, for what else wears it (More's
+## Account on a phone).
+signal person_shown()
+var _person: Variant = null
+var _face: BwFace
+
+
+## Whether Account shows a face: somebody is signed in, and has a name to
+## draw (an orangecheck account with no profile has only a made-up address,
+## never shown as theirs: the person stands for them, as signed out).
+func face_shown() -> bool:
+	return not _email.is_empty() and not (_person is Dictionary and (_person as Dictionary).is_empty()
+		and Account.made_up(_email))
+
+
+## What Account's face shows, for a probe and the browser flows
+## (tools/web/app_face_flow.mjs): {shown} alone while it shows none.
+func face_state() -> Dictionary:
+	if _face == null or not _face.visible or not face_shown():
+		return {"shown": false}
+	return {"shown": true, "letter": _face.letter, "pictured": _face.pictured, "address": _face.address,
+		"waiting": _face.waiting()}
+
+
+## [param face] showing whoever Account shows (More's Account row): false,
+## and nothing shown, while nobody is signed in.
+func dress_face(face: BwFace) -> bool:
+	if not face_shown():
+		return false
+	if _person == null:
+		face.show_waiting()
+	else:
+		face.show_person(_person as Dictionary, _email)
+	return true
+
+
+## Account as who is signed in (the owner, 12-07: "the user account icon
+## isnt loading the users account image/minifig in the app"): their face
+## (BwFace, as Welcome back's rows and the site's header draw a person),
+## round, the button's size, under the studio's frame and in the plain
+## header alike (the viewer, Build it, a phone's). Their letter on their
+## colour while the picture comes; breathing only until the deployment first
+## says who. Signed out, the person under the frame, "Account" in words in
+## the plain header, as before.
+func _dress_face() -> void:
+	if _account == null:
+		return
+	var desk: bool = framed and not Phone.on()
+	var shown: bool = face_shown()
+	if desk or shown:
+		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+			_account.remove_theme_stylebox_override(state)
+		for colour: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
+			_account.remove_theme_color_override(colour)
+		_account.remove_theme_font_size_override("font_size")
+		StudioLook.dress_header(_account, &"AppAvatar")
+		_account.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var across: float = 32.0 if desk else roundf(AppHeader.target() * points)
+		_account.custom_minimum_size = Vector2(across, across)
+		_account.text = ""
+	if not shown:
+		if _face != null:
+			_face.visible = false
+		if desk:
+			_account.icon = StudioLook.icon("user", 18.0, self)
+		else:
+			# The site's header button again (AppHeader.dress_button), as
+			# before anyone signed in.
+			_account.theme = null
+			_account.theme_type_variation = &""
+			_account.icon = null
+			_account.text = "Account"
+		return
+	_account.icon = null
+	if _face == null:
+		_face = BwFace.new()
+		_face.name = "account_face"
+		# Inside the avatar's fine ring (AppAvatar), under the feed's count.
+		_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_face.offset_left = 1.0
+		_face.offset_top = 1.0
+		_face.offset_right = -1.0
+		_face.offset_bottom = -1.0
+		_account.add_child(_face)
+		_account.move_child(_face, 0)
+	_face.visible = true
+	dress_face(_face)
 
 
 ## What came into the feed since it was last opened (AccountPanel.ask_feed):
@@ -1166,12 +1398,17 @@ var _count_pt: float = 1.0
 
 
 ## Over Account's top right corner, as the site's sits over its Menu's
-## (top -7, right -7): inside the header's 8-point margin above it.
+## (top -7, right -7): inside the header's 8-point margin above it, and no
+## higher than the bar's top. The frame's 44 bar has about 6 above its 32
+## avatar, and at 1400 x 900 the count stood half above the window (uxaudit
+## C2).
 func _place_count() -> void:
 	if _count == null or _account == null:
 		return
 	_count.reset_size()
-	_count.position = Vector2(_account.size.x - _count.size.x + 7.0 * _count_pt, -7.0 * _count_pt)
+	var above: float = maxf(_account.get_global_rect().position.y - get_global_rect().position.y, 0.0)
+	_count.position = Vector2(_account.size.x - _count.size.x + 7.0 * _count_pt,
+		-minf(7.0 * _count_pt, above))
 
 
 func model_name() -> String:
@@ -1621,8 +1858,12 @@ func _on_open() -> void:
 	# could not read the format it writes.
 	# "From a file", not "on this computer": on a phone or a tablet, where
 	# it opens the device's own files, that was wrong (ux12, the walk at 390).
-	_saves.add_item("From a file (LDraw, Studio .io, LDD .lxf)…", IMPORT)
-	_saves.add_item("From the library: real sets and the gallery's models…", LIBRARY)
+	# Short, what each holds said in its tooltip: at their length the menu
+	# stood 411 wide on a 390 phone (uxaudit2, J5).
+	_saves.add_item("From a file…", IMPORT)
+	_saves.set_item_tooltip(_saves.item_count - 1, "LDraw, Studio .io or LDD .lxf")
+	_saves.add_item("From the library…", LIBRARY)
+	_saves.set_item_tooltip(_saves.item_count - 1, "Real sets and the gallery's models")
 	# With the other commands, above the saves. Under them, forty saves put
 	# it below the window's foot, out of sight until the menu was scrolled,
 	# and no tap on a phone found it (fling272b, 2026-10-26).
@@ -1985,8 +2226,10 @@ func into_model() -> void:
 	_into_entries = store.list_saved()
 	var examples: Array[ModelStore.Entry] = store.list_examples()
 	_into.clear()
-	_into.add_item("From a file (LDraw, Studio .io, LDD .lxf)…", IMPORT)
-	_into.add_item("From the library: real sets and the gallery's models…", LIBRARY)
+	_into.add_item("From a file…", IMPORT)
+	_into.set_item_tooltip(_into.item_count - 1, "LDraw, Studio .io or LDD .lxf")
+	_into.add_item("From the library…", LIBRARY)
+	_into.set_item_tooltip(_into.item_count - 1, "Real sets and the gallery's models")
 	_into.add_separator("Put in this model, then click where it goes")
 	for n: int in _into_entries.size():
 		_into.add_item(_into_entries[n].describe(), n)
@@ -2270,8 +2513,9 @@ func reopen(again: bool = false) -> bool:
 
 ## With document tabs on (DocumentManager.tabs_on, Main sets it): a new
 ## document shown, for an open or New to go into beside the one shown, or
-## null to go into the one shown in place (nobody's work yet). Unset, a window
-## holds one model, replaced in place.
+## null to go into the one shown in place (nobody's work yet). Given true
+## ([method new_tab]), a new document whatever the one shown holds. Unset, a
+## window holds one model, replaced in place.
 var new_document: Callable = Callable()
 ## With document tabs on (Main sets it): the tab shown closed, asking first
 ## when its model has changes not saved (Main.close_view). Unset, the one
@@ -2340,6 +2584,27 @@ func _beside(by: Builder.Intent) -> bool:
 	if by != null:
 		by.ticket = doc.ticket()
 	return true
+
+
+## A new tab, as the strip's + opens one (and a phone's sheet's New model, and
+## File › New tab): an empty Untitled model in a tab of its own beside the one
+## shown, and shown. The model shown stays as it is, whatever it holds, and
+## nothing is asked: an untouched Untitled or the first visit's car is kept in
+## its tab too, where New takes its place (the owner, 12-07: + "doesn't work
+## at all", on a window whose one tab was untouched it emptied that tab).
+## With document tabs off, New.
+func new_tab() -> void:
+	if not new_document.is_valid():
+		await ask_for_new()
+		return
+	end_typing()
+	var by: Builder.Intent = Builder.carry()
+	await until_landed()
+	var doc: ModelDocument = new_document.call(true)
+	if doc == null:
+		return
+	by.ticket = doc.ticket()
+	await Builder.on_wait(by, _start_new)
 
 
 ## New, asking first only when there is something it would lose. With

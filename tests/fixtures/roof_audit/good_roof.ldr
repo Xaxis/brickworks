@@ -1,0 +1,4 @@
+0 roof_audit fixture: a slope seated on a brick on a plate (passes). 3039's origin is its back stud row, half a stud behind its footprint's middle, so it stands at z 10 to cover the 2 x 2 under it.
+1 7 0 0 0 1 0 0 0 1 0 0 0 1 3022.dat
+1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
+1 4 0 -48 10 1 0 0 0 1 0 0 0 1 3039.dat

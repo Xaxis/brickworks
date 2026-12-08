@@ -378,7 +378,8 @@ probe_ok "$code" "$fails" && echo "gone PASSED" || echo "gone held$(probe_words 
 """
         out = subprocess.run(["bash", "-c", script, "_", str(ro)], capture_output=True, text=True, timeout=30)
         assert "good 0 0" in out.stdout, out.stdout + out.stderr
-        assert "gone none 0" in out.stdout, out.stdout
+        # A missing answer is one FAIL, never "FAIL=0" (guards, 12-07).
+        assert "gone none 1" in out.stdout, out.stdout
         assert "gone held (it wrote no answer: it NEVER RAN to its end)" in out.stdout, out.stdout
 
 

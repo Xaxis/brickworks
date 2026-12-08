@@ -353,16 +353,9 @@ func _named() -> String:
 
 
 func _build() -> void:
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.96)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	backing.content_margin_left = 14
-	backing.content_margin_right = 14
-	backing.content_margin_top = 11
-	backing.content_margin_bottom = 12
-	add_theme_stylebox_override("panel", backing)
+	# A panel of the tool column, flat on its ground (the ToolPanel role,
+	# uxaudit): it drew a bordered face of its own, as four others did.
+	theme_type_variation = &"ToolPanel"
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 7)
@@ -374,7 +367,8 @@ func _build() -> void:
 	title.add_theme_font_size_override("font_size", 14)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	_close = _button(header, "Close", close, "Leave the model as it is")
+	_close = BwDialog.close_control(close, "Leave the model as it is")
+	header.add_child(_close)
 	_words(column, 12, 0.75).text = ("Big sets colour the parts nobody sees once the model "
 		+ "is finished, so you can tell where you are while you build: a colour for each "
 		+ "section, stage or side. Only parts seen from no side change.")
@@ -428,7 +422,8 @@ func _build() -> void:
 	column.add_child(_legend)
 	_summary = _words(column, 11, 0.65)
 	_warning = _words(column, 12, 1.0)
-	_warning.add_theme_color_override("font_color", Color(1.0, 0.78, 0.5))
+	# In the theme's bad, light or dark (toolcolumn).
+	_warning.theme_type_variation = &"FieldError"
 	_warning.visible = false
 	_anyway = CheckBox.new()
 	_anyway.text = "Recolour the set's hidden parts all the same"
@@ -457,7 +452,7 @@ func _picture(into: Control, caption: String) -> TextureRect:
 	var words := Label.new()
 	words.text = caption
 	words.add_theme_font_size_override("font_size", 11)
-	words.modulate = Color(1, 1, 1, 0.6)
+	words.theme_type_variation = BwTheme.words_role(0.6)
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(words)
 	return rect
@@ -468,7 +463,8 @@ func _words(into: Control, size: int, alpha: float) -> Label:
 	label.add_theme_font_size_override("font_size", size)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size = Vector2(PICTURE * 2 + 10, 0)
-	label.modulate = Color(1, 1, 1, alpha)
+	# Quieter words in the theme's soft or faint ink, never a fade of it.
+	label.theme_type_variation = BwTheme.words_role(alpha)
 	into.add_child(label)
 	return label
 

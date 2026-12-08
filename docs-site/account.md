@@ -12,17 +12,18 @@ Your account keeps your models, your collection and your profile, and the app an
 
 ## Account in the app {#account-panel}
 
-**Account** on the top bar opens it; a number beside the word (*Account · 3*) is what came into your feed since you last looked.
+**Account** at the right end of the top bar opens it. It shows your own picture, or your minifig, as the site does ([your picture](/docs/profiles#avatar)): the first letter of your name on your colour while it loads, and the person when nobody is signed in. A picture or minifig you save on the site's Edit profile shows there the next time the app asks, as you come back to its tab or open Account. A number on it is what came into your feed since you last looked. On a phone it is **Account** under **More**, with the same picture.
 
-![The Account panel: Signed in as you@example.com, signed in on this device until you sign out, where your models are kept, then Your AI: not connected, with Connect Claude, and Sign out and Close at its foot.](/docs/img/account-panel.webp "Account, from the top bar, with the assistant on.")
+![Your account, a dialog with its × at the top: Signed in as you@example.com, signed in on this device until you sign out, where your models are kept, then Your AI: not connected, with Connect Claude, and Sign out at its foot.](/docs/img/account-panel.webp "Account, from the top bar, with the assistant on.")
 
 - who is signed in, and where your models are kept: on this device and with your account, and whether the browser has agreed not to clear them;
 - with the assistant on (**Tools › Settings…**, *Assistant (AI)*), **Your AI**: the AI apps connected to your account, since when and when last used, with **Connect** (**Open in Claude** once Claude is connected) and **Disconnect**; once connected, this tab's name to say to your AI, its chats, and **New chat for this tab** ([the connector](/docs/connector#tabs)). With the assistant off, nothing here speaks of AI;
 - what is new in your feed, and **Open your feed**;
 - while the [beta](/docs/beta) is open, **Beta**: join or leave in one press;
-- **Sign out**, which signs this device out and keeps your models on it, and **Close**. A part you
-  were moving goes back where it stood, as **Esc** puts it back, so whoever signs in next does not
-  find a move half made. Opening **Settings** keeps it in your hand.
+- **Sign out** at its foot, which signs this device out and keeps your models on it; its **×** or
+  **Esc** closes it. Signing out, a part you were moving goes back where it stood, as **Esc** puts it
+  back, so whoever signs in next does not find a move half made. Opening **Settings** keeps it in
+  your hand.
 
 <!-- covers
 ui:account panel

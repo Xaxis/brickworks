@@ -244,7 +244,7 @@ async function working(side, ms) {
     const s = await side.page.evaluate(() => {
       const st = window.brickworksState || {};
       const c = window.brickworksControls || {};
-      return { bricks: st.bricks || 0, awaited: st.awaited ?? -1, phone: Boolean(c.phone_parts || c.phone_select),
+      return { bricks: st.bricks || 0, awaited: st.awaited ?? -1, phone: Boolean(c.phone_parts),
         mode: st.mode, controls: st.controls };
     }).catch(() => null);
     if (s && s.awaited === 0 && s.bricks >= PARTS[model]) return s;
@@ -345,16 +345,6 @@ async function actFirst(side) {
   return { up_ms: up, mode: s.mode, controls: s.controls, selected: t.selected, lift: answer(data, "touchend"),
     press: answer(data, "touchstart"), tapped_after_open_ms: Date.now() - side.opened,
     calls: callsBetween(calls, await callsOf(side), 8) };
-}
-
-async function select(side) {
-  const s = await stateOf(side);
-  if (s.mode === "select") return true;
-  const c = await controlsOf(side);
-  if (!c.phone_select) return false;
-  await tapAt(side, c.phone_select);
-  const t = await until(side, (st) => st.mode === "select", 10);
-  return t.mode === "select";
 }
 
 async function actTaps(side, p) {
@@ -512,7 +502,8 @@ async function actPaint(side) {
       await tapAt(side, c.phone_undo);
       await until(side, (st) => (st.history || [0])[0] === depth, 20);
     }
-    if (c.phone_select) await tapAt(side, c.phone_select);
+    // The next part's tap selects it in this one's place, as a person's does:
+    // the dock has no Select (phone.png).
   }
   return rows;
 }

@@ -45,6 +45,8 @@ const WIDE := 920.0
 const TALL := 660.0
 ## Rows drawn on a page at most; the rest are counted.
 const MOST_ROWS := 150
+## Rows' skeletons while What can I build? counts: more than the page shows.
+const COUNTING_ROWS := 8
 const OMR_PAGE := "https://library.ldraw.org/omr/sets/"
 
 var app: Node
@@ -647,6 +649,9 @@ func _button(row: Container, text: String, action: Callable, named: String = "",
 	button.text = text
 	button.tooltip_text = tip
 	button.add_theme_font_size_override("font_size", 12)
+	# Its own height on the size scale, in the middle of its row: beside a
+	# heading of two lines it was stretched to 35 (lookrules_probe).
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.pressed.connect(action)
 	row.add_child(button)
 	if not named.is_empty():
@@ -703,6 +708,36 @@ func _clear_rows(rows: Container) -> void:
 	for child: Node in rows.get_children():
 		rows.remove_child(child)
 		child.queue_free()
+
+
+## While every set or model is counted: the heading's two lines and the
+## rows' places as skeletons (docs/APP_DESIGN_SYSTEM.md "Loading"), each a
+## row's share, its two lines and its button; never "Counting…" over an
+## empty list.
+func _counting() -> void:
+	_clear_rows(_build_rows)
+	BwSkeleton.on_lines(_build_heading, [0.94, 0.58])
+	for _n: int in COUNTING_ROWS:
+		var row := HBoxContainer.new()
+		row.name = "RowWaiting"
+		row.theme_type_variation = &"ButtonRow"
+		row.add_child(BwSkeleton.on_line(_label(" ", 15, 1.0, 54.0), 0.8))
+		var words := VBoxContainer.new()
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.add_child(BwSkeleton.on_line(_label(" ", 13), 0.62))
+		words.add_child(BwSkeleton.on_line(_label(" ", 11), 0.42))
+		row.add_child(words)
+		var button := BwSkeleton.block(112.0, 28.0)
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(button)
+		_build_rows.add_child(row)
+
+
+## What can I build?'s heading says [param words], its bones gone.
+func _heading(words: String) -> void:
+	BwSkeleton.clear(_build_heading)
+	_build_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_build_heading.text = words
 
 
 func _say(text: String) -> void:
@@ -1063,23 +1098,29 @@ func _fill_sets() -> void:
 	_controls.erase("collection_need_set_first")
 	_sets_more = null
 	if _sets_busy:
+		# Still counting: its skeletons stay in the rows' place.
+		_counting()
 		return
 	var started: int = Time.get_ticks_msec()
 	if store.on_hand.is_empty():
 		_sets_ranked = null
 		_sets_listed = PackedInt32Array()
 		_sets_shown = 0
-		_build_heading.text = ("Add what you own on the first page, and every set Rebrickable lists is "
+		_heading("Add what you own on the first page, and every set Rebrickable lists is "
 			+ "ranked here by how much of it you already have.")
 		return
 	var pool: int = store.on_hand.hash()
 	if _sets_ranked == null or _sets_ranked_for != pool:
 		_sets_busy = true
-		_build_heading.text = "Counting what you could build…"
+		_counting()
 		var ranking: SetRanking = await store.inventories.ranking()
 		if ranking == null:
 			_sets_busy = false
-			_build_heading.text = "Every set's parts could not be read: %s." % store.inventories.trouble
+			# What failed, in the rows' place, and Retry.
+			_heading("")
+			_clear_rows(_build_rows)
+			_build_rows.add_child(BwStateRow.error("Every set's parts could not be read: %s."
+				% store.inventories.trouble, _fill_sets))
 			_tell_page()
 			return
 		# The heading drawn before a count that holds the frame.
@@ -1128,7 +1169,7 @@ func _list_sets() -> void:
 		lines.append("No set here has “%s” in its number or name." % find)
 	elif _sets_listed.size() < every.size():
 		lines.append("%s of them are listed." % _comma(_sets_listed.size()))
-	_build_heading.text = " ".join(lines)
+	_heading(" ".join(lines))
 	_sets_shown = 0
 	_more_sets()
 
@@ -1252,9 +1293,10 @@ func _fill_models() -> void:
 	_controls.erase("collection_open_first")
 	_controls.erase("collection_need_set_first")
 	if _busy:
+		_counting()
 		return
 	_busy = true
-	_build_heading.text = "Counting what you could build…"
+	_counting()
 	var candidates: Array = []
 	for entry: ModelStore.Entry in models.list_saved():
 		candidates.append({"name": entry.name, "kind": "Yours", "path": entry.path,
@@ -1282,12 +1324,13 @@ func _fill_models() -> void:
 			return float(x["any_colour"]) > float(y["any_colour"])
 		return int(x["pieces"]) < int(y["pieces"]))
 	_busy = false
+	_clear_rows(_build_rows)
 	if store.collection.is_empty():
-		_build_heading.text = ("Add what you own on the first page, and every model here is "
+		_heading("Add what you own on the first page, and every model here is "
 			+ "ranked by how much of it you already have.")
 	else:
-		_build_heading.text = ("%d models, most of it owned first: the examples, your own saved "
-			+ "models, and the official LDraw models of real sets.") % _ranked.size()
+		_heading(("%d models, most of it owned first: the examples, your own saved "
+			+ "models, and the official LDraw models of real sets.") % _ranked.size())
 	var shown: int = 0
 	for candidate: Dictionary in _ranked:
 		if shown >= MOST_ROWS:

@@ -119,9 +119,23 @@ def test_a_dialogs_words_and_a_fields_edge_read() -> None:
         panel = surface(items, subs, "Dialog")
         for role in ("DialogTitle", "DialogBody", "SectionHeader", "FieldLabel", "FieldHelp", "FieldError"):
             assert ratio(colour(items[f"{role}/colors/font_color"]), panel) >= 4.5, (name, role)
+        # A field's edge is the line role's hairline (lookrules, 12-07: the
+        # owner called the bright grey edges wrong), the field told by its own
+        # ground; the keyboard's ring round it is what must stand out, 3:1.
         field = subs[items["Field/styles/normal"].split('"')[1]]
-        assert ratio(colour(field["border_color"]), colour(field["bg_color"])) >= 3.0, name
-        assert ratio(colour(field["border_color"]), panel) >= 3.0, name
+        edge = [float(v) for v in field["border_color"].split("(")[1].rstrip(")").split(",")]
+        line = token_line(name.startswith("dark"))
+        assert all(abs(a - b) < 0.003 for a, b in zip(edge, line)), (name, edge, line)
+        ring = subs[items["Field/styles/focus"].split('"')[1]]
+        assert ratio(colour(ring["border_color"]), panel) >= 3.0, name
+
+
+def token_line(dark: bool) -> list[float]:
+    """The line role's colour, RGBA 0-1, from BwTokens."""
+    tokens = (ROOT / "ui/theme/bw_tokens.gd").read_text()
+    table = tokens.split("const LIGHT")[0 if dark else 1]
+    hexa = table.split('"line": "#')[1][:8]
+    return [int(hexa[i:i + 2], 16) / 255 for i in range(0, 8, 2)]
 
 
 def test_the_type_is_three_faces_of_inter_drawn_as_a_distance_field() -> None:
@@ -148,18 +162,19 @@ def test_the_app_does_not_use_the_themes_yet() -> None:
 
 def test_a_touch_theme_pads_every_target_to_a_finger() -> None:
     """The touch themes are the desk's with every target taller: a button's
-    and a field's room above and below grows by 7 units (32 to 46, a unit
-    spare each side of 44), a list row's by 9 (28), an icon button's by 8
-    (30), a menu's rows to 28 between. app_theme_probe measures each at 44
-    or more."""
+    and a field's room above and below grows by 6 units (32 to 44 exactly, the
+    size scale's: it was a unit spare each side, 46, off the scale, lookrules),
+    a list row's by 8 (28), an icon button's by 6 (32), a menu's rows to 28
+    between. app_theme_probe measures each at 44 or more."""
     for colour in ("light", "dark"):
         desk_subs, desk = read(THEMES[colour])
         touch_subs, touch = read(THEMES[colour + " touch"])
-        for role, grows in (("SecondaryButton", 7), ("Field", 7), ("ListRow", 9), ("IconButton", 8)):
+        for role, grows in (("SecondaryButton", 6), ("Field", 6), ("ListRow", 8), ("IconButton", 6)):
             box = f"{role}/styles/normal"
             before = float(desk_subs[desk[box].split('"')[1]]["content_margin_top"])
             after = float(touch_subs[touch[box].split('"')[1]]["content_margin_top"])
-            assert after - before == grows, (colour, role, before, after)
+            # A field grows 0.01 more: an empty one lays out Inter's 15.98, not 16.
+            assert abs(after - before - grows) < 0.02, (colour, role, before, after)
         # A menu's row: 30 units at a desk (menus2, menu.png), a finger's 44 on touch:
         # the gap round Inter at 13's 16-unit line (redprobes: it was set for 14).
         assert touch["Menu/constants/v_separation"] == "28" and desk["Menu/constants/v_separation"] == "14"

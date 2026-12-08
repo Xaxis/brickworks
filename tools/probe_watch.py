@@ -13,10 +13,19 @@ errors through as they come, and ends it when it can no longer end on its own:
   holding heavy's solo slot while 24 to 43 brickworks jobs waited (12-03).
 - It printed nothing at all for SILENCE seconds. Exit 124, as `timeout`'s: it
   never ran to its end.
+- It printed one script error line more than REPEATS times (50): a loop, ended
+  at once. Exit 1. lookrules2's phonelook2 printed "SCRIPT ERROR: Stack
+  overflow" with its backtrace 44,020 times starting and kept on for its hour,
+  a 96 GB log that filled the disk; still talking, it was never quiet enough
+  for GRACE, and the lead read its log's "0 FAIL" (12-07).
 
-Either way it says so in one line, WORDS first (probe.sh passes "probe.sh:
+Any of these says so in one line, WORDS first (probe.sh passes "probe.sh:
 NAME"), naming this watchdog, and that line is the run's last. The command's
 whole process group goes: TERM, then KILL 10 s on.
+
+And what it passes on is capped at CAP bytes (200 MB, past any good run's
+log on record): the rest is dropped, said in one line where it begins, and
+still read for the errors above.
 
 Otherwise it is the command: the same bytes in the same order, the same exit,
 a death by a signal passed on as that signal (core dumps off first, as GNU
@@ -69,6 +78,8 @@ ERROR = re.compile(rb"SCRIPT ERROR|Parse Error|Failed to load script")
 # Its words name it, and tools/probe.sh reads this phrase to say a run's end only once.
 ENDED = "so the watchdog (tools/probe_watch.py) ended it"
 GRACE, SILENCE = 120.0, 3600.0
+REPEATS = 50  # the same script error line more often than this is a loop
+CAP = 200 * 1024 * 1024  # bytes passed on, the rest dropped
 ESCALATE = 10.0  # TERM, then KILL this long after
 DRAIN = 5.0  # once the group is gone, what still holds its output open is not waited for longer
 PR_SET_PDEATHSIG, PR_SET_DUMPABLE = 1, 4
@@ -149,14 +160,25 @@ def _span(seconds: float) -> str:
     return "%d min" % round(seconds / 60) if seconds >= 120 else "%d s" % round(seconds)
 
 
+def _size(count: int) -> str:
+    return "%d MB" % (count // (1024 * 1024)) if count >= 1024 * 1024 else "%d bytes" % count
+
+
 def _usage(why: str) -> int:
-    print("probe_watch.py: %s\nusage: probe_watch.py [--label WORDS] [--grace S] [--silence S] -- COMMAND..."
-          % why, file=sys.stderr)
+    print("probe_watch.py: %s\nusage: probe_watch.py [--label WORDS] [--grace S] [--silence S] [--repeats N] "
+          "[--cap BYTES] -- COMMAND..." % why, file=sys.stderr)
     return 2
 
 
 class Run:
-    def __init__(self, cmd: list[str]):
+    def __init__(self, cmd: list[str], label: str = "probe_watch.py: the run", repeats: int = REPEATS,
+                 cap: int = CAP):
+        self.label, self.repeats, self.cap = label, repeats, cap
+        self.passed = 0  # bytes passed on
+        self.capped = False
+        self.seen: dict[bytes, int] = {}  # each script error line, how often
+        self.repeated: tuple[bytes, int] | None = None  # the first said more than REPEATS times
+        self.partial: dict[int, bytes] = {}  # each pipe's line not yet ended
         out_read, out_write = os.pipe()
         err_read, err_write = (out_read, out_write) if _one_sink() else os.pipe()
         parent = os.getpid()
@@ -194,17 +216,49 @@ class Run:
                 if not data:
                     del self.sinks[read]
                     continue
-                _write(data, self.sinks[read])
+                self._pass_on(data, self.sinks[read])
                 printed = True
                 self.last = time.monotonic()
                 if self.erred is None and ERROR.search(self.tails[read] + data):
                     self.erred = self.last
                 self.tails[read] = data[-32:]
-                if self.sinks[read] == 1:
-                    self.tail = data[-32:]
+                self._count_errors(read, data)
             if printed:
                 return True
         return None
+
+    def _pass_on(self, data: bytes, sink: int) -> None:
+        """DATA passed on up to CAP bytes in all; at CAP, one line says the rest is dropped."""
+        if self.capped:
+            return
+        room = self.cap - self.passed
+        if len(data) > room:
+            data = data[:room]
+            self.capped = True
+        self.passed += len(data)
+        _write(data, sink)
+        if sink == 1 and data:
+            self.tail = data[-32:]
+        if self.capped:
+            said = ("%s printed more than %s; the rest of its output is dropped here "
+                    "(tools/probe_watch.py's cap), still read for its errors" % (self.label, _size(self.cap)))
+            _write(("\n" if self.tail[-1:] not in (b"", b"\n") else "").encode() + (said + "\n").encode())
+            self.tail = b"\n"
+
+    def _count_errors(self, read: int, data: bytes) -> None:
+        """Each whole script error line counted; the first said more than REPEATS times kept."""
+        text = self.partial.get(read, b"") + data
+        lines = text.split(b"\n")
+        self.partial[read] = lines.pop()[-4096:]  # the line not yet ended
+        if self.repeated is not None or not ERROR.search(text):
+            return
+        for line in lines:
+            if ERROR.search(line):
+                key = line.strip()[:300]
+                n = self.seen[key] = self.seen.get(key, 0) + 1
+                if n > self.repeats:
+                    self.repeated = (key, n)
+                    return
 
     def signal_group(self, signum: int) -> None:
         try:
@@ -246,15 +300,22 @@ def _passed_on(code: int) -> int:
 
 
 def main(argv: list[str]) -> int:
-    label, grace, silence = "probe_watch.py: the run", GRACE, SILENCE
+    label, grace, silence, repeats, cap = "probe_watch.py: the run", GRACE, SILENCE, REPEATS, CAP
     args = list(argv)
     while args and args[0] != "--":
         flag = args.pop(0)
-        if not args or flag not in ("--label", "--grace", "--silence"):
+        if not args or flag not in ("--label", "--grace", "--silence", "--repeats", "--cap"):
             return _usage("%s: not an option, or no value given" % flag)
         value = args.pop(0)
         if flag == "--label":
             label = value
+        elif flag in ("--repeats", "--cap"):
+            if not value.isdigit() or int(value) <= 0:
+                return _usage("%s %s: not a whole number" % (flag, value))
+            if flag == "--repeats":
+                repeats = int(value)
+            else:
+                cap = int(value)
         else:
             try:
                 seconds = float(value)
@@ -273,7 +334,7 @@ def main(argv: list[str]) -> int:
         signal.signal(s, _asked)
     try:
         try:
-            run = Run(cmd)
+            run = Run(cmd, label, repeats, cap)
         except OSError as e:  # as a shell says it: not found 127, not runnable 126
             print("probe_watch.py: %s: %s" % (cmd[0], e.strerror), file=sys.stderr)
             return 127 if isinstance(e, FileNotFoundError) else 126
@@ -284,6 +345,13 @@ def main(argv: list[str]) -> int:
                 else:
                     deadline = min(run.last + grace, run.erred + silence)
                 got = run.read_some(deadline - time.monotonic())
+                if run.repeated is not None:  # a loop of one error: ended at once
+                    run.end()
+                    line, times = run.repeated
+                    said = "%s printed the same script error %d times (%s), %s: failed" % (
+                        label, times, line.decode(errors="replace")[:160], ENDED)
+                    _write(("\n" if run.tail[-1:] not in (b"", b"\n") else "").encode() + (said + "\n").encode())
+                    return 1
                 if got is None:  # its output closed: it ends, within the same bounds
                     try:
                         return _passed_on(run.proc.wait(max(0.0, deadline - time.monotonic())))

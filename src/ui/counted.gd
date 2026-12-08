@@ -18,7 +18,7 @@ const MANY: Dictionary = {
 	"byte": "bytes", "change": "changes", "colour": "colours", "connector": "connectors", "edge": "edges",
 	"element": "elements", "kind": "kinds", "loose lot": "loose lots", "loose part": "loose parts",
 	"lot": "lots", "pair": "pairs", "palette": "palettes", "part": "parts", "piece": "pieces", "place": "places",
-	"plate": "plates", "rare lot": "rare lots", "set": "sets", "spare": "spares", "step": "steps",
+	"plate": "plates", "rare lot": "rare lots", "set": "sets", "spare": "spares", "step": "steps", "sticker": "stickers",
 	"stud": "studs", "sub-model": "sub-models", "triangle": "triangles",
 	"worked construction": "worked constructions",
 	# A picture's elements (MosaicArt.kind_of).

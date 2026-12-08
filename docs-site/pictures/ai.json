@@ -24,7 +24,7 @@
    ],
    "crop": "_chat",
    "pad": 0,
-   "alt": "The assistant panel beside the parts bin: a box to describe what to build, Build it with Sketch first ticked, the model and how hard it thinks, a place for your Anthropic key, and Connect your AI at its foot.",
+   "alt": "The assistant panel: a box to describe what to build, Build it with Sketch first ticked, the model and how hard it thinks, a place for your Anthropic key, and Connect your AI at its foot.",
    "caption": "The assistant panel: say what to build, then Build it.",
    "features": [
     "ui:assistant on or off",

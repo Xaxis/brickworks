@@ -49,7 +49,10 @@
 ##           colour availability knows it (PartInfo.never_made_in): none in a
 ##           colour it was never made in, none made here, none in a colour
 ##           typed in rather than one parts are made in. A part the catalogue
-##           has no colours for is not held against it, and is counted.
+##           has no colours for is not held against it, and is counted. A
+##           sticker drawn here (Stickers) is the model's own sheet, as a
+##           set's is: counted, not held against it; a print or a part made
+##           here is.
 ##   whole   every part held, none through another, by the parts' exact
 ##           shapes as the design check reads them (ExactCheck):
 ##           no two parts' real shapes overlap by more than 1 LDU, past what
@@ -1096,6 +1099,13 @@ static func holds_into(out: Dictionary, bricks: Array, lattice: BrickLattice,
 			joint.call(one, other)
 	for pair: Array in Joints.through(entries):
 		joint.call(pair[0], pair[1])
+	# A pane in its window, a door in its frame, seated where real sets seat
+	# them (Nests): held by its frame, as the build check and roof_audit hold
+	# it (Assistant._nest_joins). Without it a window's glass touching nothing
+	# but its frame came away "held by nothing", though seated as sets seat it:
+	# 3 of the 6 panes of roofdesign's fresh cottage, 1 of the chalet's (12-07).
+	for pair: Array in _nested(bricks, library):
+		joint.call(pair[0], pair[1])
 	if job != null:
 		await job.next()
 		if job.cancelled:
@@ -1269,9 +1279,19 @@ static func check(world: BrickWorld, lattice: BrickLattice, library: PartLibrary
 	# Every part in its colour.
 	var never: Dictionary = {}         ## "part:colour" -> [part, colour, how many, why]
 	var unknown: int = 0
+	var own_stickers: int = 0
 	for brick: BrickWorld.Brick in bricks:
 		var info: PartLibrary.PartInfo = library.parts.get(brick.part_id)
 		var why: String = ""
+		# A sticker drawn here is a film on the model's own sheet, as every
+		# set's stickers are drawn for that set: the part under it is the real
+		# element, and the gallery's parts list leaves the film off as a sheet's
+		# (Inventory.is_piece). The station's name board (roofdesign, 12-07)
+		# was refused as "made here" while the creative pass asks for one. A
+		# print or a part made here is still no real element.
+		if info != null and info.custom and Stickers.is_sticker(library, brick.part_id):
+			own_stickers += 1
+			continue
 		if brick.color_code >= DIRECT_FROM:
 			why = "in a colour typed in, not one parts are made in"
 		elif info == null or info.custom:
@@ -1310,8 +1330,13 @@ static func check(world: BrickWorld, lattice: BrickLattice, library: PartLibrary
 		said_all["steps"] = said
 		tests["steps"] = {"ok": false, "why": _list(said, said.size(), "part")}
 	if never.is_empty():
+		var asides := PackedStringArray()
+		if unknown > 0:
+			asides.append("%s the catalogue has no colours for" % _counted(unknown, "part"))
+		if own_stickers > 0:
+			asides.append("%s drawn for its own sheet" % _counted(own_stickers, "sticker"))
 		tests["parts"] = {"ok": true, "why": "Every part is made in its colour" + (
-			(" (%s the catalogue has no colours for)" % _counted(unknown, "part")) if unknown > 0 else "")}
+			(" (%s)" % "; ".join(asides)) if not asides.is_empty() else "")}
 	else:
 		var said: Array = []
 		for key: String in never:
@@ -1704,6 +1729,35 @@ static func _extent(exact: ExactCheck, parts: Array, n: int) -> Array:
 		lo = lo.min(one.position)
 		hi = hi.max(one.end)
 	return [box.position.max(lo), box.end.min(hi)]
+
+
+## The inserts of [param bricks] seated in a frame of them ([method
+## Nests._seated_in], either way round), each [insert's id, frame's id]: a
+## pane in its window, a door in its frame. Every NESTS seat is within 35 LDU
+## of its frame's place (Assistant.NEST_REACH keeps 64).
+static func _nested(bricks: Array, library: PartLibrary) -> Array:
+	var frame_parts: Dictionary = {}
+	for raw: Variant in Nests.NESTS.values():
+		for seat: Array in raw:
+			frame_parts[str(seat[0])] = true
+	var inserts: Array = []
+	var frames: Array = []
+	for brick: BrickWorld.Brick in bricks:
+		var part: String = library.resolve(brick.part_id) if library != null else brick.part_id
+		if Nests.NESTS.has(part):
+			inserts.append([brick, part])
+		if frame_parts.has(part):
+			frames.append([brick, part])
+	var out: Array = []
+	for one: Array in inserts:
+		var insert: BrickWorld.Brick = one[0]
+		for other: Array in frames:
+			var frame: BrickWorld.Brick = other[0]
+			if frame.id == insert.id or insert.transform.origin.distance_to(frame.transform.origin) > 64.0:
+				continue
+			if Nests._seated_in(str(one[1]), insert.transform, str(other[1]), frame.transform):
+				out.append([insert.id, frame.id])
+	return out
 
 
 ## A part of another piece that one of [param members] touches, by their

@@ -29,7 +29,10 @@ const DARK: Dictionary = {
 	# A raised surface over a panel: a menu, a popover, a toast's ground in
 	# light. One step lighter than panel_hi, so it reads as above it.
 	"raised": "#22262c",
-	"line": "#ffffff14",
+	# The line role (lookrules, 12-07): every outline, a hairline of white 10%
+	# over a dark surface (the site's 8% to 12%); never a bright grey. The
+	# accent's colours only for focus and the chosen.
+	"line": "#ffffff1a",
 	"line_strong": "#ffffff29",
 	"ink": "#f3f4f6",
 	"ink_soft": "#b4b9c2",
@@ -51,6 +54,10 @@ const DARK: Dictionary = {
 	"shadow": "#00000099",
 	"shadow_soft": "#00000059",
 	"highlight": "#ffffff0d",
+	# A skeleton's blocks (BwSkeleton): the ink at a whisper, so they read
+	# as a quiet fill on whatever surface they stand on (a panel, a card, a
+	# dialog, the welcome's own dark card), as the site's .bone does.
+	"bone": "#ffffff14",
 	# The toast is the page's ink as its ground (the site's .toast).
 	"toast": "#f3f4f6",
 	"on_toast": "#0b0c0e",
@@ -62,7 +69,8 @@ const LIGHT: Dictionary = {
 	"panel": "#ffffff",
 	"panel_hi": "#f7f7f5",
 	"raised": "#ffffff",
-	"line": "#1113171a",
+	# Ink 12% over a light surface (10% to 14%).
+	"line": "#1113171f",
 	"line_strong": "#11131733",
 	"ink": "#111317",
 	"ink_soft": "#454a54",
@@ -84,6 +92,7 @@ const LIGHT: Dictionary = {
 	"shadow": "#14203259",
 	"shadow_soft": "#10182812",
 	"highlight": "#ffffffe6",
+	"bone": "#11131712",
 	"toast": "#111317",
 	"on_toast": "#fbfbfa",
 }
@@ -108,6 +117,19 @@ const TYPE: Dictionary = {
 ## titles 650-700.
 const WEIGHT: Dictionary = {"text": 400, "medium": 500, "strong": 620}
 
+## How far the type's glyphs sit below where the engine lays them, as a
+## fraction of a line (FontVariation.baseline_offset), every face, every size
+## (lookrules3; the owner, 12-07: "minute spacing between tops and bottoms of
+## buttons"). The engine centres a line's box in a button, but draws Inter's
+## distance-field glyphs a twentieth of their size high: read off the
+## window's pixels, a capital stood 1 px nearer a button's top than its foot
+## at 13 and 1x, 2 at 14 and 2x, 3 to 5 at 14 to 18 and 3x, whatever the
+## button's height or room. A pixel added above at 2x and 3x (lookrules2)
+## mended 12 and 13 alone. Lowered by this fraction of its line, every size
+## from 11 to 18 at 1x, 2x and 3x stands within a pixel of the middle
+## (0.03 left 14 at 2x high, 0.04 put 13 at 3x low).
+const WORDS_DOWN: float = 0.035
+
 ## A 4-unit grid: the room inside and between everything.
 const SPACE: Dictionary = {"s1": 4, "s2": 8, "s3": 12, "s4": 16, "s5": 24, "s6": 32, "s7": 48, "s8": 64}
 
@@ -120,6 +142,15 @@ const RADIUS: Dictionary = {"r1": 6, "r2": 10, "r3": 14, "r4": 20, "pill": 999}
 const CONTROL: int = 32
 const CONTROL_SMALL: int = 28
 const CONTROL_TOUCH: int = 44
+
+## The size scale: every button's and field's height is one of these, its
+## words (or its picture) centred in it with as much room above as below
+## (lookrules, 12-07; the owner: "minute spacing between tops and bottoms of
+## buttons"). A chip, a key, a segment in a compact track; a list's row, a
+## picker, a tab; every button and field; a panel's tab, a card; a finger's
+## (the touch themes make every target this); a tool, its picture over its
+## word, in the tool bar's 56. lookrules_probe measures every one.
+const HEIGHTS: Dictionary = {"xs": 24, "sm": 28, "md": 32, "lg": 40, "touch": 44, "xl": 48}
 
 ## The focus ring: its width and how far outside the control it stands
 ## (the site's outline 3 px, offset 3 px, a step finer at the app's size).
@@ -153,6 +184,10 @@ const MOTION: Dictionary = {
 	"toast": 4.0,
 	"snap": 0.075,
 	"settle": 0.11,
+	# Loading (BwSkeleton): a skeleton breathes once in this, and what came
+	# fades in over its place in "reveal" (the site's .bone, its breathe).
+	"pulse": 1.2,
+	"reveal": 0.12,
 }
 const RISE: float = 8.0
 ## cubic-bezier(0.2, 0.7, 0.2, 1): the site's --ease, an ease-out.

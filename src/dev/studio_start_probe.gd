@@ -264,11 +264,9 @@ func _the_faces(start: Control, drawn_ms: int) -> void:
 	var rows: Array = (start.get("_came_list") as Node).get_children()
 	var faces: Array = rows.map(func(row: Node) -> Node: return row.find_child("Face", true, false))
 	var lia: TextureRect = faces[0].find_child("Picture", true, false) as TextureRect if faces[0] != null else null
-	var sam: Label = faces[1].get_child(0) as Label if faces[1] != null else null
-	var sam_tone: Color = ((faces[1] as Panel).get_theme_stylebox("panel") as StyleBoxFlat).bg_color \
-		if faces[1] != null else Color.BLACK
-	_check(int(state["faces"]) == 3 and lia != null and lia.texture != null and sam != null and sam.text == "S"
-		and sam_tone == start.call("tone_of", "sam-builds"),
+	var sam: BwFace = faces[1] as BwFace
+	_check(int(state["faces"]) == 3 and lia != null and lia.texture != null and sam != null and sam.letter == "S"
+		and sam.tone == BwFace.tone_of("sam-builds"),
 		"(e) each came-back row shows whoever it was: Lia's picture, Sam's initial on Sam's colour (%d faces)"
 		% state["faces"])
 	var row_left: float = (rows[0] as Control).get_global_rect().position.x if not rows.is_empty() else 0.0

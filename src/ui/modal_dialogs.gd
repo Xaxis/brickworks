@@ -4,8 +4,8 @@
 ## The engine drops a close request (the title bar's X, Alt+F4, the session
 ## ending, Cmd+Q) sent to a window that has an exclusive child: Window's
 ## _event_callback, "has an exclusive child, can't get events until child is
-## closed". Every AcceptDialog is exclusive from the start, and so is each of
-## its kinds (ConfirmationDialog, FileDialog), with the main window as its
+## closed". Every engine dialog is exclusive from the start, and so is each of
+## its kinds (a question, a FileDialog), with the main window as its
 ## parent: with Open's file chooser, Save as, an export's Save dialog or any
 ## question up, the X did nothing until it was answered (desktop018, in 0.18.0
 ## and 0.19.0). The platform's own Save dialog, where a desktop has one, is

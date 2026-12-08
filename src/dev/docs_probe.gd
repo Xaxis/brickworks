@@ -115,7 +115,6 @@ func _run() -> void:
 			_cases = arg.trim_prefix("--docs-cases=").split(",", false)
 		elif arg.begins_with("--pictures="):
 			_pictures = arg.trim_prefix("--pictures=")
-	DocumentManager.forced = true
 	_main = load("res://src/main.tscn").instantiate()
 	root.add_child(_main)
 	await _frames(120)

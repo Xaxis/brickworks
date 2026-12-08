@@ -22,7 +22,7 @@
 ##            empty); every chip shown on its strip is whole inside the strip;
 ##   dock     with a sheet open only that sheet's button is pressed, and the
 ##            tool in use is not inked; with none open nothing is pressed and
-##            Select (the tool in use) is inked; the dock says Rotate;
+##            no tool is inked (no Select on the dock, phonefix); the dock says Rotate;
 ##   sheets   Colour, More (Settings and Account rows of its list since
 ##            phonelook2) and This part wear the same face, and a question (Delete's, a
 ##            BwSheet on a phone) is pictured beside them.
@@ -90,8 +90,9 @@ func _walk(theme: String) -> void:
 		"a tablet" if _phone.wide else ("on its side" if _phone.side else "upright")])
 	var named: Dictionary = _phone.controls_by_name()
 	var turn: Button = named.get("phone_turn") as Button
-	_check("%s: the dock says Rotate for its turn (\"%s\")" % [theme, turn.text if turn != null else "none"],
-		turn != null and (turn.text == "Rotate" or turn.tooltip_text == "Rotate"))
+	var turn_says: String = BwToolButton.words_of(turn) if turn != null else "none"
+	_check("%s: the dock says Rotate for its turn (\"%s\")" % [theme, turn_says],
+		turn != null and (turn_says == "Rotate" or turn.tooltip_text == "Rotate"))
 	await _dock(theme, "")
 	await _picture(theme, "studio")
 	# Parts (a tablet may have it open beside the model already).
@@ -226,12 +227,12 @@ func _chips(theme: String, browser: Control) -> void:
 
 ## Only the open sheets' buttons pressed on the dock ([param open], said for
 ## the reader: a tablet keeps Parts open beside another), never a tool's; the
-## tool in use (Select) inked only with no sheet open.
+## dock without Select (phone.png), no tool inked at rest.
 func _dock(theme: String, open: String) -> void:
 	await _frames(4)
 	var named: Dictionary = _phone.controls_by_name()
 	var pressed: Array[String] = []
-	for what: String in ["parts", "colour", "move", "turn", "select", "delete", "more"]:
+	for what: String in ["parts", "colour", "move", "turn", "delete", "more"]:
 		var button: Button = named.get("phone_" + what) as Button
 		if button != null and button.button_pressed:
 			pressed.append(what)
@@ -239,12 +240,16 @@ func _dock(theme: String, open: String) -> void:
 	for one: Array in [["parts", "_parts"], ["colour", "_colours"], ["more", "_more"]]:
 		if bool((_phone.get(str(one[1])) as Control).call("is_open")):
 			wanted.append(str(one[0]))
-	var select: Button = named.get("phone_select") as Button
-	var inked: bool = select != null and bool(select.get_meta(&"in_use", false))
-	var any_open: bool = bool(_phone.call("_any_open"))
-	_check("%s: %s: the dock pressed %s, the open sheets' %s; Select %s" % [theme,
-		open if not open.is_empty() else "no sheet", pressed, wanted, "inked" if inked else "plain"],
-		pressed == wanted and (open.is_empty() or wanted.has(open)) and inked == not any_open)
+	# No Select on the dock (phone.png, phonefix): at rest no tool is inked.
+	var inked: Array[String] = []
+	for what: String in ["move", "delete"]:
+		var tool: Button = named.get("phone_" + what) as Button
+		if tool != null and bool(tool.get_meta(&"in_use", false)):
+			inked.append(what)
+	_check("%s: %s: the dock pressed %s, the open sheets' %s; no Select, tools inked %s" % [theme,
+		open if not open.is_empty() else "no sheet", pressed, wanted, inked],
+		pressed == wanted and (open.is_empty() or wanted.has(open)) and not named.has("phone_select")
+		and inked.is_empty())
 
 
 func _tap(control: Control) -> void:

@@ -129,8 +129,12 @@ func _run() -> void:
 			break
 	_check("a part of another drivable body was taken hold of (%d: grabbed %s, carried %s)" % [dragged, held[0], held[1]],
 		dragged != 0)
+	# The drag's edit read again, and driven: since simopen the reading is on
+	# a worker over frames (_reading) before the drive begins (_driving), so
+	# both are waited for, and the reading of the model as the drag left it.
 	for _n: int in 600:
-		if not bool(panel.get("_driving")):
+		if not bool(panel.get("_reading")) and not bool(panel.get("_driving")) \
+				and int(panel.get("_seen_revision")) == _world.revision:
 			break
 		await process_frame
 	await _frames(20)

@@ -28,8 +28,8 @@
 # PROBE_LISTED=1 with no ARGS runs the probe as tools/suite lists it
 # (NAME:ARGS): a release names its probes bare, and rel-m234's
 # open_menu_reach, which the suite runs with --phone, laid the desktop out
-# in a phone's window and held it (2026-11-01). @out in ARGS is a folder of
-# the run's own, in its data folder.
+# in a phone's window and held it (2026-11-01). @out anywhere in ARGS
+# (--pictures=@out) is a folder of the run's own, in its data folder.
 # PROBE_DRY=1 prints the command and runs nothing. PROBE_SIZE=WxH runs
 # a windowed probe in a window of that size instead of its header's (Xvfb
 # has no window manager, so a probe cannot resize its own window).
@@ -46,6 +46,15 @@
 # (3600) NEVER RAN to its end, exit 124, each said once in the watchdog's
 # words. A script error in a coroutine ends that function, not Godot: rel-m373's
 # surface_probe held heavy's solo slot 7 h 20 min after its error (12-03).
+# One that printed one script error more than 50 times is stopped at once,
+# failed, and its output is capped at 200 MB (the watchdog's REPEATS and
+# CAP): lookrules2's phonelook2 spun an hour on a stack overflow and wrote
+# 96 GB, filling the disk (12-07).
+# Its last line is always its verdict with its counts, "probe.sh: NAME: K
+# ok, F FAIL: passed" or "...: failed (exit N)", and F is never 0 for a run
+# that failed: one that never ran to its end, printed a script error, ran
+# out of disk (Errno 28) or proved nothing counts as one FAIL at the least.
+# The lead read "phonelook2: 0 FAIL" from the run above, which never ended.
 set -u
 # Read whole before it runs: bash reads a script as it goes, and the
 # release's own edit to this file, made while a probe ran, cut that run off
@@ -54,6 +63,11 @@ set -u
 name=${1:?usage: probe.sh NAME [ARGS…]}; shift
 name=${name%.gd}; name=${name##*/}
 cd "$(dirname "$0")/.." || exit 1
+# Godot's own file log (user://logs/godot.log) repeats what the watcher reads on stdout, and nothing caps it: probes
+# spinning on varied output wrote 90, 53 and 47 GB of it into /tmp/probe-data.* and filled the disk three times on
+# 12-07. The project's override.cfg turns it off for every Godot run in this tree; the exports leave the file out,
+# so a person's app still keeps its log.
+grep -qs 'enable_file_logging.pc=false' override.cfg || printf '[debug]\nfile_logging/enable_file_logging.pc=false\n' >> override.cfg
 # A timeout round this script counts heavy's queue: refused here, at once.
 # shellcheck source=release/queue_wrap.sh
 . tools/release/queue_wrap.sh
@@ -136,7 +150,9 @@ limit=(); [ -n "${PROBE_TIMEOUT:-}" ] && limit=(timeout "$PROBE_TIMEOUT")
 # Round Godot alone, inside heavy, gpu and xvfb-run: a slot's wait never counts.
 watch=(python3 -I "$PWD/tools/probe_watch.py" --label "probe.sh: $name"
   ${PROBE_GRACE:+--grace "$PROBE_GRACE"} ${PROBE_SILENCE:+--silence "$PROBE_SILENCE"} --)
-tail=(); [ $# -gt 0 ] && tail=(-- "${@/#@out/$data/$name}")
+# @out anywhere in an argument: only one that began with it was the run's,
+# so radial_menu's --pictures=@out wrote into the checkout's own @out/ (12-07).
+tail=(); [ $# -gt 0 ] && tail=(-- "${@//@out/$data/$name}")
 # This shell's desktop is the owner's, and nothing a probe does opens on it.
 # A probe's run opens no link and no folder (Outside, in the app), and
 # BRICKWORKS_OPEN_NOTHING says so to a run of the app's own scene. Should
@@ -209,6 +225,13 @@ if [ -z "$watched" ] && grep -qE 'SCRIPT ERROR|Parse Error|Failed to load script
   echo "probe.sh: $name printed a script error (above), so it failed"
   [ "$code" = 0 ] && code=1
 fi
+# A disk that filled while it ran took what it wrote (pictures, files, its
+# log): lookrules3's final runs all died so on 12-07, and an exit 0 on a full
+# disk proves nothing either.
+if grep -qE 'Errno 28|No space left on device' "$out"; then
+  echo "probe.sh: $name ran out of disk (No space left on device, above), so it failed"
+  [ "$code" = 0 ] && code=1
+fi
 # A change made as a run's or a call's maker while it was at work, with no
 # ledger of theirs open, is in no step and no undo takes it back
 # (BrickWorld.at_work): a choose_sketch whose run read its maker after a wait
@@ -279,6 +302,13 @@ if [ "$code" != 0 ] && [ -z "$watched" ]; then
     echo "probe.sh: $name NEVER RAN to its end: ended by signal $((256 - code)) (killed or crashed)"
   fi
 fi
+oks=$(grep -cE '^[[:space:]]*(ok|PASS)([[:space:]:]|$)' "$out")
+fails=$(grep -cE '^[[:space:]]*FAIL([[:space:]:]|$)' "$out")
+# A FAIL line is a failure whatever the exit, as run_probes.sh reads it.
+if [ "$code" = 0 ] && [ "$fails" -gt 0 ]; then
+  echo "probe.sh: $name printed $fails FAIL line(s) (above) and exited 0, so it failed"
+  code=1
+fi
 rm -f "$out"
 if [ -s "$asked" ]; then
   echo "probe.sh: $name went round Outside to the desktop's opener, which would have opened these on the owner's screen, so it failed:"
@@ -289,6 +319,14 @@ fi
 # it failed. One named by PROBE_DATA is the caller's.
 if [ -n "$made" ]; then
   if [ "$code" = 0 ]; then rm -rf "$data"; else echo "probe.sh: its data kept in $data"; fi
+fi
+# The run's last line, its verdict and counts: a reader of FAIL counts alone
+# never reads a run that failed as 0 FAIL (above, and the header).
+if [ "$code" = 0 ]; then
+  echo "probe.sh: $name: $oks ok, $fails FAIL: passed"
+else
+  [ "$fails" -gt 0 ] || fails=1
+  echo "probe.sh: $name: $oks ok, $fails FAIL: failed (exit $code)"
 fi
 exit "$code"
 }

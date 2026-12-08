@@ -505,6 +505,53 @@ static var _rounds: Dictionary = {}
 const ROUND_SIDES := 16
 
 
+## Whether [param shape] is round about the line through [param box]'s middle
+## along its own axis [param axis] (0, 1 or 2): no point of it further from
+## that line than half its box across, to [constant ROUND_FIT] and
+## [constant ROUND_FIT_LDU]. Turned about that line, such a part sweeps only
+## where it stands (a gear, a wheel, an axle, a pin, a bush), so a turn need
+## only move it. A box as wide as deep is not enough: a gear ring quarter's
+## is, 218 by 218, and moved with its box's middle rather than turned about
+## its ring's, it swung 38 LDU out past its ring. The orrery's Mercury ring
+## then met Venus's arm 6° into the crank's turn, 22 LDU clear of it as built
+## and as turned (orrery, 12-07). Kept by shape, box and axis.
+static func round_about(shape: Shape, box: AABB, axis: int) -> bool:
+	if shape == null or not shape.has_pieces():
+		return false
+	var key: String = "%d %s %d" % [shape.id, box, axis]
+	_shapes_lock.lock()
+	var known: Variant = _round_about.get(key)
+	_shapes_lock.unlock()
+	if known != null:
+		return bool(known)
+	var middle: Vector3 = box.get_center()
+	var reach: float = 0.5 * maxf(box.size[(axis + 1) % 3], box.size[(axis + 2) % 3]) * ROUND_FIT \
+		+ ROUND_FIT_LDU
+	var round: bool = true
+	for piece: Piece in shape.pieces:
+		for v: Vector3 in piece.verts:
+			var off: Vector3 = v - middle
+			off[axis] = 0.0
+			if off.length_squared() > reach * reach:
+				round = false
+				break
+		if not round:
+			break
+	_shapes_lock.lock()
+	_round_about[key] = round
+	_shapes_lock.unlock()
+	return round
+
+
+static var _round_about: Dictionary = {}
+## How much further than half its box a round part's points may lie from its
+## line ([method round_about]): a 16-sided round whose corners miss the box's
+## sides lies 2% further out, and BrickNet's pieces up to 0.05 LDU past the
+## mesh's box. A square's corners lie 41% further, a ring quarter's 36%.
+const ROUND_FIT := 1.03
+const ROUND_FIT_LDU := 0.5
+
+
 ## The catalogue's entry whose exact shape [param part_id] has: its own, or for
 ## a model file's own copy of a part LEGO made, that part's (PartInfo.copy_of).
 static func _shaped_as(library: PartLibrary, part_id: String) -> PartLibrary.PartInfo:

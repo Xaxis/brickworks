@@ -68,7 +68,8 @@ func _init() -> void:
 	row.add_child(dot)
 	close = Button.new()
 	close.name = "doc_close"
-	close.theme_type_variation = &"IconButton"
+	# The scale's 24 inside the tab: an IconButton's 32 stood the app bar 46 (lookrules).
+	close.theme_type_variation = &"TabClose"
 	close.text = "×"
 	close.tooltip_text = "Close this model"
 	FocusGuard.by_keyboard(close)
@@ -193,14 +194,43 @@ func _notification(what: int) -> void:
 			AccessibilityServer.update_set_role(get_accessibility_element(), AccessibilityServer.ROLE_TAB)
 
 
-## Its words where the row keeps room for them, in the role's colour for its state.
+## Its words, as wide as the row keeps room for them, in the role's colour for its state.
+##
+## On the tab's own line box (its size within its face's margins), as the name
+## field the tab shown holds is centred on the same box: never on where the row
+## last laid its words' room. The row is sorted a beat after the tab is laid,
+## and the tab that had just given the name field to a new one drew its words
+## on the field's taller room, 3 px low, until something drew it again
+## (tabfix, 12-07: "Car" under "Untitled" right after +).
 func _draw_words() -> void:
 	var font: Font = get_theme_font(&"font", &"DocTab")
 	var tall: int = get_theme_font_size(&"font_size", &"DocTab")
-	var room: Rect2 = Rect2(_words.position + row.position, _words.size)
-	var base: float = room.position.y + (room.size.y - font.get_height(tall)) * 0.5 + font.get_ascent(tall)
-	draw_string(font, Vector2(room.position.x, roundf(base)), cut(), HORIZONTAL_ALIGNMENT_LEFT, room.size.x,
-		tall, get_theme_color(&"font_hover_color" if _hovered else &"font_color", &"DocTab"))
+	var line: Rect2 = line_box()
+	# The strip's one line, where the shown tab's name stands (DocTabs
+	# .words_line), else its own.
+	var strip: Node = get_parent().get_parent() if get_parent() != null else null
+	var on: float = float(strip.call("words_line")) if strip != null and strip.has_method(&"words_line") else NAN
+	var base: float = words_baseline() if is_nan(on) else on - global_position.y
+	draw_string(font, Vector2(line.position.x, base), cut(), HORIZONTAL_ALIGNMENT_LEFT,
+		_words.custom_minimum_size.x, tall, get_theme_color(&"font_hover_color" if _hovered else &"font_color",
+		&"DocTab"))
+
+
+## Its line box: within its face's margins, from its own size.
+func line_box() -> Rect2:
+	var face: StyleBox = _face()
+	return Rect2(Vector2(face.get_margin(SIDE_LEFT), face.get_margin(SIDE_TOP)), size - face.get_minimum_size())
+
+
+## Where its words stand, in its own units: centred on its line box, the half
+## of what is left over taken down to a whole unit as a Label takes it, so the
+## words stand on the line the shown tab's name (a Label centred on the same
+## line) stands on. Rounded, they stood a unit lower (the strip's pixels).
+func words_baseline() -> float:
+	var font: Font = get_theme_font(&"font", &"DocTab")
+	var tall: int = get_theme_font_size(&"font_size", &"DocTab")
+	var line: Rect2 = line_box()
+	return roundf(line.position.y + floorf((line.size.y - font.get_height(tall)) * 0.5) + font.get_ascent(tall))
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -218,15 +248,22 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _get_drag_data(_where: Vector2) -> Variant:
+	set_drag_preview(preview_of(self))
 	return drag_of(self)
 
 
-## What a drag of [param tab] carries, its words beside the pointer as it goes.
+## What a drag of [param tab] carries.
 static func drag_of(tab: Control) -> Dictionary:
+	return {DRAG: int(tab.get("at"))}
+
+
+## Its words beside the pointer as it goes: set in a drag Godot begins, or
+## given to force_drag, which a preview set before it began never reached
+## (an error, and the label left in no tree).
+static func preview_of(tab: Control) -> Control:
 	var seen := Label.new()
 	seen.text = str(tab.get("title"))
-	tab.set_drag_preview(seen)
-	return {DRAG: int(tab.get("at"))}
+	return seen
 
 
 func _can_drop_data(_where: Vector2, data: Variant) -> bool:

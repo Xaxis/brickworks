@@ -56,6 +56,8 @@ def gate(tmp_path: Path) -> Path:
         f'PASS {sha(OTHER)} ListBill01 "Other" (brickmanbill): share 0.5 vs bar 0.4; front page 0/6',
         f'FAIL {"0" * 64} FailHous01 "Bad" (brickworks): share 0.0 vs bar 0.4',
         "OWN OwnBill001 (brickmanbill): the owner's own build",
+        f"AUDIT PASS {sha(GOOD)} FeatHouse1: 0 faults, stands",
+        f"AUDIT PASS {sha(OTHER)} ListBill01: 0 faults, stands",
         "",
     ]), encoding="utf-8")
     return path
@@ -189,6 +191,9 @@ globalThis.fetch = async (url, init = {}) => {
   }
   if (where.pathname === "/rest/v1/people") return Response.json([{ account: "acc-bill", name: "Bill" }]);
   if (where.pathname === "/rest/v1/shared_models") return Response.json([ROW]);
+  if (where.pathname === "/rest/v1/share_versions") return Response.json([{ n: 1 }]);
+  if (where.pathname === "/rest/v1/share_tests") return Response.json([{ app: "0.19.0", file_hash: "f", parts: 1,
+    steps: 1, tests: Object.fromEntries(["whole", "stands", "parts", "steps"].map((name) => [name, { ok: %(ok)s }])) }]);
   if (where.pathname.endsWith(`/${ROW.id}.mpd`)) return new Response(FILE);
   if (where.pathname.startsWith("/storage/")) return new Response("", { status: 404 });
   return Response.json([]);
@@ -196,11 +201,11 @@ globalThis.fetch = async (url, init = {}) => {
 """
 
 
-def owner_list(tmp_path: Path, gate: Path, model: str, *more: str) -> subprocess.CompletedProcess:
+def owner_list(tmp_path: Path, gate: Path, model: str, *more: str, tested: bool = True) -> subprocess.CompletedProcess:
     stub = tmp_path / "stub.mjs"
     stub.write_text(STUB % {"row": json.dumps({"id": "ListBill01", "name": "Other", "author": "Bill",
                                                "listed": False}),
-                            "file": json.dumps(model)})
+                            "file": json.dumps(model), "ok": json.dumps(tested)})
     env = env_for(gate) | {"SUPABASE_URL": "https://db.test", "SUPABASE_SECRET_KEY": "k"}
     return subprocess.run(["node", "--import", stub.as_uri(), "tools/web/owner_publish.mjs", "--handle=brickmanbill",
                            "--list=ListBill01", *more], cwd=ROOT, env=env, capture_output=True, text=True,
@@ -214,10 +219,17 @@ def test_owner_publish_lists_only_with_a_pass_line_and_has_no_way_round(tmp_path
         assert done.returncode == 1 and "refused by the showcase gate: no PASS line" in said, said
         writes = json.loads(done.stdout.strip().splitlines()[-1])["writes"]
         assert writes == [], writes
-    # Its file has a PASS line: past the gate, on to the publish (whose first write the stub refuses).
+    # Its file has a PASS line and an AUDIT PASS line, but its newest version's Tested failed: refused, nothing
+    # written (owner, 12-07: a picture that passed is not a build that holds together).
+    done = owner_list(tmp_path, gate, OTHER, tested=False)
+    said = done.stdout + done.stderr
+    assert done.returncode == 1 and "Tested did not pass whole, stands, parts, steps" in said, said
+    assert json.loads(done.stdout.strip().splitlines()[-1])["writes"] == [], said
+    # Its file has both lines and Tested passed: past the gate, on to the publish (whose first write the stub
+    # refuses).
     done = owner_list(tmp_path, gate, OTHER)
     said = done.stdout + done.stderr
-    assert "refused by the showcase gate" not in said, said
+    assert "refused by the showcase gate" not in said and "refused by the physical check" not in said, said
     assert json.loads(done.stdout.strip().splitlines()[-1])["writes"], said
 
 

@@ -94,10 +94,17 @@ func drag_width(width: float) -> void:
 	set_open_width(clampf(width, least_width, most_width))
 
 
-## The grip: a strip a few units wide with the cursor for sizing a column,
-## lit while pointed at or dragged.
+## The grip: the panel's edge with the cursor for sizing a column, lit while
+## pointed at or dragged. It takes no room in its row: the panel's own line
+## is the one line between it and what is beside it (lookrules3; the owner:
+## "what color borders should be"). Six units wide and see-through, it showed
+## the model between the Parts panel and an open tool column (Stress, the
+## Booklet) as a grey bar. A press takes it up [constant GRAB] either side.
 class DockGrip extends Control:
-	const WIDE := 6.0
+	## The room it takes in its row.
+	const WIDE := 0.0
+	## How far either side of the panel's edge it is taken hold of.
+	const GRAB := 4.0
 	var dock: SideDock
 	var _from_x: float = 0.0
 	var _from_width: float = 0.0
@@ -136,9 +143,14 @@ class DockGrip extends Control:
 			dock.drag_width(_from_width + (by if dock.edge == SideDock.Edge.LEFT else -by))
 			accept_event()
 
+	## Taken hold of [constant GRAB] either side of its edge, though it is
+	## drawn no wider than the panel's line.
+	func _has_point(point: Vector2) -> bool:
+		return point.y >= 0.0 and point.y <= size.y and point.x >= -GRAB and point.x <= size.x + GRAB
+
 	func _draw() -> void:
 		if _lit:
-			draw_rect(Rect2(Vector2((size.x - 2.0) / 2.0, 0), Vector2(2.0, size.y)), Color(0.949, 0.804, 0.216, 0.8))
+			draw_rect(Rect2(Vector2(size.x * 0.5 - 1.0, 0), Vector2(2.0, size.y)), Color(0.949, 0.804, 0.216, 0.8))
 
 
 ## On a phone (PhoneShell): the rail shows only while the panel is open, as
@@ -337,9 +349,15 @@ func set_open(open: bool, animate: bool = true) -> void:
 	var target: float = _full_width if open else 0.0
 	if _tween and _tween.is_running():
 		_tween.kill()
-	if not animate or fixed:
+	if not animate or (fixed and ShellPrefs.reduce_motion()):
 		_holder.custom_minimum_size.x = target
+		# A slide cut short leaves the page at its own width: filling again.
+		if fixed:
+			content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_settled()
+		return
+	if fixed:
+		_slide_zone(open)
 		return
 
 	_tween = create_tween()
@@ -348,6 +366,53 @@ func set_open(open: bool, animate: bool = true) -> void:
 	_tween.tween_property(
 		_holder, "custom_minimum_size:x", target, SLIDE_SECONDS)
 	_tween.finished.connect(_settled)
+
+
+## A zone of the frame folding to its rail or opening from it (panelfold):
+## ZONE_SECONDS, never with Settings, Reduce motion. It slides between its
+## width and its rail's ([member rail_room]), so the model's room never jumps
+## by the rail as the rail takes the panel's place: folded, the rail shows
+## as the panel goes (Main._show_rails, on [signal toggled]); opening, it
+## goes as the slide begins ([signal moving]). The panel's page keeps its
+## width and slides under the edge, clipped, rather than being laid out
+## again at every width on the way (the parts' tiles were).
+func _slide_zone(open: bool) -> void:
+	moving.emit(open)
+	var wide: float = _full_width
+	var from: float = rail_room if open else _holder.custom_minimum_size.x
+	var to: float = wide if open else rail_room
+	content.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_holder.custom_minimum_size.x = from
+	_slid(from, wide)
+	_tween = create_tween()
+	_tween.set_ease(Tween.EASE_OUT)
+	_tween.set_trans(Tween.TRANS_CUBIC)
+	_tween.tween_method(_slid.bind(wide), from, to, ZONE_SECONDS)
+	_tween.finished.connect(func() -> void:
+		_holder.custom_minimum_size.x = _full_width if _open else 0.0
+		content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_settled())
+
+
+## The holder [param at] wide, the page [param wide] wide at its outer edge.
+func _slid(at: float, wide: float) -> void:
+	_holder.custom_minimum_size.x = at
+	content.size = Vector2(wide, _holder.size.y)
+	content.position = Vector2(at - wide if edge == Edge.LEFT else 0.0, 0.0)
+
+
+## A zone's slide, open or folded.
+const ZONE_SECONDS := 0.15
+## The room the rail standing for this zone takes at its edge while it is
+## folded (FoldRail; Main sets it): the slide's other end.
+var rail_room: float = 0.0
+## A zone's slide begins, [member is_open] already what it will be.
+signal moving(open: bool)
+
+
+## Folded and done sliding: what its rail stands for.
+func settled_shut() -> bool:
+	return not _open and (_tween == null or not _tween.is_running())
 
 
 func _settled() -> void:

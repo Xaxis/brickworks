@@ -74,7 +74,7 @@ lib:flexible parts along a path
 
 ## Rubber bands and springs {#bands}
 
-For a band, choose **Rubber band** in the same panel (or a belt in the parts bin) and click the pulleys, wheels or axles it goes round, in order; it says how far it is stretched. For a spring, choose **Spring or shock** (or a shock absorber in the bin) and click the two pins it goes between. Move a part either is on and it follows, in the same undo step.
+For a band, choose **Rubber band** in the same panel (or a belt in the parts browser) and click the pulleys, wheels or axles it goes round, in order; it says how far it is stretched. For a spring, choose **Spring or shock** (or a shock absorber in the parts browser) and click the two pins it goes between. Move a part either is on and it follows, in the same undo step.
 
 <!-- covers
 ui:bands and springs by hand

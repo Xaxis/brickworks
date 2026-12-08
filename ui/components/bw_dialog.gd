@@ -186,6 +186,10 @@ static func panel(host: Node, title_words: String, content: Control, wide: float
 	scroll.add_child(content)
 	made.body().add_child(scroll)
 	made._scroll = scroll
+	# As tall as what it holds now, not as it opened: Account's Your AI and
+	# its connections come seconds after it opens, and a body fitted only
+	# then kept that height and scrolled, Sign out cut off at its foot.
+	content.minimum_size_changed.connect(made._content_grew)
 	host.get_viewport().add_child(made)
 	return made
 
@@ -249,6 +253,13 @@ func ask(host: Node = null) -> Result:
 		visible = true
 		_root.visible = true
 		_root.mouse_filter = Control.MOUSE_FILTER_STOP
+		# Over the frame while it shows (FocusGuard.OVER): Tab in one of its
+		# fields goes on to its next control, and Tab with nothing focused
+		# goes into it, never to the panels behind it (stepsbar, 12-07: Tab
+		# in Page setup's first field gave the keys back to the model behind
+		# it). Only while shown: a dialog made and not yet opened is not over
+		# anything (a11y_keys: F6 went into one).
+		_root.add_to_group(&"over_the_frame")
 		_root.theme = _theme()
 		# Kept hidden since the window was last resized or rescaled, its
 		# ground and frame kept the size they had (a hidden layer's controls
@@ -322,6 +333,49 @@ func reword(title_words: String, message_words: String) -> void:
 ## Its × in the title row: what a check presses to close it as a person would.
 func close_button() -> Button:
 	return _close if _close != null else get_node(^"%Close") as Button
+
+
+## The one close control, for a panel or a bar that is not a dialog (the
+## tool column's panels, the find and finish bars, the render queue, the
+## print and mould editors): the × at the right of its title row, in the
+## IconButton role, named "Close" to a screen reader, [param tip] saying
+## where it goes back to (docs/APP_DESIGN_SYSTEM.md, Closing). Each drew a
+## Close in words of its own at its top right, beside dialogs whose close
+## is the × (uxaudit, 12-07). Its picture is the theme's where it stands,
+## drawn again as light and dark turn.
+static func close_control(on_press: Callable, tip: String = "Close") -> Button:
+	var made := Button.new()
+	made.theme_type_variation = &"IconButton"
+	made.accessibility_name = "Close"
+	made.tooltip_text = tip
+	made.focus_mode = Control.FOCUS_NONE
+	made.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	made.theme_changed.connect(func() -> void:
+		made.icon = made.get_theme_icon(&"close", &"BwIcons"))
+	made.pressed.connect(on_press)
+	return made
+
+
+## [param control] laid over the dialog, in its layer: the next step a panel
+## opens over itself (the minifigure builder's mould and print editors,
+## Make a part's part from a 3D file), never a second dialog. It keeps
+## to the dialog's room, goes and comes with it, and is carried into the
+## sheet or the dialog the panel moves to (BwPanel).
+func cover(control: Control) -> void:
+	if control.get_parent() != null:
+		control.get_parent().remove_child(control)
+	(get_node(^"%Root") as Control).add_child(control)
+	if not _covers.has(control):
+		_covers.append(control)
+
+
+## What [method cover] laid over it.
+func covers() -> Array[Control]:
+	return _covers.filter(func(control: Control) -> bool: return is_instance_valid(control))
+
+
+var _covers: Array[Control] = []
 
 
 ## The height of everything but its body: the title row, the room between,
@@ -410,6 +464,8 @@ func _ready() -> void:
 		_hide_kept()
 		return
 	_open.append(self)
+	# Over the frame while it shows (FocusGuard.OVER; ask() says why).
+	_root.add_to_group(&"over_the_frame")
 	_trap_focus.call_deferred()
 	_for_a_finger.call_deferred()
 	_animate(true)
@@ -578,6 +634,21 @@ func _refit_soon() -> void:
 		_refit()
 
 
+## A panel's content wants another height while it is up: fitted again at
+## the next frame, once however many things changed in this one.
+var _refit_owed: bool = false
+
+
+func _content_grew() -> void:
+	if _refit_owed or not is_shown():
+		return
+	_refit_owed = true
+	await get_tree().process_frame
+	_refit_owed = false
+	if is_shown():
+		_refit()
+
+
 ## A panel's height: [member height] where the window has it, its body
 ## taking what the title row leaves (a sheet overrides this).
 func _fit_height(room: Vector2) -> void:
@@ -730,6 +801,7 @@ func _hide_kept() -> void:
 	visible = false
 	_root.visible = false
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.remove_from_group(&"over_the_frame")
 
 
 ## How far it rises as it opens: a sheet overrides this.

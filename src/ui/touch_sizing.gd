@@ -20,7 +20,7 @@
 ## Either way above the on-screen keyboard while it is up, with the field
 ## being typed in scrolled into sight.
 ##
-## Godot's own dialogs (AcceptDialog and the rest) are found as they are
+## Godot's own dialogs (a FileDialog and its questions) are found as they are
 ## made and sized each time they show; Main's panels over the model are
 ## placed by Main._inset, which hands them here. Nothing is made on a
 ## desktop, which keeps its dialogs to the pixel (desktop_same.mjs).
@@ -40,6 +40,10 @@ const GROUP := &"touch_sized"
 ## The desktop's panels shown in the layout for a finger that are not
 ## dialogs (size_panel): sized, and left where they are.
 const SIZED := &"touch_sized_only"
+
+## A desktop panel a dialog holds for a finger (fingers): what comes into it
+## later is sized as it comes.
+const FINGERED := &"touch_fingered"
 
 ## What a control was on the desktop, and what it was given here.
 const WAS := &"touch_was"
@@ -157,6 +161,12 @@ func _on_added(node: Node) -> void:
 	var holder: Node = _dialog_of(control)
 	if holder != null and (holder in _open or holder.is_in_group(SIZED)):
 		_size_later.call_deferred(control)
+	elif _in_fingered(control):
+		# Put into a panel a dialog holds for a finger ([method fingers]):
+		# the builder's swatches for the slot chosen, and its shelf's note,
+		# came after the dialog was sized and stayed 17 points and 11
+		# (rel-m405's dialogs_1024).
+		_finger_later.call_deferred(control)
 
 
 ## Untyped until checked, as every argument handed on to a later frame or
@@ -701,6 +711,60 @@ func for_a_finger(root: Node) -> void:
 			_level_beside(link)
 
 
+## A desktop panel held in a dialog for a finger (BwPanel: Render, the parts
+## list, the minifigure builder, Make a part, Settings, the Library…; a
+## phone's sheet, or a tablet's dialog): everything a finger presses is a
+## fingertip each way, and no words under Phone.LEAST_TEXT, as size_tree
+## made the HUD's panels before they were dialogs. The dialog draws in
+## points already, so type is only raised to the least, never scaled.
+## Render's choices and the parts list's rows were 30 points tall in their
+## sheets (uxaudit); on a tablet held sideways the builder's swatches were
+## 17 points and its notes 11 (uxaudit2, dialogs_flow at 1024). What is put
+## in it later is sized so as it comes ([method _on_added]).
+func fingers(root: Node) -> void:
+	root.add_to_group(FINGERED)
+	_finger_tree(root)
+
+
+## Whether [param control] is in a panel [method fingers] sized.
+static func _in_fingered(control: Node) -> bool:
+	var up: Node = control.get_parent()
+	while up != null and not up is Window:
+		if up.is_in_group(FINGERED):
+			return true
+		up = up.get_parent()
+	return false
+
+
+## Untyped until checked, as [method _size_later] says why.
+func _finger_later(held: Variant) -> void:
+	if not is_instance_valid(held):
+		return
+	var control: Control = held
+	if control.is_inside_tree():
+		_finger_tree(control)
+
+
+func _finger_tree(root: Node) -> void:
+	var least: float = BwTokens.CONTROL_TOUCH
+	var words: int = ceili(Phone.LEAST_TEXT)
+	var walk: Array[Node] = [root]
+	while not walk.is_empty():
+		var node: Node = walk.pop_back()
+		walk.append_array(node.get_children())
+		var control := node as Control
+		if control == null:
+			continue
+		if control.has_theme_font_size_override(&"font_size") \
+				and control.get_theme_font_size(&"font_size") < words:
+			control.add_theme_font_size_override(&"font_size", words)
+		if not takes(control):
+			continue
+		var own: Vector2 = control.custom_minimum_size
+		if own.x < least or own.y < least:
+			control.custom_minimum_size = Vector2(maxf(own.x, least), maxf(own.y, least))
+
+
 ## Whether something round [param control] scrolls up and down, or slides
 ## sideways only (a row of chips).
 static func _scrolls_round(control: Control) -> bool:
@@ -726,6 +790,67 @@ static func _desktop(was: Dictionary, item: StringName, now: int, overridden: bo
 ## Phone.LEAST_TEXT points, the rest in proportion, and none under it.
 static func _text_size(desktop: int, k: float) -> int:
 	return ceili(maxf(desktop * k * Phone.LEAST_TEXT / DESKTOP_LEAST, k * Phone.LEAST_TEXT))
+
+
+## Meta on a menu: each item [method _trim] cut, by its index, [its own
+## words, the words cut].
+const TRIMMED := &"touch_trimmed"
+
+
+## Each item of [param menu] still wider than [param across] at its least
+## size cut with "…" to fit: a saved model's long name held File's Open 405
+## wide on a phone 390 across, past its edge (uxaudit2). A row "name — what"
+## (ModelStore.Entry.describe) keeps its "— what" and the name is cut, as a
+## file list cuts a name; the whole words are its tooltip.
+static func _trim(menu: PopupMenu, font: Font, size: int, across: float) -> void:
+	var before: Dictionary = menu.get_meta(TRIMMED, {})
+	var cut: Dictionary = {}
+	for n: int in menu.item_count:
+		var words: String = menu.get_item_text(n)
+		# Cut again from its own words, never from a cut.
+		if before.has(n) and words == str(before[n][1]):
+			words = str(before[n][0])
+		var icon: Texture2D = menu.get_item_icon(n)
+		var room: float = across - (float(icon.get_width()) + 6.0 if icon != null else 0.0)
+		if words.is_empty() or _wide(font, size, words) <= room:
+			if words != menu.get_item_text(n):
+				menu.set_item_text(n, words)
+			continue
+		var head: String = words
+		var tail: String = ""
+		var at: int = words.find(" — ")
+		if at > 0 and _wide(font, size, "…" + words.substr(at)) <= room:
+			head = words.substr(0, at)
+			tail = words.substr(at)
+		var low: int = 0
+		var high: int = head.length()
+		while low < high:
+			var mid: int = (low + high + 1) / 2
+			if _wide(font, size, head.left(mid).strip_edges(false, true) + "…" + tail) <= room:
+				low = mid
+			else:
+				high = mid - 1
+		var shown: String = head.left(low).strip_edges(false, true) + "…" + tail
+		menu.set_item_text(n, shown)
+		if menu.get_item_tooltip(n).is_empty():
+			menu.set_item_tooltip(n, words)
+		cut[n] = [words, shown]
+	menu.set_meta(TRIMMED, cut)
+
+
+## The items [method _trim] cut given their own words again, so a menu sized
+## once more (a phone turned) is measured whole; an item its owner has set
+## anew since is its owner's.
+static func _untrim(menu: PopupMenu) -> void:
+	var cut: Dictionary = menu.get_meta(TRIMMED, {})
+	for n: int in cut:
+		if n < menu.item_count and menu.get_item_text(n) == str(cut[n][1]):
+			menu.set_item_text(n, str(cut[n][0]))
+	menu.remove_meta(TRIMMED)
+
+
+static func _wide(font: Font, size: int, words: String) -> float:
+	return font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
 
 ## What a finger can press, as the audit counts it (Main._phone_audit).
@@ -762,6 +887,7 @@ func _size_window(window: Window) -> void:
 		var font: Font = menu.get_theme_font("font")
 		var size: int = menu.get_theme_font_size("font_size")
 		if font != null:
+			_untrim(menu)
 			var longest: float = 0.0
 			for n: int in menu.item_count:
 				longest = maxf(longest, font.get_string_size(menu.get_item_text(n),
@@ -770,6 +896,7 @@ func _size_window(window: Window) -> void:
 			if longest > across:
 				size = maxi(ceili(k * Phone.LEAST_TEXT), floori(size * across / longest))
 				menu.add_theme_font_size_override("font_size", size)
+			_trim(menu, font, size, across)
 		var row: float = font.get_height(size) if font != null else 0.0
 		menu.add_theme_constant_override("v_separation", maxi(4, ceili(least - row) + 1))
 	elif not window.borderless:
@@ -801,7 +928,7 @@ func _size_window(window: Window) -> void:
 		# Its words wrap at the screen's width rather than run off it.
 		dialog.dialog_autowrap = true
 		# Its own buttons are sized by its theme, again at every layout of it
-		# (AcceptDialog._update_child_rects): a size given them is undone.
+		# (the engine's _update_child_rects): a size given them is undone.
 		for item: StringName in [&"buttons_min_width", &"buttons_min_height"]:
 			dialog.add_theme_constant_override(item, maxi(least, dialog.get_theme_constant(item)))
 	window.set_meta(WAS, was)
@@ -1113,6 +1240,20 @@ func _lay_window(window: Window) -> void:
 	var menu: bool = window is Popup and not window is AcceptDialog
 	var size: Vector2 = Vector2(window.size)
 	var least: Vector2 = Vector2(window.get_contents_minimum_size())
+	# A menu's widest row still wider than the room, its paddings, gutters
+	# and frame now known: cut by as much again (_trim). Its words alone
+	# were measured as it showed, and File's Open with a long saved name
+	# stood 757 across in a 720 window (phonefix_probe).
+	var items := window as PopupMenu
+	if items != null and least.x > space.size.x - k * 16.0:
+		var font: Font = items.get_theme_font("font")
+		var font_size: int = items.get_theme_font_size("font_size")
+		if font != null:
+			var widest: float = 0.0
+			for n: int in items.item_count:
+				widest = maxf(widest, _wide(font, font_size, items.get_item_text(n)))
+			_trim(items, font, font_size, widest - (least.x - (space.size.x - k * 16.0)))
+			least = Vector2(window.get_contents_minimum_size())
 	if menu:
 		size = size.max(least)
 		# One opened at a point stays beside it at the size it has now.

@@ -78,6 +78,27 @@ static func path(is_dark: bool, is_touch: bool = false) -> String:
 const FOLLOWS := &"bw_theme_follows"
 
 
+## The system's theme as the one every control falls back to (the
+## migration's first step, uxaudit 12-07): every control with no theme of
+## its own above it (the HUD's panels and bars, the timeline, the tool
+## column, the engine's own windows) takes the system's type, controls and
+## roles. They took the engine's: its grey buttons edged by hand
+## (Look.buttons), its fields, its Open Sans at 16 beside the frame's Inter
+## at 13, so one screen showed two products. A surface that brings its own
+## theme (the frame, the dialogs, Simple) keeps it.
+## Merged into the engine's default theme, not set on the root window: a
+## control under a CanvasLayer (the whole HUD) finds no theme owner above
+## its layer, and falls back to the default theme alone.
+## The dark one, whatever light or dark says: the HUD's surfaces that are
+## not yet the system's draw their own dark faces by hand (the timeline,
+## the editors over the view), and the light theme's ink on them read
+## dark on dark (the uxaudit pictures of the timeline in light). What
+## follows light and dark brings its own theme (the frame, the dialogs,
+## sheets and popovers, Simple, the parts browser, Brickify).
+static func dress_window(_tree: SceneTree = null) -> void:
+	ThemeDB.get_default_theme().merge_with(theme(true, false))
+
+
 ## Light or dark for every surface at once (ngint, 12-06): before it, the
 ## studio's frame was dark whatever [member dark] said while Simple, the
 ## parts browser and the ring each followed it in their own way, so a light
@@ -114,6 +135,597 @@ static func _redress(node: Node, to: Dictionary, keep: Array) -> void:
 		control.theme = to[control.theme]
 	for child: Node in node.get_children():
 		_redress(child, to, keep)
+
+
+## Every rounded box drawn smooth, the theme's and every control's own
+## (lookrules, 12-07; the owner: "all the curved borders around everything
+## aren't antialiased"). A StyleBoxFlat draws a corner as corner_detail
+## straight sides (the theme had 6), which show as facets on a big round at
+## 2x and 3x; it softens its edge over anti_aliasing_size divided by the
+## window's oversampling, a pixel; and a line it softens no wider than its
+## softening, or a fill whose edge a see-through line was to hide, draws as
+## dots and steps. Smoothed: as many sides as keep each within a tenth of a
+## pixel of the round (at least 8), softened over exactly one pixel, every
+## line at least a pixel wide (a thinner one widened and its colour thinned
+## as much, so it weighs the same, the room inside it kept), and a fill under
+## a see-through line blended into it so its own edge is smooth.
+## SimpleLayer's faces were the first drawn so (11-29); since 12-07 it is the
+## theme's own: [method follow] smooths every theme and every control's own
+## box at the window's density, again whenever it changes.
+## [param thin] is the least density the box is drawn at, where a line is
+## thinnest (a box the frame and a surface drawn larger share), [param dense]
+## by default.
+static func smooth(face: StyleBoxFlat, dense: float, thin: float = -1.0) -> StyleBoxFlat:
+	if thin <= 0.0:
+		thin = dense
+	if not _smooth_due(face, dense, thin):
+		return face
+	var radius: int = _radius(face)
+	# Each time from the box as it was made, so a new density is never laid
+	# on the last one's widened line; a box changed since it was smoothed (a
+	# copy given a colour of its own) is taken as made anew.
+	var now: Array = _edges(face)
+	var base: Array = face.get_meta(&"bw_smooth_base", [])
+	var out: Array = face.get_meta(&"bw_smooth_out", [])
+	if base.is_empty() or now != out:
+		# A copy given room or corners of its own, its line still the one laid
+		# here, keeps the line it was made with: it took the line laid on its
+		# fill (an opaque grey) as its colour for good, an edge of no role
+		# (lookrules3: the parts browser's search, Simple's tray and tiles).
+		if not base.is_empty() and out.size() == now.size() and now.slice(0, 6) == out.slice(0, 6):
+			base = base.slice(0, 6) + now.slice(6)
+		else:
+			base = now
+		face.set_meta(&"bw_smooth_base", base)
+	face.set_meta(&"bw_smooth_at", Vector2(dense, thin))
+	# The fill its line was laid on (a state's tint given after).
+	face.set_meta(&"bw_smooth_fill", face.bg_color)
+	# Each property set says the box changed, and each saying redraws (and
+	# smooths again) every control that draws it: one saying, at the end.
+	var held: bool = face.is_blocking_signals()
+	face.set_block_signals(true)
+	_smooth_from(face, base, radius, dense, thin)
+	face.set_meta(&"bw_smooth_out", _edges(face))
+	face.set_block_signals(held)
+	if not held:
+		face.emit_changed()
+	return face
+
+
+## [param face] as it was before it was smoothed, and no longer followed:
+## for a copy that is to be sized again before it is smoothed (SimpleLook).
+static func plain(face: StyleBoxFlat) -> void:
+	var base: Array = face.get_meta(&"bw_smooth_base", [])
+	if not base.is_empty() and _edges(face) == face.get_meta(&"bw_smooth_out", []):
+		at_once(face, func() -> void: _put_edges(face, base))
+	for key: StringName in [&"bw_smooth_base", &"bw_smooth_out", &"bw_smooth_at", &"bw_smooth_fill"]:
+		if face.has_meta(key):
+			face.remove_meta(key)
+
+
+## [param change] made to [param face] as one change: the box says it
+## changed once, after, never between two values that belong together. Each
+## property set says so on its own, and a control drawing the box hears it
+## at once: lookrules2's centre_words set a face's top room and then its
+## bottom room, the theme's follower answered the first with the bottom not
+## yet moved, and nudged that half-made face for ever (the 2x and 3x start
+## hang, startfix 12-07). Two rooms, two lines' widths, a fill and its line
+## on a box already drawn are set through here.
+static func at_once(face: StyleBox, change: Callable) -> void:
+	var held: bool = face.is_blocking_signals()
+	face.set_block_signals(true)
+	change.call()
+	face.set_block_signals(held)
+	if not held:
+		face.emit_changed()
+
+
+## [param face]'s room on two sides set as one change ([method at_once]),
+## and nothing said when both are as given already: a layout that sets them
+## every frame redrew, and re-smoothed, everything drawing the box each frame.
+static func room(face: StyleBox, side_a: Side, a: float, side_b: Side, b: float) -> void:
+	if is_equal_approx(face.get_content_margin(side_a), a) and is_equal_approx(face.get_content_margin(side_b), b):
+		return
+	at_once(face, func() -> void:
+		face.set_content_margin(side_a, a)
+		face.set_content_margin(side_b, b))
+
+
+static func _radius(face: StyleBoxFlat) -> int:
+	return maxi(maxi(face.corner_radius_top_left, face.corner_radius_top_right),
+		maxi(face.corner_radius_bottom_left, face.corner_radius_bottom_right))
+
+
+## Whether [method smooth] would change [param face] at [param dense]: false
+## once it is smoothed there and unchanged since.
+static func _smooth_due(face: StyleBoxFlat, dense: float, thin: float) -> bool:
+	# A square box only has its see-through line laid on its solid fill: the
+	# engine draws a fill inside its line, so the line showed what is behind
+	# the box. Behind the frame's bars and side panels is the model's view,
+	# and their hairline came out a mid grey between two white bars in light
+	# and a pale grey between two dark ones (lookrules3).
+	if _radius(face) == 0 and not face.has_meta(&"bw_smooth_base") and not _line_over_fill(face):
+		return false
+	if face.get_meta(&"bw_smooth_base", []).is_empty() or _edges(face) != face.get_meta(&"bw_smooth_out", []):
+		return true
+	return not face.get_meta(&"bw_smooth_at", Vector2.ZERO).is_equal_approx(Vector2(dense, thin)) \
+		or face.get_meta(&"bw_smooth_fill", Color.TRANSPARENT) != face.bg_color
+
+
+## What [method smooth] changes of a box: its lines' widths, colour and blend,
+## the room inside it.
+static func _edges(face: StyleBoxFlat) -> Array:
+	return [face.border_width_left, face.border_width_top, face.border_width_right, face.border_width_bottom,
+		face.border_color, face.border_blend, face.content_margin_left, face.content_margin_top,
+		face.content_margin_right, face.content_margin_bottom, face.corner_detail, face.anti_aliasing_size]
+
+
+static func _put_edges(face: StyleBoxFlat, edges: Array) -> void:
+	var sides: Array[int] = [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]
+	for n: int in 4:
+		face.set_border_width(sides[n], int(edges[n]))
+		face.set_content_margin(sides[n], float(edges[6 + n]))
+	face.border_color = edges[4]
+	face.border_blend = bool(edges[5])
+	face.corner_detail = int(edges[10])
+	face.anti_aliasing_size = float(edges[11])
+
+
+static func _smooth_from(face: StyleBoxFlat, base: Array, radius: int, dense: float, thin: float) -> void:
+	_put_edges(face, base)
+	var sides: Array[int] = [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]
+	# A square box keeps its crisp edges: nothing round to soften.
+	if radius > 0:
+		face.corner_detail = corner_sides(float(radius), dense)
+		face.anti_aliasing = true
+		face.anti_aliasing_size = soft_pixels(dense)
+	var widths: int = 0
+	var least: int = least_line(thin)
+	var thinnest: int = least
+	for side: int in sides:
+		var width: int = face.get_border_width(side)
+		widths += width
+		if width > 0:
+			thinnest = mini(thinnest, width)
+	if widths == 0 or face.border_color.a <= 0.0:
+		return
+	if thinnest < least:
+		for side: int in sides:
+			face.set_content_margin(side, face.get_margin(side))
+			if face.get_border_width(side) > 0:
+				face.set_border_width(side, maxi(face.get_border_width(side), least))
+		face.border_color.a *= float(thinnest) / float(least)
+	# A fill ends hard where its line begins, the line's own softening hiding
+	# the steps; a see-through line hid nothing, and a colour's circle in its
+	# hairline showed every step (corners_probe). Over a solid fill the line
+	# is laid on the fill once here, as it is drawn, so it is solid and its
+	# softening is the fill's edge; over a see-through fill it is blended in.
+	var filled: bool = face.draw_center and face.bg_color.a > 0.0
+	if filled and face.bg_color.a >= 1.0 and face.border_color.a < 1.0:
+		face.border_color = face.bg_color.blend(face.border_color)
+	elif filled and radius > 0 and (face.border_color.a < 1.0 or face.bg_color.a < 1.0):
+		face.border_blend = true
+
+
+## Whether [param face] draws a see-through line round a solid fill: the line
+## it means is that line laid on its fill.
+static func _line_over_fill(face: StyleBoxFlat) -> bool:
+	var widths: int = face.border_width_left + face.border_width_top + face.border_width_right \
+		+ face.border_width_bottom
+	return widths > 0 and face.border_color.a > 0.0 and face.border_color.a < 1.0 and face.draw_center \
+		and face.bg_color.a >= 1.0
+
+
+## How many straight sides a corner of [param radius] units is drawn with at
+## [param dense] pixels to a unit: each within a tenth of a pixel of the
+## round, 8 at the least and 20 at the most.
+static func corner_sides(radius: float, dense: float) -> int:
+	return clampi(ceili(1.76 * sqrt(maxf(radius, 0.0) * dense)), 8, 20)
+
+
+## How many pixels a round's edge is softened over: one. The engine divides
+## it by the window's oversampling, so it is a pixel at every scale.
+static func soft_pixels(_dense: float, _point: float = 1.0) -> float:
+	return 1.0
+
+
+## The fewest units a line is drawn with to be a pixel wide, as wide as its
+## softening: a thinner one is drawn as dots.
+static func least_line(dense: float, _point: float = 1.0) -> int:
+	return maxi(1, ceili(soft_pixels(dense) / maxf(dense, 0.01) - 0.001))
+
+
+## Every rounded box of [param theme] smoothed at [param dense] ([param thin]
+## as [method smooth]'s).
+static func smooth_theme(theme: Theme, dense: float, thin: float = -1.0) -> void:
+	if theme == null:
+		return
+	# One saying that the theme changed, not one a box: each re-laid every
+	# control under it.
+	var held: bool = theme.is_blocking_signals()
+	theme.set_block_signals(true)
+	# A button's words are centred by the type itself (BwTokens.WORDS_DOWN,
+	# lookrules3): a pixel added above at 2x and 3x (lookrules2's
+	# centre_words) mended 12 and 13 alone, and half of it a face with no
+	# room below.
+	for type: StringName in theme.get_type_list():
+		for name: StringName in theme.get_stylebox_list(type):
+			var flat := theme.get_stylebox(name, type) as StyleBoxFlat
+			if flat != null:
+				smooth(flat, dense, thin)
+	theme.set_block_signals(held)
+	if not held:
+		theme.emit_changed()
+
+
+## The boxes a control of each kind draws, by item: what [method follow]
+## smooths of a control's own.
+const OWN_BOXES: Dictionary = {
+	"Button": ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed", "normal_mirrored",
+		"hover_mirrored", "pressed_mirrored", "disabled_mirrored", "hover_pressed_mirrored"],
+	"LineEdit": ["normal", "focus", "read_only"],
+	"TextEdit": ["normal", "focus", "read_only"],
+	"PanelContainer": ["panel"],
+	"Panel": ["panel"],
+	"Label": ["normal"],
+	"ProgressBar": ["background", "fill"],
+	"TabContainer": ["panel", "tab_selected", "tab_unselected", "tab_hovered", "tab_focus"],
+	"TabBar": ["tab_selected", "tab_unselected", "tab_hovered", "tab_focus"],
+	"ItemList": ["panel", "selected", "selected_focus", "hovered", "cursor", "focus"],
+	"Tree": ["panel", "selected", "selected_focus", "hovered", "cursor", "focus"],
+	"ScrollBar": ["scroll", "grabber", "grabber_highlight", "grabber_pressed"],
+	"RichTextLabel": ["normal", "focus"],
+}
+
+
+## Every rounded box of the app drawn smooth at [param window]'s density from
+## now on: the four themes (and the default theme they were merged into), and
+## every control's own box, as it is given one and again whenever the
+## window's scale changes. Returns the node that keeps it so (a child of the
+## window; freed, it stops).
+static func follow(window: Window) -> Node:
+	var smoother := Smoother.new()
+	smoother.name = "BwSmoother"
+	window.add_child(smoother)
+	return smoother
+
+
+## A control's own boxes smoothed at [param dense] ([param thin] as
+## [method smooth]'s).
+static func smooth_own(control: Control, dense: float, thin: float = -1.0) -> void:
+	if thin <= 0.0:
+		thin = dense
+	for item: String in _own_items(control):
+		if control.has_theme_stylebox_override(item):
+			var flat := control.get_theme_stylebox(item) as StyleBoxFlat
+			if flat == null:
+				continue
+			var focus: bool = item == "focus" or item == "tab_focus"
+			# Its line and its smoothing one change: the line given alone said
+			# the box changed with it not yet smoothed.
+			if _line_due(flat, focus) or _smooth_due(flat, dense, thin):
+				at_once(flat, func() -> void:
+					lined(flat, focus)
+					smooth(flat, dense, thin))
+
+
+## Whether [method smooth_own] would change any of [param control]'s own
+## boxes at [param dense]: false once each is lined and smoothed there.
+static func own_due(control: Control, dense: float, thin: float = -1.0) -> bool:
+	if thin <= 0.0:
+		thin = dense
+	for item: String in _own_items(control):
+		if control.has_theme_stylebox_override(item):
+			var flat := control.get_theme_stylebox(item) as StyleBoxFlat
+			if flat != null and (_line_due(flat, item == "focus" or item == "tab_focus")
+					or _smooth_due(flat, dense, thin)):
+				return true
+	return false
+
+
+static func _own_items(control: Control) -> Array:
+	for kind: String in OWN_BOXES:
+		if control.is_class(kind):
+			return OWN_BOXES[kind]
+	return []
+
+
+## A button or a field short of a step of the size scale (BwTokens.HEIGHTS)
+## made that step, the next one up: its words are centred in it, as much room
+## above as below. A control given words a size smaller than the theme's (12
+## for 13: 243 such in src/) came out 31 for 32, 30 for 32, 27 for 28; one with
+## a face of its own and no room above or below its words 19 or 20 for 24, the
+## timeline's (lookrules_probe). Never more than 5 units: a control further
+## off is left as it is and lookrules_probe names it. A swatch (no words, no
+## picture) keeps its own size.
+static func on_scale(control: Control) -> void:
+	var button := control as Button
+	if button != null and button.text.is_empty() and button.icon == null:
+		return
+	if button == null and not (control is LineEdit):
+		return
+	var tall: float = control.get_combined_minimum_size().y
+	for step: int in [24, 28, 32, 40, 44, 48]:
+		var short: float = float(step) - tall
+		if short < -0.01:
+			continue
+		if short > 0.01 and short <= 5.01:
+			control.custom_minimum_size.y = float(step)
+		return
+
+
+## A container's own room put on the 4-unit grid, the nearest step and a
+## half-way room the smaller (2 to 0, 6 to 4, 10 to 8), so nothing grows:
+## rooms of 2, 3, 6, 9, 10, 14 and 18 a control set for itself stood beside
+## the theme's 4, 8 and 16 (lookrules_probe). The room the theme's roles give
+## is on the grid already.
+static func on_grid(control: Control) -> void:
+	var items: Array[StringName] = []
+	if control is BoxContainer:
+		items = [&"separation"]
+	elif control is GridContainer or control is FlowContainer:
+		items = [&"h_separation", &"v_separation"]
+	# A grid's two rooms one change: each override said alone re-laid it
+	# (and woke the theme's follower) with one room moved.
+	var bulk: bool = false
+	for item: StringName in items:
+		if control.has_theme_constant_override(item):
+			var gap: int = control.get_theme_constant(item)
+			var on: int = 4 * roundi((float(gap) - 0.01) / 4.0)
+			if gap > 1 and on != gap:
+				if not bulk:
+					bulk = true
+					control.begin_bulk_theme_override()
+				control.add_theme_constant_override(item, on)
+	if bulk:
+		control.end_bulk_theme_override()
+
+
+## A control's own box given the one line role (lookrules, 12-07; the owner:
+## "too stupid to understand what color borders should be"): an outline of
+## see-through white or ink (a grey of a control's own, 6% to 35%) drawn as
+## the line role, white 10% on a dark face and ink 12% on a light one; a
+## focus ring the focus colour. A coloured edge (the accent on the chosen, a
+## swatch's rim, the bad colour) and a solid one (a ring that marks the one
+## chosen) are kept: they say something. The theme's own boxes are the line
+## role already (BwThemeBuilder).
+static func lined(face: StyleBoxFlat, focus: bool = false) -> void:
+	var want: Color = _line_wanted(face, focus)
+	if not want.is_equal_approx(face.border_color):
+		face.border_color = want
+
+
+static func _line_due(face: StyleBoxFlat, focus: bool) -> bool:
+	return not _line_wanted(face, focus).is_equal_approx(face.border_color)
+
+
+## The line colour [method lined] gives [param face]: its own when it keeps it.
+static func _line_wanted(face: StyleBoxFlat, focus: bool) -> Color:
+	var edge: Color = face.border_color
+	if face.border_width_left + face.border_width_top + face.border_width_right + face.border_width_bottom == 0:
+		return edge
+	# Once: a box this has smoothed holds its line laid on its fill.
+	if face.has_meta(&"bw_smooth_out") and _edges(face) == face.get_meta(&"bw_smooth_out"):
+		return edge
+	if edge.a <= 0.0:
+		return edge
+	var grey: bool = maxf(edge.r, maxf(edge.g, edge.b)) - minf(edge.r, minf(edge.g, edge.b)) < 0.08
+	if focus:
+		return BwTokens.colour("focus", dark)
+	if grey and edge.a <= 0.5:
+		return BwTokens.colour("line", (edge.r + edge.g + edge.b) / 3.0 > 0.5)
+	return edge
+
+
+## [method follow]'s keeper: the window's density read at each change of its
+## size or scale, every theme and every control smoothed at it.
+class Smoother extends Node:
+	## The most pixels to a unit anything is drawn at (a surface drawn larger
+	## than the frame, BwTheme.surface_scale) and the fewest.
+	var dense: float = 0.0
+	var thin: float = 0.0
+	var _window: Window
+
+	func _ready() -> void:
+		# A run with no window draws nothing, and its window's scale (a 64-unit
+		# stand-in) would widen every line to dozens of units for nothing.
+		if DisplayServer.get_name() == "headless":
+			set_process(false)
+			return
+		_window = get_window()
+		_window.size_changed.connect(_check)
+		get_tree().node_added.connect(_added)
+		_check()
+
+	func _exit_tree() -> void:
+		if _window != null and _window.size_changed.is_connected(_check):
+			_window.size_changed.disconnect(_check)
+		if get_tree().node_added.is_connected(_added):
+			get_tree().node_added.disconnect(_added)
+
+	func _process(_delta: float) -> void:
+		# What a settle left still changing, once a frame (_drain).
+		if not _later.is_empty():
+			_soon.merge(_later)
+			_later = {}
+			_drain()
+		# A content scale set with the window's size unchanged (Settings,
+		# Interface size; a phone's browser that tells its width late).
+		var window: float = _window_density()
+		if not is_equal_approx(window * maxf(BwTheme.surface_scale, 1.0), dense) \
+				or not is_equal_approx(window * minf(BwTheme.surface_scale, 1.0), thin):
+			_check()
+
+	func _window_density() -> float:
+		return maxf(absf(_window.get_final_transform().get_scale().y), 0.01)
+
+	func _check() -> void:
+		var window: float = _window_density()
+		var most: float = window * maxf(BwTheme.surface_scale, 1.0)
+		var least: float = window * minf(BwTheme.surface_scale, 1.0)
+		if is_equal_approx(most, dense) and is_equal_approx(least, thin):
+			return
+		dense = most
+		thin = least
+		_themes.clear()
+		for is_dark: bool in [true, false]:
+			for is_touch: bool in [false, true]:
+				if ResourceLoader.exists(BwTheme.path(is_dark, is_touch)):
+					_theme_once(BwTheme.theme(is_dark, is_touch))
+		_theme_once(ThemeDB.get_default_theme())
+		var walk: Array[Node] = [get_tree().root]
+		while not walk.is_empty():
+			var node: Node = walk.pop_back()
+			for n: int in node.get_child_count(true):
+				walk.append(node.get_child(n, true))
+			if node is Control:
+				_follow_control(node as Control)
+				_soon[node.get_instance_id()] = node
+		_drain()
+
+	## Each theme a control holds (the frame's, Simple's at its scale, the
+	## parts browser's) smoothed once at this density, by its id.
+	var _themes: Dictionary = {}
+
+	func _theme_once(theme: Theme) -> void:
+		if theme == null or _themes.get(theme.get_instance_id(), Vector2.ZERO) == Vector2(dense, thin):
+			return
+		_themes[theme.get_instance_id()] = Vector2(dense, thin)
+		BwTheme.smooth_theme(theme, dense, thin)
+
+	func _added(node: Node) -> void:
+		if node is Control:
+			_follow_control(node as Control)
+			# After the code that made it has given it its boxes and theme.
+			_settle_soon(node as Control)
+
+	# A control is settled after the change that woke it, never inside it
+	# (startfix, 12-07). Its theme_changed is said from inside each property
+	# set of a box it draws, so a settle answered at once ran with a change
+	# half made: lookrules2's centre_words had set a face's top room and not
+	# yet its bottom, the settle took that half-moved face as made and moved
+	# its top again, and each settle inside the next did the same until the
+	# stack ran out (the web build never started at 2x and 3x; a debug run
+	# printed 44,020 stack overflows). So a wake only queues the control:
+	# every wake of one control before the queue is drained is one settle,
+	# drained after the code that changed it is done (deferred, before the
+	# frame is drawn), and a settle never runs inside another. Nothing is
+	# dropped: a wake said while the queue drains is settled in the same
+	# drain, or, for a control settled in it already, the next frame.
+
+	## Controls to settle at the next drain, by id. A Variant each: one freed
+	## before it is settled is passed over, never cast (pinfix, 12-07).
+	var _soon: Dictionary = {}
+	## Controls to settle at the next frame's drain: woken again in a drain
+	## that had settled them already, or left changing by their own settle.
+	var _later: Dictionary = {}
+	var _drain_asked: bool = false
+	var _draining: bool = false
+	## The ids settled in the drain under way, and the one settling now.
+	var _done: Dictionary = {}
+	var _now_id: int = 0
+	var _woke_self: bool = false
+	## A control left changing by its own settle, by id: how many frames in a row.
+	var _restless: Dictionary = {}
+	## For a probe: every settle made, and with [member counting] on, how many
+	## of each control by id; a settle begun inside another (none, ever);
+	## and whether one is under way now (start_scale_probe: "settles in one
+	## pass, never inside the change").
+	var settles: int = 0
+	var counting: bool = false
+	var counts: Dictionary = {}
+	var nested: int = 0
+	var settling: bool = false
+
+	func _settle_soon(control: Control) -> void:
+		var id: int = control.get_instance_id()
+		if _draining and id == _now_id:
+			# Its own settle's change said back (a box it smoothed, a room it
+			# put on the grid): looked at once the settle is done.
+			_woke_self = true
+		elif _draining and _done.has(id):
+			_later[id] = control
+		else:
+			_soon[id] = control
+			if not _draining and not _drain_asked:
+				_drain_asked = true
+				_drain.call_deferred()
+
+	func _drain() -> void:
+		_drain_asked = false
+		if _draining:
+			return  # the drain under way takes what was queued
+		_draining = true
+		_done.clear()
+		var left_changing: Dictionary = {}
+		while not _soon.is_empty():
+			var now: Dictionary = _soon
+			_soon = {}
+			for id: int in now:
+				var held: Variant = now[id]
+				if not is_instance_valid(held) or _done.has(id):
+					continue
+				_done[id] = true
+				_now_id = id
+				_woke_self = false
+				_settle(held as Control)
+				# Woken by its own settle: settled again next frame only if it
+				# left something to do (an app's handler changed a box as it
+				# heard the settle's change); a settled control has none.
+				if _woke_self and is_instance_valid(held) \
+						and BwTheme.own_due(held as Control, dense, thin):
+					_later[id] = held
+					left_changing[id] = true
+		_now_id = 0
+		_draining = false
+		_done.clear()
+		# A control that is still changing after eight settles in eight frames
+		# has a writer that never comes to rest: said once, as the 44,020
+		# stack overflows should have been said once, and still followed.
+		for id: int in _restless.keys():
+			if not left_changing.has(id):
+				_restless.erase(id)
+		for id: int in left_changing:
+			_restless[id] = int(_restless.get(id, 0)) + 1
+			if _restless[id] == 8:
+				var held: Variant = _later.get(id)
+				push_error("BwTheme.Smoother: %s still changes after 8 settles: a writer of its boxes never comes to rest"
+					% (str((held as Node).get_path()) if is_instance_valid(held) else str(id)))
+
+	func _settle(control: Control) -> void:
+		settles += 1
+		if settling:
+			nested += 1
+		if counting:
+			counts[control.get_instance_id()] = int(counts.get(control.get_instance_id(), 0)) + 1
+		var was: bool = settling
+		settling = true
+		BwTheme.smooth_own(control, dense, thin)
+		_theme_once(control.theme)
+		BwTheme.on_scale(control)
+		BwTheme.on_grid(control)
+		settling = was
+
+	## A control's boxes smoothed again whenever it is given one (its theme
+	## changed): a chosen swatch's ring, a state's own face; a button's
+	## height put on the scale again when its words or its font change it.
+	func _follow_control(control: Control) -> void:
+		if not control.has_meta(&"bw_smooth_follows"):
+			control.set_meta(&"bw_smooth_follows", true)
+			control.theme_changed.connect(_settle_soon.bind(control))
+			if control is Button or control is LineEdit:
+				control.minimum_size_changed.connect(BwTheme.on_scale.bind(control))
+
+
+## The theme's words role nearest ink faded to [param alpha]: the ink
+## itself (&"", a plain Label's), its soft (StatusText's) or its faint
+## (PanelNote's), each at least 4.5:1 on the theme's surfaces, light and dark.
+## The tool column's panels quietened words by a fade of their modulate,
+## which over a light ground read grey on white at 4:1 (toolcolumn, 12-07).
+static func words_role(alpha: float) -> StringName:
+	if alpha >= 0.95:
+		return &""
+	return &"StatusText" if alpha >= 0.7 else &"PanelNote"
 
 
 ## [param name] of BwTokens.MOTION in seconds, or none at all when the

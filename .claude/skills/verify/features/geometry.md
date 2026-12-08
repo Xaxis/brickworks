@@ -1074,7 +1074,39 @@ axle and four pin holes and the cross hole through to its back; the case's other
 hold it to what it is pinned to. A file's own copy named for a motor ("42114 - 69730") is
 that motor, and so is a sub-model of the motor's number holding its pieces and its hub.
 `list_motions` names each motor with its stall, its
-speed and its volts. The panel's line under
+speed and its volts. A gear train's sweep goes a pair at a time over the whole cycle
+(`Simulation._fast_one`, sweepfast; docs/MECHANISMS.md section 39): each pair the
+parts' reach leaves, by rings about a line both go round (boxes, then convex pieces),
+swept apart by its speed bounds and near every 2 LDU, one turn of its own if it
+repeats; a drag's loop or a held train keeps the old step-together sweep.
+`tools/probe.sh sweepfast_probe` ends "sweepfast: PASS (0 failed)": the orrery's
+whole cycle (285.83 crank turns on, one back) in 0.5 s of work (8c0a5b28d: about 1.9
+h; 2179 s for its 64 turns), no slice of the panel's 6 ms (`STOP_SLICE_MS`) past 12
+ms, nothing met; the kart as the old sweep says; a 1 x 1 brick 30° ahead of Venus's
+arm met by #335 at 27.3° and by #355 at -24.1° back, as the old sweep meets it.
+`-- --cross` (minutes: the old sweep runs beside it) adds Venus behind, Mercury's
+beam ahead, a brick inside Mercury's gear ring (its quarters' boxes sweep it, their
+band never: met by neither), and the kart part furthest from its joint's line, each
+crossed with the old sweep. `showcase_turns` sweeps the orrery's and the kart's whole cycles.
+`tools/probe.sh sweepdiff_probe` (~3 min) ends "sweepdiff: PASS (0 failed)": 60 seeded
+cases (a brick at a drawn angle, distance and height by a moving part of the two-planet
+orrery, the kart and the showcase orrery), each swept the new way and the old on one
+reading, the same first meeting on and back to 0.5°, or where the exact judge every 0.05°
+first meets when the old sweep meets late; `-- --seed=N --cases=N` another draw, `-- --only=N`
+one case with each bisection said. A pair whose next test falls past another pair's
+meeting is tested at that turn (`Simulation._sweep_pair`, simopen).
+Opening Simulate (simopen): the panel takes the drag's joints (`grabbing`, set as it is
+made), reads the mechanism on a worker at any size where there are threads, and for a
+model with a gear train up to 1,500 parts finds it read ahead
+(`Main._read_simulate_ahead` on `GrabDrag.joints_read`: the panel's script compiled and
+`SimulatePanel.read_ahead` on a worker; page state `simulate_ahead`); the drive's loops
+come a drag a frame (`Simulation.hold_step`), and the cycle's poses, its weighing (by
+parts x poses, `Shell.weigh_balance`) and the arm furthest out on workers.
+`tools/probe.sh simopen_probe` ends "simopen_probe: PASS (0 failed)": Alt+U on the orrery
+to the readout under 1 s (229ee0062: 1.7 s, one frame 0.9-1.1 s) and no frame past 50 ms
+until the stops are said; `panel.took` / `window.brickworksSimulate.took` say each step in
+ms from the press. In a browser, `tools/web/simopen_flow.mjs` (local only) on a local
+export (sweepfast's FINDINGS before: 21.1 s, one 15.6 s frame). The panel's line under
 the readout says it, **Go to the stop** turns the driver there, the slider and Play go
 no further, and `simulate_mechanism` returns the same lines with its picture taken at
 the stop. `tools/probe.sh motion_probe` (`PROBE_SIZE=1280x720` for the small window,

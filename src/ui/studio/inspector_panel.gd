@@ -33,6 +33,12 @@ var _rule: HSeparator
 var _picked: GridContainer
 var _picked_size: Label
 var _hears_size: bool = false
+## The head's fold (FoldRail.fold_button) and what it does: the frame folds
+## the right column to its rail (Main.fold_side).
+var fold: Callable
+var _fold: Button
+
+const FoldRailScript := preload("res://src/ui/studio/fold_rail.gd")
 
 
 func _init() -> void:
@@ -46,11 +52,16 @@ func _ready() -> void:
 	column.name = "Column"
 	column.theme_type_variation = &"FrameColumn"
 	add_child(column)
+	var top := HBoxContainer.new()
+	top.name = "HeadRow"
+	top.theme_type_variation = &"FrameRow"
+	column.add_child(top)
 	var head := MarginContainer.new()
 	head.name = "Head"
-	head.custom_minimum_size = Vector2(0, 40)
+	head.custom_minimum_size = Vector2(0, FoldRailScript.HEAD_TALL)
 	head.theme_type_variation = &"PanelHeadPad"
-	column.add_child(head)
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(head)
 	var head_row := HBoxContainer.new()
 	head.add_child(head_row)
 	var title := Label.new()
@@ -65,6 +76,12 @@ func _ready() -> void:
 	_count.theme_type_variation = &"PanelNote"
 	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head_row.add_child(_count)
+	# Its fold at the head's outer corner, as every side panel's (panelfold),
+	# where the folded rail has its unfold (FoldRail.at_edge).
+	_fold = FoldRailScript.fold_button("right", "Hide the inspector ({panel_right})", func() -> void:
+		if fold.is_valid():
+			fold.call())
+	top.add_child(FoldRailScript.at_edge(_fold, false))
 	var line := HSeparator.new()
 	line.theme_type_variation = &"FrameLine"
 	column.add_child(line)
@@ -122,7 +139,7 @@ func _ready() -> void:
 		var keys: String = shell.key_words(command)
 		if not keys.is_empty():
 			button.tooltip_text += "   " + keys
-		button.focus_mode = Control.FOCUS_ACCESSIBILITY
+		FocusGuard.by_keyboard(button)
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		button.pressed.connect(func() -> void: shell.run(command))
 		_actions.add_child(button)
@@ -222,4 +239,5 @@ func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
 	for command: String in _buttons:
 		out["inspect_" + command] = _buttons[command]
+	out["fold_right"] = _fold
 	return out

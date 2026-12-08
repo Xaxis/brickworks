@@ -542,8 +542,7 @@ func _fit_sound() -> void:
 	_sound.custom_minimum_size = Vector2(TARGET * pt, TARGET * pt)
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
 		var face: StyleBoxFlat = _sound.get_theme_stylebox(state)
-		face.content_margin_left = 10.0 * pt
-		face.content_margin_right = 10.0 * pt
+		BwTheme.room(face, SIDE_LEFT, 10.0 * pt, SIDE_RIGHT, 10.0 * pt)
 	# Pressed is on; the face stays the quiet one either way, the icon says it.
 	_sound.add_theme_stylebox_override("hover_pressed", _sound.get_theme_stylebox("hover"))
 	_sound.add_theme_stylebox_override("pressed", _sound.get_theme_stylebox("normal"))
@@ -634,8 +633,8 @@ func _fit_where(across: float) -> void:
 	_where.text = "Where does this go?" if across >= WHERE_WORDS_FROM * _pt else ""
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
 		var face: StyleBoxFlat = _where.get_theme_stylebox(state)
-		face.content_margin_left = (14.0 if not _where.text.is_empty() else 10.0) * _pt
-		face.content_margin_right = face.content_margin_left
+		var side: float = (14.0 if not _where.text.is_empty() else 10.0) * _pt
+		BwTheme.room(face, SIDE_LEFT, side, SIDE_RIGHT, side)
 	if _card != null:
 		_card.fit(_pt)
 		_place_card()

@@ -1,6 +1,6 @@
 ---
 tools: edit_model, look_at_model, check_design, attachment_points, where_to_attach
-ai: How a person puts a part down by hand: in hand from the parts bin, snapped to the studs, turned, placed a typed distance away, under and beside other parts, onto a Technic joint, by a connector they choose, and track to track. An assistant places parts with edit_model, by connector names from attachment_points or where_to_attach, reads the model with look_at_model, and checks a change with check_design before making it.
+ai: How a person puts a part down by hand: in hand from the parts browser, snapped to the studs, turned, placed a typed distance away, under and beside other parts, onto a Technic joint, by a connector they choose, and track to track. An assistant places parts with edit_model, by connector names from attachment_points or where_to_attach, reads the model with look_at_model, and checks a change with check_design before making it.
 rules:
   - Positions are studs across (x), plates up (y) and studs deep (z); 3 plates make a brick.
   - One LDraw unit is 0.4 mm: a stud is 8 mm (20 LDU), a brick 9.6 mm (24 LDU), a plate 3.2 mm (8 LDU).
@@ -12,11 +12,11 @@ nav: Placing parts
 description: Take a part in hand, snap it to the studs, turn it, and put it down exactly where it goes, on its side or onto a Technic joint.
 ---
 
-Every part goes in the same way: you take it *in hand*, it follows the pointer and snaps to whatever it would really fit, and a click puts it down. The parts are in the [parts bin](/docs/parts-bin) on the left.
+Every part goes in the same way: you take it *in hand*, it follows the pointer and snaps to whatever it would really fit, and a click puts it down. The parts are in the [parts browser](/docs/parts-bin), the **Parts** tab on the left.
 
 ## Put a part down {#in-hand}
 
-1. Click a part in the parts bin, or press [[/]], type its name and click it. It is now in hand and follows the pointer, snapping to the studs.
+1. Click a part in the parts browser, or press [[/]], type its name and click it. It is now in hand and follows the pointer, snapping to the studs.
 2. Press [[R]] to turn it a step, [[Shift+R]] to turn it back, and [[T]] to tip it onto its side.
 3. Click to put it down. It stays in hand, so each click puts down another.
 4. Press [[Esc]] or right-click to let go.
@@ -96,7 +96,7 @@ ui:ball joints by hand
 
 A part picked up off the model goes on by the joint you took hold of. Point at a side stud of a brick with studs on its sides and press [[X]], or drag it from there, and that stud goes into the hole you aim at. Pick a beam up by its end hole and that hole goes onto the pin. Studs, stud holes, pins, holes, axles, bars, clips and balls all work this way.
 
-[[R]] turns the part about that joint, and [[T]] lets go of it, so the part snaps as one from the parts bin does. Where the part you aim at has nothing that takes the joint you hold, the part goes on by a joint that fits. A part taken from the parts bin, a copy, or several parts at once go on as before.
+[[R]] turns the part about that joint, and [[T]] lets go of it, so the part snaps as one from the parts browser does. Where the part you aim at has nothing that takes the joint you hold, the part goes on by a joint that fits. A part taken from the parts browser, a copy, or several parts at once go on as before.
 
 <!-- covers
 ui:on by the joint it was picked up by

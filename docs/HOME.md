@@ -25,9 +25,10 @@ docs/HERO.md.
 - **The loop.** The real studio, recorded from the app itself:
   `src/dev/hero_capture_probe.gd` plays `tools/site/hero_capture.json` in
   the studio at a fixed 30 frames a second, a pointer (a fingertip on the
-  phone) drawn where it presses: a little house and its tree
+  phone) drawn where it presses: a little house and a bush
   (`tools/site/hero_house.ldr`) built on its plate on the studio's grid
-  floor, each part's colour and tile taken from the bin, turned with R and
+  floor, each part's colour and tile taken from Parts (its Recent chip and
+  the palette at its foot; the phone's Parts sheet), turned with R and
   dropped where its ghost snaps onto the studs, framed to stand at about
   60% of the view; a sports car's 35 building steps played one by one, the
   car fitted to the view; the car turned; then its render. The render is

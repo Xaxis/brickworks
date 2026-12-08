@@ -60,7 +60,14 @@ boxy, cluttered and amateur beside a good fan MOC. The bar is set by real, good 
   publish. A build that passes the judge but not the eye does not go out.
 - **The gate is encoded.** tools/web/owner_publish.mjs and tools/web/gallery_seed.mjs refuse a model whose LDraw's
   sha256 has no PASS line in docs/showcase/GATE.txt, and `--list=ID` lists one only with a PASS line for its newest
-  file. Nothing else lists a build of the house's: the weekly quick build's cron (api/_prompts.js) and
+  file.
+- **It must physically work (owner, 2026-12-07: "the roofs don't physically work nor sit flat on the sets").** A
+  picture that passed the judge is not a build that holds together, so the same file needs an `AUDIT PASS` line,
+  written by the strict physical check (`godot --headless --path . --script src/dev/roof_audit.gd -- --gate FILE`):
+  every part seated by its real connection and held to the ground, nothing through another past 2 LDU, roof halves
+  that meet at the ridge or are capped by a part joined to both, each half resting past its hinge, and it stands.
+  The newest AUDIT line for a file counts. owner_publish also refuses a body whose Tested did not pass all four
+  (whole, stands, parts, steps). Nothing else lists a build of the house's: the weekly quick build's cron (api/_prompts.js) and
   tools/showcase.py publish theirs unlisted, and the week's quick build counts listed entries only
   (supabase/prompt_list_listed.sql).
 - **Featuring is encoded too.** The site (api/_showcase.js, the GATE.txt a deployment carries) refuses to make a

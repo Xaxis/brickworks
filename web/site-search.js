@@ -381,6 +381,30 @@ function resultHtml(kind, row) {
   return `<li>${rowHtml(kind, row, "").replace('role="option" id="" aria-selected="false" ', "")}</li>`;
 }
 
+/// Rows of bones while the results are asked, a column's worth on a phone and
+/// three of each column's from 900 px.
+const BONES = 6;
+
+/// The results' place while they are asked (the one loading pattern,
+/// site.css .skeleton): rows in bones the shape of a result's (its picture,
+/// its name and a line under), a bone holding the tabs' bar, and one where
+/// the line that says what was found will be; "Searching…" for a screen
+/// reader alone. The bare word stood where the results would be.
+function searching(said, tabs, panels) {
+  const status = document.createElement("span");
+  status.className = "visually-hidden";
+  status.textContent = say("Searching…");
+  const line = document.createElement("span");
+  line.className = "bone short";
+  line.setAttribute("aria-hidden", "true");
+  said.replaceChildren(status, line);
+  tabs.innerHTML = '<span class="bone" aria-hidden="true"></span>';
+  tabs.setAttribute("aria-busy", "true");
+  tabs.hidden = false;
+  panels.innerHTML = `<ul class="search-results skeleton" aria-hidden="true">${('<li><a><span class="pic bone"></span>'
+    + '<span class="words"><span class="bone"></span><span class="bone short"></span></span></a></li>').repeat(BONES)}</ul>`;
+}
+
 async function resultsPage(main) {
   const params = new URLSearchParams(location.search);
   const q = asked(params.get("q"));
@@ -406,14 +430,36 @@ async function resultsPage(main) {
   }
   document.title = `${say("Search")}: ${q} · Brickworks`;
   keep(q);
-  said.textContent = say("Searching…");
+  await ask(q, { said, tabs, panels });
+}
+
+/// The results for [q] asked, and drawn in their place. An answer that did
+/// not come is said there as one row, with Retry, which asks again.
+async function ask(q, { said, tabs, panels }) {
+  searching(said, tabs, panels);
   const got = await found(q, { all: true });
+  tabs.removeAttribute("aria-busy");
   if (!got) {
-    said.textContent = say("Search could not answer just now. Try again in a moment.");
+    tabs.hidden = true;
+    tabs.replaceChildren();
+    said.textContent = "";
+    const row = document.createElement("p");
+    row.className = "state";
+    row.setAttribute("role", "alert");
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "link";
+    retry.textContent = say("Retry");
+    retry.addEventListener("click", () => ask(q, { said, tabs, panels }));
+    row.append(`${say("Search could not answer just now.")} `, retry);
+    panels.replaceChildren(row);
     return;
   }
   const groups = got.groups.filter((group) => group.rows.some((row) => hrefOf(row)));
   if (!groups.length) {
+    tabs.hidden = true;
+    tabs.replaceChildren();
+    panels.replaceChildren();
     said.textContent = say("Nothing found for “{q}”.", { q });
     return;
   }

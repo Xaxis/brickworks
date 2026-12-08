@@ -189,8 +189,17 @@ func _run() -> void:
 	if shown == null or shown.number != 1:
 		await _click((_steps.controls_by_name()["steps_start"] as Control).get_global_rect().get_center())
 		_act("the timeline's first step")
+	# The booklet's page tools are the Booklet's (stepsbar): its panel, from
+	# the tool bar's Booklet, pressed where it is drawn.
+	var frame: Node = _main.get("_frame")
+	var booklet: Control = (frame.get("tool_bar").call("controls_by_name") as Dictionary).get("booklet") \
+		if frame != null else null
+	if booklet != null:
+		await _click(booklet.get_global_rect().get_center())
+		_act("the tool bar's Booklet")
+		await _frames(20)
 	var per_page: Control = _steps.controls_by_name().get("booklet_per_page")
-	_check("the timeline's Booklet row shows Per page", per_page != null and per_page.is_visible_in_tree())
+	_check("the Booklet's panel shows Steps on a page", per_page != null and per_page.is_visible_in_tree())
 	if per_page == null or not per_page.is_visible_in_tree():
 		_end()
 		return

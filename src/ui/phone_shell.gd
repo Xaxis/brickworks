@@ -144,6 +144,9 @@ var _look_again_at: int = 0
 const TOP := AppHeader.TALL + AppHeader.LINE
 ## The dock along the foot: 64, as phone.png draws it (docs/STUDIO_LAYOUT.md).
 const ROW := 64.0
+## A dock button's height: the size scale's 48 (BwTokens.HEIGHTS xl, a tool's
+## picture over its word), 8 above and below it in the dock's 64.
+const DOCK_TOOL := 48.0
 ## A tablet's panel, across: the parts bin's own width and its margins.
 const SIDE := 400.0
 ## A phone's panel on its side, across, where the model keeps MODEL_LEAST:
@@ -155,7 +158,7 @@ const SIDE_PHONE := 440.0
 const RAIL_TOOL := 60.0
 ## A rail button's height, at most: the foot row's own, its picture over
 ## its word.
-const RAIL_TALL := ROW - 10.0
+const RAIL_TALL := DOCK_TOOL
 ## The least air beside a rail button's word, to the next column's.
 const RAIL_AIR := 8.0
 ## The most columns the rail takes with its words beside their pictures,
@@ -354,6 +357,11 @@ func _rebuild() -> void:
 ## theme's colours (studio3: the phone stayed dark in light).
 func retheme() -> void:
 	_k = -1.0
+	# The tools' column, its sheet here, in the theme of the moment: a phone
+	# has no studio frame to dress it with the zones (toolcolumn).
+	var tools: Control = app.get("_tool_column")
+	if tools != null:
+		BwTheme.redress(tools)
 	# After the frame has dressed the bar's pieces again (StudioFrame.retheme).
 	_rebuild.call_deferred()
 
@@ -569,11 +577,15 @@ func _build() -> void:
 	_rail = 0.0
 	if side:
 		var face: StyleBoxFlat = _row.get_theme_stylebox("panel") as StyleBoxFlat
-		face.border_width_top = 0
-		face.border_width_bottom = 0
-		face.border_width_left = 1
-		face.content_margin_left = p(4)
-		face.content_margin_right = p(4)
+		# One change: the bar is in the tree, and a line moved alone was
+		# smoothed with its other sides not yet moved (BwTheme.at_once).
+		var rail_room: float = p(4)
+		BwTheme.at_once(face, func() -> void:
+			face.border_width_top = 0
+			face.border_width_bottom = 0
+			face.border_width_left = 1
+			face.content_margin_left = rail_room
+			face.content_margin_right = rail_room)
 		var grid := GridContainer.new()
 		grid.add_theme_constant_override("h_separation", 0)
 		grid.add_theme_constant_override("v_separation", 0)
@@ -756,8 +768,9 @@ func _lay_rail() -> void:
 	_rail_words = _rail_mode != "alone"
 	var rows: int = ceili(TOOLS.size() / float(columns))
 	# As tall as the foot row's buttons where there is room, as tall as each
-	# needs where there is not, and never less.
-	var tall: float = maxf(cell.y, minf(p(RAIL_TALL), floorf(down / rows)))
+	# needs where there is not, and never less: a height of the size scale
+	# either way (lookrules2: 52 and 54 were not).
+	var tall: float = _on_scale(cell.y, minf(p(RAIL_TALL), floorf(down / rows)))
 	_rail_cell = Vector2(cell.x, tall)
 	_rail = cell.x * columns + face.x
 	_pin(_row, 1.0, 0.0, 1.0, 1.0, Rect2(-_rail, p(TOP), 0, 0))
@@ -765,6 +778,25 @@ func _lay_rail() -> void:
 	for button: Node in grid.get_children():
 		_rail_dress(button as Button, _rail_mode)
 		(button as Control).custom_minimum_size = _rail_cell
+
+
+## The tallest height of the size scale (BwTokens.HEIGHTS, in points) from
+## [param least] to [param most] units; where none is, the least step over
+## [param least].
+func _on_scale(least: float, most: float) -> float:
+	var steps: Array = BwTokens.HEIGHTS.values()
+	steps.sort()
+	var best: float = -1.0
+	for step: Variant in steps:
+		var tall: float = p(float(step))
+		if tall >= least - 0.01 and tall <= most + 0.01:
+			best = tall
+	if best > 0.0:
+		return best
+	for step: Variant in steps:
+		if p(float(step)) >= least - 0.01:
+			return p(float(step))
+	return least
 
 
 ## The fewest columns, up to [param most], in which the rail's rows each
@@ -779,9 +811,8 @@ func _rail_columns(down: float, least: float, most: int = RAIL_MOST) -> int:
 ## A rail button's picture and word put as [param mode] lays them out
 ## ([method _lay_rail]): over, beside, or the picture alone.
 func _rail_dress(button: Button, mode: String) -> void:
-	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if mode == "beside" else HORIZONTAL_ALIGNMENT_CENTER
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT if mode == "beside" else HORIZONTAL_ALIGNMENT_CENTER
-	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP if mode == "over" else VERTICAL_ALIGNMENT_CENTER
+	(button as BwToolButton).lay = BwToolButton.Lay.BESIDE if mode == "beside" else BwToolButton.Lay.OVER
 
 
 ## The least cell a rail button needs laid out as [param mode] with its
@@ -794,18 +825,18 @@ func _rail_dress(button: Button, mode: String) -> void:
 func _rail_cell_for(grid: GridContainer, mode: String) -> Vector2:
 	var cell := Vector2(p(Phone.TARGET + 4.0), p(Phone.TARGET))
 	for node: Node in grid.get_children():
-		var button: Button = node as Button
+		var button: BwToolButton = node as BwToolButton
 		_rail_dress(button, mode)
 		var word: String = str(button.get_meta("word", ""))
-		button.text = "" if mode == "alone" else word
-		button.icon = _row_picture(button, p(24))
-		var least: Vector2 = button.get_minimum_size()
+		button.word = "" if mode == "alone" else word
+		button.picture = _row_picture(button, p(24))
+		var least: Vector2 = button.needs()
 		cell.y = maxf(cell.y, ceilf(least.y))
 		if mode == "alone":
 			continue
 		var wide: float = _word_needs(button) + p(RAIL_AIR)
 		if mode == "beside":
-			wide += float(button.icon.get_width()) + float(button.get_theme_constant("h_separation"))
+			wide += float(button.picture.get_width()) + button.gap
 		cell.x = maxf(cell.x, maxf(p(RAIL_TOOL), wide))
 	return cell
 
@@ -1331,7 +1362,10 @@ func _ink(button: Button, ink: Color) -> void:
 			"font_focus_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color",
 			"icon_hover_pressed_color", "icon_focus_color"]:
 		button.add_theme_color_override(item, ink)
-	button.add_theme_color_override("font_disabled_color", _tone("ink", 0.35))
+	# Its picture greyed as its word is: the theme's own grey drew a greyed
+	# Rotate's arrow brighter than its word (lookrules3).
+	for item: String in ["font_disabled_color", "icon_disabled_color"]:
+		button.add_theme_color_override(item, _tone("ink", 0.35))
 
 
 func _icon_button(icon: String, across: float) -> Button:
@@ -1360,27 +1394,27 @@ func _open_app_menu() -> void:
 	menu.popup()
 
 
-## One of the row's buttons: a picture over a word.
+## One of the row's buttons: a picture over a word, laid out by itself
+## (BwToolButton), on the size scale's 48 (lookrules2: the engine's own
+## top-picture Button stood 56 tall and put Rotate's word 35 px under it).
 func _tool(what: String, word: String, icon: String) -> Button:
-	var button := Button.new()
+	var button := BwToolButton.new()
 	button.name = "phone_" + what
-	button.text = word
+	button.word = word
 	# Said by its word, shown or not (_share_row).
 	button.accessibility_name = word
 	button.set_meta("word", word)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	# A fingertip wide, or its share of the row (_share_row).
-	button.custom_minimum_size = Vector2(_row_share(), p(ROW - 10))
+	button.custom_minimum_size = Vector2(_row_share(), p(DOCK_TOOL))
 	button.add_theme_font_size_override("font_size", ceili(p(12)))
-	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	button.clip_text = true
 	_faces(button, p(10))
 	if not icon.is_empty():
 		button.set_meta("icon_path", Toolbar.TOOLS + icon + ".svg")
-		button.icon = Icons.icon_for(Toolbar.TOOLS + icon + ".svg", p(24), Icons.density(self))
+		button.picture = Icons.icon_for(Toolbar.TOOLS + icon + ".svg", p(24), Icons.density(self))
 	else:
-		# Colour and More draw their own picture over the word.
+		# Colour draws its own picture over the word: the colour in hand.
 		var drawn := RowPicture.new()
 		drawn.kind = what
 		drawn.phone = self
@@ -1388,7 +1422,7 @@ func _tool(what: String, word: String, icon: String) -> Button:
 		PhoneShell._pin(drawn, 0.0, 0.0, 1.0, 1.0, Rect2())
 		button.add_child(drawn)
 		# Room above the word for the picture, in the window's units.
-		button.icon = _row_picture(button, p(24))
+		button.picture = _row_picture(button, p(24))
 		if what == "colour":
 			_colour_button = button
 	button.pressed.connect(_chose.bind(what))
@@ -1531,39 +1565,40 @@ func _share_row() -> void:
 	if side:
 		tall = _rail_cell.y
 	for tool: Array in TOOLS:
-		var button: Button = _tool_buttons.get(str(tool[0]))
+		var button: BwToolButton = _tool_buttons.get(str(tool[0]))
 		if button == null:
 			continue
-		button.text = str(tool[1]) if fits else ""
+		button.word = str(tool[1]) if fits else ""
 		button.tooltip_text = "" if fits else str(tool[1])
 		var picture: Texture2D = _row_picture(button, p(24))
-		button.icon = picture
+		button.picture = picture
 		# Shrunk only by what it is over: floored whatever it was, every
 		# picture lost up to a unit wherever 24 points is not whole (23.6
 		# at 844 x 390), though it fitted.
-		var over: float = button.get_combined_minimum_size().y - tall
+		var over: float = button.needs().y - minf(tall, button.custom_minimum_size.y)
 		var high: float = floorf(p(24) - over) if over > 0.0 else p(24)
 		var inside_face: float = button.custom_minimum_size.x - button.get_theme_stylebox("normal").get_minimum_size().x
 		if picture.get_width() > inside_face:
 			high = minf(high, floorf(p(24) * inside_face / picture.get_width()))
 		if high < p(24):
-			button.icon = _row_picture(button, high)
-		# Colour's swatch and More's dots drawn where, and as big as, the
-		# picture they stand for is now (RowPicture).
+			button.picture = _row_picture(button, high)
+		# Colour's swatch drawn where, and as big as, the picture it stands
+		# for is now (RowPicture).
 		for child: Node in button.get_children():
 			if child is RowPicture:
 				(child as RowPicture).queue_redraw()
 
 
 ## A row button's picture [param high] units tall: its own icon, or for
-## Colour and More, which draw their own over the word (RowPicture), a blank
-## that keeps the room for it.
+## Colour, which draws its own over the word (RowPicture), a blank square
+## that keeps the room for it: the square every picture of the row is laid
+## in (BwToolButton), so its word sits on the row's one line.
 func _row_picture(button: Button, high: float) -> Texture2D:
 	var path: String = str(button.get_meta("icon_path", ""))
 	if not path.is_empty():
 		return Icons.icon_for(path, high, Icons.density(self))
-	# Colour's swatch and More's dots are drawn (RowPicture): an empty
-	# square holds their place, so a word beside it starts after it.
+	# Colour's swatch is drawn (RowPicture): an empty square holds its place,
+	# so a word beside it starts after it.
 	var side: int = maxi(1, roundi(high))
 	return ImageTexture.create_from_image(Image.create(side, side, false, Image.FORMAT_RGBA8))
 
@@ -1601,19 +1636,13 @@ func _chose(what: String) -> void:
 			else:
 				verbs.press("tip")
 				app.call("_refresh_preview")
-		"select":
-			# Lit, with nothing in hand: a finger's way to add to the
-			# selection (EditVerbs.adding), on and off, as a phone's photos
-			# and files have Select. Else what a right click does: lets go
-			# of what is in hand.
-			var holding: bool = verbs.shows_ghost() or builder.is_carrying() \
-				or builder.is_holding_figure()
-			if verbs.mode == "select" and not holding:
-				verbs.adding = not verbs.adding
-			else:
-				app.call("_right_click")
 		"delete":
-			if not builder.selection.is_empty():
+			# With something in hand, what a right click does: it is put
+			# back, as the line over the model says (hint). The dock has no
+			# Select (phone.png), whose press this was.
+			if verbs.shows_ghost() or builder.is_carrying() or builder.is_holding_figure():
+				app.call("_right_click")
+			elif not builder.selection.is_empty():
 				shell.run("delete")
 			else:
 				shell.run("mode_delete" if verbs.mode != "delete" else "mode_select")
@@ -1762,10 +1791,10 @@ func _show_tools() -> void:
 		_share_top()
 	var holding: bool = verbs.shows_ghost() or builder.is_carrying()
 	var selected: bool = not builder.selection.is_empty()
-	# Adding ends with Select, and with anything taken in hand.
+	# Adding ends with a tap on nothing (EditVerbs.click), and with anything
+	# taken in hand.
 	if verbs.adding and holding:
 		verbs.adding = false
-	_show_adding(verbs.adding)
 	var chat: SideDock = app.get("_chat_dock")
 	_lit("assistant", chat != null and chat.is_open())
 	# One control of the dock pressed: the open sheet's. The tool in use is
@@ -1776,24 +1805,11 @@ func _show_tools() -> void:
 	_lit("parts", _parts.is_open())
 	_lit("colour", _colours.is_open())
 	_lit("more", _more.is_open())
-	_in_use("select", not open and verbs.mode == "select" and not holding)
 	_in_use("delete", not open and verbs.mode == "delete")
 	_in_use("move", not open and verbs.mode == "move")
 	(_tool_buttons["turn"] as Button).disabled = not (holding or selected)
 	(_tool_buttons["undo"] as Button).disabled = not shell.can("undo")
 	(_tool_buttons["redo"] as Button).disabled = not shell.can("redo")
-
-
-## Select's picture while a tap adds a part to the selection or takes it
-## out: the pointer with a plus. Said by its words too.
-func _show_adding(on: bool) -> void:
-	var button: Button = _tool_buttons.get("select")
-	if button == null or bool(button.get_meta("adding", false)) == on:
-		return
-	button.set_meta("adding", on)
-	button.icon = Icons.icon_for(Toolbar.TOOLS + ("select_more" if on else "pointer") + ".svg",
-		p(24), Icons.density(self))
-	button.accessibility_description = "on: a tap adds a part or takes it out" if on else ""
 
 
 func _lit(what: String, on: bool) -> void:
@@ -1932,21 +1948,24 @@ func hint() -> String:
 	# Something carried whole (a construction, a paste, parts lifted) before
 	# the part in hand, which is only the last one taken: holding "window in
 	# a wall", the line said "Tap to put Brick 2 x 4 down" (bintech).
+	# What ends each, said where the dock has no Select (phone.png): Delete
+	# puts back what is in hand, the tool pressed again ends it, a tap on
+	# nothing ends adding.
 	if builder.is_carrying():
-		return _line("Tap where it goes", "Select puts it back")
+		return _line("Tap where it goes", "Delete puts it back")
 	if verbs.shows_ghost():
 		var info: PartLibrary.PartInfo = library.parts.get(builder.held_part)
 		var name: String = Inventory._tidy(info.name) if info != null else builder.held_part
-		return _line("Tap to put %s down" % name, "drag turns the view · two fingers turn and zoom")
+		return _line("Tap to put %s down" % name, "Delete puts it back · drag turns the view")
 	match verbs.mode:
 		"delete":
-			return _line("Tap a part to take it off", "Select when done")
+			return _line("Tap a part to take it off", "Delete again when done")
 		"paint":
 			return _line("Tap a part to paint it")
 	if verbs.adding and verbs.mode == "select":
 		var many: int = builder.selection.size()
-		return _line("%d selected" % many, "tap parts to add or take out · Select when done") if many > 0 \
-			else _line("Tap parts to select them", "Select when done")
+		return _line("%d selected" % many, "tap parts to add or take out · tap nothing when done") \
+			if many > 0 else _line("Tap parts to select them", "tap nothing when done")
 	if not builder.selection.is_empty():
 		var count: int = builder.selection.size()
 		var whole: String = _whole_assembly()
@@ -2194,9 +2213,8 @@ func _lay_beside(free: Rect2) -> void:
 		var left: float = maxf(free.position.x - strip.position.x, 0.0)
 		var right: float = maxf(minf(strip.end.x, get_viewport().get_visible_rect().size.x)
 			- free.end.x, 0.0)
-		if face != null and (face.content_margin_left != left or face.content_margin_right != right):
-			face.content_margin_left = left
-			face.content_margin_right = right
+		if face != null:
+			BwTheme.room(face, SIDE_LEFT, left, SIDE_RIGHT, right)
 	var fit_at := Vector2(free.end.x - p(12 + 48), _fit_top())
 	if _fit.position != fit_at:
 		_fit.position = fit_at
@@ -2339,6 +2357,17 @@ func _fill_context(words: String) -> void:
 			continue
 		_context.add_row(command.words, item)
 		var row: Button = _context.rows().back() as Button
+		# A finger's Shift: each tap after it adds a part or takes it out, a
+		# tap on nothing ends it (EditVerbs.adding), as a hold on a phone's
+		# photo begins choosing more. The dock's Select did it before
+		# phone.png drew the dock without one (phonefix). After Copy, in
+		# sight without a scroll: under the Select heading it stood below
+		# the sheet's foot at 390.
+		if item == "copy":
+			_context.add_row_to("Select more", "select_more", func() -> void:
+				var verbs: EditVerbs = app.get("_verbs")
+				if verbs != null and verbs.mode == "select":
+					verbs.adding = true)
 		if item == "paint" and row != null:
 			var colour: PartLibrary.BrickColor = library.color(builder.held_color)
 			# At the row's end, as it is: a row's icon is tinted with its words.
@@ -2398,6 +2427,28 @@ func _fill_more() -> void:
 		row.name = "head_" + what
 		# The name a check presses it by, as it had in the head (controls_by_name).
 		row.set_meta("head", what)
+		if what == "account":
+			_account_face(row)
+
+
+## More's Account wears the face the desktop's Account does (ModelBar
+## dress_face, BwFace), in its picture's place and size; the person while
+## nobody is signed in.
+func _account_face(row: Button) -> void:
+	var bar: ModelBar = app.get("_bar") as ModelBar
+	if bar == null or row.icon == null:
+		return
+	var across: Vector2 = row.icon.get_size()
+	var face := BwFace.made(across.y)
+	if not bar.dress_face(face):
+		face.free()
+		return
+	face.name = "account_face"
+	# Its words where every row's are, after a picture's room.
+	row.icon = Sheet._blank(across)
+	var inset: float = row.get_theme_stylebox(&"normal").get_margin(SIDE_LEFT)
+	_pin(face, 0.0, 0.5, 0.0, 0.5, Rect2(inset, -across.y * 0.5, inset + across.x, across.y * 0.5))
+	row.add_child(face)
 
 
 ## More's first rows: [constant QUICK] as the window offers them.
@@ -2533,7 +2584,7 @@ func _fill_colours() -> void:
 const PART_COLOURS_MOST := 24
 
 
-## The part in hand's own colours at the Colour sheet's top, most sets first,
+## The part in hand's own colours at the Colour sheet's top, in the palette's order,
 ## each swatch saying under it in how many sets the part comes in it, "rare"
 ## at PartLibrary.RARE_IN or fewer: what the desktop's palette says in its
 ## tooltips (PartsDock._tip_hand, PartsBin.swatch_tip), which a finger never
@@ -2548,24 +2599,16 @@ func _part_colours(library: PartLibrary, chosen: int) -> void:
 	if counts == null:
 		if not library.colour_sets_came.is_connected(_colours_came):
 			library.colour_sets_came.connect(_colours_came, CONNECT_ONE_SHOT)
-	# Each colour by its own count, from the part's row: sets_in_colour gives a
-	# finish of a colour its plain colour's sets, and Black's three finishes
-	# each said 1,114 sets of a Brick 2 x 4 made in plain Black alone.
-	var row: Dictionary = counts if counts is Dictionary else {}
+	# The desktop palette's own list and order (PartsBin.part_colours): fixed
+	# before the part's counts come, which fill in under the swatches. Sorted
+	# by them here, the list jumped about as they came (phonefix).
 	var codes: Array[int] = []
 	var sets: Dictionary = {}
-	for code: int in library.colors:
-		if code in PartsBin.NOT_A_COLOUR:
-			continue
-		var many: int = int(row.get(code, 0))
-		if many > 0 or info.colors.has(code):
-			codes.append(code)
-			sets[code] = many
+	for one: Array in PartsBin.part_colours(library, info, PART_COLOURS_MOST):
+		codes.append(int(one[0]))
+		sets[int(one[0])] = int(one[1])
 	if codes.is_empty():
 		return
-	codes.sort_custom(func(a: int, b: int) -> bool:
-		return int(sets[a]) > int(sets[b]) or (int(sets[a]) == int(sets[b]) and a < b))
-	codes.resize(mini(codes.size(), PART_COLOURS_MOST))
 	_colours.add_heading(tr("%s comes in") % PartsBin.said_name(info))
 	var flow := HFlowContainer.new()
 	flow.name = "PartColours"
@@ -2726,19 +2769,14 @@ class RowPicture extends Control:
 		# Drawn at a fixed place and size, the swatch stayed whole while the
 		# row's pictures were made smaller, and lay over the word "Colour"
 		# (the rail at 150%, livereds373).
-		var button: Button = get_parent() as Button
+		var button: BwToolButton = get_parent() as BwToolButton
 		var high: float = phone.p(24)
 		var middle := Vector2(size.x * 0.5, phone.p(2) + high * 0.5)
-		if button != null and button.icon != null and kind != "assistant":
-			high = float(button.icon.get_height())
-			var face: StyleBox = button.get_theme_stylebox("normal")
-			var inside := Rect2(face.get_margin(SIDE_LEFT), face.get_margin(SIDE_TOP),
-				size.x - face.get_minimum_size().x, size.y - face.get_minimum_size().y)
-			middle = Vector2(inside.get_center().x, inside.position.y + high * 0.5)
-			if button.icon_alignment == HORIZONTAL_ALIGNMENT_LEFT:
-				middle.x = inside.position.x + float(button.icon.get_width()) * 0.5
-			if button.vertical_icon_alignment == VERTICAL_ALIGNMENT_CENTER:
-				middle.y = inside.get_center().y
+		if button != null and button.picture != null and kind != "assistant":
+			# Where the button lays the blank picture out (BwToolButton).
+			var room: Rect2 = button.picture_rect()
+			high = room.size.y
+			middle = room.get_center()
 		var unit: float = high / 24.0
 		if kind == "colour":
 			var colour: Color = _colour()
@@ -2759,12 +2797,6 @@ class RowPicture extends Control:
 				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(w, -w),
 					c + Vector2(r, 0), c + Vector2(w, w), c + Vector2(0, r), c + Vector2(-w, w),
 					c + Vector2(-r, 0), c + Vector2(-w, -w)]), ink)
-		else:
-			# In the bar's ink, light or dark: white, they were not seen on a
-			# light bar.
-			for n: int in 3:
-				draw_circle(middle + Vector2(7.0 * unit * (n - 1), 0), 2.2 * unit,
-					PhoneShell._tone("ink", 0.9))
 
 
 ## A sheet that comes up from the foot of the screen: half of it, all of

@@ -26,14 +26,14 @@ const ACCENT_HOVER := Color(0.78, 0.87, 1.0)
 ## The face of the app's panels and its edge (LibraryDialog._build), which
 ## [method dialogs] gives the engine's windows.
 const FACE := Color(0.10, 0.11, 0.13, 0.98)
-const EDGE := Color(1, 1, 1, 0.14)
-## The edge round a button of the engine's, so it is seen to be one: the
-## tick boxes' outline (UNCHECKED), at least 3:1 on every face the app has
-## (WCAG 1.4.11), and still so where the window is drawn smaller than the
-## app is laid out for and a line of one unit is spread over two pixels.
-## The engine's fill alone, black at 60% on the dark face, was 1.0:1, and
-## "Start a session", Cancel, Join read as words (contrast270, 2026-10-26).
-const OUTLINE := Color(0.83, 0.85, 0.89)
+## The line role on these dark faces (BwTokens "line", white 10%): every
+## outline one subtle hairline, the accent only for focus and the chosen
+## (lookrules, 12-07: the owner called the bright grey outlines wrong).
+const EDGE := Color(1, 1, 1, 0.10196)
+## The edge round a button of the engine's: the line role too. It was a pale
+## grey at 3:1 (contrast270, 2026-10-26), which read as a bright outline
+## round every button; a button is told by its fill and its words now.
+const OUTLINE := EDGE
 ## A dialog's default button (its OK), and the app's own strong ones
 ## (Render picture): white words at least 4.5:1 on it, it at least 3:1 on
 ## the face. Render's blue was 3.4:1 under its words.
@@ -149,9 +149,9 @@ static func apply(viewport: Viewport) -> void:
 
 ## The engine's own windows in the look of the app's panels (LibraryDialog,
 ## RenderDialog): their dark face, faint edge and round corners for every
-## dialog's frame, title bar and body (an AcceptDialog, a
-## ConfirmationDialog, a FileDialog, and the questions a FileDialog asks
-## itself), and on the desktop every popup (the colour picker's). Put in the
+## engine dialog's frame, title bar and body (a FileDialog, the one left,
+## and the questions it asks itself), and on the desktop every popup (the
+## colour picker's). Put in the
 ## default theme before the first window is made, as the tick boxes are, so
 ## it reaches every one without touching any; sizes stay the engine's, so
 ## nothing in them moves. The engine's grey sat beside panels in the app's
@@ -173,8 +173,7 @@ static func dialogs() -> void:
 ## Every button of the engine's edged with [constant OUTLINE], inside its
 ## own box, so nothing moves; and every dialog's default button, its OK
 ## where it has others beside it, in [constant STRONG], told apart from
-## them (any AcceptDialog's: a question's, a FileDialog's, and a plain
-## dialog's with a button added beside its OK). In the default theme
+## them (a FileDialog's, and the questions it asks itself). In the default theme
 ## before the first button is made, as [method dialogs] is.
 static func buttons() -> void:
 	var theme: Theme = ThemeDB.get_default_theme()
@@ -276,8 +275,11 @@ static func _face(theme: Theme, item: String, type: String, edged: bool) -> void
 	theme.set_stylebox(item, type, face)
 
 
-## A link: blue, underlined, and only as wide as its words, so a click
-## beside it is not a click on it.
+## A link: underlined, and only as wide as its words, so a click beside it
+## is not a click on it; in the theme's link colour (the focus blue, the
+## words' ink under the pointer), light and dark, as the window's theme is
+## the system's (BwTheme.dress_window). It set a pale blue of its own,
+## which read 2:1 on a light panel.
 static func link(text: String, font_size: int = 12) -> LinkButton:
 	var made := LinkButton.new()
 	made.text = text
@@ -285,11 +287,6 @@ static func link(text: String, font_size: int = 12) -> LinkButton:
 	made.underline = LinkButton.UNDERLINE_MODE_ALWAYS
 	made.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	made.add_theme_font_size_override("font_size", font_size)
-	made.add_theme_color_override("font_color", ACCENT)
-	made.add_theme_color_override("font_focus_color", ACCENT)
-	made.add_theme_color_override("font_hover_color", ACCENT_HOVER)
-	made.add_theme_color_override("font_pressed_color", ACCENT_HOVER)
-	made.add_theme_color_override("font_hover_pressed_color", ACCENT_HOVER)
 	return made
 
 

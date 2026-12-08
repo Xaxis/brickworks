@@ -1054,17 +1054,28 @@ func _show_picture() -> void:
 	var revision: int = store.world.revision
 	if revision == _shot_for and _shot.texture != null:
 		return
+	# Its card breathes in its place while the picture is taken (it was an
+	# empty card for those frames), and the picture fades in over it.
+	if _shot.texture == null:
+		BwSkeleton.cover(_shot_card)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if not is_visible_in_tree() or store.world.revision != revision:
+		BwSkeleton.clear(_shot_card)
 		return
 	_shot_for = revision
 	var room: Vector2 = _shot_card.size
 	var scale: float = Icons.density(self)
 	var size := Vector2i(maxi(roundi(room.x * scale), 64), maxi(roundi(room.y * scale), 48))
 	var shot: Image = await picture.take(size)
-	if shot != null and not shot.is_empty() and is_instance_valid(_shot):
+	if not is_instance_valid(_shot):
+		return
+	BwSkeleton.clear(_shot_card)
+	if shot != null and not shot.is_empty():
+		var fresh: bool = _shot.texture == null
 		_shot.texture = ImageTexture.create_from_image(shot)
+		if fresh:
+			BwSkeleton.reveal(_shot)
 
 
 ## The status line only while it says something: empty, it stood as a blank
@@ -1635,6 +1646,7 @@ func publish(as_wip: bool = false, quick: bool = false) -> String:
 	_quick = quick
 	var up: String = await _publish_on(as_wip, press)
 	_quick = false
+	BwSpinner.busy(_publish, false)
 	_publish.disabled = false
 	_follow_age()
 	_end_act(press)
@@ -1675,7 +1687,8 @@ func _publish_on(as_wip: bool, press: int) -> String:
 		_fail("Work in progress is shown by your name: give the name to credit, or make a profile at brickworks.diy/profile.")
 		return ""
 	state = "publishing"
-	_publish.disabled = true
+	# Busy with a ring before its word, and not pressable twice, while it publishes.
+	BwSpinner.busy(_publish, true)
 	var revision: int = store.world.revision
 	_follow_enter()
 	_progress.disabled = true

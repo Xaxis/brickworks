@@ -74,15 +74,21 @@
 }
 @media (hover: hover) { .model-page a.picture:hover img { transform: scale(1.02); } }
 @media (prefers-reduced-motion: reduce) { .model-page .picture img { transition: none; } .model-page a.picture:hover img { transform: none; } }
-/* Until its picture is drawn the frame says it is coming, as a card with
-   none says so (site.css .model .frame.none), and the picture lands over
-   it: the first view right after publishing was a blank grey frame while
-   the picture came (walk180 S2). */
+/* Until its picture is drawn the frame breathes as a skeleton does (site.css
+   .bone, the one loading pattern), and the picture lands over it: the first
+   view right after publishing was a blank grey frame while the picture came
+   (walk180 S2). Its words, Loading its picture, are a screen reader's only:
+   words in the content's place read as a page that had stalled. Only such
+   a sign breathes: a picture that never came says No picture on it, still
+   (web/model-page.js startPicture puts the words in), as a card with none
+   says so (site.css .model .frame.none), and a set's page still shows its
+   words (api/_sets.js). */
 .model-page .picture .waiting {
 	position: absolute; inset: 0; display: grid; place-items: center;
 	color: var(--ink-faint); font-size: var(--t-small);
 	background: linear-gradient(180deg, var(--panel-hi), var(--bg-soft));
 }
+.model-page .picture .waiting:has(> .visually-hidden) { animation: breathe 1.2s ease-in-out infinite; }
 .model-page .picture .waiting[hidden] { display: none; }
 .model-page .picture .none { display: grid; place-items: center; height: 100%; color: var(--ink-faint); }
 
@@ -464,6 +470,15 @@ dialog.bases-dialog .actions { margin-top: 16px; }
 .lot-list .meta { display: flex; align-items: center; gap: 6px; font-size: var(--t-small); color: var(--ink-soft); }
 .lot-list .qty { font-weight: 640; }
 .lot-list .swatch { flex: none; width: 14px; height: 14px; }
+/* A row of the list while it comes (api/share.js partsSection): a lot in
+   bones, its picture's square, its name, and how many at the end, in a
+   lot's own 60 px row, so the list lands on them without a move. */
+.lot-list .skeleton .bone { flex: none; margin: 0; }
+.lot-list .skeleton .bone:first-child { width: 48px; height: 48px; border-radius: var(--r-1); }
+.lot-list .skeleton .bone:nth-child(2) { flex: 0 1 40%; }
+.lot-list .skeleton .bone:last-child { width: 2.5em; margin-left: auto; }
+/* The list that did not come: one row in its place, with Retry. */
+.lot-list + .state { margin: 0 0 var(--s-3); }
 .model-page .tree, .model-page .in-lists { max-width: none; }
 .model-page .line { margin: 0; padding-left: 22px; color: var(--ink-soft); }
 .model-page .line li { margin: 3px 0; overflow-wrap: anywhere; }
@@ -769,6 +784,9 @@ dialog.report legend { font-size: var(--t-small); color: var(--ink-soft); margin
 /* The comments' place while they are asked (api/share.js commentsSection),
    as tall as the section drawn with none yet and the box (site275). */
 .model-page .comments-hold { display: flex; flex-direction: column; gap: 8px; padding-bottom: 40px; max-width: 72ch; }
+/* Out of sight while the row that says they did not come stands in their
+   place, and back while Retry asks (web/model-page.js startComments). */
+.model-page .comments-hold[hidden] { display: none; }
 .model-page .comments-lede { margin-top: 0; }
 .model-page .comments-hold .bone { margin: 0; }
 .model-page .comments-hold .title { width: 8em; height: 1.3em; font-size: var(--t-h3); }

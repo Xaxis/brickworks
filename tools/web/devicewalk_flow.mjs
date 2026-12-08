@@ -756,15 +756,23 @@ async function simpleWalk(D, page) {
   if (close) { await tap(D, page, close); await settle(page, 600); }
 }
 
+/// Back at rest from whatever tool or part in hand, as a person does with a dock that has no
+/// Select (phone.png): Move pressed again ends Move, Delete puts back what is in hand and
+/// pressed again ends its tool.
+async function toRest(D, page) {
+  const now = await state(page);
+  if (now.mode === "select" && !now.carrying) return;
+  const by = now.mode === "move" ? "phone_move" : "phone_delete";
+  if (await where(page, by, 2)) {
+    await press(D, page, by, 3);
+    await settle(page, 400);
+  }
+}
+
 /// Full: a part tapped, carried 50 points and let go, Turn, the parts list searched and its
 /// first part put down.
 async function fullWalk(D, page) {
-  // Into Select only from another tool: pressed in Select it is "Select adds
-  // more" now (12-06), and the tap after it made two parts selected (rel-m385).
-  if ((await state(page)).mode !== "select" && await where(page, "phone_select", 2)) {
-    await press(D, page, "phone_select", 3);
-    await settle(page, 400);
-  }
+  await toRest(D, page);
   const part = await partOnScreen(page);
   if (!part) { await dead(D, page, "full_select", "no part on the screen in Full"); return; }
   let from = await tap(D, page, part);
@@ -829,7 +837,7 @@ async function fullWalk(D, page) {
   await settle(page, 600);
   await shot(D, page, "part_put", { answer: await answerSince(page, from) });
   if (!put) await dead(D, page, "part_put", `a tap on the model put the part found down nowhere: "${said(s)}"`);
-  if (await where(page, "phone_select", 2)) await press(D, page, "phone_select", 3);
+  await toRest(D, page);
 }
 
 // -- the rest of a first session (--more, phonewalk) ------------------------------------------

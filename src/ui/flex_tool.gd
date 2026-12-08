@@ -639,7 +639,7 @@ func _let_go() -> void:
 		_show_result()
 		_status.text = "That would bend it round %.0f LDU, and a %s goes no tighter than %.0f: it is left as it was." \
 			% [trial.tightest, str(Flex.KINDS[kind]["label"]).to_lower(), least + 0.25]
-		_status.modulate = Color(1.0, 0.78, 0.35)
+		_status.theme_type_variation = &"FieldError"
 		_draw()
 		return
 	_put()
@@ -1346,8 +1346,11 @@ func _show_result(laid: Flex.Laid = null) -> void:
 			name, shown.length, minf(shown.tightest, 9999.0)])
 		lines.append_array(shown.warnings)
 	_status.text = "\n".join(lines)
-	_status.modulate = Color(1.0, 0.78, 0.35) if not shown.warnings.is_empty() \
-		else Color(1, 1, 1, 0.8)
+	# A warning in the theme's bad, the rest in its soft ink, light or dark:
+	# an orange tint of the ink was near black on the light column
+	# (toolcolumn).
+	_status.theme_type_variation = &"FieldError" if not shown.warnings.is_empty() \
+		else BwTheme.words_role(0.8)
 
 
 func _tell(words: String) -> void:
@@ -1463,16 +1466,9 @@ func _draw() -> void:
 
 func _build_panel() -> void:
 	panel = PanelContainer.new()
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.95)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(6)
-	backing.content_margin_left = 14
-	backing.content_margin_right = 14
-	backing.content_margin_top = 11
-	backing.content_margin_bottom = 12
-	panel.add_theme_stylebox_override("panel", backing)
+	# A panel of the tool column, flat on its ground (the ToolPanel role,
+	# uxaudit): it drew a bordered face of its own, as four others did.
+	panel.theme_type_variation = &"ToolPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.custom_minimum_size = Vector2(300, 0)
 	var column := VBoxContainer.new()
@@ -1484,31 +1480,13 @@ func _build_panel() -> void:
 	column.add_child(title)
 	# What to lay, every choice in sight as a button: a list that has to be
 	# opened hides six of seven, and a finger opens it with difficulty.
-	var kinds := GridContainer.new()
-	kinds.columns = 2
-	kinds.add_theme_constant_override("h_separation", 4)
-	kinds.add_theme_constant_override("v_separation", 4)
-	column.add_child(kinds)
-	var group := ButtonGroup.new()
-	for key: String in KIND_ORDER:
-		var button := Button.new()
-		button.text = str(Flex.KINDS[key]["label"])
-		button.toggle_mode = true
-		button.button_group = group
-		button.focus_mode = Control.FOCUS_NONE
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.add_theme_font_size_override("font_size", 12)
-		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var down := StyleBoxFlat.new()
-		down.bg_color = Look.CHOSEN
-		down.set_corner_radius_all(3)
-		down.content_margin_top = 3
-		down.content_margin_bottom = 3
-		button.add_theme_stylebox_override("pressed", down)
-		var chosen: String = key
-		button.pressed.connect(func() -> void: choose_kind(chosen))
-		kinds.add_child(button)
-		_kind_buttons[key] = button
+	# Two to a line, the system's segmented choice (BwSegmented.row_of).
+	var labels: Array = KIND_ORDER.map(func(key: String) -> String: return str(Flex.KINDS[key]["label"]))
+	var kinds: Array[Button] = BwSegmented.row_of(column, labels, -1, 2)
+	for n: int in KIND_ORDER.size():
+		var chosen: String = KIND_ORDER[n]
+		kinds[n].pressed.connect(func() -> void: choose_kind(chosen))
+		_kind_buttons[chosen] = kinds[n]
 	_length_picker = OptionButton.new()
 	_length_picker.accessibility_name = "Length"
 	_length_picker.add_theme_font_size_override("font_size", 12)

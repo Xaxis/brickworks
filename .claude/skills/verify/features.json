@@ -1051,6 +1051,7 @@
         "tests/test_flows_for.py",
         "tests/test_lean.py",
         "tests/test_run_probes.py",
+        "tests/test_spin_guards.py",
         "tests/test_thumbnail_check.py",
         "tests/test_timing_judge.py",
         "tests/test_worktree_links_ignored.py"
@@ -1341,6 +1342,7 @@
         "tests/test_flows_for.py",
         "tests/test_lean.py",
         "tests/test_run_probes.py",
+        "tests/test_spin_guards.py",
         "tests/test_thumbnail_check.py",
         "tests/test_timing_judge.py",
         "tests/test_worktree_links_ignored.py"
@@ -1519,6 +1521,14 @@
       "entry": "src/dev/contrast_probe.gd",
       "reach": "tools/probe.sh contrast_probe -- --shots=DIR",
       "area": "parts",
+      "tests": []
+    },
+    {
+      "id": "cli:corners probe",
+      "kind": "cli",
+      "entry": "src/dev/corners_probe.gd",
+      "reach": "PROBE_COMPAT=1 PROBE_SIZE=1200x720 tools/probe.sh corners_probe -- --pictures=DIR (rounded corners magnified at 1x, 2x, 3x, dark and light; pictures only)",
+      "area": "design-system",
       "tests": []
     },
     {
@@ -1752,6 +1762,14 @@
       "entry": "tools/web/clients_check.mjs",
       "reach": "tools/release/live_db.sh you node tools/web/clients_check.mjs --url=<relay_server or deployment>   (with .env sourced; BW_BYPASS for a preview)",
       "area": "account",
+      "tests": []
+    },
+    {
+      "id": "cli:every picture and clip of the app",
+      "kind": "cli",
+      "entry": "tools/site_shots.sh",
+      "reach": "tools/site_shots.sh [--check]   (one locked snapshot of HEAD: the home's loop and the compare page's clips by tools/site/hero_capture.py, the site's stills by tools/site/site_shots.py from tools/site/shots.jsonl, the docs' by tools/docs_shots.py, a probe call each; then site_lang, docs_site --write and the stamp; docs_site --check fails when docs/STUDIO_LAYOUT.md moved on since tools/site/shots.stamp)",
+      "area": "web",
       "tests": []
     },
     {
@@ -2425,6 +2443,14 @@
       "tests": []
     },
     {
+      "id": "cli:lookrules probe",
+      "kind": "cli",
+      "entry": "src/dev/lookrules_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh lookrules_probe -- --pictures=DIR; PROBE_SIZE=390x844 ... --phone (every surface uxaudit walks: edges, heights, words centred, rooms, rounded corners; 0 faults is the bar)",
+      "area": "design-system",
+      "tests": []
+    },
+    {
       "id": "cli:m3review probe",
       "kind": "cli",
       "entry": "src/dev/m3review_probe.gd",
@@ -2766,6 +2792,14 @@
       "tests": []
     },
     {
+      "id": "cli:narrowfit probe",
+      "kind": "cli",
+      "entry": "src/dev/narrowfit_probe.gd",
+      "reach": "PROBE_SIZE=2200x1600 tools/probe.sh narrowfit_probe --pictures=DIR [--ratios=1,2] [--widths=933] [--heights=600] [--desktop] [--simple]   (760 to 1100 points across at 600, 700 and 800 down and 760 x 560, at 1x and 2x, laid out as a browser lays it out: every control of the bars whole and inside the window, none over another, the bars 44/56/28; a line a size with the folds holding and each bar's need; pictures and narrowfit.json for bench/results/narrowfit-2026-12-07/sheet.py)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:needs backfill",
       "kind": "cli",
       "entry": "tools/web/needs_backfill.mjs",
@@ -2957,6 +2991,14 @@
       "entry": "tools/web_pack.py",
       "reach": "tools/web_pack.py --list",
       "area": "pipeline",
+      "tests": []
+    },
+    {
+      "id": "cli:padding probe",
+      "kind": "cli",
+      "entry": "src/dev/padding_probe.gd",
+      "reach": "PROBE_SIZE=1600x1000 tools/probe.sh padding_probe -- --pictures=DIR (every Button role at each height of the size scale, 1x 2x 3x, dark and light, desk and touch, and a tool's picture's square over its word: words centred within a pixel, a row of tools' words on one pixel row, every tool picture filling the same share of its square within 15%; close-ups of the tool bar, the phone dock and the stepper; 0 off centre or off the line is the bar)",
+      "area": "design-system",
       "tests": []
     },
     {
@@ -3486,6 +3528,7 @@
         "tests/test_flows_for.py",
         "tests/test_lean.py",
         "tests/test_run_probes.py",
+        "tests/test_spin_guards.py",
         "tests/test_thumbnail_check.py",
         "tests/test_timing_judge.py",
         "tests/test_worktree_links_ignored.py"
@@ -3517,6 +3560,7 @@
       "reach": "python3 tools/site.py /tmp/site",
       "area": "web",
       "tests": [
+        "tests/test_site_shots.py",
         "tests/fixtures/announce/api_check.mjs",
         "tests/fixtures/console/api2_check.mjs",
         "tests/fixtures/console/api_check.mjs",
@@ -3811,7 +3855,8 @@
         "tests/test_insights.py",
         "tests/test_partpins.py",
         "tests/test_realset.py",
-        "tests/test_release.py"
+        "tests/test_release.py",
+        "tests/test_spin_guards.py"
       ]
     },
     {
@@ -4293,6 +4338,7 @@
         "tests/test_flows_for.py",
         "tests/test_lean.py",
         "tests/test_run_probes.py",
+        "tests/test_spin_guards.py",
         "tests/test_thumbnail_check.py",
         "tests/test_timing_judge.py",
         "tests/test_worktree_links_ignored.py"
@@ -4352,6 +4398,14 @@
       "entry": "src/dev/springs_probe.gd",
       "reach": "godot --path . --resolution 1400x900 --script src/dev/springs_probe.gd  (a band round two wedge belt wheels and three, each in 4 actions or fewer, within 1 LDU of the tangents and arcs by hand and in every groove; turned and tilted; a wheel nudged and its band following, one undo; a spring stretched from 4 to 6 studs keeping its turns; a shock from the bin; saved and opened the same, there and by a fresh app (a second process with an empty data folder, --reopen=FILE): no band lost or loose, Reshape on each; its made pieces' sections stripped, made again from their names; a band nothing can make said and kept in its sub-model; PROBE_SIZE=1280x720)",
       "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:start scale probe",
+      "kind": "cli",
+      "entry": "src/dev/start_scale_probe.gd",
+      "reach": "tools/probe.sh start_scale_probe -- --pictures=DIR   (windowed, 4200x2700 as 1400x900 at 3x, then 2800x1800 as 1400x900 at 2x in a run of its own; --ratio=N one alone: built and its first frame drawn within 180 s at that density, the theme's follower at it, no error said, the density to 1x and back with none; fails on lookrules2's centre_words with Stack overflow)",
+      "area": "web",
       "tests": []
     },
     {
@@ -4854,6 +4908,14 @@
       "entry": "tools/web/together_timing.mjs",
       "reach": "tools/export.sh web; node tools/web/relay_server.mjs 9011 --static=build/web --hold=together_sessions,together_ops,together_people, then node tools/web/together_timing.mjs --url=http://127.0.0.1:9011 --out=DIR [--rounds=10] [--only=floor,print]   (with .env sourced)",
       "area": "together",
+      "tests": []
+    },
+    {
+      "id": "cli:toolcolumn probe",
+      "kind": "cli",
+      "entry": "src/dev/toolcolumn_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh toolcolumn_probe --parts=look,keys,tabs --pictures=DIR (the tool column's panels and the fold rails on the left panel's ground in dark and light, every word 4.5:1; the frame by keyboard in its drawn order with the focus ring on the screen; a step edit and its undo across a switch of tabs, nothing holding the hidden tab)",
+      "area": "design-system",
       "tests": []
     },
     {
@@ -6636,7 +6698,8 @@
         "tests/test_gallery_crons.py",
         "tests/test_gatefix.py",
         "tests/test_release_train.py",
-        "tests/test_share_unknowns.py"
+        "tests/test_share_unknowns.py",
+        "tests/test_showcase_gate.py"
       ]
     },
     {
@@ -8083,6 +8146,7 @@
       "reach": "every page of brickworks.diy: its controls (fields, checkboxes, buttons, dialog, card) in one place (docs/DESIGN_SYSTEM.md)",
       "area": "web",
       "tests": [
+        "tests/test_site_shots.py",
         "tests/fixtures/announce/api_check.mjs",
         "tests/fixtures/console/api2_check.mjs",
         "tests/fixtures/console/api_check.mjs",
@@ -8129,6 +8193,7 @@
         "tests/test_release.py",
         "tests/test_release_train.py",
         "tests/test_showcase_gate.py",
+        "tests/test_site_shots.py",
         "tests/test_suggest.py"
       ]
     },
@@ -8383,6 +8448,7 @@
       "reach": "<deployment>/ any page (web/_shell.html's manifest, apple-touch-icon and title lines; the server's pages through api/_directory.js siteChrome): Chromium finds it installable (tools/web/homescreen_flow.mjs install, at 390 and 1280); offered from a second visit at the window's foot (web/push.js: Install or No thanks, kept, a toast with Settings and Undo; on an iPhone or iPad, Share then Add to Home Screen, OK); never on /settings, /offline, installed, or under the owner's notice; Settings \u203a Notifications' Install Brickworks while the browser offers it",
       "area": "web",
       "tests": [
+        "tests/test_site_shots.py",
         "tests/fixtures/announce/api_check.mjs",
         "tests/fixtures/console/api2_check.mjs",
         "tests/fixtures/console/api_check.mjs",
@@ -9407,6 +9473,14 @@
       "tests": []
     },
     {
+      "id": "ui:side panels fold to their edge",
+      "kind": "ui",
+      "entry": "src/ui/studio/fold_rail.gd",
+      "reach": "godot --path .  (the chevron at each side panel's head folds it to a 40-wide rail at its edge: the left panel, the inspector and the assistant, a tool's panel to the left rail, the timeline to a bar of its step; the rail's pictures and foot bring it back; Ctrl+[, Ctrl+], View \u203a Panels, Focus the model Ctrl+\\ and Tab; kept in ShellPrefs; ?panels=folded / --panels=folded opens folded) and tools/probe.sh sidefold_probe",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "ui:sign in with github",
       "kind": "ui",
       "entry": "api/_ways.js",
@@ -9973,6 +10047,14 @@
       ]
     },
     {
+      "id": "ui:the frame folds in a narrow window",
+      "kind": "ui",
+      "entry": "src/ui/studio/folds.gd",
+      "reach": "godot --path . --resolution 800x600  (or a browser window under 1024 points with a mouse: the tools' words, then Snap's and Turn's names, the search to 200 and then its picture, Simple | Full one control (mode_one), Share its picture, the menus one Menu, the right column then the left panel on their rails, in the table's order; every control whole and inside the window down to 760 x 560, the bars 44/56/28)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "ui:the gallery's builds tab",
       "kind": "ui",
       "entry": "web/builds.js",
@@ -10184,7 +10266,7 @@
       "id": "ui:the panel asked for last in front",
       "kind": "ui",
       "entry": "src/ui/hud_front.gd",
-      "reach": "tools/probe.sh hudfront_probe   (Find with \"87087\", then F1 or F9: the keys sheet or Render opens over Find's list; any HUD panel shown by a key, a menu, a button or MCP, clicked, or given the keys comes to the front, under the sign-in screen; Render's veil comes with Render)",
+      "reach": "tools/probe.sh hudfront_probe   (Find with \"87087\", then F1 or F9: the keys sheet or Render opens over Find's list; any HUD panel shown by a key, a menu, a button or MCP, clicked, or given the keys comes to the front, under the sign-in screen. Since 12-07 (uxaudit) the keys sheet, Render, the minifigure builder, Mosaic, Make a part, Share, Account, My collection and the Library are dialogs (BwPanel), each over the HUD and holding the window until closed, so their pairs fail here on pre261 as on later trees: the probe's pairs are the HUD's own panels' alone)",
       "area": "view",
       "tests": []
     },

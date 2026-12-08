@@ -14,7 +14,7 @@
    "width": 1000,
    "settle": 60,
    "alt": "The minifigure builder: the figure's slots down the left, the heads that fit the chosen slot in the middle with colours under them, and the figure turning on the right with Keep and Place in model.",
-   "caption": "Make › Minifigure builder… (M): a figure from real parts, slot by slot.",
+   "caption": "Make › Minifigure builder (M): a figure from real parts, slot by slot.",
    "features": [
     "ui:minifig builder"
    ]
@@ -95,7 +95,7 @@
    "width": 1000,
    "settle": 60,
    "alt": "The print designer on a white 2 x 2 tile, started from a control panel: the drawing tools down the left, the canvas in the middle, the tile with the print on it at the top right with Start from, Add a picture… and Layers under it, and the colours along the foot.",
-   "caption": "Print… in the parts bin draws on the part in hand.",
+   "caption": "Make › Print on a part… draws on the part in hand.",
    "features": [
     "ui:print designer"
    ]

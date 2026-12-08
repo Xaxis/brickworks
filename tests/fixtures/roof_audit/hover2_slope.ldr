@@ -1,0 +1,4 @@
+0 roof_audit fixture: the slope hovers a lattice cell (2 LDU) over its studs with nothing in its way: it hovers
+1 7 0 0 0 1 0 0 0 1 0 0 0 1 3022.dat
+1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3003.dat
+1 4 0 -50 10 1 0 0 0 1 0 0 0 1 3039.dat

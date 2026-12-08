@@ -80,7 +80,7 @@ ui:show your build
 
 Holding a part and can't find its step? Press **Where does this go?** (the camera beside the step's words) and take a photo of it, or choose a picture on a computer.
 
-1. The first time, Build it says where the photo goes: to Brickognize, a service that recognises parts. Only the photo is sent, never the model, and nothing goes until you choose one. Agreeing here or in the parts bin counts for both.
+1. The first time, Build it says where the photo goes: to Brickognize, a service that recognises parts. Only the photo is sent, never the model, and nothing goes until you choose one. Agreeing here or in the parts browser counts for both.
 2. Build it goes to the first step you haven't built yet that uses that part, with the part's place outlined. Building **One part** at a time, it goes to that part itself.
 3. A card under the top bar names the part and its colour. If the part goes in more than one step, it says how many and lists them, each a button. **Not it?** offers Brickognize's other guesses, and **Back to step N** takes you back to where you were.
 

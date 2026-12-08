@@ -59,7 +59,11 @@ printed at true size.
   files `picture_file.gd`, `PictureFile`; starters `starters.gd`, `Starters`):
   opened from the parts bin's **Print…** (the part in hand, a 2 x 2 tile when
   none), from the figure builder's "Draw a print…" ([minifig](minifig.md)), or by
-  typing a part into "or print on". A tab per area. Tools: brush and eraser
+  typing a part into "or print on". From Prints it, the sticker sheet and
+  Printed versions are BwPanels (`PrintStudio.setup`, uxaudit2 F3): the dialog's
+  face, title, x and Escape, `sheet_close` / `versions_close` the dialog's x;
+  over the figure builder's dialog the designer takes the Dialog role's face and
+  keeps its own title row. A tab per area. Tools: brush and eraser
   (round, hard-edged), line, box and oval (filled or outlined), fill (a run of one
   colour on the active layer, on the raw pixels as one int each), text (the font's
   own glyphs from the text server, so headless too), pick a colour, **Move

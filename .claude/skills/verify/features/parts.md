@@ -62,7 +62,7 @@ geometry in front of them.
   sheet's head says Parts), the places leading the kinds' one strip, the
   palette's swatches only on a tablet's panel; a tile tapped takes the part
   and the sheet goes; its "All N colours" ("parts_all_colours") opens the
-  Colour sheet with the part in hand's colours first, most sets first, each
+  Colour sheet with the part in hand's colours first in the palette's fixed order, each
   saying under it in how many sets ("phone_part_colour_N",
   `PhoneShell._part_colours`). `Main.parts_finder()` is the browser there, so
   "part search", "first part" and the state's `found` are the browser's. The
@@ -79,7 +79,9 @@ geometry in front of them.
   is selected. A BwPopover titled Colour with its × holding the bin's colour
   section lent (its fold head left out): "Only parts made in it", the search
   "Name or number" (the keys in it), All N, and a scrolling grid, the part in
-  hand's (or the selected part's) own colours first, most sets first, each
+  hand's (or the selected part's) own colours first, in one order fixed before
+  its counts come (`PartsBin.part_colours`: those its list names, the colours
+  in the most sets of all first, then any other a set has it in; phonefix), each
   with "N sets" under it ("PartColours"), then Solid, Transparent and the
   rest; the colour in use lit. A swatch clicked, or Enter in the search,
   takes it (the colour for new parts, or the selection painted) and puts it
