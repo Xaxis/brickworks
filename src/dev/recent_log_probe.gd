@@ -4,14 +4,15 @@
 ## A logger is called for "Stack overflow" at the bottom of the stack that
 ## overflowed. lookrules2's probes printed "While attempting to print an
 ## error, another error was printed: Stack overflow ... at:
-## RecentLog._log_error (recent_log.gd:39)" with each of 44,020 overflows:
-## line 39 was RecentLog's own call to _keep, one more frame than the stack
-## had. Its body now calls nothing of its own. What is left is the engine's:
-## entering any script logger there is refused (an empty _log_error is too,
-## at its func line; guards' experiment, 12-07), Godot ends that at one level
-## ("another error" once an overflow), and the stack then unwinds with
-## "Stack underflow! (Engine Bug)" a frame. That is no recursion, and the
-## spin that wrote 96 GB is stopped by probe.sh's watchdog (REPEATS).
+## RecentLog._log_error (recent_log.gd:39)" with each of 44,020 overflows,
+## read as RecentLog recursing. Line 39 is its func line: the engine refuses
+## entry to any script logger there (an empty _log_error is refused the same,
+## guards' experiment, 12-07), Godot ends that at one level, and the stack
+## then unwinds with "Stack underflow! (Engine Bug)" a frame. RecentLog adds
+## nothing of its own, and nothing recurses; the cure for that log was the
+## follower's re-entry (BwTheme.Smoother) and probe.sh's watchdog (REPEATS,
+## CAP). This holds RecentLog to that: no error in its body, the engine's
+## one level, and an ordinary error still kept and handed on.
 ##
 ## A run of its own (this script with --child) installs a RecentLog as the app
 ## does (Main), recurses until GDScript says "Stack overflow", then raises an

@@ -32,53 +32,29 @@ var _lines: PackedStringArray = []
 var _lock := Mutex.new()
 
 
-## The threads writing a line now, by id: an error raised while one is
-## written is not written again.
-var _writing: Dictionary = {}
-
-
-# Each of these calls no function of this script, only the engine's own. A
-# logger is called for "Stack overflow" at the bottom of the stack that
-# overflowed, and one more script call there overflowed again: lookrules2's
-# runs printed "While attempting to print an error, another error was
-# printed: Stack overflow ... at: RecentLog._log_error" with each of 44,020
-# overflows, doubling a log that filled the disk (startfix, 12-07). And an
-# error raised while a line is written (on the same thread) returns at once
-# rather than being written in turn.
 func _log_message(message: String, error: bool) -> void:
-	var thread: int = OS.get_thread_caller_id()
-	_lock.lock()
-	if not _writing.has(thread):
-		_writing[thread] = true
-		for one: String in (("ERROR: " if error else "") + message).strip_edges(false, true).split("\n", false):
-			_lines.append(one.left(WIDEST))
-		if _lines.size() > KEPT:
-			_lines = _lines.slice(_lines.size() - KEPT)
-		_writing.erase(thread)
-	_lock.unlock()
+	_keep(("ERROR: " if error else "") + message)
 
 
 func _log_error(function: String, file: String, line: int, code: String, rationale: String,
 		_editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
-	var thread: int = OS.get_thread_caller_id()
-	_lock.lock()
-	if _writing.has(thread):
-		_lock.unlock()
-		return
-	_writing[thread] = true
 	var said: String = "%s: %s (%s:%d, %s)" % [KINDS[clampi(error_type, 0, KINDS.size() - 1)],
 		rationale if not rationale.is_empty() else code, file.get_file(), line, function]
-	for one: String in said.strip_edges(false, true).split("\n", false):
-		_lines.append(one.left(WIDEST))
-	if _lines.size() > KEPT:
-		_lines = _lines.slice(_lines.size() - KEPT)
-	var upto: PackedStringArray = _lines.duplicate()
-	_writing.erase(thread)
-	_lock.unlock()
+	_keep(said)
 	if error_type == SCRIPT and on_error.is_valid():
 		# Deferred: from whichever thread printed, to the main one, where a
 		# notice can be shown.
-		on_error.call_deferred(said.left(WIDEST), upto)
+		on_error.call_deferred(said.left(WIDEST), last())
+
+
+func _keep(said: String) -> void:
+	var lines: PackedStringArray = said.strip_edges(false, true).split("\n", false)
+	_lock.lock()
+	for one: String in lines:
+		_lines.append(one.left(WIDEST))
+	if _lines.size() > KEPT:
+		_lines = _lines.slice(_lines.size() - KEPT)
+	_lock.unlock()
 
 
 ## The last [param most] lines, oldest first.
