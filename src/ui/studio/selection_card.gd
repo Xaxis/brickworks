@@ -417,7 +417,7 @@ func refresh() -> void:
 		if ready != null:
 			_picture.show_picture(ready, false)
 		thumbnails.watch(self, [_picture] as Array[ThumbTile])
-	_title.text = (Inventory._tidy(info.name) if info != null else first.part_id) if one \
+	_title.text = (PartWords.shown(info.name, info.id) if info != null else first.part_id) if one \
 		else Counted.of(ids.size(), "part")
 	# "3032 · 4 × 6 studs, 1 plate high": its number and its size.
 	var size: String = ModelSize.of_bricks([first], library).studs_words() if one else ""
@@ -463,9 +463,14 @@ func _on_steps_planned() -> void:
 func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo) -> void:
 	var library: PartLibrary = shell.library
 	var colour: PartLibrary.BrickColor = library.color(first.color_code)
-	_colour_name.text = colour.name.replace("_", " ")
-	_colour_name.tooltip_text = ("LEGO® %s" % colour.lego_name.replace("_", " ")) \
-		if not colour.lego_name.is_empty() else ""
+	# The app's one name for a colour (PartsDock.colour_said); LEGO's own
+	# for it, where it differs, said as what LEGO calls it, never as a
+	# second name of the app's (uxaudit3 item 6: "LEGO® Bright Red" here,
+	# "Red" in the palette).
+	_colour_name.text = PartsDock.colour_said(colour)
+	var lego: String = colour.lego_name.replace("_", " ")
+	_colour_name.tooltip_text = tr("LEGO calls it %s") % lego \
+		if not lego.is_empty() and lego != _colour_name.text else ""
 	_all.visible = all_colours.is_valid()
 	# Made again only for another part or colour: a move or a turn keeps the
 	# swatch a press may be on.
@@ -513,7 +518,7 @@ func _swatch(code: int, chosen: bool) -> TextureButton:
 	button.texture_hover = swatch_picture(colour.rgb, true)
 	button.texture_pressed = swatch_picture(colour.rgb, true)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.tooltip_text = "%s (%d)" % [colour.name.replace("_", " "), code]
+	button.tooltip_text = PartsDock.colour_said(colour)
 	button.accessibility_name = button.tooltip_text
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(func() -> void:

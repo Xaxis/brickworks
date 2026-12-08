@@ -601,7 +601,9 @@ func _build() -> void:
 	_stage.item_selected.connect(_pick_stage)
 	right.add_child(_stage)
 
-	_heading(right, "Light")
+	# "Lighting": "Light" is the theme's (View › Theme, Settings › Look), and
+	# one English word had one translation, a lamp's.
+	_heading(right, "Lighting")
 	_light = OptionButton.new()
 	_light.add_theme_font_size_override("font_size", 12)
 	_light.add_item("Three lights, as in the window")

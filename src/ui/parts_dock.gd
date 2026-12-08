@@ -686,16 +686,11 @@ func _on_catalogue(_count: int = 0) -> void:
 	_fill_kinds()
 	_show_colour(true)
 	_light_places()
-	_search.placeholder_text = tr("Search %s parts") % PartsBin._comma(_reachable_count())
+	# Its count is the list's own once it is laid (_say_status): one count of
+	# the parts, never a catalogue's 28,548 over the list's 10,466.
+	_search.placeholder_text = tr("Search parts")
 	library.prepare_search()
 	_relist()
-
-
-func _reachable_count() -> int:
-	var count: int = 0
-	for kind: String in _kind_counts:
-		count += int(_kind_counts[kind])
-	return count
 
 
 func _count_kinds() -> void:
@@ -1724,11 +1719,9 @@ func _show_hand() -> void:
 		_hand_chip.texture = _colour_icon(colour.shown, 22)
 		_hand_name.text = PartsDock.colour_said(colour)
 		_hand_chip.tooltip_text = tr("Colour for new parts: %s") % _hand_name.text
-	var current: int = 0
-	for code: int in library.colors:
-		if library.is_current(code):
-			current += 1
-	_hand_all.text = tr("All %d colours") % current if current > 0 else tr("All colours")
+	# The act's one name, as the inspector and the command say it: the count
+	# was the palette's alone ("All 90 colours" beside the picker's "All 320").
+	_hand_all.text = tr("All colours")
 	for child: Node in _hand_colours.get_children():
 		_hand_colours.remove_child(child)
 		child.queue_free()
@@ -1913,8 +1906,14 @@ func _say_status() -> void:
 				line = tr("No part answers \"%s\": try fewer words") % _query.strip_edges()
 			else:
 				line = tr_n("%s part", "%s parts", count) % PartsBin._comma(count)
+				# Every part listed, nothing asked: the search says the same
+				# count the line under it does.
+				if _query.strip_edges().is_empty() and where.is_empty() and _set_title.is_empty():
+					_search.placeholder_text = tr("Search %s parts") % PartsBin._comma(count)
 	if count > 0 and folded > 0:
-		line += " · " + tr("%s variants folded") % PartsBin._comma(folded)
+		# Said as people say it: the prints and other versions of a part
+		# are inside its tile (+N), not "variants folded".
+		line += " · " + tr("%s prints and versions inside") % PartsBin._comma(folded)
 	if not where.is_empty() and count > 0:
 		line += " · " + where
 	if _named_colour >= 0 and library.color(_named_colour) != null:

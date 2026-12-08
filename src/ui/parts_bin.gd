@@ -1415,7 +1415,9 @@ func _build_swatches() -> void:
 			_palette.add_child(_flow_of(rest))
 
 	colour_total = total
-	_all_colours.text = "Current only" if everything else "All %d" % total
+	# What the press does, in words; the counts are its tooltip's. "All 320"
+	# beside the palette's "All 90 colours" was one act with two counts.
+	_all_colours.text = "Current only" if everything else "Older colours too"
 	if library.recent_since > 0:
 		_all_colours.tooltip_text = (
 			"Only the %d colours in sets since %d" % [current, library.recent_since]
@@ -1559,8 +1561,7 @@ func _build_found(asked: String) -> void:
 	title.modulate = Color(1, 1, 1, 0.7)
 	# The first by name, so a person types only until it is the one wanted.
 	title.text = "No colour is called that" if found.is_empty() \
-		else "%s (%d) first of %d: Enter takes it" % [found[0].name, found[0].code,
-			found.size()]
+		else "%s first of %d: Enter takes it" % [PartsDock.colour_said(found[0]), found.size()]
 	_found_first = -1 if found.is_empty() else found[0].code
 	_palette.add_child(title)
 	if not found.is_empty():
@@ -2034,7 +2035,9 @@ func _swatch_tip(color: PartLibrary.BrickColor, info: PartLibrary.PartInfo,
 ## part in hand (PartsDock) as for the bin's grid: one wording.
 static func swatch_tip(from: PartLibrary, color: PartLibrary.BrickColor, info: PartLibrary.PartInfo,
 		made: int, sets: int = -1) -> String:
-	var tip: String = "%s (%d), %s" % [color.name, color.code, color.finish_name()]
+	# The colour's one name (PartsDock.colour_said), never its LDraw number
+	# beside it: "Dark Grey (8)" here was "Dark Grey" everywhere else.
+	var tip: String = "%s, %s" % [PartsDock.colour_said(color), color.finish_name()]
 	if not from.is_current(color.code) and from.recent_since > 0:
 		if from.colour_use(color.code).y > 0:
 			tip += "\nnot in a set since %d" % from.recent_since
@@ -5007,14 +5010,12 @@ static func tile_name(info: PartLibrary.PartInfo) -> String:
 		var given: String = PartPrints.given_name(info.name)
 		if not given.is_empty():
 			return given
-	var name: String = Inventory._tidy(info.name)
-	while not name.is_empty() and name[0] in ["=", "~", "_"]:
-		name = name.substr(1)
+	# The app's one name for a part (PartWords.english), its brackets left
+	# to the tooltip.
+	var name: String = PartWords.english(info.name)
 	var bare: String = BRACKETED.sub(name, "", true)
 	if not bare.strip_edges().is_empty():
 		name = bare
-	name = SIZE_WORDS.sub(name, "$1×", true)
-	name = name.replace("Slope Brick ", "Slope ")
 	return Inventory._tidy(name)
 
 
@@ -5032,9 +5033,8 @@ static func said_name(info: PartLibrary.PartInfo) -> String:
 
 
 ## What a name puts in brackets, "(Thick C-Clip)", which a tile leaves to
-## its tooltip; and a size's " x " between two numbers.
+## its tooltip.
 static var BRACKETED := RegEx.create_from_string("\\s*[(\\[][^)\\]]*[)\\]]")
-static var SIZE_WORDS := RegEx.create_from_string("(\\d) x (?=\\d)")
 
 
 ## [param label]'s name in its lines at [param width]: broken between words,

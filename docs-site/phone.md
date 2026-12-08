@@ -47,7 +47,7 @@ ui:finger taps to undo and redo and turn
 - Swipe its head up to fill the screen, down to half, or most of the way down to close it.
 - The search is at the top. Under it, one row of whole chips: **All**, **Recent**, **Favourites**, **Fits** and the kinds that fit, then **More…**, which has **Techniques**, **New parts** and every kind.
 - Tap a part to take it in hand: the sheet goes and the model is all there. A part with printed versions shows how many at its corner; tap the number to see them.
-- At its foot, the colour for new parts. **All 90 colours** (or however many) opens **Colour** with the part in hand's own colours first, each saying in how many sets it comes in that colour, and **rare** where it is three or fewer. On its side the panel leaves the foot out for its parts; **Colour** on the rail opens the same.
+- At its foot, the colour for new parts. **All colours** opens **Colour** with the part in hand's own colours first, each saying in how many sets it comes in that colour, and **rare** where it is three or fewer. On its side the panel leaves the foot out for its parts; **Colour** on the rail opens the same.
 - While you type, the sheet fills the room above the keyboard, so what the search finds is in sight.
 - **Make a part…**, **Print on a part…** and **Put a sticker on…** are in **More**, under **Build**, **Make**.
 

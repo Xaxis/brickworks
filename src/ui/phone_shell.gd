@@ -1955,7 +1955,7 @@ func hint() -> String:
 		return _line("Tap where it goes", "Delete puts it back")
 	if verbs.shows_ghost():
 		var info: PartLibrary.PartInfo = library.parts.get(builder.held_part)
-		var name: String = Inventory._tidy(info.name) if info != null else builder.held_part
+		var name: String = PartWords.shown(info.name, info.id) if info != null else builder.held_part
 		return _line("Tap to put %s down" % name, "Delete puts it back · drag turns the view")
 	match verbs.mode:
 		"delete":

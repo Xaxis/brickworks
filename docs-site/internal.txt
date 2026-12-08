@@ -115,3 +115,4 @@ cli:prompt pictures  # tools/prompt_pictures.mjs draws the docs world's quick bu
 cli:challenge rules check  # tools/challenge_rules_check.mjs writes the site's challenge_check answers for the studio's ticks to be compared with; a person meets the line's ticks, not it
 ui:parts browser  # PartsDock is made by Main.parts_dock() and mounted by the next studio's left dock (studioshell, on branch nextgen) and the phone's Parts sheet; until that lands no screen shows it, and its page is written with the mount
 lib:a panel asked in a dialog  # DialogContent is how Versions, Comments, Build together, Pattern and Send feedback are shown in the app's one dialog; a person meets those panels, each in its own page, not it
+cli:settle guard  # src/ui/settle_guard.gd names a control whose layout never settles and fails a probe's run (layoutloop); a check's guard, which a person never meets

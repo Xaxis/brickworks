@@ -221,6 +221,7 @@ func _build() -> void:
 	to_keys.pressed.connect(open_keys)
 	navigation.add_child(to_keys)
 	var look: VBoxContainer = _section_pages["look"]
+	_theme(look)
 	_interface(look)
 	if not OS.has_feature("web"):
 		_graphics(look)
@@ -964,6 +965,9 @@ func _presets(column: VBoxContainer) -> void:
 		"Whose keys these are: Brickworks', or those of the program you come from")
 
 
+## Settings, Look, Theme (ThemeChoice): System, Light or Dark, the site's
+## one choice in a browser.
+var theme_choice: BwSegmented
 ## Settings, Interface size and Reduce motion (ShellPrefs): for eyes that
 ## want the words bigger, and for anyone whom motion on a screen makes ill.
 var interface_choice: OptionButton
@@ -971,6 +975,23 @@ var reduce_motion: CheckBox
 ## Settings, Language (Language): English, German, French or Spanish, each
 ## named in its own words, on Interface size's line.
 var language_choice: OptionButton
+
+
+func _theme(column: VBoxContainer) -> void:
+	var words := PackedStringArray()
+	for said: String in ThemeChoice.WORDS:
+		words.append(tr(said))
+	theme_choice = BwSegmented.make(words, ThemeChoice.CHOICES.find(ThemeChoice.chosen()), tr("Theme"))
+	theme_choice.names = PackedStringArray(["theme_system", "theme_light", "theme_dark"])
+	theme_choice.changed.connect(func(index: int) -> void:
+		ThemeChoice.choose(ThemeChoice.CHOICES[index])
+		changed.emit())
+	# Chosen elsewhere (the command search, the site in another tab): shown.
+	ThemeChoice.heard.changed.connect(func() -> void:
+		if is_instance_valid(theme_choice):
+			theme_choice.selected = ThemeChoice.CHOICES.find(ThemeChoice.chosen()))
+	_setting_row(column, "Theme", theme_choice, "System follows your computer's light or dark; "
+		+ "in a browser the site and the app share one choice")
 
 
 func _interface(column: VBoxContainer) -> void:
@@ -1394,6 +1415,10 @@ func controls_by_name() -> Dictionary:
 	# Each section's row, to show it as a person does: settings_section_look.
 	for id: String in _section_rows:
 		named["settings_section_" + id] = _section_rows[id]
+	# Theme's three: theme_system, theme_light, theme_dark.
+	if theme_choice != null and theme_choice.is_node_ready():
+		for segment: Button in theme_choice.buttons():
+			named[str(segment.name)] = segment
 	if _ai_page.visible:
 		named.merge(ai.controls_by_name())
 		named["ai_back"] = _back

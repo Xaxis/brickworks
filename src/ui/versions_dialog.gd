@@ -47,14 +47,23 @@ func _ready() -> void:
 		await bar._on_save()
 		fill())
 	column.add_child(_save)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(420, 300)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
+	_scroll = ScrollContainer.new()
+	_scroll.custom_minimum_size = Vector2(420, 0)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(_scroll)
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rows.theme_type_variation = &"FieldColumn"
-	scroll.add_child(_rows)
+	_scroll.add_child(_rows)
+
+
+## The saves' list: as tall as its rows, up to [constant LIST_MOST], and
+## none at all with no saves (uxaudit3 item 7: a 300-unit empty box round
+## one sentence). Sized by the rows it holds, never by its own size.
+var _scroll: ScrollContainer
+const LIST_MOST := 300.0
+## A row's height, its words on up to two lines beside its buttons.
+const ROW_TALL := 48.0
 
 
 ## Show the versions of the model on the baseplate; with [param to_compare],
@@ -69,6 +78,7 @@ func open(to_compare: bool = false) -> void:
 ## The rows again, for the model on the baseplate as it is now.
 func fill() -> void:
 	for child: Node in _rows.get_children():
+		_rows.remove_child(child)
 		child.queue_free()
 	_opens.clear()
 	_compares.clear()
@@ -95,6 +105,8 @@ func fill() -> void:
 		_note.text += ("\n\nThe model on the baseplate has changes that are not saved, and "
 			+ "opening a version replaces them. Save it first to keep them as a version.")
 	_save.visible = unsaved
+	_scroll.visible = not _shown.is_empty()
+	_scroll.custom_minimum_size.y = minf(_shown.size() * ROW_TALL, LIST_MOST)
 	for n: int in _shown.size():
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)

@@ -5681,7 +5681,7 @@ msgid "Contact shadow under the model"
 msgstr "Sombra de contacto bajo el modelo"
 
 msgid "Light"
-msgstr "Luz"
+msgstr "Claro"
 
 msgid "Three lights, as in the window"
 msgstr "Tres luces, como en la ventana"
@@ -21444,3 +21444,39 @@ msgstr "Por página: según quepan"
 
 msgid "As they fit"
 msgstr "Según quepan"
+
+msgid "Lighting"
+msgstr "Iluminación"
+
+msgid "System"
+msgstr "Sistema"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "System follows your computer's light or dark; in a browser the site and the app share one choice"
+msgstr "Sistema sigue el claro u oscuro de tu ordenador; en un navegador, el sitio y la app comparten una sola elección"
+
+msgid "Light or dark as your computer has it"
+msgstr "Claro u oscuro, como lo tenga tu ordenador"
+
+msgid "The app in light, whatever your computer says"
+msgstr "La app en claro, diga lo que diga tu ordenador"
+
+msgid "The app in dark, whatever your computer says"
+msgstr "La app en oscuro, diga lo que diga tu ordenador"
+
+msgid "%s new in your feed"
+msgstr "%s novedades en tu feed"
+
+msgid "Notices: %s new in your feed"
+msgstr "Avisos: %s novedades en tu feed"
+
+msgid "LEGO calls it %s"
+msgstr "LEGO lo llama %s"
+
+msgid "Older colours too"
+msgstr "También colores antiguos"
+
+msgid "%s prints and versions inside"
+msgstr "%s impresiones y versiones dentro"

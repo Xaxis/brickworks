@@ -171,6 +171,9 @@ const DEFAULTS: Dictionary = {
 	# Settings, Reduce motion: no model going up brick by brick, no light
 	# crossing a waiting picture, and the view goes where it is sent at once.
 	"reduce_motion": false,
+	# Settings, Look, Theme at a desk (ThemeChoice): "system", "light" or
+	# "dark". A browser keeps it where the site does (brickworks.theme).
+	"theme": "system",
 	# Settings, Sound and touch (FeelAudio): sound as a part snaps on, is
 	# lifted or refused, a turn's steps, undo and redo, a save; on out of the
 	# box, quiet. Its volume, 0 to 1; the kinds turned off ("snap", "lift",

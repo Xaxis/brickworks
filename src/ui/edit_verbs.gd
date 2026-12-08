@@ -1851,7 +1851,7 @@ func hint() -> String:
 		"place":
 			var info: PartLibrary.PartInfo = library.parts.get(builder.held_part) \
 				if library != null else null
-			var named: String = Inventory._tidy(info.name) if info != null else builder.held_part
+			var named: String = PartWords.shown(info.name, info.id) if info != null else builder.held_part
 			# On a train track's end, what R does there (TrackSnap).
 			if builder.tracks.on_end:
 				return Keymap.filled("Placing %s on the end of %s: click puts it there · {rotate_held|puts its next end to the joint}%s · Esc lets go") % [
