@@ -67,7 +67,7 @@ var _failures: int = 0
 var _main: Node
 var _guard: SettleGuard
 var _shell: Shell
-var _sweeps: int = 0
+var _swept: int = 0
 var _sizes: int = 0
 var _began: int = 0
 
@@ -155,10 +155,8 @@ func _run() -> void:
 	print("layout_settle_probe: %s, %s, %d parts, %s; states %s, steps of %d units" % [_layout,
 		"by a finger" if _layout != "desktop" else "with a mouse", world.brick_count(),
 		", ".join(_ratios.map(func(r: float) -> String: return "@%sx" % str(r))), ",".join(_states), _step])
-	for ratio: float in _ratios:
-		await _to_ratio(ratio)
-		for state: String in _states:
-			await _state(state, ratio)
+	for state: String in _states:
+		await _state(state)
 	_report()
 	if _layout == "desktop" and not _alone:
 		for other: String in ["tablet", "phone"]:
@@ -166,70 +164,75 @@ func _run() -> void:
 	_finish()
 
 
-## One state set up, swept, and put back.
-func _state(state: String, ratio: float) -> void:
-	var at: String = "@%sx" % str(ratio)
+## One state set up, swept at each ratio in turn (the density changing under
+## it, as a browser zoomed or a window moved to another screen), and put back.
+func _state(state: String) -> void:
 	match state:
 		"out":
-			await _sweep("signed out %s" % at)
+			await _sweeps("signed out")
 		"in":
 			_sign_in()
 			await _settle()
 			var face: Variant = (_main.get("_bar") as ModelBar).get("_face")
-			_check(face != null and str((face as Object).get("letter")) == "A", "%s: signed in and told who (her face)"
-				% at)
-			await _sweep("signed in %s" % at)
+			_check(face != null and str((face as Object).get("letter")) == "A", "signed in and told who (her face)")
+			await _sweeps("signed in")
 			await (_main.get("_account") as Account).sign_out()
 			await _settle()
 		"panels":
 			var opened: int = 0
 			for name: String in PANELS:
 				if not _shell.run(name):
-					print("  --    %s %s: not runnable here (%s)" % [name, at, _shell.call("why_not", name)
-						if _shell.has_method("why_not") else "Shell.can"])
+					print("  --    %s: not runnable here" % name)
 					continue
 				await _settle()
 				var panel: Control = _shown_panel()
 				if panel == null:
-					print("  --    %s %s: ran, no panel in the tools' column" % [name, at])
+					print("  --    %s: ran, no panel in the tools' column" % name)
 					continue
 				opened += 1
-				await _sweep("%s open %s (%s)" % [name, at, "under the model" if bool(_main.get("_tool_sheet"))
+				await _sweeps("%s open (%s)" % [name, "under the model" if bool(_main.get("_tool_sheet"))
 					else "beside it"])
 				if panel.has_method(&"close"):
 					panel.call(&"close")
 				else:
 					panel.visible = false
 				await _settle()
-			_check(opened >= 4, "%s: %d of the %d tools' panels opened and swept" % [at, opened, PANELS.size()])
+			_check(opened >= 4, "%d of the %d tools' panels opened and swept" % [opened, PANELS.size()])
 		"tabs3":
 			for model: String in ["car", "boat", "house"]:
 				await _open("res://models/%s.ldr" % model)
-			await _sweep("three tabs (%s) %s" % [", ".join(_titles()), at])
+			await _sweeps("tabs %s" % ", ".join(_titles()))
 		"tabs6":
 			if _titles().size() < 3:
 				for model: String in ["car", "boat", "house"]:
 					await _open("res://models/%s.ldr" % model)
 			for model: String in ["kart", "tree", "bench"]:
 				await _open("res://models/%s.ldr" % model)
-			await _sweep("%d tabs %s" % [_titles().size(), at])
+			await _sweeps("%d tabs" % _titles().size())
 		"simple":
 			_main.call("use_controls", &"simple")
 			await _settle()
-			await _sweep("Simple %s" % at)
+			await _sweeps("Simple")
 			_main.call("use_controls", &"full")
 			await _settle()
 		"left", "right":
 			var command: String = "panel_" + state
 			if not _shell.run(command):
-				print("  --    %s %s: not runnable here" % [command, at])
+				print("  --    %s: not runnable here" % command)
 				return
 			await _settle()
-			await _sweep("the %s panel folded %s" % [state, at])
+			await _sweeps("the %s panel folded" % state)
 			_shell.run(command)
 			await _settle()
 		_:
 			_check(false, "a state called %s" % state)
+
+
+## [method _sweep] at each of the run's ratios in turn.
+func _sweeps(what: String) -> void:
+	for ratio: float in _ratios:
+		await _to_ratio(ratio)
+		await _sweep("%s @%sx" % [what, str(ratio)])
 
 
 ## The window sized across the layout's widths and back in steps of [member
@@ -257,7 +260,7 @@ func _sweep(what: String) -> void:
 		await _to_size(size)
 		busiest = maxi(busiest, _guard.last_total)
 	var still: String = await _still()
-	_sweeps += 1
+	_swept += 1
 	_sizes += sizes.size()
 	var tripped: PackedStringArray = _guard.said.slice(said)
 	_check(tripped.is_empty() and still.is_empty(),
@@ -279,7 +282,7 @@ func _to_size(units: Vector2i) -> void:
 ## Another device ratio, the window kept in units: a browser zoomed, or the
 ## window taken to a screen of another density.
 func _to_ratio(ratio: float) -> void:
-	if is_equal_approx(Room.device_ratio, ratio) and _sweeps > 0:
+	if is_equal_approx(Room.device_ratio, ratio) and _swept > 0:
 		return
 	Room.device_ratio = ratio
 	var start: Vector2i = LAYOUTS[_layout]["size"]
@@ -390,7 +393,7 @@ func _layout_alone(other: String) -> void:
 
 
 func _report() -> void:
-	print("  (%s: %d sweeps, %d sizes in %.0f s; the most one control heard in one frame: %s)" % [_layout, _sweeps,
+	print("  (%s: %d sweeps, %d sizes in %.0f s; the most one control heard in one frame: %s)" % [_layout, _swept,
 		_sizes, (Time.get_ticks_msec() - _began) / 1000.0, "; ".join(_guard.most.keys().map(
 			func(key: String) -> String: return "%s %d (%s)" % [key, int(_guard.most[key][0]), _guard.most[key][1]]))])
 
