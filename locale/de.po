@@ -21429,3 +21429,6 @@ msgstr "Schritte des Autors"
 
 msgid "Per page: as fit"
 msgstr "Pro Seite: wie es passt"
+
+msgid "As they fit"
+msgstr "Wie sie passen"

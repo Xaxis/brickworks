@@ -21428,3 +21428,6 @@ msgstr "Pasos del autor"
 
 msgid "Per page: as fit"
 msgstr "Por página: según quepan"
+
+msgid "As they fit"
+msgstr "Según quepan"

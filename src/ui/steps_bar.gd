@@ -3249,7 +3249,10 @@ func _show_look() -> void:
 	callout.set_pressed_no_signal(not unit.is_empty() and BookletLooks.callout_on(_world, unit))
 	(_look_toggles["highlight"] as Button).set_pressed_no_signal(BookletLooks.highlight_on(_world))
 	var most: int = int(BookletLooks.booklet(_world).get("per_page", 0))
-	_per_page.text = "Per page: %s" % ("as fit" if most == 0 else str(most))
+	# In the Booklet's panel beside its words, "Steps on a page", its value
+	# alone (stepsbar); a phone's row says both.
+	_per_page.text = ("Per page: %s" % ("as fit" if most == 0 else str(most))) if _compact \
+		else (tr("As they fit") if most == 0 else str(most))
 	var said: String = BookletLooks.said(_world, section, step) if step >= 0 else ""
 	_look_said.text = said if not said.is_empty() else "as the booklet chooses"
 	# A callout's step: its own view first, which the view buttons turn.

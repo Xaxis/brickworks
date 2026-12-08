@@ -21428,3 +21428,6 @@ msgstr "Étapes de l'auteur"
 
 msgid "Per page: as fit"
 msgstr "Par page : selon la place"
+
+msgid "As they fit"
+msgstr "Selon la place"
