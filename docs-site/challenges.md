@@ -22,15 +22,15 @@ lib:the monthly challenge's rules
 
 While a challenge is open, the bell at the right of the studio's top bar lists it, in Full and in Simple: its name and its days left, such as *Wheels and tracks · 8 days left · 0 of 3 rules kept*. The bell has a yellow dot the first time a challenge is there; after that it stays in the list, quietly, until the challenge ends.
 
-![The bell's list under the top bar: Wheels and tracks, 8 days left, 0 of 3 rules kept, with Rules.](/docs/img/challenge-bell.webp "While a challenge is open, the bell lists it.")
+![The bell's list under the top bar: Wheels and tracks, 8 days left, 1 of 3 rules kept, with Rules.](/docs/img/challenge-bell.webp "While a challenge is open, the bell lists it.")
 
 Its **Rules** opens *This month's challenge*, with its rules ticked on the model as it is now: *112 of 150 parts*, *Only parts from set 31009, Small Cottage*, *Tested*. Each rule the model breaks says what to change, such as *Take 12 parts away* or *Swap or take away 2 more Red Brick 2 x 4 (3001) than the set has*. They are the rules the site checks, ticked again each time the model changes. For a challenge that asks for Tested, **Test it** runs the four tests a publish runs; **Publish to enter** opens Share, and **See the challenge** its page. Its **×** or **Esc** closes it, and the bell lists it again.
 
-![The studio with a house open and, over it, This month's challenge: Wheels and tracks, 8 days left, 0 of 3 rules kept, its rules ticked on the model: the parts against the most, the set's parts with what to swap, and Tested with Test it, Publish to enter and See the challenge.](/docs/img/challenge-studio.webp "The bell's Rules: this month's challenge, its rules ticked on the model as you build.")
+![The studio with a house open and, over it, This month's challenge: Wheels and tracks, 8 days left, 1 of 3 rules kept, its rules ticked on the model: the parts against the most, the set's parts with what to swap, and Tested with Test it, Publish to enter and See the challenge.](/docs/img/challenge-studio.webp "The bell's Rules: this month's challenge, its rules ticked on the model as you build.")
 
 When the model keeps the rules, [Share](/docs/sharing#share) says **Enter Wheels and tracks** under **More options**, with how you built it: **Built by hand** or **Built with the assistant**. One press lists it in the gallery with your name on it, publishes it and enters it, and the status line says it is in and where to see it. While a rule is broken, Enter says what to change, and **Publish** alone still publishes.
 
-![Share for the sports car: its name, words and licence, List it in the gallery, and at its foot Enter Wheels and tracks with Built by hand, saying Enter lists it in the gallery with your name on it, publishes it and enters it, over Publish.](/docs/img/challenge-share-enter.webp "Enter, over Publish while the model keeps the rules: one press publishes and enters it.")
+![Share for the sports car: its picture, its name, List it in the gallery and More options, Ask the builders, and at its foot Enter Wheels and tracks, saying Enter lists it in the gallery with your name on it, publishes it and enters it, over Publish.](/docs/img/challenge-share-enter.webp "Enter, over Publish while the model keeps the rules: one press publishes and enters it.")
 
 A copy of this week's [quick build](#quick-build) names the quick build in the bell's list instead, once you have read its brief, and its **Brief** opens *This week's quick build*.
 

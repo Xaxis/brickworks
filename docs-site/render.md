@@ -15,7 +15,7 @@ Render makes a picture of the model worth keeping, a turntable, an animation of 
 
 ## Render a picture {#render}
 
-![The Render dialog: a draft of the car on the left with the four Render buttons under it, and on the right its Preset, Quality, Look, Size, Background, Light and Lights in the model.](/docs/img/render-dialog.webp "File › Render… (F9): the draft on the left is what Render draws.")
+![The Render dialog: a draft of the car on the left with the four Render buttons under it, and on the right its Preset, Quality, Look, Plastic, Size and Background, with Lighting, Lights in the model and the rest further down.](/docs/img/render-dialog.webp "File › Render… (F9): the draft on the left is what Render draws.")
 
 1. Press [[F9]]. The quick draft on the left is drawn again whenever a choice changes, so what comes out is what you see.
 2. Make your choices on the right (below).
@@ -71,7 +71,7 @@ lib:high-key exposure on white
 
 Under **Plastic**, **New** draws the parts straight from the box, and is what Render starts with. **Played with** draws a set that has been played with for years: whites and greys a little yellowed, each part its own amount, a little dust on the tops, finger marks where hands hold it, and each part seated its own way. It changes only the picture, at Best in the Product look, never the model. Where Best is not path traced, Best's own frames draw it too: the same yellowing, dust, finger marks, scuffs and seating, without the traced picture's reflections.
 
-![The boat rendered at Best in the Product look with Plastic › Played with: its white hull a little yellowed, each part its own amount, dust on its tops, each part seated its own way.](/docs/img/render-played.webp "Plastic › Played with: the boat as a set played with for years.")
+![The boat rendered at Best in the Product look with Plastic › Played with: its white parts a little yellowed, each its own amount, dust on its tops, each part seated its own way.](/docs/img/render-played.webp "Plastic › Played with: the boat as a set played with for years.")
 
 <!-- covers
 ui:plastic new or played with
@@ -108,7 +108,7 @@ lib:line art and comic looks
 
 ## Lights in the model {#lights}
 
-![The Render dialog with Light set to Dark and one bulb added under Lights in the model: the draft shows the car lit by the bulb alone, and the bulb's strength, size, shadows and where it hangs are on the right.](/docs/img/render-lights.webp "Lights in the model, Add › Bulb, with Light on Dark.")
+![The Render dialog with Lighting set to Dark and one bulb added under Lights in the model: the draft shows the car lit by the bulb alone, and the bulb's strength, size, shadows and where it hangs are on the right.](/docs/img/render-lights.webp "Lights in the model, Add › Bulb, with Lighting on Dark.")
 
 A model can keep up to eight lights of its own: a spot over a cockpit, a bulb in a lamp post, a low sun.
 

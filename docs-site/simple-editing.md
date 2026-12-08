@@ -26,7 +26,7 @@ Tap a part on the model to select it. **Turn**, **Copy** and **Delete** come up 
 - **Delete** takes it off. Or drag it onto the red bin that shows while you move a part.
 - Tap a colour to paint the selected part.
 
-![A little red, yellow and blue house with a white roof on a 16 by 16 baseplate in Simple on a phone, one roof slope selected, Save and Share at the top left, and the round Turn, Copy and Delete buttons up on the right over the tray.](/docs/img/simple-selected.webp "A tap on a part selects it: Turn, Copy and Delete come up beside it.")
+![A little red, yellow and blue house with a white roof on a 16 by 16 baseplate in Simple on a phone, one roof slope selected, Save and Share at the top left, and Turn, Copy and Delete on the right of the row over the tray, beside Undo and Redo.](/docs/img/simple-selected.webp "A tap on a part selects it: Turn, Copy and Delete come up over the tray.")
 
 ## Hold a part: more like it, or the whole stack {#hold}
 
@@ -58,7 +58,7 @@ ui:more like this and the stack in simple
 - **Share** opens the share panel with just what sharing needs: the **Name**, **List it in the gallery**, **Publish** and **Close**, and once it is published, its link with **Copy link**.
 - **More options** opens the rest of [Full's Share form](/docs/sharing#share), such as who made it, tags, the licence and [Ask the builders](/docs/talk#ask). They hold the same values, so what you set there is sent when you publish, even after **Fewer options** puts it away.
 
-![Share in Simple on a phone: Share this model, A link anyone can open, with no account, the Name, List it in the gallery ticked, Publish, the guidelines, More options and Close.](/docs/img/simple-share-phone.webp "Share in Simple: the name, the gallery and Publish; More options holds the rest.")
+![Share in Simple on a phone: Share this model, A link anyone can open, with no account, the Name, List it in the gallery ticked, More options, the guidelines and Publish, with × at the top to close it.](/docs/img/simple-share-phone.webp "Share in Simple: the name, the gallery and Publish; More options holds the rest.")
 
 ## Models from Full {#from-full}
 

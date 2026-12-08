@@ -13,7 +13,7 @@
     "_over_model",
     "_steps"
    ],
-   "alt": "The timeline under the model: one strip, the steps along it a tick each with the step showing marked and the thumb where the build is, Step 3 of 12 and the bricks so far, and one row under it: Start, Back, Play, Next and End, the speed, the find, then Edit steps and Done.",
+   "alt": "The timeline under the model: one strip, the steps along it a tick each with the step showing marked and the thumb where the build is, Step 1 of 16 and the bricks so far, and one row under it: Start, Back, Play, Next and End, the speed, the find, then Edit steps and Done.",
    "caption": "Build › Timeline (B): one strip under the model.",
    "features": [
     "ui:build steps"

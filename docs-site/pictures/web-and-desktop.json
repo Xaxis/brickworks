@@ -45,7 +45,7 @@
     "@opened"
    ],
    "pad": 0,
-   "alt": "The Brickworks menu open under the mark at the far left of the menu bar: About Brickworks, Send feedback, Find a command with its key Ctrl+/, Brickworks website, Documentation and Account.",
+   "alt": "The Brickworks menu open under the mark at the far left of the menu bar: About Brickworks, Send feedback, Search commands and parts with its key Ctrl+K, Brickworks website, Documentation and Account.",
    "caption": "The Brickworks menu, at the far left of the menu bar.",
    "features": [
     "ui:the app menu"

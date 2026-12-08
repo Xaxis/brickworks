@@ -997,6 +997,9 @@ func _node(path: String) -> Variant:
 		elif part.is_valid_int() and at is Array:
 			var n: int = part.to_int()
 			at = (at as Array)[n] if n >= 0 and n < (at as Array).size() else null
+		elif at is Dictionary:
+			# A control kept by its name (the part maker's family buttons).
+			at = (at as Dictionary).get(part)
 		elif at is Object:
 			at = (at as Object).get(part)
 		else:
@@ -1070,7 +1073,9 @@ func _drawn(path: String) -> Variant:
 	var picture: Vector2 = (shown as TextureRect).texture.get_size()
 	var scale: float = minf(box.size.x / picture.x, box.size.y / picture.y)
 	var size: Vector2 = picture * scale
-	return Rect2(box.position + (box.size - size) / 2.0, size)
+	# A pixel in from each side: the crop rounds outward, and took the
+	# frame's own edge down the right (render-product, 12-08).
+	return Rect2(box.position + (box.size - size) / 2.0, size).grow(-1.0)
 
 
 ## The part of the window a picture shows, padded and kept inside it.

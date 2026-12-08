@@ -86,6 +86,9 @@
       "res://tests/fixtures/brickify/fox.obj"
      ],
      "after": 300
+    },
+    {
+     "see": "_brickify._go"
     }
    ],
    "crop": "@opened",

@@ -121,7 +121,7 @@ ui:colour keys
 
 ## Settings {#settings}
 
-![Settings: Invert zoom direction, Navigate like Studio, Keys like Brickworks and Graphics, Interface size 100% and Language, Reduce motion, Say when a long job is done and Sound and touch: on…, New models start on, Assistant (AI) with AI: Claude…, and the version and Updates at the foot.](/docs/img/panels-settings.webp "Tools › Settings… (,) in the desktop app; a browser has no Graphics or Updates.")
+![Settings open on General: Language, New models start on and Say when a long job is done, with its other parts down the side: Navigation, Look, Sound and touch, Assistant and Updates.](/docs/img/panels-settings.webp "Tools › Settings… (,) in the desktop app, one part at a time; a browser has no Graphics or Updates.")
 
 Settings lists its sections down the left and shows one section's settings beside them; on a phone the list comes first and a section opens over it, with **Settings** at its top to go back. Rest the pointer on a setting to read what it does. **Escape** or the **×** closes it, as every panel over the model closes.
 
@@ -140,7 +140,7 @@ ui:light and dark theme
 
 ## Sound and touch {#sound}
 
-![Settings: Sound and touch: Sound on, Volume at 30%, then What you hear with six switches on: Parts snapping on, Lifting a part, A spot that is taken, Steps of a turn or a hinge, Undo and redo, Saving and a step done.](/docs/img/panels-sound.webp "Settings › Sound and touch: on…, or Sound and touch… in Find a command. A phone adds Buzz as you build.")
+![Settings: Sound and touch: Sound on, Volume at 30%, then What you hear with six switches on: Parts snapping on, Lifting a part, A spot that is taken, Steps of a turn or a hinge, Undo and redo, Saving and a step done.](/docs/img/panels-sound.webp "Settings › Sound and touch: on…, or Sound and touch… in Search commands and parts. A phone adds Buzz as you build.")
 
 Building is heard, quietly, as a real build is: a part snaps on with a click of its own (a plate higher and quicker than a brick, a tile one smooth click, a Technic pin a rasp and a snick, an axle a longer slide, a hinge a dry double click, a tyre a soft thud; trans and chrome ring brighter, a big part lower than a small one, and no two snaps alike). A part lifted, a spot that is taken, each step of a turn or a hinge, undo and redo, a save and a step done each have theirs. Nothing sounds on menus, on hovering or as you type. Every sound is made by Brickworks as it starts, from no recording.
 

@@ -52,7 +52,7 @@
     "_bar._account"
    ],
    "pad": 10,
-   "alt": "The toolbar's right end while a Claude chat works in the tab: a green dot and Claude working · tab k7qd, beside Account.",
+   "alt": "The toolbar's right end while a Claude chat works in the tab: a green dot and Claude working · tab k7qd, then Simple and Full, Share, the bell and Account.",
    "caption": "The toolbar names the tab, and says when a chat is working in it.",
    "features": [
     "ui:this tab and its claude chats"

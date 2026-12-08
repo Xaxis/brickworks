@@ -36,7 +36,7 @@
    "settle": 60,
    "crop": "_page_editor_made",
    "pad": 0,
-   "alt": "Lay out the page, on page 2 of the car's booklet: four steps, each with its picture, parts box and number in a dashed box to drag; rulers along the top and left; and along the top Add words, Add a picture, Draw an arrow, Turn and Opacity, Put back, Apply to later pages and Done.",
+   "alt": "Lay out the page, on page 2 of the car's booklet: its two steps, each with its picture, parts box and number in a dashed box to drag; rulers along the top and left; and along the top Add words, Add a picture, Draw an arrow, Turn and Opacity, Put back, Apply to later pages and Done.",
    "caption": "Lay out… in the Booklet's panel.",
    "features": [
     "ui:the booklet page by hand"

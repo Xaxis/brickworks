@@ -119,7 +119,7 @@
    "pad": 0,
    "width": 1000,
    "settle": 60,
-   "alt": "Printed versions of a red 2 x 2 tile: a grid of the 433 printed and stickered tiles the LEGO Group made, each with its number and name, to swap the selected tile for.",
+   "alt": "Printed versions of a red 2 x 2 tile: a grid of the 433 printed and stickered tiles the LEGO Group made, each with its number and name in a grid that scrolls, to swap the selected tile for.",
    "caption": "Make › Printed versions… swaps a part for a print the LEGO Group made.",
    "features": [
     "ui:printed versions"
@@ -134,17 +134,11 @@
      "after": 90
     },
     {
-     "call": "_elements._choose_family",
-     "args": [
-      9
-     ],
+     "click": "_elements._family_buttons.wedge",
      "after": 90
     },
     {
-     "call": "_elements._chamfer.set_pressed",
-     "args": [
-      true
-     ],
+     "click": "_elements._chamfer",
      "after": 120
     }
    ],
@@ -234,8 +228,8 @@
    "crop": "_figures._own_editor",
    "pad": 0,
    "settle": 60,
-   "alt": "Hair brought in from an STL file, seated on a minifigure's head: Your own hair, Seated on a minifigure's head, and Wear it.",
-   "caption": "Headgear › Your own…: hair from an STL, seated on the head.",
+   "alt": "Hair brought in from an STL file, on a minifigure's head: Your own hair, where the head goes into it (7%) and what to do, make it a little larger or put the hair socket by hand, and Wear it.",
+   "caption": "Headgear › Your own…: hair from an STL, tried on the head, with what to change where it does not fit.",
    "features": [
     "ui:own part from a 3D file",
     "lib:parts from 3D files"

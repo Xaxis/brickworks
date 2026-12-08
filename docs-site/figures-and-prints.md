@@ -90,7 +90,7 @@ lib:sticker sheet
 
 ## Printed versions {#printed-versions}
 
-![Printed versions of a red 2 x 2 tile: a grid of the 433 printed and stickered tiles the LEGO Group made, each with its number and name, to swap the selected tile for.](/docs/img/figures-printed-versions.webp "Make › Printed versions… swaps a part for a print the LEGO Group made.")
+![Printed versions of a red 2 x 2 tile: a grid of the 433 printed and stickered tiles the LEGO Group made, each with its number and name in a grid that scrolls, to swap the selected tile for.](/docs/img/figures-printed-versions.webp "Make › Printed versions… swaps a part for a print the LEGO Group made.")
 
 Select a part and choose **Build › Make › Printed versions…** (or from its right-click menu, or Properties) to swap it for one of the printed or stickered versions the LEGO Group made. A BrickLink Studio model's own prints and stickers come in with it.
 
@@ -134,7 +134,7 @@ A model that uses a part you made carries it whatever it was opened from: your o
 
 Each part you make is named by what it is: its name ends in a tag of its whole file, so the same part made twice is one part, and a part someone else made is never mistaken for yours. A file from an older version of Brickworks may name someone else's part the way it named one of yours; it opens with their part under a name of its own, and both are kept.
 
-![Hair brought in from an STL file, seated on a minifigure's head: Your own hair, Seated on a minifigure's head, and Wear it.](/docs/img/figures-own-hair.webp "Headgear › Your own…: hair from an STL, seated on the head.")
+![Hair brought in from an STL file, on a minifigure's head: Your own hair, where the head goes into it (7%) and what to do, make it a little larger or put the hair socket by hand, and Wear it.](/docs/img/figures-own-hair.webp "Headgear › Your own…: hair from an STL, tried on the head, with what to change where it does not fit.")
 
 **Hair.** In the minifigure builder choose **Headgear**, then **Your own…**, or press **This is hair** on any part from a file. Brickworks stands the hair up and faces it forward (a ponytail's tail at the back, a wig's open side at the face), sizes it to fit round the head, and seats it: the inside of its crown goes on the head's stud, with a socket like a real hair piece's, so it turns with the head. If it guessed wrong, **Turn** and **Tip** put it right. **Wear it** puts it on the figure.
 

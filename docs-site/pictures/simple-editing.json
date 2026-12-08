@@ -17,8 +17,8 @@
     {"frames": 40}
    ],
    "crop": "window",
-   "alt": "A little red, yellow and blue house with a white roof on a 16 by 16 baseplate in Simple on a phone, one roof slope selected, Save and Share at the top left, and the round Turn, Copy and Delete buttons up on the right over the tray.",
-   "caption": "A tap on a part selects it: Turn, Copy and Delete come up beside it.",
+   "alt": "A little red, yellow and blue house with a white roof on a 16 by 16 baseplate in Simple on a phone, one roof slope selected, Save and Share at the top left, and Turn, Copy and Delete on the right of the row over the tray, beside Undo and Redo.",
+   "caption": "A tap on a part selects it: Turn, Copy and Delete come up over the tray.",
    "features": ["ui:simple mode"]
   },
   {
@@ -64,7 +64,7 @@
     {"frames": 30}
    ],
    "crop": "window",
-   "alt": "Share in Simple on a phone: Share this model, A link anyone can open, with no account, the Name, List it in the gallery ticked, Publish, the guidelines, More options and Close.",
+   "alt": "Share in Simple on a phone: Share this model, A link anyone can open, with no account, the Name, List it in the gallery ticked, More options, the guidelines and Publish, with × at the top to close it.",
    "caption": "Share in Simple: the name, the gallery and Publish; More options holds the rest.",
    "features": ["ui:share panel", "ui:simple mode"]
   }

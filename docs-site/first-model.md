@@ -10,7 +10,7 @@ description: Put parts down, colour and turn them, make a step, save the model a
 
 This walks through one small model, from an empty baseplate to a link you can send, in about ten minutes. Open [brickworks.diy/app](/app) and sign in. A first visit is welcomed with three ways in: **Build your first model**, **Start from a blank plate** and **Open a file**, with **Simple** or **Full** to build with at its foot.
 
-![A first visit's welcome over an empty baseplate: three choices, Build your first model, Start from a blank plate and Open a file, and Build with Simple or Full at its foot.](/docs/img/first-model-welcome.webp "A first visit's welcome: build your first model, start on a blank plate, or open a file.")
+![A first visit's welcome over the dimmed studio: three choices, Build your first model, Start from a blank plate and Open a file, and Build with Simple or Full at its foot.](/docs/img/first-model-welcome.webp "A first visit's welcome: build your first model, start on a blank plate, or open a file.")
 
 Came from somebody's model? **Open in the studio** on its page brings you here with that model as your own copy, and offers **Recolour a part**, **Add a part** and **Build it** to start with ([a copy to change](/docs/model-pages#open)); the steps below work on it the same way.
 

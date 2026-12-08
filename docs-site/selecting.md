@@ -99,7 +99,7 @@ ui:radial menu
 scene:ui/components/bw_radial_menu
 -->
 
-![The radial menu round a part of the red car: Turn at the top, Colour, Copy, Connected, Delete lit at the foot with its key under the ring, Hide, Swap and More, and a hole in the middle that keeps the part in sight.](/docs/img/selecting-radial.webp "Hold the right button on a part: its radial menu.")
+![The radial menu round a part of the red car: Rotate at the top, Colour, Copy, Connected, Delete lit at the foot with its key under the ring, Hide, Swap and More, and a hole in the middle that keeps the part in sight.](/docs/img/selecting-radial.webp "Hold the right button on a part: its radial menu.")
 
 Hold the right button down on a part, without moving, and its most used commands come up in a ring round the pointer. Move toward one and let go to do it; let go back in the middle, or press [[Esc]], and nothing is done. A plain right-click still opens the whole menu on the part.
 

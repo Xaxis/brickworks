@@ -118,7 +118,7 @@ lib:motors run by their cables
 
 ## Motions {#motions}
 
-![The Motions panel for a kart: no motions yet, two suggested from what moves (Steer left and right, Turn the gears), each with Keep, and New motion.](/docs/img/joints-motions.webp "Build › Motions… suggests motions from what moves in the model.")
+![The Motions panel for a kart: no motions yet, three suggested from what moves (Steer left and right, Turn the gears, Drive and turn left), each with Keep, and New motion.](/docs/img/joints-motions.webp "Build › Motions… suggests motions from what moves in the model.")
 
 A model can keep named movements in its file: *Open the doors*, *Steer left and right*. **Build › Motions…** ([[Alt+O]]) lists them, and suggests more from what moves.
 

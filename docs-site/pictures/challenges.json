@@ -165,7 +165,7 @@
     }
    ],
    "crop": "window",
-   "alt": "The studio with a house open and, over it, This month's challenge: Wheels and tracks, 8 days left, 0 of 3 rules kept, its rules ticked on the model: the parts against the most, the set's parts with what to swap, and Tested with Test it, Publish to enter and See the challenge.",
+   "alt": "The studio with a house open and, over it, This month's challenge: Wheels and tracks, 8 days left, 1 of 3 rules kept, its rules ticked on the model: the parts against the most, the set's parts with what to swap, and Tested with Test it, Publish to enter and See the challenge.",
    "caption": "The bell's Rules: this month's challenge, its rules ticked on the model as you build.",
    "features": [
     "ui:the month's challenge in the studio"
@@ -254,7 +254,7 @@
     }
    ],
    "crop": "@opened",
-   "alt": "The bell's list under the top bar: Wheels and tracks, 8 days left, 0 of 3 rules kept, with Rules.",
+   "alt": "The bell's list under the top bar: Wheels and tracks, 8 days left, 1 of 3 rules kept, with Rules.",
    "caption": "While a challenge is open, the bell lists it.",
    "features": [
     "ui:the month's challenge in the studio"
@@ -316,8 +316,8 @@
      "after": 60
     }
    ],
-   "crop": "_share_panel",
-   "alt": "Share for the sports car: its name, words and licence, List it in the gallery, and at its foot Enter Wheels and tracks with Built by hand, saying Enter lists it in the gallery with your name on it, publishes it and enters it, over Publish.",
+   "crop": "_share_panel.@face",
+   "alt": "Share for the sports car: its picture, its name, List it in the gallery and More options, Ask the builders, and at its foot Enter Wheels and tracks, saying Enter lists it in the gallery with your name on it, publishes it and enters it, over Publish.",
    "caption": "Enter, over Publish while the model keeps the rules: one press publishes and enters it.",
    "features": [
     "ui:Enter from Share"

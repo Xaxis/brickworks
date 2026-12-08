@@ -51,7 +51,7 @@
    "settle": 60,
    "crop": {"drawn": "_render._preview"},
    "pad": 0,
-   "alt": "The boat rendered at Best in the Product look with Plastic › Played with: its white hull a little yellowed, each part its own amount, dust on its tops, each part seated its own way.",
+   "alt": "The boat rendered at Best in the Product look with Plastic › Played with: its white parts a little yellowed, each its own amount, dust on its tops, each part seated its own way.",
    "caption": "Plastic › Played with: the boat as a set played with for years.",
    "features": ["ui:plastic new or played with"]
   },
@@ -60,9 +60,9 @@
    "source": "app",
    "setup": [
     {"run": "render", "after": 30},
-    {"see": "_render._stage"},
     {"call": "_render._stage.select", "args": [4]},
     {"call": "_render._stage.emit_signal", "args": ["item_selected", 4], "after": 20},
+    {"see": "_render._stage"},
     {"frames": 90}
    ],
    "settle": 60,
@@ -115,13 +115,14 @@
     {"call": "_render._light.select", "args": [4]},
     {"call": "_render._light.emit_signal", "args": ["item_selected", 4], "after": 20},
     {"click": "_render._lamp_adds.0", "after": 30},
+    {"see": "_render._lamp_from_eye"},
     {"frames": 90}
    ],
    "settle": 60,
    "crop": "@opened",
    "pad": 0,
-   "alt": "The Render dialog with Light set to Dark and one bulb added under Lights in the model: the draft shows the car lit by the bulb alone, and the bulb's strength, size, shadows and where it hangs are on the right.",
-   "caption": "Lights in the model, Add › Bulb, with Light on Dark.",
+   "alt": "The Render dialog with Lighting set to Dark and one bulb added under Lights in the model: the draft shows the car lit by the bulb alone, and the bulb's strength, size, shadows and where it hangs are on the right.",
+   "caption": "Lights in the model, Add › Bulb, with Lighting on Dark.",
    "features": ["ui:lights in the model"]
   }
  ]

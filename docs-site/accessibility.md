@@ -11,7 +11,7 @@ Brickworks can be used with the keyboard alone, at a bigger size and with less o
 
 ## The keyboard alone {#keyboard}
 
-![The Parts tab with one part's tile ringed: where the keys are, moved there with the arrows.](/docs/img/accessibility-keyboard.webp "The arrows move the keyboard's focus through the part tiles; Enter takes the part.")
+![Part tiles in the Parts tab with one marked at its four corners: where the keys are, moved there with the arrows.](/docs/img/accessibility-keyboard.webp "The arrows move the keyboard's focus through the part tiles; Enter takes the part.")
 
 1. Press [[F6]]: the keys go from the model into the window's controls.
 2. [[Tab]] and [[Shift+Tab]] move through the window in the order it is drawn: the menus and buttons along the top, the tool bar, the left panel (its tabs, the parts and their colours), the view cube's buttons, the inspector and the timeline. The arrows move along the top bar and the tool bar, and through the parts. A ring shows where you are. [[Enter]] or [[Space]] presses a button.
@@ -26,7 +26,7 @@ ui:accessibility
 
 ## What's This? {#whats-this}
 
-![What's This? on the toolbar: the Snap chooser outlined, and a box under it naming Snap, saying what it does, and that it is off now.](/docs/img/accessibility-whats-this.webp "Help › What's This? (Shift+F1): the next click says what a control does instead of doing it.")
+![What's This? on the toolbar: a box under the Snap chooser naming Snap and saying what it does.](/docs/img/accessibility-whats-this.webp "Help › What's This? (Shift+F1): the next click says what a control does instead of doing it.")
 
 Press [[Shift+F1]], or choose **Help › What's This?**, then click any button, field, chip or panel. Instead of doing what it does, it says so in a box beside it, with whether it is on now and why it is greyed when it is. Over the model, it says what the tool in use does there. [[Esc]], a right click or [[Shift+F1]] again stops asking.
 
