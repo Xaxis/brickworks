@@ -61,8 +61,8 @@
    ],
    "width": 1100,
    "settle": 40,
-   "alt": "The moon rover's solar panel, hinge and all, selected and swung up beside the other lying flat, and Properties beside it saying the ten parts and their Hinge angle, -40.",
-   "caption": "Swing on its hinge (J): the panel, swung 15° a press; Properties says its angle.",
+   "alt": "The moon rover's solar panel, hinge and all, selected and swung up beside the other lying flat, and the inspector beside it: 10 parts in 3 colours, their size together, and Clone, Hide and Delete.",
+   "caption": "Swing on its hinge (J): the panel and its hinge, swung 15° a press.",
    "features": [
     "ui:swing on a hinge",
     "ui:tool modes",
