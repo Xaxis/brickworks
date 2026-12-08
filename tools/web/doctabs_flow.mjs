@@ -32,7 +32,7 @@
 //
 // A picture of each stage to --out (<size>_<nn>_<stage>.png). Exits 0 when
 // every check passed, 1 otherwise.
-import { clickStill, launch, openFromFile, framesDrawn, START_MS } from "./browser.mjs";
+import { askApp, clickStill, launch, openFromFile, framesDrawn, START_MS } from "./browser.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 
@@ -136,7 +136,19 @@ for (const size of SIZES) {
       await clickStill(page, `tab_sheet_${k}`, { seconds: 20, act: (at) => page.touchscreen.tap(at.x, at.y) });
       await framesDrawn(page, 3);
     } else {
-      await press(k === now.shown ? "doc_tab" : `doc_tab_${k}`);
+      // Off the strip where it has no room (1280 with History's chevron):
+      // from the list at its end, ⌄, every open model in order, as a person
+      // picks it there.
+      const name = k === now.shown ? "doc_tab" : `doc_tab_${k}`;
+      const c = await until(controls, (t) => t[name] || t.doc_more, 10) || {};
+      if (c[name] || !c.doc_more) {
+        await press(name);
+      } else {
+        await press("doc_more");
+        for (let n = 0; n <= k; n++) await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("Enter");
+        await framesDrawn(page, 3);
+      }
     }
     await until(tabs, (t) => t.shown === k, 30);
     return k;
@@ -232,12 +244,23 @@ for (const size of SIZES) {
       await until(controls, (c) => !c.storage_got_it, 10);
     }
     const view = (await controls()).view;
-    if (view) {
-      if (phone) await page.touchscreen.tap(view.x, view.y);
-      else await page.mouse.click(view.x, view.y);
+    if (phone) {
+      // As a person on a phone: a part on the screen tapped, then the dock's
+      // Delete. The view's middle tapped and the keyboard's Delete changed
+      // nothing at 390 (docedit8): a phone has no Delete key, and the
+      // middle can be the gap between parts.
+      const targets = ((await askApp(page, "Layout")) || {}).targets || [];
+      const part = targets[0] || view;
+      if (part) await page.touchscreen.tap(part.x, part.y);
+      const picked = await until(async () => (await page.evaluate(() => window.brickworksState || {})) || {},
+        (s) => s.selected >= 1, 10);
+      check(`a tap on a part of B selects it (${picked ? picked.selected : 0} selected)`, Boolean(picked));
+      await press("phone_delete");
+    } else {
+      if (view) await page.mouse.click(view.x, view.y);
+      await framesDrawn(page, 4);
+      await page.keyboard.press("Delete");
     }
-    await framesDrawn(page, 4);
-    await page.keyboard.press("Delete");
     now = await until(tabs, (t) => t.dirty && t.dirty[t.shown], 30);
     if (!now) {
       // Nothing under the middle: every part selected and one colour key's worth of change.
