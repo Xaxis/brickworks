@@ -291,7 +291,8 @@ func _axis_field(into: Container, letter: String, says: String, unit: String) ->
 	box.name = "axis_" + letter
 	box.theme_type_variation = &"AxisField"
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.custom_minimum_size = Vector2(0, 30)
+	# A field's height on the size scale (lookrules: it was 30).
+	box.custom_minimum_size = Vector2(0, BwTokens.CONTROL)
 	box.tooltip_text = tr(says)
 	into.add_child(box)
 	var row := HBoxContainer.new()
@@ -367,7 +368,7 @@ func _step_button(command: String, words: String) -> Button:
 	button.name = "inspect_" + command
 	button.theme_type_variation = &"StepperButton"
 	button.text = words
-	button.custom_minimum_size = Vector2(32, 26)
+	button.custom_minimum_size = Vector2(32, BwTokens.CONTROL_SMALL)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var said: Variant = shell.command(command)
 	button.tooltip_text = said.words if said != null else command

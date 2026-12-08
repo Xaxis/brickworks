@@ -31,8 +31,10 @@ const PICTURES: Dictionary = {"stability": "stability", "booklet_tools": "bookle
 	"duplicate": "clone",
 	"delete": "delete", "fit": "fit"}
 const TALL := 56.0
-const TOOL := Vector2(58, 46)
-const TOOL_NARROW := Vector2(40, 46)
+## A tool, its picture over its word: the size scale's 48 (lookrules; it was
+## 46, off the 4-unit grid), 4 above and below it in the bar's 56.
+const TOOL := Vector2(58, 48)
+const TOOL_NARROW := Vector2(40, 48)
 ## Under this many units across, the tools' pictures alone.
 const WORDS_FROM := 1200.0
 
@@ -221,8 +223,8 @@ func _picker(into: HBoxContainer, kind: String, words: String, picture: String) 
 	pad_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(pad_right)
 	row.minimum_size_changed.connect(func() -> void:
-		button.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, 30))
-	button.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, 30)
+		button.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, BwTokens.CONTROL))
+	button.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, BwTokens.CONTROL)
 	button.pressed.connect(func() -> void: open_picker(kind))
 	into.add_child(button)
 	return button

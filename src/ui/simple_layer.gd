@@ -3270,59 +3270,6 @@ func _colour_dot(code: int, across: float) -> Texture2D:
 		BwTokens.colour("panel", BwTheme.dark))
 
 
-## [param face] drawn smooth at [param dense] pixels to a unit
-## (Icons.density), [param point] units to a point (p(1)). Owner, 11-29:
-## the colour circles' edges looked jagged. A StyleBoxFlat's corner is
-## corner_detail straight sides, 8 unless set, and on a 66-pixel circle at
-## 3x each side shows: here as many as keep each within a tenth of a pixel
-## of the round. Its edge is softened over anti_aliasing_size, in pixels
-## (Godot divides it by the canvas's scale): 1 left the steps showing at
-## 400%, here a point, 1.5 pixels at the least and 2 at the most. And a
-## border no wider than that softening reaches its colour along a line
-## alone, which pixel centres catch unevenly: the one-unit ring at 22%
-## round each colour drew as dots, as did the rings of the round buttons.
-## A border is kept a pixel wider than its softening, its colour thinned as
-## much so it weighs the same, the room inside it kept. On a face the view
-## shows through it is blended into the face, a soft edge: unblended, such a
-## ring left a row of darker dots along its inside at 400% (Undo's, pre261
-## too), and blended it fades from its colour at the rim to the face's.
-static func smooth(face: StyleBoxFlat, dense: float, point: float) -> StyleBoxFlat:
-	var radius: int = maxi(maxi(face.corner_radius_top_left, face.corner_radius_top_right),
-		maxi(face.corner_radius_bottom_left, face.corner_radius_bottom_right))
-	if radius == 0:
-		return face
-	face.corner_detail = clampi(ceili(1.76 * sqrt(radius * dense)), 8, 20)
-	face.anti_aliasing = true
-	face.anti_aliasing_size = soft_pixels(dense, point)
-	var least: int = least_line(dense, point)
-	var thinnest: int = least
-	for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		var width: int = face.get_border_width(side)
-		if width > 0:
-			thinnest = mini(thinnest, width)
-	if thinnest >= least:
-		return face
-	for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		face.set_content_margin(side, face.get_margin(side))
-		if face.get_border_width(side) > 0:
-			face.set_border_width(side, maxi(face.get_border_width(side), least))
-	face.border_color.a *= float(thinnest) / float(least)
-	face.border_blend = face.border_blend or face.bg_color.a < 1.0
-	return face
-
-
-## How many pixels a round's edge is softened over ([method smooth]): a
-## point, 1.5 to 2 pixels.
-static func soft_pixels(dense: float, point: float) -> float:
-	return clampf(point * dense, 1.5, 2.0)
-
-
-## The fewest units a line is drawn with to stand a pixel wider than its
-## softening, so it reaches its colour across a pixel at least.
-static func least_line(dense: float, point: float) -> int:
-	return maxi(1, ceili((soft_pixels(dense, point) + 1.0) / maxf(dense, 0.01) - 0.001))
-
-
 ## Each part's tile, the chosen one pressed (CardButton's, on the accent's
 ## edge).
 func _dress_tiles() -> void:

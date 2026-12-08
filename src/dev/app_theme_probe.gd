@@ -15,8 +15,10 @@
 ##   the focus ring is drawn (an edge, outside the control, but inside a row).
 ## contrast: measured off the themes, each role's words in each state over
 ##   its own box on every surface it stands on, at least 4.5:1 (WCAG AA for
-##   words of 13 units); a field's, a secondary button's and the focus ring's
-##   edge at least 3:1 (1.4.11). The worst of each is printed.
+##   words of 13 units); a field's, a chip's, a picker's, a secondary and a
+##   danger button's edge the line role (lookrules, 12-07: the owner called
+##   the 3:1 grey edges wrong), the focus ring's at least 3:1 (1.4.11). The
+##   worst of each is printed.
 ## font: the type is Inter as a multichannel signed distance field, its
 ##   three weights distinct.
 ## dialog, sheet, popover, toast, dock, toolbar, field, segmented: each
@@ -319,25 +321,22 @@ func _contrast() -> void:
 				worst_at = "RadialMenu %s" % pair[0]
 		_check("%s: every words colour at least 4.5:1 over what it stands on; the least %.2f (%s)%s" % [which,
 			worst, worst_at, (": " + ", ".join(low.slice(0, 8))) if not low.is_empty() else ""], low.is_empty())
-		# Edges that show a control is there, and the focus ring.
+		# A control's edge is the line role's hairline (lookrules, 12-07: the
+		# owner called the 3:1 grey edges wrong; a control is told by its fill
+		# and its words), and the focus ring is what stands out, 3:1.
 		var edges_low: PackedStringArray = []
 		var least: float = 99.0
-		var edged: Dictionary = {"Field": ["field", "bg", "panel", "panel_hi"], "FieldOption": ["field", "bg", "panel"],
-			"SecondaryButton": ["panel", "bg", "panel_hi"], "DangerButton": ["panel", "bg"]}
-		for role: String in edged:
+		for role: String in ["Field", "FieldOption", "SecondaryButton", "DangerButton", "Chip", "FramePicker"]:
 			var box := theme.get_stylebox("normal", role) as StyleBoxFlat
-			for surface: String in edged[role]:
-				var ratio: float = _ratio(box.border_color, BwTokens.colour(surface, is_dark))
-				least = minf(least, ratio)
-				if ratio < 3.0:
-					edges_low.append("%s edge on %s %.2f" % [role, surface, ratio])
+			if not box.border_color.is_equal_approx(BwTokens.colour("line", is_dark)):
+				edges_low.append("%s edge %s, not the line role" % [role, box.border_color.to_html(true)])
 		var ring := theme.get_stylebox("focus", "PrimaryButton") as StyleBoxFlat
 		for surface: String in ["bg", "bg_soft", "panel", "panel_hi", "raised"]:
 			var ratio: float = _ratio(ring.border_color, BwTokens.colour(surface, is_dark))
 			least = minf(least, ratio)
 			if ratio < 3.0:
 				edges_low.append("focus ring on %s %.2f" % [surface, ratio])
-		_check("%s: each control's edge and the focus ring at least 3:1 on what they stand on; the least %.2f%s" % [
+		_check("%s: each control's edge the line role, the focus ring at least 3:1 on what it stands on; the least %.2f%s" % [
 			which, least, (": " + ", ".join(edges_low)) if not edges_low.is_empty() else ""], edges_low.is_empty())
 
 

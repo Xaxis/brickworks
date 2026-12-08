@@ -418,7 +418,9 @@ func _build() -> void:
 	# A BoxContainer, not an HBoxContainer: an HBoxContainer's orientation
 	# is fixed, and _lay_out_for_room turns this one upright in a sheet.
 	var body := BoxContainer.new()
-	body.add_theme_constant_override("separation", 18)
+	# Its room the theme's (lookrules): 16 between the picture and the choices,
+	# 8 between rows, the 4-unit grid; each was a number of its own (18, 6).
+	body.theme_type_variation = &"DialogColumn"
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body)
 	_body = body
@@ -426,7 +428,7 @@ func _build() -> void:
 	# The picture, and what is happening to it.
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.add_theme_constant_override("separation", 8)
+	left.theme_type_variation = &"ButtonStack"
 	body.add_child(left)
 	var frame := PanelContainer.new()
 	var well := StyleBoxFlat.new()
@@ -492,7 +494,7 @@ func _build() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
 	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 6)
+	right.theme_type_variation = &"ButtonStack"
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(right)
 
@@ -500,7 +502,7 @@ func _build() -> void:
 	# actions, the list and the name, on any model (RenderSettings.presets).
 	_heading(right, "Preset")
 	var preset_row := HBoxContainer.new()
-	preset_row.add_theme_constant_override("separation", 6)
+	preset_row.theme_type_variation = &"ButtonRow"
 	right.add_child(preset_row)
 	_preset = OptionButton.new()
 	_preset.add_theme_font_size_override("font_size", 12)
@@ -553,7 +555,7 @@ func _build() -> void:
 		size_names.append(choice[0])
 	_sizes = _segments(right, size_names, 1, _pick_size)
 	_custom = HBoxContainer.new()
-	_custom.add_theme_constant_override("separation", 6)
+	_custom.theme_type_variation = &"ButtonRow"
 	right.add_child(_custom)
 	_width = _spin(_custom, 1920)
 	var by := Label.new()
@@ -571,7 +573,7 @@ func _build() -> void:
 	_picker = ColorPickerButton.new()
 	_picker.color = COLOUR
 	_picker.edit_alpha = false
-	_picker.custom_minimum_size = Vector2(0, 26)
+	_picker.custom_minimum_size = Vector2(0, BwTokens.CONTROL_SMALL)
 	_picker.tooltip_text = "The backdrop's colour"
 	_picker.visible = false
 	_picker.color_changed.connect(func(colour: Color) -> void:
@@ -647,7 +649,7 @@ func _build() -> void:
 
 	_heading(right, "Depth of field")
 	var lens_row := HBoxContainer.new()
-	lens_row.add_theme_constant_override("separation", 8)
+	lens_row.theme_type_variation = &"ButtonRow"
 	right.add_child(lens_row)
 	_stop = OptionButton.new()
 	_stop.add_theme_font_size_override("font_size", 12)
@@ -838,7 +840,7 @@ func _segments(into: Control, names: Array, chosen: int, picked: Callable,
 func _slider(into: Control, words: String, low: float, high: float, value: float,
 		step: float, moved: Callable) -> HSlider:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.theme_type_variation = &"ButtonRow"
 	into.add_child(row)
 	var label := Label.new()
 	label.text = words
@@ -1820,7 +1822,7 @@ var _lamp_tips: PackedStringArray = []
 func _build_lamps(into: Control) -> void:
 	_heading(into, "Lights in the model")
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	row.theme_type_variation = &"ButtonRow"
 	into.add_child(row)
 	_lamp = OptionButton.new()
 	_lamp.add_theme_font_size_override("font_size", 12)
@@ -1832,14 +1834,14 @@ func _build_lamps(into: Control) -> void:
 	row.add_child(_lamp)
 	_lamp_colour = ColorPickerButton.new()
 	_lamp_colour.edit_alpha = false
-	_lamp_colour.custom_minimum_size = Vector2(36, 26)
+	_lamp_colour.custom_minimum_size = Vector2(36, BwTokens.CONTROL_SMALL)
 	_lamp_colour.tooltip_text = "The light's colour"
 	_lamp_colour.color_changed.connect(func(colour: Color) -> void:
 		_change_lamp({"colour": "#" + colour.to_html(false)}))
 	row.add_child(_lamp_colour)
 	_lamp_remove = _button(row, "Remove", _remove_lamp, "Take this light out of the model")
 	_lamp_rows = VBoxContainer.new()
-	_lamp_rows.add_theme_constant_override("separation", 6)
+	_lamp_rows.theme_type_variation = &"ButtonStack"
 	into.add_child(_lamp_rows)
 	_lamp_strength = _slider(_lamp_rows, "Strength", 0.05, SceneLights.STRONGEST, 1.0, 0.01,
 		func(value: float) -> void: _change_lamp({"strength": snappedf(value, 0.01)}))
@@ -1852,7 +1854,7 @@ func _build_lamps(into: Control) -> void:
 		func(value: float) -> void: _change_lamp({"size": value}))
 	_lamp_size.exp_edit = true
 	var placing := HBoxContainer.new()
-	placing.add_theme_constant_override("separation", 6)
+	placing.theme_type_variation = &"ButtonRow"
 	_lamp_rows.add_child(placing)
 	_lamp_shadows = CheckBox.new()
 	_lamp_shadows.text = "Shadows"
@@ -1865,7 +1867,7 @@ func _build_lamps(into: Control) -> void:
 	_lamp_over = _button(placing, "Over the selection", _lamp_to_selection,
 		"Hang the light over the selected parts, or over the model, shining down on them")
 	var adding := HBoxContainer.new()
-	adding.add_theme_constant_override("separation", 4)
+	adding.theme_type_variation = &"FieldColumn"
 	into.add_child(adding)
 	var add_words := Label.new()
 	add_words.text = "Add"

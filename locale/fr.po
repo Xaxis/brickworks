@@ -21343,6 +21343,23 @@ msgstr "Maintenez, ou clic droit, pour l'Historique"
 msgid "Every change so far on a line: drag through it and the model goes back and forward"
 msgstr "Chaque modification jusqu'ici sur une ligne : faites glisser et le modèle recule et avance"
 
+# docedit8: document tabs, each answer for the model it was asked about
+msgid "not started new: another model was opened"
+msgstr "pas de nouveau modèle : un autre modèle a été ouvert"
+
+msgid "not started new: another model was shown"
+msgstr "pas de nouveau modèle : un autre modèle a été affiché"
+
+msgid "nothing done: another model was shown first"
+msgstr "rien n'a été fait : un autre modèle a été affiché avant"
+
+msgid "not brought in: another model was shown"
+msgstr "pas importé : un autre modèle a été affiché"
+
+msgid "showing “%s” once this model is open"
+msgstr "« %s » s'affichera une fois ce modèle ouvert"
+msgid "This model's steps are the timeline's to work out: Build, Timeline."
+msgstr "Les étapes de ce modèle sont calculées par la chronologie : Construire, Chronologie."
 msgid "Left panel"
 msgstr "Panneau de gauche"
 
@@ -21375,22 +21392,6 @@ msgstr "Tuyau, câble ou chaîne"
 
 msgid "Finish surfaces"
 msgstr "Finition des surfaces"
-
-# docedit8: document tabs, each answer for the model it was asked about
-msgid "not started new: another model was opened"
-msgstr "pas de nouveau modèle : un autre modèle a été ouvert"
-
-msgid "not started new: another model was shown"
-msgstr "pas de nouveau modèle : un autre modèle a été affiché"
-
-msgid "nothing done: another model was shown first"
-msgstr "rien n'a été fait : un autre modèle a été affiché avant"
-
-msgid "not brought in: another model was shown"
-msgstr "pas importé : un autre modèle a été affiché"
-
-msgid "showing “%s” once this model is open"
-msgstr "« %s » s'affichera une fois ce modèle ouvert"
 
 # stepsbar: the timeline as one strip, Edit steps a mode, the Booklet's panel
 msgid "Editing steps"
@@ -21431,6 +21432,3 @@ msgstr "Par page : selon la place"
 
 msgid "As they fit"
 msgstr "Selon la place"
-
-msgid "This model's steps are the timeline's to work out: Build, Timeline."
-msgstr "Les étapes de ce modèle sont calculées par la chronologie : Construire, Chronologie."
