@@ -70,22 +70,10 @@ extends SceneTree
 
 ## How far a stud may stand from its hole, along its line or across it, and be
 ## seated, in LDU. An LDraw file puts a seated part exactly: the official sets'
-## seats measure 0.0 (--selftest prints their largest).
-const SEAT := 1.0
-## How nearly a stud and its hole must point the same way to be flat: cos 2.6
-## degrees. BrickNet's 0.95 is 18 degrees.
-const FLAT := 0.999
-## How far along its line a hole is looked for over a stud it misses, LDU: a
-## plate and a half.
-const NEAR_ALONG := 12.0
-## ...and across it.
-const NEAR_ACROSS := 3.0
-## How tall a stud stands over its part, LDU: a hole further over a stud's
-## foot than this and [constant SEAT] does not reach it.
-const STUD_TALL := 4.0
-## How far the app's 2 LDU lattice may set a part over its seat to keep it out
-## of what is under it, LDU: one cell.
-const LIFT := 2.0
+## seats measure 0.0 (--selftest prints their largest). The seats are measured
+## by src/ai/seats.gd (Seats), which the designer's own check asks too, so
+## check_design refuses a hovering part as this fails it (apphunt3).
+const SEAT := Seats.SEAT
 ## How near a roof's half must come to something past its joint line, along
 ## its far half, to rest on it, LDU: half a plate.
 const REST := 4.0
@@ -302,45 +290,15 @@ func _audit(path: String) -> Dictionary:
 	var links: Dictionary = {}    ## index -> {index: true}
 	var seats: Array = []
 
-	# BrickNet's connections, each measured.
-	var flawed: Dictionary = {}   ## index -> [fault...] said of its seats
+	# BrickNet's connections, each stud's seat measured (Seats.read: the
+	# designer's check measures them so too).
+	var read: Dictionary = Seats.read(items)
+	for pair: Array in read["joins"]:
+		_join(held, links, int(pair[0]), int(pair[1]))
+	var flawed: Dictionary = read["flawed"]   ## index -> [[stud index, seat]...] not seated
 	## Parts whose holes BrickNet puts on some stud, seated or not.
-	var on_studs: Dictionary = {}
-	for edge: Array in Exact.connections(items):
-		var a: int = edge[0]
-		var b: int = edge[2]
-		var ia: Exact.Item = items[a]
-		var ib: Exact.Item = items[b]
-		var ka: int = ia.shape.kind[int(edge[1])]
-		var kb: int = ib.shape.kind[int(edge[3])]
-		var ca: Array = ia.connector(int(edge[1]))
-		var cb: Array = ib.connector(int(edge[3]))
-		if ka == Exact.STUD or kb == Exact.STUD:
-			var stud_i: int = a if ka == Exact.STUD else b
-			var hole_i: int = b if ka == Exact.STUD else a
-			var stud: Array = ca if ka == Exact.STUD else cb
-			var hole: Array = cb if ka == Exact.STUD else ca
-			var seat: Dictionary = _seat(stud, hole)
-			# A third part between the stud's foot and the hole's mouth: the
-			# hole is on that part, not on this stud, however near BrickNet's
-			# reach puts them. A skier's boots stand 3 LDU over the plate's
-			# studs on the skis between them (qT7YMGiaAy), and the boots' holes
-			# were read as hovering 3 LDU on the plate.
-			if float(seat["along"]) > SEAT and _between(items, hole_i, stud_i, stud[1], hole[1]):
-				continue
-			seats.append(absf(float(seat["along"])))
-			on_studs[hole_i] = true
-			if _seated(seat):
-				_join(held, links, a, b)
-			else:
-				if not flawed.has(hole_i):
-					flawed[hole_i] = []
-				(flawed[hole_i] as Array).append([stud_i, seat])
-		else:
-			# A hinge, an axle, a ball, a fixed joint: BrickNet's own reach, as
-			# its labels sit (a shutter's hinge is labelled 2 LDU off its
-			# window's in the official sets).
-			_join(held, links, a, b)
+	var on_studs: Dictionary = read["on_studs"]
+	seats.append_array(read["seats"])
 
 	# A tube standing between studs grips them by its outside, as a 2 x 2
 	# brick's tube grips the four studs under it (ExactCheck._gripped_tube,
@@ -409,11 +367,12 @@ func _audit(path: String) -> Dictionary:
 	# Seats a part on no stud misses by more than BrickNet's reach: a hole over
 	# a stud, up to NEAR_ALONG off along its line, nothing between them.
 	printerr("  [%s] near misses" % path.get_file())
-	_near_misses(items, flawed, on_studs)
+	Seats.near_misses(items, flawed, on_studs)
 	## Holes over a stud whose tip does not reach them, by part: what a
 	## floating part is said to hover over, and nothing more.
-	var open_over: Dictionary = _open_seats(flawed)
-	_press_home(items, flawed, held, links, app_joints)
+	var open_over: Dictionary = Seats.open_seats(flawed)
+	for pair: Array in Seats.press_home(items, flawed):
+		_join(held, links, int(pair[0]), int(pair[1]))
 	printerr("  [%s] pieces" % path.get_file())
 
 	# Floating: a piece with no part on the ground.
@@ -458,16 +417,12 @@ func _audit(path: String) -> Dictionary:
 		# other way (on its side, from above) and says nothing.
 		if not on_studs.has(i) and not roofs.has(i) and not floating.has(i):
 			continue
-		var worst: Array = []
-		for one: Array in flawed[i]:
-			var seat: Dictionary = one[1]
-			if worst.is_empty() or _badness(seat) > _badness(worst[1]):
-				worst = one
+		var worst: Array = Seats.worst(flawed[i])
 		var seat: Dictionary = worst[1]
-		var kind: String = _seat_kind(seat)
+		var kind: String = Seats.kind(seat)
 		var measure: float = float(seat["along"]) if kind != "not flat" else float(seat["degrees"])
 		faults.append(_fault(kind, i, int(worst[0]), bricks, absf(measure),
-			"%s %s on %s%s" % [_name(bricks, i), _seat_said(seat), _name(bricks, int(worst[0])),
+			"%s %s on %s%s" % [_name(bricks, i), Seats.said(seat), _name(bricks, int(worst[0])),
 				" (held by nothing else: floating)" if floating.has(i) else ""]))
 
 	# Collisions past what a joint does.
@@ -531,191 +486,12 @@ func _audit(path: String) -> Dictionary:
 	return row
 
 
-## A stud and the hole on it, measured: along (+ hovering, - sunk), across,
-## and the angle between their ways; the stud's way, which a hole goes down.
-static func _seat(stud: Array, hole: Array) -> Dictionary:
-	var way: Vector3 = stud[2]
-	var gap: Vector3 = (hole[1] as Vector3) - (stud[1] as Vector3)
-	var along: float = gap.dot(way)
-	var across: float = (gap - way * along).length()
-	var dot: float = clampf(way.dot(hole[2]), -1.0, 1.0)
-	return {"along": along, "across": across, "dot": dot, "degrees": rad_to_deg(acos(dot)), "way": way}
-
-
 static func _join(held: Union, links: Dictionary, a: int, b: int) -> void:
 	held.join(a, b)
 	for pair: Array in [[a, b], [b, a]]:
 		if not links.has(pair[0]):
 			links[pair[0]] = {}
 		(links[pair[0]] as Dictionary)[pair[1]] = true
-
-
-## The seats of [param flawed] whose stud's tip stops short of the hole by
-## more than [constant SEAT]: taken out of it and given back by part. Such a
-## hole is open over the stud, not on it. An inverted slope hung from the
-## plate over it has its one hole over the brick a plate below (the fox's
-## chin, the dragon's 13547s: "hovers 8 LDU"), and a slope over a step has its
-## front hole over the lower course: neither stands on those studs nor says
-## it does. A part held by nothing else is floating, and said so.
-static func _open_seats(flawed: Dictionary) -> Dictionary:
-	var open: Dictionary = {}
-	for i: int in flawed.keys():
-		var kept: Array = []
-		for one: Array in flawed[i]:
-			if float((one[1] as Dictionary)["along"]) > STUD_TALL + SEAT:
-				if not open.has(i):
-					open[i] = []
-				(open[i] as Array).append(one)
-			else:
-				kept.append(one)
-		if kept.is_empty():
-			flawed.erase(i)
-		else:
-			flawed[i] = kept
-	return open
-
-
-## Parts the file sets a lattice cell over their studs because, pressed home,
-## a part of them would reach into another by no more than the audit forgives
-## anywhere ([constant COLLIDE]): seated, as a hand presses them. The app
-## places on a 2 LDU lattice. A thick C-clip reaches 1.45 LDU under its
-## plate's bottom (11476, 63868, 60470b, 61252: their shapes go to -9.45 under
-## a plate 8 deep), so one on a plate whose top runs under the clip is set a
-## cell high (the castle's 11476); and a clip round another part's bar or
-## handle, the canopy's (Dock Loader Mech), the windscreen's (Survey Ship),
-## the fish's (the lakeside campsite), holds its plate where the bar is, a
-## cell over the studs. Each was read as hovering 2 LDU over studs that hold
-## it. Only when every seat of the part is lifted alike, flat and on its
-## studs' middles, by at most [constant LIFT], and something is in the way at
-## the seat: a part a cell over its studs with nothing in its way hovers (the
-## castle's 63868, whose end clip holds nothing and stands past the plate).
-func _press_home(items: Array, flawed: Dictionary, held: Union, links: Dictionary,
-		_app_joints: Dictionary) -> void:
-	for i: int in flawed.keys():
-		var lift: float = -1.0
-		var way := Vector3.ZERO
-		var alike: bool = true
-		for one: Array in flawed[i]:
-			var seat: Dictionary = one[1]
-			var along: float = float(seat["along"])
-			if float(seat["dot"]) < FLAT or float(seat["across"]) > SEAT or along <= SEAT \
-					or along > LIFT + 0.01 or (lift >= 0.0 and absf(along - lift) > 0.1):
-				alike = false
-				break
-			if lift < 0.0:
-				lift = along
-				way = seat["way"]
-		if not alike or items[i] == null:
-			continue
-		var item: Exact.Item = items[i]
-		var home := Exact.Item.new(item.shape, Transform3D(item.at.basis, item.at.origin - way * lift))
-		var deepest: float = 0.0
-		for j: int in items.size():
-			var other: Exact.Item = items[j]
-			if j == i or other == null or _box_gap(home, other) > 0.0:
-				continue
-			deepest = maxf(deepest, float(Exact.clash(home, other).get("depth", 0.0)))
-		if deepest <= 0.25 or deepest > COLLIDE:
-			continue
-		for one: Array in flawed[i]:
-			_join(held, links, i, int(one[0]))
-		flawed.erase(i)
-
-
-static func _seated(seat: Dictionary) -> bool:
-	return absf(float(seat["along"])) <= SEAT and float(seat["across"]) <= SEAT and float(seat["dot"]) >= FLAT
-
-
-static func _seat_kind(seat: Dictionary) -> String:
-	if float(seat["dot"]) < FLAT:
-		return "not flat"
-	if float(seat["along"]) > SEAT:
-		return "hover"
-	if float(seat["along"]) < -SEAT:
-		return "sunk"
-	return "off stud"
-
-
-static func _seat_said(seat: Dictionary) -> String:
-	match _seat_kind(seat):
-		"not flat":
-			return "lies %s degrees off the studs it is on" % _n(float(seat["degrees"]))
-		"hover":
-			return "hovers %s LDU over the studs it is on" % _n(float(seat["along"]))
-		"sunk":
-			return "is sunk %s LDU onto the studs it is on" % _n(-float(seat["along"]))
-	return "stands %s LDU off the middle of its studs" % _n(float(seat["across"]))
-
-
-static func _badness(seat: Dictionary) -> float:
-	return absf(float(seat["along"])) + float(seat["across"]) + float(seat["degrees"])
-
-
-## For each part with a hole or tube that takes a stud on its face, the
-## nearest stud of another part along that hole's line, within NEAR_ALONG and
-## NEAR_ACROSS, pointing nearly the same way, and further off than BrickNet
-## joins (POS_THR): a slope hovering 4 LDU over its studs.
-func _near_misses(items: Array, flawed: Dictionary, on_studs: Dictionary) -> void:
-	var holes: Dictionary = {}   ## item -> [connector entries]
-	for i: int in items.size():
-		var item: Exact.Item = items[i]
-		if item == null or on_studs.has(i):
-			continue
-		for one: Array in item.world():
-			if Exact.takes_on_top(item.shape, int(one[0])):
-				if not holes.has(i):
-					holes[i] = []
-				(holes[i] as Array).append(one)
-	if holes.is_empty():
-		return
-	var only := PackedInt32Array()
-	for i: int in items.size():
-		if items[i] != null:
-			only.append(i)
-	for pair: Vector2i in Exact.candidates(items, -NEAR_ALONG, Callable(), only):
-		for way: Array in [[pair.x, pair.y], [pair.y, pair.x]]:
-			var h: int = way[0]
-			var s: int = way[1]
-			if not holes.has(h):
-				continue
-			var stud_item: Exact.Item = items[s]
-			for hole: Array in holes[h]:
-				var at: Vector3 = hole[1]
-				var reach := Vector3.ONE * (NEAR_ALONG + 1.0)
-				for k: int in Exact.studs_in(stud_item, at - reach, at + reach):
-					var stud: Array = stud_item.connector(k)
-					var seat: Dictionary = _seat(stud, hole)
-					if float(seat["dot"]) < Exact.AXIS_THR or float(seat["across"]) > NEAR_ACROSS:
-						continue
-					if absf(float(seat["along"])) > NEAR_ALONG:
-						continue
-					# Already measured by BrickNet's own pairing.
-					if (at - (stud[1] as Vector3)).length() <= Exact.POS_THR:
-						continue
-					# Nothing between: a part over a plate over the stud is on
-					# the plate, not hovering over the stud.
-					if float(seat["along"]) > 0.0 and _between(items, h, s, stud[1], at):
-						continue
-					if not flawed.has(h):
-						flawed[h] = []
-					(flawed[h] as Array).append([s, seat])
-
-
-## Whether another part's shape stands between stud [param s]'s foot and hole
-## [param h]'s mouth: asked at the stud's tip and halfway.
-static func _between(items: Array, h: int, s: int, foot: Vector3, mouth: Vector3) -> bool:
-	for t: float in [0.35, 0.5, 0.75]:
-		var point: Vector3 = foot.lerp(mouth, t)
-		for i: int in items.size():
-			if i == h or i == s:
-				continue
-			var item: Exact.Item = items[i]
-			if item == null or point.x < item.lo.x or point.x > item.hi.x or point.y < item.lo.y \
-					or point.y > item.hi.y or point.z < item.lo.z or point.z > item.hi.z:
-				continue
-			if Exact.in_shape(item.shape, item.at.affine_inverse() * point):
-				return true
-	return false
 
 
 ## A floating piece said: its parts, and what its lowest part rests on.
@@ -732,7 +508,7 @@ func _floating(members: Array, bricks: Array, items: Array, flawed: Dictionary,
 	var said_seat: Array = (flawed[lowest] as Array)[0] if flawed.has(lowest) \
 		else (open_over[lowest] as Array)[0] if open_over.has(lowest) else []
 	if not said_seat.is_empty():
-		why = "%s %s" % [_seat_said(said_seat[1]), _name(bricks, int(said_seat[0]))]
+		why = "%s %s" % [Seats.said(said_seat[1]), _name(bricks, int(said_seat[0]))]
 	var names: Dictionary = {}
 	for i: int in members:
 		var n: String = bricks[i].part_id
@@ -1167,8 +943,7 @@ func _touching(brick_id: int, index_of: Dictionary) -> Array:
 
 
 func _is_figure(part_id: String) -> bool:
-	var info: PartLibrary.PartInfo = _library.parts.get(_library.resolve(part_id))
-	return info != null and (info.category.contains("Minifig") or info.name.contains("Minifig"))
+	return Seats.figure_part(_library, part_id)
 
 
 ## What a roof's half is laid in: plates, tiles, slopes, bricks, wedges,
@@ -1196,9 +971,7 @@ func _exact_of(items: Array, bricks: Array, ground: float) -> ExactCheck:
 
 
 func _is_slope(part_id: String) -> bool:
-	var info: PartLibrary.PartInfo = _library.parts.get(_library.resolve(part_id))
-	return info != null and (info.category.begins_with("Slope") or info.name.begins_with("Slope")
-		or info.name.begins_with("Roof"))
+	return Seats.slope_part(_library, part_id)
 
 
 func _tested(bricks: Array) -> Dictionary:

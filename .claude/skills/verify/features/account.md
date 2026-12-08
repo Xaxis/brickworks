@@ -1468,8 +1468,11 @@ type a minted code (`mintCode`) and so still drive the real `/auth/v1/verify`.
   its x and Escape close it and the bell lists it again; the docs'
   challenge-bell and challenge-studio pictures press the bell and Rules. On
   a phone, revealed, one line in the notices strip, its name, days left and
-  "N of M rules kept"; pressed, each rule ticked (`rows`: ok, no, unknown)
-  with what to change, Test it (the four tests,
+  "N of M rules kept"; pressed, each rule ticked (`rows`: ok, no, unknown),
+  the model framed again into the room under the opened strip where it lay
+  under it, and back into the whole room as it shuts
+  (`Main._frame_for_chips_soon`; apphunt3: the house's roof under the rules at
+  390), with what to change, Test it (the four tests,
   `SharedPages.attach_tested`), Publish to enter, See the challenge; x
   hides it for that challenge, off the bell's list too. Ticked at most once a second as the model
   changes, from `ModelStore.text_for_rules` (the text a publish sends),
@@ -1484,7 +1487,8 @@ type a minted code (`mintCode`) and so still drive the real `/auth/v1/verify`.
   `page_state()` and `controls_by_name()` (`challenge_line`,
   `challenge_hide`, `challenge_test`, `challenge_publish`, `challenge_page`).
 - `Enter from Share` (`src/ui/share_panel.gd`): `share_enter` ("Enter
-  <title>") and `share_way` under Publish while the line's rules pass
+  <title>") and `share_way` in the foot over Publish, never scrolled out of
+  sight (apphunt3: in the form a 390 phone had it at y 899), while the line's rules pass
   (`ChallengeLine.passes`, a Tested not known counted as passing);
   `publish_and_enter` lists it with the name, publishes, then `POST
   ?op=enter {model, way}`; `page_state` `enter_shown`, `enter_text`,

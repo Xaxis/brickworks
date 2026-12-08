@@ -28,9 +28,9 @@ Its **Rules** opens *This month's challenge*, with its rules ticked on the model
 
 ![The studio with a house open and, over it, This month's challenge: Wheels and tracks, 8 days left, 0 of 3 rules kept, its rules ticked on the model: the parts against the most, the set's parts with what to swap, and Tested with Test it, Publish to enter and See the challenge.](/docs/img/challenge-studio.webp "The bell's Rules: this month's challenge, its rules ticked on the model as you build.")
 
-When the model keeps the rules, [Share](/docs/sharing#share) says **Enter Wheels and tracks** under **Publish**, with how you built it: **Built by hand** or **Built with the assistant**. One press lists it in the gallery with your name on it, publishes it and enters it, and the status line says it is in and where to see it. While a rule is broken, Enter says what to change, and **Publish** alone still publishes.
+When the model keeps the rules, [Share](/docs/sharing#share) says **Enter Wheels and tracks** at its foot, over **Publish** and always in sight however long the form is, with how you built it: **Built by hand** or **Built with the assistant**. One press lists it in the gallery with your name on it, publishes it and enters it, and the status line says it is in and where to see it. While a rule is broken, Enter says what to change, and **Publish** alone still publishes.
 
-![Share for the sports car: its name, words and licence, List it in the gallery, Publish, and under it Enter Wheels and tracks with Built by hand, saying Enter lists it in the gallery with your name on it, publishes it and enters it.](/docs/img/challenge-share-enter.webp "Enter, under Publish while the model keeps the rules: one press publishes and enters it.")
+![Share for the sports car: its name, words and licence, List it in the gallery, and at its foot Enter Wheels and tracks with Built by hand, saying Enter lists it in the gallery with your name on it, publishes it and enters it, over Publish.](/docs/img/challenge-share-enter.webp "Enter, over Publish while the model keeps the rules: one press publishes and enters it.")
 
 A copy of this week's [quick build](#quick-build) names the quick build in the bell's list instead, once you have read its brief, and its **Brief** opens *This week's quick build*.
 

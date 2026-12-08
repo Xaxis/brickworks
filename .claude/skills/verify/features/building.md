@@ -873,9 +873,15 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   phone's drawer Colour gives what the tree and the properties need at their
   least, its foot never past the drawer's (`PanelStack.room_for`). View,
   Panels, Colour folds it; View, Panels, Reset panel layout
-  (`reset_panels`, `PanelStack.reset`) puts every section back. Probes:
-  `panelfold_probe` (1280 x 720; PROBE_SIZE=1920x1080) and
-  `panelfold_phone_probe` (390 x 844). The tree
+  (`reset_panels`, `PanelStack.reset`) puts every section back. At a desk the
+  studio's frame stacks nothing (studio2): those columns are made and out of
+  sight, so there View, Panels, Colour opens the left panel on Parts, its
+  palette at the foot, ticked while it shows, and Reset panel layout
+  (`Main.reset_frame`) opens every side at its first width, the left panel on
+  Parts (apphunt3: both acted on the hidden sections alone). Probes:
+  `panelfold_probe` (1280 x 720, the frame: Colour, the Model page whole,
+  Reset; PROBE_SIZE=1920x1080) and `panelfold_phone_probe` (390 x 844, the
+  drawer's stack). The tree
   comes out of its fold once, the first time a device has the right column
   (`right_column`): folded, the column was an empty Properties. The model's
   part of the window is what is left, with nothing over it but the view cube:

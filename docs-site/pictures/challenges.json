@@ -317,8 +317,8 @@
     }
    ],
    "crop": "_share_panel",
-   "alt": "Share for the sports car: its name, words and licence, List it in the gallery, Publish, and under it Enter Wheels and tracks with Built by hand, saying Enter lists it in the gallery with your name on it, publishes it and enters it.",
-   "caption": "Enter, under Publish while the model keeps the rules: one press publishes and enters it.",
+   "alt": "Share for the sports car: its name, words and licence, List it in the gallery, and at its foot Enter Wheels and tracks with Built by hand, saying Enter lists it in the gallery with your name on it, publishes it and enters it, over Publish.",
+   "caption": "Enter, over Publish while the model keeps the rules: one press publishes and enters it.",
    "features": [
     "ui:Enter from Share"
    ]

@@ -14384,8 +14384,8 @@ msgstr "Größe der Bereiche ändern"
 msgid "Reset panel layout"
 msgstr "Bereiche zurücksetzen"
 
-msgid "Every panel open again and as tall as at first: the parts bin, Colour, the model tree and the properties"
-msgstr "Jeder Bereich wieder offen und so hoch wie anfangs: der Teilekasten, Farbe, der Modellbaum und die Eigenschaften"
+msgid "Every panel open again and at its first size: the left panel on Parts, the inspector, the tool panel and the timeline"
+msgstr "Jeder Bereich wieder offen und so groß wie anfangs: der linke Bereich bei Teile, der Inspektor, der Werkzeugbereich und die Zeitleiste"
 
 # A file written where nobody was asked takes the next free name, and an STL's
 # or a 3MF's line says whether each object is a closed solid (APP_UX8 #11, mcpreach).

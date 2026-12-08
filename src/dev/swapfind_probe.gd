@@ -151,6 +151,20 @@ func _bar_up() -> PanelContainer:
 	return null
 
 
+## The menu, [param popup] or one of its submenus, with a row for the
+## command [param name]; null when none has one.
+func _holding(popup: PopupMenu, name: String) -> PopupMenu:
+	if popup.get_item_index(_shell.menu_id(name)) >= 0:
+		return popup
+	for index: int in popup.item_count:
+		var sub: PopupMenu = popup.get_item_submenu_node(index)
+		if sub != null:
+			var found: PopupMenu = _holding(sub, name)
+			if found != null:
+				return found
+	return null
+
+
 ## A key and its modifiers, down and up, as the window delivers them.
 func _press(accel: int) -> void:
 	for down: bool in [true, false]:
@@ -165,8 +179,8 @@ func _press(accel: int) -> void:
 ## selected and with a part, the key opens the bar, hides nothing and keeps
 ## the selection. Its neighbours still do theirs: Shift-H shows only the
 ## selection, Ctrl-H hides it, Alt-H shows everything. Under LDCad's keys,
-## whose Ctrl-Shift-H shows everything, the bar has Ctrl-Shift-F, and the
-## Edit menu's row and the keys sheet (F1) say so.
+## whose Ctrl-Shift-H shows everything, the bar has Ctrl-Shift-F, and its
+## menu row (Build › Change parts) and the keys sheet (F1) say so.
 func _case_key() -> void:
 	await _open(_fixture(CAR))
 	var some: int = int(_world.bricks()[0].id)
@@ -176,14 +190,35 @@ func _case_key() -> void:
 		var want: int = CTRL | SHIFT | (KEY_F if preset == "ldcad" else KEY_H)
 		_check("key %s: Find and replace is %s (%s)" % [preset, Keymap.listed("find_replace"),
 			Keymap.listed_key(want)], key == want)
-		var popup: PopupMenu = _shell.menu("Edit").get_popup()
-		popup.about_to_popup.emit()
-		var row: int = popup.get_item_index(_shell.menu_id("find_replace"))
-		_check("key %s: ...Edit's row shows it" % preset,
-			row >= 0 and popup.get_item_accelerator(row) == Shell.menu_accel(want))
-		# Shut as it was "opened": Edit told only "about to popup" stays
-		# pressed, opening the title under the pointer (submenu_probe).
-		popup.popup_hide.emit()
+		# Its row is in a submenu of another menu since menus2 (ac2852238,
+		# 12-06: Edit › Change parts) and the lead's Build (12-07: Build ›
+		# Change parts): looked for in Edit's own rows it was never found, 4
+		# FAIL on every run since (apphunt3). Found wherever the menus put it,
+		# and each menu on the way keyed as it opens.
+		var popup: PopupMenu = null
+		var holder: PopupMenu = null
+		var title: String = ""
+		for menu: String in ["File", "Edit", "View", "Build", "Tools", "Help"]:
+			if _shell.menu(menu) == null:
+				continue
+			popup = _shell.menu(menu).get_popup()
+			holder = _holding(popup, "find_replace")
+			if holder != null:
+				title = menu if holder == popup else "%s › %s" % [menu, holder.name]
+				break
+		if holder != null:
+			popup.about_to_popup.emit()
+			if holder != popup:
+				holder.about_to_popup.emit()
+		var row: int = holder.get_item_index(_shell.menu_id("find_replace")) if holder != null else -1
+		_check("key %s: ...its menu row shows it (%s)" % [preset, title if holder != null else "in no menu"],
+			row >= 0 and holder.get_item_accelerator(row) == Shell.menu_accel(want))
+		if holder != null:
+			if holder != popup:
+				holder.popup_hide.emit()
+			# Shut as it was "opened": a menu told only "about to popup" stays
+			# pressed, opening the title under the pointer (submenu_probe).
+			popup.popup_hide.emit()
 		for picked: Array in [[], [some]]:
 			_select(picked)
 			await _frames(2)
