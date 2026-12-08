@@ -1040,8 +1040,8 @@ const HALF_ROWS := 2
 ## rows of tiles, the colours and the head stood 585 of a 390 x 844 phone's
 ## 703 between the bars: the band left was 113 points of grey and the car
 ## behind the sheet (captions, 12-08). phone.png's sheet stops under the
-## middle, the model in the 348 points above it.
-const HALF_MODEL_LEAST := 0.3
+## middle, the model in the 348 points above it; one row leaves it 234.
+const HALF_MODEL_LEAST := 0.25
 ## The most parts whose steps the Steps page plans in a frame, as the studio's
 ## left panel (StudioFrame.STEPS_PLANNED_MOST); past it the timeline plans.
 const STEPS_PLANNED_MOST := 400

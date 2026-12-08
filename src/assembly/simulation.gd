@@ -550,8 +550,8 @@ func _parts_name(body: int) -> String:
 	for key: int in keys:
 		var piece: Mechanism.Piece = model.parts[key]
 		var known: PartLibrary.PartInfo = library.parts.get(piece.part) if library != null else null
-		var called: String = known.name if known != null else ""
-		if called.begins_with("Technic Axle") or called.begins_with("Technic Pin") or called.begins_with("Technic Bush"):
+		if known != null and (known.name.begins_with("Technic Axle") or known.name.begins_with("Technic Pin")
+				or known.name.begins_with("Technic Bush")):
 			continue
 		var size: Vector3 = piece.mesh.bounds.size if piece.mesh != null else Vector3.ZERO
 		if size.x * size.y * size.z > most:

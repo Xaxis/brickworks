@@ -83,11 +83,6 @@ signal light_wanted(bricks: Dictionary)
 ## Points.
 const BUTTON := 60.0
 const PICTURE := 64.0
-## A booklet callout's pale card and its edge, the parts' ground in dark and
-## light alike: black parts and white ones both read on it. The steps bar's
-## part pictures stand on it too (StepsBar._lay_pictures).
-const CALLOUT_GROUND := Color(0.82, 0.88, 0.95)
-const CALLOUT_EDGE := Color(0.55, 0.66, 0.80)
 ## The one part's picture, a part at a time: the card is its own.
 const PART_PICTURE := 96.0
 const SWIPE := 56.0
@@ -441,8 +436,8 @@ func _fit() -> void:
 	under.content_margin_bottom = 12.0 * pt
 	_bottom.add_theme_stylebox_override("panel", under)
 	var card := StyleBoxFlat.new()
-	card.bg_color = CALLOUT_GROUND
-	card.border_color = CALLOUT_EDGE
+	card.bg_color = BwTheme.CALLOUT_GROUND
+	card.border_color = BwTheme.CALLOUT_EDGE
 	card.set_border_width_all(maxi(1, roundi(1.5 * pt)))
 	card.set_corner_radius_all(roundi(8.0 * pt))
 	card.set_content_margin_all(8.0 * pt)

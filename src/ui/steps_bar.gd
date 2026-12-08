@@ -2151,11 +2151,11 @@ func _lay_pictures() -> void:
 
 
 ## A part picture's ground on the bar, [param pt] window units to the point:
-## Build it's callout card (BuildMode.CALLOUT_GROUND), round each picture.
+## Build it's callout card (BwTheme.CALLOUT_GROUND), round each picture.
 static func _picture_ground(pt: float) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
-	box.bg_color = BuildMode.CALLOUT_GROUND
-	box.border_color = BuildMode.CALLOUT_EDGE
+	box.bg_color = BwTheme.CALLOUT_GROUND
+	box.border_color = BwTheme.CALLOUT_EDGE
 	box.set_border_width_all(maxi(1, roundi(pt)))
 	box.set_corner_radius_all(roundi(6.0 * pt))
 	# Its line inside the room round the picture: 3 points each side.
