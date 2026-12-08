@@ -1441,7 +1441,17 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`Main._phone_audit`) now walks into Godot's dialogs (their internal
   buttons, title, close button), a menu's items and a tree's rows, says what
   is open (`dialogs`), the keyboard and the field typed in (`typing`), and
-  counts a dialog's part under the keyboard as off the screen. Proved by
+  counts a dialog's part under the keyboard as off the screen. A target
+  that is its dialog's way out says `close`: a window's title-bar ×, a
+  question's own × (BwDialog), and a panel's × made by
+  `BwDialog.close_control` (Colour the hidden parts': only a question's was
+  told until dlgold, 12-08, so the check found "no way out"). A BwPanel's
+  dialog is named by its title (My collection, not CollectionDialog).
+  `touch_ways_out_probe` (in a 1024 x 768 window only, pictures with
+  `--pictures=DIR`; headless the root stays 1600 x 1200 with no tablet's
+  sizing) opens My collection, Colour the hidden parts
+  and the Minifigure builder's search with the keyboard up and reads that
+  audit. Proved by
   `tools/web/dialogs_flow.mjs` (preview checks `dialogs`, `dialogs_430`,
   `dialogs_768` and `dialogs_1024`, a size each), at 390 x 844,
   430 x 932 (3x), 768 x 1024 and 1024 x 768 (2x) with touch events: from More,
@@ -1620,7 +1630,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   half rows tall (84 at a fingertip each are taller than a phone), and the
   grid's columns are worked out with a fingertip's cell. While the keyboard
   is up on a phone the figure and the colours make way for what the search
-  finds (`_make_way`). The same controls moved, never made again; nothing is
+  finds (`_make_way`: the keyboard over its own field, `TouchSizing
+  .keyboard_over(self)`; held in a BwPanel the dialog typed in is the one
+  round it, so asking `typing_in(self)` made no way and 25 colours stood
+  under a 1024 tablet's keyboard until dlgold, 12-08; `touch_ways_out_probe`
+  checks it at 1024 x 768). The same controls moved, never made again; nothing is
   moved on a desktop. The page is told the figure on the bench and whether
   one is held (`bench`, `figure_held` in `window.brickworksState`).
 - `tooltips kept inside the window` (`Tooltips.keep_inside`, 2026-10-25):
@@ -2038,7 +2052,11 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   name-taken question (the name never lands on another), a link's copy and
   MCP open_model link= (never saved into the person's models as the copy),
   and a design run of the assistant (`Assistant._model_gone`: its reply,
-  stream and next tool never build on a model opened meanwhile). The share
+  stream and next tool never build on a model opened meanwhile; its model
+  is its document's, the ticket `Builder.carry` takes of the document
+  shown, so `pubbind_probe --cases=assistant` clears the shown document's
+  world: a world of the probe's own, in no document, ended nothing, 4 FAIL
+  from the documents until dlgold, 12-08). The share
   panel shows the model on the baseplate while it is open
   (`SharePanel._show_model`, `_follow_model`): nothing typed for one model
   is published with another. Every act of the panel (Publish, Share

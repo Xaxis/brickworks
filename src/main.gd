@@ -17169,9 +17169,15 @@ func _phone_audit(to_window: Transform2D, per_css: float) -> Dictionary:
 					target["on"] = (control as BaseButton).button_pressed
 				if control is Button:
 					target["text"] = BwToolButton.words_of(control as Button).substr(0, 40)
-				# A question's ×, the app's own (BwDialog): its way out, as a
-				# window's title-bar close is.
-				if holder is BwDialog and control.name == &"Close" and control.accessibility_name == "Close":
+				# A question's ×, the app's own (BwDialog), or a panel's
+				# (BwDialog.close_control, "Close" to a screen reader): its way
+				# out, as a window's title-bar close is. Only a question's was
+				# told, so Colour the hidden parts had "no way out a finger can
+				# press" with its × in plain sight (dlgold). In a question, only
+				# its own: an editor it is covered with (BwDialog.cover) has an
+				# × that puts that editor away, not the question.
+				if control.accessibility_name == "Close" and holder != null \
+						and (control.name == &"Close" or not holder is BwDialog):
 					target["close"] = true
 				targets.append(target)
 			if seen and control is Tree:

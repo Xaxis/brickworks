@@ -502,13 +502,15 @@ func _case_clear() -> void:
 
 func _case_assistant() -> void:
 	print("\nassistant: a design's reply arriving after its model was put away")
-	var world := BrickWorld.new()
-	world.library = _main.get("_library")
-	root.add_child(world)
-	var builder := Builder.new()
-	builder.world = world
-	builder.library = world.library
-	root.add_child(builder)
+	# The model open now, the window's document, as the app's assistant
+	# designs in: a run's model is its document's (Builder.carry, a ticket of
+	# ModelDocument.shown_doc). A world of the probe's own, in no document,
+	# was never the run's model, so clearing it ended nothing and the reply
+	# built there: 4 FAIL since documents (dlgold).
+	var world: BrickWorld = _main.get("_world")
+	var builder: Builder = _main.get("_builder")
+	_ok(ModelDocument.shown_doc() != null and ModelDocument.shown_doc().world == world,
+		"the run's world is the document shown")
 	var assistant := Offline.new()
 	assistant.library = world.library
 	assistant.world = world
@@ -537,8 +539,6 @@ func _case_assistant() -> void:
 	if assistant.is_busy():
 		assistant._stop(true, "done")
 	assistant.queue_free()
-	builder.queue_free()
-	world.queue_free()
 	await _frames(3)
 
 

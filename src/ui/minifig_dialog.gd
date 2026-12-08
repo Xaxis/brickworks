@@ -677,7 +677,12 @@ func _make_way() -> void:
 		return
 	if not is_instance_valid(_touch):
 		_touch = get_tree().get_first_node_in_group(TouchSizing.SELF) as TouchSizing
-	var way: bool = _touch != null and _touch.keyboard > 0.0 and _touch.typing_in(self)
+	# Its own field typed in, wherever it is held: typing_in(self) asked
+	# whether this panel is the dialog typed in, and since it is held in a
+	# design-system dialog (BwPanel, 84de34868) that is the dialog round it,
+	# so nothing made way and 25 colours stood under a tablet's keyboard
+	# (dialogs_1024, dlgold).
+	var way: bool = _touch != null and _touch.keyboard_over(self) > 0.0
 	# Not under a finger: a part found, pressed with the keyboard up, takes
 	# the keys from the search, and the figure coming back moved the part
 	# down from under the finger before it lifted (TouchSizing._place).
