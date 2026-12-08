@@ -243,6 +243,10 @@ func _the_studio() -> void:
 	var panel: SharePanel = _main.get("_share_panel")
 	for _n: int in 60:
 		await process_frame
+	# Ask the builders is under More options (uxaudit3 #4: Share does one job).
+	panel.show_more()
+	for _n: int in 4:
+		await process_frame
 	var named: Dictionary = panel.controls_by_name()
 	var said: Dictionary = panel.page_state().get("ask", {})
 	var ask: Button = named.get("share_ask")

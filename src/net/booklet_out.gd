@@ -117,6 +117,9 @@ func take(piece: String) -> void:
 		# and a policy that allows none (Booklet.policy).
 		document.write(piece.replace(Booklet.SAVE_SCRIPT, "")
 			.replace(Booklet.script_allowed(), "'none'"))
+		if not _themed:
+			_themed = true
+			_theme_tab(document)
 		return
 	if _file != null:
 		_file.store_string(piece)
@@ -126,6 +129,24 @@ func take(piece: String) -> void:
 		if not _asked and not _url.is_empty():
 			_asked = true
 			shown = SaveTo.open_with.call(_url) == OK
+
+
+## Whether the tab's page has been given the site's light or dark.
+var _themed: bool = false
+
+
+## The booklet's tab in the light or dark the person chose on the site, as
+## its pages are (web/theme.js): Light or Dark on its <html>, nothing for
+## System, where the booklet's own rule follows the computer (Booklet._head's
+## tokens). The tab runs no script of its own, so the app, whose page shares
+## the site's storage, sets it as the head is written.
+func _theme_tab(document: JavaScriptObject) -> void:
+	var chosen: String = str(JavaScriptBridge.eval(
+		"(() => { try { return localStorage.getItem('brickworks.theme') || ''; } catch (e) { return ''; } })()",
+		true))
+	var root: JavaScriptObject = document.documentElement
+	if root != null and chosen in ["light", "dark"]:
+		root.setAttribute("data-theme", chosen)
 
 
 ## The booklet is whole ([param whole]) or was stopped. Returns whether its

@@ -127,6 +127,10 @@ var _claude_dot: ColorRect
 var _claude_words: Button
 var _entries: Array[ModelStore.Entry] = []
 var _picker: ModelFilePicker
+## File › Open's dialog of model cards (Main's, OpenDialog): called with the
+## list [member _entries] holds, whether any is saved, and [method _on_pick]
+## for what is chosen. Unset, Open is the menu beside the pointer.
+var open_dialog: Callable = Callable()
 
 ## An id no index can be, for the menu row that is not a saved model.
 # A menu id no saved model's index reaches. Not negative: a PopupMenu
@@ -1962,6 +1966,13 @@ func _on_open() -> void:
 			for example: ModelStore.Entry in examples:
 				_saves.add_item(example.describe(), _entries.size())
 				_entries.append(example)
+	# A dialog of the models as cards, in one place at every size, one Escape
+	# closing it (uxaudit3 #5: the menu of words opened beside the pointer,
+	# and one Escape left it up). The menu above stays the list's ids.
+	if open_dialog.is_valid():
+		open_dialog.call(_entries, _entries.any(func(entry: ModelStore.Entry) -> bool: return not entry.example),
+			_on_pick)
+		return
 	# Beside the pointer, at whatever size a phone gives it.
 	TouchSizing.popup_beside(_saves, get_global_mouse_position(), false)
 

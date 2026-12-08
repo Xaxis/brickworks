@@ -273,10 +273,9 @@ async function typeInto(page, control, words) {
 }
 // File › Open, as a person picks a model from it: the toolbar's Open where
 // there is one, else Ctrl+O (the studio's frame has File's Open… and its
-// keys, no toolbar Open), the first letter of its name typed once the menu
-// is up (a menu jumps to the first item it begins; framesDrawn says why not
-// a word), Enter. "Rename" typed against the clock opened the example barn
-// owl (2026-10-31).
+// keys, no toolbar Open), then in its dialog of cards (OpenDialog, uxaudit3
+// #5) the card of the model whose name begins [word], or Rename or delete
+// at its head for "Rename", pressed by its name once it stands still.
 async function openFromMenu(page, word) {
   const told = await page.evaluate(() => window.brickworksControls || {});
   if (told.open || !told.menu_file) {
@@ -286,10 +285,13 @@ async function openFromMenu(page, word) {
     await page.keyboard.press("Control+o");
   }
   await framesDrawn(page, 6);
-  await page.keyboard.type(word[0]);
-  await page.waitForTimeout(600);
-  await page.keyboard.press("Enter");
-  return true;
+  let key = "";
+  for (let n = 0; n < 40 && !key; n++) {
+    key = await page.evaluate((w) => Object.keys(window.brickworksControls || {})
+      .find((k) => (w === "Rename" ? k === "open_manage" : k.startsWith(`open_card:${w}`))) || "", word);
+    if (!key) await page.waitForTimeout(500);
+  }
+  return Boolean(key) && Boolean(await clickStill(page, key, { optional: true, seconds: 20 }));
 }
 
 let parts = 0;

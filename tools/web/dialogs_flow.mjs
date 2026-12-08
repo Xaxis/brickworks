@@ -500,8 +500,8 @@ try {
     // Share: its name typed above the keyboard; published where signed in.
     if (step("share")) {
       await more("share");
-      const form = ["share_name", "share_list", "share_publish", "share_question", "share_ask", "share_more",
-        "share_done"];
+      // The challenge and Ask the builders under More options (uxaudit3 #4).
+      const form = ["share_name", "share_list", "share_publish", "share_more", "share_done"];
       await audit("share", /SharePanel|Share this model/, form);
       if (await typeInto("share_name", named)) {
         await audit("share_typing", /SharePanel|Share this model/, form);
@@ -513,7 +513,7 @@ try {
       // (sharefull, APP_UX13 unit 3): every one of it a fingertip too.
       if (await press("share_more", 5)) {
         await audit("share_more", /SharePanel|Share this model/, ["share_credit", "share_about", "share_tags", "share_kind",
-          "share_licence", "share_progress", "share_publish", "share_done"]);
+          "share_licence", "share_progress", "share_question", "share_ask", "share_publish", "share_done"]);
       }
       const publish = (await controls()).share_publish;
       const signed = (await page.evaluate(() => window.brickworksAccount || {})) || {};

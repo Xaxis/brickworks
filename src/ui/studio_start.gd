@@ -1150,6 +1150,19 @@ func _picture_into(rect: TextureRect, address: String, otherwise: Callable = Cal
 	_landed(rect, texture, true)
 
 
+## [param rect] given the picture of the saved model at [param path], as a
+## Continue tile gets it, for File › Open's cards (OpenDialog): its gallery
+## picture when the file has a link, else drawn by this screen's drawer and
+## kept in its cache, so a model drawn for one shows at once in the other.
+## [param rect]'s parent breathes until it comes (BwSkeleton).
+func picture_into(rect: TextureRect, path: String) -> void:
+	var link: String = link_of(path)
+	if link.is_empty():
+		_drawn_into(rect, path)
+		return
+	_picture_into(rect, _picture_of(link), func() -> void: _drawn_into(rect, path))
+
+
 ## [param rect] given the picture of the model file at [param path], drawn
 ## when it has none kept: in turn, one model at a time.
 func _drawn_into(rect: TextureRect, path: String, since: int = -1) -> void:

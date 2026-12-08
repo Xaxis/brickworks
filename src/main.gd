@@ -385,6 +385,13 @@ var _page_editor: Control:
 		return _page_editor_made
 ## The PageEditor if it has been made, else null (_make_page_editor).
 var _page_editor_made: Control = null
+## The Booklet's page in the view's zone (a PageEditor in_view) once made
+## (_show_booklet_page).
+var _booklet_page: Control = null
+## File › Open's dialog of model cards (OpenDialog) once made, and what its
+## choice is handed to (_open_models).
+var _open_dialog: Control = null
+var _open_pick: Callable = Callable()
 var _build_pages: BuildSteps
 var _build_outline: SelectionOutline
 var _build_page: int = 0
@@ -1278,6 +1285,8 @@ func _tell_page_now() -> void:
 		# The booklet's page being laid out by hand, its items in page mm
 		# (tools/web/booklet_edit_flow.mjs).
 		"page_editor": _page_editor_made.page_state() if _page_editor_made != null else {},
+		# The page the Booklet shows in the view's zone (uxaudit3 #3).
+		"booklet_page": _booklet_page.page_state() if _booklet_page != null else {},
 		# What the renderer is drawing it with, and the frames this app's own
 		# work made slow, for tools/web/freeze_check.mjs: a browser's long
 		# tasks include drawing, which in software is most of a second a
@@ -1971,6 +1980,8 @@ func _page_controls() -> Dictionary:
 		named.merge(_storage_offer.controls_by_name())
 	if _saved_models_made != null:
 		named.merge(_saved_models.controls_by_name())
+	if _open_dialog != null:
+		named.merge(_open_dialog.call("controls_by_name"))
 	if _full_offer != null:
 		named.merge(_full_offer.controls_by_name())
 	if _restore_notice != null:
@@ -2032,6 +2043,8 @@ func _page_controls() -> Dictionary:
 		named.merge(_steps.controls_by_name())
 	if _page_editor_made != null:
 		named.merge(_page_editor.controls_by_name())
+	if _booklet_page != null and not (_page_editor_made != null and _page_editor_made.visible):
+		named.merge(_booklet_page.call("controls_by_name"))
 	if _flex != null:
 		named.merge(_flex.controls_by_name())
 	# And the model's own part of the window, the column the box select
@@ -9761,6 +9774,7 @@ func _build_ui() -> void:
 	# File, Open, Rename or delete saved models… (src/ui/saved_models_dialog.gd),
 	# and the offer of it when the account is full (src/ui/account_full_offer.gd).
 	_bar.saved_models_wanted.connect(func() -> void: _saved_models.open())
+	_bar.open_dialog = _open_models
 	_full_offer = AccountFullOffer.new()
 	_full_offer.make_room = func() -> void: _saved_models.open(true)
 	_full_offer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -9805,6 +9819,7 @@ func _build_ui() -> void:
 			var bar: Node = _frame.get("tool_bar") if _frame != null else null
 			if bar != null:
 				bar.call("show_state"))
+		_steps.booklet_toggled.connect(_show_booklet_page)
 	_builder.selection_changed.connect(func(count: int) -> void:
 		_outline.show_selection(_builder.selection)
 		_tell_bin_selection()
@@ -10797,6 +10812,57 @@ func _make_share_panel() -> void:
 		held.set_size(float(kind.WIDE), float(share.call("wanted_tall")) + held.dialog.chrome_height())
 	share.relaid.connect(fit)
 	fit.call()
+
+
+## File › Open… (Ctrl+O): the models to open as cards (OpenDialog), held by a
+## BwPanel over the model (a sheet on a phone) that its × and one Escape
+## close; made the first time it is asked for. [param entries] is ModelBar's
+## list (the saved models, then the examples), [param manage] whether any is
+## saved, and [param pick] what a card or its head buttons choose by id
+## (ModelBar._on_pick).
+func _open_models(entries: Array, manage: bool, pick: Callable) -> void:
+	if _open_dialog == null:
+		_open_dialog = Later.make(&"OpenDialog")
+		# Each card's picture by the start screen's drawer, kept in its cache.
+		_open_dialog.set("draw_picture", func(rect: TextureRect, path: String) -> void:
+			_studio_start_now().call("picture_into", rect, path))
+		var kind: GDScript = Later.script(&"OpenDialog")
+		BwPanel.hold(self, "Open", _open_dialog, float(kind.WIDE), float(kind.TALL))
+	_open_pick = pick
+	if not _open_dialog.is_connected(&"chose", _open_chose):
+		_open_dialog.connect(&"chose", _open_chose)
+	_open_dialog.call("fill", entries, manage)
+	_open_dialog.visible = true
+
+
+## A card or a head button of Open chosen: the dialog goes first, one surface
+## at a time, then the choice is made as the menu's row was.
+func _open_chose(id: int) -> void:
+	_open_dialog.visible = false
+	if _open_pick.is_valid():
+		_open_pick.call(id)
+
+
+## The Booklet's panel opened or shut ([param open]): the page the timeline's
+## step is on shown in the view's zone in place of the model, the panel's
+## tools beside it, or the model back (uxaudit3 #3: the panel's sixteen tools
+## changed a page nobody could see). A click on the page lays it out by hand,
+## as the panel's Lay out… does. Made the first time.
+func _show_booklet_page(open: bool) -> void:
+	if not open:
+		if _booklet_page != null:
+			_booklet_page.call("close")
+		return
+	if _booklet_page == null:
+		_booklet_page = Later.make(&"PageEditor")
+		_booklet_page.name = "BookletPage"
+		_booklet_page.set("in_view", true)
+		_booklet_page.set("app", self)
+		_booklet_page.connect(&"lay_out_wanted", func() -> void: _shell.edit_look("lay_out"))
+		# Over the view cube and anything else in the zone: nothing floats
+		# over the page.
+		_over_model.add_child(_booklet_page)
+	_booklet_page.call("open")
 
 
 ## The booklet's page laid out by hand, over the whole window.

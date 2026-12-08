@@ -44,11 +44,27 @@
 ## numbers as they are now when the booklet's change, and the page is drawn
 ## and snapped to by them here ([method shown_sheet]) (BookletLooks "lock"
 ## and "freeze", one undo each).
+##
+## In the view (uxaudit3 #3, [member in_view]): while the Booklet's panel is
+## open, the page the timeline's step is on is shown in the view's own zone,
+## in place of the model, its tools in the panel at the side; a builder sees
+## the page each tool changes, as Studio's Instruction Maker shows it. Drawn
+## as here, without the rulers, the guides and the tools along the top; it
+## follows the timeline's step and every change, and a click on it opens it
+## here to lay out by hand.
 class_name PageEditor
 extends Control
 
+## The page asked to be laid out by hand (in the view: a click on it).
+signal lay_out_wanted
+
 ## The window's own things, read from Main.
 var app: Node
+## Shown in the view's zone beside the Booklet's panel, to look at: set
+## before it enters the tree.
+var in_view: bool = false
+## In the view, what takes the click that lays the page out by hand.
+var _catcher: Control = null
 
 var _world: BrickWorld
 var _shell: Shell
@@ -307,6 +323,34 @@ func _ready() -> void:
 	add_child(_picker)
 	_picker.picked.connect(add_image)
 	_picker.failed.connect(func(why: String) -> void: _say(why))
+	if in_view:
+		_into_view(shade, row, holder)
+
+
+## Laid out to be looked at in the view's zone: on the frame's own ground,
+## the page's name over it and nothing else of the editor's, a margin round
+## the page where the rulers were, and the whole page one target that opens
+## it to lay out by hand.
+func _into_view(shade: ColorRect, row: Container, holder: Control) -> void:
+	shade.color = BwTokens.colour("bg_soft", BwTheme.dark)
+	for child: Node in row.get_children():
+		(child as Control).visible = child == _title
+	_title.theme_type_variation = &"SectionHeader"
+	_said.visible = false
+	_ruler_top.visible = false
+	_ruler_left.visible = false
+	_catcher = Control.new()
+	_catcher.name = "booklet_page"
+	_catcher.mouse_filter = Control.MOUSE_FILTER_STOP
+	_catcher.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_catcher.tooltip_text = "Lay out this page by hand: drag its pictures, parts list, callout and numbers, and add words and pictures"
+	_catcher.accessibility_name = "The booklet's page"
+	_catcher.gui_input.connect(func(event: InputEvent) -> void:
+		var press := event as InputEventMouseButton
+		if press != null and press.button_index == MOUSE_BUTTON_LEFT and not press.pressed:
+			_catcher.accept_event()
+			lay_out_wanted.emit())
+	holder.add_child(_catcher)
 
 
 ## A box a number is typed into, with its unit, off until something it sets
@@ -368,9 +412,12 @@ func open() -> void:
 	_shots.clear()
 	_part_shots.clear()
 	_callout_shown = -1
-	if Phone.on() and not _finger:
-		_lay_for_a_finger()
-	HudFront.show_panel(self)
+	if in_view:
+		visible = true
+	else:
+		if Phone.on() and not _finger:
+			_lay_for_a_finger()
+		HudFront.show_panel(self)
 	var steps: StepsBar = app.get("_steps")
 	var at: Instructions.Step = steps.booklet_step() if steps != null else null
 	await _lay_out(at.number if at != null else -1)
@@ -449,6 +496,9 @@ func _process(_delta: float) -> void:
 		if not visible:
 			Wake.rest(self)
 		return
+	if in_view:
+		_follow_in_view()
+		return
 	# The inspector, while Alt is held (pagetools).
 	var held: bool = Input.is_key_pressed(KEY_ALT) or _measure.button_pressed
 	if held != _inspecting:
@@ -462,11 +512,62 @@ func _process(_delta: float) -> void:
 		_lay_out(number)
 
 
+## In the view: the model changed (undone, redone, a Booklet tool, an edit),
+## the page laid out again at the timeline's step; never while the page is up
+## to lay out by hand over the whole window, which shows the same page.
+func _follow_in_view() -> void:
+	var editor: Control = app.get("_page_editor_made")
+	if editor != null and editor.visible:
+		return
+	var builder: Builder = DocumentManager.active_doc(app).builder
+	var now: Array = [builder._history.size(), builder._redo.size()]
+	if now != _seen_history:
+		_seen_step = _step_number()
+		_lay_out(_seen_step)
+		return
+	# The timeline gone to another step (a click on its row, Next, a key):
+	# that step's page.
+	var step: int = _step_number()
+	if step != _seen_step:
+		_seen_step = step
+		show_step(step)
+
+
+## In the view, the timeline's step the page was last shown for.
+var _seen_step: int = -2
+
+
+## The timeline's step, by number; -1 for none.
+func _step_number() -> int:
+	var steps: StepsBar = app.get("_steps")
+	var at: Instructions.Step = steps.booklet_step() if steps != null else null
+	return at.number if at != null else -1
+
+
+## In the view: the page the timeline's step [param number] is on shown,
+## laid out again when no page has it (the model changed under it).
+func show_step(number: int = -2) -> void:
+	if not visible or _laying:
+		return
+	if number == -2:
+		number = _step_number()
+	for index: int in _pages.size():
+		if _pages[index].kind != "steps":
+			continue
+		for entry: Booklet.Entry in _pages[index].entries:
+			if entry.number == number:
+				if index != _at:
+					_at = index
+					_show_page()
+				return
+	_lay_out(number)
+
+
 ## Escape closes the page, Delete takes the selected item back. Before the
 ## window's own keys, whose Delete would take the model's selected parts off
-## behind the page.
+## behind the page. In the view, neither: the page there is only looked at.
 func _input(event: InputEvent) -> void:
-	if not visible or not (event is InputEventKey) or not event.pressed \
+	if in_view or not visible or not (event is InputEventKey) or not event.pressed \
 			or get_viewport().gui_get_focus_owner() is LineEdit:
 		return
 	var key: InputEventKey = event
@@ -826,11 +927,15 @@ func _fit() -> void:
 		_knob.size = Vector2.ONE * _px(Phone.TARGET)
 		for point: Control in _ends.values():
 			point.size = Vector2.ONE * _px(Phone.TARGET)
-	# The rulers along the top and the left, the page in what they leave.
-	var room: Vector2 = holder.size - Vector2(_ruler, _ruler)
-	var k: float = minf(room.x / _sheet.size().x, room.y / _sheet.size().y)
+	# The rulers along the top and the left, the page in what they leave; in
+	# the view a margin as wide all round, and the page one target.
+	var room: Vector2 = holder.size - Vector2(_ruler, _ruler) * (2.0 if in_view else 1.0)
+	var k: float = maxf(0.0, minf(room.x / _sheet.size().x, room.y / _sheet.size().y))
 	_canvas.size = _sheet.size() * k
 	_canvas.position = Vector2(_ruler, _ruler) + (room - _canvas.size) * 0.5
+	if _catcher != null:
+		_catcher.position = _canvas.position
+		_catcher.size = _canvas.size
 	_ruler_top.position = _canvas.position - Vector2(0.0, _ruler)
 	_ruler_top.size = Vector2(_canvas.size.x, _ruler)
 	_ruler_left.position = _canvas.position - Vector2(_ruler, 0.0)
@@ -941,8 +1046,11 @@ func _draw_page() -> void:
 		_canvas.draw_texture_rect_region(_behind, Rect2(Vector2.ZERO, _canvas.size),
 			Rect2(seen.position / covering * natural, seen.size / covering * natural))
 	var area: Rect2 = Booklet.content(sheet)
-	_canvas.draw_rect(Rect2(area.position * k, area.size * k), Color(0.24, 0.43, 0.59, 0.35),
-		false, 1.0)
+	# The margins' line is the designer's, never printed: not on the page in
+	# the view, which shows it as it prints.
+	if not in_view:
+		_canvas.draw_rect(Rect2(area.position * k, area.size * k), Color(0.24, 0.43, 0.59, 0.35),
+			false, 1.0)
 	if _at >= 0 and _at < _pages.size():
 		var page: Booklet.Page = _pages[_at]
 		if page.kind == "callout":
@@ -980,6 +1088,8 @@ func _draw_page() -> void:
 				_knob_at(item), PICK, 1.5, true)
 	if _sketch.size() == 2:
 		_draw_arrow([_sketch[0], _sketch[1], []], "red", 0.9, k)
+	if in_view:
+		return
 	# The booklet's guides, across the whole page, and the one in hand.
 	for axis: String in ["x", "y"]:
 		for mm: Variant in _guide_lines.get(axis, []):
@@ -2216,6 +2326,8 @@ func _say_soft(words: String) -> void:
 func controls_by_name() -> Dictionary:
 	if not visible:
 		return {}
+	if in_view:
+		return {"booklet_page": _catcher}
 	var out: Dictionary = _named.duplicate()
 	for at: int in _items.size():
 		out[_item_name(at)] = _items[at]["control"]
