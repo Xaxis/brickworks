@@ -163,6 +163,13 @@ func _slot_opens(slot: String) -> void:
 	_check("%s pressed: its choices on the screen, two rows in sight (%.0f tall, a choice %.0f)" % [slot,
 		shown.size.y, cell], grid.is_visible_in_tree() and first != null and window.encloses(shown.grow(-1.0))
 		and shown.size.y >= cell * 2.0 - 1.0 and shown.encloses(_on_screen(first).grow(-1.0)))
+	# The line under its colours in plain words: no part's number in it (it
+	# read "the 54 colours 76382 (what 973 is printed on) comes in").
+	var line: String = _figures._colour_note.text
+	var counted: String = RegEx.create_from_string("the \\d+ colours? ").sub(line, "the N colours ", true)
+	_check("%s: its colours' line in plain words, no part's number (\"%s\")" % [slot, line],
+		not line.is_empty() and RegEx.create_from_string("\\d").search(counted) == null
+		and not line.contains("(what"))
 	if slot == "torso":
 		await _picture("torso")
 	var back: Button = _figures._back

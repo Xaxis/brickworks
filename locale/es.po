@@ -21532,3 +21532,22 @@ msgstr "Arrastrar para ensanchar o estrechar el panel"
 # A saved model with no parts, on its card in Open
 msgid "Empty"
 msgstr "Vacío"
+
+# The minifigure builder's line under a slot's colours, in plain words
+msgid "A dot marks the %d colours this part comes in."
+msgstr "Un punto marca los %d colores en que existe esta pieza."
+
+msgid "A dot marks the 1 colour this part comes in."
+msgstr "Un punto marca el único color en que existe esta pieza."
+
+msgid "A dot marks the %d colours its cloth comes in."
+msgstr "Un punto marca los %d colores en que existe su tela."
+
+msgid "A dot marks the 1 colour its cloth comes in."
+msgstr "Un punto marca el único color en que existe su tela."
+
+msgid "A dot marks the %d colours of the part it stands in for."
+msgstr "Un punto marca los %d colores de la pieza a la que sustituye."
+
+msgid "A dot marks the 1 colour of the part it stands in for."
+msgstr "Un punto marca el único color de la pieza a la que sustituye."

@@ -1003,22 +1003,25 @@ func _mark_swatches() -> void:
 		swatch.tooltip_text = library.color(code).name
 		swatch.queue_redraw()
 	var colour: PartLibrary.BrickColor = library.color(int(figure.colours[_slot]))
-	var note: String = "%s: %s." % [Minifig.TITLES[_slot], colour.name]
+	# In plain words, every slot, never a part's number: it read "Torso: Red.
+	# A dot marks the 54 colours 76382 (what 973 is printed on) comes in."
+	# (polish1). A print's colours are its plain moulding's, which is still
+	# this part to a person; a worn drawing of cloth's are the cloth's; a
+	# mould or shape of one's own, the part it stands in for.
+	var note: String = "%s: %s." % [Minifig.TITLES[_slot], PartWords.colour_shown(colour)]
 	if info != null and info.availability_known():
+		var count: int = info.colors.size()
+		var made: String = PartPrints.made_title(library.parts[part].name) \
+			if library.parts.has(part) else ""
 		if info.id == Minifig.flat_of(library.parts.get(part)):
-			# A worn drawing of cloth stands for the cloth.
-			note += " A dot marks the %s %s comes in: %s is that cloth as worn." \
-				% [Counted.of(info.colors.size(), "colour"), info.id, part]
+			note += " " + ("A dot marks the 1 colour its cloth comes in." if count == 1
+				else "A dot marks the %d colours its cloth comes in." % count)
+		elif made.begins_with("mould: ") or made.begins_with("shape: "):
+			note += " " + ("A dot marks the 1 colour of the part it stands in for." if count == 1
+				else "A dot marks the %d colours of the part it stands in for." % count)
 		else:
-			# A mould or a shape of one's own is made in its plain part's
-			# place; a print is on it.
-			var made: String = PartPrints.made_title(library.parts[part].name) \
-				if library.parts.has(part) else ""
-			var stands: String = " (which %s stands in for)" % made.get_slice(": ", 1) \
-				if made.begins_with("mould: ") or made.begins_with("shape: ") \
-				else " (what %s is printed on)" % part
-			note += " A dot marks the %s %s%s comes in." % [Counted.of(info.colors.size(), "colour"),
-				info.id, "" if info.id == part else stands]
+			note += " " + ("A dot marks the 1 colour this part comes in." if count == 1
+				else "A dot marks the %d colours this part comes in." % count)
 	_colour_note.text = note
 
 

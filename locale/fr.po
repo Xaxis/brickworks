@@ -21532,3 +21532,22 @@ msgstr "Glisser pour élargir ou rétrécir le panneau"
 # A saved model with no parts, on its card in Open
 msgid "Empty"
 msgstr "Vide"
+
+# The minifigure builder's line under a slot's colours, in plain words
+msgid "A dot marks the %d colours this part comes in."
+msgstr "Un point marque les %d couleurs dans lesquelles cette pièce existe."
+
+msgid "A dot marks the 1 colour this part comes in."
+msgstr "Un point marque la seule couleur dans laquelle cette pièce existe."
+
+msgid "A dot marks the %d colours its cloth comes in."
+msgstr "Un point marque les %d couleurs dans lesquelles son tissu existe."
+
+msgid "A dot marks the 1 colour its cloth comes in."
+msgstr "Un point marque la seule couleur dans laquelle son tissu existe."
+
+msgid "A dot marks the %d colours of the part it stands in for."
+msgstr "Un point marque les %d couleurs de la pièce qu'elle remplace."
+
+msgid "A dot marks the 1 colour of the part it stands in for."
+msgstr "Un point marque la seule couleur de la pièce qu'elle remplace."

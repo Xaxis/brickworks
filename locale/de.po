@@ -21533,3 +21533,22 @@ msgstr "Ziehen, um den Bereich breiter oder schmaler zu machen"
 # A saved model with no parts, on its card in Open
 msgid "Empty"
 msgstr "Leer"
+
+# The minifigure builder's line under a slot's colours, in plain words
+msgid "A dot marks the %d colours this part comes in."
+msgstr "Ein Punkt markiert die %d Farben, in denen es dieses Teil gibt."
+
+msgid "A dot marks the 1 colour this part comes in."
+msgstr "Ein Punkt markiert die einzige Farbe, in der es dieses Teil gibt."
+
+msgid "A dot marks the %d colours its cloth comes in."
+msgstr "Ein Punkt markiert die %d Farben, in denen es seinen Stoff gibt."
+
+msgid "A dot marks the 1 colour its cloth comes in."
+msgstr "Ein Punkt markiert die einzige Farbe, in der es seinen Stoff gibt."
+
+msgid "A dot marks the %d colours of the part it stands in for."
+msgstr "Ein Punkt markiert die %d Farben des Teils, für das es steht."
+
+msgid "A dot marks the 1 colour of the part it stands in for."
+msgstr "Ein Punkt markiert die einzige Farbe des Teils, für das es steht."
