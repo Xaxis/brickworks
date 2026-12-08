@@ -1871,8 +1871,7 @@ func _lay_one_line(on: bool, pt: float, with_row: bool) -> void:
 	# 189 at 667 x 375 and 150%.
 	var backing := get_theme_stylebox("panel") as StyleBoxFlat
 	if backing != null:
-		backing.content_margin_top = 3 if on else 7
-		backing.content_margin_bottom = 3 if on else 7
+		BwTheme.room(backing, SIDE_TOP, 3 if on else 7, SIDE_BOTTOM, 3 if on else 7)
 	if on == _one_line:
 		return
 	_one_line = on
@@ -2008,8 +2007,7 @@ func _fit_thumbs(pt: float) -> void:
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var face := _at_button.get_theme_stylebox(state) as StyleBoxFlat
 		if face != null:
-			face.content_margin_left = side
-			face.content_margin_right = side
+			BwTheme.room(face, SIDE_LEFT, side, SIDE_RIGHT, side)
 	# What the panel holds, as laid, still wider than its line (a fingertip
 	# each and their gaps more than a narrow window's room): its sides give
 	# way, to 2 units at the least, and nothing goes under the tray.
@@ -2024,9 +2022,7 @@ func _fit_thumbs(pt: float) -> void:
 				held = maxf(held, inside.get_combined_minimum_size().x)
 		if held > line_room:
 			sides = maxf(2.0, floorf(SIDES - (held - line_room) * 0.5))
-	if backing.content_margin_left != sides:
-		backing.content_margin_left = sides
-		backing.content_margin_right = sides
+	BwTheme.room(backing, SIDE_LEFT, sides, SIDE_RIGHT, sides)
 
 
 ## What the step's number button says: the whole of it where it fits, else

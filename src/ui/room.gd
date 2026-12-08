@@ -15,6 +15,14 @@
 class_name Room
 extends RefCounted
 
+## A browser's device pixels to its point, for a check that starts the app
+## in a desktop window as a browser at that ratio would (start_scale_probe:
+## a 2800 x 1800 window at 2 is 1400 x 900 at 2x, with Main.scaled_as_web).
+## 1 in the app; on the web the browser says the room itself. The web's 2x
+## and 3x were never started anywhere else: rel-m403's preview was the first
+## to find its start dead there (startfix, 12-07).
+static var device_ratio: float = 1.0
+
 
 static func across() -> float:
 	if OS.has_feature("web"):
@@ -26,7 +34,7 @@ static func across() -> float:
 			return float(reported)
 	# Godot reports a desktop window in screen coordinates, which are
 	# already points; the high-resolution framebuffer is separate.
-	return float(DisplayServer.window_get_size().x)
+	return float(DisplayServer.window_get_size().x) / device_ratio
 
 
 static func down() -> float:
@@ -34,4 +42,4 @@ static func down() -> float:
 		var reported: Variant = JavaScriptBridge.eval("window.innerHeight", true)
 		if reported != null and float(reported) > 0.0:
 			return float(reported)
-	return float(DisplayServer.window_get_size().y)
+	return float(DisplayServer.window_get_size().y) / device_ratio

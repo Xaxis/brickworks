@@ -1195,7 +1195,16 @@ run() {
   said=$(grep -cvE '^[[:space:]]*$|^heavy: |^gpu: |^live_db: |^\(node:[0-9]+\) |^[[:space:]]*\(storage mirror:' "$S/${TAG}_$name.log")
   last=$(grep -vE '^\s*$' "$S/${TAG}_$name.log" | tail -1 | cut -c1-200)
   [ "$code" = 0 ] && [ "$said" = 0 ] && last="proved nothing: it exited 0 having printed nothing of its own${last:+ (its last line: $last)}"
-  echo "$name exit=$code fails=$(grep -c 'FAIL' "$S/${TAG}_$name.log") $(( $(date +%s) - t0 ))s said=$said :: $last" | cut -c1-400 >> "$S/$TAG.out"
+  # A check that did not pass is one FAIL at the least: one that exited
+  # non-zero with no FAIL line, proved nothing (said=0), never ran to its
+  # end, printed a script error or ran out of disk. "exit=1 fails=0" was
+  # read as 0 FAIL by a reader of fails= alone (12-07).
+  local fails; fails=$(grep -c 'FAIL' "$S/${TAG}_$name.log")
+  if [ "$fails" = 0 ] && { [ "$code" != 0 ] || [ "$said" = 0 ] \
+      || grep -qE 'NEVER RAN|printed a script error|Errno 28|No space left on device' "$S/${TAG}_$name.log"; }; then
+    fails=1
+  fi
+  echo "$name exit=$code fails=$fails $(( $(date +%s) - t0 ))s said=$said :: $last" | cut -c1-400 >> "$S/$TAG.out"
 }
 : > "$S/$TAG.out"
 # Timing checks run alone: beside a heavy flow, idle's ghost drew 4 or 6

@@ -1051,6 +1051,7 @@
         "tests/test_flows_for.py",
         "tests/test_lean.py",
         "tests/test_run_probes.py",
+        "tests/test_spin_guards.py",
         "tests/test_thumbnail_check.py",
         "tests/test_timing_judge.py",
         "tests/test_worktree_links_ignored.py"
@@ -1341,6 +1342,7 @@
         "tests/test_flows_for.py",
         "tests/test_lean.py",
         "tests/test_run_probes.py",
+        "tests/test_spin_guards.py",
         "tests/test_thumbnail_check.py",
         "tests/test_timing_judge.py",
         "tests/test_worktree_links_ignored.py"
@@ -3518,6 +3520,7 @@
         "tests/test_flows_for.py",
         "tests/test_lean.py",
         "tests/test_run_probes.py",
+        "tests/test_spin_guards.py",
         "tests/test_thumbnail_check.py",
         "tests/test_timing_judge.py",
         "tests/test_worktree_links_ignored.py"
@@ -3844,7 +3847,8 @@
         "tests/test_insights.py",
         "tests/test_partpins.py",
         "tests/test_realset.py",
-        "tests/test_release.py"
+        "tests/test_release.py",
+        "tests/test_spin_guards.py"
       ]
     },
     {
@@ -4326,6 +4330,7 @@
         "tests/test_flows_for.py",
         "tests/test_lean.py",
         "tests/test_run_probes.py",
+        "tests/test_spin_guards.py",
         "tests/test_thumbnail_check.py",
         "tests/test_timing_judge.py",
         "tests/test_worktree_links_ignored.py"
@@ -4385,6 +4390,14 @@
       "entry": "src/dev/springs_probe.gd",
       "reach": "godot --path . --resolution 1400x900 --script src/dev/springs_probe.gd  (a band round two wedge belt wheels and three, each in 4 actions or fewer, within 1 LDU of the tangents and arcs by hand and in every groove; turned and tilted; a wheel nudged and its band following, one undo; a spring stretched from 4 to 6 studs keeping its turns; a shock from the bin; saved and opened the same, there and by a fresh app (a second process with an empty data folder, --reopen=FILE): no band lost or loose, Reshape on each; its made pieces' sections stripped, made again from their names; a band nothing can make said and kept in its sub-model; PROBE_SIZE=1280x720)",
       "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:start scale probe",
+      "kind": "cli",
+      "entry": "src/dev/start_scale_probe.gd",
+      "reach": "tools/probe.sh start_scale_probe -- --pictures=DIR   (windowed, 4200x2700 as 1400x900 at 3x, then 2800x1800 as 1400x900 at 2x in a run of its own; --ratio=N one alone: built and its first frame drawn within 180 s at that density, the theme's follower at it, no error said, the density to 1x and back with none; fails on lookrules2's centre_words with Stack overflow)",
+      "area": "web",
       "tests": []
     },
     {
