@@ -91,9 +91,7 @@ func _run() -> void:
 	for _n: int in 240:
 		await process_frame
 	var account: Account = _main.get("_account")
-	var store: ModelStore = _main.get("_store")
 	var bar: ModelBar = _main.get("_bar")
-	var world: BrickWorld = _main.get("_world")
 	await account.deployment.wait()
 	account.email = "delivered+pinopen-app@resend.dev"
 	account._access = TOKEN
@@ -134,10 +132,10 @@ func _run() -> void:
 	var answers: int = fake.answered.size()
 	await _press(item)
 	var lit: int = _lit()
-	var meant: int = _brick_coloured(world, PINNED_COLOUR)
+	var meant: int = _brick_coloured(_main.get("_world"), PINNED_COLOUR)
 	var phases: Dictionary = _main.get("_came_phases")
 	print("     pin_ms %d, phases %s" % [int(_main.get("_came_lit_ms")), phases])
-	_check(store.share_id == ID and meant != 0 and lit == meant,
+	_check(_share_id() == ID and meant != 0 and lit == meant,
 		"(a) the pinned model opened and the pin's part lit (lit %d, the part %d)" % [lit, meant])
 	_check(fake.asks.size() == asked + 1 and fake.answered.size() == answers,
 		"(a) lit from the answer asked ahead, as the model was laid: the open's own ask (%d) not answered yet (%d)"
@@ -175,7 +173,7 @@ func _run() -> void:
 	phases = _main.get("_came_phases")
 	var asks: Array = fake.asks.slice(asked).map(func(at: int) -> int: return at - pressed)
 	print("     pin_ms %d, phases %s, asks at %s ms from the press" % [int(_main.get("_came_lit_ms")), phases, asks])
-	_check(store.share_id == ID and _lit() == _brick_coloured(world, PINNED_COLOUR),
+	_check(_share_id() == ID and _lit() == _brick_coloured(_main.get("_world"), PINNED_COLOUR),
 		"(c) the pinned model opened and the pin's part lit")
 	_check(not asks.is_empty() and int(asks[0]) <= int(phases.get("opened", -1)),
 		"(c) its pins asked at the press, before the model was laid (asked at %s ms, laid at %s ms)"
@@ -192,7 +190,7 @@ func _run() -> void:
 		await process_frame
 	asked = fake.asks.size()
 	await _press(item)
-	_check(store.share_id == ID and _lit() == _brick_coloured(world, PINNED_COLOUR)
+	_check(_share_id() == ID and _lit() == _brick_coloured(_main.get("_world"), PINNED_COLOUR)
 		and int(_main.get("_came_lit_ms")) >= 0,
 		"(d) the part lit all the same, by an ask after the open (%d asks)" % (fake.asks.size() - asked))
 
@@ -213,6 +211,15 @@ func _run() -> void:
 		"(f) the pins asked ahead as them go with the sign-out (%d held, then %d)"
 		% [held, (_main.get("_pins_ahead") as Dictionary).size()])
 	_finish()
+
+
+## The link of the model open now. Read from Main each time: each tab has
+## its own store and world, bound onto Main as the tab opens (DocRebind),
+## so one taken at the start is the first tab's, never the pinned model's
+## (since document tabs, rel-m398: (a), (c) and (d) failed on a store that
+## still had the other model).
+func _share_id() -> String:
+	return (_main.get("_store") as ModelStore).share_id
 
 
 func _lit() -> int:
