@@ -4208,7 +4208,7 @@
       "id": "cli:simplesave probe",
       "kind": "cli",
       "entry": "src/dev/simplesave_probe.gd",
-      "reach": "tools/probe.sh simplesave_probe -- --headless-ok [--desktop]; tools/probe.sh simplesave_probe -- --headless-ok [--desktop] --boot=full --case=restart   (headless; simplesave's review of appwalk2: Simple's Save beside Full's byte for byte, the name dialog, Share, the example car under every touch kept or Simple's own plate, Start in Simple over saved work, the untouched car never in the autosave across a restart)",
+      "reach": "tools/probe.sh simplesave_probe -- --headless-ok [--desktop]; tools/probe.sh simplesave_probe -- --headless-ok [--desktop] --boot=full --case=restart   (headless; simplesave's review of appwalk2: Simple's Save (the unsaved dot, else More's Save) beside Full's byte for byte, the name dialog, Share, the example car under every touch kept or Simple's own plate, Simple chosen from More over saved and unsaved work kept with nothing asked, the untouched car never in the autosave across a restart)",
       "area": "building",
       "tests": []
     },
