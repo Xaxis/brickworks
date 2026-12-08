@@ -39,7 +39,9 @@
   from tools/site/compare_capture.json (siteshots, 2026-12-07; they were a
   Chromium window filmed in October). Clips are muted MP4s, AV1 with H.264
   for a browser without it, with a poster, preload="none", played by
-  compare.js only while on screen.
+  compare.js only while on screen. The Simulate clip is October's orrery
+  (WebM and MP4) until Simulate turns it again: compare_capture.json holds
+  its cut.
 -->
 <html lang="en">
 <head>
@@ -194,19 +196,19 @@
 					<p class="them">Studio’s check flags weak parts and groups that can’t stand, and calls itself “very conservative”. LDD had none.</p>
 				</div>
 			</li>
-			<!-- Gears and Simulate: docs-site/joints-and-mechanisms.md#simulate; features ui:gears put in mesh by hand, ui:simulate mechanism; the orrery's years are in its Simulate panel (pre261, 12-07: Mercury 0.24 against 0.2408, Mars 1.875 against 1.8808), but Play stops it at 6.7 degrees (Venus #335 meets Mercury #347), so the clip is the docs' steering kart (siteshots). Studio's animation: [st-anim] 6507015818263; LDCad's scripts: melkert.net/LDCad/docs/scriptAPI. -->
+			<!-- Gears and Simulate: docs-site/joints-and-mechanisms.md#simulate; features ui:gears put in mesh by hand, ui:simulate mechanism; the orrery's years are in the clip. Studio's animation: [st-anim] 6507015818263; LDCad's scripts: melkert.net/LDCad/docs/scriptAPI. -->
 			<li class="point">
 				<figure class="shot">
 					<video data-play muted loop playsinline preload="none" controls
-						poster="/img/compare-simulate-1200.webp" width="1200" height="750"
-						aria-label="Simulate mechanism on a Technic go-kart: the axle chosen as its driver turns as Play runs it, and the wheels on it turn with it, each part that moves tinted by its speed.">
-						<source src="/img/compare-simulate.av1.mp4" type='video/mp4; codecs="av01.0.08M.08"'>
-						<source src="/img/compare-simulate.h264.mp4" type="video/mp4">
+						poster="/img/compare-simulate.webp" width="1200" height="750"
+						aria-label="Tools, Simulate mechanism on an orrery of the Sun and eight planets: the panel lists each planet's year against NASA's, Mercury 0.24 Earth years against 0.2408 and Mars 1.875 against 1.8808, and the gears, tinted blue for slow and orange for fast, turn the planets' arms round the central shaft.">
+						<source src="/img/compare-simulate.webm" type="video/webm">
+						<source src="/img/compare-simulate.mp4" type="video/mp4">
 					</video>
 				</figure>
 				<div>
 					<h2>Gear trains turn at their real ratios</h2>
-					<p>A gear put down by hand seats in mesh with the one beside it. Simulate turns the driver and every gear, rack and joint follows; for the library’s orrery it works out all eight planets’ years within 0.35% of NASA’s.</p>
+					<p>A gear put down by hand seats in mesh with the one beside it. Simulate turns the crank and every gear follows: this orrery keeps all eight planets’ years within 0.35% of NASA’s.</p>
 					<p class="them">Studio’s animations build the model or circle the camera. LDCad turns a mechanism by a script you write.</p>
 				</div>
 			</li>

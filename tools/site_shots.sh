@@ -10,7 +10,7 @@
 # be found". Each kind is set up by its tool from a list and played in the real
 # app on the GPU, never by hand:
 #   1. the home's loop, desktop and phone    tools/site/hero_capture.py (hero_capture.json)
-#   2. the compare page's three clips        tools/site/hero_capture.py (compare_capture.json)
+#   2. the compare page's clips              tools/site/hero_capture.py (compare_capture.json)
 #   3. the site's stills, a line each        tools/site/site_shots.py (shots.jsonl)
 #   4. the docs' pictures of the app         tools/docs_shots.py (docs-site/pictures/*.json)
 #   5. the docs' pictures of the home page, which show step 1's poster (a browser, under heavy)
@@ -56,7 +56,8 @@ step() {
 for cut in desktop phone; do
   step "hero-$cut" python3 tools/site/hero_capture.py --only="$cut" --snapshot="$snap" --sheets="$run/sheets"
 done
-for cut in tabs stability simulate; do
+# Its cuts, not its held ones (the orrery's Simulate, until it turns again).
+for cut in $(python3 -c 'import json; print(*json.load(open("tools/site/compare_capture.json"))["cuts"])'); do
   step "compare-$cut" python3 tools/site/hero_capture.py --plan=tools/site/compare_capture.json --only="$cut" \
     --snapshot="$snap" --sheets="$run/sheets"
 done

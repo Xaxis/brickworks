@@ -154,19 +154,19 @@
 					<p class="them">La vérification de Studio signale les pièces faibles et les groupes qui ne tiennent pas, et se dit elle-même « très conservatrice ». LDD n’en avait aucune.</p>
 				</div>
 			</li>
-			<!-- Gears and Simulate: docs-site/joints-and-mechanisms.md#simulate; features ui:gears put in mesh by hand, ui:simulate mechanism; the orrery's years are in its Simulate panel (pre261, 12-07: Mercury 0.24 against 0.2408, Mars 1.875 against 1.8808), but Play stops it at 6.7 degrees (Venus #335 meets Mercury #347), so the clip is the docs' steering kart (siteshots). Studio's animation: [st-anim] 6507015818263; LDCad's scripts: melkert.net/LDCad/docs/scriptAPI. -->
+			<!-- Gears and Simulate: docs-site/joints-and-mechanisms.md#simulate; features ui:gears put in mesh by hand, ui:simulate mechanism; the orrery's years are in the clip. Studio's animation: [st-anim] 6507015818263; LDCad's scripts: melkert.net/LDCad/docs/scriptAPI. -->
 			<li class="point">
 				<figure class="shot">
 					<video data-play muted loop playsinline preload="none" controls
-						poster="/img/compare-simulate-1200.webp" width="1200" height="750"
-						aria-label="Simuler le mécanisme sur un kart Technic : l’axe choisi comme élément menant tourne quand « Lire » le fait tourner, et les roues qu’il porte tournent avec lui, chaque pièce qui bouge teintée selon sa vitesse.">
-						<source src="/img/compare-simulate.av1.mp4" type='video/mp4; codecs="av01.0.08M.08"'>
-						<source src="/img/compare-simulate.h264.mp4" type="video/mp4">
+						poster="/img/compare-simulate.webp" width="1200" height="750"
+						aria-label="Outils, Simuler le mécanisme sur un planétaire du Soleil et de huit planètes : le panneau donne l’année de chaque planète face à celle de la NASA, Mercure 0,24 année terrestre contre 0,2408 et Mars 1,875 contre 1,8808, et les engrenages, teintés en bleu pour les lents et en orange pour les rapides, font tourner les bras des planètes autour de l’axe central.">
+						<source src="/img/compare-simulate.webm" type="video/webm">
+						<source src="/img/compare-simulate.mp4" type="video/mp4">
 					</video>
 				</figure>
 				<div>
 					<h2>Les trains d’engrenages tournent à leurs vrais rapports</h2>
-					<p>Un engrenage posé à la main s’engrène avec celui d’à côté. Simuler fait tourner l’élément menant, et chaque engrenage, crémaillère et articulation suit ; pour le planétaire de la bibliothèque, il calcule les années des huit planètes à 0,35 % près de celles de la NASA.</p>
+					<p>Un engrenage posé à la main s’engrène avec celui d’à côté. Simuler tourne la manivelle et chaque engrenage suit : ce planétaire garde les années des huit planètes à 0,35 % près de celles de la NASA.</p>
 					<p class="them">Les animations de Studio montent le modèle ou font tourner la caméra autour. LDCad fait tourner un mécanisme par un script que vous écrivez.</p>
 				</div>
 			</li>
