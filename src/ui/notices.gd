@@ -44,12 +44,14 @@ static func board() -> Notices:
 ## Notice [param id] says [param words], with [param act_words] running
 ## [param act] (none when empty), [param detail] in the muted ink under it,
 ## and the line picture [param icon] (BwLineIcons; the bell's when "").
+## [param read]: listed as seen, no yellow dot for it (what is said again at
+## every start, as the month's challenge, after its first telling).
 static func post(id: String, words: String, act_words: String = "", act: Callable = Callable(),
-		detail: String = "", icon: String = "") -> void:
+		detail: String = "", icon: String = "", read: bool = false) -> void:
 	var list: Notices = board()
 	list._remove(id)
 	list._items.push_front({"id": id, "words": words, "detail": detail, "act_words": act_words,
-		"act": act, "at_ms": Time.get_ticks_msec(), "read": false, "icon": icon})
+		"act": act, "at_ms": Time.get_ticks_msec(), "read": read, "icon": icon})
 	while list._items.size() > MOST:
 		list._items.pop_back()
 	list.changed.emit()
@@ -69,6 +71,14 @@ static func items() -> Array[Dictionary]:
 		copy.erase("act")
 		out.append(copy)
 	return out
+
+
+## Whether notice [param id] is listed and has been seen in the list.
+static func is_read(id: String) -> bool:
+	for item: Dictionary in board()._items:
+		if str(item["id"]) == id:
+			return bool(item["read"])
+	return false
 
 
 ## How many have not been seen in the list.

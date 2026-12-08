@@ -16759,6 +16759,9 @@ msgstr "La construction rapide de la semaine, %s"
 msgid "This month's challenge, %s"
 msgstr "Le défi du mois, %s"
 
+msgid "This month's challenge"
+msgstr "Le défi du mois"
+
 msgid "ends today"
 msgstr "se termine aujourd’hui"
 

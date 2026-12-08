@@ -4109,7 +4109,14 @@ func _make_challenge_line() -> void:
 	if _phone != null:
 		_challenge_line.set("for_a_finger", _for_a_finger)
 	_challenge_line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	if _chips_row != null:
+	if _frame != null:
+		# The studio's frame keeps the strip down (studio2, _show_notices), so
+		# the line in it was a line of the bell's again, and pressed, in no
+		# place shown: a line of the bell's list, its Rules a dialog over the
+		# model as Account's and Share's are, in Full and in Simple (apphunt).
+		# 440 is ChallengeLine.WIDE, a Later class this script never names.
+		BwPanel.hold(self, tr("This month's challenge"), _challenge_line, 440.0)
+	elif _chips_row != null:
 		# On touch a chip of the row (_lay_chips), its words never cut.
 		_challenge_line.set("lines", 1)
 		_challenge_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER

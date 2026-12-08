@@ -21,7 +21,9 @@
 ##
 ## A step names what it acts on by a path from the app (Main): `_bin`, a
 ## member; `_shell.bar`, a member's member; `#Search`, a node of that name
-## under it; `@focus`, the control with the keyboard. Steps:
+## under it; `@focus`, the control with the keyboard; `@root`, the window,
+## for what opens on it and not under the app (`@root.#notice_act_challenge`,
+## a row of the bell's list). Steps:
 ##   {"open": "res://models/car.ldr"}       a model, opened as File, Open does
 ##   {"run": "settings"}                    a menu command, by its name
 ##   {"key": "Ctrl+Shift+Z"}                a key, as a person presses it
@@ -913,7 +915,7 @@ func _select(given: Variant) -> void:
 
 
 ## What a path names, from the app: `_bin`, `_shell.bar`, `#Name` (a node of
-## that name under what came before), `@focus`.
+## that name under what came before), `@focus`, `@root`.
 func _node(path: String) -> Variant:
 	var at: Variant = _main
 	for part: String in path.split(".", false):
@@ -921,6 +923,8 @@ func _node(path: String) -> Variant:
 			return null
 		if part == "@focus":
 			at = root.gui_get_focus_owner()
+		elif part == "@root":
+			at = root
 		elif part.begins_with("#"):
 			at = (at as Node).find_child(part.substr(1), true, false) if at is Node else null
 		elif part.is_valid_int() and at is Array:
