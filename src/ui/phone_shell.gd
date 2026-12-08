@@ -1872,6 +1872,11 @@ func _show_tools() -> void:
 	(_tool_buttons["turn"] as Button).disabled = not (holding or selected)
 	(_tool_buttons["undo"] as Button).disabled = not shell.can("undo")
 	(_tool_buttons["redo"] as Button).disabled = not shell.can("redo")
+	# Simple's Share greyed while there is nothing to share, as its own was
+	# and the desk's bar's is in Simple (ModelBar.set_simple).
+	var share_off: bool = simple and not shell.can("share")
+	if _share != null and _share.disabled != share_off:
+		_share.disabled = share_off
 
 
 func _lit(what: String, on: bool) -> void:

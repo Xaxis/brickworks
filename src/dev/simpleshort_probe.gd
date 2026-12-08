@@ -505,7 +505,11 @@ func _reach(tag: String, panels: Array[Rect2]) -> void:
 	var window: Rect2 = root.get_visible_rect().grow(0.5)
 	var pt: float = _pt()
 	var named: Dictionary = {}
-	for name: String in ["_save", "_share", "_fit", "_undo", "_redo"]:
+	# On a touch screen since uxfixA (uxaudit3, item 9) Save, Share, Fit, Undo
+	# and Redo are the top bar's, never over the model: the bar's Undo and its
+	# one Share asked for below, Redo and Fit where the bar has room.
+	var on_bar: bool = bool(_simple.call("_bar_owns"))
+	for name: String in ([] if on_bar else ["_save", "_share", "_fit", "_undo", "_redo"]):
 		named[name.trim_prefix("_")] = _simple.get(name)
 	var bar: Dictionary = _steps.controls_by_name()
 	# Parts in More's sheet where a short window's line has no room for it
@@ -517,6 +521,12 @@ func _reach(tag: String, panels: Array[Rect2]) -> void:
 			continue
 		named[name] = bar.get(name)
 	var problems: Array[String] = []
+	if on_bar:
+		for name: String in ["undo", "share"]:
+			var on: Control = _simple.call("button", name) as Control
+			if on == null or not on.is_visible_in_tree() or not str(on.name).begins_with("phone_") \
+					or not window.encloses(on.get_global_rect()):
+				problems.append("the top bar's %s not shown" % name)
 	# The bar, its five, the line and the notices in the model's room: none
 	# under the tray beside it (at 667 x 375 and 150% More was).
 	var right: float = float(_simple.call("_model_right", root.get_visible_rect().size)) + 0.5
