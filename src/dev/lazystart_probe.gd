@@ -178,8 +178,10 @@ func _made_where_they_were() -> void:
 	var connector: Node = _main.get("_connector_made")
 	_check("and Claude's connector made with it, in the tree",
 		connector != null and connector.is_inside_tree())
-	# The bin's Techniques tab said its count at start without loading them.
+	# The bin's Techniques tab says its count without loading them, once the
+	# bin's list is asked for (PartsBin.populate makes none at the start).
 	var said: String = ""
+	(_main.get("_bin") as Node).call("_list_now")
 	for child: Node in (_main.get("_bin") as Node).get("_category_row").get_children():
 		if str(child.get_meta("category", "")) == "Techniques":
 			said = (child as Button).text
