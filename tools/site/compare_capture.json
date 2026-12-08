@@ -1,5 +1,5 @@
 {
-	"about": "The compare page's three clips (web/compare.html), played in the real app by src/dev/hero_capture_probe.gd and cut by tools/site/hero_capture.py --plan=tools/site/compare_capture.json into web/img/compare-<cut>.{av1,h264}.mp4 and its posters (siteshots, 2026-12-07; they were a browser window filmed in October). A laptop's layout (1280 x 800) at 1.5 pixels a point, cut to 1200 x 750. tabs: three models (a castle, a lighthouse, a tree) open as the studio's own tabs, each brought to the front in turn. stability: Check stability on the tool bar, over a tree; the view turned to show its base. simulate (held, below): Simulate mechanism on the orrery, played. tools/site_shots.sh takes them with everything else.",
+	"about": "The compare page's three clips (web/compare.html), played in the real app by src/dev/hero_capture_probe.gd and cut by tools/site/hero_capture.py --plan=tools/site/compare_capture.json into web/img/compare-<cut>.{av1,h264}.mp4 and its posters (siteshots, 2026-12-07; they were a browser window filmed in October). A laptop's layout (1280 x 800) at 1.5 pixels a point, cut to 1200 x 750. tabs: three models (a castle, a lighthouse, a tree) open as the studio's own tabs, each brought to the front in turn. stability: Check stability on the tool bar, over a tree; the view turned to show its base. simulate: Simulate mechanism on the orrery, played: the planets go round (it stopped at 6.7 degrees until pre261 0c8bf45ac, when October's clip stood in; a kart in its place showed the panel's red warnings). tools/site_shots.sh takes them with everything else.",
 	"into": "web/img",
 	"files": "compare-{cut}",
 	"cuts": {
@@ -67,10 +67,7 @@
 					"hold": 10
 				}
 			]
-		}
-	},
-	"held": {
-		"why": "Cuts not taken, and their files not asked for, until the app can play them: hero_capture.py and site_shots.py read only cuts. simulate: the orrery, as the page's words say; pre261 stops it at 6.7 degrees (Venus #335 meets Mercury #347, unit orrery), so the page keeps October's clip (compare-simulate.webm, .mp4, .webp) until then. A kart in its place showed the panel's red warnings (the lead, 12-07). Once it turns, move it into cuts, take it (tools/site/hero_capture.py --plan=tools/site/compare_capture.json --only=simulate) and point web/compare.html at the new files.",
+		},
 		"simulate": {
 			"window": "1920x1200",
 			"scale": 1.25,
