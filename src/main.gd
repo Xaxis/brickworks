@@ -1399,6 +1399,10 @@ func _tell_page_now() -> void:
 		# And what the app is busy with, if anything (Working): its words,
 		# how far along, and how long it has been going.
 		"working": Working.page_state(),
+		# Simulate's mechanism read ahead for the model as it stands
+		# (_read_simulate_ahead; tools/web/simopen_flow.mjs).
+		"simulate_ahead": Later.loaded(&"SimulatePanel") and bool(Later.script(&"SimulatePanel").call(
+			"is_read_ahead", _world, _store.scenery)),
 	}), true)
 	# And a model shared by link: the owner's panel, what the viewer is
 	# showing, how far along its timeline, and whether this run can write
@@ -10663,6 +10667,12 @@ func _make_simulate() -> void:
 	simulate.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_seat_tool_panel(simulate)
 	simulate.held_by_hand = func() -> bool: return _grab_drag != null and _grab_drag.is_grabbing()
+	# The joints the drag reads ahead on a worker, which the panel takes
+	# rather than read them again on the frame. Set only in
+	# _make_grab_drag, a panel made after the drag (made at the first open
+	# since 937fd5278) had none, and read the orrery's joints itself on the
+	# frame Simulate opened on: 15.6 s of one frame in a browser (simopen).
+	simulate.grabbing = _grab_drag
 	_builder.selection_changed.connect(Callable(simulate, &"_on_selection"))
 	# A click on a battery box, a receiver or a hub works its switch, the
 	# part under the pointer, wherever it is in the model (F3).
@@ -15999,8 +16009,31 @@ func _make_grab_drag() -> void:
 	_grab_drag.edited = _on_model_edited
 	_grab_drag.assemblies = _shell.assemblies
 	add_child(_grab_drag)
+	_grab_drag.joints_read.connect(_read_simulate_ahead)
 	if _simulate_made != null:
 		_simulate.grabbing = _grab_drag
+
+
+## Simulate made ready ahead for a model with a gear train, once the drag's
+## joints are read for it (simopen): its script compiled on a worker and the
+## mechanism read on one (SimulatePanel.read_ahead), so its first open finds
+## both done. At the press they held the frame Simulate opened on: the
+## orrery's compile 0.6 s and its reading 0.4 s on the desktop, and a
+## browser's several times that. Not in a shared model's viewer, which has
+## no Simulate, nor without threads.
+func _read_simulate_ahead() -> void:
+	if _simulate_warming or _grab_drag == null or _grab_drag.read_mechanism() == null \
+			or OS.has_feature("nothreads") or not _viewing.is_empty() \
+			or (_simulate_made != null and _simulate_made.visible):
+		return
+	_simulate_warming = true
+	var script: GDScript = await Later.script_in_background(&"SimulatePanel", null)
+	_simulate_warming = false
+	if script != null and (_simulate_made == null or not _simulate_made.visible):
+		script.call("read_ahead", _world, _library, _store.scenery)
+
+
+var _simulate_warming: bool = false
 
 
 func _unhandled_input(event: InputEvent) -> void:

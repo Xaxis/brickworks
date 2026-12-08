@@ -135,6 +135,13 @@ var _driving: bool = false
 ## phonepanels' busy tap). phonewalk's 3 taps for a driver were not this:
 ## its first two landed on the orrery's frame, which does not turn.
 var _wanted: int = -1
+## Where the last opening's time went (simopen): each step's end in ms from
+## the press ([method open]), how the mechanism and its joints were read,
+## and the longest frame from the press until the stops were said. A probe
+## and a browser check read it (window.brickworksSimulate.took).
+var took: Dictionary = {}
+var _opened_us: int = 0
+var _frame_us: int = 0
 ## The body the drive under way is turning.
 var _driving_to: int = -1
 var _recording: bool = false
@@ -225,9 +232,18 @@ func _ready() -> void:
 ## Read the model's mechanism and drive it: the part the model marks, else
 ## the one selected, else the one that turns most.
 func open() -> void:
+	_opened_us = Time.get_ticks_usec()
+	_frame_us = _opened_us
+	took = {"longest_frame": 0.0}
 	visible = true
 	_show_program_text()
 	await read()
+
+
+## [member took]'s [param step] ended now, ms from the press.
+func _took(step: String) -> void:
+	if _opened_us > 0:
+		took[step] = snappedf((Time.get_ticks_usec() - _opened_us) / 1000.0, 0.1)
 
 
 func close() -> void:
@@ -268,9 +284,12 @@ func read() -> void:
 	_frame.visible = false
 	var job: Working.Job = Working.begin("Reading the mechanism…")
 	await job.shown()
+	_took("shown")
 	sim = await read_mechanism()
+	_took("read")
 	_seen_revision = world.revision
 	read_wiring()
+	_took("wired")
 	var body: int = sim.marked()
 	var how: String = "its motor turns it" if sim.motored.has(body) else "the model marks it"
 	var running: int = _running_body()
@@ -343,34 +362,112 @@ func driver_power() -> Dictionary:
 	return {} if bool(power["by_hand"]) else power
 
 
-## The mechanism as the model stands, read on a worker for a big model so
-## the window keeps drawing (the Working bar is up meanwhile).
+## The mechanism as the model stands, read on a worker wherever there are
+## threads so the window keeps drawing (the Working bar is up meanwhile).
+## Read here below 600 parts until simopen, the orrery's 502 held the frame
+## Simulate opened on 0.4 s on the desktop and seconds in a browser.
 func read_mechanism() -> Simulation:
 	var bricks: Array = world.bricks()
-	if bricks.size() < READ_OFF_THREAD_FROM or OS.has_feature("nothreads"):
+	if OS.has_feature("nothreads"):
+		took["read_on"] = "the frame"
 		return await _held(Simulation.read(bricks, library, scenery))
-	var still: BrickWorld = world.copy_for_reading()
+	# Read ahead for the model as it stands (Main._read_simulate_ahead):
+	# taken, or waited for while a worker reads it.
+	var key: Array = _ahead_key(world, scenery)
+	if _ahead_reading == key:
+		took["read_on"] = "read ahead, waited for"
+		while _ahead_reading == key:
+			await get_tree().process_frame
+	if _ahead != null and _ahead_for == key:
+		if not took.has("read_on"):
+			took["read_on"] = "read ahead"
+		var ahead: Simulation = _ahead
+		_ahead = null
+		_ahead_for = []
+		ahead.library = library
+		return await _held(ahead)
+	took["read_on"] = "a worker"
+	return await _held(await SimulatePanel._read_on_worker(world, library, scenery))
+
+
+## The mechanism of [param in_world] as it stands read on a worker, from a
+## copy of it and a version of [param from], and handed back with [param
+## from] itself.
+static func _read_on_worker(in_world: BrickWorld, from: PartLibrary, floor: Dictionary) -> Simulation:
+	var still: BrickWorld = in_world.copy_for_reading()
 	var standing: Array = still.bricks()
 	# Every mesh it reads, loaded here first: a reader may not load one.
 	for brick: BrickWorld.Brick in standing:
-		library.mesh_for(brick.part_id)
+		from.mesh_for(brick.part_id)
 	var made: Array = [null]
 	# A version of the library (begin_reading): a part made meanwhile waits
 	# for nothing.
-	var reading: PartLibrary = library.begin_reading()
+	var reading: PartLibrary = from.begin_reading()
+	var floor_ids: Dictionary = floor.duplicate()
 	var task: int = WorkerTasks.add(func() -> void:
-		made[0] = Simulation.read(standing, reading, scenery), false, "read the mechanism")
-	library.reading_in(task)
+		made[0] = Simulation.read(standing, reading, floor_ids), false, "read the mechanism")
+	from.reading_in(task)
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	while not WorkerThreadPool.is_task_completed(task):
-		await get_tree().process_frame
+		await tree.process_frame
 	WorkerTasks.collect(task)
-	library.end_reading(task)
+	from.end_reading(task)
 	still.free()
 	# Read with the version, kept and run here with the live library: a
 	# version kept past its reader holds what the library has let go of.
 	if made[0] != null:
-		(made[0] as Simulation).library = library
-	return await _held(made[0])
+		(made[0] as Simulation).library = from
+	return made[0]
+
+
+## The mechanism read ahead of Simulate's opening, of the model [member
+## _ahead_for] names: Main reads it on a worker once the drag's joints are
+## read for a model with a gear train, so the press finds it read (simopen:
+## read at the press, the orrery's took 0.4 s of work on the desktop and
+## several seconds in a browser before its readout). Taken by the first
+## reading of that model; any change and it is read at the press again.
+static var _ahead: Simulation = null
+static var _ahead_for: Array = []
+## The model a reading ahead is under way for, [] when none is.
+static var _ahead_reading: Array = []
+## Read ahead only up to this many parts: the copy it reads is made on the
+## frame, about 10 ms a thousand parts (BrickWorld.copy_for_reading), and
+## after every change to the model.
+const AHEAD_MOST := 1500
+
+
+## What a reading ahead is of: the world, its revision and generation, and
+## how many parts stand as the floor.
+static func _ahead_key(in_world: BrickWorld, floor: Dictionary) -> Array:
+	return [in_world.get_instance_id(), in_world.revision, in_world.generation(), floor.size()]
+
+
+## Whether the mechanism of [param in_world] as it stands is read ahead: a
+## probe and the page's state ask (Main._tell_page, "simulate_ahead").
+static func is_read_ahead(in_world: BrickWorld, floor: Dictionary) -> bool:
+	return _ahead != null and _ahead_for == _ahead_key(in_world, floor)
+
+
+## Read [param in_world]'s mechanism ahead on a worker, unless it is read or
+## being read for the model as it stands (see [member _ahead]).
+static func read_ahead(in_world: BrickWorld, from: PartLibrary, floor: Dictionary) -> void:
+	var key: Array = _ahead_key(in_world, floor)
+	if OS.has_feature("nothreads") or in_world.brick_count() > AHEAD_MOST or _ahead_reading == key \
+			or (_ahead != null and _ahead_for == key):
+		return
+	while not _ahead_reading.is_empty():
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	key = _ahead_key(in_world, floor)
+	if _ahead != null and _ahead_for == key:
+		return
+	_ahead = null
+	_ahead_for = []
+	_ahead_reading = key
+	var made: Simulation = await SimulatePanel._read_on_worker(in_world, from, floor)
+	_ahead_reading = []
+	if made != null and is_instance_valid(in_world) and _ahead_key(in_world, floor) == key:
+		_ahead = made
+		_ahead_for = key
 
 
 ## [param simulation] read in the world as a drag reads it, with the drag's
@@ -380,15 +477,29 @@ func read_mechanism() -> Simulation:
 func _held(simulation: Simulation) -> Simulation:
 	if simulation == null or builder == null:
 		return simulation
+	took["joints"] = "the drag's, read ahead"
+	if grabbing != null and grabbing.reads_ahead() and grabbing.is_reading():
+		took["joints"] = "the drag's, waited for"
 	while grabbing != null and grabbing.reads_ahead() and grabbing.is_reading():
 		await get_tree().process_frame
+	# Not read yet, nor being read (the model changed a moment ago, or the
+	# drag rests): read now on the drag's worker and waited for, as a
+	# session's move waits, not read again here on the frame.
+	if grabbing != null and not grabbing.is_ready() and not OS.has_feature("nothreads"):
+		took["joints"] = "the drag's, asked for"
+		await grabbing._ready_for_session()
 	var joints: Bodies = grabbing.read_bodies() if grabbing != null else null
+	if joints == null:
+		took["joints"] = "read on the frame"
 	if joints == null and world.brick_count() >= READ_OFF_THREAD_FROM:
+		took["joints"] = "none"
 		# Read ahead off the frame once the model stands still (GrabDrag); not
 		# read here on it, where a big model's joints hold the window.
 		simulation.grab_note = "the joints a drag reads are not read yet"
 		return simulation
+	_took("joints_had")
 	simulation.hold_with(world, builder, joints)
+	_took("held")
 	return simulation
 
 
@@ -430,7 +541,13 @@ func drive(body: int, how: String = "picked") -> void:
 	turns = 0.0
 	var job: Working.Job = Working.begin("Turning the mechanism…")
 	await job.shown()
-	sim.drive(body)
+	_took("turning_shown")
+	# The rates and the readout on this frame, the loops a drag holds
+	# (Simulation.hold_step) a slice a frame after it, before anything that
+	# poses the train.
+	var driving: Simulation = sim
+	sim.drive(body, false)
+	_took("driven")
 	job.end()
 	if bool(sim.solved.get("locked", false)) and how == "it turns the most":
 		how = "the app's pick"
@@ -440,12 +557,26 @@ func drive(body: int, how: String = "picked") -> void:
 		sim.named_with_parts(body, 2), how]
 	_scrub_range()
 	_show_readout()
+	_took("readout")
+	_tell_page(true)
 	_draw_turned({})
+	# The readout drawn on its own frame first.
+	await get_tree().process_frame
+	while not driving.hold_step(HOLD_SLICE_MS):
+		await get_tree().process_frame
+	_took("loops_held")
+	if sim != driving:
+		_driving = false
+		_wanted = -1
+		return
 	await weigh()
+	_took("weighed")
 	# A part clicked meanwhile is the driver now: where this one stops is
 	# not asked.
 	if _wanted < 0:
 		await check_stops()
+	_took("stops")
+	_tell_page(true)
 	_driving = false
 	if sim == null:
 		_wanted = -1
@@ -475,12 +606,47 @@ func weigh() -> void:
 	if sim == null or not sim.moves_anything() or shell == null:
 		_weighed.text = ""
 		return
-	weighed_poses = sim.poses(sim.cycle(), BALANCE_FRAMES)
+	# The cycle's poses and the arm furthest out over them, on a worker as
+	# the weighing is: on the frame, the orrery's took 40 and 370 ms of it
+	# on the desktop (simopen). Nothing else asks this reading meanwhile: a
+	# click on another driver waits for this one (_wanted), and a session
+	# reads its own. A drag's pose (a door on its hinge) reads its drag, on
+	# the frame as before.
+	var simulation: Simulation = sim
+	var made: Array = [[], {}]
+	await _off_frame(func() -> void: made[0] = simulation.poses(simulation.cycle(), BALANCE_FRAMES),
+		simulation.grab == null, "pose the cycle")
+	if sim != simulation:
+		return
+	weighed_poses = made[0]
+	_took("posed")
 	balance = await shell.weigh_balance(weighed_poses, true, false)
+	_took("balanced")
+	if sim != simulation:
+		return
 	if balance != null and not balance.empty:
-		furthest = sim.furthest_out(balance.support, weighed_poses)
+		var support: PackedVector2Array = balance.support
+		var poses_weighed: Array = weighed_poses
+		await _off_frame(func() -> void: made[1] = simulation.furthest_out(support, poses_weighed), true,
+			"find the arm furthest out")
+		if sim != simulation:
+			return
+		furthest = made[1]
+	_took("furthest")
 	_weighed.text = balance_words(sim, balance, furthest, weighed_poses.size())
 	_worst.disabled = balance == null or balance.worst_index < 0
+
+
+## [param work] run on a worker and waited for over frames where there are
+## threads and [param worker] allows, else here.
+func _off_frame(work: Callable, worker: bool, what: String) -> void:
+	if not worker or OS.has_feature("nothreads"):
+		work.call()
+		return
+	var task: int = WorkerTasks.add(work, false, what)
+	while not WorkerThreadPool.is_task_completed(task):
+		await get_tree().process_frame
+	WorkerTasks.collect(task)
 
 
 ## The balance over the cycle in words: the margin at its worst and where,
@@ -536,6 +702,11 @@ func find_stops(simulation: Simulation, panel: bool = false) -> void:
 ## half a second of it; at 12 a frame its 2,200 steps a turn took most of an
 ## hour).
 const STOP_SLICE_MS := 6.0
+
+
+## Milliseconds a frame of the loops a drive's drags hold
+## (Simulation.hold_step): one drag is the least a frame takes.
+const HOLD_SLICE_MS := 6.0
 
 
 ## Whether the motion's stops are found and Play and the slider keep short of
@@ -765,6 +936,17 @@ func _show_pose() -> void:
 
 
 func _process(delta: float) -> void:
+	# The longest frame from the press until the stops are said ([member took]).
+	if _opened_us > 0 and not took.has("stops"):
+		var now: int = Time.get_ticks_usec()
+		var gap: float = snappedf((now - _frame_us) / 1000.0, 0.1)
+		took["longest_frame"] = maxf(float(took.get("longest_frame", 0.0)), gap)
+		# Each frame past 30 ms, where it ended: [ms from the press, ms].
+		if gap > 30.0:
+			if not took.has("long_frames"):
+				took["long_frames"] = []
+			(took["long_frames"] as Array).append([snappedf((now - _opened_us) / 1000.0, 0.1), gap])
+		_frame_us = now
 	# Shut, asleep (Wake) once the page has been told so: the telling before
 	# was made while it played, and nothing told the page after, so
 	# window.brickworksSimulate said open and playing for as long as the app
@@ -1951,11 +2133,13 @@ func controls_by_name() -> Dictionary:
 
 ## What the panel is doing, for a browser test: window.brickworksSimulate.
 ## Web builds only.
-func _tell_page() -> void:
+func _tell_page(now_too: bool = false) -> void:
 	if not OS.has_feature("web"):
 		return
 	var now: int = Time.get_ticks_msec()
-	if now - _told_page_at < 500:
+	# The readout and the stops told as they are said ([param now_too]): a
+	# check timing them read them up to half a second late.
+	if now - _told_page_at < 500 and not now_too:
 		_page_behind = true
 		return
 	_told_page_at = now
@@ -1963,7 +2147,7 @@ func _tell_page() -> void:
 	var state: Dictionary = {"open": visible, "playing": playing, "recording": _recording,
 		"turns": snappedf(turns, 0.001), "driver": _driver.text, "readout": _readout.text,
 		"trouble": _trouble.text, "stops": _stops.text, "balance": _weighed.text,
-		"status": _status.text, "running": running, "program": _program_said.text}
+		"status": _status.text, "running": running, "program": _program_said.text, "took": took}
 	for key: String in _last:
 		state[key] = _last[key]
 	var text: String = JSON.stringify(state)
