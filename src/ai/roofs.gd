@@ -102,7 +102,7 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 		return {}
 	asked = clampf(asked, LEAST, MOST)
 	var over: int = clampi(roundi(float(pattern.get("overhang", 1))), 0, 3)
-	var gable_over: int = mini(over, 1)
+	var gable_over: int = clampi(roundi(float(pattern.get("gable_overhang", mini(over, 1)))), 0, 3)
 	var along_x: bool = str(pattern.get("ridge", "z")).strip_edges().to_lower() == "x"
 	var tiles: int = int(pattern.get("color", 320))
 	var under: int = int(pattern.get("under_color", tiles))
@@ -132,15 +132,21 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 			trouble.append("roof '%s': its halves' tilting hinge (3937/3938) could not be laid" % name)
 			return {}
 		halves.append(fitted)
-	var near: Assistant.Section = halves[0]
-	var far: Assistant.Section = halves[1]
+	# The half that laps the other: the left (or back), or the other with "lap":
+	# "right" (or "front"), so it runs on past the ridge away from what stands
+	# beside the house (a lean-to's roof under the other side).
+	var lapper: int = 1 if str(pattern.get("lap", "")).strip_edges().to_lower() in ["right", "front"] else 0
+	var near: Assistant.Section = halves[lapper]
+	var far: Assistant.Section = halves[1 - lapper]
+	var sign: float = 1.0 if lapper == 0 else -1.0
+	var far_left: bool = lapper == 1
 
 	# The far half's length and the pitch at which its top edge meets the near
 	# half's underside, nearest the pitch asked.
 	var guess: int = roundi((span * 0.5 + over) / cos(deg_to_rad(asked)))
 	var best: Array = []    ## [pitch, far's length]
 	for length: int in range(maxi(2, guess - 4), guess + 5):
-		var pitch: float = _meeting(near, far, along_x, length, over, asked)
+		var pitch: float = _meeting(near, far, along_x, length, over, asked, sign, far_left)
 		if is_nan(pitch):
 			continue
 		if best.is_empty() or absf(pitch - asked) < absf(float(best[0]) - asked):
@@ -151,10 +157,12 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 		return {}
 	var pitch: float = best[0]
 	var far_long: int = best[1]
-	_tip(near, far, along_x, pitch)
+	_tip(near, far, along_x, sign * pitch)
 	# The near half runs PAST on beyond the far half's top edge.
-	var edge: Vector3 = _local(near, _corner(far, along_x, _top_end(far_long, over, false), 2.0, 0.0))
-	var near_long: int = ceili((_up(edge, along_x) + PAST) / STUD + over - 0.001)
+	var edge: Vector3 = _local(near, _corner(far, along_x, _top_end(far_long, over, far_left), 2.0, 0.0))
+	var reach: float = _up(edge, along_x) * sign
+	var near_long: int = ceili((reach + PAST) / STUD + over + (0.0 if lapper == 0 else 1.0) - 0.001)
+	var lengths: Array = [near_long, far_long] if lapper == 0 else [far_long, near_long]
 	for raw: Dictionary in raws:
 		if along_x:
 			raw["pitch"] = snappedf(pitch * (1.0 if raw == raws[0] else -1.0), 0.001)
@@ -166,10 +174,11 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 	var w1: int = eaves - 1 + gable_over
 	# The halves: strips up the slope, rows of tiles along the ridge.
 	for side: int in 2:
-		var long: int = near_long if side == 0 else far_long
+		var long: int = lengths[side]
 		var low: int = -over if side == 0 else 1 + over - long
-		_panel(bricks, names[side], along_x, low, long, w0, w1, under, tiles,
-			(long - 1) if side == 0 else -1, cap)
+		# The lapping half's row at the ridge is the cap: the left's last, the right's first.
+		var cap_row: int = -1 if side != lapper else ((long - 1) if side == 0 else 0)
+		_panel(bricks, names[side], along_x, low, long, w0, w1, under, tiles, cap_row, cap)
 	# The hinges along the eave past the first, clear of the gables' rows.
 	var offsets: Array = []
 	var last: int = eaves - 4
@@ -186,41 +195,44 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 			bricks.append({"part": Hinges.KINDS[Hinges.TILTING][1], "color": hinge,
 				"x": section.top_at.x + on.x, "y": section.top_at.y, "z": section.top_at.z + on.z,
 				"rot": section.top_rot, "section": section.name})
-	# The gables, cut to the pitch under both halves.
-	var spans: Array = [[-over, near_long - over], [1 + over - far_long, 1 + over]]
+	# The gables, cut to the pitch under both halves; none where the house has
+	# its own ("gables": false, a roof laid again on gables already built).
+	var spans: Array = [[-over, int(lengths[0]) - over], [1 + over - int(lengths[1]), 1 + over]]
 	var courses: int = 0
-	for row: int in [0, eaves - 1]:
+	for row: int in ([0, eaves - 1] if pattern.get("gables", true) != false else []):
 		var heights: Array = []
 		for c: int in range(1, span - 1):
 			heights.append(_step(halves, spans, along_x, ax, ay, az, c, row, w0, w1))
 		courses = maxi(courses, heights.max())
 		_gable(bricks, heights, along_x, ax, ay, az, row, gable)
 	var said: String = ("roof '%s': halves %d and %d studs up the slope at %s degrees (asked %s), "
-		% [name, near_long, far_long, Hinges._num(snappedf(pitch, 0.1)), Hinges._num(snappedf(asked, 0.1))]
+		% [name, lengths[0], lengths[1], Hinges._num(snappedf(pitch, 0.1)), Hinges._num(snappedf(asked, 0.1))]
 		+ "the %s lapping the %s's top edge and resting on it, its top row the cap; %d hinges a side; "
-		% [names[0].trim_prefix(name + " "), names[1].trim_prefix(name + " "), offsets.size() + 1]
+		% [names[lapper].trim_prefix(name + " "), names[1 - lapper].trim_prefix(name + " "), offsets.size() + 1]
 		+ "gables %d plates high in steps under both halves; %d parts. Its halves are sections '%s' and '%s'"
 		% [courses, bricks.size() + 4, names[0], names[1]])
-	return {"sections": raws, "bricks": bricks, "said": said, "pitch": pitch, "lengths": [near_long, far_long]}
+	return {"sections": raws, "bricks": bricks, "said": said, "pitch": pitch, "lengths": lengths}
 
 
 ## The pitch nearest [param asked] at which the far half, [param length] studs
 ## up its slope, has its top edge [constant LAP] LDU under the near half, or NAN.
+## [param sign] is the near half's lean (1 the left or back, -1 the other);
+## [param far_left] whether the far half is the left (or back).
 static func _meeting(near: Assistant.Section, far: Assistant.Section, along_x: bool, length: int, over: int,
-		asked: float) -> float:
+		asked: float, sign: float = 1.0, far_left: bool = false) -> float:
 	var found: Array = []
 	var was: float = NAN
 	var step: float = 0.5
 	var pitch: float = LEAST
 	while pitch <= MOST + 0.001:
-		var now: float = _lap(near, far, along_x, length, over, pitch)
+		var now: float = _lap(near, far, along_x, length, over, pitch, sign, far_left)
 		if not is_nan(was) and signf(now) != signf(was):
 			var lo: float = pitch - step
 			var hi: float = pitch
 			var at_lo: float = was
 			for _n: int in 30:
 				var mid: float = (lo + hi) * 0.5
-				var there: float = _lap(near, far, along_x, length, over, mid)
+				var there: float = _lap(near, far, along_x, length, over, mid, sign, far_left)
 				if signf(there) == signf(at_lo):
 					lo = mid
 					at_lo = there
@@ -232,10 +244,10 @@ static func _meeting(near: Assistant.Section, far: Assistant.Section, along_x: b
 	# Only where the far half's edge is under the near half's own length, past
 	# its hinge: the plane runs on where the half does not.
 	var best: float = NAN
-	var end: float = _top_end(length, over, false)
+	var end: float = _top_end(length, over, far_left)
 	for root: float in found:
-		_tip(near, far, along_x, root)
-		var up: float = _up(_local(near, _corner(far, along_x, end, 2.0, 0.0)), along_x)
+		_tip(near, far, along_x, sign * root)
+		var up: float = _up(_local(near, _corner(far, along_x, end, 2.0, 0.0)), along_x) * sign
 		if up < 2.0 * STUD or up > float(length + 2 * over + 4) * STUD:
 			continue
 		if is_nan(best) or absf(root - asked) < absf(best - asked):
@@ -247,16 +259,17 @@ static func _meeting(near: Assistant.Section, far: Assistant.Section, along_x: b
 ## [constant LAP]: at its highest corner, top or bottom of its end. Below zero
 ## the edge is under the near half by more than LAP.
 static func _lap(near: Assistant.Section, far: Assistant.Section, along_x: bool, length: int, over: int,
-		pitch: float) -> float:
-	_tip(near, far, along_x, pitch)
-	var end: float = _top_end(length, over, false)
+		pitch: float, sign: float = 1.0, far_left: bool = false) -> float:
+	_tip(near, far, along_x, sign * pitch)
+	var end: float = _top_end(length, over, far_left)
 	var most: float = -INF
 	for plates: float in [0.0, 2.0]:
 		most = maxf(most, _local(near, _corner(far, along_x, end, plates, 0.0)).y)
 	return most + LAP
 
 
-## Both halves tipped by [param pitch], the near one up to its far side.
+## Both halves tipped by [param pitch], the near one up to its far side: a
+## negative pitch when the near half is the right (or front).
 static func _tip(near: Assistant.Section, far: Assistant.Section, along_x: bool, pitch: float) -> void:
 	if along_x:
 		near.pitch = pitch
@@ -266,10 +279,10 @@ static func _tip(near: Assistant.Section, far: Assistant.Section, along_x: bool,
 		far.roll = -pitch
 
 
-## Where a half's top end is in its own frame, studs up its slope axis: the
-## near half's runs up +, the far half's up -.
-static func _top_end(length: int, over: int, is_near: bool) -> float:
-	return float(length - over) if is_near else float(1 + over - length)
+## Where a half's top end is in its own frame, studs along its slope axis: the
+## left (or back) half's runs up +, the other's up -.
+static func _top_end(length: int, over: int, left_side: bool) -> float:
+	return float(length - over) if left_side else float(1 + over - length)
 
 
 ## A point of a half, in the world: [param up] studs along its slope axis,

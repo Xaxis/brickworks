@@ -471,6 +471,13 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   it; `--roof-file=` saves it for `roof_audit.gd --gate`). Pictures of any
   roof: `src/dev/roof_views.gd -- --model=FILE --pictures=PREFIX` (gpu, a
   window: hero, side, back, roof, along the ridge, from below cut at the eaves).
+  "lap": "right" (or "front") has the other half lap; "gables": false lays none
+  (a house with its own). A built model's roof that does not close or rest is
+  laid again by `src/dev/roof_repair.gd -- --repair=IN --repaired=OUT
+  [--lap=right]` (headless): its highest pair of halves and their 3937/3938
+  taken off, the pattern laid on the same eave walls, pitch and colours, old
+  ridge parts the new halves run into taken off and said, the result audited
+  whole (exit 0 only on AUDIT PASS).
 - `characters laid on joints`: `src/ai/figure_pattern.gd` (`FigurePattern`), read
   by `Assistant._with_figures` ahead of a design's own bricks. One entry of
   submit_design's or check_design's patterns, `{"pattern": "figure", "kind":
