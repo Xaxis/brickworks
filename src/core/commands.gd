@@ -493,16 +493,18 @@ const PART_BY_USE: Array = ["delete", "paint", "duplicate", "copy", "replace", "
 ## The phone's row along the foot: [what, the command it stands for, icon].
 ## Each says its command's short word ([constant SHORT]) and runs the
 ## phone's own way of it (PhoneShell._chose): Parts and Colour open their
-## sheets, Turn and Tip turn the selection or the part in hand, Select lit
-## adds to the selection, Delete takes the selection off or is the tool.
-## More, every command of every menu, is no command.
+## sheets, Turn and Tip turn the selection or the part in hand, Delete
+## takes the selection off, puts back what is in hand, or is the tool.
+## More, every command of every menu, is no command. No Select, as phone.png
+## draws it (phonefix): at rest a tap on a part selects it, Move and Delete
+## pressed again go back to rest, and a hold's Select more adds to the
+## selection (PhoneShell._fill_context).
 const PHONE_BAR: Array = [
 	["parts", "panel_parts", "parts"],
 	["colour", "panel_colour", ""],
 	# Move, as phone.png has it (docs/STUDIO_LAYOUT.md): Tip is More's.
 	["move", "mode_move", "move"],
 	["turn", "rotate_held", "rotate"],
-	["select", "mode_select", "pointer"],
 	["delete", "delete", "delete"],
 	# The icon set's three dots, in its square as every tool's picture
 	# (lookrules3): drawn by hand they sat off the row's line.

@@ -219,15 +219,22 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _get_drag_data(_where: Vector2) -> Variant:
+	set_drag_preview(preview_of(self))
 	return drag_of(self)
 
 
-## What a drag of [param tab] carries, its words beside the pointer as it goes.
+## What a drag of [param tab] carries.
 static func drag_of(tab: Control) -> Dictionary:
+	return {DRAG: int(tab.get("at"))}
+
+
+## Its words beside the pointer as it goes: set in a drag Godot begins, or
+## given to force_drag, which a preview set before it began never reached
+## (an error, and the label left in no tree).
+static func preview_of(tab: Control) -> Control:
 	var seen := Label.new()
 	seen.text = str(tab.get("title"))
-	tab.set_drag_preview(seen)
-	return {DRAG: int(tab.get("at"))}
+	return seen
 
 
 func _can_drop_data(_where: Vector2, data: Variant) -> bool:

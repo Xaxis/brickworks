@@ -488,7 +488,12 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   Account (still `phone_sheet_more_settings`/`_account`), no Share; and Settings' rows give
   way on a phone's sheet (`ControlsDialog._fit_rows`), so at 150% on a 390 phone it is
   inside the window. Checked by `phonelook2 probe` (`--pictures=DIR`; PROBE_SIZE 360x780,
-  430x932, 1024x1366). The integrated studio
+  430x932, 1024x1366). The leftovers a person met (phonefix, 2026-12-07) by `phonefix
+  probe` (`--pictures=DIR`, 390 x 844): the dock without Select, Delete putting back what is
+  in hand, a hold's Select more (`row_select_more`) adding by taps until a tap on nothing; a
+  part's colours in `PartsBin.part_colours`' fixed order; File's Open cutting a long saved
+  name with "…" (`TouchSizing._trim`); Draw a print stacked inside a phone's sheet
+  (`PrintEditor._fit_room`). The integrated studio
   is walked as a person builds by `ngint_walk probe` (`--walk=full|simple|phone`,
   `--only=dark|light`, `--pictures=DIR`): a new model, 20 parts from the browser (the first
   seat both settling and snapping in its frame), select and drag, turn and colour by the
@@ -1832,7 +1837,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   ellipsis, `TouchSizing._fit_least`; the panel's 340 and the Console
   link's 332 held a 230-unit drawer 360 wide at 150% on a 390-point
   phone; a control below the screen in the drawer is scrolled to by a
-  finger, dragging the list by its words: a field keeps a press for itself,
+  finger on the list the app says it is in (its `list` rect: Settings'
+  sections down the dialog's left at 844 x 390 and 150% stood still under
+  a drag at the screen's middle, rel-m401), dragging the list by its words: a field keeps a press for itself,
   Godot's LineEdit, so a list dragged by its key field does not move), and whether a
   screen reader in the browser hears the app: it does not, Godot builds no
   AccessKit for the web). Orca on the desktop: in a private
@@ -4299,11 +4306,12 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   on no button; the title is whole or not drawn, never a cut word ("Meh",
   "Mor"). `railfit_tablet_probe` (1024 x 768, 768 x 1024, 1280 x 800) and
   `railfit_probe` (844 x 390, 390 x 844) at 100% and 150% in en and de:
-  Settings on the screen with no scroll, pressed it opens Settings. Select tapped
-  while lit with nothing in hand turns `EditVerbs.adding` on (the pointer
-  with a plus; the hint says "tap parts to add or take out · Select when
-  done"): each tap adds a part or takes it out, a tap on nothing keeps them,
-  Select or another tool ends it; a hold is still the part's actions. The
+  Settings on the screen with no scroll, pressed it opens Settings. The dock
+  has no Select (phone.png, phonefix): a hold's sheet's Select more
+  (`row_select_more`) turns `EditVerbs.adding` on (the hint says "tap parts
+  to add or take out · tap nothing when done"): each tap adds a part or takes
+  it out, a tap on nothing keeps them and ends it, as another tool does; the
+  dock's Delete puts back what is in hand (`PhoneShell._chose`). The
   timeline: its Booklet row shown on a model as it first opens
   (`StepsBar.start` sets the order's rows every time); its buttons a
   fingertip (`TouchSizing.size_panel`), on a phone held upright its rows of
@@ -5334,7 +5342,7 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   colour, in sight. Then in Full and Simple a part lifted off a three-part
   model: Settings (More's head in Full, the menu's command in Simple) keeps
   it in hand, a pointer move and a tap on Settings neither move it nor put it
-  down, closed it is still in hand and Select puts it back where it stood;
+  down, closed it is still in hand and Delete puts it back where it stood;
   Account's Sign out puts it back where it stood, nothing in hand. Every part
   where it stood each time. Pictures `part_*`, `colour_*`, `hand_*`.
 - `simplesides probe` (`src/dev/simplesides_probe.gd`; `PROBE_SIZE=390x844

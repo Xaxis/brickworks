@@ -17,18 +17,18 @@ On a touch screen, and in a browser window as small as a phone, the studio is la
 ## The header and the tools {#tools}
 
 - **Along the top:** the Brickworks mark, which takes you to the home page; the model's name; the assistant's button while it is on; **Undo**, **Redo** and **Menu**, the app's menu, with **Settings…** after **Send feedback…**, and **Account…**. On a wider phone or a tablet **Simple | Full** is there too; where it would squeeze the name, **Simple mode** is in **More**.
-- **Along the foot:** **Parts**, **Colour**, **Move**, **Rotate**, **Select**, **Delete** and **More**. The open sheet's button is the one lit; the tool in use has its picture and word in the accent's colour. **Tip** is in **More**. With nothing selected, **Delete** becomes a way to take parts off: tap each one, then **Select** when you are done. **Colour** shows the colours made today, for the selection or the next part you put down, and with a part in hand the colours it comes in first; **Every colour** adds the rest.
+- **Along the foot:** **Parts**, **Colour**, **Move**, **Rotate**, **Delete** and **More**. The open sheet's button is the one lit; the tool in use has its picture and word in the accent's colour, and pressed again it ends. **Tip** is in **More**. With a part in your hand, **Delete** puts it back. With nothing selected, **Delete** becomes a way to take parts off: tap each one, then **Delete** again when you are done. **Colour** shows the colours made today, for the selection or the next part you put down, and with a part in hand the colours it comes in first; **Every colour** adds the rest.
 - **Held on its side,** the tools are a column down the right edge, two columns at a bigger **Interface size**. The parts open in a panel on the left, three across, and the rest beside the tools. Turn the phone upright and an open panel comes back as a sheet, as you left it; Share, Comments and the minifigure maker stay open too.
 
 ## Taps, holds and two fingers {#gestures}
 
 - **Tap** a part to select it, or to put down the part in your hand.
 - **Hold** a finger still on a part for its actions, the ones used most first: **Delete**, **Paint with** your colour, **Clone** and **Copy**, with **Properties** last. Holding takes nothing off.
-- **Drag** on the empty space round the model to turn the view, or with two fingers; **pinch** to zoom. Two fingers turned about each other turn the model as far as they turn. A drag that starts on a part, with **Select**, moves the part.
+- **Drag** on the empty space round the model to turn the view, or with two fingers; **pinch** to zoom. Two fingers turned about each other turn the model as far as they turn. A drag that starts on a part, with nothing in your hand, moves the part.
 - **Tap with two fingers** to undo and **with three** to redo. Fingers that turn, slide or pinch never undo.
 - **Double-tap** a part to select it and turn it a quarter, as **Rotate** does. Double-tap a part of a sub-assembly to go inside it; **Done** brings you back out.
 - A tap on a part of a sub-assembly takes the whole of it. To change one of its parts, hold it and choose **Edit inside**.
-- To select several parts, tap one, then **Select**: each tap now adds a part or takes it out. Tap **Select** again when you are done.
+- To select several parts, hold a finger on one and choose **Select more**: each tap now adds a part or takes it out. Tap the empty space round the model when you are done; what you selected stays selected.
 
 The keys sheet lists the two- and three-finger taps and the double-tap first.
 
