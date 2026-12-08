@@ -1692,6 +1692,9 @@ func _define() -> void:
 		"Find parts a fraction of a stud off their studs, and offer to seat them")
 	_add("connector", "Connect your AI…", 0, func() -> void:
 		(app.get("_chat_dock") as SideDock).set_open(true)
+		var chat: Variant = app.get("_chat")
+		if chat is Object and (chat as Object).has_method(&"show_connector"):
+			(chat as Object).call(&"show_connector")
 		bar.say("Connect your AI is at the foot of the assistant panel"), Callable(),
 		"Let your AI app (Claude, ChatGPT, Gemini and others) build here, from your own account with it")
 	_add("settings", "Settings…", KEY_COMMA, func() -> void: bar.controls_wanted.emit(),
