@@ -1492,8 +1492,11 @@ func _share_top() -> void:
 	var rest: float = 0.0
 	for child: Node in row.get_children():
 		var control: Control = child as Control
+		# In Simple the unsaved dot (Save) is counted shown or not: the bar is
+		# shared once for both, and Redo did not leave it at the first edit.
 		var counted: bool = control == redo or control == _fit \
-			or (control == _assistant and _assistant_wanted and not simple) or control == _switch
+			or (control == _assistant and _assistant_wanted and not simple) or control == _switch \
+			or (control == _dirty and simple)
 		# A phone's gap shows only where the name has given way: no room of
 		# the name's (a tablet's always shows, and is counted).
 		if control == _name or (control == _top_gap and not wide) or (not control.visible and not counted):

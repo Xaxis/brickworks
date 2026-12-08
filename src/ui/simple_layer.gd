@@ -680,13 +680,36 @@ func saying() -> bool:
 func strip_rect(tall: float) -> Rect2:
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var foot: float = room.y if _side else room.y - p(_tray_tall)
+	if _strip_gives_way(tall):
+		return Rect2(0.0, foot, 0.0, 0.0)
 	return Rect2(0.0, foot - tall, _model_right(room), tall)
 
 
-## The phone's status line's height while the bar is Simple's, else none.
+## The phone's status line's height while the bar is Simple's and it is
+## shown, else none.
 func _strip_tall() -> float:
 	var phone: Node = app.get("_phone") if app != null else null
-	return float(phone.call("strip_height")) if _bar_owns() and phone != null else 0.0
+	if not _bar_owns() or phone == null:
+		return 0.0
+	var tall: float = float(phone.call("strip_height"))
+	return 0.0 if _strip_gives_way(tall) else tall
+
+
+## Whether the status line gives way, as Simple's own line did on a tight
+## window (_tight): where, [param tall] high over the tray, it would leave
+## the model under half of its height clear of a set's step bar and a
+## notice over its top (simpleshort's rule: 844 x 390 at 150%, the model
+## 171 points tall with it and 79 of them clear). Measured without the line
+## either way, so its coming and going moves nothing it is measured by.
+func _strip_gives_way(tall: float) -> bool:
+	var room: Vector2 = get_viewport().get_visible_rect().size
+	var foot: float = room.y if _side else room.y - p(_tray_tall)
+	var view: float = foot - _header_foot() - tall
+	var stack: float = 0.0
+	for over: Control in [steps_slot, notices_slot, _notice_line]:
+		if over != null and over.is_visible_in_tree() and (over == _notice_line or over.get_child_count() > 0):
+			stack += over.size.y
+	return view - stack < view * 0.5
 
 
 ## The model's zone in the frame: the room between the panels and the bars.

@@ -428,13 +428,23 @@ func _undo_redo() -> void:
 	var redo: Button = _simple.call("button", "redo")
 	var on_bar: bool = bool(_simple.call("_bar_owns"))
 	var least: float = Phone.TARGET if on_bar else 56.0
-	_check("Undo and Redo %s: %.0f points" % ["on the top bar" if on_bar else "are big",
-		undo.size.x / Phone.per_point(root)], undo.is_visible_in_tree() and redo.is_visible_in_tree()
-		and undo.size.x >= Phone.px(root, least) - 0.5 and redo.size.x >= Phone.px(root, least) - 0.5)
+	# A phone's bar too narrow for Redo beside Simple | Full gives Redo way
+	# (PhoneShell._share_simple): three fingers redo there, and Undo held
+	# opens the History.
+	var redo_shown: bool = redo != null and redo.is_visible_in_tree()
+	_check("Undo%s %s: %.0f points" % [" and Redo" if redo_shown else "", "on the top bar" if on_bar else "are big",
+		undo.size.x / Phone.per_point(root)], undo.is_visible_in_tree() and undo.size.x >= Phone.px(root, least) - 0.5
+		and (not redo_shown or redo.size.x >= Phone.px(root, least) - 0.5) and (redo_shown or on_bar))
 	await _tap_at(undo.get_global_rect().get_center())
 	await _frames(4)
 	_check("Undo takes the brick back, byte for byte", _store.to_text() == empty)
-	await _tap_at(redo.get_global_rect().get_center())
+	if redo_shown:
+		await _tap_at(redo.get_global_rect().get_center())
+	else:
+		print("  (Redo gave the bar way at this width: three fingers redo)")
+		var at: Vector2 = _empty_point()
+		var step := Vector2(Phone.px(root, 40.0), 0.0)
+		await _fingers_down_up([at, at + step, at + step * 2.0])
 	await _frames(4)
 	_check("Redo puts it back, byte for byte", _store.to_text() == one)
 

@@ -304,7 +304,8 @@ func _one(size: float) -> void:
 		# Each shown note of the strip carries its title (SimpleLayer.NOTICE_TITLE).
 		var bare: Array[String] = []
 		for note: Node in (_main.get("_notices") as Control).get_child(0).get_children():
-			if (note as Control).visible and SimpleLayer.notice_title(note as Control).is_empty():
+			# The strip holds more than notes (its timers): only a note has a title.
+			if note is Control and (note as Control).visible and SimpleLayer.notice_title(note as Control).is_empty():
 				bare.append(str(note.name))
 		_check("%s%%: every notice shown carries a title%s" % [tag,
 			" (not: " + ", ".join(bare) + ")" if not bare.is_empty() else ""], bare.is_empty())
