@@ -68,7 +68,9 @@
 ## "n": 1}]: an outline and a numbered disc drawn over the window, in the
 ## app's own font), "width" (made smaller to at most this), "window"
 ## ("390x844": the window's size), "phone" (true: the phone's layout, as a
-## browser that small has it, at a browser's scale, as --phone probes do).
+## browser that small has it, at a browser's scale, as --phone probes do),
+## "ratio" (2: a screen of two pixels a point, the layout the window over 2,
+## as the site's pictures are taken: tools/site/shots.jsonl).
 ## Or, in place of the window, what an assistant is shown: "tool"
 ## ({"name": "view_board", "arguments": {...}}) is that call made once the
 ## setup is done, as the connector makes it (CommandSocket.answer_rpc), and
@@ -356,6 +358,8 @@ func _take(shot: Dictionary) -> void:
 	_stop_playback()
 	if phone:
 		_hold_phone_scale()
+	elif shot.has("ratio"):
+		_hold_ratio(float(shot["ratio"]))
 	await _let_in()
 	await _frames(20)
 	# Someone who has been here before: Build your first model skipped and
@@ -493,6 +497,19 @@ func _hold_phone_scale() -> void:
 	var main_script: GDScript = _main.get_script()
 	root.content_scale_factor = main_script.sized_factor(Room.across(), Room.down(), true,
 		ShellPrefs.interface_size(), true)
+
+
+## A screen of [param ratio] device pixels a point, as a site's picture is taken
+## (tools/site/shots.jsonl, "ratio": 2): the window's layout is its size over
+## the ratio, drawn that many pixels a point, the app's own matching of the
+## screen's density let go, as the hero loop's probe holds its scale.
+func _hold_ratio(ratio: float) -> void:
+	for link: Dictionary in root.size_changed.get_connections():
+		var call: Callable = link["callable"]
+		if call.get_method() == &"_match_screen_density":
+			root.size_changed.disconnect(call)
+	var main_script: GDScript = _main.get_script()
+	root.content_scale_factor = ratio * main_script.screen_factor(Room.across(), Room.down(), false)
 
 
 ## The picture [param call] ({"name", "arguments"}) is answered with, made

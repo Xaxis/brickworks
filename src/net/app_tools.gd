@@ -8155,7 +8155,12 @@ func _print_part(input: Dictionary) -> String:
 	var placed: BrickWorld.Brick = (DocumentManager.active_doc(app).world as BrickWorld).get_brick(studio.last_placed)
 	if placed == null:
 		return said
-	return "%s It is #%d, %s.%s" % [said, placed.id, placed.part_id, lettered]
+	# One rule with the Tested mark: a sticker drawn here is the model's own
+	# sheet and passes it; a print drawn here is no real element, and fails.
+	var marked: String = "" if sticker else (" A print made here is not a real element, so the "
+		+ "Tested mark refuses the model while it carries it: sticker=true on the plain part, "
+		+ "or version= a printed one, passes.")
+	return "%s It is #%d, %s.%s%s" % [said, placed.id, placed.part_id, lettered, marked]
 
 
 ## The printed and stickered versions of [param brick]'s part, those with

@@ -451,6 +451,7 @@ static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 	var centre := Vector3((x + (1.0 if along_x else 0.5)) * STUD, 0.0,
 		(z + (0.5 if along_x else 1.0)) * STUD)
 	var parts: Array[Dictionary] = parts_of(figure, library)
+	var recoloured: PackedStringArray = made_colours(figure, parts, library)
 	# On top of whatever is highest there, unless a height is given: a
 	# figure in a room or on a balcony has a roof over it, and the top of
 	# the roof is the highest surface under its feet.
@@ -545,6 +546,8 @@ static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 		group, ids.size(), facing, "on the studs" if smooth.is_empty() else "on a smooth face",
 		_n(x), _n(z), _n(resting_plates), smooth, _unmatched_said(library, unmatched),
 		_describe(figure, library)]
+	if not recoloured.is_empty():
+		said += " " + " ".join(recoloured)
 	for part_id: String in unheld_in_hand(library, parts):
 		var info: PartLibrary.PartInfo = library.parts.get(part_id)
 		said += (" %s (%s) is in the hand by its own grip, but the connectors the save's check "
@@ -552,6 +555,37 @@ static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 			+ "reads (BrickNet's) give it none a hand's clip takes, so the check calls it not "
 			+ "held: stand it on a stud beside the figure instead, or give the hand another.")
 	return {"ok": true, "ids": ids, "box": box, "text": said}
+
+
+## Each of a figure's parts, its accessories among them, in a colour the
+## catalogue knows it was never made in, put in the nearest colour it was made
+## in (PartLibrary.made_nearest), as submit_design puts every part it places
+## (Assistant._made_colours), and the figure's own colour for that slot with
+## it: each switch said once, a sentence a part and colour. The chalet's skier
+## wore a Knit Cap in Blue, never made, and Tested refused the model
+## (roofdesign, 12-07).
+static func made_colours(figure: Minifig, parts: Array[Dictionary], library: PartLibrary) -> PackedStringArray:
+	var said := PackedStringArray()
+	var told: Dictionary = {}
+	for item: Dictionary in parts:
+		var part_id: String = str(item["part"])
+		var was: int = int(item.get("color", -1))
+		var made: int = library.made_nearest(part_id, was)
+		if made == was:
+			continue
+		item["color"] = made
+		var slot: String = str(item.get("slot", ""))
+		if figure.colours.has(slot) and int(figure.colours[slot]) == was:
+			figure.colours[slot] = made
+		var key: String = "%s|%d" % [part_id, was]
+		if told.has(key):
+			continue
+		told[key] = true
+		var info: PartLibrary.PartInfo = library.parts.get(part_id)
+		said.append("%s (%s) was never made in %d %s, so it is in %d %s, the nearest colour it was made in." % [
+			part_id, info.name if info != null else slot, was, library.color(was).name, made,
+			library.color(made).name])
+	return said
 
 
 ## The things [param parts]' hands hold that nothing the exact check knows

@@ -112,7 +112,62 @@ func _run() -> void:
 	var chimney: String = await _say("check_design", holed)
 	print(_short(chimney))
 	_ok(not chimney.contains("roof hole") and not _faulted(chimney),
-		"with a chimney standing in it, the opening passes", chimney)
+		"with a chimney standing in it, the opening is not refused as a hole (how close the hole fits it is 1d's)",
+		chimney)
+
+	# The chalet's chimney (designtested): a 2 x 2 column through a snow roof at
+	# 45 degrees stood in a slot five studs up the slope, cut through the whole
+	# roof at once. Cut layer by layer it is the column's footprint on the slope
+	# and a plate, its collar flush with the blanket, and a hole leaving more than
+	# half a stud of sky round the column is refused, said with where it fits.
+	print("\n1d. the chalet's chimney: a 2 x 2 column through a snow roof at 45 degrees")
+	var chalet: Dictionary = _house(false, 14, 10, 45.0)
+	var chalet_roof: Dictionary = (chalet["patterns"] as Array)[0]
+	chalet_roof["snow"] = 15
+	chalet_roof["trim"] = 70
+	chalet_roof["gable_overhang"] = 2
+	chalet_roof["openings"] = [{"x": 10, "z": 4, "w": 2, "d": 2}]
+	var cut: Dictionary = _laid(chalet)
+	var cut_said: String = str(cut.get("said", ""))
+	var left_out := RegEx.create_from_string("(\\d+) studs of roof left out")
+	var found_out: RegExMatch = left_out.search(cut_said)
+	var studs_out: int = int(found_out.get_string(1)) if found_out != null else -1
+	# 2 studs along the ridge; up the slope 40 / cos 45 + 8 tan 45 = 64.6 LDU,
+	# 4 studs, 5 where it falls across a stud's edge: never the 5 or 6 of before.
+	_ok(studs_out > 0 and studs_out <= 10, "the hole is cut to the column and a plate: %d studs of roof left out "
+		% studs_out + "(2 x 5 or 2 x 6 cut through the whole roof)", cut_said)
+	var opening_box: Dictionary = (cut.get("openings", [{}]) as Array)[0]
+	print("     opening: %s" % str(opening_box))
+	var collars: int = 0
+	for brick: Dictionary in cut.get("bricks", []):
+		if int(brick.get("color", -1)) == 70 and int(brick.get("y", 0)) == 2:
+			collars += 1
+	_ok(collars > 0, "its collar is flush with the snow: %d trim tiles on a plate, at the blanket's height"
+		% collars, str(cut.get("bricks", []).slice(0, 6)))
+	for k: int in 13:
+		(chalet["bricks"] as Array).append({"part": "3003", "color": 71, "x": 10, "y": 1 + 3 * k, "z": 4, "rot": 0})
+	var chalet_said: String = await _say("check_design", chalet)
+	print(_short(chalet_said))
+	var air: float = float(opening_box.get("air", 0.0))
+	var fits: Array = opening_box.get("fits", [])
+	if air > Roofs.AIR:
+		_ok(chalet_said.contains("roof gap") and not fits.is_empty()
+				and chalet_said.contains("x %d" % int(fits[0] if not fits.is_empty() else -99)),
+			"a hole leaving %s LDU of sky round its chimney is refused as a roof gap, said with where it fits (x %s)"
+				% [str(air), str(fits)], chalet_said)
+		# Moved where it fits, the chimney passes.
+		var moved: int = int(fits[0]) if not fits.is_empty() else 10
+		((chalet_roof["openings"] as Array)[0] as Dictionary)["x"] = moved
+		for brick: Dictionary in chalet["bricks"]:
+			if str(brick.get("part", "")) == "3003" and int(brick.get("color", -1)) == 71:
+				brick["x"] = moved
+		var refit: String = await _say("check_design", chalet)
+		print(_short(refit))
+		_ok(not refit.contains("roof gap") and not refit.contains("roof hole") and not _faulted(refit),
+			"the chimney stood at x %d, where the pattern said it fits, passes" % moved, refit)
+	else:
+		_ok(not chalet_said.contains("roof gap") and not _faulted(chalet_said),
+			"the chimney fits its hole within half a stud (%s LDU) and passes" % str(air), chalet_said)
 
 	# A snow roof at a shallow pitch (roofdesign's chalet: refused four times as
 	# "roof ridge", 6.8 LDU, though laid closed): its lapping half's underside is

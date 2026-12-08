@@ -1,7 +1,7 @@
 ---
 tools: parts_list, edit_collection, compare_with_set
 panels: CollectionDialog#my-collection
-ai: The sets and parts a person owns, kept with their account: what a model needs that they lack, and what they can build now. parts_list which=need lists what is missing, which=buildable what the collection can build, which=compare a= b= what two sets or models share and what to buy to build b from a. edit_collection adds the loose parts a person shows in a photo of their pile, in one call, each lot marked as the session's for the person to keep or take back; it never changes their sets or their own lots. edit_collection missing= puts how many of each named part a set they own is missing to a count, all its copies together, and says each change as was N, now M so it can be put back; none=true says a set has nothing missing only while nothing is marked, and is refused otherwise, naming what is: the lots are named to unmark them, or none=true is sent again with marked= the number of lots it named; missing= is sent alone, not with add= or remove=. edit_collection built= marks sets kept built on a shelf (["7140-1"], or {set, copies} for how many copies, 0 to take them apart), each said as was N; a built copy's parts, its spares apart, are left out of what can be built, the bin and mine=true; built= is sent alone.
+ai: The sets and parts a person owns, kept with their account: what a model needs that they lack, and what they can build now. parts_list which=need lists what is missing, which=buildable what the collection can build, which=compare a= b= what two sets or models share and what to buy to build b from a. edit_collection adds the loose parts a person shows in a photo of their pile, in one call, each lot marked as the session's for the person to keep or take back; it never changes their sets or their own lots. edit_collection missing= puts how many of each named part a set they own is missing to a count, all its copies together, and says each change as was N, now M so it can be put back; none=true says a set has nothing missing only while nothing is marked, and is refused otherwise, naming what is: the lots are named to unmark them, or none=true is sent again with marked= the number of lots it named; missing= is sent alone, not with add= or remove=. edit_collection built= marks sets kept built on a shelf (["7140-1"], or {set, copies} for how many copies, 0 to take them apart), each said as was N; a built copy's parts, its spares apart, are left out of what can be built, the parts browser and mine=true; built= is sent alone.
 rules:
   - The collection comes from Rebrickable (with the person's own key), a BrickLink or Rebrickable list, or typed in.
 title: My collection
@@ -41,7 +41,7 @@ api:/api/collection
 
 Under *What I own*, the **Loose parts** row adds a tub of bricks a lot at a time:
 
-1. Type the part's number or a few words (*red 2x4 brick*, *3001*, or a BrickLink number), choose **Photo…** to find it from a picture, or take it in the parts bin. **Like this** offers parts that look like the one chosen.
+1. Type the part's number or a few words (*red 2x4 brick*, *3001*, or a BrickLink number), choose **Photo…** to find it from a picture, or take it in the parts browser. **Like this** offers parts that look like the one chosen.
 2. Pick its colour, say how many, and choose **Add**.
 
 Each lot is listed under *Loose parts*, to change its count or remove it.
@@ -55,7 +55,7 @@ lib:a session's loose parts over mcp
 
 ## Mark a set's missing parts {#sets}
 
-Beside a set, choose **Missing parts…** and say how many of each are missing (**All missing** marks every part, to count back in what you find). What do I need? and What can I build? then count only what is there, and **Build from it** leaves them out of the bin.
+Beside a set, choose **Missing parts…** and say how many of each are missing (**All missing** marks every part, to count back in what you find). What do I need? and What can I build? then count only what is there, and **Build from it** leaves them out of the parts browser.
 
 **Closest to whole** lists your sets with parts missing, nearest to complete first, and **What it needs** says what each is short of, less any loose parts that make it up.
 
@@ -128,19 +128,19 @@ lib:every set ranked
 
 Build something else from a set you own, as an alternate build:
 
-1. Type the set's number into the parts bin's search (*10497-1*, or *set 10497*) and choose **Build from it** at the top of the bin. Or choose **Build from it** beside a set under *What I own*.
-2. The bin becomes that set's parts, a tile for each part in each colour, with how many are left. Each part you put down takes one; undo or a delete gives it back. A part with none left is greyed but still yours to use, and the bin says how far over the set the model is.
+1. Type the set's number into the parts browser's search (*10497-1*, or *set 10497*) and choose **Build from it** on the line under the search. Or choose **Build from it** beside a set under *What I own*.
+2. The parts browser becomes that set's parts, a tile for each part in each colour, with how many are left. Each part you put down takes one; undo or a delete gives it back. A part with none left is greyed but still yours to use, and the line under the search says how far over the set the model is.
 3. **All parts** goes back to the whole catalogue.
 
-Where the LDraw community has a model of the set, the bin follows its booklet: the parts of the step you are on come first, and it turns to the next step as they go in (**‹** and **›** turn it by hand). A set with several models, such as *8841-1*, offers them under *Follow a booklet:*. The choice is saved with the model.
+Where the LDraw community has a model of the set, the parts browser follows its booklet: the parts of the step you are on come first, and it turns to the next step as they go in (**‹** and **›** turn it by hand). A set with several models, such as *8841-1*, offers each of them on the line under the search. The choice is saved with the model.
 
 ## Build from my bricks {#my-bricks}
 
 Build from everything you own, so a model never needs a part you do not have:
 
 1. Choose **Build from my bricks** at the top of *What I own*.
-2. The bin becomes your own parts: your sets' parts, less any you marked missing and those of [sets you keep built](#built), and your loose parts, a tile for each part in each colour with how many you have left. Each part you put down takes one; undo or a delete gives it back. The status bar says when you put down the last one you own.
-3. A part with none left is greyed but still yours to use. One more than you own is marked over on its tile, on the line at the top of the bin and in the parts list ([[P]]).
+2. The parts browser becomes your own parts: your sets' parts, less any you marked missing and those of [sets you keep built](#built), and your loose parts, a tile for each part in each colour with how many you have left. Each part you put down takes one; undo or a delete gives it back. The status bar says when you put down the last one you own.
+3. A part with none left is greyed but still yours to use. One more than you own is marked over on its tile, on the line under the parts browser's search and in the parts list ([[P]]).
 
 A set you marked **Built** is left out: its parts stand on your shelf, and only its spares count. The choice is saved with the model, and follows your collection as it changes. Ask your own Claude for a design "from my collection" and it is held to the same parts: the app tells it each part the design goes over, and by how many.
 

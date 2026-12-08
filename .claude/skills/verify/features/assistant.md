@@ -523,10 +523,19 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   gambrel's lower half that does not meet the upper at its break ("roof
   break", and it must rest), and an opening nothing rises through ("roof
   hole": `RoofCheck.holes` samples each stud of the opening at the roof's
-  heights there, `Model.roof_openings` from `Roofs._opening_box`). Check:
-  `roofpattern_probe` (1: gables filled, 1b: saddle clean, a bare opening
-  refused, a chimney in it passes); the five fresh designs:
-  bench/results/roofdesign-2026-12-07/ (tools/designs.sh, one heavy job).
+  heights there, `Model.roof_openings` from `Roofs._opening_box`, over the
+  half itself only). An opening is cut layer by layer (`Roofs._holes`: the top
+  layer, and the layers under it with their studs), each the column's footprint
+  on the slope and a plate, the collar (trim colour, a plate under it on a snow
+  roof so it is flush with the blanket) bridging what the layers under leave
+  cut beyond the top's hole (`Roofs._bridge`); a hole leaving more than half a
+  stud of sky round its column, seen from above (`Roofs._air`, `AIR`), is
+  refused as "roof gap", said with the column positions across the slope where
+  it fits. Check: `roofpattern_probe` (1: gables filled, 1b: saddle clean, a
+  bare opening refused, a chimney in it not refused as a hole; 1d: the chalet's
+  2 x 2 chimney through a snow roof at 45 degrees refused as a roof gap at x
+  10, passing at the x it names); the five fresh designs:
+  bench/results/roofdesign-2026-12-07/ and designtested-2026-12-07/.
 - `characters laid on joints`: `src/ai/figure_pattern.gd` (`FigurePattern`), read
   by `Assistant._with_figures` ahead of a design's own bricks. One entry of
   submit_design's or check_design's patterns, `{"pattern": "figure", "kind":
@@ -3582,7 +3591,16 @@ tools/probe.sh saved_without_attack_probe              # savereview's attacks: a
 ```
 
 Proves it when they end "save_whole_probe: PASS" and "saved_without_attack_probe:
-PASS". On BrickBench (or a held design memory), and only there, save_model on a
+PASS". **A design's save says what the Tested mark finds** (designtested, 12-07):
+once the gates pass, save_model runs the Share panel's Tested mark on the file it
+just wrote (`CommandSocket._tested_said`, `SharedPages.attach_tested`) for a design
+submitted from outside (`Assistant.designing_from_outside`), and a failed test is
+said with what to do ("Not finished yet: the Share panel's Tested mark ... would
+refuse this file. whole: ..."), twice a design at most (`tested_refusals`,
+`MOST_TESTED_REFUSALS`); the file is written whole either way. The fresh ski lodge's
+skis on two hinge tops passed every design check and failed Tested's whole test.
+Check: the rerun of the lodge's brief, bench/results/designtested-2026-12-07/
+(tools/rerun.sh), whose transcript hears it. On BrickBench (or a held design memory), and only there, save_model on a
 model with a part the exact check finds unheld or colliding no longer refuses the
 whole save: before the file is written (`save_gate(true)`), `Assistant._saved_without`
 takes off the design's own parts at fault, never a locked one, and of a collision with
@@ -3992,7 +4010,19 @@ Their VQA and ELO need Gemma 4 31B in about 62 GB of GPU memory: not run here.
   twelve house models and three of sculpt170's six bench designs failing the
   mark's parts test; recoloured so, all eighteen pass it, same parts in the
   same places. `availability_probe` checks 3030 in 484 Dark Orange goes in 70
-  Reddish Brown, added and recoloured, and is said.
+  Reddish Brown, added and recoloured, and is said. **The same for every part
+  a design puts in** (designtested, 12-07): its floor's baseplates
+  (`ModelFloor.made_colour`, the nearest baseplate colour every plate it is cut
+  into was made in, from `Assistant._floor_made` and `main._on_floor_chosen`;
+  said in the design's answer, `_floor_said`) and a figure's parts and
+  accessories (`FigureTool.made_colours`, said in add_minifig's answer).
+  roofdesign's chalet stood on 16 x 24 and 8 x 24 baseplates in White and its
+  skier wore a Blue knit cap, none made. **One rule for stickers**: a sticker
+  drawn here (`Stickers.is_sticker`) is the model's own sheet, as a set's, and
+  passes Tested's parts test, counted ("1 sticker drawn for its own sheet");
+  a print or part made here still fails it, and print_part's answer for a
+  print drawn here says so. Check: `designtested_probe` (a 24 x 24 White floor,
+  a Blue knit cap, a sticker on a tile through `SharedPages.attach_tested`).
 - **An edit that changes nothing says so, and why** (`Assistant._edit`,
   `_unchanged_why`, 2026-10-24). A recolour to the colour a part is, or to
   one its part was never made in whose nearest is the colour it is, changes

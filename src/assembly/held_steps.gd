@@ -143,6 +143,26 @@ static func faults_of(steps: Array[Instructions.Step], read: Dictionary, library
 	return [test.floating.size(), test.hidden.size(), under.faults, hand.floating]
 
 
+## The parts [param steps] put behind what is already built, by the steps
+## test's own rules, of the model as [param read] ([method mend_into]'s) has
+## it: their brick ids (Instructions._hung_from_side asks which hang from a
+## sub-assembly built on the side alone).
+static func hidden_ids(steps: Array[Instructions.Step], read: Dictionary, library: PartLibrary) -> Array[int]:
+	var out: Array[int] = []
+	if not read.has("by_id") or not read.has("holding") or not read.has("nodes"):
+		return out
+	var test := Tested.Steps.new(read["by_id"], read["holding"], library)
+	test.nodes = read["nodes"]
+	for step: Instructions.Step in steps:
+		var things: Array = test.things_of(step)
+		if not things.is_empty():
+			test.take(step, things)
+	test.finish()
+	for one: Array in test.hidden:
+		out.append(int(one[1]))
+	return out
+
+
 ## Things the sub-assemblies of [param steps] built in the hand put down
 ## apart from what their first steps began ([class Hand]).
 static func hand_floating(steps: Array[Instructions.Step], by_id: Dictionary, near: Dictionary) -> int:
