@@ -5192,6 +5192,13 @@
       "area": "web"
     },
     {
+      "kind": "cli",
+      "label": "every picture and clip of the app",
+      "entry": "tools/site_shots.sh",
+      "reach": "tools/site_shots.sh [--check]   (one locked snapshot of HEAD: the home's loop and the compare page's clips by tools/site/hero_capture.py, the site's stills by tools/site/site_shots.py from tools/site/shots.jsonl, the docs' by tools/docs_shots.py, a probe call each; then site_lang, docs_site --write and the stamp; docs_site --check fails when docs/STUDIO_LAYOUT.md moved on since tools/site/shots.stamp)",
+      "area": "web"
+    },
+    {
       "kind": "ui",
       "label": "the beta bar",
       "entry": "web/betabar.js",

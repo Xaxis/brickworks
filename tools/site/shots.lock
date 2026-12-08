@@ -1,0 +1,7 @@
+# What each of the site's pictures (tools/site/shots.jsonl) was made from: id, sha256 of
+# the window's pixels as cut, width, height. tools/site/site_shots.py writes this.
+compare-booklet 59db7a867acd2f6ce3b429e86a81c5b5f0e09cfcefc122a54c6829a0baefc36a 1920 1200
+compare-export3d 780262e7c76cdb16b7ed2931d655e3ec3602398b7aa1aa53e279fa2e87377c1d 1920 1200
+compare-io f84984a50a3f6860c1b4d998beccffb6cd78b55ac30cddb3a593f8a0a5dc2646 1920 1200
+hero a6456ecd24897d530f80bee60b2551d2fd6fbb27ee033e3af345c2f610b9ee2d 3200 1800
+stability 464c5b5b36f0927666f3b0f02e2374824b000c0ac9c4b19e7e6c8f5246483560 1016 803

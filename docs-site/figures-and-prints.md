@@ -10,7 +10,7 @@ nav: Figures, prints and made parts
 description: Build a minifigure from real parts, draw prints and stickers, and make a part the LEGO Group never made.
 ---
 
-Here you make what the parts catalogue does not have: a minifigure of your own, a print or a sticker on any part, a printed version the LEGO Group made, or a whole new part. All of it is in the **Make** menu. What you make goes in the parts bin, under **Custom**, **My prints** or **My stickers**, and inside every model that uses it, so the file opens anywhere.
+Here you make what the parts catalogue does not have: a minifigure of your own, a print or a sticker on any part, a printed version the LEGO Group made, or a whole new part. All of it is in the **Make** menu. What you make goes in the parts browser, under **Custom**, **My prints** or **My stickers**, and inside every model that uses it, so the file opens anywhere.
 
 ## The minifigure builder {#minifig}
 
@@ -38,7 +38,7 @@ For hair, a hat or a helmet that does not exist, or something to hold, choose it
 1. Drag on the part to shape it with the brushes: **Pull**, **Push**, **Grow** and **Shrink** a region, **Smooth**, **Pinch**, **Flatten** and **Grab**. **Symmetry** is on from the start, so a stroke on one side is made on the other too. Drag beside the part to turn it.
 2. On a phone or a tablet the part is above the brushes. One finger shapes it, and two fingers turn it and pinch to come closer. A second finger never dents it.
 3. Every stroke is one step of **Undo** ([[Ctrl+Z]]). So are **Finer**, a **Lattice** handle and starting again from another part. A **Lattice** handle bends the part as it is then, with every stroke and **Finer** made before it.
-4. Name it and **Save mould**. It goes on the figure and into the parts bin under **Custom**, under the name you gave it.
+4. Name it and **Save mould**. It goes on the figure and into the parts browser under **Custom**, under the name you gave it.
 
 Nothing you shape is lost. **Close**, a reload or a closed tab keeps the mould as it is, and **Make a mould…** in that slot opens it again until you save it. If the disk is full, the maker says so and keeps the mould as it was before.
 
@@ -67,9 +67,9 @@ For hair you already have as a 3D file, choose **Headgear** and **Your own…**:
 
 ## Prints {#prints}
 
-![The print designer on a white 2 x 2 tile, started from a control panel: the drawing tools down the left, the canvas in the middle, the tile with the print on it at the top right with Start from, Add a picture… and Layers under it, and the colours along the foot.](/docs/img/figures-print.webp "Print… in the parts bin draws on the part in hand.")
+![The print designer on a white 2 x 2 tile, started from a control panel: the drawing tools down the left, the canvas in the middle, the tile with the print on it at the top right with Start from, Add a picture… and Layers under it, and the colours along the foot.](/docs/img/figures-print.webp "Make › Print on a part… draws on the part in hand.")
 
-1. Hold a part, or select one in the model, and press **Print…** in the parts bin (or **Build › Make › Print on a part…**). In the minifigure builder, **Draw a print…** does the same for a torso, a face or legs.
+1. Hold a part, or select one in the model, and choose **Build › Make › Print on a part…**. In the minifigure builder, **Draw a print…** does the same for a torso, a face or legs.
 2. Draw on its face with the brush, lines, boxes, ovals, a fill, words and an eraser, in LEGO® colours and on layers. Or **Start from** a starter (a dial, a screen, a sign, a number plate, a control panel, a face) or one of the LEGO Group's prints of the same part, or **Add a picture…** (PNG, JPEG, WebP, BMP or SVG): **Fit it** or **Cover**, and **LEGO® inks** keeps it to a few flat colours, as a real print is.
 3. **Save print**. The printed part goes under **My prints** and into your hand to place.
 
@@ -81,7 +81,7 @@ lib:custom prints
 
 ## Stickers {#stickers}
 
-**Build › Make › Put a sticker on…**, then click a face of the model: the sticker is drawn the same way, sized to that face and the faces level with it ([[Shift]]-click for one face alone), and stuck on. **Stickers…** in the bin opens the model's sticker sheet: **Stick on…**, **Move…** or **Peel off** each sticker, and **Save sheet as PDF** or **PNG (300 dpi)** to print at actual size. Your stickers are kept under **My stickers**.
+**Build › Make › Put a sticker on…**, then click a face of the model: the sticker is drawn the same way, sized to that face and the faces level with it ([[Shift]]-click for one face alone), and stuck on. The model's sticker sheet lists its stickers, to **Stick on…**, **Move…** or **Peel off** each, and **Save sheet as PDF** or **PNG (300 dpi)** to print at actual size. It opened from **Stickers…** in the old parts bin; the parts browser does not have that button yet. Your stickers are kept under **My stickers**.
 
 <!-- covers
 lib:stickers
@@ -103,10 +103,10 @@ lib:studio decorations
 
 ![The Make a part dialog with Wedge chosen among its ten families: a red wedge plate in the preview, its width and length, which side is straight, and the words under them saying what it is, its far corner cut flat.](/docs/img/figures-part-maker.webp "Make a part…: a 2 x 4 wedge plate with its far corner cut flat.")
 
-1. Press **Make a part…** in the parts bin (or **Build › Make › Make a part…**, which starts from the part in hand).
+1. Choose **Build › Make › Make a part…**. It starts from the part in hand.
 2. Choose a family: **Brick**, **Slope**, **Curved**, **Inverted**, **Round**, **Bracket**, **Technic**, **Clip**, **Bar** or **Wedge**. Or type a part number: **Start from it** resizes it, **Change it** changes the part itself (longer, taller, studs off or on, a piece cut out).
 3. Set its size in studs and plates, and what its family asks: a slope's angle, which way a bracket or a clip faces, a wedge's straight side and **Far corner cut flat**. The preview is the part itself.
-4. Name it and press **Add to parts**. It goes in the bin under **Custom**, with studs and connections that snap like a real part's.
+4. Name it and press **Add to parts**. It goes in the parts browser under **Custom**, with studs and connections that snap like a real part's.
 
 An assistant makes one only when nothing in the catalogue fits (`make_part`).
 
@@ -126,7 +126,7 @@ lib:the assistant makes a part
 1. Press **Make a part…** and then **From a 3D file…**, and choose an **STL** or an **OBJ** file. In a browser your browser's file chooser opens; on the desktop, your system's.
 2. It comes in upright, centred and at LDraw's scale, beside a 1 x 1 brick so you can see its size. Change **Size** (its longest side) in **LDU**, **mm** or **studs**. If it came in lying down, **Tip forward** or **Tip sideways**; **Turn** faces it the other way. An STL or OBJ does not say what it is measured in, so it is read as millimetres; if that makes it smaller than 4 mm or longer than 400 mm, you are asked: **Millimetres**, **Centimetres**, **Metres** or **Inches**.
 3. Choose a connector, then click on the part where it goes: **Stud**, **Anti-stud**, **Bar**, **Bar hole** or **Pin hole**. A bar on a thin stem runs along the stem. **Take off** removes one.
-4. Name it and press **Add to parts**. It goes in the bin under **Custom** and into your hand, and every model that uses it carries it, so the file opens on another computer and in LDCad.
+4. Name it and press **Add to parts**. It goes in the parts browser under **Custom** and into your hand, and every model that uses it carries it, so the file opens on another computer and in LDCad.
 
 A file that is not a closed shape (it has holes in its surface) is refused, with how to close it in Blender, and so is one whose numbers are damaged. A file with more than 9,000 triangles is simplified if the shape stays within 1% of its size; past 120,000 it is refused as soon as it is read that far, and a file over 32 MB before it is read. A part may be at most 400 mm (50 studs) long, longer than any LEGO® element.
 

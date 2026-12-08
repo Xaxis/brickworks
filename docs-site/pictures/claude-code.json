@@ -17,7 +17,10 @@
      "value": "https://brickworks.diy"
     },
     {
-     "click": "_chat._connector_form._code_link",
+     "call": "_chat._connector_form._code_link.emit_signal",
+     "args": [
+      "pressed"
+     ],
      "after": 60
     }
    ],
