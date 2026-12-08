@@ -72,6 +72,15 @@ func _run() -> void:
 	_store.keeps = false
 	_main.call("clear_model")
 	await _frames(20)
+	# A first visit's Welcome is a dialog over the frame, which keeps the keys
+	# while it shows (stepsbar: F6 and Tab go into it, as into every dialog):
+	# put away by Escape, as a keyboard's user does, before the frame's walk.
+	for _n: int in 3:
+		if BwDialog.open_now().is_empty():
+			break
+		await _key(KEY_ESCAPE)
+		await _frames(30)
+	_check("no dialog over the frame (%d)" % BwDialog.open_now().size(), BwDialog.open_now().is_empty())
 
 	_check("from launch nothing has the keys", _focused() == null)
 
