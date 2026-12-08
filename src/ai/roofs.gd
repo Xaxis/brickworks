@@ -249,8 +249,8 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 		% [names[lapper].trim_prefix(name + " "), names[1 - lapper].trim_prefix(name + " "), offsets.size() + 1]
 		+ "gables %d plates high in steps under both halves; %d parts. Its halves are sections '%s' and '%s'"
 		% [courses, bricks.size() + 4, names[0], names[1]]
-		+ ("; %d opening%s through it (%d studs of roof left out, ringed by the trim): each column stands on what is under it"
-			% [openings.size(), "" if openings.size() == 1 else "s", holed] if not openings.is_empty() else ""))
+		+ ("; openings through it: %d, %d studs of roof left out, ringed by the trim; each column stands on what is under it"
+			% [openings.size(), holed] if not openings.is_empty() else ""))
 	return {"sections": raws, "bricks": bricks, "said": said, "pitch": pitch, "lengths": lengths}
 
 
