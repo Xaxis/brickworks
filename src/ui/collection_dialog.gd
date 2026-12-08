@@ -2603,10 +2603,9 @@ func _set_lots(entry: Dictionary, record: Dictionary) -> Array:
 		# Sorted by the words a person reads: LDraw's marks before a name
 		# ("=" a moved part's) left out, and parts the library lacks last
 		# (mysets' first picture put two of them, by number, at the top).
+		var named: String = PartWords.english(info.name) if info != null else str(lot[0])
 		lots.append({"part": str(lot[0]), "colour": int(lot[1]), "count": int(lot[2]) * times,
-			"name": PartWords.english(info.name) if info != null else str(lot[0]),
-			"known": info != null,
-			"sort": PartWords.english(info.name).lstrip("=_~ ").to_lower() if info != null else str(lot[0])})
+			"name": named, "known": info != null, "sort": named.to_lower()})
 	lots.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if a["known"] != b["known"]:
 			return bool(a["known"])
@@ -3042,10 +3041,10 @@ func places_listed() -> Array:
 	for key: String in keys:
 		var part: String = Collection.part_of(key)
 		var info: PartLibrary.PartInfo = library.parts.get(part)
+		var named: String = PartWords.english(info.name) if info != null else part
 		rows.append({"key": key, "part": part, "colour": Collection.colour_of(key), "held": held.has(key),
 			"count": int(store.on_hand.get(key, 0)), "place": str(mine.places.get(key, "")),
-			"name": PartWords.english(info.name) if info != null else part,
-			"sort": PartWords.english(info.name).lstrip("=_~ ").to_lower() if info != null else "~" + part})
+			"name": named, "sort": named.to_lower() if info != null else "~" + part})
 	var by_place: bool = _places_sort != null and _places_sort.selected == 1
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if by_place and str(a["place"]) != str(b["place"]):

@@ -117,7 +117,10 @@ static func for_parts(library: PartLibrary, subjects: PackedStringArray,
 		if not _offerable(library, info):
 			continue
 		var how: int = 0
-		if not halves.is_empty() and halves.has(PartWords.english(info.name).to_lower()):
+		# Only a "Top" or a "Base" can be another's other half: the one name
+		# (PartWords.english, about 1 us) made for those alone, not 28,000.
+		if not halves.is_empty() and (info.name.containsn("top") or info.name.containsn("base")) \
+				and halves.has(PartWords.english(info.name).to_lower()):
 			how = OTHER_HALF
 		var kinds: Dictionary = kinds_of(info)
 		for kind: String in kinds:
