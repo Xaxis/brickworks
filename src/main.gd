@@ -8854,6 +8854,12 @@ func _build_ui() -> void:
 	# where a click does not reach it. A side panel of the frame's, its
 	# ground and the line on the model's side (FrameLeft, uxaudit), its
 	# panels flat on it (ToolPanel); it was a dark of its own.
+	# In the frame's theme, light or dark as every zone is (StudioFrame
+	# .retheme redresses it with them): with none of its own it took the
+	# engine's default, which is the dark one (BwTheme.dress_window), and
+	# Booklet, Stress, Simulate and Motions stood dark beside a light left
+	# panel (toolcolumn, 12-07).
+	_tool_column.theme = BwTheme.theme()
 	_tool_column.theme_type_variation = &"FrameLeft"
 	layout.add_child(_tool_column)
 	_tool_panels = VBoxContainer.new()

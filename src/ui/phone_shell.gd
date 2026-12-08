@@ -354,6 +354,11 @@ func _rebuild() -> void:
 ## theme's colours (studio3: the phone stayed dark in light).
 func retheme() -> void:
 	_k = -1.0
+	# The tools' column, its sheet here, in the theme of the moment: a phone
+	# has no studio frame to dress it with the zones (toolcolumn).
+	var tools: Control = app.get("_tool_column")
+	if tools != null:
+		BwTheme.redress(tools)
 	# After the frame has dressed the bar's pieces again (StudioFrame.retheme).
 	_rebuild.call_deferred()
 
