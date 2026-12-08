@@ -571,8 +571,8 @@ func _build() -> void:
 	_share = Button.new()
 	_share.name = "phone_share"
 	StudioLook.dress_header(_share, &"PrimaryButton")
-	_share.text = tr("Share")
-	_share.icon = Icons.icon_for(Toolbar.TOOLS + "share.svg", p(18), Icons.density(self))
+	_share.text = "Share"
+	_share.icon =Icons.icon_for(Toolbar.TOOLS + "share.svg", p(18), Icons.density(self))
 	_share.focus_mode = Control.FOCUS_NONE
 	# Its word at the phone's size, as the bar's other words are (_name's 16).
 	_share.add_theme_font_size_override("font_size", ceili(p(15)))
@@ -1577,8 +1577,10 @@ func _share_simple(room: float, redo: Button, gap: float) -> void:
 func _share_worded(worded: bool) -> void:
 	if _share == null:
 		return
-	_share.text = tr("Share") if worded else ""
-	_share.tooltip_text = "" if worded else tr("Share")
+	# In English, drawn in the language (Language): given as "Teilen", the
+	# word stayed German after the language was changed (studio_words).
+	_share.text = "Share" if worded else ""
+	_share.tooltip_text = "" if worded else "Share"
 	_share.accessibility_name = tr("Share")
 	_share.custom_minimum_size.x = 0.0 if worded else p(Phone.TARGET)
 

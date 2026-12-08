@@ -21503,3 +21503,28 @@ msgstr "%s impressions et versions dedans"
 
 msgid "%s more: prints, versions and older parts"
 msgstr "%s de plus : impressions, versions et pièces anciennes"
+
+# The studio frame's tooltips with their key (polish1)
+msgid "Save (%s)"
+msgstr "Enregistrer (%s)"
+
+msgid "New tab (%s)"
+msgstr "Nouvel onglet (%s)"
+
+msgid "Hide the left panel (%s)"
+msgstr "Masquer le panneau de gauche (%s)"
+
+msgid "Show the left panel (%s)"
+msgstr "Afficher le panneau de gauche (%s)"
+
+msgid "Hide the inspector (%s)"
+msgstr "Masquer l'inspecteur (%s)"
+
+msgid "Show the right panel (%s)"
+msgstr "Afficher le panneau de droite (%s)"
+
+msgid "Hide the assistant (%s)"
+msgstr "Masquer l'assistant (%s)"
+
+msgid "Drag to make the panel wider or narrower"
+msgstr "Glisser pour élargir ou rétrécir le panneau"

@@ -49,6 +49,11 @@ var _said: Array[String] = []
 var _english: Dictionary = {}
 var _names: Dictionary = {}
 var _plain_names: Dictionary = {}
+## The parts' and colours' names as the app shows them in the language of the
+## walk (PartWords.shown, PartWords.colour_shown: uxfixC's one name, said in
+## the language as it is set, "Platte 1×2", "Rot"), plain: names, drawn in the
+## language, which no entry of the file holds.
+var _said_names: Dictionary = {}
 var _KEY: RegEx = RegEx.create_from_string(
 	r"^((?i:Ctrl|Shift|Alt|Cmd|Option)[+-])*(Ctrl|Shift|Alt|Cmd|Option|[A-Z0-9]|F\d+|Esc|Enter|Space|Tab|Delete|Backspace|Home|End|Page Up|Page Down|Up|Down|Left|Right|\W)$")
 var _JOINS: RegEx = RegEx.create_from_string(r" · | — |\. |; | › |\n|: ")
@@ -174,6 +179,7 @@ func _walk(lang: String) -> void:
 	_english.clear()
 	Language.choose(lang)
 	await _frames(20)
+	_gather_said_names()
 	_camera.frame(AABB(Vector3(-240, 0, -200), Vector3(480, 80, 360)), 1.6)
 	await _frames(10)
 	print("\n  -- %s" % lang)
@@ -439,6 +445,9 @@ func _gather_names() -> void:
 		var colour: PartLibrary.BrickColor = library.colors[code]
 		_names[colour.name] = true
 		_names[colour.name.replace("_", " ")] = true
+		# LEGO's own name for it, where the card says it as LEGO's (uxfixC).
+		if not colour.lego_name.is_empty():
+			_names[colour.lego_name.replace("_", " ")] = true
 	for part_id: String in library.parts:
 		var info: PartLibrary.PartInfo = library.parts[part_id]
 		_plain_names[_plain(info.name)] = true
@@ -446,15 +455,31 @@ func _gather_names() -> void:
 		_plain_names[_plain(Inventory._tidy(info.name))] = true
 
 
+## The names the app shows in the language now chosen: every colour's and
+## every part's in the library. Since uxfixC (12-08) a part's and a
+## colour's name are said in the language as they are set (PartWords.shown),
+## so "Platte 1×2" and "Rot" are names here, never words of the interface.
+func _gather_said_names() -> void:
+	_said_names.clear()
+	var library: PartLibrary = _main.get("_library")
+	for code: int in library.colors:
+		_said_names[_plain(PartWords.colour_shown(library.colors[code]))] = true
+	for part_id: String in library.parts:
+		var info: PartLibrary.PartInfo = library.parts[part_id]
+		_said_names[_plain(PartWords.shown(info.name, info.id))] = true
+
+
 ## Whether [param text] is names alone: each part a join divides it into a
 ## name, a part's number, a key, a measure or no word at all.
 func _is_name(text: String) -> bool:
-	if _plain_names.has(_plain(text.replace("\n", " "))) or _names.has(text.strip_edges()):
+	if _plain_names.has(_plain(text.replace("\n", " "))) or _names.has(text.strip_edges()) \
+			or _said_names.has(_plain(text.replace("\n", " "))):
 		return true
 	for piece: String in _JOINS.sub(text.strip_edges(), "\n", true).split("\n"):
 		piece = piece.strip_edges().trim_prefix("“").trim_suffix("”").trim_suffix(".")
 		if piece.is_empty() or _LETTER.search(piece) == null or _names.has(piece) \
-				or _plain_names.has(_plain(piece)) or _KEY.search(piece) != null \
+				or _plain_names.has(_plain(piece)) or _said_names.has(_plain(piece)) \
+				or _KEY.search(piece) != null \
 				or _MEASURE.search(piece) != null:
 			continue
 		var library: PartLibrary = _main.get("_library")

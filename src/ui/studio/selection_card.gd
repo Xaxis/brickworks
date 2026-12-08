@@ -469,7 +469,7 @@ func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo) -> void:
 	# palette).
 	_colour_name.text = PartWords.colour_shown(colour)
 	var lego: String = colour.lego_name.replace("_", " ")
-	_colour_name.tooltip_text = tr("LEGO® name: %s") % lego \
+	_colour_name.tooltip_text = "LEGO® name: %s" % lego \
 		if not lego.is_empty() and lego != _colour_name.text else ""
 	_all.visible = all_colours.is_valid()
 	# Made again only for another part or colour: a move or a turn keeps the

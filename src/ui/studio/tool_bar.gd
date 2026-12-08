@@ -371,7 +371,7 @@ func show_state() -> void:
 	var snap_words: String = ""
 	for choice: Array in Toolbar.SNAP_CHOICES:
 		if str(choice[0]) == shell.verbs.snap:
-			snap_words = tr(str(choice[1]))
+			snap_words = str(choice[1])
 	_say(snap_picker, snap_words)
 	_say(turn_picker, "%d°" % roundi(shell.verbs.turn_step))
 
