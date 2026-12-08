@@ -110,7 +110,11 @@ func _laid() -> Array:
 	var face: StyleBox = get_theme_stylebox(&"normal")
 	var inner := Rect2(Vector2.ZERO, size)
 	if face != null:
-		inner = Rect2(Vector2(face.get_margin(SIDE_LEFT), face.get_margin(SIDE_TOP)), size - face.get_minimum_size())
+		# The face's room above and below as one, each half of the two: the
+		# picture and word are laid to the pixel here, and the pixel a text
+		# button's words are lowered by (BwTheme.centre_words) is not theirs.
+		var down: float = (face.get_margin(SIDE_TOP) + face.get_margin(SIDE_BOTTOM)) * 0.5
+		inner = Rect2(Vector2(face.get_margin(SIDE_LEFT), down), size - face.get_minimum_size())
 	var art: Vector2 = picture.get_size() if picture != null else Vector2.ZERO
 	var art_ink: Rect2 = _ink(picture) if picture != null else Rect2()
 	var line: TextLine = _words()
@@ -202,10 +206,25 @@ static func _ink(texture: Texture2D) -> Rect2:
 	var image: Image = texture.get_image()
 	var ink: Rect2 = whole
 	if image != null and not image.is_empty() and image.get_width() > 0 and image.get_height() > 0:
-		var used: Rect2i = image.get_used_rect()
-		if used.size.x > 0 and used.size.y > 0:
+		if image.is_compressed():
+			image.decompress()
+		# The rows and columns the eye sees inked: past two fifths opaque, not
+		# the soft edge a line picture's anti-aliasing leaves round it (with
+		# it the picture's ink was its whole square, and the tool's block sat
+		# a pixel low at 1x).
+		var first := Vector2i(-1, -1)
+		var last := Vector2i(-1, -1)
+		for y: int in image.get_height():
+			for x: int in image.get_width():
+				if image.get_pixel(x, y).a > 0.4:
+					first.x = x if first.x < 0 else mini(first.x, x)
+					last.x = maxi(last.x, x)
+					if first.y < 0:
+						first.y = y
+					last.y = y
+		if first.y >= 0:
 			var k := Vector2(whole.size.x / image.get_width(), whole.size.y / image.get_height())
-			ink = Rect2(Vector2(used.position) * k, Vector2(used.size) * k)
+			ink = Rect2(Vector2(first) * k, Vector2(last - first + Vector2i.ONE) * k)
 	_inks[key] = ink
 	return ink
 

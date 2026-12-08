@@ -57,6 +57,9 @@ func _run() -> void:
 		_out = OS.get_user_data_dir().path_join("padding")
 	DirAccess.make_dir_recursive_absolute(_out)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	# What the app does as the window's density changes (BwTheme.follow):
+	# each box smoothed, and a button's words set for it, at each scale.
+	var follower: Node = BwTheme.follow(root)
 	for theme_name: String in _themes:
 		for touch: String in _touch:
 			for scale: float in _scales:
@@ -64,6 +67,7 @@ func _run() -> void:
 				await _tools(theme_name == "dark", touch == "yes", scale)
 	for scale: float in [1.0, 2.0]:
 		await _close_ups(scale)
+	follower.queue_free()
 	var file := FileAccess.open(_out.path_join("padding.json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify({"read": _read, "faults": _faults, "shots": _shots}, " "))
 	file.close()
