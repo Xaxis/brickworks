@@ -1803,7 +1803,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   ellipsis, `TouchSizing._fit_least`; the panel's 340 and the Console
   link's 332 held a 230-unit drawer 360 wide at 150% on a 390-point
   phone; a control below the screen in the drawer is scrolled to by a
-  finger, dragging the list by its words: a field keeps a press for itself,
+  finger on the list the app says it is in (its `list` rect: Settings'
+  sections down the dialog's left at 844 x 390 and 150% stood still under
+  a drag at the screen's middle, rel-m401), dragging the list by its words: a field keeps a press for itself,
   Godot's LineEdit, so a list dragged by its key field does not move), and whether a
   screen reader in the browser hears the app: it does not, Godot builds no
   AccessKit for the web). Orca on the desktop: in a private

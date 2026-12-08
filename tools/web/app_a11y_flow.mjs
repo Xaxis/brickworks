@@ -110,13 +110,20 @@ for (const [width, height, phone] of [[1280, 800, false], [390, 844, true], [844
     const touch = (type, points) => cdp.send("Input.dispatchTouchEvent", { type,
       touchPoints: points.map((p, i) => ({ x: p.x, y: p.y, id: i + 1, radiusX: 4, radiusY: 4, force: 1 })) });
     for (let n = 0; at && n < 8 && (at.clipped || at.y - at.h / 2 < 0 || at.y + at.h / 2 > height); n++) {
-      // By its words, not a control: a field takes a finger's press for
-      // itself (Godot's LineEdit), and a list dragged by its key field
-      // never moved (844 x 390, the assistant at 150%).
+      // On the list it is in, where the app says it is (at.list), as a
+      // finger drags the list it wants: Settings' sections stand in a list
+      // down the dialog's left, and dragged at the screen's middle the page
+      // beside them moved and the list never did (844 x 390 at 150%,
+      // rel-m401; a finger on the list scrolls it). By its words, not a
+      // control: a field takes a finger's press for itself (Godot's
+      // LineEdit), and a list dragged by its key field never moved (844 x
+      // 390, the assistant at 150%).
       const shown = Object.values(await controls()).filter((c) => c.w && c.h);
-      const over = (y) => shown.some((c) => Math.abs(c.x - width / 2) <= c.w / 2 && Math.abs(c.y - y) <= c.h / 2);
-      const ys = [0, -1, 1, -2, 2, -3, 3].map((k) => height / 2 + k * height * 0.08);
-      const from = { x: width / 2, y: ys.find((y) => !over(y)) ?? height / 2 };
+      const list = at.list || { x: width / 2, y: height / 2, h: height };
+      const over = (y) => shown.some((c) => Math.abs(c.x - list.x) <= c.w / 2 && Math.abs(c.y - y) <= c.h / 2);
+      const ys = [0, -1, 1, -2, 2, -3, 3].map((k) => list.y + k * height * 0.08)
+        .filter((y) => Math.abs(y - list.y) < list.h / 2 - 4);
+      const from = { x: list.x, y: ys.find((y) => !over(y)) ?? list.y };
       const by = Math.max(-height * 0.3, Math.min(height * 0.3, height / 2 - at.y));
       await touch("touchStart", [from]);
       for (let step = 1; step <= 16; step++) {
