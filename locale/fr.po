@@ -21503,3 +21503,51 @@ msgstr "%s impressions et versions dedans"
 
 msgid "%s more: prints, versions and older parts"
 msgstr "%s de plus : impressions, versions et pièces anciennes"
+
+# The studio frame's tooltips with their key (polish1)
+msgid "Save (%s)"
+msgstr "Enregistrer (%s)"
+
+msgid "New tab (%s)"
+msgstr "Nouvel onglet (%s)"
+
+msgid "Hide the left panel (%s)"
+msgstr "Masquer le panneau de gauche (%s)"
+
+msgid "Show the left panel (%s)"
+msgstr "Afficher le panneau de gauche (%s)"
+
+msgid "Hide the inspector (%s)"
+msgstr "Masquer l'inspecteur (%s)"
+
+msgid "Show the right panel (%s)"
+msgstr "Afficher le panneau de droite (%s)"
+
+msgid "Hide the assistant (%s)"
+msgstr "Masquer l'assistant (%s)"
+
+msgid "Drag to make the panel wider or narrower"
+msgstr "Glisser pour élargir ou rétrécir le panneau"
+
+# A saved model with no parts, on its card in Open
+msgid "Empty"
+msgstr "Vide"
+
+# The minifigure builder's line under a slot's colours, in plain words
+msgid "A dot marks the %d colours this part comes in."
+msgstr "Un point marque les %d couleurs dans lesquelles cette pièce existe."
+
+msgid "A dot marks the 1 colour this part comes in."
+msgstr "Un point marque la seule couleur dans laquelle cette pièce existe."
+
+msgid "A dot marks the %d colours its cloth comes in."
+msgstr "Un point marque les %d couleurs dans lesquelles son tissu existe."
+
+msgid "A dot marks the 1 colour its cloth comes in."
+msgstr "Un point marque la seule couleur dans laquelle son tissu existe."
+
+msgid "A dot marks the %d colours of the part it stands in for."
+msgstr "Un point marque les %d couleurs de la pièce qu'elle remplace."
+
+msgid "A dot marks the 1 colour of the part it stands in for."
+msgstr "Un point marque la seule couleur de la pièce qu'elle remplace."

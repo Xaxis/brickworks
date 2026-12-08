@@ -32,6 +32,54 @@ static func empty(said: String, doing: String = "", action: Callable = Callable(
 	return _made(Kind.EMPTY, said, doing, action, is_dark)
 
 
+## A picture's place with nothing to show, a saved model with no parts in
+## it: the theme's outline of a model, quiet, and [param said] under it,
+## centred over [param place]. Never a blank card (Open's cards, polish1).
+## Returns what it laid there.
+static func empty_picture(place: Control, said: String = "Empty") -> Control:
+	var middle := CenterContainer.new()
+	middle.name = "StateEmptyPicture"
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.theme_type_variation = &"DialogColumn"
+	middle.add_child(column)
+	var glyph := TextureRect.new()
+	glyph.name = "Glyph"
+	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glyph.custom_minimum_size = Vector2(EMPTY_GLYPH, EMPTY_GLYPH)
+	glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	glyph.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	# Quiet, and still seen: the line picture (drawn white, BwLineIcons) in
+	# the ink of the words under it, the help role's, light or dark as it
+	# changes: over 3:1 on the card in both. Half of white was all but gone
+	# on light's white card (polish1).
+	var dress := func() -> void:
+		if glyph.has_theme_icon(&"cube", &"BwLineIcons"):
+			glyph.texture = glyph.get_theme_icon(&"cube", &"BwLineIcons")
+		glyph.self_modulate = glyph.get_theme_color(&"font_color", &"FieldHelp")
+	glyph.theme_changed.connect(dress)
+	# Made before it is in the window, it read the theme of no window (dark's
+	# ink on light's card, 1.6:1): dressed again once it is in one.
+	glyph.tree_entered.connect(func() -> void: dress.call_deferred())
+	column.add_child(glyph)
+	var words := Label.new()
+	words.name = "Words"
+	words.text = said
+	words.theme_type_variation = &"FieldHelp"
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(words)
+	place.add_child(middle)
+	dress.call()
+	return middle
+
+
+## The empty picture's outline, across and down, in units.
+const EMPTY_GLYPH := 32.0
+
+
 static func _made(of: Kind, said: String, doing: String, action: Callable, is_dark: int) -> BwStateRow:
 	var row := BwStateRow.new()
 	row.kind = of

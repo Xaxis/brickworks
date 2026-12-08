@@ -8,7 +8,7 @@
 ## Under its control where there is room, else above it, else on the side
 ## with more room, always wholly inside the window, 8 units from its edges;
 ## a click anywhere beside it, Escape, or the control again put it away, and
-## the keys go back to the control. It drops 4 units and fades in over
+## the keys go back where they were before it opened (_give_keys_back). It drops 4 units and fades in over
 ## BwTokens.MOTION.open. A screen reader hears a dialog named [param title]
 ## (BwSurface), the control's own name if none. [param headed]: the title
 ## over what it holds, with a × that puts it away, for one a person reads and
@@ -33,6 +33,10 @@ var _dismissing: bool = false
 var _closing: bool = false
 var _tween: Tween
 var _above: bool = false
+## Who had the keys as it opened and keeps them after: a control a person
+## moved to with Tab or the arrows (its ring showing), or a field typed in;
+## null for the model.
+var _keys_were: Control = null
 
 @onready var _root: Control = %Root
 @onready var _panel: BwSurface = %Panel
@@ -50,6 +54,9 @@ static func open_at(control: Control, content: Control, title: String = "",
 	made._title = title if not title.is_empty() else control.get_accessibility_name()
 	made._headed = headed
 	made.layer = BwTheme.OVERLAY_LAYER + 4
+	var had: Control = control.get_viewport().gui_get_focus_owner()
+	if had != null and (had.has_focus(true) or had is LineEdit or had is TextEdit):
+		made._keys_were = had
 	control.get_viewport().add_child(made)
 	_current = made
 	return made
@@ -96,10 +103,24 @@ func close() -> void:
 	if _current == self:
 		_current = null
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_give_keys_back()
 	closed.emit()
-	if is_instance_valid(anchor) and anchor.is_visible_in_tree():
-		anchor.grab_focus(true)
 	_animate(false)
+
+
+## The keys back with whoever had them as it opened: the control a person
+## reached by Tab or the arrows, or the field typed in, else the model. Given
+## always to its control, with the ring hidden, the colours opened by Shift+C
+## from the model left the keys on the parts' "All colours": the arrows walked
+## the panel's buttons, Tab moved among them, and the view turned by neither
+## (controls_probe, 12-08).
+func _give_keys_back() -> void:
+	if is_instance_valid(_keys_were) and _keys_were.is_visible_in_tree():
+		_keys_were.grab_focus()
+		return
+	var holder: Control = get_viewport().gui_get_focus_owner()
+	if holder != null and (_root.is_ancestor_of(holder) or holder == anchor):
+		holder.release_focus()
 
 
 ## Its title and a × that puts it away (a headed one's).

@@ -89,8 +89,8 @@ func _init() -> void:
 	_dot.text = "●"
 	_dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	# "Save (Ctrl+S)", the key as the person's keymap has it.
-	_dot.tooltip_text = tr("Save (%s)") % Keymap.said("save") if not Keymap.said("save").is_empty() \
-		else tr("Save")
+	_dot.tooltip_text = "Save (%s)" % Keymap.said("save") if not Keymap.said("save").is_empty() \
+		else "Save"
 	_dot.accessibility_name = "Save"
 	_dot.accessibility_description = "Changed since it was saved"
 	_dot.focus_mode = Control.FOCUS_ACCESSIBILITY

@@ -21,6 +21,8 @@ Here you make what the parts catalogue does not have: a minifigure of your own, 
 3. Choose a part from every real one that fits the slot, or search them, and a colour: a dot marks the colours that part is really made in.
 4. Name the figure. **Keep** keeps it to use again; **Place in model** puts it in your hand like a part: point at a stud, [[R]] to turn it, click to stand it there.
 
+On a phone the figure stands at the top and its slots are a list under it that scrolls. Tap a slot to see what it can be, with its search at the top; **Back** brings the slots again.
+
 An assistant can add one too (`add_minifig`).
 
 <!-- covers

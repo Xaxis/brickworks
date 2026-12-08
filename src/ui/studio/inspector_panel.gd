@@ -167,6 +167,9 @@ func _ready() -> void:
 		value.theme_type_variation = &"StatusText"
 		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# Stands is said in the language where it is set (show_state).
+		if fact == "Stands":
+			value.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		_facts.add_child(value)
 		_fact_values[fact] = value
 	shell.builder.selection_changed.connect(func(_count_now: int) -> void: show_state())
@@ -180,7 +183,9 @@ func show_state() -> void:
 	if shell == null or _count == null:
 		return
 	var selected: int = shell.builder.selection.size()
-	_count.text = tr("%d selected") % selected if selected > 0 else tr("Nothing selected")
+	# In English, drawn in the language (Language): a control keeps the
+	# English it was given, so it follows a language chosen while it shows.
+	_count.text = "%d selected" % selected if selected > 0 else "Nothing selected"
 	_actions.visible = selected > 0
 	_rule.visible = selected > 0
 	for command: String in _buttons:
@@ -194,7 +199,12 @@ func show_state() -> void:
 	var counts: PackedStringArray = str(said.get("counts", "")).split(" · ", false)
 	_fact(&"Parts", counts[0] if counts.size() > 0 else "")
 	var stands: String = counts[1] if counts.size() > 1 and not counts[1].ends_with(" g") else ""
-	_fact(&"Stands", stands.left(1).to_upper() + stands.substr(1))
+	# The status line's verdict ("stands up") said in the language, then
+	# raised to stand alone: raised first, "Stands up" was English in every
+	# language, as no entry has it (studio_words). Its label draws it as it
+	# is, and this says it again within a quarter second of a language chosen.
+	var verdict: String = _count.atr(stands) if not stands.is_empty() else ""
+	_fact(&"Stands", verdict.left(1).to_upper() + verdict.substr(1))
 	_fact(&"Weight", str(said.get("weight", "")))
 	# The sizes, worked out by the status line though it shows them no more
 	# under the frame (StatusBar.framed), and said here the frame they change

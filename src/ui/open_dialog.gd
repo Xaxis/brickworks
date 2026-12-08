@@ -181,9 +181,14 @@ func _card(entry: ModelStore.Entry, place: int) -> Button:
 	# at once; a saved model's is its own (its gallery picture when it has a
 	# link, else drawn from its file and kept), its place breathing until it
 	# comes, never a blank card.
+	# A saved model with no parts has nothing to draw: the drawer gave it no
+	# picture and its card stood blank (uxfixB). It says it is empty, in the
+	# theme's empty look.
 	var shipped: String = PICTURES + entry.path.get_file().get_basename() + ".png"
 	if entry.example and ResourceLoader.exists(shipped):
 		shown.texture = load(shipped)
+	elif entry.bricks <= 0 and not entry.example:
+		BwStateRow.empty_picture(frame)
 	elif draw_picture.is_valid():
 		BwSkeleton.cover(frame, -1, 6.0)
 		draw_picture.call(shown, entry.path)
@@ -248,11 +253,14 @@ func controls_by_name() -> Dictionary:
 func page_state() -> Dictionary:
 	var pictured: int = 0
 	var cards: int = 0
+	var empty: int = 0
 	for grid: GridContainer in _grids:
 		for card: Node in grid.get_children():
 			cards += 1
 			var shown: TextureRect = card.find_child("Shown", true, false) as TextureRect
 			if shown != null and shown.texture != null:
 				pictured += 1
-	return {"open": is_visible_in_tree(), "cards": cards, "pictured": pictured,
+			elif card.find_child("StateEmptyPicture", true, false) != null:
+				empty += 1
+	return {"open": is_visible_in_tree(), "cards": cards, "pictured": pictured, "empty": empty,
 		"columns": _grids[0].columns if not _grids.is_empty() else 0}

@@ -330,6 +330,9 @@ func _build() -> void:
 	var key_words := Label.new()
 	key_words.theme_type_variation = &"KeyChipText"
 	key_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# A key, drawn as the keyboard writes it in every language ("Ctrl+S" in a
+	# German tooltip too): never looked up as words.
+	key_words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_finder_key.add_child(key_words)
 	finder.add_child(_finder_key)
 	finder.resized.connect(_place_finder_key)
@@ -544,10 +547,10 @@ func _fit_studio_buttons() -> void:
 	var short: bool = _finder_short() or _finder_gives
 	# At 200 wide "Search commands and parts" ran under its "Ctrl K" chip
 	# (uxaudit2, 1024 x 768): "Search" there, the whole in its tooltip.
-	finder.text = "" if narrow else (tr("Search") if short
+	finder.text = "" if narrow else ("Search" if short
 		else str(finder.get_meta("words", "Search commands and parts")))
 	finder.custom_minimum_size.x = 0.0 if narrow else (200.0 if short else FINDER_WIDE)
-	share_button.text = "" if (Folds.on(&"share_icon") if framed else _narrow()) else tr("Share")
+	share_button.text = "" if (Folds.on(&"share_icon") if framed else _narrow()) else "Share"
 	_show_history_button()
 
 
