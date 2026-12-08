@@ -24,6 +24,7 @@
 import { launch, START_MS } from "./browser.mjs";
 import { minifigJpeg } from "../../api/_minifig.js";
 import { minifigOf } from "../../web/card.js";
+import { decodePicture } from "../../api/_photo.js";
 import { mkdirSync, readFileSync } from "node:fs";
 
 const arg = (name, fallback = "") => {
@@ -80,8 +81,13 @@ try {
   };
   console.log(`app_face_flow: ${url}`);
   let now = await until((f) => f && f.pictured && String(f.address).endsWith("op=avatar&handle=ada-builds"), START_MS);
-  check(`1. Account wears Ada's minifigure, fetched and drawn (${JSON.stringify(now)}; asked ${JSON.stringify(asked)})`,
+  check(`1. Account wears Ada's minifigure, fetched and decoded (${JSON.stringify(now)}; asked ${JSON.stringify(asked)})`,
     Boolean(now && now.shown && now.pictured && now.letter === "A" && asked.minifig >= 1));
+  // On the screen, as a person sees it once it has faded in: her skin's
+  // yellow inside Account, not an empty ring or a disc of her colour.
+  await page.waitForTimeout(1500);
+  const seen = await skin(page);
+  check(`1. ...and on the screen: her yellow face inside Account (${seen.toFixed(1)}% of it)`, seen >= 3);
   await shot(page, "minifig");
   // She saves a picture of her own on the site's Edit profile.
   me = { handle: "ada-builds", name: "Ada", picture: OWN };
@@ -97,7 +103,9 @@ try {
     check(`2. at the next telling (Account opened) her own picture, with no blank between (${JSON.stringify(now)})`,
       Boolean(now && now.pictured && String(now.address).endsWith(OWN) && !blank && asked.own >= 1));
     await page.keyboard.press("Escape");
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(1500);
+    const again = await skin(page);
+    check(`2. ...and on the screen (${again.toFixed(1)}% her yellow)`, again >= 3);
     await shot(page, "picture");
   } else {
     check("2. Account is on the bar to open", false);
@@ -108,6 +116,22 @@ try {
 }
 console.log(`\napp_face_flow: ${failures === 0 ? "Account wears the builder's face" : `${failures} FAIL`}`);
 process.exit(code);
+
+/// How much of Account, as drawn on the page, is a minifigure's yellow
+/// skin (LEGO yellow: red and green high, blue low), in percent.
+async function skin(page) {
+  const controls = await page.evaluate(() => window.brickworksControls || {});
+  const at = controls.account;
+  if (!at) return 0;
+  const half = 13;
+  const png = await page.screenshot({ clip: { x: at.x - half, y: at.y - half, width: half * 2, height: half * 2 } });
+  const { data, width, height } = await decodePicture(png, "image/png");
+  let yellow = 0;
+  for (let i = 0; i < width * height * 4; i += 4) {
+    if (data[i] > 190 && data[i + 1] > 150 && data[i + 2] < 110) yellow += 1;
+  }
+  return (100 * yellow) / (width * height);
+}
 
 async function shot(page, tag) {
   if (!out) return;

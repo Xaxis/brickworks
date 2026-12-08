@@ -228,8 +228,12 @@ func _the_app() -> void:
 			face.tone.to_html(false), face.pictured])
 	_pictures.hold = false
 	await _until(func() -> bool: return face.pictured)
-	_check(face.pictured and face.address.ends_with("op=avatar&handle=ada-builds"),
-		"then the minifigure made from her handle")
+	await create_timer(0.4).timeout
+	await _frames(4)
+	var first: TextureRect = face.find_child("Picture", false, false) as TextureRect
+	_check(face.pictured and face.address.ends_with("op=avatar&handle=ada-builds") and first != null
+		and is_equal_approx(first.size.x, face.size.x * BwFace.CLOSER) and first.modulate.a > 0.99,
+		"then the minifigure made from her handle, laid closer and faded in (%s)" % [first.size if first != null else Vector2.ZERO])
 	_check(absf(face.size.x - (button.size.x - 2.0)) < 0.5 and absf(face.size.y - (button.size.y - 2.0)) < 0.5,
 		"round, the button's size inside its ring (%s in %s)" % [face.size, button.size])
 	var kept: Variant = ShellPrefs.value("account_face")
@@ -314,6 +318,12 @@ func _the_phone(face: BwFace) -> void:
 	_check(on_row != null and on_row.address == face.address and on_row.letter == face.letter,
 		"More's Account wears the same face")
 	await _until(func() -> bool: return on_row != null and on_row.pictured)
+	await _frames(4)
+	var shown: TextureRect = on_row.find_child("Picture", false, false) as TextureRect if on_row != null else null
+	_check(shown != null and shown.texture != null and on_row.size.x > 0.0 and shown.size.x >= on_row.size.x - 0.5
+		and shown.modulate.a > 0.99,
+		"and its picture laid over the whole of it, drawn (%s over %s)" % [shown.size if shown != null else Vector2.ZERO,
+			on_row.size if on_row != null else Vector2.ZERO])
 	await _shoot("phone_more")
 	more.call("close")
 	await _settle()

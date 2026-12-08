@@ -118,6 +118,11 @@ func _init() -> void:
 
 func _enter_tree() -> void:
 	add_to_group(BwTheme.FOLLOWS)
+	# Shown before it was in a window, it had no size to lay its picture
+	# to; pinned there before it came in, it is its size already when it
+	# comes, and no resize tells it (More's Account row showed the disc
+	# alone).
+	_lay.call_deferred()
 
 
 ## Light or dark changed (BwTheme.set_dark): the neutral ground follows.
@@ -160,11 +165,9 @@ func show_person(who: Dictionary, said: String = "", from: ModelLibrary = null) 
 		pictured = false
 	elif _pictures.has(whole):
 		_landed(_pictures[whole], whole, false)
-	elif before == whole and _asking.has(whole):
-		pass
 	else:
 		var fetcher: ModelLibrary = from if from != null else source
-		if fetcher != null:
+		if fetcher != null and not (before == whole and _asking.has(_asked_as(whole, fetcher))):
 			_ask(whole, fetcher, _landed.bind(whole, true))
 	_lay()
 	queue_redraw()
@@ -286,22 +289,30 @@ func _draw() -> void:
 ## [param whole] asked once of [param fetcher], however many faces wait on
 ## it; each told by [param done] (texture or null), if still there. An
 ## answer that never came (code 0) is asked again next time; a 404 is kept.
-## Static, so a face put away while it is asked leaves the rest told.
+## Static, so a face put away while it is asked leaves the rest told. Asked
+## of another fetcher it is asked again: a face never waits on a source it
+## was not given (Welcome back's pictures handed in after its first fill
+## waited on the network's failure and kept the letter).
 static func _ask(whole: String, fetcher: ModelLibrary, done: Callable) -> void:
-	if _asking.has(whole):
-		(_asking[whole] as Array).append(done)
+	var key: String = _asked_as(whole, fetcher)
+	if _asking.has(key):
+		(_asking[key] as Array).append(done)
 		return
-	_asking[whole] = [done]
+	_asking[key] = [done]
 	var got: Dictionary = await fetcher.fetch(whole, MOST)
 	var code: int = int(got.get("code", 0))
 	var texture: Texture2D = ModelLibrary.picture(got.get("bytes", PackedByteArray())) if code == 200 else null
 	if code != 0:
 		_pictures[whole] = texture
-	var waiting_on: Array = _asking.get(whole, [])
-	_asking.erase(whole)
+	var waiting_on: Array = _asking.get(key, [])
+	_asking.erase(key)
 	for one: Callable in waiting_on:
 		if one.is_valid():
 			one.call(texture)
+
+
+static func _asked_as(whole: String, fetcher: ModelLibrary) -> String:
+	return "%d %s" % [fetcher.get_instance_id(), whole]
 
 
 static func _absolute(where: String) -> String:
