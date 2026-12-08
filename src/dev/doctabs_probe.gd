@@ -446,8 +446,11 @@ func _case_plus() -> void:
 		_check_level("the frame right after + (%d)" % k)
 		var now: PackedStringArray = _titles()
 		var at: int = _docs.views.find(_docs.active())
-		_check("+ (%d), pressed: a tab of its own beside the one shown, shown, empty (%s; shown %d)" % [k,
-			", ".join(now), at], came and at == shown + k and _docs.active().doc.world.brick_count() == 0)
+		# Its parts: the world's less what it stands on (the baseplate is scenery).
+		var doc: ModelDocument = _docs.active().doc
+		var parts_in: int = doc.world.brick_count() - doc.store.scenery.size()
+		_check("+ (%d), pressed: a tab of its own beside the one shown, shown, empty (%s; shown %d, %d parts)" % [k,
+			", ".join(now), at, parts_in], came and at == shown + k and parts_in == 0)
 		_check("...called %s, the model's own name Untitled" % ("Untitled" if k == 1 else "Untitled 2"),
 			came and now[at] == ("Untitled" if k == 1 else "Untitled 2")
 			and _docs.active().doc.store.title == ModelStore.UNTITLED)
