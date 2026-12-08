@@ -709,7 +709,8 @@ func _build() -> void:
 	_parts.add_tabs(PAGES, _show_page)
 	_parts.light_tab("Parts")
 	_page = "Parts"
-	# Its half stop two whole rows of tiles and the colours under them.
+	# Its half stop whole rows of tiles and the colours under them, the model
+	# in sight above it (_parts_half).
 	_parts.half_wants = _parts_half
 	_parts.visibility_changed.connect(_parts_seen)
 	# Made the first time it is wanted (_ensure_browser): once the catalogue
@@ -1030,8 +1031,17 @@ func _parts_rows_resized() -> void:
 
 ## The Parts sheet's pages, its tabs (the studio's LeftPanel.PAGES).
 const PAGES: Array[String] = ["Parts", "Model", "Steps"]
-## Its half stop's whole rows of tiles, the colours under them (phone.png).
+## Its half stop's whole rows of tiles, the colours under them (phone.png),
+## at most: fewer, one at least, where two would not leave the model
+## [constant HALF_MODEL_LEAST] of the screen above the sheet.
 const HALF_ROWS := 2
+## The least share of the screen's height the Parts sheet's half stop leaves
+## the model above it, in sight and framed there ([method model_room]). Two
+## rows of tiles, the colours and the head stood 585 of a 390 x 844 phone's
+## 703 between the bars: the band left was 113 points of grey and the car
+## behind the sheet (captions, 12-08). phone.png's sheet stops under the
+## middle, the model in the 348 points above it.
+const HALF_MODEL_LEAST := 0.3
 ## The most parts whose steps the Steps page plans in a frame, as the studio's
 ## left panel (StudioFrame.STEPS_PLANNED_MOST); past it the timeline plans.
 const STEPS_PLANNED_MOST := 400
@@ -1214,11 +1224,18 @@ func _parts_half() -> float:
 	if grid == null:
 		return -1.0
 	var cell: Vector2 = grid.get("cell")
-	var rows: float = cell.y * HALF_ROWS + PartsDock.GAP * (HALF_ROWS - 1)
 	# The face's own (its margins, the head) without what its body holds now,
 	# which on the Model or Steps page is not the browser.
 	var around: float = _parts.face.get_combined_minimum_size().y - _parts.body.get_combined_minimum_size().y
-	return (around + browser.get_combined_minimum_size().y + rows + 1.0) * p(1.0)
+	var screen: float = get_viewport().get_visible_rect().size.y
+	var between: float = screen - p(TOP) - foot_height()
+	var tall: float = 0.0
+	for n: int in range(HALF_ROWS, 0, -1):
+		var rows: float = cell.y * n + PartsDock.GAP * (n - 1)
+		tall = (around + browser.get_combined_minimum_size().y + rows + 1.0) * p(1.0)
+		if between - tall >= screen * HALF_MODEL_LEAST:
+			break
+	return tall
 
 
 ## Whether the Parts sheet has been laid out once, under the screen's foot.
@@ -2258,10 +2275,16 @@ func _any_open() -> bool:
 	return false
 
 
-## The part of [param rect] a tablet's open panels leave the model: all of
-## it on a phone, whose sheets come and go over it.
+## The part of [param rect] a tablet's open panels leave the model. On an
+## upright phone, the room above a sheet standing at its half stop: the view
+## frames the model there, in sight over the sheet (phone.png), where it
+## stayed in the middle of the whole screen, behind the Parts sheet
+## (captions, 12-08). A sheet all the way up, or none, leaves all of it.
 func model_room(rect: Rect2) -> Rect2:
 	if not wide and not side:
+		for sheet: Sheet in _sheets:
+			if sheet.edge == "foot" and sheet.state == "half" and sheet.is_inside_tree():
+				rect.size.y = clampf(sheet.get_global_rect().position.y - rect.position.y, 0.0, rect.size.y)
 		return rect
 	# Not under the rail of a phone on its side.
 	if side:
