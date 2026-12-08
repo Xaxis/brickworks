@@ -1051,6 +1051,7 @@
         "tests/test_flows_for.py",
         "tests/test_lean.py",
         "tests/test_run_probes.py",
+        "tests/test_spin_guards.py",
         "tests/test_thumbnail_check.py",
         "tests/test_timing_judge.py",
         "tests/test_worktree_links_ignored.py"
@@ -1341,6 +1342,7 @@
         "tests/test_flows_for.py",
         "tests/test_lean.py",
         "tests/test_run_probes.py",
+        "tests/test_spin_guards.py",
         "tests/test_thumbnail_check.py",
         "tests/test_timing_judge.py",
         "tests/test_worktree_links_ignored.py"
@@ -3510,6 +3512,7 @@
         "tests/test_flows_for.py",
         "tests/test_lean.py",
         "tests/test_run_probes.py",
+        "tests/test_spin_guards.py",
         "tests/test_thumbnail_check.py",
         "tests/test_timing_judge.py",
         "tests/test_worktree_links_ignored.py"
@@ -3835,7 +3838,8 @@
         "tests/test_insights.py",
         "tests/test_partpins.py",
         "tests/test_realset.py",
-        "tests/test_release.py"
+        "tests/test_release.py",
+        "tests/test_spin_guards.py"
       ]
     },
     {
@@ -4317,6 +4321,7 @@
         "tests/test_flows_for.py",
         "tests/test_lean.py",
         "tests/test_run_probes.py",
+        "tests/test_spin_guards.py",
         "tests/test_thumbnail_check.py",
         "tests/test_timing_judge.py",
         "tests/test_worktree_links_ignored.py"

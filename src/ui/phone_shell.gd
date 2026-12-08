@@ -577,11 +577,15 @@ func _build() -> void:
 	_rail = 0.0
 	if side:
 		var face: StyleBoxFlat = _row.get_theme_stylebox("panel") as StyleBoxFlat
-		face.border_width_top = 0
-		face.border_width_bottom = 0
-		face.border_width_left = 1
-		face.content_margin_left = p(4)
-		face.content_margin_right = p(4)
+		# One change: the bar is in the tree, and a line moved alone was
+		# smoothed with its other sides not yet moved (BwTheme.at_once).
+		var rail_room: float = p(4)
+		BwTheme.at_once(face, func() -> void:
+			face.border_width_top = 0
+			face.border_width_bottom = 0
+			face.border_width_left = 1
+			face.content_margin_left = rail_room
+			face.content_margin_right = rail_room)
 		var grid := GridContainer.new()
 		grid.add_theme_constant_override("h_separation", 0)
 		grid.add_theme_constant_override("v_separation", 0)
@@ -2209,9 +2213,8 @@ func _lay_beside(free: Rect2) -> void:
 		var left: float = maxf(free.position.x - strip.position.x, 0.0)
 		var right: float = maxf(minf(strip.end.x, get_viewport().get_visible_rect().size.x)
 			- free.end.x, 0.0)
-		if face != null and (face.content_margin_left != left or face.content_margin_right != right):
-			face.content_margin_left = left
-			face.content_margin_right = right
+		if face != null:
+			BwTheme.room(face, SIDE_LEFT, left, SIDE_RIGHT, right)
 	var fit_at := Vector2(free.end.x - p(12 + 48), _fit_top())
 	if _fit.position != fit_at:
 		_fit.position = fit_at

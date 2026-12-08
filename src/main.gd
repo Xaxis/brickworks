@@ -11673,9 +11673,8 @@ func _lay_chips() -> void:
 		return
 	_chips_key = key
 	var strip: StyleBoxFlat = _notices.get_theme_stylebox("panel") as StyleBoxFlat
-	if strip != null and strip.content_margin_top != 1.5 * per_point:
-		strip.content_margin_top = 1.5 * per_point
-		strip.content_margin_bottom = 1.5 * per_point
+	if strip != null:
+		BwTheme.room(strip, SIDE_TOP, 1.5 * per_point, SIDE_BOTTOM, 1.5 * per_point)
 	_chips.visible = not shown.is_empty()
 	_chips_how = ""
 	if shown.is_empty():

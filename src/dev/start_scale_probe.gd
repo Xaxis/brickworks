@@ -126,6 +126,7 @@ func _run() -> void:
 	await _a_while(30)
 	await _picture("start_%sx.png" % str(_ratio))
 	_said_none(errors_before, "no error while it started at @%sx" % str(_ratio))
+	await _two_rooms(smoother)
 	if _failures > 0:
 		# Said already; a loop's errors run to a gigabyte of log a pass
 		# (lookrules2's: 44,020 overflows starting, as many turning).
@@ -172,6 +173,68 @@ func _two_alone() -> void:
 				or line.begins_with("    ") or line.contains("Stack overflow"):
 			print(line)
 	_check(code == 0, "it starts at @2x too, in a run of its own (exit %d)" % code)
+
+
+## A face's room above and then its room below moved one at a time with its
+## signals live, as lookrules2's centre_words moved them, on a button drawn at
+## this density: the theme's follower settles it once, after the change and
+## never inside it, with both rooms, and is at rest after (guards, 12-07).
+## Before, each move woke the follower at once: the face was settled with its
+## top moved and its bottom not, and settled again inside that settle.
+func _two_rooms(smoother: Node) -> void:
+	var at: String = "@%sx" % str(_ratio)
+	if smoother == null:
+		_check(false, "the theme's follower (BwSmoother) is there to drive at %s" % at)
+		return
+	var button := Button.new()
+	button.text = "Two rooms"
+	var face := StyleBoxFlat.new()
+	face.bg_color = Color(0.2, 0.22, 0.26)
+	face.border_color = Color(1, 1, 1, 0.1)
+	face.set_border_width_all(1)
+	face.set_corner_radius_all(8)
+	face.content_margin_top = 4.0
+	face.content_margin_bottom = 4.0
+	button.add_theme_stylebox_override("normal", face)
+	_main.add_child(button)
+	await _a_while(3)
+	var base: Array = face.get_meta(&"bw_smooth_base", [])
+	_check(base.size() == 12 and is_equal_approx(float(base[7]), 4.0),
+		"a rounded face given to a button at %s is smoothed by the follower (its base %s)" % [at, str(base.slice(6, 10))])
+	var counted: bool = smoother.get("counting") != null
+	if counted:
+		smoother.set("counting", true)
+		(smoother.get("counts") as Dictionary).clear()
+	var id: int = button.get_instance_id()
+	face.content_margin_top = 9.0
+	var between_base: Array = face.get_meta(&"bw_smooth_base", [])
+	var between: int = int((smoother.get("counts") as Dictionary).get(id, 0)) if counted else -1
+	face.content_margin_bottom = 9.0
+	var inside: int = int((smoother.get("counts") as Dictionary).get(id, 0)) if counted else -1
+	_check(counted and between == 0 and inside == 0 and between_base == base,
+		"its top room then its bottom room moved with its signals live at %s: the follower settled nothing inside the change (%s settles of it between the two, %s by the end of the second, its base %s)"
+		% [at, str(between) if counted else "no count of", str(inside) if counted else "no count of",
+			"unmoved" if between_base == base else "moved to the half-made " + str(between_base.slice(6, 10))])
+	await process_frame
+	var once: int = int((smoother.get("counts") as Dictionary).get(id, 0)) if counted else -1
+	var after: Array = face.get_meta(&"bw_smooth_base", [])
+	var whole: bool = after.size() == 12 and is_equal_approx(float(after[7]), 9.0) \
+		and is_equal_approx(float(after[9]), 9.0) and face.get_meta(&"bw_smooth_out", []) == BwTheme._edges(face) \
+		and is_equal_approx(face.content_margin_top, 9.0) and is_equal_approx(face.content_margin_bottom, 9.0)
+	_check(once == 1 and whole,
+		"settled in one pass the frame after at %s: %s settle of it, its base both rooms %s, the face as smoothed %s"
+		% [at, str(once) if counted else "no count of a", str(after.slice(6, 10)), str(whole)])
+	await _a_while(6)
+	var rest: int = int((smoother.get("counts") as Dictionary).get(id, 0)) if counted else -1
+	var nested: int = int(smoother.get("nested")) if counted else -1
+	_check(rest == 1 and nested == 0,
+		"and at rest after at %s: %s settle of it 6 frames on, %s settles begun inside another" % [at,
+			str(rest) if counted else "no count of a", str(nested) if counted else "no count of"])
+	if counted:
+		smoother.set("counting", false)
+		(smoother.get("counts") as Dictionary).clear()
+	button.queue_free()
+	await process_frame
 
 
 func _window_dense() -> float:
