@@ -38,7 +38,7 @@ ui:what's this
 
 ![The Brickworks window at Interface size 150%: the menus, the toolbar, the parts bin's tiles and the words all half as big again, the model as before.](/docs/img/accessibility-size.webp "Settings, Interface size 150%: every control and word bigger.")
 
-- **Interface size**, 85 to 150%, makes every control and word bigger or smaller.
+- **Interface size**, 85 to 150%, makes every control and word bigger or smaller. A window 1400 × 900 or bigger gets all of it; a smaller one as much as still leaves the studio whole (on a laptop's 1280 × 800, 150% draws at about 142%).
 - **Reduce motion** stops the build animation and the shimmer, and the view moves without gliding.
 
 ## Screen readers {#screen-reader}

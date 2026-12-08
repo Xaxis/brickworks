@@ -812,26 +812,33 @@ static func screen_factor(across: float, down: float, web: bool) -> float:
 	return 1.0 / stretched
 
 
-## The interface's height, in its own units, below which the frame runs off
-## the window: the menus, the toolbar, a row of parts, the properties, the
-## colours and the status bar, one under another (a11y_size_probe found the
-## colours under the status bar at 579). 650 since the menu bar became the
-## site's header, 61 points where it was 34 (appchrome, AppHeader).
-const LEAST_DOWN := 650.0
+## The interface's height, in its own units, below which the studio's frame
+## runs off the window (studio2, measured by apphunt 12-07): the app bar, the
+## tool bar and the status bar (129), the left panel's tabs (41), the parts
+## search, kinds and count (158), one row of tiles (123) and the colours
+## (104), one under another; the inspector and the tiles scroll. It was 650,
+## the old frame's (the site's 61-point header over the bin, appchrome), and
+## held 150% to 138% in a 1400 x 900 window the new frame fills at 150%.
+const LEAST_DOWN := 560.0
+## And its width: the tool bar with its labels dropped (898), the narrowest
+## the frame lays out; the side panels take turns below 1350.
+const LEAST_WIDE := 900.0
 
 
 ## [method screen_factor], times Settings, Interface size: bigger or smaller
 ## than the window would draw it, for eyes that want it so. Bigger only as
-## far as the frame still fits the window's height: on a laptop's 1280 x 800
-## 150% draws at 140%, and a taller screen gets all of it. A phone's frame is
-## its own (PhoneShell), laid out in points, and gets all of it too.
+## far as the frame still fits the window: on a laptop's 1280 x 800 150%
+## draws at 142%, and a 1400 x 900 window or bigger gets all of it. A
+## phone's frame is its own (PhoneShell), laid out in points, and gets all
+## of it too.
 static func sized_factor(across: float, down: float, web: bool, size: float,
 		phone: bool = false) -> float:
 	var screen: float = screen_factor(across, down, web)
 	var factor: float = screen * size
 	if factor > screen and not phone:
 		var stretched: float = minf(across / 1600.0, down / 900.0)
-		factor = maxf(screen, minf(factor, down / (stretched * LEAST_DOWN)))
+		var fits: float = minf(down / (stretched * LEAST_DOWN), across / (stretched * LEAST_WIDE))
+		factor = maxf(screen, minf(factor, fits))
 	return factor
 
 

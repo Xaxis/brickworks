@@ -66,6 +66,13 @@ func _run() -> void:
 			else ": the frame needs its height"],
 			absf(root.content_scale_factor - wanted) < 0.01
 			and (size < 1.0 or wanted > screen))
+		# The docs' window and bigger have the room for all of it, and the
+		# frame laid out there is checked whole below. The old frame's least
+		# height (650) held it to 138% at 1400 x 900 (apphunt).
+		if size > 1.0 and window.x >= 1400.0 and window.y >= 900.0:
+			_check("...a %d x %d window draws all of %d%% (%.3f of %.3f)" % [window.x, window.y,
+				roundi(size * 100.0), root.content_scale_factor, screen * size],
+				absf(root.content_scale_factor - screen * size) < 0.01)
 		await _within("%d%%" % roundi(size * 100.0), screen * size)
 	await _choose(1.0)
 	_finish()
@@ -159,7 +166,10 @@ func _outside(node: Node, room: Rect2, out: Array[String], scrolled: bool = fals
 				out.append("%s %s at %s" % [control.get_class(),
 					control.accessibility_name if not control.accessibility_name.is_empty()
 					else str(control.get("text")), rect])
-		if control is ScrollContainer:
+		# A list that scrolls: a ScrollContainer, or the parts browser's grid,
+		# which clips its tiles and scrolls them itself (a tile a row low was
+		# "off the window", cut by its grid, at every size since partsdock).
+		if control is ScrollContainer or control is PartsDock.Grid:
 			if not scrolled and rect.size.y >= 1.0 and not room.grow(1.0).encloses(rect):
 				out.append("a list at %s" % rect)
 			in_list = true
