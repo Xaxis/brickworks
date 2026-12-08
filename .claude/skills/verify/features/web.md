@@ -5936,7 +5936,13 @@ plan with Claude as the client.
   "make sure the new builds you share dont suck". `owner_publish.mjs --dir`
   and `gallery_seed.mjs` (not `--cards`) refuse a DIR with any body whose
   LDraw text's sha256 has no PASS line in GATE.txt: `REFUSED ...`, exit 3,
-  before any key or the network is asked. A PASS line is written only after
+  before any key or the network is asked. Since roofbuild (12-07, the owner:
+  "the roofs don't physically work") the same file needs an `AUDIT PASS
+  <sha256> ...` line too, written by `godot --headless --path . --script
+  src/dev/roof_audit.gd -- --gate FILE` (the newest AUDIT line for a file
+  counts), and owner_publish refuses a body, or `--list` a newest version,
+  whose Tested did not pass whole, stands, parts and steps (`refusedByTested`;
+  tests/test_showcase_gate.py, tests/test_gatefix.py). A PASS line is written only after
   `python3 tools/bench/showcase_gate.py judge --ours HERO.png --refs
   bench/results/showcase-2026-11-30/refs/SUBJECT --key K --kind "WORDS"
   --trials 6` earns a tier and the lead looked at hero, side and back. Two

@@ -6,6 +6,10 @@
 //   PASS [FEATURED] <sha256 of the file> <link id> "<name>" (<account>): numbers; why
 //   FAIL <sha256> <link id> ...
 //   OWN <link id> (<account>): why
+//   AUDIT PASS|FAIL <sha256> <link id or file>: the physical check's counts (src/dev/roof_audit.gd --gate)
+//
+// A file is published or listed only with a PASS line and an AUDIT PASS line (refusedByGate), and
+// owner_publish asks the Share panel's Tested to have passed all four as well (refusedByTested).
 //
 // Two tiers. PASS alone is LISTED: the build may be in the gallery (its share
 // in the blind lineup at or above the references' less the judge's own
@@ -42,6 +46,12 @@ export const SHOWCASE_HANDLES = new Set(["brickworks", "brickmanbill"]);
 
 const LINE = /^(PASS|FAIL)(?:\s+(FEATURED))?\s+([0-9a-f]{64})\s*(.*)$/;
 const OWN = /^OWN\s+(\S+)\s*(.*)$/;
+// The physical check's verdict on a file (owner, 12-07: "the roofs don't physically work nor sit flat"):
+// src/dev/roof_audit.gd --gate prints it, keyed by the file's sha256 as the judge's lines are:
+//   AUDIT PASS <sha256> <link id or file>: 0 faults, stands
+//   AUDIT FAIL <sha256> <link id or file>: ridge gap 1
+// A picture that passed the judge is not a build that holds together: a file goes out only with both.
+const AUDIT = /^AUDIT\s+(PASS|FAIL)\s+([0-9a-f]{64})\s*(.*)$/;
 
 /// The hash a gate line names: sha256 of the model's LDraw text, hex.
 export function fileHash(text) {
@@ -81,14 +91,53 @@ export function gateOf(text, path = GATE) {
   return lines.find((line) => line.verdict === "PASS") || lines.find((line) => line.verdict === "FAIL") || null;
 }
 
-/// Null when [text] passed the gate; else why it may not go out.
+/// Every AUDIT line of the gate file, in its order: {verdict, hash, rest}.
+export function auditLines(path = GATE) {
+  if (!existsSync(path)) return [];
+  const lines = [];
+  for (const text of readFileSync(path, "utf8").split("\n")) {
+    const found = AUDIT.exec(text.trim());
+    if (found) lines.push({ verdict: found[1], hash: found[2], rest: found[3] });
+  }
+  return lines;
+}
+
+/// The physical check's word on [text]: the newest AUDIT line for its file, or null. The newest, so a
+/// check made stricter since can take back an old PASS with a FAIL line under it.
+export function auditOf(text, path = GATE) {
+  const hash = fileHash(text);
+  const lines = auditLines(path).filter((line) => line.hash === hash);
+  return lines.length ? lines[lines.length - 1] : null;
+}
+
+/// Null when [text] passed the gate: a PASS line from the judge and the lead, and an AUDIT PASS line from
+/// the physical check; else why it may not go out.
 export function refusedByGate(text, path = GATE) {
   const line = gateOf(text, path);
-  if (line?.verdict === "PASS") return null;
   const hash = fileHash(text).slice(0, 12);
-  return line
-    ? `refused by the showcase gate: it failed (${hash}: ${line.rest.slice(0, 160)})`
-    : `refused by the showcase gate: no PASS line for its file ${hash} in ${path} (docs/showcase/BAR.md)`;
+  if (line?.verdict !== "PASS") {
+    return line
+      ? `refused by the showcase gate: it failed (${hash}: ${line.rest.slice(0, 160)})`
+      : `refused by the showcase gate: no PASS line for its file ${hash} in ${path} (docs/showcase/BAR.md)`;
+  }
+  const audit = auditOf(text, path);
+  if (audit?.verdict === "PASS") return null;
+  return audit
+    ? `refused by the physical check: roof_audit failed it (${hash}: ${audit.rest.slice(0, 160)})`
+    : `refused by the physical check: no AUDIT PASS line for its file ${hash} in ${path} (run `
+      + "godot --headless --path . --script src/dev/roof_audit.gd -- --gate FILE; docs/showcase/BAR.md)";
+}
+
+/// Null when the app's Tested finding [tested] ({tests: {whole, stands, parts, steps}}, as the Share panel
+/// sends it) passed all four; else why not, in words.
+export function refusedByTested(tested) {
+  const tests = tested?.tests;
+  if (!tests || typeof tests !== "object") return "refused: it carries no Tested finding (the Share panel's four tests)";
+  const failed = ["whole", "stands", "parts", "steps"].filter((name) => tests[name]?.ok !== true);
+  return failed.length
+    ? `refused: Tested did not pass ${failed.join(", ")} (${failed.map((name) => String(tests[name]?.why || "not run")
+      .slice(0, 80)).join("; ")})`
+    : null;
 }
 
 /// The gate's newest line naming link [id], or null.

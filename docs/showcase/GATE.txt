@@ -187,3 +187,54 @@ FAIL 74c9fe1220c93cbc90f49f8ff0f644ffde013ab5f207c28093a86b3628e6902f wharf_r1 "
 FAIL 0ce4de3f996b263a00f20e3d063494fe380ff2232b78400b302431eccd119be0 wharf_r2 "fishing wharf r2" (brickmanbill): share 0.50 vs bar 0.32 (refs 0.52 - A/A 0.20), front page 0/6, score 5.5 vs 5.75; places 3,3,3,4,4,4 of 6, above both official sets (4644, 6540) in 6/6; tier LISTED on the numbers; superseded by r3, never made into a body; judge: "A tidy, compact red-and-white hut on dark piles with a layered grey roof, a small boat and a rocky shore is pleasant, but its official-set simplicity and sma..."
 PASS deed20f5149d33982b67918116580a140cf1ec8579093b918758441914456c21 nYJBD8wbrG "Driftwood Wreck Isle" (brickmanbill): share 0.50 vs bar 0.33 (refs 0.53 - A/A 0.20), front page 0/6, score 5.33 vs 6.21; places 3,3,3,4,4,4 of 6, above both official sets (70411, 6279) in 6/6; judge: "a tidy, charming diorama with a nicely tilted, half-buried hull and a clean sand, white and blue edge, but it is small and simple and the palms and rocks are basic". Judged file c39ac5012591b34a5bdee18b8f54afd95344726b18771b6d3b6aa26490abd577 (v21, the same 483 parts as this Share panel body). Tested: one piece, stands at every one of its 75 steps, every part in a colour it was made in, every part goes onto what is built. Tier LISTED. The lead's look at hero, side, back and front (queue.md 12:12Z 12-06): GO pirate. LISTED only. Published 13:39Z as BrickManBill, listed: https://brickworks.diy/m/nYJBD8wbrG (bench/results/showcase10-2026-12-06/PUBLISHED.txt has the undo).
 PASS 7d0049aa06d07093a2b7fa801c1bfc35ce150875d32de2d8f81431dfe5c45b63 QWQLhc8zd9 "Herring Wharf" (brickmanbill): share 0.50 vs bar 0.32 (refs 0.52 - A/A 0.20), front page 0/6, score 5.67 vs 5.92; places 3,3,3,4,4,4 of 6, above both official sets (4644, 6540) in 6/6; judge: "a tidy, compact red fisherman's cottage on brown pilings with a clean grey roof and a rowboat: well proportioned, but it is a small set-scale design with plain studded water and little shaping or texture". Judged file bb72b33e3e1e44b5c1467fd8620917d5ee2f908b4ffc075b01213c3dd022c1ad (v21, the same 500 parts as this Share panel body). Tested: one piece, stands at every one of its 59 steps, every part in a colour it was made in, every part goes onto what is built. Tier LISTED. The lead's look at hero, side, back and front (queue.md 13:40Z 12-06): GO wharf ("rorbu red authentic; side-roof grey = reflection"). LISTED only. Published 13:40Z as BrickManBill, listed: https://brickworks.diy/m/QWQLhc8zd9 (bench/results/showcase10-2026-12-06/PUBLISHED.txt has the undo).
+# roofbuild, 2026-12-07: the physical check's verdict on each file above that is up (owner, 12-07: "the roofs don't
+# physically work nor sit flat"), by src/dev/roof_audit.gd --gate on branch roofbuild 9da69701e: every part seated by
+# its real connection and held, nothing through another past 2 LDU, roof halves met or capped and resting, it stands.
+# A file is published or listed only with a PASS line above AND an AUDIT PASS line (api/_showcase.js refusedByGate).
+# The table: bench/results/roofbuild-2026-12-07/audit/AUDIT.txt.
+AUDIT FAIL aa603713b13a7a10cf7d4fd9d1af961ca47a2a3a18ecb49bdf9331707c2c2e82 ny39SFp9H3: floating 4, collision 8, Tested whole failed (8 pairs of parts pass into each other)
+AUDIT PASS f923fde55df26a895aa940d985ae747db1e85ec2ba428709eb9e2d4a8adc94fc yg3uDh8HHM: 0 faults, 21 parts, stands, one piece
+AUDIT PASS 40ae1ac86479b7c30b5944c51344be507124d0415ce754203d382df68888b1db Vpb5yxr76A: 0 faults, 26 parts, stands, one piece
+AUDIT PASS e50a8242788dd9775ff195457303d31b0b6c7a9855044c9543a2e05f5899d70a McbNR9ci77: 0 faults, 27 parts, stands, one piece
+AUDIT PASS ca659e0a8bb23ebdc4f52331bbf535c31df4223c2b2f8d37bcd0e2f9646b42af cc4idUaSVc: 0 faults, 31 parts, stands, one piece
+AUDIT FAIL 4cc971d1bd18313aeb50157c812a492e3c323375220e5ebbce345e648fefdad5 4PX3GV47LW: floating 1
+AUDIT PASS c489458c5e7579284594646dfcca4f025a31366ac1aa2f84f29cac8042810d4c 98UEoiJGRE: 0 faults, 53 parts, stands, one piece
+AUDIT PASS a52de87e44913a1ab6f96e54279038fb571c5e3b0ac562fced8aaa2cb04903d6 Xv9SnCbkjt: 0 faults, 137 parts, stands, one piece
+AUDIT FAIL 2b30985d4dbc1f26f39ad8eaa9cb224934b511a109b60f2cbf8f4ad62984afe4 rtqf6Xtpb4: floating 4
+AUDIT PASS cd5a26b6e7cd6ead24017c4000622355f714a51f3cdb14d4d70f1b94bfb138bb mQ4mK2Yfhc: 0 faults, 174 parts, stands, one piece
+AUDIT PASS 5fab5c25b2ad2227724cd498e1347d256be42ef7dfbb7f23ae7c204a1e906d5f 57f5AAf5ax: 0 faults, 182 parts, stands, one piece
+AUDIT PASS 14e4b28a2237b145eb0d33f7c84192b4f0dda583949154840fe4bd94d9bdba20 o3dLMc5A3Z: 0 faults, 187 parts, stands, one piece
+AUDIT PASS 0963766fe790698a8e54ee9cc1e6bf3785c2cfa8256d7ad79b27e814d8e72bd2 bTErgeZwMW: 0 faults, 308 parts, stands, one piece
+AUDIT FAIL eee6512dbd0baff93be293aa68ef5fc1848b77130808d34c1fb7b7fff68d7e39 ruNnGL5CWX: collision 2
+AUDIT PASS 4d208b2e792ac79683a7f73c6d90ed9867a177d3c503ae1757e740f6bd7409dc 5gTFrkEYSd: 0 faults, 268 parts, stands, one piece
+AUDIT PASS a0b85cbc6e0e8b40f007388271d12f6fa1380f381cbf8b6d9025b44ce8ae3370 rEBYGwnXdu: 0 faults, 285 parts, stands, one piece
+AUDIT PASS 198fda88d886340880cdbb915351f8392e9d5070ba617f9d8ed3f4a3bdb93fd3 AiBS96ET2M: 0 faults, 286 parts, stands, one piece
+AUDIT PASS 7a72b14188df20850bb7c2d87b82deca54707d2b4e240530c5202840416e23f7 2FoAtFa6Tn: 0 faults, 318 parts, stands, one piece
+AUDIT PASS cd508b7b6dfa7fccddbc4c12911a0ecce2e949a222cbd8dc3f797eea85a57eb0 j4cZU8nYT4: 0 faults, 332 parts, stands, one piece
+AUDIT PASS a35564e07917069dbc09f84d6871e8690aade23bba8c4c303c0c35c945d95403 FfADi3QKeh: 0 faults, 347 parts, stands, one piece
+AUDIT FAIL fba3165ed7cc8c12329f85f77bf64c7ec89d79f7e97aaefcb66660ec49e12af8 3ysntVGEwJ: floating 2
+AUDIT PASS c7fd62a1262dc2ca3e3bf77e73d37a1866a19e0f5f6fc5e96dda3545957daa12 B6FhDpMowd: 0 faults, 353 parts, stands, one piece
+AUDIT PASS cd9401178a328af0401194857267c9d2469fe36a8214753ad343aa031c13b799 dKrX9X33QV: 0 faults, 374 parts, stands, one piece
+AUDIT PASS de8969ce441fdfc73007befd7b228664e072ab6e53c475bb6fadccab1eb7cbf6 3TbLHphFky: 0 faults, 416 parts, stands, one piece
+AUDIT FAIL cacce28840c44e78433a5b21a713b2283fe58d88a6230e25d1eb333d05cfa691 JaU2WdrqFV: floating 1, sunk 2, collision 6, Tested whole failed (6 pairs of parts pass into each other)
+AUDIT PASS acc8207dc5582f43dbc2c9900ebb21c939211570541c2fd54b229d85c6b72ca7 5E3v7Gcr5G: 0 faults, 438 parts, stands, one piece
+AUDIT FAIL 8fb98f7488fe5c5e31ab5b57caecd8c1c482df517182567c622d1dbfbedeced7 fshBPgi7wn: ridge gap 1
+AUDIT PASS deed20f5149d33982b67918116580a140cf1ec8579093b918758441914456c21 nYJBD8wbrG: 0 faults, 483 parts, stands, one piece
+AUDIT PASS 9d2f64735d6bd6b13862e7f185f1b83f5f3285ee3ae3386db010eb862abb652f CMJJgMsK7Y: 0 faults, 488 parts, stands, one piece
+AUDIT FAIL 33f5a2779b676e7000fa987464a62d62c9eb3f95ffd396faa075d6e249e28bba qT7YMGiaAy: ridge gap 1
+AUDIT PASS 9a9132d68e6308e2d8bf282688761446042b94ce3eedd9250055888424e6023c QEqyjYSAb5: 0 faults, 497 parts, stands, one piece
+AUDIT PASS 49662752d930b6364eb73149fab18cfcca07185ef5c7d5d4262bdcf4a41a14c8 4sPCeP2STT: 0 faults, 497 parts, stands, one piece
+AUDIT PASS d952678b3521ea6d03f5e7d72e59d720d566f28a27673fe5f6f399e4f542da05 iDjvVCAih3: 0 faults, 498 parts, stands, one piece
+AUDIT FAIL c6482b820587fbb6821b175603be334a76170ddbe8d460b4b65bd0b59927750b kyVUfRYE4X: unrested 1
+AUDIT PASS 15cc1ccb52c2a1c2b72707fe06b799d80f5afaf9164eb6a6385b0547e6b9fdda T2YHGJcvWD: 0 faults, 500 parts, stands, one piece
+AUDIT PASS 1f87a62b9e98b045b497a6ac681c6cd51798708dc5b168f964f71f1057ff6267 dZ5iJn3FW8: 0 faults, 500 parts, stands, one piece
+AUDIT PASS 22779a2f5d52f4b6fee96d024e8d792c86839df1b273f44c9d81759f35e4a385 LGwt4LdxFC: 0 faults, 500 parts, stands, one piece
+AUDIT FAIL 7d0049aa06d07093a2b7fa801c1bfc35ce150875d32de2d8f81431dfe5c45b63 QWQLhc8zd9: ridge gap 1
+AUDIT FAIL 0fe3abec70f30050c4d3033dbfbc3cc417bf7590ee2eced3786d01f3a22fbc7c 8eb6GRvnSV: collision 8
+AUDIT PASS e3b0a5162cc2ee28a4b180b90360c009687086c4b64ba302a4e9e66963dca95e wSoUzq5qXL: 0 faults, 508 parts, stands, one piece
+AUDIT PASS 17c33c7d2f1a60519ed8bc051cac65c19c7779d5366d3dedb16b2fbf0b2fa4ff r2UCzQ7Pz3: 0 faults, 633 parts, stands, one piece
+AUDIT FAIL ee53ca82ffd30c0fe3a4d3229620ae65b85fc0e8fa4a9d84f68c8429c07a8427 j7WaRpWsuL: floating 1
+AUDIT PASS 26d6b3b1e77773ed7125b38e581ffa43ecde213710d641ebf94676bc503eeac7 cGHqpHnEFZ: 0 faults, 797 parts, stands, one piece
+AUDIT FAIL a1d914922b042e4f9bd99c475c26460e4abbbec48463df957a275cc01e4875ca uoRqCfPWYJ: floating 1
+AUDIT FAIL 21cfeb6440d97fda857906f9a4cd7bee4a3b7d98967140975fe408ce26b1480b kfpYMjke5U: floating 1, hover 1
+AUDIT PASS 22d05cf197bcb3515cfc1d9b3af6362206ab54a56a7085febbbe736957707316 EzEXhtXE2C: 0 faults, 10101 parts, stands, one piece

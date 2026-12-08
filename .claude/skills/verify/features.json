@@ -6652,7 +6652,8 @@
         "tests/test_gallery_crons.py",
         "tests/test_gatefix.py",
         "tests/test_release_train.py",
-        "tests/test_share_unknowns.py"
+        "tests/test_share_unknowns.py",
+        "tests/test_showcase_gate.py"
       ]
     },
     {

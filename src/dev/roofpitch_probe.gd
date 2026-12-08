@@ -98,12 +98,18 @@ func _roof() -> void:
 	_check("and two tops in each half, the same stud apart: %s" % [tops],
 		tops == ["roof left:0,0", "roof left:0,4", "roof right:0,0", "roof right:0,4"])
 	var verdict: Dictionary = _assistant._check(model, true)
-	_check("it holds, held through its hinges: %s" % verdict["summary"], bool(verdict["ok"]))
-	if not bool(verdict["ok"]):
+	# Held through its hinges, its only faults the roof's own (roofbuild, 12-07): two 4-stud halves
+	# tipped 45 degrees reach 2.8 studs across each, so on a house 6 wide their tops stop apart with
+	# nothing over the slit or under their tops, which the check now says (src/dev/roofcheck_probe.gd).
+	var summary: String = str(verdict["summary"])
+	_check("it holds, held through its hinges; its only faults the roof's ridge and rest: %s" % summary,
+		summary.contains("roof ridge") and summary.contains("roof resting")
+			and summary.begins_with("%d problems" % 3))
+	if not summary.begins_with("3 problems"):
 		print("     %s" % str(verdict["feedback"]).replace("\n", " ").left(600))
 	var feedback: String = str(verdict.get("feedback", ""))
-	_check("and nothing calls its ridge a slit or a gap",
-		not feedback.contains("Sky shows through") and not feedback.contains("slit"))
+	_check("and the check says its ridge is a slit, with the fix",
+		feedback.contains("slit of open air") and feedback.contains("cos(pitch)"))
 	# Said without hinges, one pair a half, as a design always had it.
 	var one: Assistant.Model = _assistant._read_model(_house("tilting", 45.0, null))
 	_check("without hinges each half has the one pair it always had: %s" % [_where(one, "3937")],

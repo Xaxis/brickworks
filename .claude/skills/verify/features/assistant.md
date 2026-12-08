@@ -442,6 +442,20 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   `{"roll": 120, "hinge": "tilting"}` and `{"roll": 30, "hinge": "click"}` and
   `hinges: 9` on a 1-stud lid are refused with their reasons; `hinges: false`
   builds.
+- `roofs that physically work` (roofbuild, 12-07; owner: "the roofs don't
+  physically work nor sit flat"): `src/ai/roof_check.gd` (`RoofCheck`), asked by
+  `Assistant._check` (`_roof_faults`) of every pair of hinged sections leaning
+  opposite ways with their tops within 4 studs: "roof ridge" when their nearest
+  parts stop more than 2 LDU apart with no part covering the gap at the top, and
+  "roof resting" when a half has nothing within 4 LDU of the far half of its
+  length from its hinge line (measured at the far half's own corners); each
+  refused with its fix in words. The guidance's roof paragraph (AT AN ANGLE)
+  gives the length a half needs, (half the span + overhang) / cos(pitch), and
+  the clip-and-bar join at the ridge. Check: `tools/probe.sh roofcheck_probe`
+  (a slit refused, halves on nothing refused, a ridge post takes both away) and
+  `roofpitch_probe` (its 6-wide house now said to have both faults). Files are
+  judged by `src/dev/roof_audit.gd` (`roof_selftest_probe`; `--gate` prints the
+  AUDIT lines `api/_showcase.js` needs to publish: web.md's showcase gate).
 - `characters laid on joints`: `src/ai/figure_pattern.gd` (`FigurePattern`), read
   by `Assistant._with_figures` ahead of a design's own bricks. One entry of
   submit_design's or check_design's patterns, `{"pattern": "figure", "kind":
