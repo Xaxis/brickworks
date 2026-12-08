@@ -11,6 +11,13 @@
 ##
 ##   godot --headless --path . --script src/dev/roof_repair.gd -- \
 ##     --repair=IN.mpd --repaired=OUT.mpd [--overhang=N] [--cap=COLOUR]
+##     [--cupola=X,Z,W,D[,PART[,COLOUR]]]
+##
+## --cupola seats what stood over X,Z (a cupola's head) on the ridge itself, on
+## a hinge on the lapping half's cap turned level and a base PART (3022): both
+## halves stay whole. The new parts go in steps of their own after the file's,
+## a half a step, and a column's in the step of what it stands on, so each is
+## put onto what is built and seen there (Tested's steps).
 ##
 ## OUT is the model as the app saves it (ModelStore.export_to). It is audited
 ## whole by roof_audit (this extends it); exits 1 unless the audit passes.
@@ -38,9 +45,21 @@ func _repair_main() -> void:
 	## --column=X,Z,W,D[,PART[,COLOUR]] is an opening with a column standing in it.
 	var dress: Dictionary = {}
 	var columns: Array = []
+	## --cupola=X,Z,W,D[,PART[,COLOUR]]: what stood there (a cupola's head)
+	## seated on the ridge on a base PART, through nothing (_seat).
+	var cupola: Dictionary = {}
 	var gambrel: bool = false
 	for argument: String in OS.get_cmdline_user_args():
-		if argument.begins_with("--trim="):
+		if argument.begins_with("--cupola="):
+			var bits: PackedStringArray = argument.trim_prefix("--cupola=").split(",")
+			if bits.size() < 4:
+				print("roof_repair: --cupola wants X,Z,W,D in studs")
+				quit(1)
+				return
+			cupola = {"at": {"x": bits[0].to_int(), "z": bits[1].to_int(), "w": bits[2].to_int(),
+				"d": bits[3].to_int()}, "part": bits[4] if bits.size() > 4 else "3022",
+				"color": bits[5].to_int() if bits.size() > 5 else 72}
+		elif argument.begins_with("--trim="):
 			dress["trim"] = argument.trim_prefix("--trim=").to_int()
 		elif argument.begins_with("--snow="):
 			dress["snow"] = argument.trim_prefix("--snow=").to_int()
@@ -106,6 +125,8 @@ func _repair_main() -> void:
 	# stand again on the column once the roof is laid.
 	for column: Dictionary in columns:
 		column["head"] = _head(column["at"], float(roof["eave"]), roof["parts"] + roof["bases"])
+	if not cupola.is_empty():
+		cupola["head"] = _head(cupola["at"], float(roof["eave"]), roof["parts"] + roof["bases"])
 	print("old halves: %d parts and %d hinge bases; laid again as %s" % [(roof["parts"] as Array).size(),
 		(roof["bases"] as Array).size(), JSON.stringify(pattern)])
 	var design: Dictionary = {}
@@ -162,10 +183,17 @@ func _repair_main() -> void:
 			quit(1)
 			return
 		print(said[0])
+	if not cupola.is_empty() and not _seat_cupola(design, cupola, pattern):
+		quit(1)
+		return
 	var model: Assistant.Model = _assistant._read_model({"name": "repair", "sections": design["sections"],
 		"bricks": design["bricks"]})
 	var added: Array = []
-	for placement: Assistant.Placement in model.placements:
+	## Each new part's section, a hinge's base its top's: the step it goes in.
+	var groups: Dictionary = {}
+	var places: Array = model.placements
+	for n: int in places.size():
+		var placement: Assistant.Placement = places[n]
 		var mesh: Lbm.PartMesh = _library.mesh_for(placement.part)
 		if mesh == null:
 			continue
@@ -174,7 +202,22 @@ func _repair_main() -> void:
 			_assistant._transform(placement, mesh, section))
 		if id != 0:
 			added.append(id)
+			var group: String = placement.section
+			if placement.part == "3937" and n + 1 < places.size() \
+					and (places[n + 1] as Assistant.Placement).part == "3938":
+				group = (places[n + 1] as Assistant.Placement).section
+			groups[id] = group
 	print("laid %d parts" % added.size())
+	if not cupola.is_empty():
+		for id: int in _crown(cupola, added, groups):
+			added.append(id)
+			groups[id] = "cupola"
+	_in_steps(added, groups, str(pattern.get("lap", "")).strip_edges().to_lower() in ["right", "front"])
+	# What was laid here stays: the clashes below take off the old ridge only.
+	var laid: Array = []
+	for id: int in added:
+		var brick: BrickWorld.Brick = _world.get_brick(id)
+		laid.append([brick.part_id, brick.transform.origin])
 	# What of the old ridge the new halves run into, taken off.
 	var taken: Array = []
 	for round_: int in 3:
@@ -205,6 +248,9 @@ func _repair_main() -> void:
 				if brick == null or not BrickLattice.is_square_to_grid(brick.transform.basis.orthonormalized()):
 					continue
 				if brick.part_id in ["3937", "3938"] or _box(brick).end.y < float(roof["eave"]):
+					continue
+				if laid.any(func(one: Array) -> bool: return str(one[0]) == brick.part_id \
+						and (one[1] as Vector3).distance_to(brick.transform.origin) < 0.5):
 					continue
 				off[brick.id] = brick
 		if off.is_empty():
@@ -568,6 +614,129 @@ func _head(at: Dictionary, eave: float, roof_parts: Array) -> Dictionary:
 	return {"parts": parts, "box": box}
 
 
+## The cupola [param cupola] ({at, part, color}) seated ON the ridge, nothing
+## through the roof (the lead, 12-07: a post through an opening read as a hole
+## in the upper roof from every side, and showed daylight): the lapping half's
+## top row, its cap, left bare of tiles over the two cells along the ridge
+## from the head's corner, a tilting hinge on those studs turned back level
+## (section "cupola", within that half, its base on the cap), and the base
+## part on the hinge's top over the ridge, for the head ([method _crown]).
+## Changes [param design]; false, said, when there is no cap to seat on.
+func _seat_cupola(design: Dictionary, cupola: Dictionary, pattern: Dictionary) -> bool:
+	var right: bool = str(pattern.get("lap", "")).strip_edges().to_lower() in ["right", "front"]
+	var lap: String = "roof right" if right else "roof left"
+	var half: Dictionary = {}
+	for raw: Dictionary in design["sections"]:
+		if str(raw.get("name", "")) == lap:
+			half = raw
+	# The tiles' plates up: a snow blanket's a plate higher.
+	var y: int = 2 if int(pattern.get("snow", -1)) >= 0 else 1
+	var lengths: Dictionary = {}
+	for n: int in Roofs.TILES:
+		lengths[Roofs.TILES[n]] = n
+	var top: int = 0
+	var any: bool = false
+	for brick: Dictionary in design["bricks"]:
+		if str(brick.get("section", "")) == lap and int(brick["y"]) == y and lengths.has(str(brick["part"])):
+			if not any or (int(brick["x"]) < top if right else int(brick["x"]) > top):
+				top = int(brick["x"])
+			any = true
+	if half.is_empty() or not any:
+		print("roof_repair: --cupola found no cap on the lapping half to seat it on")
+		return false
+	var from: int = int(cupola["at"]["z"]) - int(half["z"])
+	var to: int = from + 2
+	var kept: Array = []
+	for brick: Dictionary in design["bricks"]:
+		var part: String = str(brick["part"])
+		var start: int = int(brick["z"])
+		var end: int = start + int(lengths.get(part, 0))
+		if str(brick.get("section", "")) != lap or int(brick["y"]) != y or int(brick["x"]) != top \
+				or not lengths.has(part) or end <= from or start >= to:
+			kept.append(brick)
+			continue
+		# A cap tile over the seat: its cells either side tiled again.
+		for run: Array in [[start, mini(end, from)], [maxi(start, to), end]]:
+			var along: int = run[0]
+			if int(run[1]) <= along:
+				continue
+			for piece: int in Roofs._split(int(run[1]) - along, Roofs.TILES.keys(), false):
+				kept.append(Roofs._on(lap, false, Roofs.TILES[piece], int(brick["color"]), top, y, along, true))
+				along += piece
+	design["bricks"] = kept
+	(design["sections"] as Array).append({"name": "cupola", "within": lap, "x": top, "y": y, "z": from,
+		"roll": -float(half["roll"]), "hinge": "tilting", "hinge_color": int(pattern["cap"])})
+	(design["bricks"] as Array).append({"part": cupola["part"], "color": cupola["color"], "x": -1 if right else 0,
+		"y": 0, "z": 0, "rot": 0, "section": "cupola"})
+	print("cupola: seated on the %s's cap (row %d, studs %d-%d along the ridge) on a tilting hinge turned level, a %s base on it" % [
+		lap, top, from, to - 1, cupola["part"]])
+	return true
+
+
+## The head [param cupola] had ([method _head]) set on its base, laid with
+## [param added] ([param groups] says which is the cupola's), centred on the
+## base's top, its look kept: the new parts' ids.
+func _crown(cupola: Dictionary, added: Array, groups: Dictionary) -> Array:
+	var head: Dictionary = cupola["head"]
+	var base: BrickWorld.Brick = null
+	for id: int in added:
+		var brick: BrickWorld.Brick = _world.get_brick(id)
+		if str(groups.get(id, "")) == "cupola" and brick.part_id == str(cupola["part"]):
+			base = brick
+	if base == null or (head["parts"] as Array).is_empty():
+		print("cupola: no base or no head to set on it")
+		return []
+	var box: AABB = _box(base)
+	# Its top face, under its studs.
+	var top := Vector3(box.get_center().x, box.end.y - Roofs.STUD_TALL, box.get_center().z)
+	var old: AABB = head["box"]
+	var shift := Vector3(top.x - old.get_center().x, top.y - old.position.y, top.z - old.get_center().z)
+	var ids: Array = []
+	for kept: Dictionary in head["parts"]:
+		var was: Transform3D = kept["at"]
+		var id: int = _world.add_brick(str(kept["part"]), int(kept["color"]), Transform3D(was.basis, was.origin + shift))
+		if id != 0:
+			ids.append(id)
+	print("cupola: its head of %d parts on the base at %.1f LDU up (moved %.1f, %.1f, %.1f); the base %.1f LDU tall" % [
+		ids.size(), top.y, shift.x, shift.y, shift.z, box.size.y])
+	return ids
+
+
+## The new parts in steps of their own after the model's last, a section a
+## step: a gambrel's lower halves, the half lapped, the lapping half, then
+## the cupola; so each goes onto what is already built and is seen there
+## (Tested's steps: the app's plan of them put a 2 x 4 of the barn's down in
+## the air). Only in a file with its author's steps; else the app plans all.
+func _in_steps(added: Array, groups: Dictionary, right_laps: bool) -> void:
+	var fresh: Dictionary = {}
+	for id: int in added:
+		fresh[id] = true
+	var last: int = -1
+	for brick: BrickWorld.Brick in _world.bricks():
+		if not fresh.has(brick.id):
+			last = maxi(last, brick.step)
+	if last < 0:
+		return
+	var lapper: String = "roof right" if right_laps else "roof left"
+	var rank := func(group: String) -> int:
+		if group.begins_with("gambrel"):
+			return 1
+		if group == "cupola":
+			return 4
+		if group == lapper:
+			return 3
+		return 2 if group.begins_with("roof") else 0
+	var ranks: Array = []
+	for id: int in added:
+		var r: int = rank.call(str(groups.get(id, "")))
+		if not ranks.has(r):
+			ranks.append(r)
+	ranks.sort()
+	for id: int in added:
+		_world.get_brick(id).step = last + 1 + ranks.find(rank.call(str(groups.get(id, ""))))
+	print("the new parts in %d steps of their own after the model's %d" % [ranks.size(), last + 1])
+
+
 ## A column [param column] ({at, part, color, head}) built up from the highest
 ## part under it, square to the grid, in courses of its part (a 1 x 2 laid two
 ## a course, each course turned across the one under it), through the roof's
@@ -582,6 +751,10 @@ func _stand(column: Dictionary) -> String:
 	var z1: float = float(at["z"] + at["d"]) * STUD_LDU
 	var old_bottom: float = (head["box"] as AABB).position.y if not (head["parts"] as Array).is_empty() else INF
 	var base: float = -INF
+	## The step of what it stands on: the column and its head are built in it,
+	## before the walls and roof round it hide it (Tested's steps: planned
+	## after the roof, the chalet's chimney courses were hidden behind it).
+	var floor_step: int = -1
 	var roof_top: float = -INF
 	var round_: float = float(column.get("rise", 0)) * STUD_LDU
 	for brick: BrickWorld.Brick in _world.bricks():
@@ -600,7 +773,10 @@ func _stand(column: Dictionary) -> String:
 		if box.position.x < x1 - 0.5 and box.end.x > x0 + 0.5 and box.position.z < z1 - 0.5 \
 				and box.end.z > z0 + 0.5 and box.end.y <= old_bottom + 0.5:
 			# Its top face, under its studs: on the plates' lattice.
-			base = maxf(base, floorf((box.end.y + 0.01) / PLATE_LDU) * PLATE_LDU)
+			var face: float = floorf((box.end.y + 0.01) / PLATE_LDU) * PLATE_LDU
+			if face > base:
+				base = face
+				floor_step = brick.step
 	if base == -INF:
 		return "column at %s: nothing under it to stand on" % JSON.stringify(at)
 	# The part's own footprint and height, in studs and plates.
@@ -633,15 +809,20 @@ func _stand(column: Dictionary) -> String:
 				"x": int(at["x"]) + (0 if along_x else n), "y": y, "z": int(at["z"]) + (n if along_x else 0),
 				"rot": 0 if along_x else 1})
 	var model: Assistant.Model = _assistant._read_model({"name": "column", "sections": [], "bricks": bricks})
+	var stood: Array = []
 	for placement: Assistant.Placement in model.placements:
 		var part: Lbm.PartMesh = _library.mesh_for(placement.part)
 		if part != null:
-			_world.add_brick(placement.part, placement.color, _assistant._transform(placement, part, null))
+			stood.append(_world.add_brick(placement.part, placement.color, _assistant._transform(placement, part, null)))
 	var middle: Vector3 = (head["box"] as AABB).get_center() if not (head["parts"] as Array).is_empty() else Vector3.ZERO
 	var shift := Vector3((x0 + x1) * 0.5 - middle.x, new_bottom - old_bottom, (z0 + z1) * 0.5 - middle.z)
 	for kept: Dictionary in head["parts"]:
 		var was: Transform3D = kept["at"]
-		_world.add_brick(str(kept["part"]), int(kept["color"]), Transform3D(was.basis, was.origin + shift))
+		stood.append(_world.add_brick(str(kept["part"]), int(kept["color"]), Transform3D(was.basis, was.origin + shift)))
+	if floor_step >= 0:
+		for id: int in stood:
+			if id != 0:
+				_world.get_brick(id).step = floor_step
 	return "column at %s: %d courses of %s from %.0f LDU up, through the roof (its top round it %.1f), its head of %d parts on it at %.0f (moved %.1f, %.1f, %.1f)" % [
 		JSON.stringify(at), courses, column["part"], base, roof_top, (head["parts"] as Array).size(), new_bottom,
 		shift.x, shift.y, shift.z]
