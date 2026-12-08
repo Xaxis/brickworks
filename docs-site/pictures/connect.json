@@ -138,7 +138,7 @@
      "wait": "#claude-panel"
     },
     {
-     "fill": "#claude-panel textarea, #claude-panel input[type=text]",
+     "fill": "#claude-ask",
      "text": "Make the roof dark blue"
     }
    ],

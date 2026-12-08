@@ -254,7 +254,7 @@
     }
    ],
    "crop": "@opened",
-   "alt": "The bell's list under the top bar: Wheels and tracks, 8 days left, 1 of 3 rules kept, with Rules.",
+   "alt": "The challenge's row in the bell's list: Wheels and tracks, 8 days left, 1 of 3 rules kept, with Rules.",
    "caption": "While a challenge is open, the bell lists it.",
    "features": [
     "ui:the month's challenge in the studio"

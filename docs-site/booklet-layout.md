@@ -14,7 +14,7 @@ Brickworks lays the [booklet](/docs/instructions#booklet) out for you. Here is h
 
 ## Change how a step is printed {#booklet-by-hand}
 
-![The Booklet's panel beside the model at step 3: Name…; View (turns, Higher, Lower, This view, Usual view, zoom); Page (Bigger, Smaller, New page, Alone, steps on a page); Show (Parts list, Callout, Outline new, Lay out…); Page setup… and Print instructions…; the timeline under the model.](/docs/img/booklet-panel.webp "Booklet on the tool bar: how each step prints.")
+![The Booklet's panel at step 3 beside its page, Page 3 (steps 3 to 6): Name…; View (turns, Higher, Lower, This view, Usual view, zoom); Page (Bigger, Smaller, New page, Alone, steps on a page); Show (Parts list, Callout, Outline new, Lay out…); Page setup… and Print instructions…; the timeline under the page.](/docs/img/booklet-panel.webp "Booklet on the tool bar: how each step prints.")
 
 Press **Booklet** on the tool bar (**Build › Booklet page › Booklet tools**). Its panel opens at the side with the [timeline](/docs/instructions#timeline) under it, and the page the timeline's step is on takes the model's place: the page as it prints, with the step's picture, its parts list and its callout. It works on that step: go to a step with the timeline's **Back** and **Next** ([[Left]], [[Right]]) or a click on it, and the page follows; change how the step prints and the page shows it. Click the page to lay it out by hand ([below](#lay-out)). Its tools, each a picture over its word, are in three groups:
 

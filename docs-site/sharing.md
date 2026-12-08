@@ -25,7 +25,7 @@ Sharing gives a model a link anyone can open with no account: the model in 3D, i
 
 On a phone it rises from the foot of the screen, every row and tick box a fingertip tall, Publish across it. In Simple, Share opens on fewer controls still: see [Save and share in Simple](/docs/simple-editing#save).
 
-![The Share this model panel: Name, Show who made it with the name to credit, List it in the gallery, About it, Tags and Kind side by side, Licence with what it lets others do, then Publish and Share progress side by side, and the guidelines.](/docs/img/sharing-panel.webp "File › Share…, before it is published.")
+![The Share this model panel: Name, Show who made it with the name to credit, List it in the gallery, About it, Tags and Kind side by side, Licence with what it lets others do, then the guidelines, and Share progress and Publish side by side.](/docs/img/sharing-panel.webp "File › Share…, before it is published.")
 
 <!-- covers
 ui:share panel

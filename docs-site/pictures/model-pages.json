@@ -248,7 +248,7 @@
    "use": [
     "test-account"
    ],
-   "wait": ".earlier.log img",
+   "wait": "[data-tab=versions]",
    "db": {
     "rest/v1/share_versions?model=eq.DocsSprt01": [
      {
@@ -370,7 +370,10 @@
    },
    "steps": [
     {
-     "scroll": "#versions"
+     "click": "[data-tab=versions]"
+    },
+    {
+     "wait": ".earlier.log img"
     }
    ],
    "crop": "#versions",
@@ -501,7 +504,7 @@
      "wait": "#claude-panel"
     },
     {
-     "fill": "#claude-panel textarea, #claude-panel input[type=text]",
+     "fill": "#claude-ask",
      "text": "Make the roof dark blue"
     }
    ],
@@ -996,7 +999,7 @@
    ],
    "crop": "window",
    "width": 1000,
-   "alt": "The last step of Build it: under the top bar, a card saying 14 people have built it, with Show your build beside it, the finished model below, and Finish at the bottom.",
+   "alt": "The last step of Build it: under the top bar, a card saying 14 people have built it, with Show your build beside it, the model at its last step below with that step's two red tiles outlined, its parts, and Back and Finish at the bottom.",
    "caption": "Show your build, on the last step.",
    "features": [
     "ui:show your build"

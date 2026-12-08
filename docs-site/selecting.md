@@ -68,7 +68,7 @@ Each is explained on [Moving and changing parts](/docs/changing-parts).
 
 ## Use the menu on a part {#part-menu}
 
-![The menu that opens on a right-click on a part, with ways to select what is like it or connected to it, hide it, paint it, copy it and more.](/docs/img/selecting-menu.webp "A right-click on a part opens its menu.")
+![The menu that opens on a right-click on a part, with Select by › for what is like it or connected to it, hide it, paint it, copy it and more.](/docs/img/selecting-menu.webp "A right-click on a part opens its menu.")
 
 Right-click a part and its menu has, from the top. Every row says what its menu row says, with its key, so a command is called one thing wherever you meet it:
 

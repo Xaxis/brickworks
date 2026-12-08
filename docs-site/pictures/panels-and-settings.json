@@ -129,7 +129,7 @@
    "crop": "@opened",
    "pad": 0,
    "width": 1000,
-   "alt": "The keys sheet with turn typed in its box: only the rows that say turn are left, each with its keys drawn as keys.",
+   "alt": "The keys sheet with turn typed in its box: only the rows that say turn are left, each with its keys and mouse moves drawn, or no key where it has none.",
    "caption": "Help › Keys and controls (F1), searched for turn.",
    "features": [
     "ui:keys of one's own"

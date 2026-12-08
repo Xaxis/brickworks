@@ -22,7 +22,7 @@ lib:the monthly challenge's rules
 
 While a challenge is open, the bell at the right of the studio's top bar lists it, in Full and in Simple: its name and its days left, such as *Wheels and tracks · 8 days left · 0 of 3 rules kept*. The bell has a yellow dot the first time a challenge is there; after that it stays in the list, quietly, until the challenge ends.
 
-![The bell's list under the top bar: Wheels and tracks, 8 days left, 1 of 3 rules kept, with Rules.](/docs/img/challenge-bell.webp "While a challenge is open, the bell lists it.")
+![The challenge's row in the bell's list: Wheels and tracks, 8 days left, 1 of 3 rules kept, with Rules.](/docs/img/challenge-bell.webp "While a challenge is open, the bell lists it.")
 
 Its **Rules** opens *This month's challenge*, with its rules ticked on the model as it is now: *112 of 150 parts*, *Only parts from set 31009, Small Cottage*, *Tested*. Each rule the model breaks says what to change, such as *Take 12 parts away* or *Swap or take away 2 more Red Brick 2 x 4 (3001) than the set has*. They are the rules the site checks, ticked again each time the model changes. For a challenge that asks for Tested, **Test it** runs the four tests a publish runs; **Publish to enter** opens Share, and **See the challenge** its page. Its **×** or **Esc** closes it, and the bell lists it again.
 

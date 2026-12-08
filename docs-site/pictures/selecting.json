@@ -11,7 +11,7 @@
    ],
    "crop": "@opened",
    "pad": 0,
-   "alt": "The menu that opens on a right-click on a part, with ways to select what is like it or connected to it, hide it, paint it, copy it and more.",
+   "alt": "The menu that opens on a right-click on a part, with Select by › for what is like it or connected to it, hide it, paint it, copy it and more.",
    "caption": "A right-click on a part opens its menu.",
    "features": ["ui:selection edits"]
   },

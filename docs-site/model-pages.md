@@ -70,7 +70,7 @@ Built it in real bricks? Show it, right where the build ends.
 
 Building needs no account; posting does. Not signed in, **Post** asks you to sign in there and then, over the step you are on, and brings you back to it with your photo still chosen, ready to post. **Not now** goes back without signing in. Photos are for accounts of people 13 and over, at most three of yours on a model. What the camera wrote into the photo (where and when it was taken, the phone) is taken out before anyone sees it, as for a photo added on the model's page. On your own model the card says **Add a photo of your build**: it goes with your own pictures of it.
 
-![The last step of Build it: under the top bar, a card saying 14 people have built it, with Show your build beside it, the finished model below, and Finish at the bottom.](/docs/img/show-your-build.webp "Show your build, on the last step.")
+![The last step of Build it: under the top bar, a card saying 14 people have built it, with Show your build beside it, the model at its last step below with that step's two red tiles outlined, its parts, and Back and Finish at the bottom.](/docs/img/show-your-build.webp "Show your build, on the last step.")
 
 <!-- covers
 ui:show your build

@@ -26,7 +26,7 @@ Tap a part on the model to select it. **Turn**, **Copy** and **Delete** come up 
 - **Delete** takes it off. Or drag it onto the red bin that shows while you move a part.
 - Tap a colour to paint the selected part.
 
-![A little red, yellow and blue house with a white roof on a 16 by 16 baseplate in Simple on a phone, one roof slope selected, Save and Share at the top left, and Turn, Copy and Delete on the right of the row over the tray, beside Undo and Redo.](/docs/img/simple-selected.webp "A tap on a part selects it: Turn, Copy and Delete come up over the tray.")
+![A little red, yellow and blue house with a white roof on a 16 by 16 baseplate in Simple on a phone, one roof slope selected, the unsaved dot and Undo along the top with Share lit, and Turn, Copy and Delete over the tray.](/docs/img/simple-selected.webp "A tap on a part selects it: Turn, Copy and Delete come up over the tray.")
 
 ## Hold a part: more like it, or the whole stack {#hold}
 
@@ -36,7 +36,7 @@ Hold your finger still on a part for a moment (with a mouse, hold the button dow
 - **Drag** instead, and the part comes with everything standing on it, as your hand would lift it. Let go and the stack snaps to the studs, as one step to undo, and stays selected, so **Copy** copies it and a colour paints it all.
 - A part Simple leaves as it is is never carried: if one stands on the part you hold, Simple says so and moves nothing.
 
-![More like this open over a phone's Simple, for the house's red 2 x 4 brick: the 2 x 4 lit first, then the 2 x 2, 1 x 2, 1 x 4, 1 x 1, 1 x 3, 2 x 3, 2 x 6 and 2 x 8 bricks, each pictured in its red, under a box to find one and the line saying to tap one to swap it in.](/docs/img/simple-like-phone.webp "Hold a part and let go: More like this, its family first.")
+![More like this open over a phone's Simple, for the house's red 2 x 4 brick: the 2 x 4 lit first, then the 2 x 2, 1 x 2, 1 x 4, 1 x 1 and 1 x 3 bricks and more below, each pictured in its red, under a box to find one and the line saying to tap one to swap it in.](/docs/img/simple-like-phone.webp "Hold a part and let go: More like this, its family first.")
 
 <!-- covers
 ui:more like this and the stack in simple

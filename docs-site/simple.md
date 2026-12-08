@@ -16,7 +16,7 @@ description: Build with big bricks and your fingers: a tray of common parts and 
 
 Simple is Brickworks with fewer, bigger controls: a tray of common parts along the foot, one finger to build and two to look round. It is the same studio and the same model, so you can start in Simple and finish in Full, or the other way round. Moving, holding, saving and sharing are on [Change and share in Simple](/docs/simple-editing).
 
-![Brickworks on a phone in Simple: Simple pressed beside Full, Save and Share dimmed over an empty 16 by 16 green plate, Undo, Redo and Start from a picture above the tray, and the tray: twelve colours and More in two rows, the tabs Bricks, Plates, Slopes, Tiles and Specials, and six bricks and More.](/docs/img/simple-phone.webp "Simple on a phone: a new model starts on a plate that fills the view.")
+![Brickworks on a phone in Simple: Undo and Share dimmed beside Simple pressed and Full along the top, an empty 16 by 16 green plate, Start from a picture above the tray, and the tray: twelve colours and More in two rows, the tabs Bricks, Plates, Slopes, Tiles and Specials, and six bricks and More.](/docs/img/simple-phone.webp "Simple on a phone: a new model starts on a plate that fills the view.")
 
 ## Switch between Simple and Full {#switch}
 
@@ -71,7 +71,7 @@ The colours end in **More** too: every colour with its name, solid colours first
 
 With a keyboard, [[/]] opens every part of the group shown and [[Shift+C]] every colour. The arrows move through the pictures, [[Enter]] takes one, and [[Esc]] closes the list.
 
-![Every colour open over the model on a computer: a box to find a colour by name, how many colours there are, and round swatches with their names, alike colours together, White, Light Aqua and the greys first, then the pinks, reds and oranges, over the tray whose colours end in More.](/docs/img/simple-colours-desktop.webp "Every colour, by its name.")
+![Every colour open over the model on a computer: a box to find a colour by name, how many colours there are, and round swatches with their names, alike colours together, White, Light Aqua and the greys first, then the pinks, reds and oranges, beside the Parts panel whose colours end in its grid of every colour.](/docs/img/simple-colours-desktop.webp "Every colour, by its name.")
 
 <!-- covers
 ui:every part and every colour in simple

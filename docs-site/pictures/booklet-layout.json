@@ -64,7 +64,7 @@
     "_over_model",
     "_steps"
    ],
-   "alt": "The Booklet's panel beside the model at step 3: Name…; View (turns, Higher, Lower, This view, Usual view, zoom); Page (Bigger, Smaller, New page, Alone, steps on a page); Show (Parts list, Callout, Outline new, Lay out…); Page setup… and Print instructions…; the timeline under the model.",
+   "alt": "The Booklet's panel at step 3 beside its page, Page 3 (steps 3 to 6): Name…; View (turns, Higher, Lower, This view, Usual view, zoom); Page (Bigger, Smaller, New page, Alone, steps on a page); Show (Parts list, Callout, Outline new, Lay out…); Page setup… and Print instructions…; the timeline under the page.",
    "caption": "Booklet on the tool bar: how each step prints.",
    "features": [
     "ui:the booklet by hand"

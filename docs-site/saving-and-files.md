@@ -70,7 +70,7 @@ ui:the studio's first screen
 
 ## Open a model {#open}
 
-![File › Open… as a menu: From a file, From the library, and Rename or delete saved models at the top; then three saved models, newest first, each with its count of bricks and when it was saved; then the examples.](/docs/img/saving-open.webp "File › Open… (Ctrl+O): your saved models, newest first, then the examples.")
+![File › Open…: From a file, From the library and Rename or delete at the top; then Your models, three saved models newest first, each with its picture, its count of bricks and when it was saved; then the examples.](/docs/img/saving-open.webp "File › Open… (Ctrl+O): your saved models, newest first, then the examples.")
 
 **File › Open…** ([[Ctrl+O]]) opens a window of cards over the model: your saved models, newest first, each with its picture, its name, how many bricks it has and when it was saved, then the examples. **From a file…**, **From the library…** and **Rename or delete…** are at its top. Click a card to open it; **Escape** or its **×** closes it. **File › Open recent** has your last eight.
 
@@ -126,7 +126,7 @@ Every model you open or start gets a tab of its own along the top bar, to the ri
 
 ## Get an earlier save back {#versions}
 
-![The Versions dialog for Red car: a line on what Open and Compare do, a note that the model has changes not saved, Save it now, then its four saves, newest first, each with the day, the time and its count of parts, and how many more than the save before it, the newest marked the last save, and Compare and Open on each.](/docs/img/saving-versions.webp "File › Versions…: the model's last 20 saves, to compare or open.")
+![The Versions dialog for Red car: a line on what Open and Compare do, a note that the model has changes not saved, Save it now, then its four saves, newest first, each with the day, the time and its count of parts, and how many more than the save before it, the newest marked the last save, and Compare and Open on each.](/docs/img/saving-versions.webp "File › Versions…: the model's saves (the last 20 are kept), to compare or open.")
 
 Every save is also kept as a version: the last 20 of each model. A save that changes nothing keeps no copy.
 

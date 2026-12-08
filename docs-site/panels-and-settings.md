@@ -156,7 +156,7 @@ ui:sound and touch
 
 ## The keys sheet {#keys-sheet}
 
-![The keys sheet with turn typed in its box: only the rows that say turn are left, each with its keys drawn as keys.](/docs/img/panels-keys.webp "Help › Keys and controls (F1), searched for turn.")
+![The keys sheet with turn typed in its box: only the rows that say turn are left, each with its keys and mouse moves drawn, or no key where it has none.](/docs/img/panels-keys.webp "Help › Keys and controls (F1), searched for turn.")
 
 **Help › Keys and controls** ([[F1]]) lists every key and mouse move, drawn as keys and pictures of the mouse. Type in its box and only the rows that say it stay: *turn*, *hinge*, *Ctrl*. [[Esc]] closes it. Every key is also on [Keyboard shortcuts](/docs/shortcuts).
 
