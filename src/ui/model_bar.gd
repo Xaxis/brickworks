@@ -227,7 +227,7 @@ func _build() -> void:
 		brand = mark
 	brand.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(brand)
-	row.sort_children.connect(_fit_mark, CONNECT_DEFERRED)
+	row.sort_children.connect(_fit_soon)
 	get_viewport().size_changed.connect(_fit_header)
 	_fit_header.call_deferred()
 
@@ -305,7 +305,7 @@ func _build() -> void:
 	model_named.connect(func(_named: String) -> void:
 		tabs.show_name()
 		_fit_header.call_deferred()
-		_fit_mark.call_deferred())
+		_fit_soon())
 
 	# Finding a command by typing, in the middle of the room the bar leaves,
 	# where a modern editor has its search (Figma, Linear, VS Code). The one
@@ -533,7 +533,7 @@ func _fit_studio_buttons() -> void:
 	if finder == null or share_button == null:
 		return
 	var narrow: bool = Folds.on(&"finder_icon") if framed else _narrow()
-	var short: bool = (Folds.on(&"finder_short") if framed else Room.across() < 1200.0) or _finder_gives
+	var short: bool = _finder_short() or _finder_gives
 	# At 200 wide "Search commands and parts" ran under its "Ctrl K" chip
 	# (uxaudit2, 1024 x 768): "Search" there, the whole in its tooltip.
 	finder.text = "" if narrow else (tr("Search") if short
@@ -554,8 +554,36 @@ func _show_history_button() -> void:
 		# gives them its own: at 1280 with three models it took the room a
 		# second tab stood in (docedit7's strip before it came), and every
 		# other model was reached through ⌄ alone (docedit8, doctabs_flow).
-		var short: bool = Folds.on(&"finder_short") if framed else Room.across() < 1200.0
-		history_button.visible = not plain and not simple and not short and not _finder_gives
+		history_button.visible = _history_wanted() and not _finder_gives
+
+
+## Whether the History's chevron stands on the row, the tabs' needs aside.
+func _history_wanted() -> bool:
+	return not plain and not simple and not _finder_short()
+
+
+## The search short and the History's chevron away whatever the tabs need: as
+## the frame's folds say (finder_short, which every later fold of the app bar
+## comes after), off the frame under 1200 across or in a narrow window.
+func _finder_short() -> bool:
+	return Folds.on(&"finder_short") if framed else (Room.across() < 1200.0 or _narrow())
+
+
+## The room the search and the History's chevron give the tabs now
+## ([member _finder_gives]): the search's last 100 units and the chevron with
+## the gap before it; none while they keep it, or while the window has them
+## short anyway. Both judgements of the row add it back, so each is asked as
+## if the room were not given, whichever it is: the tabs' (_fit_mark), and the
+## fold table's (row_needs), which would otherwise fold less while the tabs
+## held the room and leave the row too wide once they gave it back.
+func _given() -> float:
+	if not _finder_gives or _finder_short():
+		return 0.0
+	var given: float = FINDER_WIDE - finder.custom_minimum_size.x
+	if _history_wanted():
+		given += float(brand.get_parent().get_theme_constant("h_separation")) \
+			+ history_button.get_combined_minimum_size().x
+	return given
 
 
 ## The app bar folded to the window (Folds, narrowfit): the table's folds for
@@ -574,9 +602,9 @@ func _apply_folds() -> void:
 
 
 ## The app bar's row on one line, in units: each control it shows with the
-## gap before it, the model's tab at its narrowest (_fit_mark), and the bar's
-## own margins. Wider than the window, the row wraps (HFlowContainer) or runs
-## off it.
+## gap before it, the model's tab at its narrowest (_fit_mark), the room the
+## search gives the tabs now (_given) and the bar's own margins. Wider than
+## the window, the row wraps (HFlowContainer) or runs off it.
 func row_needs() -> float:
 	var row: HFlowContainer = brand.get_parent()
 	var gap: float = float(row.get_theme_constant("h_separation"))
@@ -597,7 +625,7 @@ func row_needs() -> float:
 		else:
 			units += control.get_combined_minimum_size().x
 	var ground: StyleBox = get_theme_stylebox("panel")
-	return units + (ground.get_minimum_size().x if ground != null else 0.0)
+	return units + _given() + (ground.get_minimum_size().x if ground != null else 0.0)
 
 
 ## Whether a command can be used now (Shell.can), for Undo and Redo greyed
@@ -1071,7 +1099,7 @@ func set_plain(yes: bool) -> void:
 	more.visible = not yes and (menus_shown < _menu_buttons().size() or switch_folded)
 	if _claude_tab != null:
 		_claude_tab.visible = not yes and not _claude_words.text.is_empty()
-	_fit_mark.call_deferred()
+	_fit_soon()
 
 
 ## Simple's header (Main.use_controls): plain, as Build it's is, the switch
@@ -1106,6 +1134,46 @@ func _account_pressed() -> void:
 		Outside.open_link(Deployment.api_base() + "/settings")
 		return
 	account_wanted.emit()
+
+
+## The row fitted again ([method _fit_mark]) once what changed it has settled:
+## one fit queued however many ask (the row's every sort, a name, the strip),
+## and past FITS_A_FRAME in one frame the next waits for the frame after. A
+## fit changes what it reads (the name's box, the tabs, the search), so the
+## row sorts and asks again; each ask queued its own, and a fit that undid
+## itself filled the message queue in one frame (siteshots2's saving-tabs).
+## Now the worst a fit that never settles costs is a few a frame.
+func _fit_soon() -> void:
+	if _fit_queued or not is_inside_tree():
+		return
+	_fit_queued = true
+	if _fit_frame == Engine.get_process_frames() and _fits_in_frame >= FITS_A_FRAME:
+		get_tree().process_frame.connect(_fit_now, CONNECT_ONE_SHOT)
+	else:
+		_fit_now.call_deferred()
+
+
+func _fit_now() -> void:
+	_fit_queued = false
+	if not is_inside_tree():
+		return
+	var frame: int = Engine.get_process_frames()
+	if frame != _fit_frame:
+		_fit_frame = frame
+		_fits_in_frame = 0
+	_fits_in_frame += 1
+	fits += 1
+	_fit_mark()
+
+
+## A fit, its sort and the one that finds nothing more to change: the most a
+## frame needs ([method _fit_soon]).
+const FITS_A_FRAME := 3
+var _fit_queued: bool = false
+var _fit_frame: int = -1
+var _fits_in_frame: int = 0
+## Every fit of the row so far: a probe counts them a frame (tabfit_probe).
+var fits: int = 0
 
 
 ## The app's name beside the mark while the row holds everything on one
@@ -1151,14 +1219,21 @@ func _fit_mark() -> void:
 		tabs.fit(tabs_room)
 		# The search gives the tabs its last 100 units (300 to 200, as under
 		# 1200 across) while they would not all stand whole beside it at 300:
-		# at 1280 three tabs had room for one and ⌄.
-		if tabs_room < INF and not (Folds.on(&"finder_short") if framed else Room.across() < 1200.0):
-			var at_wide: float = tabs_room - (FINDER_WIDE - finder.custom_minimum_size.x)
-			var gives: bool = tabs.count() > 1 and not tabs.fits_whole(at_wide)
+		# at 1280 three tabs had room for one and ⌄. Asked of the row as it
+		# stands NOT giving, whichever it is now (_given): giving also puts the
+		# History's chevron away (_show_history_button), and counting only the
+		# search's 100 back, tabs that fit with the chevron's room too gave,
+		# fitted, took it back, and gave again, each turn queueing two more:
+		# the docs' window with Car, Boat and House at 1400 ran the message
+		# queue out of memory (siteshots2, 12-07). Only while the folds leave
+		# the search its 300: folded short (finder_short, and every fold of the
+		# bar after it), it has nothing to give.
+		if tabs_room < INF and not _finder_short():
+			var gives: bool = tabs.count() > 1 and not tabs.fits_whole(tabs_room - _given())
 			if gives != _finder_gives:
 				_finder_gives = gives
 				_fit_studio_buttons()
-				_fit_mark.call_deferred()
+				_fit_soon()
 		wide += box
 	# The mark alone, as Figma's and Linear's bars have theirs (studioshell):
 	# the bar's room is the model's tab and the tools'. Its name is its
@@ -2569,7 +2644,7 @@ func close_question() -> BwDialog:
 
 ## The tabs laid again to the bar's room (DocTabs.fit), as the strip changes.
 func refit_tabs() -> void:
-	_fit_mark.call_deferred()
+	_fit_soon()
 
 
 ## Whether an open or New goes to a tab of its own ([member new_document]): one

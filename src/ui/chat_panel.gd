@@ -27,6 +27,8 @@ var fold: Callable
 
 var _log: VBoxContainer
 var _scroll: ScrollContainer
+## The panel's whole, scrolled where its column is shorter than it.
+var _whole: ScrollContainer
 var _input: TextEdit
 var _reference: LinkButton
 
@@ -134,6 +136,7 @@ func _build() -> void:
 	var whole := ScrollContainer.new()
 	whole.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	pad.add_child(whole)
+	_whole = whole
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 8)
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1450,6 +1453,20 @@ func use_connector(connector: ClaudeConnector) -> void:
 		_show_for_key(OwnKey.has_key()))
 	_connector = connector
 	_show_for_key(OwnKey.has_key())
+
+
+## Tools › Connect your AI…: its form at the panel's foot brought into sight,
+## whole, once the column has opened and laid it out. The panel scrolls as a
+## whole where its column is shorter than it, and the form stood past the
+## scroll's foot, under the status bar, Connect Claude unseen (siteshots2's
+## connect-your-ai, at 1400 x 900 and 1280 x 720 alike).
+func show_connector() -> void:
+	if _connector_form == null or _whole == null:
+		return
+	for _n: int in 2:
+		await get_tree().process_frame
+	if is_instance_valid(_connector_form) and _connector_form.is_visible_in_tree():
+		_whole.ensure_control_visible(_connector_form)
 
 
 ## The connector's line about where Claude stands, as the panel shows it.

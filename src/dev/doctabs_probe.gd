@@ -171,7 +171,11 @@ func _run() -> void:
 			"sheet":
 				await _case_sheet()
 			_:
-				_check("a case called %s" % case, false)
+				# A probe extending this one brings its own (tabfit_probe's fit).
+				if has_method("_case_" + case):
+					await call("_case_" + case)
+				else:
+					_check("a case called %s" % case, false)
 	print("")
 	_check("no write landed in the wrong document (%d) and none outside an edit (%d)"
 		% [ModelDocument.wrong_document, ModelDocument.tripped],

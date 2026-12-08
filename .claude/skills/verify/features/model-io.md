@@ -1062,7 +1062,16 @@ Whether what you built is still there tomorrow, and still means the same thing.
   `brickworksState.tabs` (titles, dirty, shown, cameras, asking, closed; files
   by SHA-256 with `window.brickworksTabFiles`). `src/dev/doctabs_probe.gd`
   (strip 1/3/12, move, close three ways by bytes, keys, restore by a second
-  run on the same session), `tools/web/doctabs_flow.mjs` (1280, 1024, 390;
+  run on the same session), `src/dev/tabfit_probe.gd` (windowed: the bar's
+  row fitted a few times a frame and then still at every width 1200 to 1920
+  with three and six tabs, renamed, closed, dragged; `ModelBar._fit_soon`
+  coalesces the fits, FITS_A_FRAME, and the search gives the tabs its room
+  as the row stands not giving, the History's chevron counted: the docs'
+  window ran the message queue out of memory, apphunt2; the fold table's
+  `ModelBar.row_needs` adds the same room back (`_given`), one number giving
+  or not, and six tabs 1240 down to 760 and back settle with the app bar's
+  folds monotonic and the same either way, ahmerge),
+  `tools/web/doctabs_flow.mjs` (1280, 1024, 390;
   since tabfix every press is the pointer over the drawn control, then a
   click: first the strip's + twice and × three ways, a phone's sheet New and
   × once three models are open).

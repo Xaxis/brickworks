@@ -1457,7 +1457,12 @@ type a minted code (`mintCode`) and so still drive the real `/auth/v1/verify`.
   (`reveal()`), never a line standing over the model at every start (the
   lead, 12-06); a probe of the line sets `Main.challenge_line_stands`
   (`ChallengeLine.stands`), and `challenge_line_probe`'s step 7 checks the
-  bell's line. In the studio's frame (Full and Simple on a desktop) the
+  bell's line. The probe's server holds the line's ask until the probe has
+  made the rules from the house (`FakeShared.holding`): the line asks 2.5 s
+  after the start, on a busy box before the house was read, and was told there
+  was none ("the line is made and shown (0 asked)", apphunt2). The same
+  challenge told with other rules ticks the model again (`ChallengeLine.tell`:
+  it ticked only when the model changed, and kept the old rules' verdict). In the studio's frame (Full and Simple on a desktop) the
   line is held in a BwPanel dialog, "This month's challenge" (apphunt,
   12-07: the frame keeps the strip down, so revealed it was in no place);
   its x and Escape close it and the bell lists it again; the docs'
