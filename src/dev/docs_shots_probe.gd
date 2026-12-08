@@ -644,9 +644,21 @@ func _do(step: Dictionary) -> void:
 		if at != null:
 			_move(at)
 			_pointer_placed = true
+	elif step.has("show"):
+		var shown: Variant = _node(str(step["show"]))
+		if shown is Control:
+			await _into_sight(shown)
+		else:
+			_failed.append("nothing to show at %s" % str(step["show"]))
 	elif step.has("click") or step.has("right_click"):
 		var right: bool = step.has("right_click")
-		var at: Variant = _point(step["right_click"] if right else step["click"])
+		var aimed: Variant = step["right_click"] if right else step["click"]
+		# A control scrolled out of its list's sight is scrolled to first, as a
+		# hand does: Render's Add, Bulb lay under the choices' fold, and the
+		# click landed past the column's foot, adding no bulb (lostfeat).
+		if aimed is String and _node(aimed) is Control:
+			await _into_sight(_node(aimed))
+		var at: Variant = _point(aimed)
 		if at != null:
 			await _click(at, MOUSE_BUTTON_RIGHT if right else MOUSE_BUTTON_LEFT, int(step.get("times", 1)))
 	elif step.has("drag"):
@@ -812,6 +824,22 @@ func _key(words: String) -> void:
 	up.pressed = false
 	Input.parse_input_event(up)
 	await _frames(4)
+
+
+## [param control] brought whole into the sight of every list it scrolls in,
+## the innermost first, as a person scrolls to it.
+func _into_sight(control: Control) -> void:
+	var up: Node = control.get_parent()
+	var moved: bool = false
+	while up != null:
+		if up is ScrollContainer and (up as Control).is_visible_in_tree():
+			var scroll: ScrollContainer = up
+			var was := Vector2(scroll.scroll_horizontal, scroll.scroll_vertical)
+			scroll.ensure_control_visible(control)
+			moved = moved or was != Vector2(scroll.scroll_horizontal, scroll.scroll_vertical)
+		up = up.get_parent()
+	if moved:
+		await _frames(6)
 
 
 ## A point in the window's pixels: [x, y], or the middle of what a path names.
@@ -1044,6 +1072,8 @@ func _crop(given: Variant, pad: int, size: Vector2i) -> Variant:
 				rect = Rect2(_pointer_at, Vector2.ZERO)
 			else:
 				_failed.append("no step put the pointer anywhere (@pointer)")
+		elif one is String and (one as String).ends_with("@picture"):
+			rect = _picture_in(str(one).trim_suffix("@picture"))
 		elif one is String:
 			rect = _rect_of(one)
 		if rect == null:
@@ -1058,6 +1088,36 @@ func _crop(given: Variant, pad: int, size: Vector2i) -> Variant:
 		_failed.append("the crop %s is outside the window" % str(given))
 		return null
 	return cut
+
+
+## The picture a TextureRect at [param path] draws, without the room round
+## it: Render's preview keeps a picture's shape, centred in its well, and a
+## crop to the control showed the well's dark bands with the render (the
+## "path@picture" crop, lostfeat).
+func _picture_in(path: String) -> Variant:
+	var found: Variant = _node(path)
+	if not found is TextureRect or (found as TextureRect).texture == null:
+		_failed.append("no picture drawn at %s" % path)
+		return null
+	var shown: TextureRect = found
+	var rect: Variant = _rect_of_node(shown)
+	if rect == null:
+		_failed.append("%s is not shown" % path)
+		return null
+	var room: Vector2 = shown.size
+	var picture: Vector2 = shown.texture.get_size()
+	var drawn := Rect2(Vector2.ZERO, room)
+	if shown.stretch_mode in [TextureRect.STRETCH_KEEP_ASPECT_CENTERED, TextureRect.STRETCH_KEEP_ASPECT] \
+			and picture.x > 0.0 and picture.y > 0.0:
+		var scale: float = minf(room.x / picture.x, room.y / picture.y)
+		drawn.size = picture * scale
+		if shown.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED:
+			drawn.position = (room - drawn.size) * 0.5
+	elif shown.stretch_mode in [TextureRect.STRETCH_KEEP, TextureRect.STRETCH_KEEP_CENTERED]:
+		drawn.size = picture.min(room)
+		if shown.stretch_mode == TextureRect.STRETCH_KEEP_CENTERED:
+			drawn.position = (room - drawn.size) * 0.5
+	return _to_window(shown.get_viewport(), shown.get_global_transform_with_canvas()) * drawn
 
 
 ## Every panel and window in sight now, by instance id.

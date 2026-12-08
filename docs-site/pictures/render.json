@@ -10,7 +10,7 @@
    "settle": 60,
    "crop": "@opened",
    "pad": 0,
-   "alt": "The Render dialog: a draft of the car on the left with the four Render buttons under it, and on the right its Preset, Quality, Look, Size, Background, Light and Lights in the model.",
+   "alt": "The Render dialog: a draft of the car on the left with the four Render buttons under it, and on the right the first of its choices, Preset, Quality, Look, Plastic, Size and Background, with the scroll bar beside them for Lighting, Lights in the model, Camera and the moving renders further down.",
    "caption": "File › Render… (F9): the draft on the left is what Render draws.",
    "features": ["ui:photo-real render"]
   },
@@ -26,7 +26,7 @@
     {"frames": 30}
    ],
    "settle": 60,
-   "crop": "_render._preview",
+   "crop": "_render._preview@picture",
    "pad": 0,
    "alt": "The car rendered at Best in the Product look on white, path traced: glossy red and black plastic, clear windows, a soft shadow under it.",
    "caption": "Quality › Best, Look › Product: the car as a set's box shows it.",
@@ -49,7 +49,7 @@
     {"frames": 30}
    ],
    "settle": 60,
-   "crop": "_render._preview",
+   "crop": "_render._preview@picture",
    "pad": 0,
    "alt": "The boat rendered at Best in the Product look with Plastic › Played with: its white hull a little yellowed, each part its own amount, dust on its tops, each part seated its own way.",
    "caption": "Plastic › Played with: the boat as a set played with for years.",
@@ -62,6 +62,7 @@
     {"run": "render", "after": 30},
     {"call": "_render._stage.select", "args": [4]},
     {"call": "_render._stage.emit_signal", "args": ["item_selected", 4], "after": 20},
+    {"show": "_render._stage"},
     {"frames": 90}
    ],
    "settle": 60,
@@ -85,7 +86,7 @@
     {"frames": 30}
    ],
    "settle": 60,
-   "crop": "_render._preview",
+   "crop": "_render._preview@picture",
    "pad": 0,
    "alt": "The car rendered at Best in the Product look on a wooden table, path traced and lit by one small light behind it on the left: the light's sheen lies on the varnished wood behind the car, and its one shadow falls forward and to the right across the grain, sharp at the wheels and softer further out.",
    "caption": "On a wooden table at Best: one small light behind the model, as a photographer lights a set on a table, so it casts one shadow with a direction and an edge.",
@@ -100,7 +101,7 @@
     {"frames": 90}
    ],
    "settle": 60,
-   "crop": "_render._preview",
+   "crop": "_render._preview@picture",
    "pad": 0,
    "alt": "The car drawn by the Line art look: black lines on white, thickest round the outline, the shading in halftone dots and its shadow on the floor in dots too.",
    "caption": "Look › Line art: the model inked, to print or colour in.",
@@ -114,13 +115,14 @@
     {"call": "_render._light.select", "args": [4]},
     {"call": "_render._light.emit_signal", "args": ["item_selected", 4], "after": 20},
     {"click": "_render._lamp_adds.0", "after": 30},
+    {"show": "_render._lamp_rows"},
     {"frames": 90}
    ],
    "settle": 60,
    "crop": "@opened",
    "pad": 0,
-   "alt": "The Render dialog with Light set to Dark and one bulb added under Lights in the model: the draft shows the car lit by the bulb alone, and the bulb's strength, size, shadows and where it hangs are on the right.",
-   "caption": "Lights in the model, Add › Bulb, with Light on Dark.",
+   "alt": "The Render dialog with Lighting set to Dark and one bulb added under Lights in the model: the draft shows the car lit by the bulb alone, and the bulb's strength, size, shadows and where it hangs are on the right.",
+   "caption": "Lights in the model, Add › Bulb, with Lighting on Dark.",
    "features": ["ui:lights in the model"]
   }
  ]
