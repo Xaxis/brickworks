@@ -202,7 +202,7 @@ const ACTS = [
     file: "src/main.gd (a tap puts the part in hand down)" },
   { id: "paint", model: "wall", needs: "wall", what: "three of them painted", desktop: 4,
     how: "a click, two Shift-clicks, Shift+5 (walk `round2`: 1 key after the clicks)",
-    file: "src/ui/edit_verbs.gd (EditVerbs.adding), src/ui/phone_shell.gd (Select, tapped while lit, adds)" },
+    file: "src/ui/edit_verbs.gd (EditVerbs.adding), src/ui/phone_shell.gd (a hold's Select more adds)" },
   { id: "motions_play", model: "doors", what: "Motions: the suggested motion kept and played", desktop: 3,
     how: "Alt+O, Keep, Play", file: "src/ui/pose_panel.gd" },
   { id: "motions_record", model: "doors", needs: "motions_play", what: "Motions: a motion recorded by dragging a part", desktop: 4,
@@ -887,11 +887,19 @@ function person(page, cdp, width, height, size, choosers) {
       await page.keyboard.press("Escape");
       await page.waitForTimeout(600);
     }
-    if ((await state()).mode !== "select") {
-      const at = await where("phone_select", 5);
-      if (at) await tap(at);
-    }
+    await rest();
     await page.waitForTimeout(600);
+  };
+
+  // At rest from any tool or part in hand, as a person does with a dock
+  // that has no Select (phone.png): Move pressed again ends Move, Delete
+  // puts back what is in hand and pressed again ends its tool.
+  const rest = async () => {
+    const now = await state();
+    if (now.mode === "select" && !now.carrying) return;
+    const at = await where(now.mode === "move" ? "phone_move" : "phone_delete", 5);
+    if (at) await tap(at);
+    await until((s) => s.mode === "select" && !s.carrying, 5);
   };
 
   // Parts searched for, and the first tile tapped: in hand.
@@ -1353,8 +1361,7 @@ function person(page, cdp, width, height, size, choosers) {
       const plate = await untimed(async () => {
         if ((await take("3020")) !== "3020") return false;
         const down = await putDown(await centre());
-        await untimed(() => press("phone_select"));
-        await until((now) => now.mode === "select" && !now.carrying, 5);
+        await untimed(() => rest());
         return Boolean(down.put);
       });
       if (!plate) throw new Error("a 2 x 4 plate could not be put down to split");
@@ -1383,8 +1390,7 @@ function person(page, cdp, width, height, size, choosers) {
         if ((await take("3001")) !== "3001") return null;
         const c = await centre();
         const down = await putDown({ x: c.x - width * 0.1, y: c.y - height * 0.06 });
-        await press("phone_select");
-        await until((now) => now.mode === "select" && !now.carrying, 5);
+        await rest();
         return down.put;
       });
       if (!brick) throw new Error("a 2 x 4 brick could not be put down to turn");
@@ -1454,7 +1460,7 @@ function person(page, cdp, width, height, size, choosers) {
         missed += down.missed;
         if (down.put) heights.push(down.put.pose[1]);
       }
-      await press("phone_select");
+      await rest();
       const s = await until((now) => now.mode === "select" && !now.carrying, 5);
       const ground = Math.max(...heights);
       const above = heights.filter((y) => y < ground - 1).length;
@@ -1465,14 +1471,14 @@ function person(page, cdp, width, height, size, choosers) {
     async paint() {
       const parts = (await partsOnScreen(3)).slice(0, 3);
       if (parts.length < 3) return { why: "fewer than three parts on the screen" };
-      // The three selected together, as a person with a phone's Select does
-      // (EditVerbs.adding): a part tapped, Select tapped while lit, the two
+      // The three selected together, as a person with a phone does
+      // (EditVerbs.adding): a finger held on one, its Select more, the two
       // others tapped, Colour, a swatch. A build without it paints them one
       // at a time below.
-      await tap(parts[0]);
+      await hold(parts[0]);
       let first = await until((now) => now.selected === 1, 6);
       if (first.selected === 1) {
-        await press("phone_select");
+        await pressRow("phone_row_select_more");
         if ((await ask())?.phone?.adding) {
           await tap(parts[1]);
           await until((now) => now.selected === 2, 6);
@@ -1491,16 +1497,22 @@ function person(page, cdp, width, height, size, choosers) {
             && now.selected_colours.every((c) => c === code);
           const after = await until(painted, 6);
           const done = painted(after);
+          // Done, as the line says: the sheet put away, then a tap on nothing
+          // (the sky over the model, under the bar) ends adding.
           await untimed(async () => {
-            await press("phone_select");
             const sheet = await where("phone_sheet_colour_done", 3);
             if (sheet) await tap(sheet);
+            const view = (await controls()).view;
+            if (view) await tap({ x: view.x, y: view.y - view.h / 2 + 12 });
           });
-          note(`${first.selected} selected by Select's adding, painted ${code === 4 ? "red" : "blue"} together: `
-            + `${JSON.stringify(after.selected_colours || [])}`);
+          note(`${first.selected} selected by a hold's Select more, painted ${code === 4 ? "red" : "blue"} together: `
+            + `${JSON.stringify(after.selected_colours || [])}; adding ended by a tap on nothing: `
+            + `${!(await ask())?.phone?.adding}`);
           return { done, why: `${after.selected} selected, colours ${JSON.stringify(after.selected_colours || [])}` };
         }
-        // No adding here: Select let go of the part, as a right click.
+        // No Select more here: the hold's sheet put away.
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(600);
       }
       let code = 0;
       let painted = 0;
@@ -1766,8 +1778,7 @@ function person(page, cdp, width, height, size, choosers) {
         if ((await take("3001")) !== "3001") return null;
         const c = await centre();
         const down = await putDown({ x: c.x + width * 0.08, y: c.y - height * 0.04 });
-        await press("phone_select");
-        await until((now) => now.mode === "select" && !now.carrying, 5);
+        await rest();
         return down.put;
       });
       if (!put) throw new Error("a 2 x 4 brick could not be put down to take back");
@@ -1806,8 +1817,7 @@ function person(page, cdp, width, height, size, choosers) {
         if ((await take("3001")) !== "3001") return null;
         const c = await centre();
         const down = await putDown({ x: c.x - width * 0.1, y: c.y - height * 0.06 });
-        await press("phone_select");
-        await until((now) => now.mode === "select" && !now.carrying, 5);
+        await rest();
         for (let n = 0; n < 3 && ((await state()).selected || 0) > 0; n++) await page.keyboard.press("Escape");
         return down.put;
       });

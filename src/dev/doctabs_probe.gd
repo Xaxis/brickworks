@@ -58,7 +58,7 @@ var _failures: int = 0
 var _main: Node
 var _bar: ModelBar
 var _docs: DocumentManager
-var _cases: PackedStringArray = PackedStringArray(["strip", "move", "close", "keys", "restore"])
+var _cases: PackedStringArray = PackedStringArray(["strip", "move", "drag", "close", "keys", "restore"])
 var _pictures: String = ""
 var _phase: String = ""
 
@@ -151,6 +151,8 @@ func _run() -> void:
 				await _case_strip()
 			"move":
 				await _case_move()
+			"drag":
+				await _case_drag()
 			"close":
 				await _case_close()
 			"keys":
@@ -342,6 +344,74 @@ func _case_move() -> void:
 	(tabs[0] as Control).emit_signal("dropped_on", 2, true)
 	await _frames(4)
 	_check("and back to first (%s)" % ", ".join(_titles()), _titles() == was)
+
+
+## The shown tab dragged by its name with the mouse, its press, moves and
+## lift as the window hears them (push_input), let go on a near half of
+## another tab: it moves there (doctabs_flow's drag; phonefix). Godot gives
+## the name field the keys before it hears the press, and a guard that read
+## that as renaming let the field select its words instead, every time.
+func _case_drag() -> void:
+	await _ensure_three()
+	var was: PackedStringArray = _titles()
+	var shown: int = _docs.views.find(_docs.active())
+	var tabs: Array = _bar.tabs.get("_tabs")
+	var field: LineEdit = _bar.get("_name")
+	var other: int = 0 if shown != 0 else tabs.size() - 1
+	var ready: bool = shown >= 0 and other != shown and (tabs[other] as Control).is_visible_in_tree() \
+		and field != null and field.is_visible_in_tree()
+	_check("a tab shown (%d) and another drawn (%d) of %d" % [shown, other, tabs.size()], ready)
+	if not ready:
+		return
+	var to_window: Transform2D = root.get_final_transform()
+	var from: Vector2 = to_window * field.get_global_rect().get_center()
+	var onto: Rect2 = (tabs[other] as Control).get_global_rect()
+	# Before it where it stands before the one shown, after it where after.
+	var at_x: float = onto.position.x + onto.size.x * (0.25 if other < shown else 0.75)
+	var to: Vector2 = to_window * Vector2(at_x, onto.get_center().y)
+	_mouse(from, true)
+	for k: int in range(1, 13):
+		var motion := InputEventMouseMotion.new()
+		motion.position = from.lerp(to, k / 12.0)
+		motion.global_position = motion.position
+		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		root.push_input(motion)
+		await _frames(1)
+	_mouse(to, false)
+	await _frames(6)
+	var now: PackedStringArray = _titles()
+	var moved: String = was[shown]
+	var past: String = was[other]
+	_check("the shown tab dragged by its name onto %s's %s half moves there (%s -> %s)" % [past,
+		"near" if other < shown else "far", ", ".join(was), ", ".join(now)],
+		now.size() == was.size() and (now.find(moved) < now.find(past) if other < shown
+			else now.find(moved) > now.find(past)))
+	_check("the one dragged is still shown", _titles()[_docs.views.find(_docs.active())] == moved)
+	_check("its name is not left being typed in", not field.has_focus())
+	await _pictures_both("dragged")
+	# A click on the name, not a drag, still names it: the field takes the keys.
+	var name_at: Vector2 = to_window * field.get_global_rect().get_center()
+	_mouse(name_at, true)
+	await _frames(2)
+	_mouse(name_at, false)
+	await _frames(4)
+	_check("a click on the shown tab's name takes the keys to rename it", field.has_focus())
+	field.release_focus()
+	# Back in the order it had, for the cases after (close picks tabs by it).
+	_main.call("move_tab", _titles().find(moved), shown)
+	await _frames(4)
+	_check("put back in its order (%s)" % ", ".join(_titles()), _titles() == was)
+
+
+func _mouse(at: Vector2, down: bool) -> void:
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = down
+	press.position = at
+	press.global_position = at
+	press.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	root.push_input(press)
+	await _frames(2)
 
 
 ## The close question up, answered [param answer] once it is.

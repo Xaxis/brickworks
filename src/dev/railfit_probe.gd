@@ -35,7 +35,7 @@ extends SceneTree
 const AppHeader := preload("res://src/ui/app_header.gd")
 
 const LEAST := Phone.TARGET - 0.5
-const TOOLS: Array[String] = ["parts", "colour", "turn", "tip", "select", "delete", "more"]
+const TOOLS: Array[String] = ["parts", "colour", "move", "turn", "delete", "more"]
 
 var _main: Node
 var _phone: PhoneShell
