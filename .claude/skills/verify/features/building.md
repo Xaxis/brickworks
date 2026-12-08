@@ -403,7 +403,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (panelfold, `src/ui/studio/fold_rail.gd`, `Main.fold_side` and the panelfold section of
   main.gd): one chevron (`FoldRail.fold_button`, IconButton) at the outer corner of each
   head, `fold_left` on the left panel, `fold_right` on the inspector and the assistant, a
-  tool's panel's (`Main._give_fold`) and the timeline's `Fold` (StepsBar.set_folded, its bar
+  tool's panel's (`Main._give_fold`: first in the row of the panel's title, its first
+  Label down the panel, a title standing alone given a row of its own; apphunt2: breadth
+  first it took Cable, hose or chain's hidden Add a bend row and floated over Done;
+  `tool_fold_probe`, windowed, every tool of the column) and the timeline's `Fold` (StepsBar.set_folded, its bar
   `timeline_unfold`); folded, a 40-wide rail (`FrameLeft`/`FrameRight` `rail_width`) at the
   window's edge, `rail_left_parts|model|steps|<tool>|unfold`, `rail_right_inspector|
   assistant|unfold` (`FoldRail.controls_by_name`), the unfold chevron at the rail's TOP in

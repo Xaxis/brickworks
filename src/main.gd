@@ -12807,25 +12807,43 @@ func _tool_items() -> Array:
 ## A tool's panel beside the model given the side panels' fold at its head's
 ## outer corner (FoldRail.fold_button): the tools' column stands left of the
 ## model, so a chevron left, to the left rail, where its picture waits while
-## it stays open. Its head is its first row; under the frame alone.
+## it stays open. Its head is the row its title stands in, the panel's first
+## words read down it as drawn; under the frame alone. The first row found
+## breadth first was taken for the head before (panelfold): Cable, hose or
+## chain's title stands alone above its choices, so its chevron went into the
+## row of Add a bend and Straighten, hidden until a hose is laid, and stood
+## alone over Done (siteshots2's joints-flex). A title alone in its column is
+## given a row of its own.
 func _give_fold(panel: Control) -> void:
 	if _frame == null or _phone != null:
 		return
-	var rows: Array[Node] = [panel]
-	while not rows.is_empty():
-		var at: Node = rows.pop_front()
-		if at is HBoxContainer:
-			var title: String = ""
-			for child: Node in at.get_children():
-				if child is Label:
-					title = (child as Label).text
-					break
-			var fold: Button = FoldRailScript.fold_button("left", "Hide %s to the left rail" % (title
-				if not title.is_empty() else "this panel"), fold_side.bind("tools"))
-			at.add_child(fold)
-			at.move_child(fold, 0)
-			return
-		rows.append_array(at.get_children())
+	var title: Label = _first_words(panel)
+	if title == null:
+		return
+	var head := title.get_parent() as HBoxContainer
+	if head == null:
+		var column: Node = title.get_parent()
+		var at: int = title.get_index()
+		head = HBoxContainer.new()
+		column.add_child(head)
+		column.move_child(head, at)
+		title.reparent(head, false)
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var fold: Button = FoldRailScript.fold_button("left", "Hide %s to the left rail" % (title.text
+		if not title.text.is_empty() else "this panel"), fold_side.bind("tools"))
+	head.add_child(fold)
+	head.move_child(fold, 0)
+
+
+## The first Label under [param at] in the order it is drawn, top down.
+static func _first_words(at: Node) -> Label:
+	for child: Node in at.get_children():
+		if child is Label:
+			return child as Label
+		var inner: Label = _first_words(child)
+		if inner != null:
+			return inner
+	return null
 
 
 ## Whether a tool's panel is open in the column beside the model, shown or
