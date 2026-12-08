@@ -8238,6 +8238,13 @@
     },
     {
       "kind": "cli",
+      "label": "toolcolumn probe",
+      "entry": "src/dev/toolcolumn_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh toolcolumn_probe --parts=look,keys,tabs --pictures=DIR (the tool column's panels and the fold rails on the left panel's ground in dark and light, every word 4.5:1; the frame by keyboard in its drawn order with the focus ring on the screen; a step edit and its undo across a switch of tabs, nothing holding the hidden tab)",
+      "area": "design-system"
+    },
+    {
+      "kind": "cli",
       "label": "corners probe",
       "entry": "src/dev/corners_probe.gd",
       "reach": "PROBE_COMPAT=1 PROBE_SIZE=1200x720 tools/probe.sh corners_probe -- --pictures=DIR (rounded corners magnified at 1x, 2x, 3x, dark and light; pictures only)",
