@@ -115,6 +115,24 @@ func _run() -> void:
 	_check(_moved_of(stood).is_empty(), "...and going moves none of them (%s)" % _said(_moved_of(stood)))
 	_counts.clear()
 
+	# A touch screen's top bar holds Undo, Redo, Save, Share and Fit since
+	# uxfixA (uxaudit3, item 9): nothing of them moves with the tray, so the
+	# cases of a round button moved from under a finger (moved to mouse) have
+	# none of theirs to move here; the rule stands for Turn, Copy, Delete and
+	# the bin, and --desktop by hand.
+	if _simple._bar_owns():
+		print("  (the top bar holds Undo, Redo, Save, Share and Fit: no round button of theirs moves with the tray)")
+		var bar_names: Array[String] = ["undo", "redo", "save", "share", "fit"]
+		var bar_stood: Dictionary = _rects(bar_names)
+		await _tray_by(160.0)
+		_check(_moved_of(bar_stood).is_empty(), "the tray 160 points taller moves none of the bar's (%s)"
+			% _said(_moved_of(bar_stood)))
+		await _tray_by(-160.0)
+		await _field_case()
+		await _came_case()
+		_finish()
+		return
+
 	# -- moved: the tray taller puts the round buttons higher -------------------------
 	# Only the shown ones are noted: Turn, Copy, Delete and the bin show with a
 	# part chosen or carried.

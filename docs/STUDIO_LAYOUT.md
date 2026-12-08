@@ -77,10 +77,17 @@ rounded box anti-aliased at the window's density. All of it is the theme's (docs
 corners"), never a control's own, and lookrules_probe measures it.
 
 ## Phone (phone.png, windows under 600 wide)
-App bar 52: menu, the model's name (its tabs in a dropdown) with its unsaved dot, Undo, Redo, Share. The viewport.
-A dock of 64 at the foot: Parts, Colour, Move, Rotate, Delete, More. Parts, Model, Steps and the inspector are sheets
-that rise over the viewport with a grab handle. Targets 44 or more.
+App bar 52: menu, the model's name (its tabs in a dropdown) with its unsaved dot (a tap saves, as the desk tab's dot
+does), Undo, Redo, Share; a tablet's and a phone on its side's add Fit after Redo (an upright phone's Fit is More's).
+The viewport. The status line, 28, over the dock (along the foot beside the rail on a phone on its side): what was
+just done for 4 s, else what a finger does now, else the facts, the desk's status bar on a touch screen; the model's
+name never gives way to it. A dock of 64 at the foot: Parts, Colour, Move, Rotate, Delete, More. Parts, Model, Steps
+and the inspector are sheets that rise over the viewport with a grab handle, standing on the status line. Targets 44
+or more. Nothing over the model: no pill, no Fit in its corner, no words at its top (uxaudit3, 12-08).
 
 ## Simple
 The same frame. Its tool bar holds Simple's few tools; the left panel is Parts with its colours; no Model or Steps
-tabs; no inspector. Switching keeps the model and the camera.
+tabs; no inspector. Switching keeps the model and the camera. On a touch screen the same app bar (Simple | Full,
+Undo, the one Share, then as it has room Redo, the name and Fit; the dot is Save), its tray at the foot in the dock's
+place and the status line over the tray; its own Save, Share, Undo, Redo, Fit and line no longer float over the
+model (a chosen brick's Turn, Copy and Delete still come up at the model's foot, the next to move).

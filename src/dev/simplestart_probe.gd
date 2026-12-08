@@ -18,9 +18,10 @@
 ##     On a desktop the header's Simple over the first visit's bare plate:
 ##     Simple's own empty plate, nothing asked, Build your first model not
 ##     begun.
-## (c) In Simple, Save and Share are on the screen, each a fingertip tall,
-##     inside the window and over none of Simple's other controls, the
-##     header or the tray; and they wait, dimmed, while nothing is built.
+## (c) In Simple, Share is the app bar's one yellow button, a phone's and a
+##     tablet's too (uxfixA), inside the window and over the tray nowhere,
+##     greyed while nothing is built; Save is the bar's unsaved dot, there
+##     once something is built.
 ## (d) Two bricks put down, Save pressed: the model's name is asked, and
 ##     answered it is saved under it, still in Simple.
 ## (e) Share pressed: the share panel opens over Simple's controls.
@@ -182,19 +183,23 @@ func _run() -> void:
 	# Under the studio's frame on a desktop's width (docs/STUDIO_LAYOUT.md:
 	# Simple is the same frame, its app bar Full's) Share is the app bar's
 	# one yellow button and Save the tab's unsaved dot (studio3), there once
-	# something is not saved: in the header by design, at a desk's sizes. A
-	# phone's and a tablet's are Simple's own, a fingertip tall, under it.
+	# something is not saved: in the header by design, at a desk's sizes; a
+	# phone's and a tablet's the same of the touch bar (uxfixA).
 	var framed: bool = bool(layer.call("_in_frame")) and not touch
-	if framed:
-		var header: Rect2 = bar.get_global_rect()
+	# And on a touch screen since uxfixA (uxaudit3, item 9): the phone's top
+	# bar is Simple's, Share its one yellow button and Save its unsaved dot.
+	var on_bar: bool = framed or bool(layer.call("_bar_owns"))
+	var header_bar: Control = bar if framed else _main.get("_phone").get("_top") as Control
+	if on_bar:
+		var header: Rect2 = header_bar.get_global_rect()
 		for mine: Button in [share]:
 			if foot != null and foot.get_global_rect().intersects(mine.get_global_rect()):
 				in_way.append("%s over the tray" % mine.name)
 		_check(share.is_visible_in_tree() and header.grow(0.5).encloses(share.get_global_rect())
 			and screen.encloses(share.get_global_rect()) and in_way.is_empty(),
-			"(c) under the frame, Share the app bar's as in Full (%s in the bar %s), inside the window, in nobody's way %s"
-			% [_rect(share), _rect(bar), in_way])
-		var dot: bool = _tab_dot(bar) != null
+			"(c) Share the app bar's as in Full (%s in the bar %s), inside the window, in nobody's way %s"
+			% [_rect(share), _rect(header_bar), in_way])
+		var dot: bool = _save_dot(bar) != null
 		_check(not dot and share.disabled,
 			"...and while nothing is built no Save dot on the tab, nothing to save (%s), and Share greyed (%s)"
 			% ["a dot" if dot else "none", "greyed" if share.disabled else "lit"])
@@ -231,17 +236,18 @@ func _run() -> void:
 	# over and gives Simple's own hidden Save instead).
 	var save_at: Control = save
 	var save_lit: bool = not save.disabled
-	if framed:
-		# The tab's dot, now there is something not saved: shown as the
-		# world's rebuild lands (ModelBar.show_unsaved), a few frames on.
+	if on_bar:
+		# The tab's dot (a touch bar's), now there is something not saved:
+		# shown as the world's rebuild lands (ModelBar.show_unsaved), a few
+		# frames on.
 		for _n: int in 120:
-			save_at = _tab_dot(bar)
+			save_at = _save_dot(bar)
 			if save_at != null:
 				break
 			await process_frame
 		save_lit = save_at != null
 		_check(save_at != null,
-			"(d) under the frame, the tab's Save dot shown once something is built (%s)"
+			"(d) the bar's Save dot shown once something is built (%s)"
 			% (_rect(save_at) if save_at != null else "none"))
 		if save_at == null:
 			save_at = save
@@ -367,6 +373,16 @@ func _saved_count() -> int:
 ## null.
 func _tab_dot(bar: ModelBar) -> Control:
 	var dot: Control = bar.tabs.controls_by_name().get("save") as Control if bar.tabs != null else null
+	return dot if dot != null and dot.is_visible_in_tree() else null
+
+
+## Save as the bar shows it: the tab's unsaved dot at a desk, the touch bar's
+## ("phone_save", round the dot by the name) on a phone or a tablet; or null.
+func _save_dot(bar: ModelBar) -> Control:
+	var phone: Node = _main.get("_phone")
+	if phone == null:
+		return _tab_dot(bar)
+	var dot: Control = (phone.call("controls_by_name") as Dictionary).get("phone_save") as Control
 	return dot if dot != null and dot.is_visible_in_tree() else null
 
 

@@ -281,7 +281,7 @@ func _cut(arrangement: String, kind: int) -> void:
 		# the view. Drawn over the strip, they hid its slider and Grow.
 		var phone: PhoneShell = _main.get("_phone")
 		var over: Array[String] = []
-		for pair: Array in [["the hint line", phone.get("_pill")], ["Fit", phone.get("_fit")]]:
+		for pair: Array in [["the status line", phone.get("_strip")], ["Fit", phone.get("_fit")]]:
 			var laid: Control = pair[1]
 			if laid != null and laid.is_visible_in_tree() \
 					and laid.get_global_rect().grow(-SLACK).intersects(strip):

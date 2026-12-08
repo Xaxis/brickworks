@@ -152,28 +152,30 @@ func _walk(theme: String) -> void:
 		"the panel stays beside the model" if sideways else "the sheet gone"],
 		builder.held_part == "3001" and (sideways or not parts.call("is_open")))
 	await _picture(theme, "in_hand")
-	# Said: in the top bar's line, no toast, nothing over the model.
+	# Said: on the status line over the dock (uxfixA), no toast, nothing over
+	# the model, the model's name kept on the top bar.
 	if sideways:
 		parts.call("close")
 		await _frames(6)
 	var toasts_before: int = BwToast.shown().size()
 	(_main.get("_bar") as ModelBar).say("saved")
 	await _frames(6)
-	var line: Control = _phone.controls_by_name().get("phone_said")
-	var bar: Control = _phone.controls_by_name().get("app_header")
+	var line: Control = _phone.controls_by_name().get("phone_status")
 	var cover: Dictionary = _main.call("model_cover")
-	_check("%s: what is said stands in the top bar's line (\"%s\"), inside the bar" % [theme,
-		_phone.state().get("said")], line != null and line.is_visible_in_tree()
+	_check("%s: what is said stands on the status line (\"%s\"), the name still on the bar" % [theme,
+		_phone.state().get("status")], line != null and line.is_visible_in_tree()
 		and str(_phone.state().get("said")).to_lower() == "saved"
-		and bar.get_global_rect().grow(1.0).encloses(line.get_global_rect()))
+		and str(_phone.state().get("status")).to_lower() == "saved"
+		and (_phone.get("_name") as LineEdit).is_visible_in_tree()
+		and (_phone.get("_name") as LineEdit).modulate.a == 1.0)
 	_check("%s: no toast made (%d before, %d now), nothing over the model (%d points covered: %s)" % [theme,
 		toasts_before, BwToast.shown().size(), (cover["covered"] as Array).size(),
 		", ".join((cover["covered"] as Array).slice(0, 3).map(func(c: Dictionary) -> String: return str(c["by"])))],
 		BwToast.shown().size() <= toasts_before and (cover["covered"] as Array).is_empty())
 	await _picture(theme, "said_line")
 	await _wait(4500)
-	_check("%s: the name back in its place after it (%s)" % [theme, (_phone.get("_name") as LineEdit).modulate],
-		not line.is_visible_in_tree() and (_phone.get("_name") as LineEdit).modulate.a == 1.0)
+	_check("%s: the line says what a finger does after it (\"%s\")" % [theme, _phone.state().get("status")],
+		str(_phone.state().get("said")).is_empty() and str(_phone.state().get("status")).to_lower() != "saved")
 	# The part's colours: the browser's All colours; on its side, where the
 	# panel leaves its foot out, the rail's Colour.
 	if sideways:

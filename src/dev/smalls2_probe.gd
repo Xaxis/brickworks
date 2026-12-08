@@ -483,14 +483,15 @@ func _empty_spot() -> Vector2:
 func _line() -> void:
 	_bar.say("opened Car — 61 bricks")
 	await _frames(5)
-	var pill: Label = _phone.get("_pill_words")
+	# The status line over the dock (uxfixA): the line that was over the model.
+	var pill: Label = _phone.get("_strip_words")
 	print("    said: \"%s\"; the line reads \"%s\"" % [_bar.status_text(), pill.text])
 	await create_timer(6.0).timeout
 	_shell.run("pose")
 	await _frames(30)
 	var column: Control = _main.get("_tool_column")
 	var panel: Rect2 = column.get_global_rect() if column != null and column.is_visible_in_tree() else Rect2()
-	var box: Control = _phone.get("_pill")
+	var box: Control = _phone.get("_strip")
 	var now: String = pill.text
 	print("    six seconds on, Motions open (%s): the line reads \"%s\" at %s" % [panel, now,
 		box.get_global_rect() if box.visible else "nowhere"])

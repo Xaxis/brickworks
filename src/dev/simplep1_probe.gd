@@ -422,16 +422,31 @@ func _undo_redo() -> void:
 	var empty: String = _store.to_text()
 	await _put("3001", 4, _base_point(0.0, 0.0))
 	var one: String = _store.to_text()
-	var undo: Button = _simple.get("_undo")
-	var redo: Button = _simple.get("_redo")
-	_check("Undo and Redo are big: %.0f points" % (undo.size.x / Phone.per_point(root)),
-		undo.size.x >= Phone.px(root, 56.0) - 0.5 and redo.size.x >= Phone.px(root, 56.0) - 0.5)
+	# The top bar's on a touch screen since uxfixA (uxaudit3, item 9): a
+	# fingertip each, as Full's, never over the model.
+	var undo: Button = _simple.call("button", "undo")
+	var redo: Button = _simple.call("button", "redo")
+	var on_bar: bool = bool(_simple.call("_bar_owns"))
+	var least: float = Phone.TARGET if on_bar else 56.0
+	# A phone's bar too narrow for Redo beside Simple | Full gives Redo way
+	# (PhoneShell._share_simple): three fingers redo there, and Undo held
+	# opens the History.
+	var redo_shown: bool = redo != null and redo.is_visible_in_tree()
+	_check("Undo%s %s: %.0f points" % [" and Redo" if redo_shown else "", "on the top bar" if on_bar else "are big",
+		undo.size.x / Phone.per_point(root)], undo.is_visible_in_tree() and undo.size.x >= Phone.px(root, least) - 0.5
+		and (not redo_shown or redo.size.x >= Phone.px(root, least) - 0.5) and (redo_shown or on_bar))
 	await _tap_at(undo.get_global_rect().get_center())
 	await _frames(4)
-	_check("big Undo takes the brick back, byte for byte", _store.to_text() == empty)
-	await _tap_at(redo.get_global_rect().get_center())
+	_check("Undo takes the brick back, byte for byte", _store.to_text() == empty)
+	if redo_shown:
+		await _tap_at(redo.get_global_rect().get_center())
+	else:
+		print("  (Redo gave the bar way at this width: three fingers redo)")
+		var at: Vector2 = _empty_point()
+		var step := Vector2(Phone.px(root, 40.0), 0.0)
+		await _fingers_down_up([at, at + step, at + step * 2.0])
 	await _frames(4)
-	_check("big Redo puts it back, byte for byte", _store.to_text() == one)
+	_check("Redo puts it back, byte for byte", _store.to_text() == one)
 
 
 # -- 5. the finger map ---------------------------------------------------------------
@@ -794,7 +809,7 @@ func _a_placed_brick() -> void:
 	_check("let go over the bin: it is deleted (%d)" % (_world.brick_count() - before),
 		_world.brick_count() == before - 1 and _world.get_brick(id) == null)
 	_check("...said: \"%s\"" % _said(), _said().contains("Deleted"))
-	var undo: Button = _simple.get("_undo")
+	var undo: Button = _simple.call("button", "undo")
 	await _tap_at(undo.get_global_rect().get_center())
 	await _frames(4)
 	var back: bool = false
@@ -1874,6 +1889,12 @@ func _press_swatch(colour: int) -> void:
 
 func _press_fit() -> void:
 	var fit: Control = _simple.call("button", "fit")
+	# The top bar's on a touch screen since uxfixA, where it has room; a
+	# phone held upright's bar gives it way, and Fit is the command's then.
+	if not fit.is_visible_in_tree():
+		_simple.call("run_command", "fit")
+		await _settle()
+		return
 	await _tap_at(fit.get_global_rect().get_center())
 	await _settle()
 

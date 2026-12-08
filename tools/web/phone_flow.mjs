@@ -234,11 +234,11 @@ try {
     // first visit shows.
     const panels = ((await layout()) || {}).panels || {};
     const strip = panels.toast || panels.notices;
-    // Fit stands over the model's corner on a tablet and a phone on its side;
+    // Fit is on the top bar on a tablet and a phone on its side (uxfixA);
     // on a phone held upright it is More's first tile, nothing over the model
     // (phone.png, studio3), and is looked for there (step 2).
     const fitBox = await where("phone_fit", 5);
-    if (!fitBox) console.log("  --    no Fit over the model: an upright phone's is More's first tile");
+    if (!fitBox) console.log("  --    no Fit on the bar: an upright phone's is More's first tile");
     if (strip && fitBox) {
       const fitTop = fitBox.y - fitBox.h / 2;
       const apart = fitTop >= strip[1] + strip[3] || fitBox.y + fitBox.h / 2 <= strip[1]
