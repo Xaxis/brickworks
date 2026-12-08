@@ -523,10 +523,19 @@ older than `src/render/path_tracer*.glsl` draws a black frame of speckles at Bes
   gambrel's lower half that does not meet the upper at its break ("roof
   break", and it must rest), and an opening nothing rises through ("roof
   hole": `RoofCheck.holes` samples each stud of the opening at the roof's
-  heights there, `Model.roof_openings` from `Roofs._opening_box`). Check:
-  `roofpattern_probe` (1: gables filled, 1b: saddle clean, a bare opening
-  refused, a chimney in it passes); the five fresh designs:
-  bench/results/roofdesign-2026-12-07/ (tools/designs.sh, one heavy job).
+  heights there, `Model.roof_openings` from `Roofs._opening_box`, over the
+  half itself only). An opening is cut layer by layer (`Roofs._holes`: the top
+  layer, and the layers under it with their studs), each the column's footprint
+  on the slope and a plate, the collar (trim colour, a plate under it on a snow
+  roof so it is flush with the blanket) bridging what the layers under leave
+  cut beyond the top's hole (`Roofs._bridge`); a hole leaving more than half a
+  stud of sky round its column, seen from above (`Roofs._air`, `AIR`), is
+  refused as "roof gap", said with the column positions across the slope where
+  it fits. Check: `roofpattern_probe` (1: gables filled, 1b: saddle clean, a
+  bare opening refused, a chimney in it not refused as a hole; 1d: the chalet's
+  2 x 2 chimney through a snow roof at 45 degrees refused as a roof gap at x
+  10, passing at the x it names); the five fresh designs:
+  bench/results/roofdesign-2026-12-07/ and designtested-2026-12-07/.
 - `characters laid on joints`: `src/ai/figure_pattern.gd` (`FigurePattern`), read
   by `Assistant._with_figures` ahead of a design's own bricks. One entry of
   submit_design's or check_design's patterns, `{"pattern": "figure", "kind":
