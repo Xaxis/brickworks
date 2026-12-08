@@ -214,10 +214,16 @@ func _read_further(shell: Shell, brick: int, seconds: Dictionary) -> void:
 			["weakest_joints", {"count": 6}], ["list_motions", {}], ["in_view", {}],
 			["booklet_page", {"page": 2}], ["look_at_model", {}],
 			["where_to_attach", {"part": "3001", "limit": 4}]]:
-		var answer: Variant = await tools.run(str(asked[0]), asked[1])
+		# The window's tools (AppTools), else the designer's (the assistant's,
+		# as a session's call reaches them through CommandSocket).
+		var answer: Variant = null
+		if tools.has(str(asked[0])):
+			answer = await tools.run(str(asked[0]), asked[1])
+		else:
+			answer = await (_main.get("_assistant") as Assistant).use_tool(str(asked[0]), asked[1])
 		var text: String = _text_of(answer)
 		_check("%s answered (%d characters): \"%s\"" % [asked[0], text.length(),
-			text.left(70).replace("\n", " / ")], not text.is_empty())
+			text.left(70).replace("\n", " / ")], not text.is_empty() and not text.begins_with("No tool called"))
 		for line: String in text.split("\n", false):
 			_judge(line, "the MCP tools", "tool %s" % asked[0], answers)
 	builder.clear_selection()
