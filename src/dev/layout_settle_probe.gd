@@ -62,6 +62,9 @@ var _alone: bool = false
 var _states: Array[String] = ALL_STATES.duplicate()
 var _ratios: Array[float] = []
 var _step: int = 8
+## The sweep's [narrowest, widest] across, when not the layout's own.
+var _across: Array = []
+var _panels: Array[String] = PANELS.duplicate()
 var _pictures: String = ""
 var _failures: int = 0
 var _main: Node
@@ -91,6 +94,14 @@ func _run() -> void:
 				_ratios.append(one.to_float())
 		elif arg.begins_with("--step="):
 			_step = maxi(1, arg.trim_prefix("--step=").to_int())
+		elif arg.begins_with("--across="):
+			var two: PackedStringArray = arg.trim_prefix("--across=").split(",", false)
+			if two.size() == 2:
+				_across = [two[0].to_int(), two[1].to_int()]
+		elif arg.begins_with("--panels="):
+			_panels.clear()
+			for one: String in arg.trim_prefix("--panels=").split(",", false):
+				_panels.append(one)
 		elif arg.begins_with("--pictures="):
 			_pictures = arg.trim_prefix("--pictures=")
 		elif arg == "--no-guard":
@@ -187,7 +198,7 @@ func _state(state: String) -> void:
 			await _settle()
 		"panels":
 			var opened: int = 0
-			for name: String in PANELS:
+			for name: String in _panels:
 				if not _shell.run(name):
 					print("  --    %s: not runnable here" % name)
 					continue
@@ -204,7 +215,8 @@ func _state(state: String) -> void:
 				else:
 					panel.visible = false
 				await _settle()
-			_check(opened >= 4, "%d of the %d tools' panels opened and swept" % [opened, PANELS.size()])
+			_check(opened >= mini(4, _panels.size()), "%d of the %d tools' panels opened and swept" % [opened,
+				_panels.size()])
 		"tabs3":
 			for model: String in ["car", "boat", "house"]:
 				await _open("res://models/%s.ldr" % model)
@@ -248,8 +260,9 @@ func _sweeps(what: String) -> void:
 func _sweep(what: String) -> void:
 	var spec: Dictionary = LAYOUTS[_layout]
 	var start: Vector2i = spec["size"]
-	var across: Array = spec["across"]
+	var across: Array = _across if not _across.is_empty() else spec["across"]
 	var said: int = _guard.said.size()
+	var frames_before: int = Engine.get_process_frames()
 	var sizes: Array[Vector2i] = []
 	for w: int in range(start.x, across[0] - 1, -_step):
 		sizes.append(Vector2i(w, start.y))
@@ -270,10 +283,12 @@ func _sweep(what: String) -> void:
 	_swept += 1
 	_sizes += sizes.size()
 	var tripped: PackedStringArray = _guard.said.slice(said)
+	var took: float = (Time.get_ticks_msec() - began) / 1000.0
+	var frames: int = maxi(1, Engine.get_process_frames() - frames_before)
 	_check(tripped.is_empty() and still.is_empty(),
-		"%s: %d sizes, %d..%d across%s and back in %.0f s, every frame settled%s" % [what, sizes.size(),
-			across[0], across[1], " and turned" if turn != Vector2i.ZERO else "", (Time.get_ticks_msec() - began)
-			/ 1000.0, ", then still" if still.is_empty() else ": " + still]
+		"%s: %d sizes, %d..%d across%s and back, %d frames in %.0f s (%.0f ms a frame), every frame settled%s" % [
+			what, sizes.size(), across[0], across[1], " and turned" if turn != Vector2i.ZERO else "", frames, took,
+			took * 1000.0 / frames, ", then still" if still.is_empty() else ": " + still]
 		+ ("" if tripped.is_empty() else " (" + "; ".join(tripped) + ")"))
 	if not _pictures.is_empty():
 		await _picture(what)
