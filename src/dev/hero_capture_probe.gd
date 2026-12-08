@@ -756,7 +756,8 @@ func _drop(one: Dictionary) -> void:
 ## From the middle of its foot first, then from each quarter of it: the
 ## middle can be the one point that misses (the tree's cone on its round
 ## brick in the 1920 x 1200 framing found no place from there, and
-## siteshots took the cone out of the loop for it, 12-07).
+## siteshots took the cone out of the loop for it, 12-07). The point is a
+## whole pixel of the window (_whole_pixel_on).
 func _aim_for(p: LdrModel.Placement) -> Array:
 	var builder: Builder = _main.get("_builder")
 	var camera: CadCamera = _main.get("_camera")
@@ -782,7 +783,9 @@ func _aim_for(p: LdrModel.Placement) -> Array:
 					break
 				var ghost: Transform3D = builder.ghost_transform()
 				if _same_place(ghost, p.transform, local):
-					found = [turns, at]
+					var whole: Variant = _whole_pixel_on(at, p, local)
+					if whole != null:
+						found = [turns, whole]
 					break
 				at += window.basis_xform(camera.screen_of(p.transform.origin) - camera.screen_of(ghost.origin))
 			if not found.is_empty():
@@ -792,6 +795,31 @@ func _aim_for(p: LdrModel.Placement) -> Array:
 	builder.held_rotation = was
 	_main.call("_refresh_preview")
 	return found
+
+
+## The whole pixel of the window nearest [param at] (it or one of the eight
+## around it) from which the ghost in hand stands on [param p]'s place, or
+## null. The system's pointer stands on whole pixels: Input.warp_mouse puts
+## it there, its own move reaches the app after the glide's, and the app aims
+## the ghost and the tap from it (Main._true_point). In the phone cut a pixel
+## is a whole unit of the layout (a scale of 0.975), and the cone, aimed at
+## (603.2, 676.9), was aimed from (603, 676) and put down a stud over, half
+## off its round brick (phonedrop, 12-08).
+func _whole_pixel_on(at: Vector2, p: LdrModel.Placement, local: AABB) -> Variant:
+	var builder: Builder = _main.get("_builder")
+	var camera: CadCamera = _main.get("_camera")
+	var back: Transform2D = root.get_final_transform().affine_inverse()
+	var near: Array[Vector2] = []
+	for dx: int in [-1, 0, 1]:
+		for dy: int in [-1, 0, 1]:
+			near.append(at.floor() + Vector2(dx, dy))
+	near.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(at) < b.distance_to(at))
+	for whole: Vector2 in near:
+		var seen: Vector2 = back * whole
+		builder.update_preview(camera.ray_origin(seen), camera.ray_normal(seen))
+		if builder.has_preview() and _same_place(builder.ghost_transform(), p.transform, local):
+			return whole
+	return null
 
 
 func _bounds_of(part_id: String) -> AABB:
