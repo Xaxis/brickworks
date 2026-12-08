@@ -1514,12 +1514,11 @@ var mode: String = "select"
 signal mode_changed(mode: String)
 
 ## A finger adding to the selection: in Select, each tap on a part puts it
-## in or takes it out, and a tap on nothing keeps what is there, as a
-## Shift-click does with a mouse. A phone's Select, tapped while it is lit,
-## turns it on and off (PhoneShell), as the Select of a phone's photos and
-## files does: a finger has no Shift, and a hold on a part is its actions
-## (phonewalk: three parts painted one at a time, 9 taps to the desktop's 4).
-## Another tool ends it.
+## in or takes it out, as a Shift-click does with a mouse, and a tap on
+## nothing ends it, keeping what is there. A hold on a part, then its Select
+## more, turns it on (PhoneShell._fill_context), as a hold on a phone's photo
+## begins choosing more: a finger has no Shift (phonewalk: three parts
+## painted one at a time, 9 taps to the desktop's 4). Another tool ends it.
 var adding: bool = false
 
 ## How far R and the Rotate tool turn a selection, in degrees. The part in
@@ -1946,6 +1945,11 @@ func brick_at(at: Vector2) -> int:
 func click(at: Vector2, shift: bool) -> bool:
 	var brick_id: int = brick_at(at)
 	if mode == "select":
+		# A finger adding (a hold's Select more): a tap on nothing ends it,
+		# what is selected kept, as the phone's line says.
+		if adding and brick_id == 0:
+			adding = false
+			return false
 		shift = shift or adding
 		if brick_id == 0:
 			if not shift:

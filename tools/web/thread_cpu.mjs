@@ -197,8 +197,10 @@ while (Date.now() < until) {
   const held = await pick();
   if (round === 0) { row.firsts.search_ms = Math.round(sought); row.firsts.part_ms = Math.round(held); }
   for (let n = 0; n < 3 && Date.now() < until; n++) await put(k++);
-  const select = phone && (await controls()).phone_select;
-  if (select) await page.touchscreen.tap(select.x, select.y); else await page.keyboard.press("Escape");
+  // What is in hand put back: on a phone by the dock's Delete, as its line
+  // says (the dock has no Select, phone.png); else Escape.
+  const back = phone && (await controls()).phone_delete;
+  if (back) await page.touchscreen.tap(back.x, back.y); else await page.keyboard.press("Escape");
   await page.waitForTimeout(300);
   if (!phone && Date.now() < until) {
     const worst = await drag(k - 1);

@@ -1632,19 +1632,13 @@ func _chose(what: String) -> void:
 			else:
 				verbs.press("tip")
 				app.call("_refresh_preview")
-		"select":
-			# Lit, with nothing in hand: a finger's way to add to the
-			# selection (EditVerbs.adding), on and off, as a phone's photos
-			# and files have Select. Else what a right click does: lets go
-			# of what is in hand.
-			var holding: bool = verbs.shows_ghost() or builder.is_carrying() \
-				or builder.is_holding_figure()
-			if verbs.mode == "select" and not holding:
-				verbs.adding = not verbs.adding
-			else:
-				app.call("_right_click")
 		"delete":
-			if not builder.selection.is_empty():
+			# With something in hand, what a right click does: it is put
+			# back, as the line over the model says (hint). The dock has no
+			# Select (phone.png), whose press this was.
+			if verbs.shows_ghost() or builder.is_carrying() or builder.is_holding_figure():
+				app.call("_right_click")
+			elif not builder.selection.is_empty():
 				shell.run("delete")
 			else:
 				shell.run("mode_delete" if verbs.mode != "delete" else "mode_select")
@@ -1793,10 +1787,10 @@ func _show_tools() -> void:
 		_share_top()
 	var holding: bool = verbs.shows_ghost() or builder.is_carrying()
 	var selected: bool = not builder.selection.is_empty()
-	# Adding ends with Select, and with anything taken in hand.
+	# Adding ends with a tap on nothing (EditVerbs.click), and with anything
+	# taken in hand.
 	if verbs.adding and holding:
 		verbs.adding = false
-	_show_adding(verbs.adding)
 	var chat: SideDock = app.get("_chat_dock")
 	_lit("assistant", chat != null and chat.is_open())
 	# One control of the dock pressed: the open sheet's. The tool in use is
@@ -1807,28 +1801,11 @@ func _show_tools() -> void:
 	_lit("parts", _parts.is_open())
 	_lit("colour", _colours.is_open())
 	_lit("more", _more.is_open())
-	_in_use("select", not open and verbs.mode == "select" and not holding)
 	_in_use("delete", not open and verbs.mode == "delete")
 	_in_use("move", not open and verbs.mode == "move")
 	(_tool_buttons["turn"] as Button).disabled = not (holding or selected)
 	(_tool_buttons["undo"] as Button).disabled = not shell.can("undo")
 	(_tool_buttons["redo"] as Button).disabled = not shell.can("redo")
-
-
-## Select's picture while a tap adds a part to the selection or takes it
-## out: the pointer with a plus. Said by its words too.
-func _show_adding(on: bool) -> void:
-	var button: BwToolButton = _tool_buttons.get("select")
-	if button == null or bool(button.get_meta("adding", false)) == on:
-		return
-	button.set_meta("adding", on)
-	# In the square the row's pictures are drawn in now (_share_row), and
-	# kept as its picture when the row is fitted again: drawn at 24 points
-	# in a row fitted smaller, its word stood 2 px under the row's line.
-	button.set_meta("icon_path", Toolbar.TOOLS + ("select_more" if on else "pointer") + ".svg")
-	var high: float = button.picture.get_size().y if button.picture != null else p(24)
-	button.picture = _row_picture(button, high)
-	button.accessibility_description = "on: a tap adds a part or takes it out" if on else ""
 
 
 func _lit(what: String, on: bool) -> void:
@@ -1967,21 +1944,24 @@ func hint() -> String:
 	# Something carried whole (a construction, a paste, parts lifted) before
 	# the part in hand, which is only the last one taken: holding "window in
 	# a wall", the line said "Tap to put Brick 2 x 4 down" (bintech).
+	# What ends each, said where the dock has no Select (phone.png): Delete
+	# puts back what is in hand, the tool pressed again ends it, a tap on
+	# nothing ends adding.
 	if builder.is_carrying():
-		return _line("Tap where it goes", "Select puts it back")
+		return _line("Tap where it goes", "Delete puts it back")
 	if verbs.shows_ghost():
 		var info: PartLibrary.PartInfo = library.parts.get(builder.held_part)
 		var name: String = Inventory._tidy(info.name) if info != null else builder.held_part
-		return _line("Tap to put %s down" % name, "drag turns the view · two fingers turn and zoom")
+		return _line("Tap to put %s down" % name, "Delete puts it back · drag turns the view")
 	match verbs.mode:
 		"delete":
-			return _line("Tap a part to take it off", "Select when done")
+			return _line("Tap a part to take it off", "Delete again when done")
 		"paint":
 			return _line("Tap a part to paint it")
 	if verbs.adding and verbs.mode == "select":
 		var many: int = builder.selection.size()
-		return _line("%d selected" % many, "tap parts to add or take out · Select when done") if many > 0 \
-			else _line("Tap parts to select them", "Select when done")
+		return _line("%d selected" % many, "tap parts to add or take out · tap nothing when done") \
+			if many > 0 else _line("Tap parts to select them", "tap nothing when done")
 	if not builder.selection.is_empty():
 		var count: int = builder.selection.size()
 		var whole: String = _whole_assembly()
@@ -2374,6 +2354,17 @@ func _fill_context(words: String) -> void:
 			continue
 		_context.add_row(command.words, item)
 		var row: Button = _context.rows().back() as Button
+		# A finger's Shift: each tap after it adds a part or takes it out, a
+		# tap on nothing ends it (EditVerbs.adding), as a hold on a phone's
+		# photo begins choosing more. The dock's Select did it before
+		# phone.png drew the dock without one (phonefix). After Copy, in
+		# sight without a scroll: under the Select heading it stood below
+		# the sheet's foot at 390.
+		if item == "copy":
+			_context.add_row_to("Select more", "select_more", func() -> void:
+				var verbs: EditVerbs = app.get("_verbs")
+				if verbs != null and verbs.mode == "select":
+					verbs.adding = true)
 		if item == "paint" and row != null:
 			var colour: PartLibrary.BrickColor = library.color(builder.held_color)
 			# At the row's end, as it is: a row's icon is tinted with its words.
@@ -2433,6 +2424,28 @@ func _fill_more() -> void:
 		row.name = "head_" + what
 		# The name a check presses it by, as it had in the head (controls_by_name).
 		row.set_meta("head", what)
+		if what == "account":
+			_account_face(row)
+
+
+## More's Account wears the face the desktop's Account does (ModelBar
+## dress_face, BwFace), in its picture's place and size; the person while
+## nobody is signed in.
+func _account_face(row: Button) -> void:
+	var bar: ModelBar = app.get("_bar") as ModelBar
+	if bar == null or row.icon == null:
+		return
+	var across: Vector2 = row.icon.get_size()
+	var face := BwFace.made(across.y)
+	if not bar.dress_face(face):
+		face.free()
+		return
+	face.name = "account_face"
+	# Its words where every row's are, after a picture's room.
+	row.icon = Sheet._blank(across)
+	var inset: float = row.get_theme_stylebox(&"normal").get_margin(SIDE_LEFT)
+	_pin(face, 0.0, 0.5, 0.0, 0.5, Rect2(inset, -across.y * 0.5, inset + across.x, across.y * 0.5))
+	row.add_child(face)
 
 
 ## More's first rows: [constant QUICK] as the window offers them.
@@ -2568,7 +2581,7 @@ func _fill_colours() -> void:
 const PART_COLOURS_MOST := 24
 
 
-## The part in hand's own colours at the Colour sheet's top, most sets first,
+## The part in hand's own colours at the Colour sheet's top, in the palette's order,
 ## each swatch saying under it in how many sets the part comes in it, "rare"
 ## at PartLibrary.RARE_IN or fewer: what the desktop's palette says in its
 ## tooltips (PartsDock._tip_hand, PartsBin.swatch_tip), which a finger never
@@ -2583,24 +2596,16 @@ func _part_colours(library: PartLibrary, chosen: int) -> void:
 	if counts == null:
 		if not library.colour_sets_came.is_connected(_colours_came):
 			library.colour_sets_came.connect(_colours_came, CONNECT_ONE_SHOT)
-	# Each colour by its own count, from the part's row: sets_in_colour gives a
-	# finish of a colour its plain colour's sets, and Black's three finishes
-	# each said 1,114 sets of a Brick 2 x 4 made in plain Black alone.
-	var row: Dictionary = counts if counts is Dictionary else {}
+	# The desktop palette's own list and order (PartsBin.part_colours): fixed
+	# before the part's counts come, which fill in under the swatches. Sorted
+	# by them here, the list jumped about as they came (phonefix).
 	var codes: Array[int] = []
 	var sets: Dictionary = {}
-	for code: int in library.colors:
-		if code in PartsBin.NOT_A_COLOUR:
-			continue
-		var many: int = int(row.get(code, 0))
-		if many > 0 or info.colors.has(code):
-			codes.append(code)
-			sets[code] = many
+	for one: Array in PartsBin.part_colours(library, info, PART_COLOURS_MOST):
+		codes.append(int(one[0]))
+		sets[int(one[0])] = int(one[1])
 	if codes.is_empty():
 		return
-	codes.sort_custom(func(a: int, b: int) -> bool:
-		return int(sets[a]) > int(sets[b]) or (int(sets[a]) == int(sets[b]) and a < b))
-	codes.resize(mini(codes.size(), PART_COLOURS_MOST))
 	_colours.add_heading(tr("%s comes in") % PartsBin.said_name(info))
 	var flow := HFlowContainer.new()
 	flow.name = "PartColours"

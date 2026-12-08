@@ -1,40 +1,0 @@
-  ..   a light placed, then taken out: untouched true -> plate, asked false
-  ok    car, a light placed, then taken out: nothing of it kept, so the car as it ships: Simple's own plate, nothing asked (plate, asked false)
-
-== autosave
-  ..   none: untouched true, no autosave, the car's bytes false
-  ok    car, none, autosave on: never written (no autosave)
-  ..   camera: untouched true, no autosave, the car's bytes false
-  ok    car, camera, autosave on: never written (no autosave)
-  ..   renamed: untouched false, autosave of 3188 bytes ("0 Car"), the car's bytes false
-  ok    car, renamed, autosave on: written, the person's now (autosave of 3188 bytes ("0 Car"))
-Brickworks: Car is written as live writes it, not a patch: line 16 of the file ends another way
-  ..   painted: untouched false, autosave of 3158 bytes ("0 Car"), the car's bytes false
-  ok    car, painted, autosave on: written, the person's now (autosave of 3158 bytes ("0 Car"))
-  ..   a view kept: untouched false, autosave of 3300 bytes ("0 Car"), the car's bytes false
-  ok    car, a view kept, autosave on: written, the person's now (autosave of 3300 bytes ("0 Car"))
-
-== oldsave
-  ..   untouched car written as an older build wrote it: 3156 bytes, the car's bytes true
-  ..   untouched: the start's restore placed 0, "Untitled", unsaved false
-  ok    an older build's autosave of the car untouched (the car's bytes): nothing brought back (0 placed), so the start goes on as a first visit's
-Brickworks: Car is written as live writes it, not a patch: line 16 of the file ends another way
-  ..   painted car written as an older build wrote it: 3158 bytes, the car's bytes false
-  ..   painted: the start's restore placed 61, "Car", unsaved true
-  ok    an older build's autosave of the car painted: back, the person's (61 placed, unsaved true)
-
-== offer
-  ..   Start in Simple offered: over the car true, over the car renamed false, over a saved model false (phone)
-  ok    a phone in Full: Start in Simple offered over the car untouched (true)
-  ok    not over the car renamed (false), nor over a saved model of the person's (false)
-
-== refused
-  ..   an open refused over the car ("that is not an LDraw file"): the car as it was, untouched true
-  ok    an open refused before anything goes leaves the car as it was, untouched (true)
-  ok    then Simple: its own plate, nothing asked (plate, asked false)
-
-simplestart2_probe: all passed
-WARNING: 50 RIDs of type "CanvasItem" were leaked.
-   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
-WARNING: 379 ObjectDB instances were leaked at exit (run with `--verbose` for details).
-   at: cleanup (core/object/object.cpp:2536)

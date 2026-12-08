@@ -1,4 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e2e5ec" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-  <!-- The studio's one icon set (docs/STUDIO_LAYOUT.md). -->
-  <path d="M3 17h7"/><path d="M14 15l5-7"/><circle cx="12" cy="17" r="2.2"/>
+  <!-- The studio's one icon set (docs/STUDIO_LAYOUT.md). A hinge: its pin, the leaf that stays, the leaf swung up, and the swing. -->
+  <circle cx="6" cy="17.5" r="2.5"/><path d="M8.5 17.5H21.5"/><path d="M7.25 15.33L14.66 2.5"/><path d="M18.38 15.76A12.5 12.5 0 0 0 15.58 9.47"/><path d="M18.65 10.02L15.58 9.47L15.59 12.6"/>
 </svg>

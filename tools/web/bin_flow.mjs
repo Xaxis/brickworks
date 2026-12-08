@@ -212,8 +212,11 @@ for (const phone of [false, true]) {
     const undone = await until((s) => s.bricks === before, 30);
     check(`one ${phone ? "Undo" : "Ctrl-Z"} takes it all back (${undone.bricks} of ${before})`, undone.bricks === before);
     if (phone) {
-      // Holding nothing, and the parts sheet up again for what follows.
-      await press("phone_select");
+      // Holding nothing, and the parts sheet up again for what follows: the
+      // dock's Delete puts back what is in hand, as the line over the model
+      // says (no Select on the dock, phone.png).
+      const now = await state();
+      if (now.mode === "place" || now.carrying) await press("phone_delete");
       await press("phone_parts");
     }
   }
