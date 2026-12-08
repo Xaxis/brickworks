@@ -533,35 +533,43 @@ func _first_key(body: int) -> int:
 	return least
 
 
-## A body named by what is in it: its gear, else its largest part by name
-## ("the Technic Steering Wheel Small #26"), else its first parts by number.
+## A body named by what is in it: the largest of its parts a person sees it
+## by, not an axle, a pin or a bush ("the Technic Steering Wheel Small #26",
+## a steering column's wheel before its 8 tooth gear), a gear by its teeth;
+## else its first parts by number.
 func _parts_name(body: int) -> String:
-	var gear: Mechanism.Gear = null
-	for one: Mechanism.Gear in model.gears:
-		if one.body == body and (gear == null or one.teeth > gear.teeth):
-			gear = one
-	if gear != null:
-		var kind: String = "worm" if gear.kind == "worm" else ("%d tooth %s" % [gear.teeth,
-			"ring" if gear.kind == "ring" else "gear"])
-		return "the %s #%d" % [kind, gear.key]
 	var keys: Array = (keys_of.get(body, []) as Array).duplicate()
 	keys.sort()
-	# The part that is most of what is seen of it: a steering wheel on its
-	# axle, a tyre on its rim.
+	var gears: Dictionary = {}   ## key -> its Mechanism.Gear
+	for one: Mechanism.Gear in model.gears:
+		if one.body == body:
+			gears[one.key] = one
 	var largest: int = -1
-	var most: float = 0.0
+	var most: float = -1.0
+	var info: PartLibrary.PartInfo = null
 	for key: int in keys:
 		var piece: Mechanism.Piece = model.parts[key]
-		if piece.mesh == null:
+		var known: PartLibrary.PartInfo = library.parts.get(piece.part) if library != null else null
+		var called: String = known.name if known != null else ""
+		if called.begins_with("Technic Axle") or called.begins_with("Technic Pin") or called.begins_with("Technic Bush"):
 			continue
-		var size: Vector3 = piece.mesh.bounds.size
+		var size: Vector3 = piece.mesh.bounds.size if piece.mesh != null else Vector3.ZERO
 		if size.x * size.y * size.z > most:
 			most = size.x * size.y * size.z
 			largest = key
-	if largest >= 0 and library != null:
-		var info: PartLibrary.PartInfo = library.parts.get((model.parts[largest] as Mechanism.Piece).part)
-		if info != null and not info.name.is_empty():
-			return "the %s #%d" % [PartWords.shown(info.name, info.id), largest]
+			info = known
+	if largest < 0 and not gears.is_empty():
+		largest = gears.keys()[0]
+	if gears.has(largest):
+		var gear: Mechanism.Gear = gears[largest]
+		var kind: String = "worm" if gear.kind == "worm" else ("%d tooth %s" % [gear.teeth,
+			"ring" if gear.kind == "ring" else "gear"])
+		return "the %s #%d" % [kind, gear.key]
+	if info != null and not info.name.is_empty():
+		# Its name up to what sets it apart ("Wheel Rim 8×18", not "… with
+		# Deep Centre Groove and Axle Hole"): the number tells it apart.
+		var shown: String = PartWords.shown(info.name, info.id)
+		return "the %s #%d" % [shown.get_slice(" with ", 0).strip_edges(), largest]
 	var said := PackedStringArray()
 	for key: int in keys.slice(0, 2):
 		said.append("#%d %s" % [key, (model.parts[key] as Mechanism.Piece).part])
