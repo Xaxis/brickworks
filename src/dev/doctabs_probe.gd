@@ -397,6 +397,10 @@ func _case_drag() -> void:
 	await _frames(4)
 	_check("a click on the shown tab's name takes the keys to rename it", field.has_focus())
 	field.release_focus()
+	# Back in the order it had, for the cases after (close picks tabs by it).
+	_main.call("move_tab", _titles().find(moved), shown)
+	await _frames(4)
+	_check("put back in its order (%s)" % ", ".join(_titles()), _titles() == was)
 
 
 func _mouse(at: Vector2, down: bool) -> void:
