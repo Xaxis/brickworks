@@ -41,6 +41,8 @@
 //   "crop"      a selector, a list of them (the box round them all), or
 //               "viewport"; "pad" round it
 //   "phone"     a phone's browser (touch, mobile), "scale" its pixels a point
+//   "now"       the time the page's clock reads, fixed ("2026-11-23T12:00:00Z"),
+//               for a page that counts down to or from its data's dates
 import { launch } from "./browser.mjs";
 import { serveDir } from "./static_server.mjs";
 import { object as storeObject } from "./storage_mirror.mjs";
@@ -364,6 +366,10 @@ for (const shot of shots) {
         }
       }, [said.storage, said.session]);
       const page = await context.newPage();
+      // "now": the moment the page believes it is. A challenge's countdown
+      // read the day's clock, so its November entries showed "Ends in 0 days"
+      // under Open from December on (captions, 12-08).
+      if (shot.now) await page.clock.setFixedTime(new Date(shot.now));
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error.message || error)));
       await page.goto(site + shot.route, { waitUntil: "load" });

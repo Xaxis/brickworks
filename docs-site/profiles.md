@@ -143,7 +143,7 @@ Each group has **Done** (the tick) and **More**:
 
 Which kinds come here at all, and which by push or by email, is yours to choose in [Settings › Notifications](#settings).
 
-![Notifications: Inbox and Done, Mark all read and Mark all done, then a group a model with its picture, newest first: the sports car's comment, likes and a build's photo, a reply on the corner shop, your achievements, a remix, a challenge's last days and a mention, each with Done, and Reply under a comment.](/docs/img/notifications-page.webp "brickworks.diy/notifications.")
+![Notifications: Inbox and Done, Mark all read and Mark all done, then a group a model with its picture, newest first: the sports car's comment, likes and a build's photo, a reply on the corner shop, a remix, a challenge's last days and a mention, each with Done, Reply under a comment, and the Show list beside them.](/docs/img/notifications-page.webp "brickworks.diy/notifications.")
 
 ![Notifications on a phone: the same groups, each with its picture, its name, Done and More, and its rows under it.](/docs/img/notifications-phone.webp "On a phone, at 390 px.")
 
@@ -159,7 +159,7 @@ ui:mute a model's notifications
 
 Signed in, your avatar at the top right of every page opens your name and handle, **Your profile**, **Notifications** and **Your feed** with their counts, **Saved**, **Settings**, **Beta hub** (for a [beta tester](/docs/beta)), **Send feedback** ([feedback](/docs/feedback)), the theme (**System**, **Light**, **Dark**) and **Sign out**. Under your places, **Newest** shows your five newest [notifications](#notifications), each with its picture, the first five of the page: one opens its place, the comment or the photo itself. Looking at them there does not count them as seen. On a phone the same avatar holds the site's menu too.
 
-![The account menu open under the avatar: your name and handle, Your profile, Notifications and Your feed with their counts, Saved, Your lists, Settings, Send feedback, the newest five notifications with their pictures, the theme as System, Light and Dark, and Sign out.](/docs/img/profile-menu.webp "The account menu.")
+![The account menu open under the avatar: your name and handle, Your profile, Notifications and Your feed with their counts, Your lists, Saved, Settings, Plans, Desktop app, Send feedback, the newest five notifications with their pictures, the theme as System, Light and Dark, and Sign out.](/docs/img/profile-menu.webp "The account menu.")
 
 <!-- covers
 ui:the account menu

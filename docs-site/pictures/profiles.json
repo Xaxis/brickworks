@@ -43,7 +43,7 @@
    "wait": "#groups .notice .acts",
    "crop": [".site-head", "#groups .notice >> nth=-1"],
    "pad": 0,
-   "alt": "Notifications: Inbox and Done, Mark all read and Mark all done, then a group a model with its picture, newest first: the sports car's comment, likes and a build's photo, a reply on the corner shop, your achievements, a remix, a challenge's last days and a mention, each with Done, and Reply under a comment.",
+   "alt": "Notifications: Inbox and Done, Mark all read and Mark all done, then a group a model with its picture, newest first: the sports car's comment, likes and a build's photo, a reply on the corner shop, a remix, a challenge's last days and a mention, each with Done, Reply under a comment, and the Show list beside them.",
    "caption": "brickworks.diy/notifications.",
    "features": [
     "ui:notifications page",
@@ -269,7 +269,7 @@
     ".site-head .account-menu .menu-list"
    ],
    "pad": 12,
-   "alt": "The account menu open under the avatar: your name and handle, Your profile, Notifications and Your feed with their counts, Saved, Your lists, Settings, Send feedback, the newest five notifications with their pictures, the theme as System, Light and Dark, and Sign out.",
+   "alt": "The account menu open under the avatar: your name and handle, Your profile, Notifications and Your feed with their counts, Your lists, Saved, Settings, Plans, Desktop app, Send feedback, the newest five notifications with their pictures, the theme as System, Light and Dark, and Sign out.",
    "caption": "The account menu.",
    "features": [
     "ui:the account menu",

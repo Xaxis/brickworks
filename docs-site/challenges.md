@@ -11,7 +11,7 @@ Each month Brickworks sets a building challenge: a theme, a brief and rules it c
 
 The page has the brief and its days, **The rules**, **How to enter**, and the entries in two groups, **Built by hand** and **Built with the assistant**, judged apart.
 
-![This month's challenge page: its title and brief, The rules Brickworks checks, Enter a model and Share, and beside them the time left with its days; under them the entries in two tabs, Built by hand and Built with the assistant, each card with Vote, then How it works.](/docs/img/challenge-page.webp "brickworks.diy/challenge.")
+![This month's challenge page: its title and brief, The rules Brickworks checks, Enter a model and Share, and beside them the time left with its days; this week's quick build; then the tabs Entries and How it works, the entries Built by hand and Built with the assistant, Compare them two at a time, and each entry's card.](/docs/img/challenge-page.webp "brickworks.diy/challenge.")
 
 <!-- covers
 ui:this month's challenge page
@@ -30,7 +30,7 @@ Its **Rules** opens *This month's challenge*, with its rules ticked on the model
 
 When the model keeps the rules, [Share](/docs/sharing#share) says **Enter Wheels and tracks** under **More options**, with how you built it: **Built by hand** or **Built with the assistant**. One press lists it in the gallery with your name on it, publishes it and enters it, and the status line says it is in and where to see it. While a rule is broken, Enter says what to change, and **Publish** alone still publishes.
 
-![Share for the sports car with More options open: Enter Wheels and tracks, saying Enter lists it in the gallery with your name on it, publishes it and enters it, then Ask the builders, and Publish at its foot.](/docs/img/challenge-share-enter.webp "Enter, under More options while the model keeps the rules: one press publishes and enters it.")
+![Share for the sports car with More options open: its words, tags, kind and licence, then Enter Wheels and tracks with Built by hand, saying Enter lists it in the gallery with your name on it, publishes it and enters it, over Share progress and Publish.](/docs/img/challenge-share-enter.webp "Enter, under More options while the model keeps the rules: one press publishes and enters it.")
 
 A copy of this week's [quick build](#quick-build) names the quick build in the bell's list instead, once you have read its brief, and its **Brief** opens *This week's quick build*.
 
@@ -107,7 +107,7 @@ Beside the month's challenge, every week has a **quick build**: a short brief, s
 
 Its page shows every entry, the newest first. Tap a card's picture and the model turns in 3D in its place, as it does on a model's page.
 
-![This week's quick build, Habitat: its brief, Start to open the template in the studio, the days left, and its entries newest first, each turning in 3D on a tap; then how it works in three steps, Start, Build and Publish.](/docs/img/challenge-prompt.webp "A weekly quick build's page, brickworks.diy/challenge?id=21.")
+![This week's quick build, Habitat: its brief, Start to open the template in the studio, the days left, the tabs Entries and How it works, and its entries newest first, each turning in 3D on a tap.](/docs/img/challenge-prompt.webp "A weekly quick build's page, brickworks.diy/challenge?id=21.")
 
 When the week ends, Brickworks stacks every entry into one model, **the stack**: each entry its own sub-model, named and credited to its maker with a link to it, laid one on the next with each plate on the studs of the one below. It is published in the gallery and shown at the top of the week's page: turn it, open it in the studio, or build it step by step.
 

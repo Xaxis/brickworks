@@ -16,7 +16,7 @@ api:GET/POST /api/share
 lib:directory
 -->
 
-![The gallery's front on a computer: the heading, search and tabs, then the Week's pick across the page, its picture large beside its name, why it is picked, Build it and Open in Brickworks, and under it the cards three to a row, each with its picture, name, designer, part count, Like, comments and Remix.](/docs/img/gallery-top.webp "The gallery's front: Top, all time.")
+![The gallery's front on a computer: the heading, search and tabs, then the Week's pick across the page, its picture large beside its name, why it is picked, Build it and Open in the studio, and under it the cards four to a row, each with its picture, name, designer, part count, Like, comments and Remix.](/docs/img/gallery-top.webp "The gallery's front: Top, all time.")
 
 ## Search the whole site {#site-search}
 
@@ -136,9 +136,9 @@ A card's picture is a photograph of the model standing on a desk: path traced in
 
 Signed in with [your collection](/docs/collection), a card also says how much of the model you have: **You have 87%** from half its parts up, **✓ You have every part** when you have them all, and nothing under half. Parts are matched by part, colour and how many, each set counting as many times as you own it (**You own** on [its page](/docs/lists#own)). Only you see it, and the gallery counts it for the whole page at once.
 
-![Four gallery cards seen signed in with a collection: the sports car says You have 73%, the corner shop You have every part with a check, the barn owl You have 64%, and the fire station, under half, says nothing of it.](/docs/img/gallery-owned.webp "What you have of each model, on its card.")
+![Four gallery cards seen signed in with a collection: the corner shop says You have every part with a check, the fire station, under half, says nothing of it, the barn owl You have 64% and the three-core rocket You have 69%.](/docs/img/gallery-owned.webp "What you have of each model, on its card.")
 
-![Two gallery cards on a phone, signed in with a collection: the sports car says You have 73% and the corner shop You have every part.](/docs/img/gallery-owned-phone.webp "The same on a phone.")
+![Two gallery cards on a phone, signed in with a collection: the corner shop says You have every part, and the fire station, under half, nothing.](/docs/img/gallery-owned-phone.webp "The same on a phone.")
 
 <!-- covers
 ui:model card

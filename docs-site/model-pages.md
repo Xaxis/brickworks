@@ -17,7 +17,7 @@ The page of a model in the gallery opens at once: a copy near you is kept for a 
 ui:shared model page and card
 -->
 
-![A model's page: the model's picture with View in 3D and the tabs About, Parts, Comments, Builds and Remixes under it, and beside it its name and designer, Build it, Open in Brickworks with With your Claude, the bar of Like, Save, Share and More, and its facts.](/docs/img/model-page.webp "A shared model's page.")
+![A model's page: the model's picture with View in 3D, its pictures and the tabs Overview, Comments, Parts, Builds and Remixes under it, and beside it its name and designer, Build it, Open in the studio with With your Claude, the bar of Like, Save, Share and More, and its facts.](/docs/img/model-page.webp "A shared model's page.")
 
 ## Look at it in 3D {#viewer}
 
@@ -161,7 +161,7 @@ Your own Claude can open a copy of any model here and change it as you ask, thro
 
 No connector yet? **Connect Claude** goes to [Connect your AI](/docs/connect#with-your-claude), and your message waits at the top of that page, to copy once Claude is connected.
 
-![A model's page with Open in Brickworks and its second half, With your Claude, pressed: under them Change it with your Claude, What should it change? with Make the roof dark blue typed, Copy for Claude, and No connector yet? Connect Claude.](/docs/img/model-claude.webp "With your Claude, on a model's page.")
+![A model's page with Open in the studio and its second half, With your Claude, pressed: under them Change it with your Claude, What should it change? with Make the roof dark blue typed, Copy for Claude, and No connector yet? Connect Claude.](/docs/img/model-claude.webp "With your Claude, on a model's page.")
 
 <!-- covers
 ui:change a model with your Claude
@@ -192,7 +192,7 @@ Type **@** and the people on the page are offered, its designer first; keep typi
 
 In the page's 3D view, or in the app's viewer of a shared model, right-click a part, or touch and hold it, and choose **Comment on this part**. With the keyboard, turn the model until the part is in the middle and press [[Shift+F10]] or the menu key. Your comment then starts "On the 2 × 4 brick" (choose **Cancel** to comment on the whole model instead) and keeps the part: its number, its colour, where it stands and its line in the file.
 
-![The Comments of a model's page: Jon Reyes's comment on the whole model, then Ivy Hart's on the 2 × 4 brick, step 12, with its pin's number, and under them Resolved (1), Jon Reyes's comment on the 2 × 2 plate folded away.](/docs/img/comments-on-parts.webp "Comments on parts, on a model's page.")
+![The Comments of a model's page: Jon Reyes's comment on the whole model, then Ivy Hart's on the 2 × 4 brick, step 12, with its pin's number, and under them Resolved (1), its one resolved comment folded away.](/docs/img/comments-on-parts.webp "Comments on parts, on a model's page.")
 
 Each one shows in 3D as a small numbered dot on its part, and its comment says where: "on the 2 × 4 brick, step 12". Press that line to turn the view to the part. On a newer version, the dot stays on the same part. A part that moved up to 20 LDU since is followed, marked *moved since*. A part that was taken off, recoloured or swapped gets no dot, and its comment names the version it was made on ("on version 1"), so a comment is never shown on a part it was not about.
 
@@ -241,7 +241,7 @@ When a model is published, Brickworks counts it against every set Rebrickable li
 
 Each set's name opens its page, where the model is listed under **Built from this set**. A model of the set itself (LDraw's model of 6080 King's Castle, say, opened from the set's page with [Make your own version](/docs/ldraw-library#every-set)) is that set's own model, not another build of it: it says *A version of LEGO® set 6080 King's Castle*, and the set's page lists it under **Versions of this set**. When its designer said it is an alternate build of a set and the set lacks some of its parts, the designer's own page says so after it, *(uses 6 parts not in the set)*; nobody else is shown that.
 
-![Under a model's name and its designer: An alternate build of 910008 Modular Construction Site, 9764 Power Puzzle Challenge Kit and 11032 Creative Color Fun, each set a link to its page.](/docs/img/model-alt-build.webp "Built from three sets, as counted when it was published.")
+![A model's page, its picture beside its name and designer, and under the picture: An alternate build of 910008 Modular Construction Site, 9764 Power Puzzle Challenge Kit and 11032 Creative Color Fun, each set a link to its page.](/docs/img/model-alt-build.webp "Built from three sets, as counted when it was published.")
 
 <!-- covers
 lib:what a model is based on

@@ -172,7 +172,7 @@
    "wait": "#models article.model img",
    "crop": [".site-head", "#models article.model >> nth=2"],
    "pad": 0,
-   "alt": "The gallery's front on a computer: the heading, search and tabs, then the Week's pick across the page, its picture large beside its name, why it is picked, Build it and Open in Brickworks, and under it the cards three to a row, each with its picture, name, designer, part count, Like, comments and Remix.",
+   "alt": "The gallery's front on a computer: the heading, search and tabs, then the Week's pick across the page, its picture large beside its name, why it is picked, Build it and Open in the studio, and under it the cards four to a row, each with its picture, name, designer, part count, Like, comments and Remix.",
    "caption": "The gallery's front: Top, all time.",
    "features": [
     "ui:gallery page",
@@ -234,7 +234,7 @@
     "#models article.model >> nth=3"
    ],
    "pad": 12,
-   "alt": "Four gallery cards seen signed in with a collection: the sports car says You have 73%, the corner shop You have every part with a check, the barn owl You have 64%, and the fire station, under half, says nothing of it.",
+   "alt": "Four gallery cards seen signed in with a collection: the corner shop says You have every part with a check, the fire station, under half, says nothing of it, the barn owl You have 64% and the three-core rocket You have 69%.",
    "caption": "What you have of each model, on its card.",
    "features": [
     "ui:model card"
@@ -264,7 +264,7 @@
     "#models article.model >> nth=1"
    ],
    "pad": 8,
-   "alt": "Two gallery cards on a phone, signed in with a collection: the sports car says You have 73% and the corner shop You have every part.",
+   "alt": "Two gallery cards on a phone, signed in with a collection: the corner shop says You have every part, and the fire station, under half, nothing.",
    "caption": "The same on a phone.",
    "features": [
     "ui:model card"

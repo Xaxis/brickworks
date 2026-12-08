@@ -16,7 +16,10 @@
     "test-account"
    ],
    "wait": ".model[data-entry]",
-   "alt": "This month's challenge page: its title and brief, The rules Brickworks checks, Enter a model and Share, and beside them the time left with its days; under them the entries in two tabs, Built by hand and Built with the assistant, each card with Vote, then How it works.",
+   "now": "2026-11-23T12:00:00Z",
+   "crop": [".site-head", ".model[data-entry] >> nth=-1"],
+   "pad": 0,
+   "alt": "This month's challenge page: its title and brief, The rules Brickworks checks, Enter a model and Share, and beside them the time left with its days; this week's quick build; then the tabs Entries and How it works, the entries Built by hand and Built with the assistant, Compare them two at a time, and each entry's card.",
    "caption": "brickworks.diy/challenge.",
    "features": [
     "ui:this month's challenge page"
@@ -38,7 +41,8 @@
     "test-account"
    ],
    "wait": "#prompt-cards .model",
-   "alt": "This week's quick build, Habitat: its brief, Start to open the template in the studio, the days left, and its entries newest first, each turning in 3D on a tap; then how it works in three steps, Start, Build and Publish.",
+   "now": "2026-11-23T12:00:00Z",
+   "alt": "This week's quick build, Habitat: its brief, Start to open the template in the studio, the days left, the tabs Entries and How it works, and its entries newest first, each turning in 3D on a tap.",
    "caption": "A weekly quick build's page, brickworks.diy/challenge?id=21.",
    "features": [
     "ui:the weekly quick build's page"
@@ -327,7 +331,7 @@
     }
    ],
    "crop": "_share_panel.@face",
-   "alt": "Share for the sports car with More options open: Enter Wheels and tracks, saying Enter lists it in the gallery with your name on it, publishes it and enters it, then Ask the builders, and Publish at its foot.",
+   "alt": "Share for the sports car with More options open: its words, tags, kind and licence, then Enter Wheels and tracks with Built by hand, saying Enter lists it in the gallery with your name on it, publishes it and enters it, over Share progress and Publish.",
    "caption": "Enter, under More options while the model keeps the rules: one press publishes and enters it.",
    "features": [
     "ui:Enter from Share"

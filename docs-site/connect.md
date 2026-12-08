@@ -52,7 +52,7 @@ Every model's page has **With your Claude** beside **Open in the studio** ([A mo
 
 Came here from a model's page with **Connect Claude**? Your message is waiting at the top of this page: connect Claude [as above](#in-the-app), then press **Copy it** and paste it into a new chat there.
 
-![A model's page with Open in Brickworks and its second half, With your Claude, pressed: under them Change it with your Claude, What should it change? with Make the roof dark blue typed, Copy for Claude, and No connector yet? Connect Claude.](/docs/img/connect-with-claude.webp "A model's page hands your Claude the model.")
+![A model's page with Open in the studio and its second half, With your Claude, pressed: under them Change it with your Claude, What should it change? with Make the roof dark blue typed, Copy for Claude, and No connector yet? Connect Claude.](/docs/img/connect-with-claude.webp "A model's page hands your Claude the model.")
 
 ## Claude on your own key {#api-key}
 

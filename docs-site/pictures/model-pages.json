@@ -16,7 +16,7 @@
     "test-account"
    ],
    "wait": "a.picture img",
-   "alt": "A model's page: the model's picture with View in 3D and the tabs About, Parts, Comments, Builds and Remixes under it, and beside it its name and designer, Build it, Open in Brickworks with With your Claude, the bar of Like, Save, Share and More, and its facts.",
+   "alt": "A model's page: the model's picture with View in 3D, its pictures and the tabs Overview, Comments, Parts, Builds and Remixes under it, and beside it its name and designer, Build it, Open in the studio with With your Claude, the bar of Like, Save, Share and More, and its facts.",
    "caption": "A shared model's page.",
    "features": [
     "ui:shared model page and card",
@@ -195,7 +195,7 @@
    ],
    "crop": "#comments",
    "pad": 12,
-   "alt": "The Comments of a model's page: Jon Reyes's comment on the whole model, then Ivy Hart's on the 2 × 4 brick, step 12, with its pin's number, and under them Resolved (1), Jon Reyes's comment on the 2 × 2 plate folded away.",
+   "alt": "The Comments of a model's page: Jon Reyes's comment on the whole model, then Ivy Hart's on the 2 × 4 brick, step 12, with its pin's number, and under them Resolved (1), its one resolved comment folded away.",
    "caption": "Comments on parts, on a model's page.",
    "features": [
     "ui:comment on a part in 3D",
@@ -513,7 +513,7 @@
     "#claude-panel"
    ],
    "pad": 12,
-   "alt": "A model's page with Open in Brickworks and its second half, With your Claude, pressed: under them Change it with your Claude, What should it change? with Make the roof dark blue typed, Copy for Claude, and No connector yet? Connect Claude.",
+   "alt": "A model's page with Open in the studio and its second half, With your Claude, pressed: under them Change it with your Claude, What should it change? with Make the roof dark blue typed, Copy for Claude, and No connector yet? Connect Claude.",
    "caption": "With your Claude, on a model's page.",
    "features": [
     "ui:change a model with your Claude"
@@ -1118,7 +1118,7 @@
     "#alt-build"
    ],
    "pad": 12,
-   "alt": "Under a model's name and its designer: An alternate build of 910008 Modular Construction Site, 9764 Power Puzzle Challenge Kit and 11032 Creative Color Fun, each set a link to its page.",
+   "alt": "A model's page, its picture beside its name and designer, and under the picture: An alternate build of 910008 Modular Construction Site, 9764 Power Puzzle Challenge Kit and 11032 Creative Color Fun, each set a link to its page.",
    "caption": "Built from three sets, as counted when it was published.",
    "features": [
     "ui:shared model page and card",

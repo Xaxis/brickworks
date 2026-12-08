@@ -123,7 +123,7 @@
    "crop": ["_over_model", "_brickify"],
    "width": 1000,
    "settle": 60,
-   "alt": "The fox brickified on the baseplate in orange, brown, white and black, on a black stand, and the panel saying it is down: 250 parts, buildable in one piece, in 17 steps, with Booklet, BrickLink, Rebrickable and Close.",
+   "alt": "The fox brickified on the baseplate in orange, brown, white and black, on a black stand, and the panel saying it is down: 250 parts, buildable in one piece, in 17 steps, with Booklet, BrickLink and Rebrickable, and its × to close it.",
    "caption": "The fox, brickified at 24 studs.",
    "features": [
     "ui:brickify a 3d model",
