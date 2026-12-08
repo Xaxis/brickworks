@@ -1484,7 +1484,8 @@ type a minted code (`mintCode`) and so still drive the real `/auth/v1/verify`.
   `page_state()` and `controls_by_name()` (`challenge_line`,
   `challenge_hide`, `challenge_test`, `challenge_publish`, `challenge_page`).
 - `Enter from Share` (`src/ui/share_panel.gd`): `share_enter` ("Enter
-  <title>") and `share_way` under Publish while the line's rules pass
+  <title>") and `share_way` in the foot over Publish, never scrolled out of
+  sight (apphunt3: in the form a 390 phone had it at y 899), while the line's rules pass
   (`ChallengeLine.passes`, a Tested not known counted as passing);
   `publish_and_enter` lists it with the name, publishes, then `POST
   ?op=enter {model, way}`; `page_state` `enter_shown`, `enter_text`,
