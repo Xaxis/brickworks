@@ -287,8 +287,13 @@ for (const shot of shots) {
     const [width, height] = shot.viewport || [1280, 800];
     const started = Date.now();
     const phone = Boolean(shot.phone);
+    // No service worker. The site installs one at its secure address once a
+    // page is up (web/push.js), and what it fetches no route here answers:
+    // challenge-pair's frames, loaded again after it came, were the real
+    // brickworks.diy's, which has no such model ("There is no model at this
+    // link", polish3 12-08). gallery_flow and postkit_flow block it so too.
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: Number(shot.scale || 1),
-      isMobile: phone, hasTouch: phone,
+      isMobile: phone, hasTouch: phone, serviceWorkers: "block",
       colorScheme: theme, reducedMotion: "reduce", extraHTTPHeaders: headers, locale: "en-GB",
       timezoneId: "UTC" });
     const said = given(shot);
