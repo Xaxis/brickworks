@@ -21,6 +21,8 @@ const CONTROLS := "res://assets/ui/controls/"
 
 static var _sources: Dictionary = {}    ## path -> SVG text
 static var _textures: Dictionary = {}   ## "path@height" -> ImageTexture
+## "path@height" -> the Image its texture was made from (icon_for).
+static var _images: Dictionary = {}
 
 
 ## The SVG itself, read once.
@@ -90,7 +92,12 @@ static func icon_for(path: String, tall: float, at_density: float) -> ImageTextu
 		return null
 	var key: String = "%s@%d=%d" % [path, drawn.get_height(), roundi(tall)]
 	if not _textures.has(key):
-		var sized := ImageTexture.create_from_image(drawn.get_image())
+		# Made from the picture as it was drawn, never read back from the
+		# texture: in a browser a texture's get_image() waits for whatever
+		# frame is being drawn in software, and the first icon made after the
+		# first frame waited 1.7 s for it (buildlazy, 12-08).
+		var pixels: int = maxi(roundi(tall * at_density), 1)
+		var sized := ImageTexture.create_from_image(_images["%s@%d" % [path, pixels]])
 		sized.set_size_override(Vector2i(maxi(roundi(tall * drawn.get_width() / drawn.get_height()), 1),
 			maxi(roundi(tall), 1)))
 		_textures[key] = sized
@@ -112,4 +119,5 @@ static func texture_for(path: String, tall: float, at_density: float) -> ImageTe
 		return null
 	var texture := ImageTexture.create_from_image(drawn)
 	_textures[key] = texture
+	_images[key] = drawn
 	return texture
