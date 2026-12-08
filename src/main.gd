@@ -9502,7 +9502,7 @@ func _build_ui() -> void:
 		_over_model)
 	# The radial menu made once the start has settled, not in its frames: its
 	# first right button then finds it ready (_radial_press makes it if not).
-	get_tree().create_timer(2.0).timeout.connect(_make_radial)
+	get_tree().create_timer(2.0).timeout.connect(_make_radial_soon)
 	# A bin built from a set follows the person's marks as they change
 	# (lbfix): what is marked missing is out of it at once.
 	if _shell.collection_store != null:
@@ -15539,10 +15539,29 @@ var _radial_at := Vector2.ZERO
 var _radial_keys: bool = false
 
 
-func _make_radial() -> void:
+## [method _make_radial] once its two scripts are compiled on a worker.
+## Compiled here, the ring's scene (34 ms) and RadialRings (43 ms) were one
+## frame of 80 ms two seconds into every start, under whatever the person
+## had just begun: simplemore's first open of Every brick on a phone (12-08).
+## Made by then on a right press, this takes nothing more.
+func _make_radial_soon() -> void:
+	await _after_pick_warm()
+	var rings: GDScript = await Later.script_in_background(&"RadialRings", null)
+	var scene: PackedScene = null
+	if ResourceLoader.load_threaded_request(RADIAL_SCENE) == OK:
+		while ResourceLoader.load_threaded_get_status(RADIAL_SCENE) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+		scene = ResourceLoader.load_threaded_get(RADIAL_SCENE) as PackedScene
+	if rings != null:
+		_make_radial(scene)
+
+
+## [param scene]: the ring's scene loaded already, else loaded here.
+func _make_radial(scene: PackedScene = null) -> void:
 	if _radial != null or _shell == null or not is_inside_tree():
 		return
-	var scene: PackedScene = load(RADIAL_SCENE) as PackedScene
+	if scene == null:
+		scene = load(RADIAL_SCENE) as PackedScene
 	if scene == null:
 		return
 	_rings = Later.make(&"RadialRings") as RefCounted
