@@ -21465,3 +21465,6 @@ msgstr "Maquetar esta página a mano: arrastra sus imágenes, su lista de piezas
 
 msgid "The booklet's page"
 msgstr "La página del manual"
+
+msgid "Sign in to publish"
+msgstr "Inicia sesión para publicar"

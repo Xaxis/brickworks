@@ -21466,3 +21466,6 @@ msgstr "Diese Seite von Hand gestalten: Bilder, Teileliste, Callout und Nummern 
 
 msgid "The booklet's page"
 msgstr "Die Seite der Anleitung"
+
+msgid "Sign in to publish"
+msgstr "Zum Veröffentlichen anmelden"

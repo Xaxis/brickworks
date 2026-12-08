@@ -487,7 +487,10 @@ they have. A Claude connector belongs to the account that switched it on.
   the same link, and "Publish again" after Unpublish brings it back there. A
   link that is another account's (403) or gone (404) is replaced by a new one;
   New and Clear forget it. Opening the panel asks `?op=mine` whether its link
-  is up or taken down. Signed out, it says to sign in. **List it in the
+  is up or taken down. Signed out, its one act is Sign in to publish (the one
+  primary, `share_sign_in`), with no Publish or Share progress and no second
+  line (SharePanel._signed_out, uxfixB 12-08); signed in, Publish is the one
+  primary. **List it in the
   gallery** (`share_list`, 2026-10-13): off for a model with no link, set from
   `?op=mine` for one with (so updating a listed link does not unlist it), and
   disabled with a word when Brickworks took the model out; sent as `listed`

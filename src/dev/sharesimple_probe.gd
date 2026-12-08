@@ -380,11 +380,14 @@ func _the_studio() -> void:
 	if not panel.visible:
 		panel.open()
 	await _settle()
+	# Under Full's More options too since uxfixB (uxaudit3 #4: Share does one job).
+	panel.show_more()
+	await _settle()
 	step = int(_main.call("_timeline_page"))
 	question = panel.controls_by_name().get("share_question")
 	ask = panel.controls_by_name().get("share_ask")
 	if question == null or ask == null:
-		_check(false, "Ask the builders is in Full's form")
+		_check(false, "Ask the builders is under Full's More options")
 		return
 	want_hint = "How should I build step %d?" % step
 	_check(step >= 1 and question.text.is_empty() and question.placeholder_text == want_hint,

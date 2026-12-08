@@ -614,7 +614,7 @@ func setup() -> void:
 		+ "publish it as finished."
 	_progress.pressed.connect(func() -> void: publish(true))
 	_sign_in = Button.new()
-	_sign_in.text = "Sign in"
+	_sign_in.text = "Sign in to publish"
 	_sign_in.name = "share_sign_in"
 	_sign_in.theme_type_variation = &"PrimaryButton"
 	_sign_in.tooltip_text = "Sign in or make an account with your email: a link needs one, a look at it does not"
@@ -1062,7 +1062,9 @@ func _dress() -> void:
 	# the guidelines' target.
 	_guidelines.custom_minimum_size.y = BwTokens.CONTROL_TOUCH if finger else 0.0
 	_say_agree()
-	_publish.theme_type_variation = &"SecondaryButton" if _sign_in.visible else &"PrimaryButton"
+	# One primary: Publish signed in, Sign in to publish signed out, never both
+	# shown (_signed_out).
+	_publish.theme_type_variation = &"PrimaryButton"
 
 
 ## The on-screen keyboard up over a field typed in, and the sheet still too
@@ -1325,6 +1327,9 @@ func _show_model(said: String = "") -> void:
 	else:
 		_status.text = "This model has a link. Publish again to update what it shows." if said.is_empty() else said
 		_check_link(store.share_id, fresh, said.is_empty())
+		_signed_out(_wants_sign_in())
+		if not account.changed.is_connected(_on_account):
+			account.changed.connect(_on_account)
 	_follow_age()
 	_ask_prompt()
 	# Its way as the app knows who laid its parts; the rules ticked afresh.
@@ -1607,14 +1612,34 @@ func _fill_opens() -> void:
 ## nothing signed in, that sharing waits while the session kept here is
 ## renewed (Account.renewing), and that it needs a sign-in signed out.
 func _waiting_words() -> String:
-	_sign_in.visible = not account.renewing and not account.signed_in() and sign_in.is_valid()
+	_signed_out(_wants_sign_in())
 	if account.renewing:
 		return Account.waiting_words("Publish goes on")
-	return "" if account.signed_in() else "Sign in to Brickworks to share a model."
+	# Signed out, the intro is the one sentence and Sign in to publish says
+	# the rest (uxfixB, the lead 12-08): a second line saying it again stood
+	# over two yellow-and-grey answers, Sign in beside Publish.
+	return ""
+
+
+## Whether nobody is signed in, nor being signed in again, and the app can
+## take the person to sign in.
+func _wants_sign_in() -> bool:
+	return not account.renewing and not account.signed_in() and sign_in.is_valid()
+
+
+## Signed out ([param out]): one act, Sign in to publish, the one primary,
+## and no Publish or Share progress, which wait on it; signed in, Publish is
+## the one primary.
+func _signed_out(out: bool) -> void:
+	_sign_in.visible = out
+	_show(_publish, not out)
+	_show(_progress, not out)
 
 
 ## The account's renewal answered while the panel said it waited on it.
 func _on_account() -> void:
+	if visible:
+		_signed_out(_wants_sign_in())
 	if visible and state == "idle" and store.share_id.is_empty() \
 			and (_status.text == Account.waiting_words("Publish goes on") or _sign_in.visible):
 		_status.text = _waiting_words()
@@ -1721,7 +1746,7 @@ func _publish_on(as_wip: bool, press: int) -> String:
 		return ""
 	if token.is_empty():
 		_fail("Sign in to Brickworks to share a model.")
-		_sign_in.visible = sign_in.is_valid()
+		_signed_out(sign_in.is_valid())
 		return ""
 	if as_wip and _author.text.strip_edges().is_empty():
 		await _suggest_author()

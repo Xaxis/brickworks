@@ -76,6 +76,11 @@ func _run() -> void:
 
 func _booklet(tag: String) -> void:
 	print("\n  Booklet")
+	if Phone.on() and not Phone.wide():
+		# A phone keeps the Booklet's tools in its timeline's More, with no
+		# panel beside the model (Main.toggle_booklet).
+		print("  --    a phone's Booklet is its timeline's More: no page beside a panel")
+		return
 	await _main.call("toggle_booklet")
 	await _frames(20)
 	var steps: StepsBar = _main.get("_steps")
@@ -146,6 +151,20 @@ func _share(tag: String) -> void:
 	_check("its few: %s" % ", ".join(shown), shown.has("share_name") and shown.has("share_list")
 		and (shown.has("share_publish") or shown.has("share_sign_in")) and not shown.has("share_enter")
 		and not shown.has("share_question") and not shown.has("share_ask"))
+	# One sentence and one primary: signed out, Sign in to publish and no
+	# Publish; signed in, Publish (the lead, 12-08).
+	var signed_in: bool = (_main.get("_account") as Account).signed_in()
+	var status: Label = panel.get("_status")
+	var acts: Array = []
+	for name: String in ["share_publish", "share_sign_in", "share_progress"]:
+		if shown.has(name):
+			acts.append(name)
+	var one: Button = (panel.get("_publish") if signed_in else panel.get("_sign_in")) as Button
+	var want: Array = ["share_publish"] if signed_in else ["share_sign_in"]
+	_check("signed %s: one act, %s, the one primary, and no second sentence (%s; status \"%s\")" % [
+		"in" if signed_in else "out", one.text, ", ".join(acts), status.text],
+		acts == want and one.theme_type_variation == &"PrimaryButton"
+		and (signed_in or one.text == "Sign in to publish") and not status.is_visible_in_tree())
 	var agree: RichTextLabel = panel.get("_guidelines")
 	var publish: Control = panel.get("_publish")
 	var sign_in: Control = panel.get("_sign_in")
@@ -160,6 +179,24 @@ func _share(tag: String) -> void:
 		_say(root.get_visible_rect())], root.get_visible_rect().grow(1.0).encloses(primary.get_global_rect())
 		and face.get_global_rect().grow(1.0).encloses(primary.get_global_rect()))
 	await _shot("share_%s" % tag)
+	if not signed_in:
+		# Signed in (a token of the probe's own, as sharesimple's): Publish
+		# the one primary, Sign in gone.
+		var account: Account = _main.get("_account")
+		await account.deployment.wait()
+		account.email = "delivered+uxfixb-app@resend.dev"
+		account._access = "uxfixb-probe-token"
+		account._expires_at = Time.get_unix_time_from_system() + 3600.0
+		account.over_13 = true
+		account.state = Account.State.SIGNED_IN
+		account.changed.emit()
+		await _frames(20)
+		var now: PackedStringArray = panel.call("controls_shown")
+		var publish_now: Button = panel.get("_publish")
+		_check("signed in: Publish the one primary, Sign in gone (%s)" % ", ".join(now),
+			now.has("share_publish") and not now.has("share_sign_in") and publish_now.is_visible_in_tree()
+			and publish_now.theme_type_variation == &"PrimaryButton")
+		await _shot("share_signed_in_%s" % tag)
 	panel.call("show_more", true)
 	await _frames(20)
 	var more: Dictionary = panel.call("controls_by_name")
@@ -182,11 +219,12 @@ func _open(tag: String) -> void:
 	var dialog: Control = _main.get("_open_dialog")
 	_check("Open is a dialog of cards", dialog != null and dialog.is_visible_in_tree()
 		and int((dialog.call("page_state") as Dictionary).get("cards", 0)) > 0)
-	for _n: int in 600:
-		await process_frame
-		if int((dialog.call("page_state") as Dictionary).get("pictured", 0)) >= 6:
-			break
-	print("  --    %s" % str(dialog.call("page_state")))
+	# The examples' pictures ship with the app: every card has its picture
+	# as it opens, none blank (the lead, 12-08: five blank cards at 1280).
+	await _frames(4)
+	var state: Dictionary = dialog.call("page_state")
+	_check("every card has its picture as it opens (%d of %d)" % [int(state["pictured"]), int(state["cards"])],
+		int(state["cards"]) > 0 and int(state["pictured"]) == int(state["cards"]))
 	await _shot("open_%s" % tag)
 	await _key(KEY_ESCAPE)
 	await _frames(6)

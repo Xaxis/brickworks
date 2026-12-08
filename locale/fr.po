@@ -21465,3 +21465,6 @@ msgstr "Mettre cette page en page à la main : déplacez ses images, sa liste de
 
 msgid "The booklet's page"
 msgstr "La page de la notice"
+
+msgid "Sign in to publish"
+msgstr "Se connecter pour publier"
