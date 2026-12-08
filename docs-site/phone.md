@@ -1,7 +1,8 @@
 ---
 ai: On a touch screen, or in a browser window as small as a phone, the studio is laid out for a finger: a header with Menu, a row of tools along the foot (a column down the right edge on a phone held on its side), and the parts, the colours and the rest in sheets over the model, or in panels beside it on its side. The model, its undo and its file are the same as on a computer; an assistant edits it the same way.
 rules:
-  - The phone's header holds the mark, the model's name, the assistant (when on), Undo, Redo and, in a browser, Menu; Simple | Full only where the name keeps its room, else Simple mode is More's last tile. Account is in Menu and beside More's Done, not a button of its own.
+  - The phone's header holds the mark, the model's name, the assistant (when on), Undo, Redo and, in a browser, Menu; Simple | Full only where the name keeps its room. Simple mode is one of More's first rows, and Settings and Account are its last rows.
+  - Every sheet closes with the × at its head, and a phone's sheets stand on the row of tools, which stays in reach.
   - A finger held still on a part opens its actions; nothing is taken off.
   - Two fingers tapped undo and three redo, on a phone or a tablet.
 title: On a phone or a tablet
@@ -38,12 +39,13 @@ ui:finger taps to undo and redo and turn
 
 ## The parts sheet {#parts}
 
-![The parts sheet on a phone, 390 pixels across, over the lower half of the screen: Parts and Done at its head, the search, one strip of All, Recent, Favourites, Fits and the kinds, and the parts as pictures, the colour for new parts at its foot, the red car still in sight above it.](/docs/img/phone-parts-sheet.webp "Parts on a phone: the same parts browser as on a computer, laid out for a finger.")
+![The parts sheet on a phone, 390 pixels across, standing on the row of tools: the tabs Parts, Model and Steps and its × at its head, the search, one row of All, Recent, Favourites, Fits and More…, two whole rows of parts as pictures, the colour for new parts at its foot, and the view of the model above it.](/docs/img/phone-parts-sheet.webp "Parts on a phone: the same parts browser as on a computer, laid out for a finger.")
 
-**Parts** opens the same [parts browser](/docs/parts-bin) as a computer's, as a sheet over the lower half of the screen.
+**Parts** opens the same [parts browser](/docs/parts-bin) as a computer's, as a sheet that stands on the row of tools, so they stay in reach while it is up. Half open, it shows two whole rows of parts and the colour for new parts under them.
 
+- Along its top, **Parts**, **Model** and **Steps**, as the left panel has them on a computer: **Model** is the model tree, **Steps** the model's steps, a row each; tap a step to see it on the timeline. The **×** closes the sheet.
 - Swipe its head up to fill the screen, down to half, or most of the way down to close it.
-- The search is at the top. Under it, one strip you swipe sideways: **All**, **Recent**, **Favourites**, **Fits**, then the kinds of part. **More…** at its end has **Techniques**, **New parts** and every kind.
+- The search is at the top. Under it, one row of whole chips: **All**, **Recent**, **Favourites**, **Fits** and the kinds that fit, then **More…**, which has **Techniques**, **New parts** and every kind.
 - Tap a part to take it in hand: the sheet goes and the model is all there. A part with printed versions shows how many at its corner; tap the number to see them.
 - At its foot, the colour for new parts. **All 90 colours** (or however many) opens **Colour** with the part in hand's own colours first, each saying in how many sets it comes in that colour, and **rare** where it is three or fewer. On its side the panel leaves the foot out for its parts; **Colour** on the rail opens the same.
 - While you type, the sheet fills the room above the keyboard, so what the search finds is in sight.
@@ -51,7 +53,7 @@ ui:finger taps to undo and redo and turn
 
 ## More {#more}
 
-**More** opens on the commands used most, two to a line upright and up to four on its side: **Save**, **Search commands and parts**, **Open recent**, **Instructions**, **Timeline**, **Render**, **Measure**, **Cut away**, **Check stability**, **Simulate mechanism**, **Motions**, **Select all** and **Share**, then **Simple mode** where the header has no room for it. **Settings** and **Account** sit beside **Done** at the top. Under the tiles is every menu, **File** to **Help**, each folded under its name: tap one to open it.
+**More** is a menu, a row each with its picture, as the menus on a computer look. It opens on the commands used most: **Save**, **Open recent**, **Search commands and parts**, **Fit** and **Simple mode**. Under them is every menu, **File** to **Help**, each folded under its name: tap one to open it (**Instructions** is in **File**, **Timeline** in **Build**, **Render**, **Measure** and **Check stability** in **Tools**, **Cut away** in **View**). Last come **Settings…** and **Account…**. **Share** is in the header.
 
 **Search commands and parts** is the box [[Ctrl+K]] opens on a computer; **Open recent** lists your saved models, newest first.
 

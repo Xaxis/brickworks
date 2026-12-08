@@ -1011,13 +1011,27 @@ picture the assistant is shown.
   connectors and read off the picture view by view; the window's colours
   and legend; pictures in SEEING2_SHOTS or user://seeing2_probe).
 - `connection points` (`src/ui/joint_marks.gd`, `JointMarks`, a Later class
-  made by `Shell._process` the first time a part is in hand or under the
-  pointer; `Builder.joint_end`; APP_UX9 jointmarks): View › Connection
-  points, on out of the box (ShellPrefs `joint_marks`), marks where parts
-  connect: with a part in hand, those of the parts within four studs of it
-  (`REACH`, nearest first, `MOST` 2,000 at most, a part of more than `BIG`
-  marks only those near where it is pointed at); with nothing in hand, the
-  part under the pointer's. Read from the part as the hand seats it
+  made by `Shell._process` the first time a part is in hand;
+  `Builder.joint_end`; APP_UX9 jointmarks, quiet since studmarks 12-07):
+  View › Connection points, on out of the box (ShellPrefs `joint_marks`),
+  marks where the part in hand can connect on the parts within four studs
+  of it (`REACH`, nearest first, `MOST` 2,000 at most, a part of more than
+  `BIG` marks only those near where it is pointed at); nothing with nothing
+  in hand. In the window each mark is quiet: its shape's outline alone at
+  `QUIET_SIZE` (a stud's a 3 LDU ring on its top), a line `LINE_PX` wide,
+  translucent (`QUIET_ALPHA`), no fill and no edge, in the theme's focus
+  blue, deep on a light part and pale on a dark one or in a hole
+  (`BuildFeel.deep_on`, by WCAG contrast); whole within `SOFT` of the part
+  in hand's box, fading to none at `REACH`; gone where it is under a few
+  pixels; grey ones (what the hand cannot take) not drawn; those inside the
+  ghost's box left to BuildFeel's lit rings (where it lands: a 3.6 LDU ring
+  on each stud's top, 2.25 px, the same blue by the ghost's colour). The
+  owner's ask: the solid blue discs in dark rims on every open stud
+  swamped the model. `tools/probe.sh studmarks_probe -- --pictures=DIR
+  [--light] [--phone]` pictures the car, close, the hotel and close on its
+  roof with the marks on and off and checks they cover under 3% of the
+  model's pixels; `--time` times the hotel's frame with them on and off.
+  Read from the part as the hand seats it
   (`JointSnap.ends_for`, the stud connectors, `PartMesh.sockets`): filled for
   what goes in (stud, pin, axle as a cross, bar, ball, hinge pin), hollow
   for what takes one (anti-stud, pin hole, axle hole as a cross, clip,
@@ -1031,11 +1045,13 @@ picture the assistant is shown.
   take, faint grey what it cannot (`JointSnap.mates`; studs and anti-studs
   by the hand's own), amber the hand's own end on the joint it is aimed at,
   over everything. Drawn as one MultiMesh of quads, the shapes worked out in
-  the shader, a dark edge 1.25 px round each; flat on its face and gone from
+  the shader (a session's picture in full, a dark edge 1.25 px round each);
+  flat on its face and gone from
   behind, balls and sockets to the eye, bars and clips along their length.
-  The card cuts the batch to `REACH` of the hand each frame (the shader's
-  `near_lo`/`near_hi`, set by `_show_near`; a session's picture draws with
-  the shared material, uncut), so the batch holds the parts within `REACH`
+  The card fades and cuts the batch to `REACH` of the hand each frame (the
+  shader's `near_from`/`near_lo`/`near_hi`, the part in hand's frame and
+  box, set by `_show_near`; a session's picture draws with the shared
+  material, full and uncut), so the batch holds the parts within `REACH`
   and a margin (none at first, half `SLACK` then `SLACK` while the parts
   found stay under a quarter of `MOST`, a step back when they reach it, so
   Orthanc is found within `REACH` alone) and
@@ -1290,14 +1306,32 @@ picture the assistant is shown.
   | Space held / Alt held (Alt-Shift slides, Ctrl-Alt zooms) | `hand` / `orbit` | pictures |
   | a wheel notch, swipe, pinch or key, for 350 ms | `zoom_in` `zoom_out` `hand` `orbit` | pictures |
   | buttons, sliders, the view cube / text fields / a splitter | (the control's) | pointing hand / I-beam / Godot's split arrows |
+  | anywhere on the interface: the app bar and its menus open, the tool bar, the panels, the inspector, the status line, the timeline, dialogs and their dim, popovers | `interface` | the platform's own (arrow, or the control's hand / I-beam / resize), never a picture |
 
   The tools' pointers show over parts and over nothing alike, as the three
   programs do; a drag over nothing still turns the view and says so by
   grabbing. `Main._cursor_state()` fills a `Cursors.Situation` from live state
   every frame and `Cursors.choose()` picks — polled, so a drag ended outside
   the window, a dialog closed by a key and Escape cannot leave a stale cursor.
-  It is shown as Godot's default cursor shape (where no control is under the
-  pointer, which is exactly the model). Every `BaseButton` and `Slider` gets a
+  It is shown as Godot's default cursor shape, over the model only
+  (`Cursors.show_for`, `Cursors.over_model`): Godot shows the default not only
+  where no control is but over every control whose own shape is the arrow (a
+  panel, a menu's rows, a label, a dialog's face), so a tool's picture on the
+  default was drawn over all of them, Paint's bucket over File's menu (the
+  owner, 12-07: "the cursor feature doesn't appropriately change based on the
+  area it's over"). Over the interface the state is `interface` and the default
+  the arrow: the control under the pointer, an open menu or a dialog holding the
+  window (`Window.popup_window`, `exclusive`, an embedded window under the
+  pointer; tooltips passed through), or one of the app's panels by
+  `Main._over_panel_at`, where a click is the interface's. A drag begun on the
+  model keeps its pointer across the interface until it is let go (the sheet
+  below); then the zone's own. `cursorzones_probe` (tools/suite/windowed.txt)
+  puts on every tool, reads the pointer over a part and over each zone three
+  ways (the shape given, the picture hung on it, and the pixels the X server
+  draws, `tools/x_cursor.py` over XFixes) and pictures Paint over each zone with
+  the real pointer drawn in; `cursor_check.mjs` does Paint over File, File's
+  menu open, the tool bar, the parts panel, the inspector and the status line
+  in a browser (`interface`, a CSS keyword, no `url()`). Every `BaseButton` and `Slider` gets a
   pointing hand (`Cursors._point_at`, on `node_added`), the view cube sets its
   own. There are thirteen pictures and Godot only hangs a picture on one of its
   seventeen system shapes, most of which the interface, the print studio's

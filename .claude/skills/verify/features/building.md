@@ -436,12 +436,28 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   Its Parts sheet holds the parts browser (`PhoneShell._mount_browser`). Every phone and
   tablet sheet (Parts, Colour, More, This part, Open recent: `PhoneShell.Sheet`) wears a
   question's sheet look (phonelook 2026-12-07): its face is the touch theme's Sheet role
-  (FrameLeft/FrameRight beside the model), SheetHandle grip, DialogTitle with Done a
-  SecondaryButton on the title's line, rows ListRow, More's tiles CardButton, laid out by
+  (FrameLeft/FrameRight beside the model), SheetHandle grip, DialogTitle and the × a
+  question's sheet has (`Sheet.done`, IconButton, tooltip and name Done, still
+  `phone_sheet_<title>_done`), rows ListRow, laid out by
   the point in `Sheet.face` and drawn PhoneShell.p(1) to the point; the browser in it brings
   no face (`DockInSheet`, `DockBodyInSheet`, `DockFootInSheet`), and its strip shows only
-  chips whole, the rest under More… (`PartsDock._fit_strip`, places by their twins there).
-  Pictured by bench/results/phonelook-2026-12-07/shots.mjs. The integrated studio
+  chips whole, More… the strip's last chip straight after them, the rest under More…
+  (`PartsDock._fit_strip`, places by their twins there; Techniques one tap under it).
+  Pictured by bench/results/phonelook-2026-12-07/shots.mjs. To its drawn target since
+  phonelook2 (2026-12-07, phone.png and menu.png): a phone's sheets stand on the dock
+  (`Sheet._under`), its tools in reach with one up; the Parts sheet's head is the tabs
+  Parts, Model and Steps (`Sheet.add_tabs`, `PhoneShell._show_page`: Model lends the
+  model tree from its drawer, drawn in the window's units by `PhoneShell.Unscaled`, and
+  gives it back as the page or the sheet goes; Steps a row a step, a tap showing the
+  timeline there), and its half stop is two whole rows of tiles and the colours' line
+  (`PhoneShell._parts_half`, `Sheet.half_wants`); More is a menu's rows
+  (`PhoneShell._fill_more`, `Sheet.add_menu_row`, `_picture`: a line picture, the words,
+  a chevron where it opens a list): Save, Open recent, Search, Fit, Simple mode
+  (`Commands.MORE_TILES`, still `phone_quick_<command>`), File to Help, then Settings and
+  Account (still `phone_sheet_more_settings`/`_account`), no Share; and Settings' rows give
+  way on a phone's sheet (`ControlsDialog._fit_rows`), so at 150% on a 390 phone it is
+  inside the window. Checked by `phonelook2 probe` (`--pictures=DIR`; PROBE_SIZE 360x780,
+  430x932, 1024x1366). The integrated studio
   is walked as a person builds by `ngint_walk probe` (`--walk=full|simple|phone`,
   `--only=dark|light`, `--pictures=DIR`): a new model, 20 parts from the browser (the first
   seat both settling and snapping in its frame), select and drag, turn and colour by the

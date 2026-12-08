@@ -15,15 +15,16 @@
 ##   face     each sheet's face is the touch theme's Sheet (a side panel's
 ##            FrameLeft or FrameRight), its top corners the theme's r4, drawn
 ##            at the phone's units to the point; its grip the SheetHandle; its
-##            title DialogTitle with no size of its own; Done a SecondaryButton
-##            on the title's line, inside the sheet;
+##            title DialogTitle with no size of its own; its close the × a
+##            question's sheet has (IconButton, named Done; phonelook2) on the
+##            title's line, inside the sheet;
 ##   body     the browser in the Parts sheet has no face (DockInSheet, its box
 ##            empty); every chip shown on its strip is whole inside the strip;
 ##   dock     with a sheet open only that sheet's button is pressed, and the
 ##            tool in use is not inked; with none open nothing is pressed and
 ##            Select (the tool in use) is inked; the dock says Rotate;
-##   sheets   Colour, More (Settings and Account SecondaryButtons beside Done)
-##            and This part wear the same face, and a question (Delete's, a
+##   sheets   Colour, More (Settings and Account rows of its list since
+##            phonelook2) and This part wear the same face, and a question (Delete's, a
 ##            BwSheet on a phone) is pictured beside them.
 ## --pictures=DIR keeps each, <theme>_<what>_<w>x<h>.png.
 extends SceneTree
@@ -137,23 +138,20 @@ func _walk(theme: String) -> void:
 	await _picture(theme, "colour")
 	(_phone.get("_colours") as Control).call("close")
 	await _frames(6)
-	# More, Settings and Account beside Done.
+	# More: Settings and Account its rows, as the rest are (phonelook2), none
+	# beside the × on its head.
 	await _tap(_phone.controls_by_name().get("phone_more"))
 	await _frames(20)
 	var more: Control = _phone.get("_more")
 	await _face(theme, more)
-	var row: HBoxContainer = more.get("title_row") as HBoxContainer
-	var heads: int = 0
-	var dressed: bool = true
-	for node: Node in row.get_children():
-		var button := node as Button
-		if button == null or not button.has_meta("head") or not button.visible:
-			continue
-		heads += 1
-		dressed = dressed and button.theme_type_variation == &"SecondaryButton" \
-			and more.get_global_rect().grow(0.5).encloses(button.get_global_rect())
-	_check("%s: More's %d buttons beside Done are SecondaryButtons inside the sheet" % [theme, heads],
-		heads > 0 and dressed)
+	var named_more: Dictionary = _phone.controls_by_name()
+	var settings_row: Button = named_more.get("phone_sheet_more_settings") as Button
+	var title_row: HBoxContainer = more.get("title_row") as HBoxContainer
+	var beside: Array = title_row.get_children().filter(func(node: Node) -> bool: return node.has_meta("head"))
+	_check("%s: More's Settings a ListRow of its list, nothing beside the × (%s)" % [theme,
+		settings_row.theme_type_variation if settings_row != null else "none"],
+		settings_row != null and settings_row.theme_type_variation == &"ListRow" and beside.is_empty()
+		and not title_row.is_ancestor_of(settings_row))
 	await _dock(theme, "more")
 	await _picture(theme, "more")
 	more.call("close")
@@ -204,13 +202,13 @@ func _face(theme: String, sheet: Control) -> void:
 	_check("%s: %s's title DialogTitle at the theme's size (%d)" % [theme, title,
 		words.get_theme_font_size("font_size")], words.theme_type_variation == &"DialogTitle"
 		and not words.has_theme_font_size_override("font_size"))
+	# Its close the × a question's sheet has (phonelook2), named Done.
 	var done: Button = sheet.get("done") as Button
-	var done_box := done.get_theme_stylebox("normal") as StyleBoxFlat
 	var row: Control = sheet.get("title_row") as Control
-	_check("%s: %s's Done a SecondaryButton on the title's line, round (%d), inside the sheet" % [theme, title,
-		done_box.corner_radius_top_right if done_box != null else -1],
-		done.theme_type_variation == &"SecondaryButton" and done.get_parent() == row and done_box != null
-		and done_box.corner_radius_top_right > 0 and not done.has_theme_stylebox_override("normal")
+	_check("%s: %s's × (%s, named \"%s\") on the title's line, inside the sheet" % [theme, title,
+		done.theme_type_variation, done.accessibility_name],
+		done.theme_type_variation == &"IconButton" and done.accessibility_name == "Done" and done.get_parent() == row
+		and not done.has_theme_stylebox_override("normal")
 		and sheet.get_global_rect().grow(0.5).encloses(done.get_global_rect()))
 
 

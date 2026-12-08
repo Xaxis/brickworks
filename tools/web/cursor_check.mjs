@@ -39,7 +39,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { controlsWith, launch, openColumnFor } from "./browser.mjs";
+import { controlsWith, framesDrawn, launch, openColumnFor } from "./browser.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
@@ -545,7 +545,103 @@ async function run(scale) {
     failures.push(`${scale}x no view cube`);
   }
 
+  await toolOverTheModelOnly();
+
   if (wheelToo) await wheelOverTheInterface(page, view, slow, where, overPart, scale, dialogs);
+
+  /// A tool's pointer over the model alone (cursorzones). The owner, 12-07:
+  /// "if the colour fill icon is selected and the user goes to the main menu
+  /// 'File', that cursor is still being drawn." With Paint on: the bucket over
+  /// a part; over File, File's menu open, the tool bar, the parts panel, the
+  /// inspector and the status line the app says "interface" and the canvas
+  /// shows a cursor of the browser's own, no picture; the bucket again back
+  /// on the part.
+  async function toolOverTheModelOnly() {
+    console.log("  a tool's pointer over the model alone");
+    const paint = await where("tool_mode_paint");
+    const file = await where("menu_file");
+    const model = (await where("view")) || view;
+    if (!paint || !file || !model.w) {
+      console.log(`  FAIL  ${paint ? "" : "no Paint tool "}${file ? "" : "no File menu "}${model.w ? "" : "no model rect"}`);
+      failures.push(`${scale}x zones: nothing to point at`);
+      return;
+    }
+    await moveTo(paint);
+    await page.mouse.click(paint.x, paint.y);
+    const until = Date.now() + 3000 * slow;
+    while (Date.now() < until && (await state()).mode !== "paint") await page.waitForTimeout(150);
+    const at = (await findPart()) || part;
+    await moveTo(at);
+    await expect("zones_paint_model", "Paint over a part", "paint", at);
+    const left = model.x - model.w / 2;
+    const right = model.x + model.w / 2;
+    const top = model.y - model.h / 2;
+    const foot = model.y + model.h / 2;
+    const zones = [
+      ["zones_paint_file", "Paint on, over File", file],
+      ["zones_paint_tool_bar", "...over the tool bar's own face", { x: right - 30, y: top - 20 }],
+      ["zones_paint_parts", "...over the parts panel", { x: left - 140, y: model.y + model.h / 4 }],
+      ["zones_paint_inspector", "...over the inspector", { x: right + 150, y: model.y }],
+      ["zones_paint_status", "...over the status line", { x: model.x, y: foot + 14 }],
+    ];
+    for (const [name, what, spot] of zones) await interfaceAt(name, what, spot);
+    // File's menu open, the pointer on its rows.
+    await moveTo(file);
+    await page.mouse.click(file.x, file.y);
+    await framesDrawn(page, 4);
+    await interfaceAt("zones_paint_file_menu", "...over File's menu, open",
+      { x: file.x + 60, y: file.y + file.h / 2 + 46 });
+    // Its padding, where no row is: down from File into the menu, and in
+    // across its left edge, a step at a time.
+    const bottom = file.y + file.h / 2;
+    const edge = file.x - file.w / 2;
+    const spots = [];
+    for (let d = -2; d <= 24; d += 2) spots.push({ x: file.x + 40, y: bottom + d });
+    for (let d = -4; d <= 16; d += 2) spots.push({ x: edge + d, y: bottom + 60 });
+    const pictured = [];
+    for (const spot of spots) {
+      await page.mouse.move(spot.x, spot.y);
+      await framesDrawn(page, 2);
+      const now = await read();
+      if (/url\(/.test(now.css)) pictured.push(`${Math.round(spot.x)},${Math.round(spot.y)} ${(await identify(now.css))?.name}`);
+    }
+    const padded = pictured.length === 0;
+    console.log(`  ${padded ? "ok  " : "FAIL"}  ...over File's menu's padding, ${spots.length} spots: a picture at ${pictured.length}${padded ? "" : ` (${pictured.slice(0, 4).join("; ")})`}`);
+    if (!padded) failures.push(`${scale}x File's menu's padding`);
+    seen.push({ name: "zones_paint_file_menu_padding", what: "File's menu's padding", wanted: "interface", ok: padded, shows: pictured.join("; ") });
+    await page.keyboard.press("Escape");
+    await framesDrawn(page, 3);
+    await moveTo(at);
+    await expect("zones_paint_back", "...and back over the part, the bucket", "paint", at);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300 * slow);
+  }
+
+  /// The app says "interface" and the canvas shows the browser's own cursor:
+  /// a keyword (default, pointer, text, a resize), no url() picture.
+  async function interfaceAt(name, what, at) {
+    if (lostSaid || await lostNow()) {
+      notMeasured(what);
+      return;
+    }
+    await moveTo(at);
+    const end = Date.now() + 8000 * slow;
+    let last = { state: "", css: "" };
+    let ok = false;
+    while (Date.now() < end && !ok) {
+      last = await read();
+      ok = last.state === "interface" && !/url\(/.test(last.css) && last.css.trim() !== "";
+      if (!ok) await page.waitForTimeout(60);
+    }
+    const shows = /url\(/.test(last.css) ? (await identify(last.css))?.name + " picture" : last.css.trim();
+    console.log(`  ${ok ? "ok  " : "FAIL"}  ${what}: wanted the browser's own, shows ${shows} (the app says ${last.state || "nothing"})`);
+    if (!ok) failures.push(`${scale}x ${what}`);
+    seen.push({ name, what, wanted: "interface", ok, state: last.state, shows });
+    if (!shotOnce.has(name) && scale === 1) {
+      shotOnce.add(name);
+      await shot(name, at, last.css);
+    }
+  }
 
   writeFileSync(`${out}/cursors_${scale}x.json`, JSON.stringify({ url, scale, seen }, null, 2));
   // Closed first: at 2x the app's page, drawn in software, kept the

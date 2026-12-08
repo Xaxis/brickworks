@@ -895,7 +895,7 @@
 							"name": "joint_marks",
 							"words": "Connection points",
 							"key": "",
-							"tip": "Mark where parts connect, on the parts near the one in hand and on the part under the pointer: studs, pins, axles, bars and balls filled, what takes them hollow"
+							"tip": "Mark faintly where the part in hand can connect, on the parts near it: a small ring on each stud, hole, pin or axle it fits"
 						}
 					]
 				},
@@ -1776,7 +1776,7 @@
 					"name": "tour",
 					"words": "Take the tour",
 					"key": "",
-					"tip": "Build your first model, seven short steps done in the app"
+					"tip": "Build your first model: a small house, one part at a time, the next step in the status line"
 				},
 				{
 					"line": true

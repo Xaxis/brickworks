@@ -19,8 +19,9 @@
 //   2. More: the menus' names, File to Help, their commands folded under
 //      them (walk256 T2: every command at once, one long list); File
 //      tapped opens it, and New: a model of its own.
-//   3. Parts: the sheet comes up half the screen, the model above it; its
-//      handle swiped up takes the whole screen, and down again half. On a
+//   3. Parts: the sheet comes up at its half stop, two whole rows of parts
+//      and the colours' line, standing on the row of tools, the model above
+//      it; its handle swiped up takes the whole screen, and down again half. On a
 //      phone on its side (844 x 390) it comes up whole: half was its head
 //      and not one part (PhoneShell.HALF_LEAST).
 //   4. Searched for a 2 x 4 brick, its tile tapped: in hand, the sheet gone.
@@ -306,8 +307,12 @@ try {
     }
     if (!halves) await audit(sideways ? "parts_side" : "parts_full");
     if (handle && halves) {
-      check(`the model shows above it (sheet's top at ${handle.y - handle.h / 2} of ${height})`,
-        handle.y - handle.h / 2 > height * 0.4);
+      // Its half stop is two whole rows of parts and the colours' line under
+      // them, standing on the row of tools (phone.png, phonelook2): the
+      // model shows above it, if less than half the screen.
+      const dock = await where("phone_parts");
+      check(`the model shows above it (sheet's top at ${handle.y - handle.h / 2} of ${height}), the tools under it`,
+        handle.y - handle.h / 2 > height * 0.15 && Boolean(dock) && dock.y - dock.h / 2 >= handle.y - handle.h / 2);
       await audit("parts_half");
       await drag({ x: handle.x, y: handle.y }, { x: handle.x, y: 120 }, 8);
       phone = await sheetNow();

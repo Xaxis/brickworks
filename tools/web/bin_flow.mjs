@@ -7,9 +7,9 @@
 //   node tools/web/bin_flow.mjs --url=<preview>/app --bypass=… --out=DIR
 //
 // At 1280 x 860, by the mouse:
-//   1. Techniques, under the parts browser's More… (on a phone the Parts
-//      sheet's chip beside Recent and Favourites): its tiles come, "window in a
-//      wall" among them.
+//   1. Techniques, under the parts browser's More… (on a phone the same,
+//      the Parts sheet's More… chip and then Techniques, one tap each): its
+//      tiles come, the first screenful read.
 //   2. Found by typing it: its row first and in sight, no part above it;
 //      clicked there, the construction in hand, whole (brickworksState
 //      carrying); a click on the baseplate puts it down, 17 more parts; one
@@ -28,7 +28,8 @@
 //      them, and any swatch in sight that says "rare in this colour" names a
 //      count of three or fewer (rarity). By the mouse only.
 // At 390 x 844, by a finger, as phone_flow.mjs has a phone: the parts sheet,
-// Techniques there and the window found and tapped as at 1280, the sheet
+// Techniques there (More…, Techniques) and the window found by typing and
+// tapped as at 1280, the sheet
 // going with the pick, a tap on the model putting it down and Undo taking it
 // back; the folding, and the camera again with the same photo.
 //
@@ -122,22 +123,22 @@ for (const phone of [false, true]) {
   }
   if (phone) await press("phone_parts");
 
-  // 1. Techniques: on a desk the parts browser's, under its More… (dockfill);
-  // on a phone the Parts sheet's own chip.
-  if (!phone) await press("parts_more_kinds", 60);
+  // 1. Techniques: the parts browser's, under its More… (dockfill), on a desk
+  // and in a phone's Parts sheet alike, as a person reaches it: More…, then
+  // Techniques (phonelook2: the phone's old chip of its own was gone).
+  await press("parts_more_kinds", 60);
   await press("techniques", 60);
   // The bin made a row for each of the ninety, "window in a wall" among them
   // wherever it was; the browser's grid makes tiles only for those in sight
-  // (virtualised), so on a desk its first screenful of constructions is what
-  // is read here, and the window is found by typing (2), as a person finds it.
+  // (virtualised), so its first screenful of constructions is what is read
+  // here, and the window is found by typing (2), as a person finds it.
   const tiles = async () => Object.keys(await controls()).filter((k) => k.startsWith("technique "));
-  let row = await where("technique window in a wall", phone ? 60 : 2);
-  if (!phone && !row) {
+  let row = await where("technique window in a wall", 2);
+  if (!row) {
     for (let n = 0; n < 240 && (await tiles()).length === 0; n++) await page.waitForTimeout(250);
     row = (await tiles()).length > 0 ? (await controls())[(await tiles())[0]] : null;
   }
-  check(phone ? "Techniques lists its constructions, \"window in a wall\" among them"
-    : `Techniques lists its constructions as tiles (${(await tiles()).slice(0, 3).join(", ")})`, Boolean(row));
+  check(`Techniques lists its constructions as tiles (${(await tiles()).slice(0, 3).join(", ")})`, Boolean(row));
   // Their pictures are drawn in a frame or two each; a software renderer
   // takes a while over the first screenful.
   await page.waitForTimeout(phone ? 15000 : 10000);
@@ -246,8 +247,10 @@ for (const phone of [false, true]) {
     check(`${number}: and folds them again`, (closed.found || [])[0] === number);
   }
 
-  // 3. A part from a photo.
-  if (phone) {
+  // 3. A part from a photo. On a phone the Parts sheet up, opened only if it
+  // is not: it stands on the dock (phonelook2), so Parts is in reach with
+  // the sheet up, and a second press puts it away, as a person's would.
+  if (phone && !(await where("phone_sheet_parts", 2))) {
     await press("phone_parts");
   }
   await press("photo search");

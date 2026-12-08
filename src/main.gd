@@ -16857,8 +16857,11 @@ func _cursor_state() -> Cursors.Situation:
 		looking.holding_part = _grabbing or _finger_grabbing
 		looking.shift = Input.is_key_pressed(KEY_SHIFT)
 		looking.left_drag = Cursors.VERBS["slide" if looking.shift else "turn"]
+		looking.over_interface = _over_panel_at(_pointer())
 		return looking
 	var now := Cursors.Situation.new()
+	# Where a click is the interface's, the pointer is too (Cursors.show_for).
+	now.over_interface = _over_panel_at(_pointer())
 	now.holding_view = _camera.is_dragging()
 	now.holding_part = _dragging_part
 	now.boxing = _marquee != null and _marquee.is_drawing()
@@ -16896,7 +16899,7 @@ func _cursor_state() -> Cursors.Situation:
 	# of a turn of the view, a line through the model under the pointer,
 	# which a held view or the view's last move puts aside anyway.
 	if not now.in_hand and not now.dragging() and now.tool.is_empty() \
-			and now.moment.is_empty() and not now.playing:
+			and now.moment.is_empty() and not now.playing and not now.over_interface:
 		now.over_part = _brick_under_pointer() != 0
 	return now
 
