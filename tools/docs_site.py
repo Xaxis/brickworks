@@ -92,7 +92,8 @@ FEATURES = ROOT / ".claude/skills/verify/features.json"
 def _tool(name: str):
     """tools/<name>.py, by its path: the standard library has a module named
     site, and Python has it loaded before anything here runs."""
-    spec = importlib.util.spec_from_file_location(f"brickworks_{name}", Path(__file__).resolve().parent / f"{name}.py")
+    spec = importlib.util.spec_from_file_location(f"brickworks_{name.replace('/', '_')}",
+                                                  Path(__file__).resolve().parent / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -101,6 +102,7 @@ def _tool(name: str):
 site_shell = _tool("site_shell")  # the site's one header and footer
 assistants = _tool("assistants")  # every AI app Brickworks connects to, assets/assistants.json
 docs_shots = _tool("docs_shots")  # the pictures of the app and the site, docs-site/pictures/
+site_shots = _tool("site/site_shots")  # the site's pictures of the app, and their stamp (tools/site_shots.sh)
 SHOTS = SRC / "img"  # each made by tools/docs_shots.py, served at /docs/img/
 
 # -- Markdown -----------------------------------------------------------------
@@ -1520,7 +1522,9 @@ def shot_problems() -> list[str]:
     """The pictures' (tools/docs_shots.py): each made, shown on its page with
     the manifest's words, naming only features the map has."""
     texts = {p.stem: p.read_text(encoding="utf-8") for p in SRC.glob("*.md") if not p.stem.startswith("_")}
-    return docs_shots.problems(texts)
+    # And the site's (tools/site/shots.jsonl, the home's and the compare
+    # page's clips): each made, and none older than the studio's layout.
+    return docs_shots.problems(texts) + site_shots.problems()
 
 
 def said_pages(pages: list[Page]) -> dict[str, str]:

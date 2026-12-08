@@ -27,8 +27,8 @@
    ],
    "crop": "_bin",
    "pad": 0,
-   "alt": "The parts bin with one part's tile ringed in blue: where the keys are, moved there with the arrows.",
-   "caption": "The arrows move the keyboard's focus through the parts bin; Enter takes the part.",
+   "alt": "The Parts tab with one part's tile ringed: where the keys are, moved there with the arrows.",
+   "caption": "The arrows move the keyboard's focus through the part tiles; Enter takes the part.",
    "features": [
     "ui:accessibility",
     "ui:parts bin"
@@ -88,7 +88,7 @@
    "crop": "window",
    "width": 1200,
    "settle": 60,
-   "alt": "The Brickworks window at Interface size 150%: the menus, the toolbar, the parts bin's tiles and the words all half as big again, the model as before.",
+   "alt": "The Brickworks window at Interface size 150%: the menus, the toolbar, the part tiles and the words all half as big again, the model as before.",
    "caption": "Settings, Interface size 150%: every control and word bigger.",
    "features": [
     "ui:accessibility"

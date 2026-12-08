@@ -245,6 +245,12 @@ func _record_cut(name: String) -> void:
 		_press(_shell.first_build.get("_skip"))
 	_press(_main.get("_offer_close"))
 	await _frames(10)
+	# The first visit's welcome put away by its ×, as docs_shots_probe does:
+	# the new studio's loop filmed it over the plate (siteshots, 12-07).
+	var welcome: Variant = _main.get("_welcome_shown")
+	if welcome is Object and bool((welcome as Object).call("is_open")):
+		(welcome as Object).call("put_away")
+		await _frames(10)
 	_away()
 	_arrow = _make_arrow(_scale)
 	RenderingServer.frame_post_draw.connect(_on_drawn)
@@ -617,7 +623,10 @@ func _step(step: Variant) -> void:
 		var ids: Array = one["recent"]
 		for n: int in range(ids.size() - 1, -1, -1):
 			PartShelf.used(str(ids[n]))
-		(_main.get("_bin") as PartsBin).show_category(PartsBin.RECENT)
+		if _dock() != null:
+			_dock().show_place(PartsDock.RECENT)
+		else:
+			(_main.get("_bin") as PartsBin).show_category(PartsBin.RECENT)
 	elif one.has("drop"):
 		await _drop(one)
 	else:
@@ -679,14 +688,26 @@ func _drop(one: Dictionary) -> void:
 		var p: LdrModel.Placement = parts[n]
 		var in_hand: bool = verbs.mode == "place" and builder.held_part == p.part_id \
 			and builder.held_color == p.color_code
+		var dock: PartsDock = _dock()
 		if not in_hand:
 			if _phone_cut:
-				bin.color_chosen.emit(p.color_code)
-				bin.part_chosen.emit(p.part_id)
+				# As the phone's Parts sheet sends it, the sheet itself shut.
+				if dock != null:
+					dock.choose_colour(p.color_code)
+					dock.part_chosen.emit(p.part_id)
+				else:
+					bin.color_chosen.emit(p.color_code)
+					bin.part_chosen.emit(p.part_id)
 				await _frames(int(pace.get("tile", 10)))
 			else:
-				if bin.selected_color() != p.color_code:
-					await _step({"tap": {"swatch": p.color_code}, "frames": int(pace.get("swatch", 9))})
+				var colour: int = dock.held_colour() if dock != null else bin.selected_color()
+				if colour != p.color_code:
+					# A colour not on the browser's palette is chosen as the
+					# inspector's grid would choose it, off camera.
+					if dock != null and dock.find_child("Colour%d" % p.color_code, true, false) == null:
+						dock.choose_colour(p.color_code)
+					else:
+						await _step({"tap": {"swatch": p.color_code}, "frames": int(pace.get("swatch", 9))})
 				await _step({"tap": {"tile": p.part_id}, "frames": int(pace.get("tile", 10))})
 			for _n: int in 120:
 				if builder.held_part == p.part_id and verbs.mode == "place":
@@ -845,9 +866,14 @@ func _target(given: Variant) -> Variant:
 			_failed.append("no button %s in sight under %s" % [want["button"], want.get("in", "")])
 			return null
 		if want.has("swatch"):
-			var bin: PartsBin = _main.get("_bin")
-			var swatches: Dictionary = bin.get("_swatches")
-			var swatch: Variant = swatches.get(int(want["swatch"]))
+			var swatch: Variant = null
+			var dock: PartsDock = _dock()
+			if dock != null:
+				# The browser's palette at its foot (PartsDock._show_hand).
+				swatch = dock.find_child("Colour%d" % int(want["swatch"]), true, false)
+			else:
+				var bin: PartsBin = _main.get("_bin")
+				swatch = (bin.get("_swatches") as Dictionary).get(int(want["swatch"]))
 			# Scrolled into sight first, as a tile is: the palette shows two rows.
 			var holder: Node = (swatch as Node).get_parent() if swatch is Node else null
 			while holder != null and not holder is ScrollContainer:
@@ -862,8 +888,24 @@ func _target(given: Variant) -> Variant:
 	return _point(given)
 
 
+## The parts browser parts come from (Main.parts_finder), or null where the
+## old bin still is.
+func _dock() -> PartsDock:
+	return _main.call("parts_finder") as PartsDock if _main.has_method("parts_finder") else null
+
+
 ## The middle of a part's tile in the bin, scrolled into sight first.
 func _tile(part: String) -> Variant:
+	var dock: PartsDock = _dock()
+	if dock != null:
+		# Under All, scrolled to (PartsDock.show_part), as Build your first
+		# model rings it.
+		var cell: Control = dock.show_part(part)
+		var at: Variant = _rect_of_node(cell) if cell != null else null
+		if at == null:
+			_failed.append("no tile of %s in the parts browser" % part)
+			return null
+		return (at as Rect2).get_center()
 	var bin: PartsBin = _main.get("_bin")
 	var grid: Node = bin.get("_grid")
 	for cell: Node in grid.get_children() if grid != null else []:

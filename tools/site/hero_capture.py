@@ -140,10 +140,13 @@ def still_frames(path: Path, seconds: float, push: float) -> list[Still]:
     return [Still(path, 1.0 + (push - 1.0) * ease(i / (count - 1))) for i in range(count)]
 
 
-def refused(cut_dir: Path) -> list[str]:
+def refused(cut_dir: Path, allowed: tuple = ()) -> list[str]:
     """What the probe saw in [cut_dir]'s recorded frames that the loop must
     never show, each as "segment, frame n: why: the words"; and a cut with no
-    record of its words is refused whole, as one that was never looked at."""
+    record of its words is refused whole, as one that was never looked at.
+    [allowed]: the whys a cut's plan says are its subject ("words_ok": the
+    compare page's gear train shows each planet's year within 0.35%, a
+    figure, not a share of work done)."""
     file = cut_dir / "texts.json"
     if not file.exists():
         return [f"{cut_dir.name}: no texts.json, so its words were never looked at"]
@@ -152,7 +155,7 @@ def refused(cut_dir: Path) -> list[str]:
     for segment, rows in seen.items():
         for frame, kind, words in rows:
             for pattern, why in REFUSED:
-                if re.search(pattern, words):
+                if why not in allowed and re.search(pattern, words):
                     out.append(f"{segment}, frame {frame}: {why} ({kind}): {words!r}")
                     break
     return out
@@ -300,13 +303,15 @@ def sheets(video: Path, name: str, seconds: float, into: Path) -> list[Path]:
     return made
 
 
-def run_probe(frames: Path, only: list[str], plan: Path) -> None:
+def run_probe(frames: Path, only: list[str], plan: Path, where: Path = ROOT) -> None:
+    """The probe, in [where]: this checkout, or a locked snapshot of it
+    (tools/site_shots.sh plays every picture in one)."""
     args = ["bash", "tools/probe.sh", "hero_capture_probe", "--", f"--frames={frames}"]
     if only:
         args.append("--only=" + ",".join(only))
-    if plan.resolve() != PLAN:
+    if plan.resolve() != PLAN or where != ROOT:
         args.append(f"--plan={plan.resolve()}")
-    code = subprocess.run(args, cwd=ROOT).returncode
+    code = subprocess.run(args, cwd=where).returncode
     if code != 0:
         raise SystemExit(f"hero_capture: the probe failed ({code}); its frames, if any, are in {frames}")
 
@@ -355,19 +360,28 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--frames", type=Path)
     parser.add_argument("--only", default="")
-    parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument("--out", type=Path)
     parser.add_argument("--plan", type=Path, default=PLAN)
     parser.add_argument("--sheets", type=Path)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--snapshot", type=Path)
     a = parser.parse_args(argv)
     plan = json.loads(a.plan.read_text())
+    # Another plan (tools/site/compare_capture.json, the compare page's clips)
+    # says its own folder and names: "into" and "files" ("compare-{cut}").
+    home = a.plan.resolve() == PLAN
+    into = OUT if home else ROOT / plan.get("into", "web/img")
+    named = plan.get("files", "studio-{cut}")
+    a.out = a.out or into
     if a.check:
-        return check(a.out, plan)
+        # The home's loop and its page; another plan's files are
+        # tools/site/site_shots.py --check's.
+        return check(a.out, plan) if home else 0
     only = [o for o in a.only.split(",") if o]
     frames = a.frames
     if frames is None:
         frames = Path(tempfile.mkdtemp(prefix="hero_capture."))
-        run_probe(frames, only, a.plan)
+        run_probe(frames, only, a.plan, a.snapshot.resolve() if a.snapshot else ROOT)
     names = [name for name in plan["cuts"] if not only or name in only]
     # Every cut looked at before any is encoded: a refused word in one
     # refuses the run, and the files already in web/img/hero stay as they are.
@@ -375,7 +389,7 @@ def main(argv: list[str] | None = None) -> int:
         told = json.loads((frames / name / "cut.json").read_text())
         if not told.get("ok"):
             raise SystemExit(f"hero_capture: {name} was not recorded: {told.get('why')}")
-        wrong = refused(frames / name)
+        wrong = refused(frames / name, tuple(plan["cuts"][name].get("words_ok", [])))
         if wrong:
             # A status line held for 400 frames is one fault: the first ten, and a count.
             for line in wrong[:10]:
@@ -395,19 +409,20 @@ def main(argv: list[str] | None = None) -> int:
         try:
             master = encode(order, size, work)
             files = {}
+            stem = named.format(cut=name)
             for codec in ("av1", "h264"):
-                file = a.out / f"studio-{name}.{codec}.mp4"
+                file = a.out / f"{stem}.{codec}.mp4"
                 got, crf = squeeze(master, file, codec, most_bytes(plan_cut, codec))
                 files[file.name] = got
                 print(f"hero_capture: {file} {got / 1e6:.2f} MB (CRF {crf}), {seconds:.1f} s")
             if a.sheets:
-                for sheet in sheets(a.out / f"studio-{name}.av1.mp4", name, seconds, a.sheets):
+                for sheet in sheets(a.out / f"{stem}.av1.mp4", name, seconds, a.sheets):
                     print(f"hero_capture: {sheet}")
             if poster is not None:
                 still = pixels(poster, size)
                 for scale in (1, 2):
                     shown = still if scale == 1 else still.resize((size[0] // 2, size[1] // 2), Image.LANCZOS)
-                    file = a.out / f"studio-{name}-{shown.size[0]}.webp"
+                    file = a.out / f"{stem}-{shown.size[0]}.webp"
                     shown.save(file, "WEBP", quality=82, method=6)
                     files[file.name] = file.stat().st_size
                     print(f"hero_capture: {file} {shown.size[0]} x {shown.size[1]}, {file.stat().st_size // 1024} KB")
@@ -416,8 +431,9 @@ def main(argv: list[str] | None = None) -> int:
         record["cuts"][name] = {"size": list(size), "seconds": round(seconds, 2), "cues": cues,
                                 "files": sorted(files)}
         print(f"hero_capture: {name}'s captions {cues}")
-    if a.out.resolve() != OUT:
-        # A trial elsewhere: the files alone, the page and its record as they were.
+    if a.out.resolve() != OUT or not home:
+        # A trial elsewhere, or another plan's clips: the files alone, the
+        # home page and its record as they were.
         return 0
     RECORD.parent.mkdir(parents=True, exist_ok=True)
     RECORD.write_text(json.dumps(record, indent="\t") + "\n")
