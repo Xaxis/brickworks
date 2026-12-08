@@ -16,6 +16,13 @@
 ##            bar one line high and its controls in the window; the names a
 ##            check presses (doc_tab, doc_tab_N, doc_close_N, doc_more, doc_new)
 ##            and what a screen reader hears of each.
+##   plus     + and × pressed and let go with the mouse (push_input): + twice, a
+##            tab each beside the one shown, shown, Untitled then Untitled 2;
+##            × on the shown tab, then on another; + again, Untitled (the
+##            lowest number not open); the middle button lifted on the shown
+##            name closes it; every tab's words on the shown name's line the
+##            frame after each + and after a tab is pressed (tabfix). In a
+##            window only (tabplus_probe): headless, a Button takes no press.
 ##   move     a tab dragged onto another's far half moves after it, the one
 ##            shown stays shown, and the window's order is the strip's.
 ##   close    B changed, then closed three ways, each answer proven by B's
@@ -142,8 +149,8 @@ func _run() -> void:
 	for n: int in 10:
 		_write(MODELS + "tabs_more_%d.ldr" % n, A_TEXT.replace("Tabs A", "More model %d" % n)
 			.replace("tabs_a.ldr", "tabs_more_%d.ldr" % n))
-	_check("document tabs are on by default (the pref, no switch given)",
-		DocumentManager.tabs_on() and not DocumentManager.forced and bool(ShellPrefs.value("doc_tabs")))
+	_check("document tabs are on, nothing given",
+		DocumentManager.tabs_on() and not DocumentManager.off)
 	for case: String in _cases:
 		print("\n== %s" % case)
 		match case:
@@ -153,6 +160,8 @@ func _run() -> void:
 				await _case_move()
 			"drag":
 				await _case_drag()
+			"plus":
+				await _case_plus()
 			"close":
 				await _case_close()
 			"keys":
@@ -412,6 +421,157 @@ func _mouse(at: Vector2, down: bool) -> void:
 	press.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
 	root.push_input(press)
 	await _frames(2)
+
+
+## The strip's + and × pressed as a person presses them (tabfix), each a press
+## and a lift the window hears (push_input) at the control's middle: + opens an
+## Untitled tab beside the one shown whatever that one holds, numbered as an
+## editor numbers them (Untitled, Untitled 2, the lowest number not open, the
+## model's own name still Untitled); × closes the shown tab, and another's;
+## the middle button lifted on the shown tab's name closes it (the press gives
+## the field the keys first: phonefix's trap, for the middle button). On the
+## frame right after each +, and after a tab is pressed, every tab's words
+## stand on one line with the shown name's (the tab that gave the name up
+## drew its words 3 px low).
+func _case_plus() -> void:
+	await _ensure_three()
+	var was: PackedStringArray = _titles()
+	var shown: int = _docs.views.find(_docs.active())
+	var first: String = was[shown]
+	var parts: int = _docs.active().doc.world.brick_count()
+	for k: int in [1, 2]:
+		await _press_named("doc_new")
+		var came: bool = await _until(func() -> bool: return _titles().size() == was.size() + k)
+		await _frames(1)
+		_check_level("the frame right after + (%d)" % k)
+		var now: PackedStringArray = _titles()
+		var at: int = _docs.views.find(_docs.active())
+		# Its parts: the world's less what it stands on (the baseplate is scenery).
+		var doc: ModelDocument = _docs.active().doc
+		var parts_in: int = doc.world.brick_count() - doc.store.scenery.size()
+		_check("+ (%d), pressed: a tab of its own beside the one shown, shown, empty (%s; shown %d, %d parts)" % [k,
+			", ".join(now), at, parts_in], came and at == shown + k and parts_in == 0)
+		_check("...called %s, the model's own name Untitled" % ("Untitled" if k == 1 else "Untitled 2"),
+			came and now[at] == ("Untitled" if k == 1 else "Untitled 2")
+			and _docs.active().doc.store.title == ModelStore.UNTITLED)
+	_check("the model + was pressed over is as it was (%s, %d parts)" % [first, parts],
+		_titles()[shown] == first and _docs.views[shown].doc.world.brick_count() == parts)
+	# × on the tab shown (Untitled 2), then on another (Untitled), not shown.
+	await _press_named("doc_close")
+	await _until(func() -> bool: return _titles().size() == was.size() + 1)
+	_check("×, pressed, closes the tab shown (%s)" % ", ".join(_titles()),
+		_titles().size() == was.size() + 1 and not _titles().has("Untitled 2"))
+	await _press_named("doc_tab_%d" % shown)
+	await _until(func() -> bool: return _docs.views.find(_docs.active()) == shown)
+	await _frames(1)
+	_check_level("the frame right after a tab is pressed")
+	var other: int = _titles().find("Untitled")
+	await _press_named("doc_close_%d" % other)
+	await _until(func() -> bool: return _titles().size() == was.size())
+	_check("another tab's ×, pressed, closes that one, %s still shown (%s)" % [first, ", ".join(_titles())],
+		_titles() == was and _titles()[_docs.views.find(_docs.active())] == first)
+	# The lowest number not open: Untitled again; then the middle button on its name.
+	await _press_named("doc_new")
+	await _until(func() -> bool: return _titles().size() == was.size() + 1)
+	_check("+ again: Untitled, the lowest number no open tab has (%s)" % ", ".join(_titles()),
+		_titles().has("Untitled") and not _titles().has("Untitled 2"))
+	var field: LineEdit = _bar.get("_name")
+	# Only over the Untitled + made: a middle press anywhere else closes B,
+	# and the cases after pick their tabs by name.
+	if _titles()[_docs.views.find(_docs.active())] != "Untitled":
+		_check("the Untitled + made is shown for the middle button (%s)" % ", ".join(_titles()), false)
+		return
+	await _click(field.get_global_rect().get_center(), MOUSE_BUTTON_MIDDLE)
+	await _until(func() -> bool: return _titles().size() == was.size())
+	_check("the middle button lifted on the shown tab's name closes it (%s)" % ", ".join(_titles()),
+		_titles() == was)
+	_check("...and its name is not left being typed in", not field.has_focus())
+	await _pictures_both("plus")
+
+
+## Every tab's words on one line with the shown name's, read where they are
+## drawn: each tab's line box (DocTab.line_box, its words' middle) and the
+## name field's middle in the tab shown, within a unit.
+func _check_level(when: String) -> void:
+	var tabs: Array = _bar.tabs.get("_tabs")
+	var field: LineEdit = _bar.get("_name")
+	var name_at: float = field.get_global_rect().get_center().y
+	var off: PackedStringArray = PackedStringArray()
+	var worst: float = 0.0
+	for tab: Control in tabs:
+		if not tab.is_visible_in_tree() or tab.is_ancestor_of(field):
+			continue
+		var line: Rect2 = tab.call("line_box")
+		var middle: float = tab.global_position.y + line.get_center().y
+		var row: Control = tab.get("row")
+		var words: Control = row.get_node_or_null("words")
+		print("  --    %s: tab y %.1f h %.1f; line box %s; row %s; words %s; baseline %.1f" % [str(tab.get("title")),
+			tab.global_position.y, tab.size.y, str(line), str(Rect2(row.position, row.size)),
+			str(Rect2(words.position, words.size)) if words != null else "-", float(tab.call("words_baseline"))])
+		worst = maxf(worst, absf(middle - name_at))
+		if absf(middle - name_at) > 1.0:
+			off.append("%s %.1f" % [str(tab.get("title")), middle - name_at])
+	_check("%s: every tab's words on the shown name's line (worst %.1f units off%s)" % [when, worst,
+		"; " + ", ".join(off) if not off.is_empty() else ""], off.is_empty())
+
+
+## The control the strip names [param name] pressed and let go at its middle.
+func _press_named(name: String) -> void:
+	var control: Control = _bar.tabs.controls_by_name().get(name)
+	_check("%s is drawn to be pressed" % name, control != null and control.is_visible_in_tree())
+	if control != null:
+		var heard: Array = []
+		var listen := func(event: InputEvent) -> void: heard.append(event.get_class())
+		var down := func() -> void: heard.append("button_down")
+		control.gui_input.connect(listen)
+		if control is BaseButton:
+			(control as BaseButton).button_down.connect(down)
+		await _click(control.get_global_rect().get_center(), MOUSE_BUTTON_LEFT, control)
+		# A × pressed takes its tab, and itself, away.
+		if is_instance_valid(control):
+			control.gui_input.disconnect(listen)
+			if control is BaseButton:
+				(control as BaseButton).button_down.disconnect(down)
+		print("  --    %s heard %s" % [name, ", ".join(heard)])
+
+
+## A press and a lift of [param button] at [param at] (the window's units),
+## as the window hears a person's: the window finds what is under them.
+##
+## The pointer comes over it first: the window's own pointer warped there and
+## a motion pushed in, as allcolours_probe presses a Button. A Button counts a
+## press only while hovered (BaseButton), and only a window's pointer makes it
+## so: headless, + and × heard every press (button_down) and never pressed, so
+## the plus case runs in a window (tabplus_probe).
+func _click(at: Vector2, button: MouseButton, _over: Control = null) -> void:
+	var to_window: Transform2D = root.get_final_transform()
+	var where: Vector2 = to_window * at
+	if DisplayServer.get_name() != "headless":
+		Input.warp_mouse(where)
+		await _frames(3)
+	var motion := InputEventMouseMotion.new()
+	motion.position = where
+	motion.global_position = where
+	root.push_input(motion)
+	await _frames(2)
+	for down: bool in [true, false]:
+		var press := InputEventMouseButton.new()
+		press.button_index = button
+		press.pressed = down
+		press.position = where
+		press.global_position = where
+		press.button_mask = (MOUSE_BUTTON_MASK_LEFT if button == MOUSE_BUTTON_LEFT
+			else MOUSE_BUTTON_MASK_MIDDLE) if down else 0
+		root.push_input(press)
+		await _frames(2)
+
+
+func _until(test: Callable, frames: int = 120) -> bool:
+	for _n: int in frames:
+		if test.call():
+			return true
+		await process_frame
+	return bool(test.call())
 
 
 ## The close question up, answered [param answer] once it is.

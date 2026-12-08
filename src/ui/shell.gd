@@ -985,11 +985,12 @@ func _define() -> void:
 	# File
 	_add("new", "New model", CTRL | KEY_N, bar.ask_for_new, Callable(),
 		"Start a new model on an empty baseplate")
-	# src/parts/tab_session.gd. Ctrl+Shift+N is the browser's own there.
+	# src/parts/tab_session.gd. Ctrl+Shift+N is the browser's own there. In a
+	# browser it opens the browser's tab: New tab is the app's own (new_tab).
 	var web: bool = OS.has_feature("web")
-	_add("new_window", "New tab" if web else "New window", 0 if web else CTRL | SHIFT | KEY_N,
+	_add("new_window", "New browser tab" if web else "New window", 0 if web else CTRL | SHIFT | KEY_N,
 		TabSession.open_another, Callable(),
-		"Start a new model in a %s of its own" % ("tab" if web else "window"))
+		"Start a new model in a %s of its own" % ("browser tab" if web else "window"))
 	_add("open", "Open…", CTRL | KEY_O, bar._on_open, Callable(),
 		"Reopen a saved model, an example, or a file from this computer")
 	_add("library", "Library…", 0, func() -> void: library_dialog.open(), Callable(),
@@ -1102,6 +1103,11 @@ func _define() -> void:
 		Callable(), "Close this model's tab; a model not saved asks first")
 	# Documents step 5: the window's tabs (Main.tab_along, reopen_closed).
 	var tabs_open: Callable = func() -> bool: return DocumentManager.tabs_on()
+	# The strip's + (DocTabs.new_wanted): a new model in a tab of its own, the
+	# one shown kept as it is. Ctrl+T on the desktop; a browser keeps Ctrl+T,
+	# so Alt+Shift+N there, beside Close tab's Alt+Shift+W.
+	_add("new_tab", "New tab", ALT | SHIFT | KEY_N if web else CTRL | KEY_T, bar.new_tab, tabs_open,
+		"Start a new model in a tab of its own")
 	_add("next_tab", "Next tab", ALT | KEY_PAGEDOWN if web else CTRL | KEY_TAB,
 		func() -> void: app.call("tab_along", 1), tabs_open, "Show the model in the tab to the right")
 	_add("previous_tab", "Previous tab", ALT | KEY_PAGEUP if web else CTRL | SHIFT | KEY_TAB,

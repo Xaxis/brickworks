@@ -243,6 +243,15 @@
 					"words": "Tabs",
 					"items": [
 						{
+							"name": "new_tab",
+							"words": "New tab",
+							"key": "Ctrl+T",
+							"tip": "Start a new model in a tab of its own"
+						},
+						{
+							"line": true
+						},
+						{
 							"name": "next_tab",
 							"words": "Next tab",
 							"key": "Ctrl+Tab",
@@ -2236,6 +2245,7 @@
 		"account": "",
 		"quit": "Ctrl-Q",
 		"close_tab": "Ctrl-W",
+		"new_tab": "Ctrl-T",
 		"next_tab": "Ctrl-Tab",
 		"previous_tab": "Ctrl-shift-Tab",
 		"reopen_tab": "Ctrl-shift-T",

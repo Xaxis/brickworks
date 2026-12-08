@@ -61,6 +61,12 @@ msgstr "Nouvelle fenêtre"
 msgid "New tab"
 msgstr "Nouvel onglet"
 
+msgid "New browser tab"
+msgstr "Nouvel onglet du navigateur"
+
+msgid "Start a new model in a browser tab of its own"
+msgstr "Commencer un nouveau modèle dans son propre onglet du navigateur"
+
 msgid "Open…"
 msgstr "Ouvrir…"
 

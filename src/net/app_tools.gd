@@ -148,6 +148,7 @@ const WINDOW_ONLY: Dictionary = {
 	"next_tab": "which of the window's models the person sees; a session works in the model it is connected to (documents step 7 gives it the others)",
 	"previous_tab": "which of the window's models the person sees; a session works in the model it is connected to (documents step 7 gives it the others)",
 	"reopen_tab": "brings back a model the person closed; a session opens a model with open_model",
+	"new_tab": "shows the person a new empty model in a tab of its own; a session works in the model it is connected to, and clear_model begins a new model there",
 	"new_window": "opens another tab or window for the person, on a model of its own; a session works in the tab it is connected to, and clear_model begins a new model there",
 	"connector": "connects Claude to this tab; a session is already connected",
 	"select_*": "picks parts for the person's next command; a session names parts by number (look_at_model) and reads the person's pick with selection",
