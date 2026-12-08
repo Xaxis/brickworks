@@ -293,7 +293,7 @@ func _build() -> void:
 	# there is starts a new one, asking first as New does.
 	tabs = DocTabsScript.new()
 	tabs.hold_name(_name)
-	tabs.new_wanted.connect(ask_for_new)
+	tabs.new_wanted.connect(new_tab)
 	tabs.close_wanted.connect(close_tab)
 	# The unsaved dot is the bar's Save: as File › Save runs it.
 	tabs.save_wanted.connect(func() -> void: command_wanted.emit("save"))
@@ -489,6 +489,10 @@ func tell_tips(tip: Callable) -> void:
 		var said: PackedStringArray = str(tip.call("save")).split("   ", false)
 		if said.size() == 2:
 			tabs.tell_save_tip("%s (%s)" % [said[0], said[1]])
+		# The +'s, "New tab (Ctrl+T)".
+		said = str(tip.call("new_tab")).split("   ", false)
+		if said.size() == 2:
+			tabs.tell_new_tip("%s (%s)" % [said[0], said[1]])
 	if finder != null:
 		# "Search commands and parts   Ctrl+K": the words in the field, the
 		# key in its chip as desk.png writes it, "Ctrl K".
@@ -2509,8 +2513,9 @@ func reopen(again: bool = false) -> bool:
 
 ## With document tabs on (DocumentManager.tabs_on, Main sets it): a new
 ## document shown, for an open or New to go into beside the one shown, or
-## null to go into the one shown in place (nobody's work yet). Unset, a window
-## holds one model, replaced in place.
+## null to go into the one shown in place (nobody's work yet). Given true
+## ([method new_tab]), a new document whatever the one shown holds. Unset, a
+## window holds one model, replaced in place.
 var new_document: Callable = Callable()
 ## With document tabs on (Main sets it): the tab shown closed, asking first
 ## when its model has changes not saved (Main.close_view). Unset, the one
@@ -2579,6 +2584,27 @@ func _beside(by: Builder.Intent) -> bool:
 	if by != null:
 		by.ticket = doc.ticket()
 	return true
+
+
+## A new tab, as the strip's + opens one (and a phone's sheet's New model, and
+## File › New tab): an empty Untitled model in a tab of its own beside the one
+## shown, and shown. The model shown stays as it is, whatever it holds, and
+## nothing is asked: an untouched Untitled or the first visit's car is kept in
+## its tab too, where New takes its place (the owner, 12-07: + "doesn't work
+## at all", on a window whose one tab was untouched it emptied that tab).
+## With document tabs off, New.
+func new_tab() -> void:
+	if not new_document.is_valid():
+		await ask_for_new()
+		return
+	end_typing()
+	var by: Builder.Intent = Builder.carry()
+	await until_landed()
+	var doc: ModelDocument = new_document.call(true)
+	if doc == null:
+		return
+	by.ticket = doc.ticket()
+	await Builder.on_wait(by, _start_new)
 
 
 ## New, asking first only when there is something it would lose. With

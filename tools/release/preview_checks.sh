@@ -60,6 +60,7 @@ declare -A CMD=(
   # local only: made_shown_flow.mjs. It runs a local relay against production's functions with throwaway accounts (aiprivate); model_page and gallery carry what a stranger sees.
   # local only: pastereview_flow.mjs. Two tabs of a local web export on a local relay, throwaway accounts (pastereview, appfix).
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
+  # local only: sweepfast_flow.mjs. A timing of Simulate's stop check on a local web export of the orrery (sweepfast); sweepfast_probe and showcase_turns hold what it finds on every build.
   # local only: simplestart_flow.mjs. Its design is answered in the page by a stand-in for api.anthropic.com with a key typed into the shared test account's browser, and it pictures each step on a local export (simplestart6); simplestart5_probe holds Simple's empty plate at four sizes.
   # local only: buildsound_flow.mjs. Run on a local web export's relay with the run's own account (buildsound): no AudioContext before the first press, the bank played on the page after it, a phone's buzz stood in for; feel_audio_probe holds every sound and setting. It takes --url=<preview>/app and BW_BYPASS, for the lead to make it a check after a first preview run.
   # local only: app_face_flow.mjs. It answers who the test account is and that person's pictures in the page itself (the deployment's me, ?op=avatar), so it proves the web build fetches and draws a face, on a local export (avatar); avatar_probe holds the rest. It takes --url=<preview>/app too.
@@ -619,7 +620,9 @@ declare -A CMD=(
   # none with it shut, as every release's preview has it. A throwaway, deleted.
   [bugreport]="tools/web/bugreport_flow.mjs --url=$P --out=$S/${TAG}_bugreport"
   [tabs]="tools/web/tabs_flow.mjs --url=$P/app --out=$S/${TAG}_tabs"
-  # A window's own tabs (documents step 5, docedit7): three models opened at
+  # A window's own tabs (documents step 5, docedit7): the strip's + twice and
+  # × three ways pressed by the pointer (a phone: its sheet's New and ×, by a
+  # finger; tabfix), three models opened at
   # 1280, 1024 and 390, the first dragged past the last, a changed one closed
   # by × and Cancel, the middle button and Don't save, Close tab and Save, each
   # answer proven by its file's SHA-256, Reopen closed tab, and a reload that
@@ -664,8 +667,12 @@ declare -A CMD=(
   # local only: together_timing.mjs. A measure with no verdict: where the
   # time of a change goes, stage by stage, as the model grows richer; the
   # flow above holds the bar (docs/TOGETHER.md).
-  # File > New tab: a second tab on an empty model of its own, kept across
-  # a reload, the first tab untouched (src/parts/tab_session.gd).
+  # The tab strip's + and × pressed by the pointer where they are drawn
+  # (tabfix): + twice from an untouched model, each a new empty tab beside it,
+  # shown (Untitled, Untitled 2), the first model kept, every tab's words on
+  # one line in the pixels right after; × on the tab shown, another, the last; at
+  # 1280 and 1440, and as a returning visitor whose settings file says
+  # doc_tabs=false (rel-m396/m397's). The pool's account.
   [newtab]="tools/web/newtab_flow.mjs --url=$P/app --out=$S/${TAG}_newtab"
   # Copied in one tab, pasted in another: the newest copy in any of the
   # site's tabs, kept in its localStorage (EditVerbs.SHARED_COPY, appwalk).
@@ -1195,7 +1202,16 @@ run() {
   said=$(grep -cvE '^[[:space:]]*$|^heavy: |^gpu: |^live_db: |^\(node:[0-9]+\) |^[[:space:]]*\(storage mirror:' "$S/${TAG}_$name.log")
   last=$(grep -vE '^\s*$' "$S/${TAG}_$name.log" | tail -1 | cut -c1-200)
   [ "$code" = 0 ] && [ "$said" = 0 ] && last="proved nothing: it exited 0 having printed nothing of its own${last:+ (its last line: $last)}"
-  echo "$name exit=$code fails=$(grep -c 'FAIL' "$S/${TAG}_$name.log") $(( $(date +%s) - t0 ))s said=$said :: $last" | cut -c1-400 >> "$S/$TAG.out"
+  # A check that did not pass is one FAIL at the least: one that exited
+  # non-zero with no FAIL line, proved nothing (said=0), never ran to its
+  # end, printed a script error or ran out of disk. "exit=1 fails=0" was
+  # read as 0 FAIL by a reader of fails= alone (12-07).
+  local fails; fails=$(grep -c 'FAIL' "$S/${TAG}_$name.log")
+  if [ "$fails" = 0 ] && { [ "$code" != 0 ] || [ "$said" = 0 ] \
+      || grep -qE 'NEVER RAN|printed a script error|Errno 28|No space left on device' "$S/${TAG}_$name.log"; }; then
+    fails=1
+  fi
+  echo "$name exit=$code fails=$fails $(( $(date +%s) - t0 ))s said=$said :: $last" | cut -c1-400 >> "$S/$TAG.out"
 }
 : > "$S/$TAG.out"
 # Timing checks run alone: beside a heavy flow, idle's ghost drew 4 or 6

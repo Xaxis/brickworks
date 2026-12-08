@@ -3,7 +3,7 @@ tool: palettes
 example: {"palette": "Pod parts"}
 ---
 
-Ask Claude what is in your palettes, or what one holds, and it reads them as the bin's Palettes shows them, changing nothing.
+Ask Claude what is in your palettes, or what one holds, and it reads them, changing nothing.
 
 <!-- the tool list's words: tools/docs_site.py --write copies them here from tools/mcp_tools.json; --check fails while they differ -->
 ```text

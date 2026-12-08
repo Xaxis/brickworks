@@ -2373,7 +2373,14 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   strip, the grid, the snap and the turn step are kept in `user://shell.cfg`
   and come back next time; a narrow window shows one column without
   forgetting how a wide one had them. Not read or written under
-  `--script`, so a probe neither sees nor changes anyone's layout.
+  `--script`, so a probe neither sees nor changes anyone's layout. Since
+  tabfix (12-07) the file holds `[meta] version=2` and only what differs from
+  `ShellPrefs.DEFAULTS`; a file with no version was written whole (every
+  default of its day), and a value there equal to one of
+  `ShellPrefs.FORMER_DEFAULTS` (outliner_open, assistant_open, narrow_side,
+  tree_height, properties_open, key_strip: defaults live changed) reads as
+  unset, so today's default applies; `prefs_migrate_probe` (headless) holds
+  each, and a version-2 file keeping them as chosen.
 - `replace part`: (A part inside a sub-model used more than once is swapped in
   every copy, and the line says "— 3 parts more in its other copies", as a
   paint's does: `EditVerbs.replace`, `_laid_in`; ux16's walk 2, a knight's

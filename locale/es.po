@@ -61,6 +61,12 @@ msgstr "Nueva ventana"
 msgid "New tab"
 msgstr "Nueva pestaña"
 
+msgid "New browser tab"
+msgstr "Nueva pestaña del navegador"
+
+msgid "Start a new model in a browser tab of its own"
+msgstr "Empezar un modelo nuevo en su propia pestaña del navegador"
+
 msgid "Open…"
 msgstr "Abrir…"
 
@@ -16758,6 +16764,9 @@ msgstr "La construcción rápida de esta semana, %s"
 
 msgid "This month's challenge, %s"
 msgstr "El reto de este mes, %s"
+
+msgid "This month's challenge"
+msgstr "El reto de este mes"
 
 msgid "ends today"
 msgstr "termina hoy"

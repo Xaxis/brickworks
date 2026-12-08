@@ -5,12 +5,12 @@ rules:
   - Every part is from the LDraw library; printed parts are found with the word print, stickered ones with sticker.
   - Colours are LDraw colour codes, and a part comes only in colours it was really made in.
   - The person's palettes are theirs, kept for every model: palettes reads them; edit_palette makes one of the open model's parts (bricks=, each in its colour) and sub-assemblies (assembly=, assembly_bricks=) in one call, and place puts a sub-assembly down whole. Ask the person before deleting a palette or taking a sub-assembly out (agreed=true).
-title: The parts bin
-nav: The parts bin
+title: The parts browser
+nav: The parts browser
 description: Find any part by name, number, shape or a photo, keep the ones you use, and choose its colour.
 ---
 
-The parts browser, down the left of the studio, is where every part comes from; [[/]] goes straight to its search, opening it if it was put away (**View › Panels › Parts bin** shows or hides it). On a phone it is the **Parts** sheet: see [the parts sheet](/docs/phone#parts).
+The parts browser, the **Parts** tab down the left of the studio, is where every part comes from; [[/]] goes straight to its search, opening it if it was put away (**View › Panels › Parts bin** shows or hides it). On a phone it is the **Parts** sheet: see [the parts sheet](/docs/phone#parts).
 
 <!-- covers
 ui:parts bin
@@ -18,13 +18,13 @@ ui:parts bin
 
 ## Search for a part {#search}
 
-![The parts bin with slope 2 x 2 typed in its search, the slopes it found shown as pictures with their names, and how many it found at the foot.](/docs/img/parts-bin-search.webp "Type what you want: the bin finds it by name, number or the words builders use.")
+![The Parts tab with slope 2 x 2 typed in its search, how many it found under the chips, and the slopes it found as tiles with their names and numbers.](/docs/img/parts-bin-search.webp "Type what you want: the parts browser finds it by name, number or the words builders use.")
 
 Press [[/]] and type what you want: *2x4 brick*, *slope 45*, *wheel*, *window*, a part number like *3001*, or what is printed on it, with *print*: *control panel print*. Click a part to take it in hand.
 
 - A size alone is a brick: *2x4* lists Brick 2 × 4 first. A size with a kind lists that kind first: *2x2 tile* is tiles.
 - Builders' words work: *SNOT* finds bricks with side studs and brackets, *cheese* the small slopes, *Erling* the headlight brick, *Travis* the brick with studs on four sides, *macaroni* the curved corners, *roof* the plain slopes the LEGO Group calls roof tiles (parts named Roof follow).
-- A part's name is under its picture and its number on its tooltip. A count like **+82** on a tile is its prints and other versions, folded under it: [[+]] shows them.
+- A part's name and number are under its picture. A count like **+82** on a tile is its prints and other versions, folded under it: press the count, or [[V]], to show them.
 
 Every part is from the LDraw library, fetched once and kept.
 
@@ -35,17 +35,17 @@ lib:mesh fetch
 
 ### Find a part from a photo {#photo}
 
-The camera in the search field finds a real part from a photo of it. The photo goes to Brickognize, a service that recognises parts, and the bin says so before the first is sent. Its terms allow personal use only, so photo search is not in Pro's commercial licence.
+The camera in the search field finds a real part from a photo of it. The photo goes to Brickognize, a service that recognises parts, and the browser says so before the first is sent. Its terms allow personal use only, so photo search is not in Pro's commercial licence.
 
 <!-- covers
 ui:find a part from a photo
 -->
 
-## Use the shelves {#shelves}
+## Use the chips {#shelves}
 
-![The parts bin as it opens: its shelves along the top, a grid of part pictures with their names, and how many it shows at the foot.](/docs/img/parts-bin-shelves.webp "The bin's shelves and its parts.")
+![The Parts tab as it opens: the search, the chips under it from All to More…, how many parts it shows, and a grid of part tiles with their names and numbers.](/docs/img/parts-bin-shelves.webp "The parts browser's chips and its parts.")
 
-The chips along the top are its shelves, **All**, **Recent**, **Favourites** and **Fits**, and stay in sight however narrow the column; the kinds of part after them, *Brick*, *Plate* and the rest, scroll. **More…** at the strip's end opens **Techniques**, **New parts** and every kind of part with how many it holds.
+The chips under the search choose what it shows: **All**, **Recent**, **Favourites** and **Fits**, then the everyday kinds of part, *Brick*, *Plate*, *Tile* and the rest. **More…** after them opens **Techniques**, **New parts** and every kind of part with how many it holds.
 
 - **Recent**: the parts you used last.
 - **Favourites**: right-click a part to keep it here.
@@ -53,7 +53,7 @@ The chips along the top are its shelves, **All**, **Recent**, **Favourites** and
 - **Techniques**: worked constructions from real sets, a window in a wall, a row of hinged plates, a SNOT wall, each a tile; a click takes one whole into hand.
 - **Fits** and **Like this**: what fits the part selected or in hand, and parts like it (below).
 
-Typing narrows any shelf.
+Typing narrows what any chip shows.
 
 <!-- covers
 ui:recent and favourite parts
@@ -66,7 +66,7 @@ ui:new parts in the bin
 
 A palette is a named set of parts in their colours and whole sub-assemblies, there in every model. The parts browser, on a computer and on a phone, does not show palettes yet; your Claude keeps and uses them (below). In the old parts bin the **Palettes** chip held them; **New palette** made one. In an open palette, **Add** keeps the part in hand, the selected parts, or the selection as one sub-assembly; a click takes one back into hand. **More** takes one out, renames it or deletes the palette.
 
-Your Claude can make one too, on any screen: ask it to keep the parts of what you built as a palette, and the **Palettes** chip counts it with yours. It asks before it deletes anything.
+Your Claude can make one, on any screen: ask it to keep the parts of what you built as a palette. It asks before it deletes anything.
 
 <!-- covers
 lib:a session keeps and uses palettes over mcp
@@ -74,7 +74,7 @@ lib:a session keeps and uses palettes over mcp
 
 ## Find what fits, or a part like it {#fits}
 
-Select a part, or take one in hand, and choose **Fits**: the bin lists what fits it, the best first: a beam's pins, a clip's bars, a hinge's other half, then the parts that sit on its studs. Double-click one to put it on the selected part: a pin goes into a beam's hole.
+Select a part, or take one in hand, and choose **Fits**: the browser lists what fits it, the best first: a beam's pins, a clip's bars, a hinge's other half, then the parts that sit on its studs. Double-click one to put it on the selected part: a pin goes into a beam's hole.
 
 ## Like this {#like-this}
 

@@ -26,6 +26,10 @@ var pending: Dictionary = {}
 ## while another tab is shown: the bar holds the shown model's alone, and a
 ## Save in another tab of the same name wrote over this one's file.
 var disk: FileBinding = null
+## Its number among the open Untitled tabs (Main._title_of): 1 for
+## "Untitled", 2 for "Untitled 2"; 0 while its model has a name. Kept while it
+## stays open and Untitled, so a tab's words never change under the pointer.
+var untitled: int = 0
 
 
 func _init(onto: ModelDocument) -> void:

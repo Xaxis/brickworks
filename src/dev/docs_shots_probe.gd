@@ -21,7 +21,11 @@
 ##
 ## A step names what it acts on by a path from the app (Main): `_bin`, a
 ## member; `_shell.bar`, a member's member; `#Search`, a node of that name
-## under it; `@focus`, the control with the keyboard. Steps:
+## under it; `@focus`, the control with the keyboard; `@root`, the window,
+## for what opens on it and not under the app (`@root.#notice_act_challenge`,
+## a row of the bell's list); `@face`, the face of the dialog what came
+## before is shown in (`_account_panel.@face`: the panel, its title and ×).
+## Steps:
 ##   {"open": "res://models/car.ldr"}       a model, opened as File, Open does
 ##   {"run": "settings"}                    a menu command, by its name
 ##   {"key": "Ctrl+Shift+Z"}                a key, as a person presses it
@@ -64,7 +68,9 @@
 ## "n": 1}]: an outline and a numbered disc drawn over the window, in the
 ## app's own font), "width" (made smaller to at most this), "window"
 ## ("390x844": the window's size), "phone" (true: the phone's layout, as a
-## browser that small has it, at a browser's scale, as --phone probes do).
+## browser that small has it, at a browser's scale, as --phone probes do),
+## "ratio" (2: a screen of two pixels a point, the layout the window over 2,
+## as the site's pictures are taken: tools/site/shots.jsonl).
 ## Or, in place of the window, what an assistant is shown: "tool"
 ## ({"name": "view_board", "arguments": {...}}) is that call made once the
 ## setup is done, as the connector makes it (CommandSocket.answer_rpc), and
@@ -352,6 +358,8 @@ func _take(shot: Dictionary) -> void:
 	_stop_playback()
 	if phone:
 		_hold_phone_scale()
+	elif shot.has("ratio"):
+		_hold_ratio(float(shot["ratio"]))
 	await _let_in()
 	await _frames(20)
 	# Someone who has been here before: Build your first model skipped and
@@ -481,6 +489,19 @@ func _hold_phone_scale() -> void:
 	var main_script: GDScript = _main.get_script()
 	root.content_scale_factor = main_script.sized_factor(Room.across(), Room.down(), true,
 		ShellPrefs.interface_size(), true)
+
+
+## A screen of [param ratio] device pixels a point, as a site's picture is taken
+## (tools/site/shots.jsonl, "ratio": 2): the window's layout is its size over
+## the ratio, drawn that many pixels a point, the app's own matching of the
+## screen's density let go, as the hero loop's probe holds its scale.
+func _hold_ratio(ratio: float) -> void:
+	for link: Dictionary in root.size_changed.get_connections():
+		var call: Callable = link["callable"]
+		if call.get_method() == &"_match_screen_density":
+			root.size_changed.disconnect(call)
+	var main_script: GDScript = _main.get_script()
+	root.content_scale_factor = ratio * main_script.screen_factor(Room.across(), Room.down(), false)
 
 
 ## The picture [param call] ({"name", "arguments"}) is answered with, made
@@ -913,7 +934,7 @@ func _select(given: Variant) -> void:
 
 
 ## What a path names, from the app: `_bin`, `_shell.bar`, `#Name` (a node of
-## that name under what came before), `@focus`.
+## that name under what came before), `@focus`, `@root`, `@face`.
 func _node(path: String) -> Variant:
 	var at: Variant = _main
 	for part: String in path.split(".", false):
@@ -921,6 +942,10 @@ func _node(path: String) -> Variant:
 			return null
 		if part == "@focus":
 			at = root.gui_get_focus_owner()
+		elif part == "@root":
+			at = root
+		elif part == "@face":
+			at = _face_of(at as Node) if at is Node else null
 		elif part.begins_with("#"):
 			at = (at as Node).find_child(part.substr(1), true, false) if at is Node else null
 		elif part.is_valid_int() and at is Array:
@@ -931,6 +956,16 @@ func _node(path: String) -> Variant:
 		else:
 			return null
 	return at
+
+
+## The face of the dialog or sheet [param node] is shown in (a BwPanel's
+## body is a panel's content), or null when it is in none.
+func _face_of(node: Node) -> Variant:
+	while node != null:
+		if node is PanelContainer and (node as Control).theme_type_variation in [&"Dialog", &"Sheet"]:
+			return node
+		node = node.get_parent()
+	return null
 
 
 ## Where a path's control or window is, in the window's pixels.

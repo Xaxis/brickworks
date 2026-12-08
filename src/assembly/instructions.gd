@@ -819,10 +819,25 @@ static func worked_out(world: BrickWorld, library: PartLibrary,
 	# reached through Later: the Tested mark's checks are not the first
 	# screen's).
 	read.merge(Later.script(&"HeldSteps").mend_into(steps, world, library, skip))
+	var hung: Dictionary = _hung_from_side(steps, read, assemblies, library) \
+		if reopens and in_place.is_empty() else {}
 	# A node and its assembly point at each other, and two RefCounted
 	# objects that do are never freed.
 	for made: Assembly in assemblies:
 		made.node = null
+	if not hung.is_empty():
+		# Again with those built where they stand, kept where it leaves fewer
+		# parts in the air or hidden.
+		var said: Dictionary = Later.script(&"HeldSteps").said.duplicate()
+		in_place = hung
+		var again_read: Dictionary = {}
+		var again: Array[Step] = worked_out(world, library, skip, regions, again_read)
+		in_place = {}
+		if not again.is_empty() and _left_faults(again_read) < _left_faults(read):
+			read.clear()
+			read.merge(again_read)
+			return again
+		Later.script(&"HeldSteps").said = said
 	return steps
 
 
@@ -980,16 +995,37 @@ static func _planned_paced(world: BrickWorld, library: PartLibrary, skip: Dictio
 	# Each part on what holds it, by the Tested mark's rules (HeldSteps),
 	# compiled on a worker the first time (Later.script_in_background).
 	var read: Dictionary = {}
+	var hung: Dictionary = {}
+	var held: GDScript = null
 	if not job.cancelled:
-		var held: GDScript = await Later.script_in_background(&"HeldSteps", job)
+		held = await Later.script_in_background(&"HeldSteps", job)
 		read = await held.mend_into(steps, world, library, skip, job)
+		if reopens and in_place.is_empty():
+			hung = _hung_from_side(steps, read, assemblies, library)
 	lap.call("held")
 	for made: Assembly in assemblies:
 		made.node = null
+	_paced_read = read
+	if not hung.is_empty() and not job.cancelled:
+		# Again with those built where they stand ([method _hung_from_side]),
+		# kept where it leaves fewer parts in the air or hidden.
+		var said: Dictionary = held.said.duplicate()
+		in_place = hung
+		var again: Array[Step] = await _planned_paced(world, library, skip, regions, job, authored)
+		in_place = {}
+		if not job.cancelled and not again.is_empty() and _left_faults(_paced_read) < _left_faults(read):
+			return again
+		held.said = said
+		_paced_read = read
 	if not job.cancelled and regions.is_empty():
 		steps = await _kept_paced(world, library, skip, steps, job, read)
 		lap.call("kept")
 	return steps
+
+
+## The last paced plan's mend reading (HeldSteps.mend_into), for [method
+## _planned_paced] to weigh a plan worked out again against the first.
+static var _paced_read: Dictionary = {}
 
 
 ## How many bricks a step takes, by the size of the model. A real
@@ -2399,6 +2435,8 @@ static func _find_assemblies_into(found: Array[Assembly], nodes: Array[Node2],
 			if job.cancelled:
 				return
 		var members: Array = tops[top]
+		if _built_in_place(members):
+			continue
 		var figure: bool = _is_figure(members, world, library)
 		if figure or _holds_together(members, nodes.size(), _turned(members, world), true,
 				floor_y):
@@ -2412,10 +2450,89 @@ static func _find_assemblies_into(found: Array[Assembly], nodes: Array[Node2],
 				if job.cancelled:
 					return
 			var parts: Array = inner[sub]
+			if _built_in_place(parts):
+				continue
 			var sub_figure: bool = _is_figure(parts, world, library)
 			if sub_figure or _holds_together(parts, nodes.size(), _turned(parts, world), false,
 					floor_y):
 				found.append(_assembly(sub, parts, sub_figure, world))
+
+
+## Brick ids of sub-assemblies to build where they stand, in the main steps,
+## not on the side: set only while a plan is worked out again by [method
+## _hung_from_side]'s finding.
+static var in_place: Dictionary = {}
+## Whether a plan that leaves a part hidden under a sub-assembly it hangs from
+## alone is worked out again with that one built where it stands: off only for
+## a probe, to see the plan without it.
+static var reopens: bool = true
+
+
+## Whether [param members] (Node2s) are a sub-assembly [member in_place] says
+## to build where it stands.
+static func _built_in_place(members: Array) -> bool:
+	if in_place.is_empty():
+		return false
+	for member: Node2 in members:
+		if in_place.has(member.id):
+			return true
+	return false
+
+
+## The parts of each sub-assembly built on the side ([param assemblies]) that
+## a part of the main build hangs from alone, where the steps ([param steps],
+## mended, [param read] the mend's reading) leave that part hidden: brick id
+## -> true, or {} for none. Such a part goes on once the sub-assembly is on,
+## and there it is under it: the keeper's eight roof plates (roofdesign,
+## 12-07), joined to nothing but the roof built in the hand, went in at the
+## last step, hidden under it, and the mend can move a part only within the
+## main steps, where the walls hid them as well. Built where it stands, the
+## sub-assembly's parts and that part go in together, in sight.
+static func _hung_from_side(steps: Array[Step], read: Dictionary, assemblies: Array[Assembly],
+		library: PartLibrary) -> Dictionary:
+	var out: Dictionary = {}
+	var faults: Array = read.get("faults", [])
+	if assemblies.is_empty() or faults.size() < 2 or int(faults[1]) == 0:
+		return out
+	var member_of: Dictionary = {}   ## brick id -> its assembly's index
+	for n: int in assemblies.size():
+		if assemblies[n].figure or assemblies[n].whole:
+			continue
+		for member: Node2 in assemblies[n].members:
+			member_of[member.id] = n
+	var near: Dictionary = (read.get("holding", {}) as Dictionary).get("near", {})
+	var step_of: Dictionary = {}     ## a main-build part's id -> its step's index
+	for n: int in steps.size():
+		if not steps[n].in_callout():
+			for brick_id: int in steps[n].brick_ids:
+				step_of[brick_id] = n
+	for id: int in Later.script(&"HeldSteps").hidden_ids(steps, read, library):
+		if member_of.has(id):
+			continue
+		# Joined to one sub-assembly built on the side, and otherwise only to
+		# parts that go in with it, in its own step: the ski lodge's chimney
+		# plate, on the roof's studs and its chimney's brick beside it.
+		var from: int = -1
+		var alone: bool = true
+		for other: int in (near.get(id, {}) as Dictionary):
+			var which: int = int(member_of.get(other, -2))
+			if which < 0 and step_of.has(other) and int(step_of[other]) == int(step_of.get(id, -1)):
+				continue
+			if which < 0 or (from >= 0 and which != from):
+				alone = false
+				break
+			from = which
+		if alone and from >= 0:
+			for member: Node2 in assemblies[from].members:
+				out[member.id] = true
+	return out
+
+
+## How many parts a mend's reading ([param read], HeldSteps.mend_into) says
+## its steps put down in the air or hidden.
+static func _left_faults(read: Dictionary) -> int:
+	var faults: Array = read.get("faults", [])
+	return int(faults[0]) + int(faults[1]) if faults.size() >= 2 else 0
 
 
 ## A flexible thing drawn in pieces (a hose LDraw draws a segment at a

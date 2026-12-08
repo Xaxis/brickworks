@@ -16,7 +16,7 @@ ui:documentation
 
 Brickworks is a CAD app for LEGO® bricks. It runs at [brickworks.diy/app](/app) in any recent browser, on a computer, a tablet or a phone; a desktop app is coming soon. You place real parts from the LDraw library, check that the model stands and holds, step through how it is built, print a booklet, and share it to the [gallery](/gallery). Friends can build one model with you live, each in their own browser, from a link ([Build together](/docs/build-together)). The AI app you already use, Claude, ChatGPT or another, can design with you.
 
-![The Brickworks window with a corner shop model open on its baseplate: the menus and the toolbar along the top, the parts bin down the left, and the view cube at the top right of the model.](/docs/img/index-window.webp "Brickworks in a browser, with a model open.")
+![The Brickworks window with a corner shop model open on its baseplate: the menus and the toolbar along the top, the parts browser down the left, and the view cube at the top right of the model.](/docs/img/index-window.webp "Brickworks in a browser, with a model open.")
 
 ## Start here
 
@@ -32,7 +32,7 @@ Brickworks is a CAD app for LEGO® bricks. It runs at [brickworks.diy/app](/app)
 | I want to… | Read |
 |---|---|
 | Build a first model | [Your first model](/docs/first-model) |
-| Find a part, and a colour it comes in | [The parts bin](/docs/parts-bin) |
+| Find a part, and a colour it comes in | [The parts browser](/docs/parts-bin) |
 | Put a part exactly where it goes | [Placing parts](/docs/placing-parts) |
 | Copy, move, mirror or group parts | [Moving and changing parts](/docs/changing-parts) |
 | Change every part like this one | [Selecting and editing](/docs/selecting#select-by) |

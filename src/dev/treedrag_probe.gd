@@ -831,12 +831,32 @@ func _open_text(text: String, name: String) -> void:
 
 
 func _show_tree() -> bool:
-	var dock: Variant = _main.get("_props_dock")
-	if dock == null:
-		dock = _main.get("_bin_dock")
-	if dock is SideDock and not (dock as SideDock).is_open():
-		(dock as SideDock).set_open(true, false)
+	# The studio's frame (studio2) keeps the tree in the left panel's Model
+	# tab, behind Parts: a person clicks Model there. The right column's dock
+	# opened here before holds only the inspector now, and the tree stayed
+	# out of sight with no root (rel-m394 on).
+	var frame: Variant = _main.get("_frame")
+	var left: Variant = frame.get("left") if frame is Node else null
+	if left is Control and _main.get("_phone") == null:
+		var bin: Variant = _main.get("_bin_dock")
+		if bin is SideDock and not (bin as SideDock).is_open():
+			(bin as SideDock).set_open(true, false)
+			await _frames(20)
+		var tab: Button = (left.get("tabs") as Dictionary).get("Model") as Button
+		var middle: Vector2 = tab.get_global_rect().get_center()
+		_button(middle, true)
+		await _frames(2)
+		_button(middle, false)
 		await _frames(20)
+		_check("%s: the left panel's Model tab clicked (%s chosen)" % [_kind(), str(left.call("chosen"))],
+			str(left.call("chosen")) == "Model")
+	else:
+		var dock: Variant = _main.get("_props_dock")
+		if dock == null:
+			dock = _main.get("_bin_dock")
+		if dock is SideDock and not (dock as SideDock).is_open():
+			(dock as SideDock).set_open(true, false)
+			await _frames(20)
 	if not _shell.outliner.is_open():
 		_shell.outliner.set_open(true)
 	await _frames(20)

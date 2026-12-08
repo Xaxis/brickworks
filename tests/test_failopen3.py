@@ -176,7 +176,8 @@ def _battery(flow_out: str, flow_code: int = 0) -> tuple[str, str]:
 def test_a_flow_that_printed_only_heavys_line_proved_nothing():
     """The real G6: heavy's "in slot" line is the log's last, so the line's words were never empty."""
     line, judged = _battery("")
-    assert re.match(r"^io exit=0 fails=0 \d+s said=0 :: proved nothing", line), line
+    # Proved nothing is one FAIL on its line too (guards, 12-07).
+    assert re.match(r"^io exit=0 fails=1 \d+s said=0 :: proved nothing", line), line
     assert judged == "HELD", line
     line, judged = _battery("  (storage mirror: 3 cache (0.1 MB); the bucket asked 0 time(s))\\n")
     assert " said=0 " in line and judged == "HELD", line

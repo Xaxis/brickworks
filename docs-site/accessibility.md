@@ -11,7 +11,7 @@ Brickworks can be used with the keyboard alone, at a bigger size and with less o
 
 ## The keyboard alone {#keyboard}
 
-![The parts bin with one part's tile ringed in blue: where the keys are, moved there with the arrows.](/docs/img/accessibility-keyboard.webp "The arrows move the keyboard's focus through the parts bin; Enter takes the part.")
+![The Parts tab with one part's tile ringed: where the keys are, moved there with the arrows.](/docs/img/accessibility-keyboard.webp "The arrows move the keyboard's focus through the part tiles; Enter takes the part.")
 
 1. Press [[F6]]: the keys go from the model into the window's controls.
 2. [[Tab]] and [[Shift+Tab]] move through the window in the order it is drawn: the menus and buttons along the top, the tool bar, the left panel (its tabs, the parts and their colours), the view cube's buttons, the inspector and the timeline. The arrows move along the top bar and the tool bar, and through the parts. A ring shows where you are. [[Enter]] or [[Space]] presses a button.
@@ -36,9 +36,9 @@ ui:what's this
 
 ## Size and motion {#size}
 
-![The Brickworks window at Interface size 150%: the menus, the toolbar, the parts bin's tiles and the words all half as big again, the model as before.](/docs/img/accessibility-size.webp "Settings, Interface size 150%: every control and word bigger.")
+![The Brickworks window at Interface size 150%: the top bar, the tool bar, the parts browser's tiles and colours, the inspector and the words all half as big again, the model as before.](/docs/img/accessibility-size.webp "Settings, Interface size 150%: every control and word bigger.")
 
-- **Interface size**, 85 to 150%, makes every control and word bigger or smaller.
+- **Interface size**, 85 to 150%, makes every control and word bigger or smaller. A window 1400 × 900 or bigger gets all of it; a smaller one as much as still leaves the studio whole (on a laptop's 1280 × 800, 150% draws at about 142%).
 - **Reduce motion** stops the build animation and the shimmer, and the view moves without gliding.
 
 ## Screen readers {#screen-reader}

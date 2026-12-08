@@ -1074,7 +1074,20 @@ axle and four pin holes and the cross hole through to its back; the case's other
 hold it to what it is pinned to. A file's own copy named for a motor ("42114 - 69730") is
 that motor, and so is a sub-model of the motor's number holding its pieces and its hub.
 `list_motions` names each motor with its stall, its
-speed and its volts. The panel's line under
+speed and its volts. A gear train's sweep goes a pair at a time over the whole cycle
+(`Simulation._fast_one`, sweepfast; docs/MECHANISMS.md section 39): each pair the
+parts' reach leaves, by rings about a line both go round (boxes, then convex pieces),
+swept apart by its speed bounds and near every 2 LDU, one turn of its own if it
+repeats; a drag's loop or a held train keeps the old step-together sweep.
+`tools/probe.sh sweepfast_probe` ends "sweepfast: PASS (0 failed)": the orrery's
+whole cycle (285.83 crank turns on, one back) in 0.5 s of work (8c0a5b28d: about 1.9
+h; 2179 s for its 64 turns), no slice of the panel's 6 ms (`STOP_SLICE_MS`) past 12
+ms, nothing met; the kart as the old sweep says; a 1 x 1 brick 30° ahead of Venus's
+arm met by #335 at 27.3° and by #355 at -24.1° back, as the old sweep meets it.
+`-- --cross` (minutes: the old sweep runs beside it) adds Venus behind, Mercury's
+beam ahead, a brick inside Mercury's gear ring (its quarters' boxes sweep it, their
+band never: met by neither), and the kart part furthest from its joint's line, each
+crossed with the old sweep. `showcase_turns` sweeps the orrery's and the kart's whole cycles. The panel's line under
 the readout says it, **Go to the stop** turns the driver there, the slider and Play go
 no further, and `simulate_mechanism` returns the same lines with its picture taken at
 the stop. `tools/probe.sh motion_probe` (`PROBE_SIZE=1280x720` for the small window,

@@ -1680,7 +1680,15 @@ picture the assistant is shown.
   designs 2 to 5. The castle's plan 1.1 to 1.5 s. `held_steps_probe` holds
   the fox, the pagoda and the robot (fixtures/house) to it, red without the
   mend, and sculpt170-043 to its plan unchanged. Authored steps are the
-  author's and are not touched.
+  author's and are not touched. A part of the main build that hangs from a
+  sub-assembly built on the side alone, and that the mended steps still hide
+  (`Instructions._hung_from_side`, `HeldSteps.hidden_ids`), has the plan
+  worked out again with that sub-assembly built where it stands
+  (`Instructions.in_place`), kept where fewer parts are left in the air or
+  hidden, in `worked_out` and `_planned_paced` both (designtested, 12-07:
+  roofdesign's keeper hid eight roof plates under its roof at step 57).
+  `hungsteps_probe` saves the keeper (fixtures/house/keeper_roofdesign.ldr)
+  as Save does, red with `Instructions.reopens` off, green with it.
 - `build a model from its booklet's pages` (`tools/bench/booklet_follow.py`,
   `tools/bench/booklet_mcp.py`, `src/dev/booklet_truth.gd`; the write-up is
   Building from the booklet in `docs/INSTRUCTIONS.md`). Can a person build from

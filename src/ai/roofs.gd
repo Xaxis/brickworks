@@ -85,6 +85,9 @@ const LIP_WIDE := "15068"
 const LIP_ONE := "11477"
 ## How far a column through the roof keeps from the cells round it, LDU.
 const CLEAR := 0.5
+## The most air a hole may leave round its column on any side, seen from
+## above, LDU: half a stud (RoofCheck.holes refuses more).
+const AIR := 10.0
 ## A dressed half's cells.
 enum Cell { HOLE, TRIM, COLLAR, LIP, FIELD }
 
@@ -205,6 +208,10 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 	var w1: int = eaves - 1 + gable_over
 	# The halves: strips up the slope, rows of tiles along the ridge.
 	var holed: int = 0
+	var top_holes: Array = []      ## per half laid dressed, its top layer's holes
+	var lows: Array = []      ## per half, its first row up the slope
+	for side: int in 2:
+		lows.append(-over if side == 0 else 1 + over - int(lengths[side]))
 	for side: int in 2:
 		var long: int = lengths[side]
 		var low: int = -over if side == 0 else 1 + over - long
@@ -213,12 +220,13 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 		if trim < 0 and snow < 0 and openings.is_empty():
 			_panel(bricks, names[side], along_x, low, long, w0, w1, under, tiles, cap_row, cap)
 			continue
-		var holes: Dictionary = _holes(halves[side], along_x, low, long, w0, w1, openings, thick)
-		holed += holes.size()
+		var cut: Array = _holes(halves[side], along_x, low, long, w0, w1, openings, thick)
+		holed += (cut[0] as Dictionary).size()
+		top_holes.append(cut[0])
 		# The eave's row: the left's (or back's) first, the other's last.
 		var eave: int = low if side == 0 else low + long - 1
-		_dressed(bricks, names[side], along_x, low, long, w0, w1, eave, 1 if side == 0 else -1, holes, under,
-			tiles, low + cap_row if cap_row >= 0 else -9999, cap, trim, snow)
+		_dressed(bricks, names[side], along_x, low, long, w0, w1, eave, 1 if side == 0 else -1, cut[0], under,
+			tiles, low + cap_row if cap_row >= 0 else -9999, cap, trim, snow, cut[1])
 	# The hinges along the eave past the first, clear of the gables' rows.
 	var offsets: Array = []
 	var last: int = eaves - 4
@@ -258,7 +266,28 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 			return {}
 	var holes_at: Array = []
 	for n: int in openings.size():
-		holes_at.append(_opening_box(halves, along_x, openings[n], thick))
+		var box: Dictionary = _opening_box(halves, along_x, openings[n], thick, lows, lengths)
+		# The air the hole leaves round its column, and where a column a stud or
+		# more across the slope would leave half a stud or less, for the check.
+		var air: Array = _air_round(halves, top_holes, along_x, n, openings[n], thick)
+		box["air"] = snappedf(float(air[0]), 0.1)
+		box["air_side"] = air[1]
+		var fits: Array = []
+		if float(air[0]) > AIR:
+			for k: int in [1, -1, 2, -2, 3, -3]:
+				var moved: Dictionary = (openings[n] as Dictionary).duplicate()
+				moved["z" if along_x else "x"] = int(moved["z" if along_x else "x"]) + k
+				var cuts: Array = []
+				for side: int in 2:
+					cuts.append(_cut(halves[side], along_x, lows[side], lengths[side], w0, w1, [moved],
+						(thick - 1.0) * PLATE, thick * PLATE))
+				if float(_air_round(halves, cuts, along_x, 0, moved, thick)[0]) <= AIR:
+					fits.append(int(moved["z" if along_x else "x"]))
+				if fits.size() >= 2:
+					break
+		box["fits"] = fits
+		box["across"] = "z" if along_x else "x"
+		holes_at.append(box)
 	var said: String = ("roof '%s': halves %d and %d studs up the slope at %s degrees (asked %s), "
 		% [name, lengths[0], lengths[1], Hinges._num(snappedf(pitch, 0.1)), Hinges._num(snappedf(asked, 0.1))]
 		+ "the %s lapping the %s's top edge and resting on it, its top row the cap; %d hinges a side; "
@@ -275,10 +304,12 @@ static func lay(pattern: Dictionary, fit: Callable, trouble: Array, named: Strin
 ## Where opening [param opening] is, for the check that something rises
 ## through it: {x, z, w, d} as said and the LDU heights its roof spans there,
 ## the half's surface over the opening's own footprint, plate to tile.
-static func _opening_box(halves: Array, along_x: bool, opening: Dictionary, thick: float) -> Dictionary:
+static func _opening_box(halves: Array, along_x: bool, opening: Dictionary, thick: float,
+		lows: Array = [], lengths: Array = []) -> Dictionary:
 	var low: float = INF
 	var high: float = -INF
-	for half: Assistant.Section in halves:
+	for side: int in halves.size():
+		var half: Assistant.Section = halves[side]
 		var back: Transform3D = half.placed().affine_inverse()
 		var at: Transform3D = half.placed()
 		for a: float in [float(opening["x"]), float(opening["x"]) + float(opening["w"])]:
@@ -295,6 +326,12 @@ static func _opening_box(halves: Array, along_x: bool, opening: Dictionary, thic
 				var lengthwise: float = (local + up_w * t).x if along_x else (local + up_w * t).z
 				var up_slope: float = _up(local + up_w * t, along_x)
 				if up_slope < -3.0 * STUD or up_slope > 40.0 * STUD or lengthwise < -4.0 * STUD:
+					continue
+				# Only over the half itself: the other half's plane, run on past
+				# the ridge, stands far over an opening on this side, and the
+				# column was asked to rise to it (designtested's chalet case).
+				if side < lows.size() and (up_slope < (int(lows[side]) - 1) * STUD
+						or up_slope > (int(lows[side]) + int(lengths[side]) + 1) * STUD):
 					continue
 				low = minf(low, on.y)
 				high = maxf(high, on.y + thick * PLATE)
@@ -584,25 +621,49 @@ static func _panel(bricks: Array, section: String, along_x: bool, low: int, long
 			at += piece
 
 
-## The cells of a half (Vector2i(up, along) -> which opening) that a column rising
-## through the roof passes through: a cell's shape, [param thick] plates and a
-## stud deep, seen from above, overlaps the column's by more than [constant
-## CLEAR] (a cell only touching its face stays: a part's side against it).
-## The half is laid at its pitch already (its Section placed).
+## The cells of a half (Vector2i(up, along) -> which opening) that a column
+## rising through the roof passes through, layer by layer: [top, under], the
+## top layer's (the tiles, a plate thick, where the eye sees the hole) and the
+## layers under it with their studs'. A layer of a cell is cut where its shape,
+## seen from above, overlaps the column's by more than [constant CLEAR] (a cell
+## only touching its face stays: a part's side against it). Cut through the
+## whole roof at once, a column met each layer a plate further down the slope
+## than the one over it, and the hole was the column's footprint on the slope
+## plus the roof's whole thickness: the chalet's 2 x 2 chimney stood in a slot
+## five studs long (designtested, 12-07). Layer by layer each hole is the
+## footprint on the slope plus a plate. What lies over an under cell the top
+## keeps is the collar ([method _dressed]), a row or two that bridge it. The
+## half is laid at its pitch already.
 static func _holes(half: Assistant.Section, along_x: bool, low: int, long: int, w0: int, w1: int,
-		openings: Array, thick: float) -> Dictionary:
-	var out: Dictionary = {}
+		openings: Array, thick: float) -> Array:
 	if openings.is_empty():
-		return out
+		return [{}, {}]
+	var top: Dictionary = _cut(half, along_x, low, long, w0, w1, openings, (thick - 1.0) * PLATE, thick * PLATE)
+	var under: Dictionary = _cut(half, along_x, low, long, w0, w1, openings, 0.0,
+		(thick - 1.0) * PLATE + STUD_TALL)
+	# A layer under cut where the top is not stands beside the top's hole, at
+	# its low end: what lies on it there is the collar, which bridges it.
+	var boxes: Dictionary = _boxes(top)
+	for cell: Vector2i in under.keys():
+		if not boxes.has(under[cell]):
+			top[cell] = under[cell]
+	return [top, under]
+
+
+## The cells of a half whose layer from [param from] to [param to] LDU up its
+## thickness, seen from above, overlaps a column of [param openings] by more
+## than [constant CLEAR]: Vector2i(up, along) -> which opening.
+static func _cut(half: Assistant.Section, along_x: bool, low: int, long: int, w0: int, w1: int,
+		openings: Array, from: float, to: float) -> Dictionary:
+	var out: Dictionary = {}
 	var at: Transform3D = half.placed()
-	var deep: float = thick * PLATE + STUD_TALL
 	for s: int in range(low, low + long):
 		for w: int in range(w0, w1):
 			var lo := Vector3(INF, INF, INF)
 			var hi := Vector3(-INF, -INF, -INF)
 			for a: float in [s * STUD, (s + 1) * STUD]:
 				for b: float in [w * STUD, (w + 1) * STUD]:
-					for t: float in [0.0, deep]:
+					for t: float in [from, to]:
 						var p: Vector3 = at * (Vector3(b, t, a) if along_x else Vector3(a, t, b))
 						lo = lo.min(p)
 						hi = hi.max(p)
@@ -612,6 +673,78 @@ static func _holes(half: Assistant.Section, along_x: bool, low: int, long: int, 
 						and hi.z > o["z"] * STUD + CLEAR and lo.z < (o["z"] + o["d"]) * STUD - CLEAR:
 					out[Vector2i(s, w)] = n
 	return out
+
+
+## Each opening's cells as the Rect2i round them (position, end inclusive):
+## opening -> Rect2i, in (up, along).
+static func _boxes(holes: Dictionary) -> Dictionary:
+	var boxes: Dictionary = {}
+	for cell: Vector2i in holes:
+		var n: int = holes[cell]
+		boxes[n] = (boxes[n] as Rect2i).expand(cell) if boxes.has(n) else Rect2i(cell, Vector2i.ZERO)
+	return boxes
+
+
+## The most air the top layer's holes of both halves ([param tops], per half)
+## leave round opening [param n]'s column, as [method _air] says it.
+static func _air_round(halves: Array, tops: Array, along_x: bool, n: int, opening: Dictionary,
+		thick: float) -> Array:
+	var most: Array = [0.0, ""]
+	for side: int in mini(halves.size(), tops.size()):
+		var one: Array = _air(halves[side], along_x, tops[side], n, opening, thick)
+		if float(one[0]) > float(most[0]):
+			most = one
+	return most
+
+
+## How much air the top layer's hole leaves round opening [param n]'s column,
+## seen from above, LDU: [the most on any side, that side in words]. Up and
+## down the slope, from the column's faces where they meet the roof's top to
+## the hole's edges there; along the ridge, from its faces to the cells'.
+## [0.0, ""] where the half has no hole for it.
+static func _air(half: Assistant.Section, along_x: bool, top: Dictionary, n: int, opening: Dictionary,
+		thick: float) -> Array:
+	var cells: Array = []
+	for cell: Vector2i in top:
+		if int(top[cell]) == n:
+			cells.append(cell)
+	if cells.is_empty():
+		return [0.0, ""]
+	var box: Rect2i = _boxes(top)[n]
+	var back: Transform3D = half.placed().affine_inverse()
+	var up_w: Vector3 = back.basis * Vector3.UP
+	if absf(up_w.y) < 0.01:
+		return [0.0, ""]
+	var surface: float = thick * PLATE
+	var lo: float = INF
+	var hi: float = -INF
+	var ridge_from: float = INF
+	var ridge_to: float = -INF
+	for a: float in [float(opening["x"]), float(opening["x"]) + float(opening["w"])]:
+		for b: float in [float(opening["z"]), float(opening["z"]) + float(opening["d"])]:
+			var local: Vector3 = back * Vector3(a * STUD, 0.0, b * STUD)
+			var on: Vector3 = local + up_w * ((surface - local.y) / up_w.y)
+			lo = minf(lo, _up(on, along_x))
+			hi = maxf(hi, _up(on, along_x))
+			var along: float = on.x if along_x else on.z
+			ridge_from = minf(ridge_from, along)
+			ridge_to = maxf(ridge_to, along)
+	# Along the slope a stud of the roof is cos(pitch) of one from above.
+	var slope_axis: Vector3 = Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
+	var dir: Vector3 = half.placed().basis.orthonormalized() * slope_axis
+	var flat: float = Vector2(dir.x, dir.z).length()
+	var first_low: bool = dir.y > 0.0     # the hole's first row is its lowest
+	var first: float = (lo - box.position.x * STUD) * flat
+	var last: float = ((box.end.x + 1) * STUD - hi) * flat
+	var ridge_lo: float = ridge_from - box.position.y * STUD
+	var ridge_hi: float = (box.end.y + 1) * STUD - ridge_to
+	var sides: Array = [[first, "below" if first_low else "above"],
+		[last, "above" if first_low else "below"], [ridge_lo, "beside"], [ridge_hi, "beside"]]
+	var most: Array = [0.0, ""]
+	for side: Array in sides:
+		if float(side[0]) > float(most[0]):
+			most = side
+	return most
 
 
 ## A half dressed cell by cell: its plates in strips two wide up the slope as
@@ -625,19 +758,36 @@ static func _holes(half: Assistant.Section, along_x: bool, low: int, long: int, 
 ## top is the ridge's cap.
 static func _dressed(bricks: Array, section: String, along_x: bool, low: int, long: int, w0: int, w1: int,
 		eave: int, toward: int, holes: Dictionary, under: int, tiles: int, cap_row: int, cap: int, trim: int,
-		snow: int) -> void:
+		snow: int, below: Dictionary = {}) -> void:
 	var kind: Dictionary = {}
 	# Each opening's collar: the rectangle of cells a stud round its hole.
-	var boxes: Dictionary = {}    ## opening -> Rect2i of its hole, in (up, along)
-	for cell: Vector2i in holes:
-		var n: int = holes[cell]
-		boxes[n] = (boxes[n] as Rect2i).expand(cell) if boxes.has(n) else Rect2i(cell, Vector2i.ZERO)
+	var boxes: Dictionary = _boxes(holes)    ## opening -> Rect2i of its hole, in (up, along)
+	# The plates are cut where the layers under the top are ([method _holes]),
+	# the top where it is: each layer to what passes through it.
+	var plate_kind: Dictionary = {}
+	for s5: int in range(low, low + long):
+		for w5: int in range(w0, w1):
+			plate_kind[Vector2i(s5, w5)] = Cell.HOLE if below.has(Vector2i(s5, w5)) or (below.is_empty()
+				and holes.has(Vector2i(s5, w5))) else Cell.FIELD
+	# The collar: a stud round the hole, and on along the slope over what the
+	# layers under the top leave cut beyond it, so it bridges them.
 	var collar: Dictionary = {}
+	var ends: Dictionary = {}     ## opening -> the rows along the ridge the collar's ends take
+	var below_boxes: Dictionary = _boxes(below)
 	for n: int in boxes:
 		var box: Rect2i = boxes[n]
-		for s: int in range(box.position.x - 1, box.end.x + 2):
+		var first: int = box.position.x - 1
+		var last: int = box.end.x + 1
+		if below_boxes.has(n):
+			first = mini(first, (below_boxes[n] as Rect2i).position.x)
+			last = maxi(last, (below_boxes[n] as Rect2i).end.x)
+		var rows: Array = []
+		for s: int in range(first, last + 1):
+			if s < box.position.x or s > box.end.x:
+				rows.append(s)
 			for w: int in range(box.position.y - 1, box.end.y + 2):
 				collar[Vector2i(s, w)] = n
+		ends[n] = rows
 	for s: int in range(low, low + long):
 		for w: int in range(w0, w1):
 			var cell := Vector2i(s, w)
@@ -685,9 +835,9 @@ static func _dressed(bricks: Array, section: String, along_x: bool, low: int, lo
 		var wide: int = strips[strip][1]
 		var s: int = low
 		while s < low + long:
-			var mask: int = _mask(kind, s, w, wide)
+			var mask: int = _mask(plate_kind, s, w, wide)
 			var e: int = s
-			while e < low + long and _mask(kind, e, w, wide) == mask:
+			while e < low + long and _mask(plate_kind, e, w, wide) == mask:
 				e += 1
 			if mask == 3 and wide == 2:
 				var at: int = s
@@ -724,12 +874,41 @@ static func _dressed(bricks: Array, section: String, along_x: bool, low: int, lo
 	# across the strips' edges there, so each ties the strip the hole cut to
 	# the strips beside it; its sides tiles up the slope beside the hole, on
 	# the strips beside it, which the hole leaves whole.
+	# Flush with what is round it: on a snow roof a plate under each tile, so
+	# its top is the blanket's, not a plate down in it.
 	var ring: int = trim if trim >= 0 else tiles
+	var lift: int = 1 if snow >= 0 else 0
 	for n: int in boxes:
 		var box: Rect2i = boxes[n]
-		for s4: int in [box.position.x - 1, box.end.x + 1]:
+		for s4: int in ends[n]:
 			for run: Array in _runs(kind, s4, box.position.y - 1, box.end.y + 2, Cell.COLLAR):
-				_row(bricks, section, along_x, TILES, ring, s4, 1, run, seams, 0)
+				# Over plates cut for the column (the low end, where the layers
+				# under the top meet it a plate further down), the row bridges
+				# them: each piece reaches a strip beside the hole.
+				var open: Dictionary = {}
+				for w6: int in range(int(run[0]), int(run[1])):
+					if plate_kind.get(Vector2i(s4, w6), Cell.FIELD) == Cell.HOLE:
+						open[w6] = true
+				for layer: int in range(1, 2 + lift):
+					var sizes: Dictionary = TILES if layer == 1 + lift else PLATES
+					if open.is_empty():
+						_row(bricks, section, along_x, sizes, ring, s4, layer, run, seams, 0)
+					elif layer == 1 + lift:
+						_bridge(bricks, section, along_x, sizes, ring, s4, layer, run, open)
+					else:
+						# A snow roof's collar plate is in the layers the column
+						# passes through: only where they are whole, the tile over
+						# them bridging the rest.
+						var w7: int = int(run[0])
+						while w7 < int(run[1]):
+							if open.has(w7):
+								w7 += 1
+								continue
+							var e7: int = w7
+							while e7 < int(run[1]) and not open.has(e7):
+								e7 += 1
+							_row(bricks, section, along_x, sizes, ring, s4, layer, [w7, e7], {}, 0)
+							w7 = e7
 		for v: int in [box.position.y - 1, box.end.y + 1]:
 			var s3: int = box.position.x
 			while s3 <= box.end.x:
@@ -739,10 +918,12 @@ static func _dressed(bricks: Array, section: String, along_x: bool, low: int, lo
 				var e3: int = s3
 				while e3 <= box.end.x and kind.get(Vector2i(e3, v), -1) == Cell.COLLAR:
 					e3 += 1
-				var at3: int = s3
-				for piece: int in _split(e3 - s3, TILES.keys(), false):
-					bricks.append(_on(section, along_x, TILES[piece], ring, at3, 1, v, false))
-					at3 += piece
+				for layer: int in range(1, 2 + lift):
+					var sizes: Dictionary = TILES if layer == 1 + lift else PLATES
+					var at3: int = s3
+					for piece: int in _split(e3 - s3, sizes.keys(), false):
+						bricks.append(_on(section, along_x, sizes[piece], ring, at3, layer, v, false))
+						at3 += piece
 				s3 = e3
 	for s: int in range(low, low + long):
 		var r: int = absi(s - eave)
@@ -783,6 +964,36 @@ static func _mask(kind: Dictionary, s: int, w: int, wide: int) -> int:
 		if kind.get(Vector2i(s, w + c), Cell.HOLE) != Cell.HOLE:
 			mask |= 1 << c
 	return mask
+
+
+## A row along the ridge [param run] ([from, to)) laid over cells cut under
+## it ([param open], along -> true): in one piece where a size is that long,
+## else in two, each reaching past the cut cells to one end, which stands on a
+## strip beside the hole. A piece wholly over cut cells would hold by nothing.
+static func _bridge(bricks: Array, section: String, along_x: bool, sizes: Dictionary, color: int, s: int,
+		plates: int, run: Array, open: Dictionary) -> void:
+	var from: int = run[0]
+	var length: int = int(run[1]) - from
+	if sizes.has(length):
+		bricks.append(_on(section, along_x, sizes[length], color, s, plates, from, true))
+		return
+	var sorted: Array = sizes.keys()
+	sorted.sort()
+	sorted.reverse()
+	for first: int in sorted:
+		var second: int = length - first
+		if first >= length or not sizes.has(second):
+			continue
+		var held: Callable = func(a: int, b: int) -> bool:
+			for w: int in range(a, b):
+				if not open.has(w):
+					return true
+			return false
+		if held.call(from, from + first) and held.call(from + first, from + length):
+			bricks.append(_on(section, along_x, sizes[first], color, s, plates, from, true))
+			bricks.append(_on(section, along_x, sizes[second], color, s, plates, from + first, true))
+			return
+	_row(bricks, section, along_x, sizes, color, s, plates, run, {}, 0)
 
 
 ## The runs [from, to) along the ridge of row [param s] whose cells are [param want].

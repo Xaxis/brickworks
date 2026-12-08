@@ -184,6 +184,24 @@ static func holes(openings: Array, items: Array, roofing: Dictionary) -> Array:
 						open.append("%d, %d" % [int(opening["x"]) + i, int(opening["z"]) + j])
 						break
 		if open.is_empty():
+			# Filled, and cut to fit: no more than half a stud of sky round the
+			# column on any side, seen from above (Roofs._air). The chalet's 2 x 2
+			# chimney stood in a slot five studs long (designtested, 12-07).
+			var air: float = float(opening.get("air", 0.0))
+			if air > Roofs.AIR:
+				var fits: Array = opening.get("fits", [])
+				var across: String = str(opening.get("across", "x"))
+				out.append(["roof gap", ("roof '%s' has an opening at x %d, z %d whose hole leaves %s LDU of sky "
+					% [str(opening.get("roof", "roof")), int(opening["x"]), int(opening["z"]),
+						Hinges._num(snappedf(air, 0.1))]
+					+ "%s the column, more than half a stud: the roof's studs run up the slope, the column's "
+						% str(opening.get("air_side", "beside"))
+					+ "straight up, and here they fall out of step. "
+					+ ("Stand the column and its opening at %s %s instead (the hole fits it there within half a "
+						% [across, " or ".join(PackedStringArray(fits.map(func(v: Variant) -> String:
+							return str(int(v)))))] + "stud), and check again." if not fits.is_empty()
+						else "Move the column and its opening a stud or two across the slope, or change the "
+						+ "pitch, and check again."))])
 			continue
 		out.append(["roof hole", ("roof '%s' has an opening at x %d, z %d (%d x %d studs) with nothing rising "
 			% [str(opening.get("roof", "roof")), int(opening["x"]), int(opening["z"]), int(opening["w"]),

@@ -49,7 +49,10 @@
 ##           colour availability knows it (PartInfo.never_made_in): none in a
 ##           colour it was never made in, none made here, none in a colour
 ##           typed in rather than one parts are made in. A part the catalogue
-##           has no colours for is not held against it, and is counted.
+##           has no colours for is not held against it, and is counted. A
+##           sticker drawn here (Stickers) is the model's own sheet, as a
+##           set's is: counted, not held against it; a print or a part made
+##           here is.
 ##   whole   every part held, none through another, by the parts' exact
 ##           shapes as the design check reads them (ExactCheck):
 ##           no two parts' real shapes overlap by more than 1 LDU, past what
@@ -1276,9 +1279,19 @@ static func check(world: BrickWorld, lattice: BrickLattice, library: PartLibrary
 	# Every part in its colour.
 	var never: Dictionary = {}         ## "part:colour" -> [part, colour, how many, why]
 	var unknown: int = 0
+	var own_stickers: int = 0
 	for brick: BrickWorld.Brick in bricks:
 		var info: PartLibrary.PartInfo = library.parts.get(brick.part_id)
 		var why: String = ""
+		# A sticker drawn here is a film on the model's own sheet, as every
+		# set's stickers are drawn for that set: the part under it is the real
+		# element, and the gallery's parts list leaves the film off as a sheet's
+		# (Inventory.is_piece). The station's name board (roofdesign, 12-07)
+		# was refused as "made here" while the creative pass asks for one. A
+		# print or a part made here is still no real element.
+		if info != null and info.custom and Stickers.is_sticker(library, brick.part_id):
+			own_stickers += 1
+			continue
 		if brick.color_code >= DIRECT_FROM:
 			why = "in a colour typed in, not one parts are made in"
 		elif info == null or info.custom:
@@ -1317,8 +1330,13 @@ static func check(world: BrickWorld, lattice: BrickLattice, library: PartLibrary
 		said_all["steps"] = said
 		tests["steps"] = {"ok": false, "why": _list(said, said.size(), "part")}
 	if never.is_empty():
+		var asides := PackedStringArray()
+		if unknown > 0:
+			asides.append("%s the catalogue has no colours for" % _counted(unknown, "part"))
+		if own_stickers > 0:
+			asides.append("%s drawn for its own sheet" % _counted(own_stickers, "sticker"))
 		tests["parts"] = {"ok": true, "why": "Every part is made in its colour" + (
-			(" (%s the catalogue has no colours for)" % _counted(unknown, "part")) if unknown > 0 else "")}
+			(" (%s)" % "; ".join(asides)) if not asides.is_empty() else "")}
 	else:
 		var said: Array = []
 		for key: String in never:

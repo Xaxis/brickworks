@@ -3,7 +3,7 @@ tool: edit_palette
 example: {"action": "make", "palette": "Castle", "bricks": [3, 4, 7], "assembly": "Gatepost", "assembly_bricks": [12, 13, 14, 15]}
 ---
 
-Ask Claude to keep parts as a palette of your own, "the parts of these two pods, as Pod parts", and it makes the palette the bin's Palettes then shows, in the model you have open and every one after it. It can put a kept sub-assembly down in a model whole (`"action": "place"`), and asks you before it deletes a palette or takes a sub-assembly out of one.
+Ask Claude to keep parts as a palette of your own, "the parts of these two pods, as Pod parts", and it makes the palette, there in the model you have open and every one after it. It can put a kept sub-assembly down in a model whole (`"action": "place"`), and asks you before it deletes a palette or takes a sub-assembly out of one.
 
 <!-- the tool list's words: tools/docs_site.py --write copies them here from tools/mcp_tools.json; --check fails while they differ -->
 ```text

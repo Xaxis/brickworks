@@ -266,7 +266,7 @@ const SUBMENUS: Dictionary = {
 	# then into this model, then a file of each kind.
 	"import": ["library", "import_into", "-", "import_ldraw", "import_io", "import_lxf", "import_mesh"],
 	# The window's tabs (documents step 5): along them, and the one closed last back.
-	"tabs": ["next_tab", "previous_tab", "-", "reopen_tab"],
+	"tabs": ["new_tab", "-", "next_tab", "previous_tab", "-", "reopen_tab"],
 	# The instructions are File's own row, Print instructions… (LAYOUT.md).
 	"export": ["export_ldraw", "export_io", "export_3d", "export_picture",
 		"export_bricklink",
