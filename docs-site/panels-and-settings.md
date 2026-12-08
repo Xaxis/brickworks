@@ -74,7 +74,6 @@ Panels that open over the model (the keys sheet, Render, the parts list) stack l
 
 <!-- covers
 ui:side panels fold to their edge
-ui:the frame folds in a narrow window
 ui:docked panels
 ui:remembered layout
 ui:the panel asked for last in front
