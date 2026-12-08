@@ -160,8 +160,13 @@ func _run() -> void:
 	if drawer != null and drawer.is_open():
 		drawer.set_open(false)
 
-	# The model, and rules made from it.
-	_main.call("_open", "res://models/house.ldr")
+	# The model, and rules made from it: opened as File, Open opens it, its
+	# floor laid and the view framed on it (Main's opened). Main._open alone
+	# left the view where the car had it, the house drawn past the window's
+	# edges, and the open line was "over the model" (apphunt2).
+	var placed: int = int(_main.call("_open", "res://models/house.ldr"))
+	if placed > 0:
+		(_main.get("_bar") as ModelBar).opened.emit(placed)
 	await _frames(30)
 	var facts: Dictionary = ChallengeRules.facts_of(await _store.text_for_rules(), _library)
 	var parts: int = int(facts.get("parts", 0))
