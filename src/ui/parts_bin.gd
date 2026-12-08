@@ -717,10 +717,43 @@ func _build() -> void:
 		colours.folds_away(folded)
 
 
-## Fill in once the library is available.
+## Fill in once the library is available: the colours, and the model's own
+## set. Its list of parts is made the first time anything asks for one
+## (_list_now), never at the start: the parts browser (PartsDock) is the
+## list a person sees, on a desktop's frame and a phone's sheet alike, and
+## the bin's, made out of sight, was 0.45 s of a browser's start (startcost,
+## 12-08). What still works through the bin (a set built from, Like this,
+## the colour grid) asks for what it needs.
 func populate() -> void:
 	if library == null:
 		return
+	library.prepare_search()
+	_build_swatches()
+	_list_due = true
+	# Once Main has put it where it goes: listed now if that is in sight.
+	_list_if_seen.call_deferred()
+	# The model's own set bin, now there is a catalogue to show it from.
+	if store != null and _set_bin == null and not store.bin_sets.is_empty():
+		_follow_model()
+
+
+## Whether the list is still to be made, its chips and count with it
+## (populate).
+var _list_due: bool = false
+
+
+## The list made as the bin comes into sight, where none has been.
+func _list_if_seen() -> void:
+	if _list_due and is_visible_in_tree():
+		_run_search(_search.text)
+
+
+## The chips and the count of parts, the first time a list is made or a
+## shelf is asked for.
+func _list_now() -> void:
+	if not _list_due or library == null:
+		return
+	_list_due = false
 	# The catalogue holds 1,160 redirect stubs — "~Moved to 3665" — that
 	# forward to the part that replaced them. Counting them here promised
 	# more parts than the bin could ever show, which is one of the two
@@ -731,14 +764,8 @@ func populate() -> void:
 		if not entry.is_redirect() and entry.reachable:
 			offerable += 1
 	_offerable = offerable
-	library.prepare_search()
 	_show_search_hint()
 	_build_categories()
-	_build_swatches()
-	_run_search("")
-	# The model's own set bin, now there is a catalogue to show it from.
-	if store != null and _set_bin == null and not store.bin_sets.is_empty():
-		_follow_model()
 
 
 ## The category buttons, taken from what the catalogue actually holds.
@@ -2284,6 +2311,7 @@ func controls_by_name() -> Dictionary:
 ## A part just made (Custom, My prints) is in no set: the bin goes back to
 ## the whole library to show it.
 func show_category(name: String) -> void:
+	_list_now()
 	if _categories.has(name):
 		if _set_bin != null:
 			_drop_set()
@@ -2395,6 +2423,7 @@ func _on_search_typed(text: String) -> void:
 ## (said_name), and what is typed searched in it.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		_list_if_seen()
 		_first_shown()
 	# The tiles put by, out of the window, go with the bin, and a search on a
 	# worker is waited for: it marks the parts.
@@ -2513,6 +2542,7 @@ func _process(_delta: float) -> void:
 ## frame for all of it: 1.8 s at a load past the box's cores, 2.9 to 4.5 s in
 ## watched_frames_probe (bin_first_probe, 2026-11-05).
 func _search_soon(query: String) -> void:
+	_list_now()
 	if library != null and not query.strip_edges().is_empty() and _set_bin == null \
 			and _category != TECHNIQUES and _category != PALETTES and not library.search_ready():
 		_waiting = true
@@ -2750,6 +2780,7 @@ func _list_sought(out: Array) -> void:
 func _run_search(query: String) -> void:
 	if library == null:
 		return
+	_list_now()
 	_waiting = false
 	# Asked again before the one on a worker is done: that one is not shown.
 	_settle_seek(false)

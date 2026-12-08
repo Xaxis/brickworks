@@ -10569,7 +10569,11 @@ func _warm_first_pick() -> void:
 	var drawn: int = Engine.get_frames_drawn()
 	var told: int = -1
 	for _n: int in 600:
-		if Engine.get_frames_drawn() >= drawn + 2 and _bin != null and not _bin.first_found().is_empty():
+		# The parts a person picks from: the browser's (parts_finder). The bin
+		# lists nothing until something asks it to (PartsBin.populate).
+		var finder: Control = parts_finder()
+		if Engine.get_frames_drawn() >= drawn + 2 and finder != null \
+				and (finder == _bin or not (finder.call(&"first_found") as PackedStringArray).is_empty()):
 			if not OS.has_feature("web") or (told >= 0 and _told_page_at != told):
 				break
 			if told < 0:
