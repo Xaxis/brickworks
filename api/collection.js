@@ -97,6 +97,12 @@
 //       than a card needs: {done: {owned}, rev}, and a 409 {error, owned}
 //       with the count as it is now (a card asks it on every page, and the
 //       whole collection is thousands of lots)
+//   {"op": "own", "set": "fig-000123", "fig": true, "was": 0, "qty": 1}
+//       how many of a minifigure of the site's catalogue (api/_figs.js,
+//       Rebrickable's number) the person has, as Own's count for a set:
+//       the website's I have it on a minifigure (collect1). Kept as a
+//       figure is, {"set": "fig-000123", "fig": true, "name"}, its name the
+//       catalogue's; remove_set takes it out as it takes out any figure
 //   {"op": "start_over", "rev": <the rev the person saw>}
 //   {"op": "missing", "set": "7140-1", "src"?: "hand",
 //                     "lots": [{part, colour, was, qty}]}
@@ -208,6 +214,7 @@ import { db, dbConfigured } from "./_db.js";
 import { originOf } from "./_oauth.js";
 import { builtCount, plainColour, readShard, resolvePart, shardOf } from "./_owned.js";
 import { catalogSet, setCatalog } from "./_sets.js";
+import { catalogFig } from "./_figs.js";
 
 export const MAX_BYTES = 1_000_000;
 /// Keep them and Take back name every lot a session added, up to MAX_LOTS.
@@ -225,6 +232,10 @@ const PART_NUMBER = /^[a-z0-9][a-z0-9._-]{0,40}$/;
 /// A minifigure's BrickLink number (sw0001a, pln190s, 47394pb001): never a
 /// set number's -N.
 const FIG_NUMBER = /^[a-z0-9][a-z0-9._]{0,40}$/;
+/// A minifigure of the site's catalogue, by Rebrickable's number (collect1,
+/// api/_figs.js): what the website's I have it keeps. Never a set number's
+/// shape (its -N is six digits), so the two never meet either.
+export const CATALOGUE_FIG = /^fig-[0-9]{6}$/;
 /// The most lots one set is marked as missing.
 export const MOST_MISSING = 5000;
 /// Which of a session's chats added a lot: an id.
@@ -318,7 +329,7 @@ export function partNumber(raw) {
 
 export function figNumber(raw) {
   const text = String(raw ?? "").trim().toLowerCase();
-  return FIG_NUMBER.test(text) && !/-[0-9]{1,3}$/.test(text) ? text : null;
+  return (FIG_NUMBER.test(text) && !/-[0-9]{1,3}$/.test(text)) || CATALOGUE_FIG.test(text) ? text : null;
 }
 
 /// A minifigure's name as its finder gave it: printable, 120 characters at most.
@@ -1154,6 +1165,42 @@ export function applyOp(have, body, books = new Map()) {
     return { next: next(), done: { removed_sets: 1 } };
   }
 
+  if (op === "own" && body?.fig === true) {
+    // How many of a minifigure of the catalogue the person has (collect1:
+    // the website's I have it on a minifigure's card and page), by
+    // Rebrickable's number, as Own's count is for a set: kept among the sets
+    // as a figure is ({set: "fig-000123", fig: true, name}), which the app's
+    // My collection reads as it reads one a photo found. More goes onto their
+    // own (src "hand"); fewer comes off theirs first, then the others'.
+    const fig = String(body?.set ?? "").trim().toLowerCase();
+    if (!CATALOGUE_FIG.test(fig)) throw new Refusal(400, `"${String(body?.set ?? "").slice(0, 40)}" is not a minifigure of the catalogue`);
+    const was = counted(body?.was, fig, 0, "count seen");
+    const qty = counted(body?.qty, fig, 0);
+    const copiesOf = () => sets.list.filter((s) => s.set === fig && s.fig === true);
+    const now = copiesOf().reduce((sum, s) => sum + (Number(s.qty) || 0), 0);
+    if (now !== was) throw new Conflict(`${fig} is ${now} now, not the ${was} shown`, have);
+    if (qty > MOST_OWNED && qty > now) {
+      throw new Refusal(400, `${fig}: you can have from 1 to ${MOST_OWNED} of a minifigure here, not ${qty}`);
+    }
+    if (qty === now) return { next: null, done: { owned: now } };
+    if (qty > now) {
+      // Its name as the catalogue has it, so the app lists it by name.
+      const name = figName(catalogFig(fig)?.name || body?.name);
+      sets.add({ set: fig, qty: qty - now, spares: false, fig: true, ...(name ? { name } : {}), src: HAND }, qty - now);
+      return { next: next(), done: { owned: qty } };
+    }
+    let off = now - qty;
+    const copies = copiesOf();
+    for (const held of [...copies.filter((s) => s.src === HAND), ...copies.filter((s) => s.src !== HAND).reverse()]) {
+      if (off === 0) break;
+      const take = Math.min(off, held.qty);
+      if (take >= held.qty) sets.take(held);
+      else held.qty -= take;
+      off -= take;
+    }
+    return { next: next(), done: { owned: qty } };
+  }
+
   if (op === "own") {
     // How many of a set the person owns, from the count they saw ("was",
     // every copy of it from anywhere, 0 for none) to qty (0: none): the
@@ -1754,6 +1801,11 @@ async function change(owner, make, id = "") {
 /// How many of the set [raw] names [row] holds, every copy from anywhere
 /// (a figure is never one): what an Own's 409 says.
 export function ownedOf(row, raw) {
+  const fig = String(raw ?? "").trim().toLowerCase();
+  if (CATALOGUE_FIG.test(fig)) {
+    return (Array.isArray(row?.sets) ? row.sets : []).filter((s) => s && s.fig === true && s.set === fig)
+      .reduce((sum, s) => sum + (Number(s.qty) || 0), 0);
+  }
   const set = setNumber(raw);
   if (!set) return 0;
   return (Array.isArray(row?.sets) ? row.sets : []).filter((s) => s && !s.fig && s.set === set)

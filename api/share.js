@@ -336,6 +336,8 @@ import {
   searchCatalog, setCatalog, setPage as catalogPage, setsBeside as catalogBeside, sitemapSets, themeTree, titleOf,
   yearsOf, libraryLink,
 } from "./_sets.js";
+// Every minifigure, a card and a page each (collect1).
+import { FIGS_PER_PAGE, FIG_SORTS, askFigs, catalogFig, figCard, figCatalog, figDecades, figPage, figThemes, searchFigs } from "./_figs.js";
 // A model's or a set's steps on a page of their own (pagesteps).
 import { askedStep, stepsOf, stepsPage } from "./_steps_page.js";
 import { drawModel, flatLayJpeg, pngOf } from "./_flatlay.js";
@@ -2682,6 +2684,11 @@ async function read(request, response) {
   if (op === "catalog_picture") return catalogPicture(response, origin, String(request.query?.set || ""));
   if (op === "catalog_photo") return catalogPhoto(response, String(request.query?.set || ""), String(request.query?.as || "card"));
   if (op === "catalog_owned") return catalogOwned(request, response, origin, String(request.query?.set || ""));
+  // Every minifigure (collect1): the gallery's Minifigures, each one's page
+  // and picture.
+  if (op === "figs") return figList(request, response);
+  if (op === "catalog_fig") return figPageAnswer(response, origin, String(request.query?.fig || ""), String(request.query?.lang || "en"));
+  if (op === "fig_photo") return figPhoto(response, String(request.query?.fig || ""), String(request.query?.as || "card"));
   if (op === "parts_missing") return partsMissing(request, response, origin, id);
   if (op === "sitemap_index") return sitemapIndex(response, origin);
   if (op === "sitemap_models") return sitemapOfModels(response, origin, String(request.query?.lang || ""));
@@ -3248,6 +3255,64 @@ async function catalogPhoto(response, number, as) {
   return response.status(200).end(bytes);
 }
 
+// ---------------------------------------------------------------------------
+// Every minifigure (collect1, api/_figs.js): /minifigures' list, each one's
+// page at /library/fig/N and its picture. Kept by the CDN as the sets' are.
+
+/// /minifigures' list: {figs (cards), total, page, pages, per_page, of,
+/// asked, themes [{name, n}], sorts, near, meant}; 503 where this deployment
+/// has no catalogue of them.
+function figList(request, response) {
+  const catalogue = figCatalog();
+  if (!catalogue) {
+    return response.status(503).setHeader("Cache-Control", "no-store").json({ error: "The minifigures cannot be read just now." });
+  }
+  const asked = askFigs(request.query || {});
+  const found = searchFigs(catalogue.figs, asked);
+  response.setHeader("Cache-Control", testsAsked(request.query || {}) ? TESTS_CACHE : SET_CACHE);
+  return response.status(200).json({
+    figs: found.figs.map(figCard), total: found.total, page: found.page, pages: found.pages, near: found.near, meant: found.meant,
+    per_page: FIGS_PER_PAGE, of: catalogue.figs.length, asked, themes: figThemes(catalogue.figs), decades: figDecades(catalogue.figs),
+    sorts: FIG_SORTS,
+    credit: SETS_CREDIT,
+  });
+}
+
+/// /library/fig/N: a minifigure's page, in German, French or Spanish too.
+function figPageAnswer(response, origin, number, lang = "en") {
+  const entry = catalogFig(number);
+  const words = lang === "en" ? null : siteWords(lang);
+  if (!entry || entry.fig !== number.toLowerCase() || (lang !== "en" && !words)) {
+    return html(response, 404, gonePage(origin, number.slice(0, 40), false));
+  }
+  return html(response, 200, inLanguage(lang, words, () => figPage({ origin, entry, chrome: siteChrome(lang), cardHtml, lang, words })),
+    { cache: SET_PAGE_CACHE });
+}
+
+/// A minifigure's picture, named by its number: the CDN keeps it a year and
+/// never asks again (immutable), so Storage is read once a region, not once
+/// a visitor (the egress that stopped the organization on 2026-11-12). Its
+/// bytes change only with tools/set_pictures.py --figs, which stores a new
+/// cut under a new folder (figs/, figs-cut/, then figs-cut2/), never over
+/// an old one.
+const FIG_PICTURE_CACHE = "public, max-age=604800, s-maxage=31536000, immutable";
+
+/// /library/fig/N.webp and N.page.webp: its picture from our storage
+/// (tools/set_pictures.py --figs: the figure cut from its photo's ground onto
+/// one surface, figs-cut2/card|page/), as a set's own is (catalogPhoto).
+async function figPhoto(response, number, as) {
+  const entry = catalogFig(number);
+  const folder = SET_PHOTOS[as];
+  const none = () => response.status(404).setHeader("Cache-Control", "no-store").end("");
+  if (!entry || !storeRoot() || !folder) return none();
+  const bytes = await storeBytes(`figs-cut2/${folder}/${encodeURIComponent(entry.fig)}.webp`);
+  if (!bytes || !bytes.subarray(0, 4).equals(RIFF) || !bytes.subarray(8, 12).equals(WEBP)) return none();
+  response.setHeader("Content-Type", "image/webp");
+  response.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  response.setHeader("Cache-Control", FIG_PICTURE_CACHE);
+  return response.status(200).end(bytes);
+}
+
 /// /library/set/N.jpg: its most distinctive parts laid out and drawn from
 /// their own geometry (api/_flatlay.js), for a set with no picture of its
 /// own. 404 for a set with none to draw, or a store that will not give
@@ -3543,11 +3608,11 @@ async function suggest(request, response, origin) {
   const q = askedOf(request.query?.q);
   const each = String(request.query?.n || "") === "all" ? EACH_ALL : EACH;
   const query = { page: "1", sort: "top", q, ...(tests ? { tests: "1" } : {}) };
-  const [listed, catalogue, threads, docs] = q.length < 2 ? [{}, {}, [], []] : await Promise.all([
+  const [listed, catalogue, threads, docs, figures] = q.length < 2 ? [{}, {}, [], [], {}] : await Promise.all([
     answerOf(gallery, query, origin), answerOf(library, { page: "1", q, ...(tests ? { tests: "1" } : {}) }, origin),
-    talkFound(q, tests, Math.max(each, EACH * 2)), docsIndex(origin),
+    talkFound(q, tests, Math.max(each, EACH * 2)), docsIndex(origin), answerOf(figList, { page: "1", q }, origin),
   ]);
-  const groups = suggestGroups(q, { models: listed?.models, sets: catalogue?.models, threads, docs }, each);
+  const groups = suggestGroups(q, { models: listed?.models, sets: catalogue?.models, figs: figures?.figs, threads, docs }, each);
   const short = [listed, catalogue, threads, docs].some((one) => one === null);
   response.setHeader("Cache-Control", tests ? TESTS_CACHE : short ? "public, max-age=0, s-maxage=10" : keptFor(request, PAGE_KEPT));
   tagged(response, [PAGE_TAGS.gallery, PAGE_TAGS.talk]);

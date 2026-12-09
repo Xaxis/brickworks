@@ -29,6 +29,11 @@ import { forget } from "/keep.js";
 import { kindOf, setNumbersIn } from "/set_numbers.js";
 import { toast } from "/kit.js";
 import { openShare, sheetFor } from "/share-sheet.js";
+import { collectionView } from "/collection-view.js";
+
+// The views that are the collection itself (I have, I want), and its view.
+const OWNING = new Set(["owned", "want"]);
+let collection = null;
 
 const $ = (id) => document.getElementById(id);
 const ID = /^[A-Za-z0-9]{10}$/;
@@ -95,7 +100,7 @@ function whoSees(list) {
 
 /// What a list is called where it is listed.
 function nameOf(id) {
-  if (id === "owned") return say("I own");
+  if (id === "owned") return say("I have");
   if (id === "want") return say("I want");
   if (id === "saved") return say("Saved models");
   return ownList(id)?.name || "";
@@ -174,6 +179,23 @@ async function loadList({ keep = false } = {}) {
     $("empty").hidden = true;
     $("more").hidden = true;
   }
+  // I have and I want are the collection, by theme, as the profile's
+  // Collection tab shows it (web/collection-view.js): one view, not a copy.
+  view.classList.toggle("models", !OWNING.has(asked));
+  // Not the collection: it is not drawn again here when a card changes it.
+  if (!OWNING.has(asked)) view.classList.remove("coll-view");
+  if (OWNING.has(asked)) {
+    shown = null;
+    items = [];
+    collection ||= collectionView(view, { empty: $("empty") });
+    await collection.show(asked === "want" ? "want" : "have", { fresh: true });
+    if (asked !== current) return;
+    view.removeAttribute("aria-busy");
+    drawHead();
+    $("more").hidden = true;
+    document.documentElement.dataset.lists = "ready";
+    return;
+  }
   let got = null;
   const all = [];
   for (let page = 1; page <= pages; page++) {
@@ -236,13 +258,13 @@ function drawHead() {
   const own = ID.test(current) ? ownList(current) : null;
   const want = current === "want" ? wishlist() : null;
   const list = own || want;
-  const kind = current === "owned" ? say("Your sets") : current === "want" ? say("Your wishlist")
+  const kind = current === "owned" ? say("Your collection") : current === "want" ? say("Your wishlist")
     : current === "saved" ? say("For you alone") : say("Your list");
   $("view-kind").textContent = kind;
   $("view-h").textContent = current === "want" ? (want?.name || say("I want")) : nameOf(current);
   const about = current === "owned"
-    ? say("Every set you own, from here and from My collection in the app: their parts count as yours wherever Brickworks says what you can build.")
-    : current === "want" ? (want?.description || say("The sets you want. Share it, and its link tells whoever gives you a present what to give."))
+    ? say("Every set and minifigure you have, from here and from My collection in the app, by theme: their parts count as yours wherever Brickworks says what you can build.")
+    : current === "want" ? (want?.description || say("The sets and minifigures you want, by theme. Share it, and its link tells whoever gives you a present what to give."))
       : current === "saved" ? say("The models you saved from the gallery: only you see them.")
         : own?.description || "";
   $("view-about").textContent = about;
@@ -273,7 +295,7 @@ function drawHead() {
   if (showsOwned) {
     $("shows-owned-box").checked = Boolean(mine.owned.shown);
     $("shows-owned-note").textContent = mine.owned.shown && mine.profile
-      ? say("On your profile's Sets tab.") : mine.profile ? say("Off: only you see them.") : say("Make your profile first.");
+      ? say("On your profile's Collection tab.") : mine.profile ? say("Off: only you see them.") : say("Make your profile first.");
   }
   $("select").setAttribute("aria-pressed", String(selecting));
   $("select").hidden = !items.length && !selecting;
@@ -282,16 +304,18 @@ function drawHead() {
 
 function emptySaid() {
   if (current === "owned") {
-    return [say("No sets yet. Tap Own on any set, or bring yours in from Rebrickable, BrickLink or Brickset with Add sets."),
+    return [say("Nothing here yet. Tap I have it on any set or minifigure in the gallery, or bring in a Rebrickable, BrickLink or Brickset list."),
       [`${langAt()}/library`, say("Browse the sets")]];
   }
-  if (current === "want") return [say("Nothing wanted yet. Tap Want on a set’s page, or tick I want it in a set’s lists."), [`${langAt()}/library`, say("Browse the sets")]];
+  if (current === "want") return [say("Nothing wanted yet. Tap Want on any set or minifigure in the gallery."), [`${langAt()}/library`, say("Browse the sets")]];
   if (current === "saved") return [say("No saved models yet. Tap Save on a model in the gallery."), [`${langAt()}/gallery`, say("See the gallery")]];
-  return [say("Nothing in it yet. Add sets and models from their cards (the arrow beside Own or Save), or sets by number with Add sets."),
+  return [say("Nothing in it yet. Add sets and models from their cards (the ⋯ beside I have it, or the arrow beside Save), or sets by number with Add sets."),
     [`${langAt()}/library`, say("Browse the sets")]];
 }
 
 function drawItems() {
+  // I have and I want draw themselves (loadList, web/collection-view.js).
+  if (OWNING.has(current)) return;
   const view = $("items");
   const own = ID.test(current) ? ownList(current) : null;
   const ordering = Boolean(own && own.sort === "manual");
@@ -766,7 +790,7 @@ function newList() {
     dialog.close();
     await loadMine();
     go(answer.body.id);
-    tell(say("Made {list}. Add to it from any set’s or model’s card: the arrow beside Own or Save.", { list: answer.body.name }));
+    tell(say("Made {list}. Add to it from any set’s or model’s card: the ⋯ beside I have it, or the arrow beside Save.", { list: answer.body.name }));
   });
   dialog.showModal();
   name.focus();
@@ -1154,7 +1178,7 @@ async function showOwned(box) {
   }
   mine.owned.shown = answer.body.shows;
   drawHead();
-  tell(answer.body.shows ? say("The sets you own are on your profile's Sets tab.") : say("The sets you own are off your profile."));
+  tell(answer.body.shows ? say("Your collection is on your profile's Collection tab.") : say("Your collection is off your profile."));
 }
 
 // ---------------------------------------------------------------------------

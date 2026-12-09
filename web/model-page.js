@@ -925,7 +925,7 @@ function startParts(section) {
     const pieces = Number(body.pieces) || 0;
     const have = Math.min(Number(body.have) || 0, pieces);
     if (!body.collection) {
-      said.textContent = say("Mark the sets you own (Own, on a set's page) or add your parts in the app, "
+      said.textContent = say("Mark the sets you have (I have it, on a set's card or page) or add your parts in the app, "
         + "and this says what you are missing.");
       document.documentElement.dataset.missing = "none";
       return;

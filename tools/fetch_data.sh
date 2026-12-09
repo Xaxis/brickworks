@@ -69,9 +69,11 @@ fetch "ldraw.xml (LDD to LDraw)" \
 # inventory_minifigs and inventory_sets are what a set holds besides its own
 # parts list — its minifigures, and any set packed inside it — which My
 # collection counts when it expands a set (tools/collection_data.py).
+# minifigs is every minifigure's name, part count and picture, the site's
+# Minifigures in the gallery (tools/set_catalog.py, collect1).
 mkdir -p vendor/rebrickable
 for table in colors parts elements themes \
-             inventories inventory_parts sets inventory_minifigs inventory_sets; do
+             inventories inventory_parts sets inventory_minifigs inventory_sets minifigs; do
   out="vendor/rebrickable/$table.csv.gz"
   if [ -e "$out" ] && [ -z "$(find "$out" -mtime +0 2>/dev/null)" ]; then
     echo "have  Rebrickable $table (fetched today)"

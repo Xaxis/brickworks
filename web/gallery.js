@@ -30,6 +30,7 @@ import { FIRST_SCREEN, langAt, say, skeletonHtml } from "/card.js";
 import { pageAsked, pager } from "/pager.js";
 import { modelsList } from "/models.js";
 import { setsList } from "/library.js";
+import { figsList } from "/figs.js";
 import { buildsList } from "/builds.js";
 import { collectionsList } from "/collections.js";
 
@@ -68,9 +69,21 @@ import { collectionsList } from "/collections.js";
       : [...grid.children].filter((one) => one.getBoundingClientRect().top < innerHeight).length || FIRST_SCREEN),
   };
   const models = modelsList(page);
-  const lists = [models, setsList(page), buildsList(page), collectionsList(page)];
+  const lists = [models, setsList(page), figsList(page), buildsList(page), collectionsList(page)];
   // The language's prefix, /de, of the page's own address.
   const at = langAt();
+  // The search box says the tab's long words where they fit it whole, else
+  // its short ones ("Search minifigures"): measured, as the words differ by
+  // language and the box by window (the long ones were cut at 1280 too).
+  const measure = document.createElement("canvas").getContext("2d");
+  function sayInBox() {
+    const words = on.search();
+    const style = getComputedStyle(q);
+    measure.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const room = q.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    q.placeholder = words.short && room > 0 && measure.measureText(words.placeholder).width > room ? words.short : words.placeholder;
+  }
+  new ResizeObserver(() => { if (on) sayInBox(); }).observe(q);
 
   /// The list an address is: by its path, in the page's language or not
   /// (each list's page, its own path's name: "builds" for /builds).
@@ -91,7 +104,7 @@ import { collectionsList } from "/collections.js";
       link.href = `${SITE}${code === "en" || code === "x-default" ? "" : `/${code}`}${path}`;
     }
     const words = on.search();
-    q.placeholder = words.placeholder;
+    sayInBox();
     $("q-said").textContent = words.label;
     $("finder").action = `${at}${path}`;
     const nav = document.querySelector('[data-pager="models"]');
@@ -108,6 +121,16 @@ import { collectionsList } from "/collections.js";
       tab.href = lists.find((one) => one.tabs.includes(which)).hrefOf(which);
       if (which === now) tab.setAttribute("aria-current", "page");
       else tab.removeAttribute("aria-current");
+    }
+    // The tab shown in view in its strip, which scrolls on a phone:
+    // Minifigures, the last, was cut off at 390.
+    const shown = tabs.querySelector('[aria-current="page"]');
+    let strip = shown?.parentElement;
+    while (strip && strip !== document.body && strip.scrollWidth <= strip.clientWidth) strip = strip.parentElement;
+    if (shown && strip && strip !== document.body) {
+      const box = shown.getBoundingClientRect();
+      const frame = strip.getBoundingClientRect();
+      if (box.left < frame.left || box.right > frame.right) strip.scrollLeft += box.left - frame.left - (frame.width - box.width) / 2;
     }
   }
 
