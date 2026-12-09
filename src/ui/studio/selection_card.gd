@@ -1,6 +1,6 @@
 ## What is selected, down the right of the studio's frame (studioshell,
 ## 12-06), as the approved target draws it: the part's picture, name, number
-## and size; its colour, one row of swatches of the colours it was made in,
+## and size; its colour, the app's one row of colours (PartsDock.palette_row),
 ## the selection's own ringed, and All for every colour; where it stands and
 ## how it is turned as compact fields (BwField) a row each; its step,
 ## "− Step 4 + of 12"; and a note on it, one field. No prose: what a control
@@ -15,9 +15,6 @@ extends ScrollContainer
 
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
 
-## The most swatches of the colours a part was made in, as many of them in
-## sight as the row has room for.
-const SWATCHES_MOST := 30
 const SWATCH := 22.0
 ## The most colours of several parts named on rest of their count.
 const NAMED_MOST := 8
@@ -143,6 +140,9 @@ var _facing: float = 0.0
 var _tilted := Vector2.ZERO
 var _shown_for: String = ""
 var _swatches_for: String = ""
+## The colour the Colour row leads with and rings: the selection's own, -1
+## for several colours.
+var _row_lead: int = -1
 var _brick_id: int = 0
 
 
@@ -477,7 +477,7 @@ func refresh() -> void:
 	var size: String = ModelSize.of_bricks([first], library).studs_words() if one else ""
 	_number.text = (first.part_id.trim_suffix(".dat") + ((" · " + size) if not size.is_empty() else "")) \
 		if one else ""
-	_show_colour(first, info, codes)
+	_show_colour(first, codes)
 	for row: Control in [_place, _turn, _place_head, _turn_head]:
 		row.visible = one
 	if one:
@@ -531,13 +531,13 @@ func _colours_whole() -> void:
 	refresh()
 
 
-## The colour by name, and a row of swatches of the colours the part was
-## made in, its own ringed: one click paints the selection. Several parts
-## in more than one colour [param codes]: how many colours, their names on
-## rest, and no swatch ringed, never the first part's colour as if it were
-## all of theirs (docshots2, 12-08: ten parts in Light and Dark Bluish Grey
-## and Black said "Light Bluish Grey", where Properties had said "3 colours").
-func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo, codes: Array) -> void:
+## The colour by name, and the app's one row of colours, its own ringed: one
+## click paints the selection. Several parts in more than one colour
+## [param codes]: how many colours, their names on rest, and no swatch
+## ringed, never the first part's colour as if it were all of theirs
+## (docshots2, 12-08: ten parts in Light and Dark Bluish Grey and Black said
+## "Light Bluish Grey", where Properties had said "3 colours").
+func _show_colour(first: BrickWorld.Brick, codes: Array) -> void:
 	var library: PartLibrary = shell.library
 	var colour: PartLibrary.BrickColor = library.color(first.color_code)
 	var mixed: bool = codes.size() > 1
@@ -566,32 +566,41 @@ func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo, codes: Ar
 	for child: Node in _swatches.get_children():
 		_swatches.remove_child(child)
 		child.queue_free()
-	var made_in: Array[int] = [first.color_code]
-	if mixed:
-		# Several colours: the selection's own, none ringed, any one of them
-		# painting the lot. The first part's colour alone, unringed, read as
-		# one empty square beside "7 colours" (uxaudit4 item 1).
-		made_in.clear()
-		for code: Variant in codes:
-			made_in.append(int(code))
-	elif info != null:
-		for code: int in info.colors:
-			if code != first.color_code:
-				made_in.append(code)
-	for code: int in made_in.slice(0, SWATCHES_MOST):
-		_swatches.add_child(_swatch(code, code == first.color_code and not mixed))
+	# The app's one row of colours (PartsDock.palette_row), as the Parts
+	# panel's: the Common 20 in their order, the selection's own ringed, and
+	# first where it is not among them. It was the colours the part is made
+	# in, red, black, blue, pink…, beside the panel's black, white, red…: two
+	# sets in two orders up together (uxaudit6 item 8). What the part comes in
+	# leads All colours. Several colours: none ringed, the names on "7
+	# colours" (uxaudit4 item 1).
+	_row_lead = -1 if mixed else first.color_code
+	for code: int in PartsDock.palette_row(_row_lead, PartsDock.PALETTE.size() + 1):
+		if shell.library.colors.has(code):
+			_swatches.add_child(_swatch(code, code == _row_lead))
 	_fit_swatches()
 
 
-## As many swatches as one row has room for, the selection's own first.
+## As many swatches as one row has room for, in the app's one order, the
+## selection's own in sight ([method PartsDock.palette_row]).
 func _fit_swatches() -> void:
 	if _swatches == null:
 		return
 	var room: float = _swatch_room.size.x
 	var gap: float = float(_swatches.get_theme_constant("separation"))
 	var fit: int = maxi(1, floori((room + gap) / (SWATCH + gap)))
-	for n: int in _swatches.get_child_count():
-		(_swatches.get_child(n) as Control).visible = n < fit
+	var row: Array = PartsDock.palette_row(_row_lead, fit)
+	var by_code: Dictionary = {}
+	for child: Node in _swatches.get_children():
+		by_code[int(child.get_meta(&"code", -1))] = child
+		(child as Control).visible = row.has(int(child.get_meta(&"code", -1)))
+	var at: int = 0
+	for code: Variant in row:
+		var swatch: Node = by_code.get(int(code))
+		if swatch == null:
+			continue
+		if swatch.get_index() != at:
+			_swatches.move_child(swatch, at)
+		at += 1
 
 
 ## A swatch: a square of the colour, the chosen one ringed in the accent. A

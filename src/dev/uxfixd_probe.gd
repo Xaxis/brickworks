@@ -151,14 +151,12 @@ func _desk(theme: String) -> void:
 	if swatches != null:
 		for child: Node in swatches.get_children():
 			lit += 1 if (child as BaseButton).button_pressed else 0
-	var own: Array = before.values()
-	var theirs: bool = not shown.is_empty()
-	for code: int in shown:
-		theirs = theirs and own.has(code)
-	_check("the inspector's Colour row says \"%s\" and shows %d of the selection's colours, none ringed (%s)"
-		% [name_label.text if name_label != null else "", shown.size(), str(shown)],
-		name_label != null and name_label.text == Counted.of(kinds, "colour") and shown.size() >= mini(kinds, 5)
-		and theirs and lit == 0)
+	# The app's one row of colours, as the Parts panel's (uxaudit6 item 8),
+	# none ringed for several colours.
+	_check("the inspector's Colour row says \"%s\" and shows the app's one row, none ringed (%s)"
+		% [name_label.text if name_label != null else "", str(shown)],
+		name_label != null and name_label.text == Counted.of(kinds, "colour") and shown.size() >= 5
+		and Array(shown) == PartsDock.palette_row(-1, shown.size()) and lit == 0)
 	await _shot(theme + "_3_inspector_mixed")
 	# 3. The inspector's All colours: the one picker, painting the 61.
 	var all: Button = card.call("controls_by_name").get("inspect_all_colours") if card != null else null

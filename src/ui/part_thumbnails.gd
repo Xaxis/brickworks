@@ -213,10 +213,38 @@ func _stage() -> Stage:
 ## down as the colour gets lighter, so the faces part again; a dark part
 ## keeps all of it.
 static func _light_for(stage: Stage, colour: Color) -> void:
-	var tame: float = 1.0 - 0.42 * clampf((colour.get_luminance() - 0.5) / 0.45, 0.0, 1.0)
+	var tame: float = _tame(colour)
 	stage.environment.ambient_light_energy = 1.35 * tame
 	stage.key_light.light_energy = 2.0 * tame
 	stage.fill_light.light_energy = 0.7 * tame
+
+
+## How far the lights are turned down for a part in [param colour] ([method
+## _light_for]).
+static func _tame(colour: Color) -> float:
+	return 1.0 - 0.42 * clampf((colour.get_luminance() - 0.5) / 0.45, 0.0, 1.0)
+
+
+## A part's faces as a preview shows them, seen from its front corner:
+## its top, its left side and its right side ([method lit]).
+enum Face { TOP, LEFT, RIGHT }
+## What the previews' lights make of each [enum Face], per channel, in linear
+## light: measured off 3001 drawn here in Dark Bluish Grey and in Red (red's
+## top at the white point), the ambient's and the fill's blue in the sides.
+const FACE_LIGHT: Array[Vector3] = [Vector3(2.46, 2.54, 2.72), Vector3(2.16, 2.22, 2.39),
+	Vector3(1.37, 1.44, 1.73)]
+
+
+## [param face] of a part in [param colour] as the previews' lights show it:
+## what a tile's sketch is drawn in while its picture comes (PartSketch), so
+## the two are one light. The sketch was the colour at 62 % over the tile,
+## Brick 2×4 maroon beside Plate 2×4's bright red picture in one grid, at
+## every size and in Simple's tray (uxaudit6 item 2).
+static func lit(colour: Color, face: Face) -> Color:
+	var gain: Vector3 = FACE_LIGHT[face] * _tame(colour)
+	var linear: Color = colour.srgb_to_linear()
+	return Color(minf(linear.r * gain.x, 1.0), minf(linear.g * gain.y, 1.0),
+		minf(linear.b * gain.z, 1.0)).linear_to_srgb()
 
 
 static func _print_holder(stage: Stage, n: int) -> MeshInstance3D:

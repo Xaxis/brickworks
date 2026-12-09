@@ -121,10 +121,11 @@ func _parts(dock: PartsDock, split: BwSplit, tag: String) -> void:
 	await _hover(line.get_center() + Vector2(0, 3))
 	_check("...lit under the pointer 3 units below it (its reach)", bool(handle.call("lit")))
 	await _shot(tag + "_parts_default")
-	# Down to one row: the colour in use first, then those last used.
+	# Down to one row: the app's one row (PartsDock.palette_row), the colour
+	# in use first where it is not among the Common ten (uxaudit6 item 8).
 	SimpleTray.used_colour(1)
 	SimpleTray.used_colour(14)
-	builder.held_color = 2
+	builder.held_color = 28
 	await _drag(handle, split.second_tall() - split.least_second)
 	await _settle()
 	var first: Control = grid.get_child(0) as Control if grid.get_child_count() > 0 else null
@@ -134,8 +135,8 @@ func _parts(dock: PartsDock, split: BwSplit, tag: String) -> void:
 	var order: Array[String] = []
 	for swatch: Node in grid.get_children().slice(0, 3):
 		order.append(str(swatch.name))
-	_check("...the colour in use first, then the last used (%s)" % ", ".join(order),
-		order == ["Colour2", "Colour14", "Colour1"])
+	_check("...the colour in use first, then the Common colours in their order (%s)" % ", ".join(order),
+		order == ["Colour28", "Colour0", "Colour15"])
 	await _shot(tag + "_parts_one_row")
 	# Further down: folded to its header; the parts above have the room.
 	var parts_tall: float = split.first().size.y

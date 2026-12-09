@@ -11,6 +11,8 @@
 ##
 ##   search        a colour by its name or number (PartsBin.colours_named),
 ##                 Enter takes the first
+##   Common        the app's Common 20 in their order (PartsDock.PALETTE), as
+##                 every row of colours shows them (uxaudit6 item 8)
 ##   Recent        the colours last taken, from any host (SimpleTray's list)
 ##   the part's    what the part in hand (or selected) comes in, each with in
 ##                 how many sets, then "Also made in"
@@ -162,7 +164,18 @@ func fill() -> void:
 		_heading(Counted.of(found.size(), "colour"))
 		_body.add_child(_flow_of(found))
 		return
-	# What the part in hand comes in first: what a builder of it asks first.
+	# The app's Common 20 first, in their order (PartsDock.PALETTE): the same
+	# set and order as every row of colours, the Parts panel's, the
+	# inspector's, Simple's (uxaudit6 item 8). Then what the part in hand
+	# comes in: what a builder of it asks first.
+	var common: Array[PartLibrary.BrickColor] = []
+	for code: int in PartsDock.PALETTE:
+		var each: PartLibrary.BrickColor = library.colors.get(code)
+		if each != null:
+			common.append(each)
+	if not common.is_empty():
+		_heading(tr("Common")).name = "CommonTitle"
+		_body.add_child(_flow_of(common))
 	_part_colours()
 	var recent: Array[PartLibrary.BrickColor] = []
 	for code: int in SimpleTray.colours():
