@@ -368,7 +368,8 @@ export function replyMail(report, words, origin = siteOrigin(), replyTo = "") {
   const what = { bug: "report", idea: "idea", question: "question" }[report.kind] || "report";
   return framedMail({
     subject: `About your Brickworks ${what}`,
-    paragraphs: [words, `You wrote, on ${new Date(report.at).toUTCString().slice(5, 16)}:\n${theirs}`],
+    paragraphs: [words],
+    quote: { text: theirs, by: `You wrote, on ${new Date(report.at).toUTCString().slice(5, 16)}` },
     action: report.signed_in ? { label: "See your reports", href: `${origin}/settings#feedback` }
       : { label: "Open Brickworks", href: `${origin}/app` },
   }, origin, replyTo);

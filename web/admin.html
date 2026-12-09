@@ -303,6 +303,65 @@
   [data-section="announcements"] [data-tab] > p.note { margin: 0 0 var(--s-4); }
   /* Their page's group needs room to read as it will on their page. */
   @media (width >= 1180px) { [data-section="announcements"] .with-preview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  /* The mail desk (mailer1, admin-announce.js): who it is for, the people picked, the email's blocks, and the
+     preview of exactly what is sent, desktop or phone, light or dark. */
+  [data-section="announcements"] .desk { display: grid; gap: var(--s-4); align-items: start; margin-top: var(--s-4); }
+  @media (width >= 1180px) { [data-section="announcements"] .desk { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); }
+    .desk-preview { position: sticky; top: var(--s-4); } }
+  .desk > .console-form { margin-top: 0; max-width: none; }
+  .desk fieldset { display: grid; gap: var(--s-3); min-width: 0; margin: 0; padding: var(--s-4) 0 0; border: 0; border-top: 1px solid var(--line); }
+  .desk fieldset.mail-design > legend { float: left; width: 100%; padding: 0; margin: 0 0 var(--s-1); font-weight: 650; }
+  .desk fieldset.mail-design > legend + * { clear: left; }
+  /* A tick and its words on one line, as everywhere on the site (site.css .choice), not the form's stacked label. */
+  .desk label.choice { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); }
+  .desk .reach { margin: 0; font-variant-numeric: tabular-nums; }
+  .desk .rule-line { margin: 0; padding: var(--s-2) var(--s-3); border-left: 3px solid var(--accent-edge); background: var(--accent-soft);
+    border-radius: 0 var(--r-1) var(--r-1) 0; font-size: var(--t-small); }
+  .pick { position: relative; display: grid; gap: var(--s-2); }
+  .pick[hidden] { display: none; }
+  .pick-found { position: absolute; z-index: 30; top: calc(var(--control-h) + 2em); left: 0; right: 0; margin: 0; padding: var(--s-1);
+    list-style: none; max-height: 280px; overflow: auto; border: 1px solid var(--line-strong); border-radius: var(--radius);
+    background: var(--panel); box-shadow: var(--shadow); }
+  .pick-found li.note { padding: var(--s-2); }
+  .pick-found li button { display: grid; width: 100%; min-height: var(--control-h); gap: 0; padding: var(--s-2); border: 0;
+    border-radius: var(--r-1); background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+  .pick-found li button:hover, .pick-found li button:focus-visible { background: var(--panel-hi); }
+  .pick-found small { color: var(--ink-faint); font-size: var(--t-tiny); }
+  .picked { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+  .picked:empty { display: none; }
+  .picked li { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 32px; padding: 2px 2px 2px 12px;
+    border: 1px solid var(--line-strong); border-radius: 999px; font-size: var(--t-small); }
+  .picked li small { color: var(--ink-faint); }
+  .picked li button { width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); }
+  .picked li button:hover { background: var(--panel-hi); color: var(--ink); }
+  .blocks { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+  .blocks:empty { display: none; }
+  .blocks > li { display: grid; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-2); background: var(--bg-soft); }
+  .blocks > li:focus-within { border-color: var(--line-strong); }
+  .block-head { display: flex; align-items: center; gap: var(--s-1); }
+  .block-head .kind { flex: 1; font-size: var(--t-tiny); font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-faint); }
+  .block-head button { min-width: 36px; padding-inline: 0; }
+  .blocks .two { display: grid; gap: var(--s-2); grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+  @media (width < 600px) { .blocks .two { grid-template-columns: minmax(0, 1fr); } }
+  .blocks .found { margin: 0; font-size: var(--t-small); color: var(--ink-soft); }
+  .block-add { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+  .block-add > span { font-size: var(--t-small); color: var(--ink-soft); margin-right: var(--s-1); }
+  .desk-preview { gap: var(--s-3); min-width: 0; }
+  .desk-preview .preview-head { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); align-items: center; justify-content: space-between; }
+  .desk-preview .preview-head h3 { margin: 0; }
+  .desk-preview .preview-tools { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+  .inbox-line { display: grid; gap: 2px; padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-2);
+    background: var(--bg-soft); font-size: var(--t-small); min-width: 0; }
+  .inbox-line b, .inbox-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inbox-line .from { display: flex; justify-content: space-between; gap: var(--s-2); }
+  .inbox-line .from small, .inbox-line .pre { color: var(--ink-faint); }
+  /* The ground a mail app puts the email on, light or dark, whatever the console's own theme. */
+  .mail-frame { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--ground-light); }
+  .mail-frame.dark { background: var(--ground-dark); }
+  .mail-frame iframe { display: block; border: 0; transform-origin: 0 0; background: transparent; }
+  .mail-frame.phone { width: 390px; max-width: 100%; margin: 0 auto; border-radius: 28px; border-width: 6px; border-color: var(--line-strong); }
+  .announce-shown[hidden], .mail-view[hidden] { display: none; }
+  .mail-view { display: grid; gap: var(--s-3); min-width: 0; }
   /* A link in a row or a sheet's facts, by finger: as tall as a button. */
   @media (width < 600px), (pointer: coarse) {
     table.cards td.text a, #social-sheet dd a { display: inline-flex; align-items: center; min-height: var(--control-h); }

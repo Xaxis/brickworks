@@ -31,6 +31,7 @@
 // made. The API keeps working as it did.
 
 import { db } from "./_db.js";
+import { mailOf } from "./_mail_template.js";
 
 const NOT_THERE = /: 404$/;
 let saidMissing = false;
@@ -172,9 +173,6 @@ const REASONS = {
 
 const SENDER = "Brickworks <noreply@brickworks.diy>";
 
-const escape = (text) => String(text ?? "").replace(/[&<>"']/g, (c) => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
 /// One printable line of what someone typed, cut short for an email.
 function short(text, most) {
   const line = String(text ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
@@ -233,20 +231,16 @@ export function renderDigest(digest, origin) {
     ...(behind ? [behind, ""] : []),
     `Everything open is on the admin page: ${admin}`,
     "One email an hour at most: reports that arrive within the hour come in the next."].join("\n");
-  const html = `<!doctype html>
-<div style="font:15px/1.55 ui-sans-serif,-apple-system,'Segoe UI',Roboto,sans-serif;color:#14181d;max-width:560px;margin:0 auto;padding:24px 20px">
-  <p style="margin:0 0 16px;font-size:14px;color:#5b6472">Brickworks</p>
-  <p style="margin:0 0 18px">${escape(since)}</p>
-  ${items.map((item) => `<div style="margin:0 0 16px;padding:12px 14px;border:1px solid #d9dee5;border-radius:8px">
-    <p style="margin:0 0 4px"><b>${escape(item.reason)}</b>: ${escape(item.what)}</p>
-    <p style="margin:0 0 6px;color:#5b6472;font-size:13px">${escape(item.at)}</p>
-    ${item.note ? `<p style="margin:0 0 8px">“${escape(item.note)}”</p>` : ""}
-    <p style="margin:0"><a href="${escape(item.link)}">Open it on the admin page</a> · <a href="${escape(item.where)}" style="color:#5b6472">the page reported</a></p>
-  </div>`).join("\n  ")}
-  ${behind ? `<p style="margin:0 0 12px">${escape(behind)}</p>` : ""}
-  <p style="margin:0 0 6px"><a href="${escape(admin)}">Everything open, on the admin page</a></p>
-  <p style="margin:0;color:#97a0ae;font-size:13px">One email an hour at most: reports that arrive within the hour come in the next.</p>
-</div>`;
+  // In the site's one template (api/_mail_template.js); the plain part is
+  // the words above, as they were.
+  const { html } = mailOf({ subject, preheader: since, label: "For the owner", origin, blocks: [
+    { type: "heading", text: since },
+    ...items.map((item) => ({ type: "card", title: `${item.reason}: ${item.what}`, meta: item.at, quote: item.note, href: item.link,
+      label: "Open it on the admin page" })),
+    ...(behind ? [{ type: "note", text: behind }] : []),
+    { type: "button", label: "Everything open, on the admin page", href: admin },
+    { type: "note", text: "One email an hour at most: reports that arrive within the hour come in the next." },
+  ] });
   return { subject, text, html };
 }
 

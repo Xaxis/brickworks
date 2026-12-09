@@ -6109,6 +6109,34 @@
       "area": "web"
     },
     {
+      "kind": "lib",
+      "label": "the one mail template",
+      "entry": "api/_mail_template.js",
+      "reach": "python3 tools/minitest.py tests/test_mail_desk.py   (tests/fixtures/mail_desk/check.mjs: every block drawn and escaped, the owner's markup only in the desk's paragraphs, links only to a page or https, tables in a 600 px column with Outlook's fixed width, dark rules for prefers-color-scheme and Outlook.com, the hidden preheader, the foot with Unsubscribe and the address, the plain part; and every mail the site sends drawn in it: the sign-in code, the beta's, a feedback answer, news plain and designed, the comment and report digests, the owner's notifications. Pictures: heavy node tools/web/mail_shots.mjs --out=DIR, desktop and phone, light and dark)",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "the owner's mail desk",
+      "entry": "web/admin-announce.js",
+      "reach": "/admin#announcements/write   (api/_mail_desk.js, supabase/mail_desk.sql: People you pick by name, handle or email; the email's blocks (heading, paragraph, button, picture by path or upload, model by its link, divider) moved and taken out; the preview of the server's exact HTML, desktop or phone, light or dark; Send me a test to the owner's own address only; Sent says delivered, opened, clicked, bounced from the webhook's rows; tests/test_mail_desk.py and the mail desk browser flow)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "mail desk browser flow",
+      "entry": "tools/web/mail_desk_flow.mjs",
+      "reach": "heavy node --env-file=<only SUPABASE_URL, the two keys and MASTER_EMAIL=delivered+...@resend.dev> tools/web/mail_desk_flow.mjs --url=http://127.0.0.1:PORT --out=DIR   (over relay_server.mjs PORT --hold=announce with PG_MODULE, PG_BIN and a made-up NEWS_UNSUB_SECRET; never a preview or brickworks.diy: a throwaway chooses news, is found by her address and picked, the email designed in blocks with a model read from the gallery, the preview drawn light and dark, desktop and phone, kept and opened again, Send me a test to the owner's own address only, sent to the one picked; pictures at 1280 and 390, every control named; passes on \"mail_desk: all ok\")",
+      "area": "web"
+    },
+    {
+      "kind": "endpoint",
+      "label": "a mail's picture from the site",
+      "entry": "api/_mail_desk.js",
+      "reach": "GET /mail/p/<32 hex>.<png|jpg|webp|gif>   (api/people.js ?op=mail_picture: a picture the owner uploaded for a mail, from the public mail-pictures bucket, kept by the CDN a year; tests/test_mail_desk.py)",
+      "area": "web"
+    },
+    {
       "kind": "ui",
       "label": "an announcement on a person's Notifications",
       "entry": "web/notice-view.js",
