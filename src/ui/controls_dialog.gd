@@ -572,9 +572,15 @@ func _settable(drawn: Control, action: String, key: String) -> Control:
 	chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	# Said as every control says its key, "Undo, Ctrl+Z" (Keymap.spoken),
 	# the row's words as the row shows them, a capital first (uxaudit6 #9).
+	# Said in the window's language as the row is made, each piece found on
+	# its own, and kept as it is: a row's words that are two in one ("move
+	# the selection away; with none, tilt the view") cannot stand in a
+	# pattern's place, so the whole was found in no language.
 	var key_said: String = Keymap.written(action) if key != ControlsHint.NO_KEY else ""
-	chip.accessibility_name = "%s, %s. Set its key" % [_sentence(Keymap.words(action)),
-		key_said if not key_said.is_empty() else "no key"]
+	var said: String = tr("%s, %s. Set its key") % [tr(_sentence(Keymap.words(action))),
+		key_said if not key_said.is_empty() else tr("no key")]
+	Language.keep_name(said)
+	chip.accessibility_name = said
 	chip.set_meta("action", action)
 	chip.focus_entered.connect(func() -> void: chip.add_theme_stylebox_override("panel", lit))
 	chip.focus_exited.connect(func() -> void:
