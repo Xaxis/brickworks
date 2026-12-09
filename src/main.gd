@@ -4237,6 +4237,24 @@ func _make_challenge_line() -> void:
 	_challenge_line.call("ask")
 
 
+## What the challenge's line is about (ChallengeLine.about): the month's
+## challenge open now or this week's quick build, {} for none or before the
+## line is made. Its commands ask it (Shell: challenge, challenge_enter).
+func challenge_about() -> Dictionary:
+	if _challenge_line == null or not is_instance_valid(_challenge_line):
+		return {}
+	return _challenge_line.call("about")
+
+
+## Tools › This month's challenge…: its rules over the model, ticked on it,
+## with Test it, Publish to enter and See the challenge (ChallengeLine). The
+## command search had nothing for "challenge" (uxaudit5): it was only a line
+## of the bell's, gone once read.
+func open_challenge() -> void:
+	if not challenge_about().is_empty():
+		_challenge_line.call("open_now")
+
+
 ## A build watched live has ended (Together.watched_ended): where it got to
 ## kept as a version in the model's log, Share progress in the Share panel,
 ## when the model is shared; else said how to (PLAN row 6, buildlive).
@@ -8261,23 +8279,27 @@ var _tab_files: Dictionary = {}
 ## A tab's title: its model's, or what tabs.json said of one not read yet.
 func _title_of(view: DocView) -> String:
 	var title: String = _named(view)
-	if title != ModelStore.UNTITLED:
+	# Numbered as every editor numbers its files of one name, the lowest number
+	# no other open tab of that name has: two tabs both "Untitled" could not be
+	# told apart (the lead, 12-07), nor "House" and "House" after one file was
+	# imported twice (uxaudit5). The tab's words only: the model's name, and
+	# what a Save writes, stay its own until the builder names it (polish6:
+	# "House 2" was written into an untouched copy's file), and an untouched
+	# Untitled is still nobody's work (DocumentManager.untouched).
+	var key: String = Names.key(title)
+	if view.numbered_as != key:
+		view.numbered_as = key
 		view.untitled = 0
-		return title
-	# Numbered as every editor numbers its new files, the lowest number no
-	# other open Untitled tab has: two tabs both "Untitled" could not be told
-	# apart (the lead, 12-07). The tab's words only: the model's name stays
-	# Untitled, so a name the person types is never given a number, and an
-	# untouched Untitled is still nobody's work (DocumentManager.untouched).
 	if view.untitled <= 0:
 		var taken: Dictionary = {}
 		for other: DocView in _docs.views:
-			if other != view and other.untitled > 0 and _named(other) == ModelStore.UNTITLED:
+			if other != view and other.untitled > 0 and other.numbered_as == key \
+					and Names.key(_named(other)) == key:
 				taken[other.untitled] = true
 		view.untitled = 1
 		while taken.has(view.untitled):
 			view.untitled += 1
-	return ModelStore.UNTITLED if view.untitled == 1 else "%s %d" % [ModelStore.UNTITLED, view.untitled]
+	return title if view.untitled == 1 else "%s %d" % [title, view.untitled]
 
 
 ## [param view]'s model's own name, no number given: its title, or as tabs.json

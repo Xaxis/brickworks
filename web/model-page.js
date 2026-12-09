@@ -2489,20 +2489,30 @@ function enterDialog(said) {
     rules.append(item);
   }
   const form = document.createElement("form");
+  // How it was built, asked only where the assistant is turned on (kit.js
+  // assistantOn; challenge.js WAYS): else it is by hand, and nothing of AI is
+  // said (polish6, uxaudit5).
   const choices = document.createElement("fieldset");
-  const legend = document.createElement("legend");
-  legend.textContent = say("How did you build it? The two are judged apart.");
-  choices.append(legend);
-  for (const [value, words] of [["hand", say("By hand")], ["assistant", say("With the assistant")]]) {
-    const row = document.createElement("label");
-    row.className = "choice";
+  if (assistantOn()) {
+    const legend = document.createElement("legend");
+    legend.textContent = say("How did you build it? The two are judged apart.");
+    choices.append(legend);
+    for (const [value, words] of [["hand", say("By hand")], ["assistant", say("With the assistant")]]) {
+      const row = document.createElement("label");
+      row.className = "choice";
+      const pick = document.createElement("input");
+      pick.type = "radio";
+      pick.name = "way";
+      pick.value = value;
+      pick.required = true;
+      row.append(pick, document.createTextNode(` ${words}`));
+      choices.append(row);
+    }
+  } else {
     const pick = document.createElement("input");
-    pick.type = "radio";
-    pick.name = "way";
-    pick.value = value;
-    pick.required = true;
-    row.append(pick, document.createTextNode(` ${words}`));
-    choices.append(row);
+    Object.assign(pick, { type: "hidden", name: "way", value: "hand" });
+    choices.hidden = true;
+    choices.append(pick);
   }
   const status = document.createElement("div");
   status.className = "said";
@@ -2529,7 +2539,7 @@ function enterDialog(said) {
   dialog.addEventListener("cancel", end);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const way = (form.querySelector('input[name="way"]:checked') || {}).value;
+    const way = (form.querySelector('input[name="way"]:checked, input[name="way"][type="hidden"]') || {}).value;
     if (!way) return;
     send.disabled = true;
     status.textContent = say("Checking it against the rules…");

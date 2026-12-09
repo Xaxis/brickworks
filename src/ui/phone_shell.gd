@@ -191,8 +191,12 @@ const RAIL_MODES: Array[String] = ["over", "beside"]
 const HALF_LEAST := 300.0
 ## The least a tablet's panels leave the model across.
 const MODEL_LEAST := 300.0
-## A tablet's row button, across, and its name field.
-const WIDE_TOOL := 96.0
+## A tablet's row button, across at the most, and its name field. Each
+## takes its share of the bar up to this ([method _wide_share]), so the row
+## spreads for the width with air between the buttons, their words always
+## shown: at a fingertip's 44 each, six were packed edge to edge in the
+## middle of a 1,180-point bar (uxaudit5, 1180side_02).
+const WIDE_TOOL := 120.0
 const WIDE_NAME := 320.0
 ## A phone's name field, across, and the least it gives way to: past that,
 ## Redo leaves the top bar for More's Edit, where it is too.
@@ -547,6 +551,10 @@ func _build() -> void:
 	# Menu as the site's header has its mode switch before its menu.
 	_switch = AppHeader.controls_switch(p(1.0), true, func(layer: StringName) -> void:
 		app.call("use_controls", layer), app.call("controls_layer") if app.has_method("controls_layer") else &"full")
+	# From the theme's roles, as the desk's bar draws it, each side a
+	# fingertip tall: the site header's own dark stood on a light bar
+	# (polish6, a tablet in light).
+	AppHeader.theme_switch(_switch, p(Phone.TARGET), ceili(p(15)))
 	top_row.add_child(_switch)
 	# Its words are measured only once it is drawn: the bar shared again
 	# then, or the name kept the room the switch needed, and a phone 390
@@ -608,7 +616,7 @@ func _build() -> void:
 			var button: Button = _tool(str(tool[0]), str(tool[1]), str(tool[2]))
 			if wide:
 				button.size_flags_horizontal = Control.SIZE_FILL
-				button.custom_minimum_size.x = p(WIDE_TOOL)
+				button.custom_minimum_size.x = _wide_share()
 			line.add_child(button)
 	_share_row()
 
@@ -1436,6 +1444,13 @@ func _row_share() -> float:
 	return minf(p(Phone.TARGET), floorf(inside / TOOLS.size()))
 
 
+## A tablet's row button, across: its share of the bar, no more than
+## [constant WIDE_TOOL] and no less than a fingertip.
+func _wide_share() -> float:
+	var inside: float = get_viewport().get_visible_rect().size.x - p(8) * 2.0
+	return clampf(floorf(inside / TOOLS.size()), p(Phone.TARGET), p(WIDE_TOOL))
+
+
 ## The top bar inside the window at every interface size: the name as
 ## wide as it is wanted where there is room, narrower where there is not,
 ## and Redo in More alone once the name would be under [constant
@@ -1613,7 +1628,7 @@ func _share_worded(worded: bool) -> void:
 func _share_row() -> void:
 	# The rail's buttons on a phone on its side are its own width each, as
 	# wide as its widest word wherever it shows words (_lay_rail).
-	var share: float = _rail_cell.x if side else _row_share()
+	var share: float = _rail_cell.x if side else (_wide_share() if wide else _row_share())
 	var inside: float = get_viewport().get_visible_rect().size.x - p(8) * 2.0
 	var each: float = share if wide or side else maxf(share, floorf(inside / TOOLS.size()))
 	var fits: bool = true

@@ -3278,12 +3278,13 @@ func _tell_left_alone() -> void:
 			alone += 1
 	if alone == 0 or not _up():
 		return
-	# What Full does first, and why after a " · ": a phone's status line is
-	# one line and drops a line's last " · " parts where they do not fit
-	# (PhoneShell._lay_strip). Said as one sentence, a 390 phone cut it at
-	# "(in sub-assemblies, locked, tilted…", Full changes them never read.
-	_say(atr("Simple leaves %d parts alone: Full changes them · in sub-assemblies, locked, tilted or bendy")
-		% alone, 6000)
+	# One short sentence a person would say, what to do first: a phone's
+	# status line is one line (PhoneShell._lay_strip). "Simple leaves 2 parts
+	# alone: Full changes them · in sub-assemblies, locked, tilted or bendy"
+	# read as a rule, not a word to the builder (uxaudit5). Why each one is
+	# left is said when it is tapped (left_alone).
+	_say(atr(Language.count(alone, "%d part can only be changed in Full",
+		"%d parts can only be changed in Full")) % alone, 6000)
 
 
 ## Why Simple leaves [param brick_id] alone, or "" when it can edit it: one
