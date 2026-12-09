@@ -1178,7 +1178,7 @@ async function showOwned(box) {
   }
   mine.owned.shown = answer.body.shows;
   drawHead();
-  tell(answer.body.shows ? say("The sets you own are on your profile's Sets tab.") : say("The sets you own are off your profile."));
+  tell(answer.body.shows ? say("Your collection is on your profile's Collection tab.") : say("Your collection is off your profile."));
 }
 
 // ---------------------------------------------------------------------------

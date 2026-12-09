@@ -948,7 +948,6 @@
   "https://": "https://",
   "Your lists · Brickworks": "Vos listes · Brickworks",
   "Your lists": "Vos listes",
-  "Sign in to keep the sets you own and want, the models you save and lists of your own. We email you a code: no password.": "Connectez-vous pour garder les sets que vous avez et voulez, les modèles enregistrés et vos propres listes. Nous vous envoyons un code par e-mail : sans mot de passe.",
   "Your own lists": "Vos propres listes",
   "New list": "Nouvelle liste",
   "Showing": "Affichée",
@@ -963,9 +962,7 @@
   "Move": "Déplacer",
   "Take out": "Retirer",
   "Select all": "Tout sélectionner",
-  "The sets you own and want, the models you saved and lists of your own on Brickworks: kept with one tap, shown off as you choose.": "Les sets que vous avez et voulez, vos modèles enregistrés et vos listes sur Brickworks : gardés d’un geste, montrés comme vous le choisissez.",
   "Your lists on Brickworks": "Vos listes sur Brickworks",
-  "The sets you own and want, and lists of your own.": "Les sets que vous avez et voulez, et vos propres listes.",
   "What is selected": "Ce qui est sélectionné",
   "The rules Brickworks checks": "Les règles que Brickworks vérifie",
   "Enter a model": "Inscrire un modèle",
@@ -1176,7 +1173,6 @@
   "The model as it is built": "Le modèle pendant sa construction",
   "Say something to the builders": "Dites quelque chose aux constructeurs",
   "New models, versions and photos of builds from the designers you follow, and your own.": "Les nouveaux modèles, versions et photos de constructions des créateurs que vous suivez, et les vôtres.",
-  "The sets you own and want, the models you saved, and lists of your own.": "Les sets que vous avez et voulez, les modèles enregistrés et vos propres listes.",
   "How Brickworks looks, what it tells you, what others see and the AI in your tabs.": "L’apparence de Brickworks, ce qu’il vous signale, ce que les autres voient et l’IA dans vos onglets.",
   "In the app, at the top beside Account, or in Help. On the site, in the bar at the top of every page.": "Dans l’application, en haut à côté de Compte, ou dans Aide. Sur le site, dans la barre en haut de chaque page.",
   "Brickworks is in open beta. Its bar at the top of every page has Report a bug and the way to join. Chosen for this browser.": "Brickworks est en bêta ouverte. Sa barre en haut de chaque page propose Signaler un bug et le moyen de rejoindre la bêta. Choisi pour ce navigateur.",
@@ -1223,7 +1219,11 @@
   "Search minifigures by name, number, theme or year": "Chercher des minifigurines par nom, numéro, thème ou année",
   "<input type=\"checkbox\" class=\"switch\" id=\"coll-shows\"> Show it on your profile": "<input type=\"checkbox\" class=\"switch\" id=\"coll-shows\"> La montrer sur votre profil",
   "Your sets and minifigures on your profile's Collection tab, for anyone to see": "Vos sets et minifigurines dans l’onglet Collection de votre profil, visibles par tous",
-  "Show my collection on my profile": "Montrer ma collection sur mon profil"
+  "Show my collection on my profile": "Montrer ma collection sur mon profil",
+  "The sets and minifigures you have and want, the models you saved and lists of your own on Brickworks: kept with one tap, shown off as you choose.": "Les sets et minifigurines que vous avez et voulez, les modèles enregistrés et vos propres listes sur Brickworks : gardés d’une touche, montrés comme vous le choisissez.",
+  "The sets and minifigures you have and want, and lists of your own.": "Les sets et minifigurines que vous avez et voulez, et vos propres listes.",
+  "The sets and minifigures you have and want, the models you saved, and lists of your own.": "Les sets et minifigurines que vous avez et voulez, les modèles enregistrés et vos propres listes.",
+  "Sign in to keep the sets and minifigures you have and want, the models you save and lists of your own. We email you a code: no password.": "Connectez-vous pour garder les sets et minifigurines que vous avez et voulez, les modèles enregistrés et vos propres listes. Nous vous envoyons un code par e-mail : pas de mot de passe."
  },
  "scripts": {
   "{name}: step-by-step instructions": "{name} : instructions étape par étape",
@@ -4703,6 +4703,8 @@
   "Made {list}. Add to it from any set’s or model’s card: the ⋯ beside I have it, or the arrow beside Save.": "{list} créée. Ajoutez-y depuis la carte de n’importe quel set ou modèle : le ⋯ à côté de Je l’ai, ou la flèche à côté d’Enregistrer.",
   "Others see your sets on your profile: switch Show it off to keep it to yourself.": "Les autres voient vos sets sur votre profil : désactivez La montrer pour les garder pour vous.",
   "Mark the sets you have (I have it, on a set's card or page) or add your parts in the app, and this says what you are missing.": "Marquez les sets que vous avez (Je l’ai, sur la carte ou la page d’un set) ou ajoutez vos pièces dans l’app, et ceci dit ce qui vous manque.",
-  "You have": "Vous avez"
+  "You have": "Vous avez",
+  "Your collection is on your profile's Collection tab.": "Votre collection est dans l’onglet Collection de votre profil.",
+  "Your collection is off your profile.": "Votre collection n’est plus sur votre profil."
  }
 }
