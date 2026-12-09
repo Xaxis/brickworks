@@ -191,8 +191,10 @@ func _inside(what: String, picture: String) -> void:
 		var scroll := node as ScrollContainer
 		if scroll != null and scroll.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
 			continue
+		# Not into a window, nor a SubViewport: what is in one is drawn off the
+		# sheet, in its own place (Render's line-art pass, 632 wide).
 		for child: Node in node.get_children():
-			if not child is Window:
+			if not child is Viewport:
 				walk.append(child)
 		var control := node as Control
 		if control == null or not control.is_visible_in_tree() or control.size.x < 1.0:
