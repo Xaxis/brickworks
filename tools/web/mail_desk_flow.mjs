@@ -226,7 +226,8 @@ try {
   await shot(page, "desk-1280-review.png");
   await page.click('#announce-sheet button.cta:has-text("Send now")');
   check("6. sent: to the one person picked", await until(page, () => /Sent to 1 person/.test(document.getElementById("announce-note")?.textContent || ""),
-    null, 30000), await textOf(page, "#announce-note"));
+    null, 30000), `${await textOf(page, "#announce-note")} | sheet: ${await textOf(page, "#announce-sheet-body p.note[role=status]")} | errors: `
+    + `${errors.join(" / ").slice(0, 300)}`);
   await page.goto(`${site}/admin#announcements/sent`, { waitUntil: "load" });
   await until(page, (row) => document.getElementById(`announce-${row}`), id, 30000);
   check("6. on Sent, for 1 picked", /1 picked/.test(await textOf(page, `#announce-${id}`)), await textOf(page, `#announce-${id}`));
@@ -257,8 +258,11 @@ try {
     await at.page.click('#announce-show [data-show="mail"]');
     await until(at.page, () => !document.getElementById("announce-mail-phone")?.hidden, null, 20000);
     await at.page.waitForTimeout(1000);
-    check(`7. the phone (${theme}): nothing sideways, the frames at their sizes in their own places`, !(await sideways(at.page))
-      && (await at.page.evaluate(() => document.querySelector("#announce-mail-phone iframe").clientWidth)) === 375);
+    const held = await at.page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: innerWidth,
+      phone: document.querySelector("#announce-mail-phone iframe").clientWidth, desk: document.querySelector("#announce-mail-frame iframe").clientWidth,
+      hidden: document.getElementById("announce-mail-phone").hidden, said: document.getElementById("announce-mail-said")?.textContent }));
+    check(`7. the phone (${theme}): nothing sideways, each frame at its size in its own place`, held.doc <= held.win + 1 && held.phone === 375
+      && held.desk === 624, JSON.stringify(held));
     await at.page.evaluate(() => document.getElementById("announce-mail-phone").scrollIntoView());
     await shot(at.page, `desk-390-${theme}.png`, true);
     await at.context.close();

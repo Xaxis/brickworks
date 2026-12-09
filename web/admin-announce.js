@@ -1188,12 +1188,12 @@ async function press(row, at, note) {
     // this sheet; a time refused is chosen again.
     return !at;
   }
-  // It went: said at once, whatever the lists' read after it answers (a
-  // slow or failed read never hides a send that happened).
-  closeSheet();
-  startNew();
+  // It went: said first, whatever comes after (a slow or failed read of the
+  // lists never hides a send that happened).
   say("announce-note", done.outcome === "scheduled" ? `Scheduled for ${when(done.announcement.send_at)}: under Sent and scheduled.`
     : `Sent to ${count(done.reach)} ${done.reach === 1 ? "person" : "people"}${done.mail?.sent ? `, ${count(done.mail.sent)} emailed so far` : ""}.`);
+  closeSheet();
+  startNew();
   $("announce-review").focus();
   await reread().catch(() => null);
   return true;
