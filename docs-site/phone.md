@@ -54,7 +54,7 @@ ui:finger taps to undo and redo and turn
 
 ## More {#more}
 
-**More** is a menu, a row each with its picture, as the menus on a computer look. It opens on the commands used most: **Save**, **Open recent**, **Search commands and parts**, **Fit** and **Simple mode**. Under them is every menu, **File** to **Help**, each folded under its name: tap one to open it (**Instructions** is in **File**, **Timeline** in **Build**, **Render**, **Measure** and **Check stability** in **Tools**, **Cut away** in **View**). Last come **Settings…** and **Account…**. **Share** is in the header.
+**More** is a menu, a row each with its picture, as the menus on a computer look. It opens on the commands used most: **Save**, **Open recent**, **Search commands and parts**, **Fit** and **Simple mode**. Under them is every menu, **File** to **Help**, each folded under its name: tap one to open it (**Instructions** is in **File**, **Timeline** in **Build**, **Render**, **Measure** and **Check stability** in **Tools**, **Cut away** in **View**). An open menu's submenus are under their names, each row only its own: **Tools** has **Tool** over **Select**, **Place**, **Move** and the rest. A greyed row says under its name what would let it run. Last come **Settings…** and **Account…**. **Share** is in the header.
 
 **Search commands and parts** is the box [[Ctrl+K]] opens on a computer; **Open recent** lists your saved models, newest first.
 

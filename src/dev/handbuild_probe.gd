@@ -1824,7 +1824,7 @@ func _exports() -> void:
 	_check("File, Export holds what it can write (%d), a Studio model among them" % menu.item_count,
 		file_menu.get_popup().visible and menu.item_count >= 5
 		and menu.get_item_text(menu.get_item_index(shell.menu_id("export_io")))
-			== "BrickLink Studio model (.io)")
+			== "BrickLink Studio model (.io, with its steps)")
 	await _shot("export_menu")
 	file_menu.get_popup().hide()
 	for name: String in ["probe_bay.png", "probe_bay_bricklink.xml", "probe_bay_rebrickable.csv",

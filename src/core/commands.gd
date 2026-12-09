@@ -814,11 +814,24 @@ static func named_in(items: Array) -> Array[String]:
 
 
 ## What is wrong with the layout against the commands there are: a name no
-## command has, a command in two menus, a submenu with no words, or two
-## commands of one place under one name. Empty when all is well; the
-## registry probe and tests/test_commands.py hold it so.
+## command has, a command in two menus, a submenu with no words, two
+## commands of one place under one name, two commands anywhere that say the
+## same words, or one that can be greyed and never says why. Empty when all
+## is well; the registry probe and tests/test_commands.py hold it so.
 func faults() -> PackedStringArray:
 	var out := PackedStringArray()
+	# One name a command (uxaudit4 item 8): Find a command listed two rows
+	# of Parts list with two reasons, the step's and the model's.
+	var said: Dictionary = {}
+	for name: String in by_name:
+		var command: Command = by_name[name]
+		var words: String = command.label().to_lower()
+		if said.has(words):
+			out.append("%s and %s both say %s" % [said[words], name, command.label()])
+		said[words] = name
+		# What would let it run, said beside it greyed (Shell.why_not).
+		if command.can.is_valid() and command.needs.is_empty():
+			out.append("%s can be greyed and never says why" % name)
 	var homes: Dictionary = {}
 	var lists: Array = []
 	for menu: Array in MENUS:

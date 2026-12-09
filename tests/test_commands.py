@@ -75,3 +75,111 @@ def test_the_generators_read_the_registry() -> None:
 def test_every_right_click_menu_is_there() -> None:
     kinds = re.findall(r'^\t"(\w+)": \[', block("CONTEXT", "{", "\n}\n"), re.M)
     assert kinds == ["part", "group", "step", "empty"], kinds
+
+
+# -- One name a command, and a reason for every greyed one (uxaudit4 item 8). --
+# Find a command listed "Parts list" twice on an empty model, the step's and
+# the model's, each with its own reason, and History greyed said "Not now".
+# Commands.faults() holds the same of the running registry (command_parity,
+# menus2 and radial_menu probes), the made-up names (the tools, the floors)
+# with them; these read what a file can say, so they run without the app.
+
+
+def _args(text: str, opened: int) -> list[str]:
+    """The arguments of the call whose "(" is at [opened], split at its own
+    commas: a lambda's or a string's are inside brackets or quotes."""
+    depth, quote, part, out = 0, "", "", []
+    at = opened
+    while True:
+        c = text[at]
+        if quote:
+            part += c
+            if c == "\\":
+                part += text[at + 1]
+                at += 1
+            elif c == quote:
+                quote = ""
+        elif c in "\"'":
+            quote = c
+            part += c
+        elif c in "([{":
+            depth += 1
+            if depth > 1:
+                part += c
+        elif c in ")]}":
+            depth -= 1
+            if depth == 0:
+                return out + [part.strip()]
+            part += c
+        elif c == "," and depth == 1:
+            out.append(part.strip())
+            part = ""
+        else:
+            part += c
+        at += 1
+
+
+def command_words(shell: str) -> dict[str, str]:
+    """Each command's words, by id, as Shell adds it: _add("id", "words", …),
+    and the rows of a table it adds in a loop (["booklet_parts", "words", …])
+    where the id is one the menus list."""
+    listed = set(re.findall(r'"([a-z][a-z_0-9]*)"', block("MENUS") + block("SUBMENUS", "{", "\n}\n")))
+    words: dict[str, str] = {}
+    for name, said in re.findall(r'_add\(\s*"([a-z][a-z_0-9]*)",\s*"([^"]*)"', shell):
+        words.setdefault(name, said)
+    for name, said in re.findall(r'\[\s*"([a-z][a-z_0-9]*)",\s*"([^"]*)"', shell):
+        if name in listed:
+            words.setdefault(name, said)
+    return words
+
+
+def same_words(shell: str) -> list[list[str]]:
+    """Every two or more commands that say the same, as a row shows them:
+    without a menu's "…", in any case."""
+    by: dict[str, list[str]] = {}
+    for name, said in command_words(shell).items():
+        by.setdefault(said.removesuffix("…").strip().lower(), []).append(name)
+    return sorted(names for names in by.values() if len(names) > 1)
+
+
+def greyed_without_why(shell: str) -> list[str]:
+    """The commands whose own test can grey them and that say nothing of
+    what would let them run: no NEEDS entry, no needs set where it is added,
+    and not one of the tests Shell names a reason for itself."""
+    start = shell.index("const NEEDS: Dictionary")
+    needs = set(re.findall(r'"(\w+)":', shell[start:shell.index("\n}\n", start)]))
+    own_reason = {"Callable()", "selected", "something", "on_a_step"}
+    out: list[str] = []
+    for call in re.finditer(r"(?<![\w.])(?<!func )_add\(", shell):
+        args = _args(shell, call.end() - 1)
+        if len(args) < 5 or args[4] in own_reason:
+            continue
+        name = args[0].strip('"')
+        # A made-up name: its needs set on the command it made, or the floor
+        # colours, which Shell gives theirs by name.
+        after = shell[call.start():call.start() + 900]
+        if name in needs or ".needs = " in after.split("\n\t_add(")[0] or args[0].startswith('"floor_colour_'):
+            continue
+        out.append(name)
+    return out
+
+
+def test_no_two_commands_say_the_same() -> None:
+    words = command_words(SHELL)
+    assert len(words) >= 200, len(words)
+    assert not same_words(SHELL), f"two commands of one name: {same_words(SHELL)}"
+
+
+def test_a_greyed_command_says_what_would_let_it_run() -> None:
+    assert not greyed_without_why(SHELL), f"greyed with no reason: {greyed_without_why(SHELL)}"
+    why_not = SHELL[SHELL.index("func why_not("):SHELL.index("const NEEDS: Dictionary")]
+    start = SHELL.index("const NEEDS: Dictionary")
+    needs = SHELL[start:SHELL.index("\n}\n", start)]
+    for generic in ['"Not now"', '"Not available"', '"Unavailable"', '"Disabled"']:
+        assert generic not in why_not and generic not in needs, generic
+
+
+def test_find_a_command_lists_what_can_run_first() -> None:
+    palette = (ROOT / "src/ui/command_palette.gd").read_text(encoding="utf-8")
+    # The sort's first key is whether it can run, before how well it matched.
+    assert re.search(r"scored\.append\(\[shell\.can\(named\), score,", palette), "can-run is not the first key"
