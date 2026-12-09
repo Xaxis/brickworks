@@ -19,7 +19,8 @@
 ##   baseplate size, a sub-assembly's name, a section's report: each one's
 ##   title bar and body are that face;
 ##   and the menus (File, a part's menu, the colour picker's popup) are
-##   too, on the desktop;
+##   the design system's raised menu face (menus2, 12-07), on the desktop,
+##   read where the menu is drawn, inside the room its shadow takes;
 ##   then every other dialog and menu in the window, popped up and read:
 ##   none of them is in the engine's grey.
 ##
@@ -446,13 +447,34 @@ func _in_the_look(window: Window, what: String) -> void:
 	# was behind (BwMenu.face_of; nothing taken off for a dialog).
 	var face: Rect2 = BwMenu.face_of(window)
 	var corner: Vector2 = face.position
+	# A menu or a popup is the design system's raised surface over the
+	# panels (BwThemeBuilder._menus, the Popover role), never the engine's
+	# grey; a dialog the panels' own face. Read in its padding at the left
+	# edge's middle and the top edge's: a row or a button may reach one.
+	var faces: Array[Color] = [_face]
+	if window is Popup:
+		for role: StringName in [&"PopupMenu", &"Popover"]:
+			var box := BwTheme.theme().get_stylebox(&"panel", role) as StyleBoxFlat
+			if box != null:
+				faces.append(box.bg_color)
 	var body: Color = _at(picture, corner + Vector2(3, face.size.y * 0.5))
+	var top: Color = _at(picture, corner + Vector2(face.size.x * 0.5, 3))
+	if not _near_any(body, faces) and _near_any(top, faces):
+		body = top
 	if window is AcceptDialog:
 		var title: float = float(window.get_theme_constant("title_height"))
 		var bar: Color = _at(picture, corner + Vector2(10, -title * 0.5))
 		_check("%s's title bar is the app's panel face (%s, the face %s)" % [what, _say(bar),
 			_say(_face)], _near(bar, _face))
-	_check("%s's body is the app's panel face (%s)" % [what, _say(body)], _near(body, _face))
+	_check("%s's body is the app's %s (%s)" % [what, "menu face, raised over the panels"
+		if window is Popup else "panel face", _say(body)], _near_any(body, faces))
+
+
+func _near_any(colour: Color, faces: Array[Color]) -> bool:
+	for one: Color in faces:
+		if _near(colour, one):
+			return true
+	return false
 
 
 ## The dialog up now, the last one shown.
