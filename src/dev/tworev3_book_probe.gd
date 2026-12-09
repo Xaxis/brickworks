@@ -14,7 +14,7 @@
 ##   model's name and steps drawn of the fox (tworev3 F1: "Brandenburg Gate",
 ##   679 pieces, on pre261).
 ## - midswitch / midedit: the same once its first pictures are drawn. It
-##   stops, writes nothing (no file, no .part), says so and never "wrote";
+##   stops, writes nothing (no file, no .part), says so and never "Wrote";
 ##   and Instructions pressed after draws the model now open, under its own
 ##   name, whole.
 ## - whole: the control: Instructions with nothing changed writes the model
@@ -198,12 +198,12 @@ func _case_plain(switch: bool) -> void:
 
 
 ## With no booklet written, the answer and the bar say it stopped, never
-## "wrote" (instrbind).
+## "Wrote" (instrbind).
 func _said_right(page: String, said: String) -> void:
 	if not page.is_empty():
 		return
-	_check("no booklet, and it says so: \"%s\", never \"wrote\"" % said.left(80),
-		said == STOPPED and STOPPED in _heard and not said.begins_with("wrote"))
+	_check("no booklet, and it says so: \"%s\", never \"Wrote\"" % said.left(80),
+		said == STOPPED and STOPPED in _heard and not said.begins_with("Wrote"))
 
 
 ## midswitch / midedit: the fox opened, or a part of the model deleted, once
@@ -277,7 +277,7 @@ func _case_mid(switch: bool) -> void:
 	print("  pressed again: %s; %d pieces, titled \"%s\" (the model %d, \"%s\")" % [str(again).left(120),
 		after[1], after[2], now, name])
 	_check("Instructions pressed again draws the model open now, whole (%d pieces of %d)" % [after[1], now],
-		after[1] == now and str(again[0] if not again.is_empty() else "").begins_with("wrote"))
+		after[1] == now and str(again[0] if not again.is_empty() else "").begins_with("Wrote"))
 	_check("...under its own name (\"%s\")" % after[2], str(after[2]).contains(name)
 		and (not switch or not str(after[2]).contains("Brandenburg")))
 	if not switch:
@@ -301,7 +301,7 @@ func _case_whole() -> void:
 	print("  Instructions after %d ms: %s; %d pieces, titled \"%s\" (the model %d)" % [waited,
 		str(out).left(160), got[1], got[2], now])
 	_check("control: Instructions undisturbed writes the model whole (%d pieces of %d)" % [got[1], now],
-		got[1] == now and not out.is_empty() and str(out[0]).begins_with("wrote"))
+		got[1] == now and not out.is_empty() and str(out[0]).begins_with("Wrote"))
 	_check("...and its booklet is kept to Save from", is_instance_valid(_main.get("_booklet_out")))
 
 

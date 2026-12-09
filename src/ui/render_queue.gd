@@ -382,8 +382,7 @@ func _render_one(item: Item) -> void:
 	if image != null:
 		_refresh()
 		item.words = await _keep(image, item)
-		item.state = "done" if item.words.begins_with("wrote") \
-			or item.words.begins_with("downloaded") else "failed"
+		item.state = "done" if Download.handed(item.words) else "failed"
 		var kept: Image = image.duplicate() as Image
 		if kept.get_width() > KEPT_WIDE:
 			kept.resize(KEPT_WIDE, maxi(roundi(float(KEPT_WIDE) * kept.get_height()

@@ -9046,6 +9046,7 @@
       "area": "web",
       "tests": [
         "tests/test_alike.py",
+        "tests/test_bar_words.py",
         "tests/test_bench.py",
         "tests/test_csv_kept.py",
         "tests/test_mail_desk.py",

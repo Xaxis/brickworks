@@ -283,8 +283,8 @@ func _the_button() -> void:
 	for _n: int in 3000:
 		await process_frame
 		said = bar.get("_status").text
-		if said.begins_with("wrote ") or said.begins_with("could not") \
-				or said.begins_with("nothing"):
+		if said.begins_with("Wrote ") or said.begins_with("Could not") \
+				or said.begins_with("Nothing"):
 			break
 	var written: bool = FileAccess.file_exists(path)
 	var html: String = FileAccess.get_file_as_string(path) if written else ""

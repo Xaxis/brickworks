@@ -427,7 +427,7 @@ func _render(kind: String) -> bool:
 	var ok: bool = made is Dictionary and not is_same(made, before) \
 		and str((made as Dictionary).get("kind", "")) == kind
 	var said: String = str(dialog.get("_status").text)
-	ok = ok and said.contains("wrote ")
+	ok = ok and said.contains("Wrote ")
 	print("    (Render %s: %s)" % [kind, said.left(160)])
 	await _frames(4)
 	dialog.call("close")

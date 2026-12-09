@@ -1630,7 +1630,7 @@ static func _apart(a: Transform3D, b: Transform3D) -> float:
 func _whole_export(tag: String) -> String:
 	_clear_files()
 	var said: String = await _bar.export_now(_files)
-	var path: String = said.trim_prefix("wrote ").strip_edges()
+	var path: String = said.trim_prefix("Wrote ").strip_edges()
 	if not FileAccess.file_exists(path):
 		_check("%s: File › Export › LDraw model wrote a file (%s)" % [tag, said], false)
 		return ""

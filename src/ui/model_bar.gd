@@ -2635,14 +2635,14 @@ func _on_export() -> void:
 ## a session over MCP (AppTools).
 func export_now(into: String = "", asking: bool = false) -> String:
 	if world.brick_count() == 0:
-		return "nothing to export"
+		return "Nothing to export"
 	# The model asked for: one opened while it is written, or while the
 	# person chooses where, is not written under its name (ModelStore.model_now).
 	var model: int = store.model_now()
 	var file_name: String = SubmodelFile.titled(model_name(), ldraw_extension())
 	if OS.has_feature("web"):
 		if await store.export_paced(file_name, model_name(), model):
-			return "downloaded %s" % file_name
+			return Download.DOWNLOADED % file_name
 		return "Not exported: another model was opened" if store.model_now() != model else ""
 	# Only the name's last part: a model's title is named by whoever
 	# designed it, and "../" in one would put the file somewhere else. With
@@ -2655,10 +2655,10 @@ func export_now(into: String = "", asking: bool = false) -> String:
 		return ""
 	if await store.export_paced(path, model_name(), model):
 		SaveTo.wrote(path)
-		return "wrote %s%s" % [path, Download.kept_note(path)]
+		return Download.wrote_line(path)
 	if store.model_now() != model:
-		return "did not write %s: another model was opened" % path
-	return "could not write %s" % path
+		return "Did not write %s: another model was opened" % path
+	return Download.NOT_WRITTEN % path
 
 
 ## ".mpd" for a model in assemblies, which is written as a multi-part

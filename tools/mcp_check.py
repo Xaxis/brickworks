@@ -477,7 +477,7 @@ def drive_jobs(relay: Relay) -> None:
           len(set(frames)) >= 3 and frames == sorted(frames))
     check("...and the job ends done: %s" % final.splitlines()[0] if final else "never",
           " is done, after " in final)
-    wrote = re.search(r"wrote (\S+\.webp)", final)
+    wrote = re.search(r"Wrote (\S+\.webp)", final)
     webp = local_path(wrote.group(1)) if wrote else ROOT / "nowhere.webp"
     data = webp.read_bytes() if webp.exists() else b""
     check("the WebP arrives: %s, %d bytes, %d frames"
@@ -580,14 +580,14 @@ def simulate(relay: Relay, say: Callable[[str, dict], str], models: Path) -> Non
             print("        frames seen while polling: %s" % counted)
             check("...polled to its end, the frames counted on it: %s" % said.splitlines()[0][:80],
                   " is done, after " in said and counted == sorted(counted))
-            written = re.findall(r"wrote (\S+\.(?:webp|mp4))", said)
+            written = re.findall(r"Wrote (\S+\.(?:webp|mp4))", said)
             check("record=true keeps it: %s" % (", ".join(written) or said[-120:]),
                   "Recorded 8 frames" in said and bool(written)
                   and all(local_path(path).exists() for path in written))
             # Written where Render saves, the person's Downloads: taken away.
             for path in written:
                 local_path(path).unlink(missing_ok=True)
-            for named in re.findall(r"frames in (\S+?)[;.]?(?:\s|$)", said):
+            for named in re.findall(r"[Ff]rames in (\S+?)[;.]?(?:\s|$)", said):
                 folder = local_path(named)
                 if folder.is_dir() and folder.name.endswith("_mechanism"):
                     shutil.rmtree(folder)

@@ -748,7 +748,7 @@ func turntable(world: BrickWorld, settings: RenderSettings, each: Callable) -> i
 			_pivot.rotation = Vector3(0.0, TAU * float(n) / float(frames), 0.0)
 			var from: float = 0.1 + 0.9 * float(n) / float(frames)
 			var image: Image = await _picture(settings, from, from + 0.9 / float(frames),
-				"frame %d of %d" % [n + 1, frames])
+				"Frame %d of %d" % [n + 1, frames])
 			if image == null:
 				break
 			await get_tree().process_frame
@@ -826,7 +826,7 @@ func animate(world: BrickWorld, settings: RenderSettings, frames: int, pose_at: 
 			frame_shot.emit(n, last_shot)
 			var from: float = 0.1 + 0.9 * float(n) / float(frames)
 			var image: Image = await _picture(settings, from, from + 0.9 / float(frames),
-				"frame %d of %d" % [n + 1, frames])
+				"Frame %d of %d" % [n + 1, frames])
 			if image == null:
 				break
 			await get_tree().process_frame
@@ -961,7 +961,7 @@ func _finish() -> void:
 	print("render: the longest frame %.0f ms (%s)" % [worst_frame_ms, worst_step])
 	_settle()
 	if _cancelled:
-		progress.emit(0.0, "cancelled")
+		progress.emit(0.0, "Cancelled")
 	_line_asked = null
 	_busy = false
 	_cancelled = false
@@ -1449,7 +1449,7 @@ func _stage_model(world: BrickWorld, seating: float = 0.0, play: float = 0.0) ->
 		done += 1
 		if pace.due():
 			progress.emit(0.06 * float(done) / float(maxi(all.size(), 1)),
-				"setting up the model")
+				"Setting up the model")
 			await pace.next()
 			if _cancelled:
 				_stage.release_drawing()
@@ -1505,9 +1505,9 @@ func _prepare(world: BrickWorld, settings: RenderSettings, turning: bool) -> boo
 	# product look's softbox is the full renderer's alone (_dress).
 	if (HDRIS.has(settings.lighting) or (settings.look == "product" and full_renderer())) \
 			and not WebPacks.here(WebPacks.HDRI):
-		progress.emit(0.0, "fetching the photographed light")
+		progress.emit(0.0, "Fetching the photographed light")
 		await WebPacks.need(WebPacks.HDRI)
-	progress.emit(0.0, "setting up the model")
+	progress.emit(0.0, "Setting up the model")
 	_wear = _raster_wear(settings)
 	_logos = _raster_logos(settings)
 	# The model may be gone by now, Cleared or another begun while the set
@@ -1588,7 +1588,7 @@ func _prepare(world: BrickWorld, settings: RenderSettings, turning: bool) -> boo
 		_floor_mask = null
 		last_exposure = 1.0
 		return true
-	progress.emit(0.07, "the contact shadow")
+	progress.emit(0.07, "The contact shadow")
 	if settings.contact_shadow:
 		if not await _contact_shadow():
 			return false
@@ -1603,7 +1603,7 @@ func _prepare(world: BrickWorld, settings: RenderSettings, turning: bool) -> boo
 			if not await _draw([_scene]):
 				return false
 			if n % 4 == 0:
-				progress.emit(0.07 + 0.03 * float(n) / float(plan.warm_up), "gathering the light")
+				progress.emit(0.07 + 0.03 * float(n) / float(plan.warm_up), "Gathering the light")
 	# Then exposed like a photographer metering off the subject, not the
 	# sweep: a place photographed is as bright as it was, and light
 	# bounced round a white studio adds up, and either came out half as
@@ -2667,9 +2667,10 @@ func _picture(settings: RenderSettings, from: float, to: float, words: String = 
 			step += 1
 			if step % 4 == 0 or step == steps:
 				var said: String = words if not words.is_empty() else (
-					"%d of %d frames" % [sample + 1, samples] if samples > 1 else "drawing")
+					"%d of %d frames" % [sample + 1, samples] if samples > 1 else "Drawing")
 				if tiles.size() > 1 and words.is_empty():
-					said = "piece %d of %d, %s" % [tiles.find(tile) + 1, tiles.size(), said]
+					said = "Piece %d of %d, %s" % [tiles.find(tile) + 1, tiles.size(),
+						"%d of %d frames" % [sample + 1, samples] if samples > 1 else "drawing"]
 				progress.emit(lerpf(from, to, float(step) / float(steps)), said)
 		_doing("reading the picture back")
 		var drawn: Image = await _read(_out)
@@ -2815,9 +2816,9 @@ func _line_picture(settings: RenderSettings, from: float, to: float, words: Stri
 		result.blit_rect(drawn, Rect2i(Vector2i(margin, margin), inside.size), inside.position)
 		piece_done.emit(drawn.get_region(Rect2i(Vector2i(margin, margin), inside.size)),
 			inside.position)
-		var said: String = words if not words.is_empty() else "inking"
+		var said: String = words if not words.is_empty() else "Inking"
 		if tiles.size() > 1 and words.is_empty():
-			said = "piece %d of %d, inking" % [piece + 1, tiles.size()]
+			said = "Piece %d of %d, inking" % [piece + 1, tiles.size()]
 		progress.emit(lerpf(from, to, float(piece + 1) / float(tiles.size())), said)
 	if not _line_asked.transparent:
 		await get_tree().process_frame
@@ -2958,7 +2959,7 @@ func _traced(settings: RenderSettings, plan: Plan, from: float, to: float,
 	# Metered below unless in the Dark light: in a browser on a slow card,
 	# seconds more before the first sample of the picture.
 	if photo or settings.lighting != "dark":
-		_waited_on("metering the light", from)
+		_waited_on("Metering the light", from)
 	if photo:
 		tonemapper = 4
 		white = 1.0
