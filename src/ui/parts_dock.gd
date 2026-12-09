@@ -931,11 +931,11 @@ static func swatch_icon(colour: PartLibrary.BrickColor, tall: float, dense: floa
 	if faced:
 		# The face under the dot's or the square's edge: a see-through,
 		# metal or speckled colour as itself, not a flat square of it.
-		image = ColourFace.picture(colour, px)
 		var rim: Color = ColourFace.edge(colour)
 		if round:
-			_round_off(image, rim, maxf(2.0, roundf(px * 0.06)) if ground.a > 0.0 else edge)
+			image = _faced_dot(colour, px, rim, maxf(2.0, roundf(px * 0.06)) if ground.a > 0.0 else edge)
 		else:
+			image = ColourFace.picture(colour, px)
 			for strip: Rect2i in ColourFace.frame_of(Rect2i(0, 0, px, px), int(edge)):
 				image.fill_rect(strip, rim)
 	elif round:
@@ -967,23 +967,32 @@ static func swatch_icon(colour: PartLibrary.BrickColor, tall: float, dense: floa
 	return texture
 
 
-## [param image] (a square face) cut to a dot with a [param width] rim of
-## [param rim], its edges softened by how much of each pixel the circle
-## covers, as the SVG dot's are.
-static func _round_off(image: Image, rim: Color, width: float) -> void:
-	var px: int = image.get_width()
+## [param colour]'s face as a dot [param px] across with a [param width] rim
+## of [param rim]: the face's rectangles (ColourFace.rects), on whole pixels so
+## no seam shows between them, clipped to the circle in one SVG the engine
+## draws smooth, as it draws a plain dot. Cut pixel by pixel in script, Simple's
+## sheet of every colour would wait on some hundred dots of 80 pixels.
+static func _faced_dot(colour: PartLibrary.BrickColor, px: int, rim: Color, width: float) -> Image:
 	var half: float = px * 0.5
-	for y: int in px:
-		for x: int in px:
-			var away: float = Vector2(x + 0.5 - half, y + 0.5 - half).length()
-			var inside: float = clampf(half - away + 0.5, 0.0, 1.0)
-			if inside <= 0.0:
-				image.set_pixel(x, y, Color(0, 0, 0, 0))
-				continue
-			var face: Color = image.get_pixel(x, y)
-			var on_rim: float = clampf(away - (half - width) + 0.5, 0.0, 1.0)
-			var tint: Color = face.blend(Color(rim, on_rim)) if on_rim > 0.0 else face
-			image.set_pixel(x, y, Color(tint, tint.a * inside))
+	var body := PackedStringArray()
+	for one: Array in ColourFace.rects(colour, Vector2(px, px)):
+		var area: Rect2 = one[0]
+		var tint: Color = one[1]
+		var from: Vector2 = area.position.round()
+		var to: Vector2 = area.end.round()
+		if to.x <= from.x or to.y <= from.y:
+			continue
+		body.append("<rect x='%d' y='%d' width='%d' height='%d' fill='#%s' fill-opacity='%.3f'/>" % [
+			int(from.x), int(from.y), int(to.x - from.x), int(to.y - from.y), tint.to_html(false), tint.a])
+	var svg: String = ("<svg xmlns='http://www.w3.org/2000/svg' width='%d' height='%d'><defs><clipPath id='c'>"
+		+ "<circle cx='%f' cy='%f' r='%f'/></clipPath></defs><circle cx='%f' cy='%f' r='%f' fill='#%s'/>"
+		+ "<g clip-path='url(#c)'>%s</g></svg>") % [px, px, half, half, half - width, half, half, half,
+		rim.to_html(false), "".join(body)]
+	var image := Image.new()
+	if image.load_svg_from_string(svg) != OK:
+		return ColourFace.picture(colour, px)
+	image.convert(Image.FORMAT_RGBA8)
+	return image
 
 
 ## Every colour, in the one picker by [param from], the control pressed. The
