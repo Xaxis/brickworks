@@ -723,12 +723,16 @@ function shopPart(info, id, which) {
   return id;
 }
 
-/// A part's name as the app says it (Inventory._tidy): LDraw's padding to
+/// A part's name as the app says it (PartWords.english): LDraw's padding to
 /// columns closed up, and its marks at a name's start (= an alias, ~ a part
 /// not used alone, _ one in a fixed colour, |) dropped. The app has dropped
 /// them since 11-22; the page kept them, so a model's page listed
 /// "~Slope Brick 45 ..." and sorted every ~ name after Z (parts_page, rel-m371).
-const tidy = (raw) => String(raw).trim().replace(/^[=~_|]+/, "").trim().replace(/ {2,}/g, " ");
+/// And each size as builders write it, a slope called a slope (words2,
+/// 12-08): "Brick 2×4" and "Slope 45 2×2", as the app's tile and list say,
+/// not the page's "Brick 2 x 4".
+const tidy = (raw) => String(raw).trim().replace(/^[=~_|]+/, "").trim().replace(/ {2,}/g, " ")
+  .replace(/(\d) [x×] (?=\d)/g, "$1×").replaceAll("Slope Brick ", "Slope ");
 
 /// The parts list of a model file: {pieces, lots}, each lot {part, name,
 /// category, colour, colour_name, hex, lego_colour, count, element, custom,

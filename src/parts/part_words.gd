@@ -376,8 +376,9 @@ const PLAIN: Dictionary = {"à": "a", "â": "a", "ä": "a", "á": "a", "ç": "c"
 	"ú": "u", "ù": "u", "û": "u", "ü": "u", "ß": "ss", "œ": "oe"}
 
 ## A size or a count as LDraw writes it: 2, 1×2, 1 x 2 x 0.667, 1/2, 4L, 12V, #3.
-## A plain part as PinPlace.part_said words it: its size, then its kind.
-static var PLAIN_SAID := RegEx.create_from_string("^(\\d+(?: × \\d+){1,2}) ([a-z]+(?: [a-z]+)?)$")
+## A plain part as PinPlace.part_said words it: its size, then its kind
+## ("2×4 brick"; "2 × 4 brick" before words2).
+static var PLAIN_SAID := RegEx.create_from_string("^(\\d+(?: ?× ?\\d+){1,2}) ([a-z]+(?: [a-z]+)?)$")
 static var NUMBER := RegEx.create_from_string(
 	"^(#?\\d+(\\.\\d+)?(/\\d+)?|\\.\\d+)( ?[x×] ?(\\d+(\\.\\d+)?(/\\d+)?|\\.\\d+))*(L|V|mm)?$")
 ## The nouns by their English, singular and plural: -> [entry, whether plural].
@@ -395,6 +396,46 @@ static var _spoken_lock := Mutex.new()
 static func said(text: String, code: String) -> String:
 	var named: String = part(text, code)
 	return named if not named.is_empty() else colour(text, code)
+
+
+## A part's name as the app shows it, everywhere it names one (uxfixC,
+## 12-08; uxaudit3 item 6: "Brick 2×4" on its tile, "Brick 2 x 4" on the
+## status bar and the timeline, "Brick 2 × 4" on a phone's menu): LDraw's
+## ([method english]), in the language in use where the glossary says it
+## whole. One of your own prints ([param id] "bw-…") as you called it.
+static func shown(name: String, id: String = "") -> String:
+	if id.begins_with("bw-"):
+		var given: String = PartPrints.given_name(name)
+		if not given.is_empty():
+			return given
+	var english_name: String = english(name)
+	var named: String = part(english_name, Language.current())
+	return english_name if named.is_empty() else named
+
+
+## [param raw], LDraw's name, in English as it is shown: its padding and
+## the marks of its kind of file taken out ("=", "~", "_"), each size as
+## builders write it (2×4, 1×2×3) and a slope called a slope, as LDraw
+## itself calls one since 2023 ("Slope 45 2×2").
+static func english(raw: String) -> String:
+	var name: String = raw.strip_edges().lstrip("=~_|").strip_edges()
+	while name.contains("  "):
+		name = name.replace("  ", " ")
+	name = SIZE_APART.sub(name, "$1×", true)
+	return name.replace("Slope Brick ", "Slope ")
+
+
+## A size's " x " or " × " between two numbers, written apart.
+static var SIZE_APART := RegEx.create_from_string("(\\d) [x×] (?=\\d)")
+
+
+## A colour's one name, as the app shows it everywhere (uxfixC: "Red" in the
+## palette, never "Red (4)" or "LEGO® Bright Red" beside it): LDraw's, in the
+## language in use ("Light Bluish Grey").
+static func colour_shown(shade: PartLibrary.BrickColor) -> String:
+	var name: String = shade.name.replace("_", " ")
+	var said: String = colour(name, Language.current())
+	return name if said.is_empty() else said
 
 
 ## A part's name, as LDraw writes it or the bin shows it ("Brick 1×2",

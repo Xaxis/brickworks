@@ -28,7 +28,10 @@
 ## every width of the three tabs' sweep, the search giving the tabs its room or
 ## not, as it asks as if not given; and the six tabs from 1240 down to 760 and
 ## back up, each width settled, the app bar's folds as many or more as the
-## window narrows and the same at a width reached from either side.
+## window narrows and the same at a width reached from either side, and each
+## width laid out a unit a point (foldsfix: the window's scale was kept while
+## it moved by under 1%, so 1307 was laid out 1311 units across going
+## narrower and the folds followed the width it came from).
 ## With --pictures=DIR the bar at 1400 x 900 with Car, Boat and House:
 ## DIR/tabfit_1400x900.png.
 extends "res://src/dev/doctabs_probe.gd"
@@ -298,6 +301,13 @@ func _fold_at(across: int, bad: PackedStringArray) -> PackedStringArray:
 	var why: String = await _after(4)
 	if not why.is_empty():
 		bad.append("%d: %s" % [across, why])
+	# Laid out a unit a point, whichever side the window came from: its scale
+	# (Main._match_screen_density) was kept while it moved by under 1%, the
+	# window's units held at the width before (1307 laid out 1311 across) and
+	# the folds followed where it came from (foldsfix).
+	var units: float = root.get_visible_rect().size.x
+	if absf(units - float(across)) > 0.5:
+		bad.append("%d: laid out %.1f units across" % [across, units])
 	return _app_folds()
 
 

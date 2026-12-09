@@ -436,8 +436,8 @@ func _fit() -> void:
 	under.content_margin_bottom = 12.0 * pt
 	_bottom.add_theme_stylebox_override("panel", under)
 	var card := StyleBoxFlat.new()
-	card.bg_color = Color(0.82, 0.88, 0.95)
-	card.border_color = Color(0.55, 0.66, 0.80)
+	card.bg_color = BwTheme.CALLOUT_GROUND
+	card.border_color = BwTheme.CALLOUT_EDGE
 	card.set_border_width_all(maxi(1, roundi(1.5 * pt)))
 	card.set_corner_radius_all(roundi(8.0 * pt))
 	card.set_content_margin_all(8.0 * pt)
@@ -1552,7 +1552,7 @@ static func _chip_words(one: Dictionary) -> String:
 ## this device's own choice (a tap on Whole step still is).
 func party_by_part() -> void:
 	by_part = true
-	_one_part.set_pressed_no_signal(true)
+	BwSegmented.press_only(_one_part)
 	_whole_step.set_pressed_no_signal(false)
 
 

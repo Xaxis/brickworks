@@ -3,10 +3,26 @@
 Looking at the model: the camera, what the keys do, the booklet, mosaics, and the
 picture the assistant is shown.
 
-<!-- covers: ui:navigation presets, ui:left-button navigation, ui:view cube, ui:split view, ui:camera controls, ui:controls panel and hint, ui:keys of one's own, ui:colour keys, ui:what's this, ui:the panel asked for last in front, ui:pointer cursors, lib:renders for the critique, lib:studs written on the render, ui:build steps, cli:score the steps against real sets' authors, cli:build a model from its booklet's pages, cli:the same plans from two checkouts, ui:the author's steps, cli:the author's steps in a browser, ui:the booklet, ui:the booklet as a PDF and as PNG pages, ui:the booklet by hand, ui:the booklet page by hand, cli:the booklet by hand in a browser, ui:mosaic, lib:LEGO Art layout, lib:LEGO Art plans, ui:LEGO Art designed by Claude, cli:LEGO Art in a browser, lib:finishes, lib:true colour, ui:build animation, ui:cut-away, ui:x-ray, ui:stress view, cli:technic stress probe, ui:strengthen a weak joint, cli:strengthen probe, ui:lift by a part, cli:loadtest probe, ui:swing by a part, cli:swoosh probe, cli:see inside in a browser, cli:drawn in a browser, ui:drawing only what changed, ui:photo-real render, lib:studio renderer, lib:product look, lib:staged product photographs, lib:no two parts alike, cli:product look in a browser, cli:photographed light in a browser, ui:motions panel, lib:posing joints, lib:keyframed animation, cli:animation probe, cli:animation walk, lib:motions, lib:playing motions, cli:motions probe, cli:motions panel probe, cli:motions render probe, ui:building video, cli:buildvideo probe, cli:render open check, cli:typing probe, cli:cad task frames, cli:cad task frames in a browser, cli:big models stay fast, lib:quitting cleanly, cli:quit probe, ui:a lighter look where frames are slow, ui:reference picture, ui:any step in one go, cli:steps3 probe, cli:steps_to probe, cli:steps_kept probe, cli:heldsteps probe, ui:find a step by what it places, cli:stepsearch probe, ui:a follower's bar, cli:follower probe, ui:the booklet's Studio extras, cli:booklet3 probe, cli:booklet safe probe, cli:a file's booklet runs nothing in a browser, ui:the booklet's page setup, cli:pagesetup probe, ui:what is set in the booklet kept over an open, cli:pullkept probe, lib:path tracer, ui:render queue, cli:pathtrace probe, cli:photoreal probe, cli:photoreal judge, cli:photoreal cycles, ui:stud directions, ui:connection points, cli:jointmarks probe, ui:saved views, cli:savedviews probe, ui:two fingers' twist, cli:twist probe, ui:finger taps to undo and redo and turn, cli:phonefingers probe, ui:the booklet's own cover and colours, cli:booklook probe, ui:lights in the model, cli:lights probe, ui:edges and studs, cli:edges probe, ui:moving renders kept as a GIF, cli:video2 probe, ui:a long job says when it is done, cli:donenote probe, lib:line art and comic looks, cli:lineart probe, ui:a step's name, cli:stepnames probe, cli:stepnames2 probe, lib:driving along a path, cli:drive probe, ui:page editor motions and simulate by finger, cli:phonepanels probe, ui:the view kept over the floor and on the model, cli:viewfloor probe, lib:camera keys in a motion, cli:camerakeys probe, cli:smalls12 probe, lib:where hands leave their marks, lib:the stage matched to the photographs, lib:moulded edges, lib:high-key exposure on white, ui:the steps bar on a phone, lib:a large source on a table, ui:plastic new or played with, lib:path tracer in a browser -->
+<!-- covers: ui:navigation presets, ui:left-button navigation, ui:view cube, ui:light and dark theme, ui:split view, ui:camera controls, ui:controls panel and hint, ui:keys of one's own, ui:colour keys, ui:what's this, ui:the panel asked for last in front, ui:pointer cursors, lib:renders for the critique, lib:studs written on the render, ui:build steps, cli:score the steps against real sets' authors, cli:build a model from its booklet's pages, cli:the same plans from two checkouts, ui:the author's steps, cli:the author's steps in a browser, ui:the booklet, ui:the booklet as a PDF and as PNG pages, ui:the booklet by hand, ui:the booklet page by hand, cli:the booklet by hand in a browser, ui:mosaic, lib:LEGO Art layout, lib:LEGO Art plans, ui:LEGO Art designed by Claude, cli:LEGO Art in a browser, lib:finishes, lib:true colour, ui:build animation, ui:cut-away, ui:x-ray, ui:stress view, cli:technic stress probe, ui:strengthen a weak joint, cli:strengthen probe, ui:lift by a part, cli:loadtest probe, ui:swing by a part, cli:swoosh probe, cli:see inside in a browser, cli:drawn in a browser, ui:drawing only what changed, ui:photo-real render, lib:studio renderer, lib:product look, lib:staged product photographs, lib:no two parts alike, cli:product look in a browser, cli:photographed light in a browser, ui:motions panel, lib:posing joints, lib:keyframed animation, cli:animation probe, cli:animation walk, lib:motions, lib:playing motions, cli:motions probe, cli:motions panel probe, cli:motions render probe, ui:building video, cli:buildvideo probe, cli:render open check, cli:typing probe, cli:cad task frames, cli:cad task frames in a browser, cli:big models stay fast, lib:quitting cleanly, cli:quit probe, ui:a lighter look where frames are slow, ui:reference picture, ui:any step in one go, cli:steps3 probe, cli:steps_to probe, cli:steps_kept probe, cli:heldsteps probe, ui:find a step by what it places, cli:stepsearch probe, ui:a follower's bar, cli:follower probe, ui:the booklet's Studio extras, cli:booklet3 probe, cli:booklet safe probe, cli:a file's booklet runs nothing in a browser, ui:the booklet's page setup, cli:pagesetup probe, ui:what is set in the booklet kept over an open, cli:pullkept probe, lib:path tracer, ui:render queue, cli:pathtrace probe, cli:photoreal probe, cli:photoreal judge, cli:photoreal cycles, ui:stud directions, ui:connection points, cli:jointmarks probe, ui:saved views, cli:savedviews probe, ui:two fingers' twist, cli:twist probe, ui:finger taps to undo and redo and turn, cli:phonefingers probe, ui:the booklet's own cover and colours, cli:booklook probe, ui:lights in the model, cli:lights probe, cli:lostfeat probe, ui:edges and studs, cli:edges probe, ui:moving renders kept as a GIF, cli:video2 probe, ui:a long job says when it is done, cli:donenote probe, lib:line art and comic looks, cli:lineart probe, ui:a step's name, cli:stepnames probe, cli:stepnames2 probe, lib:driving along a path, cli:drive probe, ui:page editor motions and simulate by finger, cli:phonepanels probe, ui:the view kept over the floor and on the model, cli:viewfloor probe, lib:camera keys in a motion, cli:camerakeys probe, cli:smalls12 probe, lib:where hands leave their marks, lib:the stage matched to the photographs, lib:moulded edges, lib:high-key exposure on white, ui:the steps bar on a phone, lib:a large source on a table, ui:plastic new or played with, lib:path tracer in a browser -->
 
 ## Sub-features
 
+- `light and dark theme` (`ThemeChoice`, src/ui/theme_choice.gd; uxfixC 12-08,
+  uxaudit3 item 8: light was built and nothing reached it): View › Theme ›
+  System, Light, Dark, the same three in Settings › Look › Theme (a
+  BwSegmented, `theme_system` … in its controls), found by "theme", "light"
+  or "dark" in the command search. In a browser the choice is the site's own
+  (localStorage `brickworks.theme`, web/theme.js), so the site and the app
+  follow each other, an open tab of either at once (the storage event); at a
+  desk it is ShellPrefs `theme`. System follows the computer as it turns
+  (matchMedia's change in a browser, `DisplayServer.set_system_theme_change_callback`
+  at a desk). A check's run keeps dark under System (BRICKWORKS_OPEN_NOTHING,
+  or `navigator.webdriver`): set the choice to see light, as a person does.
+  Prove it: `PROBE_SIZE=1440x900 tools/probe.sh uxfixc_probe -- --pictures=DIR`
+  (each way in, kept, System following `ThemeChoice.system_said`); every
+  surface in light: `PROBE_SIZE=1440x900 tools/probe.sh uxaudit_probe --
+  --pictures=DIR --themes=light` (and 390x844 with --phone; `--parts=sheets` the
+  phone's sheets alone, the dock's tapped open, a blank one a FAIL).
 - `navigation presets` (`ViewPrefs.preset`, Settings, "Navigate like"): the
   view is driven as BrickLink Studio drives it by default — right-drag turns
   about the point under the pointer, middle-drag and shift with a right drag
@@ -54,7 +70,12 @@ picture the assistant is shown.
   an edge or corner from between two or three (`CadCamera.look_from`); a drag
   on it turns the view. Its four arrows turn a step a click (held, they keep
   turning; dragged, they follow), and under it a pad slides (click an arrow
-  of it, or drag), − and + zoom, and the last fits. A click is quick by what
+  of it, or drag), − and + zoom, and the last fits: four of the system's
+  small icon buttons (the IconButton role's faces, 24 at a desk and 40 for a
+  finger, 4 apart) on one FloatingBar panel, the cube centred over the row
+  (`ViewCube.row_wide`, `cube_left`; uxfixC: they were four overlapping
+  discs). `uxfixc_probe` measures the row: four, none over another, inside
+  the cube's room. A click is quick by what
   the frames saw (`NavButton._hold`, `src/ui/press_hold.gd`: from the first
   frame after the one that handled the press): one across a slow frame is a
   click, and so is one whose own frame does 600 ms of work before the cube
@@ -1071,7 +1092,10 @@ picture the assistant is shown.
   `open_keys()`), never shown with it (APP_UX A1: the keys were a scroller one
   row tall over the settings). The sheet is `SHEET_WIDE` (Main insets it again
   on `face_changed`, at `wide()`), two columns of whole sections as tall as the
-  window; its box (focused as it opens, not on a touchscreen) keeps the rows
+  window; under 600 units across (a phone's sheet, `ControlsDialog.STACKED`)
+  one column of rows each two lines, its keys and pointer over what it does
+  at full width, its keys the theme's KeyChip (check: `keys_phone_probe`,
+  `PROBE_SIZE=390x844`, polish1); its box (focused as it opens, not on a touchscreen) keeps the rows
   whose keys, words or section say every word typed, and the letters typed run
   no tool; Escape in it closes the sheet. Besides the list it adds each key a
   menu shows that the list does not name (Open, Save as, the steps, the
@@ -1169,7 +1193,9 @@ picture the assistant is shown.
   into View › Panels (menurows, 2026-11-07); Edit, 486 of 470 units once Find
   and replace joined it, folds Hide, Show only the selection and Show
   everything into Edit › Show and hide, as Blender's Show/Hide, each with its
-  key (smalls4, APP_UX9 #3). `keys3_probe`
+  key (smalls4, APP_UX9 #3). Since menus2 (12-06) rows are 30 units at every
+  window size: Make is Build › Make, the compares Tools › Compare, and the
+  app's own menu shows only Help's rows again. `keys3_probe`
   (windowed, 1280 x 720; `PROBE_SIZE=1400x900`) measures every menu as the
   palette measures Edit, presses the colour keys as a desktop and a browser
   send them, the four selection keys against their menu rows, Studio's Shift-V,
@@ -1508,7 +1534,9 @@ picture the assistant is shown.
   (right): read in `_input` before the buttons, so a swipe that began on one
   presses nothing (`_let_go_of_presses`). Parts shows the step's parts as
   pictures with their counts (`_lay_strip`, `step_lots_of`, the studio's
-  `Thumbnails`), laid again only for another step. The steps of the same
+  `Thumbnails`), laid again only for another step, each picture on a booklet
+  callout's pale card (`StepsBar._picture_ground`, `BwTheme.CALLOUT_GROUND`, as
+  Build it's), so a black part reads on the dark bar and a white one on the light. The steps of the same
   model opened again come back to the step left (`_kept_at`, `_kept_key`;
   `Main._toggle_steps(resume)`; a set's Build it from step one does not). The
   viewer on a phone gets `TouchSizing` for its sheets, its bar's buttons on a
@@ -2573,6 +2601,21 @@ picture the assistant is shown.
   browser by the row's buttons and the keys (Right, Ctrl-Z, Ctrl-Shift-Z) on
   106-1, makes the booklet from the timeline's Instructions, reads its pages
   (`section.page[data-steps]`), prints it to PDF and exports the file.
+- `the booklet page in the view` (Main._show_booklet_page, a PageEditor with
+  `in_view`; uxfixB, uxaudit3 #3, 2026-12-08): while the Booklet's panel is
+  open, the page the timeline's step is on is drawn in `_over_model` (the
+  view's zone) in place of the model, read-only, without rulers, guides or
+  the editor's row; it follows the timeline's step and every change (its
+  _process), and a click on it (`booklet_page`) lays it out by hand
+  (Shell.edit_look "lay_out"). Its state is `booklet_page` in the app's
+  state. The printed booklet's bar (Booklet._head) wears the site's tokens
+  in both themes, Print the yellow primary: dark unless light is chosen
+  (`data-theme` on its <html>, put there on the web by BookletOut._theme_tab
+  from the site's `brickworks.theme`) or, nothing chosen, the computer is
+  light (`prefers-color-scheme`). Check: `uxfixb_probe` (1280 x 720, and
+  PROBE_SIZE=390x844 --phone): the page in the zone with its pictures and
+  parts list, the panel beside it, it follows to the last step, a click lays
+  it out and Escape comes back, the panel shut brings the model back.
 - `the booklet page by hand` (the Booklet row's Lay out page…, or Build,
   Booklet page, Lay out the page…; `src/ui/page_editor.gd`): the step's page
   to scale, from `BookletMaker.lay_out_only`, then its steps' pictures and
@@ -4172,6 +4215,19 @@ picture the assistant is shown.
   whole, as it draws a shadowed light in passes of its own and that
   rounds), the
   glowing brick's, `suns_*` and `grid_*`.
+- `lostfeat probe` (`src/dev/lostfeat_probe.gd`, `tools/probe.sh
+  lostfeat_probe --pictures=DIR`, windowed on the GPU at 1280 x 800): what the
+  docs promise of Render and of Simple on a desk, as a person reaches it.
+  Render's choices are longer than the dialog (592 of 1599 points), so their
+  scroll bar shows, 6 wide, inside the dialog (the theme's bars were 0 wide
+  until lostfeat, 12-08: a ScrollBar is as thick as its `scroll` track, never
+  its grabber); Lighting's Dark, Lights in the model's Add › Bulb (Strength,
+  Size, Shadows shown, Remove takes it out) and On a wooden table are each
+  wheeled into sight and pressed by the pointer. Simple in the frame shows
+  its twelve colours, Black among them, and More on two rows inside the left
+  panel, each 30 points or more. Look at `render_open.png` (the bar beside the
+  choices), `render_lights.png` (the car lit by the bulb alone) and
+  `simple_colours.png`.
 - `edges and studs` (APP_UX6 #19 edges; View, Edges and studs, Edges and
   Studs; `src/render/studs_off.gd`, `StudsOff`; `BrickWorld.set_edges_shown`
   and `set_studs_shown`; `ViewPrefs.edges` and `.studs`, kept in this

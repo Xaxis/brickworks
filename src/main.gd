@@ -385,6 +385,13 @@ var _page_editor: Control:
 		return _page_editor_made
 ## The PageEditor if it has been made, else null (_make_page_editor).
 var _page_editor_made: Control = null
+## The Booklet's page in the view's zone (a PageEditor in_view) once made
+## (_show_booklet_page).
+var _booklet_page: Control = null
+## File › Open's dialog of model cards (OpenDialog) once made, and what its
+## choice is handed to (_open_models).
+var _open_dialog: Control = null
+var _open_pick: Callable = Callable()
 var _build_pages: BuildSteps
 var _build_outline: SelectionOutline
 var _build_page: int = 0
@@ -869,9 +876,17 @@ func _match_screen_density() -> void:
 	# the person's interface size scales it as it scales the phone's.
 	if Phone.wide():
 		factor = Phone.tablet_factor(across, down) * ShellPrefs.interface_size()
-	# Only when it changes: setting it resizes the visible rect, which
-	# is what calls this again.
-	if absf(get_window().content_scale_factor - factor) > 0.01:
+	# Only when it changes: setting it resizes the visible rect, which is
+	# what calls this again, and the factor (of the window alone) is then the
+	# same. Changed by any amount, not 0.01 or more: under 1600 across a
+	# point is 1600 / width of the factor, so a window narrowed or widened by
+	# less than about 1% (8 units at 1300) kept the factor, and the window's
+	# units with it, it was last set at: 1307 and 1303 wide were laid out
+	# 1311 units across, scaled down, and the app bar folded as for 1311.
+	# The frame was laid out to the width the window had come from, its
+	# folds different at one width going narrower and wider (foldsfix,
+	# tabfit's sweep at 1173, 1298, 1299 and 1307).
+	if not is_equal_approx(get_window().content_scale_factor, factor):
 		get_window().content_scale_factor = factor
 
 
@@ -1278,6 +1293,8 @@ func _tell_page_now() -> void:
 		# The booklet's page being laid out by hand, its items in page mm
 		# (tools/web/booklet_edit_flow.mjs).
 		"page_editor": _page_editor_made.page_state() if _page_editor_made != null else {},
+		# The page the Booklet shows in the view's zone (uxaudit3 #3).
+		"booklet_page": _booklet_page.page_state() if _booklet_page != null else {},
 		# What the renderer is drawing it with, and the frames this app's own
 		# work made slow, for tools/web/freeze_check.mjs: a browser's long
 		# tasks include drawing, which in software is most of a second a
@@ -1362,9 +1379,11 @@ func _tell_page_now() -> void:
 		# (FeedbackDialog, tools/web/feedback_flow.mjs).
 		"feedback": _shell._feedback.page_state() if _shell != null and _shell._feedback != null else {},
 		# What came into the feed since it was last opened: the count on
-		# Account and what its panel says (tools/web/follows_flow.mjs).
+		# the bell, Account's words and what its panel says
+		# (tools/web/follows_flow.mjs).
 		"feed": {"count": _account_panel.feed_count if _account_panel != null else 0,
 			"account": _bar.account_words() if _bar != null else "",
+			"bell": _bar.bell_words() if _bar != null else "",
 			"panel": _account_panel.feed_words() if _account_panel != null else ""},
 		# The face Account wears (BwFace, tools/web/app_face_flow.mjs).
 		"face": _bar.face_state() if _bar != null else {},
@@ -1971,6 +1990,8 @@ func _page_controls() -> Dictionary:
 		named.merge(_storage_offer.controls_by_name())
 	if _saved_models_made != null:
 		named.merge(_saved_models.controls_by_name())
+	if _open_dialog != null:
+		named.merge(_open_dialog.call("controls_by_name"))
 	if _full_offer != null:
 		named.merge(_full_offer.controls_by_name())
 	if _restore_notice != null:
@@ -2032,6 +2053,8 @@ func _page_controls() -> Dictionary:
 		named.merge(_steps.controls_by_name())
 	if _page_editor_made != null:
 		named.merge(_page_editor.controls_by_name())
+	if _booklet_page != null and not (_page_editor_made != null and _page_editor_made.visible):
+		named.merge(_booklet_page.call("controls_by_name"))
 	if _flex != null:
 		named.merge(_flex.controls_by_name())
 	# And the model's own part of the window, the column the box select
@@ -2112,7 +2135,12 @@ func _page_places(named: Dictionary, to_window: Transform2D, per_css: float) -> 
 		var cut_by: Control = _cut_off(control)
 		if cut_by != null:
 			at["clipped"] = true
-			var list: Rect2 = to_window * cut_by.get_global_rect()
+			# Where it is drawn, as the control is: a phone's sheet is on a
+			# layer scaled by the point, and its rect alone put Settings'
+			# Look list 50 points above it at 150% on a phone on its side,
+			# over the Back row, so a finger dragged there and the list
+			# never moved to show Interface size (app_a11y, rel-m408).
+			var list: Rect2 = to_window * drawn_rect(cut_by)
 			at["list"] = {"x": roundi(list.get_center().x / per_css), "y": roundi(list.get_center().y / per_css),
 				"w": roundi(list.size.x / per_css), "h": roundi(list.size.y / per_css)}
 		seen[name] = at
@@ -2403,7 +2431,7 @@ func _panels_by_name() -> Dictionary:
 		"menus": _bar, "notices": _notices, "steps": _steps, "keys": _hint, "cube": _gizmo,
 		"touch_tools": _tools}
 	if _shell != null:
-		out.merge({"toolbar": _shell.toolbar, "status": _shell.status,
+		out.merge({"toolbar": _shell._toolbar, "status": _shell.status,
 			"model_tree": _shell.outliner, "properties": _shell.inspector})
 	# The frame's tool bar under the app bar (studio2): tools/web/fit_check.mjs
 	# holds it, the app bar and the status line to the layout's heights.
@@ -4101,17 +4129,54 @@ func _tell_connector_who() -> void:
 const CHALLENGE_LINE_AFTER := 2.5
 
 
+## Whether the challenge's line is still to be made here.
+func _challenge_line_wanted() -> bool:
+	if _challenge_line != null or not _viewing.is_empty() or _notices == null or not _built:
+		return false
+	# A probe's or a check's run (Outside.held) is never told the real
+	# month's challenge, which would be over the model in every one of its
+	# pictures while one is open: only a probe's own SharedModels is asked.
+	return not (Outside.held() and _shared.get_script() == SharedModels)
+
+
+## The challenge's line made a moment after the start, its script compiled
+## on a worker first while the frames go on (Later.script_in_background):
+## compiled in the frame it was made in, it held that frame 0.1 to 0.4 s in a
+## browser at 2x, two seconds after the studio showed (startcost, 12-08).
+func _make_challenge_line_soon() -> void:
+	if not _challenge_line_wanted():
+		return
+	await _after_pick_warm()
+	await Later.script_in_background(&"ChallengeLine", null)
+	_make_challenge_line()
+
+
+## Whether the first pick's warm-up is still to compile here what it compiles
+## here (the marks' script: _warm_first_pick): set as the studio is built on
+## the web, where it runs.
+var _pick_warm_due: bool = false
+## The most a compile on a worker waits for it ([method _after_pick_warm]).
+const PICK_WARM_WAIT_MS := 20000
+
+
+## Until the first pick's warm-up has compiled its scripts here, at most
+## PICK_WARM_WAIT_MS: a worker's compile holds the scripts' cache while it
+## runs, and a compile here waits for it whole. Render's on a worker, begun
+## first, made the marks' 0.3 s compile a frame of 1.0 to 1.1 s at 2x in a
+## browser (startcost, 12-08). Whatever is compiled on a worker after the
+## start waits for this first.
+func _after_pick_warm() -> void:
+	var since: int = Time.get_ticks_msec()
+	while _pick_warm_due and Time.get_ticks_msec() - since < PICK_WARM_WAIT_MS:
+		await get_tree().process_frame
+
+
 ## The challenge's line (ChallengeLine), with the model's other notices: the
 ## month's challenge open now or this week's quick build, its rules ticked
 ## on the model; Publish to enter on it opens Share. Not in the viewer,
 ## which has no model of its own to enter.
 func _make_challenge_line() -> void:
-	if _challenge_line != null or not _viewing.is_empty() or _notices == null or not _built:
-		return
-	# A probe's or a check's run (Outside.held) is never told the real
-	# month's challenge, which would be over the model in every one of its
-	# pictures while one is open: only a probe's own SharedModels is asked.
-	if Outside.held() and _shared.get_script() == SharedModels:
+	if not _challenge_line_wanted():
 		return
 	_challenge_line = Later.make(&"ChallengeLine")
 	_challenge_line.set("store", _store)
@@ -4215,7 +4280,7 @@ func _enter_view() -> void:
 	if _seat_offer != null:
 		_seat_offer.asks = false
 		_seat_offer.dismiss()
-	for hidden: Control in [_shell.toolbar, _shell.inspector, _shell.outliner,
+	for hidden: Control in [_shell._toolbar, _shell.inspector, _shell.outliner,
 			_shell.banner, _bin_dock, _props_dock, _chat_dock, _tools]:
 		if hidden != null:
 			hidden.visible = false
@@ -5094,10 +5159,10 @@ func _ask_context() -> Dictionary:
 				continue
 			var info: PartLibrary.PartInfo = _library.parts.get(str(one["part"]))
 			var colour: PartLibrary.BrickColor = _library.colors.get(int(one["colour"]))
-			var said: String = pins.part_said(info.name if info != null else "")
+			var said: String = pins.part_said(PartWords.english(info.name) if info != null else "")
 			# Each its own pattern of the locale's, "the %s in %s", its two
 			# places a part's name and a colour's, which PartWords says: with a
-			# comma for the colour ("the 2 × 4 brick, red"), a list of two
+			# comma for the colour ("the 2×4 brick, red"), a list of two
 			# parts could not be told from one, and stayed English (greenreds).
 			var hue: String = colour.name.replace("_", " ").to_lower() if colour != null else ""
 			one["words"] = ("the %s in %s" % [said, hue] if not hue.is_empty() else "the %s in its own colour" % said) \
@@ -7660,7 +7725,7 @@ func _visitor_words(words: String) -> String:
 		var brick: BrickWorld.Brick = _world.get_brick(one.get_string(1).to_int())
 		var info: PartLibrary.PartInfo = _library.parts.get(brick.part_id) if brick != null else null
 		if info != null:
-			said = said.left(one.get_start()) + "the " + Inventory._tidy(info.name) + said.substr(one.get_end())
+			said = said.left(one.get_start()) + "the " + PartWords.english(info.name) + said.substr(one.get_end())
 	return said
 
 
@@ -7804,7 +7869,7 @@ func _view_hover() -> void:
 	var shown: BrickWorld.Brick = _world.get_brick(under)
 	var info: PartLibrary.PartInfo = _library.parts.get(shown.part_id)
 	var colour: PartLibrary.BrickColor = _library.color(shown.color_code)
-	_share_view.hover("%s · %s" % [Inventory._tidy(info.name) if info != null else shown.part_id,
+	_share_view.hover("%s · %s" % [PartWords.english(info.name) if info != null else shown.part_id,
 		colour.name if colour != null else "colour %d" % shown.color_code], at)
 
 
@@ -8551,6 +8616,9 @@ func open_tab_sheet() -> void:
 func _build_ui() -> void:
 	# Before anything reads it: /app?assistant=on.
 	_assistant_from_address()
+	# What is compiled on a worker after the start waits for the first pick's
+	# warm-up, which the web's studio runs once it is up (_after_pick_warm).
+	_pick_warm_due = OS.has_feature("web") and _renders_when_idle and _viewing.is_empty()
 	# The library has no scene tree of its own, so it borrows this one to
 	# park its HTTP requests on.
 	_library.set_fetch_host(self)
@@ -8698,6 +8766,10 @@ func _build_ui() -> void:
 	# what has no theme of its own takes the system's type, controls, marks
 	# and roles, not the engine's (BwTheme.dress_window, uxaudit).
 	BwTheme.dress_window()
+	# Light or dark as the person chose (the site's choice in a browser),
+	# else as the computer is, before the first panel is made, and followed
+	# as either changes (ThemeChoice; uxaudit3: light was unreachable).
+	ThemeChoice.start()
 	# Every rounded box drawn smooth at the window's density, again as it
 	# changes (lookrules: the owner saw every corner jagged).
 	BwTheme.follow(get_tree().root)
@@ -9260,6 +9332,8 @@ func _build_ui() -> void:
 	_keymap_sync.taken.connect(_keys_changed)
 	_account.changed.connect(_keymap_sync.account_changed)
 	_keymap_sync.account_changed()
+	# A theme chosen here kept on the account as the site keeps its own.
+	ThemeChoice.kept().keep = _keep_theme
 
 	_picker = PickImage.new()
 	add_child(_picker)
@@ -9433,7 +9507,7 @@ func _build_ui() -> void:
 		_over_model)
 	# The radial menu made once the start has settled, not in its frames: its
 	# first right button then finds it ready (_radial_press makes it if not).
-	get_tree().create_timer(2.0).timeout.connect(_make_radial)
+	get_tree().create_timer(2.0).timeout.connect(_make_radial_soon)
 	# A bin built from a set follows the person's marks as they change
 	# (lbfix): what is marked missing is out of it at once.
 	if _shell.collection_store != null:
@@ -9637,7 +9711,7 @@ func _build_ui() -> void:
 	# The challenge open now, in one line over the model: made once the first
 	# screen is up, so none of its code is in the first compile (Later), and
 	# asked of the server then.
-	get_tree().create_timer(CHALLENGE_LINE_AFTER).timeout.connect(_make_challenge_line)
+	get_tree().create_timer(CHALLENGE_LINE_AFTER).timeout.connect(_make_challenge_line_soon)
 	# Someone else's file an edit has written whole: how many of its own
 	# lines that leaves out, said once as it is edited (ModelStore).
 	_store.lines_left_out.connect(_bar.say)
@@ -9721,6 +9795,7 @@ func _build_ui() -> void:
 	# File, Open, Rename or delete saved models… (src/ui/saved_models_dialog.gd),
 	# and the offer of it when the account is full (src/ui/account_full_offer.gd).
 	_bar.saved_models_wanted.connect(func() -> void: _saved_models.open())
+	_bar.open_dialog = _open_models
 	_full_offer = AccountFullOffer.new()
 	_full_offer.make_room = func() -> void: _saved_models.open(true)
 	_full_offer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -9765,6 +9840,7 @@ func _build_ui() -> void:
 			var bar: Node = _frame.get("tool_bar") if _frame != null else null
 			if bar != null:
 				bar.call("show_state"))
+		_steps.booklet_toggled.connect(_show_booklet_page)
 	_builder.selection_changed.connect(func(count: int) -> void:
 		_outline.show_selection(_builder.selection)
 		_tell_bin_selection()
@@ -10190,7 +10266,8 @@ func _make_inventory() -> void:
 	_inventory_made = list
 	# A dialog over the model (a sheet on a phone), its title and x the
 	# dialog's (uxaudit): it had a face, a title and a Close of its own.
-	BwPanel.hold(self, "Parts list", list, 860.0, 600.0)
+	# As tall as its rows (InventoryPanel.LIST_MOST), never a fixed height.
+	BwPanel.hold(self, "Parts list", list, 860.0)
 	# Its own BrickLink and Rebrickable buttons.
 	list.shop_wanted.connect(func(shop: String) -> void:
 		list.tell(await _exports.shop_list(shop, {}, true)))
@@ -10250,6 +10327,21 @@ func _make_controls() -> void:
 	controls.keys_set.connect(_keymap_sync.send)
 
 
+## A theme chosen here (ThemeChoice.choose) kept on the account, as the
+## site's web/theme-account.js keeps one chosen there: the site takes the
+## account's at a sign-in, and one it never heard would put the older back.
+## Signed out, or before supabase/theme.sql, the browser keeps it alone.
+func _keep_theme(choice: String) -> void:
+	if _account == null or not _account.signed_in():
+		return
+	var token: String = await _account.access_token()
+	if token.is_empty():
+		return
+	await _account._fetch(Deployment.api_base() + "/api/account?op=theme",
+		PackedStringArray(["content-type: application/json", "authorization: Bearer " + token]),
+		HTTPClient.METHOD_POST, JSON.stringify({"theme": choice}))
+
+
 ## The strip along the bottom names what the middle button does, so it is
 ## wrong the moment somebody changes it: Settings changed, or the keys
 ## taken from the account (KeymapSync).
@@ -10259,8 +10351,8 @@ func _keys_changed() -> void:
 	# And the keys a preset or the keys sheet set, in the toolbar's
 	# tooltips and every other a key is named in (Keymap.tell); the
 	# menus read theirs as they open.
-	if _shell != null:
-		_shell.toolbar.tell_keys()
+	if _shell != null and _shell._toolbar != null:
+		_shell._toolbar.tell_keys()
 	Keymap.retell(get_tree().root)
 
 
@@ -10355,7 +10447,7 @@ func _make_elements() -> void:
 		_on_part_chosen(part_id)
 		var info: PartLibrary.PartInfo = _library.parts.get(part_id)
 		_bar.say("made %s — it is in the parts bin under Custom" % (
-			Inventory._tidy(info.name) if info != null else part_id)))
+			PartWords.english(info.name) if info != null else part_id)))
 
 
 ## [member _studio], its scripts compiled a few frames apart the first time
@@ -10480,7 +10572,7 @@ static var _renders_when_idle: bool = not OS.get_cmdline_args().has("--script")
 
 
 func _render_when_idle() -> void:
-	if _render_made != null or not _built or not _renders_when_idle:
+	if _render_made != null or not _built or not _renders_when_idle or _render_compiling:
 		return
 	var now: int = Time.get_ticks_msec()
 	if Engine.get_frames_drawn() != _drawn_frames:
@@ -10488,7 +10580,24 @@ func _render_when_idle() -> void:
 		_drawn_ms = now
 	if now - _drawn_ms < RENDER_IDLE_MS or now - _touched_ms < RENDER_IDLE_MS:
 		return
+	# Its scripts compiled on a worker first, the frames going on, and made at
+	# the next idle frame after: compiled in the frame it was made in, that
+	# frame was the longest of the first ten seconds in every browser start at
+	# 2x, 0.7 to 3.4 s (startcost, 12-08). A first person's click three seconds
+	# in waited for all of it.
+	if not Later.loaded(&"RenderDialog") or not Later.loaded(&"DoneNote"):
+		_render_compiling = true
+		await _after_pick_warm()
+		await Later.script_in_background(&"RenderDialog", null)
+		# And the done note it is followed by (_done_note).
+		await Later.script_in_background(&"DoneNote", null)
+		_render_compiling = false
+		return
 	_make_render()
+
+
+## Whether Render's scripts are being compiled on a worker (_render_when_idle).
+var _render_compiling: bool = false
 
 
 ## What the first part picked from the bin draws and the first screen does
@@ -10512,12 +10621,23 @@ func _warm_first_pick() -> void:
 	var drawn: int = Engine.get_frames_drawn()
 	var told: int = -1
 	for _n: int in 600:
-		if Engine.get_frames_drawn() >= drawn + 2 and _bin != null and not _bin.first_found().is_empty():
+		# The parts a person picks from: the browser's (parts_finder). The bin
+		# lists nothing until something asks it to (PartsBin.populate).
+		var finder: Control = parts_finder()
+		if Engine.get_frames_drawn() >= drawn + 2 and finder != null \
+				and (finder == _bin or not (finder.call(&"first_found") as PackedStringArray).is_empty()):
 			if not OS.has_feature("web") or (told >= 0 and _told_page_at != told):
 				break
 			if told < 0:
 				told = _told_page_at
 		await get_tree().process_frame
+	# The marks' script compiled here, a frame of its own, before anything
+	# after the start is compiled on a worker (_after_pick_warm): a compile
+	# here waits for a worker's whole.
+	if bool(ShellPrefs.value("joint_marks")):
+		Later.script(&"JointMarks")
+		await get_tree().process_frame
+	_pick_warm_due = false
 	# Then every other look, in idle frames (LookWarm): the outline, the
 	# pivot's cross, a grab's ghost and each kind of plastic.
 	_looks_warm = LookWarm.new()
@@ -10553,6 +10673,7 @@ var _looks_warm: LookWarm = null
 ## Share's chain named it).
 func _warm_panels() -> void:
 	await get_tree().create_timer(PANELS_WARM_AFTER).timeout
+	await _after_pick_warm()
 	for name: StringName in PANELS_FIRST:
 		await Later.script_in_background(name, null)
 	# Their look: the theme, the dialog's and the sheet's scenes and the
@@ -10730,6 +10851,57 @@ func _make_share_panel() -> void:
 	fit.call()
 
 
+## File › Open… (Ctrl+O): the models to open as cards (OpenDialog), held by a
+## BwPanel over the model (a sheet on a phone) that its × and one Escape
+## close; made the first time it is asked for. [param entries] is ModelBar's
+## list (the saved models, then the examples), [param manage] whether any is
+## saved, and [param pick] what a card or its head buttons choose by id
+## (ModelBar._on_pick).
+func _open_models(entries: Array, manage: bool, pick: Callable) -> void:
+	if _open_dialog == null:
+		_open_dialog = Later.make(&"OpenDialog")
+		# Each card's picture by the start screen's drawer, kept in its cache.
+		_open_dialog.set("draw_picture", func(rect: TextureRect, path: String) -> void:
+			_studio_start_now().call("picture_into", rect, path))
+		var kind: GDScript = Later.script(&"OpenDialog")
+		BwPanel.hold(self, "Open", _open_dialog, float(kind.WIDE), float(kind.TALL))
+	_open_pick = pick
+	if not _open_dialog.is_connected(&"chose", _open_chose):
+		_open_dialog.connect(&"chose", _open_chose)
+	_open_dialog.call("fill", entries, manage)
+	_open_dialog.visible = true
+
+
+## A card or a head button of Open chosen: the dialog goes first, one surface
+## at a time, then the choice is made as the menu's row was.
+func _open_chose(id: int) -> void:
+	_open_dialog.visible = false
+	if _open_pick.is_valid():
+		_open_pick.call(id)
+
+
+## The Booklet's panel opened or shut ([param open]): the page the timeline's
+## step is on shown in the view's zone in place of the model, the panel's
+## tools beside it, or the model back (uxaudit3 #3: the panel's sixteen tools
+## changed a page nobody could see). A click on the page lays it out by hand,
+## as the panel's Lay out… does. Made the first time.
+func _show_booklet_page(open: bool) -> void:
+	if not open:
+		if _booklet_page != null:
+			_booklet_page.call("close")
+		return
+	if _booklet_page == null:
+		_booklet_page = Later.make(&"PageEditor")
+		_booklet_page.name = "BookletPage"
+		_booklet_page.set("in_view", true)
+		_booklet_page.set("app", self)
+		_booklet_page.connect(&"lay_out_wanted", func() -> void: _shell.edit_look("lay_out"))
+		# Over the view cube and anything else in the zone: nothing floats
+		# over the page.
+		_over_model.add_child(_booklet_page)
+	_booklet_page.call("open")
+
+
 ## The booklet's page laid out by hand, over the whole window.
 func _make_page_editor() -> void:
 	var editor: Control = Later.make(&"PageEditor")
@@ -10763,43 +10935,13 @@ func _make_measure() -> Node3D:
 		_measure.camera = _camera
 		_measure.world = _world
 		_measure.library = _library
+		# What it measures is said on the status line (EditVerbs.hint, a
+		# touch screen's PhoneShell.hint), nothing over the model: it was a
+		# pill at the model's top (uxaudit3, item 1).
 		_measure.say_line = func(line: String) -> void: _bar.say(line)
-		_measure.label = _viewport_label(13)
-		_measure.label.visible = false
-		_measure.label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		_measure.label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		_measure.label.offset_top = 10.0
-		_over_model.add_child(_measure.label)
-		# For a finger in points, as the rest is (TouchSizing): at 13 units
-		# its words were 7 points on a phone (sizes_probe).
-		if _touch != null:
-			_touch.size_panel(_measure.label)
 		add_child(_measure)
 		_verbs.measure = _measure
 	return _measure
-
-
-## A label that reads over the 3D behind it, whatever colour that is.
-##
-## On a dark pill as wide as its words. It was white with a black outline
-## four units thick, which at twelve points filled in every letter's
-## counters: over the pale sky on an ordinary screen "62 bricks" was a
-## grey smudge, and smaller than 1040 points across it could not be read.
-static func _viewport_label(size: int) -> Label:
-	var label := Label.new()
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
-	var pill := StyleBoxFlat.new()
-	pill.bg_color = Color(0.09, 0.1, 0.12, 0.66)
-	pill.set_corner_radius_all(10)
-	pill.content_margin_left = 10
-	pill.content_margin_right = 10
-	pill.content_margin_top = 2
-	pill.content_margin_bottom = 3
-	label.add_theme_stylebox_override("normal", pill)
-	label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
 
 
 ## The key for a direct desktop call. Brain holds the one copy of this,
@@ -15402,10 +15544,29 @@ var _radial_at := Vector2.ZERO
 var _radial_keys: bool = false
 
 
-func _make_radial() -> void:
+## [method _make_radial] once its two scripts are compiled on a worker.
+## Compiled here, the ring's scene (34 ms) and RadialRings (43 ms) were one
+## frame of 80 ms two seconds into every start, under whatever the person
+## had just begun: simplemore's first open of Every brick on a phone (12-08).
+## Made by then on a right press, this takes nothing more.
+func _make_radial_soon() -> void:
+	await _after_pick_warm()
+	var rings: GDScript = await Later.script_in_background(&"RadialRings", null)
+	var scene: PackedScene = null
+	if ResourceLoader.load_threaded_request(RADIAL_SCENE) == OK:
+		while ResourceLoader.load_threaded_get_status(RADIAL_SCENE) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+		scene = ResourceLoader.load_threaded_get(RADIAL_SCENE) as PackedScene
+	if rings != null:
+		_make_radial(scene)
+
+
+## [param scene]: the ring's scene loaded already, else loaded here.
+func _make_radial(scene: PackedScene = null) -> void:
 	if _radial != null or _shell == null or not is_inside_tree():
 		return
-	var scene: PackedScene = load(RADIAL_SCENE) as PackedScene
+	if scene == null:
+		scene = load(RADIAL_SCENE) as PackedScene
 	if scene == null:
 		return
 	_rings = Later.make(&"RadialRings") as RefCounted
@@ -15882,16 +16043,6 @@ func _studio_start_now() -> Control:
 	_studio_start.set("came_wanted", _open_came)
 	_studio_start.set("came_listed", _ask_pins_ahead)
 	_studio_start.set("begin_new", func() -> void: _bar.ask_for_new())
-	_studio_start.set("begin_simple", func() -> void:
-		use_controls(&"simple")
-		# Over the untouched example car Simple began its own plate already
-		# (_simple_over_example). Over work of the person's not saved, asked
-		# whether to start a new one, as New asks. A saved model of theirs
-		# stays, theirs to go on with in Simple: it was put away for a plate
-		# unasked (simplesave F5), and Start in Simple is offered over the
-		# car alone (_offer_simple).
-		if _store.has_unsaved_work():
-			_bar.ask_for_new())
 	$HUD.add_child(_studio_start)
 	if _gate != null:
 		$HUD.move_child(_studio_start, _gate.get_index())
@@ -16679,7 +16830,6 @@ func _dress_for_phone() -> void:
 	# Every line drawn in a mouse's words said for a finger: the panels'
 	# own status lines too, Simulate's "Click an axle or a crank" (smalls2).
 	Phone.speak_to_a_finger()
-	_shell.toolbar.visible = false
 	_shell.status.only_the_work()
 	_hint.visible = false
 	# Its room kept whatever the key strip's setting: it is the room of the
@@ -17068,7 +17218,7 @@ func _context_title(brick_id: int) -> String:
 		return "%d parts selected" % _builder.selection.size()
 	var brick: BrickWorld.Brick = _world.get_brick(brick_id)
 	var info: PartLibrary.PartInfo = _library.parts.get(brick.part_id) if brick != null else null
-	return Inventory._tidy(info.name) if info != null else "This part"
+	return PartWords.shown(info.name, info.id) if info != null else "This part"
 
 
 ## Every target a finger has on screen and every line of text, in points:

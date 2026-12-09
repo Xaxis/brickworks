@@ -14,15 +14,15 @@ Brickworks lays the [booklet](/docs/instructions#booklet) out for you. Here is h
 
 ## Change how a step is printed {#booklet-by-hand}
 
-![The Booklet's panel beside the model at step 3: Name…; View (turns, Higher, Lower, This view, Usual view, zoom); Page (Bigger, Smaller, New page, Alone, steps on a page); Show (Parts list, Callout, Outline new, Lay out…); Page setup… and Print instructions…; the timeline under the model.](/docs/img/booklet-panel.webp "Booklet on the tool bar: how each step prints.")
+![The Booklet's panel at step 3 beside its page, Page 3 (steps 3 to 6): Name…; View (turns, Higher, Lower, This view, Usual view, zoom); Page (Bigger, Smaller, New page, Alone, steps on a page); Show (Parts list, Callout, Outline new, Lay out…); Page setup… and Print instructions…; the timeline under the page.](/docs/img/booklet-panel.webp "Booklet on the tool bar: how each step prints.")
 
-Press **Booklet** on the tool bar (**Build › Booklet page › Booklet tools**). Its panel opens beside the model with the [timeline](/docs/instructions#timeline) under it, and works on the step the timeline is on: go to a step with the timeline's **Back** and **Next** ([[Left]], [[Right]]) or a click on it, and change how that step prints. Its tools, each a picture over its word, are in three groups:
+Press **Booklet** on the tool bar (**Build › Booklet page › Booklet tools**). Its panel opens at the side with the [timeline](/docs/instructions#timeline) under it, and the page the timeline's step is on takes the model's place: the page as it prints, with the step's picture, its parts list and its callout. It works on that step: go to a step with the timeline's **Back** and **Next** ([[Left]], [[Right]]) or a click on it, and the page follows; change how the step prints and the page shows it. Click the page to lay it out by hand ([below](#lay-out)). Its tools, each a picture over its word, are in three groups:
 
 - **View**: **Turn left**, **Turn right** (45°), **Higher**, **Lower** (15°), **Zoom in** and **Zoom out** change the step's picture; **This view** draws it from where the window looks now, and **Usual view** puts the booklet's angle back.
 - **Page**: **Bigger** and **Smaller** draw the step larger or smaller on its page; **New page** starts a page with the step, and **Alone** gives it a page of its own. **Steps on a page** puts at most 1, 2 or 4 on a page.
 - **Show**: **Parts list** shows or leaves off the step's box of parts. **Callout** builds the sub-assembly the step puts on in a box beside it, or on pages of its own. **Outline new** outlines every step's new parts in orange. **Lay out…** lays the step's page out by hand ([below](#lay-out)).
 
-A line under them says how the step is set. At the top is the step's name, and **Name…** to give it one; at the foot, **Page setup…** and **Print instructions…**. Press a tool again to put it back. Every one is also in **Build › Booklet page**, the view's under **Step's view**, and in **Search commands** ([[Ctrl+K]]). **Booklet** again, or the panel's ×, puts it away; the timeline stays.
+A line under them says how the step is set. At the top is the step's name, and **Name…** to give it one; at the foot, **Page setup…** and **Print instructions…**. Press a tool again to put it back. Every one is also in **Build › Booklet page**, the view's under **Step's view**, and in **Search commands** ([[Ctrl+K]]). **Booklet** again, or the panel's ×, puts it away and brings the model back; the timeline stays.
 
 <!-- covers
 ui:the booklet by hand
@@ -83,7 +83,7 @@ ui:the booklet's own cover and colours
 
 ## Lay a page out by hand {#lay-out}
 
-![Lay out the page, on page 2 of the car's booklet: four steps, each with its picture, parts box and number in a dashed box to drag; rulers along the top and left; and along the top Add words, Add a picture, Draw an arrow, Turn and Opacity, Put back, Apply to later pages and Done.](/docs/img/booklet-lay-out.webp "Lay out… in the Booklet's panel.")
+![Lay out the page, on page 2 of the car's booklet: its two steps, each with its picture, parts box and number in a dashed box to drag; rulers along the top and left; and along the top Add words, Add a picture, Draw an arrow, Turn and Opacity, Put back, Apply to later pages and Done.](/docs/img/booklet-lay-out.webp "Lay out… in the Booklet's panel.")
 
 **Lay out…** in the Booklet's panel (**Build › Booklet page › Lay out the page…**) puts the step's page in your hands:
 

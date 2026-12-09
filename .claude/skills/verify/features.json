@@ -743,6 +743,14 @@
       "tests": []
     },
     {
+      "id": "cli:app words probe",
+      "kind": "cli",
+      "entry": "src/dev/app_words_probe.gd",
+      "reach": "tools/probe.sh app_words_probe --headless   (the app's words said one way: the studio with Car, a part in hand, a part chosen, the timeline and the Parts list read whole, every menu row and command, the MCP tools' answers (parts_list, weakest_joints, search_parts and more) and the Stress, Weak joints, Stability and My sets panels: no unfilled {placeholder}, no size written apart, no LDraw padding or mark (\"Brick  2 x  4\", \"=Tile\"), no second spelling of a part (PartWords.shown: Brick 2\u00d74) or a colour (PartWords.colour_shown: no \"(4)\", no \"LEGO\u00ae \u2026\"), no count on the colours' act; the search names the whole catalogue, PartsDock.catalogue_count, and the line's two numbers add up to it)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:appchrome probe",
       "kind": "cli",
       "entry": "src/dev/appchrome_probe.gd",
@@ -2459,6 +2467,14 @@
       "tests": []
     },
     {
+      "id": "cli:lostfeat probe",
+      "kind": "cli",
+      "entry": "src/dev/lostfeat_probe.gd",
+      "reach": "tools/probe.sh lostfeat_probe --pictures=DIR   (windowed, 1280 x 800: Render's choices show their scroll bar inside the dialog; Lighting's Dark, Lights in the model's Add \u203a Bulb and Remove, and On a wooden table each scrolled to and pressed by the pointer; Simple in the frame with its twelve colours, Black among them, and More on two rows inside the left panel, each 30 points or more; pictures of each)",
+      "area": "view",
+      "tests": []
+    },
+    {
       "id": "cli:m3review probe",
       "kind": "cli",
       "entry": "src/dev/m3review_probe.gd",
@@ -2803,7 +2819,7 @@
       "id": "cli:narrowfit probe",
       "kind": "cli",
       "entry": "src/dev/narrowfit_probe.gd",
-      "reach": "PROBE_SIZE=2200x1600 tools/probe.sh narrowfit_probe --pictures=DIR [--ratios=1,2] [--widths=933] [--heights=600] [--desktop] [--simple]   (760 to 1100 points across at 600, 700 and 800 down and 760 x 560, at 1x and 2x, laid out as a browser lays it out: every control of the bars whole and inside the window, none over another, the bars 44/56/28; a line a size with the folds holding and each bar's need; pictures and narrowfit.json for bench/results/narrowfit-2026-12-07/sheet.py)",
+      "reach": "PROBE_SIZE=2200x1600 tools/probe.sh narrowfit_probe --pictures=DIR [--ratios=1,2] [--widths=933] [--heights=600] [--langs=de,fr,es] [--simple] [--desktop]   (English in Full at 760 to 1100 points across at 600, 700 and 800 down and 760 x 560, at 1x and 2x, then German, French and Spanish in Full and all four in Simple at each width 600 down and 760 x 560 at 1x, laid out as a browser lays it out: every control of the bars whole and inside the window, none over another, the bars 44/56/28; a line a size, its language and mode first, with the folds holding and each bar's need; any of the options runs that alone; pictures and narrowfit.json for bench/results/narrowfit-2026-12-07/sheet.py)",
       "area": "building",
       "tests": []
     },
@@ -4200,7 +4216,7 @@
       "id": "cli:simplesave probe",
       "kind": "cli",
       "entry": "src/dev/simplesave_probe.gd",
-      "reach": "tools/probe.sh simplesave_probe -- --headless-ok [--desktop]; tools/probe.sh simplesave_probe -- --headless-ok [--desktop] --boot=full --case=restart   (headless; simplesave's review of appwalk2: Simple's Save beside Full's byte for byte, the name dialog, Share, the example car under every touch kept or Simple's own plate, Start in Simple over saved work, the untouched car never in the autosave across a restart)",
+      "reach": "tools/probe.sh simplesave_probe -- --headless-ok [--desktop]; tools/probe.sh simplesave_probe -- --headless-ok [--desktop] --boot=full --case=restart   (headless; simplesave's review of appwalk2: Simple's Save (the unsaved dot, else More's Save) beside Full's byte for byte, the name dialog, Share, the example car under every touch kept or Simple's own plate, Simple chosen from More over saved and unsaved work kept with nothing asked, the untouched car never in the autosave across a restart)",
       "area": "building",
       "tests": []
     },
@@ -5101,6 +5117,14 @@
       "kind": "cli",
       "entry": "src/dev/uprightfit_probe.gd",
       "reach": "tools/probe.sh uprightfit_probe -- --pictures=DIR   (windowed, a phone at 390x844; tools/probe.sh uprightfit_tablet_probe for 1024x768: This part's Delete, Paint, Duplicate and Copy in sight without a scroll, Colour's solid colours first; a part in hand in Full and Simple kept through Settings and put back by Sign out, every part where it stood)",
+      "area": "building",
+      "tests": []
+    },
+    {
+      "id": "cli:uxfixc probe",
+      "kind": "cli",
+      "entry": "src/dev/uxfixc_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh uxfixc_probe -- --pictures=DIR   (View \u203a Theme and Settings \u203a Look's System, Light and Dark, System following the computer; the feed's count on the bell, none on Account; the cube's four icon buttons apart on one panel; a name question with no error before an edit; Versions and a short Parts list hugging what they hold)",
       "area": "building",
       "tests": []
     },
@@ -6886,7 +6910,7 @@
       "id": "lib:the one name question",
       "kind": "lib",
       "entry": "src/ui/name_question.gd",
-      "reach": "NameQuestion: Save's name, Save as, Rename a saved model, a step's, a sub-assembly's, a palette's, a render preset's and a saved view's name, each a BwDialog (a BwSheet on a phone) whose field says a taken name (NameKey: one Unicode form, one letter case) as it is typed, offers the next free one, and Replace it in red where the holder may be replaced; tools/probe.sh questions_probe",
+      "reach": "NameQuestion: Save's name, Save as, Rename a saved model, a step's, a sub-assembly's, a palette's, a render preset's and a saved view's name, each a BwDialog (a BwSheet on a phone) whose field says a taken name (NameKey: one Unicode form, one letter case) as it is typed, offers the next free one, and Replace it in red where the holder may be replaced; nothing said against the name offered until it is edited (Save as of an untitled model offers none), an invalid field ringed the bad colour alone; tools/probe.sh questions_probe; tools/probe.sh uxfixc_probe",
       "area": "design-system",
       "tests": []
     },
@@ -8548,6 +8572,14 @@
       "tests": []
     },
     {
+      "id": "ui:light and dark theme",
+      "kind": "ui",
+      "entry": "src/ui/theme_choice.gd",
+      "reach": "godot --path .  (View \u203a Theme \u203a System, Light, Dark; Settings \u203a Look \u203a Theme, the same three; \"theme\", \"light\" or \"dark\" in the command search. In a browser the choice is the site's own, localStorage brickworks.theme, so the site and the app follow each other, an open tab of either at once; System follows the computer as it turns. A check's run opens dark under System)  (PROBE_SIZE=1440x900 tools/probe.sh uxfixc_probe --pictures=DIR)",
+      "area": "view",
+      "tests": []
+    },
+    {
       "id": "ui:lights in the model",
       "kind": "ui",
       "entry": "src/assembly/scene_lights.gd",
@@ -9831,7 +9863,7 @@
       "id": "ui:the bell's notices",
       "kind": "ui",
       "entry": "src/ui/notices.gd",
-      "reach": "godot --path .  (the app bar's bell: a challenge, the tour's offer, a model kept from an autosave, an update and the model opened, each posted by id with its one action (Notices.post), listed newest first under the bell in the menus' look (Notices.open_list), the dot while Notices.unread() > 0)  (PROBE_SIZE=1440x900 tools/probe.sh menus2_probe --pictures=DIR: notices_dark/light.png and the act/replace checks)",
+      "reach": "godot --path .  (the app bar's bell: a challenge, the tour's offer, a model kept from an autosave, an update and the model opened, each posted by id with its one action (Notices.post), listed newest first under the bell in the menus' look (Notices.open_list), the dot while Notices.unread() > 0; signed in, the feed's count on the bell in its place, with a line in the list that opens the feed: news has one place, Account shows the face alone)  (PROBE_SIZE=1440x900 tools/probe.sh menus2_probe --pictures=DIR: notices_dark/light.png and the act/replace checks; tools/probe.sh uxfixc_probe: the bell's count)",
       "area": "building",
       "tests": [
         "tests/test_adminclaude.py",
@@ -10602,7 +10634,7 @@
       "id": "ui:view cube",
       "kind": "ui",
       "entry": "src/ui/view_cube.gd",
-      "reach": "godot --path . --resolution 1200x800 --script src/dev/gizmo_probe.gd",
+      "reach": "godot --path . --resolution 1200x800 --script src/dev/gizmo_probe.gd  (the cube over its row: slide, zoom out, zoom in and fit, four of the system's icon buttons on one floating panel, 4 apart, a hover face each; PROBE_SIZE=1440x900 tools/probe.sh uxfixc_probe --pictures=DIR checks the row)",
       "area": "view",
       "tests": []
     },

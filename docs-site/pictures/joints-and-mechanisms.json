@@ -57,12 +57,12 @@
    ],
    "crop": [
     "_over_model",
-    "_shell.inspector"
+    "_frame.inspector"
    ],
    "width": 1100,
    "settle": 40,
-   "alt": "The moon rover's solar panel, hinge and all, selected and swung up beside the other lying flat, and Properties beside it saying the ten parts and their Hinge angle, -40.",
-   "caption": "Swing on its hinge (J): the panel, swung 15° a press; Properties says its angle.",
+   "alt": "The moon rover's solar panel, hinge and all, selected and swung up beside the other lying flat, and the inspector beside it saying the 10 parts, in 3 colours, and their Hinge angle, -40°.",
+   "caption": "Swing on its hinge (J): the panel, swung 15° a press; the inspector's Hinge says its angle.",
    "features": [
     "ui:swing on a hinge",
     "ui:tool modes",
@@ -147,7 +147,7 @@
    ],
    "crop": "@opened",
    "pad": 0,
-   "alt": "The Motions panel for a kart: no motions yet, two suggested from what moves (Steer left and right, Turn the gears), each with Keep, and New motion.",
+   "alt": "The Motions panel for a kart: no motions yet, three suggested from what moves (Steer left and right, Turn the gears, Drive and turn left), each with Keep, and New motion.",
    "caption": "Build › Motions… suggests motions from what moves in the model.",
    "features": [
     "ui:motions panel"

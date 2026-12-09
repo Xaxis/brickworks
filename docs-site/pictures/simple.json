@@ -13,7 +13,7 @@
     {"frames": 60}
    ],
    "crop": "window",
-   "alt": "Brickworks on a phone in Simple: Simple pressed beside Full, Save and Share dimmed over an empty 16 by 16 green plate, Undo, Redo and Start from a picture above the tray, and the tray: twelve colours and More in two rows, the tabs Bricks, Plates, Slopes, Tiles and Specials, and six bricks and More.",
+   "alt": "Brickworks on a phone in Simple: Undo and Share dimmed beside Simple pressed and Full along the top, an empty 16 by 16 green plate, Start from a picture above the tray, and the tray: twelve colours and More in two rows, the tabs Bricks, Plates, Slopes, Tiles and Specials, and six bricks and More.",
    "caption": "Simple on a phone: a new model starts on a plate that fills the view.",
    "features": ["ui:simple mode", "ui:simple's controls swapped in live"]
   },
@@ -28,8 +28,8 @@
    ],
    "crop": "window",
    "width": 1000,
-   "alt": "Brickworks on a computer in Simple: the studio's top bar with the model's tab, Undo and Redo, Simple pressed beside Full, Save and Share; the empty plate with Start from a picture at its foot, Fit at the top right, and the tray: twelve colours and More in one row, the five group tabs, and six bricks and More.",
-   "caption": "The same Simple on a computer, in the studio's own frame: Full is one click away, with the same top bar.",
+   "alt": "Brickworks on a computer in Simple: the top bar with the model's tab, menus, search, Undo, Redo, Simple beside Full, Share and the bell with its dot; Rotate, Clone, Delete and Fit in the tool bar; twelve colours and More on two rows, the group tabs and the bricks on the left; the empty plate beside them.",
+   "caption": "The same Simple on a computer, in the studio's own frame: Full is one click away, with the same top bar, and the bell offers Start from a picture while the plate is empty.",
    "features": ["ui:simple's controls swapped in live"]
   },
   {
@@ -64,7 +64,7 @@
    ],
    "crop": "window",
    "width": 1000,
-   "alt": "Every colour open over the model on a computer: a box to find a colour by name, how many colours there are, and round swatches with their names, alike colours together, White, Light Aqua and the greys first, then the pinks, reds and oranges, over the tray whose colours end in More.",
+   "alt": "Every colour open over the model on a computer: a box to find a colour by name, how many colours there are, and round swatches with their names, alike colours together, White, Light Aqua and the greys first, then the pinks, reds and oranges, beside the Parts panel whose colours end in its grid of every colour.",
    "caption": "Every colour, by its name.",
    "features": ["ui:every part and every colour in simple"]
   }

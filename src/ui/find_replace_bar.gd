@@ -50,7 +50,16 @@ var _find_colours_for: String = "-"
 func _ready() -> void:
 	visible = false
 	_finder = FindReplace.new(app)
+	# Light or dark as the app is (ThemeChoice): under the HUD it took the
+	# engine's default, the dark theme, and stood dark in a light studio.
+	theme = BwTheme.theme()
+	add_to_group(BwTheme.FOLLOWS)
 	_build()
+
+
+## Light or dark changed (BwTheme.set_dark): dressed in the theme of now.
+func retheme() -> void:
+	BwTheme.redress(self)
 
 
 # -- for the window and a probe -------------------------------------------------
@@ -490,21 +499,11 @@ func _fill_into_colours() -> void:
 		_into_colour.set_item_metadata(_into_colour.item_count - 1, code)
 
 
-## A colour's swatch for its row in the lists, as the palette draws it,
-## made once a colour.
-func _swatch(code: int) -> ImageTexture:
-	if _swatches.has(code):
-		return _swatches[code]
-	var image := Image.create(14, 14, false, Image.FORMAT_RGBA8)
-	image.fill(Color(_finder.library.color(code).shown, 1.0))
-	for n: int in 14:
-		for edge: Vector2i in [Vector2i(n, 0), Vector2i(n, 13), Vector2i(0, n), Vector2i(13, n)]:
-			image.set_pixelv(edge, Color(1, 1, 1, 0.35))
-	_swatches[code] = ImageTexture.create_from_image(image)
-	return _swatches[code]
-
-
-var _swatches: Dictionary = {}
+## A colour's swatch for its row in the lists: the parts browser's, its face
+## as every colour grid draws it (a see-through one over its check), made
+## once a colour and size (PartsDock keeps them).
+func _swatch(code: int) -> Texture2D:
+	return PartsDock.swatch_icon(_finder.library.color(code), 14, 1.0)
 
 
 ## Where to look, the sub-model's own name in its row; the selection only

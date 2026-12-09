@@ -63,6 +63,8 @@ var _claim_ids: Array[String] = []
 var _rng := RandomNumberGenerator.new()
 
 var _viewport: SubViewport
+## The figure's world's look: its ground follows light and dark (retheme).
+var _environment: Environment
 var _camera: Camera3D
 var _stage: BrickWorld
 ## "Draw a print…" or "Make a mould…", whichever the slot takes, and the
@@ -117,6 +119,7 @@ func _ready() -> void:
 	visible = false
 	_rng.randomize()
 	_build()
+	add_to_group(BwTheme.FOLLOWS)
 	# A tablet turned: laid out again for the room it has now.
 	if Phone.on():
 		get_viewport().size_changed.connect(_arrange)
@@ -127,6 +130,15 @@ func _ready() -> void:
 	visibility_changed.connect(func() -> void:
 		if not visible and thumbnails != null:
 			thumbnails.watch(self, []))
+
+
+## The figure's ground in the theme of the moment (BwTheme.set_dark calls
+## this): light's soft ground in light, as dark as it always was in dark.
+## Drawn dark in light, the figure stood in a dark box on a white sheet.
+func retheme() -> void:
+	if _environment != null:
+		_environment.background_color = Color(0.16, 0.17, 0.2) if BwTheme.dark \
+			else BwTokens.colour("bg_soft", false)
 
 
 func open() -> void:
@@ -363,25 +375,25 @@ func _build_picker() -> Control:
 		_limit = MOST_SHOWN
 		_fill_grid())
 	row.add_child(_group)
+	# Its quiet words and its own-made buttons in the theme's roles, light or
+	# dark: a pale yellow drawn by hand was under 2:1 on light's white, and a
+	# label faded by hand under 4.5:1 (polish1).
 	_found = Label.new()
-	_found.add_theme_font_size_override("font_size", 11)
-	_found.modulate = Color(1, 1, 1, 0.6)
+	_found.theme_type_variation = &"FieldHelp"
 	row.add_child(_found)
 	# A print of one's own for a head, a torso or a pair of legs; a mould
 	# of one's own for what is worn on the head, round the neck or held.
 	_make = Button.new()
+	_make.theme_type_variation = &"SecondaryButton"
 	_make.focus_mode = Control.FOCUS_NONE
-	_make.add_theme_font_size_override("font_size", 12)
-	_make.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
 	_make.pressed.connect(_make_own)
 	row.add_child(_make)
 	_own = Button.new()
 	_own.text = "Your own…"
 	_own.tooltip_text = ("Your own hair from a 3D file, an STL or an OBJ: seated on the head, "
 		+ "its socket on the head's stud")
+	_own.theme_type_variation = &"SecondaryButton"
 	_own.focus_mode = Control.FOCUS_NONE
-	_own.add_theme_font_size_override("font_size", 12)
-	_own.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
 	_own.pressed.connect(_own_hair)
 	row.add_child(_own)
 
@@ -399,8 +411,7 @@ func _build_picker() -> Control:
 	scroll.resized.connect(_fit_grid)
 
 	_colour_note = Label.new()
-	_colour_note.add_theme_font_size_override("font_size", 11)
-	_colour_note.modulate = Color(1, 1, 1, 0.65)
+	_colour_note.theme_type_variation = &"FieldHelp"
 	_colour_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_colour_note)
 	_palette = FlowContainer.new()
@@ -433,7 +444,8 @@ func _build_figure() -> Control:
 	var world := World3D.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.16, 0.17, 0.2)
+	_environment = environment
+	retheme()
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.87, 0.87, 0.88)
 	environment.ambient_light_energy = BrickWorld.light_energy(0.65)
@@ -458,8 +470,7 @@ func _build_figure() -> Control:
 	_viewport.add_child(_stage)
 
 	_summary = Label.new()
-	_summary.add_theme_font_size_override("font_size", 11)
-	_summary.modulate = Color(1, 1, 1, 0.65)
+	_summary.theme_type_variation = &"FieldHelp"
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_summary)
 
@@ -486,12 +497,13 @@ func _build_figure() -> Control:
 	_button(buttons, "Keep", _keep, "Keep this figure to use again")
 	var place: Button = _button(buttons, "Place in model", _place, "")
 	Keymap.tell(place, "Stand it on a stud: point, {rotate_held|to turn it}, click to put it down")
-	place.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
+	# Its one primary action, in the theme's primary role.
+	place.theme_type_variation = &"PrimaryButton"
+	place.remove_theme_font_size_override("font_size")
 
 	var kept := Label.new()
 	kept.text = "Kept"
-	kept.add_theme_font_size_override("font_size", 12)
-	kept.modulate = Color(1, 1, 1, 0.7)
+	kept.theme_type_variation = &"FieldLabel"
 	column.add_child(kept)
 	_kept = kept
 	var scroll := ScrollContainer.new()
@@ -539,6 +551,24 @@ const COLOUR_ROWS := 2.5
 ## of the screen tall and the colours a row and a half.
 const SHORT := 600.0
 const SHORT_COLOUR_ROWS := 1.5
+## The slots shown at once on a phone, under the figure: the rest scroll.
+const SLOT_ROWS := 3.5
+
+
+## [param points] in the builder's own units. Since it is held in a dialog
+## (BwPanel, 84de34868) it is drawn on the dialog's layer, at the surfaces'
+## scale (BwTheme.surface_scale): there a phone's unit is a point. Sized in
+## the window's units, every size here was that scale too big on a phone
+## (1.85 at 390): the figure 312 points tall, the kept figures' shelf 122, and
+## the slots, which give way, none at all, the torso's search out of reach
+## (dlgold, 12-08).
+func _points(points: float) -> float:
+	return Phone.px(get_viewport(), points) / BwTheme.surface_scale_now()
+
+
+## The window's height in the builder's own units (_points).
+func _room_tall() -> float:
+	return get_viewport().get_visible_rect().size.y / BwTheme.surface_scale_now()
 
 
 ## Laid out for the room there is, on a phone or a tablet. The desktop's
@@ -568,10 +598,16 @@ func _arrange() -> void:
 	_laid = [turns, stacked, short]
 	_back.visible = turns
 	_slots_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL if turns else Control.SIZE_FILL
-	var row: float = Phone.px(get_viewport(), Phone.TARGET)
+	# Sized in the builder's own units: the window's room and a fingertip as
+	# its dialog draws them (_points, _room_tall).
+	var row: float = _points(Phone.TARGET)
+	room_tall = _room_tall()
 	_shelf_scroll.custom_minimum_size.y = row * 1.5 if turns else 60.0
 	_palette_scroll.custom_minimum_size.y = (row
 		+ float(_palette.get_theme_constant("v_separation"))) * (SHORT_COLOUR_ROWS if short else COLOUR_ROWS)
+	# Some slots always in sight, a part of the next saying there are more:
+	# the list was what gave way when the sheet ran short, down to nothing.
+	_slots_scroll.custom_minimum_size.y = (row + 3.0) * SLOT_ROWS if stacked else 0.0
 	# The figure over the slots, or beside them as on the desktop.
 	if stacked:
 		_put(_called, _name_row, 0)
@@ -602,13 +638,16 @@ func _arrange() -> void:
 	_slots_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL if stacked else Control.SIZE_FILL
 	_shelf_scroll.size_flags_vertical = Control.SIZE_FILL if stacked else Control.SIZE_EXPAND_FILL
 	# The figure a fifth of the screen tall, and 150 points at the least.
-	_frame.custom_minimum_size = Vector2(0.0, maxf(Phone.px(get_viewport(), 150.0),
+	_frame.custom_minimum_size = Vector2(0.0, maxf(_points(150.0),
 		room_tall * 0.2)) if stacked else Vector2(250, minf(300.0, room_tall * 0.4) if short else 300.0)
 	_name_row.visible = stacked
 	_bench.visible = stacked
 	_figure_column.visible = not stacked
-	for shown: Control in [_frame, _colour_note, _palette_scroll, _slots_scroll, _picker]:
+	for shown: Control in [_frame, _colour_note, _palette_scroll, _slots_scroll, _picker, _header, _summary]:
 		shown.visible = true
+	# A slot's choices two rows tall at the least on a phone, never squeezed
+	# out by the figure and the colours.
+	_grid_scroll.custom_minimum_size.y = (maxf(CELL, _points(Phone.TARGET)) + 4.0) * 2.0 if stacked else 0.0
 	_show_second()
 	_take_turn(_choosing)
 	_fit_grid_later()
@@ -660,6 +699,14 @@ func _take_turn(choosing: bool) -> void:
 	_choosing = choosing
 	(_bench if bool(_laid[1]) else _slots_scroll).visible = not choosing
 	_picker.visible = choosing
+	# On a phone the figure's own lines (Surprise me, its name, its count)
+	# make way for a slot's choices while they show, the figure kept over them
+	# to show each choice on it: with them, the choices had no room at all
+	# under the search and the colours (polish1). Back brings them again.
+	if bool(_laid[1]):
+		_header.visible = not choosing
+		_name_row.visible = not choosing
+		_summary.visible = not choosing
 
 
 ## The search row's second line, while it has something on it.
@@ -697,7 +744,7 @@ func _make_way() -> void:
 func _fit_grid() -> void:
 	var cell: float = CELL
 	if Phone.on():
-		cell = maxf(CELL, Phone.px(get_viewport(), Phone.TARGET))
+		cell = maxf(CELL, _points(Phone.TARGET))
 	_grid.columns = maxi(2, int((_grid_scroll.size.x - 14.0) / (cell + 4)))
 
 
@@ -726,7 +773,7 @@ func _refresh_all() -> void:
 
 func _choose_slot(slot: String) -> void:
 	_slot = slot
-	(_slot_buttons[slot] as Button).set_pressed_no_signal(true)
+	BwSegmented.press_only(_slot_buttons[slot] as Button)
 	var noun: String = "things to hold" if Minifig.HELD.has(slot) \
 		else str(Minifig.TITLES[slot]).to_lower()
 	_search.placeholder_text = "Search %s…" % noun
@@ -764,7 +811,7 @@ func _refresh_slots() -> void:
 		var what: String = "none"
 		if not part.is_empty():
 			var info: PartLibrary.PartInfo = library.parts.get(part)
-			what = _short(info.name if info != null else part)
+			what = _short(PartWords.english(info.name) if info != null else part)
 		if part in [Minifig.PLAIN_HIPS, Minifig.PLAIN_LEGS, "973", "3626c", "3626b",
 				Minifig.ARM_RIGHT, Minifig.HAND]:
 			what = "plain"
@@ -784,9 +831,9 @@ func _refresh_slots() -> void:
 	_slots_moved = true
 
 
-## A part's name without what every name in the slot says.
-static func _short(full: String) -> String:
-	var text: String = full.strip_edges().replace("  ", " ")
+## A part's one name (PartWords.english) without what every name in the
+## slot says.
+static func _short(text: String) -> String:
 	for lead: String in ["Minifig Torso with ", "Minifig Head with ",
 			"Minifig Hips and Legs ", "Minifig Hips with ", "Minifig Leg Right with ",
 			"Minifig "]:
@@ -887,8 +934,8 @@ func _cell(info: PartLibrary.PartInfo) -> Button:
 		cell.text = "none"
 		cell.tooltip_text = "Nothing in this slot"
 	else:
-		cell.tooltip_text = "%s\n%s" % [info.id, info.name.strip_edges().replace("  ", " ")]
-		cell.accessibility_name = "%s, %s" % [Inventory._tidy(info.name), info.id]
+		cell.tooltip_text = "%s\n%s" % [info.id, PartWords.shown(info.name, info.id)]
+		cell.accessibility_name = "%s, %s" % [PartWords.shown(info.name, info.id), info.id]
 		# Named while it waits: these cells have no label, and a grid of
 		# forty identical placeholders says nothing about what is coming.
 		var tile := ThumbTile.new()
@@ -956,22 +1003,25 @@ func _mark_swatches() -> void:
 		swatch.tooltip_text = library.color(code).name
 		swatch.queue_redraw()
 	var colour: PartLibrary.BrickColor = library.color(int(figure.colours[_slot]))
-	var note: String = "%s: %s." % [Minifig.TITLES[_slot], colour.name]
+	# In plain words, every slot, never a part's number: it read "Torso: Red.
+	# A dot marks the 54 colours 76382 (what 973 is printed on) comes in."
+	# (polish1). A print's colours are its plain moulding's, which is still
+	# this part to a person; a worn drawing of cloth's are the cloth's; a
+	# mould or shape of one's own, the part it stands in for.
+	var note: String = "%s: %s." % [Minifig.TITLES[_slot], PartWords.colour_shown(colour)]
 	if info != null and info.availability_known():
+		var count: int = info.colors.size()
+		var made: String = PartPrints.made_title(library.parts[part].name) \
+			if library.parts.has(part) else ""
 		if info.id == Minifig.flat_of(library.parts.get(part)):
-			# A worn drawing of cloth stands for the cloth.
-			note += " A dot marks the %s %s comes in: %s is that cloth as worn." \
-				% [Counted.of(info.colors.size(), "colour"), info.id, part]
+			note += " " + ("A dot marks the 1 colour its cloth comes in." if count == 1
+				else "A dot marks the %d colours its cloth comes in." % count)
+		elif made.begins_with("mould: ") or made.begins_with("shape: "):
+			note += " " + ("A dot marks the 1 colour of the part it stands in for." if count == 1
+				else "A dot marks the %d colours of the part it stands in for." % count)
 		else:
-			# A mould or a shape of one's own is made in its plain part's
-			# place; a print is on it.
-			var made: String = PartPrints.made_title(library.parts[part].name) \
-				if library.parts.has(part) else ""
-			var stands: String = " (which %s stands in for)" % made.get_slice(": ", 1) \
-				if made.begins_with("mould: ") or made.begins_with("shape: ") \
-				else " (what %s is printed on)" % part
-			note += " A dot marks the %s %s%s comes in." % [Counted.of(info.colors.size(), "colour"),
-				info.id, "" if info.id == part else stands]
+			note += " " + ("A dot marks the 1 colour this part comes in." if count == 1
+				else "A dot marks the %d colours this part comes in." % count)
 	_colour_note.text = note
 
 
@@ -1155,8 +1205,7 @@ func _fill_shelf() -> void:
 		var none := Label.new()
 		none.text = "Nothing kept yet. Keep or place a figure and it is here next time."
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		none.add_theme_font_size_override("font_size", 11)
-		none.modulate = Color(1, 1, 1, 0.5)
+		none.theme_type_variation = &"FieldHelp"
 		_shelf.add_child(none)
 	for one: Minifig in kept:
 		var row := HBoxContainer.new()

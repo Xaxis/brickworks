@@ -104,7 +104,7 @@ static func place(guesses: Array, seen: Dictionary, library: PartLibrary, world:
 			else (library.resolve(key) if library.parts.has(key) else "")
 		var info: PartLibrary.PartInfo = library.parts.get(here) if not here.is_empty() else null
 		named.append({"bricklink": number,
-			"name": info.name.strip_edges().replace("  ", " ") if info != null else str(guess.get("name", number)),
+			"name": PartWords.english(info.name) if info != null else str(guess.get("name", number)),
 			"score": float(guess.get("score", 0.0)), "part": here, "parts": ids, "in_model": not ids.is_empty()})
 	var options: Array = named.filter(func(one: Dictionary) -> bool: return bool(one["in_model"]))
 	options.append_array(named.filter(func(one: Dictionary) -> bool: return not bool(one["in_model"])))

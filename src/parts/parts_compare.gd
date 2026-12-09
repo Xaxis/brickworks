@@ -133,7 +133,7 @@ func said(library: PartLibrary, most: int = 30) -> String:
 			continue
 		lines.append("%s:" % lists[n][0])
 		for lot: Inventory.Lot in stock.lots.slice(0, most):
-			lines.append("  %3d x %s %s, %s%s%s" % [lot.count, lot.part_id, lot.name, lot.color_name,
+			lines.append("  %3d × %s %s, %s%s%s" % [lot.count, lot.part_id, lot.name, lot.color_name,
 				" (element %s)" % lot.element if not lot.element.is_empty() else "",
 				mould_words(Collection.key_of(lot.part_id, lot.color_code)) if n == 0 else ""])
 		if stock.lots.size() > most:

@@ -3953,7 +3953,7 @@ func _slide_on_axle(axle: Array) -> void:
 func _part_name(key: int) -> String:
 	var brick: BrickWorld.Brick = world.get_brick(key)
 	var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if brick != null else null
-	return "the " + Inventory._tidy(info.name) if info != null else "the part"
+	return "the " + PartWords.english(info.name) if info != null else "the part"
 
 
 ## The gear it would mesh where it is slid to now, in words; "" for none.

@@ -1072,7 +1072,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   strip's least, every other tab in it (`DocTabs.least_without_name`), one
   number giving or not, and six tabs 1400 down to 760 and back, at each fold
   point, settle with the app bar's folds monotonic and the same either way,
-  ahmerge),
+  ahmerge, each laid out a unit a point: `Main._match_screen_density` sets
+  the window's scale on any change, not 1% or more, or a window moved a few
+  units kept the units it came from, foldsfix),
   `tools/web/doctabs_flow.mjs` (1280, 1024, 390;
   since tabfix every press is the pointer over the drawn control, then a
   click: first the strip's + twice and × three ways, a phone's sheet New and
@@ -1256,7 +1258,7 @@ Whether what you built is still there tomorrow, and still means the same thing.
   given a different model over its port autosaves into its own session; both
   stopped and started again one after the other, the first reopens the model
   written last and the second the other one, not the same one twice.
-- `new tab or window`: View, New browser tab in a browser (New window on the
+- `new tab or window`: File, New browser tab in a browser (New window on the
   desktop, Ctrl+Shift+N there; the browser keeps Ctrl+T, Ctrl+N and
   Ctrl+Shift+N; "New tab" is the app's own tab since tabfix, `new_tab`)
   starts another model in a browser tab of its own, this one left as
@@ -2308,6 +2310,29 @@ Whether what you built is still there tomorrow, and still means the same thing.
   the newer replaces the car, saved and unchanged; none keeps the car; a
   touched car stays; red on the base); `cloud_library_flow` step 2 (browser B
   opens on the model by itself).
+- `open dialog of model cards` (`src/ui/open_dialog.gd`, Main._open_models,
+  ModelBar.open_dialog; uxfixB, uxaudit3 #5, 2026-12-08): File › Open… and
+  Ctrl+O open a BwPanel dialog (a sheet on a phone) of CardButton cards, the
+  saved models newest first then the examples, each its picture (an
+  example's shipped at `assets/ui/models/<name>.png`, made once by
+  `heavy python3 tools/model_pictures.py`, `--check` in the suite through
+  tests/test_model_pictures.py; a saved model's its gallery picture or
+  drawn by StudioStart.picture_into, the start screen's drawer and cache,
+  its place breathing (BwSkeleton) until it comes; a saved model with no
+  parts the theme's empty look at once, `BwStateRow.empty_picture`: an
+  outline of a model and "Empty", never a blank card, counted as `empty` in
+  page_state; check `empty_card_probe`, polish1), name,
+  bricks and when saved; From a file… (`open_from_file`), From the library…
+  (`open_from_library`) and Rename or delete… (`open_manage`) at its head;
+  cards told as `open_saved_N`, `open_example_N` and `open_card:<name>`.
+  One Escape or its × (`open_done`) closes it; a card or a head button goes
+  through ModelBar._on_pick by the old menu's ids. Check:
+  `open_menu_reach_probe` (forty saves, the dialog in one place wherever the
+  pointer is, every command and the last card in the window, Rename or
+  delete, a card opens its model under the card's name and bound to its file,
+  each save written as the app writes one, its name in its first line;
+  one Escape) and `uxfixb_probe`; the web
+  flows press `open_from_file` (browser.mjs openFromFile).
 - `rename or delete saved models`, `account full offer` and `desktop cloud
   probe` (`src/ui/saved_models_dialog.gd`, `src/ui/account_full_offer.gd`,
   `ModelStore.delete_saved`/`rename_saved`/`put_back`,

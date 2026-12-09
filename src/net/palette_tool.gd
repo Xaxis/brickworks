@@ -185,7 +185,7 @@ static func _tally(ldraw: String) -> String:
 		counts[key] = int(counts.get(key, 0)) + 1
 	var said := PackedStringArray()
 	for key: String in counts:
-		said.append("%d x %s" % [int(counts[key]), key])
+		said.append("%d × %s" % [int(counts[key]), key])
 	return ", ".join(said)
 
 

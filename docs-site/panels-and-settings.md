@@ -1,9 +1,9 @@
 ---
 panels: ControlsDialog#settings
-ai: The window's six fixed zones (the app bar with the menus, the model as a tab, Find a command, Undo, Redo, Simple | Full, Share, the notices' bell and Account; the tool bar under it with the tools, Snap and Turn, and Steps, Stability, Booklet and Render; the left panel with Parts, Model and Steps; the model with only the view cube over it; the inspector down the right; the status line), Properties, the keys sheet, your own keys, and every setting, Properties, the keys sheet, your own keys, and every setting. Exact positions and hinge angles are typed in Properties; in_view reads the model's size and weight as the status bar says them.
+ai: The window's six fixed zones (the app bar with the menus, the model as a tab, Find a command, Undo, Redo, Simple | Full, Share, the notices' bell and Account; the tool bar under it with the tools, Snap and Turn, and Steps, Stability, Booklet and Render; the left panel with Parts, Model and Steps; the model with only the view cube over it; the inspector down the right; the status line), Properties, the keys sheet, your own keys, and every setting. Exact positions and hinge angles are typed in the inspector (View, Properties); in_view reads the model's size and weight as the status bar says them.
 rules:
   - Settings (,) and the keys sheet (F1, Help › Keys and controls) are two dialogs; the keys sheet keeps the rows that say what is typed into its box.
-  - Properties take X, Y and Z to the hundredth of an LDraw unit.
+  - The inspector takes X and Z in studs and Y in plates, Rotation in degrees, and on a joint its Hinge angle in degrees off square.
 title: Panels, layout and settings
 nav: Panels and settings
 description: The window's six zones, the tool bar and status line, the inspector, and every setting.
@@ -17,11 +17,11 @@ This page is a map of the window, what Properties holds, and every setting. Sett
 
 The window keeps six zones in fixed places, as every CAD program does: nothing floats over the model but the view cube.
 
-1. **App bar**: the Brickworks mark and the menus, your model as a tab (a dot while it has changes not saved; × closes it and + starts another, each asking first as **File › New** does), **Find a command**, Undo and Redo, **Simple | Full**, **Share**, the **bell** and **Account**. The bell lists what the app has to tell you that is not the answer to what you just did (a model opened, the tour, a model kept from last time, an update), each with its one action; it has a yellow dot while one is new. In a narrower window the bar gives way a step at a time, so it always stays on one line: under 1200 wide the search says **Search** and the History's chevron goes (hold Undo or Redo, or right-click one, for the History); then the search shows its picture alone, **Simple | Full** becomes one button saying the mode you are in, **Share** shows its picture, and under 900 the menus fold into one **Menu**. A larger Interface size or longer words take the next step sooner.
+1. **App bar**: the Brickworks mark and the menus, your model as a tab (a dot while it has changes not saved; × closes it and + starts another, each asking first as **File › New** does), **Find a command**, Undo and Redo, **Simple | Full**, **Share**, the **bell** and **Account**. The bell lists what the app has to tell you that is not the answer to what you just did (a model opened, the tour, a model kept from last time, an update), each with its one action; it has a yellow dot while one is new. Signed in, it also counts what is new in your feed, with a line in its list that opens the feed: news has this one place, and **Account** shows only your face. In a narrower window the bar gives way a step at a time, so it always stays on one line: under 1200 wide the search says **Search** and the History's chevron goes (hold Undo or Redo, or right-click one, for the History); then the search shows its picture alone, **Simple | Full** becomes one button saying the mode you are in, **Share** shows its picture, and under 900 the menus fold into one **Menu**. A larger Interface size or longer words take the next step sooner.
 2. **Tool bar**: Select, Place, Move, Rotate, Hinge and Connect; Paint, Clone, Hide and Delete; **Snap** and **Turn**, each showing what it is set to (click to choose); and at its right end **Steps**, **Stability**, **Booklet** and **Render**. The tool in use is raised, with a yellow line under it. Under 1200 wide the tools show their pictures alone; rest on one for its name and key. Narrower still, **Snap** and **Turn** show their pictures alone (what each is set to is in its tooltip and on the status line), then the tools stand closer together. Every button is the same command as its menu row and its key, under the same name.
 3. **Left panel**, with three tabs: **Parts** (the search, the kinds of part, big pictures three across: drag one into the model, or click it to hold it; the part in hand's colours at its foot), **Model** (the model tree) and **Steps** (a row for each step: click one to see the model at that step).
 4. **View cube** ([The view](/docs/the-view#view-cube)), the only thing over the model.
-5. **Inspector**, down the right, always there. With nothing selected it says how many parts the model has, its size, its weight and whether it stands. With a part selected: its picture, name, number and size; its colour, with a row of the colours it was made in (click one to paint it) and **All** for every colour; X, Y and Z, then Turn, Tilt and Roll, to type; its step, with − and + to move it a step earlier or later; a note (type it and press Enter to pin it to the part); then **Clone**, **Hide** and **Delete**, and the model's facts under them.
+5. **Inspector**, down the right, always there. With nothing selected it says how many parts the model has, its size, its weight and whether it stands. With a part selected: its picture, name, number and size; its colour, with a row of the colours it was made in (click one to paint it) and **All** for every colour; X, Y and Z, then Turn, Tilt and Roll, to type; its step, with − and + to move it a step earlier or later; a note (type it and press Enter to pin it to the part); then **Clone**, **Hide** and **Delete**, and the model's facts under them. With several selected: how many; their colour, or how many colours they are in (rest on it for their names), and a click on a colour paints them all; their size together; and the same three buttons. Where what is selected hangs from a hinge, its **Hinge** row says the angle and takes a typed one; with two parts selected, **Meet** ([Properties](#properties)).
 6. **Status line**: on the left what you just did for a few seconds, else what the tool in use does; on the right how many parts, whether it stands and its weight, where a part in hand would go, and the snap and turn step. In a narrow window the fields give way, the least wanted first.
 
 In **Simple** the frame is the same: the tool bar holds Turn, Clone, Delete and Fit, the left panel holds Simple's colours and parts, and there is no inspector. On a phone the model has the screen between a top bar (your model's name, Undo, Redo, Fit and **Share**) and a row along the foot (Parts, Colour, Move, Rotate, Delete and More); hold a finger on a part for its own sheet.
@@ -91,7 +91,7 @@ ui:model tree
 
 ## Properties {#properties}
 
-Select a part and Properties says what it is: its part, colour, place and what it is joined to. The part is shown the moment you click it, however big the model; on a model of thousands of parts the joined count says "Joined to … other parts" for a second or two while you carry on. Type its **X**, **Y** and **Z** (to the hundredth of an LDraw unit), its **Turn**, **Tilt** and **Roll**, or, on a joint, its **Hinge** angle. With two parts selected across hinges, **Meet** swings them together ([Meet on hinges](/docs/joints-and-mechanisms#meet)). With nothing selected it holds the floor and the model's size and weight.
+Properties are the inspector down the right; **View › Properties** brings it in where the window has it folded. Select a part and it says what it is the moment you click it, however big the model: its picture, name, number, size and colour. Type its **Position**, X and Z in studs and Y in plates, and its **Rotation** about each axis in degrees, or drag on an axis's letter. On a hinge, a pin, an axle or a clip, **Hinge** says how far it stands swung about that joint, in degrees off square: type an angle and Enter, and it swings there, one step to undo, or drag on its θ to swing it by the turn step. With two parts selected, **Meet** beside it swings every hinge between them so they meet ([Meet on hinges](/docs/joints-and-mechanisms#meet)). With nothing selected it holds the model's parts, size, weight and whether it stands.
 
 The old parts bin had the same fields under it while Properties was folded; the parts browser does not.
 
@@ -121,13 +121,13 @@ ui:colour keys
 
 ## Settings {#settings}
 
-![Settings: Invert zoom direction, Navigate like Studio, Keys like Brickworks and Graphics, Interface size 100% and Language, Reduce motion, Say when a long job is done and Sound and touch: on…, New models start on, Assistant (AI) with AI: Claude…, and the version and Updates at the foot.](/docs/img/panels-settings.webp "Tools › Settings… (,) in the desktop app; a browser has no Graphics or Updates.")
+![Settings open on General: Language, New models start on and Say when a long job is done, with its other parts down the side: Navigation, Look, Sound and touch, Assistant and Updates.](/docs/img/panels-settings.webp "Tools › Settings… (,) in the desktop app, one part at a time; a browser has no Graphics or Updates.")
 
 Settings lists its sections down the left and shows one section's settings beside them; on a phone the list comes first and a section opens over it, with **Settings** at its top to go back. Rest the pointer on a setting to read what it does. **Escape** or the **×** closes it, as every panel over the model closes.
 
 - **General**: **Language** (English, Deutsch, Français or Español; parts and colours keep their names, and a link can choose one: brickworks.diy/app?lang=de), **New models start on** (the floor a new model gets), and **Say when a long job is done** (a design, a Best render, the render queue or a build video that finishes while you are elsewhere says so; a browser asks first whether it may notify you).
 - **Navigation**: **Navigate like** Studio, Blender or Mecabricks ([The view](/docs/the-view#presets)), **Keys like** (above), **Invert zoom direction**, and **Keys and controls…**, the keys sheet.
-- **Look**: **Interface size**, 85 to 150%, and **Reduce motion** ([Accessibility](/docs/accessibility)). The desktop app adds **Graphics**.
+- **Look**: **Theme**, **System**, **Light** or **Dark** (System follows your computer as it changes; in a browser it is the same choice as the site's, so choosing on either changes both), **Interface size**, 85 to 150%, and **Reduce motion** ([Accessibility](/docs/accessibility)). The desktop app adds **Graphics**. **View › Theme** and "theme" in **Find a command** choose the same three.
 - **Sound and touch**: what building sounds and feels like ([below](#sound)).
 - **Assistant**: *Build by hand only*, or *Show the assistant* ([Connect your AI](/docs/connect#assistant-on)). **AI: Claude…** chooses who designs ([Another AI on your own key](/docs/ai#other-ais)).
 - **Updates**: the app's version. The desktop app adds **Updates** ([The desktop app](/docs/web-and-desktop#desktop)).
@@ -135,11 +135,12 @@ Settings lists its sections down the left and shows one section's settings besid
 <!-- covers
 ui:interface languages
 ui:a long job says when it is done
+ui:light and dark theme
 -->
 
 ## Sound and touch {#sound}
 
-![Settings: Sound and touch: Sound on, Volume at 30%, then What you hear with six switches on: Parts snapping on, Lifting a part, A spot that is taken, Steps of a turn or a hinge, Undo and redo, Saving and a step done.](/docs/img/panels-sound.webp "Settings › Sound and touch: on…, or Sound and touch… in Find a command. A phone adds Buzz as you build.")
+![Settings: Sound and touch: Sound on, Volume at 30%, then What you hear with six switches on: Parts snapping on, Lifting a part, A spot that is taken, Steps of a turn or a hinge, Undo and redo, Saving and a step done.](/docs/img/panels-sound.webp "Settings › Sound and touch: on…, or Sound and touch… in Search commands and parts. A phone adds Buzz as you build.")
 
 Building is heard, quietly, as a real build is: a part snaps on with a click of its own (a plate higher and quicker than a brick, a tile one smooth click, a Technic pin a rasp and a snick, an axle a longer slide, a hinge a dry double click, a tyre a soft thud; trans and chrome ring brighter, a big part lower than a small one, and no two snaps alike). A part lifted, a spot that is taken, each step of a turn or a hinge, undo and redo, a save and a step done each have theirs. Nothing sounds on menus, on hovering or as you type. Every sound is made by Brickworks as it starts, from no recording.
 
@@ -155,7 +156,7 @@ ui:sound and touch
 
 ## The keys sheet {#keys-sheet}
 
-![The keys sheet with turn typed in its box: only the rows that say turn are left, each with its keys drawn as keys.](/docs/img/panels-keys.webp "Help › Keys and controls (F1), searched for turn.")
+![The keys sheet with turn typed in its box: only the rows that say turn are left, each with its keys and mouse moves drawn, or no key where it has none.](/docs/img/panels-keys.webp "Help › Keys and controls (F1), searched for turn.")
 
 **Help › Keys and controls** ([[F1]]) lists every key and mouse move, drawn as keys and pictures of the mouse. Type in its box and only the rows that say it stay: *turn*, *hinge*, *Ctrl*. [[Esc]] closes it. Every key is also on [Keyboard shortcuts](/docs/shortcuts).
 

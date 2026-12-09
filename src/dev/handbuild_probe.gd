@@ -987,7 +987,7 @@ func _replace_and_history() -> void:
 	_check("...on its studs", _all_on_studs())
 	var words: PackedStringArray = _builder.history_words()
 	_check("the history says what was done, newest first (%s)" % str(words),
-		words.size() >= 2 and words[0].begins_with("swapped 2 parts for Brick 2 x 3")
+		words.size() >= 2 and words[0].begins_with("swapped 2 parts for Brick 2×3")
 		and words[1] == "painted 2 parts")
 	var menu: MenuButton = shell.toolbar._buttons["history"]
 	await _click(menu.get_global_rect().get_center())
@@ -1325,7 +1325,9 @@ func _the_ruler() -> void:
 	await _key(KEY_U)
 	# Made as it is first taken out (Later).
 	var measure: Node3D = _main.get("_measure")
-	_check("U takes the ruler out", measure.active and measure.label.visible)
+	# Its words on the status line, nothing over the model (uxfixA).
+	_check("U takes the ruler out, the status line saying so", measure.active
+		and (_main.get("_verbs") as EditVerbs).hint() == measure.words())
 	var before: int = _count()
 	await _click(_screen(Vector3(-60, 0, -40)))
 	await _click(_screen(Vector3(60, 0, -40)))
@@ -1335,7 +1337,8 @@ func _the_ruler() -> void:
 	_check("...and put nothing down (%d parts)" % _count(), _count() == before)
 	await _shot("ruler")
 	await _key(KEY_ESCAPE)
-	_check("Esc puts the ruler away", not measure.active and not measure.label.visible)
+	_check("Esc puts the ruler away", not measure.active
+		and (_main.get("_verbs") as EditVerbs).hint() != measure.words())
 	_camera.set_view("default")
 
 
@@ -2755,14 +2758,14 @@ func _the_note_says_the_selection() -> void:
 	await _frames(6)
 	_check("a brick selected: the note under the palette describes it (%s)" % bin._colour_note.text,
 		_builder.selection.keys() == [red]
-		and bin._colour_note.text.begins_with("Brick 2 x 4 in Red, selected"))
+		and bin._colour_note.text.begins_with("Brick 2×4 in Red, selected"))
 	_check("...and the palette has not moved (%.0f px)" % white.get_global_rect().position.y,
 		is_equal_approx(white.get_global_rect().position.y, was))
 	await _click(white.get_global_rect().get_center())
 	await _frames(6)
 	_check("...and the colour clicked paints it, and the note says so (%s)" % bin._colour_note.text,
 		_world.get_brick(red).color_code == 15
-		and bin._colour_note.text.begins_with("Brick 2 x 4 in White, selected"))
+		and bin._colour_note.text.begins_with("Brick 2×4 in White, selected"))
 	await _shot("first_timer_selection_note")
 	await _key(KEY_Z, true)
 	await _key(KEY_ESCAPE)

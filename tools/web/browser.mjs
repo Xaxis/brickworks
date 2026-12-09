@@ -673,20 +673,18 @@ export async function openFromFile(page, file = null, { choosers = page.choosers
     choosers.length = 0;
     const told = await page.evaluate(() => window.brickworksControls || {});
     if (told.open || !told.menu_file) {
-      const at = await clickStill(page, "open", { shots });
-      await framesDrawn(page, 3);
-      await page.mouse.click(at.x + 40, at.y + 22);
+      await clickStill(page, "open", { shots });
     } else {
       // Under the studio's frame Open is File's and Ctrl+O's, the toolbar's
-      // Open gone (rel-m385, where placing never found it): Ctrl+O, then From
-      // a file, first in the list it opens, by Down and Return. (File's Open…
+      // Open gone (rel-m385, where placing never found it). (File's Open…
       // by its letters went to Open recent, which "Open" begins too.)
       await page.focus("canvas").catch(() => {});
       await page.keyboard.press("Control+o");
-      await framesDrawn(page, 6);
-      await page.keyboard.press("ArrowDown");
-      await page.keyboard.press("Enter");
     }
+    await framesDrawn(page, 6);
+    // Open is a dialog of model cards (OpenDialog, uxaudit3 #5): From a
+    // file… at its head, pressed by its name once it stands still.
+    await clickStill(page, "open_from_file", { shots, optional: true, seconds: 20 });
     for (let wait = 0; wait < 60 && choosers.length === 0; wait++) await page.waitForTimeout(500);
     const chooser = choosers.shift();
     if (chooser) {

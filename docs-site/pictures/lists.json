@@ -27,9 +27,12 @@
      "wait": "dialog.keep-panel[open]"
     }
    ],
-   "crop": "dialog.keep-panel",
+   "crop": [
+    "[data-keep=\"model:DocsSprt01\"]",
+    "dialog.keep-panel"
+   ],
    "pad": 12,
-   "alt": "A model's page, signed in, with Save pressed and its chevron's panel open: the model's name, Saved ticked, Your lists with a box for each marked only you, by its link or public, New list… and Manage your lists.",
+   "alt": "A model's page, signed in, with Save pressed and its chevron's panel open: the model's name, Saved ticked, Your lists with a box for each, marked public or by its link, New list… and Manage your lists.",
    "caption": "Save and your lists, on a model's page.",
    "features": [
     "ui:shared model page and card",
@@ -183,7 +186,7 @@
    ],
    "crop": "dialog[open]",
    "pad": 12,
-   "alt": "Add sets showing what it adds: 3 to add, 1 already there, 1 not found with its number, and Add 3 sets, Back and Cancel.",
+   "alt": "Add sets showing what it adds: 3 to add, 1 already there, 1 not found as no set has that number, and Add 3 sets, Back and Cancel.",
    "caption": "What an import adds, before it adds it.",
    "features": [
     "ui:your lists page"
@@ -251,7 +254,7 @@
     "test-account"
    ],
    "wait": "article.collection-card",
-   "alt": "The gallery's Lists tab: the search, the pills Recently added to and Most followed, and lists as cards, each with a cover of four model pictures, its name, its owner, how many models and followers, and Follow.",
+   "alt": "The gallery's Lists tab: the search, the pills Recently added to and Most followed, and lists as cards, each with a cover of up to four of its models' pictures, its name, its owner, how many models and followers, and Follow.",
    "caption": "brickworks.diy/gallery-lists.",
    "features": [
     "ui:collections directory"

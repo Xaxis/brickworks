@@ -70,6 +70,8 @@ var replaced: bool = false
 var _keys: Dictionary = {}
 var _holder: String = ""
 var _free: String = ""
+## Whether the name has been edited since the question opened.
+var _edited: bool = false
 
 
 ## Ask it over [param host]'s window, the field holding [param initial]
@@ -101,7 +103,13 @@ func ask(host: Node, title: String, words: String, initial: String, primary: Str
 	offer.visible = false
 	offer.pressed.connect(_take_offer)
 	dialog.body().add_child(offer)
-	box.text_changed.connect(_check)
+	# Whether the name will do is said once it is edited: the name offered
+	# opens with the help under it and Save off when it will not do, never an
+	# error nobody typed (uxaudit3 item 7: Save as opened red on "Untitled").
+	_edited = false
+	box.text_changed.connect(func(text: String) -> void:
+		_edited = true
+		_check(text))
 	dialog.ready.connect(func() -> void:
 		_check(box.text)
 		box.select_all.call_deferred())
@@ -201,8 +209,10 @@ func _check(text: String) -> void:
 	var called: String = text.strip_edges()
 	var why: String = refused(text)
 	_holder = holder_of(called)
-	# Nothing typed yet is not an error: the help stays, Save is off.
-	field.error = "" if called.is_empty() else why
+	# Nothing typed yet is not an error, nor a name offered and not yet
+	# edited: the help stays, Save is off. A taken name offered is said at
+	# once, with the free one beside it (the question asked over a taken name).
+	field.error = "" if called.is_empty() or (not _edited and holder_of(called).is_empty()) else why
 	dialog.primary_button().disabled = not why.is_empty()
 	_free = free_name(called) if not _holder.is_empty() else ""
 	offer.visible = not _free.is_empty()

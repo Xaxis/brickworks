@@ -798,6 +798,15 @@ button.link:hover, a.link:hover { color: var(--ink); background: none; }
 	font-size: var(--t-small); line-height: 24px; color: var(--ink); cursor: pointer;
 }
 .choice > input, .tick > input { margin-top: 3px; }
+/* A choice's name and, under it, what it means: two lines, never one run
+   ("Anyone with the linkNot on your profile", lists.js's Who sees it). */
+.choice > span > small, .tick > span > small {
+	display: block; margin-top: 2px; font-size: var(--t-tiny); line-height: 18px; color: var(--ink-faint);
+}
+/* A choice of one in a form: the choices under their words, as a field's
+   (lists.js's Who sees it), never the browser's box round them. */
+fieldset.choices { min-width: 0; margin: 0 0 14px; padding: 0; border: 0; display: grid; gap: 2px; }
+fieldset.choices legend { padding: 0; margin: 0 0 6px; font-size: var(--t-small); color: var(--ink-soft); }
 /* In a form, a field's words above it. */
 :where(form) label { display: grid; gap: 6px; font-size: var(--t-small); color: var(--ink-soft); }
 :where(form) label small { font-size: var(--t-tiny); font-weight: 400; color: var(--ink-faint); }

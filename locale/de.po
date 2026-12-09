@@ -1135,8 +1135,8 @@ msgstr "Für Beta-Tester: was ausprobieren, was wir als fehlerhaft kennen und wi
 msgid "Who is signed in, and Sign out"
 msgstr "Wer angemeldet ist, und Abmelden"
 
-msgid "Plates, bricks and tiles into 1 x 1s, a 1 x 1 brick into three plates, slopes into 1-wide slopes, on the same studs"
-msgstr "Platten, Steine und Fliesen in 1 × 1, einen 1 × 1-Stein in drei Platten, Dachsteine in 1 breite Dachsteine, auf denselben Noppen"
+msgid "Plates, bricks and tiles into 1×1s, a 1×1 brick into three plates, slopes into 1-wide slopes, on the same studs"
+msgstr "Platten, Steine und Fliesen in 1×1, einen 1×1-Stein in drei Platten, Dachsteine in 1 breite Dachsteine, auf denselben Noppen"
 
 msgid "The selected plates, bricks and tiles of a colour into the fewest real parts made in it: three plates high a brick"
 msgstr "Die ausgewählten Platten, Steine und Fliesen einer Farbe in möglichst wenige echte Teile in dieser Farbe: drei Platten hoch ein Stein"
@@ -4431,15 +4431,15 @@ msgid "%d Dec"
 msgstr "%d. Dez."
 
 # The parts bin's tiles: a tile's tooltip, and the count of the prints, stickers and assemblies folded under it
-msgid "%d x %d studs, %s"
-msgstr "%d x %d Noppen, %s"
+msgid "%d × %d studs, %s"
+msgstr "%d × %d Noppen, %s"
 
 # A part one brick high: its height, in Stein (a count of parts is Teile)
-msgid "%d x %d studs, 1 brick"
-msgstr "%d x %d Noppen, 1 Stein"
+msgid "%d × %d studs, 1 brick"
+msgstr "%d × %d Noppen, 1 Stein"
 
-msgid "%d x %d, %s, 1 brick"
-msgstr "%d x %d, %s, 1 Stein"
+msgid "%d × %d, %s, 1 brick"
+msgstr "%d × %d, %s, 1 Stein"
 
 msgid "Right-click to keep it in Favourites, or drag it onto the model"
 msgstr "Rechtsklick legt es in die Favoriten, oder zieh es aufs Modell"
@@ -5681,7 +5681,7 @@ msgid "Contact shadow under the model"
 msgstr "Kontaktschatten unter dem Modell"
 
 msgid "Light"
-msgstr "Licht"
+msgstr "Hell"
 
 msgid "Three lights, as in the window"
 msgstr "Drei Lichter, wie im Fenster"
@@ -13040,8 +13040,8 @@ msgstr "Mit einer Ebene entlang Y wegschneiden"
 msgid "Cut away by a plane along Z"
 msgstr "Mit einer Ebene entlang Z wegschneiden"
 
-msgid "%d x %d, %s, %s"
-msgstr "%d x %d, %s, %s"
+msgid "%d × %d, %s, %s"
+msgstr "%d × %d, %s, %s"
 
 msgid "a stud on one side"
 msgstr "eine Noppe an einer Seite"
@@ -15265,8 +15265,8 @@ msgstr "sein Programm läuft nicht so, wie es geschrieben ist (%s), so behalten,
 msgid "Find a step by part or colour"
 msgstr "Einen Schritt nach Teil oder Farbe finden"
 
-msgid "The steps that place a part, found by its number (3001), its name (brick 2 x 4), its colour (red) or both (red 3001). Enter goes to each in turn, Escape clears it"
-msgstr "Die Schritte, die ein Teil setzen, gefunden nach seiner Nummer (3001), seinem Namen (Stein 2 x 4), seiner Farbe (rot) oder beidem (rot 3001). Enter geht der Reihe nach zu jedem, Escape leert es"
+msgid "The steps that place a part, found by its number (3001), its name (brick 2x4), its colour (red) or both (red 3001). Enter goes to each in turn, Escape clears it"
+msgstr "Die Schritte, die ein Teil setzen, gefunden nach seiner Nummer (3001), seinem Namen (Stein 2x4), seiner Farbe (rot) oder beidem (rot 3001). Enter geht der Reihe nach zu jedem, Escape leert es"
 
 msgid "Find…"
 msgstr "Finden…"
@@ -18185,8 +18185,8 @@ msgstr "Dort ist kein Platz"
 msgid "No room to turn it there"
 msgstr "Dort ist kein Platz zum Drehen"
 
-msgid "Simple leaves %d parts as they are (in sub-assemblies, locked, tilted or bendy): Full changes them"
-msgstr "Einfach lässt %d Teile, wie sie sind (in Baugruppen, gesperrt, schräg oder biegsam): Voll ändert sie"
+msgid "Simple leaves %d parts alone: Full changes them · in sub-assemblies, locked, tilted or bendy"
+msgstr "Einfach lässt %d Teile in Ruhe: Voll ändert sie · in Baugruppen, gesperrt, schräg oder biegsam"
 
 msgid "That part is locked: Full unlocks it"
 msgstr "Dieses Teil ist gesperrt: Voll entsperrt es"
@@ -21445,3 +21445,113 @@ msgstr "Pro Seite: wie es passt"
 
 msgid "As they fit"
 msgstr "Wie sie passen"
+
+msgid "Your models"
+msgstr "Deine Modelle"
+
+msgid "Rename or delete…"
+msgstr "Umbenennen oder löschen…"
+
+msgid "Nothing saved yet: a model you save is here, newest first."
+msgstr "Noch nichts gespeichert: Ein Modell, das du speicherst, steht hier, das neueste zuerst."
+
+msgid "An LDraw model (.ldr, .mpd), a Studio .io or an LDD .lxf"
+msgstr "Ein LDraw-Modell (.ldr, .mpd), eine Studio-.io oder eine LDD-.lxf"
+
+msgid "Rename your saved models, or delete those you no longer need"
+msgstr "Benenne deine gespeicherten Modelle um oder lösche die, die du nicht mehr brauchst"
+
+msgid "Lay out this page by hand: drag its pictures, parts list, callout and numbers, and add words and pictures"
+msgstr "Diese Seite von Hand gestalten: Bilder, Teileliste, Callout und Nummern ziehen und eigene Worte und Bilder hinzufügen"
+
+msgid "The booklet's page"
+msgstr "Die Seite der Anleitung"
+
+msgid "Sign in to publish"
+msgstr "Zum Veröffentlichen anmelden"
+msgid "Lighting"
+msgstr "Beleuchtung"
+
+msgid "System"
+msgstr "System"
+
+msgid "Theme"
+msgstr "Design"
+
+msgid "System follows your computer's light or dark; in a browser the site and the app share one choice"
+msgstr "System folgt Hell oder Dunkel deines Computers; im Browser teilen Website und App eine Wahl"
+
+msgid "Light or dark as your computer has it"
+msgstr "Hell oder dunkel, wie dein Computer es hat"
+
+msgid "The app in light, whatever your computer says"
+msgstr "Die App hell, was immer dein Computer sagt"
+
+msgid "The app in dark, whatever your computer says"
+msgstr "Die App dunkel, was immer dein Computer sagt"
+
+msgid "Notices: %s new in your feed"
+msgstr "Hinweise: %s neu in deinem Feed"
+
+msgid "LEGO® name: %s"
+msgstr "LEGO® Name: %s"
+
+msgid "Older colours too"
+msgstr "Auch ältere Farben"
+
+msgid "%s prints and versions inside"
+msgstr "%s Drucke und Versionen darin"
+
+msgid "%s more: prints, versions and older parts"
+msgstr "%s weitere: Drucke, Versionen und ältere Teile"
+
+# The studio frame's tooltips with their key (polish1)
+msgid "Save (%s)"
+msgstr "Speichern (%s)"
+
+msgid "New tab (%s)"
+msgstr "Neuer Tab (%s)"
+
+msgid "Hide the left panel (%s)"
+msgstr "Linken Bereich ausblenden (%s)"
+
+msgid "Show the left panel (%s)"
+msgstr "Linken Bereich zeigen (%s)"
+
+msgid "Hide the inspector (%s)"
+msgstr "Inspektor ausblenden (%s)"
+
+msgid "Show the right panel (%s)"
+msgstr "Rechten Bereich zeigen (%s)"
+
+msgid "Hide the assistant (%s)"
+msgstr "Assistent ausblenden (%s)"
+
+msgid "Drag to make the panel wider or narrower"
+msgstr "Ziehen, um den Bereich breiter oder schmaler zu machen"
+
+# A saved model with no parts, on its card in Open
+msgid "Empty"
+msgstr "Leer"
+
+# The minifigure builder's line under a slot's colours, in plain words
+msgid "A dot marks the %d colours this part comes in."
+msgstr "Ein Punkt markiert die %d Farben, in denen es dieses Teil gibt."
+
+msgid "A dot marks the 1 colour this part comes in."
+msgstr "Ein Punkt markiert die einzige Farbe, in der es dieses Teil gibt."
+
+msgid "A dot marks the %d colours its cloth comes in."
+msgstr "Ein Punkt markiert die %d Farben, in denen es seinen Stoff gibt."
+
+msgid "A dot marks the 1 colour its cloth comes in."
+msgstr "Ein Punkt markiert die einzige Farbe, in der es seinen Stoff gibt."
+
+msgid "A dot marks the %d colours of the part it stands in for."
+msgstr "Ein Punkt markiert die %d Farben des Teils, für das es steht."
+
+msgid "A dot marks the 1 colour of the part it stands in for."
+msgstr "Ein Punkt markiert die einzige Farbe des Teils, für das es steht."
+
+msgid "Also made in"
+msgstr "Auch hergestellt in"

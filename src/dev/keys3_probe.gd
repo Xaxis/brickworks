@@ -6,12 +6,13 @@
 ##
 ## Every key is pressed as a person presses it, an input event to the
 ## window, and each check reads what it did to the model:
-## - every menu, Make's and the app's too, and every submenu, is 25 rows or
-##   fewer, and each of the menus along the top opens no taller than 63% of
-##   the window (what 25 rows measure), as palette_probe measures Edit; no command is in
-##   two of them; a step's turns and zoom are in Build › Booklet page ›
+## - every menu, the app's too, and every submenu, is 25 rows or fewer, and
+##   each of the menus along the top opens whole inside the window, as
+##   palette_probe measures Edit; no command is in two of the six menus, and
+##   the app's own menu shows only Help's rows again (menus2); Make is
+##   Build › Make; a step's turns and zoom are in Build › Booklet page ›
 ##   Step's view, pictured open beside Booklet page, the panels in
-##   View › Panels, and the two compares in File › Compare;
+##   View › Panels, and the two compares in Tools › Compare;
 ## - Shift-2 paints three selected parts the second favourite in one key,
 ##   one undo takes it back; Ctrl-Shift-1 paints them the model's most used
 ##   colour; a browser's Shift-2 (") and a UK keyboard's Shift-2 (@'s key
@@ -110,25 +111,31 @@ func _run() -> void:
 
 func _menus() -> void:
 	# 60% until swapfind measured 25 rows (Edit's, palette_probe) at 62% of a
-	# 1280 x 720 window: the height holds the rows the count allows, and the
-	# count is what stops another. File is 24 with Point it out to the
-	# others under Build together… (smalls3).
-	print("\n  the menus: 25 rows or fewer, and 63% of the window or less")
-	var tall: float = root.get_visible_rect().size.y
+	# 1280 x 720 window, then 63%. Since menus2 (12-06) every menu's rows are
+	# menu.png's 30 units, and since the frame a unit is a point at every size
+	# (shortscreen): a short window gives the model less height, never the
+	# words, so View's 20 rows stand 623 tall at 720 with no row added. What a
+	# person needs of a menu is every row in sight: whole in the window, the
+	# count what stops another (palette_probe's Edit, menus2_probe's foot).
+	print("\n  the menus: 25 rows or fewer, and whole in the window")
+	var room: Rect2 = root.get_visible_rect()
 	var homes: Dictionary = {}
 	var ids: Array = _shell.get("_ids")
 	var bar: ModelBar = _main.get("_bar")
 	var buttons: Array = (_shell.get("_menus") as Array).duplicate()
 	buttons.append(bar.mark)
+	var help_rows: Dictionary = {}
+	var app_rows: Array[String] = []
 	for button: MenuButton in buttons:
-		var title: String = button.text if not button.text.is_empty() else "the app's menu"
+		var title: String = button.text if button != bar.mark else "the app's menu"
 		button.show_popup()
 		await _frames(10)
 		var popup: PopupMenu = button.get_popup()
-		_check("%s: %d rows, %d units tall in a window of %d (at most 25 and %d)" % [title,
-			popup.item_count, popup.size.y, roundi(tall), roundi(tall * 0.63)],
-			popup.item_count <= 25 and popup.size.y <= tall * 0.63)
-		if title in ["View", "Build", "Make", "Tools"]:
+		var drawn := Rect2(Vector2(popup.position), Vector2(popup.size))
+		_check("%s: %d rows, %d units tall, %s in a window of %d (at most 25, whole in it)" % [title,
+			popup.item_count, popup.size.y, "whole" if room.encloses(drawn) else "not whole",
+			roundi(room.size.y)], popup.item_count <= 25 and room.encloses(drawn))
+		if title in ["View", "Build", "Tools"]:
 			await _shot("menu_" + title.to_lower())
 		popup.hide()
 		await _frames(3)
@@ -137,15 +144,29 @@ func _menus() -> void:
 		for sub: PopupMenu in [popup] + _submenus(popup):
 			for index: int in sub.item_count:
 				var id: int = sub.get_item_id(index)
-				if not sub.is_item_separator(index) and id >= 0 and id < ids.size():
-					homes[ids[id]] = int(homes.get(ids[id], 0)) + 1
+				if sub.is_item_separator(index) or id < 0 or id >= ids.size():
+					continue
+				# The app's own menu (the mark's; a phone's Menu) shows some of
+				# Help's rows again, as menus2 made it: no home of its own.
+				if button == bar.mark:
+					app_rows.append(str(ids[id]))
+					continue
+				if title == "Help":
+					help_rows[ids[id]] = true
+				homes[ids[id]] = int(homes.get(ids[id], 0)) + 1
 	var twice: Array = homes.keys().filter(func(named: String) -> bool: return homes[named] > 1)
-	_check("no command is in two menus (%d in them%s)" % [homes.size(),
+	_check("no command is in two of the six menus (%d in them%s)" % [homes.size(),
 		"" if twice.is_empty() else "; twice: " + ", ".join(twice)], twice.is_empty())
-	# Where the moved rows went, as a person finds them.
-	_check("Make has the minifigure, the mosaic, brickify and the print (%s)"
-		% Keymap.menu_row("minifig"), Keymap.menu_row("minifig") == "Make › Minifigure builder"
-		and Keymap.menu_row("print_part").begins_with("Make") and Keymap.menu_row("brickify").begins_with("Make"))
+	var own: Array = app_rows.filter(func(named: String) -> bool: return not help_rows.has(named))
+	_check("the app's own menu shows Help's rows again and none of its own (%s%s)" % [", ".join(app_rows),
+		"" if own.is_empty() else "; not in Help: " + ", ".join(own)], not app_rows.is_empty() and own.is_empty())
+	# Where the moved rows went, as a person finds them: Make folded into
+	# Build (menus2).
+	_check("Build › Make has the minifigure, brickify and the print (%s, %s, %s)" % [
+		Keymap.menu_row("minifig"), Keymap.menu_row("brickify"), Keymap.menu_row("print_part")],
+		Keymap.menu_row("minifig") == "Build › Make › Minifigure builder"
+		and Keymap.menu_row("print_part").begins_with("Build › Make › ")
+		and Keymap.menu_row("brickify").begins_with("Build › Make › "))
 	_check("the views are in View › Viewpoint (%s), with the model's turns (%s)" % [
 		Keymap.menu_row("view_front"), Keymap.menu_row("turn_left")],
 		Keymap.menu_row("view_front") == "View › Viewpoint › From the front"
@@ -164,12 +185,13 @@ func _menus() -> void:
 		Keymap.menu_row("panel_keys")], ["panel_parts", "panel_assistant", "panel_properties",
 		"panel_outliner", "panel_keys"].all(func(named: String) -> bool:
 			return Keymap.menu_row(named).begins_with("View › Panels › ")))
-	# subexport: File fits with both compares in File › Compare, still run
-	# by their own names.
-	_check("the compares are in File › Compare (%s, %s), each still run by its name"
+	# subexport put both compares in File › Compare; menus2 (12-06) gave File
+	# LAYOUT.md's rows and the compares to Tools › Compare, each still run by
+	# its own name.
+	_check("the compares are in Tools › Compare (%s, %s), each still run by its name"
 		% [Keymap.menu_row("compare"), Keymap.menu_row("compare_sets")],
-		Keymap.menu_row("compare") == "File › Compare › Compare with"
-		and Keymap.menu_row("compare_sets") == "File › Compare › Compare two sets or models"
+		Keymap.menu_row("compare") == "Tools › Compare › Compare with"
+		and Keymap.menu_row("compare_sets") == "Tools › Compare › Compare two sets or models"
 		and _shell.menu_id("compare") >= 0 and _shell.menu_id("compare_sets") >= 0
 		and _shell.command("compare_sets") != null)
 	await _fold_shots()

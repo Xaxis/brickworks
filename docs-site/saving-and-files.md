@@ -70,9 +70,9 @@ ui:the studio's first screen
 
 ## Open a model {#open}
 
-![File › Open… as a menu: From a file, From the library, and Rename or delete saved models at the top; then three saved models, newest first, each with its count of bricks and when it was saved; then the examples.](/docs/img/saving-open.webp "File › Open… (Ctrl+O): your saved models, newest first, then the examples.")
+![File › Open…: From a file, From the library and Rename or delete at the top; then Your models, three saved models newest first, each with its picture, its count of bricks and when it was saved; then the examples.](/docs/img/saving-open.webp "File › Open… (Ctrl+O): your saved models, newest first, then the examples.")
 
-**File › Open…** ([[Ctrl+O]]) lists your saved models, newest first, each with how many bricks it has and when it was saved, then the examples. Choose one to open it. **File › Open recent** has your last eight.
+**File › Open…** ([[Ctrl+O]]) opens a window of cards over the model: your saved models, newest first, each with its picture, its name, how many bricks it has and when it was saved, then the examples. A model saved with no parts in it says **Empty** where its picture would be. **From a file…**, **From the library…** and **Rename or delete…** are at its top. Click a card to open it; **Escape** or its **×** closes it. **File › Open recent** has your last eight.
 
 If the model on the baseplate has changes you have not saved, Brickworks asks first: **Save**, **Don't save** or **Cancel**. After **Don't save**, **Edit › Undo** still brings them back.
 
@@ -106,7 +106,7 @@ ui:rename or delete saved models
 
 - **+** at the end of the tabs, or **File › Tabs › New tab** ([[Ctrl+T]]; [[Alt+Shift+N]] in a browser), opens a new tab beside the one you are in, on an empty baseplate. The model you were in stays as it is in its own tab, even one you have not touched yet. New tabs are numbered so you can tell them apart: **Untitled**, **Untitled 2**, and so on, until you name them.
 - **File › New model** ([[Ctrl+N]]) starts a model on an empty baseplate in a tab of its own too, or in place of an empty Untitled one nobody has touched.
-- **View › New browser tab** starts one in a browser tab of its own (**New window**, [[Ctrl+Shift+N]], in the desktop app).
+- **File › New browser tab** starts one in a browser tab of its own (**New window**, [[Ctrl+Shift+N]], in the desktop app).
 
 ## Several models at once {#tabs}
 
@@ -126,7 +126,7 @@ Every model you open or start gets a tab of its own along the top bar, to the ri
 
 ## Get an earlier save back {#versions}
 
-![The Versions dialog for Red car: a line on what Open and Compare do, a note that the model has changes not saved, Save it now, then its four saves, newest first, each with the day, the time and its count of parts, and how many more than the save before it, the newest marked the last save, and Compare and Open on each.](/docs/img/saving-versions.webp "File › Versions…: the model's last 20 saves, to compare or open.")
+![The Versions dialog for Red car: a line on what Open and Compare do, a note that the model has changes not saved, Save it now, then its four saves, newest first, each with the day, the time and its count of parts, and how many more than the save before it, the newest marked the last save, and Compare and Open on each.](/docs/img/saving-versions.webp "File › Versions…: the model's saves (the last 20 are kept), to compare or open.")
 
 Every save is also kept as a version: the last 20 of each model. A save that changes nothing keeps no copy.
 

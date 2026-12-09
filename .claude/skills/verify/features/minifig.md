@@ -160,7 +160,14 @@ the model, and the design assistant doing the same with `add_minifig`.
   on the right (its own `SubViewport` and `BrickWorld`; drag to turn), a name,
   Surprise me, Keep, Place in model, and the kept figures. Escape closes it.
   On a phone or a tablet held upright the slots and a slot's choices take
-  turns, the figure over them on a phone ([building](building.md),
+  turns, the figure over them on a phone, sized in its dialog's own units
+  (`MinifigDialog._points`: the dialog's layer is drawn at the surfaces'
+  scale), three and a half slots always in sight and the rest scrolling, a
+  slot's choices two rows at the least with Surprise me, the name and the
+  count put away while they show; its quiet words and buttons in the theme's
+  roles, Place in model its primary. Check: `minifig_phone_probe`
+  (`PROBE_SIZE=390x844`, polish1: every slot in reach, each slot's search and
+  choices on the screen, Back, pictures dark and light) ([building](building.md),
   `minifig builder by finger`; `tools/web/dialogs_flow.mjs`, whose tap to
   stand it is on the baseplate below the notices strip where the model's
   middle is under it: on a tablet with the parts out the browser's warning

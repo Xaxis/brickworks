@@ -195,7 +195,7 @@
    ],
    "crop": "#comments",
    "pad": 12,
-   "alt": "The Comments of a model's page: Ivy Hart's comment on the 2 × 4 brick, step 12, with its pin's number, then Jon Reyes's on the whole model, and under them Resolved (1), Jon Reyes's comment on the 2 × 2 plate folded away.",
+   "alt": "The Comments of a model's page: Jon Reyes's comment on the whole model, then Ivy Hart's on the 2 × 4 brick, step 12, with its pin's number, and under them Resolved (1), its one resolved comment folded away.",
    "caption": "Comments on parts, on a model's page.",
    "features": [
     "ui:comment on a part in 3D",
@@ -248,7 +248,7 @@
    "use": [
     "test-account"
    ],
-   "wait": ".earlier.log img",
+   "wait": "[data-tab=versions]",
    "db": {
     "rest/v1/share_versions?model=eq.DocsSprt01": [
      {
@@ -370,7 +370,10 @@
    },
    "steps": [
     {
-     "scroll": "#versions"
+     "click": "[data-tab=versions]"
+    },
+    {
+     "wait": ".earlier.log img"
     }
    ],
    "crop": "#versions",
@@ -499,6 +502,10 @@
     },
     {
      "wait": "#claude-panel"
+    },
+    {
+     "fill": "#claude-ask",
+     "text": "Make the roof dark blue"
     }
    ],
    "crop": [
@@ -529,31 +536,31 @@
    ],
    "answers": {
     "/m/DocsSprt02.webp": {
-     "file": "docs-site/pictures/files/DocsSprt01.webp"
+     "file": "docs-site/pictures/files/DocsSprt02.webp"
     },
     "/m/DocsSprt02.png": {
-     "file": "docs-site/pictures/files/DocsSprt01.cutout.png"
+     "file": "docs-site/pictures/files/DocsSprt02.cutout.png"
     },
     "/m/DocsSprt02.cutout.png": {
-     "file": "docs-site/pictures/files/DocsSprt01.cutout.png"
+     "file": "docs-site/pictures/files/DocsSprt02.cutout.png"
     },
     "/m/DocsSprt03.webp": {
-     "file": "docs-site/pictures/files/DocsSprt01.webp"
+     "file": "docs-site/pictures/files/DocsSprt03.webp"
     },
     "/m/DocsSprt03.png": {
-     "file": "docs-site/pictures/files/DocsSprt01.cutout.png"
+     "file": "docs-site/pictures/files/DocsSprt03.cutout.png"
     },
     "/m/DocsSprt03.cutout.png": {
-     "file": "docs-site/pictures/files/DocsSprt01.cutout.png"
+     "file": "docs-site/pictures/files/DocsSprt03.cutout.png"
     },
     "/m/DocsSprt04.webp": {
-     "file": "docs-site/pictures/files/DocsSprt01.webp"
+     "file": "docs-site/pictures/files/DocsSprt04.webp"
     },
     "/m/DocsSprt04.png": {
-     "file": "docs-site/pictures/files/DocsSprt01.cutout.png"
+     "file": "docs-site/pictures/files/DocsSprt04.cutout.png"
     },
     "/m/DocsSprt04.cutout.png": {
-     "file": "docs-site/pictures/files/DocsSprt01.cutout.png"
+     "file": "docs-site/pictures/files/DocsSprt04.cutout.png"
     }
    },
    "db": {
@@ -561,7 +568,7 @@
      "id": "DocsSprt02",
      "name": "Sports car in yellow",
      "author": "Mika Example",
-     "parts": 191,
+     "parts": 187,
      "has_image": true,
      "has_thumb": true,
      "listed_at": "2026-11-03T10:00:00Z",
@@ -587,7 +594,7 @@
      "made_with": "hand",
      "moves": [],
      "motions": [],
-     "description": "The sports car in yellow, with a spoiler.",
+     "description": "The sports car in yellow.",
      "listed": true,
      "from": [
       {
@@ -601,7 +608,7 @@
        "id": "DocsSprt03",
        "name": "Rally car",
        "author": "Jo Example",
-       "parts": 205,
+       "parts": 192,
        "has_image": true,
        "has_thumb": true,
        "listed_at": "2026-11-06T10:00:00Z",
@@ -611,7 +618,7 @@
         "car"
        ],
        "licence": "cc-by-4.0",
-       "steps": 35,
+       "steps": 36,
        "own_steps": true,
        "technic": false,
        "views": 0,
@@ -635,7 +642,7 @@
       "n": 1,
       "at": "2026-11-03T10:00:00Z",
       "note": null,
-      "parts": 191,
+      "parts": 187,
       "steps": 35,
       "bytes": 22347,
       "has_image": true,
@@ -652,7 +659,7 @@
      }
     ],
     "storage/v1/object/shared-models/DocsSprt02.mpd": {
-     "file": "models/sports_car.ldr"
+     "file": "docs-site/pictures/files/DocsSprt02.ldr"
     },
     "rest/v1/people?": [
      {
@@ -664,13 +671,13 @@
     "rest/v1/share_tests?model=eq.DocsSprt02": [],
     "rest/v1/rpc/remix_tree": {
      "changes": {
-      "added": 4,
+      "added": 0,
       "removed": 0,
       "moved": 0,
-      "recoloured": 31,
+      "recoloured": 86,
       "turned": 0,
       "parts_was": 187,
-      "parts_now": 191,
+      "parts_now": 187,
       "n": 1,
       "against": "DocsSprt01",
       "against_n": 1,
@@ -695,7 +702,7 @@
        "id": "DocsSprt03",
        "name": "Rally car",
        "author": "Jo Example",
-       "parts": 205,
+       "parts": 192,
        "has_image": true,
        "has_thumb": true,
        "listed_at": "2026-11-06T10:00:00Z",
@@ -705,7 +712,7 @@
         "car"
        ],
        "licence": "cc-by-4.0",
-       "steps": 35,
+       "steps": 36,
        "own_steps": true,
        "technic": false,
        "views": 0,
@@ -724,13 +731,13 @@
        "parent": "DocsSprt02",
        "depth": 1,
        "changes": {
-        "added": 18,
-        "removed": 4,
-        "moved": 6,
+        "added": 11,
+        "removed": 6,
+        "moved": 0,
         "recoloured": 0,
-        "turned": 2,
-        "parts_was": 191,
-        "parts_now": 205,
+        "turned": 0,
+        "parts_was": 187,
+        "parts_now": 192,
         "n": 1,
         "against": "DocsSprt02",
         "against_n": 1,
@@ -759,7 +766,7 @@
    "route": "/m/DocsSprt01",
    "viewport": [
     1280,
-    860
+    1300
    ],
    "themes": [
     "dark",
@@ -770,31 +777,31 @@
    ],
    "answers": {
     "/m/DocsSprt02.webp": {
-     "file": "docs-site/pictures/files/DocsSprt01.webp"
+     "file": "docs-site/pictures/files/DocsSprt02.webp"
     },
     "/m/DocsSprt02.png": {
-     "file": "docs-site/pictures/files/DocsSprt01.cutout.png"
+     "file": "docs-site/pictures/files/DocsSprt02.cutout.png"
     },
     "/m/DocsSprt02.cutout.png": {
-     "file": "docs-site/pictures/files/DocsSprt01.cutout.png"
+     "file": "docs-site/pictures/files/DocsSprt02.cutout.png"
     },
     "/m/DocsSprt03.webp": {
-     "file": "docs-site/pictures/files/DocsSprt01.webp"
+     "file": "docs-site/pictures/files/DocsSprt03.webp"
     },
     "/m/DocsSprt03.png": {
-     "file": "docs-site/pictures/files/DocsSprt01.cutout.png"
+     "file": "docs-site/pictures/files/DocsSprt03.cutout.png"
     },
     "/m/DocsSprt03.cutout.png": {
-     "file": "docs-site/pictures/files/DocsSprt01.cutout.png"
+     "file": "docs-site/pictures/files/DocsSprt03.cutout.png"
     },
     "/m/DocsSprt04.webp": {
-     "file": "docs-site/pictures/files/DocsSprt01.webp"
+     "file": "docs-site/pictures/files/DocsSprt04.webp"
     },
     "/m/DocsSprt04.png": {
-     "file": "docs-site/pictures/files/DocsSprt01.cutout.png"
+     "file": "docs-site/pictures/files/DocsSprt04.cutout.png"
     },
     "/m/DocsSprt04.cutout.png": {
-     "file": "docs-site/pictures/files/DocsSprt01.cutout.png"
+     "file": "docs-site/pictures/files/DocsSprt04.cutout.png"
     }
    },
    "db": {
@@ -806,7 +813,7 @@
        "id": "DocsSprt04",
        "name": "Sports car with a roof rack",
        "author": "Priya Example",
-       "parts": 199,
+       "parts": 193,
        "has_image": true,
        "has_thumb": true,
        "listed_at": "2026-11-05T10:00:00Z",
@@ -816,7 +823,7 @@
         "car"
        ],
        "licence": "cc-by-4.0",
-       "steps": 35,
+       "steps": 36,
        "own_steps": true,
        "technic": false,
        "views": 0,
@@ -836,12 +843,12 @@
        "depth": 1,
        "changes": {
         "added": 12,
-        "removed": 0,
+        "removed": 6,
         "moved": 0,
         "recoloured": 0,
         "turned": 0,
         "parts_was": 187,
-        "parts_now": 199,
+        "parts_now": 193,
         "n": 1,
         "against": "DocsSprt01",
         "against_n": 1,
@@ -853,7 +860,7 @@
        "id": "DocsSprt02",
        "name": "Sports car in yellow",
        "author": "Mika Example",
-       "parts": 191,
+       "parts": 187,
        "has_image": true,
        "has_thumb": true,
        "listed_at": "2026-11-03T10:00:00Z",
@@ -882,13 +889,13 @@
        "parent": "DocsSprt01",
        "depth": 1,
        "changes": {
-        "added": 4,
+        "added": 0,
         "removed": 0,
         "moved": 0,
-        "recoloured": 31,
+        "recoloured": 86,
         "turned": 0,
         "parts_was": 187,
-        "parts_now": 191,
+        "parts_now": 187,
         "n": 1,
         "against": "DocsSprt01",
         "against_n": 1,
@@ -900,7 +907,7 @@
        "id": "DocsSprt03",
        "name": "Rally car",
        "author": "Jo Example",
-       "parts": 205,
+       "parts": 192,
        "has_image": true,
        "has_thumb": true,
        "listed_at": "2026-11-06T10:00:00Z",
@@ -910,7 +917,7 @@
         "car"
        ],
        "licence": "cc-by-4.0",
-       "steps": 35,
+       "steps": 36,
        "own_steps": true,
        "technic": false,
        "views": 0,
@@ -929,13 +936,13 @@
        "parent": "DocsSprt02",
        "depth": 2,
        "changes": {
-        "added": 18,
-        "removed": 4,
-        "moved": 6,
+        "added": 11,
+        "removed": 6,
+        "moved": 0,
         "recoloured": 0,
-        "turned": 2,
-        "parts_was": 191,
-        "parts_now": 205,
+        "turned": 0,
+        "parts_was": 187,
+        "parts_now": 192,
         "n": 1,
         "against": "DocsSprt02",
         "against_n": 1,
@@ -948,7 +955,7 @@
    },
    "steps": [
     {
-     "scroll": "#remixes"
+     "click": "[data-tab=remixes]"
     },
     {
      "wait": "#remixes .remix-tree"
@@ -957,7 +964,7 @@
    "crop": "#remixes .remix-tree",
    "pad": 12,
    "alt": "A model's Remixes tab as a tree: the model, marked This model, and its remixes under it, each with its picture, name, maker and what it changed.",
-   "caption": "The Remixes tab, both ways.",
+   "caption": "The Remixes tab: the model and what was made from it.",
    "features": [
     "ui:what a remix changed and the remix tree"
    ]
@@ -992,7 +999,7 @@
    ],
    "crop": "window",
    "width": 1000,
-   "alt": "The last step of Build it: under the top bar, a card saying 14 people have built it, with Show your build beside it, the finished model below, and Finish at the bottom.",
+   "alt": "The last step of Build it: under the top bar, a card saying 14 people have built it, with Show your build beside it, the model at its last step below with that step's two red tiles outlined, its parts, and Back and Finish at the bottom.",
    "caption": "Show your build, on the last step.",
    "features": [
     "ui:show your build"
@@ -1017,7 +1024,7 @@
    ],
    "steps": [
     {
-     "scroll": "#parts"
+     "click": "[data-tab=parts]"
     },
     {
      "wait": ".parts-mine .segmented:not([hidden])"
@@ -1027,6 +1034,9 @@
     },
     {
      "wait": ".parts-shops.missing:not([hidden])"
+    },
+    {
+     "run": "window.scrollTo(0, document.querySelector('#parts-h').getBoundingClientRect().top + window.scrollY - 160)"
     }
    ],
    "crop": [
@@ -1034,7 +1044,7 @@
     "#parts .lot-list li.lot >> nth=3"
    ],
    "pad": 12,
-   "alt": "A model's Parts tab, signed in with a collection: You have 138 of its 187 parts (73%): 49 missing, in 19 lots; All, Missing and Have all with how many lots each, Missing chosen; BrickLink XML, Rebrickable CSV and LEGO® Pick a Brick CSV of just those; and the lots short, each with how many more and how many you have.",
+   "alt": "A model's Parts tab, signed in with a collection: You have 138 of its 187 parts (73%): 49 missing, in 19 lots; All, Missing and Have all with how many lots each, Missing chosen; BrickLink XML, Rebrickable CSV and LEGO® Pick a Brick CSV of just those; and the lots short, each with how many more.",
    "caption": "What you're missing, on a model's Parts tab.",
    "features": [
     "ui:a model's parts and its download"
@@ -1060,7 +1070,7 @@
    "phone": true,
    "steps": [
     {
-     "scroll": "#parts"
+     "click": "[data-tab=parts]"
     },
     {
      "wait": ".parts-mine .segmented:not([hidden])"
@@ -1070,6 +1080,9 @@
     },
     {
      "wait": ".parts-shops.missing:not([hidden])"
+    },
+    {
+     "run": "window.scrollTo(0, document.querySelector('#parts-h').getBoundingClientRect().top + window.scrollY - 160)"
     }
    ],
    "crop": [
@@ -1105,7 +1118,7 @@
     "#alt-build"
    ],
    "pad": 12,
-   "alt": "Under a model's name and its designer: An alternate build of 910008 Modular Construction Site, 9764 Power Puzzle Challenge Kit and 11032 Creative Color Fun, each set a link to its page.",
+   "alt": "A model's page, its picture beside its name and designer, and under the picture: An alternate build of 910008 Modular Construction Site, 9764 Power Puzzle Challenge Kit and 11032 Creative Color Fun, each set a link to its page.",
    "caption": "Built from three sets, as counted when it was published.",
    "features": [
     "ui:shared model page and card",

@@ -472,8 +472,12 @@ static func pieces(key: String, by_touch: bool = false) -> Array:
 ## [param chipped] puts each picture on a chip of its own, the same dark
 ## chip a key is drawn on. The strip needs it: it floats over the model,
 ## and a pale line drawing of a mouse over the pale sky was not there at
-## all in the first picture of it. The panel has its own dark ground and
-## draws them bare.
+## all in the first picture of it. The keys sheet draws them bare on its
+## dialog's ground, light or dark: its keys the theme's own key chip (the
+## search's "Ctrl K"), its words after a picture ("hold", "×2") in the help
+## role, its pictures in the theme's ink. Drawn for the dark ground they once
+## had, in light the words were pale grey on white, under 2:1, and the keys
+## dark chips on a white sheet (polish1).
 static func draw_key(key: String, tall: float, font_size: int,
 		density: float, by_touch: bool = false, chipped: bool = false) -> Control:
 	var row := HBoxContainer.new()
@@ -488,14 +492,21 @@ static func draw_key(key: String, tall: float, font_size: int,
 			chip.add_child(Icons.picture(piece[1], tall - 2.0, density))
 			row.add_child(chip)
 		elif piece[0] == "picture":
-			row.add_child(Icons.picture(piece[1], tall, density))
+			var bare: Control = Icons.picture(piece[1], tall, density)
+			# Pale line drawings made for a dark ground: in light, in its ink.
+			if not BwTheme.dark:
+				bare.modulate = BwTokens.colour("ink_soft", false)
+			row.add_child(bare)
 		else:
-			row.add_child(cap(piece[1], tall, font_size))
+			row.add_child(cap(piece[1], tall, font_size, not chipped))
 		if not str(piece[2]).is_empty():
 			var after := Label.new()
 			after.text = piece[2]
 			after.add_theme_font_size_override("font_size", font_size)
-			after.add_theme_color_override("font_color", Color(0.88, 0.9, 0.94, 0.85))
+			if chipped:
+				after.add_theme_color_override("font_color", Color(0.88, 0.9, 0.94, 0.85))
+			else:
+				after.theme_type_variation = &"FieldHelp"
 			after.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(after)
 	return row
@@ -504,20 +515,28 @@ static func draw_key(key: String, tall: float, font_size: int,
 ## A key drawn as a key. The chip's own background is what makes it
 ## readable over a bright model without an outline. At least as wide as
 ## it is tall, so a single letter reads as a key and not as a tag.
-static func cap(glyph: String, tall: float, font_size: int) -> Control:
+## [param themed]: on a dialog's ground, the theme's key chip (KeyChip), as
+## the search's "Ctrl K"; else the dark chip the strip over the model needs.
+static func cap(glyph: String, tall: float, font_size: int, themed: bool = false) -> Control:
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	panel.custom_minimum_size = Vector2(tall, tall)
 
-	panel.add_theme_stylebox_override("panel", _chip_style(5, 0))
+	if themed:
+		panel.theme_type_variation = &"KeyChip"
+	else:
+		panel.add_theme_stylebox_override("panel", _chip_style(5, 0))
 
 	var label := Label.new()
 	label.text = glyph
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
+	if themed:
+		label.theme_type_variation = &"KeyChipText"
+	else:
+		label.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(label)
 	return panel

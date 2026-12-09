@@ -9,12 +9,12 @@ nav: Sharing a model
 description: Publish a model at a link anyone can open in 3D, step through and build, list it in the gallery, share its progress version by version, update it, or take it down.
 ---
 
-Sharing gives a model a link anyone can open with no account: the model in 3D, its building steps, the booklet and the parts list. It is **File › Share…**, or **Share** on the toolbar, once there are parts on the baseplate. You need to be signed in: signed out, the panel has **Sign in** beside **Publish**, and on a phone the greyed Share row in **More** says why.
+Sharing gives a model a link anyone can open with no account: the model in 3D, its building steps, the booklet and the parts list. It is **File › Share…**, or **Share** on the toolbar, once there are parts on the baseplate. You need to be signed in: signed out, the panel's one button is **Sign in to publish**, and **Publish** comes in its place once you are; on a phone the greyed Share row in **More** says why.
 
 ## Share a model {#share}
 
 1. Turn the view to show the model as you want it seen: its pictures are taken from where the view is looking. Its card in the gallery is drawn as a photograph of it on a desk just after it is shared, so sharing waits for nothing; from a phone, Brickworks draws that photograph later.
-2. **File › Share…** (or **Share** on the toolbar). Share opens over the model with a picture of it at the top, as the link will show it, and its few controls: the name, **List it in the gallery**, the link and **Copy link** once it has one, **Enter** while [a challenge](/docs/challenges) is open, **Ask the builders**, and **Publish** at its foot. **More options** opens the rest of the form, in Full as in Simple, and **Fewer options** puts it away again; what you set there is kept and sent either way. **Escape** or its **×** closes it.
+2. **File › Share…** (or **Share** on the toolbar). Share opens over the model with a picture of it at the top, as the link will show it, and its few controls: the name, **List it in the gallery**, the link and **Copy link** once it has one, and **Publish** at its foot, under the line that says publishing means you agree to the guidelines. **More options** opens the rest of the form, in Full as in Simple: who made it, About it, Tags, Kind, Licence, **Share progress**, **Enter** while [a challenge](/docs/challenges) is open, and [**Ask the builders**](/docs/talk#ask); and **Fewer options** puts it away again; what you set there is kept and sent either way. **Escape** or its **×** closes it.
 3. Give it a **Name**: the model's own, or, for one never named that is a single minifigure or sub-assembly, that one's.
 4. Under **More options**, tick **Show who made it** to put a name on its page: **The name to credit** is your profile's name when you have one.
 5. Tick **List it in the gallery** to put it in [the gallery](/docs/gallery) as well. Unticked, only people you send the link to find it. Ticking it ticks **Show who made it** too, so the build is on your profile and in your followers' feeds; untick that after if you want it in the gallery with no name. Listed with no name, a line under the two says so: it will not be on your profile or in your followers' feeds (it is still in [your own feed](/docs/profiles#feed)).
@@ -25,7 +25,7 @@ Sharing gives a model a link anyone can open with no account: the model in 3D, i
 
 On a phone it rises from the foot of the screen, every row and tick box a fingertip tall, Publish across it. In Simple, Share opens on fewer controls still: see [Save and share in Simple](/docs/simple-editing#save).
 
-![The Share this model panel: Name, Show who made it with the name to credit, List it in the gallery, About it, Tags and Kind side by side, Licence with what it lets others do, then Publish and Share progress side by side, and the guidelines.](/docs/img/sharing-panel.webp "File › Share…, before it is published.")
+![The Share this model panel: Name, Show who made it with the name to credit, List it in the gallery, About it, Tags and Kind side by side, Licence with what it lets others do, then the guidelines, and Share progress and Publish side by side.](/docs/img/sharing-panel.webp "File › Share…, before it is published.")
 
 <!-- covers
 ui:share panel
@@ -54,7 +54,7 @@ ui:the model turning in its link's preview
 
 On your own model's page, **Share** has **Post it elsewhere**: a kit for each place builders show their models, made in your browser from what the page has published (its picture, the model in 3D for more angles, its parts list) and checked against that place's rules. Every kit's words carry your model's link. Only you see it, signed in, on a model you shared.
 
-![Share's sheet on your own model's page: its link with Copy link, Post it to each network, Embed it in a page, then Post it elsewhere with a button for each of r/legomoc, r/lego, Instagram, LEGO® Ideas, Rebrickable and Flickr.](/docs/img/sharing-post-kits.webp "Share on your own model's page, with Post it elsewhere.")
+![Share's sheet on your own model's page: its link with Copy link, Post it to each network, then Post it elsewhere with a button for each of r/legomoc, r/lego, Instagram, LEGO® Ideas, Rebrickable and Flickr, and Embed it in a page.](/docs/img/sharing-post-kits.webp "Share on your own model's page, with Post it elsewhere.")
 
 Press a place and its kit is made in a few seconds; a phone takes longer. It shows its pictures, its words with **Copy** beside each, and that place's rules, each with a link to the rule itself: any it does not keep come first, saying why, and any only you can keep (a group's own etiquette) are said once.
 
@@ -74,7 +74,7 @@ Press a place and its kit is made in a few seconds; a phone takes longer. It sho
 
 ![The Rebrickable kit: its pictures, its description with the model's link, and its rules: the parts list as Rebrickable's CSV, the instructions yours to add, then Save the kit and Open Rebrickable.](/docs/img/sharing-kit-rebrickable.webp "The kit for Rebrickable.")
 
-![The Flickr kit: the largest picture, 2560 pixels across, its description with the model's link, and Flickr's rules, then Save the kit and Open Flickr.](/docs/img/sharing-kit-flickr.webp "The kit for Flickr.")
+![The Flickr kit: its largest picture, its description with the model's link, and Flickr's rules, then Save the kit and Open Flickr.](/docs/img/sharing-kit-flickr.webp "The kit for Flickr.")
 
 On a phone, **Share the files** hands the kit to your phone's own share sheet, where the browser can share files; everywhere, **Save the kit** saves it as one zip, under 50 MB, with a `post.txt` of its words and each rule's page. **Open** goes to the place, to post it there. Brickworks posts nothing anywhere and signs in to none of them: you post it yourself, from your own account.
 

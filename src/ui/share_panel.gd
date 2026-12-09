@@ -118,6 +118,12 @@
 ## Publish carries them and tests it. The status line says "Asking in Talk…"
 ## from the press, and a question not asked says why in words.
 ##
+## And one job (2026-12-08, uxaudit3 #4): Full's few are the picture, the name,
+## List it in the gallery and Publish, with the link and Copy link once there
+## is one. The month's challenge and Ask the builders are under More options
+## with the rest; its heading is in the one heading role, and the guidelines'
+## link is a word of its sentence, so the foot is whole at 390 and at 1024.
+##
 ## Beside Publish, the community guidelines (2026-10-18, web/guidelines.html):
 ## publishing means agreeing to them. And for an account that said it is
 ## under 13 (Account.over_13, supabase/trust.sql), List it in the gallery and
@@ -260,7 +266,9 @@ var version: int = 0
 var version_said: String = ""
 ## Said to an account under 13, under the box it cannot tick.
 var _young: Label
-var _guidelines: LinkButton
+## "Publishing means you agree to the guidelines.", the link inside its
+## sentence; the whole line opens them.
+var _guidelines: RichTextLabel
 ## What the last publish's tests found (Tested.check), and what the panel
 ## said of it to its owner.
 var tested: Dictionary = {}
@@ -606,7 +614,7 @@ func setup() -> void:
 		+ "publish it as finished."
 	_progress.pressed.connect(func() -> void: publish(true))
 	_sign_in = Button.new()
-	_sign_in.text = "Sign in"
+	_sign_in.text = "Sign in to publish"
 	_sign_in.name = "share_sign_in"
 	_sign_in.theme_type_variation = &"PrimaryButton"
 	_sign_in.tooltip_text = "Sign in or make an account with your email: a link needs one, a look at it does not"
@@ -623,22 +631,30 @@ func setup() -> void:
 	_answers_gap = gap
 	for act: Control in [_progress, gap, _sign_in, _publish]:
 		acts.add_child(act)
-	# What publishing agrees to, where it is agreed to: just over Publish.
-	# One line, never wrapped: a wrapping label in a row is given no width
-	# and stands one letter to a line down the panel.
-	var agree := HBoxContainer.new()
-	agree.theme_type_variation = &"TitleRow"
-	_foot.add_child(agree)
-	var agree_words: Label = _line("Publishing means you agree to the", 11, 0.7)
-	agree_words.autowrap_mode = TextServer.AUTOWRAP_OFF
-	agree.add_child(agree_words)
-	_guidelines = LinkButton.new()
-	_guidelines.text = "guidelines"
-	_guidelines.theme_type_variation = &"FieldHelp"
-	_guidelines.underline = LinkButton.UNDERLINE_MODE_ALWAYS
+	# What publishing agrees to, where it is agreed to: just over Publish,
+	# the link inside its sentence. A label and a link side by side drew the
+	# link a line above its words on a phone and a tablet, where the link
+	# was made a finger tall and drew its word at its top (uxaudit3 #4). One
+	# line of words now, in the field help's colour and size, its link
+	# underlined; the whole line is the finger's target and opens them.
+	_guidelines = RichTextLabel.new()
+	_guidelines.name = "share_guidelines"
+	_guidelines.bbcode_enabled = true
+	_guidelines.fit_content = true
+	_guidelines.scroll_active = false
+	_guidelines.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_guidelines.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_guidelines.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_guidelines.accessibility_name = "The community guidelines"
 	_guidelines.tooltip_text = "What may be shared here, credit and licences, and what gets a model taken out"
-	_guidelines.pressed.connect(func() -> void: Outside.open_link(guidelines_url()))
-	agree.add_child(_guidelines)
+	_guidelines.gui_input.connect(func(event: InputEvent) -> void:
+		var press := event as InputEventMouseButton
+		if press != null and press.button_index == MOUSE_BUTTON_LEFT and not press.pressed:
+			_guidelines.accept_event()
+			Outside.open_link(guidelines_url()))
+	_guidelines.theme_changed.connect(_say_agree)
+	_foot.add_child(_guidelines)
+	_say_agree()
 	_foot.add_child(acts)
 
 	# Simple's: the rest of Full's form, the same controls, one tap away; a
@@ -655,15 +671,14 @@ func setup() -> void:
 	column.add_child(_more_button)
 
 	# Enter the month's challenge: one press more than Publish, and only
-	# while its rules pass on the model (_follow_enter). An act that
-	# publishes, so in the foot with Publish, under the scroll and over what
-	# publishing agrees to: in the form it came after every field, and with
-	# More options open (how it was built) a 390 x 844 phone had it at y 899,
-	# below the screen (apphunt3).
+	# while its rules pass on the model (_follow_enter). Under More options
+	# with Ask the builders (uxaudit3 #4): Share is the picture, the name,
+	# List it in the gallery and Publish, one job; in the foot beside Publish
+	# the challenge made three jobs of it, and on a phone its foot ran out of
+	# room. Opened, More options lays them under its button, in the scroll.
 	_enter_row = HBoxContainer.new()
 	_enter_row.theme_type_variation = &"ButtonRow"
-	_foot.add_child(_enter_row)
-	_foot.move_child(_enter_row, 0)
+	column.add_child(_enter_row)
 	_show(_enter_row, false)
 	_enter = Button.new()
 	_enter.theme_type_variation = &"SecondaryButton"
@@ -684,14 +699,14 @@ func setup() -> void:
 	_way.tooltip_text = "How it was built: the challenge judges the two apart"
 	_enter_row.add_child(_way)
 	_enter_said = _line("", 11, 0.75)
-	_foot.add_child(_enter_said)
-	_foot.move_child(_enter_said, 1)
+	column.add_child(_enter_said)
 	_show(_enter_said, false)
-	# Ask the builders: the open step, its question in Talk.
+	# Ask the builders: the open step, its question in Talk. Headed in the
+	# one heading role, as every section of a panel is: it was the only
+	# heading in the app in capitals.
 	var ask_head: Label = Label.new()
 	ask_head.text = "Ask the builders"
 	ask_head.theme_type_variation = &"SectionHeader"
-	ask_head.uppercase = true
 	column.add_child(ask_head)
 	_ask_about = _line("", 11, 0.7)
 	column.add_child(_ask_about)
@@ -792,11 +807,13 @@ func setup() -> void:
 	_full_only = [_credit, _author_field, _prompt_box, _say_made, about_said, pair, _licence_field,
 		_note_label, _progress, _enter_row, _enter_said, ask_head, _ask_about, ask_row,
 		_ask_open, _link, _opens_row, _copy_embed, _open_link, _unpublish]
-	# Full's few (sharefull): the name, List it in the gallery (and this week's
-	# quick build under it, which never shows with Enter), Publish, the link
-	# and Copy link, Enter and Ask the builders. The rest is here.
+	# Full's few (sharefull, then uxaudit3 #4): the picture, the name, List it
+	# in the gallery (and this week's quick build under it), Publish, and the
+	# link with Copy link once there is one. The rest is here, the month's
+	# challenge and Ask the builders with it.
 	_more_only = [_credit, _author_field, _say_made, about_said, pair, _licence_field,
-		_note_label, _progress, _way, _opens_row, _copy_embed, _open_link, _unpublish]
+		_note_label, _progress, _enter_row, _enter_said, ask_head, _ask_about, ask_row, _ask_open,
+		_way, _opens_row, _copy_embed, _open_link, _unpublish]
 	# The dialog's height follows what it shows (a link come, More options
 	# opened): Main asks for wanted_tall again.
 	column.minimum_size_changed.connect(func() -> void: relaid.emit())
@@ -804,6 +821,25 @@ func setup() -> void:
 	# The line about a question follows the model while the panel is open.
 	visibility_changed.connect(func() -> void: set_process(visible))
 	set_process(false)
+
+
+## "Publishing means you agree to the guidelines.", in the field help's
+## colour and size as the theme has them now (light or dark, a desk's or a
+## finger's), its link underlined in the words.
+func _say_agree() -> void:
+	if _guidelines == null:
+		return
+	var colour: Color = get_theme_color(&"font_color", &"FieldHelp")
+	var size: int = get_theme_font_size(&"font_size", &"FieldHelp")
+	_guidelines.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_guidelines.text = "[color=#%s][font_size=%d]%s [u]%s[/u].[/font_size][/color]" % [colour.to_html(),
+		size, tr("Publishing means you agree to the"), tr("guidelines")]
+
+
+## Said again in the language chosen.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		_say_agree()
 
 
 ## The community guidelines, on the site this app talks to.
@@ -989,7 +1025,8 @@ func _lay_out() -> void:
 	_more_button.text = "Fewer options" if _more else "More options"
 	_more_button.tooltip_text = ("Who made it, what it is, tags, licence, work in progress, "
 		+ "the challenge and Ask the builders") if _compact else ("Who made it, what it is, tags, licence, "
-		+ "what changed, work in progress, how it was built, and the link's embed, Open and Unpublish")
+		+ "what changed, work in progress, the challenge, Ask the builders, and the link's embed, "
+		+ "Open and Unpublish")
 	_more_button.icon = _more_button.get_theme_icon(&"chevron_up" if _more else &"chevron_down", &"BwIcons")
 	# Simple's own Copy link, Full's in its row with the link.
 	_copy_simple.visible = _compact
@@ -1020,10 +1057,14 @@ func _dress() -> void:
 	# under the thumb on a phone's sheet (dialogs_430), and on a tablet's
 	# dialog after the sheet's alone was fixed (dialogs_1024).
 	var finger: bool = phone or BwTheme.touch or BwTheme.surface_touch
-	for link: LinkButton in [_guidelines, _ask_open]:
-		if link != null:
-			link.custom_minimum_size.y = BwTokens.CONTROL_TOUCH if finger else 0.0
-	_publish.theme_type_variation = &"SecondaryButton" if _sign_in.visible else &"PrimaryButton"
+	_ask_open.custom_minimum_size.y = BwTokens.CONTROL_TOUCH if finger else 0.0
+	# The sentence a finger tall, its words in its middle: the whole line is
+	# the guidelines' target.
+	_guidelines.custom_minimum_size.y = BwTokens.CONTROL_TOUCH if finger else 0.0
+	_say_agree()
+	# One primary: Publish signed in, Sign in to publish signed out, never both
+	# shown (_signed_out).
+	_publish.theme_type_variation = &"PrimaryButton"
 
 
 ## The on-screen keyboard up over a field typed in, and the sheet still too
@@ -1286,6 +1327,9 @@ func _show_model(said: String = "") -> void:
 	else:
 		_status.text = "This model has a link. Publish again to update what it shows." if said.is_empty() else said
 		_check_link(store.share_id, fresh, said.is_empty())
+		_signed_out(_wants_sign_in())
+		if not account.changed.is_connected(_on_account):
+			account.changed.connect(_on_account)
 	_follow_age()
 	_ask_prompt()
 	# Its way as the app knows who laid its parts; the rules ticked afresh.
@@ -1568,14 +1612,34 @@ func _fill_opens() -> void:
 ## nothing signed in, that sharing waits while the session kept here is
 ## renewed (Account.renewing), and that it needs a sign-in signed out.
 func _waiting_words() -> String:
-	_sign_in.visible = not account.renewing and not account.signed_in() and sign_in.is_valid()
+	_signed_out(_wants_sign_in())
 	if account.renewing:
 		return Account.waiting_words("Publish goes on")
-	return "" if account.signed_in() else "Sign in to Brickworks to share a model."
+	# Signed out, the intro is the one sentence and Sign in to publish says
+	# the rest (uxfixB, the lead 12-08): a second line saying it again stood
+	# over two yellow-and-grey answers, Sign in beside Publish.
+	return ""
+
+
+## Whether nobody is signed in, nor being signed in again, and the app can
+## take the person to sign in.
+func _wants_sign_in() -> bool:
+	return not account.renewing and not account.signed_in() and sign_in.is_valid()
+
+
+## Signed out ([param out]): one act, Sign in to publish, the one primary,
+## and no Publish or Share progress, which wait on it; signed in, Publish is
+## the one primary.
+func _signed_out(out: bool) -> void:
+	_sign_in.visible = out
+	_show(_publish, not out)
+	_show(_progress, not out)
 
 
 ## The account's renewal answered while the panel said it waited on it.
 func _on_account() -> void:
+	if visible:
+		_signed_out(_wants_sign_in())
 	if visible and state == "idle" and store.share_id.is_empty() \
 			and (_status.text == Account.waiting_words("Publish goes on") or _sign_in.visible):
 		_status.text = _waiting_words()
@@ -1682,7 +1746,7 @@ func _publish_on(as_wip: bool, press: int) -> String:
 		return ""
 	if token.is_empty():
 		_fail("Sign in to Brickworks to share a model.")
-		_sign_in.visible = sign_in.is_valid()
+		_signed_out(sign_in.is_valid())
 		return ""
 	if as_wip and _author.text.strip_edges().is_empty():
 		await _suggest_author()
@@ -1915,10 +1979,10 @@ static func question_for(step: int) -> String:
 
 
 ## What a question is about, in words: "Asks in Talk's Help about step 12,
-## with the 2 × 4 brick in red lit in 3D." One line for each count of parts
+## with the 2×4 brick in red lit in 3D." One line for each count of parts
 ## named, each part in a place of its own: the locale's pattern then takes
 ## each part whole ("the %s in %s"), where one place holding the list ("the
-## 2 × 4 brick in red and the 1 × 2 plate in blue") was read as one part
+## 2×4 brick in red and the 1×2 plate in blue") was read as one part
 ## (greenreds).
 static func about_words(step: int, parts: Array) -> String:
 	var named: Array = []
@@ -2322,7 +2386,7 @@ func controls_shown() -> PackedStringArray:
 	var named_controls: Dictionary = controls_by_name()
 	for name: String in named_controls:
 		if (named_controls[name] as Control).is_visible_in_tree() and name != "share_more" \
-				and not named_controls[name] is LinkButton:
+				and name != "share_guidelines" and not named_controls[name] is LinkButton:
 			shown.append(name)
 	if _sign_in.is_visible_in_tree():
 		shown.append("share_sign_in")

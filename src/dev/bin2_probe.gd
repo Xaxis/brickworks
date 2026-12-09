@@ -376,7 +376,7 @@ func _family() -> void:
 	var bricks: int = 0
 	var word := RegEx.create_from_string("\\bbrick\\b")
 	for id: String in first:
-		if word.search(Inventory._tidy(_library.parts[id].name).to_lower()) != null:
+		if word.search(PartWords.english(_library.parts[id].name).to_lower()) != null:
 			bricks += 1
 	print("    the first eight: %s" % " | ".join(names))
 	_check("%d of the first eight tiles are bricks (8): %s" % [bricks, ", ".join(first)],

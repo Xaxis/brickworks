@@ -53,11 +53,11 @@ const PLATE := "3024"
 const NEXT := "6141"
 ## Each part's tile's size line, as its tooltip says it.
 const SIZES: Dictionary = {
-	"87087": "1 x 1, a stud on one side, 1 brick",
-	"4733": "1 x 1, studs on four sides, 1 brick",
-	"30414": "4 x 1, studs on one side, 1 brick",
-	"3001": "4 x 2 studs, 1 brick",
-	"3024": "1 x 1 studs, 1 plate",
+	"87087": "1 × 1, a stud on one side, 1 brick",
+	"4733": "1 × 1, studs on four sides, 1 brick",
+	"30414": "4 × 1, studs on one side, 1 brick",
+	"3001": "4 × 2 studs, 1 brick",
+	"3024": "1 × 1 studs, 1 plate",
 }
 ## The cut shapes' rows on the keys sheet, by what each says.
 const CUT_ROWS: Array[String] = ["cut away by a box", "cut away by a sphere",
@@ -459,7 +459,7 @@ func _as_event(at: Vector2) -> Vector2:
 
 func _named(part: String) -> String:
 	var info: PartLibrary.PartInfo = _library.parts.get(part)
-	return Inventory._tidy(info.name) if info != null else part
+	return PartWords.english(info.name) if info != null else part
 
 
 func _rows(ids: PackedStringArray) -> String:

@@ -231,18 +231,18 @@ await type("Kit car");
 await key("Enter", 1200);
 await key("Control+s", 2500);
 const saved = await tree();
-// A new model, then the saved one back from Open's list, found by typing
-// its first letter as a person can once the menu is up (framesDrawn):
-// counted rows went stale when the list gained "From the library…" and
-// "Rename or delete…" above the saves (10-22).
+// A new model, then the saved one back from Open's dialog of cards
+// (OpenDialog, uxaudit3 #5), its card pressed by its model's name: counted
+// rows went stale when the list gained "From the library…" and "Rename or
+// delete…" above the saves (10-22).
 await page.mouse.click(fresh.x, fresh.y);
 await wait(1500);
 for (let n = 0; n < 10 && (await state()).bricks > 0; n++) await key("Enter", 1500);
 check(`a new model is empty (${(await state()).bricks})`, (await state()).bricks === 0);
 await clickStill(page, "open", { find: controlAt, act: click });
 await framesDrawn(page);
-await type("K");
-await key("Enter", 4000);
+await clickStill(page, "open_card:Kit car", { find: controlAt, act: click });
+await wait(4000);
 now = await until((s) => s.bricks > 0, 20);
 const reopened = now.tree || {};
 check(`opened again, the same tree (${JSON.stringify(reopened)})`,

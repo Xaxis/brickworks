@@ -628,7 +628,7 @@ func _build() -> void:
 	colours.state_when_folded = true
 	colours.name = "Colours"
 	colours.mouse_filter = Control.MOUSE_FILTER_STOP
-	colours.add_theme_stylebox_override("panel", PanelStack.section_style())
+	PanelStack.dress_section(colours)
 	var colour_box := VBoxContainer.new()
 	colour_box.add_theme_constant_override("separation", 6)
 	colours.add_child(colour_box)
@@ -717,10 +717,43 @@ func _build() -> void:
 		colours.folds_away(folded)
 
 
-## Fill in once the library is available.
+## Fill in once the library is available: the colours, and the model's own
+## set. Its list of parts is made the first time anything asks for one
+## (_list_now), never at the start: the parts browser (PartsDock) is the
+## list a person sees, on a desktop's frame and a phone's sheet alike, and
+## the bin's, made out of sight, was 0.45 s of a browser's start (startcost,
+## 12-08). What still works through the bin (a set built from, Like this,
+## the colour grid) asks for what it needs.
 func populate() -> void:
 	if library == null:
 		return
+	library.prepare_search()
+	_build_swatches()
+	_list_due = true
+	# Once Main has put it where it goes: listed now if that is in sight.
+	_list_if_seen.call_deferred()
+	# The model's own set bin, now there is a catalogue to show it from.
+	if store != null and _set_bin == null and not store.bin_sets.is_empty():
+		_follow_model()
+
+
+## Whether the list is still to be made, its chips and count with it
+## (populate).
+var _list_due: bool = false
+
+
+## The list made as the bin comes into sight, where none has been.
+func _list_if_seen() -> void:
+	if _list_due and is_visible_in_tree():
+		_run_search(_search.text)
+
+
+## The chips and the count of parts, the first time a list is made or a
+## shelf is asked for.
+func _list_now() -> void:
+	if not _list_due or library == null:
+		return
+	_list_due = false
 	# The catalogue holds 1,160 redirect stubs — "~Moved to 3665" — that
 	# forward to the part that replaced them. Counting them here promised
 	# more parts than the bin could ever show, which is one of the two
@@ -731,14 +764,8 @@ func populate() -> void:
 		if not entry.is_redirect() and entry.reachable:
 			offerable += 1
 	_offerable = offerable
-	library.prepare_search()
 	_show_search_hint()
 	_build_categories()
-	_build_swatches()
-	_run_search("")
-	# The model's own set bin, now there is a catalogue to show it from.
-	if store != null and _set_bin == null and not store.bin_sets.is_empty():
-		_follow_model()
 
 
 ## The category buttons, taken from what the catalogue actually holds.
@@ -1415,7 +1442,9 @@ func _build_swatches() -> void:
 			_palette.add_child(_flow_of(rest))
 
 	colour_total = total
-	_all_colours.text = "Current only" if everything else "All %d" % total
+	# What the press does, in words; the counts are its tooltip's. "All 320"
+	# beside the palette's "All 90 colours" was one act with two counts.
+	_all_colours.text = "Current only" if everything else "Older colours too"
 	if library.recent_since > 0:
 		_all_colours.tooltip_text = (
 			"Only the %d colours in sets since %d" % [current, library.recent_since]
@@ -1459,44 +1488,79 @@ func _add_part_colours() -> void:
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD
 	LaidOut.hold_a_word(title)
 	_palette.add_child(title)
+	# The colours sets have it in, each with its count; then, under "Also made
+	# in", those its catalogue lists that no set inventory has, with none (a
+	# row of "0 sets" under them read as a fault, polish4). Together while the
+	# counts are still on their way.
 	var flow := HFlowContainer.new()
 	flow.name = "PartColours"
+	var also := HFlowContainer.new()
+	also.name = "PartColoursAlso"
 	for pair: Array in listed:
-		var code: int = int(pair[0])
 		var many: int = int(pair[1])
-		var color: PartLibrary.BrickColor = library.colors[code]
-		# Each as wide as the widest count, "1,114 sets", so they stand in
-		# columns with room between them: as wide as their words they ran
-		# together ("1,114 sets 1,093 sets").
-		var cell := VBoxContainer.new()
-		cell.name = "part_colour_%d" % code
-		cell.custom_minimum_size.x = PART_CELL
-		cell.alignment = BoxContainer.ALIGNMENT_CENTER
-		var swatch := Swatch.new(color)
-		swatch.custom_minimum_size = Vector2(PART_SWATCH.x, PART_SWATCH.y)
-		swatch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		swatch.made_in = 1
-		swatch.set_pressed_no_signal(code == _selected_color)
-		swatch.tooltip_text = PartsBin.swatch_tip(library, color, info, 1, many)
-		swatch.accessibility_description = swatch.tooltip_text.trim_prefix(color.name).strip_edges()
-		swatch.pressed.connect(func() -> void:
-			_on_colour(code)
-			swatch_pressed.emit(code))
-		_part_swatches[code] = swatch
-		cell.add_child(swatch)
-		var counted := Label.new()
-		counted.theme_type_variation = &"StatusText"
-		counted.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		counted.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		counted.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		counted.text = tr_n("%s set", "%s sets", many) % _comma(many) if many > 0 else ""
-		if counts_coming:
-			BwSkeleton.on_line(counted, 0.72)
-		cell.add_child(counted)
-		flow.add_child(cell)
+		var in_sets: bool = counts_coming or many > 0
+		(flow if in_sets else also).add_child(_part_colour(info, int(pair[0]), many, counts_coming, in_sets))
 	_palette.add_child(flow)
+	if also.get_child_count() > 0:
+		var also_title := Label.new()
+		also_title.name = "PartColoursAlsoTitle"
+		also_title.theme_type_variation = &"SectionHeader"
+		also_title.text = tr("Also made in")
+		_palette.add_child(also_title)
+		_palette.add_child(also)
+	else:
+		also.free()
 	var line := HSeparator.new()
 	_palette.add_child(line)
+
+
+## One of the part's own colours: its swatch, and under it, where
+## [param counted], in how many sets the part comes in it.
+func _part_colour(info: PartLibrary.PartInfo, code: int, many: int, coming: bool, counted: bool) -> Control:
+	var color: PartLibrary.BrickColor = library.colors[code]
+	# Each as wide as the widest count, "1,114 sets", so they stand in
+	# columns with room between them: as wide as their words they ran
+	# together ("1,114 sets 1,093 sets").
+	var cell := VBoxContainer.new()
+	cell.name = "part_colour_%d" % code
+	cell.custom_minimum_size.x = PART_CELL
+	cell.alignment = BoxContainer.ALIGNMENT_CENTER
+	var swatch := Swatch.new(color)
+	swatch.custom_minimum_size = Vector2(PART_SWATCH.x, PART_SWATCH.y)
+	swatch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	swatch.made_in = 1
+	swatch.set_pressed_no_signal(code == _selected_color)
+	swatch.tooltip_text = PartsBin.swatch_tip(library, color, info, 1, many)
+	swatch.accessibility_description = swatch.tooltip_text.trim_prefix(color.name).strip_edges()
+	swatch.pressed.connect(func() -> void:
+		_on_colour(code)
+		swatch_pressed.emit(code))
+	_part_swatches[code] = swatch
+	cell.add_child(swatch)
+	if counted:
+		cell.add_child(sets_count(many, coming))
+	return cell
+
+
+## The count under a swatch of a part's own colours, here and on the phone's
+## Colour sheet: in how many sets the part comes in it. A colour its catalogue
+## lists that no set inventory has (Trans-Clear for a 2x4 brick) said nothing
+## under it among neighbours that each said their count, and read as broken
+## (polish4): those stand apart now, under "Also made in", every swatch of
+## the counted grid with its count. While the counts are still on their way,
+## a line's bone in its place.
+static func sets_count(many: int, coming: bool) -> Label:
+	var counted := Label.new()
+	counted.name = "Sets"
+	counted.theme_type_variation = &"StatusText"
+	counted.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	counted.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	counted.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if coming:
+		BwSkeleton.on_line(counted, 0.72)
+	else:
+		counted.text = TranslationServer.translate_plural("%s set", "%s sets", many) % _comma(many)
+	return counted
 
 
 ## A swatch of the part's own colours: wider than the groups', its count under it.
@@ -1559,8 +1623,7 @@ func _build_found(asked: String) -> void:
 	title.modulate = Color(1, 1, 1, 0.7)
 	# The first by name, so a person types only until it is the one wanted.
 	title.text = "No colour is called that" if found.is_empty() \
-		else "%s (%d) first of %d: Enter takes it" % [found[0].name, found[0].code,
-			found.size()]
+		else "%s first of %d: Enter takes it" % [PartWords.colour_shown(found[0]), found.size()]
 	_found_first = -1 if found.is_empty() else found[0].code
 	_palette.add_child(title)
 	if not found.is_empty():
@@ -2034,7 +2097,9 @@ func _swatch_tip(color: PartLibrary.BrickColor, info: PartLibrary.PartInfo,
 ## part in hand (PartsDock) as for the bin's grid: one wording.
 static func swatch_tip(from: PartLibrary, color: PartLibrary.BrickColor, info: PartLibrary.PartInfo,
 		made: int, sets: int = -1) -> String:
-	var tip: String = "%s (%d), %s" % [color.name, color.code, color.finish_name()]
+	# The colour's one name (PartWords.colour_shown), never its LDraw number
+	# beside it: "Dark Grey (8)" here was "Dark Grey" everywhere else.
+	var tip: String = "%s, %s" % [PartWords.colour_shown(color), color.finish_name()]
 	if not from.is_current(color.code) and from.recent_since > 0:
 		if from.colour_use(color.code).y > 0:
 			tip += "\nnot in a set since %d" % from.recent_since
@@ -2066,8 +2131,8 @@ func _say_colour() -> void:
 			count += int(_chosen_parts[part])
 		var what: String = "%d parts" % count
 		if info != null:
-			what = Inventory._tidy(info.name) if count == 1 \
-				else "%d × %s" % [count, Inventory._tidy(info.name)]
+			what = PartWords.shown(info.name, info.id) if count == 1 \
+				else "%d × %s" % [count, PartWords.shown(info.name, info.id)]
 		var colour: String = " in %d colours" % _chosen_colours.size()
 		if _chosen_colours.size() == 1:
 			colour = " in " + library.color(int(_chosen_colours.keys()[0])).name
@@ -2135,51 +2200,10 @@ class Swatch extends Button:
 	# 200,000-brick model, more than the finishes themselves cost in 3D.
 	func _draw() -> void:
 		var box := Rect2(Vector2.ONE, size - Vector2(2, 2))
-		var body := Color(color.shown, 1.0)
-		const F := PartLibrary.BrickColor.Finish
 		var corner: Vector2 = box.position
 		var across: Vector2 = box.size
-		if color.is_transparent():
-			var light := Color(0.82, 0.83, 0.85)
-			var dark := Color(0.45, 0.46, 0.5)
-			var half: Vector2 = across * 0.5
-			draw_rect(Rect2(corner, half), light)
-			draw_rect(Rect2(corner + half, half), light)
-			draw_rect(Rect2(corner + Vector2(half.x, 0), half), dark)
-			draw_rect(Rect2(corner + Vector2(0, half.y), half), dark)
-			draw_rect(box, Color(body, 0.62))
-		else:
-			draw_rect(box, body)
-		var finish: int = color.drawn_as
-		if finish == F.CHROME or finish == F.METAL:
-			# Bright above, dark below, the way a polished face reflects a
-			# room: sharp on chrome, soft on metallic paint.
-			var strength: float = 0.75 if finish == F.CHROME else 0.4
-			draw_rect(Rect2(corner, Vector2(across.x, across.y * 0.38)), Color(1, 1, 1, strength))
-			draw_rect(Rect2(corner + Vector2(0, across.y * 0.62), Vector2(across.x, across.y * 0.38)),
-				Color(0, 0, 0, strength * 0.6))
-		elif finish == F.PEARL:
-			draw_rect(Rect2(corner, Vector2(across.x, across.y * 0.4)), Color(1, 1, 1, 0.28))
-		elif finish == F.SPECKLE or finish == F.GLITTER or finish == F.OPAL:
-			var dot: Color = Color(color.fleck, 1.0)
-			if finish == F.GLITTER:
-				dot = dot.lightened(0.5)
-			elif finish == F.OPAL:
-				dot = Color(1, 1, 1, 0.8)
-			for at: Vector2 in [Vector2(0.25, 0.3), Vector2(0.7, 0.2), Vector2(0.5, 0.55),
-					Vector2(0.2, 0.75), Vector2(0.78, 0.72)]:
-				draw_rect(Rect2(corner + across * at - Vector2.ONE, Vector2(2, 2)), dot)
-		elif finish == F.GLOW or finish == F.FLUORESCENT:
-			_frame(box.grow(-1.0), 1.5, Color(body.lightened(0.6), 0.9))
-		elif finish == F.MILKY:
-			draw_rect(box, Color(1, 1, 1, 0.3))
-		elif finish == F.RUBBER:
-			draw_rect(Rect2(corner + Vector2(0, across.y * 0.7), Vector2(across.x, across.y * 0.3)),
-				Color(0, 0, 0, 0.3))
-		elif finish == F.FABRIC:
-			for n: int in 3:
-				draw_rect(Rect2(corner + Vector2(across.x * (0.2 + 0.3 * n), 0),
-					Vector2(1, across.y)), Color(0, 0, 0, 0.25))
+		# Drawn as what it is (ColourFace): one face for every colour grid.
+		ColourFace.paint(self, color, box)
 		if made_in > 0:
 			# The part in hand comes in it: a dot in the corner, ringed so
 			# it shows on white as well as on black.
@@ -2189,12 +2213,18 @@ class Swatch extends Button:
 		elif made_in < 0:
 			# Never made in it: dimmed.
 			draw_rect(box, Color(0.11, 0.12, 0.14, 0.6))
+		# The theme's roles, so a chosen one reads on the light theme as on the
+		# dark: its outline the strong line (a white one stands on white, a
+		# black one on black), the chosen one ringed in the accent with the
+		# panel between ring and face, as the inspector's and the target's.
+		var dark: bool = BwTheme.dark
 		if button_pressed:
-			_frame(Rect2(Vector2.ZERO, size), 2.0, Color(1, 1, 1, 0.95))
+			_frame(Rect2(Vector2.ZERO, size), 2.0, BwTokens.colour("accent_edge", dark))
+			_frame(Rect2(Vector2(2, 2), size - Vector2(4, 4)), 1.0, BwTokens.colour("panel", dark))
 		elif is_hovered():
-			_frame(Rect2(Vector2.ZERO, size), 1.0, Color(1, 1, 1, 0.6))
+			_frame(Rect2(Vector2.ZERO, size), 1.0, BwTokens.colour("ink_soft", dark))
 		else:
-			_frame(Rect2(Vector2.ZERO, size), 1.0, Color(0, 0, 0, 0.35))
+			_frame(Rect2(Vector2.ZERO, size), 1.0, BwTokens.colour("line_strong", dark))
 
 	## An outline as four filled strips, for the same reason.
 	func _frame(area: Rect2, width: float, tint: Color) -> void:
@@ -2284,6 +2314,7 @@ func controls_by_name() -> Dictionary:
 ## A part just made (Custom, My prints) is in no set: the bin goes back to
 ## the whole library to show it.
 func show_category(name: String) -> void:
+	_list_now()
 	if _categories.has(name):
 		if _set_bin != null:
 			_drop_set()
@@ -2395,6 +2426,7 @@ func _on_search_typed(text: String) -> void:
 ## (said_name), and what is typed searched in it.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		_list_if_seen()
 		_first_shown()
 	# The tiles put by, out of the window, go with the bin, and a search on a
 	# worker is waited for: it marks the parts.
@@ -2513,6 +2545,7 @@ func _process(_delta: float) -> void:
 ## frame for all of it: 1.8 s at a load past the box's cores, 2.9 to 4.5 s in
 ## watched_frames_probe (bin_first_probe, 2026-11-05).
 func _search_soon(query: String) -> void:
+	_list_now()
 	if library != null and not query.strip_edges().is_empty() and _set_bin == null \
 			and _category != TECHNIQUES and _category != PALETTES and not library.search_ready():
 		_waiting = true
@@ -2750,6 +2783,7 @@ func _list_sought(out: Array) -> void:
 func _run_search(query: String) -> void:
 	if library == null:
 		return
+	_list_now()
 	_waiting = false
 	# Asked again before the one on a worker is done: that one is not shown.
 	_settle_seek(false)
@@ -4945,16 +4979,18 @@ func _new_part_button() -> Button:
 ## for a set's, its [param key], its part and colour.
 func _bind_part_button(button: Button, info: PartLibrary.PartInfo, key: String,
 		colour: int) -> void:
-	# LDraw pads its names into columns, "Brick  1 x  2", which reads as
-	# a typo in a tooltip.
-	button.tooltip_text = "%s\n%s\n%s" % [info.id, Inventory._tidy(info.name), size_words(info)]
+	# The app's one name for the part (PartWords.shown): LDraw's padded
+	# "Brick  1 x  2" read as a typo, and its tidied "Brick 1 x 2" was a
+	# second spelling beside the tile's "Brick 1×2".
+	var named: String = PartWords.shown(info.name, info.id)
+	button.tooltip_text = "%s\n%s\n%s" % [info.id, named, size_words(info)]
 	# The id, on the button, rather than read back out of the tooltip.
 	# The tooltip starts with the id and then a newline, so matching it
 	# by prefix lights 30055 when you pick 3005 — and there is no reason
 	# for a lookup to go through a string meant for a person.
 	button.set_meta("part", info.id)
 	# Its title, as a screen reader says it, and its number and size after.
-	button.accessibility_name = "%s, %s" % [Inventory._tidy(info.name), info.id]
+	button.accessibility_name = "%s, %s" % [named, info.id]
 	button.accessibility_description = size_words(info)
 	button.button_pressed = info.id == _selected_part and colour == _selected_color
 	button.tooltip_text += "\nRight-click to keep it in Favourites, or drag it onto the model"
@@ -5007,15 +5043,13 @@ static func tile_name(info: PartLibrary.PartInfo) -> String:
 		var given: String = PartPrints.given_name(info.name)
 		if not given.is_empty():
 			return given
-	var name: String = Inventory._tidy(info.name)
-	while not name.is_empty() and name[0] in ["=", "~", "_"]:
-		name = name.substr(1)
+	# The app's one name for a part (PartWords.english), its brackets left
+	# to the tooltip.
+	var name: String = PartWords.english(info.name)
 	var bare: String = BRACKETED.sub(name, "", true)
 	if not bare.strip_edges().is_empty():
 		name = bare
-	name = SIZE_WORDS.sub(name, "$1×", true)
-	name = name.replace("Slope Brick ", "Slope ")
-	return Inventory._tidy(name)
+	return PartWords.english(name)
 
 
 ## [param info]'s tile name in the language in use, as LEGO's own sites
@@ -5032,9 +5066,8 @@ static func said_name(info: PartLibrary.PartInfo) -> String:
 
 
 ## What a name puts in brackets, "(Thick C-Clip)", which a tile leaves to
-## its tooltip; and a size's " x " between two numbers.
+## its tooltip.
 static var BRACKETED := RegEx.create_from_string("\\s*[(\\[][^)\\]]*[)\\]]")
-static var SIZE_WORDS := RegEx.create_from_string("(\\d) x (?=\\d)")
 
 
 ## [param label]'s name in its lines at [param width]: broken between words,
@@ -5426,20 +5459,21 @@ static func side_words(info: PartLibrary.PartInfo) -> String:
 	return ON_SIDES_WORDS[clampi(sides, 1, 4)]
 
 
-## A tile's size line: "2 x 4 studs, 1 brick"; and for a part with studs on
-## its sides, the studs on top and then those: "1 x 1, a stud on one side, 1
-## brick" (87087), where its box made it "1 x 2 studs".
+## A tile's size line: "2 × 4 studs, 1 brick"; and for a part with studs on
+## its sides, the studs on top and then those: "1 × 1, a stud on one side, 1
+## brick" (87087), where its box made it "1 × 2 studs". A size is written
+## with "×", as the inspector's and the model's are (ModelSize.studs_words).
 static func size_words(info: PartLibrary.PartInfo) -> String:
 	var studs: Vector2i = top_studs(info)
 	var sides: String = side_words(info)
 	# A brick's height is a sentence of its own, so a language says it in
 	# bricks (Stein), where "1 brick" alone is a count of parts (Teil).
 	if _height_text(info) == "1 brick":
-		return "%d x %d studs, 1 brick" % [studs.x, studs.y] if sides.is_empty() \
-			else "%d x %d, %s, 1 brick" % [studs.x, studs.y, sides]
+		return "%d × %d studs, 1 brick" % [studs.x, studs.y] if sides.is_empty() \
+			else "%d × %d, %s, 1 brick" % [studs.x, studs.y, sides]
 	if sides.is_empty():
-		return "%d x %d studs, %s" % [studs.x, studs.y, _height_text(info)]
-	return "%d x %d, %s, %s" % [studs.x, studs.y, sides, _height_text(info)]
+		return "%d × %d studs, %s" % [studs.x, studs.y, _height_text(info)]
+	return "%d × %d, %s, %s" % [studs.x, studs.y, sides, _height_text(info)]
 
 
 ## [param colour], a set's tile's own, is taken in hand with the part.
@@ -6284,7 +6318,7 @@ func _say_last(world: BrickWorld) -> void:
 func _part_and_colour(key: String) -> Array:
 	var info: PartLibrary.PartInfo = library.parts.get(Collection.part_of(key))
 	var colour: PartLibrary.BrickColor = library.color(Collection.colour_of(key))
-	return [Inventory._tidy(info.name) if info != null else Collection.part_of(key),
+	return [PartWords.english(info.name) if info != null else Collection.part_of(key),
 		colour.name.replace("_", " ") if colour != null else "colour %d" % Collection.colour_of(key)]
 
 

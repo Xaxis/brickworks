@@ -23,8 +23,12 @@
 ##           view kept, renamed, a model opened over it the bar's way), then
 ##           Simple: kept or Simple's own plate, asked or not, Undo after, and
 ##           the unsaved state after.
-##   welcome the studio's first screen's Start in Simple (begin_simple) over a
-##           saved model of the person's, and over one with unsaved work.
+##   welcome Simple chosen over a saved model of the person's, and over one
+##           with unsaved work, as a person chooses it now (More's Simple mode
+##           on a phone, the bar's switch on a desktop, which is the welcome's
+##           own Simple | Full): the model and its changes stay, nothing asked.
+## Save in Simple is pressed where a person finds it: the unsaved dot, else
+## More's Save on a phone, Ctrl+S on a desktop.
 ##   restart (--boot=full: the app started in Full, as a first visit's car)
 ##           the car left untouched, autosave on: is it written; started
 ##           again (a probe skips the start's restore, so it is run as the
@@ -211,10 +215,9 @@ func _case_bytes() -> void:
 			var said: Array = []
 			if arm == "simple":
 				await _to_simple()
-				var pressed: bool = await _press_button("save")
-				if not pressed:
-					said.append("Simple's Save not pressable (disabled %s)"
-						% str((_simple.call("button", "save") as Button).disabled))
+				var how: String = await _press_save()
+				if how.begins_with("no "):
+					said.append(how)
 			else:
 				_shell().run("save")
 			said.append_array(await _answer_saves("Answered"))
@@ -246,6 +249,37 @@ func _case_bytes() -> void:
 				bool(simple["same"]))
 	await _to_full()
 	_empty_saves()
+
+
+## Save pressed in Simple where a person finds it now: the unsaved dot, which
+## is Save in both modes while the model has changes (studio3: the phone's top
+## bar's, the desktop tab's); with none, a phone's More, whose first rows hold
+## Save, and a desktop's Ctrl+S. Simple's own Save button, which floated over
+## the model, went (uxaudit3, item 9), and with nothing changed the dot is not
+## there: the five unedited models found no Save to press. What it pressed;
+## "no ..." where it found none.
+func _press_save() -> String:
+	if await _press_button("save"):
+		return "the dot"
+	if _phone == null:
+		_shell().run("save")
+		await _frames(4)
+		return "Ctrl+S"
+	_phone.call("_chose", "more")
+	await _frames(10)
+	var row: Button = _phone.find_child("quick_save", true, false) as Button
+	if row == null or not row.is_visible_in_tree() or row.disabled:
+		var why: String = "no Save in Simple: no dot, and More %s" % ("without Save" if row == null
+			else "with Save %s" % ("greyed" if row.disabled else "out of sight"))
+		_phone.call("_chose", "more")
+		await _frames(4)
+		return why
+	if DisplayServer.get_name() == "headless":
+		row.pressed.emit()
+	else:
+		await _tap_at(row.get_global_rect().get_center())
+	await _frames(4)
+	return "More's Save"
 
 
 # -- dialog ----------------------------------------------------------------------------
@@ -520,10 +554,17 @@ func _case_car() -> void:
 # -- welcome ---------------------------------------------------------------------------
 
 
+## Simple chosen over a model of the person's, the way a person chooses it now.
+## StudioStart's Start in Simple (begin_simple), a new start that asked over
+## unsaved work, went with its first-visit card (6ec7c2b50): the welcome a
+## first visit meets offers Simple or Full at its foot, which is the app bar's
+## switch (Main.use_controls), and over a model of the person's the switch is
+## the way in: More's Simple mode on a phone, the bar's Simple | Full on a
+## desktop. A switch of controls starts nothing new, so over a saved model and
+## over unsaved work alike the model stays, its changes kept, nothing asked
+## (simplesave F5: a saved model was put away for a plate unasked).
 func _case_welcome() -> void:
 	_empty_saves()
-	var start: Control = _main.call("_studio_start_now")
-	var begin: Callable = start.get("begin_simple")
 	for unsaved: bool in [false, true]:
 		await _to_full()
 		_put_new_away()
@@ -535,23 +576,56 @@ func _case_welcome() -> void:
 			_builder.paint_brick(int(_plain_ids()[0]), 14)
 		await _frames(4)
 		var had: Array = _parts_now()
-		begin.call()
+		var how: String = await _choose_simple()
 		await _frames(10)
 		var asked: bool = _bar().get("_confirm_new") != null
 		var now: Array = _parts_now()
-		_note2("Start in Simple over Mine (%s): %s, \"%s\", asked %s, layer %s" % [
+		var layer: String = str(_main.call("controls_layer"))
+		_note2("Simple by %s over Mine (%s): %s, \"%s\", asked %s, unsaved %s, layer %s" % [how,
 			"unsaved" if unsaved else "saved", "kept" if now == had else ("a new plate" if now.is_empty()
-			else "changed"), _store.title, str(asked), str(_main.call("controls_layer"))])
+			else "changed"), _store.title, str(asked), str(_store.has_unsaved_work()), layer])
 		if unsaved:
-			_check("Start in Simple over a model with unsaved work: asked first, nothing lost",
-				asked and now == had)
+			_check("Simple chosen over a model with unsaved work (%s): in Simple, the model and its change kept, nothing asked"
+				% how, layer == "simple" and now == had and _store.has_unsaved_work() and not asked)
 		else:
-			_check("Start in Simple over the person's saved model: the model stays on the screen (%s)"
-				% ("kept" if now == had else "put away for a new plate, unasked"), now == had)
+			_check("Simple chosen over the person's saved model (%s): in Simple, the model stays on the screen (%s), nothing asked"
+				% [how, "kept" if now == had else "put away for a new plate, unasked"],
+				layer == "simple" and now == had and not asked)
 		_put_new_away()
 		await _frames(4)
 	await _to_full()
 	_empty_saves()
+
+
+## Simple chosen from Full as a person chooses it: More's Simple mode on a
+## phone (its first rows), the bar's switch on a desktop. What it pressed.
+func _choose_simple() -> String:
+	if _phone != null:
+		_phone.call("_chose", "more")
+		await _frames(10)
+		var row: Button = _phone.find_child("quick_simple_mode", true, false) as Button
+		if row != null and row.is_visible_in_tree() and not row.disabled:
+			if DisplayServer.get_name() == "headless":
+				row.pressed.emit()
+			else:
+				await _tap_at(row.get_global_rect().get_center())
+			await _frames(6)
+			await _settle()
+			return "More's Simple mode"
+		_phone.call("_chose", "more")
+		await _frames(4)
+		return "nothing: no Simple mode in More"
+	var named: Dictionary = _bar().controls_by_name()
+	var simple: Button = named.get("controls_simple") as Button
+	if simple != null and simple.is_visible_in_tree():
+		if DisplayServer.get_name() == "headless":
+			simple.pressed.emit()
+		else:
+			await _tap_at(simple.get_global_rect().get_center())
+		await _frames(6)
+		await _settle()
+		return "the bar's Simple"
+	return "nothing: no Simple on the bar"
 
 
 

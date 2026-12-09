@@ -1,5 +1,5 @@
 ---
-ai: In Simple a tap selects a part and brings Turn, Copy and Delete; a drag moves it with what rests on it; a finger held still lifts it and what stands on it: let go there and More like this opens, the part lit and its family beside it, and a tap swaps it in place on its studs (or says why it does not fit); drag instead and the whole stack moves and stays selected, so Copy copies the stack. Simple's Save and Share sit over the model on a phone or tablet, and in the studio's top bar on a computer, where a selected part's Turn, Copy and Delete stand in the bar beside it, Full's own bar with Simple's acts; Share is Full's share panel cut to its first few controls, with More options for the rest. A model from Full opens whole, and Full's own settings come back as they were.
+ai: In Simple a tap selects a part and brings Turn, Copy and Delete; a drag moves it with what rests on it; a finger held still lifts it and what stands on it: let go there and More like this opens, the part lit and its family beside it, and a tap swaps it in place on its studs (or says why it does not fit); drag instead and the whole stack moves and stays selected, so Copy copies the stack. Simple's Undo, Redo, Fit, Save (the unsaved dot by the name) and Share are the top bar's on a phone or tablet, with its status line over the tray, and the studio's top bar's on a computer, where a selected part's Turn, Copy and Delete stand in the bar beside it, Full's own bar with Simple's acts; Share is Full's share panel cut to its first few controls, with More options for the rest. A model from Full opens whole, and Full's own settings come back as they were.
 rules:
   - Simple never changes a part in a sub-assembly, a locked part, a part turned off the quarter or tilted, a bendy part or a figure's part.
   - Simple places at the model's top, on the studs, upright, a quarter turn at a time; Full's snap, turn step and tool are put back as they were on the way out, and the sub-assembly Full was inside where nothing was chosen in Simple.
@@ -8,7 +8,7 @@ rules:
   - A hold on a placed part in Simple, let go without moving, opens More like this: that part first and lit, then its family (the same brick in other lengths and widths, the same slope at other angles), then the rest of its kind.
   - A tap in More like this swaps the placed part for the one tapped where it stands, on its studs, in its colour, as one Undo; where it would not fit (no room, nothing under it, off the plate, or a part it holds left in the air: one on it, one clipped under it, a sticker on its face) nothing changes and the sheet says why.
   - A hold on a placed part then a drag lifts it with every part held up only through it, lays them on the studs together as one Undo, and leaves them all selected, so Copy copies the stack; a part Simple leaves as it is standing on it stops the lift, with the reason.
-  - Simple has its own Save and Share over the model on a phone or tablet, and the studio's top bar's on a computer (its model tab, Undo, Redo, Save and Share; Full's menus and Find a command are not shown): Save asks a new model's name first; Share opens the studio's share panel with the Name, List it in the gallery, Publish, Close, Copy link once there is a link, the guidelines and More options, which opens the rest of Full's form, nothing lost.
+  - Nothing of Simple's floats over the model: on a phone or tablet its Undo, Redo, Fit (where the bar has room), Save (the unsaved dot) and the one Share are the top bar's, and what it says is on the status line over the tray; on a computer, the studio's top bar's (its model tab, Undo, Redo, Save and Share; Full's menus and Find a command are not shown): Save asks a new model's name first; Share opens the studio's share panel with the Name, List it in the gallery, Publish, Close, Copy link once there is a link, the guidelines and More options, which opens the rest of Full's form, nothing lost.
 title: Change and share in Simple
 nav: Change and share
 description: In Simple, move, turn, copy and delete parts, hold one for more like it or to lift a stack, undo, frame the view, and save and share without leaving Simple.
@@ -26,7 +26,7 @@ Tap a part on the model to select it. **Turn**, **Copy** and **Delete** come up 
 - **Delete** takes it off. Or drag it onto the red bin that shows while you move a part.
 - Tap a colour to paint the selected part.
 
-![A little red, yellow and blue house with a white roof on a 16 by 16 baseplate in Simple on a phone, one roof slope selected, Save and Share at the top left, and the round Turn, Copy and Delete buttons up on the right over the tray.](/docs/img/simple-selected.webp "A tap on a part selects it: Turn, Copy and Delete come up beside it.")
+![A little red, yellow and blue house with a white roof on a 16 by 16 baseplate in Simple on a phone, one roof slope selected, the unsaved dot and Undo along the top with Share lit, and Turn, Copy and Delete over the tray.](/docs/img/simple-selected.webp "A tap on a part selects it: Turn, Copy and Delete come up over the tray.")
 
 ## Hold a part: more like it, or the whole stack {#hold}
 
@@ -36,7 +36,7 @@ Hold your finger still on a part for a moment (with a mouse, hold the button dow
 - **Drag** instead, and the part comes with everything standing on it, as your hand would lift it. Let go and the stack snaps to the studs, as one step to undo, and stays selected, so **Copy** copies it and a colour paints it all.
 - A part Simple leaves as it is is never carried: if one stands on the part you hold, Simple says so and moves nothing.
 
-![More like this open over a phone's Simple, for the house's red 2 x 4 brick: the 2 x 4 lit first, then the 2 x 2, 1 x 2, 1 x 4, 1 x 1, 1 x 3, 2 x 3, 2 x 6 and 2 x 8 bricks, each pictured in its red, under a box to find one and the line saying to tap one to swap it in.](/docs/img/simple-like-phone.webp "Hold a part and let go: More like this, its family first.")
+![More like this open over a phone's Simple, for the house's red 2 x 4 brick: the 2 x 4 lit first, then the 2 x 2, 1 x 2, 1 x 4, 1 x 1 and 1 x 3 bricks and more below, each pictured in its red, under a box to find one and the line saying to tap one to swap it in.](/docs/img/simple-like-phone.webp "Hold a part and let go: More like this, its family first.")
 
 <!-- covers
 ui:more like this and the stack in simple
@@ -44,21 +44,21 @@ ui:more like this and the stack in simple
 
 ## Undo, redo and the view {#view}
 
-- **Undo** and **Redo** are the big round buttons at the foot on a phone held upright, and up the left side on a tablet. On a computer they are in the top bar, where Full has them. Tap with two fingers to undo, and with three to redo.
+- **Undo** and **Redo** are in the top bar, where Full has them, on a phone, a tablet and a computer alike. Tap with two fingers to undo, and with three to redo.
 - Drag with **two fingers** to turn the view, and pinch to zoom. One finger never moves the view.
-- **Fit** frames the model in the room the bars leave. Simple frames it again by itself when a notice, the challenge line or a set's steps come or go, or the phone turns, as long as you have not moved the view.
+- **Fit** (in the top bar on a tablet or a phone on its side, in the tool bar on a computer) frames the model in the room the bars leave. Simple frames it again by itself when a notice, the challenge line or a set's steps come or go, or the phone turns, as long as you have not moved the view.
 - With a mouse, drag on empty space to turn the view, and use the wheel to zoom.
 - With a keyboard, [[Delete]], [[Ctrl+Z]], [[Ctrl+Shift+Z]], [[Ctrl+C]], [[Ctrl+V]] and [[Ctrl+D]] work as in Full, and so do New, Open, Save, Settings and the keys sheet. Keys for panels Simple does not show wait for Full.
 
 ## Save and share {#save}
 
-**Save** and **Share** are at the top left of the model on a phone or a tablet, dimmed until there is something to keep. On a computer they are in the top bar beside **Simple | Full**, with your model's tab at its left, as in Full; only Full's menus and Find a command are not there.
+**Share** is the yellow button at the top bar's right, on a phone, a tablet and a computer. **Save** is the yellow dot beside your model's name while there is something not yet kept: tap or click it. On a computer the top bar is Full's, with your model's tab at its left; only Full's menus and Find a command are not there.
 
 - **Save** keeps the model under its name. A new model asks what to call it first.
 - **Share** opens the share panel with just what sharing needs: the **Name**, **List it in the gallery**, **Publish** and **Close**, and once it is published, its link with **Copy link**.
 - **More options** opens the rest of [Full's Share form](/docs/sharing#share), such as who made it, tags, the licence and [Ask the builders](/docs/talk#ask). They hold the same values, so what you set there is sent when you publish, even after **Fewer options** puts it away.
 
-![Share in Simple on a phone: Share this model, A link anyone can open, with no account, the Name, List it in the gallery ticked, Publish, the guidelines, More options and Close.](/docs/img/simple-share-phone.webp "Share in Simple: the name, the gallery and Publish; More options holds the rest.")
+![Share in Simple on a phone: Share this model, A link anyone can open, with no account, the Name, List it in the gallery ticked, More options, the guidelines and Publish, with × at the top to close it.](/docs/img/simple-share-phone.webp "Share in Simple: the name, the gallery and Publish; More options holds the rest.")
 
 ## Models from Full {#from-full}
 

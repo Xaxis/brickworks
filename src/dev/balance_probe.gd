@@ -527,7 +527,7 @@ func _said_by_kind() -> void:
 	lines.append(str(drag.call("_standing_words", tipping, true)))
 	lines.append(str(drag.call("_standing_words", tipping, false)))
 	drag.free()
-	var name_words: String = Bodies._short((_library.parts["3005"] as PartLibrary.PartInfo).name)
+	var name_words: String = PartWords.english((_library.parts["3005"] as PartLibrary.PartInfo).name)
 	for code: String in ["de", "fr", "es"]:
 		Language.apply(code)
 		var english: Array = []

@@ -568,7 +568,7 @@ static func _farthest(from: PackedVector3Array, onto: PackedVector3Array, most: 
 
 func _name(part: String) -> String:
 	var info: PartLibrary.PartInfo = _library.parts.get(part)
-	return Inventory._tidy(info.name) if info != null else part
+	return PartWords.english(info.name) if info != null else part
 
 
 func _select(ids: Array) -> void:

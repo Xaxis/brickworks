@@ -373,7 +373,9 @@ func _add(by_key: Dictionary, library: PartLibrary, part_id: String, color_code:
 		var color: PartLibrary.BrickColor = library.color(color_code)
 		lot = Lot.new()
 		lot.part_id = part_id
-		lot.name = _tidy(info.name if info != null else part_id)
+		# The app's one spelling of a part (PartWords.english), as the parts
+		# list, the booklet, the shop lists and the tools say it.
+		lot.name = PartWords.english(info.name if info != null else part_id)
 		# A made part has no element number and no shop to buy it from:
 		# the list says so rather than leaving it to look like one LEGO
 		# makes.
@@ -407,19 +409,6 @@ func _add(by_key: Dictionary, library: PartLibrary, part_id: String, color_code:
 	pieces += 1
 	grams += lot.each_grams
 	return lot
-
-
-## LDraw pads names into columns — "Brick  2 x  4" — which reads as a
-## typo anywhere the column is not there; and marks its own kinds of file
-## at a name's start, = an alias, ~ a part not used alone, _ one in a fixed
-## colour, which mean nothing to a person: a friend's Studio file listed
-## "=Tile 1 x 2 Chamfered with 2 Top Indentations" (ux13's walk, p6). As
-## the booklet already says them (Instructions).
-static func _tidy(raw: String) -> String:
-	var name: String = raw.strip_edges().lstrip("=~_|").strip_edges()
-	while name.contains("  "):
-		name = name.replace("  ", " ")
-	return name
 
 
 ## For a spreadsheet, or for pasting into a shop's bulk-add box.
@@ -458,7 +447,7 @@ func to_text(title: String = "Model") -> String:
 		title, Counted.of(pieces, "piece"), Counted.of(lots.size(), "lot"), weight()])
 	lines.append("")
 	for lot: Lot in lots:
-		lines.append("%4d x  %-9s %-8s %-32s %s" % [
+		lines.append("%4d ×  %-9s %-8s %-32s %s" % [
 			lot.count, lot.part_id, lot.element,
 			lot.name.substr(0, 32), lot.color_name])
 	return "\n".join(lines) + "\n"

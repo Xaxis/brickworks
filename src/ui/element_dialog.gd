@@ -259,6 +259,10 @@ func _build() -> void:
 		choice.text = entry[1]
 		choice.tooltip_text = entry[2]
 		choice.toggle_mode = true
+		# A chip, as the parts browser's Recent and Favourites, ringed when
+		# chosen: as plain buttons, Wedge chosen looked the same as Brick
+		# beside it (the docs' figures-part-maker, captions 12-08).
+		choice.theme_type_variation = &"Chip"
 		choice.button_group = family_group
 		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		choice.pressed.connect(func() -> void: _choose_family(index))
@@ -617,7 +621,7 @@ func _show_spec() -> void:
 	_filling = true
 	var shown: Button = _family_buttons.get(_spec.family)
 	if shown != null:
-		shown.set_pressed_no_signal(true)
+		BwSegmented.press_only(shown)
 	_across.value = _spec.across
 	_deep.value = _spec.deep
 	_plates.value = _spec.plates
@@ -694,7 +698,7 @@ func _show_edit() -> void:
 	_modify_note.text = ("Changing %s, %s, from its own geometry: whatever you do not "
 		+ "change stays as the LEGO Group made it. Longer, wider and taller repeat a slice of it; "
 		+ "or press a family to make a new part instead.") % [_edit.from,
-		Inventory._tidy(info.name) if info != null else ""]
+		PartWords.english(info.name) if info != null else ""]
 	_modify_note.visible = true
 	_filling = false
 	_changed()
@@ -861,7 +865,7 @@ static func describe_modified(edit: RefCounted, built: RefCounted) -> String:
 			on_top += 1
 	var aside: int = int(counts.get("stud", 0)) - on_top
 	var words: String = "%s — %.1f x %.1f mm, %.1f mm tall with its studs. " % [
-		Inventory._tidy(built.name), size.x * MM, size.z * MM, size.y * MM]
+		PartWords.english(built.name), size.x * MM, size.z * MM, size.y * MM]
 	words += Language.count(on_top, "%d stud on top", "%d studs on top") % on_top
 	if aside > 0:
 		words += ", %d on its sides" % aside
@@ -893,7 +897,7 @@ static func describe(spec: ElementMaker.Spec, built: RefCounted) -> String:
 		# Drawn standing, as 87994 is: its length is its height.
 		return ("%s — %.1f mm long and %.1f mm across: a clip grips it anywhere along "
 			+ "it, and either end goes into a hollow stud.") % [
-			Inventory._tidy(ElementMaker.title_for(spec)), size.y * MM, size.x * MM]
+			PartWords.english(ElementMaker.title_for(spec)), size.y * MM, size.x * MM]
 	var body: float = spec.plates * ElementMaker.PLATE
 	var on_top: int = 0
 	var aside: int = 0
@@ -908,7 +912,7 @@ static func describe(spec: ElementMaker.Spec, built: RefCounted) -> String:
 	var under: int = int(built.connector_counts.get("tube", 0))
 	var holes: int = int(built.connector_counts.get("pin_hole", 0))
 	var words: String = "%s — %.1f x %.1f mm, %.1f mm tall without studs. " % [
-		Inventory._tidy(ElementMaker.title_for(spec)), size.x * MM, size.z * MM,
+		PartWords.english(ElementMaker.title_for(spec)), size.x * MM, size.z * MM,
 		body * MM]
 	words += Language.count(on_top, "%d stud on top", "%d studs on top") % on_top
 	if aside > 0:

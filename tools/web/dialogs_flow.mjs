@@ -15,8 +15,8 @@
 // as a finger does (the list scrolled to the row and the row tapped):
 //
 //   Save as        typed into above the keyboard, saved under a new name
-//   Open           its menu; Rename or delete saved models: one renamed,
-//                  then deleted, each asked and answered
+//   Open           its dialog of model cards; its Rename or delete…: one
+//                  renamed, then deleted, each asked and answered
 //   Versions       a version kept
 //   Share          the name typed above the keyboard; published by link
 //                  where signed in to a deployment, as an account of the
@@ -448,13 +448,15 @@ try {
       }
     }
 
-    // Open: its menu, and Rename or delete saved models.
+    // Open: its dialog of model cards (OpenDialog, uxaudit3 #5; it was a
+    // menu of words), and Rename or delete… at its head, pressed as a
+    // finger presses it, for the saved models.
     if (step("saved")) {
       await more("open");
-      const menu = await audit("open_menu", /PopupMenu/);
-      const manage = (menu?.texts || []).find((t) => /^Rename or delete saved models/.test(t.text));
-      if (check(`the menu has Rename or delete saved models (${manage ? manage.box : "none"})`, Boolean(manage))) {
-        await tapBox(manage.box);
+      await audit("open_dialog", /^Open$/, ["open_from_file", "open_from_library", "open_manage", "open_done"]);
+      const manage = await where("open_manage", 10);
+      if (check(`Open has its Rename or delete… (${manage ? `${manage.w}x${manage.h}` : "none"})`, Boolean(manage))) {
+        await press("open_manage", 10);
         await audit("saved_models", /^Saved models$/, ["saved_rename_1", "saved_delete_1", "saved_close"]);
         if (await press("saved_rename_1", 10)) {
           await audit("rename", /^Rename$/, ["saved_rename_name", "saved_rename_ok"]);
@@ -500,8 +502,8 @@ try {
     // Share: its name typed above the keyboard; published where signed in.
     if (step("share")) {
       await more("share");
-      const form = ["share_name", "share_list", "share_publish", "share_question", "share_ask", "share_more",
-        "share_done"];
+      // The challenge and Ask the builders under More options (uxaudit3 #4).
+      const form = ["share_name", "share_list", "share_publish", "share_more", "share_done"];
       await audit("share", /SharePanel|Share this model/, form);
       if (await typeInto("share_name", named)) {
         await audit("share_typing", /SharePanel|Share this model/, form);
@@ -513,7 +515,7 @@ try {
       // (sharefull, APP_UX13 unit 3): every one of it a fingertip too.
       if (await press("share_more", 5)) {
         await audit("share_more", /SharePanel|Share this model/, ["share_credit", "share_about", "share_tags", "share_kind",
-          "share_licence", "share_progress", "share_publish", "share_done"]);
+          "share_licence", "share_progress", "share_question", "share_ask", "share_publish", "share_done"]);
       }
       const publish = (await controls()).share_publish;
       const signed = (await page.evaluate(() => window.brickworksAccount || {})) || {};

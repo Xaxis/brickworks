@@ -134,7 +134,7 @@ static func _row_said(row: Dictionary, library: PartLibrary) -> String:
 	for combo: Dictionary in row.get("combos", []):
 		var pieces := PackedStringArray()
 		for piece: Array in combo["parts"]:
-			pieces.append("%d x %s" % [int(piece[1]), _part(str(piece[0]), library)])
+			pieces.append("%d × %s" % [int(piece[1]), _part(str(piece[0]), library)])
 		stand_in.append("%s in its colour for %s" % [" and ".join(pieces),
 			"one of them" if int(combo["qty"]) == 1 else "%d of them" % int(combo["qty"])])
 	return "%s in %s: %d used, they own %d, %d over%s" % [_part(part, library),
@@ -144,7 +144,7 @@ static func _row_said(row: Dictionary, library: PartLibrary) -> String:
 
 static func _part(part: String, library: PartLibrary) -> String:
 	var info: PartLibrary.PartInfo = library.parts.get(part) if library != null else null
-	return "%s %s" % [part, Inventory._tidy(info.name)] if info != null else part
+	return "%s %s" % [part, PartWords.english(info.name)] if info != null else part
 
 
 static func _colour(code: int, library: PartLibrary) -> String:

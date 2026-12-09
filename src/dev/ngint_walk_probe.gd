@@ -31,12 +31,24 @@ var _out: String = "user://ngint_walk"
 var _themes: Array = [true, false]
 var _tag: String = ""
 var _n: int = 0
-var _world: BrickWorld
-var _builder: Builder
+## The model shown, read from Main each time: with document tabs on (always,
+## for a person), New over the car opens a tab of its own, and Main's world,
+## builder and store follow the tab shown (DocRebind.move). Kept from the
+## start, they were the car's: the walk counted the car's 61 parts on the new
+## tab's empty baseplate, added its hinge to the hidden car, and opened the
+## saved model into it (EDIT TRIPWIRE, redprobes2).
+var _world: BrickWorld:
+	get:
+		return _main.get("_world") as BrickWorld
+var _builder: Builder:
+	get:
+		return _main.get("_builder") as Builder
+var _store: ModelStore:
+	get:
+		return _main.get("_store") as ModelStore
 var _camera: CadCamera
 var _shell: Shell
 var _verbs: EditVerbs
-var _store: ModelStore
 var _placed: Array[int] = []
 var _part: int = 0
 var _mouse_at := Vector2.ZERO
@@ -91,12 +103,9 @@ func _run() -> void:
 	await SignInHelper.put_away_first_screen(_main)
 	_main.call("use_controls", &"simple" if _walk == "simple" else &"full")
 	await _settle()
-	_world = _main.get("_world")
-	_builder = _main.get("_builder")
 	_camera = _main.get("_camera")
 	_shell = _main.get("_shell")
 	_verbs = _main.get("_verbs")
-	_store = _main.get("_store")
 	var size: Vector2i = DisplayServer.window_get_size()
 	print("ngint walk: %s in a %d x %d window" % [_walk, size.x, size.y])
 	for dark: bool in _themes:
@@ -710,7 +719,14 @@ func _save_and_open() -> void:
 		if _model_parts() == 0:
 			break
 		await process_frame
-	_store.open(path)
+	# As a person's open of a saved model goes (StudioStart's open_saved): asked
+	# over the tab shown, which goes beside it unless the tab is untouched, then
+	# the bar's open into the tab shown. Not the store's own open of a document
+	# kept from the start, which landed in the hidden car (EDIT TRIPWIRE).
+	if await bar.ask_to_replace("“%s”" % name):
+		var placed: int = await bar.open_with_progress(path)
+		if placed >= 0:
+			bar.opened.emit(placed)
 	for _i: int in 900:
 		if _model_parts() >= count:
 			break

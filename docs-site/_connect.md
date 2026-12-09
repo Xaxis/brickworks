@@ -16,7 +16,7 @@ description: Add Brickworks to {called}, sign in once, and it builds in your ope
 ## Before you start {#before}
 
 - **Who can add it:** {plan} *Checked on {checked}.*
-- **In Brickworks:** an account, and the assistant on: **Tools › Settings…**, *Assistant (AI)*, **Show the assistant**. Or [open the app with it on](/app?assistant=on).
+- **In Brickworks:** an account, and the assistant on: **Tools › Settings…**, **Assistant**, **Show the assistant**. Or [open the app with it on](/app?assistant=on).
 <!-- if limits -->
 - **Not yet:** {limits}
 <!-- end -->

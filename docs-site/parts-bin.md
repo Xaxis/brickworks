@@ -18,11 +18,11 @@ ui:parts bin
 
 ## Search for a part {#search}
 
-![The Parts tab with slope 2 x 2 typed in its search, how many it found under the chips, and the slopes it found as tiles with their names and numbers.](/docs/img/parts-bin-search.webp "Type what you want: the parts browser finds it by name, number or the words builders use.")
+![The parts browser with slope 2 × 2 in its search, how many it found under the chips, and the slopes it found as tiles with their names and numbers.](/docs/img/parts-bin-search.webp "Type what you want: the parts browser finds it by name, number or the words builders use.")
 
 Press [[/]] and type what you want: *2x4 brick*, *slope 45*, *wheel*, *window*, a part number like *3001*, or what is printed on it, with *print*: *control panel print*. Click a part to take it in hand.
 
-- A size alone is a brick: *2x4* lists Brick 2 × 4 first. A size with a kind lists that kind first: *2x2 tile* is tiles.
+- A size alone is a brick: *2x4* lists Brick 2×4 first. A size with a kind lists that kind first: *2x2 tile* is tiles.
 - Builders' words work: *SNOT* finds bricks with side studs and brackets, *cheese* the small slopes, *Erling* the headlight brick, *Travis* the brick with studs on four sides, *macaroni* the curved corners, *roof* the plain slopes the LEGO Group calls roof tiles (parts named Roof follow).
 - A part's name and number are under its picture. A count like **+82** on a tile is its prints and other versions, folded under it: press the count, or [[V]], to show them.
 
@@ -78,11 +78,11 @@ Select a part, or take one in hand, and choose **Fits**: the browser lists what 
 
 ## Like this {#like-this}
 
-**Like this** lists parts of its size and kind first, those real sets use most, then the rest of its size (a 2 × 4 brick's Plate 2 × 4 and Tile 2 × 4), then its kind in other sizes. Click one, or tap it, and every selected part is swapped for it, keeping its place, turn, colour and step. **Edit › Replace…**, or Replace… on a part's right-click menu, opens it for the selection.
+**Like this** lists parts of its size and kind first, those real sets use most, then the rest of its size (a 2×4 brick's Plate 2×4 and Tile 2×4), then its kind in other sizes. Click one, or tap it, and every selected part is swapped for it, keeping its place, turn, colour and step. **Edit › Replace…**, or Replace… on a part's right-click menu, opens it for the selection.
 
 ## Choose a colour {#colours}
 
-The browser's foot names the colour for new parts. **All 90 colours** (or however many) there opens **Colour** beside it: the part in hand's own colours first, each saying in how many sets it comes in that colour, then every colour parts are made in, by kind, the one in use ringed. Type a name or LDraw number in its search, or press [[Shift+C]] to open it there. Click a colour to build in it (or, with parts selected, to paint them) and it closes; [[Esc]], its × or a click beside it close it too. The inspector's **All colours** opens the same. Press [[[]] and [[]]] to step through the colours. A part is drawn in its true colour, transparent and metallic finishes included.
+The browser's foot names the colour for new parts. **All colours** there opens **Colour** beside it: the part in hand's own colours first, each saying in how many sets it comes in that colour, then every colour parts are made in, by kind, the one in use ringed. Type a name or LDraw number in its search, or press [[Shift+C]] to open it there. Click a colour to build in it (or, with parts selected, to paint them) and it closes; [[Esc]], its × or a click beside it close it too. The inspector's **All colours** opens the same. Press [[[]] and [[]]] to step through the colours. A part is drawn in its true colour, transparent and metallic finishes included.
 
 - The part in hand sits at the browser's foot with every colour it comes in, the most used first; click one to build in it.
 - Rest the pointer on one of those colours: its tooltip says in how many sets the part comes in it, *3001 comes in it, in 1,011 sets*, or *rare in this colour* in three or fewer, so a piece lost in it is hard to replace. The counts are Rebrickable's set inventories.

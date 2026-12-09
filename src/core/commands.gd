@@ -200,8 +200,10 @@ func names() -> Array[String]:
 ## asks for more before it acts. Find a command (CommandPalette, Ctrl K)
 ## reaches any of them by name.
 const MENUS: Array = [
-	# As LAYOUT.md has it, with Quit last on the desktop.
-	["File", ["new", "open", ">recent", "-", "save", "save_as", "versions", "-",
+	# As LAYOUT.md has it, with Quit last on the desktop. New window beside New,
+	# as File has it in a browser, VS Code and the Mac's own apps: under View it
+	# was View's 17th row once Theme came (polish4, 12-08), past the 16.
+	["File", ["new", "new_window", "open", ">recent", "-", "save", "save_as", "versions", "-",
 		">import", ">export", "instructions", "-", "share", "-", "close_tab", ">tabs", "quit"]],
 	# History is the timeline beside Undo and Redo (HistoryTimeline), where
 	# Blender has its Undo History; it replaced the submenu of the same name.
@@ -209,7 +211,7 @@ const MENUS: Array = [
 		"select_all", "select_none", ">select_by", "-", ">show_hide", "-", "clear"]],
 	["View", [">viewpoint", "fit_model", "fit_selection", "fit", "-", "ortho", ">floor",
 		">edges_studs", "-", ">cut_away", "xray", ">overlays", "-",
-		">panels", "show_properties", "split_view", "full_screen", "new_window", "simple_mode"]],
+		">panels", "show_properties", "split_view", ">theme", "full_screen", "simple_mode"]],
 	# What changes the parts (Paint, Replace, Change parts) is building, beside
 	# Mirror and Pattern (the lead, 12-07: Edit was 64% of a 720 window).
 	["Build", ["timeline", "step_close", ">steps", ">booklet", "pose", "-",
@@ -331,6 +333,8 @@ const SUBMENUS: Dictionary = {
 	"panels": ["focus_model", "-", "panel_left", "panel_right", "panel_timeline", "-",
 		"panel_parts", "panel_assistant", "panel_properties", "panel_outliner",
 		"panel_colour", "panel_keys", "-", "reset_panels"],
+	# Light or dark: the computer's, or one chosen (ThemeChoice; Settings, Look).
+	"theme": ["theme_system", "theme_light", "theme_dark"],
 	# Where the step's picture is seen from: its turns, its tilts and its zoom.
 	"booklet_view": ["booklet_turn_left", "booklet_turn_right", "booklet_tilt_up",
 		"booklet_tilt_down", "booklet_this_view", "booklet_usual_view", "-", "booklet_zoom_in",
@@ -353,7 +357,7 @@ const SUBMENUS: Dictionary = {
 const SUBMENU_WORDS: Dictionary = {"recent": "Open recent", "import": "Import", "tabs": "Tabs",
 	"export": "Export", "history": "History", "select_by": "Select by",
 	"show_hide": "Show and hide",
-	"viewpoint": "Viewpoint", "cut_away": "Cut away by", "panels": "Panels",
+	"viewpoint": "Viewpoint", "cut_away": "Cut away by", "panels": "Panels", "theme": "Theme",
 	"steps": "Build steps", "booklet": "Booklet page", "booklet_view": "Step's view",
 	"floor": "Floor", "floor_colour": "Baseplate colour",
 	# edges (APP_UX6 #19).
@@ -657,6 +661,9 @@ const SYNONYMS: Dictionary = {
 	"export_pickabrick": ["csv", "buy", "lego shop"],
 	"ortho": ["orthographic", "perspective", "projection"], "xray": ["transparent", "see through"],
 	"full_screen": ["fullscreen", "maximise", "maximize"], "grid": ["snap grid"],
+	"theme_system": ["theme", "appearance", "automatic", "auto"],
+	"theme_light": ["theme", "appearance", "light mode", "day", "white"],
+	"theme_dark": ["theme", "appearance", "dark mode", "night", "black"],
 	"fit_model": ["zoom to fit", "frame all", "zoom extents"],
 	"fit_selection": ["frame selection", "zoom to selection"], "fit": ["zoom to fit", "frame"],
 	"minifig": ["figure", "minifigure", "character"], "brickify": ["voxel", "convert", "lego-ize"],

@@ -411,7 +411,7 @@ func replace() -> int:
 		return 0
 	if done.x > 0:
 		edited.call()
-	var named: String = Inventory._tidy(info.name) if info != null else part
+	var named: String = PartWords.english(info.name) if info != null else part
 	# A part inside a sub-model used more than once is swapped in every copy
 	# (Assemblies.after_edit), and the line says so, as a paint's does: a
 	# knight's helmet swapped said "swapped 1 part" and all four knights
@@ -488,7 +488,7 @@ func _no_image_words() -> String:
 			continue
 		var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if library != null \
 			else null
-		var name: String = Inventory._tidy(info.name) if info != null else brick.part_id
+		var name: String = PartWords.english(info.name) if info != null else brick.part_id
 		counts[name] = int(counts.get(name, 0)) + 1
 	var named := PackedStringArray()
 	for name: String in counts:
@@ -496,7 +496,7 @@ func _no_image_words() -> String:
 		if named.size() == 3:
 			named.append("…")
 			break
-		named.append(name if int(counts[name]) == 1 else "%d x %s" % [counts[name], name])
+		named.append(name if int(counts[name]) == 1 else "%d × %s" % [counts[name], name])
 	return " — %s no mirror image, turned as near as %s: %s" % [
 		"1 has" if lone.size() == 1 else "%d have" % lone.size(),
 		"it goes" if lone.size() == 1 else "they go", ", ".join(named)]
@@ -1673,7 +1673,7 @@ func take_last_part() -> void:
 	set_mode("place")
 	var info: PartLibrary.PartInfo = library.parts.get(builder.held_part)
 	say.call("placing %s — click to put one down, Esc or a right click to stop"
-		% (Inventory._tidy(info.name) if info != null else builder.held_part))
+		% (PartWords.english(info.name) if info != null else builder.held_part))
 
 
 ## Alt-click: the part under the pointer, in its colour, into hand —
@@ -1827,6 +1827,10 @@ func hint_wants_room() -> bool:
 ## What the mouse will do now, in one line, for the status bar: the tool,
 ## the keys held, and what is under the pointer.
 func hint() -> String:
+	# The ruler out: what it measures, the status line's whole while it is
+	# (Measure.words); it was a pill over the model's top (uxaudit3, item 1).
+	if measure != null and measure.active and measure.has_method("words"):
+		return str(measure.call("words"))
 	var held: String = held_key()
 	if is_view_tool():
 		return {"orbit": "Orbit: drag turns the view", "pan": "Pan: drag slides the view",
@@ -1851,7 +1855,7 @@ func hint() -> String:
 		"place":
 			var info: PartLibrary.PartInfo = library.parts.get(builder.held_part) \
 				if library != null else null
-			var named: String = Inventory._tidy(info.name) if info != null else builder.held_part
+			var named: String = PartWords.shown(info.name, info.id) if info != null else builder.held_part
 			# On a train track's end, what R does there (TrackSnap).
 			if builder.tracks.on_end:
 				return Keymap.filled("Placing %s on the end of %s: click puts it there · {rotate_held|puts its next end to the joint}%s · Esc lets go") % [

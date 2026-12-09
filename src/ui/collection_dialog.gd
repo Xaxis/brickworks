@@ -912,7 +912,7 @@ func _part_row(part: String, colour: int, count: String) -> HBoxContainer:
 	row.add_child(_swatch(colour))
 	row.add_child(_label(part, 12, 0.55, 74.0))
 	var info: PartLibrary.PartInfo = library.parts.get(part)
-	var name: Label = _label(Inventory._tidy(info.name) if info != null else "not in the library")
+	var name: Label = _label(PartWords.english(info.name) if info != null else "not in the library")
 	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name)
 	row.add_child(_label(_colour(colour), 12, 0.6, 150.0))
@@ -1019,7 +1019,7 @@ func _need_row(row: Dictionary) -> Control:
 		for piece: Array in combo["parts"]:
 			var info: PartLibrary.PartInfo = library.parts.get(str(piece[0]))
 			pieces.append("%s%s" % ["%d × " % int(piece[1]) if int(piece[1]) > 1 else "",
-				Inventory._tidy(info.name) if info != null else str(piece[0])])
+				PartWords.english(info.name) if info != null else str(piece[0])])
 		could.append("%d made of %s" % [int(combo["qty"]), " + ".join(pieces)])
 	var said: String = ""
 	if not could.is_empty():
@@ -1602,7 +1602,7 @@ func like_loose() -> void:
 			like.append(info)
 	_loose_listed = like
 	_loose_sure = {}
-	_say("parts like %s: choose one" % Inventory._tidy(subject.name))
+	_say("parts like %s: choose one" % PartWords.english(subject.name))
 	_show_chosen()
 
 
@@ -1677,7 +1677,7 @@ func add_loose() -> void:
 	var colour: int = _chosen_colour()
 	var count: int = int(_loose_count.value)
 	var info: PartLibrary.PartInfo = library.parts.get(_loose_part)
-	_say("adding %d × %s…" % [count, Inventory._tidy(info.name)])
+	_say("adding %d × %s…" % [count, PartWords.english(info.name)])
 	await _begin()
 	var done: Dictionary = await store.change_lots([{"part": _loose_part, "colour": colour, "qty": count}])
 	_end()
@@ -1685,7 +1685,7 @@ func add_loose() -> void:
 		_say(str(done["said"]))
 		return
 	var held: String = CollectionStore.clamped_words(done["body"])
-	_say("added %d × %s in %s" % [count, Inventory._tidy(info.name), _colour(colour)]
+	_say("added %d × %s in %s" % [count, PartWords.english(info.name), _colour(colour)]
 		+ ("" if held.is_empty() else " — " + held))
 	_loose_search.text = ""
 	_loose_count.value = 1
@@ -1771,7 +1771,7 @@ func remove_lot(lot: Dictionary, kept: Dictionary = {}) -> String:
 	_end()
 	var info: PartLibrary.PartInfo = library.parts.get(str(lot["part"]))
 	_say(str(done["said"]) if done["kind"] != CollectionStore.DONE else "took out %d × %s in %s" % [int(asked["qty"]),
-		Inventory._tidy(info.name) if info != null else str(lot["part"]), _colour(int(lot["colour"]))])
+		PartWords.english(info.name) if info != null else str(lot["part"]), _colour(int(lot["colour"]))])
 	return str(done["said"])
 
 
@@ -1841,21 +1841,13 @@ func _fill_colours(info: PartLibrary.PartInfo, keep: int) -> void:
 		if _colour_codes.size() == made.size() and not made.is_empty():
 			_loose_colour.add_separator()
 			_colour_codes.append(-1)
-		_loose_colour.add_icon_item(_swatch_icon(colour), colour.name.replace("_", " "))
+		# The parts browser's swatch: its face as every colour grid draws it.
+		_loose_colour.add_icon_item(PartsDock.swatch_icon(colour, 14, 1.0), colour.name.replace("_", " "))
 		_colour_codes.append(colour.code)
 	var at: int = _colour_codes.find(keep)
 	if at < 0:
 		at = _colour_codes.find(4)
 	_loose_colour.select(maxi(at, 0))
-
-
-static func _swatch_icon(colour: PartLibrary.BrickColor) -> ImageTexture:
-	var image := Image.create(14, 14, false, Image.FORMAT_RGBA8)
-	image.fill(Color(colour.shown, 1.0))
-	for n: int in 14:
-		for edge: Vector2i in [Vector2i(n, 0), Vector2i(n, 13), Vector2i(0, n), Vector2i(13, n)]:
-			image.set_pixelv(edge, Color(1, 1, 1, 0.35))
-	return ImageTexture.create_from_image(image)
 
 
 ## The colour [param words] name at their start or end, longest first, as
@@ -1910,9 +1902,9 @@ func _show_chosen() -> void:
 		pick.button_pressed = info.id == _loose_part
 		pick.focus_mode = Control.FOCUS_NONE
 		pick.add_theme_font_size_override("font_size", 11)
-		pick.text = "%s %s%s" % [info.id, Inventory._tidy(info.name).left(28),
+		pick.text = "%s %s%s" % [info.id, PartWords.english(info.name).left(28),
 			" · %d%%" % roundi(100.0 * float(_loose_sure[info.id])) if _loose_sure.has(info.id) else ""]
-		pick.tooltip_text = "%s %s" % [info.id, Inventory._tidy(info.name)]
+		pick.tooltip_text = "%s %s" % [info.id, PartWords.english(info.name)]
 		var lit := StyleBoxFlat.new()
 		lit.bg_color = Look.CHOSEN
 		lit.set_corner_radius_all(4)
@@ -2603,10 +2595,9 @@ func _set_lots(entry: Dictionary, record: Dictionary) -> Array:
 		# Sorted by the words a person reads: LDraw's marks before a name
 		# ("=" a moved part's) left out, and parts the library lacks last
 		# (mysets' first picture put two of them, by number, at the top).
+		var named: String = PartWords.english(info.name) if info != null else str(lot[0])
 		lots.append({"part": str(lot[0]), "colour": int(lot[1]), "count": int(lot[2]) * times,
-			"name": Inventory._tidy(info.name) if info != null else str(lot[0]),
-			"known": info != null,
-			"sort": Inventory._tidy(info.name).lstrip("=_~ ").to_lower() if info != null else str(lot[0])})
+			"name": named, "known": info != null, "sort": named.to_lower()})
 	lots.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if a["known"] != b["known"]:
 			return bool(a["known"])
@@ -3042,10 +3033,10 @@ func places_listed() -> Array:
 	for key: String in keys:
 		var part: String = Collection.part_of(key)
 		var info: PartLibrary.PartInfo = library.parts.get(part)
+		var named: String = PartWords.english(info.name) if info != null else part
 		rows.append({"key": key, "part": part, "colour": Collection.colour_of(key), "held": held.has(key),
 			"count": int(store.on_hand.get(key, 0)), "place": str(mine.places.get(key, "")),
-			"name": Inventory._tidy(info.name) if info != null else part,
-			"sort": Inventory._tidy(info.name).lstrip("=_~ ").to_lower() if info != null else "~" + part})
+			"name": named, "sort": named.to_lower() if info != null else "~" + part})
 	var by_place: bool = _places_sort != null and _places_sort.selected == 1
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if by_place and str(a["place"]) != str(b["place"]):

@@ -10,6 +10,12 @@
 // Brickworks), never a real person's; their pictures are
 // docs-site/pictures/files/<id>.webp, rendered with tools/probe.sh
 // render_probe --view=hero --look=product --transparent=1.
+// The sports car's three remixes (remix-line and remix-tree, in
+// docs-site/pictures/model-pages.json) are models of their own beside them,
+// DocsSprt02-04.ldr, each made from models/sports_car.ldr as its first line
+// says; pictured the same way at 1200 x 630 (<id>.cutout.png) and cut to the
+// sports car's framing at 480 x 360 (<id>.webp) (polish3, 12-08: the recipe
+// had answered all three with the red car's picture).
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 const wt = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -75,7 +81,13 @@ const LISTS = [
 // ---- what anyone is answered: the gallery, a model's page, collections, the challenge
 const A = {};
 for (const r of rows) A[`/m/${r.id}.webp`] = { file: `docs-site/pictures/files/${r.id}.webp` };
+// Each model's page asks for its picture at the screen's size (below): the
+// rocket's alternate-build page drew an empty frame without it.
+for (const r of rows) A[`/m/${r.id}.cutout.webp`] = { file: `docs-site/pictures/files/${r.id}.webp` };
 A[`/m/${main.id}.cutout.png`] = { file: `docs-site/pictures/files/${main.id}.cutout.png` };
+// The page's picture at the screen's size (api/share.js, /m/X.cutout.webp?w=):
+// unanswered, the page hid it, and a picture waiting on it never came.
+A[`/m/${main.id}.cutout.webp`] = { file: `docs-site/pictures/files/${main.id}.cutout.png` };
 A[`/m/${main.id}.png`] = { file: `docs-site/pictures/files/${main.id}.cutout.png` };
 A["/api/share?op=list"] = {
   q: "", sort: "top", page: 1, per_page: 24, more: false, models: rows.map(card),

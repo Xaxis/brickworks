@@ -88,8 +88,8 @@
    ],
    "crop": "@opened",
    "pad": 0,
-   "alt": "Settings: Invert zoom direction, Navigate like Studio, Keys like Brickworks and Graphics, Interface size 100% and Language, Reduce motion, Say when a long job is done and Sound and touch: on…, New models start on, Assistant (AI) with AI: Claude…, and the version and Updates at the foot.",
-   "caption": "Tools › Settings… (,) in the desktop app; a browser has no Graphics or Updates.",
+   "alt": "Settings open on General: Language, New models start on and Say when a long job is done, with its other parts down the side: Navigation, Look, Sound and touch, Assistant and Updates.",
+   "caption": "Tools › Settings… (,) in the desktop app, one part at a time; a browser has no Graphics or Updates.",
    "features": [
     "ui:navigation presets",
     "ui:interface languages",
@@ -108,7 +108,7 @@
    "crop": "@opened",
    "pad": 0,
    "alt": "Settings: Sound and touch: Sound on, Volume at 30%, then What you hear with six switches on: Parts snapping on, Lifting a part, A spot that is taken, Steps of a turn or a hinge, Undo and redo, Saving and a step done.",
-   "caption": "Settings › Sound and touch: on…, or Sound and touch… in Find a command. A phone adds Buzz as you build.",
+   "caption": "Settings › Sound and touch: on…, or Sound and touch… in Search commands and parts. A phone adds Buzz as you build.",
    "features": [
     "ui:sound and touch"
    ]
@@ -129,7 +129,7 @@
    "crop": "@opened",
    "pad": 0,
    "width": 1000,
-   "alt": "The keys sheet with turn typed in its box: only the rows that say turn are left, each with its keys drawn as keys.",
+   "alt": "The keys sheet with turn typed in its box: only the rows that say turn are left, each with its keys and mouse moves drawn, or no key where it has none.",
    "caption": "Help › Keys and controls (F1), searched for turn.",
    "features": [
     "ui:keys of one's own"

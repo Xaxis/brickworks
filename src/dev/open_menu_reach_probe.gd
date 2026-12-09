@@ -1,8 +1,9 @@
-## Can every command in File › Open's menu be reached with forty models saved?
+## Can every command in File › Open be reached with forty models saved?
 ##
 ##   godot --path . --resolution 390x844 --script src/dev/open_menu_reach_probe.gd -- --phone
 ##   PROBE_SIZE=768x1024 tools/probe.sh open_menu_reach_probe --tablet
 ##   PROBE_SIZE=1280x800 tools/probe.sh open_menu_reach_probe      the desktop's
+##   ... -- --pictures=DIR    a picture of the dialog as it opens, into DIR
 ##
 ## fling272b (2026-10-26): with more than a dozen saves, Open's menu grew
 ## its list until "Rename or delete saved models…", after the saves, was
@@ -10,12 +11,13 @@
 ## was scrolled, and on a phone no tap found it, so a person with many
 ## saves could rename or delete none of them.
 ##
-## Here forty models are saved, and Open's menu is opened as a person opens
-## it, with the pointer high, in the middle and low in the window: the menu
-## is inside the window; its three commands are in the window as it opens;
-## Down reaches every row, each shown inside the window when it is
-## reached; Up from the top comes round to the last; Enter on Rename or
-## delete opens Saved models; and Escape puts the menu away.
+## Since uxaudit3 #5 (2026-12-08) Open is a dialog of model cards
+## (OpenDialog), not a menu beside the pointer: here forty models are saved
+## and Open is opened with the pointer high, in the middle and low in the
+## window. The dialog is in the same place each time, inside the window; its
+## three commands are in the window as it opens; it has a card for each save
+## and each example, the last one reached by scrolling it; Rename or delete
+## opens Saved models; a card opens its model; and one Escape puts it away.
 ## --tablet and --phone lay the window out for a finger, as a touch screen
 ## in a browser does, a phone's at a browser's scale.
 extends SceneTree
@@ -24,6 +26,9 @@ const SAVES := 40
 
 var _failures: int = 0
 var _main: Node
+var _pictures: String = ""
+## Where the dialog was the first time it opened, to hold the others to.
+var _first_place: Rect2 = Rect2()
 
 
 func _initialize() -> void:
@@ -46,6 +51,10 @@ func _run() -> void:
 	if args.has("--phone") or args.has("--tablet"):
 		Phone._on = 1
 		Phone._wide = args.has("--tablet")
+	for arg: String in args:
+		if arg.begins_with("--pictures="):
+			_pictures = arg.trim_prefix("--pictures=")
+			DirAccess.make_dir_recursive_absolute(_pictures)
 	_save_many()
 	_main = load("res://src/main.tscn").instantiate()
 	root.add_child(_main)
@@ -73,154 +82,130 @@ func _run() -> void:
 	var room: Rect2 = root.get_visible_rect()
 	print("\n  the window: %d x %d (%s)" % [roundi(room.size.x), roundi(room.size.y),
 		"a tablet's layout" if Phone.wide() else "a phone's layout" if Phone.on() else "the desktop's"])
-	var bar: ModelBar = _main.get("_bar")
 	var shell: Shell = _main.get("_shell")
+	var at: int = 0
 	for high: float in [0.08, 0.5, 0.92]:
-		await _open_menu(shell, bar, Vector2(room.size.x * 0.3, room.size.y * high))
+		await _open_dialog(shell, Vector2(room.size.x * 0.3, room.size.y * high), at)
+		at += 1
+	await _open_a_card(shell)
 	print("")
 	if _failures == 0:
-		print("every command in File › Open's menu is reached with %d models saved" % SAVES)
+		print("every command in File › Open is reached with %d models saved" % SAVES)
 	else:
 		print("%d FAILURE(S)" % _failures)
 	quit(1 if _failures else 0)
 
 
 ## Forty saves, in this run's own data folder.
+## Forty saves of the house, each as the app writes a save: its name in its
+## first line (ModelStore.retitled, as Save, Save as and Rename write it). A
+## copy still saying "0 House" under another file name is a file renamed
+## outside the app, which opens under the name in it ("House"), not its card's.
 func _save_many() -> void:
 	DirAccess.make_dir_recursive_absolute(ModelStore.SAVE_DIR)
 	var text: String = FileAccess.get_file_as_string("res://models/house.ldr")
 	for n: int in SAVES:
-		var file := FileAccess.open(ModelStore.saved_path("Saved model %02d" % (n + 1)), FileAccess.WRITE)
-		file.store_string(text)
+		var name: String = "Saved model %02d" % (n + 1)
+		var file := FileAccess.open(ModelStore.saved_path(name), FileAccess.WRITE)
+		file.store_string(ModelStore.retitled(text, name))
 		file.close()
 
 
-func _open_menu(shell: Shell, bar: ModelBar, pointer: Vector2) -> void:
+func _open_dialog(shell: Shell, pointer: Vector2, at: int) -> void:
 	root.warp_mouse(pointer)
 	await _frames(3)
 	shell.run("open")
-	await _frames(10)
-	var menu: PopupMenu = bar.get("_saves")
+	await _frames(12)
+	var dialog: Control = _main.get("_open_dialog")
 	print("\n  File › Open, the pointer at %d, %d" % [roundi(pointer.x), roundi(pointer.y)])
-	if not _check("the menu is open", menu.visible):
+	if not _check("the dialog of cards is open", dialog != null and dialog.is_visible_in_tree()):
 		return
+	var held: BwPanel = BwPanel.of(dialog)
+	var face: Control = held.dialog.get("_panel")
+	var whole: Rect2 = face.get_global_rect()
 	var room: Rect2 = root.get_visible_rect().grow(1.0)
-	var rect := Rect2(Vector2(menu.position), Vector2(menu.size))
-	_check("the menu is inside the window (%s in %s)" % [_say(rect), _say(root.get_visible_rect())],
-		room.encloses(rect))
-	var commands: Array[int] = []
-	for id: int in [ModelBar.IMPORT, ModelBar.LIBRARY, ModelBar.MANAGE]:
-		commands.append(menu.get_item_index(id))
-	_check("it has its three commands and %d saves (%d rows)" % [SAVES, menu.item_count],
-		not commands.has(-1) and menu.item_count > SAVES + commands.size())
-	if commands.has(-1):
-		menu.hide()
-		return
-	for index: int in commands:
-		var shown: Rect2 = _item_on_screen(menu, index)
-		_check("\"%s\" is in the window as the menu opens (%s)" % [_words(menu, index), _say(shown)],
-			shown.size.y > 0.0 and room.encloses(shown))
-	# The arrows, from the top: every row reached, and shown when it is.
-	var reached: Dictionary = {}
-	var hidden: PackedStringArray = []
-	for _n: int in menu.item_count + 2:
-		await _key(KEY_DOWN)
-		var at: int = menu.get_focused_item()
-		if at == -1 or reached.has(at):
-			continue
-		var shown: Rect2 = _item_on_screen(menu, at)
-		reached[at] = true
-		if shown.size.y <= 0.0 or not room.encloses(shown):
-			hidden.append("\"%s\" at %s" % [_words(menu, at), _say(shown)])
-	var rows: int = _enabled(menu).size()
-	_check("Down reaches all %d of its rows (%d), its commands among them" % [rows, reached.size()],
-		reached.size() == rows and commands.all(func(index: int) -> bool: return reached.has(index)))
-	_check("...each in the window when it is reached (%d not%s)" % [hidden.size(),
-		": " + ", ".join(hidden.slice(0, 3)) if hidden.size() > 0 else ""], hidden.is_empty())
-	# Up from the first comes round to the last.
-	var first: int = _enabled(menu).front()
-	var last: int = _enabled(menu).back()
-	for _n: int in menu.item_count + 2:
-		if menu.get_focused_item() == first or not menu.visible:
-			break
-		await _key(KEY_UP)
-	await _key(KEY_UP)
-	var bottom: Rect2 = _item_on_screen(menu, last)
-	_check("Up from the first comes round to the last, \"%s\", in the window (%s)" % [
-		_words(menu, last), _say(bottom)],
-		menu.get_focused_item() == last and bottom.size.y > 0.0 and room.encloses(bottom))
-	# Enter on Rename or delete: Saved models.
-	var manage: int = menu.get_item_index(ModelBar.MANAGE)
-	for _n: int in menu.item_count + 2:
-		if menu.get_focused_item() == manage or not menu.visible:
-			break
-		await _key(KEY_DOWN)
-	await _key(KEY_ENTER)
-	await _frames(10)
-	var saved: Node = _main.get("_saved_models_made")
-	var up: bool = saved != null and bool(saved.call("is_open"))
-	_check("Enter on Rename or delete opens Saved models", up)
-	if up and BwDialog.newest() != null:
-		BwDialog.newest().close(BwDialog.Result.DISMISSED)
+	_check("the dialog is inside the window (%s in %s)" % [_say(whole), _say(root.get_visible_rect())],
+		room.encloses(whole))
+	if at == 0:
+		_first_place = whole
+		if not _pictures.is_empty():
+			await _frames(30)
+			root.get_texture().get_image().save_png(_pictures.path_join("open_dialog.png"))
+	else:
+		_check("...in the same place as the first time, wherever the pointer is (%s, %s)" % [
+			_say(whole), _say(_first_place)], whole.is_equal_approx(_first_place))
+	var named: Dictionary = dialog.call("controls_by_name")
+	for key: String in ["open_from_file", "open_from_library", "open_manage", "open_done"]:
+		var control: Control = named.get(key)
+		var shown: Rect2 = control.get_global_rect() if control != null else Rect2()
+		_check("\"%s\" is in the window as it opens (%s)" % [key, _say(shown)],
+			control != null and shown.size.y > 0.0 and room.encloses(shown))
+	var state: Dictionary = dialog.call("page_state")
+	var examples: int = (_main.get("_store") as ModelStore).list_examples().size()
+	_check("a card for each of the %d saves and %d examples (%d)" % [SAVES, examples, int(state["cards"])],
+		int(state["cards"]) == SAVES + examples)
+	# The last card reached by scrolling, inside the window once it is.
+	var last: Control = named.get("open_example_%d" % (examples - 1))
+	var scroll: ScrollContainer = dialog.find_child("open_scroll", true, false)
+	if last != null and scroll != null:
+		scroll.ensure_control_visible(last)
+		await _frames(4)
+		var seen: Rect2 = last.get_global_rect().intersection(scroll.get_global_rect())
+		_check("the last card is reached by scrolling, in the window (%s)" % _say(seen),
+			seen.size.y >= last.size.y - 1.0 and room.encloses(seen))
+	if at == 1:
+		# Rename or delete: Saved models.
+		(named["open_manage"] as Button).pressed.emit()
 		await _frames(10)
-	# Escape puts it away.
-	shell.run("open")
-	await _frames(10)
-	await _key(KEY_DOWN)
+		var saved: Node = _main.get("_saved_models_made")
+		var up: bool = saved != null and bool(saved.call("is_open"))
+		_check("Rename or delete opens Saved models, and Open goes first", up
+			and not dialog.is_visible_in_tree())
+		if up and BwDialog.newest() != null:
+			BwDialog.newest().close(BwDialog.Result.DISMISSED)
+			await _frames(10)
+		return
+	# One Escape puts it away.
 	await _key(KEY_ESCAPE)
-	_check("Escape puts the menu away", not menu.visible)
-	if menu.visible:
-		menu.hide()
+	await _frames(4)
+	_check("one Escape puts it away", not dialog.is_visible_in_tree())
 	await _frames(5)
 
 
-## The rows that can be picked: not a heading or a line.
-func _enabled(menu: PopupMenu) -> Array[int]:
-	var out: Array[int] = []
-	for index: int in menu.item_count:
-		if not menu.is_item_separator(index) and not menu.is_item_disabled(index):
-			out.append(index)
-	return out
-
-
-func _words(menu: PopupMenu, index: int) -> String:
-	return menu.get_item_text(index).substr(0, 28)
-
-
-## The menu's own scroll, which holds its rows.
-func _scroll_of(node: Node) -> ScrollContainer:
-	for child: Node in node.get_children(true):
-		if child is ScrollContainer:
-			return child
-		var found: ScrollContainer = _scroll_of(child)
-		if found != null:
-			return found
-	return null
-
-
-## Where row [param index] is on the window as the menu shows it now,
-## scrolled as it is: what of it its scroll shows, an empty rect for none.
-func _item_on_screen(menu: PopupMenu, index: int) -> Rect2:
-	var scroll: ScrollContainer = _scroll_of(menu)
-	if scroll == null:
-		return Rect2()
-	var font: Font = menu.get_theme_font("font")
-	var size: int = menu.get_theme_font_size("font_size")
-	var row: float = font.get_height(size) + float(menu.get_theme_constant("v_separation"))
-	var y: float = 0.0
-	for n: int in index:
-		if menu.is_item_separator(n):
-			y += row if not menu.get_item_text(n).is_empty() else \
-				float(menu.get_theme_constant("separator_outline_size")) + row * 0.5
-		else:
-			y += row
-	var view: Rect2 = scroll.get_global_rect()
-	var local := Rect2(view.position.x, view.position.y + y - float(scroll.scroll_vertical), view.size.x, row)
-	local = local.intersection(view)
-	if local.size.y < row * 0.5:
-		return Rect2()
-	var scale: float = menu.content_scale_factor
-	return Rect2(Vector2(menu.position) + local.position * scale, local.size * scale)
+## A card pressed opens its model.
+func _open_a_card(shell: Shell) -> void:
+	shell.run("open")
+	await _frames(12)
+	var dialog: Control = _main.get("_open_dialog")
+	var named: Dictionary = dialog.call("controls_by_name")
+	var card: Button = named.get("open_saved_0")
+	if not _check("\n  the first saved model's card is there", card != null):
+		return
+	# Every saved model's picture drawn before the run ends: a drawing on a
+	# worker cut off by the quit takes the engine down with it.
+	for _n: int in 1800:
+		var state: Dictionary = dialog.call("page_state")
+		if int(state["pictured"]) >= int(state["cards"]):
+			break
+		await process_frame
+	var state: Dictionary = dialog.call("page_state")
+	_check("every card has its picture (%d of %d)" % [int(state["pictured"]), int(state["cards"])],
+		int(state["pictured"]) == int(state["cards"]))
+	var store: ModelStore = _main.get("_store")
+	var world: BrickWorld = _main.get("_world")
+	card.pressed.emit()
+	for _n: int in 600:
+		await process_frame
+		if world.brick_count() > 0 and not dialog.is_visible_in_tree():
+			break
+	# Its card's model, under the card's name, bound to the card's file (Save
+	# writes it there), and the dialog gone.
+	var bound: String = store.binding.path.get_file() if store.binding != null else "no file"
+	_check("pressed, it opens its model (\"%s\", %d parts, %s) under its card's name (%s) and the dialog goes (%s)" % [
+		store.title, world.brick_count(), bound, card.tooltip_text,
+		"shown" if dialog.is_visible_in_tree() else "gone"],
+		world.brick_count() > 0 and card.tooltip_text == tr("Open “%s”") % store.title
+		and bound == store.title + ".ldr" and not dialog.is_visible_in_tree())
 
 
 func _say(rect: Rect2) -> String:

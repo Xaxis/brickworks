@@ -293,22 +293,24 @@ static func bricks_of(world: BrickWorld, lift: Vector3, scenery: Dictionary = {}
 	return out
 
 
-## A part's name said after "the": "2 × 4 brick" for a plain "Brick 2 x 4",
-## else its name as it is, each "x" between two numbers a "×". "" for none.
+## A part's name said after "the", in the app's one spelling of it
+## (PartWords.english; words2, 12-08: the pin said "2 × 4" where its tile
+## said "2×4"): "2×4 brick" for a plain "Brick  2 x  4", else the name
+## ("Technic Beam 1×5"), each "x" between two numbers a "×". "" for none.
 static func part_said(name: String) -> String:
-	var named: String = RegEx.create_from_string("\\s+").sub(name.strip_edges(), " ", true)
-	var times := RegEx.create_from_string("(\\d)\\s*[xX]\\s*(?=\\d)")
-	named = times.sub(named, "$1 × ", true)
+	var named: String = RegEx.create_from_string("\\s+").sub(PartWords.english(name), " ", true)
+	var times := RegEx.create_from_string("(\\d)\\s*[xX×]\\s*(?=\\d)")
+	named = times.sub(named, "$1×", true)
 	var plain := RegEx.create_from_string(
-		"(?i)^(brick|plate|tile|slope|panel|wedge plate|round brick|round plate|round tile)\\s+(\\d+(?: × \\d+){1,2})$")
+		"(?i)^(brick|plate|tile|slope|panel|wedge plate|round brick|round plate|round tile)\\s+(\\d+(?:×\\d+){1,2})$")
 	var found: RegExMatch = plain.search(named)
 	if found != null:
 		return "%s %s" % [found.get_string(2), found.get_string(1).to_lower()]
 	return named
 
 
-## Where a pinned comment is, in words: "on the 2 × 4 brick, step 12", "on
-## the 2 × 4 brick", "on a part, step 12" or "on a part", [param name] the
+## Where a pinned comment is, in words: "on the 2×4 brick, step 12", "on
+## the 2×4 brick", "on a part, step 12" or "on a part", [param name] the
 ## part's name as the catalogue has it ("" while it is not known).
 static func said(name: String, step: int) -> String:
 	var part: String = part_said(name)

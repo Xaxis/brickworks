@@ -7,7 +7,8 @@
 ##
 ## In a phone's (or a tablet's) layout at a browser's scale, by touches, dark
 ## and then light:
-##   parts    the Parts sheet stands on the dock, every dock button in sight
+##   parts    the Parts sheet stands on the status line over the dock (on the
+##            dock where no line is shown), every dock button in sight
 ##            and pressable while it is up; its head the tabs Parts, Model and
 ##            Steps (PanelTab, Parts lit) and the ×; its half stop two whole
 ##            rows of tiles and the colours' line under them, inside the
@@ -220,26 +221,43 @@ func _tabs(theme: String, parts: Control) -> void:
 		words == ["Parts", "Model", "Steps"] and lit == ["Parts"] and dressed)
 
 
-## The open [param sheet] stands on the dock: its foot at the dock's top, and
-## every dock button on the screen and not under it.
+## The open [param sheet] stands on the status line over the dock, as
+## docs/STUDIO_LAYOUT.md draws the phone (the status line, 28, over the dock;
+## the sheets "standing on the status line"): its foot at the line's top, the
+## line's foot at the dock's top, and every dock button on the screen and not
+## under it. Where no status line is shown, on the dock itself. It asked for
+## the dock's top while the line stood between them by design, and failed on
+## every sheet (polish4, 12-08).
 func _on_the_dock(theme: String, sheet: Control) -> void:
 	await _frames(4)
 	var dock: Control = _phone.get("_row") as Control
+	var line: Control = _phone.get("_strip") as Control
 	var at: Rect2 = sheet.get_global_rect()
 	var foot: Rect2 = dock.get_global_rect()
+	var stands_on: Rect2 = foot
+	var line_on_dock: bool = true
+	if line != null and line.is_visible_in_tree():
+		stands_on = line.get_global_rect()
+		line_on_dock = absf(stands_on.end.y - foot.position.y) <= 1.0
 	var named: Dictionary = _phone.controls_by_name()
 	var covered: Array = []
 	for what: String in ["parts", "colour", "move", "turn", "delete", "more"]:
 		var button: Control = named.get("phone_" + what) as Control
 		if button == null or not button.is_visible_in_tree() or at.intersects(button.get_global_rect()):
 			covered.append(what)
-	_check("%s: %s stands on the dock (its foot %.0f, the dock's top %.0f), the dock's tools all in reach%s" % [
-		theme, sheet.get("title"), at.end.y, foot.position.y, "" if covered.is_empty() else ", under it: %s" % [covered]],
-		dock.is_visible_in_tree() and absf(at.end.y - foot.position.y) <= 1.0 and covered.is_empty())
+	_check("%s: %s stands on the %s (its foot %.0f, the %s's top %.0f; the dock's top %.0f), the dock's tools all in reach%s" % [
+		theme, sheet.get("title"), "dock" if stands_on == foot else "status line over the dock", at.end.y,
+		"dock" if stands_on == foot else "line", stands_on.position.y, foot.position.y,
+		"" if covered.is_empty() else ", under it: %s" % [covered]],
+		dock.is_visible_in_tree() and absf(at.end.y - stands_on.position.y) <= 1.0 and line_on_dock
+		and covered.is_empty())
 
 
-## Two whole rows of tiles at the half stop, and the colours' line under them,
-## all inside the sheet.
+## Whole rows of tiles at the half stop, two where they leave the model its
+## share of the screen above the sheet and else one (PhoneShell
+## HALF_MODEL_LEAST), the colours' line under them, all inside the sheet; and
+## the view framing the model in the room above it, not behind it (captions,
+## 12-08: the car sat behind the sheet under 113 points of grey).
 func _two_rows(theme: String, parts: Control, browser: Control) -> void:
 	var grid: Control = browser.get("_grid") as Control
 	var columns: int = int(grid.get("columns"))
@@ -255,9 +273,20 @@ func _two_rows(theme: String, parts: Control, browser: Control) -> void:
 	var foot: Control = browser.find_child("Palette", true, false) as Control
 	var foot_in: bool = foot != null and foot.is_visible_in_tree() \
 		and parts.get_global_rect().grow(0.5).encloses(foot.get_global_rect())
-	_check("%s: the half stop (%.0f points) shows %d whole tiles, %d rows of %d, and the colours' line under them" % [
-		theme, parts.size.y / _k, whole, whole / maxi(columns, 1), columns],
-		parts.get("state") == "half" and whole >= 2 * columns and foot_in)
+	var screen: Rect2 = root.get_visible_rect()
+	var above: float = parts.get_global_rect().position.y - _phone.p(PhoneShell.TOP)
+	var rows: int = whole / maxi(columns, 1)
+	var room_ok: bool = above >= screen.size.y * PhoneShell.HALF_MODEL_LEAST - 0.5
+	_check("%s: the half stop (%.0f points) shows %d whole tiles, %d rows of %d, and the colours' line under them; %.0f points of the model above it (%s)" % [
+		theme, parts.size.y / _k, whole, rows, columns, above / _k,
+		"two rows" if rows >= PhoneShell.HALF_ROWS else "one row, two would leave less"],
+		parts.get("state") == "half" and rows >= 1 and foot_in and (room_ok or rows >= PhoneShell.HALF_ROWS))
+	# The view's middle is the room's above the sheet: the model is framed there.
+	var camera: Camera3D = root.get_camera_3d()
+	var seen: Rect2 = camera.call("seen_rect") if camera != null and camera.has_method("seen_rect") else Rect2()
+	_check("%s: the view frames the model above the sheet (its room %s, the sheet's top %.0f)" % [
+		theme, _r(seen), parts.get_global_rect().position.y],
+		seen.has_area() and seen.end.y <= parts.get_global_rect().position.y + 0.5)
 
 
 ## The strip's chips whole and More… straight after the last one shown.

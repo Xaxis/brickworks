@@ -23,7 +23,24 @@ var world: BrickWorld
 var library: PartLibrary
 var store: ModelStore
 
-var toolbar: Toolbar
+## The registry's old row of tools (Toolbar). No layout shows it: the studio's
+## frame has a tool bar of its own and a phone its own row. So it is made the
+## first time something asks for it (What's this reads its words), out of
+## sight under the menus, never at the start: made there, it was 0.3 s of a
+## browser's start, and its forty icons drawn at each new density besides
+## (buildlazy, 12-08).
+var toolbar: Toolbar:
+	get:
+		if _toolbar == null and _toolbar_column != null:
+			_toolbar = Toolbar.new()
+			_toolbar.shell = self
+			_toolbar.visible = false
+			_toolbar_column.add_child(_toolbar)
+			_toolbar_column.move_child(_toolbar, bar.get_index() + 1)
+		return _toolbar
+## The toolbar if it has been made, else null; where it goes when it is.
+var _toolbar: Toolbar = null
+var _toolbar_column: Control = null
 var status: StatusBar
 ## Where the keys go between the frame's controls (FocusGuard): Main gives it
 ## the studio frame's zones in the order Tab walks them.
@@ -304,10 +321,8 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 	bar.mark.tooltip_text = "Brickworks\n" + holds
 	bar.mark.accessibility_description = holds
 
-	toolbar = Toolbar.new()
-	toolbar.shell = self
-	column.add_child(toolbar)
-	column.move_child(toolbar, bar.get_index() + 1)
+	# Under the menus when something asks for it ([member toolbar]).
+	_toolbar_column = column
 
 	status = StatusBar.new()
 	status.shell = self
@@ -1220,7 +1235,7 @@ func _define() -> void:
 	# src/assembly/split_merge.gd: Studio's Split and Merge, on its keys.
 	_add("split_parts", "Split into smaller parts", ALT | KEY_S,
 		func() -> void: Later.script(&"SplitMerge").split(verbs), selected,
-		"Plates, bricks and tiles into 1 x 1s, a 1 x 1 brick into three plates, slopes into 1-wide slopes, on the same studs")
+		"Plates, bricks and tiles into 1×1s, a 1×1 brick into three plates, slopes into 1-wide slopes, on the same studs")
 	_add("merge_parts", "Merge into bigger parts", ALT | KEY_M,
 		func() -> void: Later.script(&"SplitMerge").merge(verbs), selected,
 		"The selected plates, bricks and tiles of a colour into the fewest real parts made in it: three plates high a brick")
@@ -1524,6 +1539,16 @@ func _define() -> void:
 	_add("simple_mode", "Simple mode", 0, func() -> void: app.call("use_controls", &"simple"),
 		func() -> bool: return str(app.get("_viewing")).is_empty(),
 		"Big bricks and fingers: tray, colours, drag to build")
+	# View › Theme: the one choice Settings, Look has (ThemeChoice), found by
+	# "theme", "light" or "dark" in the command search.
+	var theme_tips: PackedStringArray = ["Light or dark as your computer has it",
+		"The app in light, whatever your computer says", "The app in dark, whatever your computer says"]
+	for index: int in ThemeChoice.CHOICES.size():
+		var choice: String = ThemeChoice.CHOICES[index]
+		var made: Command = _add("theme_" + choice, ThemeChoice.WORDS[index],
+			0, func() -> void: ThemeChoice.choose(choice), Callable(), theme_tips[index])
+		made.ticked = func() -> bool: return ThemeChoice.chosen() == choice
+		made.radio = true
 	_add("full_screen", "Full screen", KEY_F11, _toggle_full_screen)
 	_ticked("full_screen", func() -> bool:
 		return DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN \
@@ -1857,7 +1882,7 @@ func open_context(at: Vector2, kind: String = "part") -> void:
 	var paint: int = item_index(menu, "paint")
 	if paint != -1:
 		var colour: PartLibrary.BrickColor = library.color(builder.held_color)
-		menu.set_item_icon(paint, _swatch(colour.shown, 16.0))
+		menu.set_item_icon(paint, _swatch(colour, 16.0))
 		menu.set_item_tooltip(paint, "%s. %s" % [tr("With %s") % tr(colour.name),
 			tr((_commands["paint"] as Command).tip)])
 	TouchSizing.popup_beside(menu, at, false)
@@ -1915,12 +1940,11 @@ func _row_name(popup: PopupMenu, index: int) -> String:
 	return _ids[id] if not popup.is_item_separator(index) and id >= 0 and id < _ids.size() else ""
 
 
-## A square of [param colour] [param tall] units across, for a menu row.
-func _swatch(colour: Color, tall: float) -> ImageTexture:
+## A square of [param colour] [param tall] units across, for a menu row: its
+## face as every colour grid draws it (ColourFace).
+func _swatch(colour: PartLibrary.BrickColor, tall: float) -> ImageTexture:
 	var pixels: int = maxi(roundi(tall * Icons.density(model_area)), 1)
-	var image := Image.create(pixels, pixels, false, Image.FORMAT_RGBA8)
-	image.fill(Color(colour, 1.0))
-	var texture := ImageTexture.create_from_image(image)
+	var texture := ImageTexture.create_from_image(ColourFace.picture(colour, pixels))
 	texture.set_size_override(Vector2i(roundi(tall), roundi(tall)))
 	return texture
 
@@ -2505,8 +2529,11 @@ func _ask_save_as_named() -> void:
 	var model: int = store.model_now() if store != null else -1
 	_save_as = NameQuestion.for_saved_models(store.known_path() if store != null else "", tr("Replace it"))
 	_save_as.label = "Name of the copy"
+	# An untitled model offers no name: "Untitled" is no name to save under,
+	# and offered, it opened refused (uxaudit3 item 7).
+	var offered: String = "" if bar.model_name() == ModelStore.UNTITLED else bar.model_name()
 	var called: String = await _save_as.ask(self, tr("Save as"),
-		tr("What should this copy of the model be called?"), bar.model_name(), tr("Save"))
+		tr("What should this copy of the model be called?"), offered, tr("Save"))
 	var replace: bool = _save_as.replaced
 	_save_as = null
 	if not called.is_empty():
@@ -4696,7 +4723,7 @@ func _step_at(at: Instructions.Step) -> Array:
 
 ## Whether a point is over the shell's own panels rather than the model.
 func covers(point: Vector2) -> bool:
-	for panel: Control in [toolbar, inspector, status, outliner, banner, see_inside.bar]:
+	for panel: Control in [_toolbar, inspector, status, outliner, banner, see_inside.bar]:
 		if panel != null and panel.is_visible_in_tree() \
 				and panel.get_global_rect().has_point(point):
 			return true
@@ -4919,8 +4946,8 @@ func controls_by_name() -> Dictionary:
 		out["menu_" + button.text.to_lower()] = button
 	if bar != null and bar.more.visible:
 		out["more_menus"] = bar.more
-	if toolbar != null:
-		out.merge(toolbar.controls_by_name())
+	if _toolbar != null:
+		out.merge(_toolbar.controls_by_name())
 	if inspector != null:
 		out.merge(inspector.controls_by_name())
 	if outliner != null:

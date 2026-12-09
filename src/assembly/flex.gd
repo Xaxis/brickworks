@@ -2001,7 +2001,7 @@ static func item_name(kind: String, library: PartLibrary, real_id: String) -> St
 		return str(KINDS[kind]["label"])
 	var info: PartLibrary.PartInfo = library.parts.get(real_id) if not real_id.is_empty() \
 		else null
-	var said: String = str(KINDS[kind]["label"]) if info == null else info.name
+	var said: String = str(KINDS[kind]["label"]) if info == null else PartWords.english(info.name)
 	# A band's size after its slash ("Rubber Belt Round 33 / 1.6") would be
 	# a level of the tree, and a spring's name is a subpart's ("~Spring").
 	said = said.get_slice("/", 0).trim_prefix("~").trim_prefix("Technic ").replace("(", "").replace(")", "")

@@ -824,7 +824,7 @@ func _commit_now() -> int:
 func _named(brick_id: int) -> String:
 	var brick: BrickWorld.Brick = world.get_brick(brick_id)
 	var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if brick != null else null
-	return "the %s" % (Inventory._tidy(info.name) if info != null else "part")
+	return "the %s" % (PartWords.english(info.name) if info != null else "part")
 
 
 ## "the 7 joints", "the hinge".

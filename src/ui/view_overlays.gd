@@ -14,8 +14,12 @@ var _canvases: Array[Control] = []
 
 
 func _ready() -> void:
-	# Over the model, under the menus and dialogs.
-	layer = 2
+	# Over the model, under the HUD (layer 1) and every bar, panel, sheet and
+	# dialog in it, as the model itself is: a part of the view, never of the
+	# interface. Over the HUD (layer 2) the Move tool's arrows and panes were
+	# drawn over a phone's Colour sheet and the studio's panels (uxaudit3,
+	# item 2). Over the selection's outline (SelectionOutline, layer -1).
+	layer = 0
 	for view: int in [CadCamera.MAIN, CadCamera.SECOND]:
 		var canvas := Control.new()
 		canvas.name = "Main" if view == CadCamera.MAIN else "Second"

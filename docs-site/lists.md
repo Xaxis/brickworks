@@ -39,7 +39,7 @@ A set's page also says **In 3 lists** when people put it in public lists: each l
 
 A model's card in the gallery, and a model's own page beside **Like**, have **Save** and the same chevron. **Save** keeps it in **Saved** at a tap (your own, nobody else sees it), with **Undo** in the note it shows. The chevron opens the panel: **Saved** and a box for each of your lists, each saying who sees it (*only you*, *by its link* or *public*), and **New list…** to make one with the model already in it. It is the same panel and the same Saved, on the card and on the page.
 
-![A model's page, signed in, with Save pressed and its chevron's panel open: the model's name, Saved ticked, Your lists with a box for each marked only you, by its link or public, New list… and Manage your lists.](/docs/img/lists-save.webp "Save and your lists, on a model's page.")
+![A model's page, signed in, with Save pressed and its chevron's panel open: the model's name, Saved ticked, Your lists with a box for each, marked public or by its link, New list… and Manage your lists.](/docs/img/lists-save.webp "Save and your lists, on a model's page.")
 
 ![Save's panel on a phone: a sheet from the foot of the screen with Saved and your lists.](/docs/img/lists-save-phone.webp "The same panel on a phone.")
 
@@ -82,7 +82,7 @@ A list Brickworks took down after a report stays **Only you**, with everything i
 
 Press **Add** to bring them in, **Back** to change what you gave, or **Cancel**: nothing is written until **Add**.
 
-![Add sets showing what it adds: 3 to add, 1 already there, 1 not found with its number, and Add 3 sets, Back and Cancel.](/docs/img/lists-import-preview.webp "What an import adds, before it adds it.")
+![Add sets showing what it adds: 3 to add, 1 already there, 1 not found as no set has that number, and Add 3 sets, Back and Cancel.](/docs/img/lists-import-preview.webp "What an import adds, before it adds it.")
 
 ![The same on a phone.](/docs/img/lists-import-preview-phone.webp "An import's preview, on a phone.")
 
@@ -113,7 +113,7 @@ Each public list has a page at `/c/<id>`: its cover, its name, *Made by* its own
 
 [brickworks.diy/gallery-lists](/gallery-lists), the gallery's **Lists** tab, lists every public list with at least one set or a model in the gallery (never a wishlist, never one shared only by a link). Each card has its cover (up to four of its models' pictures), its name, its owner, how many models and followers, and **Follow**. Order them by **Recently added to** (the default: the one a model went into last first) or **Most followed**. **Search lists by name or builder** finds one by its name, its words or its owner. It is linked from the site's footer too. It was called Collections, at `/collections`: that address, with anything after it, still lands here.
 
-![The gallery's Lists tab: the search, the pills Recently added to and Most followed, and lists as cards, each with a cover of four model pictures, its name, its owner, how many models and followers, and Follow.](/docs/img/lists-directory.webp "brickworks.diy/gallery-lists.")
+![The gallery's Lists tab: the search, the pills Recently added to and Most followed, and lists as cards, each with a cover of up to four of its models' pictures, its name, its owner, how many models and followers, and Follow.](/docs/img/lists-directory.webp "brickworks.diy/gallery-lists.")
 
 ![The gallery's Lists tab on a phone.](/docs/img/lists-directory-phone.webp "The gallery's Lists, on a phone.")
 

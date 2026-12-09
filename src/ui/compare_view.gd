@@ -98,7 +98,17 @@ signal closed
 func _ready() -> void:
 	visible = false
 	set_process(false)
+	# Light or dark as the app is (ThemeChoice): under the HUD it took the
+	# engine's default, the dark theme, and stood dark in a light studio
+	# (uxfixC's light pictures).
+	theme = BwTheme.theme()
+	add_to_group(BwTheme.FOLLOWS)
 	_build()
+
+
+## Light or dark changed (BwTheme.set_dark): dressed in the theme of now.
+func retheme() -> void:
+	BwTheme.redress(self)
 
 
 func is_open() -> bool:

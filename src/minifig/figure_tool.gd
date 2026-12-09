@@ -509,7 +509,7 @@ static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 			var info: PartLibrary.PartInfo = library.parts.get(lower)
 			if info != null:
 				why = why.replace(" Without headwear", (" A lower one stands there: headwear "
-					+ "\"%s\" (%s). Without headwear") % [lower, " ".join(info.name.split(" ", false))])
+					+ "\"%s\" (%s). Without headwear") % [lower, PartWords.english(info.name)])
 		return {"ok": false, "ids": PackedInt64Array(), "box": AABB(),
 			"text": ("Not placed: something is in the way of a figure standing "
 				+ "at x %s, z %s, y %s. A figure is two studs wide, one deep "
@@ -551,7 +551,7 @@ static func add(args: Dictionary, library: PartLibrary, world: BrickWorld,
 	for part_id: String in unheld_in_hand(library, parts):
 		var info: PartLibrary.PartInfo = library.parts.get(part_id)
 		said += (" %s (%s) is in the hand by its own grip, but the connectors the save's check "
-			% [part_id, " ".join(info.name.split(" ", false)) if info != null else "held"]
+			% [part_id, PartWords.english(info.name) if info != null else "held"]
 			+ "reads (BrickNet's) give it none a hand's clip takes, so the check calls it not "
 			+ "held: stand it on a stud beside the figure instead, or give the hand another.")
 	return {"ok": true, "ids": ids, "box": box, "text": said}
@@ -583,7 +583,7 @@ static func made_colours(figure: Minifig, parts: Array[Dictionary], library: Par
 		told[key] = true
 		var info: PartLibrary.PartInfo = library.parts.get(part_id)
 		said.append("%s (%s) was never made in %d %s, so it is in %d %s, the nearest colour it was made in." % [
-			part_id, info.name if info != null else slot, was, library.color(was).name, made,
+			part_id, PartWords.english(info.name) if info != null else slot, was, library.color(was).name, made,
 			library.color(made).name])
 	return said
 
@@ -643,7 +643,7 @@ static func _in_the_way(parts: Array[Dictionary], at: Transform3D, spot: Vector2
 		var low: float = (brick.transform * mesh.bounds).abs().position.y if mesh != null \
 			else brick.transform.origin.y
 		named.append("#%d %s%s from y %s (its %s)" % [other, brick.part_id,
-			" " + " ".join(info.name.split(" ", false)) if info != null else "",
+			" " + PartWords.english(info.name) if info != null else "",
 			_n(snappedf(low / PLATE, 0.25)),
 			" and ".join(PackedStringArray(by_slot[other]))])
 	var said: String = " In the way: %s%s." % ["; ".join(named),
@@ -1020,7 +1020,7 @@ static func _describe(figure: Minifig, library: PartLibrary) -> String:
 		if part.is_empty():
 			continue
 		var info: PartLibrary.PartInfo = library.parts.get(part)
-		var name: String = info.name.strip_edges().replace("  ", " ") if info != null else part
+		var name: String = PartWords.english(info.name) if info != null else part
 		said.append("%s %s %s (%s)" % [slot, part, name,
 			library.color(int(figure.colours[slot])).name])
 	return "; ".join(said)

@@ -289,7 +289,7 @@ func target_name(builder: Builder) -> String:
 		if on_end and target != null else null
 	var info: PartLibrary.PartInfo = builder.library.parts.get(brick.part_id) \
 		if brick != null else null
-	return Inventory._tidy(info.name) if info != null else "a track"
+	return PartWords.english(info.name) if info != null else "a track"
 
 
 ## Every end of every track down that no other track's end meets.

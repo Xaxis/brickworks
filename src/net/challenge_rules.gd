@@ -550,14 +550,14 @@ static func short_words(short: Array, lots: int, library: PartLibrary) -> String
 	return "Swap or take away %s, and %d lots more." % ["; ".join(named), more]
 
 
-## A lot as a person reads it: "Red Brick 1 x 2 (3004)".
+## A lot as a person reads it: "Red Brick 1×2 (3004)".
 static func lot_name(part: String, colour: int, library: PartLibrary) -> String:
 	var name: String = part
 	var colour_name: String = "colour %d" % colour
 	if library != null:
 		var info: PartLibrary.PartInfo = library.parts.get(part)
 		if info != null:
-			name = " ".join(info.name.lstrip("~=_ ").split(" ", false))
+			name = PartWords.english(info.name)
 		var found: Variant = library.colors.get(colour)
 		if found != null:
 			colour_name = str(found.name).replace("_", " ")

@@ -716,6 +716,13 @@ function pairSide(c, way, entry, side, done) {
   embed.loading = "lazy";
   embed.setAttribute("allow", "fullscreen");
   frame.append(embed);
+  box.dataset.done = String(done);
+  box.append(frame, pairWords(c, way, entry, side, done));
+  return box;
+}
+
+/// Under a side's frame: [entry]'s name and, while choosing, This one.
+function pairWords(c, way, entry, side, done) {
   const words = el("figcaption", "pair-words");
   words.append(el("b", "pair-name", entry.name));
   if (!done) {
@@ -725,8 +732,22 @@ function pairSide(c, way, entry, side, done) {
     keep.addEventListener("click", () => keepOne(c, way, side));
     words.append(keep);
   }
-  box.append(frame, words);
-  return box;
+  return words;
+}
+
+/// [ids] drawn in [two], one side each. A side already there with the same
+/// entry keeps its frame, loading or turning where it is, and only its
+/// words are drawn again: the challenge read again (its clock at nought, and
+/// again each 1.5 s while the server still says open) drew both frames anew,
+/// and each loaded from the start.
+function drawSides(two, c, way, ids, done) {
+  const now = [...two.querySelectorAll(".pair-one")];
+  const byId = new Map(all(c).map((entry) => [entry.id, entry]));
+  if (now.length === ids.length && now.every((one, side) => one.dataset.entry === ids[side] && one.dataset.done === String(done))) {
+    now.forEach((one, side) => one.querySelector(".pair-words").replaceWith(pairWords(c, way, byId.get(ids[side]), side, done)));
+    return;
+  }
+  two.replaceChildren(...ids.map((id, side) => pairSide(c, way, byId.get(id), side, done)));
 }
 
 /// [side] liked more: it stays, and the next entry not yet seen comes
@@ -792,7 +813,7 @@ function drawPair(c, fresh = null) {
     said.replaceChildren();
     sayInto(said, say("Your vote in this group is for “{name}”. Votes stay hidden until it ends."),
       { name: el("b", "", entry ? entry.name : "") });
-    two.replaceChildren(...(byId.get(voted) ? [pairSide(c, way, byId.get(voted), 0, true)] : []));
+    drawSides(two, c, way, byId.get(voted) ? [voted] : [], true);
     two.dataset.state = "voted";
     $("pair-vote").hidden = true;
     return;
@@ -801,7 +822,7 @@ function drawPair(c, fresh = null) {
     const entry = byId.get(pair.chosen);
     said.replaceChildren();
     sayInto(said, say("Of all {n} you like “{name}” most."), { n: number(pair.order.length), name: el("b", "", entry.name) });
-    two.replaceChildren(pairSide(c, way, entry, 0, true));
+    drawSides(two, c, way, [pair.chosen], true);
     two.dataset.state = "chosen";
     const vote = $("pair-vote");
     vote.hidden = false;
@@ -826,7 +847,7 @@ function drawPair(c, fresh = null) {
     now[fresh].replaceWith(made);
     made.querySelector(".pair-keep")?.focus({ preventScroll: true });
   } else {
-    two.replaceChildren(...pair.two.map((id, side) => pairSide(c, way, byId.get(id), side, false)));
+    drawSides(two, c, way, pair.two, false);
   }
 }
 

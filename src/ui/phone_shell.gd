@@ -17,8 +17,9 @@
 ##   along the foot   one row of what a phone builder reaches for: Parts,
 ##                    Colour, Turn, Tip, Select, Delete, and More, where
 ##                    every command of every menu is
-##   over the model   a line in touch words of what a finger does now, or
-##                    what was just said; Fit in the corner
+##   over the dock    the status line: what was just said, or in touch words
+##                    what a finger does now (nothing over the model; Fit on
+##                    the top bar)
 ##   sheets           the parts bin (Main's own, larger), swiped up to half
 ##                    or the whole screen; the colours, big swatches; More;
 ##                    and a part's own actions, a finger held on it, which
@@ -80,12 +81,26 @@ var _rail_words: bool = true
 var _k: float = 1.0
 var _top: PanelContainer
 var _row: PanelContainer
-var _pill: PanelContainer
-var _pill_words: Label
-## The line's words, the width they were folded at, and whether they fit
-## in its two lines there (_lay_pill).
-var _pill_fold: Array = ["", 0.0, true]
+## The status line (uxaudit3, item 1): a slim strip of [constant STRIP]
+## points across the screen's foot, over the dock (or the tray in Simple), the
+## desktop's status bar on a touch screen. It says what was just done for a
+## while ([method say]), else what a finger does now ([method hint]), else
+## the model's facts. It is the one place a touch screen says either: the
+## model's name stays in the top bar, and nothing is laid over the model
+## (docs/STUDIO_LAYOUT.md). Before, a phone put what was said in the name's
+## place, and a tablet a pill over the model's foot.
+var _strip: PanelContainer
+var _strip_words: Label
+## The words the strip was last given, the width they were fitted to, and
+## what it showed of them ([method _lay_strip]).
+var _strip_fit: Array = ["", 0.0, ""]
+## Fit, on the top bar after Redo where there is room (_share_top); More's
+## on a phone held upright in Full. It was a round button over the model's
+## top corner on a tablet and a phone on its side.
 var _fit: Button
+## The top bar's room after the name: a tablet's always, and Simple's on a
+## phone where the name has given way (_share_simple).
+var _top_gap: Control
 ## Share at the top bar's right end (phone.png).
 var _share: Button
 var _mark: Button
@@ -144,6 +159,9 @@ var _look_again_at: int = 0
 const TOP := AppHeader.TALL + AppHeader.LINE
 ## The dock along the foot: 64, as phone.png draws it (docs/STUDIO_LAYOUT.md).
 const ROW := 64.0
+## The status line over it ([member _strip]): the desktop's status bar's 28,
+## its words 13.
+const STRIP := 28.0
 ## A dock button's height: the size scale's 48 (BwTokens.HEIGHTS xl, a tool's
 ## picture over its word), 8 above and below it in the dock's 64.
 const DOCK_TOOL := 48.0
@@ -459,6 +477,23 @@ func _build() -> void:
 	_dirty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dirty.visible = false
 	top_row.add_child(_dirty)
+	# And it is Save, as the desktop tab's dot is (studio3), in Full and in
+	# Simple: a fingertip square round it, taking no room of the bar's, the
+	# dot drawn as it is. Simple's own Save floated over the model (uxaudit3,
+	# item 9).
+	var save := Button.new()
+	save.name = "phone_save"
+	save.flat = true
+	save.focus_mode = Control.FOCUS_NONE
+	save.tooltip_text = "Save"
+	save.accessibility_name = "Save"
+	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+		save.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	var reach: float = p(Phone.TARGET)
+	_pin(save, 0.5, 0.5, 0.5, 0.5, Rect2(-reach * 0.5, -reach * 0.5, reach * 0.5, reach * 0.5))
+	save.pressed.connect(_run_bar.bind("save"))
+	_dirty.add_child(save)
+	_tool_buttons["save"] = save
 	# Its tabs (documents step 5): no strip on a phone; ⌄ beside the name
 	# (phone.png) opens the sheet of the open models (Main.open_tab_sheet).
 	_tabs_button = null
@@ -477,11 +512,14 @@ func _build() -> void:
 		# assistant's button given way to it).
 		_tabs_button.visible = _tabs_open > 1
 		top_row.add_child(_tabs_button)
-	if wide:
-		var gap := Control.new()
-		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		top_row.add_child(gap)
+	# The room the name leaves, taken where it shows on a tablet, or where
+	# Simple's bar has given the name way (_share_simple): Share keeps the
+	# bar's right end either way.
+	_top_gap = Control.new()
+	_top_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_top_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top_gap.visible = wide
+	top_row.add_child(_top_gap)
 	# The assistant, while it is on: its drawer's rail shows only while the
 	# drawer is open, so without this a phone that turned it on had no way
 	# to it but More, View, Assistant.
@@ -506,11 +544,20 @@ func _build() -> void:
 		var button: Button = _icon_button(Toolbar.TOOLS + str(one[1]) + ".svg", p(Phone.TARGET))
 		button.name = "phone_" + str(one[0])
 		var what: String = str(one[0])
-		button.pressed.connect(func() -> void: shell.run(what))
+		button.pressed.connect(_run_bar.bind(what))
 		# Held, the History rises from the foot (HistoryTimeline's sheet).
 		HoldOpens.attach(button, func() -> void: app.call("toggle_history", button))
 		top_row.add_child(button)
 		_tool_buttons[what] = button
+	# Fit after them, where the bar has room for it (_share_top): the view's
+	# one button on a touch screen, which has no view cube. It stood over the
+	# model's corner (uxaudit3, items 1 and 9).
+	_fit = _icon_button(Toolbar.TOOLS + "fit.svg", p(Phone.TARGET))
+	_fit.name = "phone_fit"
+	_fit.tooltip_text = "Fit"
+	_fit.accessibility_name = "Fit"
+	_fit.pressed.connect(_run_bar.bind("fit"))
+	top_row.add_child(_fit)
 	# Simple | Full, the controls over the model (Main.use_controls), before
 	# Menu as the site's header has its mode switch before its menu.
 	_switch = AppHeader.controls_switch(p(1.0), true, func(layer: StringName) -> void:
@@ -524,14 +571,14 @@ func _build() -> void:
 	_share = Button.new()
 	_share.name = "phone_share"
 	StudioLook.dress_header(_share, &"PrimaryButton")
-	_share.text = tr("Share")
-	_share.icon = Icons.icon_for(Toolbar.TOOLS + "share.svg", p(18), Icons.density(self))
+	_share.text = "Share"
+	_share.icon =Icons.icon_for(Toolbar.TOOLS + "share.svg", p(18), Icons.density(self))
 	_share.focus_mode = Control.FOCUS_NONE
 	# Its word at the phone's size, as the bar's other words are (_name's 16).
 	_share.add_theme_font_size_override("font_size", ceili(p(15)))
 	_share.custom_minimum_size = Vector2(0, p(Phone.TARGET))
 	_share.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_share.pressed.connect(func() -> void: shell.run("share"))
+	_share.pressed.connect(_run_bar.bind("share"))
 	_tool_buttons["share"] = _share
 	if AppHeader.web_layout and not _phone_bar():
 		_menu = Button.new()
@@ -551,21 +598,6 @@ func _build() -> void:
 		top_row.add_child(_menu)
 	top_row.add_child(_share)
 	_share_top()
-	# What was just said, where the name stands while it is said (_lay_said):
-	# the phone's own line, in the bar, never over the model.
-	_said_line = Label.new()
-	_said_line.name = "phone_said"
-	_said_line.visible = false
-	_said_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_said_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_said_line.max_lines_visible = 2
-	_said_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
-	_said_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_said_line.add_theme_font_size_override("font_size", ceili(p(14)))
-	_said_line.add_theme_constant_override("line_spacing", 0)
-	_said_line.add_theme_color_override("font_color", _tone("ink"))
-	_said_line.accessibility_live = AccessibilityServer.LIVE_POLITE
-	add_child(_said_line)
 
 	# Along the foot: one row. On a phone on its side, a rail down the right
 	# edge under the header instead, its tools in the middle of its height
@@ -611,50 +643,34 @@ func _build() -> void:
 			line.add_child(button)
 	_share_row()
 
-	# What a finger does now, over the model's foot.
-	_pill = PanelContainer.new()
-	var pill_face := StyleBoxFlat.new()
-	pill_face.bg_color = Color(0.09, 0.10, 0.12, 0.86)
-	pill_face.set_corner_radius_all(ceili(p(16)))
-	pill_face.content_margin_left = p(12)
-	pill_face.content_margin_right = p(12)
-	pill_face.content_margin_top = p(6)
-	pill_face.content_margin_bottom = p(6)
-	_pill.add_theme_stylebox_override("panel", pill_face)
-	_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pill_words = Label.new()
-	_pill_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_pill_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_pill_words.max_lines_visible = 2
-	# Past two lines, cut at a word with "…": "Tap to put Moved to 3023b
-	# down · drag tu" lost its end mid-word at 150% (wide150b).
-	_pill_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
-	_pill_words.add_theme_font_size_override("font_size", ceili(p(13)))
-	_pill_words.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
-	_pill_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pill.add_child(_pill_words)
-	add_child(_pill)
-
-	# Fit, in the model's top corner, where the view cube is on a desktop.
-	_fit = _icon_button(Toolbar.TOOLS + "fit.svg", p(Phone.TARGET + 4.0))
-	_fit.name = "phone_fit"
-	var round_face := StyleBoxFlat.new()
-	round_face.bg_color = Color(0.11, 0.12, 0.14, 0.78)
-	round_face.set_corner_radius_all(ceili(p(24)))
-	for state: String in ["normal", "hover", "pressed"]:
-		_fit.add_theme_stylebox_override(state, round_face)
-	_pin(_fit, 1.0, 0.0, 1.0, 0.0, Rect2(-p(12 + 48), p(TOP + 12), -p(12), p(TOP + 12 + 48)))
-	# A tablet's beside the panel on the right, when it is open (_lay_pill),
-	# and a phone's on its side beside the rail.
-	if wide or side:
-		_pin(_fit, 0.0, 0.0, 0.0, 0.0, Rect2(0, p(TOP + 12), p(48), p(TOP + 12 + 48)))
-	_fit.pressed.connect(func() -> void: shell.run("fit"))
-	add_child(_fit)
-	# A phone held upright: Fit is a tile of the dock's More (_fill_more),
-	# nothing over the model and the bar's room Undo's, Redo's and Share's
-	# (phone.png, studio3; in the bar it put Redo into More).
-	if _phone_bar():
-		_fit.visible = false
+	# The status line, a zone of its own over the dock, the desktop's status
+	# bar's look: the bars' ground, a hairline on the model's side, its words
+	# the status line's soft ink, one line ([method _lay_strip]).
+	_strip = PanelContainer.new()
+	_strip.name = "phone_status"
+	var strip_face := StyleBoxFlat.new()
+	strip_face.bg_color = _tone("panel")
+	strip_face.border_color = _tone("line")
+	strip_face.border_width_top = maxi(1, roundi(p(1.0)))
+	strip_face.content_margin_left = p(AppHeader.GUTTER_NARROW)
+	strip_face.content_margin_right = p(AppHeader.GUTTER_NARROW)
+	_strip.add_theme_stylebox_override("panel", strip_face)
+	# A tap on it is no tap on the model (covers).
+	_strip.mouse_filter = Control.MOUSE_FILTER_STOP
+	_strip_words = Label.new()
+	_strip_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_strip_words.clip_text = true
+	_strip_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+	_strip_words.add_theme_font_size_override("font_size", ceili(p(13)))
+	_strip_words.add_theme_color_override("font_color", _tone("ink_soft"))
+	_strip_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Said in the window's language as it is fitted (_lay_strip): its words
+	# cut to fit are not a sentence to look up again.
+	_strip_words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_strip_words.accessibility_live = AccessibilityServer.LIVE_POLITE
+	_strip.add_child(_strip_words)
+	_strip_fit = ["", 0.0, ""]
+	add_child(_strip)
 
 	# Show everything, over the model's other top corner while parts are
 	# hidden (phonechrome): hidden by Find a command or a part's actions,
@@ -693,7 +709,8 @@ func _build() -> void:
 	_parts.add_tabs(PAGES, _show_page)
 	_parts.light_tab("Parts")
 	_page = "Parts"
-	# Its half stop two whole rows of tiles and the colours under them.
+	# Its half stop whole rows of tiles and the colours under them, the model
+	# in sight above it (_parts_half).
 	_parts.half_wants = _parts_half
 	_parts.visibility_changed.connect(_parts_seen)
 	# Made the first time it is wanted (_ensure_browser): once the catalogue
@@ -710,7 +727,8 @@ func _build() -> void:
 	_context = _sheet("This part", true)
 	_recent = _sheet("Open recent", true)
 	_show_simple()
-	_lay_pill()
+	_lay_over()
+	_lay_strip()
 	_share_top.call_deferred()
 	_warm_later()
 	laid_out.emit()
@@ -851,9 +869,12 @@ func _word_needs(button: Button) -> float:
 
 
 ## Simple's controls over the model or the studio's (Main.use_controls): in
-## Simple only the header stays, the mark, Simple | Full and Menu, and the
-## rest is put away, the sheets closed, the row, the line and Fit hidden
-## (SimpleLayer has its own); back in Full, all of it as it was.
+## Simple the top bar is the same bar, the name, Undo, Redo, Fit where there
+## is room, Simple | Full and Share, all run as Simple runs them (_run_bar),
+## and the status line stands over Simple's tray; the sheets are closed and
+## the dock put away for the tray (uxaudit3, item 9: Simple floated its own
+## Save, Share, Undo, Redo and Fit over the model beside the bar's Share).
+## Back in Full, all of it as it was.
 func set_simple(yes: bool) -> void:
 	if yes == simple:
 		return
@@ -886,18 +907,28 @@ func _show_simple() -> void:
 	# keeps it only where there is room (_share_top).
 	if simple and _switch != null:
 		_switch.visible = true
-	for control: Control in [_row, _pill, _name, _tool_buttons.get("undo"), _tool_buttons.get("redo")]:
+	# The dock is Full's; Simple's tray stands in its place.
+	if _row != null:
+		_row.visible = not simple
+	for control: Control in [_name, _tool_buttons.get("undo")]:
 		if control != null:
-			control.visible = not simple
-	# An upright phone's Fit is More's, never over the model (studio3).
-	if _fit != null:
-		_fit.visible = not simple and not _phone_bar()
-	# Simple's Save and Share are in that corner; back in Full it is laid
-	# again for what is hidden then (_lay_show_all).
+			control.visible = true
 	if _show_all != null and simple:
 		_show_all.visible = false
 	if _assistant != null:
 		_assistant.visible = _assistant_wanted and not simple
+	# Redo, Fit and the name's width: the bar shared again (_share_top).
+
+
+## A top bar button's command: Simple's own while Simple is up, as the
+## desktop's bar runs it there (Main's command_wanted, SimpleLayer
+## .run_command: the moment let go of first, its Fit its world's), else
+## Shell's.
+func _run_bar(what: String) -> void:
+	var layer: Node = app.get("_simple") if simple and app != null else null
+	if layer != null and bool(layer.call("run_command", what)):
+		return
+	shell.run(what)
 
 
 ## Anchors left, top, right, bottom and the offsets from them, as
@@ -1000,8 +1031,17 @@ func _parts_rows_resized() -> void:
 
 ## The Parts sheet's pages, its tabs (the studio's LeftPanel.PAGES).
 const PAGES: Array[String] = ["Parts", "Model", "Steps"]
-## Its half stop's whole rows of tiles, the colours under them (phone.png).
+## Its half stop's whole rows of tiles, the colours under them (phone.png),
+## at most: fewer, one at least, where two would not leave the model
+## [constant HALF_MODEL_LEAST] of the screen above the sheet.
 const HALF_ROWS := 2
+## The least share of the screen's height the Parts sheet's half stop leaves
+## the model above it, in sight and framed there ([method model_room]). Two
+## rows of tiles, the colours and the head stood 585 of a 390 x 844 phone's
+## 703 between the bars: the band left was 113 points of grey and the car
+## behind the sheet (captions, 12-08). phone.png's sheet stops under the
+## middle, the model in the 348 points above it; one row leaves it 234.
+const HALF_MODEL_LEAST := 0.25
 ## The most parts whose steps the Steps page plans in a frame, as the studio's
 ## left panel (StudioFrame.STEPS_PLANNED_MOST); past it the timeline plans.
 const STEPS_PLANNED_MOST := 400
@@ -1093,7 +1133,7 @@ func _give_tree_back() -> void:
 		if page.name == "ModelPage":
 			page.queue_free()
 	tree.scale = Vector2.ONE
-	tree.add_theme_stylebox_override("panel", PanelStack.section_style())
+	PanelStack.dress_section(tree)
 	if is_instance_valid(from):
 		from.add_child(tree)
 		from.move_child(tree, mini(int(_tree_home[1]), from.get_child_count() - 1))
@@ -1184,11 +1224,18 @@ func _parts_half() -> float:
 	if grid == null:
 		return -1.0
 	var cell: Vector2 = grid.get("cell")
-	var rows: float = cell.y * HALF_ROWS + PartsDock.GAP * (HALF_ROWS - 1)
 	# The face's own (its margins, the head) without what its body holds now,
 	# which on the Model or Steps page is not the browser.
 	var around: float = _parts.face.get_combined_minimum_size().y - _parts.body.get_combined_minimum_size().y
-	return (around + browser.get_combined_minimum_size().y + rows + 1.0) * p(1.0)
+	var screen: float = get_viewport().get_visible_rect().size.y
+	var between: float = screen - p(TOP) - foot_height()
+	var tall: float = 0.0
+	for n: int in range(HALF_ROWS, 0, -1):
+		var rows: float = cell.y * n + PartsDock.GAP * (n - 1)
+		tall = (around + browser.get_combined_minimum_size().y + rows + 1.0) * p(1.0)
+		if between - tall >= screen * HALF_MODEL_LEAST:
+			break
+	return tall
 
 
 ## Whether the Parts sheet has been laid out once, under the screen's foot.
@@ -1447,7 +1494,7 @@ func _row_share() -> float:
 ## the bar wanted 294: Redo stood half off the screen (app_a11y, uifix).
 func _share_top() -> void:
 	var redo: Button = _tool_buttons.get("redo")
-	if _top == null or redo == null or simple or _name == null or _name.get_parent() == null:
+	if _top == null or redo == null or _name == null or _name.get_parent() == null:
 		return
 	var row: HBoxContainer = _name.get_parent() as HBoxContainer
 	var gap: float = row.get_theme_constant("separation")
@@ -1455,19 +1502,30 @@ func _share_top() -> void:
 	# needs (below).
 	_share_worded(true)
 	var inside: float = get_viewport().get_visible_rect().size.x - p(AppHeader.GUTTER_NARROW) * 2.0
-	# Everything but the name, Redo shown, each with its gap before it, and a
-	# unit each for the box rounding its children's places: without, the
-	# bar came out 4 units wider than the window at 390 (appchrome_probe),
-	# Menu past the gutter.
+	# Everything but the name, Redo and Fit shown, each with its gap before
+	# it, and a unit each for the box rounding its children's places:
+	# without, the bar came out 4 units wider than the window at 390
+	# (appchrome_probe), Menu past the gutter.
 	var rest: float = 0.0
 	for child: Node in row.get_children():
 		var control: Control = child as Control
-		var counted: bool = control == redo or (control == _assistant and _assistant_wanted) \
-			or control == _switch
-		if control == _name or (not control.visible and not counted):
+		# In Simple the unsaved dot (Save) is counted shown or not: the bar is
+		# shared once for both, and Redo did not leave it at the first edit.
+		var counted: bool = control == redo or control == _fit \
+			or (control == _assistant and _assistant_wanted and not simple) or control == _switch \
+			or (control == _dirty and simple)
+		# A phone's gap shows only where the name has given way: no room of
+		# the name's (a tablet's always shows, and is counted).
+		if control == _name or (control == _top_gap and not wide) or (not control.visible and not counted):
 			continue
 		rest += control.get_combined_minimum_size().x + gap + 1.0
 	var room: float = inside - rest
+	if simple:
+		_share_simple(room, redo, gap)
+		return
+	_name.visible = true
+	if _top_gap != null:
+		_top_gap.visible = wide
 	# Simple | Full on the bar only where it costs the name none of its width
 	# and Redo its place: at 390 it took Redo into More and 152 units of the
 	# name (simplereview2 A). Otherwise Simple is a tile of More (_fill_more).
@@ -1476,6 +1534,13 @@ func _share_top() -> void:
 		_switch.visible = room >= p(WIDE_NAME if wide else NAME)
 		if not _switch.visible:
 			room += switch_wide
+	# Fit next, where it too leaves the name its width: on a phone held
+	# upright it is More's tile (phone.png: the bar is the menu, the name,
+	# Undo, Redo and Share).
+	if _fit != null:
+		_fit.visible = not _phone_bar() and room >= p(WIDE_NAME if wide else NAME)
+		if not _fit.visible:
+			room += _fit.get_combined_minimum_size().x + gap + 1.0
 	redo.visible = room >= p(NAME_LEAST)
 	if not redo.visible:
 		room += redo.get_combined_minimum_size().x + gap
@@ -1499,13 +1564,40 @@ func _share_top() -> void:
 	_name.custom_minimum_size.x = minf(p(WIDE_NAME if wide else NAME), maxf(room, 0.0))
 
 
+## The top bar in Simple, which has no More to fold into: Simple | Full is
+## its way back and Undo its first act, and stay; Fit, then the name, then
+## Share's word, then Redo give way, in that order, as the bar has room. A
+## tablet and a phone on its side keep them all; a phone held upright the
+## menu, Undo, Redo, the switch and Share. [param room] is the bar's room
+## left with every one of them shown but the name.
+func _share_simple(room: float, redo: Button, gap: float) -> void:
+	if _switch != null:
+		_switch.visible = true
+	var wants: float = p(WIDE_NAME if wide else NAME)
+	if _fit != null:
+		_fit.visible = room >= wants
+		if not _fit.visible:
+			room += _fit.get_combined_minimum_size().x + gap + 1.0
+	_name.visible = room >= p(NAME_LEAST)
+	if not _name.visible and room < 0.0 and _share != null and _share.get_parent() != null:
+		var worded: float = _share.get_combined_minimum_size().x
+		_share_worded(false)
+		room += worded - _share.get_combined_minimum_size().x
+	redo.visible = room >= 0.0 or _name.visible
+	if _top_gap != null:
+		_top_gap.visible = wide or not _name.visible
+	_name.custom_minimum_size.x = minf(wants, maxf(room, 0.0)) if _name.visible else 0.0
+
+
 ## Share on the top bar with its word, or its picture alone, a fingertip
 ## square, named in its tooltip and to a screen reader.
 func _share_worded(worded: bool) -> void:
 	if _share == null:
 		return
-	_share.text = tr("Share") if worded else ""
-	_share.tooltip_text = "" if worded else tr("Share")
+	# In English, drawn in the language (Language): given as "Teilen", the
+	# word stayed German after the language was changed (studio_words).
+	_share.text = "Share" if worded else ""
+	_share.tooltip_text = "" if worded else "Share"
 	_share.accessibility_name = tr("Share")
 	_share.custom_minimum_size.x = 0.0 if worded else p(Phone.TARGET)
 
@@ -1755,8 +1847,8 @@ func _process(_delta: float) -> void:
 		_look_again_at = Time.get_ticks_msec() + 500
 		app.call("_match_screen_density")
 		_rebuild()
-	_lay_pill()
-	_lay_said()
+	_lay_over()
+	_lay_strip()
 	_show_tools()
 	# The name's unsaved dot, as the desktop tab's (DocTabs.show_unsaved).
 	if _dirty != null:
@@ -1774,7 +1866,11 @@ func _process(_delta: float) -> void:
 	# At rest, asleep (Wake): the screen looked at again since the last
 	# thing happened (a resize, the browser's own resize after it, wakes
 	# it), and nothing said still on the line, whose end changes it.
-	if (holds_scale or not Wake.owed(_look_again_at - 500)) and Time.get_ticks_msec() >= _said_until:
+	# In Simple, its words on the line (SimpleLayer.saying) are this line's.
+	var layer: Node = app.get("_simple") if simple else null
+	var simple_saying: bool = layer != null and layer.has_method("saying") and bool(layer.call("saying"))
+	if (holds_scale or not Wake.owed(_look_again_at - 500)) and Time.get_ticks_msec() >= _said_until \
+			and not simple_saying:
 		Wake.rest(self)
 
 
@@ -1810,6 +1906,11 @@ func _show_tools() -> void:
 	(_tool_buttons["turn"] as Button).disabled = not (holding or selected)
 	(_tool_buttons["undo"] as Button).disabled = not shell.can("undo")
 	(_tool_buttons["redo"] as Button).disabled = not shell.can("redo")
+	# Simple's Share greyed while there is nothing to share, as its own was
+	# and the desk's bar's is in Simple (ModelBar.set_simple).
+	var share_off: bool = simple and not shell.can("share")
+	if _share != null and _share.disabled != share_off:
+		_share.disabled = share_off
 
 
 func _lit(what: String, on: bool) -> void:
@@ -1833,10 +1934,10 @@ func _in_use(what: String, on: bool) -> void:
 	_ink(button, _tone("accent_edge") if on else _tone("ink", 0.9))
 
 
-## What was just said (ModelBar.said): a toast over the model's foot
-## (BwToast), in a finger's words, gone in a few seconds. The line over the
-## model ([method hint]) says only what is so now. [member _said] keeps the
-## words for as long as they show, for a check to read.
+## What was just said (ModelBar.said), in a finger's words: the status line
+## says it for [constant SAID_MS] ([method _lay_strip]), as the desktop's
+## status bar does (StudioFrame). [member _said] keeps the words for as long
+## as they show, for a check to read.
 func say(words: String) -> void:
 	if words.strip_edges().is_empty():
 		return
@@ -1849,60 +1950,74 @@ func say(words: String) -> void:
 	_said_until = Time.get_ticks_msec() + SAID_MS
 	if not is_inside_tree():
 		return
-	_lay_said()
+	_lay_strip()
 
 
-## How long what was just said stands in the top bar.
+## How long what was just said stands on the status line.
 const SAID_MS := 4000
 
 
-## What was just said, in the top bar where the model's name stands, for
-## [constant SAID_MS] (phoneparts, 12-07): the name back after it, or at once
-## when a finger goes to the name. It was a toast over the model's foot
-## (BwToast), "Opened Car", "Saved", a part taken, over the model on every
-## phone (fit_check: "844x390 by hand: toast over 4844 px² of the model"); the
-## desktop says it in its status line (StudioFrame) and nothing floats over
-## the model on either (docs/STUDIO_LAYOUT.md). Its Undo is the bar's own, a
-## tap away beside it. The name stays where it is, only drawn clear, so a tap
-## there renames as ever.
-func _lay_said() -> void:
-	if _said_line == null or _name == null:
-		return
-	var on: bool = Time.get_ticks_msec() < _said_until and not _said.is_empty() \
-		and _name.is_visible_in_tree() and not _name.has_focus() and not simple
-	# The name's words are a label in the field (DocTabs.dress_name): the
-	# field and what it holds drawn clear together, by modulate.
-	if not on:
-		if _said_line.visible:
-			_said_line.visible = false
-			_name.modulate.a = 1.0
-			if _dirty != null:
-				_dirty.modulate.a = 1.0
-		return
-	if _said_line.text != _said:
-		_said_line.text = _said
-	var rect: Rect2 = _name.get_global_rect()
-	# Over the name and its unsaved dot, which says nothing while it is cleared.
-	if _dirty != null and _dirty.visible:
-		rect = rect.merge(_dirty.get_global_rect())
-	# Its words where the name's start.
-	var words: Control = _name.get_node_or_null(^"shown_name") as Control
-	if words != null:
-		var left: float = words.get_global_rect().position.x
-		rect = Rect2(left, rect.position.y, rect.end.x - left, rect.size.y)
-	var at: Vector2 = rect.position - get_global_rect().position
-	if _said_line.position != at:
-		_said_line.position = at
-	if _said_line.size != rect.size:
-		_said_line.size = rect.size
-	if not _said_line.visible:
-		_said_line.visible = true
-		_name.modulate.a = 0.0
-		if _dirty != null:
-			_dirty.modulate.a = 0.0
+## The status line's place: over the dock along the foot, along the foot
+## beside the rail on a phone on its side, and in Simple over its tray
+## (SimpleLayer.strip_rect). A zone of its own: the model's room ends over it
+## (foot_height), and sheets stand on it.
+func strip_rect() -> Rect2:
+	var room: Vector2 = get_viewport().get_visible_rect().size
+	var layer: Node = app.get("_simple") if simple and app != null else null
+	if layer != null and layer.has_method("strip_rect"):
+		return layer.call("strip_rect", p(STRIP))
+	if side:
+		return Rect2(0.0, room.y - p(STRIP), room.x - rail_width(), p(STRIP))
+	return Rect2(0.0, room.y - p(ROW) - p(STRIP), room.x, p(STRIP))
 
 
-var _said_line: Label
+## The status line's height, in the window's units.
+func strip_height() -> float:
+	return p(STRIP)
+
+
+## What the status line says: in Simple, Simple's own (SimpleLayer
+## .status_words); else what was just said, for a while; else what a finger
+## does now; else the model's facts.
+func status_words() -> String:
+	var layer: Node = app.get("_simple") if simple and app != null else null
+	if layer != null and layer.has_method("status_words"):
+		return str(layer.call("status_words"))
+	if Time.get_ticks_msec() < _said_until and not _said.is_empty():
+		return _said
+	var words: String = hint()
+	if words.is_empty() and app != null:
+		words = Phone.touch_words(str(app.get("_counts_base")))
+	return words
+
+
+## The status line laid in its place, saying [method status_words] in one
+## line: where that is longer than the line, its last " · " parts go first
+## (the fact before the tip), then its end at a word with "…". Each value set
+## only when it is another: laid out every frame, a value set again is the
+## whole window drawn again (IdleDraw).
+func _lay_strip() -> void:
+	if _strip == null:
+		return
+	var rect: Rect2 = strip_rect()
+	if _strip.position != rect.position:
+		_strip.position = rect.position
+	if _strip.size != rect.size:
+		_strip.size = rect.size
+	var said: String = _strip_words.atr(status_words())
+	var inner: float = rect.size.x - _strip.get_theme_stylebox("panel").get_minimum_size().x
+	if said != str(_strip_fit[0]) or not is_equal_approx(float(_strip_fit[1]), inner):
+		var font: Font = _strip_words.get_theme_font("font")
+		var size: int = _strip_words.get_theme_font_size("font_size")
+		var shown: String = said
+		while shown.contains(" · ") and font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > inner:
+			shown = shown.substr(0, shown.rfind(" · "))
+		_strip_fit = [said, inner, shown]
+	if _strip_words.text != str(_strip_fit[2]):
+		_strip_words.text = str(_strip_fit[2])
+	var shown_now: bool = rect.size.x > 0.0
+	if _strip.visible != shown_now:
+		_strip.visible = shown_now
 
 
 ## The toasts' foot on a phone: the model's room's, over the bars and, in
@@ -1944,6 +2059,9 @@ func hint() -> String:
 		return ""
 	if builder.selection.is_empty():
 		_selected_was = false
+	# The ruler out: what it measures, in a finger's words (Measure.words).
+	if verbs.measure != null and verbs.measure.active and verbs.measure.has_method("words"):
+		return str(verbs.measure.call("words"))
 	var library: PartLibrary = app.get("_library")
 	# Something carried whole (a construction, a paste, parts lifted) before
 	# the part in hand, which is only the last one taken: holding "window in
@@ -1955,7 +2073,7 @@ func hint() -> String:
 		return _line("Tap where it goes", "Delete puts it back")
 	if verbs.shows_ghost():
 		var info: PartLibrary.PartInfo = library.parts.get(builder.held_part)
-		var name: String = Inventory._tidy(info.name) if info != null else builder.held_part
+		var name: String = PartWords.shown(info.name, info.id) if info != null else builder.held_part
 		return _line("Tap to put %s down" % name, "Delete puts it back · drag turns the view")
 	match verbs.mode:
 		"delete":
@@ -1977,8 +2095,8 @@ func hint() -> String:
 			return _line("%s selected, %d parts" % [Assemblies.label(whole), count], "hold, then Edit inside, to change one")
 		# How a finger moves it: a note that fades, the first two times on
 		# this device (ngint's _tell_selected), never a standing line.
-		# Short enough for the top bar's two lines at 360 (_lay_said); Select
-		# says itself on the row.
+		# Its fact first, the status line's one line keeping it where the tips
+		# do not fit (_lay_strip); Select says itself on the row.
 		_tell_selected("%d selected · drag to move · hold for actions" % count
 			if count > 1 else "Selected · drag to move · hold for actions")
 		return ""
@@ -2004,11 +2122,10 @@ func _tell_selected(words: String) -> void:
 	if told >= SELECTED_TOLD:
 		return
 	ShellPrefs.put("phone_selected_told", told + 1)
-	# In the top bar's line, as what was just said is (_lay_said): a toast
-	# over the model's foot before (phoneparts).
+	# On the status line, as what was just said is: the line asking hint()
+	# reads it next (status_words).
 	_said = words
 	_said_until = Time.get_ticks_msec() + SAID_MS
-	_lay_said()
 
 
 ## [method _whole_assembly]'s: how many parts the sub-assembly has in all
@@ -2049,109 +2166,25 @@ func _whole_assembly() -> String:
 	return _whole_said
 
 
-func _lay_pill() -> void:
-	# In Simple the line and Fit are its layer's own (SimpleLayer).
-	if _pill == null or simple:
+## What still stands in the model's room, laid out each frame: a tablet's
+## notices strip kept between its panels, and Show everything while parts
+## are hidden. What a finger does and what was just said are the status
+## line's ([method _lay_strip]); Fit is the top bar's.
+func _lay_over() -> void:
+	if _top == null or simple:
 		return
-	# Nothing over the model on a phone either (studio2, docs/STUDIO_LAYOUT.md):
-	# the line is not drawn; hint() still tells the page what it says.
-	if not wide and not side:
-		_pill.visible = false
-		_lay_show_all(model_room(Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)), _drawer_open())
-		return
-	var words: String = hint()
-	if _pill_words.text != words:
-		_pill_words.text = words
 	var room: Vector2 = get_viewport().get_visible_rect().size
-	# Over the model's own room: on a tablet, between its panels, and beside
-	# the tools' column where it stands beside the model.
 	var free: Rect2 = model_room(Rect2(Vector2.ZERO, room))
-	var tools: Control = app.get("_tool_column")
-	var tools_open: bool = tools != null and tools.is_visible_in_tree()
-	if tools_open and not bool(app.get("_tool_sheet")):
-		var left: float = maxf(free.position.x, tools.get_global_rect().end.x)
-		free = Rect2(left, free.position.y, maxf(free.end.x - left, 0.0), free.size.y)
-	# One line where the screen is wider than tall: held sideways the
-	# model is 210 points high, and the line's two took a quarter of it.
-	var widest: float = minf(free.size.x - p(24), p(380) if room.y >= room.x else p(640))
-	var font: Font = _pill_words.get_theme_font("font")
-	# Measured as it is said: in English "undid" fitted where "rückgängig"
-	# did not (wide150b).
-	var said: String = _pill_words.atr(words)
-	var line: float = font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, ceili(p(13))).x
-	var inner: float = minf(line + p(2), widest - p(24))
-	# Not shown in a room narrower than its longest word: beside a tablet's
-	# open panel at 150% the line was a column a word wide, "rückgängig"
-	# cut inside (wide150b).
-	var longest: float = 0.0
-	for word: String in said.split(" ", false):
-		longest = maxf(longest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, ceili(p(13))).x)
-	var room_for_words: bool = inner >= ceilf(longest)
-	# Nor where its words take more than its two lines: beside the tools'
-	# column of a phone on its side, between it and the rail, "Parts to
-	# pick one · tap a part to select · drag…" was cut at its second line
-	# (sizes_probe). Folded once for each words and width.
-	if _pill_fold[0] != said or not is_equal_approx(float(_pill_fold[1]), inner):
-		var widest_line: float = 0.0
-		for one: String in Phone.fold_words(said, font, ceili(p(13)), 2).split("\n"):
-			widest_line = maxf(widest_line,
-				font.get_string_size(one, HORIZONTAL_ALIGNMENT_LEFT, -1, ceili(p(13))).x)
-		_pill_fold = [said, inner, widest_line <= inner + 0.5]
-	room_for_words = room_for_words and bool(_pill_fold[2])
-	# Each set only when it is another: laid out every frame, a value set
-	# again, or set to nothing and back, is the whole window drawn again
-	# (IdleDraw), and a tablet drawing in software drew it every frame.
-	if _pill_words.custom_minimum_size.x != inner:
-		_pill_words.custom_minimum_size.x = inner
-	var size_now: Vector2 = _pill.get_combined_minimum_size()
-	if _pill.size != size_now:
-		_pill.size = size_now
-	var at := Vector2(free.position.x + (free.size.x - size_now.x) * 0.5,
-		room.y - foot_height() - p(10) - size_now.y)
-	var steps: Control = app.get("_steps")
-	if steps != null and steps.is_visible_in_tree():
-		at.y = minf(at.y, steps.get_global_rect().position.y - size_now.y - p(6))
-	# Above the busy line too, which stands over the foot's row (Main
-	# ._dress_for_phone).
-	if shell != null and shell.status.is_visible_in_tree():
-		at.y = minf(at.y, shell.status.get_global_rect().position.y - size_now.y - p(6))
-	# Above the tools' sheet under the model too: over it, it hid the
-	# sheet's last lines (Main._place_tool_column).
-	if tools_open and bool(app.get("_tool_sheet")):
-		at.y = minf(at.y, tools.get_global_rect().position.y - size_now.y - p(6))
-	# Above Cut away's strip, along the model's foot while a cut is on
-	# (SeeInside._place): over it, it hid the strip's slider and Grow.
-	var strip: Control = shell.see_inside.bar if shell != null and shell.see_inside != null else null
-	if strip != null and strip.is_visible_in_tree():
-		at.y = minf(at.y, strip.get_global_rect().position.y - size_now.y - p(6))
-	if _pill.position != at:
-		_pill.position = at
-	# A phone's sheets and drawers cover it; a tablet's panels stand beside
-	# it. Fit steps aside for a drawer too: over the assistant's it sat on
-	# New chat. Over a sheet it stays, above or beside it.
+	# A phone's drawers cover the model's room; a tablet's panels stand beside it.
 	var drawer: bool = not wide and _drawer_open()
-	# On its side a phone's sheets stand beside the model, as a tablet's do.
-	var beside: bool = wide or side
-	# Nothing over the model on a phone on its side either, as upright
-	# (phoneparts): the line is a tablet's alone; hint() tells the page.
-	var shown: bool = not words.is_empty() and not drawer and (beside or not _any_open()) and room_for_words \
-		and not side
-	if _pill.visible != shown:
-		_pill.visible = shown
-	if _fit.visible == drawer and not _phone_bar():
-		_fit.visible = not drawer
-	if beside:
+	if wide or side:
 		_lay_beside(free)
-	else:
-		var top: float = _fit_top()
-		if _fit.position.y != top:
-			_fit.position.y = top
 	_lay_show_all(free, drawer)
 
 
 ## Show everything over the model's top left while parts are hidden, with
-## how many: across from Fit, under the notices, beside a tablet's panel.
-## Each set only when it is another (IdleDraw, as [method _lay_pill]).
+## how many: under the notices, beside a tablet's panel. Each set only when
+## it is another (IdleDraw).
 func _lay_show_all(free: Rect2, drawer: bool) -> void:
 	if _show_all == null:
 		return
@@ -2195,9 +2228,8 @@ func _show_recent() -> void:
 	_recent.open("fit")
 
 
-## A tablet's Fit and the notices strip over the model kept in the model's
-## room: Fit beside the panel on the right and under the strip, and what
-## the strip says in the middle of the room rather than under a panel.
+## A tablet's notices strip kept in the model's room: what it says in the
+## middle of the room rather than under a panel.
 func _lay_beside(free: Rect2) -> void:
 	var notices: Control = app.get("_notices")
 	if notices != null:
@@ -2215,14 +2247,11 @@ func _lay_beside(free: Rect2) -> void:
 			- free.end.x, 0.0)
 		if face != null:
 			BwTheme.room(face, SIDE_LEFT, left, SIDE_RIGHT, right)
-	var fit_at := Vector2(free.end.x - p(12 + 48), _fit_top())
-	if _fit.position != fit_at:
-		_fit.position = fit_at
 
 
-## Fit's top: under the notices strip while it shows, on a phone as on a
-## tablet. walk256 (T2): at 390 Fit sat over the strip's "Show the
-## assistant".
+## Show everything's top: under the notices strip while it shows, on a
+## phone as on a tablet. walk256 (T2): at 390 Fit sat over the strip's
+## "Show the assistant".
 func _fit_top() -> float:
 	var top: float = p(TOP + 12)
 	var notices: Control = app.get("_notices")
@@ -2248,10 +2277,16 @@ func _any_open() -> bool:
 	return false
 
 
-## The part of [param rect] a tablet's open panels leave the model: all of
-## it on a phone, whose sheets come and go over it.
+## The part of [param rect] a tablet's open panels leave the model. On an
+## upright phone, the room above a sheet standing at its half stop: the view
+## frames the model there, in sight over the sheet (phone.png), where it
+## stayed in the middle of the whole screen, behind the Parts sheet
+## (captions, 12-08). A sheet all the way up, or none, leaves all of it.
 func model_room(rect: Rect2) -> Rect2:
 	if not wide and not side:
+		for sheet: Sheet in _sheets:
+			if sheet.edge == "foot" and sheet.state == "half" and sheet.is_inside_tree():
+				rect.size.y = clampf(sheet.get_global_rect().position.y - rect.position.y, 0.0, rect.size.y)
 		return rect
 	# Not under the rail of a phone on its side.
 	if side:
@@ -2272,7 +2307,7 @@ func model_room(rect: Rect2) -> Rect2:
 
 ## Whether a point is on the phone's own controls, for Main to leave alone.
 func covers(point: Vector2) -> bool:
-	for control: Control in [_top, _row, _fit, _show_all]:
+	for control: Control in [_top, _row, _strip, _show_all]:
 		if control != null and control.is_visible_in_tree() and control.get_global_rect().has_point(point):
 			return true
 	for sheet: Sheet in _sheets:
@@ -2311,8 +2346,9 @@ signal header_moved
 
 
 func foot_height() -> float:
-	# On its side the row is a rail (rail_width), and the foot is the model's.
-	return 0.0 if side else p(ROW)
+	# On its side the row is a rail (rail_width), and the foot the status
+	# line's alone; along the foot, the dock and the status line over it.
+	return p(STRIP) if side else p(ROW) + p(STRIP)
 
 
 ## The rail's width down the right edge, on a phone on its side; else 0.
@@ -2373,7 +2409,7 @@ func _fill_context(words: String) -> void:
 			# At the row's end, as it is: a row's icon is tinted with its words.
 			var swatch := TextureRect.new()
 			swatch.name = "paint_colour"
-			swatch.texture = shell._swatch(colour.shown, 20)
+			swatch.texture = shell._swatch(colour, 20)
 			swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_pin(swatch, 1.0, 0.5, 1.0, 0.5, Rect2(-34, -10, -14, 10))
 			row.add_child(swatch)
@@ -2609,45 +2645,63 @@ func _part_colours(library: PartLibrary, chosen: int) -> void:
 		sets[int(one[0])] = int(one[1])
 	if codes.is_empty():
 		return
-	_colours.add_heading(tr("%s comes in") % PartsBin.said_name(info))
+	# As the desktop's All colours has them (PartsBin._add_part_colours): the
+	# colours sets have it in, each with its count, then under "Also made in"
+	# those no set inventory has, with none; together while counts come.
 	var flow := HFlowContainer.new()
 	flow.name = "PartColours"
-	flow.add_theme_constant_override("h_separation", 6)
-	flow.add_theme_constant_override("v_separation", 8)
+	var also := HFlowContainer.new()
+	also.name = "PartColoursAlso"
+	for grid: HFlowContainer in [flow, also]:
+		grid.add_theme_constant_override("h_separation", 6)
+		grid.add_theme_constant_override("v_separation", 8)
 	for code: int in codes:
-		var color: PartLibrary.BrickColor = library.colors[code]
-		var cell := VBoxContainer.new()
-		cell.name = "part_colour_%d" % code
-		cell.set_meta(&"part_code", code)
-		cell.add_theme_constant_override("separation", 2)
-		cell.mouse_filter = Control.MOUSE_FILTER_PASS
-		var swatch := PartsBin.Swatch.new(color)
-		swatch.custom_minimum_size = Vector2(Phone.TARGET + 6.0, Phone.TARGET)
-		swatch.set_pressed_no_signal(code == chosen)
-		swatch.mouse_filter = Control.MOUSE_FILTER_PASS
-		swatch.tooltip_text = PartsBin.swatch_tip(library, color, info, 1, int(sets[code]))
-		swatch.accessibility_description = swatch.tooltip_text.get_slice("\n", 1)
-		swatch.pressed.connect(func() -> void:
-			bin.choose_colour(code)
-			_colours.close())
-		cell.add_child(swatch)
-		# Its count under it, and "rare" under that at three sets or fewer.
 		var many: int = int(sets[code])
-		var counted := Label.new()
-		counted.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		counted.text = tr_n("%s set", "%s sets", many) % PartsBin._comma(many) if many > 0 else ""
-		var rare := Label.new()
-		rare.text = "rare"
-		rare.visible = many > 0 and many <= PartLibrary.RARE_IN
-		for said: Label in [counted, rare]:
-			said.theme_type_variation = &"StatusText"
-			said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			said.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			cell.add_child(said)
-		# The accent's ink, readable on light as on dark.
-		rare.add_theme_color_override("font_color", BwTokens.colour("accent_edge", BwTheme.dark))
-		flow.add_child(cell)
+		var in_sets: bool = counts == null or many > 0
+		(flow if in_sets else also).add_child(_part_colour(library, info, code, many, counts == null, in_sets, chosen))
+	_colours.add_heading(tr("%s comes in") % PartsBin.said_name(info))
 	_colours.add_control(flow)
+	if also.get_child_count() > 0:
+		_colours.add_heading(tr("Also made in"))
+		_colours.add_control(also)
+	else:
+		also.free()
+
+
+## One of the part in hand's own colours on the Colour sheet: its swatch, and
+## under it, where [param counted], in how many sets the part comes in it and
+## "rare" at three sets or fewer.
+func _part_colour(library: PartLibrary, info: PartLibrary.PartInfo, code: int, many: int, coming: bool,
+		counted: bool, chosen: int) -> Control:
+	var color: PartLibrary.BrickColor = library.colors[code]
+	var cell := VBoxContainer.new()
+	cell.name = "part_colour_%d" % code
+	cell.set_meta(&"part_code", code)
+	cell.add_theme_constant_override("separation", 2)
+	cell.mouse_filter = Control.MOUSE_FILTER_PASS
+	var swatch := PartsBin.Swatch.new(color)
+	swatch.custom_minimum_size = Vector2(Phone.TARGET + 6.0, Phone.TARGET)
+	swatch.set_pressed_no_signal(code == chosen)
+	swatch.mouse_filter = Control.MOUSE_FILTER_PASS
+	swatch.tooltip_text = PartsBin.swatch_tip(library, color, info, 1, many)
+	swatch.accessibility_description = swatch.tooltip_text.get_slice("\n", 1)
+	swatch.pressed.connect(func() -> void:
+		bin.choose_colour(code)
+		_colours.close())
+	cell.add_child(swatch)
+	if not counted:
+		return cell
+	cell.add_child(PartsBin.sets_count(many, coming))
+	var rare := Label.new()
+	rare.text = "rare"
+	rare.visible = many > 0 and many <= PartLibrary.RARE_IN
+	rare.theme_type_variation = &"StatusText"
+	rare.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rare.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cell.add_child(rare)
+	# The accent's ink, readable on light as on dark.
+	rare.add_theme_color_override("font_color", BwTokens.colour("accent_edge", BwTheme.dark))
+	return cell
 
 
 func _colours_came() -> void:
@@ -2666,9 +2720,9 @@ func controls_by_name() -> Dictionary:
 	out["phone_name"] = _name
 	if _tabs_button != null and _tabs_button.is_visible_in_tree():
 		out["phone_tabs"] = _tabs_button
-	# What was just said, in the name's place for a while (_lay_said).
-	if _said_line != null and _said_line.visible:
-		out["phone_said"] = _said_line
+	# The status line: what was just said, what a finger does, the facts.
+	if _strip != null and _strip.is_visible_in_tree():
+		out["phone_status"] = _strip
 	# The desktop's mark is hidden here: this one is the app's menu, or in a
 	# browser the way home with Menu the app's menu.
 	out["app_menu"] = _menu if _menu != null else _mark
@@ -2706,10 +2760,11 @@ func controls_by_name() -> Dictionary:
 		for swatch: Control in sheet.swatches():
 			out["phone_swatch_%d" % int(swatch.get_meta("code"))] = swatch
 		# The part in hand's own colours at the Colour sheet's top.
-		var own: Node = sheet.find_child("PartColours", true, false)
-		if own != null:
-			for cell: Node in own.get_children():
-				out["phone_part_colour_%d" % int(cell.get_meta(&"part_code"))] = cell.get_child(0)
+		for grid: String in ["PartColours", "PartColoursAlso"]:
+			var own: Node = sheet.find_child(grid, true, false)
+			if own != null:
+				for cell: Node in own.get_children():
+					out["phone_part_colour_%d" % int(cell.get_meta(&"part_code"))] = cell.get_child(0)
 	return out
 
 
@@ -2734,7 +2789,8 @@ func state() -> Dictionary:
 	# (_share_top): tools/web/fit_check.mjs takes it missing from the bar
 	# only when More says it holds it.
 	return {"sheet": open, "sheet_state": how, "sheets": titles, "wide": wide, "side": side, "hint": hint(),
-		"said": _said_line.text if _said_line != null and _said_line.visible else "",
+		"said": _said if Time.get_ticks_msec() < _said_until else "",
+		"status": _strip_words.text if _strip_words != null else "",
 		"adding": verbs != null and verbs.adding,
 		"redo_on_top": redo != null and redo.is_visible_in_tree(), "more_redo": more_holds("redo")}
 

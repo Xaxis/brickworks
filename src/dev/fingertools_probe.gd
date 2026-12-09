@@ -256,7 +256,7 @@ func _measure() -> void:
 	await _click(a)
 	await _click(b)
 	var mouse: Dictionary = measure.ends()
-	var said: String = measure.label.text
+	var said: String = measure.words()
 	var span: Variant = _span(mouse)
 	print("  the mouse's reading: %s (%s)" % [span, said])
 	_check("the mouse measures between the two studs: \"%s\"" % said, span != null)

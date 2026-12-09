@@ -570,7 +570,4 @@ func stands_on(ids: Array) -> int:
 
 func _name_of(part_id: String) -> String:
 	var info: PartLibrary.PartInfo = library.parts.get(part_id)
-	var name: String = info.name if info != null and not info.name.is_empty() else "part " + part_id
-	while name.contains("  "):
-		name = name.replace("  ", " ")
-	return name
+	return PartWords.english(info.name) if info != null and not info.name.is_empty() else "part " + part_id

@@ -78,6 +78,11 @@ if [ $merged = 0 ]; then
   if [ -n "$gen" ] && ! git diff --name-only --diff-filter=U | grep -qE '^web/_lang/'; then
     git checkout --ours -- $gen && python3 tools/site_lang.py >/dev/null && git add web/de web/fr web/es
   fi
+  # The docs pictures' lock: two branches that each retake pictures conflict there every time (docshots2, then
+  # captions, 12-08); git has already chosen each .webp, so each line is the one whose bytes are the .webp kept.
+  if git diff --name-only --diff-filter=U | grep -qx docs-site/img/shots.lock; then
+    python3 "$HERE/resolve_shots_lock.py" docs-site/img/shots.lock && git add docs-site/img/shots.lock
+  fi
   if git diff --name-only --diff-filter=U | grep -qx .claude/skills/verify/features.json; then
     git checkout --theirs .claude/skills/verify/features.json && git add .claude/skills/verify/features.json
   fi

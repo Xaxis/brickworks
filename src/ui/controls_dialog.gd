@@ -137,7 +137,7 @@ func _build() -> void:
 	column.add_child(_none)
 	# Two columns or one, as the sheet is wide or narrow.
 	scroll.resized.connect(func() -> void:
-		if _keys.visible and _columns() != _rows.get_child_count():
+		if _keys.visible and (_columns() != _rows.get_child_count() or _stacks() != _stacked):
 			_fill())
 
 	# Settings (panels, 12-06): its sections listed down the left and one
@@ -221,6 +221,7 @@ func _build() -> void:
 	to_keys.pressed.connect(open_keys)
 	navigation.add_child(to_keys)
 	var look: VBoxContainer = _section_pages["look"]
+	_theme(look)
 	_interface(look)
 	if not OS.has_feature("web"):
 		_graphics(look)
@@ -319,8 +320,11 @@ func _show_section(id: String) -> void:
 	_ai_page.visible = false
 	for key: String in _section_pages:
 		(_section_pages[key] as Control).visible = key == id
-	if _section_rows.has(id):
-		(_section_rows[id] as Button).set_pressed_no_signal(true)
+	# Only the section shown is marked. set_pressed_no_signal leaves the
+	# group's last row pressed too, so General, Navigation and Look stood
+	# chosen at once while Look was shown (uxaudit3 light pictures).
+	for key: String in _section_rows:
+		(_section_rows[key] as Button).set_pressed_no_signal(key == id)
 	_settings.visible = not id.is_empty() or not _on_phone()
 	_settings.scroll_vertical = 0
 	if id == "sound":
@@ -438,10 +442,12 @@ func _fill() -> void:
 	for section: String in sections:
 		count += (in_section[section] as Array).size() + 1
 	var columns: Array[VBoxContainer] = []
+	_stacked = _stacks()
 	for _n: int in _columns():
 		var holder := VBoxContainer.new()
 		holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		holder.add_theme_constant_override("separation", 3)
+		# Stacked rows are two lines each: the grid's row gap between them.
+		holder.add_theme_constant_override("separation", BwTokens.space("s3") if _stacked else 3)
 		_rows.add_child(holder)
 		columns.append(holder)
 	var at: int = 0
@@ -560,7 +566,7 @@ func _start_setting(action: String, chip: PanelContainer, lit: StyleBox) -> void
 	for child: Node in chip.get_children():
 		chip.remove_child(child)
 		child.queue_free()
-	chip.add_child(ControlsHint.cap("press a key", KEY_TALL, 12))
+	chip.add_child(ControlsHint.cap("press a key", KEY_TALL, 12, true))
 	_say("press the key for %s; Esc keeps %s" % [Keymap.words(action),
 		Keymap.listed(action) if Keymap.key_of(action) != 0 else "it with none"])
 
@@ -595,6 +601,19 @@ func _take_key(key: InputEventKey) -> void:
 ## Two columns where the sheet is wide enough for them, else one.
 func _columns() -> int:
 	return 2 if size.x >= TWO_COLUMNS else 1
+
+
+## Under this many units across (a phone's sheet), each row is two lines:
+## its keys and pointer, then what it does across the whole width. Beside a
+## key column 178 wide, the words had 140 points of a 390 phone and "select;
+## with a part in hand, put it down" ran to seven or eight lines (polish1).
+const STACKED := 600.0
+## Whether the rows were laid out stacked ([method _fill]).
+var _stacked: bool = false
+
+
+func _stacks() -> bool:
+	return size.x > 0.0 and size.x < STACKED
 
 
 ## Whether [param binding]'s keys, words or section say every one of
@@ -760,12 +779,20 @@ func _heading(text: String, after_something: bool) -> Control:
 
 ## Keys, the pointer it shows, and what it does.
 func _row(binding: ControlsHint.Binding, density: float) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	# At a desk: keys right-aligned in their column, the pointer, the words.
+	# Stacked (_stacks): the keys and the pointer on one line from the left,
+	# the words under them across the whole width.
+	var row: BoxContainer = VBoxContainer.new() if _stacked else HBoxContainer.new()
+	row.add_theme_constant_override("separation", BwTokens.space("s1") if _stacked else 10)
+	var line: BoxContainer = row
+	if _stacked:
+		line = HBoxContainer.new()
+		line.add_theme_constant_override("separation", 10)
+		row.add_child(line)
 
 	var keys := HBoxContainer.new()
-	keys.alignment = BoxContainer.ALIGNMENT_END
-	keys.custom_minimum_size = Vector2(KEYS_WIDE, 0)
+	keys.alignment = BoxContainer.ALIGNMENT_BEGIN if _stacked else BoxContainer.ALIGNMENT_END
+	keys.custom_minimum_size = Vector2(0.0 if _stacked else KEYS_WIDE, 0)
 	keys.add_theme_constant_override("separation", 6)
 	for n: int in binding.keys.size():
 		var key: String = binding.keys[n]
@@ -780,7 +807,7 @@ func _row(binding: ControlsHint.Binding, density: float) -> Control:
 		if drawn.mouse_filter == Control.MOUSE_FILTER_IGNORE:
 			drawn.mouse_filter = Control.MOUSE_FILTER_PASS
 		keys.add_child(drawn)
-	row.add_child(keys)
+	line.add_child(keys)
 
 	var pointer := CenterContainer.new()
 	pointer.custom_minimum_size = Vector2(POINTER_WIDE, KEY_TALL)
@@ -795,7 +822,7 @@ func _row(binding: ControlsHint.Binding, density: float) -> Control:
 		picture.tooltip_text = "the pointer that says so"
 		picture.mouse_filter = Control.MOUSE_FILTER_PASS
 		pointer.add_child(picture)
-	row.add_child(pointer)
+	line.add_child(pointer)
 
 	var verb := Label.new()
 	verb.text = binding.verb
@@ -964,6 +991,9 @@ func _presets(column: VBoxContainer) -> void:
 		"Whose keys these are: Brickworks', or those of the program you come from")
 
 
+## Settings, Look, Theme (ThemeChoice): System, Light or Dark, the site's
+## one choice in a browser.
+var theme_choice: BwSegmented
 ## Settings, Interface size and Reduce motion (ShellPrefs): for eyes that
 ## want the words bigger, and for anyone whom motion on a screen makes ill.
 var interface_choice: OptionButton
@@ -971,6 +1001,28 @@ var reduce_motion: CheckBox
 ## Settings, Language (Language): English, German, French or Spanish, each
 ## named in its own words, on Interface size's line.
 var language_choice: OptionButton
+
+
+func _theme(column: VBoxContainer) -> void:
+	var words := PackedStringArray()
+	for said: String in ThemeChoice.WORDS:
+		words.append(tr(said))
+	theme_choice = BwSegmented.make(words, ThemeChoice.CHOICES.find(ThemeChoice.chosen()), tr("Theme"))
+	theme_choice.names = PackedStringArray(["theme_system", "theme_light", "theme_dark"])
+	theme_choice.changed.connect(func(index: int) -> void:
+		ThemeChoice.choose(ThemeChoice.CHOICES[index])
+		changed.emit())
+	# Chosen elsewhere (the command search, the site in another tab): shown.
+	# A method, never a lambda: a static's signal holding another script's
+	# lambda aborts the app at quit (quitcrash).
+	ThemeChoice.kept().changed.connect(_show_theme)
+	_setting_row(column, "Theme", theme_choice, "System follows your computer's light or dark; "
+		+ "in a browser the site and the app share one choice")
+
+
+func _show_theme() -> void:
+	if theme_choice != null:
+		theme_choice.selected = ThemeChoice.CHOICES.find(ThemeChoice.chosen())
 
 
 func _interface(column: VBoxContainer) -> void:
@@ -1248,7 +1300,7 @@ func _show_ai(on: bool) -> void:
 		return
 	if section_shown.is_empty() or not _on_phone():
 		section_shown = "assistant"
-	(_section_rows["assistant"] as Button).set_pressed_no_signal(true)
+	BwSegmented.press_only(_section_rows["assistant"] as Button)
 	_settings.visible = false
 	_ai_page.visible = true
 	_lay_out_face()
@@ -1394,6 +1446,10 @@ func controls_by_name() -> Dictionary:
 	# Each section's row, to show it as a person does: settings_section_look.
 	for id: String in _section_rows:
 		named["settings_section_" + id] = _section_rows[id]
+	# Theme's three: theme_system, theme_light, theme_dark.
+	if theme_choice != null and theme_choice.is_node_ready():
+		for segment: Button in theme_choice.buttons():
+			named[str(segment.name)] = segment
 	if _ai_page.visible:
 		named.merge(ai.controls_by_name())
 		named["ai_back"] = _back

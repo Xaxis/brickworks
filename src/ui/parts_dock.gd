@@ -104,9 +104,13 @@ const PLACES: Array[String] = [ALL, RECENT, FAVOURITES, FITS]
 const PLACE_WORDS: Dictionary = {ALL: "All", RECENT: "Recent", FAVOURITES: "Favourites", FITS: "Fits",
 	TECHNIQUES: "Techniques", NEW: "New parts"}
 ## The kinds of part that lead the strip, when the catalogue has them; the
-## rest follow by how many parts each holds. Never reordered by use.
-const LEADING: Array[String] = ["Brick", "Plate", "Tile", "Slope", "Technic", "Wedge", "Bracket",
-	"Arch", "Hinge", "Panel", "Window", "Door", "Minifig", "Plant", "Animal"]
+## rest follow by how many parts each holds. Never reordered by use. A
+## person's own first, once they have any (Make a part…, Print…), as the bin
+## had them: the browser had dropped them to the end of More…, after kinds of
+## thousands, where a part just made was hard to find again (polish4, from
+## element_probe's "Custom has its own button").
+const LEADING: Array[String] = ["My prints", "My stickers", "Custom", "Brick", "Plate", "Tile", "Slope",
+	"Technic", "Wedge", "Bracket", "Arch", "Hinge", "Panel", "Window", "Door", "Minifig", "Plant", "Animal"]
 ## How many kinds the strip shows before "More".
 const KINDS_SHOWN := 12
 ## At a desk, the kinds wrapping under the places before More… (studio2).
@@ -686,12 +690,18 @@ func _on_catalogue(_count: int = 0) -> void:
 	_fill_kinds()
 	_show_colour(true)
 	_light_places()
-	_search.placeholder_text = tr("Search %s parts") % PartsBin._comma(_reachable_count())
+	# The whole catalogue, as the site and the README count it (28,548): the
+	# one count (catalogue_count), and the line under it adds up to it.
+	_search.placeholder_text = tr("Search %s parts") % PartsBin._comma(catalogue_count())
 	library.prepare_search()
 	_relist()
 
 
-func _reachable_count() -> int:
+## The parts the catalogue has, the one count the app and the site say:
+## every part that is no alias of another, that a person can reach, and has
+## a kind (the search finds every one; the list shows the plain ones, the
+## rest inside their tiles or by search).
+func catalogue_count() -> int:
 	var count: int = 0
 	for kind: String in _kind_counts:
 		count += int(_kind_counts[kind])
@@ -846,9 +856,7 @@ static func kind_said(kind: String) -> String:
 
 ## A colour's name in the language in use ("Light Bluish Grey").
 static func colour_said(colour: PartLibrary.BrickColor) -> String:
-	var name: String = colour.name.replace("_", " ")
-	var said: String = PartWords.colour(name, Language.current())
-	return name if said.is_empty() else said
+	return PartWords.colour_shown(colour)
 
 
 ## A vertical wheel over the strip of kinds moves it across.
@@ -891,31 +899,46 @@ func _read_colour_names() -> void:
 
 ## A square of [param shown], [param tall] units, its edge a step darker so a
 ## white one stands on a white panel.
-func _colour_icon(shown: Color, tall: int) -> Texture2D:
-	return swatch_icon(shown, tall, Icons.density(self))
+func _colour_icon(colour: PartLibrary.BrickColor, tall: int) -> Texture2D:
+	return swatch_icon(colour, tall, Icons.density(self))
 
 
 static var _swatches: Dictionary = {}
 
 
-## The browser's colour swatch: [param shown] in a square [param tall] units
-## across at [param dense] pixels to a unit, its edge a unit a step darker so
-## a white one stands on a white panel. [param round], a dot of it, as
-## Simple's tray has its colours (simpletray): the same swatch in Simple's
-## calm form, drawn smooth at any density (an SVG's), made once. A dot on
-## [param ground] (given: its alpha not 0) has a rim toward the ground's
-## opposite only where it would not stand out from it (under twice the
-## contrast, as WCAG counts it): black and the dark browns on a dark tray,
-## white and the light greys on a light one, as Simple's own faces had.
-static func swatch_icon(shown: Color, tall: float, dense: float, round: bool = false,
+## The browser's colour swatch: [param colour] (grey for none) in a square
+## [param tall] units across at [param dense] pixels to a unit, its edge a
+## unit a step darker so a white one stands on a white panel; its face as
+## every colour grid draws it (ColourFace: see-through over a check, chrome
+## with its sheen). [param round], a dot of it, as Simple's tray has its
+## colours (simpletray): the same swatch in Simple's calm form, drawn smooth
+## at any density (an SVG's), made once. A dot on [param ground] (given: its
+## alpha not 0) has a rim toward the ground's opposite only where it would
+## not stand out from it (under twice the contrast, as WCAG counts it): black
+## and the dark browns on a dark tray, white and the light greys on a light
+## one, as Simple's own faces had.
+static func swatch_icon(colour: PartLibrary.BrickColor, tall: float, dense: float, round: bool = false,
 		ground: Color = Color(0, 0, 0, 0)) -> Texture2D:
+	var shown: Color = colour.shown if colour != null else Color.GRAY
 	var px: int = maxi(roundi(tall * dense), 8)
-	var key: String = "%s %d %d %s %s" % [shown.to_html(), px, roundi(tall), round, ground.to_html()]
+	var key: String = "%d %s %d %d %s %s" % [colour.code if colour != null else -1, shown.to_html(), px,
+		roundi(tall), round, ground.to_html()]
 	if _swatches.has(key):
 		return _swatches[key]
 	var image := Image.create(px, px, false, Image.FORMAT_RGBA8)
 	var edge: float = maxf(roundf(dense), 1.0)
-	if round:
+	var faced: bool = colour != null and not ColourFace.plain(colour)
+	if faced:
+		# The face under the dot's or the square's edge: a see-through,
+		# metal or speckled colour as itself, not a flat square of it.
+		var rim: Color = ColourFace.edge(colour)
+		if round:
+			image = _faced_dot(colour, px, rim, maxf(2.0, roundf(px * 0.06)) if ground.a > 0.0 else edge)
+		else:
+			image = ColourFace.picture(colour, px)
+			for strip: Rect2i in ColourFace.frame_of(Rect2i(0, 0, px, px), int(edge)):
+				image.fill_rect(strip, rim)
+	elif round:
 		var half: float = px * 0.5
 		var rim: Color = shown.darkened(0.35)
 		if ground.a > 0.0:
@@ -942,6 +965,34 @@ static func swatch_icon(shown: Color, tall: float, dense: float, round: bool = f
 		texture.set_size_override(Vector2i(maxi(roundi(tall), 1), maxi(roundi(tall), 1)))
 	_swatches[key] = texture
 	return texture
+
+
+## [param colour]'s face as a dot [param px] across with a [param width] rim
+## of [param rim]: the face's rectangles (ColourFace.rects), on whole pixels so
+## no seam shows between them, clipped to the circle in one SVG the engine
+## draws smooth, as it draws a plain dot. Cut pixel by pixel in script, Simple's
+## sheet of every colour would wait on some hundred dots of 80 pixels.
+static func _faced_dot(colour: PartLibrary.BrickColor, px: int, rim: Color, width: float) -> Image:
+	var half: float = px * 0.5
+	var body := PackedStringArray()
+	for one: Array in ColourFace.rects(colour, Vector2(px, px)):
+		var area: Rect2 = one[0]
+		var tint: Color = one[1]
+		var from: Vector2 = area.position.round()
+		var to: Vector2 = area.end.round()
+		if to.x <= from.x or to.y <= from.y:
+			continue
+		body.append("<rect x='%d' y='%d' width='%d' height='%d' fill='#%s' fill-opacity='%.3f'/>" % [
+			int(from.x), int(from.y), int(to.x - from.x), int(to.y - from.y), tint.to_html(false), tint.a])
+	var svg: String = ("<svg xmlns='http://www.w3.org/2000/svg' width='%d' height='%d'><defs><clipPath id='c'>"
+		+ "<circle cx='%f' cy='%f' r='%f'/></clipPath></defs><circle cx='%f' cy='%f' r='%f' fill='#%s'/>"
+		+ "<g clip-path='url(#c)'>%s</g></svg>") % [px, px, half, half, half - width, half, half, half,
+		rim.to_html(false), "".join(body)]
+	var image := Image.new()
+	if image.load_svg_from_string(svg) != OK:
+		return ColourFace.picture(colour, px)
+	image.convert(Image.FORMAT_RGBA8)
+	return image
 
 
 ## Every colour, in the one picker by [param from], the control pressed. The
@@ -977,7 +1028,7 @@ func _show_colour(force: bool = false) -> void:
 	var colour: PartLibrary.BrickColor = library.color(code)
 	if colour == null:
 		return
-	_swatch.icon = _colour_icon(colour.shown, 18)
+	_swatch.icon = _colour_icon(colour, 18)
 	var said: String = PartsDock.colour_said(colour)
 	_swatch.tooltip_text = tr("Colour for new parts: %s") % said
 	_swatch.accessibility_name = _swatch.tooltip_text
@@ -1721,14 +1772,12 @@ func _show_hand() -> void:
 	_hand_width = width
 	var colour: PartLibrary.BrickColor = library.color(held)
 	if colour != null:
-		_hand_chip.texture = _colour_icon(colour.shown, 22)
+		_hand_chip.texture = _colour_icon(colour, 22)
 		_hand_name.text = PartsDock.colour_said(colour)
 		_hand_chip.tooltip_text = tr("Colour for new parts: %s") % _hand_name.text
-	var current: int = 0
-	for code: int in library.colors:
-		if library.is_current(code):
-			current += 1
-	_hand_all.text = tr("All %d colours") % current if current > 0 else tr("All colours")
+	# The act's one name, as the inspector and the command say it: the count
+	# was the palette's alone ("All 90 colours" beside the picker's "All 320").
+	_hand_all.text = tr("All colours")
 	for child: Node in _hand_colours.get_children():
 		_hand_colours.remove_child(child)
 		child.queue_free()
@@ -1777,10 +1826,11 @@ func _show_hand() -> void:
 		swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		swatch.ignore_texture_size = true
 		swatch.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		swatch.texture_normal = SelectionCard.swatch_picture(each.shown, false)
-		swatch.texture_hover = SelectionCard.swatch_picture(each.shown, true)
-		swatch.texture_pressed = SelectionCard.swatch_picture(each.shown, true)
-		swatch.texture_focused = SelectionCard.swatch_picture(each.shown, true)
+		var dense: float = Icons.density(self) * side / SelectionCard.SWATCH
+		swatch.texture_normal = SelectionCard.swatch_picture(each, false, dense)
+		swatch.texture_hover = SelectionCard.swatch_picture(each, true, dense)
+		swatch.texture_pressed = SelectionCard.swatch_picture(each, true, dense)
+		swatch.texture_focused = SelectionCard.swatch_picture(each, true, dense)
 		swatch.set_pressed_no_signal(code == held)
 		swatch.tooltip_text = PartsDock.colour_said(each)
 		swatch.accessibility_name = swatch.tooltip_text
@@ -1913,8 +1963,18 @@ func _say_status() -> void:
 				line = tr("No part answers \"%s\": try fewer words") % _query.strip_edges()
 			else:
 				line = tr_n("%s part", "%s parts", count) % PartsBin._comma(count)
+				# Every part listed, nothing asked: the line's two numbers are
+				# the search's whole catalogue (catalogue_count), what the list
+				# shows and the rest, so the counts add up.
+				var more: int = catalogue_count() - count
+				if _query.strip_edges().is_empty() and where.is_empty() and _set_title.is_empty() \
+						and _named_colour < 0 and more > 0:
+					line += " · " + tr("%s more: prints, versions and older parts") % PartsBin._comma(more)
+					folded = 0
 	if count > 0 and folded > 0:
-		line += " · " + tr("%s variants folded") % PartsBin._comma(folded)
+		# Said as people say it: the prints and other versions of a part
+		# are inside its tile (+N), not "variants folded".
+		line += " · " + tr("%s prints and versions inside") % PartsBin._comma(folded)
 	if not where.is_empty() and count > 0:
 		line += " · " + where
 	if _named_colour >= 0 and library.color(_named_colour) != null:

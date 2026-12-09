@@ -245,8 +245,8 @@ func _one(size: float) -> void:
 		roundi(window.size.y * pt), "short" if short else "not short", ", upright" if upright else ""])
 	_check("%s%%: the step bar still up" % tag, _steps.is_playing_back() and _steps.is_visible_in_tree())
 	# Simple's line saying what it leaves alone, as it says it on opening a set.
-	_simple.call("_say", _simple.atr("Simple leaves %d parts as they are (in sub-assemblies, locked, tilted or bendy): "
-		+ "Full changes them") % 165, 600000)
+	_simple.call("_say", _simple.atr("Simple leaves %d parts alone: Full changes them · in sub-assemblies, locked, "
+		+ "tilted or bendy") % 165, 600000)
 	await _frames(30)
 	_measure("%s%% line" % tag, phone)
 	await _pic("%s_line" % tag)
@@ -304,7 +304,8 @@ func _one(size: float) -> void:
 		# Each shown note of the strip carries its title (SimpleLayer.NOTICE_TITLE).
 		var bare: Array[String] = []
 		for note: Node in (_main.get("_notices") as Control).get_child(0).get_children():
-			if (note as Control).visible and SimpleLayer.notice_title(note as Control).is_empty():
+			# The strip holds more than notes (its timers): only a note has a title.
+			if note is Control and (note as Control).visible and SimpleLayer.notice_title(note as Control).is_empty():
 				bare.append(str(note.name))
 		_check("%s%%: every notice shown carries a title%s" % [tag,
 			" (not: " + ", ".join(bare) + ")" if not bare.is_empty() else ""], bare.is_empty())
@@ -505,7 +506,11 @@ func _reach(tag: String, panels: Array[Rect2]) -> void:
 	var window: Rect2 = root.get_visible_rect().grow(0.5)
 	var pt: float = _pt()
 	var named: Dictionary = {}
-	for name: String in ["_save", "_share", "_fit", "_undo", "_redo"]:
+	# On a touch screen since uxfixA (uxaudit3, item 9) Save, Share, Fit, Undo
+	# and Redo are the top bar's, never over the model: the bar's Undo and its
+	# one Share asked for below, Redo and Fit where the bar has room.
+	var on_bar: bool = bool(_simple.call("_bar_owns"))
+	for name: String in ([] if on_bar else ["_save", "_share", "_fit", "_undo", "_redo"]):
 		named[name.trim_prefix("_")] = _simple.get(name)
 	var bar: Dictionary = _steps.controls_by_name()
 	# Parts in More's sheet where a short window's line has no room for it
@@ -517,6 +522,12 @@ func _reach(tag: String, panels: Array[Rect2]) -> void:
 			continue
 		named[name] = bar.get(name)
 	var problems: Array[String] = []
+	if on_bar:
+		for name: String in ["undo", "share"]:
+			var on: Control = _simple.call("button", name) as Control
+			if on == null or not on.is_visible_in_tree() or not str(on.name).begins_with("phone_") \
+					or not window.encloses(on.get_global_rect()):
+				problems.append("the top bar's %s not shown" % name)
 	# The bar, its five, the line and the notices in the model's room: none
 	# under the tray beside it (at 667 x 375 and 150% More was).
 	var right: float = float(_simple.call("_model_right", root.get_visible_rect().size)) + 0.5

@@ -42,7 +42,9 @@
     }
    },
    "wait": "#models article img",
-   "alt": "The gallery's Sets tab searching fire, with one filter on, Only with a 3D model: the search box, the theme pills, 23 sets of 28,441, and eight cards of fire stations, trucks and a plane, each marked 3D with its picture, name, who modelled it, part count, number, theme and year.",
+   "crop": [".site-head", "#models article >> nth=7"],
+   "pad": 0,
+   "alt": "The gallery's Sets tab searching fire, with Filters showing one on (only sets with a 3D model): the search box, the theme pills, 23 sets of 28,441, and the first eight cards, four to a row, of fire stations, trucks and a plane, each marked 3D with its picture, name, who modelled it, part count, number, theme and year.",
    "caption": "brickworks.diy/library: the fire sets LDraw has modelled in 3D.",
    "features": [
     "ui:LDraw library page"
@@ -206,7 +208,7 @@
     ".set-page .side"
    ],
    "pad": 12,
-   "alt": "The Boutique Hotel's page with LDraw's model of it turning in 3D where its picture was: Zoom out, Zoom in, Reset the view, Full screen and Back to the picture under it, Open in the app beside them, and beside it the set's name, Own, Want, Build it, Make your own version and its facts.",
+   "alt": "The Boutique Hotel's page with LDraw's model of it turning in 3D where its picture was: its zoom, Full screen and × back to the picture over its foot, and beside it the set's name, Own, Want, Add to a list, Build it, Open its parts in the studio, Design with these parts and its facts.",
    "caption": "A set LDraw has modelled, turned in 3D on its own page.",
    "features": [
     "ui:every set's page",

@@ -106,6 +106,14 @@ static func word_font(control: Control) -> Font:
 ## [param button] dressed as the mark: the cube at the site's size and the
 ## name beside it, white, its face only a focus ring.
 static func dress_mark(button: Button, pt: float) -> void:
+	# Its overrides one change: each set alone told it its theme changed, 43
+	# times in the start's frame and 32 at a turn of the density (startcost).
+	button.begin_bulk_theme_override()
+	_dress_mark(button, pt)
+	button.end_bulk_theme_override()
+
+
+static func _dress_mark(button: Button, pt: float) -> void:
 	button.add_theme_font_override("font", word_font(button))
 	button.add_theme_font_size_override("font_size", roundi(WORD * pt))
 	for colour: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color",
@@ -125,6 +133,13 @@ static func dress_mark(button: Button, pt: float) -> void:
 ## [param button] as the site's header has its buttons (Menu, Sign in): a
 ## finger's height, the panel's ground and a line round it.
 static func dress_button(button: Button, pt: float) -> void:
+	# Its overrides one change, as [method dress_mark]'s.
+	button.begin_bulk_theme_override()
+	_dress_button(button, pt)
+	button.end_bulk_theme_override()
+
+
+static func _dress_button(button: Button, pt: float) -> void:
 	button.add_theme_font_size_override("font_size", roundi((15.0 if Phone.on() else 13.0) * pt))
 	for colour: String in ["font_color", "font_focus_color"]:
 		button.add_theme_color_override(colour, INK)
@@ -214,6 +229,13 @@ static func dress_switch(frame: PanelContainer, pt: float, finger: bool) -> void
 	row.add_theme_constant_override("separation", maxi(1, roundi(2.0 * pt)))
 	for child: Node in row.get_children():
 		var button: Button = child as Button
+		# Its overrides one change, as [method dress_mark]'s.
+		button.begin_bulk_theme_override()
+		_dress_switch_button(button, pt, finger)
+		button.end_bulk_theme_override()
+
+
+static func _dress_switch_button(button: Button, pt: float, finger: bool) -> void:
 		# The site's 36 px, less the frame's padding and line so the whole is
 		# the header's other controls'; a finger's 44 each.
 		button.custom_minimum_size = Vector2(0.0, (TARGET if finger else 36.0 - 8.0) * pt)

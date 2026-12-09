@@ -72,6 +72,12 @@
 					"tip": "Start a new model on an empty baseplate"
 				},
 				{
+					"name": "new_window",
+					"words": "New window",
+					"key": "Ctrl+Shift+N",
+					"tip": "Start a new model in a window of its own"
+				},
+				{
 					"name": "open",
 					"words": "Open…",
 					"key": "Ctrl+O",
@@ -988,7 +994,7 @@
 							"name": "reset_panels",
 							"words": "Reset panel layout",
 							"key": "",
-							"tip": "Every panel open again and as tall as at first: the parts bin, Colour, the model tree and the properties"
+							"tip": "Every panel open again and at its first size: the left panel on Parts, the inspector, the tool panel and the timeline"
 						}
 					]
 				},
@@ -1005,16 +1011,34 @@
 					"tip": "A second view beside the model, square on from the front, top, side or back. Short of room, the right-hand column folds to its tab while the second view is on"
 				},
 				{
+					"submenu": "theme",
+					"words": "Theme",
+					"items": [
+						{
+							"name": "theme_system",
+							"words": "System",
+							"key": "",
+							"tip": "Light or dark as your computer has it"
+						},
+						{
+							"name": "theme_light",
+							"words": "Light",
+							"key": "",
+							"tip": "The app in light, whatever your computer says"
+						},
+						{
+							"name": "theme_dark",
+							"words": "Dark",
+							"key": "",
+							"tip": "The app in dark, whatever your computer says"
+						}
+					]
+				},
+				{
 					"name": "full_screen",
 					"words": "Full screen",
 					"key": "F11",
 					"tip": ""
-				},
-				{
-					"name": "new_window",
-					"words": "New window",
-					"key": "Ctrl+Shift+N",
-					"tip": "Start a new model in a window of its own"
 				},
 				{
 					"name": "simple_mode",
@@ -1311,7 +1335,7 @@
 							"name": "split_parts",
 							"words": "Split into smaller parts",
 							"key": "Alt+S",
-							"tip": "Plates, bricks and tiles into 1 x 1s, a 1 x 1 brick into three plates, slopes into 1-wide slopes, on the same studs"
+							"tip": "Plates, bricks and tiles into 1×1s, a 1×1 brick into three plates, slopes into 1-wide slopes, on the same studs"
 						},
 						{
 							"name": "merge_parts",
@@ -2030,7 +2054,7 @@
 					"name": "split_parts",
 					"words": "Split into smaller parts",
 					"key": "Alt+S",
-					"tip": "Plates, bricks and tiles into 1 x 1s, a 1 x 1 brick into three plates, slopes into 1-wide slopes, on the same studs"
+					"tip": "Plates, bricks and tiles into 1×1s, a 1×1 brick into three plates, slopes into 1-wide slopes, on the same studs"
 				},
 				{
 					"name": "merge_parts",
@@ -2395,6 +2419,9 @@
 		"panel_keys": "",
 		"split_view": "F8",
 		"simple_mode": "",
+		"theme_system": "",
+		"theme_light": "",
+		"theme_dark": "",
 		"full_screen": "F11",
 		"timeline": "B",
 		"booklet_tools": "",

@@ -330,13 +330,34 @@ func _case_strip() -> void:
 		_check("⌄ lists every open model (%d rows)" % more.get_popup().item_count,
 			more.get_popup().item_count == 12)
 	await _pictures_both("strip_12")
-	# Back to three: the nine closed, none with changes, no question.
+	# Back to three: the nine closed, none with changes, no question. Each a
+	# tab not shown: shown, then the one beside it, then taken off, in one
+	# frame. The name field moved into each and back, three times into the
+	# tree in that frame (the settle guard's LAYOUT LOOP), and the tab shown
+	# came out "doc_tab2", which no check pressing "doc_tab" found
+	# (redprobes2): once a frame at most now, and "doc_tab" after each close.
+	var field: LineEdit = _bar.get("_name")
+	var entered: Dictionary = {}
+	var count_entered := func() -> void:
+		var frame: int = Engine.get_process_frames()
+		entered[frame] = int(entered.get(frame, 0)) + 1
+	field.tree_entered.connect(count_entered)
+	var unnamed: PackedStringArray = PackedStringArray()
 	for n: int in 9:
 		var view: DocView = _view_titled("More model %d" % n)
 		if view != null:
 			await _main.call("close_view", view)
 			await _frames(3)
+			var named: Dictionary = _bar.tabs.controls_by_name()
+			if not named.has("doc_tab") or not (named["doc_tab"] as Control).is_ancestor_of(field):
+				unnamed.append(", ".join(PackedStringArray(named.keys())))
+	field.tree_entered.disconnect(count_entered)
 	_check("back to three tabs (%s)" % ", ".join(_titles()), _docs.views.size() == 3)
+	var most: int = 0
+	for frame: int in entered:
+		most = maxi(most, int(entered[frame]))
+	_check("nine tabs closed: the name field into the tree once a frame at most (%d), the tab shown doc_tab and "
+		% most + "holding it after each close (%s)" % " | ".join(unnamed), most <= 1 and unnamed.is_empty())
 
 
 func _case_move() -> void:

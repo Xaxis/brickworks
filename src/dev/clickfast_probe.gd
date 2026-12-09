@@ -296,8 +296,13 @@ func _alone(brick_id: int) -> Dictionary:
 	var t0: int = Time.get_ticks_usec()
 	var whole: int = SelectBy.connected(_world, _builder.lattice, [brick_id], _store.scenery).size() - 1
 	var look_ms: float = (Time.get_ticks_usec() - t0) / 1000.0
+	# Its name as the one showing it says it: the card the part's one name
+	# (PartWords.shown, "Tap 1×1", uxfixC), Properties its English one (words2).
+	var name: String = brick.part_id
+	if info != null:
+		name = PartWords.shown(info.name, info.id) if _card != null else PartWords.english(info.name)
 	return {"id": brick_id, "at": at, "path": path, "joined": whole, "words": _words(whole),
-		"name": Inventory._tidy(info.name) if info != null else brick.part_id, "look": look_ms}
+		"name": name, "look": look_ms}
 
 
 ## Editing inside [param path], as a double click on it enters it; the
@@ -452,11 +457,12 @@ func _load() -> String:
 
 
 func _step_line() -> String:
-	# The card's "− Step 4 + of 12", as Properties said it.
+	# The card's one stepper, "− Step 4 of 12 +" (SelectionCard._show_step,
+	# 05a658e9d), as Properties say it.
 	if _card != null:
-		var row: Control = _card.get("_step_row")
-		return "%s %s in the instructions" % [(_card.get("_step") as Label).text,
-			(_card.get("_step_of") as Label).text] if row.is_visible_in_tree() else ""
+		var stepper: Control = _card.get("_stepper")
+		return "%s in the instructions" % (_card.get("_step") as Label).text \
+			if stepper.is_visible_in_tree() else ""
 	if not _inspector._facts.visible:
 		return ""
 	for line: String in _inspector._facts.text.split("\n"):

@@ -6820,7 +6820,7 @@ func _describe_world(args: Dictionary = {}) -> String:
 			return int(tally[a]) > int(tally[b]))
 		for key: String in keys:
 			var bits: PackedStringArray = key.split(":")
-			lines.append("  %d x %s in colour %s" % [int(tally[key]), bits[0], bits[1]])
+			lines.append("  %d × %s in colour %s" % [int(tally[key]), bits[0], bits[1]])
 
 	lines.append("")
 	if unlisted > 0:
@@ -7100,7 +7100,7 @@ func _like(part: String, query: String, limit: int) -> String:
 	var said: Dictionary = {}
 	var lines := PackedStringArray([("Parts like %s (%s), the most used first in each group. To "
 		+ "swap a part for one: edit_selection (or edit_model) takes it off and adds this where "
-		+ "it stood.") % [id, Inventory._tidy(info.name)]])
+		+ "it stood.") % [id, PartWords.english(info.name)]])
 	var shown: int = 0
 	var folded: int = 0
 	for row: Array in _likeness.ranked(id):
@@ -7253,7 +7253,7 @@ func _describe(info: PartLibrary.PartInfo) -> String:
 	var size: String = PartsBin.size_words(info)
 	if _height_plates(info) == 3:
 		size += " (3 plates)"
-	return "%s: %s, %s, %s%s" % [info.id, info.name.strip_edges(), size, _studs_of(info),
+	return "%s: %s, %s, %s%s" % [info.id, PartWords.english(info.name), size, _studs_of(info),
 		_made_in(info)]
 
 
@@ -7850,7 +7850,7 @@ func _never_made(model: Model) -> String:
 		var count: int = int(wrong[key])
 		lines.append("%s in %s (%d brick%s) — %s was never moulded in it. %s" % [
 			bits[0], _colour_name(int(bits[1])), count,
-			"" if count == 1 else "s", info.name.strip_edges(),
+			"" if count == 1 else "s", PartWords.english(info.name),
 			_instead(info)])
 	if keys.size() > WORTH_SAYING:
 		lines.append("and %d more part-and-colour pairs like that."
@@ -14162,7 +14162,7 @@ func _mirror_images(model: Model, final: bool) -> void:
 	if lone_count > 0:
 		var named := PackedStringArray()
 		for name: String in lone:
-			named.append(name if int(lone[name]) == 1 else "%d x %s" % [lone[name], name])
+			named.append(name if int(lone[name]) == 1 else "%d × %s" % [lone[name], name])
 		_mirror_note("Of the parts the mirror pattern made, "
 			+ Mirror.said_without_image(named, lone_count))
 	if not unmade.is_empty():
@@ -16016,7 +16016,7 @@ func _exact_name(model: Model, exact: ExactCheck, item: int) -> String:
 		var label: String = "#%d" % placement.id if placement.id != 0 and not placement.moved \
 			else "brick %d" % item
 		return "%s (%s %s at %s)" % [label, placement.part,
-			info.name.strip_edges().replace("  ", " ").to_lower() if info != null else "",
+			PartWords.english(info.name).to_lower() if info != null else "",
 			placement.where()]
 	if item >= 0 and item < exact.parts.size():
 		return "a %s already on the baseplate" % exact.parts[item]
@@ -18203,7 +18203,7 @@ static func _loose_said(model: Model, piece: Array) -> String:
 	var named := PackedStringArray()
 	for part_id: String in parts:
 		named.append(part_id if int(parts[part_id]) == 1
-			else "%d x %s" % [parts[part_id], part_id])
+			else "%d × %s" % [parts[part_id], part_id])
 		if named.size() == 4:
 			break
 	return ("%d part%s (%s%s) with corners from x %s, y %s, z %s to x %s, y %s, "
@@ -21387,7 +21387,7 @@ func _part_called(part_id: String) -> String:
 	var info: PartLibrary.PartInfo = library.parts.get(part_id)
 	if info == null:
 		return part_id
-	return " ".join(PackedStringArray(info.name.split(" ", false)))
+	return PartWords.english(info.name)
 
 
 func _what_a_set_is_made_of() -> String:
@@ -21438,9 +21438,7 @@ func _what_sets_are_built_from() -> String:
 		return ""
 	var lines: PackedStringArray = PackedStringArray()
 	for info: PartLibrary.PartInfo in staples:
-		var name: String = " ".join(
-			PackedStringArray(info.name.split(" ", false)))
-		lines.append("  %-8s %-42s %d sets" % [info.id, name, info.in_sets])
+		lines.append("  %-8s %-42s %d sets" % [info.id, PartWords.english(info.name), info.in_sets])
 	return ("\n\nTHE PARTS REAL SETS ARE MADE OF\nThe thirty most used "
 		+ "parts in the history of LEGO® sets, counted over every catalogued set "
 		+ "inventory:\n" + "\n".join(lines)
@@ -25343,8 +25341,8 @@ func _focus_words() -> String:
 	for key: String in keys:
 		var bits: PackedStringArray = key.split(":")
 		var info: PartLibrary.PartInfo = library.parts.get(bits[0])
-		lines.append("  %d x %s (%s) in %s (%s)" % [int(tally[key]), bits[0],
-			info.name if info != null else "?", _colour_name(int(bits[1])), bits[1]])
+		lines.append("  %d × %s (%s) in %s (%s)" % [int(tally[key]), bits[0],
+			PartWords.english(info.name) if info != null else "?", _colour_name(int(bits[1])), bits[1]])
 	# The bin's Like this, for "swap these for something like them".
 	if not keys.is_empty():
 		lines.append("  To swap them for a part like them: search_parts like=%s lists its "
@@ -25904,11 +25902,11 @@ func _fits_said(read: OpenPoints, points: Array, part_id: String, args: Dictiona
 	var info: PartLibrary.PartInfo = library.parts.get(part_id)
 	if fits.is_empty():
 		return ("%s (%s) fits on none of the %d studs and hollows tried: each would run "
-			% [part_id, info.name if info != null else "?", tried]
+			% [part_id, PartWords.english(info.name) if info != null else "?", tried]
 			+ "into something or hold by nothing. Try a smaller part, other points (toward=, "
 			+ "near=), or take off what is in the way in the same edit.")
 	return ("%s (%s), seated on the points above and tried against the model as it stands "
-		% [part_id, info.name if info != null else "?"]
+		% [part_id, PartWords.english(info.name) if info != null else "?"]
 		+ "(nothing in the way, inside the room, holding by the stud it is on), each with "
 		+ "the ones before it, so all of them go down together. Put them in "
 		+ "%s's add as they are:\n" % into + "\n".join(fits))

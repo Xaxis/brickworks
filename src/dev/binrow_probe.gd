@@ -675,7 +675,7 @@ func _names(ids: Array) -> Array[String]:
 	var out: Array[String] = []
 	for id: Variant in ids:
 		var info: PartLibrary.PartInfo = _library.parts.get(str(id))
-		out.append("%s %s" % [id, Inventory._tidy(info.name) if info != null else "?"])
+		out.append("%s %s" % [id, PartWords.english(info.name) if info != null else "?"])
 	return out
 
 

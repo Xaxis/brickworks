@@ -144,6 +144,7 @@ const WINDOW_ONLY: Dictionary = {
 	"together": "lets another account build in the person's model, by a link they send: theirs to decide",
 	"comments": "a comment pinned to a part is a person's own words to the people who build the model with them; a session says what it has to say in its own replies",
 	"quit": "closes the app the session is driving",
+	"theme_*": "light or dark is how the window looks to the person, their choice, kept with the site's; a session's pictures (view_model) are the model's, not the window's",
 	"close_tab": "closes the tab the session is connected to; clear_model begins a new model there",
 	"next_tab": "which of the window's models the person sees; a session works in the model it is connected to (documents step 7 gives it the others)",
 	"previous_tab": "which of the window's models the person sees; a session works in the model it is connected to (documents step 7 gives it the others)",
@@ -3693,7 +3694,7 @@ func _drag_joint_words(grabbing: GrabDrag, drag: Array) -> String:
 	var locked: bool = world.motions != null and not world.motions.locks.is_empty() \
 		and world.motions.lock_split(_drag_sides(drag)[0], world, DocumentManager.active_doc(app).builder) != null
 	return "#%d %s%s, %s at %s, %s (%d part%s)%s%s" % [int(ids[0]),
-		Inventory._tidy(info.name) if info != null else brick.part_id if brick != null else "?",
+		PartWords.english(info.name) if info != null else brick.part_id if brick != null else "?",
 		" and what is built on it" if ids.size() > 1 else "", link.words(),
 		GrabDrag.at_words(link.point), angle, ids.size(), "" if ids.size() == 1 else "s",
 		", clicking every %s°" % Balance.tidy(link.detent) if link.detent > 0.0 else "",
@@ -3788,7 +3789,7 @@ func _pose_holds() -> String:
 	var named := func(id: int) -> String:
 		var brick: BrickWorld.Brick = world.get_brick(id)
 		var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if brick != null else null
-		return "#%d %s" % [id, Inventory._tidy(info.name) if info != null else brick.part_id if brick != null else "?"]
+		return "#%d %s" % [id, PartWords.english(info.name) if info != null else brick.part_id if brick != null else "?"]
 	var words: String = PoseHold.pose_words(report.balance, named, 8)
 	return "" if words.is_empty() else "\nThe pose, each friction joint against what one of its kind holds: " + words
 
@@ -3832,7 +3833,7 @@ func _what_moves(grabbing: GrabDrag) -> String:
 	var named := func(id: int) -> String:
 		var brick: BrickWorld.Brick = world.get_brick(id)
 		var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if brick != null else null
-		return "#%d %s" % [id, Inventory._tidy(info.name) if info != null else brick.part_id if brick != null else "?"]
+		return "#%d %s" % [id, PartWords.english(info.name) if info != null else brick.part_id if brick != null else "?"]
 	var found: Dictionary = Playable.read(bodies, world, library, grabbing.read_mechanism())
 	var lines := PackedStringArray()
 	var takes: Dictionary = {}   ## a part a person takes hold of -> true
@@ -4019,7 +4020,7 @@ func _hinge_locked(grabbing: GrabDrag, part: int) -> String:
 		var named := func(id: int) -> String:
 			var brick: BrickWorld.Brick = world.get_brick(id)
 			var info: PartLibrary.PartInfo = library.parts.get(brick.part_id) if brick != null else null
-			return "the %s (#%d)" % [Inventory._tidy(info.name) if info != null else "part", id]
+			return "the %s (#%d)" % [PartWords.english(info.name) if info != null else "part", id]
 		if grips.is_empty():
 			return ("As built, its hinge cannot turn: #%d and #%d, its two halves, are held as one "
 				+ "by what is built on them. Real sets build the arm on the moving half alone.") % [a, b]
@@ -5973,7 +5974,7 @@ static func _pool_row_said(row: Dictionary, library: PartLibrary) -> String:
 	for combo: Dictionary in row.get("combos", []):
 		var pieces := PackedStringArray()
 		for piece: Array in combo["parts"]:
-			pieces.append("%d x %s" % [int(piece[1]), OwnCounts._part(str(piece[0]), library)])
+			pieces.append("%d × %s" % [int(piece[1]), OwnCounts._part(str(piece[0]), library)])
 		stand_in.append("%s in its colour for %s" % [" and ".join(pieces),
 			"one of them" if int(combo["qty"]) == 1 else "%d of them" % int(combo["qty"])])
 	return "%s in %s: %d used, the set has %d, %d over%s" % [OwnCounts._part(str(row["part"]), library),
@@ -5997,7 +5998,7 @@ func _parts_list(input: Dictionary) -> String:
 		said.append("%s in %s, %s." % [Counted.of(stock.pieces, "piece"),
 			Counted.of(stock.lots.size(), "lot"), stock.weight()])
 		for lot: Inventory.Lot in stock.lots.slice(0, limit):
-			said.append("  %3d x %s %s, %s%s" % [lot.count, lot.part_id, lot.name, lot.color_name,
+			said.append("  %3d × %s %s, %s%s" % [lot.count, lot.part_id, lot.name, lot.color_name,
 				" (element %s)" % lot.element if not lot.element.is_empty() else ""])
 		if stock.lots.size() > limit:
 			said.append("  and %d more lots: limit= for more." % (stock.lots.size() - limit))
@@ -6031,7 +6032,7 @@ func _parts_list(input: Dictionary) -> String:
 				continue
 			short += 1
 			if short <= limit:
-				said.append("  short %d of %d x %s in colour %d" % [int(row["short"]), int(row["need"]),
+				said.append("  short %d of %d × %s in colour %d" % [int(row["short"]), int(row["need"]),
 					str(row["part"]), int(row["colour"])])
 		said.append("Short of %s." % Counted.of(short, "lot") if short > 0 else "They own every piece.")
 		said.append(MINE_SAID)
@@ -6270,7 +6271,7 @@ func _edit_collection(input: Dictionary) -> String:
 		var lines := PackedStringArray()
 		for lot: Dictionary in add_lots:
 			pieces += int(lot["qty"])
-			lines.append("  %d x %s" % [int(lot["qty"]), _lot_words(lot, library)])
+			lines.append("  %d × %s" % [int(lot["qty"]), _lot_words(lot, library)])
 		said.append("Added %s, %s, to the person's collection, each marked as this chat's:"
 			% [Counted.of(add_lots.size(), "lot"), Counted.of(pieces, "piece")])
 		said.append_array(lines)
@@ -6364,7 +6365,7 @@ static func _no_part(asked: String) -> String:
 static func _lot_words(lot: Dictionary, library: PartLibrary) -> String:
 	var info: PartLibrary.PartInfo = library.parts.get(str(lot["part"]))
 	var colour: PartLibrary.BrickColor = library.color(int(lot["colour"]))
-	return "%s%s, %s (%d)" % [lot["part"], " " + Inventory._tidy(info.name) if info != null else "",
+	return "%s%s, %s (%d)" % [lot["part"], " " + PartWords.english(info.name) if info != null else "",
 		colour.name.replace("_", " ") if colour != null else "colour", int(lot["colour"])]
 
 
@@ -6422,7 +6423,7 @@ func _collection_said(mine: CollectionStore, library: PartLibrary, limit: int) -
 				break
 			listed += 1
 			var place: String = held.place_of(str(lot["part"]), int(lot["colour"]), library)
-			said.append("  %d x %s%s" % [int(lot["qty"]), _lot_words(lot, library),
+			said.append("  %d × %s%s" % [int(lot["qty"]), _lot_words(lot, library),
 				", kept in " + place if not place.is_empty() else ""])
 	var total: int = ours.size() + others.size() + own.size()
 	# The marks, by set: what missing= changes, a count a part.
@@ -6439,7 +6440,7 @@ func _collection_said(mine: CollectionStore, library: PartLibrary, limit: int) -
 				said.append("Marked missing on their sets (missing= puts any to a count, all a set's copies together):")
 			listed += 1
 			shown_marks += 1
-			said.append("  %s: %d x %s" % [number, int(its[key]), _lot_words({"part": Collection.part_of(key),
+			said.append("  %s: %d × %s" % [number, int(its[key]), _lot_words({"part": Collection.part_of(key),
 				"colour": Collection.colour_of(key)}, library)])
 	if total > listed:
 		said.append("  and %d more lots: limit= for more." % (total - listed))
@@ -8335,7 +8336,7 @@ func _evaluate_section(input: Dictionary) -> String:
 	if not lots.is_empty():
 		var listed := PackedStringArray()
 		for lot: Dictionary in lots.slice(0, 40):
-			listed.append("%d x %s %s (%s)" % [int(lot["count"]), str(lot["part"]),
+			listed.append("%d × %s %s (%s)" % [int(lot["count"]), str(lot["part"]),
 				str(lot["name"]), str(lot["colour"])])
 		lines.append("Its parts: " + "; ".join(listed) + (" …and %d more lots." % (lots.size() - 40)
 			if lots.size() > 40 else "."))
@@ -8683,7 +8684,7 @@ func _point_at(input: Dictionary) -> String:
 	var info: PartLibrary.PartInfo = library.parts.get(first.part_id) if library != null else null
 	var named: String = "part %d (%s %s)" % [int(bricks[0]),
 		library.color(first.color_code).name if library != null else "colour %d" % first.color_code,
-		Inventory._tidy(info.name) if info != null else first.part_id] if bricks.size() == 1 \
+		PartWords.english(info.name) if info != null else first.part_id] if bricks.size() == 1 \
 		else "%d parts" % mini(bricks.size(), 50)
 	var here: String = str(together.call("others_here"))
 	var said: String = ("Pointed out %s to %s for 5 seconds: outlined in the person's colour on every "

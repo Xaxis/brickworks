@@ -565,7 +565,7 @@ static func _numbers(at: Transform3D) -> Array:
 
 func _name(part_id: String) -> String:
 	var info: PartLibrary.PartInfo = _library.parts.get(part_id)
-	return Inventory._tidy(info.name) if info != null else part_id
+	return PartWords.english(info.name) if info != null else part_id
 
 
 static func _dir(way: Vector3) -> String:

@@ -11,7 +11,7 @@ Each month Brickworks sets a building challenge: a theme, a brief and rules it c
 
 The page has the brief and its days, **The rules**, **How to enter**, and the entries in two groups, **Built by hand** and **Built with the assistant**, judged apart.
 
-![This month's challenge page: its title and brief, The rules Brickworks checks, Enter a model and Share, and beside them the time left with its days; under them the entries in two tabs, Built by hand and Built with the assistant, each card with Vote, then How it works.](/docs/img/challenge-page.webp "brickworks.diy/challenge.")
+![This month's challenge page: its title and brief, The rules Brickworks checks, Enter a model and Share, and beside them the time left with its days; this week's quick build; then the tabs Entries and How it works, the entries Built by hand and Built with the assistant, and each entry's card with Vote.](/docs/img/challenge-page.webp "brickworks.diy/challenge.")
 
 <!-- covers
 ui:this month's challenge page
@@ -22,15 +22,15 @@ lib:the monthly challenge's rules
 
 While a challenge is open, the bell at the right of the studio's top bar lists it, in Full and in Simple: its name and its days left, such as *Wheels and tracks · 8 days left · 0 of 3 rules kept*. The bell has a yellow dot the first time a challenge is there; after that it stays in the list, quietly, until the challenge ends.
 
-![The bell's list under the top bar: Wheels and tracks, 8 days left, 0 of 3 rules kept, with Rules.](/docs/img/challenge-bell.webp "While a challenge is open, the bell lists it.")
+![The challenge's row in the bell's list: Wheels and tracks, 8 days left, 1 of 3 rules kept, with Rules.](/docs/img/challenge-bell.webp "While a challenge is open, the bell lists it.")
 
 Its **Rules** opens *This month's challenge*, with its rules ticked on the model as it is now: *112 of 150 parts*, *Only parts from set 31009, Small Cottage*, *Tested*. Each rule the model breaks says what to change, such as *Take 12 parts away* or *Swap or take away 2 more Red Brick 2 x 4 (3001) than the set has*. They are the rules the site checks, ticked again each time the model changes. For a challenge that asks for Tested, **Test it** runs the four tests a publish runs; **Publish to enter** opens Share, and **See the challenge** its page. Its **×** or **Esc** closes it, and the bell lists it again.
 
-![The studio with a house open and, over it, This month's challenge: Wheels and tracks, 8 days left, 0 of 3 rules kept, its rules ticked on the model: the parts against the most, the set's parts with what to swap, and Tested with Test it, Publish to enter and See the challenge.](/docs/img/challenge-studio.webp "The bell's Rules: this month's challenge, its rules ticked on the model as you build.")
+![The studio with a house open and, over it, This month's challenge: Wheels and tracks, 8 days left, 1 of 3 rules kept, its rules ticked on the model: the parts against the most, the set's parts with what to swap, and Tested with Test it, Publish to enter and See the challenge.](/docs/img/challenge-studio.webp "The bell's Rules: this month's challenge, its rules ticked on the model as you build.")
 
-When the model keeps the rules, [Share](/docs/sharing#share) says **Enter Wheels and tracks** at its foot, over **Publish** and always in sight however long the form is, with how you built it: **Built by hand** or **Built with the assistant**. One press lists it in the gallery with your name on it, publishes it and enters it, and the status line says it is in and where to see it. While a rule is broken, Enter says what to change, and **Publish** alone still publishes.
+When the model keeps the rules, [Share](/docs/sharing#share) says **Enter Wheels and tracks** under **More options**, with how you built it: **Built by hand** or **Built with the assistant**. One press lists it in the gallery with your name on it, publishes it and enters it, and the status line says it is in and where to see it. While a rule is broken, Enter says what to change, and **Publish** alone still publishes.
 
-![Share for the sports car: its name, words and licence, List it in the gallery, and at its foot Enter Wheels and tracks with Built by hand, saying Enter lists it in the gallery with your name on it, publishes it and enters it, over Publish.](/docs/img/challenge-share-enter.webp "Enter, over Publish while the model keeps the rules: one press publishes and enters it.")
+![Share for the sports car with More options open: its words, tags, kind and licence, then Enter Wheels and tracks with Built by hand, saying Enter lists it in the gallery with your name on it, publishes it and enters it, over Share progress and Publish.](/docs/img/challenge-share-enter.webp "Enter, under More options while the model keeps the rules: one press publishes and enters it.")
 
 A copy of this week's [quick build](#quick-build) names the quick build in the bell's list instead, once you have read its brief, and its **Brief** opens *This week's quick build*.
 
@@ -57,7 +57,7 @@ Signed in and 13 or over, press **Vote for it** on the entry you like best in ea
 
 **Compare them two at a time, in 3D**, over the entries, shows two of a group side by side (one above the other on a phone), each turning in 3D, with only its name: nobody's name, no likes and no votes. Press **This one** under the one you like more: it stays, and the next entry comes beside it, until you have seen them all. Then **Vote for** the one left, asked once more as every vote is. **See every entry** goes back to the cards.
 
-![Entries two at a time: the sports car and the go-kart side by side, each turning in 3D with its name and This one under it, and nobody's name or votes anywhere; then See every entry.](/docs/img/challenge-pair.webp "The fan vote two at a time, brickworks.diy/challenge?pair=hand.")
+![Entries two at a time: the sports car and the go-kart side by side, each with View in 3D, and its name and This one under it, and nobody's name or votes anywhere; then See every entry.](/docs/img/challenge-pair.webp "The fan vote two at a time, brickworks.diy/challenge?pair=hand.")
 
 <!-- covers
 ui:the fan vote two at a time
@@ -107,7 +107,7 @@ Beside the month's challenge, every week has a **quick build**: a short brief, s
 
 Its page shows every entry, the newest first. Tap a card's picture and the model turns in 3D in its place, as it does on a model's page.
 
-![This week's quick build, Habitat: its brief, Start to open the template in the studio, the days left, and its entries newest first, each turning in 3D on a tap; then how it works in three steps, Start, Build and Publish.](/docs/img/challenge-prompt.webp "A weekly quick build's page, brickworks.diy/challenge?id=21.")
+![This week's quick build, Habitat: its brief, Start to open the template in the studio, the days left, the tabs Entries and How it works, and its entries newest first, each turning in 3D on a tap.](/docs/img/challenge-prompt.webp "A weekly quick build's page, brickworks.diy/challenge?id=21.")
 
 When the week ends, Brickworks stacks every entry into one model, **the stack**: each entry its own sub-model, named and credited to its maker with a link to it, laid one on the next with each plate on the studs of the one below. It is published in the gallery and shown at the top of the week's page: turn it, open it in the studio, or build it step by step.
 

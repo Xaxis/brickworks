@@ -149,7 +149,7 @@ lib:angled sections
 Every change you have made is on a line you can scrub, like a video of your build. Hold Undo or Redo on the top bar (or right-click either, or click the small arrow beside them, or **Edit › History**, [[Ctrl+Alt+Z]]) and the History opens under them:
 
 - Drag along the bar at its top and the model goes back and forward with your hand, one change at a time. Click a change in the list, or a tick on the bar, to jump there. [[Left]] and [[Right]] step, [[Home]] and [[End]] go to either end.
-- Each change is said as Undo says it ("placed Brick 2 x 4", "painted 3 parts"), with who made it (you, or your assistant) and when.
+- Each change is said as Undo says it ("placed Brick 2×4", "painted 3 parts"), with who made it (you, or your assistant) and when.
 - The changes after the point you are at are dimmed: Redo brings them back, and a new change replaces them, as with Undo.
 - Press [[Esc]] or click beside it, and the model stays where you left it.
 

@@ -78,7 +78,7 @@ static func counterpart(library: PartLibrary, part_id: String) -> String:
 	var info: PartLibrary.PartInfo = library.parts.get(part_id)
 	if info == null:
 		return ""
-	var name: String = Inventory._tidy(info.name)
+	var name: String = PartWords.english(info.name)
 	var swapped: String = _swap_hands(name)
 	if swapped == name:
 		return ""
@@ -123,7 +123,7 @@ static func _name_into(by_name: Dictionary, library: PartLibrary, id: String) ->
 	var info: PartLibrary.PartInfo = library.parts[id]
 	if info.is_redirect() or not info.reachable:
 		return
-	var name: String = Inventory._tidy(info.name)
+	var name: String = PartWords.english(info.name)
 	var ids: PackedStringArray = by_name.get(name, PackedStringArray())
 	ids.append(id)
 	by_name[name] = ids

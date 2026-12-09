@@ -463,10 +463,12 @@ const names = useNames("de", {json.dumps(names)});
 const lots = inventoryOf({json.dumps(model)}).lots;
 console.log(JSON.stringify(lots.map((lot) => [lot.part, lot.name, namesOf(lot, names).said || null])));""")
     by = {part: (name, said_as) for part, name, said_as in said}
-    assert by["3001"] == ("Brick 2 x 4", "Stein 2×4")
+    # In English the app's one spelling (PartWords.english, words2): its size
+    # as its tile writes it, never LDraw's "Brick 2 x 4".
+    assert by["3001"] == ("Brick 2×4", "Stein 2×4")
     # Each copy as the catalogue's part in German, marked as made in English.
-    assert by["8880 - 3001"] == ("Brick 2 x 4 (custom element)", "Stein 2×4")
-    assert by["mine"] == ("Brick 2 x 4 (custom element)", "Stein 2×4")
+    assert by["8880 - 3001"] == ("Brick 2×4 (custom element)", "Stein 2×4")
+    assert by["mine"] == ("Brick 2×4 (custom element)", "Stein 2×4")
     assert by["made"] == ("A Thing I Made (custom element)", None)
 
 

@@ -62,6 +62,11 @@ func _run() -> void:
 	_check("the window up and settled, still none loaded: %s" % ", ".join(_loaded()),
 		_loaded().is_empty())
 	_check("and nothing asked Later for one: %s" % str(_took()), _took().is_empty())
+	# What no layout shows is not made by the start either (buildlazy, 12-08):
+	# the registry's old toolbar (Shell.toolbar; the tab walk made it once,
+	# right after the first frame) and the hidden bin's list of parts.
+	_check("the old toolbar no layout shows is not made", _shell.get("_toolbar") == null)
+	_check("...nor the hidden bin's list of parts", bool((_main.get("_bin") as Node).get("_list_due")))
 	# A signed-in person's collection arrives a few seconds after the window
 	# is made (Shell.collection_store): it told the assistant, and asking for
 	# it made one then, on the web 5 to 9 s of compiling under the person's
@@ -178,8 +183,10 @@ func _made_where_they_were() -> void:
 	var connector: Node = _main.get("_connector_made")
 	_check("and Claude's connector made with it, in the tree",
 		connector != null and connector.is_inside_tree())
-	# The bin's Techniques tab said its count at start without loading them.
+	# The bin's Techniques tab says its count without loading them, once the
+	# bin's list is asked for (PartsBin.populate makes none at the start).
 	var said: String = ""
+	(_main.get("_bin") as Node).call("_list_now")
 	for child: Node in (_main.get("_bin") as Node).get("_category_row").get_children():
 		if str(child.get_meta("category", "")) == "Techniques":
 			said = (child as Button).text

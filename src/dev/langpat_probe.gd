@@ -64,7 +64,7 @@ const UNSAID: Array[String] = [
 const PATTERNED: Array = [
 	["opened Car — 61 bricks", ["Car"], "Car geöffnet — 61 Teile"],
 	# A height in bricks is Stein, beside a count of parts in Teile (plurals).
-	["4 x 2 studs, 1 brick", [], "4 x 2 Noppen, 1 Stein"],
+	["4 × 2 studs, 1 brick", [], "4 × 2 Noppen, 1 Stein"],
 	["8 × 4 studs, 2 bricks tall", [], "8 × 4 Noppen, 2 Steine hoch"],
 	["8 × 4 studs, 1 brick tall", [], "8 × 4 Noppen, 1 Stein hoch"],
 	["3 levels 2 bricks apart", [], "3 Ebenen, 2 Steine auseinander"],
@@ -99,7 +99,7 @@ const PATTERNED: Array = [
 	# Ask's line: its own words name it, each part in "the %s in %s", a bare
 	# one whose places a part's and a colour's names fill (langpat2; parts
 	# named with " in " and " and " are studio_words_probe's).
-	["Asks in Talk's Help about step 3, with the 2 × 4 brick in red and the 1 × 2 plate in blue lit in 3D.",
+	["Asks in Talk's Help about step 3, with the 2×4 brick in red and the 1×2 plate in blue lit in 3D.",
 		[], ""],
 	# The twelve lines a worded pattern with an open place at its edge took
 	# while they had no entry ("%s again", "Undo %s", "Not saved: %s.",

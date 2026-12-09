@@ -300,7 +300,19 @@ func _in_the_bin(ids: Array) -> void:
 		found.append(info.id)
 	for id: String in ids:
 		_ok(found.has(id), "%s is in the bin's Custom category" % id)
-	_ok(bin._categories.has("Custom"), "Custom has its own button")
+	# The button is the parts browser's, what a person meets (PartsDock): its
+	# kinds led by the person's own, Custom a chip of its own on the strip.
+	# The bare bin makes its buttons only as it comes into sight now, so
+	# asking it read an empty list (on pre261 too).
+	var dock := PartsDock.new()
+	dock.library = _library
+	get_root().add_child(dock)
+	dock.size = Vector2(320, 900)
+	dock._on_catalogue()
+	var kinds: Array[String] = dock._kinds
+	_ok(kinds.find("Custom") == 0 and dock._kind_chips.has("Custom"),
+		"Custom has its own button, first of the parts browser's kinds (%s)" % ", ".join(kinds.slice(0, 4)))
+	dock.queue_free()
 	var searched: Array[PartLibrary.PartInfo] = bin._find("brick 2 x 7", "All")
 	_ok(not searched.is_empty() and searched[0].custom,
 		"searching \"brick 2 x 7\" leads with the made one: %s" % [

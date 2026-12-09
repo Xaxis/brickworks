@@ -28,6 +28,13 @@ static func follow_theme(into: Theme = null) -> void:
 	var from: Theme = BwTheme.theme()
 	if from == null:
 		return
+	# One change of the theme (BwTheme.as_one): each of its sixty-odd items set
+	# alone told every control with no theme above it, the whole studio's at a
+	# switch of light or dark (startcost, 12-08).
+	BwTheme.as_one([into], func() -> void: _follow(into, from))
+
+
+static func _follow(into: Theme, from: Theme) -> void:
 	for kind: int in [Theme.DATA_TYPE_COLOR, Theme.DATA_TYPE_CONSTANT, Theme.DATA_TYPE_FONT,
 			Theme.DATA_TYPE_FONT_SIZE, Theme.DATA_TYPE_ICON, Theme.DATA_TYPE_STYLEBOX]:
 		for type: StringName in [TYPE, &"BwLineIcons"]:

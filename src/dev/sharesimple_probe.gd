@@ -297,9 +297,10 @@ func _the_studio() -> void:
 	_check(not bool(panel.page_state().get("simple", true)) and not bool(panel.page_state().get("more", true))
 		and full_few.size() <= 8 and full_more != null and full_more.is_visible_in_tree()
 		and full_few.has("share_name") and full_few.has("share_list") and full_few.has("share_publish")
-		and full_few.has("share_copy_link") and full_few.has("share_question") and full_few.has("share_ask")
+		and full_few.has("share_copy_link") and not full_few.has("share_question") and not full_few.has("share_ask")
+		and not full_few.has("share_enter")
 		and full_few.has("share_done") and (panel.get("_intro") as Label).tooltip_text == SharePanel.INTRO,
-		"Full's: %d controls before More options (8 at most; the walk counted 18), its own words: %s" % [
+		"Full's: %d controls before More options (8 at most; the walk counted 18; the challenge and Ask under More options, uxaudit3 #4), its own words: %s" % [
 			full_few.size(), ", ".join(full_few)])
 	# By the design system's law (panels, 12-06): Publish the one primary,
 	# Copy link beside the link a secondary, Simple's own Copy link put away.
@@ -379,11 +380,14 @@ func _the_studio() -> void:
 	if not panel.visible:
 		panel.open()
 	await _settle()
+	# Under Full's More options too since uxfixB (uxaudit3 #4: Share does one job).
+	panel.show_more()
+	await _settle()
 	step = int(_main.call("_timeline_page"))
 	question = panel.controls_by_name().get("share_question")
 	ask = panel.controls_by_name().get("share_ask")
 	if question == null or ask == null:
-		_check(false, "Ask the builders is in Full's form")
+		_check(false, "Ask the builders is under Full's More options")
 		return
 	want_hint = "How should I build step %d?" % step
 	_check(step >= 1 and question.text.is_empty() and question.placeholder_text == want_hint,

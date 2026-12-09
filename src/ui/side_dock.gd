@@ -245,7 +245,10 @@ func setup(inner: Control, on_edge: int, width: float) -> void:
 	# The rail is always on the inner side, so it stays put when the
 	# panel folds rather than travelling with it.
 	# Styled after the edge is known, since the rail's border sits on its
-	# inner side.
+	# inner side. The column takes the theme of now and follows it: under
+	# the HUD it took the engine's default, the dark one.
+	theme = BwTheme.theme()
+	add_to_group(BwTheme.FOLLOWS)
 	_style_rail()
 	_rails.add_child(_rail)
 	if edge == Edge.LEFT:
@@ -262,40 +265,51 @@ func _style_rail() -> void:
 	# shade lighter than the panel, with a line down its inner edge, reads
 	# as a grab handle at a glance and disappears when you are not looking
 	# for it.
+	# In the theme of now (BwTheme.dark): a phone's old side column stood dark
+	# in a light studio, its rail a dark strip at the window's edge (uxfixC).
+	var dark: bool = BwTheme.dark
 	var idle := StyleBoxFlat.new()
-	idle.bg_color = Color(0.17, 0.18, 0.21, 0.94)
-	# The line 3:1 on the panel (Look.OUTLINE), so the rail is seen to be
-	# something to press: at 13% white it and the strip were 2.0:1.
-	idle.border_color = Look.OUTLINE
+	idle.bg_color = BwTokens.colour("panel_hi", dark)
+	# The line 3:1 on the panel, so the rail is seen to be something to press.
+	idle.border_color = BwTokens.colour("line_strong", dark)
 	if edge == Edge.LEFT:
 		idle.border_width_right = 1
 	else:
 		idle.border_width_left = 1
 
 	var hover: StyleBoxFlat = idle.duplicate()
-	hover.bg_color = Color(0.27, 0.30, 0.36, 0.98)
-	hover.border_color = Color(1, 1, 1, 0.3)
+	hover.bg_color = BwTokens.colour("raised", dark).lerp(BwTokens.colour("ink", dark), 0.08)
+	hover.border_color = BwTokens.colour("line_strong", dark)
 
 	# Folded, it is all there is of the panel, and has to be seen at a
 	# glance: tinted, with the accent down its inner edge.
 	_folded_idle = idle.duplicate()
-	_folded_idle.bg_color = Color(0.17, 0.21, 0.29, 0.97)
-	_folded_idle.border_color = Color(0.56, 0.74, 1.0, 0.75)
+	_folded_idle.bg_color = BwTokens.colour("panel_hi", dark).lerp(BwTokens.colour("accent", dark), 0.12)
+	_folded_idle.border_color = BwTokens.colour("accent_edge", dark)
 	if edge == Edge.LEFT:
 		_folded_idle.border_width_right = 2
 	else:
 		_folded_idle.border_width_left = 2
 	_folded_hover = _folded_idle.duplicate()
-	_folded_hover.bg_color = Color(0.24, 0.30, 0.40, 1.0)
+	_folded_hover.bg_color = BwTokens.colour("panel_hi", dark).lerp(BwTokens.colour("accent", dark), 0.22)
 	_open_idle = idle
 	_open_hover = hover
 
 	for state: String in ["normal", "pressed", "focus"]:
-		_rail.add_theme_stylebox_override(state, idle)
-	_rail.add_theme_stylebox_override("hover", hover)
+		_rail.add_theme_stylebox_override(state, _open_idle if _open else _folded_idle)
+	_rail.add_theme_stylebox_override("hover", _open_hover if _open else _folded_hover)
 	_rail.add_theme_font_size_override("font_size", 15)
-	_rail.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
-	_rail.add_theme_color_override("font_hover_color", Color(1, 1, 1, 1))
+	_rail.add_theme_color_override("font_color", BwTokens.colour("ink_soft", dark))
+	_rail.add_theme_color_override("font_hover_color", BwTokens.colour("ink", dark))
+
+
+## Light or dark changed (BwTheme.set_dark): the column's controls in the
+## theme of now, its rail and its drawn marks laid again.
+func retheme() -> void:
+	BwTheme.redress(self)
+	_style_rail()
+	if _arrow != null:
+		_arrow.queue_redraw()
 
 
 func is_open() -> bool:
@@ -460,8 +474,6 @@ class Chevron extends Control:
 	## Brighter, and the icon in the accent colour: the panel is folded.
 	var lit: bool = false
 
-	const ACCENT := Color(0.56, 0.74, 1.0)
-
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -472,14 +484,15 @@ class Chevron extends Control:
 
 	func _draw() -> void:
 		var middle: Vector2 = size * 0.5
-		var tint := Color(1, 1, 1, 0.92 if doubled else 0.72)
+		var ink_now: Color = BwTokens.colour("ink", BwTheme.dark)
+		var tint := Color(ink_now, 0.92 if doubled else 0.72)
 		if doubled:
 			_chevron(middle + Vector2(0, -5), tint)
 			_chevron(middle + Vector2(0, 5), tint)
 		else:
 			_chevron(middle, tint)
 		var top := Vector2(middle.x, 24.0)
-		var ink: Color = ACCENT if lit else Color(1, 1, 1, 0.6)
+		var ink: Color = BwTokens.colour("accent_edge", BwTheme.dark) if lit else Color(ink_now, 0.6)
 		match icon:
 			"parts":
 				_brick(top, ink)
@@ -496,7 +509,7 @@ class Chevron extends Control:
 			draw_set_transform(Vector2(middle.x - SIZE * 0.36, top.y + 20.0), PI * 0.5)
 			# In the language in use (Language), as a label's words are.
 			draw_string(font, Vector2.ZERO, atr(words), HORIZONTAL_ALIGNMENT_LEFT, -1.0, SIZE,
-				Color(1, 1, 1, 0.92 if lit else 0.6))
+				Color(ink_now, 0.92 if lit else 0.6))
 			draw_set_transform(Vector2.ZERO, 0.0)
 
 	## A 1 x 2 brick, side on: the parts bin.

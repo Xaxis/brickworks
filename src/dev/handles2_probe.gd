@@ -404,10 +404,11 @@ func _angle() -> void:
 		from_end != null and to_end != null and from_end.kind == "pin_hole"
 		and to_end.kind == "pin_hole" and from_end.brick == one and to_end.brick == other
 		and from_end.at.distance_to(first.at) < 0.01 and to_end.at.distance_to(second.at) < 0.01)
-	var said: String = measure.label.text
+	# On the status line (uxfixA): EditVerbs.hint is the ruler's words.
+	var said: String = (_main.get("_verbs") as EditVerbs).hint()
 	var shown: String = "%.1f°" % want
 	_check("Measure says the angle between the two pin holes, %s, to 0.1° (bar): \"%s\""
-		% [shown, said], measure.label.visible and shown in said and "pin hole" in said
+		% [shown, said], measure.active and shown in said and "pin hole" in said
 		and measure.angle() != null and absf(float(measure.angle()) - want) < 0.05)
 	_check("...and the distance between their middles (%.2f mm)"
 		% (first.at.distance_to(second.at) * Measure.LDU_MM), ("%s mm" % Measure._num(
@@ -421,8 +422,8 @@ func _angle() -> void:
 	var plain: Variant = measure.ends()["from_end"]
 	await _click(_near_on(second.middle(), other))
 	_check("from a point on the brick's top to a hole: a distance and no angle (\"%s\")"
-		% measure.label.text, plain == null and measure.angle() == null
-		and not "°" in measure.label.text and "mm" in measure.label.text)
+		% measure.words(), plain == null and measure.angle() == null
+		and not "°" in measure.words() and "mm" in measure.words())
 	await _key(KEY_ESCAPE)
 	_check("Esc puts the ruler away", not measure.active)
 

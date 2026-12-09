@@ -203,8 +203,10 @@ func _picker(into: HBoxContainer, kind: String, words: String, picture: String) 
 	button.accessibility_name = words
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	button.tooltip_text = tr(str(Commands.BAR_ITEMS["@" + kind][1])) if Commands.BAR_ITEMS.has("@" + kind) \
-		else tr(words)
+	# Its keys filled ({rotate_held} is R), and again when they change: the
+	# raw "{rotate_held}" showed here (uxaudit3 item 6).
+	Keymap.tell(button, tr(str(Commands.BAR_ITEMS["@" + kind][1])) if Commands.BAR_ITEMS.has("@" + kind)
+		else tr(words))
 	var row := HBoxContainer.new()
 	row.theme_type_variation = &"PickerRow"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -369,7 +371,7 @@ func show_state() -> void:
 	var snap_words: String = ""
 	for choice: Array in Toolbar.SNAP_CHOICES:
 		if str(choice[0]) == shell.verbs.snap:
-			snap_words = tr(str(choice[1]))
+			snap_words = str(choice[1])
 	_say(snap_picker, snap_words)
 	_say(turn_picker, "%d°" % roundi(shell.verbs.turn_step))
 

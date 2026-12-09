@@ -527,7 +527,7 @@ func _timeline_words() -> String:
 	var library: PartLibrary = app.get("_library")
 	var kinds := PackedStringArray()
 	for part: String in step.parts:
-		kinds.append("%d x %s" % [int(step.parts[part]), _part_name(library, part)])
+		kinds.append("%d × %s" % [int(step.parts[part]), _part_name(library, part)])
 	return head + ", at step %d of %d%s: %s (%s)." % [step.number, last,
 		" (%s)" % step.assembly if not step.assembly.is_empty() else "",
 		_numbers(step.brick_ids), ", ".join(kinds)]
@@ -680,13 +680,13 @@ func _kinds(ids: PackedInt64Array) -> String:
 		counts[name] = int(counts.get(name, 0)) + 1
 	var said := PackedStringArray()
 	for name: String in counts:
-		said.append("%d x %s" % [counts[name], name])
+		said.append("%d × %s" % [counts[name], name])
 	return ", ".join(said)
 
 
 static func _part_name(library: PartLibrary, part: String) -> String:
 	var info: PartLibrary.PartInfo = library.parts.get(part)
-	return Inventory._tidy(info.name) if info != null else part
+	return PartWords.english(info.name) if info != null else part
 
 
 ## Part numbers, runs together: "#40 to #47, #52".

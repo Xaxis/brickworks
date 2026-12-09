@@ -73,7 +73,7 @@ ui:any step in one go
 
 ## The timeline {#timeline}
 
-![The timeline under the model: one strip, the steps along it a tick each with the step showing marked and the thumb where the build is, Step 3 of 12 and the bricks so far, and one row under it: Start, Back, Play, Next and End, the speed, the find, then Edit steps and Done.](/docs/img/instructions-timeline.webp "Build › Timeline (B): one strip under the model.")
+![The timeline under the model: one strip, the steps along it a tick each with the step showing marked and the thumb where the build is, Step 1 of 16 and the bricks so far, and one row under it: Start, Back, Play, Next and End, the speed, the find, then Edit steps and Done.](/docs/img/instructions-timeline.webp "Build › Timeline (B): one strip under the model.")
 
 [[B]] (**Build › Timeline**, or **Steps** on the tool bar) opens the timeline under the model: the build from an empty baseplate to the finished model. It opens at step 1, or, for a model you left partway through, at the step you left it at: the app remembers that on this device and never writes it into the model's file.
 
