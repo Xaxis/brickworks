@@ -305,9 +305,17 @@ func _size_split() -> void:
 	var selecting: bool = _split.first().visible and _split.size.y > 0.0 and not own
 	var key: Array = [selecting, shell.builder.selection_revision, roundi(_split.size.y),
 		TranslationServer.get_locale()]
+	# Put away only as a selection, a height or a language comes; brought back
+	# whenever the room is there. Measured with the card's scroller showing,
+	# its words wrap narrower and the card reads taller than it is: once the
+	# facts go the bar goes, the card measures its own, and the facts come
+	# back in the room it leaves. One way within a key, so it cannot swing.
+	var fits: bool = not selecting or room >= minf(wanted, _split.least_second)
 	if key != _fit_decided_for:
 		_fit_decided_for = key
-		_facts_fit = not selecting or room >= minf(wanted, _split.least_second)
+		_facts_fit = fits
+	elif fits:
+		_facts_fit = true
 	if selecting and _facts_fit and room < wanted:
 		wanted = maxf(room, _split.least_second)
 	_split.default_tall = wanted
