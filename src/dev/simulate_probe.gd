@@ -248,6 +248,8 @@ func _gear_train() -> void:
 			_about(renderer.staged_transform(large).basis
 			* (_world.get_brick(large).transform.basis).inverse())])
 	_panel.frame_drawn.connect(reading)
+	# Under its own heading (uxfixE): opened by a click on it, as a person does.
+	await _open_fold("record")
 	var record: Button = _panel.controls_by_name()["simulate_record"]
 	await _click(record.get_global_rect().get_center())
 	await _frames(2)
@@ -393,6 +395,7 @@ func _orrery() -> void:
 		and weighed.contains("Furthest out: Mars arm"))
 	_check("...the support polygon and the centre of mass drawn on the floor",
 		_shell._balance_mark != null and _shell._balance_mark.visible)
+	await _open_fold("balance")
 	var worst_button: Button = _panel.controls_by_name()["simulate_worst"]
 	await _click(worst_button.get_global_rect().get_center())
 	var worst_turns: float = float((_panel.weighed_poses[_panel.balance.worst_index]
@@ -741,6 +744,17 @@ func _button(at: Vector2, down: bool) -> void:
 	event.position = _as_event(at)
 	event.global_position = event.position
 	Input.parse_input_event(event)
+
+
+## [param key]'s fold in the panel (Range, Balance, Program, Record) opened
+## by a click on its heading where it is folded, as a person opens it.
+func _open_fold(key: String) -> void:
+	if _panel.is_unfolded(key):
+		return
+	var head: Button = ((_panel.get("_folds") as Dictionary)[key] as Array)[0]
+	await _click(head.get_global_rect().get_center())
+	await _frames(4)
+	_check("its %s heading clicked opens what is under it" % head.text, _panel.is_unfolded(key))
 
 
 func _click(at: Vector2) -> void:

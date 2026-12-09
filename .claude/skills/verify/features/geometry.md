@@ -988,9 +988,18 @@ to "with" ("the Technic Steering Wheel Small #33", "the Wheel Rim 8×18 #36";
 `Simulation._name_bodies`, `_parts_name`): a kart all in one sub-assembly named every
 group "car" (polish3, 12-08). Turning parts are tinted by speed
 (blue slow to orange fast), the driver white, the meshes that lock a train red, free
-bodies amber, floating gears violet, each named with part numbers in the panel. Play
+bodies amber, floating gears violet, keyed in the panel as Stress keys its colours. The
+panel is laid out as Stress's (uxfixE, 12-09): a head (the driver by its name, never
+its parts' numbers; Play, the speed, the slider and where the driver is), a table of
+what turns (Name, Ratio, Real, Error; six rows until Show more), and Range, Balance,
+Power, Program and Record each folded under its own heading (Range and Balance open by
+themselves when something stops it or it would tip; Program and Power open on a model
+with a motor). `said()` keeps the words behind it with the part numbers, for a session's
+check and the page; `shown_words()` is what a person reads. Play
 turns the driver at the speed chosen, the slider covers the cycle (every turning part
-round at least once), Worst balance goes to the frame where it comes nearest tipping.
+round at least once), Worst balance (under Balance) goes to the frame where it comes
+nearest tipping. `PROBE_SIZE=1440x900 tools/probe.sh uxfixe_sim_probe --pictures=DIR`
+(and `-- --light`) checks the layout and pictures it beside Stress.
 The turning parts are drawn where the simulation puts them (`BrickWorld.set_drawn`):
 the model, the lattice, the history and `world.revision` never move. With a body
 named after a planet and another as the reference (Earth by default), periods read in

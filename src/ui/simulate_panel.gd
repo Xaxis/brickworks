@@ -106,10 +106,42 @@ const BALANCE_FRAMES := 72
 const FRAME_CHOICES: Array = [24, 48, 96]
 const SPEEDS: Array = [0.1, 0.25, 0.5, 1.0, 2.0]
 
+## The rows of the table of what turns shown before "Show all".
+const ROWS_SHOWN := 6
+## A period this far off the real one, in percent, drawn in the bad colour.
+const ERROR_SEEN := 5.0
+
 var _title: Label
+## The driver by name, as a person says it ("Driver: Crank, the model marks
+## it"); [member _driver_said] is the same with its parts by number, for a
+## probe, a session's check and the page (said()).
 var _driver: Label
-var _readout: Label
+var _driver_said: String = ""
+## What to do next under the driver: click another to drive it, or what to
+## build when nothing turns.
+var _hint: Label
+## The readout as words, a line a body (said(), the page): the panel shows
+## it as [member _table].
+var _readout_said: String = ""
+## What turns: a row a body, its name, its ratio, the real one and the error.
+var _table: GridContainer
+var _turns_head: HBoxContainer
+var _summary: Label
+var _travel: Label
+var _more_rows: Button
+var _all_rows: bool = false
+## What is wrong, by the parts' names; [member _trouble_said] by their
+## numbers too (said()).
 var _trouble: Label
+var _trouble_said: String = ""
+var _legend: VBoxContainer
+var _legend_free: Control
+var _legend_floating: Control
+var _scrub_row: HBoxContainer
+## Each fold by its key: [its heading, its body]. Range, Balance, Power,
+## Program and Record, each folded under its heading until opened.
+var _folds: Dictionary = {}
+var _chips: Dictionary = {}
 var _weighed: Label
 var _reference: OptionButton
 var _reference_bodies: Array = []
@@ -122,6 +154,8 @@ var _record: Button
 var _worst: Button
 var _where: Button
 var _stops: Label
+## Where it stops with the parts by number too (said(), the page).
+var _stops_said: String = ""
 var _close: Button
 var _status: Label
 var _frame: TextureRect
@@ -280,6 +314,7 @@ func read() -> void:
 	_draw_turned({})
 	_status.text = ""
 	_stops.text = ""
+	_stops_said = ""
 	_where.disabled = true
 	_frame.visible = false
 	var job: Working.Job = Working.begin("Reading the mechanism…")
@@ -305,11 +340,17 @@ func read() -> void:
 	job.end()
 	_reading = false
 	_show_driving(body >= 0)
+	if body >= 0:
+		_first_folds()
 	if body < 0:
 		_driver.text = "Nothing here turns on an axle, a pin or a turntable."
-		_readout.text = ("Build a gear train: gears on axles through Technic holes, meshing at "
+		_driver_said = _driver.text
+		_hint.text = ("Build a gear train: gears on axles through Technic holes, meshing at "
 			+ "their pitch, and click the axle a crank or a motor turns.")
-		_trouble.text = "\n".join(sim.trouble_lines())
+		_readout_said = _hint.text
+		_summary.text = ""
+		_summary.visible = false
+		_say_trouble(sim.trouble_lines())
 		_fill_references()
 		return
 	await drive(body, how)
@@ -325,6 +366,30 @@ func _show_driving(shown: bool) -> void:
 	for control: Control in _drive_rows:
 		if is_instance_valid(control):
 			control.visible = shown
+	if not shown:
+		_more_rows.visible = false
+		_travel.visible = false
+		for key: String in ["range", "balance", "program", "record"]:
+			_unfold(key, false)
+
+
+## Each model's folds as it first opens in Simulate: the program and the
+## power opened where the model has a motor or a program (they are what it
+## is for), the rest folded; a fold opened or closed by hand is kept so
+## while the model is open, through every edit read again.
+func _first_folds() -> void:
+	if world == null or _folded_for == world.generation():
+		return
+	_folded_for = world.generation()
+	var motored: bool = sim != null and not sim.motors.is_empty()
+	_unfold("program", motored or not str(world.program).is_empty())
+	_unfold("power", wiring != null and wiring.has_power())
+	for key: String in ["range", "balance", "record"]:
+		_unfold(key, false)
+
+
+## The model's generation its folds were first laid out for.
+var _folded_for: int = -1
 
 
 ## The model's cables read again (Wiring), the switches as they were worked
@@ -553,8 +618,12 @@ func drive(body: int, how: String = "picked") -> void:
 		how = "the app's pick"
 	reference = _default_reference(sim)
 	_fill_references()
-	_driver.text = "Driver: %s, %s. Click an axle or a crank to drive that instead." % [
+	_driver_said = "Driver: %s, %s. Click an axle or a crank to drive that instead." % [
 		sim.named_with_parts(body, 2), how]
+	# By its name alone, as a person says it: "Crank (#24 50451, #25 32270,
+	# and 2 more)" read as a parts list (uxaudit4 #7).
+	_driver.text = "Driver: %s, %s" % [_plain(str(sim.names.get(body, ""))), how]
+	_hint.text = "Click an axle or a crank to drive that instead."
 	_scrub_range()
 	_show_readout()
 	_took("readout")
@@ -635,6 +704,9 @@ func weigh() -> void:
 	_took("furthest")
 	_weighed.text = balance_words(sim, balance, furthest, weighed_poses.size())
 	_worst.disabled = balance == null or balance.worst_index < 0
+	# It tips somewhere in its cycle: Balance opened to say so.
+	if balance != null and not balance.empty and not balance.stands():
+		_unfold("balance", true)
 
 
 ## [param work] run on a worker and waited for over frames where there are
@@ -673,6 +745,7 @@ static func balance_words(simulation: Simulation, report: Balance.Report, out: D
 ## range and a motor's stall, said in the panel.
 func check_stops() -> void:
 	_stops.text = ""
+	_stops_said = ""
 	_where.disabled = true
 	if sim == null or sim.moving.is_empty():
 		return
@@ -683,13 +756,17 @@ func check_stops() -> void:
 	job.end()
 	if sim != simulation:
 		return
-	_stops.text = "\n".join(sim.stop_lines())
+	_stops_said = "\n".join(sim.stop_lines())
+	_stops.text = _plain(_stops_said)
 	# In the theme's bad only where something stops it: a train that goes all
 	# the way round with nothing meeting is good news, and said in red it read
 	# as a fault (the orrery's clip on the compare page, orreryclip 12-08).
 	var stops: bool = sim.stop_on() != INF or sim.stop_back() != -INF
 	_stops.theme_type_variation = &"FieldError" if stops else BwTheme.words_role(0.92)
 	_where.disabled = sim.stop_on() == INF
+	# Something stops it: Range opened to say so, as it is news.
+	if stops:
+		_unfold("range", true)
 
 
 ## [method Simulation.stops_step] a slice a frame, so the window keeps
@@ -727,10 +804,164 @@ func _show_readout() -> void:
 	if sim == null:
 		return
 	var lines := PackedStringArray()
-	lines.append(str(sim.solved.get("said", "")))
+	var summary: String = _summary_words()
+	lines.append(summary)
 	lines.append_array(sim.rate_lines(reference))
-	_readout.text = "\n".join(lines)
-	_trouble.text = "\n".join(sim.trouble_lines())
+	_readout_said = "\n".join(lines)
+	_summary.text = summary
+	_fill_table()
+	_say_trouble(sim.trouble_lines())
+
+
+## How much of it turns, in a sentence: "42 of 43 joints turn". The solver's
+## own words went on with "0 freedoms left, 0 bodies undecided, following
+## what carries them", an engineer's (uxaudit4 #7); a body free to turn is
+## said under the table, by name, where it is so.
+func _summary_words() -> String:
+	var said: String = str(sim.solved.get("said", "")).strip_edges()
+	if said.contains(" joints turn; "):
+		said = said.get_slice(";", 0)
+	return said.left(1).to_upper() + said.substr(1) if not said.is_empty() else ""
+
+
+## What is wrong, by the parts' names; said() keeps their numbers.
+func _say_trouble(lines: PackedStringArray) -> void:
+	_trouble_said = "\n".join(lines)
+	_trouble.text = _plain(_trouble_said)
+	_trouble.visible = not _trouble.text.is_empty()
+	var free: bool = sim != null and not (sim.solved.get("free", []) as Array).is_empty()
+	var floating: bool = sim != null and sim.model != null and not sim.model.floating_gears().is_empty()
+	if _legend_free != null:
+		_legend_free.visible = free
+		_legend_floating.visible = floating
+
+
+## The table of what turns: a row a body, as Simulation lists them (planets
+## and what a sub-assembly names first), its name, its ratio (turns of the
+## reference for each of its own: its period, where the reference is a
+## planet; else its turns for each of the driver's), the real one where it is
+## named after a planet, and how far off it is. ROWS_SHOWN of them until
+## Show all; what a loop slides or rocks said under it.
+func _fill_table() -> void:
+	for child: Node in _table.get_children():
+		_table.remove_child(child)
+		child.queue_free()
+	if sim == null or not sim.moves_anything():
+		_turns_head.visible = false
+		_table.visible = false
+		_more_rows.visible = false
+		_travel.visible = false
+		_summary.visible = not _summary.text.is_empty()
+		return
+	var listed: Array = sim.listed()
+	var rows: Array = []   ## [name, ratio, real, error, tip]
+	var any_real: bool = false
+	for body: int in listed:
+		var rate: float = float(sim.rates[body])
+		var ratio: String = Simulation.figure(absf(rate))
+		var real: String = ""
+		var error: String = ""
+		var tip: String = ""
+		var other_way: bool = sim.parallel(body, sim.driver) \
+			and rate * sim.axis_of(body).dot(sim.axis_of(sim.driver)) < 0.0
+		if reference >= 0 and body != reference:
+			var period: float = sim.period_in(body, reference)
+			if not is_nan(period):
+				ratio = Simulation.figure(absf(period))
+				other_way = period < 0.0
+				var truth: float = sim.real_period(body, reference)
+				if not is_nan(truth) and truth > 0.0:
+					real = Simulation.figure(truth)
+					error = "%+.1f%%" % ((absf(period) / truth - 1.0) * 100.0)
+					any_real = true
+			else:
+				tip = tr("Turns for each turn of the driver: it turns on another line than the reference")
+		elif body == reference:
+			ratio = "1"
+			other_way = false
+			tip = tr("The reference: every other ratio is in its turns")
+		if other_way:
+			ratio = "−" + ratio
+			tip = tr("Goes round the other way")
+		rows.append([_plain(str(sim.names[body]), true), ratio, real, error, tip])
+	_table.columns = 4 if any_real else 2
+	var heads: Array = ["Name", "Ratio", "Real", "Error"].slice(0, _table.columns)
+	for words: String in heads:
+		var head := Label.new()
+		head.text = words
+		head.theme_type_variation = &"SectionHeader"
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if words == "Name" else HORIZONTAL_ALIGNMENT_RIGHT
+		if words == "Name":
+			head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if words == "Ratio":
+			head.tooltip_text = ("Turns for each turn of the driver; with a reference chosen, its "
+				+ "turns for each of this one's: its period")
+			head.mouse_filter = Control.MOUSE_FILTER_PASS
+		_table.add_child(head)
+	var shown: int = rows.size() if _all_rows else mini(rows.size(), ROWS_SHOWN)
+	for n: int in shown:
+		var row: Array = rows[n]
+		for column: int in _table.columns:
+			var cell := Label.new()
+			cell.text = str(row[column])
+			cell.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if column > 0 else Node.AUTO_TRANSLATE_MODE_INHERIT
+			if column == 0:
+				cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				cell.clip_text = true
+				cell.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				cell.tooltip_text = str(row[0]) if str(row[4]).is_empty() else "%s: %s" % [row[0], row[4]]
+				cell.mouse_filter = Control.MOUSE_FILTER_PASS
+			else:
+				cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+				cell.custom_minimum_size.x = 52.0
+			# An error a builder would see on the real thing in the bad colour.
+			if column == 3 and not str(row[3]).is_empty() and absf(str(row[3]).to_float()) >= ERROR_SEEN:
+				cell.theme_type_variation = &"FieldError"
+			elif column >= 2:
+				cell.theme_type_variation = &"StatusText"
+			_table.add_child(cell)
+	_turns_head.visible = true
+	_table.visible = true
+	_more_rows.visible = rows.size() > ROWS_SHOWN
+	_more_rows.text = "Show fewer" if _all_rows else "Show %d more" % (rows.size() - ROWS_SHOWN)
+	_more_rows.icon = _more_rows.get_theme_icon(&"chevron_up" if _all_rows else &"chevron_down", &"BwIcons")
+	var travels := PackedStringArray()
+	for line: String in sim.rate_lines(reference, {}, 0):
+		if not line.begins_with("and "):
+			travels.append(_plain(line))
+	_travel.text = "\n".join(travels)
+	_travel.visible = not travels.is_empty()
+	_summary.visible = not _summary.text.is_empty()
+
+
+## [param words] as a person says them: a part named by its number in the
+## model and its file ("#24 50451") by the part's own name, a body told apart
+## by its first part's number ("Crank (#24)") or named after a part ("the 24
+## tooth gear #426") without the number. [param cell]: for a table's name,
+## "the" off its front and its first letter a capital.
+func _plain(words: String, cell: bool = false) -> String:
+	var out: String = _TOLD_APART.sub(words, "", true)
+	var found: Array[RegExMatch] = _BY_NUMBER.search_all(out)
+	for n: int in range(found.size() - 1, -1, -1):
+		var one: RegExMatch = found[n]
+		var info: PartLibrary.PartInfo = library.parts.get(one.get_string(1)) if library != null else null
+		var name: String = PartWords.english(info.name) if info != null else one.get_string(1)
+		out = out.substr(0, one.get_start()) + name + out.substr(one.get_end())
+	out = _NUMBER.sub(out, "", true)
+	# A line's kind in a sentence's case: "MEETS:" and "STALLS:" shouted.
+	for shout: String in SHOUTS:
+		out = out.replace(shout, shout.left(1) + shout.substr(1).to_lower())
+	if cell:
+		out = out.trim_prefix("the ")
+		out = out.left(1).to_upper() + out.substr(1)
+	return out
+
+
+## The kinds of line Simulation writes in capitals for a session to find.
+const SHOUTS: Array = ["MEETS:", "HELD:", "LOCKED:", "STALLS:", "NOT FIXED:"]
+static var _TOLD_APART := RegEx.create_from_string("\\s*\\(#\\d+\\)")
+static var _BY_NUMBER := RegEx.create_from_string("#\\d+ ([0-9A-Za-z][^\\s,;:()]*)")
+static var _NUMBER := RegEx.create_from_string(" #\\d+")
 
 
 func _fill_references() -> void:
@@ -937,7 +1168,8 @@ func _show_pose() -> void:
 	_quiet = true
 	_scrub.set_value_no_signal(fmod(turns, span) if span > 0.0 else 0.0)
 	_quiet = false
-	_at.text = "%s %s" % [sim.names.get(sim.driver, "the driver"), Simulation.turned(turns)]
+	_at.text = "%s %s" % [_plain(str(sim.names.get(sim.driver, "the driver")), true),
+		Simulation.turned(turns)]
 
 
 func _process(delta: float) -> void:
@@ -1780,6 +2012,12 @@ func _build() -> void:
 	# uxaudit): it drew a bordered face of its own, as four others did.
 	theme_type_variation = &"ToolPanel"
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	# Laid out as Stress beside it (uxaudit4 #7): a head (the title, the
+	# driver by name, Play, the speed and the slider), the table of what
+	# turns, and the rest (where it stops, the balance, the power, the
+	# program, a recording) each folded under its own heading. It was thirty
+	# lines of one weight: the driver by its parts' numbers, the solver's
+	# words, a line a planet with four numbers each.
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	add_child(column)
@@ -1787,78 +2025,151 @@ func _build() -> void:
 	column.add_child(header)
 	_title = Label.new()
 	_title.text = "Simulate mechanism"
+	# The tool column's panel title, as Stress's, Motions' and the hose's.
 	_title.add_theme_font_size_override("font_size", 14)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)
 	_close = BwDialog.close_control(close, "Back to building (Escape)")
 	header.add_child(_close)
-	_driver = _words(column, 12, 1.0)
-	_reference = OptionButton.new()
-	_reference.accessibility_name = "Measure periods against"
-	_reference.add_theme_font_size_override("font_size", 12)
-	_reference.focus_mode = Control.FOCUS_NONE
-	_reference.item_selected.connect(func(index: int) -> void:
-		if _quiet:
-			return
-		reference = int(_reference_bodies[index]) if index < _reference_bodies.size() else -1
-		_show_readout())
-	column.add_child(_reference)
-	_readout = _words(column, 12, 0.92)
-	# What is wrong in the theme's bad (FieldError's), light or dark: a pale
-	# orange of its own read 1.7:1 on the light column (toolcolumn).
-	_trouble = _words(column, 12, 1.0)
-	_trouble.theme_type_variation = &"FieldError"
-	# Where it stops: in the bad when something stops it (check_stops).
-	_stops = _words(column, 12, 1.0)
-	_stops.theme_type_variation = &"FieldError"
-	var legend := _words(column, 11, 0.6)
-	legend.text = ("Tinted by speed, blue slow to orange fast; the driver white; red, the meshes "
-		+ "that lock it or the parts that meet; amber, free; violet, floating. The model itself "
-		+ "does not move.")
-	var rule := HSeparator.new()
-	column.add_child(rule)
+	_driver = _words(column, 1.0)
+	_hint = _words(column, 0.6)
 	var playing := HBoxContainer.new()
-	playing.add_theme_constant_override("separation", 6)
+	playing.theme_type_variation = &"ButtonRow"
 	column.add_child(playing)
 	_play = _button(playing, "Play", play, "Turn the driver at the speed chosen (Escape closes)")
+	# As wide for Pause as for Play, so the speed beside it never jumps.
+	_play.custom_minimum_size.x = 72.0
 	_speed = OptionButton.new()
 	_speed.accessibility_name = "Speed"
-	_speed.add_theme_font_size_override("font_size", 12)
 	_speed.focus_mode = Control.FOCUS_NONE
+	_speed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for each: float in SPEEDS:
 		_speed.add_item(Language.count(each, "%s turn a second", "%s turns a second")
 			% Simulation.figure(each))
 	_speed.select(SPEEDS.find(speed))
 	_speed.item_selected.connect(func(index: int) -> void: speed = float(SPEEDS[index]))
 	playing.add_child(_speed)
-	_worst = _button(playing, "Worst balance", go_to_worst,
-		"Go to the frame of the cycle where it comes nearest tipping")
-	_where = _button(playing, "Go to the stop", go_to_stop,
-		"Go to where it stops: two parts meet, its motor stalls or its loop goes no further")
-	_where.disabled = true
+	_scrub_row = HBoxContainer.new()
+	_scrub_row.theme_type_variation = &"ButtonRow"
+	column.add_child(_scrub_row)
 	_scrub = HSlider.new()
 	_scrub.accessibility_name = "Where in the cycle"
 	_scrub.focus_mode = Control.FOCUS_NONE
-	_scrub.custom_minimum_size = Vector2(300, 18)
+	_scrub.custom_minimum_size = Vector2(160, 18)
+	_scrub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scrub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	# The theme's track (line_strong), seen on the light column too: white
 	# at 16% of its own was nothing there (toolcolumn).
 	_scrub.value_changed.connect(func(value: float) -> void:
 		if not _quiet:
 			scrub_to(value))
-	column.add_child(_scrub)
-	_at = _words(column, 11, 0.7)
-	_build_power(column)
-	_build_program(column)
-	_weighed = _words(column, 12, 0.92)
+	_scrub_row.add_child(_scrub)
+	_at = Label.new()
+	_at.theme_type_variation = &"StatusText"
+	_at.custom_minimum_size.x = 96.0
+	_at.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_at.clip_text = true
+	_at.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_scrub_row.add_child(_at)
+	var rule := HSeparator.new()
+	column.add_child(rule)
+	# What turns: its heading, with what the ratios are counted in beside it.
+	_turns_head = HBoxContainer.new()
+	_turns_head.theme_type_variation = &"ButtonRow"
+	column.add_child(_turns_head)
+	var turns_words := Label.new()
+	turns_words.text = "What turns"
+	turns_words.theme_type_variation = &"SectionHeader"
+	turns_words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_turns_head.add_child(turns_words)
+	_reference = OptionButton.new()
+	_reference.accessibility_name = "Measure periods against"
+	_reference.tooltip_text = "What the ratios are counted in: the driver's turns, or another's"
+	_reference.focus_mode = Control.FOCUS_NONE
+	_reference.clip_text = true
+	# As wide as the column leaves, never its longest row's: "Periods in turns
+	# of the 24 tooth gear" widened the whole tool column past Stress's.
+	_reference.fit_to_longest_item = false
+	_reference.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_reference.custom_minimum_size.x = 150.0
+	_reference.item_selected.connect(func(index: int) -> void:
+		if _quiet:
+			return
+		reference = int(_reference_bodies[index]) if index < _reference_bodies.size() else -1
+		_show_readout())
+	_turns_head.add_child(_reference)
+	_table = GridContainer.new()
+	_table.columns = 4
+	_table.add_theme_constant_override("h_separation", 12)
+	_table.add_theme_constant_override("v_separation", 4)
+	column.add_child(_table)
+	_more_rows = Button.new()
+	_more_rows.theme_type_variation = &"QuietButton"
+	_more_rows.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_more_rows.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_more_rows.focus_mode = Control.FOCUS_NONE
+	_more_rows.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_more_rows.tooltip_text = "Every part that turns, not only the first few"
+	_more_rows.visible = false
+	_more_rows.pressed.connect(func() -> void:
+		_all_rows = not _all_rows
+		_fill_table())
+	column.add_child(_more_rows)
+	_travel = _words(column, 0.8)
+	_summary = _words(column, 0.6)
+	# What is wrong in the theme's bad (FieldError's), light or dark: a pale
+	# orange of its own read 1.7:1 on the light column (toolcolumn).
+	_trouble = _words(column, 1.0)
+	_trouble.theme_type_variation = &"FieldError"
+	# The colours on the model, keyed as Stress keys its own.
+	_legend = _key(column, [[[Simulation.SLOW, Simulation.FAST], "Turns: blue slow to orange fast"],
+		[[Simulation.DRIVER], "The driver"],
+		[[Simulation.LOCKED], "Locks it, or meets another part"],
+		[[Simulation.FREE], "Free: goes round with what carries it"],
+		[[Simulation.FLOATING], "Floating: on nothing that turns it"]])
+	_legend.tooltip_text = "Simulating moves nothing in the model: the turned parts are a picture of them"
+	_legend_free = _legend.get_child(3)
+	_legend_floating = _legend.get_child(4)
+	_legend_free.visible = false
+	_legend_floating.visible = false
+	var rule_2 := HSeparator.new()
+	column.add_child(rule_2)
+	# Where it stops, folded: opened by itself when something stops it.
+	var range_body: VBoxContainer = _fold(column, "range", "Range",
+		"How far the driver goes either way, and what stops it")
+	# Where it stops: in the bad when something stops it (check_stops).
+	_stops = _words(range_body, 1.0)
+	_stops.theme_type_variation = &"FieldError"
+	var range_row := HBoxContainer.new()
+	range_row.theme_type_variation = &"ButtonRow"
+	range_body.add_child(range_row)
+	_where = _button(range_row, "Go to the stop", go_to_stop,
+		"Go to where it stops: two parts meet, its motor stalls or its loop goes no further")
+	_where.disabled = true
+	var balance_body: VBoxContainer = _fold(column, "balance", "Balance",
+		"Whether it stands over its whole cycle, and the arm that reaches furthest out")
+	_weighed = _words(balance_body, 0.92)
+	var balance_row := HBoxContainer.new()
+	balance_row.theme_type_variation = &"ButtonRow"
+	balance_body.add_child(balance_row)
+	_worst = _button(balance_row, "Worst balance", go_to_worst,
+		"Go to the frame of the cycle where it comes nearest tipping")
+	var power_body: VBoxContainer = _fold(column, "power", "Power",
+		"The model's battery boxes, receivers and hubs, and the motors their cables run")
+	_build_power(power_body)
+	var program_body: VBoxContainer = _fold(column, "program", "Program",
+		"A program for the model's motors, kept with the model")
+	_build_program(program_body)
+	var record_body: VBoxContainer = _fold(column, "record", "Record",
+		"Draw a turn and keep it as an animation")
 	var recording := HBoxContainer.new()
-	recording.add_theme_constant_override("separation", 6)
-	column.add_child(recording)
+	recording.theme_type_variation = &"ButtonRow"
+	record_body.add_child(recording)
 	_record = _button(recording, "Record", func() -> void: record(),
 		"Draw a turn of the reference (or of the driver) and keep it: an animated WebP, and on "
 			+ "the desktop the frames and an MP4")
 	_frames = OptionButton.new()
 	_frames.accessibility_name = "Frames"
-	_frames.add_theme_font_size_override("font_size", 12)
 	_frames.focus_mode = Control.FOCUS_NONE
 	for count: int in FRAME_CHOICES:
 		_frames.add_item("%d frames" % count)
@@ -1868,12 +2179,113 @@ func _build() -> void:
 	_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_frame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_frame.visible = false
-	column.add_child(_frame)
-	_status = _words(column, 11, 0.8)
-	_drive_rows.assign([_reference, legend, rule, playing, _scrub, _at, _program_rows, _weighed,
-		recording])
+	record_body.add_child(_frame)
+	_status = _words(column, 0.8)
+	_drive_rows.assign([playing, _scrub_row, rule, _turns_head, _table, _legend, rule_2])
+	# Power's heading goes with the model's power (_show_power), the others'
+	# with whether anything turns (_show_driving).
+	for key: String in ["range", "balance", "program", "record"]:
+		_drive_rows.append((_folds[key] as Array)[0])
+	_show_fold("power", false)
 	if Phone.on():
 		_for_a_finger(column, playing)
+
+
+## A heading that folds what is under it ([param key] its name in
+## [member _folds]): its [param words], a chevron saying which way it opens
+## (as Share's More options), folded until pressed. The body it gives is
+## where its controls go.
+func _fold(column: VBoxContainer, key: String, words: String, tip: String) -> VBoxContainer:
+	var head := Button.new()
+	head.name = "simulate_fold_" + key
+	head.text = words
+	head.tooltip_text = tip
+	head.theme_type_variation = &"QuietButton"
+	head.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	head.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	head.focus_mode = Control.FOCUS_NONE
+	head.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	column.add_child(head)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 6)
+	body.visible = false
+	column.add_child(body)
+	_folds[key] = [head, body]
+	head.pressed.connect(func() -> void: _unfold(key, not body.visible))
+	head.theme_changed.connect(func() -> void: _chevron(key))
+	return body
+
+
+## [param key]'s fold opened ([param open]) or folded, its chevron turned.
+func _unfold(key: String, open: bool) -> void:
+	if not _folds.has(key):
+		return
+	var body: Control = (_folds[key] as Array)[1]
+	body.visible = open
+	_chevron(key)
+
+
+func _chevron(key: String) -> void:
+	var head: Button = (_folds[key] as Array)[0]
+	var open: bool = ((_folds[key] as Array)[1] as Control).visible
+	head.icon = head.get_theme_icon(&"chevron_up" if open else &"chevron_down", &"BwIcons")
+
+
+## Whether [param key]'s fold opens or folds [param open] (its body).
+func is_unfolded(key: String) -> bool:
+	return _folds.has(key) and ((_folds[key] as Array)[1] as Control).visible
+
+
+## [param key]'s heading shown or put away with its body (Power, only for a
+## model with something that gives power or a motor).
+func _show_fold(key: String, shown: bool) -> void:
+	if not _folds.has(key):
+		return
+	var head: Control = (_folds[key] as Array)[0]
+	head.visible = shown
+	if not shown:
+		((_folds[key] as Array)[1] as Control).visible = false
+
+
+## A key of the colours on the model: a chip (two for a range) and its words
+## a row, as Stress's.
+func _key(into: Control, rows: Array) -> VBoxContainer:
+	var legend := VBoxContainer.new()
+	legend.add_theme_constant_override("separation", 2)
+	legend.mouse_filter = Control.MOUSE_FILTER_PASS
+	into.add_child(legend)
+	for each: Array in rows:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		legend.add_child(row)
+		var chip := TextureRect.new()
+		chip.texture = _chip(each[0])
+		chip.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		row.add_child(chip)
+		var words := Label.new()
+		words.text = each[1]
+		words.theme_type_variation = &"PanelNote"
+		row.add_child(words)
+	return legend
+
+
+## A 10-unit chip of [param colours]: one colour, or the run from the first
+## to the last (20 units wide), edged in a grey seen on light and dark alike
+## (the driver's white chip was nothing on the light column).
+func _chip(colours: Array) -> Texture2D:
+	var key: String = ",".join(colours.map(func(colour: Color) -> String: return colour.to_html()))
+	if not _chips.has(key):
+		var wide: int = 10 if colours.size() < 2 else 20
+		var image := Image.create(wide, 10, false, Image.FORMAT_RGBA8)
+		var edge := Color(0.5, 0.5, 0.5)
+		for x: int in wide:
+			var colour: Color = colours[0] if colours.size() < 2 \
+				else (colours[0] as Color).lerp(colours[colours.size() - 1], float(x) / float(wide - 1))
+			for y: int in 10:
+				var rim: bool = x == 0 or y == 0 or x == wide - 1 or y == 9
+				image.set_pixel(x, y, edge if rim else colour)
+		_chips[key] = ImageTexture.create_from_image(image)
+	return _chips[key]
 
 
 ## Laid out for a finger (the phone's layout or a tablet's), Play and the
@@ -1881,15 +2293,16 @@ func _build() -> void:
 ## controls at the top of its sheet: under the driver, the readout and the
 ## legend they sat four swipes down a phone's sheet, 9 taps to play against
 ## the desktop's 2, 4 to scrub against 1 (phonewalk, APP_UX8 phonepanels).
-## What it reads follows them. The desktop keeps its order to the pixel.
+## What it reads follows them; the program, folded open, under the player.
 func _for_a_finger(column: VBoxContainer, playing: Control) -> void:
 	column.move_child(playing, 1)
-	column.move_child(_scrub, 2)
-	column.move_child(_at, 3)
+	column.move_child(_scrub_row, 2)
 	# The program next, under the player (hubprogram): Run a fingertip tall
 	# beside its title, the box four lines of 14-point type the sheet's
 	# width, written with the phone's own keyboard.
-	column.move_child(_program_rows, 4)
+	var program: Array = _folds["program"]
+	column.move_child(program[0] as Control, 3)
+	column.move_child(program[1] as Control, 4)
 	_run.custom_minimum_size = Vector2(Phone.px(get_viewport(), Phone.TARGET) * 1.6,
 		Phone.px(get_viewport(), Phone.TARGET))
 	_program_box.add_theme_font_size_override("font_size", 14)
@@ -1935,20 +2348,23 @@ func _build_power(column: VBoxContainer) -> void:
 	_power_rows.add_theme_constant_override("separation", 4)
 	_power_rows.visible = false
 	column.add_child(_power_rows)
-	var title := _words(_power_rows, 12, 1.0)
-	title.text = "Power: click a battery box, receiver or hub to work its switch"
+	# Under its fold's heading, Power: what to do with it.
+	var title := _words(_power_rows, 0.6)
+	title.text = "Click a battery box, receiver or hub to work its switch."
 	_power_buttons = HFlowContainer.new()
 	_power_buttons.add_theme_constant_override("h_separation", 6)
 	_power_buttons.add_theme_constant_override("v_separation", 4)
 	_power_rows.add_child(_power_buttons)
-	_power_said = _words(_power_rows, 11, 0.85)
+	_power_said = _words(_power_rows, 0.85)
 
 
-## The power row as the switches now are.
+## The power row as the switches now are, its fold shown only for a model
+## with something that gives power or a motor.
 func _show_power() -> void:
 	if _power_rows == null:
 		return
 	_power_rows.visible = wiring != null and (wiring.has_power() or not wiring.motors.is_empty())
+	_show_fold("power", _power_rows.visible)
 	for child: Node in _power_buttons.get_children():
 		child.queue_free()
 	if wiring == null:
@@ -2001,7 +2417,6 @@ func _switch_words(brick: int, output: int) -> String:
 func _dial(brick: int, output: int, shares: Array, words: String) -> void:
 	var dial := OptionButton.new()
 	dial.accessibility_name = words
-	dial.add_theme_font_size_override("font_size", 12)
 	dial.focus_mode = Control.FOCUS_NONE
 	var hub: bool = str(Wiring.SOURCES[wiring.sources[brick]]["kind"]) == "hub"
 	var now: float = wiring.port_speed(brick, output) if hub else wiring.dial_of(brick, output)
@@ -2064,38 +2479,41 @@ func _build_program(column: VBoxContainer) -> void:
 	_program_rows.add_theme_constant_override("separation", 4)
 	column.add_child(_program_rows)
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 6)
+	head.theme_type_variation = &"ButtonRow"
 	_program_rows.add_child(head)
-	# Its words on the title, in the person's language; the box holds the
-	# program, read in its own words whatever the language, so it and its
-	# example are never translated.
+	# How it is written, under its fold's heading (Program), in the person's
+	# language; the box holds the program, read in its own words whatever
+	# the language, so it and its example are never translated.
 	var title := Label.new()
-	title.text = "Program"
+	title.text = "For the model's motors, kept with it"
 	title.tooltip_text = ("A line each: to 90° at 50% (to an angle from where it was built), "
 		+ "turn -45° at 30% (by an angle), run 40% for 2 s, wait 1 s, repeat 3 (the lines "
 		+ "indented under it). With two motors or more, each line begins with its port, A to F.")
 	title.mouse_filter = Control.MOUSE_FILTER_PASS
-	title.add_theme_font_size_override("font_size", 12)
+	title.theme_type_variation = &"PanelNote"
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(title)
 	_run = _button(head, "Run", run_program,
 		"Run the program for the motors at each one's rated speed (it is kept with the model)")
 	_program_box = TextEdit.new()
 	_program_box.accessibility_name = "Program for the motors"
+	_program_box.tooltip_text = title.tooltip_text
 	_program_box.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_program_box.placeholder_text = "repeat 3\n  to 90° at 50%\n  wait 1 s\n  to 0° at 50%"
-	_program_box.add_theme_font_size_override("font_size", 12)
-	_program_box.custom_minimum_size = Vector2(320, 4 * 18 + 10)
+	_program_box.custom_minimum_size = Vector2(300, 4 * 18 + 10)
 	_program_box.text_changed.connect(_typed)
 	_program_box.focus_exited.connect(_left_box)
 	_program_box.focus_entered.connect(_program_into_view)
 	_program_rows.add_child(_program_box)
-	_program_said = _words(_program_rows, 11, 0.8)
+	_program_said = _words(_program_rows, 0.8)
 
 
-func _words(into: Control, size: int, alpha: float) -> Label:
+## Words in the panel, a line or more: [param alpha] picks the theme's ink,
+## soft ink or faint ink (BwTheme.words_role), never a size of their own.
+func _words(into: Control, alpha: float) -> Label:
 	var label := Label.new()
-	label.add_theme_font_size_override("font_size", size)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size = Vector2(320, 0)
 	# Quieter words in the theme's soft or faint ink, never a fade of it.
@@ -2109,7 +2527,6 @@ func _button(into: Control, words: String, action: Callable, tip: String) -> But
 	button.text = words
 	button.tooltip_text = tip
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 12)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.pressed.connect(action)
 	into.add_child(button)
@@ -2121,10 +2538,32 @@ func _button(into: Control, words: String, action: Callable, tip: String) -> But
 
 ## What the panel says, for a probe: the driver line, the readout, what is
 ## wrong, the balance.
+## The driver, the readout, what is wrong and where it stops are the words
+## behind what it shows (the parts by their numbers too, a body a line),
+## as a session's check reads them; "shown" is the panel's own words: the
+## driver's line, the table's rows and what is wrong, as a person reads them.
 func said() -> Dictionary:
-	return {"driver": _driver.text, "readout": _readout.text, "trouble": _trouble.text,
-		"stops": _stops.text, "balance": _weighed.text, "status": _status.text, "at": _at.text,
-		"program": _program_said.text}
+	return {"driver": _driver_said, "readout": _readout_said, "trouble": _trouble_said,
+		"stops": _stops_said, "balance": _weighed.text, "status": _status.text, "at": _at.text,
+		"program": _program_said.text, "shown": shown_words()}
+
+
+## What the panel shows, a line each, top down, as a person reads it: the
+## driver's line, the table's rows (cells joined by " | "), what is wrong and
+## where it stops, and each fold's heading.
+func shown_words() -> String:
+	var lines := PackedStringArray([_driver.text, _hint.text])
+	if _table.visible:
+		var cells := PackedStringArray()
+		for cell: Node in _table.get_children():
+			cells.append((cell as Label).text)
+			if cells.size() == _table.columns:
+				lines.append(" | ".join(cells))
+				cells.clear()
+	for label: Label in [_summary, _travel, _trouble, _stops]:
+		if label.is_visible_in_tree() and not label.text.is_empty():
+			lines.append(label.text)
+	return "\n".join(lines)
 
 
 func controls_by_name() -> Dictionary:
@@ -2151,8 +2590,8 @@ func _tell_page(now_too: bool = false) -> void:
 	_told_page_at = now
 	_page_behind = false
 	var state: Dictionary = {"open": visible, "playing": playing, "recording": _recording,
-		"turns": snappedf(turns, 0.001), "driver": _driver.text, "readout": _readout.text,
-		"trouble": _trouble.text, "stops": _stops.text, "balance": _weighed.text,
+		"turns": snappedf(turns, 0.001), "driver": _driver_said, "readout": _readout_said,
+		"trouble": _trouble_said, "stops": _stops_said, "balance": _weighed.text,
 		"status": _status.text, "running": running, "program": _program_said.text, "took": took}
 	for key: String in _last:
 		state[key] = _last[key]
