@@ -248,10 +248,16 @@ function offScale() {
       }
     }
   };
+  // What is only printed is on paper's own scale, not the screen's: a step
+  // booklet (web/steps.js, @media print) is set in points and millimetres,
+  // black on white in either theme, as a set's booklet is (designreds: its 18
+  // rules were 18 of a run's fails, none of them on any screen).
+  const printOnly = (rule) => rule instanceof CSSMediaRule
+    && [...rule.media].every((medium) => /^\s*print\b/i.test(medium));
   const walk = (sheet, rules) => {
     for (const rule of rules) {
       if (rule.style && rule.selectorText !== undefined) judge(sheet, rule.selectorText, rule.style.cssText);
-      if (rule.cssRules && !(rule instanceof CSSKeyframesRule)) walk(sheet, rule.cssRules);
+      if (rule.cssRules && !(rule instanceof CSSKeyframesRule) && !printOnly(rule)) walk(sheet, rule.cssRules);
     }
   };
   for (const sheet of document.styleSheets) {
@@ -462,7 +468,12 @@ console.log(`design flow: ${remote || `${root} (its web/ and api/, served here)`
 const PAGES = sitePages({ remote });
 if (remote) remoteDb = await onDeployment(PAGES, remote, headers);
 
-const browser = await launch({ signedOut: true });
+// The stand-in's origin is plain http, which no deployment is: a page there is
+// not a secure context, so crypto.subtle is not there, and the sign-in's
+// challenge (web/sign-in.js takeChallenge) threw on /account and /beta signed
+// out, four script errors a run that no browser of a person meets (designreds).
+const browser = await launch({ signedOut: true,
+  ...(remote ? {} : { args: [`--unsafely-treat-insecure-origin-as-secure=${stand.ORIGIN}`] }) });
 const errors = [];
 let states = 0;
 let controls = 0;
