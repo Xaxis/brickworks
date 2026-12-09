@@ -30,6 +30,11 @@
 ##               by a pointer at the same four, and held open by a finger by
 ##               the screen's left edge and by its foot: half a fingertip
 ##               above the finger.
+##   rows        (the lead's second look) on a phone the app's menu and Open
+##               show no keys, each row a fingertip tall and each line between
+##               groups only the desktop's room round it (a line had a
+##               fingertip's empty row); at a desk Tools' Settings… shows
+##               Ctrl+, (it showed a lone ","), and Ctrl+, opens Settings.
 ## --pictures=DIR keeps each, <what>_<theme>.png (not --out, the app's export).
 extends SceneTree
 
@@ -110,12 +115,32 @@ func _run() -> void:
 		await _app_menu()
 		if not phone:
 			await _bar_menu("File")
+			await _bar_menu("Tools")
 			await _tool_menu()
 		await _right_clicks()
 		if phone:
 			await _finger()
 	BwTheme.set_dark(self, true)
+	if not phone:
+		await _settings_key()
 	_finish()
+
+
+## Ctrl+, opens Settings, the key its row shows.
+func _settings_key() -> void:
+	var controls: Control = _main.get("_controls")
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_COMMA
+		event.physical_keycode = KEY_COMMA
+		event.ctrl_pressed = true
+		event.pressed = down
+		Input.parse_input_event(event)
+		await process_frame
+	await _settle()
+	controls = _main.get("_controls")
+	_check("Ctrl+, opens Settings (%s)" % (controls.name if controls != null else "none"),
+		controls != null and controls.is_visible_in_tree())
 
 
 # -- the cases -------------------------------------------------------------------------------------
@@ -182,6 +207,8 @@ func _beside_case(what: String, at: Vector2, by_finger: bool, open: Callable) ->
 		what, _point(at), _words(face), _words(want), off.x, off.y, not face.grow(-1.0).has_point(at),
 		_inside(face), _words(_window(menu))], menu.visible and absf(off.x) <= NEAR and absf(off.y) <= NEAR
 		and not face.grow(-1.0).has_point(at) and _inside(face))
+	if phone and what.ends_with("middle"):
+		_rows_look(what, menu)
 	await _picture(what.replace(" ", "_").replace("'", ""))
 	menu.hide()
 	await _frames(6)
@@ -251,9 +278,53 @@ func _dropped(what: String, menu: PopupMenu, opener: Control, by_right: bool, ga
 	_check("%s: its face %s under its opener %s: %s edges %+.0f apart, %+.0f under its foot, whole in the window %s (its window %s)" % [
 		what, _words(face), _words(at), "right" if by_right else "left", dx, dy, _inside(face),
 		_words(_window(menu))], menu.visible and absf(dx) <= NEAR and absf(dy) <= NEAR and _inside(face))
+	_rows_look(what, menu)
 	await _picture(what.replace(" ", "_"))
 	menu.hide()
 	await _frames(6)
+
+
+## [param menu]'s rows as the lead looked at them (loose410's second round):
+## on a phone no keys shown (there is no keyboard to press them on), each
+## row a fingertip tall and a line between groups a thin line with the
+## desktop's room round it, not a fingertip's empty row; at a desk Settings…
+## shows Ctrl+, (Cmd+, on a Mac), never a lone comma.
+func _rows_look(what: String, menu: PopupMenu) -> void:
+	var keyed: Array[String] = []
+	var settings: int = -1
+	var lines: int = 0
+	for n: int in menu.item_count:
+		if menu.is_item_separator(n):
+			lines += 1
+			continue
+		var text: String = menu.get_item_text(n)
+		if text.begins_with("Settings"):
+			settings = n
+		if menu.get_item_accelerator(n) != 0 or text.contains(Shell.KEY_AFTER):
+			keyed.append(text.strip_edges())
+	if phone:
+		_check("%s: no keys shown on a phone (%s)" % [what, ", ".join(keyed)], keyed.is_empty())
+		var k: float = Phone.per_point(root)
+		var gap: int = menu.get_theme_constant("v_separation")
+		var font: Font = menu.get_theme_font("font")
+		var row: float = floorf(font.get_height(menu.get_theme_font_size("font_size"))) + gap \
+			if font != null else 0.0
+		var desk: float = float(BwTheme.theme(BwTheme.dark, false).get_constant(&"v_separation", &"PopupMenu"))
+		_check("%s: each row %.0f units tall (a fingertip is %.0f), each of its %d lines between groups %d (the desktop's %.0f round it, in points %.0f)" % [
+			what, row, Phone.TARGET * k, lines, gap, desk, ceilf(desk * k)],
+			row >= Phone.TARGET * k - 0.5 and gap <= ceili(desk * k))
+		# The line in the theme of the moment: one kept from the dark theme,
+		# a faint white, was not seen on the light theme's white menu.
+		var drawn := menu.get_theme_stylebox(&"separator") as StyleBoxLine
+		var own := BwTheme.theme(BwTheme.dark, false).get_stylebox(&"separator", &"PopupMenu") as StyleBoxLine
+		_check("%s: its lines %s, the %s theme's %s, %d units thick (a pixel is %.1f)" % [what,
+			drawn.color.to_html() if drawn != null else "none", _theme, own.color.to_html() if own != null else "none",
+			drawn.thickness if drawn != null else 0, k], drawn != null and own != null
+			and drawn.color.is_equal_approx(own.color) and drawn.thickness >= k - 0.5)
+	elif settings != -1:
+		var accel: int = menu.get_item_accelerator(settings)
+		_check("%s: Settings… shows %s, its key with Ctrl (%d)" % [what, Shell.key_text(accel & ~KEY_CODE_MASK | KEY_COMMA), accel],
+			accel & KEY_MASK_CMD_OR_CTRL != 0 and accel & KEY_CODE_MASK != 0)
 
 
 # -- reading a menu --------------------------------------------------------------------------------

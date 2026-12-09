@@ -1774,7 +1774,11 @@ func _define() -> void:
 			(chat as Object).call(&"show_connector")
 		bar.say("Connect your AI is at the foot of the assistant panel"), Callable(),
 		"Let your AI app (Claude, ChatGPT, Gemini and others) build here, from your own account with it")
-	_add("settings", "Settings…", KEY_COMMA, func() -> void: bar.controls_wanted.emit(),
+	# Ctrl+, (Cmd+, on a Mac), where every app keeps its settings: the bare
+	# comma it was showed in the menu as a lone ",", which read as a slip
+	# (the lead, loose410). A Mac's browser keeps Cmd+, for its own.
+	_add("settings", "Settings…", 0 if OS.has_feature("web") and EditVerbs.on_mac() else CTRL | KEY_COMMA,
+		func() -> void: bar.controls_wanted.emit(),
 		Callable(), "Which way the wheel zooms, and what the middle button does")
 	# Settings, Sound and touch (FeelAudio): every sound of building on or off
 	# at once, as the status line's speaker does, and the page of them.
@@ -2382,7 +2386,10 @@ func _fill_again() -> void:
 ## A row's key, as the keymap has it now (Keymap): a key the menu can
 ## neither name nor draw goes after the row's words, whatever they are.
 func _show_key(popup: PopupMenu, index: int, found: Command) -> void:
-	var accel: int = Keymap.key_of(found.name)
+	# Laid out for a finger there is no keyboard to press them on: a phone's
+	# menus said Ctrl+S, Ctrl+K and a lone comma (the lead, loose410). The
+	# keys still work where a keyboard is plugged in.
+	var accel: int = 0 if Phone.on() else Keymap.key_of(found.name)
 	var shown: int = menu_accel(accel)
 	var words: String = popup.get_item_text(index).get_slice(KEY_AFTER, 0)
 	popup.set_item_text(index, words + (KEY_AFTER + key_text(accel)
