@@ -420,15 +420,25 @@ func _everything_else() -> void:
 		if window is AcceptDialog or window is PopupMenu and (window as PopupMenu).item_count > 0 \
 				or window is PopupPanel:
 			found.append(window)
+	var closed: int = 0
 	for window: Window in found:
 		if window is AcceptDialog:
 			(window as AcceptDialog).popup_centered()
 		else:
 			(window as Popup).popup(Rect2i(Vector2i(420, 140), Vector2i.ZERO))
+		# One with nothing to show closes itself, as a pin's card with no pin
+		# under it does (PinsView._process): nothing is drawn there to read,
+		# and the picture is the model behind it.
+		await _frames(5)
+		if not window.visible:
+			print("    %s closed itself, with nothing in it to show" % _named(window))
+			closed += 1
+			continue
 		await _in_the_look(window, _named(window))
 		window.hide()
 		await _frames(2)
-	_check("%d more found and read" % found.size(), true)
+	_check("%d more found and read (%d closed themselves, empty)" % [found.size() - closed, closed],
+		found.size() - closed > 0)
 
 
 # -- helpers ---------------------------------------------------------------------
