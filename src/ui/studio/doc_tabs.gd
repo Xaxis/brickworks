@@ -571,7 +571,8 @@ const NAME_LEAST := 48.0
 ## field's margins, a unit for the caret.
 func name_wants() -> float:
 	var font: Font = _name.get_theme_font("font")
-	var words: float = font.get_string_size(_name.atr(_name.text) + _number(), HORIZONTAL_ALIGNMENT_LEFT, -1,
+	var said: String = _name.atr(_instead()) if not _instead().is_empty() else _name.atr(_name.text) + _number()
+	var words: float = font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		_name.get_theme_font_size("font_size")).x
 	return ceilf(words + _name.get_theme_stylebox("normal").get_minimum_size().x + 1.0)
 
@@ -583,6 +584,19 @@ func _number() -> String:
 			or not _titles[_shown].begins_with(ModelStore.UNTITLED + " "):
 		return ""
 	return _titles[_shown].substr(ModelStore.UNTITLED.length())
+
+
+## What the shown tab says in Untitled's place while it holds nothing because
+## the link it was opened for led nowhere ("No model at this link",
+## Main._title_of, DocView.trouble); "" otherwise. The field keeps the
+## model's own name, Untitled, which renaming replaces whole.
+func _instead() -> String:
+	if _name == null or _name.text != ModelStore.UNTITLED or _shown >= _titles.size():
+		return ""
+	var title: String = _titles[_shown]
+	if title == ModelStore.UNTITLED or title.begins_with(ModelStore.UNTITLED + " "):
+		return ""
+	return title
 
 
 ## The model's name drawn over its field while nobody types in it: cut at a
@@ -669,12 +683,14 @@ func show_name() -> void:
 	# "Untitled 2" where Main numbers the tab (Main._title_of): the field
 	# keeps the model's own name, Untitled, which renaming replaces whole.
 	var number: String = _number()
-	var whole: String = shown.atr(_name.text) + number
+	var instead: String = _instead()
+	var whole: String = shown.atr(instead) if not instead.is_empty() else shown.atr(_name.text) + number
 	var cut: bool = _wide(shown, whole) > room
 	# Cut by us, at the last letter that leaves room for "…", the one
 	# character, right after it: Godot's own cut at a word gave up most of
 	# the room ("The H ..." in 118 points at 390, a space and three dots).
-	shown.text = cut_to(shown, whole, room) if cut else (_name.text if number.is_empty() else whole)
+	shown.text = cut_to(shown, whole, room) if cut else (instead if not instead.is_empty()
+		else (_name.text if number.is_empty() else whole))
 	# The whole name where the tab shows less of it; what the field is for
 	# where it shows all.
 	# Untranslated: the tooltip says it in the language of the moment it shows,

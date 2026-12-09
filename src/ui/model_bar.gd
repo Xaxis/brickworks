@@ -39,6 +39,10 @@ const HOLD_FOR_HISTORY := "Hold, or right-click, for the History"
 var share_button: Button
 ## The notices' bell (Notices), before Account.
 var bell: Button
+## Offline, before the bell, while Brickworks cannot be reached (Online).
+var offline_mark: Button
+const OFFLINE_WORDS := "You are offline: Brickworks cannot be reached."
+const OFFLINE_DETAIL := "Your work is kept on this device. Sharing, the gallery and the Library come back with the connection."
 ## Save, before Share, in Simple alone (simpleshell): Full saves from its
 ## File menu and its key, and Simple has no menus.
 var save_button: Button
@@ -396,6 +400,25 @@ func _build() -> void:
 	if home != null:
 		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(mark)
+	# Offline, said where it is seen before anything fails: a mark before the
+	# bell while Brickworks cannot be reached (Online), which opens the bell's
+	# line saying what still works and Retry (uxaudit4 item 4: offline had no
+	# sign until the gallery or a share failed in words of its own).
+	offline_mark = Button.new()
+	offline_mark.name = "offline"
+	offline_mark.text = tr("Offline")
+	StudioLook.dress_header(offline_mark, &"QuietButton")
+	offline_mark.icon = StudioLook.icon("offline", 16.0, self)
+	FocusGuard.by_keyboard(offline_mark)
+	offline_mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	offline_mark.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	offline_mark.tooltip_text = tr(OFFLINE_DETAIL)
+	offline_mark.accessibility_name = tr("Offline")
+	offline_mark.visible = false
+	offline_mark.pressed.connect(open_notices)
+	row.add_child(offline_mark)
+	Online.board().changed.connect(_show_offline)
+	_show_offline.call_deferred(Online.is_offline())
 	# The bell: what used to be a banner or a toast over the model, listed
 	# (Notices; the list is NoticesList's), a yellow dot while one is new.
 	# Before your account, as the layout has it (docs/STUDIO_LAYOUT.md).
@@ -444,6 +467,76 @@ func _build() -> void:
 ## as it opens.
 func open_notices() -> void:
 	Notices.open_list(bell)
+
+
+## Offline began ([param now]) or ended: the mark before the bell, the bell's
+## line saying what still works with Retry, and back online said once.
+func _show_offline(now: bool) -> void:
+	if offline_mark == null:
+		return
+	offline_mark.visible = now
+	if now:
+		Notices.post("offline", tr(OFFLINE_WORDS), tr("Retry"), func() -> void:
+			Online.check(self), tr(OFFLINE_DETAIL), "refresh")
+	elif Notices.items().any(func(item: Dictionary) -> bool: return str(item["id"]) == "offline"):
+		Notices.drop("offline")
+		_say(tr("Back online."))
+
+
+## Something a person did that did not happen, said one way everywhere
+## (docs/APP_DESIGN_SYSTEM.md, Errors; uxaudit4 item 4): [param words] a
+## sentence saying what went wrong, and [param act_words] the way on
+## ([param act]: Retry, Choose another file, See the gallery). Kept in the
+## bell's list ([param id], replaced if said again) and on the status line
+## until something else is said there, never a lowercase fragment gone at the
+## next hint. With [param show], the bell's list opens under it at once where
+## no dialog is up, so it is read where it is kept (a link opened at the
+## start, with nothing else on the screen to say so).
+func trouble(id: String, words: String, act_words: String = "", act: Callable = Callable(),
+		detail: String = "", show: bool = false) -> void:
+	Notices.post(id, words, act_words, act, detail, "info")
+	_say(words, true, true)
+	if show and bell != null and bell.is_visible_in_tree() and BwDialog.newest() == null:
+		open_notices.call_deferred()
+
+
+## What a file the person chose to open said instead of a model
+## (ModelFilePicker, ModelStore.open_text_fetched): one sentence of the
+## error pattern, its file named.
+static func not_opened_words(file_name: String, why: String) -> String:
+	var named: String = "“%s”" % file_name.get_file() if not file_name.is_empty() else "That file"
+	match why:
+		"that is not an LDraw file":
+			return "%s is not a model Brickworks can open." % named
+		"could not read that file":
+			return "%s could not be read." % named
+		"that file is too large":
+			return "%s is too large to open: up to 16 MB." % named
+		"no model chosen":
+			return ""
+	return "%s could not be opened: %s." % [named, why.trim_suffix(".")]
+
+
+## A file chosen in Open that did not open: the error pattern (trouble), and
+## Open shown again with the sentence at its head and Choose another file,
+## where the person was.
+func _not_a_model(file_name: String, why: String) -> void:
+	var words: String = not_opened_words(file_name, why)
+	if words.is_empty():
+		return
+	var again: Callable = func() -> void: _on_pick(IMPORT)
+	trouble("open_file", words, tr("Choose another file"), again,
+		tr("Brickworks opens LDraw (.ldr, .mpd), Studio .io and LDD .lxf files."))
+	if open_dialog.is_valid():
+		_on_open()
+		var shown: Control = get_tree().get_first_node_in_group(&"open_dialog") as Control
+		if shown != null and shown.has_method(&"trouble"):
+			# Open goes first, one surface at a time, as its own From a file… does
+			# (Main._open_chose): the chooser is never under it.
+			shown.call(&"trouble", words, tr("Choose another file"), func() -> void:
+				if is_instance_valid(shown):
+					shown.visible = false
+				again.call())
 
 
 ## The bell: its picture, and a yellow dot at its corner while a line of the
@@ -1630,7 +1723,9 @@ func say_hint(text: String) -> void:
 	say_fact(text)
 
 
-func _say(text: String, news: bool = true) -> void:
+## [param keep]: an error's sentence (trouble), kept until something else is
+## said rather than cleared after a moment.
+func _say(text: String, news: bool = true, keep: bool = false) -> void:
 	_status.text = text
 	if news:
 		var shown: String = without_keys(text)
@@ -1645,8 +1740,10 @@ func _say(text: String, news: bool = true) -> void:
 	# words said again were cleared by the first saying's timer, Check
 	# stability pressed twice gone a moment after the second press. A line
 	# naming a file just written stays long enough to press its Show in
-	# folder (StatusBar).
-	var timer: SceneTreeTimer = get_tree().create_timer(20.0 if SaveTo.names(text) else 4.0)
+	# folder (StatusBar). An error's sentence half a minute, kept in the bell
+	# after it (trouble).
+	var timer: SceneTreeTimer = get_tree().create_timer(30.0 if keep else (20.0 if SaveTo.names(text)
+		else 4.0))
 	timer.timeout.connect(func() -> void:
 		if _said == said and _status.text == text:
 			_status.text = "")
@@ -2058,7 +2155,7 @@ func open_with_progress(path: String) -> int:
 	var placed: int = opened if opened is int else 0
 	job.end()
 	if not s.not_opened.is_empty():
-		_say("could not open %s: %s" % [path.get_file(), s.not_opened])
+		trouble("open_saved", not_opened_words(path, s.not_opened), tr("Open another"), _on_open)
 		return -1
 	# What it could not show, said as a file's open says it.
 	if not unshown_words(s).is_empty():
@@ -2386,7 +2483,10 @@ func _into_file() -> void:
 		add_child(_into_picker)
 		_into_picker.picked.connect(func(text: String, file_name: String) -> void:
 			await hold_text(text, file_name))
-		_into_picker.failed.connect(func(why: String) -> void: _say(why))
+		_into_picker.failed.connect(func(why: String) -> void:
+			var words: String = not_opened_words(_into_picker.last_name, why)
+			if not words.is_empty():
+				trouble("into_file", words, tr("Choose another file"), _into_file))
 	_into_picker.ask()
 
 
@@ -2493,7 +2593,7 @@ func _import() -> void:
 			opening -= 1
 			job.end()
 			if not str(result["error"]).is_empty():
-				_say(str(result["error"]))
+				_not_a_model(file_name, str(result["error"]))
 				return
 			opened.emit(int(result["placed"]))
 			var note: String = "opened %d parts" % int(result["placed"]) + left_out_words(result) \
@@ -2502,7 +2602,7 @@ func _import() -> void:
 				note += " — " + _picker.notes
 			_say(note)
 			offer_moved(true, file_name))
-		_picker.failed.connect(func(why: String) -> void: _say(why))
+		_picker.failed.connect(func(why: String) -> void: _not_a_model(_picker.last_name, why))
 	_picker.ask()
 
 

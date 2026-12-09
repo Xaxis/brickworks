@@ -30,6 +30,10 @@ var disk: FileBinding = null
 ## "Untitled", 2 for "Untitled 2"; 0 while its model has a name. Kept while it
 ## stays open and Untitled, so a tab's words never change under the pointer.
 var untitled: int = 0
+## What the tab says in Untitled's place while it holds nothing because the
+## model it was opened for did not come (Main._link_led_nowhere: "No model at
+## this link"); "" as a rule. Its model's own name stays Untitled.
+var trouble: String = ""
 
 
 func _init(onto: ModelDocument) -> void:

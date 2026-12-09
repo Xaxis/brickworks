@@ -21632,3 +21632,60 @@ msgstr "Haz clic en una caja de pilas, un receptor o un hub para accionar su int
 
 msgid "For the model's motors, kept with it"
 msgstr "Para los motores del modelo, guardado con él"
+
+msgid "Offline"
+msgstr "Sin conexión"
+
+msgid "You are offline: Brickworks cannot be reached."
+msgstr "Estás sin conexión: no se puede conectar con Brickworks."
+
+msgid "Your work is kept on this device. Sharing, the gallery and the Library come back with the connection."
+msgstr "Tu trabajo se guarda en este dispositivo. Compartir, la galería y la Biblioteca vuelven con la conexión."
+
+msgid "Retry"
+msgstr "Reintentar"
+
+msgid "Back online."
+msgstr "De nuevo en línea."
+
+msgid "Choose another file"
+msgstr "Elegir otro archivo"
+
+msgid "Open another"
+msgstr "Abrir otro"
+
+msgid "Brickworks opens LDraw (.ldr, .mpd), Studio .io and LDD .lxf files."
+msgstr "Brickworks abre archivos LDraw (.ldr, .mpd), Studio .io y LDD .lxf."
+
+msgid "There is no model at this link."
+msgstr "No hay ningún modelo en este enlace."
+
+msgid "No model at this link"
+msgstr "Ningún modelo en este enlace"
+
+msgid "See the gallery"
+msgstr "Ver la galería"
+
+msgid "The link may be mistyped, or cut short."
+msgstr "Puede que el enlace esté mal escrito o incompleto."
+
+msgid "The shared model could not be copied."
+msgstr "No se pudo copiar el modelo compartido."
+
+msgid "Brickworks did not answer as it should."
+msgstr "Brickworks no respondió como debía."
+
+msgid "“%s” is not a model Brickworks can open."
+msgstr "«%s» no es un modelo que Brickworks pueda abrir."
+
+msgid "“%s” could not be read."
+msgstr "No se pudo leer «%s»."
+
+msgid "“%s” is too large to open: up to 16 MB."
+msgstr "«%s» es demasiado grande para abrirlo: 16 MB como máximo."
+
+msgid "“%s” could not be opened: %s."
+msgstr "No se pudo abrir «%s»: %s."
+
+msgid "“%s” could not be copied."
+msgstr "No se pudo copiar «%s»."
