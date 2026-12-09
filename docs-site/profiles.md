@@ -192,7 +192,7 @@ ui:the account menu's newest five
 
 While the [beta](/docs/beta) is open, **Beta** comes after Assistant.
 
-![Settings: its sections down the side, Account, Appearance, Notifications, Privacy, Assistant and Your reports, and Account open: Profile with Edit profile, How you sign in, Sign out and Delete this account, a line each.](/docs/img/settings-page.webp "brickworks.diy/settings: one section at a time.")
+![Settings: its sections down the side, Account, Appearance, Notifications, Privacy, Assistant and Your reports, and Account open: Profile with Edit profile, orangecheck with Link orangecheck, Sign out and Delete this account, a line each.](/docs/img/settings-page.webp "brickworks.diy/settings: one section at a time.")
 
 ![Settings › Notifications: Notify me on this device as a switch, then What you hear of, and where: a row for each of the eleven kinds, from comments on your models to news from Brickworks, each with a box for Here, Push and Email, then Your feed by email's switches and Muted models with the boat and its Unmute.](/docs/img/settings-kinds.webp "Settings › Notifications: each kind here, by push, by email, or not at all.")
 

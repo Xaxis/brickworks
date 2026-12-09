@@ -290,7 +290,7 @@
     "signed-in"
    ],
    "wait": "html[data-settings=\"ready\"] #profile-part",
-   "alt": "Settings: its sections down the side, Account, Appearance, Notifications, Privacy, Assistant and Your reports, and Account open: Profile with Edit profile, How you sign in, Sign out and Delete this account, a line each.",
+   "alt": "Settings: its sections down the side, Account, Appearance, Notifications, Privacy, Assistant and Your reports, and Account open: Profile with Edit profile, orangecheck with Link orangecheck, Sign out and Delete this account, a line each.",
    "caption": "brickworks.diy/settings: one section at a time.",
    "features": [
     "ui:your settings page",
