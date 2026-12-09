@@ -51,6 +51,29 @@ def test_a_command_has_one_menu_home() -> None:
     assert not twice, f"in two menus: {twice}"
 
 
+def test_more_on_a_touch_screen_holds_every_menu_item_once() -> None:
+    # More is a grid of feature tiles (uxfixI, uxaudit5 item 4), no menu tree:
+    # each item a touch screen's menus list (Help's search is the Find tile)
+    # sits in one tile, or MORE_LEFT_OUT says why not, so nothing a phone could
+    # reach from the old accordions is lost.
+    tiles = re.findall(r'^\t\["(\w+)", "([^"]+)", "(\w+)", \[(.*?)\]\],?$',
+                       block("MORE_FEATURES"), re.M | re.S)
+    assert len(tiles) >= 18, tiles
+    held: dict[str, str] = {}
+    for key, _word, _picture, items in tiles:
+        for item in re.findall(r'"([>a-z_0-9-]+)"', items):
+            if item == "-":
+                continue
+            assert item not in held, f"{item} in More's {held.get(item)} and {key}"
+            held[item] = key
+    left_out = set(re.findall(r'"([>a-z_0-9]+)":', block("MORE_LEFT_OUT", "{", "}")))
+    menu_items = [i for i in re.findall(r'"([>a-z_0-9]+)"', block("MENUS")) if i != "palette"]
+    missing = sorted(i for i in menu_items if i not in held and i not in left_out)
+    assert not missing, f"in no tile of More: {missing}"
+    for key in ["steps", "booklet", "render", "parts_list", "collection", "together", "settings"]:
+        assert key in {t[0] for t in tiles}, f"More has no {key} tile"
+
+
 def test_every_phone_button_has_its_word() -> None:
     bar = re.findall(r'\["(\w+)", "(\w*)", "(\w*)"\]', block("PHONE_BAR"))
     short = dict(re.findall(r'"(\w+)": "([^"]+)"', block("SHORT", "{", "}")))

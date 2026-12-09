@@ -22007,3 +22007,15 @@ msgstr "%s der Tragkraft"
 
 msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
 msgstr "Belastung: Rot trägt mehr, als es kann, Gelb über die Hälfte davon – zeige auf ein Teil, um zu sehen, was es trägt"
+
+msgid "Share & export"
+msgstr "Teilen und exportieren"
+
+msgid "Back to More"
+msgstr "Zurück zu Mehr"
+
+msgid "opens its commands"
+msgstr "öffnet seine Befehle"
+
+msgid "Every part is in. Save your house: tap %s, then %s."
+msgstr "Alle Teile sind drin. Speichere dein Haus: tippe auf %s, dann auf %s."

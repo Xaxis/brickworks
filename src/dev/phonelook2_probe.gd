@@ -17,11 +17,10 @@
 ##            on the screen; Model shows the model tree in the sheet and Parts
 ##            gives it back to its drawer, as the sheet's going does; Steps
 ##            lists the model's steps;
-##   more     More's rows as a menu's: Save, Open recent, Search, Fit, Simple
-##            mode first, then File to Help, then Settings and Account, each a
-##            ListRow a fingertip tall with its picture, Open recent and the
-##            menus a chevron; no Share; nothing on the title's line but the
-##            title and the ×; File opens its rows under it;
+##   more     More a grid of the app's features (uxfixI), each tile a card a
+##            fingertip both ways with its picture, no menu tree; Booklet's
+##            tile its rows in More's place; no Share; nothing on the
+##            title's line but the title and the ×;
 ##   close    every sheet's head closes with the × (IconButton, the theme's
 ##            close), named and tipped Done, as a question's sheet has it;
 ##   150%     at Interface size 150%, Settings (its list and each section),
@@ -361,50 +360,31 @@ func _model_and_steps(theme: String, parts: Control) -> void:
 		and tree.get_parent() is PanelStack and (tree.get_parent() as PanelStack).sections().has(tree))
 
 
-## More as a menu: its first rows, the menus, Settings and Account.
+## More as a grid of the app's features (uxfixI; phonemore_probe walks it
+## whole): each tile a card a fingertip both ways, with its picture; no
+## desktop menu among them; no Share; Settings by its old name; Booklet's
+## tile opens its rows in More's place.
 func _more_rows(theme: String, more: Control) -> void:
-	var list: Control = null
-	for node: Node in more.find_children("*", "VBoxContainer", true, false):
-		if node.get_parent() is ScrollContainer:
-			list = node
-			break
-	var order: Array = []
+	var tiles: Array = more.call("tiles")
 	var bad: Array = []
-	for child: Node in list.get_children():
-		if child is HSeparator:
-			order.append("|")
-			continue
-		var row := child as Button
-		if row == null:
-			continue
-		order.append(str(row.get_meta("command", row.get_meta("section", row.name))))
-		if row.theme_type_variation != &"ListRow" or row.icon == null or row.get_global_rect().size.y / _k < 43.5:
-			bad.append(row.name)
-	var first: Array = ["save", "recent", "palette"]
-	if _upright():
-		first.append("fit")
-	first.append("simple_mode")
-	var menus: Array = ["File", "Edit", "View", "Build", "Tools", "Help"]
-	var wanted: Array = first + ["|"] + menus + ["|", "settings", "account"]
-	_check("%s: More's rows, as a menu's: %s" % [theme, order], order == wanted
-		or order == first + ["|"] + menus + ["|", "settings"])
-	_check("%s: each a ListRow a fingertip tall with its picture%s" % [theme, "" if bad.is_empty() else ": not %s" % [bad]],
-		bad.is_empty())
-	var chevrons: Array = list.find_children("Chevron", "TextureRect", true, false).map(
-		func(node: Node) -> String: return str(node.get_parent().name))
-	_check("%s: a chevron on Open recent and the menus only (%s)" % [theme, chevrons],
-		chevrons.has("quick_recent") and chevrons.size() == menus.size() + 1)
+	for tile: Control in tiles:
+		var rect: Rect2 = tile.get_global_rect()
+		if (tile as Button).theme_type_variation != &"CardButton" or tile.find_child("Picture", true, false) == null \
+				or rect.size.y / _k < 43.5 or rect.size.x / _k < 43.5:
+			bad.append(tile.name)
+	_check("%s: More's %d tiles each a card a fingertip both ways with its picture%s" % [theme, tiles.size(),
+		"" if bad.is_empty() else ": not %s" % [bad]], tiles.size() >= 18 and bad.is_empty())
 	var named: Dictionary = _phone.controls_by_name()
-	_check("%s: no Share in More (the top bar has it), Settings by its old name" % theme,
-		not named.has("phone_quick_share") and named.get("phone_sheet_more_settings") is Button)
-	# File opens its rows under it.
-	await _tap(named.get("phone_section_file"))
+	_check("%s: no menu tree, no Share in More (the top bar has it), Settings by its old name" % theme,
+		not named.keys().any(func(k: String) -> bool: return k.begins_with("phone_section_"))
+		and not named.has("phone_quick_share") and named.get("phone_sheet_more_settings") is Button)
+	await _tap(named.get("phone_tile_booklet"))
 	await _frames(20)
 	var opened: Dictionary = _phone.controls_by_name()
-	_check("%s: File opens its rows under it (Save as… %s)" % [theme, "listed" if opened.has("phone_row_save_as") else "missing"],
-		opened.has("phone_row_save_as"))
-	await _picture(theme, "more_file")
-	await _tap(opened.get("phone_section_file"))
+	_check("%s: Booklet opens its rows in More's place (Print instructions %s)" % [theme,
+		"listed" if opened.has("phone_row_instructions") else "missing"], opened.has("phone_row_instructions"))
+	await _picture(theme, "more_booklet")
+	await _tap(opened.get("phone_sheet_more_back"))
 	await _frames(20)
 
 

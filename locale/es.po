@@ -22006,3 +22006,15 @@ msgstr "%s de lo que puede"
 
 msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
 msgstr "esfuerzos: el rojo carga más de lo que puede, el ámbar más de la mitad — señala una pieza para ver lo que carga"
+
+msgid "Share & export"
+msgstr "Compartir y exportar"
+
+msgid "Back to More"
+msgstr "Volver a Más"
+
+msgid "opens its commands"
+msgstr "abre sus comandos"
+
+msgid "Every part is in. Save your house: tap %s, then %s."
+msgstr "Ya están todas las piezas. Guarda tu casa: toca %s y luego %s."
