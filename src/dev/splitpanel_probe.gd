@@ -259,10 +259,13 @@ func _parts(dock: PartsDock, split: BwSplit, tag: String) -> void:
 func _inspector(tag: String) -> void:
 	var frame: Node = _main.get("_frame")
 	var inspector: Control = frame.get("inspector") if frame != null else null
+	# Under 1350 the sides take turns: the inspector opened as a person opens
+	# it from its rail (Ctrl+], View › Panels › Right panel).
 	if inspector == null or not inspector.is_visible_in_tree():
-		_shell().run("show_properties")
+		_shell().run("panel_right")
 		await _settle()
 		inspector = frame.get("inspector") if frame != null else null
+	_check("the inspector in sight", inspector != null and inspector.is_visible_in_tree())
 	var split: BwSplit = inspector.call("model_split") if inspector != null else null
 	_check("the inspector's selection and the model's facts are a split", split != null)
 	if split == null:
