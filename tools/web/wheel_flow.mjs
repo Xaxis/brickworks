@@ -63,8 +63,10 @@ const DEVICES = [
   // a wheel so). WheelKind read it as a trackpad until zoomfix.
   { name: "mac mouse notch", steps: 2, gap: 180, delta: [0, -4.000244140625], wants: "zoom" },
   // A mouse that scrolls finely (a free-spinning or high-resolution wheel):
-  // small whole deltas, straight up and down.
-  { name: "fine mouse", steps: 6, gap: 40, delta: [0, -8], wants: "zoom" },
+  // small whole deltas, straight up and down, twelve of 8 a notch's worth.
+  // Six were a 4% zoom, which Simple's settling of the view could hide at
+  // a narrow window's edge.
+  { name: "fine mouse", steps: 12, gap: 30, delta: [0, -8], wants: "zoom" },
   // A Mac trackpad's two fingers: a dense run of small fractional deltas,
   // never quite straight.
   { name: "trackpad swipe", steps: 14, gap: 16, delta: [0.37, -3.42], fractional: true, wants: "turn" },
