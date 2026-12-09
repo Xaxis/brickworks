@@ -9,7 +9,8 @@
 ## answers, so there is nowhere to sign in. The screen is up and says it
 ## cannot reach Brickworks, with Try again; a click on the model places
 ## nothing and a key changes nothing. Then the account lets somebody in, as signing in
-## does, and the screen goes: the same click places a brick, the same key
+## does, and the screen goes: a first visit's welcome over a bare baseplate,
+## put away as its × does, then the same click places a brick, the same key
 ## picks the next colour.
 ##
 ## Live (by hand, with tools/web/relay_server.mjs running and .env): the
@@ -108,6 +109,25 @@ func _run() -> void:
 	await _settle()
 	_ok(not gate.visible, "the screen goes once somebody is signed in")
 	_save("let_in.png")
+	# A first visit is welcomed over a bare baseplate: the car the start
+	# opened behind the sign-in screen was nobody's and comes off (Main.
+	# _maybe_start, firstbuild4; the lead, 12-07). The welcome took the click
+	# and the key below, and the car's 61 bricks were gone. Put away as its
+	# × does, the baseplate is theirs.
+	var welcomed: bool = false
+	for _n: int in 240:
+		var welcome: RefCounted = _main.get("_welcome_shown")
+		if welcome != null and bool(welcome.call("is_open")):
+			welcome.call("put_away")
+			welcomed = true
+			break
+		await process_frame
+	await _settle()
+	# (The count is the baseplate's with the part in hand's preview: the
+	# click below is counted from it.)
+	_ok(welcomed, "a first visit is welcomed, and put away as its × does (%d bricks after)" % world.brick_count())
+	before = world.brick_count()
+	colour = builder.held_color
 	await _click_model(true)
 	_ok(world.brick_count() == before + 1,
 		"the same click places a brick (%d, %d before)" % [world.brick_count(), before])

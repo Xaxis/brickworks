@@ -419,8 +419,9 @@ func _refresh() -> void:
 	# A grid's words are parts joined by " · ", and its room one more.
 	var room: String = " · each has room" if kind == "grid" else ": each has room"
 	_said.text = words() + (" — " + why if not why.is_empty() else room)
-	_said.add_theme_color_override("font_color", TypedEntry.REFUSED if not why.is_empty()
-		else TypedEntry.SAID)
+	# A field's error or its help, the dialog's theme's of the moment: the
+	# typed move's dark-only pink and grey read 1.6:1 on a light dialog.
+	_said.theme_type_variation = &"FieldError" if not why.is_empty() else &"FieldHelp"
 
 
 func _put() -> void:
