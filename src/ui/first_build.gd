@@ -1280,12 +1280,19 @@ func _target(said: String, part: String, colour: int) -> Control:
 			if simple != null:
 				return named.get("simple_colour_%d" % colour)
 			if phone != null:
-				# The part in hand's own colour at the Colour sheet's top (the
-				# one colour picker, uxaudit4 item 1), else its swatch in the
-				# list, else Colour. The list's white is far down the sheet,
-				# under the dock: ringed there, a press of it was Colour's.
-				var swatch: Control = named.get("phone_part_colour_%d" % colour,
-					named.get("phone_swatch_%d" % colour))
+				# The colour where a person sees it first, the higher on the
+				# sheet: the part in hand's own row (the one colour picker,
+				# uxaudit4 item 1) or its swatch in the list, else Colour. Since
+				# Common leads the sheet (one Common in every picker), the
+				# part's own row stands under it, its white under the dock at
+				# 390: ringed there, a tap on it was the dock's Colour, and the
+				# house stopped at its first colour (firstshare's phone run).
+				var own: Control = named.get("phone_part_colour_%d" % colour)
+				var listed: Control = named.get("phone_swatch_%d" % colour)
+				var swatch: Control = own
+				if listed != null and (own == null
+						or listed.get_global_rect().position.y < own.get_global_rect().position.y):
+					swatch = listed
 				return swatch if swatch != null else named.get("phone_colour")
 			return named.get("parts_hand_colour%d" % colour)
 		"turn":
