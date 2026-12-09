@@ -236,7 +236,8 @@ try {
     await page.locator("dialog.first-steps").waitFor({ state: "visible", timeout: 60000 }).catch(() => null);
     await shot(page, "first_steps.png");
     await page.keyboard.press("Escape");
-    await page.goto(`${site}/settings`, { waitUntil: "domcontentloaded" });
+    // Notifications, where the line of who is signed in is (Settings' sections, uxfixJ).
+    await page.goto(`${site}/settings#notifications`, { waitUntil: "domcontentloaded" });
     await page.locator("#who").waitFor({ state: "visible", timeout: 60000 });
     const who = await page.locator("#who").textContent();
     check("/settings says signed in with orangecheck, and shows no address", /^Signed in with orangecheck/.test(who)

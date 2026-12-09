@@ -430,18 +430,18 @@ func _build_by_hand() -> void:
 	var booklet: String = folder.path_join("by_hand_instructions.html")
 	var wrote: String = await _main.call("_export_booklet", booklet)
 	var html: String = FileAccess.get_file_as_string(booklet)
-	_ok(wrote.begins_with("wrote ") and html.length() > 1000,
+	_ok(wrote.begins_with("Wrote ") and html.length() > 1000,
 		"the booklet: %s" % wrote)
 	_ok(_ai.search(_readable(html)) == null, "...with no word of AI in it%s" % _quoted(_readable(html)))
 	var bar: ModelBar = _main.get("_bar")
 	wrote = await bar.export_now(folder)
-	var path: String = wrote.trim_prefix("wrote ")
+	var path: String = wrote.trim_prefix("Wrote ")
 	var ldr: String = FileAccess.get_file_as_string(path)
-	_ok(wrote.begins_with("wrote ") and ldr.count("3001.dat") == 3,
+	_ok(wrote.begins_with("Wrote ") and ldr.count("3001.dat") == 3,
 		"the LDraw file, three bricks in it: %s" % wrote.get_file())
 	_ok(_ai.search(_readable(ldr)) == null, "...with no word of AI in it%s" % _quoted(_readable(ldr)))
 	wrote = await exports.model_3d("glb")
-	_ok(wrote.begins_with("wrote ") or wrote.contains(".glb"), "a GLB: %s" % wrote.get_file())
+	_ok(wrote.begins_with("Wrote ") or wrote.contains(".glb"), "a GLB: %s" % wrote.get_file())
 	var found: PackedStringArray = _ai_in_window()
 	_ok(found.is_empty(), "and still nothing of AI in the window%s" % _listed(found))
 

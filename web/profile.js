@@ -20,6 +20,7 @@ import { followsSent, showFeedCount } from "/follow.js";
 import { ask, avatarHtml, awardsHtml, iconHtml, toast } from "/kit.js";
 import { counted, langAt, minifigOf, number, say, setPhoto, sharpPhotos, told } from "/card.js";
 import { openShare, sheetFor } from "/share-sheet.js";
+import { collectionView } from "/collection-view.js";
 
 // A date as the page's language writes one: "October 2026".
 const LOCALE = /^(?:de|fr|es)$/.test(globalThis.brickworksLang?.code || "") ? globalThis.brickworksLang.code : "en-GB";
@@ -443,41 +444,69 @@ async function drawSaved() {
   await Promise.all([favourites(), following()].map((one) => one.catch(() => null)));
 }
 
-/// The sets you own (in the app, Build › My collection), and what in the
-/// gallery they build, every part yours.
+/// Your collection (collect1, 2026-12-09; was Your sets): the sets and
+/// minifigures you have and want, the app's My collection itself, what it
+/// adds up to, I have / I want and a search, and the view by theme that Your
+/// lists' I have and I want draw too (web/collection-view.js), and what in
+/// the gallery it builds, every part yours. Your profile shows it to others
+/// when you switch Show it on.
+const collection = { view: new URLSearchParams(location.search).get("view") === "want" ? "want" : "have", shown: null };
+
+/// What it adds up to, and the choice to show it, from the view's answer.
+function drawTotals(data) {
+  const counts = $("owned-counts");
+  const totals = data ? data.totals : null;
+  const stat = (n, one, many) => make("li", "", make("b", "", number(n)), " ", make("span", "", counted(n, one, many).replace(/^[0-9,.\s ]+/, "")));
+  if (totals) {
+    counts.replaceChildren(stat(totals.sets, "set"), stat(totals.parts, "part"), stat(totals.figs, "minifigure"),
+      stat(totals.themes, "theme"), stat(totals.wanted, "wanted", "wanted"));
+  }
+  counts.hidden = !totals;
+  $("coll-shows").checked = Boolean(data && data.shows);
+  $("coll-private").textContent = data && data.shows ? say("Others see your sets on your profile: switch Show it off to keep it to yourself.")
+    : say("Only you see this tab.");
+  $("coll-have-n").textContent = data ? number(data.have.sets.length + data.have.figs.length + data.have.others.length) : "";
+  $("coll-want-n").textContent = data ? number(data.want.sets.length + data.want.figs.length) : "";
+  for (const button of document.querySelectorAll("[data-coll]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.coll === collection.view));
+  }
+}
+
 async function drawSets() {
-  const [owned, shelves] = await Promise.all([
-    call("/api/collection").catch(() => null),
+  collection.shown ||= collectionView($("coll-themes"), { empty: $("coll-empty"), search: $("coll-q"), onData: drawTotals });
+  const [, shelves] = await Promise.all([
+    collection.shown.show(collection.view, { fresh: true }),
     call("/api/share?op=shelves&mine=1").catch(() => null),
   ]);
-  const said = $("owned-said");
-  const counts = $("owned-counts");
   const row = $("owned-models");
-  const sets = owned && owned.status === 200 && Array.isArray(owned.body.sets) ? owned.body.sets : [];
-  const parts = owned && owned.status === 200 && Array.isArray(owned.body.parts) ? owned.body.parts : [];
-  const pool = shelves && shelves.status === 200 ? shelves.body.mine : null;
-  const pieces = pool ? Number(pool.pieces) || 0 : parts.reduce((all, one) => all + (Number(one.qty) || 0), 0);
-  if (!sets.length && !parts.length && !pieces) {
-    said.textContent = say("Tell Brickworks what you own (in the app, Build › My collection…: a Rebrickable or "
-      + "BrickLink export, or set numbers) and this shows what in the gallery you can build with it.");
-    counts.hidden = true;
-    row.hidden = true;
-    $("owned-more").hidden = true;
-    return;
-  }
-  const stat = (n, words) => make("li", "", make("b", "", number(n)), " ", make("span", "", words));
-  const boxes = sets.reduce((all, one) => all + (Number(one.qty) || 1), 0);
-  counts.replaceChildren(stat(boxes, say(boxes === 1 ? "set" : "sets")), stat(pieces, say(pieces === 1 ? "part" : "parts")));
-  counts.hidden = false;
   const ready = shelves && shelves.status === 200 && shelves.body.ready
     ? (shelves.body.ready.models || []).filter((m) => m && ID.test(String(m.id))) : [];
   row.replaceChildren(...ready.map((model) => modelCard(model)));
   row.hidden = ready.length === 0;
-  said.textContent = ready.length
-    ? say("Every part of these is in what you own: the most built and remixed first.")
-    : say("Nothing in the gallery is all in what you own yet.");
-  $("owned-more").hidden = false;
+  $("coll-builds-h").hidden = ready.length === 0;
+  $("owned-more").hidden = !(collection.shown.data && collection.shown.data.totals.sets);
 }
+
+for (const button of document.querySelectorAll("[data-coll]")) {
+  button.addEventListener("click", () => {
+    collection.view = button.dataset.coll;
+    drawTotals(collection.shown?.data || null);
+    collection.shown?.show(collection.view);
+  });
+}
+$("coll-shows").addEventListener("change", async (event) => {
+  const box = event.target;
+  const answer = await call("/api/people?op=owned_choice", { method: "POST", body: { shows: box.checked } }).catch(() => null);
+  if (!answer || answer.status !== 200) {
+    box.checked = !box.checked;
+    toast(told(answer?.body?.error, say("That did not go through: try again in a moment.")));
+    return;
+  }
+  if (collection.shown?.data) collection.shown.data.shows = box.checked;
+  $("coll-private").textContent = box.checked ? say("Others see your sets on your profile: switch Show it off to keep it to yourself.")
+    : say("Only you see this tab.");
+  toast(box.checked ? say("Your sets are on your profile now.") : say("Your sets are yours alone now."));
+});
 
 /// Your achievements: a tile a track, in the tracks' order, each its level,
 /// how far the next is, as a bar and in words, and the way to it.

@@ -1,0 +1,55 @@
+{
+ "models": [
+  {
+   "id": "set-10497-1",
+   "name": "Galaxy Explorer",
+   "parts": 1278,
+   "modelled_by": null,
+   "library": {
+    "set": "10497-1",
+    "theme": "Icons",
+    "year": 2022,
+    "page": "/library/set/10497-1",
+    "picture": "/library/set/10497-1.webp",
+    "model3d": false,
+    "figs": 4
+   }
+  }
+ ],
+ "total": 1,
+ "page": 1,
+ "pages": 1,
+ "near": false,
+ "meant": "",
+ "per_page": 24,
+ "of": 28441,
+ "with_3d": 0,
+ "asked": {
+  "q": "10497",
+  "theme": "",
+  "decade": "",
+  "year": 0,
+  "size": "",
+  "model": "",
+  "figs": "",
+  "sort": "match",
+  "page": 1
+ },
+ "themes": [],
+ "decades": [],
+ "years": [],
+ "sizes": {},
+ "sorts": {
+  "built": "Built in 3D first",
+  "match": "Best match",
+  "newest": "Newest sets",
+  "oldest": "Oldest sets",
+  "largest": "Most parts",
+  "smallest": "Fewest parts",
+  "name": "By name"
+ },
+ "credit": {
+  "name": "Rebrickable",
+  "url": "https://rebrickable.com/"
+ }
+}

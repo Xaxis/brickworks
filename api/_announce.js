@@ -62,13 +62,18 @@ import { AuthError, bearer, verify } from "./_auth.js";
 import { db } from "./_db.js";
 import { scopeOf, setSetting, settingOf } from "./_settings.js";
 import { admission, billingMode } from "./_billing.js";
-import { framedMail, siteOrigin } from "./_beta.js";
+import { mailOf, siteOrigin } from "./_mail_template.js";
 import { cronNoted, isCron } from "./_cron.js";
 import { noticeGroups } from "./_notifications.js";
+import { designOf, pickedAudience, pickedOf, TESTS_AN_HOUR } from "./_mail_desk.js";
 
 const DAY = 864e5;
 const notYet = (trouble) => /: 404$/.test(String(trouble?.message || ""));
 const NOT_YET = "Not open yet: supabase/announce.sql is not applied.";
+export const NO_ADDRESS = "News by email carries your postal address at its foot, and none is set: set it under Announcements › "
+  + "Settings, then send. Nothing was sent.";
+const DESK_NOT_YET ="The mail desk is not open yet: supabase/mail_desk.sql is not applied. Untick the design and the people "
+  + "picked to keep it as before.";
 export const MOST_TITLE = 120;
 export const MOST_BODY = 1000;
 export const MOST_LINK = 500;
@@ -199,6 +204,9 @@ export async function audienceOf(given, now = Date.now()) {
     if (!HANDLE.test(handle) || handle.includes("--")) throw new AuthError("Name the person by their handle, as in brickworks.diy/u/handle.", 400);
     return { kind, handle };
   }
+  // People the owner picked by name, handle or email (the mail desk,
+  // api/_mail_desk.js; supabase/mail_desk.sql).
+  if (kind === "picked") return pickedAudience(given);
   if (kind === "plan") {
     const plans = await plansOf();
     if (plans === null) throw new AuthError("Billing is off here: every account has every feature, so there is no plan to choose.", 400);
@@ -207,13 +215,16 @@ export async function audienceOf(given, now = Date.now()) {
     return { kind, plan: plan.key, mode: billingMode() === "live" ? "live" : "test", default: plan.default };
   }
   throw new AuthError("Choose who it is for: everyone, a plan, the beta's testers, those who signed up since a day, "
-    + "those who published, or one person.", 400);
+    + "those who published, one person, or people you pick.", 400);
 }
 
-/// The hash of what goes, exactly: what a press is on.
+/// The hash of what goes, exactly: what a press is on. The mail's design
+/// is in it when there is one, so a press is on the mail as drawn too; one
+/// with none hashes as it did before the desk, so what was scheduled then
+/// still goes.
 export function hashOf(row) {
   return createHash("sha256").update(JSON.stringify([row.test === true, row.title ?? "", row.body ?? "", row.link ?? null,
-    row.audience ?? null, row.email === true])).digest("hex");
+    row.audience ?? null, row.email === true, ...(row.mail ? [row.mail] : [])])).digest("hex");
 }
 
 /// An rpc of announce.sql's, its absence said once, the same way.
@@ -270,6 +281,7 @@ export function audienceSaid(audience) {
     case "since": return `signed up since ${String(audience.since || "").slice(0, 10)}`;
     case "published": return "who published";
     case "person": return `@${audience.handle}`;
+    case "picked": return `${audience.accounts?.length || 0} ${audience.accounts?.length === 1 ? "person" : "people"} picked`;
     default: return "nobody";
   }
 }
@@ -298,8 +310,20 @@ export async function announceRead(request) {
     db("rpc/news_mail_state", { method: "POST", body: { p_scope: scope } }).catch(() => null),
     addressOf(scope),
   ]);
+  // What became of each sent one's mail (Resend's word, mail_desk.sql), and
+  // the people a draft picked, by name; before mail_desk.sql, neither.
+  const rows = list || [];
+  const mailed = rows.filter((one) => one.email && one.status !== "draft").map((one) => one.id);
+  const [stats, picked] = await Promise.all([
+    mailed.length ? db("rpc/announce_mail_stats", { method: "POST", body: { p_ids: mailed } }).catch(() => null) : null,
+    Promise.all(rows.filter((one) => one.status === "draft" && one.audience?.kind === "picked")
+      .map(async (one) => [one.id, await pickedOf(one.audience, tests)])),
+  ]);
+  const names = new Map(picked);
   return { ready: true, test: tests, scope, preview: scope !== "live", ...most, today, plans, billing: billingMode(),
-    banner, mail: mailReady(), mail_missing: mailMissing(), news_mail: news, address, announcements: (list || []).map(view) };
+    banner, mail: mailReady(), mail_missing: mailMissing(), news_mail: news, address, desk: stats !== null || !mailed.length,
+    announcements: rows.map((one) => ({ ...view(one), ...(stats?.[one.id] ? { mail_stats: stats[one.id] } : {}),
+      ...(names.has(one.id) ? { picked: names.get(one.id) } : {}) })) };
 }
 
 /// A draft as its people will see it, from the same code their page is
@@ -319,8 +343,10 @@ async function looked(b, tests) {
     if (!(trouble instanceof AuthError) || trouble.status >= 500) throw trouble;
     refused = trouble.message;
   }
+  // [chose]: how many of them chose news by email, shown apart from the
+  // whole whether or not this one is mailed (the desk's one line on it).
   return { group: groups[0] || null, words, count: count ? Number(count.count) || 0 : null,
-    mail: count && b.email === true ? Number(count.mail) || 0 : 0, refused };
+    mail: count && b.email === true ? Number(count.mail) || 0 : 0, chose: count ? Number(count.mail) || 0 : null, refused };
 }
 
 /// GET /api/admin?op=announce_preview&words=<json>.
@@ -339,6 +365,79 @@ export async function announcePreview(request) {
   }
 }
 
+/// Where a mail shown to the owner unsubscribes: their own account's link
+/// when this site can sign one, else the Settings page it leads to.
+function ownLinks(claims, origin = siteOrigin()) {
+  if (mailReady() && UUID.test(String(claims?.sub || ""))) return unsubscribeLinks(claims.sub, origin);
+  return { post: `${origin}/api/people?op=news_unsubscribe`, page: `${origin}/settings#email-part` };
+}
+
+/// POST op=announce_mail_view {title, body, link, mail}: the mail exactly as
+/// it is sent, drawn now from what is typed, with the owner's own
+/// unsubscribe link where each person's goes. A read: nothing is kept, and
+/// it is not in the audit (admin.js POST_READS), as it is asked as the
+/// owner types. A design not yet right answers {refused} with its words.
+export async function announceMailView(request, response, claims) {
+  const b = bodyOf(request);
+  const origin = siteOrigin();
+  let row;
+  try {
+    const words = wordsOf({ title: field(b, "title") || "Untitled", body: field(b, "body"), link: field(b, "link") });
+    row = { ...words, mail: await designOf(b.mail) };
+  } catch (trouble) {
+    if (trouble instanceof AuthError && trouble.status < 500) return response.status(200).json({ refused: trouble.message });
+    throw trouble;
+  }
+  const mail = announceMail(row, null, origin, await addressOf(scopeOf(request)), ownLinks(claims, origin));
+  return response.status(200).json({ subject: mail.subject, preheader: row.mail?.preheader || String(row.body || "").split("\n")[0],
+    html: mail.html, text: mail.text });
+}
+
+/// Where a test goes: the owner's own address (MASTER_EMAIL, whose account
+/// alone opens the console); the checks' pool, Resend's test inbox.
+const TEST_INBOX = "delivered+brickworks-tests@resend.dev";
+export function testAddress(request) {
+  return testsOf(request) ? TEST_INBOX : String(process.env.MASTER_EMAIL || "").trim();
+}
+const inPart = (email) => String(email || "").replace(/^(.{2})[^@]*(@.*)$/, "$1•••$2");
+
+/// POST op=announce_test {id}: the kept draft's mail, as it is sent, to the
+/// owner's own address only, marked [Test]. The same words go once an hour
+/// at most (Resend keeps the key), and TESTS_AN_HOUR in all from any draft.
+export async function announceTest(request, response, claims) {
+  const tests = testsOf(request);
+  const row = await oneOf(Number(bodyOf(request).id), tests);
+  const to = testAddress(request);
+  if (!to) throw new AuthError("This site has no owner's address (MASTER_EMAIL), so a test has nowhere to go.", 409);
+  const origin = siteOrigin();
+  const mail = announceMail(row, null, origin, await addressOf(scopeOf(request)), ownLinks(claims, origin));
+  const key = process.env.RESEND_API_KEY;
+  if (!key) {
+    if (/@resend\.dev$/i.test(to)) return response.status(200).json({ outcome: "dry", to: inPart(to), subject: `[Test] ${mail.subject}` });
+    throw new AuthError("This site has no mail key (RESEND_API_KEY), so it sends no mail.", 409);
+  }
+  const hour = new Date().toISOString().slice(0, 13);
+  tested.set(hour, (tested.get(hour) || 0) + 1);
+  if (tested.get(hour) > TESTS_AN_HOUR) throw new AuthError(`${TESTS_AN_HOUR} tests an hour at most: try again later.`, 429);
+  let reply = null;
+  let said = null;
+  try {
+    reply = await fetch("https://api.resend.com/emails", { method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json",
+        "idempotency-key": `announce-test-${row.id}-${hashOf(row).slice(0, 24)}-${hour}` },
+      body: JSON.stringify({ from: process.env.EMAIL_FROM || SENDER, to: [to], subject: `[Test] ${mail.subject}`, html: mail.html,
+        text: mail.text, tags: [{ name: "kind", value: "announcement" }] }), signal: AbortSignal.timeout(15000) });
+    said = await reply.json().catch(() => null);
+  } catch (trouble) {
+    throw new AuthError(`The test did not go: ${String(trouble?.message || trouble).slice(0, 120)}`, 502);
+  }
+  if (!reply.ok || typeof said?.id !== "string") throw new AuthError(`The test did not go: Resend said ${reply.status}.`, 502);
+  return response.status(200).json({ outcome: "sent", to: inPart(to), subject: `[Test] ${mail.subject}`, mail: said.id });
+}
+// This instance's tests, by the hour: a bound on a slip of the finger, not
+// on the team's quota (the same words go once an hour, whatever the count).
+const tested = new Map();
+
 // ---------------------------------------------------------------------------
 // The owner's acts.
 
@@ -352,9 +451,21 @@ export async function announceKeep(request, response, claims) {
   if (b.email !== undefined && b.email !== null && typeof b.email !== "boolean") throw new AuthError("email is true or false.", 400);
   const id = b.id === undefined || b.id === null || b.id === "" ? null : Number(b.id);
   if (id !== null && (!Number.isSafeInteger(id) || id < 1)) throw new AuthError("Say which announcement, by its number.", 400);
-  const said = await rpc("announce_keep", { p_id: id, p_test: tests, p_title: words.title, p_body: words.body, p_link: words.link,
+  // The mail's own design (the desk), kept with the words and pressed with
+  // them; none keeps the mail drawn from the title, words and link.
+  const design = await designOf(b.mail);
+  const keptBy = { p_id: id, p_test: tests, p_title: words.title, p_body: words.body, p_link: words.link,
     p_audience: audience, p_email: tests ? false : b.email === true, p_by: String(claims?.email || "the owner").slice(0, 320),
-    p_scope: tests ? scopeOf(request) : null });
+    p_scope: tests ? scopeOf(request) : null };
+  let said;
+  try {
+    said = await db("rpc/announce_keep_mail", { method: "POST", body: { ...keptBy, p_mail: design } });
+  } catch (trouble) {
+    // Before mail_desk.sql: kept as before, when nothing of the desk's is asked.
+    if (!notYet(trouble)) throw trouble;
+    if (design || audience.kind === "picked") throw new AuthError(DESK_NOT_YET, 503);
+    said = await rpc("announce_keep", keptBy);
+  }
   if (said?.refused) throw refusal(said);
   const row = said.announcement;
   return response.status(200).json({ outcome: said.was === "scheduled" ? "unscheduled" : id ? "kept" : "made",
@@ -386,6 +497,9 @@ export async function announceSend(request, response, claims) {
   }
   const reach = await rpc("announce_count", { p_audience: row.audience, p_test: tests });
   if (!at && !(Number(reach?.count) > 0)) throw new AuthError(`Nobody is ${audienceSaid(row.audience)} now: there is nobody to send it to.`, 409);
+  // News by email carries the owner's postal address (CAN-SPAM), the one set
+  // under Settings and never a stand-in: with none, nothing is sent.
+  if (row.email && !row.test && !(await addressOf("live"))) throw new AuthError(NO_ADDRESS, 409);
   const { most } = await mostOf(request);
   const said = await rpc("announce_press", { p_id: row.id, p_test: tests, p_changed: changed,
     p_by: String(claims?.email || "the owner").slice(0, 320), p_hash: hash, p_at: at, p_most: most });
@@ -619,24 +733,34 @@ export function unsubscribeLinks(account, origin = siteOrigin()) {
     page: `${origin}/settings?unsubscribe=${account}.${t}#email-part` };
 }
 
-const escaped = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/// The mail of announcement [row] to [account]: its words, its link, how to
-/// stop them, with the one-click headers, and the owner's postal address at
-/// its foot when they gave one (/admin › Announcements › Settings).
-export function announceMail(row, account, origin = siteOrigin(), address = "") {
-  const links = unsubscribeLinks(account, origin);
+/// Why a news mail came, at its foot.
+export const NEWS_WHY = "You get this because you asked for news from Brickworks by email (Settings, Email).";
+
+/// The blocks of announcement [row]'s mail: the desk's own design when the
+/// owner made one (row.mail, api/_mail_desk.js), else its title, words and
+/// link as a heading, a paragraph and a button.
+export function newsBlocks(row, origin = siteOrigin()) {
+  const designed = Array.isArray(row?.mail?.blocks) ? row.mail.blocks : [];
+  if (designed.length) return designed;
   const link = row.link ? (row.link.startsWith("/") ? `${origin}${row.link}` : row.link) : `${origin}/notifications`;
-  const mail = framedMail({ subject: row.title, paragraphs: [row.title, ...(row.body ? [row.body] : [])],
-    action: { label: row.link ? "Open it" : "See it on Brickworks", href: link } }, origin);
-  const why = "You get this because you asked for news from Brickworks by email (Settings, Email).";
-  const lines = String(address || "").split("\n").map((line) => line.trim()).filter(Boolean);
-  const foot = "font:13px/1.5 ui-sans-serif,-apple-system,'Segoe UI',Roboto,sans-serif;color:#5b6472;max-width:520px;"
-    + "margin:8px auto 0;text-align:center";
-  const html = mail.html.replace(/<\/div>\s*$/, `<p style="${foot}">${why} <a href="${links.page.replace(/&/g, "&amp;")}"`
-    + ` style="color:#5b6472">Unsubscribe</a></p>\n${lines.length ? `<p style="${foot}">${lines.map(escaped).join("<br>")}</p>\n` : ""}</div>`);
-  return { subject: row.title, text: `${mail.text}\n\n${why}\nUnsubscribe: ${links.page}\n${lines.length ? `\n${lines.join("\n")}\n` : ""}`,
-    html, headers: { "List-Unsubscribe": `<${links.post}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } };
+  return [{ type: "heading", text: row.title }, ...(row.body ? [{ type: "paragraph", text: row.body }] : []),
+    { type: "button", label: row.link ? "Open it" : "See it on Brickworks", href: link }];
+}
+
+/// The mail of announcement [row] to [account] in the site's one template
+/// (api/_mail_template.js): its design (or its words and link), how to stop
+/// them, with the one-click headers, and the owner's postal address at its
+/// foot when they gave one (/admin › Announcements › Settings). [links]:
+/// where the unsubscribe goes, for a test sent to the owner before any
+/// person's link can be signed.
+export function announceMail(row, account, origin = siteOrigin(), address = "", links = null) {
+  const to = links || unsubscribeLinks(account, origin);
+  const mail = mailOf({ subject: row.mail?.subject || row.title, preheader: row.mail?.preheader || String(row.body || "").split("\n")[0],
+    label: "News", blocks: newsBlocks(row, origin), origin,
+    foot: { why: NEWS_WHY, unsubscribe: to.page, address } });
+  return { subject: mail.subject, text: mail.text, html: mail.html,
+    headers: { "List-Unsubscribe": `<${to.post}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } };
 }
 
 /// The start of the next UTC day after [now].
@@ -659,6 +783,9 @@ export async function mailRound(id, most = ROUND) {
   const key = process.env.RESEND_API_KEY;
   if (!mailReady()) return { ...out, said: `no ${mailMissing().map((one) => one.name).join(" or ")} here` };
   const address = await addressOf("live");
+  // Never without the owner's postal address: the mail waits until it is set
+  // again (a scheduled one whose address was cleared since it was pressed).
+  if (!address) return { ...out, said: "no postal address set under Settings" };
   // The words in the key too: a batch Resend refused, taken again after an
   // edit, is new mail to it, never the same request with another body.
   const words = createHash("sha256").update(JSON.stringify([row.title, row.body, row.link])).digest("hex");

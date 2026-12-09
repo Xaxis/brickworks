@@ -175,21 +175,20 @@
 		</div>
 	</div>
 	<div class="wrap page-body page-grid settings-page">
+		<!-- Its sections, one shown at a time (settings.js showSection, by
+		     the address's #): down the side at a desk, a row of pills over
+		     the panel on a phone. An older address's # (#email-part) opens
+		     the section that holds it. -->
 		<nav class="page-toc" aria-labelledby="toc-title">
 			<p class="page-toc-title" id="toc-title">Settings</p>
 			<ul class="scroller">
-				<li><a href="#profile-part">Profile</a></li>
-				<li><a href="#ways-part">How you sign in</a></li>
-				<li id="beta-toc" hidden><a href="#beta-part">Beta</a></li>
-				<li><a href="#theme-part">Appearance</a></li>
-				<li><a href="#studio-part">In the studio</a></li>
-				<li><a href="#email-part">Notifications</a></li>
-				<li><a href="#privacy-part">Privacy</a></li>
-				<li><a href="#blocked-part">Blocked people</a></li>
-				<li><a href="#claude-part">Assistant</a></li>
-				<li><a href="#feedback">Your reports</a></li>
-				<li><a href="#sign-out-part">Sign out</a></li>
-				<li><a href="#delete-part">Delete account</a></li>
+				<li><a href="#account" data-section="account">Account</a></li>
+				<li><a href="#appearance" data-section="appearance">Appearance</a></li>
+				<li><a href="#notifications" data-section="notifications">Notifications</a></li>
+				<li><a href="#privacy" data-section="privacy">Privacy</a></li>
+				<li><a href="#assistant" data-section="assistant">Assistant</a></li>
+				<li id="beta-toc" hidden><a href="#beta" data-section="beta">Beta</a></li>
+				<li><a href="#reports" data-section="reports">Your reports</a></li>
 			</ul>
 		</nav>
 		<div class="settings-col">
@@ -216,8 +215,8 @@
 					<div class="setting">
 						<div class="wide">
 							<h2>Beta</h2>
-							<p>Brickworks is in open beta. Its bar at the top of every page has Report a bug and the way to join. Chosen for this browser.</p>
-							<label class="choice"><input type="checkbox" data-beta-bar-show checked>
+							<p>The bar at the top of every page, with Report a bug. Chosen for this browser.</p>
+							<label class="choice"><input type="checkbox" class="switch" data-beta-bar-show checked>
 								Show the beta bar on every page</label>
 						</div>
 					</div>
@@ -228,7 +227,7 @@
 						<div class="wide">
 							<h2>Assistant</h2>
 							<p data-assistant-said>Off, nothing of AI shows: no Claude on model pages or in the studio. Kept in this browser.</p>
-							<label class="choice"><input type="checkbox" data-assistant-show>
+							<label class="choice"><input type="checkbox" class="switch" data-assistant-show>
 								Show the assistant</label>
 						</div>
 					</div>
@@ -239,7 +238,7 @@
 				<p class="note" id="young" hidden>Brickworks accounts are for 13 and over. This one said it
 					is under 13, so nothing of it is public, and nothing new is kept with it.</p>
 				<div class="settings">
-					<div class="setting" id="profile-part">
+					<div class="setting" id="profile-part" data-section="account">
 						<div>
 							<h2>Profile</h2>
 							<p id="profile-line">Your name, handle, words, links and pinned models are on your profile.</p>
@@ -249,7 +248,7 @@
 
 					<!-- Only while the beta is open (settings.js beta): join its
 					     testers in one press, or leave in one (api/_beta.js). -->
-					<div class="setting" id="beta-part" hidden>
+					<div class="setting" id="beta-part" data-section="beta" hidden>
 						<div>
 							<h2>Beta</h2>
 							<p id="beta-said">Brickworks is in open beta.</p>
@@ -264,17 +263,16 @@
 						<!-- The beta's bar (web/betabar.js): shown or hidden in this
 						     browser at once; its × turns this off. -->
 						<div class="wide">
-							<p>The bar at the top of every page, with Report a bug. Chosen for this browser; Report a bug is in your account menu either way.</p>
-							<label class="choice"><input type="checkbox" data-beta-bar-show checked>
+							<p>The bar at the top of every page, with Report a bug. Chosen for this browser.</p>
+							<label class="choice"><input type="checkbox" class="switch" data-beta-bar-show checked>
 								Show the beta bar on every page</label>
 						</div>
 					</div>
 
-					<div class="setting" id="theme-part">
+					<div class="setting" id="theme-part" data-section="appearance">
 						<div>
-							<h2>Appearance</h2>
-							<p>System follows your computer’s light or dark setting. Kept in this browser,
-								and on your account, so your other browsers follow it once you sign in.</p>
+							<h2>Theme</h2>
+							<p>System follows your device. Kept with your account.</p>
 						</div>
 						<div class="segmented" role="group" aria-label="Theme">
 							<button type="button" data-theme-choice="system" aria-pressed="true">System</button>
@@ -286,10 +284,10 @@
 					<!-- One settings vocabulary, each side linking the other: what
 					     only the studio has is set there (the app opens its
 					     Settings at General from /app?settings=general). -->
-					<div class="setting" id="studio-part">
+					<div class="setting" id="studio-part" data-section="appearance">
 						<div>
 							<h2>In the studio</h2>
-							<p>The studio’s own settings, its keys, how you move round a model and its sound, are set in the studio.</p>
+							<p>Its keys, how you move round a model and its sound are set in the studio.</p>
 						</div>
 						<a class="cta ghost" href="/app?settings=general" id="studio-settings">Studio settings</a>
 					</div>
@@ -299,15 +297,11 @@
 					     2026-11-22), and by email. The device's choice is this
 					     browser's alone; the browser's own prompt comes only once
 					     it is turned on. -->
-					<div class="setting" id="email-part">
-						<div class="wide">
-							<h2>Notifications</h2>
-						</div>
+					<div class="setting" id="email-part" data-section="notifications">
 						<div class="wide" id="push-part">
-							<h3>On this device</h3>
-							<p>What you choose to have pushed below, as this device’s own notification within the minute.
-								Chosen for each device you use.</p>
-							<label class="choice"><input type="checkbox" id="push-on" disabled>
+							<h2>On this device</h2>
+							<p>What you choose to have pushed, within the minute. Chosen for each device.</p>
+							<label class="choice"><input type="checkbox" class="switch" id="push-on" disabled>
 								Notify me on this device</label>
 							<p class="said" id="push-said" role="status"></p>
 							<div class="actions" id="push-every-part" hidden>
@@ -324,10 +318,8 @@
 						     the day's email's own choice (api/_comments.js), and of
 						     news the news choice (api/_announce.js), as before. -->
 						<div class="wide" id="kinds-part">
-							<h3>What you hear of, and where</h3>
+							<h2>What you hear of, and where</h2>
 							<p id="who"></p>
-							<p>Here is the bell beside your picture at the top of every page, and your Notifications. Push is each device you
-								turned on above. Email is one email a day at most, from the address sign-in codes come from.</p>
 							<div class="kinds-wrap">
 							<table class="kinds" id="kinds">
 								<thead><tr><th scope="col" id="col-kind">What happened</th><th scope="col" id="col-here">Here</th>
@@ -382,13 +374,12 @@
 							</div>
 						</div>
 						<div class="wide" id="mail" hidden>
-							<h3>Your feed by email</h3>
+							<h2>Your feed by email</h2>
 							<div id="mail-kinds" hidden>
-								<p>In the same email, at most one a day, what came into your feed; photos of builds by people
-									you follow come with the photos of yours above.</p>
-								<label class="choice"><input type="checkbox" id="mail-models" data-kind="models">
+								<p>In the same email, at most one a day.</p>
+								<label class="choice"><input type="checkbox" class="switch" id="mail-models" data-kind="models">
 									New models from people I follow</label>
-								<label class="choice"><input type="checkbox" id="mail-versions" data-kind="versions">
+								<label class="choice"><input type="checkbox" class="switch" id="mail-versions" data-kind="versions">
 									New versions of their models</label>
 							</div>
 						</div>
@@ -396,15 +387,14 @@
 						<p class="said wide" id="mail-said" role="status"></p>
 						<!-- Muted models (notification_mute): nothing about them reaches you until unmuted. -->
 						<div class="wide" id="muted-part">
-							<h3>Muted models</h3>
-							<p id="muted-none">None. Mute a model from its page’s More menu, or from its notification, and
-								nothing about it reaches you here, by push or by email until you unmute it.</p>
+							<h2>Muted models</h2>
+							<p id="muted-none">None. Mute a model from its page’s More menu or its notification.</p>
 							<ul class="connections blocked" id="muted"></ul>
 							<p class="said" id="muted-said" role="status"></p>
 						</div>
 					</div>
 
-					<div class="setting" id="ways-part" hidden>
+					<div class="setting" id="ways-part" data-section="account" hidden>
 						<div class="wide">
 							<h2>How you sign in</h2>
 							<p id="ways-said">Each of these signs you in to this one account, with the same address.</p>
@@ -418,7 +408,7 @@
 						</div>
 					</div>
 
-					<div class="setting" id="oc-part" hidden>
+					<div class="setting" id="oc-part" data-section="account" hidden>
 						<div>
 							<h2>orangecheck</h2>
 							<p id="oc-said"></p>
@@ -442,40 +432,32 @@
 						<p class="said wide" id="oc-status" role="status"></p>
 					</div>
 
-					<div class="setting" id="privacy-part">
+					<div class="setting" id="privacy-part" data-section="privacy">
 						<div class="wide">
-							<h2>Privacy</h2>
+							<h2>Your age</h2>
 							<p id="age-said">Brickworks asks everyone once whether they are 13 or over, and keeps only that answer.</p>
 						</div>
 						<div class="wide" id="follows-choice" hidden>
-							<p>Your profile shows how many people follow you and how many you follow, never who.
-								Nobody is told you followed them, and following is not a way to write to anybody.</p>
-							<label class="choice"><input type="checkbox" id="shows-follows">
-								Show on my profile whom I follow</label>
+							<label class="choice"><input type="checkbox" class="switch" id="shows-follows">
+								<span>Show on my profile whom I follow<small>It shows how many either way, never who.</small></span></label>
 							<p class="said" id="follows-said" role="status"></p>
 						</div>
 						<div class="wide" id="likes-choice" hidden>
-							<p>A model shows how many people liked it, never who. You may show on your profile the
-								models you liked, as a tab of their cards; off until you turn it on.</p>
-							<label class="choice"><input type="checkbox" id="shows-likes">
-								Show on my profile the models I liked</label>
+							<label class="choice"><input type="checkbox" class="switch" id="shows-likes">
+								<span>Show on my profile the models I liked<small>As a tab of their cards. A model shows how many liked it, never who.</small></span></label>
 							<p class="said" id="likes-said" role="status"></p>
 						</div>
 						<div class="wide" id="counting-choice">
-							<p>Brickworks counts how its pages and the studio are used, to make them better: never your
-								models, what you type, your email address or your IP address.
-								<a href="/counting">What is counted</a></p>
-							<label class="choice"><input type="checkbox" id="counting-on">
-								Count how I use Brickworks in this browser</label>
+							<label class="choice"><input type="checkbox" class="switch" id="counting-on">
+								<span>Count how I use Brickworks in this browser<small>Never your models, what you type or your address. <a href="/counting">What is counted</a></small></span></label>
 							<p class="said" id="counting-said" role="status"></p>
 						</div>
 					</div>
 
-					<div class="setting" id="blocked-part">
+					<div class="setting" id="blocked-part" data-section="privacy">
 						<div class="wide">
 							<h2>Blocked people</h2>
-							<p id="blocked-said">Whom you blocked. Their models and comments stay out of your way, and
-								they can’t follow you or comment on your models. They aren’t told.</p>
+							<p id="blocked-said">Their models and comments stay out of your way, and they can’t follow you or comment on your models. They aren’t told.</p>
 							<ul class="connections blocked" id="blocked" aria-label="Blocked people"></ul>
 							<p class="said" id="blocked-done" role="status"></p>
 						</div>
@@ -487,11 +469,11 @@
 					     brickworks.assistant, web/kit.js assistantOn). Off, no
 					     Claude shows on a model page or in the studio. Signed out,
 					     the same choice is a row of its own (#assistant-out). -->
-					<div class="setting" id="claude-part">
+					<div class="setting" id="claude-part" data-section="assistant">
 						<div class="wide">
 							<h2>Assistant</h2>
 							<p data-assistant-said>Off, nothing of AI shows: no Claude on model pages or in the studio. Kept in this browser.</p>
-							<label class="choice"><input type="checkbox" data-assistant-show>
+							<label class="choice"><input type="checkbox" class="switch" data-assistant-show>
 								Show the assistant</label>
 						</div>
 						<div>
@@ -502,7 +484,7 @@
 						<a class="cta ghost" href="/docs/connect" id="claude-how">How to connect</a>
 					</div>
 
-					<div class="setting" id="feedback">
+					<div class="setting" id="feedback" data-section="reports">
 						<div>
 							<h2>Your reports</h2>
 							<p id="feedback-said">What you sent us, where each stands, and our answers.</p>
@@ -511,15 +493,15 @@
 						<ol class="reports wide" id="reports" hidden></ol>
 					</div>
 
-					<div class="setting" id="sign-out-part">
+					<div class="setting" id="sign-out-part" data-section="account">
 						<div>
 							<h2>Sign out</h2>
-							<p>This browser forgets its sign-in. Your account and everything in it stay.</p>
+							<p>This browser forgets its sign-in; your account stays.</p>
 						</div>
 						<button class="cta ghost" type="button" id="sign-out">Sign out</button>
 					</div>
 
-					<div class="setting danger" id="delete-part">
+					<div class="setting danger" id="delete-part" data-section="account">
 						<details class="wide">
 							<summary class="cta ghost">Delete this account…</summary>
 							<form class="delete-form" id="delete-form">

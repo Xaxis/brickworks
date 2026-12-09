@@ -17,7 +17,7 @@
     "signed-in"
    ],
    "wait": "article.model",
-   "alt": "Your profile, signed in: the banner, your avatar, name and handle with Edit profile, Settings and Share, your numbers and achievements, and the tabs Models, Builds, Saved, Sets, Insights and Achievements over your models' cards.",
+   "alt": "Your profile, signed in: the banner, your avatar, name and handle with Edit profile, Settings and Share, your numbers and achievements, and the tabs Models, Builds, Saved, Collection, Insights and Achievements over your models' cards.",
    "caption": "brickworks.diy/profile, signed in.",
    "features": [
     "ui:your profile page",
@@ -258,10 +258,7 @@
      "click": ".site-head .account-menu > summary"
     },
     {
-     "wait": ".site-head .account-menu .menu-list"
-    },
-    {
-     "wait": ".site-head .account-menu .menu-latest"
+     "wait": ".site-head .account-menu .menu-list [data-place=\"settings\"]"
     }
    ],
    "crop": [
@@ -269,8 +266,8 @@
     ".site-head .account-menu .menu-list"
    ],
    "pad": 12,
-   "alt": "The account menu open under the avatar: your name and handle, Your profile, Notifications and Your feed with their counts, Your lists, Saved, Settings, Plans, Desktop app, Send feedback, the newest five notifications with their pictures, the theme as System, Light and Dark, and Sign out.",
-   "caption": "The account menu.",
+   "alt": "The account menu open under the avatar: your name and handle, Your profile, Your models, Settings and Sign out, the studio's rows.",
+   "caption": "The account menu, the same as the studio's.",
    "features": [
     "ui:the account menu",
     "ui:the account menu's newest five"
@@ -292,9 +289,9 @@
     "test-account",
     "signed-in"
    ],
-   "wait": "#kinds input[data-channel=\"here\"]:not([disabled])",
-   "alt": "Settings: the contents list down the side, and Profile, Appearance with System, Light and Dark, and Notifications with this device's and the grid of what you hear of, and where.",
-   "caption": "brickworks.diy/settings.",
+   "wait": "html[data-settings=\"ready\"] #profile-part",
+   "alt": "Settings: its sections down the side, Account, Appearance, Notifications, Privacy, Assistant and Your reports, and Account open: Profile with Edit profile, orangecheck with Link orangecheck, Sign out and Delete this account, a line each.",
+   "caption": "brickworks.diy/settings: one section at a time.",
    "features": [
     "ui:your settings page",
     "ui:theme choice"
@@ -303,7 +300,7 @@
   {
    "id": "settings-kinds",
    "source": "site",
-   "route": "/settings",
+   "route": "/settings#notifications",
    "viewport": [
     1280,
     1100
@@ -324,7 +321,7 @@
    ],
    "crop": "#email-part",
    "pad": 12,
-   "alt": "Settings › Notifications: On this device with Notify me on this device, then What you hear of, and where: a row for each of the eleven kinds, from comments on your models to news from Brickworks, each with a box for Here, Push and Email, then Your feed by email and Muted models with the boat and its Unmute.",
+   "alt": "Settings › Notifications: Notify me on this device as a switch, then What you hear of, and where: a row for each of the eleven kinds, from comments on your models to news from Brickworks, each with a box for Here, Push and Email, then Your feed by email's switches and Muted models with the boat and its Unmute.",
    "caption": "Settings › Notifications: each kind here, by push, by email, or not at all.",
    "features": [
     "ui:what you hear of in settings",
@@ -334,7 +331,7 @@
   {
    "id": "settings-kinds-phone",
    "source": "site",
-   "route": "/settings",
+   "route": "/settings#notifications",
    "viewport": [
     390,
     844

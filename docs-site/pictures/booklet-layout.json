@@ -6,16 +6,19 @@
    "setup": [
     {
      "run": "booklet_page_setup",
-     "after": 30
+     "after": 240
     },
     {
      "frames": 30
     }
    ],
-   "crop": "@opened",
+   "crop": [
+    "_tool_column",
+    "_over_model"
+   ],
    "pad": 0,
-   "alt": "Page setup for the booklet, on its Page tab: the paper and which way up, the margins, the page colour, a picture behind every page, and a header and footer; under the tabs, a style to choose or keep.",
-   "caption": "Build › Booklet page › Page setup… (Ctrl+Shift+B).",
+   "alt": "Page setup in the Booklet's panel, on its Page tab, beside the page it changes: the paper and which way up, the margins in mm, the page colour as a swatch, a picture behind every page, and a header and footer; under the tabs, a style to choose or save.",
+   "caption": "The Booklet's Page setup (Build › Booklet page › Page setup…, Ctrl+Shift+B).",
    "features": [
     "ui:the booklet's page setup"
    ]
@@ -37,7 +40,7 @@
    "crop": "_page_editor_made",
    "pad": 0,
    "alt": "Lay out the page, on page 2 of the car's booklet: its two steps, each with its picture, parts box and number in a dashed box to drag; rulers along the top and left; and along the top Add words, Add a picture, Draw an arrow, Turn and Opacity, Put back, Apply to later pages and Done.",
-   "caption": "Lay out… in the Booklet's panel.",
+   "caption": "Lay out this page… in the Booklet's panel.",
    "features": [
     "ui:the booklet page by hand"
    ],
@@ -53,7 +56,9 @@
     },
     {
      "call": "_steps.show_step",
-     "args": [3]
+     "args": [
+      3
+     ]
     },
     {
      "frames": 30
@@ -64,7 +69,7 @@
     "_over_model",
     "_steps"
    ],
-   "alt": "The Booklet's panel at step 3 beside its page, Page 3 (steps 3 to 6): Name…; View (turns, Higher, Lower, This view, Usual view, zoom); Page (Bigger, Smaller, New page, Alone, steps on a page); Show (Parts list, Callout, Outline new, Lay out…); Page setup… and Print instructions…; the timeline under the page.",
+   "alt": "The Booklet workspace at step 3: the sides folded to their rails, the page big in the middle with the timeline under it; beside it the Booklet's panel, This step and Page setup at its head, the step's View, Page, Show and Lay out this page…, and Save as PDF and Print at its foot.",
    "caption": "Booklet on the tool bar: how each step prints.",
    "features": [
     "ui:the booklet by hand"

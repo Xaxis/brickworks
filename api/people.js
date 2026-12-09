@@ -169,7 +169,9 @@
 //                                 at brickworks.diy; elsewhere a check's own account, signed in
 //   POST ?op=news_unsubscribe&a&t a news mail's one-click unsubscribe, no sign-in (RFC 8058); GET of
 //                                 it goes to Settings, which asks (api/_announce.js)
-//   GET  ?op=designs              (session) the caller's own models' last 30
+//   GET  ?op=mail_picture&name=N  a picture the owner put in a mail (/mail/p/N), from storage,
+//                                 kept by the CDN a year: its name is its bytes' hash (api/_mail_desk.js)
+//   GET  ?op=designs             (session) the caller's own models' last 30
 //                                 days: opens, builds finished, remixes,
 //                                 comments, and who built them; &handle=X
 //                                 only when X is theirs (api/_designers.js).
@@ -299,6 +301,7 @@ import {
   setCommentsOpen,
 } from "./_comments.js";
 import { chooseNews, newsOf, newsUnsubscribe } from "./_announce.js";
+import { mailPicture } from "./_mail_desk.js";
 import {
   feed, follow, followChoice, followChoiceOf, followingOf, followsOf, getFollowing, getFollows, latest,
 } from "./_follows.js";
@@ -307,7 +310,7 @@ import { chooseNotification, feedCount, notificationMute, notificationPrefs, not
 import { DIRECTORY_PAGE, coversOf, directoryOf, getListFollows, listCardHtml, listFollow, listFollowsOf } from "./_lists.js";
 import {
   ITEMS_PAGE, KEY, LINK as LIST_LINK, MOST_MODELS_IN_A_LIST, OWNED_SIZES, OWNED_SORTS, importPreview, itemsOf, keep, keeps, listCsv,
-  listItems, listLink, listOrder, listShown, ownedChoice, ownedShowcase, ownedShown, setCounts, yourLists,
+  listItems, listLink, listOrder, listShown, myCollection, ownedChoice, ownedShowcase, ownedShown, setCounts, yourLists,
 } from "./_mylists.js";
 import { designerOf, designs } from "./_designers.js";
 import { blockedHandles, getBlocks, refuseFor, setBlock, standing } from "./_blocks.js";
@@ -1627,7 +1630,7 @@ function stripHtml(photos, { by = false } = {}) {
 const TABS = ["models", "lists", "builds", "sets", "likes"];
 /// A tab's name, in the page's language.
 function tabSaid(id) {
-  return { models: say("Models"), builds: say("Builds"), lists: say("Lists"), sets: say("Sets"), likes: say("Likes") }[id];
+  return { models: say("Models"), builds: say("Builds"), lists: say("Lists"), sets: say("Collection"), likes: say("Likes") }[id];
 }
 
 /// What the Sets tab is asked for (?q=&theme=&decade=&size=&sort=): each
@@ -1661,8 +1664,11 @@ function ownedPanel({ owned, filters, at, person, query, pageHref, name }) {
   const pager = pagerHtml({ id: "models", first: owned.page, shown: owned.cards.length, more: owned.more, total: owned.total,
     noun: ["set", "sets"], href: pageHref, source: "page", skeleton: skeletonHtml() });
   const top = owned.themes.slice(0, 3).map(([theme]) => themeSaid(theme));
+  // Each card is drawn with no count (owned_qty 0): the counts are the
+  // profile's owner's, and each visitor's own is asked by web/keep.js
+  // (web/card.js haveHtml draws a count it is given, for one's own tab).
   return `<section class="owned-sets" aria-labelledby="owned-h">
-    <h2 id="owned-h" class="visually-hidden">${sayHtml("The sets {name} owns", { name })}</h2>
+    <h2 id="owned-h" class="visually-hidden">${sayHtml("The sets and minifigures {name} has", { name })}</h2>
     <ul class="owned-stats">${stat(owned.sets, "set", "sets")}${stat(owned.pieces, "part", "parts")}${owned.figs ? stat(owned.figs, "minifigure", "minifigures") : ""}${stat(owned.themes.length, "theme", "themes")}</ul>
     ${top.length ? `<p class="note">${asText(top.length === 1 ? say("Most of all: {a}.", { a: top[0] })
       : top.length === 2 ? say("Most of all: {a} and {b}.", { a: top[0], b: top[1] })
@@ -1677,7 +1683,7 @@ function ownedPanel({ owned, filters, at, person, query, pageHref, name }) {
       <button class="cta ghost" type="submit">${asText(say("Show"))}</button>
     </form>
     ${owned.cards.length ? `${pager.earlier}
-    <div class="models" id="models" data-models data-page="${owned.page}">${owned.cards.map((card, i) => cardHtml(card, { eager: i < 4 })).join("")}</div>
+    <div class="models" id="models" data-models data-page="${owned.page}">${owned.cards.map((card, i) => cardHtml({ ...card, owned_qty: 0 }, { eager: i < 4 })).join("")}</div>
     ${pager.after}`
       : owned.page > 1 ? pastEnd(owned.page, pageHref)
       : filtered ? `<p class="state">${sayHtml("None of {name}’s sets is that. {all}.", { name,
@@ -1763,7 +1769,7 @@ async function profilePage(request, response) {
   // asked of them on their tab, the first page's numbers on any other.
   const filters = ownedAsked(asked === "sets" ? request.query : {});
   const owned = ownedOn === true
-    ? await unknown(ownedShowcase(person.account, { ...filters, page: asked === "sets" ? at : 1 })) : null;
+    ? await unknown(ownedShowcase(person.account, { ...filters, page: asked === "sets" ? at : 1, withFigs: true })) : null;
   const showcase = (await unknown(showcaseOf(origin, person, shows, tests))) || { links: [], banner: null, pins: [] };
   // Their picture, and the faces of whom they follow, in one lookup.
   await withFaces([person, following]);
@@ -2214,10 +2220,13 @@ async function handler(request, response) {
       // Your lists (api/_mylists.js, supabase/lists.sql).
       if (op === "keeps") return await keeps(request, response, { origin: originOf(request) });
       if (op === "lists") return await yourLists(request, response, { origin: originOf(request) });
+      if (op === "my_collection") return await myCollection(request, response);
       if (op === "list_items") return await listItems(request, response, { origin: originOf(request) });
       if (op === "list_csv") return await listCsv(request, response, { origin: originOf(request) });
       // A news mail's unsubscribe opened in a browser: to Settings, which asks.
       if (op === "news_unsubscribe") return await newsUnsubscribe(request, response);
+      // A picture the owner put in a mail (/mail/p/NAME, api/_mail_desk.js).
+      if (op === "mail_picture") return await mailPicture(request, response);
       // Talk, the builders' forum (api/_talk.js, supabase/talk.sql).
       if (op === "talk_page") return await talkPage(request, response, { origin: originOf(request) });
       if (op === "talk") return await talkList(request, response);

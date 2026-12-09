@@ -101,7 +101,8 @@ var _feed_asked_at := -INF
 
 ## Who is signed in, as the site's header draws them (api/_notifications.js
 ## feedCount's me): {handle, name, picture}; {} for an account with no
-## profile (or none to be had: the address's letter); null while nobody has
+## profile (or none to be had: the minifigure made from the address, as the
+## site draws it, BwFace.picture_of); null while nobody has
 ## said. Told with the feed's count, at sign-in, at the window's return, and
 ## every five minutes, so a picture saved on the site's Edit profile shows at
 ## the next telling; the account button and More's Account wear it (BwFace).
@@ -164,7 +165,8 @@ func setup(with_account: Account) -> void:
 	# What applies to this account alone, under a line of its own.
 	_extras = _rule()
 	column.add_child(_extras)
-	_admin = _row(column, "Accounts and connectors (admin)", "", func() -> void:
+	# "Admin", the site's menu's word for the same row (web/follow.js adminPart).
+	_admin = _row(column, "Admin", "Accounts and connectors, in your browser", func() -> void:
 		Outside.open_link(Origin.here() + "/admin"))
 	# The beta's testers: one row while the beta is open (_follow), what a
 	# press said under it.
@@ -259,12 +261,10 @@ func _on_face() -> bool:
 	return not BwTheme.narrow(points)
 
 
-## Into a popover under the face: moved out of its sheet's dialog with the
-## dialog told nothing (BwPanel._moving), shown, and handed over.
+## Into a popover under the face: moved out of its sheet's dialog, shown, and
+## handed over. Its sheet's dialog leaves it be while it is out (BwPanel
+## follows only a panel it holds).
 func _into_popover() -> void:
-	var held: BwPanel = BwPanel.of(self)
-	if held != null:
-		held._moving = true
 	_home = get_parent()
 	_home_at = get_index() if _home != null else -1
 	if _home != null:
@@ -272,30 +272,23 @@ func _into_popover() -> void:
 	visible = true
 	_popover = BwPopover.open_at(anchor, self, tr("Your account"))
 	_popover.closed.connect(_out_of_popover)
-	if held != null:
-		held._moving = false
 
 
 ## The popover shut (a press beside it, Escape, another popover, a dialog):
 ## put away at once and this node home before the popover frees what it
-## holds as it goes.
+## holds as it goes. Hidden first, so the popover going tells it nothing.
 func _out_of_popover() -> void:
 	var shown: BwPopover = _popover
 	_popover = null
+	visible = false
 	if is_instance_valid(shown):
 		shown.visible = false
-	var held: BwPanel = BwPanel.of(self)
-	if held != null:
-		held._moving = true
-	visible = false
 	if get_parent() != null:
 		get_parent().remove_child(self)
 	if is_instance_valid(_home):
 		_home.add_child(self)
 		if _home_at >= 0:
 			_home.move_child(self, mini(_home_at, _home.get_child_count() - 1))
-	if held != null:
-		held._moving = false
 
 
 ## Your profile: the site's page of them, in the browser (a tab of its own on
@@ -636,9 +629,10 @@ func _say_person() -> void:
 		and not Account.made_up(account.email) else ""
 	# The face the account button wears (ModelBar.dress_face: their picture
 	# or minifigure over their letter on their colour), and until the
-	# deployment has said who, the address's letter on its colour, as the
-	# site's menu draws an account with no profile (web/follow.js avatarOf):
-	# never a blank circle (uxfixF). Breathing only with no address at all.
+	# deployment has said who, or with no profile, the minifigure made from
+	# the address, as the site's menu draws it (web/follow.js avatarOf,
+	# minifigOf), its letter on its colour only while it comes: never a
+	# blank circle (uxfixF). Breathing only with no address at all.
 	if person is Dictionary or not account.email.is_empty():
 		_face.show_person(me, account.email)
 	else:

@@ -98,6 +98,10 @@
 	/* A set's own picture (Rebrickable's) stands on the white it was
 	   photographed on, in both themes (web/directory.css .set-page). */
 	--photo-ground: #ffffff;
+	/* A minifigure's picture is the figure cut from its photo onto this
+	   surface (tools/set_pictures.py SURFACE), and its frame is the same,
+	   in both themes: one ground for every figure, edge to edge. */
+	--figure-ground: #f3f3f0;
 	/* Controls: a field and a button side by side are the same height,
 	   with the same corners; every field has the same fill, and the same
 	   edge: 3:1 or more on every surface a field sits on, its own fill
@@ -814,6 +818,24 @@ button.link:hover, a.link:hover { color: var(--ink); background: none; }
 	font-size: var(--t-small); line-height: 24px; color: var(--ink); cursor: pointer;
 }
 .choice > input, .tick > input { margin-top: 3px; }
+/* A switch: a setting that is on or off (input[type=checkbox].switch, as the
+   studio's Settings draw one, SettingSwitch), its words first and the switch
+   at the row's end, the whole row a press. A box stays a box where it is one
+   of several in a grid (Settings' what you hear of, and where). */
+input[type="checkbox"].switch {
+	appearance: none; -webkit-appearance: none; position: relative; width: 40px; height: 24px; margin: 0;
+	border-radius: var(--r-pill); background: var(--line-strong); transition: background-color var(--motion) var(--ease);
+}
+input[type="checkbox"].switch::before {
+	content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+	background: var(--on-avatar); box-shadow: var(--shadow-1); transition: transform var(--motion) var(--ease);
+}
+input[type="checkbox"].switch:checked { background: var(--accent-edge); }
+input[type="checkbox"].switch:checked::before { transform: translateX(16px); }
+input[type="checkbox"].switch:disabled { opacity: 0.5; cursor: default; }
+input[type="checkbox"].switch:focus-visible { outline: 2px solid var(--accent-edge); outline-offset: 2px; }
+.choice:has(> input.switch) { justify-content: space-between; align-items: center; gap: var(--s-4); max-width: 640px; }
+.choice > input.switch { order: 1; margin-top: 0; }
 /* A choice's name and, under it, what it means: two lines, never one run
    ("Anyone with the linkNot on your profile", lists.js's Who sees it). */
 .choice > span > small, .tick > span > small {
@@ -1118,9 +1140,23 @@ main > section + section { border-top: 1px solid var(--line); }
    yet" and its way in, the feed's, the notifications', Talk's, a list's;
    its words, then at most a line of links or one .actions. */
 .state {
-	margin: 0; padding: var(--s-6) var(--s-5); border: 1px dashed var(--line-strong); border-radius: var(--radius);
-	background: var(--bg-soft); color: var(--ink-soft); text-align: center; text-wrap: pretty;
+	margin: 0; padding: var(--s-6) var(--s-5); border: 1px solid var(--line); border-radius: var(--radius);
+	background: var(--panel); color: var(--ink-soft); text-align: center; text-wrap: pretty;
 }
+/* A list with nothing in it (web/card.js emptyHtml; uxfixJ, uxaudit5 #10:
+   "Nothing yet." in a dashed box, a bare field and a plain sentence on one
+   page): its picture, a quiet circle round the list's icon, one line, and
+   at most one way on, the same on every list of the site, as the studio's
+   is one row (BwStateRow.empty). No dashed line: a placeholder nobody
+   finished. */
+.state.empty { display: grid; justify-items: center; gap: var(--s-3); padding: var(--s-7) var(--s-5); }
+.state.empty > * + * { margin-top: 0; }
+.state.empty[hidden] { display: none; }
+.state-pic {
+	display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+	background: var(--panel-hi); color: var(--ink-soft);
+}
+.state-pic .icon { width: 24px; height: 24px; }
 .state > * { margin-block: 0; }
 .state > * + * { margin-top: var(--s-3); }
 .state:not(.feed-ask, .share-drop) > * { max-width: 62ch; margin-inline: auto; }
@@ -1360,15 +1396,101 @@ main > section + section { border-top: 1px solid var(--line); }
 .keep [data-in]::after { position: absolute; top: 6px; right: 5px; }
 .keep-bar [data-keep-more][data-in] .word::after { margin: 0 0 1px 6px; vertical-align: middle; }
 /* A small card's pill: the state's word only from a card's width up. */
-.models.compact .keep .word { display: none; }
+.models.compact .keep:not(.have) .word { display: none; }
 /* A phone's two to a row: the picture is the card's point, so Save is its
    icon alone there, as the like is, and the model shows past it
    (sitepolish, 2026-11-23: the word's pill covered two thirds of a 170 px
    picture's foot, a cactus or a fox behind it). Its name is its label. */
 @media (width < 600px) {
-	.models:not(.scroller) .keep .word { display: none; }
+	.models:not(.scroller) .keep:not(.have) .word { display: none; }
 	.models:not(.scroller) .keep > .keep-main { padding-inline: 9px 7px; }
 }
+/* A set's and a minifigure's card (collect1, web/card.js haveHtml): I have
+   it, Want and the lists, a row at the card's foot, always shown, each a
+   pill of its own. Had, I have it gives way to how many, − n + on the
+   accent, as a pressed Want is. On a phone's two to a row the words go and
+   the icons stay, each named. */
+.model .keep.have {
+	display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: auto; padding-top: var(--s-2);
+	border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+/* One height for the whole row, the count's group too, whatever a touch
+   screen's rules ask of a button. */
+.keep.have > button, .keep.have > .have-n {
+	box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 36px; min-height: 0; padding: 0 12px;
+	border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: transparent; color: var(--ink);
+}
+/* Over the card's link, which covers the card (.model .open::after), as the
+   social row's are: every part of the row is pressed, the count's too. */
+.keep.have > * { position: relative; z-index: 1; }
+.keep.have > button:hover { background: var(--panel-hi); }
+.keep.have > button:focus-visible { outline-offset: 2px; }
+.keep.have [aria-pressed="true"], .keep.have > .have-n {
+	border-color: var(--accent-edge); background: var(--accent-soft); color: var(--accent-ink);
+}
+.keep.have[data-had] > [data-keep-main] { display: none; }
+.keep.have > .have-n { gap: 0; padding: 0; }
+.keep.have > .have-n[hidden] { display: none; }
+.keep.have > .have-n > button {
+	display: inline-grid; place-items: center; width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; border: 0;
+	border-radius: var(--r-pill); background: transparent; color: inherit; box-shadow: none;
+	font: inherit; font-size: 18px; font-weight: 640; line-height: 1; cursor: pointer;
+}
+.keep.have > .have-n > button:hover { background: var(--accent-soft); }
+.keep.have > .have-n > button:disabled { opacity: 0.4; cursor: default; }
+.keep.have > .have-n > b { min-width: 2.2em; text-align: center; font-variant-numeric: tabular-nums; text-decoration: none; }
+.keep.have > .want-it { padding: 0 11px; }
+.keep.have > .lists { margin-left: auto; padding: 0 8px; border-color: transparent; }
+.keep.have > .lists[data-in]::after { top: 5px; right: 3px; }
+.model .words:has(> .keep.have) { display: flex; flex-direction: column; }
+.model .by .meta { color: var(--ink-faint); }
+/* One row whatever the card's width: the row is its own container, and as
+   it narrows Want's word goes, then I have it's, then the pills tighten (a
+   phone's two to a row, a profile's narrower column, a set page's compact
+   grid). Each keeps its name for a screen reader. */
+.model .keep.have { container-type: inline-size; flex-wrap: nowrap; }
+@container (width < 250px) {
+	.keep.have > .want-it .word { display: none; }
+	.keep.have > .want-it { padding: 0 9px; }
+}
+@container (width < 196px) {
+	.keep.have .word { display: none; }
+	.keep.have > button { padding: 0 8px; }
+	.keep.have > .have-n > button { width: 24px; }
+	.keep.have > .have-n > b { min-width: 1.2em; }
+	.keep.have > .lists { padding: 0 4px; }
+}
+/* A minifigure's card and page: one surface for every figure, in either
+   theme, its picture cut from its photo's ground onto this same colour
+   (tools/set_pictures.py SURFACE); a figure's outline where none is up yet. */
+.model.fig .frame, .fig-page .picture.fig-picture { background: var(--figure-ground); }
+.model.fig .frame img { object-fit: contain; }
+/* "Star Wars · 2008 · 8 parts" on one line where it fits; narrower, the
+   theme on its own line and the year and parts whole on the next. */
+.model.fig .by { display: block; container-type: inline-size; }
+.model.fig .fig-fact { white-space: nowrap; }
+@container (width < 230px) {
+	.model.fig .fig-theme { display: block; }
+	.model.fig .fig-sep { display: none; }
+}
+.model.fig .frame.none { display: grid; place-items: center; }
+.model.fig .fig-none {
+	--fig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 64'%3E%3Crect x='15' y='0' width='10' height='4' rx='1'/%3E%3Crect x='11' y='4' width='18' height='15' rx='5'/%3E%3Cpath d='M9 21h22l4 20H5z'/%3E%3Crect x='1' y='23' width='6' height='16' rx='3'/%3E%3Crect x='33' y='23' width='6' height='16' rx='3'/%3E%3Crect x='7' y='42' width='26' height='5'/%3E%3Crect x='7' y='47' width='12' height='17' rx='1'/%3E%3Crect x='21' y='47' width='12' height='17' rx='1'/%3E%3C/svg%3E");
+	width: 30%; aspect-ratio: 40 / 64; background: #8b929d; opacity: 0.45;
+	-webkit-mask: var(--fig) center / contain no-repeat; mask: var(--fig) center / contain no-repeat;
+}
+/* A minifigure's page: I have it (then how many) and I want it, under its name. */
+.keep-bar.have-bar > .have-n {
+	display: inline-flex; align-items: center; min-height: var(--control-h); border: 1px solid var(--accent-edge);
+	border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-ink);
+}
+.keep-bar.have-bar > .have-n[hidden], .keep-bar.have-bar[data-had] > [data-keep-main] { display: none; }
+.keep-bar.have-bar > .have-n > button {
+	width: var(--control-h); height: var(--control-h); border: 0; border-radius: var(--r-pill); background: transparent;
+	color: inherit; font: inherit; font-size: 20px; font-weight: 640; cursor: pointer;
+}
+.keep-bar.have-bar > .have-n > b { min-width: 2.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.fig-page .picture.fig-picture img { object-fit: contain; max-height: 520px; }
 /* On a set's page, under its name: Own, Want and its lists, a row. */
 .keep-bar { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 12px; }
 .keep-bar > .cta { flex: 1 1 auto; gap: 6px; }
@@ -2068,8 +2190,14 @@ button.pill[aria-pressed="true"], a.pill[aria-current="true"] { border-color: va
 	display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3) var(--s-5);
 	align-items: start; padding: 18px 20px; margin: 0;
 }
-.setting + .setting { border-top: 1px solid var(--line); }
+/* A line between rows shown: one in another section (.elsewhere, the
+   settings page's, a click away in its list) or hidden draws none. */
+.setting:not(.elsewhere, [hidden]) ~ .setting { border-top: 1px solid var(--line); }
+.setting.elsewhere { display: none; }
 .setting .wide { grid-column: 1 / -1; }
+/* A row of several parts (Notifications: this device, what you hear of,
+   your feed by email, muted models): each part's title a row's. */
+.setting > .wide + .wide > h2:first-child { margin-top: var(--s-4); }
 .setting h2 { margin: 0 0 var(--s-1); }
 .setting p { margin: 0 0 6px; color: var(--ink-soft); font-size: var(--t-small); max-width: 70ch; }
 .setting .actions .said { margin: 0; }
@@ -2588,6 +2716,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 		display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--s-3);
 		border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--panel);
 	}
+	.page-toc a[aria-current="true"] { color: var(--ink); border-color: var(--accent-edge); }
 }
 @media (width >= 900px) {
 	.page-toc { position: sticky; top: calc(var(--head-h) + var(--s-5)); }

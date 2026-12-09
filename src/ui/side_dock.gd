@@ -148,9 +148,13 @@ class DockGrip extends Control:
 	func _has_point(point: Vector2) -> bool:
 		return point.y >= 0.0 and point.y <= size.y and point.x >= -GRAB and point.x <= size.x + GRAB
 
+	## Lit as a split's handle is (BwSplit, the SplitHandle role): the line
+	## a little stronger, never the accent, which is the chosen's alone
+	## (docs/APP_DESIGN_SYSTEM.md, Splits). It was the accent's yellow.
 	func _draw() -> void:
 		if _lit:
-			draw_rect(Rect2(Vector2(size.x * 0.5 - 1.0, 0), Vector2(2.0, size.y)), Color(0.949, 0.804, 0.216, 0.8))
+			draw_rect(Rect2(Vector2(size.x * 0.5 - 1.0, 0), Vector2(2.0, size.y)),
+				get_theme_color(&"line_hover", &"SplitHandle"))
 
 
 ## On a phone (PhoneShell): the rail shows only while the panel is open, as

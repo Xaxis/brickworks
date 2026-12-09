@@ -293,7 +293,8 @@ export function setsList(page) {
     tabs: ["sets"],
     tab: () => "sets",
     title: () => say("Sets · Every LEGO® set and its parts, in Brickworks"),
-    search: () => ({ label: say("Search every set"), placeholder: say("Search sets by name, number or theme") }),
+    search: () => ({ label: say("Search every set"), placeholder: say("Search sets by name, number, theme or year"),
+      short: say("Search sets") }),
     /// The address's question, put in the controls before the answer:
     /// what the selects may hold is filled in when the list says.
     enter(given) {

@@ -483,8 +483,8 @@ try {
             && savedSaid.favourites.includes(made[0]) && savedSaid.lists.includes(listId) && savedSaid.address === "?tab=saved");
           await shot(page, `saved_${width}_${theme}.png`);
           await page.click('#tabs a[data-tab="sets"]');
-          check(`${label}: Sets, what she owns`, await until(page, () => /^Tell Brickworks what you own/
-            .test(document.getElementById("owned-said").textContent)));
+          check(`${label}: Collection, what she has (nothing yet)`, await until(page, () => /^Nothing here yet/
+            .test(document.getElementById("coll-empty").textContent)));
           await page.click('#tabs a[data-tab="insights"]');
           check(`${label}: Insights, how her models are doing`, await until(page, () => ["ready", "empty", "not-yet"]
             .includes(document.documentElement.dataset.designs), null, 20000));
@@ -553,13 +553,30 @@ try {
       });
       check(`${label}: ${rows.join(" · ")}${betaOpen ? " (the beta open)" : ""}`,
         rows.join(",").replace("How you sign in,orangecheck,", "How you sign in,")
-        === `Profile,${betaOpen ? "Beta," : ""}Appearance,Notifications,How you sign in,Privacy,Blocked people,Assistants,Your reports,Sign out,Delete this account…`);
+        === `Profile,${betaOpen ? "Beta," : ""}Theme,In the studio,On this device,How you sign in,Your age,Blocked people,Assistant,Your reports,Sign out,Delete this account…`);
+      // Its sections a click apart (uxfixJ): the list names them, and the
+      // panel shows the one chosen, Account first.
+      const sections = await page.evaluate(() => [...document.querySelectorAll(".page-toc a[data-section]")]
+        .filter((one) => !one.closest("[hidden]")).map((one) => one.textContent.trim()));
+      const shownRows = () => page.evaluate(() => [...document.querySelectorAll(".settings > .setting")]
+        .filter((one) => one.offsetParent).map((one) => one.querySelector("h2, summary")?.textContent.trim()).join(","));
+      const firstShown = await shownRows();
+      check(`${label}: sections ${sections.join(" · ")}, Account shows ${firstShown}`,
+        sections.join(",") === `Account,Appearance,Notifications,Privacy,Assistant,${betaOpen ? "Beta," : ""}Your reports`
+        && firstShown.replace("How you sign in,orangecheck,", "How you sign in,") === "Profile,How you sign in,Sign out,Delete this account…");
+      const go = async (section) => {
+        await page.click(`.page-toc a[data-section="${section}"]`);
+        await until(page, (want) => document.documentElement.dataset.section === want, section, 10000);
+      };
       check(`${label}: her choices as she made them (comments ${choices.comments}, ${choices.kinds}, follows shown ${choices.follows})`,
         (!mailReady || (choices.comments && /models:true/.test(choices.kinds) && /remixes:false/.test(choices.kinds)))
         && (!followsReady || choices.follows) && choices.who.includes(adaEmail) && choices.edit === "/profile?edit=1");
       check(`${label}: nothing sideways`, !(await sideways(page)));
       await shot(page, `settings_${width}_${theme}.png`);
       if (width === 1280 && theme === "dark") {
+        await go("notifications");
+        check(`Notifications a click away: ${await shownRows()}`, (await shownRows()).startsWith("On this device")
+          && await page.isVisible("#mail-remixes"));
         if (mailReady) {
           await page.check("#mail-remixes");
           await until(page, () => /^On/.test(document.getElementById("mail-said").textContent));
@@ -570,10 +587,12 @@ try {
           me = (await api("/api/people?op=me", { token: ada.access_token })).json;
           check(`...and off again: remixes ${me.mail.remixes}, comments ${me.mail.comments}`, me.mail.remixes === false && me.mail.comments === true);
         }
+        await go("appearance");
         await page.click('#theme-part [data-theme-choice="light"]');
         check("Appearance: Light, at once", await until(page, () => document.documentElement.dataset.theme === "light"));
         await page.click('#theme-part [data-theme-choice="system"]');
         check("...and System again", await until(page, () => !document.documentElement.dataset.theme));
+        await go("account");
         await page.click("#edit-profile");
         await page.waitForURL(/\/profile/, { timeout: 20000 }).catch(() => {});
         check("Settings' Edit profile opens the dialog on her profile", await until(page,

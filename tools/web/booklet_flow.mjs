@@ -154,6 +154,41 @@ try {
     at = (await controlsWith(page, ["booklet_print"])).booklet_print || at;
     check("the tool bar's Booklet opens its panel, Print instructions… in it", Boolean(at));
   }
+  // Print is printed from the app's own window (bookletws, uxaudit5 #1): no
+  // tab opens; the booklet is drawn into a frame of the page, out of sight,
+  // and the browser's print is asked of that frame once it is whole.
+  {
+    const tabs = [];
+    const heard = (t) => tabs.push(t);
+    context.on("page", heard);
+    await page.evaluate(() => { window.brickworksBookletTab = false; });
+    await page.mouse.click(at.x, at.y);
+    const until = Date.now() + Number(args.wait || 600) * 1000;
+    let inFrame = { pages: 0, printed: false };
+    while (Date.now() < until) {
+      inFrame = await page.evaluate(() => {
+        const frame = document.getElementById("bw-booklet-frame");
+        const doc = frame && frame.contentDocument;
+        if (doc && frame.contentWindow && !frame.contentWindow.bwPrinted) {
+          frame.contentWindow.bwPrinted = 0;
+          frame.contentWindow.print = () => { frame.contentWindow.bwPrinted += 1; };
+        }
+        return { pages: doc ? doc.querySelectorAll("section.page").length : 0,
+          printed: Boolean(frame && frame.contentWindow && frame.contentWindow.bwPrinted),
+          complete: Boolean(doc && doc.readyState === "complete") };
+      }).catch(() => inFrame);
+      if (inFrame.printed) break;
+      await page.waitForTimeout(1000);
+    }
+    context.off("page", heard);
+    check(`Print draws the booklet in the app's own window (${inFrame.pages} pages in its frame), `
+      + `no tab (${tabs.length})`, inFrame.pages > 0 && tabs.length === 0);
+    check("...and asks the browser to print that frame once it is whole", inFrame.printed);
+    for (const t of tabs) await t.close().catch(() => {});
+  }
+  // The booklet in a tab of its own, to read and check page by page: the
+  // Booklet's More › Open in a new tab, asked for as that row asks.
+  await page.evaluate(() => { window.brickworksBookletTab = true; });
   const opened = context.waitForEvent("page", { timeout: 30000 });
   await page.mouse.click(at.x, at.y);
   let tab = null;
@@ -254,7 +289,7 @@ try {
           const said = await tab.evaluate(() => document.getElementById("saved").textContent);
           check(`...which downloads ${download.suggestedFilename()} in `
             + `${((Date.now() - started) / 1000).toFixed(1)} s, and says so (${said})`,
-            said.startsWith("downloaded "));
+            said.startsWith("Downloaded "));
         } catch (error) {
           check(`...which downloads it (${String(error).split("\n")[0].slice(0, 120)})`, false);
         }
@@ -292,7 +327,7 @@ try {
           const said = await tab.evaluate(() => document.getElementById("saved").textContent);
           check(`...which downloads ${download.suggestedFilename()} in `
             + `${((Date.now() - started) / 1000).toFixed(1)} s, and says so (${said})`,
-            said.startsWith("downloaded ") && /_web\.html$/.test(download.suggestedFilename()));
+            said.startsWith("Downloaded ") && /_web\.html$/.test(download.suggestedFilename()));
           const pictures = (text.match(/<img class="picture"/g) || []).length;
           check(`...dark, every step's picture the booklet has (${pictures} of ${stepPictures}), no script`,
             text.includes('class="dark"') && pictures === stepPictures && !/<script/i.test(text));

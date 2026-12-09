@@ -413,6 +413,90 @@ static func shown(name: String, id: String = "") -> String:
 	return english_name if named.is_empty() else named
 
 
+## "with" in each language: the one word a part's name can lose and still
+## say the same part ("Brick 1×1 Stud on 1 Side"). "without", "on" and
+## "for" change what it is, and stay.
+const WITH_WORDS: Array[String] = ["with", "mit", "avec", "con"]
+
+
+## [param name], a part's name as it is shown, as it reads in a row with room
+## for only what [param fits] says fits (a Callable taking the words, true
+## where they fit): whole where it fits; else its short form, "with" left out
+## ("Brick 1×1 Stud on 1 Side"); else its kind and size kept and as much of
+## its end as fits, the middle giving way ("Brick 1×1 … Stud on 1 Side");
+## else the size and the end ("1×1 … on 1 Side"); else the end alone. A
+## print ("… Pattern") loses "Pattern" and "Minifig" and keeps its start,
+## what it pictures ("Head Blue Sunglasses", "Head Beard, Happy/Angry …"); a
+## figure's part loses "Minifig" ("Hair Short Curly"). A name
+## is its kind and size, then what sets it apart, so a row cut at its end
+## ("Brick 1×1 …", "Glass for …") lost the very words that tell one part from
+## the next (the lead, 12-09, the corner shop's Model tab). The whole name is
+## the row's tooltip.
+static func cut(name: String, fits: Callable) -> String:
+	if bool(fits.call(name)):
+		return name
+	var words: PackedStringArray = name.split(" ", false)
+	var short := PackedStringArray()
+	var dropped: bool = false
+	for word: String in words:
+		if not dropped and short.size() > 0 and WITH_WORDS.has(word.to_lower()):
+			dropped = true
+			continue
+		short.append(word)
+	if dropped and bool(fits.call(" ".join(short))):
+		return " ".join(short)
+	# LDraw's words every one of their kind has, which the row's picture
+	# shows: a print's "Pattern" at its end, a figure part's "Minifig" first.
+	if short.size() > 2 and short[short.size() - 1] == "Pattern":
+		short.remove_at(short.size() - 1)
+		# A print is told apart by what it pictures, said first after "with"
+		# ("Minifig Head Blue Sunglasses"): its start kept, cut at its end.
+		if short.size() > 2 and short[0] == "Minifig":
+			short.remove_at(0)
+		for most: int in range(short.size(), 1, -1):
+			var text: String = " ".join(short.slice(0, most)) + ("" if most == short.size() else " …")
+			if bool(fits.call(text)):
+				return text
+		return short[0] + " …"
+	if short.size() > 2 and short[0] == "Minifig":
+		short.remove_at(0)
+		if bool(fits.call(" ".join(short))):
+			return " ".join(short)
+	if short.size() < 3:
+		return " ".join(short)
+	# The head: the kind and the first size that is not the name's last word
+	# ("Brick 1×1"), then the size alone; the first word where there is no
+	# such size ("Glass … Window 1×2×3").
+	var size_at: int = -1
+	for n: int in short.size() - 1:
+		if NUMBER.search(short[n]) != null:
+			size_at = n
+			break
+	var tried: Array[String] = []
+	if size_at >= 0:
+		# The end whole, the kind's words giving way from the front, the row's
+		# picture showing the kind: "Curved 2×1 No Studs", "1×1 Stud on 1 Side".
+		for from: int in range(1, size_at + 1):
+			tried.append(" ".join(short.slice(from)))
+		# Then the kind and size, and the size alone, with as much of the end
+		# as fits, the middle giving way: "Brick 1×1 … 1 Side", "1×1 … Side".
+		var heads: Array[String] = [" ".join(short.slice(0, size_at + 1))]
+		if size_at > 0:
+			heads.append(short[size_at])
+		for head: String in heads:
+			for from: int in range(size_at + 2, short.size()):
+				tried.append("%s … %s" % [head, " ".join(short.slice(from))])
+	else:
+		# No size before the end: the first word and the end ("Glass … Window
+		# 1×2×3").
+		for from: int in range(2, short.size()):
+			tried.append("%s … %s" % [short[0], " ".join(short.slice(from))])
+	for text: String in tried:
+		if bool(fits.call(text)):
+			return text
+	return "… " + short[short.size() - 1]
+
+
 ## [param raw], LDraw's name, in English as it is shown: its padding and
 ## the marks of its kind of file taken out ("=", "~", "_"), each size as
 ## builders write it (2×4, 1×2×3) and a slope called a slope, as LDraw

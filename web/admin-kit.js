@@ -116,7 +116,11 @@ export function act(words, run, className = "") {
   button.type = "button";
   button.addEventListener("click", async () => {
     button.disabled = true;
-    const done = await run().catch(() => false);
+    // A slip in [run] is said in the console, never swallowed unseen.
+    const done = await run().catch((trouble) => {
+      console.error(trouble);
+      return false;
+    });
     if (!done) button.disabled = false;
   });
   return button;

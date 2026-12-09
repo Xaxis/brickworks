@@ -211,8 +211,9 @@ func _xray() -> void:
 	_builder.clear_selection()
 	await _key(KEY_I)
 	var told: String = (_shell.get("status") as StatusBar).message.text
+	# "Select what to see, …": a sentence since 9283ed7e6, its first word capitalised.
 	_check("I with nothing selected stays off and says what to do: \"%s\"" % told,
-		not _xrayed() and told.contains("select"))
+		not _xrayed() and told.to_lower().contains("select"))
 
 	_builder.select_brick(_red, false)
 	await _key(KEY_I)
@@ -486,10 +487,18 @@ func _drag_the_cut(see: Object, low: float, high: float) -> Array:
 	return [moves, own / maxf(moves, 1), slowest, drag.said()]
 
 
-## The model tree opened in its column, as a person opens it; what was
-## open before, for [method _put_the_tree_back].
+## The model tree opened as a person opens it, View › Panels › Model tree:
+## under the studio's frame (studio2) the left panel's Model page, where the
+## column it stood in before is out of sight; what was open before, for
+## [method _put_the_tree_back].
 func _open_the_tree() -> Array:
 	var tree: Outliner = _shell.get("outliner")
+	var left: Control = _left()
+	if left != null:
+		var was: Array = [str(left.call("chosen")), (_main.get("_bin_dock") as SideDock).is_open()]
+		_shell.call("run", "panel_outliner")
+		await _frames(10)
+		return was
 	var column: SideDock = SideDock.of(tree)
 	var was: Array = [tree.is_open(), column.is_open()]
 	column.set_open(true, false)
@@ -500,9 +509,22 @@ func _open_the_tree() -> Array:
 
 func _put_the_tree_back(was: Array) -> void:
 	var tree: Outliner = _shell.get("outliner")
+	var left: Control = _left()
+	if left != null:
+		left.call("choose", str(was[0]))
+		(_main.get("_bin_dock") as SideDock).set_open(bool(was[1]), false)
+		await _frames(10)
+		return
 	tree.set_open(bool(was[0]))
 	SideDock.of(tree).set_open(bool(was[1]), false)
 	await _frames(10)
+
+
+## The studio frame's left panel, whose Model page holds the tree; null
+## without the frame.
+func _left() -> Control:
+	var frame: Node = _main.get("_frame")
+	return frame.get("left") as Control if frame != null else null
 
 
 ## Worked out only when what it is made from changes, the tree and its
@@ -536,25 +558,47 @@ func _the_tree_follows_the_model() -> void:
 	# A part taken off and put back, said by the open tree's whole-model
 	# row and by the folded tree's header.
 	for open: bool in [true, false]:
-		tree.set_open(open)
-		await _frames(2)
-		var before: String = _tree_count(open)
+		await _fold_the_tree(not open)
+		var before: String = await _tree_count(open)
 		_select_only(PackedInt64Array([ids[0]]))
 		_builder.remove_selection()
 		await _looked_again()
-		var gone: String = _tree_count(open)
+		var gone: String = await _tree_count(open)
 		_builder.undo()
 		await _looked_again()
-		var back: String = _tree_count(open)
+		var back: String = await _tree_count(open)
 		_check("%s says a part taken off (%s, then %s) and put back (%s)"
-			% ["the open tree" if open else "the folded tree's header", before, gone, back],
+			% ["the open tree" if open else ("the tree out of sight, its Model page chosen again,"
+				if _left() != null else "the folded tree's header"), before, gone, back],
 			gone != before and back == before)
-	tree.set_open(true)
+	await _fold_the_tree(false)
 
 
+## The tree folded, or open again. Under the studio's frame it has no fold
+## of its own (its head is hidden): it is out of sight while the left panel
+## shows another page, Parts.
+func _fold_the_tree(folded: bool) -> void:
+	var left: Control = _left()
+	if left != null:
+		left.call("choose", "Parts" if folded else "Model")
+	else:
+		(_shell.get("outliner") as Outliner).set_open(not folded)
+	await _frames(2)
+
+
+## What the whole model's row says, open; folded, what the person is told
+## of the count: the folded tree's header, or under the frame the Model page
+## chosen again a moment (and Parts again after).
 func _tree_count(open: bool) -> String:
 	var tree: Outliner = _shell.get("outliner")
-	return tree._tree.get_root().get_text(1) if open else tree._count.text
+	if open:
+		return tree._tree.get_root().get_text(1)
+	if _left() == null:
+		return tree._count.text
+	await _fold_the_tree(false)
+	var said: String = tree._tree.get_root().get_text(1)
+	await _fold_the_tree(true)
+	return said
 
 
 const EYE_WORDS := 0
@@ -576,9 +620,15 @@ func _looked_again() -> void:
 func _row_says(path: String, button: int) -> String:
 	var tree: Outliner = _shell.get("outliner")
 	var row: TreeItem = tree._find(tree._tree.get_root(), path)
-	if row == null or row.get_button_count(1) <= button:
+	if row == null:
 		return ""
-	return row.get_button_tooltip_text(1, button)
+	# Both show on the row under the pointer (Outliner.hover), each in its
+	# place; at rest only a hidden row's eye or a locked row's lock.
+	tree.hover(row)
+	var says: String = row.get_button_tooltip_text(Outliner.TOGGLES, button) \
+		if row.get_button_count(Outliner.TOGGLES) > button else ""
+	tree.hover(null)
+	return says
 
 
 # -- reading the world --------------------------------------------------------

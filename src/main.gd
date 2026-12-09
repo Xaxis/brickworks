@@ -2969,13 +2969,18 @@ func _ready() -> void:
 		await _show_whole()
 	# Every other address's page lifts its screen once the studio is made
 	# ("ui"); one that opens a model waits for this (src/boot/shell.html,
-	# whenUp).
+	# whenUp). The model it opened framed in the frame that screen lifts on,
+	# as "Opened" is said: framed only a frame on, a browser drawing in
+	# software showed a second of the last view's close-up under "Opened"
+	# (uxaudit5 item 8).
+	if placed > 0:
+		_frame_opened()
 	_mark_shown()
 
 	# Wait a frame so the deferred batch rebuild has run and the bounds are
 	# real before framing them.
 	await get_tree().process_frame
-	_camera.frame(_built_bounds())
+	_frame_opened()
 	# The window's other tabs as it left them (tabs.json), after its own
 	# model: only on a start that brought that back, not one that opened a
 	# model it was given. Until then tabs.json is not written (_keep_tabs).
@@ -3105,7 +3110,7 @@ func _ready() -> void:
 	if not booklet.is_empty():
 		var said: String = await _export_booklet(booklet)
 		print("booklet %s" % said)
-		get_tree().quit(0 if said.begins_with("wrote") else 1)
+		get_tree().quit(0 if said.begins_with("Wrote") else 1)
 
 
 ## Write the baseplate out every time something is stood up on it.
@@ -7959,16 +7964,62 @@ func open_document() -> DocView:
 func _document_for_open(always: bool = false) -> ModelDocument:
 	if not always and DocumentManager.untouched(_docs.active().doc):
 		return null
+	var from: DocView = _docs.active()
 	# The window's first document, its tab closed and its model emptied
 	# (_drop_view): the new tab's, rather than a world more.
 	var spare: ModelDocument = _docs.parked()
+	var doc: ModelDocument = null
 	if spare != null:
 		var view: DocView = _docs.unpark(spare)
 		view.camera = {}
+		# What its last open said is not this one's (_give_back_tab).
+		spare.store.not_opened = ""
 		_docs.show_view(view)
 		_show_tabs()
-		return spare
-	return open_document().doc
+		doc = spare
+	else:
+		doc = open_document().doc
+	_fresh_tab = {"doc": doc, "from": from, "born": doc.world.generation()}
+	return doc
+
+
+## The tab an open or New made for itself (_document_for_open) until something
+## lands in it: its document, the tab shown before it, and its world's
+## generation then ({} for none). An open that did not open leaves nothing in
+## it, and the tab goes again (_give_back_tab).
+var _fresh_tab: Dictionary = {}
+
+
+## An open that made a tab of its own and did not open (its store's
+## not_opened said, nothing laid or begun in it since it was made): that empty
+## Untitled tab taken off the strip, quietly, and the tab it was asked from
+## shown again, the open's words left as they were said. Left, a file that
+## was not LDraw opened an empty Untitled tab over the person's model, the
+## status line saying the model was not opened (redprobes3, empty_open: as
+## File › Open did before tabs, the model stays as it was). Once the open is
+## over (ModelBar.is_opening); kept waiting while it has not begun.
+func _give_back_tab() -> void:
+	if _fresh_tab.is_empty() or (_bar != null and _bar.is_opening()):
+		return
+	var doc: ModelDocument = _fresh_tab["doc"]
+	var from: DocView = _fresh_tab["from"]
+	var view: DocView = _docs.view_of(doc) if doc != null and doc.is_open else null
+	if view == null or view != _docs.active() or doc.world.generation() != int(_fresh_tab["born"]):
+		_fresh_tab = {}
+		return
+	if doc.store.not_opened.is_empty() or not DocumentManager.untouched(doc):
+		return
+	_fresh_tab = {}
+	if from == null or not _docs.views.has(from):
+		return
+	# Why it did not open, as the open said it: showing the tab again put
+	# the status line back to nothing (From a file's sentence was gone).
+	var said: String = _bar.status_text()
+	_docs.show_view(from)
+	_docs.remove(view, doc.store.journal.is_empty())
+	_show_tabs()
+	if not said.is_empty() and _bar.status_text() != said:
+		_bar.say_again(said)
 
 
 ## A document of its own: its world and builder under Documents, hidden until
@@ -8239,8 +8290,14 @@ func _named(view: DocView) -> String:
 
 ## Where the next start finds the window's tabs, beside the tab's autosave.
 const TABS_FILE := "tabs.json"
-## The window's tabs' commands, run by their keys (_unhandled_key_input).
-const TAB_COMMANDS: Array[String] = ["close_tab", "next_tab", "previous_tab", "reopen_tab"]
+## The commands whose own key (Shell._add) runs them as their menu rows do
+## (_unhandled_key_input): no verb or shortcut of the key's answers them, and
+## the key's letter alone does something else in _key_pressed. The window's
+## tabs' Ctrl+W, Ctrl+Shift+T and a browser's Alt+Shift+T did nothing, and
+## New tab's Ctrl+T went to T's tip; Print instructions' Ctrl+P opened the
+## Parts list, P's, and History's Ctrl+Alt+Z undid, Ctrl+Z's (keys4fix).
+const ROW_KEYS: Array[String] = ["close_tab", "new_tab", "next_tab", "previous_tab", "reopen_tab",
+	"instructions", "history"]
 ## Closed tabs kept for Reopen closed tab, newest last.
 const CLOSED_KEPT := 20
 ## How long a closed tab's journal is kept, s (docmodel.md 3.4: a week).
@@ -8886,12 +8943,12 @@ func _build_ui() -> void:
 		# Not again for a big model framed as it was first drawn: the
 		# person may have turned the view since.
 		if _framed_in != _world.generation():
-			_camera.frame(_built_bounds()))
+			_frame_opened())
 	# A big model on the screen before it is whole (ModelStore.shown): its
 	# floor laid and the view framed on it then.
 	_store.shown.connect(func() -> void:
 		_lay_baseplate()
-		_camera.frame(_built_bounds())
+		_frame_opened()
 		_framed_in = _world.generation())
 
 	var layout := HBoxContainer.new()
@@ -9873,6 +9930,8 @@ func _build_ui() -> void:
 			if bar != null:
 				bar.call("show_state"))
 		_steps.booklet_toggled.connect(_show_booklet_page)
+		_steps.booklet_toggled.connect(_booklet_workspace)
+		_steps.booklet_file_wanted.connect(booklet_to)
 	_builder.selection_changed.connect(func(count: int) -> void:
 		_outline.show_selection(_builder.selection)
 		_tell_bin_selection()
@@ -9940,6 +9999,7 @@ func _build_ui() -> void:
 	# A wheel, a swipe or a button over a panel is the panel's. See
 	# CadCamera._begins_over_interface.
 	_camera.over_interface = _over_interface
+	_camera.wheel_kept = _wheel_kept
 	_built = true
 	# Shown, the assistant's panel comes as the window's first frame is drawn:
 	# its code is the biggest the app has, and before that frame it held
@@ -10436,9 +10496,11 @@ func _make_brickify() -> void:
 	brickify.world = _world
 	brickify.builder = _builder
 	brickify.scenery = _store.scenery
-	_add_to_hud(brickify)
-	_inset(brickify, 400.0, 690.0)
-	get_viewport().size_changed.connect(func() -> void: _inset(brickify, 400.0, 690.0))
+	# A dialog over the model (a sheet on a phone): the dim, its title and ×,
+	# its choices scrolling and Cancel and Brickify in its foot (uxaudit5 #9).
+	# Once the build is down it stands aside under the bar's right end.
+	BwPanel.hold(self, "Brickify", brickify, 460.0)
+	brickify.stand_beside = func() -> Control: return _bar.account_button() if _bar != null else null
 	brickify.said.connect(func(text: String) -> void: _bar.say(text))
 	brickify.placing.connect(func(name: String) -> void:
 		if _shell != null:
@@ -10551,6 +10613,8 @@ func _make_render() -> void:
 		render.rig_lights.append(light)
 	render.named = _bar.model_name
 	render.player = _motions
+	# Its Queue tab shows this window's queue (RenderQueue.of).
+	render.queue_app = self
 	# lights (APP_UX5 #7): Render's Lights in the model change the model,
 	# kept as any change is, never one shared to look at; a new light is set
 	# over the selection, or over what is built.
@@ -10939,6 +11003,82 @@ func _show_booklet_page(open: bool) -> void:
 	_booklet_page.call("open")
 
 
+## The Booklet as one workspace (uxaudit5 #1): as it opens, the parts on the
+## left and the inspector on the right fold to their rails, so the page is
+## drawn big in the middle, the Booklet's panel beside it and the timeline's
+## steps under it, as Studio's Instruction Maker is one mode; as it closes,
+## the sides that were open come back. A side opened meanwhile stays open.
+## Under the studio's frame only: a phone's Booklet is its timeline's More.
+func _booklet_workspace(open: bool) -> void:
+	if _frame == null or _phone != null:
+		return
+	# Told again as the tool column it stands in comes into sight (its
+	# visibility in the tree changes, not its own): folded already, the second
+	# telling found both sides shut and kept none to bring back.
+	if open == _booklet_working:
+		return
+	_booklet_working = open
+	if open:
+		_booklet_folded.clear()
+		for side: String in ["left", "right"]:
+			if side_open(side):
+				_booklet_folded.append(side)
+		# Under 1350 across the sides take turns, and the inspector folded
+		# brings back the parts it took the place of (_column_toggled, once
+		# its slide ends): the Booklet folds both, so nothing is owed back,
+		# and at 1180 the page was 452 wide with the parts out again.
+		_frame_folded_left = false
+		for _pass: int in 2:
+			for side: String in ["right", "left"]:
+				if side_open(side):
+					fold_side(side)
+		return
+	for side: String in _booklet_folded:
+		unfold_side(side)
+	_booklet_folded.clear()
+
+
+## The sides the Booklet folded as it opened, to bring back as it closes.
+var _booklet_folded: Array[String] = []
+## The Booklet is the workspace now ([method _booklet_workspace]).
+var _booklet_working: bool = false
+
+
+## The Booklet open on its [param section] ("step" or "setup"): Page setup…
+## under the studio's frame (PageSetupDialog.show_section).
+func open_booklet_on(section: String) -> void:
+	if not _steps.booklet_open():
+		await toggle_booklet()
+	if _steps.booklet_open():
+		_steps.show_section(section)
+
+
+## A file of the booklet from its panel's foot or its More ([param kind]
+## "pdf", "png", "html-long-light", "html-steps-light", or "tab" to read it
+## in a tab of its own). In a browser it is drawn into the window's own
+## frame (BookletTab.open_frame), never a tab it leaves for, then saved; on
+## the desktop, where the person chooses (SaveTo), as Print instructions…
+## asks, a PDF first.
+func booklet_to(kind: String) -> void:
+	if _booklet_busy():
+		_bar.say("Already drawing the booklet…")
+		return
+	if _share_view != null and _share_view.played:
+		_play_reset()
+	if not OS.has_feature("web"):
+		await _export_booklet()
+		return
+	if kind == "tab":
+		BookletTab.open()
+		await _export_booklet()
+		return
+	BookletTab.open_frame()
+	var made: String = await _export_booklet()
+	if not is_instance_valid(_booklet_out) or not _booklet_out.shown or made == BOOKLET_CHANGED:
+		return
+	await save_booklet_as(kind)
+
+
 ## The booklet's page laid out by hand, over the whole window.
 func _make_page_editor() -> void:
 	var editor: Control = Later.make(&"PageEditor")
@@ -11028,7 +11168,7 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 		if not _world.bricks().any(func(brick: BrickWorld.Brick) -> bool:
 				return not leave.has(brick.id)):
 			_bar.say("Nothing to write instructions for")
-			return "nothing to write instructions for"
+			return "Nothing to write instructions for"
 		# How the booklet draws the model's plastic, built while the dialog
 		# is up (BookletMaker.warm): built in its first picture, it was a
 		# second of a frame on a first start.
@@ -11116,8 +11256,8 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 	if job.cancelled or made.is_empty():
 		_booklet_out.finish(false)
 		job.end()
-		var why: String = "stopped drawing the booklet" if job.cancelled \
-			else "nothing to write instructions for"
+		var why: String = "Stopped drawing the booklet" if job.cancelled \
+			else "Nothing to write instructions for"
 		_bar.say(why)
 		return why
 	job.say("Opening the booklet…")
@@ -11127,10 +11267,10 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 	var note: String
 	if not to.is_empty():
 		if not written:
-			note = "could not write %s" % to
+			note = Download.NOT_WRITTEN % to
 		else:
 			SaveTo.wrote(to)
-			note = "wrote %s, %d steps" % [to, steps]
+			note = "Wrote %s, %d steps" % [to, steps]
 			# And a PDF of it beside it, which Show in folder then shows: the
 			# web's booklet saves one, and the desktop saved only the page
 			# (walk256 D9, 2026-10-25). A session's or a command line's
@@ -11150,8 +11290,10 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 				note = _open_booklet(to, steps, _booklet_out, pdf)
 			elif not pdf_to.is_empty():
 				note = _booklet_pdf_said(pdf, pdf_to, steps)
+	elif _booklet_out.shown and BookletTab.in_frame():
+		note = Language.count(steps, "The booklet is ready, %d step", "The booklet is ready, %d steps") % steps
 	elif _booklet_out.shown:
-		note = "the booklet is open in a new tab, %d steps" % steps
+		note = "The booklet is open in a new tab, %d steps" % steps
 	else:
 		note = Download.give(_booklet_out.kept(), file_name, "text/html")
 	# A picture behind the pages the model's file names and does not carry
@@ -11178,11 +11320,11 @@ const BOOKLET_PAGES := "user://booklets"
 ## PDF, opened in the reader the system has for one, or where it is.
 func _booklet_pdf_said(pdf: String, wanted: String, steps: int) -> String:
 	if pdf.is_empty():
-		return "could not write the PDF %s" % wanted
+		return "Could not write the PDF %s" % wanted
 	if Later.script(&"BookletMaker").open_when_written and SaveTo.open(pdf):
-		return "the instructions are saved as a PDF and open in your PDF reader, %d steps: %s%s" % [
+		return "The instructions are saved as a PDF and open in your PDF reader, %d steps: %s%s" % [
 			steps, pdf, _pdf_missed]
-	return "the instructions are saved as a PDF, %d steps: %s%s" % [steps, pdf, _pdf_missed]
+	return "The instructions are saved as a PDF, %d steps: %s%s" % [steps, pdf, _pdf_missed]
 
 
 ## BookletMaker.warm, its script compiled on a worker first, the frames
@@ -11204,9 +11346,9 @@ func _save_booklet(kind: String, reply: Callable) -> void:
 
 func save_booklet_as(kind: String, to: String = "") -> String:
 	if not is_instance_valid(_booklet_out) or _booklet_out.source() == null:
-		return "the booklet is not there to save: make the instructions again"
+		return "The booklet is not there to save: make the instructions again"
 	if _booklet_writing:
-		return "already saving the booklet…"
+		return "Already saving the booklet…"
 	if kind.begins_with("html"):
 		return await _save_booklet_html(kind, to)
 	var pdf: bool = kind != "png"
@@ -11218,7 +11360,7 @@ func save_booklet_as(kind: String, to: String = "") -> String:
 		to = await SaveTo.ask(name, "", "Save the instructions as a PDF" if pdf
 			else "Save the instructions' pages as pictures")
 		if to.is_empty():
-			return "not saved"
+			return "Not saved"
 	_booklet_writing = true
 	var started: int = Time.get_ticks_msec()
 	var job: Working.Job = Working.begin("Writing the PDF…" if pdf else "Drawing the pages…")
@@ -11264,15 +11406,15 @@ func save_booklet_as(kind: String, to: String = "") -> String:
 	var seconds: float = (Time.get_ticks_msec() - started) / 1000.0
 	if web:
 		DirAccess.remove_absolute(part)
-		var said: String = ("downloaded %s, %d pages%s" % [name, pages, _pdf_missed]) if ok \
-			else "could not save the booklet"
+		var said: String = ("Downloaded %s, %d pages%s" % [name, pages, _pdf_missed]) if ok \
+			else "Could not save the booklet"
 		_bar.say(said)
 		return said
 	if not ok:
-		_bar.say("Could not write %s" % written)
-		return "could not write %s" % written
+		_bar.say(Download.NOT_WRITTEN % written)
+		return Download.NOT_WRITTEN % written
 	SaveTo.wrote(written)
-	var line: String = "wrote %s, %d pages in %.1f s: %s%s" % [written.get_file(), pages, seconds,
+	var line: String = "Wrote %s, %d pages in %.1f s: %s%s" % [written.get_file(), pages, seconds,
 		written, _pdf_missed]
 	_bar.say(line)
 	return line
@@ -11295,7 +11437,7 @@ func _save_booklet_html(kind: String, to: String) -> String:
 		to = await SaveTo.ask(name, "", "Save the instructions as a web page" if long
 			else "Save the instructions as a web page a step")
 		if to.is_empty():
-			return "not saved"
+			return "Not saved"
 	_booklet_writing = true
 	var job: Working.Job = Working.begin("Writing the web page…")
 	var written: String = to if not web else "user://" + name
@@ -11314,12 +11456,12 @@ func _save_booklet_html(kind: String, to: String) -> String:
 	_booklet_writing = false
 	var said: String
 	if not ok:
-		said = "could not save the booklet as a web page" if web else "could not write %s" % written
+		said = "Could not save the booklet as a web page" if web else Download.NOT_WRITTEN % written
 	elif web:
-		said = "downloaded %s, %d steps" % [name, steps]
+		said = "Downloaded %s, %d steps" % [name, steps]
 	else:
 		SaveTo.wrote(written)
-		said = "wrote %s, %d steps: %s" % [written.get_file(), steps, written]
+		said = "Wrote %s, %d steps: %s" % [written.get_file(), steps, written]
 	_bar.say(said)
 	return said
 
@@ -11376,10 +11518,10 @@ static func _into_place(part: String, to: String, whole: bool) -> bool:
 func _open_booklet(path: String, steps: int, out: Node, pdf: String = "") -> String:
 	if out.shown or out.url().is_empty() and SaveTo.open(path):
 		if not pdf.is_empty():
-			return "the booklet is open in your browser, %d steps, and saved beside it as a PDF: %s" \
+			return "The booklet is open in your browser, %d steps, and saved beside it as a PDF: %s" \
 				% [steps, pdf]
-		return "the booklet is open in your browser, %d steps: %s" % [steps, path]
-	return "no browser could open the booklet: it is saved in %s, %d steps%s" % [path, steps,
+		return "The booklet is open in your browser, %d steps: %s" % [steps, path]
+	return "No browser could open the booklet: it is saved in %s, %d steps%s" % [path, steps,
 		(", and as a PDF in %s" % pdf) if not pdf.is_empty() else ""]
 
 
@@ -11414,9 +11556,19 @@ func _booklet_wanted() -> void:
 	# A shared model's booklet is of the model as it was built.
 	if _share_view != null and _share_view.played:
 		_play_reset()
-	if OS.has_feature("web"):
-		BookletTab.open()
-	await _export_booklet()
+	if not OS.has_feature("web"):
+		await _export_booklet()
+		return
+	if BookletTab.tab_asked():
+		await booklet_to("tab")
+		return
+	# Printed from the window (uxaudit5 #1): drawn into a frame of the app's
+	# own page, out of sight, and the browser's print asked for once it is
+	# whole. It opened a tab of its own, with its own bar, type and mark.
+	BookletTab.open_frame()
+	var made: String = await _export_booklet()
+	if is_instance_valid(_booklet_out) and _booklet_out.shown and made != BOOKLET_CHANGED:
+		BookletTab.print_frame()
 
 
 ## Whether a booklet is being drawn (BookletMaker.busy), or its bar is up
@@ -11449,6 +11601,12 @@ func _camera_box() -> AABB:
 
 func _built_bounds() -> AABB:
 	var bounds: AABB = _model_bounds()
+	# And where the parts on their way go (a browser fetches them as the model
+	# opens): framed on those landed alone, the corner shop opened on a
+	# close-up of the one wall whose parts had come (uxaudit5 item 8).
+	var coming: AABB = _store.awaited_box() if _store != null else AABB()
+	if coming.size.length_squared() > 0.0:
+		bounds = coming if bounds.size.length_squared() <= 0.0 else bounds.merge(coming)
 	if bounds.size.length_squared() > 0.0:
 		return bounds
 	# Everything, including the scenery, when nothing has been built —
@@ -12719,6 +12877,23 @@ func _open_colours(anchor: Control) -> void:
 		return
 	var picker := ColourPicker.new()
 	picker.library = _library
+	_dress_picker(picker)
+	# No taller than the window has room for with the title row and its face.
+	var room: float = get_viewport().get_visible_rect().size.y - BwPopover.EDGE * 2.0 - COLOURS_CHROME
+	picker.custom_minimum_size = Vector2(COLOURS_SIZE.x, clampf(room, COLOURS_LEAST, COLOURS_SIZE.y))
+	var popover: BwPopover = BwPopover.open_at(anchor, picker, tr("All colours"), true)
+	_colour_picker = picker
+	picker.picked.connect(func(code: int) -> void:
+		pick_colour(code)
+		popover.close())
+	# The keys in its search, a colour found by typing its name.
+	picker.focus_search.call_deferred()
+
+
+## A picker dressed for what a colour would act on now, as every picker is
+## (the inspector's popover, the Parts panel's colours grown in place): the
+## part whose colours lead, the colour lit as in use, "Only parts made in it".
+func _dress_picker(picker: ColourPicker) -> void:
 	# What the part in hand (or the one selected) comes in, first.
 	if _swatch_paints():
 		# What is selected is what a colour paints: its part's colours lead
@@ -12734,16 +12909,6 @@ func _open_colours(anchor: Control) -> void:
 		# "Only parts made in it": the browser lists by the bin's box.
 		picker.only_made = _bin.get("_only_made")
 	picker.chosen = _colour_in_use()
-	# No taller than the window has room for with the title row and its face.
-	var room: float = get_viewport().get_visible_rect().size.y - BwPopover.EDGE * 2.0 - COLOURS_CHROME
-	picker.custom_minimum_size = Vector2(COLOURS_SIZE.x, clampf(room, COLOURS_LEAST, COLOURS_SIZE.y))
-	var popover: BwPopover = BwPopover.open_at(anchor, picker, tr("All colours"), true)
-	_colour_picker = picker
-	picker.picked.connect(func(code: int) -> void:
-		pick_colour(code)
-		popover.close())
-	# The keys in its search, a colour found by typing its name.
-	picker.focus_search.call_deferred()
 
 
 ## The picker in sight (All colours), for a check and the keys; null when shut.
@@ -12864,6 +13029,15 @@ func _colours_for_parts(from: Control = null) -> void:
 	# about the part in hand, which the browser took and the bin never saw.
 	if _selection_card != null and parts_dock() != null:
 		_bin.about_part(_builder.held_part)
+		# Where the Parts panel is docked, its colours grow in place into the
+		# whole picker (splitpanel): one picker, where the colours already
+		# are. Its Model or Steps page showing, Parts is shown first.
+		var left: Node = _frame.left if _frame != null else null
+		if left != null and (left as Control).is_visible_in_tree() and _phone == null:
+			if str(left.call("chosen")) != "Parts":
+				left.call("choose", "Parts")
+			if bool(parts_dock().call("show_all_colours")):
+				return
 		# Else (a key, a menu row) by the parts' "All N colours" at the left
 		# panel's foot. It guessed by names: the browser's header swatch, which
 		# the frame hides, then "InHand", a row since gone, then the whole
@@ -13866,6 +14040,13 @@ func open_render() -> void:
 	_render.open()
 
 
+## Tools › Render queue… and Render each saved view: Render opened on its
+## Queue tab, where the queue's list and the saved views are (uxaudit5 #2).
+func open_render_queue() -> void:
+	open_render()
+	_render.call("show_queue")
+
+
 ## Make, Cable, hose or chain…; Make, Reshape the hose or chain.
 func open_flex() -> void:
 	if _measure != null:
@@ -14152,6 +14333,10 @@ func parts_dock() -> Control:
 	# A swatch of its palette pressed paints what is selected, as everywhere
 	# (pick_colour): it only set the colour in hand (uxaudit4 item 1).
 	_parts_dock.swatch_pressed.connect(_on_swatch_pressed)
+	# Its colours grown into the whole picker in place (splitpanel): dressed as
+	# the inspector's popover is, and the picker in sight for the keys.
+	_parts_dock.set(&"dress_picker", _dress_picker)
+	_parts_dock.connect(&"picker_shown", func(picker: ColourPicker) -> void: _colour_picker = picker)
 	_parts_dock.part_drag_moved.connect(_on_part_drag_moved)
 	_parts_dock.part_dropped.connect(_on_part_dropped)
 	# A construction from Techniques held whole, as the bin's is.
@@ -14220,6 +14405,24 @@ func _on_landed() -> void:
 	_on_model_changed()
 	if _store.awaited.is_empty():
 		_bar.say("%d bricks" % Inventory.pieces_in(_world, _library, _store.scenery))
+		# Framed again on the parts as they are, where nobody has turned the
+		# view since the open framed it on where they were coming.
+		if _opened_aim.size() == 2 and int(_opened_aim[0]) == _world.generation() \
+				and _camera_aim() == _opened_aim[1]:
+			_frame_opened()
+
+
+## The view an open framed: [the world's generation, the camera's aim], or
+## [] (_frame_opened).
+var _opened_aim: Array = []
+
+
+## The view framed on a model just opened, the parts still on their way with
+## it (_built_bounds), and kept: the parts once all here frame it again while
+## the view is as this left it (_on_landed).
+func _frame_opened() -> void:
+	_camera.frame(_built_bounds())
+	_opened_aim = [_world.generation(), _camera_aim()]
 
 
 ## A part that could not be fetched, asked again too (PartLibrary.RETRY_AFTER).
@@ -15345,6 +15548,8 @@ func _process_main(_delta: float) -> void:
 		_tab_wanted = null
 		if _docs.views.has(wanted):
 			_docs.show_view(wanted)
+	# A tab an open made for itself and did not open in, given back.
+	_give_back_tab()
 	# DocRebind's reading of the window's scripts, done a little a frame
 	# before the first switch needs it (warm_rebind).
 	if not _rebind_warm.is_empty():
@@ -15373,7 +15578,10 @@ func _process_main(_delta: float) -> void:
 	# An empty model's line said once, where the eye is (uxfixG): the Model
 	# tab says it while it shows (Outliner, its ModelEmpty), else this does.
 	# It was said three times at once, the tab, here and the inspector.
-	if first_words or _counts_base.begins_with("Nothing built yet") and _model_tab_shown():
+	# And not while Build your first model's card says what to do first
+	# (FirstBuild): one instruction at a time (uxaudit5 item 3).
+	var guided: bool = _shell != null and _shell.first_build != null and _shell.first_build.is_running()
+	if first_words or _counts_base.begins_with("Nothing built yet") and (_model_tab_shown() or guided):
 		line = ""
 	if _stats_shown:
 		line += " · fps %.0f" % Engine.get_frames_per_second()
@@ -17683,6 +17891,69 @@ func _over_interface(point: Vector2) -> bool:
 	return _over_panel_at(point)
 
 
+## Whether the interface keeps a wheel, a swipe or a pinch at a point
+## (CadCamera.wheel_kept). Beside the model, as for a press: a panel's.
+## Over the model's room, only what scrolls keeps it, or a dialog, a drawer
+## or an overlay laid over the room: the view cube, the notices and
+## Simple's round buttons and lines float there and let it through. The
+## cube kept every wheel and pinch (any control under the pointer did), so
+## a zoom with the pointer drifted onto it did nothing (zoomfix, 12-09).
+func _wheel_kept(point: Vector2) -> bool:
+	if not BwDialog.open_now().is_empty():
+		return true
+	if _over_model == null or not _model_rect().has_point(point):
+		return _over_interface(point)
+	# What the window found under the pointer, as _over_interface asks: a
+	# trackpad sends sixty events a second, and _front_at walks every node,
+	# the model's parts among them.
+	var front: Control = get_viewport().gui_get_hovered_control()
+	if front != null and not (_cursors != null and _cursors.is_shield(front)) and _scrolls(front):
+		return true
+	return _over_panel_at(point) and not _floats_at(point)
+
+
+## Whether a point is on something that floats over the model's room and
+## does not scroll ([method _wheel_kept]).
+func _floats_at(point: Vector2) -> bool:
+	if _layer == &"simple":
+		var more: Control = _simple.get("_more") as Control
+		if more != null and more.is_visible_in_tree() and bool(more.call("covers", point)):
+			return false
+		return _simple.covers(point)
+	var floating: Array[Control] = [_gizmo, _notices]
+	# The sub-assembly's banner and See inside's bar, over the room's top.
+	if _shell != null:
+		floating.append(_shell.banner)
+		if _shell.see_inside != null:
+			floating.append(_shell.see_inside.bar)
+	for float_over: Control in floating:
+		if float_over != null and float_over.is_visible_in_tree() \
+				and float_over.get_global_rect().has_point(point):
+			return true
+	return false
+
+
+## Whether a wheel at [param control] scrolls it or something it is in: a
+## list, a text, a slider, or a scrolled box with more than it shows.
+static func _scrolls(control: Control) -> bool:
+	var at: Node = control
+	while at is Control:
+		if at is ItemList or at is Tree or at is TextEdit or at is GraphEdit \
+				or at is ScrollBar or at is Slider or at is SpinBox:
+			return true
+		if at is ScrollContainer:
+			var box: ScrollContainer = at
+			if box.get_v_scroll_bar().visible or box.get_h_scroll_bar().visible:
+				return true
+		if at is RichTextLabel and (at as RichTextLabel).scroll_active \
+				and (at as RichTextLabel).get_v_scroll_bar().visible:
+			return true
+		if (at as Control).is_set_as_top_level():
+			break
+		at = at.get_parent()
+	return false
+
+
 func _over_panel_at(point: Vector2) -> bool:
 	# In Simple the studio's own panels are put away, open or not: only
 	# Simple's layer, with the notices in it, and what is over everything.
@@ -17930,13 +18201,6 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## File, Render queue…'s panel while it is up, else null: found by its group
-## (RenderQueue.GROUP), so its script loads only when it is first asked for.
-func _render_queue_up() -> Control:
-	var queue: Control = get_tree().get_first_node_in_group("render_queue") as Control
-	return queue if queue != null and queue.is_visible_in_tree() else null
-
-
 func _escape_closes_something() -> bool:
 	return _grabbing or (_marquee != null and _marquee.is_drawing()) \
 		or (_mosaic_made != null and _mosaic_made.visible) \
@@ -17947,7 +18211,6 @@ func _escape_closes_something() -> bool:
 		or (_elements_made != null and _elements_made.visible) \
 		or not _builder.selection.is_empty() \
 		or (_inventory_made != null and _inventory_made.is_showing()) \
-		or _render_queue_up() != null \
 		or (_steps != null and _steps.is_playing_back()) \
 		or (_build_mode != null and _build_mode.is_open()) \
 		or (_verbs != null and _verbs.mode != "select") \
@@ -18030,10 +18293,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	# (Shell.WHILE_LAYING): nothing reads it or changes it until it is down.
 	if _store.laying and (_shell == null or not _shell.can(command)) and _zoom_key(key) == 0:
 		return
-	# The window's tabs' keys run their commands as their menu rows do: no
-	# verb or shortcut of the key's own answers them (Shell.handle_key), and
-	# Ctrl+W, Ctrl+Shift+T and a browser's Alt+Shift+T did nothing.
-	if command in TAB_COMMANDS:
+	# Their keys run these commands as their menu rows do (ROW_KEYS).
+	if command in ROW_KEYS:
 		_shell.run(command)
 	elif command.is_empty():
 		_key_pressed(key)
@@ -18360,12 +18621,6 @@ func _key_pressed(key: InputEventKey) -> void:
 			# hides away and left the list up.
 			if _inventory_made != null and _inventory_made.is_showing():
 				_inventory_made.hide_list()
-				return
-			# File, Render queue…'s panel, over the model's corner as these
-			# are: Escape left it up (APP_UX4, quiet). What is queued goes on.
-			var queue: Control = _render_queue_up()
-			if queue != null:
-				queue.call("close")
 				return
 			# Back to Select with nothing in hand, from placing or any
 			# other tool — and on down the ladder in the same press, so

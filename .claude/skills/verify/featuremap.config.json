@@ -1079,7 +1079,7 @@
       "kind": "ui",
       "label": "brickify a 3d model",
       "entry": "src/ui/brickify_dialog.gd",
-      "reach": "godot --path . --resolution 1400x900 --script src/dev/brickify_ui_probe.gd  (or I in the app; node tools/web/brickify_flow.mjs --url=<a preview>/app in a browser, and node tools/web/mesh_formats_flow.mjs --url=<a preview>/app for every kind of file)",
+      "reach": "godot --path . --resolution 1400x900 --script src/dev/brickify_ui_probe.gd  (or Ctrl+I in the app: a dialog over the dimmed model, Cancel and Brickify in its foot; laid, it stands aside under the bar with Done; PROBE_SIZE=1440x900 tools/probe.sh bookletws_probe; node tools/web/brickify_flow.mjs --url=<a preview>/app in a browser, and node tools/web/mesh_formats_flow.mjs --url=<a preview>/app for every kind of file)",
       "area": "brickify"
     },
     {
@@ -1240,7 +1240,7 @@
       "kind": "ui",
       "label": "photo-real render",
       "entry": "src/ui/render_dialog.gd",
-      "reach": "godot --path . --resolution 1280x800 --script src/dev/render_probe.gd  (File, Render…, or the toolbar's camera)  /  node tools/web/render_flow.mjs --url=<preview>/app",
+      "reach": "godot --path . --resolution 1280x800 --script src/dev/render_probe.gd  (File, Render…, or the toolbar's camera: the kind at the head, the kind's and look's choices only, Render, then Save after a look)  /  PROBE_SIZE=1440x900 tools/probe.sh uxfixh_render_probe  /  node tools/web/render_flow.mjs --url=<preview>/app",
       "area": "view"
     },
     {
@@ -4236,7 +4236,7 @@
       "kind": "cli",
       "label": "first build probe",
       "entry": "src/dev/first_build_probe.gd",
-      "reach": "PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh first_build_probe; -- --simple, --light, --skip   (a first visit's welcome, three doors; the guided house by pressing what the status line names; nothing over the model)",
+      "reach": "PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh first_build_probe; -- --simple, --light, --skip   (a first visit's welcome, three doors; the guided house by pressing what the card beside the glow names; a place off the glow refused; no status-line hint under the card)",
       "area": "building"
     },
     {
@@ -4453,7 +4453,7 @@
       "kind": "ui",
       "label": "render queue",
       "entry": "src/ui/render_queue.gd",
-      "reach": "godot --path .  (File, Render queue…, Add this view; render_queue over MCP)  /  tools/probe.sh pathtrace",
+      "reach": "godot --path .  (File, Render queue… opens Render on its Queue tab: Add this view, the saved views under it; render_queue over MCP)  /  tools/probe.sh pathtrace  /  PROBE_SIZE=1440x900 tools/probe.sh uxfixh_render_probe",
       "area": "view"
     },
     {
@@ -4768,7 +4768,7 @@
       "kind": "ui",
       "label": "the booklet's page setup",
       "entry": "src/ui/page_setup_dialog.gd",
-      "reach": "godot --path .  (B opens the timeline; Build, Booklet page, Page setup…: Paper (the booklet's own 269 x 199, A4, US Letter, A5), Orientation, Margins, Page colour, Picture behind (its kind and KB in the file, or Missing from the file), Step numbers, Parts pictures, Style with Remove… and Keep as a style; then Instructions, Save as PDF; page_setup over MCP, remove_style= too)",
+      "reach": "godot --path .  (the tool bar's Booklet, its head's Page setup, or Build, Booklet page, Page setup…: the Booklet panel's section beside the page under the studio's frame, a dialog with Cancel and Done in its foot on a phone; PROBE_SIZE=1440x900 tools/probe.sh bookletws_probe; Paper (the booklet's own 269 x 199, A4, US Letter, A5), Orientation, Margins, Page colour, Picture behind (its kind and KB in the file, or Missing from the file), Step numbers, Parts pictures, Style with Remove… and Save style; then the Booklet's Print or Save as PDF; page_setup over MCP, remove_style= too)",
       "area": "view"
     },
     {
@@ -6106,6 +6106,34 @@
       "label": "announcements",
       "entry": "api/_announce.js",
       "reach": "python3 tools/minitest.py tests/test_announce.py   (api/admin.js's announce ops, api/plans.js's announce_due, notice_hide and notice_hidden, api/people.js's news and news_unsubscribe, against supabase/announce.sql in a Postgres of its own and a mocked Resend (tests/fixtures/announce/api_check.mjs): the gate, each audience counted and reached exactly, two presses one send, stale words refused, an edit unscheduling, the cron sending only as pressed, reads and clicks, edit marked edited, withdraw out of every list, the day's most per deployment, words over refused never cut, mail only to those who chose news before it went with RFC 8058 headers, unsubscribe, the notice's end and its per-person hide carried by feed_count, who it reached as rows of announcement_to and the list from announcement_counts, barred accounts out, the news mails' most a day, the quota stop and the pace beside sign-in codes, a send already gone skipped, the cron off brickworks.diy sending only test ones and mailing nobody, the unsubscribe secret, the footer address, every act audited; the SQL on the project rolled back: tools/apply_sql.mjs supabase/announce.sql --dry --try=tools/announce_try.sql and supabase/announce2.sql --dry --try=tools/announce2_try.sql)",
+      "area": "web"
+    },
+    {
+      "kind": "lib",
+      "label": "the one mail template",
+      "entry": "api/_mail_template.js",
+      "reach": "python3 tools/minitest.py tests/test_mail_desk.py   (tests/fixtures/mail_desk/check.mjs: every block drawn and escaped, the owner's markup only in the desk's paragraphs, links only to a page or https, tables in a 600 px column with Outlook's fixed width, dark rules for prefers-color-scheme and Outlook.com, the hidden preheader, the foot with Unsubscribe and the address, the plain part; and every mail the site sends drawn in it: the sign-in code, the beta's, a feedback answer, news plain and designed, the comment and report digests, the owner's notifications. Pictures: heavy node tools/web/mail_shots.mjs --out=DIR, desktop and phone, light and dark)",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "the owner's mail desk",
+      "entry": "web/admin-announce.js",
+      "reach": "/admin#announcements/write   (api/_mail_desk.js, supabase/mail_desk.sql: People you pick by name, handle or email; the email's blocks (heading, paragraph, button, picture by path or upload, model by its link, divider) moved and taken out; the preview of the server's exact HTML, desktop or phone, light or dark; Send me a test to the owner's own address only; Sent says delivered, opened, clicked, bounced from the webhook's rows; tests/test_mail_desk.py and the mail desk browser flow)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "mail desk browser flow",
+      "entry": "tools/web/mail_desk_flow.mjs",
+      "reach": "heavy node --env-file=<only SUPABASE_URL, the two keys and MASTER_EMAIL=delivered+...@resend.dev> tools/web/mail_desk_flow.mjs --url=http://127.0.0.1:PORT --out=DIR   (over relay_server.mjs PORT --hold=announce with PG_MODULE, PG_BIN and a made-up NEWS_UNSUB_SECRET; never a preview or brickworks.diy: a throwaway chooses news, is found by her address and picked, the email designed in blocks with a model read from the gallery, the preview drawn light and dark, desktop and phone, kept and opened again, Send me a test to the owner's own address only, sent to the one picked; pictures at 1280 and 390, every control named; passes on \"mail_desk: all ok\")",
+      "area": "web"
+    },
+    {
+      "kind": "endpoint",
+      "label": "a mail's picture from the site",
+      "entry": "api/_mail_desk.js",
+      "reach": "GET /mail/p/<32 hex>.<png|jpg|webp|gif>   (api/people.js ?op=mail_picture: a picture the owner uploaded for a mail, from the public mail-pictures bucket, kept by the CDN a year; tests/test_mail_desk.py)",
       "area": "web"
     },
     {
@@ -8333,6 +8361,62 @@
       "entry": "src/dev/modelsteps_probe.gd",
       "reach": "tools/probe.sh modelsteps_probe -- --pictures=DIR   (windowed, 1440 x 900, dark and light: the left panel's Model tab, an empty model's one line and the car's kinds of parts a row each with picture, count, eye and lock, selecting and lit by the selection; its Steps tab, a row a step with the booklet's picture and the parts' pictures, a press going there and the row lit; 10194-1's rows opening under 100 ms. PROBE_SIZE=390x844 ... -- --phone: the Parts sheet's Model and Steps tabs, rows finger-sized)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "the wheel and trackpad in a browser",
+      "entry": "tools/web/wheel_flow.mjs",
+      "reach": "node --env-file=.env tools/web/wheel_flow.mjs --url=http://127.0.0.1:PORT/index.html [--table]   (WheelKind's reading: python3 tools/minitest.py tests/test_wheel_kind.py)",
+      "area": "view"
+    },
+    {
+      "kind": "ui",
+      "label": "the gallery's minifigures",
+      "entry": "web/figs.js",
+      "reach": "https://brickworks.diy/minifigures?q=luke&theme=Star%20Wars   (the gallery's Minifigures tab, switched in place: every LEGO minifigure from Rebrickable's catalogue, 48 a page from GET /api/share?op=figs (api/_figs.js); the gallery's search as typed: a name, a theme, a year, fig-000144, '4 parts'; themes as pills, most first; Filters: order, decade; web/minifigures.html written by tools/browse_pages.py; the header search's Minifigures group (api/_suggest.js); node --env-file=.env tools/web/sitecollection_flow.mjs --url=<relay>)",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "i have it and want on a card",
+      "entry": "web/card.js",
+      "reach": "every set card (/library, a list, a profile) and minifigure card (/minifigures): .keep.have at the card's foot (web/card.js haveHtml), [data-keep-main] I have it, then [data-keep-count] − n + (.n-shown), [data-keep-want] Want, a set's [data-keep-more] its lists; web/keep.js: a set by POST /api/collection {op:'own'}, a minifigure {op:'own', fig:true} (kept {set:'fig-000123', fig:true, name}); Want by POST /api/people?op=keep {list:'want', items:['fig:fig-000123']} (wanted_figs); signed out, sign in then the press (tools/web/sitecollection_flow.mjs)",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "a minifigure's page",
+      "entry": "api/_figs.js",
+      "reach": "https://brickworks.diy/library/fig/fig-000144   (api/share.js ?op=catalog_fig: its picture (/library/fig/N.webp, .page.webp: ?op=fig_photo from our storage, figs/card|page), its name, theme and year, I have it and I want it (figKeepHtml), and every set it comes in as cards; /de/library/fig/N in German, fr and es too)",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "your collection tab",
+      "entry": "web/profile.js",
+      "reach": "https://brickworks.diy/profile?tab=sets   (signed in: Collection; GET /api/people?op=my_collection: totals of sets, parts, minifigures, themes, wanted; I have / I want; a search as typed; sets and minifigures by theme with I have it and Want; What can I build? to /gallery?sort=owned; Show it on your profile, POST ?op=owned_choice; tools/web/sitecollection_flow.mjs)",
+      "area": "web"
+    },
+    {
+      "kind": "api",
+      "label": "/api/share?op=figs",
+      "entry": "api/_figs.js",
+      "reach": "curl -s 'https://brickworks.diy/api/share?op=figs&q=clone%20trooper&theme=Star%20Wars&page=1'   ({figs, total, page, pages, per_page 48, of, themes, decades, sorts}; assets/generated/fig_catalog.json from tools/set_catalog.py, beside the function as _fig_catalog.json; tests/test_figs.py)",
+      "area": "web"
+    },
+    {
+      "kind": "api",
+      "label": "/api/people?op=my_collection",
+      "entry": "api/_mylists.js",
+      "reach": "curl -s -H \"authorization: Bearer $TOKEN\" 'https://brickworks.diy/api/people?op=my_collection'   ({totals, shows, have: {sets, figs, others}, want: {sets, figs}}: My collection's row with the wishlist and wanted_figs, supabase/wanted_figs.sql)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "sitecollection browser flow",
+      "entry": "tools/web/sitecollection_flow.mjs",
+      "reach": "node --env-file=.env tools/web/relay_server.mjs PORT; heavy node --env-file=.env tools/web/sitecollection_flow.mjs --url=http://127.0.0.1:PORT --out=DIR   (local only: a throwaway account, deleted after)",
+      "area": "collection"
     }
   ]
 }

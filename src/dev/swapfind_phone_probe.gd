@@ -107,10 +107,12 @@ func _by_finger(text: String) -> void:
 	await _frames(10)
 	if not _check("More opens (%s)" % _sheet(), _sheet() == "More"):
 		return
-	await _tap(_middle(_named("phone_section_edit")))
+	# More's Change (a grid of the app's features, uxfixI): Find and replace
+	# is a row of its sheet.
+	await _tap(_middle(_named("phone_tile_change")))
 	await _frames(10)
 	var row: Control = _named("phone_row_find_replace")
-	if not _check("More › Edit has Find and replace… (%s)" % (row.call("get_text")
+	if not _check("More › Change has Find and replace… (%s)" % (row.call("get_text")
 			if row != null and row.has_method("get_text") else row), row != null):
 		return
 	var dragged: int = 0

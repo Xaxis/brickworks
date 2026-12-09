@@ -205,6 +205,13 @@ for handler in api/*.js; do
       catalogue_made=1
     fi
     cp assets/generated/set_catalog.json "$fn/_set_catalog.json"
+    # And every minifigure (api/_figs.js, collect1): the gallery's
+    # Minifigures and their pages, a person's I have it and I want it, and
+    # their profile's Collection. Written by the same run, from Rebrickable's
+    # minifigs table; a box without that table has none, and the site says so.
+    if [ -f assets/generated/fig_catalog.json ]; then
+      cp assets/generated/fig_catalog.json "$fn/_fig_catalog.json"
+    fi
   fi
   # The handler is .mjs and so is unambiguously a module; the shared
   # files it imports are .js, which Node classifies by the nearest

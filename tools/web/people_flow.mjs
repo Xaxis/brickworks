@@ -328,12 +328,12 @@ try {
   await page.click('#tabs a[data-tab="saved"]');
   await page.waitForFunction(() => !/^The designers/.test(document.getElementById("following-said").textContent), null, { timeout: 15000 }).catch(() => {});
   await page.click('#tabs a[data-tab="sets"]');
-  await page.waitForFunction(() => !/^What you own/.test(document.getElementById("owned-said").textContent), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => !document.getElementById("coll-empty").hidden || document.querySelector("#coll-themes .model"), null, { timeout: 15000 }).catch(() => {});
   state = await page.evaluate(() => ({ following: document.getElementById("following-said").textContent,
-    owned: document.getElementById("owned-said").textContent,
+    owned: document.getElementById("coll-empty").textContent,
     favourites: [...document.querySelectorAll("#favourites .model")].map((a) => a.dataset.id) }));
   check(`its tabs drawn: the house kept; following "${state.following.slice(0, 30)}"; sets "${state.owned.slice(0, 30)}"`,
-    state.favourites.includes(modelId) && /^Nobody yet/.test(state.following) && /^Tell Brickworks what you own/.test(state.owned));
+    state.favourites.includes(modelId) && /^Nobody yet/.test(state.following) && /^Nothing here yet/.test(state.owned));
   await page.goto(`${site}/settings`, { waitUntil: "load", timeout: 60000 });
   await page.waitForFunction(() => document.documentElement.dataset.settings === "ready", null, { timeout: 30000 }).catch(() => {});
   state = await page.evaluate(() => ({ who: document.getElementById("who").textContent,

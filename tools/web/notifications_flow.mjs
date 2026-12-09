@@ -220,10 +220,9 @@ try {
   const betaOpen = await adaPage.evaluate(() => window.brickworksBeta !== "off"
     && import("/betabar.js").then(({ betaState }) => betaState()).then((heard) => heard.beta === "open"))
     .catch(() => false);
-  // Plans and the desktop app since the header gave their links to the
-  // community (landing, 2026-11-22, web/follow.js accountPart).
-  const menuNow = ["profile", "models", "notifications", "feed", "lists", "saved", "settings", "plans", "download", "feedback",
-    ...(betaOpen ? ["report-bug"] : [])].join(",");
+  // The studio's rows since uxfixJ (web/follow.js accountPart,
+  // src/ui/account_panel.gd): what is new is the bell's.
+  const menuNow = ["profile", "models", "settings", ...(betaOpen ? ["report-bug"] : [])].join(",");
   await until(adaPage, (want) => [...document.querySelectorAll(".site-head .nav .account-menu .account-part nav a")]
     .map((a) => a.dataset.place).join(",") === want, "the account menu as it now is", 10, menuNow).catch(() => null);
   header = await headerDrawn(adaPage);
@@ -266,10 +265,13 @@ try {
   header = await headerDrawn(adaPage);
   check(`the bell: ${header.count}, "${header.label}", shown ${header.bellShown}; the avatar's count "${header.avatarCount}"`,
     header.count === String(expected) && header.label === `Notifications, ${expected} new` && header.bellShown && header.avatarCount === "");
-  await adaPage.click(".site-head .account-menu summary");
-  header = await headerDrawn(adaPage);
-  check(`its menu: ${header.places.join(", ")}`, kept ? header.places.includes("notifications:3") && header.places.includes("feed")
-    : header.places.includes("notifications"));
+  // Its count in the bell's own list (uxfixJ: the account menu holds the
+  // studio's rows); Your feed there only while something is new in it.
+  await adaPage.click(".site-head .nav .bell-menu summary");
+  const bellPlaces = await adaPage.evaluate(() => [...document.querySelectorAll(".site-head .nav .bell-menu .bell-places a")]
+    .map((a) => `${a.dataset.place}${a.querySelector(".count") ? `:${a.querySelector(".count").textContent}` : ""}`));
+  check(`the bell's list: ${bellPlaces.join(", ")}`, kept ? bellPlaces.includes("notifications:3") && !bellPlaces.some((one) => one.startsWith("feed"))
+    : bellPlaces.includes("notifications"));
   await shot(adaPage, "2_avatar_count-1280-dark.png");
 
   const adaPhoneSite = await context({ as: ada, width: 390, height: 844, phone: true, theme: "light" });
@@ -283,12 +285,15 @@ try {
   await phone.click(".site-head .menu summary");
   header = await headerDrawn(phone);
   check(`...holding the site's links and hers: ${header.phonePlaces.join(", ")}`,
-    header.phonePlaces.join(",").startsWith("profile,models,notifications") && header.signOut);
+    header.phonePlaces.join(",").startsWith("profile,models,settings") && header.signOut);
   await shot(phone, "3_menu-390-light.png");
 
   // --- 4. /notifications --------------------------------------------------
   console.log("her notifications");
-  await adaPage.click('.site-head .account-menu a[data-place="notifications"]');
+  // From the bell (uxfixJ: the account menu holds the studio's rows).
+  if (await adaPage.locator(".site-head .nav .account-menu[open]").count()) await adaPage.keyboard.press("Escape");
+  await adaPage.click(".site-head .nav .bell-menu summary");
+  await adaPage.click('.site-head .nav .bell-menu a[data-place="notifications"]');
   await adaPage.waitForURL("**/notifications", { timeout: 20000 });
   await until(adaPage, () => document.documentElement.dataset.notifications === "ready", "the list");
   await adaPage.waitForFunction(() => [...document.querySelectorAll("#groups .pic img")].every((img) => img.complete), null, { timeout: 15000 }).catch(() => {});

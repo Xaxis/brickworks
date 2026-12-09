@@ -401,6 +401,9 @@ try {
     `...still alone, no parts list, and not the new page: "${aloneLook}"`);
 
   // The booklet from those choices, in the tab the timeline's Instructions opens.
+  // The booklet in a tab of its own, as the Booklet's More › Open in a new tab
+  // gives it: Print prints it from the app's window now (bookletws, uxaudit5 #1).
+  await page.evaluate(() => { window.brickworksBookletTab = true; });
   const opened = context.waitForEvent("page", { timeout: 30000 });
   await press("steps_booklet");
   let tab = null;

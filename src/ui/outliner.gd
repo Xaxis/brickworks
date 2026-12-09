@@ -18,6 +18,20 @@ extends PanelContainer
 
 const WIDE := 240.0
 const TOOLS := "res://assets/ui/tools/"
+## The tree's columns: the name, which gives way (an ellipsis on it alone),
+## how many (a kind's "×100", an assembly's parts), always whole, and the eye
+## and the lock. The count shared the eye's column and the name's: on the
+## corner shop "Plate 1×1 Round ×…" and the model's 797 drawn under its eye
+## (uxaudit5 item 8). The eye and the lock are at the end of the name's own
+## cell, and only on the row under the pointer, or where the row is hidden
+## (its eye) or locked (its lock), as Figma's layers show theirs: in a column
+## of their own on every row they took the names' room, and the corner shop's
+## read "Brick 1×1 ...", "Glass for ..." (the lead, 12-09). On a touch screen,
+## which has no pointer over a row, every row has both. A part's name too long
+## for its row keeps what tells it apart (PartWords.cut), whole in its tooltip.
+const NAME := 0
+const COUNT := 1
+const TOGGLES := NAME
 ## Button ids on a row.
 const EYE := 0
 const LOCK := 1
@@ -101,9 +115,9 @@ func _ready() -> void:
 	_tree.accessibility_name = "Model tree"
 	_tree.hide_root = false
 	_tree.columns = 2
-	_tree.set_column_expand(0, true)
-	_tree.set_column_expand(1, false)
-	_tree.set_column_custom_minimum_width(1, 54)
+	_tree.set_column_expand(NAME, true)
+	_tree.set_column_clip_content(NAME, true)
+	_tree.set_column_expand(COUNT, false)
 	_tree.select_mode = Tree.SELECT_ROW
 	_tree.allow_rmb_select = true
 	_tree.focus_mode = Control.FOCUS_CLICK
@@ -124,6 +138,10 @@ func _ready() -> void:
 	_tree.button_clicked.connect(_on_button)
 	# subexport: a right click on a row, its menu.
 	_tree.gui_input.connect(_on_tree_input)
+	# The eye and the lock follow the pointer (hover); the names are fitted
+	# to the name's cell as it is wide (_fit_names).
+	_tree.mouse_exited.connect(func() -> void: hover(null))
+	_tree.resized.connect(_fit_soon)
 	_tree.set_drag_forwarding(_drag_data, _can_drop, _drop)
 	column.add_child(_tree)
 	# An empty model says what to do, in one line, where its tree would be
@@ -465,12 +483,16 @@ func _refresh(now: bool) -> void:
 			old.free()
 		_shown = state
 		_fill_suggested(item, folded)
+		_fit_counts()
 		_mark_selected()
 		_update_strip()
 		return
 	_shown = state
 	_shown_base = base
 	_count.text = Counted.of(root.total, "part")
+	# Its rows go: the one under the pointer is found again once drawn
+	# (_fit_names), never kept as a freed row.
+	_hovered = null
 	_tree.clear()
 	_kinds.clear()
 	_kind_pictures.clear()
@@ -478,8 +500,38 @@ func _refresh(now: bool) -> void:
 	var top: TreeItem = _tree.create_item()
 	_fill(top, root, folded)
 	_fill_suggested(top, folded)
+	_fit_counts()
 	_mark_selected()
 	_update_strip()
+
+
+## A row's count in its own column: right-aligned, in the tree's faint ink.
+func _count_cell(row: TreeItem, count: String) -> void:
+	row.set_text(COUNT, count)
+	row.set_auto_translate_mode(COUNT, Node.AUTO_TRANSLATE_MODE_DISABLED)
+	row.set_text_alignment(COUNT, HORIZONTAL_ALIGNMENT_RIGHT)
+	row.set_text_overrun_behavior(COUNT, TextServer.OVERRUN_NO_TRIMMING)
+	row.set_custom_color(COUNT, _tree.get_theme_color(&"font_disabled_color"))
+
+
+## The count column as wide as its widest count, measured in the tree's own
+## font, so no count is ever cut: the name's column gives way instead.
+func _fit_counts() -> void:
+	var font: Font = _tree.get_theme_font(&"font")
+	var size: int = _tree.get_theme_font_size(&"font_size")
+	var widest: float = 0.0
+	var rows: Array[TreeItem] = [_tree.get_root()]
+	while not rows.is_empty():
+		var row: TreeItem = rows.pop_back()
+		if row == null:
+			continue
+		var count: String = row.get_text(COUNT)
+		if not count.is_empty():
+			widest = maxf(widest, font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+		rows.append_array(row.get_children())
+	var inner: float = float(_tree.get_theme_constant(&"inner_item_margin_left")
+		+ _tree.get_theme_constant(&"inner_item_margin_right"))
+	_tree.set_column_custom_minimum_width(COUNT, ceili(widest + inner + 6.0))
 
 
 ## The loose parts of each assembly by kind: path ("" the model's own) ->
@@ -543,9 +595,12 @@ func _fill_kinds(row: TreeItem, node: Assemblies.Item) -> void:
 		var said: String = PartsBin.said_name(info) if info != null else part
 		var kind: TreeItem = _tree.create_item(row)
 		kind.set_auto_translate_mode(0, Node.AUTO_TRANSLATE_MODE_DISABLED)
-		# How many after the name, as a parts list says it: the column beside
-		# it is the eye's and the lock's, which covered a count there.
-		kind.set_text(0, "%s  ×%d" % [said, ids.size()])
+		# How many in a column of its own, as a parts list says it: after the
+		# name in its cell, the name's ellipsis took the count with it.
+		kind.set_text(NAME, said)
+		# Fitted to its row by _fit_names, whole in its tooltip.
+		kind.set_meta(&"full", said)
+		_count_cell(kind, "×%d" % ids.size())
 		kind.set_metadata(0, meta)
 		kind.set_tooltip_text(0, "%s (%s): %d. Click to select them" % [said, part, ids.size()])
 		kind.set_icon_max_width(0, picture_wide)
@@ -564,25 +619,146 @@ func _fill_kinds(row: TreeItem, node: Assemblies.Item) -> void:
 		_add_toggles(kind, hidden, locked)
 
 
-## A row's eye and lock, as every row of the tree has them.
+## A row's eye and lock: kept on the row ([method _dress_toggles] shows them
+## where they belong now).
 func _add_toggles(row: TreeItem, hidden: bool, locked: bool) -> void:
-	var icons: Dictionary = _toggle_icons()
-	# Inked as the row's words: the eye always, the lock the words' own when
-	# locked and their soft role when not. The eye was white on a light tree
-	# and the lock a third of the ink (uxfixG).
-	var ink: Color = _tree.get_theme_color(&"font_color")
-	var eye: Texture2D = icons.get("hide" if hidden else "show_all")
-	if eye != null:
-		row.add_button(1, eye, EYE, false, "Show it" if hidden else "Hide it")
-		row.set_button_color(1, row.get_button_count(1) - 1, ink)
-	var lock: Texture2D = icons.get("lock")
-	if lock != null:
-		row.add_button(1, lock, LOCK, false, "Unlock it" if locked else "Lock it")
-		row.set_button_color(1, row.get_button_count(1) - 1, ink if locked
-			else _tree.get_theme_color(&"font_hovered_dimmed_color"))
+	row.set_meta(&"hidden", hidden)
+	row.set_meta(&"locked", locked)
+	_dress_toggles(row)
 	if hidden:
 		row.set_custom_color(0, _tree.get_theme_color(&"font_disabled_color"))
 	_finger_row(row)
+	_fit_soon()
+
+
+## The row under the pointer, whose eye and lock show; null where none is.
+## Untyped: a row the tree has freed is never cast (gdscript-traps).
+var _hovered: Variant = null
+
+
+## [param row] is the one under the pointer (null: none): its eye and lock
+## show, and the last one's go but where it is hidden or locked. Public for a
+## check, which has no pointer to move.
+func hover(row: Variant) -> void:
+	if not is_instance_valid(row):
+		row = null
+	if row == _hovered:
+		return
+	var was: Variant = _hovered
+	_hovered = row
+	for one: Variant in [was, row]:
+		if is_instance_valid(one) and (one as TreeItem).get_tree() == _tree:
+			_dress_toggles(one as TreeItem)
+			_fit_name(one as TreeItem)
+
+
+## [param row]'s eye and lock as they show now: both on the row under the
+## pointer, and on a touch screen on every row (a finger has no pointer to
+## bring them); else the eye where the row is hidden and the lock where it is
+## locked, each saying so; else none, the name's room. Inked as the row's
+## words: the eye always, the lock the words' own when locked and their soft
+## role when not (uxfixG: the eye was white on a light tree).
+func _dress_toggles(row: TreeItem) -> void:
+	if not row.has_meta(&"hidden"):
+		return
+	for n: int in range(row.get_button_count(TOGGLES) - 1, -1, -1):
+		var id: int = row.get_button_id(TOGGLES, n)
+		if id == EYE or id == LOCK:
+			row.erase_button(TOGGLES, n)
+	var hidden: bool = bool(row.get_meta(&"hidden"))
+	var locked: bool = bool(row.get_meta(&"locked"))
+	var both: bool = row == _hovered or not _finger_sizes().is_empty()
+	var icons: Dictionary = _toggle_icons()
+	var ink: Color = _tree.get_theme_color(&"font_color")
+	var eye: Texture2D = icons.get("hide" if hidden else "show_all")
+	if eye != null and (both or hidden):
+		row.add_button(TOGGLES, eye, EYE, false, "Show it" if hidden else "Hide it")
+		row.set_button_color(TOGGLES, row.get_button_count(TOGGLES) - 1, ink)
+	var lock: Texture2D = icons.get("lock")
+	if lock != null and (both or locked):
+		row.add_button(TOGGLES, lock, LOCK, false, "Unlock it" if locked else "Lock it")
+		row.set_button_color(TOGGLES, row.get_button_count(TOGGLES) - 1, ink if locked
+			else _tree.get_theme_color(&"font_hovered_dimmed_color"))
+
+
+## Whether a fit of every name is asked for this frame (_fit_soon).
+var _fitting: bool = false
+
+
+## Every part's name fitted to its row once this frame is done: the tree
+## drawn again or made wider or narrower. One fit a frame however often it
+## is asked; setting a row's words never changes the tree's size (the name's
+## column clips), so a fit asks for no other.
+func _fit_soon() -> void:
+	if _fitting:
+		return
+	_fitting = true
+	_fit_names.call_deferred()
+
+
+func _fit_names() -> void:
+	_fitting = false
+	if _tree == null or _tree.get_root() == null:
+		return
+	# Drawn again under a pointer that has not moved (an eye pressed): its
+	# row's eye and lock stay, as they were before the rows were made again.
+	if _hovered == null and _finger_sizes().is_empty() and _tree.is_visible_in_tree() \
+			and _tree.get_global_rect().has_point(_tree.get_global_mouse_position()):
+		hover(_tree.get_item_at_position(_tree.get_local_mouse_position()))
+	var rows: Array[TreeItem] = [_tree.get_root()]
+	while not rows.is_empty():
+		var row: TreeItem = rows.pop_back()
+		_fit_name(row)
+		rows.append_array(row.get_children())
+
+
+## [param row]'s part name as much as its cell has room for after its
+## picture and its buttons, by PartWords.cut: "Brick 1×1 Stud on 1 Side",
+## not "Brick 1×1 ...".
+func _fit_name(row: TreeItem) -> void:
+	if not row.has_meta(&"full"):
+		return
+	var full: String = str(row.get_meta(&"full"))
+	var room: float = _name_room(row)
+	var font: Font = _tree.get_theme_font(&"font")
+	var size: int = _tree.get_theme_font_size(&"font_size")
+	var text: String = full
+	if room > 0.0 and font != null:
+		text = PartWords.cut(full, func(words: String) -> bool:
+			return font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= room)
+	if row.get_text(NAME) != text:
+		row.set_text(NAME, text)
+
+
+## How wide [param row]'s words may be in its name's cell: the column less
+## the row's indent (a level's margin each, and the root's fold), the cell's
+## inner margins, its picture and the gap after it, and its buttons, each its
+## picture, the pressed box round it and the margin between, as Tree draws
+## them at the cell's end. 0 before the tree has a width.
+func _name_room(row: TreeItem) -> float:
+	var room: float = float(_tree.get_column_width(NAME))
+	if room <= 0.0:
+		return 0.0
+	var depth: int = 0
+	var up: TreeItem = row.get_parent()
+	while up != null:
+		depth += 1
+		up = up.get_parent()
+	room -= float(_tree.get_theme_constant(&"item_margin")) * float(depth + 1)
+	room -= float(_tree.get_theme_constant(&"inner_item_margin_left")
+		+ _tree.get_theme_constant(&"inner_item_margin_right"))
+	var picture: int = row.get_icon_max_width(NAME)
+	if picture > 0 or row.get_icon(NAME) != null:
+		room -= float(picture if picture > 0 else row.get_icon(NAME).get_width()) \
+			+ float(_tree.get_theme_constant(&"h_separation"))
+	var box: StyleBox = _tree.get_theme_stylebox(&"button_pressed")
+	var boxed: float = box.get_minimum_size().x if box != null else 0.0
+	for n: int in row.get_button_count(NAME):
+		var shown: Texture2D = row.get_button(NAME, n)
+		room -= (float(shown.get_width()) if shown != null else 0.0) + boxed \
+			+ float(_tree.get_theme_constant(&"button_margin"))
+	# A little to spare: the tree's own ellipsis never cuts a fitted name.
+	return room - 4.0
 
 
 ## A finger's sizes for the tree on a phone, in the tree's units (its page is
@@ -724,13 +900,11 @@ func _fill_suggested(top: TreeItem, folded: Dictionary) -> void:
 		row.set_text(0, "%d. %s" % [made.number, made.name])
 		row.set_metadata(0, SUGGESTION + str(made.number))
 		row.set_tooltip_text(0, made.said() + ". Click to select it, double-click to rename it")
-		row.set_text(1, str(made.ids.size()))
-		row.set_text_alignment(1, HORIZONTAL_ALIGNMENT_RIGHT)
-		row.set_custom_color(1, Color(1, 1, 1, 0.55))
+		_count_cell(row, str(made.ids.size()))
 		row.set_custom_color(0, Color(0.75, 0.87, 1.0))
 		var tick: Texture2D = _icons.get("accept")
 		if tick != null:
-			row.add_button(1, tick, ACCEPT, false, "Accept it: make it a sub-assembly")
+			row.add_button(TOGGLES, tick, ACCEPT, false, "Accept it: make it a sub-assembly")
 
 
 func _state_of(node: Assemblies.Item) -> String:
@@ -764,9 +938,7 @@ func _fill(row: TreeItem, node: Assemblies.Item, folded: Dictionary) -> void:
 	row.set_tooltip_text(0, ("The whole model: %d parts, %d loose" % [node.total, node.parts])
 		if is_root else "%s: %d parts. Click to select it, double-click to edit inside it, "
 		% [Assemblies.label(node.path), node.total] + "F2 to rename it in place")
-	row.set_text(1, str(node.total))
-	row.set_text_alignment(1, HORIZONTAL_ALIGNMENT_RIGHT)
-	row.set_custom_color(1, _tree.get_theme_color(&"font_disabled_color"))
+	_count_cell(row, str(node.total))
 	if not is_root:
 		row.set_editable(0, false)
 	# Every row hides and locks what it stands for, the model's row all of it.
@@ -1109,6 +1281,10 @@ var _hold_path: String = ""
 func _on_tree_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		_held(event)
+		return
+	var moved: InputEventMouseMotion = event as InputEventMouseMotion
+	if moved != null:
+		hover(_tree.get_item_at_position(moved.position))
 		return
 	# The menu key, and Shift+F10, open the chosen row's menu beside it, as
 	# they open a file manager's for the item chosen; the keys then choose
@@ -1575,7 +1751,9 @@ func _lift() -> Array:
 	var words := Label.new()
 	# A sub-model's name as its builder wrote it, in any language (_fill).
 	words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	words.text = row.get_text(0) if row != null else Assemblies.label(_press_meta)
+	# A part's name whole, as its row may show it fitted (_fit_name).
+	words.text = str(row.get_meta(&"full", row.get_text(0))) if row != null \
+		else Assemblies.label(_press_meta)
 	words.add_theme_font_size_override("font_size", 12)
 	# Beside the pointer, and above a finger, which covers what is under it.
 	var shown := Control.new()

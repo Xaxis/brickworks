@@ -199,9 +199,19 @@ func _kinds(tree: Outliner) -> void:
 	var first: String = metas[0]
 	var row: TreeItem = tree.call("_find", gui.get_root(), first)
 	var ids: PackedInt64Array = (rows[first] as Dictionary)["ids"]
-	_check("a kind's row says its name and how many after it (%s)" % row.get_text(0),
-		row.get_text(0).ends_with("  ×%d" % ids.size()) and row.get_text(0).length() > 4)
-	_check("a kind's row has its eye and its lock", row.get_button_count(1) == 2)
+	# The count in a column of its own (uxaudit5 item 8): after the name in its
+	# cell, the name's ellipsis cut it ("Plate 1×1 Round ×…").
+	_check("a kind's row says its name, and how many in a column of its own (%s | %s)" % [
+		row.get_text(Outliner.NAME), row.get_text(Outliner.COUNT)],
+		row.get_text(Outliner.COUNT) == "×%d" % ids.size() and row.get_text(Outliner.NAME).length() > 2)
+	# The eye and the lock on the row under the pointer, or where it is hidden
+	# or locked (the lead, 12-09): none at rest, so the name has the room.
+	var at_rest: int = row.get_button_count(Outliner.TOGGLES)
+	tree.hover(row)
+	var under: int = row.get_button_count(Outliner.TOGGLES)
+	tree.hover(null)
+	_check("a kind's row has no eye or lock at rest (%d), and both under the pointer (%d)" % [at_rest, under],
+		at_rest == 0 and under == 2)
 	await _frames(90)
 	var pictured: int = 0
 	for meta: String in rows:
@@ -240,13 +250,20 @@ func _kinds(tree: Outliner) -> void:
 	_check("a kind's eye hides its parts", Array(ids).all(func(id: int) -> bool:
 		return builder.lattice.unseen.has(id)))
 	row = tree.call("_find", gui.get_root(), first)
+	tree.hover(null)
+	_check("a hidden kind's row keeps its eye at rest, and only its eye (%d)" % row.get_button_count(
+		Outliner.TOGGLES), row.get_button_count(Outliner.TOGGLES) == 1
+		and row.get_button_id(Outliner.TOGGLES, 0) == Outliner.EYE)
 	tree.call("_on_button", row, 1, Outliner.EYE, MOUSE_BUTTON_LEFT)
 	await _frames(10)
 	_check("and shows them again", not Array(ids).any(func(id: int) -> bool:
 		return builder.lattice.unseen.has(id)))
-	# The model's row hides and locks too.
+	# The model's row hides and locks too, its eye and lock under the pointer.
 	var top: TreeItem = gui.get_root()
-	_check("the model's own row has its eye and lock (%d)" % top.get_button_count(1), top.get_button_count(1) == 2)
+	tree.hover(top)
+	_check("the model's own row has its eye and lock under the pointer (%d)" % top.get_button_count(
+		Outliner.TOGGLES), top.get_button_count(Outliner.TOGGLES) == 2)
+	tree.hover(null)
 
 
 ## How strongly a row is tinted: 0 with none set (a TreeItem says opaque
@@ -373,7 +390,7 @@ func _finger_rows() -> void:
 	var k: float = Phone.per_point(root)
 	var scale: float = gui.get_global_transform().get_scale().y
 	var tall: float = gui.get_item_area_rect(row).size.y * scale / k
-	var eye: Texture2D = row.get_button(1, 0)
+	var eye: Texture2D = row.get_button(Outliner.TOGGLES, 0)
 	# A button's pressable square: its picture and the pressed box's margins.
 	var box: StyleBox = gui.get_theme_stylebox(&"button_pressed")
 	var padding: float = box.get_margin(SIDE_TOP) + box.get_margin(SIDE_BOTTOM) if box != null else 0.0

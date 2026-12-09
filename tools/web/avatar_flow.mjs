@@ -492,7 +492,7 @@ async function deployed() {
     let likes = await api(`/api/people?op=likes&handle=${ADA}&tests=1`);
     check(`before she chooses, her likes are nobody's: ${likes.status}`, likes.status === 404);
     {
-      const { page, context } = await open("/settings", { width: 390, theme: "dark", session: asAda(), label: "Ada settings" });
+      const { page, context } = await open("/settings#privacy", { width: 390, theme: "dark", session: asAda(), label: "Ada settings" });
       await until(page, () => document.documentElement.dataset.settings === "ready", null, 30000);
       check("Settings: Show the models I liked, off", await page.isVisible("#shows-likes") && !(await page.isChecked("#shows-likes")));
       await page.click("#shows-likes");

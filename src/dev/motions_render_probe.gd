@@ -279,10 +279,17 @@ func _open_dialog() -> void:
 	await _frames(20)
 	_check("File, Render opens the dialog", _dialog.visible)
 	var named: Dictionary = _dialog.controls_by_name()
-	var scroll: ScrollContainer = (named["render_motion"] as Control).get_parent().get_parent()
+	# Animation is a tab at Render's head, its choices its own (uxaudit5 #2).
+	await _click(named["render_kind_animation"])
+	var scroll: ScrollContainer = named["render_choices"] as ScrollContainer
 	scroll.ensure_control_visible(named["render_camera_moves"])
 	await _frames(6)
-	var inside: Rect2 = _dialog.get_global_rect()
+	# Inside the dialog's face (BwDialog's %Panel), its foot with Render
+	# included: Render's own body is the part above the foot, and only a body
+	# taller than its scroll (680 units, before the workspace) reached over it.
+	var held: BwPanel = BwPanel.of(_dialog)
+	var face: Control = held.dialog.get_node(^"%Panel") as Control if held != null else _dialog
+	var inside: Rect2 = face.get_global_rect()
 	var out := PackedStringArray()
 	for key: String in ["render_motion", "render_camera_seen", "render_camera_moves",
 			"render_kind_animation", "render_kind_turntable", "render_kind_picture", "render_go"]:
@@ -328,6 +335,7 @@ func _select_camera(key: String) -> void:
 	var was: bool = _dialog.visible
 	if not was:
 		await _open_dialog()
+	await _click(_dialog.controls_by_name()["render_kind_animation"])
 	await _click(_dialog.controls_by_name()[key])
 	if not was:
 		_dialog.close()
@@ -338,14 +346,20 @@ func _select_camera(key: String) -> void:
 ## as a person does; what came of it once it is done.
 func _render(name: String, camera: String) -> Dictionary:
 	_select(name)
-	await _click(_dialog.controls_by_name()[camera])
+	# The camera is the Animation tab's own choice (uxaudit5 #2): the tab first.
 	await _click(_dialog.controls_by_name()["render_kind_animation"])
+	await _click(_dialog.controls_by_name()[camera])
 	await _click(_dialog.controls_by_name()["render_go"])
 	for _n: int in 20000:
 		await process_frame
 		if not _dialog.is_rendering():
 			break
 	await _frames(5)
+	# Looked at, then kept by Save (uxaudit5 #2).
+	var save: Button = _dialog.controls_by_name()["render_save"] as Button
+	if save.visible:
+		await _click(save)
+		await _frames(5)
 	return _found(str(_dialog._last.get("name", "")), _dialog._status.text, int(_dialog._last.get("frames", 0)))
 
 

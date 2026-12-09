@@ -331,6 +331,16 @@ export function iconHtml(name) {
   return `<svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#${name}"></use></svg>`;
 }
 
+/// The one empty state (site.css .state.empty; uxfixJ, uxaudit5: "Nothing
+/// yet." in a dashed box, a field, a plain sentence on one page): a list
+/// with nothing in it as its picture ([icon], one of the sprite's), one
+/// line of [line], and at most one way on, [action] to [href]. A list's
+/// page that is not yet drawn by a script writes the same markup.
+export function emptyHtml({ icon, line, action = "", href = "" }) {
+  return `<div class="state empty"><span class="state-pic">${iconHtml(icon)}</span><p>${escapeHtml(line)}</p>`
+    + `${action && href ? `<a class="cta ghost" href="${escapeHtml(href)}">${escapeHtml(action)}</a>` : ""}</div>`;
+}
+
 /// An icon button: its icon and its count beside it once there is one,
 /// its name and count its label ("Like, 12 likes"; "Like" at none). A
 /// toggle ([pressed] true or false) is aria-pressed. [labelled] shows a
@@ -675,17 +685,76 @@ const HANDLE = /^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$/;
 /// or "model:<id>"; [name] its name, in each button's label so a page of
 /// them says which.
 export function keepHtml(key, name) {
-  const set = key.startsWith("set:");
   const what = String(name || "").trim();
-  const main = set ? (what ? say("Own {name}", { name: what }) : say("Own it")) : (what ? say("Save {name}", { name: what }) : say("Save it"));
+  const main = what ? say("Save {name}", { name: what }) : say("Save it");
   const more = what ? say("Add {name} to a list", { name: what }) : say("Add it to a list");
   return `<div class="keep" data-keep="${escapeHtml(key)}" data-name="${escapeHtml(what)}">`
     + `<button type="button" class="keep-main" data-keep-main aria-pressed="false" aria-label="${escapeHtml(main)}" `
-    + `title="${escapeHtml(set ? say("Own it") : say("Save it"))}">`
-    + (set ? `<span class="off">${iconHtml("plus")}</span><span class="on">${iconHtml("check")}</span>` : iconHtml("save"))
-    + `<span class="word">${escapeHtml(set ? say("Own") : say("Save"))}</span><span class="n" aria-hidden="true" hidden></span></button>`
+    + `title="${escapeHtml(say("Save it"))}">${iconHtml("save")}`
+    + `<span class="word">${escapeHtml(say("Save"))}</span><span class="n" aria-hidden="true" hidden></span></button>`
     + `<button type="button" class="keep-more" data-keep-more aria-haspopup="dialog" aria-expanded="false" aria-label="${escapeHtml(more)}" `
     + `title="${escapeHtml(say("Your lists"))}">${iconHtml("down")}</button></div>`;
+}
+
+/// I have it and I want it on a set's or a minifigure's card (collect1,
+/// 2026-12-09, the owner: "add which sets and minifigures ... they have in
+/// their personal collections ... highly intuitive"): a row at the card's
+/// foot, always there, each one tap (web/keep.js). Had, I have it becomes
+/// how many, stepped in place: − n +, the minus at one taking it out with an
+/// Undo. [key] "set:<number>" or "fig:<number>"; [name] in each label, so a
+/// page of them says which; [lists] the lists button (a set's: a minifigure
+/// is never in a list of the person's own).
+export function haveHtml(key, name, { lists = true, had = 0, wanted = false } = {}) {
+  const what = String(name || "").trim();
+  // How many the person has, and whether they want it, where the page that
+  // draws the card knows it already (their Collection tab): drawn so from
+  // the first frame, never "I have it" flipping to − n + as keep.js asks.
+  const n = Number.isInteger(had) && had > 0 ? had : 0;
+  return `<div class="keep have" data-keep="${escapeHtml(key)}" data-name="${escapeHtml(what)}" role="group" `
+    + `aria-label="${escapeHtml(say("{name} in your collection", { name: what }))}"${n ? " data-had" : ""}>`
+    + `<button type="button" class="have-it" data-keep-main aria-pressed="${n ? "true" : "false"}" aria-label="${escapeHtml(say("I have {name}", { name: what }))}" `
+    + `title="${escapeHtml(say("I have it"))}"><span class="off">${iconHtml("plus")}</span><span class="on">${iconHtml("check")}</span>`
+    + `<span class="word">${escapeHtml(say("I have it"))}</span></button>`
+    + `<span class="have-n" data-keep-count${n ? "" : " hidden"} role="group" aria-label="${escapeHtml(n
+      ? say("You have {n} of {name}", { n, name: what }) : say("How many you have"))}">`
+    + `<button type="button" data-keep-step="-1" aria-label="${escapeHtml(say("One fewer"))}">−</button>`
+    + `<b class="n-shown">${n || 1}</b>`
+    + `<button type="button" data-keep-step="1" aria-label="${escapeHtml(say("One more"))}">+</button></span>`
+    + `<button type="button" class="want-it" data-keep-want aria-pressed="${wanted ? "true" : "false"}" aria-label="${escapeHtml(say("I want {name}", { name: what }))}" `
+    + `title="${escapeHtml(say("I want it"))}">${iconHtml("like")}<span class="word">${escapeHtml(say("Want"))}</span></button>`
+    + (lists ? `<button type="button" class="lists" data-keep-more aria-haspopup="dialog" aria-expanded="false" `
+      + `aria-label="${escapeHtml(say("Add {name} to a list", { name: what }))}" title="${escapeHtml(say("Your lists"))}">${iconHtml("more")}</button>` : "")
+    + "</div>";
+}
+
+/// A minifigure's card (api/_figs.js figCard): its picture on white, its
+/// name's first part (who it is) with the rest on hover, its theme and
+/// year, its parts and how many sets it comes in, and I have it and I want
+/// it. One with no picture of its own yet is the site's minifigure outline.
+export function figCardHtml(model, { eager = false } = {}) {
+  const fig = model.figure;
+  const number = /^fig-[0-9]{6}$/.test(String(fig.fig)) ? String(fig.fig) : "";
+  const full = String(model.name || number);
+  const short = full.split(",")[0].trim() || full;
+  const picture = typeof fig.picture === "string" && /^\/library\/fig\/fig-[0-9]{6}(\.page)?\.webp$/.test(fig.picture) ? fig.picture : "";
+  const page = `${langAt()}/library/fig/${number}`;
+  // One line: "Star Wars · 2008 · 8 parts"; a card too narrow for it puts
+  // the theme on a line of its own (web/site.css .model.fig .by), never a
+  // part count or a dot alone.
+  const theme = fig.theme ? escapeHtml(themeSaid(fig.theme)) : "";
+  const rest = [Number(fig.year) ? String(Number(fig.year)) : "", Number(model.parts) > 0 ? counted(model.parts, "part") : ""]
+    .filter(Boolean).map((one) => `<span class="fig-fact">${escapeHtml(one)}</span>`).join(" · ");
+  const said = theme && rest ? `<span class="fig-theme">${theme}</span><span class="fig-sep"> · </span>${rest}` : theme || rest;
+  const sets = Number(fig.sets) || 0;
+  return `<article class="model fig" data-id="${escapeHtml(number)}" data-fig="${escapeHtml(number)}">`
+    + `<div class="frame fig-frame${picture ? "" : " none"}">${picture
+      ? `<img src="${escapeHtml(picture)}" alt="${escapeHtml(full)}" width="640" height="480" ${eager
+        ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
+      : `<span class="fig-none" aria-hidden="true"></span><span class="visually-hidden">${escapeHtml(say("No picture"))}</span>`}</div>`
+    + `<div class="words"><a class="open" href="${escapeHtml(page)}"><b title="${escapeHtml(full)}">${escapeHtml(short)}</b></a>`
+    + `${said ? `<span class="by"><span class="meta">${said}</span></span>` : ""}`
+    + `${sets ? `<small class="set">${escapeHtml(say("In {sets}", { sets: counted(sets, "set") }))}</small>` : ""}`
+    + `${number ? haveHtml(`fig:${number}`, short, { lists: false, had: Number(model.owned_qty) || 0, wanted: model.wanted === true }) : ""}</div></article>`;
 }
 
 /// A set of the library's catalogue (api/_sets.js catalogCard): its number,
@@ -711,6 +780,7 @@ const catalogueSet = (model) => (isSet(model) && typeof model.library.set === "s
 /// [inWords]: a set's own Versions (web/set-page.js): a model somebody
 /// modelled and another shares says "Modelled by" them, in words.
 export function cardHtml(model, { earned = false, like = false, eager = false, keep = false, pick = false, inWords = false } = {}) {
+  if (model.figure && typeof model.figure === "object") return figCardHtml(model, { eager });
   const id = String(model.id);
   const name = escapeHtml(model.name);
   const picture = pictureOf(model);
@@ -844,10 +914,12 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
     + `${iconLinkHtml({ icon: "remix", href: appAt(`copy=${id}`), name: say("Remix {name} in the studio", { name: model.name }),
       count: model.remixes, one: "remix", many: "remixes", attrs: `title="${escapeHtml(say("Remix it: a copy of your own to change, in the studio"))}"` })}`
     + `${tallyHtml("build", model.builds, "built", "built")}</div>` : "";
-  // Own (a set) or Save (a model) and your lists, over the picture's foot.
+  // A set of the catalogue: I have it, I want it and your lists, a row at
+  // the card's foot (haveHtml, collect1). A model: Save and your lists,
+  // over the picture's foot.
   const owned = catalogueSet(model);
-  const kept = owned ? keepHtml(`set:${owned}`, model.name)
-    : keep && !set && MODEL_ID.test(id) ? keepHtml(`model:${id}`, model.name) : "";
+  const kept = !owned && keep && !set && MODEL_ID.test(id) ? keepHtml(`model:${id}`, model.name) : "";
+  if (owned) lines.push(haveHtml(`set:${owned}`, model.name, { had: Number(model.owned_qty) || 0, wanted: model.wanted === true }));
   return `<article class="model" ${data.join(" ")}>`
     + `<div class="frame${picture ? "" : " none"}">${picture
       ? `<img src="${escapeHtml(picture)}" alt="${name}" width="1200" height="630" ${eager

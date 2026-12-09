@@ -3242,6 +3242,28 @@ corner_radius_top_right = 999
 corner_radius_bottom_right = 999
 corner_radius_bottom_left = 999
 
+[sub_resource type="StyleBoxFlat" id="SplitGrip"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.06666667, 0.07450981, 0.09019608, 0.2)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="SplitGripHover"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.35686275, 0.38039216, 0.41960785, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [sub_resource type="StyleBoxFlat" id="StatusBar"]
 content_margin_left = 12.0
 content_margin_top = 4.0
@@ -4553,6 +4575,7 @@ Chip/styles/hover = SubResource("Chip_hover")
 Chip/styles/hover_pressed = SubResource("Chip_pressed")
 Chip/styles/normal = SubResource("Chip_normal")
 Chip/styles/pressed = SubResource("Chip_pressed")
+ColorPicker/icons/menu_option = SubResource("icon_more")
 DangerButton/base_type = &"Button"
 DangerButton/colors/font_color = Color(0.7058824, 0.13725491, 0.09411765, 1)
 DangerButton/colors/font_disabled_color = Color(0.35686275, 0.38039216, 0.41960785, 1)
@@ -5426,6 +5449,15 @@ Sheet/base_type = &"PanelContainer"
 Sheet/styles/panel = SubResource("Sheet")
 SheetHandle/base_type = &"Panel"
 SheetHandle/styles/panel = SubResource("SheetHandle")
+SplitHandle/base_type = &"Control"
+SplitHandle/colors/focus = Color(0.12156863, 0.37254903, 0.7490196, 1)
+SplitHandle/colors/line = Color(0.06666667, 0.07450981, 0.09019608, 0.12156863)
+SplitHandle/colors/line_hover = Color(0.06666667, 0.07450981, 0.09019608, 0.2)
+SplitHandle/constants/grip_tall = 4
+SplitHandle/constants/grip_wide = 32
+SplitHandle/constants/reach = 10
+SplitHandle/styles/grip = SubResource("SplitGrip")
+SplitHandle/styles/grip_hover = SubResource("SplitGripHover")
 StatusBar/base_type = &"PanelContainer"
 StatusBar/styles/panel = SubResource("StatusBar")
 StatusText/base_type = &"Label"

@@ -887,3 +887,47 @@ A deployment carries the numbers once `colors.json` is rebuilt
 - Building from a set's parts (`set_bin.gd`) still offers a set's whole
   inventory, its missing parts with it: only the pool, What do I need? and
   What can I build? count what is there.
+
+## Your sets and minifigures on the site (collect1, 2026-12-09)
+
+The gallery keeps a collection as Brickset does, one tap a card, and it is
+My collection itself: a set or minifigure had on the site is in the app.
+
+<!-- covers: ui:the gallery's minifigures, ui:i have it and want on a card, ui:a minifigure's page, ui:your collection tab, api:/api/share?op=figs, api:/api/people?op=my_collection, cli:sitecollection browser flow -->
+
+- `the gallery's minifigures` (`web/figs.js`, `web/minifigures.html` from
+  `tools/browse_pages.py`, `api/_figs.js`, `api/share.js` `figList`): 17,405
+  minifigures from `assets/generated/fig_catalog.json` (`tools/set_catalog.py`
+  `build_figs`, Rebrickable's `minifigs` table, `tools/fetch_data.sh`), 48 a
+  page, searched as `api/_search.js` reads sets, plus a number
+  (`fig-000144`, `144`) and `4 parts`. `curl -s
+  'http://127.0.0.1:PORT/api/share?op=figs&q=luke&theme=Star%20Wars'`.
+  Pictures: `tools/set_pictures.py --figs` (fetch at 4/s, make, upload to
+  `figs-cut2/card|page/`, each figure cut from its photo's ground onto one surface), served by `?op=fig_photo` at `/library/fig/N.webp`.
+- `i have it and want on a card` (`web/card.js` `haveHtml`, `figCardHtml`,
+  `web/keep.js` `fig:` keys, `web/site.css` `.keep.have`): every set card and
+  minifigure card's foot row; a minifigure's own is `POST /api/collection
+  {op: "own", set: "fig-000123", fig: true, was, qty}` (kept `{set, fig:
+  true, name, src: "hand"}`), its want `POST /api/people?op=keep {list:
+  "want", items: ["fig:fig-000123"], on}` into `wanted_figs`
+  (`supabase/wanted_figs.sql`). `tests/test_figs.py` drives the op, the
+  cards and the catalogue.
+- `a minifigure's page` (`api/_figs.js` `figPage`, `?op=catalog_fig`):
+  `/library/fig/fig-000144`, its sets as cards, I have it and I want it.
+- `your collection tab` (`web/collection-view.js` `collectionView`, the one view by theme that
+  `web/profile.js` `drawSets` and Your lists' I have and I want (`web/lists.js` `loadList`, `OWNING`) both draw,
+  `web/profile.html` `[data-panel="sets"]`, `GET /api/people?op=my_collection`
+  `api/_mylists.js` `myCollection`): `/profile?tab=sets`.
+- `sitecollection browser flow` (`tools/web/sitecollection_flow.mjs`, local
+  only in `preview_checks.sh`): on a local relay (`node --env-file=.env
+  tools/web/relay_server.mjs PORT`), `heavy node --env-file=.env
+  tools/web/sitecollection_flow.mjs --url=http://127.0.0.1:PORT --out=DIR`:
+  browse, search as typed, a theme, signed out asks to sign in, a throwaway
+  account has a minifigure twice and a set, wants both, GET /api/collection's
+  answer written to DIR/collection.json, the Collection tab at 1280 and 390,
+  dark and light; the account deleted. 2026-12-09: all passed.
+- `collect1 probe` (`src/dev/collect1_probe.gd`, headless): the app's
+  `Collection.from_json` reads `tests/fixtures/collect1/collection.json` (the
+  flow's captured answer): the minifigure as a figure with its name and count
+  2, named in an op by number and source, left out of exports; the set as the
+  set.

@@ -30,6 +30,7 @@
       "reach": "curl -s -o /dev/null -w '%{http_code}' https://brickworks.diy/api/collection   (401 signed out; GET, POST an op or an import, DELETE with a session; PUT refused 409)",
       "area": "collection",
       "tests": [
+        "tests/test_commands.py",
         "tests/test_console3.py",
         "tests/test_packaged_facts.py"
       ]
@@ -69,6 +70,22 @@
         "tests/test_suggest.py",
         "tests/test_update_parts.py"
       ]
+    },
+    {
+      "id": "api:/api/people?op=my_collection",
+      "kind": "api",
+      "entry": "api/_mylists.js",
+      "reach": "curl -s -H \"authorization: Bearer $TOKEN\" 'https://brickworks.diy/api/people?op=my_collection'   ({totals, shows, have: {sets, figs, others}, want: {sets, figs}}: My collection's row with the wishlist and wanted_figs, supabase/wanted_figs.sql)",
+      "area": "web",
+      "tests": []
+    },
+    {
+      "id": "api:/api/share?op=figs",
+      "kind": "api",
+      "entry": "api/_figs.js",
+      "reach": "curl -s 'https://brickworks.diy/api/share?op=figs&q=clone%20trooper&theme=Star%20Wars&page=1'   ({figs, total, page, pages, per_page 48, of, themes, decades, sorts}; assets/generated/fig_catalog.json from tools/set_catalog.py, beside the function as _fig_catalog.json; tests/test_figs.py)",
+      "area": "web",
+      "tests": []
     },
     {
       "id": "api:Claude's OAuth sign-in",
@@ -191,6 +208,7 @@
         "tests/test_console3.py",
         "tests/test_gatefix.py",
         "tests/test_loop.py",
+        "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
         "tests/test_share_unknowns.py",
@@ -340,6 +358,7 @@
       "reach": "node tools/web/together_probe.mjs --url=<a relay server or a preview>   (with .env sourced; BW_BYPASS for a preview)",
       "area": "together",
       "tests": [
+        "tests/test_commands.py",
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
         "tests/test_late_tickets.py",
@@ -396,6 +415,7 @@
       "tests": [
         "tests/test_model_bases.py",
         "tests/fixtures/feedback/api_check.mjs",
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/fixtures/social/api_check.mjs",
         "tests/test_achievements.py",
@@ -403,10 +423,12 @@
         "tests/test_bench.py",
         "tests/test_challenge_notices.py",
         "tests/test_feedback.py",
+        "tests/test_figs.py",
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
         "tests/test_library_site.py",
         "tests/test_live_smoke.py",
+        "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
@@ -438,6 +460,7 @@
         "tests/test_console3.py",
         "tests/test_feedback.py",
         "tests/test_loop.py",
+        "tests/test_mail_desk.py",
         "tests/test_owner_notify.py",
         "tests/test_saved_models_plan.py",
         "tests/test_site_lang.py",
@@ -487,6 +510,7 @@
         "tests/test_console3.py",
         "tests/test_flows_for.py",
         "tests/test_loop.py",
+        "tests/test_mail_desk.py",
         "tests/test_saved_models_plan.py",
         "tests/test_site_shell.py",
         "tests/test_social.py"
@@ -1896,7 +1920,7 @@
       "id": "cli:first build probe",
       "kind": "cli",
       "entry": "src/dev/first_build_probe.gd",
-      "reach": "PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh first_build_probe; -- --simple, --light, --skip   (a first visit's welcome, three doors; the guided house by pressing what the status line names; nothing over the model)",
+      "reach": "PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh first_build_probe; -- --simple, --light, --skip   (a first visit's welcome, three doors; the guided house by pressing what the card beside the glow names; a place off the glow refused; no status-line hint under the card)",
       "area": "building",
       "tests": []
     },
@@ -2488,6 +2512,14 @@
       "entry": "src/dev/made_with_probe.gd",
       "reach": "tools/probe.sh made_with_probe   (headless: who laid a model's parts, as the app knows it to say at publish)",
       "area": "account",
+      "tests": []
+    },
+    {
+      "id": "cli:mail desk browser flow",
+      "kind": "cli",
+      "entry": "tools/web/mail_desk_flow.mjs",
+      "reach": "heavy node --env-file=<only SUPABASE_URL, the two keys and MASTER_EMAIL=delivered+...@resend.dev> tools/web/mail_desk_flow.mjs --url=http://127.0.0.1:PORT --out=DIR   (over relay_server.mjs PORT --hold=announce with PG_MODULE, PG_BIN and a made-up NEWS_UNSUB_SECRET; never a preview or brickworks.diy: a throwaway chooses news, is found by her address and picked, the email designed in blocks with a model read from the gallery, the preview drawn light and dark, desktop and phone, kept and opened again, Send me a test to the owner's own address only, sent to the one picked; pictures at 1280 and 390, every control named; passes on \"mail_desk: all ok\")",
+      "area": "web",
       "tests": []
     },
     {
@@ -3291,6 +3323,7 @@
         "tests/fixtures/insights/db_check.mjs",
         "tests/fixtures/insights/frame_check.mjs",
         "tests/test_bench.py",
+        "tests/test_commands.py",
         "tests/test_docs_site.py",
         "tests/test_hand_paths.py",
         "tests/test_photoreal_bench.py"
@@ -3603,6 +3636,7 @@
         "tests/fixtures/insights/loop_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_announce.py",
+        "tests/test_battery_order.py",
         "tests/test_beta_join.py",
         "tests/test_boot_mark.py",
         "tests/test_coming_soon.py",
@@ -4325,6 +4359,14 @@
       "tests": []
     },
     {
+      "id": "cli:sitecollection browser flow",
+      "kind": "cli",
+      "entry": "tools/web/sitecollection_flow.mjs",
+      "reach": "node --env-file=.env tools/web/relay_server.mjs PORT; heavy node --env-file=.env tools/web/sitecollection_flow.mjs --url=http://127.0.0.1:PORT --out=DIR   (local only: a throwaway account, deleted after)",
+      "area": "collection",
+      "tests": []
+    },
+    {
       "id": "cli:sitehair browser flow",
       "kind": "cli",
       "entry": "tools/web/sitehair_flow.mjs",
@@ -4903,6 +4945,14 @@
       ]
     },
     {
+      "id": "cli:the wheel and trackpad in a browser",
+      "kind": "cli",
+      "entry": "tools/web/wheel_flow.mjs",
+      "reach": "node --env-file=.env tools/web/wheel_flow.mjs --url=http://127.0.0.1:PORT/index.html [--table]   (WheelKind's reading: python3 tools/minitest.py tests/test_wheel_kind.py)",
+      "area": "view",
+      "tests": []
+    },
+    {
       "id": "cli:theme browser flow",
       "kind": "cli",
       "entry": "tools/web/theme_flow.mjs",
@@ -5309,6 +5359,14 @@
       "entry": "src/dev/worker_first_run_probe.gd",
       "reach": "godot --headless --path . --script src/dev/worker_first_run_probe.gd [-- rounds=N] [-- cold]   (operators run for the first time on every worker at once, through WorkerTasks.first_here, every round right and the engine still up; PartForge.warm's part and skin built all the way; the first carried parts built at once run the forge here first. -- cold skips first_here: the engine as it is, which crashes, rip 0x0)",
       "area": "model-io",
+      "tests": []
+    },
+    {
+      "id": "endpoint:a mail's picture from the site",
+      "kind": "endpoint",
+      "entry": "api/_mail_desk.js",
+      "reach": "GET /mail/p/<32 hex>.<png|jpg|webp|gif>   (api/people.js ?op=mail_picture: a picture the owner uploaded for a mail, from the public mail-pictures bucket, kept by the CDN a year; tests/test_mail_desk.py)",
+      "area": "web",
       "tests": []
     },
     {
@@ -5730,6 +5788,7 @@
       "reach": "node tools/web/relay_server.mjs 9011 --hold=together_sessions,together_ops,together_people, then godot --headless --path . --script src/dev/together_probe.gd -- --api=http://127.0.0.1:9011   (with .env sourced)",
       "area": "together",
       "tests": [
+        "tests/test_commands.py",
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
         "tests/test_late_tickets.py",
@@ -5825,6 +5884,7 @@
       "reach": "godot --headless --path . --script src/dev/collection_probe.gd",
       "area": "collection",
       "tests": [
+        "tests/test_commands.py",
         "tests/test_console3.py",
         "tests/test_packaged_facts.py"
       ]
@@ -6435,6 +6495,7 @@
       "tests": [
         "tests/fixtures/push_world.mjs",
         "tests/test_inbox.py",
+        "tests/test_live_base.py",
         "tests/test_release.py",
         "tests/test_release_train.py"
       ]
@@ -6913,6 +6974,14 @@
         "tests/test_release_train.py",
         "tests/test_talk.py"
       ]
+    },
+    {
+      "id": "lib:the one mail template",
+      "kind": "lib",
+      "entry": "api/_mail_template.js",
+      "reach": "python3 tools/minitest.py tests/test_mail_desk.py   (tests/fixtures/mail_desk/check.mjs: every block drawn and escaped, the owner's markup only in the desk's paragraphs, links only to a page or https, tables in a 600 px column with Outlook's fixed width, dark rules for prefers-color-scheme and Outlook.com, the hidden preheader, the foot with Unsubscribe and the address, the plain part; and every mail the site sends drawn in it: the sign-in code, the beta's, a feedback answer, news plain and designed, the comment and report digests, the owner's notifications. Pictures: heavy node tools/web/mail_shots.mjs --out=DIR, desktop and phone, light and dark)",
+      "area": "web",
+      "tests": []
     },
     {
       "id": "lib:the one name question",
@@ -7418,6 +7487,7 @@
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
         "tests/test_loop.py",
+        "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
         "tests/test_share_unknowns.py",
@@ -7490,6 +7560,14 @@
       "kind": "ui",
       "entry": "web/minifig-maker.js",
       "reach": "https://brickworks.diy/profile, Edit profile, Make a minifig   (dialog#minifig-dialog: the figure live in 3D of real parts, web/minifig3d.js built from tools/viewer/minifig.js, drag or arrow keys to turn it, a press on a part opens its tab; tabs Skin, Face, Hair and hats, Torso, Arms and hands, Legs, Accessories, Pose, Background, each searched, tiles drawn from the parts, web/minifig/tiles; web/minifig-parts.js the lists and figureShape; Undo, Redo, Surprise me with a lock a tab, Start from\u2026, the picture at its sizes on a light and a dark page; Save sends a 400 px PNG and its recipe (v 2) to POST /api/people?op=avatar {picture, type, minifig}; a v 1 recipe opens as the same figure, fromLayers; everybody without a picture is shown the minifig made from their handle, web/card.js minifigOf, and GET /api/people?op=avatar&handle=X draws it as a JPEG)",
+      "area": "web",
+      "tests": []
+    },
+    {
+      "id": "ui:a minifigure's page",
+      "kind": "ui",
+      "entry": "api/_figs.js",
+      "reach": "https://brickworks.diy/library/fig/fig-000144   (api/share.js ?op=catalog_fig: its picture (/library/fig/N.webp, .page.webp: ?op=fig_photo from our storage, figs/card|page), its name, theme and year, I have it and I want it (figKeepHtml), and every set it comes in as cards; /de/library/fig/N in German, fr and es too)",
       "area": "web",
       "tests": []
     },
@@ -7649,6 +7727,7 @@
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
         "tests/test_loop.py",
+        "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
         "tests/test_share_unknowns.py",
@@ -7795,6 +7874,7 @@
         "tests/test_console2.py",
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
+        "tests/test_mail_desk.py",
         "tests/test_site_lang.py"
       ]
     },
@@ -7821,7 +7901,7 @@
       "id": "ui:brickify a 3d model",
       "kind": "ui",
       "entry": "src/ui/brickify_dialog.gd",
-      "reach": "godot --path . --resolution 1400x900 --script src/dev/brickify_ui_probe.gd  (or I in the app; node tools/web/brickify_flow.mjs --url=<a preview>/app in a browser, and node tools/web/mesh_formats_flow.mjs --url=<a preview>/app for every kind of file)",
+      "reach": "godot --path . --resolution 1400x900 --script src/dev/brickify_ui_probe.gd  (or Ctrl+I in the app: a dialog over the dimmed model, Cancel and Brickify in its foot; laid, it stands aside under the bar with Done; PROBE_SIZE=1440x900 tools/probe.sh bookletws_probe; node tools/web/brickify_flow.mjs --url=<a preview>/app in a browser, and node tools/web/mesh_formats_flow.mjs --url=<a preview>/app for every kind of file)",
       "area": "brickify",
       "tests": []
     },
@@ -7967,9 +8047,11 @@
       "reach": "<deployment>/settings#oc-part signed in to an account Connect made one for (never a test account's on a deployment): Your orangecheck account, Claim your orangecheck account; tools/web/docs_shots_flow.mjs --manifest=bench/results/claimlink-2026-12-05/claim_shots.json stands in every state",
       "area": "account",
       "tests": [
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]
@@ -8205,6 +8287,7 @@
         "tests/fixtures/insights/loop_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_announce.py",
+        "tests/test_battery_order.py",
         "tests/test_beta_join.py",
         "tests/test_boot_mark.py",
         "tests/test_coming_soon.py",
@@ -8412,6 +8495,7 @@
         "tests/fixtures/insights/loop_check.mjs",
         "tests/fixtures/insights/names_check.mjs",
         "tests/fixtures/insights/page_check.mjs",
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/fixtures/owner_notify/came_check.mjs",
         "tests/fixtures/social/api_check.mjs",
         "tests/test_booklet_follow.py",
@@ -8482,11 +8566,30 @@
       "reach": "<deployment>/settings#ways-part signed in",
       "area": "account",
       "tests": [
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
+      ]
+    },
+    {
+      "id": "ui:i have it and want on a card",
+      "kind": "ui",
+      "entry": "web/card.js",
+      "reach": "every set card (/library, a list, a profile) and minifigure card (/minifigures): .keep.have at the card's foot (web/card.js haveHtml), [data-keep-main] I have it, then [data-keep-count] \u2212 n + (.n-shown), [data-keep-want] Want, a set's [data-keep-more] its lists; web/keep.js: a set by POST /api/collection {op:'own'}, a minifigure {op:'own', fig:true} (kept {set:'fig-000123', fig:true, name}); Want by POST /api/people?op=keep {list:'want', items:['fig:fig-000123']} (wanted_figs); signed out, sign in then the press (tools/web/sitecollection_flow.mjs)",
+      "area": "web",
+      "tests": [
+        "tests/fixtures/mail_desk/check.mjs",
+        "tests/test_alts.py",
+        "tests/test_billing_pay.py",
+        "tests/test_figs.py",
+        "tests/test_gallery_builds.py",
+        "tests/test_gatefix.py",
+        "tests/test_library_site.py",
+        "tests/test_sets.py"
       ]
     },
     {
@@ -8507,6 +8610,7 @@
         "tests/fixtures/insights/loop_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_announce.py",
+        "tests/test_battery_order.py",
         "tests/test_beta_join.py",
         "tests/test_boot_mark.py",
         "tests/test_coming_soon.py",
@@ -8698,8 +8802,10 @@
       "reach": "every card of a shared model: /gallery, the landing page's strip, /u/<handle>, /c/<id>, a model's remixes on /m/<id>, /profile; one renderer for the server (api/_card.js) and the browser, its picture 4:3; the gallery's sets, builds' photos and collections are the same card (web/card.js cardHtml with a set, buildCardHtml, collectionCardHtml); signed in with a collection, a card says You have N% from half its parts up, You have every part at all, nothing under half (ownedLine, ownedparts)",
       "area": "web",
       "tests": [
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_alts.py",
         "tests/test_billing_pay.py",
+        "tests/test_figs.py",
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
@@ -8998,8 +9104,10 @@
       "area": "web",
       "tests": [
         "tests/test_alike.py",
+        "tests/test_bar_words.py",
         "tests/test_bench.py",
         "tests/test_csv_kept.py",
+        "tests/test_mail_desk.py",
         "tests/test_pick_pairs.py",
         "tests/test_release_train.py"
       ]
@@ -9058,7 +9166,7 @@
       "id": "ui:photo-real render",
       "kind": "ui",
       "entry": "src/ui/render_dialog.gd",
-      "reach": "godot --path . --resolution 1280x800 --script src/dev/render_probe.gd  (File, Render\u2026, or the toolbar's camera)  /  node tools/web/render_flow.mjs --url=<preview>/app",
+      "reach": "godot --path . --resolution 1280x800 --script src/dev/render_probe.gd  (File, Render\u2026, or the toolbar's camera: the kind at the head, the kind's and look's choices only, Render, then Save after a look)  /  PROBE_SIZE=1440x900 tools/probe.sh uxfixh_render_probe  /  node tools/web/render_flow.mjs --url=<preview>/app",
       "area": "view",
       "tests": []
     },
@@ -9070,10 +9178,13 @@
       "area": "model-io",
       "tests": [
         "tests/fixtures/feedback/api_check.mjs",
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_achievements.py",
         "tests/test_bench.py",
         "tests/test_challenge_notices.py",
         "tests/test_feedback.py",
+        "tests/test_figs.py",
+        "tests/test_mail_desk.py",
         "tests/test_model_bases.py",
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
@@ -9202,6 +9313,7 @@
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
         "tests/test_loop.py",
+        "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
         "tests/test_share_unknowns.py",
@@ -9301,7 +9413,7 @@
       "id": "ui:render queue",
       "kind": "ui",
       "entry": "src/ui/render_queue.gd",
-      "reach": "godot --path .  (File, Render queue\u2026, Add this view; render_queue over MCP)  /  tools/probe.sh pathtrace",
+      "reach": "godot --path .  (File, Render queue\u2026 opens Render on its Queue tab: Add this view, the saved views under it; render_queue over MCP)  /  tools/probe.sh pathtrace  /  PROBE_SIZE=1440x900 tools/probe.sh uxfixh_render_probe",
       "area": "view",
       "tests": []
     },
@@ -9454,6 +9566,7 @@
         "tests/fixtures/feedback/api_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_account_erase.py",
+        "tests/test_mail_desk.py",
         "tests/test_owner_notify.py"
       ]
     },
@@ -9962,7 +10075,7 @@
       "id": "ui:the booklet's page setup",
       "kind": "ui",
       "entry": "src/ui/page_setup_dialog.gd",
-      "reach": "godot --path .  (B opens the timeline; Build, Booklet page, Page setup\u2026: Paper (the booklet's own 269 x 199, A4, US Letter, A5), Orientation, Margins, Page colour, Picture behind (its kind and KB in the file, or Missing from the file), Step numbers, Parts pictures, Style with Remove\u2026 and Keep as a style; then Instructions, Save as PDF; page_setup over MCP, remove_style= too)",
+      "reach": "godot --path .  (the tool bar's Booklet, its head's Page setup, or Build, Booklet page, Page setup\u2026: the Booklet panel's section beside the page under the studio's frame, a dialog with Cancel and Done in its foot on a phone; PROBE_SIZE=1440x900 tools/probe.sh bookletws_probe; Paper (the booklet's own 269 x 199, A4, US Letter, A5), Orientation, Margins, Page colour, Picture behind (its kind and KB in the file, or Missing from the file), Step numbers, Parts pictures, Style with Remove\u2026 and Save style; then the Booklet's Print or Save as PDF; page_setup over MCP, remove_style= too)",
       "area": "view",
       "tests": []
     },
@@ -10122,6 +10235,7 @@
         "tests/test_designer_period.py",
         "tests/test_designers.py",
         "tests/test_discovery.py",
+        "tests/test_figs.py",
         "tests/test_gallery_crons.py",
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
@@ -10147,6 +10261,7 @@
         "tests/fixtures/insights/loop_check.mjs",
         "tests/fixtures/insights/names_check.mjs",
         "tests/fixtures/insights/page_check.mjs",
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/fixtures/owner_notify/came_check.mjs",
         "tests/fixtures/social/api_check.mjs",
         "tests/test_booklet_follow.py",
@@ -10158,6 +10273,17 @@
         "tests/test_release_train.py",
         "tests/test_site_shell.py",
         "tests/test_social.py"
+      ]
+    },
+    {
+      "id": "ui:the gallery's minifigures",
+      "kind": "ui",
+      "entry": "web/figs.js",
+      "reach": "https://brickworks.diy/minifigures?q=luke&theme=Star%20Wars   (the gallery's Minifigures tab, switched in place: every LEGO minifigure from Rebrickable's catalogue, 48 a page from GET /api/share?op=figs (api/_figs.js); the gallery's search as typed: a name, a theme, a year, fig-000144, '4 parts'; themes as pills, most first; Filters: order, decade; web/minifigures.html written by tools/browse_pages.py; the header search's Minifigures group (api/_suggest.js); node --env-file=.env tools/web/sitecollection_flow.mjs --url=<relay>)",
+      "area": "web",
+      "tests": [
+        "tests/test_figs.py",
+        "tests/test_sets.py"
       ]
     },
     {
@@ -10254,8 +10380,10 @@
       "reach": "BW_BYPASS=$VERCEL_BYPASS node tools/web/app_host_check.mjs --url=<a preview>/app --host=<ext-apps basic-host, built> --out=shots/app_host   (with .env sourced: the page in the MCP Apps reference host, drawn in 3D whatever the host hands it, turned, a part picked, Check, the instructions, the parts list, full screen, Open in Brickworks)",
       "area": "mcp",
       "tests": [
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_alts.py",
         "tests/test_billing_pay.py",
+        "tests/test_figs.py",
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
@@ -10299,6 +10427,14 @@
       "kind": "ui",
       "entry": "web/admin-feedback.js",
       "reach": "<deployment>/admin#feedback as MASTER_EMAIL (?tests=1 the checks' own): GET /api/admin?op=feedback&kind&status&beta, ?op=feedback_file&id&file=picture|model, POST ?op=feedback_triage&id {status, note}, ?op=feedback_reply&id {words}",
+      "area": "web",
+      "tests": []
+    },
+    {
+      "id": "ui:the owner's mail desk",
+      "kind": "ui",
+      "entry": "web/admin-announce.js",
+      "reach": "/admin#announcements/write   (api/_mail_desk.js, supabase/mail_desk.sql: People you pick by name, handle or email; the email's blocks (heading, paragraph, button, picture by path or upload, model by its link, divider) moved and taken out; the preview of the server's exact HTML, desktop or phone, light or dark; Send me a test to the owner's own address only; Sent says delivered, opened, clicked, bounced from the webhook's rows; tests/test_mail_desk.py and the mail desk browser flow)",
       "area": "web",
       "tests": []
     },
@@ -10364,6 +10500,7 @@
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
         "tests/test_loop.py",
+        "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
         "tests/test_share_unknowns.py",
@@ -10482,6 +10619,7 @@
       "reach": "every page of brickworks.diy: System, Light or Dark at the foot of the page, on Menu at a phone's width, and in Settings on /profile; kept in the browser and, signed in, on the account (GET/POST /api/account?op=theme, supabase/theme.sql)",
       "area": "web",
       "tests": [
+        "tests/test_figs.py",
         "tests/test_flows_for.py",
         "tests/test_gallery_crons.py",
         "tests/test_library_site.py",
@@ -10500,6 +10638,7 @@
       "tests": [
         "tests/fixtures/push_world.mjs",
         "tests/test_inbox.py",
+        "tests/test_live_base.py",
         "tests/test_release.py",
         "tests/test_release_train.py"
       ]
@@ -10706,9 +10845,11 @@
       "reach": "https://brickworks.diy/settings#kinds-part signed in: a row a kind (11), a box each for Here, Push and Email (44 px), Muted models with Unmute (#muted-part); before supabase/notification_prefs.sql every box but email's not to be ticked, said so",
       "area": "web",
       "tests": [
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]
@@ -10788,6 +10929,24 @@
       ]
     },
     {
+      "id": "ui:your collection tab",
+      "kind": "ui",
+      "entry": "web/profile.js",
+      "reach": "https://brickworks.diy/profile?tab=sets   (signed in: Collection; GET /api/people?op=my_collection: totals of sets, parts, minifigures, themes, wanted; I have / I want; a search as typed; sets and minifigures by theme with I have it and Want; What can I build? to /gallery?sort=owned; Show it on your profile, POST ?op=owned_choice; tools/web/sitecollection_flow.mjs)",
+      "area": "web",
+      "tests": [
+        "tests/fixtures/insights/names_check.mjs",
+        "tests/fixtures/owner_notify/came_check.mjs",
+        "tests/test_achievements.py",
+        "tests/test_console3.py",
+        "tests/test_insights.py",
+        "tests/test_share_unknowns.py",
+        "tests/test_site_lang.py",
+        "tests/test_site_shell.py",
+        "tests/test_wip.py"
+      ]
+    },
+    {
       "id": "ui:your feed page",
       "kind": "ui",
       "entry": "web/feed.html",
@@ -10807,9 +10966,11 @@
       "reach": "https://brickworks.diy/settings#feedback signed in   (Your reports: each report with its number (#N, anchored report-N), where it stands, a tester's marked, our answers; never the owner's note)",
       "area": "web",
       "tests": [
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]
@@ -10844,10 +11005,13 @@
       "area": "web",
       "tests": [
         "tests/fixtures/feedback/api_check.mjs",
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_achievements.py",
         "tests/test_bench.py",
         "tests/test_challenge_notices.py",
         "tests/test_feedback.py",
+        "tests/test_figs.py",
+        "tests/test_mail_desk.py",
         "tests/test_model_bases.py",
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
@@ -10874,6 +11038,7 @@
         "tests/test_booklet_follow.py",
         "tests/test_insights.py",
         "tests/test_loop.py",
+        "tests/test_mail_desk.py",
         "tests/test_realset.py",
         "tests/test_start_abba.py"
       ]
@@ -10903,9 +11068,11 @@
       "reach": "https://brickworks.diy/settings   (settings.js: Profile, Appearance, Notifications (On this device: the push toggle, the browser's prompt only once turned on, and Install Brickworks while the browser offers it; By email), Privacy, Claude, Your reports, Sign out, Delete account)",
       "area": "web",
       "tests": [
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]

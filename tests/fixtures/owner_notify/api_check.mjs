@@ -325,7 +325,10 @@ try {
   check("burst: a one-click off link, and the mail app's own", Boolean(offLink)
     && burstMail.headers?.["List-Unsubscribe"] === `<https://brickworks.diy/api/plans?op=notify_off&event=signup&pool=t&token=${offLink[1]}>`
     && burstMail.headers?.["List-Unsubscribe-Post"] === "List-Unsubscribe=One-Click", burstMail?.headers);
-  check("burst: readable on a phone: plain text, and HTML at most 560 px wide", /max-width:560px/.test(burstMail?.html || "")
+  // The site's one mail template (api/_mail_template.js): a 600 px column at
+  // most, which a phone's own width narrows (its viewport meta and @media).
+  check("burst: readable on a phone: plain text, and HTML in the template's column of at most 600 px", /max-width:600px/.test(burstMail?.html || "")
+    && /name="viewport" content="width=device-width/.test(burstMail?.html || "") && /@media \(max-width:620px\)/.test(burstMail?.html || "")
     && burstMail.text.split("\n").length < 40, burstMail?.html?.slice(0, 200));
   const burstRow = rows("owner_notify_mails").find((row) => row.subject === "12 new sign-ups");
   check("burst: the mail kept, its events marked mailed", burstRow?.kind === "now" && burstRow.events === 12 && burstRow.state === "sent"

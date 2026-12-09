@@ -10,8 +10,8 @@
    "settle": 60,
    "crop": "@opened",
    "pad": 0,
-   "alt": "The Render dialog: a draft of the car on the left; at its foot the choice of what to make (Picture, Turntable, Animation, Building) and one Render at the right; on the right its choices, Preset, Quality, Look, Plastic, Size and Background, scrolling on to Lighting, Camera and the moving renders.",
-   "caption": "File › Render… (F9): the draft on the left is what Render draws.",
+   "alt": "The Render workspace: at its head the kinds Picture, Turntable, Animation and Building, and Queue beside them; a draft of the car, big, on the left; on the right only the choices that change what the kind and the look make; Render at the foot.",
+   "caption": "Tools › Render… (F9): what to make at the head; the draft on the left is what Render draws.",
    "features": ["ui:photo-real render"]
   },
   {

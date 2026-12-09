@@ -195,7 +195,7 @@ func _judge_render(way: String, code: int, output: String, windowed: bool) -> vo
 				+ "(%s, %s)" % [path.get_file(), str(image.get_size()) if image != null else "none"],
 				image != null and image.get_size() == Vector2i(3840, 2160))
 			_check("render-keep: and the app said so (%s)" % "; ".join(lines),
-				lines.size() == 1 and lines[0].begins_with("wrote "))
+				lines.size() == 1 and lines[0].begins_with("Wrote "))
 		"render-cut":
 			_check("render-cut: nothing was written of the picture half drawn (%s)"
 				% (", ".join(written) if not written.is_empty() else "no file"), written.is_empty())

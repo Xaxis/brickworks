@@ -194,7 +194,10 @@ func _gui_input(event: InputEvent) -> void:
 				picture_moved.emit()
 			elif button.pressed:
 				var before: Vector2 = to_canvas(button.position)
-				var by: float = 1.15 if button.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.15
+				# As far as the wheel or the pinch went (WheelKind), not a
+				# notch for each of a pinch's many events.
+				var by: float = 1.0 / WheelKind.zoom_factor(WheelKind.last(),
+					button.button_index == MOUSE_BUTTON_WHEEL_UP, WheelKind.size(), 1.15)
 				_zoom = clampf(_zoom * by, 0.25, 24.0)
 				_pan = button.position - before * _zoom
 				queue_redraw()

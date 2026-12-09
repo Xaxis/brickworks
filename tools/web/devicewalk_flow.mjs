@@ -484,17 +484,20 @@ async function moreRow(D, page, row) {
   // "showed no Publish" (phonewalk2).
   const quick = (await where(page, `phone_quick_${row}`, 3)) ? await reachIn(D, page, `phone_quick_${row}`) : null;
   if (quick) return tap(D, page, quick);
-  const sections = Object.entries(await controls(page)).filter(([k]) => k.startsWith("phone_section_"))
-    .sort((a, b) => a[1].y - b[1].y).map(([k]) => k);
-  for (const s of sections) {
-    if ((await controls(page))[`phone_row_${row}`]) break;
-    const at = await reachIn(D, page, s);
-    if (!at) continue;
-    await tap(D, page, at);
-    await page.waitForTimeout(800);
-    if (await where(page, `phone_row_${row}`, 2)) break;
-    const again = await reachIn(D, page, s);
-    if (again) { await tap(D, page, again); await page.waitForTimeout(500); }
+  // More is a grid of the app's features (uxfixI): back to it from another feature's sheet, then
+  // the row's feature's tile, which the page is told while More shows its grid (more_map).
+  if (!(await controls(page))[`phone_row_${row}`]) {
+    if ((await phoneTold(page))?.phone?.more) {
+      const back = await reachIn(D, page, "phone_sheet_more_back");
+      if (back) { await tap(D, page, back); await page.waitForTimeout(800); }
+    }
+    let map = {};
+    for (let n = 0; n < 6 && !Object.keys(map).length; n++) map = (await phoneTold(page))?.phone?.more_map || {};
+    const tile = map[row] ? await reachIn(D, page, `phone_tile_${map[row]}`) : null;
+    if (tile) {
+      await tap(D, page, tile);
+      await page.waitForTimeout(800);
+    }
   }
   const at = await reachIn(D, page, `phone_row_${row}`);
   if (!at) return null;
@@ -1010,16 +1013,20 @@ async function everySheet(D, page) {
   if (!(await openMore(D, page))) { await dead(D, page, "more", "More did not open"); return; }
   await settle(page, 600);
   await shot(D, page, "more");
-  const sections = Object.entries(await controls(page)).filter(([k]) => k.startsWith("phone_section_"))
-    .sort((a, b) => a[1].y - b[1].y).map(([k]) => k);
-  for (const s of sections) {
-    const at = await where(page, s, 3);
+  // Each feature's own sheet (More's tiles that open one, uxfixI), and back to the grid.
+  const inMore = await controls(page);
+  const quick = new Set(Object.keys(inMore).filter((k) => k.startsWith("phone_quick_")).map((k) => inMore[k])
+    .map((at) => `${at.x},${at.y}`));
+  const tiles = Object.entries(inMore).filter(([k, at]) => k.startsWith("phone_tile_") && !quick.has(`${at.x},${at.y}`))
+    .sort((a, b) => a[1].y - b[1].y || a[1].x - b[1].x).map(([k]) => k);
+  for (const s of tiles) {
+    const at = await reachIn(D, page, s);
     if (!at) { note(`${s} not on the screen`); continue; }
     const from = await tap(D, page, at);
     await settle(page, 700);
-    await shot(D, page, `menu_${s.slice(14)}`, { answer: await answerSince(page, from) });
-    const again = await where(page, s, 2);
-    if (again) { await tap(D, page, again); await settle(page, 500); }
+    await shot(D, page, `menu_${s.slice(11)}`, { answer: await answerSince(page, from) });
+    const back = await where(page, "phone_sheet_more_back", 2);
+    if (back) { await tap(D, page, back); await settle(page, 500); }
   }
   if (await where(page, "phone_sheet_more_done", 2)) await press(D, page, "phone_sheet_more_done", 3);
   await settle(page, 600);
@@ -1027,7 +1034,18 @@ async function everySheet(D, page) {
 /// The way home and a comment: the header's Brickworks (the way to the feed), the feed, then the
 /// model just shared, its Comments tab, a comment typed by finger and sent.
 async function homeAndComment(D, page, link) {
-  const from = await press(D, page, "app_home", 5);
+  let from = await press(D, page, "app_home", 5);
+  // A touch screen's one menu button (uxfixI): Back to brickworks.diy is its row.
+  if (from === null && (from = await press(D, page, "app_menu", 4)) !== null) {
+    const rows = await until(page, (now) => (now.app_menu || []).length > 0, 6).then((now) => now.app_menu || []);
+    const back = rows.filter((r) => r !== "-").findIndex((r) => /^Back to /.test(r)) + 1;
+    if (back > 0) {
+      for (let n = 0; n < back; n++) { await page.keyboard.press("ArrowDown"); await page.waitForTimeout(250); }
+      await page.keyboard.press("Enter");
+    } else {
+      from = null;
+    }
+  }
   if (from === null) {
     await dead(D, page, "home", "no way home to the feed in the studio's header");
     await page.goto(withBypass(`${site}/`), { waitUntil: "domcontentloaded", timeout: 120000 });

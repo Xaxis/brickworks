@@ -33,7 +33,8 @@ import { announceWorld } from "../../tests/fixtures/announce/world.mjs";
 const SUPABASE = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
 const SECRET = process.env.SUPABASE_SECRET_KEY || "";
 const RPC = /\/rest\/v1\/rpc\/([a-z_]+)$/;
-const HERE = /^(announce_[a-z_]*|announcement_[a-z_]*|news_[a-z_]*|site_notice[a-z_]*|site_setting[a-z_]*|admin_audit_[a-z_]*)$/;
+// And the mail desk's (supabase/mail_desk.sql, which announceWorld loads after announce2.sql).
+const HERE = /^(announce_[a-z_]*|announcement_[a-z_]*|news_[a-z_]*|site_notice[a-z_]*|site_setting[a-z_]*|admin_audit_[a-z_]*|mail_desk_[a-z_]*)$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DAY = 864e5;
 

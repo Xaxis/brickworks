@@ -2462,9 +2462,8 @@ godot --headless --path . --script src/dev/versions_probe.gd
 # 5,000 parts timed; open_model versions=true version=1 (both sizes)
 tools/probe.sh compare_probe && PROBE_SIZE=1280x720 tools/probe.sh compare_probe
 godot --headless --path . --script src/dev/empty_save_probe.gd   # no empty save over parts
-godot --headless --path . --script src/dev/empty_open_probe.gd   # an open never leaves another model under its name: every open path, empty, unreadable and unknown-parts files
-godot --headless --path . --script src/dev/empty_open_probe.gd   # every way to open: what the file holds, or the model kept under its name
-godot --headless --path . --script src/dev/unsaved_open_probe.gd   # every way to open over changes not saved asks, and Undo brings back what it replaced
+godot --headless --path . --script src/dev/empty_open_probe.gd   # every way to open: what the file holds, in a tab of its own or in place, or the model kept under its name, its tab shown and no tab more
+godot --headless --path . --script src/dev/unsaved_open_probe.gd   # a person's open over changes not saved goes in a tab of its own; one in place asks, and Undo brings back what it replaced
 godot --headless --path . --script src/dev/appedits_probe.gd   # an edit of the app's own lines alone is work not saved, and undone it is saved again
 godot --headless --path . --script src/dev/autosave_paths_probe.gd   # a figure stood up by any path survives a reload
 godot --headless --path . --script src/dev/unrestored_probe.gd   # a working model that cannot open is kept, and said
@@ -2496,11 +2495,14 @@ emptied it" (on main both its empty checks fail: the autosave and Save wrote
 the empty model); `empty_open_probe` when it ends "every open puts down what the
 file holds, or leaves the model there under its name and says why" (on c239c362,
 0.6.0, 68 checks fail: a model saved empty is "Opened … 0 parts" and the last
-model stays, saved under its name, and a failed File › Open says nothing);
-`unsaved_open_probe` when it ends "no open loses the changes not saved: each
-asks, Cancel keeps them, Save saves them, and Undo brings back what Don't save
-replaced" (on 25312917, rel-m155, 57 checks fail: no way asks, and Undo has
-nothing to undo); `appedits_probe` when it ends "an edit of the app's own
+model stays, saved under its name, and a failed File › Open says nothing; on
+pre261 72043cdfc a person's open of a file that did not open left an empty
+Untitled tab shown over the model, until Main._give_back_tab, redprobes3);
+`unsaved_open_probe` when it ends "no open loses the changes not saved: a
+person's goes in a tab of its own beside them, one in place asks, Cancel keeps
+them, Save saves them, and Undo brings back what Don't save replaced" (on
+25312917, rel-m155, 57 checks fail: no way asks, and Undo has nothing to
+undo); `appedits_probe` when it ends "an edit of the app's own
 lines alone is work not saved: New asks, open_model refuses, Save keeps it,
 and undone it is saved again, as a part's edit" (on pre261 8d871ed3e a step
 named, a step's look, the page setup and the floor were nothing to lose); `autosave_paths_probe` when it ends "whatever path changed
