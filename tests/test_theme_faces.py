@@ -79,7 +79,7 @@ CEILING = {
     "inspector.gd": 8,
     "inventory_panel.gd": 5,
     "key_form.gd": 3,
-    "library_dialog.gd": 8,
+    "library_dialog.gd": 6,
     "look.gd": 16,
     "make_card.gd": 12,
     "mesh_part_dialog.gd": 18,
