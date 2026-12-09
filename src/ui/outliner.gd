@@ -158,6 +158,12 @@ func _ready() -> void:
 	_strip.add_theme_constant_override("h_separation", 4)
 	_strip.add_theme_constant_override("v_separation", 4)
 	_strip.custom_minimum_size = Vector2(WIDE - 16.0, 0)
+	# As tall as it has stood at this width: its buttons come and go with
+	# what is chosen (Evaluate, Break out) and wrap to a second line, and the
+	# tree above gave up those 34 units the moment a row was chosen, so a row
+	# near its foot slid up out from under the pointer (tree_rows, uxfixG:
+	# the model's kinds made the tree long enough to reach its foot).
+	_strip.sort_children.connect(_keep_strip_height)
 	column.add_child(_strip)
 	for row: Array in STRIP:
 		var button := Button.new()
@@ -254,6 +260,23 @@ func _strip_pressed(id: String) -> void:
 		"sections_explode":
 			sections.toggle_explode()
 	_update_strip()
+
+
+## The strip's height kept at the most it has needed at its width, and let
+## go when its width changes (a resized panel wraps it again). It only rises
+## at one width, so the layout settles in a pass.
+func _keep_strip_height() -> void:
+	var wide: float = _strip.size.x
+	if not is_equal_approx(wide, _strip_width):
+		_strip_width = wide
+		_strip_tallest = 0.0
+	_strip_tallest = maxf(_strip_tallest, _strip.size.y)
+	if _strip.custom_minimum_size.y < _strip_tallest:
+		_strip.custom_minimum_size.y = _strip_tallest
+
+
+var _strip_width: float = -1.0
+var _strip_tallest: float = 0.0
 
 
 ## The buttons that would do something now.
