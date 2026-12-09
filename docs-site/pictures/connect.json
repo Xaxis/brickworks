@@ -85,6 +85,10 @@
    "source": "app",
    "setup": [
     {
+     "assistant": true,
+     "after": 30
+    },
+    {
      "run": "settings",
      "after": 30
     },
