@@ -115,25 +115,39 @@ try {
     };
     const touch = (type, points) => cdp.send("Input.dispatchTouchEvent", { type,
       touchPoints: points.map((p, i) => ({ x: p.x, y: p.y, id: i + 1, radiusX: 4, radiusY: 4, force: 1 })) });
-    // One finger dragged from a to b in steps.
-    const drag = async (a, b, steps = 10) => {
+    // One finger dragged from a to b in steps, held [still] ms where it ends
+    // before it lifts, as a person stops a list where they want it (lifted
+    // moving, a list glides on).
+    const drag = async (a, b, steps = 10, still = 0) => {
       await touch("touchStart", [a]);
       for (let n = 1; n <= steps; n++) {
         await touch("touchMove", [{ x: a.x + (b.x - a.x) * n / steps, y: a.y + (b.y - a.y) * n / steps }]);
         await page.waitForTimeout(40);
       }
+      if (still > 0) await page.waitForTimeout(still);
       await touch("touchEnd", []);
       await page.waitForTimeout(500);
     };
     // A target in a sheet below the screen's foot, brought into sight by a
     // finger's drag as a person scrolls (a phone on its side shows four rows
     // of the colours: blue, under the foot, was tapped where it could not be
-    // seen), and read again once it stands still (Main._page_places).
+    // seen), and read again once it stands still (Main._page_places). Or
+    // cut off by the list it is in, as the app says (clipped, the list's
+    // part that shows): on its side More ends at the status line, and
+    // File's New stood half under the list's foot, its middle on that line,
+    // where a tap met the line and no New was made (rel-m408). Dragged on
+    // the list itself, toward it.
     const reach = async (name, seconds = 5) => {
       let at = await where(name, seconds);
-      for (let n = 0; n < 6 && at && at.y + at.h / 2 > height - 2; n++) {
-        const from = { x: width / 2, y: height * 0.7 };
-        await drag(from, { x: from.x, y: from.y - Math.min(at.y + at.h - height * 0.7, height * 0.4) });
+      for (let n = 0; n < 6 && at && (at.clipped || at.y + at.h / 2 > height - 2); n++) {
+        const list = at.list || { x: width / 2, y: height / 2, h: height };
+        const foot = Math.min(list.y + list.h / 2, height);
+        const head = Math.max(list.y - list.h / 2, 0);
+        const below = at.y + at.h / 2 > foot - 2;
+        const by = below ? -Math.min(at.y + at.h / 2 - foot + 12, list.h * 0.6)
+          : Math.min(head - (at.y - at.h / 2) + 12, list.h * 0.6);
+        const from = { x: list.x, y: list.y + (below ? 0.25 : -0.25) * list.h };
+        await drag(from, { x: from.x, y: from.y + by }, 10, 400);
         at = await where(name, 5);
       }
       return at;

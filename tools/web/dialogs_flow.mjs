@@ -15,8 +15,8 @@
 // as a finger does (the list scrolled to the row and the row tapped):
 //
 //   Save as        typed into above the keyboard, saved under a new name
-//   Open           its menu; Rename or delete saved models: one renamed,
-//                  then deleted, each asked and answered
+//   Open           its dialog of model cards; its Rename or delete…: one
+//                  renamed, then deleted, each asked and answered
 //   Versions       a version kept
 //   Share          the name typed above the keyboard; published by link
 //                  where signed in to a deployment, as an account of the
@@ -448,13 +448,15 @@ try {
       }
     }
 
-    // Open: its menu, and Rename or delete saved models.
+    // Open: its dialog of model cards (OpenDialog, uxaudit3 #5; it was a
+    // menu of words), and Rename or delete… at its head, pressed as a
+    // finger presses it, for the saved models.
     if (step("saved")) {
       await more("open");
-      const menu = await audit("open_menu", /PopupMenu/);
-      const manage = (menu?.texts || []).find((t) => /^Rename or delete saved models/.test(t.text));
-      if (check(`the menu has Rename or delete saved models (${manage ? manage.box : "none"})`, Boolean(manage))) {
-        await tapBox(manage.box);
+      await audit("open_dialog", /^Open$/, ["open_from_file", "open_from_library", "open_manage", "open_done"]);
+      const manage = await where("open_manage", 10);
+      if (check(`Open has its Rename or delete… (${manage ? `${manage.w}x${manage.h}` : "none"})`, Boolean(manage))) {
+        await press("open_manage", 10);
         await audit("saved_models", /^Saved models$/, ["saved_rename_1", "saved_delete_1", "saved_close"]);
         if (await press("saved_rename_1", 10)) {
           await audit("rename", /^Rename$/, ["saved_rename_name", "saved_rename_ok"]);

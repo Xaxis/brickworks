@@ -124,7 +124,12 @@ for (const [width, height, phone] of [[1280, 800, false], [390, 844, true], [844
       const ys = [0, -1, 1, -2, 2, -3, 3].map((k) => list.y + k * height * 0.08)
         .filter((y) => Math.abs(y - list.y) < list.h / 2 - 4);
       const from = { x: list.x, y: ys.find((y) => !over(y)) ?? list.y };
-      const by = Math.max(-height * 0.3, Math.min(height * 0.3, height / 2 - at.y));
+      // Toward the middle of the list where it shows, not the screen's: on
+      // a phone on its side at 150% Settings' Look list is one row high and
+      // low on the screen, and Interface size, dragged toward the screen's
+      // middle, went past the list's top and stayed there (rel-m408).
+      const aim = at.list ? at.list.y : height / 2;
+      const by = Math.max(-height * 0.3, Math.min(height * 0.3, aim - at.y));
       await touch("touchStart", [from]);
       for (let step = 1; step <= 16; step++) {
         await touch("touchMove", [{ x: from.x, y: from.y + by * step / 16 }]);
