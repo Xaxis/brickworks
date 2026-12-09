@@ -406,6 +406,17 @@ func _submodel() -> void:
 	var named: Dictionary = banner.controls_by_name()
 	_check("...its model's step a way back (\"%s\") and Done" % (named["assembly_back"] as Button).text
 		if named.has("assembly_back") else "none", named.has("assembly_back") and named.has("assembly_done"))
+	# The Inspector's facts are the sub-assembly's own, under its name.
+	var panel: Object = (_main.get("_frame") as Object).get("inspector") if _main.get("_frame") != null else null
+	var head: Label = panel.get("_model_head") as Label if panel != null else null
+	var facts: Dictionary = panel.get("_fact_values") if panel != null else {}
+	var whole: int = (_main.get("_world") as BrickWorld).brick_count()
+	var parts_said: String = (facts.get("Parts") as Label).text if facts.has("Parts") else ""
+	var counted: int = parts_said.get_slice(" ", 0).replace(",", "").to_int()
+	_check("...the Inspector names it (\"%s\") and gives its own parts (\"%s\" of the file's %d), size (\"%s\"), weight (\"%s\")"
+		% [head.text if head != null else "", parts_said, whole, (facts.get("Size") as Label).text if facts.has("Size")
+		else "", (facts.get("Weight") as Label).text if facts.has("Weight") else ""],
+		head != null and head.text == Assemblies.label(path) and counted > 0 and counted < whole)
 	await _shot("dark_5_inside_submodel")
 	BwTheme.set_dark(self, false)
 	await _settle()
