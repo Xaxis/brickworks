@@ -8239,8 +8239,14 @@ func _named(view: DocView) -> String:
 
 ## Where the next start finds the window's tabs, beside the tab's autosave.
 const TABS_FILE := "tabs.json"
-## The window's tabs' commands, run by their keys (_unhandled_key_input).
-const TAB_COMMANDS: Array[String] = ["close_tab", "next_tab", "previous_tab", "reopen_tab"]
+## The commands whose own key (Shell._add) runs them as their menu rows do
+## (_unhandled_key_input): no verb or shortcut of the key's answers them, and
+## the key's letter alone does something else in _key_pressed. The window's
+## tabs' Ctrl+W, Ctrl+Shift+T and a browser's Alt+Shift+T did nothing, and
+## New tab's Ctrl+T went to T's tip; Print instructions' Ctrl+P opened the
+## Parts list, P's, and History's Ctrl+Alt+Z undid, Ctrl+Z's (keys4fix).
+const ROW_KEYS: Array[String] = ["close_tab", "new_tab", "next_tab", "previous_tab", "reopen_tab",
+	"instructions", "history"]
 ## Closed tabs kept for Reopen closed tab, newest last.
 const CLOSED_KEPT := 20
 ## How long a closed tab's journal is kept, s (docmodel.md 3.4: a week).
@@ -18030,10 +18036,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	# (Shell.WHILE_LAYING): nothing reads it or changes it until it is down.
 	if _store.laying and (_shell == null or not _shell.can(command)) and _zoom_key(key) == 0:
 		return
-	# The window's tabs' keys run their commands as their menu rows do: no
-	# verb or shortcut of the key's own answers them (Shell.handle_key), and
-	# Ctrl+W, Ctrl+Shift+T and a browser's Alt+Shift+T did nothing.
-	if command in TAB_COMMANDS:
+	# Their keys run these commands as their menu rows do (ROW_KEYS).
+	if command in ROW_KEYS:
 		_shell.run(command)
 	elif command.is_empty():
 		_key_pressed(key)
