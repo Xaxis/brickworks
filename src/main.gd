@@ -10974,9 +10974,11 @@ func _booklet_workspace(open: bool) -> void:
 		for side: String in ["left", "right"]:
 			if side_open(side):
 				_booklet_folded.append(side)
-		# The right first, then whatever is open after it: under 1350 across
-		# the sides take turns, and the inspector folded brings the parts back
-		# in its place (_fit_frame_sides), so at 1180 the page was 452 wide.
+		# Under 1350 across the sides take turns, and the inspector folded
+		# brings back the parts it took the place of (_column_toggled, once
+		# its slide ends): the Booklet folds both, so nothing is owed back,
+		# and at 1180 the page was 452 wide with the parts out again.
+		_frame_folded_left = false
 		for _pass: int in 2:
 			for side: String in ["right", "left"]:
 				if side_open(side):

@@ -57,7 +57,9 @@ def kind(rhs: str, gdscript: bool, own: bool) -> str:
         return "number"
     if re.match(r"['`]|\\\"", r) or (r.startswith('"') and not gdscript):
         return "string"
-    if r.startswith("window.open("):
+    # A tab window.open made, or a frame's own window (BookletTab.open_frame:
+    # the booklet drawn in a frame of the app's page): either is a window.
+    if r.startswith("window.open(") or re.match(r"[A-Za-z_$][\w$.]*\.contentWindow\b", r):
         return "window"
     if own and re.fullmatch(r"[A-Za-z_][\w.]*", r):
         # A JavaScriptBridge.create_callback the app holds.
