@@ -21561,6 +21561,9 @@ msgstr "Calculando los pasos…"
 msgid "Updating the steps…"
 msgstr "Actualizando los pasos…"
 
-msgid "Nothing built yet: pick a part, then click the baseplate."
-msgstr "Aún no hay nada construido: elige una pieza y haz clic en la placa base."
+msgid "Nothing built yet: pick a part, then click the baseplate"
+msgstr "Aún no hay nada construido: elige una pieza y haz clic en la placa base"
 
+
+msgid "Nothing built yet: pick a part, then click the ground"
+msgstr "Aún no hay nada construido: elige una pieza y haz clic en el suelo"

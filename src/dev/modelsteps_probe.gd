@@ -110,6 +110,7 @@ func _desk_walk() -> void:
 		_check("an empty model says what to do in one line (%s), no tree" % (empty.text if empty != null else "none"),
 			empty != null and empty.is_visible_in_tree() and not empty.text.is_empty()
 			and not (tree.get("_tree") as Tree).is_visible_in_tree())
+	await _said_once(left, empty)
 	for dark: bool in [true, false]:
 		BwTheme.set_dark(self, dark)
 		await _frames(20)
@@ -158,6 +159,32 @@ func _desk_walk() -> void:
 			int(state["rows"]) >= 50 and bool(state["current"]) and took < 100.0)
 	await _steps_pictures(list)
 	await _picture("steps_train", true)
+
+
+## An empty model says what to do once, where the eye is: the Model tab while
+## it shows (the status line's facts silent), else the status line (the tab
+## not shown); the inspector's Parts plain, its other facts hidden.
+func _said_once(left: Control, empty: Label) -> void:
+	if _only_pictures or empty == null:
+		return
+	var counts: Label = _main.get("_counts") as Label
+	var inspector: Control = (_main.get("_frame") as Node).get("inspector") as Control
+	var parts: Label = inspector.find_child("fact_parts", true, false) as Label
+	var weight: Label = inspector.find_child("fact_weight", true, false) as Label
+	await create_timer(0.6).timeout
+	await _frames(10)
+	_check("on the Model tab the line is said once, there (status facts \"%s\", inspector Parts \"%s\", Weight %s)" % [
+		counts.text, parts.text, "shown" if weight.is_visible_in_tree() else "hidden"],
+		empty.is_visible_in_tree() and counts.text.is_empty() and parts.text == "0 bricks"
+		and not weight.is_visible_in_tree())
+	left.call("choose", "Parts")
+	await create_timer(0.6).timeout
+	await _frames(10)
+	_check("on the Parts tab the status line says it (\"%s\"), in the tab's words, and not the inspector" % counts.text,
+		counts.text == empty.text and parts.text == "0 bricks")
+	left.call("choose", "Model")
+	await create_timer(0.6).timeout
+	await _frames(10)
 
 
 func _kinds(tree: Outliner) -> void:

@@ -67,6 +67,14 @@ var _renaming: bool = false
 signal toggled(open: bool)
 
 
+## What an empty model says, in one wording wherever it is said: the Model
+## tab's line while the tab is in sight, else the status line's facts (Main
+## says it in one place only, uxfixG), the floor it stands on named.
+static func empty_words(on_plate: bool) -> String:
+	return "Nothing built yet: pick a part, then click the baseplate" if on_plate \
+		else "Nothing built yet: pick a part, then click the ground"
+
+
 ## Light or dark changed (BwTheme.set_dark): its face laid in the new one.
 func retheme() -> void:
 	PanelStack.dress_section(self)
@@ -122,7 +130,8 @@ func _ready() -> void:
 	_empty.name = "ModelEmpty"
 	_empty.theme_type_variation = &"PanelNote"
 	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_empty.text = tr("Nothing built yet: pick a part, then click the baseplate.")
+	# Its words the status line's, drawn in the language as a Label's are.
+	_empty.text = empty_words(true)
 	_empty.visible = false
 	column.add_child(_empty)
 
@@ -406,6 +415,8 @@ func _refresh(now: bool) -> void:
 	# An empty model: one line of what to do, not a lone "Model 0".
 	var empty: bool = root.total == 0
 	_empty.visible = empty
+	if empty:
+		_empty.text = empty_words(shell.store == null or shell.store.model_floor.is_plate())
 	_tree.visible = not empty
 	if _strip != null:
 		_strip.visible = not empty

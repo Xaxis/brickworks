@@ -14571,8 +14571,7 @@ func _on_rebuilt(brick_count: int, batch_count: int, triangle_count: int) -> voi
 			_comma(brick_count), batch_count, _comma(triangle_count),
 			_comma(_placeable_parts())]
 	elif own == 0:
-		_counts_base = "Nothing built yet: pick a part, then click the %s" % (
-			"baseplate" if _store != null and _store.model_floor.is_plate() else "ground")
+		_counts_base = Outliner.empty_words(_store != null and _store.model_floor.is_plate())
 	else:
 		_counts_base = Language.count(own, "%s brick", "%s bricks") % _comma(own)
 	_weigh()
@@ -15239,7 +15238,10 @@ func _process_main(_delta: float) -> void:
 	var first_words: bool = _counts_base.begins_with("Nothing built yet") and controls_layer() == &"simple"
 	if _shell != null and _shell.status != null and controls_layer() != &"simple":
 		_shell.status.idle_words = ""
-	if first_words:
+	# An empty model's line said once, where the eye is (uxfixG): the Model
+	# tab says it while it shows (Outliner, its ModelEmpty), else this does.
+	# It was said three times at once, the tab, here and the inspector.
+	if first_words or _counts_base.begins_with("Nothing built yet") and _model_tab_shown():
 		line = ""
 	if _stats_shown:
 		line += " · fps %.0f" % Engine.get_frames_per_second()
@@ -15253,6 +15255,20 @@ func _process_main(_delta: float) -> void:
 	_counts.text = line
 	# No empty pill before the first count.
 	_counts.self_modulate.a = 0.0 if line.is_empty() else 1.0
+
+
+## Whether the model tree is in sight as a tab: the left panel's Model page at
+## a desk, the Parts sheet open on Model on a phone (uxfixG). An empty model
+## says what to do there and not on the status line as well.
+func _model_tab_shown() -> bool:
+	var left: Control = _frame.get("left") as Control if _frame != null else null
+	if left != null and left.is_visible_in_tree() and str(left.call("chosen")) == "Model":
+		return true
+	if _phone != null and str(_phone.get("_page")) == "Model":
+		var sheet: Variant = _phone.get("_parts")
+		return sheet != null and is_instance_valid(sheet) and bool(sheet.call("is_open"))
+	return false
+
 
 
 ## The palette the number keys reach for: a readable spread rather than
