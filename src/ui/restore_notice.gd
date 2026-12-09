@@ -34,6 +34,8 @@ var _report: Callable = Callable()
 
 func _init() -> void:
 	set_meta(&"notice_title", title)
+	# Its own line of the bell's list (tell), never copied there by Main.
+	set_meta(&"tells_the_bell", true)
 
 
 func _ready() -> void:

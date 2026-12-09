@@ -35,6 +35,8 @@ var _going: bool = false
 func _ready() -> void:
 	# Its folded line's words in Simple on a phone (SimpleLayer.NOTICE_TITLE).
 	set_meta(&"notice_title", "Update")
+	# Its own line of the bell's list (_show), never copied there by Main.
+	set_meta(&"tells_the_bell", true)
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# A line of the strip in the theme's Notice role, light or dark as the

@@ -13623,7 +13623,10 @@ func _notes_to_bell() -> void:
 		if line == null:
 			continue
 		var key: String = "strip:" + str(line.name)
-		if not line.visible:
+		# A note that posts its own line (an update, a model kept from an
+		# autosave: their picture, words and notes) was listed twice, the
+		# second its copy from here (reds5).
+		if not line.visible or line.has_meta(&"tells_the_bell"):
 			Notices.drop(key)
 			continue
 		var words: PackedStringArray = []
