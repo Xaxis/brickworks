@@ -10,7 +10,7 @@
    "settle": 60,
    "crop": "@opened",
    "pad": 0,
-   "alt": "The Render workspace: at its head the tabs Picture, Turntable, Animation, Building and Queue; a draft of the car, big, on the left; on the right only the choices that change what the kind and the look make; Render at the foot.",
+   "alt": "The Render workspace: at its head the kinds Picture, Turntable, Animation and Building, and Queue beside them; a draft of the car, big, on the left; on the right only the choices that change what the kind and the look make; Render at the foot.",
    "caption": "Tools › Render… (F9): what to make at the head; the draft on the left is what Render draws.",
    "features": ["ui:photo-real render"]
   },

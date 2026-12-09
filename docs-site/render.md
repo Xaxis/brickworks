@@ -15,7 +15,7 @@ Render makes a picture of the model worth keeping, a turntable, an animation of 
 
 ## Render a picture {#render}
 
-![The Render workspace: at its head the tabs Picture, Turntable, Animation, Building and Queue; a draft of the car, big, on the left; on the right only the choices that change what the kind and the look make; Render at the foot.](/docs/img/render-dialog.webp "Tools › Render… (F9): what to make at the head; the draft on the left is what Render draws.")
+![The Render workspace: at its head the kinds Picture, Turntable, Animation and Building, and Queue beside them; a draft of the car, big, on the left; on the right only the choices that change what the kind and the look make; Render at the foot.](/docs/img/render-dialog.webp "Tools › Render… (F9): what to make at the head; the draft on the left is what Render draws.")
 
 1. Press [[F9]]. The quick draft on the left is drawn again whenever a choice changes, so what comes out is what you see.
 2. Choose what to make at the head: **Picture**, **Turntable**, **Animation** or **Building**. The choices on the right are that kind's: a turntable's frames, a motion, a building video's length, and what a moving render is kept as, only where they apply. A look shows only what it uses: **Line art** and **Comic** are drawn in one frame, so Quality and Plastic go; **Plastic** is the Product look's; **Depth of field** and **Best's frames** are Best's.
@@ -145,9 +145,8 @@ ui:moving renders kept as a GIF
 
 ## Render queue {#render-queue}
 
-Render's last tab, **Queue**, draws pictures one after another while you go on building, each with Render's choices. **Tools › Render queue…** ([[Shift+F9]]) opens Render on it.
+**Queue**, beside the kinds at Render's head, draws pictures one after another while you go on building, each with Render's choices; it shows how many are still to be drawn (**Queue · 2**). While it is the view, the foot's primary is **Add this view**, which queues the model as it is now, from where you look ([[Enter]] presses it). **Tools › Render queue…** ([[Shift+F9]]) opens Render on it.
 
-- **Add this view** queues the model as it is now, from where you look. Change the view or the model, and add another.
 - **Add each saved view** queues one from each [view saved with the model](/docs/the-view#saved-views), as **View › Viewpoint › Render each saved view** does. Under the queue, each view saved with the model has **Queue** and **Look from it** (which turns Render's camera to it); with none saved, it says where one is saved: **View › Viewpoint › Save this view…**.
 - **Pause** and **Go on** hold the queue; **Stop** or **Remove** on a row takes it out, and **Clear finished** clears the done ones.
 
