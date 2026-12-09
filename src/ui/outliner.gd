@@ -29,10 +29,6 @@ const SUGGESTION := "#suggestion:"
 ## A kind of part's row under the assembly it is loose in (uxfixG): "#kind:"
 ## then a number of its own ([member _kinds] holds what it is).
 const KIND := "#kind:"
-## The most rows of kinds the tree lists under every assembly at once. A model
-## with more lists them for the model's own loose parts and for the assembly
-## being edited: 10179-1's 392 sub-assemblies drew 62 ms a tree without them.
-const KIND_ROWS_MOST := 400
 ## A kind's picture beside its name, units: the parts browser's, small.
 const KIND_PICTURE := 22
 
@@ -449,10 +445,6 @@ func _refresh(now: bool) -> void:
 	_kinds.clear()
 	_kind_pictures.clear()
 	_loose = loose
-	var rows: int = 0
-	for path: Variant in loose:
-		rows += (loose[path] as Dictionary).size()
-	_kinds_everywhere = rows <= KIND_ROWS_MOST
 	var top: TreeItem = _tree.create_item()
 	_fill(top, root, folded)
 	_fill_suggested(top, folded)
@@ -478,17 +470,20 @@ func _loose_by_kind() -> Dictionary:
 	return out
 
 
-## What [method _loose_by_kind] gave the tree last drawn, and whether every
-## assembly lists its kinds (or the model's and the one being edited only).
+## What [method _loose_by_kind] gave the tree last drawn.
 var _loose: Dictionary = {}
-var _kinds_everywhere: bool = true
 
 
 ## [param node]'s loose parts under its row, a row a kind of part: its picture
 ## as the parts browser draws it, its name, how many, and its eye and lock,
-## the most first. A row selects them all.
+## the most first. A row selects them all. The model's own, after its
+## sub-assemblies, and the sub-assembly being edited's (a double-click): the
+## tree stays the model's shape, its sub-assemblies' rows where a hand left
+## them, as Studio's lists a sub-model's parts when it is opened. Every
+## sub-assembly's at once put rows of parts between them (7140-1's tree four
+## times as long) and 10179-1's 392 sub-assemblies drew 62 ms a tree without.
 func _fill_kinds(row: TreeItem, node: Assemblies.Item) -> void:
-	if not _kinds_everywhere and not node.path.is_empty() and node.path != assemblies.entered:
+	if not node.path.is_empty() and node.path != assemblies.entered:
 		return
 	var kinds: Dictionary = _loose.get(node.path, {})
 	if kinds.is_empty():

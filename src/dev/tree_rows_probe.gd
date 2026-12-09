@@ -468,7 +468,8 @@ func _set_scroll(share: float) -> void:
 func _row_at(place: String) -> String:
 	var shown: Dictionary = _in_sight()
 	var keys: Array = shown.keys().filter(func(m: String) -> bool:
-		return not m.is_empty() and not m.begins_with(Outliner.SUGGESTION) and m != Outliner.SUGGESTED)
+		return not m.is_empty() and not m.begins_with(Outliner.SUGGESTION) and m != Outliner.SUGGESTED \
+			and not m.begins_with(Outliner.KIND))
 	keys.sort_custom(func(a: String, b: String) -> bool:
 		return (shown[a] as Rect2).position.y < (shown[b] as Rect2).position.y)
 	if keys.is_empty():

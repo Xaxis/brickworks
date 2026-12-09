@@ -39,7 +39,9 @@ var _order: Array = []
 var _ranks: Array = []
 var _cache: Dictionary = {}
 ## The booklet's page colour, as its designer set it (BookletSheet.behind).
-var _ground: Color = BookletMaker.PAGE_COLOUR
+## The booklet's own until a plan is given (its PAGE_COLOUR: the booklet's
+## maker is a later class, Later, which the first screen never names).
+var _ground: Color = Color8(220, 236, 248)
 ## Steps whose pictures are asked for and not yet begun, nearest the eye first.
 var _wanted: Array[int] = []
 var _drawing: int = 0

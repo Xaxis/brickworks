@@ -2975,12 +2975,14 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
 - `model tree`: at the top of the right-hand column, over the properties
   (View, Panels, Model tree, or its header) lists the
   model and its sub-assemblies inside one another with their part counts, and
-  under each its loose parts a row a kind (uxfixG: the parts browser's picture,
-  the name, how many, its eye and lock; a row selects them; lit in the
-  selection's tint as far as they are selected, from the view too; under every
-  assembly up to `Outliner.KIND_ROWS_MOST` rows, past it the model's and the one
-  being edited only); an empty model says what to do in one line (`ModelEmpty`),
-  never "Model 0" (`modelsteps_probe`). A
+  the loose parts of the model and of the sub-assembly being edited a row a kind
+  (uxfixG: the parts browser's picture, the name, how many, its eye and lock; a
+  row selects them; lit in the selection's tint as far as they are selected, from
+  the view too; other sub-assemblies' rows stay as they were, so the tree keeps
+  its shape); an empty model says what to do once (`Outliner.empty_words`): in
+  the Model tab while it shows (`ModelEmpty`, never "Model 0"), else the status
+  line's facts (`Main._model_tab_shown`), the inspector's Parts "0 bricks" and its
+  other facts hidden (`modelsteps_probe`). A
   row selects its parts, a double-click edits inside it, `F2`
   renames it in place, its eye and lock (the model's row too) hide and
   lock it whole, and dragging a row onto
