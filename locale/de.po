@@ -1877,6 +1877,9 @@ msgstr "Alle"
 msgid "Recent"
 msgstr "Zuletzt"
 
+msgid "Common"
+msgstr "Häufig"
+
 msgid "The parts you chose lately, newest first"
 msgstr "Die zuletzt gewählten Teile, die neuesten zuerst"
 
@@ -22225,6 +22228,35 @@ msgstr "Dir fehlen %s in %s. Aus deinen Teilen nachbauen…"
 
 msgid "Nothing here yet. Add a set by its number or name, or bring in what you own from Rebrickable, BrickLink or a photo."
 msgstr "Noch nichts hier. Füge ein Set über Nummer oder Namen hinzu oder übernimm, was du hast, aus Rebrickable, BrickLink oder einem Foto."
+msgid "Your email address is your account: we email you a code, and there is no password."
+msgstr "Deine E-Mail-Adresse ist dein Konto: Wir schicken dir einen Code, und es gibt kein Passwort."
+
+msgid "Your models are saved on this device, not with your account; Claude runs on your own plan or API key."
+msgstr "Deine Modelle werden auf diesem Gerät gespeichert, nicht bei deinem Konto; Claude läuft mit deinem eigenen Abo oder API-Schlüssel."
+
+msgid "Your models are saved on this device, not with your account."
+msgstr "Deine Modelle werden auf diesem Gerät gespeichert, nicht bei deinem Konto."
+
+msgid "Your models are saved on this device and kept with your account, so they open wherever you sign in; Claude runs on your own plan or API key."
+msgstr "Deine Modelle werden auf diesem Gerät gespeichert und bei deinem Konto aufbewahrt, sodass sie sich überall öffnen, wo du dich anmeldest; Claude läuft mit deinem eigenen Abo oder API-Schlüssel."
+
+msgid "Your models are saved on this device and kept with your account, so they open wherever you sign in."
+msgstr "Deine Modelle werden auf diesem Gerät gespeichert und bei deinem Konto aufbewahrt, sodass sie sich überall öffnen, wo du dich anmeldest."
+
+msgid "%d part can only be changed in Full"
+msgstr "%d Teil lässt sich nur in Voll ändern"
+
+msgid "%d parts can only be changed in Full"
+msgstr "%d Teile lassen sich nur in Voll ändern"
+
+msgid "Enter the challenge"
+msgstr "Bei der Challenge mitmachen"
+
+msgid "The challenge open now: its rules ticked on this model as you build, and Publish to enter"
+msgstr "Die Challenge, die gerade läuft: ihre Regeln, beim Bauen an diesem Modell abgehakt, und Zum Teilnehmen veröffentlichen"
+
+msgid "No challenge is open just now"
+msgstr "Gerade läuft keine Challenge"
 
 msgid "Queue"
 msgstr "Warteschlange"

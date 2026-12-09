@@ -15,10 +15,10 @@ eight keys2 gave.
 
 | Preset | Commands | Without a key before keys | After keys | Before keys2 | After |
 |---|---|---|---|---|---|
-| Brickworks | 254 | 115 | 110 | 112 | 125 |
-| Studio | 254 | 118 | 113 | 115 | 129 |
-| Mecabricks | 254 | 116 | 111 | 113 | 126 |
-| LDCad | 254 | 118 | 114 | 116 | 129 |
+| Brickworks | 256 | 115 | 110 | 112 | 127 |
+| Studio | 256 | 118 | 113 | 115 | 131 |
+| Mecabricks | 256 | 116 | 111 | 113 | 128 |
+| LDCad | 256 | 118 | 114 | 116 | 131 |
 
 The menus had 201 commands when keys counted. Cut away by a box, a sphere or a cylinder
 (APP_UX4 8) added five, each with no key. The Pick a Brick list added one
@@ -197,6 +197,8 @@ Ctrl-Shift-F.
 | `share` | File › Share | — | — | — | once a model | all | a link once a model is done |
 | `together` | File › Build together | — | — | — | rarely | all | a session started once |
 | `comments` | File › Comments | — | — | — | rarely | all | read when someone comments |
+| `challenge` | Tools › This month's challenge… | — | — | — | rarely | all | once a month, from the bell or Find a command (polish6) |
+| `challenge_enter` | Tools › Enter the challenge… | — | — | — | rarely | all | entering is a publish, once a model; Share's Enter does it (polish6) |
 | `new_tab` | File › Tabs › New tab | — | — | — | a few times a session | Studio | under Studio's keys only: Ctrl-T is Studio's Add a step; the strip's + opens one |
 | `clear` | File › Clear the baseplate | — | — | — | rarely | all | takes the whole model away; a key would be too easy to hit |
 | `account` | Brickworks › Account | — | — | — | rarely | all | help and the app itself, not building |

@@ -142,6 +142,31 @@ static func _redress(node: Node, to: Dictionary, keep: Array) -> void:
 		_redress(child, to, keep)
 
 
+## [param control] and what it holds dressed again at each turn of light
+## and dark ([method redress]), wherever it stands. The studio's frame
+## redresses the app at a desk, but nothing did under a tablet's or a
+## phone's layout, and a surface given one of the themes stayed in the one
+## it was made in: the strip over the model and the busy line stayed dark
+## in light (themefaces). Once a control; it goes with the control.
+static func follows(control: Control) -> void:
+	if control.has_node(^"BwThemeFollows"):
+		return
+	var keeper := Follower.new()
+	keeper.name = "BwThemeFollows"
+	control.add_child(keeper, false, Node.INTERNAL_MODE_BACK)
+
+
+## [method follows]'s keeper: in the FOLLOWS group, its parent redressed.
+class Follower extends Node:
+	func _ready() -> void:
+		add_to_group(BwTheme.FOLLOWS)
+
+	func retheme() -> void:
+		var parent: Node = get_parent()
+		if parent != null:
+			BwTheme.redress(parent)
+
+
 ## Every rounded box drawn smooth, the theme's and every control's own
 ## (lookrules, 12-07; the owner: "all the curved borders around everything
 ## aren't antialiased"). A StyleBoxFlat draws a corner as corner_detail
