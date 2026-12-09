@@ -789,7 +789,7 @@ func _case_words() -> void:
 	var row: Button = list.controls_by_name().get("parts_own")
 	if not _check("words: the row (%s)" % (row.text if row != null else "none"), row != null):
 		return
-	var texts: Array = [row.text, row.tooltip_text, "1 lot you own too few of (13 short; 0% of its 13 pieces are yours (0)): rebuild from what you own…",
+	var texts: Array = [row.text, row.tooltip_text, "You're 13 pieces short in 1 lot. Rebuild from what you own…",
 		"Use what I own: 1 lot", "Use what I own: 3 lots",
 		"Swapped 1 lot for parts you own, 11 parts. Every piece is yours now",
 		"swapped 2 lots for parts you own, 13 parts — Ctrl+Z takes it back",

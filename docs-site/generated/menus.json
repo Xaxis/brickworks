@@ -186,6 +186,15 @@
 							"tip": ""
 						},
 						{
+							"line": true
+						},
+						{
+							"name": "export_csv",
+							"words": "Parts list (.csv)",
+							"key": "",
+							"tip": "A spreadsheet of the parts, or a shop's bulk-add box"
+						},
+						{
 							"name": "export_bricklink",
 							"words": "BrickLink wanted list (.xml)",
 							"key": "",
@@ -1791,7 +1800,7 @@
 				{
 					"name": "settings",
 					"words": "Settings…",
-					"key": ",",
+					"key": "Ctrl+,",
 					"tip": "Which way the wheel zooms, and what the middle button does"
 				},
 				{
@@ -2252,6 +2261,7 @@
 		"export_io": "",
 		"export_3d": "",
 		"export_picture": "",
+		"export_csv": "",
 		"export_bricklink": "",
 		"export_all": "",
 		"export_rebrickable": "",
@@ -2470,7 +2480,7 @@
 		"hidden_colours": "",
 		"reseat": "",
 		"connector": "",
-		"settings": ",",
+		"settings": "Ctrl-,",
 		"sound": "",
 		"sound_settings": "",
 		"keys": "F1",

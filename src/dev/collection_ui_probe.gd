@@ -103,8 +103,10 @@ func _run() -> void:
 	_check("one row per short lot (%d)" % dialog._need_rows.get_child_count(),
 		dialog._need_rows.get_child_count() == mini(expected.size(), CollectionDialog.MOST_ROWS))
 	var text: String = _text_of(dialog._need_rows)
-	_check("each row links to BrickLink", text.contains("BrickLink"))
-	_check("what could stand in is said", text.contains("could stand in"))
+	_check("no row is a web link (BrickLink's list is Buy or export's)",
+		dialog._need_rows.find_children("*", "LinkButton", true, false).is_empty()
+		and dialog.controls_by_name().has("collection_export_bricklink"))
+	_check("what could stand in is said", text.to_lower().contains("could stand in"))
 	var short: Inventory = Collection.shortfall_stock(dialog._need_stock, dialog._need_plan, library)
 	_check("the wanted list it would export is the shortfall (%d pieces)" % short.pieces,
 		short.pieces == expected_short)
@@ -138,10 +140,10 @@ func _run() -> void:
 		if sets.exact(listed[n]) > sets.exact(listed[n - 1]) + 0.00003:
 			in_order = false
 	_check("most of each owned first", in_order)
-	var row_text: String = _text_of(dialog._build_rows.get_child(0)) if dialog._sets_shown > 0 else ""
+	var row_text: String = _text_of(dialog._build_grid.get_child(0)) if dialog._sets_shown > 0 else ""
 	var top: int = listed[0] if not listed.is_empty() else -1
-	_check("the first row says its share and what is short: %s" % row_text.replace("\n", " | ").left(160),
-		top >= 0 and row_text.begins_with("%d%%" % floori(100.0 * sets.exact(top)))
+	_check("the first card says its share and what is short: %s" % row_text.replace("\n", " | ").left(160),
+		top >= 0 and row_text.contains("%d%% yours" % floori(100.0 * sets.exact(top)))
 		and row_text.contains(sets.of.numbers[top]))
 	await _shot("collection_build_sets")
 	var asked: Button = dialog._controls.get("collection_need_set_first")
@@ -282,12 +284,12 @@ func _frames(count: int) -> void:
 		await process_frame
 
 
-## The set rows among [param rows]' children: each a row with its share.
+## The ranked sets' cards among [param rows]: each with its share (meta
+## "ranked", uxfixJ: a card as What I own's, in the page's grid).
 func _rows_of(rows: Node) -> int:
 	var count: int = 0
-	for child: Node in rows.get_children():
-		if child is HBoxContainer and child.get_child_count() > 0 and child.get_child(0) is Label \
-				and (child.get_child(0) as Label).text.ends_with("%") and not child.is_queued_for_deletion():
+	for child: Node in rows.find_children("*", "PanelContainer", true, false):
+		if child.has_meta("ranked") and not child.is_queued_for_deletion():
 			count += 1
 	return count
 

@@ -131,6 +131,9 @@ try {
   let chooser = null;
   for (let n = 0; n < 3 && !chooser; n++) {
     page.choosers.length = 0;
+    // Its row in Bring in from… (uxfixJ), the menu opened as a person does.
+    await click("collection_bring_in");
+    await page.waitForTimeout(800);
     await click("collection_csv");
     for (let wait = 0; wait < 40 && page.choosers.length === 0; wait++) await page.waitForTimeout(500);
     chooser = page.choosers.shift() || null;
@@ -163,6 +166,9 @@ try {
   await shot("3_need.png");
   const take = async (name) => {
     const waiting = page.waitForEvent("download", { timeout: 60000 });
+    // Each list is a row of Buy or export (ShopMenu), opened first.
+    await click("collection_export");
+    await page.waitForTimeout(800);
     await click(name);
     const file = await waiting;
     const path = `${out}/${file.suggestedFilename()}`;
