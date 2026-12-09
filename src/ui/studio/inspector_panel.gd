@@ -268,7 +268,8 @@ func _ready() -> void:
 
 
 ## The split's sizes from the facts' own: folded, their title; at the least,
-## its first row; out of the box, all four; the selection keeps a card's top.
+## its first row; out of the box, all four where the selection's whole leaves
+## the room, else the room it leaves, or none.
 func _size_split() -> void:
 	var pads: float = float(_facts_pad.get_theme_constant(&"margin_top") + _facts_pad.get_theme_constant(&"margin_bottom"))
 	var head: float = _facts_head.get_combined_minimum_size().y
@@ -283,16 +284,24 @@ func _size_split() -> void:
 	var whole: float = _facts_pad.get_combined_minimum_size().y if _facts.visible else 0.0
 	var wanted: float = ceilf(maxf(whole, pads + head + gap + line * 4.0 + row_gap * 3.0))
 	# Out of the box the selection comes whole first: its boxes and its
-	# actions in sight, the facts under them as tall as the room left, their
-	# first row at the least, the rest in their own scroll. At 1280 x 720 the
+	# actions in sight, the facts under them as tall as the room left, the
+	# rest in their own scroll; with not even their first row's room, the
+	# selection alone (the facts stay on the status line). At 1280 x 720 the
 	# facts' whole height put Notes, Clone, Hide and Delete behind the card's
 	# scroller, what columns_probe guards (appux371: only X and Y in sight).
-	# A height dragged to is the person's and is kept.
+	# A height dragged to, or the facts folded, is the person's and is kept.
+	var own: bool = _split.is_folded() or not is_equal_approx(_split.asked_tall(), _split.default_tall)
 	var room: float = _split.size.y - BwSplit.LINE - _card_pad.get_combined_minimum_size().y
-	if _split.first().visible and _split.size.y > 0.0 and room < wanted:
-		wanted = ceilf(maxf(room, _split.least_second))
+	var facts_fit: bool = true
+	if _split.first().visible and _split.size.y > 0.0 and not own and room < wanted:
+		if room >= _split.least_second:
+			wanted = ceilf(room)
+		else:
+			facts_fit = false
 	_split.default_tall = wanted
 	_split.least_first = 120.0
+	if _split.second().visible != facts_fit:
+		_split.second().visible = facts_fit
 	_split.queue_sort()
 
 
