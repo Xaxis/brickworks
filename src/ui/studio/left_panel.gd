@@ -168,9 +168,10 @@ func _make_steps_page() -> void:
 	steps_list.shell = shell
 	steps_list.thumbnails = thumbnails
 	steps_list.timeline = timeline
+	# Awaited: a row's menu opens once the timeline is on its step.
 	steps_list.show_step = func(number: int, inside: int) -> void:
 		if show_step.is_valid():
-			show_step.call(number, inside)
+			await show_step.call(number, inside)
 	(pages["Steps"] as Control).add_child(steps_list)
 
 

@@ -92,9 +92,9 @@ func _init() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var close := Button.new()
-	close.text = "×"
 	close.flat = true
 	close.tooltip_text = "Turn Stud directions off"
+	Icons.glyph_button(close, "close", close.tooltip_text)
 	close.pressed.connect(func() -> void: set_on(false))
 	head.add_child(close)
 	_rows = VBoxContainer.new()

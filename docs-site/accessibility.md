@@ -13,10 +13,10 @@ Brickworks can be used with the keyboard alone, at a bigger size and with less o
 
 ![The Parts tab with one part's tile marked at its four corners, outlined here as 1: where the keys are, moved there with the arrows.](/docs/img/accessibility-keyboard.webp "The arrows move the keyboard's focus through the part tiles; Enter takes the part.")
 
-1. Press [[F6]]: the keys go from the model into the window's controls.
-2. [[Tab]] and [[Shift+Tab]] move through the window in the order it is drawn: the menus and buttons along the top, the tool bar, the left panel (its tabs, the parts and their colours), the view cube's buttons, the inspector and the timeline. The arrows move along the top bar and the tool bar, and through the parts. A ring shows where you are. [[Enter]] or [[Space]] presses a button.
-3. On a part's tile, [[Enter]] takes the part into your hand, aimed at the middle of the view. Move the view with its keys ([The view](/docs/the-view#camera)), then [[Enter]] puts the part down.
-4. [[F6]] again gives the keys back to the model, and the next [[F6]] returns to where you were.
+1. Press [[Tab]]: the keys go from the model into the window's controls, and a ring shows where they are.
+2. [[Tab]] and [[Shift+Tab]] move through the window in the order it is drawn: the menus and buttons along the top, the tool bar, the left panel (its tabs, the parts and their colours), the model itself, the view cube's buttons, the inspector and the timeline. On the model the ring goes round the view and the keys are the model's: the arrows turn it, or move what is selected. The arrows move along the top bar and the tool bar, and through the parts. [[Enter]] or [[Space]] presses a button. [[Tab]] never folds a panel; [[Ctrl+\]] does.
+3. On a part's tile, [[Enter]] takes the part into your hand, aimed at the middle of the view. Move the view with its keys ([The view](/docs/the-view#camera)), then [[Enter]] puts the part down; the status line says so.
+4. [[F6]] goes from one part of the window to the next: the top bar, the tool bar, the left panel, the right panel, the timeline and the model; [[Shift+F6]] goes back. In a browser, which keeps [[F6]] for its address bar, it is [[Ctrl+F6]].
 
 Every command has a place in the menus, and [[Ctrl+K]] (**Search commands and parts**) runs any of them by name: type *mirror* or *steps* and press [[Enter]]. The keys sheet ([[F1]]) lists every key, and its box finds one: type *hinge*. The **?** at the model's foot shows the key strip, the commonest keys along the model's foot, each until you have used it three times; **?** or **View › Panels › Key strip** hides it again, or brings them all back.
 
@@ -43,7 +43,7 @@ ui:what's this
 
 ## Screen readers {#screen-reader}
 
-In a browser, the app draws its own controls, and a screen reader cannot reach them; the keys above all work. The desktop app, coming soon, names every control for a screen reader, in your language, and there [[Tab]] moves through the controls while one is running.
+In a browser, the app draws its own controls, and a screen reader cannot reach them; the keys above all work. The desktop app, coming soon, names every control for a screen reader, in your language.
 
 ## On the website {#website}
 

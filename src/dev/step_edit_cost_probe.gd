@@ -182,7 +182,7 @@ func _model(name: String, path: String, judged: bool) -> void:
 		var depth: int = _builder.history_depth()
 		var said: String = _shell.change_steps("new", [step.brick_ids[0]], _steps.current_step())
 		_check("new, the part alone in step %d: \"%s\", nothing to undo, the file as it was"
-			% [step.number, said], said == "the steps are as they were"
+			% [step.number, said], said == Shell.AS_THEY_WERE
 			and _builder.history_depth() == depth and _store.to_text("probe", true) == before)
 		break
 

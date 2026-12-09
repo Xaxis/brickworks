@@ -660,10 +660,11 @@ function drawSignedOut() {
     link.href = `${langAt()}/profile?sign-in`;
   }
   for (const made of document.querySelectorAll(".site-head .account-menu, .site-head .bell-menu, .site-head .account-part, .site-head .menu .menu-owner, .site-head .menu .sign-out")) made.remove();
+  // Menu as web/_shell.html draws it: three lines, named Menu (uxfixM).
   for (const menu of document.querySelectorAll(".site-head .menu summary")) {
     menu.classList.remove("account-btn");
-    menu.replaceChildren(say("Menu"));
-    menu.removeAttribute("aria-label");
+    menu.innerHTML = iconHtml("menu");
+    menu.setAttribute("aria-label", say("Menu"));
   }
 }
 

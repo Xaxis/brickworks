@@ -381,7 +381,7 @@ try {
   }
   if (carried === 4 && await toStep(1)) {
     await press("steps_merge");
-    const merged = await until((s) => /merged step 1 with the next/.test(s.said || ""), 30);
+    const merged = await until((s) => /Merged step 1 with the next/.test(s.said || ""), 30);
     if (merged) {
       carried = 3;
       how = `by Merge with next on step 1 ("${merged.said}")`;

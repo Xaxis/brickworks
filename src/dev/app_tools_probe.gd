@@ -135,7 +135,7 @@ func _steps() -> void:
 	_check("...and the top brick is in a step of its own, after the rest (%d)" % top,
 		top > _world.get_brick(ids[2]).step)
 	said = await _say("edit_steps", {"op": "merge", "step": 1})
-	_check("a step merged by its number: %s" % said, said.contains("merged step 1"))
+	_check("a step merged by its number: %s" % said, said.contains("Merged step 1"))
 	said = await _say("edit_steps", {"op": "later", "step": 99})
 	_check("a step that is not there is refused: %s" % said, said.begins_with("There is no step 99"))
 	said = await _say("edit_steps", {"op": "next", "bricks": [9999]})
