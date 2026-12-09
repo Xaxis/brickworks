@@ -362,8 +362,12 @@ func _palette(theme: String) -> void:
 		await _settle()
 		tool.call("end")
 		await _settle()
-		_check("a Connect click on a grey part (taken %s, %d in hand while moved) leaves red and 3001 in hand after (%d, %s)"
-			% [took, during, builder.held_color, builder.held_part], took and builder.held_color == 4
+		# The walk's own case: the house's grey Tile 2×2 with Groove has no
+		# point to go on by, so Connect lifts it, says so and puts it back
+		# (taken false); lifted, it was in hand, and its grey stayed the
+		# colour for new parts (uxaudit6 item 8).
+		_check("a Connect click on a grey part (taken %s, %d in hand after the click) leaves red and 3001 in hand after (%d, %s)"
+			% [took, during, builder.held_color, builder.held_part], during == 4 and builder.held_color == 4
 			and builder.held_part == "3001")
 		await _shot(theme + "_8_connect_keeps_colour")
 		(_main.get("_shell") as Shell).run("mode_select")
