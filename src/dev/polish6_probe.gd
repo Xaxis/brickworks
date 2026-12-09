@@ -446,9 +446,17 @@ func _apart() -> void:
 		titles = _main.call("tabs_state")["titles"]
 	_check("two imports of house.ldr: tabs %s, the second \"House 2\"" % str(titles),
 		titles.size() >= 3 and str(titles[titles.size() - 2]) == "House" and str(titles[titles.size() - 1]) == "House 2")
+	# The number is the tab's words alone: the model, and what a Save writes,
+	# keep the file's name until the builder names it (the lead, slice 2).
 	var store: ModelStore = _main.get("_store")
-	_check("...the model is called that too (\"%s\"), and nothing of it is unsaved (%s)" % [store.title,
-		store.has_unsaved_work()], store.title == "House 2" and not store.has_unsaved_work())
+	var shown_name: Label = (_bar.tabs as Node).get("_name").get_node_or_null(^"shown_name") as Label \
+		if (_bar.tabs as Node).get("_name") != null else null
+	_check("...the model keeps the file's name (\"%s\"), the shown tab reads \"%s\", nothing of it unsaved (%s)" % [
+		store.title, shown_name.text if shown_name != null else "?", store.has_unsaved_work()],
+		store.title == "House" and shown_name != null and shown_name.text == "House 2"
+		and not store.has_unsaved_work())
+	_check("...and the name a Save writes is House, not House 2 (%s)" % _bar.model_name(),
+		_bar.model_name() == "House")
 	await _shot("tabs_apart_dark")
 	ThemeChoice.choose("light")
 	await _settle()

@@ -656,22 +656,29 @@ function voteSaid(c, way) {
   const you = state.you;
   const voted = you?.voted?.[way];
   const entry = voted ? all(c).find((one) => one.id === voted) : null;
+  // One group shown (the assistant's off): said of one, never "each group".
+  const one = WAYS.length === 1;
   if (c.state === "open" && c.rounds && roundOf(c) !== "vote") {
     line.textContent = roundOf(c) === "entries"
-      ? say("Entries close on {close}. Then the judges choose up to five in each group, and from {vote} everyone votes for the shortlist.",
+      ? say(one ? "Entries close on {close}. Then the judges choose up to five, and from {vote} everyone votes for the shortlist."
+        : "Entries close on {close}. Then the judges choose up to five in each group, and from {vote} everyone votes for the shortlist.",
         { close: dayOf(c.entries_until), vote: dayOf(c.votes_from) })
       : c.shortlisted ? say("The judges have chosen their shortlist. The fan vote opens on {vote}.", { vote: dayOf(c.votes_from) })
         : say("Entries have closed, and the judges are choosing their shortlist. The fan vote opens on {vote}.", { vote: dayOf(c.votes_from) });
   } else if (c.state === "open") {
-    if (!you) line.textContent = c.rounds ? say("The fan vote: everyone signed in and 13 or over has one vote in each group, for the shortlist. Votes stay hidden until it ends.")
-      : say("Everyone signed in and 13 or over has one vote in each group. Votes stay hidden until it ends.");
+    if (!you) line.textContent = c.rounds ? say(one ? "The fan vote: everyone signed in and 13 or over has one vote, for the shortlist. Votes stay hidden until it ends."
+      : "The fan vote: everyone signed in and 13 or over has one vote in each group, for the shortlist. Votes stay hidden until it ends.")
+      : say(one ? "Everyone signed in and 13 or over has one vote. Votes stay hidden until it ends."
+        : "Everyone signed in and 13 or over has one vote in each group. Votes stay hidden until it ends.");
     else if (entry) {
       // The words in a span of their own, beside the tick, one sentence.
       const said = el("span", "said");
-      sayInto(said, say("Your vote in this group is for “{name}”. Votes stay hidden until it ends."), { name: el("b", "", entry.name) });
+      sayInto(said, say(one ? "Your vote is for “{name}”. Votes stay hidden until it ends."
+        : "Your vote in this group is for “{name}”. Votes stay hidden until it ends."), { name: el("b", "", entry.name) });
       line.append(iconHtmlNode("check"), said);
       line.classList.add("done");
-    } else if (you.may_vote) line.textContent = say("You have one vote in this group. Votes stay hidden until it ends.");
+    } else if (you.may_vote) line.textContent = say(one ? "You have one vote. Votes stay hidden until it ends."
+      : "You have one vote in this group. Votes stay hidden until it ends.");
   } else if (c.state === "ended" && orderOf(c) === "votes" && all(c).length) {
     line.textContent = say("The most voted first: the votes were counted when it ended.");
   }
@@ -830,7 +837,8 @@ function drawPair(c, fresh = null) {
     // A vote cast here, or before: said, and nothing more to choose.
     const entry = all(c).find((one) => one.id === voted);
     said.replaceChildren();
-    sayInto(said, say("Your vote in this group is for “{name}”. Votes stay hidden until it ends."),
+    sayInto(said, say(WAYS.length === 1 ? "Your vote is for “{name}”. Votes stay hidden until it ends."
+      : "Your vote in this group is for “{name}”. Votes stay hidden until it ends."),
       { name: el("b", "", entry ? entry.name : "") });
     drawSides(two, c, way, byId.get(voted) ? [voted] : [], true);
     two.dataset.state = "voted";
@@ -960,8 +968,10 @@ function drawEntries(c, focus = "") {
     if (!entries.length) {
       const empty = el("div", "state");
       empty.append(el("p", "", c.state === "upcoming" ? say("Entries open with the challenge, on {day}.", { day: dayOf(c.starts_on) })
-        : c.state === "ended" ? say("Nobody entered in this group.")
-          : entering(c) ? say("Nobody has entered in this group yet. Be the first.") : say("Nobody entered in this group.")));
+        : c.state === "ended" ? say(WAYS.length === 1 ? "Nobody entered." : "Nobody entered in this group.")
+          : entering(c) ? say(WAYS.length === 1 ? "Nobody has entered yet. Be the first."
+            : "Nobody has entered in this group yet. Be the first.")
+            : say(WAYS.length === 1 ? "Nobody entered." : "Nobody entered in this group.")));
       if (entering(c)) {
         const go = el("button", "cta ghost small", say("Enter a model"));
         go.type = "button";

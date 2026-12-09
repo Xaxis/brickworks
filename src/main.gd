@@ -8233,33 +8233,27 @@ var _tab_files: Dictionary = {}
 ## A tab's title: its model's, or what tabs.json said of one not read yet.
 func _title_of(view: DocView) -> String:
 	var title: String = _named(view)
-	if title != ModelStore.UNTITLED:
+	# Numbered as every editor numbers its files of one name, the lowest number
+	# no other open tab of that name has: two tabs both "Untitled" could not be
+	# told apart (the lead, 12-07), nor "House" and "House" after one file was
+	# imported twice (uxaudit5). The tab's words only: the model's name, and
+	# what a Save writes, stay its own until the builder names it (polish6:
+	# "House 2" was written into an untouched copy's file), and an untouched
+	# Untitled is still nobody's work (DocumentManager.untouched).
+	var key: String = Names.key(title)
+	if view.numbered_as != key:
+		view.numbered_as = key
 		view.untitled = 0
-		return title
-	# Numbered as every editor numbers its new files, the lowest number no
-	# other open Untitled tab has: two tabs both "Untitled" could not be told
-	# apart (the lead, 12-07). The tab's words only: the model's name stays
-	# Untitled, so a name the person types is never given a number, and an
-	# untouched Untitled is still nobody's work (DocumentManager.untouched).
 	if view.untitled <= 0:
 		var taken: Dictionary = {}
 		for other: DocView in _docs.views:
-			if other != view and other.untitled > 0 and _named(other) == ModelStore.UNTITLED:
+			if other != view and other.untitled > 0 and other.numbered_as == key \
+					and Names.key(_named(other)) == key:
 				taken[other.untitled] = true
 		view.untitled = 1
 		while taken.has(view.untitled):
 			view.untitled += 1
-	return ModelStore.UNTITLED if view.untitled == 1 else "%s %d" % [ModelStore.UNTITLED, view.untitled]
-
-
-## The names of the models of every tab but [param store]'s, as Names keys
-## them (ModelBar._apart_from_tabs): a model opened is told apart from them.
-func _other_tabs_named(store: ModelStore) -> Dictionary:
-	var taken: Dictionary = {}
-	for view: DocView in _docs.views:
-		if view.doc.store != store:
-			Names.take(_named(view), taken)
-	return taken
+	return title if view.untitled == 1 else "%s %d" % [title, view.untitled]
 
 
 ## [param view]'s model's own name, no number given: its title, or as tabs.json
@@ -8867,7 +8861,6 @@ func _build_ui() -> void:
 	# opens one (ModelBar.new_tab), and its tabs switch between them.
 	if DocumentManager.tabs_on():
 		_bar.new_document = _document_for_open
-		_bar.other_tabs_named = _other_tabs_named
 		_bar.tabs.tab_picked.connect(func(n: int) -> void:
 			if n >= 0 and n < _docs.views.size():
 				show_tab(_docs.views[n]))
