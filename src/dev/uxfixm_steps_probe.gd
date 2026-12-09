@@ -338,7 +338,13 @@ func _at_a_desk(again: bool = false) -> void:
 	steps.call("_set_editing", false)
 	await _frames(6)
 	# The step lines on the status line in sentence case (uxaudit6 #0: "made a
-	# new step of 1 part; now in step 21", "step 20 is done: ...").
+	# new step of 1 part; now in step 21", "step 20 is done: ..."). A part of a
+	# step with others in it: one alone in its step makes no new step.
+	one = -1
+	for each: Instructions.Step in steps.steps():
+		if each.callout_step == 0 and each.brick_ids.size() >= 2:
+			one = int(each.brick_ids[each.brick_ids.size() - 1])
+			break
 	if one >= 0:
 		depth = builder.history_depth()
 		builder.select_brick(one, false)
