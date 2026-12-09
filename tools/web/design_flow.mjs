@@ -71,6 +71,7 @@
 // Signed in is a session put where web/account.js keeps one.
 //
 // Pictures of every page and dialog in --out, named page_width_theme_who.
+import "./secure_stand_in.mjs";
 import { launch } from "./browser.mjs";
 import * as stand from "./design_stand_in.mjs";
 import { onDeployment, sitePages, visit } from "./site_pages.mjs";
@@ -468,12 +469,7 @@ console.log(`design flow: ${remote || `${root} (its web/ and api/, served here)`
 const PAGES = sitePages({ remote });
 if (remote) remoteDb = await onDeployment(PAGES, remote, headers);
 
-// The stand-in's origin is plain http, which no deployment is: a page there is
-// not a secure context, so crypto.subtle is not there, and the sign-in's
-// challenge (web/sign-in.js takeChallenge) threw on /account and /beta signed
-// out, four script errors a run that no browser of a person meets (designreds).
-const browser = await launch({ signedOut: true,
-  ...(remote ? {} : { args: [`--unsafely-treat-insecure-origin-as-secure=${stand.ORIGIN}`] }) });
+const browser = await launch({ signedOut: true });
 const errors = [];
 let states = 0;
 let controls = 0;
