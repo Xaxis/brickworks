@@ -70,7 +70,9 @@ func _init() -> void:
 	close.name = "doc_close"
 	# The scale's 24 inside the tab: an IconButton's 32 stood the app bar 46 (lookrules).
 	close.theme_type_variation = &"TabClose"
-	close.text = "×"
+	# A picture, never the glyph as its words: a screen reader read the
+	# words after the name, "Close Car: ×" (uxaudit6 #9).
+	Icons.glyph_button(close, "close", "Close this model")
 	close.tooltip_text = "Close this model"
 	FocusGuard.by_keyboard(close)
 	close.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

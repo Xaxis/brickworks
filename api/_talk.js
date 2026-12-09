@@ -748,7 +748,7 @@ export function embedsHtml(embeds, found = {}) {
       // op=thumb with n, its big one where none was kept).
       const version = one.kind === "model" && one.version ? Number(one.version) : null;
       const picture = version ? `/m/${model.id}/v/${version}.webp` : modelPicture(model);
-      const line = one.kind === "step" ? say("Step {n}: open it in the viewer", { n: number(one.step) })
+      const line = one.kind === "step" ? say("Step {n}: open in the studio", { n: number(one.step) })
         : version ? say("Version {n}: open it", { n: number(version) })
         : model.author ? say("by {name}", { name: model.author }) : say("A model in the gallery");
       const opens = one.kind === "step" ? one.href : version ? `${at}/m/${model.id}/v/${version}` : `${at}/m/${model.id}`;
@@ -1494,7 +1494,10 @@ export function newPageHtml({ board, model }) {
 <div class="wrap page-body talk-page talk-new" data-talk="new">
 <form class="talk-form talk-start" data-start-form hidden>
 <fieldset class="talk-board-pick"><legend>${asText(say("Board"))}</legend>
-${BOARDS.filter((id) => id !== "news").map((id) => `<label class="choice"><input type="radio" name="board" value="${id}" required${(model ? id === "show" : id === chosen) ? " checked" : ""}> <b>${asText(boardSaid(id).name)}</b> <small>${asText(boardSaid(id).about)}</small></label>`).join("\n")}
+<div class="pills">
+${BOARDS.filter((id) => id !== "news").map((id) => `<label class="pill"><input class="visually-hidden" type="radio" name="board" value="${id}" required aria-describedby="talk-board-about-${id}"${(model ? id === "show" : id === chosen) ? " checked" : ""}>${asText(boardSaid(id).name)}</label>`).join("\n")}
+</div>
+${BOARDS.filter((id) => id !== "news").map((id) => `<p class="note talk-board-about" id="talk-board-about-${id}" data-board="${id}">${asText(boardSaid(id).about)}</p>`).join("\n")}
 </fieldset>
 ${model ? `<p class="talk-about-model" data-model="${escapeHtml(model.id)}">${sayHtml("About your model {name}", { name: `<a href="${at}/m/${encodeURIComponent(model.id)}">${escapeHtml(model.name)}</a>` })}</p>` : ""}
 <label for="talk-title">${asText(say("Title"))}</label>

@@ -223,9 +223,10 @@ func _card(entry: ModelStore.Entry, place: int) -> Button:
 	return card
 
 
-## "61 bricks · today at 07:48", an example's bricks alone.
+## "61 parts · today at 07:48", an example's parts alone: the word the
+## counts line, the site and the parts list use (uxaudit6 #10).
 static func facts_of(entry: ModelStore.Entry) -> String:
-	var bricks: String = TranslationServer.translate_plural("%d brick", "%d bricks", entry.bricks) % entry.bricks
+	var bricks: String = TranslationServer.translate_plural("%d part", "%d parts", entry.bricks) % entry.bricks
 	return bricks if entry.example else "%s · %s" % [bricks, ModelVersions.when_saved(entry.modified)]
 
 

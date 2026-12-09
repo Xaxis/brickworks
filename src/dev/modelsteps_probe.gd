@@ -175,13 +175,13 @@ func _said_once(left: Control, empty: Label) -> void:
 	await _frames(10)
 	_check("on the Model tab the line is said once, there (status facts \"%s\", inspector Parts \"%s\", Weight %s)" % [
 		counts.text, parts.text, "shown" if weight.is_visible_in_tree() else "hidden"],
-		empty.is_visible_in_tree() and counts.text.is_empty() and parts.text == "0 bricks"
+		empty.is_visible_in_tree() and counts.text.is_empty() and parts.text == "0 parts"
 		and not weight.is_visible_in_tree())
 	left.call("choose", "Parts")
 	await create_timer(0.6).timeout
 	await _frames(10)
 	_check("on the Parts tab the status line says it (\"%s\"), in the tab's words, and not the inspector" % counts.text,
-		counts.text == empty.text and parts.text == "0 bricks")
+		counts.text == empty.text and parts.text == "0 parts")
 	left.call("choose", "Model")
 	await create_timer(0.6).timeout
 	await _frames(10)
