@@ -518,6 +518,23 @@ function person(page, cdp, width, height, size, choosers) {
     await touch("touchEnd", []);
     await page.waitForTimeout(700);
   };
+  // The Colour sheet's swatch [code], brought into sight by a finger's drag
+  // on the list it is in, where the app says the list cuts it off (clipped,
+  // with the part that shows) or it is under the screen's foot. Looked at the
+  // screen's foot alone and dragged down the screen's middle, it was tapped
+  // under the sheet's foot, and at 1024 x 768 the drag turned the model
+  // beside the panel (tabpaint). Null when it never shows whole.
+  const swatchInSight = async (code) => {
+    let swatch = await where(`phone_swatch_${code}`, 8);
+    for (let n = 0; n < 8 && swatch && (swatch.clipped || swatch.y + swatch.h / 2 > height - 2); n++) {
+      const list = swatch.list || { x: width / 2, y: height / 2, h: height };
+      const below = swatch.y > list.y;
+      const from = { x: list.x, y: list.y + (below ? 0.25 : -0.25) * list.h };
+      await drag(from, { x: from.x, y: from.y + (below ? -0.5 : 0.5) * list.h });
+      swatch = await where(`phone_swatch_${code}`, 5);
+    }
+    return swatch && !swatch.clipped ? swatch : null;
+  };
   // Keys of the on-screen keyboard: one each, as the walk counts a key.
   const keys = async (text) => {
     count(text.length);
@@ -1488,11 +1505,7 @@ function person(page, cdp, width, height, size, choosers) {
           first = await until((now) => now.selected === 3, 6);
           const code = (first.selected_colours || []).includes(4) ? 1 : 4;
           if (!(await sheets()).includes("Colour")) await press("phone_colour");
-          let swatch = await where(`phone_swatch_${code}`, 8);
-          for (let n = 0; n < 6 && swatch && swatch.y + swatch.h / 2 > height - 2; n++) {
-            await drag({ x: width / 2, y: height * 0.7 }, { x: width / 2, y: height * 0.35 });
-            swatch = await where(`phone_swatch_${code}`, 5);
-          }
+          const swatch = await swatchInSight(code);
           if (swatch) await tap(swatch);
           // A colour a part: [1,1,1] is three painted blue.
           const painted = (now) => now.selected === 3 && (now.selected_colours || []).length > 0
@@ -1537,11 +1550,7 @@ function person(page, cdp, width, height, size, choosers) {
         }
         if (!code) code = (s.selected_colours || [])[0] === 4 ? 1 : 4;
         if (!(await sheets()).includes("Colour")) await press("phone_colour");
-        let swatch = await where(`phone_swatch_${code}`, 8);
-        for (let n = 0; n < 6 && swatch && swatch.y + swatch.h / 2 > height - 2; n++) {
-          await drag({ x: width / 2, y: height * 0.7 }, { x: width / 2, y: height * 0.35 });
-          swatch = await where(`phone_swatch_${code}`, 5);
-        }
+        const swatch = await swatchInSight(code);
         if (!swatch) {
           note(`no swatch ${code}`);
           continue;
