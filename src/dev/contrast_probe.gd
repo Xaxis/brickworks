@@ -27,7 +27,7 @@
 ## A disabled button is not judged (WCAG's inactive components), nor one
 ## out of sight: scrolled away, off the window, or under another.
 ##
-##   ... -- --light         the same walk in the light theme (ThemeChoice)
+##   ... -- --light         the main window and its panels in the light theme
 ##   ... -- --main-only     the main window and its panels alone
 ##   ... -- --every         each button's measures printed
 ##
@@ -102,7 +102,11 @@ func _main_window() -> void:
 	settings.ai.who_claude.button_pressed = true
 	settings.visible = false
 	await _frames(10)
-	if "--main-only" in OS.get_cmdline_user_args():
+	# In the light theme the main window and its panels alone: the dialogs'
+	# walk holds them to the dark theme's face ("its face is dark") and tells
+	# a default apart by lightness, which the light theme's yellow on white
+	# does by its hue.
+	if "--main-only" in OS.get_cmdline_user_args() or "--light" in OS.get_cmdline_user_args():
 		_summary()
 		quit(1 if _failures > 0 else 0)
 		await _frames(100000)
@@ -351,18 +355,42 @@ func _marked_within(button: BaseButton) -> bool:
 	return false
 
 
-## A button's fill as drawn: of three points just inside it (its left at the
-## middle, its top and its foot at the centre), the middle one by lightness,
-## so one that falls on its words or its picture is outvoted. Read at the
+## A button's fill as drawn: the colour most of eight points just inside its
+## edge agree on (three along its top, three along its foot, one each side
+## at the middle), so the few that fall on its words, its picture or a tab's
+## underline are outvoted; the top's first where none agree. Read at the
 ## left alone, a setting's switch (no room across: its words start at its
 ## edge) had its fill read on the S of "Say when a long job is done", and
 ## its white words were "2.4:1" (contrast2, 12-09).
 func _fill(picture: Image, rect: Rect2) -> Color:
-	var centre: Vector2 = rect.get_center()
-	var three: Array[Color] = [_at(picture, Vector2(rect.position.x + 2.5, centre.y)),
-		_at(picture, Vector2(centre.x, rect.position.y + 2.5)), _at(picture, Vector2(centre.x, rect.end.y - 2.5))]
-	three.sort_custom(func(a: Color, b: Color) -> bool: return _luminance(a) < _luminance(b))
-	return three[1]
+	var top: float = rect.position.y + 2.5
+	var foot: float = rect.end.y - 2.5
+	var at: Array[Vector2] = []
+	for x: float in [0.25, 0.5, 0.75]:
+		at.append(Vector2(rect.position.x + rect.size.x * x, top))
+	for x: float in [0.25, 0.5, 0.75]:
+		at.append(Vector2(rect.position.x + rect.size.x * x, foot))
+	at.append(Vector2(rect.position.x + 2.5, rect.get_center().y))
+	at.append(Vector2(rect.end.x - 2.5, rect.get_center().y))
+	var seen: Array[Color] = []
+	var votes: Array[int] = []
+	for point: Vector2 in at:
+		var colour: Color = _at(picture, point)
+		var found: int = -1
+		for n: int in seen.size():
+			if _ratio(seen[n], colour) < 1.1:
+				found = n
+				break
+		if found < 0:
+			seen.append(colour)
+			votes.append(1)
+		else:
+			votes[found] += 1
+	var best: int = 0
+	for n: int in seen.size():
+		if votes[n] > votes[best]:
+			best = n
+	return seen[best]
 
 
 ## Whether [param style] draws a face: a fill or an edge to be seen by. A

@@ -606,6 +606,7 @@ func _swatch(code: int, chosen: bool) -> TextureButton:
 	button.custom_minimum_size = Vector2(SWATCH, SWATCH)
 	button.ignore_texture_size = true
 	button.stretch_mode = TextureButton.STRETCH_SCALE
+	button.texture_filter = SWATCH_FILTER
 	var dense: float = Icons.density(self)
 	button.texture_normal = swatch_picture(colour, false, dense)
 	button.texture_hover = swatch_picture(colour, true, dense)
@@ -626,20 +627,22 @@ func _swatch(code: int, chosen: bool) -> TextureButton:
 static var _pictures: Dictionary = {}
 
 
-## A swatch's square of colour, made once for each colour and density: the
-## colour's face as every colour grid draws it (ColourFace), see-through
-## over its check, chrome with its sheen, at [param dense] pixels a unit so
-## the check is as fine on a sharp screen.
-static func swatch_picture(colour: PartLibrary.BrickColor, ringed: bool, dense: float = 1.0) -> Texture2D:
+## A swatch's square of colour, made once for each colour, size and density:
+## the colour's face as every colour grid draws it (ColourFace), see-through
+## over its check, chrome with its sheen, [param units] square at [param
+## dense] pixels a unit, so it is drawn pixel for pixel where it is shown (a
+## swatch's button draws it unfiltered: SWATCH_FILTER). Made 24 and shown 22,
+## its one-pixel edge was spread over two at half strength (contrast2).
+static func swatch_picture(colour: PartLibrary.BrickColor, ringed: bool, dense: float = 1.0,
+		units: float = SWATCH) -> Texture2D:
 	var scale: int = maxi(1, roundi(dense))
-	var key: String = "%d %s %s %d" % [colour.code, colour.shown.to_html(), ringed, scale]
+	var side: int = maxi(roundi(units * dense), 8)
+	var key: String = "%d %s %s %d %d" % [colour.code, colour.shown.to_html(), ringed, scale, side]
 	if _pictures.has(key):
 		return _pictures[key]
 	# The face in the swatch-edge role (BwTokens.SWATCH_EDGE), so black reads on
 	# the dark column and white on the light one at 3:1 or more; ringed, the
 	# accent round it and a gap, as the target's chosen one.
-	const SIDE := 24
-	var side: int = SIDE * scale
 	var inset: int = 3 * scale
 	var image := Image.create(side, side, false, Image.FORMAT_RGBA8)
 	image.fill(Color(0, 0, 0, 0))
@@ -654,9 +657,15 @@ static func swatch_picture(colour: PartLibrary.BrickColor, ringed: bool, dense: 
 		for strip: Rect2i in ColourFace.frame_of(Rect2i(0, 0, side, side), scale):
 			image.fill_rect(strip, accent)
 	var picture := ImageTexture.create_from_image(image)
-	picture.set_size_override(Vector2i(SIDE, SIDE))
+	picture.set_size_override(Vector2i(roundi(units), roundi(units)))
 	_pictures[key] = picture
 	return picture
+
+
+## How a swatch's button draws its picture: texel for pixel, never blended
+## with its neighbours, so its one-pixel edge stays one whole pixel where the
+## button stands half a pixel off the grid (a palette's cell one wider).
+const SWATCH_FILTER := CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 func _set_place(at: Vector3, facing: float, tilted: Vector2) -> void:
