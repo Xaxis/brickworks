@@ -112,6 +112,11 @@ const HELPERS: Dictionary = {
 	"FieldLabel": "Label",
 	"FieldHelp": "Label",
 	"FieldError": "Label",
+	# Words that ask to be looked at without being an error (the parts
+	# list's rare lots), in the accent's ink: 4.5:1 in both themes. It was
+	# an amber of its own, 2.0:1 on light (themefaces).
+	"NoticeText": "Label",
+	"NoticeButton": "Button",
 	"ToastText": "Label",
 	"ToastAction": "Button",
 	# A document tab's ×, inside the tab: the scale's 24 (lookrules; as an
@@ -811,6 +816,7 @@ func _words() -> void:
 	_label("FieldLabel", "ink_soft", "medium", "tiny")
 	_label("FieldHelp", "ink_faint", "text", "tiny")
 	_label("FieldError", "bad", "medium", "tiny")
+	_label("NoticeText", "accent_ink", "medium", "tiny")
 	_label("ToastText", "on_toast", "medium", "small")
 	_label("TooltipText", "ink", "text", "tiny")
 	_label("StatusText", "ink_soft", "text", "tiny")
@@ -876,6 +882,14 @@ func _buttons() -> void:
 		"pressed": _box("QuietButton_pressed", _c("line_strong"), r1, 10, down),
 		"disabled": _box("QuietButton_disabled", none, r1, 10, down),
 	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1)
+	# A quiet button whose words ask to be looked at (NoticeText's ink): the
+	# parts list's line of rare lots that opens their swaps.
+	_button("NoticeButton", {
+		"normal": _box("NoticeButton_normal", none, r1, 10, down),
+		"hover": _box("NoticeButton_hover", _c("line"), r1, 10, down),
+		"pressed": _box("NoticeButton_pressed", _c("line_strong"), r1, 10, down),
+		"disabled": _box("NoticeButton_disabled", none, r1, 10, down),
+	}, {"normal": "accent_ink", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "medium", "tiny")
 	# Danger: what cannot be taken back, as the site's .cta.danger: the bad
 	# colour as words and edge.
 	_button("DangerButton", {

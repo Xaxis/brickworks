@@ -32,13 +32,13 @@ func _ready() -> void:
 	theme = BwTheme.theme()
 	theme_type_variation = &"Notice"
 
-	var row := HBoxContainer.new()
-	row.theme_type_variation = &"ButtonRow"
+	# The strip's width, as every line of it (Main), its words then its row
+	# of buttons at the right (NoticeRows).
+	size_flags_horizontal = Control.SIZE_FILL
+	var row := NoticeRows.new()
 	add_child(row)
 	_words = Label.new()
 	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_words.custom_minimum_size = Vector2(300, 0)
-	_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(_words)
 	_room = Look.strip_button("Delete old models…", true)

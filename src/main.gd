@@ -4129,7 +4129,6 @@ func _on_script_error(said: String, lines: PackedStringArray) -> void:
 		_error_notice = RestoreNotice.new()
 		_error_notice.key = "error_got_it"
 		_error_notice.title = "Error"
-		_error_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_error_notice)
 	_error_notice.offer_report(func() -> void: _shell.report_bug("notice", lines, said))
 	_error_notice.tell("Something went wrong in Brickworks. Report this, and what it was doing goes with it.")
@@ -6379,7 +6378,6 @@ func _ask_prompt(template: String) -> void:
 		_prompt_notice = RestoreNotice.new()
 		_prompt_notice.key = "prompt_got_it"
 		_prompt_notice.title = "Challenge"
-		_prompt_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_prompt_notice)
 		# About the copy, not whatever is opened or begun after it.
 		_bar.opened.connect(func(_bricks: int) -> void: _prompt_notice.dismiss())
@@ -9137,7 +9135,12 @@ func _build_ui() -> void:
 	_notices.visible = false
 	var notes := VBoxContainer.new()
 	notes.add_theme_constant_override("separation", 4)
+	# Every line of the strip one width, centred: the strip's own, up to
+	# NOTICE_WIDE (_fit_notices). Each was as wide as its words made it,
+	# the update's wider than the rest (the lead, 12-09).
+	notes.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.add_child(notes)
+	_notices.resized.connect(_fit_notices)
 	# A note enters the tree again when the strip is lent to Simple's layer
 	# and back (use_controls): connected once.
 	# The offers that ask (Reload, an update, seating parts) are plain nodes
@@ -9815,7 +9818,6 @@ func _build_ui() -> void:
 	# The working model could not be opened at start-up and was kept, not
 	# written over: said, with where it is (ModelStore.restore).
 	_restore_notice = RestoreNotice.new()
-	_restore_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.get_child(0).add_child(_restore_notice)
 	_store.not_restored.connect(_restore_notice.tell)
 	# Report this on it while the beta is open, should the account be known
@@ -9835,7 +9837,6 @@ func _build_ui() -> void:
 		_graphics_notice = RestoreNotice.new()
 		_graphics_notice.key = "graphics_got_it"
 		_graphics_notice.title = "Graphics"
-		_graphics_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_graphics_notice)
 		_graphics_notice.tell(graphics)
 		print(graphics)
@@ -9856,7 +9857,6 @@ func _build_ui() -> void:
 		add_child(_updater)
 		_update_notice = Later.make(&"UpdateNotice")
 		_update_notice.updater = _updater
-		_update_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_update_notice)
 		_update_dialog = Later.make(&"UpdateDialog")
 		_update_dialog.updater = _updater
@@ -9883,7 +9883,6 @@ func _build_ui() -> void:
 	_storage_offer = StorageOffer.new()
 	_storage_offer.download_all = func() -> void: await _exports.all_models()
 	_storage_offer.download_io = func() -> void: await _exports.studio_io()
-	_storage_offer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.get_child(0).add_child(_storage_offer)
 
 	# Signed in on the web, each save is kept with the account too, and the
@@ -9910,7 +9909,6 @@ func _build_ui() -> void:
 	_bar.open_dialog = _open_models
 	_full_offer = AccountFullOffer.new()
 	_full_offer.make_room = func() -> void: _saved_models.open(true)
-	_full_offer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.get_child(0).add_child(_full_offer)
 	_cloud.short_of_room.connect(_full_offer.tell)
 	_cloud.looked.connect(_open_theirs)
@@ -13564,6 +13562,25 @@ func _keep_timeline_fold() -> void:
 		var kept: bool = bool(ShellPrefs.value("timeline_folded"))
 		if _steps.visible and kept != _steps.is_folded():
 			_steps.set_folded(kept))
+
+
+## The widest a line of the strip is: a card a person reads at a glance, not
+## a tablet's whole width.
+const NOTICE_WIDE := 600.0
+
+
+## Every line of the strip the same width: the strip's room inside its
+## margins, NOTICE_WIDE at most, its lines filling it (each NoticeRows wraps
+## its words and moves its row of buttons under them as the width asks).
+func _fit_notices() -> void:
+	if _notices == null or _notices.get_child_count() == 0:
+		return
+	var notes := _notices.get_child(0) as Control
+	var box: StyleBox = _notices.get_theme_stylebox(&"panel")
+	var room: float = _notices.size.x - (box.get_minimum_size().x if box != null else 0.0)
+	var wide: float = floorf(clampf(room, 0.0, NOTICE_WIDE))
+	if absf(notes.custom_minimum_size.x - wide) > 0.5:
+		notes.custom_minimum_size.x = wide
 
 
 ## The strip over the model shows while something in it does.

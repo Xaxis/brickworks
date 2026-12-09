@@ -50,7 +50,7 @@ EXEMPT = {
 }
 
 # Every other file's literals today: each may only fall (themefaces, 12-09:
-# 509 in 72 files, from 577 in 76 before the strip, Welcome back, the busy
+# 503 in 72 files, from 577 in 76 before the strip, Welcome back, the busy
 # line, the typed move, What's This?, the code boxes and Simple's notice line
 # were drawn from the theme, and polish6's sign-in card and challenge line).
 CEILING = {
@@ -73,17 +73,17 @@ CEILING = {
     "find_replace_bar.gd": 4,
     "finish_bar.gd": 2,
     "first_acts.gd": 6,
-    "first_build.gd": 2,
+    "first_build.gd": 1,
     "flex_tool.gd": 13,
     "floor_picker.gd": 3,
     "inspector.gd": 8,
-    "inventory_panel.gd": 9,
+    "inventory_panel.gd": 8,
     "key_form.gd": 3,
     "library_dialog.gd": 8,
     "look.gd": 16,
     "make_card.gd": 12,
     "mesh_part_dialog.gd": 18,
-    "minifig_dialog.gd": 5,
+    "minifig_dialog.gd": 2,
     "model_bar.gd": 7,
     "mosaic_dialog.gd": 7,
     "outliner.gd": 4,
@@ -112,7 +112,7 @@ CEILING = {
     "simple_look.gd": 3,
     "simple_more.gd": 1,
     "simulate_panel.gd": 3,
-    "status_bar.gd": 2,
+    "status_bar.gd": 1,
     "step_comments.gd": 20,
     "steps_bar.gd": 9,
     "stress_panel.gd": 3,

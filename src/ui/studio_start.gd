@@ -945,7 +945,33 @@ func _landed(rect: TextureRect, texture: Texture2D, whole: bool = true) -> void:
 		return
 	rect.texture = texture
 	rect.set_meta("whole", whole)
+	_one_ground(rect.get_parent() as Panel, texture)
 	BwSkeleton.reveal(rect)
+
+
+## A picture with a ground of its own (a gallery's photograph, a shared
+## model's picture) laid on that ground: the frame takes the colour at the
+## picture's corner, so the tile has one ground, not a pale box inside the
+## Well's grey (the lead, 12-09). A model drawn here is see-through round
+## the model and stands on the Well as it is.
+func _one_ground(frame: Panel, texture: Texture2D) -> void:
+	if frame == null:
+		return
+	var image: Image = texture.get_image()
+	if image == null or image.is_empty():
+		return
+	if image.is_compressed():
+		image.decompress()
+	var corner: Color = image.get_pixel(0, 0)
+	if corner.a < 0.9:
+		frame.remove_theme_stylebox_override(&"panel")
+		return
+	var well := frame.get_theme_stylebox(&"panel", &"Well") as StyleBoxFlat
+	if well == null:
+		return
+	var own := well.duplicate() as StyleBoxFlat
+	own.bg_color = Color(corner, 1.0)
+	frame.add_theme_stylebox_override(&"panel", own)
 
 
 ## The screen's one strong button ([param main], the theme's primary) or a

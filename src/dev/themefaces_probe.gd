@@ -71,20 +71,24 @@ func _run() -> void:
 		quit(1)
 		return
 	var phone: bool = false
+	var desk: bool = false
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--pictures="):
 			_out = arg.trim_prefix("--pictures=")
 		elif arg == "--phone":
 			phone = true
+		elif arg == "--desk":
+			desk = true
 	if not _out.is_empty():
 		DirAccess.make_dir_recursive_absolute(_out)
 	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
 	ShellPrefs.kept_by_a_check = true
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	# A tablet's layout, or a phone's: where the strip is shown.
-	Phone._on = 1
-	Phone._wide = not phone
-	Input.emulate_touch_from_mouse = true
+	if not desk:
+		Phone._on = 1
+		Phone._wide = not phone
+		Input.emulate_touch_from_mouse = true
 	_main = load("res://src/main.tscn").instantiate()
 	root.add_child(_main)
 	for _n: int in 2400:
@@ -100,6 +104,10 @@ func _run() -> void:
 	if welcome != null and bool(welcome.call("is_open")):
 		welcome.call("put_away")
 	await _frames(20)
+	if desk:
+		await _together_rings()
+		_finish()
+		return
 	var faces: Dictionary = _show_every_line()
 	# And the line of what the app is busy with (Working), counting, with
 	# Cancel: white words and a white face of its own on the status line.
@@ -115,11 +123,95 @@ func _run() -> void:
 		ThemeChoice.choose(theme)
 		await _frames(20)
 		_faces_follow(faces, theme == "dark", turn[1])
+		_one_layout(faces, turn[1])
 		await _header_follows(theme == "dark", turn[1])
 		if turn[1] != "dark_again":
 			await _shot(turn[1])
 	job.end()
 	_finish()
+
+
+## The strip's lines laid out one way (the lead, 12-09): one width, each the
+## strip's; in each its buttons one row (one y) at the right edge, or, where
+## the row is wider than the card, each under the last at the card's width,
+## never one left on a line of its own; the update with one link and no
+## empty block (its notes hidden until What's new).
+func _one_layout(faces: Dictionary, theme: String) -> void:
+	var widths: Array = []
+	var rows_ok: Array = []
+	for name: String in faces:
+		if name in ["strip", "working"]:
+			continue
+		var face: Control = faces[name][0]
+		widths.append(roundi(face.size.x))
+		var rows: Array = face.find_children("*", "NoticeRows", true, false)
+		if rows.is_empty():
+			rows_ok.append("%s: no NoticeRows" % name)
+			continue
+		var row: NoticeRows = rows[0]
+		var actions: Array = []
+		for n: int in range(1, row.get_child_count()):
+			var one := row.get_child(n) as Control
+			if one.visible:
+				actions.append(one)
+		var how: String = row.how(row.size.x)
+		var ys: Dictionary = {}
+		var right: float = 0.0
+		for one: Control in actions:
+			ys[roundi(one.position.y + one.size.y * 0.5)] = true
+			right = maxf(right, one.position.x + one.size.x)
+		var fine: bool = actions.is_empty() or (how != "stack" and ys.size() == 1
+			and absf(right - row.size.x) < 1.5) or (how == "stack" and actions.all(
+				func(one: Control) -> bool: return absf(one.size.x - row.size.x) < 1.0))
+		if not fine:
+			rows_ok.append("%s: %s, %d rows of buttons, right edge %.0f of %.0f" % [name, how, ys.size(), right,
+				row.size.x])
+	var one_width: bool = not widths.is_empty() and widths.max() - widths.min() <= 1
+	_check("%s: every line of the strip one width (%s)" % [theme, str(widths)], one_width)
+	_check("%s: each line's buttons one row at the right, or stacked whole (%s)" % [theme,
+		"all" if rows_ok.is_empty() else "; ".join(rows_ok)], rows_ok.is_empty())
+	if faces.has("update"):
+		var update: Control = faces["update"][0]
+		var links: Array = update.find_children("*", "LinkButton", true, false).filter(
+			func(one: Node) -> bool: return (one as Control).is_visible_in_tree())
+		var notes: Label = update.get("_notes")
+		var row_of: Control = (update.find_children("*", "NoticeRows", true, false)[0]) as Control
+		var box: StyleBox = update.get_theme_stylebox(&"panel")
+		var spare: float = update.size.y - row_of.size.y - (box.get_minimum_size().y if box != null else 0.0)
+		_check("%s: the update has one link (%d) and no empty block (%.0f units spare, notes %s)" % [theme,
+			links.size(), spare, "shown" if notes.visible else "hidden"],
+			links.size() == 1 and not notes.visible and spare < 2.0)
+
+
+## Build together's faces beside Share at a desk, each ringed in that person's
+## session colour (the lead, 12-09): their minifigure covers the colour it
+## waited on, and the ring tells whose pointer is whose. Pictures dark and light.
+func _together_rings() -> void:
+	var bar: ModelBar = _main.get("_bar")
+	var session := Session.new()
+	root.add_child(session)
+	var people: Array = [{"who": "lia", "name": "Lia", "here": true}, {"who": "sam", "name": "Sam", "here": true},
+		{"who": "bo", "name": "Bo", "here": false}, {"who": "me", "name": "Me", "here": true, "me": true}]
+	bar.builders.show_people(people, session, true)
+	bar.refit()
+	await _frames(20)
+	var faces: Array = bar.builders.find_children("*", "BwFace", true, false)
+	var ringed: Array = faces.filter(func(face: Node) -> bool:
+		return (face as BwFace).ring.a > 0.0 and (face as BwFace).ring == (face as BwFace).tone)
+	var colours: Array = faces.map(func(face: Node) -> String: return (face as BwFace).ring.to_html(false))
+	_check("each face beside Share ringed in its person's colour (%d of %d: %s)" % [ringed.size(), faces.size(),
+		", ".join(colours)], faces.size() == 3 and ringed.size() == 3)
+	for theme: String in ["dark", "light"]:
+		ThemeChoice.choose(theme)
+		await _frames(20)
+		await _shot("together_%s" % theme)
+
+
+## A session as Together answers colour_of: each person's colour by who.
+class Session extends Node:
+	func colour_of(who: String) -> Color:
+		return {"lia": Color(0.91, 0.30, 0.24), "sam": Color(0.20, 0.55, 0.95),
+			"bo": Color(0.30, 0.75, 0.35)}.get(who, Color(0.6, 0.4, 0.8))
 
 
 ## Every line of the strip shown at once, with its words: {name: [face, words]}.

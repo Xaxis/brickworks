@@ -977,8 +977,9 @@ func _build_rare(column: Container) -> void:
 	_rare_row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_rare_row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_rare_row.focus_mode = Control.FOCUS_NONE
-	_rare_row.add_theme_font_size_override("font_size", 12)
-	_rare_row.add_theme_color_override("font_color", RARE_COLOUR)
+	# The theme's words that ask to be looked at, 4.5:1 light and dark: an
+	# amber of its own read 2.0:1 on the light list (themefaces).
+	_rare_row.theme_type_variation = &"NoticeButton"
 	_rare_row.visible = false
 	_rare_row.pressed.connect(show_swaps)
 	column.add_child(_rare_row)
@@ -1014,8 +1015,6 @@ func _build_swaps(column: Container) -> void:
 	_swap_now.pressed.connect(func() -> void: await swap_picked())
 
 
-## The colour a rare lot is said in: the "over" mark's amber.
-const RARE_COLOUR := Color(1.0, 0.62, 0.3)
 ## How far, in points, a press on a swap's row may move and still be a tap.
 const ROW_TAP_SLOP := 10.0
 
@@ -1112,8 +1111,7 @@ func _tag_rare() -> void:
 		if had == null:
 			had = Label.new()
 			had.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			had.add_theme_font_size_override("font_size", 12)
-			had.add_theme_color_override("font_color", RARE_COLOUR)
+			had.theme_type_variation = &"NoticeText"
 			line.add_child(had)
 			button.set_meta("rare_tag", had)
 		had.text = "rare: " + RareSwap.sets_words(int(sets[key]))

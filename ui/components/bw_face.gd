@@ -87,6 +87,18 @@ var tone: Color = TONES[7]
 ## has come.
 var address: String = ""
 var pictured: bool = false
+## A ring round the face in this colour, [constant RING_WIDE] wide with
+## [constant RING_GAP] between it and the face inside: a Build together
+## session's colour for each person (TogetherFaces), so a face tells whose
+## pointer is whose once its minifigure covers the colour it waited on.
+## None (no alpha) by default.
+var ring: Color = Color.TRANSPARENT:
+	set(value):
+		ring = value
+		_lay()
+		queue_redraw()
+const RING_WIDE := 2.0
+const RING_GAP := 1.0
 ## A neutral ground (the house's, somebody nobody named) in place of a tone.
 var _plain: bool = false
 ## Its picture the minifigure made from the handle, drawn closer when small;
@@ -312,6 +324,10 @@ func _lay() -> void:
 	if across <= 0.0:
 		return
 	var corner := Vector2((size.x - across) * 0.5, (size.y - across) * 0.5)
+	# Inside its ring, if it has one.
+	var inset: float = _inset()
+	corner += Vector2.ONE * inset
+	across -= 2.0 * inset
 	if _picture != null:
 		if _minifig and across < CLOSE_UNDER:
 			var big: float = across * CLOSER
@@ -328,6 +344,11 @@ func _lay() -> void:
 		_mark.size = Vector2(tall, tall)
 		if _mark.texture == null or absf(_mark.texture.get_height() - tall * Icons.density(self)) > 1.0:
 			_mark.texture = Icons.icon_for(MARK, tall, Icons.density(self))
+
+
+## How far the face stands in from its edge: its ring and the gap inside it.
+func _inset() -> float:
+	return RING_WIDE + RING_GAP if ring.a > 0.0 else 0.0
 
 
 func _show_mark(on: bool) -> void:
@@ -349,6 +370,9 @@ func _draw() -> void:
 		return
 	var centre: Vector2 = size * 0.5
 	var radius: float = across * 0.5
+	if ring.a > 0.0:
+		draw_arc(centre, radius - RING_WIDE * 0.5, 0.0, TAU, 64, ring, RING_WIDE, true)
+		radius -= _inset()
 	if _plain:
 		# The house's ground, and somebody nobody named: the neutral circle
 		# with its fine edge (web/site.css .avatar.unknown, .house).
@@ -361,7 +385,7 @@ func _draw() -> void:
 	# The letter's capital in the disc's middle: its baseline half a capital
 	# under the centre (Inter's capitals are 0.73 of its size).
 	var font: Font = get_theme_font(&"font", &"DialogTitle")
-	var font_size: int = maxi(8, roundi(across * LETTER))
+	var font_size: int = maxi(8, roundi(radius * 2.0 * LETTER))
 	var wide: float = font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	draw_string(font, Vector2(centre.x - wide * 0.5, centre.y + font_size * 0.365), letter,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, INK)

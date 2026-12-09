@@ -22,8 +22,6 @@ var _new: LinkButton
 var _go: Button
 var _later: Button
 var _notes: Label
-var _notes_link: LinkButton
-var _notes_row: HBoxContainer
 ## The version Later was pressed for: not shown again this run.
 var _put_off: String = ""
 ## Whether Update and restart was pressed here: its download is shown.
@@ -40,19 +38,23 @@ func _ready() -> void:
 	theme = BwTheme.theme()
 	theme_type_variation = &"Notice"
 
+	# The strip's width, as every line of it (Main): its words then its row
+	# (NoticeRows), and under them the release's notes once What's new is
+	# pressed. Its one link is What's new: Release notes beside it opened the
+	# same notes as a page, and the hidden notes' row stood as an empty block.
+	size_flags_horizontal = Control.SIZE_FILL
 	var column := VBoxContainer.new()
 	column.theme_type_variation = &"PopoverColumn"
 	add_child(column)
-	var row := HBoxContainer.new()
-	row.theme_type_variation = &"ButtonRow"
+	var row := NoticeRows.new()
 	column.add_child(row)
 	_words = Label.new()
+	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(_words)
 	_new = Look.link("What's new", 13)
-	_new.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_new.tooltip_text = "What this version changes, from its release notes"
-	_new.pressed.connect(func() -> void: _notes_row.visible = not _notes_row.visible)
+	_new.pressed.connect(func() -> void: _notes.visible = not _notes.visible and not _notes.text.is_empty())
 	row.add_child(_new)
 	_go = Look.strip_button("Update and restart", true)
 	_go.pressed.connect(_pressed)
@@ -62,24 +64,14 @@ func _ready() -> void:
 	_later.pressed.connect(later)
 	row.add_child(_later)
 
-	_notes_row = HBoxContainer.new()
-	_notes_row.theme_type_variation = &"ButtonRow"
-	_notes_row.visible = false
-	column.add_child(_notes_row)
 	# The release's words quieter than the line's: the status words' ink.
 	_notes = Label.new()
 	_notes.theme_type_variation = &"StatusText"
 	_notes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_notes.custom_minimum_size = Vector2(360, 0)
-	_notes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_notes.visible = false
 	# The release's own words, as they were written.
 	_notes.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_notes_row.add_child(_notes)
-	_notes_link = Look.link("Release notes", 12)
-	_notes_link.size_flags_vertical = Control.SIZE_SHRINK_END
-	_notes_link.pressed.connect(func() -> void:
-		Outside.open_link(str(updater.manifest.get("page", Updates.DOWNLOAD))))
-	_notes_row.add_child(_notes_link)
+	column.add_child(_notes)
 	if updater != null:
 		updater.changed.connect(_show)
 		_show()
