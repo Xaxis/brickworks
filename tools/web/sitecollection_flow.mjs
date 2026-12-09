@@ -195,7 +195,7 @@ try {
   }
 
   // The Minifigures tab, signed in, in the other theme at each width.
-  for (const [width, height, dark, tag] of [[1280, 860, false, "1280_light"], [390, 844, true, "390_dark"]]) {
+  for (const [width, height, dark, tag] of [[1280, 860, false, "1280_light"], [390, 844, true, "390_dark"], [390, 844, false, "390_light"]]) {
     const made = await context({ as: session, width, height, dark });
     const page = await made.newPage();
     listen(page, `browse ${tag}`);
@@ -204,6 +204,34 @@ try {
       `the minifigures ${tag}`, 60);
     await page.waitForTimeout(800);
     await shot(page, `browse_${tag}.png`);
+    if (width < 600 && !dark) {
+      // A phone: the shown tab inside its strip, the box's words inside the box, two cards a row.
+      const phone = await page.evaluate(() => {
+        const tab = document.querySelector('[data-tab][aria-current="page"]');
+        let scroller = tab?.parentElement;
+        while (scroller && scroller !== document.body && scroller.scrollWidth <= scroller.clientWidth) scroller = scroller.parentElement;
+        const seen = scroller && scroller !== document.body ? scroller.getBoundingClientRect() : { left: 0, right: innerWidth };
+        const strip = { left: Math.max(0, seen.left), right: Math.min(innerWidth, seen.right) };
+        const at = tab?.getBoundingClientRect();
+        const box = document.querySelector("#q");
+        const cards = [...document.querySelectorAll("#models .model.fig")].slice(0, 2).map((one) => one.getBoundingClientRect().top);
+        const line = document.createElement("span");
+        if (box) {
+          const style = getComputedStyle(box);
+          Object.assign(line.style, { font: style.font, position: "absolute", visibility: "hidden", whiteSpace: "pre" });
+          line.textContent = box.placeholder;
+          document.body.append(line);
+        }
+        const room = box ? box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) - parseFloat(getComputedStyle(box).paddingRight) : 0;
+        const said = { tab: tab?.textContent.trim(), inside: !!(at && strip && at.left >= strip.left - 1 && at.right <= strip.right + 1),
+          placeholder: box?.placeholder, fits: !!box && line.getBoundingClientRect().width <= room, two: cards.length === 2 && Math.abs(cards[0] - cards[1]) < 2 };
+        line.remove();
+        return said;
+      });
+      check(`on a 390 phone the shown tab is in view: ${phone.tab}`, phone.tab === "Minifigures" && phone.inside);
+      check(`and the search box's words fit it: "${phone.placeholder}"`, phone.fits && phone.placeholder === "Search minifigures");
+      check("and two cards stand side by side", phone.two);
+    }
     if (width < 600) {
       await page.evaluate(() => scrollTo(0, 420));
       await page.waitForTimeout(400);
