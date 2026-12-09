@@ -42,6 +42,7 @@
 // tools/site_lang.py): the rules said from the rules themselves, each day
 // as the language writes it, and what the server says through told().
 import { askToSignIn, call, signedIn } from "/account.js";
+import { assistantOn } from "/kit.js";
 import { appAt, brokenSaid, counted, iconHtml, langAt, modelCard, mosaicHtml, number, rulesSaid, say, told } from "/card.js";
 import { PAGE_SIZE, pageAsked, pager } from "/pager.js";
 import { openShare, sheetFor } from "/share-sheet.js";
@@ -72,7 +73,12 @@ function syncTabs() {
 if (panels) new MutationObserver(syncTabs).observe(panels, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
 const root = document.documentElement;
 const ID = /^[A-Za-z0-9]{10}$/;
-const WAYS = ["hand", "assistant"];
+// The groups this browser is shown, and may be sent to by the address
+// (?group=, ?pair=): Built with the assistant only where the assistant is
+// turned on (web/kit.js assistantOn, Settings > Assistant). AI is opt-in and
+// quiet (the owner, 12-06): its tab stood before every visitor (uxaudit5), as
+// With your Claude did on a model's page (uxaudit4).
+const WAYS = assistantOn() ? ["hand", "assistant"] : ["hand"];
 const params = new URLSearchParams(location.search);
 const tests = params.get("tests") === "1";
 // One challenge of the past (or the next) by its number, else the one shown now.
@@ -92,6 +98,8 @@ const daysOf = (from, to) => DAY.formatRange(startOf(from), startOf(to));
 /// A group's name, by its way (api/_challenges.js WAYS).
 const wayName = (way) => (way === "assistant" ? say("Built with the assistant") : say("Built by hand"));
 const all = (c) => (c.groups || []).flatMap((one) => (one.entries || []).filter((entry) => ID.test(String(entry.id))));
+/// The groups of [c] shown to this browser ([WAYS]).
+const shownGroups = (c) => (c.groups || []).filter((one) => WAYS.includes(one.way));
 /// Where challenge [c] is: its state, or for one open in rounds its round
 /// (entries, judging, vote).
 const roundOf = (c) => (c.state === "open" && c.rounds ? c.round || "entries" : c.state);
@@ -296,6 +304,8 @@ function drawHead(c) {
   // The way in: Enter while entries come in; before it opens, the app.
   $("enter").hidden = !entering(c);
   $("enter-note").hidden = !entering(c);
+  // "each built by hand or with the assistant" only where it is turned on.
+  if (!assistantOn()) $("enter-note").textContent = say("Up to three of your models.");
   $("start").hidden = c.state !== "upcoming";
   $("to-hub").hidden = !asked;
   $("to-hub").href = `${langAt()}/challenge${tests ? "?tests=1" : ""}`;
@@ -413,14 +423,23 @@ function enterDialog(c, models) {
       list.append(label);
     }
     picks.append(list);
+    // How it was built, asked only where the assistant is turned on: else
+    // it was built by hand, and nothing of AI is said (shownGroups).
     const ways = el("fieldset", "ways");
-    ways.append(el("legend", "", say("How did you build it? The two are judged apart.")));
-    for (const [value, words] of [["hand", say("By hand")], ["assistant", say("With the assistant")]]) {
-      const choice = el("label", "choice");
+    if (assistantOn()) {
+      ways.append(el("legend", "", say("How did you build it? The two are judged apart.")));
+      for (const [value, words] of [["hand", say("By hand")], ["assistant", say("With the assistant")]]) {
+        const choice = el("label", "choice");
+        const input = el("input");
+        Object.assign(input, { type: "radio", name: "way", value, required: true });
+        choice.append(input, document.createTextNode(` ${words}`));
+        ways.append(choice);
+      }
+    } else {
       const input = el("input");
-      Object.assign(input, { type: "radio", name: "way", value, required: true });
-      choice.append(input, document.createTextNode(` ${words}`));
-      ways.append(choice);
+      Object.assign(input, { type: "hidden", name: "way", value: "hand" });
+      ways.hidden = true;
+      ways.append(input);
     }
     const status = el("div", "said");
     status.setAttribute("role", "status");
@@ -432,7 +451,7 @@ function enterDialog(c, models) {
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const model = form.querySelector('input[name="model"]:checked')?.value;
-      const way = form.querySelector('input[name="way"]:checked')?.value;
+      const way = form.querySelector('input[name="way"]:checked, input[name="way"][type="hidden"]')?.value;
       if (!model || !way) return;
       send.disabled = true;
       status.textContent = say("Checking it against the rules…");
@@ -625,7 +644,7 @@ function sorted(entries, order, shortlisted = false) {
 
 /// Which group to show: the one asked for, else the first with entries.
 function groupOf(c) {
-  const counts = Object.fromEntries((c.groups || []).map((one) => [one.way, (one.entries || []).length]));
+  const counts = Object.fromEntries(shownGroups(c).map((one) => [one.way, (one.entries || []).length]));
   if (group && group in counts) return group;
   return WAYS.find((way) => counts[way] > 0) || "hand";
 }
@@ -781,7 +800,7 @@ function drawPair(c, fresh = null) {
   for (const one of pagers.values()) one.stop();
   pagers.clear();
   const tabs = $("group-tabs");
-  const both = (c.groups || []).filter((one) => pairable(c, one.way));
+  const both = shownGroups(c).filter((one) => pairable(c, one.way));
   tabs.replaceChildren(...both.map((one) => {
     const tab = el("button");
     Object.assign(tab, { type: "button", id: `tab-${one.way}` });
@@ -881,7 +900,7 @@ function drawEntries(c, focus = "") {
   // The two groups as tabs, each with its count (none said at nought).
   const tabs = $("group-tabs");
   const focused = tabs.contains(document.activeElement);
-  tabs.replaceChildren(...(c.groups || []).map((one) => {
+  tabs.replaceChildren(...shownGroups(c).map((one) => {
     const tab = el("button");
     Object.assign(tab, { type: "button", id: `tab-${one.way}` });
     tab.setAttribute("role", "tab");
@@ -895,6 +914,8 @@ function drawEntries(c, focus = "") {
     tab.addEventListener("click", () => choose(c, one.way));
     return tab;
   }));
+  // One group shown (the assistant's off): no row of one tab over it.
+  tabs.hidden = tabs.childElementCount < 2;
   if (focused) tabs.querySelector('[aria-selected="true"]')?.focus();
 
   // The order: the newest or the oldest first while it runs, the most
@@ -926,7 +947,7 @@ function drawEntries(c, focus = "") {
   if (voting(c) && state.you?.why_not && !state.you.may_vote) {
     groups.append(el("p", "callout why-not", told(state.you.why_not)));
   }
-  for (const one of c.groups || []) {
+  for (const one of shownGroups(c)) {
     const panel = el("div", "group");
     panel.id = `group-${one.way}`;
     panel.dataset.way = one.way;
