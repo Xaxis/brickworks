@@ -52,7 +52,7 @@ ui:LEGO Art designed by Claude
 3. Choose **Hollow** or solid; **A stand where it needs one** (on unless you untick it) for a model that would tip; **Surface**, **Smooth** (slopes, curves, tiles and studs sideways) or **Plain bricks and plates**; and **Colour**: its own, one colour, or its own in at most so many (1 to 12). **Lay it from my collection** uses the parts you own first.
 4. **Brickify**.
 
-It goes down beside the model as one sub-assembly named after the file, of real parts that hold together, built in steps from the ground up. The panel then offers its **Booklet** and a **BrickLink** or **Rebrickable** list, and, laid from your collection, **What do I need?**.
+Its choices scroll in the dialog, and **Cancel** and **Brickify** stay at its foot. It goes down beside the model as one sub-assembly named after the file, of real parts that hold together, built in steps from the ground up. The dialog then stands aside under the bar, the build in plain view beside it, and offers its **Booklet** and a **BrickLink** or **Rebrickable** list, and, laid from your collection, **What do I need?**; **Done** puts it away.
 
 <!-- covers
 ui:brickify a 3d model
