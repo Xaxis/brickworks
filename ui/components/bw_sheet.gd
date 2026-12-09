@@ -51,6 +51,15 @@ func _lay_out() -> void:
 	_fit_height(room_size())
 
 
+## How wide what it holds may be, in its own units: the window's width, less
+## the sheet's own margins either side. A panel it holds is fitted to it
+## (TouchSizing.fit_sheet), or it stands past the window's edge.
+func body_across() -> float:
+	var face: StyleBox = _panel.get_theme_stylebox(&"panel") if _panel != null else null
+	var sides: float = face.get_margin(SIDE_LEFT) + face.get_margin(SIDE_RIGHT) if face != null else 32.0
+	return room_size().x - sides
+
+
 ## A sheet is a finger's, whatever the layout says.
 func _theme() -> Theme:
 	return BwTheme.theme(BwTheme.dark, true)

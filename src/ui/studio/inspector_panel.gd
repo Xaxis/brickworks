@@ -11,6 +11,13 @@
 ## said here the frame they change (modelinfo_probe).
 ## What the bar floating beside the selection did is here and in the
 ## right-click menu.
+##
+## A Build together session is the column's second tab (uxfixJ, uxaudit5 item
+## 7: it was a dialog over the dimmed model, so nobody could build while seeing
+## who was there or reading the chat): Inspector | Together along its head, as
+## the left panel's tabs, while the session's panel is lent here ([method
+## lend_together]); the Inspector's tab takes the column back, the session
+## going on, and the faces in the app bar bring its tab again.
 extends PanelContainer
 
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
@@ -43,6 +50,17 @@ var _hears_size: bool = false
 ## the right column to its rail (Main.fold_side).
 var fold: Callable
 var _fold: Button
+## The head's title, and in its place while a session's panel is lent the
+## tabs Inspector and Together (lend_together).
+var _title: Label
+var _tabs_row: HBoxContainer
+var tabs: Dictionary = {}
+## Build together's page, shown in place of the Inspector's (the split).
+var _together_page: PanelContainer
+var _together_pad: MarginContainer
+var _chosen: String = "Inspector"
+## Told when a tab is pressed: the page chosen ("Inspector", "Together").
+signal page_chosen(page: String)
 
 const FoldRailScript := preload("res://src/ui/studio/fold_rail.gd")
 
@@ -77,6 +95,30 @@ func _ready() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head_row.add_child(title)
+	_title = title
+	# Inspector | Together, as the left panel's tabs (PanelTab), in the
+	# title's place while a session's panel is lent (lend_together).
+	_tabs_row = HBoxContainer.new()
+	_tabs_row.name = "Tabs"
+	_tabs_row.theme_type_variation = &"PanelTabRow"
+	_tabs_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tabs_row.visible = false
+	head_row.add_child(_tabs_row)
+	for page: String in ["Inspector", "Together"]:
+		var tab := Button.new()
+		tab.name = "panel_tab_" + page.to_lower()
+		StudioLook.dress(tab, &"PanelTab")
+		tab.text = tr(page)
+		tab.toggle_mode = true
+		tab.tooltip_text = tr("What is selected, or the model's facts") if page == "Inspector" \
+			else tr("Who is building with you, and the chat")
+		FocusGuard.by_keyboard(tab)
+		tab.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		tab.pressed.connect(func() -> void:
+			choose(page)
+			page_chosen.emit(page))
+		_tabs_row.add_child(tab)
+		tabs[page] = tab
 	_count = Label.new()
 	_count.name = "Count"
 	_count.theme_type_variation = &"PanelNote"
@@ -181,6 +223,18 @@ func _ready() -> void:
 	_split = BwSplit.make("inspector_model", scroll, facts_scroll, 160.0, tr("Model"))
 	_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(_split)
+	# Build together's page in the split's place, the column's height under the
+	# same head; the split, the Inspector's page, kept whole beside it.
+	_together_page = PanelContainer.new()
+	_together_page.name = "TogetherPage"
+	StudioLook.dress(_together_page, &"FramePage")
+	_together_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_together_page.visible = false
+	column.add_child(_together_page)
+	_together_pad = MarginContainer.new()
+	_together_pad.name = "Pad"
+	_together_pad.theme_type_variation = &"PanelPad"
+	_together_page.add_child(_together_pad)
 	_facts_head.add_child(_split.fold_button())
 	_split.folded.connect(func(is_folded: bool) -> void: _facts.visible = not is_folded)
 	_facts.visible = not _split.is_folded()
@@ -328,12 +382,55 @@ func _process(_delta: float) -> void:
 		Wake.rest(self)
 
 
+## Build together's panel lent as the column's Together page, its tab beside
+## the Inspector's ([param panel] null: given back, the tabs gone, the
+## title again). The panel stays where it is put; only what shows changes.
+func lend_together(panel: Control) -> void:
+	if panel != null and panel.get_parent() != _together_pad:
+		if panel.get_parent() != null:
+			panel.get_parent().remove_child(panel)
+		_together_pad.add_child(panel)
+		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var lent: bool = panel != null
+	_tabs_row.visible = lent
+	_title.visible = not lent
+	if not lent:
+		choose("Inspector")
+
+
+## Whether Build together's tab is beside the Inspector's.
+func together_lent() -> bool:
+	return _tabs_row.visible
+
+
+## The page shown: "Inspector" or "Together" (only while lent). The count of
+## what is selected gives the two tabs its room in the 300-wide head: the
+## selection's card says it under them.
+func choose(page: String) -> void:
+	if page != "Together" or not _tabs_row.visible:
+		page = "Inspector"
+	_chosen = page
+	_split.visible = page == "Inspector"
+	_together_page.visible = page == "Together"
+	_count.visible = not _tabs_row.visible
+	for name_of: String in tabs:
+		(tabs[name_of] as Button).set_pressed_no_signal(name_of == page)
+
+
+func chosen() -> String:
+	return _chosen
+
+
 ## Every control of the panel by the name a check presses it by.
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
 	for command: String in _buttons:
 		out["inspect_" + command] = _buttons[command]
 	out["fold_right"] = _fold
+	if _tabs_row.visible:
+		for page: String in tabs:
+			out["panel_tab_" + page.to_lower()] = tabs[page]
 	if _split.handle().is_visible_in_tree():
 		out["split_inspector_model"] = _split.handle()
 		out["fold_inspector_model"] = _split.fold_button()
