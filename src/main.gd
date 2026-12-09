@@ -9133,14 +9133,12 @@ func _build_ui() -> void:
 	# a turn itself, its lines with it.
 	BwTheme.follows(_notices)
 	_notices.visible = false
-	var notes := VBoxContainer.new()
-	notes.add_theme_constant_override("separation", 4)
-	# Every line of the strip one width, centred: the strip's own, up to
-	# NOTICE_WIDE (_fit_notices). Each was as wide as its words made it,
-	# the update's wider than the rest (the lead, 12-09).
-	notes.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	# Every line of the strip one width, centred: the strip's room, up to
+	# NoticeLines.WIDE. Each was as wide as its words made it, the update's
+	# wider than the rest (the lead, 12-09); then the width given held the
+	# strip, and the layout, past a tablet's edge (phone390).
+	var notes := NoticeLines.new()
 	_notices.add_child(notes)
-	_notices.resized.connect(_fit_notices)
 	# A note enters the tree again when the strip is lent to Simple's layer
 	# and back (use_controls): connected once.
 	# The offers that ask (Reload, an update, seating parts) are plain nodes
@@ -13590,24 +13588,6 @@ func _keep_timeline_fold() -> void:
 		if _steps.visible and kept != _steps.is_folded():
 			_steps.set_folded(kept))
 
-
-## The widest a line of the strip is: a card a person reads at a glance, not
-## a tablet's whole width.
-const NOTICE_WIDE := 600.0
-
-
-## Every line of the strip the same width: the strip's room inside its
-## margins, NOTICE_WIDE at most, its lines filling it (each NoticeRows wraps
-## its words and moves its row of buttons under them as the width asks).
-func _fit_notices() -> void:
-	if _notices == null or _notices.get_child_count() == 0:
-		return
-	var notes := _notices.get_child(0) as Control
-	var box: StyleBox = _notices.get_theme_stylebox(&"panel")
-	var room: float = _notices.size.x - (box.get_minimum_size().x if box != null else 0.0)
-	var wide: float = floorf(clampf(room, 0.0, NOTICE_WIDE))
-	if absf(notes.custom_minimum_size.x - wide) > 0.5:
-		notes.custom_minimum_size.x = wide
 
 
 ## The strip over the model shows while something in it does.
