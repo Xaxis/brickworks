@@ -9,6 +9,7 @@
 ##
 ##   BwMenu.dress(popup)                 # its least width and submenu delay
 ##   BwMenu.set_icon(popup, index, "save")   # a line picture, in the menu's tint
+##   BwMenu.face_of(popup)               # where it is drawn: its rect less its shadow's room
 ##
 ## The target is bench/results/lead-2026-11-05/studio2/menu.png.
 class_name BwMenu
@@ -59,19 +60,35 @@ static func _follow(into: Theme, from: Theme) -> void:
 static func dress(popup: PopupMenu) -> void:
 	popup.submenu_popup_delay = SUBMENU_DELAY
 	popup.min_size = Vector2i(popup.get_theme_constant(&"min_width", TYPE), 0)
-	if not popup.has_meta(&"bw_menu"):
-		popup.set_meta(&"bw_menu", true)
-		popup.visibility_changed.connect(_keep_inside.bind(popup))
 
 
-## A menu wholly in the window: opened under the mark at the window's left
-## edge, the engine put it 2 units past it (app_menu_probe).
-static func _keep_inside(popup: PopupMenu) -> void:
-	if not popup.visible or not popup.is_inside_tree():
-		return
-	var room: Rect2 = popup.get_parent().get_viewport().get_visible_rect()
-	if popup.position.x < int(room.position.x):
-		popup.position.x = int(room.position.x)
+## Where [param window] is drawn, in the units of the window it shows in:
+## its rect less the room round it for its panel's shadow (shade_of). What
+## a person sees as the menu, and what is placed against what opened it and
+## kept inside the window. By its rect a menu stood 28 units right of and
+## 14 below what opened it, and a shadow's width in from the window's edge
+## (polish5, loose410).
+static func face_of(window: Window) -> Rect2:
+	var shade: Array[float] = shade_of(window)
+	return Rect2(Vector2(window.position) + Vector2(shade[0], shade[1]),
+		Vector2(window.size) - Vector2(shade[0] + shade[2], shade[1] + shade[3]))
+
+
+## How far [param window]'s rect reaches past its face on each side (left,
+## top, right, bottom), in the units of the window it shows in. The engine
+## shows a PopupMenu or a PopupPanel whose panel casts a shadow grown by the
+## shadow, and moved up and left by it so its face is where it was asked to
+## be: the Menu role's e3 shadow, 28 round and 14 down, leaves 28 left and
+## right, 14 above and 42 below. Its panel inside it is placed so; nothing
+## for any other window, or for one not showing (the room is given back
+## as it hides).
+static func shade_of(window: Window) -> Array[float]:
+	if window is Popup and window.get_child_count(true) > window.get_child_count():
+		var face := window.get_child(0, true) as Control
+		if face != null:
+			var k: float = window.content_scale_factor
+			return [face.offset_left * k, face.offset_top * k, -face.offset_right * k, -face.offset_bottom * k]
+	return [0.0, 0.0, 0.0, 0.0]
 
 
 ## Row [param index] of [param popup] given the line picture [param icon]

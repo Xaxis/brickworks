@@ -1240,38 +1240,47 @@ func _lay_window(window: Window) -> void:
 	var menu: bool = window is Popup and not window is AcceptDialog
 	var size: Vector2 = Vector2(window.size)
 	var least: Vector2 = Vector2(window.get_contents_minimum_size())
+	# A menu is placed by its face, the panel it draws, never by its window,
+	# which reaches past the face by the room for its shadow (BwMenu.shade_of):
+	# placed and kept on the screen by the window, a menu stood 28 units right
+	# of and 14 below what opened it, and a shadow's width in from the
+	# screen's edge (polish5, loose410). Its shadow may fall off the screen.
+	var shade: Array[float] = BwMenu.shade_of(window)
+	var lip := Vector2(shade[0], shade[1])
+	var round_face := Vector2(shade[0] + shade[2], shade[1] + shade[3])
 	# A menu's widest row still wider than the room, its paddings, gutters
 	# and frame now known: cut by as much again (_trim). Its words alone
 	# were measured as it showed, and File's Open with a long saved name
 	# stood 757 across in a 720 window (phonefix_probe).
 	var items := window as PopupMenu
-	if items != null and least.x > space.size.x - k * 16.0:
+	var over: float = least.x - round_face.x - (space.size.x - k * 16.0)
+	if items != null and over > 0.0:
 		var font: Font = items.get_theme_font("font")
 		var font_size: int = items.get_theme_font_size("font_size")
 		if font != null:
 			var widest: float = 0.0
 			for n: int in items.item_count:
 				widest = maxf(widest, _wide(font, font_size, items.get_item_text(n)))
-			_trim(items, font, font_size, widest - (least.x - (space.size.x - k * 16.0)))
+			_trim(items, font, font_size, widest - over)
 			least = Vector2(window.get_contents_minimum_size())
 	if menu:
-		size = size.max(least)
+		var face: Vector2 = size.max(least) - round_face
 		# One opened at a point stays beside it at the size it has now.
 		# has_meta first: get_meta's null default is no default, and every
 		# menu opened by no point said so in an error (sizes_probe).
 		var beside_at: Variant = window.get_meta(BESIDE) if window.has_meta(BESIDE) else null
 		if beside_at is Array:
-			var placed: Rect2 = beside(size, beside_at[0], beside_at[1], space, k)
-			window.size = Vector2i(placed.size)
-			window.position = Vector2i(placed.position)
+			var placed: Rect2 = beside(face, beside_at[0], beside_at[1], space, k)
+			window.size = Vector2i((placed.size + round_face).round())
+			window.position = Vector2i((placed.position - lip).round())
 			return
 		# A menu drops from what opened it: only kept on the screen.
-		size = Vector2(minf(size.x, space.size.x), minf(size.y, space.size.y))
-		var at: Vector2 = Vector2(window.position)
-		at.x = clampf(at.x, space.position.x, maxf(space.position.x, space.end.x - size.x))
-		at.y = clampf(at.y, space.position.y, maxf(space.position.y, space.end.y - size.y))
-		window.size = Vector2i(size)
-		window.position = Vector2i(at)
+		face = face.min(space.size)
+		var at: Vector2 = Vector2(window.position) + lip
+		at.x = clampf(at.x, space.position.x, maxf(space.position.x, space.end.x - face.x))
+		at.y = clampf(at.y, space.position.y, maxf(space.position.y, space.end.y - face.y))
+		window.size = Vector2i((face + round_face).round())
+		window.position = Vector2i((at - lip).round())
 		return
 	var gap: float = k * (GUTTER if wide else 0.0)
 	var most: Vector2 = Vector2(space.size.x - frame[0] - frame[2] - gap * 2.0,

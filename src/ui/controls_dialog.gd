@@ -953,12 +953,16 @@ func _choose_colour(n: int, beside: Control) -> void:
 		return
 	_chooser.reset_size()
 	var room: Vector2 = get_viewport().get_visible_rect().size
-	var tall: Vector2 = Vector2(_chooser.size)
+	# By its face, the panel it draws: its window reaches past that by its
+	# shadow's room, and placed by the window it stood 12 right of and 6
+	# below the swatch (BwMenu.face_of, loose410).
+	var shade: Array[float] = BwMenu.shade_of(_chooser)
+	var tall: Vector2 = BwMenu.face_of(_chooser).size
 	var at: Vector2 = under
 	at.x = clampf(at.x, 4.0, maxf(room.x - tall.x - 4.0, 4.0))
 	if at.y + tall.y > room.y - 4.0:
 		at.y = maxf(beside.get_screen_position().y - tall.y - 4.0, 4.0)
-	_chooser.position = Vector2i(at)
+	_chooser.position = Vector2i((at - Vector2(shade[0], shade[1])).round())
 
 
 func _toggle(column: VBoxContainer, text: String, why: String,
