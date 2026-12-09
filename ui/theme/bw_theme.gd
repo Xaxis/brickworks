@@ -83,6 +83,9 @@ static func surface_form(from: Theme) -> Theme:
 				own.base_scale = float(picture.get_meta(&"bw_base_scale"))
 				copies[picture.get_instance_id()] = own
 			made.set_icon(icon_name, type, own)
+	var widths: Dictionary = _icon_widths(from)
+	for type: StringName in widths:
+		made.set_constant(&"icon_max_width", type, int(widths[type]))
 	_in_units[key] = made
 	return made
 
@@ -158,7 +161,26 @@ static func icons_by_the_point(per_point: float) -> void:
 				if not picture.has_meta(&"bw_base_scale"):
 					picture.set_meta(&"bw_base_scale", picture.base_scale)
 				picture.base_scale = float(picture.get_meta(&"bw_base_scale")) * factor
+		# A button's picture is held to its role's icon_max_width, in units
+		# too: the phone's Share, its picture made 18 points, was held to 18
+		# units, half its word's height (the lead, 12-09).
+		var widths: Dictionary = _icon_widths(each)
+		for type: StringName in widths:
+			each.set_constant(&"icon_max_width", type, roundi(int(widths[type]) * factor))
 		each.emit_changed()
+
+
+## Each role's own icon_max_width in [param of], as the theme was made: kept
+## on the theme the first time it is drawn by the point.
+static func _icon_widths(of: Theme) -> Dictionary:
+	if of.has_meta(&"bw_icon_widths"):
+		return of.get_meta(&"bw_icon_widths")
+	var widths: Dictionary = {}
+	for type: StringName in of.get_constant_type_list():
+		if of.has_constant(&"icon_max_width", type):
+			widths[type] = of.get_constant(&"icon_max_width", type)
+	of.set_meta(&"bw_icon_widths", widths)
+	return widths
 
 
 ## What follows light and dark: each node in it has a method retheme(),

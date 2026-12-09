@@ -197,7 +197,12 @@ const ROOM: Dictionary = {
 ## Each is a DPITexture, drawn again at whatever scale it is shown at.
 const ICONS: Dictionary = {
 	"close": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M4 4l8 8M12 4l-8 8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>""",
-	"close_small": """<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>""",
+	# The one ×, smaller: close drawn at three quarters (a tab's), and at
+	# fifteen sixteenths for a field's clear, under the words' 16-unit line.
+	# Its own drawing, arms shorter and the stroke as thick, read as a heavier
+	# glyph beside a sheet's and a dialog's × (the lead, 12-09, at 390).
+	"close_small": """<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><path d="M3 3l6 6M9 3l-6 6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>""",
+	"close_field": """<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15"><path d="M3.75 3.75l7.5 7.5M11.25 3.75l-7.5 7.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>""",
 	"dot": """<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><circle cx="6" cy="6" r="3.5" fill="#fff"/></svg>""",
 	"more": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="3.5" cy="8" r="1.4" fill="#fff"/><circle cx="8" cy="8" r="1.4" fill="#fff"/><circle cx="12.5" cy="8" r="1.4" fill="#fff"/></svg>""",
 	"chevron_down": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M4.5 6.25L8 9.75l3.5-3.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>""",
@@ -1028,10 +1033,10 @@ func _fields() -> void:
 		theme.set_stylebox("focus", type, _ring(type + "_focus", r1, false,
 			"bad" if type == "FieldInvalid" else "focus"))
 		theme.set_stylebox("read_only", type, _box(type + "_read_only", Color.TRANSPARENT, r1, 10, field, _c("line"), 1))
-		# Its clear button the theme's small cross, as a tab's: the engine's
-		# own, taller than the words' line, made a field with one 33 (the
+		# Its clear button the app's one ×, under the words' line: the
+		# engine's own, taller than the line, made a field with one 33 (the
 		# steps' find, lookrules3).
-		theme.set_icon("clear", type, theme.get_icon("close_small", "BwIcons"))
+		theme.set_icon("clear", type, theme.get_icon("close_field", "BwIcons"))
 		_field_colours(type)
 	# The words of a number box, joined to its buttons on the right.
 	var text: StyleBoxFlat = _box("FieldSpinText_normal", _c("field"), r1, 10, field, _c("line"), 1)
