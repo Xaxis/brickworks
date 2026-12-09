@@ -852,9 +852,8 @@ func _say(said: String, touch: bool, part: String, _colour: int) -> String:
 		"save":
 			var save: String = _named("save")
 			if phone_full:
-				# More, then the menu Save is in (File), then Save (_target).
-				return atr("Every part is in. Save your house: tap %s, then %s, then %s.") \
-					% [atr(Commands.MORE), _menu_of("save"), save]
+				# More, then its Save tile (_target).
+				return atr("Every part is in. Save your house: tap %s, then %s.") % [atr(Commands.MORE), save]
 			var save_key: String = Keymap.written("save")
 			if touch:
 				return atr("Every part is in. Save your house: tap %s.") % save
@@ -881,15 +880,6 @@ func _named(command: String) -> String:
 	if found == null:
 		return command
 	return atr(found.bar_label()).trim_suffix(" tool")
-
-
-## The menu [param command] is in, as its title reads ("File"), for More's
-## folded sections on a phone.
-func _menu_of(command: String) -> String:
-	for menu: Array in Commands.MENUS:
-		if (menu[1] as Array).has(command):
-			return atr(str(menu[0]))
-	return ""
 
 
 ## A part's name as its tile says it (PartsBin.said_name), in the person's
@@ -947,13 +937,13 @@ func _target(said: String, part: String, colour: int) -> Control:
 			return named.get("tool_undo", named.get("simple_undo"))
 		"save":
 			if phone != null and simple == null:
-				# More, then its File (its menus open folded), then Save.
+				# More, then its Save tile; back to its grid from a feature.
 				if not named.has("phone_sheet_more"):
 					return named.get("phone_more")
-				var row: Control = named.get("phone_row_save")
-				if row != null and row.is_visible_in_tree():
-					return row
-				return named.get("phone_section_file", named.get("phone_more"))
+				var tile: Control = named.get("phone_quick_save")
+				if tile != null and tile.is_visible_in_tree():
+					return tile
+				return named.get("phone_sheet_more_back", named.get("phone_more"))
 			return named.get("save", named.get("simple_save"))
 		"end":
 			return named.get("tool_share", named.get("phone_share", named.get("simple_share")))

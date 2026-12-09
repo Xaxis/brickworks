@@ -14,8 +14,10 @@
 ## own pixels:
 ##
 ##   its boundary or its fill against the face round it (WCAG 1.4.11, at
-##   least 3:1), where it has one: a flat button is its words or its
-##   picture, and those are judged against the face instead;
+##   least 3:1) where that is all that shows it is a button (a swatch); a
+##   button with words or a picture is told by those, its edge the design
+##   system's hairline (lookrules, 12-07), and a flat one is its words or
+##   its picture, judged against the face instead;
 ##   its words against its fill (at least 4.5:1), or its picture (3:1);
 ##   in a dialog with more than one button, the default (OK) one told apart
 ##   from the rest: its boundary or fill at least 3:1 from theirs.
@@ -265,7 +267,13 @@ func _judge(picture: Image, button: BaseButton, rect: Rect2, others: Array[Rect2
 	if "--every" in OS.get_cmdline_user_args():
 		print("    %s: edge %.2f, content %.2f, flat %s, at %s" % [name, face_contrast,
 			_content(picture, rect, fill), flat, rect])
-	if not flat and face_contrast < 3.0:
+	# Its edge or fill tells it from its face where nothing else does: a
+	# swatch, a blank one. A button with words or a picture is told by them
+	# (WCAG 1.4.11 asks 3:1 only of what is needed to see it is a control),
+	# and the design system edges every button with the one hairline role,
+	# white 10% (lookrules, 12-07: the owner called the bright grey edges
+	# wrong); its words are held to 4.5:1 and its picture to 3:1 below.
+	if not flat and not marked and face_contrast < 3.0:
 		return "%s: its edge %.1f:1 on #%s" % [name, face_contrast, face.to_html(false)]
 	# A swatch is its colour, which its edge has said.
 	if not marked:

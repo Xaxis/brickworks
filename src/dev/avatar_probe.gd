@@ -19,8 +19,9 @@
 ##     closer at a small size, a photo over the whole disc; one ask however
 ##     many faces; a 404 keeps the letter; the house its mark.
 ## (b) The app: signed out the person; signed in with nothing said yet the
-##     face breathes, and with nothing to be had the address's letter (never
-##     left breathing); told, the builder's letter on their colour at once and
+##     face breathes, and with no profile said the minifigure made from the
+##     address, laid together from the site's layers as the site draws it
+##     (never left breathing); told, the builder's letter on their colour at once and
 ##     their minifigure over it; a picture saved on Edit profile replaces it
 ##     at the next telling with no blank between; light, dark, a refit,
 ##     Simple and a new tab keep it (the frame's dressing put the generic
@@ -39,6 +40,9 @@ const LIA_PICTURE := "/api/people?op=avatar&id=Av4tarL1a0"
 const ADA_PICTURE := "/api/people?op=avatar&id=Av4tarAda1"
 const EMAIL := "delivered+avatar-probe@resend.dev"
 const OTHER := "delivered+avatar-other@resend.dev"
+## The address the account with no profile signs in with (--as-address=, to
+## picture the same account as a site's picture beside it).
+var _address: String = EMAIL
 
 var _failures: int = 0
 var _main: Node
@@ -62,6 +66,12 @@ class FakePictures extends ModelLibrary:
 		while hold:
 			await tree.process_frame
 		var file: String = ""
+		# A minifigure's layers, the site's own files (web/minifig/), as
+		# BwFace lays one together for an account with no profile.
+		var layer: int = url.find("/minifig/")
+		if layer >= 0:
+			var bytes: PackedByteArray = FileAccess.get_file_as_bytes("res://web" + url.substr(layer))
+			return {"code": 200 if not bytes.is_empty() else 404, "bytes": bytes}
 		if url.ends_with("op=avatar&handle=ada-builds"):
 			file = "minifig_ada-builds.jpg"
 		elif url.ends_with("op=avatar&id=Av4tarL1a0") or url.ends_with("op=avatar&id=Av4tarAda1"):
@@ -87,6 +97,8 @@ func _run() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--pictures="):
 			_out = arg.trim_prefix("--pictures=")
+		elif arg.begins_with("--as-address="):
+			_address = arg.trim_prefix("--as-address=")
 	_phone = OS.get_cmdline_user_args().has("--phone")
 	if not _out.is_empty():
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out))
@@ -133,10 +145,21 @@ func _the_component() -> void:
 			"" if off.is_empty() else "; off: " + ", ".join(off)])
 	_check(BwFace.picture_of({"handle": "lia", "picture": LIA_PICTURE}) == LIA_PICTURE
 		and BwFace.picture_of({"handle": "ada-builds"}) == "/api/people?op=avatar&handle=ada-builds"
-		and BwFace.picture_of({"handle": BwFace.HOUSE}).is_empty() and BwFace.picture_of({"name": "Bo"}).is_empty()
+		and BwFace.picture_of({"handle": BwFace.HOUSE}).is_empty() and BwFace.picture_of({}).is_empty()
+		and BwFace.picture_of({"name": "Bo"}) == BwFace.picture_of({}, "Bo")
+		and BwFace.picture_of({}, EMAIL).begins_with(BwFace.MINIFIG_KEY)
 		and BwFace.picture_of({"handle": "bo", "picture": "https://example.com/me.jpg"})
 			== "/api/people?op=avatar&handle=bo",
-		"a person's own picture, else their handle's minifigure, else none; never an address from elsewhere")
+		"a person's own picture, else their handle's minifigure, else the minifigure made from their name or "
+			+ "address (as the site's minifigOf), else none; never an address from elsewhere")
+	# The same recipe as web/card.js minifigOf (tests/test_face_minifig.py
+	# holds the tables and the hash to card.js; this the app's own answer).
+	var ada_fig: Dictionary = BwFace.minifig_of("Ada")
+	_check(ada_fig == {"face": "3626cp8b", "hair": "6093a", "hairColour": 70, "print": "973p1a", "torso": 1,
+		"legs": 0, "background": 4} and BwFace.minifig_layers(ada_fig, 256) == Array(["/minifig/256/hair-6093a-70.webp",
+		"/minifig/256/face-3626cp8b.webp", "/minifig/256/print-973p1a.webp", "/minifig/256/torso-1.webp",
+		"/minifig/256/legs-0.webp"], TYPE_STRING, "", null),
+		"\"Ada\"'s minifigure and its layers are card.js minifigOf's and minifigLayers' (%s)" % JSON.stringify(ada_fig))
 	var holder := Control.new()
 	root.add_child(holder)
 	_pictures.hold = true
@@ -206,19 +229,30 @@ func _the_app() -> void:
 	# Signed in, nothing kept and nothing said yet.
 	# A fresh start's: no picture fetched yet.
 	BwFace._pictures.clear()
-	_sign_in(account, EMAIL, "00000000-0000-4000-8000-00000a7a7a01")
+	_sign_in(account, _address, "00000000-0000-4000-8000-00000a7a7a01")
 	# As the sign-in is told, before the deployment can be asked.
 	face = bar.get("_face")
 	_check(face != null and face.visible and face.waiting() and button.icon == null,
 		"signed in, nobody has said who yet: the face's place breathes, not the person")
-	# The deployment cannot be reached here: the address's letter, never
-	# left breathing.
+	# The deployment cannot be reached here, so no profile is said: the
+	# minifigure made from the address, as the site draws it (web/card.js
+	# minifigOf), its letter on its colour only until the layers come
+	# (uxfixJ: it kept the letter where the site drew the minifigure).
 	for _n: int in 600:
 		await process_frame
-		if not face.waiting():
+		if not face.waiting() and face.pictured:
 			break
-	_check(not face.waiting() and face.letter == "D" and face.tone == BwFace.tone_of(EMAIL),
-		"nothing to be had: the address's letter on its colour, not left breathing (%s)" % face.letter)
+	_check(not face.waiting() and face.pictured and face.address == BwFace.picture_of({}, _address)
+		and face.tone == BwFace.tone_of(_address) and face.letter == _address.left(1).to_upper(),
+		"no profile: the minifigure made from the address on its colour, as the site's (%s)" % face.address)
+	await _shoot_both("no_profile")
+	# And its menu open, for a picture beside the site's (--pictures only).
+	if not _out.is_empty() and DisplayServer.get_name() != "headless":
+		panel.call("open")
+		await _settle()
+		await _shoot_both("no_profile_menu")
+		panel.call("open")
+		await _settle()
 	# Told who it is (feedCount's me): their letter at once, their minifigure over it.
 	_pictures.hold = true
 	panel.call("_tell_person", {"handle": "ada-builds", "name": "Ada"}, account.user_id)

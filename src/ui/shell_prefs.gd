@@ -126,6 +126,11 @@ const DEFAULTS: Dictionary = {
 	# them (SideDock.make_resizable); 0 for the width the window gives them.
 	"parts_width": 0.0,
 	"properties_width": 0.0,
+	# A panel's stacked regions as the person split them (BwSplit, splitpanel):
+	# the split's id -> [the lower region's height, -1 for its usual one;
+	# folded to its header]. The parts' colours under the parts, the model's
+	# facts under the selection.
+	"splits": {},
 	# The timeline's zone under the model folded to its bar of the step it is
 	# on (panelfold, StepsBar.set_folded), as it was last left.
 	"timeline_folded": false,
@@ -344,6 +349,16 @@ static func first_use(key: String, most: int = 2) -> bool:
 	shown[key] = count + 1
 	put("first_hints", shown)
 	return true
+
+
+## A first-use hint's lesson done ([param key] as [method first_use] has it):
+## never shown again on this device, however few times it was.
+static func used(key: String, most: int = 2) -> void:
+	var shown: Dictionary = (value("first_hints") as Dictionary).duplicate()
+	if int(shown.get(key, 0)) >= most:
+		return
+	shown[key] = most
+	put("first_hints", shown)
 
 
 ## Set one, and write the lot: each one not as [constant DEFAULTS] has it.

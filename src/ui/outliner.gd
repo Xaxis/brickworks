@@ -18,6 +18,14 @@ extends PanelContainer
 
 const WIDE := 240.0
 const TOOLS := "res://assets/ui/tools/"
+## The tree's columns: the name, which gives way (an ellipsis on it alone),
+## how many (a kind's "×100", an assembly's parts), always whole, and the eye
+## and the lock. The count shared the eye's column and the name's: on the
+## corner shop "Plate 1×1 Round ×…" and the model's 797 drawn under its eye
+## (uxaudit5 item 8).
+const NAME := 0
+const COUNT := 1
+const TOGGLES := 2
 ## Button ids on a row.
 const EYE := 0
 const LOCK := 1
@@ -100,10 +108,11 @@ func _ready() -> void:
 	_tree = Tree.new()
 	_tree.accessibility_name = "Model tree"
 	_tree.hide_root = false
-	_tree.columns = 2
-	_tree.set_column_expand(0, true)
-	_tree.set_column_expand(1, false)
-	_tree.set_column_custom_minimum_width(1, 54)
+	_tree.columns = 3
+	_tree.set_column_expand(NAME, true)
+	_tree.set_column_clip_content(NAME, true)
+	_tree.set_column_expand(COUNT, false)
+	_tree.set_column_expand(TOGGLES, false)
 	_tree.select_mode = Tree.SELECT_ROW
 	_tree.allow_rmb_select = true
 	_tree.focus_mode = Control.FOCUS_CLICK
@@ -465,6 +474,7 @@ func _refresh(now: bool) -> void:
 			old.free()
 		_shown = state
 		_fill_suggested(item, folded)
+		_fit_counts()
 		_mark_selected()
 		_update_strip()
 		return
@@ -478,8 +488,38 @@ func _refresh(now: bool) -> void:
 	var top: TreeItem = _tree.create_item()
 	_fill(top, root, folded)
 	_fill_suggested(top, folded)
+	_fit_counts()
 	_mark_selected()
 	_update_strip()
+
+
+## A row's count in its own column: right-aligned, in the tree's faint ink.
+func _count_cell(row: TreeItem, count: String) -> void:
+	row.set_text(COUNT, count)
+	row.set_auto_translate_mode(COUNT, Node.AUTO_TRANSLATE_MODE_DISABLED)
+	row.set_text_alignment(COUNT, HORIZONTAL_ALIGNMENT_RIGHT)
+	row.set_text_overrun_behavior(COUNT, TextServer.OVERRUN_NO_TRIMMING)
+	row.set_custom_color(COUNT, _tree.get_theme_color(&"font_disabled_color"))
+
+
+## The count column as wide as its widest count, measured in the tree's own
+## font, so no count is ever cut: the name's column gives way instead.
+func _fit_counts() -> void:
+	var font: Font = _tree.get_theme_font(&"font")
+	var size: int = _tree.get_theme_font_size(&"font_size")
+	var widest: float = 0.0
+	var rows: Array[TreeItem] = [_tree.get_root()]
+	while not rows.is_empty():
+		var row: TreeItem = rows.pop_back()
+		if row == null:
+			continue
+		var count: String = row.get_text(COUNT)
+		if not count.is_empty():
+			widest = maxf(widest, font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+		rows.append_array(row.get_children())
+	var inner: float = float(_tree.get_theme_constant(&"inner_item_margin_left")
+		+ _tree.get_theme_constant(&"inner_item_margin_right"))
+	_tree.set_column_custom_minimum_width(COUNT, ceili(widest + inner + 6.0))
 
 
 ## The loose parts of each assembly by kind: path ("" the model's own) ->
@@ -543,9 +583,10 @@ func _fill_kinds(row: TreeItem, node: Assemblies.Item) -> void:
 		var said: String = PartsBin.said_name(info) if info != null else part
 		var kind: TreeItem = _tree.create_item(row)
 		kind.set_auto_translate_mode(0, Node.AUTO_TRANSLATE_MODE_DISABLED)
-		# How many after the name, as a parts list says it: the column beside
-		# it is the eye's and the lock's, which covered a count there.
-		kind.set_text(0, "%s  ×%d" % [said, ids.size()])
+		# How many in a column of its own, as a parts list says it: after the
+		# name in its cell, the name's ellipsis took the count with it.
+		kind.set_text(NAME, said)
+		_count_cell(kind, "×%d" % ids.size())
 		kind.set_metadata(0, meta)
 		kind.set_tooltip_text(0, "%s (%s): %d. Click to select them" % [said, part, ids.size()])
 		kind.set_icon_max_width(0, picture_wide)
@@ -573,12 +614,12 @@ func _add_toggles(row: TreeItem, hidden: bool, locked: bool) -> void:
 	var ink: Color = _tree.get_theme_color(&"font_color")
 	var eye: Texture2D = icons.get("hide" if hidden else "show_all")
 	if eye != null:
-		row.add_button(1, eye, EYE, false, "Show it" if hidden else "Hide it")
-		row.set_button_color(1, row.get_button_count(1) - 1, ink)
+		row.add_button(TOGGLES, eye, EYE, false, "Show it" if hidden else "Hide it")
+		row.set_button_color(TOGGLES, row.get_button_count(TOGGLES) - 1, ink)
 	var lock: Texture2D = icons.get("lock")
 	if lock != null:
-		row.add_button(1, lock, LOCK, false, "Unlock it" if locked else "Lock it")
-		row.set_button_color(1, row.get_button_count(1) - 1, ink if locked
+		row.add_button(TOGGLES, lock, LOCK, false, "Unlock it" if locked else "Lock it")
+		row.set_button_color(TOGGLES, row.get_button_count(TOGGLES) - 1, ink if locked
 			else _tree.get_theme_color(&"font_hovered_dimmed_color"))
 	if hidden:
 		row.set_custom_color(0, _tree.get_theme_color(&"font_disabled_color"))
@@ -724,13 +765,11 @@ func _fill_suggested(top: TreeItem, folded: Dictionary) -> void:
 		row.set_text(0, "%d. %s" % [made.number, made.name])
 		row.set_metadata(0, SUGGESTION + str(made.number))
 		row.set_tooltip_text(0, made.said() + ". Click to select it, double-click to rename it")
-		row.set_text(1, str(made.ids.size()))
-		row.set_text_alignment(1, HORIZONTAL_ALIGNMENT_RIGHT)
-		row.set_custom_color(1, Color(1, 1, 1, 0.55))
+		_count_cell(row, str(made.ids.size()))
 		row.set_custom_color(0, Color(0.75, 0.87, 1.0))
 		var tick: Texture2D = _icons.get("accept")
 		if tick != null:
-			row.add_button(1, tick, ACCEPT, false, "Accept it: make it a sub-assembly")
+			row.add_button(TOGGLES, tick, ACCEPT, false, "Accept it: make it a sub-assembly")
 
 
 func _state_of(node: Assemblies.Item) -> String:
@@ -764,9 +803,7 @@ func _fill(row: TreeItem, node: Assemblies.Item, folded: Dictionary) -> void:
 	row.set_tooltip_text(0, ("The whole model: %d parts, %d loose" % [node.total, node.parts])
 		if is_root else "%s: %d parts. Click to select it, double-click to edit inside it, "
 		% [Assemblies.label(node.path), node.total] + "F2 to rename it in place")
-	row.set_text(1, str(node.total))
-	row.set_text_alignment(1, HORIZONTAL_ALIGNMENT_RIGHT)
-	row.set_custom_color(1, _tree.get_theme_color(&"font_disabled_color"))
+	_count_cell(row, str(node.total))
 	if not is_root:
 		row.set_editable(0, false)
 	# Every row hides and locks what it stands for, the model's row all of it.

@@ -169,6 +169,16 @@ async function renderAndKeep(button, label, minutes) {
     }
     await page.waitForTimeout(500);
   }
+  // Drawn, it is looked at, and Save (Download) keeps it (uxaudit5 #2):
+  // nothing is downloaded until it is pressed.
+  let early = false;
+  const before = (d) => { early = true; };
+  page.on("download", before);
+  await page.waitForTimeout(1500);
+  page.off("download", before);
+  check(`${label}: drawn and held for Save, nothing downloaded before it (held ${seen && seen.held})`,
+    Boolean(seen && seen.held) && !early);
+  await press("render_save");
   const got = await download;
   const seconds = Math.round((Date.now() - started) / 1000);
   let file = null;
@@ -265,8 +275,10 @@ try {
   check(`Good downloads a PNG at 1280x720 (${goodSize ? `${goodSize.width}x${goodSize.height}` : "none"})`,
     goodSize && goodSize.width === 1280 && goodSize.height === 720);
 
-  // A short turntable: 24 frames at 720p, Quick.
+  // A short turntable: 24 frames at 720p, Quick. Its frames are the
+  // Turntable tab's own choice (uxaudit5 #2): the tab first.
   await press("render_quick");
+  await press("render_kind_turntable");
   await press("render_frames_24");
   const turn = await renderAndKeep("render_kind_turntable", "4_turntable", 30);
   const frames = turn.file ? webpFrames(turn.file) : -1;
@@ -320,7 +332,8 @@ try {
   // Quick and 720p at the top of the choices, before they scroll away.
   await press("render_quick");
   await press("render_size_720p");
-  // Animation sits under Turntable in the choices: press scrolls to it.
+  // The camera is the Animation tab's own choice (uxaudit5 #2): the tab first.
+  await press("render_kind_animation");
   await press("render_camera_moves");
   const animation = await renderAndKeep("render_kind_animation", "5_animation", 30);
   const animationFrames = animation.file ? webpFrames(animation.file) : -1;

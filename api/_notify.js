@@ -45,6 +45,7 @@ import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 
 import { afterHow } from "./_after.js";
 import { AuthError } from "./_auth.js";
 import { db, dbConfigured, dbCount } from "./_db.js";
+import { mailOf } from "./_mail_template.js";
 import { scopeOf } from "./_settings.js";
 
 export const NOT_APPLIED = "Notifications' tables are not in the database yet: supabase/owner_notify.sql is to be applied.";
@@ -583,42 +584,52 @@ function subjectOf(event, items, ctx) {
   }
 }
 
-const escape = (text) => String(text ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;",
-  "'": "&#39;" })[c]);
-
-/// A mail of [groups] ([{event, items}]): its subject, words and HTML.
-/// [title] heads it; [offs] are the kinds it offers to turn off.
+/// A mail of [groups] ([{event, items}]) in the site's one template
+/// (api/_mail_template.js): its subject, words and HTML. [title] heads it;
+/// each group offers to turn its kind off.
 function render({ subject, title, groups, ctx, foot }) {
+  // The plain part as it always was: a line an event, its link under it.
   const text = [title, ""];
-  const html = [];
+  const blocks = [{ type: "heading", text: title }];
   for (const group of groups) {
     const one = EVENTS[group.event];
     const listed = group.items.slice(0, LISTED).map((item) => lineOf(item, ctx));
     const more = group.items.length - listed.length;
     const section = ctx.admin(one.section);
-    if (groups.length > 1) text.push(`${group.items.length} ${group.items.length === 1 ? one.one : one.many}`);
+    if (groups.length > 1) {
+      text.push(`${group.items.length} ${group.items.length === 1 ? one.one : one.many}`);
+      blocks.push({ type: "heading", level: 2, text: `${group.items.length} ${group.items.length === 1 ? one.one : one.many}` });
+    }
     for (const line of listed) text.push(`- ${line.text}`, `  ${line.link}`);
     if (more > 0) text.push(`- and ${more} more: ${section}`);
     text.push(`Turn off "${one.name}": ${ctx.off(group.event)}`, "");
-    html.push(`${groups.length > 1 ? `<h2 style="font-size:16px;margin:20px 0 8px">${escape(`${group.items.length} `
-      + `${group.items.length === 1 ? one.one : one.many}`)}</h2>` : ""}
-<ul style="padding:0;margin:0 0 8px;list-style:none">
-${listed.map((line) => `  <li style="margin:0 0 10px;padding:10px 12px;border:1px solid #e3e5e8;border-radius:10px"><a href="${escape(line.link)}" style="color:#14181d;text-decoration:none">${escape(line.text)}</a></li>`).join("\n")}
-${more > 0 ? `  <li style="margin:0 0 10px"><a href="${escape(section)}">And ${more} more, in the console</a></li>` : ""}
-</ul>
-<p style="margin:0 0 8px;font-size:14px"><a href="${escape(section)}">Open in the console</a> · <a href="${escape(ctx.off(group.event))}" style="color:#5b6472">Turn off “${escape(one.name)}”</a></p>`);
+    for (const line of listed) blocks.push({ type: "card", text: line.text, href: line.link, label: "Open it" });
+    if (more > 0) blocks.push({ type: "card", text: `And ${more} more, in the console`, href: section, label: "See them all" });
+    blocks.push({ type: "note", links: [{ label: "Open in the console", href: section }, { label: `Turn off “${one.name}”`, href: ctx.off(group.event) }] });
   }
-  if (foot) text.push(foot, "");
+  if (foot) {
+    text.push(foot, "");
+    blocks.push({ type: "note", text: foot });
+  }
   text.push(`What mails you, and when: ${ctx.admin("notifications")}`, `To ${ctx.to}${ctx.test ? " (the checks' own)" : ""}`);
-  const page = `<!doctype html>
-<div style="font:16px/1.5 ui-sans-serif,-apple-system,'Segoe UI',Roboto,sans-serif;color:#14181d;max-width:560px;margin:0 auto;padding:20px 16px;background:#ffffff">
-<p style="margin:0 0 4px;font-size:13px;color:#5b6472">Brickworks · notifications${ctx.test ? " · the checks' own" : ""}</p>
-<h1 style="font-size:19px;line-height:1.3;margin:0 0 16px">${escape(title)}</h1>
-${html.join("\n")}
-${foot ? `<p style="margin:16px 0 0;font-size:14px;color:#5b6472">${escape(foot)}</p>` : ""}
-<p style="margin:24px 0 0;font-size:13px;color:#5b6472"><a href="${escape(ctx.admin("notifications"))}" style="color:#5b6472">What mails you, and when</a> · to ${escape(ctx.to)}</p>
-</div>`;
-  return { subject: clip(subject, 200), text: text.join("\n"), html: page };
+  // The HTML in the site's one template (api/_mail_template.js).
+  const { html } = mailOf({ subject: clip(subject, 200), preheader: groups.length ? countOf(groups) : title,
+    label: `For the owner${ctx.test ? " · the checks' own" : ""}`, blocks, origin: ctx.origin,
+    foot: { why: `To ${ctx.to}${ctx.test ? " (the checks' own)" : ""}.`, links: [{ label: "What mails you, and when", href: ctx.admin("notifications") }] } });
+  return { subject: clip(subject, 200), text: text.join("\n"), html };
+}
+
+/// A made-up mail of three sign-ups, as the owner's notifications draw it:
+/// for pictures of the template (tools/web/mail_shots.mjs), sent nowhere.
+export function sampleOwnerMail(origin = "https://brickworks.diy") {
+  const ctx = { origin, test: false, to: "ow•••@example.com", admin: (hash) => `${origin}/admin#${hash}`,
+    off: (event) => `${origin}/admin#notifications/off/${event}/r/sample` };
+  const items = [
+    { event: "signup", account: null, detail: { handle: "ada", came: { referrer: "www.reddit.com", source: "reddit", campaign: "launch" }, signed_in: true } },
+    { event: "signup", account: null, detail: { handle: "brickfan", came: { referrer: "news.ycombinator.com" }, signed_in: true } },
+    { event: "signup", account: null, detail: { handle: "lin", signed_in: false } },
+  ];
+  return render({ subject: subjectOf("signup", items, ctx), title: subjectOf("signup", items, ctx), groups: [{ event: "signup", items }], ctx });
 }
 
 // ---------------------------------------------------------------------------
@@ -1065,8 +1076,13 @@ export async function notifyAddress(request, response, claims) {
     .digest("hex"), pending_until: until, pending_tries: 0 }), claims?.email);
   const words = `Your code to have Brickworks' notifications mailed here: ${code}\n\nType it in the console, under Notifications, `
     + `within 30 minutes. If you did not ask for this, nothing changes: mail stays where it was.`;
-  const mail = { subject: `${code} is your code for Brickworks' notifications`, text: words,
-    html: `<!doctype html><div style="font:16px/1.5 ui-sans-serif,-apple-system,'Segoe UI',Roboto,sans-serif;max-width:520px;margin:0 auto;padding:20px 16px"><p>Your code to have Brickworks' notifications mailed here:</p><p style="font-size:30px;font-weight:700;letter-spacing:.12em">${code}</p><p style="color:#5b6472">Type it in the console, under Notifications, within 30 minutes. If you did not ask for this, nothing changes.</p></div>` };
+  const drawn = mailOf({ subject: `${code} is your code for Brickworks' notifications`, label: "For the owner",
+    preheader: "Type it in the console, under Notifications, within 30 minutes.", origin: originFor(pool.scope), blocks: [
+      { type: "heading", text: "Have notifications mailed here" },
+      { type: "code", code, label: "Your code to have Brickworks' notifications mailed here" },
+      { type: "note", text: "Type it in the console, under Notifications, within 30 minutes. If you did not ask for this, nothing changes: mail stays where it was." },
+    ] });
+  const mail = { subject: drawn.subject, text: words, html: drawn.html };
   const went = await deliver(asked, mail);
   const id = newId();
   await db("owner_notify_mails", { method: "POST", body: { id, scope: pool.scope, test: pool.test, at: new Date().toISOString(),
@@ -1186,8 +1202,13 @@ export async function alarm({ now = Date.now() } = {}) {
   const what = health.restricted ? "Supabase is refusing the project" : "Supabase is not answering";
   const words = [what, "", clip(health.fix || "", 400), "", `Where it shows: ${origin}/admin#site`, "",
     "Sent without your notification settings, which are in the database it could not read. At most one of these a day."];
-  const mail = { subject: what, text: words.join("\n"), once: `owner-notify-alarm-${day}`,
-    html: `<!doctype html><div style="font:16px/1.5 ui-sans-serif,-apple-system,'Segoe UI',Roboto,sans-serif;color:#14181d;max-width:560px;margin:0 auto;padding:20px 16px;background:#ffffff"><p style="margin:0 0 4px;font-size:13px;color:#5b6472">Brickworks · notifications</p><h1 style="font-size:19px;line-height:1.3;margin:0 0 16px">${escape(what)}</h1><p>${escape(health.fix || "")}</p><p><a href="${escape(`${origin}/admin#site`)}">Open Site in the console</a></p><p style="margin:16px 0 0;font-size:14px;color:#5b6472">Sent without your notification settings, which are in the database it could not read. At most one of these a day.</p></div>` };
+  const drawn = mailOf({ subject: what, label: "For the owner", preheader: clip(health.fix || "", 140), origin, blocks: [
+    { type: "heading", text: what },
+    ...(health.fix ? [{ type: "paragraph", text: clip(health.fix, 400) }] : []),
+    { type: "button", label: "Open Site in the console", href: `${origin}/admin#site` },
+    { type: "note", text: "Sent without your notification settings, which are in the database it could not read. At most one of these a day." },
+  ] });
+  const mail = { subject: what, text: words.join("\n"), html: drawn.html, once: `owner-notify-alarm-${day}` };
   const went = await deliver(accountAddress({ scope: "live", test: false }), mail);
   if (went.state !== "failed") alarmedOn = day;
   return { state: went.state, said: went.said || null };

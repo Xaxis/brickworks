@@ -415,9 +415,20 @@ func _case_hold() -> void:
 	if HistoryTimeline.shown() != null:
 		HistoryTimeline.shown().close()
 	await _frames(12)
-	_shell.run_key("history")
+	# The key as the window hears it, through the keymap: run by name it opened
+	# the History while the key itself reached Ctrl+Z's handler and undid
+	# (keys4fix, Main.ROW_KEYS).
+	depth = _builder.history_depth()
+	root.gui_release_focus()
+	for down: bool in [true, false]:
+		var key: InputEventKey = Keymap.press_of(Keymap.key_of("history"))
+		key.pressed = down
+		Input.parse_input_event(key)
+		await process_frame
 	await _frames(6)
-	_check("Edit › History's key (%s) opens it" % Keymap.said("history"), HistoryTimeline.shown() != null)
+	_check("Edit › History's key (%s) pressed opens it, and undoes nothing (%d, %d)" % [
+		Keymap.said("history"), depth, _builder.history_depth()],
+		HistoryTimeline.shown() != null and _builder.history_depth() == depth)
 	if HistoryTimeline.shown() != null:
 		HistoryTimeline.shown().close()
 	await _frames(12)

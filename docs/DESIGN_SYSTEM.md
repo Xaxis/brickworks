@@ -242,6 +242,12 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   (/admin's challenge days).
 - **Checkbox and radio**: the browser's own, 18 px, in `--accent`. With its
   words: `label.choice` (or `.tick`).
+- **Switch** (uxfixJ): a setting that is on or off is
+  `input[type=checkbox].switch` in its `label.choice`, its words first and
+  the switch at the row's end, 40 by 24, `--accent-edge` when on, as the
+  studio's Settings draw theirs (SettingSwitch). A box stays a box where it
+  is one of several to tick (a list's choices, the grid of what you hear
+  of, and where).
 - **One name, one yellow a screen** (onecta, 2026-12-06): the way into the
   studio is called **Open the studio** everywhere ("Open in the studio" for
   a model; "Studio öffnen", "Ouvrir le studio", "Abrir el estudio"),
@@ -585,12 +591,16 @@ row read as counts missing (the lead, 2026-11-23); the label still says no
   parts `.page-grid`: `.page-toc` ("On this page", or Settings' list) down
   the left from 900 px, sticky under the header, its part marked in
   `--accent-edge`; under 900 px a row of pills, its `ul.scroller`.
-- **Empty**: `.state`, a dashed box for what has nothing yet: a quiet
-  panel on `--bg-soft`, its words and its way on (`.actions`) in the middle
-  (sitepolish, 2026-11-23: a faint line round words in its corner read as a
-  placeholder nobody finished); its words, then at most a line of links or
-  one `.actions` (every list's, listkit). One laid out as a row
-  (`.feed-ask`, `.share-drop`) keeps its start.
+- **Empty**: `.state.empty` (`web/card.js` `emptyHtml`, or the same markup
+  in a page), the one empty state for a list with nothing in it (uxfixJ;
+  uxaudit5 found a dashed box, a bare field and a plain sentence on one
+  page): its picture (`.state-pic`, the list's icon in a quiet 48 px
+  circle), one line, and at most one way on (`.cta.ghost`, or the page's
+  one primary), centred on a panel with the line every panel has.
+  `.state` alone is the same panel for a failure or a note in the
+  content's place (its words, then at most a line of links or one
+  `.actions`). One laid out as a row (`.feed-ask`, `.share-drop`) keeps
+  its start.
 - **Gate**: `.gate`, what a page that is yours alone says signed out
   (Settings, Notifications, the feed, Your lists: one for all of them,
   listkit): its lede and Sign in, on a panel where the page's own would be.

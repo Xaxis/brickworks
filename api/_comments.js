@@ -103,6 +103,7 @@ import { blockedHandles, blockedModels, commentsShown, hiddenComments, refuseFor
   from "./_blocks.js";
 import { PIN, pinOf, pinPart, pinTurn } from "./_card.js";
 import { getFile } from "./_builds.js";
+import { mailOf } from "./_mail_template.js";
 
 export const MOST_CHARACTERS = 1000;
 // How often, as comments.sql counts it (may_act): [an hour, a day].
@@ -676,8 +677,6 @@ export async function commentModel(id) {
 // Telling a model's owner, at most once a day.
 
 const SENDER = "Brickworks <noreply@brickworks.diy>";
-const escape = (text) => String(text ?? "").replace(/[&<>"']/g, (c) => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function short(text, most) {
   const line = String(text ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
   return line.length > most ? `${line.slice(0, most - 1)}…` : line;
@@ -740,32 +739,22 @@ export function renderCommentDigest(digest, origin) {
     ...(noticesHead ? [noticesHead, ""] : []),
     ...notices.flatMap((one) => [`- ${told(one)}`, `  ${one.link}`, ""]),
     ...(noticesBehind ? [noticesBehind, ""] : []), off].join("\n");
-  const html = `<!doctype html>
-<div style="font:15px/1.55 ui-sans-serif,-apple-system,'Segoe UI',Roboto,sans-serif;color:#14181d;max-width:560px;margin:0 auto;padding:24px 20px">
-  <p style="margin:0 0 16px;font-size:14px;color:#5b6472">Brickworks</p>
-  ${since ? `<p style="margin:0 0 18px">${escape(since)}</p>` : ""}
-  ${items.map((item) => `<div style="margin:0 0 16px;padding:12px 14px;border:1px solid #d9dee5;border-radius:8px">
-    <p style="margin:0 0 4px"><b>${escape(item.name)}</b>, on ${escape(item.where)}, by ${escape(item.by)}</p>
-    <p style="margin:0 0 8px">“${escape(item.body)}”</p>
-    <p style="margin:0"><a href="${escape(item.link)}">See it on the model's page</a></p>
-  </div>`).join("\n  ")}
-  ${behind ? `<p style="margin:0 0 12px">${escape(behind)}</p>` : ""}
-  ${feedHead ? `<p style="margin:8px 0 12px"><b>${escape(feedHead)}</b></p>` : ""}
-  ${feed.map((row) => `<div style="margin:0 0 12px;padding:10px 14px;border:1px solid #d9dee5;border-radius:8px">
-    <p style="margin:0 0 4px">${escape(row.who)} ${escape(row.did)} <b>${escape(row.name)}</b></p>
-    ${row.said ? `<p style="margin:0 0 6px">“${escape(row.said)}”</p>` : ""}
-    <p style="margin:0"><a href="${escape(row.link)}">See it</a></p>
-  </div>`).join("\n  ")}
-  ${feedBehind ? `<p style="margin:0 0 12px">${escape(feedBehind)}</p>` : ""}
-  ${noticesHead ? `<p style="margin:8px 0 12px"><b>${escape(noticesHead)}</b></p>` : ""}
-  ${notices.map((one) => `<div style="margin:0 0 12px;padding:10px 14px;border:1px solid #d9dee5;border-radius:8px" data-kind="${escape(one.kind)}">
-    <p style="margin:0 0 4px">${one.name ? `<b>${escape(one.name)}</b>: ` : ""}${escape(one.line)}</p>
-    ${one.said ? `<p style="margin:0 0 6px">“${escape(one.said)}”</p>` : ""}
-    <p style="margin:0"><a href="${escape(one.link)}">See it</a></p>
-  </div>`).join("\n  ")}
-  ${noticesBehind ? `<p style="margin:0 0 12px">${escape(noticesBehind)}</p>` : ""}
-  <p style="margin:0;color:#97a0ae;font-size:13px">${escape(off)}</p>
-</div>`;
+  // In the site's one template (api/_mail_template.js); the plain part is
+  // the words above, as they were.
+  const blocks = [
+    ...(since ? [{ type: "paragraph", text: since }] : []),
+    ...items.map((item) => ({ type: "card", title: item.name, meta: `on ${item.where}, by ${item.by}`, quote: item.body, href: item.link,
+      label: "See it on the model's page" })),
+    ...(behind ? [{ type: "note", text: behind }] : []),
+    ...(feedHead ? [{ type: "heading", level: 2, text: feedHead }] : []),
+    ...feed.map((row) => ({ type: "card", text: `${row.who} ${row.did} ${row.name}`, quote: row.said || "", href: row.link })),
+    ...(feedBehind ? [{ type: "note", text: feedBehind }] : []),
+    ...(noticesHead ? [{ type: "heading", level: 2, text: noticesHead }] : []),
+    ...notices.map((one) => ({ type: "card", kind: one.kind, title: one.name || "", text: one.line, quote: one.said || "", href: one.link })),
+    ...(noticesBehind ? [{ type: "note", text: noticesBehind }] : []),
+  ];
+  const { html } = mailOf({ subject, preheader: since || feedHead || noticesHead, blocks, origin,
+    foot: { why: `You asked for these in Settings, at most one a day.`, links: [{ label: "Turn them off", href: `${origin}/settings#email-part` }] } });
   return { subject, text, html };
 }
 

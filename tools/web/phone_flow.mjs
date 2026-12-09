@@ -174,31 +174,32 @@ try {
     };
     const sheet = async () => ((await page.evaluate(() => window.brickworksPhone)) || {}).phone || {};
     const sheetNow = async () => ((await askApp(page, "Phone")) || {}).phone || {};
-    // A row of More: the menu it is in opened first, as a finger opens it,
-    // each other folded again. Each brought into sight first, as a person
-    // scrolls: More's first rows stand over the menus' names, and on a
-    // phone on its side the names go on below the screen's foot.
+    // A row of More: its feature's tile tapped first, as a finger opens it
+    // (More is a grid of the app's features, uxfixI), back to the grid first
+    // from another feature's sheet. The page is told, while More shows its
+    // grid, the tile each command is under (PhoneShell.state's more_map).
     const moreRow = async (row) => {
       let at = (await controls())[`phone_row_${row}`];
-      for (const menu of ["file", "edit", "view", "build", "tools", "help"]) {
-        if (at) break;
-        // Told only once it stands still (Main._page_places): waited for.
-        const section = await reach(`phone_section_${menu}`, 15);
-        if (!section) continue;
-        await tap(section);
-        // Told within a second or two: the page hears twice a second; and
-        // folded again only once it is, so no name is tapped where it was.
-        for (let n = 0; n < 60 && !at; n++) {
-          await page.waitForTimeout(250);
-          at = (await controls())[`phone_row_${row}`];
-        }
-        if (!at) {
-          await tap((await reach(`phone_section_${menu}`, 15)) || section);
-          for (let n = 0; n < 60; n++) {
-            if (!Object.keys(await controls()).some((k) => k.startsWith("phone_row_"))) break;
-            await page.waitForTimeout(250);
-          }
-        }
+      if (at) return (await reach(`phone_row_${row}`)) || at;
+      if ((await sheetNow()).more) {
+        const back = await reach("phone_sheet_more_back", 15);
+        if (back) await tap(back);
+        for (let n = 0; n < 60 && (await sheetNow()).more; n++) await page.waitForTimeout(250);
+      }
+      let map = {};
+      for (let n = 0; n < 40 && !Object.keys(map).length; n++) {
+        map = (await sheetNow()).more_map || {};
+        if (!Object.keys(map).length) await page.waitForTimeout(250);
+      }
+      const tile = map[row];
+      if (!tile) return null;
+      const box = await reach(`phone_tile_${tile}`, 15);
+      if (!box) return null;
+      await tap(box);
+      // Told within a second or two: the page hears twice a second.
+      for (let n = 0; n < 60 && !at; n++) {
+        await page.waitForTimeout(250);
+        at = (await controls())[`phone_row_${row}`];
       }
       return at ? (await reach(`phone_row_${row}`)) || at : null;
     };
@@ -265,24 +266,26 @@ try {
 
     // 2. A model of its own.
     await press("phone_more");
-    check("More: a sheet with every menu's commands", (await sheetNow()).sheet === "More");
+    check("More: a sheet of the app's features", (await sheetNow()).sheet === "More");
     if (!fitBox) check("More: Fit among its tiles, where an upright phone keeps it", Boolean(await where("phone_quick_fit", 10)));
     // Each name told once it stands still (Main._page_places): looked for
-    // up to 15 s, not read once as the sheet comes up.
+    // up to 15 s, not read once as the sheet comes up. A grid of tiles
+    // (uxfixI), no menu tree and none of its rows.
     let named = await controls();
-    let sections = [];
+    let tiles = [];
     for (let n = 0; n < 60; n++) {
       named = await controls();
-      sections = ["file", "edit", "view", "build", "tools", "help"].filter((m) => named[`phone_section_${m}`]);
-      if (sections.length === 6) break;
+      tiles = ["open", "steps", "booklet", "render", "parts_list", "collection", "together", "edit", "help"]
+        .filter((m) => named[`phone_tile_${m}`]);
+      if (tiles.length === 9) break;
       await page.waitForTimeout(250);
     }
-    const rowsShown = Object.keys(named).filter((k) => k.startsWith("phone_row_")).length;
-    check(`More: the menus' names, ${sections.length} of 6, their commands folded (${rowsShown} rows shown)`,
-      sections.length === 6 && rowsShown === 0);
+    const menuRows = Object.keys(named).filter((k) => k.startsWith("phone_row_") || k.startsWith("phone_section_"));
+    check(`More: the features' tiles, ${tiles.length} of 9 looked for, no menu tree (${menuRows.length} rows shown)`,
+      tiles.length === 9 && menuRows.length === 0);
     await audit("more");
-    if (named.phone_section_file) {
-      await tap((await reach("phone_section_file")) || named.phone_section_file);
+    if (named.phone_tile_open) {
+      await tap((await reach("phone_tile_open")) || named.phone_tile_open);
       // Told the rows within a second or two: the page hears twice a second.
       let filed = 0;
       for (let n = 0; n < 20 && filed === 0; n++) {
@@ -290,8 +293,8 @@ try {
         named = await controls();
         filed = Object.keys(named).filter((k) => k.startsWith("phone_row_")).length;
       }
-      check(`File tapped: its commands under it (${filed} rows), the others folded`,
-        filed >= 10 && !named.phone_row_undo && Boolean(named.phone_row_new));
+      check(`Open tapped: its own sheet in More's place (${filed} rows), a way back to the grid`,
+        filed >= 4 && !named.phone_row_undo && Boolean(named.phone_row_new) && Boolean(named.phone_sheet_more_back));
       await audit("more_file");
     }
     const newRow = await moreRow("new");

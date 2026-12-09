@@ -145,14 +145,14 @@ func _pick_a_brick(stock: Inventory, asking: bool, named_as: String = "") -> Str
 			var paths := PackedStringArray()
 			for member: Array in members:
 				var one: String = _give_bytes(member[1], member[0], "text/csv", to.get_base_dir())
-				if not one.begins_with("wrote "):
+				if not one.begins_with("Wrote "):
 					say.call(one)
 					return one
-				paths.append(one.trim_prefix("wrote "))
+				paths.append(one)
 			# Show in folder shows the first.
-			SaveTo.wrote(paths[0])
-			line = "wrote %s" % " and ".join(paths)
-	if not line.begins_with("wrote ") and not line.begins_with("downloaded "):
+			SaveTo.wrote(Download.path_of(paths[0]))
+			line = Download.joined(paths)
+	if not Download.handed(line):
 		say.call(line)
 		return line
 	line += " — %s, %s, to upload at LEGO® Pick a Brick" % [
@@ -283,7 +283,7 @@ func submodel(path: String, asking: bool = false) -> String:
 	if to.is_empty():
 		return ""
 	var line: String = _give(made.text, to.get_file(), "text/plain", to.get_base_dir())
-	if line.begins_with("wrote ") or line.begins_with("downloaded "):
+	if Download.handed(line):
 		line += " — %s: %s" % [made.title, _made_words(made)]
 	say.call(line)
 	return line
@@ -319,7 +319,7 @@ func each_submodel(asking: bool = false) -> String:
 		names.append(one.name)
 	var line: String = _give_bytes(StudioIo.zip(members), to.get_file(), "application/zip",
 		to.get_base_dir())
-	if line.begins_with("wrote ") or line.begins_with("downloaded "):
+	if Download.handed(line):
 		line += " — %s, each with its own sub-models and steps: %s" % [
 			Counted.of(made.size(), "sub-model"), ", ".join(names)]
 	say.call(line)
@@ -499,7 +499,7 @@ func model_3d(format: String, asking: bool = false) -> String:
 		var said: PackedStringArray = []
 		for file: Array in files:
 			said.append(_give_bytes(file[1], file[0], file[2], to.get_base_dir()))
-		line = " and ".join(said)
+		line = Download.joined(said)
 		line += " — %s parts" % Working.comma(made.parts)
 		if made.shapes > 0:
 			line += ", %d shapes kept once (%s triangles)" % [made.shapes,
@@ -581,15 +581,4 @@ static func _give(text: String, file_name: String, mime: String,
 
 static func _give_bytes(bytes: PackedByteArray, file_name: String, mime: String,
 		into: String = "") -> String:
-	if OS.has_feature("web"):
-		JavaScriptBridge.download_buffer(bytes, file_name, mime)
-		return "downloaded %s" % file_name
-	var to: String = into if not into.is_empty() else Download.downloads()
-	var path: String = to.path_join(file_name.replace("\\", "/").get_file())
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		return "could not write %s" % file_name
-	file.store_buffer(bytes)
-	file.close()
-	SaveTo.wrote(path)
-	return "wrote %s%s" % [path, Download.kept_note(path)]
+	return Download.give_bytes(bytes, file_name, mime, into)

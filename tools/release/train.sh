@@ -231,18 +231,21 @@ stage() {
   # with BRANCH merged, for the plan and the log, and again once it is merged
   # (lean_now), against the build live then.
   local base mb tree out code flows="" added="" told="lean.py" live_sha head_tree lean_probes="" carried_n=0 reached_n=0 probes_by_lean=""
-  base=$(git -C "$R" merge-base "$branch" main) || { echo "train: $branch shares nothing with main"; exit 2; }
+  # origin/main, which the release's tree is made from, not the main
+  # checkout's `main`: it lagged at rel-m387 while releases went live by hand
+  # (2026-12-09). The build brickworks.diy serves, else origin/main fetched
+  # now (live_base.sh), is what the files differ from.
+  live_sha=$("$HERE/live_base.sh" "$R") || { echo "train: no commit to compare $branch with (live_base.sh)"; exit 2; }
+  live_sha=$(git -C "$R" rev-parse --short "$live_sha")
+  base=$(git -C "$R" merge-base "$branch" origin/main) || { echo "train: $branch shares nothing with origin/main"; exit 2; }
   if [ -n "$after" ] && mb=$(git -C "$R" merge-base "$branch" "$after" 2>/dev/null) \
       && git -C "$R" merge-base --is-ancestor "$base" "$mb"; then base=$mb; fi
-  live_sha=$(serving); live_sha=${live_sha#/b/}; live_sha=${live_sha%/}
-  git -C "$R" rev-parse -q --verify "$live_sha^{commit}" >/dev/null 2>&1 || live_sha=$(git -C "$R" rev-parse main)
-  live_sha=$(git -C "$R" rev-parse --short "$live_sha")
-  head_tree=$(git -C "$R" merge-tree --write-tree main "$branch" 2>/dev/null | head -1)
+  head_tree=$(git -C "$R" merge-tree --write-tree origin/main "$branch" 2>/dev/null | head -1)
   local -a files=()
   if [ -n "$head_tree" ]; then
     mapfile -t files < <(git -C "$R" diff --name-only "$live_sha" "$head_tree")
   else
-    told="lean.py (main and $branch do not merge cleanly, so the files since $(git -C "$R" rev-parse --short "$base")):"
+    told="lean.py (origin/main and $branch do not merge cleanly, so the files since $(git -C "$R" rev-parse --short "$base")):"
     head_tree=$branch
     mapfile -t files < <(git -C "$R" diff --name-only "$base...$branch")
   fi
@@ -252,14 +255,14 @@ stage() {
     # shellcheck disable=SC2046  # the paths flows_for and the feature map read that the release has
     git -C "$R" archive "$head_tree" $(git -C "$R" ls-tree --name-only "$head_tree" -- web api src tools/web tools/release tools/deploy.sh tools/suite .claude/skills/verify) \
       | tar -x -C "$tree"
-    out=$(python3 "$HERE/lean.py" checks --live "$live_sha" --head "$head_tree" --parents "$(git -C "$R" rev-parse main "$branch" | paste -sd' ')" \
+    out=$(python3 "$HERE/lean.py" checks --live "$live_sha" --head "$head_tree" --parents "$(git -C "$R" rev-parse origin/main "$branch" | paste -sd' ')" \
       --tree "$tree" --named "$checks" ${every:+--every} 2>&1); code=$?
     [ "$code" = 0 ] || { rm -rf "$tree"; echo "train: lean.py failed on $branch:"; echo "$out" | tail -3; exit 2; }
     flows=$(sed -n 's/^checks: \([a-z_0-9 ]*\)$/\1/p' <<< "$out")
     reached_n=$(sed -n 's/^reached (\([0-9]*\)).*/\1/p' <<< "$out")
     carried_n=$(grep -c '^carried ' <<< "$out")
     if [ -z "$named_probes" ] && [ -z "$all_probes" ] && git -C "$R" cat-file -e "$branch:tools/suite/headless.txt" 2>/dev/null; then
-      lean_probes=$(python3 "$HERE/lean.py" probes --live "$live_sha" --head "$head_tree" --parents "$(git -C "$R" rev-parse main "$branch" | paste -sd' ')" \
+      lean_probes=$(python3 "$HERE/lean.py" probes --live "$live_sha" --head "$head_tree" --parents "$(git -C "$R" rev-parse origin/main "$branch" | paste -sd' ')" \
         --tree "$tree" 2>&1) || { rm -rf "$tree"; echo "train: lean.py could not choose the probes:"; echo "$lean_probes" | tail -3; exit 2; }
     fi
     rm -rf "$tree"
@@ -523,8 +526,7 @@ reship() {
   # (reship-only-what-changed, 2026-11-16).
   local lean_out="" live
   if [ ${#checks[@]} -eq 0 ] && ls "$RO/proofs/checks/$tag".* >/dev/null 2>&1; then
-    live=$(serving); live=${live#/b/}; live=${live%/}
-    git -C "$R" rev-parse -q --verify "$live^{commit}" >/dev/null 2>&1 || live=$(git -C "$R" rev-parse origin/main)
+    live=$("$HERE/live_base.sh" "$R")
     words named named
     local left=()
     for n in "${named[@]}"; do passed_here "$tag" "$n" || left+=("$n"); done
@@ -929,8 +931,7 @@ lean_now() {
   for n in "${edited[@]}"; do
     case " ${planned[*]} ${named[*]} " in *" $n "*) ;; *) named+=("$n") ;; esac
   done
-  live=$(serving); live=${live#/b/}; live=${live%/}
-  git -C "$R" rev-parse -q --verify "$live^{commit}" >/dev/null 2>&1 || live=$(git -C "$R" rev-parse origin/main)
+  live=$("$HERE/live_base.sh" "$R")
   head=$(git -C "$W" rev-parse HEAD)
   [ "$(cat "$SPEC/lean" 2>/dev/null)" = every ] && every=1
   if [ "$(cat "$SPEC/lean" 2>/dev/null)" = only ]; then

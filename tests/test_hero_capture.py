@@ -1,6 +1,6 @@
 """The home's loop never films a path, a session's name or work under way (herostudio2, 2026-11-26).
 
-herostudio's first loop showed its render's status line, "wrote
+herostudio's first loop showed its render's status line, "Wrote
 /tmp/claude-1000/<session>/scratchpad/herostudio/cap3/...", with "Gathering the
 light… 10%" and the share form's placeholder. src/dev/hero_capture_probe.gd now
 keeps every word in sight at each recorded frame (DIR/<cut>/texts.json), and
@@ -47,7 +47,7 @@ def test_a_clean_cut_passes(tmp_path):
 
 
 def test_a_planted_path_is_refused(tmp_path):
-    planted = CLEAN + [[41, "Label", "wrote /tmp/claude-1000/abc/scratchpad/herostudio/cap3/render.png"]]
+    planted = CLEAN + [[41, "Label", "Wrote /tmp/claude-1000/abc/scratchpad/herostudio/cap3/render.png"]]
     wrong = tool().refused(recorded(tmp_path, planted) / "desktop")
     assert len(wrong) == 1
     assert wrong[0].startswith("drop, frame 41: a path under /tmp")
@@ -81,7 +81,7 @@ def test_the_tool_refuses_before_it_encodes(tmp_path):
 
 
 def test_a_refusal_names_ten_and_counts_the_rest(tmp_path):
-    held = [[n, "Label", "wrote /tmp/claude-1000/abc/scratchpad/render.png"] for n in range(400)]
+    held = [[n, "Label", "Wrote /tmp/claude-1000/abc/scratchpad/render.png"] for n in range(400)]
     frames = recorded(tmp_path / "frames", CLEAN + held)
     run = subprocess.run([sys.executable, str(TOOL), f"--frames={frames}", "--only=desktop",
                           f"--out={tmp_path / 'out'}"], capture_output=True, text=True, timeout=120)

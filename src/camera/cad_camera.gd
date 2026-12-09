@@ -160,6 +160,12 @@ var pick: Callable = Callable()
 ## [method _begins_over_interface].
 var over_interface: Callable = Callable()
 
+## The same question for a wheel, a swipe or a pinch, which only a control
+## that scrolls keeps: over the model's room the view cube, Simple's round
+## buttons and the rest that float there let it through (Main._wheel_kept).
+## The cube kept every wheel and pinch until zoomfix (12-09).
+var wheel_kept: Callable = Callable()
+
 ## What turning is going around, and whether there is one. Apart from
 ## the focus: see [method _pivot_on].
 var _pivot: Vector3 = Vector3.ZERO
@@ -814,15 +820,21 @@ func _begins_over_interface(event: InputEvent) -> bool:
 	if not over_interface.is_valid():
 		return false
 	var at: Vector2
+	var wheel: bool = false
 	if event is InputEventGesture:
 		at = (event as InputEventGesture).position
+		wheel = true
 	elif event is InputEventMouseButton:
 		var button: InputEventMouseButton = event
 		if not button.pressed or button.button_index == MOUSE_BUTTON_LEFT:
 			return false
 		at = button.position
+		wheel = button.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN,
+			MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]
 	else:
 		return false
+	if wheel and wheel_kept.is_valid():
+		return bool(wheel_kept.call(at))
 	return bool(over_interface.call(at))
 
 
@@ -851,6 +863,10 @@ func _wheel(button: InputEventMouseButton) -> void:
 	if ViewPrefs.invert_zoom:
 		up = not up
 	var kind: int = WheelKind.last()
+	# As far as the wheel went: a notch a step, a pinch by its pixels
+	# (WheelKind.zoom_factor). A step an event zoomed a pinch five times as
+	# far as the fingers went.
+	var factor: float = WheelKind.zoom_factor(kind, up, WheelKind.size(), zoom_step)
 	if view_at(button.position) == SECOND:
 		# The second view's own: a notch or a pinch zooms it, two fingers or
 		# Shift slide it, since it cannot turn.
@@ -859,11 +875,11 @@ func _wheel(button: InputEventMouseButton) -> void:
 		elif button.shift_pressed and not kind & WheelKind.PINCH:
 			second.slide_by(Vector2(0.0, WHEEL_PAN if up else -WHEEL_PAN))
 		else:
-			second.zoom_by(1.0 / zoom_step if up else zoom_step, button.position)
+			second.zoom_by(factor, button.position)
 		return
 
 	if kind & WheelKind.PINCH:
-		_zoom_by(1.0 / zoom_step if up else zoom_step, button.position)
+		_zoom_by(factor, button.position)
 		return
 	if kind & WheelKind.TRACKPAD:
 		# Two fingers, which turn the model, or slide it with shift.
@@ -879,7 +895,7 @@ func _wheel(button: InputEventMouseButton) -> void:
 		_slide_by(Vector2(0.0, WHEEL_PAN if up else -WHEEL_PAN))
 		_note("slide")
 		return
-	_zoom_by(1.0 / zoom_step if up else zoom_step, button.position)
+	_zoom_by(factor, button.position)
 
 
 # -- a drag, from the button that owns it --------------------------------

@@ -267,6 +267,9 @@ def test_only_those_who_chose_news_are_mailed_and_unsubscribe_works() -> None:
     got = _checked()
     if got is None:
         return
+    # No postal address set under Settings: the news send is refused in words, nothing mailed, still a draft (mailer1).
+    n = got["no_address"]
+    assert n["status"] == 409 and "postal address" in n["said"] and n["batches"] == 0 and n["still"] == "draft", n
     m = got["mail"]
     assert m["dee_default"] is False and m["not_bool"] == 400 and m["absent"] == 400
     assert m["count"] == 3 and m["mail_count"] == 1 and m["to"] == ["ada@example.com"]

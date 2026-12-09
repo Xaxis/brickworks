@@ -4936,8 +4936,11 @@ msgstr "Deinen Feed öffnen"
 msgid "New models from people you follow, and photos, comments and remixes of yours, on brickworks.diy"
 msgstr "Neue Modelle von Leuten, denen du folgst, und Fotos, Kommentare und Remixe deiner Modelle, auf brickworks.diy"
 
-msgid "Accounts and connectors (admin)"
-msgstr "Konten und Konnektoren (Admin)"
+msgid "Admin"
+msgstr "Verwaltung"
+
+msgid "Accounts and connectors, in your browser"
+msgstr "Konten und Konnektoren, in deinem Browser"
 
 msgid "Sign out"
 msgstr "Abmelden"
@@ -22010,3 +22013,145 @@ msgstr "%s der Tragkraft"
 
 msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
 msgstr "Belastung: Rot trägt mehr, als es kann, Gelb über die Hälfte davon – zeige auf ein Teil, um zu sehen, was es trägt"
+
+msgid "Queue"
+msgstr "Warteschlange"
+
+msgid "Views saved with the model"
+msgstr "Mit dem Modell gespeicherte Ansichten"
+
+msgid "Draw from this view in Render's choices"
+msgstr "In den Einstellungen von Rendern aus dieser Ansicht zeichnen"
+
+msgid "Queue a picture from this view, with Render's choices"
+msgstr "Ein Bild aus dieser Ansicht in die Warteschlange stellen, mit den Einstellungen von Rendern"
+
+msgid "Drawn in %d s"
+msgstr "In %d s gezeichnet"
+
+msgid "Save keeps it as %s"
+msgstr "Speichern behält es als %s"
+
+msgid "Ready to save as %s"
+msgstr "Bereit zum Speichern als %s"
+
+msgid "Pictures drawn one after another with these choices while you build on, each of the view and the model as they were when added."
+msgstr "Bilder, eins nach dem anderen mit diesen Einstellungen gezeichnet, während du weiterbaust, jedes mit Ansicht und Modell so, wie sie beim Hinzufügen waren."
+
+msgid "Save a view first with Save this view…"
+msgstr "Speichere zuerst eine Ansicht mit „Diese Ansicht speichern…“"
+
+msgid "Soft shadows and smooth edges, from 8 frames averaged."
+msgstr "Weiche Schatten und glatte Kanten aus 8 gemittelten Bildern."
+
+msgid "Pictures drawn one after another while you go on building, and the views saved with the model"
+msgstr "Bilder, eins nach dem anderen gezeichnet, während du weiterbaust, und die mit dem Modell gespeicherten Ansichten"
+
+msgid "Keep what was drawn: downloaded in a browser, written to Downloads on the desktop"
+msgstr "Behalten, was gezeichnet wurde: im Browser heruntergeladen, am Desktop in Downloads geschrieben"
+
+msgid "None yet. View › Viewpoint › Save this view… keeps the window's view with the model, to draw from again."
+msgstr "Noch keine. Ansicht › Blickwinkel › Diese Ansicht speichern… behält die Ansicht des Fensters mit dem Modell, um wieder daraus zu zeichnen."
+
+msgid "Queue draws a picture from it; Look from it turns the camera to it."
+msgstr "Warteschlange zeichnet ein Bild daraus; Daraus blicken richtet die Kamera darauf."
+
+msgid "Best is frames averaged here."
+msgstr "„Beste“ wird hier aus gemittelten Bildern gerendert."
+msgid "Share & export"
+msgstr "Teilen und exportieren"
+
+msgid "Back to More"
+msgstr "Zurück zu Mehr"
+
+msgid "opens its commands"
+msgstr "öffnet seine Befehle"
+
+msgid "Every part is in. Save your house: tap %s, then %s."
+msgstr "Alle Teile sind drin. Speichere dein Haus: tippe auf %s, dann auf %s."
+
+msgid "Show: %s"
+msgstr "Zeigen: %s"
+
+msgid "Show: %s. Places and kinds of part"
+msgstr "Zeigen: %s. Orte und Arten von Teilen"
+msgid "Style name"
+msgstr "Name des Stils"
+
+msgid "Save style"
+msgstr "Stil speichern"
+
+msgid "Name the style first"
+msgstr "Gib dem Stil zuerst einen Namen"
+
+msgid "%"
+msgstr "%"
+
+msgid "px"
+msgstr "px"
+
+msgid "Take back what was changed here since Page setup opened"
+msgstr "Zurücknehmen, was hier seit dem Öffnen von Seite einrichten geändert wurde"
+
+msgid "Keep the page as it is set up now"
+msgstr "Die Seite so behalten, wie sie jetzt eingerichtet ist"
+
+msgid "Page setup cancelled: %d change taken back"
+msgid_plural "Page setup cancelled: %d changes taken back"
+msgstr[0] "Seite einrichten abgebrochen: %d Änderung zurückgenommen"
+msgstr[1] "Seite einrichten abgebrochen: %d Änderungen zurückgenommen"
+
+msgid "Brickify “%s”"
+msgstr "„%s“ in Steine umwandeln"
+
+msgid "“%s” is down"
+msgstr "„%s“ steht"
+
+msgid "Put the panel away; the build stays as it is"
+msgstr "Das Fenster schließen; das Gebaute bleibt, wie es ist"
+
+msgid "This step"
+msgstr "Dieser Schritt"
+
+msgid "How the step the timeline is on prints: its view, its page, its parts list"
+msgstr "Wie der Schritt der Zeitleiste gedruckt wird: seine Ansicht, seine Seite, seine Teileliste"
+
+msgid "Lay out this page…"
+msgstr "Diese Seite von Hand gestalten…"
+
+msgid "Save as PDF"
+msgstr "Als PDF speichern"
+
+msgid "Print"
+msgstr "Drucken"
+
+msgid "Save pages as PNG"
+msgstr "Seiten als PNG speichern"
+
+msgid "Save as a web page"
+msgstr "Als Webseite speichern"
+
+msgid "Save as a web page, a step a page"
+msgstr "Als Webseite speichern, ein Schritt pro Seite"
+
+msgid "Open in a new tab"
+msgstr "In einem neuen Tab öffnen"
+
+msgid "The booklet as pictures or a web page, or open to read in a tab of its own"
+msgstr "Das Heft als Bilder oder Webseite, oder zum Lesen in einem eigenen Tab"
+
+msgid "The booklet as a PDF, every page as it prints, to keep or send"
+msgstr "Das Heft als PDF, jede Seite wie gedruckt, zum Aufbewahren oder Versenden"
+
+msgid "These steps as a printed booklet, pictures and parts included"
+msgstr "Diese Schritte als gedrucktes Heft, mit Bildern und Teilen"
+
+msgid "The booklet is ready, %d step"
+msgid_plural "The booklet is ready, %d steps"
+msgstr[0] "Das Heft ist fertig, %d Schritt"
+msgstr[1] "Das Heft ist fertig, %d Schritte"
+msgid "Drag to resize, double-click for the usual size"
+msgstr "Ziehen ändert die Größe, Doppelklick stellt die übliche wieder her"
+
+msgid "Search colours"
+msgstr "Farben suchen"

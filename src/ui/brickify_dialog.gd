@@ -74,7 +74,6 @@ var _progress: RefCounted = null
 var _box := AABB()
 var _longest: float = 1.0
 
-var _title: Label
 var _about: Label
 var _view: SubViewportContainer
 var _port: SubViewport
@@ -114,8 +113,9 @@ var _bricklink: Button
 var _rebrickable: Button
 var _need: Button
 var _done: Button
-## Where main put the panel, kept while it sits in a corner once down.
-var _placed: Array = []
+## The control its dialog stands under once the build is down (Main: the
+## app bar's account button, at the window's right); unset, it stays centred.
+var stand_beside: Callable = Callable()
 
 
 func _ready() -> void:
@@ -125,6 +125,14 @@ func _ready() -> void:
 	_picker.picked.connect(_on_picked)
 	_picker.failed.connect(func(why: String) -> void: said.emit(why))
 	_build()
+	# Put away by its dialog's × or Escape as much as by Cancel or Done: a
+	# run going stops, and it opens choosing next time.
+	visibility_changed.connect(func() -> void:
+		if visible:
+			return
+		if _busy:
+			_stop()
+		_set_landed(false))
 
 
 ## The app closing while a run is on its worker: the run is told to stop
@@ -255,7 +263,7 @@ func _on_picked(bytes: PackedByteArray, file_name: String, extras: Dictionary) -
 ## Show the panel for a model read already.
 func show_for(mesh: MeshFile) -> void:
 	_mesh = mesh
-	_title.text = "Brickify “%s”" % mesh.name
+	_name_it(tr("Brickify “%s”") % mesh.name)
 	_about.text = "%s triangles%s" % [Working.comma(mesh.triangle_count()),
 		", in colour" if mesh.coloured else ", no colour of its own"]
 	_syncing = true
@@ -294,47 +302,39 @@ func _prefetch() -> void:
 	_fetch_parts()
 
 
-## Light or dark changed (BwTheme.set_dark): dressed in the theme of now.
-func retheme() -> void:
-	theme = BwTheme.theme()
-	_done.icon = _done.get_theme_icon(&"close", &"BwIcons")
+## The dialog's foot ([method _build]): BwPanel holds it under the body, so
+## Brickify and Cancel never scroll out of sight.
+func dialog_foot() -> Control:
+	return _foot
+
+
+## The dialog's title, while it is held in one (BwPanel, Main._make_brickify).
+func title_now() -> String:
+	var held: BwPanel = BwPanel.of(self)
+	return held.title if held != null else _title_words
+
+
+func _name_it(words: String) -> void:
+	_title_words = words
+	var held: BwPanel = BwPanel.of(self)
+	if held != null:
+		held.set_title(words)
+
+
+var _title_words: String = "Brickify"
+var _foot: BoxContainer
 
 
 func _build() -> void:
-	# The system's dialog face, title and x (uxaudit): it drew a face, a
-	# title at 15 and a Close at its foot of its own. It stays a panel of
-	# the HUD, not a BwDialog, as once laid it sits in a corner beside the
-	# model, which is turned and picked meanwhile (covers).
-	theme = BwTheme.theme()
-	theme_type_variation = &"Dialog"
-	add_to_group(BwTheme.FOLLOWS)
-
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
+	# A dialog's body (BwPanel, Main._make_brickify): the dim, its title and ×
+	# are the dialog's, its choices scroll in the dialog's body, and Cancel
+	# and Brickify stand in its foot, always in view. A panel of its own in
+	# the HUD, it had no dim, and its two buttons sat under seven settings,
+	# scrolled out of sight, so it seemed to have no way on (uxaudit5 #9).
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.theme_type_variation = &"DialogColumn"
-	scroll.add_child(column)
-
-	var title_row := HBoxContainer.new()
-	title_row.theme_type_variation = &"TitleRow"
-	column.add_child(title_row)
-	_title = Label.new()
-	_title.theme_type_variation = &"DialogTitle"
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	title_row.add_child(_title)
-	# One close, the x at the title row's right, as every dialog's.
-	_done = Button.new()
-	_done.theme_type_variation = &"IconButton"
-	_done.icon = _done.get_theme_icon(&"close", &"BwIcons")
-	_done.tooltip_text = "Close"
-	_done.accessibility_name = "Close"
-	_done.focus_mode = Control.FOCUS_NONE
-	_done.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_done.pressed.connect(close)
-	title_row.add_child(_done)
+	add_child(column)
 	_about = _faint(column)
 
 	_view = SubViewportContainer.new()
@@ -471,24 +471,32 @@ func _build() -> void:
 	_status.custom_minimum_size = Vector2(300, 0)
 	column.add_child(_status)
 
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 8)
-	buttons.alignment = BoxContainer.ALIGNMENT_END
-	column.add_child(buttons)
+	# The dialog's one foot (BwDialog.foot): Cancel then Brickify while it
+	# chooses; Done once it is down.
+	_foot = BwDialog.foot([])
+	var buttons: HBoxContainer = _foot.get_node(^"Answers") as HBoxContainer
 	_cancel = Button.new()
 	_cancel.text = "Cancel"
+	_cancel.theme_type_variation = &"SecondaryButton"
 	_cancel.pressed.connect(close)
 	buttons.add_child(_cancel)
 	_go = Button.new()
 	_go.text = "Brickify"
+	_go.theme_type_variation = &"PrimaryButton"
 	_go.pressed.connect(func() -> void: brickify())
 	buttons.add_child(_go)
+	_done = Button.new()
+	_done.text = "Done"
+	_done.theme_type_variation = &"PrimaryButton"
+	_done.tooltip_text = "Put the panel away; the build stays as it is"
+	_done.visible = false
+	_done.pressed.connect(close)
+	buttons.add_child(_done)
 	_buttons = buttons
 
-	# Once it is down: what to do with it, a press each.
+	# Once it is down: what to do with it, a press each, under what it says.
 	_after = HBoxContainer.new()
-	_after.add_theme_constant_override("separation", 6)
-	_after.alignment = BoxContainer.ALIGNMENT_END
+	_after.theme_type_variation = &"ButtonRow"
 	_after.visible = false
 	column.add_child(_after)
 	_booklet = _after_button("Booklet", "Its building instructions, a course a step, to print")
@@ -508,6 +516,7 @@ func _after_button(words: String, tip: String) -> Button:
 	var button := Button.new()
 	button.text = words
 	button.tooltip_text = tip
+	button.theme_type_variation = &"SecondaryButton"
 	button.focus_mode = Control.FOCUS_NONE
 	_after.add_child(button)
 	return button
@@ -520,8 +529,8 @@ func tell(line: String) -> void:
 
 
 ## Whether [param point] is over the panel: anywhere while it is choosing,
-## since it covers the model; only its own box once it is down and sits in
-## a corner, so the model can be turned and picked meanwhile.
+## since its dialog holds the window; only its own box once it is down and
+## stands aside under the app bar, so the model framed is in plain view.
 func covers(point: Vector2) -> bool:
 	return visible and (not _landed or get_global_rect().has_point(point))
 
@@ -530,33 +539,24 @@ func landed() -> bool:
 	return _landed
 
 
-## Down, and showing what to do with it; or choosing again.
+## Down, and showing what to do with it; or choosing again. Down, its dialog
+## stands under [member stand_beside]'s control at the window's right, with
+## no dim, the build framed in plain view beside it, and a click beside it
+## puts it away as a menu off the bar goes (BwDialog.anchor); choosing, it
+## is centred over the dim again.
 func _set_landed(on: bool) -> void:
 	if on == _landed:
 		return
 	_landed = on
 	for control: Control in _choices:
 		control.visible = not on
-	_buttons.visible = not on
+	_cancel.visible = not on
+	_go.visible = not on
+	_done.visible = on
 	_after.visible = on
-	if on:
-		_placed = [anchor_left, anchor_top, anchor_right, anchor_bottom, offset_left,
-			offset_top, offset_right, offset_bottom]
-		# Out of the way, in the bottom right corner.
-		set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		offset_left = -520.0
-		offset_right = -16.0
-		offset_top = -276.0
-		offset_bottom = -64.0
-	elif _placed.size() == 8:
-		anchor_left = _placed[0]
-		anchor_top = _placed[1]
-		anchor_right = _placed[2]
-		anchor_bottom = _placed[3]
-		offset_left = _placed[4]
-		offset_top = _placed[5]
-		offset_right = _placed[6]
-		offset_bottom = _placed[7]
+	var held: BwPanel = BwPanel.of(self)
+	if held != null and held.is_open():
+		held.dialog.stand_under(stand_beside.call() as Control if on and stand_beside.is_valid() else null)
 
 
 ## The box for laying from the collection, saying what is on hand: as the
@@ -802,7 +802,7 @@ func brickify(job: Working.Job = null) -> void:
 	# choices): choosing again while it works.
 	if _landed:
 		_set_landed(false)
-		_title.text = "Brickify “%s”" % _mesh.name
+		_name_it(tr("Brickify “%s”") % _mesh.name)
 	_busy = true
 	# Carried to the frames it lands in: the session's call that asked, or
 	# the person's Brickify.
@@ -918,7 +918,7 @@ func brickify(job: Working.Job = null) -> void:
 	last_summary = _summary(result, mesh.name, Time.get_ticks_msec() - began, missing)
 	# Left up, in a corner, with what to do with it: its booklet and its lists.
 	_need.visible = not last_stock.is_empty()
-	_title.text = "“%s” is down" % mesh.name
+	_name_it(tr("“%s” is down") % mesh.name)
 	_status.text = _landed_words(result)
 	_set_landed(true)
 	brickified.emit(ids, last_summary)

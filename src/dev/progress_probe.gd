@@ -335,7 +335,7 @@ func _run() -> void:
 	process_frame.disconnect(watcher)
 	var booklet_worst: float = float(_worst_since(began)[0])
 	_check("the car's booklet: %s, counted %s, the longest frame %.0f ms of its own" % [note,
-		JSON.stringify(counts), booklet_worst], note.begins_with("wrote ")
+		JSON.stringify(counts), booklet_worst], note.begins_with("Wrote ")
 		and counts.has("Drawing the steps…") and not Working.is_busy())
 	# And stopped part way.
 	var stopper := func() -> void:
@@ -346,7 +346,7 @@ func _run() -> void:
 	note = await main.call("_export_booklet", path)
 	process_frame.disconnect(stopper)
 	_check("...and Cancel stops it part way: %s" % note,
-		note == "stopped drawing the booklet" and not Working.is_busy())
+		note == "Stopped drawing the booklet" and not Working.is_busy())
 
 	print("")
 	print("%d FAILURE(S)" % _failures if _failures

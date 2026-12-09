@@ -35,10 +35,19 @@ esac
 exec "$@"
 """
 
-# godot as the gates call it: FAKE_GODOT_OUT printed, FAKE_GODOT_CODE its exit.
+# godot as the gates call it: FAKE_GODOT_OUT printed, FAKE_GODOT_CODE its exit. As the parse
+# gate's reader (tools/release/parse_all.gd -- LIST) with nothing else to say, it says what
+# the reader says of a clean list: each script parsed, then its last line.
 GODOT = """#!/bin/bash
 [ -n "${FAKE_GODOT_LOG:-}" ] && echo "$*" >> "$FAKE_GODOT_LOG"
 printf '%b' "${FAKE_GODOT_OUT:-}"
+case " $* " in *" --script tools/release/parse_all.gd -- "*)
+  if [ -z "${FAKE_GODOT_OUT:-}" ]; then
+    for a in "$@"; do list=$a; done
+    n=0; while read -r f; do echo "parsed $f"; n=$((n + 1)); done < "$list"
+    echo "parse_all: $n of $n scripts parse in 0.1 s"
+  fi ;;
+esac
 exit "${FAKE_GODOT_CODE:-0}"
 """
 
@@ -82,7 +91,7 @@ def _run(cmd: list[str], env: dict, cwd: Path, **more) -> subprocess.CompletedPr
 def _parse_yard(tmp: Path) -> tuple[Path, dict]:
     r = tmp / "repo"
     r.mkdir()
-    _copy(r, "tools/release/parse_gate.sh")
+    _copy(r, "tools/release/parse_gate.sh", "tools/release/parse_all.gd")
     (r / "tools/fresh_import.sh").write_text("#!/bin/bash\nexit 0\n")
     (r / "tools/fresh_import.sh").chmod(0o755)
     (r / "a.gd").write_text("extends Node\n")
@@ -137,8 +146,32 @@ def test_a_parse_gate_still_fails_a_parse_error_and_passes_a_clean_run():
         assert out.returncode == 3 and "PARSE ERRORS" in out.stdout, out.stdout
         out = _gate(r, env, FAKE_GODOT_LOG=str(Path(t) / "godot.log"))
         assert out.returncode == 0, out.stdout + out.stderr
-        assert "2 GDScript files parse" in out.stdout, out.stdout
-        assert (Path(t) / "godot.log").read_text().count("--check-only") == 2
+        assert "2 GDScript files parse (one Godot, 0.1 s)" in out.stdout, out.stdout
+        # Both read by one Godot, not a whole start each (an hour of rel-m410, 2026-12-09).
+        runs = (Path(t) / "godot.log").read_text().splitlines()
+        assert len(runs) == 1 and "--script tools/release/parse_all.gd --" in runs[0], runs
+
+
+def test_a_parse_gate_whose_reader_stopped_short_never_ran_to_its_end():
+    """Every script parsed but no last line (killed after the last file, before it said so),
+    or a last line with a script missing: neither is a pass."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        r, env = _parse_yard(Path(t))
+        out = _gate(r, env, FAKE_GODOT_OUT="parsed a.gd\\nparsed b.gd\\n")
+        assert out.returncode == 2 and "NEVER RAN" in out.stdout, out.stdout
+        out = _gate(r, env, FAKE_GODOT_OUT="parsed a.gd\\nparse_all: 1 of 1 scripts parse in 0.1 s\\n")
+        assert out.returncode == 2 and "1 of 2 GDScript files checked" in out.stdout, out.stdout
+
+
+def test_a_script_godot_holds_not_valid_fails_as_a_fault_in_the_code():
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        r, env = _parse_yard(Path(t))
+        out = _gate(r, env, FAKE_GODOT_CODE="1", FAKE_GODOT_OUT=(
+            "parsed a.gd\\nnot parsed b.gd: Godot holds it not valid, and said no error\\n"
+            "parse_all: 1 of 2 scripts parse in 0.1 s\\n"))
+        assert out.returncode == 3 and "not parsed b.gd" in out.stdout, out.stdout
 
 
 # --- probe.sh ----------------------------------------------------------------

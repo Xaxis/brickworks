@@ -22,6 +22,7 @@
 extends ScrollContainer
 
 const StepPicturesScript := preload("res://src/ui/studio/step_pictures.gd")
+const BrickShape := preload("res://src/ui/studio/brick_shape.gd")
 
 ## The steps of a model this small are worked out on the spot (a few ms).
 const AT_ONCE_MOST := 120
@@ -408,13 +409,17 @@ class Row extends Button:
 		var tile_at := Rect2(left, (size.y - big) * 0.5, big, big)
 		# The parts browser's tile ground under the step's picture.
 		draw_style_box(get_theme_stylebox(&"normal", &"CardButton"), tile_at)
-		var picture: Texture2D = pictures.call("picture", index) if pictures != null else null
-		if picture != null:
-			draw_texture_rect(picture, tile_at.grow(-2.0), false)
 		var font: Font = get_theme_font(&"font")
 		var font_size: int = get_theme_font_size(&"font_size")
 		var ink: Color = get_theme_color(&"font_color")
 		var faint: Color = get_theme_color(&"font_color", &"PanelNote")
+		# A brick's shape where a picture is still to come, never an empty box.
+		var waiting := Color(faint, faint.a * 0.4)
+		var picture: Texture2D = pictures.call("picture", index) if pictures != null else null
+		if picture != null:
+			draw_texture_rect(picture, tile_at.grow(-2.0), false)
+		else:
+			BrickShape.draw(self, tile_at, waiting)
 		var x: float = tile_at.end.x + big * 0.2
 		var room: float = right - x
 		var said_wide: float = font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
@@ -446,7 +451,7 @@ class Row extends Button:
 			if shown != null:
 				draw_texture_rect(shown, Rect2(at, y, small, small), false)
 			else:
-				draw_style_box(get_theme_stylebox(&"normal", &"CardButton"), Rect2(at, y, small, small))
+				BrickShape.draw(self, Rect2(at, y, small, small).grow(small * 0.3), waiting)
 			draw_string(font, Vector2(at + small + 1.0, y + small - 2.0), times, HORIZONTAL_ALIGNMENT_LEFT, -1,
 				count_size, faint)
 			at += small + times_wide + small * 0.3

@@ -5630,6 +5630,27 @@ func awaited_at(placement: LdrModel.Placement) -> Transform3D:
 	return placement.transform if now == in_file else lifted * now
 
 
+## Where the parts still on their way will stand, a stud's box round each
+## one's place ([method awaited_at]); an empty box when none is. A view framed
+## on the open model frames them too: framed on the parts landed alone, a
+## browser opened the 797-part corner shop on a close-up of the one wall whose
+## parts had come (uxaudit5 item 8).
+const AWAITED_REACH := Vector3(20.0, 24.0, 20.0)
+
+
+func awaited_box() -> AABB:
+	var box := AABB()
+	if world == null or world.generation() != _awaited_in:
+		return box
+	var first: bool = true
+	for placement: LdrModel.Placement in awaited:
+		var at: Vector3 = awaited_at(placement).origin
+		var one := AABB(at - AWAITED_REACH, AWAITED_REACH * 2.0)
+		box = one if first else box.merge(one)
+		first = false
+	return box
+
+
 ## [member awaited], copies, each where it stands now ([method
 ## awaited_at]): what Compare holds the parts on their way as
 ## (ModelDiff.parts_of_world). Compared where the file had them, a drive

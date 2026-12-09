@@ -84,6 +84,11 @@ const ROLES: Dictionary = {
 	# Stress, the hose tool, Colour the hidden parts; uxaudit): flat on the
 	# column's ground, as the inspector's sections are.
 	"ToolPanel": "PanelContainer",
+	# The line between a panel's two stacked regions (BwSplit): the line
+	# role at rest, line_strong under the pointer and while dragged, the
+	# focus colour while the keys are on it; taken hold of "reach" either
+	# side (a finger's further).
+	"SplitHandle": "Control",
 	# A menu's title on the app bar (File, Edit…): its words muted until the
 	# pointer is on it or its menu is open (menus2, menu.png).
 	"MenuBarButton": "MenuButton",
@@ -466,6 +471,18 @@ func _frame() -> void:
 	# A side panel's page (the parts browser, the model tree, the steps): on
 	# the panel's own ground, edge to edge.
 	theme.set_stylebox("panel", "FramePage", _box("FramePage", none, 0, 0, 0))
+	# A split's handle (BwSplit): the one line between two regions.
+	theme.set_color("line", "SplitHandle", _c("line"))
+	theme.set_color("line_hover", "SplitHandle", _c("line_strong"))
+	theme.set_color("focus", "SplitHandle", _c("focus"))
+	theme.set_constant("reach", "SplitHandle", 10 if touch else 4)
+	# Its grip (the lead, 12-09: "nobody will find the split"): a short bar
+	# in its middle, always there, in the line role at rest and the faint ink
+	# under the pointer, so the line reads as one to take hold of.
+	theme.set_stylebox("grip", "SplitHandle", _box("SplitGrip", _c("line_strong"), 2, 0, 0))
+	theme.set_stylebox("grip_hover", "SplitHandle", _box("SplitGripHover", _c("ink_faint"), 2, 0, 0))
+	theme.set_constant("grip_wide", "SplitHandle", 32 if touch else 24)
+	theme.set_constant("grip_tall", "SplitHandle", 4 if touch else 3)
 	# A panel of the tool column (FrameLeft's ground): no face of its own,
 	# a side panel's room round what it holds and a hairline under it to
 	# the next. Each drew a bordered card of its own in a dark of its own.

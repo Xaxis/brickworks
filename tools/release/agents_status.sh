@@ -18,8 +18,9 @@ for d in "$R"/.claude/worktrees/*/; do
   d=${d%/}; w=$(basename "$d")
   git -C "$d" rev-parse HEAD >/dev/null 2>&1 || continue
   locked=no; [ -e "$(git -C "$d" rev-parse --git-dir)/locked" ] && locked=yes
-  # The newest commit on this branch that main does not have: the agent's own.
-  own=$(git -C "$d" log -1 --format=%ct main..HEAD 2>/dev/null)
+  # The newest commit on this branch that origin/main does not have: the
+  # agent's own (the main checkout's `main` lags while releases go live by hand).
+  own=$(git -C "$d" log -1 --format=%ct origin/main..HEAD 2>/dev/null)
   if [ -n "$own" ]; then age="$(( (now - own) / 60 ))m"; else age="none"; fi
   dirty=$(git -C "$d" status --porcelain --untracked-files=no | wc -l)
   # Every process's folder by one find: a readlink forked for each of ~800
