@@ -72,6 +72,12 @@
 					"tip": "Start a new model on an empty baseplate"
 				},
 				{
+					"name": "new_window",
+					"words": "New window",
+					"key": "Ctrl+Shift+N",
+					"tip": "Start a new model in a window of its own"
+				},
+				{
 					"name": "open",
 					"words": "Open…",
 					"key": "Ctrl+O",
@@ -1033,12 +1039,6 @@
 					"words": "Full screen",
 					"key": "F11",
 					"tip": ""
-				},
-				{
-					"name": "new_window",
-					"words": "New window",
-					"key": "Ctrl+Shift+N",
-					"tip": "Start a new model in a window of its own"
 				},
 				{
 					"name": "simple_mode",

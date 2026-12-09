@@ -1258,7 +1258,7 @@ Whether what you built is still there tomorrow, and still means the same thing.
   given a different model over its port autosaves into its own session; both
   stopped and started again one after the other, the first reopens the model
   written last and the second the other one, not the same one twice.
-- `new tab or window`: View, New browser tab in a browser (New window on the
+- `new tab or window`: File, New browser tab in a browser (New window on the
   desktop, Ctrl+Shift+N there; the browser keeps Ctrl+T, Ctrl+N and
   Ctrl+Shift+N; "New tab" is the app's own tab since tabfix, `new_tab`)
   starts another model in a browser tab of its own, this one left as

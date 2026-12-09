@@ -200,8 +200,10 @@ func names() -> Array[String]:
 ## asks for more before it acts. Find a command (CommandPalette, Ctrl K)
 ## reaches any of them by name.
 const MENUS: Array = [
-	# As LAYOUT.md has it, with Quit last on the desktop.
-	["File", ["new", "open", ">recent", "-", "save", "save_as", "versions", "-",
+	# As LAYOUT.md has it, with Quit last on the desktop. New window beside New,
+	# as File has it in a browser, VS Code and the Mac's own apps: under View it
+	# was View's 17th row once Theme came (polish4, 12-08), past the 16.
+	["File", ["new", "new_window", "open", ">recent", "-", "save", "save_as", "versions", "-",
 		">import", ">export", "instructions", "-", "share", "-", "close_tab", ">tabs", "quit"]],
 	# History is the timeline beside Undo and Redo (HistoryTimeline), where
 	# Blender has its Undo History; it replaced the submenu of the same name.
@@ -209,7 +211,7 @@ const MENUS: Array = [
 		"select_all", "select_none", ">select_by", "-", ">show_hide", "-", "clear"]],
 	["View", [">viewpoint", "fit_model", "fit_selection", "fit", "-", "ortho", ">floor",
 		">edges_studs", "-", ">cut_away", "xray", ">overlays", "-",
-		">panels", "show_properties", "split_view", ">theme", "full_screen", "new_window", "simple_mode"]],
+		">panels", "show_properties", "split_view", ">theme", "full_screen", "simple_mode"]],
 	# What changes the parts (Paint, Replace, Change parts) is building, beside
 	# Mirror and Pattern (the lead, 12-07: Edit was 64% of a 720 window).
 	["Build", ["timeline", "step_close", ">steps", ">booklet", "pose", "-",

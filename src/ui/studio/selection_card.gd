@@ -599,9 +599,10 @@ func _swatch(code: int, chosen: bool) -> TextureButton:
 	button.custom_minimum_size = Vector2(SWATCH, SWATCH)
 	button.ignore_texture_size = true
 	button.stretch_mode = TextureButton.STRETCH_SCALE
-	button.texture_normal = swatch_picture(colour.rgb, false)
-	button.texture_hover = swatch_picture(colour.rgb, true)
-	button.texture_pressed = swatch_picture(colour.rgb, true)
+	var dense: float = Icons.density(self)
+	button.texture_normal = swatch_picture(colour, false, dense)
+	button.texture_hover = swatch_picture(colour, true, dense)
+	button.texture_pressed = swatch_picture(colour, true, dense)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.tooltip_text = PartWords.colour_shown(colour)
 	button.accessibility_name = button.tooltip_text
@@ -618,28 +619,35 @@ func _swatch(code: int, chosen: bool) -> TextureButton:
 static var _pictures: Dictionary = {}
 
 
-## A swatch's square of colour, made once for each colour.
-static func swatch_picture(colour: Color, ringed: bool) -> Texture2D:
-	var key: String = colour.to_html() + ("r" if ringed else "")
+## A swatch's square of colour, made once for each colour and density: the
+## colour's face as every colour grid draws it (ColourFace), see-through
+## over its check, chrome with its sheen, at [param dense] pixels a unit so
+## the check is as fine on a sharp screen.
+static func swatch_picture(colour: PartLibrary.BrickColor, ringed: bool, dense: float = 1.0) -> Texture2D:
+	var scale: int = maxi(1, roundi(dense))
+	var key: String = "%d %s %s %d" % [colour.code, colour.shown.to_html(), ringed, scale]
 	if _pictures.has(key):
 		return _pictures[key]
-	# A square of the colour with a light edge, so black reads on the dark
-	# column; ringed, the accent round it and a gap, as the target's chosen one.
+	# The face with an edge a step from it, so black reads on the dark column
+	# and white on the light one; ringed, the accent round it and a gap, as
+	# the target's chosen one.
 	const SIDE := 24
-	var image := Image.create(SIDE, SIDE, false, Image.FORMAT_RGBA8)
+	var side: int = SIDE * scale
+	var inset: int = 3 * scale
+	var image := Image.create(side, side, false, Image.FORMAT_RGBA8)
 	image.fill(Color(0, 0, 0, 0))
-	var inset: int = 3
-	image.fill_rect(Rect2i(inset, inset, SIDE - inset * 2, SIDE - inset * 2), colour)
-	for n: int in range(inset, SIDE - inset):
-		for edge: Vector2i in [Vector2i(n, inset), Vector2i(n, SIDE - inset - 1), Vector2i(inset, n),
-				Vector2i(SIDE - inset - 1, n)]:
-			image.set_pixelv(edge, colour.lerp(Color.WHITE, 0.3))
+	var face: Image = ColourFace.picture(colour, side - inset * 2)
+	image.blit_rect(face, Rect2i(Vector2i.ZERO, face.get_size()), Vector2i(inset, inset))
+	var edge: Color = ColourFace.edge(colour)
+	var face_box := Rect2i(inset, inset, side - inset * 2, side - inset * 2)
+	for strip: Rect2i in ColourFace.frame_of(face_box, scale):
+		image.fill_rect(strip, edge)
 	if ringed:
 		var accent := Color(0.949, 0.804, 0.216)
-		for n: int in SIDE:
-			for edge: Vector2i in [Vector2i(n, 0), Vector2i(n, SIDE - 1), Vector2i(0, n), Vector2i(SIDE - 1, n)]:
-				image.set_pixelv(edge, accent)
+		for strip: Rect2i in ColourFace.frame_of(Rect2i(0, 0, side, side), scale):
+			image.fill_rect(strip, accent)
 	var picture := ImageTexture.create_from_image(image)
+	picture.set_size_override(Vector2i(SIDE, SIDE))
 	_pictures[key] = picture
 	return picture
 

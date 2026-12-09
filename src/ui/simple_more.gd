@@ -851,7 +851,7 @@ func _colour_cell(code: int) -> Button:
 	dot.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	dot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	# On the tile's ground (CardButton's panel_hi): a dot lost in it rimmed.
-	dot.texture = PartsDock.swatch_icon(colour.shown if colour != null else Color.GRAY, p(40),
+	dot.texture = PartsDock.swatch_icon(colour, p(40),
 		Icons.density(self), true, BwTokens.colour("panel_hi", BwTheme.dark))
 	column.add_child(dot)
 	column.add_child(_name_label(said, false))

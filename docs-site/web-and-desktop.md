@@ -113,7 +113,7 @@ ui:the site notice
 
 The desktop app is the same builder, free like the web app ([Plans](/docs/plans)). It carries every part on disk, so it builds with no network at all. What differs:
 
-- **View › New window** ([[Ctrl+Shift+N]]) opens a second window with its own model.
+- **File › New window** ([[Ctrl+Shift+N]]) opens a second window with its own model.
 - File choosers open where you last used one of their kind, and every export asks where to save.
 - **Tools › Settings…**, **Graphics** chooses **Automatic**, **Full** or **Simpler**, from the next start: Simpler has no path tracing and no light bounced between the parts, for graphics that cannot run the full mode.
 - **Brickworks › About Brickworks** names every piece of other people's work in it, with its terms, and opens each licence in full. While it loads, the mark shows on the app's dark face.

@@ -170,7 +170,12 @@ func _measure(title: String, popup: PopupMenu) -> void:
 				pictured.append(popup.get_item_text(index).get_slice(Shell.KEY_AFTER, 0))
 	# The rows' pitch as the window draws them: where each row's words begin,
 	# down a band of the menu's words (no row lit), and the commonest step
-	# from one to the next (a line between groups makes a longer one).
+	# from one to the next (a line between groups makes a longer one). The
+	# panel's own edge at the menu's top is not a row: counted as one, it made
+	# a step of 28 to the first row, and on the menu on empty space, whose
+	# ticks' boxes stand 2 or 3 pixels above their words, that step won and
+	# read as rows 28 apart while they are drawn 30 apart (polish4, on pre261
+	# too). The foot's check below leaves it out the same way.
 	popup.set_focused_item(-1)
 	await RenderingServer.frame_post_draw
 	var plain: Image = root.get_texture().get_image()
@@ -187,7 +192,7 @@ func _measure(title: String, popup: PopupMenu) -> void:
 			if c.r + c.g + c.b > 1.4:
 				bright = true
 				break
-		if bright and not in_words:
+		if bright and not in_words and y > roundi(popup.position.y * scale) + 12:
 			tops.append(y)
 		in_words = bright
 	var steps: Dictionary = {}

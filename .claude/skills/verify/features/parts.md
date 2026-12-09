@@ -36,7 +36,9 @@ geometry in front of them.
   role DockFoot) with every colour it comes in by `PartLibrary.colour_sets_of`,
   each swatch's tooltip `PartsBin.swatch_tip` ("3001 comes in it, in 1,011
   sets", "rare in this colour"), a press taking it; a made part shown under
-  its kind (`show_made`); and the colour popover by the swatch about the
+  its kind (`show_made`), a person's own kinds (My prints, My stickers,
+  Custom) first on the strip once they have any (`PartsDock.LEADING`,
+  polish4; check: element_probe "Custom has its own button"); and the colour popover by the swatch about the
   part in hand (`PartsBin.about_part`). Named for checks by the bin's names
   too: "techniques", "technique <name>", "photo search", "photo choose",
   "parts list", "tile picture N", "new parts". `dockfill probe`
@@ -574,7 +576,16 @@ geometry in front of them.
   built in now leads (`PartLibrary.is_current`: the colour's own `years` if the
   colour data carries them, otherwise any part in a set in it since
   `recent_since` — 84 colours); "All 320" adds the rest after a rule. Each
-  swatch is drawn as its finish; its name, finish and status are on hover, and
+  swatch is drawn as its finish by one face for every colour grid
+  (`ColourFace`, src/ui/colour_face.gd: see-through over a fine check at its
+  alpha, chrome/metallic/pearl a gradient with a sheen, speckle and glitter
+  flecked; the palette's and the phone sheet's `PartsBin.Swatch`, the
+  inspector's and the dock's `SelectionCard.swatch_picture`, Simple's dots
+  `PartsDock.swatch_icon`); a part's own colours each say their count under
+  them (`PartsBin.sets_count`), and those its catalogue lists that no set has
+  stand apart under "Also made in" with none, on the desktop and the phone
+  alike (polish4, check: allcolours_probe "every colour there says its count",
+  phoneparts_probe pictures); its name, finish and status are on hover, and
   the colour in hand is named under the palette, in a note always two lines
   tall (the rest on its tooltip): it grew from one line to two when a part was
   chosen and moved the palette 19 px under the pointer. With parts selected,

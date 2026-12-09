@@ -1841,21 +1841,13 @@ func _fill_colours(info: PartLibrary.PartInfo, keep: int) -> void:
 		if _colour_codes.size() == made.size() and not made.is_empty():
 			_loose_colour.add_separator()
 			_colour_codes.append(-1)
-		_loose_colour.add_icon_item(_swatch_icon(colour), colour.name.replace("_", " "))
+		# The parts browser's swatch: its face as every colour grid draws it.
+		_loose_colour.add_icon_item(PartsDock.swatch_icon(colour, 14, 1.0), colour.name.replace("_", " "))
 		_colour_codes.append(colour.code)
 	var at: int = _colour_codes.find(keep)
 	if at < 0:
 		at = _colour_codes.find(4)
 	_loose_colour.select(maxi(at, 0))
-
-
-static func _swatch_icon(colour: PartLibrary.BrickColor) -> ImageTexture:
-	var image := Image.create(14, 14, false, Image.FORMAT_RGBA8)
-	image.fill(Color(colour.shown, 1.0))
-	for n: int in 14:
-		for edge: Vector2i in [Vector2i(n, 0), Vector2i(n, 13), Vector2i(0, n), Vector2i(13, n)]:
-			image.set_pixelv(edge, Color(1, 1, 1, 0.35))
-	return ImageTexture.create_from_image(image)
 
 
 ## The colour [param words] name at their start or end, longest first, as

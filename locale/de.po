@@ -21552,3 +21552,6 @@ msgstr "Ein Punkt markiert die %d Farben des Teils, für das es steht."
 
 msgid "A dot marks the 1 colour of the part it stands in for."
 msgstr "Ein Punkt markiert die einzige Farbe des Teils, für das es steht."
+
+msgid "Also made in"
+msgstr "Auch hergestellt in"

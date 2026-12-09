@@ -1488,44 +1488,79 @@ func _add_part_colours() -> void:
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD
 	LaidOut.hold_a_word(title)
 	_palette.add_child(title)
+	# The colours sets have it in, each with its count; then, under "Also made
+	# in", those its catalogue lists that no set inventory has, with none (a
+	# row of "0 sets" under them read as a fault, polish4). Together while the
+	# counts are still on their way.
 	var flow := HFlowContainer.new()
 	flow.name = "PartColours"
+	var also := HFlowContainer.new()
+	also.name = "PartColoursAlso"
 	for pair: Array in listed:
-		var code: int = int(pair[0])
 		var many: int = int(pair[1])
-		var color: PartLibrary.BrickColor = library.colors[code]
-		# Each as wide as the widest count, "1,114 sets", so they stand in
-		# columns with room between them: as wide as their words they ran
-		# together ("1,114 sets 1,093 sets").
-		var cell := VBoxContainer.new()
-		cell.name = "part_colour_%d" % code
-		cell.custom_minimum_size.x = PART_CELL
-		cell.alignment = BoxContainer.ALIGNMENT_CENTER
-		var swatch := Swatch.new(color)
-		swatch.custom_minimum_size = Vector2(PART_SWATCH.x, PART_SWATCH.y)
-		swatch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		swatch.made_in = 1
-		swatch.set_pressed_no_signal(code == _selected_color)
-		swatch.tooltip_text = PartsBin.swatch_tip(library, color, info, 1, many)
-		swatch.accessibility_description = swatch.tooltip_text.trim_prefix(color.name).strip_edges()
-		swatch.pressed.connect(func() -> void:
-			_on_colour(code)
-			swatch_pressed.emit(code))
-		_part_swatches[code] = swatch
-		cell.add_child(swatch)
-		var counted := Label.new()
-		counted.theme_type_variation = &"StatusText"
-		counted.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		counted.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		counted.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		counted.text = tr_n("%s set", "%s sets", many) % _comma(many) if many > 0 else ""
-		if counts_coming:
-			BwSkeleton.on_line(counted, 0.72)
-		cell.add_child(counted)
-		flow.add_child(cell)
+		var in_sets: bool = counts_coming or many > 0
+		(flow if in_sets else also).add_child(_part_colour(info, int(pair[0]), many, counts_coming, in_sets))
 	_palette.add_child(flow)
+	if also.get_child_count() > 0:
+		var also_title := Label.new()
+		also_title.name = "PartColoursAlsoTitle"
+		also_title.theme_type_variation = &"SectionHeader"
+		also_title.text = tr("Also made in")
+		_palette.add_child(also_title)
+		_palette.add_child(also)
+	else:
+		also.free()
 	var line := HSeparator.new()
 	_palette.add_child(line)
+
+
+## One of the part's own colours: its swatch, and under it, where
+## [param counted], in how many sets the part comes in it.
+func _part_colour(info: PartLibrary.PartInfo, code: int, many: int, coming: bool, counted: bool) -> Control:
+	var color: PartLibrary.BrickColor = library.colors[code]
+	# Each as wide as the widest count, "1,114 sets", so they stand in
+	# columns with room between them: as wide as their words they ran
+	# together ("1,114 sets 1,093 sets").
+	var cell := VBoxContainer.new()
+	cell.name = "part_colour_%d" % code
+	cell.custom_minimum_size.x = PART_CELL
+	cell.alignment = BoxContainer.ALIGNMENT_CENTER
+	var swatch := Swatch.new(color)
+	swatch.custom_minimum_size = Vector2(PART_SWATCH.x, PART_SWATCH.y)
+	swatch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	swatch.made_in = 1
+	swatch.set_pressed_no_signal(code == _selected_color)
+	swatch.tooltip_text = PartsBin.swatch_tip(library, color, info, 1, many)
+	swatch.accessibility_description = swatch.tooltip_text.trim_prefix(color.name).strip_edges()
+	swatch.pressed.connect(func() -> void:
+		_on_colour(code)
+		swatch_pressed.emit(code))
+	_part_swatches[code] = swatch
+	cell.add_child(swatch)
+	if counted:
+		cell.add_child(sets_count(many, coming))
+	return cell
+
+
+## The count under a swatch of a part's own colours, here and on the phone's
+## Colour sheet: in how many sets the part comes in it. A colour its catalogue
+## lists that no set inventory has (Trans-Clear for a 2x4 brick) said nothing
+## under it among neighbours that each said their count, and read as broken
+## (polish4): those stand apart now, under "Also made in", every swatch of
+## the counted grid with its count. While the counts are still on their way,
+## a line's bone in its place.
+static func sets_count(many: int, coming: bool) -> Label:
+	var counted := Label.new()
+	counted.name = "Sets"
+	counted.theme_type_variation = &"StatusText"
+	counted.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	counted.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	counted.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if coming:
+		BwSkeleton.on_line(counted, 0.72)
+	else:
+		counted.text = TranslationServer.translate_plural("%s set", "%s sets", many) % _comma(many)
+	return counted
 
 
 ## A swatch of the part's own colours: wider than the groups', its count under it.
@@ -2165,51 +2200,10 @@ class Swatch extends Button:
 	# 200,000-brick model, more than the finishes themselves cost in 3D.
 	func _draw() -> void:
 		var box := Rect2(Vector2.ONE, size - Vector2(2, 2))
-		var body := Color(color.shown, 1.0)
-		const F := PartLibrary.BrickColor.Finish
 		var corner: Vector2 = box.position
 		var across: Vector2 = box.size
-		if color.is_transparent():
-			var light := Color(0.82, 0.83, 0.85)
-			var dark := Color(0.45, 0.46, 0.5)
-			var half: Vector2 = across * 0.5
-			draw_rect(Rect2(corner, half), light)
-			draw_rect(Rect2(corner + half, half), light)
-			draw_rect(Rect2(corner + Vector2(half.x, 0), half), dark)
-			draw_rect(Rect2(corner + Vector2(0, half.y), half), dark)
-			draw_rect(box, Color(body, 0.62))
-		else:
-			draw_rect(box, body)
-		var finish: int = color.drawn_as
-		if finish == F.CHROME or finish == F.METAL:
-			# Bright above, dark below, the way a polished face reflects a
-			# room: sharp on chrome, soft on metallic paint.
-			var strength: float = 0.75 if finish == F.CHROME else 0.4
-			draw_rect(Rect2(corner, Vector2(across.x, across.y * 0.38)), Color(1, 1, 1, strength))
-			draw_rect(Rect2(corner + Vector2(0, across.y * 0.62), Vector2(across.x, across.y * 0.38)),
-				Color(0, 0, 0, strength * 0.6))
-		elif finish == F.PEARL:
-			draw_rect(Rect2(corner, Vector2(across.x, across.y * 0.4)), Color(1, 1, 1, 0.28))
-		elif finish == F.SPECKLE or finish == F.GLITTER or finish == F.OPAL:
-			var dot: Color = Color(color.fleck, 1.0)
-			if finish == F.GLITTER:
-				dot = dot.lightened(0.5)
-			elif finish == F.OPAL:
-				dot = Color(1, 1, 1, 0.8)
-			for at: Vector2 in [Vector2(0.25, 0.3), Vector2(0.7, 0.2), Vector2(0.5, 0.55),
-					Vector2(0.2, 0.75), Vector2(0.78, 0.72)]:
-				draw_rect(Rect2(corner + across * at - Vector2.ONE, Vector2(2, 2)), dot)
-		elif finish == F.GLOW or finish == F.FLUORESCENT:
-			_frame(box.grow(-1.0), 1.5, Color(body.lightened(0.6), 0.9))
-		elif finish == F.MILKY:
-			draw_rect(box, Color(1, 1, 1, 0.3))
-		elif finish == F.RUBBER:
-			draw_rect(Rect2(corner + Vector2(0, across.y * 0.7), Vector2(across.x, across.y * 0.3)),
-				Color(0, 0, 0, 0.3))
-		elif finish == F.FABRIC:
-			for n: int in 3:
-				draw_rect(Rect2(corner + Vector2(across.x * (0.2 + 0.3 * n), 0),
-					Vector2(1, across.y)), Color(0, 0, 0, 0.25))
+		# Drawn as what it is (ColourFace): one face for every colour grid.
+		ColourFace.paint(self, color, box)
 		if made_in > 0:
 			# The part in hand comes in it: a dot in the corner, ringed so
 			# it shows on white as well as on black.
@@ -2219,12 +2213,18 @@ class Swatch extends Button:
 		elif made_in < 0:
 			# Never made in it: dimmed.
 			draw_rect(box, Color(0.11, 0.12, 0.14, 0.6))
+		# The theme's roles, so a chosen one reads on the light theme as on the
+		# dark: its outline the strong line (a white one stands on white, a
+		# black one on black), the chosen one ringed in the accent with the
+		# panel between ring and face, as the inspector's and the target's.
+		var dark: bool = BwTheme.dark
 		if button_pressed:
-			_frame(Rect2(Vector2.ZERO, size), 2.0, Color(1, 1, 1, 0.95))
+			_frame(Rect2(Vector2.ZERO, size), 2.0, BwTokens.colour("accent_edge", dark))
+			_frame(Rect2(Vector2(2, 2), size - Vector2(4, 4)), 1.0, BwTokens.colour("panel", dark))
 		elif is_hovered():
-			_frame(Rect2(Vector2.ZERO, size), 1.0, Color(1, 1, 1, 0.6))
+			_frame(Rect2(Vector2.ZERO, size), 1.0, BwTokens.colour("ink_soft", dark))
 		else:
-			_frame(Rect2(Vector2.ZERO, size), 1.0, Color(0, 0, 0, 0.35))
+			_frame(Rect2(Vector2.ZERO, size), 1.0, BwTokens.colour("line_strong", dark))
 
 	## An outline as four filled strips, for the same reason.
 	func _frame(area: Rect2, width: float, tint: Color) -> void:

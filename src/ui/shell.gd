@@ -1882,7 +1882,7 @@ func open_context(at: Vector2, kind: String = "part") -> void:
 	var paint: int = item_index(menu, "paint")
 	if paint != -1:
 		var colour: PartLibrary.BrickColor = library.color(builder.held_color)
-		menu.set_item_icon(paint, _swatch(colour.shown, 16.0))
+		menu.set_item_icon(paint, _swatch(colour, 16.0))
 		menu.set_item_tooltip(paint, "%s. %s" % [tr("With %s") % tr(colour.name),
 			tr((_commands["paint"] as Command).tip)])
 	TouchSizing.popup_beside(menu, at, false)
@@ -1940,12 +1940,11 @@ func _row_name(popup: PopupMenu, index: int) -> String:
 	return _ids[id] if not popup.is_item_separator(index) and id >= 0 and id < _ids.size() else ""
 
 
-## A square of [param colour] [param tall] units across, for a menu row.
-func _swatch(colour: Color, tall: float) -> ImageTexture:
+## A square of [param colour] [param tall] units across, for a menu row: its
+## face as every colour grid draws it (ColourFace).
+func _swatch(colour: PartLibrary.BrickColor, tall: float) -> ImageTexture:
 	var pixels: int = maxi(roundi(tall * Icons.density(model_area)), 1)
-	var image := Image.create(pixels, pixels, false, Image.FORMAT_RGBA8)
-	image.fill(Color(colour, 1.0))
-	var texture := ImageTexture.create_from_image(image)
+	var texture := ImageTexture.create_from_image(ColourFace.picture(colour, pixels))
 	texture.set_size_override(Vector2i(roundi(tall), roundi(tall)))
 	return texture
 
