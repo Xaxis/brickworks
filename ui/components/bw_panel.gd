@@ -140,6 +140,11 @@ func _open() -> void:
 			sizing.call(&"fingers", content)
 			if dialog.held_foot() != null:
 				sizing.call(&"fingers", dialog.held_foot())
+		# And on a phone no wider than its sheet: a desk's rows flow, its long
+		# lines wrap (My collection's What I own ran 300 points past a 390
+		# phone).
+		if dialog is BwSheet and sizing != null and sizing.has_method(&"fit_sheet"):
+			sizing.call(&"fit_sheet", content, dialog)
 	# A menu off the app bar stands under its control (BwDialog.anchor).
 	dialog.anchor = anchor_to.call() as Control if anchor_to.is_valid() else null
 	dialog.ask()
