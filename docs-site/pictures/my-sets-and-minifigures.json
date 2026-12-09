@@ -1,0 +1,78 @@
+{
+ "$comment": "Your sets and minifigures (collect1). The answers' files are made by tools/web/collect1_docs_files.mjs from this checkout's catalogues: run it again when the catalogue changes, then these.",
+ "shots": [
+  {
+   "id": "collection-minifigures",
+   "source": "site",
+   "route": "/minifigures?theme=Star%20Wars",
+   "viewport": [1280, 860],
+   "themes": ["dark", "light"],
+   "answers": {
+    "/api/share?op=figs": {"file": "docs-site/pictures/files/collect1-figs-star-wars.json"},
+    "/library/fig/fig-018189.webp": {"file": "docs-site/pictures/files/collect1-fig-018189.webp"},
+    "/library/fig/fig-017540.webp": {"file": "docs-site/pictures/files/collect1-fig-017540.webp"},
+    "/library/fig/fig-017471.webp": {"file": "docs-site/pictures/files/collect1-fig-017471.webp"},
+    "/library/fig/fig-017489.webp": {"file": "docs-site/pictures/files/collect1-fig-017489.webp"},
+    "/library/fig/fig-018033.webp": {"file": "docs-site/pictures/files/collect1-fig-018033.webp"},
+    "/library/fig/fig-017482.webp": {"file": "docs-site/pictures/files/collect1-fig-017482.webp"},
+    "/library/fig/fig-017261.webp": {"file": "docs-site/pictures/files/collect1-fig-017261.webp"},
+    "/library/fig/fig-017977.webp": {"file": "docs-site/pictures/files/collect1-fig-017977.webp"}
+   },
+   "wait": "#models article.model.fig img",
+   "crop": [".site-head", "#models article >> nth=7"],
+   "pad": 0,
+   "alt": "The gallery's Minifigures tab on Star Wars: the search asking for a name, a theme or a year, the themes as pills, 1,451 minifigures of 17,405, and eight cards, four to a row, each the figure on white, its name, theme, year, parts and sets, I have it and Want.",
+   "caption": "brickworks.diy/minifigures: every LEGO® minifigure, Star Wars chosen.",
+   "features": ["ui:the gallery's minifigures", "ui:i have it and want on a card"]
+  },
+  {
+   "id": "collection-have",
+   "source": "site",
+   "route": "/library?q=10497",
+   "viewport": [1280, 860],
+   "themes": ["dark", "light"],
+   "use": ["test-account", "signed-in"],
+   "answers": {
+    "/api/share?op=library": {"file": "docs-site/pictures/files/collect1-library-10497.json"},
+    "/library/set/10497-1.webp": {"file": "docs-site/pictures/files/collect1-set-10497-1.webp"},
+    "/api/people?op=keeps": {"signed_in": true, "lists": [], "want": "DocsWish01",
+     "sets": {"10497-1": {"own": 2, "lists": ["DocsWish01"]}}, "models": {}, "figs": {}}
+   },
+   "wait": "#models .keep.have[data-had]",
+   "crop": "#models article >> nth=0",
+   "pad": 16,
+   "alt": "Galaxy Explorer's card, had twice and wanted: its picture, its name, 1,278 parts, 10497-1 · Icons · 2022, then − 2 + where I have it was, Want pressed, and the lists button.",
+   "caption": "I have it and Want on a set's card.",
+   "features": ["ui:i have it and want on a card"]
+  },
+  {
+   "id": "collection-tab-phone",
+   "source": "site",
+   "route": "/profile?tab=sets",
+   "viewport": [390, 844],
+   "themes": ["dark", "light"],
+   "phone": true,
+   "use": ["test-account", "signed-in"],
+   "answers": {
+    "/api/people?op=my_collection": {"file": "docs-site/pictures/files/collect1-my-collection.json"},
+    "/api/share?op=shelves": {"ready": {"models": []}},
+    "/library/set/10497-1.webp": {"file": "docs-site/pictures/files/collect1-set-10497-1.webp"},
+    "/library/set/6080-1.webp": {"file": "docs-site/pictures/files/collect1-set-6080-1.webp"},
+    "/library/set/10297-1.webp": {"file": "docs-site/pictures/files/collect1-set-10297-1.webp"},
+    "/library/set/75313-1.webp": {"file": "docs-site/pictures/files/collect1-set-75313-1.webp"},
+    "/library/set/10305-1.webp": {"file": "docs-site/pictures/files/collect1-set-10305-1.webp"},
+    "/library/fig/fig-000144.webp": {"file": "docs-site/pictures/files/collect1-fig-000144.webp"},
+    "/library/fig/fig-018189.webp": {"file": "docs-site/pictures/files/collect1-fig-018189.webp"},
+    "/library/fig/fig-017540.webp": {"file": "docs-site/pictures/files/collect1-fig-017540.webp"},
+    "/library/fig/fig-017471.webp": {"file": "docs-site/pictures/files/collect1-fig-017471.webp"}
+   },
+   "wait": "#coll-themes .model img",
+   "steps": [{"scroll": "#owned-counts"}, {"pause": 400}],
+   "crop": "viewport",
+   "pad": 0,
+   "alt": "Your collection on a phone: what it adds up to (5 sets, parts, minifigures, themes, 1 wanted), What can I build?, Add sets, Add minifigures and Import a list, I have and I want with a search, and the first theme's cards, each with − n + and Want.",
+   "caption": "Your Collection tab, on a phone.",
+   "features": ["ui:your collection tab"]
+  }
+ ]
+}

@@ -483,8 +483,8 @@ try {
             && savedSaid.favourites.includes(made[0]) && savedSaid.lists.includes(listId) && savedSaid.address === "?tab=saved");
           await shot(page, `saved_${width}_${theme}.png`);
           await page.click('#tabs a[data-tab="sets"]');
-          check(`${label}: Sets, what she owns`, await until(page, () => /^Tell Brickworks what you own/
-            .test(document.getElementById("owned-said").textContent)));
+          check(`${label}: Collection, what she has (nothing yet)`, await until(page, () => /^Nothing here yet/
+            .test(document.getElementById("coll-empty").textContent)));
           await page.click('#tabs a[data-tab="insights"]');
           check(`${label}: Insights, how her models are doing`, await until(page, () => ["ready", "empty", "not-yet"]
             .includes(document.documentElement.dataset.designs), null, 20000));

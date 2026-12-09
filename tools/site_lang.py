@@ -104,7 +104,8 @@ SITE = "https://brickworks.diy"
 LANGUAGES = {"de": "Deutsch", "fr": "Français", "es": "Español"}
 # The pages, by their file, and where each is: / and /download in English.
 PAGES = {"index.html": "", "download.html": "download", "plans.html": "plans", "faq.html": "faq",
-         "compare.html": "compare", "gallery.html": "gallery", "library.html": "library", "gallery-lists.html": "gallery-lists",
+         "compare.html": "compare", "gallery.html": "gallery", "library.html": "library", "minifigures.html": "minifigures",
+         "gallery-lists.html": "gallery-lists",
          "challenge.html": "challenge", "profile.html": "profile", "settings.html": "settings",
          "feed.html": "feed", "notifications.html": "notifications", "builds.html": "builds", "lists.html": "lists",
          "feedback.html": "feedback", "share-model.html": "share-model", "beta.html": "beta", "terms.html": "terms",
@@ -142,7 +143,8 @@ META = {"description", "og:title", "og:description", "og:image:alt", "twitter:ti
 # orangecheck's code's, for its button (web/account.js).
 API_WORDS = {"api/_directory.js": ("KINDS", "SIZES", "SORTS", "WINDOWS", "MADES", "MINE_SORTS", "LDRAW_FROM"),
              "api/_tested.js": ("SAID", "FAILED"), "api/_trust.js": ("TOO_YOUNG",), "web/card.js": ("HOWS", "HOW_SET", "HOW_MODEL", "TRACKS", "APP_MOTIONS"),
-             "api/_library.js": ("SET_SORTS",), "api/_sets.js": ("SETS_SORTS",), "api/plans.js": ("KEPT", "GONE"),
+             "api/_library.js": ("SET_SORTS",), "api/_sets.js": ("SETS_SORTS",), "api/_figs.js": ("FIG_SORTS",),
+             "api/plans.js": ("KEPT", "GONE"),
              "api/_feedback.js": ("THANKS",),
              # What a watch page is told when a line or an ask is refused (buildlive).
              "api/together.js": ("WATCH_WORDS",),
@@ -193,6 +195,7 @@ SIGN_IN_WHY = re.compile(r'"(Sign in\b(?:[^"\\\n]|\\.)*\.)"')
 # their words too: a set's page, which the server makes, and its scripts.
 SAID_ALL = {"web/account.js": (), "web/sign-in.js": (), "web/first-steps.js": (), "web/beta-welcome.js": (), "web/set-page.js": (),
             "web/model-page.js": (), "web/post-kit.js": (), "web/post-rules.js": (), "api/_sets.js": ("setPage", "facts", "structured", "keepBarHtml", "ownCountHtml", "asksHtml"),
+            "api/_figs.js": ("figPage", "figKeepHtml"),
             "api/share.js": ("sharePage", "describe", "pageHead", "creditOf", "licenceWords", "setFacts", "testedMark", "madeFact",
                              "designerRow", "modelledLine", "nextRow", "actionBar", "shareSheet", "mediaStrip", "pageTabs",
                              "partsSection", "listsSection", "buildFigure", "buildsSection", "commentsSection",

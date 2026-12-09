@@ -73,6 +73,7 @@ import { bearer, verify } from "./_auth.js";
 import { db, dbAll, dbCount } from "./_db.js";
 import { Unacceptable, cardOf } from "./_directory.js";
 import { catalogCard, catalogSet } from "./_sets.js";
+import { catalogFig, figCard } from "./_figs.js";
 import { publicTrouble } from "./_trust.js";
 import { withFaces } from "./_faces.js";
 import { refuseFor, standing } from "./_blocks.js";
@@ -80,6 +81,13 @@ import { refuseFor, standing } from "./_blocks.js";
 const ID = /^[A-Za-z0-9]{10}$/;
 /// An item of a list as the pages and the database name one.
 export const KEY = /^(set:[a-z0-9][a-z0-9._]{0,24}-[0-9]{1,3}|model:[A-Za-z0-9]{10})$/;
+/// A minifigure of the catalogue as a page names one (collect1): had in My
+/// collection (api/collection.js op own, fig: true) and wanted on the
+/// person's wishlist, kept in wanted_figs (supabase/wanted_figs.sql), not in
+/// a list of their own: their lists hold sets and models.
+export const FIG_KEY = /^fig:fig-[0-9]{6}$/;
+/// How many minifigures one person wants at most.
+export const MOST_FIGS_WANTED = 5000;
 /// How many sets one list holds; a list's models are api/people.js's
 /// MOST_IN_A_LIST. A wishlist of a few hundred is a long one; caps that bite
 /// are what people hate most in every tool studied (docs/LISTS.md).
@@ -216,16 +224,35 @@ function listSaid(row, counts, origin = "") {
 // ---------------------------------------------------------------------------
 // What the caller has of what a page shows.
 
+/// How many of each minifigure [account] has: fig number -> count.
+async function figCounts(account) {
+  const row = (await db(`collections?owner=eq.${account}&select=sets`))[0];
+  const counts = new Map();
+  for (const one of Array.isArray(row?.sets) ? row.sets : []) {
+    if (!one || one.fig !== true || typeof one.set !== "string") continue;
+    counts.set(one.set, (counts.get(one.set) || 0) + (Number(one.qty) || 0));
+  }
+  return counts;
+}
+
+/// A minifigure of the catalogue by any spelling of its number, as kept
+/// ("fig-000123"), or "" for none.
+export const figOf = (raw) => catalogFig(String(raw ?? "").trim())?.fig || "";
+
 export async function keeps(request, response, { origin = "" } = {}) {
   response.setHeader("Cache-Control", "private, no-store");
   const account = await signed(request);
   const sets = listed(request.query?.sets, setOf);
   const models = listed(request.query?.models, (id) => (ID.test(id) ? id : ""));
-  const [lists, owned, saved] = await Promise.all([
+  const figs = listed(request.query?.figs, figOf);
+  const [lists, owned, saved, hasFigs, wantsFigs] = await Promise.all([
     listsOf(account),
     sets.length ? ownedCounts(account) : new Map(),
     models.length ? db(`model_favourites?account=eq.${account}&model=in.(${models.join(",")})&select=model`) : [],
+    figs.length ? figCounts(account) : new Map(),
+    figs.length ? db(`wanted_figs?account=eq.${account}&fig=in.(${quoted(figs)})&select=fig`) : [],
   ]);
+  const wantedFigs = new Set(wantsFigs.map((row) => row.fig));
   const ids = lists.map((list) => list.id);
   const [inSets, inModels] = ids.length ? await Promise.all([
     sets.length ? dbAll(`collection_sets?collection=in.(${ids.join(",")})&set_num=in.(${quoted(sets)})&select=collection,set_num`,
@@ -243,7 +270,31 @@ export async function keeps(request, response, { origin = "" } = {}) {
       lists: inSets.filter((row) => row.set_num === set).map((row) => row.collection) }])),
     models: Object.fromEntries(models.map((id) => [id, { saved: kept.has(id),
       lists: inModels.filter((row) => row.model === id).map((row) => row.collection) }])),
+    figs: Object.fromEntries(figs.map((fig) => [fig, { own: hasFigs.get(fig) || 0, wanted: wantedFigs.has(fig) }])),
   });
+}
+
+/// Minifigures [figs] wanted by [account] ([on]) or no longer: what was put
+/// in, and what was taken out with when it was wanted (an Undo's back).
+async function keepFigs(account, figs, on, back = {}) {
+  if (!on) {
+    const gone = await db(`wanted_figs?account=eq.${account}&fig=in.(${quoted(figs)})`,
+      { method: "DELETE", prefer: "return=representation" });
+    return { added: [], taken: Object.fromEntries((gone || []).map((row) => [`fig:${row.fig}`, { at: row.at, position: null }])) };
+  }
+  const [total, present] = await Promise.all([
+    dbCount(`wanted_figs?account=eq.${account}`),
+    db(`wanted_figs?account=eq.${account}&fig=in.(${quoted(figs)})&select=fig`),
+  ]);
+  const have = new Set(present.map((row) => row.fig));
+  if (total + figs.filter((fig) => !have.has(fig)).length > MOST_FIGS_WANTED) {
+    throw new Unacceptable(`you want ${MOST_FIGS_WANTED} minifigures already: let one go first`, 409);
+  }
+  const now = new Date().toISOString();
+  const made = await db("wanted_figs?on_conflict=account,fig", { method: "POST",
+    body: figs.map((fig) => ({ account, fig, at: back[`fig:${fig}`]?.at || now })),
+    prefer: "resolution=ignore-duplicates,return=representation" });
+  return { added: (made || []).map((row) => `fig:${row.fig}`), taken: {} };
 }
 
 // ---------------------------------------------------------------------------
@@ -287,6 +338,10 @@ function keysOf(given) {
       const set = setOf(text.slice(4));
       if (!set) throw new Unacceptable(`“${text.slice(4, 40)}” is not a set in the library`);
       out.push(`set:${set}`);
+    } else if (text.startsWith("fig:")) {
+      const fig = figOf(text.slice(4));
+      if (!fig) throw new Unacceptable(`“${text.slice(4, 40)}” is not a minifigure in the catalogue`);
+      out.push(`fig:${fig}`);
     } else if (KEY.test(text)) {
       out.push(text);
     } else {
@@ -310,8 +365,17 @@ export async function keep(request, response) {
   const items = keysOf(body.items);
   const sets = items.filter((key) => key.startsWith("set:")).map((key) => key.slice(4));
   const models = items.filter((key) => key.startsWith("model:")).map((key) => key.slice(6));
+  const figs = items.filter((key) => key.startsWith("fig:")).map((key) => key.slice(4));
+  // A minifigure is wanted or not, on the wishlist alone (collect1).
+  if (figs.length && (body.list !== "want" || figs.length !== items.length)) {
+    throw new Unacceptable("a minifigure goes on your wishlist (list \"want\"), on its own: your lists hold sets and models");
+  }
   await counted(account);
   const back = backOf(body.back, items);
+  if (figs.length) {
+    const { added, taken } = await keepFigs(account, figs, body.on, back);
+    return response.status(200).json({ list: "want", items, on: body.on, added, taken });
+  }
   if (body.list === "saved") {
     if (sets.length) throw new Unacceptable("Saved keeps models; a set is owned, wanted or in a list");
     const { added, taken } = await keepSaved(account, models, body.on, back);
@@ -510,6 +574,96 @@ export async function ownedShown(account) {
   }
 }
 
+/// [row]'s (a collections row's sets) sets, minifigures of the catalogue and
+/// other minifigures (a BrickLink number a photo or a file brought), each
+/// with how many are kept and the last place it was kept at, a number the
+/// catalogue does not know left out of the first two: {sets: [{entry, qty,
+/// at}], figs: [{entry, qty, at}], others: [{fig, name, qty}]}.
+export function collectionOf(sets) {
+  const bySet = new Map();
+  const byFig = new Map();
+  const others = new Map();
+  (Array.isArray(sets) ? sets : []).forEach((one, at) => {
+    if (!one || typeof one.set !== "string") return;
+    const key = one.set.toLowerCase();
+    const qty = Number(one.qty) || 0;
+    if (one.fig === true) {
+      const entry = catalogFig(key);
+      const into = entry ? byFig : others;
+      const was = into.get(key);
+      into.set(key, { entry, fig: key, name: typeof one.name === "string" ? one.name : was?.name || "",
+        qty: (was?.qty || 0) + qty, at: Math.max(was?.at ?? -1, at) });
+      return;
+    }
+    const entry = catalogSet(key);
+    if (!entry) return;
+    const was = bySet.get(key);
+    bySet.set(key, { entry, qty: (was?.qty || 0) + qty, at: Math.max(was?.at ?? -1, at) });
+  });
+  return { sets: [...bySet.values()], figs: [...byFig.values()],
+    others: [...others.values()].map(({ fig, name, qty }) => ({ fig, name, qty })) };
+}
+
+/// What a collection adds up to: {sets (copies), unique, parts, figs (those
+/// had and those in the sets had), themes (top themes), wanted}.
+export function collectionTotals(kept, wanted = 0) {
+  const themes = new Set();
+  let sets = 0;
+  let parts = 0;
+  let figs = 0;
+  for (const one of kept.sets) {
+    sets += one.qty;
+    parts += one.entry.parts * one.qty;
+    figs += one.entry.figs * one.qty;
+    if (one.entry.theme[0]) themes.add(one.entry.theme[0]);
+  }
+  for (const one of [...kept.figs, ...kept.others]) {
+    figs += one.qty;
+    if (one.entry?.theme[0]) themes.add(one.entry.theme[0]);
+  }
+  return { sets, unique: kept.sets.length, parts, figs, themes: themes.size, wanted };
+}
+
+/// GET ?op=my_collection (session): the caller's whole collection as their
+/// profile's Collection tab shows it (collect1): what it adds up to, every
+/// set and minifigure they have as cards with how many (the last kept
+/// first), the others by number and name, and what they want, sets and
+/// minifigures; and whether their profile shows it.
+export async function myCollection(request, response) {
+  response.setHeader("Cache-Control", "private, no-store");
+  const account = await signed(request);
+  const [row, wishlist, figsWanted, shows] = await Promise.all([
+    db(`collections?owner=eq.${account}&select=sets`).then((rows) => rows[0] || null),
+    wishlistOf(account),
+    dbAll(`wanted_figs?account=eq.${account}&select=fig,at`, "at.desc,fig"),
+    ownedShown(account),
+  ]);
+  const setsWanted = wishlist
+    ? await dbAll(`collection_sets?collection=eq.${wishlist}&select=set_num,at`, "at.desc,set_num") : [];
+  const kept = collectionOf(row?.sets);
+  const latest = (a, b) => b.at - a.at;
+  const wantSets = setsWanted.map((one) => catalogSet(one.set_num)).filter(Boolean);
+  const wantFigs = figsWanted.map((one) => catalogFig(one.fig)).filter(Boolean);
+  // Each card says how many they have and whether they want it, so the tab
+  // draws it so at once (web/card.js haveHtml).
+  const setsHad = new Map(kept.sets.map((one) => [one.entry.set, one.qty]));
+  const figsHad = new Map(kept.figs.map((one) => [one.entry.fig, one.qty]));
+  const setsSought = new Set(wantSets.map((entry) => entry.set));
+  const figsSought = new Set(wantFigs.map((entry) => entry.fig));
+  const setCard = (entry) => ({ ...catalogCard(entry), owned_qty: setsHad.get(entry.set) || 0, wanted: setsSought.has(entry.set) });
+  const aFigCard = (entry) => ({ ...figCard(entry), owned_qty: figsHad.get(entry.fig) || 0, wanted: figsSought.has(entry.fig) });
+  return response.status(200).json({
+    totals: collectionTotals(kept, wantSets.length + wantFigs.length),
+    shows,
+    have: {
+      sets: kept.sets.sort(latest).map((one) => setCard(one.entry)),
+      figs: kept.figs.sort(latest).map((one) => aFigCard(one.entry)),
+      others: kept.others,
+    },
+    want: { sets: wantSets.map(setCard), figs: wantFigs.map(aFigCard) },
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Shared by a link (supabase/lists_link.sql).
 
@@ -612,7 +766,7 @@ export const OWNED_SORTS = ["added", "year", "pieces", "name"];
 /// total (as filtered), page, more, cards}. Each card a set's, with how
 /// many they own (owned_qty). A set the library does not know (a number
 /// typed in the app) is counted but not shown.
-export async function ownedShowcase(account, { theme = "", decade = "", size = "", q = "", sort = "added", page = 1 } = {}) {
+export async function ownedShowcase(account, { theme = "", decade = "", size = "", q = "", sort = "added", page = 1, withFigs = false } = {}) {
   const row = (await db(`collections?owner=eq.${account}&select=sets`))[0];
   const kept = new Map();
   (Array.isArray(row?.sets) ? row.sets : []).forEach((one, at) => {
@@ -622,11 +776,19 @@ export async function ownedShowcase(account, { theme = "", decade = "", size = "
     kept.set(key, { qty: (was?.qty || 0) + (Number(one.qty) || 0), at: Math.max(was?.at ?? -1, at) });
   });
   const known = [...kept].map(([key, held]) => ({ entry: catalogSet(key), ...held })).filter((one) => one.entry);
+  // A profile's Collection (collect1): the minifigures of the catalogue they
+  // have too, each a card among the sets; their lists' I own is sets alone.
+  const had = withFigs ? collectionOf(row?.sets).figs : [];
   const themes = new Map();
   const decades = new Map();
   let sets = 0;
   let pieces = 0;
-  let figs = 0;
+  let figs = had.reduce((n, one) => n + one.qty, 0);
+  for (const one of had) {
+    const top = one.entry.theme[0] || "";
+    if (top) themes.set(top, (themes.get(top) || 0) + 1);
+    if (one.entry.year) decades.set(Math.floor(one.entry.year / 10) * 10, (decades.get(Math.floor(one.entry.year / 10) * 10) || 0) + 1);
+  }
   for (const one of known) {
     sets += one.qty;
     pieces += one.entry.parts * one.qty;
@@ -637,7 +799,7 @@ export async function ownedShowcase(account, { theme = "", decade = "", size = "
   }
   const words = String(q || "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
   const range = OWNED_SIZES[size];
-  const shown = known.filter((one) => (!theme || one.entry.theme[0] === theme)
+  const shown = [...known, ...had.map((one) => ({ ...one, fig: true }))].filter((one) => (!theme || one.entry.theme[0] === theme)
     && (!decade || Math.floor(one.entry.year / 10) * 10 === Number(decade))
     && (!range || (one.entry.parts >= range[0] && one.entry.parts <= range[1]))
     && words.every((word) => `${one.entry.set} ${one.entry.name}`.toLowerCase().includes(word)));
@@ -654,7 +816,7 @@ export async function ownedShowcase(account, { theme = "", decade = "", size = "
     themes: [...themes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
     decades: [...decades].sort((a, b) => b[0] - a[0]),
     total: shown.length, page, more: shown.length > start + ITEMS_PAGE,
-    cards: shown.slice(start, start + ITEMS_PAGE).map((one) => ({ ...catalogCard(one.entry), owned_qty: one.qty })),
+    cards: shown.slice(start, start + ITEMS_PAGE).map((one) => ({ ...(one.fig ? figCard(one.entry) : catalogCard(one.entry)), owned_qty: one.qty })),
   };
 }
 
