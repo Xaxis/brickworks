@@ -277,14 +277,21 @@ func _step(name: String, act: Callable, more: Array = []) -> void:
 	var phone: Variant = _main.get("_phone")
 	if phone is PhoneShell:
 		seen.append([(phone as PhoneShell).hint(), phone])
+		# The status line as its label draws it, read first: the label draws
+		# nothing in the language itself (its words are said there as they are
+		# fitted), so it was never read, and every line of it stood in English,
+		# "Undid: placed Plate 1×2" under German (reds5).
+		var strip: Label = (phone as PhoneShell).get("_strip_words") as Label
+		if strip != null and strip.is_visible_in_tree() and not strip.text.is_empty():
+			seen.push_front([(phone as PhoneShell).status_words(), phone, strip.text])
 	var had: Dictionary = {}
 	for one: Array in seen:
 		var english: String = one[0]
 		if english.strip_edges().is_empty() or had.has(english):
 			continue
 		had[english] = true
-		var drawn: String = (one[1] as Node).atr(english) if is_instance_valid(one[1]) \
-			else (Language.says(english) if _lang != "en" else english)
+		var drawn: String = str(one[2]) if one.size() > 2 else (one[1] as Node).atr(english) \
+			if is_instance_valid(one[1]) else (Language.says(english) if _lang != "en" else english)
 		if drawn.is_empty():
 			drawn = english
 		_read.append([_lang, english, drawn])
