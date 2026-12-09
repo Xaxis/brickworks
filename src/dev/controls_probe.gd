@@ -203,13 +203,15 @@ func _run() -> void:
 	# one too narrow for either starts with neither.
 	bin_dock.set_open(true, false)
 	var columns_were: Array = [bin_dock.is_open(), chat_dock.is_open()]
+	# Tab moves the keys and never folds a panel (uxaudit6 #4); Focus the
+	# model (Ctrl+\) folds them.
 	_press(KEY_TAB)
 	await process_frame
-	_assert("Tab folds both panels away", not bin_dock.is_open() and not chat_dock.is_open())
 	_press(KEY_TAB)
 	await process_frame
-	_assert("Tab brings them back as they were (%s)" % str(columns_were),
+	_assert("Tab twice folds no panel (%s)" % str(columns_were),
 		[bin_dock.is_open(), chat_dock.is_open()] == columns_were)
+	get_root().gui_release_focus()
 
 	# The search box has to end up with the caret in it, or "/" is a key
 	# that appears to do nothing at all.

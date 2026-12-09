@@ -131,7 +131,7 @@ ui:about and the licences
 
 ### Updates {#updates}
 
-The desktop app keeps itself up to date. **Tools › Settings…**, **Updates** chooses how: **Automatic** (the default) puts a new version in place when you quit, **Ask first** waits for you, **Off** asks nothing. A notice above the model offers **What's new**, **Update and restart** and **Later**. **Help › Check for updates…** asks at once, **Help › Restart Brickworks** restarts, and **Help › Reinstall Brickworks…** repairs an install, keeping your models and settings. It installs only what its own release signed, never an older version, and puts the old copy back if the new one does not start.
+The desktop app keeps itself up to date. **Tools › Settings…**, **Updates** chooses how: **Automatic** (the default) puts a new version in place when you quit, **Ask first** waits for you, **Off** asks nothing. The bell's list then says a new version is out, what it changes under it, and **Update and restart**. **Help › Check for updates…** asks at once, **Help › Restart Brickworks** restarts, and **Help › Reinstall Brickworks…** repairs an install, keeping your models and settings. It installs only what its own release signed, never an older version, and puts the old copy back if the new one does not start.
 
 <!-- covers
 ui:update notice

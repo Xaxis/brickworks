@@ -348,9 +348,12 @@ func _online() -> void:
 		_notice.showing() and named.has("update_restart") and named.has("update_later")
 			and named.has("update_whats_new")
 			and (named["update_restart"] as Button).text == "Update and restart")
-	(named["update_whats_new"] as LinkButton).pressed.emit()
-	await _frames(2)
-	_check("What's new shows the release notes", _texts(_notice).contains("A release the updater probe made."))
+	# What a person reads: under the studio's frame the strip over the model
+	# stays down (studio2) and the bell's list says it, the release notes
+	# under its words.
+	var line: String = await _bell_line()
+	_check("the bell's line says what is out, What's new under it: %s" % line.replace("\n", " / "),
+		line.contains("Brickworks 99.0.0 is out") and line.contains("A release the updater probe made."))
 	(named["update_later"] as Button).pressed.emit()
 	_updater.changed.emit()
 	await _frames(2)
@@ -475,7 +478,9 @@ func _online() -> void:
 			and FileAccess.file_exists(stage.path_join("latest.json")))
 	await _frames(2)
 	named = _notice.controls_by_name()
-	_check("the notice says it is ready", _notice.showing() and _texts(_notice).contains("Brickworks 99.0.0 is ready"))
+	line = await _bell_line()
+	_check("the bell's line says it is ready: %s" % line.replace("\n", " / "),
+		_notice.showing() and line.contains("Brickworks 99.0.0 is ready"))
 
 	# Not changed since it was last written, as a model opened from the
 	# command line is not: what is on screen is what comes back all the same.
@@ -571,6 +576,25 @@ func _put(path: String, bytes: PackedByteArray) -> void:
 
 
 ## Every label's and button's words under [param node].
+## The update's line in the bell's list as a person reads it: the app bar's
+## bell opened, the line's words and what more, then the list put away.
+func _bell_line() -> String:
+	var bar: ModelBar = _main.get("_bar")
+	# What the bell's press runs (ModelBar.open_notices), its list kept.
+	var popover: BwPopover = Notices.open_list(bar.bell)
+	await _frames(3)
+	var said: String = ""
+	var listed: Control = Notices.board().get("_open")
+	if is_instance_valid(listed):
+		var row: Node = listed.get_node_or_null(^"notice_update")
+		if row != null:
+			said = _texts(row)
+	if is_instance_valid(popover):
+		popover.close()
+	await _frames(3)
+	return said
+
+
 func _texts(node: Node) -> String:
 	var said: String = ""
 	for child: Node in node.find_children("*", "", true, false):

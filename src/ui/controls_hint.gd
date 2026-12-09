@@ -320,8 +320,10 @@ static func for_keyboard() -> Array[Binding]:
 		keyed(["parts_list"], "parts"),
 		keyed(["minifig"], "minifigure"),
 		keyed(["brickify"], "brickify a 3D model"),
-		Binding.new(["Tab"], "panels"),
-		Binding.new(["F6"], "the keys to the toolbar, the parts and the colours, and back"),
+		Binding.new(["Tab", "Shift+Tab"], "the next control, the one before"),
+		# A browser keeps F6 for its address bar (uxaudit6 #4).
+		Binding.new(["Ctrl+F6" if OS.has_feature("web") else "F6"],
+			"the next part of the window: the bars, the panels, the timeline, the model"),
 		keyed(["search"], "search"),
 		Binding.new(["F1"], "this list"),
 		keyed(["settings"], "settings"),

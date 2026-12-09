@@ -407,14 +407,16 @@ a:focus-visible { border-radius: var(--r-1); }
    so it opens with no script, which the site's security policy would
    not run inline anyway. */
 .menu { display: none; position: relative; }
-.menu summary {
-	list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: var(--control-h);
-	padding: 0 14px; border-radius: var(--control-radius);
-	border: 1px solid var(--line-strong); font-size: var(--t-body); color: var(--ink); background: var(--panel);
-	box-shadow: var(--highlight);
-}
+/* Menu is an icon button (.icon-btn, three lines named "Menu"), as the app
+   draws its menu, beside the header's magnifier and drawn as it is: no
+   edge, the icon in the words' quieter colour, the panel's ground under
+   the pointer and while open (uxfixM: it was the word in a box). Signed
+   in it is your avatar (.account-btn, web/follow.js). */
+.menu summary { list-style: none; cursor: pointer; }
 .menu summary::-webkit-details-marker { display: none; }
-.menu[open] summary { background: var(--panel); }
+.site-head .menu > summary.icon-btn { padding: 0; border-color: transparent; color: var(--ink-soft); }
+.site-head .menu > summary.icon-btn:hover, .site-head .menu[open] > summary.icon-btn { color: var(--ink); background: var(--panel); }
+.site-head .menu > summary.icon-btn .icon { width: 22px; height: 22px; }
 .menu-list {
 	position: absolute; right: 0; top: calc(100% + 8px); min-width: 220px;
 	display: grid; padding: 6px; border-radius: var(--r-3);
@@ -595,7 +597,15 @@ a:focus-visible { border-radius: var(--r-1); }
    bar keeps its place and nothing moves (CLS +0). Hidden from the start, so
    it never shows for a frame before the script says "no"; were the script
    never to run, the home's own box is still the page's search. */
-:root[data-signed="in"] body:has(.home-acts > .find) .site-head .site-search:not([data-ceded="no"]) {
+:root[data-signed="in"] body:has(.home-acts > .find) .site-head .site-search:not([data-ceded="no"]),
+/* One search a page (uxfixM): a page whose head has its own search for "/"
+   (the gallery and its tabs, which it filters; /search, which it asks
+   again) shows that one alone, at every width. The header's box and its
+   "/" sat one above the other on the gallery, two boxes for one page.
+   Hidden as the home's cede hides it, the bar keeping its place, so going
+   from page to page moves nothing; "/" is the page's own
+   (web/site-search.js slash). */
+body:has(.page-head [role="search"] [aria-keyshortcuts="/"]) .site-head .site-search {
 	visibility: hidden; opacity: 0;
 }
 .site-search { transition: opacity var(--motion-open) var(--ease), visibility var(--motion-open); }
@@ -1684,8 +1694,16 @@ dialog.keep-panel.at-foot::backdrop { background: var(--scrim); }
 	font: inherit; font-size: var(--t-tiny); font-weight: 500; line-height: 20px; white-space: nowrap;
 	color: var(--ink-soft); text-decoration: none;
 }
-a.pill, button.pill, summary.pill { min-height: 32px; padding: 5px 12px; font-size: var(--t-small); color: var(--ink); cursor: pointer; }
-a.pill:hover, button.pill:hover, summary.pill:hover { border-color: var(--ink-faint); background: var(--panel); }
+a.pill, button.pill, summary.pill, label.pill { min-height: 32px; padding: 5px 12px; font-size: var(--t-small); color: var(--ink); cursor: pointer; }
+a.pill:hover, button.pill:hover, summary.pill:hover, label.pill:hover { border-color: var(--ink-faint); background: var(--panel); }
+/* A choice of one as pills (uxfixM: Start a thread's board, which was four
+   grey radios out of line with their words): label.pill holding a real
+   radio, .visually-hidden, so the arrows, Space and a screen reader work
+   as on any radio group; the chosen one edged as a pressed pill is, and
+   the focus ring drawn round the pill. */
+label.pill { position: relative; }
+label.pill:has(> input:checked) { border-color: var(--accent-edge); background: var(--panel-hi); }
+label.pill:has(> input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
 summary.pill { width: fit-content; list-style: none; }
 summary.pill::-webkit-details-marker { display: none; }
 .pill.good { color: var(--green); border-color: var(--green); font-weight: 600; }
@@ -2532,7 +2550,7 @@ a.badge.accent:hover { border-color: var(--accent-edge); background: var(--panel
 		transform var(--motion) var(--ease), filter var(--motion) var(--ease);
 }
 .cta:active, :where(button:not(.link)):active, .icon-btn:active, a.pill:active, button.pill:active,
-summary.pill:active, .segmented button:active, .menu summary:active { transform: scale(0.97); }
+summary.pill:active, label.pill:active, .segmented button:active, .menu summary:active { transform: scale(0.97); }
 .cta:active { filter: brightness(0.95); }
 .tabs a:active, .tabs button:active { color: var(--ink); background: var(--panel); }
 .nav a:active, .menu-list a:active, .menu-list > button:active { background: var(--panel-hi); }
@@ -3167,7 +3185,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 	   lay over the Save under its note (touchfit2). Weightless
 	   (:where), so a component that places its own (absolute, a stretched
 	   link's z-index) keeps it. */
-	:where(a.pill, button.pill, summary.pill, a.link, button.link:not(.sort), .model a.who, .crumbs a, .talk-crumbs a,
+	:where(a.pill, button.pill, summary.pill, label.pill, a.link, button.link:not(.sort), .model a.who, .crumbs a, .talk-crumbs a,
 		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply,
 		.post-head .face, .post-who a.who, .person-row .face, .person-row .names a, .list-row > .row-face, .row-title a,
 		:is(h2, h3, h4, figcaption) > a:only-child:not([class], .talk-row-title a), .lead > .note > a, .hear p > a, .how > a,
@@ -3175,7 +3193,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 		.post-title a, .shared-by a.who, .comment-head a, .composer-foot a, .log-head > a, a.keep-manage, .obj-empty a,
 		details.more-langs > summary, :is(td, dd) > a, .table th > a, .beta-bar > .beta-name,
 		.beta-bar .tester) { position: relative; }
-	:where(a.pill, button.pill, summary.pill, a.link, button.link:not(.sort), .model a.who, .crumbs a, .talk-crumbs a,
+	:where(a.pill, button.pill, summary.pill, label.pill, a.link, button.link:not(.sort), .model a.who, .crumbs a, .talk-crumbs a,
 		.feed-head > a, .section-head > a, .scroller-head > a, .talk-row .talk-row-meta a, .talk-row-reply,
 		.post-head .face, .post-who a.who, .person-row .face, .person-row .names a, .list-row > .row-face, .row-title a,
 		:is(h2, h3, h4, figcaption) > a:only-child:not([class], .talk-row-title a), .lead > .note > a, .hear p > a, .how > a,

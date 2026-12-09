@@ -8417,6 +8417,13 @@
       "entry": "tools/web/sitecollection_flow.mjs",
       "reach": "node --env-file=.env tools/web/relay_server.mjs PORT; heavy node --env-file=.env tools/web/sitecollection_flow.mjs --url=http://127.0.0.1:PORT --out=DIR   (local only: a throwaway account, deleted after)",
       "area": "collection"
+    },
+    {
+      "kind": "cli",
+      "label": "toolslot probe",
+      "entry": "src/dev/toolslot_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh toolslot_probe --pictures=DIR (and PROBE_SIZE=390x844 ... --phone): Simulate, Motions, Stress and Comments each the right column's tab named for the tool with its x, the parts still open, the model at least 780 of 1440, one column width for every tool, their words plain first, Comments beside the model with Post; on a phone each a Sheet with its grip (uxfixK)",
+      "area": "design-system"
     }
   ]
 }

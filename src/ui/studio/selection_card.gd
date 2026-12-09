@@ -299,6 +299,8 @@ func _ready() -> void:
 	shell.world.rebuilt.connect(func(_b: int, _batches: int, _t: int) -> void: refresh())
 	if shell.inspector != null:
 		shell.inspector.steps_planned.connect(_on_steps_planned)
+	# A step edit moves no part: the step is asked again (Shell.steps_edited).
+	shell.steps_edited.connect(_on_steps_planned)
 	visibility_changed.connect(refresh)
 	if fit_tall:
 		size_flags_vertical = Control.SIZE_FILL
@@ -376,7 +378,9 @@ func _axis_field(into: Container, letter: String, says: String, unit: String) ->
 	spin.custom_minimum_size.x = 30.0
 	spin.tooltip_text = tr(says)
 	spin.select_all_on_focus = true
-	spin.accessibility_name = "%s %s" % [letter, tr(says)]
+	# "X: Tipped forward, in degrees", its letter and its words apart, so
+	# each is found in the languages ("X Tipped forward..." had no German).
+	spin.accessibility_name = "%s: %s" % [letter, tr(says)]
 	row.add_child(spin)
 	var edit: LineEdit = spin.get_line_edit()
 	edit.theme_type_variation = &"AxisNumber"
@@ -422,11 +426,13 @@ func _step_button(command: String, words: String) -> Button:
 	var button := Button.new()
 	button.name = "inspect_" + command
 	button.theme_type_variation = &"StepperButton"
-	button.text = words
 	button.custom_minimum_size = Vector2(32, BwTokens.CONTROL_SMALL)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var said: Variant = shell.command(command)
 	button.tooltip_text = said.words if said != null else command
+	# A picture, its name the command's with its key (Keymap.spoken): its
+	# words "+" were all a screen reader said of it (uxaudit6 #9).
+	Icons.glyph_button(button, "plus" if words == "+" else "minus", Keymap.spoken(button.tooltip_text, command))
 	FocusGuard.by_keyboard(button)
 	button.pressed.connect(func() -> void:
 		shell.run(command)

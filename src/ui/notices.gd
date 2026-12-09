@@ -13,7 +13,8 @@
 ## progress, the challenge's days left), never repeats. The newest first;
 ## each with one action, or a few equal choices (a copy's first acts:
 ## Recolour a part, Add a part, Build it), any of which runs and takes the
-## notice away: one beside its words, several in a row under them. The
+## notice away, laid in a row with its words as every notice's line is
+## (NoticeRows). The
 ## list's look is the menus' (BwPopover in the Menu role's face, the line
 ## pictures, the muted ink for when and what more). Errors that need an
 ## answer are a BwDialog, never a notice. The frame (studio2) owns the bell
@@ -26,11 +27,10 @@ signal changed
 
 ## The list holds at most this many, the oldest going first.
 const MOST := 20
-## The popover's width, in units, and a notice's words' in it, beside its
-## action or alone.
+## The popover's width, in units, and a notice's line's in it: its words
+## and its choices (NoticeRows).
 const WIDE := 340.0
 const WORDS_WIDE := 300.0
-const WORDS_BESIDE_ACT := 180.0
 
 var _items: Array[Dictionary] = []
 ## The list open now, for [method controls_by_name].
@@ -48,13 +48,17 @@ static func board() -> Notices:
 ## and the line picture [param icon] (BwLineIcons; the bell's when "").
 ## [param read]: listed as seen, no yellow dot for it (what is said again at
 ## every start, as the month's challenge, after its first telling).
-## [param more]: the choices after the first, each [words, Callable].
+## [param as_written]: [param detail] drawn as given, in no language (a
+## release's own notes). [param more]: the choices after the first, each
+## [words, Callable].
 static func post(id: String, words: String, act_words: String = "", act: Callable = Callable(),
-		detail: String = "", icon: String = "", read: bool = false, more: Array = []) -> void:
+		detail: String = "", icon: String = "", read: bool = false, as_written: bool = false,
+		more: Array = []) -> void:
 	var list: Notices = board()
 	list._remove(id)
 	list._items.push_front({"id": id, "words": words, "detail": detail, "act_words": act_words,
-		"act": act, "more": more.duplicate(), "at_ms": Time.get_ticks_msec(), "read": read, "icon": icon})
+		"act": act, "more": more.duplicate(), "at_ms": Time.get_ticks_msec(), "read": read, "icon": icon,
+		"as_written": as_written})
 	while list._items.size() > MOST:
 		list._items.pop_back()
 	list.changed.emit()
@@ -173,9 +177,8 @@ static func controls_by_name() -> Dictionary:
 	return out
 
 
-## One notice's row: its picture, its words over when and what more, and its
-## action at the right; several choices in a row under the words, the words
-## the list's whole width. [param pressed] takes which choice.
+## One notice's row: its picture, then its words and its choices in one
+## NoticeRows over when and what more. [param pressed] takes which choice.
 static func _row(item: Dictionary, pressed: Callable) -> Control:
 	var row := HBoxContainer.new()
 	row.name = "notice_" + str(item["id"])
@@ -194,37 +197,41 @@ static func _row(item: Dictionary, pressed: Callable) -> Control:
 	var choices: Array = _acts_of(item)
 	# Words that wrap are measured at a width they are given: with none, a
 	# line of them was a letter wide and the list as tall as the window.
-	words.custom_minimum_size.x = WORDS_BESIDE_ACT if choices.size() == 1 else WORDS_WIDE
+	words.custom_minimum_size.x = WORDS_WIDE
 	row.add_child(words)
+	# Its words and its choices laid as every notice's line is (NoticeRows,
+	# the theme pass): the row of buttons beside the words where both fit,
+	# under them at the right where not, one under another where the row is
+	# wider than the line. A copy's three first acts are one such row.
+	var line := NoticeRows.new()
+	line.name = "notice_line"
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_child(line)
 	var said := Label.new()
 	said.text = str(item["words"])
 	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	said.theme_type_variation = &"DialogBody"
-	said.custom_minimum_size.x = words.custom_minimum_size.x
-	words.add_child(said)
+	line.add_child(said)
 	var more := Label.new()
 	var ago: String = _ago(int(item["at_ms"]))
 	more.text = ago if str(item["detail"]).is_empty() else "%s · %s" % [str(item["detail"]), ago]
+	# What more as it was written ([param as_written]: a release's own notes),
+	# never a sentence of it put in the language alone: "… whole.
+	# Bauanleitung…" in a German line (reds5). Its when in the language.
+	if bool(item.get("as_written", false)) and not str(item["detail"]).is_empty():
+		more.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		more.text = "%s · %s" % [str(item["detail"]), TranslationServer.translate(ago)]
 	more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	more.theme_type_variation = &"FieldHelp"
 	more.custom_minimum_size.x = words.custom_minimum_size.x
 	words.add_child(more)
-	# One choice beside the words; several in a row of their own under them,
-	# as wide as the words, each its own button.
-	var acts: HBoxContainer = null
-	if choices.size() > 1:
-		acts = HBoxContainer.new()
-		acts.name = "notice_acts"
-		acts.theme_type_variation = &"ActionRow"
-		words.add_child(acts)
 	for which: int in choices.size():
 		var button := Button.new()
 		button.name = "notice_act_" + str(item["id"]) + ("" if which == 0 else "_%d" % (which + 1))
 		button.text = str((choices[which] as Array)[0])
 		button.theme_type_variation = &"SecondaryButton"
-		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		button.pressed.connect(pressed.bind(which))
-		(acts if acts != null else row).add_child(button)
+		line.add_child(button)
 	return row
 
 

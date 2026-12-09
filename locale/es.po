@@ -4079,7 +4079,7 @@ msgstr "«%s» tal como se guardó %s"
 msgid "kept “%s” — nothing opened"
 msgstr "«%s» conservado — no se ha abierto nada"
 
-msgid "opened %s — %d bricks"
+msgid "opened %s — %d parts"
 msgstr "%s abierto — %d piezas"
 
 msgid "Opening %s…"
@@ -7204,7 +7204,7 @@ msgstr "Volver al modelo completo"
 msgid "Step %d of %d"
 msgstr "Paso %d de %d"
 
-msgid "%d of %d bricks"
+msgid "%d of %d parts"
 msgstr "%d de %d piezas"
 
 msgid "%s, %d of %d"
@@ -7213,8 +7213,8 @@ msgstr "%s, %d de %d"
 msgid "%s, put on"
 msgstr "%s, colocado"
 
-msgid "As made: the order the bricks standing were placed in"
-msgstr "Tal como se hizo: el orden en que se colocaron los ladrillos en pie"
+msgid "As made: the order the parts standing were placed in"
+msgstr "Tal como se hizo: el orden en que se colocaron las piezas en pie"
 
 msgid "then put it on"
 msgstr "luego colócalo"
@@ -21091,10 +21091,10 @@ msgid "The change was for the model open before this one; nothing was changed."
 msgstr "La modificación era para el modelo abierto antes que este; no se cambió nada."
 
 # questions (2026-12-06): one name question, the app's own dialogs and toasts
-msgid "Opened %s · %s bricks"
+msgid "Opened %s · %s parts"
 msgstr "%s abierto · %s piezas"
 
-msgid "Opened %s · 1 brick"
+msgid "Opened %s · 1 part"
 msgstr "%s abierto · 1 pieza"
 
 msgid "Rules"
@@ -22497,3 +22497,255 @@ msgstr "El reto de este mes…"
 
 msgid "Enter the challenge…"
 msgstr "Participar en el reto…"
+
+msgid "Close the tool"
+msgstr "Cerrar la herramienta"
+
+msgid "Simulate"
+msgstr "Simular"
+
+msgid "Hidden colours"
+msgstr "Colores ocultos"
+
+msgid "Finish"
+msgstr "Acabado"
+
+msgid "How much each joint carries"
+msgstr "Cuánto carga cada unión"
+
+msgid "Comments on the model's parts"
+msgstr "Comentarios sobre las piezas del modelo"
+
+msgid "Put the comments away: they stay on their parts"
+msgstr "Guardar los comentarios: se quedan en sus piezas"
+
+msgid "Post it on the part selected, for everyone who builds this model"
+msgstr "Publicarlo en la pieza seleccionada, para todos los que construyen este modelo"
+
+msgid "On the %s. Kept with the model and seen by whoever builds it with you."
+msgstr "En la pieza %s. Se guarda con el modelo y lo ve quien lo construya contigo."
+
+msgid "Click a part to comment on it."
+msgstr "Haz clic en una pieza para comentarla."
+
+msgid "Show me"
+msgstr "Muéstramelo"
+
+msgid "Turn the model to where it goes wrong, and light the parts"
+msgstr "Girar el modelo hasta donde falla y resaltar las piezas"
+
+msgid "Details"
+msgstr "Detalles"
+
+msgid "How much of it turns, what a loop slides, and what spins or sits on nothing, part by part"
+msgstr "Cuánto gira, qué desliza un bucle y qué gira libre o no se apoya en nada, pieza por pieza"
+
+msgid "Jams: two gears try to turn at different speeds."
+msgstr "Se atasca: dos engranajes intentan girar a velocidades distintas."
+
+msgid "Jams: %s."
+msgstr "Se atasca: %s."
+
+msgid "Stops part way: %s."
+msgstr "Se detiene a medio camino: %s."
+
+msgid "Turns, but %s spins freely: nothing drives it."
+msgstr "Gira, pero %s gira libre: nada lo mueve."
+
+msgid "Turns, but %d parts spin freely: nothing drives them."
+msgstr "Gira, pero %d piezas giran libres: nada las mueve."
+
+msgid "Turns, but a gear sits on nothing that turns it."
+msgstr "Gira, pero un engranaje no está sobre nada que lo haga girar."
+
+msgid "Turns freely all the way round."
+msgstr "Gira libremente toda la vuelta."
+
+msgid "Turns freely."
+msgstr "Gira libremente."
+
+msgid "Details: the camera"
+msgstr "Detalles: la cámara"
+
+msgid "Where the view looks from as the motion plays: its keys, or once round the model"
+msgstr "Desde dónde mira la vista mientras se reproduce el movimiento: sus claves, o una vuelta al modelo"
+
+msgid "Holds well: the weakest joint carries %s of what it can."
+msgstr "Aguanta bien: la unión más débil carga %s de lo que puede."
+
+msgid "Details: the weakest joints"
+msgstr "Detalles: las uniones más débiles"
+
+msgid "Every joint that alone holds what is past it, the weakest first"
+msgstr "Cada unión que sostiene sola lo que hay más allá, la más débil primero"
+
+msgid "Lift by a part"
+msgstr "Levantar por una pieza"
+
+msgid "Swing by a part"
+msgstr "Balancear por una pieza"
+
+msgid "Tips over to the %s: add weight on the other side."
+msgstr "Se vuelca hacia el borde %s: añade peso al otro lado."
+
+msgid "Tips over to the %s."
+msgstr "Se vuelca hacia el borde %s."
+
+msgid "Stands, only just: add weight on the other side."
+msgstr "Se sostiene, por poco: añade peso al otro lado."
+
+msgid "Stands, only just: widen it to the %s."
+msgstr "Se sostiene, por poco: ensánchalo hacia el borde %s."
+
+msgid "Stands, only just."
+msgstr "Se sostiene, por poco."
+
+msgid "Stands all the way round."
+msgstr "Se sostiene durante toda la vuelta."
+
+msgid "Stands."
+msgstr "Se sostiene."
+
+msgid "the next control, the one before"
+msgstr "el control siguiente, el anterior"
+
+msgid "the next part of the window: the bars, the panels, the timeline, the model"
+msgstr "la siguiente parte de la ventana: las barras, los paneles, la línea de tiempo, el modelo"
+
+msgid "Placing %s: Enter puts one down"
+msgstr "Colocando %s: Intro coloca una"
+
+msgid "the arrows turn the view under it, with Shift slide it"
+msgstr "las flechas giran la vista debajo, con Mayús la desplazan"
+
+msgid "Select the parts for the new step first; Next step (%s) ends this step here"
+msgstr "Selecciona primero las piezas del paso nuevo; Paso siguiente (%s) termina este paso aquí"
+
+msgid "Right-click for the step's edits; double-click to name it"
+msgstr "Clic derecho para editar el paso; doble clic para ponerle nombre"
+
+msgid "Name this step"
+msgstr "Pon nombre a este paso"
+
+msgid "The name of step %d"
+msgstr "El nombre del paso %d"
+
+msgid "Hide %s"
+msgstr "Ocultar %s"
+
+msgid "Show %s"
+msgstr "Mostrar %s"
+
+msgid "Hide the left panel"
+msgstr "Ocultar el panel izquierdo"
+
+msgid "Show the left panel"
+msgstr "Mostrar el panel izquierdo"
+
+msgid "Hide the inspector"
+msgstr "Ocultar el inspector"
+
+msgid "Show the right panel"
+msgstr "Mostrar el panel derecho"
+
+msgid "%s (not saved)"
+msgstr "%s (no guardado)"
+
+msgid "%s, %s. Set its key"
+msgstr "%s, %s. Asignar su tecla"
+
+msgid "%s, a set's number"
+msgstr "%s, el número de un set"
+
+msgid "A, what you have"
+msgstr "A, lo que tienes"
+
+msgid "B, what you want to build"
+msgstr "B, lo que quieres construir"
+
+msgid "In all, the selection counted"
+msgstr "En total, contando la selección"
+
+msgid "Steps: drag the selection onto one to move it there"
+msgstr "Pasos: arrastra la selección a uno para moverla allí"
+
+msgid "Previous"
+msgstr "Anterior"
+
+msgid "Back to one view"
+msgstr "Volver a una sola vista"
+
+msgid "The whole model again"
+msgstr "De nuevo el modelo entero"
+
+msgid "turn the other way"
+msgstr "girar en el otro sentido"
+
+msgid "tip it back"
+msgstr "inclinarla de vuelta"
+
+msgid "swing it back"
+msgstr "girarla de vuelta"
+
+msgid "the colour before"
+msgstr "el color anterior"
+
+msgid "the colour after"
+msgstr "el color siguiente"
+
+msgid "take the part under the pointer into hand"
+msgstr "tomar en la mano la pieza bajo el puntero"
+
+msgid "lift the part under the pointer, or the selection, to move it"
+msgstr "levantar la pieza bajo el puntero, o la selección, para moverla"
+
+msgid "move the selection away; with none, slide the view"
+msgstr "alejar la selección; sin selección, desplazar la vista"
+
+msgid "move the selection left; with none, slide the view"
+msgstr "mover la selección a la izquierda; sin selección, desplazar la vista"
+
+msgid "move the selection nearer; with none, slide the view"
+msgstr "acercar la selección; sin selección, desplazar la vista"
+
+msgid "move the selection right; with none, slide the view"
+msgstr "mover la selección a la derecha; sin selección, desplazar la vista"
+
+msgid "move the selection away; with none, tilt the view"
+msgstr "alejar la selección; sin selección, inclinar la vista"
+
+msgid "move the selection nearer; with none, tilt the view"
+msgstr "acercar la selección; sin selección, inclinar la vista"
+
+msgid "move the selection left; with none, turn the view"
+msgstr "mover la selección a la izquierda; sin selección, girar la vista"
+
+msgid "move the selection right; with none, turn the view"
+msgstr "mover la selección a la derecha; sin selección, girar la vista"
+
+msgid "raise the selection; with none, zoom in"
+msgstr "subir la selección; sin selección, acercar el zoom"
+
+msgid "lower the selection; with none, zoom out"
+msgstr "bajar la selección; sin selección, alejar el zoom"
+
+msgid "turn the part in hand, or the selection, left"
+msgstr "girar la pieza en la mano, o la selección, a la izquierda"
+
+msgid "turn the part in hand, or the selection, right"
+msgstr "girar la pieza en la mano, o la selección, a la derecha"
+
+msgid "tip the part in hand, or the selection, forward"
+msgstr "inclinar la pieza en la mano, o la selección, hacia delante"
+
+msgid "tip the part in hand, or the selection, back"
+msgstr "inclinar la pieza en la mano, o la selección, hacia atrás"
+
+msgid "turn the selection 45° left"
+msgstr "girar la selección 45° a la izquierda"
+
+msgid "turn the selection 45° right"
+msgstr "girar la selección 45° a la derecha"
+
+msgid "select the same colour, the same part, both, or all joined, in turn"
+msgstr "seleccionar por turnos el mismo color, la misma pieza, ambos o todo lo unido"

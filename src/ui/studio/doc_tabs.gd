@@ -116,7 +116,9 @@ func _init() -> void:
 	_new = Button.new()
 	_new.name = "doc_new"
 	_new.theme_type_variation = &"IconButton"
-	_new.text = "+"
+	# A picture, never "+" as its words, which a screen reader read after
+	# its name, "New tab: +" (uxaudit6 #9).
+	Icons.glyph_button(_new, "plus", "New tab", 14.0)
 	# A new tab, the model shown kept (ModelBar.new_tab): "New tab (Ctrl+T)"
 	# once the commands are known (tell_new_tip).
 	_new.tooltip_text = "New tab"
@@ -608,6 +610,11 @@ func dress_name() -> void:
 		shown.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_name.add_child(shown)
 		shown.resized.connect(show_name)
+		# And as the field's own room changes, which is what it is cut to: the
+		# label is never narrower than the words it holds, so a field made
+		# narrower under it (a phone's top bar giving way at 150%) left it
+		# drawn at its old width, "Wide prob" over Undo (wide150, reds5).
+		_name.resized.connect(show_name)
 		_name.text_changed.connect(show_name.unbind(1))
 		_name.focus_entered.connect(show_name)
 		_name.focus_exited.connect(show_name)
