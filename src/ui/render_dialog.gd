@@ -410,13 +410,18 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
+## Return, in the shortcut pass: the BwDialog that holds this panel takes
+## every key its controls did not in its own shortcut pass, so an unhandled
+## handler here never heard Return (buildvideo_probe, uxfixH). A child hears
+## the shortcut pass before its dialog, and after the controls: a size typed
+## into Custom's fields is still theirs.
+func _shortcut_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	get_viewport().set_input_as_handled()
-	# Return after the controls have had it: a size typed into Custom's
-	# fields is theirs.
 	var key := event as InputEventKey
+	if key == null or not key.pressed or key.keycode not in [KEY_ENTER, KEY_KP_ENTER]:
+		return
+	get_viewport().set_input_as_handled()
 	if key != null and key.pressed and not key.echo and key.keycode in [KEY_ENTER, KEY_KP_ENTER] \
 			and not is_rendering():
 		# Return presses the primary: Save once a render is drawn and held.
