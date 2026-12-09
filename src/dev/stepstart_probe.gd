@@ -244,10 +244,13 @@ func _sets_at_step_one() -> void:
 				not _blue_of_five().has("steps_next")
 				and (_at_words().begins_with(tr("Done")) or _at_words() == "%d/%d" % [_last(), _last()]))
 		else:
+			# One accent, the theme's faces only (stepsbar, 12-07): Done is the
+			# strip's secondary, never a blue of its own (uxaudit6 #3).
 			var done: Button = _steps.controls_by_name().get("steps_done")
 			var face := done.get_theme_stylebox("normal") as StyleBoxFlat if done != null else null
-			_check("...Done is the one lit blue (%s)" % ("lit" if face != null and face.bg_color == Look.STRONG
-				else "not lit"), face != null and face.bg_color == Look.STRONG)
+			_check("...Done is the theme's secondary, no blue (%s)" % (done.theme_type_variation
+				if done != null else &""), done != null and done.theme_type_variation == &"SecondaryButton"
+				and (face == null or face.bg_color != Look.STRONG))
 		if index == 0:
 			await _pic("A2_%s_last_step" % row[1])
 		_steps.to_start()
@@ -338,12 +341,19 @@ func _new_step() -> void:
 	if _layout == "phone":
 		_steps.call("open_more")
 		await _frames(10)
+	else:
+		# At a desk the step edits are Edit steps' (stepsbar, 12-07): New
+		# step on the strip beside Merge with next, its pencil pressed.
+		var edit: Button = _steps.controls_by_name().get("steps_edit")
+		if edit != null and edit.is_visible_in_tree():
+			edit.pressed.emit()
+			await _frames(10)
 	var named: Dictionary = _steps.controls_by_name()
 	var button: Button = named.get("steps_new")
 	var shown: bool = button != null and button.is_visible_in_tree()
 	await _pic("D1_new_step_shown")
-	if not _check("New step is on the bar%s, on the line with Back and Next (%s)"
-			% [" (in More)" if _layout == "phone" else "", "shown" if shown else "not shown"], shown):
+	if not _check("New step is on the bar%s (%s)"
+			% [" (in More)" if _layout == "phone" else ", Edit steps on", "shown" if shown else "not shown"], shown):
 		return
 	if _layout == "phone":
 		_steps.call("_close_more")
