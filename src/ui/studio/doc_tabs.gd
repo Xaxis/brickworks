@@ -116,7 +116,9 @@ func _init() -> void:
 	_new = Button.new()
 	_new.name = "doc_new"
 	_new.theme_type_variation = &"IconButton"
-	_new.text = "+"
+	# A picture, never "+" as its words, which a screen reader read after
+	# its name, "New tab: +" (uxaudit6 #9).
+	Icons.glyph_button(_new, "plus", "New tab", 14.0)
 	# A new tab, the model shown kept (ModelBar.new_tab): "New tab (Ctrl+T)"
 	# once the commands are known (tell_new_tip).
 	_new.tooltip_text = "New tab"

@@ -605,11 +605,11 @@ func _dock(host: Control) -> void:
 	var content: Control = dock.content()
 	var collapse: Button = dock.get_node("%Collapse")
 	_check("a dock is a region named by its title, its chevron named for what it does",
-		(dock.get_node("%Panel") as Control).accessibility_name == "Parts" and collapse.accessibility_name == "Collapse Parts")
+		(dock.get_node("%Panel") as Control).accessibility_name == "Parts" and collapse.accessibility_name == "Hide Parts")
 	collapse.pressed.emit()
 	await _wait_ms(300)
 	_check("its chevron folds it to its title", dock.is_folded and not content.visible
-		and collapse.accessibility_name == "Expand Parts")
+		and collapse.accessibility_name == "Show Parts")
 	var grip: Control = dock.get_child(dock.get_child_count(true) - 1, true)
 	dock.fold(false, false)
 	await _frames(2)

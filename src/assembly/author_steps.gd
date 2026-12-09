@@ -1825,7 +1825,7 @@ static func blocked_swap(world: BrickWorld, section: String, step: int, by: int,
 	for upper: AABB in high:
 		for lower: AABB in low:
 			if _stands_on(upper, lower):
-				return ("that step cannot go %s: parts of the later step stand on the earlier "
+				return ("That step cannot go %s: parts of the later step stand on the earlier "
 					+ "one's, and would be put down in the air") % ["earlier" if by < 0 else "later"]
 	return ""
 

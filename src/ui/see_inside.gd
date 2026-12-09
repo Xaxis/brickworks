@@ -1157,7 +1157,9 @@ func _build_bar() -> void:
 	_ends.add_child(_ghost_box)
 
 	_close = _button("×")
+	Icons.glyph_button(_close, "close", "")
 	Keymap.tell(_close, "The whole model again   {cut}")
+	Keymap.tell(_close, "The whole model again ({cut})", &"accessibility_name")
 	_close.pressed.connect(func() -> void: set_cut(false))
 	_ends.add_child(_close)
 	_show_controls()

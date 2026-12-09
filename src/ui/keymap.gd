@@ -731,7 +731,43 @@ static func tell(control: Control, template: String, property: StringName = &"to
 	var told: Dictionary = control.get_meta(&"key_words", {})
 	told[property] = template
 	control.set_meta(&"key_words", told)
-	control.set(property, filled(template, true))
+	control.set(property, _told(template, property))
+
+
+## A template told as [param property] wants it: a name read out in the
+## one grammar ([method spoken_of]), anything else as the menus write it.
+static func _told(template: String, property: StringName) -> String:
+	return spoken_of(template) if property == &"accessibility_name" else filled(template, true)
+
+
+## What a screen reader says for a control with [param words] that does
+## [param action]: "Undo, Ctrl+Z", its key as the menus write it, or the
+## words alone where it has none. The one grammar a control says its key in
+## (uxaudit6 #9): never "Undo   Ctrl+Z", "Hide the left panel (Ctrl+[)",
+## "Undo: Ctrl-Z" or "turn the other way: shift-R".
+static func spoken(words: String, action: String) -> String:
+	var key: String = written(action) if has(action) else ""
+	return words if key.is_empty() else "%s, %s" % [words, key]
+
+
+## [param template]'s words said as [method spoken] says them: each
+## {action} taken out of the words, with the brackets or the comma it stood
+## in, and its key said after them ("Hide the left panel ({panel_left})" is
+## "Hide the left panel, Ctrl+["). An action with no key says nothing, never
+## its row in the menus, which is a tooltip's help, not a name.
+static func spoken_of(template: String) -> String:
+	var keys := PackedStringArray()
+	for found: RegExMatch in _token.search_all(template):
+		var action: String = found.get_string(2)
+		var key: String = written(action) if has(action) else ""
+		if not key.is_empty():
+			keys.append(key)
+	var words: String = _token.sub(template, "", true).replace("()", "").strip_edges()
+	words = _spaces.sub(words, " ", true).trim_suffix(":").trim_suffix(",").strip_edges()
+	return words if keys.is_empty() else "%s, %s" % [words, ", ".join(keys)]
+
+
+static var _spaces: RegEx = RegEx.create_from_string(r"\s{2,}")
 
 
 ## Everything [method tell] said under [param root], with the keys as they
@@ -741,4 +777,4 @@ static func retell(root: Node) -> void:
 		if node.has_meta(&"key_words"):
 			var told: Dictionary = node.get_meta(&"key_words")
 			for property: StringName in told:
-				node.set(property, filled(str(told[property]), true))
+				node.set(property, _told(str(told[property]), property))

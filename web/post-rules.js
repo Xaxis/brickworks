@@ -255,7 +255,7 @@ export function checksOf(place, facts, made) {
     out.push(rule("parts", PAGES.rebrickableParts, lines[0].toLowerCase() === "part,color,quantity" && lines.length > 1 ? "keeps" : "fails",
       say("Its parts as a CSV Rebrickable imports"), say("No parts list came")));
     out.push(rule("instructions", PAGES.rebrickableSteps, "yours", say("Building instructions: pictures, a PDF or the model's file"),
-      say("Brickworks keeps no PDF of its booklet: open it in the viewer and save it as a PDF")));
+      say("Brickworks keeps no PDF of its booklet: open it in the studio and save it as a PDF")));
     out.push(rule("images", PAGES.rebrickableSteps, images.length >= 1 ? "keeps" : "fails", say("Pictures of it"),
       say("This kit has {n}", { n: images.length })));
     out.push(rule("link", PAGES.rebrickableSteps, link ? "keeps" : "fails", say("The words carry its link")));

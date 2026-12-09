@@ -2873,8 +2873,12 @@ class Cell extends Button:
 		set(value):
 			finger_badge = value
 			badge.flat = value
-			badge.custom_minimum_size = Vector2(PartsDock.FINGER, PartsDock.FINGER) if value else Vector2.ZERO
+			_size_badge()
 			queue_redraw()
+	## The count the badge draws, "+25": drawn by the badge itself, never its
+	## words, which a screen reader read as a button of its own named "+25";
+	## its name says what it counts (uxaudit6 #9).
+	var count_words: String = ""
 	var star: TextureRect
 	var info: PartLibrary.PartInfo = null
 	## A construction's (Techniques), where [member info] is null.
@@ -2914,6 +2918,9 @@ class Cell extends Button:
 		add_child(badge)
 		badge.toggled.connect(func(_on: bool) -> void: queue_redraw())
 		badge.visibility_changed.connect(queue_redraw)
+		badge.draw.connect(_draw_count)
+		badge.mouse_entered.connect(badge.queue_redraw)
+		badge.mouse_exited.connect(badge.queue_redraw)
 		star = TextureRect.new()
 		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -2925,17 +2932,41 @@ class Cell extends Button:
 	## square: drawn by the tile, under the count's words ([member
 	## finger_badge]).
 	func _draw_badge() -> void:
-		if not finger_badge or not badge.visible or badge.text.is_empty():
+		if not finger_badge or not badge.visible or count_words.is_empty():
 			return
 		var style: StyleBox = badge.get_theme_stylebox(&"pressed" if badge.button_pressed else &"normal")
 		var font: Font = badge.get_theme_font(&"font")
 		if style == null or font == null:
 			return
-		var words: Vector2 = font.get_string_size(badge.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		var words: Vector2 = font.get_string_size(count_words, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			badge.get_theme_font_size(&"font_size"))
 		var pill: Vector2 = words + style.get_minimum_size()
 		var middle: Vector2 = badge.position + badge.size * 0.5
 		draw_style_box(style, Rect2((middle - pill * 0.5).round(), pill.ceil()))
+
+	## The badge's count, in its middle, in the colour its words had.
+	func _draw_count() -> void:
+		var font: Font = badge.get_theme_font(&"font")
+		if font == null or count_words.is_empty():
+			return
+		var tall: int = badge.get_theme_font_size(&"font_size")
+		var colour: Color = badge.get_theme_color(&"font_pressed_color" if badge.button_pressed
+			else (&"font_hover_color" if badge.is_hovered() else &"font_color"))
+		var words: Vector2 = font.get_string_size(count_words, HORIZONTAL_ALIGNMENT_LEFT, -1, tall)
+		var at := Vector2((badge.size.x - words.x) * 0.5,
+			(badge.size.y - font.get_height(tall)) * 0.5 + font.get_ascent(tall))
+		badge.draw_string(font, at.round(), count_words, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, colour)
+
+	## The badge as big as its count and its pill, or a fingertip square.
+	func _size_badge() -> void:
+		var style: StyleBox = badge.get_theme_stylebox(&"normal")
+		var font: Font = badge.get_theme_font(&"font")
+		var words: Vector2 = font.get_string_size(count_words, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			badge.get_theme_font_size(&"font_size")) if font != null else Vector2(16.0, 14.0)
+		words.y = font.get_height(badge.get_theme_font_size(&"font_size")) if font != null else words.y
+		var pill: Vector2 = (words + (style.get_minimum_size() if style != null else Vector2.ZERO)).ceil()
+		badge.custom_minimum_size = Vector2(maxf(PartsDock.FINGER, pill.x), maxf(PartsDock.FINGER, pill.y)) \
+			if finger_badge else pill
 
 	## Its children laid in [param cell] at its size, a tile or a row.
 	func lay(cell: Vector2, as_row: bool) -> void:
@@ -3078,9 +3109,12 @@ class Cell extends Button:
 		number_label.text = "%s · %s" % [info.id, PartsDock.kind_said(info.category)] \
 			if listed and not info.category.is_empty() else info.id
 		badge.visible = versions > 0
-		badge.text = "+%d" % versions
+		count_words = "+%d" % versions
+		badge.text = ""
+		_size_badge()
 		badge.reset_size()
 		_place_badge()
+		badge.queue_redraw()
 		# Said in words on hover and to a screen reader, which heard "+25" as
 		# a button of its own (uxaudit6 items 2 and 9); the count line under
 		# the search is the "+" sign's legend.
@@ -3105,8 +3139,10 @@ class Cell extends Button:
 				ThumbTile.sketch_for(tile, thumbs)
 		star.texture = star_icon if PartShelf.is_favourite(info.id) else null
 		tooltip_text = "%s · %s\n%s" % [said, info.id, tr("Drag it into the model, or click to take it")]
-		accessibility_name = "%s %s" % [said, info.id]
-		accessibility_description = ""
+		# Its name and number, a pause between them, and the count its badge
+		# shows said with it: the badge was a "+25" of its own (uxaudit6 #9).
+		accessibility_name = "%s, %s" % [said, info.id]
+		accessibility_description = badge.tooltip_text if versions > 0 else ""
 
 	## The colour a set's tile is taken in, or -1 for any other tile.
 	func set_colour() -> int:

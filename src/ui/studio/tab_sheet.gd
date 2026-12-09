@@ -80,9 +80,8 @@ func _fill_rows() -> void:
 		var close := Button.new()
 		close.name = "tab_sheet_close_%d" % n
 		close.theme_type_variation = &"IconButton"
-		close.text = "×"
 		close.tooltip_text = "Close %s" % _titles[n]
-		close.accessibility_name = "Close %s" % _titles[n]
+		Icons.glyph_button(close, "close", "Close %s" % _titles[n], 14.0)
 		close.custom_minimum_size = Vector2(BwTokens.CONTROL_TOUCH, BwTokens.CONTROL_TOUCH)
 		close.pressed.connect(func() -> void: closing.emit(n))
 		line.add_child(close)
