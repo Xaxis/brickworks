@@ -494,7 +494,8 @@ they have. A Claude connector belongs to the account that switched it on.
   first save (`notice_act_share_offer`, `ModelStore.first_save`, once, never
   while the first build runs) open the panel and publish by link in the same
   press, not listed; signed out the panel's Sign in to publish is the door;
-  `first_build_probe` (i) and (j). It is kept with the model as `0 !BRICKWORKS SHARE <id>` in the
+  `first_build_probe` (i) and (j); the bell's offer pressed once another
+  model is open shares nothing and says so, (k). It is kept with the model as `0 !BRICKWORKS SHARE <id>` in the
   autosave and saves (`ModelStore.share_id`, `with_share`, `share_in`; never in
   what is published or exported), so publishing the same model again updates
   the same link, and "Publish again" after Unpublish brings it back there. A
