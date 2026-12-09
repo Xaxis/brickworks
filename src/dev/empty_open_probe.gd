@@ -29,6 +29,15 @@
 ## every way, a failed File › Open says nothing, and a version or library
 ## model that did not open renamed the house, or credited it, while a part
 ## of it was on its way.
+##
+## With document tabs (always on since tabfix, 12-07), the person's opens
+## (File › Open, Open recent, Collection, From a file, the library) put the
+## model in a tab of its own beside the house's, which keeps the house, its
+## name and its undo; the rest (the reload offer, Versions, a shared link,
+## Claude's) open in place, in the tab shown. Each case starts from the
+## house's tab alone. One that did not open leaves the house's tab shown and
+## no tab more: on pre261 72043cdfc File › Open of a file that is not LDraw
+## left an empty Untitled tab shown over it (redprobes3).
 extends SceneTree
 
 const HOUSE := "Empty Open Probe House"
@@ -48,6 +57,15 @@ var _bar: ModelBar
 var _shell: Shell
 var _tools: AppTools
 var _texts: Dictionary = {}
+var _docs: DocumentManager
+## The house's document: the window's first, Main's own.
+var _home: ModelDocument
+
+## The ways that open a model in a tab of its own beside the one shown
+## (ModelBar.ask_to_replace); every other opens in place.
+const BESIDE: Array[String] = ["File › Open (a saved model)", "File › Open recent",
+	"Collection › Open", "File › Open from a file (the desktop's dialog, the web's picker)",
+	"the library (?library=, Open in a new tab)"]
 
 
 ## A gallery that answers with the model it is given.
@@ -93,6 +111,8 @@ func _run() -> void:
 	_builder = _main.get("_builder")
 	_bar = _main.get("_bar")
 	_shell = _main.get("_shell")
+	_docs = _main.get("_docs")
+	_home = _docs.active().doc
 	_store.keeps = true
 	_tools = AppTools.new()
 	_tools.app = _main
@@ -147,9 +167,9 @@ func _run() -> void:
 				"the library (?library=, Open in a new tab)"]:
 			await _case(way[0], way[1], GARBLED, true)
 
-	print("\na big model opened over frames, put away before it is down")
+	print("\na big model opened over frames, and another asked for before it is down")
 	await _paced_case("File › Open of the house over it")
-	await _paced_case("New over it")
+	await _paced_case("New in place over it")
 
 	print("\nstart-up (the working model restored)")
 	await _restore_case(EMPTY)
@@ -166,6 +186,7 @@ func _run() -> void:
 ## began; then [param kind] opened by [param way], and what is on the
 ## baseplate held to what that file holds.
 func _case(way: String, open_by: Callable, kind: String, in_flight: bool) -> void:
+	await _house_tab_alone()
 	_write_files()
 	_store.open(ModelStore.saved_path(HOUSE))
 	_bar.opened.emit(_parts_on())
@@ -195,19 +216,33 @@ func _case(way: String, open_by: Callable, kind: String, in_flight: bool) -> voi
 	var said: String = str(await open_by.call(kind))
 	_store.awaited = _store.awaited.filter(func(p: LdrModel.Placement) -> bool:
 		return p.part_id != "nosuchpart_on_its_way")
+	# What the person sees a frame on: a tab that an open made and did not
+	# open in is gone by then (Main._give_back_tab).
+	for _n: int in 3:
+		await process_frame
 	var name: String = _bar.model_name()
 	var window: String = _main.get_window().title
 	var tag: String = "%s%s" % [kind.trim_prefix("Empty Open Probe ").to_lower(),
 		", parts of the house on their way" if in_flight else ""]
+	var shown: ModelDocument = _docs.active().doc
+	var beside: bool = way in BESIDE
 	if kind == EMPTY:
-		var parts: int = _parts_on()
+		_check("%s: opens %s (%d tabs: %s)" % [tag, "in a tab of its own, shown" if beside
+			else "in place, in the house's tab", _docs.views.size(), _tabs()],
+			(shown != _home and _docs.views.size() == 2) if beside
+				else (shown == _home and _docs.views.size() == 1))
+		var parts: int = _parts_in(shown)
 		_check("%s: opens as an empty model, %d parts on the baseplate (%s)" % [tag, parts, said.left(90)],
 			parts == 0)
 		_check("%s: called %s in the store, the bar and the window (%s / %s / %s)" % [tag, expect,
-			_store.title, name, window],
-			_store.title == expect and name == expect and window.begins_with(expect + " — "))
-		_check("%s: nothing to undo into the house (%d steps)" % [tag, _builder.history_depth()],
-			_builder.history_depth() == 0)
+			shown.store.title, name, window],
+			shown.store.title == expect and name == expect and window.begins_with(expect + " — "))
+		_check("%s: nothing to undo into the house (%d steps)" % [tag, shown.builder.history_depth()],
+			shown.builder.history_depth() == 0)
+		if beside:
+			_check("%s: the house's tab keeps the house, %d parts of %d, its name and its undo (%s, %d steps of %d)"
+				% [tag, _parts_on(), house_now, _store.title, _builder.history_depth(), depth],
+				_parts_on() == house_now and _store.title == HOUSE and _builder.history_depth() == depth)
 		# The model just opened saved where it came from, as a session saves
 		# what it has opened: the house's parts must not go there.
 		var file: String = ModelStore.saved_path(expect)
@@ -221,6 +256,8 @@ func _case(way: String, open_by: Callable, kind: String, in_flight: bool) -> voi
 		if expect != EMPTY and expect != HOUSE:
 			_forget(expect)
 		return
+	_check("%s: the house's tab shown, and no tab more (%d tabs: %s)" % [tag, _docs.views.size(), _tabs()],
+		shown == _home and _docs.views.size() == 1)
 	var parts: int = _parts_on()
 	_check("%s: the house stays on the baseplate, %d parts of %d" % [tag, parts, house_now],
 		parts == house_now)
@@ -232,13 +269,18 @@ func _case(way: String, open_by: Callable, kind: String, in_flight: bool) -> voi
 	_check("%s: and says it did not open: \"%s\"" % [tag, said.left(110)],
 		said.to_lower().contains("could not") or said.to_lower().contains("not open")
 			or said.to_lower().contains("no model") or said.to_lower().contains("not an ldraw")
-			or said.to_lower().contains("none of"))
+			or said.to_lower().contains("none of")
+			# ModelBar.not_opened_words, since the sentences (9283ed7e6).
+			or said.to_lower().contains("not a model brickworks can open"))
 
 
 ## Orthanc, laid a slice at a time as File › Open lays a big model, and
-## [param then] done while it is being laid: whatever was done is what the
-## baseplate holds, under its name, and the open says it did not open.
+## [param then] done while it is being laid. New in place: the baseplate
+## holds the new model, under its name, and Orthanc's open says it did not
+## open. File › Open: Orthanc lands whole first, in its tab, and the house
+## opens in a tab of its own.
 func _paced_case(then: String) -> void:
+	await _house_tab_alone()
 	_write_files()
 	_store.open(ModelStore.saved_path(HOUSE))
 	_bar.opened.emit(_parts_on())
@@ -261,9 +303,32 @@ func _paced_case(then: String) -> void:
 			break
 		await process_frame
 	var said: String = _bar.status_text()
-	var expect: String = ModelStore.UNTITLED if then.begins_with("New") else HOUSE
-	var parts: int = _parts_on()
+	for _n: int in 3:
+		await process_frame
 	_check("%s: caught while Orthanc was being laid" % then, caught)
+	if not then.begins_with("New"):
+		# The person's File › Open, with tabs: Orthanc's open lands first
+		# (ModelBar.until_landed), whole in its own tab, and the house goes in
+		# a tab of its own beside it: nothing of either is put away.
+		var shown: ModelDocument = _docs.active().doc
+		var landed: int = int(answer[0]) if not answer.is_empty() else -1
+		_check("%s: Orthanc's open lands first, whole in its tab (answered %d, %d parts there)" % [then,
+			landed, _parts_on()], landed > 1000 and _parts_on() == landed)
+		_check("%s: the house in a tab of its own, shown (%d tabs: %s)" % [then, _docs.views.size(),
+			_tabs()], shown != _home and _docs.views.size() == 2)
+		_check("%s: which holds the house's %d parts (%d)" % [then, house_parts, _parts_in(shown)],
+			_parts_in(shown) == house_parts)
+		_check("%s: called %s in the store, the bar and the window (%s / %s / %s)" % [then, HOUSE,
+			shown.store.title, _bar.model_name(), _main.get_window().title],
+			shown.store.title == HOUSE and _bar.model_name() == HOUSE
+				and _main.get_window().title.begins_with(HOUSE + " — "))
+		_check("%s: nothing to undo into Orthanc (%d steps)" % [then, shown.builder.history_depth()],
+			shown.builder.history_depth() == 0)
+		return
+	# New in place (the bar's own, as a tab's × and a session's begin make
+	# one): Orthanc's open is put away.
+	var expect: String = ModelStore.UNTITLED
+	var parts: int = _parts_on()
 	_check("%s: Orthanc's open says it did not open (answered %s): \"%s\"" % [then,
 		str(answer[0]) if not answer.is_empty() else "nothing", said.left(100)],
 		not answer.is_empty() and int(answer[0]) < 0 and said.contains("orthanc"))
@@ -420,6 +485,7 @@ func _set_shared(kind: String) -> void:
 ## The working model of the last session [param kind], restored on an empty
 ## baseplate as the window starts.
 func _restore_case(kind: String) -> void:
+	await _house_tab_alone()
 	_world.clear()
 	_builder.lattice.clear()
 	_store.scenery.clear()
@@ -480,6 +546,35 @@ func _forget(name: String) -> void:
 
 func _parts_on() -> int:
 	return _world.brick_count() - _store.scenery.size()
+
+
+## The parts of the model in [param doc]'s tab.
+func _parts_in(doc: ModelDocument) -> int:
+	return doc.world.brick_count() - doc.store.scenery.size()
+
+
+## The window's tabs by their models' names, in order.
+func _tabs() -> String:
+	var names: PackedStringArray = []
+	for view: DocView in _docs.views:
+		names.append(view.doc.store.title + (" (shown)" if view == _docs.active() else ""))
+	return ", ".join(names)
+
+
+## The house's tab, the window's first, shown and alone on the strip: each
+## case begins where the person had only the house open. The tabs earlier
+## cases opened are taken off as a closed tab is (DocumentManager.remove).
+func _house_tab_alone() -> void:
+	var view: DocView = _docs.view_of(_home)
+	if view == null:
+		view = _docs.unpark(_home)
+	_docs.show_view(view)
+	for other: DocView in _docs.views.duplicate():
+		if other != view:
+			_docs.remove(other)
+	_main.call("_show_tabs")
+	for _n: int in 3:
+		await process_frame
 
 
 func _file_parts(path: String) -> int:
