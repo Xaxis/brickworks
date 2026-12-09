@@ -217,7 +217,7 @@ func _ready() -> void:
 	_facts.columns = 2
 	_facts.theme_type_variation = &"FactGrid"
 	facts_column.add_child(_facts)
-	_split = BwSplit.make("inspector_model", scroll, facts_scroll, 160.0, tr("Model"))
+	_split = BwSplit.make("inspector_model", scroll, facts_scroll, 160.0, "Model")
 	_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(_split)
 	# Build together's page in the split's place, the column's height under the

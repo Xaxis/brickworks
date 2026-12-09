@@ -681,7 +681,7 @@ func _build() -> void:
 	# Under a finger the browser is a sheet's, its colours the Colour sheet's.
 	if not by_finger:
 		_hand_all.toggle_mode = true
-		_split = BwSplit.make("parts_colours", body, _hand, 96.0, tr("Colours"))
+		_split = BwSplit.make("parts_colours", body, _hand, 96.0, "Colours")
 		_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		column.add_child(_split)
 		hand_row.add_child(_split.fold_button())
