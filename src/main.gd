@@ -12787,6 +12787,23 @@ func _open_colours(anchor: Control) -> void:
 		return
 	var picker := ColourPicker.new()
 	picker.library = _library
+	_dress_picker(picker)
+	# No taller than the window has room for with the title row and its face.
+	var room: float = get_viewport().get_visible_rect().size.y - BwPopover.EDGE * 2.0 - COLOURS_CHROME
+	picker.custom_minimum_size = Vector2(COLOURS_SIZE.x, clampf(room, COLOURS_LEAST, COLOURS_SIZE.y))
+	var popover: BwPopover = BwPopover.open_at(anchor, picker, tr("All colours"), true)
+	_colour_picker = picker
+	picker.picked.connect(func(code: int) -> void:
+		pick_colour(code)
+		popover.close())
+	# The keys in its search, a colour found by typing its name.
+	picker.focus_search.call_deferred()
+
+
+## A picker dressed for what a colour would act on now, as every picker is
+## (the inspector's popover, the Parts panel's colours grown in place): the
+## part whose colours lead, the colour lit as in use, "Only parts made in it".
+func _dress_picker(picker: ColourPicker) -> void:
 	# What the part in hand (or the one selected) comes in, first.
 	if _swatch_paints():
 		# What is selected is what a colour paints: its part's colours lead
@@ -12802,16 +12819,6 @@ func _open_colours(anchor: Control) -> void:
 		# "Only parts made in it": the browser lists by the bin's box.
 		picker.only_made = _bin.get("_only_made")
 	picker.chosen = _colour_in_use()
-	# No taller than the window has room for with the title row and its face.
-	var room: float = get_viewport().get_visible_rect().size.y - BwPopover.EDGE * 2.0 - COLOURS_CHROME
-	picker.custom_minimum_size = Vector2(COLOURS_SIZE.x, clampf(room, COLOURS_LEAST, COLOURS_SIZE.y))
-	var popover: BwPopover = BwPopover.open_at(anchor, picker, tr("All colours"), true)
-	_colour_picker = picker
-	picker.picked.connect(func(code: int) -> void:
-		pick_colour(code)
-		popover.close())
-	# The keys in its search, a colour found by typing its name.
-	picker.focus_search.call_deferred()
 
 
 ## The picker in sight (All colours), for a check and the keys; null when shut.
@@ -12932,6 +12939,15 @@ func _colours_for_parts(from: Control = null) -> void:
 	# about the part in hand, which the browser took and the bin never saw.
 	if _selection_card != null and parts_dock() != null:
 		_bin.about_part(_builder.held_part)
+		# Where the Parts panel is docked, its colours grow in place into the
+		# whole picker (splitpanel): one picker, where the colours already
+		# are. Its Model or Steps page showing, Parts is shown first.
+		var left: Node = _frame.left if _frame != null else null
+		if left != null and (left as Control).is_visible_in_tree() and _phone == null:
+			if str(left.call("chosen")) != "Parts":
+				left.call("choose", "Parts")
+			if bool(parts_dock().call("show_all_colours")):
+				return
 		# Else (a key, a menu row) by the parts' "All N colours" at the left
 		# panel's foot. It guessed by names: the browser's header swatch, which
 		# the frame hides, then "InHand", a row since gone, then the whole
@@ -14227,6 +14243,10 @@ func parts_dock() -> Control:
 	# A swatch of its palette pressed paints what is selected, as everywhere
 	# (pick_colour): it only set the colour in hand (uxaudit4 item 1).
 	_parts_dock.swatch_pressed.connect(_on_swatch_pressed)
+	# Its colours grown into the whole picker in place (splitpanel): dressed as
+	# the inspector's popover is, and the picker in sight for the keys.
+	_parts_dock.set(&"dress_picker", _dress_picker)
+	_parts_dock.connect(&"picker_shown", func(picker: ColourPicker) -> void: _colour_picker = picker)
 	_parts_dock.part_drag_moved.connect(_on_part_drag_moved)
 	_parts_dock.part_dropped.connect(_on_part_dropped)
 	# A construction from Techniques held whole, as the bin's is.

@@ -22146,3 +22146,8 @@ msgid "The booklet is ready, %d step"
 msgid_plural "The booklet is ready, %d steps"
 msgstr[0] "El folleto está listo, %d paso"
 msgstr[1] "El folleto está listo, %d pasos"
+msgid "Drag to resize, double-click for the usual size"
+msgstr "Arrastra para cambiar el tamaño, doble clic para el tamaño habitual"
+
+msgid "Search colours"
+msgstr "Buscar colores"

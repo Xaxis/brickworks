@@ -422,7 +422,9 @@ func _all_colours(tag: String, part: String) -> ColourPicker:
 	var title: Label = picker.find_child("PartColoursTitle", true, false) as Label \
 		if picker != null and is_instance_valid(picker) else null
 	var info: PartLibrary.PartInfo = _library.parts.get(part)
-	var ok: bool = BwPopover.current() != null and picker != null and is_instance_valid(picker) \
+	# In a popover, or grown in place in the Parts panel's colours (splitpanel).
+	var shown: bool = BwPopover.current() != null or (picker != null and _dock.docked_picker() == picker)
+	var ok: bool = shown and picker != null and is_instance_valid(picker) \
 		and picker.is_visible_in_tree() and title != null and info != null \
 		and title.text == tr("%s comes in") % PartsBin.said_name(info)
 	_check("%s: the palette's \"All colours\" opens the picker, \"%s\" first" % [tag,
@@ -519,6 +521,10 @@ func _rare_in_picker(tag: String, picker: ColourPicker, part: String, counts: Di
 ## The picker put away.
 func _put_away() -> void:
 	BwPopover.close_any()
+	# The palette's colours grown in place (splitpanel): back as they were.
+	var split: BwSplit = _dock.colours_split() if _dock != null else null
+	if split != null:
+		split.reset(false)
 	await _settle()
 
 
