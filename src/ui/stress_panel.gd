@@ -376,6 +376,10 @@ func show_lift(result: RefCounted) -> void:
 		_row_buttons[n].set_pressed_no_signal(false)
 		if n < entries.size():
 			_say_lift_row(_row_buttons[n], _lift_rows[n])
+	# What comes away in the lift is the news, never folded: the weakest
+	# joints' Details head is for a model that holds well.
+	_well = false
+	_details_head.visible = false
 	_show_table(not entries.is_empty())
 	_say_chosen()
 	_fit_later()
