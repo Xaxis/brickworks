@@ -833,14 +833,15 @@ func setup() -> void:
 	# Full's alone, behind Simple's More options.
 	_full_only = [_credit, _author_field, _prompt_box, _say_made, about_said, pair, _licence_field,
 		_note_label, _progress, _enter_row, _enter_said, ask_head, _ask_about, ask_row,
-		_ask_open, _link, _opens_row, _copy_embed, _unpublish]
+		_ask_open, _link, _opens_row, _copy_embed, _unpublish, quiet]
 	# Full's few (sharefull, then uxaudit3 #4): the picture, the name, List it
 	# in the gallery (and this week's quick build under it), Publish, and the
 	# link with Copy link and See its page once there is one. The rest is
-	# here, the month's challenge and Ask the builders with it.
+	# here, the month's challenge and Ask the builders with it; the embed's
+	# and Unpublish's row too, put away whole, not left an empty band.
 	_more_only = [_credit, _author_field, _say_made, about_said, pair, _licence_field,
 		_note_label, _progress, _enter_row, _enter_said, ask_head, _ask_about, ask_row, _ask_open,
-		_way, _opens_row, _copy_embed, _unpublish]
+		_way, _opens_row, _copy_embed, _unpublish, quiet]
 	# The dialog's height follows what it shows (a link come, More options
 	# opened): Main asks for wanted_tall again.
 	column.minimum_size_changed.connect(func() -> void: relaid.emit())
