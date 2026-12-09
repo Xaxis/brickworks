@@ -21325,17 +21325,17 @@ msgstr "No está justo donde brilla: toca %s para quitarlo."
 msgid "Not quite where the glow is: click %s to take it back."
 msgstr "No está justo donde brilla: haz clic en %s para quitarlo."
 
-msgid "That spot isn't the glow: tap the glowing brick."
-msgstr "Ahí no brilla: toca el ladrillo que brilla."
+msgid "Not there: tap the glowing brick."
+msgstr "Ahí no: toca el ladrillo que brilla."
 
-msgid "That spot isn't the glow: click the glowing brick."
-msgstr "Ahí no brilla: haz clic en el ladrillo que brilla."
+msgid "Not there: put it on the glowing brick."
+msgstr "Ahí no: ponlo en el ladrillo que brilla."
 
-msgid "That spot isn't the glow: tap the glowing slope."
-msgstr "Ahí no brilla: toca la pendiente que brilla."
+msgid "Not there: tap the glowing slope."
+msgstr "Ahí no: toca la pendiente que brilla."
 
-msgid "That spot isn't the glow: click the glowing slope."
-msgstr "Ahí no brilla: haz clic en la pendiente que brilla."
+msgid "Not there: put it on the glowing slope."
+msgstr "Ahí no: ponla en la pendiente que brilla."
 
 msgid "Every part is in. Save your house: tap %s, then %s, then %s."
 msgstr "Ya están todas las piezas. Guarda tu casa: toca %s, luego %s y luego %s."

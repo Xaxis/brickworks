@@ -2293,7 +2293,7 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   ._guiding`, `PhoneShell.status_words`, `SimpleLayer.hint`). The part in hand is drawn onto the glow
   from two studs round it (`FirstBuild.PULL`), and a part put down off the glow is refused gently
   (`Builder.may_put` -> `FirstBuild._may_put`: nothing placed, no undo step, the hand keeps it, the card
-  shakes and says "That spot isn't the glow: click the glowing brick."); the control it names is ringed where it lives (`FirstBuild.Ring` in the
+  shakes and says "Not there: put it on the glowing brick."); the control it names is ringed where it lives (`FirstBuild.Ring` in the
   HUD): the part's tile in the parts finder (`Main.parts_finder`, `PartsDock.show_part` /
   `PartsBin.show_part` scroll it into sight) or a phone's Parts, the
   colour at the panel's foot (`parts_hand_colour15`/`4`) or a phone's Colour, Rotate on the tool bar

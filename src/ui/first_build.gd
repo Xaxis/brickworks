@@ -1172,10 +1172,10 @@ func _say(said: String, touch: bool, part: String, _colour: int) -> String:
 		"refused":
 			# A place off the glow, refused (_may_put): the way back.
 			if part == SLOPE:
-				return atr("That spot isn't the glow: tap the glowing slope.") if touch \
-					else atr("That spot isn't the glow: click the glowing slope.")
-			return atr("That spot isn't the glow: tap the glowing brick.") if touch \
-				else atr("That spot isn't the glow: click the glowing brick.")
+				return atr("Not there: tap the glowing slope.") if touch \
+					else atr("Not there: put it on the glowing slope.")
+			return atr("Not there: tap the glowing brick.") if touch \
+				else atr("Not there: put it on the glowing brick.")
 		"save":
 			var save: String = _named("save")
 			if phone_full:
