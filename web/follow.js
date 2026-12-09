@@ -45,7 +45,7 @@
 import { askToSignIn, call, email, madeUp, say, signOut, signedIn, tellFeedCount, warmSignIn } from "/account.js";
 import { earlyOn } from "/early.js";
 import { alikeHtml, langAt } from "/card.js";
-import { avatarHtml, avatarTone, iconHtml, number } from "/kit.js";
+import { avatarHtml, iconHtml, number } from "/kit.js";
 import { blockPerson, drawBlockItem } from "/block.js";
 import { freshForOwner } from "/fresh.js";
 // The header's search, on every page this is (headsearch).
@@ -379,25 +379,16 @@ function badge(n, label = "") {
 // up (account.js madeUp), never to be shown as theirs.
 const addressOf = (state) => (madeUp(state.email) ? "" : state.email || "");
 
-/// Your avatar: your profile's, the address's letter on its colour for an
-/// account with no profile, and a blank circle until the server has said
-/// which. The letter is the studio's too (BwFace: the first letter of the
-/// address on avatarTone's colour of it, lower case). Handed to avatarHtml
-/// as a name, the address became the minifigure made from it (uxaudit5:
-/// the same account wore a minifigure here and a "D" in the studio): no
-/// minifigure is theirs until a handle is.
+/// Your avatar: your own picture, else your minifigure, else (an account
+/// with no profile) the minifigure drawn from your address (minifigOf), and
+/// a blank circle until the server has said which. The studio's face draws
+/// the same one from the same seed (BwFace, uxfixJ: it drew the address's
+/// letter where this drew the minifigure).
 function avatarOf(state, size) {
   const { me } = state;
-  const address = addressOf(state);
-  if (me === null && address) {
-    const face = document.createElement("span");
-    face.className = ["avatar", size, `c${avatarTone(address)}`].filter(Boolean).join(" ");
-    face.setAttribute("aria-hidden", "true");
-    face.textContent = address.charAt(0).toUpperCase();
-    return face;
-  }
   const made = document.createElement("template");
-  made.innerHTML = avatarHtml(me ? { handle: me.handle, name: me.name, picture: me.picture } : {}, { size });
+  made.innerHTML = avatarHtml(me === undefined ? {} : me ? { handle: me.handle, name: me.name, picture: me.picture }
+    : { name: addressOf(state) }, { size });
   return made.content.firstElementChild;
 }
 

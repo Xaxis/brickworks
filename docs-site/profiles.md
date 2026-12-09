@@ -159,7 +159,7 @@ ui:mute a model's notifications
 
 Signed in, your avatar at the top right of every page opens your name and handle (or your address, before you make a profile), **Your profile**, **Your models** (your profile's Models tab), **Settings**, **Beta hub** (for a [beta tester](/docs/beta)) and **Report a bug** while the beta is open, and **Sign out**: the same rows as the studio's account menu, under the same face. Your saved models and your lists are tabs of your profile; the theme, **Send feedback**, Plans and the desktop app are in every page's footer. On a phone the same avatar holds the site's menu too.
 
-Before you make a profile your face is the first letter of your address on a colour of its own, in the studio and on the site alike; once you have a handle it is the minifigure made from it, or the picture you choose on Edit profile.
+Your face is the same in the studio and on the site: the picture you choose on Edit profile, else the minifigure made from your handle, else, before you make a profile, the minifigure made from your address. Its first letter shows on its colour only while it loads.
 
 The bell just left of your avatar (beside it on a phone too) carries what is new for you, as the studio's does: your avatar carries no count. It opens **Newest**, your five newest [notifications](#notifications), each with its picture, the first five of the page: one opens its place, the comment or the photo itself. Looking at them there does not count them as seen. Under them, **All notifications**, and **Your feed** while something is new in it.
 

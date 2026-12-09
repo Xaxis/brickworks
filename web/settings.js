@@ -758,7 +758,7 @@ async function load() {
   const ocOnly = madeUp(email());
   $("who").textContent = ocOnly
     ? say("Signed in with orangecheck. Brickworks has an id for you, not an email address, so it emails you nothing.")
-    : say("Email goes to {email}, which only you see.", { email: email() });
+    : say("Here is the bell, push each device above, email one a day to {email}.", { email: email() });
   $("delete-confirm").placeholder = ocOnly ? "" : email();
   $("delete-confirm").required = !ocOnly;
   $("delete-confirm").closest("label").hidden = ocOnly;

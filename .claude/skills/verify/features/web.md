@@ -2533,10 +2533,12 @@ plan with Claude as the client.
   11) and `button.sign-out`. Under 600 px (860 and under before 2026-10-26) the avatar menu is hidden and
   `details.menu`'s summary becomes the avatar (`.account-btn`), its list
   the site's links, the same `.account-part`, the theme and Sign out. An
-  account with no profile wears its address's first letter on
-  `avatarTone(address)`'s colour (`avatarOf`), as the studio's BwFace does;
-  before uxfixJ it wore `minifigOf(address)`, a minifigure the studio never
-  showed. Open,
+  account with no profile wears `minifigOf(address)` (`avatarOf`), and so
+  does the studio's account button since uxfixJ (BwFace `picture_of(person,
+  said)`: the same recipe from `minifig_of`, its `/minifig/256/` layers laid
+  together, cached by recipe; it drew the address's letter before;
+  `tests/test_face_minifig.py` holds its lists and hash to card.js's,
+  `avatar_probe` its recipe and the face it draws). Open,
   a header menu is over the beta bar and at most the window's height,
   scrolling in itself past it: Sign out in the window and nothing over it
   at 390x844 and 375x667 with the bar shown (betahome browser flow, back;

@@ -1186,7 +1186,6 @@
   "System follows your device. Kept with your account.": "Sistema sigue a tu dispositivo. Se guarda con tu cuenta.",
   "Its keys, how you move round a model and its sound are set in the studio.": "Sus teclas, cómo te mueves alrededor de un modelo y su sonido se ajustan en el estudio.",
   "What you choose to have pushed, within the minute. Chosen for each device.": "Lo que eliges recibir por push, en menos de un minuto. Se elige en cada dispositivo.",
-  "Here is the bell; push, each device above; email, one a day at most.": "Aquí es la campana; push, cada dispositivo de arriba; correo, uno al día como mucho.",
   "In the same email, at most one a day.": "En el mismo correo, uno al día como mucho.",
   "None. Mute a model from its page’s More menu or its notification.": "Ninguno. Silencia un modelo desde el menú Más de su página o desde su notificación.",
   "This browser forgets its sign-in; your account stays.": "Este navegador olvida su sesión; tu cuenta se queda.",
@@ -4615,6 +4614,6 @@
   "Too many sign-ins with {way} just now. Try again in a few minutes, or sign in with a code we email you.": "Demasiados inicios de sesión con {way} ahora mismo. Vuelve a intentarlo en unos minutos o inicia sesión con un código que te enviamos por correo.",
   "Sign in to open your own copy in the studio: it is saved in your models, to change as you like. We email you a code, no password.": "Inicia sesión para abrir tu propia copia en el estudio: se guarda en tus modelos, para cambiarla como quieras. Te enviamos un código por correo, sin contraseña.",
   "Try fewer words, or a set’s number.": "Prueba con menos palabras o con el número de un set.",
-  "Email goes to {email}, which only you see.": "El correo va a {email}, que solo ves tú."
+  "Here is the bell, push each device above, email one a day to {email}.": "Aquí es la campana, push cada dispositivo de arriba, correo uno al día a {email}."
  }
 }
