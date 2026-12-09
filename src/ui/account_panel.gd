@@ -101,7 +101,8 @@ var _feed_asked_at := -INF
 
 ## Who is signed in, as the site's header draws them (api/_notifications.js
 ## feedCount's me): {handle, name, picture}; {} for an account with no
-## profile (or none to be had: the address's letter); null while nobody has
+## profile (or none to be had: the minifigure made from the address, as the
+## site draws it, BwFace.picture_of); null while nobody has
 ## said. Told with the feed's count, at sign-in, at the window's return, and
 ## every five minutes, so a picture saved on the site's Edit profile shows at
 ## the next telling; the account button and More's Account wear it (BwFace).
@@ -164,7 +165,8 @@ func setup(with_account: Account) -> void:
 	# What applies to this account alone, under a line of its own.
 	_extras = _rule()
 	column.add_child(_extras)
-	_admin = _row(column, "Accounts and connectors (admin)", "", func() -> void:
+	# "Admin", the site's menu's word for the same row (web/follow.js adminPart).
+	_admin = _row(column, "Admin", "Accounts and connectors, in your browser", func() -> void:
 		Outside.open_link(Origin.here() + "/admin"))
 	# The beta's testers: one row while the beta is open (_follow), what a
 	# press said under it.
@@ -636,9 +638,10 @@ func _say_person() -> void:
 		and not Account.made_up(account.email) else ""
 	# The face the account button wears (ModelBar.dress_face: their picture
 	# or minifigure over their letter on their colour), and until the
-	# deployment has said who, the address's letter on its colour, as the
-	# site's menu draws an account with no profile (web/follow.js avatarOf):
-	# never a blank circle (uxfixF). Breathing only with no address at all.
+	# deployment has said who, or with no profile, the minifigure made from
+	# the address, as the site's menu draws it (web/follow.js avatarOf,
+	# minifigOf), its letter on its colour only while it comes: never a
+	# blank circle (uxfixF). Breathing only with no address at all.
 	if person is Dictionary or not account.email.is_empty():
 		_face.show_person(me, account.email)
 	else:

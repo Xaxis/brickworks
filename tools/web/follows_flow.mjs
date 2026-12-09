@@ -374,10 +374,11 @@ try {
 
   if (withApp) await theApp("before", 2);
 
-  // Opened from his avatar's menu, where his barn's news is.
+  // Opened from the bell, where his barn's news is (uxfixJ: the account
+  // menu is the studio's rows; what is new is the bell's).
   const where = split ? "notifications" : "feed";
-  await bobPage.click(".site-head .account-menu summary");
-  await bobPage.click(`.site-head .account-menu a[data-place="${where}"]`);
+  await bobPage.click(".site-head .nav .bell-menu summary");
+  await bobPage.click(`.site-head .nav .bell-menu a[data-place="${where}"]`);
   await bobPage.waitForURL(`**/${where}`, { timeout: 20000 });
   if (split) {
     await until(bobPage, () => document.documentElement.dataset.notifications === "ready", "his notifications");
@@ -469,7 +470,8 @@ try {
   await bobPage.goto(`${site}/profile`, { waitUntil: "load" });
   await until(bobPage, () => document.documentElement.dataset.profile === "ready", "Bob's /profile");
   const feed = await bobPage.evaluate(() => document.getElementById("to-feed")?.getAttribute("href"));
-  await bobPage.goto(`${site}/settings`, { waitUntil: "load" });
+  // Privacy, where Show on my profile whom I follow is (Settings' sections, uxfixJ).
+  await bobPage.goto(`${site}/settings#privacy`, { waitUntil: "load" });
   await until(bobPage, () => document.documentElement.dataset.settings === "ready", "Bob's /settings");
   const boxes = await bobPage.evaluate(() => ({
     // The feed's two in its own part, photos and remixes the email column of
@@ -509,8 +511,10 @@ try {
   "Follow on her profile again");
   const pressed = Date.now();
   await bobPage.click("button[data-follow]");
-  await bobPage.click(".site-head .nav .account-menu summary");
-  await bobPage.click(".site-head .nav .account-menu a[data-place=feed]");
+  // Left for his feed at once, the follow still on its way (the bell shows
+  // Your feed only once something is new in it; the account menu, since
+  // uxfixJ, not at all).
+  await bobPage.evaluate((to) => { location.href = to; }, `${site}/feed`);
   const opened = Date.now() - pressed;
   await bobPage.waitForURL("**/feed", { timeout: 20000 });
   await until(bobPage, () => document.documentElement.dataset.feed === "ready", "Bob's feed, at once");
