@@ -362,6 +362,9 @@ func _look_row() -> void:
 	(controls["render_kind_picture"] as Button).pressed.emit()
 	(controls["render_go"] as Button).pressed.emit()
 	await _until_done(dialog)
+	# Looked at, then kept by Save (uxaudit5 #2).
+	(controls["render_save"] as Button).pressed.emit()
+	await _until_done(dialog)
 	# The name it took, as the dialog says it: a run before this one left
 	# its picture, and this one is beside it (mcpreach).
 	var picture: String = files.path_join(str((dialog.get("_last") as Dictionary).get("name", "")))

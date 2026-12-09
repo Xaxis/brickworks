@@ -321,10 +321,9 @@ func _open_now() -> Array:
 	var out: Array = []
 	# The panels made, or null: reading them never makes one (Later).
 	var render: Variant = _main.get("_render_made")
+	# The queue is Render's Queue tab (uxaudit5 #2), not a card of its own.
 	if render != null and (render as Control).visible:
-		out.append("Render")
-	if _main.call("_render_queue_up") != null:
-		out.append("the render queue")
+		out.append("the render queue" if bool(render.get("_queue_shown")) else "Render")
 	var see: SeeInside = _shell.see_inside
 	if see.shape_on():
 		out.append(["", "a box", "a sphere", "a cylinder"][see.shape] if see.shape <= 3 else "a shape")
@@ -351,9 +350,6 @@ func _put_away() -> void:
 	var render: Variant = _main.get("_render_made")
 	if render != null and (render as Control).visible:
 		render.call("close")
-	var queue: Variant = _main.call("_render_queue_up")
-	if queue != null:
-		queue.call("close")
 	if _shell.see_inside.cutting:
 		_shell.see_inside.set_cut(false)
 	var setup: Variant = _shell.get("_page_setup_dialog")

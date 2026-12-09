@@ -270,8 +270,9 @@ import { loopRead } from "./_loop.js";
 import { CLAUDE_ACTS, claudeChat, claudeModels, claudeRead } from "./_claude.js";
 import { withClaudeMarks } from "./_claude_social.js";
 import { notifyAddress, notifyConfirm, notifyFlush, notifyRead, notifySet, notifyTest } from "./_notify.js";
-import { announceDrop, announceEdit, announceKeep, announceLimit, announceMailAddress, announceMailMost, announcePreview,
-  announceRead, announceSend, announceUnschedule, announceWithdraw } from "./_announce.js";
+import { announceDrop, announceEdit, announceKeep, announceLimit, announceMailAddress, announceMailMost, announceMailView,
+  announcePreview, announceRead, announceSend, announceTest, announceUnschedule, announceWithdraw, testsOf } from "./_announce.js";
+import { modelRead, peopleRead, pictureUpload } from "./_mail_desk.js";
 import { byTime, compareTimes } from "./_time_order.js";
 
 const ID = /^[A-Za-z0-9]{10}$/;
@@ -389,10 +390,22 @@ async function handler(request, response) {
     announce_keep: announceKeep, announce_send: announceSend, announce_unschedule: announceUnschedule, announce_edit: announceEdit,
     announce_withdraw: announceWithdraw, announce_drop: announceDrop, announce_limit: announceLimit,
     announce_mail_most: announceMailMost, announce_mail_address: announceMailAddress,
+    // The mail desk (mailer1, api/_mail_desk.js): a test to the owner's own address, and a picture kept for a mail.
+    announce_test: announceTest, announce_picture: pictureUpload,
     // Talk, the builders' forum (api/_console_talk.js, supabase/talk.sql).
     talk_act: talkAct, ...CLAUDE_ACTS };
   // Claude's answer streams as it comes, so it writes its own audit row (api/_claude.js).
   if (op === "claude_chat") return claudeChat(request, response, claims);
+  // A read with a body too long for an address: the mail desk's preview,
+  // asked as the owner types, changes nothing and is not an act to audit.
+  if (op === "announce_mail_view") {
+    if (request.method !== "POST") return response.status(405).json({ error: "POST ?op=announce_mail_view, with the words" });
+    try {
+      return await announceMailView(request, response, claims);
+    } catch (error) {
+      return response.status(error instanceof AuthError ? error.status : 502).json({ error: error.message });
+    }
+  }
   // An op is one of these tables' own names, never one Object's prototype
   // lends them: ?op=constructor, __proto__ or hasOwnProperty is an op
   // nobody made, answered 404 and never audited as an act (c3review).
@@ -435,6 +448,10 @@ async function handler(request, response) {
     notify: () => notifyRead(request, tests),
     announce: () => announceRead(request),
     announce_preview: () => announcePreview(request),
+    // The mail desk: people to pick, and a model's card for a block.
+    // The announcements' own pool (a preview's is the checks' own, as its announcements are).
+    announce_people: () => peopleRead(request, testsOf(request)),
+    announce_model: () => modelRead(request),
     find: () => findRead(String(request.query?.q || ""), tests),
     talk: () => talkRead(request, tests),
     challenge_view: () => {

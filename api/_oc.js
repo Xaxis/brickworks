@@ -38,6 +38,7 @@
 
 import { AuthError, forgetSessions, isTestAccount, sessionEnded, sessionOf, standingOf } from "./_auth.js";
 import { db } from "./_db.js";
+import { mailOf, paragraphsOf, siteOrigin } from "./_mail_template.js";
 import { audiences, nativeOffered, ocConfigured, ocHosts } from "./_oc_config.js";
 import {
   _resetJwksCachesForTests, bondMeets, checkOcToken, connectClaimLink, connectDelete, connectProvision, exchangeNativeCode,
@@ -691,9 +692,13 @@ export async function tell(email, subject, text) {
   const key = process.env.RESEND_API_KEY;
   if (!key || !email || madeUp(email)) return "failed";
   try {
+    // In the site's one template (api/_mail_template.js), its words as
+    // they were written, a paragraph each.
+    const mail = mailOf({ subject, preheader: String(text).split("\n")[0], label: "Sign in", origin: siteOrigin(),
+      blocks: [{ type: "heading", text: subject }, ...paragraphsOf(text)] });
     const reply = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: process.env.EMAIL_FROM || SENDER, to: [email], subject, text,
+      body: JSON.stringify({ from: process.env.EMAIL_FROM || SENDER, to: [email], subject, text, html: mail.html,
         tags: [{ name: "kind", value: "sign_in_notice" }] }),
       signal: AbortSignal.timeout(10000) });
     if (!reply.ok) console.error(`orangecheck: Resend refused a notice: ${reply.status}`);

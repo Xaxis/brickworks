@@ -26,7 +26,8 @@
 //   5. Fit: the model framed beside the panel; six bricks tapped down there.
 //   6. A door searched for and tapped down; a roof slope likewise.
 //   7. Select, then a brick tapped: selected. Colour: a panel of big
-//      swatches; blue tapped paints it (the part's colour read from the page).
+//      swatches; blue, scrolled to by a finger where the panel cuts it off,
+//      tapped paints it (the part's colour read from the page).
 //   8. Undo: the paint undone.
 //   9. A finger held on a part: its actions, the desktop's right-click menu.
 //  10. Two fingers dragged across the model turn the view, its tilt kept;
@@ -116,6 +117,40 @@ try {
     };
     const touch = (type, points) => cdp.send("Input.dispatchTouchEvent", { type,
       touchPoints: points.map((p, i) => ({ x: p.x, y: p.y, id: i + 1, radiusX: 4, radiusY: 4, force: 1 })) });
+    const drag = async (a, b, steps = 10, still = 0) => {
+      await touch("touchStart", [a]);
+      for (let n = 1; n <= steps; n++) {
+        await touch("touchMove", [{ x: a.x + (b.x - a.x) * n / steps, y: a.y + (b.y - a.y) * n / steps }]);
+        await page.waitForTimeout(40);
+      }
+      if (still > 0) await page.waitForTimeout(still);
+      await touch("touchEnd", []);
+      await page.waitForTimeout(500);
+    };
+    // A target cut off by the list it is in, as the app says (clipped, with
+    // the part of the list that shows), brought into sight by a finger's
+    // drag on the list as a person scrolls, and read again once it stands
+    // still (phone_flow's reach). The Colour panel down a tablet's side is
+    // the one picker since uxfixD, four named swatches across, and Blue lay
+    // ten rows under its foot at 768 x 1024 and 1024 x 768: tapped where the
+    // app said it was, off the screen, it painted nothing, and the Undo after
+    // took the roof off (rel-m410).
+    const reach = async (name, seconds = 5) => {
+      let at = await where(name, seconds);
+      if (at && at.clipped) say(`${name} cut off by its list at ${at.x}, ${at.y}: scrolled to by a finger`);
+      for (let n = 0; n < 8 && at && (at.clipped || at.y + at.h / 2 > height - 2); n++) {
+        const list = at.list || { x: width / 2, y: height / 2, h: height };
+        const foot = Math.min(list.y + list.h / 2, height);
+        const head = Math.max(list.y - list.h / 2, 0);
+        const below = at.y + at.h / 2 > foot - 2;
+        const by = below ? -Math.min(at.y + at.h / 2 - foot + 12, list.h * 0.6)
+          : Math.min(head - (at.y - at.h / 2) + 12, list.h * 0.6);
+        const from = { x: list.x, y: list.y + (below ? 0.25 : -0.25) * list.h };
+        await drag(from, { x: from.x, y: from.y + by }, 10, 400);
+        at = await where(name, 5);
+      }
+      return at && !at.clipped ? at : null;
+    };
     // What a finger has and what is said, asked of the app, and judged.
     const audit = async (what) => {
       await page.waitForTimeout(700);
@@ -139,29 +174,29 @@ try {
     const ask = async () => (await askApp(page, "Phone")) || {};
     const sheetNow = async () => (await ask()).phone || {};
     const open = async () => (await sheetNow()).sheets || [];
-    // A row of More: the menu it is in opened first, as a finger opens it,
-    // each other folded again.
+    // A row of More: its feature's tile tapped first, as a finger opens it
+    // (More is a grid of the app's features, uxfixI), the page told the tile
+    // each command is under while More shows its grid (more_map).
     const moreRow = async (row) => {
       let at = (await controls())[`phone_row_${row}`];
-      for (const menu of ["file", "edit", "view", "build", "tools", "help"]) {
-        if (at) break;
-        // Told only once it stands still (Main._page_places): waited for.
-        const section = await where(`phone_section_${menu}`, 15);
-        if (!section) continue;
-        await tap(section);
-        // Told within a second or two: the page hears twice a second; and
-        // folded again only once it is, so no name is tapped where it was.
-        for (let n = 0; n < 60 && !at; n++) {
-          await page.waitForTimeout(250);
-          at = (await controls())[`phone_row_${row}`];
-        }
-        if (!at) {
-          await tap((await where(`phone_section_${menu}`, 15)) || section);
-          for (let n = 0; n < 60; n++) {
-            if (!Object.keys(await controls()).some((k) => k.startsWith("phone_row_"))) break;
-            await page.waitForTimeout(250);
-          }
-        }
+      if (at) return at;
+      if ((await sheetNow()).more) {
+        const back = await where("phone_sheet_more_back", 15);
+        if (back) await tap(back);
+        for (let n = 0; n < 60 && (await sheetNow()).more; n++) await page.waitForTimeout(250);
+      }
+      let map = {};
+      for (let n = 0; n < 40 && !Object.keys(map).length; n++) {
+        map = (await sheetNow()).more_map || {};
+        if (!Object.keys(map).length) await page.waitForTimeout(250);
+      }
+      const tile = map[row] ? await where(`phone_tile_${map[row]}`, 15) : null;
+      if (!tile) return null;
+      await tap(tile);
+      // Told within a second or two: the page hears twice a second.
+      for (let n = 0; n < 60 && !at; n++) {
+        await page.waitForTimeout(250);
+        at = (await controls())[`phone_row_${row}`];
       }
       return at || null;
     };
@@ -223,20 +258,22 @@ try {
 
     // 2. A model of its own.
     await press("phone_more");
-    check("More: a panel with every menu's commands", (await sheetNow()).sheet === "More");
+    check("More: a panel of the app's features", (await sheetNow()).sheet === "More");
     // Each name told once it stands still (Main._page_places): looked for
-    // up to 15 s, not read once as the panel comes up.
+    // up to 15 s, not read once as the panel comes up. A grid of tiles
+    // (uxfixI), no menu tree and none of its rows.
     let named = await controls();
-    let sections = [];
+    let tiles = [];
     for (let n = 0; n < 60; n++) {
       named = await controls();
-      sections = ["file", "edit", "view", "build", "tools", "help"].filter((m) => named[`phone_section_${m}`]);
-      if (sections.length === 6) break;
+      tiles = ["open", "steps", "booklet", "render", "parts_list", "collection", "together", "edit", "help"]
+        .filter((m) => named[`phone_tile_${m}`]);
+      if (tiles.length === 9) break;
       await page.waitForTimeout(250);
     }
-    check(`More: the menus' names, ${sections.length} of 6, their commands folded`
+    check(`More: the features' tiles, ${tiles.length} of 9 looked for, no menu tree`
       + ` (${Object.keys(named).filter((k) => k.startsWith("phone_row_")).length} rows shown)`,
-      sections.length === 6 && !Object.keys(named).some((k) => k.startsWith("phone_row_")));
+      tiles.length === 9 && !Object.keys(named).some((k) => k.startsWith("phone_row_") || k.startsWith("phone_section_")));
     await audit("more");
     const newRow = await moreRow("new");
     if (check("More has File's New", Boolean(newRow))) {
@@ -342,7 +379,7 @@ try {
       await press("phone_colour");
       phone = await sheetNow();
       check(`Colour: the swatch panel (${phone.sheet})`, phone.sheet === "Colour");
-      const blue = await where("phone_swatch_1", 5);
+      const blue = await reach("phone_swatch_1");
       await audit("colours");
       if (check("a blue swatch to tap", Boolean(blue))) {
         await tap(blue);

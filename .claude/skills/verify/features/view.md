@@ -3,7 +3,7 @@
 Looking at the model: the camera, what the keys do, the booklet, mosaics, and the
 picture the assistant is shown.
 
-<!-- covers: ui:navigation presets, ui:left-button navigation, ui:view cube, ui:light and dark theme, ui:split view, ui:camera controls, ui:controls panel and hint, ui:keys of one's own, ui:colour keys, ui:what's this, ui:the panel asked for last in front, ui:pointer cursors, lib:renders for the critique, lib:studs written on the render, ui:build steps, cli:score the steps against real sets' authors, cli:build a model from its booklet's pages, cli:the same plans from two checkouts, ui:the author's steps, cli:the author's steps in a browser, ui:the booklet, ui:the booklet as a PDF and as PNG pages, ui:the booklet by hand, ui:the booklet page by hand, cli:the booklet by hand in a browser, ui:mosaic, lib:LEGO Art layout, lib:LEGO Art plans, ui:LEGO Art designed by Claude, cli:LEGO Art in a browser, lib:finishes, lib:true colour, ui:build animation, ui:cut-away, ui:x-ray, ui:stress view, cli:technic stress probe, ui:strengthen a weak joint, cli:strengthen probe, ui:lift by a part, cli:loadtest probe, ui:swing by a part, cli:swoosh probe, cli:see inside in a browser, cli:drawn in a browser, ui:drawing only what changed, ui:photo-real render, lib:studio renderer, lib:product look, lib:staged product photographs, lib:no two parts alike, cli:product look in a browser, cli:photographed light in a browser, ui:motions panel, lib:posing joints, lib:keyframed animation, cli:animation probe, cli:animation walk, lib:motions, lib:playing motions, cli:motions probe, cli:motions panel probe, cli:motions render probe, ui:building video, cli:buildvideo probe, cli:render open check, cli:typing probe, cli:cad task frames, cli:cad task frames in a browser, cli:big models stay fast, lib:quitting cleanly, cli:quit probe, ui:a lighter look where frames are slow, ui:reference picture, ui:any step in one go, cli:steps3 probe, cli:steps_to probe, cli:steps_kept probe, cli:heldsteps probe, ui:find a step by what it places, cli:stepsearch probe, ui:a follower's bar, cli:follower probe, ui:the booklet's Studio extras, cli:booklet3 probe, cli:booklet safe probe, cli:a file's booklet runs nothing in a browser, ui:the booklet's page setup, cli:pagesetup probe, ui:what is set in the booklet kept over an open, cli:pullkept probe, lib:path tracer, ui:render queue, cli:pathtrace probe, cli:photoreal probe, cli:photoreal judge, cli:photoreal cycles, ui:stud directions, ui:connection points, cli:jointmarks probe, ui:saved views, cli:savedviews probe, ui:two fingers' twist, cli:twist probe, ui:finger taps to undo and redo and turn, cli:phonefingers probe, ui:the booklet's own cover and colours, cli:booklook probe, ui:lights in the model, cli:lights probe, cli:lostfeat probe, ui:edges and studs, cli:edges probe, ui:moving renders kept as a GIF, cli:video2 probe, ui:a long job says when it is done, cli:donenote probe, lib:line art and comic looks, cli:lineart probe, ui:a step's name, cli:stepnames probe, cli:stepnames2 probe, lib:driving along a path, cli:drive probe, ui:page editor motions and simulate by finger, cli:phonepanels probe, ui:the view kept over the floor and on the model, cli:viewfloor probe, lib:camera keys in a motion, cli:camerakeys probe, cli:smalls12 probe, lib:where hands leave their marks, lib:the stage matched to the photographs, lib:moulded edges, lib:high-key exposure on white, ui:the steps bar on a phone, lib:a large source on a table, ui:plastic new or played with, lib:path tracer in a browser -->
+<!-- covers: ui:navigation presets, ui:left-button navigation, ui:view cube, ui:light and dark theme, ui:split view, ui:camera controls, cli:the wheel and trackpad in a browser, ui:controls panel and hint, ui:keys of one's own, ui:colour keys, ui:what's this, ui:the panel asked for last in front, ui:pointer cursors, lib:renders for the critique, lib:studs written on the render, ui:build steps, cli:score the steps against real sets' authors, cli:build a model from its booklet's pages, cli:the same plans from two checkouts, ui:the author's steps, cli:the author's steps in a browser, ui:the booklet, ui:the booklet as a PDF and as PNG pages, ui:the booklet by hand, ui:the booklet page by hand, cli:the booklet by hand in a browser, ui:mosaic, lib:LEGO Art layout, lib:LEGO Art plans, ui:LEGO Art designed by Claude, cli:LEGO Art in a browser, lib:finishes, lib:true colour, ui:build animation, ui:cut-away, ui:x-ray, ui:stress view, cli:technic stress probe, ui:strengthen a weak joint, cli:strengthen probe, ui:lift by a part, cli:loadtest probe, ui:swing by a part, cli:swoosh probe, cli:see inside in a browser, cli:drawn in a browser, ui:drawing only what changed, ui:photo-real render, lib:studio renderer, lib:product look, lib:staged product photographs, lib:no two parts alike, cli:product look in a browser, cli:photographed light in a browser, ui:motions panel, lib:posing joints, lib:keyframed animation, cli:animation probe, cli:animation walk, lib:motions, lib:playing motions, cli:motions probe, cli:motions panel probe, cli:motions render probe, ui:building video, cli:buildvideo probe, cli:render open check, cli:typing probe, cli:cad task frames, cli:cad task frames in a browser, cli:big models stay fast, lib:quitting cleanly, cli:quit probe, ui:a lighter look where frames are slow, ui:reference picture, ui:any step in one go, cli:steps3 probe, cli:steps_to probe, cli:steps_kept probe, cli:heldsteps probe, ui:find a step by what it places, cli:stepsearch probe, ui:a follower's bar, cli:follower probe, ui:the booklet's Studio extras, cli:booklet3 probe, cli:booklet safe probe, cli:a file's booklet runs nothing in a browser, ui:the booklet's page setup, cli:pagesetup probe, ui:what is set in the booklet kept over an open, cli:pullkept probe, lib:path tracer, ui:render queue, cli:pathtrace probe, cli:photoreal probe, cli:photoreal judge, cli:photoreal cycles, ui:stud directions, ui:connection points, cli:jointmarks probe, ui:saved views, cli:savedviews probe, ui:two fingers' twist, cli:twist probe, ui:finger taps to undo and redo and turn, cli:phonefingers probe, ui:the booklet's own cover and colours, cli:booklook probe, ui:lights in the model, cli:lights probe, cli:lostfeat probe, ui:edges and studs, cli:edges probe, ui:moving renders kept as a GIF, cli:video2 probe, ui:a long job says when it is done, cli:donenote probe, lib:line art and comic looks, cli:lineart probe, ui:a step's name, cli:stepnames probe, cli:stepnames2 probe, lib:driving along a path, cli:drive probe, ui:page editor motions and simulate by finger, cli:phonepanels probe, ui:the view kept over the floor and on the model, cli:viewfloor probe, lib:camera keys in a motion, cli:camerakeys probe, cli:smalls12 probe, lib:where hands leave their marks, lib:the stage matched to the photographs, lib:moulded edges, lib:high-key exposure on white, ui:the steps bar on a phone, lib:a large source on a table, ui:plastic new or played with, lib:path tracer in a browser -->
 
 ## Sub-features
 
@@ -249,6 +249,22 @@ picture the assistant is shown.
   the page where one is drawn (`tooltip` in `window.brickworksControls`). A
   bin tile's reached 125 px over the view, and with another tile scrolled
   under the pointer read as the view moving on the grid's light floor (rel-m255).
+  Over the model's room a wheel, swipe or pinch asks `Main._wheel_kept`
+  (`CadCamera.wheel_kept`) instead: only a control that scrolls, a dialog, a
+  drawer or an overlay keeps it; the view cube, the notices and Simple's round
+  buttons let it through (the cube kept every one until zoomfix, 12-09). In a
+  browser `WheelKind` reads the device: a whole number of 4.000244140625 px is
+  a Mac's mouse notch (Chrome and Safari; read as two fingers until zoomfix,
+  so the wheel tipped the model), ctrl a pinch, fractions, sideways or under
+  4 px a trackpad; and how far (`WheelKind.size`, `zoom_factor`): a notch a
+  step, a fine wheel's 8 px a twelfth, a pinch 2^(0.02 px), where each pinch
+  event had zoomed a whole step (x4.9 for a x1.6 pinch). Safari's trackpad
+  pinch, gesture events only, is handed to the canvas as that wheel
+  (src/boot/shell.html). The print canvas, the mould editor and Make a part
+  zoom by the same factor. `tools/web/wheel_flow.mjs --url=<export>/index.html`
+  (each device's events through CDP at the middle, edges, cube and a panel,
+  Full and Simple, 1440 and 900; `--table` prints device x place);
+  `tests/test_wheel_kind.py` runs WheelKind's page script in node.
 - `two fingers' twist` (`CadCamera._twist`, `_two_fingers`; APP_UX6 twist):
   on a phone, a tablet or a touchscreen, two fingers turned about each other
   turn the view round the up (the turntable's, Build it's turned one too) by
@@ -1221,14 +1237,18 @@ picture the assistant is shown.
   name Ctrl-F (LeoCAD's; Ctrl-Shift-F under Studio's, whose Ctrl-F searches the
   bin), Same part and colour Alt-A, Replace Alt-R, Stud grid Alt-G, Check
   stability Alt-K, Simulate Alt-U, Motions Alt-O, Reference picture Alt-N,
-  Instructions Alt-B. `docs/app_ux3/keys.md` is the table: each command with
+  Print instructions Ctrl-P (Alt-B until menus2). Ctrl-P, New tab's Ctrl-T,
+  History's Ctrl-Alt-Z and the tabs' keys run their rows (`src/main.gd`
+  `ROW_KEYS`): through the letters' own handlers Ctrl-P opened the Parts list,
+  Ctrl-T opened no tab and Ctrl-Alt-Z undid (keys4fix, 12-09); keys4_probe
+  presses each, and undotimeline's hold case presses Ctrl-Alt-Z. `docs/app_ux3/keys.md` is the table: each command with
   none under each preset and why, with Studio's, LeoCAD's and LDCad's keys
   cited. `keys4_probe` (windowed, 1280 x 720) reads that table and fails when a
   command has no key and no row there, or a preset's count differs; checks no
   two actions share a key, each key is on its menu row, and each does what its
   row does under each preset (pictures: the menus, the sheet filtered `alt-`);
-  each runs from the parts' search too (typingkeys); Replace set to Alt-W in the
-  sheet runs from Alt-W. `docs_menus.gd` now writes each row's key as the app's
+  each runs from the parts' search too (typingkeys); Replace set to Alt-Q in the
+  sheet runs from Alt-Q. `docs_menus.gd` now writes each row's key as the app's
   own keys have it, so the docs' menus and shortcuts pages list Alt-C and the
   rest.
 - `keys for render, the cut shapes and the lists` (`src/ui/keymap.gd`

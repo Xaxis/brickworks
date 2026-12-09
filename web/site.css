@@ -814,6 +814,24 @@ button.link:hover, a.link:hover { color: var(--ink); background: none; }
 	font-size: var(--t-small); line-height: 24px; color: var(--ink); cursor: pointer;
 }
 .choice > input, .tick > input { margin-top: 3px; }
+/* A switch: a setting that is on or off (input[type=checkbox].switch, as the
+   studio's Settings draw one, SettingSwitch), its words first and the switch
+   at the row's end, the whole row a press. A box stays a box where it is one
+   of several in a grid (Settings' what you hear of, and where). */
+input[type="checkbox"].switch {
+	appearance: none; -webkit-appearance: none; position: relative; width: 40px; height: 24px; margin: 0;
+	border-radius: var(--r-pill); background: var(--line-strong); transition: background-color var(--motion) var(--ease);
+}
+input[type="checkbox"].switch::before {
+	content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+	background: var(--on-avatar); box-shadow: var(--shadow-1); transition: transform var(--motion) var(--ease);
+}
+input[type="checkbox"].switch:checked { background: var(--accent-edge); }
+input[type="checkbox"].switch:checked::before { transform: translateX(16px); }
+input[type="checkbox"].switch:disabled { opacity: 0.5; cursor: default; }
+input[type="checkbox"].switch:focus-visible { outline: 2px solid var(--accent-edge); outline-offset: 2px; }
+.choice:has(> input.switch) { justify-content: space-between; align-items: center; gap: var(--s-4); max-width: 640px; }
+.choice > input.switch { order: 1; margin-top: 0; }
 /* A choice's name and, under it, what it means: two lines, never one run
    ("Anyone with the linkNot on your profile", lists.js's Who sees it). */
 .choice > span > small, .tick > span > small {
@@ -1118,9 +1136,23 @@ main > section + section { border-top: 1px solid var(--line); }
    yet" and its way in, the feed's, the notifications', Talk's, a list's;
    its words, then at most a line of links or one .actions. */
 .state {
-	margin: 0; padding: var(--s-6) var(--s-5); border: 1px dashed var(--line-strong); border-radius: var(--radius);
-	background: var(--bg-soft); color: var(--ink-soft); text-align: center; text-wrap: pretty;
+	margin: 0; padding: var(--s-6) var(--s-5); border: 1px solid var(--line); border-radius: var(--radius);
+	background: var(--panel); color: var(--ink-soft); text-align: center; text-wrap: pretty;
 }
+/* A list with nothing in it (web/card.js emptyHtml; uxfixJ, uxaudit5 #10:
+   "Nothing yet." in a dashed box, a bare field and a plain sentence on one
+   page): its picture, a quiet circle round the list's icon, one line, and
+   at most one way on, the same on every list of the site, as the studio's
+   is one row (BwStateRow.empty). No dashed line: a placeholder nobody
+   finished. */
+.state.empty { display: grid; justify-items: center; gap: var(--s-3); padding: var(--s-7) var(--s-5); }
+.state.empty > * + * { margin-top: 0; }
+.state.empty[hidden] { display: none; }
+.state-pic {
+	display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+	background: var(--panel-hi); color: var(--ink-soft);
+}
+.state-pic .icon { width: 24px; height: 24px; }
 .state > * { margin-block: 0; }
 .state > * + * { margin-top: var(--s-3); }
 .state:not(.feed-ask, .share-drop) > * { max-width: 62ch; margin-inline: auto; }
@@ -2068,8 +2100,14 @@ button.pill[aria-pressed="true"], a.pill[aria-current="true"] { border-color: va
 	display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3) var(--s-5);
 	align-items: start; padding: 18px 20px; margin: 0;
 }
-.setting + .setting { border-top: 1px solid var(--line); }
+/* A line between rows shown: one in another section (.elsewhere, the
+   settings page's, a click away in its list) or hidden draws none. */
+.setting:not(.elsewhere, [hidden]) ~ .setting { border-top: 1px solid var(--line); }
+.setting.elsewhere { display: none; }
 .setting .wide { grid-column: 1 / -1; }
+/* A row of several parts (Notifications: this device, what you hear of,
+   your feed by email, muted models): each part's title a row's. */
+.setting > .wide + .wide > h2:first-child { margin-top: var(--s-4); }
 .setting h2 { margin: 0 0 var(--s-1); }
 .setting p { margin: 0 0 6px; color: var(--ink-soft); font-size: var(--t-small); max-width: 70ch; }
 .setting .actions .said { margin: 0; }
@@ -2588,6 +2626,7 @@ details[open] > .menu-list { animation: drop var(--motion-open) var(--ease); }
 		display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--s-3);
 		border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--panel);
 	}
+	.page-toc a[aria-current="true"] { color: var(--ink); border-color: var(--accent-edge); }
 }
 @media (width >= 900px) {
 	.page-toc { position: sticky; top: calc(var(--head-h) + var(--s-5)); }

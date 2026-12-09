@@ -3232,6 +3232,28 @@ corner_radius_top_right = 999
 corner_radius_bottom_right = 999
 corner_radius_bottom_left = 999
 
+[sub_resource type="StyleBoxFlat" id="SplitGrip"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(1, 1, 1, 0.16078432)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="SplitGripHover"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.54509807, 0.57254905, 0.6156863, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [sub_resource type="StyleBoxFlat" id="StatusBar"]
 content_margin_left = 12.0
 content_margin_top = 4.0
@@ -5409,6 +5431,15 @@ Sheet/base_type = &"PanelContainer"
 Sheet/styles/panel = SubResource("Sheet")
 SheetHandle/base_type = &"Panel"
 SheetHandle/styles/panel = SubResource("SheetHandle")
+SplitHandle/base_type = &"Control"
+SplitHandle/colors/focus = Color(0.4862745, 0.72156864, 1, 1)
+SplitHandle/colors/line = Color(1, 1, 1, 0.101960786)
+SplitHandle/colors/line_hover = Color(1, 1, 1, 0.16078432)
+SplitHandle/constants/grip_tall = 3
+SplitHandle/constants/grip_wide = 24
+SplitHandle/constants/reach = 4
+SplitHandle/styles/grip = SubResource("SplitGrip")
+SplitHandle/styles/grip_hover = SubResource("SplitGripHover")
 StatusBar/base_type = &"PanelContainer"
 StatusBar/styles/panel = SubResource("StatusBar")
 StatusText/base_type = &"Label"

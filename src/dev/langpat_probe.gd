@@ -80,7 +80,7 @@ const PATTERNED: Array = [
 	["opened my first car", ["my first car"], "my first car geöffnet"],
 	["1,575 parts", [], "1.575 Teile"],
 	["placed Plate 1 x 2", [], ""],
-	["wrote car.png", ["car.png"], "car.png geschrieben"],
+	["Wrote car.png", ["car.png"], "car.png geschrieben"],
 	# A title is what a pattern with words of its own holds, and what a part
 	# said beside it names ("%s — %d bricks", the examples' list), though its
 	# words are the interface's: langpat left these whole in English
@@ -103,10 +103,10 @@ const PATTERNED: Array = [
 		[], ""],
 	# The twelve lines a worded pattern with an open place at its edge took
 	# while they had no entry ("%s again", "Undo %s", "Not saved: %s.",
-	# "%s studs", "%s parts", "wrote %s", "Sign in with %s", "Not asked: %s",
+	# "%s studs", "%s parts", "Wrote %s", "Sign in with %s", "Not asked: %s",
 	# "This week's quick build: %s"), drawn half in each language (langpat2's
 	# known edge): each is said whole by its own entry now (locale390).
-	["the booklet is open in a new tab, 12 steps; the picture behind its pages is missing from the "
+	["The booklet is open in a new tab, 12 steps; the picture behind its pages is missing from the "
 		+ "model's file: Page setup… chooses it again", [], ""],
 	["Kept \"Wave\": every motion, in order. Name it; Up and Down change the order. Undo takes it out.",
 		["\"Wave\""], ""],
@@ -123,7 +123,7 @@ const PATTERNED: Array = [
 	["could not paste: 3 parts did not load — paste again to try again", [], ""],
 	["each side is 1 to 32 studs", [], ""],
 	["orangecheck did not answer in time. Sign in with orangecheck again.", [], ""],
-	["wrote car.html, 12 steps", ["car.html"], ""],
+	["Wrote car.html, 12 steps", ["car.html"], ""],
 ]
 ## The notices of a last model that did not open, as ModelStore words them.
 const NOTICES: Array = [

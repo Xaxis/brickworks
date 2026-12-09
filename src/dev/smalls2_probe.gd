@@ -36,11 +36,11 @@ extends SceneTree
 const CAR := "res://models/car.ldr"
 ## A fingertip, points: Phone.TARGET, read to half a point.
 const LEAST := Phone.TARGET - 0.5
-## The commands More leads with, each in two taps (PhoneShell.QUICK, the
-## menu's look since phonelook2: Save, Open recent, Search, Fit, Simple
-## mode); the rest the walk reached for (Cut away, Check stability, the
-## timeline) are rows of their menus, in three.
-const WALKED: Array[String] = ["save", "recent", "palette", "fit", "simple_mode"]
+## The commands More's tiles run, each in two taps (Commands.MORE_TILES,
+## More a grid of the app's features since uxfixI: Save, Find, Fit upright,
+## Simple); the rest the walk reached for (Cut away, Check stability, the
+## timeline) are rows of their features' sheets, in three.
+const WALKED: Array[String] = ["save", "palette", "simple_mode"]
 ## A mouse's words, which a finger has no use for.
 const MOUSE := "\\b([Cc]lick(s|ed|ing)?|[Rr]ight[- ]click|[Hh]over(s|ed|ing)?)\\b"
 
@@ -193,12 +193,12 @@ func _more() -> void:
 		"under the fold: " + ", ".join(hidden)), missing.is_empty() and hidden.is_empty())
 	_check("each a fingertip each way (%s)" % ("all" if small.is_empty() else ", ".join(small)),
 		missing.is_empty() and small.is_empty())
-	# The menus' names begin in sight under them, File first: on a phone on
-	# its side two to a line filled the sheet, and a tap on File's name, below
-	# the screen's foot, opened nothing (phone_flow at 844 x 390).
-	var file: Control = named.get("phone_section_file") as Control
+	# Open's tile in sight with them: on a phone on its side the old menus'
+	# names lay below the screen's foot, and a tap on File's opened nothing
+	# (phone_flow at 844 x 390).
+	var file: Control = named.get("phone_tile_open") as Control
 	var file_at: Rect2 = file.get_global_rect() if file != null else Rect2()
-	_check("File's name in sight under them (%.0f to %.0f of the list's %.0f to %.0f pt)"
+	_check("Open's tile in sight (%.0f to %.0f of the list's %.0f to %.0f pt)"
 		% [file_at.position.y / _pt(), file_at.end.y / _pt(), list.position.y / _pt(),
 			list.end.y / _pt()], file != null and list.grow(1.0).encloses(file_at))
 	# Cut away, by its row in View: More, View and the row.
@@ -214,12 +214,12 @@ func _more() -> void:
 	if see.cutting:
 		_shell.run("cut")
 		await _frames(5)
-	# Check stability, said: More, Tools and the row.
+	# Check stability, said: More, Check and the row.
 	_presses = 0
 	await _tap(_middle(_named("phone_more")))
 	await _frames(10)
 	var said: String = ""
-	var row: Control = await _menu_row("tools", "stability")
+	var row: Control = await _menu_row("check", "stability")
 	if row != null:
 		_bar.say("")
 		await _tap(_middle(row))
@@ -233,10 +233,10 @@ func _more() -> void:
 	await _frames(10)
 
 
-## [param command]'s row in More's menu [param menu], opened by a tap on its
-## name and brought into sight as a finger's drag brings it (no tap).
+## [param command]'s row in More's feature [param menu], opened by a tap on
+## its tile and brought into sight as a finger's drag brings it (no tap).
 func _menu_row(menu: String, command: String) -> Control:
-	var section: Control = _phone.call("controls_by_name").get("phone_section_" + menu) as Control
+	var section: Control = _phone.call("controls_by_name").get("phone_tile_" + menu) as Control
 	if section == null:
 		return null
 	await _tap(_middle(section))
@@ -275,7 +275,7 @@ func _timeline() -> void:
 	_presses = 0
 	await _tap(_middle(_named("phone_more")))
 	await _frames(10)
-	var row: Control = await _menu_row("build", "timeline")
+	var row: Control = await _menu_row("steps", "timeline")
 	if row == null:
 		# The base's: the row in Build, More closed as its row closes it.
 		var done: Control = _phone.call("controls_by_name").get("phone_sheet_more_done") as Control

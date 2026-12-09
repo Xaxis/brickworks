@@ -199,9 +199,12 @@ func _kinds(tree: Outliner) -> void:
 	var first: String = metas[0]
 	var row: TreeItem = tree.call("_find", gui.get_root(), first)
 	var ids: PackedInt64Array = (rows[first] as Dictionary)["ids"]
-	_check("a kind's row says its name and how many after it (%s)" % row.get_text(0),
-		row.get_text(0).ends_with("  ×%d" % ids.size()) and row.get_text(0).length() > 4)
-	_check("a kind's row has its eye and its lock", row.get_button_count(1) == 2)
+	# The count in a column of its own (uxaudit5 item 8): after the name in its
+	# cell, the name's ellipsis cut it ("Plate 1×1 Round ×…").
+	_check("a kind's row says its name, and how many in a column of its own (%s | %s)" % [
+		row.get_text(Outliner.NAME), row.get_text(Outliner.COUNT)],
+		row.get_text(Outliner.COUNT) == "×%d" % ids.size() and row.get_text(Outliner.NAME).length() > 2)
+	_check("a kind's row has its eye and its lock", row.get_button_count(Outliner.TOGGLES) == 2)
 	await _frames(90)
 	var pictured: int = 0
 	for meta: String in rows:
@@ -246,7 +249,8 @@ func _kinds(tree: Outliner) -> void:
 		return builder.lattice.unseen.has(id)))
 	# The model's row hides and locks too.
 	var top: TreeItem = gui.get_root()
-	_check("the model's own row has its eye and lock (%d)" % top.get_button_count(1), top.get_button_count(1) == 2)
+	_check("the model's own row has its eye and lock (%d)" % top.get_button_count(Outliner.TOGGLES),
+		top.get_button_count(Outliner.TOGGLES) == 2)
 
 
 ## How strongly a row is tinted: 0 with none set (a TreeItem says opaque
@@ -373,7 +377,7 @@ func _finger_rows() -> void:
 	var k: float = Phone.per_point(root)
 	var scale: float = gui.get_global_transform().get_scale().y
 	var tall: float = gui.get_item_area_rect(row).size.y * scale / k
-	var eye: Texture2D = row.get_button(1, 0)
+	var eye: Texture2D = row.get_button(Outliner.TOGGLES, 0)
 	# A button's pressable square: its picture and the pressed box's margins.
 	var box: StyleBox = gui.get_theme_stylebox(&"button_pressed")
 	var padding: float = box.get_margin(SIDE_TOP) + box.get_margin(SIDE_BOTTOM) if box != null else 0.0

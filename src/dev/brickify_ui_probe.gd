@@ -75,8 +75,8 @@ func _run() -> void:
 	chooser.file_selected.emit(ProjectSettings.globalize_path(
 		"res://tests/fixtures/brickify/bunny.obj"))
 	await _frames(30)
-	_check("the panel is up for it: %s, %s" % [_dialog._title.text, _dialog._about.text],
-		_dialog.visible and _dialog._title.text.contains("bunny"))
+	_check("the panel is up for it: %s, %s" % [_dialog.title_now(), _dialog._about.text],
+		_dialog.visible and _dialog.title_now().contains("bunny"))
 	await _type_into(_dialog._studs.get_line_edit(), "32")
 	await _frames(10)
 	_check("the size typed in is the size: %d studs, %s" % [int(_dialog._studs.value),

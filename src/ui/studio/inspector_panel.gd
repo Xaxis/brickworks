@@ -34,8 +34,12 @@ var _buttons: Dictionary = {}
 var _facts: GridContainer
 var _fact_values: Dictionary = {}
 var _looked_at: int = 0
-## The line over the model's facts: shown only under a selection's card.
-var _rule: HSeparator
+## The selection over the model's facts, split by one handle (BwSplit,
+## splitpanel): the facts keep their height at the foot, or fold to their
+## title, and the card has the rest. Nothing selected, the facts alone.
+var _split: BwSplit
+var _facts_head: HBoxContainer
+var _facts_pad: MarginContainer
 ## The selection's size, under its card: shown while parts are selected.
 var _picked: GridContainer
 var _picked_size: Label
@@ -49,8 +53,7 @@ var _fold: Button
 var _title: Label
 var _tabs_row: HBoxContainer
 var tabs: Dictionary = {}
-## The inspector's own page (its scroll) and Build together's.
-var _scroll: ScrollContainer
+## Build together's page, shown in place of the Inspector's (the split).
 var _together_page: PanelContainer
 var _together_pad: MarginContainer
 var _chosen: String = "Inspector"
@@ -132,19 +135,6 @@ func _ready() -> void:
 	scroll.name = "Scroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(scroll)
-	_scroll = scroll
-	# Build together's page, the column's height under the same head.
-	_together_page = PanelContainer.new()
-	_together_page.name = "TogetherPage"
-	StudioLook.dress(_together_page, &"FramePage")
-	_together_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_together_page.visible = false
-	column.add_child(_together_page)
-	_together_pad = MarginContainer.new()
-	_together_pad.name = "Pad"
-	_together_pad.theme_type_variation = &"PanelPad"
-	_together_page.add_child(_together_pad)
 	var pad := MarginContainer.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad.theme_type_variation = &"PanelPad"
@@ -199,19 +189,52 @@ func _ready() -> void:
 		button.pressed.connect(func() -> void: shell.run(command))
 		_actions.add_child(button)
 		_buttons[command] = button
-	_rule = HSeparator.new()
-	_rule.name = "ModelRule"
-	body.add_child(_rule)
+	# The model's facts, the split's second region: their own scroll, their
+	# title with its fold, the split's line the one line over them.
+	var facts_scroll := ScrollContainer.new()
+	facts_scroll.name = "FactsScroll"
+	facts_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_facts_pad = MarginContainer.new()
+	_facts_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_facts_pad.theme_type_variation = &"PanelPad"
+	facts_scroll.add_child(_facts_pad)
+	var facts_column := VBoxContainer.new()
+	facts_column.name = "ModelFacts"
+	facts_column.theme_type_variation = &"InspectColumn"
+	_facts_pad.add_child(facts_column)
+	_facts_head = HBoxContainer.new()
+	_facts_head.name = "ModelHeadRow"
+	facts_column.add_child(_facts_head)
 	var model_head := Label.new()
 	model_head.name = "ModelHead"
 	model_head.theme_type_variation = &"PanelTitle"
 	model_head.text = tr("Model")
-	body.add_child(model_head)
+	model_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	model_head.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_facts_head.add_child(model_head)
 	_facts = GridContainer.new()
 	_facts.name = "Facts"
 	_facts.columns = 2
 	_facts.theme_type_variation = &"FactGrid"
-	body.add_child(_facts)
+	facts_column.add_child(_facts)
+	_split = BwSplit.make("inspector_model", scroll, facts_scroll, 160.0, tr("Model"))
+	_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(_split)
+	# Build together's page in the split's place, the column's height under the
+	# same head; the split, the Inspector's page, kept whole beside it.
+	_together_page = PanelContainer.new()
+	_together_page.name = "TogetherPage"
+	StudioLook.dress(_together_page, &"FramePage")
+	_together_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_together_page.visible = false
+	column.add_child(_together_page)
+	_together_pad = MarginContainer.new()
+	_together_pad.name = "Pad"
+	_together_pad.theme_type_variation = &"PanelPad"
+	_together_page.add_child(_together_pad)
+	_facts_head.add_child(_split.fold_button())
+	_split.folded.connect(func(is_folded: bool) -> void: _facts.visible = not is_folded)
+	_facts.visible = not _split.is_folded()
 	for fact: String in ["Parts", "Size", "Weight", "Stands"]:
 		var label := Label.new()
 		label.theme_type_variation = &"PanelNote"
@@ -229,6 +252,34 @@ func _ready() -> void:
 		_fact_values[fact] = value
 	shell.builder.selection_changed.connect(func(_count_now: int) -> void: show_state())
 	show_state()
+	_size_split.call_deferred()
+	# The facts' own height changes as they are said and laid out (Size wraps
+	# to two lines once the column has its width): the split's height out of
+	# the box follows it. Their minimum alone was not heard at the start
+	# (studio3: Stands 16 under the fold at 1440 x 900); the pad is laid out
+	# at its new height either way. A function of the facts' own height, never
+	# of the region's, so it cannot move the line again.
+	_facts.minimum_size_changed.connect(_size_split, CONNECT_DEFERRED)
+	_facts_pad.resized.connect(_size_split, CONNECT_DEFERRED)
+
+
+## The split's sizes from the facts' own: folded, their title; at the least,
+## its first row; out of the box, all four; the selection keeps a card's top.
+func _size_split() -> void:
+	var pads: float = float(_facts_pad.get_theme_constant(&"margin_top") + _facts_pad.get_theme_constant(&"margin_bottom"))
+	var head: float = _facts_head.get_combined_minimum_size().y
+	var gap: float = float((_facts.get_parent() as VBoxContainer).get_theme_constant(&"separation"))
+	var line: float = (_facts.get_child(1) as Control).get_combined_minimum_size().y if _facts.get_child_count() > 1 \
+		else 18.0
+	var row_gap: float = float(_facts.get_theme_constant(&"v_separation"))
+	_split.fold_tall = ceilf(pads + head)
+	_split.least_second = ceilf(pads + head + gap + line)
+	# Out of the box as tall as the facts are (Size wraps to two lines in
+	# 300), so none is under the fold; four rows of one line before they show.
+	var whole: float = _facts_pad.get_combined_minimum_size().y if _facts.visible else 0.0
+	_split.default_tall = ceilf(maxf(whole, pads + head + gap + line * 4.0 + row_gap * 3.0))
+	_split.least_first = 120.0
+	_split.queue_sort()
 
 
 ## As the selection and the model are now: its count in the header, the
@@ -242,7 +293,13 @@ func show_state() -> void:
 	# English it was given, so it follows a language chosen while it shows.
 	_count.text = "%d selected" % selected if selected > 0 else "Nothing selected"
 	_actions.visible = selected > 0
-	_rule.visible = selected > 0
+	# Nothing selected: the facts alone, whole, the split's handle away.
+	var scroll: Control = _split.first()
+	if scroll.visible != (selected > 0):
+		scroll.visible = selected > 0
+	var facts_shown: bool = selected == 0 or not _split.is_folded()
+	if _facts.visible != facts_shown:
+		_facts.visible = facts_shown
 	for command: String in _buttons:
 		var button: Button = _buttons[command]
 		var usable: bool = shell.can(command)
@@ -338,7 +395,7 @@ func choose(page: String) -> void:
 	if page != "Together" or not _tabs_row.visible:
 		page = "Inspector"
 	_chosen = page
-	_scroll.visible = page == "Inspector"
+	_split.visible = page == "Inspector"
 	_together_page.visible = page == "Together"
 	_count.visible = not _tabs_row.visible
 	for name_of: String in tabs:
@@ -358,4 +415,12 @@ func controls_by_name() -> Dictionary:
 	if _tabs_row.visible:
 		for page: String in tabs:
 			out["panel_tab_" + page.to_lower()] = tabs[page]
+	if _split.handle().is_visible_in_tree():
+		out["split_inspector_model"] = _split.handle()
+		out["fold_inspector_model"] = _split.fold_button()
 	return out
+
+
+## The selection over the model's facts (BwSplit): for a check.
+func model_split() -> BwSplit:
+	return _split
