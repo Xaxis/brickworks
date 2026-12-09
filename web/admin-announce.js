@@ -126,7 +126,7 @@ function build() {
           </div>
           <div class="inbox-line" id="announce-inbox"><div class="from"><b>Brickworks</b><small>now</small></div>
             <span id="announce-inbox-subject"></span><span class="pre" id="announce-inbox-pre"></span></div>
-          <div class="mail-frame" id="announce-mail-frame"><iframe title="The email, exactly as it is sent" sandbox="allow-same-origin"></iframe></div>
+          <div class="mail-frame" id="announce-mail-frame" hidden><iframe title="The email, exactly as it is sent" sandbox="allow-same-origin"></iframe></div>
           <p class="note" id="announce-mail-said" role="status">Exactly the HTML that is sent; each person's carries their own unsubscribe link.</p>
         </div>
         <div class="announce-shown" id="announce-shown" hidden></div>
@@ -1066,7 +1066,8 @@ function shown(where, group) {
   const opens = make("p", "note");
   where.append(opens);
   const drawn = noticeGroup({ ...group, unread: true, rows: (group.rows || []).map((row) => ({ ...row, unread: true })) }, 0);
-  const to = drawn.querySelector(".body h2 a")?.href || "";
+  // Its title's link (notice-view.js draws it in the row's own heading).
+  const to = drawn.querySelector(".body .row-title a, .body h2 a")?.href || "";
   opens.textContent = `Opens ${to.replace(location.origin, "brickworks.diy")}, in each person's language.`;
   framed(page, make("ol", "notices", drawn));
   const list = make("div", "site-head");
