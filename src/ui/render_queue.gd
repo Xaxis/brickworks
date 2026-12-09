@@ -174,6 +174,17 @@ func refresh() -> void:
 	_refresh()
 
 
+## Add this view, which Render's foot holds as its primary while the Queue
+## is the view (RenderDialog.show_queue): the one act the queue is opened for.
+func add_button() -> Button:
+	return _add_button
+
+
+## How many are still to be drawn: waiting, or being drawn.
+func unfinished() -> int:
+	return items.filter(func(item: Item) -> bool: return not item.finished()).size()
+
+
 ## Whether its list is where it can be seen: Render's Queue tab, or alone.
 func _seen() -> bool:
 	return _column != null and _column.is_visible_in_tree()

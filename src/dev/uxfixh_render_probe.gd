@@ -221,7 +221,27 @@ func _queue() -> void:
 		queue != null and box.is_visible_in_tree() and box.is_ancestor_of(queue.panel_column())
 		and not choices.is_visible_in_tree() and not queue.visible)
 	var add: Button = queue.controls_by_name().get("queue_add") as Button
-	_check("Add this view is there to press", add != null and add.is_visible_in_tree())
+	var go: Button = _named()["render_go"] as Button
+	var foot: Control = _render.dialog_foot()
+	_check("the foot's primary follows the view: Add this view (\"%s\"), Render hidden"
+		% (add.text if add != null else "none"), add != null and add.is_visible_in_tree()
+		and foot.is_ancestor_of(add) and add.theme_type_variation == &"PrimaryButton" and not go.visible)
+	var tab: Button = _named()["render_queue_tab"] as Button
+	var kinds: Control = _render.get("_kinds") as Control
+	_check("Queue is its own control beside the kinds, not one of them, and the only one marked",
+		not kinds.is_ancestor_of(tab) and tab.button_pressed
+		and not (_named()["render_kind_picture"] as Button).button_pressed)
+	# Its count: one added while the queue is held, then taken out.
+	queue.pause(true)
+	add.pressed.emit()
+	await _frames(4)
+	_check("one added, its count on the head: \"%s\"" % tab.text, tab.text == "Queue · 1")
+	if not queue.items.is_empty():
+		queue.cancel(queue.items.back().number)
+	queue.clear_finished()
+	queue.pause(false)
+	await _frames(4)
+	_check("taken out, the count goes: \"%s\"" % tab.text, tab.text == "Queue")
 	var note: Label = _render.get("_views_note") as Label
 	var views: Array = (_main.get("_world") as BrickWorld).saved_views
 	_check("the saved views: %d, and \"%s\"" % [views.size(), note.text if note != null else "none"],
@@ -236,7 +256,8 @@ func _queue() -> void:
 		_render.visible and bool(_render.get("_queue_shown")) and queue.panel_column().is_visible_in_tree())
 	_press(_named()["render_kind_picture"] as Button)
 	await _frames(4)
-	_check("Picture again: the choices back in place", choices.is_visible_in_tree() and not box.visible)
+	_check("Picture again: the choices back in place, Render the primary again",
+		choices.is_visible_in_tree() and not box.visible and go.visible and not add.visible)
 
 
 ## A picture drawn is looked at before Save keeps it.

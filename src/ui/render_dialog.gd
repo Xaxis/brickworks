@@ -424,8 +424,11 @@ func _shortcut_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if key != null and key.pressed and not key.echo and key.keycode in [KEY_ENTER, KEY_KP_ENTER] \
 			and not is_rendering():
-		# Return presses the primary: Save once a render is drawn and held.
-		if _output_held != null:
+		# Return presses the primary the view shows: Add this view for the
+		# queue, Save once a render is drawn and held, else Render.
+		if _queue_shown and _queue_add != null:
+			_queue_add.pressed.emit()
+		elif _output_held != null:
 			save_drawn()
 		else:
 			_start(_default)
@@ -476,9 +479,10 @@ func _build() -> void:
 
 	# What to make, at the workspace's head as its tabs (uxaudit5 #2): it
 	# stood in the foot beside Render, under a column of every kind's
-	# choices. The choices under it are the kind's own; the queue of
-	# pictures drawn one after another and the model's saved views are the
-	# last tab's, in the same place, never a card over the model.
+	# choices. The choices under it are the kind's own. The queue of
+	# pictures drawn one after another and the model's saved views are a
+	# view of their own beside the kinds, its count on it, in the choices'
+	# place when chosen, never a card over the model.
 	var head := HBoxContainer.new()
 	head.name = "Head"
 	head.theme_type_variation = &"ButtonRow"
@@ -487,21 +491,19 @@ func _build() -> void:
 	kinds.name = "Kinds"
 	kinds.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(kinds)
-	var made: Array[Button] = _segments(kinds, ["Picture", "Turntable", "Animation", "Building",
-		"Queue"], 0, func(n: int) -> void:
-			if n == KINDS.size():
-				show_queue()
-			else:
-				_make_default(KINDS[n]))
+	var made: Array[Button] = _segments(kinds, ["Picture", "Turntable", "Animation", "Building"], 0,
+		func(n: int) -> void: _make_default(KINDS[n]))
 	(kinds.get_child(0) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_kinds = kinds
 	_picture_button = made[0]
 	_turntable_button = made[1]
 	_animation_button = made[2]
 	_building_button = made[3]
-	_queue_button = made[4]
 	for n: int in KINDS.size():
 		made[n].tooltip_text = KIND_TIPS[n]
+	_queue_button = BwSegmented.row_of(head, ["Queue"], -1)[0]
+	_queue_button.name = "QueueView"
+	_queue_button.pressed.connect(show_queue)
 	_queue_button.tooltip_text = QUEUE_TIP
 
 	# A BoxContainer, not an HBoxContainer: an HBoxContainer's orientation
@@ -915,15 +917,20 @@ func _make_default(kind: String) -> void:
 	_go.tooltip_text = KIND_TIPS[at]
 	_go.disabled = is_rendering() or (kind == "animation" and _animation_button.disabled)
 	_queue_shown = false
+	_queue_button.set_pressed_no_signal(false)
 	_fit_sections()
 
 
-## The head's Queue tab: the queue's list and its acts, and the views saved
-## with the model, where the choices were. Render still makes the kind last
-## chosen; the queue draws pictures with these choices.
+## The head's Queue: the queue's list and its acts, and the views saved with
+## the model, where the choices were; the foot's primary is the queue's Add
+## this view while it is the view. Render still makes the kind last chosen,
+## and the queue draws pictures with these choices.
 func show_queue() -> void:
 	_queue_shown = true
 	BwSegmented.press_only(_queue_button)
+	# No kind is the view now: none of them marked.
+	for kind: Button in [_picture_button, _turntable_button, _animation_button, _building_button]:
+		kind.set_pressed_no_signal(false)
 	var queue: Node = _queue()
 	if queue != null:
 		var column: Control = queue.call("panel_column") as Control
@@ -932,6 +939,16 @@ func show_queue() -> void:
 				column.get_parent().remove_child(column)
 			_queue_box.add_child(column)
 			_queue_box.move_child(column, 0)
+		# Add this view, the queue's one act, in the foot as the primary.
+		var add: Button = queue.call("add_button") as Button
+		if add.get_parent() != _go.get_parent():
+			add.get_parent().remove_child(add)
+			_go.get_parent().add_child(add)
+			_go.get_parent().move_child(add, _go.get_index())
+			_strong(add, true)
+		_queue_add = add
+		if not queue.is_connected(&"changed", _count_queue):
+			queue.connect(&"changed", _count_queue)
 	if _views_rows == null:
 		_build_views()
 	_list_saved_views()
@@ -1018,6 +1035,29 @@ func _fit_sections() -> void:
 		(_sections[key] as Control).visible = bool(shown.get(key, true))
 	_choices.visible = not _queue_shown
 	_queue_box.visible = _queue_shown
+	# The foot's primary follows the view: Render (or Save, once drawn) for a
+	# kind, Add this view for the queue.
+	_go.visible = not _queue_shown
+	_save_button.visible = _output_held != null and not _queue_shown
+	if _queue_add != null:
+		_queue_add.visible = _queue_shown
+	_count_queue()
+
+
+## Add this view, in the foot while the Queue is the view (show_queue).
+var _queue_add: Button = null
+
+
+## The Queue's head control with how many are still to be drawn on it,
+## "Queue · 2": what it holds is seen from any kind.
+func _count_queue() -> void:
+	if _queue_button == null or not is_inside_tree():
+		return
+	var queue: Node = get_tree().get_first_node_in_group("render_queue")
+	if queue != null and queue.has_signal(&"changed") and not queue.is_connected(&"changed", _count_queue):
+		queue.connect(&"changed", _count_queue)
+	var left: int = int(queue.call("unfinished")) if queue != null and queue.has_method("unfinished") else 0
+	_queue_button.text = "Queue · %d" % left if left > 0 else "Queue"
 
 
 ## A section of the choices, under [param into], known by [param key].
