@@ -927,7 +927,12 @@ func _target(said: String, part: String, colour: int) -> Control:
 			if simple != null:
 				return named.get("simple_colour_%d" % colour)
 			if phone != null:
-				var swatch: Control = named.get("phone_swatch_%d" % colour)
+				# The part in hand's own colour first: its sheet lists what
+				# the part comes in at the top, and the same colour among the
+				# kinds lay under the sheet's foot, ringed where no one saw
+				# it (tabpaint).
+				var swatch: Control = named.get("phone_part_colour_%d" % colour,
+					named.get("phone_swatch_%d" % colour))
 				return swatch if swatch != null else named.get("phone_colour")
 			return named.get("parts_hand_colour%d" % colour)
 		"turn":
