@@ -129,7 +129,11 @@ func _render() -> void:
 		renderer.progress.connect(func(_f: float, words: String) -> void: _heard.append(words))
 	_main.call("open_render")
 	var shot: bool = false
+	var setting_up: String = ""
 	for _n: int in 900:
+		var line: Label = dialog.get("_status") as Label
+		if line != null and line.text.begins_with("Setting up"):
+			setting_up = line.text
 		await process_frame
 		if renderer == null:
 			renderer = dialog.get("renderer") as StudioRender
@@ -147,6 +151,8 @@ func _render() -> void:
 	_check("Render said %d progress lines, each a sentence (%s)%s" % [_heard.size(),
 		" / ".join(_dedupe(_heard).slice(0, 6)), "" if lowered.is_empty() else "; lowercase: %s" % lowered],
 		not _heard.is_empty() and lowered.is_empty())
+	_check("while the draft is made the dialog says \"%s\", the words alone" % setting_up,
+		setting_up == "Setting up the model")
 	var status: Label = dialog.get("_status") as Label
 	_check("the dialog's own line: \"%s\"" % (status.text if status != null else "none"),
 		status != null and _sentence(status.text))

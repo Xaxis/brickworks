@@ -168,7 +168,7 @@ func _timeline_order() -> PackedInt64Array:
 func _watch(order: PackedInt64Array) -> void:
 	_watched = order
 	_seen.clear()
-	var said := RegEx.create_from_string("^frame (\\d+) of (\\d+)$")
+	var said := RegEx.create_from_string("^Frame (\\d+) of (\\d+)$")
 	_dialog.renderer.progress.connect(func(_fraction: float, words: String) -> void:
 		var found: RegExMatch = said.search(words)
 		if found == null:
