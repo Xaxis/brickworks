@@ -360,7 +360,7 @@ func _save_as() -> void:
 	said = await _said(["saved “Probe Tug” — wrote", "saved “Probe Tug” here",
 		"could not", "Not saved"], 60.0)
 	_check("Save writes the file again (%d parts, %s)" % [_parts_in(path), said],
-		_parts_in(path) == parts + 1 and said == "saved “Probe Tug” — wrote %s" % path)
+		_parts_in(path) == parts + 1 and said == "Saved “Probe Tug” — wrote %s" % path)
 
 
 func _all_models() -> void:
@@ -506,8 +506,10 @@ func _said(starts: Array = ["wrote", "could not", "nothing"], seconds: float = 3
 	while Time.get_ticks_msec() < until:
 		await process_frame
 		var line: String = _bar.status_text()
+		# The bar speaks in sentences ("Could not…", "Saved…"): a start
+		# matched in either case.
 		for start: String in starts:
-			if line.begins_with(start):
+			if line.to_lower().begins_with(start.to_lower()):
 				return line
 	return _bar.status_text()
 

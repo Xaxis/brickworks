@@ -1312,11 +1312,14 @@ plan with Claude as the client.
   on once signed in. Never a count of none. The page's policy lets it
   reach the sign-in service (`SUPABASE_URL`) as well as itself.
 - `change a model with your Claude` (claudelink, 2026-11-23; docs/MASTERPLAN.md
-  "What only Brickworks can do" 6): Open in Brickworks is `.open-split`, its
-  link and its second half `button[data-open-claude]` (drawn hidden by
-  `api/share.js` `claudeButton`, shown by `web/model-page.js` `startClaude`;
-  named "Change it with your Claude", aria-expanded, "With your Claude" from
-  600 px, "Claude" under it). It opens `#claude-panel` (`claudePanel`) under
+  "What only Brickworks can do" 6; opt-in since uxfixF, 12-09: the owner's
+  "AI off by default, never a button in the default UI"): Open in the studio
+  stands alone; "Change it with your Claude" is `button[data-open-claude]` in
+  More (drawn hidden by `api/share.js` `claudeButton`, shown by
+  `web/model-page.js` `startClaude` only while `localStorage`
+  `brickworks.assistant` is "on", `web/kit.js` `assistantOn`: the one choice
+  the site's Settings, Assistant, Show the assistant and the studio's share in
+  a browser; aria-expanded). It opens `#claude-panel` (`claudePanel`) under
   the row: What should it change? (`#claude-ask`, optional), Copy for Claude
   (the form's submit: the message of `claudeMessage`, the model's name,
   designer and link, "call open_model with link=<id>", the ask as one line,
@@ -2797,11 +2800,13 @@ plan with Claude as the client.
 - `first steps browser flow` (`tools/web/first_steps_flow.mjs`, preview
   check `[first_steps]`): below.
 - `the app's Account count` (`src/ui/account_panel.gd`): `ask_feed`, and
-  `src/ui/model_bar.gd` `show_feed_count`. "Account · N" on the bar, "N new
-  in your feed since you last opened it." and Open your feed (control
-  `account_feed`) in its panel; asked at sign-in, on opening Account, on
-  the window's focus and every five minutes. `brickworksState.feed`:
-  `count`, `account`, `panel`.
+  `src/ui/model_bar.gd` `show_feed_count`. The count is on the bell (as on
+  the site since uxfixF), whose list has "N new in your feed" with Open
+  (control `notice_act_feed`); the face opens the account menu, a popover
+  (`account_profile`, `account_models`, `account_settings`,
+  `account_sign_out`; a sheet from More on a phone). Asked at sign-in, on
+  opening Account, on the window's focus and every five minutes.
+  `brickworksState.feed`: `count`, `account`, `panel`.
 - `follows browser flow` (`tools/web/follows_flow.mjs`): below.
 - `following a collection` (`supabase/collection_follows.sql`,
   `api/_lists.js`, docs/SOCIAL.md U11): `GET ?op=list_follows&id=X`

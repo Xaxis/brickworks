@@ -1041,7 +1041,7 @@ func _need_row(row: Dictionary) -> Control:
 
 func _export(shop: String) -> void:
 	if _need_stock == null or _need_plan.is_empty():
-		_say("nothing is short, so there is nothing to order")
+		_say("Nothing is short, so there is nothing to order")
 		return
 	var short: Inventory = Collection.shortfall_stock(_need_stock, _need_plan, library)
 	var made: Dictionary
@@ -1393,7 +1393,7 @@ func _open_candidate(candidate: Dictionary) -> void:
 		var text: String = FileAccess.get_file_as_string("res://vendor/omr/files/" + str(candidate["file"]))
 		placed = int((await models.open_text_fetched(by, text, str(candidate["name"])))["placed"])
 	if not models.not_opened.is_empty():
-		_say("could not open %s: %s" % [candidate.get("name", str(candidate.get("path", "")).get_file()),
+		_say("Could not open %s: %s" % [candidate.get("name", str(candidate.get("path", "")).get_file()),
 			models.not_opened])
 		return
 	if bar != null:
@@ -1430,21 +1430,21 @@ func add_sets(text: String) -> Dictionary:
 func _add_typed() -> void:
 	var text: String = _typed.text.strip_edges()
 	if text.is_empty():
-		_say("type a set number first, like 10237-1")
+		_say("Type a set number first, like 10237-1")
 		return
-	_say("adding %s…" % text)
+	_say("Adding %s…" % text)
 	var done: Dictionary = await add_sets(text)
 	if done["kind"] != CollectionStore.DONE:
 		_say(str(done["said"]))
 		return
 	_typed.text = ""
 	var unknown: PackedStringArray = store.collection.unknown_sets
-	_say("added %s%s" % [text, "" if unknown.is_empty()
+	_say("Added %s%s" % [text, "" if unknown.is_empty()
 		else " — no inventory is known for %s, so it adds no parts" % ", ".join(unknown)])
 
 
 func _on_file(text: String, file_name: String) -> void:
-	_say("reading %s…" % file_name)
+	_say("Reading %s…" % file_name)
 	# partplaces: a places CSV sets places, and is no import of parts.
 	if _picking == "places_csv":
 		await read_places(text)
@@ -1456,7 +1456,7 @@ func _on_file(text: String, file_name: String) -> void:
 
 
 func _fetch_rebrickable() -> void:
-	_say("asking Rebrickable…")
+	_say("Asking Rebrickable…")
 	var got: Dictionary = await rebrickable.read(_rb_key.text, _rb_token.text, _rb_user.text,
 		_rb_pass.text)
 	_rb_pass.text = ""
@@ -1479,8 +1479,8 @@ func _report(result: Dictionary, source: String) -> void:
 		return
 	var imported: Dictionary = result["imported"]
 	var lots: int = int(imported.get("lots", 0))
-	var line: String = Language.count(lots, "from %s: %s and %d lot of parts",
-		"from %s: %s and %d lots of parts") % [source, Counted.of(int(imported.get("sets", 0)), "set"), lots]
+	var line: String = Language.count(lots, "From %s: %s and %d lot of parts",
+		"From %s: %s and %d lots of parts") % [source, Counted.of(int(imported.get("sets", 0)), "set"), lots]
 	var left := PackedStringArray()
 	for out: Variant in result["left_out"]:
 		left.append("%d %s" % [int((out as Dictionary).get("count", 0)), str((out as Dictionary).get("why", ""))])
@@ -1508,7 +1508,7 @@ func _build_from(numbers: PackedStringArray) -> void:
 	if bin == null:
 		return
 	if await bin.build_from(numbers) == 0:
-		_say("could not build from %s: %s" % [" ".join(numbers), bin.trouble])
+		_say("Could not build from %s: %s" % [" ".join(numbers), bin.trouble])
 		return
 	var dock: Variant = app.get("_bin_dock")
 	if dock != null and not dock.is_open():
@@ -1519,9 +1519,9 @@ func _build_from(numbers: PackedStringArray) -> void:
 	var made: Variant = bin.get("_set_bin")
 	var gone: int = int(made.get("left_out")) if made is Object and made.get("left_out") != null else 0
 	if bar != null and made is SetBin and (made as SetBin).is_mine():
-		bar.say("building from your own bricks, %s" % Counted.grouped((made as SetBin).pieces, "piece"))
+		bar.say("Building from your own bricks, %s" % Counted.grouped((made as SetBin).pieces, "piece"))
 	elif bar != null:
-		bar.say("building from the parts of %s%s" % [bin.set_showing(),
+		bar.say("Building from the parts of %s%s" % [bin.set_showing(),
 			"" if gone == 0 else ", less the %s marked missing" % Counted.of(gone, "piece")])
 
 
@@ -1561,7 +1561,7 @@ func search_loose(text: String) -> void:
 	_loose_listed = found.slice(0, LISTED)
 	if found.is_empty():
 		_loose_part = ""
-		_say("no part answers “%s”" % asked)
+		_say("No part answers “%s”" % asked)
 		_show_chosen()
 		return
 	choose_loose(found[0].id, code if code >= 0 else -1, false)
@@ -1586,7 +1586,7 @@ func choose_loose(id: String, colour: int = -1, relist: bool = true) -> void:
 ## listed beside it to choose from.
 func like_loose() -> void:
 	if _loose_part.is_empty():
-		_say("choose a part first, then Like this lists parts like it")
+		_say("Choose a part first, then Like this lists parts like it")
 		return
 	if _likeness == null:
 		_likeness = PartLike.new(library)
@@ -1602,7 +1602,7 @@ func like_loose() -> void:
 			like.append(info)
 	_loose_listed = like
 	_loose_sure = {}
-	_say("parts like %s: choose one" % PartWords.english(subject.name))
+	_say("Parts like %s: choose one" % PartWords.english(subject.name))
 	_show_chosen()
 
 
@@ -1612,7 +1612,7 @@ func _ask_photo() -> void:
 	if _photo == null:
 		_photo = PickImage.new()
 		_photo.picked.connect(func(image: Image) -> void:
-			_say("asking Brickognize what part this is…")
+			_say("Asking Brickognize what part this is…")
 			_brickognize.identify(image))
 		_photo.failed.connect(func(why: String) -> void:
 			if why != "no picture chosen":
@@ -1658,7 +1658,7 @@ func show_guesses(guesses: Array, seen: Dictionary = {}) -> void:
 		sure[info.id] = float(guess["score"])
 		found.append(info)
 	if found.is_empty():
-		_say("Brickognize saw no part it knows in that photo: try another, the part alone on a plain background")
+		_say("Brickognize saw no part it knows in that photo: try another")
 		return
 	var code: int = int(PartLibrary.by_bricklink.get(int(seen.get("bricklink", -1)), -1)) \
 		if float(seen.get("score", 0.0)) >= PartsBin.COLOUR_LEAST else -1
@@ -1666,18 +1666,18 @@ func show_guesses(guesses: Array, seen: Dictionary = {}) -> void:
 	choose_loose(found[0].id, code if library.colors.has(code) else -1, false)
 	_loose_sure = sure
 	_show_chosen()
-	_say("from your photo, most likely first, as Brickognize sees it")
+	_say("From your photo, most likely first, as Brickognize sees it")
 
 
 ## Add the row's lot to the collection, at the account.
 func add_loose() -> void:
 	if _loose_part.is_empty():
-		_say("find the part first: its number or words, or a photo of it")
+		_say("Find the part first: its number or words, or a photo of it")
 		return
 	var colour: int = _chosen_colour()
 	var count: int = int(_loose_count.value)
 	var info: PartLibrary.PartInfo = library.parts.get(_loose_part)
-	_say("adding %d × %s…" % [count, PartWords.english(info.name)])
+	_say("Adding %d × %s…" % [count, PartWords.english(info.name)])
 	await _begin()
 	var done: Dictionary = await store.change_lots([{"part": _loose_part, "colour": colour, "qty": count}])
 	_end()
@@ -1685,7 +1685,7 @@ func add_loose() -> void:
 		_say(str(done["said"]))
 		return
 	var held: String = CollectionStore.clamped_words(done["body"])
-	_say("added %d × %s in %s" % [count, PartWords.english(info.name), _colour(colour)]
+	_say("Added %d × %s in %s" % [count, PartWords.english(info.name), _colour(colour)]
 		+ ("" if held.is_empty() else " — " + held))
 	_loose_search.text = ""
 	_loose_count.value = 1
@@ -1743,7 +1743,7 @@ func _send_typed() -> void:
 	if done["kind"] == CollectionStore.DONE:
 		for entry: Array in rows:
 			(entry[1] as Dictionary)["qty"] = int(entry[2])
-	_say(str(done["said"]) if done["kind"] != CollectionStore.DONE else "kept: %s" % ", ".join(asked.map(
+	_say(str(done["said"]) if done["kind"] != CollectionStore.DONE else "Kept: %s" % ", ".join(asked.map(
 		func(lot: Dictionary) -> String: return "%d × %s" % [int(lot["to"]), str(lot["part"])])))
 
 
@@ -1755,7 +1755,7 @@ func set_lot_count(lot: Dictionary, count: int) -> String:
 	asked["to"] = count
 	var done: Dictionary = await store.set_counts([asked])
 	_end()
-	_say(str(done["said"]) if done["kind"] != CollectionStore.DONE else "kept: %d × %s" % [count, str(lot["part"])])
+	_say(str(done["said"]) if done["kind"] != CollectionStore.DONE else "Kept: %d × %s" % [count, str(lot["part"])])
 	return str(done["said"])
 
 
@@ -1770,7 +1770,7 @@ func remove_lot(lot: Dictionary, kept: Dictionary = {}) -> String:
 	var done: Dictionary = await store.set_counts([asked])
 	_end()
 	var info: PartLibrary.PartInfo = library.parts.get(str(lot["part"]))
-	_say(str(done["said"]) if done["kind"] != CollectionStore.DONE else "took out %d × %s in %s" % [int(asked["qty"]),
+	_say(str(done["said"]) if done["kind"] != CollectionStore.DONE else "Took out %d × %s in %s" % [int(asked["qty"]),
 		PartWords.english(info.name) if info != null else str(lot["part"]), _colour(int(lot["colour"]))])
 	return str(done["said"])
 
@@ -1781,7 +1781,7 @@ func _take_back() -> void:
 	var done: Dictionary = await store.take_back()
 	_end()
 	_say(str(done["said"]) if done["kind"] != CollectionStore.DONE
-		else "took back the %s added" % Counted.of(count, "lot"))
+		else "Took back the %s added" % Counted.of(count, "lot"))
 
 
 func _keep_added() -> void:
@@ -1793,7 +1793,7 @@ func _keep_added() -> void:
 		_say(str(done["said"]))
 		return
 	var held: String = CollectionStore.clamped_words(done["body"])
-	_say("kept the %s as your own" % Counted.of(count, "lot") + ("" if held.is_empty() else " — " + held))
+	_say("Kept the %s as your own" % Counted.of(count, "lot") + ("" if held.is_empty() else " — " + held))
 
 
 static func _lot_key(lot: Dictionary) -> String:
@@ -1948,7 +1948,7 @@ func _remove_set(entry: Dictionary) -> void:
 	await _begin()
 	var done: Dictionary = await store.remove_set(entry)
 	_end()
-	_say(str(done["said"]) if done["kind"] != CollectionStore.DONE else "took %s out" % str(entry["set"]))
+	_say(str(done["said"]) if done["kind"] != CollectionStore.DONE else "Took %s out" % str(entry["set"]))
 
 
 func _on_clear() -> void:
@@ -1956,7 +1956,7 @@ func _on_clear() -> void:
 	var done: Dictionary = await store.clear()
 	_end()
 	_say(str(done["said"]) + (": Start over again to forget it all" if done["kind"] == CollectionStore.CONFLICT else "")
-		if done["kind"] != CollectionStore.DONE else "your collection is empty")
+		if done["kind"] != CollectionStore.DONE else "Your collection is empty")
 
 
 ## Where a set came from, as its row says it: nothing for one typed here.
@@ -2163,7 +2163,7 @@ func identify_set(photo: Image) -> void:
 	_set_heard = {}
 	_set_offered = []
 	_show_offered()
-	_say("asking Brickognize what set or minifigure this is…")
+	_say("Asking Brickognize what set or minifigure this is…")
 	var eyes: Dictionary = set_eyes()
 	for kind: String in eyes:
 		(eyes[kind] as Brickognize).identify(photo)
@@ -2212,12 +2212,11 @@ func _heard(kind: String, said: Variant) -> void:
 	_set_offered = offered.slice(0, Brickognize.MOST_SETS)
 	_show_offered()
 	if not offered.is_empty():
-		_say("from your photo, most likely first, as Brickognize sees it: choose the one it is")
+		_say("Brickognize's guesses, most likely first: choose the one it is")
 	elif not why.is_empty():
 		_say(why)
 	else:
-		_say("Brickognize saw no set or minifigure it knows in that photo: try the box's front, "
-			+ "or the figure alone on a plain background")
+		_say("Brickognize saw no set or minifigure it knows: try the box's front")
 
 
 ## The photo's answers, each a button that adds it.
@@ -2264,7 +2263,7 @@ func add_offered(at: int) -> String:
 	if at < 0 or at >= _set_offered.size():
 		return "no such choice"
 	var one: Dictionary = _set_offered[at]
-	_say("adding %s…" % one["number"])
+	_say("Adding %s…" % one["number"])
 	await _begin()
 	var result: Dictionary
 	if one["kind"] == "fig":
@@ -2277,7 +2276,7 @@ func add_offered(at: int) -> String:
 		return str(result["error"])
 	_set_offered = []
 	_show_offered()
-	_say("added %s %s" % [one["number"], one["name"]])
+	_say("Added %s %s" % [one["number"], one["name"]])
 	return ""
 
 
@@ -2391,12 +2390,12 @@ func undo_built() -> String:
 		"built": int(last["was"])}])
 	_end()
 	if done["kind"] != CollectionStore.DONE:
-		var said_back: String = "undid nothing: somebody else changed %s since" % _named(number) \
+		var said_back: String = "Undid nothing: somebody else changed %s since" % _named(number) \
 			if done["kind"] == CollectionStore.CONFLICT else str(done["said"])
 		_say(said_back)
 		_fill_own()
 		return said_back
-	var words: String = "undid: %s" % _built_words(number, int(last["was"]), store.collection.copies_of(number))
+	var words: String = "Undid: %s" % _built_words(number, int(last["was"]), store.collection.copies_of(number))
 	_say(words)
 	return words
 
@@ -2420,7 +2419,7 @@ func _built_words(number: String, now: int, copies: int) -> String:
 		return "%s taken apart: its parts count as yours to build with again" % named
 	if copies == 1:
 		return "%s kept built: its parts are left out of what you build with" % named
-	return "%s: %d of %d copies kept built, their parts left out of what you build with" % [named, now, copies]
+	return "%s: %d of %d kept built, their parts left out of what you build with" % [named, now, copies]
 
 
 ## Every set in the collection saved as a file a shop reads back: "csv", a
@@ -2430,7 +2429,7 @@ func _built_words(number: String, now: int, copies: int) -> String:
 func save_sets(kind: String) -> String:
 	var mine: Collection = store.collection
 	if mine.copies_of_all() == 0:
-		_say("no sets to save: add them on What I own first")
+		_say("No sets to save: add them on What I own first")
 		return "no sets"
 	var text: String = mine.sets_csv() if kind == "csv" else mine.sets_xml()
 	var line: String = await Download.save(text, "brickworks_my_sets." + kind,
@@ -3218,8 +3217,8 @@ func _say_long(text: String) -> void:
 
 ## A place too long, as it is typed, and as Enter or Put them there is
 ## refused (api/collection.js placeText's words).
-const LONG_TYPED := "a place is at most %d characters, and that is %d"
-const LONG_REFUSED := "nothing was kept: a place is at most %d characters, and that is %d"
+const LONG_TYPED := "A place is at most %d characters, and that is %d"
+const LONG_REFUSED := "Nothing was kept: a place is at most %d characters, and that is %d"
 
 
 ## A part and colour's row: how many there are to build with, its picture's
@@ -3270,7 +3269,7 @@ func _keep_place(field: LineEdit, row: Dictionary) -> void:
 		return
 	if not bool(row["held"]) and not typed.is_empty():
 		field.set_meta("refused", typed)
-		_say("%s in %s takes no new place: you own none of it now. Empty its place to take it off" % [row["part"],
+		_say("%s in %s takes no new place: you own none of it now" % [row["part"],
 			_colour(int(row["colour"]))])
 		return
 	field.set_meta("shown", typed)
@@ -3307,7 +3306,7 @@ func put_places_shown(only_unplaced: bool = false) -> Dictionary:
 			continue
 		asked.append({"part": row["part"], "colour": row["colour"], "was": row["place"], "place": place})
 	if asked.is_empty():
-		_say("every one shown is kept there already" if not place.is_empty() else "none shown is kept anywhere")
+		_say("Every one shown is kept there already" if not place.is_empty() else "None shown is kept anywhere")
 		return {"kind": CollectionStore.DONE, "said": ""}
 	return await _set_places(asked)
 
@@ -3351,7 +3350,7 @@ const MOST_PLACE_CHANGES := 5000
 func save_places() -> String:
 	var mine: Collection = store.collection
 	if mine.places.is_empty():
-		_say("no places to save: type where parts are kept first")
+		_say("No places to save: type where parts are kept first")
 		return "no places"
 	var line: String = await Download.save(mine.places_csv(library), "brickworks_places.csv", "text/csv")
 	_say(line)

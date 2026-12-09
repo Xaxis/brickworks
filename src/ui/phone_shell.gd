@@ -2452,8 +2452,24 @@ func _fill_more() -> void:
 			# Once the tap is done with its row, which this puts away.
 			_fill_more.call_deferred())
 		if open:
+			# A submenu's rows under its name (SectionHeader), as the desktop's
+			# submenu hangs them from its row, each row only its own name: they
+			# read "Tool: Select tool" (uxaudit4 item 8). A line where the
+			# menu's own rows go on after one.
+			var heading: String = ""
 			for row: Array in _menu_rows(menu[1] as Array, ""):
-				_more.add_menu_row(str(row[0]), str(row[1]), str(Commands.MENU_ICONS.get(str(row[1]), "")))
+				var under: String = str(row[2])
+				if under != heading:
+					if not under.is_empty():
+						_more.add_heading(under)
+					else:
+						_more.add_line()
+					heading = under
+				var made: Button = _more.add_menu_row(str(row[0]), str(row[1]),
+					str(Commands.MENU_ICONS.get(str(row[1]), "")))
+				# Said whole where it is read out: "Export: LDraw model …".
+				if not under.is_empty():
+					made.accessibility_name = "%s: %s" % [tr(under), tr(shell.command(str(row[1])).label())]
 	# Settings and Account, each in its menu too (Tools, Help), and here
 	# where the window shows it (Shell._shown) as there.
 	var last: Array[String] = []
@@ -2525,8 +2541,9 @@ const PICTURES: Dictionary = {
 }
 
 
-## More's rows for a menu's items, [words, command] each, a submenu's under
-## its name: what _fill_more lists and [method more_holds] reads.
+## More's rows for a menu's items, [words, command, the submenu's name or ""]
+## each: what _fill_more lists, a submenu's under its name, and [method
+## more_holds] reads.
 func _menu_rows(items: Array, under: String) -> Array:
 	var rows: Array = []
 	var seen: Dictionary = {}
@@ -2544,9 +2561,10 @@ func _menu_rows(items: Array, under: String) -> Array:
 		if command == null:
 			continue
 		var label: String = command.words
-		if not under.is_empty():
-			label = "%s: %s" % [under, label]
-		rows.append([label, item])
+		# Under Tool's heading a tool is its name: Select, not Select tool.
+		if item.begins_with("mode_"):
+			label = label.trim_suffix(" tool")
+		rows.append([label, item, under])
 	return rows
 
 

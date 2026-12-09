@@ -125,8 +125,8 @@ func reload() -> void:
 	if store != null and store.doc_id != _doc:
 		return
 	reopen.call(_path)
-	say.call(tr("reloaded “%s” as it is saved") % _name if _unread
-		else "reloaded “%s” as it was saved in %s" % [_name, TabSession.elsewhere()])
+	say.call(tr("Reloaded “%s” as it is saved") % _name if _unread
+		else "Reloaded “%s” as it was saved in %s" % [_name, TabSession.elsewhere()])
 
 
 ## Keep mine, while the model is still the file the offer was raised for: it
@@ -136,8 +136,8 @@ func keep() -> void:
 	if not _still_about():
 		return
 	store.keep_mine(_path, _seen)
-	say.call(tr("kept yours — Save replaces “%s” as it is saved") % _name if _unread
-		else "kept yours — Save replaces “%s” as saved in %s" % [_name, TabSession.elsewhere()])
+	say.call(tr("Kept yours — Save replaces “%s” as it is saved") % _name if _unread
+		else "Kept yours — Save replaces “%s” as saved in %s" % [_name, TabSession.elsewhere()])
 
 
 ## The model has changed under the offer (opened, begun again): nothing to ask.

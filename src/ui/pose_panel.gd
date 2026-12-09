@@ -424,6 +424,11 @@ func set_lock(moving: Dictionary, pair: Array, on: bool) -> String:
 	_seen_motions = world.motions
 	changed.emit()
 	if on:
+		# Claude named only where the assistant is on (12-06: AI quiet and opt-in).
+		if not ShellPrefs.assistant_shown():
+			return ("Locked %s: it keeps its angle and its slide. A drag of either part, R, a handle "
+				+ "and Simulate's driver are refused until it is unlocked; undo takes the lock off.%s") \
+				% [name, _copies_words(lock)]
 		return ("Locked %s: it keeps its angle and its slide. A drag of either part, R, a handle, "
 			+ "Simulate's driver and Claude's moves are refused until it is unlocked; undo takes "
 			+ "the lock off.%s") % [name, _copies_words(lock)]
@@ -569,7 +574,8 @@ func _fill_list() -> void:
 		row.add_child(words)
 		var held: Motions.Lock = lock
 		_unlock_buttons.append(_button(row, "Unlock", func() -> void: unlock(held),
-			"Let it move again: a drag, R, a handle, Simulate and Claude may turn or slide it"))
+			"Let it move again: a drag, R, a handle, Simulate and Claude may turn or slide it"
+			if ShellPrefs.assistant_shown() else "Let it move again: a drag, R, a handle and Simulate may turn or slide it"))
 	_clear(_suggest_rows)
 	_keep_buttons.clear()
 	var offered: Array = _offered()
@@ -1078,7 +1084,9 @@ func _joint_row(motion: Motions.Motion, joint: Motions.Joint) -> void:
 	var locked: String = lock_said(joint)
 	var lock := _button(top, "Locked" if not locked.is_empty() else "Lock",
 		func() -> void: toggle_lock(joint),
-		"Locked, it keeps its angle and its slide: a drag, R, a handle, Simulate and Claude are refused until it is unlocked")
+		"Locked, it keeps its angle and its slide: a drag, R, a handle, Simulate and Claude are refused until it is unlocked"
+		if ShellPrefs.assistant_shown()
+		else "Locked, it keeps its angle and its slide: a drag, R, a handle and Simulate are refused until it is unlocked")
 	lock.toggle_mode = true
 	lock.set_pressed_no_signal(not locked.is_empty())
 	lock.accessibility_name = "%s: %s" % [called.text, lock.text]

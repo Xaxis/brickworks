@@ -200,7 +200,7 @@ func _sites() -> void:
 		var offer: Node = _main.get("_update_offer")
 		_call(offer, "offer", ["0123abc"]))
 	await _site("toast", "What just happened (a toast after; the status line before)", func() -> void:
-		_bar.call("say", "saved “%s”" % SAVED))
+		_bar.call("say", "Saved “%s”" % SAVED))
 
 
 ## One question: [param open] made as the press would, [param then] after

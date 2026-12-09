@@ -755,7 +755,10 @@ func _offers_to_bell() -> void:
 	if _from_picture == null:
 		return
 	if _from_picture.visible or _describe.visible:
-		Notices.post("simple_start", tr("An empty plate: start from a picture, or describe what to build"),
+		# Describe it is the assistant's, and offered only with it on: the
+		# line says only what the plate offers (12-06: AI quiet and opt-in).
+		Notices.post("simple_start", tr("An empty plate: start from a picture, or describe what to build")
+			if _describe.visible else tr("An empty plate: start from a picture"),
 			tr("Start from a picture"), start_from_picture)
 	else:
 		Notices.drop("simple_start")
@@ -3902,7 +3905,11 @@ func run_key(command: String) -> bool:
 			else:
 				_say_why(atr("Start from a picture is offered on an empty plate"))
 		"ask_claude":
-			if _describe != null and _describe.visible:
+			# The assistant off, its key is no key and says nothing of it
+			# (12-06: AI quiet and opt-in).
+			if not ShellPrefs.assistant_shown():
+				pass
+			elif _describe != null and _describe.visible:
 				open_describe()
 			elif _ask_open:
 				_ask_field.grab_focus()

@@ -131,7 +131,7 @@ ui:a model's log
 
 ## The buttons {#actions}
 
-- **Build it**, and **Open in the studio** ([a copy in your own models](#open), to change yourself) with its second half, **With your Claude** ([below](#with-your-claude)).
+- **Build it**, **Instructions**, and **Open in the studio** ([a copy in your own models](#open), to change yourself). With the assistant on, **More** also has **Change it with your Claude** ([below](#with-your-claude)).
 - **Like**, and **Save** (into Saved at a tap, or by its arrow into any of [your lists](/docs/lists#save-card): the same control a card has). Each signs you in on the way if it must.
 - **Share**: **Copy link**; **Post it to** Reddit, Bluesky, Pinterest, X, Facebook or Email, each in a new tab; and **Embed it in a page**, whose **Copy code** puts the model's picture and name, with View in 3D and Build it, in a page of your own (`/m/<id>/embed`). Pasted into a blog, Notion or a forum that reads oEmbed, the bare link becomes that embed by itself.
 - **Built** says you built it, with a photo if you like; what the camera wrote into it is taken out first. Building it with [Build it](#build-it), its last step offers the same photo where you finish ([Show your build](#show-your-build)).
@@ -154,7 +154,9 @@ ui:enter this month's challenge
 
 Your own Claude can open a copy of any model here and change it as you ask, through the [Brickworks connector](/docs/connector).
 
-1. Press **With your Claude**, the second half of **Open in the studio** (on a phone it says **Claude**).
+The assistant is off until you turn it on, and nothing of AI shows on a model's page while it is off. To turn it on, tick **Show the assistant** under **Assistant** in [your settings](/settings#claude-part); it is kept in this browser, for the site and the studio alike.
+
+1. Open **More** (**…**) and press **Change it with your Claude**.
 2. Under **What should it change?** say what you want, or leave it empty and Claude asks you: *make the roof dark blue*, *add a flag on top*, *put it on a stand with a nameplate*. It takes 500 characters.
 3. Press **Copy for Claude** and paste the message into a new chat with your Claude. On a phone, **Share to Claude** hands it to the Claude app. The message names the model's link and the one call that opens it, `open_model link=<id>`.
 4. Claude opens a copy in your models, changes it and shows you; the shared model stays as it was. Publish the copy (**File › Share…**) and its page says **Remixed from** this model, and which version it was copied from.

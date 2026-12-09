@@ -3185,6 +3185,33 @@ corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
+[sub_resource type="StyleBoxFlat" id="SettingSwitch"]
+content_margin_left = 0.0
+content_margin_top = 5.0
+content_margin_right = 0.0
+content_margin_bottom = 5.0
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="SettingSwitch_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.12156863, 0.37254903, 0.7490196, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
 [sub_resource type="StyleBoxFlat" id="Sheet"]
 content_margin_left = 16.0
 content_margin_top = 12.0
@@ -5382,6 +5409,13 @@ SegmentedThumb/base_type = &"Panel"
 SegmentedThumb/styles/panel = SubResource("SegmentedThumb")
 SegmentedTrack/base_type = &"PanelContainer"
 SegmentedTrack/styles/panel = SubResource("SegmentedTrack")
+SettingSwitch/base_type = &"CheckButton"
+SettingSwitch/styles/disabled = SubResource("SettingSwitch")
+SettingSwitch/styles/focus = SubResource("SettingSwitch_focus")
+SettingSwitch/styles/hover = SubResource("SettingSwitch")
+SettingSwitch/styles/hover_pressed = SubResource("SettingSwitch")
+SettingSwitch/styles/normal = SubResource("SettingSwitch")
+SettingSwitch/styles/pressed = SubResource("SettingSwitch")
 Sheet/base_type = &"PanelContainer"
 Sheet/styles/panel = SubResource("Sheet")
 SheetHandle/base_type = &"Panel"

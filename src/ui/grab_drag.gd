@@ -859,7 +859,7 @@ func cancel() -> void:
 		world.set_drawn({})
 		_unlean()
 		_clear_marks()
-		say.call("put back where it was")
+		say.call("Put back where it was")
 		return
 	if _verify_task >= 0:
 		_collect_verify()
@@ -871,7 +871,7 @@ func cancel() -> void:
 	if chain != null:
 		chain = null
 		world.set_drawn({})
-		say.call("put back where it was")
+		say.call("Put back where it was")
 		return
 	if grab == null:
 		return
@@ -879,7 +879,7 @@ func cancel() -> void:
 	world.set_drawn({})
 	_unlean()
 	_clear_marks()
-	say.call("put back where it was")
+	say.call("Put back where it was")
 
 
 func _capital(words: String) -> String:

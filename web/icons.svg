@@ -49,4 +49,6 @@
 <symbol id="news" viewBox="0 0 24 24"><path d="M4.5 10.2v3.6a1 1 0 0 0 1 1h2.3l6.7 4V5.2l-6.7 4H5.5a1 1 0 0 0-1 1z"/><path d="M17.6 9.3a3.8 3.8 0 0 1 0 5.4M8.5 14.8l1 4.4"/></symbol>
 <!-- figmaker: a group of the minifig maker kept when surprised (web/minifig-maker.js). -->
 <symbol id="lock" viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></symbol>
+<!-- uxfixF: the header's bell, what is new for you, beside your avatar (web/follow.js bellMenu). -->
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6.2 16.5V11a5.8 5.8 0 0 1 11.6 0v5.5l1.7 1.8h-15z"/><path d="M10 20.3a2.1 2.1 0 0 0 4 0"/></symbol>
 </svg>

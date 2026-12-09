@@ -551,7 +551,7 @@ func run_key(action: String) -> void:
 	elif not run(action) and _commands.has(action):
 		var why: String = why_not(action)
 		if not why.is_empty():
-			bar.say(why[0].to_lower() + why.substr(1))
+			bar.say(why)
 
 
 ## Studio's Cycle Select Mode (Shift-V under its keys): from the parts
@@ -573,8 +573,7 @@ func cycle_select() -> void:
 		_cycle_at = -1
 	_cycle_from = _cycle_from.filter(func(id: int) -> bool: return world.get_brick(id) != null)
 	if _cycle_from.is_empty():
-		bar.say("select a part first: then each press selects its colour, its part, both, "
-			+ "or all joined to it")
+		bar.say("Select a part first: each press then selects more like it")
 		return
 	_cycle_at = (_cycle_at + 1) % (CYCLE.size() + 1)
 	verbs.select_found(_cycle_from)
@@ -672,9 +671,11 @@ const ON_THE_SELECTION: Array[String] = ["mirror", "replace", "duplicate", "patt
 func doing(name: String) -> String:
 	if DOING.has(name):
 		return str(DOING[name])
-	var found: Command = _commands.get(name)
-	var words: String = found.words.trim_suffix("…") if found != null else name
-	return "Working on %s…" % words.to_lower()
+	# One with no words here: never its name lowered into a template
+	# ("Working on about brickworks…", uxaudit4 item 8). Every command
+	# known to be slow or to load its feature has its own sentence
+	# (test_bar_words).
+	return "Working…"
 
 
 ## The commands a browser lets do what they do only inside the press
@@ -801,6 +802,13 @@ const DOING: Dictionary = {
 	"step_earlier": "Moving the step…",
 	"step_later": "Moving the step…", "step_merge": "Merging the steps…",
 	"step_delete": "Taking out the step…", "step_to": "Reading the steps…",
+	"step_prev": "Moving to the previous step…", "step_next": "Moving to the next step…",
+	"pattern": "Making the pattern…", "hidden_colours": "Opening Colour the hidden parts…",
+	"printed_versions": "Opening Printed versions…", "sticker": "Opening stickers…",
+	"part_maker": "Opening Make a part…", "sound_settings": "Opening Sound and touch…",
+	"ask_claude": "Asking Claude…", "brace": "Asking Claude to brace it…",
+	"panel_assistant": "Opening the assistant…", "connector": "Opening Connect your AI…",
+	"together": "Opening Build together…", "comments": "Opening comments…",
 }
 
 
@@ -871,15 +879,33 @@ func why_not(name: String) -> String:
 		return "The model is still opening"
 	if not assistant_shown and name in ASSISTANT_COMMANDS:
 		return "The assistant is off in Settings"
+	if EARLY_COMMANDS.has(name) and not str(EARLY_COMMANDS[name]) in early:
+		return "For beta testers only"
 	if not found.can.is_valid() or bool(found.can.call()):
 		return ""
-	return found.needs if not found.needs.is_empty() else "Not now"
+	# Every command that can be greyed says what would let it run (NEEDS,
+	# Commands.faults): Not now, said here once, told nobody anything
+	# (uxaudit4 item 8, History).
+	return found.needs if not found.needs.is_empty() else "Not in this window"
 
 
 ## What a command waits for, where its own test does not say
-## (_define gives those that wait on a selection or a model theirs).
+## (_define gives those that wait on a selection or a model theirs): what
+## would let it run, never a Not now (tests/test_commands.py).
 const NEEDS: Dictionary = {
 	"undo": "Nothing to undo yet", "redo": "Nothing to redo",
+	"history": "Nothing to undo or redo yet",
+	# Tabs are always on, but for a check that turns them off (DocumentManager).
+	"new_tab": "Tabs are off in this window", "next_tab": "Tabs are off in this window",
+	"previous_tab": "Tabs are off in this window", "reopen_tab": "Tabs are off in this window",
+	"stud_map": "Put a part on the baseplate first",
+	"render_views": "Save a view first",
+	# The fold rails are the studio frame's, in a window with side panels.
+	"panel_left": "Only in a window with side panels",
+	"panel_right": "Only in a window with side panels",
+	"focus_model": "Only in a window with side panels",
+	"panel_timeline": "Open the timeline first: Build › Timeline",
+	"simple_mode": "Open a model of your own first",
 	"quit": "Close the browser's tab instead",
 	"export_all": "No model saved here yet",
 	"show_all": "Nothing is hidden", "unlock": "Nothing is locked",
@@ -887,7 +913,7 @@ const NEEDS: Dictionary = {
 	"brace": "Select a part View › Stress shows weak",
 	"swing": "Select a part on a hinge, clip or turntable",
 	"enter_assembly": "Select a sub-assembly first", "rename_assembly": "Select a sub-assembly first",
-	"leave_assembly": "Not editing inside a sub-assembly",
+	"leave_assembly": "Go into a sub-assembly first",
 	"make_unique": "Select a copy of a sub-assembly",
 	"evaluate_section": "Select a section first", "break_out": "Select a section first",
 	"put_back": "No section is broken out",
@@ -905,7 +931,7 @@ const NEEDS: Dictionary = {
 	# subexport (APP_UX7 #19).
 	"export_submodels": "Make a sub-model first",
 	# pointat (APP_UX8 #17).
-	"together_point": "Start or join a session first: File › Build together…",
+	"together_point": "Start or join a session first: Tools › Build together",
 }
 
 
@@ -1049,7 +1075,10 @@ func _define() -> void:
 		+ "sub-model, by the set's own steps, and where it is in the model")
 	_add("export_ldraw", "LDraw model (.ldr, or .mpd with its sub-models)", 0,
 		func() -> void: await bar._on_export(), something)
-	_add("export_io", "BrickLink Studio model (.io)", 0,
+	# Its steps said, as Export's LDraw row says its sub-models: Import's row
+	# is "BrickLink Studio model (.io)…", and Find a command listed the two
+	# under one name.
+	_add("export_io", "BrickLink Studio model (.io, with its steps)", 0,
 		func() -> void: await app.get("_exports").studio_io(true), something)
 	# src/ui/exports.gd, src/parts/mesh_export.gd.
 	_add("export_3d", "3D model (.glb, .gltf, .obj, .stl, .3mf)…", 0,
@@ -1315,7 +1344,8 @@ func _define() -> void:
 			["booklet_smaller", "Smaller on the page", "This step drawn smaller"],
 			["booklet_new_page", "Start a new page", "This step at the top of a new page"],
 			["booklet_alone", "A page alone", "This step on a page of its own"],
-			["booklet_parts", "Parts list", "The box of parts this step adds, shown or left off"],
+			# Not "Parts list", the model's (Build › Parts list): one name a command.
+			["booklet_parts", "Step parts list", "The box of parts this step adds, shown or left off"],
 			["booklet_callout", "Callout", "The sub-assembly this step puts on built in a box beside it, or on pages of its own"],
 			["booklet_per_page", "Steps a page", "At most this many steps on a page: as they fit, 1, 2 or 4"],
 			["booklet_lay_out", "Lay out the page…", "This step's page by hand: drag its picture, parts list, callout and number where they go, and add words and pictures"],
@@ -1470,10 +1500,11 @@ func _define() -> void:
 		"Keep where you are looking from with the model, by a name, to look from again with a key and to render")
 	for place: int in SavedViews.KEYED:
 		var index: int = place
-		_add(SavedViews.COMMAND + str(place + 1), "Saved view %d" % (place + 1), 0,
+		var saved: Command = _add(SavedViews.COMMAND + str(place + 1), "Saved view %d" % (place + 1), 0,
 			func() -> void: saved_views().go(index),
 			func() -> bool: return index < world.saved_views.size(),
 			"Look from the model's saved view %d again, as it was saved" % (place + 1))
+		saved.needs = "Save a view first" if place == 0 else "Save more views first"
 	_add("render_views", "Render each saved view", 0, render_saved_views,
 		func() -> bool: return not world.saved_views.is_empty() and bool(something.call()),
 		"Queue a picture from each view saved with the model, with Render's settings")
@@ -1503,7 +1534,9 @@ func _define() -> void:
 		return (app.get("_chat_dock") as SideDock).is_open())
 	# Under the studio's frame (studio2) the inspector is a zone of its own,
 	# shown and hidden whole; the model tree is the left panel's Model tab.
-	_add("panel_properties", "Properties", 0, func() -> void:
+	# "Properties panel", beside Left panel and Timeline panel: Properties is
+	# the selection's (show_properties), on the menu on a part.
+	_add("panel_properties", "Properties panel", 0, func() -> void:
 		if _framed():
 			(app.get("_props_dock") as SideDock).toggle()
 		else:
@@ -1810,8 +1843,9 @@ func _define() -> void:
 			found.needs = "Choose a step on the timeline first"
 		elif found.name.begins_with("floor_colour_"):
 			found.needs = "Stand the model on a baseplate first"
-		else:
-			found.needs = str(NEEDS.get(found.name, ""))
+		elif NEEDS.has(found.name):
+			found.needs = str(NEEDS[found.name])
+		# Else what its add said (a saved view's), or "" for one never greyed.
 
 
 ## The right-click menus made so far, by what was clicked (Commands.CONTEXT:
@@ -1851,8 +1885,8 @@ func _replace() -> void:
 	var finder: Control = app.call("parts_finder")
 	if finder != null and finder != bin:
 		finder.call("show_place", "Like this")
-	bar.say("Choose the part to put in its place: a click on one in Like this swaps it"
-		if phone == null else "Choose the part to put in its place: a tap on one in Like this swaps it")
+	bar.say("Choose the part to put in its place: click one in Like this"
+		if phone == null else "Choose the part to put in its place: tap one in Like this")
 
 
 ## The right-click menu for [param kind] at a point on the screen: on a part
@@ -2418,8 +2452,8 @@ func render_saved_views() -> void:
 	var queue: Node = (load("res://src/ui/render_queue.gd") as GDScript).call("of", app)
 	var added: Array = queue.call("add_views")
 	queue.call("open")
-	bar.say(("queued a picture from each of the %d saved views" % added.size()) if not added.is_empty()
-		else str(queue.get("last_refusal")).to_lower().trim_suffix("."))
+	bar.say(("Queued a picture from each of the %d saved views" % added.size()) if not added.is_empty()
+		else str(queue.get("last_refusal")).trim_suffix("."))
 
 
 var _recent: Array[ModelStore.Entry] = []
@@ -2776,14 +2810,14 @@ func _reseat() -> void:
 			if risk.kind == Stability.FLOATS and world.get_brick(risk.brick_id) != null:
 				floating.append(risk)
 	if floating.is_empty():
-		bar.say("every part is on its studs")
+		bar.say("Every part is on its studs")
 		return
 	builder.selection.clear()
 	for risk: Stability.Risk in floating:
 		builder.selection[risk.brick_id] = true
 	builder.selection_changed.emit(builder.selection.size())
-	bar.say(("every part near its studs is on them; %s, selected: move it by hand" if floating.size() == 1
-		else "every part near its studs is on them; %s, selected: move them by hand")
+	bar.say(("Every part near its studs is on them; %s, selected: move it by hand" if floating.size() == 1
+		else "Every part near its studs is on them; %s, selected: move them by hand")
 		% Stability.floating_words(floating))
 
 
@@ -3440,9 +3474,9 @@ func _change_steps_now(op: String, ids: Array, at: Instructions.Step, ask: bool)
 	if not waits.is_empty():
 		return waits
 	if op in ["prev", "next", "new", "to"] and ids.is_empty():
-		return "select the parts first"
+		return "Select the parts first"
 	if not op in ["prev", "next", "new", "close", "end", "plan"] and at == null:
-		return "go to a step on the timeline first"
+		return "Go to a step on the timeline first"
 	var steps: StepsBar = app.get("_steps")
 	var number: int = at.number if at != null else -1
 	var skip: Dictionary = store.scenery
@@ -3846,7 +3880,7 @@ func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> 
 	if not waits.is_empty():
 		return waits
 	if at == null:
-		return "go to a step on the timeline first"
+		return "Go to a step on the timeline first"
 	# A name of only what draws nothing is refused, before the model is
 	# given steps for it (sncheck N2).
 	var refused: String = BookletLooks.name_refused(fields.get("name", "")) if op == "name" else ""
@@ -4235,7 +4269,7 @@ var _page_setup_dialog: Node = null
 
 func open_page_setup() -> void:
 	if read_only:
-		bar.say("this model is open to look at, not to change")
+		bar.say("This model is open to look at, not to change")
 		return
 	if _page_setup_dialog == null:
 		_page_setup_dialog = Later.make(&"PageSetupDialog")

@@ -7245,7 +7245,7 @@ func still_as_now() -> Callable:
 
 ## What a save, an export or a share says when another model was put on the
 ## baseplate while it was being written: nothing was written.
-const ANOTHER_OPENED := "not saved: another model was opened"
+const ANOTHER_OPENED := "Not saved: another model was opened"
 
 
 ## Whether the model on the baseplate is no longer [param model] ([method

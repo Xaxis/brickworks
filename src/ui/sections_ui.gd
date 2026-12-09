@@ -206,7 +206,7 @@ func toggle_explode() -> String:
 	if is_exploded():
 		_goal = 0.0
 		set_process(true)
-		shell.bar.say("back together")
+		shell.bar.say("Back together")
 		return "back together"
 	var groups: Array = sections.explode_groups()
 	if groups.size() < 2:
@@ -466,7 +466,7 @@ func evaluate(path: String = "", number: int = 0) -> Dictionary:
 func show_evaluation(path: String = "", number: int = 0) -> void:
 	var made: Dictionary = await evaluate(path, number)
 	if made.is_empty():
-		shell.bar.say("select a section (a sub-assembly), or a suggested one, to evaluate")
+		shell.bar.say("Select a section (a sub-assembly), or a suggested one, to evaluate")
 		return
 	_open_dialog(made)
 	shell.bar.say("%s: %d parts, %s" % [str(made["name"]), int(made["parts"]),

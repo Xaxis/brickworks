@@ -127,12 +127,12 @@ async function copy(page) {
 }
 async function paste(page) {
   await page.keyboard.press("Control+v");
-  const s = await until(page, (s) => s.carrying || /nothing copied|clipboard|could not paste/.test(String(s.said || "")), 20);
+  const s = await until(page, (s) => s.carrying || /nothing copied|clipboard|could not paste/i.test(String(s.said || "")), 20);
   // appfix: a paste waits for its parts' shapes, said ("fetching 3 parts to
   // paste"), and holds them once they are here: waited on while it says so.
-  if (!s.carrying && /^fetching .* to paste/.test(String(s.said || ""))) {
+  if (!s.carrying && /^fetching .* to paste/i.test(String(s.said || ""))) {
     console.log(`        (waiting: "${s.said}")`);
-    return until(page, (now) => now.carrying || !/^fetching .* to paste/.test(String(now.said || "")), 180);
+    return until(page, (now) => now.carrying || !/^fetching .* to paste/i.test(String(now.said || "")), 180);
   }
   return s;
 }

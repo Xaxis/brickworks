@@ -32,10 +32,10 @@ func _ready() -> void:
 
 func take_picture(asking: bool = false) -> String:
 	if world.brick_count() - scenery.size() <= 0:
-		say.call("nothing to take a picture of")
+		say.call("Nothing to take a picture of")
 		return ""
 	if not Picture.possible():
-		say.call("no picture: a run with no window draws nothing")
+		say.call("No picture: a run with no window draws nothing")
 		return ""
 	# The model named in the file: one opened while the person chooses where,
 	# or while it is drawn, is never saved under this one's name.
@@ -45,13 +45,13 @@ func take_picture(asking: bool = false) -> String:
 		return ""
 	if store.model_now() != model:
 		return _refused(model, "")
-	say.call("taking the picture…")
+	say.call("Taking the picture…")
 	var still: Callable = store.still_as_now()
 	var image: Image = await picture.take()
 	if not still.call():
 		return _refused(model, CHANGED)
 	if image == null:
-		say.call("nothing to take a picture of")
+		say.call("Nothing to take a picture of")
 		return ""
 	var line: String = Picture.keep(image, to.get_file(), to.get_base_dir())
 	say.call(line)
@@ -71,7 +71,7 @@ func shop_list(shop: String, skip: Dictionary = {}, asking: bool = false,
 		left.merge(skip)
 	var stock: Inventory = Inventory.of(world, library, left)
 	if stock.lots.is_empty():
-		say.call("nothing to list yet")
+		say.call("Nothing to list yet")
 		return ""
 	return await stock_list(shop, stock, "", asking, wants)
 
@@ -120,8 +120,7 @@ func _pick_a_brick(stock: Inventory, asking: bool, named_as: String = "") -> Str
 	var made: Dictionary = ShopLists.pick_a_brick(stock)
 	var files: PackedStringArray = made["files"]
 	if files.is_empty():
-		var none: String = ("no LEGO® element number is known for any part of this model, "
-			+ "so there is nothing for Pick a Brick")
+		var none: String = "No LEGO® element number is known for any part: nothing for Pick a Brick"
 		say.call(none)
 		return none
 	# Past 400 elements, NAME_1.csv, _2.csv… go beside it, each free too.
@@ -189,7 +188,7 @@ const MOST_NAMED := 24
 ## order, and a picture of it, in a zip. See [StudioIo].
 func studio_io(asking: bool = false) -> String:
 	if store == null or world.brick_count() - scenery.size() <= 0:
-		say.call("nothing to export")
+		say.call("Nothing to export")
 		return ""
 	# The model asked for: one opened while the person chooses where, or while
 	# it is written, is not written as this one (ModelStore.model_now).
@@ -197,11 +196,11 @@ func studio_io(asking: bool = false) -> String:
 	var to: String = await _where(_file("io"), asking)
 	if to.is_empty():
 		return ""
-	say.call("writing the Studio file…")
+	say.call("Writing the Studio file…")
 	var text: String = await store.text_for_file(str(named.call()), "Writing the Studio file…",
 		model)
 	if text.is_empty():
-		say.call(_stopped(model, "stopped writing the Studio file"))
+		say.call(_stopped(model, "Stopped writing the Studio file"))
 		return ""
 	# A headless run draws nothing (Picture.possible), and a Studio file
 	# without its picture is still the model.
@@ -250,7 +249,7 @@ func all_models(asking: bool = false) -> String:
 	for entry: ModelStore.Entry in store.list_saved():
 		members.append([entry.path.get_file(), FileAccess.get_file_as_bytes(entry.path)])
 	if members.is_empty():
-		say.call("no saved models to download yet")
+		say.call("No saved models to download yet")
 		return ""
 	var to: String = await _where("brickworks_models_%s.zip" % Time.get_date_string_from_system(),
 		asking)
@@ -297,7 +296,7 @@ func submodel(path: String, asking: bool = false) -> String:
 ## one file where it would block many.
 func each_submodel(asking: bool = false) -> String:
 	if store == null or world.brick_count() - scenery.size() <= 0:
-		say.call("nothing to export")
+		say.call("Nothing to export")
 		return ""
 	# Named for the model asked for, before the dialog: one opened while the
 	# person chooses where is not zipped under this one's name.
@@ -310,7 +309,7 @@ func each_submodel(asking: bool = false) -> String:
 		return ""
 	var made: Array[SubmodelFile.Made] = SubmodelFile.each(whole)
 	if made.is_empty():
-		var none: String = "this model has no sub-models: LDraw model writes it whole"
+		var none: String = "This model has no sub-models: LDraw model writes it whole"
 		say.call(none)
 		return none
 	var members: Array = []
@@ -332,12 +331,12 @@ func each_submodel(asking: bool = false) -> String:
 ## for cutting; null when there is nothing to export or it was cancelled.
 func _whole_model(doing: String, asked: int = -1) -> SubmodelFile.Whole:
 	if store == null or world.brick_count() - scenery.size() <= 0:
-		say.call("nothing to export")
+		say.call("Nothing to export")
 		return null
 	var model: int = store.model_now() if asked < 0 else asked
 	var text: String = await store.text_for_file(str(named.call()), doing, model)
 	if text.is_empty():
-		say.call(_stopped(model, "stopped exporting"))
+		say.call(_stopped(model, "Stopped exporting"))
 		return null
 	return SubmodelFile.read(text, library.parts if library != null else {})
 
@@ -346,7 +345,7 @@ func _whole_model(doing: String, asked: int = -1) -> SubmodelFile.Whole:
 ## [param model] (the one asked for, ModelStore.model_now) was opened, when
 ## one was, else [param words].
 func _stopped(model: int, words: String) -> String:
-	return "not exported: another model was opened" if store.model_now() != model else words
+	return "Not exported: another model was opened" if store.model_now() != model else words
 
 
 ## [method _stopped]'s words, said, for an export that wrote nothing.
@@ -358,7 +357,7 @@ func _refused(model: int, words: String) -> String:
 
 ## What an export says when the model was edited while it was drawn or
 ## written (ModelStore.still_as_now): nothing was written, as a booklet stops.
-const CHANGED := "not exported: the model changed while it was written"
+const CHANGED := "Not exported: the model changed while it was written"
 
 
 ## What a sub-model's file holds, in words: "24 parts, 6 steps, 2 sub-models".
@@ -373,7 +372,7 @@ static func _made_words(made: SubmodelFile.Made) -> String:
 ## last, and what each is for and holds.
 func ask_model_3d() -> void:
 	if world.brick_count() - scenery.size() <= 0:
-		say.call("nothing to export")
+		say.call("Nothing to export")
 		return
 	if _model_3d != null:
 		return
@@ -457,8 +456,8 @@ func _mesh_export() -> MeshExport:
 ## written, or why not: the dialog, and a session over MCP (AppTools).
 func model_3d(format: String, asking: bool = false) -> String:
 	if _writing:
-		say.call("already writing a 3D model")
-		return "already writing a 3D model"
+		say.call("Already writing a 3D model")
+		return "Already writing a 3D model"
 	var maker: MeshExport = _mesh_export()
 	var refused: String = maker.refusal(format)
 	if not refused.is_empty():
@@ -484,7 +483,7 @@ func model_3d(format: String, asking: bool = false) -> String:
 	if maker.changed or not maker.bound.call():
 		line = _stopped(model, CHANGED)
 	elif made.cancelled:
-		line = "stopped writing the 3D model"
+		line = "Stopped writing the 3D model"
 	elif not made.refused.is_empty():
 		line = made.refused
 	else:

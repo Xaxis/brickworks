@@ -240,9 +240,16 @@ static func show_words(host: Node, title_words: String, message_words: String) -
 	return dialog
 
 
+## How many times any dialog has been asked: a command that put one up
+## (About, a question it asks) waited on the person, not on its own work,
+## and is neither said as working nor timed by that wait (Working.attend).
+static var asked_count: int = 0
+
+
 ## Show it over [param host]'s window (the one given to [method create] if
 ## none), and wait for the answer.
 func ask(host: Node = null) -> Result:
+	asked_count += 1
 	if host != null:
 		_host = host
 	assert(_host != null and _host.is_inside_tree(), "BwDialog.ask: no host in the tree")

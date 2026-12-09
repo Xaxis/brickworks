@@ -20,7 +20,7 @@ import { codeLength, orangecheckButton, redeem, sendCode, WAY_NAMES, wayLink, wa
 import { langAt, say, told } from "/card.js";
 import { codeBoxes } from "/code-boxes.js";
 import { showFeedCount } from "/follow.js";
-import { ask, avatarHtml } from "/kit.js";
+import { ASSISTANT_KEY, ask, assistantOn, avatarHtml, setAssistant } from "/kit.js";
 import { blockPerson } from "/block.js";
 import * as device from "/push.js";
 
@@ -99,7 +99,7 @@ async function feedback() {
   list.hidden = reports.length === 0;
 }
 
-/// Assistants: which AI apps may work in your tabs, and a
+/// Assistant's connected AI apps: which may work in your tabs, and a
 /// way to end one. Ending it loses what that connector was allowed to do,
 /// so it asks first.
 async function claude() {
@@ -685,6 +685,30 @@ async function betaPress(op, button) {
     : say("You left the beta. Join again any time.");
   (answer.body.tester ? $("beta-leave") : $("beta-join")).focus();
 }
+/// Show the assistant (the owner's rule, 12-06: AI is opt-in, quiet and off
+/// by default): this browser's one choice for the site and the studio
+/// (web/kit.js), signed in or out, each box as it stands and following the
+/// other tabs.
+function assistantChoice() {
+  const boxes = [...document.querySelectorAll("input[data-assistant-show]")];
+  const draw = () => {
+    const on = assistantOn();
+    for (const box of boxes) box.checked = on;
+    for (const line of document.querySelectorAll("[data-assistant-said]")) {
+      line.textContent = on ? say("On: Change it with your Claude is in a model page’s More, and the studio shows its assistant. Kept in this browser.")
+        : say("Off, nothing of AI shows: no Claude on model pages or in the studio. Kept in this browser.");
+    }
+  };
+  for (const box of boxes) {
+    box.addEventListener("change", () => {
+      setAssistant(box.checked);
+      draw();
+    });
+  }
+  addEventListener("storage", (event) => { if (event.key === ASSISTANT_KEY) draw(); });
+  draw();
+}
+assistantChoice();
 $("beta-join").addEventListener("click", () => betaPress("beta_join", $("beta-join")));
 $("beta-leave").addEventListener("click", () => betaPress("beta_leave", $("beta-leave")));
 

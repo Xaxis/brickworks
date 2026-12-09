@@ -1360,6 +1360,9 @@ func controls_by_name() -> Dictionary:
 	var out: Dictionary = {"model_name": _name, "account": _account, "app_menu": mark, "app_header": self}
 	if home != null:
 		out["app_home"] = home
+	# The bell, whose list has the feed's line (follows_flow).
+	if bell != null and bell.is_visible_in_tree():
+		out["bell"] = bell
 	# Simple | Full as one control in a narrow window (narrowfit).
 	if mode_button != null and mode_button.is_visible_in_tree():
 		out["mode_one"] = mode_button
@@ -1441,6 +1444,11 @@ func show_person(person: Variant) -> void:
 signal person_shown()
 var _person: Variant = null
 var _face: BwFace
+
+
+## Account's button, the face its menu opens under (AccountPanel.anchor).
+func account_button() -> Button:
+	return _account
 
 
 ## Whether Account shows a face: somebody is signed in, and has a name to
@@ -1787,7 +1795,7 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 	var s: ModelStore = store
 	var known: FileBinding = disk
 	if s.world.brick_count() == 0:
-		_say("nothing to save")
+		_say("Nothing to save")
 		return false
 	# The model the press was made on ([param press], or now): one opened or
 	# begun while the save asks or writes is never written under this one's
@@ -1798,7 +1806,7 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 	if name == ModelStore.UNTITLED and known == null:
 		name = await ask_name()
 		if name.is_empty():
-			_say("not saved")
+			_say("Not saved")
 			return false
 		if s.model_now() != model:
 			_say(ModelStore.ANOTHER_OPENED)
@@ -1829,7 +1837,7 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 				_say(ModelStore.ANOTHER_OPENED)
 				return false
 			if stopped:
-				_say("stopped saving “%s”; nothing was written" % name)
+				_say("Stopped saving “%s”; nothing was written" % name)
 				return false
 		# A saved model that is not this one has the name: asked for one of its
 		# own, or whether to replace that model, never written over unasked
@@ -1838,7 +1846,7 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 			break
 		var answer: Array = await ask_name_taken(s.taken)
 		if str(answer[0]).is_empty():
-			_say("not saved: “%s” is a saved model already" % s.taken)
+			_say("Not saved: “%s” is a saved model already" % s.taken)
 			return false
 		# The name chosen is this model's: never given to one opened while
 		# the dialog was up (pubbind), whose title and changed mark it set.
@@ -1849,7 +1857,7 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 		name = str(answer[0])
 		_call_model(s, name)
 	if not saved:
-		_say(s.refused if not s.refused.is_empty() else "could not save that name")
+		_say(s.refused if not s.refused.is_empty() else "Could not save that name")
 	elif known != null and known.path.get_file().get_basename().strip_edges() == name:
 		# Written only while it holds what the person chose in the save dialog,
 		# or what this model wrote there since (ModelStore._export_text,
@@ -1857,12 +1865,12 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 		s.refused = ""
 		if await s.export_paced(known.path, name, model, known):
 			SaveTo.wrote(known.path)
-			_say("saved “%s” — wrote %s" % [name, known.path])
+			_say("Saved “%s” — wrote %s" % [name, known.path])
 		elif s.model_now() != model:
-			_say("saved “%s” here, but did not write %s: another model was opened" % [name, known.path])
+			_say("Saved “%s” here, but did not write %s: another model was opened" % [name, known.path])
 			return false
 		else:
-			_say("saved “%s” here, but %s" % [name, s.refused if not s.refused.is_empty()
+			_say("Saved “%s” here, but %s" % [name, s.refused if not s.refused.is_empty()
 				else "could not write %s" % known.path])
 			return false
 	# Kept: a quiet chime (FeelEvents), the person's own Save, never the
@@ -2016,9 +2024,9 @@ func save_to_file(path: String, model: int = -1) -> bool:
 	var name: String = s.title
 	if await s.export_paced(path, name, mine, bound):
 		SaveTo.wrote(path)
-		_say("saved “%s” — wrote %s" % [name, path])
+		_say("Saved “%s” — wrote %s" % [name, path])
 		return true
-	_say("saved “%s” here, but %s %s" % [name, "did not write" if s.model_now() != mine
+	_say("Saved “%s” here, but %s %s" % [name, "did not write" if s.model_now() != mine
 		else "could not write", path + (": another model was opened" if s.model_now() != mine else "")])
 	return false
 
@@ -2039,14 +2047,14 @@ func _say_when_stored(name: String, path: String) -> void:
 	# A joint of a motion whose part is gone, written as it was.
 	var gone: String = " — " + store.motions_gone_words if not store.motions_gone_words.is_empty() else ""
 	if ModelStore.stored(path):
-		_say("saved “%s”%s" % [name, gone])
+		_say("Saved “%s”%s" % [name, gone])
 		return
-	_status.text = "saving “%s” in this browser…" % name
+	_status.text = "Saving “%s” in this browser…" % name
 	for _n: int in 240:
 		await get_tree().create_timer(0.5).timeout
 		if ModelStore.stored(path):
 			break
-	_say("saved “%s”%s" % [name, gone] if ModelStore.stored(path)
+	_say("Saved “%s”%s" % [name, gone] if ModelStore.stored(path)
 		else "“%s” is not in this browser's storage yet — keep this tab open" % name)
 
 
@@ -2159,7 +2167,7 @@ func open_with_progress(path: String) -> int:
 		return -1
 	# What it could not show, said as a file's open says it.
 	if not unshown_words(s).is_empty():
-		_say("opened %s%s" % [s.title, unshown_words(s)])
+		_say("Opened %s%s" % [s.title, unshown_words(s)])
 	return placed
 
 
@@ -2192,7 +2200,7 @@ func replace_moved(numbers: Array) -> String:
 		return ""
 	var done: Dictionary = store.replace_moved(numbers)
 	if not str(done["error"]).is_empty():
-		_say("could not replace them: %s" % done["error"])
+		_say("Could not replace them: %s" % done["error"])
 		return "Could not replace them: %s." % done["error"]
 	var said: String = Keymap.filled("%s — {undo|puts them back}") % done["words"]
 	_say(said)
@@ -2405,10 +2413,10 @@ func open_version(version: ModelVersions.Version, name: String = "") -> int:
 	var placed: int = landed if landed is int else 0
 	job.end()
 	if not s.not_opened.is_empty():
-		_say("could not open “%s” as saved %s: %s" % [name, version.when(), s.not_opened])
+		_say("Could not open “%s” as saved %s: %s" % [name, version.when(), s.not_opened])
 		return -1
 	opened.emit(placed)
-	_say("opened “%s” as saved %s, %d parts — Save makes it the newest save"
+	_say("Opened “%s” as saved %s, %d parts — Save makes it the newest save"
 		% [name, version.when(), version.parts])
 	return placed
 
@@ -2469,7 +2477,7 @@ func _on_into(id: int) -> void:
 	var entry: ModelStore.Entry = _into_entries[id]
 	var text: String = store._file_text(entry.path)
 	if text.is_empty():
-		_say("could not read “%s”: %s" % [entry.name, store.not_opened])
+		_say("Could not read “%s”: %s" % [entry.name, store.not_opened])
 		return
 	await hold_text(text, entry.path.get_file(), entry.name)
 
@@ -2508,10 +2516,10 @@ func hold_text(text: String, file_name: String, called: String = "",
 	var held: Dictionary = await s.held_from(text, file_name, job, called, credited)
 	job.end()
 	if not str(held["error"]).is_empty():
-		_say("could not put it in this model: %s" % held["error"])
+		_say("Could not put it in this model: %s" % held["error"])
 		return 0
 	if s != store:
-		_say("not brought in: another model was shown")
+		_say("Not brought in: another model was shown")
 		return 0
 	var count: int = int(hold_parts.call(held["items"], str(held["name"]))) \
 		if hold_parts.is_valid() else 0
@@ -2521,7 +2529,7 @@ func hold_text(text: String, file_name: String, called: String = "",
 	var by: String = str(credited.get("by", "")).strip_edges()
 	# What is in hand, said once; its keys are the ? sheet's and the
 	# tooltips', never a line's.
-	_say("holding %s, %s" % [held["name"], Builder._many(count)] + held_words(held)
+	_say("Holding %s, %s" % [held["name"], Builder._many(count)] + held_words(held)
 		+ (" — by " + by if not by.is_empty() else ""))
 	return count
 
@@ -2596,7 +2604,7 @@ func _import() -> void:
 				_not_a_model(file_name, str(result["error"]))
 				return
 			opened.emit(int(result["placed"]))
-			var note: String = "opened %d parts" % int(result["placed"]) + left_out_words(result) \
+			var note: String = "Opened %d parts" % int(result["placed"]) + left_out_words(result) \
 				+ looks_words(s)
 			if not _picker.notes.is_empty():
 				note += " — " + _picker.notes
@@ -2628,7 +2636,7 @@ func export_now(into: String = "", asking: bool = false) -> String:
 	if OS.has_feature("web"):
 		if await store.export_paced(file_name, model_name(), model):
 			return "downloaded %s" % file_name
-		return "not exported: another model was opened" if store.model_now() != model else ""
+		return "Not exported: another model was opened" if store.model_now() != model else ""
 	# Only the name's last part: a model's title is named by whoever
 	# designed it, and "../" in one would put the file somewhere else. With
 	# nobody asked (a session's export_model), the next name nothing has
@@ -2695,7 +2703,7 @@ func ask_to_replace(opening: String, by: Builder.Intent = null, beside: bool = t
 			return await _on_save()
 		BwDialog.Result.EXTRA:
 			return true
-	_say("kept “%s” — nothing opened" % name)
+	_say("Kept “%s” — nothing opened" % name)
 	return false
 
 
@@ -2721,10 +2729,10 @@ func reopen(again: bool = false) -> bool:
 	var placed: int = landed if landed is int else -1
 	job.end()
 	if placed < 0:
-		_say("could not %s %s: %s" % ["redo" if again else "take back", words, s.not_opened])
+		_say("Could not %s %s: %s" % ["redo" if again else "take back", words, s.not_opened])
 		return false
 	opened.emit(placed)
-	_say("%s: %s" % ["redid" if again else "undid", words])
+	_say(("Redid: %s" if again else "Undid: %s") % words)
 	return true
 
 
@@ -2775,7 +2783,7 @@ func ask_to_close() -> bool:
 			return await _on_save()
 		BwDialog.Result.EXTRA:
 			return true
-	_say("kept “%s” open" % name)
+	_say("Kept “%s” open" % name)
 	return false
 
 
@@ -2877,7 +2885,7 @@ func _answer_new() -> void:
 func _still_asked(asked: int) -> bool:
 	if asked < 0 or store == null or store.model_now() == asked:
 		return true
-	_say("not started new: another model was opened")
+	_say("Not started new: another model was opened")
 	return false
 
 
@@ -2899,7 +2907,7 @@ func _start_new() -> void:
 	if w != world:
 		if job != null:
 			job.end()
-		_say("not started new: another model was shown")
+		_say("Not started new: another model was shown")
 		return
 	ModelDocument.edit_world(w, "new", w.clear)
 	b.lattice.clear()
@@ -2909,7 +2917,7 @@ func _start_new() -> void:
 	started_new.emit()
 	if job != null:
 		job.end()
-	_say("new model")
+	_say("New model")
 
 
 ## For taking a big model off the baseplate, one long frame: the status bar
@@ -2953,7 +2961,7 @@ func _on_clear() -> void:
 	if store != null and store.model_now() != model:
 		if job != null:
 			job.end()
-		_say("not cleared: another model was opened")
+		_say("Not cleared: another model was opened")
 		return
 	ModelDocument.edit_world(world, "clear", world.clear)
 	builder.lattice.clear()
@@ -2969,4 +2977,4 @@ func _on_clear() -> void:
 	cleared.emit()
 	if job != null:
 		job.end()
-	_say("cleared")
+	_say("Cleared")

@@ -118,7 +118,7 @@ lib:blocking a person
 
 ## Your feed {#feed}
 
-[brickworks.diy/feed](/feed) is what the people you follow made, newest first: new models, new versions, photos of builds, and models added to lists you follow. Your own work is in it too, as soon as you post it: a model you list in the gallery, a new version of one, a photo of your build, a challenge entry, each said *You shared…* and never counted as new. With nothing new from anyone else it shows **Latest on Brickworks** and designers to follow under your own. The home page's **Following** tab is the same feed. In the app, the number on **Account** (your picture at the right end of the top bar) says how many posts are new, and Account has **Open your feed**.
+[brickworks.diy/feed](/feed) is what the people you follow made, newest first: new models, new versions, photos of builds, and models added to lists you follow. Your own work is in it too, as soon as you post it: a model you list in the gallery, a new version of one, a photo of your build, a challenge entry, each said *You shared…* and never counted as new. With nothing new from anyone else it shows **Latest on Brickworks** and designers to follow under your own. The home page's **Following** tab is the same feed. In the app, the number on the bell (beside your picture at the right end of the top bar) says how many posts are new, and its list has a line for them with **Open**, which opens your feed.
 
 <!-- covers
 ui:your feed page
@@ -128,7 +128,7 @@ ui:the app's Account count
 
 ## Notifications {#notifications}
 
-[brickworks.diy/notifications](/notifications) says what happened to your models, grouped by model, newest first: comments, replies, [mentions](/docs/model-pages#mentions), photos of builds, remixes, and how many liked it that day. **Your achievements** are a group of their own, and so is each [challenge](/docs/challenges#told). News from Brickworks, such as a new feature or planned upkeep, is a group of its own too, marked *From Brickworks* (and *edited* if it was changed after it went). So is each [Talk](/docs/talk) thread you follow or that names you. Opening it clears the count on your avatar; **Mark all read** clears them all.
+[brickworks.diy/notifications](/notifications) says what happened to your models, grouped by model, newest first: comments, replies, [mentions](/docs/model-pages#mentions), photos of builds, remixes, and how many liked it that day. **Your achievements** are a group of their own, and so is each [challenge](/docs/challenges#told). News from Brickworks, such as a new feature or planned upkeep, is a group of its own too, marked *From Brickworks* (and *edited* if it was changed after it went). So is each [Talk](/docs/talk) thread you follow or that names you. Opening it clears the count on the bell beside your avatar; **Mark all read** clears them all.
 
 ### Reply where you read {#reply}
 
@@ -157,7 +157,9 @@ ui:mute a model's notifications
 
 ## The account menu {#account-menu}
 
-Signed in, your avatar at the top right of every page opens your name and handle, **Your profile**, **Notifications** and **Your feed** with their counts, **Saved**, **Settings**, **Beta hub** (for a [beta tester](/docs/beta)), **Send feedback** ([feedback](/docs/feedback)), the theme (**System**, **Light**, **Dark**) and **Sign out**. Under your places, **Newest** shows your five newest [notifications](#notifications), each with its picture, the first five of the page: one opens its place, the comment or the photo itself. Looking at them there does not count them as seen. On a phone the same avatar holds the site's menu too.
+Signed in, your avatar at the top right of every page opens your name and handle, **Your profile**, **Your models** (your profile's Models tab), **Notifications** and **Your feed** with their counts, **Saved**, **Settings**, **Beta hub** (for a [beta tester](/docs/beta)), **Send feedback** ([feedback](/docs/feedback)), the theme (**System**, **Light**, **Dark**) and **Sign out**, as the studio's account menu has them. On a phone the same avatar holds the site's menu too.
+
+The bell just left of your avatar (beside it on a phone too) carries what is new for you, as the studio's does: your avatar carries no count. It opens **Newest**, your five newest [notifications](#notifications), each with its picture, the first five of the page: one opens its place, the comment or the photo itself. Looking at them there does not count them as seen. Under them, **All notifications**, and **Your feed** while something is new in it.
 
 ![The account menu open under the avatar: your name and handle, Your profile, Notifications and Your feed with their counts, Your lists, Saved, Settings, Plans, Desktop app, Send feedback, the newest five notifications with their pictures, the theme as System, Light and Dark, and Sign out.](/docs/img/profile-menu.webp "The account menu.")
 

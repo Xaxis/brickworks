@@ -40,11 +40,13 @@ const CTRL := KEY_MASK_CMD_OR_CTRL
 const TYPED := "87087"
 ## Each panel of the HUD a person opens, Find's list last (made last, as in
 ## the walk).
+## Not Account: a menu on its face since uxfixF (BwPopover), which a press
+## beside it shuts, so it never stands among the others.
 const PANELS: Array[String] = ["the keys sheet", "Render", "the minifigure builder", "the mosaic",
-	"Brickify", "the part maker", "Share", "Account", "My collection", "the Library",
+	"Brickify", "the part maker", "Share", "My collection", "the Library",
 	"Print on a part", "the sticker sheet", "the page laid out", "Find's list"]
 ## Those whose command opens them and, open, closes them.
-const TOGGLES: Array[String] = ["Share", "Account"]
+const TOGGLES: Array[String] = ["Share"]
 ## A box, for Brickify to open on as a session hands it one.
 const CUBE_OBJ := "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nv 0 0 1\nv 1 0 1\nv 1 1 1\nv 0 1 1\n" \
 	+ "f 1 2 3 4\nf 5 8 7 6\nf 1 5 6 2\nf 2 6 7 3\nf 3 7 8 4\nf 4 8 5 1\n"

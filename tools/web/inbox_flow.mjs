@@ -253,11 +253,12 @@ try {
   listen(adaPage, "Ada");
   await adaPage.goto(`${site}/gallery`, { waitUntil: "load" });
   await until(adaPage, () => document.querySelector(".site-head .account-menu .menu-who b")?.textContent === "Ada Inbox", "her avatar", 45);
-  await adaPage.click(".site-head .account-menu summary");
-  await until(adaPage, () => document.querySelectorAll(".site-head .account-menu .menu-latest a[data-latest]").length >= 5, "the newest five", 30);
-  await adaPage.waitForFunction(() => [...document.querySelectorAll(".site-head .account-menu .menu-latest img")].every((img) => img.complete), null,
+  // The newest five are the bell's, beside her avatar (uxfixF).
+  await adaPage.click(".site-head .bell-menu > summary");
+  await until(adaPage, () => document.querySelectorAll(".site-head .bell-menu .menu-latest a[data-latest]").length >= 5, "the newest five", 30);
+  await adaPage.waitForFunction(() => [...document.querySelectorAll(".site-head .bell-menu .menu-latest img")].every((img) => img.complete), null,
     { timeout: 15000 }).catch(() => {});
-  const menuFive = await adaPage.evaluate(() => [...document.querySelectorAll(".site-head .account-menu .menu-latest a[data-latest]")].map((a) => ({
+  const menuFive = await adaPage.evaluate(() => [...document.querySelectorAll(".site-head .bell-menu .menu-latest a[data-latest]")].map((a) => ({
     key: a.dataset.latest, href: a.getAttribute("href"), name: a.querySelector("b")?.textContent || "",
     line: a.querySelector("small")?.textContent || "", picture: Boolean(a.querySelector("img")?.naturalWidth),
     icon: Boolean(a.querySelector(".pic svg")), tall: Math.round(a.getBoundingClientRect().height) })));
@@ -275,10 +276,10 @@ try {
   const towerEntry = menuFive.find((one) => one.key === tower);
   await adaPage.goto(`${site}/gallery`, { waitUntil: "load" });
   await until(adaPage, () => document.querySelector(".site-head .account-menu .menu-who b"), "her avatar again", 45);
-  await adaPage.click(".site-head .account-menu summary");
-  await until(adaPage, (key) => document.querySelector(`.site-head .account-menu .menu-latest a[data-latest="${key}"]`), "the tower in the menu", 30, tower);
+  await adaPage.click(".site-head .bell-menu > summary");
+  await until(adaPage, (key) => document.querySelector(`.site-head .bell-menu .menu-latest a[data-latest="${key}"]`), "the tower in the menu", 30, tower);
   await Promise.all([adaPage.waitForURL(`**/m/${tower}**`, { timeout: 20000 }),
-    adaPage.click(`.site-head .account-menu .menu-latest a[data-latest="${tower}"]`)]);
+    adaPage.click(`.site-head .bell-menu .menu-latest a[data-latest="${tower}"]`)]);
   check(`its entry opens its place: ${towerEntry?.href} → ${new URL(adaPage.url()).pathname}${new URL(adaPage.url()).hash}`,
     new URL(adaPage.url()).pathname === `/m/${tower}` && new URL(adaPage.url()).hash.startsWith("#comment-"));
   {
@@ -287,11 +288,11 @@ try {
     listen(phone, "Ada's phone");
     await phone.goto(`${site}/gallery`, { waitUntil: "load" });
     await until(phone, () => document.querySelector(".site-head .menu summary .avatar"), "Menu as her avatar", 45);
-    await phone.click(".site-head .menu summary");
-    await until(phone, () => document.querySelectorAll(".site-head .menu .menu-latest a[data-latest]").length >= 5, "the five on her phone", 30);
-    await phone.locator(".site-head .menu .menu-latest").scrollIntoViewIfNeeded();
-    const phoneFive = await phone.evaluate(() => [...document.querySelectorAll(".site-head .menu .menu-latest a[data-latest]")].map((a) => a.dataset.latest));
-    check(`at 390 px Menu holds the same five, nothing sideways`, phoneFive.join(",") === menuFive.map((one) => one.key).join(",") && !(await sideways(phone)));
+    await phone.click(".site-head .bell-menu > summary");
+    await until(phone, () => document.querySelectorAll(".site-head .bell-menu .menu-latest a[data-latest]").length >= 5, "the five on her phone", 30);
+    await phone.locator(".site-head .bell-menu .menu-latest").scrollIntoViewIfNeeded();
+    const phoneFive = await phone.evaluate(() => [...document.querySelectorAll(".site-head .bell-menu .menu-latest a[data-latest]")].map((a) => a.dataset.latest));
+    check(`at 390 px the bell beside Menu holds the same five, nothing sideways`, phoneFive.join(",") === menuFive.map((one) => one.key).join(",") && !(await sideways(phone)));
     await shot(phone, "docs_account_menu_newest-390-light.png");
     await phoneSite.close();
   }

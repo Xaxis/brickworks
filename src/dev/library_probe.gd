@@ -244,7 +244,7 @@ func _run() -> void:
 		world.brick_count() - store.scenery.size(), moon],
 		store.title == "6516-1 Moon Walker" and world.brick_count() - store.scenery.size() >= moon)
 	_check("the status bar says whose: %s" % bar.status_text(),
-		bar.status_text() == "opened 6516-1 Moon Walker — LDraw model by Chris Böhnke, CC BY 4.0")
+		bar.status_text() == "Opened 6516-1 Moon Walker — LDraw model by Chris Böhnke, CC BY 4.0")
 	var builder: Builder = _main.get("_builder")
 	builder.selection.clear()
 	# A window under 1600 across shows one column beside the model, the
@@ -304,7 +304,7 @@ func _run() -> void:
 	_main.set("_from_library", "omr-99999-1")
 	await _main.call("_maybe_open_library")
 	_check("an id the library has not got: %s" % bar.status_text(),
-		bar.status_text() == "could not open it: The library has no model omr-99999-1.")
+		bar.status_text() == "Could not open it: The library has no model omr-99999-1.")
 	# Nothing kept on this computer from here on: the index fetched above is.
 	DirAccess.remove_absolute(ModelLibrary.KEPT + "index.json")
 	var elsewhere := PartLibrary.new()

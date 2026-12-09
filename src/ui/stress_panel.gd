@@ -467,7 +467,7 @@ func strengthen() -> void:
 	var made: PackedInt64Array = fixer.place(put)
 	_forget_fix()
 	if made.is_empty():
-		view.say.call("the model changed: its fix is looked for again")
+		view.say.call("The model changed: its fix is looked for again")
 		var one: StressView.Weak = entries[chosen] if chosen >= 0 and chosen < entries.size() else null
 		if one != null or _tips.visible:
 			_look_for_fix(one)
@@ -476,7 +476,7 @@ func strengthen() -> void:
 	for id: int in made:
 		fixer.builder.selection[id] = true
 	fixer.builder.selection_changed.emit(fixer.builder.selection.size())
-	view.say.call(Keymap.filled("strengthened: %s — {undo|takes it back}") % put.what)
+	view.say.call(Keymap.filled("Strengthened: %s — {undo|takes it back}") % put.what)
 	edited.call()
 
 
