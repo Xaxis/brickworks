@@ -51,7 +51,7 @@ ui:finger taps to undo and redo and turn
 - Tap a part to take it in hand: the sheet goes and the model is all there. A part with printed versions shows how many at its corner; tap the number to see them.
 - At its foot, the colour for new parts. **All colours** opens **Colour** with the part in hand's own colours first, each saying in how many sets it comes in that colour, and **rare** where it is three or fewer. On its side the panel leaves the foot out for its parts; **Colour** on the rail opens the same.
 - While you type, the sheet fills the room above the keyboard, so what the search finds is in sight.
-- **Make a part…**, **Print on a part…** and **Put a sticker on…** are in **More**, under **Build**, **Make**.
+- **Make a part…**, **Print on a part…** and **Put a sticker on…** are in **More**, under **Make**.
 
 ## More {#more}
 
