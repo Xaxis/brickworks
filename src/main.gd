@@ -12594,9 +12594,7 @@ func _mount_selection_card() -> void:
 	_selection_card.thumbnails = _thumbnails
 	_selection_card.all_colours = _all_colours_shown
 	_selection_card.colours_total = func() -> int: return _bin.colour_total if _bin != null else 0
-	_selection_card.paint = func(code: int) -> void:
-		_on_color_chosen(code)
-		_on_swatch_pressed(code)
+	_selection_card.paint = pick_colour
 	_selection_card.pin_note = _pin_note
 	var holder: Control = _side.get_parent()
 	# The inspector (studio2): the card, the selection's actions and the
@@ -12636,53 +12634,75 @@ func _all_colours_shown() -> void:
 		_open_colours(_selection_card.controls_by_name().get("inspect_all_colours"))
 
 
-## Every colour, the colour grid with its search, in a popover by
-## [param anchor] (the card's All, the parts' swatch): under the frame the
-## right column has no colour section of its own (the lead, 12-06). The
-## grid is the bin's, lent to the popover and given back as it closes.
-##
-## The one colour picker every desktop path opens (allcolours, 12-07): titled,
-## with its ×; the section's own fold head left out of it (pressed in the
-## popover it folded the grid away and left a strip, its header alone); as
-## tall as the window has room for, its grid scrolling; and a colour clicked,
-## or Enter in its search, takes it and puts the picker away.
+## All colours: the one colour picker (ColourPicker) in a popover by
+## [param anchor] (the inspector's All colours, the palette's), titled as the
+## link that opens it, with its ×; as tall as the window has room for, its
+## lists scrolling under its search; a colour clicked, or Enter in its
+## search, taken by the one rule ([method pick_colour]) and the picker put
+## away. It was the hidden bin's grid lent to a popover: 14-unit squares, no
+## names, and an "Older colours too" row with no control (uxaudit4 item 1).
 func _open_colours(anchor: Control) -> void:
-	if _bin == null or _bin.colours == null or anchor == null or not anchor.is_visible_in_tree():
+	if anchor == null or not anchor.is_visible_in_tree() or _library == null:
 		return
-	# The grid's box: the section's header row's own box.
-	var head: Control = _bin.colours.section_head
-	var box: Control = head.get_parent().get_parent() as Control
-	if box == null or box.get_parent() != _bin.colours:
-		BwPopover.close_any()
-		return
-	if not _bin.colours.is_open():
-		_bin.colours.set_open(true)
-	_bin.colours.remove_child(box)
-	head.visible = false
-	# Its own size: the grid's height was the hidden section's, two rows. No
-	# taller than the window has room for with the title row and its face.
+	var picker := ColourPicker.new()
+	picker.library = _library
+	# What the part in hand (or the one selected) comes in, first.
+	if _swatch_paints():
+		# What is selected is what a colour paints: its part's colours lead
+		# only where it is all one part (61 of the car's were "Brick 2×4
+		# comes in", the part last in hand).
+		var facts: SelectionFacts = SelectionFacts.of(_builder, _world, _library)
+		picker.part = str(facts.kinds.keys()[0]) if facts.is_whole() and facts.kinds.size() == 1 else ""
+	elif _bin != null:
+		_bin.about_part(_builder.held_part)
+		var info: PartLibrary.PartInfo = _bin.call("_subject")
+		picker.part = info.id if info != null else _builder.held_part
+	if _bin != null:
+		# "Only parts made in it": the browser lists by the bin's box.
+		picker.only_made = _bin.get("_only_made")
+	picker.chosen = _colour_in_use()
+	# No taller than the window has room for with the title row and its face.
 	var room: float = get_viewport().get_visible_rect().size.y - BwPopover.EDGE * 2.0 - COLOURS_CHROME
-	box.custom_minimum_size = Vector2(COLOURS_SIZE.x, clampf(room, COLOURS_LEAST, COLOURS_SIZE.y))
-	var popover: BwPopover = BwPopover.open_at(anchor, box, tr("Colour"), true)
-	var taken := func(_code: int) -> void: popover.close()
-	_bin.swatch_pressed.connect(taken)
-	popover.closed.connect(func() -> void:
-		_bin.swatch_pressed.disconnect(taken)
-		if box.get_parent() != null:
-			box.get_parent().remove_child(box)
-		box.custom_minimum_size = Vector2.ZERO
-		head.visible = true
-		_bin.colours.add_child(box))
-	# What the part in hand (or the one selected) comes in, first; and the
-	# keys in its search, a colour found by typing its name.
-	_bin.fresh_palette()
-	_bin.focus_colour_find.call_deferred()
+	picker.custom_minimum_size = Vector2(COLOURS_SIZE.x, clampf(room, COLOURS_LEAST, COLOURS_SIZE.y))
+	var popover: BwPopover = BwPopover.open_at(anchor, picker, tr("All colours"), true)
+	_colour_picker = picker
+	picker.picked.connect(func(code: int) -> void:
+		pick_colour(code)
+		popover.close())
+	# The keys in its search, a colour found by typing its name.
+	picker.focus_search.call_deferred()
 
 
-## The colour popover's size: the search beside All, and the grid's groups
-## (the part's own colours, Solid, Transparent, …) to scroll through; at
-## least, in a short window; and what its title row and face take.
-const COLOURS_SIZE := Vector2(340.0, 420.0)
+## The picker in sight (All colours), for a check and the keys; null when shut.
+var _colour_picker: ColourPicker
+
+
+## The colour a picker lights as the one in use: the selection's, where it is
+## all one colour; none for several; else the colour in hand.
+func _colour_in_use() -> int:
+	if not _swatch_paints():
+		return _builder.held_color
+	var facts: SelectionFacts = SelectionFacts.of(_builder, _world, _library)
+	if facts.is_whole() and facts.colours.size() == 1:
+		return int(facts.colours.keys()[0])
+	return -1
+
+
+## A colour pressed in any picker, palette or swatch row: with parts selected
+## it paints them (one undo, Edit's Paint), with none (or a part in hand) it
+## is the colour for the next part. One rule everywhere: the desk's palette
+## only changed the colour in hand while the phone's sheet painted (61
+## selected + Blue = nothing, uxaudit4 item 1).
+func pick_colour(code: int) -> void:
+	SimpleTray.used_colour(code)
+	_on_color_chosen(code)
+	_on_swatch_pressed(code)
+
+
+## The colour popover's size: the search, and the lists (Recent, the part's
+## own colours, Solid, Transparent, …) to scroll through, five named swatches
+## across; at least, in a short window; and what its title row and face take.
+const COLOURS_SIZE := Vector2(360.0, 460.0)
 const COLOURS_LEAST := 220.0
 const COLOURS_CHROME := 64.0
 
@@ -12725,9 +12745,7 @@ func _inspect_on_phone() -> void:
 	var card: ScrollContainer = SelectionCardScript.new()
 	card.shell = _shell
 	card.thumbnails = _thumbnails
-	card.paint = func(code: int) -> void:
-		_on_color_chosen(code)
-		_on_swatch_pressed(code)
+	card.paint = pick_colour
 	card.pin_note = _pin_note
 	card.custom_minimum_size = Vector2(0, Phone.px(get_viewport(), 360.0))
 	sheet.body().add_child(card)
@@ -12749,10 +12767,13 @@ func _find_colour() -> void:
 	# the selection's colour is (studio2): the bar at the selection is gone.
 	var at_card: Control = _selection_card.controls_by_name().get("inspect_all_colours") \
 		if _selection_card != null else null
+	# The picker's own search has the keys (_open_colours).
 	if at_card != null and at_card.is_visible_in_tree():
 		_open_colours(at_card)
+		return
 	elif _selection_card != null and parts_dock() != null:
 		_colours_for_parts()
+		return
 	elif _bin.colours != null and _props_dock != null and _props_dock.is_ancestor_of(_bin.colours):
 		_colours_for_parts()
 	elif _bin_dock != null:
@@ -14055,6 +14076,9 @@ func parts_dock() -> Control:
 	_parts_dock.part_chosen.connect(_on_part_chosen)
 	_parts_dock.chose_by_keyboard.connect(_on_part_chosen_by_keys)
 	_parts_dock.color_chosen.connect(_on_color_chosen)
+	# A swatch of its palette pressed paints what is selected, as everywhere
+	# (pick_colour): it only set the colour in hand (uxaudit4 item 1).
+	_parts_dock.swatch_pressed.connect(_on_swatch_pressed)
 	_parts_dock.part_drag_moved.connect(_on_part_drag_moved)
 	_parts_dock.part_dropped.connect(_on_part_dropped)
 	# A construction from Techniques held whole, as the bin's is.

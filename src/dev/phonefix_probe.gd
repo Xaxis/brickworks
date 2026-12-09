@@ -185,7 +185,7 @@ func _colours() -> void:
 	for name: String in _phone.controls_by_name():
 		if name.begins_with("phone_part_colour_"):
 			shown.append(name)
-	var want: Array = PartsBin.part_colours(library, library.parts.get("3001"), PhoneShell.PART_COLOURS_MOST)
+	var want: Array = PartsBin.part_colours(library, library.parts.get("3001"), ColourPicker.PART_MOST)
 	_check("the Colour sheet lists the part's colours in the palette's order (%d shown, %d listed)" % [
 		shown.size(), want.size()], shown.size() > 0)
 	await _picture("colour_sheet")

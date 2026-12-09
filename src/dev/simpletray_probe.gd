@@ -182,10 +182,13 @@ func _case_more() -> void:
 	await _frames(10)
 	var chosen: int = int(_simple.call("chosen_colour"))
 	var lit: Array = []
-	for cell: Node in (sheet.get("_grid") as GridContainer).get_children():
-		if cell is Button and (cell as Button).button_pressed:
-			lit.append(int(cell.get_meta("colour", -1)))
-	_check("every colour: the sheet up, the chosen colour's tile pressed alone (%s)" % str(lit),
+	# The one picker's swatches (ColourPicker, uxfixD): the chosen colour lit,
+	# in Recent as in its kind, and no other.
+	for cell: Node in sheet.find_children("swatch_*", "", true, false):
+		if cell is ColourPicker.Tile and (cell as ColourPicker.Tile).lit \
+				and not lit.has((cell as ColourPicker.Tile).colour.code):
+			lit.append((cell as ColourPicker.Tile).colour.code)
+	_check("every colour: the sheet up, the chosen colour's tile lit alone (%s)" % str(lit),
 		sheet.is_open() and sheet.kind == SimpleMore.COLOUR_SHEET and lit == [chosen])
 	sheet.close()
 	await _frames(5)

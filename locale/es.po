@@ -21554,3 +21554,7 @@ msgstr "Un punto marca el único color de la pieza a la que sustituye."
 
 msgid "Also made in"
 msgstr "También existe en"
+
+# The parts browser's count line, short; what they are on hover (uxfixD)
+msgid "%s more"
+msgstr "%s más"
