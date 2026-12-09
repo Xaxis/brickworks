@@ -165,10 +165,12 @@ const DOCK_TOOL := 48.0
 ## A tablet's panel, across: the parts bin's own width and its margins.
 const SIDE := 400.0
 ## A phone's panel on its side, across, where the model keeps MODEL_LEAST:
-## the bin's shelves in fewer rows and its count on one line. At 360 they
-## took all but a sliver of a 390-point phone's height, no part shown whole
-## (sizes_probe); at 844 x 390 it is 423, the model 300 beside it.
-const SIDE_PHONE := 440.0
+## three columns of parts (PartsDock.TILE_FINGER and their gaps), as tall as
+## the screen under the top bar, its chips folded into one button
+## (PartsDock.fold_filters). At 440 it held four columns of one row, under
+## 200 points of tabs, search, chips and count (uxaudit5 item 5); the model
+## beside it has the room the fourth column took.
+const SIDE_PHONE := 344.0
 ## A rail button on a phone on its side, across: its picture and its word.
 const RAIL_TOOL := 60.0
 ## A rail button's height, at most: the foot row's own, its picture over
@@ -918,6 +920,8 @@ static func _pin(control: Control, left: float, top: float, right: float, bottom
 
 
 func _part_picked(_part_id: String) -> void:
+	# The line's first hint (Parts to pick one…) has done its work.
+	ShellPrefs.used(IDLE_TIP_KEY)
 	# A tablet's stays, beside the model, for the next.
 	if wide:
 		return
@@ -978,6 +982,10 @@ func _mount_browser() -> void:
 	var foot: Control = browser.find_child("Palette", true, false) as Control
 	if foot != null:
 		foot.visible = not side
+	# And its chips folded into one button beside the search, the count line
+	# with them: they took 100 of the 330 points, and four parts showed
+	# (uxaudit5 item 5).
+	browser.call("fold_filters", side)
 	# A part picked is in hand: the sheet goes, and the model is all there.
 	# So does a construction held whole (Techniques): held with the sheet up
 	# over the model, there was nowhere in sight to put it down (bintech).
@@ -1822,8 +1830,13 @@ func _sheet(title: String, scrolls: bool) -> Sheet:
 	sheet.phone = self
 	sheet.title = title
 	sheet.scrolls = scrolls
-	# On a phone on its side too: beside the model, not over all of it.
-	if wide or side:
+	# On a phone on its side too: beside the model, not over all of it, and
+	# every one from the left, where Parts is (uxaudit5 item 5: Parts came
+	# from the left and More from the right). A tablet has room for one each
+	# side: the parts left, the rest by the right.
+	if side:
+		sheet.edge = "left"
+	elif wide:
 		sheet.edge = "left" if title == "Parts" else "right"
 	add_child(sheet)
 	_sheets.append(sheet)
@@ -1959,7 +1972,12 @@ func strip_rect() -> Rect2:
 	if layer != null and layer.has_method("strip_rect"):
 		return layer.call("strip_rect", p(STRIP))
 	if side:
-		return Rect2(0.0, room.y - p(STRIP), room.x - rail_width(), p(STRIP))
+		# Under the model alone: a sheet beside it runs to the screen's foot.
+		var left: float = 0.0
+		for sheet: Sheet in _sheets:
+			if sheet.is_open() and sheet.edge == "left" and sheet.is_inside_tree():
+				left = maxf(left, sheet.position.x + sheet.size.x)
+		return Rect2(left, room.y - p(STRIP), maxf(0.0, room.x - rail_width() - left), p(STRIP))
 	return Rect2(0.0, room.y - p(ROW) - p(STRIP), room.x, p(STRIP))
 
 
@@ -2051,6 +2069,9 @@ func hint() -> String:
 		return ""
 	if builder.selection.is_empty():
 		_selected_was = false
+	else:
+		# A part tapped and selected: the first hint has done its work.
+		ShellPrefs.used(IDLE_TIP_KEY)
 	# The ruler out: what it measures, in a finger's words (Measure.words).
 	if verbs.measure != null and verbs.measure.active and verbs.measure.has_method("words"):
 		return str(verbs.measure.call("words"))
@@ -2092,7 +2113,15 @@ func hint() -> String:
 		_tell_selected("%d selected · drag to move · hold for actions" % count
 			if count > 1 else "Selected · drag to move · hold for actions")
 		return ""
-	return _line("", "Parts to pick one · tap a part to select · drag turns the view · pinch zooms")
+	return _line("", IDLE_TIP)
+
+
+## The line's first hint at rest, and its key among the first-use hints
+## (ShellPrefs.first_use): gone for good once a part is picked or selected
+## (ShellPrefs.used), on every touch size. A phone on its side kept it a row
+## of its own under the parts sheet (uxaudit5 item 5).
+const IDLE_TIP := "Parts to pick one · tap a part to select · drag turns the view · pinch zooms"
+const IDLE_TIP_KEY := "phone: " + IDLE_TIP
 
 
 ## How many times a finger is told how to move what is selected: then never
@@ -3187,7 +3216,10 @@ class Sheet extends Control:
 		PhoneShell._pin(self, 0.0, 0.0, 0.0, 0.0, Rect2())
 		if state == "side":
 			var top: float = phone.p(PhoneShell.TOP)
-			var tall: float = room.y - top - (0.0 if typed else phone.foot_height())
+			# A phone on its side: down to the screen's foot, the status line
+			# under the model beside it (strip_rect); its 28 points were a
+			# row of parts' third (uxaudit5 item 5).
+			var tall: float = room.y - top - (0.0 if typed or phone.side else phone.foot_height())
 			# A phone on its side: as wide as leaves the model its least
 			# beside it and the rail, and the rail kept clear on the right.
 			var rail: float = phone.rail_width()

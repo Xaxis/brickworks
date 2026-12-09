@@ -22,7 +22,14 @@
 ##            and each saved view; Save's tile saves at once;
 ##   reach    every command a touch screen's menus list is a row of a tile's
 ##            sheet or a tile (Commands.more_faults empty, more_holds for
-##            Redo).
+##            Redo);
+##   side     on a phone on its side (item 5): every sheet from the left,
+##            Parts down to the screen's foot with three columns of parts and
+##            two rows of them in sight, its chips one filter button beside the
+##            search that names what is shown, no count line, the status line
+##            under the model alone;
+##   hint     the line's first hint at rest goes for good once a part is
+##            picked.
 ## --pictures=DIR keeps each, <theme>_<what>_<w>x<h>.png.
 extends SceneTree
 
@@ -80,8 +87,86 @@ func _run() -> void:
 		BwTheme.set_dark(self, dark)
 		await _frames(30)
 		await _walk("dark" if dark else "light")
+		if _phone.side:
+			await _on_its_side("dark" if dark else "light")
 	BwTheme.set_dark(self, true)
+	await _frames(20)
+	await _hint_once()
 	_finish()
+
+
+## A phone on its side (uxaudit5 item 5): every sheet from the left, Parts
+## down to the screen's foot beside the model, three columns of parts and two
+## rows of them in sight under one filter button beside the search (no strip
+## of chips, no count line), the status line under the model alone.
+func _on_its_side(theme: String) -> void:
+	var screen: Vector2 = root.get_visible_rect().size
+	var named: Dictionary = _phone.controls_by_name()
+	var parts: Control = _phone.get("_parts")
+	if not bool(parts.call("is_open")):
+		await _tap(named.get("phone_parts"))
+		await _frames(40)
+	await _wait(800)
+	var edges: Array = (_phone.get("_sheets") as Array).map(func(sheet: Control) -> String: return str(sheet.get("edge")))
+	_check("%s: every sheet from the left (%s)" % [theme, edges], edges.all(func(e: String) -> bool: return e == "left"))
+	var rect: Rect2 = parts.get_global_rect()
+	_check("%s: Parts beside the model down to the screen's foot (%.0f of %.0f)" % [theme, rect.end.y, screen.y],
+		absf(rect.end.y - screen.y) <= 1.5 and rect.position.x <= 0.5)
+	var browser: Control = _phone.browser
+	var bits: Dictionary = browser.call("controls_by_name")
+	var filter: Control = bits.get("parts_filter") as Control
+	var strip: Control = (browser.get("_kinds_scroll") as Control).get_parent() as Control
+	var status: Control = browser.get("_status") as Control
+	_check("%s: the chips folded into one filter button beside the search (%s), no count line" % [theme,
+		(filter as Button).text if filter != null else "none"], filter != null and filter.is_visible_in_tree()
+		and not strip.is_visible_in_tree() and not status.is_visible_in_tree())
+	var grid: Control = browser.get("_grid") as Control
+	var across: int = int(browser.call("across"))
+	var cell: Vector2 = grid.get("cell")
+	var rows: float = grid.size.y / maxf(1.0, cell.y + PartsDock.GAP)
+	_check("%s: %d columns of parts, %.1f rows in sight" % [theme, across, rows], across >= 2 and across <= 3
+		and rows >= 1.9)
+	var strip_rect: Rect2 = _phone.strip_rect()
+	_check("%s: the status line under the model alone (from %.0f, the sheet to %.0f)" % [theme,
+		strip_rect.position.x, rect.end.x], strip_rect.position.x >= rect.end.x - 0.5)
+	await _picture(theme, "parts_side")
+	await _tap(filter)
+	await _frames(20)
+	var panel: Control = browser.get("_kinds_panel") as Control
+	_check("%s: the filter opens the places and kinds" % theme, panel.is_visible_in_tree())
+	await _picture(theme, "parts_side_filter")
+	bits = browser.call("controls_by_name")
+	await _tap(bits.get("parts_place_recent"))
+	await _frames(20)
+	_check("%s: a place chosen there names itself on the filter (%s), the panel put away" % [theme,
+		(filter as Button).text], (filter as Button).text.begins_with("Recent") and not panel.is_visible_in_tree())
+	browser.call("show_place", PartsDock.ALL)
+	parts.call("close")
+	await _frames(20)
+	# More from the same side.
+	await _tap(named.get("phone_more"))
+	await _frames(30)
+	var more: Control = _phone.get("_more")
+	_check("%s: More from the left too (%.0f)" % [theme, more.get_global_rect().position.x],
+		more.get_global_rect().position.x <= 0.5)
+	more.call("close")
+	await _frames(10)
+
+
+## The line's first hint at rest goes for good once a part is picked
+## (uxaudit5 item 5), on every touch size.
+func _hint_once() -> void:
+	var hints: Dictionary = (ShellPrefs.value("first_hints") as Dictionary).duplicate()
+	hints.erase(PhoneShell.IDLE_TIP_KEY)
+	ShellPrefs.put("first_hints", hints)
+	(_main.get("_shell") as Shell).run("select_none")
+	_phone.set("_tip_key", "")
+	await _frames(10)
+	_check("the first hint at rest on a first visit (%s)" % _phone.hint(), _phone.hint() == PhoneShell.IDLE_TIP)
+	_phone.call("_part_picked", "3001")
+	_phone.set("_tip_key", "")
+	await _frames(10)
+	_check("gone once a part is picked (%s)" % _phone.hint(), _phone.hint().is_empty())
 
 
 func _upright() -> bool:

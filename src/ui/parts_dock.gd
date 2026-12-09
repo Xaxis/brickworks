@@ -244,6 +244,10 @@ var _reading: Node
 ## The camera in the search field, the picker it opens, Brickognize, and its
 ## question before the first photo (BwDialog) while it is up.
 var _photo_button: Button
+## The chips folded into one button beside the search, where a sheet is short
+## ([method fold_filters]): it names the place or kind shown, and opens them.
+var _filter: Button
+var folded: bool = false
 var _picker: PickImage
 var _brickognize: Brickognize
 var _telling: BwDialog
@@ -380,7 +384,23 @@ func _build() -> void:
 	_search.text_changed.connect(_on_typed)
 	_search.text_submitted.connect(func(_text: String) -> void: take_first())
 	_search.gui_input.connect(_search_keys)
-	inner.add_child(_search)
+	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# The search and, where the chips are folded (fold_filters), the one
+	# button that holds them beside it.
+	var search_row := HBoxContainer.new()
+	search_row.name = "SearchRow"
+	inner.add_child(search_row)
+	search_row.add_child(_search)
+	_filter = Button.new()
+	_filter.name = "Filter"
+	_filter.theme_type_variation = &"Chip"
+	_filter.toggle_mode = true
+	_filter.focus_mode = Control.FOCUS_ACCESSIBILITY
+	_filter.visible = false
+	_filter.toggled.connect(func(open: bool) -> void:
+		_kinds_panel.visible = open
+		_more_kinds.set_pressed_no_signal(open))
+	search_row.add_child(_filter)
 	_photo_button = _icon_button("Photo", "photo")
 	_photo_button.tooltip_text = tr("Find a part from a photo of it")
 	_photo_button.accessibility_name = tr("Find a part from a photo")
@@ -806,7 +826,7 @@ func _fit_strip() -> void:
 			chip.visible = fits
 	for place: String in _place_twins:
 		var twin: Control = _place_twins[place]
-		var away: bool = not (_place_chips[place] as Control).visible
+		var away: bool = folded or not (_place_chips[place] as Control).visible
 		if twin.visible != away:
 			twin.visible = away
 	_light_places()
@@ -832,7 +852,7 @@ func _fit_touch() -> void:
 	chips.append_array(_kinds_row.get_children())
 	chips.append_array(_kinds_flow.get_children())
 	chips.append_array(_hand_colours.get_children())
-	chips.append_array([_more_kinds, _hand_all, _set_go, _set_back, _step_back, _step_on, _step_stop])
+	chips.append_array([_more_kinds, _filter, _hand_all, _set_go, _set_back, _step_back, _step_on, _step_stop])
 	for chip: Node in chips:
 		var control := chip as Control
 		if control != null:
@@ -1229,6 +1249,44 @@ func _light_places() -> void:
 		# A place under More… shown says so on it, as a kind from there does.
 		if MORE_PLACES.has(_place) or (_place_twins.has(_place) and (_place_twins[_place] as Control).visible):
 			_more_kinds.text = "%s ×" % tr(str(PLACE_WORDS[_place]))
+	if _filter != null:
+		# The filter names what is shown: the kind, else the place.
+		var shown: String = _kind if not _kind.is_empty() else tr(str(PLACE_WORDS.get(_place, _place)))
+		_filter.text = "%s ▾" % shown
+		_filter.tooltip_text = tr("Show: %s. Places and kinds of part") % shown
+		_filter.accessibility_name = tr("Show: %s") % shown
+
+
+## The chips folded into one button beside the search ([member _filter]) where
+## [param yes], as a short sheet wants (a phone on its side, uxaudit5 item 5:
+## its tabs, search, five chips and a count line took 200 of its 300 points,
+## and four parts showed): the button names what is shown and opens the
+## places and kinds under it; the count line only says why a list is empty.
+## Back on their strip where not.
+func fold_filters(yes: bool) -> void:
+	folded = yes
+	if _filter == null:
+		return
+	_filter.visible = yes
+	# Lit while its panel is open, however the panel goes (a chip in it
+	# chosen puts it away).
+	if not _kinds_panel.visibility_changed.is_connected(_filter_lit):
+		_kinds_panel.visibility_changed.connect(_filter_lit)
+	var strip: Control = _kinds_scroll.get_parent() as Control if _kinds_scroll != null else null
+	if strip != null:
+		strip.visible = not yes
+	# Every place in the panel while the strip is folded, its twin shown.
+	for place: String in _place_twins:
+		(_place_twins[place] as Control).visible = yes or not (_place_chips[place] as Control).visible
+	if not yes:
+		_filter.set_pressed_no_signal(false)
+	_say_status()
+	_light_places()
+
+
+func _filter_lit() -> void:
+	if _filter != null:
+		_filter.set_pressed_no_signal(_kinds_panel.visible)
 
 
 ## The words asked less a colour named among them, which is kept as the
@@ -2075,6 +2133,13 @@ func _say(line: String, tip: String = "") -> void:
 	if _status != null:
 		_status.text = line
 		_status.tooltip_text = line if tip.is_empty() else tip
+		# Folded (fold_filters), only where nothing is listed: its words then
+		# say why; the count is the filter's tooltip.
+		var shown: bool = not folded or _items.is_empty()
+		if _status.visible != shown:
+			_status.visible = shown
+		if _filter != null and folded:
+			_filter.tooltip_text = line
 
 
 func _place_tip(place: String) -> String:
@@ -2442,10 +2507,16 @@ func controls_by_name() -> Dictionary:
 	var out: Dictionary = {"parts_search": _search, "parts_swatch": _swatch,
 		"parts_as_tiles": _grid_button, "parts_as_list": _list_button, "parts_more_kinds": _more_kinds,
 		"parts_photo": _photo_button, "parts_list": _grid}
+	# The chips folded into one button (fold_filters): their twins in its
+	# panel are pressed by the same names once it is open.
+	if folded:
+		out["parts_filter"] = _filter
 	for place: String in _place_chips:
-		out["parts_place_" + place.to_lower()] = _place_chips[place]
-	for kind: String in _kind_chips:
-		out["parts_kind_" + kind.to_lower().replace(" ", "_")] = _kind_chips[kind]
+		out["parts_place_" + place.to_lower()] = _place_twins.get(place, _place_chips[place]) if folded \
+			else _place_chips[place]
+	if not folded:
+		for kind: String in _kind_chips:
+			out["parts_kind_" + kind.to_lower().replace(" ", "_")] = _kind_chips[kind]
 	# The part in hand's colours at the foot, by colour code, and every colour
 	# (on a phone the Colour sheet, the part in hand's first).
 	out["parts_all_colours"] = _hand_all

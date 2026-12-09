@@ -22018,3 +22018,9 @@ msgstr "abre sus comandos"
 
 msgid "Every part is in. Save your house: tap %s, then %s."
 msgstr "Ya están todas las piezas. Guarda tu casa: toca %s y luego %s."
+
+msgid "Show: %s"
+msgstr "Mostrar: %s"
+
+msgid "Show: %s. Places and kinds of part"
+msgstr "Mostrar: %s. Lugares y tipos de pieza"

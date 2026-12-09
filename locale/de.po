@@ -22019,3 +22019,9 @@ msgstr "öffnet seine Befehle"
 
 msgid "Every part is in. Save your house: tap %s, then %s."
 msgstr "Alle Teile sind drin. Speichere dein Haus: tippe auf %s, dann auf %s."
+
+msgid "Show: %s"
+msgstr "Zeigen: %s"
+
+msgid "Show: %s. Places and kinds of part"
+msgstr "Zeigen: %s. Orte und Arten von Teilen"
