@@ -74,6 +74,12 @@ static func empty_words(on_plate: bool) -> String:
 ## Light or dark changed (BwTheme.set_dark): its face laid in the new one.
 func retheme() -> void:
 	PanelStack.dress_section(self)
+	# Its rows drawn again in the new ink: their eyes, locks and counts keep
+	# the colours they were made in, and a light tree held the dark theme's
+	# pale ink (uxfixG).
+	if _tree != null:
+		_shown_base = ""
+		_refresh.call_deferred(true)
 
 
 func _ready() -> void:
@@ -605,8 +611,13 @@ func _toggle_icons() -> Dictionary:
 	_touch_icons_for = key
 	_touch_icons = {}
 	var density: float = Icons.density(self)
+	# The tree pads a button by its pressed box's margins: the picture is the
+	# target less those, so the pressable square is 44 points, not 56.
+	var box: StyleBox = _tree.get_theme_stylebox(&"button_pressed")
+	var padding: float = box.get_margin(SIDE_TOP) + box.get_margin(SIDE_BOTTOM) if box != null else 0.0
+	var square_units: float = maxf(float(sizes["glyph"]), float(sizes["target"]) - padding)
 	var glyph: int = maxi(roundi(float(sizes["glyph"]) * density), 1)
-	var target: int = maxi(roundi(float(sizes["target"]) * density), glyph)
+	var target: int = maxi(roundi(square_units * density), glyph)
 	for name: String in ["show_all", "hide", "lock"]:
 		var path: String = TOOLS + name + ".svg"
 		var natural: Image = Icons.image(path, 1.0) if FileAccess.file_exists(path) else null
@@ -617,7 +628,7 @@ func _toggle_icons() -> Dictionary:
 		var square := Image.create(target, target, false, Image.FORMAT_RGBA8)
 		square.blit_rect(drawn, Rect2i(Vector2i.ZERO, drawn.get_size()), (Vector2i(target, target) - drawn.get_size()) / 2)
 		var texture := ImageTexture.create_from_image(square)
-		texture.set_size_override(Vector2i(roundi(float(sizes["target"])), roundi(float(sizes["target"]))))
+		texture.set_size_override(Vector2i(roundi(square_units), roundi(square_units)))
 		_touch_icons[name] = texture
 	return _touch_icons
 

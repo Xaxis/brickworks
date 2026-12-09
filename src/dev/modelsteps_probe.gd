@@ -374,7 +374,10 @@ func _finger_rows() -> void:
 	var scale: float = gui.get_global_transform().get_scale().y
 	var tall: float = gui.get_item_area_rect(row).size.y * scale / k
 	var eye: Texture2D = row.get_button(1, 0)
-	var target: float = eye.get_size().y * scale / k if eye != null else 0.0
+	# A button's pressable square: its picture and the pressed box's margins.
+	var box: StyleBox = gui.get_theme_stylebox(&"button_pressed")
+	var padding: float = box.get_margin(SIDE_TOP) + box.get_margin(SIDE_BOTTOM) if box != null else 0.0
+	var target: float = (eye.get_size().y + padding) * scale / k if eye != null else 0.0
 	var picture: float = float(row.get_icon_max_width(0)) * scale / k
 	_check("a phone's kind row: %.0f points tall (56), its eye a %.0f-point target (44), its picture %.0f (40), \"%s\"" % [
 		tall, target, picture, row.get_text(0)], absf(tall - 56.0) <= 6.0 and target >= 43.0
