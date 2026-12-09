@@ -56,7 +56,10 @@ BwToast.
 - `bw_panel` (ui/components/bw_panel.gd, panels 12-06): a panel over the model
   held by a kept BwDialog (`BwDialog.panel`, a sheet on a phone): showing the
   panel opens it, its × and Escape hide the panel: Share, Settings and the
-  keys, Account, the Library and My collection.
+  keys, Account, the Library and My collection. On a phone its sheet fits
+  the panel across itself (`TouchSizing.fit_sheet`, `BwSheet.body_across`;
+  designreds, 12-09): long lines wrapped, rows wider than the sheet let
+  flow, least widths held to it, again as rows come into it while it is up.
 
 ## Recipes
 
@@ -67,6 +70,7 @@ BwToast.
 | pictures and timing | `tools/probe.sh ui_gallery_probe -- --pictures=DIR` | DIR/sheet.png and index.html: every picture at 1280 x 800, 1920 x 1080 and 390 x 844 in light and dark; a dialog shows in the next frame drawn after `ask()`, settles in its 180 ms and closes in 120 with no frame over 33 ms (after `BwTheme.warm`; `--cold` without) |
 | the Python side | `python3 tools/minitest.py tests/test_app_theme.py tests/test_pck_split.py` | the roles, states and contrast read from the .tres files; ui/ sent with the web's data pack |
 | the panels on BwPanel | `PROBE_SIZE=1280x800 tools/probe.sh panels_probe --pictures=DIR` (and `--light`; `PROBE_SIZE=390x844 ... --phone`) | each panel opened by its command 6 s after the model is up, drawn within 300 ms (Share, Settings), one close control, at most one primary, Escape closes it; DIR has a picture of each (Share's More options too) |
+| panels no wider than a phone's sheet | `tools/probe.sh sheet_fit_probe -- --pictures=DIR` (390 x 844) | My collection (What I own, What do I need?, a set and loose parts in it), the Library, Render, the parts list, Settings, the figure builder, the part maker, Account and Share, each in its sheet with every control drawn inside the sheet's face; What I own's file buttons and Rebrickable fields a fingertip tall; DIR has a picture of each |
 | no hand-set looks added | `tools/check.sh --lists` | the app's code has no more `add_theme_*_override`, `StyleBoxFlat.new` or stock dialogs than its ceilings (1,352, 114 and 7 after lookrules3 and toolcolumn; the stock dialogs 7 after lookrules2, each the file chooser's, said in check.sh) |
 | every name asked one way | `tools/probe.sh questions_probe -- --case=asks`; `-- --case=bytes --bytes-out=DIR` | the name question at each site (Save, Save as, Rename a saved model, a step, a sub-assembly, a palette, a preset): a taken name, in another letter case too, said under the field before any press, the primary off, Use “… 2” taking the free one, Replace it only over the same file, Esc saving nothing; and 20 saves through the questions whose files' sha256 are the same as ngint's for the same answers (run it in a checkout from before too and compare its manifest) |
 | each question by eye | `tools/probe.sh questions_look_probe -- --pictures=DIR` (and `PROBE_SIZE=390x844`; `--light` for the light theme) | each moved question pictured at 1280 and 390 in both themes, beside the same run in a checkout from before: one ×, the primary right (first on a phone), danger answers red, no grey title bar |

@@ -10938,6 +10938,17 @@ func _make_share_panel() -> void:
 	share.rig_lights = _rig_lights()
 	share.named = _bar.model_name
 	share.challenge_line = _challenge_line
+	# Invite to build (uxfixJ): Build together from Share, its session shown
+	# in its tab, started first when none is live.
+	share.together_now = func() -> Dictionary:
+		var others: int = 0
+		var live: bool = _together_made != null and bool(_together_made.get("live"))
+		if live:
+			for person: Variant in _together_made.get("people") as Array:
+				if not bool((person as Dictionary).get("me", false)):
+					others += 1
+		return {"live": live, "others": others}
+	share.invite_wanted.connect(_invite_to_build)
 	# Ask the builders (askhelp): the step and parts asked about, and the
 	# answers watched for once it is asked.
 	share.ask_context = _ask_context
@@ -13300,6 +13311,9 @@ func _show_rails() -> void:
 	_left_rail.call("set_items", left)
 	_left_rail.visible = _bin_dock.settled_shut() or not tools.is_empty()
 	var right: Array = [["inspector", "sliders", tr("Inspector")]]
+	# A live session's tab, on the rail as in the column (uxfixJ).
+	if not simple and _together_made != null and bool(_together_made.get("live")) and _together_docks():
+		right.append(["together", "users", tr("Build together")])
 	if _chat_dock.visible or (simple and ShellPrefs.assistant_shown()):
 		right.append(["assistant", "sparkle", tr("Assistant")])
 	_right_rail.call("set_items", right)
@@ -13469,6 +13483,10 @@ func _rail_chosen(tab: String, side: String) -> void:
 			"inspector":
 				if _props_dock != null:
 					_props_dock.set_open(true)
+				if _frame != null and _frame.inspector != null:
+					_frame.inspector.call("choose", "Inspector")
+			"together":
+				open_together()
 			"assistant":
 				if not _chat_dock.visible:
 					set_assistant(true)
@@ -14095,13 +14113,110 @@ func can_reshape_flex() -> bool:
 	return _flex != null and not _flex.selected_item().is_empty()
 
 
-## File, Build together….
+## Tools, Build together…, Share's Invite to build and the app bar's faces:
+## at a desk under the studio's frame, the right column's Together tab beside
+## the Inspector, the model in sight and in reach (uxfixJ, uxaudit5 item 7:
+## it was a dialog over the dimmed model); on a phone, or with no right
+## column (Simple), its sheet or dialog as before.
 func open_together() -> void:
+	_make_together_dialog()
+	if _together_docks() and bool(_together_dialog.get("docked")):
+		var inspector: Control = _frame.inspector
+		inspector.call("lend_together", _together_dialog)
+		inspector.call("choose", "Together")
+		if _props_dock != null and not _props_dock.is_open():
+			_props_dock.set_open(true)
+		_show_rails()
+	_together_dialog.open()
+
+
+## Share's Invite to build: the session's tab (or sheet), a session started
+## first when none is live, so its link is there to copy and send.
+func _invite_to_build() -> void:
+	open_together()
+	if not bool(_together.get("live")) and _together_dialog.has_method("_on_start"):
+		_together_dialog.call("_on_start")
+
+
+## Build together's panel, made once, and made the column's tab where it
+## docks (_dock_together).
+func _make_together_dialog() -> void:
 	if _together_dialog == null:
 		_together_dialog = Later.make(&"TogetherDialog")
 		_together_dialog.together = _together
 		add_child(_together_dialog)
-	_together_dialog.open()
+	if _together_docks():
+		# Up in its dialog still (opened in Simple, then Full chosen): it
+		# stays that dialog until it is shut, and docks the next time.
+		if not bool(_together_dialog.get("docked")) and not bool(_together_dialog.call("is_up")):
+			_dock_together()
+	elif bool(_together_dialog.get("docked")):
+		# No right column now (Simple): its dialog again, waiting here, the
+		# column's tab given back; docked again next time there is one.
+		_frame.inspector.call("lend_together", null)
+		_together_dialog.call("undock")
+		_together_dialog.get_parent().remove_child(_together_dialog)
+		add_child(_together_dialog)
+
+
+## Whether Build together opens as the right column's tab: under the frame,
+## at a desk, in Full, with the inspector made.
+func _together_docks() -> bool:
+	return _frame != null and _phone == null and _layer == &"full" and _props_dock != null \
+		and _frame.inspector != null and _viewing.is_empty()
+
+
+## Build together's panel made the column's tab once: its Inspector tab puts
+## it away (the session going on), and the tab goes with the session.
+func _dock_together() -> void:
+	if bool(_together_dialog.get("docked")):
+		return
+	_together_dialog.call("dock")
+	var inspector: Control = _frame.inspector
+	_together_dialog.set("close_control", (inspector.get("tabs") as Dictionary).get("Inspector"))
+	_together_dialog.set("put_away", _put_together_away)
+	if not inspector.is_connected("page_chosen", _together_page_chosen):
+		inspector.connect("page_chosen", _together_page_chosen)
+
+
+## The right column's Inspector tab pressed while Build together's is lent.
+func _together_page_chosen(page: String) -> void:
+	if page == "Inspector":
+		_put_together_away()
+
+
+## The column back to the Inspector: Build together's tab stays beside it
+## while a session is live, and goes once none is.
+func _put_together_away() -> void:
+	if _frame == null or _frame.inspector == null:
+		return
+	var inspector: Control = _frame.inspector
+	inspector.call("choose", "Inspector")
+	if _together_made == null or not bool(_together_made.get("live")):
+		inspector.call("lend_together", null)
+	_show_rails()
+
+
+## The session as it is now, wherever it shows: the app bar's faces beside
+## Share, and the right column's Together tab kept while it is live.
+func _show_together() -> void:
+	if _together_made == null:
+		return
+	var live: bool = bool(_together_made.get("live"))
+	_bar.show_builders(_together_made.get("people") as Array, _together_made, live)
+	# A session joined by its link, at a desk: its tab beside the Inspector
+	# from the start, the Inspector still shown.
+	if live and _together_dialog == null and _together_docks():
+		_make_together_dialog()
+	if _frame != null and _frame.inspector != null and _together_dialog != null \
+			and bool(_together_dialog.get("docked")):
+		var inspector: Control = _frame.inspector
+		if live and not bool(inspector.call("together_lent")):
+			inspector.call("lend_together", _together_dialog)
+			_together_dialog.visible = true
+		elif not live and str(inspector.call("chosen")) != "Together":
+			inspector.call("lend_together", null)
+	_show_rails()
 
 
 ## File, Comments…: the comments pinned to the model's parts, and a new one
@@ -14189,6 +14304,10 @@ func _make_together() -> void:
 	made.changed.connect(func() -> void:
 		if made.live:
 			_sample_untouched = false)
+	# Who is in it, beside Share and in the column's tab (uxfixJ); the faces
+	# pressed open the tab.
+	made.changed.connect(_show_together)
+	_bar.builders_pressed.connect(open_together)
 	# An edit the copies of its sub-model have not yet followed, or refused
 	# (_edited_soon, at the frame's end), done before the session reads the
 	# model: one taken back is never sent at all.
