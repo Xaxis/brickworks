@@ -734,6 +734,12 @@ try {
       }
       const file = download(600);
       if (await press("render_go", 10)) {
+        // Drawn, looked at, then Download keeps it (uxaudit5 #2).
+        for (let n = 0; n < 1200; n++) {
+          if (await page.evaluate(() => Boolean((window.brickworksRender || {}).held))) break;
+          await page.waitForTimeout(500);
+        }
+        await press("render_save", 30);
         const got = await file;
         check(`Render: a picture made, ${got ? got.suggestedFilename() : "nothing"} downloaded`,
           Boolean(got && /\.png$/i.test(got.suggestedFilename())));

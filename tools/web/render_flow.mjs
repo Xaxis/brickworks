@@ -169,6 +169,16 @@ async function renderAndKeep(button, label, minutes) {
     }
     await page.waitForTimeout(500);
   }
+  // Drawn, it is looked at, and Save (Download) keeps it (uxaudit5 #2):
+  // nothing is downloaded until it is pressed.
+  let early = false;
+  const before = (d) => { early = true; };
+  page.on("download", before);
+  await page.waitForTimeout(1500);
+  page.off("download", before);
+  check(`${label}: drawn and held for Save, nothing downloaded before it (held ${seen && seen.held})`,
+    Boolean(seen && seen.held) && !early);
+  await press("render_save");
   const got = await download;
   const seconds = Math.round((Date.now() - started) / 1000);
   let file = null;

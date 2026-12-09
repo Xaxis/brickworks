@@ -408,7 +408,9 @@ func _queue() -> void:
 	shell.run("render_queue")
 	await _frames(3)
 	var queue: RenderQueue = RenderQueue.of(_main)
-	_check("it opens its panel", queue != null and queue.visible)
+	# Render's Queue tab (uxaudit5 #2), no card of its own over the model.
+	_check("it opens Render on its Queue tab", queue != null
+		and queue.panel_column().is_visible_in_tree() and not queue.visible)
 	if queue == null:
 		return
 	var folder: String = ProjectSettings.globalize_path(OUT + "queue")

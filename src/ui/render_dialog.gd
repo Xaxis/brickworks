@@ -12,8 +12,16 @@
 ##
 ## A render runs in pieces a frame at a time (StudioRender), so the app and
 ## a browser tab answer throughout; the bar says how far it has got, Cancel
-## or Escape stops it, and when it is done the picture is downloaded, or
-## on the desktop written to Downloads.
+## or Escape stops it, and when it is done it stands in the picture to be
+## looked at, and Save (Download in a browser) keeps it: downloaded, or on
+## the desktop written to Downloads (uxaudit5 #2: it downloaded the moment it
+## was done). A session's render (render_for) is written at once.
+##
+## One workspace: what to make is the tabs at its head (Picture, Turntable,
+## Animation, Building), and the choices beside the picture are only those
+## that change what that kind and the look make. The head's last tab, Queue,
+## holds the queue of pictures drawn one after another (RenderQueue, a card
+## over the model until uxaudit5) and the views saved with the model.
 ##
 ## Animation plays one of the model's motions, or all of them in order,
 ## through Grab (MotionRender, the path the Motions panel's Render
@@ -137,6 +145,22 @@ var _go: Button
 ## The foot: the choice of what to make at the left, the answers at the right.
 var _foot: BoxContainer
 var _kinds: HBoxContainer
+## The head's last tab: the queue (RenderQueue) and the model's saved views,
+## in [member _queue_box] where the choices are.
+var _queue_button: Button
+var _queue_box: VBoxContainer
+## The saved views' rows in it, and what it says with none.
+var _views_rows: VBoxContainer
+var _views_note: Label
+## Whether the Queue tab is the one chosen.
+var _queue_shown: bool = false
+## Save: what was drawn, kept once it has been looked at.
+var _save_button: Button
+## The choices by section ("quality", "plastic", "turntable"…), each shown
+## only where it changes what the kind and the look make ([method _fit_sections]).
+var _sections: Dictionary = {}
+const QUEUE_TIP := "Pictures drawn one after another while you go on building, and the views saved with the model"
+const SAVE_TIP := "Keep what was drawn: downloaded in a browser, written to Downloads on the desktop"
 const KINDS: Array[String] = ["picture", "turntable", "animation", "building"]
 const KIND_WORDS: Array[String] = ["Render picture", "Render turntable", "Render animation",
 	"Render building"]
@@ -252,6 +276,10 @@ func open() -> void:
 	_list_presets(_chosen_preset())
 	# lights (APP_UX5 #7): the model's lights as it keeps them now.
 	_list_lamps(0)
+	# Opened on the kind it makes, its choices in place: the Queue tab is
+	# chosen again only by its own command (Main.open_render_queue).
+	if _queue_shown:
+		_make_default(_default)
 	_describe()
 	_lay_out_for_room()
 	HudFront.show_panel(self)
@@ -298,7 +326,10 @@ func render_for(kind: String, chosen: RenderSettings, job: Working.Job = null,
 	# video2: a session's format for this render only, the person's choice
 	# left as it is.
 	_gif_asked = as_gif
+	# A session asked for a file: written at once, never held for Save.
+	_for_session = true
 	var lines: PackedStringArray = await _start(kind, chosen)
+	_for_session = false
 	_gif_asked = null
 	if job != null:
 		job.cancel_wanted.disconnect(_cancel)
@@ -308,6 +339,8 @@ func render_for(kind: String, chosen: RenderSettings, job: Working.Job = null,
 
 ## The Working job a render from outside reports to, while it lasts.
 var _job: Working.Job = null
+## A session's render (render_for) is under way: its file is given at once.
+var _for_session: bool = false
 ## video2: a render from outside kept as a GIF (true) or a WebP (false), or
 ## as the dialog has it (null).
 var _gif_asked: Variant = null
@@ -384,7 +417,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.keycode in [KEY_ENTER, KEY_KP_ENTER] \
 			and not is_rendering():
-		_start(_default)
+		# Return presses the primary: Save once a render is drawn and held.
+		if _output_held != null:
+			save_drawn()
+		else:
+			_start(_default)
 
 
 func _process(delta: float) -> void:
@@ -429,6 +466,36 @@ func _build() -> void:
 	var column := VBoxContainer.new()
 	column.theme_type_variation = &"DialogColumn"
 	add_child(column)
+
+	# What to make, at the workspace's head as its tabs (uxaudit5 #2): it
+	# stood in the foot beside Render, under a column of every kind's
+	# choices. The choices under it are the kind's own; the queue of
+	# pictures drawn one after another and the model's saved views are the
+	# last tab's, in the same place, never a card over the model.
+	var head := HBoxContainer.new()
+	head.name = "Head"
+	head.theme_type_variation = &"ButtonRow"
+	column.add_child(head)
+	var kinds := HBoxContainer.new()
+	kinds.name = "Kinds"
+	kinds.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(kinds)
+	var made: Array[Button] = _segments(kinds, ["Picture", "Turntable", "Animation", "Building",
+		"Queue"], 0, func(n: int) -> void:
+			if n == KINDS.size():
+				show_queue()
+			else:
+				_make_default(KINDS[n]))
+	(kinds.get_child(0) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_kinds = kinds
+	_picture_button = made[0]
+	_turntable_button = made[1]
+	_animation_button = made[2]
+	_building_button = made[3]
+	_queue_button = made[4]
+	for n: int in KINDS.size():
+		made[n].tooltip_text = KIND_TIPS[n]
+	_queue_button.tooltip_text = QUEUE_TIP
 
 	# A BoxContainer, not an HBoxContainer: an HBoxContainer's orientation
 	# is fixed, and _lay_out_for_room turns this one upright in a sheet.
@@ -476,29 +543,12 @@ func _build() -> void:
 	left.add_child(_meter)
 	_progress = _meter.bar
 	_progress.step = 0.001
-	# What to make, one choice, and one Render, in the dialog's foot under
-	# everything (BwDialog.foot): "Render picture", "Render turntable",
-	# "Render animation" and "Render building" stood in a row there, four
-	# buttons as loud as each other beside one yellow (uxaudit4 #5). The
-	# choice follows what was set last (a turntable's frames, a motion), as
-	# Return did; Render says what it makes.
-	var kinds := HBoxContainer.new()
-	kinds.name = "Kinds"
-	var made: Array[Button] = _segments(kinds, ["Picture", "Turntable", "Animation", "Building"], 0,
-		func(n: int) -> void: _make_default(KINDS[n]))
-	# On one line as wide as the choices' column (a flow asks only for its
-	# widest segment, and stood them one under another), the whole sheet wide
-	# on a phone (_lay_out_for_room).
-	(kinds.get_child(0) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	kinds.custom_minimum_size.x = 360.0
-	_kinds = kinds
-	_picture_button = made[0]
-	_turntable_button = made[1]
-	_animation_button = made[2]
-	_building_button = made[3]
-	for n: int in made.size():
-		made[n].tooltip_text = KIND_TIPS[n]
-	_foot = BwDialog.foot([], kinds)
+	# One Render, which makes the kind chosen at the head, and once it is
+	# drawn, Save: the picture is looked at before it is kept (uxaudit5 #2),
+	# in the dialog's foot (BwDialog.foot). The kind follows what was set
+	# last (a turntable's frames, a motion), as Return did; Render says
+	# what it makes.
+	_foot = BwDialog.foot([])
 	var acts: Control = _foot.get_node(^"Answers") as Control
 	# A path-traced picture gets cleaner while it is watched (photoreal28): it
 	# can be stopped where it is and kept.
@@ -510,20 +560,31 @@ func _build() -> void:
 	_cancel_button = _button(acts, "Cancel", _cancel, "Stop rendering (Escape)")
 	_cancel_button.visible = false
 	_go = _button(acts, "Render picture", func() -> void: _start(_default), KIND_TIPS[0], true)
+	_save_button = _button(acts, "Save", save_drawn, SAVE_TIP)
+	_save_button.visible = false
 
-	# The choices.
+	# The choices, the kind's own.
 	var scroll := ScrollContainer.new()
 	_choices = scroll
 	scroll.custom_minimum_size = Vector2(360, 0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
-	var right := VBoxContainer.new()
-	right.theme_type_variation = &"ButtonStack"
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(right)
+	var choices := VBoxContainer.new()
+	choices.theme_type_variation = &"ButtonStack"
+	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(choices)
+	# The queue and the saved views, in the choices' place while Queue is
+	# the tab chosen.
+	_queue_box = VBoxContainer.new()
+	_queue_box.name = "QueueBox"
+	_queue_box.theme_type_variation = &"ButtonStack"
+	_queue_box.custom_minimum_size = Vector2(360, 0)
+	_queue_box.visible = false
+	body.add_child(_queue_box)
 
 	# savedviews: these choices kept by a name and chosen again in two
 	# actions, the list and the name, on any model (RenderSettings.presets).
+	var right: VBoxContainer = _section(choices, "preset")
 	_heading(right, "Preset")
 	var preset_row := HBoxContainer.new()
 	preset_row.theme_type_variation = &"ButtonRow"
@@ -538,6 +599,7 @@ func _build() -> void:
 		"Keep these choices by a name, to choose again on any model")
 	_preset_remove = _button(preset_row, "Remove", _remove_preset, "Forget the preset chosen")
 
+	right = _section(choices, "quality")
 	_heading(right, "Quality")
 	_quality = _segments(right, ["Quick", "Good", "Best"], settings.quality,
 		func(n: int) -> void:
@@ -549,6 +611,7 @@ func _build() -> void:
 	# grade changes: a browser check clicked where "24" had just been.
 	_quality_note.custom_minimum_size.y = 30
 
+	right = _section(choices, "look")
 	_heading(right, "Look")
 	# Two to a line: the looks rendered (As in the window, Product) over the
 	# looks drawn in lines (Line art, Comic; LineArt.drawn_in_lines). Four in
@@ -563,8 +626,9 @@ func _build() -> void:
 
 	# photoreal26: the plastic straight from the box, or a set played with for
 	# years, at Best in the Product look (RenderSettings.plastic).
+	right = _section(choices, "plastic")
 	_heading(right, "Plastic")
-	_plastics = _segments(right, RenderSettings.PLASTICS.values(),
+	_plastics =_segments(right, RenderSettings.PLASTICS.values(),
 		RenderSettings.PLASTICS.keys().find(settings.plastic), func(n: int) -> void:
 			settings.plastic = str(RenderSettings.PLASTICS.keys()[n])
 			_describe()
@@ -573,6 +637,7 @@ func _build() -> void:
 	_plastic_note = _note(right)
 	_plastic_note.custom_minimum_size.y = 30
 
+	right = _section(choices, "size")
 	_heading(right, "Size")
 	var size_names: Array = []
 	for choice: Array in SIZES:
@@ -588,6 +653,7 @@ func _build() -> void:
 	_height = _spin(_custom, 1080)
 	_custom.visible = false
 
+	right = _section(choices, "background")
 	_heading(right, "Background")
 	var background_names: Array = []
 	for choice: Array in BACKGROUNDS:
@@ -627,6 +693,7 @@ func _build() -> void:
 
 	# "Lighting": "Light" is the theme's (View › Theme, Settings › Look), and
 	# one English word had one translation, a lamp's.
+	right = _section(choices, "lighting")
 	_heading(right, "Lighting")
 	_light = OptionButton.new()
 	_light.add_theme_font_size_override("font_size", 12)
@@ -650,6 +717,7 @@ func _build() -> void:
 	# lights (APP_UX5 #7): the lights kept with the model.
 	_build_lamps(right)
 
+	right = _section(choices, "camera")
 	_heading(right, "Camera")
 	_view = OptionButton.new()
 	_view.add_theme_font_size_override("font_size", 12)
@@ -673,6 +741,7 @@ func _build() -> void:
 		_ask_preview())
 	_focal_words = _note(right)
 
+	right = _section(choices, "lens")
 	_heading(right, "Depth of field")
 	var lens_row := HBoxContainer.new()
 	lens_row.theme_type_variation = &"ButtonRow"
@@ -691,6 +760,7 @@ func _build() -> void:
 			_describe())
 	_lens_note = _note(right)
 
+	right = _section(choices, "samples")
 	_heading(right, "Best's frames")
 	_samples = OptionButton.new()
 	_samples.add_theme_font_size_override("font_size", 12)
@@ -704,6 +774,7 @@ func _build() -> void:
 		_describe())
 	right.add_child(_samples)
 
+	right = _section(choices, "turntable")
 	_heading(right, "Turntable")
 	var frame_names: Array = []
 	for count: int in FRAMES:
@@ -714,6 +785,7 @@ func _build() -> void:
 		_describe())
 	_frames_note = _note(right)
 
+	right = _section(choices, "animation")
 	_heading(right, "Animation")
 	_motion = OptionButton.new()
 	_motion.add_theme_font_size_override("font_size", 12)
@@ -730,6 +802,7 @@ func _build() -> void:
 		_describe())
 	_animation_note = _note(right)
 
+	right = _section(choices, "building")
 	_heading(right, "Building")
 	var length_names: Array = []
 	for seconds: int in BuildRender.LENGTHS:
@@ -741,6 +814,7 @@ func _build() -> void:
 			_describe())
 	_building_note = _note(right)
 	# video2: a moving render's file.
+	right = _section(choices, "kept")
 	_heading(right, "Kept as")
 	_kept_as = _segments(right, ["WebP", "GIF"], 0, func(n: int) -> void:
 		_as_gif = n == 1
@@ -787,14 +861,14 @@ func _lay_out_for_room() -> void:
 	var narrow: bool = BwTheme.narrow(get_viewport().get_visible_rect().size.x
 		/ BwTheme.surface_scale_now())
 	_body.vertical = narrow
-	# The foot upright on a phone: what to make over the answers.
+	# The foot upright on a phone: its answers one over another.
 	if _foot != null:
 		_foot.vertical = narrow
-		_kinds.custom_minimum_size.x = 0.0 if narrow else 360.0
 	# The picture as wide as the sheet, a third of it tall: its 600 x 400
 	# held the sheet 600 wide.
 	_preview.custom_minimum_size = Vector2(0, 200) if narrow else Vector2(PREVIEW)
 	_choices.custom_minimum_size.x = 0.0 if narrow else 360.0
+	_queue_box.custom_minimum_size.x = 0.0 if narrow else 360.0
 	_choices.size_flags_vertical = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_FILL
 	for label: Label in _notes:
 		label.custom_minimum_size.x = 0.0 if narrow else 330.0
@@ -829,6 +903,140 @@ func _make_default(kind: String) -> void:
 	_go.text = KIND_WORDS[at]
 	_go.tooltip_text = KIND_TIPS[at]
 	_go.disabled = is_rendering() or (kind == "animation" and _animation_button.disabled)
+	_queue_shown = false
+	_fit_sections()
+
+
+## The head's Queue tab: the queue's list and its acts, and the views saved
+## with the model, where the choices were. Render still makes the kind last
+## chosen; the queue draws pictures with these choices.
+func show_queue() -> void:
+	_queue_shown = true
+	BwSegmented.press_only(_queue_button)
+	var queue: Node = _queue()
+	if queue != null:
+		var column: Control = queue.call("panel_column") as Control
+		if column.get_parent() != _queue_box:
+			if column.get_parent() != null:
+				column.get_parent().remove_child(column)
+			_queue_box.add_child(column)
+			_queue_box.move_child(column, 0)
+	if _views_rows == null:
+		_build_views()
+	_list_saved_views()
+	if queue != null:
+		queue.call("refresh")
+	_fit_sections()
+
+
+## The app's queue (RenderQueue.of), made the first time it is asked for;
+## null where the dialog stands alone (a check's bare scene).
+func _queue() -> Node:
+	return (load("res://src/ui/render_queue.gd") as GDScript).call("of", queue_app) \
+		if queue_app != null else null
+
+
+## The app whose queue the Queue tab shows (Main, set as it makes Render).
+var queue_app: Node = null
+
+
+## The views saved with the model, under the queue: each drawn by the queue
+## or looked from in the choices, and where a view is saved when there is
+## none ("Save a view first" said nothing of where).
+func _build_views() -> void:
+	_heading(_queue_box, "Views saved with the model")
+	_views_rows = VBoxContainer.new()
+	_views_rows.name = "SavedViews"
+	_views_rows.theme_type_variation = &"ButtonStack"
+	_queue_box.add_child(_views_rows)
+	_views_note = _note(_queue_box)
+
+
+func _list_saved_views() -> void:
+	for child: Node in _views_rows.get_children():
+		child.queue_free()
+	var views: Array = world.saved_views if world != null else []
+	_views_note.text = ("None yet. View › Viewpoint › Save this view… keeps the window's view "
+		+ "with the model, to draw from again." if views.is_empty()
+		else "Queue draws a picture from it; Look from it turns the camera to it.")
+	for name: String in SavedViews.names(views):
+		var row := HBoxContainer.new()
+		row.theme_type_variation = &"ButtonRow"
+		_views_rows.add_child(row)
+		var words := Label.new()
+		words.text = "“%s”" % name
+		words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		words.clip_text = true
+		row.add_child(words)
+		_button(row, "Look from it", func() -> void:
+			var gone: String = _use_saved_view(name)
+			_status.text = gone
+			_make_default(_default)
+			_list_views()
+			_ask_preview(),
+			"Draw from this view in Render's choices")
+		_button(row, "Queue", func() -> void:
+			var queue: Node = _queue()
+			if queue != null and queue.call("add", null, name) == null:
+				_status.text = str(queue.get("last_refusal")),
+			"Queue a picture from this view, with Render's choices")
+
+
+## Each section of the choices shown only where it changes what is made: the
+## kind's own (a turntable's frames, a motion, a building's length, what a
+## moving render is kept as) and the look's (Line art and Comic are drawn in
+## lines at any quality, through a sharp lens, in no plastic; Plastic is the
+## Product look's); Best's own frames and lens only at Best. Line art kept
+## Quality and Plastic live though they changed nothing (uxaudit5 #2).
+func _fit_sections() -> void:
+	if _sections.is_empty():
+		return
+	var lines: bool = LineArt.drawn_in_lines(settings.look)
+	var best: bool = settings.quality == RenderSettings.Quality.BEST
+	var shown: Dictionary = {
+		"preset": true, "quality": not lines, "look": true,
+		"plastic": not lines and settings.look == "product",
+		"size": true, "background": true, "lighting": true, "camera": true,
+		"lens": not lines and best, "samples": not lines and best,
+		"turntable": _default == "turntable", "animation": _default == "animation",
+		"building": _default == "building", "kept": _default != "picture",
+	}
+	for key: String in _sections:
+		(_sections[key] as Control).visible = bool(shown.get(key, true))
+	_choices.visible = not _queue_shown
+	_queue_box.visible = _queue_shown
+
+
+## A section of the choices, under [param into], known by [param key].
+func _section(into: Control, key: String) -> VBoxContainer:
+	var section := VBoxContainer.new()
+	section.name = key.capitalize().replace(" ", "")
+	section.theme_type_variation = &"ButtonStack"
+	into.add_child(section)
+	_sections[key] = section
+	return section
+
+
+## Save: what was drawn and held while it was looked at, handed over now.
+func save_drawn() -> void:
+	if _output_held == null:
+		return
+	var lines: PackedStringArray = _output_held.release()
+	var output: RenderOutput = _output_held
+	_output_held = null
+	if not output.paths.is_empty() and _last.get("output") == output:
+		_last["name"] = output.paths[-1].get_file()
+	_status.text = " · ".join(lines) + "."
+	_save_button.visible = false
+	_strong(_go, true)
+	_again_button.visible = not lines.is_empty() and Download.handed(lines[0])
+	_again_button.text = "Download again" if OS.has_feature("web") else "Show in folder"
+
+
+## What the last render drew, held until Save is pressed (RenderOutput.holding).
+var _output_held: RenderOutput = null
 
 
 ## Its foot, for the dialog that holds it to keep under the body (BwPanel).
@@ -1012,6 +1220,7 @@ func chosen_motion() -> String:
 ## lens is, what the turntable and the animation are.
 func _describe() -> void:
 	_preset_kept()
+	_fit_sections()
 	var full: bool = StudioRender.full_renderer()
 	match settings.quality:
 		RenderSettings.Quality.QUICK:
@@ -1024,8 +1233,10 @@ func _describe() -> void:
 				_quality_note.text = ("Soft shadows and smooth edges, from 8 frames averaged. "
 					+ "Light bouncing between the parts needs the full graphics mode.")
 			else:
-				_quality_note.text = ("Soft shadows and smooth edges, from 8 frames averaged. "
-					+ "Light bouncing between the parts needs the desktop app, coming soon.")
+				# What this browser draws, and nothing promised: it named "the
+				# desktop app, coming soon" while its downloads were paused
+				# (uxaudit5 #2).
+				_quality_note.text = "Soft shadows and smooth edges, from 8 frames averaged."
 		_:
 			_quality_note.text = settings.best_words()
 	_look_note.text = ("Glossy plastic with rounded edges, clear parts that bend the light, "
@@ -1439,7 +1650,14 @@ func _start(kind: String, given: RenderSettings = null) -> PackedStringArray:
 	var output := RenderOutput.new()
 	output.folder = folder
 	output.gif = bool(_gif_asked) if _gif_asked != null else _as_gif
+	# Drawn from the panel, it is looked at before Save keeps it.
+	output.holding = not _for_session
 	_output = output
+	# What the last one drew and was not saved goes: Render again replaces it.
+	_output_held = null
+	_save_button.visible = false
+	_strong(_go, true)
+	_again_button.visible = false
 	var model: String = str(named.call())
 	# The model named (BrickWorld.generation): another opened while it is
 	# drawn stops it, and nothing of it is kept under this one's name. An edit
@@ -1462,7 +1680,8 @@ func _start(kind: String, given: RenderSettings = null) -> PackedStringArray:
 			image = null
 		if image != null:
 			_show_scaled(image)
-			_status.text = "Saving…"
+			if not output.holding:
+				_status.text = "Saving…"
 			lines.append(await output.keep_picture(image, model))
 			# The name it took: the next free one when one was there (mcpreach).
 			var took: String = RenderOutput.file_name(model, "_render", "png")
@@ -1522,6 +1741,24 @@ func _start(kind: String, given: RenderSettings = null) -> PackedStringArray:
 		_progress.value = 0.0
 		return lines
 	_progress.value = 1.0
+	if output.holding and not output.held.is_empty():
+		# Looked at first: Save keeps it, the one primary now; Render again
+		# draws it anew with whatever was changed.
+		_output_held = output
+		var others := PackedStringArray()
+		for line: String in lines:
+			if not line.begins_with(RenderOutput.READY % ""):
+				others.append(line)
+		var more: String = " · ".join(others)
+		_status.text = "%s. %s.%s" % ["Drawn in %d s" % roundi(seconds),
+			"Save keeps it as %s" % output.held_name(),
+			"" if more.is_empty() else " " + more + ("" if more.ends_with(".") else ".")]
+		_save_button.text = "Download" if OS.has_feature("web") else "Save"
+		_save_button.visible = true
+		_strong(_save_button, true)
+		_strong(_go, false)
+		_tell_page()
+		return lines
 	_status.text = "%s — %.0f s." % [" · ".join(lines), seconds]
 	_again_button.visible = true
 	_again_button.text = "Download again" if OS.has_feature("web") else "Show in folder"
@@ -1758,6 +1995,17 @@ func controls_by_name() -> Dictionary:
 		named_controls["render_kind_" + KINDS[n]] = [_picture_button, _turntable_button,
 			_animation_button, _building_button][n]
 	named_controls["render_go"] = _go
+	# Save, once a render is drawn and looked at (uxaudit5 #2); the head's
+	# Queue tab, and the saved views' rows in it.
+	named_controls["render_save"] = _save_button
+	named_controls["render_queue_tab"] = _queue_button
+	if _views_rows != null and _queue_shown:
+		for row: Node in _views_rows.get_children():
+			var buttons: Array[Node] = row.find_children("*", "Button", false, false)
+			var name: String = (row.get_child(0) as Label).text.trim_prefix("“").trim_suffix("”")
+			if buttons.size() == 2:
+				named_controls["render_view_look_" + name] = buttons[0]
+				named_controls["render_view_queue_" + name] = buttons[1]
 	# video2.
 	named_controls["render_kept_webp"] = _kept_as[0]
 	named_controls["render_kept_gif"] = _kept_as[1]
@@ -1800,7 +2048,7 @@ func _tell_page() -> void:
 		return
 	var state: Dictionary = {"open": visible, "working": _working,
 		"fraction": snappedf(_fraction, 0.01), "words": _words,
-		"status": _status.text}
+		"status": _status.text, "held": _output_held != null}
 	if renderer != null:
 		state["worst_frame_ms"] = roundi(renderer.worst_frame_ms)
 		state["worst_step"] = renderer.worst_step

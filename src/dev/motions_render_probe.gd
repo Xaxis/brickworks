@@ -346,6 +346,11 @@ func _render(name: String, camera: String) -> Dictionary:
 		if not _dialog.is_rendering():
 			break
 	await _frames(5)
+	# Looked at, then kept by Save (uxaudit5 #2).
+	var save: Button = _dialog.controls_by_name()["render_save"] as Button
+	if save.visible:
+		await _click(save)
+		await _frames(5)
 	return _found(str(_dialog._last.get("name", "")), _dialog._status.text, int(_dialog._last.get("frames", 0)))
 
 

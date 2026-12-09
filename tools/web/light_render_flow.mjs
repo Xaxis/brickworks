@@ -150,6 +150,8 @@ try {
     if (began && seen.working === "") break;
     await page.waitForTimeout(250);
   }
+  // Drawn and looked at; Save (Download) keeps it (uxaudit5 #2).
+  if (seen && seen.held) await press("render_save");
   const got = await download;
   facts.seconds = Math.round((Date.now() - started) / 1000);
   for (const words of await page.evaluate(() => window.__lightWords || [])) said.add(words);

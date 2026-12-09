@@ -22006,3 +22006,48 @@ msgstr "%s de lo que puede"
 
 msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
 msgstr "esfuerzos: el rojo carga más de lo que puede, el ámbar más de la mitad — señala una pieza para ver lo que carga"
+
+msgid "Queue"
+msgstr "Cola"
+
+msgid "Views saved with the model"
+msgstr "Vistas guardadas con el modelo"
+
+msgid "Draw from this view in Render's choices"
+msgstr "Dibujar desde esta vista en las opciones de Renderizar"
+
+msgid "Queue a picture from this view, with Render's choices"
+msgstr "Poner en cola una imagen desde esta vista, con las opciones de Renderizar"
+
+msgid "Drawn in %d s"
+msgstr "Dibujado en %d s"
+
+msgid "Save keeps it as %s"
+msgstr "Guardar lo conserva como %s"
+
+msgid "Ready to save as %s"
+msgstr "Listo para guardar como %s"
+
+msgid "Pictures drawn one after another with these choices while you build on, each of the view and the model as they were when added."
+msgstr "Imágenes dibujadas una tras otra con estas opciones mientras sigues construyendo, cada una de la vista y el modelo tal como estaban al añadirla."
+
+msgid "Save a view first with Save this view…"
+msgstr "Guarda primero una vista con «Guardar esta vista…»"
+
+msgid "Soft shadows and smooth edges, from 8 frames averaged."
+msgstr "Sombras suaves y bordes lisos, a partir de 8 imágenes promediadas."
+
+msgid "Pictures drawn one after another while you go on building, and the views saved with the model"
+msgstr "Imágenes dibujadas una tras otra mientras sigues construyendo, y las vistas guardadas con el modelo"
+
+msgid "Keep what was drawn: downloaded in a browser, written to Downloads on the desktop"
+msgstr "Conservar lo dibujado: descargado en un navegador, escrito en Descargas en el escritorio"
+
+msgid "None yet. View › Viewpoint › Save this view… keeps the window's view with the model, to draw from again."
+msgstr "Aún ninguna. Ver › Punto de vista › Guardar esta vista… conserva la vista de la ventana con el modelo, para volver a dibujar desde ella."
+
+msgid "Queue draws a picture from it; Look from it turns the camera to it."
+msgstr "Cola dibuja una imagen desde ella; Mirar desde aquí gira la cámara hacia ella."
+
+msgid "Best is frames averaged here."
+msgstr "«Máxima» aquí es un promedio de imágenes."

@@ -15,11 +15,12 @@ Render makes a picture of the model worth keeping, a turntable, an animation of 
 
 ## Render a picture {#render}
 
-![The Render dialog: a draft of the car on the left; at its foot the choice of what to make (Picture, Turntable, Animation, Building) and one Render at the right; on the right its choices, Preset, Quality, Look, Plastic, Size and Background, scrolling on to Lighting, Camera and the moving renders.](/docs/img/render-dialog.webp "File › Render… (F9): the draft on the left is what Render draws.")
+![The Render workspace: at its head the tabs Picture, Turntable, Animation, Building and Queue; a draft of the car, big, on the left; on the right only the choices that change what the kind and the look make; Render at the foot.](/docs/img/render-dialog.webp "File › Render… (F9): what to make at the head; the draft on the left is what Render draws.")
 
 1. Press [[F9]]. The quick draft on the left is drawn again whenever a choice changes, so what comes out is what you see.
-2. Make your choices on the right (below). The column scrolls: Lighting, Lights in the model, Camera and the moving renders are under Background.
-3. Choose what to make at the dialog's foot: **Picture**, **Turntable**, **Animation** or **Building** (setting a turntable's frames or a motion chooses it for you). Then press **Render** at the right, which says what it makes (**Render picture**), or [[Enter]]. **Cancel** or [[Esc]] stops it; when it is done, it downloads. In the desktop app it goes into your Downloads folder, and never over an earlier one: with `pods_render.png` there, the next is `pods_render_2.png`, and the status bar says the first is kept. A turntable, an animation and a building video are kept the same way.
+2. Choose what to make at the head: **Picture**, **Turntable**, **Animation** or **Building**. The choices on the right are that kind's: a turntable's frames, a motion, a building video's length, and what a moving render is kept as, only where they apply. A look shows only what it uses: **Line art** and **Comic** are drawn in one frame, so Quality and Plastic go; **Plastic** is the Product look's; **Depth of field** and **Best's frames** are Best's.
+3. Press **Render** at the foot, which says what it makes (**Render picture**), or [[Enter]]. **Cancel** or [[Esc]] stops it.
+4. Look at it. **Save** (**Download** in a browser) keeps it; change a choice and **Render** again to draw it anew. In the desktop app it goes into your Downloads folder, and never over an earlier one: with `pods_render.png` there, the next is `pods_render_2.png`, and it says the first is kept. A turntable, an animation and a building video are kept the same way.
 
 <!-- covers
 ui:photo-real render
@@ -44,7 +45,7 @@ lib:studio renderer
 **Best** averages many frames for soft shadows, smooth edges, shading under every ledge and depth of field. **Best's frames** sets how many: **As this device does best** is 32 in a browser.
 
 > [!NOTE]
-> On a graphics card Best is path traced: light bounces off the floor and between the parts, and glass tints what is behind it, in 256 samples unless you set fewer. In a browser your own graphics card traces it: you see Best's frames averaged first, and the path traced picture takes their place only once it is cleaner, then keeps getting cleaner while you watch. The dialog says which one you are looking at. **Finish now** keeps whichever of the two is better at that moment. The first time, the browser readies the path tracer for your card, which can take a minute; the dialog says what it is waiting on. The desktop app (coming soon) traces it on a card that traces rays. A browser without a graphics card, or one that would stop the page while it readied the tracer, averages frames, and the result says why.
+> On a graphics card Best is path traced: light bounces off the floor and between the parts, and glass tints what is behind it, in 256 samples unless you set fewer. In a browser your own graphics card traces it: you see Best's frames averaged first, and the path traced picture takes their place only once it is cleaner, then keeps getting cleaner while you watch. The dialog says which one you are looking at. **Finish now** keeps whichever of the two is better at that moment. The first time, the browser readies the path tracer for your card, which can take a minute; the dialog says what it is waiting on. A browser without a graphics card, or one that would stop the page while it readied the tracer, averages frames, and the result says why.
 
 <!-- covers
 lib:path tracer
@@ -144,13 +145,13 @@ ui:moving renders kept as a GIF
 
 ## Render queue {#render-queue}
 
-**File › Render queue…** ([[Shift+F9]]) draws pictures one after another while you go on building, each with Render's choices.
+Render's last tab, **Queue**, draws pictures one after another while you go on building, each with Render's choices. **File › Render queue…** ([[Shift+F9]]) opens Render on it.
 
 - **Add this view** queues the model as it is now, from where you look. Change the view or the model, and add another.
-- **Add each saved view** queues one from each [view saved with the model](/docs/the-view#saved-views), as **View › Viewpoint › Render each saved view** does.
+- **Add each saved view** queues one from each [view saved with the model](/docs/the-view#saved-views), as **View › Viewpoint › Render each saved view** does. Under the queue, each view saved with the model has **Queue** and **Look from it** (which turns Render's camera to it); with none saved, it says where one is saved: **View › Viewpoint › Save this view…**.
 - **Pause** and **Go on** hold the queue; **Stop** or **Remove** on a row takes it out, and **Clear finished** clears the done ones.
 
-Each is saved as Render saves one. The status bar's **Cancel** stops the one being drawn and pauses the rest; **Close** or [[Esc]] puts the panel away while the queue goes on.
+Each is saved as soon as it is drawn, as Render saves one. The status bar's **Cancel** stops the one being drawn and pauses the rest; closing Render, or [[Esc]], leaves the queue drawing.
 
 <!-- covers
 ui:render queue

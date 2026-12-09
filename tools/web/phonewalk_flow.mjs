@@ -1174,6 +1174,12 @@ function person(page, cdp, width, height, size, choosers) {
       if (!(await moreRow("render"))) return { why: "More has no Render" };
       const file = page.waitForEvent("download", { timeout: 600000 }).catch(() => null);
       if (!(await press("render_go", 30))) return { why: "Render's Picture is not on the screen" };
+      // Drawn, looked at, then Download keeps it (uxaudit5 #2).
+      for (let n = 0; n < 1200; n++) {
+        if (await page.evaluate(() => Boolean((window.brickworksRender || {}).held))) break;
+        await page.waitForTimeout(500);
+      }
+      if (!(await press("render_save", 30))) return { why: "Render's Download is not on the screen" };
       const got = await file;
       note(`downloaded ${got ? got.suggestedFilename() : "nothing"}`);
       return { done: Boolean(got && /\.png$/i.test(got.suggestedFilename())), why: got ? "" : "no picture came" };
