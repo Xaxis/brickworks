@@ -1977,7 +1977,7 @@ func _again() -> void:
 func _on_progress(fraction: float, words: String) -> void:
 	if not is_rendering():
 		if words.begins_with("Setting up"):
-			_status.text = "%s…" % words
+			_status.text = words
 		return
 	_fraction = fraction
 	_words = words
