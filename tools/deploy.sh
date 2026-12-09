@@ -609,6 +609,7 @@ $docs_moved
     { "src": "/auth/(google|github)/?", "dest": "/api/otp?op=way_start&with=\$1" },
     { "src": "/auth/callback/(google|github)/?", "dest": "/api/otp?op=way_back&with=\$1" },
     { "src": "/sitemap[.]xml", "dest": "/api/share?op=sitemap" },
+    { "src": "/mail/p/([0-9a-f]{32}[.](png|jpg|webp|gif))", "dest": "/api/people?op=mail_picture&name=\$1" },
     { "src": "/api/(.*)", "dest": "/api/\$1" },
     { "src": "/[.]well-known/oauth-protected-resource(/.*)?", "dest": "/api/oauth?op=resource" },
     { "src": "/[.]well-known/oauth-authorization-server(/.*)?", "dest": "/api/oauth?op=metadata" },

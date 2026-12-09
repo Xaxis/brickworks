@@ -60,6 +60,7 @@ declare -A CMD=(
   # local only: made_shown_flow.mjs. It runs a local relay against production's functions with throwaway accounts (aiprivate); model_page and gallery carry what a stranger sees.
   # local only: pastereview_flow.mjs. Two tabs of a local web export on a local relay, throwaway accounts (pastereview, appfix).
   # local only: remix_flow.mjs. Every call it makes is answered by design_stand_in.mjs on this machine (remixdiff).
+  # local only: mail_desk_flow.mjs. Only over a local relay holding announcements and supabase/mail_desk.sql (--hold=announce) with MASTER_EMAIL a resend.dev throwaway: a preview's console is the owner's own (mailer1); announce on previews keeps the Write tab's own checks.
   # local only: sweepfast_flow.mjs. A timing of Simulate's stop check on a local web export of the orrery (sweepfast); sweepfast_probe and showcase_turns hold what it finds on every build.
   # local only: simopen_flow.mjs. A timing of opening Simulate on the orrery on a local web export (simopen); simopen_probe holds the readout under 1 s and no frame past 50 ms on every build.
   # local only: simplestart_flow.mjs. Its design is answered in the page by a stand-in for api.anthropic.com with a key typed into the shared test account's browser, and it pictures each step on a local export (simplestart6); simplestart5_probe holds Simple's empty plate at four sizes.
@@ -1262,6 +1263,31 @@ probes_failed() { [ -n "${SHIP_PROBES:-}" ] && grep -q '^failed' "$SHIP_PROBES" 
 not_run() { for n in "$@"; do echo "$n exit=125 fails=1 0s :: FAIL not run: the release's probes failed ($SHIP_PROBES)" >> "$S/$TAG.out"; done; }
 wet=(); dry=(); declare -A slot=()
 for n in $PAIRED; do if live "$n"; then wet+=("$n"); else dry+=("$n"); fi; done
+# The longest first, the live ones and the rest each (trainfast, 2026-12-09):
+# rel-m410's dialogs_1024, 1,555 s of its battery's 6,495, was named last,
+# began 10.5 minutes in, and the battery ended with it. A check's time is the
+# middle of its last five passes here (a battery's, a unit's or an alone
+# rerun's line, archived ones too), else of its last five runs, else its
+# bound, so one never timed begins first. A caller that orders its own list
+# keeps it (PC_KEEP_ORDER=1: nightly.sh puts what was proven longest ago first).
+took() {
+  local n=$1 ran s
+  for ran in "exit=0 " "exit=[0-9]+ "; do
+    s=$( { [ ${#hist[@]} -eq 0 ] || grep -hE -m1 "^$n $ran" "${hist[@]}" 2>/dev/null; } | head -5 \
+      | awk '{ s = $4; sub(/s$/, "", s); if (s + 0 > 0) print s + 0 }' | sort -n \
+      | awk '{ v[NR] = $1 } END { if (NR) print v[int((NR + 1) / 2)] }')
+    [ -n "$s" ] && { echo "$s"; return; }
+  done
+  case "$n" in dialogs*) echo 3600 ;; *) echo 2700 ;; esac
+}
+longest_first() { local n; for n in "$@"; do echo "$(took "$n") $n"; done | sort -s -k1,1nr; }
+if [ -z "${PC_KEEP_ORDER:-}" ]; then
+  hist=(); mapfile -t hist < <(ls -t "$S"/*_pv.out "$S"/*_alone_*.out "$S"/archive/*_pv.out "$S"/archive/*_alone_*.out 2>/dev/null | head -600)
+  { echo "begun longest first, each at the middle of its last five passes here (s):"
+    longest_first "${wet[@]}" | sed 's/^/  live  /'; longest_first "${dry[@]}" | sed 's/^/  /'; } > "$S/${TAG}_order.log"
+  mapfile -t wet < <(longest_first "${wet[@]}" | cut -d' ' -f2)
+  mapfile -t dry < <(longest_first "${dry[@]}" | cut -d' ' -f2)
+fi
 while :; do
   if probes_failed; then not_run "${wet[@]}" "${dry[@]}"; wet=(); dry=(); fi
   while [ ${#slot[@]} -lt "$at_once" ]; do

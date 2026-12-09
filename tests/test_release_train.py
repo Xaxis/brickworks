@@ -176,7 +176,9 @@ for c in "$@"; do
       fi
       case " ${STUB_MISSING:-} " in *" $c "*) continue ;; esac
       case " ${STUB_FLAKY:-} ${STUB_FAILS:-} " in *" $c "*) fail="FAIL beside others" ;; esac ;;
-    *_alone_*) case " ${STUB_FAILS:-} " in *" $c "*) fail="FAIL alone too" ;; esac ;;
+    *_alone_*) sleep "${STUB_ALONE_SECONDS:-0}"
+      case " ${STUB_FAILS:-} " in *" $c "*) fail="FAIL alone too" ;; esac ;;
+    *_stale) sleep "${STUB_STALE_SECONDS:-0}" ;;&
     *_stale) case " ${STUB_STALE_FAILS:-} " in *" $c "*) fail="FAIL on the live site" ;; esac ;;
   esac
   if [ -n "$fail" ]; then echo "$c exit=1 fails=1 1s :: $fail" >> "$S/$OUT.out"
@@ -1452,7 +1454,9 @@ def test_a_ship_stopped_while_it_promotes_promotes_nothing_after(tmp_path):
         _end_deploys(y)
 
 
-def test_what_fails_on_the_preview_runs_on_the_live_site_after_its_battery_as_a_units_check(tmp_path):
+def test_what_fails_on_the_preview_runs_on_the_live_site_beside_its_run_alone(tmp_path):
+    """rel-m410's tablet and site ran alone one after the other, 12 minutes, and only then on the
+    live site, 11 more (trainfast, 2026-12-09): the run there begins with the runs alone."""
     y = Yard(tmp_path)
     try:
         y.git(y.r, "worktree", "add", "-q", str(y.wt / "stage2"), "stage2")
@@ -1465,7 +1469,8 @@ def test_what_fails_on_the_preview_runs_on_the_live_site_after_its_battery_as_a_
         y.live.write_text('<script src="/b/%s/index.js"></script>\n' % build)
         staged = y.train("stage", "t-m2", "stage2", "--checks", "io people gallery light_render keys",
                          STUB_FLAKY="io", STUB_FAILS="people light_render keys",
-                         STUB_STALE_FAILS="people light_render")
+                         STUB_STALE_FAILS="people light_render", STUB_ALONE_SECONDS="0.5",
+                         STUB_STALE_SECONDS="0.3")
         assert staged.returncode == 0, staged.stdout + staged.stderr
         # Staged, nothing runs on the live site: rel-m249's 72 there beside its
         # preview's doubled the load and the lock (2026-11-02).
@@ -1474,21 +1479,25 @@ def test_what_fails_on_the_preview_runs_on_the_live_site_after_its_battery_as_a_
         assert y.spec("t-m2", "result") == (
             "not live: ship.sh ended exit 1: SHIP: held, failed on the preview: people light_render keys "
             "(failing on brickworks.diy too: people)"), y.logs()
-        # Each failure ran again alone first; only what failed alone too went there.
+        # Each failure ran again alone, and on the live site beside those runs, not after them;
+        # only what failed alone too is judged there.
         assert [y.text("t-m2_alone_%s_args" % n).split()[2:] for n in ("io", "people", "light_render", "keys")] \
             == [["io"], ["people"], ["light_render"], ["keys"]]
         assert y.text("t-m2_stale_args").split() == [
-            "https://brickworks.diy", str(y.wt / "t-m2"), "people", "light_render", "keys"]
+            "https://brickworks.diy", str(y.wt / "t-m2"), "io", "people", "light_render", "keys"]
         spans = y.times("check_times")
-        here = max(s["ended"] for who, s in spans.items() if not who.startswith("t-m2_stale "))
+        alone_ended = max(s["ended"] for who, s in spans.items() if who.startswith("t-m2_alone_"))
+        battery_ended = max(s["ended"] for who, s in spans.items() if who.startswith("t-m2_pv "))
         there = min(s["began"] for who, s in spans.items() if who.startswith("t-m2_stale "))
-        assert here < there, spans
-        # The preview's battery at the release's priority with the train's mark up;
-        # on the live site as a unit's, the mark gone while the train still ran.
+        there_ended = max(s["ended"] for who, s in spans.items() if who.startswith("t-m2_stale "))
+        # Four runs alone of 0.5 s and four there of 0.3 s: 2 s, where one after the other was 3.2.
+        assert battery_ended < there < there_ended < alone_ended, spans
+        # At the release's priority with the train's mark up, as its runs alone are: as a
+        # unit's, it waited for the train's mark, which goes only after them.
         how = {" ".join(line.split()[:2]): line.split()[2:] for line in y.text("check_how").splitlines()}
         assert how["t-m2_pv io"] == ["priority=1", "marks=1"], how
         assert how["t-m2_alone_io io"] == ["priority=1", "marks=1"], how
-        assert how["t-m2_stale keys"] == ["priority=0", "marks=0"], how
+        assert how["t-m2_stale keys"] == ["priority=1", "marks=1"], how
         status = y.train("status", "t-m2").stdout
         assert ("on https://brickworks.diy (serving %s): already failing there: people; "
                 "failing there, changed since: light_render; passing there: keys (t-m2_stale_NAME.log)" % build) \
@@ -1496,11 +1505,12 @@ def test_what_fails_on_the_preview_runs_on_the_live_site_after_its_battery_as_a_
         assert "checks: 3 of 7 passed; failed: io (passed alone) people light_render keys" in status, status
         assert y.git(y.r, "rev-parse", "main") == y.base and not (y.ro / "promoted").exists()
 
-        # Nothing failed alone: nothing runs there.
+        # Nothing failed alone: its run there, begun beside, is stopped and nothing of it is read.
         assert y.train("stage", "t-m3", "stage2", "--checks", "io", STUB_FLAKY="io").returncode == 0
         y.until(lambda: y.spec("t-m3", "result"))
         assert y.spec("t-m3", "result") == "live", y.logs()
-        assert not (y.ro / "t-m3_stale_args").exists() and "on https://" not in y.train("status", "t-m3").stdout
+        assert not (y.ro / "t-m3_stale.out").exists() and not (y.ro / "t-m3_stale.asked").exists()
+        assert "on https://" not in y.train("status", "t-m3").stdout
     finally:
         y.stop()
 
@@ -1523,7 +1533,11 @@ def test_every_check_failing_beside_others_runs_again_alone_whatever_else_failed
         assert not (y.ro / "t-m2_alone_progress_args").exists()
         assert y.spec("t-m2", "result") == ("not live: ship.sh ended exit 1: SHIP: held, failed on the preview: "
                                             "progress (by turns with brickworks.diy: t-m2_ab_NAME.judge)"), y.logs()
-        assert not (y.ro / "t-m2_stale_args").exists()
+        # The others ran there beside their runs alone, which passed: that run was stopped and
+        # nothing of it is read. progress never ran there but by turns.
+        stale = (y.ro / "t-m2_stale_args")
+        assert not stale.exists() or "progress" not in stale.read_text().split(), stale.read_text()
+        assert not (y.ro / "t-m2_stale.out").exists() and not (y.ro / "t-m2_stale.asked").exists()
         y.unmoved()
     finally:
         y.stop()

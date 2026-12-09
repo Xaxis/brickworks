@@ -7,17 +7,18 @@ often a builder reaches for it and whether BrickLink Studio, LeoCAD or LDCad key
 why each one left without a key is left so.
 
 Counted off the app itself (Shell's commands, Keymap's key for each, under each preset,
-nothing set by hand), on the desktop. The web has one more under every preset: New tab,
-whose Ctrl-Shift-N the browser keeps. `src/dev/keys4_probe.gd` counts them again and
+nothing set by hand), on the desktop. The web has one more under every preset: New window,
+which is the browser's own New tab there and has no key, as a browser keeps Ctrl-Shift-N;
+the tabs' keys there are Alt and Shift with a letter. `src/dev/keys4_probe.gd` counts them again and
 fails when a command has no key and no row below; `src/dev/keys2_probe.gd` checks the
 eight keys2 gave.
 
 | Preset | Commands | Without a key before keys | After keys | Before keys2 | After |
 |---|---|---|---|---|---|
-| Brickworks | 236 | 115 | 110 | 112 | 116 |
-| Studio | 236 | 118 | 113 | 115 | 119 |
-| Mecabricks | 236 | 116 | 111 | 113 | 117 |
-| LDCad | 236 | 118 | 114 | 116 | 120 |
+| Brickworks | 256 | 115 | 110 | 112 | 127 |
+| Studio | 256 | 118 | 113 | 115 | 131 |
+| Mecabricks | 256 | 116 | 111 | 113 | 128 |
+| LDCad | 256 | 118 | 114 | 116 | 131 |
 
 The menus had 201 commands when keys counted. Cut away by a box, a sphere or a cylinder
 (APP_UX4 8) added five, each with no key. The Pick a Brick list added one
@@ -43,7 +44,13 @@ then, 112 without a key under the app's keys, 120 with one. View › Connection 
 set… (setcheck, APP_UX10 #4) added one more with none: 234, 114 without a key under the
 app's keys. Edit › Finish the surfaces… (finishpass, APP_UX10 #9) and Simple mode in the
 header's … (simple2) came with none and no row, which keys2 and keys4 found (greenreds2):
-236 now, 116 without a key under the app's keys.
+236, 116 without a key under the app's keys. The menus started over (menus2, 12-06) and the
+studio grew around them: 254 commands now. Nine came with none and no row, which keys4
+found again (keys4fix, 12-09): Help › Search the parts (the radial menu's Search, which /
+does), View › Overlays › Weak joints, View › Panels › Timeline panel, View › Theme's System,
+Light and Dark, Build › Booklet page › Booklet tools, and Tools › Sound and Sound and touch…:
+125 without a key under the app's keys. File › Tabs › New tab came with Ctrl-T, which under
+Studio's keys is Add a step: one more there.
 
 APP_UX3 counted 110 with the app's keys on 2026-10-30. Eight came since with none (the
 booklet's Pull out, Colour guide, 1:1 guide and Sub-model preview; Render queue; Check for
@@ -65,19 +72,25 @@ can be set there to another. None is fired while a field is typed in.
 | Command | Menu | Studio | LeoCAD | LDCad | How often | Brickworks | Studio's keys | Mecabricks' | LDCad's |
 |---|---|---|---|---|---|---|---|---|---|
 | `pose` | Build › Motions | — | — | A, animation mode | a few times a model, many on a model that moves | alt-O | alt-O | alt-O | alt-O |
-| `instructions` | File › Export › Instructions | — (Instruction Maker is a tab) | — | — | a few times a model, each time the booklet is made again | alt-B | alt-B | alt-B | alt-B |
+| `instructions` | File › Print instructions | — (Instruction Maker is a tab) | — | — | a few times a model, each time the booklet is made again | Ctrl-P | Ctrl-P | Ctrl-P | Ctrl-P |
 | `select_none` | Edit › Select nothing | — | — (Select None has none) | Ctrl-Shift-A, Select none | every few minutes | Ctrl-shift-A | Ctrl-shift-A | Ctrl-shift-A | Ctrl-shift-A |
 | `select_alike` | Edit › Select by › Same part and colour | Shift-V cycles to it | — | — | every few minutes | alt-A | alt-A | alt-A | alt-A |
 | `select_find` | Edit › Select by › Part number or name | — (its Ctrl-F searches the palette) | Ctrl-F, Find | — (F3 filters the part bin) | a few times a session | Ctrl-F | Ctrl-shift-F | Ctrl-F | Ctrl-F |
-| `replace` | Edit › Replace with the part in hand | — | — | — (a double click in the bin) | every few minutes | alt-R | alt-R | alt-R | alt-R |
-| `grid` | View › Stud grid | — | — | G, the selection's editing grid | a few times a session | alt-G | alt-G | alt-G | alt-G |
-| `reference` | Make › Reference picture | — | — | — | once a build, again to move or scale it | alt-N | alt-N | alt-N | alt-N |
+| `replace` | Build › Replace | — | — | — (a double click in the bin) | every few minutes | alt-R | alt-R | alt-R | alt-R |
+| `grid` | View › Floor › Stud grid | — | — | G, the selection's editing grid | a few times a session | alt-G | alt-G | alt-G | alt-G |
+| `reference` | Build › Make › Reference picture | — | — | — | once a build, again to move or scale it | alt-N | alt-N | alt-N | alt-N |
 | `stability` | Tools › Check stability | — | — | — | a few times a model, after each section | alt-K | alt-K | alt-K | alt-K |
 | `simulate` | Tools › Simulate mechanism | — | — | — | a few times a model, many while a mechanism is tuned | alt-U | alt-U | alt-U | alt-U |
 
 LDCad's G and A are the editing grid and animation mode, as Alt-G and Alt-O are here, but
 under LDCad's keys G stays the pick and A the move left: each is used every minute, and A
 is one of W, A, S and D. So the stud grid and Motions keep the app's own keys there.
+
+Print instructions… was Alt-B here, B for the booklet beside the timeline's B. When the
+menus started over (menus2, 12-06) it took Ctrl-P, the print key of every app and of the
+menus as drawn (studio2/menu.png); Alt-B is free again for anyone who sets it in the keys
+sheet. Ctrl-P runs the row itself, as the tabs' keys and History's Ctrl-Alt-Z do: through
+P's own handler it opened the Parts list instead (keys4fix).
 
 ## Given a key in round five (keys2, 2026-11-06)
 
@@ -97,14 +110,14 @@ does, and so sits beside Ctrl-O, as a browser's own Library is Ctrl-Shift-O.
 
 | Command | Menu | Studio | LeoCAD | LDCad | How often | Brickworks | Studio's keys | Mecabricks' | LDCad's | Why this key |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `render` | File › Render | — | — (its POV-Ray and Blender Render have none) | — | once a model, again for each picture | F9 | F9 | F9 | F9 | the render key of 3ds Max, LightWave and Modo; Blender's F12 is a browser's |
-| `render_queue` | File › Render queue | — | — | — | after Render, to see what waits | shift-F9 | shift-F9 | shift-F9 | shift-F9 | beside Render's F9 |
+| `render` | Tools › Render | — | — (its POV-Ray and Blender Render have none) | — | once a model, again for each picture | F9 | F9 | F9 | F9 | the render key of 3ds Max, LightWave and Modo; Blender's F12 is a browser's |
+| `render_queue` | Tools › Render queue | — | — | — | after Render, to see what waits | shift-F9 | shift-F9 | shift-F9 | shift-F9 | beside Render's F9 |
 | `cut_box` | View › Cut away by › A box | — | — | — | a few times a model | alt-X | alt-X | alt-X | alt-X | Alt and the first free letter, boX; K then cuts away by it again |
 | `cut_sphere` | View › Cut away by › A sphere | — | — | — | a few times a model | alt-Z | alt-Z | alt-Z | alt-Z | every letter of "sphere" has a key; Z beside the box's X |
 | `cut_cylinder` | View › Cut away by › A cylinder | — | — | — | a few times a model | alt-Y | alt-Y | alt-Y | alt-Y | Alt and the first free letter, cYlinder |
-| `booklet_page_setup` | Build › Booklet page › Page setup | — | — (Print and Print Preview have none) | — | once a booklet | Ctrl-shift-B | Ctrl-shift-B | Ctrl-shift-B | Ctrl-shift-B | beside Alt-B, Instructions, the booklet; the Mac's Cmd-Shift-P is Firefox's |
+| `booklet_page_setup` | Build › Booklet page › Page setup | — | — (Print and Print Preview have none) | — | once a booklet | Ctrl-shift-B | Ctrl-shift-B | Ctrl-shift-B | Ctrl-shift-B | B for the booklet, beside Alt-B, Instructions' key when this was chosen (Ctrl-P since menus2); the Mac's Cmd-Shift-P is Firefox's |
 | `export_pickabrick` | File › Export › LEGO® Pick a Brick list (.csv) | — | — | — | once a model, again as it changes | alt-L | alt-L | alt-L | alt-L | Alt and the first free letter, LEGO®'s L; BrickLink's and Rebrickable's lists are on the parts list (P) |
-| `library` | File › Library | — | — | — | once a session | Ctrl-shift-O | Ctrl-shift-O | Ctrl-shift-O | Ctrl-shift-O | beside Open's Ctrl-O, as a browser's Library is Ctrl-Shift-O |
+| `library` | File › Import › Library | — | — | — | once a session | Ctrl-shift-O | Ctrl-shift-O | Ctrl-shift-O | Ctrl-shift-O | beside Open's Ctrl-O, as a browser's Library is Ctrl-Shift-O |
 
 ## Given a key with saved views (savedviews, 2026-11-06)
 
@@ -186,7 +199,7 @@ Ctrl-Shift-F.
 | `comments` | File › Comments | — | — | — | rarely | all | read when someone comments |
 | `challenge` | Tools › This month's challenge… | — | — | — | rarely | all | once a month, from the bell or Find a command (polish6) |
 | `challenge_enter` | Tools › Enter the challenge… | — | — | — | rarely | all | entering is a publish, once a model; Share's Enter does it (polish6) |
-| `search_parts` | Help › Search the parts | — | — | — | often | all | done by the keys' own `search` (/ out of the box), which its row shows (Keymap.SAME_AS; polish6) |
+| `new_tab` | File › Tabs › New tab | — | — | — | a few times a session | Studio | under Studio's keys only: Ctrl-T is Studio's Add a step; the strip's + opens one |
 | `clear` | File › Clear the baseplate | — | — | — | rarely | all | takes the whole model away; a key would be too easy to hit |
 | `account` | Brickworks › Account | — | — | — | rarely | all | help and the app itself, not building |
 | `select_submodel` | Edit › Select by › Same sub-model | — | — | — | a few times a model | all | only on a model with sub-assemblies |
@@ -217,6 +230,7 @@ Ctrl-Shift-F.
 | `booklet_colours` | Build › Booklet page › Colour guide | — (its Instruction Maker keys only A and D, a step's page) | — | — | while a booklet is laid out | all | a step's look in the booklet, set while one is laid out; most are buttons on the timeline's Booklet row too |
 | `booklet_actual_size` | Build › Booklet page › 1:1 guide | — (its Instruction Maker keys only A and D, a step's page) | — | — | while a booklet is laid out | all | a step's look in the booklet, set while one is laid out; most are buttons on the timeline's Booklet row too |
 | `booklet_preview` | Build › Booklet page › Sub-model preview | — (its Instruction Maker keys only A and D, a step's page) | — | — | while a booklet is laid out | all | a step's look in the booklet, set while one is laid out; most are buttons on the timeline's Booklet row too |
+| `booklet_tools` | Build › Booklet page › Booklet tools | — (Instruction Maker is a tab) | — | — | while a booklet is laid out | all | the tool bar's Booklet opens it, one click in sight; the booklet's key is Print instructions' Ctrl-P |
 | `flex` | Make › Hose, tube or chain | — | — | — | a few times a model | all | a hose or chain once in a while; no field tool keys it |
 | `reshape_flex` | Make › Reshape the hose or chain | — | — | — (Ctrl-F5 makes its path parts again) | a few times a model | Brickworks, Studio, LDCad | only with a hose or chain; Mecabricks' F under its keys |
 | `fit_selection` | View › Fit the selection | — | — | C, centre on the selection | every few minutes | Brickworks, Studio, Mecabricks | F, Fit, fits the selection when there is one; LDCad's C under its keys |
@@ -248,15 +262,20 @@ Ctrl-Shift-F.
 | `cut_grow` | View › Cut away by › Grow it a plate | — | — | — | a few times a cut | all | the wheel over a knob, or a knob dragged, sizes the shape a face at a time; Grow is the strip's button |
 | `cut_shrink` | View › Cut away by › Shrink it a plate | — | — | — | a few times a cut | all | the wheel over a knob, or a knob dragged, sizes the shape a face at a time; Shrink is the strip's button |
 | `stress` | View › Stress | — | — | — | a few times a model | all | Alt-K checks stability; Stress is the colour of it, looked at after |
+| `weak_joints` | View › Overlays › Weak joints | — | — | — | once, kept | all | on as you build out of the box in Full, tinting a weak joint after each change; a look set once, as the floor is |
 | `joint_marks` | View › Connection points | — | — | — | a few times a model | all | the marks shown with a part in hand, turned on to seat a hard joint and left on; it is a look set once, as the floor |
 | `stud_map` | View › Stud directions | — | — | — | once a design | all | a check of which way studs face, looked at once and put away; it shares Stress's layer, and Stress has none either |
 | `edges` | View › Edges and studs › Edges | — | — | — | once, kept | all | a look set once and kept on this machine, as the floor is; every picture and booklet is drawn whole whatever it says |
 | `studs` | View › Edges and studs › Studs | — | — | — | once, kept | all | a look set once and kept on this machine, as the floor is; every picture and booklet is drawn whole whatever it says |
+| `theme_system` | View › Theme › System | — | — | — | once, kept | all | light or dark chosen once and kept on this machine, as Settings, Look has it |
+| `theme_light` | View › Theme › Light | — | — | — | once, kept | all | light or dark chosen once and kept on this machine, as Settings, Look has it |
+| `theme_dark` | View › Theme › Dark | — | — | — | once, kept | all | light or dark chosen once and kept on this machine, as Settings, Look has it |
 | `panel_parts` | View › Panels › Parts bin | — | — | — | once a session | all | a panel set once a session, and it stays |
 | `panel_assistant` | View › Panels › Assistant | — | — | — | once a session | all | a panel set once a session, and it stays |
 | `panel_properties` | View › Panels › Properties | — (Instruction Maker's inspector, Ctrl-Alt-2) | — | I, the information panel | once a session | all | a panel set once a session; I is X-ray here, used far more |
 | `show_properties` | (no menu row) | — | — | — | rarely | all | on a part's own menu, in no menu of the bar |
 | `panel_keys` | View › Panels › Key strip | — | — | — | once a session | all | a panel set once a session, and it stays |
+| `panel_timeline` | View › Panels › Timeline panel | — | — | — | once a session | all | B shows the timeline and puts it away; folded to its bar once a session, or with every panel by Ctrl-\ |
 | `collection` | File › My collection | — | — | — | rarely | all | the person's own bricks, looked at between builds |
 | `collection_need` | Build › What do I need? | — | — | — | rarely | all | the person's own bricks, looked at between builds |
 | `collection_build` | File › What can I build? | — | — | — | rarely | all | the person's own bricks, looked at between builds |
@@ -281,6 +300,9 @@ Ctrl-Shift-F.
 | `hidden_colours` | Tools › Colour the hidden parts | — | — | — | once a model | all | a big model's hidden parts, coloured once |
 | `reseat` | Tools › Seat parts on their studs | — | — | — | rarely | all | a repair after an import |
 | `connector` | Tools › Connect your AI | — | — | — | rarely | all | set up once |
+| `sound` | Tools › Sound | — | — | — | once, kept | all | every sound on or off at once, kept; the status line's speaker is the same switch, one click in sight |
+| `sound_settings` | Tools › Sound and touch… | — | — | — | rarely | all | a page of Settings, each sound and a phone's buzz set once |
+| `search_parts` | Help › Search the parts | — | — | — | every few minutes | all | / does it, a key of the keymap's own (the keys sheet's "search the parts"); this row is the radial menu's Search and Help's |
 | `tour` | Help › Take the tour | — | — | — | rarely | all | help and the app itself, not building |
 | `check_updates` | Help › Check for updates | — | — | — | rarely | all | help and the app itself, not building |
 | `reinstall` | Help › Reinstall Brickworks | — | — | — | rarely | all | help and the app itself, not building |

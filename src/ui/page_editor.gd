@@ -55,6 +55,8 @@
 class_name PageEditor
 extends Control
 
+const BrickShape := preload("res://src/ui/studio/brick_shape.gd")
+
 ## The page asked to be laid out by hand (in the view: a click on it).
 signal lay_out_wanted
 
@@ -1276,9 +1278,9 @@ func _draw_item(item: Dictionary, k: float, font: Font) -> void:
 				else Rect2(rect.position + (entry.free.position - entry.rect.position) * k,
 					entry.free.size * k)
 			_canvas.draw_rect(free, Color(0.24, 0.43, 0.59, 0.16))
-			_canvas.draw_string(font, free.get_center() + Vector2(-free.size.x * 0.5, 4),
-				"Step %d's picture (drawing…)" % entry.number, HORIZONTAL_ALIGNMENT_CENTER,
-				free.size.x, int(clampf(3.4 * k, 9, 18)), Color(0.15, 0.3, 0.45))
+			# A brick's shape until it is drawn: words in a small box were cut to
+			# "Ste" (uxaudit5 item 8).
+			BrickShape.draw(_canvas, free, Color(0.15, 0.3, 0.45, 0.35))
 		"parts":
 			# In the colours its page was set up with (BookletSheet, booklook).
 			_canvas.draw_rect(rect, shown_sheet().box_fill)

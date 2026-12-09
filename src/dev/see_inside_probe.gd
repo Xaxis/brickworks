@@ -576,9 +576,9 @@ func _looked_again() -> void:
 func _row_says(path: String, button: int) -> String:
 	var tree: Outliner = _shell.get("outliner")
 	var row: TreeItem = tree._find(tree._tree.get_root(), path)
-	if row == null or row.get_button_count(1) <= button:
+	if row == null or row.get_button_count(Outliner.TOGGLES) <= button:
 		return ""
-	return row.get_button_tooltip_text(1, button)
+	return row.get_button_tooltip_text(Outliner.TOGGLES, button)
 
 
 # -- reading the world --------------------------------------------------------

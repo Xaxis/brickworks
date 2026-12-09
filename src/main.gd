@@ -2969,13 +2969,18 @@ func _ready() -> void:
 		await _show_whole()
 	# Every other address's page lifts its screen once the studio is made
 	# ("ui"); one that opens a model waits for this (src/boot/shell.html,
-	# whenUp).
+	# whenUp). The model it opened framed in the frame that screen lifts on,
+	# as "Opened" is said: framed only a frame on, a browser drawing in
+	# software showed a second of the last view's close-up under "Opened"
+	# (uxaudit5 item 8).
+	if placed > 0:
+		_frame_opened()
 	_mark_shown()
 
 	# Wait a frame so the deferred batch rebuild has run and the bounds are
 	# real before framing them.
 	await get_tree().process_frame
-	_camera.frame(_built_bounds())
+	_frame_opened()
 	# The window's other tabs as it left them (tabs.json), after its own
 	# model: only on a start that brought that back, not one that opened a
 	# model it was given. Until then tabs.json is not written (_keep_tabs).
@@ -8267,8 +8272,14 @@ func _named(view: DocView) -> String:
 
 ## Where the next start finds the window's tabs, beside the tab's autosave.
 const TABS_FILE := "tabs.json"
-## The window's tabs' commands, run by their keys (_unhandled_key_input).
-const TAB_COMMANDS: Array[String] = ["close_tab", "next_tab", "previous_tab", "reopen_tab"]
+## The commands whose own key (Shell._add) runs them as their menu rows do
+## (_unhandled_key_input): no verb or shortcut of the key's answers them, and
+## the key's letter alone does something else in _key_pressed. The window's
+## tabs' Ctrl+W, Ctrl+Shift+T and a browser's Alt+Shift+T did nothing, and
+## New tab's Ctrl+T went to T's tip; Print instructions' Ctrl+P opened the
+## Parts list, P's, and History's Ctrl+Alt+Z undid, Ctrl+Z's (keys4fix).
+const ROW_KEYS: Array[String] = ["close_tab", "new_tab", "next_tab", "previous_tab", "reopen_tab",
+	"instructions", "history"]
 ## Closed tabs kept for Reopen closed tab, newest last.
 const CLOSED_KEPT := 20
 ## How long a closed tab's journal is kept, s (docmodel.md 3.4: a week).
@@ -8915,12 +8926,12 @@ func _build_ui() -> void:
 		# Not again for a big model framed as it was first drawn: the
 		# person may have turned the view since.
 		if _framed_in != _world.generation():
-			_camera.frame(_built_bounds()))
+			_frame_opened())
 	# A big model on the screen before it is whole (ModelStore.shown): its
 	# floor laid and the view framed on it then.
 	_store.shown.connect(func() -> void:
 		_lay_baseplate()
-		_camera.frame(_built_bounds())
+		_frame_opened()
 		_framed_in = _world.generation())
 
 	var layout := HBoxContainer.new()
@@ -11478,6 +11489,12 @@ func _camera_box() -> AABB:
 
 func _built_bounds() -> AABB:
 	var bounds: AABB = _model_bounds()
+	# And where the parts on their way go (a browser fetches them as the model
+	# opens): framed on those landed alone, the corner shop opened on a
+	# close-up of the one wall whose parts had come (uxaudit5 item 8).
+	var coming: AABB = _store.awaited_box() if _store != null else AABB()
+	if coming.size.length_squared() > 0.0:
+		bounds = coming if bounds.size.length_squared() <= 0.0 else bounds.merge(coming)
 	if bounds.size.length_squared() > 0.0:
 		return bounds
 	# Everything, including the scenery, when nothing has been built —
@@ -14249,6 +14266,24 @@ func _on_landed() -> void:
 	_on_model_changed()
 	if _store.awaited.is_empty():
 		_bar.say("%d bricks" % Inventory.pieces_in(_world, _library, _store.scenery))
+		# Framed again on the parts as they are, where nobody has turned the
+		# view since the open framed it on where they were coming.
+		if _opened_aim.size() == 2 and int(_opened_aim[0]) == _world.generation() \
+				and _camera_aim() == _opened_aim[1]:
+			_frame_opened()
+
+
+## The view an open framed: [the world's generation, the camera's aim], or
+## [] (_frame_opened).
+var _opened_aim: Array = []
+
+
+## The view framed on a model just opened, the parts still on their way with
+## it (_built_bounds), and kept: the parts once all here frame it again while
+## the view is as this left it (_on_landed).
+func _frame_opened() -> void:
+	_camera.frame(_built_bounds())
+	_opened_aim = [_world.generation(), _camera_aim()]
 
 
 ## A part that could not be fetched, asked again too (PartLibrary.RETRY_AFTER).
@@ -18059,10 +18094,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	# (Shell.WHILE_LAYING): nothing reads it or changes it until it is down.
 	if _store.laying and (_shell == null or not _shell.can(command)) and _zoom_key(key) == 0:
 		return
-	# The window's tabs' keys run their commands as their menu rows do: no
-	# verb or shortcut of the key's own answers them (Shell.handle_key), and
-	# Ctrl+W, Ctrl+Shift+T and a browser's Alt+Shift+T did nothing.
-	if command in TAB_COMMANDS:
+	# Their keys run these commands as their menu rows do (ROW_KEYS).
+	if command in ROW_KEYS:
 		_shell.run(command)
 	elif command.is_empty():
 		_key_pressed(key)

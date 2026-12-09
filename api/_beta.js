@@ -76,6 +76,7 @@ import { admission, billingMode } from "./_billing.js";
 import { cronNoted, isCron } from "./_cron.js";
 import { db, dbConfigured } from "./_db.js";
 import { EARLY, KNOWN, NEW } from "./_early.js";
+import { mailOf, siteOrigin } from "./_mail_template.js";
 import { projectBeta, setSetting, settingOf } from "./_settings.js";
 
 /// "open" or "off" where [request] was made: the owner's switch from the
@@ -252,14 +253,9 @@ export function dayOf(iso) {
   return Number.isFinite(at) ? DAY.format(new Date(at)) : "";
 }
 
-const escape = (text) => String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;",
-  "'": "&#39;" })[c]);
-
 /// The site's address, for links in an email: production's, never a
-/// preview's, so a person is never sent to one.
-export function siteOrigin(env = process.env) {
-  return String(env.PUBLIC_ORIGIN || "").replace(/\/+$/, "") || "https://brickworks.diy";
-}
+/// preview's (api/_mail_template.js, where every mail is drawn).
+export { siteOrigin };
 
 const WHAT = "30 days of Pro: any number of models kept with your account (Free keeps 25), and commercial use: "
   + "selling instructions, kits, renders or builds made to order, under Pro's terms.";
@@ -348,22 +344,23 @@ export function renderMail(kind, data = {}, origin = siteOrigin(), replyTo = "")
   return framedMail(wordsOf(kind, data, origin), origin, replyTo);
 }
 
-/// [words] ({subject, paragraphs, action: {label, href}}) as an email, plain
-/// and in the site's look: {subject, text, html}. The feedback's answers
-/// are written in it too (api/_feedback.js).
+/// [words] ({subject, paragraphs, action: {label, href}, quote?}) as an
+/// email in the site's one template (api/_mail_template.js): {subject, text,
+/// html}. The feedback's answers are written in it too (api/_feedback.js),
+/// their person's own words set apart as a quote.
 export function framedMail(words, origin = siteOrigin(), replyTo = "") {
-  const paragraphs = [...words.paragraphs, ...(replyTo ? ["Reply to this email any time: it reaches us."] : [])];
+  // The plain part as it always was: the paragraphs, then where to go.
+  const paragraphs = [...words.paragraphs, ...(words.quote ? [`${words.quote.by}:\n${words.quote.text}`] : []),
+    ...(replyTo ? ["Reply to this email any time: it reaches us."] : [])];
   const text = [...paragraphs, "", `${words.action.label}: ${words.action.href}`, "", "Brickworks", origin].join("\n\n")
     .replace(/\n{3,}/g, "\n\n");
-  const html = `<!doctype html>
-<div style="background:#fbfbfa;padding:24px 12px">
-<div style="font:16px/1.6 ui-sans-serif,-apple-system,'Segoe UI',Roboto,sans-serif;color:#14181d;max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e3e5e8;border-radius:14px;padding:28px 24px">
-  <p style="margin:0 0 20px;font-weight:700;font-size:15px"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#ffcf00;margin-right:8px;vertical-align:-1px"></span>Brickworks</p>
-  ${paragraphs.map((one) => `<p style="margin:0 0 16px;white-space:pre-line">${escape(one)}</p>`).join("\n  ")}
-  <p style="margin:24px 0 8px"><a href="${escape(words.action.href)}" style="display:inline-block;background:#ffcf00;color:#14181d;font-weight:650;text-decoration:none;border-radius:10px;padding:11px 18px">${escape(words.action.label)}</a></p>
-</div>
-<p style="font:13px/1.5 ui-sans-serif,-apple-system,'Segoe UI',Roboto,sans-serif;color:#5b6472;max-width:520px;margin:12px auto 0;text-align:center">Brickworks · <a href="${escape(origin)}" style="color:#5b6472">${escape(origin.replace(/^https?:\/\//, ""))}</a></p>
-</div>`;
+  const blocks = [
+    ...words.paragraphs.map((text) => ({ type: "paragraph", text })),
+    ...(words.quote ? [{ type: "quote", text: words.quote.text, by: words.quote.by }] : []),
+    { type: "button", label: words.action.label, href: words.action.href },
+    ...(replyTo ? [{ type: "note", text: "Reply to this email any time: it reaches us." }] : []),
+  ];
+  const { html } = mailOf({ subject: words.subject, preheader: words.preheader || words.paragraphs[0] || "", blocks, origin });
   return { subject: words.subject, text, html };
 }
 
