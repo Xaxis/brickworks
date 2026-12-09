@@ -42,6 +42,10 @@ var _facts_head: HBoxContainer
 var _facts_pad: MarginContainer
 ## The selection's region's whole: its card and actions, padded.
 var _card_pad: MarginContainer
+## Whether the facts stand under the selection, and what it was decided for
+## (_size_split).
+var _facts_fit: bool = true
+var _fit_decided_for: Array = []
 ## The selection's size, under its card: shown while parts are selected.
 var _picked: GridContainer
 var _picked_size: Label
@@ -136,6 +140,9 @@ func _ready() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.name = "Scroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# Its bar's room kept whether the bar shows or not: the card's words wrap
+	# at one width, so its whole height (_size_split) does not move with it.
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var pad := MarginContainer.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -290,18 +297,26 @@ func _size_split() -> void:
 	# facts' whole height put Notes, Clone, Hide and Delete behind the card's
 	# scroller, what columns_probe guards (appux371: only X and Y in sight).
 	# A height dragged to, or the facts folded, is the person's and is kept.
+	# The room rounded down, so the card is never a unit short of its whole
+	# and its scroller never shows for it. Whether the facts stand under it at
+	# all is decided once a selection, a height and a language, never as the
+	# facts' or the card's words are laid out again: decided on every change,
+	# the region put away and brought back made the facts' wrapped words
+	# measure again, and the layout never settled (languages_probe, 12-09).
 	var own: bool = _split.is_folded() or not is_equal_approx(_split.asked_tall(), _split.default_tall)
-	var room: float = _split.size.y - BwSplit.LINE - _card_pad.get_combined_minimum_size().y
-	var facts_fit: bool = true
-	if _split.first().visible and _split.size.y > 0.0 and not own and room < wanted:
-		if room >= _split.least_second:
-			wanted = ceilf(room)
-		else:
-			facts_fit = false
+	var room: float = floorf(_split.size.y - BwSplit.LINE - _card_pad.get_combined_minimum_size().y)
+	var selecting: bool = _split.first().visible and _split.size.y > 0.0 and not own
+	var key: Array = [selecting, shell.builder.selection_revision, roundi(_split.size.y),
+		TranslationServer.get_locale()]
+	if key != _fit_decided_for:
+		_fit_decided_for = key
+		_facts_fit = not selecting or room >= minf(wanted, _split.least_second)
+	if selecting and _facts_fit and room < wanted:
+		wanted = maxf(room, _split.least_second)
 	_split.default_tall = wanted
 	_split.least_first = 120.0
-	if _split.second().visible != facts_fit:
-		_split.second().visible = facts_fit
+	if _split.second().visible != _facts_fit:
+		_split.second().visible = _facts_fit
 	_split.queue_sort()
 
 
