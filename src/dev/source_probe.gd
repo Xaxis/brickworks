@@ -101,7 +101,8 @@ func _run() -> void:
 		if not _check("Background: %s chosen" % called, picked and dialog.settings.stage == stage):
 			continue
 		var started: int = Time.get_ticks_msec()
-		await _click(controls["render_picture"])
+		await _click(controls["render_kind_picture"])
+		await _click(controls["render_go"])
 		for _n: int in 3000:
 			if not dialog.is_rendering():
 				break

@@ -390,7 +390,8 @@ func _filmed() -> void:
 			motions.item_selected.emit(n)
 	await _click(dialog.controls_by_name()["render_quick"])
 	await _shot("3_dialog")
-	await _click(dialog.controls_by_name()["render_animation"])
+	await _click(dialog.controls_by_name()["render_kind_animation"])
+	await _click(dialog.controls_by_name()["render_go"])
 	for _n: int in 20000:
 		await process_frame
 		if not dialog.is_rendering():

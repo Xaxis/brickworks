@@ -151,7 +151,8 @@ func _doors() -> void:
 	# Cancel a few frames in, as a person does.
 	var webps: int = _count(".webp")
 	_select("Open the doors")
-	await _click(_dialog.controls_by_name()["render_animation"])
+	await _click(_dialog.controls_by_name()["render_kind_animation"])
+	await _click(_dialog.controls_by_name()["render_go"])
 	for _n: int in 600:
 		await process_frame
 		if _dialog._working == "animation" and _dialog._progress.value > 0.3:
@@ -283,8 +284,8 @@ func _open_dialog() -> void:
 	await _frames(6)
 	var inside: Rect2 = _dialog.get_global_rect()
 	var out := PackedStringArray()
-	for key: String in ["render_motion", "render_camera_seen", "render_camera_moves", "render_animation",
-			"render_turntable", "render_picture"]:
+	for key: String in ["render_motion", "render_camera_seen", "render_camera_moves",
+			"render_kind_animation", "render_kind_turntable", "render_kind_picture", "render_go"]:
 		var control: Control = named[key]
 		if not control.is_visible_in_tree() or not inside.encloses(control.get_global_rect()):
 			out.append(key)
@@ -338,7 +339,8 @@ func _select_camera(key: String) -> void:
 func _render(name: String, camera: String) -> Dictionary:
 	_select(name)
 	await _click(_dialog.controls_by_name()[camera])
-	await _click(_dialog.controls_by_name()["render_animation"])
+	await _click(_dialog.controls_by_name()["render_kind_animation"])
+	await _click(_dialog.controls_by_name()["render_go"])
 	for _n: int in 20000:
 		await process_frame
 		if not _dialog.is_rendering():

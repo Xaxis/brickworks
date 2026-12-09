@@ -127,10 +127,23 @@ var _building_note: Label
 ## video2: what a turntable, an animation and a building are kept as.
 var _kept_as: Array[Button] = []
 var _kept_note: Label
+## What it makes, the foot's choice (Picture, Turntable, Animation, Building),
+## and its one Render, which makes the kind chosen.
 var _picture_button: Button
 var _turntable_button: Button
 var _animation_button: Button
 var _building_button: Button
+var _go: Button
+## The foot: the choice of what to make at the left, the answers at the right.
+var _foot: BoxContainer
+var _kinds: HBoxContainer
+const KINDS: Array[String] = ["picture", "turntable", "animation", "building"]
+const KIND_WORDS: Array[String] = ["Render picture", "Render turntable", "Render animation",
+	"Render building"]
+const KIND_TIPS: Array[String] = ["Draw it at the size and quality chosen, and keep it",
+	"Turn the model round once and keep every frame as an animation",
+	"Play the motion chosen under Animation and keep every frame",
+	"The model built up step by step, as the timeline builds it, kept as a video"]
 var _cancel_button: Button
 var _finish_button: Button
 var _again_button: Button
@@ -464,28 +477,40 @@ func _build() -> void:
 	left.add_child(_meter)
 	_progress = _meter.bar
 	_progress.step = 0.001
-	# Its acts flow onto a second line where the room is short (ButtonFlow):
-	# four on one row ran off a phone's sheet at both sides (uxaudit).
-	var actions := HFlowContainer.new()
-	actions.theme_type_variation = &"ButtonFlow"
-	left.add_child(actions)
-	_picture_button = _button(actions, "Render picture", func() -> void: _start("picture"),
-		"Draw it at the size and quality chosen, and keep it", true)
-	_turntable_button = _button(actions, "Render turntable", func() -> void: _start("turntable"),
-		"Turn the model round once and keep every frame as an animation")
-	_animation_button = _button(actions, "Render animation", func() -> void: _start("animation"),
-		"Play the motion chosen under Animation and keep every frame")
-	_building_button = _button(actions, "Render building", func() -> void: _start("building"),
-		"The model built up step by step, as the timeline builds it, kept as a video")
-	_cancel_button = _button(actions, "Cancel", _cancel, "Stop rendering (Escape)")
-	_cancel_button.visible = false
+	# What to make, one choice, and one Render, in the dialog's foot under
+	# everything (BwDialog.foot): "Render picture", "Render turntable",
+	# "Render animation" and "Render building" stood in a row there, four
+	# buttons as loud as each other beside one yellow (uxaudit4 #5). The
+	# choice follows what was set last (a turntable's frames, a motion), as
+	# Return did; Render says what it makes.
+	var kinds := HBoxContainer.new()
+	kinds.name = "Kinds"
+	var made: Array[Button] = _segments(kinds, ["Picture", "Turntable", "Animation", "Building"], 0,
+		func(n: int) -> void: _make_default(KINDS[n]))
+	# On one line as wide as the choices' column (a flow asks only for its
+	# widest segment, and stood them one under another), the whole sheet wide
+	# on a phone (_lay_out_for_room).
+	(kinds.get_child(0) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	kinds.custom_minimum_size.x = 360.0
+	_kinds = kinds
+	_picture_button = made[0]
+	_turntable_button = made[1]
+	_animation_button = made[2]
+	_building_button = made[3]
+	for n: int in made.size():
+		made[n].tooltip_text = KIND_TIPS[n]
+	_foot = BwDialog.foot([], kinds)
+	var acts: Control = _foot.get_node(^"Answers") as Control
 	# A path-traced picture gets cleaner while it is watched (photoreal28): it
 	# can be stopped where it is and kept.
-	_finish_button = _button(actions, "Finish now", _finish,
+	_again_button = _button(acts, "Download again", _again, "")
+	_again_button.visible = false
+	_finish_button = _button(acts, "Finish now", _finish,
 		"Keep the picture being drawn as clean as it is now")
 	_finish_button.visible = false
-	_again_button = _button(actions, "Download again", _again, "")
-	_again_button.visible = false
+	_cancel_button = _button(acts, "Cancel", _cancel, "Stop rendering (Escape)")
+	_cancel_button.visible = false
+	_go = _button(acts, "Render picture", func() -> void: _start(_default), KIND_TIPS[0], true)
 
 	# The choices.
 	var scroll := ScrollContainer.new()
@@ -763,6 +788,10 @@ func _lay_out_for_room() -> void:
 	var narrow: bool = BwTheme.narrow(get_viewport().get_visible_rect().size.x
 		/ BwTheme.surface_scale_now())
 	_body.vertical = narrow
+	# The foot upright on a phone: what to make over the answers.
+	if _foot != null:
+		_foot.vertical = narrow
+		_kinds.custom_minimum_size.x = 0.0 if narrow else 360.0
 	# The picture as wide as the sheet, a third of it tall: its 600 x 400
 	# held the sheet 600 wide.
 	_preview.custom_minimum_size = Vector2(0, 200) if narrow else Vector2(PREVIEW)
@@ -791,15 +820,21 @@ static func _strong(button: Button, strong: bool) -> void:
 	button.theme_type_variation = &"PrimaryButton" if strong else &""
 
 
-## Return renders [param kind] from now on, its button drawn strong.
+## Render (and Return) makes [param kind] from now on: its choice marked in
+## the foot, and Render saying what it makes.
 func _make_default(kind: String) -> void:
-	if kind == _default:
-		return
 	_default = kind
-	var buttons: Dictionary = {"picture": _picture_button, "turntable": _turntable_button,
-		"animation": _animation_button, "building": _building_button}
-	for each: String in buttons:
-		_strong(buttons[each], each == kind)
+	var at: int = maxi(KINDS.find(kind), 0)
+	BwSegmented.press_only([_picture_button, _turntable_button, _animation_button,
+		_building_button][at])
+	_go.text = KIND_WORDS[at]
+	_go.tooltip_text = KIND_TIPS[at]
+	_go.disabled = is_rendering() or (kind == "animation" and _animation_button.disabled)
+
+
+## Its foot, for the dialog that holds it to keep under the body (BwPanel).
+func dialog_foot() -> Control:
+	return _foot
 
 
 ## "White" as a backdrop, in its own words: not LDraw's colour of that
@@ -963,6 +998,7 @@ func _list_motions() -> void:
 		_motion.set_item_metadata(0, "")
 	_motion.disabled = names.is_empty() or is_rendering()
 	_animation_button.disabled = names.is_empty() or is_rendering()
+	_go.disabled = is_rendering() or (_default == "animation" and names.is_empty())
 
 
 ## The motion Animation draws, by name: MotionRender.ALL for every one in
@@ -1718,15 +1754,17 @@ func controls_by_name() -> Dictionary:
 		named_controls["render_frames_" + _frames[n].text] = _frames[n]
 	for n: int in _lengths.size():
 		named_controls["render_length_%d" % BuildRender.LENGTHS[n]] = _lengths[n]
-	named_controls["render_building"] = _building_button
+	# What to make, chosen in the foot, and the one Render that makes it
+	# (uxfixE): a check chooses render_kind_turntable, then presses render_go.
+	for n: int in KINDS.size():
+		named_controls["render_kind_" + KINDS[n]] = [_picture_button, _turntable_button,
+			_animation_button, _building_button][n]
+	named_controls["render_go"] = _go
 	# video2.
 	named_controls["render_kept_webp"] = _kept_as[0]
 	named_controls["render_kept_gif"] = _kept_as[1]
 	named_controls["render_camera_seen"] = _cameras[0]
 	named_controls["render_camera_moves"] = _cameras[1]
-	named_controls["render_picture"] = _picture_button
-	named_controls["render_turntable"] = _turntable_button
-	named_controls["render_animation"] = _animation_button
 	named_controls["render_motion"] = _motion
 	named_controls["render_cancel"] = _cancel_button
 	named_controls["render_finish"] = _finish_button

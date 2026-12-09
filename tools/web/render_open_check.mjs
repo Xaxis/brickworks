@@ -272,7 +272,7 @@ async function open(label) {
   let drawing = false;
   while (Date.now() - t0 < 240000) {
     const seen = await page.evaluate(() => ({ render: window.brickworksRender || {},
-      picture: Boolean((window.brickworksControls || {}).render_picture), t: performance.now() }));
+      picture: Boolean((window.brickworksControls || {}).render_go), t: performance.now() }));
     if (shown === null && seen.picture) shown = seen.t - from;
     status = seen.render.status || "";
     drawing = drawing || seen.render.working === "draft";
