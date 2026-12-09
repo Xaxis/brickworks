@@ -948,6 +948,8 @@ var _sections: Array[Button] = []
 var _section: String = "step"
 ## Whether [signal booklet_toggled] last said it was open.
 var _booklet_told: bool = false
+## The step's look in words as they were (page_state's "look"), its label a sentence.
+var _look_words: String = ""
 ## The order chosen from the "…" menu's Order rows: its ids from here.
 const ORDER_IDS := 100
 
@@ -2858,7 +2860,7 @@ func page_state() -> Dictionary:
 	return {"order": MODES[_mode], "caption": _caption.text, "pieces": _pieces_said,
 		"at": [_shown, _length()],
 		# How the booklet prints the step showing, as the Booklet row says.
-		"look": _look_said.text if _looks != null and _looks.visible
+		"look": _look_words if _looks != null and _looks.visible
 			and (booklet_panel == null or booklet_panel.visible) else "",
 		# Edit steps on, and the Booklet's panel open (stepsbar).
 		"editing_steps": is_editing_steps(), "booklet": booklet_open(),
@@ -3407,6 +3409,9 @@ func _show_look() -> void:
 			if inside.authored_step >= 0 else ""
 		said = "%s step %d %s; step %d %s" % [inside.assembly, inside.callout_step,
 			turned if not turned.is_empty() else "as the callout faces", at.number, said]
+	# Said as a sentence; told to a check or a session as the words were
+	# (page_state's "look": "turned 45°", "a page alone").
+	_look_words = said
 	_look_said.text = said.left(1).to_upper() + said.substr(1)
 	_look_said.tooltip_text = _look_said.text
 
