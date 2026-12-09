@@ -13991,7 +13991,7 @@ func _show_together() -> void:
 	if _together_made == null:
 		return
 	var live: bool = bool(_together_made.get("live"))
-	_bar.show_builders(_together_made.get("people") as Array, _together_made as Together, live)
+	_bar.show_builders(_together_made.get("people") as Array, _together_made, live)
 	# A session joined by its link, at a desk: its tab beside the Inspector
 	# from the start, the Inspector still shown.
 	if live and _together_dialog == null and _together_docks():

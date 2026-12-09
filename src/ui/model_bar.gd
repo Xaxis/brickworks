@@ -476,7 +476,7 @@ func _build() -> void:
 ## A Build together session as it is now (Together's people, whether one is
 ## live): the faces beside Share, and the bar fitted again when they came,
 ## went or changed its width. Never on the plain header (the viewer, Build it).
-func show_builders(people: Array, together: Together, live: bool) -> void:
+func show_builders(people: Array, together: Node, live: bool) -> void:
 	if builders == null:
 		return
 	_builders_told = [people, together, live]

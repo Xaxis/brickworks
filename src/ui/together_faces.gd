@@ -32,12 +32,14 @@ var _shown: Dictionary = {"faces": 0, "more": 0, "names": []}
 
 
 ## [param person] ({who, name, here}) as a face [param across] wide: their
-## letter on their session colour, dimmed while away.
-static func face_of(person: Dictionary, together: Together, across: float) -> BwFace:
+## letter on their session colour, dimmed while away. [param together] is
+## the session (a Together, named as a Node: the app bar is the first
+## screen's, and Together is loaded later, tests/test_later.py).
+static func face_of(person: Dictionary, together: Node, across: float) -> BwFace:
 	var face: BwFace = BwFace.made(across)
 	face.show_person({"name": str(person.get("name", ""))})
-	if together != null:
-		face.tone = together.colour_of(str(person.get("who", "")))
+	if together != null and together.has_method(&"colour_of"):
+		face.tone = together.call(&"colour_of", str(person.get("who", "")))
 	face.queue_redraw()
 	if not bool(person.get("here", false)):
 		face.modulate.a = AWAY
@@ -72,7 +74,7 @@ func retheme() -> void:
 ## The session as it is: [param people] as Together has them (this person
 ## among them, never shown here), [param live] whether one is. True when its
 ## width or whether it shows changed, for the bar to fit itself again.
-func show_people(people: Array, together: Together, live: bool) -> bool:
+func show_people(people: Array, together: Node, live: bool) -> bool:
 	var was_shown: bool = visible
 	var was_wide: float = custom_minimum_size.x
 	visible = live
