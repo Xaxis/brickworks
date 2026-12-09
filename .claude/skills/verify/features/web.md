@@ -5691,8 +5691,10 @@ plan with Claude as the client.
   (heading, paragraph with `**bold**` and `[words](link)`, button,
   picture by site path or upload to `mail-pictures`, model by its link,
   divider; moved and taken out), the preview of the server's exact HTML
-  (`announce_mail_view`, POST, not audited) at desktop or phone width,
-  light or dark, Send me a test (`announce_test`: the owner's own address
+  (`announce_mail_view`, POST, not audited) at its true sizes, the
+  desktop's 600 px column beside a 375 px phone, never scaled, light or
+  dark; news by email refused (409) with no postal address set under
+  Settings, said first on the desk and in Review; Send me a test (`announce_test`: the owner's own address
   only, [Test], the same words once an hour), and on Sent each mail's
   delivered, opened, clicked, bounced from `mail_events`
   (`announce_mail_stats`). The design is in the press's hash; one with
@@ -5711,8 +5713,9 @@ plan with Claude as the client.
   --url=http://127.0.0.1:PORT --out=DIR`. A throwaway chooses news, is
   found by her address and picked; the email designed, a model read from
   the gallery, a block moved and one taken out; the preview's subject,
-  blocks, bold and card, Dark drawing the dark card, Phone narrowing the
-  frame; kept and opened again with her chip and every block; Send me a
+  blocks, bold and card, Dark drawing the dark card, the desktop frame 624
+  px with its 600 px card and the phone's 375, neither scaled, side by side
+  at 1440, a paragraph's marks clean in the plain part; kept and opened again with her chip and every block; Send me a
   test to the owner's own address only; Review and Send now to the one
   picked, on Sent "1 picked"; pictures at 1280 and 390 light and dark,
   nothing sideways, every control named. Passes on "mail_desk: all ok".

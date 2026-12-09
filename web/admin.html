@@ -305,10 +305,9 @@
   @media (width >= 1180px) { [data-section="announcements"] .with-preview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
   /* The mail desk (mailer1, admin-announce.js): who it is for, the people picked, the email's blocks, and the
      preview of exactly what is sent, desktop or phone, light or dark. */
+  /* The form, then the preview under it across the column, so the email shows at its true sizes. */
   [data-section="announcements"] .desk { display: grid; gap: var(--s-4); align-items: start; margin-top: var(--s-4); }
-  @media (width >= 1180px) { [data-section="announcements"] .desk { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); }
-    .desk-preview { position: sticky; top: var(--s-4); } }
-  .desk > .console-form { margin-top: 0; max-width: none; }
+  .desk > .console-form { margin-top: 0; max-width: 760px; }
   .desk fieldset { display: grid; gap: var(--s-3); min-width: 0; margin: 0; padding: var(--s-4) 0 0; border: 0; border-top: 1px solid var(--line); }
   .desk fieldset.mail-design > legend { float: left; width: 100%; padding: 0; margin: 0 0 var(--s-1); font-weight: 650; }
   .desk fieldset.mail-design > legend + * { clear: left; }
@@ -351,15 +350,22 @@
   .desk-preview .preview-head h3 { margin: 0; }
   .desk-preview .preview-tools { display: flex; flex-wrap: wrap; gap: var(--s-2); }
   .inbox-line { display: grid; gap: 2px; padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-2);
-    background: var(--bg-soft); font-size: var(--t-small); min-width: 0; }
+    background: var(--bg-soft); font-size: var(--t-small); min-width: 0; max-width: 600px; }
   .inbox-line b, .inbox-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .inbox-line .from { display: flex; justify-content: space-between; gap: var(--s-2); }
   .inbox-line .from small, .inbox-line .pre { color: var(--ink-faint); }
-  /* The ground a mail app puts the email on, light or dark, whatever the console's own theme. */
-  .mail-frame { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--ground-light); }
+  /* The email at its true sizes, never scaled: a desktop's mail app (624 px: the 600 px column and its margins) beside a
+     phone (375 px), on the ground a mail app puts it on, light or dark, whatever the console's own theme. Where the
+     column is too narrow for both side by side, the phone goes under the desktop, still at its size. */
+  .mail-frames { display: flex; flex-wrap: wrap; gap: var(--s-4); align-items: flex-start; }
+  /* On a screen narrower than a frame (the console on a phone), the frame scrolls in its own place, still at its size. */
+  .mail-size { display: grid; gap: var(--s-2); margin: 0; min-width: 0; max-width: 100%; overflow-x: auto; }
+  .mail-size > figcaption { font-size: var(--t-small); color: var(--ink-soft); }
+  .mail-frame { box-sizing: content-box; width: 624px; overflow: hidden; border: 1px solid var(--line);
+    border-radius: var(--r-2); background: var(--ground-light); }
+  .mail-frame.phone { width: 375px; border: 6px solid var(--line-strong); border-radius: 28px; }
   .mail-frame.dark { background: var(--ground-dark); }
-  .mail-frame iframe { display: block; border: 0; transform-origin: 0 0; background: transparent; }
-  .mail-frame.phone { width: 390px; max-width: 100%; margin: 0 auto; border-radius: 28px; border-width: 6px; border-color: var(--line-strong); }
+  .mail-frame iframe { display: block; width: 100%; border: 0; background: transparent; }
   .announce-shown[hidden], .mail-view[hidden] { display: none; }
   .mail-view { display: grid; gap: var(--s-3); min-width: 0; }
   /* A link in a row or a sheet's facts, by finger: as tall as a button. */

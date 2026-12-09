@@ -70,7 +70,9 @@ import { designOf, pickedAudience, pickedOf, TESTS_AN_HOUR } from "./_mail_desk.
 const DAY = 864e5;
 const notYet = (trouble) => /: 404$/.test(String(trouble?.message || ""));
 const NOT_YET = "Not open yet: supabase/announce.sql is not applied.";
-const DESK_NOT_YET = "The mail desk is not open yet: supabase/mail_desk.sql is not applied. Untick the design and the people "
+export const NO_ADDRESS = "News by email carries your postal address at its foot, and none is set: set it under Announcements › "
+  + "Settings, then send. Nothing was sent.";
+const DESK_NOT_YET ="The mail desk is not open yet: supabase/mail_desk.sql is not applied. Untick the design and the people "
   + "picked to keep it as before.";
 export const MOST_TITLE = 120;
 export const MOST_BODY = 1000;
@@ -495,6 +497,9 @@ export async function announceSend(request, response, claims) {
   }
   const reach = await rpc("announce_count", { p_audience: row.audience, p_test: tests });
   if (!at && !(Number(reach?.count) > 0)) throw new AuthError(`Nobody is ${audienceSaid(row.audience)} now: there is nobody to send it to.`, 409);
+  // News by email carries the owner's postal address (CAN-SPAM), the one set
+  // under Settings and never a stand-in: with none, nothing is sent.
+  if (row.email && !row.test && !(await addressOf("live"))) throw new AuthError(NO_ADDRESS, 409);
   const { most } = await mostOf(request);
   const said = await rpc("announce_press", { p_id: row.id, p_test: tests, p_changed: changed,
     p_by: String(claims?.email || "the owner").slice(0, 320), p_hash: hash, p_at: at, p_most: most });
@@ -778,6 +783,9 @@ export async function mailRound(id, most = ROUND) {
   const key = process.env.RESEND_API_KEY;
   if (!mailReady()) return { ...out, said: `no ${mailMissing().map((one) => one.name).join(" or ")} here` };
   const address = await addressOf("live");
+  // Never without the owner's postal address: the mail waits until it is set
+  // again (a scheduled one whose address was cleared since it was pressed).
+  if (!address) return { ...out, said: "no postal address set under Settings" };
   // The words in the key too: a batch Resend refused, taken again after an
   // edit, is new mail to it, never the same request with another body.
   const words = createHash("sha256").update(JSON.stringify([row.title, row.body, row.link])).digest("hex");

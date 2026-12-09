@@ -32,10 +32,9 @@ const MOST_PICKED = 500;
 // The email's design as typed: its blocks, and the people picked by hand.
 let blocks = [];
 let picked = [];
-// What the preview shows: the email or their Notifications, at a desktop's
-// width or a phone's, light or dark.
+// What the preview shows: the email (a desktop's width beside a phone's) or
+// their Notifications, light or dark.
 let showing = "page";
-let width = "desktop";
 let scheme = "light";
 const STATE = { draft: "Draft", scheduled: "Scheduled", sent: "Sent", withdrawn: "Withdrawn" };
 const MONTHS = Array.from({ length: 12 }, (_, at) => new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" })
@@ -91,6 +90,7 @@ function build() {
           <label class="choice"><input type="checkbox" name="email" id="announce-email">
             <span>Email it too, to those of them who chose Brickworks news in their Settings</span></label>
           <p class="note" id="announce-email-note"></p>
+          <p class="note bad" id="announce-address-said" role="status" hidden></p>
           <label><span class="counted">Subject <small>the title when left empty</small></span>
             <input name="subject" id="announce-subject" autocomplete="off"></label>
           <label><span class="counted">Preview text <small>shown after the subject in an inbox</small></span>
@@ -117,16 +117,20 @@ function build() {
             <button type="button" data-show="page" aria-pressed="false">Their Notifications</button></div></div>
         <div class="mail-view" id="announce-mail-view">
           <div class="preview-tools">
-            <div class="segmented" role="group" aria-label="Width" id="announce-width">
-              <button type="button" data-width="desktop" aria-pressed="true">Desktop</button>
-              <button type="button" data-width="phone" aria-pressed="false">Phone</button></div>
             <div class="segmented" role="group" aria-label="Light or dark" id="announce-scheme">
               <button type="button" data-scheme="light" aria-pressed="true">Light</button>
               <button type="button" data-scheme="dark" aria-pressed="false">Dark</button></div>
           </div>
           <div class="inbox-line" id="announce-inbox"><div class="from"><b>Brickworks</b><small>now</small></div>
             <span id="announce-inbox-subject"></span><span class="pre" id="announce-inbox-pre"></span></div>
-          <div class="mail-frame" id="announce-mail-frame" hidden><iframe title="The email, exactly as it is sent" sandbox="allow-same-origin"></iframe></div>
+          <div class="mail-frames">
+            <figure class="mail-size"><figcaption>A desktop's mail app: the 600 px column, at its true size</figcaption>
+              <div class="mail-frame" id="announce-mail-frame" hidden><iframe title="The email at a desktop's width, exactly as it is sent"
+                sandbox="allow-same-origin"></iframe></div></figure>
+            <figure class="mail-size"><figcaption>A phone, 375 px wide, at its true size</figcaption>
+              <div class="mail-frame phone" id="announce-mail-phone" hidden><iframe title="The email at a phone's width, exactly as it is sent"
+                sandbox="allow-same-origin"></iframe></div></figure>
+          </div>
           <p class="note" id="announce-mail-said" role="status">Exactly the HTML that is sent; each person's carries their own unsubscribe link.</p>
         </div>
         <div class="announce-shown" id="announce-shown" hidden></div>
@@ -227,13 +231,12 @@ function desk() {
       previewSoon();
     });
   }
-  for (const [id, set] of [["announce-show", (v) => show(v)], ["announce-width", (v) => { width = v; drawFrame(); }],
-    ["announce-scheme", (v) => { scheme = v; drawFrame(); }]]) {
+  for (const [id, set] of [["announce-show", (v) => show(v)], ["announce-scheme", (v) => { scheme = v; drawFrame(); }]]) {
     $(id).addEventListener("click", (event) => {
       const button = event.target.closest("button");
       if (!button) return;
       for (const one of $(id).querySelectorAll("button")) one.setAttribute("aria-pressed", String(one === button));
-      set(button.dataset.show || button.dataset.width || button.dataset.scheme);
+      set(button.dataset.show || button.dataset.scheme);
     });
   }
   $("announce-test").addEventListener("click", () => sendTest());
@@ -272,7 +275,6 @@ function desk() {
     }
   });
   $("announce-upload").addEventListener("change", () => upload());
-  window.addEventListener("resize", () => fitFrame());
   show(showing);
 }
 
@@ -388,7 +390,8 @@ function blockItem(block, at) {
     up.addEventListener("click", () => { uploading = block; $("announce-upload").click(); });
     item.append(make("div", "two", field("src", "Picture", { placeholder: "/img/… or upload one", inputMode: "url" }),
       field("alt", "What it shows, for those who see no pictures")), field("href", "Where a press on it goes (optional)",
-      { placeholder: "/gallery", inputMode: "url" }), make("div", "row", up));
+      { placeholder: "/gallery", inputMode: "url" }), make("div", "row", up),
+    make("p", "found", "A PNG or JPEG shows in every mail app; Outlook on Windows shows no WebP."));
   }
   if (block.type === "model") {
     const found = make("p", "found", block.name ? `${block.name}${block.by ? `, by @${block.by}` : ""}${block.parts ? ` · ${block.parts} parts` : ""}`
@@ -478,38 +481,32 @@ async function mailView() {
   drawFrame();
 }
 
-/// The email in its frame: its dark rules always (Dark) or never (Light),
-/// as a mail app in that mode draws it; its pictures from this site's own
-/// address while this is not brickworks.diy (a preview, this machine),
-/// which the page's policy lets in.
+/// The email in both frames at their true sizes, a desktop's (the 600 px
+/// column) beside a phone's (375 px), never scaled: its dark rules always
+/// (Dark) or never (Light), as a mail app in that mode draws it; its
+/// pictures from this site's own address while this is not brickworks.diy
+/// (a preview, this machine), which the page's policy lets in.
 function drawFrame() {
-  const frame = $("announce-mail-frame");
-  frame.classList.toggle("phone", width === "phone");
-  frame.classList.toggle("dark", scheme === "dark");
-  // Nothing drawn yet (the first design not right): no empty frame.
-  frame.hidden = !mailHtml;
-  if (!mailHtml) return;
-  const iframe = frame.querySelector("iframe");
   let html = mailHtml.replace("@media (prefers-color-scheme:dark){", scheme === "dark" ? "@media all{" : "@media not all{");
   if (location.origin !== "https://brickworks.diy") html = html.replaceAll("https://brickworks.diy/", `${location.origin}/`);
-  iframe.onload = () => fitFrame();
-  iframe.srcdoc = html;
+  for (const id of ["announce-mail-frame", "announce-mail-phone"]) {
+    const frame = $(id);
+    frame.classList.toggle("dark", scheme === "dark");
+    // Nothing drawn yet (the first design not right): no empty frame.
+    frame.hidden = !mailHtml;
+    if (!mailHtml) continue;
+    const iframe = frame.querySelector("iframe");
+    iframe.onload = () => fitFrame(iframe);
+    iframe.srcdoc = html;
+  }
 }
 
-/// The frame as tall as the email, at its width, scaled to fit the column.
-function fitFrame() {
-  const frame = $("announce-mail-frame");
-  const iframe = frame?.querySelector("iframe");
+/// [iframe] as tall as the email in it, so the page scrolls, not the frame.
+function fitFrame(iframe) {
   const doc = iframe?.contentDocument;
   if (!doc?.documentElement) return;
-  const wide = width === "phone" ? 378 : 680;
-  iframe.style.width = `${wide}px`;
-  iframe.style.height = "200px";
-  const tall = doc.documentElement.scrollHeight;
-  const k = Math.min(1, (frame.clientWidth || wide) / wide);
-  iframe.style.height = `${tall}px`;
-  iframe.style.transform = k < 1 ? `scale(${k})` : "";
-  frame.style.height = `${Math.ceil(tall * k)}px`;
+  iframe.style.height = "100px";
+  iframe.style.height = `${doc.documentElement.scrollHeight}px`;
 }
 
 /// Send me a test: the kept draft (kept first) to the owner's own address.
@@ -640,6 +637,13 @@ function drawEmail() {
   say("announce-email-note", state.test ? "Never by email here: this is the checks' own pool (a preview, or ?tests=1), which mails nobody."
     : !state.mail ? `Never by email here: this site has no ${missingWords()}.`
       : "Off unless you tick it. In-app reaches everyone it is for; the email only those who chose news, with one-click unsubscribe.");
+  // News by email carries the owner's postal address, set under Settings;
+  // with none, the server refuses the send, and the desk says so first.
+  const missing = !state.test && !state.address;
+  const line = $("announce-address-said");
+  line.hidden = !missing;
+  line.textContent = missing ? "No postal address is set, so news by email is refused: set it under Settings (the tab above) "
+    + "before you send. Nothing stands in for it." : "";
 }
 
 /// A cell of whole numbers, for the table's counts.
@@ -1128,6 +1132,9 @@ async function review() {
     ...(row.email ? [make("p", "note", `The email: “${row.mail?.subject || row.title}”, ${row.mail?.blocks?.length
       ? `its ${row.mail.blocks.length} blocks as the preview shows them` : "the title, the words and the link"}, only to those who chose news.`)]
       : []),
+    // Said before the press, as the server will refuse it.
+    ...(row.email && !row.test && !state.address ? [make("p", "note bad", "No postal address is set, so this cannot go by email: "
+      + "set it under Settings first.")] : []),
     place,
   ];
   const now = act("Send now", () => press(row, null, note), "cta");

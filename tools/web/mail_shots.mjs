@@ -2,7 +2,12 @@
 // and of the desk that writes it (/admin › Announcements), for a look by eye:
 // desktop and phone, light and dark, with a contact sheet of each.
 //
-//   node tools/web/mail_shots.mjs --out=DIR [--port=15310] [--desk=URL]
+//   node tools/web/mail_shots.mjs --out=DIR [--port=15310] [--desk=URL] [--relay=URL] [--model=ID]
+//
+// With SUPABASE_URL and the secret key in the environment the news mail's
+// model card (--model, Kingfisher Lock by default) is read from the gallery
+// as the desk reads it, and --relay=URL (a local relay_server) serves its
+// picture; without them the news mail has no model card.
 //
 // The mails are drawn by the site's own renderers (otp.js letterOf,
 // _notify.js render, _announce.js announceMail and the desk's blocks), over
@@ -32,21 +37,29 @@ async function mails() {
   const { announceMail } = await import("../../api/_announce.js");
   const { sampleOwnerMail } = await import("../../api/_notify.js");
   process.env.NEWS_UNSUB_SECRET ||= "pictures-only-not-a-secret";
-  const news = announceMail({ id: 1, title: "The studio, rebuilt", body: "", link: "/app", mail: {
-    subject: "The studio, rebuilt from the ground up", preheader: "Fixed panels that fold, one menu, and a parts browser that finds anything.",
-    blocks: [
-      { type: "heading", text: "The studio, rebuilt from the ground up" },
-      { type: "paragraph", rich: true, text: "Every panel now has its own place, folds to the edge with one press, and remembers how you left it. "
-        + "The menus read the same everywhere, and the **parts browser** finds any of 60,000 parts as you type." },
-      { type: "picture", src: "/img/hero/studio-desktop-1440.webp", alt: "The new studio", href: "/app" },
-      { type: "button", label: "Open the studio", href: "/app" },
-      { type: "divider" },
-      { type: "heading", text: "Built this week", level: 2 },
-      { type: "model", name: "A tower that stands up", by: "brickworks", parts: 412, picture: "/img/stability-720.webp", href: "/m/mark" },
-      { type: "paragraph", text: "Questions or ideas? [Tell us in Talk](/talk), or reply to this email.", rich: true },
-    ] } }, "00000000-0000-4000-8000-000000000000", "https://brickworks.diy", "Brickworks\n1 Main Street\nSpringfield");
+  // The design as the desk keeps it (api/_mail_desk.js designOf): every
+  // paragraph the owner's, so its marks are drawn; the model's card read
+  // from the gallery by its link (SUPABASE_URL and the secret key in the
+  // environment, read only), its picture the model's own (/m/ID.png, from
+  // --relay when given). No postal address: none stands in for the owner's.
+  const { designOf } = await import("../../api/_mail_desk.js");
+  const blocks = [
+    { type: "heading", text: "The studio, rebuilt from the ground up" },
+    { type: "paragraph", text: "Every panel now has its own place, folds to the edge with one press, and remembers how you left it. "
+      + "The menus read the same everywhere, and the **parts browser** finds any of 60,000 parts as you type." },
+    { type: "picture", src: "/img/hero/studio-desktop-1440.webp", alt: "The new studio", href: "/app" },
+    { type: "button", label: "Open the studio", href: "/app" },
+    { type: "divider" },
+    { type: "heading", text: "Built this week", level: 2 },
+    ...(process.env.SUPABASE_URL ? [{ type: "model", id: String(args.model || "aWxeVoBLKr") }] : []),
+    { type: "paragraph", text: "Questions or ideas? [Tell us in Talk](/talk), or reply to this email." },
+  ];
+  const mail = await designOf({ subject: "The studio, rebuilt from the ground up",
+    preheader: "Fixed panels that fold, one menu, and a parts browser that finds anything.", blocks }, "https://brickworks.diy");
+  const news = announceMail({ id: 1, title: "The studio, rebuilt", body: "", link: "/app", mail },
+    "00000000-0000-4000-8000-000000000000", "https://brickworks.diy", "");
   return {
-    news: { ...news, html: news.html.replaceAll("https://brickworks.diy/img/", `${origin}/img/`).replaceAll("https://brickworks.diy/mail-mark.png", `${origin}/mail-mark.png`) },
+    news: { ...news, html: news.html.replaceAll("https://brickworks.diy/", `${origin}/`) },
     code: (() => { const m = letterOf("482913"); return { ...m, html: m.html.replaceAll("https://brickworks.diy/mail-mark.png", `${origin}/mail-mark.png`) }; })(),
     owner: (() => { const m = sampleOwnerMail("https://brickworks.diy"); return { ...m, html: m.html.replaceAll("https://brickworks.diy/mail-mark.png", `${origin}/mail-mark.png`) }; })(),
   };
@@ -91,8 +104,15 @@ function deskMock(size, scheme) {
     .replace("</body>", `${fit}</body>`);
 }
 
-const server = createServer((request, response) => {
+const server = createServer(async (request, response) => {
   const url = new URL(request.url, origin);
+  // A model's own picture, as the site serves it: from --relay (a local
+  // relay_server, which reads it from storage as /m/ID.png does live).
+  if (/^\/m\/[A-Za-z0-9_-]+\.png$/.test(url.pathname) && args.relay) {
+    const got = await fetch(`${String(args.relay).replace(/\/+$/, "")}${url.pathname}`).catch(() => null);
+    if (!got?.ok) return response.writeHead(404).end();
+    return response.writeHead(200, { "content-type": "image/png" }).end(Buffer.from(await got.arrayBuffer()));
+  }
   if (url.pathname.startsWith("/__mail/")) {
     const name = url.pathname.slice(8).replace(/\.html$/, "");
     if (!drawn[name]) return response.writeHead(404).end();
