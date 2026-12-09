@@ -331,10 +331,10 @@ func _pixel(control: Control, inset: Vector2) -> Color:
 
 # -- keys --------------------------------------------------------------------
 
-## Main._keyboard_zones' order: the model's room (its keys the model's, no
-## control focused, so never a zone a focused control is in) before its view
-## cube, which this calls the model.
-const ZONE_NAMES: Array[String] = ["app bar", "tool bar", "left rail", "left panel", "tool column", "model room",
+## Main._keyboard_zones' order: the model's room (FocusGuard.MODEL_STOP, the
+## keys the model's there) and then its view cube, which is inside the room:
+## a control of either is the model's.
+const ZONE_NAMES: Array[String] = ["app bar", "tool bar", "left rail", "left panel", "tool column", "model",
 	"model", "right column", "assistant", "right rail", "timeline"]
 ## The order the frame is drawn in, as Tab should first reach each zone.
 const ZONE_ORDER: Array[String] = ["app bar", "tool bar", "left panel", "model", "right column", "timeline"]
