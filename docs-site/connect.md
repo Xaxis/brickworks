@@ -16,7 +16,7 @@ Brickworks has no AI of its own: you bring yours, so it is never limited and Bri
 
 ## Turn the assistant on {#assistant-on}
 
-**Tools › Settings…** ([[,]]), then **Assistant**, and switch on **Show the assistant**, or [open the app with it on](/app?assistant=on). A first visit builds by hand, and with the switch off the assistant's panel, its menu commands and the connector are all gone from the window. In a browser the site and the app share the one choice.
+**Tools › Settings…** ([[Ctrl+,]]), then **Assistant**, and switch on **Show the assistant**, or [open the app with it on](/app?assistant=on). A first visit builds by hand, and with the switch off the assistant's panel, its menu commands and the connector are all gone from the window. In a browser the site and the app share the one choice.
 
 <!-- covers
 ui:assistant on or off
@@ -68,7 +68,7 @@ Measured at the default setting, a small house took 11 minutes and $2.40, and a 
 
 ![Settings' AI page with Another AI, on your own API key chosen: the provider, OpenAI, a box to paste its API key with Show, and Remember on this device.](/docs/img/connect-other-ai.webp "Tools › Settings…, Assistant, AI: Claude…, then Another AI.")
 
-1. **Tools › Settings…** ([[,]]), then **Assistant**, then **AI: Claude…** under its two choices. The link names who designs now.
+1. **Tools › Settings…** ([[Ctrl+,]]), then **Assistant**, then **AI: Claude…** under its two choices. The link names who designs now.
 2. Choose **Another AI, on your own API key**.
 3. **Provider**: OpenAI, the Anthropic API, Google Gemini, OpenRouter, Mistral, Groq, Together, DeepSeek or xAI; Ollama, LM Studio or vLLM on your own computer; or any other server that speaks OpenAI's Chat Completions, at an **Address** you give.
 4. **API key**: paste it and press [[Enter]]. It is kept at once and the field cleared; its fingerprint (`sk-pro…abcd`) says which key is kept. **Show** shows it as you type, untick **Remember on this device** to keep it for this visit only, and **Forget the key** deletes it.

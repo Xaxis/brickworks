@@ -7,7 +7,7 @@ nav: Accessibility
 description: Use Brickworks with the keyboard alone, a bigger interface and less motion; ask any control what it does; the website and these docs with a screen reader.
 ---
 
-Brickworks can be used with the keyboard alone, at a bigger size and with less on the screen moving, and it can tell you what any control does. **Interface size** and **Reduce motion** are in **Tools › Settings…** ([[,]]); the rest is in the **Help** menu.
+Brickworks can be used with the keyboard alone, at a bigger size and with less on the screen moving, and it can tell you what any control does. **Interface size** and **Reduce motion** are in **Tools › Settings…** ([[Ctrl+,]]); the rest is in the **Help** menu.
 
 ## The keyboard alone {#keyboard}
 

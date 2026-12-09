@@ -515,8 +515,15 @@ for (const [label, width, height] of [["phone", 390, 844], ["laptop", 1280, 900]
       }));
       // A page's clips (/compare's): none fetched before it is scrolled to,
       // and each, scrolled to, playing on its own, muted. Playwright's
-      // Chromium has no H.264, so this is the WebM; the MP4 is checked
+      // Chromium has no H.264, so this is the AV1; the H.264 MP4 is checked
       // above as a file that answers.
+      // How far a clip has played is the length of what it has played, not
+      // where it is now: the clips loop, and at 1280 x 900 the next clip is
+      // already a third on screen while the one before it is centred, so it
+      // starts 4 s before its own turn and is read 8 s in. Stability, 7.7 s
+      // long, had looped just before and read 0.12 to 0.26 s on every
+      // release from rel-m407 on, though it began within 40 ms of showing
+      // (loose410, at six times slower too).
       const clips = await page.evaluate(() => [...document.querySelectorAll("video[data-play]")]
         .map((v) => ({ below: v.getBoundingClientRect().top > innerHeight, loading: v.networkState === 2 })));
       if (clips.length) {
@@ -528,10 +535,13 @@ for (const [label, width, height] of [["phone", 390, 844], ["laptop", 1280, 900]
           await page.waitForTimeout(4000);
           played.push(await page.evaluate((i) => {
             const v = document.querySelectorAll("video[data-play]")[i];
-            return { time: v.currentTime, paused: v.paused, muted: v.muted, src: v.currentSrc.split("/").pop() };
+            let span = 0;
+            for (let r = 0; r < v.played.length; r++) span += v.played.end(r) - v.played.start(r);
+            return { time: v.currentTime, played: Math.round(span * 100) / 100, paused: v.paused, muted: v.muted,
+              src: v.currentSrc.split("/").pop() };
           }, n));
         }
-        const still = played.filter((p) => p.paused || p.time < 0.5 || !p.muted);
+        const still = played.filter((p) => p.paused || p.played < 0.5 || !p.muted);
         if (still.length) fail(`${path} at ${label} width: ${still.length} of ${clips.length} clips did not play, muted: ${JSON.stringify(still)}`);
         else ok(`${path} at ${label} width: ${clips.length} clips play muted when scrolled to (${played.map((p) => p.src).join(", ")})`);
         await page.evaluate(() => window.scrollTo(0, 0));

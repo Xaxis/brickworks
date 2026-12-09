@@ -228,8 +228,11 @@ func _menu_by_click(mark: MenuButton) -> void:
 	await _frames(8)
 	var rows: Array = _rows(menu)
 	_check("clicked, the mark opens its menu: %s" % ", ".join(rows), menu.visible and rows == DESKTOP_ROWS)
-	_check("...under the mark, inside the window (%s)" % str(menu.position),
-		menu.position.y >= int(mark.get_screen_position().y) and menu.position.x >= 0)
+	# Its face, what is drawn: its window reaches past it by its shadow's
+	# room, which may fall off the window's edge (loose410).
+	var face: Rect2 = BwMenu.face_of(menu)
+	_check("...under the mark, inside the window (%s)" % str(face),
+		face.position.y >= mark.get_screen_position().y - 0.5 and face.position.x >= -0.5)
 	_check("...Back to brickworks.diy is a browser's alone (%s, %s)" % [
 		_shell.command("back_to_site").words, Shell.APP_MENU.back()],
 		Shell.APP_MENU.back() == "back_to_site" and not _shell.can("back_to_site")

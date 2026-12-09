@@ -884,6 +884,11 @@ func _size_window(window: Window) -> void:
 		# As big as the rest, or as big as lets its longest item across the
 		# screen, and never under Phone.LEAST_TEXT: "From a file on this
 		# computer (LDraw, Studio .io, LDD .lxf)…" ran 150 points off a phone.
+		# The theme's own words and line, not the ones given here last time:
+		# a line kept from the dark theme, a faint white, was drawn on the
+		# light theme's white menu and not seen.
+		menu.remove_theme_font_override("font")
+		menu.remove_theme_stylebox_override(&"separator")
 		var font: Font = menu.get_theme_font("font")
 		var size: int = menu.get_theme_font_size("font_size")
 		if font != null:
@@ -897,8 +902,30 @@ func _size_window(window: Window) -> void:
 				size = maxi(ceili(k * Phone.LEAST_TEXT), floori(size * across / longest))
 				menu.add_theme_font_size_override("font_size", size)
 			_trim(menu, font, size, across)
-		var row: float = font.get_height(size) if font != null else 0.0
-		menu.add_theme_constant_override("v_separation", maxi(4, ceili(least - row) + 1))
+		# Each row a fingertip tall, and the line between two groups as thin
+		# as the desktop's: the engine puts v_separation round every item, a
+		# separator's too, so a fingertip's worth of it made each line a
+		# whole empty row on a phone (Open's, the app menu's under Save and
+		# over Account…; the lead, loose410). The desktop's room round each
+		# item, in points, and the rest of a fingertip as room above and
+		# below a row's words, which a line has none of.
+		var row: float = floorf(font.get_height(size)) if font != null else 0.0
+		var gap: int = ceili(k * float(BwTheme.theme(BwTheme.dark, false).get_constant(&"v_separation",
+			&"PopupMenu")))
+		var pad: int = maxi(0, ceili((least - row - gap) / 2.0))
+		menu.add_theme_constant_override("v_separation", gap)
+		if font != null:
+			menu.add_theme_font_override("font", _spaced(font, pad))
+		# The line itself a point thick and the desktop's points in from the
+		# edges: a unit thick, drawn at a phone's 0.53 pixels a unit, every
+		# other line between groups fell between two pixels and was not drawn.
+		var line := menu.get_theme_stylebox(&"separator") as StyleBoxLine
+		if line != null:
+			var thin := line.duplicate() as StyleBoxLine
+			thin.thickness = maxi(line.thickness, roundi(line.thickness * k))
+			thin.grow_begin = line.grow_begin * k
+			thin.grow_end = line.grow_end * k
+			menu.add_theme_stylebox_override(&"separator", thin)
 	elif not window.borderless:
 		# The desktop's close icons, kept the first time: sized again for a
 		# turned phone's points from them, not from the square made of them
@@ -932,6 +959,19 @@ func _size_window(window: Window) -> void:
 		for item: StringName in [&"buttons_min_width", &"buttons_min_height"]:
 			dialog.add_theme_constant_override(item, maxi(least, dialog.get_theme_constant(item)))
 	window.set_meta(WAS, was)
+
+
+## A menu's words in [param words] with [param pad] units of room above and
+## below their line: a row a fingertip tall where a line between groups,
+## which has no words, takes none of it (_size_window).
+static func _spaced(words: Font, pad: int) -> Font:
+	if pad <= 0:
+		return words
+	var spaced := FontVariation.new()
+	spaced.base_font = words
+	spaced.spacing_top = pad
+	spaced.spacing_bottom = pad
+	return spaced
 
 
 ## [param icon] drawn [param inner] across in the middle of a clear square
@@ -1240,38 +1280,47 @@ func _lay_window(window: Window) -> void:
 	var menu: bool = window is Popup and not window is AcceptDialog
 	var size: Vector2 = Vector2(window.size)
 	var least: Vector2 = Vector2(window.get_contents_minimum_size())
+	# A menu is placed by its face, the panel it draws, never by its window,
+	# which reaches past the face by the room for its shadow (BwMenu.shade_of):
+	# placed and kept on the screen by the window, a menu stood 28 units right
+	# of and 14 below what opened it, and a shadow's width in from the
+	# screen's edge (polish5, loose410). Its shadow may fall off the screen.
+	var shade: Array[float] = BwMenu.shade_of(window)
+	var lip := Vector2(shade[0], shade[1])
+	var round_face := Vector2(shade[0] + shade[2], shade[1] + shade[3])
 	# A menu's widest row still wider than the room, its paddings, gutters
 	# and frame now known: cut by as much again (_trim). Its words alone
 	# were measured as it showed, and File's Open with a long saved name
 	# stood 757 across in a 720 window (phonefix_probe).
 	var items := window as PopupMenu
-	if items != null and least.x > space.size.x - k * 16.0:
+	var over: float = least.x - round_face.x - (space.size.x - k * 16.0)
+	if items != null and over > 0.0:
 		var font: Font = items.get_theme_font("font")
 		var font_size: int = items.get_theme_font_size("font_size")
 		if font != null:
 			var widest: float = 0.0
 			for n: int in items.item_count:
 				widest = maxf(widest, _wide(font, font_size, items.get_item_text(n)))
-			_trim(items, font, font_size, widest - (least.x - (space.size.x - k * 16.0)))
+			_trim(items, font, font_size, widest - over)
 			least = Vector2(window.get_contents_minimum_size())
 	if menu:
-		size = size.max(least)
+		var face: Vector2 = size.max(least) - round_face
 		# One opened at a point stays beside it at the size it has now.
 		# has_meta first: get_meta's null default is no default, and every
 		# menu opened by no point said so in an error (sizes_probe).
 		var beside_at: Variant = window.get_meta(BESIDE) if window.has_meta(BESIDE) else null
 		if beside_at is Array:
-			var placed: Rect2 = beside(size, beside_at[0], beside_at[1], space, k)
-			window.size = Vector2i(placed.size)
-			window.position = Vector2i(placed.position)
+			var placed: Rect2 = beside(face, beside_at[0], beside_at[1], space, k)
+			window.size = Vector2i((placed.size + round_face).round())
+			window.position = Vector2i((placed.position - lip).round())
 			return
 		# A menu drops from what opened it: only kept on the screen.
-		size = Vector2(minf(size.x, space.size.x), minf(size.y, space.size.y))
-		var at: Vector2 = Vector2(window.position)
-		at.x = clampf(at.x, space.position.x, maxf(space.position.x, space.end.x - size.x))
-		at.y = clampf(at.y, space.position.y, maxf(space.position.y, space.end.y - size.y))
-		window.size = Vector2i(size)
-		window.position = Vector2i(at)
+		face = face.min(space.size)
+		var at: Vector2 = Vector2(window.position) + lip
+		at.x = clampf(at.x, space.position.x, maxf(space.position.x, space.end.x - face.x))
+		at.y = clampf(at.y, space.position.y, maxf(space.position.y, space.end.y - face.y))
+		window.size = Vector2i((face + round_face).round())
+		window.position = Vector2i((at - lip).round())
 		return
 	var gap: float = k * (GUTTER if wide else 0.0)
 	var most: Vector2 = Vector2(space.size.x - frame[0] - frame[2] - gap * 2.0,

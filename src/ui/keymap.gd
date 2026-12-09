@@ -120,8 +120,8 @@ const PRESET_KEYS: Dictionary = {
 		# part in the model. The rest Alt and a letter of the menu row, the
 		# word's first that is free: Alt-A the same part And colour, Alt-R
 		# Replace, Alt-G the stud Grid, Alt-K checK stability, Alt-U simUlate,
-		# Alt-O mOtions, Alt-N the refereNce picture, and Alt-B Instructions,
-		# the booklet, beside B, the timeline of its steps.
+		# Alt-O mOtions and Alt-N the refereNce picture. Instructions was
+		# Alt-B, the booklet beside B's timeline, until menus2.
 		"select_none": CTRL | SHIFT | KEY_A, "select_alike": ALT | KEY_A,
 		"select_find": CTRL | KEY_F, "replace": ALT | KEY_R, "grid": ALT | KEY_G,
 		"stability": ALT | KEY_K, "simulate": ALT | KEY_U, "pose": ALT | KEY_O,

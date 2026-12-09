@@ -212,8 +212,11 @@ func _open_menu() -> void:
 	await _frames(30)
 	var across: float = root.get_visible_rect().size.x
 	var row: String = menu.get_item_text(2)
-	_check("Open inside the window: %.0f across at %.0f of %.0f" % [menu.size.x, menu.position.x, across],
-		menu.position.x >= -0.5 and menu.position.x + menu.size.x <= across + 0.5)
+	# Its face, what is drawn: its window reaches past it by its shadow's
+	# room, which may fall off the screen's edge (loose410).
+	var face: Rect2 = BwMenu.face_of(menu)
+	_check("Open inside the window: %.0f across at %.0f of %.0f" % [face.size.x, face.position.x, across],
+		face.position.x >= -0.5 and face.end.x <= across + 0.5)
 	_check("the long name cut with \"…\", its bricks and time kept: \"%s\"" % row,
 		row.contains("…") and row.ends_with(" — 61 bricks, today at 13:53:07") and row.begins_with("Touch 3"))
 	_check("the whole name its tooltip", menu.get_item_tooltip(2) == LONG_ROW)

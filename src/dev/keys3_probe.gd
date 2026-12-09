@@ -131,7 +131,9 @@ func _menus() -> void:
 		button.show_popup()
 		await _frames(10)
 		var popup: PopupMenu = button.get_popup()
-		var drawn := Rect2(Vector2(popup.position), Vector2(popup.size))
+		# What is drawn: its window less its shadow's room, which may fall
+		# off the window's edge (loose410).
+		var drawn: Rect2 = BwMenu.face_of(popup)
 		_check("%s: %d rows, %d units tall, %s in a window of %d (at most 25, whole in it)" % [title,
 			popup.item_count, popup.size.y, "whole" if room.encloses(drawn) else "not whole",
 			roundi(room.size.y)], popup.item_count <= 25 and room.encloses(drawn))
