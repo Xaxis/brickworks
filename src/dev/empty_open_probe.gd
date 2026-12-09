@@ -266,12 +266,23 @@ func _case(way: String, open_by: Callable, kind: String, in_flight: bool) -> voi
 		_store.title == HOUSE and name == HOUSE and window.begins_with(HOUSE + " — "))
 	_check("%s: its undo kept (%d steps of %d)" % [tag, _builder.history_depth(), depth],
 		_builder.history_depth() == depth)
-	_check("%s: and says it did not open: \"%s\"" % [tag, said.left(110)],
-		said.to_lower().contains("could not") or said.to_lower().contains("not open")
-			or said.to_lower().contains("no model") or said.to_lower().contains("not an ldraw")
-			or said.to_lower().contains("none of")
-			# ModelBar.not_opened_words, since the sentences (9283ed7e6).
-			or said.to_lower().contains("not a model brickworks can open"))
+	_check("%s: and says it did not open: \"%s\"" % [tag, said.left(110)], _says_why(said))
+	if beside:
+		# The tab it made gone, what the person reads is still why.
+		var after: String = _bar.status_text()
+		_check("%s: the status line still says why, that tab gone: \"%s\"" % [tag, after.left(110)],
+			_says_why(after))
+
+
+## Whether [param said] says a model did not open (ModelBar.not_opened_words
+## among them, since the sentences, 9283ed7e6).
+func _says_why(said: String) -> bool:
+	var words: String = said.to_lower()
+	for why: String in ["could not", "not open", "no model", "not an ldraw", "none of",
+			"not a model brickworks can open"]:
+		if words.contains(why):
+			return true
+	return false
 
 
 ## Orthanc, laid a slice at a time as File › Open lays a big model, and

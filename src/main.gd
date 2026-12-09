@@ -8007,9 +8007,14 @@ func _give_back_tab() -> void:
 	_fresh_tab = {}
 	if from == null or not _docs.views.has(from):
 		return
+	# Why it did not open, as the open said it: showing the tab again put
+	# the status line back to nothing (From a file's sentence was gone).
+	var said: String = _bar.status_text()
 	_docs.show_view(from)
 	_docs.remove(view, doc.store.journal.is_empty())
 	_show_tabs()
+	if not said.is_empty() and _bar.status_text() != said:
+		_bar.say_again(said)
 
 
 ## A document of its own: its world and builder under Documents, hidden until

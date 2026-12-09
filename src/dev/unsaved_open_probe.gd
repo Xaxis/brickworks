@@ -530,7 +530,7 @@ func _check(what: String, ok: bool) -> void:
 func _done() -> void:
 	print("")
 	if _failures == 0:
-		print("no open loses the changes not saved: each asks, Cancel keeps them, Save saves them, and Undo brings back what Don't save replaced")
+		print("no open loses the changes not saved: a person's goes in a tab of its own beside them, one in place asks, Cancel keeps them, Save saves them, and Undo brings back what Don't save replaced")
 	else:
 		print("%d FAILURE(S)" % _failures)
 	quit(1 if _failures else 0)
