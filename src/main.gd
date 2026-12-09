@@ -17696,8 +17696,11 @@ func _wheel_kept(point: Vector2) -> bool:
 		return true
 	if _over_model == null or not _model_rect().has_point(point):
 		return _over_interface(point)
-	var front: Control = _front_at(point)
-	if front != null and _scrolls(front):
+	# What the window found under the pointer, as _over_interface asks: a
+	# trackpad sends sixty events a second, and _front_at walks every node,
+	# the model's parts among them.
+	var front: Control = get_viewport().gui_get_hovered_control()
+	if front != null and not (_cursors != null and _cursors.is_shield(front)) and _scrolls(front):
 		return true
 	return _over_panel_at(point) and not _floats_at(point)
 
