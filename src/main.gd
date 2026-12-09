@@ -12838,7 +12838,13 @@ func _show_docked_tools(open: bool) -> void:
 		inspector.call("choose", "Tool")
 		if not _props_dock.is_open():
 			_tool_opened_right = true
-			_props_dock.set_open(true)
+			# Out at once, and the view stepped back where the column's room
+			# would leave part of the model out of sight, as the column beside
+			# the model did (_keep_in_sight): with a slide, the room a frame
+			# later was still the wide one, and nothing was kept.
+			var room: Rect2 = _model_rect()
+			_props_dock.set_open(true, false)
+			_keep_in_sight.call_deferred(room)
 	elif not open and not was.is_empty():
 		if _tool_opened_right and _props_dock.is_open():
 			_props_dock.set_open(false)

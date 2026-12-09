@@ -104,6 +104,7 @@ func _run() -> void:
 		await _tools(dark)
 	BwTheme.set_dark(self, true)
 	await _settle()
+	await _framing()
 	await _comments()
 	_finish()
 
@@ -237,6 +238,69 @@ func _close_by_tab(tab: String, panel: Control) -> void:
 	var split: Control = _inspector.call("model_split")
 	_check("its × closes %s: the tab gone, the Inspector back" % tab, (panel == null or not panel.visible)
 		and str(_inspector.call("tool_shown")).is_empty() and split.is_visible_in_tree())
+
+
+## The model where it was as a tool opens: with the right column open, Simulate
+## takes its tab and the model does not move or shrink on the screen; with the
+## column folded, it comes out with the tool, the model kept whole in the room
+## left, and folds again as the tool closes.
+func _framing() -> void:
+	print("\nframing: the model as a tool takes the right column")
+	await _open("kart")
+	var camera: Node = _main.get("_camera")
+	if camera.has_method("frame"):
+		camera.call("frame", _main.call("_built_bounds"))
+	await _settle()
+	var before: Rect2 = _model_box()
+	await _shot("dark_kart_before_simulate")
+	await _main.call("open_simulate")
+	await _settle()
+	var after: Rect2 = _model_box()
+	await _shot("dark_kart_after_simulate")
+	_check("opening Simulate in the open right column leaves the model where it was (%s, was %s)" % [
+		_box_words(after), _box_words(before)], after.get_center().distance_to(before.get_center()) <= 2.0
+		and absf(after.size.x - before.size.x) <= 2.0 and absf(after.size.y - before.size.y) <= 2.0)
+	(_main.get("_simulate_made") as Node).call("close")
+	await _settle()
+	_main.call("fold_side", "right")
+	await _settle()
+	await _main.call("open_simulate")
+	await _settle()
+	var room: Rect2 = _main.call("_model_rect")
+	var kept: Rect2 = _model_box()
+	await _shot("dark_kart_simulate_from_folded")
+	_check("with the column folded, Simulate brings it out and the model stays whole in the room (%s in %s)" % [
+		_box_words(kept), _box_words(room)], bool(_main.call("side_open", "right")) and room.grow(2.0).encloses(kept))
+	(_main.get("_simulate_made") as Node).call("close")
+	await _settle()
+	_check("...and closing Simulate folds the column it brought out", not bool(_main.call("side_open", "right")))
+	_main.call("unfold_side", "right")
+	await _settle()
+
+
+## Round every part of the model on the screen (not the floor under it).
+func _model_box() -> Rect2:
+	var world: BrickWorld = _main.get("_world")
+	var store: ModelStore = _main.get("_store")
+	var camera: Camera3D = _main.get("_camera") as Camera3D
+	var box := Rect2()
+	var first: bool = true
+	for brick: BrickWorld.Brick in world.bricks():
+		if store.scenery.has(brick.id):
+			continue
+		var mesh: Variant = world.library.mesh_for(brick.part_id)
+		if mesh == null:
+			continue
+		var bounds: AABB = (brick.transform * (mesh as Object).get("bounds")).abs()
+		for n: int in 8:
+			var at: Vector2 = camera.unproject_position(bounds.get_endpoint(n))
+			box = Rect2(at, Vector2.ZERO) if first else box.expand(at)
+			first = false
+	return box
+
+
+func _box_words(box: Rect2) -> String:
+	return "%d,%d %dx%d" % [box.position.x, box.position.y, box.size.x, box.size.y]
 
 
 ## Comments beside the model: a part selected by a click with it open, Post.
