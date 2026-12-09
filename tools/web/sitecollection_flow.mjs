@@ -278,6 +278,10 @@ try {
       check(`What can I build? leads to the gallery's build-with-what-you-own: ${await page.getAttribute("#coll-build", "href")}`,
         /sort=owned/.test(await page.getAttribute("#coll-build", "href")));
     }
+    // The tab itself in the picture, from its row of tabs: the profile's head
+    // above it is the account's (a throwaway one: "Make your profile").
+    await page.evaluate(() => document.querySelector("#tabs")?.scrollIntoView());
+    await page.waitForTimeout(400);
     await shot(page, `profile_${tag}.png`);
     if (tag === "1280_dark") {
       await page.click('[data-coll="want"]');
