@@ -357,13 +357,16 @@ func _own_page() -> Control:
 	page.add_theme_constant_override("separation", 8)
 
 	# What they own, and the bin made of it all (From my bricks, OwnCounts).
-	var summary := HBoxContainer.new()
-	summary.add_theme_constant_override("separation", 8)
+	# Flowing: on a phone's sheet its two buttons go under the words rather
+	# than past the sheet's edge (they did, before and after uxfixJ's cards).
+	var summary := HFlowContainer.new()
+	summary.theme_type_variation = &"ButtonFlow"
 	page.add_child(summary)
 	_summary = Label.new()
 	_summary.add_theme_font_size_override("font_size", 13)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_summary.custom_minimum_size.x = 240.0
 	summary.add_child(_summary)
 	_build_mine = _small(_button(summary, "Build from my bricks",
 		_build_from.bind(PackedStringArray([OwnCounts.WORD])), "collection_build_mine",

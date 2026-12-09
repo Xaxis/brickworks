@@ -41,8 +41,15 @@ static func head(short: bool, place: bool = false) -> HBoxContainer:
 	row.add_child(_spacer(PICTURE))
 	row.add_child(_cell("Count", COUNT, &"FieldHelp", HORIZONTAL_ALIGNMENT_RIGHT))
 	row.add_child(_cell("Part", 0.0, &"FieldHelp"))
-	row.add_child(_cell("Number", NUMBER, &"FieldHelp"))
-	row.add_child(_cell("Colour", COLOUR, &"FieldHelp"))
+	# A phone's sheet has no room for Number and the colour's name: its rows
+	# keep the colour's square alone (narrow()).
+	var number: Label = _cell("Number", NUMBER, &"FieldHelp")
+	number.visible = not narrow()
+	row.add_child(number)
+	var colour: Label = _cell("Colour", COLOUR if not narrow() else 14.0, &"FieldHelp")
+	if narrow():
+		colour.text = ""
+	row.add_child(colour)
 	if short:
 		var short_head: Label = _cell(SHORT_HEAD, SHORT, &"FieldHelp", HORIZONTAL_ALIGNMENT_RIGHT)
 		short_head.name = "ShortHead"
@@ -80,15 +87,19 @@ static func row(part: String, colour: int, count: String, library: PartLibrary,
 	words.name = "Name"
 	words.tooltip_text = name
 	line.add_child(words)
-	line.add_child(_cell(part, NUMBER, &"PanelNote"))
+	var number: Label = _cell(part, NUMBER, &"PanelNote")
+	number.visible = not narrow()
+	line.add_child(number)
 	var shade := HBoxContainer.new()
 	shade.theme_type_variation = &"ButtonRow"
-	shade.custom_minimum_size.x = COLOUR
+	shade.custom_minimum_size.x = COLOUR if not narrow() else 14.0
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var found: PartLibrary.BrickColor = library.color(colour) if library != null else null
 	shade.add_child(Swatch.of(found))
 	var colour_words: Label = _cell(PartWords.colour_shown(found) if found != null else str(colour), 0.0, &"PanelNote")
+	colour_words.visible = not narrow()
 	shade.add_child(colour_words)
+	shade.tooltip_text = colour_words.text
 	line.add_child(shade)
 	if short != null:
 		var short_cell: Label = _cell(str(short), SHORT, &"", HORIZONTAL_ALIGNMENT_RIGHT)
@@ -127,6 +138,12 @@ static func follow_scroll(head: HBoxContainer, scroll: ScrollContainer) -> void:
 		if bar.resized.is_connected(fit):
 			bar.resized.disconnect(fit))
 	fit.call()
+
+
+## A phone's sheet, upright: too narrow for the Number and the colour's
+## name beside the part's.
+static func narrow() -> bool:
+	return Phone.on() and not Phone.wide()
 
 
 ## The pictures in [param rows] (rows made by [method row], or holding one),
