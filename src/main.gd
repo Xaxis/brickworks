@@ -16019,16 +16019,6 @@ func _studio_start_now() -> Control:
 	_studio_start.set("came_wanted", _open_came)
 	_studio_start.set("came_listed", _ask_pins_ahead)
 	_studio_start.set("begin_new", func() -> void: _bar.ask_for_new())
-	_studio_start.set("begin_simple", func() -> void:
-		use_controls(&"simple")
-		# Over the untouched example car Simple began its own plate already
-		# (_simple_over_example). Over work of the person's not saved, asked
-		# whether to start a new one, as New asks. A saved model of theirs
-		# stays, theirs to go on with in Simple: it was put away for a plate
-		# unasked (simplesave F5), and Start in Simple is offered over the
-		# car alone (_offer_simple).
-		if _store.has_unsaved_work():
-			_bar.ask_for_new())
 	$HUD.add_child(_studio_start)
 	if _gate != null:
 		$HUD.move_child(_studio_start, _gate.get_index())
