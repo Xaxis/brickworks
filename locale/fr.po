@@ -4076,7 +4076,7 @@ msgstr "« %s » tel qu'enregistré %s"
 msgid "kept “%s” — nothing opened"
 msgstr "« %s » conservé — rien n'a été ouvert"
 
-msgid "opened %s — %d bricks"
+msgid "opened %s — %d parts"
 msgstr "%s ouvert — %d pièces"
 
 msgid "Opening %s…"
