@@ -184,6 +184,9 @@ Ctrl-Shift-F.
 | `share` | File › Share | — | — | — | once a model | all | a link once a model is done |
 | `together` | File › Build together | — | — | — | rarely | all | a session started once |
 | `comments` | File › Comments | — | — | — | rarely | all | read when someone comments |
+| `challenge` | Tools › This month's challenge… | — | — | — | rarely | all | once a month, from the bell or Find a command (polish6) |
+| `challenge_enter` | Tools › Enter the challenge… | — | — | — | rarely | all | entering is a publish, once a model; Share's Enter does it (polish6) |
+| `search_parts` | Help › Search the parts | — | — | — | often | all | done by the keys' own `search` (/ out of the box), which its row shows (Keymap.SAME_AS; polish6) |
 | `clear` | File › Clear the baseplate | — | — | — | rarely | all | takes the whole model away; a key would be too easy to hit |
 | `account` | Brickworks › Account | — | — | — | rarely | all | help and the app itself, not building |
 | `select_submodel` | Edit › Select by › Same sub-model | — | — | — | a few times a model | all | only on a model with sub-assemblies |
