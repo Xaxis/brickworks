@@ -307,7 +307,10 @@ func _fits() -> void:
 	var seen: int = 0
 	for found: Node in _main.find_children("*", "Control", true, false):
 		var c: Control = found as Control
-		if c.get_viewport() != root or not c.is_visible_in_tree():
+		# The theme's glyph warmer stands at -8000 while it makes the fonts'
+		# glyphs, a few seconds after the start, out of everyone's sight by
+		# design (BwTheme.warm): no control of the studio's.
+		if c.get_viewport() != root or not c.is_visible_in_tree() or c is BwTheme.Warmer:
 			continue
 		var shown: Rect2 = _shown(c)
 		if shown.size.x < 0.5 or shown.size.y < 0.5:
@@ -439,10 +442,19 @@ func _cut(c: Control, shown: Rect2) -> String:
 			# Drawn by the label over it, in a colour that shows: one given
 			# the field's clear colour left the title blank (langsweep).
 			var over: Label = field.get_node_or_null(^"shown_name") as Label
-			if over == null or not over.is_visible_in_tree() or over.text != field.text \
-					or over.get_theme_color("font_color").a <= 0.0:
+			if over == null or not over.is_visible_in_tree() or over.get_theme_color("font_color").a <= 0.0:
 				return "%s: \"%s\" drawn by nothing (the field clear, and no label over it that shows)" % [
 					_named(c), field.text.left(40)]
+			# Whole, or its start and "…" where the bar leaves the name less
+			# than its words (DocTabs.show_name, as a tab cuts it; the whole
+			# name its tooltip): at 150% a 390 phone is 260 points, and the
+			# menu, Undo and Share each keep a fingertip. "…" alone says no name.
+			var start: String = over.text.trim_suffix("…").strip_edges()
+			var whole: bool = over.text == field.text or over.text.begins_with(field.text + " ")
+			if not whole and (not over.text.ends_with("…") or start.is_empty()
+					or not field.text.begins_with(start) or field.tooltip_text != field.text):
+				return "%s: \"%s\" drawn as \"%s\" (neither whole nor its start and \"…\")" % [
+					_named(c), field.text.left(40), over.text.left(40)]
 			return ""
 		text = field.text
 		room = field.size.x - field.get_theme_stylebox("normal").get_minimum_size().x
