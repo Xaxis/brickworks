@@ -18133,6 +18133,9 @@ msgstr "%s um %s LDU verschoben"
 msgid "mirrored %s"
 msgstr "%s gespiegelt"
 
+msgid "mirrored a copy of %s"
+msgstr "Kopie von %s gespiegelt"
+
 msgid "unlocked %s"
 msgstr "%s entsperrt"
 

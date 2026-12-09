@@ -18133,6 +18133,9 @@ msgstr "desplazamiento de %s de %s LDU"
 msgid "mirrored %s"
 msgstr "reflejo de %s"
 
+msgid "mirrored a copy of %s"
+msgstr "reflejo de una copia de %s"
+
 msgid "unlocked %s"
 msgstr "desbloqueo de %s"
 
