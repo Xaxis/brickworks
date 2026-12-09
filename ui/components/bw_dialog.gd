@@ -106,6 +106,9 @@ var _closing: bool = false
 var _squeezed: Array[Control] = []
 ## What it holds that put something away for the keyboard (squeeze_for_keyboard).
 var _squeezers: Array[Node] = []
+## One of those gave up its list's height and asks for the room above the
+## keyboard filled (_fit_height).
+var _fills_for_keyboard: bool = false
 ## How much of the window, in the surface's units, the on-screen keyboard
 ## covers while a field in it is typed in: no part of its height (_fit_height).
 var _under: float = 0.0
@@ -509,6 +512,7 @@ func _above_keyboard(sizing: Node) -> void:
 			if is_instance_valid(content):
 				content.call(&"squeeze_for_keyboard", false)
 		_squeezers.clear()
+		_fills_for_keyboard = false
 		return
 	# Measured once as the keyboard comes; kept so while it stays up.
 	if not _squeezed.is_empty():
@@ -542,10 +546,16 @@ func _above_keyboard(sizing: Node) -> void:
 	while not holders.is_empty():
 		var held: Node = holders.pop_back()
 		if held.has_method(&"squeeze_for_keyboard"):
-			held.call(&"squeeze_for_keyboard", true)
+			# True from one whose list gave up the height it hugs its rows
+			# by (the Parts list): the dialog fills the room, the list
+			# taking what the rest leaves it (_fit_height).
+			if held.call(&"squeeze_for_keyboard", true) == true:
+				_fills_for_keyboard = true
 			_squeezers.append(held)
 			continue
 		holders.append_array(held.get_children())
+	if _fills_for_keyboard:
+		_fit_height(room_size())
 
 
 ## Laid out for a finger, what the touch theme cannot carry, by the app's
@@ -665,6 +675,13 @@ func _fit_height(room: Vector2) -> void:
 		_scroll.custom_minimum_size.y = minf(natural, most) if height <= 0.0 else 0.0
 		if height > 0.0:
 			_panel.custom_minimum_size.y = minf(height, room.y - 32.0)
+	# A panel that hugs what it holds, whose list gave up its height for the
+	# keyboard (squeeze_for_keyboard): as tall as the room above the keys,
+	# the list taking what the rest leaves it, so what a find finds shows
+	# under its field. Laid out again for the window once the keyboard goes.
+	if _fills_for_keyboard and _under > 0.0 and height <= 0.0:
+		_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_panel.custom_minimum_size.y = maxf(room.y - 32.0, 0.0)
 
 
 ## The first field, else the primary button, takes the keys; Tab and

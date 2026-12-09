@@ -55,6 +55,11 @@ var app: Node = null
 
 var _rows: GridContainer
 var _scroll: ScrollContainer
+## The height the list hugs its rows by, from the last fill (LIST_MOST at
+## most), and whether it is given up while the keyboard is up over Find
+## (squeeze_for_keyboard).
+var _hug_tall: float = 0.0
+var _squeezed: bool = false
 var _sight: ThumbTile.Sight
 var _find: LineEdit
 ## Every lot's row, made once a showing: [Inventory.Lot, Button, its place in
@@ -536,7 +541,8 @@ func _fill(world: BrickWorld, from_library: PartLibrary,
 	# As tall as every row of the model, up to LIST_MOST: the dialog hugs a
 	# short list (uxaudit3 item 7: one row in a 600-unit box). By the rows
 	# the model has, once a fill; a find narrowing them keeps the height.
-	_scroll.custom_minimum_size.y = minf(_rows.get_combined_minimum_size().y, LIST_MOST)
+	_hug_tall = minf(_rows.get_combined_minimum_size().y, LIST_MOST)
+	_hug()
 	_sight.forget()
 	# Where it was, when it is the same model's list again: the way to find
 	# one part, look at it, and come back for the next.
@@ -698,6 +704,29 @@ func _process(_delta: float) -> void:
 	if thumbnails == null or not _sight.changed():
 		return
 	thumbnails.watch(self, _sight.tiles())
+
+
+## The on-screen keyboard up over Find, and the dialog still taller than the
+## room it leaves (BwDialog._above_keyboard): the lists give up the height
+## they hug their rows by, so the title, its × and Find stand above the keys
+## and what Find finds shows under it in the room left. Held at LIST_MOST
+## under a finger, where a panel has no scroll round it, the Parts list
+## stood taller than that room on a tablet, its × above the screen, and the
+## × a finger pressed to put it away pressed nothing (dialogs_1024,
+## rel-m408). Back as the keyboard goes. True: the dialog fills the room,
+## the list taking what the rest leaves it.
+func squeeze_for_keyboard(on: bool) -> bool:
+	_squeezed = on
+	_hug()
+	return true
+
+
+## The lists' least heights: the rows' own up to LIST_MOST, or none while
+## squeezed for the keyboard.
+func _hug() -> void:
+	_scroll.custom_minimum_size.y = 0.0 if _squeezed else _hug_tall
+	if _swaps_scroll != null:
+		_swaps_scroll.custom_minimum_size.y = 0.0 if _squeezed else LIST_MOST
 
 
 ## A row, which is a button: clicked, it selects its parts in the model.
