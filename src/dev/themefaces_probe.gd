@@ -1,0 +1,214 @@
+## The lines of the strip above the model in the theme of the moment
+## (themefaces, 12-09): the strip itself, a model kept (RestoreNotice), the
+## browser that may clear the models (StorageOffer), the account full
+## (AccountFullOffer), moved part numbers (MovedOffer), a newer version
+## (UpdateNotice, the desktop's) and a sub-assembly being edited
+## (AssemblyBanner). Each drew a dark, a blue or an amber face of its own,
+## and the strip a dark ground, so in light a dark bar of dark cards crossed
+## the top of a light studio.
+##
+## The strip shows on a tablet and a phone (at a desk under the studio's
+## frame its lines are the bell's: Main._show_notices), so a tablet held
+## sideways, 1180 x 820, and with --phone a phone's 390 x 844.
+##
+## Shown together, dark then light, as a person turns the theme in Settings:
+## the strip in the FrameNotices role and each line in the Notice role, its
+## ground light in light and dark in dark, its words at least 4.5:1 on it,
+## and the same in dark again after the turn back. And the app's header on
+## the bars' ground of the moment (studio3).
+## Pictures of the window, dark then light, with --pictures=DIR.
+##
+##   godot --path . --resolution 1180x820 --script src/dev/themefaces_probe.gd -- --pictures=DIR
+##   PROBE_SIZE=390x844 tools/probe.sh themefaces_probe --phone --pictures=DIR
+extends SceneTree
+
+const SAID := {
+	"restore": "Your working model could not be opened, so it was kept as Kept model 3 in your saved models.",
+	"storage": "This browser may clear your models when it needs room. Keep a copy of them.",
+	"full": "Your account is full: 500 models. Delete old ones to keep saving here.",
+	"moved": "3 parts of this model use numbers LDraw has moved. They are drawn right.",
+	"update": "Brickworks 0.18.0 is ready",
+	"banner": "Editing Gatepost  ·  what you put down goes into it",
+}
+
+var _main: Node
+var _failures: int = 0
+var _out: String = ""
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+	create_timer(600.0).timeout.connect(func() -> void:
+		print("themefaces: cut off after 600 s")
+		quit(2))
+
+
+func _check(what: String, ok: bool) -> bool:
+	print("  %s  %s" % ["ok  " if ok else "FAIL", what])
+	if not ok:
+		_failures += 1
+	return ok
+
+
+func _frames(n: int) -> void:
+	for _i: int in n:
+		await process_frame
+
+
+func _shot(name: String) -> void:
+	if _out.is_empty():
+		return
+	await _frames(6)
+	await RenderingServer.frame_post_draw
+	var image: Image = root.get_texture().get_image()
+	if image != null and image.save_png(_out.path_join(name + ".png")) == OK:
+		print("    picture: %s" % _out.path_join(name + ".png"))
+
+
+func _run() -> void:
+	if DisplayServer.get_name() == "headless":
+		print("  themefaces: needs a window (the faces drawn are the point)")
+		quit(1)
+		return
+	var phone: bool = false
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--pictures="):
+			_out = arg.trim_prefix("--pictures=")
+		elif arg == "--phone":
+			phone = true
+	if not _out.is_empty():
+		DirAccess.make_dir_recursive_absolute(_out)
+	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:9")
+	ShellPrefs.kept_by_a_check = true
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	# A tablet's layout, or a phone's: where the strip is shown.
+	Phone._on = 1
+	Phone._wide = not phone
+	Input.emulate_touch_from_mouse = true
+	_main = load("res://src/main.tscn").instantiate()
+	root.add_child(_main)
+	for _n: int in 2400:
+		await process_frame
+		if bool(_main.get("_built")):
+			break
+	await _frames(30)
+	var playback: Variant = _main.get("_playback")
+	if playback is BuildPlayback:
+		(playback as BuildPlayback).stop()
+	await SignInHelper.put_away_first_screen(_main)
+	var welcome: RefCounted = _main.get("_welcome_shown")
+	if welcome != null and bool(welcome.call("is_open")):
+		welcome.call("put_away")
+	await _frames(20)
+	var faces: Dictionary = _show_every_line()
+	# And the line of what the app is busy with (Working), counting, with
+	# Cancel: white words and a white face of its own on the status line.
+	var job: Working.Job = Working.begin("Laying out 61 parts in steps…", 100, true)
+	job.count(40)
+	await _frames(20)
+	var busy: Control = Working.shown_in
+	if busy != null:
+		faces["working"] = [busy, busy.get("_words")]
+	# Dark, light, and dark again after the turn back.
+	for turn: Array in [["dark", "dark"], ["light", "light"], ["dark", "dark_again"]]:
+		var theme: String = turn[0]
+		ThemeChoice.choose(theme)
+		await _frames(20)
+		_faces_follow(faces, theme == "dark", turn[1])
+		await _header_follows(theme == "dark", turn[1])
+		if turn[1] != "dark_again":
+			await _shot(turn[1])
+	job.end()
+	_finish()
+
+
+## Every line of the strip shown at once, with its words: {name: [face, words]}.
+func _show_every_line() -> Dictionary:
+	var shell: Shell = _main.get("_shell")
+	var out: Dictionary = {"strip": [_main.get("_notices"), null]}
+	var restore: Control = _main.get("_restore_notice")
+	restore.call("tell", SAID["restore"])
+	out["restore"] = [restore, restore.get("_words")]
+	var full: Control = _main.get("_full_offer")
+	full.call("tell", SAID["full"])
+	out["full"] = [full, full.get("_words")]
+	# The two that show only where they apply (a browser that may clear, a
+	# model with moved numbers, the desktop's updater, a sub-assembly
+	# entered): their words set and shown as they show them.
+	for pair: Array in [["storage", _main.get("_storage_offer")], ["moved", shell.moved_offer],
+			["update", _main.get("_update_notice")], ["banner", shell.banner]]:
+		var face: Control = pair[1]
+		if face == null:
+			continue
+		var words: Label = face.get("_words")
+		words.text = SAID[pair[0]]
+		face.visible = true
+		out[pair[0]] = [face, words]
+	return out
+
+
+## Each face's ground on the theme's side, its role the theme's, its words
+## readable on it.
+func _faces_follow(faces: Dictionary, dark: bool, theme: String) -> void:
+	var under: Color = BwTokens.colour("panel", dark)
+	for name: String in faces:
+		var face: Control = faces[name][0]
+		var words: Label = faces[name][1]
+		if name == "working":
+			# On the status line's ground (the bars'): its words read there.
+			var ink: Color = words.get_theme_color("font_color")
+			var on: float = _ratio(under.blend(ink), under)
+			var cancel: Button = face.get("_cancel")
+			_check("%s, working: its words %.1f:1 on the status line (%s), Cancel the theme's Chip (%s)" % [
+				theme, on, ink.to_html(), cancel.theme_type_variation], on >= 4.5
+				and cancel.theme_type_variation == &"Chip")
+			continue
+		var role: StringName = &"FrameNotices" if name == "strip" else &"Notice"
+		var box := face.get_theme_stylebox("panel") as StyleBoxFlat
+		var ground: Color = Color.BLACK
+		if box != null:
+			ground = under.blend(box.bg_color)
+		var light_ground: bool = ground.get_luminance() > 0.5
+		_check("%s, %s: the theme's %s (%s), its ground %s on %s" % [theme, name, role, face.theme_type_variation,
+			ground.to_html(false), "light" if light_ground else "dark"],
+			face.theme_type_variation == role and box != null and light_ground == not dark
+			and face.is_visible_in_tree())
+		if words != null:
+			var ink: Color = words.get_theme_color("font_color")
+			var contrast: float = _ratio(ground.blend(ink), ground)
+			_check("%s, %s: its words %.1f:1 on it (%s)" % [theme, name, contrast, ink.to_html()], contrast >= 4.5)
+
+
+## The app's header on the frame's bars' ground of the moment, a line along
+## its foot (AppHeader.ground).
+func _header_follows(dark: bool, theme: String) -> void:
+	# A tablet's and a phone's own top bar (PhoneShell), else the desk's.
+	var phone: Node = _main.get("_phone")
+	var header: Control = phone.call("controls_by_name").get("app_header") if phone != null else null
+	if header == null or not header.is_visible_in_tree():
+		header = _main.get("_bar")
+	await _frames(4)
+	var box := header.get_theme_stylebox("panel") as StyleBoxFlat
+	var want: Color = BwTokens.colour("panel", dark)
+	_check("%s: the header on the bars' ground (%s, want %s)" % [theme,
+		box.bg_color.to_html() if box != null else "none", want.to_html()],
+		box != null and box.bg_color.is_equal_approx(want) and box.border_width_bottom >= 1)
+
+
+static func _linear(v: float) -> float:
+	return v / 12.92 if v <= 0.04045 else pow((v + 0.055) / 1.055, 2.4)
+
+
+static func _luminance(c: Color) -> float:
+	return 0.2126 * _linear(c.r) + 0.7152 * _linear(c.g) + 0.0722 * _linear(c.b)
+
+
+static func _ratio(a: Color, b: Color) -> float:
+	var la: float = _luminance(a)
+	var lb: float = _luminance(b)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+
+func _finish() -> void:
+	print("themefaces: %s" % ("every face follows the theme" if _failures == 0 else "%d FAILED" % _failures))
+	quit(0 if _failures == 0 else 1)
