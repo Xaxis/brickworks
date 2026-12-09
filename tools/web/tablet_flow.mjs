@@ -26,7 +26,8 @@
 //   5. Fit: the model framed beside the panel; six bricks tapped down there.
 //   6. A door searched for and tapped down; a roof slope likewise.
 //   7. Select, then a brick tapped: selected. Colour: a panel of big
-//      swatches; blue tapped paints it (the part's colour read from the page).
+//      swatches; blue, scrolled to by a finger where the panel cuts it off,
+//      tapped paints it (the part's colour read from the page).
 //   8. Undo: the paint undone.
 //   9. A finger held on a part: its actions, the desktop's right-click menu.
 //  10. Two fingers dragged across the model turn the view, its tilt kept;
@@ -116,6 +117,40 @@ try {
     };
     const touch = (type, points) => cdp.send("Input.dispatchTouchEvent", { type,
       touchPoints: points.map((p, i) => ({ x: p.x, y: p.y, id: i + 1, radiusX: 4, radiusY: 4, force: 1 })) });
+    const drag = async (a, b, steps = 10, still = 0) => {
+      await touch("touchStart", [a]);
+      for (let n = 1; n <= steps; n++) {
+        await touch("touchMove", [{ x: a.x + (b.x - a.x) * n / steps, y: a.y + (b.y - a.y) * n / steps }]);
+        await page.waitForTimeout(40);
+      }
+      if (still > 0) await page.waitForTimeout(still);
+      await touch("touchEnd", []);
+      await page.waitForTimeout(500);
+    };
+    // A target cut off by the list it is in, as the app says (clipped, with
+    // the part of the list that shows), brought into sight by a finger's
+    // drag on the list as a person scrolls, and read again once it stands
+    // still (phone_flow's reach). The Colour panel down a tablet's side is
+    // the one picker since uxfixD, four named swatches across, and Blue lay
+    // ten rows under its foot at 768 x 1024 and 1024 x 768: tapped where the
+    // app said it was, off the screen, it painted nothing, and the Undo after
+    // took the roof off (rel-m410).
+    const reach = async (name, seconds = 5) => {
+      let at = await where(name, seconds);
+      if (at && at.clipped) say(`${name} cut off by its list at ${at.x}, ${at.y}: scrolled to by a finger`);
+      for (let n = 0; n < 8 && at && (at.clipped || at.y + at.h / 2 > height - 2); n++) {
+        const list = at.list || { x: width / 2, y: height / 2, h: height };
+        const foot = Math.min(list.y + list.h / 2, height);
+        const head = Math.max(list.y - list.h / 2, 0);
+        const below = at.y + at.h / 2 > foot - 2;
+        const by = below ? -Math.min(at.y + at.h / 2 - foot + 12, list.h * 0.6)
+          : Math.min(head - (at.y - at.h / 2) + 12, list.h * 0.6);
+        const from = { x: list.x, y: list.y + (below ? 0.25 : -0.25) * list.h };
+        await drag(from, { x: from.x, y: from.y + by }, 10, 400);
+        at = await where(name, 5);
+      }
+      return at && !at.clipped ? at : null;
+    };
     // What a finger has and what is said, asked of the app, and judged.
     const audit = async (what) => {
       await page.waitForTimeout(700);
@@ -342,7 +377,7 @@ try {
       await press("phone_colour");
       phone = await sheetNow();
       check(`Colour: the swatch panel (${phone.sheet})`, phone.sheet === "Colour");
-      const blue = await where("phone_swatch_1", 5);
+      const blue = await reach("phone_swatch_1");
       await audit("colours");
       if (check("a blue swatch to tap", Boolean(blue))) {
         await tap(blue);

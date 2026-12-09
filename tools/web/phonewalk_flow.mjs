@@ -1489,7 +1489,7 @@ function person(page, cdp, width, height, size, choosers) {
           const code = (first.selected_colours || []).includes(4) ? 1 : 4;
           if (!(await sheets()).includes("Colour")) await press("phone_colour");
           let swatch = await where(`phone_swatch_${code}`, 8);
-          for (let n = 0; n < 6 && swatch && swatch.y + swatch.h / 2 > height - 2; n++) {
+          for (let n = 0; n < 6 && swatch && (swatch.clipped || swatch.y + swatch.h / 2 > height - 2); n++) {
             await drag({ x: width / 2, y: height * 0.7 }, { x: width / 2, y: height * 0.35 });
             swatch = await where(`phone_swatch_${code}`, 5);
           }
@@ -1538,7 +1538,9 @@ function person(page, cdp, width, height, size, choosers) {
         if (!code) code = (s.selected_colours || [])[0] === 4 ? 1 : 4;
         if (!(await sheets()).includes("Colour")) await press("phone_colour");
         let swatch = await where(`phone_swatch_${code}`, 8);
-        for (let n = 0; n < 6 && swatch && swatch.y + swatch.h / 2 > height - 2; n++) {
+        // Cut off by the sheet's foot too (clipped), not only by the
+        // screen's: its middle under the row there is no swatch (tabpaint).
+        for (let n = 0; n < 6 && swatch && (swatch.clipped || swatch.y + swatch.h / 2 > height - 2); n++) {
           await drag({ x: width / 2, y: height * 0.7 }, { x: width / 2, y: height * 0.35 });
           swatch = await where(`phone_swatch_${code}`, 5);
         }
