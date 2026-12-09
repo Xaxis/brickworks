@@ -336,7 +336,7 @@ func _build() -> void:
 	_typing = Timer.new()
 	_typing.one_shot = true
 	_typing.wait_time = 0.35
-	_typing.timeout.connect(_refill)
+	_typing.timeout.connect(_words_typed)
 	add_child(_typing)
 
 	_theme = _choice(filters, "library_theme", "Which theme of sets")
@@ -568,6 +568,16 @@ func _typed(text: String) -> void:
 		_typing.start()
 
 
+## The words typed asked for, the moment after the last key; on a phone's
+## sheet what they found under the search, above the keyboard. Only these:
+## the field has the keys as the library opens, and the shelf opened with its
+## filters and note scrolled away.
+func _words_typed() -> void:
+	await _refill()
+	if _search.has_focus():
+		_to_results()
+
+
 ## Enter: the first model found opened, as its Open does, in the press (a
 ## browser opens a tab only in answer to one); asked first when the words
 ## have not been yet. On a phone it only asks: its screen's keyboard has an
@@ -686,9 +696,6 @@ func _fill() -> void:
 		"status": _status.text, "none": _none_words.text if none else ""}
 	_lay_cards()
 	_tell_page()
-	# Words being typed on a phone: what they found under the search.
-	if _search.has_focus():
-		_to_results()
 
 
 ## Nothing found for [param words]: what was asked, and the ways to more.
@@ -797,7 +804,10 @@ static func _credit_line(by: String, licence: String) -> String:
 func _lay_grid() -> void:
 	if _grid == null or _scroll == null:
 		return
-	var room: float = _scroll.size.x - 12.0
+	# Its own scroll bar's room kept, where it has one: on a phone's sheet the
+	# covers scroll with the rest, and the 12 left two columns no room at 390.
+	var bar: float = 0.0 if _scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED else 12.0
+	var room: float = _scroll.size.x - bar
 	if room <= 0.0:
 		return
 	# A card is never narrower than what it holds: Open and Put in this
