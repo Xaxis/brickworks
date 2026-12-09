@@ -33,6 +33,8 @@ var _looked_at: int = 0
 var _split: BwSplit
 var _facts_head: HBoxContainer
 var _facts_pad: MarginContainer
+## The selection's region's whole: its card and actions, padded.
+var _card_pad: MarginContainer
 ## The selection's size, under its card: shown while parts are selected.
 var _picked: GridContainer
 var _picked_size: Label
@@ -97,6 +99,7 @@ func _ready() -> void:
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad.theme_type_variation = &"PanelPad"
 	scroll.add_child(pad)
+	_card_pad = pad
 	var body := VBoxContainer.new()
 	body.name = "Body"
 	body.theme_type_variation = &"InspectColumn"
@@ -204,6 +207,10 @@ func _ready() -> void:
 	# of the region's, so it cannot move the line again.
 	_facts.minimum_size_changed.connect(_size_split, CONNECT_DEFERRED)
 	_facts_pad.resized.connect(_size_split, CONNECT_DEFERRED)
+	# And of the room the split has and the card's whole: neither moves as
+	# the line does, so they cannot move it again either.
+	_split.resized.connect(_size_split, CONNECT_DEFERRED)
+	_card_pad.minimum_size_changed.connect(_size_split, CONNECT_DEFERRED)
 
 
 ## The split's sizes from the facts' own: folded, their title; at the least,
@@ -220,7 +227,17 @@ func _size_split() -> void:
 	# Out of the box as tall as the facts are (Size wraps to two lines in
 	# 300), so none is under the fold; four rows of one line before they show.
 	var whole: float = _facts_pad.get_combined_minimum_size().y if _facts.visible else 0.0
-	_split.default_tall = ceilf(maxf(whole, pads + head + gap + line * 4.0 + row_gap * 3.0))
+	var wanted: float = ceilf(maxf(whole, pads + head + gap + line * 4.0 + row_gap * 3.0))
+	# Out of the box the selection comes whole first: its boxes and its
+	# actions in sight, the facts under them as tall as the room left, their
+	# first row at the least, the rest in their own scroll. At 1280 x 720 the
+	# facts' whole height put Notes, Clone, Hide and Delete behind the card's
+	# scroller, what columns_probe guards (appux371: only X and Y in sight).
+	# A height dragged to is the person's and is kept.
+	var room: float = _split.size.y - BwSplit.LINE - _card_pad.get_combined_minimum_size().y
+	if _split.first().visible and _split.size.y > 0.0 and room < wanted:
+		wanted = ceilf(maxf(room, _split.least_second))
+	_split.default_tall = wanted
 	_split.least_first = 120.0
 	_split.queue_sort()
 
@@ -240,6 +257,7 @@ func show_state() -> void:
 	var scroll: Control = _split.first()
 	if scroll.visible != (selected > 0):
 		scroll.visible = selected > 0
+		_size_split.call_deferred()
 	var facts_shown: bool = selected == 0 or not _split.is_folded()
 	if _facts.visible != facts_shown:
 		_facts.visible = facts_shown
