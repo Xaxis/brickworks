@@ -17,11 +17,6 @@ zones and never float controls over the model; neither do we.
 
 - The left panel and the inspector are hidden and shown from View (and a key each); the viewport takes their room.
   They never overlap the viewport or each other.
-- Inside a panel, two stacked regions are split by one handle (BwSplit, docs/APP_DESIGN_SYSTEM.md "Splits";
-  splitpanel, 12-09): a hairline in the line role, dragged, double-clicked back, folded to the lower one's header,
-  moved by the keys, each region kept at its least, remembered. Parts: the parts over the colours, which go from
-  one row (the colour in use and the last used) to two (out of the box) to more rows to the whole colour picker in
-  place as they are pulled up; All colours grows them there. Inspector: the selection over the model's facts.
 - The sizes are a window's points at any size: a short window (1280 x 720, 1100 x 700) keeps the bars at 44, 56
   and 28 and its words at 12 and 13, the model gives up the height and a long panel scrolls; a big one (1920 x 1080)
   draws them no larger, and the model takes the room. Settings, Interface size makes the whole studio larger.
