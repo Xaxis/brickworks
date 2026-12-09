@@ -1994,9 +1994,15 @@ func status_words() -> String:
 		return str(layer.call("status_words"))
 	if Time.get_ticks_msec() < _said_until and not _said.is_empty():
 		return _said
-	var words: String = hint()
+	# Build your first model's card says what a finger does now (FirstBuild):
+	# the line keeps to the facts, one instruction at a time.
+	var guided: bool = shell != null and shell.first_build != null and shell.first_build.is_running()
+	var words: String = "" if guided else hint()
 	if words.is_empty() and app != null:
-		words = Phone.touch_words(str(app.get("_counts_base")))
+		var facts: String = str(app.get("_counts_base"))
+		# An empty model's facts are what to do first: not under the card.
+		if not (guided and facts.begins_with("Nothing built yet")):
+			words = Phone.touch_words(facts)
 	return words
 
 

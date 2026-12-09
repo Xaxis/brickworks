@@ -15488,7 +15488,10 @@ func _process_main(_delta: float) -> void:
 	# An empty model's line said once, where the eye is (uxfixG): the Model
 	# tab says it while it shows (Outliner, its ModelEmpty), else this does.
 	# It was said three times at once, the tab, here and the inspector.
-	if first_words or _counts_base.begins_with("Nothing built yet") and _model_tab_shown():
+	# And not while Build your first model's card says what to do first
+	# (FirstBuild): one instruction at a time (uxaudit5 item 3).
+	var guided: bool = _shell != null and _shell.first_build != null and _shell.first_build.is_running()
+	if first_words or _counts_base.begins_with("Nothing built yet") and (_model_tab_shown() or guided):
 		line = ""
 	if _stats_shown:
 		line += " · fps %.0f" % Engine.get_frames_per_second()

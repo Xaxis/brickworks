@@ -233,6 +233,13 @@ var held_follow: Callable = Callable()
 ## (FirstBuild._magnet), so a click or a tap anywhere on it puts the part
 ## there. Unset, nothing draws the hand.
 var magnet: Callable = Callable()
+## Whether the part in hand may go down where its ghost stands, (held part,
+## its colour, where) -> bool, asked by [method place] before anything is
+## put: Build your first model's (FirstBuild._may_put), which keeps the
+## plate to the house, so a click off the glow puts nothing down, takes no
+## undo step and keeps the part in hand. Refused so, [member refusal] stays
+## empty: the asker says why itself. Unset, every legal place is taken.
+var may_put: Callable = Callable()
 
 signal placed(brick_id: int, part_id: String)
 signal removed(brick_id: int)
@@ -422,6 +429,11 @@ func _place_now() -> int:
 		return 0
 	if not _ghost_valid:
 		return refuse(NO_ROOM if has_preview() else NOWHERE)
+	# Kept off the plate by whoever guides the hand: nothing down, the hand
+	# as it was (may_put).
+	if may_put.is_valid() and held_figure.is_empty() and not holds_lifted_part() \
+			and not bool(may_put.call(held_part, held_color, _ghost_transform)):
+		return 0
 	if not held_figure.is_empty():
 		var figure: int = _place_figure()
 		return figure if figure != 0 else refuse(NO_ROOM)
