@@ -138,7 +138,26 @@ def solid_box(alpha):
 
 def ground_alpha(picture):
     """[picture]'s ground (the colour its border is most) and an alpha with
-    that ground taken away, as far as the border reaches into it."""
+    that ground taken away, as far as the border reaches into it. Found on a
+    copy at most CUT_SIDE across (PIL's flood fill is Python, a pixel at a
+    time: 3.7 minutes a thousand photos at full size) and stretched back."""
+    from PIL import Image
+
+    full = picture.size
+    if max(full) > CUT_SIDE:
+        scale = CUT_SIDE / max(full)
+        small = picture.resize((max(1, round(full[0] * scale)), max(1, round(full[1] * scale))), Image.BILINEAR)
+        ground, alpha = ground_alpha_at(small)
+        return ground, alpha.resize(full, Image.BILINEAR)
+    return ground_alpha_at(picture)
+
+
+# The side a photo's ground is found at (ground_alpha).
+CUT_SIDE = 480
+
+
+def ground_alpha_at(picture):
+    """ground_alpha at [picture]'s own size."""
     from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
     w, h = picture.size
