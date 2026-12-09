@@ -191,8 +191,12 @@ const RAIL_MODES: Array[String] = ["over", "beside"]
 const HALF_LEAST := 300.0
 ## The least a tablet's panels leave the model across.
 const MODEL_LEAST := 300.0
-## A tablet's row button, across, and its name field.
-const WIDE_TOOL := 96.0
+## A tablet's row button, across at the most, and its name field. Each
+## takes its share of the bar up to this ([method _wide_share]), so the row
+## spreads for the width with air between the buttons, their words always
+## shown: at a fingertip's 44 each, six were packed edge to edge in the
+## middle of a 1,180-point bar (uxaudit5, 1180side_02).
+const WIDE_TOOL := 120.0
 const WIDE_NAME := 320.0
 ## A phone's name field, across, and the least it gives way to: past that,
 ## Redo leaves the top bar for More's Edit, where it is too.
@@ -401,6 +405,9 @@ func _sideways() -> bool:
 
 func _build() -> void:
 	_k = Phone.per_point(get_viewport())
+	# The themes' pictures by the point too, as the words and targets are:
+	# the search's clear was a dot (BwTheme.icons_by_the_point).
+	BwTheme.icons_by_the_point(_k)
 	wide = Phone.wide()
 	side = _sideways()
 	_name = (app.get("_bar") as ModelBar).get("_name")
@@ -412,10 +419,7 @@ func _build() -> void:
 	# Its height the header's, the row centred in it, whatever its tallest
 	# control: a margin round a fingertip's row made it 64 points, the
 	# buttons 48 with their faces, where every other mode's is 61.
-	var ground: StyleBoxFlat = AppHeader.ground(p(1.0), AppHeader.GUTTER_NARROW)
-	ground.bg_color = _tone("panel")
-	ground.border_color = _tone("line")
-	_top.add_theme_stylebox_override("panel", ground)
+	_top.add_theme_stylebox_override("panel", AppHeader.ground(p(1.0), AppHeader.GUTTER_NARROW))
 	_pin(_top, 0.0, 0.0, 1.0, 0.0, Rect2(0, 0, 0, p(TOP)))
 	add_child(_top)
 	var top_row := HBoxContainer.new()
@@ -550,6 +554,10 @@ func _build() -> void:
 	# Menu as the site's header has its mode switch before its menu.
 	_switch = AppHeader.controls_switch(p(1.0), true, func(layer: StringName) -> void:
 		app.call("use_controls", layer), app.call("controls_layer") if app.has_method("controls_layer") else &"full")
+	# From the theme's roles, as the desk's bar draws it, each side a
+	# fingertip tall: the site header's own dark stood on a light bar
+	# (polish6, a tablet in light).
+	AppHeader.theme_switch(_switch, p(Phone.TARGET), ceili(p(15)))
 	top_row.add_child(_switch)
 	# Its words are measured only once it is drawn: the bar shared again
 	# then, or the name kept the room the switch needed, and a phone 390
@@ -611,7 +619,7 @@ func _build() -> void:
 			var button: Button = _tool(str(tool[0]), str(tool[1]), str(tool[2]))
 			if wide:
 				button.size_flags_horizontal = Control.SIZE_FILL
-				button.custom_minimum_size.x = p(WIDE_TOOL)
+				button.custom_minimum_size.x = _wide_share()
 			line.add_child(button)
 	_share_row()
 
@@ -978,9 +986,13 @@ func _mount_browser() -> void:
 	# On a phone's side the panel is 329 points tall: the foot left its tiles
 	# no whole row. The Colour button on the rail opens the same colours, the
 	# part in hand's first (_fill_colours).
+	# Upright too (phone.png): the dock's Colour is the colour in hand, its
+	# dot in it, and the sheet's half stop shows two rows of parts where the
+	# foot, the count line and tall tiles left one (uxaudit6 item 2).
 	var foot: Control = browser.find_child("Palette", true, false) as Control
 	if foot != null:
-		foot.visible = not side
+		foot.visible = wide
+	browser.set("compact", not wide)
 	# And its chips folded into one button beside the search, the count line
 	# with them: they took 100 of the 330 points, and four parts showed
 	# (uxaudit5 item 5).
@@ -1000,6 +1012,12 @@ func _mount_browser() -> void:
 func _colours_for_part(_from: Control = null) -> void:
 	if not _colours.is_open():
 		_chose("colour")
+
+
+## The Colour sheet up: Paint the selection with its colour in hand already
+## (Main._paint_picker), a colour taken there painting it.
+func open_colours() -> void:
+	_colours_for_part()
 
 
 func _parts_rows_resized() -> void:
@@ -1439,6 +1457,13 @@ func _row_share() -> float:
 	return minf(p(Phone.TARGET), floorf(inside / TOOLS.size()))
 
 
+## A tablet's row button, across: its share of the bar, no more than
+## [constant WIDE_TOOL] and no less than a fingertip.
+func _wide_share() -> float:
+	var inside: float = get_viewport().get_visible_rect().size.x - p(8) * 2.0
+	return clampf(floorf(inside / TOOLS.size()), p(Phone.TARGET), p(WIDE_TOOL))
+
+
 ## The top bar inside the window at every interface size: the name as
 ## wide as it is wanted where there is room, narrower where there is not,
 ## and Redo in More alone once the name would be under [constant
@@ -1616,7 +1641,7 @@ func _share_worded(worded: bool) -> void:
 func _share_row() -> void:
 	# The rail's buttons on a phone on its side are its own width each, as
 	# wide as its widest word wherever it shows words (_lay_rail).
-	var share: float = _rail_cell.x if side else _row_share()
+	var share: float = _rail_cell.x if side else (_wide_share() if wide else _row_share())
 	var inside: float = get_viewport().get_visible_rect().size.x - p(8) * 2.0
 	var each: float = share if wide or side else maxf(share, floorf(inside / TOOLS.size()))
 	var fits: bool = true
@@ -2266,13 +2291,27 @@ func _lay_beside(free: Rect2) -> void:
 		# units past a 1024-point tablet's edge, the browser's warning's
 		# Download my models and Got it and the busy line's Cancel with it
 		# (dialogs_1024, uifix).
-		var face: StyleBoxFlat = notices.get_theme_stylebox("panel") as StyleBoxFlat
 		var strip: Rect2 = notices.get_global_rect()
 		var left: float = maxf(free.position.x - strip.position.x, 0.0)
 		var right: float = maxf(minf(strip.end.x, get_viewport().get_visible_rect().size.x)
 			- free.end.x, 0.0)
-		if face != null:
-			BwTheme.room(face, SIDE_LEFT, left, SIDE_RIGHT, right)
+		# Its own copy of its role's box (FrameNotices), made again when the
+		# theme's is another (a turn of light and dark): the role's box is
+		# the theme's, shared, and a room set on it would be every theme's.
+		var role: StyleBoxFlat = null
+		if notices.theme != null:
+			role = notices.theme.get_stylebox(&"panel", notices.theme_type_variation) as StyleBoxFlat
+		if role == null:
+			return
+		var face: StyleBoxFlat = notices.get_meta(&"own_face") as StyleBoxFlat \
+			if notices.has_meta(&"own_face") else null
+		if face == null or not face.has_meta(&"of") or face.get_meta(&"of") != role:
+			face = role.duplicate() as StyleBoxFlat
+			face.set_meta(&"of", role)
+			notices.set_meta(&"own_face", face)
+			notices.add_theme_stylebox_override(&"panel", face)
+		BwTheme.room(face, SIDE_LEFT, role.content_margin_left + left, SIDE_RIGHT,
+			role.content_margin_right + right)
 
 
 ## Show everything's top: under the notices strip while it shows, on a
@@ -2664,7 +2703,11 @@ func _fill_colours() -> void:
 	picker.library = library
 	picker.by_finger = true
 	picker.own_scroll = false
-	picker.chosen = int(app.call("_colour_in_use")) if app.has_method("_colour_in_use") else bin.selected_color()
+	# The colours a builder reaches for in sight as it opens, at a tablet's
+	# both ways round and a phone's: Blue lay ten rows under the tablet
+	# panel's foot (tabpaint).
+	picker.common = true
+	picker.chosen =int(app.call("_colour_in_use")) if app.has_method("_colour_in_use") else bin.selected_color()
 	if not app_paints:
 		var builder: Builder = DocumentManager.active_doc(app).builder
 		picker.part = builder.held_part if builder != null else ""
@@ -2725,8 +2768,13 @@ func controls_by_name() -> Dictionary:
 				out["phone_quick_" + str(tile.get_meta("command"))] = tile
 			if tile_key in ["settings", "account"]:
 				out[key + "_" + tile_key] = tile
+		# A colour listed twice (Recent or Common, and its kind) by the one
+		# a person sees first, at the top: the kind's, last, named Blue ten
+		# rows under a tablet panel's foot (tabpaint).
 		for swatch: Control in sheet.swatches():
-			out["phone_swatch_%d" % int(swatch.get_meta("code"))] = swatch
+			var called: String = "phone_swatch_%d" % int(swatch.get_meta("code"))
+			if not out.has(called):
+				out[called] = swatch
 		# The part in hand's own colours at the Colour sheet's top.
 		for grid: String in ["PartColours", "PartColoursAlso"]:
 			var own: Node = sheet.find_child(grid, true, false)
@@ -3590,8 +3638,8 @@ class Sheet extends Control:
 		_list.add_child(row)
 		return row
 
-	## The colour picker's swatches by kind (ColourPicker; Recent's first,
-	## so a kind's own is the one named), not the part's own colours.
+	## The colour picker's swatches (ColourPicker; Recent's and Common's
+	## first, then each kind's), not the part's own colours.
 	func swatches() -> Array[Control]:
 		var out: Array[Control] = []
 		if _list != null:

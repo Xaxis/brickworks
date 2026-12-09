@@ -409,8 +409,23 @@ static func shown(name: String, id: String = "") -> String:
 		if not given.is_empty():
 			return given
 	var english_name: String = english(name)
+	# A number LDraw moved ("3023" is "~Moved to 3023b") is named as the part
+	# it moved to: the status line said "Moved to 3023b" of a Plate 1×2 in
+	# every language (studio_words, polish6).
+	var moved: RegExMatch = MOVED.search(english_name)
+	if moved != null and name_of.is_valid():
+		var to: String = str(name_of.call(moved.get_string(1)))
+		if not to.is_empty() and not MOVED.search(english(to)):
+			return shown(to, moved.get_string(1))
 	var named: String = part(english_name, Language.current())
 	return english_name if named.is_empty() else named
+
+
+## LDraw's name of a part moved to another number, its new number caught.
+static var MOVED := RegEx.create_from_string("^Moved to (\\S+)$")
+## A part's LDraw name by its number, "" for none: the catalogue's
+## (PartLibrary.load_catalogue sets it), for a moved part's new number.
+static var name_of: Callable = Callable()
 
 
 ## "with" in each language: the one word a part's name can lose and still

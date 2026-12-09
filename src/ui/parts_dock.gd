@@ -85,11 +85,10 @@ const NEW := "New"
 const MORE_PLACES: Array[String] = [TECHNIQUES, NEW]
 ## A construction's picture's key with the thumbnails (PartsBin's TECHNIQUE).
 const TECHNIQUE_KEY := "technique:"
-## The palette at the foot (desk.png): the colours most built with, in
-## LDraw's codes, ten across at a desk in two rows; under a finger one row of
-## as many as fit. Every other colour is the link's ("All 75 colours").
-const PALETTE: Array[int] = [0, 15, 4, 14, 1, 2, 71, 72, 70, 19,
-	25, 10, 73, 484, 28, 27, 29, 322, 320, 7]
+## The palette at the foot (desk.png): the app's Common 20 (PartsBin.COMMON),
+## ten across at a desk in two rows; under a finger one row of as many as fit
+## (PartsBin.common_row). Every other colour is the link's ("All colours").
+const PALETTE: Array[int] = PartsBin.COMMON
 const PALETTE_ACROSS := 10
 ## How sure Brickognize must be of a photo's colour for it to be taken.
 const PHOTO_COLOUR_LEAST := 0.3
@@ -252,6 +251,19 @@ var _photo_button: Button
 ## ([method fold_filters]): it names the place or kind shown, and opens them.
 var _filter: Button
 var folded: bool = false
+## A phone's sheet held upright (PhoneShell), as phone.png draws it: its tiles
+## short with their names alone, and the count line only where nothing is
+## listed, so its half stop shows two rows of parts. It showed one under the
+## chips, the count and the colours (uxaudit6 item 2). Set before it is laid.
+var compact: bool = false:
+	set(value):
+		if compact == value:
+			return
+		compact = value
+		if _status != null:
+			_say(_status.text, _status.tooltip_text)
+		if _grid != null and _grid.is_inside_tree():
+			_grid.relayout(false)
 var _picker: PickImage
 var _brickognize: Brickognize
 var _telling: BwDialog
@@ -825,10 +837,9 @@ func _fill_kinds() -> void:
 		_kind_chips[_kinds[n]] = chip
 	if _more_kinds.get_parent() == _kinds_row:
 		_kinds_row.move_child(_more_kinds, -1)
-	_more_kinds.tooltip_text = tr("Techniques, new parts, and every kind of part, %d of them") \
-		% _kinds.size()
 	for kind: String in _kinds:
 		_kinds_flow.add_child(_kind_chip(kind, true))
+	_spread_kinds()
 	# New only where the catalogue says when its parts were first made.
 	# Techniques' script is read the first time it is chosen, never at the
 	# first fill (a big script compiled on the web's first screen).
@@ -874,7 +885,26 @@ func _fit_strip() -> void:
 		var away: bool = folded or not (_place_chips[place] as Control).visible
 		if twin.visible != away:
 			twin.visible = away
+	_spread_kinds()
 	_light_places()
+
+
+## Each kind of part in one home (uxaudit6 item 2): on the strip while it is
+## shown there whole, else under More…, with its count. More… listed every
+## kind, the six on the strip above it too, so a filter had two homes; its
+## tooltip says how many it holds.
+func _spread_kinds() -> void:
+	if _kinds_flow == null:
+		return
+	var away: int = 0
+	for chip: Node in _kinds_flow.get_children():
+		var kind: String = str(chip.get_meta(&"kind", ""))
+		var on_strip: Control = _kind_chips.get(kind) as Control
+		var under_more: bool = folded or on_strip == null or not on_strip.visible
+		if (chip as Control).visible != under_more:
+			(chip as Control).visible = under_more
+		away += 1 if under_more and not chip.is_queued_for_deletion() else 0
+	_more_kinds.tooltip_text = tr("Techniques, new parts and %d more kinds of part") % away
 
 
 ## Under a finger every control is a finger's height (BwTokens.CONTROL_TOUCH):
@@ -907,6 +937,7 @@ func _fit_touch() -> void:
 func _kind_chip(kind: String, counted: bool) -> Button:
 	var chip := Button.new()
 	chip.name = "Kind" + kind.replace(" ", "")
+	chip.set_meta(&"kind", kind)
 	chip.theme_type_variation = &"Chip"
 	chip.toggle_mode = true
 	chip.focus_mode = Control.FOCUS_ACCESSIBILITY
@@ -931,53 +962,15 @@ static func kind_said(kind: String) -> String:
 const HOLD_NAME_S := 0.5
 
 
-## How many of the parts listed begin with each one, two and three words of
-## their names ("Technic", "Technic Gear", "Technic Gear 24"), for
-## [method short_name]: counted over the list's first few hundred, which is
-## what a person scrolls through.
-static var shared_starts: Dictionary = {}
-## And how many end in the words left once those go ("without Chamfer"):
-## a name keeps a start whose loss leaves it alike another's end.
-static var shared_ends: Dictionary = {}
-const STARTS_COUNTED := 400
-## The most first words a name gives up ("Technic Gear 24 Tooth").
-const STARTS_WORDS := 4
-
-
-static func count_starts(items: Array) -> void:
-	shared_starts = {}
-	shared_ends = {}
-	for n: int in mini(items.size(), STARTS_COUNTED):
-		var info: PartLibrary.PartInfo = (items[n] as Array)[0] if not (items[n] as Array).is_empty() else null
-		if info == null:
-			continue
-		var words: PackedStringArray = PartsBin.said_name(info).split(" ", false)
-		for k: int in range(1, mini(STARTS_WORDS + 1, words.size())):
-			var start: String = " ".join(words.slice(0, k))
-			shared_starts[start] = int(shared_starts.get(start, 0)) + 1
-			var end: String = " ".join(words.slice(k))
-			shared_ends[end] = int(shared_ends.get(end, 0)) + 1
-
-
-## [param said] in at most [param lines] lines [param width] wide: whole
-## where it fits; else without the first words it shares with other parts
-## listed (as many as it takes), "…" in their place, so what tells it apart,
-## at the end of a part's name, stays. Never so far that what is left is
-## another listed name's end too: "Wing 2×4 Left" and "Wing 2×4 Right" both
-## went to "…without Chamfer".
-static func short_name(said: String, width: float, font: Font, font_size: int, lines: int) -> String:
-	if _lines_of(said, width, font, font_size) <= lines:
-		return said
-	var words: PackedStringArray = said.split(" ", false)
-	var best: String = said
-	for k: int in range(1, mini(STARTS_WORDS + 1, words.size() - 1)):
-		if int(shared_starts.get(" ".join(words.slice(0, k)), 0)) < 2 \
-				or int(shared_ends.get(" ".join(words.slice(k)), 0)) > 1:
-			break
-		best = "…" + " ".join(words.slice(k))
-		if _lines_of(best, width, font, font_size) <= lines:
-			break
-	return best
+## [param said] in at most [param lines] lines [param width] wide, by the
+## app's one rule for a name in a narrow place (PartWords.cut): whole where it
+## fits; else "with" left out; else its kind and size and its end, the middle
+## giving way ("Brick 2×4 … Curved Top"). Never cut at both ends: the old
+## rule here took the start off a name and the label's ellipsis then took its
+## end, "…2×4×1.333 with Curve…" (uxaudit6 item 2).
+static func fit_name(said: String, width: float, font: Font, font_size: int, lines: int) -> String:
+	return PartWords.cut(said, func(words: String) -> bool:
+		return _lines_of(words, width, font, font_size) <= lines)
 
 
 static func _lines_of(words: String, width: float, font: Font, font_size: int) -> int:
@@ -1325,11 +1318,18 @@ func fold_filters(yes: bool) -> void:
 		(_place_twins[place] as Control).visible = yes or not (_place_chips[place] as Control).visible
 	if not yes:
 		_filter.set_pressed_no_signal(false)
+	_spread_kinds()
 	_say_status()
 	_light_places()
 	# Its tiles shorter, their names alone (Grid.relayout).
 	if _grid != null and _grid.is_inside_tree():
 		_grid.relayout(false)
+
+
+## Whether its tiles are short, their names alone: a short sheet's (folded,
+## [member compact]).
+func short_tiles() -> bool:
+	return folded or compact
 
 
 func _filter_lit() -> void:
@@ -1995,7 +1995,7 @@ func _show_hand() -> void:
 		PALETTE_ACROSS)
 	_hand_colours.columns = across
 	var shown: int = 0
-	var codes: Array = _hand_codes(across) if not by_finger else PALETTE
+	var codes: Array = _hand_codes(across) if not by_finger else PartsBin.common_row(held, across)
 	for code: int in codes:
 		if shown >= (_hand_count() if not by_finger else across) or not library.colors.has(code):
 			continue
@@ -2055,13 +2055,15 @@ func _swatch_side() -> float:
 	return side
 
 
-## The colours a desk's rows show, in order: one row, the colour in use and
-## the colours last used (then the most built with); more, the most built
-## with, then every current colour by kind, as the picker orders them.
+## The colours a desk's rows show, in order: one row, the app's one row
+## (PartsBin.common_row), the colour in use in it; more, the Common 20, then
+## every current colour by kind, as the picker orders them. The one row was
+## the colour in use and the colours last used, another order from the
+## inspector's and the two rows' (uxaudit6 item 8); those last used are the
+## picker's Recent.
 func _hand_codes(across: int) -> Array:
 	if _hand_rows <= 1:
-		var recent: Array = Array(SimpleTray.colours())
-		return SimpleTray.row([held_colour()] + recent, PALETTE, across)
+		return PartsBin.common_row(held_colour(), across)
 	var out: Array = PALETTE.duplicate()
 	for code: int in ColourPicker.current_codes(library):
 		if not out.has(code):
@@ -2317,6 +2319,8 @@ func _say_status() -> void:
 	for plain: String in _folds:
 		if not _open.has(plain):
 			folded += (_folds[plain] as Array).size()
+	# Tiles with a "+N" listed: the line's hover says what it counts.
+	var badges: bool = folded > 0
 	var where: String = ""
 	if not _kind.is_empty():
 		where = _kind
@@ -2369,8 +2373,10 @@ func _say_status() -> void:
 					folded = 0
 	if count > 0 and folded > 0:
 		# Said as people say it: the prints and other versions of a part
-		# are inside its tile (+N), not "variants folded".
-		line += " · " + tr("%s prints and versions inside") % PartsBin._comma(folded)
+		# are inside its tile, not "variants folded". Its "+" is the tiles'
+		# "+N", so the line is their legend: a "+25" alone said nothing of
+		# what it counts (uxaudit6 item 2).
+		line += " · " + tr("+%s prints and versions inside") % PartsBin._comma(folded)
 	if not where.is_empty() and count > 0:
 		line += " · " + where
 	if _named_colour >= 0 and library.color(_named_colour) != null:
@@ -2380,6 +2386,9 @@ func _say_status() -> void:
 		var first: PartLibrary.PartInfo = _items[0][0]
 		line = tr("From the photo: %d%% sure it is %s") % [roundi(float(_guesses.get(first.id, 0.0)) * 100.0),
 			first.id]
+	elif count > 0 and badges:
+		tip = (line if tip.is_empty() else tip) + "\n" \
+			+ tr("A part's +N: how many prints and versions of it are inside its tile. Press it to show them.")
 	_say(line, tip)
 
 
@@ -2391,7 +2400,7 @@ func _say(line: String, tip: String = "") -> void:
 		_status.tooltip_text = line if tip.is_empty() else tip
 		# Folded (fold_filters), only where nothing is listed: its words then
 		# say why; the count is the filter's tooltip.
-		var shown: bool = not folded or _items.is_empty()
+		var shown: bool = not short_tiles() or _items.is_empty()
 		if _status.visible != shown:
 			_status.visible = shown
 		if _filter != null and folded:
@@ -2983,21 +2992,51 @@ class Cell extends Button:
 		_fit_name()
 		_place_badge()
 
-	## The name in its two lines, keeping the words that differ: a name
-	## longer than two lines loses the words it starts with that other parts
-	## listed start with too, "…Gear 24 Clutch", never its end. Cut at its
-	## end, 22 tiles read "Technic Gear 24..." and only the number told them
-	## apart (uxaudit4 item 10). The whole name is the tooltip.
+	## The name in its two lines (a row's one), keeping its kind, its size and
+	## the words at its end that tell it from the next (PartsDock.fit_name):
+	## "Technic Gear 24 … Clutch", never cut at its end ("Technic Gear 24...",
+	## uxaudit4 item 10) nor at both ("…2×4×1.333 with Curve…", uxaudit6
+	## item 2). The whole name is the tooltip.
 	func _fit_name() -> void:
 		if info == null:
 			return
 		var said: String = PartsBin.said_name(info)
 		var width: float = name_label.size.x
 		var font: Font = name_label.get_theme_font("font")
-		if listed or width <= 8.0 or font == null:
+		if width <= 8.0 or font == null:
 			name_label.text = said
 			return
-		name_label.text = PartsDock.short_name(said, width, font, name_label.get_theme_font_size("font_size"), 2)
+		name_label.text = PartsDock.fit_name(said, width, font, name_label.get_theme_font_size("font_size"),
+			1 if listed else 2)
+
+	## The name cut keeping the first of its words [param other] (another
+	## listed part's name, shown alike) has not, and its last word: "2×4 Left
+	## … Chamfer" beside "2×4 Right … Chamfer". The kind's words give way from
+	## the front first, as PartWords.cut gives them, never "…" at both ends.
+	func fit_apart(other: String) -> void:
+		var said: String = PartsBin.said_name(info)
+		var mine: PackedStringArray = said.split(" ", false)
+		var theirs: PackedStringArray = other.split(" ", false)
+		var at: int = -1
+		for n: int in mine.size():
+			if n >= theirs.size() or mine[n] != theirs[n]:
+				at = n
+				break
+		var font: Font = name_label.get_theme_font("font")
+		if at < 0 or font == null:
+			return
+		var font_size: int = name_label.get_theme_font_size("font_size")
+		var lines: int = 1 if listed else 2
+		var last: int = mine.size() - 1
+		for from: int in range(0, at + 1):
+			var head: String = " ".join(mine.slice(from, at + 1))
+			var tried: Array[String] = [head if at == last else "%s … %s" % [head, mine[last]]]
+			if at < last:
+				tried.append(head + " …")
+			for text: String in tried:
+				if PartsDock._lines_of(text, name_label.size.x, font, font_size) <= lines:
+					name_label.text = text
+					return
 
 	## A line of [param label]'s words, tall, in its theme's font and size.
 	static func _line_tall(label: Label) -> float:
@@ -3042,7 +3081,13 @@ class Cell extends Button:
 		badge.text = "+%d" % versions
 		badge.reset_size()
 		_place_badge()
-		badge.tooltip_text = tr("%d printed and stickered variants: press to show them") % versions
+		# Said in words on hover and to a screen reader, which heard "+25" as
+		# a button of its own (uxaudit6 items 2 and 9); the count line under
+		# the search is the "+" sign's legend.
+		badge.tooltip_text = tr_n("%d print or version of %s inside: press to show it",
+			"%d prints and versions of %s inside: press to show them", versions) % [versions, said]
+		badge.accessibility_name = tr_n("%d print or version inside", "%d prints and versions inside",
+			versions) % versions
 		var fixed: int = info.fixed_colour if info.fixed_colour >= 0 else colour
 		# A printed or stickered part is drawn with its print: without it every
 		# variant of 3001 is the same brick (PartThumbnails.request).
@@ -3136,7 +3181,6 @@ class Grid extends Control:
 
 	func show_items(items: Array, to_top: bool) -> void:
 		_items = items
-		PartsDock.count_starts(items)
 		if to_top:
 			scroll = 0.0
 			cursor = -1 if cursor < 0 else 0
@@ -3162,8 +3206,9 @@ class Grid extends Control:
 			var words: float = PartsDock.TILE_WORDS
 			# Folded on a short sheet (fold_filters, a phone on its side): its
 			# name alone under a shorter picture, two rows in sight; its number
-			# is the finger held on it (the tile's tooltip).
-			if dock.folded:
+			# is the finger held on it (the tile's tooltip). An upright phone's
+			# too (compact, phone.png).
+			if dock.short_tiles():
 				picture = roundf(wide * PartsDock.FOLDED_PICTURE)
 				words = PartsDock.TILE_WORDS_FOLDED
 			cell = Vector2(wide, picture + words)
@@ -3225,13 +3270,13 @@ class Grid extends Control:
 			if one == null:
 				one = free.pop_back()
 				one.depth = int(_items[at][2])
-				one.short_words = dock.folded
+				one.short_words = dock.short_tiles()
 				one.lay(cell, dock.as_list)
 				one.bind(_items[at], at, colour, dock.thumbnails, _star)
 				if not one.key.is_empty():
 					one.show_left(dock.set_left(one.key))
-			elif one.size != cell or one.listed != dock.as_list or one.short_words != dock.folded:
-				one.short_words = dock.folded
+			elif one.size != cell or one.listed != dock.as_list or one.short_words != dock.short_tiles():
+				one.short_words = dock.short_tiles()
 				one.lay(cell, dock.as_list)
 			var column: int = at % columns
 			var row: int = at / columns
@@ -3243,10 +3288,32 @@ class Grid extends Control:
 		for one: Cell in free:
 			one.visible = false
 			one.index = -1
+		_apart()
 		light()
 		if dock.thumbnails != null and seen != _watched:
 			_watched = seen
 			dock.thumbnails.watch(self, seen)
+
+	## Two tiles in sight whose names were cut to the same words, the words
+	## that tell them apart in the middle that gave way ("Wing 2×4 Left
+	## without Chamfer" and "Wing 2×4 Right without Chamfer", both "Wing 2×4
+	## … Chamfer"): each keeps the first word it has that the other has not
+	## (Cell.fit_apart).
+	func _apart() -> void:
+		var by_text: Dictionary = {}
+		for one: Cell in _pool:
+			if one.visible and one.info != null and one.index >= 0:
+				var alike: Array = by_text.get_or_add(one.name_label.text, [])
+				alike.append(one)
+		for text: String in by_text:
+			var alike: Array = by_text[text]
+			if alike.size() < 2:
+				continue
+			for one: Cell in alike:
+				for other: Cell in alike:
+					if other != one and other.info.id != one.info.id:
+						one.fit_apart(PartsBin.said_name(other.info))
+						break
 
 	## Every cell in sight drawn in the colour shown now.
 	func recolour() -> void:

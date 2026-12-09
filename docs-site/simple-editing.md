@@ -62,7 +62,7 @@ ui:more like this and the stack in simple
 
 ## Models from Full {#from-full}
 
-A model you open or build in Full opens whole in Simple. Simple leaves some parts exactly as they are: parts inside a sub-assembly, locked parts, parts turned at an angle or tilted, bendy parts such as hoses, and a minifigure's parts. It says how many there are, and again if you tap one. Switch to **Full** to change them.
+A model you open or build in Full opens whole in Simple. Simple leaves some parts exactly as they are: parts inside a sub-assembly, locked parts, parts turned at an angle or tilted, bendy parts such as hoses, and a minifigure's parts. It says how many there are, and again if you tap one. Switch to **Full** to change them. When Simple can change none of a model (every part of an orrery in sub-assemblies, say), it says why in one line and offers **Open in Full**.
 
 Simple builds its own way: every part goes on the studs, upright, a quarter turn at a time. Full's snap, turn step and tool are back as they were when you switch back, and so is the sub-assembly you were inside, if you selected nothing in Simple. The view is back where Full had it, unless you turned it in Simple.
 

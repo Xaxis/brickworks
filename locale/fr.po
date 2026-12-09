@@ -1877,6 +1877,9 @@ msgstr "Toutes"
 msgid "Recent"
 msgstr "Récentes"
 
+msgid "Common"
+msgstr "Courantes"
+
 msgid "The parts you chose lately, newest first"
 msgstr "Les pièces choisies récemment, les plus récentes d'abord"
 
@@ -18308,6 +18311,33 @@ msgstr "Pas de place pour la tourner ici"
 msgid "Simple leaves %d parts alone: Full changes them · in sub-assemblies, locked, tilted or bendy"
 msgstr "Simple ne touche pas à %d pièces : Complet les modifie · dans des sous-ensembles, verrouillées, inclinées ou souples"
 
+msgid "Its %d parts are all in sub-assemblies, which Full edits."
+msgstr "Ses %d pièces sont toutes dans des sous-ensembles, que Complet modifie."
+
+msgid "Its %d parts are all locked, which Full unlocks."
+msgstr "Ses %d pièces sont toutes verrouillées ; Complet les déverrouille."
+
+msgid "Its %d parts are all tilted off the studs' way, which Full moves."
+msgstr "Ses %d pièces sont toutes inclinées hors de l'axe des tenons ; Complet les déplace."
+
+msgid "Its %d parts are all bendy, which Full shapes."
+msgstr "Ses %d pièces sont toutes souples ; Complet les façonne."
+
+msgid "Its %d parts are in sub-assemblies, locked, tilted or bendy, which Full changes."
+msgstr "Ses %d pièces sont dans des sous-ensembles, verrouillées, inclinées ou souples ; Complet les modifie."
+
+msgid "Simple can't change this model"
+msgstr "Simple ne peut pas modifier ce modèle"
+
+msgid "Open in Full"
+msgstr "Ouvrir dans Complet"
+
+msgid "Stay in Simple"
+msgstr "Rester dans Simple"
+
+msgid "Back to %s"
+msgstr "Retour à %s"
+
 msgid "That part is locked: Full unlocks it"
 msgstr "Cette pièce est verrouillée : Complet la déverrouille"
 
@@ -20758,8 +20788,18 @@ msgstr "Ce qui s'adapte à la pièce sélectionnée, ou à la pièce en main"
 msgid "Every part"
 msgstr "Toutes les pièces"
 
-msgid "%d printed and stickered variants: press to show them"
-msgstr "%d variantes imprimées et autocollantes : appuyez pour les afficher"
+msgid "%d print or version of %s inside: press to show it"
+msgid_plural "%d prints and versions of %s inside: press to show them"
+msgstr[0] "%d impression ou version de %s dedans : appuyez pour l'afficher"
+msgstr[1] "%d impressions et versions de %s dedans : appuyez pour les afficher"
+
+msgid "%d print or version inside"
+msgid_plural "%d prints and versions inside"
+msgstr[0] "%d impression ou version dedans"
+msgstr[1] "%d impressions et versions dedans"
+
+msgid "A part's +N: how many prints and versions of it are inside its tile. Press it to show them."
+msgstr "Le +N d'une pièce : combien d'impressions et de versions sont dans sa tuile. Appuyez dessus pour les afficher."
 
 msgid "Drag it into the model, or click to take it"
 msgstr "Faites-la glisser dans le modèle, ou cliquez pour la prendre"
@@ -21113,8 +21153,8 @@ msgstr[1] "%s constructions : cliquez sur l’une pour la prendre entière"
 msgid "Places"
 msgstr "Rayons"
 
-msgid "Techniques, new parts, and every kind of part, %d of them"
-msgstr "Techniques, nouvelles pièces et tous les types de pièce, %d au total"
+msgid "Techniques, new parts and %d more kinds of part"
+msgstr "Techniques, nouvelles pièces et %d autres types de pièce"
 
 msgid "The parts first made in the last two years, the newest first"
 msgstr "Les pièces fabriquées pour la première fois ces deux dernières années, les plus récentes d’abord"
@@ -21630,8 +21670,8 @@ msgstr "Nom LEGO® : %s"
 msgid "Older colours too"
 msgstr "Aussi les anciennes couleurs"
 
-msgid "%s prints and versions inside"
-msgstr "%s impressions et versions dedans"
+msgid "+%s prints and versions inside"
+msgstr "+%s impressions et versions dedans"
 
 msgid "%s more: prints, versions and older parts"
 msgstr "%s de plus : impressions, versions et pièces anciennes"
@@ -21886,6 +21926,9 @@ msgstr "Votre page sur brickworks.diy, dans votre navigateur"
 
 msgid "The selection is %s already: pick another colour in Colour"
 msgstr "La sélection est déjà %s : choisissez une autre couleur dans Couleur"
+
+msgid "Paint the selection: pick its colour"
+msgstr "Peindre la sélection : choisissez sa couleur"
 
 msgid "a double-click edits inside it"
 msgstr "un double-clic la modifie de l'intérieur"
@@ -22224,6 +22267,35 @@ msgstr "Il vous manque %s dans %s. Reconstruire avec ce que vous possédez…"
 
 msgid "Nothing here yet. Add a set by its number or name, or bring in what you own from Rebrickable, BrickLink or a photo."
 msgstr "Rien ici pour l'instant. Ajoutez un set par son numéro ou son nom, ou importez ce que vous possédez depuis Rebrickable, BrickLink ou une photo."
+msgid "Your email address is your account: we email you a code, and there is no password."
+msgstr "Votre adresse e-mail est votre compte : nous vous envoyons un code par e-mail, et il n'y a pas de mot de passe."
+
+msgid "Your models are saved on this device, not with your account; Claude runs on your own plan or API key."
+msgstr "Vos modèles sont enregistrés sur cet appareil, pas avec votre compte ; Claude fonctionne avec votre propre forfait ou clé d'API."
+
+msgid "Your models are saved on this device, not with your account."
+msgstr "Vos modèles sont enregistrés sur cet appareil, pas avec votre compte."
+
+msgid "Your models are saved on this device and kept with your account, so they open wherever you sign in; Claude runs on your own plan or API key."
+msgstr "Vos modèles sont enregistrés sur cet appareil et conservés avec votre compte, ils s'ouvrent donc partout où vous vous connectez ; Claude fonctionne avec votre propre forfait ou clé d'API."
+
+msgid "Your models are saved on this device and kept with your account, so they open wherever you sign in."
+msgstr "Vos modèles sont enregistrés sur cet appareil et conservés avec votre compte, ils s'ouvrent donc partout où vous vous connectez."
+
+msgid "%d part can only be changed in Full"
+msgstr "%d pièce ne peut être modifiée qu'en mode Complet"
+
+msgid "%d parts can only be changed in Full"
+msgstr "%d pièces ne peuvent être modifiées qu'en mode Complet"
+
+msgid "Enter the challenge"
+msgstr "Participer au défi"
+
+msgid "The challenge open now: its rules ticked on this model as you build, and Publish to enter"
+msgstr "Le défi en cours : ses règles cochées sur ce modèle pendant que vous construisez, et Publier pour participer"
+
+msgid "No challenge is open just now"
+msgstr "Aucun défi n'est ouvert en ce moment"
 
 msgid "Queue"
 msgstr "File d'attente"

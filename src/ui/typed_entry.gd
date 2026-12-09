@@ -93,27 +93,21 @@ const LENGTHS: Dictionary = {"": 20.0, "s": 20.0, "stud": 20.0, "studs": 20.0,
 	"l": 1.0, "ldu": 1.0, "mm": 2.5}
 const ANGLES: Dictionary = {"": 1.0, "d": 1.0, "deg": 1.0, "°": 1.0}
 const AXES: Array[String] = ["x", "y", "z"]
-## The red of a refusal, at least 4.5:1 on the field's face.
-const REFUSED := Color(1.0, 0.5, 0.47)
-const SAID := Color(0.78, 0.8, 0.84)
-
 var _shown: Label
 var _meaning: Label
+var _caret: ColorRect
 
 
 func _init() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var face := StyleBoxFlat.new()
-	face.bg_color = Look.FACE
-	face.border_color = Look.EDGE
-	face.set_border_width_all(1)
-	face.set_corner_radius_all(4)
-	face.content_margin_left = 8
-	face.content_margin_right = 8
-	face.content_margin_top = 4
-	face.content_margin_bottom = 5
-	add_theme_stylebox_override("panel", face)
+	# A tooltip's face by the pointer, the theme's of the moment (the
+	# frame's retheme redresses it with the app); what it means in the
+	# status words, a refusal a field's error. It drew the dark panels'
+	# face of its own, dark in light (themefaces).
+	theme = BwTheme.theme()
+	theme_type_variation = &"Tooltip"
+	BwTheme.follows(self)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 1)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -128,16 +122,16 @@ func _init() -> void:
 	row.add_child(_shown)
 	# The caret drawn, not a character: the web build's font has no "▏",
 	# and showed a box for it.
-	var caret := ColorRect.new()
-	caret.name = "Caret"
-	caret.color = SAID
-	caret.custom_minimum_size = Vector2(2, 18)
-	caret.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	caret.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(caret)
+	# Its colour the words' ink of the moment ([method _say]).
+	_caret = ColorRect.new()
+	_caret.name = "Caret"
+	_caret.custom_minimum_size = Vector2(2, 18)
+	_caret.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_caret.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_caret)
 	_meaning = Label.new()
 	_meaning.name = "Meaning"
-	_meaning.add_theme_font_size_override("font_size", 12)
+	_meaning.theme_type_variation = &"StatusText"
 	column.add_child(_meaning)
 	accessibility_name = "Typed move"
 
@@ -272,7 +266,8 @@ func _read() -> void:
 
 func _say(words: String, red: bool) -> void:
 	_meaning.text = words
-	_meaning.add_theme_color_override("font_color", REFUSED if red else SAID)
+	_meaning.theme_type_variation = &"FieldError" if red else &"StatusText"
+	_caret.color = _shown.get_theme_color("font_color")
 	reset_size()
 
 

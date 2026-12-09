@@ -99,11 +99,13 @@ const GROUPS: Array = [
 	["Tiles", ["3069b", "3068b", "3070b", "6141", "3062b", "3941"]],
 	["Specials", ["60592c01", "33cc01", "4728", "4600", "4624c01", "3659"]],
 ]
-## Red, orange, yellow, bright green, green, blue, white, tan, reddish
-## brown, light and dark bluish grey, black: solid colours only. The row
-## ends in a More that opens every colour; the colours taken from it come
-## first in the row after, and these fill the rest.
-const COLOURS: Array[int] = [4, 25, 14, 10, 2, 1, 15, 19, 70, 71, 72, 0]
+## The app's Common colours' first twelve, in their order (PartsBin.COMMON):
+## black, white, red, yellow, blue, green, light and dark bluish grey,
+## reddish brown, tan, orange, bright green. The row ends in a More that
+## opens every colour; one taken from it leads the row after (colour_row).
+const COLOURS: Array[int] = [0, 15, 4, 14, 1, 2, 71, 72, 70, 19, 25, 10]
+## The colour Simple starts in.
+const FIRST_COLOUR := 4
 ## Sizes in points.
 const SWATCH := 44.0
 ## The least a swatch is in the left panel on a desk, where a pointer, not a
@@ -144,7 +146,6 @@ const SKETCH := 16
 ## studs, in this many ms.
 const SEAT_LDU := 14.0
 const SEAT_MS := 160.0
-const LIT := Color(0.36, 0.6, 1.0, 1.0)
 ## How long a word said stays on the line, in ms.
 const SAID_MS := 2600
 ## How long, at most, why an act was refused stays on the line when no act
@@ -551,7 +552,7 @@ func _ready() -> void:
 	steps_slot.sort_children.connect(_note_moves)
 	var builder: Builder = DocumentManager.active_doc(app).builder
 	if builder != null:
-		_colour = builder.held_color if colour_row().has(builder.held_color) else COLOURS[0]
+		_colour = builder.held_color if colour_row().has(builder.held_color) else FIRST_COLOUR
 	# Its runs outlive the controls made again for a size or a language. Made
 	# before them: Describe it's field, made with them, holds its draft
 	# (simplestart6: made after, the field never joined the window and every
@@ -1355,9 +1356,12 @@ func _build_notice_line() -> void:
 	_notice_line.clip_text = true
 	_notice_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 	_notice_line.add_theme_font_size_override("font_size", ceili(p(14)))
-	_notice_line.add_theme_color_override("font_color", Color(0.96, 0.93, 0.88))
-	_notice_line.add_theme_color_override("font_hover_color", Color.WHITE)
-	_notice_line.add_theme_color_override("font_pressed_color", Color.WHITE)
+	# The theme's colours of the moment (a turn rebuilds Simple): the strip's
+	# ground, the ink, the accent's edge down its side and Show in the link
+	# colour. It was cream words on a dark bar, dark in light (themefaces).
+	var ink: Color = BwTokens.colour("ink", BwTheme.dark)
+	for item: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+		_notice_line.add_theme_color_override(item, ink)
 	add_child(_notice_line)
 	var opens := Label.new()
 	opens.name = "show"
@@ -1365,7 +1369,7 @@ func _build_notice_line() -> void:
 	opens.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	opens.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	opens.add_theme_font_size_override("font_size", ceili(p(14)))
-	opens.add_theme_color_override("font_color", LIT)
+	opens.add_theme_color_override("font_color", BwTokens.colour("focus", BwTheme.dark))
 	_notice_line.add_child(opens)
 	var opens_across: float = opens.get_combined_minimum_size().x
 	opens.anchor_left = 1.0
@@ -1375,8 +1379,8 @@ func _build_notice_line() -> void:
 	opens.offset_right = -p(12)
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		var face := StyleBoxFlat.new()
-		face.bg_color = Color(0.2, 0.3, 0.46, 1.0) if state.contains("pressed") else Color(0.11, 0.12, 0.14, 0.94)
-		face.border_color = Color(1.0, 0.72, 0.36, 0.6)
+		face.bg_color = BwTokens.colour("panel_hi" if state.contains("pressed") else "panel", BwTheme.dark)
+		face.border_color = BwTokens.colour("accent_edge", BwTheme.dark)
 		face.border_width_bottom = maxi(1, roundi(p(1)))
 		face.border_width_left = maxi(2, roundi(p(3)))
 		face.content_margin_left = p(12)
@@ -3265,6 +3269,8 @@ func _tell_left_alone() -> void:
 	var pace := FramePace.new(FramePace.LIGHT_US, FramePace.LIGHT_SHARE)
 	await pace.next()
 	var alone: int = 0
+	var parts: int = 0
+	var whys: Dictionary = {}
 	for brick: BrickWorld.Brick in world.bricks():
 		if pace.due():
 			await pace.next()
@@ -3272,16 +3278,54 @@ func _tell_left_alone() -> void:
 				# Left before it was counted: counted again next time.
 				_told_left.erase(generation)
 				return
-		if world.get_brick(brick.id) != null and not left_alone(brick.id).is_empty():
+		if world.get_brick(brick.id) == null or (DocumentManager.active_doc(app).store as ModelStore) \
+				.scenery.has(brick.id):
+			continue
+		parts += 1
+		var why: String = left_alone(brick.id)
+		if not why.is_empty():
 			alone += 1
+			whys[why] = int(whys.get(why, 0)) + 1
 	if alone == 0 or not _up():
 		return
-	# What Full does first, and why after a " · ": a phone's status line is
-	# one line and drops a line's last " · " parts where they do not fit
-	# (PhoneShell._lay_strip). Said as one sentence, a 390 phone cut it at
-	# "(in sub-assemblies, locked, tilted…", Full changes them never read.
-	_say(atr("Simple leaves %d parts alone: Full changes them · in sub-assemblies, locked, tilted or bendy")
-		% alone, 6000)
+	# None of it Simple's to change: why in one line, and Full offered
+	# (uxaudit6 item 5).
+	if alone == parts:
+		_offer_full(alone, whys)
+		return
+	# One short sentence a person would say, what to do first: a phone's
+	# status line is one line (PhoneShell._lay_strip). "Simple leaves 2 parts
+	# alone: Full changes them · in sub-assemblies, locked, tilted or bendy"
+	# read as a rule, not a word to the builder (uxaudit5). Why each one is
+	# left is said when it is tapped (left_alone).
+	_say(atr(Language.count(alone, "%d part can only be changed in Full",
+		"%d parts can only be changed in Full")) % alone, 6000)
+
+
+## Why Simple can change none of a model, in one line, by what it leaves its
+## every part alone for (left_alone); several reasons, the line naming all.
+const WHOLE_WHY: Dictionary = {
+	"sub-assembly": "Its %d parts are all in sub-assemblies, which Full edits.",
+	"locked": "Its %d parts are all locked, which Full unlocks.",
+	"tilted": "Its %d parts are all tilted off the studs' way, which Full moves.",
+	"bendy": "Its %d parts are all bendy, which Full shapes.",
+	"": "Its %d parts are in sub-assemblies, locked, tilted or bendy, which Full changes.",
+}
+
+
+## Simple can change none of the model (the orrery: its 502 parts all in
+## sub-assemblies): why, in one line, and Full offered, as the app asks a
+## question (BwDialog), once a model. It said "Simple leaves 502 parts alone:
+## Full changes them" on the line for six seconds, cut to that on a phone, and
+## every tap on a part was refused after it (uxaudit6 item 5).
+func _offer_full(alone: int, whys: Dictionary) -> void:
+	var why: String = str(whys.keys()[0]) if whys.size() == 1 else ""
+	var line: String = atr(str(WHOLE_WHY.get(why, WHOLE_WHY[""]))) % alone
+	_say(line, 6000, false)
+	var full: bool = await BwDialog.confirm(self, atr("Simple can't change this model"), line,
+		atr("Open in Full"), atr("Stay in Simple"))
+	if full and _up():
+		app.call("use_controls", &"full")
 
 
 ## Why Simple leaves [param brick_id] alone, or "" when it can edit it: one
@@ -5135,15 +5179,19 @@ func row_parts(group: int) -> Array:
 	return SimpleTray.row(taken, GROUPS[group][1], (GROUPS[group][1] as Array).size())
 
 
-## The colours the row shows: the ones taken from the sheet first, then its
-## own twelve, twelve in all.
+## The colours the row shows, twelve: the app's one row (PartsBin.common_row,
+## the Common 20's first in their order, as Full's panel and inspector), the
+## colour last taken from the sheet first where it is not among them. Simple's
+## own order (red, orange, yellow…) and the sheet's colours before it were a
+## third set and order beside Full's two (uxaudit6 item 8).
 func colour_row() -> Array:
 	var library: PartLibrary = app.get("_library") if app != null else null
-	var taken: Array = []
+	var lead: int = -1
 	for code: int in SimpleTray.colours():
 		if library == null or library.colors.has(code):
-			taken.append(code)
-	return SimpleTray.row(taken, Array(COLOURS), COLOURS.size())
+			lead = code
+			break
+	return PartsBin.common_row(lead, COLOURS.size())
 
 
 ## Why Simple will not put [param part] down, or "" when it will: a part

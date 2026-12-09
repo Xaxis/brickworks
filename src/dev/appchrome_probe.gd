@@ -20,7 +20,8 @@
 ##
 ## In each: the header from the window's top, 44 points and its line on a
 ## desktop (the studio's slim bar, studioshell 12-06) and the site's 60 on a
-## phone, on the site's ground; the mark where every other mode has it, its
+## phone, on the frame's bars' ground of the moment (studio3); the feed's
+## count on the bell, moving nothing; the mark where every other mode has it, its
 ## cube 26 points, as tall as the header's controls (32 points on a desktop,
 ## a fingertip on a phone) or more; the right-most control the
 ## gutter from the window's edge; on the menu bar's modes the same controls at
@@ -117,23 +118,28 @@ func _studio(layout: String, told: Dictionary) -> void:
 		_ok(not (main.get("_bar") as ModelBar).mark.is_visible_in_tree() and rows.has("About Brickworks")
 			and rows.has("Send feedback…"),
 			"%s: no Menu beside Account under the frame, the app's rows in Help (%s)" % [layout, ", ".join(rows)])
-	# Account's count, which comes seconds in for someone signed in, moves
-	# nothing in the header: it sits over Account's corner, as the site's
-	# does. In Account's words it widened Account and moved Menu from under
-	# the pointer (appchrome's app_menu_flow, 2026-11-23).
+	# The feed's count, which comes seconds in for someone signed in, moves
+	# nothing in the header: it sits over the bell's corner, the bell saying
+	# it ("Notices · 85"), Account its words alone (news has one place,
+	# 47334744e). In Account's words it widened Account and moved Menu from
+	# under the pointer (appchrome's app_menu_flow, 2026-11-23).
 	var counted: ModelBar = main.get("_bar")
 	var places: Callable = func() -> Array:
 		var out: Array = []
 		for name: String in ["app_home", "app_menu", "account"]:
 			var control: Control = counted.controls_by_name().get(name)
 			out.append(control.get_global_rect() if control != null and control.is_visible_in_tree() else Rect2())
+		out.append(counted.bell.get_global_rect() if counted.bell != null and counted.bell.is_visible_in_tree()
+			else Rect2())
 		return out
 	var before: Array = places.call()
+	var account_before: String = counted.account_words()
 	counted.show_feed_count(85)
 	await _frames(8)
 	var after: Array = places.call()
-	_ok(before == after and counted.account_words().ends_with("85"),
-		"%s: Account's count (\"%s\") moves nothing in the header: %s" % [layout, counted.account_words(), str(after)])
+	_ok(before == after and counted.bell_words().ends_with("85") and counted.account_words() == account_before,
+		"%s: the feed's count (\"%s\", Account \"%s\") moves nothing in the header: %s" % [layout,
+		counted.bell_words(), counted.account_words(), str(after)])
 	_save("%s_%s_studio_count.png" % [_size, layout])
 	counted.show_feed_count(0)
 	await _frames(4)
@@ -291,8 +297,12 @@ func _header(main: Node, layout: String, mode: String) -> Dictionary:
 		"%s %s: the header across the window's top, %.0f points tall (want %.0f): %s" % [layout, mode,
 		rect.size.y / pt, head + AppHeader.LINE, rect])
 	var ground: StyleBoxFlat = panel.get_theme_stylebox("panel") as StyleBoxFlat
-	_ok(ground != null and ground.bg_color.is_equal_approx(AppHeader.GROUND) and ground.border_width_bottom >= 1,
-		"%s %s: on the site's ground, its line along the foot" % [layout, mode])
+	# The frame's bars' ground of the moment, as every zone is (studio3): the
+	# site's dark stayed over a light studio.
+	var bars: Color = BwTokens.colour("panel", BwTheme.dark)
+	_ok(ground != null and ground.bg_color.is_equal_approx(bars) and ground.border_width_bottom >= 1,
+		"%s %s: on the bars' ground (%s, want %s), its line along the foot" % [layout, mode,
+		ground.bg_color.to_html() if ground != null else "none", bars.to_html()])
 	# The mark: the control at the left with the cube on it.
 	var mark: Button = named.get("app_home") if named.has("app_home") else named.get("app_menu")
 	if phone == null:
