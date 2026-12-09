@@ -11,6 +11,8 @@ description: Browse every LEGO® set and minifigure in the gallery, search them 
 
 The gallery is where you keep your collection. Every LEGO® set and minifigure has a card with **I have it** and **Want**, one tap each, and your profile's **Collection** tab adds it all up. It is the app's [My collection](/docs/collection), the same list: a set or minifigure you add on the site is in the app at once, and the other way round.
 
+![The gallery's Minifigures tab on Star Wars: the search asking for a name, a theme or a year, the themes as pills, 1,451 minifigures of 17,405, and eight cards, four to a row, each the figure on white, its name, theme, year, parts and sets, I have it and Want.](/docs/img/collection-minifigures.webp "brickworks.diy/minifigures: every LEGO® minifigure, Star Wars chosen.")
+
 
 ## Browse and search {#browse}
 
@@ -35,6 +37,8 @@ On a set's card, **⋯** is [your lists](/docs/lists#your-lists). On a phone the
 
 Signed out, **I have it** and **Want** ask you to sign in (a code by email, no password) and then do what you pressed.
 
+![Galaxy Explorer's card, had twice and wanted: its picture, its name, 1,278 parts, 10497-1 · Icons · 2022, then − 2 + where I have it was, Want pressed, and the lists button.](/docs/img/collection-have.webp "I have it and Want on a set's card.")
+
 
 A minifigure you have is kept as one of your collection's minifigures, by its catalogue number and name: the app lists it under **File › My collection…**. One that came from a photo or a BrickLink file, by BrickLink's number, is listed too.
 
@@ -47,7 +51,9 @@ Your profile's **Collection** tab (`/profile?tab=sets`) is everything you have a
 - **I have** and **I want**, and a search that narrows them as you type;
 - your sets and minifigures by theme, the theme you have most of first, each card with the same **I have it** and **Want**; **Show all** opens a theme of more than eight.
 
-It is yours alone until you tick **Show it on your profile**: then your profile's **Sets** tab shows your sets to anyone.
+It is yours alone until you tick **Show it on your profile**: then your profile's **Collection** tab shows your sets and minifigures to anyone.
+
+![Your collection on a phone: what it adds up to (5 sets, parts, minifigures, themes, 1 wanted), What can I build?, Add sets, Add minifigures and Import a list, I have and I want with a search, and the first theme's cards, each with − n + and Want.](/docs/img/collection-tab-phone.webp "Your Collection tab, on a phone.")
 
 
 <!-- covers

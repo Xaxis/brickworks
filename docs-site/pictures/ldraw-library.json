@@ -44,7 +44,7 @@
    "wait": "#models article img",
    "crop": [".site-head", "#models article >> nth=7"],
    "pad": 0,
-   "alt": "The gallery's Sets tab searching fire, with Filters showing one on (only sets with a 3D model): the search box, the theme pills, 23 sets of 28,441, and the first eight cards, four to a row, of fire stations, trucks and a plane, each marked 3D with its picture, name, who modelled it, part count, number, theme and year.",
+   "alt": "The gallery's Sets tab searching fire, with Filters showing one on (only sets with a 3D model): the search box, the theme pills, 23 sets of 28,441, and the first eight cards, four to a row, of fire stations, trucks and a plane, each marked 3D, with its modeller, parts, number, theme, year, I have it and Want.",
    "caption": "brickworks.diy/library: the fire sets LDraw has modelled in 3D.",
    "features": [
     "ui:LDraw library page"

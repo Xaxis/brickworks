@@ -1360,13 +1360,13 @@ main > section + section { border-top: 1px solid var(--line); }
 .keep [data-in]::after { position: absolute; top: 6px; right: 5px; }
 .keep-bar [data-keep-more][data-in] .word::after { margin: 0 0 1px 6px; vertical-align: middle; }
 /* A small card's pill: the state's word only from a card's width up. */
-.models.compact .keep .word { display: none; }
+.models.compact .keep:not(.have) .word { display: none; }
 /* A phone's two to a row: the picture is the card's point, so Save is its
    icon alone there, as the like is, and the model shows past it
    (sitepolish, 2026-11-23: the word's pill covered two thirds of a 170 px
    picture's foot, a cactus or a fox behind it). Its name is its label. */
 @media (width < 600px) {
-	.models:not(.scroller) .keep .word { display: none; }
+	.models:not(.scroller) .keep:not(.have) .word { display: none; }
 	.models:not(.scroller) .keep > .keep-main { padding-inline: 9px 7px; }
 }
 /* A set's and a minifigure's card (collect1, web/card.js haveHtml): I have
