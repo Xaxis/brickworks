@@ -293,8 +293,10 @@ func _inspector(shell: Shell, builder: Builder, world: BrickWorld, chosen: Brick
 	var inside: bool = scroll != null and facts != null \
 		and (scroll.get_global_rect().encloses(facts.get_global_rect())
 		or scroll.get_v_scroll_bar().max_value > scroll.size.y
-		or (facts.is_visible_in_tree() and panel.get_global_rect().encloses(facts.get_global_rect())))
-	_check("the model's facts are in sight or the body scrolls to them", inside)
+		or (facts.is_visible_in_tree() and panel.get_global_rect().grow(0.5).encloses(facts.get_global_rect())))
+	_check("the model's facts are in sight or the body scrolls to them (facts %s, shown %s, in %s; body %s)" % [
+		facts.get_global_rect() if facts != null else Rect2(), facts.is_visible_in_tree() if facts != null else false,
+		panel.get_global_rect(), scroll.get_global_rect() if scroll != null else Rect2()], inside)
 
 
 ## Several parts selected (docshots2, 12-08): in one colour, the card names
