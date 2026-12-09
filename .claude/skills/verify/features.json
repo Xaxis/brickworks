@@ -30,6 +30,7 @@
       "reach": "curl -s -o /dev/null -w '%{http_code}' https://brickworks.diy/api/collection   (401 signed out; GET, POST an op or an import, DELETE with a session; PUT refused 409)",
       "area": "collection",
       "tests": [
+        "tests/test_commands.py",
         "tests/test_console3.py",
         "tests/test_packaged_facts.py"
       ]
@@ -69,6 +70,22 @@
         "tests/test_suggest.py",
         "tests/test_update_parts.py"
       ]
+    },
+    {
+      "id": "api:/api/people?op=my_collection",
+      "kind": "api",
+      "entry": "api/_mylists.js",
+      "reach": "curl -s -H \"authorization: Bearer $TOKEN\" 'https://brickworks.diy/api/people?op=my_collection'   ({totals, shows, have: {sets, figs, others}, want: {sets, figs}}: My collection's row with the wishlist and wanted_figs, supabase/wanted_figs.sql)",
+      "area": "web",
+      "tests": []
+    },
+    {
+      "id": "api:/api/share?op=figs",
+      "kind": "api",
+      "entry": "api/_figs.js",
+      "reach": "curl -s 'https://brickworks.diy/api/share?op=figs&q=clone%20trooper&theme=Star%20Wars&page=1'   ({figs, total, page, pages, per_page 48, of, themes, decades, sorts}; assets/generated/fig_catalog.json from tools/set_catalog.py, beside the function as _fig_catalog.json; tests/test_figs.py)",
+      "area": "web",
+      "tests": []
     },
     {
       "id": "api:Claude's OAuth sign-in",
@@ -341,6 +358,7 @@
       "reach": "node tools/web/together_probe.mjs --url=<a relay server or a preview>   (with .env sourced; BW_BYPASS for a preview)",
       "area": "together",
       "tests": [
+        "tests/test_commands.py",
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
         "tests/test_late_tickets.py",
@@ -405,6 +423,7 @@
         "tests/test_bench.py",
         "tests/test_challenge_notices.py",
         "tests/test_feedback.py",
+        "tests/test_figs.py",
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
         "tests/test_library_site.py",
@@ -1901,7 +1920,7 @@
       "id": "cli:first build probe",
       "kind": "cli",
       "entry": "src/dev/first_build_probe.gd",
-      "reach": "PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh first_build_probe; -- --simple, --light, --skip   (a first visit's welcome, three doors; the guided house by pressing what the status line names; nothing over the model)",
+      "reach": "PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh first_build_probe; -- --simple, --light, --skip   (a first visit's welcome, three doors; the guided house by pressing what the card beside the glow names; a place off the glow refused; no status-line hint under the card)",
       "area": "building",
       "tests": []
     },
@@ -3304,6 +3323,7 @@
         "tests/fixtures/insights/db_check.mjs",
         "tests/fixtures/insights/frame_check.mjs",
         "tests/test_bench.py",
+        "tests/test_commands.py",
         "tests/test_docs_site.py",
         "tests/test_hand_paths.py",
         "tests/test_photoreal_bench.py"
@@ -4336,6 +4356,14 @@
       "entry": "tools/web/site_check.mjs",
       "reach": "VERCEL_BYPASS=\u2026 node tools/web/site_check.mjs --url=<deployment> --out=shots/site",
       "area": "web",
+      "tests": []
+    },
+    {
+      "id": "cli:sitecollection browser flow",
+      "kind": "cli",
+      "entry": "tools/web/sitecollection_flow.mjs",
+      "reach": "node --env-file=.env tools/web/relay_server.mjs PORT; heavy node --env-file=.env tools/web/sitecollection_flow.mjs --url=http://127.0.0.1:PORT --out=DIR   (local only: a throwaway account, deleted after)",
+      "area": "collection",
       "tests": []
     },
     {
@@ -5760,6 +5788,7 @@
       "reach": "node tools/web/relay_server.mjs 9011 --hold=together_sessions,together_ops,together_people, then godot --headless --path . --script src/dev/together_probe.gd -- --api=http://127.0.0.1:9011   (with .env sourced)",
       "area": "together",
       "tests": [
+        "tests/test_commands.py",
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
         "tests/test_late_tickets.py",
@@ -5855,6 +5884,7 @@
       "reach": "godot --headless --path . --script src/dev/collection_probe.gd",
       "area": "collection",
       "tests": [
+        "tests/test_commands.py",
         "tests/test_console3.py",
         "tests/test_packaged_facts.py"
       ]
@@ -7534,6 +7564,14 @@
       "tests": []
     },
     {
+      "id": "ui:a minifigure's page",
+      "kind": "ui",
+      "entry": "api/_figs.js",
+      "reach": "https://brickworks.diy/library/fig/fig-000144   (api/share.js ?op=catalog_fig: its picture (/library/fig/N.webp, .page.webp: ?op=fig_photo from our storage, figs/card|page), its name, theme and year, I have it and I want it (figKeepHtml), and every set it comes in as cards; /de/library/fig/N in German, fr and es too)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "ui:a model in 3D on its page",
       "kind": "ui",
       "entry": "tools/viewer/inline.js",
@@ -7863,7 +7901,7 @@
       "id": "ui:brickify a 3d model",
       "kind": "ui",
       "entry": "src/ui/brickify_dialog.gd",
-      "reach": "godot --path . --resolution 1400x900 --script src/dev/brickify_ui_probe.gd  (or I in the app; node tools/web/brickify_flow.mjs --url=<a preview>/app in a browser, and node tools/web/mesh_formats_flow.mjs --url=<a preview>/app for every kind of file)",
+      "reach": "godot --path . --resolution 1400x900 --script src/dev/brickify_ui_probe.gd  (or Ctrl+I in the app: a dialog over the dimmed model, Cancel and Brickify in its foot; laid, it stands aside under the bar with Done; PROBE_SIZE=1440x900 tools/probe.sh bookletws_probe; node tools/web/brickify_flow.mjs --url=<a preview>/app in a browser, and node tools/web/mesh_formats_flow.mjs --url=<a preview>/app for every kind of file)",
       "area": "brickify",
       "tests": []
     },
@@ -8013,6 +8051,7 @@
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]
@@ -8531,8 +8570,26 @@
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
+      ]
+    },
+    {
+      "id": "ui:i have it and want on a card",
+      "kind": "ui",
+      "entry": "web/card.js",
+      "reach": "every set card (/library, a list, a profile) and minifigure card (/minifigures): .keep.have at the card's foot (web/card.js haveHtml), [data-keep-main] I have it, then [data-keep-count] \u2212 n + (.n-shown), [data-keep-want] Want, a set's [data-keep-more] its lists; web/keep.js: a set by POST /api/collection {op:'own'}, a minifigure {op:'own', fig:true} (kept {set:'fig-000123', fig:true, name}); Want by POST /api/people?op=keep {list:'want', items:['fig:fig-000123']} (wanted_figs); signed out, sign in then the press (tools/web/sitecollection_flow.mjs)",
+      "area": "web",
+      "tests": [
+        "tests/fixtures/mail_desk/check.mjs",
+        "tests/test_alts.py",
+        "tests/test_billing_pay.py",
+        "tests/test_figs.py",
+        "tests/test_gallery_builds.py",
+        "tests/test_gatefix.py",
+        "tests/test_library_site.py",
+        "tests/test_sets.py"
       ]
     },
     {
@@ -8748,6 +8805,7 @@
         "tests/fixtures/mail_desk/check.mjs",
         "tests/test_alts.py",
         "tests/test_billing_pay.py",
+        "tests/test_figs.py",
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
@@ -9125,6 +9183,7 @@
         "tests/test_bench.py",
         "tests/test_challenge_notices.py",
         "tests/test_feedback.py",
+        "tests/test_figs.py",
         "tests/test_mail_desk.py",
         "tests/test_model_bases.py",
         "tests/test_photoreal_bench.py",
@@ -10016,7 +10075,7 @@
       "id": "ui:the booklet's page setup",
       "kind": "ui",
       "entry": "src/ui/page_setup_dialog.gd",
-      "reach": "godot --path .  (B opens the timeline; Build, Booklet page, Page setup\u2026: Paper (the booklet's own 269 x 199, A4, US Letter, A5), Orientation, Margins, Page colour, Picture behind (its kind and KB in the file, or Missing from the file), Step numbers, Parts pictures, Style with Remove\u2026 and Keep as a style; then Instructions, Save as PDF; page_setup over MCP, remove_style= too)",
+      "reach": "godot --path .  (the tool bar's Booklet, its head's Page setup, or Build, Booklet page, Page setup\u2026: the Booklet panel's section beside the page under the studio's frame, a dialog with Cancel and Done in its foot on a phone; PROBE_SIZE=1440x900 tools/probe.sh bookletws_probe; Paper (the booklet's own 269 x 199, A4, US Letter, A5), Orientation, Margins, Page colour, Picture behind (its kind and KB in the file, or Missing from the file), Step numbers, Parts pictures, Style with Remove\u2026 and Save style; then the Booklet's Print or Save as PDF; page_setup over MCP, remove_style= too)",
       "area": "view",
       "tests": []
     },
@@ -10176,6 +10235,7 @@
         "tests/test_designer_period.py",
         "tests/test_designers.py",
         "tests/test_discovery.py",
+        "tests/test_figs.py",
         "tests/test_gallery_crons.py",
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
@@ -10213,6 +10273,17 @@
         "tests/test_release_train.py",
         "tests/test_site_shell.py",
         "tests/test_social.py"
+      ]
+    },
+    {
+      "id": "ui:the gallery's minifigures",
+      "kind": "ui",
+      "entry": "web/figs.js",
+      "reach": "https://brickworks.diy/minifigures?q=luke&theme=Star%20Wars   (the gallery's Minifigures tab, switched in place: every LEGO minifigure from Rebrickable's catalogue, 48 a page from GET /api/share?op=figs (api/_figs.js); the gallery's search as typed: a name, a theme, a year, fig-000144, '4 parts'; themes as pills, most first; Filters: order, decade; web/minifigures.html written by tools/browse_pages.py; the header search's Minifigures group (api/_suggest.js); node --env-file=.env tools/web/sitecollection_flow.mjs --url=<relay>)",
+      "area": "web",
+      "tests": [
+        "tests/test_figs.py",
+        "tests/test_sets.py"
       ]
     },
     {
@@ -10312,6 +10383,7 @@
         "tests/fixtures/mail_desk/check.mjs",
         "tests/test_alts.py",
         "tests/test_billing_pay.py",
+        "tests/test_figs.py",
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
@@ -10547,6 +10619,7 @@
       "reach": "every page of brickworks.diy: System, Light or Dark at the foot of the page, on Menu at a phone's width, and in Settings on /profile; kept in the browser and, signed in, on the account (GET/POST /api/account?op=theme, supabase/theme.sql)",
       "area": "web",
       "tests": [
+        "tests/test_figs.py",
         "tests/test_flows_for.py",
         "tests/test_gallery_crons.py",
         "tests/test_library_site.py",
@@ -10776,6 +10849,7 @@
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]
@@ -10855,6 +10929,24 @@
       ]
     },
     {
+      "id": "ui:your collection tab",
+      "kind": "ui",
+      "entry": "web/profile.js",
+      "reach": "https://brickworks.diy/profile?tab=sets   (signed in: Collection; GET /api/people?op=my_collection: totals of sets, parts, minifigures, themes, wanted; I have / I want; a search as typed; sets and minifigures by theme with I have it and Want; What can I build? to /gallery?sort=owned; Show it on your profile, POST ?op=owned_choice; tools/web/sitecollection_flow.mjs)",
+      "area": "web",
+      "tests": [
+        "tests/fixtures/insights/names_check.mjs",
+        "tests/fixtures/owner_notify/came_check.mjs",
+        "tests/test_achievements.py",
+        "tests/test_console3.py",
+        "tests/test_insights.py",
+        "tests/test_share_unknowns.py",
+        "tests/test_site_lang.py",
+        "tests/test_site_shell.py",
+        "tests/test_wip.py"
+      ]
+    },
+    {
       "id": "ui:your feed page",
       "kind": "ui",
       "entry": "web/feed.html",
@@ -10878,6 +10970,7 @@
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]
@@ -10917,6 +11010,7 @@
         "tests/test_bench.py",
         "tests/test_challenge_notices.py",
         "tests/test_feedback.py",
+        "tests/test_figs.py",
         "tests/test_mail_desk.py",
         "tests/test_model_bases.py",
         "tests/test_photoreal_bench.py",
@@ -10978,6 +11072,7 @@
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]

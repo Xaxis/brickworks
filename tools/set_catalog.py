@@ -25,6 +25,15 @@ Written as one file, assets/generated/set_catalog.json:
              few its picture is drawn from where it has none of its own
              (api/_flatlay.js), rarest across every set first, each one
              LDraw has geometry for
+    And a second file, assets/generated/fig_catalog.json:
+
+    figs     [[number, name, parts, year, theme id, photo], ...] every
+             minifigure (collect1, 2026-12-09), by Rebrickable's number
+             (fig-000123): its year and theme its first set's, 0 for one in
+             no set; photo 1 where its picture is in our storage
+             (tools/set_pictures.py --figs lists them in FIG_PHOTOS)
+    fig_sets {number: [[set, how many], ...]}: the sets each comes in,
+             oldest first
 
 A page reads its set from here and its parts from the shard (api/_sets.js).
 The file goes beside the share function at deploy (tools/deploy.sh), which
@@ -56,6 +65,8 @@ OUT = GENERATED / "set_catalog.json"
 # The sets whose own picture is up in storage (tools/set_pictures.py): none
 # where it has not run.
 PHOTOS = GENERATED / "set_pictures.json"
+FIG_PHOTOS = GENERATED / "fig_pictures.json"
+FIG_OUT = GENERATED / "fig_catalog.json"
 
 # How many parts a set's picture lays out, and which a picture leaves out:
 # a sticker is flat, and a sticker shortcut is a part with one on.
@@ -132,12 +143,37 @@ def picks(records: dict[str, dict], parts: dict[str, dict]) -> dict[str, list[st
 
 
 def photos(path: Path = PHOTOS) -> set[str]:
-    """The sets tools/set_pictures.py put both pictures of in storage."""
+    """The sets (or figures) tools/set_pictures.py put both pictures of in storage."""
     try:
         listed = json.loads(path.read_text()).get("sets", [])
     except (OSError, ValueError, AttributeError):
         return set()
     return {number for number in listed if isinstance(number, str)}
+
+
+def minifigures(rows: list[list], inventory_of: dict[str, str]) -> tuple[list[list], dict[str, list[list]]]:
+    """Every minifigure as the catalogue keeps it ([number, name, parts,
+    year, theme id, photo]) and the sets each comes in, from the set rows
+    [rows] and each set's first inventory [inventory_of]."""
+    set_of_inventory = {inventory: number for number, inventory in inventory_of.items()}
+    year_of = {row[0]: (row[2], row[3]) for row in rows}
+    comes_in: dict[str, list[list]] = defaultdict(list)
+    for row in rb._rows("inventory_minifigs"):
+        number = set_of_inventory.get(row["inventory_id"])
+        if number in year_of:
+            comes_in[row["fig_num"]].append([number, int(row["quantity"])])
+    # tools/set_pictures.py --figs lists them as it lists the sets, under "sets".
+    pictured = photos(FIG_PHOTOS)
+    figs = []
+    for row in sorted(rb._rows("minifigs"), key=lambda one: one["fig_num"]):
+        number = row["fig_num"]
+        sets = sorted(comes_in.get(number, ()), key=lambda one: (year_of[one[0]][0] or 9999, one[0]))
+        comes_in[number] = sets
+        year, theme = year_of[sets[0][0]] if sets else (0, 0)
+        figs.append([number, row["name"].strip(), int(row["num_parts"] or 0), year, theme,
+                     1 if number in pictured else 0])
+    known = {row[0] for row in figs}
+    return figs, {number: comes_in[number] for number in sorted(known) if comes_in.get(number)}
 
 
 def build() -> dict:
@@ -173,7 +209,7 @@ def build() -> dict:
             packed[number] = sorted(inside[inventory])
     chosen = picks(records, parts)
     known = {row[0].lower(): row[0] for row in rows}
-    return {
+    made = {
         "format": 1,
         "source": "Rebrickable's catalogue and set inventories (rebrickable.com/downloads)",
         "themes": {key: themes[key] for key in sorted(themes, key=int)},
@@ -181,6 +217,26 @@ def build() -> dict:
         "inside": packed,
         "picks": {known[number]: chosen[number] for number in sorted(chosen) if number in known},
     }
+    return made
+
+
+def build_figs(rows: list[list]) -> dict:
+    """The minifigures' file (FIG_OUT), a file of its own so the sets' file
+    stays as every reader of it knows it: from the set rows [rows] (build's)."""
+    figs, fig_sets = minifigures(rows, _inventories()) if (rb.VENDOR / "minifigs.csv.gz").exists() else ([], {})
+    return {"format": 1, "source": "Rebrickable's minifigures and set inventories (rebrickable.com/downloads)",
+            "figs": figs, "fig_sets": fig_sets}
+
+
+def written(path: Path, text: str) -> None:
+    """[text] in [path], left alone when it is that already."""
+    if path.exists() and path.read_text(encoding="utf-8") == text:
+        print(f"  {path} as it was")
+        return
+    if path.is_symlink():
+        path.unlink()
+    path.write_text(text, encoding="utf-8")
+    print(f"  wrote {path}")
 
 
 def main() -> int:
@@ -189,21 +245,21 @@ def main() -> int:
     args = parser.parse_args()
     started = time.monotonic()
     made = build()
+    figs = build_figs(made["sets"])
     text = json.dumps(made, separators=(",", ":"), ensure_ascii=False)
+    fig_text = json.dumps(figs, separators=(",", ":"), ensure_ascii=False)
     with_parts = sum(1 for row in made["sets"] if row[4] > 0)
     print(f"set catalogue: {len(made['sets']):,} sets ({with_parts:,} with parts), "
           f"{len(made['themes']):,} themes, {sum(row[7] for row in made['sets']):,} with their own picture, "
           f"{len(made['picks']):,} with a picture's parts, "
-          f"{len(text.encode()) / 1e6:.1f} MB, {time.monotonic() - started:.1f} s")
+          f"{len(text.encode()) / 1e6:.1f} MB; {len(figs['figs']):,} minifigures "
+          f"({sum(row[5] for row in figs['figs']):,} with their own picture), "
+          f"{len(fig_text.encode()) / 1e6:.1f} MB, {time.monotonic() - started:.1f} s")
     if args.check:
         return 0
-    if OUT.exists() and OUT.read_text(encoding="utf-8") == text:
-        print(f"  {OUT} as it was")
-        return 0
-    if OUT.is_symlink():
-        OUT.unlink()
-    OUT.write_text(text, encoding="utf-8")
-    print(f"  wrote {OUT}")
+    written(OUT, text)
+    if figs["figs"]:
+        written(FIG_OUT, fig_text)
     return 0
 
 

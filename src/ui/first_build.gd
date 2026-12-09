@@ -1,10 +1,21 @@
 ## Build your first model: a small house of eight parts, built with the person
-## in the studio's own places (firstbuild4, docs/STUDIO_LAYOUT.md). Nothing
-## of it stands over the model: the status line's left says the one next
-## thing to do, the control that does it is ringed where it lives (a part's
-## tile in Parts, a colour at the panel's foot, Rotate on the tool bar, Undo,
-## the tab's Save; a phone's dock, Simple's tray and tools), and a ghost in
-## the scene glows where the part goes, as a gizmo is drawn in it.
+## in the studio's own places (firstbuild4, docs/STUDIO_LAYOUT.md). A ghost in
+## the scene glows where the part goes, as a gizmo is drawn in it, and the one
+## next thing to do is said on a card beside that glow ([Callout]), as a
+## gizmo's label stands by what it measures: where the eye already is, the
+## same card at every size (uxaudit5 item 3: at a desk it was the status
+## line's left, 12 px at the window's foot, and on a phone a strip of its own
+## over a status line saying something else). The control that does it is
+## ringed where it lives (a part's tile in Parts, a colour at the panel's
+## foot, Rotate on the tool bar, Undo, the tab's Save; a phone's dock,
+## Simple's tray and tools). While it runs the status line says no hint of
+## its own: one instruction at a time.
+##
+## The part in hand is drawn onto the glow from two studs round it
+## ([constant PULL]), and a part put down where no glow is is refused
+## gently ([method _may_put], [member Builder.may_put]): nothing goes down,
+## the hand keeps it, and the card gives one soft shake with the way back.
+## A tower of parts put down off the glow piled up on the plate before.
 ##
 ## Along the way it teaches what every model needs by doing it: take a part
 ## from Parts, colour it, put it down, turn one, take one back with Undo,
@@ -23,7 +34,7 @@
 ## ([member Builder.magnet]), in the turn the hand has, so a click or a tap
 ## anywhere on the glowing part puts it there.
 ##
-## Skip on the line ends it in one press and it is never offered again
+## Skip on the card ends it in one press and it is never offered again
 ## ("first_build" in ShellPrefs: "skipped" or "done"). At the end the house is
 ## the person's own model, saved under [constant MODEL_NAME] by their own
 ## press of Save, with Share ringed and Done on the line.
@@ -68,17 +79,20 @@ const UNDO_AFTER := 3
 const STUD := 20.0
 const COURSE := 24.0
 const STUD_TALL := 4.0
-## How far round a ghost, in LDU, the pointer draws the hand onto it.
-const PULL := 6.0
+## How far round a ghost, in LDU, the pointer draws the hand onto it: two
+## studs, so aiming near the glow, on the plate or on the house so far, puts
+## the part on it. At 6 LDU only the ghost itself drew the hand, and a click a
+## stud off put the brick down there.
+const PULL := 2.0 * 20.0
+## How long the card says why a place was refused, in ms, before the step's
+## own words come back.
+const REFUSED_MS := 3500
 ## How many studs round the house the view keeps as the build starts.
 const AROUND := 3.0
 ## How far over its place a part still being seated may be, in LDU: Simple
 ## seats one from SimpleLayer.SEAT_LDU (14) over, named here, not read from
 ## it, so the first screen does not compile all of Simple.
 const SEATING := 15.0
-## Under this many units across, the line's step tag goes and its words
-## wrap: a phone's.
-const NARROW := 600.0
 ## The ghost's glow: its least and most, and one breath in ms.
 const GLOW_LOW := 0.28
 const GLOW_HIGH := 0.62
@@ -119,8 +133,13 @@ var lesson: String = ""
 var lit: Control = null
 var _lit_for: String = ""
 
-## The line in the status bar's left: the step, the words, Skip or Done.
-var _line: HBoxContainer
+## Places put down off the glow and refused, for a check.
+var refusals: int = 0
+## When a place was last refused ([method _may_put]), -1 never.
+var _refused_ms: int = -1
+
+## The card beside the glow: the step, the words, Skip or Done.
+var _callout: Callout
 var _tag: Label
 var _words: Label
 var _skip: Button
@@ -166,6 +185,232 @@ class Ring extends Control:
 		draw_style_box(edge, rect)
 
 
+## The step said beside the glow: a card on the plate by the ghost, a small
+## tail pointing at it, as a gizmo's label stands by what it measures
+## (docs/STUDIO_LAYOUT.md: nothing else floats over the model). The theme's
+## Popover, drawn by the point (BwTheme.surface_scale_now, as a toast is), so
+## it is the same card at a desk and on a phone. To the glow's right where
+## there is room (a label's place), else above it (an upright phone), else to
+## its left, else under it, always inside the model's room
+## (Main._model_rect: clear of the side panels, a phone's sheet, the dock and
+## the status line); it keeps its side while that side has room, so turning
+## the view does not throw it about. Placed each frame from the glow's box
+## on the screen, its own size and the room alone: what it measures never
+## depends on where it was put (the layout loops of 12-08).
+class Callout extends Control:
+	## Its width in points, the words wrapped inside it.
+	const WIDE := 300.0
+	## Points from the glow's box to the tail's tip, and the tail's length.
+	const GAP := 6.0
+	const TAIL := 9.0
+	## Points it keeps from the model room's edges.
+	const EDGE := 10.0
+	## The shake when a place is refused: how long, in ms, and how far, in
+	## points.
+	const SHAKE_MS := 420.0
+	const SHAKE := 7.0
+	## The sides it tries, in order.
+	const SIDES: Array[String] = ["right", "above", "left", "below"]
+
+	var card: PanelContainer
+	var head: HBoxContainer
+	var tag: Label
+	var words: Label
+	## The side it stands on now ("" before it is placed) and the tail's
+	## tip, in its own points.
+	var side: String = ""
+	var tip: Vector2 = Vector2.ZERO
+	## Whether no side held it whole, so it stands clamped in the room.
+	var squeezed: bool = false
+	var _tail: Control
+	var _shaken_ms: int = -1
+
+	func _init() -> void:
+		name = "FirstBuildCallout"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card = PanelContainer.new()
+		card.name = "first_build_card"
+		card.theme_type_variation = &"Popover"
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		add_child(card)
+		var column := VBoxContainer.new()
+		column.theme_type_variation = &"PopoverColumn"
+		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(column)
+		head = HBoxContainer.new()
+		head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.add_child(head)
+		tag = Label.new()
+		tag.name = "first_build_step"
+		tag.theme_type_variation = &"SectionHeader"
+		tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tag.clip_text = true
+		tag.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+		head.add_child(tag)
+		words = Label.new()
+		words.name = "first_build_words"
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# Read out as it changes, as the status line's own words are.
+		words.accessibility_name = "Next step"
+		words.accessibility_live = AccessibilityServer.LIVE_POLITE
+		column.add_child(words)
+		# The tail over the card's edge, in the card's own ground, so the two
+		# read as one shape.
+		_tail = Control.new()
+		_tail.name = "tail"
+		_tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tail.draw.connect(_draw_tail)
+		add_child(_tail)
+
+	## A button at the head's right end: Skip, or Done at the end.
+	func hold(button: Button) -> void:
+		head.add_child(button)
+
+	## The card fitted to its words at [param wide] points, and its size.
+	func fit(wide: float) -> Vector2:
+		var inner: float = wide - card.get_theme_stylebox(&"panel").get_minimum_size().x
+		if not is_equal_approx(words.custom_minimum_size.x, inner):
+			words.custom_minimum_size.x = inner
+		var made: Vector2 = Vector2(wide, card.get_combined_minimum_size().y)
+		if card.size != made:
+			card.size = made
+		if size != made:
+			size = made
+		return made
+
+	## One soft shake: a place was refused.
+	func shake() -> void:
+		_shaken_ms = Time.get_ticks_msec()
+
+	## Placed by [param glow], the glow's box on the screen, inside [param
+	## room], both in the HUD's units; hidden where the room cannot hold it.
+	func place(glow: Rect2, room: Rect2) -> void:
+		# The surfaces' theme and size by the point (BwToast's): the touch
+		# theme and a phone's points, light or dark as the window is now.
+		var dressed: Theme = BwTheme.surface_theme()
+		if theme != dressed:
+			theme = dressed
+		var points: float = maxf(BwTheme.surface_scale_now(), 0.01)
+		if scale != Vector2.ONE * points:
+			scale = Vector2.ONE * points
+		var edge: float = EDGE * points
+		var inner: Rect2 = room.grow(-edge)
+		var wide: float = minf(WIDE, inner.size.x / points)
+		if wide < 120.0 or inner.size.y <= 0.0:
+			visible = false
+			return
+		var made: Vector2 = fit(wide) * points
+		if made.y > inner.size.y:
+			visible = false
+			return
+		var gap: float = (GAP + TAIL) * points
+		var order: Array[String] = SIDES.duplicate()
+		if not side.is_empty():
+			order.erase(side)
+			order.push_front(side)
+		var chosen: String = ""
+		for one: String in order:
+			if _fits(one, glow, made, inner, gap):
+				chosen = one
+				break
+		# No side holds it whole (a phone's room over a sheet at its half
+		# stop): above or under, whichever has more room, clamped in, so it
+		# covers as little of the glow as it can.
+		squeezed = chosen.is_empty()
+		if squeezed:
+			chosen = "above" if glow.position.y - inner.position.y >= inner.end.y - glow.end.y else "below"
+		side = chosen
+		var at: Vector2
+		match chosen:
+			"above":
+				at = Vector2(glow.get_center().x - made.x * 0.5, glow.position.y - gap - made.y)
+			"below":
+				at = Vector2(glow.get_center().x - made.x * 0.5, glow.end.y + gap)
+			"right":
+				at = Vector2(glow.end.x + gap, glow.get_center().y - made.y * 0.5)
+			_:
+				at = Vector2(glow.position.x - gap - made.x, glow.get_center().y - made.y * 0.5)
+		at.x = clampf(at.x, inner.position.x, inner.end.x - made.x)
+		at.y = clampf(at.y, inner.position.y, inner.end.y - made.y)
+		# The tail's tip at the glow, along the card's facing edge, clear of
+		# its rounded corners.
+		var corner: float = 14.0 * points
+		var aim: Vector2 = glow.get_center()
+		var point: Vector2
+		match chosen:
+			"above":
+				point = Vector2(clampf(aim.x, at.x + corner, at.x + made.x - corner), at.y + made.y + TAIL * points)
+			"below":
+				point = Vector2(clampf(aim.x, at.x + corner, at.x + made.x - corner), at.y - TAIL * points)
+			"right":
+				point = Vector2(at.x - TAIL * points, clampf(aim.y, at.y + corner, at.y + made.y - corner))
+			_:
+				point = Vector2(at.x + made.x + TAIL * points, clampf(aim.y, at.y + corner, at.y + made.y - corner))
+		var shaken: float = 0.0
+		if _shaken_ms >= 0:
+			var gone: float = float(Time.get_ticks_msec() - _shaken_ms)
+			if gone >= SHAKE_MS or BwTheme.reduce_motion():
+				_shaken_ms = -1
+			else:
+				shaken = sin(gone / 70.0 * TAU) * SHAKE * points * (1.0 - gone / SHAKE_MS)
+		at.x += shaken
+		point.x += shaken
+		var local: Vector2 = (point - at) / points
+		if position != at.round():
+			position = at.round()
+		if not local.is_equal_approx(tip):
+			tip = local
+			_tail.queue_redraw()
+		visible = true
+
+	## Whether the card stands whole on [param one] side of the glow.
+	static func _fits(one: String, glow: Rect2, made: Vector2, inner: Rect2, gap: float) -> bool:
+		match one:
+			"above":
+				return glow.position.y - gap - made.y >= inner.position.y
+			"below":
+				return glow.end.y + gap + made.y <= inner.end.y
+			"right":
+				return glow.end.x + gap + made.x <= inner.end.x
+			_:
+				return glow.position.x - gap - made.x >= inner.position.x
+
+	## Its box in the HUD, for a check.
+	func drawn_rect() -> Rect2:
+		return Rect2(position, size * scale) if is_visible_in_tree() else Rect2()
+
+	func _draw_tail() -> void:
+		var face: StyleBoxFlat = card.get_theme_stylebox(&"panel") as StyleBoxFlat
+		if face == null or side.is_empty():
+			return
+		var half: float = TAIL
+		var base_a: Vector2
+		var base_b: Vector2
+		var into: Vector2
+		match side:
+			"above":
+				base_a = Vector2(tip.x - half, size.y)
+				base_b = Vector2(tip.x + half, size.y)
+				into = Vector2(0.0, -1.5)
+			"below":
+				base_a = Vector2(tip.x - half, 0.0)
+				base_b = Vector2(tip.x + half, 0.0)
+				into = Vector2(0.0, 1.5)
+			"right":
+				base_a = Vector2(0.0, tip.y - half)
+				base_b = Vector2(0.0, tip.y + half)
+				into = Vector2(1.5, 0.0)
+			_:
+				base_a = Vector2(size.x, tip.y - half)
+				base_b = Vector2(size.x, tip.y + half)
+				into = Vector2(-1.5, 0.0)
+		# Over the card's line at its base, so the tail and card are one.
+		_tail.draw_colored_polygon(PackedVector2Array([base_a + into, tip, base_b + into]), face.bg_color)
+		var line: float = maxf(1.0, float(face.border_width_top))
+		_tail.draw_polyline(PackedVector2Array([base_a, tip, base_b]), face.border_color, line, true)
+
+
 ## The ghost's look: the part in its colour, see-through and breathing, drawn
 ## over what is there so a ghost behind a wall still shows where it goes.
 const GLOW_SHADER := """
@@ -185,36 +430,17 @@ void fragment() {
 
 func _ready() -> void:
 	name = "FirstBuild"
-	_line = HBoxContainer.new()
-	_line.name = "first_build_line"
-	_line.visible = false
-	_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_line.add_theme_constant_override("separation", 10)
-	_tag = Label.new()
-	_tag.name = "first_build_step"
-	_tag.theme_type_variation = &"StatusText"
-	_tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_tag.add_theme_color_override("font_color", Color("#f2c230"))
-	_line.add_child(_tag)
-	_words = Label.new()
-	_words.name = "first_build_words"
-	_words.theme_type_variation = &"StatusText"
-	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_words.clip_text = true
-	_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
-	_words.custom_minimum_size = Vector2(80, 0)
-	# Read out as it changes, as the status line's own words are.
-	_words.accessibility_name = "Next step"
-	_words.accessibility_live = AccessibilityServer.LIVE_POLITE
-	_line.add_child(_words)
+	_callout = Callout.new()
+	_callout.visible = false
+	_tag = _callout.tag
+	_words = _callout.words
 	_done = _button("Done", "End the first model here: it is yours")
 	_done.pressed.connect(func() -> void: stop("done"))
-	_line.add_child(_done)
+	_callout.hold(_done)
 	_skip = _button("Skip", "End it here. Help, Take the tour brings it back.")
 	_skip.pressed.connect(func() -> void: stop("skipped"))
-	_line.add_child(_skip)
-	shell.status.set_guide(_line)
+	_callout.hold(_skip)
+	shell.app.get_node("HUD").add_child(_callout)
 	_ring = Ring.new()
 	_ring.name = "FirstBuildRing"
 	_ring.visible = false
@@ -260,7 +486,7 @@ func warm(mesh: Mesh, at: Vector3) -> void:
 		_ghost.visible = false
 
 
-## The line's quiet buttons, the status line's own (its Show in folder).
+## The card's quiet buttons.
 func _button(words: String, tip: String) -> Button:
 	var button := Button.new()
 	button.text = words
@@ -320,13 +546,22 @@ func _withdraw() -> void:
 func _put_away() -> void:
 	_at = -1
 	lesson = ""
-	_line.visible = false
+	_callout.visible = false
 	_ring.visible = false
 	lit = null
 	_ghost.visible = false
 	set_process(false)
+	_let_go()
+	# The status line's hint back, the bar woken to say it.
+	Wake.all("guide")
+
+
+## The hand no longer drawn to the glow nor kept off the plate.
+func _let_go() -> void:
 	if shell.builder.magnet == _magnet:
 		shell.builder.magnet = Callable()
+	if shell.builder.may_put == _may_put:
+		shell.builder.may_put = Callable()
 
 
 func is_running() -> bool:
@@ -359,11 +594,14 @@ func standing() -> int:
 	return _standing.count(true)
 
 
-## What the line says now, for a check: {step, words, lesson, lit (the ringed
-## control's name or "")}.
+## What the card says now, for a check: {step, words, lesson, lit (the ringed
+## control's name or ""), card (its box in the window, or an empty Rect2
+## while it is not shown), side (where it stands by the glow), squeezed (no
+## side held it whole), glow (the glow's box on the screen it points at)}.
 func said() -> Dictionary:
-	return {"step": _tag.text if _tag.visible else "", "words": _words.text, "lesson": lesson,
-		"lit": str(lit.name) if lit != null else ""}
+	return {"step": _tag.text, "words": _words.text, "lesson": lesson,
+		"lit": str(lit.name) if lit != null else "", "card": _callout.drawn_rect(),
+		"side": _callout.side, "squeezed": _callout.squeezed, "glow": _glow_box}
 
 
 ## Every line it can say, for a check of its words: each lesson with a
@@ -373,6 +611,8 @@ func cards() -> Array:
 	for touch: bool in [true, false]:
 		for one: String in ["pick", "colour", "turn", "undo", "back", "astray", "save"] + TEACH:
 			out.append([_title_for(0), _say(one, touch, "3001", WHITE)])
+		for part: String in ["3001", SLOPE]:
+			out.append([_title_for(0), _say("refused", touch, part, WHITE)])
 	out.append([_end_title(), _end_words()])
 	return out
 
@@ -403,8 +643,13 @@ func _room_made() -> void:
 	_astray = false
 	began_ms = Time.get_ticks_msec()
 	ended_ms = -1
-	_line.visible = true
+	refusals = 0
+	_refused_ms = -1
+	_callout.side = ""
 	shell.builder.magnet = _magnet
+	shell.builder.may_put = _may_put
+	# The status line's hint put away while the card says the step.
+	Wake.all("guide")
 	# Parts in sight, where the window shows its left panel or its dock.
 	_show_parts()
 	set_process(true)
@@ -621,6 +866,8 @@ func _step() -> void:
 		first = UNDO_AFTER + 1
 	if first != _at:
 		_at = first
+		# A refusal is the step's it was made at: the next step says its own.
+		_refused_ms = -1
 		if _at >= HOUSE.size():
 			_all_standing()
 
@@ -628,8 +875,7 @@ func _step() -> void:
 ## Every part where it goes: the hand emptied, and Save the step.
 func _all_standing() -> void:
 	_ghost.visible = false
-	if shell.builder.magnet == _magnet:
-		shell.builder.magnet = Callable()
+	_let_go()
 	var simple: Node = _simple()
 	if simple != null:
 		simple.call("choose", "", -1)
@@ -688,6 +934,41 @@ func _magnet(origin: Vector3, direction: Vector3, part: String, basis: Basis) ->
 	return Transform3D(basis, (t[2] as Transform3D).origin)
 
 
+## Whether [param part] in [param colour] may go down at [param at]
+## ([member Builder.may_put]): only where it stands as one of the house's
+## parts not yet in place, its kind, colour and turn, while a part's step
+## runs. Anywhere else it is refused gently: nothing goes down, the hand keeps
+## it, and the card shakes once and says the way back ([constant REFUSED_MS]).
+## Once every part stands, and at the end, any place is the person's own.
+func _may_put(part: String, colour: int, at: Transform3D) -> bool:
+	if _at < 0 or _at >= HOUSE.size() or _targets.is_empty():
+		return true
+	if _undo != 1:
+		for n: int in _targets.size():
+			if n < _standing.size() and _standing[n]:
+				continue
+			if _stands_as(_targets[n], part, colour, at):
+				return true
+	refusals += 1
+	_refused_ms = Time.get_ticks_msec()
+	_callout.shake()
+	_follow()
+	return false
+
+
+## Whether [param part] in [param colour] at [param at] stands as [param t]
+## does: its kind and colour, on its place (or still coming down onto it, as
+## Simple seats a part from [constant SEATING] over), in a turn that counts.
+static func _stands_as(t: Array, part: String, colour: int, at: Transform3D) -> bool:
+	if part != str(t[0]) or colour != int(t[1]):
+		return false
+	var goes: Vector3 = (t[2] as Transform3D).origin
+	var off: Vector3 = at.origin - goes
+	if Vector2(off.x, off.z).length() > 1.0 or off.y <= -1.0 or off.y > SEATING:
+		return false
+	return (t[4] as Array).has(_quarters(at.basis))
+
+
 ## Whether a press at [param at] on the screen is on the step's ghost with its
 ## part in hand: Simple puts it down at once there (SimpleLayer._release),
 ## where elsewhere a finger's first tap shows its ghost.
@@ -718,6 +999,9 @@ func _lesson() -> String:
 		return "colour"
 	if _at < _targets.size() and _turned_wrong():
 		return "turn"
+	# A place just refused, with the hand ready: the way back, for a while.
+	if _refused_ms >= 0 and Time.get_ticks_msec() - _refused_ms < REFUSED_MS:
+		return "refused"
 	if _undo == 2 and _at == UNDO_AFTER:
 		return "back"
 	return TEACH[_at]
@@ -737,21 +1021,10 @@ func _follow() -> void:
 		_tag.text = tag
 	if _words.text != words:
 		_words.text = words
-		_words.tooltip_text = words
-	var narrow: bool = shell.app.get_viewport().get_visible_rect().size.x < NARROW
-	_tag.visible = not narrow or ending
-	# Wrapped on a phone, over two lines: cut, "Tap Parts, then Brick 2×4"
-	# lost the part.
-	var wrap: int = TextServer.AUTOWRAP_WORD_SMART if narrow else TextServer.AUTOWRAP_OFF
-	if _words.autowrap_mode != wrap:
-		_words.autowrap_mode = wrap
-		_words.clip_text = not narrow
-		# Wrapped, every line said: trimmed to the line's height, the words
-		# went whole and the phone's line said nothing but Skip.
-		_words.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if narrow \
-			else TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
-	_done.visible = ending
-	_skip.visible = not ending
+	if _done.visible != ending:
+		_done.visible = ending
+	if _skip.visible == ending:
+		_skip.visible = not ending
 	# The ghost of the step, in its colour, where it goes.
 	var showing: bool = _at < HOUSE.size() and _undo != 1 and _at < _targets.size()
 	_ghost.visible = showing
@@ -762,6 +1035,7 @@ func _follow() -> void:
 			_ghost.mesh = mesh.surfaces[0]
 		_ghost.transform = t[2]
 		_glow.set_shader_parameter("tint", shell.builder.library.color(int(t[1])).shown)
+	_place_card(showing)
 	# What to ring, looked for a few times a second (every control by name is
 	# a walk of the window); where it stands, every frame.
 	if _tick % 6 == 0 or lesson != _lit_for:
@@ -775,6 +1049,52 @@ func _follow() -> void:
 		_ring.light((inverse * lit.get_global_rect()).grow(2.0), breath)
 	else:
 		lit = null
+
+
+## The glow's box on the screen the card points at, in the HUD's units: the
+## step's ghost while it glows, else the house so far (Undo's lesson, Save,
+## the end). Empty before the plan is made.
+var _glow_box: Rect2 = Rect2()
+
+
+## The card by the glow, inside the model's room ([Callout]), under a phone's
+## sheets in the HUD so one risen over the model covers it as it covers the
+## model. Hidden where the glow is behind the camera.
+func _place_card(glowing: bool) -> void:
+	var camera: Camera3D = shell.camera
+	if camera == null or _targets.is_empty() or not camera.is_inside_tree():
+		_callout.visible = false
+		return
+	var box: AABB = _targets[_at][3] if glowing else AABB()
+	if not glowing:
+		var parts: Array = []
+		for n: int in _targets.size():
+			if n < _standing.size() and _standing[n]:
+				parts.append(_targets[n][3])
+		if parts.is_empty():
+			parts = _targets.map(func(t: Array) -> AABB: return t[3])
+		box = parts[0]
+		for one: AABB in parts:
+			box = box.merge(one)
+	var screen := Rect2()
+	var any: bool = false
+	for corner: int in 8:
+		var point: Vector3 = box.get_endpoint(corner)
+		if camera.is_position_behind(point):
+			continue
+		var at: Vector2 = camera.unproject_position(point)
+		screen = Rect2(at, Vector2.ZERO) if not any else screen.expand(at)
+		any = true
+	if not any:
+		_callout.visible = false
+		return
+	# The HUD draws at the window's units, as the model's room is measured.
+	_glow_box = screen
+	var phone: Node = _phone()
+	if phone != null and phone.get_parent() == _callout.get_parent() \
+			and _callout.get_index() > phone.get_index():
+		_callout.get_parent().move_child(_callout, phone.get_index())
+	_callout.place(_glow_box, shell.app.call("_model_rect"))
 
 
 ## A finger's words where the controls are Simple's or a phone's, a mouse's
@@ -849,12 +1169,18 @@ func _say(said: String, touch: bool, part: String, _colour: int) -> String:
 		"astray":
 			return (atr("Not quite where the glow is: tap %s to take it back.") if touch
 				else atr("Not quite where the glow is: click %s to take it back.")) % _named("undo")
+		"refused":
+			# A place off the glow, refused (_may_put): the way back.
+			if part == SLOPE:
+				return atr("Not there: tap the glowing slope.") if touch \
+					else atr("Not there: put it on the glowing slope.")
+			return atr("Not there: tap the glowing brick.") if touch \
+				else atr("Not there: put it on the glowing brick.")
 		"save":
 			var save: String = _named("save")
 			if phone_full:
-				# More, then the menu Save is in (File), then Save (_target).
-				return atr("Every part is in. Save your house: tap %s, then %s, then %s.") \
-					% [atr(Commands.MORE), _menu_of("save"), save]
+				# More, then its Save tile (_target).
+				return atr("Every part is in. Save your house: tap %s, then %s.") % [atr(Commands.MORE), save]
 			var save_key: String = Keymap.written("save")
 			if touch:
 				return atr("Every part is in. Save your house: tap %s.") % save
@@ -881,15 +1207,6 @@ func _named(command: String) -> String:
 	if found == null:
 		return command
 	return atr(found.bar_label()).trim_suffix(" tool")
-
-
-## The menu [param command] is in, as its title reads ("File"), for More's
-## folded sections on a phone.
-func _menu_of(command: String) -> String:
-	for menu: Array in Commands.MENUS:
-		if (menu[1] as Array).has(command):
-			return atr(str(menu[0]))
-	return ""
 
 
 ## A part's name as its tile says it (PartsBin.said_name), in the person's
@@ -927,7 +1244,12 @@ func _target(said: String, part: String, colour: int) -> Control:
 			if simple != null:
 				return named.get("simple_colour_%d" % colour)
 			if phone != null:
-				var swatch: Control = named.get("phone_swatch_%d" % colour)
+				# The part in hand's own colour at the Colour sheet's top (the
+				# one colour picker, uxaudit4 item 1), else its swatch in the
+				# list, else Colour. The list's white is far down the sheet,
+				# under the dock: ringed there, a press of it was Colour's.
+				var swatch: Control = named.get("phone_part_colour_%d" % colour,
+					named.get("phone_swatch_%d" % colour))
 				return swatch if swatch != null else named.get("phone_colour")
 			return named.get("parts_hand_colour%d" % colour)
 		"turn":
@@ -942,13 +1264,13 @@ func _target(said: String, part: String, colour: int) -> Control:
 			return named.get("tool_undo", named.get("simple_undo"))
 		"save":
 			if phone != null and simple == null:
-				# More, then its File (its menus open folded), then Save.
+				# More, then its Save tile; back to its grid from a feature.
 				if not named.has("phone_sheet_more"):
 					return named.get("phone_more")
-				var row: Control = named.get("phone_row_save")
-				if row != null and row.is_visible_in_tree():
-					return row
-				return named.get("phone_section_file", named.get("phone_more"))
+				var tile: Control = named.get("phone_quick_save")
+				if tile != null and tile.is_visible_in_tree():
+					return tile
+				return named.get("phone_sheet_more_back", named.get("phone_more"))
 			return named.get("save", named.get("simple_save"))
 		"end":
 			return named.get("tool_share", named.get("phone_share", named.get("simple_share")))

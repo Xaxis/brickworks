@@ -9930,6 +9930,8 @@ func _build_ui() -> void:
 			if bar != null:
 				bar.call("show_state"))
 		_steps.booklet_toggled.connect(_show_booklet_page)
+		_steps.booklet_toggled.connect(_booklet_workspace)
+		_steps.booklet_file_wanted.connect(booklet_to)
 	_builder.selection_changed.connect(func(count: int) -> void:
 		_outline.show_selection(_builder.selection)
 		_tell_bin_selection()
@@ -10494,9 +10496,11 @@ func _make_brickify() -> void:
 	brickify.world = _world
 	brickify.builder = _builder
 	brickify.scenery = _store.scenery
-	_add_to_hud(brickify)
-	_inset(brickify, 400.0, 690.0)
-	get_viewport().size_changed.connect(func() -> void: _inset(brickify, 400.0, 690.0))
+	# A dialog over the model (a sheet on a phone): the dim, its title and ×,
+	# its choices scrolling and Cancel and Brickify in its foot (uxaudit5 #9).
+	# Once the build is down it stands aside under the bar's right end.
+	BwPanel.hold(self, "Brickify", brickify, 460.0)
+	brickify.stand_beside = func() -> Control: return _bar.account_button() if _bar != null else null
 	brickify.said.connect(func(text: String) -> void: _bar.say(text))
 	brickify.placing.connect(func(name: String) -> void:
 		if _shell != null:
@@ -10999,6 +11003,82 @@ func _show_booklet_page(open: bool) -> void:
 	_booklet_page.call("open")
 
 
+## The Booklet as one workspace (uxaudit5 #1): as it opens, the parts on the
+## left and the inspector on the right fold to their rails, so the page is
+## drawn big in the middle, the Booklet's panel beside it and the timeline's
+## steps under it, as Studio's Instruction Maker is one mode; as it closes,
+## the sides that were open come back. A side opened meanwhile stays open.
+## Under the studio's frame only: a phone's Booklet is its timeline's More.
+func _booklet_workspace(open: bool) -> void:
+	if _frame == null or _phone != null:
+		return
+	# Told again as the tool column it stands in comes into sight (its
+	# visibility in the tree changes, not its own): folded already, the second
+	# telling found both sides shut and kept none to bring back.
+	if open == _booklet_working:
+		return
+	_booklet_working = open
+	if open:
+		_booklet_folded.clear()
+		for side: String in ["left", "right"]:
+			if side_open(side):
+				_booklet_folded.append(side)
+		# Under 1350 across the sides take turns, and the inspector folded
+		# brings back the parts it took the place of (_column_toggled, once
+		# its slide ends): the Booklet folds both, so nothing is owed back,
+		# and at 1180 the page was 452 wide with the parts out again.
+		_frame_folded_left = false
+		for _pass: int in 2:
+			for side: String in ["right", "left"]:
+				if side_open(side):
+					fold_side(side)
+		return
+	for side: String in _booklet_folded:
+		unfold_side(side)
+	_booklet_folded.clear()
+
+
+## The sides the Booklet folded as it opened, to bring back as it closes.
+var _booklet_folded: Array[String] = []
+## The Booklet is the workspace now ([method _booklet_workspace]).
+var _booklet_working: bool = false
+
+
+## The Booklet open on its [param section] ("step" or "setup"): Page setup…
+## under the studio's frame (PageSetupDialog.show_section).
+func open_booklet_on(section: String) -> void:
+	if not _steps.booklet_open():
+		await toggle_booklet()
+	if _steps.booklet_open():
+		_steps.show_section(section)
+
+
+## A file of the booklet from its panel's foot or its More ([param kind]
+## "pdf", "png", "html-long-light", "html-steps-light", or "tab" to read it
+## in a tab of its own). In a browser it is drawn into the window's own
+## frame (BookletTab.open_frame), never a tab it leaves for, then saved; on
+## the desktop, where the person chooses (SaveTo), as Print instructions…
+## asks, a PDF first.
+func booklet_to(kind: String) -> void:
+	if _booklet_busy():
+		_bar.say("Already drawing the booklet…")
+		return
+	if _share_view != null and _share_view.played:
+		_play_reset()
+	if not OS.has_feature("web"):
+		await _export_booklet()
+		return
+	if kind == "tab":
+		BookletTab.open()
+		await _export_booklet()
+		return
+	BookletTab.open_frame()
+	var made: String = await _export_booklet()
+	if not is_instance_valid(_booklet_out) or not _booklet_out.shown or made == BOOKLET_CHANGED:
+		return
+	await save_booklet_as(kind)
+
+
 ## The booklet's page laid out by hand, over the whole window.
 func _make_page_editor() -> void:
 	var editor: Control = Later.make(&"PageEditor")
@@ -11210,6 +11290,8 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 				note = _open_booklet(to, steps, _booklet_out, pdf)
 			elif not pdf_to.is_empty():
 				note = _booklet_pdf_said(pdf, pdf_to, steps)
+	elif _booklet_out.shown and BookletTab.in_frame():
+		note = Language.count(steps, "The booklet is ready, %d step", "The booklet is ready, %d steps") % steps
 	elif _booklet_out.shown:
 		note = "The booklet is open in a new tab, %d steps" % steps
 	else:
@@ -11474,9 +11556,19 @@ func _booklet_wanted() -> void:
 	# A shared model's booklet is of the model as it was built.
 	if _share_view != null and _share_view.played:
 		_play_reset()
-	if OS.has_feature("web"):
-		BookletTab.open()
-	await _export_booklet()
+	if not OS.has_feature("web"):
+		await _export_booklet()
+		return
+	if BookletTab.tab_asked():
+		await booklet_to("tab")
+		return
+	# Printed from the window (uxaudit5 #1): drawn into a frame of the app's
+	# own page, out of sight, and the browser's print asked for once it is
+	# whole. It opened a tab of its own, with its own bar, type and mark.
+	BookletTab.open_frame()
+	var made: String = await _export_booklet()
+	if is_instance_valid(_booklet_out) and _booklet_out.shown and made != BOOKLET_CHANGED:
+		BookletTab.print_frame()
 
 
 ## Whether a booklet is being drawn (BookletMaker.busy), or its bar is up
@@ -12785,6 +12877,23 @@ func _open_colours(anchor: Control) -> void:
 		return
 	var picker := ColourPicker.new()
 	picker.library = _library
+	_dress_picker(picker)
+	# No taller than the window has room for with the title row and its face.
+	var room: float = get_viewport().get_visible_rect().size.y - BwPopover.EDGE * 2.0 - COLOURS_CHROME
+	picker.custom_minimum_size = Vector2(COLOURS_SIZE.x, clampf(room, COLOURS_LEAST, COLOURS_SIZE.y))
+	var popover: BwPopover = BwPopover.open_at(anchor, picker, tr("All colours"), true)
+	_colour_picker = picker
+	picker.picked.connect(func(code: int) -> void:
+		pick_colour(code)
+		popover.close())
+	# The keys in its search, a colour found by typing its name.
+	picker.focus_search.call_deferred()
+
+
+## A picker dressed for what a colour would act on now, as every picker is
+## (the inspector's popover, the Parts panel's colours grown in place): the
+## part whose colours lead, the colour lit as in use, "Only parts made in it".
+func _dress_picker(picker: ColourPicker) -> void:
 	# What the part in hand (or the one selected) comes in, first.
 	if _swatch_paints():
 		# What is selected is what a colour paints: its part's colours lead
@@ -12800,16 +12909,6 @@ func _open_colours(anchor: Control) -> void:
 		# "Only parts made in it": the browser lists by the bin's box.
 		picker.only_made = _bin.get("_only_made")
 	picker.chosen = _colour_in_use()
-	# No taller than the window has room for with the title row and its face.
-	var room: float = get_viewport().get_visible_rect().size.y - BwPopover.EDGE * 2.0 - COLOURS_CHROME
-	picker.custom_minimum_size = Vector2(COLOURS_SIZE.x, clampf(room, COLOURS_LEAST, COLOURS_SIZE.y))
-	var popover: BwPopover = BwPopover.open_at(anchor, picker, tr("All colours"), true)
-	_colour_picker = picker
-	picker.picked.connect(func(code: int) -> void:
-		pick_colour(code)
-		popover.close())
-	# The keys in its search, a colour found by typing its name.
-	picker.focus_search.call_deferred()
 
 
 ## The picker in sight (All colours), for a check and the keys; null when shut.
@@ -12930,6 +13029,15 @@ func _colours_for_parts(from: Control = null) -> void:
 	# about the part in hand, which the browser took and the bin never saw.
 	if _selection_card != null and parts_dock() != null:
 		_bin.about_part(_builder.held_part)
+		# Where the Parts panel is docked, its colours grow in place into the
+		# whole picker (splitpanel): one picker, where the colours already
+		# are. Its Model or Steps page showing, Parts is shown first.
+		var left: Node = _frame.left if _frame != null else null
+		if left != null and (left as Control).is_visible_in_tree() and _phone == null:
+			if str(left.call("chosen")) != "Parts":
+				left.call("choose", "Parts")
+			if bool(parts_dock().call("show_all_colours")):
+				return
 		# Else (a key, a menu row) by the parts' "All N colours" at the left
 		# panel's foot. It guessed by names: the browser's header swatch, which
 		# the frame hides, then "InHand", a row since gone, then the whole
@@ -14234,6 +14342,10 @@ func parts_dock() -> Control:
 	# A swatch of its palette pressed paints what is selected, as everywhere
 	# (pick_colour): it only set the colour in hand (uxaudit4 item 1).
 	_parts_dock.swatch_pressed.connect(_on_swatch_pressed)
+	# Its colours grown into the whole picker in place (splitpanel): dressed as
+	# the inspector's popover is, and the picker in sight for the keys.
+	_parts_dock.set(&"dress_picker", _dress_picker)
+	_parts_dock.connect(&"picker_shown", func(picker: ColourPicker) -> void: _colour_picker = picker)
 	_parts_dock.part_drag_moved.connect(_on_part_drag_moved)
 	_parts_dock.part_dropped.connect(_on_part_dropped)
 	# A construction from Techniques held whole, as the bin's is.
@@ -15475,7 +15587,10 @@ func _process_main(_delta: float) -> void:
 	# An empty model's line said once, where the eye is (uxfixG): the Model
 	# tab says it while it shows (Outliner, its ModelEmpty), else this does.
 	# It was said three times at once, the tab, here and the inspector.
-	if first_words or _counts_base.begins_with("Nothing built yet") and _model_tab_shown():
+	# And not while Build your first model's card says what to do first
+	# (FirstBuild): one instruction at a time (uxaudit5 item 3).
+	var guided: bool = _shell != null and _shell.first_build != null and _shell.first_build.is_running()
+	if first_words or _counts_base.begins_with("Nothing built yet") and (_model_tab_shown() or guided):
 		line = ""
 	if _stats_shown:
 		line += " · fps %.0f" % Engine.get_frames_per_second()

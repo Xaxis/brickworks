@@ -26,7 +26,8 @@ unset, and the screens move onto it one by one ("Migration", below).
     ui/theme/fonts/                Inter, three faces (SIL OFL 1.1)
     ui/components/                 BwDialog, BwSheet, BwPopover, BwToast, BwDock,
                                    BwToolbar, BwToolGroup, BwField, BwSegmented, BwSurface,
-                                   BwFace (a person, as the site draws one)
+                                   BwFace (a person, as the site draws one), BwSplit (a
+                                   panel's stacked regions)
     src/dev/ui_gallery.tscn        every role and component in every state
 
 ## The rules
@@ -405,6 +406,73 @@ snapped to the window's pixels at any density. `tool.picture = icon`,
 BwToolButton.Lay.BESIDE` for a rail on its side. Its `text` and `icon` stay
 empty: a check reads `BwToolButton.words_of(button)`. The tool bar, the phone
 dock and its rail, and Simple's More use it, each on the size scale's 48.
+
+**BwSplit** (ui/components/bw_split.gd; splitpanel, 12-09): a panel's two
+stacked regions and the one handle between them. See "Splits" below.
+
+    var split := BwSplit.make("parts_colours", parts, colours, 96.0, tr("Colours"))
+    split.least_first = 180.0   # the parts keep their search and a row of tiles
+    split.least_second = 60.0   # the colours keep one row
+    split.fold_tall = 34.0      # folded: the colours' header alone
+    header.add_child(split.fold_button())
+    split.laid.connect(show_for_height)   # what a region shows follows its height
+
+### Splits
+
+The owner, 12-09: the colours under the Parts panel could not be made taller,
+while All colours opened a second picker apart from them: "bad, inconsistent
+ui/ux". Figma, Blender, Fusion 360, Studio and VS Code all size a panel's
+stacked regions by a line that drags. The rule (bench/results/splitpanel-2026-12-09/SURVEY.md):
+
+- **Two regions stacked in one panel, each holding what can be longer than its
+  room (a list, a grid, a picker, facts under a selection), are one BwSplit.**
+  A panel's head, a foot of actions, a field to type in and a fixed picture are
+  not regions: they keep their own height.
+- **The handle is a hairline in the line role** (SplitHandle: `line` at rest,
+  `line_strong` under the pointer and while dragged, the focus colour while
+  the keys are on it, never the accent), the one line between the two (the
+  region under it draws no top line of its own), with the cursor for sizing a
+  row, taken hold of 4 units either side of it (10 under a finger). **Its grip**
+  is the one look of every split: a short bar in the line's middle, 24 x 3 (32 x 4
+  under a finger), rounded, always there in `line_strong`, `ink_faint` under the
+  pointer (SplitHandle's `grip` and `grip_hover`). A plain hairline read as any
+  line, and nobody found the split (the lead, 12-09). A side panel's outer
+  edge (SideDock's grip) lights the same way.
+- **Drag** sizes the lower region; the upper takes the rest. **Each region has
+  a least** (the upper keeps what makes it usable: the parts' search, chips and
+  a row of tiles; the lower its header and one row). Pulled below its least the
+  lower region **folds to its header**, and pulled up again it opens; its
+  header has the chevron that folds it (Collapse/Expand, as BwDock's).
+  **Double-click** puts the line back at its height out of the box, opened.
+- **The keys:** Tab reaches the handle; Up and Down move it 16, Page Up and
+  Down 64, Home and End to its tallest and its least, Return folds and opens.
+  A screen reader hears a splitter, "Resize <region>", the lower region's
+  height its value.
+- **Remembered** per split in ShellPrefs `splits` (id -> [height, folded]).
+- **A region shows what fits its height, never more**: it scrolls, or shows
+  less (the colours show fewer rows). What a region shows is decided from the
+  height the split gave it, never from what it shows, so it cannot move the
+  line again (gdscript-traps, "a refit that undoes itself").
+- **One region put away** (the inspector's selection with nothing selected):
+  the other has the whole panel and the handle goes.
+- **A region that grows into a bigger tool grows in place.** The Parts panel's
+  colours: one row (the colour in use, then the last used), two out of the box
+  (the most built with), more rows as they are pulled up, and from 240 units
+  the whole ColourPicker (its search, Recent, the part's colours, every kind)
+  in their place. All colours and the colours' command grow them to the
+  panel's height there, and All colours again puts them back. **A colour's
+  name is never cut**: in any picker the swatches share the row's width whole
+  and a name wraps to as many lines as it needs ("Light Bluish Grey" was
+  "Light Bluish ..." in a 288 panel). The popover
+  picker is only where there is no dock: the inspector's colour row, Simple,
+  a phone's Colour sheet, a panel too short for it.
+
+In the studio now: the Parts panel (parts over colours), the inspector (the
+selection over the model's facts). Not split, and why, in SURVEY.md: the
+Model and Steps pages are one list each; the tool column's panels each fold
+by their own head and scroll together; Booklet, Simulate and Colour the hidden
+parts are one column at their natural height; Render stands beside its
+picture at a desk.
 
 **BwField**: a form's question: label, control, help, error.
 `BwField.text("Model name", "My castle", "Shown on its page")`,

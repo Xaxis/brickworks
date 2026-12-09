@@ -205,10 +205,34 @@ func fill() -> void:
 
 
 func _in(colour: PartLibrary.BrickColor, group: Array) -> bool:
+	return ColourPicker.in_group(colour, group)
+
+
+static func in_group(colour: PartLibrary.BrickColor, group: Array) -> bool:
 	if not (group[1] as Array).has(colour.drawn_as):
 		return false
 	var wanted: Variant = group[2]
 	return wanted == null or bool(wanted) == colour.is_transparent()
+
+
+## Every current colour's code, by kind as the picker lists them (Solid,
+## Transparent, …), each kind in palette order: the Parts panel's rows of
+## colours after its most built with, as they are pulled taller (PartsDock).
+static func current_codes(library: PartLibrary) -> Array[int]:
+	var out: Array[int] = []
+	if library == null:
+		return out
+	for group: Array in PartsBin.GROUPS:
+		var now: Array[PartLibrary.BrickColor] = []
+		for code: int in library.colors:
+			var colour: PartLibrary.BrickColor = library.colors[code]
+			if code in PartsBin.NOT_A_COLOUR or not in_group(colour, group) or not library.is_current(code):
+				continue
+			now.append(colour)
+		now.sort_custom(PartsBin._in_palette_order)
+		for colour: PartLibrary.BrickColor in now:
+			out.append(colour.code)
+	return out
 
 
 ## The part's own colours, first: those its sets have it in, each with how
@@ -289,8 +313,46 @@ func _flow_of(colours: Array[PartLibrary.BrickColor]) -> HFlowContainer:
 	return flow
 
 
+## A swatch's width where the picker scrolls itself (the popover, the Parts
+## panel's colours): the row's room shared out whole, so a name has every unit
+## of it; 0 for the base width (a phone's sheet keeps its own).
+var _tile_wide: float = 0.0
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and _made and own_scroll:
+		_fit_tiles()
+
+
+## As many swatches across as the base width lets, each as wide as the row
+## shares out (288 wide: three of 64 left 60 unused, and "Light Bluish Grey"
+## was cut). From the picker's own width, less its scroll bar's whether shown
+## or not, never from what the swatches hold, so it cannot change it again.
+func _fit_tiles() -> void:
+	var base: float = (TILE_FINGER if by_finger else TILE_DESK).x
+	var gap: float = 6.0 if by_finger else 4.0
+	var bar: float = _scroll.get_v_scroll_bar().get_combined_minimum_size().x if _scroll != null else 0.0
+	var room: float = size.x - bar
+	if room < base:
+		return
+	var across: int = maxi(1, floori((room + gap) / (base + gap)))
+	var wide: float = floorf((room + gap) / across - gap)
+	if is_equal_approx(wide, _tile_wide):
+		return
+	_tile_wide = wide
+	if _body == null:
+		return
+	for one: Node in _body.find_children("*", "Button", true, false):
+		if one is Tile:
+			(one as Tile).custom_minimum_size.x = wide
+			(one as Tile)._size_up()
+
+
 func _tile(colour: PartLibrary.BrickColor, called: String) -> Tile:
-	var tile := Tile.new(colour, TILE_FINGER if by_finger else TILE_DESK, FACE_FINGER if by_finger else FACE_DESK)
+	var box: Vector2 = TILE_FINGER if by_finger else TILE_DESK
+	if _tile_wide > 0.0:
+		box.x = _tile_wide
+	var tile := Tile.new(colour, box, FACE_FINGER if by_finger else FACE_DESK)
 	tile.name = called
 	tile.lit = colour.code == chosen
 	tile.tooltip_text = _tip(colour)
@@ -370,6 +432,8 @@ class Tile extends Button:
 	var rare: bool = false
 	var _words: TextParagraph
 	var _words_for: String = ""
+	## The lines its name is given (two at least).
+	var _name_lines: int = 2
 
 	func _init(of: PartLibrary.BrickColor, box: Vector2, face_side: float) -> void:
 		colour = of
@@ -390,11 +454,36 @@ class Tile extends Button:
 			_words_for = ""
 			_size_up()
 
-	## Tall enough for the face, two lines of its name and its sets' line.
+	## Tall enough for the face, its whole name (two lines at least, so a row
+	## lines up, more where a name needs them) and its sets' line. A name was
+	## cut at two lines ("Light Bluish ...", "Dark Bluish ..."); the lead,
+	## 12-09: never cut a colour's name.
 	func _size_up() -> void:
 		var line: float = _font().get_height(_font_size())
-		var lines: int = 2 + (1 if not sub.is_empty() else 0)
+		_name_lines = maxi(2, _paragraph(custom_minimum_size.x - 4.0).get_line_count())
+		var lines: int = _name_lines + (1 if not sub.is_empty() else 0)
 		custom_minimum_size.y = ceilf(6.0 + face + 4.0 + line * lines + 4.0)
+
+	## Its name laid out [param width] across, broken at words, and inside a
+	## word only where one word is wider than the tile.
+	func _paragraph(width: float) -> TextParagraph:
+		var words := TextParagraph.new()
+		words.add_string(accessibility_name, _font(), _font_size())
+		words.width = width
+		words.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		words.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+		return words
+
+	## Whether its name is drawn whole: every line inside the tile, none
+	## left out (a check's).
+	func name_whole() -> bool:
+		var words: TextParagraph = _paragraph(size.x - 4.0)
+		if words.get_line_count() > _name_lines:
+			return false
+		for at: int in words.get_line_count():
+			if words.get_line_width(at) > size.x - 4.0 + 0.5:
+				return false
+		return true
 
 	func _font() -> Font:
 		return get_theme_font("font", &"StatusText")
@@ -406,20 +495,16 @@ class Tile extends Button:
 		var dark: bool = BwTheme.dark
 		var box := Rect2(Vector2(roundf((size.x - face) / 2.0), 6.0), Vector2(face, face))
 		ColourFace.paint(self, colour, box)
-		_frame(box, 1.0, BwTokens.colour("line_strong", dark))
+		# The swatch-edge role, as every swatch: black is told from the dark
+		# panel by it (line_strong's 16% hairline was 1.6:1).
+		_frame(box, 1.0, BwTokens.SWATCH_EDGE)
 		if lit:
 			_frame(box.grow(4.0), 2.0, BwTokens.colour("accent_edge", dark))
 		var width: float = size.x - 4.0
 		var key: String = "%s|%d|%d" % [accessibility_name, width, _font_size()]
 		if key != _words_for:
 			_words_for = key
-			_words = TextParagraph.new()
-			_words.add_string(accessibility_name, _font(), _font_size())
-			_words.width = width
-			_words.alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_words.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND
-			_words.max_lines_visible = 2
-			_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			_words = _paragraph(width)
 		var top: float = box.end.y + 4.0
 		_words.draw(get_canvas_item(), Vector2(2.0, top), get_theme_color("font_color", &"Label"))
 		if not sub.is_empty():
@@ -431,7 +516,7 @@ class Tile extends Button:
 				said = sub
 			var ink: Color = BwTokens.colour("accent_edge", dark) if rare \
 				else get_theme_color("font_color", &"StatusText")
-			draw_string(_font(), Vector2(2.0, top + line * 2.0 + _font().get_ascent(_font_size())), said,
+			draw_string(_font(), Vector2(2.0, top + line * _name_lines + _font().get_ascent(_font_size())), said,
 				HORIZONTAL_ALIGNMENT_CENTER, width, _font_size(), ink)
 
 	## An outline as four filled strips: a line between rectangles breaks

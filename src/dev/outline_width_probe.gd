@@ -190,7 +190,7 @@ func _dialog() -> void:
 			out.append("%s %s" % [control.get_class(), str(control.get_global_rect())])
 	_check("...the dialog %s inside the window, every control of the Steps tab inside it (%s)"
 		% [str(box), str(out.slice(0, 3)) if not out.is_empty() else "all"],
-		window.grow(0.5).encloses(box) and out.is_empty())
+		window.grow(0.5).encloses(_seen_of(dialog.face())) and out.is_empty())
 	var history: int = _history()
 	(spin as SpinBox).value = 24
 	await _frames(3)
@@ -455,3 +455,15 @@ func _shot(name: String) -> void:
 	if image != null:
 		image.save_png(path)
 		print("    picture: %s" % ProjectSettings.globalize_path(path))
+
+
+## What the window shows of Page setup's [param face]: the dialog's panel, or,
+## as the Booklet panel's section (bookletws), the part of it its scroll
+## shows: the rest is a scroll away, as every long panel's is.
+static func _seen_of(face: Control) -> Rect2:
+	var at: Node = face.get_parent()
+	while at != null:
+		if at is ScrollContainer:
+			return (at as Control).get_global_rect()
+		at = at.get_parent()
+	return face.get_global_rect()

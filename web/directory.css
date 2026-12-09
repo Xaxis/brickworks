@@ -1448,3 +1448,20 @@ dialog.lists-dialog .actions .danger { margin-left: auto; }
 .owned-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-2) var(--s-3); margin: 0 0 var(--s-4); }
 .owned-filters label { flex: 0 1 11em; min-width: 9em; }
 .owned-filters label.grow { flex: 1 1 16em; }
+
+/* Your collection, the profile's tab (collect1, web/profile.js drawCollection):
+   its name and Show it, what it adds up to, its actions, I have / I want and
+   the search, then a section a theme, its cards in the gallery's grid. */
+.collection .coll-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.collection .coll-head h2 { margin: 0; }
+.collection .coll-stats { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); margin: var(--s-3) 0 var(--s-4); padding: 0; }
+.collection .coll-stats li { color: var(--ink-soft); font-size: var(--t-small); }
+.collection .coll-stats b { display: block; color: var(--ink); font-size: var(--t-h2); font-variant-numeric: tabular-nums; }
+.collection .coll-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 var(--s-5); }
+.collection .coll-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-4); }
+.collection .coll-bar .coll-search { flex: 1 1 220px; }
+.collection .coll-bar .n { margin-left: 4px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.collection .coll-theme { margin: 0 0 var(--s-6); }
+.collection .coll-theme h3 { margin: 0; }
+.collection .coll-theme h3 small { margin-left: var(--s-2); color: var(--ink-soft); font-size: var(--t-small); font-weight: 500; }
+.collection .coll-builds-h { margin: var(--s-6) 0 var(--s-2); }

@@ -250,10 +250,12 @@ func _first_visit() -> void:
 	_check("...the left panel's Parts back in the assistant's place (%s, the assistant %s)"
 		% [left.call("chosen") if bin_dock.is_open() else "put away", "open" if chat_dock.is_open() else "put away"],
 		bin_dock.is_open() and not chat_dock.is_open() and str(left.call("chosen")) == "Parts")
-	var line: Control = _shell.status.guide
-	_check("...its line in the status line, not over the model (%s, model %s)"
-		% [line.get_global_rect(), below],
-		line.is_visible_in_tree() and not below.grow(-1.0).intersects(line.get_global_rect()))
+	# Its step said on a card beside the glow, in the model's room: clear of
+	# the columns that came out for Parts (uxaudit5 item 3).
+	var card: Rect2 = first.said().get("card", Rect2())
+	var room: Rect2 = _main.call("_model_rect")
+	_check("...its card beside the glow, in the model's room, clear of the columns (%s, room %s)"
+		% [card, room], card.has_area() and room.grow(1.0).encloses(card))
 	_model_keeps_its_share("...and the model")
 	await _shot("4b_first_build")
 	first.stop()

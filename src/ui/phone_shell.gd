@@ -10,13 +10,12 @@
 ## in points through Phone.px:
 ##
 ##   along the top    the app's header (AppHeader), the site's 60 points and a
-##                    line: the mark (in a browser the way home, with Menu,
-##                    the app's menu, at the right; on the desktop the app's
-##                    menu), the model's name, the assistant while it is on,
-##                    Undo and Redo
+##                    line: the menu button (the app's menu, one picture at
+##                    every touch size), the model's name, the assistant while
+##                    it is on, Undo and Redo
 ##   along the foot   one row of what a phone builder reaches for: Parts,
-##                    Colour, Turn, Tip, Select, Delete, and More, where
-##                    every command of every menu is
+##                    Colour, Move, Rotate, Delete, and More, a grid of the
+##                    app's features that holds every command of every menu
 ##   over the dock    the status line: what was just said, or in touch words
 ##                    what a finger does now (nothing over the model; Fit on
 ##                    the top bar)
@@ -107,9 +106,6 @@ var _share: Button
 var _mark: Button
 ## The model's unsaved dot beside its name (studio3).
 var _dirty: TextureRect
-## In a browser, the app's menu at the right of the top bar, the mark being
-## the way home there (AppHeader); null on the desktop, where the mark is it.
-var _menu: Button
 var _assistant: Button
 ## The assistant turned on, its button on the top bar where there is room
 ## for it (_share_top): More, View, Assistant opens it where there is not.
@@ -168,10 +164,12 @@ const DOCK_TOOL := 48.0
 ## A tablet's panel, across: the parts bin's own width and its margins.
 const SIDE := 400.0
 ## A phone's panel on its side, across, where the model keeps MODEL_LEAST:
-## the bin's shelves in fewer rows and its count on one line. At 360 they
-## took all but a sliver of a 390-point phone's height, no part shown whole
-## (sizes_probe); at 844 x 390 it is 423, the model 300 beside it.
-const SIDE_PHONE := 440.0
+## three columns of parts (PartsDock.TILE_FINGER and their gaps), as tall as
+## the screen under the top bar, its chips folded into one button
+## (PartsDock.fold_filters). At 440 it held four columns of one row, under
+## 200 points of tabs, search, chips and count (uxaudit5 item 5); the model
+## beside it has the room the fourth column took.
+const SIDE_PHONE := 344.0
 ## A rail button on a phone on its side, across: its picture and its word.
 const RAIL_TOOL := 60.0
 ## A rail button's height, at most: the foot row's own, its picture over
@@ -202,14 +200,15 @@ const NAME := 120.0
 const NAME_LEAST := 80.0
 const LIT := Color(0.36, 0.6, 1.0, 0.38)
 
-## More's first rows, two to a line above the menus' names: the registry's
-## (Commands.MORE_TILES, which says why each is there). Find a command opens
-## the desktop's box (CommandPalette), its field taking the keys; Open recent
-## is a sheet of the saves, newest first ([constant RECENT], [method
-## _show_recent]).
-const QUICK := Commands.MORE_TILES
-## More's tile that is no command of Shell's: Open recent's saves.
+## Open's row that is no command of Shell's: Open recent's saves, a sheet of
+## them newest first ([method _show_recent]).
 const RECENT := "recent"
+## A tile of More (Commands.MORE_FEATURES), in points: the least across one
+## takes in its grid, its height (a picture over two lines of words), and the
+## gap between tiles, the grid's 8.
+const TILE_ACROSS := 96.0
+const TILE_TALL := 80.0
+const TILE_GAP := 8.0
 
 ## A check that holds a browser's scale in a desktop's window (phonepanels,
 ## twist_probe): the scale is left as it set it, and the rest is laid out
@@ -430,25 +429,15 @@ func _build() -> void:
 	# On a phone held upright the menu button (phone.png, studio3): the app's
 	# menu, in a browser and on the desktop alike, where the cube and a
 	# "Menu" at the far end took the room Redo needed.
-	if _phone_bar():
-		_mark = _icon_button(Toolbar.TOOLS + "menu.svg", p(Phone.TARGET))
-		_mark.accessibility_name = "Menu"
-		_mark.tooltip_text = "Menu"
-	else:
-		_mark = _icon_button(ModelBar.MARK, p(Phone.TARGET))
-		# Where the desktop's bar and the viewer's header draw it: the cube at
-		# the site's size, a fingertip square, its left at the gutter.
-		AppHeader.dress_mark(_mark, p(1.0))
-		_mark.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_mark.icon = Icons.icon_for(ModelBar.MARK, p(AppHeader.MARK), Icons.density(self))
-		_mark.accessibility_name = ModelBar.NAME
-	if AppHeader.web_layout and not _phone_bar():
-		_mark.name = "phone_home"
-		_mark.tooltip_text = "Brickworks: the home page"
-		_mark.pressed.connect(AppHeader.go_home)
-	else:
-		_mark.name = "phone_app_menu"
-		_mark.pressed.connect(_open_app_menu)
+	# One menu button with one picture at every touch size (uxaudit5 item
+	# 4): it was this button upright, the cube and the word "Menu" at the bar's
+	# far end on a phone on its side and on a tablet. In a browser the menu has
+	# Back to brickworks.diy, the way home the cube was.
+	_mark = _icon_button(Toolbar.TOOLS + "menu.svg", p(Phone.TARGET))
+	_mark.accessibility_name = "Menu"
+	_mark.tooltip_text = "Menu"
+	_mark.name = "phone_app_menu"
+	_mark.pressed.connect(_open_app_menu)
 	top_row.add_child(_mark)
 	if _name.get_parent() != null:
 		_name.get_parent().remove_child(_name)
@@ -579,22 +568,6 @@ func _build() -> void:
 	_share.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_share.pressed.connect(_run_bar.bind("share"))
 	_tool_buttons["share"] = _share
-	if AppHeader.web_layout and not _phone_bar():
-		_menu = Button.new()
-		_menu.name = "phone_app_menu"
-		_menu.text = "Menu"
-		_menu.focus_mode = Control.FOCUS_NONE
-		_menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		# At the right edge whatever else shows: with the page laid out by
-		# hand the name goes, and Menu sat after Redo, mid-bar. Its slot takes
-		# the room the name leaves, the name all of it while it shows.
-		_menu.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
-		_menu.size_flags_stretch_ratio = 0.001
-		AppHeader.dress_button(_menu, p(1.0))
-		_menu.add_theme_font_size_override("font_size", ceili(p(16)))
-		_menu.pressed.connect(_open_app_menu)
-		_menu.item_rect_changed.connect(func() -> void: header_moved.emit())
-		top_row.add_child(_menu)
 	top_row.add_child(_share)
 	_share_top()
 
@@ -946,6 +919,8 @@ static func _pin(control: Control, left: float, top: float, right: float, bottom
 
 
 func _part_picked(_part_id: String) -> void:
+	# The line's first hint (Parts to pick one…) has done its work.
+	ShellPrefs.used(IDLE_TIP_KEY)
 	# A tablet's stays, beside the model, for the next.
 	if wide:
 		return
@@ -1006,6 +981,10 @@ func _mount_browser() -> void:
 	var foot: Control = browser.find_child("Palette", true, false) as Control
 	if foot != null:
 		foot.visible = not side
+	# And its chips folded into one button beside the search, the count line
+	# with them: they took 100 of the 330 points, and four parts showed
+	# (uxaudit5 item 5).
+	browser.call("fold_filters", side)
 	# A part picked is in hand: the sheet goes, and the model is all there.
 	# So does a construction held whole (Techniques): held with the sheet up
 	# over the model, there was nowhere in sight to put it down (bintech).
@@ -1380,20 +1359,37 @@ func _icon_button(icon: String, across: float) -> Button:
 	return button
 
 
+## A tile's picture (BwLineIcons), drawn 24 points square for the screen's
+## density, white: the tile inks it for its state. Made once a picture.
+static var _tile_pictures: Dictionary = {}
+
+static func tile_picture(picture: String) -> Texture2D:
+	if not BwLineIcons.SHAPES.has(picture):
+		return null
+	if not _tile_pictures.has(picture):
+		_tile_pictures[picture] = DPITexture.create_from_string(BwLineIcons.svg(picture, 24), 1.0, 1.0)
+	return _tile_pictures[picture]
+
+
+## A sheet's width beside the model, in the window's units: a tablet's
+## [constant SIDE]; a phone on its side's three columns of parts
+## ([constant SIDE_PHONE]), less where that would leave the model under
+## [constant MODEL_LEAST] beside it and the rail.
+func side_across() -> float:
+	if not side:
+		return p(SIDE)
+	var room: Vector2 = get_viewport().get_visible_rect().size
+	return minf(p(SIDE_PHONE), room.x - rail_width() - p(MODEL_LEAST))
+
+
 ## The app's own menu, dropped under the mark: the desktop's, so its rows,
 ## their state and what each runs are the desktop's (Shell.APP_MENU), and
 ## TouchSizing makes its rows a fingertip tall.
 func _open_app_menu() -> void:
 	var menu: PopupMenu = (app.get("_bar") as ModelBar).mark.get_popup()
-	var opener: Button = _menu if _menu != null else _mark
-	var scale: Vector2 = opener.get_global_transform_with_canvas().get_scale()
+	var scale: Vector2 = _mark.get_global_transform_with_canvas().get_scale()
 	menu.reset_size()
-	var at: Vector2 = opener.get_screen_position() + Vector2(0.0, opener.size.y * scale.y)
-	# Menu's right edge under its own at the right of the bar, as the site's
-	# phone Menu drops its list.
-	if opener == _menu:
-		at.x = opener.get_screen_position().x + opener.size.x * scale.x - float(menu.size.x)
-	menu.position = Vector2i(at)
+	menu.position = Vector2i(_mark.get_screen_position() + Vector2(0.0, _mark.size.y * scale.y))
 	menu.popup()
 
 
@@ -1713,11 +1709,10 @@ func _chose(what: String) -> void:
 			_fill_colours()
 			_toggle(_colours, "full")
 		"more":
-			# Opened as a menu bar is, every menu folded, at its first
-			# rows: Find a command and Open recent in sight, wherever a
-			# finger last scrolled it.
+			# Opened at its grid of features, at its top, wherever a finger
+			# last left it (a feature's sheet, scrolled).
 			if not _more.is_open():
-				_more_open.clear()
+				_more_feature = ""
 				_more.to_top()
 			_fill_more()
 			_toggle(_more, "full")
@@ -1834,8 +1829,13 @@ func _sheet(title: String, scrolls: bool) -> Sheet:
 	sheet.phone = self
 	sheet.title = title
 	sheet.scrolls = scrolls
-	# On a phone on its side too: beside the model, not over all of it.
-	if wide or side:
+	# On a phone on its side too: beside the model, not over all of it, and
+	# every one from the left, where Parts is (uxaudit5 item 5: Parts came
+	# from the left and More from the right). A tablet has room for one each
+	# side: the parts left, the rest by the right.
+	if side:
+		sheet.edge = "left"
+	elif wide:
 		sheet.edge = "left" if title == "Parts" else "right"
 	add_child(sheet)
 	_sheets.append(sheet)
@@ -1971,7 +1971,12 @@ func strip_rect() -> Rect2:
 	if layer != null and layer.has_method("strip_rect"):
 		return layer.call("strip_rect", p(STRIP))
 	if side:
-		return Rect2(0.0, room.y - p(STRIP), room.x - rail_width(), p(STRIP))
+		# Under the model alone: a sheet beside it runs to the screen's foot.
+		var left: float = 0.0
+		for sheet: Sheet in _sheets:
+			if sheet.is_open() and sheet.edge == "left" and sheet.is_inside_tree():
+				left = maxf(left, sheet.position.x + sheet.size.x)
+		return Rect2(left, room.y - p(STRIP), maxf(0.0, room.x - rail_width() - left), p(STRIP))
 	return Rect2(0.0, room.y - p(ROW) - p(STRIP), room.x, p(STRIP))
 
 
@@ -1989,9 +1994,15 @@ func status_words() -> String:
 		return str(layer.call("status_words"))
 	if Time.get_ticks_msec() < _said_until and not _said.is_empty():
 		return _said
-	var words: String = hint()
+	# Build your first model's card says what a finger does now (FirstBuild):
+	# the line keeps to the facts, one instruction at a time.
+	var guided: bool = shell != null and shell.first_build != null and shell.first_build.is_running()
+	var words: String = "" if guided else hint()
 	if words.is_empty() and app != null:
-		words = Phone.touch_words(str(app.get("_counts_base")))
+		var facts: String = str(app.get("_counts_base"))
+		# An empty model's facts are what to do first: not under the card.
+		if not (guided and facts.begins_with("Nothing built yet")):
+			words = Phone.touch_words(facts)
 	return words
 
 
@@ -2063,6 +2074,9 @@ func hint() -> String:
 		return ""
 	if builder.selection.is_empty():
 		_selected_was = false
+	else:
+		# A part tapped and selected: the first hint has done its work.
+		ShellPrefs.used(IDLE_TIP_KEY)
 	# The ruler out: what it measures, in a finger's words (Measure.words).
 	if verbs.measure != null and verbs.measure.active and verbs.measure.has_method("words"):
 		return str(verbs.measure.call("words"))
@@ -2104,7 +2118,15 @@ func hint() -> String:
 		_tell_selected("%d selected · drag to move · hold for actions" % count
 			if count > 1 else "Selected · drag to move · hold for actions")
 		return ""
-	return _line("", "Parts to pick one · tap a part to select · drag turns the view · pinch zooms")
+	return _line("", IDLE_TIP)
+
+
+## The line's first hint at rest, and its key among the first-use hints
+## (ShellPrefs.first_use): gone for good once a part is picked or selected
+## (ShellPrefs.used), on every touch size. A phone on its side kept it a row
+## of its own under the parts sheet (uxaudit5 item 5).
+const IDLE_TIP := "Parts to pick one · tap a part to select · drag turns the view · pinch zooms"
+const IDLE_TIP_KEY := "phone: " + IDLE_TIP
 
 
 ## How many times a finger is told how to move what is selected: then never
@@ -2327,7 +2349,7 @@ func top_height() -> float:
 
 
 ## The top bar's room nothing of its own takes in Simple, in the window's
-## units: from Simple | Full's end to Menu (in a browser) or the bar's right
+## units: from Simple | Full's end to the bar's right
 ## gutter, the bar's height. Simple's Save, Share and Fit stand there on a
 ## short window (SimpleLayer._lay_out). Empty outside Simple or before the
 ## bar is laid; [member header_moved] says when it is laid again.
@@ -2337,8 +2359,6 @@ func header_room() -> Rect2:
 	var bar: Rect2 = _top.get_global_rect()
 	var left: float = _switch.get_global_rect().end.x + p(8)
 	var right: float = bar.end.x - p(AppHeader.GUTTER_NARROW)
-	if _menu != null and _menu.is_visible_in_tree():
-		right = minf(right, _menu.get_global_rect().position.x - p(8))
 	if right <= left or bar.size.y <= 0.0:
 		return Rect2()
 	return Rect2(left, bar.position.y, right - left, bar.size.y)
@@ -2420,130 +2440,172 @@ func _fill_context(words: String) -> void:
 			row.accessibility_description = "With %s" % colour.name
 
 
-## Every menu's commands, a row each, folded under the menu's name, which a
-## tap opens and folds again, as the desktop's menu bar has them: File to
-## Help. walk256 (T2): every command of every menu at once was one list a
-## hundred rows long to scroll through.
-##
-## In the menu's one look (menu.png, phonelook2): a row each, its picture,
-## its words and, where it opens a list, a chevron, in three groups with a
-## line between. First the most used (QUICK: Save, Open recent, Search, Fit,
-## Simple mode), each one tap; then the menus, File to Help; then Settings
-## and Account, rows as the rest are, where they were boxed buttons beside
-## Done. No Share: the top bar has it.
+## More: a grid of the app's features, a picture over a word each, as a
+## phone's own apps lay theirs out (uxfixI, uxaudit5 item 4): Save, Open,
+## Find, Steps, Booklet, Render, Parts list, My sets, Build together, Share &
+## export, Edit, View, Tools, Change, Make, Check, the assistant while it is
+## on, Simple, Settings, Help and Account, one table for every touch size
+## (Commands.MORE_FEATURES). A tile of one command runs it; the others open
+## their own sheet in More's place, the feature's name its title and a back
+## chevron to the grid, its commands as rows (menu.png's rows, a submenu's
+## under its name). It was the desktop's menu tree, File to Help as
+## accordions: Build opened 69 rows, Render, Booklet and Build together were
+## rows deep in it, and greyed rows each took two lines for their reasons.
+## No Share: the top bar has it, and Share & export's sheet.
 func _fill_more() -> void:
 	_more.clear()
-	for item: String in _more_first():
-		var recent: bool = item == RECENT
-		var words: String = str(Shell.SUBMENU_WORDS.get(item, item)) if recent else shell.command(item).words
-		var row: Button = _more.add_menu_row(words, item, str(PICTURES.get(item, "")), recent,
-			_show_recent if recent else Callable())
-		row.name = "quick_" + item
-		row.set_meta("quick", true)
-	_more.add_line()
-	for menu: Array in Commands.touch_menus():
-		var name: String = str(menu[0])
-		var open: bool = _more_open.has(name)
-		_more.add_section(name, open, str(PICTURES.get(name, "")), func() -> void:
-			if _more_open.has(name):
-				_more_open.erase(name)
-			else:
-				_more_open[name] = true
-			# Once the tap is done with its row, which this puts away.
-			_fill_more.call_deferred())
-		if open:
-			# A submenu's rows under its name (SectionHeader), as the desktop's
-			# submenu hangs them from its row, each row only its own name: they
-			# read "Tool: Select tool" (uxaudit4 item 8). A line where the
-			# menu's own rows go on after one.
-			var heading: String = ""
-			for row: Array in _menu_rows(menu[1] as Array, ""):
-				var under: String = str(row[2])
-				if under != heading:
-					if not under.is_empty():
-						_more.add_heading(under)
-					else:
-						_more.add_line()
-					heading = under
-				var made: Button = _more.add_menu_row(str(row[0]), str(row[1]),
-					str(Commands.MENU_ICONS.get(str(row[1]), "")))
-				# Said whole where it is read out: "Export: LDraw model …".
-				if not under.is_empty():
-					made.accessibility_name = "%s: %s" % [tr(under), tr(shell.command(str(row[1])).label())]
-	# Settings and Account, each in its menu too (Tools, Help), and here
-	# where the window shows it (Shell._shown) as there.
-	var last: Array[String] = []
-	for what: String in ["settings", "account"]:
-		if shell.command(what) != null and not shell._shown([what]).is_empty():
-			last.append(what)
-	if not last.is_empty():
-		_more.add_line()
-	for what: String in last:
-		var row: Button = _more.add_menu_row(shell.command(what).words, what, str(PICTURES.get(what, "")))
-		row.name = "head_" + what
-		# The name a check presses it by, as it had in the head (controls_by_name).
-		row.set_meta("head", what)
-		if what == "account":
-			_account_face(row)
+	var tile: Array = Commands.more_feature(_more_feature) if not _more_feature.is_empty() else []
+	if not tile.is_empty() and not _offered(tile):
+		tile = []
+		_more_feature = ""
+	_more.show_title(str(tile[1]) if not tile.is_empty() else "More")
+	_more.show_back(not tile.is_empty(), _more_back)
+	if tile.is_empty():
+		_fill_tiles()
+	else:
+		_fill_feature(tile)
+
+
+## The tile open in More's place, by its key (Commands.MORE_FEATURES): ""
+## while More shows its grid.
+var _more_feature: String = ""
+
+
+## Back from a feature's sheet to More's grid, at its top.
+func _more_back() -> void:
+	_more_feature = ""
+	_more.to_top()
+	# Once the tap is done with the chevron, which this leaves in place.
+	_fill_more.call_deferred()
+
+
+## More's grid: each tile the window offers ([method _offered]), as many
+## across as the sheet has room for, three at the least.
+func _fill_tiles() -> void:
+	var grid: GridContainer = _more.add_grid(_more_columns(), TILE_GAP)
+	for tile: Array in Commands.MORE_FEATURES:
+		if not _offered(tile):
+			continue
+		var key: String = str(tile[0])
+		var one: String = Commands.more_runs(tile)
+		var made: Button = _more.add_tile(grid, str(tile[1]), str(tile[2]), key, TILE_TALL)
+		if one.is_empty():
+			made.pressed.connect(_open_feature.bind(key))
+			made.accessibility_description = "opens its commands"
+			continue
+		made.set_meta("command", one)
+		made.disabled = not shell.can(one)
+		var why: String = shell.why_not(one) if made.disabled else ""
+		Sheet.say_why(made, why, self)
+		made.pressed.connect(func() -> void:
+			_more.close()
+			shell.run(one))
+		if key == "account":
+			_account_face(made)
+
+
+## [param key]'s commands in More's place, its back chevron to the grid.
+func _open_feature(key: String) -> void:
+	_more_feature = key
+	_more.to_top()
+	_fill_more.call_deferred()
+
+
+## How many tiles across More's grid has: as many of [constant TILE_ACROSS]
+## as its width holds, three at the least (an upright phone), five at most.
+func _more_columns() -> int:
+	var room: Vector2 = get_viewport().get_visible_rect().size
+	var across: float = side_across() if wide or side else minf(room.x, p(560))
+	# Inside the sheet's face and the column's margins, in points.
+	var inside: float = across / p(1.0) - 32.0
+	return clampi(floori((inside + TILE_GAP) / (TILE_ACROSS + TILE_GAP)), 3, 5)
+
+
+## Whether the window offers [param tile]: a command of it it shows (Shell
+## ._shown: the assistant's only while on, the desktop's or the web's only
+## there); Fit only where it is More's (an upright phone), Simple not while
+## Simple is up, Open's recent saves not in a window that only looks.
+func _offered(tile: Array) -> bool:
+	match str(tile[0]):
+		"fit":
+			if not _phone_bar():
+				return false
+		"simple_mode":
+			if simple:
+				return false
+	for item: String in Commands.named_in(tile[3] as Array):
+		if shell.command(item) != null and not shell._shown([item]).is_empty():
+			return true
+	return false
+
+
+## A feature's sheet: its commands as rows, a line between its groups, a
+## submenu's rows under its name (SectionHeader), each row only its own name
+## (uxaudit4 item 8: "Tool: Select tool"). Open's recent saves a row that
+## opens their sheet.
+func _fill_feature(tile: Array) -> void:
+	var gap: bool = false
+	var any: bool = false
+	for item: String in shell._shown(tile[3] as Array):
+		if item == "-":
+			gap = any
+			continue
+		if item == ">" + RECENT:
+			if shell.read_only:
+				continue
+			if gap:
+				_more.add_line()
+			gap = false
+			var recent: Button = _more.add_menu_row(str(Commands.SUBMENU_WORDS.get(RECENT, "Open recent")),
+				RECENT, "clock", true, _show_recent)
+			recent.name = "row_" + RECENT
+			any = true
+			continue
+		var rows: Array = _menu_rows([item], "")
+		if rows.is_empty():
+			continue
+		if gap:
+			_more.add_line()
+		gap = false
+		var heading: String = ""
+		for row: Array in rows:
+			var under: String = str(row[2])
+			if under != heading and not under.is_empty():
+				_more.add_heading(under)
+			heading = under
+			var made: Button = _more.add_menu_row(str(row[0]), str(row[1]),
+				str(Commands.MENU_ICONS.get(str(row[1]), Commands.MENU_ICONS.get(item, "")))
+				if heading.is_empty() else "")
+			# Said whole where it is read out: "Export: LDraw model …".
+			if not under.is_empty():
+				made.accessibility_name = "%s: %s" % [tr(under), tr(shell.command(str(row[1])).label())]
+		# A submenu's rows end with a line before what follows them.
+		gap = not heading.is_empty()
+		any = true
 
 
 ## More's Account wears the face the desktop's Account does (ModelBar
 ## dress_face, BwFace), in its picture's place and size; the person while
 ## nobody is signed in.
-func _account_face(row: Button) -> void:
+func _account_face(tile: Button) -> void:
 	var bar: ModelBar = app.get("_bar") as ModelBar
-	if bar == null or row.icon == null:
+	var picture: TextureRect = tile.find_child("Picture", true, false) as TextureRect
+	if bar == null or picture == null:
 		return
-	var across: Vector2 = row.icon.get_size()
-	var face := BwFace.made(across.y)
+	var face := BwFace.made(picture.custom_minimum_size.y)
 	if not bar.dress_face(face):
 		face.free()
 		return
 	face.name = "account_face"
-	# Its words where every row's are, after a picture's room.
-	row.icon = Sheet._blank(across)
-	var inset: float = row.get_theme_stylebox(&"normal").get_margin(SIDE_LEFT)
-	_pin(face, 0.0, 0.5, 0.0, 0.5, Rect2(inset, -across.y * 0.5, inset + across.x, across.y * 0.5))
-	row.add_child(face)
-
-
-## More's first rows: [constant QUICK] as the window offers them.
-func _more_first() -> Array[String]:
-	var out: Array[String] = []
-	for item: String in QUICK:
-		match item:
-			RECENT:
-				# Not where the window opens no saves of its own (a shared
-				# model's viewer, read only).
-				if not shell.read_only:
-					out.append(item)
-			"fit":
-				# A phone's held upright: off the model and the bar (studio3);
-				# a tablet's and a phone's on its side is over the model.
-				if _phone_bar() and shell.command(item) != null:
-					out.append(item)
-			_:
-				if shell.command(item) != null and not shell._shown([item]).is_empty() \
-						and not (item == "simple_mode" and simple):
-					out.append(item)
-	return out
-
-
-## The menus open in More, by name, while it is up: each opens folded.
-var _more_open: Dictionary = {}
-
-## Each of More's rows' pictures (BwLineIcons), by command or menu: a menu's
-## rows have the desktop menu's own (Commands.MENU_ICONS).
-const PICTURES: Dictionary = {
-	"save": "save", RECENT: "clock", "palette": "search", "fit": "frame", "simple_mode": "panel",
-	"File": "file_new", "Edit": "copy", "View": "cube", "Build": "boxes", "Tools": "ruler", "Help": "info",
-	"settings": "sliders", "account": "user",
-}
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	picture.get_parent().add_child(face)
+	picture.get_parent().move_child(face, picture.get_index())
+	picture.visible = false
 
 
 ## More's rows for a menu's items, [words, command, the submenu's name or ""]
-## each: what _fill_more lists, a submenu's under its name, and [method
-## more_holds] reads.
+## each: what a feature's sheet lists, a submenu's under its name.
 func _menu_rows(items: Array, under: String) -> Array:
 	var rows: Array = []
 	var seen: Dictionary = {}
@@ -2568,18 +2630,22 @@ func _menu_rows(items: Array, under: String) -> Array:
 	return rows
 
 
-## Whether More lists [param command], as a tile or a row of one of its
-## menus (folded or open): where Redo is once the top bar has no room for it.
+## Whether More holds [param command], as a tile or a row of a feature's
+## sheet: where Redo is once the top bar has no room for it (Edit's).
 func more_holds(command: String) -> bool:
-	if shell == null or shell.command(command) == null:
+	if shell == null or shell.command(command) == null or shell._shown([command]).is_empty():
 		return false
-	if shell._shown(QUICK).has(command):
-		return true
-	for menu: Array in Commands.touch_menus():
-		for row: Array in _menu_rows(menu[1] as Array, ""):
-			if row[1] == command:
-				return true
-	return false
+	var key: String = Commands.more_tile_of(command)
+	return not key.is_empty() and _offered(Commands.more_feature(key))
+
+
+## The tile and the row [param command] is at in More: [tile key, its
+## words], or [] where More has none. The first build's Save names them.
+func more_way(command: String) -> Array:
+	if not more_holds(command):
+		return []
+	var tile: Array = Commands.more_feature(Commands.more_tile_of(command))
+	return [str(tile[0]), str(tile[1])]
 
 
 ## The Colour sheet: what a press does, then the one colour picker
@@ -2622,11 +2688,9 @@ func controls_by_name() -> Dictionary:
 	# The status line: what was just said, what a finger does, the facts.
 	if _strip != null and _strip.is_visible_in_tree():
 		out["phone_status"] = _strip
-	# The desktop's mark is hidden here: this one is the app's menu, or in a
-	# browser the way home with Menu the app's menu.
-	out["app_menu"] = _menu if _menu != null else _mark
-	if _menu != null:
-		out["app_home"] = _mark
+	# The desktop's mark is hidden here: the menu button is the app's menu,
+	# one picture at every touch size.
+	out["app_menu"] = _mark
 	out["app_header"] = _top
 	# Written out, as ModelBar.controls_by_name says why.
 	if _switch != null and _switch.is_visible_in_tree():
@@ -2641,21 +2705,26 @@ func controls_by_name() -> Dictionary:
 		out[key + "_done"] = sheet.done
 		out[key.replace("phone_sheet_", "phone_panel_")] = sheet
 		for row: Control in sheet.rows():
-			# More's first rows by the names they had as tiles (below), and
-			# its Settings and Account by those they had as buttons beside
-			# Done ("phone_sheet_more_settings"): "phone_row_" is a menu's
-			# row, and a check counts them to see the menus folded.
-			if row.has_meta("head"):
-				out[key + "_" + str(row.get_meta("head"))] = row
-			elif not row.has_meta("quick"):
-				out["phone_row_" + str(row.get_meta("command", row.name))] = row
+			# "phone_row_" is a feature's row; a check counts them to see
+			# More at its grid.
+			out["phone_row_" + str(row.get_meta("command", row.name))] = row
+		if sheet.back != null and sheet.back.is_visible_in_tree():
+			out[key + "_back"] = sheet.back
 		# The Parts sheet's tabs (Parts, Model, Steps).
 		for page: String in sheet.tabs:
 			out[key + "_tab_" + page.to_lower()] = sheet.tabs[page]
 		for row: Control in sheet.sections():
 			out["phone_section_" + str(row.get_meta("section")).to_lower()] = row
+		# More's tiles: "phone_tile_" and its key; one of one command by the
+		# name it had as a row ("phone_quick_save"), Settings and Account
+		# by theirs beside Done once ("phone_sheet_more_settings").
 		for tile: Control in sheet.tiles():
-			out["phone_quick_" + str(tile.get_meta("command"))] = tile
+			var tile_key: String = str(tile.get_meta("tile"))
+			out["phone_tile_" + tile_key] = tile
+			if tile.has_meta("command"):
+				out["phone_quick_" + str(tile.get_meta("command"))] = tile
+			if tile_key in ["settings", "account"]:
+				out[key + "_" + tile_key] = tile
 		for swatch: Control in sheet.swatches():
 			out["phone_swatch_%d" % int(swatch.get_meta("code"))] = swatch
 		# The part in hand's own colours at the Colour sheet's top.
@@ -2691,6 +2760,12 @@ func state() -> Dictionary:
 	# (_share_top): tools/web/fit_check.mjs takes it missing from the bar
 	# only when More says it holds it.
 	return {"sheet": open, "sheet_state": how, "sheets": titles, "wide": wide, "side": side, "hint": hint(),
+		# The feature More shows in its place ("" its grid), and the tile each
+		# check's row is under (more_way).
+		"more": _more_feature if _more != null and _more.is_open() else "",
+		# While More shows its grid, the tile each command is under, for a
+		# browser check to tap its way to a row as a person does.
+		"more_map": Commands.more_map() if _more != null and _more.is_open() and _more_feature.is_empty() else {},
 		"said": _said if Time.get_ticks_msec() < _said_until else "",
 		"status": _strip_words.text if _strip_words != null else "",
 		"adding": verbs != null and verbs.adding,
@@ -2796,6 +2871,9 @@ class Sheet extends Control:
 	var title_row: HBoxContainer
 	## The × that closes it (named Done).
 	var done: Button
+	## The chevron back to More's grid, shown on a feature's sheet.
+	var back: Button
+	var _back_to: Callable
 	## Its tabs by page, where it has them ([method add_tabs]).
 	var tabs: Dictionary = {}
 	## The height of its half stop, in the window's units, where what it holds
@@ -2867,6 +2945,19 @@ class Sheet extends Control:
 			line.theme_type_variation = &"SheetHandle"
 			grip.add_child(line)
 		head.add_child(title_row)
+		# Back to More's grid from one of its features' sheets ([method
+		# show_back]), before the title, as a phone's pushed page has it.
+		back = Button.new()
+		back.name = "Back"
+		back.theme_type_variation = &"IconButton"
+		back.icon = face.get_theme_icon(&"chevron_left", &"BwIcons")
+		back.tooltip_text = "More"
+		back.accessibility_name = "Back to More"
+		back.custom_minimum_size = Vector2.ONE * BwTokens.CONTROL_TOUCH
+		back.focus_mode = Control.FOCUS_NONE
+		back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		back.visible = false
+		title_row.add_child(back)
 		_title = Label.new()
 		_title.text = title
 		_title.theme_type_variation = &"DialogTitle"
@@ -2920,6 +3011,27 @@ class Sheet extends Control:
 		_title.text = words
 		# Drawn or not by the new words (fit_head), not the last ones'.
 		fit_head()
+
+	## [param words] drawn as its title, the sheet keeping its own name
+	## ([member title]) for the page and a check: More's, on a feature's sheet.
+	func show_title(words: String) -> void:
+		if _title.text != words:
+			_title.text = words
+			fit_head()
+
+	## The back chevron before the title shown, [param go] what it does, or
+	## put away: More's features each say where back goes.
+	func show_back(on: bool, go: Callable = Callable()) -> void:
+		_back_to = go
+		if not back.pressed.is_connected(_go_back):
+			back.pressed.connect(_go_back)
+		if back.visible != on:
+			back.visible = on
+			fit_head()
+
+	func _go_back() -> void:
+		if _back_to.is_valid():
+			_back_to.call()
 
 	## Tabs on the title's line in place of the title, as the studio's left
 	## panel has Parts, Model and Steps along its top (phone.png): each a
@@ -3111,14 +3223,14 @@ class Sheet extends Control:
 		PhoneShell._pin(self, 0.0, 0.0, 0.0, 0.0, Rect2())
 		if state == "side":
 			var top: float = phone.p(PhoneShell.TOP)
-			var tall: float = room.y - top - (0.0 if typed else phone.foot_height())
+			# A phone on its side: down to the screen's foot, the status line
+			# under the model beside it (strip_rect); its 28 points were a
+			# row of parts' third (uxaudit5 item 5).
+			var tall: float = room.y - top - (0.0 if typed or phone.side else phone.foot_height())
 			# A phone on its side: as wide as leaves the model its least
 			# beside it and the rail, and the rail kept clear on the right.
 			var rail: float = phone.rail_width()
-			var across: float = phone.p(PhoneShell.SIDE)
-			if phone.side:
-				across = minf(phone.p(PhoneShell.SIDE_PHONE),
-					room.x - rail - phone.p(PhoneShell.MODEL_LEAST))
+			var across: float = phone.side_across()
 			# The width what it holds is fitted to (LaidOut.ACROSS), by the
 			# point as it is laid out: the parts bin's tiles and chips, read
 			# from the window, held it 452 of a 768 tablet's width (greenreds2).
@@ -3305,6 +3417,89 @@ class Sheet extends Control:
 			_blanks[key] = ImageTexture.create_from_image(Image.create(key.x, key.y, false, Image.FORMAT_RGBA8))
 		return _blanks[key]
 
+	## A grid of [param columns] equal columns in the list, [param gap]
+	## points between its tiles: More's features ([method add_tile]).
+	func add_grid(columns: int, gap: float) -> GridContainer:
+		var grid := GridContainer.new()
+		grid.name = "Tiles"
+		grid.columns = columns
+		grid.add_theme_constant_override("h_separation", roundi(gap))
+		grid.add_theme_constant_override("v_separation", roundi(gap))
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_list.add_child(grid)
+		return grid
+
+	## A tile of More's grid: [param picture] (BwLineIcons, drawn 24 points
+	## square) over [param words] in at most two lines, centred, on the card
+	## button's face (CardButton), [param tall] points tall, as wide as its
+	## column. Named "tile_" + [param key], its key its meta "tile".
+	func add_tile(grid: GridContainer, words: String, picture: String, key: String, tall: float) -> Button:
+		var tile := Button.new()
+		tile.name = "tile_" + key
+		tile.theme_type_variation = &"CardButton"
+		tile.focus_mode = Control.FOCUS_NONE
+		tile.set_meta("tile", key)
+		tile.tooltip_text = words
+		tile.accessibility_name = words
+		tile.custom_minimum_size = Vector2(0.0, tall)
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# A finger dragged over the grid scrolls it, as over the rows.
+		tile.mouse_filter = Control.MOUSE_FILTER_PASS
+		grid.add_child(tile)
+		var column := VBoxContainer.new()
+		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.alignment = BoxContainer.ALIGNMENT_CENTER
+		column.add_theme_constant_override("separation", BwTokens.SPACE["s1"])
+		PhoneShell._pin(column, 0.0, 0.0, 1.0, 1.0, Rect2(6.0, 6.0, -6.0, -6.0))
+		tile.add_child(column)
+		var art := TextureRect.new()
+		art.name = "Picture"
+		art.texture = PhoneShell.tile_picture(picture)
+		art.custom_minimum_size = Vector2(24.0, 24.0)
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.add_child(art)
+		var label := Label.new()
+		label.name = "Words"
+		label.text = words
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.max_lines_visible = 2
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.add_child(label)
+		# In the card's own ink, greyed with it (_tile_ink).
+		tile.draw.connect(_tile_ink.bind(tile, art, label))
+		return tile
+
+	## A tile's picture and words in its face's ink for its state, greyed
+	## where it cannot run.
+	func _tile_ink(tile: Button, art: TextureRect, label: Label) -> void:
+		var ink: Color = tile.get_theme_color(&"font_disabled_color" if tile.disabled else &"font_color")
+		if art.self_modulate != ink:
+			art.self_modulate = ink
+		if label.get_theme_color(&"font_color") != ink:
+			label.add_theme_color_override("font_color", ink)
+
+	## A greyed control's reason ([param why]): its tooltip and the end of its
+	## name for a screen reader, and said on the status line when a finger
+	## taps it, as a pointer resting on it reads the tooltip. One line on the
+	## control: a reason under each greyed row was two lines a row, and a
+	## sheet of them read as a form (uxaudit5 item 4).
+	static func say_why(control: Control, why: String, phone: PhoneShell) -> void:
+		if why.is_empty():
+			return
+		control.tooltip_text = "%s: %s" % [control.tr(control.tooltip_text), control.tr(why)] \
+			if not control.tooltip_text.is_empty() else why
+		control.accessibility_description = why
+		control.set_meta("why", why)
+		control.gui_input.connect(func(event: InputEvent) -> void:
+			var press := event as InputEventMouseButton
+			if press != null and not press.pressed and press.button_index == MOUSE_BUTTON_LEFT \
+					and (control as BaseButton).disabled:
+				phone.say(control.tr(why)))
+
 	## A line between a menu's groups.
 	func add_line() -> void:
 		var line := HSeparator.new()
@@ -3357,15 +3552,15 @@ class Sheet extends Control:
 			row.toggle_mode = true
 			row.set_pressed_no_signal(true)
 		row.disabled = not phone.shell.can(command)
-		# A greyed row says why under its name, as Find a command says it
-		# beside one: on a phone signed out, Share sat greyed with no word
-		# of what it waited for, and a finger has no pointer to rest on it
-		# for a tip (ux13's walk, left 5).
+		# A greyed row says why when a finger taps it, on the status line,
+		# and in its tooltip and to a screen reader (say_why): on a phone
+		# signed out, Share sat greyed with no word of what it waited for
+		# (ux13's walk, left 5); its reason under its name after that took
+		# two lines a row ("Move to previous step / Select a part first",
+		# uxaudit5 item 4).
 		var why: String = phone.shell.why_not(command) if row.disabled else ""
-		if not why.is_empty():
-			row.text = "%s\n%s" % [tr(words), tr(why)]
-			row.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-			row.set_meta("why", why)
+		row.tooltip_text = words
+		Sheet.say_why(row, why, phone)
 		row.pressed.connect(func() -> void:
 			close()
 			phone.shell.run(command))
@@ -3413,13 +3608,14 @@ class Sheet extends Control:
 					out.append(child)
 		return out
 
-	## More's first rows, the most used (PhoneShell.QUICK), named "quick_"
-	## and the command as the tiles they were are.
+	## More's tiles in its grid ([method add_tile]), each its key as meta
+	## "tile".
 	func tiles() -> Array[Control]:
 		var out: Array[Control] = []
-		if _list != null:
-			for child: Node in _list.get_children():
-				if child is Button and child.has_meta("quick"):
+		var grid: Node = _list.get_node_or_null("Tiles") if _list != null else null
+		if grid != null:
+			for child: Node in grid.get_children():
+				if child is Button and child.has_meta("tile") and not child.is_queued_for_deletion():
 					out.append(child as Control)
 		return out
 

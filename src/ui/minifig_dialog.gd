@@ -931,21 +931,12 @@ func _cell(info: PartLibrary.PartInfo) -> Button:
 	cell.toggle_mode = true
 	cell.focus_mode = Control.FOCUS_NONE
 	cell.custom_minimum_size = Vector2(CELL, CELL)
-	# A shade lighter than the panel, so a black hat on it is a hat.
-	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
-		var back := StyleBoxFlat.new()
-		back.bg_color = Color(0.3, 0.32, 0.36) if state.begins_with("hover") \
-			else Color(0.24, 0.26, 0.3)
-		back.set_corner_radius_all(4)
-		if state.ends_with("pressed"):
-			back.border_color = Color(1.0, 0.92, 0.55)
-			back.set_border_width_all(2)
-		else:
-			# Edged as every button is (Look.OUTLINE): the shade alone was
-			# 1.7:1 on the panel.
-			back.border_color = Look.OUTLINE
-			back.set_border_width_all(1)
-		cell.add_theme_stylebox_override(state, back)
+	# A card pressed as a whole, as the parts browser's tiles are (the theme's
+	# CardButton: a step off the panel with the hairline, the accent's edge
+	# while it is the one worn). Its own grey boxes were the dark theme's in
+	# both: dark wells on the light dialog, "none" dark on dark (contrast2).
+	# Marked by its picture or its word, not its edge (WCAG 1.4.11).
+	cell.theme_type_variation = &"CardButton"
 	var id: String = "" if info == null else info.id
 	cell.set_meta("part", id)
 	cell.set_pressed_no_signal(str(figure.parts.get(_slot, "")) == id)

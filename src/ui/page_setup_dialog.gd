@@ -26,18 +26,26 @@
 ## whatever model was open then: one model's title in another's file, an
 ## undo undone again, a Claude's title put back (blreview).
 ##
-## A BwDialog (the design system's, docs/APP_DESIGN_SYSTEM.md) with nothing
-## to answer: every change is made as it is chosen, so it closes by its ×,
-## Escape or a click beside it, never by a Close at its foot beside the ×.
-## Its fields are made each time it opens. Remove… asks in the dialog itself,
-## the next step of it, never a second dialog over the first; Remove in the
-## danger role, as a style taken away is not undone.
+## A BwDialog (the design system's, docs/APP_DESIGN_SYSTEM.md): its title and
+## ×, a body that scrolls, and a foot that never does, Cancel beside Done.
+## Every change is made as it is chosen and shown on the page behind it;
+## Done (its × and Escape too) keeps them, Cancel takes back what this
+## opening changed (uxaudit5 #9: it had no foot at all, so nothing said how
+## to leave it or that the changes were made already). Its fields are made
+## each time it opens. Remove… asks in the dialog itself, the next step of
+## it, never a second dialog over the first; Remove in the danger role, as a
+## style taken away is not undone.
 class_name PageSetupDialog
 extends Node
 
 var shell: Shell
 ## The dialog while it is up.
 var _dialog: BwDialog = null
+## The steps of the model's history this opening made (Shell.page_setup's),
+## newest last: what Cancel takes back while they are still the newest.
+var _made: Array[Dictionary] = []
+## Cancel pressed: words typed and not yet entered are not set as it closes.
+var _cancelling: bool = false
 
 var _paper: OptionButton
 var _orientation: OptionButton
@@ -104,25 +112,74 @@ func _ready() -> void:
 	add_child(_picker)
 	_picker.picked.connect(_picture_picked)
 	_picker.failed.connect(func(why: String) -> void:
-		if _dialog != null:
+		if _dialog != null or _embedded:
 			_said.text = why)
 	set_process(false)
 
 
-## Whether it is up.
+## Under the studio's frame, the Booklet panel's Page setup section its
+## fields are made in, once, and kept (Shell._page_setup): [method open]
+## shows that section ([member show_section]) beside the page it changes,
+## the booklet one workspace, rather than a dialog over it (uxaudit5 #1).
+## Null on a phone and in a window with no Booklet panel: a dialog.
+var section: Control = null
+var show_section: Callable = Callable()
+var leave_section: Callable = Callable()
+## Its fields are in [member section].
+var _embedded: bool = false
+
+
+## Whether it is up: the dialog, or the section shown.
 func showing() -> bool:
-	return _dialog != null
+	return _dialog != null or _section_up()
+
+
+func _section_up() -> bool:
+	return _embedded and section != null and section.is_visible_in_tree()
 
 
 ## Put it away, as its × does: words typed and not entered are set first.
+## The section goes back to the step's.
 func close() -> void:
 	if _dialog != null:
 		_dialog.close(BwDialog.Result.DISMISSED)
+	elif _section_up() and leave_section.is_valid():
+		leave_section.call()
 
 
-## Its face (the dialog's panel), for a probe measuring it in the window.
+## Its face (the dialog's panel, or the section), for a probe measuring it in
+## the window.
 func face() -> Control:
-	return _dialog.get_node(^"%Panel") as Control if _dialog != null else null
+	if _dialog != null:
+		return _dialog.get_node(^"%Panel") as Control
+	return section if _section_up() else null
+
+
+## The section chosen (Shell.page_setup_shown): its fields made the first
+## time, and filled from the open model's page.
+func embed() -> void:
+	if section == null:
+		return
+	# Made again where its fields are another's (a dialog asked meanwhile).
+	if not _embedded or not is_instance_valid(_tabs) or not section.is_ancestor_of(_tabs):
+		for child: Node in section.get_children():
+			child.queue_free()
+		section.add_child(_build())
+		_embedded = true
+	_generation = shell.world.generation()
+	_made.clear()
+	fill()
+	_said.text = ""
+	set_process(true)
+
+
+## The section left for the step's, or the Booklet closed: words typed and
+## not yet entered are set.
+func section_left() -> void:
+	if not _embedded:
+		return
+	_set_texts()
+	set_process(_dialog != null)
 
 
 ## The dialog's fields, made for one opening: the dialog frees them as it
@@ -156,19 +213,19 @@ func _build() -> VBoxContainer:
 	_orientation.tooltip_text = "On its side, or upright"
 	_orientation.item_selected.connect(func(index: int) -> void: _apply({"portrait": index == 1}))
 	_row(grid, "Orientation", _orientation)
-	_margin = _spin(BookletSheet.MARGIN_RANGE, 0.5, " mm",
+	_margin = _spin(BookletSheet.MARGIN_RANGE, 0.5, "mm",
 		"How far from the paper's edge the steps keep", "margin")
-	_row(grid, "Margins", _margin)
+	_row(grid, "Margins", _united(_margin))
 
 	_colour = ColorPickerButton.new()
 	_colour.edit_alpha = false
-	_colour.custom_minimum_size = Vector2(0, 28)
+	_colour.custom_minimum_size = Vector2(56, 28)
 	_colour.tooltip_text = "The colour of every page"
 	_framed(_colour)
 	# Set when the picker closes, not at every colour it passes through.
 	_colour.popup_closed.connect(func() -> void:
 		_apply({"colour": "#" + _colour.color.to_html(false)}))
-	_row(grid, "Page colour", _colour)
+	_row(grid, "Page colour", _swatch_row(_colour))
 
 	var behind := HBoxContainer.new()
 	behind.add_theme_constant_override("separation", 6)
@@ -183,7 +240,7 @@ func _build() -> VBoxContainer:
 		_picker.ask())
 	behind.add_child(_choose)
 	_take_off = Button.new()
-	_take_off.text = "Take off"
+	_take_off.text = "Remove"
 	_take_off.tooltip_text = "The page's colour behind every page again"
 	_take_off.pressed.connect(func() -> void: _apply({"picture": ""}))
 	behind.add_child(_take_off)
@@ -219,31 +276,32 @@ func _build() -> VBoxContainer:
 	_cover_line = _text_field("cover_line", "None", "A line of your words on the cover, over its count of pieces")
 	_row(cover, "Line", _cover_line)
 
-	_number = _spin(BookletSheet.NUMBER_RANGE, 0.5, " mm", "How tall a step's number is printed",
+	_number = _spin(BookletSheet.NUMBER_RANGE, 0.5, "mm", "How tall a step's number is printed",
 		"number")
-	_row(steps, "Step numbers", _number)
-	# A bar as wide as the others: the booklet's own near-black, as a swatch
-	# beside the size, read as no control at all on the dark dialog.
+	_row(steps, "Step numbers", _united(_number))
+	# A swatch with its colour's code beside it, as every colour here: the
+	# booklet's own near-black as a bare swatch read as no control at all on
+	# the dark dialog, and a bar the dialog's width read as a field.
 	_number_colour = _colour_field("number_colour", "The colour of every step's number")
-	_row(steps, "Number colour", _number_colour)
+	_row(steps, "Number colour", _swatch_row(_number_colour))
 	_parts = _spin(Vector2(BookletSheet.PARTS_RANGE.x * 100.0, BookletSheet.PARTS_RANGE.y * 100.0),
-		5.0, " %", "How big the parts are drawn in each step's parts box and the parts list", "parts")
-	_row(steps, "Parts pictures", _parts)
+		5.0, "%", "How big the parts are drawn in each step's parts box and the parts list", "parts")
+	_row(steps, "Parts pictures", _united(_parts))
 	_box_frame = _colour_field("box_frame", "The colour of the parts box's frame, and of the boxes beside it")
-	_row(steps, "Parts box frame", _box_frame)
+	_row(steps, "Parts box frame", _swatch_row(_box_frame))
 	_box_fill = _colour_field("box_fill", "The colour inside the parts box")
-	_row(steps, "Parts box fill", _box_fill)
-	_box_corners = _spin(BookletSheet.CORNERS_RANGE, 0.2, " mm",
+	_row(steps, "Parts box fill", _swatch_row(_box_fill))
+	_box_corners = _spin(BookletSheet.CORNERS_RANGE, 0.2, "mm",
 		"How round the parts box's corners are: 0 for square", "box_corners")
-	_row(steps, "Parts box corners", _box_corners)
+	_row(steps, "Parts box corners", _united(_box_corners))
 	_outline = _colour_field("outline_colour", "The colour round the parts each step adds")
-	_row(steps, "New parts outline", _outline)
+	_row(steps, "New parts outline", _swatch_row(_outline))
 	# pagetools: StudWorx's Highlight Width, 1 to 72. In the booklet's own
 	# pixels, 5 a millimetre, so the band printed is the band shown.
-	_outline_width = _spin(Vector2(BookletSheet.OUTLINE_WIDTH_RANGE), 1.0, " px",
+	_outline_width = _spin(Vector2(BookletSheet.OUTLINE_WIDTH_RANGE), 1.0, "px",
 		"How wide the band round the parts each step adds is, printed as shown: 5 px a millimetre",
 		"outline_width")
-	_row(steps, "Outline width", _outline_width)
+	_row(steps, "Outline width", _united(_outline_width))
 	_usual_colours = Button.new()
 	_usual_colours.text = "Usual colours"
 	_usual_colours.tooltip_text = "The booklet's own parts box, step numbers and outline again"
@@ -279,12 +337,12 @@ func _build() -> VBoxContainer:
 	var keep := HBoxContainer.new()
 	keep.theme_type_variation = &"ButtonRow"
 	_name = LineEdit.new()
-	_name.placeholder_text = "Name this page"
+	_name.placeholder_text = "Style name"
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name.text_submitted.connect(func(_text: String) -> void: _keep_style())
 	keep.add_child(_name)
 	_keep = Button.new()
-	_keep.text = "Keep as a style"
+	_keep.text = "Save style"
 	_keep.tooltip_text = "Keep this page by its name, to give another model in one choice"
 	_keep.pressed.connect(_keep_style)
 	keep.add_child(_keep)
@@ -333,10 +391,14 @@ func _build() -> VBoxContainer:
 func _process(_delta: float) -> void:
 	if shell == null or shell.world == null:
 		return
-	if _dialog == null:
+	if _dialog == null and not _section_up():
 		return
 	if _moved():
-		close()
+		# The section is the workspace's: it shows the model open now.
+		if _dialog == null:
+			embed()
+		else:
+			close()
 	elif _page_now() != _shown_page:
 		_refill()
 
@@ -401,7 +463,7 @@ func _text_field(field: String, empty: String, tip: String) -> LineEdit:
 ## Each line of words the person changed from what it showed, set: one
 ## undo for them. Nothing on a model it was not opened on.
 func _set_texts() -> void:
-	if _filling or _moved():
+	if _filling or _cancelling or _moved():
 		return
 	var changed: Dictionary = {}
 	for field: String in _texts:
@@ -449,36 +511,134 @@ func _row(grid: GridContainer, words: String, control: Control) -> void:
 	grid.add_child(control)
 
 
-func _spin(bounds: Vector2, step: float, suffix: String, tip: String, field: String) -> SpinBox:
+func _spin(bounds: Vector2, step: float, unit: String, tip: String, field: String) -> SpinBox:
 	var spin := SpinBox.new()
 	spin.min_value = bounds.x
 	spin.max_value = bounds.y
 	spin.step = step
-	spin.suffix = suffix
 	spin.tooltip_text = tip
+	spin.set_meta(&"unit", unit)
 	spin.value_changed.connect(func(value: float) -> void:
 		_apply({field: value / 100.0 if field == "parts" else value}))
 	return spin
+
+
+## A number and its unit beside it, always in sight: a SpinBox's own suffix
+## goes while it is typed in, and the first field has the keys as the
+## dialog opens, so Margins read a bare "9.0" (uxaudit5 #9).
+static func _united(spin: SpinBox) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.theme_type_variation = &"ButtonRow"
+	spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(spin)
+	var unit := Label.new()
+	unit.text = str(spin.get_meta(&"unit", ""))
+	unit.theme_type_variation = &"FieldHelp"
+	unit.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	unit.custom_minimum_size.x = 28.0
+	row.add_child(unit)
+	return row
+
+
+## A colour's swatch at a swatch's size, its code beside it: a bar the
+## dialog's width read as a field to type in (uxaudit5 #9).
+static func _swatch_row(button: ColorPickerButton) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.theme_type_variation = &"ButtonRow"
+	button.custom_minimum_size = Vector2(56, 28)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	row.add_child(button)
+	var code := Label.new()
+	code.theme_type_variation = &"FieldHelp"
+	code.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(code)
+	button.set_meta(&"code", code)
+	_say_code(button)
+	button.color_changed.connect(func(_colour: Color) -> void: _say_code(button))
+	return row
+
+
+## The swatch's colour written beside it, as #RRGGBB.
+static func _say_code(button: ColorPickerButton) -> void:
+	var code: Variant = button.get_meta(&"code", null)
+	if code is Label:
+		(code as Label).text = "#" + button.color.to_html(false).to_upper()
 
 
 ## Open, showing the model's page as it is set up: the open model's.
 func open() -> void:
 	if _dialog != null:
 		return
+	if section != null and show_section.is_valid():
+		show_section.call()
+		return
 	_generation = shell.world.generation()
-	var dialog: BwDialog = BwDialog.create(self, "Page setup", "", "")
-	dialog.width = WIDTH + 48.0
-	dialog.body().add_child(_build())
+	_made.clear()
+	_cancelling = false
+	# Its fields in a body that scrolls (BwDialog.panel), and its foot under
+	# that, never scrolled away: freed once answered, as a question is.
+	var dialog: BwDialog = BwDialog.panel(self, "Page setup", _build(), WIDTH + 48.0)
+	dialog.kept = false
+	var cancel := Button.new()
+	cancel.name = "Cancel"
+	cancel.text = "Cancel"
+	cancel.theme_type_variation = &"SecondaryButton"
+	cancel.tooltip_text = "Take back what was changed here since Page setup opened"
+	cancel.pressed.connect(func() -> void:
+		_cancelling = true
+		dialog.close(BwDialog.Result.SECONDARY))
+	var done := Button.new()
+	done.name = "Done"
+	done.text = "Done"
+	done.theme_type_variation = &"PrimaryButton"
+	done.tooltip_text = "Keep the page as it is set up now"
+	done.pressed.connect(func() -> void: dialog.close(BwDialog.Result.PRIMARY))
+	dialog.hold_foot(BwDialog.foot([cancel, done]))
 	_dialog = dialog
 	fill()
 	_said.text = ""
 	set_process(true)
-	await dialog.ask()
-	# Words typed and not entered are set as it closes.
-	_set_texts()
+	var answer: BwDialog.Result = await dialog.ask()
 	set_process(false)
+	if answer == BwDialog.Result.SECONDARY:
+		_take_back()
+	else:
+		# Words typed and not entered are set as it closes.
+		_set_texts()
+	_cancelling = false
 	if _dialog == dialog:
 		_dialog = null
+
+
+## Its foot's buttons, for a check: [Cancel, Done], or [] while it is not up.
+func foot_buttons() -> Array[Button]:
+	var out: Array[Button] = []
+	var foot: Control = _dialog.held_foot() if _dialog != null else null
+	if foot == null:
+		return out
+	for name: String in ["Cancel", "Done"]:
+		var found: Node = foot.find_child(name, true, false)
+		if found is Button:
+			out.append(found as Button)
+	return out
+
+
+## Cancel: each change this opening made taken back, newest first, while it
+## is still the newest thing done to the model, so a change made meanwhile
+## by a session or a friend is never undone with them. Redo puts them back.
+func _take_back() -> void:
+	var builder: Builder = shell.builder
+	var undone: int = 0
+	while builder != null and not _made.is_empty() and is_same(builder.last_step(), _made.back()):
+		if not builder.undo(false):
+			break
+		_made.pop_back()
+		undone += 1
+	_made.clear()
+	if undone > 0:
+		shell.bar.say(Language.count(undone, "Page setup cancelled: %d change taken back",
+			"Page setup cancelled: %d changes taken back") % undone)
 
 
 ## The controls as the model's page is set up, and the styles kept.
@@ -528,6 +688,8 @@ func fill() -> void:
 	_cover_model.disabled = sheet.cover_picture.is_empty()
 	for field: String in _colours:
 		(_colours[field] as ColorPickerButton).color = sheet.get(field)
+		_say_code(_colours[field] as ColorPickerButton)
+	_say_code(_colour)
 	_box_corners.value = sheet.box_corners
 	_outline_width.value = sheet.outline_width
 	_style.clear()
@@ -547,13 +709,19 @@ func fill() -> void:
 
 
 func _apply(fields: Dictionary) -> void:
-	if _filling or _dialog == null:
+	if _filling or (_dialog == null and not _embedded):
 		return
 	if _moved():
-		close()
+		if _dialog == null:
+			embed()
+		else:
+			close()
 		return
+	var depth: int = shell.builder.history_depth() if shell.builder != null else -1
 	var said: String = shell.page_setup(fields)
-	shell.bar.say(said)
+	if depth >= 0 and shell.builder.history_depth() > depth:
+		_made.append(shell.builder.last_step())
+	shell.bar.say(said.left(1).to_upper() + said.substr(1))
 	_said.text = said.left(1).to_upper() + said.substr(1)
 	# Pages frozen in the page editor keep their own (pagetools): said, so a
 	# change that leaves them as they were is not a surprise.
@@ -586,7 +754,7 @@ func _ask_remove(name: String) -> void:
 func _keep_style() -> void:
 	var name: String = _name.text.strip_edges()
 	if name.is_empty():
-		_said.text = "Name the page first"
+		_said.text = "Name the style first"
 		return
 	_apply({"save_as": name})
 	_name.text = ""

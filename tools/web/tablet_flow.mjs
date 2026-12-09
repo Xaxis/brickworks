@@ -174,29 +174,29 @@ try {
     const ask = async () => (await askApp(page, "Phone")) || {};
     const sheetNow = async () => (await ask()).phone || {};
     const open = async () => (await sheetNow()).sheets || [];
-    // A row of More: the menu it is in opened first, as a finger opens it,
-    // each other folded again.
+    // A row of More: its feature's tile tapped first, as a finger opens it
+    // (More is a grid of the app's features, uxfixI), the page told the tile
+    // each command is under while More shows its grid (more_map).
     const moreRow = async (row) => {
       let at = (await controls())[`phone_row_${row}`];
-      for (const menu of ["file", "edit", "view", "build", "tools", "help"]) {
-        if (at) break;
-        // Told only once it stands still (Main._page_places): waited for.
-        const section = await where(`phone_section_${menu}`, 15);
-        if (!section) continue;
-        await tap(section);
-        // Told within a second or two: the page hears twice a second; and
-        // folded again only once it is, so no name is tapped where it was.
-        for (let n = 0; n < 60 && !at; n++) {
-          await page.waitForTimeout(250);
-          at = (await controls())[`phone_row_${row}`];
-        }
-        if (!at) {
-          await tap((await where(`phone_section_${menu}`, 15)) || section);
-          for (let n = 0; n < 60; n++) {
-            if (!Object.keys(await controls()).some((k) => k.startsWith("phone_row_"))) break;
-            await page.waitForTimeout(250);
-          }
-        }
+      if (at) return at;
+      if ((await sheetNow()).more) {
+        const back = await where("phone_sheet_more_back", 15);
+        if (back) await tap(back);
+        for (let n = 0; n < 60 && (await sheetNow()).more; n++) await page.waitForTimeout(250);
+      }
+      let map = {};
+      for (let n = 0; n < 40 && !Object.keys(map).length; n++) {
+        map = (await sheetNow()).more_map || {};
+        if (!Object.keys(map).length) await page.waitForTimeout(250);
+      }
+      const tile = map[row] ? await where(`phone_tile_${map[row]}`, 15) : null;
+      if (!tile) return null;
+      await tap(tile);
+      // Told within a second or two: the page hears twice a second.
+      for (let n = 0; n < 60 && !at; n++) {
+        await page.waitForTimeout(250);
+        at = (await controls())[`phone_row_${row}`];
       }
       return at || null;
     };
@@ -258,20 +258,22 @@ try {
 
     // 2. A model of its own.
     await press("phone_more");
-    check("More: a panel with every menu's commands", (await sheetNow()).sheet === "More");
+    check("More: a panel of the app's features", (await sheetNow()).sheet === "More");
     // Each name told once it stands still (Main._page_places): looked for
-    // up to 15 s, not read once as the panel comes up.
+    // up to 15 s, not read once as the panel comes up. A grid of tiles
+    // (uxfixI), no menu tree and none of its rows.
     let named = await controls();
-    let sections = [];
+    let tiles = [];
     for (let n = 0; n < 60; n++) {
       named = await controls();
-      sections = ["file", "edit", "view", "build", "tools", "help"].filter((m) => named[`phone_section_${m}`]);
-      if (sections.length === 6) break;
+      tiles = ["open", "steps", "booklet", "render", "parts_list", "collection", "together", "edit", "help"]
+        .filter((m) => named[`phone_tile_${m}`]);
+      if (tiles.length === 9) break;
       await page.waitForTimeout(250);
     }
-    check(`More: the menus' names, ${sections.length} of 6, their commands folded`
+    check(`More: the features' tiles, ${tiles.length} of 9 looked for, no menu tree`
       + ` (${Object.keys(named).filter((k) => k.startsWith("phone_row_")).length} rows shown)`,
-      sections.length === 6 && !Object.keys(named).some((k) => k.startsWith("phone_row_")));
+      tiles.length === 9 && !Object.keys(named).some((k) => k.startsWith("phone_row_") || k.startsWith("phone_section_")));
     await audit("more");
     const newRow = await moreRow("new");
     if (check("More has File's New", Boolean(newRow))) {

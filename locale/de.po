@@ -21329,6 +21329,18 @@ msgstr "Nicht ganz da, wo es leuchtet: tippe auf %s, um ihn zurückzunehmen."
 msgid "Not quite where the glow is: click %s to take it back."
 msgstr "Nicht ganz da, wo es leuchtet: klicke auf %s, um ihn zurückzunehmen."
 
+msgid "Not there: tap the glowing brick."
+msgstr "Nicht dort: tippe auf den leuchtenden Stein."
+
+msgid "Not there: put it on the glowing brick."
+msgstr "Nicht dort: setz ihn auf den leuchtenden Stein."
+
+msgid "Not there: tap the glowing slope."
+msgstr "Nicht dort: tippe auf die leuchtende Dachschräge."
+
+msgid "Not there: put it on the glowing slope."
+msgstr "Nicht dort: setz sie auf die leuchtende Dachschräge."
+
 msgid "Every part is in. Save your house: tap %s, then %s, then %s."
 msgstr "Alle Teile sind drin. Speichere dein Haus: tippe auf %s, dann auf %s, dann auf %s."
 
@@ -22100,3 +22112,108 @@ msgstr "Zeitleiste ausblenden"
 
 msgid "The type a booklet's PDF and its pages' pictures are set in, carried in the PDF. SIL Open Font License 1.1. Copyright (c) 2010 Google Corporation; Copyright (c) 2012 Red Hat, Inc., with Reserved Font Name Liberation."
 msgstr "Die Schrift, in der das PDF einer Anleitung und die Bilder ihrer Seiten gesetzt sind, im PDF mitgeführt. SIL Open Font License 1.1. Copyright (c) 2010 Google Corporation; Copyright (c) 2012 Red Hat, Inc., with Reserved Font Name Liberation."
+
+msgid "Share & export"
+msgstr "Teilen und exportieren"
+
+msgid "Back to More"
+msgstr "Zurück zu Mehr"
+
+msgid "opens its commands"
+msgstr "öffnet seine Befehle"
+
+msgid "Every part is in. Save your house: tap %s, then %s."
+msgstr "Alle Teile sind drin. Speichere dein Haus: tippe auf %s, dann auf %s."
+
+msgid "Show: %s"
+msgstr "Zeigen: %s"
+
+msgid "Show: %s. Places and kinds of part"
+msgstr "Zeigen: %s. Orte und Arten von Teilen"
+
+msgid "Style name"
+msgstr "Name des Stils"
+
+msgid "Save style"
+msgstr "Stil speichern"
+
+msgid "Name the style first"
+msgstr "Gib dem Stil zuerst einen Namen"
+
+msgid "%"
+msgstr "%"
+
+msgid "px"
+msgstr "px"
+
+msgid "Take back what was changed here since Page setup opened"
+msgstr "Zurücknehmen, was hier seit dem Öffnen von Seite einrichten geändert wurde"
+
+msgid "Keep the page as it is set up now"
+msgstr "Die Seite so behalten, wie sie jetzt eingerichtet ist"
+
+msgid "Page setup cancelled: %d change taken back"
+msgid_plural "Page setup cancelled: %d changes taken back"
+msgstr[0] "Seite einrichten abgebrochen: %d Änderung zurückgenommen"
+msgstr[1] "Seite einrichten abgebrochen: %d Änderungen zurückgenommen"
+
+msgid "Brickify “%s”"
+msgstr "„%s“ in Steine umwandeln"
+
+msgid "“%s” is down"
+msgstr "„%s“ steht"
+
+msgid "Put the panel away; the build stays as it is"
+msgstr "Das Fenster schließen; das Gebaute bleibt, wie es ist"
+
+msgid "This step"
+msgstr "Dieser Schritt"
+
+msgid "How the step the timeline is on prints: its view, its page, its parts list"
+msgstr "Wie der Schritt der Zeitleiste gedruckt wird: seine Ansicht, seine Seite, seine Teileliste"
+
+msgid "Lay out this page…"
+msgstr "Diese Seite von Hand gestalten…"
+
+msgid "Save as PDF"
+msgstr "Als PDF speichern"
+
+msgid "Print"
+msgstr "Drucken"
+
+msgid "Save pages as PNG"
+msgstr "Seiten als PNG speichern"
+
+msgid "Save as a web page"
+msgstr "Als Webseite speichern"
+
+msgid "Save as a web page, a step a page"
+msgstr "Als Webseite speichern, ein Schritt pro Seite"
+
+msgid "Open in a new tab"
+msgstr "In einem neuen Tab öffnen"
+
+msgid "The booklet as pictures or a web page, or open to read in a tab of its own"
+msgstr "Das Heft als Bilder oder Webseite, oder zum Lesen in einem eigenen Tab"
+
+msgid "The booklet as a PDF, every page as it prints, to keep or send"
+msgstr "Das Heft als PDF, jede Seite wie gedruckt, zum Aufbewahren oder Versenden"
+
+msgid "These steps as a printed booklet, pictures and parts included"
+msgstr "Diese Schritte als gedrucktes Heft, mit Bildern und Teilen"
+
+msgid "The booklet is ready, %d step"
+msgid_plural "The booklet is ready, %d steps"
+msgstr[0] "Das Heft ist fertig, %d Schritt"
+msgstr[1] "Das Heft ist fertig, %d Schritte"
+msgid "Drag to resize, double-click for the usual size"
+msgstr "Ziehen ändert die Größe, Doppelklick stellt die übliche wieder her"
+
+msgid "Search colours"
+msgstr "Farben suchen"
+
+msgid "Accounts and connectors (admin)"
+msgstr "Konten und Konnektoren (Admin)"
+
+msgid "laid out as the booklet chooses"
+msgstr "so angelegt, wie die Anleitung es wählt"
