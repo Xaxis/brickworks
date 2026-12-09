@@ -186,8 +186,11 @@ func _keyed() -> bool:
 	# The camera's keys are folded under Details until the motion has one
 	# (uxfixK): opened as a person opens them.
 	if not _panel.controls_by_name().has("motions_key_camera"):
-		await _click(_panel.controls_by_name()["motions_details"])
+		var details: Control = _panel.controls_by_name()["motions_details"]
+		await _seen(details)
+		await _click(details)
 		await _frames(6)
+	_check("Details: the camera opens to Key the camera", _panel.controls_by_name().has("motions_key_camera"))
 	for n: int in 3:
 		_panel.set_time(float(TIMES[n]))
 		_aim(views[n])
@@ -442,7 +445,9 @@ func _turntable() -> void:
 	var box: AABB = _player._model_box()
 	var offset: Vector3 = _eye.global_position - box.get_center()
 	if not _panel.controls_by_name().has("motions_turntable"):
-		await _click(_panel.controls_by_name()["motions_details"])
+		var details: Control = _panel.controls_by_name()["motions_details"]
+		await _seen(details)
+		await _click(details)
 		await _frames(6)
 	await _seen(_panel.controls_by_name()["motions_turntable"])
 	await _click(_panel.controls_by_name()["motions_turntable"])
