@@ -345,6 +345,8 @@ func build(column: Control, stack: PanelStack, notices: Control, over_model: Con
 
 	banner = AssemblyBanner.new()
 	banner.assemblies = assemblies
+	if bar != null:
+		banner.model_name = bar.model_name
 	notices.add_child(banner)
 	# The cut-away's strip floats over the model's foot, above the key
 	# strip and the timeline it keeps clear of.

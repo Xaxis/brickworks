@@ -11,8 +11,8 @@
 ##            dock where no line is shown), every dock button in sight
 ##            and pressable while it is up; its head the tabs Parts, Model and
 ##            Steps (PanelTab, Parts lit) and the ×; its half stop two whole
-##            rows of tiles and the colours' line under them, inside the
-##            sheet; the strip's chips whole and More… straight after the last
+##            rows of tiles (on a phone 844 tall or more), inside the sheet,
+##            no colours' line (the dock's Colour); the strip's chips whole and More… straight after the last
 ##            of them; More… then Techniques, one tap each, Techniques' chip
 ##            on the screen; Model shows the model tree in the sheet and Parts
 ##            gives it back to its drawer, as the sheet's going does; Steps
@@ -269,17 +269,26 @@ func _two_rows(theme: String, parts: Control, browser: Control) -> void:
 	for cell: Control in cells:
 		if shown.grow(0.5).encloses(cell.get_global_rect()):
 			whole += 1
+	# The colours' line only where a tablet's panel has the height; a phone's
+	# colour is the dock's Colour (phone.png; uxaudit6 item 2).
 	var foot: Control = browser.find_child("Palette", true, false) as Control
-	var foot_in: bool = foot != null and foot.is_visible_in_tree() \
-		and parts.get_global_rect().grow(0.5).encloses(foot.get_global_rect())
+	var wide: bool = bool(_phone.get("wide"))
+	var foot_in: bool = (foot != null and foot.is_visible_in_tree()
+		and parts.get_global_rect().grow(0.5).encloses(foot.get_global_rect())) if wide \
+		else (foot == null or not foot.is_visible_in_tree())
 	var screen: Rect2 = root.get_visible_rect()
 	var above: float = parts.get_global_rect().position.y - _phone.p(PhoneShell.TOP)
 	var rows: int = whole / maxi(columns, 1)
 	var room_ok: bool = above >= screen.size.y * PhoneShell.HALF_MODEL_LEAST - 0.5
-	_check("%s: the half stop (%.0f points) shows %d whole tiles, %d rows of %d, and the colours' line under them; %.0f points of the model above it (%s)" % [
+	# Two rows on a phone 844 points tall or more: one, under the chips, the
+	# count line and the colours, was all a 390 x 844 phone showed (uxaudit6
+	# item 2).
+	var tall_phone: bool = screen.size.y / _k >= 840.0
+	_check("%s: the half stop (%.0f points) shows %d whole tiles, %d rows of %d, no colours' line in the sheet (the dock's Colour); %.0f points of the model above it (%s)" % [
 		theme, parts.size.y / _k, whole, rows, columns, above / _k,
 		"two rows" if rows >= PhoneShell.HALF_ROWS else "one row, two would leave less"],
-		parts.get("state") == "half" and rows >= 1 and foot_in and (room_ok or rows >= PhoneShell.HALF_ROWS))
+		parts.get("state") == "half" and rows >= 1 and foot_in and (room_ok or rows >= PhoneShell.HALF_ROWS)
+		and (rows >= PhoneShell.HALF_ROWS or not tall_phone))
 	# The view's middle is the room's above the sheet: the model is framed there.
 	var camera: Camera3D = root.get_camera_3d()
 	var seen: Rect2 = camera.call("seen_rect") if camera != null and camera.has_method("seen_rect") else Rect2()

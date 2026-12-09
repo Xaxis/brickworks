@@ -30,6 +30,10 @@ var part_click: Callable = Callable()
 ## take back: what it took off the baseplate back (ModelBar.reopen). True
 ## when it was.
 var reopen: Callable = func(_again: bool) -> bool: return false
+## The one colour picker opened at the selection, a colour picked there
+## painting it (Main._paint_picker): Paint the selection when the colour in
+## hand is the selection's already. True when it opened.
+var open_colours: Callable = func() -> bool: return false
 ## What that would take back, or do again, in words; "" for nothing
 ## (ModelStore.reopen_words).
 var reopen_words: Callable = func(_again: bool) -> String: return ""
@@ -360,10 +364,15 @@ func press(name: String, person: bool = true) -> void:
 				edited.call()
 				say.call(_painted_words(painted))
 			elif not builder.selection.is_empty():
-				# Painted the colour they are already, and nothing said: the
-				# selection stayed as it was with no word why (ux14's walk, p11).
-				say.call(Keymap.filled("The selection is %s already: pick another colour in Colour")
-					% builder.library.color(builder.held_color).name.replace("_", " "))
+				# The colour it is already: the one picker opened at the
+				# selection, a colour picked there painting it. It opened
+				# nothing and said "pick another colour in Colour" (uxaudit6
+				# item 8; before that, nothing at all: ux14's walk, p11).
+				if bool(open_colours.call()):
+					say.call("Paint the selection: pick its colour")
+				else:
+					say.call(Keymap.filled("The selection is %s already: pick another colour in Colour")
+						% builder.library.color(builder.held_color).name.replace("_", " "))
 		"delete":
 			var job: Working.Job = await _say_first(builder.selection.size(),
 				"Taking off %s parts…")

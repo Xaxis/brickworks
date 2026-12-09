@@ -9595,6 +9595,7 @@ func _build_ui() -> void:
 	_verbs.aim_again = _hover_again
 	_verbs.reopen = _bar.reopen
 	_verbs.reopen_words = _store.reopen_words
+	_verbs.open_colours = _paint_picker
 	_verbs.scenery = _store.scenery
 	_verbs.camera = _camera
 	# Select all asked again at a step: the timeline to its end, every step.
@@ -9654,6 +9655,17 @@ func _build_ui() -> void:
 		_frame.shell = _shell
 		add_child(_frame)
 		_frame.mount(column)
+		# A sub-assembly being edited: its path at the head of the model's
+		# column, each level a way back, and Done (AssemblyBanner). Under the
+		# frame the notices' strip stays down, its notes the bell's, so inside
+		# a sub-model only the status line's 12 px said so (uxaudit6 item 5).
+		# Above the model's room, in its column: the room's top is the
+		# column's (_model_rect), so the view does not slide as it shows.
+		if _phone == null and _shell.banner != null:
+			var head: Control = _notices.get_parent_control()
+			_shell.banner.reparent(head, false)
+			head.move_child(_shell.banner, _notices.get_index() + 1)
+			_shell.banner.as_bar()
 		# In Simple too (simpleshell): the top bar is the same, and what a
 		# command does there is Simple's own (SimpleLayer.run_command).
 		_bar.framed = true
@@ -12890,6 +12902,26 @@ func lend_simple_tray(tray: Control) -> void:
 func _all_colours_shown() -> void:
 	if _selection_card != null:
 		_open_colours(_selection_card.controls_by_name().get("inspect_all_colours"))
+
+
+## Paint the selection with the selection's colour in hand already (Edit,
+## C, the command search): the one picker opened at the selection, by the
+## inspector's Colour row, or a phone's Colour sheet; a colour picked there
+## paints it (pick_colour). It opened nothing and said "pick another colour
+## in Colour", naming no place (uxaudit6 item 8). True when one opened.
+func _paint_picker() -> bool:
+	if _phone != null and is_instance_valid(_phone) and _phone.is_visible_in_tree() \
+			and _phone.has_method("open_colours"):
+		_phone.call("open_colours")
+		return true
+	var anchor: Control = _selection_card.controls_by_name().get("inspect_all_colours") \
+		if _selection_card != null else null
+	if anchor == null or not anchor.is_visible_in_tree():
+		anchor = _parts_dock.controls_by_name().get("parts_all_colours") if _parts_dock != null else null
+	if anchor == null or not anchor.is_visible_in_tree():
+		return false
+	_open_colours(anchor)
+	return true
 
 
 ## All colours: the one colour picker (ColourPicker) in a popover by
