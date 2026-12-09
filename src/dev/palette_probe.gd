@@ -326,14 +326,15 @@ func _render_by_keys() -> void:
 
 
 ## Matched by its words and its menu's, in any order, not only by how its
-## name starts. What can run now comes first (uxaudit4 item 8): with
-## nothing selected, Lock and Swing on its hinge are greyed, so Simulate
-## (its tip: what locks it) and the Hinge tool (swings) come before them.
+## name starts. A command named by the words comes first, greyed or not
+## (Lock and Swing with nothing selected), before what can run that only its
+## tooltip names (Simulate, the Hinge tool); of those as well named, what
+## can run now first (uxaudit4 item 8).
 func _words() -> void:
 	_stand_in()
 	for case: Array in [["same colour", "select_colour", 1], ["colour same", "select_colour", 3],
 			["turn left", "turn_left", 1], ["xray", "xray", 1], ["export picture", "export_picture", 1],
-			["lock", "lock", 2], ["lock", "unlock", 3], ["swing", "swing", 2],
+			["lock", "lock", 1], ["lock", "unlock", 3], ["swing", "swing", 1],
 			["bricklink", "export_bricklink", 3], ["import ldraw", "import_ldraw", 1]]:
 		await _keys_from(KEY_K, true)
 		await _type(case[0])

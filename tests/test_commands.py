@@ -181,5 +181,8 @@ def test_a_greyed_command_says_what_would_let_it_run() -> None:
 
 def test_find_a_command_lists_what_can_run_first() -> None:
     palette = (ROOT / "src/ui/command_palette.gd").read_text(encoding="utf-8")
-    # The sort's first key is whether it can run, before how well it matched.
-    assert re.search(r"scored\.append\(\[shell\.can\(named\), score,", palette), "can-run is not the first key"
+    # The sort's first key is whether the command is named by what was typed
+    # ("save" finds Save, greyed or not), its second whether it can run, before
+    # how well it matched.
+    assert re.search(r"scored\.append\(\[names_it\(typed, score\), shell\.can\(named\), score,", palette), \
+        "named-by then can-run are not the first keys"

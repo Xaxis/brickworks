@@ -65,14 +65,24 @@ func _run() -> void:
 	_check("Parts list is one command (\"%s\", the step's \"%s\")" % [model_list, step_list],
 		model_list == "Parts list" and step_list == "Step parts list")
 
-	# Search commands and parts: what can run first, then the greyed, each by
-	# how well it matched.
+	# Search commands and parts: of the commands as well named by what was
+	# typed (CommandPalette.names_it), what can run first, then the greyed;
+	# a command named by it before one found only by its tooltip.
 	var palette: CommandPalette = _shell.palette as CommandPalette
 	for typed: String in ["parts list", "history", "lock", "save"]:
 		var rows: Array[String] = palette.matches(typed)
+		var words: PackedStringArray = CommandPalette.words_of(typed)
 		var first_greyed: int = rows.size()
 		var late: Array[String] = []
+		var named_before: bool = true
 		for at: int in rows.size():
+			var named: bool = CommandPalette.names_it(words, int(palette.call("_score", words, rows[at])))
+			if named and not named_before:
+				late.append(rows[at] + " (named, after one that is not)")
+			if named != named_before:
+				# A group of its own begins: greyed ones above it are another's.
+				first_greyed = rows.size()
+			named_before = named
 			if not _shell.can(rows[at]):
 				first_greyed = mini(first_greyed, at)
 			elif at > first_greyed:

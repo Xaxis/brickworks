@@ -222,7 +222,10 @@ func choose(row: int) -> void:
 
 ## The commands for [param asked], best first: every word typed must begin
 ## a word of the command's name or of its menu's, or be inside its name, or
-## at three letters begin a word of its tooltip. Those that can be used now
+## at three letters begin a word of its tooltip. A command named by what was
+## typed comes before one only found by its tooltip or inside a word
+## ([method names_it]): "save" finds Save first, greyed or not, with what
+## would let it run. Of those as well named, the ones that can be used now
 ## come first, then the greyed ones (uxaudit4 item 8: "parts list" on an
 ## empty model listed nine greyed rows before the one that could run); in
 ## each, a name that begins with what was typed first, then the recent
@@ -246,16 +249,24 @@ func matches(asked: String) -> Array[String]:
 		var score: int = _score(typed, named)
 		if score <= 0:
 			continue
-		scored.append([shell.can(named), score, lately, -at, named])
+		scored.append([names_it(typed, score), shell.can(named), score, lately, -at, named])
 	scored.sort_custom(func(a: Array, b: Array) -> bool:
-		for n: int in 4:
+		for n: int in 5:
 			if a[n] != b[n]:
 				return a[n] > b[n]
 		return false)
 	var out: Array[String] = []
 	for row: Array in scored:
-		out.append(str(row[4]))
+		out.append(str(row[5]))
 	return out
+
+
+## Whether a command [param score]d for [param typed] is named by it: every
+## word typed began a word of its name, its menu's or another program's
+## name for it (_score_in: 2 a word at least), not only a word of its
+## tooltip or the inside of one (1).
+static func names_it(typed: PackedStringArray, score: int) -> bool:
+	return score >= 2 * maxi(typed.size(), 1)
 
 
 ## Every command with nothing typed, in the order the scores above give it,
