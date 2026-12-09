@@ -142,10 +142,10 @@ def picks(records: dict[str, dict], parts: dict[str, dict]) -> dict[str, list[st
     return out
 
 
-def photos(path: Path = PHOTOS, key: str = "sets") -> set[str]:
+def photos(path: Path = PHOTOS) -> set[str]:
     """The sets (or figures) tools/set_pictures.py put both pictures of in storage."""
     try:
-        listed = json.loads(path.read_text()).get(key, [])
+        listed = json.loads(path.read_text()).get("sets", [])
     except (OSError, ValueError, AttributeError):
         return set()
     return {number for number in listed if isinstance(number, str)}
@@ -162,7 +162,8 @@ def minifigures(rows: list[list], inventory_of: dict[str, str]) -> tuple[list[li
         number = set_of_inventory.get(row["inventory_id"])
         if number in year_of:
             comes_in[row["fig_num"]].append([number, int(row["quantity"])])
-    pictured = photos(FIG_PHOTOS, "figs")
+    # tools/set_pictures.py --figs lists them as it lists the sets, under "sets".
+    pictured = photos(FIG_PHOTOS)
     figs = []
     for row in sorted(rb._rows("minifigs"), key=lambda one: one["fig_num"]):
         number = row["fig_num"]
