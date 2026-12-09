@@ -193,6 +193,9 @@ const CAMERA := "camera"
 var _keys_hot: bool = false
 ## The camera's section of the editor (camerakeys).
 var _camera_heading: Label
+## The camera's section folded under Details (uxfixK): its head and body.
+var _camera_fold: Button
+var _camera_body: VBoxContainer
 var _camera_words: Label
 var _camera_key: Button
 var _camera_turn: Button
@@ -1054,10 +1057,16 @@ func _joint_row(motion: Motions.Motion, joint: Motions.Joint) -> void:
 	row.add_child(top)
 	var called := Label.new()
 	var gone: bool = player.parts_of(joint).is_empty()
-	called.text = "%s, %s" % [player.joint_words(joint), "turning" if joint.mode == "turn" else "sliding"]
+	# By its part's name alone (uxfixK, uxaudit6 item 6): "#423 (Technic Gear
+	# 28 Tooth Double Bevel...)" led with the part's place in the file. Its
+	# tooltip keeps the number, to tell two of one part apart.
+	var joint_said: String = player.joint_words(joint)
+	var plain: RegExMatch = _NUMBERED.search(joint_said)
+	called.text = "%s, %s" % [plain.get_string(1) if plain != null else joint_said,
+		"turning" if joint.mode == "turn" else "sliding"]
 	# A long part name ends in an ellipsis, whole in its tooltip: the value
 	# beside it always shows whole.
-	called.tooltip_text = called.text
+	called.tooltip_text = "%s, %s" % [joint_said, "turning" if joint.mode == "turn" else "sliding"]
 	called.mouse_filter = Control.MOUSE_FILTER_PASS
 	called.add_theme_font_size_override("font_size", 12)
 	called.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1746,6 +1755,8 @@ func _move_camera_key(index: int, t: float) -> void:
 func _fill_camera(motion: Motions.Motion) -> void:
 	var keys: Array = motion.camera.keys if motion.camera != null else []
 	_camera_strip.visible = not keys.is_empty()
+	if not keys.is_empty() and not _camera_body.visible:
+		_open_camera(true)
 	_camera_strip.span = _time.max_value
 	_camera_strip.now = _at
 	_camera_strip.times = keys.map(func(key: Array) -> float: return float(key[0]))
@@ -2966,6 +2977,27 @@ func _for_a_finger(order: Array, recording: HBoxContainer, naming: HBoxContainer
 ## joints' keys and the chosen key's row.
 func _build_camera(into: Control) -> void:
 	_camera_heading = _heading(into, "The camera")
+	# Under Details, folded (uxfixK, uxaudit6 item 6): Key the camera stood
+	# beside the joints as if every motion needed it. It opens by itself once
+	# the motion has a camera key.
+	_camera_heading.visible = false
+	_camera_fold = Button.new()
+	_camera_fold.name = "motions_details"
+	_camera_fold.text = "Details: the camera"
+	_camera_fold.theme_type_variation = &"QuietButton"
+	_camera_fold.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_camera_fold.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_camera_fold.focus_mode = Control.FOCUS_NONE
+	_camera_fold.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_camera_fold.tooltip_text = "Where the view looks from as the motion plays: its keys, or once round the model"
+	_camera_fold.pressed.connect(func() -> void: _open_camera(not _camera_body.visible))
+	into.add_child(_camera_fold)
+	_camera_body = VBoxContainer.new()
+	_camera_body.add_theme_constant_override("separation", 4)
+	_camera_body.visible = false
+	into.add_child(_camera_body)
+	_camera_fold.theme_changed.connect(func() -> void: _open_camera(_camera_body.visible))
+	into = _camera_body
 	var making := HBoxContainer.new()
 	making.add_theme_constant_override("separation", 6)
 	into.add_child(making)
@@ -2997,9 +3029,21 @@ func _build_camera(into: Control) -> void:
 	# strip is: a camera key pressed shows that row below its strip, so the
 	# strip stays under the pointer for the next Ctrl+click or drag. (A
 	# phone's editor puts the row and Play first; its camera stays below.)
-	if not Phone.on() and _key_row != null and _key_row.get_parent() == into:
-		for control: Control in [_camera_heading, making, _camera_strip, _camera_words]:
-			into.move_child(control, _key_row.get_index())
+	var outer: Control = _camera_fold.get_parent() as Control
+	if not Phone.on() and _key_row != null and _key_row.get_parent() == outer:
+		for control: Control in [_camera_heading, _camera_fold, _camera_body]:
+			outer.move_child(control, _key_row.get_index())
+
+
+## The camera's fold opened or shut, its chevron saying which.
+func _open_camera(open: bool) -> void:
+	if _camera_body == null:
+		return
+	_camera_body.visible = open
+	_camera_fold.icon = _camera_fold.get_theme_icon(&"chevron_up" if open else &"chevron_down", &"BwIcons")
+
+
+static var _NUMBERED := RegEx.create_from_string("^#\\d+ \\((.*)\\)$")
 
 
 # -- a path: where the whole model drives (unit drive) ---------------------------------------

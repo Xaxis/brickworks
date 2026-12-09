@@ -112,6 +112,15 @@ const ROWS_SHOWN := 6
 const ERROR_SEEN := 5.0
 
 var _title: Label
+## Its answer in a sentence ([method verdict_words]) and Show me beside it
+## where something is wrong.
+var _verdict: Label
+var _show_me: Button
+## What Show me does: "stop" (go to where it stops) or "" (nothing to show).
+var _verdict_shows: String = ""
+## The engineer's detail, folded under Details: what is free or floating
+## with its parts, what a loop slides, how much of it turns.
+var _details_body: VBoxContainer
 ## The driver by name, as a person says it ("Driver: Crank, the model marks
 ## it"); [member _driver_said] is the same with its parts by number, for a
 ## probe, a session's check and the page (said()).
@@ -351,6 +360,9 @@ func read() -> void:
 		_summary.text = ""
 		_summary.visible = false
 		_say_trouble(sim.trouble_lines())
+		_say_verdict()
+		_verdict.text = ""
+		_verdict.visible = false
 		_fill_references()
 		return
 	await drive(body, how)
@@ -384,7 +396,7 @@ func _first_folds() -> void:
 	var motored: bool = sim != null and not sim.motors.is_empty()
 	_unfold("program", motored or not str(world.program).is_empty())
 	_unfold("power", wiring != null and wiring.has_power())
-	for key: String in ["range", "balance", "record"]:
+	for key: String in ["details", "range", "balance", "record"]:
 		_unfold(key, false)
 
 
@@ -757,16 +769,18 @@ func check_stops() -> void:
 	if sim != simulation:
 		return
 	_stops_said = "\n".join(sim.stop_lines())
-	_stops.text = _plain(_stops_said)
+	# By the parts' names, without how far one goes into the other in LDU.
+	_stops.text = _LDU.sub(_plain(_stops_said), "", true)
 	# In the theme's bad only where something stops it: a train that goes all
 	# the way round with nothing meeting is good news, and said in red it read
 	# as a fault (the orrery's clip on the compare page, orreryclip 12-08).
 	var stops: bool = sim.stop_on() != INF or sim.stop_back() != -INF
 	_stops.theme_type_variation = &"FieldError" if stops else BwTheme.words_role(0.92)
 	_where.disabled = sim.stop_on() == INF
-	# Something stops it: Range opened to say so, as it is news.
-	if stops:
-		_unfold("range", true)
+	# Something stops it: said at the top in a sentence, Show me beside it
+	# (uxfixK); Range keeps the detail, folded. Opened by itself it was red
+	# paragraphs at the top of the kart's panel (uxaudit6 item 6).
+	_say_verdict()
 
 
 ## [method Simulation.stops_step] a slice a frame, so the window keeps
@@ -811,6 +825,7 @@ func _show_readout() -> void:
 	_summary.text = summary
 	_fill_table()
 	_say_trouble(sim.trouble_lines())
+	_say_verdict()
 
 
 ## How much of it turns, in a sentence: "42 of 43 joints turn". The solver's
@@ -1137,7 +1152,64 @@ func go_to_stop() -> void:
 	if not _stopping():
 		return
 	scrub_to(sim.stop_on())
-	_status.text = "Stops at %s: %s." % [Simulation.angle(sim.stop_on()), sim.stopped_said()]
+	_status.text = "Stops at %s: %s." % [Simulation.angle(sim.stop_on()), _bare(sim.stopped_said())]
+
+
+## The panel's answer in a sentence a builder says, as it shows now.
+func verdict_words() -> String:
+	return _verdict.text if _verdict != null else ""
+
+
+## The answer said again from what the simulation knows now: what jams it
+## first, then what spins on nothing that drives it or sits on nothing that
+## turns, else that it turns freely; no part numbers, no LDU.
+func _say_verdict() -> void:
+	if _verdict == null:
+		return
+	var words: String = ""
+	var shows: String = ""
+	if sim == null:
+		words = ""
+	elif sim.moving.is_empty():
+		words = "Nothing turns from this driver."
+	elif bool(sim.solved.get("locked", false)):
+		words = "Jams: two gears try to turn at different speeds."
+	elif _stopping():
+		var why: String = _bare(sim.stopped_said())
+		words = "Jams: %s." % why.replace(" meets ", " hits ") if why.contains(" meets ") \
+			else "Stops part way: %s." % why
+		shows = "stop"
+	elif not (sim.solved.get("free", []) as Array).is_empty():
+		var free: Array = sim.solved.get("free", [])
+		words = "Turns, but %s spins freely: nothing drives it." % _bare(str(sim.names.get(int(free[0]),
+			"a part"))) if free.size() == 1 else "Turns, but %d parts spin freely: nothing drives them." \
+			% free.size()
+	elif sim.model != null and not sim.model.floating_gears().is_empty():
+		words = "Turns, but a gear sits on nothing that turns it."
+	else:
+		words = "Turns freely all the way round." if sim.stops_done else "Turns freely."
+	words = words.left(1).to_upper() + words.substr(1)
+	_verdict.text = words
+	_verdict.visible = not words.is_empty()
+	_verdict_shows = shows
+	_show_me.visible = not shows.is_empty()
+
+
+## Show me: to where it goes wrong.
+func _show_verdict() -> void:
+	if _verdict_shows == "stop":
+		go_to_stop()
+
+
+## [param words] as plain as the panel says them: parts by name (_plain), and
+## no "(Technic Gear 16 Tooth)" after a part already named, no depth in LDU.
+func _bare(words: String) -> String:
+	var out: String = _BRACKETED.sub(_plain(words), "", true)
+	return _LDU.sub(out, "", true)
+
+
+static var _BRACKETED := RegEx.create_from_string("\\s*\\([^()]*\\)")
+static var _LDU := RegEx.create_from_string(",?\\s*[0-9.]+ LDU into it")
 
 
 ## The worst frame of the balance.
@@ -2031,6 +2103,23 @@ func _build() -> void:
 	header.add_child(_title)
 	_close = BwDialog.close_control(close, "Back to building (Escape)")
 	header.add_child(_close)
+	# Its answer first, in a sentence a builder says (uxfixK, uxaudit6 item
+	# 6): "Turns freely", or what jams it with Show me beside it. The kart's
+	# was red paragraphs of part numbers and LDU; they are under Details now.
+	var verdict_row := HBoxContainer.new()
+	verdict_row.theme_type_variation = &"ButtonRow"
+	column.add_child(verdict_row)
+	_verdict = Label.new()
+	_verdict.name = "SimulateVerdict"
+	_verdict.theme_type_variation = &"PanelTitle"
+	_verdict.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_verdict.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_verdict.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	verdict_row.add_child(_verdict)
+	_show_me = _button(verdict_row, "Show me", _show_verdict,
+		"Turn the model to where it goes wrong, and light the parts")
+	_show_me.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_show_me.visible = false
 	_driver = _words(column, 1.0)
 	_hint = _words(column, 0.6)
 	var playing := HBoxContainer.new()
@@ -2115,11 +2204,15 @@ func _build() -> void:
 		_all_rows = not _all_rows
 		_fill_table())
 	column.add_child(_more_rows)
-	_travel = _words(column, 0.8)
-	_summary = _words(column, 0.6)
+	# The engineer's detail folded under Details (uxfixK): the answer is said
+	# in a sentence at the top, and Show me goes to it.
+	_details_body = _fold(column, "details", "Details",
+		"How much of it turns, what a loop slides, and what spins or sits on nothing, part by part")
+	_travel = _words(_details_body, 0.8)
+	_summary = _words(_details_body, 0.6)
 	# What is wrong in the theme's bad (FieldError's), light or dark: a pale
 	# orange of its own read 1.7:1 on the light column (toolcolumn).
-	_trouble = _words(column, 1.0)
+	_trouble = _words(_details_body, 1.0)
 	_trouble.theme_type_variation = &"FieldError"
 	# The colours on the model, keyed as Stress keys its own.
 	_legend = _key(column, [[[Simulation.SLOW, Simulation.FAST], "Turns: blue slow to orange fast"],
@@ -2295,14 +2388,23 @@ func _chip(colours: Array) -> Texture2D:
 ## the desktop's 2, 4 to scrub against 1 (phonewalk, APP_UX8 phonepanels).
 ## What it reads follows them; the program, folded open, under the player.
 func _for_a_finger(column: VBoxContainer, playing: Control) -> void:
-	column.move_child(playing, 1)
-	column.move_child(_scrub_row, 2)
+	# Its answer and the driver first, as at a desk (uxfixK, uxaudit6 item 1:
+	# the phone's put Program above the driver), then the player.
+	var at: int = _hint.get_index() + 1
+	column.move_child(playing, at)
+	column.move_child(_scrub_row, at + 1)
+	# Where in the cycle, whole: "Crank at 75°" was cut to "Crank a", the
+	# slider's least width pushing it past the sheet's edge. The slider takes
+	# what the words leave.
+	_at.clip_text = false
+	_at.custom_minimum_size.x = 0.0
+	_scrub.custom_minimum_size.x = 0.0
 	# The program next, under the player (hubprogram): Run a fingertip tall
 	# beside its title, the box four lines of 14-point type the sheet's
 	# width, written with the phone's own keyboard.
 	var program: Array = _folds["program"]
-	column.move_child(program[0] as Control, 3)
-	column.move_child(program[1] as Control, 4)
+	column.move_child(program[0] as Control, at + 2)
+	column.move_child(program[1] as Control, at + 3)
 	_run.custom_minimum_size = Vector2(Phone.px(get_viewport(), Phone.TARGET) * 1.6,
 		Phone.px(get_viewport(), Phone.TARGET))
 	_program_box.add_theme_font_size_override("font_size", 14)

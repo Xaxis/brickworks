@@ -2686,7 +2686,8 @@ var balance_shown: Balance.Report = null
 func balance_line() -> String:
 	if _balance_mark == null or _balance_mark.report == null:
 		return ""
-	return _balance_mark.report.words()
+	# In a builder's words (uxfixK); the studs and the tilt are Balance's.
+	return _balance_mark.report.plain()
 
 
 ## Whether the model stands on what it stands on (Balance), over the poses

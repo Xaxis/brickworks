@@ -101,6 +101,11 @@ var _colours_head: Button
 var _colours: VBoxContainer
 ## The table's head, its rows and its foot, shown while it lists any.
 var _table_rows: Array[Control] = []
+## Where nothing is near its limit (uxfixK): the list folded under its
+## Details head, open once the person opens it.
+var _details_head: Button
+var _details_open: bool = false
+var _well: bool = false
 var _picks := ButtonGroup.new()
 var _more: Label
 var _why: Label
@@ -196,7 +201,12 @@ func show_weak(weak: Array) -> void:
 		return one.margin < StressView.CLOSE).size()
 	_more.visible = left > 0
 	_more.text = "…and %d more red or amber, not listed" % left
-	_show_table(not entries.is_empty())
+	# Nothing near its limit: the verdict says it holds well, and the list of
+	# joints each "under 1%" is detail, folded (uxfixK, uxaudit6 item 6).
+	_well = weighed and int(counted[0]) + int(counted[1]) == 0 and not tips \
+		and _count.text.begins_with("Holds")
+	_details_head.visible = _well and not entries.is_empty()
+	_show_table(not entries.is_empty() and (not _well or _details_open))
 	for n: int in entries.size():
 		if (entries[n] as StressView.Weak).id == was:
 			_choose(n, false)
@@ -235,7 +245,8 @@ func verdict(weak: Array, joints: int, tips: bool) -> String:
 	if near == 1:
 		return "Holds, near its limit: the weakest joint carries %s of what it can." % StressView.used_words(
 			worst.joint.ratio)
-	return "Holds: the weakest joint carries %s of what it can." % StressView.used_words(worst.joint.ratio)
+	return "Holds well: the weakest joint carries %s of what it can." % StressView.used_words(
+		worst.joint.ratio)
 
 
 ## Part [param id]'s one name, as the app shows it everywhere
@@ -644,13 +655,14 @@ func _build() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 	# loadtest: Lift, the model lifted by a part.
-	_lift = _button(header, "Lift", func() -> void:
+	# Each says what it does (uxfixK): "Lift" and "Swing" alone did not.
+	_lift = _button(header, "Lift by a part", func() -> void:
 		if view != null:
 			view.set_lift(_lift.button_pressed),
 		"Lift the model by a part, off the floor: press, then click the part. What lets go comes away, red")
 	_lift.toggle_mode = true
 	# swoosh: Swing, the model swung like a toy by a part.
-	_swing = _button(header, "Swing", func() -> void:
+	_swing = _button(header, "Swing by a part", func() -> void:
 		if view != null:
 			view.set_swing(_swing.button_pressed),
 		"Swing the model by a part like a toy, 1 m in half a second and a quarter turn: press, then "
@@ -667,6 +679,19 @@ func _build() -> void:
 	_tips.visible = false
 	_of = _words(column, 0.6)
 	column.add_child(HSeparator.new())
+	# Where it holds well, the table folded under this head.
+	_details_head = Button.new()
+	_details_head.name = "stress_details"
+	_details_head.text = "Details: the weakest joints"
+	_details_head.theme_type_variation = &"QuietButton"
+	_details_head.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_details_head.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_details_head.focus_mode = Control.FOCUS_NONE
+	_details_head.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_details_head.tooltip_text = "Every joint that alone holds what is past it, the weakest first"
+	_details_head.visible = false
+	_details_head.pressed.connect(func() -> void: open_details(not _details_open))
+	column.add_child(_details_head)
 	# The table: its head names what it lists and its figure, and steps
 	# through it at its foot, saying where you are.
 	var head := HBoxContainer.new()
@@ -770,6 +795,17 @@ func _build() -> void:
 func _show_table(shown: bool) -> void:
 	for each: Control in _table_rows:
 		each.visible = shown
+	if _details_head != null:
+		_details_head.icon = _details_head.get_theme_icon(&"chevron_up" if shown else &"chevron_down",
+			&"BwIcons")
+
+
+## The weakest joints opened ([param open]) or folded under Details, where
+## the model holds well.
+func open_details(open: bool) -> void:
+	_details_open = open
+	_show_table(not entries.is_empty() and (not _well or _details_open))
+	_fit_later()
 
 
 ## The colours' key opened ([param open]) or folded, its chevron turned.
@@ -908,7 +944,7 @@ func controls_by_name() -> Dictionary:
 	var out: Dictionary = {"stress_close": _close, "stress_lift": _lift, "stress_swing": _swing,
 		"stress_previous": _previous,
 		"stress_next": _next, "stress_strengthen": _strengthen, "stress_mine": _mine,
-		"stress_colours": _colours_head}
+		"stress_colours": _colours_head, "stress_details": _details_head}
 	for n: int in mini(entries.size(), 12):
 		out["stress_row_%d" % n] = _row_buttons[n]
 	return out
