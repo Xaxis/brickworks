@@ -1,4 +1,4 @@
-## Make, Reference picture… (docs/APP_UX2.md, refimage): a picture to build
+## Build › Make › Reference picture… (docs/APP_UX2.md, refimage): a picture to build
 ## over, driven as a person drives it, clicks and keys sent as input events
 ## against the real scene.
 ##
@@ -9,8 +9,9 @@
 ## Pictures go to shots/refimage/WxH/.
 ##
 ## The bar, each read off the scene or its pixels:
-##   - added in 4 actions or fewer: Make, Reference picture…, the file's name,
-##     Open, and the picture is in the scene;
+##   - added in 5 actions or fewer: Build, Make, Reference picture…, the
+##     file's name, Open, and the picture is in the scene (4 while Make was a
+##     menu of its own, before menus2);
 ##   - its width typed in studs exact to 1 LDU: 32.35 typed is 647 LDU,
 ##     corner to corner;
 ##   - drawn at 40% opacity: 40 typed, the window's pixels over the picture
@@ -34,9 +35,10 @@
 ##     and Redo does it again: laid, the opacity slider dragged (a pause in
 ##     the drag and all), its width typed a figure at a time, slid, sized by
 ##     a corner, stood up, locked, another chosen, taken away;
-##   - a change to the picture alone is unsaved work, so New asks first, and
-##     Undo back to as saved is none; a picture laid on an empty baseplate is
-##     unsaved work too, and the autosave keeps it: the app started again
+##   - a change to the picture alone is unsaved work, so closing its tab asks
+##     first (New asked, before document tabs), and Undo back to as saved is
+##     none; New is a tab of its own, and a picture laid on its empty baseplate
+##     is unsaved work too, and the autosave keeps it: the app started again
 ##     brings it back.
 extends SceneTree
 
@@ -162,37 +164,52 @@ func _picture_file(called: String = "plan.png", colour: Color = MAGENTA) -> Stri
 func _add(file: String) -> void:
 	print("  -- added")
 	# In Make, with the mosaic and brickify made from a picture or a model:
-	# View, where it was first, is full (keys3).
-	var in_make: bool = false
+	# View, where it was first, is full (keys3). Make is Build's submenu since
+	# the menus started over (menus2, 12-06), a menu of its own before.
+	var in_build: bool = false
 	for menu: Array in Shell.MENUS:
-		if menu[0] == "Make" and "reference" in menu[1]:
-			in_make = true
-	_check("Make holds Reference picture…", in_make)
+		if menu[0] == "Build" and ">make" in menu[1]:
+			in_build = true
+	_check("Build › Make holds Reference picture…",
+		in_build and (Shell.SUBMENUS.get("make", []) as Array).has("reference"))
 	_check("Find a command finds it by \"reference\" (%s)" % str(_shell.palette.matches("reference")),
 		_shell.palette != null and "reference" in _shell.palette.matches("reference"))
 	_check("no picture before", not _reference.has_picture())
 	var depth: int = _builder.history_depth()
 	_acts = 0
-	# 1: Make.
-	var make_menu: MenuButton = _shell.menu("Make")
-	await _act_click(make_menu.get_global_rect().get_center())
-	var popup: PopupMenu = make_menu.get_popup()
-	_check("...Make opens", popup.visible)
-	# 2: Reference picture…, its row.
+	# 1: Build.
+	var build_menu: MenuButton = _shell.menu("Build")
+	await _act_click(build_menu.get_global_rect().get_center())
+	var build: PopupMenu = build_menu.get_popup()
+	_check("...Build opens", build.visible)
+	# 2: Make, its row, opening the submenu beside it.
 	var id: int = _shell.menu_id("reference")
-	_check("...with Reference picture… in it (%s)" % (
-		popup.get_item_text(popup.get_item_index(id)) if id >= 0 else "none"),
-		id >= 0 and popup.get_item_text(popup.get_item_index(id)) == "Reference picture…")
+	var popup: PopupMenu = null
+	for index: int in build.item_count:
+		var sub: PopupMenu = build.get_item_submenu_node(index)
+		if sub != null and id >= 0 and sub.get_item_index(id) >= 0:
+			popup = sub
+			_acts += 1
+			sub.popup(Rect2i(build.position + Vector2i(build.size.x, 0), Vector2i.ZERO))
+	await _frames(6)
+	_check("...with Make in it, open", popup != null and popup.visible)
+	if popup == null:
+		build.hide()
+		return
+	# 3: Reference picture…, its row.
+	_check("...with Reference picture… in that (%s)" % popup.get_item_text(popup.get_item_index(id)),
+		popup.get_item_text(popup.get_item_index(id)) == "Reference picture…")
 	await _shot("make_menu")
 	_acts += 1
 	popup.id_pressed.emit(id)
 	popup.hide()
+	build.hide()
 	await _frames(6)
 	var chooser: FileDialog = (_reference.controls_by_name()["reference_files"] as PictureFile).get("_dialog")
 	_check("...which asks for a picture", chooser != null and chooser.visible)
 	if chooser == null:
 		return
-	# 3: the file's name; 4: Open.
+	# 4: the file's name; 5: Open.
 	_acts += 1
 	chooser.current_path = file
 	await _frames(2)
@@ -203,7 +220,9 @@ func _add(file: String) -> void:
 	_check("the picture is in the scene (%s, %s)" % [_reference.picture_name,
 		_reference.on], _reference.has_picture() and _mesh().visible
 		and _reference.picture_name == "plan.png")
-	_check("...added in 4 actions or fewer (%d)" % _acts, _acts <= 4)
+	# Four while Make was a menu of its own; Build › Make is one more. Its key,
+	# Alt-N, is three (keys4_probe).
+	_check("...added in 5 actions or fewer (%d)" % _acts, _acts <= 5)
 	_check("...laid on the floor under the model, as wide as it or 16 studs (%.0f LDU)"
 		% _reference.width, _reference.on == "floor" and _reference.width >= 320.0
 		and absf(_reference.centre.y - ReferenceImage.ABOVE_FLOOR) < 0.01)
@@ -684,26 +703,46 @@ func _unsaved(file: String) -> void:
 	_check("its opacity alone changed (%.0f%%, the parts as saved): unsaved work (%s)" % [
 		_reference.opacity * 100.0, _store.has_unsaved_work()], _store.has_unsaved_work()
 		and is_equal_approx(_reference.opacity, 0.7))
+	# With document tabs (on since rel-m398) New is a tab of its own and loses
+	# nothing; closing the changed tab is what asks first (doctabs_probe).
 	var bar: ModelBar = _main.get("_bar")
-	await bar.ask_for_new()
-	await _frames(3)
-	var confirm: BwDialog = bar.get("_confirm_new")
-	_check("...so File › New asks first (%s)" % (confirm != null), confirm != null)
-	await _shot("new_asks")
-	if confirm != null:
-		confirm.close(BwDialog.Result.DISMISSED)
-	await _frames(2)
-	_check("...and nothing was begun (%d part, the picture there)" % _model_bricks().size(),
-		_model_bricks().size() == 1 and _reference.has_picture())
+	var docs: DocumentManager = _main.get("_docs")
+	var first: DocView = docs.active()
+	_shell.run("close_tab")
+	var confirm: BwDialog = null
+	for _n: int in 60:
+		confirm = bar.close_question()
+		if confirm != null and confirm.is_shown():
+			break
+		await process_frame
+	var asked: bool = confirm != null and confirm.is_shown()
+	_check("...so closing its tab asks first (%s)" % asked, asked)
+	await _shot("close_asks")
+	if asked:
+		confirm.close(BwDialog.Result.SECONDARY)
+	await _frames(4)
+	_check("...and Cancel keeps it (%d part, the picture there)" % _model_bricks().size(),
+		docs.active() == first and _model_bricks().size() == 1 and _reference.has_picture())
 	await _verbs.press("undo")
 	await _frames(3)
 	_check("Undo back to as saved: nothing unsaved (%s)" % _store.has_unsaved_work(),
 		not _store.has_unsaved_work())
-	# New, and only a picture laid on the empty baseplate.
+	# New, a tab of its own, and that tab alone left, as at a start; then only a
+	# picture laid on its empty baseplate.
 	await bar.ask_for_new()
 	await _frames(6)
-	_check("New: an empty baseplate and no picture, nothing unsaved",
-		_model_bricks().is_empty() and not _reference.has_picture() and not _store.has_unsaved_work())
+	var fresh: DocView = docs.active()
+	if fresh != first and docs.views.has(first):
+		docs.show_view(first)
+		await _frames(4)
+		_shell.run("close_tab")
+		await _frames(6)
+	_world = _main.get("_world")
+	_builder = _main.get("_builder")
+	_store = _main.get("_store")
+	_check("New: a tab of its own (%d open), an empty baseplate and no picture, nothing unsaved" % docs.views.size(),
+		fresh != first and docs.views.size() == 1 and docs.active() == fresh
+		and _model_bricks().is_empty() and not _reference.has_picture() and not _store.has_unsaved_work())
 	# The autosave, which Main leaves off for a probe unless it is about it:
 	# this one is, in a data folder of its own (tools/probe.sh).
 	_store.keeps = true
