@@ -244,7 +244,9 @@ func _ready() -> void:
 	var model_head := Label.new()
 	model_head.name = "ModelHead"
 	model_head.theme_type_variation = &"PanelTitle"
-	model_head.text = tr("Model")
+	# In English, drawn in the language: given tr()'s "Modell" it had no entry
+	# and stayed German after the language changed (studio_words, reds5).
+	model_head.text = "Model"
 	model_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	model_head.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	model_head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -255,7 +257,7 @@ func _ready() -> void:
 	_facts.columns = 2
 	_facts.theme_type_variation = &"FactGrid"
 	facts_column.add_child(_facts)
-	_split = BwSplit.make("inspector_model", scroll, facts_scroll, 160.0, tr("Model"))
+	_split = BwSplit.make("inspector_model", scroll, facts_scroll, 160.0, "Model")
 	_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(_split)
 	# Build together's page in the split's place, the column's height under the
@@ -410,9 +412,14 @@ func show_state() -> void:
 func _inside_facts() -> PackedStringArray:
 	var tree: Assemblies = shell.assemblies
 	var path: String = tree.entered if tree != null else ""
-	var head: String = tr("Model") if path.is_empty() else Assemblies.label(path)
+	var head: String = "Model" if path.is_empty() else Assemblies.label(path)
 	if _model_head != null and _model_head.text != head:
 		_model_head.text = head
+		# "Model" in English, drawn in the language; a sub-assembly's name as
+		# it is (a "Wing" is no part's wing), its tooltip said in the language
+		# here, as a name's control draws nothing in it itself.
+		_model_head.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT if path.is_empty() \
+			else Node.AUTO_TRANSLATE_MODE_DISABLED
 		_model_head.tooltip_text = "" if path.is_empty() else tr("Editing %s") % head
 	if path.is_empty():
 		_inside_for = []

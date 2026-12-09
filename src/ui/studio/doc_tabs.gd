@@ -610,6 +610,11 @@ func dress_name() -> void:
 		shown.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_name.add_child(shown)
 		shown.resized.connect(show_name)
+		# And as the field's own room changes, which is what it is cut to: the
+		# label is never narrower than the words it holds, so a field made
+		# narrower under it (a phone's top bar giving way at 150%) left it
+		# drawn at its old width, "Wide prob" over Undo (wide150, reds5).
+		_name.resized.connect(show_name)
 		_name.text_changed.connect(show_name.unbind(1))
 		_name.focus_entered.connect(show_name)
 		_name.focus_exited.connect(show_name)

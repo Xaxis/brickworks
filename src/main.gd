@@ -9149,6 +9149,8 @@ func _build_ui() -> void:
 	notes.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.add_child(notes)
 	_notices.resized.connect(_fit_notices)
+	_notices.visibility_changed.connect(_notices_shown)
+	get_tree().root.size_changed.connect(_let_notices_go)
 	# A note enters the tree again when the strip is lent to Simple's layer
 	# and back (use_controls): connected once.
 	# The offers that ask (Reload, an update, seating parts) are plain nodes
@@ -13833,14 +13835,45 @@ const NOTICE_WIDE := 600.0
 ## margins, NOTICE_WIDE at most, its lines filling it (each NoticeRows wraps
 ## its words and moves its row of buttons under them as the width asks).
 func _fit_notices() -> void:
-	if _notices == null or _notices.get_child_count() == 0:
+	# A hidden strip keeps the size it was last given: it is fitted as it
+	# shows (_notices_shown).
+	if _notices == null or _notices.get_child_count() == 0 or not _notices.is_visible_in_tree():
 		return
+	_fit_notices_to(_notices.size.x)
+
+
+## The strip's lines for a strip [param across] units wide.
+func _fit_notices_to(across: float) -> void:
 	var notes := _notices.get_child(0) as Control
 	var box: StyleBox = _notices.get_theme_stylebox(&"panel")
-	var room: float = _notices.size.x - (box.get_minimum_size().x if box != null else 0.0)
+	var room: float = across - (box.get_minimum_size().x if box != null else 0.0)
 	var wide: float = floorf(clampf(room, 0.0, NOTICE_WIDE))
 	if absf(notes.custom_minimum_size.x - wide) > 0.5:
 		notes.custom_minimum_size.x = wide
+
+
+## The strip shown: fitted to the room its column has now, before its lines'
+## last width holds the column to it. Hidden through a change of Interface
+## size, it came back 389 wide on a phone 260 across (wide150, reds5).
+func _notices_shown() -> void:
+	if _notices == null or _notices.get_child_count() == 0 or not _notices.is_visible_in_tree():
+		return
+	var column := _notices.get_parent() as Control
+	if column != null:
+		_fit_notices_to(column.size.x)
+
+
+## The window changed: the lines' width let go, and fitted again a frame
+## later to the room the strip is given then. Their width is the strip's
+## least, so read from the strip's own size it could grow and never shrink: a
+## phone at Interface size 150% (390 points, 260 units) kept the strip 389
+## wide, Done off the screen and the whole column with it (wide150, reds5).
+func _let_notices_go() -> void:
+	if _notices == null or _notices.get_child_count() == 0:
+		return
+	(_notices.get_child(0) as Control).custom_minimum_size.x = 0.0
+	if not get_tree().process_frame.is_connected(_fit_notices):
+		get_tree().process_frame.connect(_fit_notices, CONNECT_ONE_SHOT)
 
 
 ## The strip over the model shows while something in it does.
@@ -13883,7 +13916,10 @@ func _notes_to_bell() -> void:
 		if line == null:
 			continue
 		var key: String = "strip:" + str(line.name)
-		if not line.visible:
+		# A note that posts its own line (an update, a model kept from an
+		# autosave: their picture, words and notes) was listed twice, the
+		# second its copy from here (reds5).
+		if not line.visible or line.has_meta(&"tells_the_bell"):
 			Notices.drop(key)
 			continue
 		var words: PackedStringArray = []
