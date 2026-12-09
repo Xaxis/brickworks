@@ -22492,3 +22492,9 @@ msgstr "Konten und Konnektoren (Admin)"
 
 msgid "laid out as the booklet chooses"
 msgstr "so angelegt, wie die Anleitung es wählt"
+
+msgid "This month's challenge…"
+msgstr "Die Challenge dieses Monats…"
+
+msgid "Enter the challenge…"
+msgstr "Bei der Challenge mitmachen…"

@@ -22491,3 +22491,9 @@ msgstr "Comptes et connecteurs (admin)"
 
 msgid "laid out as the booklet chooses"
 msgstr "mis en page comme le livret le choisit"
+
+msgid "This month's challenge…"
+msgstr "Le défi du mois…"
+
+msgid "Enter the challenge…"
+msgstr "Participer au défi…"
