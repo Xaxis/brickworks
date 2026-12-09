@@ -22054,3 +22054,20 @@ msgstr "File d'attente en dessine une image ; Regarder d’ici y tourne la camé
 
 msgid "Best is frames averaged here."
 msgstr "« Meilleure » est ici une moyenne d'images."
+msgid "Share & export"
+msgstr "Partager et exporter"
+
+msgid "Back to More"
+msgstr "Retour à Plus"
+
+msgid "opens its commands"
+msgstr "ouvre ses commandes"
+
+msgid "Every part is in. Save your house: tap %s, then %s."
+msgstr "Toutes les pièces sont là. Enregistrez votre maison : touchez %s, puis %s."
+
+msgid "Show: %s"
+msgstr "Afficher : %s"
+
+msgid "Show: %s. Places and kinds of part"
+msgstr "Afficher : %s. Emplacements et types de pièces"

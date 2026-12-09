@@ -22055,3 +22055,20 @@ msgstr "Warteschlange zeichnet ein Bild daraus; Daraus blicken richtet die Kamer
 
 msgid "Best is frames averaged here."
 msgstr "„Beste“ wird hier aus gemittelten Bildern gerendert."
+msgid "Share & export"
+msgstr "Teilen und exportieren"
+
+msgid "Back to More"
+msgstr "Zurück zu Mehr"
+
+msgid "opens its commands"
+msgstr "öffnet seine Befehle"
+
+msgid "Every part is in. Save your house: tap %s, then %s."
+msgstr "Alle Teile sind drin. Speichere dein Haus: tippe auf %s, dann auf %s."
+
+msgid "Show: %s"
+msgstr "Zeigen: %s"
+
+msgid "Show: %s. Places and kinds of part"
+msgstr "Zeigen: %s. Orte und Arten von Teilen"

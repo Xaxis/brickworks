@@ -30,6 +30,7 @@
       "reach": "curl -s -o /dev/null -w '%{http_code}' https://brickworks.diy/api/collection   (401 signed out; GET, POST an op or an import, DELETE with a session; PUT refused 409)",
       "area": "collection",
       "tests": [
+        "tests/test_commands.py",
         "tests/test_console3.py",
         "tests/test_packaged_facts.py"
       ]
@@ -341,6 +342,7 @@
       "reach": "node tools/web/together_probe.mjs --url=<a relay server or a preview>   (with .env sourced; BW_BYPASS for a preview)",
       "area": "together",
       "tests": [
+        "tests/test_commands.py",
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
         "tests/test_late_tickets.py",
@@ -3304,6 +3306,7 @@
         "tests/fixtures/insights/db_check.mjs",
         "tests/fixtures/insights/frame_check.mjs",
         "tests/test_bench.py",
+        "tests/test_commands.py",
         "tests/test_docs_site.py",
         "tests/test_hand_paths.py",
         "tests/test_photoreal_bench.py"
@@ -5760,6 +5763,7 @@
       "reach": "node tools/web/relay_server.mjs 9011 --hold=together_sessions,together_ops,together_people, then godot --headless --path . --script src/dev/together_probe.gd -- --api=http://127.0.0.1:9011   (with .env sourced)",
       "area": "together",
       "tests": [
+        "tests/test_commands.py",
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
         "tests/test_late_tickets.py",
@@ -5855,6 +5859,7 @@
       "reach": "godot --headless --path . --script src/dev/collection_probe.gd",
       "area": "collection",
       "tests": [
+        "tests/test_commands.py",
         "tests/test_console3.py",
         "tests/test_packaged_facts.py"
       ]
@@ -8013,6 +8018,7 @@
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]
@@ -8531,6 +8537,7 @@
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]
@@ -10776,6 +10783,7 @@
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]
@@ -10878,6 +10886,7 @@
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]
@@ -10978,6 +10987,7 @@
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]

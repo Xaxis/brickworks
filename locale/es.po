@@ -22054,3 +22054,20 @@ msgstr "Cola dibuja una imagen desde ella; Mirar desde aquí gira la cámara hac
 
 msgid "Best is frames averaged here."
 msgstr "«Máxima» aquí es un promedio de imágenes."
+msgid "Share & export"
+msgstr "Compartir y exportar"
+
+msgid "Back to More"
+msgstr "Volver a Más"
+
+msgid "opens its commands"
+msgstr "abre sus comandos"
+
+msgid "Every part is in. Save your house: tap %s, then %s."
+msgstr "Ya están todas las piezas. Guarda tu casa: toca %s y luego %s."
+
+msgid "Show: %s"
+msgstr "Mostrar: %s"
+
+msgid "Show: %s. Places and kinds of part"
+msgstr "Mostrar: %s. Lugares y tipos de pieza"

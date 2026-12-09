@@ -346,6 +346,16 @@ static func first_use(key: String, most: int = 2) -> bool:
 	return true
 
 
+## A first-use hint's lesson done ([param key] as [method first_use] has it):
+## never shown again on this device, however few times it was.
+static func used(key: String, most: int = 2) -> void:
+	var shown: Dictionary = (value("first_hints") as Dictionary).duplicate()
+	if int(shown.get(key, 0)) >= most:
+		return
+	shown[key] = most
+	put("first_hints", shown)
+
+
 ## Set one, and write the lot: each one not as [constant DEFAULTS] has it.
 ## A default is never written down, so a default changed later reaches every
 ## device. Written with the rest, a default of the day was read back as the
