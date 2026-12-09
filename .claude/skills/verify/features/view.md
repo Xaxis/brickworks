@@ -1221,14 +1221,18 @@ picture the assistant is shown.
   name Ctrl-F (LeoCAD's; Ctrl-Shift-F under Studio's, whose Ctrl-F searches the
   bin), Same part and colour Alt-A, Replace Alt-R, Stud grid Alt-G, Check
   stability Alt-K, Simulate Alt-U, Motions Alt-O, Reference picture Alt-N,
-  Instructions Alt-B. `docs/app_ux3/keys.md` is the table: each command with
+  Print instructions Ctrl-P (Alt-B until menus2). Ctrl-P, New tab's Ctrl-T,
+  History's Ctrl-Alt-Z and the tabs' keys run their rows (`src/main.gd`
+  `ROW_KEYS`): through the letters' own handlers Ctrl-P opened the Parts list,
+  Ctrl-T opened no tab and Ctrl-Alt-Z undid (keys4fix, 12-09); keys4_probe
+  presses each, and undotimeline's hold case presses Ctrl-Alt-Z. `docs/app_ux3/keys.md` is the table: each command with
   none under each preset and why, with Studio's, LeoCAD's and LDCad's keys
   cited. `keys4_probe` (windowed, 1280 x 720) reads that table and fails when a
   command has no key and no row there, or a preset's count differs; checks no
   two actions share a key, each key is on its menu row, and each does what its
   row does under each preset (pictures: the menus, the sheet filtered `alt-`);
-  each runs from the parts' search too (typingkeys); Replace set to Alt-W in the
-  sheet runs from Alt-W. `docs_menus.gd` now writes each row's key as the app's
+  each runs from the parts' search too (typingkeys); Replace set to Alt-Q in the
+  sheet runs from Alt-Q. `docs_menus.gd` now writes each row's key as the app's
   own keys have it, so the docs' menus and shortcuts pages list Alt-C and the
   rest.
 - `keys for render, the cut shapes and the lists` (`src/ui/keymap.gd`

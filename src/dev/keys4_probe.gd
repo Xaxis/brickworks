@@ -19,7 +19,9 @@
 ##   (the booklet's Save dialog, cancelled);
 ## - typed into the parts' search, each still does what its row does;
 ## - the keys sheet (F1) lists each with its words, and Replace set there
-##   to Alt-Q is done by Alt-Q.
+##   to Alt-Q is done by Alt-Q;
+## - New tab's Ctrl-T and History's Ctrl-Alt-Z do what their rows do, and
+##   not what T and Ctrl-Z do (Main.ROW_KEYS, as Print instructions' Ctrl-P).
 ##
 ## The data folder is the run's own (probe.sh gives one).
 extends SceneTree
@@ -107,6 +109,7 @@ func _run() -> void:
 		await _keys_do_what_rows_do(table)
 		await _from_the_search()
 		await _sheet_lists_them(table)
+		await _row_keys()
 	Keymap.use("brickworks")
 	Keymap.reset()
 
@@ -233,7 +236,7 @@ func _menus(table: Dictionary) -> void:
 			wrong.is_empty())
 	Keymap.use("brickworks")
 	# As a person sees them: the menus opened.
-	for title: String in ["Edit", "View", "Build", "Make", "Tools"]:
+	for title: String in ["File", "Edit", "View", "Build", "Tools"]:
 		var button: MenuButton = _shell.menu(title)
 		button.show_popup()
 		await _frames(10)
@@ -282,7 +285,7 @@ func _model() -> void:
 	await _frames(6)
 	# Laid, its dialog opens and has the keys, as any dialog does: put away,
 	# as Done puts it, so the keys go to the model again.
-	((_main.get("_reference") as ReferenceImage).get("_dialog") as Window).hide()
+	_reference_card().hide()
 	await _frames(6)
 
 
@@ -355,9 +358,9 @@ func _cases() -> Dictionary:
 		"reference": [func() -> void: pass,
 			func() -> Variant:
 				await _frames(6)
-				return ((_main.get("_reference") as ReferenceImage).get("_dialog") as Window).visible,
+				return _reference_card().visible,
 			func() -> void:
-				((_main.get("_reference") as ReferenceImage).get("_dialog") as Window).hide(),
+				_reference_card().hide(),
 			func(seen: Variant) -> bool: return seen == true],
 		"instructions": [func() -> void: pass,
 			func() -> Variant:
@@ -437,8 +440,9 @@ func _from_the_search() -> void:
 	var bin: PartsBin = _main.get("_bin")
 	var cases: Dictionary = _cases()
 	var missed: Array = []
-	for name: String in ["select_none", "select_find", "reference", "pose", "simulate", "instructions",
-			"grid"]:
+	var names: Array = ["select_none", "select_find", "reference", "pose", "simulate", "instructions",
+		"grid"]
+	for name: String in names:
 		var case: Array = cases[name]
 		await case[0].call()
 		await _frames(4)
@@ -459,8 +463,9 @@ func _from_the_search() -> void:
 		await case[2].call()
 		await _frames(6)
 		root.gui_release_focus()
-	_check("Ctrl-shift-A, Ctrl-F, alt-N, alt-O, alt-U, alt-B and alt-G from the search, 1 press each%s"
-		% ("" if missed.is_empty() else ": not " + ", ".join(missed)), missed.is_empty())
+	_check("%s from the search, 1 press each%s" % [", ".join(names.map(func(n: String) -> String:
+			return Keymap.listed(n))), "" if missed.is_empty() else ": not " + ", ".join(missed)],
+		missed.is_empty())
 	root.gui_release_focus()
 	_builder.clear_selection()
 
@@ -520,6 +525,47 @@ func _sheet_lists_them(table: Dictionary) -> void:
 		Keymap.key_of("replace") == ALT | KEY_R)
 
 
+# -- a letter's key with Ctrl ----------------------------------------------------
+
+## The menus' own keys that are a letter with Ctrl, run as their rows
+## (Main.ROW_KEYS): each does what its row does, and not what the letter does
+## alone. Ctrl-P opened the Parts list, P's (above, with the table's keys);
+## Ctrl-T tipped the selection, T's; Ctrl-Alt-Z undid, Ctrl-Z's (keys4fix).
+func _row_keys() -> void:
+	print("\n  a letter's key with Ctrl does its own row, not the letter's")
+	Keymap.use("brickworks")
+	_builder.clear_selection()
+	var docs: DocumentManager = _main.get("_docs")
+	for name: String in ["new_tab", "history"]:
+		var found: Array = _row_of(name)
+		if found.is_empty() or Keymap.key_of(name) == 0:
+			_check("%s: on a menu row, with a key (%s)" % [name, Keymap.listed(name)], false)
+			continue
+		var seen: Array = []
+		var ok: bool = true
+		for by_key: bool in [false, true]:
+			var tabs: int = docs.views.size()
+			var depth: int = _builder.history_depth()
+			root.gui_release_focus()
+			if by_key:
+				await _press(Keymap.key_of(name))
+			else:
+				(found[0] as PopupMenu).id_pressed.emit(_shell.menu_id(name))
+			await _frames(10)
+			var did: bool = docs.views.size() == tabs + 1 if name == "new_tab" \
+				else HistoryTimeline.shown() != null
+			var undid: bool = _builder.history_depth() != depth
+			seen.append("%s %s%s" % [Keymap.listed(name) if by_key else "its row",
+				"did it" if did else "did not", ", and undid" if undid else ""])
+			ok = ok and did and not undid
+			if name == "new_tab" and docs.views.size() > tabs:
+				_shell.run("close_tab")
+			elif name == "history" and HistoryTimeline.shown() != null:
+				HistoryTimeline.shown().close()
+			await _frames(10)
+		_check("%s, as %s does: %s" % [Keymap.words(name), Keymap.menu_row(name), "; ".join(seen)], ok)
+
+
 # -- helpers ---------------------------------------------------------------------
 
 func _own_data_folder() -> bool:
@@ -561,6 +607,12 @@ func _yellow() -> int:
 		if brick.part_id == "3001" and brick.color_code == 14:
 			return brick.id
 	return 0
+
+
+## The reference picture's settings: a card over the model since 04e27b399,
+## a window before.
+func _reference_card() -> Control:
+	return (_main.get("_reference") as ReferenceImage).get("_dialog") as Control
 
 
 func _panel_up(field: String) -> bool:
