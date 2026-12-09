@@ -48,28 +48,20 @@ func _ready() -> void:
 	set_meta(&"notice_title", "Part numbers")
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.12, 0.14, 0.18, 0.96)
-	backing.border_color = Color(0.56, 0.74, 1.0, 0.55)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(8)
-	backing.content_margin_left = 14
-	backing.content_margin_right = 10
-	backing.content_margin_top = 8
-	backing.content_margin_bottom = 8
-	add_theme_stylebox_override("panel", backing)
+	# A line of the strip in the theme's Notice role, light or dark as the
+	# app is (themefaces): it drew a dark blue face of its own, dark in light.
+	theme = BwTheme.theme()
+	theme_type_variation = &"Notice"
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	# The strip's width, as every line of it (Main), its words then its row
+	# of buttons at the right (NoticeRows).
+	size_flags_horizontal = Control.SIZE_FILL
+	var row := NoticeRows.new()
 	add_child(row)
 
 	_words = Label.new()
 	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_words.custom_minimum_size = Vector2(240, 0)
-	_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_words.add_theme_font_size_override("font_size", 13)
-	_words.add_theme_color_override("font_color", Color(0.9, 0.92, 0.96))
 	row.add_child(_words)
 
 	_update = Look.strip_button("Update all", true)

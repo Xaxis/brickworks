@@ -581,10 +581,17 @@ func name_wants() -> float:
 ## " 2" where Main numbers the shown tab "Untitled 2" (Main._title_of) and the
 ## field holds the model's own name, Untitled; "" otherwise.
 func _number() -> String:
-	if _name == null or _name.text != ModelStore.UNTITLED or _shown >= _titles.size() \
-			or not _titles[_shown].begins_with(ModelStore.UNTITLED + " "):
+	if _name == null or _shown >= _titles.size():
 		return ""
-	return _titles[_shown].substr(ModelStore.UNTITLED.length())
+	# The tab's number after the model's own name ("House 2" of a House opened
+	# beside another, polish6), as "Untitled 2" of an Untitled: never the
+	# field's, which keeps the model's name.
+	var own: String = _name.text.strip_edges()
+	var title: String = _titles[_shown]
+	if own.is_empty() or not title.begins_with(own + " ") \
+			or not title.substr(own.length() + 1).is_valid_int():
+		return ""
+	return title.substr(own.length())
 
 
 ## The model's name drawn over its field while nobody types in it: cut at a

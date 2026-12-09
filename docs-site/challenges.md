@@ -1,5 +1,5 @@
 ---
-ai: The monthly challenge at /challenge: a theme with rules Brickworks checks, entries from people's own shared models in two groups (built by hand, built with the assistant), a vote in each group, and winners named when the month ends. Beside it, the weekly quick build: a brief and a template model to start from, entered by publishing a copy of the template in the gallery that week, with no vote; when the week ends every entry is stacked into one model, credited to its makers.
+ai: The monthly challenge at /challenge: a theme with rules Brickworks checks, entries from people's own shared models in two groups (built by hand, and built with the assistant, shown only where the visitor turned the assistant on), a vote in each group, the challenge also a command in the studio (Tools, This month's challenge), and winners named when the month ends. Beside it, the weekly quick build: a brief and a template model to start from, entered by publishing a copy of the template in the gallery that week, with no vote; when the week ends every entry is stacked into one model, credited to its makers.
 rules:
   - A model that breaks a rule is refused with each broken rule named.
 title: The monthly challenge
@@ -9,7 +9,7 @@ description: Each month's theme and rules, how to enter a model of yours by hand
 
 Each month Brickworks sets a building challenge: a theme, a brief and rules it checks on every model, such as at most so many parts, only the parts of one real set, or marked Tested. Enter a model of yours, and vote for the best. It is at [brickworks.diy/challenge](/challenge), linked from the gallery.
 
-The page has the brief and its days, **The rules**, **How to enter**, and the entries in two groups, **Built by hand** and **Built with the assistant**, judged apart.
+The page has the brief and its days, **The rules**, **How to enter**, and the entries **Built by hand**. Where you have turned the assistant on ([Settings](/settings) › **Assistant**), a second group, **Built with the assistant**, is beside them as a tab, judged apart.
 
 ![This month's challenge page: its title and brief, The rules Brickworks checks, Enter a model and Share, and beside them the time left with its days; this week's quick build; then the tabs Entries and How it works, the entries Built by hand and Built with the assistant, and each entry's card with Vote.](/docs/img/challenge-page.webp "brickworks.diy/challenge.")
 
@@ -24,7 +24,7 @@ While a challenge is open, the bell at the right of the studio's top bar lists i
 
 ![The challenge's row in the bell's list: Wheels and tracks, 8 days left, 1 of 3 rules kept, with Rules.](/docs/img/challenge-bell.webp "While a challenge is open, the bell lists it.")
 
-Its **Rules** opens *This month's challenge*, with its rules ticked on the model as it is now: *112 of 150 parts*, *Only parts from set 31009, Small Cottage*, *Tested*. Each rule the model breaks says what to change, such as *Take 12 parts away* or *Swap or take away 2 more Red Brick 2 x 4 (3001) than the set has*. They are the rules the site checks, ticked again each time the model changes. For a challenge that asks for Tested, **Test it** runs the four tests a publish runs; **Publish to enter** opens Share, and **See the challenge** its page. Its **×** or **Esc** closes it, and the bell lists it again.
+Its **Rules**, or **Tools › This month's challenge…** (type *challenge* in **Search commands and parts**, [[Ctrl+K]]), opens *This month's challenge*, with its rules ticked on the model as it is now: *112 of 150 parts*, *Only parts from set 31009, Small Cottage*, *Tested*. Each rule the model breaks says what to change, such as *Take 12 parts away* or *Swap or take away 2 more Red Brick 2 x 4 (3001) than the set has*. They are the rules the site checks, ticked again each time the model changes. For a challenge that asks for Tested, **Test it** runs the four tests a publish runs; **Publish to enter** opens Share, and **See the challenge** its page. Its **×** or **Esc** closes it, and the bell lists it again.
 
 ![The studio with a house open and, over it, This month's challenge: Wheels and tracks, 8 days left, 1 of 3 rules kept, its rules ticked on the model: the parts against the most, the set's parts with what to swap, and Tested with Test it, Publish to enter and See the challenge.](/docs/img/challenge-studio.webp "The bell's Rules: this month's challenge, its rules ticked on the model as you build.")
 
@@ -43,7 +43,7 @@ ui:Enter from Share
 
 1. [Share the model](/docs/sharing#share) with **List it in the gallery** and **Show who made it** ticked.
 2. Signed in, open its page. Under its buttons it says *This month's challenge is …, open until …*: press **Enter this month's challenge**.
-3. The card lists the rules it will check. Under **How did you build it?**, choose **By hand** or **With the assistant**, and press **Enter it**.
+3. The card lists the rules it will check. With the assistant turned on, choose under **How did you build it?** **By hand** or **With the assistant**; without it, the entry is by hand. Press **Enter it**.
 
 ![Entering a challenge: Enter and the challenge's title, the rules Brickworks checks on the model as shared, How did you build it? The two are judged apart, with By hand and With the assistant, and Enter it and Cancel.](/docs/img/challenge-enter.webp "Enter this month's challenge, on your own model's page.")
 
@@ -53,7 +53,7 @@ It is checked again while the challenge runs: an entry whose newer version break
 
 ## Vote {#vote}
 
-Signed in and 13 or over, press **Vote for it** on the entry you like best in each group: one vote for **Built by hand** and one for **Built with the assistant**. A vote cannot be changed; your pick then says *Your vote*, and the others in that group *You voted in this group*. You cannot vote for your own entry, or for one that breaks a rule. The votes are counted when it ends, and only then shown.
+Signed in and 13 or over, press **Vote for it** on the entry you like best in each group: one vote for **Built by hand** and, where the assistant is turned on, one for **Built with the assistant**. A vote cannot be changed; your pick then says *Your vote*, and the others in that group *You voted in this group*. You cannot vote for your own entry, or for one that breaks a rule. The votes are counted when it ends, and only then shown.
 
 **Compare them two at a time, in 3D**, over the entries, shows two of a group side by side (one above the other on a phone), each turning in 3D, with only its name: nobody's name, no likes and no votes. Press **This one** under the one you like more: it stays, and the next entry comes beside it, until you have seen them all. Then **Vote for** the one left, asked once more as every vote is. **See every entry** goes back to the cards.
 

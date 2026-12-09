@@ -120,10 +120,53 @@ const ASK_EVERY_MS := 3600000
 const CHECK_EVERY_MS := 1000
 ## A text this long is read on a worker (ChallengeRules.read).
 const READ_ON_A_WORKER := 120000
-const GOLD := Color(1.0, 0.82, 0.42)
+## Its colours, the theme's of the moment (BwTokens), so it reads in light
+## as in dark (polish6: gold and cream on a light dialog could not be read).
+static func gold() -> Color:
+	return BwTokens.colour("accent_ink", BwTheme.dark)
+
+
+static func kept_colour() -> Color:
+	return BwTokens.colour("good", BwTheme.dark)
+
+
+static func broken_colour() -> Color:
+	return BwTokens.colour("bad", BwTheme.dark)
+
+
+## The words' ink at [param alpha].
+static func words_colour(alpha: float = 1.0) -> Color:
+	var ink: Color = BwTokens.colour("ink", BwTheme.dark)
+	return Color(ink, ink.a * alpha)
+
+
+## Its own face as a line or a chip (a dialog that holds it gives it the
+## dialog's): the raised ground with the accent's edge.
+var _backing: StyleBoxFlat
+
+
+func _paint_backing() -> void:
+	if _backing == null:
+		return
+	_backing.bg_color = BwTokens.colour("raised", BwTheme.dark)
+	var edge: Color = BwTokens.colour("accent_edge", BwTheme.dark)
+	_backing.border_color = Color(edge, 0.55)
+
+
+## Light or dark turned (BwTheme.set_dark calls the FOLLOWS group): its own
+## colours, its buttons in the theme of the moment, and its words again.
+func retheme() -> void:
+	BwTheme.redress(self)
+	_paint_backing()
+	if _toggle != null:
+		for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			_toggle.add_theme_color_override(state, gold())
+	if _hide != null:
+		_hide.add_theme_color_override("font_color", words_colour(0.7))
+	_redraw_line()
+
+
 const TICK: Texture2D = preload("res://assets/ui/tools/accept.svg")
-const KEPT := Color(0.55, 0.85, 0.55)
-const BROKEN := Color(1.0, 0.62, 0.55)
 
 
 ## A rule not known yet: its ring drawn, as the tick is an icon. The font has
@@ -139,9 +182,11 @@ class Ring extends Control:
 func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	# Light or dark turned: its colours again (retheme).
+	add_to_group(BwTheme.FOLLOWS)
 	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.15, 0.13, 0.08, 0.97)
-	backing.border_color = Color(1.0, 0.82, 0.42, 0.45)
+	_backing = backing
+	_paint_backing()
 	backing.set_border_width_all(1)
 	backing.set_corner_radius_all(8)
 	backing.content_margin_left = 6
@@ -166,15 +211,15 @@ func _ready() -> void:
 	_toggle.custom_minimum_size = Vector2(180, 0)
 	_toggle.add_theme_font_size_override("font_size", 13)
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		_toggle.add_theme_color_override(state, GOLD)
+		_toggle.add_theme_color_override(state, gold())
 	_toggle.pressed.connect(func() -> void: show_rules(not open_rules))
 	row.add_child(_toggle)
 	_hide = Button.new()
 	_hide.flat = true
 	_hide.focus_mode = Control.FOCUS_NONE
 	_hide.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_hide.add_theme_color_override("icon_normal_color", Color(1, 1, 1, 0.7))
-	_hide.add_theme_color_override("icon_hover_color", Color(1, 1, 1, 1))
+	_hide.add_theme_color_override("icon_normal_color", words_colour(0.7))
+	_hide.add_theme_color_override("icon_hover_color", words_colour())
 	Icons.glyph_button(_hide, "close", "", 14.0)
 	_hide.pressed.connect(hide_for_now)
 	row.add_child(_hide)
@@ -382,12 +427,12 @@ func _fill(said: Dictionary) -> void:
 	_test = null
 	_go = null
 	if str(said["kind"]) == "prompt":
-		_add_words("“%s”" % said["brief"] if not str(said["brief"]).is_empty() else "", 12, Color(0.95, 0.92, 0.85))
+		_add_words("“%s”" % said["brief"] if not str(said["brief"]).is_empty() else "", 12, words_colour())
 		_add_words("No rules: publish this copy in the gallery by %s and it is entered."
-			% SharedModels.day_words(str(said["day"])), 12, Color(0.95, 0.92, 0.85, 0.8))
+			% SharedModels.day_words(str(said["day"])), 12, words_colour(0.8))
 	elif not ChallengeRules.has_rules(challenge):
 		_add_words("No rules but its theme: publish it in the gallery with your name on it, then "
-			+ "Enter in Share.", 12, Color(0.95, 0.92, 0.85, 0.85))
+			+ "Enter in Share.", 12, words_colour(0.85))
 	else:
 		for one: Dictionary in ChallengeRules.rows(challenge, checked, tested_now(), library):
 			_add_rule(one)
@@ -437,7 +482,7 @@ func _add_words(text: String, size: int, colour: Color) -> Label:
 ## words, and under them what to change.
 func _add_rule(one: Dictionary) -> void:
 	var state: String = one["state"]
-	var colour: Color = KEPT if state == "ok" else (BROKEN if state == "no" else Color(0.95, 0.92, 0.85, 0.85))
+	var colour: Color = kept_colour() if state == "ok" else (broken_colour() if state == "no" else words_colour(0.85))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	_details.add_child(row)
@@ -447,7 +492,7 @@ func _add_rule(one: Dictionary) -> void:
 		tick.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tick.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tick.custom_minimum_size = Vector2(14, 14)
-		tick.modulate = KEPT
+		tick.modulate = kept_colour()
 		row.add_child(tick)
 	elif state == "no":
 		var mark := Label.new()
@@ -475,7 +520,7 @@ func _add_rule(one: Dictionary) -> void:
 		"kept" if state == "ok" else ("not kept" if state == "no" else "not known yet"),
 		(". " + str(one["fix"])) if not str(one["fix"]).is_empty() else ""]
 	if not str(one["fix"]).is_empty():
-		var fix: Label = _add_words(str(one["fix"]), 12, Color(0.95, 0.92, 0.85, 0.8))
+		var fix: Label = _add_words(str(one["fix"]), 12, words_colour(0.8))
 		fix.name = "fix_%s" % one["rule"]
 
 
@@ -543,6 +588,24 @@ func reveal() -> void:
 	_revealed = true
 	_unlist()
 	show_rules(true)
+
+
+## Opened by its command (Tools › This month's challenge…, Find a command's
+## "challenge"): shown with its rules, even where Hide had put it away for
+## this challenge. False when no challenge is open to show.
+func open_now() -> bool:
+	var said: Dictionary = about()
+	if said.is_empty():
+		return false
+	var kept := ConfigFile.new()
+	if kept.load(where) == OK:
+		var hidden_ids: Array = kept.get_value("hidden", str(said["kind"]), [])
+		if int(said["id"]) in hidden_ids:
+			hidden_ids.erase(int(said["id"]))
+			kept.set_value("hidden", str(said["kind"]), hidden_ids)
+			kept.save(where)
+	reveal()
+	return true
 
 
 ## In the bell's list (the bell's own words for it, and its Rules or Brief):

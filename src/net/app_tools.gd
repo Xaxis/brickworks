@@ -142,6 +142,8 @@ const WINDOW_ONLY: Dictionary = {
 	"share": "publishes the model on the web as the person, for anyone with the link and, ticked, in the public gallery: theirs to decide",
 	"account": "signing in is the person's",
 	"together": "lets another account build in the person's model, by a link they send: theirs to decide",
+	"challenge": "shows the person the month's challenge's rules over the model; entering is a publish, theirs to decide",
+	"challenge_enter": "publishes the model and enters it in the month's challenge as the person, from Share: theirs to decide",
 	"comments": "a comment pinned to a part is a person's own words to the people who build the model with them; a session says what it has to say in its own replies",
 	"quit": "closes the app the session is driving",
 	"theme_*": "light or dark is how the window looks to the person, their choice, kept with the site's; a session's pictures (view_model) are the model's, not the window's",

@@ -107,6 +107,11 @@ const browser = await launch({ signedOut: true });
 async function context({ width, height, phone = false, you = null, voted = null }) {
   const made = await browser.newContext({ viewport: { width, height }, colorScheme: "light",
     ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
+  // The assistant turned on, as for anyone shown its group (web/challenge.js
+  // WAYS): this compares both groups two at a time.
+  await made.addInitScript(() => {
+    try { localStorage.setItem("brickworks.assistant", "on"); } catch {}
+  });
   await made.route(/\/challenge(\?[^/]*)?$/, async (route) => {
     if (route.request().resourceType() !== "document") return route.continue();
     const reply = await route.fetch();

@@ -68,6 +68,22 @@ const KEY_ACTIONS: Array = [
 	["select_cycle", "select the same colour, the same part, both, or all joined, in turn", 0],
 ]
 
+## A command with no key of its own that one of those keys does the same as:
+## its menu row and Find a command say that key ([method shown_key]). Help ›
+## Search the parts said none, while / did it (uxaudit5).
+const SAME_AS: Dictionary = {"search_parts": "search"}
+
+
+## The key that runs command [param name] now, as its row says it: its own,
+## else the key of the action it is the same as ([constant SAME_AS]); 0 for
+## none.
+static func shown_key(name: String) -> int:
+	var own_key: int = key_of(name)
+	if own_key == 0 and SAME_AS.has(name):
+		return key_of(str(SAME_AS[name]))
+	return own_key
+
+
 ## The key each of those 0s is done by: a press of it reaches the handlers
 ## as this one.
 const DONE_AS: Dictionary = {"part_left": SHIFT | KEY_R, "part_right": KEY_R,
