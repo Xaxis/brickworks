@@ -786,6 +786,14 @@ func _keep_top(top: float, room: float) -> void:
 			or Engine.get_process_frames() - _up_frame < KEEP_TOP_AFTER_FRAMES:
 		return
 	var tall: float = _panel.get_combined_minimum_size().y
+	# Past the window's foot from where it stands: its scrolled body gives up
+	# the difference, and scrolls, rather than the whole moving up (the parts
+	# list at 1280 x 720 moved 5 when its note came, at the foot's limit).
+	var over: float = top + tall - (room - KEEP_TOP_FOOT)
+	if over > 0.0 and _scroll != null and _scroll.custom_minimum_size.y > 0.0:
+		var given: float = minf(over, _scroll.custom_minimum_size.y)
+		_scroll.custom_minimum_size.y -= given
+		tall -= given
 	var at: float = clampf(top, 0.0, maxf(room - tall, 0.0))
 	# The frame centres what it holds between its top and the window's foot:
 	# its top set so the centre falls at [param at].
@@ -795,6 +803,9 @@ func _keep_top(top: float, room: float) -> void:
 ## The frames a dialog is up before a change of its content keeps its top:
 ## its first fits (_refit_soon's two) place it.
 const KEEP_TOP_AFTER_FRAMES := 4
+## The room a kept-top panel leaves under its foot: half the 32 a panel's
+## height leaves the window (_fit_height).
+const KEEP_TOP_FOOT := 16.0
 
 
 ## A panel's height: [member height] where the window has it, its body
