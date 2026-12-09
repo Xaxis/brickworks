@@ -1,14 +1,28 @@
-## Along the top of the model while a sub-assembly is being edited: which
-## one, that what is put down goes into it and that its copies follow, and
-## the way out. In the strip above the model (Main's notices), not over
-## it: it sat over the model's top middle, where a click on a part landed
-## on the banner.
+## While a sub-assembly is being edited: where you are, as a path, "Orrery ›
+## Gear trains", each level above a way back to it, then Done (uxaudit6 item
+## 5: inside a sub-model only the status line's 12 px "Editing Gear trains —
+## Esc when done" said so, and Esc was the only way out). Never over the
+## model: it sat over the model's top middle once, where a click on a part
+## landed on it. On a phone and in Simple it is a line of the notices' strip
+## (Main._notices), in the theme's Notice role; under the studio's frame
+## that strip is the bell's, so Main puts it at the head of the model's
+## column as a bar of its own, in the strip's FrameNotices role ([method
+## as_bar]).
 class_name AssemblyBanner
 extends PanelContainer
 
 var assemblies: Assemblies
+## The model's name, the path's first step (ModelBar.model_name).
+var model_name: Callable = func() -> String: return tr("Model")
 
-var _words: Label
+## A level as wide as its words, up to this: a long model's name ends in
+## "…" rather than pushing Done off a phone. Clipped with no width of their
+## own, the levels were drawn nothing wide.
+const STEP_MOST := 240.0
+
+var _path: HBoxContainer
+var _path_view: ScrollContainer
+var _copies: Label
 var _done: Button
 
 
@@ -17,25 +31,38 @@ func _ready() -> void:
 	set_meta(&"notice_title", "Sub-assembly")
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# A line of the strip in the theme's Notice role, light or dark as the
-	# app is, its Done the system's (themefaces): it drew a blue face of
-	# its own, dark in light, and Done was the engine's grey.
+	# app is, its Done the system's (themefaces): it drew a blue face of its
+	# own, dark in light, and Done was the engine's grey.
 	theme = BwTheme.theme()
-	theme_type_variation = &"Notice"
-	# The strip's width, as every line of it (Main): its words then Done at
-	# the right, the words wrapping at a word where they and Done do not fit
-	# side by side (NoticeRows). Done is never pushed off and no word is cut:
-	# at 150% on a phone the banner was 264 units in a window of 232
-	# (wingreview3 F5), and the strip's width is the window's at most.
+	if theme_type_variation.is_empty():
+		theme_type_variation = &"Notice"
 	size_flags_horizontal = Control.SIZE_FILL
-	var row := NoticeRows.new()
+	var row := HBoxContainer.new()
+	row.theme_type_variation = &"ButtonRow"
 	add_child(row)
-	_words = Label.new()
-	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_words.mouse_filter = Control.MOUSE_FILTER_PASS
-	row.add_child(_words)
+	# The path takes the room Done leaves and gives way at its right, the
+	# level being edited scrolled into sight: Done is never pushed off, at
+	# 150% on a phone either (wingreview3 F5: 264 units in a window of 232).
+	_path_view = ScrollContainer.new()
+	_path_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_path_view.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_path_view.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_path_view.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.add_child(_path_view)
+	_path = HBoxContainer.new()
+	_path.name = "AssemblyPath"
+	_path.theme_type_variation = &"ButtonRow"
+	_path.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_path_view.add_child(_path)
+	_copies = Label.new()
+	_copies.theme_type_variation = &"StatusText"
+	_copies.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_copies.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.add_child(_copies)
 	_done = Look.strip_button("Done", false)
+	_done.name = "AssemblyDone"
 	_done.tooltip_text = "Stop editing inside it   Esc"
+	_done.focus_mode = Control.FOCUS_ACCESSIBILITY
 	_done.pressed.connect(func() -> void: assemblies.leave())
 	row.add_child(_done)
 	assemblies.entered_changed.connect(_show)
@@ -43,21 +70,118 @@ func _ready() -> void:
 	_show(assemblies.entered)
 
 
+## A bar of the studio's frame at the head of the model's column, in the
+## notices strip's own role (FrameNotices), not a card in it.
+func as_bar() -> void:
+	theme_type_variation = &"FrameNotices"
+
+
+## The path to [param path] from the model: a quiet button for each level
+## above it, which goes back to it, "›" between, the level being edited
+## last in words; how many copies follow its changes; Done.
 func _show(path: String) -> void:
 	visible = not path.is_empty()
-	if not visible:
+	if not visible or _path == null:
 		return
+	for child: Node in _path.get_children():
+		_path.remove_child(child)
+		child.queue_free()
+	var top: String = str(model_name.call()).strip_edges()
+	_step(top if not top.is_empty() else tr("Model"), "", false)
+	var at: String = ""
+	for segment: String in Assemblies.segments(path):
+		at = Assemblies.join(at, segment)
+		_divider()
+		_step(Assemblies.label(at), at, at == path)
 	var copies: int = assemblies.copies_of(path).size()
-	# Whole lines, each with an entry in every language: "follow%s" with an
-	# "s" put after it had none, and German read the banner in English
-	# (langsweep). The parts " · " joins are found one by one (Language).
-	var editing: String = "Editing %s" % Assemblies.label(path)
-	_words.text = editing if copies == 0 else "%s  ·  %s" % [editing,
-		"its copy follows" if copies == 1 else "%d copies follow" % copies]
-	_words.tooltip_text = ("What you put down goes into it, and a click takes one part of it. "
+	# Whole lines, each with an entry in every language (langsweep).
+	_copies.text = "" if copies == 0 else ("its copy follows" if copies == 1 else "%d copies follow" % copies)
+	_copies.visible = copies > 0
+	tooltip_text = ("What you put down goes into it, and a click takes one part of it. "
 		+ "Every other copy is changed with it, mirrored where it is mirrored. "
 		+ "Esc or Done when finished.")
+	_to_end.call_deferred()
+
+
+## The level being edited in sight where the path is wider than its room.
+func _to_end() -> void:
+	if _path_view != null and is_instance_valid(_path_view):
+		_path_view.scroll_horizontal = int(_path.size.x)
+
+
+## One level of the path: the one being edited in words, any other a button
+## back to it ([param to]: "" the model itself).
+func _step(words: String, to: String, here: bool) -> void:
+	if here:
+		var label := Label.new()
+		label.name = "AssemblyHere"
+		label.theme_type_variation = &"PanelTitle"
+		label.text = words
+		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		label.mouse_filter = Control.MOUSE_FILTER_PASS
+		label.tooltip_text = tr("Editing %s") % words
+		_path.add_child(label)
+		_cap(label, words)
+		return
+	var back := Button.new()
+	back.name = "AssemblyBack" if to.is_empty() else "AssemblyUp"
+	back.theme_type_variation = &"QuietButton"
+	back.text = words
+	back.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	back.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	back.clip_text = true
+	back.focus_mode = Control.FOCUS_ACCESSIBILITY
+	back.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	back.tooltip_text = tr("Back to %s") % words
+	back.pressed.connect(func() -> void: assemblies.leave_to(to))
+	_path.add_child(back)
+	_cap(back, words)
+
+
+func _cap(step: Control, words: String) -> void:
+	var font: Font = step.get_theme_font(&"font")
+	if font == null:
+		return
+	var face: StyleBox = step.get_theme_stylebox(&"normal") if step is Button else null
+	var pad: float = face.get_minimum_size().x if face != null else 0.0
+	var wide: float = ceilf(font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		step.get_theme_font_size(&"font_size")).x + pad)
+	step.custom_minimum_size.x = minf(wide, STEP_MOST)
+
+
+func _divider() -> void:
+	var mark := Label.new()
+	mark.theme_type_variation = &"StatusText"
+	mark.text = "›"
+	mark.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_path.add_child(mark)
+
+
+## The path's levels in words, the model first: what a check reads.
+func path_words() -> PackedStringArray:
+	var out := PackedStringArray()
+	if _path == null:
+		return out
+	for child: Node in _path.get_children():
+		if child.is_queued_for_deletion():
+			continue
+		if child is Button:
+			out.append((child as Button).text)
+		elif child is Label and (child as Label).text != "›":
+			out.append((child as Label).text)
+	return out
 
 
 func controls_by_name() -> Dictionary:
-	return {"assembly_done": _done} if visible else {}
+	if not visible:
+		return {}
+	# Done, the model's step and the level just above the one being edited.
+	var out: Dictionary = {"assembly_done": _done}
+	for child: Node in _path.get_children():
+		if child is Button and not child.is_queued_for_deletion():
+			out["assembly_back" if child.name == &"AssemblyBack" else "assembly_up"] = child
+	return out
