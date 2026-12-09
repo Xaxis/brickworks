@@ -471,9 +471,14 @@ func _ready() -> void:
 	_bar.custom_minimum_size = Vector2(BAR_WIDTH, 0)
 	_bar.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(_bar)
+	# The status line's words and a chip for Cancel, the theme's of the
+	# moment, wherever the line is put (a phone's foot row has no theme of
+	# its own), following a turn (themefaces): white at 92% and a white face
+	# read nothing on the light status line.
+	theme = BwTheme.theme()
+	BwTheme.follows(self)
 	_words = Label.new()
-	_words.add_theme_font_size_override("font_size", 12)
-	_words.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
+	_words.theme_type_variation = &"StatusText"
 	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_words.clip_text = true
 	# Cut short at a word, never inside one.
@@ -485,18 +490,7 @@ func _ready() -> void:
 	_cancel.text = "Cancel"
 	_cancel.tooltip_text = "Stop this and leave the model as it was"
 	_cancel.focus_mode = Control.FOCUS_NONE
-	_cancel.add_theme_font_size_override("font_size", 11)
-	for state: String in ["normal", "hover", "pressed"]:
-		var face := StyleBoxFlat.new()
-		face.bg_color = Color(1, 1, 1, {"normal": 0.08, "hover": 0.16, "pressed": 0.24}[state])
-		face.border_color = Color(1, 1, 1, 0.14)
-		face.set_border_width_all(1)
-		face.set_corner_radius_all(4)
-		face.content_margin_left = 8
-		face.content_margin_right = 8
-		face.content_margin_top = 0
-		face.content_margin_bottom = 0
-		_cancel.add_theme_stylebox_override(state, face)
+	_cancel.theme_type_variation = &"Chip"
 	_cancel.pressed.connect(func() -> void:
 		var job: Job = Working.current()
 		if job != null:
@@ -599,7 +593,10 @@ class _Bar extends Control:
 	func _draw() -> void:
 		var height: float = 6.0
 		var track := Rect2(0, (size.y - height) / 2.0, size.x, height)
-		draw_rect(track, Color(1, 1, 1, 0.12))
+		# The track the line role's strong hairline, the fill the focus
+		# colour, the theme's of the moment: white at 12% was no track on
+		# the light status line.
+		draw_rect(track, BwTokens.colour("line_strong", BwTheme.dark))
 		var fill: Rect2
 		if _share >= 0.0:
 			fill = Rect2(track.position, Vector2(track.size.x * _share, height))
@@ -607,4 +604,4 @@ class _Bar extends Control:
 			var width: float = track.size.x * Working.RUNNER
 			fill = Rect2(track.position + Vector2((track.size.x - width) * _run, 0),
 				Vector2(width, height))
-		draw_rect(fill, Color(0.36, 0.6, 1.0, 0.95))
+		draw_rect(fill, BwTokens.colour("focus", BwTheme.dark))

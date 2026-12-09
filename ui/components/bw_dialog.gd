@@ -779,9 +779,12 @@ func _content_grew() -> void:
 	await get_tree().process_frame
 	_refit_owed = false
 	if is_shown():
-		# Where its top rests now (centred in its frame), before the fit.
+		# Where its top rests now, as drawn, before the fit: the frame (a
+		# CenterContainer) floors where it centres, so a panel of a fractional
+		# height sat half a unit off the formula's centre, and kept there its
+		# rows moved by that half (picklist, after uxfixJ's parts table).
 		var room: float = (_frame.get_parent() as Control).size.y
-		var top: float = (_frame.offset_top + room - _panel.size.y) * 0.5
+		var top: float = _frame.position.y + _panel.position.y
 		_refit()
 		_keep_top(top, room)
 
@@ -806,10 +809,12 @@ func _keep_top(top: float, room: float) -> void:
 		var given: float = minf(over, _scroll.custom_minimum_size.y)
 		_scroll.custom_minimum_size.y -= given
 		tall -= given
-	var at: float = clampf(top, 0.0, maxf(room - tall, 0.0))
-	# The frame centres what it holds between its top and the window's foot:
-	# its top set so the centre falls at [param at].
-	_frame.offset_top = 2.0 * at - room + tall
+	# The frame centres what it holds between its top and the window's foot,
+	# flooring its offset: its top set so the panel's top falls at [param at]
+	# to the unit, whatever fraction the panel's height has.
+	var slack: float = floorf(room - tall)
+	var at: float = clampf(roundf(top), 0.0, maxf(slack, 0.0))
+	_frame.offset_top = 2.0 * at - slack
 
 
 ## The frames a dialog is up before a change of its content keeps its top:

@@ -186,6 +186,15 @@
 							"tip": ""
 						},
 						{
+							"line": true
+						},
+						{
+							"name": "export_csv",
+							"words": "Parts list (.csv)",
+							"key": "",
+							"tip": "A spreadsheet of the parts, or a shop's bulk-add box"
+						},
+						{
 							"name": "export_bricklink",
 							"words": "BrickLink wanted list (.xml)",
 							"key": "",
@@ -1765,6 +1774,18 @@
 					"tip": "Comments pinned to the model's parts, kept with it, and a new one on the part selected"
 				},
 				{
+					"name": "challenge",
+					"words": "This month's challenge…",
+					"key": "",
+					"tip": "The challenge open now: its rules ticked on this model as you build, and Publish to enter"
+				},
+				{
+					"name": "challenge_enter",
+					"words": "Enter the challenge…",
+					"key": "",
+					"tip": "Open Share: Enter there publishes and enters it in one press"
+				},
+				{
 					"line": true
 				},
 				{
@@ -1791,7 +1812,7 @@
 				{
 					"name": "settings",
 					"words": "Settings…",
-					"key": ",",
+					"key": "Ctrl+,",
 					"tip": "Which way the wheel zooms, and what the middle button does"
 				},
 				{
@@ -1820,7 +1841,7 @@
 				{
 					"name": "search_parts",
 					"words": "Search the parts",
-					"key": "",
+					"key": "/",
 					"tip": "Type a part's name or number to find it in the parts"
 				},
 				{
@@ -2252,6 +2273,7 @@
 		"export_io": "",
 		"export_3d": "",
 		"export_picture": "",
+		"export_csv": "",
 		"export_bricklink": "",
 		"export_all": "",
 		"export_rebrickable": "",
@@ -2265,6 +2287,8 @@
 		"together": "",
 		"comments": "",
 		"together_point": "alt-W",
+		"challenge": "",
+		"challenge_enter": "",
 		"clear": "",
 		"account": "",
 		"quit": "Ctrl-Q",
@@ -2470,7 +2494,7 @@
 		"hidden_colours": "",
 		"reseat": "",
 		"connector": "",
-		"settings": ",",
+		"settings": "Ctrl-,",
 		"sound": "",
 		"sound_settings": "",
 		"keys": "F1",

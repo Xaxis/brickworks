@@ -742,7 +742,7 @@ const SLOW_FROM: Dictionary = {
 	"select_alike": 2000, "select_inverse": 2000, "parts_list": 2000,
 	"reseat": 2000,
 	"export_bricklink": 3000, "export_rebrickable": 3000, "pose": 3000,
-	"export_pickabrick": 3000,
+	"export_pickabrick": 3000, "export_csv": 3000,
 	# New first asks whether the model on the baseplate is saved as it is.
 	"new": 2000,
 	# And the rest command_probe found holding a frame a fifth of a second or
@@ -768,6 +768,7 @@ const DOING: Dictionary = {
 	"export_bricklink": "Exporting the BrickLink wanted list…",
 	"export_rebrickable": "Exporting the parts list…",
 	"export_pickabrick": "Exporting the Pick a Brick list…",
+	"export_csv": "Exporting the parts list…",
 	"render": "Opening Render…", "pose": "Opening Motions…",
 	"instructions": "Making the instructions…", "share": "Opening Share…",
 	"undo": "Undoing…", "redo": "Redoing…", "history": "Going back…",
@@ -935,6 +936,8 @@ const NEEDS: Dictionary = {
 	"export_submodels": "Make a sub-model first",
 	# pointat (APP_UX8 #17).
 	"together_point": "Start or join a session first: Tools › Build together",
+	"challenge": "No challenge is open just now",
+	"challenge_enter": "No challenge is open just now",
 }
 
 
@@ -974,7 +977,7 @@ func ticked(name: String) -> int:
 func key_words(name: String) -> String:
 	if not _commands.has(name):
 		return ""
-	return Keymap.written(name)
+	return key_text(Keymap.shown_key(name))
 
 
 ## The keys the engine names by what its source calls them — "QuoteLeft",
@@ -1089,18 +1092,23 @@ func _define() -> void:
 		"The model as a 3D file for Blender, AR or a 3D printer")
 	_add("export_picture", "Picture of the model (.png)", 0,
 		func() -> void: await app.get("_exports").take_picture(true), something)
-	_add("export_bricklink", "BrickLink wanted list (.xml)", 0,
+	# The lists a shop or a spreadsheet takes, in the words the parts list's
+	# and What do I need?'s Buy or export use (ShopMenu.WORDS, uxaudit5 #6).
+	_add("export_csv", ShopMenu.WORDS["csv"], 0,
+		func() -> void: await app.get("_exports").shop_list("csv", {}, true),
+		something, ShopMenu.TIPS["csv"])
+	_add("export_bricklink", ShopMenu.WORDS["bricklink"], 0,
 		func() -> void: await app.get("_exports").shop_list("bricklink", {}, true),
 		something)
 	_add("export_all", "All my models (.zip)", 0,
 		func() -> void: await app.get("_exports").all_models(true),
 		func() -> bool: return ModelStore.any_saved(),
 		"Every model saved here, as LDraw files in one .zip: a copy of your own")
-	_add("export_rebrickable", "Rebrickable parts list (.csv)", 0,
+	_add("export_rebrickable", ShopMenu.WORDS["rebrickable"], 0,
 		func() -> void: await app.get("_exports").shop_list("rebrickable", {}, true),
 		something)
 	# picklist: LEGO's own shop (src/ui/exports.gd, ShopLists.pick_a_brick).
-	_add("export_pickabrick", "LEGO® Pick a Brick list (.csv)", 0,
+	_add("export_pickabrick", ShopMenu.WORDS["pickabrick"], 0,
 		func() -> void: await app.get("_exports").shop_list("pickabrick", {}, true),
 		something, "LEGO® element numbers and how many of each, to upload at LEGO® Pick a "
 			+ "Brick, 400 to a file; the parts with no number known are named")
@@ -1137,6 +1145,17 @@ func _define() -> void:
 	_add("together_point", "Point it out to the others", 0, _point_out, _in_together,
 		"Everyone in your Build together session sees the part under the pointer, or the parts "
 		+ "selected, outlined in your colour with your name for 5 seconds; Esc takes it back")
+	# The month's challenge (or this week's quick build) from the menus and
+	# Find a command, as from the bell's line (ChallengeLine): searched for
+	# "challenge", nothing came (uxaudit5). Greyed while none is open.
+	var challenge_open: Callable = func() -> bool:
+		return app.has_method(&"challenge_about") and not (app.call("challenge_about") as Dictionary).is_empty()
+	_add("challenge", "This month's challenge…", 0, func() -> void: app.call("open_challenge"),
+		challenge_open, "The challenge open now: its rules ticked on this model as you build, "
+		+ "and Publish to enter")
+	_add("challenge_enter", "Enter the challenge…", 0, func() -> void: app.call("_share_wanted"),
+		func() -> bool: return challenge_open.call() and something.call(),
+		"Open Share: Enter there publishes and enters it in one press")
 	_add("clear", "Clear the baseplate…", 0, bar._ask_to_clear, something,
 		"Empty the baseplate. Asks first: it cannot be undone")
 	_add("account", "Account…", 0, func() -> void: bar.account_wanted.emit(),
@@ -2392,7 +2411,7 @@ func _show_key(popup: PopupMenu, index: int, found: Command) -> void:
 	# Laid out for a finger there is no keyboard to press them on: a phone's
 	# menus said Ctrl+S, Ctrl+K and a lone comma (the lead, loose410). The
 	# keys still work where a keyboard is plugged in.
-	var accel: int = 0 if Phone.on() else Keymap.key_of(found.name)
+	var accel: int = 0 if Phone.on() else Keymap.shown_key(found.name)
 	var shown: int = menu_accel(accel)
 	var words: String = popup.get_item_text(index).get_slice(KEY_AFTER, 0)
 	popup.set_item_text(index, words + (KEY_AFTER + key_text(accel)
@@ -4021,7 +4040,10 @@ func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> 
 		"parts":
 			var shown: bool = bool(own.get("parts", true))
 			change = {"parts": not shown}
-			words = "step %d's parts list %s" % [number, "left off" if shown else "shown"]
+			# Said as what was done, as the history's other words are ("laid 3
+			# bricks"): "Undid: step 1's parts list left off" read as nothing a
+			# person says (uxaudit5).
+			words = "%s step %d's parts list" % ["hid" if shown else "showed", number]
 		"callout":
 			var unit: String = _attached(at, section)
 			if unit.is_empty():

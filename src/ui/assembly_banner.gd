@@ -1,12 +1,13 @@
-## While a sub-assembly is being edited: where you are, as a path at the head
-## of the model view, "Orrery › Gear trains", each level above a way back to
-## it, then Done (uxaudit6 item 5: inside a sub-model only the status line's
-## 12 px "Editing Gear trains — Esc when done" said so, and Esc was the only
-## way out). A bar of its own above the model, in the column with it, never
-## over it: it sat over the model's top middle once, where a click on a part
+## While a sub-assembly is being edited: where you are, as a path, "Orrery ›
+## Gear trains", each level above a way back to it, then Done (uxaudit6 item
+## 5: inside a sub-model only the status line's 12 px "Editing Gear trains —
+## Esc when done" said so, and Esc was the only way out). Never over the
+## model: it sat over the model's top middle once, where a click on a part
 ## landed on it. On a phone and in Simple it is a line of the notices' strip
-## (Main._notices); under the studio's frame that strip is the bell's, so
-## Main puts it at the head of the model's column (Main._build_ui).
+## (Main._notices), in the theme's Notice role; under the studio's frame
+## that strip is the bell's, so Main puts it at the head of the model's
+## column as a bar of its own, in the strip's FrameNotices role ([method
+## as_bar]).
 class_name AssemblyBanner
 extends PanelContainer
 
@@ -14,7 +15,13 @@ var assemblies: Assemblies
 ## The model's name, the path's first step (ModelBar.model_name).
 var model_name: Callable = func() -> String: return tr("Model")
 
+## A level as wide as its words, up to this: a long model's name ends in
+## "…" rather than pushing Done off a phone. Clipped with no width of their
+## own, the levels were drawn nothing wide.
+const STEP_MOST := 240.0
+
 var _path: HBoxContainer
+var _path_view: ScrollContainer
 var _copies: Label
 var _done: Button
 
@@ -23,39 +30,50 @@ func _ready() -> void:
 	# Its folded line's words in Simple on a phone (SimpleLayer.NOTICE_TITLE).
 	set_meta(&"notice_title", "Sub-assembly")
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	# The status line's face, its one line at the top: a bar of the frame,
-	# not a notice's blue box. Its own theme, so it turns light with the
-	# frame (BwTheme.redress): the model's column has none, and the bar
-	# stayed dark in the light theme.
+	# A line of the strip in the theme's Notice role, light or dark as the
+	# app is, its Done the system's (themefaces): it drew a blue face of its
+	# own, dark in light, and Done was the engine's grey.
 	theme = BwTheme.theme()
-	theme_type_variation = &"StatusBar"
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if theme_type_variation.is_empty():
+		theme_type_variation = &"Notice"
+	size_flags_horizontal = Control.SIZE_FILL
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.theme_type_variation = &"ButtonRow"
 	add_child(row)
+	# The path takes the room Done leaves and gives way at its right, the
+	# level being edited scrolled into sight: Done is never pushed off, at
+	# 150% on a phone either (wingreview3 F5: 264 units in a window of 232).
+	_path_view = ScrollContainer.new()
+	_path_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_path_view.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_path_view.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_path_view.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.add_child(_path_view)
 	_path = HBoxContainer.new()
 	_path.name = "AssemblyPath"
 	_path.add_theme_constant_override("separation", 6)
-	_path.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_path.clip_contents = true
-	row.add_child(_path)
+	_path.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_path_view.add_child(_path)
 	_copies = Label.new()
 	_copies.theme_type_variation = &"StatusText"
 	_copies.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_copies.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_child(_copies)
-	_done = Button.new()
+	_done = Look.strip_button("Done", false)
 	_done.name = "AssemblyDone"
-	_done.theme_type_variation = &"SecondaryButton"
-	_done.text = "Done"
 	_done.tooltip_text = "Stop editing inside it   Esc"
 	_done.focus_mode = Control.FOCUS_ACCESSIBILITY
-	_done.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_done.pressed.connect(func() -> void: assemblies.leave())
 	row.add_child(_done)
 	assemblies.entered_changed.connect(_show)
 	assemblies.changed.connect(func() -> void: _show(assemblies.entered))
 	_show(assemblies.entered)
+
+
+## A bar of the studio's frame at the head of the model's column, in the
+## notices strip's own role (FrameNotices), not a card in it.
+func as_bar() -> void:
+	theme_type_variation = &"FrameNotices"
 
 
 ## The path to [param path] from the model: a quiet button for each level
@@ -82,6 +100,13 @@ func _show(path: String) -> void:
 	tooltip_text = ("What you put down goes into it, and a click takes one part of it. "
 		+ "Every other copy is changed with it, mirrored where it is mirrored. "
 		+ "Esc or Done when finished.")
+	_to_end.call_deferred()
+
+
+## The level being edited in sight where the path is wider than its room.
+func _to_end() -> void:
+	if _path_view != null and is_instance_valid(_path_view):
+		_path_view.scroll_horizontal = int(_path.size.x)
 
 
 ## One level of the path: the one being edited in words, any other a button
@@ -113,12 +138,6 @@ func _step(words: String, to: String, here: bool) -> void:
 	back.pressed.connect(func() -> void: assemblies.leave_to(to))
 	_path.add_child(back)
 	_cap(back, words)
-
-
-## A level as wide as its words, up to [constant STEP_MOST]: a long model's
-## name ends in "…" rather than pushing Done off a phone. Clipped with no
-## width of their own, the levels were drawn nothing wide.
-const STEP_MOST := 240.0
 
 
 func _cap(step: Control, words: String) -> void:

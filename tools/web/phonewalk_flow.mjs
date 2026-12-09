@@ -783,12 +783,19 @@ function person(page, cdp, width, height, size, choosers) {
         await tap(tileAt);
         await told(async () => Boolean((await controls())[`phone_row_${row}`]));
       }
-      const top = head.y + head.h / 2 + 6;
-      const bottom = panel.y + panel.h / 2 - 6;
+      const headFoot = head.y + head.h / 2;
+      const foot = panel.y + panel.h / 2;
+      const top = headFoot + 6;
+      const bottom = foot - 6;
       for (let n = 0; n < 40; n++) {
         const at = await where(`phone_row_${row}`, 8);
         if (!at) return false;
-        if (at.y - at.h / 2 >= top && at.y + at.h / 2 <= bottom) {
+        // In sight: not cut off by its list (Main._page_places tells
+        // "clipped"), between the head and the panel's foot. A tablet's
+        // side panel runs its list to its very foot, so the last row ends a
+        // point above it, and 6 points more asked a scroll the list has no
+        // room for (dialogs_flow, rel-m413).
+        if (!at.clipped && at.y - at.h / 2 >= headFoot - 1 && at.y + at.h / 2 <= foot + 1) {
           tally = counted;
           count((opened ? 1 : 0) + (menuOpened ? 1 : 0));
           if (tally) {
@@ -801,8 +808,13 @@ function person(page, cdp, width, height, size, choosers) {
           await page.waitForTimeout(1200);
           return true;
         }
+        // Cut off at the list's top (it says where the list shows): dragged
+        // down; else up, by what is out of sight and past the finger's slop.
+        const edge = at.list ? at.list.y - at.list.h / 2 : headFoot;
         const span = (bottom - top) * 0.6;
-        const by = at.y < top ? Math.min(top - at.y + 40, span) : -Math.min(at.y - bottom + 40, span);
+        const by = at.y - at.h / 2 < edge + 1
+          ? Math.min(Math.max(top - (at.y - at.h / 2), 0) + 24, span)
+          : -Math.min(Math.max(at.y + at.h / 2 - bottom, 0) + 24, span);
         const from = by > 0 ? top + 12 : bottom - 12;
         await drag({ x: panel.x, y: from }, { x: panel.x, y: from + by }, 16, 400);
         drags += 1;

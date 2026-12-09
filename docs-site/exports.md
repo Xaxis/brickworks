@@ -48,7 +48,7 @@ ui:each sub-model as its own file
 
 ## Buy the parts {#shop-lists}
 
-The parts list ([[P]], or **Build › Parts list**) counts every part by colour, and has a button for each shop under it. The BrickLink and Rebrickable lists group the parts by lot, the way shops sell them. With [your collection](/docs/collection) set up, what you own is taken off first.
+The parts list ([[P]], or **Build › Parts list**) counts every part by colour, and its **Buy or export** menu writes it for a shop or a spreadsheet: **Parts list (.csv)**, **BrickLink wanted list (.xml)**, **Rebrickable parts list (.csv)** and **LEGO® Pick a Brick list (.csv)**. **File › Export** has the same four by the same names, and What do I need? the same menu for what is short. The BrickLink and Rebrickable lists group the parts by lot, the way shops sell them. With [your collection](/docs/collection) set up, what you own is taken off first.
 
 **LEGO® Pick a Brick** ([[Alt+L]]) writes the list LEGO® Pick a Brick uploads: each part's LEGO® element number and how many. Its upload takes 400 lines a file and 999 of an element, so a bigger model comes as several files (in a browser, one .zip of them). A part with no element number known (a few prints, old moulds, parts you made) is left off, and Brickworks names it, to buy elsewhere.
 
@@ -58,7 +58,7 @@ ui:parts lists for shops
 
 ### What the BrickLink list asks for {#bricklink}
 
-The arrow beside **BrickLink** on the parts list sets what the wanted list asks of each part, as BrickLink's upload reads it:
+**BrickLink wanted list choices…**, the row after the wanted list in the parts list's **Buy or export**, sets what the wanted list asks of each part, as BrickLink's upload reads it:
 
 - **Condition**: new or used, new only, or used only.
 - **Wanted list**: empty for your main list; for another, the number after `wantedMoreID=` in its address on BrickLink.

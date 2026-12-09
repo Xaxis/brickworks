@@ -354,8 +354,7 @@ func _note_whole(window: Rect2, tray: Array) -> void:
 	var layer: Control = _sheet().layer
 	for code: String in ["en", "de", "fr", "es"]:
 		Language.apply(code)
-		var note: String = layer.atr("Simple leaves %d parts alone: Full changes them"
-			+ " · in sub-assemblies, locked, tilted or bendy") % 2
+		var note: String = layer.atr("%d parts can only be changed in Full") % 2
 		layer.call("_say", note, 6000)
 		await _frames(3)
 		var shown: Array = _said_shown()

@@ -156,7 +156,10 @@ const browser = await launch({ signedOut: true });
 const renewals = new Map();
 const labels = new WeakMap();
 
-async function context({ as = null, width = 1280, height = 900, phone = false, dark = false } = {}) {
+// [assistant]: this browser turned the assistant on (web/kit.js
+// assistantOn), as the people here who enter or vote for a model built
+// with it have; off, /challenge shows the hand group alone (uxaudit5).
+async function context({ as = null, width = 1280, height = 900, phone = false, dark = false, assistant = true } = {}) {
   const made = await browser.newContext({ viewport: { width, height }, extraHTTPHeaders: headers,
     colorScheme: dark ? "dark" : "light",
     ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
@@ -170,6 +173,11 @@ async function context({ as = null, width = 1280, height = 900, phone = false, d
     await made.addInitScript(([name, value]) => {
       try { if (!localStorage.getItem(name)) localStorage.setItem(name, value); } catch {}
     }, [STORAGE_KEY, JSON.stringify(as.kept)]);
+  }
+  if (assistant) {
+    await made.addInitScript(() => {
+      try { localStorage.setItem("brickworks.assistant", "on"); } catch {}
+    });
   }
   return made;
 }
@@ -506,7 +514,10 @@ try {
   // --- 4. /challenge signed out ----------------------------------------------
   console.log("/challenge, signed out");
   for (const [width, height, phone, dark] of [[1280, 900, false, false], [390, 844, true, true]]) {
-    const visitor = await context({ width, height, phone, dark });
+    // The phone's visitor never turned the assistant on: its group is not
+    // shown to them, nor said in the way in (uxaudit5).
+    const assistant = width === 1280;
+    const visitor = await context({ width, height, phone, dark, assistant });
     const page = await visitor.newPage();
     listen(page, `visitor at ${width} px`);
     await page.goto(`${site}/challenge?tests=1`, { waitUntil: "load" });
@@ -517,12 +528,18 @@ try {
     // The page as the best contest pages are (challengepage): its status, a
     // live countdown, its numbers, Enter beside Share, the groups as tabs
     // with their counts, Vote on each card.
-    for (const [what, ok] of judged(d, { state: "open", groups: { hand: 1, assistant: 1 }, signedIn: false })) check(`...${what}`, ok);
+    for (const [what, ok] of judged(d, { state: "open", groups: { hand: 1, assistant: 1 }, signedIn: false, assistant })) check(`...${what}`, ok);
     const hand = d.groups.hand || { entries: [] };
     const helped = d.groups.assistant || { entries: [] };
     check(`...Built by hand: ${hand.entries.map((one) => one.id).join(",")}; with the assistant: ${helped.entries.map((one) => one.id).join(",")}; `
-      + `over them "${d.voteSaid}"`, hand.entries[0]?.id === ids.house && hand.entries[0].card && helped.entries[0]?.id === ids.shed
+      + `over them "${d.voteSaid}"`, hand.entries[0]?.id === ids.house && hand.entries[0].card
+      && (assistant ? helped.entries[0]?.id === ids.shed : !helped.entries.length)
       && /Votes stay hidden until it ends/.test(d.voteSaid));
+    if (!assistant) {
+      const note = await page.evaluate(() => document.getElementById("enter-note")?.textContent || "");
+      check(`...the assistant's off: no tab of its group and the way in says nothing of it ("${note}")`,
+        !d.tabs.some((one) => one.way === "assistant") && !/assistant/i.test(note));
+    }
     check(`...nothing sideways at ${width} px`, !(await sideways(page)));
     // The countdown runs: a second later its seconds are not what they were.
     const ticks = await page.evaluate(async () => {
