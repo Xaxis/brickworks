@@ -1,6 +1,7 @@
 ## One Steps surface (uxfixM, uxaudit6 #3): the left panel's Steps list and the
 ## timeline edit the same steps the same way, in the theme's ground.
 ##
+##   godot --path . --resolution 1440x900 --script src/dev/uxfixm_steps_probe.gd
 ##   PROBE_SIZE=1440x900 tools/probe.sh uxfixm_steps_probe --pictures=DIR
 ##   PROBE_SIZE=390x844 tools/probe.sh uxfixm_steps_probe --pictures=DIR --touch
 ##

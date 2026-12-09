@@ -126,6 +126,9 @@ func _ask_soon() -> void:
 func open() -> void:
 	var began: int = Time.get_ticks_usec()
 	set_process(is_visible_in_tree())
+	# Edits made while it was away (a step named on the timeline) shown.
+	if shell.builder != null and _edits_seen >= 0 and shell.builder.history_depth() != _edits_seen:
+		_remake = true
 	_refresh()
 	opened_ms = (Time.get_ticks_usec() - began) / 1000.0
 
@@ -158,9 +161,14 @@ func _refresh() -> void:
 	var steps_bar: Node = _timeline()
 	if steps_bar != null and steps_bar.visible:
 		var shown: Array = steps_bar.call("steps")
-		if key != _plan_key or shown != _plan or _rows.size() != shown.size():
+		if _remake or key != _plan_key or shown != _plan or _rows.size() != shown.size():
+			_remake = false
 			_show(shown, key)
 		return
+	# Without the timeline, an edit's steps are the plan worked out again.
+	if _remake:
+		_remake = false
+		_plan_key = []
 	if key == _plan_key:
 		if _rows.size() != _plan.size():
 			_show(_plan, key)
@@ -225,10 +233,27 @@ func _on_rebuilt(_bricks: int, _batches: int, _triangles: int) -> void:
 
 
 func _process(_delta: float) -> void:
+	# An edit or an undo while the list shows (a step merged, named, moved
+	# from its own menu or the timeline): its rows made again once the
+	# timeline has its steps, its pictures kept. A step edit moves no part,
+	# so the world's rebuild never said it, and a merge from a row's menu
+	# left the list a row too many (uxaudit6 #3).
+	var depth: int = shell.builder.history_depth() if shell.builder != null else -1
+	if depth != _edits_seen:
+		if _edits_seen >= 0:
+			_changed_at = Time.get_ticks_msec()
+			_remake = true
+		_edits_seen = depth
 	if _changed_at > 0 and Time.get_ticks_msec() - _changed_at >= SETTLE_MS:
 		_changed_at = 0
 		_refresh()
 	_light_shown()
+
+
+## The undo history's depth when the rows were last made (-1 before any).
+var _edits_seen: int = -1
+## The rows owed again whatever the plan's key says: an edit changed the steps.
+var _remake: bool = false
 
 
 ## The rows of [param steps], made again.
