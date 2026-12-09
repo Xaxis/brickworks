@@ -83,6 +83,15 @@ func stock_list(shop: String, stock: Inventory, named_as: String = "", asking: b
 		wants: ShopLists.Wants = null) -> String:
 	if shop == "pickabrick":
 		return await _pick_a_brick(stock, asking, named_as)
+	# The parts list itself (ShopMenu's "Parts list (.csv)"), as the parts
+	# list's Buy or export writes it: a spreadsheet, or a shop's bulk-add box.
+	if shop == "csv":
+		var where: String = await _where(_file("csv", "_parts", named_as), asking)
+		if where.is_empty():
+			return ""
+		var written: String = _give(stock.to_csv(), where.get_file(), "text/csv", where.get_base_dir())
+		say.call(written)
+		return written
 	var made: Dictionary
 	var file_name: String
 	var mime: String

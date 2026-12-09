@@ -131,10 +131,10 @@ ratchet() {  # NAME CEILING PATTERN [GLOBS...]: one count of the app's code agai
     return 1
   fi
 }
-ratchet "colours, sizes and boxes set on one control (add_theme_*_override, theme_override_)" 1308 \
+ratchet "colours, sizes and boxes set on one control (add_theme_*_override, theme_override_)" 1279 \
   'add_theme_[a-z_]+_override\(|theme_override_(colors|constants|fonts|font_sizes|icons|styles)/' \
   --include='*.gd' --include='*.tscn' || exit 1
-ratchet "boxes drawn by hand (StyleBoxFlat.new, a StyleBoxFlat in a scene)" 111 \
+ratchet "boxes drawn by hand (StyleBoxFlat.new, a StyleBoxFlat in a scene)" 110 \
   'StyleBoxFlat\.new\(|type="StyleBoxFlat"' --include='*.gd' --include='*.tscn' || exit 1
 # The app makes none of the engine's dialogs (lookrules2, 12-07: 16 to 7, the
 # rest words in comments). The 7 left are each about the one it cannot make

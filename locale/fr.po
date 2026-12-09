@@ -22076,6 +22076,155 @@ msgstr "%s de ce qu'il peut"
 msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
 msgstr "contraintes : le rouge porte plus qu'il ne peut, l'orange plus de la moitié — pointez une pièce pour voir ce qu'elle porte"
 
+msgid "Buy or export"
+msgstr "Acheter ou exporter"
+
+msgid "The parts as a list for a shop or a spreadsheet"
+msgstr "Les pièces en liste pour une boutique ou un tableur"
+
+msgid "Parts list (.csv)"
+msgstr "Liste des pièces (.csv)"
+
+msgid "A spreadsheet of the parts, or a shop's bulk-add box"
+msgstr "Un tableau des pièces, ou le champ d'ajout groupé d'une boutique"
+
+msgid "A BrickLink wanted list, to upload under Wanted › Upload"
+msgstr "Une liste de souhaits BrickLink, à téléverser sous Wanted › Upload"
+
+msgid "A Rebrickable parts list, to import into a list of your own"
+msgstr "Une liste de pièces Rebrickable, à importer dans une liste à vous"
+
+msgid "LEGO® element numbers and how many of each, to upload at LEGO® Pick a Brick: the parts it has no number for are named"
+msgstr "Les numéros d'élément LEGO® et leur nombre, à téléverser sur LEGO® Pick a Brick : les pièces sans numéro sont nommées"
+
+msgid "BrickLink wanted list choices…"
+msgstr "Options de la liste de souhaits BrickLink…"
+
+msgid "New or used, which of your wanted lists, and an email when one is listed"
+msgstr "Neuf ou d'occasion, laquelle de vos listes de souhaits, et un e-mail quand une pièce est mise en vente"
+
+msgid "Count"
+msgstr "Nombre"
+
+msgid "Part"
+msgstr "Pièce"
+
+msgid "Number"
+msgstr "Numéro"
+
+msgid "Short of"
+msgstr "Manque"
+
+msgid "Kept in"
+msgstr "Rangée dans"
+
+msgid "Not in the library"
+msgstr "Pas dans la bibliothèque"
+
+msgid "Add a set: its number or name, like 10237 or Tower of Orthanc"
+msgstr "Ajouter un set : son numéro ou son nom, comme 10237 ou Tower of Orthanc"
+
+msgid "I have it"
+msgstr "Je l'ai"
+
+msgid "Add the set typed, or the first one found, to what you own: one copy a press"
+msgstr "Ajouter le set saisi, ou le premier trouvé, à ce que vous possédez : un exemplaire par clic"
+
+msgid "Bring in from…"
+msgstr "Importer depuis…"
+
+msgid "Bring in from"
+msgstr "Importer depuis"
+
+msgid "Your Rebrickable account, an export from Rebrickable or BrickLink, or a photo of a set"
+msgstr "Votre compte Rebrickable, un export de Rebrickable ou de BrickLink, ou la photo d'un set"
+
+msgid "Rebrickable account…"
+msgstr "Compte Rebrickable…"
+
+msgid "Rebrickable export (.csv)…"
+msgstr "Export Rebrickable (.csv)…"
+
+msgid "BrickLink XML (.xml)…"
+msgstr "XML BrickLink (.xml)…"
+
+msgid "Photo of a set…"
+msgstr "Photo d'un set…"
+
+msgid "Save my sets (.csv)"
+msgstr "Enregistrer mes sets (.csv)"
+
+msgid "Save my sets (.xml)"
+msgstr "Enregistrer mes sets (.xml)"
+
+msgid "No set has “%s” in its number or name"
+msgstr "Aucun set n'a « %s » dans son numéro ou son nom"
+
+msgid "Add %s to what you own"
+msgstr "Ajouter %s à ce que vous possédez"
+
+msgid "Your Rebrickable API key"
+msgstr "Votre clé d'API Rebrickable"
+
+msgid "rebrickable.com › Settings › API"
+msgstr "rebrickable.com › Settings › API"
+
+msgid "Or your username and password below"
+msgstr "Ou votre nom d'utilisateur et votre mot de passe ci-dessous"
+
+msgid "Username"
+msgstr "Nom d'utilisateur"
+
+msgid "Password"
+msgstr "Mot de passe"
+
+msgid "Used once to make a token, and not kept"
+msgstr "Utilisé une fois pour créer un jeton, et non conservé"
+
+msgid "No inventory known for this set"
+msgstr "Aucun inventaire connu pour ce set"
+
+msgid "%d minifigure"
+msgid_plural "%d minifigures"
+msgstr[0] "%d minifigurine"
+msgstr[1] "%d minifigurines"
+
+msgid "Add a copy of %s"
+msgstr "Ajouter un exemplaire de %s"
+
+msgid "Added another %s"
+msgstr "Un autre %s ajouté"
+
+msgid "Take this set out of your collection"
+msgstr "Retirer ce set de votre collection"
+
+msgid "Take this minifigure out of your collection"
+msgstr "Retirer cette minifigurine de votre collection"
+
+msgid "Their parts are not counted: no list of what is in each is here"
+msgstr "Leurs pièces ne sont pas comptées : aucune liste de leur contenu n'est disponible ici"
+
+msgid "%d%% yours"
+msgstr "%d %% à vous"
+
+msgid "You have all %s pieces"
+msgstr "Vous avez les %s pièces"
+
+msgid "%s short; %d%% in any colour"
+msgstr "%s manquantes ; %d %% en n'importe quelle couleur"
+
+msgid "Exporting the parts list…"
+msgstr "Export de la liste des pièces…"
+
+msgid "%d short"
+msgstr "%d manquantes"
+
+msgid "You're %s short in %s. Rebuild from what you own…"
+msgstr "Il vous manque %s dans %s. Reconstruire avec ce que vous possédez…"
+
+msgid "Nothing here yet. Add a set by its number or name, or bring in what you own from Rebrickable, BrickLink or a photo."
+msgstr "Rien ici pour l'instant. Ajoutez un set par son numéro ou son nom, ou importez ce que vous possédez depuis Rebrickable, BrickLink ou une photo."
+
 msgid "Queue"
 msgstr "File d'attente"
 
