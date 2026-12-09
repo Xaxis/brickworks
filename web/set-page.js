@@ -344,7 +344,7 @@ function askForm(at) {
     img.loading = "lazy";
     const go = document.createElement("span");
     go.className = "go";
-    go.textContent = step ? say("See step {step} in 3D", { step: number(step) }) : say("See it in 3D");
+    go.textContent = step ? say("View step {step} in 3D", { step: number(step) }) : say("View in 3D");
     big.append(img, go);
     frame.replaceChildren(big);
     view = start3d(big, { margin: 0.08 });

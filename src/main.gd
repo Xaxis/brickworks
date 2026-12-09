@@ -9593,6 +9593,7 @@ func _build_ui() -> void:
 	_verbs.aim_again = _hover_again
 	_verbs.reopen = _bar.reopen
 	_verbs.reopen_words = _store.reopen_words
+	_verbs.open_colours = _paint_picker
 	_verbs.scenery = _store.scenery
 	_verbs.camera = _camera
 	# Select all asked again at a step: the timeline to its end, every step.
@@ -9652,6 +9653,17 @@ func _build_ui() -> void:
 		_frame.shell = _shell
 		add_child(_frame)
 		_frame.mount(column)
+		# A sub-assembly being edited: its path at the head of the model's
+		# column, each level a way back, and Done (AssemblyBanner). Under the
+		# frame the notices' strip stays down, its notes the bell's, so inside
+		# a sub-model only the status line's 12 px said so (uxaudit6 item 5).
+		# Above the model's room, in its column: the room's top is the
+		# column's (_model_rect), so the view does not slide as it shows.
+		if _phone == null and _shell.banner != null:
+			var head: Control = _notices.get_parent_control()
+			_shell.banner.reparent(head, false)
+			head.move_child(_shell.banner, _notices.get_index() + 1)
+			_shell.banner.as_bar()
 		# In Simple too (simpleshell): the top bar is the same, and what a
 		# command does there is Simple's own (SimpleLayer.run_command).
 		_bar.framed = true
@@ -9753,10 +9765,16 @@ func _build_ui() -> void:
 		# (toolcolumn, 12-07: no tool could be reached by keys).
 		_shell.focus_guard.zones = _keyboard_zones
 		_shell.focus_guard.bars = func() -> Array: return [_shell.bar, _frame.tool_bar]
+		# F6 from region to region, and the model's room one of Tab's stops,
+		# ringed while it has the keys by Tab or F6 (uxaudit6 #4).
+		_shell.focus_guard.regions = _keyboard_regions
+		_shell.focus_guard.model_rect = _model_rect
+		_over_model.set_meta(FocusGuard.MODEL_STOP, true)
 	_counts = _shell.status.counts
 
 	# The ruler, made as it is first taken out.
 	_verbs.make_measure = _make_measure
+	_verbs.aimed_by_keys = func() -> bool: return _aim_by_keys
 
 	# Make, Cable, hose or chain…: src/ui/flex_tool.gd, its panel in the
 	# column beside the model's, as Simulate's is.
@@ -10166,7 +10184,7 @@ func _make_assistant() -> void:
 		_watch_view()
 		if _out_of_view:
 			_camera.frame(_built_bounds())
-		_bar.say("Working — %d bricks so far" % count))
+		_bar.say("Working — %d parts so far" % count))
 	# What the slow frames were busy with, on the web (_watch_own_frames).
 	if OS.has_feature("web"):
 		_assistant_made.progress.connect(func(note: String) -> void:
@@ -11875,8 +11893,6 @@ var _columns: String = ""
 ## Set while the window, not a person, opens and folds the columns: what
 ## it does is not the person's layout to keep.
 var _arranging: bool = false
-## The columns Tab put away, to bring back.
-var _tabbed: Array = []
 ## Under the frame where the columns take turns: the left panel folded for
 ## the inspector or the assistant, to come back when that folds.
 var _frame_folded_left: bool = false
@@ -12890,6 +12906,26 @@ func _all_colours_shown() -> void:
 		_open_colours(_selection_card.controls_by_name().get("inspect_all_colours"))
 
 
+## Paint the selection with the selection's colour in hand already (Edit,
+## C, the command search): the one picker opened at the selection, by the
+## inspector's Colour row, or a phone's Colour sheet; a colour picked there
+## paints it (pick_colour). It opened nothing and said "pick another colour
+## in Colour", naming no place (uxaudit6 item 8). True when one opened.
+func _paint_picker() -> bool:
+	if _phone != null and is_instance_valid(_phone) and _phone.is_visible_in_tree() \
+			and _phone.has_method("open_colours"):
+		_phone.call("open_colours")
+		return true
+	var anchor: Control = _selection_card.controls_by_name().get("inspect_all_colours") \
+		if _selection_card != null else null
+	if anchor == null or not anchor.is_visible_in_tree():
+		anchor = _parts_dock.controls_by_name().get("parts_all_colours") if _parts_dock != null else null
+	if anchor == null or not anchor.is_visible_in_tree():
+		return false
+	_open_colours(anchor)
+	return true
+
+
 ## All colours: the one colour picker (ColourPicker) in a popover by
 ## [param anchor] (the inspector's All colours, the palette's), titled as the
 ## link that opens it, with its ×; as tall as the window has room for, its
@@ -13169,30 +13205,6 @@ func _bring_out_bin() -> void:
 	_bin_dock.set_open(true)
 
 
-## Tab: both columns away, for looking at the model, and back as they were.
-## Under the studio's frame, Focus the model (panelfold): the timeline and a
-## tool's panel with them, each to its rail.
-func _tab_columns() -> void:
-	if _left_rail != null:
-		focus_model()
-		return
-	var docks: Array[SideDock] = _docks()
-	if docks.any(func(dock: SideDock) -> bool: return dock.is_open()):
-		_tabbed = docks.filter(func(dock: SideDock) -> bool: return dock.is_open())
-		for dock: SideDock in docks:
-			dock.set_open(false)
-		return
-	var back: Array = _tabbed
-	if back.is_empty():
-		back = [_bin_dock]
-		if _columns == "wide":
-			back.append(_props_dock if _props_dock != null else _chat_dock)
-	_tabbed = []
-	for dock: SideDock in back:
-		if dock != null and dock.visible:
-			dock.set_open(true)
-
-
 # -- panelfold: every side panel folds to its edge, one pattern (12-07) ----------
 #
 # The owner, 12-07: every side panel folds away to its side, as the pro CAD
@@ -13202,7 +13214,8 @@ func _tab_columns() -> void:
 # (Parts, Model, Steps), the right column (the inspector, the assistant), a
 # tool's panel beside the model (to the left rail, the side it stands on) and
 # the timeline (to a bar of its step). Ctrl+[, Ctrl+] and View › Panels; Focus
-# the model (Ctrl+\, and Tab) folds them all and brings them back. Kept in
+# the model (Ctrl+\) folds them all and brings them back; Tab moves the keys'
+# ring and never folds (uxaudit6 #4). Kept in
 # ShellPrefs as the columns always were (parts_open, frame_inspector,
 # assistant_open, narrow_side; timeline_folded). Desktop and tablet frames
 # only: a phone's panels are sheets.
@@ -13226,9 +13239,21 @@ var _focus_kept: Dictionary = {}
 ## as they are drawn: the app bar, the tool bar, the left rail and panel, the
 ## tools' column, the model's own controls (the view cube), the right column
 ## and its rail, the timeline under them.
+## The model's room is one of them (FocusGuard.MODEL_STOP): Tab there gives
+## the keys back to the model, its ring round the view, and the next Tab goes
+## on to the view cube (uxaudit6 #4).
 func _keyboard_zones() -> Array:
-	return [_shell.bar, _frame.tool_bar, _left_rail, _bin_dock, _tool_column, _gizmo, _props_dock, _chat_dock,
-		_right_rail, _steps]
+	return [_shell.bar, _frame.tool_bar, _left_rail, _bin_dock, _tool_column, _over_model, _gizmo,
+		_props_dock, _chat_dock, _right_rail, _steps]
+
+
+## The frame's regions in the order F6 walks them (FocusGuard.regions): the
+## app bar, the tool bar, the left panel, the right column, the timeline and
+## the model with its view cube, last, so F6 from the model goes to the app
+## bar first, as it always did.
+func _keyboard_regions() -> Array:
+	return [[_shell.bar], [_frame.tool_bar], [_left_rail, _bin_dock, _tool_column],
+		[_props_dock, _chat_dock, _right_rail], [_steps], [_over_model, _gizmo]]
 
 
 ## The two rails, at the row's ends: the left one before the left panel, the
@@ -13358,7 +13383,9 @@ func _give_fold(panel: Control) -> void:
 		column.move_child(head, at)
 		title.reparent(head, false)
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var fold: Button = FoldRailScript.fold_button("left", "Hide %s to the left rail" % (title.text
+	# Hide and the panel's name, as every fold says it (uxaudit6 #9): "to
+	# the left rail" was where, which the chevron's way shows.
+	var fold: Button = FoldRailScript.fold_button("left", "Hide %s" % (title.text
 		if not title.text.is_empty() else "this panel"), fold_side.bind("tools"))
 	head.add_child(fold)
 	head.move_child(fold, 0)
@@ -13507,7 +13534,7 @@ func _fold_tools(fold: bool) -> void:
 
 
 ## Every panel folded to its rail, the model in the whole frame; again, every
-## one that was open back as it was (View › Panels, Ctrl+\, Tab). Figma's
+## one that was open back as it was (View › Panels, Ctrl+\). Figma's
 ## Ctrl+\ shows and hides its panels so.
 func focus_model() -> void:
 	if not focused():
@@ -14556,7 +14583,7 @@ func _in_hand(part_id: String) -> bool:
 func _on_landed() -> void:
 	_on_model_changed()
 	if _store.awaited.is_empty():
-		_bar.say("%d bricks" % Inventory.pieces_in(_world, _library, _store.scenery))
+		_bar.say("%d parts" % Inventory.pieces_in(_world, _library, _store.scenery))
 		# Framed again on the parts as they are, where nobody has turned the
 		# view since the open framed it on where they were coming.
 		if _opened_aim.size() == 2 and int(_opened_aim[0]) == _world.generation() \
@@ -14593,7 +14620,7 @@ func _on_part_failed(part_id: String, why: String) -> void:
 		# The model's, not the baseplate it stands on.
 		var down: int = _world.brick_count() - _store.scenery.size()
 		_bar.say("%d %s — %d %s could not be loaded, and %s kept in the file"
-			% [down, "brick" if down == 1 else "bricks", lost, "part" if lost == 1 else "parts",
+			% [down, "part" if down == 1 else "parts", lost, "part" if lost == 1 else "parts",
 				"is" if lost == 1 else "are"])
 
 
@@ -14688,7 +14715,7 @@ func _open(path: String) -> int:
 	# (_build_ui); the car's own opens set it again after (_ready, _maybe_start).
 	var placed: int = _store.open(path)
 	if not _store.awaited.is_empty():
-		_bar.say("%d bricks — fetching %d more…%s" % [placed, _store.awaited.size(),
+		_bar.say("%d parts — fetching %d more…%s" % [placed, _store.awaited.size(),
 			ModelBar.unshown_words(_store)])
 	elif not ModelBar.unshown_words(_store).is_empty():
 		_bar.say("Opened %s%s" % [_store.title, ModelBar.unshown_words(_store)])
@@ -15054,13 +15081,15 @@ func _on_rebuilt(brick_count: int, batch_count: int, triangle_count: int) -> voi
 	if own > 0 and _library != null:
 		own = Inventory.pieces_of_model(_world, _library, scenery)
 	if _stats_shown:
-		_counts_base = "%s bricks · %d batches · %s triangles · %s parts" % [
+		_counts_base = "%s parts · %d batches · %s triangles · %s in the catalogue" % [
 			_comma(brick_count), batch_count, _comma(triangle_count),
 			_comma(_placeable_parts())]
 	elif own == 0:
 		_counts_base = Outliner.empty_words(_store != null and _store.model_floor.is_plate())
 	else:
-		_counts_base = Language.count(own, "%s brick", "%s bricks") % _comma(own)
+		# "Parts", as the site, the parts list and the Model tab count them
+		# (uxaudit6 #10: "57 bricks" here beside "498 parts" on the site).
+		_counts_base = Language.count(own, "%s part", "%s parts") % _comma(own)
 	_weigh()
 	# Nothing to stand up, whenever the last check was; and the first
 	# brick placed is weighed at once rather than up to a second later.
@@ -18686,8 +18715,6 @@ func _key_pressed(key: InputEventKey) -> void:
 					_camera.key_slide(way)
 				else:
 					_camera.key_turn(way)
-		KEY_TAB:
-			_tab_columns()
 		KEY_Z:
 			# The same undo as Edit's, which says what it took back.
 			if key.ctrl_pressed or key.meta_pressed:

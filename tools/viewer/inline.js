@@ -79,7 +79,7 @@ const state = window.brickworks3d = window.brickworks3d || { state: "closed", ti
 
 /// The 3D view in [shell] (web/model-page.js's .view3d, over the picture):
 /// {close, open, pinsChanged, showPin, light} for the page. [given]: scene
-/// (its address), name, app (the app's address for it, Open in the app),
+/// (its address), name, app (the app's address for it, Open in the studio),
 /// look (where its picture was taken from: "app" or "corner", LOOKS),
 /// timings (what model-page.js has marked already), how it was asked for
 /// (the pointer's type, or "key"), and closed, called when the person goes
@@ -147,7 +147,7 @@ export function open3d(shell, given) {
   const inApp = document.createElement("a");
   inApp.className = "pill view3d-app";
   inApp.href = given.app;
-  inApp.textContent = say("Open in the app");
+  inApp.textContent = say("Open in the studio");
   inApp.hidden = true;
   // A steps page says Build it in the studio under the view itself.
   if (!given.steps) shell.append(inApp);
@@ -380,7 +380,7 @@ export function open3d(shell, given) {
     const app = document.createElement("a");
     app.className = "cta small";
     app.href = given.app;
-    app.textContent = say("Open in the app");
+    app.textContent = say("Open in the studio");
     said.append(" ", anyway, " ", app);
   }
 

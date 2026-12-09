@@ -77,7 +77,7 @@ ui:any step in one go
 
 [[B]] (**Build › Timeline**, or **Steps** on the tool bar) opens the timeline under the model: the build from an empty baseplate to the finished model. It opens at step 1, or, for a model you left partway through, at the step you left it at: the app remembers that on this device and never writes it into the model's file.
 
-It is one strip. Along its top are the steps, a tick where each begins, the step showing marked and the build so far filled in; click a step to go to it, or drag along the strip to build or take it apart a brick at a time. At its end it says where you are, **Step 3 of 12 · 14 of 61 bricks**; point at it for the parts the step adds. Under it is one row:
+It is one strip. Along its top are the steps, a tick where each begins, the step showing marked and the build so far filled in; click a step to go to it, or drag along the strip to build or take it apart a brick at a time. At its end it says where you are, **Step 3 of 12 · 14 of 61 parts**; point at it for the parts the step adds. Under it is one row:
 
 - **Start** and **End** ([[Home]], [[End]]) go to the empty baseplate and the finished model; **Back** and **Next** ([[Left]], [[Right]]) a step at a time. At the last step **Next** and **End** are greyed out, as **Back** and **Start** are at the empty baseplate.
 - **Play** ([[Space]]) builds it, and is **Pause** while it plays.

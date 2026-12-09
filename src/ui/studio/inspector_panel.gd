@@ -44,6 +44,12 @@ var _facts_pad: MarginContainer
 var _picked: GridContainer
 var _picked_size: Label
 var _hears_size: bool = false
+## The facts block's head: "Model", or the sub-assembly being edited.
+var _model_head: Label
+## The sub-assembly the facts were last worked out for and the model's
+## generation then, and what they said ([method _inside_facts]).
+var _inside_for: Array = []
+var _inside_said: PackedStringArray = []
 ## The head's fold (FoldRail.fold_button) and what it does: the frame folds
 ## the right column to its rail (Main.fold_side).
 var fold: Callable
@@ -211,7 +217,9 @@ func _ready() -> void:
 	model_head.text = tr("Model")
 	model_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	model_head.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	model_head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_facts_head.add_child(model_head)
+	_model_head = model_head
 	_facts = GridContainer.new()
 	_facts.name = "Facts"
 	_facts.columns = 2
@@ -312,13 +320,18 @@ func show_state() -> void:
 	# An empty model's facts plain (uxfixG): Parts 0 and nothing else. What
 	# to do with it is said once, by the Model tab or the status line.
 	var empty: bool = shell.world.brick_count() - shell.store.scenery.size() <= 0
+	# Inside a sub-assembly (its path at the head of the model, AssemblyBanner):
+	# its own name, count, size and weight. The block said the whole file's,
+	# the orrery's 502 bricks while the path said Gear trains (uxaudit6 item
+	# 5). Whether it stands is the whole model's question.
+	var inside: PackedStringArray = _inside_facts()
 	for row: String in ["Size", "Weight", "Stands"]:
-		var hidden: bool = empty
+		var hidden: bool = empty or (row == "Stands" and not inside.is_empty())
 		var value: Label = _fact_values.get(row)
 		if value != null and value.visible == hidden:
 			value.visible = not hidden
 			_facts.get_child(value.get_index() - 1).visible = not hidden
-	_fact(&"Parts", Language.count(0, "%s brick", "%s bricks") % "0" if empty
+	_fact(&"Parts", Language.count(0, "%s part", "%s parts") % "0" if empty
 		else counts[0] if counts.size() > 0 else "")
 	var stands: String = counts[1] if counts.size() > 1 and not counts[1].ends_with(" g") else ""
 	# The status line's verdict ("stands up") said in the language, then
@@ -348,6 +361,37 @@ func show_state() -> void:
 		_picked.visible = picked
 	if picked and _picked_size.text != words:
 		_picked_size.text = words
+	if not inside.is_empty():
+		_fact(&"Parts", inside[0])
+		_fact(&"Size", inside[1])
+		_fact(&"Weight", inside[2])
+
+
+## The facts of the sub-assembly being edited, [count, size, weight], and
+## its name on the block's head; empty, and "Model" on it, outside one.
+## Worked out once a sub-assembly and change of the model, not every look.
+func _inside_facts() -> PackedStringArray:
+	var tree: Assemblies = shell.assemblies
+	var path: String = tree.entered if tree != null else ""
+	var head: String = tr("Model") if path.is_empty() else Assemblies.label(path)
+	if _model_head != null and _model_head.text != head:
+		_model_head.text = head
+		_model_head.tooltip_text = "" if path.is_empty() else tr("Editing %s") % head
+	if path.is_empty():
+		_inside_for = []
+		return PackedStringArray()
+	var key: Array = [path, shell.world.generation()]
+	if key != _inside_for:
+		_inside_for = key
+		var bricks: Array = []
+		for brick: BrickWorld.Brick in shell.world.bricks():
+			if not shell.store.scenery.has(brick.id) and Assemblies.within(Assemblies.path_of(brick), path):
+				bricks.append(brick)
+		var size: ModelSize = ModelSize.of_bricks(bricks, shell.library)
+		_inside_said = PackedStringArray([
+			Language.count(bricks.size(), "%s brick", "%s bricks") % PartsBin._comma(bricks.size()),
+			size.words(), size.grams_words() if not size.is_empty() else ""])
+	return _inside_said
 
 
 func _fact(fact: StringName, words: String) -> void:

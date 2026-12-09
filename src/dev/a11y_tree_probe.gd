@@ -553,7 +553,8 @@ static func _close_button(panel: Control) -> BaseButton:
 	for node: Node in _all_under(panel):
 		var button: Button = node as Button
 		if button != null and button.is_visible_in_tree() and not button.disabled \
-				and (button.text in ["Close", "×"] or button.accessibility_name == "Close"):
+				and (button.text in ["Close", "×"] or button.accessibility_name == "Close"
+				or str(button.get_meta(&"glyph", "")) == "close"):
 			return button
 	return null
 

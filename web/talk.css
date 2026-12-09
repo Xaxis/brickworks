@@ -273,9 +273,18 @@
 
 /* Start a thread. */
 .talk-new form, .talk-new .talk-signin { max-width: 72ch; }
-.talk-board-pick { display: grid; gap: 6px; border: 0; padding: 0; margin: 0 0 var(--s-3); }
-.talk-board-pick .choice { display: block; }
-.talk-board-pick small { color: var(--ink-soft); }
+/* The board: one row of the site's pills, each a radio (site.css
+   label.pill), and under them what the chosen board is for, one line
+   (each radio's description too). Four rows of grey radios out of line
+   with their words, with what each is for beside it, put Post under the
+   fold at 1440 x 900 (uxfixM); in a row, Post is on the first screen. */
+.talk-board-pick { display: grid; gap: var(--s-2); min-width: 0; border: 0; padding: 0; margin: 0 0 var(--s-3); }
+.talk-board-pick legend { padding: 0; margin: 0 0 var(--s-2); }
+.talk-board-pick .talk-board-about { display: none; margin: 0; }
+.talk-board-pick:has(input[value="show"]:checked) .talk-board-about[data-board="show"],
+.talk-board-pick:has(input[value="help"]:checked) .talk-board-about[data-board="help"],
+.talk-board-pick:has(input[value="ideas"]:checked) .talk-board-about[data-board="ideas"],
+.talk-board-pick:has(input[value="challenges"]:checked) .talk-board-about[data-board="challenges"] { display: block; }
 .talk-how { margin-top: var(--s-7); max-width: 72ch; }
 .talk-how h2 { font-size: var(--t-h3); }
 .talk-how ul { padding-left: 1.2em; color: var(--ink-soft); }

@@ -56,6 +56,9 @@ var lit: int = -1
 ## the bin.
 var _depth: int = -1
 var _taken: String = ""
+## The hand before a part was taken off the model: [part, colour, face,
+## rotation]; empty while none was ([method _give_back_hand]).
+var _hand_before: Array = []
 ## The part and pose the points are drawn for.
 var _part: String = ""
 var _at := Transform3D.IDENTITY
@@ -120,10 +123,17 @@ func take(brick_id: int) -> bool:
 		return false
 	var at: Transform3D = brick.transform
 	var depth: int = builder.history_depth()
+	# The part and colour in hand before it: lifted, the part taken was in
+	# hand, and put back or connected its colour stayed the one for new parts
+	# (a click on a grey tile turned the browser's every tile grey; uxaudit6
+	# item 8). Given back as Connect lets go of it (_give_back_hand).
+	if _depth < 0:
+		_hand_before = [builder.held_part, builder.held_color, builder.held_face, builder.held_rotation]
 	if not builder.lift_brick(brick_id):
 		# Its twin in another copy is locked (Builder.lift_hovered).
 		if not builder.refused_lock.is_empty():
 			say.call(builder.refused_lock)
+		_give_back_hand()
 		return false
 	_depth = depth
 	_taken = _named(brick.part_id)
@@ -311,6 +321,7 @@ func _on_placed(_brick_id: int, _part_id: String) -> void:
 		builder.fold_since(_depth, "connected %s" % _taken)
 		_depth = -1
 		builder.follow_by(null)
+		_give_back_hand()
 		stage = "part"
 		say.call("Connected the %s — click the next part to move, Esc stops" % _taken)
 
@@ -328,7 +339,22 @@ func _put_back() -> void:
 	builder.put_hand_back()
 	while builder.history_depth() > depth and builder.undo():
 		pass
+	_give_back_hand()
 	edited.call()
+
+
+## The part and colour in hand as they were before a part was taken off the
+## model ([method take]): Connect moves a part of the model, and never
+## changes what new parts are put down as.
+func _give_back_hand() -> void:
+	if _hand_before.is_empty():
+		return
+	var was: Array = _hand_before
+	_hand_before = []
+	builder.held_part = str(was[0])
+	builder.held_color = int(was[1])
+	builder.held_face = str(was[2])
+	builder.held_rotation = int(was[3])
 
 
 ## The hand as it was before Connect: by any of its ends, following the pointer.

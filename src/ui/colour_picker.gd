@@ -11,6 +11,8 @@
 ##
 ##   search        a colour by its name or number (PartsBin.colours_named),
 ##                 Enter takes the first
+##   Common        the app's Common 20 in their order (PartsBin.COMMON), as
+##                 every row of colours shows them (uxaudit6 item 8)
 ##   Recent        the colours last taken, from any host (SimpleTray's list)
 ##   Common        under [member common] (a phone's and a tablet's Colour
 ##                 sheet), the desk palette's colours, in sight as it opens
@@ -181,7 +183,18 @@ func fill() -> void:
 		_heading(Counted.of(found.size(), "colour"))
 		_body.add_child(_flow_of(found))
 		return
-	# What the part in hand comes in first: what a builder of it asks first.
+	# The app's Common 20 first, in their order (PartsBin.COMMON): the same
+	# set and order as every row of colours, the Parts panel's, the
+	# inspector's, Simple's (uxaudit6 item 8). Then what the part in hand
+	# comes in: what a builder of it asks first.
+	var common: Array[PartLibrary.BrickColor] = []
+	for code: int in PartsBin.COMMON:
+		var each: PartLibrary.BrickColor = library.colors.get(code)
+		if each != null:
+			common.append(each)
+	if not common.is_empty():
+		_heading(tr("Common")).name = "CommonTitle"
+		_body.add_child(_flow_of(common))
 	_part_colours()
 	var recent: Array[PartLibrary.BrickColor] = []
 	var codes: Array[int] = []
