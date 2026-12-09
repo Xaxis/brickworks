@@ -897,7 +897,8 @@ My collection itself: a set or minifigure had on the site is in the app.
   cards and the catalogue.
 - `a minifigure's page` (`api/_figs.js` `figPage`, `?op=catalog_fig`):
   `/library/fig/fig-000144`, its sets as cards, I have it and I want it.
-- `your collection tab` (`web/profile.js` `drawSets`/`drawCollection`,
+- `your collection tab` (`web/collection-view.js` `collectionView`, the one view by theme that
+  `web/profile.js` `drawSets` and Your lists' I have and I want (`web/lists.js` `loadList`, `OWNING`) both draw,
   `web/profile.html` `[data-panel="sets"]`, `GET /api/people?op=my_collection`
   `api/_mylists.js` `myCollection`): `/profile?tab=sets`.
 - `sitecollection browser flow` (`tools/web/sitecollection_flow.mjs`, local
