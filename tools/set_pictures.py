@@ -100,7 +100,7 @@ def use_figs() -> None:
 # border, taken away from the border inward (whatever of that colour the
 # border reaches: the gap between the legs too, never a white torso inside
 # the outline), and the figure, trimmed to itself, is placed on one surface,
-# the same in both themes (web/site.css .model.fig .frame, SURFACE).
+# the same in both themes (web/site.css --figure-ground, the same colour).
 CUTOUT = False
 SURFACE = (243, 243, 240)
 # How far from the ground's colour (the largest of its three channels) a

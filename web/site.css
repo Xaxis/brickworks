@@ -98,6 +98,10 @@
 	/* A set's own picture (Rebrickable's) stands on the white it was
 	   photographed on, in both themes (web/directory.css .set-page). */
 	--photo-ground: #ffffff;
+	/* A minifigure's picture is the figure cut from its photo onto this
+	   surface (tools/set_pictures.py SURFACE), and its frame is the same,
+	   in both themes: one ground for every figure, edge to edge. */
+	--figure-ground: #f3f3f0;
 	/* Controls: a field and a button side by side are the same height,
 	   with the same corners; every field has the same fill, and the same
 	   edge: 3:1 or more on every surface a field sits on, its own fill
@@ -1427,7 +1431,7 @@ main > section + section { border-top: 1px solid var(--line); }
 /* A minifigure's card and page: one surface for every figure, in either
    theme, its picture cut from its photo's ground onto this same colour
    (tools/set_pictures.py SURFACE); a figure's outline where none is up yet. */
-.model.fig .frame, .fig-page .picture.fig-picture { --fig-surface: #f3f3f0; background: var(--fig-surface); }
+.model.fig .frame, .fig-page .picture.fig-picture { background: var(--figure-ground); }
 .model.fig .frame img { object-fit: contain; }
 .model.fig .frame.none { display: grid; place-items: center; }
 .model.fig .fig-none {
