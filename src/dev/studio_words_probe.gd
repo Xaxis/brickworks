@@ -22,6 +22,8 @@ extends SceneTree
 
 const NameAnswer := preload("res://src/dev/name_answer.gd")
 const LANGUAGES: Array[String] = ["en", "de", "fr", "es"]
+## The part taken into hand: Plate 1 x 2 by its number now.
+const PLATE := "3023b"
 ## Brands and names drawn as they are in every language.
 const BRANDS: Array[String] = ["Brickworks", "Claude", "Claude Code", "BrickLink", "Rebrickable", "LDraw",
 	"LEGO®", "Studio", "Mecabricks", "LeoCAD"]
@@ -187,8 +189,11 @@ func _walk(lang: String) -> void:
 
 	# A part in hand, then put down on the ground by a click.
 	var depth: int = _builder.history_depth()
+	# The Plate 1 x 2 a person finds in the parts: LDraw moved it to 3023b,
+	# and "3023" is its stub ("~Moved to 3023b"), which the browser never
+	# lists; taken by number, the hint named the stub (reds5).
 	await _step("a part in hand", func() -> void:
-		_bin._on_part("3023")
+		_bin._on_part(PLATE)
 		await _frames(10)
 		await _move(_screen(Vector3(60, 0, 60))))
 	await _step("a put", func() -> void:
@@ -219,7 +224,7 @@ func _walk(lang: String) -> void:
 		_verbs.assemblies.enter("Wing#1")
 		await _frames(10))
 	await _step("a put inside the wing", func() -> void:
-		_bin._on_part("3023")
+		_bin._on_part(PLATE)
 		await _frames(10)
 		var inside: Vector2 = _screen(Vector3(-60, 8, -40))
 		await _move(inside)
