@@ -183,6 +183,15 @@ func _placed(compare: CompareView) -> void:
 		sized.is_empty())
 	var rows: Array = compare.parts_fields().get("rows", [])
 	_check("its list shows rows (%d)" % rows.size(), not rows.is_empty())
+	# A row names its part in a column of its own (the fifth cell): at a phone's
+	# width the number and colour columns once left it none.
+	var list: Control = compare.get("_list_rows")
+	var first: Control = list.get_child(0) as Control if list != null and list.get_child_count() > 0 else null
+	var name: Label = first.get_child(4) as Label if first != null and first.get_child_count() > 4 else null
+	var least: float = 60.0 if dialog is BwSheet else 120.0
+	_check("a row names its part in a column %.0f wide (at least %.0f): %s" % [name.size.x if name != null
+		else 0.0, least, name.text if name != null else "no row"], name != null
+		and not name.text.is_empty() and name.size.x >= least)
 
 
 ## Pressed where it is drawn, as a finger or a pointer presses it.

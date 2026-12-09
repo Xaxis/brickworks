@@ -791,7 +791,7 @@ func _build_parts() -> void:
 		var number := LineEdit.new()
 		number.theme_type_variation = &"Field"
 		number.placeholder_text = "Set number, as 7140"
-		number.custom_minimum_size = Vector2(180, 0)
+		number.custom_minimum_size = Vector2(140, 0)
 		number.tooltip_text = "A set's number, as on its box: 7140 or 7140-1"
 		number.accessibility_name = "%s, a set's number" % ["A", "B"][n]
 		number.text_submitted.connect(func(_text: String) -> void: compare_parts())
@@ -1037,7 +1037,7 @@ func _lot_row(lot: Inventory.Lot, note: String) -> Control:
 	row.theme_type_variation = &"ButtonRow"
 	var count := Label.new()
 	count.text = "%d ×" % lot.count
-	count.custom_minimum_size = Vector2(44, 0)
+	count.custom_minimum_size = Vector2(36, 0)
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(count)
@@ -1062,9 +1062,11 @@ func _lot_row(lot: Inventory.Lot, note: String) -> Control:
 		style.border_color = Color(colour.rgb, 1.0).darkened(0.4)
 	swatch.add_theme_stylebox_override("panel", style)
 	row.add_child(swatch)
-	# Its number and colour quieter than its name, by the theme's roles.
-	for cell: Array in [[lot.part_id, 74.0, &"PanelNote", false], [lot.name + note, 0.0, &"", true],
-			[lot.color_name, 150.0, &"PanelNote", false]]:
+	# Its number and colour quieter than its name, by the theme's roles; narrow
+	# enough at their least that a phone's sheet keeps the name a column (at
+	# 74 and 150 the row was wider than a 390 window and the name had none).
+	for cell: Array in [[lot.part_id, 56.0, &"PanelNote", false], [lot.name + note, 0.0, &"", true],
+			[lot.color_name, 96.0, &"PanelNote", false]]:
 		var label := Label.new()
 		label.text = cell[0]
 		label.custom_minimum_size = Vector2(cell[1], 0)
