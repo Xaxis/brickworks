@@ -957,12 +957,10 @@ func _landed(rect: TextureRect, texture: Texture2D, whole: bool = true) -> void:
 func _one_ground(frame: Panel, texture: Texture2D) -> void:
 	if frame == null:
 		return
-	var image: Image = texture.get_image()
-	if image == null or image.is_empty():
-		return
-	if image.is_compressed():
-		image.decompress()
-	var corner: Color = image.get_pixel(0, 0)
+	# The corner ModelLibrary.picture read from the decoded image; never the
+	# texture's own image, a GPU read-back that waits a frame on the web. A
+	# picture without one (a model drawn here) is see-through round the model.
+	var corner: Color = texture.get_meta(&"corner", Color(0, 0, 0, 0))
 	if corner.a < 0.9:
 		frame.remove_theme_stylebox_override(&"panel")
 		return
