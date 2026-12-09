@@ -22083,3 +22083,6 @@ msgid "The booklet is ready, %d step"
 msgid_plural "The booklet is ready, %d steps"
 msgstr[0] "Das Heft ist fertig, %d Schritt"
 msgstr[1] "Das Heft ist fertig, %d Schritte"
+
+msgid "laid out as the booklet chooses"
+msgstr "so angelegt, wie die Anleitung es wählt"

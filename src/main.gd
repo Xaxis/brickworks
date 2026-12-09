@@ -10963,6 +10963,12 @@ func _show_booklet_page(open: bool) -> void:
 func _booklet_workspace(open: bool) -> void:
 	if _frame == null or _phone != null:
 		return
+	# Told again as the tool column it stands in comes into sight (its
+	# visibility in the tree changes, not its own): folded already, the second
+	# telling found both sides shut and kept none to bring back.
+	if open == _booklet_working:
+		return
+	_booklet_working = open
 	if open:
 		_booklet_folded.clear()
 		for side: String in ["left", "right"]:
@@ -10977,6 +10983,8 @@ func _booklet_workspace(open: bool) -> void:
 
 ## The sides the Booklet folded as it opened, to bring back as it closes.
 var _booklet_folded: Array[String] = []
+## The Booklet is the workspace now ([method _booklet_workspace]).
+var _booklet_working: bool = false
 
 
 ## The Booklet open on its [param section] ("step" or "setup"): Page setup…

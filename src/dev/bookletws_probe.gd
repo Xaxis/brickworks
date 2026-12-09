@@ -55,6 +55,8 @@ func _frames(n: int) -> void:
 func _shot(name: String) -> void:
 	if _out.is_empty() or DisplayServer.get_name() == "headless":
 		return
+	# The pointer off everything, so no tooltip stands in the picture.
+	root.warp_mouse(Vector2(root.size.x - 4, root.size.y - 4))
 	await _frames(8)
 	await RenderingServer.frame_post_draw
 	var image: Image = root.get_texture().get_image()
@@ -288,8 +290,16 @@ func _booklet(model: String) -> void:
 	var steps: StepsBar = _main.get("_steps") as StepsBar
 	if not steps.has_method(&"show_section"):
 		return
+	# Both sides open first, as a builder has them, so their coming back is
+	# seen: a check that found them shut already proved nothing.
+	for side: String in ["left", "right"]:
+		if not bool(_main.call("side_open", side)):
+			_main.call("unfold_side", side)
+	await _frames(30)
 	var left: bool = bool(_main.call("side_open", "left"))
 	var right: bool = bool(_main.call("side_open", "right"))
+	_check("before it opens, the parts and the inspector are open (left %s, right %s)" % [left, right],
+		left and right)
 	await _main.call("toggle_booklet")
 	for _n: int in 600:
 		await process_frame

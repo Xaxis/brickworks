@@ -946,6 +946,8 @@ var setup_section: VBoxContainer
 var _step_section: VBoxContainer
 var _sections: Array[Button] = []
 var _section: String = "step"
+## Whether [signal booklet_toggled] last said it was open.
+var _booklet_told: bool = false
 ## The order chosen from the "…" menu's Order rows: its ids from here.
 const ORDER_IDS := 100
 
@@ -1381,7 +1383,13 @@ func _build_booklet() -> void:
 		if booklet_panel.visible:
 			_show_look()
 			_say_booklet()
-		elif _section == "setup" and shell != null:
+		# Told once a change of its own: the tool column it stands in coming
+		# into sight changes its visibility in the tree too, and the Booklet
+		# was told it opened twice (the workspace's folds, Main).
+		if booklet_panel.visible == _booklet_told:
+			return
+		_booklet_told = booklet_panel.visible
+		if not booklet_panel.visible and _section == "setup" and shell != null:
 			# Words typed in Page setup and not entered are set as it goes.
 			shell.page_setup_shown(false)
 		booklet_toggled.emit(booklet_panel.visible))
@@ -1432,8 +1440,9 @@ func _build_booklet() -> void:
 	_sections[1].pressed.connect(show_section.bind("setup"))
 	_named["booklet_section_step"] = _sections[0]
 	_named["booklet_page_setup"] = _sections[1]
-	for segment: Button in _sections:
-		segment.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# The track the panel's width, the two side by side: as narrow as its
+	# words, the two stood one over the other.
+	(kinds.get_child(0) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var scroll := ScrollContainer.new()
 	scroll.name = "BookletBody"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -3388,14 +3397,17 @@ func _show_look() -> void:
 	_per_page.text = ("Per page: %s" % ("as fit" if most == 0 else str(most))) if _compact \
 		else (tr("As they fit") if most == 0 else str(most))
 	var said: String = BookletLooks.said(_world, section, step) if step >= 0 else ""
-	_look_said.text = said if not said.is_empty() else "as the booklet chooses"
+	# A sentence under the step's name (uxaudit5 #1): what is set for it, or
+	# that nothing is.
+	said = tr(said) if not said.is_empty() else tr("laid out as the booklet chooses")
 	# A callout's step: its own view first, which the view buttons turn.
 	var inside: Instructions.Step = current_step()
 	if inside != null and inside.in_callout():
 		var turned: String = BookletLooks.turn_said(_world, inside.authored_in, inside.authored_step) \
 			if inside.authored_step >= 0 else ""
-		_look_said.text = "%s step %d %s; step %d %s" % [inside.assembly, inside.callout_step,
-			turned if not turned.is_empty() else "as the callout faces", at.number, _look_said.text]
+		said = "%s step %d %s; step %d %s" % [inside.assembly, inside.callout_step,
+			turned if not turned.is_empty() else "as the callout faces", at.number, said]
+	_look_said.text = said.left(1).to_upper() + said.substr(1)
 	_look_said.tooltip_text = _look_said.text
 
 

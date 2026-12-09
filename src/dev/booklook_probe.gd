@@ -447,7 +447,7 @@ func _fits(dialog: PageSetupDialog, name: String) -> void:
 			out.append("%s %s" % [control.get_class(), str(at)])
 	_check("%s: the dialog %s inside the %s window, its %d controls inside it (%s)" % [name,
 		str(box), str(root.size), shown, str(out.slice(0, 3)) if not out.is_empty() else "all"],
-		window.grow(0.5).encloses(box) and shown > 6 and out.is_empty())
+		window.grow(0.5).encloses(_seen_of(dialog.face())) and shown > 6 and out.is_empty())
 	await RenderingServer.frame_post_draw
 	var image: Image = root.get_texture().get_image()
 	var path: String = _out.path_join("%s_%dx%d.png" % [name, root.size.x, root.size.y])
@@ -1324,3 +1324,15 @@ static func _picture_in(text: String, picture: String) -> String:
 			continue
 		within = line == "0 !DATA " + picture
 	return "".join(out)
+
+
+## What the window shows of Page setup's [param face]: the dialog's panel, or,
+## as the Booklet panel's section (bookletws), the part of it its scroll
+## shows: the rest is a scroll away, as every long panel's is.
+static func _seen_of(face: Control) -> Rect2:
+	var at: Node = face.get_parent()
+	while at != null:
+		if at is ScrollContainer:
+			return (at as Control).get_global_rect()
+		at = at.get_parent()
+	return face.get_global_rect()

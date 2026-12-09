@@ -22082,3 +22082,6 @@ msgid "The booklet is ready, %d step"
 msgid_plural "The booklet is ready, %d steps"
 msgstr[0] "Le livret est prêt, %d étape"
 msgstr[1] "Le livret est prêt, %d étapes"
+
+msgid "laid out as the booklet chooses"
+msgstr "mis en page comme le livret le choisit"
