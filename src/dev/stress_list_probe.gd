@@ -242,7 +242,13 @@ func _weak_model() -> void:
 	_check("...and pressed again folds it", not bool((panel.call("fields") as Dictionary)["colours"]))
 
 	print("Close")
-	await _click(_shell.controls_by_name().get("stress_close"))
+	# At a desk Stress is the right column's tab, its × on the tab (uxfixK);
+	# the panel's own × where it stands beside the model.
+	var page: Dictionary = _main.call("_page_controls")
+	var shut: Variant = page.get("panel_tab_tool_close")
+	if not (shut is Control and (shut as Control).is_visible_in_tree()):
+		shut = _shell.controls_by_name().get("stress_close")
+	await _click(shut)
 	await _frames(5)
 	_check("Close turns Stress off: the panel gone, every part its own colour, the menu unticked",
 		not (panel as Control).visible and not _world.is_stressed() and _shell.ticked("stress") == 0)
