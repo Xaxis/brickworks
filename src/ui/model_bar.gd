@@ -37,6 +37,10 @@ const HISTORY_WIDE := 18.0
 ## The arrows' tooltips' second line.
 const HOLD_FOR_HISTORY := "Hold, or right-click, for the History"
 var share_button: Button
+## The faces of who is building with you, before Share, while a Build
+## together session is live (TogetherFaces); pressed, the session's tab.
+var builders: TogetherFaces
+signal builders_pressed
 ## The notices' bell (Notices), before Account.
 var bell: Button
 ## Offline, before the bell, while Brickworks cannot be reached (Online).
@@ -394,6 +398,12 @@ func _build() -> void:
 	# Share, the one strong button, before your account (studioshell).
 	save_button = _studio_button(row, "save", "Save", "save", &"SecondaryButton", "save")
 	save_button.visible = false
+	# Who is building with you, while a Build together session is live: their
+	# faces just before Share, as Figma's are (TogetherFaces, uxfixJ).
+	builders = TogetherFaces.new()
+	StudioLook.dress_header(builders, &"QuietButton")
+	builders.pressed.connect(func() -> void: builders_pressed.emit())
+	row.add_child(builders)
 	share_button = _studio_button(row, "share", "Share", "share", &"PrimaryButton", "share")
 	# In a browser the app's menu, Menu, before Account: the site's phone
 	# header has its Menu there, and your account last at the far right.
@@ -461,6 +471,22 @@ func _build() -> void:
 	_saves = PopupMenu.new()
 	_saves.id_pressed.connect(_on_pick)
 	add_child(_saves)
+
+
+## A Build together session as it is now (Together's people, whether one is
+## live): the faces beside Share, and the bar fitted again when they came,
+## went or changed its width. Never on the plain header (the viewer, Build it).
+func show_builders(people: Array, together: Together, live: bool) -> void:
+	if builders == null:
+		return
+	_builders_told = [people, together, live]
+	if builders.show_people(people, together, live and not plain):
+		refit()
+
+
+## What the faces were last told, shown again as the header turns plain or
+## whole.
+var _builders_told: Array = []
 
 
 ## The bell's list under it (Notices.open_list), which marks every line read
@@ -1201,6 +1227,8 @@ func set_plain(yes: bool) -> void:
 	for part: Control in [menus, tabs, finder, undo_button, redo_button, share_button]:
 		if part != null:
 			part.visible = not yes
+	if builders != null and _builders_told.size() == 3:
+		builders.show_people(_builders_told[0], _builders_told[1], bool(_builders_told[2]) and not yes)
 	_show_history_button()
 	_show_switch()
 	more.visible = not yes and (menus_shown < _menu_buttons().size() or switch_folded)
@@ -1373,6 +1401,8 @@ func controls_by_name() -> Dictionary:
 		out["studio_redo"] = redo_button
 		out["studio_history"] = history_button
 		out["studio_share"] = share_button
+	if builders != null and builders.is_visible_in_tree():
+		out["together_faces"] = builders
 	# Simple | Full by the names AppHeader.controls_switch gives them, written
 	# out: tools/insights_names.py keeps the names a body here writes, and
 	# one read off the node (button.name) it never saw, so the server dropped
