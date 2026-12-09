@@ -227,7 +227,7 @@ func choose(asked: Dictionary) -> String:
 
 
 func _on_picked(bytes: PackedByteArray, file_name: String, extras: Dictionary) -> void:
-	said.emit("reading %s…" % file_name.get_file())
+	said.emit("Reading %s…" % file_name.get_file())
 	var mesh: MeshFile = null
 	# An OBJ, STL, PLY, 3MF or VOX is read here a line or a triangle at a
 	# time, which for a scan is seconds: on a worker, so the page keeps
@@ -246,7 +246,7 @@ func _on_picked(bytes: PackedByteArray, file_name: String, extras: Dictionary) -
 		WorkerTasks.collect(task)
 		mesh = read[0]
 	if mesh == null or not mesh.error.is_empty():
-		said.emit(mesh.error if mesh != null else "could not read “%s”" % file_name.get_file())
+		said.emit(mesh.error if mesh != null else "Could not read “%s”" % file_name.get_file())
 		return
 	said.emit("")
 	show_for(mesh)
@@ -875,7 +875,7 @@ func brickify(job: Working.Job = null) -> void:
 		_busy = false
 		_set_enabled(true)
 		job.end()
-		said.emit("brickifying %s stopped" % mesh.name)
+		said.emit("Brickifying %s stopped" % mesh.name)
 		return
 	if result.has("error") or not result.has("model"):
 		_busy = false

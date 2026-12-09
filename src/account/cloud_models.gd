@@ -269,8 +269,7 @@ func _sync_once() -> void:
 			continue
 		_undelete(_manifest_path(), name, false)
 		if (body as Dictionary).has("kept"):
-			said.emit(("“%s” was saved in another browser or on another device after it was "
-				+ "deleted here, so that save is kept: it is in File › Open.") % name)
+			said.emit("“%s” was saved elsewhere after it was deleted here: kept in File › Open" % name)
 		else:
 			there.erase(name)
 	deleted = _manifest(_manifest_path()).get("deleted", {})
@@ -301,8 +300,7 @@ func _sync_once() -> void:
 			# Changed here since: kept, and sent as a model of its own.
 			_forget(name)
 			had = {}
-			said.emit(("“%s” was deleted in another browser or on another device after it was "
-				+ "changed here, so this one is kept, with your account too.") % name)
+			said.emit("“%s” was deleted elsewhere after it was changed here: this one is kept" % name)
 		if had.is_empty() and _claimed_elsewhere(name):
 			continue
 		var went: String = await _send(name, FileAccess.get_file_as_string(path),
@@ -524,8 +522,7 @@ func _send(name: String, text: String, base: int) -> String:
 	if FileAccess.get_file_as_string(mine).sha256_text() == sum:
 		_forget(name)
 		await _fetch_model(name, sum)
-	said.emit("“%s” was saved in another browser or on another device too, so this one is kept "
-		% name + "as “%s”: both are in File › Open." % kept)
+	said.emit("“%s” was saved elsewhere too: this one is kept as “%s” in File › Open" % [name, kept])
 	return "kept"
 
 

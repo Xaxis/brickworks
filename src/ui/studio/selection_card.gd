@@ -675,10 +675,10 @@ func _moved() -> void:
 		return
 	if shell.builder.move_selection_by(by) > 0:
 		shell.verbs.edited.call()
-		shell.bar.say("moved to %s, %s, %s" % [AxisBox.said(_x.value), AxisBox.said(_y.value),
+		shell.bar.say("Moved to %s, %s, %s" % [AxisBox.said(_x.value), AxisBox.said(_y.value),
 			AxisBox.said(_z.value)])
 	else:
-		shell.bar.say("no room there")
+		shell.bar.say("No room there")
 	_shown_for = ""
 	refresh()
 
@@ -689,9 +689,9 @@ func _turned() -> void:
 		return
 	if shell.builder.turn_selection_by(by) > 0:
 		shell.verbs.edited.call()
-		shell.bar.say("turned %+d°" % roundi(by))
+		shell.bar.say("Turned %+d°" % roundi(by))
 	else:
-		shell.bar.say("no room to turn it there")
+		shell.bar.say("No room to turn it there")
 	_shown_for = ""
 	refresh()
 
@@ -704,9 +704,9 @@ func _tipped() -> void:
 	if shell.builder.turn_selection_basis(turn, "tipped %+d°, rolled %+d°"
 			% [roundi(to.x - _tilted.x), roundi(to.y - _tilted.y)]) > 0:
 		shell.verbs.edited.call()
-		shell.bar.say("tilted %d°, rolled %d°" % [roundi(to.x), roundi(to.y)])
+		shell.bar.say("Tilted %d°, rolled %d°" % [roundi(to.x), roundi(to.y)])
 	else:
-		shell.bar.say("no room to tip it there")
+		shell.bar.say("No room to tip it there")
 	_shown_for = ""
 	refresh()
 
@@ -755,10 +755,10 @@ func _swung() -> void:
 	if shell.builder.swing_selection(by) > 0:
 		_hinged = _hinge.value
 		shell.verbs.edited.call()
-		shell.bar.say("swung to %s° on its joint" % AxisBox.said(_hinge.value))
+		shell.bar.say("Swung to %s° on its joint" % AxisBox.said(_hinge.value))
 	else:
 		_hinge.set_value_no_signal(snappedf(_hinged, 0.01))
-		shell.bar.say("no room to swing it there, or it hangs from no joint")
+		shell.bar.say("No room to swing it there, or it hangs from no joint")
 	_shown_for = ""
 	refresh()
 
@@ -769,7 +769,7 @@ func _swung() -> void:
 func _met() -> void:
 	var ids: Array = shell.builder.selection.keys()
 	if ids.size() != 2:
-		shell.bar.say("select the two parts that should meet")
+		shell.bar.say("Select the two parts that should meet")
 		return
 	var align: RefCounted = Later.make(&"HingeAlign")
 	align.world = shell.world
@@ -785,7 +785,7 @@ func _met() -> void:
 		shell.verbs.edited.call()
 		shell.bar.say(align.said)
 	else:
-		shell.bar.say(align.why if not align.why.is_empty() else "they meet where they stand already")
+		shell.bar.say(align.why if not align.why.is_empty() else "They meet where they stand already")
 	_shown_for = ""
 	refresh()
 
@@ -796,7 +796,7 @@ func _pin_note(text: String) -> void:
 		return
 	if bool(pin_note.call(_brick_id, text)):
 		_note.text = ""
-		shell.bar.say("note pinned to it")
+		shell.bar.say("Note pinned to it")
 
 
 ## The swatches in sight, by colour code.

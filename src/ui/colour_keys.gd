@@ -170,11 +170,11 @@ static func press(action: String, shell: Shell) -> void:
 	var code: int = colour_of(action, shell.world, shell.store.scenery)
 	if code < 0:
 		var has: int = most_used(shell.world, shell.store.scenery).size()
-		shell.bar.say("this model has %s, so %s has none" % [Counted.of(has, "colour"),
-			Keymap.listed(action)] if has > 0 else "this model has no colours yet")
+		shell.bar.say("This model has %s, so %s has none" % [Counted.of(has, "colour"),
+			Keymap.listed(action)] if has > 0 else "This model has no colours yet")
 		return
 	if not shell.library.colors.has(code):
-		shell.bar.say("colour %d is not in this parts library" % code)
+		shell.bar.say("Colour %d is not in this parts library" % code)
 		return
 	var paints: bool = bool(shell.app.call("_swatch_paints"))
 	(shell.app.get("_bin") as PartsBin).choose_colour(code)

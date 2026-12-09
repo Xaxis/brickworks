@@ -4568,7 +4568,7 @@ func _say_selected(count: int, whole: String) -> void:
 	if count == 0:
 		_bar.say_fact("")
 	elif of_all > count:
-		_bar.say_hint("%s selected, %d of its %d parts on at this step — double-click edits inside a sub-assembly"
+		_bar.say_hint("%s selected, %d of its %d parts on at this step"
 			% [Assemblies.label(whole), count, of_all])
 	elif not whole.is_empty():
 		# A click took a sub-assembly whole: which, and the way to one

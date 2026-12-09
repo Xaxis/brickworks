@@ -357,7 +357,7 @@ func _case_accounts() -> void:
 	# Another tab where B is signed in: A's copy kept for the tabs pastes nothing.
 	_fresh_tab()
 	account.user_id = "probe-account-b"
-	_ok(_verbs.paste_from(kept) == 0 and not _builder.is_carrying() and str(said[0]).begins_with("nothing copied"),
+	_ok(_verbs.paste_from(kept) == 0 and not _builder.is_carrying() and str(said[0]).begins_with("Nothing copied"),
 		"another tab signed in as B: A's copy not pasted (\"%s\")" % said[0])
 	# The same tab: A copies, then B is signed in without a sign-out.
 	account.user_id = "probe-account-a"
@@ -403,7 +403,7 @@ func _case_cannot_have() -> void:
 	var held: int = _verbs.paste_from(kept)
 	await _frames(5)
 	_ok(held == 0 and not _builder.is_carrying(), "held %d, carrying %s" % [held, _builder.is_carrying()])
-	_ok(str(said[0]).begins_with("could not paste: 1 part did not load"), "said: \"%s\"" % said[0])
+	_ok(str(said[0]).begins_with("Could not paste: 1 part did not load"), "said: \"%s\"" % said[0])
 	_builder.place()
 	await _frames(3)
 	_ok(_shown().size() == before, "nothing put down: %d parts, %d before" % [_shown().size(), before])

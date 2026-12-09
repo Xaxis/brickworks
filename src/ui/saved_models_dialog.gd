@@ -188,13 +188,13 @@ func _list_shown(on: bool) -> void:
 func _delete(name: String) -> void:
 	var kept: String = store.delete_saved(name)
 	if kept.is_empty():
-		say.call("could not delete “%s”" % name)
+		say.call("Could not delete “%s”" % name)
 		fill()
 		return
 	deleted.append({"name": name, "kept": kept})
 	while deleted.size() > ModelStore.OPENS_KEPT:
 		deleted.pop_front()
-	say.call("deleted “%s”" % name)
+	say.call("Deleted “%s”" % name)
 	fill()
 
 
@@ -204,11 +204,11 @@ func _undo(n: int) -> void:
 	var was: Dictionary = deleted[n]
 	var back: String = store.put_back(str(was["kept"]))
 	if back.is_empty():
-		say.call("could not put “%s” back" % str(was["name"]))
+		say.call("Could not put “%s” back" % str(was["name"]))
 		return
 	deleted.remove_at(n)
-	say.call("put back “%s”" % back if back == str(was["name"])
-		else "put back “%s” as “%s”: a model has its name now" % [str(was["name"]), back])
+	say.call("Put back “%s”" % back if back == str(was["name"])
+		else "Put back “%s” as “%s”: a model has its name now" % [str(was["name"]), back])
 	fill()
 
 
@@ -232,7 +232,7 @@ func _ask_rename(name: String) -> void:
 		var why: String = store.rename_saved(_asked, wanted)
 		if why.is_empty():
 			if wanted != _asked:
-				say.call("renamed “%s” “%s”" % [_asked, wanted])
+				say.call("Renamed “%s” “%s”" % [_asked, wanted])
 			break
 		_rename_said = why
 		typed = wanted

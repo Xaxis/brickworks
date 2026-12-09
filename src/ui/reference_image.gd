@@ -197,7 +197,7 @@ func open() -> void:
 ## as it; one chosen again takes its place and keeps where it was.
 func take(image: Image, called: String) -> void:
 	if image == null or image.is_empty():
-		say.call("could not read that picture")
+		say.call("Could not read that picture")
 		return
 	var kept: Image = image.duplicate()
 	var longest: int = maxi(kept.get_width(), kept.get_height())
@@ -209,7 +209,7 @@ func take(image: Image, called: String) -> void:
 	var data: String = Marshalls.raw_to_base64(bytes)
 	var first: bool = not has_picture()
 	if bytes.is_empty() or not _use(data):
-		say.call("could not keep %s as a reference picture" % called)
+		say.call("Could not keep %s as a reference picture" % called)
 		return
 	picture_name = called.get_file().left(120)
 	if first:
@@ -233,7 +233,7 @@ func remove_picture() -> void:
 	_clear()
 	_kept("took away the reference picture %s" % was)
 	_dialog.hide()
-	say.call("took away the reference picture %s" % was)
+	say.call("Took away the reference picture %s" % was)
 
 
 ## Picked out, its corners shown, or put down. Never while it is locked.
@@ -458,13 +458,12 @@ func _while_pressed(event: InputEvent) -> void:
 	if bool(press["moved"]):
 		_kept("%s the reference picture" % ("moved" if int(press["corner"]) < 0 else "sized"))
 		_fill()
-		say.call("reference picture %s wide" % _studs_words(width))
+		say.call("Reference picture %s wide" % _studs_words(width))
 		return
 	if builder != null:
 		builder.clear_selection()
 	set_selected(true)
-	say.call("the reference picture: drag it to slide it, a corner to size it; "
-		+ "Make › Reference picture… types its width, or locks it")
+	say.call("The reference picture: drag it to slide it, a corner to size it")
 
 
 ## The press dragged to [param at]: a corner sizes it from the one across,

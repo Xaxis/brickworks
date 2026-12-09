@@ -253,7 +253,7 @@ func pick_pivot(at: Vector2) -> bool:
 	if not hit.is_valid():
 		_picked = null
 		_cached = []
-		say.call("turning about where it hangs from again")
+		say.call("Turning about where it hangs from again")
 		return true
 	var point: Vector3 = origin + normal * hit.distance
 	_picked = Vector3(snappedf(point.x, 1.0), snappedf(point.y, 1.0), snappedf(point.z, 1.0))
@@ -272,7 +272,7 @@ func pick_pivot(at: Vector2) -> bool:
 				_picked = middle
 	_cached = []
 	_drawn = []
-	say.call("turning about the point picked — Alt-click empty space to go back")
+	say.call("Turning about the point picked — Alt-click empty space to go back")
 	return true
 
 
@@ -911,7 +911,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if key.keycode == KEY_ESCAPE and not drag.is_empty() and not bool(drag.get("typing", false)):
 		cancel()
-		say.call("put back as it was")
+		say.call("Put back as it was")
 		get_viewport().set_input_as_handled()
 		return
 	# A key other than what opens the field (a digit, "." or "-") means the
@@ -985,7 +985,7 @@ func _finger_input(event: InputEvent) -> void:
 				var dragged: bool = not drag.is_empty()
 				cancel()
 				if dragged:
-					say.call("put back as it was")
+					say.call("Put back as it was")
 		elif touch.index == _finger_index:
 			_finger_index = -1
 			get_viewport().set_input_as_handled()
@@ -1027,7 +1027,7 @@ func _while_held(event: InputEvent) -> void:
 		_press = {}
 		if not drag.is_empty():
 			cancel()
-			say.call("put back as it was")
+			say.call("Put back as it was")
 		return
 	if button.button_index != MOUSE_BUTTON_LEFT or button.pressed:
 		return
@@ -1450,9 +1450,9 @@ func _let_go() -> void:
 		say.call(builder.refused_lock)
 	elif not _nowhere(value):
 		flash.call(builder.refused_by)
-		say.call("no room there — what it would hit is lit up")
+		say.call("No room there — what it would hit is lit up")
 	elif was.get("stuck") != null:
-		say.call("no room to %s it that way — what is in the way is lit up"
+		say.call("No room to %s it that way — what is in the way is lit up"
 			% ("turn" if was["kind"] in ["ring", "ball"] else "slide"))
 
 

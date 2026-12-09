@@ -85,7 +85,7 @@ static func open(app: Node, anchor: Control) -> HistoryTimeline:
 		return _shown
 	var verbs: EditVerbs = app.get("_verbs")
 	if verbs != null and verbs._together_here():
-		verbs.say.call("in Build together, Undo takes back your own steps: the History is for a model of your own")
+		verbs.say.call("No History in Build together: Undo takes back your own steps")
 		return null
 	var made := HistoryTimeline.new()
 	made.app = app
@@ -311,10 +311,10 @@ func _closed() -> void:
 	if surface is BwDialog:
 		return
 	if verbs != null and moved < 0:
-		verbs.say.call(Keymap.filled(Language.count(-moved, "went back %d step — {redo|goes forward again}",
-			"went back %d steps — {redo|goes forward again}")) % -moved)
+		verbs.say.call(Keymap.filled(Language.count(-moved, "Went back %d step — {redo|goes forward again}",
+			"Went back %d steps — {redo|goes forward again}")) % -moved)
 	elif verbs != null and moved > 0:
-		verbs.say.call(Language.count(moved, "went forward %d step", "went forward %d steps") % moved)
+		verbs.say.call(Language.count(moved, "Went forward %d step", "Went forward %d steps") % moved)
 
 
 ## The words of what [param who] is: you, or an assistant's session.

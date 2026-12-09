@@ -424,7 +424,7 @@ func _undo_built() -> void:
 	_check("Ctrl+Z, then Ctrl+Z: each the last press taken back at the account, counts and all: %s" % str(back),
 		back.size() == 2 and back[0][0] == "Built 1 of 2" and back[0][1] == 341 and back[0][2] == 1
 		and back[1][0] == "Built" and back[1][1] == 626 and back[1][2] == 0
-		and str(back[0][3]).begins_with("undid: 7140-1"))
+		and str(back[0][3]).begins_with("Undid: 7140-1"))
 	_check("...and the model's history and parts as they were: depth %d (was %d), %d parts (was %d)"
 		% [builder.history_depth(), model_depth, world.bricks().size(), parts],
 		model_depth > 0 and builder.history_depth() == model_depth and world.bricks().size() == parts)
@@ -445,7 +445,7 @@ func _undo_built() -> void:
 	_check("a press moved on at another device since: refused, said, shown as it is (built %d here and %d at the account): \"%s\""
 		% [_store.collection.entries_of(SET).reduce(func(sum: int, e: Dictionary) -> int: return sum + Collection.built_of(e), 0),
 		_set_built_at(await _account_now()), said.left(140)],
-		there["kind"] == CollectionStore.DONE and said.begins_with("undid nothing: somebody else changed 7140-1") and _set_built_at(await _account_now()) == 2
+		there["kind"] == CollectionStore.DONE and said.begins_with("Undid nothing: somebody else changed 7140-1") and _set_built_at(await _account_now()) == 2
 		and _store.collection.entries_of(SET).reduce(func(sum: int, e: Dictionary) -> int: return sum + Collection.built_of(e), 0) == 2)
 	builder.undo()
 	await _call("edit_collection", {"built": [{"set": SET, "copies": 0}]})

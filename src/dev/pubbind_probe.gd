@@ -496,7 +496,7 @@ func _case_clear() -> void:
 		clearing.close(BwDialog.Result.DISMISSED)
 	_ok(_world.brick_count() == parts and parts > 0, "B is not emptied (%d parts, %d before)" % [_world.brick_count(), parts])
 	_ok(_store.share_id == B_LINK, "B keeps its own link (%s)" % _store.share_id)
-	_ok(str(bar.call("status_text")).contains("not cleared: another model was opened"),
+	_ok(str(bar.call("status_text")).contains("Not cleared: another model was opened"),
 		"the bar says so: \"%s\"" % str(bar.call("status_text")))
 
 

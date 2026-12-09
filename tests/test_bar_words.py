@@ -7,12 +7,19 @@ app hands the bar starts with a capital and fits one short line: a result
 says what happened ('Downloaded car.ldr'), and the how-to lives in the
 command's tooltip and the Keys sheet.
 
-This reads every `bar.say(` / `_bar.say(` call in the files that speak
-there and the literal that starts its argument (the literal part of
-`"..." % [...]`, `tr("...")`, `Keymap.filled("...")`, pieces joined by
-`+`, and the `else "..."` of a choice), and names file:line for any that
-starts lowercase or runs past LIMIT. A message that starts with a value
-('%s parts', '“%s” is open') is checked for its length only.
+This reads every call that says into the bar in the files that speak
+there: `bar.say(`, `_bar.say(`, `shell.bar.say(`, `bar._say(` and the
+bar's say_over/say_fact/say_hint; the `say` Callable Main and Shell hand a
+tool (`say.call(`, `verbs.say.call(`, `view.say.call(`); a file's own
+`say(`/`_say(` that passes to it; `_phone.say(`; and a `said.emit(` the
+bar is connected to. For each it takes the literal that starts its
+argument (the literal part of `"..." % [...]`, `tr("...")`,
+`Keymap.filled("...")`, pieces joined by `+`, the `else "..."` of a
+choice, and both forms of a `Language.count(n, "one", "many")`), and
+names file:line for any that starts lowercase or runs past LIMIT. A
+message that starts with a value ('%s parts', '“%s” is open') is checked
+for its length only. A progress line's `job.say(`/`progress.say(` is said
+inside "Working on …" and is not read.
 """
 
 from __future__ import annotations
@@ -23,13 +30,54 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # The files whose say() calls land in the status corner, each fixed to the rule.
-FILES = ["src/main.gd", "src/ui/shell.gd"]
+FILES = [
+    "src/main.gd",
+    "src/ui/shell.gd",
+    "src/account/cloud_models.gd",
+    "src/ui/brickify_dialog.gd",
+    "src/ui/collection_dialog.gd",
+    "src/ui/colour_keys.gd",
+    "src/ui/compare_view.gd",
+    "src/ui/connect_tool.gd",
+    "src/ui/edit_verbs.gd",
+    "src/ui/exports.gd",
+    "src/ui/find_replace_bar.gd",
+    "src/ui/finish_bar.gd",
+    "src/ui/flex_tool.gd",
+    "src/ui/handles.gd",
+    "src/ui/hidden_colours_panel.gd",
+    "src/ui/history_timeline.gd",
+    "src/ui/inspector.gd",
+    "src/ui/inventory_panel.gd",
+    "src/ui/library_dialog.gd",
+    "src/ui/model_bar.gd",
+    "src/ui/outliner.gd",
+    "src/ui/parts_bin.gd",
+    "src/ui/pattern_dialog.gd",
+    "src/ui/reference_image.gd",
+    "src/ui/reload_offer.gd",
+    "src/ui/saved_models_dialog.gd",
+    "src/ui/saved_views.gd",
+    "src/ui/seat_offer.gd",
+    "src/ui/sections_ui.gd",
+    "src/ui/see_inside.gd",
+    "src/ui/steps_bar.gd",
+    "src/ui/stress_panel.gd",
+    "src/ui/stress_view.gd",
+    "src/ui/stud_map.gd",
+    "src/ui/studio/selection_card.gd",
+]
 
 # One short line: the corner holds about this many characters at 1440 wide
 # before it wraps or is cut. A placeholder counts as it is written.
 LIMIT = 72
 
-CALL = re.compile(r"(?<![\w.])_?bar\.say\(")
+CALL = re.compile(
+    r"(?<![\w.])(?:(?:shell\.)?_?bar\.|(?:_?verbs|view|_?phone)\.)?"
+    r"(?:_?say|say_over|say_fact|say_hint)(?:\.call)?\("
+    r"|(?<![\w.])said\.emit\("
+)
+COUNT = "Language.count("
 WRAPPERS = ("tr(", "Keymap.filled(", "(")
 
 
@@ -142,7 +190,36 @@ def messages(text: str) -> list[tuple[int, str]]:
             other = _joined(arg, choice)
             if other is not None:
                 found.append((line, other))
+        found += [(line, form) for form in _counted(arg)]
     return found
+
+
+def _counted(arg: str) -> list[str]:
+    """Both forms of each `Language.count(n, "one", "many")` in a say()
+    call's argument: its literals at the count's own depth."""
+    out = []
+    at = arg.find(COUNT)
+    while at >= 0:
+        inner = _argument(arg, at + len(COUNT))
+        depth = 0
+        n = 0
+        while n < len(inner):
+            c = inner[n]
+            if c == '"':
+                got = _literal(inner, n)
+                if got is None:
+                    break
+                if depth == 0:
+                    out.append(got[0])
+                n = got[1]
+                continue
+            if c in "([{":
+                depth += 1
+            elif c in ")]}":
+                depth -= 1
+            n += 1
+        at = arg.find(COUNT, at + len(COUNT))
+    return out
 
 
 def faults(path: str, text: str) -> list[str]:
@@ -167,6 +244,13 @@ def test_the_reader_finds_the_calls() -> None:
         "x:2: starts lowercase: 'one two'",
         "x:2: starts lowercase: 'three'",
     ]
+    # Every way a message reaches the bar, and a progress line's say not.
+    forms = (
+        'say.call("a")\nverbs.say.call(Keymap.filled(Language.count(n, "b %d", "c %d")) % n)\n'
+        'shell.bar.say("d")\n_say("e")\nbar._say("f")\nsaid.emit("g")\n_phone.say("h")\n'
+        '_bar.say_hint("i")\njob.say("working")\nprogress.say("measuring")\n'
+    )
+    assert [w for _, w in messages(forms)] == ["a", "b %d", "c %d", "d", "e", "f", "g", "h", "i"]
 
 
 def test_every_status_message_is_a_short_sentence() -> None:

@@ -21665,3 +21665,102 @@ msgstr "Tu perfil"
 
 msgid "Your page on brickworks.diy, in your browser"
 msgstr "Tu página en brickworks.diy, en tu navegador"
+
+msgid "The selection is %s already: pick another colour in Colour"
+msgstr "La selección ya es %s: elige otro color en Color"
+
+msgid "a double-click edits inside it"
+msgstr "un doble clic la edita por dentro"
+
+msgid "Selected %d parts up to step %d"
+msgstr "Seleccionadas %d piezas hasta el paso %d"
+
+msgid "Selected %d parts at this step"
+msgstr "Seleccionadas %d piezas en este paso"
+
+msgid "Select all again adds the %d later"
+msgstr "Seleccionar todo otra vez añade las %d posteriores"
+
+msgid "The clipboard holds more parts than one paste takes: copy fewer"
+msgstr "El portapapeles tiene más piezas de las que admite un pegado: copia menos"
+
+msgid "each click puts one down, Esc stops"
+msgstr "cada clic coloca una, Esc termina"
+
+msgid "click to put down, Esc puts away"
+msgstr "un clic coloca, Esc guarda"
+
+msgid "Duplicated %s beside it"
+msgstr "Duplicado al lado: %s"
+
+msgid "%s again, %s takes it back"
+msgstr "%s otra vez, %s lo deshace"
+
+msgid "No room to %s there (%s): it is in hand, turned — click where it goes%s"
+msgstr "No hay sitio para %s ahí (%s): está en la mano, girada — haz clic donde va%s"
+
+msgid "After Duplicate, a number is copies: 5x makes a row of 5"
+msgstr "Justo después de Duplicar, un número son copias: 5x hace una fila de 5"
+
+msgid "Connect moves one part, not a minifigure: lift the figure to move it"
+msgstr "Conectar mueve una pieza, no una minifigura: levanta la figura para moverla"
+
+msgid "click the %s it goes on, %s turns it"
+msgstr "haz clic en %s donde va, %s la gira"
+
+msgid "Brickognize saw no part it knows in that photo: try another"
+msgstr "Brickognize no vio ninguna pieza que conozca en esa foto: prueba otra"
+
+msgid "Brickognize's guesses, most likely first: choose the one it is"
+msgstr "Lo que reconoce Brickognize, lo más probable primero: elige el que es"
+
+msgid "Brickognize saw no set or minifigure it knows: try the box's front"
+msgstr "Brickognize no ha reconocido ningún set ni minifigura: prueba con el frente de la caja"
+
+msgid "%s in %s takes no new place: you own none of it now"
+msgstr "%s en %s no admite un sitio nuevo: ya no tienes nada de ella"
+
+msgid "%s: %d of %d kept built, their parts left out of what you build with"
+msgstr "%s: %d de %d quedan montadas, sus piezas no cuentan entre las que usas para construir"
+
+msgid "Stress: red is past its working load, amber within twice it"
+msgstr "Esfuerzos: rojo por encima de la carga, ámbar por debajo del doble"
+
+msgid "drag a knob to move a face, %s puts the model back"
+msgstr "arrastra un tirador para mover una cara, %s devuelve el modelo"
+
+msgid "Drag a knob to move its face a plate at a time; Shift drags the whole %s"
+msgstr "Arrastra un tirador para mover su cara una placa cada vez; Mayús arrastra toda la forma (%s)"
+
+msgid "No LEGO® element number is known for any part: nothing for Pick a Brick"
+msgstr "No se conoce ningún número de elemento LEGO® para las piezas: nada para Pick a Brick"
+
+msgid "That is not round: a band goes round a pulley, wheel, bush or axle"
+msgstr "Eso no es redondo: una goma rodea una polea, una rueda, un casquillo o un eje"
+
+msgid "No History in Build together: Undo takes back your own steps"
+msgstr "No hay Historial en Construir juntos: Deshacer retira tus propios pasos"
+
+msgid "No free ends that join: finger and fork, pin and eye, or clip and bar"
+msgstr "No hay extremos libres que encajen: dedo y horquilla, pasador y ojal, o clip y barra"
+
+msgid "No swing of the %s makes them meet: the nearest leaves them %s apart"
+msgstr "Ningún giro de las %s las junta: lo más cerca que quedan es a %s"
+
+msgid "They meet only between the clicks: no click setting closes the gap"
+msgstr "Solo se juntan entre los clics: ningún ajuste de los clics cierra el hueco"
+
+msgid "They are not joined: Meet swings joints between two parts of one model"
+msgstr "No están unidas: Juntar gira las articulaciones entre dos piezas de un mismo modelo"
+
+msgid "A joint between them is held at both ends by a loop in the model"
+msgstr "Una articulación entre ellas está sujeta por ambos extremos por un bucle del modelo"
+
+msgid "“%s” was saved elsewhere after it was deleted here: kept in File › Open"
+msgstr "«%s» se guardó en otro sitio después de eliminarse aquí: se conserva en Archivo › Abrir"
+
+msgid "“%s” was deleted elsewhere after it was changed here: this one is kept"
+msgstr "«%s» se eliminó en otro sitio después de cambiarse aquí: este se conserva"
+
+msgid "“%s” was saved elsewhere too: this one is kept as “%s” in File › Open"
+msgstr "«%s» también se guardó en otro sitio: este se conserva como «%s» en Archivo › Abrir"

@@ -968,7 +968,7 @@ func put_card(card: Dictionary) -> int:
 			credited = SharedModels.credit_of(body, str(card["id"]))
 	job.end()
 	if not why.is_empty() or text.is_empty():
-		bar._say("could not put %s in this model: %s" % [card["name"],
+		bar._say("Could not put %s in this model: %s" % [card["name"],
 			why if not why.is_empty() else "it has no parts"])
 		return 0
 	return await bar.hold_text(text, "%s.mpd" % card["id"], ModelLibrary.title_of(card["entry"])

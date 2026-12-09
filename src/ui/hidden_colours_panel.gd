@@ -344,7 +344,7 @@ func _on_apply() -> void:
 	var made: HiddenColours.Plan = plan
 	var changed: int = apply_plan(made)
 	close()
-	say.call(Keymap.filled("coloured %d hidden %s %s — {undo|puts them back}") % [changed,
+	say.call(Keymap.filled("Coloured %d hidden %s %s — {undo|puts them back}") % [changed,
 		"part" if changed == 1 else "parts", HiddenColours.MODE_WORDS.get(made.mode, "")])
 
 

@@ -21666,3 +21666,102 @@ msgstr "Dein Profil"
 
 msgid "Your page on brickworks.diy, in your browser"
 msgstr "Deine Seite auf brickworks.diy, in deinem Browser"
+
+msgid "The selection is %s already: pick another colour in Colour"
+msgstr "Die Auswahl ist schon %s: wähle unter Farbe eine andere Farbe"
+
+msgid "a double-click edits inside it"
+msgstr "ein Doppelklick bearbeitet sie von innen"
+
+msgid "Selected %d parts up to step %d"
+msgstr "%d Teile bis Schritt %d ausgewählt"
+
+msgid "Selected %d parts at this step"
+msgstr "%d Teile in diesem Schritt ausgewählt"
+
+msgid "Select all again adds the %d later"
+msgstr "Noch einmal Alles auswählen nimmt die %d späteren dazu"
+
+msgid "The clipboard holds more parts than one paste takes: copy fewer"
+msgstr "Die Zwischenablage hält mehr Teile, als ein Einfügen nimmt: kopiere weniger"
+
+msgid "each click puts one down, Esc stops"
+msgstr "jeder Klick setzt eine ab, Esc beendet"
+
+msgid "click to put down, Esc puts away"
+msgstr "Klicken setzt ab, Esc legt weg"
+
+msgid "Duplicated %s beside it"
+msgstr "Daneben dupliziert: %s"
+
+msgid "%s again, %s takes it back"
+msgstr "%s noch einmal, %s nimmt es zurück"
+
+msgid "No room to %s there (%s): it is in hand, turned — click where it goes%s"
+msgstr "Dort ist kein Platz, um %s (%s): Es liegt gedreht in der Hand — klicke, wo es hinkommt%s"
+
+msgid "After Duplicate, a number is copies: 5x makes a row of 5"
+msgstr "Direkt nach Duplizieren ist eine Zahl Kopien: 5x macht eine Reihe aus 5"
+
+msgid "Connect moves one part, not a minifigure: lift the figure to move it"
+msgstr "Verbinden bewegt ein Teil, keine Minifigur: heb die Figur an, um sie zu bewegen"
+
+msgid "click the %s it goes on, %s turns it"
+msgstr "klicke auf %s, wo es hinkommt, %s dreht es"
+
+msgid "Brickognize saw no part it knows in that photo: try another"
+msgstr "Brickognize hat auf dem Foto kein bekanntes Teil erkannt: versuch ein anderes"
+
+msgid "Brickognize's guesses, most likely first: choose the one it is"
+msgstr "Was Brickognize erkennt, das Wahrscheinlichste zuerst: wähle das richtige"
+
+msgid "Brickognize saw no set or minifigure it knows: try the box's front"
+msgstr "Brickognize hat kein Set und keine Minifigur erkannt: versuch die Vorderseite der Verpackung"
+
+msgid "%s in %s takes no new place: you own none of it now"
+msgstr "%s in %s bekommt keinen neuen Ort: du hast jetzt keins mehr davon"
+
+msgid "%s: %d of %d kept built, their parts left out of what you build with"
+msgstr "%s: %d von %d bleiben aufgebaut, ihre Teile zählen nicht zu dem, womit du baust"
+
+msgid "Stress: red is past its working load, amber within twice it"
+msgstr "Belastung: rot über der Belastbarkeit, gelb unter dem Doppelten davon"
+
+msgid "drag a knob to move a face, %s puts the model back"
+msgstr "ein gezogener Griff verschiebt eine Fläche, %s stellt das Modell wieder her"
+
+msgid "Drag a knob to move its face a plate at a time; Shift drags the whole %s"
+msgstr "Ein gezogener Griff schiebt seine Fläche plattenweise; Umschalt zieht die ganze Form (%s)"
+
+msgid "No LEGO® element number is known for any part: nothing for Pick a Brick"
+msgstr "Für kein Teil ist eine LEGO® Elementnummer bekannt: nichts für Pick a Brick"
+
+msgid "That is not round: a band goes round a pulley, wheel, bush or axle"
+msgstr "Das ist nicht rund: Ein Band läuft um eine Riemenscheibe, ein Rad, eine Buchse oder eine Achse"
+
+msgid "No History in Build together: Undo takes back your own steps"
+msgstr "Kein Verlauf in Gemeinsam bauen: Rückgängig nimmt deine eigenen Schritte zurück"
+
+msgid "No free ends that join: finger and fork, pin and eye, or clip and bar"
+msgstr "Keine freien Enden, die zusammenpassen: Finger und Gabel, Stift und Öse oder Clip und Stange"
+
+msgid "No swing of the %s makes them meet: the nearest leaves them %s apart"
+msgstr "Kein Schwenk der %s bringt sie zusammen: am nächsten bleiben sie %s auseinander"
+
+msgid "They meet only between the clicks: no click setting closes the gap"
+msgstr "Sie treffen sich nur zwischen den Rastungen: keine Raststellung schließt die Lücke"
+
+msgid "They are not joined: Meet swings joints between two parts of one model"
+msgstr "Sie sind nicht verbunden: Zusammenführen schwenkt Gelenke zwischen zwei Teilen eines Modells"
+
+msgid "A joint between them is held at both ends by a loop in the model"
+msgstr "Ein Gelenk zwischen ihnen wird an beiden Enden von einer Schleife im Modell gehalten"
+
+msgid "“%s” was saved elsewhere after it was deleted here: kept in File › Open"
+msgstr "„%s“ wurde anderswo gespeichert, nachdem es hier gelöscht wurde: erhalten unter Datei › Öffnen"
+
+msgid "“%s” was deleted elsewhere after it was changed here: this one is kept"
+msgstr "„%s“ wurde anderswo gelöscht, nachdem es hier geändert wurde: dieses hier bleibt erhalten"
+
+msgid "“%s” was saved elsewhere too: this one is kept as “%s” in File › Open"
+msgstr "„%s“ wurde auch anderswo gespeichert: dieses bleibt als „%s“ unter Datei › Öffnen erhalten"

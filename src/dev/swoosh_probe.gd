@@ -599,7 +599,7 @@ func _timed(name: String, text: String) -> void:
 		float(lifted[3])))
 	_check("%s: swung, the status bar says so meanwhile (\"%s\"), and no frame is longer than Lift's own "
 		% [name, saying] + "by the same part, or over 100 ms (%.1f ms; Lift's %.1f ms)" % [longest,
-		lift_longest], stress.lift != null and saying.begins_with("swing: swinging it by")
+		lift_longest], stress.lift != null and saying.begins_with("Swing: swinging it by")
 		and (longest <= 100.0 or longest <= lift_longest))
 	_known("%s: a Swing takes no frame over 100 ms of the app's own work (%.1f ms)" % [name, longest],
 		longest <= 100.0)

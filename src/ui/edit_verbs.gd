@@ -133,7 +133,7 @@ func handle_key(key: InputEventKey) -> bool:
 			# A paste waiting for its parts' shapes: given up.
 			if _paste_waiting:
 				_give_up_paste()
-				say.call("paste stopped")
+				say.call("Paste stopped")
 				return true
 			# Out of whatever is carried, and back to Select with nothing
 			# in hand, in one press.
@@ -219,7 +219,7 @@ func _say_first(count: int, words: String) -> Working.Job:
 func _shown_since(pressed_on: Builder, job: Working.Job, _verb: String) -> bool:
 	if job == null or pressed_on == builder:
 		return true
-	say.call("nothing done: another model was shown first")
+	say.call("Nothing done: another model was shown first")
 	return false
 
 
@@ -233,9 +233,9 @@ func _undo_pressed(person: bool) -> void:
 		if person:
 			FeelEvents.fire(FeelEvents.UNDO)
 		edited.call()
-		say.call("undid: %s" % builder.redo_words())
+		say.call("Undid: %s" % builder.redo_words())
 	elif opened.is_empty() or not await reopen.call(false):
-		say.call("nothing to undo")
+		say.call("Nothing to undo")
 
 
 ## [method press]'s Redo, once it is said, as [method _undo_pressed].
@@ -246,9 +246,9 @@ func _redo_pressed(person: bool) -> void:
 			FeelEvents.fire(FeelEvents.REDO)
 		edited.call()
 		var done: PackedStringArray = builder.history_words(1)
-		say.call("redid: %s" % (done[0] if not done.is_empty() else "the change"))
+		say.call("Redid: %s" % (done[0] if not done.is_empty() else "the change"))
 	elif opened.is_empty() or not await reopen.call(true):
-		say.call("nothing to redo")
+		say.call("Nothing to redo")
 
 
 ## The person's own Undo or Redo (Edit's Undo, Ctrl+Z): with a panel open
@@ -285,7 +285,7 @@ func press(name: String, person: bool = true) -> void:
 		var words: String = together.undo(name == "redo")
 		if not words.is_empty():
 			edited.call()
-		say.call(words if not words.is_empty() else "nothing of yours to %s" % name)
+		say.call(words if not words.is_empty() else "Nothing of yours to %s" % name)
 		aim_again.call()
 		return
 	# Undo with a part Connect took off the model in hand is that taking off.
@@ -313,7 +313,7 @@ func press(name: String, person: bool = true) -> void:
 	if person and name == "undo" and builder.is_carrying() and not builder.carrying.lifted \
 			and not builder.carrying.repeats:
 		put_away_unsaid()
-		say.call("put the copy away")
+		say.call("Put the copy away")
 		return
 	# The model the press was made on: a tab pressed while the bar is drawn
 	# shows another, whose history or selection is never the one acted on
@@ -345,7 +345,7 @@ func press(name: String, person: bool = true) -> void:
 		"tip":
 			builder.tip_held(1)
 			aim_again.call()
-			say.call("studs %s" % builder.held_face)
+			say.call("Studs %s" % builder.held_face)
 		"move":
 			lift()
 		"copy":
@@ -362,7 +362,7 @@ func press(name: String, person: bool = true) -> void:
 			elif not builder.selection.is_empty():
 				# Painted the colour they are already, and nothing said: the
 				# selection stayed as it was with no word why (ux14's walk, p11).
-				say.call(Keymap.filled("the selection is %s already: click another colour in Colour, then {paint|paints it}")
+				say.call(Keymap.filled("The selection is %s already: pick another colour in Colour")
 					% builder.library.color(builder.held_color).name.replace("_", " "))
 		"delete":
 			var job: Working.Job = await _say_first(builder.selection.size(),
@@ -375,7 +375,7 @@ func press(name: String, person: bool = true) -> void:
 			var gone: int = removed if removed is int else 0
 			if gone > 0:
 				edited.call()
-				say.call("removed %s" % _parts(gone))
+				say.call("Removed %s" % _parts(gone))
 			if job != null:
 				job.end()
 		"replace":
@@ -407,7 +407,7 @@ func replace() -> int:
 	var info: PartLibrary.PartInfo = library.parts.get(part)
 	var done: Vector2i = await builder.replace_selection_paced(part)
 	if done.x == 0 and done.y == 0:
-		say.call("select what to replace, and hold the part to put in its place")
+		say.call("Select what to replace, and hold the part to put in its place")
 		return 0
 	if done.x > 0:
 		edited.call()
@@ -428,7 +428,7 @@ func replace() -> int:
 	# Those a swap would have left a part (or a sticker) held by nothing are
 	# said apart from those with no room, and flashed (Builder.left_in_the_air).
 	var hanging: int = builder.air_left.size()
-	say.call("swapped %s for %s%s%s%s" % [_parts(done.x), named,
+	say.call("Swapped %s for %s%s%s%s" % [_parts(done.x), named,
 		"" if in_copies <= 0 else " — %s more in its other copies" % _parts(in_copies),
 		"" if done.y - hanging <= 0 else " — %d had no room for it" % (done.y - hanging),
 		"" if hanging == 0 else " — %d would leave a part held by nothing" % hanging])
@@ -458,7 +458,7 @@ var camera: CadCamera
 ## sees it.
 func mirror() -> int:
 	if builder.selection.is_empty():
-		say.call("select what to mirror first")
+		say.call("Select what to mirror first")
 		return 0
 	var axis: int = 0
 	if camera != null:
@@ -466,11 +466,11 @@ func mirror() -> int:
 		axis = 0 if absf(right.x) >= absf(right.z) else 2
 	var count: int = builder.mirror_selection(axis)
 	if count == 0:
-		say.call("no room to mirror it there")
+		say.call("No room to mirror it there")
 		return 0
 	edited.call()
 	aim_again.call()
-	say.call("mirrored %s%s" % [_parts(count), _no_image_words()])
+	say.call("Mirrored %s%s" % [_parts(count), _no_image_words()])
 	return count
 
 
@@ -532,18 +532,18 @@ const SWING := 15.0
 ## Swing the selection about the hinge, clip or turntable it hangs from.
 func swing(degrees: float) -> int:
 	if builder.selection.is_empty():
-		say.call("select what hangs from a hinge, clip or turntable first")
+		say.call("Select what hangs from a hinge, clip or turntable first")
 		return 0
 	var count: int = builder.swing_selection(degrees)
 	if count == 0:
 		say.call(builder.refused_lock if not builder.refused_lock.is_empty()
-			else "that is not on a hinge, clip or turntable, or it would hit something")
+			else "That is not on a hinge, clip or turntable, or it would hit something")
 		return 0
 	# A hinge's notch, felt (FeelEvents).
 	FeelEvents.fire(FeelEvents.STEP, {"swing": degrees})
 	edited.call()
 	aim_again.call()
-	say.call(Keymap.filled("swung %s %+d° — {swing|again}, {swing_back|back}") % [_parts(count), int(degrees)])
+	say.call(Keymap.filled("Swung %s %+d° — {swing|again}, {swing_back|back}") % [_parts(count), int(degrees)])
 	return count
 
 
@@ -567,7 +567,7 @@ var _naming_for: String = "make"
 ## Make the selection a sub-assembly, asking for its name first.
 func make_submodel() -> void:
 	if builder.selection.is_empty():
-		say.call("select the parts that make up the sub-assembly first")
+		say.call("Select the parts that make up the sub-assembly first")
 		return
 	_ask_name("make", "Make a sub-assembly", "Make it",
 		"What is it called? It moves as one and saves as a sub-model of its own.\n"
@@ -580,7 +580,7 @@ func make_submodel() -> void:
 func rename_assembly() -> void:
 	var path: String = assemblies.selected_assembly() if assemblies != null else ""
 	if path.is_empty():
-		say.call("select a sub-assembly first")
+		say.call("Select a sub-assembly first")
 		return
 	_ask_name("rename", "Rename the sub-assembly", "Rename",
 		"What is it called? Every copy of it is renamed.",
@@ -640,7 +640,7 @@ func _named(text: String) -> void:
 			return
 		var name: String = assemblies.rename(path, text)
 		edited.call()
-		say.call("called it %s, in every copy" % name)
+		say.call("Called it %s, in every copy" % name)
 		return
 	name_submodel(text)
 
@@ -659,7 +659,7 @@ func name_submodel(name: String) -> int:
 		return 0
 	var made: int = assemblies.ids_under(path).size()
 	edited.call()
-	say.call("“%s” is a sub-assembly of %s — a click takes it whole, a double-click edits inside it"
+	say.call("“%s” is a sub-assembly of %s — a double-click edits inside it"
 		% [Assemblies.label(path), _parts(made)])
 	return made
 
@@ -674,7 +674,7 @@ func leave_submodel() -> int:
 			if count > 0:
 				edited.call()
 				# And what became of its lights and views (Assemblies._lines_apart).
-				say.call("took %s apart" % Assemblies.label(path) + ("" if assemblies.apart_said
+				say.call("Took %s apart" % Assemblies.label(path) + ("" if assemblies.apart_said
 					.is_empty() else " — " + assemblies.apart_said))
 			return count
 		# A copy it leaves empty is taken apart, its lights with its parts
@@ -682,7 +682,7 @@ func leave_submodel() -> int:
 		var moved: int = assemblies.take_out(builder.selection.keys())
 		if moved > 0:
 			edited.call()
-			say.call("took %s out of its sub-assembly" % _parts(moved) + (""
+			say.call("Took %s out of its sub-assembly" % _parts(moved) + (""
 				if assemblies.apart_said.is_empty() else " — " + assemblies.apart_said))
 		return moved
 	var gone: int = builder.name_group("")
@@ -695,11 +695,11 @@ func leave_submodel() -> int:
 func enter_assembly() -> void:
 	var path: String = assemblies.selected_assembly() if assemblies != null else ""
 	if path.is_empty():
-		say.call("select a sub-assembly first, or double-click one with the Select tool")
+		say.call("Select a sub-assembly first, or double-click one with the Select tool")
 		return
 	assemblies.enter(path)
 	aim_again.call()
-	say.call("editing %s — Esc when done" % Assemblies.label(path))
+	say.call("Editing %s — Esc when done" % Assemblies.label(path))
 
 
 func leave_assembly() -> void:
@@ -708,7 +708,7 @@ func leave_assembly() -> void:
 	var was: String = assemblies.entered
 	assemblies.leave()
 	aim_again.call()
-	say.call("done editing %s" % Assemblies.label(was))
+	say.call("Done editing %s" % Assemblies.label(was))
 
 
 ## Cut the selected copy loose from the others — or the copy at
@@ -742,21 +742,21 @@ func go_back(count: int) -> int:
 			went += 1
 		if went > 0:
 			edited.call()
-		say.call("went back %d of your steps" % went)
+		say.call("Went back %d of your steps" % went)
 		aim_again.call()
 		return went
 	# To before the open they followed: its model back at once, these
 	# changes kept with the model it took off, for Redo.
 	var opened: String = reopen_words.call(false)
 	if count > builder.history_depth() and not opened.is_empty() and await reopen.call(false):
-		say.call(Keymap.filled("went back to before: %s — {redo|goes forward again}") % opened)
+		say.call(Keymap.filled("Went back to before: %s — {redo|goes forward again}") % opened)
 		aim_again.call()
 		return count
 	var done: int = builder.undo_steps(count)
 	if done > 0:
 		edited.call()
-		say.call(Keymap.filled(Language.count(done, "went back %d step — {redo|goes forward again}",
-			"went back %d steps — {redo|goes forward again}")) % done)
+		say.call(Keymap.filled(Language.count(done, "Went back %d step — {redo|goes forward again}",
+			"Went back %d steps — {redo|goes forward again}")) % done)
 	aim_again.call()
 	return done
 
@@ -776,20 +776,20 @@ func select_by(kind: String) -> int:
 	match kind:
 		"colour", "part", "alike":
 			if seeds.is_empty():
-				say.call("select a brick first, then choose what to match")
+				say.call("Select a brick first, then choose what to match")
 				return 0
 			found = Later.script(&"SelectBy").matching_any(kind, world, seeds, scenery)
 		"submodel":
 			if seeds.is_empty():
-				say.call("select a brick of the sub-model first")
+				say.call("Select a brick of the sub-model first")
 				return 0
 			found = Later.script(&"SelectBy").submodel(world, seeds, scenery)
 			if found.is_empty():
-				say.call(Keymap.filled("that is not in a sub-model — {make_submodel|makes one}"))
+				say.call(Keymap.filled("That is not in a sub-model — {make_submodel|makes one}"))
 				return 0
 		"connected":
 			if seeds.is_empty():
-				say.call("select a brick first, then take everything joined to it")
+				say.call("Select a brick first, then take everything joined to it")
 				return 0
 			found = Later.script(&"SelectBy").connected(world, builder.lattice, seeds, scenery)
 		"inverse":
@@ -817,10 +817,9 @@ func select_by(kind: String) -> int:
 						later += 1
 				_all_at_step = {"ahead": builder.lattice.ahead.size(), "selected": took}
 				var step: int = int(builder.step_showing.call()) if builder.step_showing.is_valid() else -1
-				say.call(("selected the %d parts on up to step %d — %d more in later steps are left "
-					+ "out; Select all again takes every step") % [took, step, later] if step > 0
-					else ("selected the %d parts on at this step — %d more in later steps are left "
-					+ "out; Select all again takes every step") % [took, later])
+				say.call("Selected %d parts up to step %d; Select all again adds the %d later"
+					% [took, step, later] if step > 0
+					else "Selected %d parts at this step; Select all again adds the %d later" % [took, later])
 				return took
 		"none":
 			builder.clear_selection()
@@ -901,7 +900,7 @@ func select_connected() -> int:
 		scenery, job)
 	job.end()
 	if job.cancelled:
-		say.call("stopped looking for what is joined to it")
+		say.call("Stopped looking for what is joined to it")
 		return 0
 	return select_found(_in_reach(found))
 
@@ -915,14 +914,14 @@ func select_connected() -> int:
 func hide_selection() -> int:
 	var ids: Array = builder.selection.keys()
 	if ids.is_empty():
-		say.call("select what to hide first")
+		say.call("Select what to hide first")
 		return 0
 	for brick_id: int in ids:
 		builder.lattice.unseen[brick_id] = true
 	builder.clear_selection()
 	apply_hidden()
 	# H alone is the Pan tool: the keys that bring it back are these.
-	say.call(Keymap.filled("hid %s — {show_all}, or {hide} with nothing selected, shows everything")
+	say.call(Keymap.filled("Hid %s — {show_all}, or {hide} with nothing selected, shows everything")
 		% _parts(ids.size()))
 	return ids.size()
 
@@ -931,7 +930,7 @@ func hide_selection() -> int:
 func isolate() -> int:
 	var keep: Dictionary = builder.selection
 	if keep.is_empty():
-		say.call("select what to work on first")
+		say.call("Select what to work on first")
 		return 0
 	var hid: int = 0
 	for brick: BrickWorld.Brick in world.bricks():
@@ -940,7 +939,7 @@ func isolate() -> int:
 		builder.lattice.unseen[brick.id] = true
 		hid += 1
 	apply_hidden()
-	say.call(Keymap.filled("showing only %s — {show_all|shows everything}") % _parts(keep.size()))
+	say.call(Keymap.filled("Showing only %s — {show_all|shows everything}") % _parts(keep.size()))
 	return hid
 
 
@@ -949,7 +948,7 @@ func show_all() -> int:
 	builder.lattice.unseen.clear()
 	apply_hidden()
 	if count > 0:
-		say.call("showing everything")
+		say.call("Showing everything")
 	return count
 
 
@@ -973,7 +972,7 @@ func apply_hidden() -> void:
 func copy() -> int:
 	var count: int = builder.copy_selection()
 	if count == 0:
-		say.call("select something to copy first")
+		say.call("Select something to copy first")
 		return 0
 	# Whose, and which: pasted by this account alone (paste_from).
 	_copied_by = account.call()
@@ -990,7 +989,7 @@ func copy() -> int:
 		# own app with its own copy: copied in one, Paste in another found
 		# nothing (appwalk). Kept whole, as this tab's paste has it.
 		_share_copy(Carry.whole_text(_copied_by, _copy_stamp, library))
-	say.call(Keymap.filled("copied %s — {paste|to paste}") % _parts(count))
+	say.call(Keymap.filled("Copied %s — {paste|to paste}") % _parts(count))
 	return count
 
 
@@ -1056,7 +1055,7 @@ func cut() -> int:
 	var gone: int = builder.remove_selection()
 	if gone > 0:
 		edited.call()
-	say.call(Keymap.filled("cut %s — {paste|to paste}") % _parts(gone))
+	say.call(Keymap.filled("Cut %s — {paste|to paste}") % _parts(gone))
 	return gone
 
 
@@ -1105,7 +1104,7 @@ func paste_from(kept: String) -> int:
 		# Parts past what a paste reads are said, not swapped silently for
 		# the app's own last copy (moulds3).
 		if outside.contains("\n1 ") and Carry.too_much(outside):
-			say.call("what is on the clipboard places more parts than can be pasted at once: copy fewer")
+			say.call("The clipboard holds more parts than one paste takes: copy fewer")
 			return 0
 		var read: Array = Carry.from_ldraw(outside, library)
 		if not read.is_empty():
@@ -1117,7 +1116,7 @@ func paste_from(kept: String) -> int:
 			# out from them (Carry.framed).
 			read_again = Carry.from_ldraw.bind(outside, library)
 	if parts.is_empty():
-		say.call(Keymap.filled("nothing copied yet — select something and press {copy}"))
+		say.call(Keymap.filled("Nothing copied yet — select something and press {copy}"))
 		return 0
 	var missing: PackedStringArray = _shapes_missing(parts)
 	if missing.is_empty():
@@ -1133,7 +1132,7 @@ func _hold_pasted(parts: Array, lines: Dictionary, frames: Dictionary, held: Arr
 	builder.carrying.frames = frames
 	builder.carrying.held = held
 	aim_again.call()
-	say.call(_click_line(Keymap.filled("holding %s — click to put down, {rotate_held|turns}, Esc puts away")
+	say.call(_click_line(Keymap.filled("Holding %s — click to put down, {rotate_held|turns}, Esc puts away")
 		% _parts(parts.size())))
 	return parts.size()
 
@@ -1193,7 +1192,7 @@ func _hold_when_here(parts: Array, lines: Dictionary, frames: Dictionary, held: 
 			return left.has(str(item["part"]))).size()
 		if waiting != said:
 			said = waiting
-			say.call("fetching %s to paste — Esc stops" % _parts(waiting))
+			say.call("Fetching %s to paste — Esc stops" % _parts(waiting))
 		await get_tree().process_frame
 		if turn != _paste_turn:
 			return
@@ -1201,11 +1200,11 @@ func _hold_when_here(parts: Array, lines: Dictionary, frames: Dictionary, held: 
 	var lacking: int = parts.filter(func(item: Dictionary) -> bool:
 		return library.mesh_for(str(item["part"])) == null).size()
 	if lacking > 0:
-		say.call("could not paste: %s did not load — paste again to try again" % _parts(lacking))
+		say.call("Could not paste: %s did not load — paste again to try again" % _parts(lacking))
 		return
 	var again: Array = read_again.call() if read_again.is_valid() else parts
 	if again.size() != parts.size():
-		say.call("could not paste: %s did not load — paste again to try again"
+		say.call("Could not paste: %s did not load — paste again to try again"
 			% _parts(absi(parts.size() - again.size())))
 		return
 	_hold_pasted(again, lines, frames, held)
@@ -1225,7 +1224,7 @@ func hold(parts: Array, what: String) -> int:
 	builder.cancel_carry()
 	builder.hold_copy(parts)
 	aim_again.call()
-	say.call(Keymap.filled("holding %s, %s — click to put it down, {rotate_held|turns}, Esc puts away")
+	say.call(Keymap.filled("Holding %s, %s — click to put down, {rotate_held|turns}, Esc puts away")
 		% [what, _parts(parts.size())])
 	return parts.size()
 
@@ -1237,7 +1236,7 @@ func hold(parts: Array, what: String) -> int:
 func duplicate_selection(again: bool = true) -> int:
 	var alive: Array = builder.selection.keys()
 	if alive.is_empty():
-		say.call("select something to duplicate first")
+		say.call("Select something to duplicate first")
 		return 0
 	var parts: Array = Carry.gather(world, library, alive)
 	if parts.is_empty():
@@ -1254,8 +1253,8 @@ func duplicate_selection(again: bool = true) -> int:
 	builder.carrying.frames = Assemblies.frames_held(world, parts)
 	builder.carrying.held = builder.held_carry.call(parts) if builder.held_carry.is_valid() else []
 	aim_again.call()
-	say.call(Keymap.filled("holding a copy of %s — each click puts one down, {rotate_held|turns}, Esc or a right click stops"
-		if again else "holding a copy of %s — click to put it down, {rotate_held|turns}, Esc puts away")
+	say.call(Keymap.filled("Holding a copy of %s — each click puts one down, Esc stops"
+		if again else "Holding a copy of %s — click to put down, Esc puts away")
 		% _parts(parts.size()))
 	return parts.size()
 
@@ -1268,7 +1267,7 @@ func duplicate_selection(again: bool = true) -> int:
 func duplicate_beside() -> int:
 	var alive: Array = builder.selection.keys()
 	if alive.is_empty():
-		say.call("select something to duplicate first")
+		say.call("Select something to duplicate first")
 		return 0
 	var parts: Array = Carry.gather(world, library, alive)
 	if parts.is_empty():
@@ -1282,7 +1281,7 @@ func duplicate_beside() -> int:
 	if put == 0:
 		var held: int = duplicate_selection(false)
 		if held > 0:
-			say.call(Keymap.filled("no room beside it for a copy: holding one — click to put it down, {rotate_held|turns}, Esc puts away"))
+			say.call("No room beside it for a copy: holding one — click to put it down")
 		return held
 	edited.call()
 	aim_again.call()
@@ -1303,7 +1302,7 @@ func duplicate_beside() -> int:
 		step = level
 	_copied = {} if step == null else {"ids": ids, "at": now, "step": step,
 		"depth": builder.history_depth()}
-	say.call(Keymap.filled("a copy of %s put beside it, selected: drag it where it goes; {duplicate|puts another}; {undo|takes it back}")
+	say.call(Keymap.filled("Duplicated %s beside it — {duplicate|again}, {undo|takes it back}")
 		% _parts(parts.size()))
 	return parts.size()
 
@@ -1325,7 +1324,7 @@ func lift(grab: Array = []) -> int:
 	if not builder.is_carrying():
 		return 0
 	aim_again.call()
-	say.call(_click_line(Keymap.filled("moving %s — click to put down, {rotate_held|turns}, Esc puts back")
+	say.call(_click_line(Keymap.filled("Moving %s — click to put down, {rotate_held|turns}, Esc puts back")
 		% _parts(count) + (" — " + builder.riding_said() if builder.riding_later > 0 else "")))
 	return count
 
@@ -1343,11 +1342,11 @@ func tip_selection(way: int) -> int:
 	var count: int = builder.tip_selection(axis, -way)
 	if count == 0:
 		return _turn_in_hand(Basis(axis, -way * PI * 0.5), "tilt", "tip it over",
-			"no room to tip it over there")
+			"No room to tip it over there")
 	_armed = {"verb": "tilt", "depth": depth, "way": way}
 	edited.call()
 	aim_again.call()
-	say.call(Keymap.filled("tipped %s over — {tip_held|again}, {tip_back|back}, or type its angle") % _parts(count))
+	say.call(Keymap.filled("Tipped %s over — {tip_held|again}, {tip_back|back}, or type its angle") % _parts(count))
 	return count
 
 
@@ -1368,12 +1367,12 @@ func turn_by(degrees: float) -> int:
 	var count: int = builder.turn_selection_by(degrees)
 	if count == 0:
 		return _turn_in_hand(Basis(Vector3.UP, deg_to_rad(degrees)), "turn", "turn it",
-			"no room to turn it there")
+			"No room to turn it there")
 	_armed = {"verb": "turn", "depth": depth, "degrees": degrees}
 	FeelEvents.fire(FeelEvents.STEP, {"turn": degrees})
 	edited.call()
 	aim_again.call()
-	say.call("turned %s %+d° — or type its angle" % [_parts(count), roundi(degrees)]
+	say.call("Turned %s %+d° — or type its angle" % [_parts(count), roundi(degrees)]
 		+ (" — " + builder.riding_said() if builder.riding_later > 0 else ""))
 	return count
 
@@ -1410,7 +1409,7 @@ func _turn_in_hand(turn: Basis, verb: String, words: String, refused: String) ->
 	builder.carrying.reshape(turn)
 	edited.call()
 	aim_again.call()
-	say.call("no room to %s there (%s): it is in hand turned — click where it goes, Esc puts it back%s"
+	say.call("No room to %s there (%s): it is in hand, turned — click where it goes%s"
 		% [words, why, " — " + builder.riding_said() if builder.riding_later > 0 else ""])
 	return count
 
@@ -1478,17 +1477,17 @@ func _lit(brick_id: int) -> Color:
 ## is worked on. Or unlock it.
 func lock(yes: bool) -> int:
 	if builder.selection.is_empty():
-		say.call("select what to lock first")
+		say.call("Select what to lock first")
 		return 0
 	var count: int = builder.lock_selection(yes)
-	say.call(Keymap.filled("locked %s — {unlock|unlocks everything}" if yes else "unlocked %s")
+	say.call(Keymap.filled("Locked %s — {unlock|unlocks everything}" if yes else "Unlocked %s")
 		% _parts(count))
 	return count
 
 
 func unlock_all() -> int:
 	var count: int = builder.unlock_all()
-	say.call("unlocked %s" % _parts(count) if count > 0 else "nothing is locked")
+	say.call("Unlocked %s" % _parts(count) if count > 0 else "Nothing is locked")
 	return count
 
 
@@ -1672,7 +1671,7 @@ func view_tool(name: String) -> void:
 func take_last_part() -> void:
 	set_mode("place")
 	var info: PartLibrary.PartInfo = library.parts.get(builder.held_part)
-	say.call("placing %s — click to put one down, Esc or a right click to stop"
+	say.call("Placing %s — click to put one down, Esc or a right click to stop"
 		% (PartWords.english(info.name) if info != null else builder.held_part))
 
 
@@ -1702,7 +1701,7 @@ func pick_at(at: Vector2) -> bool:
 ## the joint it was picked up by there (grabseat).
 func drag_start(brick_id: int, copy: bool, alone: bool = false, grab: Array = []) -> bool:
 	if builder.is_locked(brick_id):
-		say.call(Keymap.filled("that part is locked — {unlock|unlocks everything}"))
+		say.call(Keymap.filled("That part is locked — {unlock|unlocks everything}"))
 		return false
 	if not builder.selection.has(brick_id):
 		builder.select_brick(brick_id, false)
@@ -1761,16 +1760,16 @@ func _drag_lift(alone: bool) -> bool:
 	_drag_items = builder.carrying.items
 	var those: String = _parts(_riders.size())
 	if not _riders.is_empty() and not alone:
-		say.call("moving %s and the %s resting on it — Shift moves it alone"
+		say.call("Moving %s and the %s resting on it — Shift moves it alone"
 			% [_parts(count - _riders.size()), those])
 	elif not _riders.is_empty():
-		say.call("moving %s alone — let go of Shift for the %s on it too"
+		say.call("Moving %s alone — let go of Shift for the %s on it too"
 			% [_parts(count), those])
 	elif _riders_cut:
-		say.call("moving %s — what rests on it stays, more than a drag can follow"
+		say.call("Moving %s — what rests on it stays, more than a drag can follow"
 			% _parts(count))
 	elif builder.riding_later > 0:
-		say.call("moving %s — %s" % [_parts(count), builder.riding_said()])
+		say.call("Moving %s — %s" % [_parts(count), builder.riding_said()])
 	return true
 
 
@@ -1979,7 +1978,7 @@ func click(at: Vector2, shift: bool) -> bool:
 				builder.clear_selection()
 			return false
 		if builder.is_locked(brick_id):
-			say.call(Keymap.filled("that part is locked — {unlock|unlocks everything}"))
+			say.call(Keymap.filled("That part is locked — {unlock|unlocks everything}"))
 			return false
 		if not shift and part_click.is_valid() and bool(part_click.call(brick_id,
 				camera.ray_origin(at), camera.ray_normal(at))):
@@ -1988,7 +1987,7 @@ func click(at: Vector2, shift: bool) -> bool:
 	if brick_id == 0:
 		return false
 	if builder.is_locked(brick_id):
-		say.call(Keymap.filled("that part is locked — {unlock|unlocks everything}"))
+		say.call(Keymap.filled("That part is locked — {unlock|unlocks everything}"))
 		return false
 	if mode == "connect":
 		builder.clear_selection()
@@ -2020,7 +2019,7 @@ func click(at: Vector2, shift: bool) -> bool:
 			var gone: int = builder.remove_selection()
 			if gone > 0:
 				edited.call()
-				say.call("removed %s" % _parts(gone))
+				say.call("Removed %s" % _parts(gone))
 			return gone > 0
 	return false
 
@@ -2257,7 +2256,7 @@ func _typed_preview(what: Dictionary) -> String:
 ## Put it down where the number says: one step to undo, as any placement.
 func _typed_apply(what: Dictionary) -> bool:
 	if _typed_was.has("copies_only"):
-		say.call("straight after Duplicate a number is copies: 5x makes it 5 in a row; drag the copy to move it")
+		say.call("After Duplicate, a number is copies: 5x makes a row of 5")
 		return false
 	if not builder.typed_hand(what["move"], float(what["turn"]), float(what["tilt"]),
 			-_level_right()):
@@ -2269,7 +2268,7 @@ func _typed_apply(what: Dictionary) -> bool:
 		return false
 	_typed_was = {}
 	aim_again.call()
-	say.call("%s %s: %s" % ["moved" if lifted else "put down", _parts(count), what["words"]])
+	say.call("%s %s: %s" % ["Moved" if lifted else "Put down", _parts(count), what["words"]])
 	return true
 
 
@@ -2389,7 +2388,7 @@ func _copies_put(what: Dictionary) -> bool:
 func put_away() -> void:
 	var lifted: bool = builder.carrying.lifted
 	put_away_unsaid()
-	say.call("put back where it was" if lifted else "")
+	say.call("Put back where it was" if lifted else "")
 
 
 ## [method put_away] without its words: a refused place's are said instead
@@ -2416,7 +2415,7 @@ static func _parts(count: int) -> String:
 ## holds them. "painted 2 parts" was said of a paint that changed 4, two in
 ## a copy of a later step (stepreview F6).
 func _painted_words(painted: int) -> String:
-	var said: String = "painted %s" % _parts(painted)
+	var said: String = "Painted %s" % _parts(painted)
 	var recoloured: Array = []
 	_recolours_in(builder.last_step(), recoloured)
 	var in_copies: int = recoloured.size() - painted

@@ -127,11 +127,10 @@ func set_on(value: bool) -> void:
 		panel.visible = on
 		panel.show_weak([])
 	if on:
-		say.call("stress: red is past its working load, amber within twice it — "
-			+ "point at a part for what it carries")
+		say.call("Stress: red is past its working load, amber within twice it")
 		wanted.emit()
 	else:
-		say.call("stress off")
+		say.call("Stress off")
 
 
 ## A weighing with its margins (Main._weigh): each part past a weak joint
@@ -145,8 +144,8 @@ func show_report(weighed: Stability.Report) -> void:
 	if lifting and lift != null and world.generation() != _lift_generation:
 		lift = null
 		_lift_asked += 1
-		say.call("swing: click the part to swing the model by" if swinging
-			else "lift: click the part to lift the model by")
+		say.call("Swing: click the part to swing the model by" if swinging
+			else "Lift: click the part to lift the model by")
 	if lifting and lift != null:
 		if world.revision != _lift_revision:
 			_lift_again()
@@ -345,8 +344,8 @@ func _hold(value: bool, swing: bool) -> void:
 		swinging = false
 		lift = null
 		_lift_asked += 1
-		say.call("swing off: the model stands on the floor again" if swing
-			else "lift off: the model stands on the floor again")
+		say.call("Swing off: the model stands on the floor again" if swing
+			else "Lift off: the model stands on the floor again")
 		if report != null:
 			show_report(report)
 		elif panel != null:
@@ -364,8 +363,8 @@ func _hold(value: bool, swing: bool) -> void:
 	if one != 0:
 		lift_by(one)
 		return
-	say.call("swing: click the part to swing the model by" if swing
-		else "lift: click the part to lift the model by")
+	say.call("Swing: click the part to swing the model by" if swing
+		else "Lift: click the part to lift the model by")
 	if panel != null:
 		panel.show_lift(null)
 
@@ -382,7 +381,7 @@ func lift_by(id: int) -> void:
 		panel.lifting_now(id)
 	if swing:
 		# A worker's while: the status bar says so (the panel too).
-		say.call("swing: swinging it by %s…" % _named_part(id))
+		say.call("Swing: swinging it by %s…" % _named_part(id))
 	var lifted: RefCounted
 	if swing:
 		lifted = await swing_paced(id)
@@ -413,8 +412,8 @@ func _lift_again() -> void:
 	if world.get_brick(by) == null:
 		lift = null
 		_lift_asked += 1
-		say.call("swing: the part it was swung by is gone — click another" if swinging
-			else "lift: the part it was lifted by is gone — click another")
+		say.call("Swing: the part it was swung by is gone — click another" if swinging
+			else "Lift: the part it was lifted by is gone — click another")
 		if panel != null:
 			panel.show_lift(null)
 		return

@@ -116,7 +116,7 @@ func take(brick_id: int) -> bool:
 	# A figure's part lifts the whole figure (X does), which Connect cannot
 	# offer points of: it was left lifted, drawn nowhere (figreview3 F6).
 	if not builder.figure_of(brick_id).is_empty():
-		say.call("Connect moves one part, not a minifigure: lift the figure to move it whole")
+		say.call("Connect moves one part, not a minifigure: lift the figure to move it")
 		return false
 	var at: Transform3D = brick.transform
 	var depth: int = builder.history_depth()
@@ -156,7 +156,7 @@ func _offer() -> bool:
 	chosen = -1
 	lit = -1
 	if points.is_empty():
-		say.call("the %s has no pins, holes, axles, bars or clips: it goes on by its studs"
+		say.call("The %s has no pins, holes, axles, bars or clips: it goes on by its studs"
 			% _named(_part))
 		_drop_marks()
 		return false
@@ -176,7 +176,7 @@ func pick(index: int) -> void:
 	builder.follow_by(points[index])
 	_drop_marks()
 	var end_at: JointSnap.End = points[index]
-	say.call(Keymap.filled("Connect: the %s picked — click the %s it goes on, {rotate_held|turns it about the joint}") % [
+	say.call(Keymap.filled("Connect: the %s picked — click the %s it goes on, {rotate_held|turns it}") % [
 		JointSnap.SAID.get(end_at.kind, end_at.kind), _goes_on(end_at)])
 	aim_again.call()
 
@@ -312,7 +312,7 @@ func _on_placed(_brick_id: int, _part_id: String) -> void:
 		_depth = -1
 		builder.follow_by(null)
 		stage = "part"
-		say.call("connected the %s — click the next part to move, Esc stops" % _taken)
+		say.call("Connected the %s — click the next part to move, Esc stops" % _taken)
 
 
 ## A part taken off the model and not put down: back where it was.

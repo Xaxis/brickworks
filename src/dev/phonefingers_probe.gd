@@ -139,13 +139,13 @@ func _as_the_buttons() -> void:
 		% [by_tap["undone_steps"], by_button["undone_steps"]],
 		by_tap["undone"] == by_button["undone"] and by_tap["undone_steps"] == by_button["undone_steps"])
 	_check("...saying what it took back as Undo does (\"%s\")" % by_tap["undo_said"],
-		by_tap["undo_said"] == by_button["undo_said"] and str(by_tap["undo_said"]).begins_with("undid"))
+		by_tap["undo_said"] == by_button["undo_said"] and str(by_tap["undo_said"]).begins_with("Undid"))
 	_check("a three-finger tap redid it: byte for byte as the bar's Redo leaves it (%s, %s)"
 		% [by_tap["redone_steps"], by_button["redone_steps"]],
 		by_tap["redone"] == by_button["redone"] and by_tap["redone"] == by_tap["edited"]
 		and by_tap["redone_steps"] == by_button["redone_steps"])
 	_check("...saying what it put back as Redo does (\"%s\")" % by_tap["redo_said"],
-		by_tap["redo_said"] == by_button["redo_said"] and str(by_tap["redo_said"]).begins_with("redid"))
+		by_tap["redo_said"] == by_button["redo_said"] and str(by_tap["redo_said"]).begins_with("Redid"))
 	_check("...the camera said one tap of two and one of three (%s)" % by_tap["said"],
 		int(by_tap["said"]["two"]) == 1 and int(by_tap["said"]["three"]) == 1)
 
@@ -300,7 +300,7 @@ func _with_a_part_in_hand() -> void:
 	print("  measure in_hand %s held=%s ghost=%s" % [said, _builder.held_part, _verbs.shows_ghost()])
 	_check("...a two-finger tap takes it back (%d parts, %d steps, was %d), saying so (\"%s\")"
 		% [_world.brick_count(), _builder.history_depth(), depth, said],
-		_world.brick_count() == count and _builder.history_depth() == depth and said.begins_with("undid"))
+		_world.brick_count() == count and _builder.history_depth() == depth and said.begins_with("Undid"))
 	_check("...and the part is still in hand, nothing put down by the tap (%s)" % _builder.held_part,
 		_builder.held_part == "3001" and _verbs.shows_ghost())
 	_verbs.call("put_away")

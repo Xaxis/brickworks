@@ -646,7 +646,7 @@ try {
         await page.focus("canvas").catch(() => {});
         await page.keyboard.press("Control+s");
       },
-        async (s) => idle(s) && said(/saved|in this browser|could not save|stopped saving/)(s),
+        async (s) => idle(s) && said(/saved|in this browser|could not save|stopped saving/i)(s),
         async (s) => said(/sav/i)(s), 600);
       await h.quiet(3000, 120000);
     }

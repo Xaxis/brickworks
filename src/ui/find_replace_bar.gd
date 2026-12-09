@@ -211,7 +211,7 @@ func replace_now() -> Dictionary:
 			or _unknown() or _replace.disabled:
 		return {}
 	if not str(putting["part"]).is_empty() and await _finder.shape(str(putting["part"])) == null:
-		say.call("the part's shape could not be had")
+		say.call("The part's shape could not be had")
 		return {}
 	# The plan refresh made a moment ago, as the bar shows it.
 	var replaced: Variant = Builder.on(by, _finder.builder.edit.bind("replace",
@@ -227,7 +227,7 @@ func replace_now() -> Dictionary:
 			+ ("" if stayed.is_empty() else "; %d stayed: %s" % [int(done["room"])
 				+ int(done["locked"]), stayed])))
 	else:
-		say.call("nothing replaced: " + (stayed if not stayed.is_empty() else "none had room for it"))
+		say.call("Nothing replaced: " + (stayed if not stayed.is_empty() else "none had room for it"))
 	refresh()
 	return done
 
@@ -379,8 +379,8 @@ func _select_in(name: String) -> void:
 func _select_ids(ids: Array) -> void:
 	var verbs: EditVerbs = app.get("_verbs")
 	var picked: int = verbs.select_found(ids)
-	say.call("selected %d" % picked if picked > 0
-		else "they are hidden or locked — show everything, or unlock them")
+	say.call("Selected %d" % picked if picked > 0
+		else "They are hidden or locked — show everything, or unlock them")
 
 
 # -- what it reads --------------------------------------------------------------------

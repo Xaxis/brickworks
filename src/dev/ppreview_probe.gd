@@ -309,7 +309,7 @@ func _steps() -> void:
 			pasted, in_field.length(), in_field, rejected[0], kept5, JSON.stringify(_statuses)],
 			in_field == pasted and kept5.is_empty() and _statuses.size() > 0 and str(_statuses[-1]).contains("at most 40")
 			and str(_statuses[-1]).contains("41") and Array(_statuses).filter(func(said: Variant) -> bool:
-				return str(said).begins_with("nothing was kept")).size() == 1)
+				return str(said).begins_with("Nothing was kept")).size() == 1)
 
 	print("\nR6 the last lot of a part and colour taken out")
 	var key6: String = _key3001(1)

@@ -642,8 +642,8 @@ func _on_activated() -> void:
 		assemblies.enter("")
 	else:
 		assemblies.enter(path)
-	shell.bar.say("editing %s — Esc leaves" % Assemblies.label(path) if not path.is_empty()
-		else "editing the model")
+	shell.bar.say("Editing %s — Esc leaves" % Assemblies.label(path) if not path.is_empty()
+		else "Editing the model")
 
 
 ## The name typed over: the definition renamed in every copy.
@@ -656,12 +656,12 @@ func _on_edited() -> void:
 	var typed: String = row.get_text(0).strip_edges()
 	if path.begins_with(SUGGESTION):
 		var called: String = sections.sections.rename(path.trim_prefix(SUGGESTION).to_int(), typed)
-		shell.bar.say("it will be called %s" % called if not called.is_empty() else "")
+		shell.bar.say("It will be called %s" % called if not called.is_empty() else "")
 		_refresh(true)
 		return
 	var name: String = assemblies.rename(path, typed)
 	shell.verbs.edited.call()
-	shell.bar.say("called %s" % name)
+	shell.bar.say("Called %s" % name)
 	_refresh(true)
 
 

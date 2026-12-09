@@ -3474,9 +3474,9 @@ func _change_steps_now(op: String, ids: Array, at: Instructions.Step, ask: bool)
 	if not waits.is_empty():
 		return waits
 	if op in ["prev", "next", "new", "to"] and ids.is_empty():
-		return "select the parts first"
+		return "Select the parts first"
 	if not op in ["prev", "next", "new", "close", "end", "plan"] and at == null:
-		return "go to a step on the timeline first"
+		return "Go to a step on the timeline first"
 	var steps: StepsBar = app.get("_steps")
 	var number: int = at.number if at != null else -1
 	var skip: Dictionary = store.scenery
@@ -3880,7 +3880,7 @@ func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> 
 	if not waits.is_empty():
 		return waits
 	if at == null:
-		return "go to a step on the timeline first"
+		return "Go to a step on the timeline first"
 	# A name of only what draws nothing is refused, before the model is
 	# given steps for it (sncheck N2).
 	var refused: String = BookletLooks.name_refused(fields.get("name", "")) if op == "name" else ""

@@ -1308,7 +1308,7 @@ func swap_picked() -> Dictionary:
 	var stayed: PackedStringArray = done["stayed"]
 	var words: String = str(done["words"])
 	if int(done["changed"]) == 0:
-		said.emit("nothing swapped" + (": " + "; ".join(stayed) if not stayed.is_empty() else ""))
+		said.emit("Nothing swapped" + (": " + "; ".join(stayed) if not stayed.is_empty() else ""))
 		_show_rows()
 		return done
 	said.emit(Keymap.filled("%s — {undo|takes it back}") % (words
@@ -1510,7 +1510,7 @@ func use_own() -> Dictionary:
 	var words: String = str(done["words"])
 	if int(done["changed"]) == 0:
 		_swapping = false
-		said.emit("nothing swapped" + (": " + "; ".join(stayed) if not stayed.is_empty() else ""))
+		said.emit("Nothing swapped" + (": " + "; ".join(stayed) if not stayed.is_empty() else ""))
 		_show_rows()
 		return done
 	said.emit(Keymap.filled("%s — {undo|takes it back}") % (words
