@@ -425,6 +425,18 @@ func dock() -> void:
 	_chat_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 
+## A dialog again (Simple, which has no right column): its widths and
+## heights as _ready made them, out of sight until it is asked.
+func undock() -> void:
+	docked = false
+	for words: Control in [_note, _chat_lines, _chat_note, _column]:
+		words.custom_minimum_size.x = WIDTH
+	_column.size_flags_vertical = Control.SIZE_FILL
+	_chat_box.size_flags_vertical = Control.SIZE_FILL
+	_chat_scroll.size_flags_vertical = Control.SIZE_FILL
+	visible = false
+
+
 ## Put away: docked, the column given back to the Inspector (the session
 ## going on); else its dialog closed.
 func close(answer: BwDialog.Result = BwDialog.Result.DISMISSED) -> void:

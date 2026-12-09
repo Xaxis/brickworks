@@ -13908,7 +13908,7 @@ func can_reshape_flex() -> bool:
 ## column (Simple), its sheet or dialog as before.
 func open_together() -> void:
 	_make_together_dialog()
-	if _together_docks():
+	if _together_docks() and bool(_together_dialog.get("docked")):
 		var inspector: Control = _frame.inspector
 		inspector.call("lend_together", _together_dialog)
 		inspector.call("choose", "Together")
@@ -13934,7 +13934,17 @@ func _make_together_dialog() -> void:
 		_together_dialog.together = _together
 		add_child(_together_dialog)
 	if _together_docks():
-		_dock_together()
+		# Up in its dialog still (opened in Simple, then Full chosen): it
+		# stays that dialog until it is shut, and docks the next time.
+		if not bool(_together_dialog.get("docked")) and not bool(_together_dialog.call("is_up")):
+			_dock_together()
+	elif bool(_together_dialog.get("docked")):
+		# No right column now (Simple): its dialog again, waiting here, the
+		# column's tab given back; docked again next time there is one.
+		_frame.inspector.call("lend_together", null)
+		_together_dialog.call("undock")
+		_together_dialog.get_parent().remove_child(_together_dialog)
+		add_child(_together_dialog)
 
 
 ## Whether Build together opens as the right column's tab: under the frame,
@@ -13952,10 +13962,15 @@ func _dock_together() -> void:
 	_together_dialog.call("dock")
 	var inspector: Control = _frame.inspector
 	_together_dialog.set("close_control", (inspector.get("tabs") as Dictionary).get("Inspector"))
-	_together_dialog.set("put_away", func() -> void: _put_together_away())
-	inspector.connect("page_chosen", func(page: String) -> void:
-		if page == "Inspector":
-			_put_together_away())
+	_together_dialog.set("put_away", _put_together_away)
+	if not inspector.is_connected("page_chosen", _together_page_chosen):
+		inspector.connect("page_chosen", _together_page_chosen)
+
+
+## The right column's Inspector tab pressed while Build together's is lent.
+func _together_page_chosen(page: String) -> void:
+	if page == "Inspector":
+		_put_together_away()
 
 
 ## The column back to the Inspector: Build together's tab stays beside it

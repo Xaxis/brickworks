@@ -193,10 +193,45 @@ func _presence(look: String) -> void:
 			await _frames(20)
 			_check("Inspector takes the column back, the session going on",
 				not dialog.is_visible_in_tree() and _together.live and faces.is_visible_in_tree())
+		if look == "dark":
+			await _simple_and_back()
 	else:
 		await _shot("tab_" + look)
 		if dialog != null and dialog.has_method("close"):
 			dialog.call("close")
+		await _frames(20)
+
+
+## Simple has no right column: the faces open Build together as its dialog
+## there, and back in Full the column's tab again.
+func _simple_and_back() -> void:
+	_main.call("use_controls", &"simple")
+	await _frames(40)
+	var bar: ModelBar = _shell.bar
+	var faces: Control = bar.get("builders") as Control
+	_check("in Simple the faces still stand beside Share", faces != null and faces.is_visible_in_tree())
+	if faces != null and faces.is_visible_in_tree():
+		await _click(faces.get_global_rect().get_center())
+		await _frames(40)
+	var dialog: Control = _main.get("_together_dialog")
+	_check("...and open Build together as its dialog, there being no right column",
+		dialog != null and bool(dialog.call("is_up")) and not bool(dialog.get("docked"))
+		and BwDialog.newest() != null and dialog.is_visible_in_tree())
+	if dialog != null:
+		dialog.call("close")
+	await _frames(40)
+	_main.call("use_controls", &"full")
+	await _frames(40)
+	if faces != null:
+		await _click(faces.get_global_rect().get_center())
+		await _frames(30)
+	var inspector: Control = (_main.get("_frame") as Node).get("inspector")
+	_check("back in Full the faces open the column's tab again",
+		dialog != null and bool(dialog.get("docked")) and inspector.is_ancestor_of(dialog)
+		and dialog.is_visible_in_tree() and BwDialog.newest() == null)
+	var tabs: Dictionary = inspector.call("controls_by_name")
+	if tabs.has("panel_tab_inspector"):
+		await _click((tabs["panel_tab_inspector"] as Control).get_global_rect().get_center())
 		await _frames(20)
 
 
