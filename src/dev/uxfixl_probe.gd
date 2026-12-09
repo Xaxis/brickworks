@@ -337,9 +337,13 @@ func _palette(theme: String) -> void:
 	builder.held_part = "3001"
 	builder.held_color = 4
 	await _settle()
+	# A grey part of the house itself: not the plate it stands on (the
+	# model's scenery, which Connect leaves alone) nor one locked.
 	var grey: int = 0
+	var scenery: Dictionary = (_main.get("_store") as ModelStore).scenery
 	for brick: BrickWorld.Brick in world.bricks():
-		if brick.color_code in [71, 72, 7, 8]:
+		if brick.color_code in [71, 72, 7, 8] and not scenery.has(brick.id) and not builder.is_locked(brick.id) \
+				and builder.figure_of(brick.id).is_empty():
 			grey = brick.id
 			break
 	# The tool is made as Connect is first chosen.
@@ -351,6 +355,8 @@ func _palette(theme: String) -> void:
 		# leaves it (ConnectTool.begin), then the click on the grey part.
 		tool.call("end")
 		tool.call("begin", false)
+		print("    connect: stage %s, part %d (%s)" % [tool.get("stage"), grey,
+			world.get_brick(grey).part_id if world.get_brick(grey) != null else "none"])
 		var took: bool = bool(tool.call("take", grey))
 		var during: int = builder.held_color
 		await _settle()
