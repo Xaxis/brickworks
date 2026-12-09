@@ -44,7 +44,7 @@ ui:finger taps to undo and redo and turn
 
 **Parts** opens the same [parts browser](/docs/parts-bin) as a computer's, as a sheet that stands on the row of tools, so they stay in reach while it is up. Half open, it shows whole rows of parts (two where the screen is tall enough, else one) and the colour for new parts under them, and the view frames your model in the room above it.
 
-- Along its top, **Parts**, **Model** and **Steps**, as the left panel has them on a computer: **Model** is the model tree, **Steps** the model's steps, a row each; tap a step to see it on the timeline. The **×** closes the sheet.
+- Along its top, **Parts**, **Model** and **Steps**, as the left panel has them on a computer: **Model** is the model tree, its parts by kind with their pictures; **Steps** the model's steps, a row each with the step's picture and its parts; tap a step to see it on the timeline. The **×** closes the sheet.
 - Swipe its head up to fill the screen, down to half, or most of the way down to close it.
 - The search is at the top. Under it, one row of whole chips: **All**, **Recent**, **Favourites**, **Fits** and the kinds that fit, then **More…**, which has **Techniques**, **New parts** and every kind.
 - Tap a part to take it in hand: the sheet goes and the model is all there. A part with printed versions shows how many at its corner; tap the number to see them.

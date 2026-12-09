@@ -21554,3 +21554,15 @@ msgstr "Un punto marca el único color de la pieza a la que sustituye."
 
 msgid "Also made in"
 msgstr "También existe en"
+
+msgid "Working out the steps…"
+msgstr "Calculando los pasos…"
+
+msgid "Updating the steps…"
+msgstr "Actualizando los pasos…"
+
+msgid "Nothing built yet: pick a part, then click the baseplate."
+msgstr "Aún no hay nada construido: elige una pieza y haz clic en la placa base."
+
+msgid "Type its name over in its row (F2); every copy of it takes the name"
+msgstr "Escribe su nombre encima en su fila (F2); cada copia toma ese nombre"

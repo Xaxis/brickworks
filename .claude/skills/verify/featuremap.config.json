@@ -8326,6 +8326,13 @@
       "entry": "src/dev/lostfeat_probe.gd",
       "reach": "tools/probe.sh lostfeat_probe --pictures=DIR   (windowed, 1280 x 800: Render's choices show their scroll bar inside the dialog; Lighting's Dark, Lights in the model's Add › Bulb and Remove, and On a wooden table each scrolled to and pressed by the pointer; Simple in the frame with its twelve colours, Black among them, and More on two rows inside the left panel, each 30 points or more; pictures of each)",
       "area": "view"
+    },
+    {
+      "kind": "cli",
+      "label": "modelsteps probe",
+      "entry": "src/dev/modelsteps_probe.gd",
+      "reach": "tools/probe.sh modelsteps_probe -- --pictures=DIR   (windowed, 1440 x 900, dark and light: the left panel's Model tab, an empty model's one line and the car's kinds of parts a row each with picture, count, eye and lock, selecting and lit by the selection; its Steps tab, a row a step with the booklet's picture and the parts' pictures, a press going there and the row lit; 10194-1's rows opening under 100 ms. PROBE_SIZE=390x844 ... -- --phone: the Parts sheet's Model and Steps tabs, rows finger-sized)",
+      "area": "building"
     }
   ]
 }

@@ -26,9 +26,26 @@ const ACCEPT := 2
 ## which cannot hold "#" at the start of a name.
 const SUGGESTED := "#suggested"
 const SUGGESTION := "#suggestion:"
+## A kind of part's row under the assembly it is loose in (uxfixG): "#kind:"
+## then a number of its own ([member _kinds] holds what it is).
+const KIND := "#kind:"
+## The most rows of kinds the tree lists under every assembly at once. A model
+## with more lists them for the model's own loose parts and for the assembly
+## being edited: 10179-1's 392 sub-assemblies drew 62 ms a tree without them.
+const KIND_ROWS_MOST := 400
+## A kind's picture beside its name, units: the parts browser's, small.
+const KIND_PICTURE := 22
 
 var shell: Shell
 var assemblies: Assemblies
+## The parts' pictures (Main's), beside each kind's name.
+var thumbnails: PartThumbnails
+## Each kind's row: its metadata -> {path, part, colour, ids}, worked out with
+## the tree; and the rows waiting on a picture, by its key -> their metadata.
+var _kinds: Dictionary = {}
+var _kind_pictures: Dictionary = {}
+## Said in the tree's place while the model has no parts.
+var _empty: Label
 ## Sections (SectionsUi), once the shell has made them (Shell.sections):
 ## null until something asks for one, and the buttons say what they would do.
 var sections: Node = null
@@ -87,7 +104,6 @@ func _ready() -> void:
 	# a few rows.
 	_tree.custom_minimum_size = Vector2(WIDE - 16.0, 60)
 	_tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_tree.add_theme_font_size_override("font_size", 12)
 	_tree.add_theme_constant_override("button_margin", 2)
 	_tree.drop_mode_flags = Tree.DROP_MODE_ON_ITEM
 	# A carry scrolls the tree at its edges by _edge_scroll, not Godot's.
@@ -100,6 +116,15 @@ func _ready() -> void:
 	_tree.gui_input.connect(_on_tree_input)
 	_tree.set_drag_forwarding(_drag_data, _can_drop, _drop)
 	column.add_child(_tree)
+	# An empty model says what to do, in one line, where its tree would be
+	# (uxfixG): it was a lone row, "Model 0".
+	_empty = Label.new()
+	_empty.name = "ModelEmpty"
+	_empty.theme_type_variation = &"PanelNote"
+	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_empty.text = tr("Nothing built yet: pick a part, then click the baseplate.")
+	_empty.visible = false
+	column.add_child(_empty)
 
 	# A row's drag begins from the press that chose it (_carry_input), a
 	# finger's from its move as the window hears it (_heard).
@@ -302,7 +327,7 @@ func set_open(open: bool) -> void:
 	if _tree != null:
 		_tree.visible = open
 		for child: Node in _tree.get_parent().get_children():
-			if child is Label:
+			if child is Label and child != _empty:
 				(child as Label).visible = open
 		if _strip != null:
 			_strip.visible = open
@@ -378,8 +403,16 @@ func _refresh(now: bool) -> void:
 		return
 	_made_from = made_from
 	var root: Assemblies.Item = assemblies.tree()
+	# An empty model: one line of what to do, not a lone "Model 0".
+	var empty: bool = root.total == 0
+	_empty.visible = empty
+	_tree.visible = not empty
+	if _strip != null:
+		_strip.visible = not empty
+	var loose: Dictionary = _loose_by_kind()
 	var base: String = _state_of(root) + "|" + assemblies.entered \
-		+ "|" + str(shell.world.broken_out.size()) + "|" + str(shell.builder.selection.size())
+		+ "|" + str(shell.world.broken_out.size()) + "|" + str(shell.builder.selection.size()) \
+		+ "|" + str(loose.hash())
 	var state: String = base + "|" + _suggested_state()
 	if state == _shown and not now:
 		return
@@ -402,11 +435,140 @@ func _refresh(now: bool) -> void:
 	_shown_base = base
 	_count.text = Counted.of(root.total, "part")
 	_tree.clear()
+	_kinds.clear()
+	_kind_pictures.clear()
+	_loose = loose
+	var rows: int = 0
+	for path: Variant in loose:
+		rows += (loose[path] as Dictionary).size()
+	_kinds_everywhere = rows <= KIND_ROWS_MOST
 	var top: TreeItem = _tree.create_item()
 	_fill(top, root, folded)
 	_fill_suggested(top, folded)
 	_mark_selected()
 	_update_strip()
+
+
+## The loose parts of each assembly by kind: path ("" the model's own) ->
+## part -> [its bricks' ids], walked once a refresh.
+func _loose_by_kind() -> Dictionary:
+	var out: Dictionary = {}
+	for brick: BrickWorld.Brick in shell.world.bricks():
+		if assemblies.scenery.has(brick.id):
+			continue
+		var path: String = Assemblies.path_of(brick)
+		var kinds: Dictionary = out.get(path, {})
+		if kinds.is_empty():
+			out[path] = kinds
+		var ids: Array = kinds.get(brick.part_id, [])
+		if ids.is_empty():
+			kinds[brick.part_id] = ids
+		ids.append(brick.id)
+	return out
+
+
+## What [method _loose_by_kind] gave the tree last drawn, and whether every
+## assembly lists its kinds (or the model's and the one being edited only).
+var _loose: Dictionary = {}
+var _kinds_everywhere: bool = true
+
+
+## [param node]'s loose parts under its row, a row a kind of part: its picture
+## as the parts browser draws it, its name, how many, and its eye and lock,
+## the most first. A row selects them all.
+func _fill_kinds(row: TreeItem, node: Assemblies.Item) -> void:
+	if not _kinds_everywhere and not node.path.is_empty() and node.path != assemblies.entered:
+		return
+	var kinds: Dictionary = _loose.get(node.path, {})
+	if kinds.is_empty():
+		return
+	var parts: Array = kinds.keys()
+	parts.sort_custom(func(a: String, b: String) -> bool:
+		var many_a: int = (kinds[a] as Array).size()
+		var many_b: int = (kinds[b] as Array).size()
+		return many_a > many_b if many_a != many_b else a.naturalnocasecmp_to(b) < 0)
+	var builder: Builder = shell.builder
+	var faint: Color = _tree.get_theme_color(&"font_disabled_color")
+	var pictures: PartThumbnails = _thumbs()
+	for part: String in parts:
+		var ids: Array = kinds[part]
+		var meta: String = KIND + str(_kinds.size())
+		var colour: int = shell.world.get_brick(int(ids[0])).color_code
+		_kinds[meta] = {"path": node.path, "part": part, "colour": colour,
+			"ids": PackedInt64Array(ids)}
+		var info: PartLibrary.PartInfo = shell.library.parts.get(part)
+		var said: String = PartsBin.said_name(info) if info != null else part
+		var kind: TreeItem = _tree.create_item(row)
+		kind.set_auto_translate_mode(0, Node.AUTO_TRANSLATE_MODE_DISABLED)
+		kind.set_text(0, said)
+		kind.set_metadata(0, meta)
+		kind.set_tooltip_text(0, "%s (%s): %d. Click to select them" % [said, part, ids.size()])
+		kind.set_text(1, str(ids.size()))
+		kind.set_text_alignment(1, HORIZONTAL_ALIGNMENT_RIGHT)
+		kind.set_custom_color(1, faint)
+		kind.set_icon_max_width(0, KIND_PICTURE)
+		if pictures != null:
+			var picture: ImageTexture = pictures.request(part, colour)
+			if picture != null:
+				kind.set_icon(0, picture)
+			else:
+				var key: String = PartThumbnails.key_for(part, colour)
+				var waiting: Array = _kind_pictures.get(key, [])
+				if waiting.is_empty():
+					_kind_pictures[key] = waiting
+				waiting.append(meta)
+		var hidden: bool = ids.all(func(b: int) -> bool: return builder.lattice.unseen.has(b))
+		var locked: bool = ids.all(func(b: int) -> bool: return builder.is_locked(b))
+		_add_toggles(kind, hidden, locked)
+
+
+## A row's eye and lock, as every row of the tree has them.
+func _add_toggles(row: TreeItem, hidden: bool, locked: bool) -> void:
+	var eye: Texture2D = _icons.get("hide" if hidden else "show_all")
+	if eye != null:
+		row.add_button(1, eye, EYE, false, "Show it" if hidden else "Hide it")
+	var lock: Texture2D = _icons.get("lock")
+	if lock != null:
+		row.add_button(1, lock, LOCK, false, "Unlock it" if locked else "Lock it")
+		var ink: Color = _tree.get_theme_color(&"font_color")
+		row.set_button_color(1, row.get_button_count(1) - 1, Color(ink, 1.0 if locked else 0.35))
+	if hidden:
+		row.set_custom_color(0, _tree.get_theme_color(&"font_disabled_color"))
+
+
+## Main's parts' pictures, once there are any: a kind's row draws its picture
+## when it lands.
+func _thumbs() -> PartThumbnails:
+	if thumbnails == null and shell != null and shell.app != null:
+		thumbnails = shell.app.get("_thumbnails") as PartThumbnails
+		if thumbnails != null:
+			thumbnails.picture_drawn.connect(_kind_picture_came)
+	return thumbnails
+
+
+func _kind_picture_came(key: String) -> void:
+	if not _kind_pictures.has(key) or _tree == null or _tree.get_root() == null:
+		return
+	var picture: ImageTexture = thumbnails.peek(str(key.get_slice(":", 0)), key.get_slice(":", 1).to_int())
+	for meta: String in _kind_pictures[key]:
+		var row: TreeItem = _find(_tree.get_root(), meta)
+		if row != null and picture != null:
+			row.set_icon(0, picture)
+	_kind_pictures.erase(key)
+
+
+## The bricks a row stands for: a kind's, an assembly's and everything in it,
+## or the whole model's for its own row.
+func _ids_of(meta: String) -> PackedInt64Array:
+	if meta.begins_with(KIND):
+		return (_kinds.get(meta, {}) as Dictionary).get("ids", PackedInt64Array())
+	if meta.is_empty():
+		var out := PackedInt64Array()
+		for brick: BrickWorld.Brick in shell.world.bricks():
+			if not assemblies.scenery.has(brick.id):
+				out.append(brick.id)
+		return out
+	return assemblies.ids_under(meta)
 
 
 func _count_rows(item: TreeItem) -> int:
@@ -491,26 +653,18 @@ func _fill(row: TreeItem, node: Assemblies.Item, folded: Dictionary) -> void:
 		% [Assemblies.label(node.path), node.total] + "click the name again to rename it")
 	row.set_text(1, str(node.total))
 	row.set_text_alignment(1, HORIZONTAL_ALIGNMENT_RIGHT)
-	row.set_custom_color(1, Color(1, 1, 1, 0.55))
+	row.set_custom_color(1, _tree.get_theme_color(&"font_disabled_color"))
 	if not is_root:
 		row.set_editable(0, false)
-		var hidden: bool = node.hidden == node.total and node.total > 0
-		var locked: bool = node.locked == node.total and node.total > 0
-		var eye: Texture2D = _icons.get("hide" if hidden else "show_all")
-		if eye != null:
-			row.add_button(1, eye, EYE, false, "Show it" if hidden else "Hide it")
-		var lock: Texture2D = _icons.get("lock")
-		if lock != null:
-			row.add_button(1, lock, LOCK, false, "Unlock it" if locked else "Lock it")
-			row.set_button_color(1, row.get_button_count(1) - 1,
-				Color(1, 1, 1, 1.0 if locked else 0.35))
-		if hidden:
-			row.set_custom_color(0, Color(1, 1, 1, 0.45))
+	# Every row hides and locks what it stands for, the model's row all of it.
+	_add_toggles(row, node.hidden == node.total and node.total > 0,
+		node.locked == node.total and node.total > 0)
 	if node.path == assemblies.entered and not is_root:
 		row.set_custom_bg_color(0, Color(0.36, 0.6, 1.0, 0.18))
 	row.collapsed = folded.has(node.path)
 	for child: Assemblies.Item in node.children:
 		_fill(_tree.create_item(row), child, folded)
+	_fill_kinds(row, node)
 
 
 ## The rows of what is selected, lit: an assembly whose parts are all in
@@ -535,9 +689,18 @@ func _mark_selected() -> void:
 	# chosen opened its name on the second press, and this, run after the
 	# first press's selection, closed it: in a browser both presses come in
 	# one frame (sections on the web, uifix).
+	_tint_kinds()
 	if row != null and row == _tree.get_selected() and row.is_selected(0):
 		_update_strip()
 		return
+	# A kind's row chosen whose parts are what is selected stays chosen.
+	var chosen_row: TreeItem = _tree.get_selected()
+	if row == null and chosen_row != null and str(chosen_row.get_metadata(0)).begins_with(KIND):
+		var ids: PackedInt64Array = _ids_of(str(chosen_row.get_metadata(0)))
+		var picked: Dictionary = shell.builder.selection
+		if not picked.is_empty() and Array(builder_shown(ids)).all(func(id: int) -> bool: return picked.has(id)):
+			_update_strip()
+			return
 	# Lit to match the view, which is not a person choosing the row: the
 	# row's own handler would select again, and round it went.
 	_marking = true
@@ -551,6 +714,50 @@ func _mark_selected() -> void:
 			_tree.scroll_to_item(row)
 	_marking = false
 	_update_strip()
+
+
+## Each kind's row in the selection's tint as much as its parts are selected
+## (uxfixG): all of them as a chosen row, some of them fainter, none plain.
+## The model's selection shows in the rows, made in the view or here.
+func _tint_kinds() -> void:
+	if _kinds.is_empty() or _tree.get_root() == null:
+		return
+	var picked: Dictionary = shell.builder.selection
+	var box: StyleBoxFlat = _tree.get_theme_stylebox(&"selected") as StyleBoxFlat
+	var tint: Color = box.bg_color if box != null else Color(0.36, 0.6, 1.0, 0.25)
+	for row: TreeItem in _kind_rows():
+		var ids: PackedInt64Array = _ids_of(str(row.get_metadata(0)))
+		var chosen: int = 0
+		if not picked.is_empty():
+			for id: int in ids:
+				if picked.has(id):
+					chosen += 1
+		for column: int in 2:
+			if chosen == 0:
+				row.clear_custom_bg_color(column)
+			else:
+				row.set_custom_bg_color(column, tint if chosen == ids.size() else Color(tint, tint.a * 0.5))
+
+
+## Every kind's row of the tree.
+func _kind_rows() -> Array[TreeItem]:
+	var out: Array[TreeItem] = []
+	var stack: Array = [_tree.get_root()]
+	while not stack.is_empty():
+		var row: TreeItem = stack.pop_back()
+		if str(row.get_metadata(0)).begins_with(KIND):
+			out.append(row)
+		stack.append_array(row.get_children())
+	return out
+
+
+## [param ids] as a click takes them at a step of the timeline: those shown.
+func builder_shown(ids: PackedInt64Array) -> PackedInt64Array:
+	var out := PackedInt64Array()
+	for id: int in shell.builder.shown_only(ids):
+		if not shell.builder.lattice.unseen.has(id):
+			out.append(id)
+	return out
 
 
 ## Whether [param row]'s middle is in the tree's room.
@@ -589,7 +796,28 @@ func _on_selected() -> void:
 		_select_suggestion.call_deferred(path.trim_prefix(SUGGESTION).to_int())
 		_update_strip.call_deferred()
 		return
+	if path.begins_with(KIND):
+		_choose_kind.call_deferred(path)
+		return
 	_choose.call_deferred(path)
+
+
+## A kind's row: its parts selected, at the level of the assembly they are
+## loose in, as a click on one of them there takes it.
+func _choose_kind(meta: String) -> void:
+	var kind: Dictionary = _kinds.get(meta, {})
+	if kind.is_empty():
+		return
+	var path: String = str(kind["path"])
+	if path != assemblies.entered:
+		assemblies.enter(path)
+	var builder: Builder = shell.builder
+	builder.selection.clear()
+	var whole: PackedInt64Array = kind["ids"]
+	for brick_id: int in builder_shown(whole):
+		builder.selection[brick_id] = true
+	builder.selection_changed.emit(builder.selection.size())
+	builder.hold_unseen(whole)
 
 
 ## A row's parts selected.
@@ -633,7 +861,7 @@ func _on_activated() -> void:
 	if row == null:
 		return
 	var path: String = str(row.get_metadata(0))
-	if path == SUGGESTED:
+	if path == SUGGESTED or path.begins_with(KIND):
 		return
 	if path.begins_with(SUGGESTION):
 		rename_selected()
@@ -678,7 +906,8 @@ func _rename_ended() -> void:
 ## Rename the selected row in place, as a second click on it does.
 func rename_selected() -> void:
 	var row: TreeItem = _tree.get_selected()
-	if row == null or str(row.get_metadata(0)).is_empty() or str(row.get_metadata(0)) == SUGGESTED:
+	if row == null or str(row.get_metadata(0)).is_empty() or str(row.get_metadata(0)) == SUGGESTED \
+			or str(row.get_metadata(0)).begins_with(KIND):
 		return
 	_renaming = true
 	var meta: String = str(row.get_metadata(0))
@@ -706,7 +935,7 @@ func _on_button(row: TreeItem, _column: int, id: int, _mouse: int) -> void:
 	if id == ACCEPT and path.begins_with(SUGGESTION):
 		sections.accept([path.trim_prefix(SUGGESTION).to_int()])
 		return
-	var ids: PackedInt64Array = assemblies.ids_under(path)
+	var ids: PackedInt64Array = _ids_of(path)
 	var builder: Builder = shell.builder
 	match id:
 		EYE:
@@ -745,6 +974,7 @@ var row_menu: PopupMenu
 var _menu_path: String = ""
 const MENU_ONE := 0
 const MENU_EACH := 1
+const MENU_RENAME := 2
 ## The command each item is File › Export's of.
 const MENU_COMMANDS: Dictionary = {MENU_ONE: "export_ldraw", MENU_EACH: "export_submodels"}
 
@@ -787,7 +1017,7 @@ func _on_tree_input(event: InputEvent) -> void:
 	if row == null:
 		return
 	var path: String = str(row.get_metadata(0))
-	if path == SUGGESTED or path.begins_with(SUGGESTION):
+	if path.begins_with("#"):
 		return
 	# After the tree has chosen the row (allow_rmb_select), as a file
 	# manager highlights the row its menu is for.
@@ -800,7 +1030,7 @@ func _menu_by_keys() -> void:
 	if row == null:
 		return
 	var path: String = str(row.get_metadata(0))
-	if path == SUGGESTED or path.begins_with(SUGGESTION):
+	if path.begins_with("#"):
 		return
 	_tree.scroll_to_item(row)
 	var rect: Rect2 = _tree.get_item_area_rect(row)
@@ -824,7 +1054,7 @@ func _held(event: InputEvent) -> void:
 			return
 		var row: TreeItem = _tree.get_item_at_position(touch.position)
 		var path: String = str(row.get_metadata(0)) if row != null else ""
-		if row == null or path == SUGGESTED or path.begins_with(SUGGESTION):
+		if row == null or path.begins_with("#"):
 			return
 		if _hold == null:
 			_hold = Timer.new()
@@ -872,7 +1102,12 @@ func open_row_menu(path: String, at: Vector2, by_finger: bool = false) -> void:
 		add_child(row_menu)
 	_menu_path = path
 	row_menu.clear()
+	# A section renamed in place, its name typed over in its row (F2 too).
 	if not path.is_empty():
+		row_menu.add_item("Rename", MENU_RENAME)
+		row_menu.set_item_tooltip(row_menu.get_item_index(MENU_RENAME),
+			"Type its name over in its row (F2); every copy of it takes the name")
+		row_menu.add_separator()
 		row_menu.add_item("Export “%s” as its own file…" % Assemblies.label(path), MENU_ONE)
 	row_menu.add_item("Export each sub-model (.zip)…", MENU_EACH)
 	for id: int in [MENU_ONE, MENU_EACH]:
@@ -892,6 +1127,12 @@ func open_row_menu(path: String, at: Vector2, by_finger: bool = false) -> void:
 func _on_row_menu(id: int) -> void:
 	# The finger that held the row lifting off an item chooses nothing: a tap does.
 	if not TouchSizing.chosen(row_menu):
+		return
+	if id == MENU_RENAME:
+		var row: TreeItem = _find(_tree.get_root(), _menu_path) if _tree.get_root() != null else null
+		if row != null:
+			row.select(0)
+			rename_selected.call_deferred()
 		return
 	var exports: Node = shell.app.get("_exports")
 	if exports == null or not MENU_COMMANDS.has(id) or not shell.can(MENU_COMMANDS[id]):
@@ -932,6 +1173,8 @@ func _can_drop(at: Vector2, data: Variant) -> bool:
 	if row == null:
 		return false
 	var into: String = str(row.get_metadata(0))
+	if into.begins_with("#"):
+		return false
 	var path: String = str((data as Dictionary)["assembly"])
 	return not Assemblies.within(into, path) and Assemblies.parent_of(path) != into
 
@@ -1093,7 +1336,7 @@ func _input(event: InputEvent) -> void:
 ## What a row carries: its assembly, a suggestion's number, or null for one
 ## that is not carried (the model's row, the suggestions' heading).
 func _carried(meta: String) -> Variant:
-	if meta.is_empty() or meta == SUGGESTED:
+	if meta.is_empty() or meta == SUGGESTED or meta.begins_with(KIND):
 		return null
 	if meta.begins_with(SUGGESTION):
 		return {"suggestion": meta.trim_prefix(SUGGESTION).to_int()}

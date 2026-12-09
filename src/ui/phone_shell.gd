@@ -43,6 +43,7 @@ extends Control
 ## The header every mode has, the site's (src/ui/app_header.gd).
 const AppHeader := preload("res://src/ui/app_header.gd")
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+const StepsListScript := preload("res://src/ui/studio/steps_list.gd")
 
 var app: Node
 var shell: Shell
@@ -343,7 +344,6 @@ func _rebuild() -> void:
 	# the Model page has lent (_show_page).
 	_give_tree_back()
 	_steps_page = null
-	_steps_for = -1
 	for kept: Control in [browser, bin]:
 		if kept != null and kept.get_parent() != null:
 			kept.get_parent().remove_child(kept)
@@ -1042,15 +1042,11 @@ const HALF_ROWS := 2
 ## behind the sheet (captions, 12-08). phone.png's sheet stops under the
 ## middle, the model in the 348 points above it; one row leaves it 234.
 const HALF_MODEL_LEAST := 0.25
-## The most parts whose steps the Steps page plans in a frame, as the studio's
-## left panel (StudioFrame.STEPS_PLANNED_MOST); past it the timeline plans.
-const STEPS_PLANNED_MOST := 400
 ## The page the Parts sheet shows.
 var _page: String = "Parts"
-## The Steps page: a row for each of the model's steps.
+## The Steps page (StepsList, the studio's): a row for each of the model's
+## steps, its picture and its parts.
 var _steps_page: ScrollContainer
-var _steps_list: VBoxContainer
-var _steps_for: int = -1
 ## Where the model tree lives while the Model page has it lent: [its parent,
 ## its place there, its place among a PanelStack's sections, its head shown].
 var _tree_home: Array = []
@@ -1147,70 +1143,32 @@ func _give_tree_back() -> void:
 	_tree_home.clear()
 
 
-## The Steps page's rows, made again only when the model has changed since:
-## the model's steps as the timeline or the studio's left panel plans them.
+## The Steps page, the studio's own list (StepsList) laid out for a finger: a
+## row a step with its picture and its parts, made again only when the model
+## has changed since.
 func _fill_steps_page() -> void:
 	if _steps_page == null:
-		_steps_page = ScrollContainer.new()
+		_steps_page = StepsListScript.new()
 		_steps_page.name = "StepsPage"
-		_steps_page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		_steps_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_steps_page.shell = shell
+		_steps_page.finger = true
+		_steps_page.point = p(1.0)
+		_steps_page.thumbnails = app.get("_thumbnails")
+		_steps_page.timeline = func() -> Node: return app.get("_steps")
+		_steps_page.show_step = _to_step
 		_parts.body.add_child(_steps_page)
-		_steps_list = VBoxContainer.new()
-		_steps_list.name = "StepsList"
-		_steps_list.theme_type_variation = &"FrameColumn"
-		_steps_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_steps_page.add_child(_steps_list)
-	var world: BrickWorld = shell.world if shell != null else null
-	if world == null or _steps_for == world.revision:
-		return
-	_steps_for = world.revision
-	for child: Node in _steps_list.get_children():
-		_steps_list.remove_child(child)
-		child.queue_free()
-	var steps: Variant = null
-	var timeline: Node = app.get("_steps")
-	if timeline != null and timeline.visible:
-		steps = timeline.call("steps")
-	elif world.brick_count() <= STEPS_PLANNED_MOST:
-		steps = Instructions.plan(world, shell.library, shell.store.scenery, {}, false)
-	var note := Label.new()
-	note.name = "StepsNote"
-	note.theme_type_variation = &"DialogBody"
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_steps_list.add_child(note)
-	if steps == null:
-		note.text = tr("This model's steps are the timeline's to work out: Build, Timeline.")
-		return
-	var planned: Array = steps
-	note.text = tr("No parts yet: the steps come as the model is built.") if planned.is_empty() \
-		else Language.count(planned.size(), "%d step", "%d steps") % planned.size()
-	for step: Variant in planned:
-		var number: int = int(step.get("number"))
-		var parts: int = 0
-		for count: Variant in (step.get("parts") as Dictionary).values():
-			parts += int(count)
-		var row := Button.new()
-		row.name = "step_row_%d" % number
-		row.theme_type_variation = &"ListRow"
-		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.focus_mode = Control.FOCUS_NONE
-		row.mouse_filter = Control.MOUSE_FILTER_PASS
-		row.text = "%s   ·   %s" % [tr("Step %d") % number, Language.count(parts, "%d part", "%d parts") % parts]
-		row.pressed.connect(_to_step.bind(number))
-		_steps_list.add_child(row)
+	_steps_page.call("open")
 
 
 ## A step's row tapped: the sheet goes, and the timeline shows that step.
-func _to_step(number: int) -> void:
+func _to_step(number: int, inside: int = 0) -> void:
 	_parts.close()
 	var timeline: Node = app.get("_steps")
 	if timeline == null:
 		return
 	if not timeline.visible:
 		await app.call("_toggle_steps")
-	timeline.call("show_step", number)
+	timeline.call("show_step", number, inside)
 
 
 ## The Parts sheet's half stop in the window's units: its head, the search,

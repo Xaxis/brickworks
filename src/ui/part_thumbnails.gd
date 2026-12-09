@@ -78,6 +78,11 @@ class Stage extends RefCounted:
 
 var library: PartLibrary
 
+## A picture was drawn and kept under [param key] ([method key_for]): what
+## draws pictures outside a grid of tiles (the Steps list's parts, the model
+## tree's kinds) draws again then, having asked for it by [method request].
+signal picture_drawn(key: String)
+
 var _stages: Array[Stage] = []
 
 var _cache: Dictionary = {}        ## String key -> ImageTexture
@@ -642,6 +647,7 @@ func _draw_and_keep(stage: Stage, key: String) -> void:
 	# also where the next job is found: every tile waiting on this key,
 	# in every view, gets it.
 	_look = true
+	picture_drawn.emit(key)
 
 
 ## Parts drawn together, as one picture: once each one's geometry is here,
