@@ -533,8 +533,7 @@ func _fill_kinds(row: TreeItem, node: Assemblies.Item) -> void:
 	if not sizes.is_empty():
 		picture_wide = roundi(float(sizes["picture"]))
 		_tree.add_theme_constant_override("icon_max_width", picture_wide)
-		_tree.add_theme_constant_override("v_separation",
-			maxi(0, roundi(float(sizes["row"]) - float(sizes["target"]))))
+		_fit_rows.call_deferred(sizes)
 	for part: String in parts:
 		var ids: Array = kinds[part]
 		var meta: String = KIND + str(_kinds.size())
@@ -635,6 +634,38 @@ func _toggle_icons() -> Dictionary:
 
 var _touch_icons: Dictionary = {}
 var _touch_icons_for: String = ""
+
+
+## A phone's rows made [code]sizes["row"][/code] tall by the room between
+## them: what a row holds (its picture, its buttons in their boxes, the
+## cell's margins) measured as the tree lays it out, and the separation the
+## rest. Once a size, and only nearer each time: a row of 68 points at a
+## separation reckoned from the target alone.
+func _fit_rows(sizes: Dictionary) -> void:
+	var key: String = "%d" % roundi(float(sizes["row"]))
+	if _rows_fitted_for == key or _tree == null or _tree.get_root() == null or _kinds.is_empty():
+		return
+	var row: TreeItem = _find(_tree.get_root(), _kinds.keys()[0])
+	if row == null:
+		return
+	var tall: float = _tree.get_item_area_rect(row).size.y
+	if tall <= 0.0:
+		# Not laid out yet: looked at again next frame, a few times at most
+		# (a deferred call again would run in the same flush, for ever).
+		_fit_tries += 1
+		if _fit_tries < 10 and is_inside_tree():
+			get_tree().process_frame.connect(_fit_rows.bind(sizes), CONNECT_ONE_SHOT)
+		return
+	_fit_tries = 0
+	_rows_fitted_for = key
+	var room: int = _tree.get_theme_constant(&"v_separation")
+	var wanted: int = maxi(0, room + roundi(float(sizes["row"]) - tall))
+	if wanted != room:
+		_tree.add_theme_constant_override(&"v_separation", wanted)
+
+
+var _rows_fitted_for: String = ""
+var _fit_tries: int = 0
 
 
 ## Main's parts' pictures, once there are any: a kind's row draws its picture
