@@ -104,6 +104,16 @@ geometry in front of them.
   under the search. The same picker is Simple's All colours (`SimpleMore`
   COLOUR_SHEET, no grip at a desk) and the phone's and tablet's Colour sheet
   (`PhoneShell._fill_colours`, "phone_swatch_N", "phone_part_colour_N").
+  The touch sheet alone turns on `ColourPicker.common` (tabpaint, 12-09): the
+  colour in use where Common would not show it and one row of Recent, then
+  Common ("CommonTitle"), `ColourPicker.COMMON`, the desk palette's twenty
+  (`PartsDock.PALETTE` is that list), above the kinds, so Blue is in sight
+  as it opens at 768 x 1024, 1024 x 768 and 390 x 844; a colour listed twice
+  is "phone_swatch_N" by the copy nearer the top. `tabpaint probe`
+  (`src/dev/tabpaint_probe.gd`, windowed, PROBE_SIZE each of the three, dark
+  and light) needs Blue whole in sight unscrolled and a finger's tap on it to
+  paint, one undo; tools/web/tablet_flow.mjs asserts the same in a browser
+  and scrolls to Dark Blue by a finger for the far case.
 - `a colour pressed paints the selection` (`Main.pick_colour`,
   `PartsDock.swatch_pressed`, uxfixD 12-09): the left palette's swatches, the
   inspector's row, every picker: with parts selected (Select, nothing in hand)
