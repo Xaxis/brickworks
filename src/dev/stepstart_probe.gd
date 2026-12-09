@@ -381,9 +381,27 @@ func _new_step() -> void:
 	_check("Ctrl+Z: %d steps again, Save's bytes as before (%s), undo %d"
 		% [_last(), "same" if _store.saved_text() == saved else "DIFFER", _builder.history_depth()],
 		_last() == count and _store.saved_text() == saved and _builder.history_depth() == depth)
-	# With nothing selected: the next part put down starts a step after the
-	# last, by New step and by Next step's E alike (Shell's step_close).
-	for way: String in ["New step", "E"]:
+	# With nothing selected New step is off and says why, never ending the
+	# step and jumping to the end without a word (uxaudit6 #3); Next step's E
+	# is the act that ends it: the next part put down starts a step after the
+	# last (Shell's step_close).
+	if _layout == "phone":
+		_steps.call("open_more")
+		await _frames(10)
+	var new_one: Button = _steps.controls_by_name().get("steps_new")
+	var before_off: int = _builder.history_depth()
+	_check("nothing selected, New step is off and says why (\"%s\")" % (new_one.tooltip_text
+		if new_one != null else ""), new_one != null and new_one.disabled
+		and new_one.tooltip_text.begins_with("Select the parts for the new step"))
+	if new_one != null:
+		new_one.pressed.emit()
+		await _frames(6)
+	_check("...and pressed anyway, nothing changes (undo %d, was %d)" % [_builder.history_depth(),
+		before_off], _builder.history_depth() == before_off)
+	if _layout == "phone":
+		_steps.call("_close_more")
+		await _frames(6)
+	for way: String in ["E"]:
 		_steps.to_end()
 		await _frames(6)
 		count = _last()
@@ -467,7 +485,8 @@ func _at_words() -> String:
 	return str(_steps.page_state().get("caption", ""))
 
 
-## Which of the phone's five are drawn blue as they stand.
+## Which of the phone's five are drawn lit as they stand: the app's primary
+## face (its accent, uxaudit6 #3), or the blue it was.
 func _blue_of_five() -> Array:
 	var blue: Array = []
 	var named: Dictionary = _steps.controls_by_name()
@@ -477,7 +496,8 @@ func _blue_of_five() -> Array:
 			continue
 		var state: String = "disabled" if button.disabled else ("pressed" if button.button_pressed else "normal")
 		var face := button.get_theme_stylebox(state) as StyleBoxFlat
-		if face != null and face.bg_color == Look.STRONG:
+		if face != null and (face.bg_color == Look.STRONG
+				or face.bg_color.is_equal_approx(BwTokens.colour("accent", BwTheme.dark))):
 			blue.append(name)
 	return blue
 

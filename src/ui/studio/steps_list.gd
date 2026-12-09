@@ -272,7 +272,12 @@ func _show(steps: Array, key: Array) -> void:
 		row.tooltip_text = "%s: %s" % [row.title, ", ".join(row.lots.map(func(lot: Array) -> String:
 			return "%d × %s" % [int(lot[2]), str(lot[3])]))]
 		row.accessibility_name = row.tooltip_text
+		# One list and the timeline one model (uxaudit6 #3): its menu is the
+		# timeline's own (Commands.CONTEXT "step"), its name typed in place.
+		row.tooltip_text += "\n" + tr("Right-click for the step's edits; double-click to name it")
 		row.pressed.connect(_pressed.bind(row))
+		row.asked.connect(_menu_of.bind(row))
+		row.rename_wanted.connect(rename.bind(row))
 		_list.add_child(row)
 		_rows.append(row)
 	_light_shown()
@@ -305,6 +310,79 @@ func _pressed(row: Row) -> void:
 	_light(row)
 	if show_step.is_valid():
 		show_step.call(row.number, row.inside)
+
+
+## A row right-clicked, or held under a finger: the timeline goes to its
+## step, then the step's menu opens at [param at], the timeline's own
+## (Shell.open_context "step": name, new, move, earlier, later, merge,
+## delete), so the list and the timeline edit the same steps the same way.
+func _menu_of(at: Vector2, row: Row) -> void:
+	_light(row)
+	if show_step.is_valid():
+		await show_step.call(row.number, row.inside)
+	if is_instance_valid(self) and shell != null:
+		shell.open_context(at, "step")
+
+
+## The step's name typed in place over [param row]'s title: Return or a click
+## away keeps it, Escape leaves it as it was. One undo, through the timeline's
+## naming (StepsBar.name_step), as Name the step… is.
+func rename(row: Row) -> void:
+	if not is_instance_valid(row) or row.index >= _plan.size():
+		return
+	_light(row)
+	var step: Instructions.Step = _plan[row.index]
+	var field := LineEdit.new()
+	field.name = "StepName"
+	field.text = step.name
+	field.placeholder_text = tr("Name this step")
+	field.max_length = BookletLooks.NAME_MOST
+	field.select_all_on_focus = true
+	field.accessibility_name = tr("The name of step %d") % step.number
+	row.add_child(field)
+	var left: float = row.get_theme_stylebox(&"normal").get_margin(SIDE_LEFT) + row.big * 1.2
+	field.position = Vector2(left, 2.0)
+	field.size = Vector2(maxf(row.size.x - left - 8.0, 60.0), field.get_combined_minimum_size().y)
+	var done: Array = [false]
+	var finish: Callable = func(keep: bool) -> void:
+		if done[0] or not is_instance_valid(field):
+			return
+		done[0] = true
+		var typed: String = field.text
+		field.queue_free()
+		if keep and typed.strip_edges() != step.name:
+			var steps_bar: Node = _timeline()
+			if steps_bar != null:
+				steps_bar.call("name_step", step, typed)
+	field.text_submitted.connect(func(_text: String) -> void: finish.call(true))
+	field.focus_exited.connect(func() -> void: finish.call(true))
+	field.gui_input.connect(func(event: InputEvent) -> void:
+		if event.is_action_pressed(&"ui_cancel"):
+			field.accept_event()
+			finish.call(false))
+	field.grab_focus()
+	renaming = field
+
+
+## The name being typed in place, while it is (a check reads it).
+var renaming: LineEdit
+
+
+## F2 names the lit step in place while the pointer is over the list or the
+## keys are in it, before the app's own F2 (Rename the sub-assembly).
+func _shortcut_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo or key.keycode != KEY_F2 or key.shift_pressed \
+			or key.ctrl_pressed or key.alt_pressed or key.meta_pressed:
+		return
+	if _lit == null or not is_visible_in_tree():
+		return
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	if not get_global_rect().has_point(get_global_mouse_position()) \
+			and not (focused != null and is_ancestor_of(focused)):
+		return
+	get_viewport().set_input_as_handled()
+	rename(_lit)
 
 
 ## The row of the step the timeline shows lit, and brought into sight as the
@@ -380,6 +458,18 @@ class Row extends Button:
 	var small: float = 22.0
 	var thumbnails: PartThumbnails
 	var pictures: Node
+	## Right-clicked, or held a moment under a finger: the step's menu, at
+	## [param at] in the window.
+	signal asked(at: Vector2)
+	## Double-clicked: its name typed in place.
+	signal rename_wanted
+	## How long a finger holds a row for its menu, as the model's parts are.
+	const HOLD_S := 0.5
+	## Held down now, and when (a finger's hold opens the menu).
+	var _down_at: int = -1
+	var _down_where: Vector2 = Vector2.ZERO
+	## The hold opened the menu: its release is no press.
+	var _held_open: bool = false
 
 	func _init() -> void:
 		theme_type_variation = &"ListRow"
@@ -392,6 +482,51 @@ class Row extends Button:
 	func _ready() -> void:
 		var box: StyleBox = get_theme_stylebox(&"normal")
 		custom_minimum_size.y = big + box.get_margin(SIDE_TOP) + box.get_margin(SIDE_BOTTOM)
+		set_process(false)
+
+	## A right-click, a double-click and a finger's hold, before the button
+	## takes the press: the menu, the name in place, the menu.
+	func _gui_input(event: InputEvent) -> void:
+		var button := event as InputEventMouseButton
+		if button != null and button.button_index == MOUSE_BUTTON_RIGHT:
+			accept_event()
+			if not button.pressed:
+				asked.emit(button.global_position)
+			return
+		if button != null and button.button_index == MOUSE_BUTTON_LEFT:
+			if button.pressed and button.double_click:
+				accept_event()
+				_down_at = -1
+				rename_wanted.emit()
+				return
+			if button.pressed:
+				_held_open = false
+				# A finger's hold (a touch, or a phone's or tablet's layout);
+				# a mouse has its right button.
+				if Phone.on() or button.device == InputEvent.DEVICE_ID_EMULATION:
+					_down_at = Time.get_ticks_msec()
+					_down_where = button.global_position
+					set_process(true)
+				return
+			_down_at = -1
+			if _held_open:
+				_held_open = false
+				accept_event()
+			return
+		var moved := event as InputEventMouseMotion
+		# A finger that moves is scrolling the list, not holding a row.
+		if moved != null and _down_at >= 0 and moved.global_position.distance_to(_down_where) > 10.0:
+			_down_at = -1
+
+	func _process(_delta: float) -> void:
+		if _down_at < 0:
+			set_process(false)
+			return
+		if Time.get_ticks_msec() - _down_at >= int(HOLD_S * 1000.0):
+			_down_at = -1
+			_held_open = true
+			set_process(false)
+			asked.emit(_down_where)
 
 	## Its parts' pictures asked for, now it is in sight.
 	func ask_parts() -> void:
