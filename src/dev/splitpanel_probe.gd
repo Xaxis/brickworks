@@ -288,6 +288,9 @@ func _inspector(tag: String) -> void:
 	_check("a part selected: its card over the facts, the handle between (%.0f tall)" % split.second_tall(),
 		handle.is_visible_in_tree() and split.first().visible and facts.is_visible_in_tree()
 		and absf(split.second_tall() - split.default_tall) < 1.0)
+	_check("...out of the box the facts wholly in their region, none under the fold (%s in %s)" % [
+		facts.get_global_rect(), split.second().get_global_rect()],
+		split.second().get_global_rect().grow(0.5).encloses(facts.get_global_rect()))
 	var was: float = split.second_tall()
 	await _drag(handle, -60.0)
 	_check("dragged up 60: the facts 60 taller (%.0f to %.0f)" % [was, split.second_tall()],
