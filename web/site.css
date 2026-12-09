@@ -1406,15 +1406,22 @@ main > section + section { border-top: 1px solid var(--line); }
 .keep.have > .lists[data-in]::after { top: 5px; right: 3px; }
 .model .words:has(> .keep.have) { display: flex; flex-direction: column; }
 .model .by .meta { color: var(--ink-faint); }
-@media (width < 600px) {
-	.models:not(.scroller) .keep.have { flex-wrap: nowrap; gap: 6px; }
-	.models:not(.scroller) .keep.have .word { display: none; }
-	.models:not(.scroller) .keep.have > button { padding: 0 8px; }
-	.models:not(.scroller) .keep.have > .have-n > button { width: 24px; }
-	.models:not(.scroller) .keep.have > .have-n > b { min-width: 1.2em; }
-	.models:not(.scroller) .keep.have > .lists { padding: 0 4px; }
+/* One row whatever the card's width: the row is its own container, and as
+   it narrows Want's word goes, then I have it's, then the pills tighten (a
+   phone's two to a row, a profile's narrower column, a set page's compact
+   grid). Each keeps its name for a screen reader. */
+.model .keep.have { container-type: inline-size; flex-wrap: nowrap; }
+@container (width < 250px) {
+	.keep.have > .want-it .word { display: none; }
+	.keep.have > .want-it { padding: 0 9px; }
 }
-.models.compact .keep.have .word { display: none; }
+@container (width < 196px) {
+	.keep.have .word { display: none; }
+	.keep.have > button { padding: 0 8px; }
+	.keep.have > .have-n > button { width: 24px; }
+	.keep.have > .have-n > b { min-width: 1.2em; }
+	.keep.have > .lists { padding: 0 4px; }
+}
 /* A minifigure's card: its picture whole on white (its photo's own ground),
    and a figure's outline where none is up yet. */
 .model.fig .frame { background: #fff; }

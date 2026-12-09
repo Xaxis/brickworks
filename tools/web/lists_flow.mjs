@@ -635,7 +635,9 @@ try {
     listen(tap, `ada phone ${tone}`);
     await visit(tap, `/library?q=${IMPORTED}`);
     const main = `.model .keep[data-keep="set:${IMPORTED}"] [data-keep-main]`;
-    await tap.waitForSelector(main, { timeout: 60000 });
+    // Owned, a card shows how many (− 1 +, collect1) where I have it was:
+    // the button is there, pressed, out of sight.
+    await tap.waitForSelector(main, { state: "attached", timeout: 60000 });
     await until(tap, (s) => document.querySelector(s)?.getAttribute("aria-pressed") === "true", "owned shown", 20, main).catch(() => null);
     check(`${tone}: the card says she owns ${IMPORTED}: ${await pressed(tap, main)}`, (await pressed(tap, main)) === "true");
     await tap.tap(`.model .keep[data-keep="set:${IMPORTED}"] [data-keep-more]`);
