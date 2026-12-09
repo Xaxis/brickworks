@@ -500,8 +500,9 @@ async function typeText(text) {
 
 // What a swatch of [code] looks like at three points, top left, top right
 // and bottom left (the bottom right has the dot for a colour the part in
-// hand comes in), as PartsBin.Swatch._draw draws it; and dimmed, as it is
-// for a colour the part in hand was never made in.
+// hand comes in), as ColourFace draws it (src/ui/colour_face.gd), each point
+// the mean of a 3 x 3; and dimmed, as it is for a colour the part in hand was
+// never made in.
 function swatchLooks(code) {
   const c = colours[code];
   if (!c) return [];
@@ -509,14 +510,17 @@ function swatchLooks(code) {
   const body = c.rgb;
   let look = [body, body, body];
   if (c.transparent) {
-    const l = mix([209, 212, 217], body, 0.62);
-    const d = mix([115, 117, 128], body, 0.62);
-    look = [l, d, d];
+    // Its colour at its alpha over a fine white and grey check: three pixels
+    // a check on the palette, so a 3 x 3 mean is about half of each.
+    const check = mix([247, 247, 250], [199, 201, 207], 0.5);
+    const seen = mix(check, body, Math.max(0.35, (c.alpha ?? 128) / 255));
+    look = [seen, seen, seen];
   } else if (c.finish === "chrome" || c.finish === "metal") {
-    const s = c.finish === "chrome" ? 0.75 : 0.4;
-    look = [mix(body, [255, 255, 255], s), mix(body, [255, 255, 255], s), mix(body, [0, 0, 0], s * 0.6)];
-  } else if (c.finish === "rubber") {
-    look = [body, body, mix(body, [0, 0, 0], 0.3)];
+    // Light above, darker below: the top points near the top's light, the
+    // lower one past the middle.
+    const top = c.finish === "chrome" ? 0.6 : 0.36;
+    const low = c.finish === "chrome" ? mix(body, [255, 255, 255], 0.22) : mix(body, [0, 0, 0], 0.12);
+    look = [mix(body, [255, 255, 255], top), mix(body, [255, 255, 255], top), low];
   }
   return [look, look.map((p) => mix(p, [28, 31, 36], 0.6))];
 }

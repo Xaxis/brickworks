@@ -2386,7 +2386,7 @@ func _fill_context(words: String) -> void:
 			# At the row's end, as it is: a row's icon is tinted with its words.
 			var swatch := TextureRect.new()
 			swatch.name = "paint_colour"
-			swatch.texture = shell._swatch(colour.shown, 20)
+			swatch.texture = shell._swatch(colour, 20)
 			swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_pin(swatch, 1.0, 0.5, 1.0, 0.5, Rect2(-34, -10, -14, 10))
 			row.add_child(swatch)
@@ -2644,19 +2644,18 @@ func _part_colours(library: PartLibrary, chosen: int) -> void:
 			bin.choose_colour(code)
 			_colours.close())
 		cell.add_child(swatch)
-		# Its count under it, and "rare" under that at three sets or fewer.
+		# Its count under it, as the desktop's All colours says it (every
+		# swatch its count, "0 sets" too), and "rare" under that at three
+		# sets or fewer.
 		var many: int = int(sets[code])
-		var counted := Label.new()
-		counted.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		counted.text = tr_n("%s set", "%s sets", many) % PartsBin._comma(many) if many > 0 else ""
+		cell.add_child(PartsBin.sets_count(many, counts == null))
 		var rare := Label.new()
 		rare.text = "rare"
 		rare.visible = many > 0 and many <= PartLibrary.RARE_IN
-		for said: Label in [counted, rare]:
-			said.theme_type_variation = &"StatusText"
-			said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			said.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			cell.add_child(said)
+		rare.theme_type_variation = &"StatusText"
+		rare.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rare.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.add_child(rare)
 		# The accent's ink, readable on light as on dark.
 		rare.add_theme_color_override("font_color", BwTokens.colour("accent_edge", BwTheme.dark))
 		flow.add_child(cell)

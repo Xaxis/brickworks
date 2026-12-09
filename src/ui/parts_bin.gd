@@ -1513,19 +1513,31 @@ func _add_part_colours() -> void:
 			swatch_pressed.emit(code))
 		_part_swatches[code] = swatch
 		cell.add_child(swatch)
-		var counted := Label.new()
-		counted.theme_type_variation = &"StatusText"
-		counted.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		counted.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		counted.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		counted.text = tr_n("%s set", "%s sets", many) % _comma(many) if many > 0 else ""
-		if counts_coming:
-			BwSkeleton.on_line(counted, 0.72)
-		cell.add_child(counted)
+		cell.add_child(sets_count(many, counts_coming))
 		flow.add_child(cell)
 	_palette.add_child(flow)
 	var line := HSeparator.new()
 	_palette.add_child(line)
+
+
+## The count under a swatch of a part's own colours, here and on the phone's
+## Colour sheet: in how many sets the part comes in it, "0 sets" too, for a
+## colour its catalogue lists that no set inventory has (Trans-Clear and
+## Pearl Gold for a 2x4 brick). That one said nothing under it, among
+## neighbours that each said their count, and read as broken (polish4). While
+## the counts are still on their way, a line's bone in its place.
+static func sets_count(many: int, coming: bool) -> Label:
+	var counted := Label.new()
+	counted.name = "Sets"
+	counted.theme_type_variation = &"StatusText"
+	counted.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	counted.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	counted.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if coming:
+		BwSkeleton.on_line(counted, 0.72)
+	else:
+		counted.text = TranslationServer.translate_plural("%s set", "%s sets", many) % _comma(many)
+	return counted
 
 
 ## A swatch of the part's own colours: wider than the groups', its count under it.
@@ -2165,51 +2177,10 @@ class Swatch extends Button:
 	# 200,000-brick model, more than the finishes themselves cost in 3D.
 	func _draw() -> void:
 		var box := Rect2(Vector2.ONE, size - Vector2(2, 2))
-		var body := Color(color.shown, 1.0)
-		const F := PartLibrary.BrickColor.Finish
 		var corner: Vector2 = box.position
 		var across: Vector2 = box.size
-		if color.is_transparent():
-			var light := Color(0.82, 0.83, 0.85)
-			var dark := Color(0.45, 0.46, 0.5)
-			var half: Vector2 = across * 0.5
-			draw_rect(Rect2(corner, half), light)
-			draw_rect(Rect2(corner + half, half), light)
-			draw_rect(Rect2(corner + Vector2(half.x, 0), half), dark)
-			draw_rect(Rect2(corner + Vector2(0, half.y), half), dark)
-			draw_rect(box, Color(body, 0.62))
-		else:
-			draw_rect(box, body)
-		var finish: int = color.drawn_as
-		if finish == F.CHROME or finish == F.METAL:
-			# Bright above, dark below, the way a polished face reflects a
-			# room: sharp on chrome, soft on metallic paint.
-			var strength: float = 0.75 if finish == F.CHROME else 0.4
-			draw_rect(Rect2(corner, Vector2(across.x, across.y * 0.38)), Color(1, 1, 1, strength))
-			draw_rect(Rect2(corner + Vector2(0, across.y * 0.62), Vector2(across.x, across.y * 0.38)),
-				Color(0, 0, 0, strength * 0.6))
-		elif finish == F.PEARL:
-			draw_rect(Rect2(corner, Vector2(across.x, across.y * 0.4)), Color(1, 1, 1, 0.28))
-		elif finish == F.SPECKLE or finish == F.GLITTER or finish == F.OPAL:
-			var dot: Color = Color(color.fleck, 1.0)
-			if finish == F.GLITTER:
-				dot = dot.lightened(0.5)
-			elif finish == F.OPAL:
-				dot = Color(1, 1, 1, 0.8)
-			for at: Vector2 in [Vector2(0.25, 0.3), Vector2(0.7, 0.2), Vector2(0.5, 0.55),
-					Vector2(0.2, 0.75), Vector2(0.78, 0.72)]:
-				draw_rect(Rect2(corner + across * at - Vector2.ONE, Vector2(2, 2)), dot)
-		elif finish == F.GLOW or finish == F.FLUORESCENT:
-			_frame(box.grow(-1.0), 1.5, Color(body.lightened(0.6), 0.9))
-		elif finish == F.MILKY:
-			draw_rect(box, Color(1, 1, 1, 0.3))
-		elif finish == F.RUBBER:
-			draw_rect(Rect2(corner + Vector2(0, across.y * 0.7), Vector2(across.x, across.y * 0.3)),
-				Color(0, 0, 0, 0.3))
-		elif finish == F.FABRIC:
-			for n: int in 3:
-				draw_rect(Rect2(corner + Vector2(across.x * (0.2 + 0.3 * n), 0),
-					Vector2(1, across.y)), Color(0, 0, 0, 0.25))
+		# Drawn as what it is (ColourFace): one face for every colour grid.
+		ColourFace.paint(self, color, box)
 		if made_in > 0:
 			# The part in hand comes in it: a dot in the corner, ringed so
 			# it shows on white as well as on black.
@@ -2219,12 +2190,18 @@ class Swatch extends Button:
 		elif made_in < 0:
 			# Never made in it: dimmed.
 			draw_rect(box, Color(0.11, 0.12, 0.14, 0.6))
+		# The theme's roles, so a chosen one reads on the light theme as on the
+		# dark: its outline the strong line (a white one stands on white, a
+		# black one on black), the chosen one ringed in the accent with the
+		# panel between ring and face, as the inspector's and the target's.
+		var dark: bool = BwTheme.dark
 		if button_pressed:
-			_frame(Rect2(Vector2.ZERO, size), 2.0, Color(1, 1, 1, 0.95))
+			_frame(Rect2(Vector2.ZERO, size), 2.0, BwTokens.colour("accent_edge", dark))
+			_frame(Rect2(Vector2(2, 2), size - Vector2(4, 4)), 1.0, BwTokens.colour("panel", dark))
 		elif is_hovered():
-			_frame(Rect2(Vector2.ZERO, size), 1.0, Color(1, 1, 1, 0.6))
+			_frame(Rect2(Vector2.ZERO, size), 1.0, BwTokens.colour("ink_soft", dark))
 		else:
-			_frame(Rect2(Vector2.ZERO, size), 1.0, Color(0, 0, 0, 0.35))
+			_frame(Rect2(Vector2.ZERO, size), 1.0, BwTokens.colour("line_strong", dark))
 
 	## An outline as four filled strips, for the same reason.
 	func _frame(area: Rect2, width: float, tint: Color) -> void:

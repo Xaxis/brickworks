@@ -3367,10 +3367,10 @@ func _paint_swatches() -> void:
 ## swatch (PartsDock.swatch_icon), round, smooth at the window's density.
 func _colour_dot(code: int, across: float) -> Texture2D:
 	var library: PartLibrary = app.get("_library")
-	var shown: Color = library.color(code).shown if library != null else Color.GRAY
 	# On the tray's ground (Sheet's panel): black on the dark tray and white
 	# on the light one rimmed, or they were lost in it.
-	return PartsDock.swatch_icon(shown, p(across), Icons.density(self), true,
+	return PartsDock.swatch_icon(library.color(code) if library != null else null, p(across),
+		Icons.density(self), true,
 		BwTokens.colour("panel", BwTheme.dark))
 
 

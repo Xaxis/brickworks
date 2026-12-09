@@ -899,31 +899,46 @@ func _read_colour_names() -> void:
 
 ## A square of [param shown], [param tall] units, its edge a step darker so a
 ## white one stands on a white panel.
-func _colour_icon(shown: Color, tall: int) -> Texture2D:
-	return swatch_icon(shown, tall, Icons.density(self))
+func _colour_icon(colour: PartLibrary.BrickColor, tall: int) -> Texture2D:
+	return swatch_icon(colour, tall, Icons.density(self))
 
 
 static var _swatches: Dictionary = {}
 
 
-## The browser's colour swatch: [param shown] in a square [param tall] units
-## across at [param dense] pixels to a unit, its edge a unit a step darker so
-## a white one stands on a white panel. [param round], a dot of it, as
-## Simple's tray has its colours (simpletray): the same swatch in Simple's
-## calm form, drawn smooth at any density (an SVG's), made once. A dot on
-## [param ground] (given: its alpha not 0) has a rim toward the ground's
-## opposite only where it would not stand out from it (under twice the
-## contrast, as WCAG counts it): black and the dark browns on a dark tray,
-## white and the light greys on a light one, as Simple's own faces had.
-static func swatch_icon(shown: Color, tall: float, dense: float, round: bool = false,
+## The browser's colour swatch: [param colour] (grey for none) in a square
+## [param tall] units across at [param dense] pixels to a unit, its edge a
+## unit a step darker so a white one stands on a white panel; its face as
+## every colour grid draws it (ColourFace: see-through over a check, chrome
+## with its sheen). [param round], a dot of it, as Simple's tray has its
+## colours (simpletray): the same swatch in Simple's calm form, drawn smooth
+## at any density (an SVG's), made once. A dot on [param ground] (given: its
+## alpha not 0) has a rim toward the ground's opposite only where it would
+## not stand out from it (under twice the contrast, as WCAG counts it): black
+## and the dark browns on a dark tray, white and the light greys on a light
+## one, as Simple's own faces had.
+static func swatch_icon(colour: PartLibrary.BrickColor, tall: float, dense: float, round: bool = false,
 		ground: Color = Color(0, 0, 0, 0)) -> Texture2D:
+	var shown: Color = colour.shown if colour != null else Color.GRAY
 	var px: int = maxi(roundi(tall * dense), 8)
-	var key: String = "%s %d %d %s %s" % [shown.to_html(), px, roundi(tall), round, ground.to_html()]
+	var key: String = "%d %s %d %d %s %s" % [colour.code if colour != null else -1, shown.to_html(), px,
+		roundi(tall), round, ground.to_html()]
 	if _swatches.has(key):
 		return _swatches[key]
 	var image := Image.create(px, px, false, Image.FORMAT_RGBA8)
 	var edge: float = maxf(roundf(dense), 1.0)
-	if round:
+	var faced: bool = colour != null and not ColourFace.plain(colour)
+	if faced:
+		# The face under the dot's or the square's edge: a see-through,
+		# metal or speckled colour as itself, not a flat square of it.
+		image = ColourFace.picture(colour, px)
+		var rim: Color = ColourFace.edge(colour)
+		if round:
+			_round_off(image, rim, maxf(2.0, roundf(px * 0.06)) if ground.a > 0.0 else edge)
+		else:
+			for strip: Rect2i in ColourFace.frame_of(Rect2i(0, 0, px, px), int(edge)):
+				image.fill_rect(strip, rim)
+	elif round:
 		var half: float = px * 0.5
 		var rim: Color = shown.darkened(0.35)
 		if ground.a > 0.0:
@@ -950,6 +965,25 @@ static func swatch_icon(shown: Color, tall: float, dense: float, round: bool = f
 		texture.set_size_override(Vector2i(maxi(roundi(tall), 1), maxi(roundi(tall), 1)))
 	_swatches[key] = texture
 	return texture
+
+
+## [param image] (a square face) cut to a dot with a [param width] rim of
+## [param rim], its edges softened by how much of each pixel the circle
+## covers, as the SVG dot's are.
+static func _round_off(image: Image, rim: Color, width: float) -> void:
+	var px: int = image.get_width()
+	var half: float = px * 0.5
+	for y: int in px:
+		for x: int in px:
+			var away: float = Vector2(x + 0.5 - half, y + 0.5 - half).length()
+			var inside: float = clampf(half - away + 0.5, 0.0, 1.0)
+			if inside <= 0.0:
+				image.set_pixel(x, y, Color(0, 0, 0, 0))
+				continue
+			var face: Color = image.get_pixel(x, y)
+			var on_rim: float = clampf(away - (half - width) + 0.5, 0.0, 1.0)
+			var tint: Color = face.blend(Color(rim, on_rim)) if on_rim > 0.0 else face
+			image.set_pixel(x, y, Color(tint, tint.a * inside))
 
 
 ## Every colour, in the one picker by [param from], the control pressed. The
@@ -985,7 +1019,7 @@ func _show_colour(force: bool = false) -> void:
 	var colour: PartLibrary.BrickColor = library.color(code)
 	if colour == null:
 		return
-	_swatch.icon = _colour_icon(colour.shown, 18)
+	_swatch.icon = _colour_icon(colour, 18)
 	var said: String = PartsDock.colour_said(colour)
 	_swatch.tooltip_text = tr("Colour for new parts: %s") % said
 	_swatch.accessibility_name = _swatch.tooltip_text
@@ -1729,7 +1763,7 @@ func _show_hand() -> void:
 	_hand_width = width
 	var colour: PartLibrary.BrickColor = library.color(held)
 	if colour != null:
-		_hand_chip.texture = _colour_icon(colour.shown, 22)
+		_hand_chip.texture = _colour_icon(colour, 22)
 		_hand_name.text = PartsDock.colour_said(colour)
 		_hand_chip.tooltip_text = tr("Colour for new parts: %s") % _hand_name.text
 	# The act's one name, as the inspector and the command say it: the count
@@ -1783,10 +1817,11 @@ func _show_hand() -> void:
 		swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		swatch.ignore_texture_size = true
 		swatch.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		swatch.texture_normal = SelectionCard.swatch_picture(each.shown, false)
-		swatch.texture_hover = SelectionCard.swatch_picture(each.shown, true)
-		swatch.texture_pressed = SelectionCard.swatch_picture(each.shown, true)
-		swatch.texture_focused = SelectionCard.swatch_picture(each.shown, true)
+		var dense: float = Icons.density(self) * side / SelectionCard.SWATCH
+		swatch.texture_normal = SelectionCard.swatch_picture(each, false, dense)
+		swatch.texture_hover = SelectionCard.swatch_picture(each, true, dense)
+		swatch.texture_pressed = SelectionCard.swatch_picture(each, true, dense)
+		swatch.texture_focused = SelectionCard.swatch_picture(each, true, dense)
 		swatch.set_pressed_no_signal(code == held)
 		swatch.tooltip_text = PartsDock.colour_said(each)
 		swatch.accessibility_name = swatch.tooltip_text
