@@ -935,6 +935,17 @@ var _booklet_note: Label
 var _booklet_step_name: Label
 ## Told as the Booklet's panel opens or closes (the tool bar's tick, Main).
 signal booklet_toggled(open: bool)
+## The Booklet's foot: Save as PDF, or another of the booklet's files
+## ("pdf", "png", "html-long-light", "html-steps-light", "tab"), wanted
+## (Main.booklet_to); Print is [signal export_wanted], as it always was.
+signal booklet_file_wanted(kind: String)
+## The Booklet's two sections at its head: the step the timeline is on, and
+## the booklet's page setup (PageSetupDialog's fields, made in
+## [member setup_section] the first time it is chosen, Shell.page_setup_shown).
+var setup_section: VBoxContainer
+var _step_section: VBoxContainer
+var _sections: Array[Button] = []
+var _section: String = "step"
 ## The order chosen from the "…" menu's Order rows: its ids from here.
 const ORDER_IDS := 100
 
@@ -1370,10 +1381,17 @@ func _build_booklet() -> void:
 		if booklet_panel.visible:
 			_show_look()
 			_say_booklet()
+		elif _section == "setup" and shell != null:
+			# Words typed in Page setup and not entered are set as it goes.
+			shell.page_setup_shown(false)
 		booklet_toggled.emit(booklet_panel.visible))
-	var column := VBoxContainer.new()
-	column.theme_type_variation = &"DialogColumn"
-	booklet_panel.add_child(column)
+	# As tall as the tool column, its foot at the bottom: the sections
+	# scroll between its head and its foot (uxaudit5 #1).
+	booklet_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var outer := VBoxContainer.new()
+	outer.theme_type_variation = &"DialogColumn"
+	booklet_panel.add_child(outer)
+	var column: VBoxContainer = outer
 	# Its head: Booklet, the step and its page, and its ×. Main gives it the
 	# side panels' fold at its outer corner (_give_fold): its first row.
 	var head := HBoxContainer.new()
@@ -1384,17 +1402,59 @@ func _build_booklet() -> void:
 	title.theme_type_variation = &"PanelTitle"
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head.add_child(title)
+	# The page the view shows names its page and steps over it (PageEditor):
+	# a second count here, "Step 1 of 19" over "Page 2 (steps 1, 2)", said
+	# the same thing two ways (uxaudit5 #1). Kept for its tooltip's words.
 	_booklet_note = Label.new()
 	_booklet_note.theme_type_variation = &"PanelNote"
 	_booklet_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_booklet_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_booklet_note.clip_text = true
+	_booklet_note.self_modulate.a = 0.0
 	head.add_child(_booklet_note)
 	var shut: Button = _strip_icon("close", "booklet_close", "Close the Booklet",
 		"Close the Booklet's panel; the timeline stays")
 	shut.custom_minimum_size = Vector2(FoldRailScript.FOLD_SIZE, FoldRailScript.FOLD_SIZE)
 	shut.pressed.connect(func() -> void: show_booklet(false))
 	head.add_child(shut)
+	# Its sections at its head, as Render's kinds are: the step the timeline
+	# is on, and the booklet's page setup, here in the workspace rather than
+	# a dialog over it (uxaudit5 #1).
+	var kinds := HBoxContainer.new()
+	kinds.name = "BookletSections"
+	column.add_child(kinds)
+	_sections = BwSegmented.row_of(kinds, ["This step", "Page setup"], 0)
+	_sections[0].name = "booklet_section_step"
+	_sections[0].tooltip_text = "How the step the timeline is on prints: its view, its page, its parts list"
+	_sections[0].pressed.connect(show_section.bind("step"))
+	_sections[1].name = "booklet_section_setup"
+	_sections[1].tooltip_text = "The booklet's paper, margins, colours, cover, header and footer"
+	_sections[1].pressed.connect(show_section.bind("setup"))
+	_named["booklet_section_step"] = _sections[0]
+	_named["booklet_page_setup"] = _sections[1]
+	for segment: Button in _sections:
+		segment.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var scroll := ScrollContainer.new()
+	scroll.name = "BookletBody"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
+	outer.add_child(scroll)
+	var sections := VBoxContainer.new()
+	sections.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(sections)
+	_step_section = VBoxContainer.new()
+	_step_section.name = "StepSection"
+	_step_section.theme_type_variation = &"DialogColumn"
+	_step_section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sections.add_child(_step_section)
+	setup_section = VBoxContainer.new()
+	setup_section.name = "SetupSection"
+	setup_section.theme_type_variation = &"DialogColumn"
+	setup_section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	setup_section.visible = false
+	sections.add_child(setup_section)
+	column = _step_section
 	# The step's name, and Name… (stepnames): what a step is comes first.
 	var naming_row := HBoxContainer.new()
 	naming_row.theme_type_variation = &"ActionRow"
@@ -1412,6 +1472,14 @@ func _build_booklet() -> void:
 	naming.pressed.connect(ask_step_name)
 	naming_row.add_child(naming)
 	_named["steps_name"] = naming
+	# What is set for this step, under its name: it stood alone under Show
+	# ("as the booklet chooses"), read as a caption of nothing (uxaudit5 #1).
+	_look_said = Label.new()
+	_look_said.theme_type_variation = &"FieldHelp"
+	_look_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_look_said.custom_minimum_size = Vector2(160, 0)
+	column.add_child(_look_said)
+	_named["booklet_said"] = _look_said
 	_looks = column
 	_booklet_group(column, "View", [
 		["turn_left", "Turn left", "turn_left", "This step's picture with the model turned 45 degrees, and the steps after it until turned again"],
@@ -1446,31 +1514,71 @@ func _build_booklet() -> void:
 		["callout", "Callout", "callout", "The sub-assembly this step puts on built in a box beside it; "
 			+ "off, on pages of its own"],
 		["highlight", "Outline new", "outline", "The parts each step adds outlined in orange, in the "
-			+ "whole booklet"],
-		["lay_out", "Lay out…", "lay_out", "This step's page by hand: drag its picture, parts list, "
-			+ "callout and number, and add words and pictures"]])
-	_look_said = Label.new()
-	_look_said.theme_type_variation = &"PanelNote"
-	_look_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_look_said.custom_minimum_size = Vector2(160, 0)
-	column.add_child(_look_said)
-	_named["booklet_said"] = _look_said
-	var line := HSeparator.new()
-	line.theme_type_variation = &"FrameLine"
-	column.add_child(line)
-	var setup: Button = _strip_button("Page setup…", &"SecondaryButton", "sliders")
-	setup.tooltip_text = "The booklet's paper, margins, colours, cover, header and footer"
-	setup.pressed.connect(func() -> void:
-		if shell != null:
-			shell.run("booklet_page_setup"))
-	column.add_child(setup)
-	_named["booklet_page_setup"] = setup
-	var print_it: Button = _strip_button("Print instructions…", &"SecondaryButton", "printer")
-	print_it.tooltip_text = "These steps as a printable booklet, pictures and parts included"
+			+ "whole booklet"]])
+	# Laying the page out by hand is an act, not a thing shown: a button of
+	# its own under the toggles, not a fourth among them (uxaudit5 #1).
+	var lay_out: Button = _strip_button("Lay out this page…", &"SecondaryButton", "lay_out")
+	lay_out.name = "booklet_lay_out"
+	lay_out.tooltip_text = ("This step's page by hand: drag its picture, parts list, callout and "
+		+ "number, and add words and pictures")
+	lay_out.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lay_out.pressed.connect(func() -> void: look_wanted.emit("lay_out"))
+	column.add_child(lay_out)
+	_named["booklet_lay_out"] = lay_out
+	# Its foot, under the sections as they scroll, as a dialog's is: Print the
+	# one primary, Save as PDF beside it, the booklet's other files under
+	# More. Print left the app for a browser tab of its own (uxaudit5 #1);
+	# on the web it is printed from the window now (Main.booklet_to).
+	var more := MenuButton.new()
+	more.name = "booklet_more"
+	more.text = "More"
+	more.flat = false
+	more.theme_type_variation = &"SecondaryButton"
+	more.tooltip_text = "The booklet as pictures or a web page, or open to read in a tab of its own"
+	var menu: PopupMenu = more.get_popup()
+	for item: Array in [["Save pages as PNG", "png"], ["Save as a web page", "html-long-light"],
+			["Save as a web page, a step a page", "html-steps-light"], ["Open in a new tab", "tab"]]:
+		menu.add_item(tr(str(item[0])))
+		menu.set_item_metadata(menu.item_count - 1, item[1])
+	menu.index_pressed.connect(func(index: int) -> void:
+		booklet_file_wanted.emit(str(menu.get_item_metadata(index))))
+	_named["booklet_more"] = more
+	var pdf: Button = _strip_button("Save as PDF", &"SecondaryButton", "download")
+	pdf.name = "booklet_pdf"
+	pdf.tooltip_text = "The booklet as a PDF, every page as it prints, to keep or send"
+	pdf.pressed.connect(func() -> void: booklet_file_wanted.emit("pdf"))
+	_named["booklet_pdf"] = pdf
+	var print_it: Button = _strip_button("Print", &"PrimaryButton", "printer")
+	print_it.name = "booklet_print"
+	print_it.tooltip_text = "These steps as a printed booklet, pictures and parts included"
 	print_it.pressed.connect(func() -> void: export_wanted.emit())
-	column.add_child(print_it)
 	_named["steps_booklet"] = print_it
 	_named["booklet_print"] = print_it
+	var foot: BoxContainer = BwDialog.foot([pdf, print_it], more)
+	outer.add_child(foot)
+
+
+## The Booklet's section at its head: "step" (how the step the timeline is
+## on prints) or "setup" (the booklet's page setup, its fields made there
+## the first time, Shell.page_setup_shown). Leaving Page setup sets the words
+## typed there and not yet entered.
+func show_section(which: String) -> void:
+	if booklet_panel == null:
+		return
+	var was: String = _section
+	_section = which if which in ["step", "setup"] else "step"
+	BwSegmented.press_only(_sections[0 if _section == "step" else 1])
+	_step_section.visible = _section == "step"
+	setup_section.visible = _section == "setup"
+	if shell != null and was != _section:
+		shell.page_setup_shown(_section == "setup")
+	if _section == "step":
+		_show_look()
+
+
+## The Booklet's section shown: "step" or "setup".
+func section() -> String:
+	return _section
 
 
 ## A group of the Booklet's page tools: its name, then a tool each, its

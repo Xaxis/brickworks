@@ -9884,6 +9884,8 @@ func _build_ui() -> void:
 			if bar != null:
 				bar.call("show_state"))
 		_steps.booklet_toggled.connect(_show_booklet_page)
+		_steps.booklet_toggled.connect(_booklet_workspace)
+		_steps.booklet_file_wanted.connect(booklet_to)
 	_builder.selection_changed.connect(func(count: int) -> void:
 		_outline.show_selection(_builder.selection)
 		_tell_bin_selection()
@@ -10952,6 +10954,66 @@ func _show_booklet_page(open: bool) -> void:
 	_booklet_page.call("open")
 
 
+## The Booklet as one workspace (uxaudit5 #1): as it opens, the parts on the
+## left and the inspector on the right fold to their rails, so the page is
+## drawn big in the middle, the Booklet's panel beside it and the timeline's
+## steps under it, as Studio's Instruction Maker is one mode; as it closes,
+## the sides that were open come back. A side opened meanwhile stays open.
+## Under the studio's frame only: a phone's Booklet is its timeline's More.
+func _booklet_workspace(open: bool) -> void:
+	if _frame == null or _phone != null:
+		return
+	if open:
+		_booklet_folded.clear()
+		for side: String in ["left", "right"]:
+			if side_open(side):
+				_booklet_folded.append(side)
+				fold_side(side)
+		return
+	for side: String in _booklet_folded:
+		unfold_side(side)
+	_booklet_folded.clear()
+
+
+## The sides the Booklet folded as it opened, to bring back as it closes.
+var _booklet_folded: Array[String] = []
+
+
+## The Booklet open on its [param section] ("step" or "setup"): Page setup…
+## under the studio's frame (PageSetupDialog.show_section).
+func open_booklet_on(section: String) -> void:
+	if not _steps.booklet_open():
+		await toggle_booklet()
+	if _steps.booklet_open():
+		_steps.show_section(section)
+
+
+## A file of the booklet from its panel's foot or its More ([param kind]
+## "pdf", "png", "html-long-light", "html-steps-light", or "tab" to read it
+## in a tab of its own). In a browser it is drawn into the window's own
+## frame (BookletTab.open_frame), never a tab it leaves for, then saved; on
+## the desktop, where the person chooses (SaveTo), as Print instructions…
+## asks, a PDF first.
+func booklet_to(kind: String) -> void:
+	if _booklet_busy():
+		_bar.say("Already drawing the booklet…")
+		return
+	if _share_view != null and _share_view.played:
+		_play_reset()
+	if not OS.has_feature("web"):
+		await _export_booklet()
+		return
+	if kind == "tab":
+		BookletTab.open()
+		await _export_booklet()
+		return
+	BookletTab.open_frame()
+	var made: String = await _export_booklet()
+	if not is_instance_valid(_booklet_out) or not _booklet_out.shown or made == BOOKLET_CHANGED:
+		return
+	await save_booklet_as(kind)
+
+
 ## The booklet's page laid out by hand, over the whole window.
 func _make_page_editor() -> void:
 	var editor: Control = Later.make(&"PageEditor")
@@ -11163,6 +11225,8 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 				note = _open_booklet(to, steps, _booklet_out, pdf)
 			elif not pdf_to.is_empty():
 				note = _booklet_pdf_said(pdf, pdf_to, steps)
+	elif _booklet_out.shown and BookletTab.in_frame():
+		note = Language.count(steps, "The booklet is ready, %d step", "The booklet is ready, %d steps") % steps
 	elif _booklet_out.shown:
 		note = "the booklet is open in a new tab, %d steps" % steps
 	else:
@@ -11427,9 +11491,19 @@ func _booklet_wanted() -> void:
 	# A shared model's booklet is of the model as it was built.
 	if _share_view != null and _share_view.played:
 		_play_reset()
-	if OS.has_feature("web"):
-		BookletTab.open()
-	await _export_booklet()
+	if not OS.has_feature("web"):
+		await _export_booklet()
+		return
+	if BookletTab.tab_asked():
+		await booklet_to("tab")
+		return
+	# Printed from the window (uxaudit5 #1): drawn into a frame of the app's
+	# own page, out of sight, and the browser's print asked for once it is
+	# whole. It opened a tab of its own, with its own bar, type and mark.
+	BookletTab.open_frame()
+	var made: String = await _export_booklet()
+	if is_instance_valid(_booklet_out) and _booklet_out.shown and made != BOOKLET_CHANGED:
+		BookletTab.print_frame()
 
 
 ## Whether a booklet is being drawn (BookletMaker.busy), or its bar is up

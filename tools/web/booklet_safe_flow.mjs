@@ -96,6 +96,9 @@ try {
   check(`the crafted model opens (${parts} parts)`, parts === 2 && !waiting);
 
   const at = (await controlsWith(page, ["instructions"])).instructions;
+  // The booklet in a tab of its own, as the Booklet's More › Open in a new tab
+  // gives it: Print prints it from the app's window now (bookletws, uxaudit5 #1).
+  await page.evaluate(() => { window.brickworksBookletTab = true; });
   const opened = context.waitForEvent("page", { timeout: 30000 });
   await page.mouse.click(at.x, at.y);
   const tab = await opened.catch(() => null);

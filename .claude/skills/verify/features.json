@@ -7853,7 +7853,7 @@
       "id": "ui:brickify a 3d model",
       "kind": "ui",
       "entry": "src/ui/brickify_dialog.gd",
-      "reach": "godot --path . --resolution 1400x900 --script src/dev/brickify_ui_probe.gd  (or I in the app; node tools/web/brickify_flow.mjs --url=<a preview>/app in a browser, and node tools/web/mesh_formats_flow.mjs --url=<a preview>/app for every kind of file)",
+      "reach": "godot --path . --resolution 1400x900 --script src/dev/brickify_ui_probe.gd  (or Ctrl+I in the app: a dialog over the dimmed model, Cancel and Brickify in its foot; laid, it stands aside under the bar with Done; PROBE_SIZE=1440x900 tools/probe.sh bookletws_probe; node tools/web/brickify_flow.mjs --url=<a preview>/app in a browser, and node tools/web/mesh_formats_flow.mjs --url=<a preview>/app for every kind of file)",
       "area": "brickify",
       "tests": []
     },
@@ -10003,7 +10003,7 @@
       "id": "ui:the booklet's page setup",
       "kind": "ui",
       "entry": "src/ui/page_setup_dialog.gd",
-      "reach": "godot --path .  (B opens the timeline; Build, Booklet page, Page setup\u2026: Paper (the booklet's own 269 x 199, A4, US Letter, A5), Orientation, Margins, Page colour, Picture behind (its kind and KB in the file, or Missing from the file), Step numbers, Parts pictures, Style with Remove\u2026 and Keep as a style; then Instructions, Save as PDF; page_setup over MCP, remove_style= too)",
+      "reach": "godot --path .  (the tool bar's Booklet, its head's Page setup, or Build, Booklet page, Page setup\u2026: the Booklet panel's section beside the page under the studio's frame, a dialog with Cancel and Done in its foot on a phone; PROBE_SIZE=1440x900 tools/probe.sh bookletws_probe; Paper (the booklet's own 269 x 199, A4, US Letter, A5), Orientation, Margins, Page colour, Picture behind (its kind and KB in the file, or Missing from the file), Step numbers, Parts pictures, Style with Remove\u2026 and Save style; then the Booklet's Print or Save as PDF; page_setup over MCP, remove_style= too)",
       "area": "view",
       "tests": []
     },

@@ -4278,11 +4278,33 @@ func open_page_setup() -> void:
 	if read_only:
 		bar.say("This model is open to look at, not to change")
 		return
+	_page_setup().call("open")
+
+
+## The page setup, made the first time: under the studio's frame it is the
+## Booklet panel's Page setup section, the booklet's page big beside it
+## (uxaudit5 #1); on a phone, and in a window with no Booklet panel, a dialog.
+func _page_setup() -> Node:
 	if _page_setup_dialog == null:
 		_page_setup_dialog = Later.make(&"PageSetupDialog")
 		_page_setup_dialog.set("shell", self)
 		add_child(_page_setup_dialog)
-	_page_setup_dialog.call("open")
+		var steps: StepsBar = app.get("_steps") as StepsBar
+		if steps != null and steps.setup_section != null and app.has_method(&"open_booklet_on"):
+			_page_setup_dialog.set("section", steps.setup_section)
+			_page_setup_dialog.set("show_section", func() -> void: app.call("open_booklet_on", "setup"))
+			_page_setup_dialog.set("leave_section", func() -> void: steps.show_section("step"))
+	return _page_setup_dialog
+
+
+## The Booklet panel's Page setup section chosen ([param shown]) or left
+## (StepsBar.show_section): its fields made in it and filled, or the words
+## typed there and not yet entered set.
+func page_setup_shown(shown: bool) -> void:
+	if shown:
+		_page_setup().call("embed")
+	elif _page_setup_dialog != null:
+		_page_setup_dialog.call("section_left")
 
 
 ## The booklet's page set up (Page setup…, or page_setup over MCP):
