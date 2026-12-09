@@ -158,19 +158,66 @@ func _sync_tabs(count: int) -> void:
 		tab.minimum_size_changed.connect(_lay_soon)
 		_box.add_child(tab)
 		_tabs.append(tab)
+	# The name field in a tab going: put in the tab shown now, before its tab
+	# is freed with it.
+	var homeless: bool = false
 	while _tabs.size() > count:
 		var gone: Control = _tabs.pop_back()
-		if gone.is_ancestor_of(_name) or gone.is_ancestor_of(_dot):
+		if _name != null and (gone.is_ancestor_of(_name) or gone.is_ancestor_of(_dot)):
+			homeless = true
+			_typing_parked = _typing_parked or _name.has_focus()
 			_park_name()
+		# Off the strip at once: a tab only queued to go kept its name among
+		# the live ones' until the frame ended.
+		_box.remove_child(gone)
 		gone.queue_free()
+	# Every other tab named first, then the one shown: "doc_tab" given while
+	# the tab that had it still held it came out "doc_tab2" (a sibling's name
+	# is its own), and a check pressing "doc_tab" found no tab shown.
 	for n: int in _tabs.size():
 		var tab: Control = _tabs[n]
 		var title: String = _titles[n] if n < _titles.size() else "Untitled"
-		tab.name = "doc_tab" if n == _shown else "doc_tab_%d" % n
-		(tab.get("close") as Button).name = "doc_close" if n == _shown else "doc_close_%d" % n
+		if n != _shown:
+			tab.name = "doc_tab_%d" % n
+			(tab.get("close") as Button).name = "doc_close_%d" % n
 		tab.call("show_as", title, n, n == _shown, n < _dirty.size() and bool(_dirty[n]))
-	if _name != null:
-		_hold_in(_tabs[_shown])
+	_tabs[_shown].name = "doc_tab"
+	(_tabs[_shown].get("close") as Button).name = "doc_close"
+	if _name == null:
+		return
+	if homeless:
+		_hold_shown()
+	else:
+		_hold_soon()
+
+
+## The name field is owed to the tab shown ([method _hold_soon]).
+var _hold_owed: bool = false
+## The name had the keys when the tab holding it went: it takes them again
+## in the tab shown.
+var _typing_parked: bool = false
+
+
+## The name field and the dot moved to the tab shown once this frame's calls
+## have said which it is, at most once a frame. A tab not shown closed is
+## shown first, then the one beside it, then taken off the strip
+## (Main.close_view, _drop_view): three showings in one frame, and the field
+## went into each tab in turn and back into the first, three times into the
+## tree in one frame, which the settle guard names a layout that never
+## settles (doctabs, redprobes2). Moved here, it goes once, to where the
+## strip stands at the end.
+func _hold_soon() -> void:
+	if _hold_owed:
+		return
+	_hold_owed = true
+	_hold_shown.call_deferred()
+
+
+func _hold_shown() -> void:
+	_hold_owed = false
+	if _name != null and not _tabs.is_empty():
+		_hold_in(_tabs[clampi(_shown, 0, _tabs.size() - 1)])
+	_typing_parked = false
 
 
 ## The name field and the Save dot out of whichever tab held them.
@@ -190,7 +237,7 @@ func _hold_in(tab: Control) -> void:
 	# A phone's top bar holds it (PhoneShell): its own there.
 	if holder != null and not _box.is_ancestor_of(holder):
 		return
-	var typing: bool = _name.has_focus()
+	var typing: bool = _name.has_focus() or _typing_parked
 	_park_name()
 	row.add_child(_name)
 	row.move_child(_name, 0)
