@@ -112,6 +112,12 @@ func _parts(dock: PartsDock, split: BwSplit, tag: String) -> void:
 	var lit: Color = handle.get_theme_color(&"line_hover", &"SplitHandle")
 	_check("...in the line role, a little stronger lit (%s, %s)" % [rest, lit],
 		rest == BwTokens.colour("line", BwTheme.dark) and lit == BwTokens.colour("line_strong", BwTheme.dark))
+	var grip: Rect2 = handle.call("grip_rect")
+	var grip_box: StyleBox = handle.get_theme_stylebox(&"grip", &"SplitHandle")
+	_check("...its grip a short bar in its middle, always there (%s; %s)" % [grip, grip_box],
+		grip_box is StyleBoxFlat and absf(grip.size.x - 24.0) < 0.5 and absf(grip.size.y - 3.0) < 0.5
+		and absf(grip.get_center().x - handle.size.x * 0.5) <= 1.0
+		and (grip_box as StyleBoxFlat).bg_color == BwTokens.colour("line_strong", BwTheme.dark))
 	await _hover(line.get_center() + Vector2(0, 3))
 	_check("...lit under the pointer 3 units below it (its reach)", bool(handle.call("lit")))
 	await _shot(tag + "_parts_default")
@@ -162,6 +168,16 @@ func _parts(dock: PartsDock, split: BwSplit, tag: String) -> void:
 		_check("...the one ColourPicker the inspector's All colours shows", picker is ColourPicker
 			and _main.get("_colour_picker") == picker)
 		_check("...wholly inside the panel", split.get_global_rect().grow(1.0).encloses(picker.get_global_rect()))
+		# Never a colour's name cut (the lead, 12-09: "Light Bluish ...").
+		var cut: Array[String] = []
+		var tiles: int = 0
+		for one: Node in picker.find_children("*", "Button", true, false):
+			if one is ColourPicker.Tile and (one as Control).is_visible_in_tree():
+				tiles += 1
+				if not (one as ColourPicker.Tile).name_whole():
+					cut.append((one as Control).accessibility_name)
+		_check("...every colour's name whole under its swatch (%d swatches; cut: %s)" % [tiles, ", ".join(cut)],
+			tiles > 20 and cut.is_empty())
 		_check("...the parts keep their least above (%.0f of %.0f)" % [split.first().size.y, split.least_first],
 			split.first().size.y >= split.least_first - 1.0)
 		await _shot(tag + "_parts_picker")

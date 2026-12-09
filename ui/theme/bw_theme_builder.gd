@@ -476,6 +476,13 @@ func _frame() -> void:
 	theme.set_color("line_hover", "SplitHandle", _c("line_strong"))
 	theme.set_color("focus", "SplitHandle", _c("focus"))
 	theme.set_constant("reach", "SplitHandle", 10 if touch else 4)
+	# Its grip (the lead, 12-09: "nobody will find the split"): a short bar
+	# in its middle, always there, in the line role at rest and the faint ink
+	# under the pointer, so the line reads as one to take hold of.
+	theme.set_stylebox("grip", "SplitHandle", _box("SplitGrip", _c("line_strong"), 2, 0, 0))
+	theme.set_stylebox("grip_hover", "SplitHandle", _box("SplitGripHover", _c("ink_faint"), 2, 0, 0))
+	theme.set_constant("grip_wide", "SplitHandle", 32 if touch else 24)
+	theme.set_constant("grip_tall", "SplitHandle", 4 if touch else 3)
 	# A panel of the tool column (FrameLeft's ground): no face of its own,
 	# a side panel's room round what it holds and a hairline under it to
 	# the next. Each drew a bordered card of its own in a dark of its own.

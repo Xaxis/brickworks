@@ -382,12 +382,22 @@ class Handle extends Control:
 		else:
 			split.set_second_tall(tall)
 
+	## Its grip, a short bar in the middle of the line (the theme's grip_wide
+	## by grip_tall), where the eye finds something to take hold of.
+	func grip_rect() -> Rect2:
+		var grip := Vector2(float(get_theme_constant(&"grip_wide", &"SplitHandle")),
+			float(get_theme_constant(&"grip_tall", &"SplitHandle")))
+		return Rect2(roundf((size.x - grip.x) * 0.5), roundf(size.y * 0.5 - grip.y * 0.5), grip.x, grip.y)
+
 	func _draw() -> void:
 		var tint: Color = get_theme_color(&"line_hover" if lit() else &"line", &"SplitHandle")
 		var wide: float = 2.0 if lit() else 1.0
 		draw_rect(Rect2(0.0, (size.y - wide) * 0.5, size.x, wide), tint)
 		if has_focus() and FocusGuard.keys_with_a_control(get_viewport()):
 			draw_rect(Rect2(0.0, size.y * 0.5 - 1.0, size.x, 2.0), get_theme_color(&"focus", &"SplitHandle"))
+		var grip: StyleBox = get_theme_stylebox(&"grip_hover" if lit() else &"grip", &"SplitHandle")
+		if grip != null:
+			grip.draw(get_canvas_item(), grip_rect())
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_FOCUS_ENTER or what == NOTIFICATION_FOCUS_EXIT:

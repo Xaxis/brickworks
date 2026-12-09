@@ -432,8 +432,12 @@ stacked regions by a line that drags. The rule (bench/results/splitpanel-2026-12
   `line_strong` under the pointer and while dragged, the focus colour while
   the keys are on it, never the accent), the one line between the two (the
   region under it draws no top line of its own), with the cursor for sizing a
-  row, taken hold of 4 units either side of it (10 under a finger). A side
-  panel's outer edge (SideDock's grip) lights the same way.
+  row, taken hold of 4 units either side of it (10 under a finger). **Its grip**
+  is the one look of every split: a short bar in the line's middle, 24 x 3 (32 x 4
+  under a finger), rounded, always there in `line_strong`, `ink_faint` under the
+  pointer (SplitHandle's `grip` and `grip_hover`). A plain hairline read as any
+  line, and nobody found the split (the lead, 12-09). A side panel's outer
+  edge (SideDock's grip) lights the same way.
 - **Drag** sizes the lower region; the upper takes the rest. **Each region has
   a least** (the upper keeps what makes it usable: the parts' search, chips and
   a row of tiles; the lower its header and one row). Pulled below its least the
@@ -456,7 +460,10 @@ stacked regions by a line that drags. The rule (bench/results/splitpanel-2026-12
   (the most built with), more rows as they are pulled up, and from 240 units
   the whole ColourPicker (its search, Recent, the part's colours, every kind)
   in their place. All colours and the colours' command grow them to the
-  panel's height there, and All colours again puts them back. The popover
+  panel's height there, and All colours again puts them back. **A colour's
+  name is never cut**: in any picker the swatches share the row's width whole
+  and a name wraps to as many lines as it needs ("Light Bluish Grey" was
+  "Light Bluish ..." in a 288 panel). The popover
   picker is only where there is no dock: the inspector's colour row, Simple,
   a phone's Colour sheet, a panel too short for it.
 
