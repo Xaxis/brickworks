@@ -21570,3 +21570,137 @@ msgstr "Rien de construit pour l’instant : choisissez une pièce, puis cliquez
 
 msgid "Nothing built yet: pick a part, then click the ground"
 msgstr "Rien de construit pour l’instant : choisissez une pièce, puis cliquez sur le sol"
+msgid "Ratio"
+msgstr "Rapport"
+
+msgid "Real"
+msgstr "Réel"
+
+msgid "What turns"
+msgstr "Ce qui tourne"
+
+msgid "Range"
+msgstr "Course"
+
+msgid "Balance"
+msgstr "Équilibre"
+
+msgid "Power"
+msgstr "Alimentation"
+
+msgid "Show fewer"
+msgstr "Afficher moins"
+
+msgid "The driver"
+msgstr "L'élément menant"
+
+msgid "Turns: blue slow to orange fast"
+msgstr "Tourne : bleu lent à orange rapide"
+
+msgid "Locks it, or meets another part"
+msgstr "Le bloque, ou touche une autre pièce"
+
+msgid "Free: goes round with what carries it"
+msgstr "Libre : tourne avec ce qui le porte"
+
+msgid "Floating: on nothing that turns it"
+msgstr "Flottant : sur rien qui le fasse tourner"
+
+msgid "Simulating moves nothing in the model: the turned parts are a picture of them"
+msgstr "La simulation ne déplace rien dans le modèle : les pièces tournées en sont une image"
+
+msgid "What the ratios are counted in: the driver's turns, or another's"
+msgstr "En quoi les rapports sont comptés : les tours de l'élément menant, ou d'un autre"
+
+msgid "Every part that turns, not only the first few"
+msgstr "Toutes les pièces qui tournent, pas seulement les premières"
+
+msgid "How far the driver goes either way, and what stops it"
+msgstr "Jusqu'où l'élément menant va dans chaque sens, et ce qui l'arrête"
+
+msgid "Whether it stands over its whole cycle, and the arm that reaches furthest out"
+msgstr "S'il tient debout sur tout son cycle, et le bras qui va le plus loin"
+
+msgid "The model's battery boxes, receivers and hubs, and the motors their cables run"
+msgstr "Les boîtiers de piles, récepteurs et hubs du modèle, et les moteurs que leurs câbles alimentent"
+
+msgid "A program for the model's motors, kept with the model"
+msgstr "Un programme pour les moteurs du modèle, gardé avec le modèle"
+
+msgid "Draw a turn and keep it as an animation"
+msgstr "Dessiner un tour et le garder en animation"
+
+msgid "Turns for each turn of the driver; with a reference chosen, its turns for each of this one's: its period"
+msgstr "Tours pour chaque tour de l'élément menant ; avec une référence choisie, ses tours pour chacun de celui-ci : sa période"
+
+msgid "The reference: every other ratio is in its turns"
+msgstr "La référence : tous les autres rapports sont en ses tours"
+
+msgid "Goes round the other way"
+msgstr "Tourne dans l'autre sens"
+
+msgid "Turns for each turn of the driver: it turns on another line than the reference"
+msgstr "Tours pour chaque tour de l'élément menant : il tourne sur une autre ligne que la référence"
+
+msgid "Click a battery box, receiver or hub to work its switch."
+msgstr "Cliquer sur un boîtier de piles, un récepteur ou un hub pour actionner son interrupteur."
+
+msgid "For the model's motors, kept with it"
+msgstr "Pour les moteurs du modèle, gardé avec lui"
+
+msgid "Offline"
+msgstr "Hors ligne"
+
+msgid "You are offline: Brickworks cannot be reached."
+msgstr "Vous êtes hors ligne : impossible de joindre Brickworks."
+
+msgid "Your work is kept on this device. Sharing, the gallery and the Library come back with the connection."
+msgstr "Votre travail est gardé sur cet appareil. Le partage, la galerie et la Bibliothèque reviennent avec la connexion."
+
+msgid "Retry"
+msgstr "Réessayer"
+
+msgid "Back online."
+msgstr "De nouveau en ligne."
+
+msgid "Choose another file"
+msgstr "Choisir un autre fichier"
+
+msgid "Open another"
+msgstr "En ouvrir un autre"
+
+msgid "Brickworks opens LDraw (.ldr, .mpd), Studio .io and LDD .lxf files."
+msgstr "Brickworks ouvre les fichiers LDraw (.ldr, .mpd), Studio .io et LDD .lxf."
+
+msgid "There is no model at this link."
+msgstr "Il n'y a aucun modèle à ce lien."
+
+msgid "No model at this link"
+msgstr "Aucun modèle à ce lien"
+
+msgid "See the gallery"
+msgstr "Voir la galerie"
+
+msgid "The link may be mistyped, or cut short."
+msgstr "Le lien est peut-être mal saisi, ou tronqué."
+
+msgid "The shared model could not be copied."
+msgstr "Le modèle partagé n'a pas pu être copié."
+
+msgid "Brickworks did not answer as it should."
+msgstr "Brickworks n'a pas répondu comme prévu."
+
+msgid "“%s” is not a model Brickworks can open."
+msgstr "« %s » n'est pas un modèle que Brickworks peut ouvrir."
+
+msgid "“%s” could not be read."
+msgstr "« %s » n'a pas pu être lu."
+
+msgid "“%s” is too large to open: up to 16 MB."
+msgstr "« %s » est trop volumineux pour être ouvert : 16 Mo au plus."
+
+msgid "“%s” could not be opened: %s."
+msgstr "« %s » n'a pas pu être ouvert : %s."
+
+msgid "“%s” could not be copied."
+msgstr "« %s » n'a pas pu être copié."

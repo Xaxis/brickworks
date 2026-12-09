@@ -2801,6 +2801,8 @@ func _ready() -> void:
 	# made, and so before its parts bin asks for any of its own.
 	_ask_early_model()
 	_build_ui()
+	# Offline heard from the page as it happens (Online: the app bar's mark).
+	Online.watch_page()
 	# Told their keys before the menus' commands were learned (the view
 	# cube's Fit), told them again (Keymap.tell).
 	Keymap.retell(self)
@@ -2845,6 +2847,8 @@ func _ready() -> void:
 		placed = _open(wanted)
 		if not _store.not_opened.is_empty():
 			push_error("could not open %s: %s" % [wanted, _store.not_opened])
+			# Said, never a blank Untitled with no word (uxaudit4 item 4).
+			_link_led_nowhere(wanted, _store.not_opened)
 	elif not given.is_empty():
 		placed = await _open_given(given)
 	else:
@@ -6060,7 +6064,17 @@ func _maybe_copy() -> void:
 		var answer: Dictionary = await _shared.fetch(_copying, _viewing_version)
 		if int(answer["code"]) != 200 or not answer["body"] is Dictionary:
 			_set_address("")
-			_bar.say("could not copy it: " + SharedModels.trouble(answer, "Brickworks did not answer"))
+			# The error pattern (ModelBar.trouble): a link to nothing says so
+			# with See the gallery; Brickworks not answering, with Retry.
+			var code: int = int(answer["code"])
+			if code == 404 or code == 410:
+				_link_led_nowhere(_copying)
+			else:
+				_bar.trouble("copy_link", "%s %s" % [tr("The shared model could not be copied."),
+					SharedModels.trouble(answer, tr("Brickworks did not answer as it should."))],
+					tr("Retry"), func() -> void:
+						_copy_started = false
+						_maybe_copy(), "", true)
 			return
 		var shared: Dictionary = answer["body"]
 		# Its lots' pictures for the studio's step bar, as the viewer's
@@ -6150,7 +6164,7 @@ func _not_copied(shared: Dictionary, name: String, result: Dictionary) -> void:
 	# own work on the baseplate stays as it was.
 	if car_untouched():
 		clear_model()
-	_bar.say("could not copy “%s”" % name)
+	_bar.say("“%s” could not be copied." % name)
 	if _restore_notice != null:
 		_restore_notice.tell(said)
 
@@ -8181,7 +8195,15 @@ func _title_of(view: DocView) -> String:
 	var title: String = _named(view)
 	if title != ModelStore.UNTITLED:
 		view.untitled = 0
+		view.trouble = ""
 		return title
+	# A link that led nowhere says so in Untitled's place until something is
+	# built in it (_link_led_nowhere).
+	if not view.trouble.is_empty():
+		var built: bool = not _nothing_built() if view == _docs.active() else view.dirty
+		if not built:
+			return view.trouble
+		view.trouble = ""
 	# Numbered as every editor numbers its new files, the lowest number no
 	# other open Untitled tab has: two tabs both "Untitled" could not be told
 	# apart (the lead, 12-07). The tab's words only: the model's name stays
@@ -9867,9 +9889,12 @@ func _build_ui() -> void:
 	_account_panel.show_claude(ShellPrefs.assistant_shown())
 	if _connector_made != null:
 		_account_panel.use_connector(_connector_made)
-	# A dialog over the model (a sheet on a phone), closed by its × and
-	# Escape (BwPanel), as tall as what it says.
-	BwPanel.hold(self, "Your account", _account_panel, AccountPanel.WIDE)
+	# A menu off the app bar, under the account's button as the bell's list is
+	# under the bell (a sheet on a phone), closed by its ×, Escape or a click
+	# beside it (BwPanel, BwDialog.anchor), as tall as what it says. It was a
+	# centred modal beside the bell's anchored list (uxaudit4 #5).
+	var account_held: BwPanel = BwPanel.hold(self, "Your account", _account_panel, AccountPanel.WIDE)
+	account_held.anchor_to = func() -> Control: return _bar.controls_by_name().get("account") as Control
 	_bar.account_wanted.connect(_account_panel.open)
 	_account_panel.feed_counted.connect(_bar.show_feed_count)
 	# Account wears the face of whoever is signed in, as the deployment says.
@@ -14267,6 +14292,54 @@ func _open(path: String) -> int:
 	return placed
 
 
+## The site's words for a link that leads nowhere (web/m.html's "There is no
+## model at this link", with See the gallery), the app's own now.
+const LINK_NOWHERE := "There is no model at this link."
+const LINK_NOWHERE_TAB := "No model at this link"
+
+
+## A model the address named ([param wanted]: the page's ?model=, a copy's
+## link, the desktop's --model) that did not open ([param why]): said on the
+## error pattern (ModelBar.trouble), the bell's list opened under it once the
+## studio shows, and the tab named for it in Untitled's place while nothing is
+## built, never a blank Untitled with no word (uxaudit4 item 4).
+func _link_led_nowhere(wanted: String, why: String = "") -> void:
+	_mark_link_tab()
+	var detail: String = tr("The link may be mistyped, or cut short.")
+	if not why.is_empty() and why not in ["that is not an LDraw file", "there is no such file"]:
+		detail = "%s %s" % [detail, ModelBar.not_opened_words(wanted, why)]
+	_bar.trouble("link", tr(LINK_NOWHERE), tr("See the gallery"), func() -> void:
+		Outside.open_link(Deployment.api_base() + "/gallery"), detail)
+	_show_name(tr(LINK_NOWHERE_TAB))
+	# Read where it is kept: the bell's list under it, once the page's screen
+	# has lifted and the studio is what shows; the tab named again then, the
+	# window holding its tab by then (DocumentManager.active is null before).
+	get_tree().create_timer(BELL_AFTER_TROUBLE).timeout.connect(func() -> void:
+		_mark_link_tab()
+		if _bar != null and BwDialog.newest() == null and Notices.items().any(
+				func(item: Dictionary) -> bool: return str(item["id"]) == "link"):
+			_bar.open_notices())
+
+
+## The tab shown named "No model at this link" while nothing is built in it.
+func _mark_link_tab() -> void:
+	var view: DocView = _docs.active() if _docs != null else null
+	if view != null and _nothing_built():
+		view.trouble = LINK_NOWHERE_TAB
+		_show_tabs()
+
+
+## No part on the floor but the floor itself (its baseplate is scenery).
+func _nothing_built() -> bool:
+	if _world == null:
+		return true
+	return _world.brick_count() - (_store.scenery.size() if _store != null else 0) <= 0
+
+
+## How long after the start the bell's list opens on a link's trouble, s.
+const BELL_AFTER_TROUBLE := 1.0
+
+
 ## A model the system handed the app to open (TabSession.given_file), read
 ## as File, Open from a file reads one: a Studio .io or an LDD .lxf
 ## double-clicked opens as it does from the menu. What it says goes to the
@@ -14280,7 +14353,8 @@ func _open_given(path: String) -> int:
 	if str(made["error"]).is_empty():
 		result = await _store.open_text_fetched(Builder.carry(), str(made["text"]), path.get_file().get_basename())
 	if not str(result["error"]).is_empty():
-		_bar.say("could not open %s: %s" % [path.get_file(), result["error"]])
+		_bar.trouble("open_file", ModelBar.not_opened_words(path, str(result["error"])),
+			tr("Open another"), _bar._on_open, "", true)
 		printerr("could not open %s: %s" % [path, result["error"]])
 		return 0
 	var said: String = "opened %d parts" % int(result["placed"]) + ModelBar.left_out_words(result) \

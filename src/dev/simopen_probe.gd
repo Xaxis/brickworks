@@ -112,7 +112,7 @@ func _run() -> void:
 		if panel == null:
 			panel = _main.get("_simulate_made")
 			continue
-		var readout: String = (panel.get("_readout") as Label).text
+		var readout: String = str(panel.call("said").get("readout", ""))
 		if read_at == 0 and readout.contains("Mars"):
 			read_at = Time.get_ticks_usec()
 		var sim: Simulation = panel.get("sim")

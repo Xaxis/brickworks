@@ -10,7 +10,7 @@
    "settle": 60,
    "crop": "@opened",
    "pad": 0,
-   "alt": "The Render dialog: a draft of the car on the left with the four Render buttons under it, and on the right the first of its choices, Preset, Quality, Look, Plastic, Size and Background, with the scroll bar beside them for Lighting, Lights in the model, Camera and the moving renders further down.",
+   "alt": "The Render dialog: a draft of the car on the left; at its foot the choice of what to make (Picture, Turntable, Animation, Building) and one Render at the right; on the right its choices, Preset, Quality, Look, Plastic, Size and Background, scrolling on to Lighting, Camera and the moving renders.",
    "caption": "File › Render… (F9): the draft on the left is what Render draws.",
    "features": ["ui:photo-real render"]
   },

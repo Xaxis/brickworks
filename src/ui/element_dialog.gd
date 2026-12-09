@@ -50,6 +50,13 @@ var _from_file: Button
 var _own: Control = null
 ## The controls' scrolling area: what is outside it cannot be pressed.
 var _scroll: ScrollContainer
+## Cancel and Add to parts, the dialog's foot (dialog_foot).
+var _foot: BoxContainer
+
+
+## Its foot, for the dialog that holds it to keep under the body (BwPanel).
+func dialog_foot() -> Control:
+	return _foot
 ## The part whose geometry is on its way, to change once it is here.
 var _waiting_for: String = ""
 var _from: LineEdit
@@ -427,11 +434,10 @@ func _build() -> void:
 	_about.custom_minimum_size = Vector2(0, 52)
 	outer.add_child(_about)
 
-	# The answers as every dialog's: the secondary left, the primary right.
-	var buttons := HBoxContainer.new()
-	buttons.theme_type_variation = &"ButtonRow"
-	buttons.alignment = BoxContainer.ALIGNMENT_END
-	outer.add_child(buttons)
+	# The answers in the dialog's one foot (BwDialog.foot, held under the body
+	# by BwPanel): Cancel then Add to parts, together at the right.
+	_foot = BwDialog.foot([])
+	var buttons: Control = _foot.get_node(^"Answers") as Control
 	var cancel := Button.new()
 	cancel.text = "Cancel"
 	cancel.theme_type_variation = &"SecondaryButton"

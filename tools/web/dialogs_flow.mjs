@@ -724,7 +724,7 @@ try {
     // Render: a quick picture made, and downloaded.
     if (step("render")) {
       await more("render");
-      await audit("render", /RenderDialog|^Render$/, ["render_quick", "render_size_720p", "render_picture", "render_close"]);
+      await audit("render", /RenderDialog|^Render$/, ["render_quick", "render_size_720p", "render_go", "render_close"]);
       // Quick and small where a finger reaches them, as a person who wants
       // a picture soon chooses: the choices scroll on a phone.
       for (const name of ["render_quick", "render_size_720p"]) {
@@ -733,11 +733,11 @@ try {
         else say(`${name} is scrolled out of sight: the picture is made as it is set`);
       }
       const file = download(600);
-      if (await press("render_picture", 10)) {
+      if (await press("render_go", 10)) {
         const got = await file;
         check(`Render: a picture made, ${got ? got.suggestedFilename() : "nothing"} downloaded`,
           Boolean(got && /\.png$/i.test(got.suggestedFilename())));
-        await audit("rendered", /RenderDialog|^Render$/, ["render_picture", "render_close"]);
+        await audit("rendered", /RenderDialog|^Render$/, ["render_go", "render_close"]);
       }
       await close("render", /RenderDialog|^Render$/);
     }

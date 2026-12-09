@@ -359,7 +359,8 @@ func _look_row() -> void:
 	(controls["render_size_custom"] as Button).pressed.emit()
 	(dialog.get("_width") as SpinBox).value = 640
 	(dialog.get("_height") as SpinBox).value = 360
-	(controls["render_picture"] as Button).pressed.emit()
+	(controls["render_kind_picture"] as Button).pressed.emit()
+	(controls["render_go"] as Button).pressed.emit()
 	await _until_done(dialog)
 	# The name it took, as the dialog says it: a run before this one left
 	# its picture, and this one is beside it (mcpreach).

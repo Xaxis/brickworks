@@ -133,7 +133,7 @@ const resetWaits = (page) => page.evaluate(() => { window.__wait.worstBeat = 0; 
 // Product, Best, Custom at width x height: what a person presses.
 async function chooseBest(page) {
   await press(page, "tool_render");
-  check("the toolbar's Render opens the dialog", Boolean(await where(page)("render_picture", 30)));
+  check("the toolbar's Render opens the dialog", Boolean(await where(page)("render_go", 30)));
   await press(page, "render_look_product");
   await press(page, "render_best");
   await press(page, "render_size_custom");
@@ -186,7 +186,7 @@ async function tracedPart() {
   const download = page.waitForEvent("download", { timeout: minutes * 60000 }).catch(() => null);
   const started = Date.now();
   await resetWaits(page);
-  await press(page, "render_picture");
+  await press(page, "render_go");
   let seen = {};
   let readied = null;
   let tracedAt = 0;
@@ -281,7 +281,7 @@ async function tracedPart() {
   let downloadedAnyway = false;
   const stray = (d) => { downloadedAnyway = true; d.cancel().catch(() => {}); };
   page.on("download", stray);
-  await press(page, "render_picture");
+  await press(page, "render_go");
   let running = {};
   for (let n = 0; n < 10 * 120; n++) {
     running = await state(page);
@@ -307,7 +307,7 @@ async function plainPart() {
   const plain = await openPage(url);
   await chooseBest(plain);
   const second = plain.waitForEvent("download", { timeout: 20 * 60000 }).catch(() => null);
-  await press(plain, "render_picture");
+  await press(plain, "render_go");
   let after = {};
   for (let n = 0; n < 20 * 120; n++) {
     after = await state(plain);

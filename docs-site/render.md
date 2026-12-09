@@ -15,11 +15,11 @@ Render makes a picture of the model worth keeping, a turntable, an animation of 
 
 ## Render a picture {#render}
 
-![The Render dialog: a draft of the car on the left with the four Render buttons under it, and on the right the first of its choices, Preset, Quality, Look, Plastic, Size and Background, with the scroll bar beside them for Lighting, Lights in the model, Camera and the moving renders further down.](/docs/img/render-dialog.webp "File › Render… (F9): the draft on the left is what Render draws.")
+![The Render dialog: a draft of the car on the left; at its foot the choice of what to make (Picture, Turntable, Animation, Building) and one Render at the right; on the right its choices, Preset, Quality, Look, Plastic, Size and Background, scrolling on to Lighting, Camera and the moving renders.](/docs/img/render-dialog.webp "File › Render… (F9): the draft on the left is what Render draws.")
 
 1. Press [[F9]]. The quick draft on the left is drawn again whenever a choice changes, so what comes out is what you see.
 2. Make your choices on the right (below). The column scrolls: Lighting, Lights in the model, Camera and the moving renders are under Background.
-3. Press **Render picture**, or [[Enter]]. **Cancel** or [[Esc]] stops it; when it is done, it downloads. In the desktop app it goes into your Downloads folder, and never over an earlier one: with `pods_render.png` there, the next is `pods_render_2.png`, and the status bar says the first is kept. A turntable, an animation and a building video are kept the same way.
+3. Choose what to make at the dialog's foot: **Picture**, **Turntable**, **Animation** or **Building** (setting a turntable's frames or a motion chooses it for you). Then press **Render** at the right, which says what it makes (**Render picture**), or [[Enter]]. **Cancel** or [[Esc]] stops it; when it is done, it downloads. In the desktop app it goes into your Downloads folder, and never over an earlier one: with `pods_render.png` there, the next is `pods_render_2.png`, and the status bar says the first is kept. A turntable, an animation and a building video are kept the same way.
 
 <!-- covers
 ui:photo-real render
@@ -124,7 +124,7 @@ ui:lights in the model
 
 ## Turntables and videos {#videos}
 
-Further down are three more, each with its own button, at the picture's quality, size, light and lens:
+Further down are the choices for three more, made at the picture's quality, size, light and lens: choose one at the foot (or set one of its choices) and **Render** says it:
 
 - **Turntable**: the model turning round once, in 24, 36, 48 or 72 frames. **Render turntable**.
 - **Animation**: one of the model's [motions](/docs/joints-and-mechanisms#motions), or all of them in order, with the camera as you see it or framed on what moves; a motion with [camera keys](/docs/joints-and-mechanisms#motions) is filmed through them. **Render animation**.

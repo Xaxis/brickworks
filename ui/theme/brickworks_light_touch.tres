@@ -1121,8 +1121,8 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 shadow_color = Color(0.078431375, 0.1254902, 0.19607843, 0.34901962)
-shadow_size = 28
-shadow_offset = Vector2(0, 14)
+shadow_size = 12
+shadow_offset = Vector2(0, 6)
 
 [sub_resource type="FontVariation" id="font_strong"]
 base_font = ExtResource("3_mlgxu")
@@ -4158,6 +4158,22 @@ corner_radius_top_right = 999
 corner_radius_bottom_right = 999
 corner_radius_bottom_left = 999
 
+[sub_resource type="StyleBoxFlat" id="Well"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.9529412, 0.9529412, 0.94509804, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.06666667, 0.07450981, 0.09019608, 0.12156863)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
 [sub_resource type="StyleBoxFlat" id="Window_border"]
 content_margin_left = 12.0
 content_margin_top = 36.0
@@ -5647,6 +5663,8 @@ VSlider/icons/grabber_highlight = SubResource("VSlider_grabber_highlight")
 VSlider/styles/grabber_area = SubResource("VSlider_grabber_area")
 VSlider/styles/grabber_area_highlight = SubResource("VSlider_grabber_area_highlight")
 VSlider/styles/slider = SubResource("VSlider_slider")
+Well/base_type = &"PanelContainer"
+Well/styles/panel = SubResource("Well")
 Window/colors/title_color = Color(0.06666667, 0.07450981, 0.09019608, 1)
 Window/constants/title_height = 36
 Window/font_sizes/title_font_size = 15

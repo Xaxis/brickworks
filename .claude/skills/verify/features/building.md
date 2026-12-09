@@ -734,6 +734,21 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   menu on a part and on empty space, the search and the list in dark and
   light, and checks every menu is 300 wide with 30-unit rows, every command
   in exactly one of the six menus, and a notice's act and replace.
+  Errors take one pattern (uxfixE, `ModelBar.trouble`): a sentence of what
+  went wrong and the way on, kept in the bell (by id, with its action), on
+  the status line for 30 s, and inline where it happened: a model link that
+  leads nowhere (`--model=`, the page's ?model=, a copy's 404) says "There is
+  no model at this link." with See the gallery, opens the bell's list itself
+  and names the tab "No model at this link" until something is built
+  (`Main._link_led_nowhere`, `DocView.trouble`); a file that is not a model
+  says "“name” is not a model Brickworks can open." with Choose another file,
+  and Open comes back with it at its head (`OpenDialog.trouble`,
+  `ModelBar.not_opened_words`); offline (`src/net/online.gd`: the page's
+  online/offline events, and every answer to a request of Brickworks through
+  `PageFetch.ask`) shows the app bar's Offline mark before the bell and the
+  bell's line with Retry. `uxfixe_err probe` (windowed, `PROBE_SIZE=1440x900
+  tools/probe.sh uxfixe_err_probe --model=res://models/not_a_model_zz.ldr
+  --pictures=DIR`, `--light` too) checks all three against a stand-in server.
 - `find a command` (`src/ui/command_palette.gd`, `Shell.palette`): Ctrl+K
   (Search commands and parts; the app bar's field opens it under itself,
   `open_under`), or Help, Search commands and parts, opens one popover in

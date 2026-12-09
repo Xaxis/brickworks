@@ -91,6 +91,7 @@ const HELPERS: Dictionary = {
 	"CardButton": "Button",
 	"DockTitle": "Label",
 	"SegmentedTrack": "PanelContainer",
+	"Well": "PanelContainer",
 	"FieldHover": "LineEdit",
 	"FieldInvalid": "LineEdit",
 	"FieldSpinText": "LineEdit",
@@ -717,7 +718,10 @@ func _surfaces() -> void:
 	header.border_width_bottom = 1
 	theme.set_stylebox("panel", "DockHeader", header)
 	theme.set_stylebox("panel", "Card", _box("Card", _c("panel_hi"), r["r2"], 12, 12, _c("line"), 1))
-	theme.set_stylebox("panel", "Dialog", _box("Dialog", _c("panel"), r["r3"], 20, 20, _c("line"), 1, "e3"))
+	# A dialog stands on its dim, which already lifts it: the raised shadow
+	# (e2), not the toast's 28 units dropped 14, which drew a black wedge
+	# under the foot of Settings and Share on the dimmed model (uxaudit4 #5).
+	theme.set_stylebox("panel", "Dialog", _box("Dialog", _c("panel"), r["r3"], 20, 20, _c("line"), 1, "e2"))
 	# A sheet: the dialog's face from the window's foot, its top corners
 	# round and the foot square, a finger's room inside.
 	var sheet: StyleBoxFlat = _box("Sheet", _c("panel"), r["r4"], 16, 12, _c("line"), 1, "e3")
@@ -734,6 +738,11 @@ func _surfaces() -> void:
 	status.border_width_top = 1
 	theme.set_stylebox("panel", "StatusBar", status)
 	theme.set_stylebox("panel", "SegmentedTrack", _box("SegmentedTrack", _c("bg_soft"), r["r2"], 2, 2, _c("line"), 1))
+	# A picture's ground inside a dialog (Render's preview, its letterbox
+	# round a picture of another shape): the window's soft ground and the
+	# one line, no margin. Render drew its own near-black box, which stood
+	# as two black bands in the light theme (uxaudit4 #5).
+	theme.set_stylebox("panel", "Well", _box("Well", _c("bg_soft"), r["r2"], 0, 0, _c("line"), 1))
 	# BwSegmented's chosen one, drawn once under its buttons and slid from
 	# one to the next: the Segmented role's chosen look.
 	theme.set_stylebox("panel", "SegmentedThumb", _box("SegmentedThumb", _c("panel"), r["r1"], 0, 0,

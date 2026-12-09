@@ -146,11 +146,11 @@ A set you marked **Built** is left out: its parts stand on your shelf, and only 
 
 ## Compare two sets or models {#compare-sets}
 
-**File › Compare › Compare two sets or models…** puts any two side by side: a set by its number (*7140*), a saved model or an example, or the model open now.
+**Tools › Compare › Compare two sets or models…** opens a dialog in the middle of the window (a sheet on a phone) that puts any two side by side: a set by its number (*7140*), a saved model or an example, or the model open now. Its × or Esc closes it.
 
-1. Choose **A**, what you have, and **B**, what you want to build, then **Compare**.
+1. Choose **A**, what you have, and **B**, what you want to build, then **Compare** at its foot.
 2. The tabs **In both**, **Only in A** and **Only in B** list the parts by part and colour. A piece of B that A has in another moulding of the same part counts as in both; spare parts, stickers and parts you made are not counted.
-3. **Only in B** is what to buy: **BrickLink**, **Rebrickable** and **LEGO® Pick a Brick** under it write it for that shop. **Swap** turns it round.
+3. **Only in B** is what to buy: **BrickLink**, **Rebrickable** and **LEGO® Pick a Brick** under the list write it for that shop. **Swap**, beside Compare, turns it round.
 
 <!-- covers
 ui:compare two sets or models

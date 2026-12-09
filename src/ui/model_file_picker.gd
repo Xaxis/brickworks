@@ -17,6 +17,9 @@ signal failed(why: String)
 ## What the last file picked left out, in a sentence (an LDD part with no
 ## LDraw match): "" when nothing was.
 var notes: String = ""
+## The last file's name, for the sentence saying why it did not open
+## (ModelBar.not_opened_words): "" before one was chosen.
+var last_name: String = ""
 ## The parts the model opens into: a Studio file's parts it has not got are
 ## taken from the file (StudioIo.read).
 var library: PartLibrary
@@ -46,6 +49,7 @@ func ask() -> void:
 
 ## A file's bytes and name, made into LDraw text and handed on.
 func take(bytes: PackedByteArray, file_name: String) -> void:
+	last_name = file_name
 	var made: Dictionary = read(bytes, file_name, library)
 	notes = str(made["note"])
 	if not str(made["error"]).is_empty():

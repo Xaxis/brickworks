@@ -30,7 +30,17 @@ BwToast.
   `Result.EXTRA`: "Don't save" at the row's far left), `confirm()`,
   `show_words()` (the × only), `newest()` and its buttons for a probe;
   Escape is not heard in its first two frames; a sheet stands above the
-  phone's keyboard while a field in it is typed in.
+  phone's keyboard while a field in it is typed in. Its answers stand
+  together at the right, the secondary then the primary (uxfixE, 12-09);
+  `BwDialog.foot(acts, lead)` is a panel's own foot, which BwPanel holds
+  under the scrolling body when the panel has `dialog_foot()` (Render's
+  choice of what to make and its one Render, Make a part's Cancel and Add to
+  parts); `anchor` (BwPanel `anchor_to`) stands a menu off the app bar under
+  its control, no dim, closed by a click beside it (Your account). Proof:
+  `PROBE_SIZE=1440x900 tools/probe.sh uxfixe_dialogs_probe --pictures=DIR`
+  (`-- --light`; `PROBE_SIZE=390x844 ... --phone`): the eight surfaces' one
+  title role, answers at the right, Render's foot, Make a part's first row
+  in sight, Your account under its button.
 - `the one name question` (src/ui/name_question.gd, NameQuestion): Save's
   name, Save as, Rename a saved model, a step's, a sub-assembly's, a
   palette's and its entries', a render preset's and a saved view's name. A

@@ -532,7 +532,7 @@ try {
     await page.evaluate(() => { window.brickworksRender = null; });
     await measure(page, "render", press(page, "tool_render"),
       async () => /Render draws/.test(String((await page.evaluate(() => window.brickworksRender || {})).status || "")),
-      async (_s, c) => Boolean(c.render_picture), 240);
+      async (_s, c) => Boolean(c.render_go), 240);
     // Waited for, after the timing: a control is told to the page only once
     // it has stayed where it is drawn (Main._page_places).
     const close = (await controlsWith(page, ["render_close"])).render_close;

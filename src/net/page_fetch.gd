@@ -45,7 +45,11 @@ static func ask(host: Node, url: String, headers: PackedStringArray = PackedStri
 		tag: String = "") -> Array:
 	asked(url)
 	if OS.has_feature("web"):
-		return await _page()._ask_page(url, headers, method, body, timeout, most, tag)
+		var answered: Array = await _page()._ask_page(url, headers, method, body, timeout, most, tag)
+		# Whether Brickworks can be reached, as each of its answers says
+		# (Online: the app bar's offline mark).
+		Online.heard(url, answered)
+		return answered
 	var http := HTTPRequest.new()
 	http.timeout = timeout
 	http.body_size_limit = most
@@ -60,6 +64,7 @@ static func ask(host: Node, url: String, headers: PackedStringArray = PackedStri
 	Wake.all("fetch")
 	_untag(tag, http)
 	http.queue_free()
+	Online.heard(url, done)
 	return done
 
 

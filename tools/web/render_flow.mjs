@@ -153,8 +153,10 @@ const resetStall = () => page.evaluate(() => { window.__beat.worst = 0; });
 async function renderAndKeep(button, label, minutes) {
   const download = page.waitForEvent("download", { timeout: minutes * 60000 }).catch(() => null);
   const started = Date.now();
+  // What to make chosen in Render's foot, then its one Render (uxfixE).
   await press(button);
-  const kind = { render_turntable: "turntable", render_animation: "animation" }[button] || "picture";
+  await press("render_go");
+  const kind = { render_kind_turntable: "turntable", render_kind_animation: "animation" }[button] || "picture";
   let seen = null;
   let began = false;
   for (let n = 0; n < minutes * 120; n++) {
@@ -231,7 +233,7 @@ try {
   await page.screenshot({ path: path.join(out, "0_app.png"), timeout: 120000 });
 
   await press("tool_render");
-  const picture = await where("render_picture", 30);
+  const picture = await where("render_kind_picture", 30);
   check("the toolbar's Render opens the dialog", Boolean(picture));
   // The draft is drawn without asking.
   let drafted = false;
@@ -250,7 +252,7 @@ try {
   // Quick, 1080p.
   await press("render_quick");
   await press("render_size_1080p");
-  const quick = await renderAndKeep("render_picture", "2_quick", 10);
+  const quick = await renderAndKeep("render_kind_picture", "2_quick", 10);
   const quickSize = quick.file ? pngSize(quick.file) : null;
   check(`Quick downloads a PNG at 1920x1080 (${quickSize ? `${quickSize.width}x${quickSize.height}` : "none"})`,
     quickSize && quickSize.width === 1920 && quickSize.height === 1080);
@@ -258,7 +260,7 @@ try {
   // Good, 720p.
   await press("render_good");
   await press("render_size_720p");
-  const good = await renderAndKeep("render_picture", "3_good", 20);
+  const good = await renderAndKeep("render_kind_picture", "3_good", 20);
   const goodSize = good.file ? pngSize(good.file) : null;
   check(`Good downloads a PNG at 1280x720 (${goodSize ? `${goodSize.width}x${goodSize.height}` : "none"})`,
     goodSize && goodSize.width === 1280 && goodSize.height === 720);
@@ -266,7 +268,7 @@ try {
   // A short turntable: 24 frames at 720p, Quick.
   await press("render_quick");
   await press("render_frames_24");
-  const turn = await renderAndKeep("render_turntable", "4_turntable", 30);
+  const turn = await renderAndKeep("render_kind_turntable", "4_turntable", 30);
   const frames = turn.file ? webpFrames(turn.file) : -1;
   check(`the turntable downloads an animated WebP of 24 frames (${frames})`, frames === 24);
   if (turn.file) {
@@ -286,7 +288,8 @@ try {
   let downloadedAnyway = false;
   const stray = (d) => { downloadedAnyway = true; d.cancel().catch(() => {}); };
   page.on("download", stray);
-  await press("render_picture");
+  await press("render_kind_picture");
+  await press("render_go");
   await page.waitForTimeout(Number(args.cancel_after || 5000));
   const running = await state();
   await press("render_cancel");
@@ -313,13 +316,13 @@ try {
   check(`the crane with a motion of its own opened (${opened ? opened.bricks : "no"} parts)`, Boolean(opened));
   await page.waitForTimeout(3000);
   await press("tool_render");
-  await where("render_animation", 30);
+  await where("render_kind_animation", 30);
   // Quick and 720p at the top of the choices, before they scroll away.
   await press("render_quick");
   await press("render_size_720p");
   // Animation sits under Turntable in the choices: press scrolls to it.
   await press("render_camera_moves");
-  const animation = await renderAndKeep("render_animation", "5_animation", 30);
+  const animation = await renderAndKeep("render_kind_animation", "5_animation", 30);
   const animationFrames = animation.file ? webpFrames(animation.file) : -1;
   const animationName = animation.file ? path.basename(animation.file).replace(/^5_animation_/, "") : "";
   check(`Animation downloads "${animationName}", an animated WebP of the motion's 25 frames (${animationFrames})`,
