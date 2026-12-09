@@ -189,6 +189,9 @@ func _judge_here(holder: Window, what: String, under: Node = null) -> void:
 	if "--every" in OS.get_cmdline_user_args():
 		for said: String in wrong:
 			print("    NOT %s" % said)
+	# What failed, pictured as it was read (--shots), to look at.
+	if not wrong.is_empty():
+		await _shot("not_%02d_%s" % [_windows, what.to_snake_case().validate_filename().left(40)], picture)
 	_check("%s: %d button(s) seen and read%s" % [what, found.size(),
 		"" if wrong.is_empty() else "; %d not: %s" % [wrong.size(), "; ".join(wrong.slice(0, 6))]],
 		wrong.is_empty())
