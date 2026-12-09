@@ -960,7 +960,10 @@ func _one_ground(frame: Panel, texture: Texture2D) -> void:
 	# The corner ModelLibrary.picture read from the decoded image; never the
 	# texture's own image, a GPU read-back that waits a frame on the web. A
 	# picture without one (a model drawn here) is see-through round the model.
-	var corner: Color = texture.get_meta(&"corner", Color(0, 0, 0, 0))
+	if not texture.has_meta(&"corner"):
+		frame.remove_theme_stylebox_override(&"panel")
+		return
+	var corner: Color = texture.get_meta(&"corner")
 	if corner.a < 0.9:
 		frame.remove_theme_stylebox_override(&"panel")
 		return
