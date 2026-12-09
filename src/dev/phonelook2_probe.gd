@@ -7,7 +7,8 @@
 ##
 ## In a phone's (or a tablet's) layout at a browser's scale, by touches, dark
 ## and then light:
-##   parts    the Parts sheet stands on the dock, every dock button in sight
+##   parts    the Parts sheet stands on the status line over the dock (on the
+##            dock where no line is shown), every dock button in sight
 ##            and pressable while it is up; its head the tabs Parts, Model and
 ##            Steps (PanelTab, Parts lit) and the ×; its half stop two whole
 ##            rows of tiles and the colours' line under them, inside the
@@ -220,22 +221,36 @@ func _tabs(theme: String, parts: Control) -> void:
 		words == ["Parts", "Model", "Steps"] and lit == ["Parts"] and dressed)
 
 
-## The open [param sheet] stands on the dock: its foot at the dock's top, and
-## every dock button on the screen and not under it.
+## The open [param sheet] stands on the status line over the dock, as
+## docs/STUDIO_LAYOUT.md draws the phone (the status line, 28, over the dock;
+## the sheets "standing on the status line"): its foot at the line's top, the
+## line's foot at the dock's top, and every dock button on the screen and not
+## under it. Where no status line is shown, on the dock itself. It asked for
+## the dock's top while the line stood between them by design, and failed on
+## every sheet (polish4, 12-08).
 func _on_the_dock(theme: String, sheet: Control) -> void:
 	await _frames(4)
 	var dock: Control = _phone.get("_row") as Control
+	var line: Control = _phone.get("_strip") as Control
 	var at: Rect2 = sheet.get_global_rect()
 	var foot: Rect2 = dock.get_global_rect()
+	var stands_on: Rect2 = foot
+	var line_on_dock: bool = true
+	if line != null and line.is_visible_in_tree():
+		stands_on = line.get_global_rect()
+		line_on_dock = absf(stands_on.end.y - foot.position.y) <= 1.0
 	var named: Dictionary = _phone.controls_by_name()
 	var covered: Array = []
 	for what: String in ["parts", "colour", "move", "turn", "delete", "more"]:
 		var button: Control = named.get("phone_" + what) as Control
 		if button == null or not button.is_visible_in_tree() or at.intersects(button.get_global_rect()):
 			covered.append(what)
-	_check("%s: %s stands on the dock (its foot %.0f, the dock's top %.0f), the dock's tools all in reach%s" % [
-		theme, sheet.get("title"), at.end.y, foot.position.y, "" if covered.is_empty() else ", under it: %s" % [covered]],
-		dock.is_visible_in_tree() and absf(at.end.y - foot.position.y) <= 1.0 and covered.is_empty())
+	_check("%s: %s stands on the %s (its foot %.0f, the %s's top %.0f; the dock's top %.0f), the dock's tools all in reach%s" % [
+		theme, sheet.get("title"), "dock" if stands_on == foot else "status line over the dock", at.end.y,
+		"dock" if stands_on == foot else "line", stands_on.position.y, foot.position.y,
+		"" if covered.is_empty() else ", under it: %s" % [covered]],
+		dock.is_visible_in_tree() and absf(at.end.y - stands_on.position.y) <= 1.0 and line_on_dock
+		and covered.is_empty())
 
 
 ## Two whole rows of tiles at the half stop, and the colours' line under them,
