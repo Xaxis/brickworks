@@ -375,7 +375,12 @@ func rename(row: Row) -> void:
 		done[0] = true
 		var typed: String = field.text
 		field.queue_free()
-		if keep and typed.strip_edges() != step.name:
+		# Words typed for this step of this model only: a list planned again
+		# meanwhile (another model opened, an edit) has other steps, and the
+		# focus leaving as the row goes must not name one of them.
+		var still: bool = is_instance_valid(row) and row.index < _plan.size() \
+			and _plan[row.index] == step
+		if keep and still and typed.strip_edges() != step.name:
 			var steps_bar: Node = _timeline()
 			if steps_bar != null:
 				steps_bar.call("name_step", step, typed)
