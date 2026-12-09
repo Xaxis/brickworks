@@ -3479,7 +3479,7 @@ func controls_by_name() -> Dictionary:
 			"motions_record": _record, "motions_play": _edit_play, "motions_reverse": _edit_reverse,
 			"motions_time": _time, "motions_how": _how, "motions_drop_key": _drop_key,
 			"motions_key_camera": _camera_key, "motions_turntable": _camera_turn,
-			"motions_camera_keys": _camera_strip})
+			"motions_camera_keys": _camera_strip, "motions_details": _camera_fold})
 		for n: int in _joint_parts.size():
 			out["motions_joint_%d" % n] = _joint_parts[n]["slider"]
 			out["motions_lock_%d" % n] = _joint_parts[n]["lock"]
