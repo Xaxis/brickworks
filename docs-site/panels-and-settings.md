@@ -60,7 +60,7 @@ Every side panel folds to its own edge the same way. The chevron at the outer co
 
 - **Left panel**: [[Ctrl+[]], or **View › Panels › Left panel**. Its rail shows Parts, Model and Steps.
 - **Right panel** (the inspector, or the assistant): [[Ctrl+]]], or **View › Panels › Right panel**.
-- **A tool's panel** beside the model (Stress, Simulate, Motions and the rest) has the same chevron: it folds to the left rail as a picture of its own and keeps working; click the picture to bring it back.
+- **A tool's panel** (Simulate, Motions, Stress, Comments and the rest) is a tab of the right-hand column beside the **Inspector**, its name and **×** on the tab, so the model keeps its room and the parts stay open. It folds with the column: its picture waits on the right rail and the tool keeps working; click the picture to bring it back. The **Inspector** tab shows what is selected while the tool goes on. The Booklet keeps its own column beside the page.
 - **The timeline** folds down to a thin bar that says the step it is on ("Step 3 of 12"); click the bar to bring it back.
 - **Focus the model**, [[Ctrl+\]], folds every panel at once; press it again and each comes back as it was. [[Tab]] never folds a panel: it moves the keys from control to control ([The keyboard alone](/docs/accessibility#keyboard)).
 

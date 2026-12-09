@@ -57,7 +57,7 @@ const PATHS: Dictionary[StringName, String] = {
 	# Simple's controls over the model, made the first time the studio
 	# goes into Simple (Main.use_controls).
 	&"SimpleLayer": "res://src/ui/simple_layer.gd",
-	&"PinsDialog": "res://src/ui/pins_dialog.gd",
+	&"PinsPanel": "res://src/ui/pins_panel.gd",
 	&"PosePanel": "res://src/ui/pose_panel.gd",
 	&"PrintStudio": "res://src/prints/print_studio.gd",
 	&"RenderDialog": "res://src/ui/render_dialog.gd",

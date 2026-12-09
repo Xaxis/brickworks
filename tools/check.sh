@@ -148,6 +148,10 @@ ratchet "boxes drawn by hand (StyleBoxFlat.new, a StyleBoxFlat in a scene)" 91 \
 #               menu told from a dialog
 ratchet "uses of the engine's own dialogs (AcceptDialog, ConfirmationDialog)" 7 \
   '\b(AcceptDialog|ConfirmationDialog)\b' --include='*.gd' --include='*.tscn' || exit 1
+# A texture asked for its image reads it back from the GPU, which on the web waits for a whole frame each time:
+# Welcome back's twelve tiles held a returning visitor's first screen 2.7-20.6 s that way (rel-m415). Renders and
+# captures need theirs; anything else keeps the Image it decoded (ModelLibrary.picture's "corner" meta).
+ratchet "pictures read back from the GPU (get_image())" 23 '\.get_image\(\)' --include='*.gd' || exit 1
 # --lists: only these, which a merge can ask in seconds.
 case " $* " in *" --lists "*) echo "check: every probe in src/dev is in a list, the site asks in its own dialog, every call names a method that is there, and the app's hand-set looks did not grow"; exit 0 ;; esac
 network=0 dry=0

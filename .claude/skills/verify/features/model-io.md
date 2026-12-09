@@ -1564,6 +1564,20 @@ Whether what you built is still there tomorrow, and still means the same thing.
   in the suite (`windowed.txt`, a probe once only); the phone run by hand. Pictures `shots/library_search_*.png`. Passed 38 checks
   on the desktop and 37 at 390 x 844 on the phone layout, 0 failures
   (2026-10-29, search334).
+- `library on a phone`: in a phone's sheet (`BwPanel.on_phone`) the search
+  stands under the shelves' chips and everything under it scrolls as one
+  (`LibraryDialog._lay_for_sheet`): the filters, the note, the count, the
+  covers at their own height, the pages and the trademark line; what words
+  typed find comes to the top of that scroll (`_to_results`), above the
+  keyboard. A desk and a tablet keep the filters over the covers' own list.
+  `tools/probe.sh library_phone_probe -- --pictures=DIR` (390 x 844 as a
+  phone's browser, `tests/fixtures/library` served on 15491), dark then light:
+  every control drawn inside the sheet; the first Open scrolled to, whole;
+  the keyboard up (338 points), every word above it and "106" finds the van
+  with its cover whole under the search; the keyboard away, its Open in sight.
+  In the suite (`windowed.txt`, `library_phone`). On pre261 6c5407dd1 the
+  trademark line stood under the keys and nothing found showed while typing
+  (phone390, 2026-12-09, bench/results/phone390-2026-12-09/before/).
 - `library browser flow`: `tools/web/library_flow.mjs`, wired into
   `preview_checks.sh` as `library`. The library and the gallery are played by
   Playwright's route from `tests/fixtures/library`, so a local export and a

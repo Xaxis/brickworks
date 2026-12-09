@@ -12,13 +12,13 @@
 ##   search        a colour by its name or number (PartsBin.colours_named),
 ##                 Enter takes the first
 ##   Common        the app's Common 20 in their order (PartsBin.COMMON), as
-##                 every row of colours shows them (uxaudit6 item 8)
-##   Recent        the colours last taken, from any host (SimpleTray's list)
-##   Common        under [member common] (a phone's and a tablet's Colour
-##                 sheet), the desk palette's colours, in sight as it opens
+##                 every row of colours shows them (uxaudit6 item 8), the
+##                 colour in use before them where it is not one, in sight as
+##                 it opens (tabpaint)
 ##   the part's    what the part in hand (or selected) comes in, each with in
 ##                 how many sets, then "Also made in"
-##   by kind       Solid, Transparent, Chrome metallic pearl, the rest
+##   Recent        the colours last taken, from any host (SimpleTray's list)
+##   by kind      Solid, Transparent, Chrome metallic pearl, the rest
 ##                 (PartsBin.GROUPS), the current colours; "Older colours
 ##                 too" a real switch for the rest
 ##
@@ -38,15 +38,8 @@ const FACE_DESK := 28.0
 const FACE_FINGER := 40.0
 const RECENT_MOST := 10
 const PART_MOST := 24
-## The colours most built with, in LDraw's codes, the desk palette's
-## (PartsDock.PALETTE) in its order: black, white, red, yellow, blue, green,
-## the greys, reddish brown, tan, orange... Under [member common] they are a
-## list of their own, Common, under Recent. Kept apart from the desk's, whose
-## docked palette splitpanel grows in place.
-const COMMON: Array[int] = [0, 15, 4, 14, 1, 2, 71, 72, 70, 19,
-	25, 10, 73, 484, 28, 27, 29, 322, 320, 7]
 ## Recent's most under [member common]: one row of a finger's swatches, so
-## Common's first rows stay in sight.
+## the kinds start near.
 const RECENT_ROW := 4
 
 var library: PartLibrary
@@ -60,12 +53,12 @@ var own_search: bool = true
 ## Its own scroll under the search (a host that scrolls already, a phone's
 ## sheet, holds it whole).
 var own_scroll: bool = true
-## Opens on what a builder reaches for, for a host that is the only palette
-## in sight (a phone's and a tablet's Colour sheet): the colour in use, one
-## row of Recent, then [constant COMMON] as the desk palette shows them, and
-## every kind below. Without it a tablet's panel, four named swatches across,
-## held Blue ten rows under its foot (tabpaint, rel-m410), where the desk
-## palette and the phone's squares before uxfixD had it in sight.
+## For a host that is the only palette in sight (a phone's and a tablet's
+## Colour sheet): Recent one row, under Common, which every host now opens
+## on. tabpaint's own Common under Recent stayed when uxaudit6 item 8 put
+## the app's Common first, and a local of the same name read as this
+## switch: every picker, the desk's too, listed Common twice and Recent
+## four (sideways, 12-09).
 var common: bool = false
 ## The parts browser's "Only parts made in it" (Studio's "Hide unavailable
 ## parts in the selected colour"), shown under the search and kept in step
@@ -169,8 +162,8 @@ func swatch(code: int) -> Control:
 	return null
 
 
-## The lists made again: what was asked, else Recent, the part's colours and
-## every kind.
+## The lists made again: what was asked, else Common, the part's colours,
+## Recent and every kind.
 func fill() -> void:
 	if _body == null or library == null:
 		return
@@ -185,27 +178,26 @@ func fill() -> void:
 		return
 	# The app's Common 20 first, in their order (PartsBin.COMMON): the same
 	# set and order as every row of colours, the Parts panel's, the
-	# inspector's, Simple's (uxaudit6 item 8). Then what the part in hand
-	# comes in: what a builder of it asks first.
-	var common: Array[PartLibrary.BrickColor] = []
+	# inspector's, Simple's (uxaudit6 item 8). The colour in use goes before
+	# them where it is not one, as those rows lead with it
+	# (PartsBin.common_row), so the picker opens with it in sight. Then what
+	# the part in hand comes in: what a builder of it asks first.
+	var basic: Array[PartLibrary.BrickColor] = []
+	var in_use: PartLibrary.BrickColor = library.colors.get(chosen) if chosen >= 0 else null
+	if in_use != null and not PartsBin.COMMON.has(chosen) and PartsBin._in_any_group(in_use) \
+			and not chosen in PartsBin.NOT_A_COLOUR:
+		basic.append(in_use)
 	for code: int in PartsBin.COMMON:
 		var each: PartLibrary.BrickColor = library.colors.get(code)
 		if each != null:
-			common.append(each)
-	if not common.is_empty():
+			basic.append(each)
+	if not basic.is_empty():
 		_heading(tr("Common")).name = "CommonTitle"
-		_body.add_child(_flow_of(common))
+		_body.add_child(_flow_of(basic))
 	_part_colours()
 	var recent: Array[PartLibrary.BrickColor] = []
-	var codes: Array[int] = []
-	# The colour in use leads where Common would not show it.
-	if common and chosen >= 0 and not COMMON.has(chosen):
-		codes.append(chosen)
-	for code: int in SimpleTray.colours():
-		if not codes.has(code):
-			codes.append(code)
 	var most: int = RECENT_ROW if common else RECENT_MOST
-	for code: int in codes:
+	for code: int in SimpleTray.colours():
 		var colour: PartLibrary.BrickColor = library.colors.get(code)
 		if colour != null and recent.size() < most and PartsBin._in_any_group(colour) \
 				and not code in PartsBin.NOT_A_COLOUR:
@@ -213,15 +205,6 @@ func fill() -> void:
 	if not recent.is_empty():
 		_heading(tr("Recent"))
 		_body.add_child(_flow_of(recent))
-	if common:
-		var basic: Array[PartLibrary.BrickColor] = []
-		for code: int in COMMON:
-			var colour: PartLibrary.BrickColor = library.colors.get(code)
-			if colour != null:
-				basic.append(colour)
-		if not basic.is_empty():
-			_heading(tr("Common")).name = "CommonTitle"
-			_body.add_child(_flow_of(basic))
 	var rest: int = 0
 	for group: Array in PartsBin.GROUPS:
 		var now: Array[PartLibrary.BrickColor] = []
