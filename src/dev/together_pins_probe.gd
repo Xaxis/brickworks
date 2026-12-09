@@ -109,23 +109,25 @@ func _pins() -> void:
 	await _frames(5)
 	_check("File, Comments… runs", _shell.run("comments"))
 	await _frames(20)
-	var dialog: PinsDialog = _main.get("_pins_dialog")
-	_check("...and opens the Comments panel", dialog != null and dialog.visible)
+	var dialog: PinsPanel = _main.get("_pins_panel")
+	_check("...and opens the Comments panel", dialog != null and dialog.is_visible_in_tree())
 	if dialog == null:
 		return
 	var named: Dictionary = dialog.controls_by_name()
 	(named["pins_field"] as LineEdit).grab_focus()
 	await _frames(3)
 	await _type("Roof starts here")
-	await _click(_centre(named["pins_pin"]))
+	await _click(_centre(named["pins_post"]))
 	await _frames(10)
 	var pin: PinnedComments.Pin = _store.pins.list[0] if not _store.pins.list.is_empty() else null
-	_check("Pin pressed: a comment on the part, by its words (%s)" % (pin.text if pin != null else "none"),
+	_check("Post pressed: a comment on the part, by its words (%s)" % (pin.text if pin != null else "none"),
 		pin != null and pin.text == "Roof starts here" and pin.brick == part)
 	_check("...in the model's file", _store.to_text(_store.title).contains(PinnedComments.META)
 		and _store.to_text(_store.title).contains("Roof starts here"))
 	await _shot("comments_panel")
-	await _click(_centre(dialog.close_button()))
+	# The right column's Comments tab's × at a desk, the panel's own elsewhere.
+	var page: Dictionary = _main.call("_page_controls")
+	await _click(_centre(page.get("panel_tab_tool_close", named.get("pins_close"))))
 	await _frames(10)
 	_builder.clear_selection()
 	await _frames(20)

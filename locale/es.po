@@ -22446,6 +22446,114 @@ msgstr "Cuentas y conectores (admin)"
 msgid "laid out as the booklet chooses"
 msgstr "maquetado como lo elija el folleto"
 
+msgid "Close the tool"
+msgstr "Cerrar la herramienta"
+
+msgid "Simulate"
+msgstr "Simular"
+
+msgid "Hidden colours"
+msgstr "Colores ocultos"
+
+msgid "Finish"
+msgstr "Acabado"
+
+msgid "How much each joint carries"
+msgstr "Cuánto carga cada unión"
+
+msgid "Comments on the model's parts"
+msgstr "Comentarios sobre las piezas del modelo"
+
+msgid "Put the comments away: they stay on their parts"
+msgstr "Guardar los comentarios: se quedan en sus piezas"
+
+msgid "Post it on the part selected, for everyone who builds this model"
+msgstr "Publicarlo en la pieza seleccionada, para todos los que construyen este modelo"
+
+msgid "On the %s. Kept with the model and seen by whoever builds it with you."
+msgstr "En la pieza %s. Se guarda con el modelo y lo ve quien lo construya contigo."
+
+msgid "Click a part to comment on it."
+msgstr "Haz clic en una pieza para comentarla."
+
+msgid "Show me"
+msgstr "Muéstramelo"
+
+msgid "Turn the model to where it goes wrong, and light the parts"
+msgstr "Girar el modelo hasta donde falla y resaltar las piezas"
+
+msgid "Details"
+msgstr "Detalles"
+
+msgid "How much of it turns, what a loop slides, and what spins or sits on nothing, part by part"
+msgstr "Cuánto gira, qué desliza un bucle y qué gira libre o no se apoya en nada, pieza por pieza"
+
+msgid "Jams: two gears try to turn at different speeds."
+msgstr "Se atasca: dos engranajes intentan girar a velocidades distintas."
+
+msgid "Jams: %s."
+msgstr "Se atasca: %s."
+
+msgid "Stops part way: %s."
+msgstr "Se detiene a medio camino: %s."
+
+msgid "Turns, but %s spins freely: nothing drives it."
+msgstr "Gira, pero %s gira libre: nada lo mueve."
+
+msgid "Turns, but %d parts spin freely: nothing drives them."
+msgstr "Gira, pero %d piezas giran libres: nada las mueve."
+
+msgid "Turns, but a gear sits on nothing that turns it."
+msgstr "Gira, pero un engranaje no está sobre nada que lo haga girar."
+
+msgid "Turns freely all the way round."
+msgstr "Gira libremente toda la vuelta."
+
+msgid "Turns freely."
+msgstr "Gira libremente."
+
+msgid "Details: the camera"
+msgstr "Detalles: la cámara"
+
+msgid "Where the view looks from as the motion plays: its keys, or once round the model"
+msgstr "Desde dónde mira la vista mientras se reproduce el movimiento: sus claves, o una vuelta al modelo"
+
+msgid "Holds well: the weakest joint carries %s of what it can."
+msgstr "Aguanta bien: la unión más débil carga %s de lo que puede."
+
+msgid "Details: the weakest joints"
+msgstr "Detalles: las uniones más débiles"
+
+msgid "Every joint that alone holds what is past it, the weakest first"
+msgstr "Cada unión que sostiene sola lo que hay más allá, la más débil primero"
+
+msgid "Lift by a part"
+msgstr "Levantar por una pieza"
+
+msgid "Swing by a part"
+msgstr "Balancear por una pieza"
+
+msgid "Tips over to the %s: add weight on the other side."
+msgstr "Se vuelca hacia el borde %s: añade peso al otro lado."
+
+msgid "Tips over to the %s."
+msgstr "Se vuelca hacia el borde %s."
+
+msgid "Stands, only just: add weight on the other side."
+msgstr "Se sostiene, por poco: añade peso al otro lado."
+
+msgid "Stands, only just: widen it to the %s."
+msgstr "Se sostiene, por poco: ensánchalo hacia el borde %s."
+
+msgid "Stands, only just."
+msgstr "Se sostiene, por poco."
+
+msgid "Stands all the way round."
+msgstr "Se sostiene durante toda la vuelta."
+
+msgid "Stands."
+msgstr "Se sostiene."
+
 msgid "the next control, the one before"
 msgstr "el control siguiente, el anterior"
 
