@@ -345,8 +345,9 @@ func _new_step() -> void:
 		# At a desk the step edits are Edit steps' (stepsbar, 12-07): New
 		# step on the strip beside Merge with next, its pencil pressed.
 		var edit: Button = _steps.controls_by_name().get("steps_edit")
-		if edit != null and edit.is_visible_in_tree():
-			edit.pressed.emit()
+		if edit != null and edit.is_visible_in_tree() and not edit.button_pressed:
+			# A toggle: pressed in, as a click leaves it (its toggled).
+			edit.button_pressed = true
 			await _frames(10)
 	var named: Dictionary = _steps.controls_by_name()
 	var button: Button = named.get("steps_new")
