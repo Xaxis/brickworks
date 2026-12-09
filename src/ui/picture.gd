@@ -107,19 +107,7 @@ func take(size: Vector2i = SIZE) -> Image:
 ## [param into] (the folder they chose, or Downloads). Returns a line to
 ## tell them.
 static func keep(image: Image, file_name: String, into: String = "") -> String:
-	var bytes: PackedByteArray = image.save_png_to_buffer()
-	if OS.has_feature("web"):
-		JavaScriptBridge.download_buffer(bytes, file_name, "image/png")
-		return "downloaded %s" % file_name
-	var folder: String = into if not into.is_empty() else Download.downloads()
-	var path: String = folder.path_join(file_name.replace("\\", "/").get_file())
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		return "could not write %s" % file_name
-	file.store_buffer(bytes)
-	file.close()
-	SaveTo.wrote(path)
-	return "wrote %s%s" % [path, Download.kept_note(path)]
+	return Download.give_bytes(image.save_png_to_buffer(), file_name, "image/png", into)
 
 
 ## The ground a link's picture is on (SharePanel), lighter at the top.

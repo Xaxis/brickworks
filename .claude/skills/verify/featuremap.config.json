@@ -1240,7 +1240,7 @@
       "kind": "ui",
       "label": "photo-real render",
       "entry": "src/ui/render_dialog.gd",
-      "reach": "godot --path . --resolution 1280x800 --script src/dev/render_probe.gd  (File, Render…, or the toolbar's camera)  /  node tools/web/render_flow.mjs --url=<preview>/app",
+      "reach": "godot --path . --resolution 1280x800 --script src/dev/render_probe.gd  (File, Render…, or the toolbar's camera: the kind at the head, the kind's and look's choices only, Render, then Save after a look)  /  PROBE_SIZE=1440x900 tools/probe.sh uxfixh_render_probe  /  node tools/web/render_flow.mjs --url=<preview>/app",
       "area": "view"
     },
     {
@@ -4453,7 +4453,7 @@
       "kind": "ui",
       "label": "render queue",
       "entry": "src/ui/render_queue.gd",
-      "reach": "godot --path .  (File, Render queue…, Add this view; render_queue over MCP)  /  tools/probe.sh pathtrace",
+      "reach": "godot --path .  (File, Render queue… opens Render on its Queue tab: Add this view, the saved views under it; render_queue over MCP)  /  tools/probe.sh pathtrace  /  PROBE_SIZE=1440x900 tools/probe.sh uxfixh_render_probe",
       "area": "view"
     },
     {
@@ -6106,6 +6106,34 @@
       "label": "announcements",
       "entry": "api/_announce.js",
       "reach": "python3 tools/minitest.py tests/test_announce.py   (api/admin.js's announce ops, api/plans.js's announce_due, notice_hide and notice_hidden, api/people.js's news and news_unsubscribe, against supabase/announce.sql in a Postgres of its own and a mocked Resend (tests/fixtures/announce/api_check.mjs): the gate, each audience counted and reached exactly, two presses one send, stale words refused, an edit unscheduling, the cron sending only as pressed, reads and clicks, edit marked edited, withdraw out of every list, the day's most per deployment, words over refused never cut, mail only to those who chose news before it went with RFC 8058 headers, unsubscribe, the notice's end and its per-person hide carried by feed_count, who it reached as rows of announcement_to and the list from announcement_counts, barred accounts out, the news mails' most a day, the quota stop and the pace beside sign-in codes, a send already gone skipped, the cron off brickworks.diy sending only test ones and mailing nobody, the unsubscribe secret, the footer address, every act audited; the SQL on the project rolled back: tools/apply_sql.mjs supabase/announce.sql --dry --try=tools/announce_try.sql and supabase/announce2.sql --dry --try=tools/announce2_try.sql)",
+      "area": "web"
+    },
+    {
+      "kind": "lib",
+      "label": "the one mail template",
+      "entry": "api/_mail_template.js",
+      "reach": "python3 tools/minitest.py tests/test_mail_desk.py   (tests/fixtures/mail_desk/check.mjs: every block drawn and escaped, the owner's markup only in the desk's paragraphs, links only to a page or https, tables in a 600 px column with Outlook's fixed width, dark rules for prefers-color-scheme and Outlook.com, the hidden preheader, the foot with Unsubscribe and the address, the plain part; and every mail the site sends drawn in it: the sign-in code, the beta's, a feedback answer, news plain and designed, the comment and report digests, the owner's notifications. Pictures: heavy node tools/web/mail_shots.mjs --out=DIR, desktop and phone, light and dark)",
+      "area": "web"
+    },
+    {
+      "kind": "ui",
+      "label": "the owner's mail desk",
+      "entry": "web/admin-announce.js",
+      "reach": "/admin#announcements/write   (api/_mail_desk.js, supabase/mail_desk.sql: People you pick by name, handle or email; the email's blocks (heading, paragraph, button, picture by path or upload, model by its link, divider) moved and taken out; the preview of the server's exact HTML, desktop or phone, light or dark; Send me a test to the owner's own address only; Sent says delivered, opened, clicked, bounced from the webhook's rows; tests/test_mail_desk.py and the mail desk browser flow)",
+      "area": "web"
+    },
+    {
+      "kind": "cli",
+      "label": "mail desk browser flow",
+      "entry": "tools/web/mail_desk_flow.mjs",
+      "reach": "heavy node --env-file=<only SUPABASE_URL, the two keys and MASTER_EMAIL=delivered+...@resend.dev> tools/web/mail_desk_flow.mjs --url=http://127.0.0.1:PORT --out=DIR   (over relay_server.mjs PORT --hold=announce with PG_MODULE, PG_BIN and a made-up NEWS_UNSUB_SECRET; never a preview or brickworks.diy: a throwaway chooses news, is found by her address and picked, the email designed in blocks with a model read from the gallery, the preview drawn light and dark, desktop and phone, kept and opened again, Send me a test to the owner's own address only, sent to the one picked; pictures at 1280 and 390, every control named; passes on \"mail_desk: all ok\")",
+      "area": "web"
+    },
+    {
+      "kind": "endpoint",
+      "label": "a mail's picture from the site",
+      "entry": "api/_mail_desk.js",
+      "reach": "GET /mail/p/<32 hex>.<png|jpg|webp|gif>   (api/people.js ?op=mail_picture: a picture the owner uploaded for a mail, from the public mail-pictures bucket, kept by the CDN a year; tests/test_mail_desk.py)",
       "area": "web"
     },
     {
@@ -8333,6 +8361,13 @@
       "entry": "src/dev/modelsteps_probe.gd",
       "reach": "tools/probe.sh modelsteps_probe -- --pictures=DIR   (windowed, 1440 x 900, dark and light: the left panel's Model tab, an empty model's one line and the car's kinds of parts a row each with picture, count, eye and lock, selecting and lit by the selection; its Steps tab, a row a step with the booklet's picture and the parts' pictures, a press going there and the row lit; 10194-1's rows opening under 100 ms. PROBE_SIZE=390x844 ... -- --phone: the Parts sheet's Model and Steps tabs, rows finger-sized)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "the wheel and trackpad in a browser",
+      "entry": "tools/web/wheel_flow.mjs",
+      "reach": "node --env-file=.env tools/web/wheel_flow.mjs --url=http://127.0.0.1:PORT/index.html [--table]   (WheelKind's reading: python3 tools/minitest.py tests/test_wheel_kind.py)",
+      "area": "view"
     }
   ]
 }

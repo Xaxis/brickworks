@@ -37,6 +37,7 @@ import { randomBytes } from "node:crypto";
 import { verify } from "./_auth.js";
 import { isCron } from "./_cron.js";
 import { db, reach } from "./_db.js";
+import { mailOf } from "./_mail_template.js";
 
 const SENDER = "Brickworks <noreply@brickworks.diy>";
 // Only these are ever deleted as left behind: a canary's own, by its address.
@@ -243,14 +244,21 @@ async function tellOwner(result, host) {
     result.left.length ? `Accounts it could not delete: ${result.left.join(", ")}` : "Every account it made was deleted.",
     "Each run is a row of public.canary_runs in Supabase (api/_canary.js says what each check plays).",
   ];
+  const subject = `Brickworks sign-in check failed: ${letters.map((check) => `(${check})`).join(" ")}`;
+  // In the site's one template (api/_mail_template.js): what failed, as
+  // the lines were, kept as they are.
+  const mail = mailOf({ subject, preheader: lines[0], label: "For the owner", blocks: [
+    { type: "heading", text: "The sign-in check failed" }, { type: "paragraph", text: lines[0] },
+    { type: "pre", text: lines.slice(2).join("\n").trim() }] });
   try {
     const reply = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
       body: JSON.stringify({
         from: process.env.EMAIL_FROM || SENDER, to: [to],
-        subject: `Brickworks sign-in check failed: ${letters.map((check) => `(${check})`).join(" ")}`,
+        subject,
         text: lines.join("\n"),
+        html: mail.html,
         tags: [{ name: "kind", value: "canary_alarm" }],
       }),
       signal: AbortSignal.timeout(10000),

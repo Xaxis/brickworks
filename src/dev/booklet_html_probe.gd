@@ -338,7 +338,7 @@ func _real() -> void:
 		await process_frame
 	var booklet: String = _out.path_join("gatehouse_instructions.html")
 	var made: String = str(await main.call("_export_booklet", booklet))
-	if not _check("the booklet made (%s)" % made.left(120), made.begins_with("wrote")):
+	if not _check("the booklet made (%s)" % made.left(120), made.begins_with("Wrote")):
 		return
 	var text: String = FileAccess.get_file_as_string(booklet)
 	var pictures: int = text.count("alt=\"Step ")
@@ -348,7 +348,7 @@ func _real() -> void:
 	var long_path: String = _out.path_join("gatehouse_web.html")
 	var said: String = str(await main.call("save_booklet_as", "html-long-dark", long_path))
 	var long: String = FileAccess.get_file_as_string(long_path)
-	_check("one long page, dark: %s" % said.left(140), said.begins_with("wrote")
+	_check("one long page, dark: %s" % said.left(140), said.begins_with("Wrote")
 		and long.contains("class=\"dark\""))
 	_check("...every step's picture the booklet has (%d of %d), each once" % [
 		long.count("<img class=\"picture\""), pictures], pictures > 0
@@ -359,7 +359,7 @@ func _real() -> void:
 	var opened: bool = reader.open(zip_path) == OK
 	var files: PackedStringArray = reader.get_files() if opened else PackedStringArray()
 	_check("a page a step, light: %s (%d files)" % [said.left(140), files.size()],
-		said.begins_with("wrote") and files.has("index.html") and files.size() >= pictures + 1)
+		said.begins_with("Wrote") and files.has("index.html") and files.size() >= pictures + 1)
 	if opened:
 		var shown: int = 0
 		for file: String in files:

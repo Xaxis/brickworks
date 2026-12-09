@@ -527,7 +527,141 @@ const PHONE_BAR: Array = [
 ## (Shell._shown) is left out here as there; Fit only on a phone held
 ## upright, whose model has no Fit over it. "recent" is Open recent's saves,
 ## a sheet of them newest first (PhoneShell._show_recent), no command.
-const MORE_TILES: Array[String] = ["save", "recent", "palette", "fit", "simple_mode"]
+const MORE_TILES: Array[String] = ["save", "palette", "fit", "parts_list", "simple_mode", "settings", "account"]
+
+## More on a touch screen (uxfixI, uxaudit5 item 4): a grid of the app's
+## features, a picture over a word, as a phone's app shows its features, never
+## the desktop's menu tree (File to Help as accordions: Build opened 69 rows,
+## 23 of them booklet nudges, and Render, Booklet, Parts list, My sets and
+## Build together were single rows somewhere in them). Each [key, word,
+## picture (BwLineIcons), items]: a tile of one command runs it (MORE_TILES),
+## the others open their own sheet in More's place, a back chevron to the
+## grid, their items as rows ("-" a line, ">name" a submenu under its words).
+## Every item a menu lists is in one tile, or [constant MORE_LEFT_OUT] says
+## why not ([method faults], tests/test_commands.py). "recent" is Open recent's
+## saves (PhoneShell._show_recent), no command.
+const MORE_FEATURES: Array = [
+	["save", "Save", "save", ["save"]],
+	["open", "Open", "folder_open", ["new", "open", ">recent", "-", "save_as", "versions", "-", ">import",
+		"-", "new_window", "close_tab", ">tabs", "quit"]],
+	["palette", "Find", "search", ["palette"]],
+	# A phone held upright: its model has no Fit over it, nor on the bar.
+	["fit", "Fit", "frame", ["fit"]],
+	["steps", "Steps", "steps", ["timeline", "step_close", ">steps"]],
+	["booklet", "Booklet", "book", ["instructions", ">booklet"]],
+	["render", "Render", "camera", ["render", "render_queue", "render_views"]],
+	["parts_list", "Parts list", "list", ["parts_list"]],
+	["collection", "My sets", "boxes", [">collection"]],
+	["together", "Build together", "users", ["together", "together_point", "comments"]],
+	["export", "Share & export", "share", ["share", ">export"]],
+	["edit", "Edit", "copy", ["undo", "redo", "history", "-", "cut_parts", "copy", "paste", "duplicate",
+		"delete", "-", "select_all", "select_none", ">select_by", "-", ">show_hide", "-", "clear"]],
+	["view", "View", "cube", [">viewpoint", "fit_model", "fit_selection", "-", "ortho", ">floor",
+		">edges_studs", "-", ">cut_away", "xray", "-", ">panels", "show_properties", "split_view", ">theme",
+		"full_screen"]],
+	["tools", "Tools", "pointer", [">tool"]],
+	["change", "Change", "replace", ["paint", "replace", ">change", "-", "mirror", "pattern", "explode",
+		"pose", "-", ">assembly", ">sections"]],
+	["make", "Make", "wand", [">make"]],
+	["check", "Check", "ruler", ["measure", "stability", "simulate", "hidden_colours", "reseat", "-",
+		">compares", ">overlays"]],
+	# Only while the assistant is on (Shell._shown leaves its commands out).
+	["assistant", "Assistant", "sparkle", ["ask_claude", "brace", "connector"]],
+	["simple_mode", "Simple", "panel", ["simple_mode"]],
+	["settings", "Settings", "sliders", ["settings"]],
+	["help", "Help", "info", ["search_parts", "find_colour", "-", "keys", "whats_this", "tour", "-", "docs",
+		"website", "beta_hub", "-", "feedback", "report_bug", "-", "check_updates", "reinstall", "restart",
+		"-", "back_to_site", "about"]],
+	["account", "Account", "user", ["account"]],
+]
+
+## A menu's item More's tiles leave out, and why: each is reached another way
+## on a touch screen. Settings is one tap, as a phone's app has it, and holds
+## Sound and touch as a section of its own with the switch in it.
+const MORE_LEFT_OUT: Dictionary = {
+	"sound_settings": "Settings' own section, Sound and touch",
+	"sound": "the switch in Settings, Sound and touch",
+}
+
+
+## What is wrong with More's tiles against the menus: an item of a touch
+## screen's menus in no tile, or in two; a tile's item no menu has; a tile of
+## one command that MORE_TILES does not name; a picture there is not.
+static func more_faults() -> PackedStringArray:
+	var out := PackedStringArray()
+	var held: Dictionary = {}
+	for tile: Array in MORE_FEATURES:
+		var items: Array = tile[3]
+		if not BwLineIcons.SHAPES.has(str(tile[2])):
+			out.append("More's %s has no line picture %s" % [tile[0], tile[2]])
+		var one: bool = not more_runs(tile).is_empty()
+		if one != MORE_TILES.has(str(items[0])):
+			out.append("More's %s is %s, and MORE_TILES %s it" % [tile[0],
+				"one command" if one else "a sheet", "leaves out" if one else "names"])
+		for item: String in items:
+			if item == "-":
+				continue
+			if held.has(item):
+				out.append("%s is in More's %s and %s" % [item, held[item], tile[0]])
+			held[item] = str(tile[0])
+	var menus: Dictionary = {}
+	for menu: Array in touch_menus():
+		for item: String in menu[1]:
+			if item == "-":
+				continue
+			menus[item] = true
+			if not held.has(item) and not MORE_LEFT_OUT.has(item):
+				out.append("%s (%s) is in no tile of More" % [item, menu[0]])
+	# A tile's own items are its menus' (nested ones: Render's render_views
+	# is View's too), or the search, which a touch screen's Help leaves out.
+	var reachable: Array[String] = named_in(menus.keys())
+	for item: String in held:
+		if item != "palette" and not menus.has(item) and not reachable.has(item.trim_prefix(">")) \
+				and not (item.begins_with(">") and SUBMENUS.has(item.substr(1))):
+			out.append("More's %s lists %s, which no menu does" % [held[item], item])
+	return out
+
+
+## More's tile [param key]: [key, word, picture, items], or [] for none.
+static func more_feature(key: String) -> Array:
+	for tile: Array in MORE_FEATURES:
+		if str(tile[0]) == key:
+			return tile
+	return []
+
+
+## The one command More's [param tile] runs as it is tapped, or "" for a tile
+## that opens its own sheet (more than one item, or a submenu: My sets).
+static func more_runs(tile: Array) -> String:
+	var items: Array = tile[3]
+	return str(items[0]) if items.size() == 1 and not str(items[0]).begins_with(">") else ""
+
+
+## Every command More holds, by the tile it is under (more_tile_of), made
+## once: a browser check reads it to tap its way to a row.
+static func more_map() -> Dictionary:
+	if _more_map.is_empty():
+		for tile: Array in MORE_FEATURES:
+			for command: String in named_in(tile[3] as Array):
+				if not _more_map.has(command):
+					_more_map[command] = more_tile_of(command)
+	return _more_map
+
+
+## Read on the main thread only (the page's state).
+static var _more_map: Dictionary = {}
+
+
+## The tile of More that holds [param command], walked into submenus: "" for
+## none. The first that does, a tile of its own first ("fit" before View).
+static func more_tile_of(command: String) -> String:
+	for tile: Array in MORE_FEATURES:
+		if (tile[3] as Array).has(command):
+			return str(tile[0])
+	for tile: Array in MORE_FEATURES:
+		if named_in(tile[3] as Array).has(command):
+			return str(tile[0])
+	return ""
 
 ## Simple's commands, flagged "both" ([member Command.modes]): the ones its
 ## controls run (the top bar's Undo, Redo, Save and Share, Fit, and the
@@ -898,6 +1032,7 @@ func faults() -> PackedStringArray:
 	for item: String in MORE_TILES + SIMPLE + PART_BY_USE:
 		if item != "recent" and not item.begins_with("-") and not by_name.has(item):
 			out.append("%s is named for a phone or Simple, and no command is" % item)
+	out.append_array(more_faults())
 	for name: String in SHORT.keys() + SYNONYMS.keys() + ICONS.keys():
 		if not by_name.has(name):
 			out.append("%s has words or a picture of its own, and no command is" % name)

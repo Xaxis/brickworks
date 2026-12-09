@@ -328,6 +328,8 @@ export function endsWithAccount(state) {
 export async function planPart(after) {
   const row = make("div", "setting");
   row.id = "plan";
+  // Settings' Account section, beside Profile (settings.js showSection).
+  row.dataset.section = "account";
   after.after(row);
   const asked = new URLSearchParams(location.search);
   const back = asked.get("billing");

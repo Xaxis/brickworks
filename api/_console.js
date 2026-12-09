@@ -456,6 +456,10 @@ const TARGETS = {
   announce_limit: () => ["setting", "announce_limit"],
   announce_mail_most: () => ["setting", "news_mail_most"],
   announce_mail_address: () => ["setting", "news_mail_address"],
+  // The mail desk (mailer1): a draft's test to the owner's own address; a
+  // picture kept for a mail, by its name (never its bytes).
+  announce_test: (_, b) => ["announcement", b.id],
+  announce_picture: (_, __, a) => ["picture", String(a?.src || "").split("/").pop() || "refused"],
   // Talk (api/_console_talk.js): a post, a thread, or whom a ban is on.
   talk_act: (_, b, a) => (b.post ? ["talk_post", b.post] : b.thread ? ["talk_thread", b.thread]
     : ["account", a?.account ?? b.account]),

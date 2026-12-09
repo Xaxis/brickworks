@@ -28,6 +28,18 @@ export const ALSO2 = `
   create index if not exists otp_requests_recent on public.otp_requests (asked_at desc);
 `;
 
+/// What mail_desk.sql reads besides: console2.sql's mail_events (Resend's
+/// word of each mail) and storage's buckets, as those make them.
+export const ALSO3 = `
+  create table if not exists storage.buckets (id text primary key, name text not null, public boolean default false,
+    file_size_limit bigint, allowed_mime_types text[]);
+  create table if not exists public.mail_events (id bigint generated always as identity primary key, event_id text not null,
+    email_id text not null, type text not null, at timestamptz not null, address text, subject text,
+    kind text not null default 'other', detail text, test boolean not null default false, received_at timestamptz not null default now());
+  create unique index if not exists mail_events_once on public.mail_events (event_id);
+  create index if not exists mail_events_mail on public.mail_events (email_id, at);
+`;
+
 const file = (name) => readFileSync(new URL(`../../../${name}`, import.meta.url), "utf8");
 
 /// The world: pg.mjs's, with db.call(name, args) answering any public
@@ -44,6 +56,9 @@ export async function announceWorld() {
   // The review's fixes (anfix), after it, as the project has them.
   await db.q(ALSO2);
   await db.q(file("supabase/announce2.sql"));
+  // The mail desk (mailer1), after them, as the project will have it.
+  await db.q(ALSO3);
+  await db.q(file("supabase/mail_desk.sql"));
   const pool = [];
   for (let at = 0; at < 4; at += 1) pool.push(await db.connect());
   let next = 0;

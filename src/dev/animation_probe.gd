@@ -383,7 +383,7 @@ func _model_box() -> AABB:
 ## Frame [param n] (from 1) of the render an answer says it kept, read off
 ## the disk: "frames in DIR".
 func _frame_of(said: String, n: int) -> Image:
-	var found: RegExMatch = RegEx.create_from_string("frames in ([^;\\n]+?)(;|$| —)").search(said)
+	var found: RegExMatch = RegEx.create_from_string("[Ff]rames in ([^;·\\n]+?)(;| ·|$| —)").search(said)
 	if found == null:
 		return null
 	var path: String = found.get_string(1).strip_edges().path_join("frame_%04d.png" % n)

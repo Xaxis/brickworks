@@ -260,6 +260,11 @@ static func _standin(dark: bool) -> Theme:
 	var foot := _box(_c(dark, "panel_hi"), 0, 10, 8, line, 0)
 	foot.border_width_top = 1
 	theme.set_stylebox("panel", "DockFoot", foot)
+	# The colours at a desk, under the split's handle (BwSplit, splitpanel):
+	# the same ground, the handle's hairline its one line.
+	theme.add_type("DockFootSplit")
+	theme.set_type_variation("DockFootSplit", "PanelContainer")
+	theme.set_stylebox("panel", "DockFootSplit", _box(_c(dark, "panel_hi"), 0, 10, 8, line, 0))
 	# The same three under a finger, where the browser is always in a sheet (a
 	# phone's or a tablet's Parts sheet, PhoneShell.Sheet): no face of their
 	# own, the sheet's face theirs and its room round them; the part in hand

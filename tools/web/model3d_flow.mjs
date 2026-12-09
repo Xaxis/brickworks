@@ -129,7 +129,7 @@ const download = await exportFromFile(page, "3D model", { ms: 180000, shots: out
 const frames = await stopFrames();
 ok(Boolean(download) && /\.glb$/.test(download.suggestedFilename()),
   `File > Export > 3D model…, Export, downloads ${download ? download.suggestedFilename() : "nothing"}`);
-const done = await until((s) => /^downloaded .*\.glb/.test(s.said || ""), 60);
+const done = await until((s) => /^Downloaded .*\.glb/.test(s.said || ""), 60);
 ok(Boolean(done), `the status bar says so: "${(await state()).said}"`);
 ok(frames && frames.most < 1000, `no frame held past a second while it was written: the longest ${frames ? frames.most : "?"} ms of ${frames ? frames.frames : "?"} frames`);
 const exported = `${out}/car.glb`;

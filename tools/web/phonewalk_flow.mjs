@@ -518,6 +518,23 @@ function person(page, cdp, width, height, size, choosers) {
     await touch("touchEnd", []);
     await page.waitForTimeout(700);
   };
+  // The Colour sheet's swatch [code], brought into sight by a finger's drag
+  // on the list it is in, where the app says the list cuts it off (clipped,
+  // with the part that shows) or it is under the screen's foot. Looked at the
+  // screen's foot alone and dragged down the screen's middle, it was tapped
+  // under the sheet's foot, and at 1024 x 768 the drag turned the model
+  // beside the panel (tabpaint). Null when it never shows whole.
+  const swatchInSight = async (code) => {
+    let swatch = await where(`phone_swatch_${code}`, 8);
+    for (let n = 0; n < 8 && swatch && (swatch.clipped || swatch.y + swatch.h / 2 > height - 2); n++) {
+      const list = swatch.list || { x: width / 2, y: height / 2, h: height };
+      const below = swatch.y > list.y;
+      const from = { x: list.x, y: list.y + (below ? 0.25 : -0.25) * list.h };
+      await drag(from, { x: from.x, y: from.y + (below ? -0.5 : 0.5) * list.h });
+      swatch = await where(`phone_swatch_${code}`, 5);
+    }
+    return swatch && !swatch.clipped ? swatch : null;
+  };
   // Keys of the on-screen keyboard: one each, as the walk counts a key.
   const keys = async (text) => {
     count(text.length);
@@ -711,6 +728,7 @@ function person(page, cdp, width, height, size, choosers) {
     tally = null;
     let drags = 0;
     let menuOpened = false;
+    let feature = null;
     try {
       for (let n = 0; n < 3 && !(await sheets()).includes("More"); n++) {
         if (n === 2) {
@@ -724,31 +742,6 @@ function person(page, cdp, width, height, size, choosers) {
       const head = await where("phone_sheet_more", 5);
       const panel = await where("phone_panel_more", 5);
       if (!head || !panel) return false;
-      // More's first rows, two to a line above the menus (PhoneShell.QUICK):
-      // More and the row.
-      const quick = await where(`phone_quick_${row}`, 5);
-      if (quick && quick.y - quick.h / 2 >= head.y + head.h / 2 && quick.y + quick.h / 2 <= panel.y + panel.h / 2) {
-        tally = counted;
-        count(opened ? 1 : 0);
-        if (tally) {
-          tally.more = true;
-          note(`${row}: ${[opened ? "More" : "", "its first rows: the row"].filter(Boolean).join(", ")}`);
-        }
-        await tap(quick);
-        await page.waitForTimeout(1200);
-        return true;
-      }
-      const MENUS = [];
-      const sectionsNow = async () => Object.entries(await controls())
-        .filter(([k]) => k.startsWith("phone_section_"))
-        .sort((a, b) => a[1].y - b[1].y).map(([k]) => k.slice("phone_section_".length));
-      for (let n = 0, last = ""; n < 60; n++) {
-        const names = await sectionsNow();
-        if (names.length && names.join() === last) { MENUS.push(...names); break; }
-        last = names.join();
-        await page.waitForTimeout(250);
-      }
-      const rowsNow = async () => Object.entries(await controls()).filter(([k]) => k.startsWith("phone_row_"));
       const told = async (test) => {
         for (let n = 0; n < 60; n++) {
           if (await test()) return true;
@@ -756,37 +749,39 @@ function person(page, cdp, width, height, size, choosers) {
         }
         return false;
       };
-      const openMenu = async () => {
-        const named = await controls();
-        const rows = Object.entries(named).filter(([k]) => k.startsWith("phone_row_"));
-        if (!rows.length) return null;
-        const top = Math.min(...rows.map(([, at]) => at.y));
-        const above = MENUS.filter((m) => named[`phone_section_${m}`] && named[`phone_section_${m}`].y < top);
-        return above.length ? above[above.length - 1] : null;
-      };
+      const phoneNow = async () => (await ask())?.phone || {};
+      // More's tiles (a grid of the app's features, uxfixI): a tile of one
+      // command is the row itself, More and the tile.
+      if ((await phoneNow()).more && !(await controls())[`phone_row_${row}`]) {
+        const back = await where("phone_sheet_more_back", 10);
+        if (back) await tap(back);
+        await told(async () => !(await phoneNow()).more);
+      }
+      const quick = await where(`phone_quick_${row}`, 5);
+      if (quick && quick.y - quick.h / 2 >= head.y + head.h / 2 && quick.y + quick.h / 2 <= panel.y + panel.h / 2) {
+        tally = counted;
+        count(opened ? 1 : 0);
+        if (tally) {
+          tally.more = true;
+          note(`${row}: ${[opened ? "More" : "", "its tile"].filter(Boolean).join(", ")}`);
+        }
+        await tap(quick);
+        await page.waitForTimeout(1200);
+        return true;
+      }
+      // Else its feature's tile, which shows the feature's own rows in More's
+      // place: the tile each command is under the page is told while More
+      // shows its grid (PhoneShell.state's more_map).
       if (!(await controls())[`phone_row_${row}`]) {
+        let map = {};
+        await told(async () => Object.keys(map = (await phoneNow()).more_map || {}).length > 0);
+        feature = map[row] || null;
+        if (!feature) return false;
+        const tileAt = await where(`phone_tile_${feature}`, 15);
+        if (!tileAt) return false;
         menuOpened = true;
-        for (let n = 0; n < 6; n++) {
-          const left = await openMenu();
-          if (!left) break;
-          const name = await where(`phone_section_${left}`, 15);
-          if (!name) break;
-          await tap(name);
-          await told(async () => (await openMenu()) !== left);
-        }
-        for (const menu of MENUS) {
-          if ((await controls())[`phone_row_${row}`]) break;
-          const section = await where(`phone_section_${menu}`, 15);
-          if (!section) continue;
-          await tap(section);
-          if (!(await told(async () => (await rowsNow()).length > 0))) {
-            await tap((await where(`phone_section_${menu}`, 15)) || section);
-            await told(async () => (await rowsNow()).length > 0);
-          }
-          if ((await controls())[`phone_row_${row}`]) break;
-          await tap((await where(`phone_section_${menu}`, 15)) || section);
-          await told(async () => (await rowsNow()).length === 0);
-        }
+        await tap(tileAt);
+        await told(async () => Boolean((await controls())[`phone_row_${row}`]));
       }
       const top = head.y + head.h / 2 + 6;
       const bottom = panel.y + panel.h / 2 - 6;
@@ -798,8 +793,7 @@ function person(page, cdp, width, height, size, choosers) {
           count((opened ? 1 : 0) + (menuOpened ? 1 : 0));
           if (tally) {
             tally.more = true;
-            const menu = await openMenu();
-            note(`${row}: ${[opened ? "More" : "", menuOpened ? (menu ? `its menu (${menu})` : "its menu") : "",
+            note(`${row}: ${[opened ? "More" : "", menuOpened ? `its tile (${feature})` : "",
               drags ? `${drags} drag${drags > 1 ? "s" : ""} to bring it into sight` : "", "the row"]
               .filter(Boolean).join(", ")}`);
           }
@@ -1174,6 +1168,12 @@ function person(page, cdp, width, height, size, choosers) {
       if (!(await moreRow("render"))) return { why: "More has no Render" };
       const file = page.waitForEvent("download", { timeout: 600000 }).catch(() => null);
       if (!(await press("render_go", 30))) return { why: "Render's Picture is not on the screen" };
+      // Drawn, looked at, then Download keeps it (uxaudit5 #2).
+      for (let n = 0; n < 1200; n++) {
+        if (await page.evaluate(() => Boolean((window.brickworksRender || {}).held))) break;
+        await page.waitForTimeout(500);
+      }
+      if (!(await press("render_save", 30))) return { why: "Render's Download is not on the screen" };
       const got = await file;
       note(`downloaded ${got ? got.suggestedFilename() : "nothing"}`);
       return { done: Boolean(got && /\.png$/i.test(got.suggestedFilename())), why: got ? "" : "no picture came" };
@@ -1488,11 +1488,7 @@ function person(page, cdp, width, height, size, choosers) {
           first = await until((now) => now.selected === 3, 6);
           const code = (first.selected_colours || []).includes(4) ? 1 : 4;
           if (!(await sheets()).includes("Colour")) await press("phone_colour");
-          let swatch = await where(`phone_swatch_${code}`, 8);
-          for (let n = 0; n < 6 && swatch && swatch.y + swatch.h / 2 > height - 2; n++) {
-            await drag({ x: width / 2, y: height * 0.7 }, { x: width / 2, y: height * 0.35 });
-            swatch = await where(`phone_swatch_${code}`, 5);
-          }
+          const swatch = await swatchInSight(code);
           if (swatch) await tap(swatch);
           // A colour a part: [1,1,1] is three painted blue.
           const painted = (now) => now.selected === 3 && (now.selected_colours || []).length > 0
@@ -1537,11 +1533,7 @@ function person(page, cdp, width, height, size, choosers) {
         }
         if (!code) code = (s.selected_colours || [])[0] === 4 ? 1 : 4;
         if (!(await sheets()).includes("Colour")) await press("phone_colour");
-        let swatch = await where(`phone_swatch_${code}`, 8);
-        for (let n = 0; n < 6 && swatch && swatch.y + swatch.h / 2 > height - 2; n++) {
-          await drag({ x: width / 2, y: height * 0.7 }, { x: width / 2, y: height * 0.35 });
-          swatch = await where(`phone_swatch_${code}`, 5);
-        }
+        const swatch = await swatchInSight(code);
         if (!swatch) {
           note(`no swatch ${code}`);
           continue;

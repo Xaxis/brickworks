@@ -487,7 +487,30 @@ async function actPaint(side) {
       swatch = c[name] || null;
       if (!swatch) await side.page.waitForTimeout(250);
     }
-    if (!swatch) { rows.push({ why: `no ${name} on the screen` }); continue; }
+    // Cut off by the sheet's foot (clipped, the list's part that shows told
+    // beside it), its middle is no swatch: brought into sight by a finger
+    // first, held still before it lifts so nothing glides, and only the tap
+    // timed (tabpaint: the tablet's Blue lay ten rows under the foot).
+    for (let k = 0; k < 8 && swatch && swatch.clipped && swatch.list; k++) {
+      const list = swatch.list;
+      const below = swatch.y > list.y;
+      const by = below ? -Math.min(swatch.y + swatch.h / 2 - (list.y + list.h / 2) + 12, list.h * 0.6)
+        : Math.min(list.y - list.h / 2 - (swatch.y - swatch.h / 2) + 12, list.h * 0.6);
+      const from = { x: list.x, y: list.y + (below ? 0.25 : -0.25) * list.h };
+      await side.touch("touchStart", [from]);
+      for (let i = 1; i <= 10; i++) {
+        await side.touch("touchMove", [{ x: from.x, y: from.y + (by * i) / 10 }]);
+        await side.page.waitForTimeout(40);
+      }
+      await side.page.waitForTimeout(400);
+      await side.touch("touchEnd", []);
+      swatch = null;
+      for (let t = 0; t < 20 && !swatch; t++) {
+        await side.page.waitForTimeout(250);
+        swatch = (await controlsOf(side))[name] || null;
+      }
+    }
+    if (!swatch || swatch.clipped) { rows.push({ why: `no ${name} on the screen` }); continue; }
     await quiet(side);
     const from = await nowIn(side);
     await tapAt(side, swatch);

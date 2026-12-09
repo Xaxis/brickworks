@@ -189,14 +189,14 @@ func _booklet(path: String) -> Dictionary:
 	while Time.get_ticks_msec() < until:
 		await process_frame
 		said = _bar.status_text()
-		if said.begins_with("the booklet is open") or said.begins_with("no browser") \
-				or said.begins_with("could not") or said.begins_with("stopped") \
-				or said.begins_with("nothing"):
+		if said.begins_with("The booklet is open") or said.begins_with("No browser") \
+				or said.begins_with("Could not") or said.begins_with("stopped") \
+				or said.begins_with("Nothing"):
 			break
 	var drawn: float = (Time.get_ticks_msec() - started) / 1000.0
 	print("  the booklet drawn in %.1f s: %s" % [drawn, said])
 	if not _check("the booklet is open in the browser, served by the app (%s)" % _url,
-			said.begins_with("the booklet is open") and _url.begins_with("http://127.0.0.1:")):
+			said.begins_with("The booklet is open") and _url.begins_with("http://127.0.0.1:")):
 		return {}
 	var head: String = FileAccess.get_file_as_string(path).substr(0, 20000)
 	_check("the booklet's bar has Print, Save as PDF and Save pages as PNG",
@@ -226,7 +226,7 @@ func _booklet(path: String) -> Dictionary:
 		made[kind + "_line"] = line
 		print("  %s: %s" % [kind, line])
 		_check("the booklet is told where the %s went (%s)" % [kind, line.left(160)],
-			line.begins_with("wrote ") and (line.ends_with(to) or line.contains(to + "; ")))
+			line.begins_with("Wrote ") and (line.ends_with(to) or line.contains(to + "; ")))
 		_check("...and so is the status bar", _bar.status_text() == line)
 		_check("...and the file is there, with no .part beside it",
 			FileAccess.file_exists(to) and not FileAccess.file_exists(to + ".part"))
@@ -264,7 +264,7 @@ func _words(out: String) -> void:
 	var line: String = made["pdf_line"]
 	var named: bool = line.contains("cannot print")
 	_check("the export names none missing that the app's fonts have (%s)" % (line.substr(line.find(";"))
-		if named else "names none"), line.begins_with("wrote ") and named == not lacking.is_empty()
+		if named else "names none"), line.begins_with("Wrote ") and named == not lacking.is_empty()
 		and Array(lacking).all(func(letter: String) -> bool: return line.contains(letter)))
 	var said: Array = []
 	OS.execute("pdftotext", [pdf, "-"], said)
@@ -320,7 +320,7 @@ func _bidi(out: String) -> void:
 	var pdf: String = ProjectSettings.globalize_path(made["pdf"])
 	var line: String = made["pdf_line"]
 	_check("the export names no letter missing (%s)" % (line.substr(line.find(";")) if line.contains(";")
-		else "names none"), line.begins_with("wrote ") and not line.contains("cannot print"))
+		else "names none"), line.begins_with("Wrote ") and not line.contains("cannot print"))
 	var said: Array = []
 	OS.execute("pdftotext", [pdf, "-"], said)
 	var words: String = "".join(said)

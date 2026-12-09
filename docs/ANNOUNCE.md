@@ -157,6 +157,72 @@ These pass in a real browser:
 - before the file is applied, with `node tools/web/relay_server.mjs PORT --hold=announce`
   (`tools/web/announce_stand_in.mjs`).
 
+## One template (mailer1, 2026-12-09)
+
+The owner asked for "a tasteful consistent Brickworks template used for all emails". Before it, each
+sender drew its own page by hand: five looks, none aware of a dark mail app, none laid out in the tables
+Outlook keeps. `api/_mail_template.js` is now the one place a mail is drawn:
+
+- **The look.** The site's mark (`web/mail-mark.png`, drawn by `tools/web/make_icons.mjs` from
+  `web/icon.svg`: a mail app shows no SVG) and its name over the site's white card, a word at the
+  head's right saying what it is (News, Sign in, For the owner). The site's type stack with mail-safe
+  fallbacks; one accent, the mark's yellow, on the one button.
+- **The blocks.** heading, paragraph (the owner's `**bold**` and `[words](link)`, only in the desk's;
+  anybody else's words are shown as typed), note, button, code (a sign-in code: big, alone in its box,
+  copied as typed), picture, model (a model's card), card (one item of a list), quote, pre, divider.
+- **The foot.** Why it came, Unsubscribe where the mail is news, the owner's postal address, and
+  brickworks.diy.
+- **Every client.** Tables in a 600 px column, with Outlook's fixed width in its conditional comment;
+  every style inline; a viewport and the light-and-dark metas; dark rules by `prefers-color-scheme`
+  (Apple Mail, iOS, Outlook's apps) and `[data-ogsc]` (Outlook.com), the light inline styles behind
+  them; a hidden preheader; and a plain part made from the same blocks.
+- **Every mail.** The sign-in code (api/otp.js `letterOf`), the beta's and feedback's answers
+  (api/_beta.js `framedMail`), news (api/_announce.js `announceMail`), the comment digest, the report
+  digest, the owner's notifications with their code and alarm, the sign-in notices and the canary's
+  alarm. The mails whose plain part checks read keep that part word for word.
+
+Pictures of each: `node tools/web/mail_shots.mjs --out=DIR` (under heavy), desktop and phone, light and
+dark, with a contact sheet.
+
+## The desk (mailer1, 2026-12-09)
+
+The owner: "design and preview and draft emails ... and then choose which users to send them out to, so
+that I can for example tell people about product updates". It is Announcements › Write, not a new
+section: an announcement already has the audiences, the press on the exact words, the schedule, the
+day's most, the news mail's pacing, daily most and quota stop, the one-click unsubscribe and the Sent
+list, and news by email must go only to those who chose it, which the announcement's mail already keeps.
+docs/ADMIN.md § The mail desk has its ops.
+
+- **The design** is kept with the draft (`announcements.mail`: subject, preview text, blocks) and is in
+  the hash the press is on, so a design changed since the review is refused like words changed since.
+  An announcement with no design hashes as before the desk, so what was scheduled before still goes.
+- **People you pick** is an audience of its own (`picked`, 1 to 500 accounts), found by name, handle or
+  email. Barred accounts are left out, as from every group. In the checks' pool only the checks' own
+  accounts are found.
+- **News only to those who chose it.** The reach line says how many chose news apart from the whole,
+  and the desk says the rule in one line. Picking someone by hand does not mail them unless they chose
+  news.
+- **The preview is the server's HTML**, drawn as the owner types (a read, not audited), with the owner's
+  own unsubscribe link where each person's goes, at its true sizes: a desktop mail app's 600 px column
+  beside a 375 px phone, never scaled (the phone under it where the console is narrower than both);
+  light or dark (the frames draw the dark rules always or never, as a mail app in that mode does).
+- **The postal address** at a news mail's foot is the owner's, set under Settings, and never a stand-in:
+  with none set, a send with the email ticked is refused with that reason, the desk and Review say so
+  first, and a scheduled one's mail waits until it is set.
+- **Send me a test** goes to the owner's own address only (MASTER_EMAIL; on a preview or with ?tests=1,
+  Resend's test inbox), marked [Test], the same words once an hour (Resend's idempotency key).
+- **Pictures** come from the site (a path) or are uploaded (PNG, JPEG, WebP, GIF, 2 MB at most), kept in
+  the public `mail-pictures` bucket by their hash and served from the site at `/mail/p/<hash>`, kept by
+  the CDN a year: one storage read an edge, however many open the mail, and the site's own pictures
+  only.
+- **After sending**, each person's mail is followed by Resend's own word of it (`mail_events`, the
+  webhook's rows), joined by its id: the Sent list says sent, delivered, opened, clicked, bounced,
+  marked spam and failed, each a count of people (`announce_mail_stats`). Opens and clicks show only
+  where Resend's tracking is on for the domain.
+
+`supabase/mail_desk.sql` only adds, and widens one check: proven by `tests/test_mail_desk.py`, and on the
+project rolled back by `tools/mail_desk_try.sql`.
+
 ## After the review (`supabase/announce2.sql`)
 
 The review (anreview, 2026-11-18) found these before anyone was reached; anfix fixed each:

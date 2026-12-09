@@ -1199,7 +1199,7 @@ func _wide_letters() -> void:
 	# is printed in the system's type where Godot draws it in one.
 	var cjk_typed: bool = _typed("城")
 	_check("Save as PDF prints the brick in the app's emoji and 城 %s, naming only letters no type here has (%s)"
-		% ["in the system's type" if cjk_typed else "named", wrote.right(120)], wrote.begins_with("wrote")
+		% ["in the system's type" if cjk_typed else "named", wrote.right(120)], wrote.begins_with("Wrote")
 		and not wrote.contains("🧱") and wrote.contains("cannot print") != cjk_typed
 		and wrote.contains("城") != cjk_typed)
 	# The web's PDF is read from the booklet's own tab: its title, decoded,

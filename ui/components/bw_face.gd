@@ -2,16 +2,20 @@
 ## draws one (web/card.js avatarHtml), so the app and the site never differ:
 ## their own picture (api/people.js ?op=avatar&id=, a photo they cropped or a
 ## minifigure they made on Edit profile), else the minifigure made from their
-## handle (?op=avatar&handle=), head and shoulders closer at a small size as
-## the site's .minifig, and Brickworks' own account its mark. Under it, while
-## the picture comes and where none comes, the first letter of their name on
-## their colour ([method tone_of], the minifigure's own ground), so a face is
-## never blank and never a stranger's. Somebody not said yet breathes, as a
-## face still to come does (BwSkeleton).
+## handle (?op=avatar&handle=), else, for an account with no profile, the
+## minifigure made from its address ([method minifig_of], web/card.js
+## minifigOf: the same seed and the same layers the site draws, laid together
+## here), head and shoulders closer at a small size as the site's .minifig,
+## and Brickworks' own account its mark. Under it, only while the picture
+## comes (or where none can), the first letter of their name on their colour
+## ([method tone_of], the minifigure's own ground), so a face is never blank
+## and never a stranger's. Somebody not said yet breathes, as a face still to
+## come does (BwSkeleton). (uxfixJ: an account with no profile wore its
+## letter here and its minifigure on the site.)
 ##
 ##   var face := BwFace.made(32.0)
 ##   face.show_person({"handle": "ada", "name": "Ada", "picture": ""})
-##   face.show_person({}, "ada@example.com")    # no profile: the address's letter
+##   face.show_person({}, "ada@example.com")    # no profile: the address's minifigure
 ##   face.show_waiting()                        # nobody has said yet
 ##
 ## The account button (ModelBar), More's Account on a phone (PhoneShell) and
@@ -45,6 +49,24 @@ const MOST := 512 * 1024
 ## The letter's size to the face's, and white on every colour (--on-avatar).
 const LETTER := 0.42
 const INK := Color.WHITE
+
+## The minifigure made from a seed, as web/card.js MINIFIG lists its parts
+## (tests/test_face_minifig.py holds these to card.js's, so they never
+## drift): faces, hair (a hat in its own colour), hair colours, torso prints,
+## and the torso's and legs' colours, each an LDraw number or code.
+const MINIFIG_FACES: Array[String] = ["3626cp01", "3626cp7g", "3626cp8c", "3626cp71", "3626cp87", "3626cp88",
+	"3626cp84", "3626cp8b", "3626cp7c", "3626cp73"]
+const MINIFIG_HAIR: Array[String] = ["3901", "40251", "6093a", "62711", "53981", "21778", "23186", "36806", "41334",
+	"3833", "61506", "3878", "3624", "2514", ""]
+const MINIFIG_HATS: Dictionary = {"41334": 4, "3833": 14, "61506": 70, "3878": 0, "3624": 0, "2514": 72}
+const MINIFIG_HAIR_COLOURS: Array[int] = [0, 308, 70, 19, 484, 71]
+const MINIFIG_PRINTS: Array[String] = ["", "973p13", "973p18", "973p9c", "973p1a", "973pcf", "973p0b", "973pd7f"]
+const MINIFIG_COLOURS: Array[int] = [4, 1, 2, 14, 0, 15, 72, 25, 272, 320, 322, 30]
+## The site's own files of each layer, at 128 for a face up to 64 across and
+## 256 over it (web/card.js MINIFIG.sizes, minifigLayers).
+const MINIFIG_AT := "/minifig/%d/"
+## A face's address for the minifigure laid together here, and its recipe.
+const MINIFIG_KEY := "minifig:"
 
 ## What fetches the pictures of every face not given its own: Main's
 ## ModelLibrary (fetch(url, most) -> {code, bytes}). None: the letter alone,
@@ -93,16 +115,71 @@ static func tone_of(handle: String) -> Color:
 	return TONES[mixed % 8]
 
 
-## Where [param person]'s picture is, as the site would show it: their own,
-## else the minifigure of their handle; "" for none (no handle, the house).
-static func picture_of(person: Dictionary) -> String:
+## Where [param person]'s picture is, as the site would show it
+## (web/card.js avatarHtml): their own, else the minifigure of their handle,
+## else the minifigure made from their name, or from [param said] (an
+## account's address) where they have none, laid together here
+## ([constant MINIFIG_KEY]); "" for none (nobody named, the house).
+static func picture_of(person: Dictionary, said: String = "") -> String:
 	var own: String = str(person.get("picture", ""))
 	if _own.search(own) != null:
 		return own
 	var handle: String = str(person.get("handle", ""))
-	if handle.is_empty() or handle == HOUSE:
+	if handle == HOUSE:
 		return ""
-	return "/api/people?op=avatar&handle=" + handle.uri_encode()
+	if not handle.is_empty():
+		return "/api/people?op=avatar&handle=" + handle.uri_encode()
+	var named: String = str(person.get("name", "")).strip_edges()
+	var seed: String = named if not named.is_empty() else said.strip_edges()
+	if seed.is_empty():
+		return ""
+	var recipe: Dictionary = minifig_of(seed)
+	return MINIFIG_KEY + "%s/%s/%d/%s/%d/%d/%d" % [recipe["face"], recipe["hair"], recipe["hairColour"], recipe["print"],
+		recipe["torso"], recipe["legs"], recipe["background"]]
+
+
+## web/card.js hashOf: FNV-1a of [param text], lower case, from its basis
+## mixed with [param salt], then mixed once more.
+static func minifig_hash(text: String, salt: int) -> int:
+	var mixed: int = (0x811c9dc5 ^ salt) & 0xFFFFFFFF
+	var lower: String = text.to_lower()
+	for i: int in lower.length():
+		mixed = mixed ^ lower.unicode_at(i)
+		mixed = (mixed * 0x01000193) & 0xFFFFFFFF
+	mixed = mixed ^ (mixed >> 15)
+	mixed = (mixed * 0x2c1b3c6d) & 0xFFFFFFFF
+	return (mixed ^ (mixed >> 12)) & 0xFFFFFFFF
+
+
+## web/card.js minifigOf: the minifigure made from [param seed], the same
+## every time and in the app and the site alike: {face, hair, hairColour,
+## print, torso, legs, background} (background 1-8, [method tone_of]'s).
+static func minifig_of(seed: String) -> Dictionary:
+	var hair: Array = MINIFIG_HAIR.filter(func(one: String) -> bool: return not one.is_empty())
+	var background: int = TONES.find(tone_of(seed)) + 1
+	return {"face": MINIFIG_FACES[minifig_hash(seed, 1) % MINIFIG_FACES.size()],
+		"hair": hair[minifig_hash(seed, 2) % hair.size()],
+		"hairColour": MINIFIG_HAIR_COLOURS[minifig_hash(seed, 3) % MINIFIG_HAIR_COLOURS.size()],
+		"print": MINIFIG_PRINTS[minifig_hash(seed, 4) % MINIFIG_PRINTS.size()],
+		"torso": MINIFIG_COLOURS[minifig_hash(seed, 5) % MINIFIG_COLOURS.size()],
+		"legs": MINIFIG_COLOURS[minifig_hash(seed, 6) % MINIFIG_COLOURS.size()],
+		"background": background}
+
+
+## web/card.js minifigLayers: the site's files of [param recipe]'s layers at
+## [param side], top first: hair or hat, head, print, torso, legs.
+static func minifig_layers(recipe: Dictionary, side: int = 128) -> Array[String]:
+	var at: String = MINIFIG_AT % side
+	var hair: String = str(recipe.get("hair", ""))
+	var layers: Array[String] = []
+	if not hair.is_empty():
+		layers.append("%shair-%s-%d.webp" % [at, hair, int(MINIFIG_HATS.get(hair, int(recipe.get("hairColour", 0))))])
+	layers.append("%sface-%s.webp" % [at, str(recipe.get("face", ""))])
+	if not str(recipe.get("print", "")).is_empty():
+		layers.append("%sprint-%s.webp" % [at, str(recipe["print"])])
+	layers.append("%storso-%d.webp" % [at, int(recipe.get("torso", 0))])
+	layers.append("%slegs-%d.webp" % [at, int(recipe.get("legs", 0))])
+	return layers
 
 
 func _init() -> void:
@@ -149,9 +226,10 @@ func show_person(who: Dictionary, said: String = "", from: ModelLibrary = null) 
 	if house:
 		letter = ""
 	_show_mark(house)
-	var wanted: String = picture_of(who)
-	var whole: String = "" if wanted.is_empty() else _absolute(wanted)
-	_minifig_coming = wanted.begins_with("/api/people?op=avatar&handle=")
+	var wanted: String = picture_of(who, said)
+	var laid: bool = wanted.begins_with(MINIFIG_KEY)
+	var whole: String = "" if wanted.is_empty() else (wanted if laid else _absolute(wanted))
+	_minifig_coming = laid or wanted.begins_with("/api/people?op=avatar&handle=")
 	if not same and _picture != null:
 		_picture.texture = null
 		pictured = false
@@ -168,7 +246,10 @@ func show_person(who: Dictionary, said: String = "", from: ModelLibrary = null) 
 	else:
 		var fetcher: ModelLibrary = from if from != null else source
 		if fetcher != null and not (before == whole and _asking.has(_asked_as(whole, fetcher))):
-			_ask(whole, fetcher, _landed.bind(whole, true))
+			if laid:
+				_lay_together(whole, fetcher, _landed.bind(whole, true))
+			else:
+				_ask(whole, fetcher, _landed.bind(whole, true))
 	_lay()
 	queue_redraw()
 
@@ -309,6 +390,55 @@ static func _ask(whole: String, fetcher: ModelLibrary, done: Callable) -> void:
 	for one: Callable in waiting_on:
 		if one.is_valid():
 			one.call(texture)
+
+
+## The minifigure [param key] names ([constant MINIFIG_KEY] and its recipe)
+## laid together as the site lays it (web/card.js minifigHtml): its layers,
+## the site's own files at 256 (sharp to the phone's header), fetched by
+## [param fetcher] and laid legs first, then torso, print, head and hair,
+## on nothing: the face's own disc is its tone under it. Made once a run
+## however many faces show it, and [param done] told (texture, or null where
+## a layer did not come: the letter stays).
+static func _lay_together(key: String, fetcher: ModelLibrary, done: Callable) -> void:
+	var asked: String = _asked_as(key, fetcher)
+	if _asking.has(asked):
+		(_asking[asked] as Array).append(done)
+		return
+	_asking[asked] = [done]
+	var parts: PackedStringArray = key.trim_prefix(MINIFIG_KEY).split("/")
+	var made: Texture2D = null
+	var reached: bool = true
+	if parts.size() == 7:
+		var recipe: Dictionary = {"face": parts[0], "hair": parts[1], "hairColour": int(parts[2]), "print": parts[3],
+			"torso": int(parts[4]), "legs": int(parts[5])}
+		var layers: Array[String] = minifig_layers(recipe, 256)
+		var laid: Image = null
+		for at: int in range(layers.size() - 1, -1, -1):
+			var got: Dictionary = await fetcher.fetch(_absolute(layers[at]), MOST)
+			reached = reached and int(got.get("code", 0)) != 0
+			var layer: Image = ModelLibrary.picture_image(got.get("bytes", PackedByteArray())) \
+				if int(got.get("code", 0)) == 200 else null
+			if layer == null:
+				laid = null
+				break
+			layer.convert(Image.FORMAT_RGBA8)
+			if laid == null:
+				laid = layer
+				continue
+			if layer.get_size() != laid.get_size():
+				layer.resize(laid.get_width(), laid.get_height(), Image.INTERPOLATE_BILINEAR)
+			laid.blend_rect(layer, Rect2i(Vector2i.ZERO, layer.get_size()), Vector2i.ZERO)
+		if laid != null:
+			made = ImageTexture.create_from_image(laid)
+	# A layer that never came (code 0) is asked again next time; one the
+	# site has not got is kept as none.
+	if made != null or reached:
+		_pictures[key] = made
+	var waiting_on: Array = _asking.get(asked, [])
+	_asking.erase(asked)
+	for one: Callable in waiting_on:
+		if one.is_valid():
+			one.call(made)
 
 
 static func _asked_as(whole: String, fetcher: ModelLibrary) -> String:

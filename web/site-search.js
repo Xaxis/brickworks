@@ -26,7 +26,7 @@
 //   "brickworks.search.recent", six at most), offered when the box is
 //   empty, with Clear.
 // - /search (web/search.html): the same groups as tabs, more of each.
-import { avatarHtml, escapeHtml, langAt, say } from "/card.js";
+import { avatarHtml, emptyHtml, escapeHtml, langAt, say } from "/card.js";
 
 const KEY = "brickworks.search.recent";
 const RECENT_MOST = 6;
@@ -459,7 +459,9 @@ async function ask(q, { said, tabs, panels }) {
   if (!groups.length) {
     tabs.hidden = true;
     tabs.replaceChildren();
-    panels.replaceChildren();
+    // The one empty state (emptyHtml): the search's picture, a line and a way on.
+    panels.innerHTML = emptyHtml({ icon: "search", line: say("Try fewer words, or a set’s number."),
+      action: say("See the gallery"), href: `${langAt()}/gallery` });
     said.textContent = say("Nothing found for “{q}”.", { q });
     return;
   }

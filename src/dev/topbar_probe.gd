@@ -182,11 +182,12 @@ func _read(name: String, dark: bool) -> void:
 			_bar.custom_minimum_size.y], _bar.size.y <= _bar.custom_minimum_size.y + 1.0)
 	# What is kept, whatever the name.
 	var named: Dictionary = _phone.call("controls_by_name") if _is_phone else _bar.controls_by_name()
-	var kept: Dictionary = {"the mark": named.get("app_home"), "the name": _bar.get("_name")}
+	var kept: Dictionary = {"the name": _bar.get("_name")}
 	if _is_phone:
+		# A touch screen's one menu button (uxfixI) is its mark's place.
 		kept.merge({"Undo": named.get("phone_undo"), "Menu": named.get("app_menu")})
 	else:
-		kept.merge({"Menu": _bar.more, "Undo": _bar.undo_button, "Redo": _bar.redo_button,
+		kept.merge({"the mark": named.get("app_home"), "Menu": _bar.more, "Undo": _bar.undo_button, "Redo": _bar.redo_button,
 			"Share": _bar.share_button, "Account": named.get("account")})
 	var missing: PackedStringArray = []
 	for key: String in kept:

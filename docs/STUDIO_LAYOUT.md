@@ -84,6 +84,18 @@ just done for 4 s, else what a finger does now, else the facts, the desk's statu
 name never gives way to it. A dock of 64 at the foot: Parts, Colour, Move, Rotate, Delete, More. Parts, Model, Steps
 and the inspector are sheets that rise over the viewport with a grab handle, standing on the status line. Targets 44
 or more. Nothing over the model: no pill, no Fit in its corner, no words at its top (uxaudit3, 12-08).
+The menu button is one picture (menu.svg) at the top bar's left at every touch size, upright, on its side and on a
+tablet; it opens the app's menu (in a browser Back to brickworks.diy is in it). No cube, no word "Menu" (uxfixI).
+More is a grid of the app's features, never the desktop's menu tree: tiles a picture over a word, three or more
+across, each a fingertip both ways (Commands.MORE_FEATURES: Save, Open, Find, Steps, Booklet, Render, Parts list,
+My sets, Build together, Share & export, Edit, View, Tools, Change, Make, Check, the assistant while on, Simple,
+Settings, Help, Account; Fit where it is More's). A tile of one command runs it; the others open their own sheet in
+More's place, the feature's name its title and a back chevron to the grid, its commands as rows; a greyed row is one
+line, its reason the tooltip and said on the status line when tapped.
+A phone on its side: every sheet opens from the left, beside the model, down to the screen's foot, 344 across (three
+columns of parts); the status line runs under the model alone. The Parts sheet's chips fold into one filter button
+beside the search that names what is shown, and the count line goes but for an empty list's reason. The status
+line's first hint at rest goes for good once a part is picked or selected, at every touch size.
 
 ## Simple
 The same frame. Its tool bar holds Simple's few tools; the left panel is Parts with its colours; no Model or Steps

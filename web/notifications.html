@@ -149,17 +149,19 @@
 					</div>
 					<p class="state" id="not-yet" hidden>Notifications are not open on Brickworks yet.</p>
 					<ol class="list-rows notices" id="groups" aria-label="Notifications"></ol>
-					<p class="state" id="no-kind" hidden>Nothing of this kind yet.</p>
-					<div class="state" id="empty" hidden>
-						<p>Nothing yet. When somebody comments on one of your models, posts a photo of
-							their build of it, remixes it or likes it, or replies to your comment, it is
-							here, with the model.</p>
-						<p><a href="/profile">Your models</a> · <a href="/gallery">the gallery</a> ·
-							<a href="/challenge">this month’s challenge</a></p>
+					<!-- The one empty state (web/card.js emptyHtml): a picture, one line, one way on. -->
+					<div class="state empty" id="no-kind" hidden>
+						<span class="state-pic"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#filter"></use></svg></span>
+						<p>Nothing of this kind yet.</p>
 					</div>
-					<div class="state" id="empty-done" hidden>
-						<p>Nothing marked done. Done takes a notification out of your count and keeps it here; anything
-							new about it comes back to the inbox.</p>
+					<div class="state empty" id="empty" hidden>
+						<span class="state-pic"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#bell"></use></svg></span>
+						<p>Nothing yet: comments, builds, remixes and likes on your models come here.</p>
+						<a class="cta ghost" href="/profile?tab=models">Your models</a>
+					</div>
+					<div class="state empty" id="empty-done" hidden>
+						<span class="state-pic"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#check"></use></svg></span>
+						<p>Nothing marked done. Done keeps a notification here, out of your count.</p>
 					</div>
 					<p class="said" id="said" role="status"></p>
 				</section>

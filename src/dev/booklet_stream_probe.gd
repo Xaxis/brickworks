@@ -115,9 +115,9 @@ func _run() -> void:
 	while Time.get_ticks_msec() < until:
 		await process_frame
 		said = _bar.status_text()
-		if said.begins_with("the booklet is open") or said.begins_with("no browser") \
-				or said.begins_with("could not") or said.begins_with("stopped") \
-				or said.begins_with("nothing"):
+		if said.begins_with("The booklet is open") or said.begins_with("No browser") \
+				or said.begins_with("Could not") or said.begins_with("stopped") \
+				or said.begins_with("Nothing"):
 			break
 	var whole_at: float = (Time.get_ticks_msec() - _pressed) / 1000.0
 	# [its own ms, its ms, the wait in it, its end in usec]
@@ -143,7 +143,7 @@ func _run() -> void:
 			ProbeTime.load_said(busy)])
 	# It names the PDF it saved beside the page when there is one (main._open_booklet).
 	_check("the status bar says the booklet is open in the browser (%s)" % said,
-		said.begins_with("the booklet is open in your browser")
+		said.begins_with("The booklet is open in your browser")
 		and (said.ends_with(path) or said.ends_with(path.get_basename() + ".pdf")))
 	_check("the browser was asked to open it once, as it is drawn (%s)" % str(_opened),
 		_opened.size() == 1 and str(_opened[0]).begins_with("http://127.0.0.1:"))

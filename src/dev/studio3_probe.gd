@@ -287,10 +287,16 @@ func _inspector(shell: Shell, builder: Builder, world: BrickWorld, chosen: Brick
 	# The model's facts below, reachable: the body scrolls.
 	var scroll: ScrollContainer = _find(_main.get("_frame").get("inspector"), "Scroll") as ScrollContainer
 	var facts: Control = _find(_main.get("_frame").get("inspector"), "Facts")
+	# Since splitpanel the facts are the split's region under the selection,
+	# in sight in the inspector unless folded to their title.
+	var panel: Control = _main.get("_frame").get("inspector")
 	var inside: bool = scroll != null and facts != null \
 		and (scroll.get_global_rect().encloses(facts.get_global_rect())
-		or scroll.get_v_scroll_bar().max_value > scroll.size.y)
-	_check("the model's facts are in sight or the body scrolls to them", inside)
+		or scroll.get_v_scroll_bar().max_value > scroll.size.y
+		or (facts.is_visible_in_tree() and panel.get_global_rect().grow(0.5).encloses(facts.get_global_rect())))
+	_check("the model's facts are in sight or the body scrolls to them (facts %s, shown %s, in %s; body %s)" % [
+		facts.get_global_rect() if facts != null else Rect2(), facts.is_visible_in_tree() if facts != null else false,
+		panel.get_global_rect(), scroll.get_global_rect() if scroll != null else Rect2()], inside)
 
 
 ## Several parts selected (docshots2, 12-08): in one colour, the card names
