@@ -161,7 +161,7 @@ const before3d = () => {
     role: frame?.getAttribute("role") || "", name: frame?.getAttribute("aria-label") || "", drawn: Boolean(img && img.complete && img.naturalWidth),
     title: document.querySelector(".set-page h1")?.textContent || "",
     no3d: document.querySelector(".set-page .no3d")?.textContent.trim() || "",
-    words: globalThis.brickworksLang ? ["View in 3D", "Zoom in", "Full screen", "Open in the app", "Back to the picture"]
+    words: globalThis.brickworksLang ? ["View in 3D", "Zoom in", "Full screen", "Open in the studio", "Back to the picture"]
       .map((one) => globalThis.brickworksLang.say(one)) : null };
 };
 
@@ -244,7 +244,7 @@ try {
             JSON.stringify(after.shell) === JSON.stringify(frame.picture) && after.below === frame.below && after.y === frame.y);
           check(`${label}: its tools named (${got.tools.join(", ")}), ${got.app || "no way into the app"}, the stage ${got.stageRole} "${got.stage.slice(0, 60)}…"`,
             JSON.stringify(got.tools) === JSON.stringify(["Zoom out", "Zoom in", "Reset the view", "Full screen", "Back to the picture"])
-              && got.app === `Open in the app ${got.href}` && got.stageRole === "application" && got.stage.startsWith(`${was.title} in 3D.`));
+              && got.app === `Open in the studio ${got.href}` && got.stageRole === "application" && got.stage.startsWith(`${was.title} in 3D.`));
           await page.screenshot({ path: path.join(out, `${stem}_3d.png`) });
           const home = after.angle;
           if (got.state === "ready" && phone) {

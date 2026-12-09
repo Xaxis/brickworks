@@ -86,7 +86,7 @@ ui:building now listed
 
 Up to four people can build one shared model in real bricks at once, each on their own phone, tablet or computer, with no account.
 
-1. Everyone opens the model's viewer (`/app?view=<id>`: on its page, **View in 3D**, then **Open in the app**) and presses **Build together** beside **Build it**. Each can give a name in **Your name (you can leave it out)**, or be *Builder 2*.
+1. Everyone opens the model's viewer (`/app?view=<id>`: on its page, **View in 3D**, then **Open in the studio** on the 3D view) and presses **Build together** beside **Build it**. Each can give a name in **Your name (you can leave it out)**, or be *Builder 2*.
 2. One of you presses **Start a build** and gets a code of four letters and numbers.
 3. The others type it under **Code** and press **Join**.
 4. When everyone is in, the one who started presses **Start building** (*Start building: 3 phones*).
