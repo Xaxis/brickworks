@@ -17,7 +17,7 @@ Every command Brickworks has is in exactly one of six menus, **File**, **Edit**,
 ui:find a command
 -->
 
-![Find a command with colour typed: the commands whose names say colour, each with where it is in the menus and its key; those that cannot be used yet are greyed, saying what they wait for, and the chosen one's tooltip is under the list.](/docs/img/menus-find-command.webp "Search commands and parts (Ctrl+K), with colour typed.")
+![Search commands and parts with colour typed: the commands that match it, each with where it is in the menus and its key where it has one; those that cannot be used yet are greyed, saying what they wait for, and the chosen one's tooltip is under the list.](/docs/img/menus-find-command.webp "Search commands and parts (Ctrl+K), with colour typed.")
 
 Press [[Ctrl+K]], click the search field in the top bar, or choose **Help › Search commands and parts**, and type a few letters of a command's name or of its menu: "same colour", "export picture", "turn left". Each row says the command's key and where it is in the menus. [[↑]] and [[↓]] move, or the pointer lights the row it is over; [[Enter]] or a click runs it as its menu would, [[Esc]] puts the box away. A command that cannot be used yet stays in the list, greyed, saying what it waits for, such as "Select a part first". The ones you ran last come first. A part's number or words of its name, such as 3001 or hand mirror, list the part under the commands, and [[Enter]] takes it into your hand.
 

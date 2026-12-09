@@ -11,7 +11,7 @@
    "settle": 60,
    "crop": "_parts_dock",
    "pad": 0,
-   "alt": "The Parts tab with slope 2 x 2 typed in its search, how many it found under the chips, and the slopes it found as tiles with their names and numbers.",
+   "alt": "The parts browser with slope 2 × 2 in its search, how many it found under the chips, and the slopes it found as tiles with their names and numbers.",
    "caption": "Type what you want: the parts browser finds it by name, number or the words builders use.",
    "features": ["ui:parts bin", "lib:part search"]
   },

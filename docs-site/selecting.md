@@ -68,7 +68,7 @@ Each is explained on [Moving and changing parts](/docs/changing-parts).
 
 ## Use the menu on a part {#part-menu}
 
-![The menu that opens on a right-click on a part, with ways to select what is like it or connected to it, hide it, paint it, copy it and more.](/docs/img/selecting-menu.webp "A right-click on a part opens its menu.")
+![The menu that opens on a right-click on a part, with Select by › for what is like it or connected to it, hide it, paint it, copy it and more.](/docs/img/selecting-menu.webp "A right-click on a part opens its menu.")
 
 Right-click a part and its menu has, from the top. Every row says what its menu row says, with its key, so a command is called one thing wherever you meet it:
 
@@ -99,7 +99,7 @@ ui:radial menu
 scene:ui/components/bw_radial_menu
 -->
 
-![The radial menu round a part of the red car: Turn at the top, Colour, Copy, Connected, Delete lit at the foot with its key under the ring, Hide, Swap and More, and a hole in the middle that keeps the part in sight.](/docs/img/selecting-radial.webp "Hold the right button on a part: its radial menu.")
+![The radial menu round a part of the red car: Rotate at the top, Colour, Copy, Connected, Delete lit at the foot with its key under the ring, Hide, Swap and More, and a hole in the middle that keeps the part in sight.](/docs/img/selecting-radial.webp "Hold the right button on a part: its radial menu.")
 
 Hold the right button down on a part, without moving, and its most used commands come up in a ring round the pointer. Move toward one and let go to do it; let go back in the middle, or press [[Esc]], and nothing is done. A plain right-click still opens the whole menu on the part.
 

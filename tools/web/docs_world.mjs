@@ -75,7 +75,13 @@ const LISTS = [
 // ---- what anyone is answered: the gallery, a model's page, collections, the challenge
 const A = {};
 for (const r of rows) A[`/m/${r.id}.webp`] = { file: `docs-site/pictures/files/${r.id}.webp` };
+// Each model's page asks for its picture at the screen's size (below): the
+// rocket's alternate-build page drew an empty frame without it.
+for (const r of rows) A[`/m/${r.id}.cutout.webp`] = { file: `docs-site/pictures/files/${r.id}.webp` };
 A[`/m/${main.id}.cutout.png`] = { file: `docs-site/pictures/files/${main.id}.cutout.png` };
+// The page's picture at the screen's size (api/share.js, /m/X.cutout.webp?w=):
+// unanswered, the page hid it, and a picture waiting on it never came.
+A[`/m/${main.id}.cutout.webp`] = { file: `docs-site/pictures/files/${main.id}.cutout.png` };
 A[`/m/${main.id}.png`] = { file: `docs-site/pictures/files/${main.id}.cutout.png` };
 A["/api/share?op=list"] = {
   q: "", sort: "top", page: 1, per_page: 24, more: false, models: rows.map(card),

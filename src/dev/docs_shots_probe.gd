@@ -31,7 +31,9 @@
 ##   {"key": "Ctrl+Shift+Z"}                a key, as a person presses it
 ##   {"type": "hinge"}                      words typed into whatever has the keys
 ##   {"mouse": [x, y]} / {"click": [x, y]}  the pointer, in the window's pixels;
-##   {"click": "path"}                      or the middle of a control,
+##   {"click": "path"}                      or the middle of a control, scrolled
+##                                          into sight first as a hand scrolls to it,
+##   {"show": "path"}                       a control scrolled into sight, no click,
 ##   {"click": {"part": "3001"}}            or the top of a part
 ##   {"right_click": ...}                   the same with the other button
 ##   {"drag": "path", "from": [0.2, 0.3], "to": [0.6, 0.7]}  the left button held
@@ -61,7 +63,8 @@
 ## Each starts as someone who has been here before (Build your first model
 ## skipped, the offer of the assistant closed) unless "first_visit": true.
 ## And the picture: "crop" ("window", a path, "@opened" for the panel or
-## window the setup put in sight, "@pointer" for where a step left the
+## window the setup put in sight, "path@picture" for the picture a
+## TextureRect draws without the room round it, "@pointer" for where a step left the
 ## pointer (with "pad", a square round it), [x, y, w, h], or a list of
 ## those, joined), "pad" (pixels round a crop), "tooltip" (true: a tooltip
 ## up is the point; otherwise one fails the picture), "marks" ([{"at": path,
@@ -993,6 +996,9 @@ func _node(path: String) -> Variant:
 		elif part.is_valid_int() and at is Array:
 			var n: int = part.to_int()
 			at = (at as Array)[n] if n >= 0 and n < (at as Array).size() else null
+		elif at is Dictionary:
+			# A control kept by its name (the part maker's family buttons).
+			at = (at as Dictionary).get(part)
 		elif at is Object:
 			at = (at as Object).get(part)
 		else:

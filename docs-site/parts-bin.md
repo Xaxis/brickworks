@@ -18,7 +18,7 @@ ui:parts bin
 
 ## Search for a part {#search}
 
-![The Parts tab with slope 2 x 2 typed in its search, how many it found under the chips, and the slopes it found as tiles with their names and numbers.](/docs/img/parts-bin-search.webp "Type what you want: the parts browser finds it by name, number or the words builders use.")
+![The parts browser with slope 2 × 2 in its search, how many it found under the chips, and the slopes it found as tiles with their names and numbers.](/docs/img/parts-bin-search.webp "Type what you want: the parts browser finds it by name, number or the words builders use.")
 
 Press [[/]] and type what you want: *2x4 brick*, *slope 45*, *wheel*, *window*, a part number like *3001*, or what is printed on it, with *print*: *control panel print*. Click a part to take it in hand.
 

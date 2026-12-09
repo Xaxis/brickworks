@@ -140,6 +140,10 @@
     },
     {
      "wait": "#claude-panel"
+    },
+    {
+     "fill": "#claude-ask",
+     "text": "Make the roof dark blue"
     }
    ],
    "crop": [

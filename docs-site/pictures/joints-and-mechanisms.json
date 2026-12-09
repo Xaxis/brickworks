@@ -147,7 +147,7 @@
    ],
    "crop": "@opened",
    "pad": 0,
-   "alt": "The Motions panel for a kart: no motions yet, two suggested from what moves (Steer left and right, Turn the gears), each with Keep, and New motion.",
+   "alt": "The Motions panel for a kart: no motions yet, three suggested from what moves (Steer left and right, Turn the gears, Drive and turn left), each with Keep, and New motion.",
    "caption": "Build › Motions… suggests motions from what moves in the model.",
    "features": [
     "ui:motions panel"

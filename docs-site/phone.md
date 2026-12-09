@@ -13,7 +13,7 @@ description: Build on a phone or a tablet in Full: the header and the row of too
 
 On a touch screen, and in a browser window as small as a phone, the studio is laid out for a finger: one row of tools along the foot, and the parts, the colours and the rest in sheets over the model. This page is about Full; [Simple](/docs/simple) has bigger controls still.
 
-![Brickworks on a phone, 390 pixels across: the mark, the model's name, undo and redo along the top, the red car on its baseplate, and one row of tools along the foot, each with its word under its picture.](/docs/img/web-and-desktop-phone.webp "On a phone: one row of tools, and the rest in sheets over the model.")
+![Brickworks on a phone, 390 pixels across: the menu button, the model's name, undo, redo and Share along the top, the red car on its baseplate, and one row of tools along the foot, each with its word under its picture.](/docs/img/web-and-desktop-phone.webp "On a phone: one row of tools, and the rest in sheets over the model.")
 
 ## The header and the tools {#tools}
 

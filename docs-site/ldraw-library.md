@@ -30,7 +30,7 @@ ui:library search
 
 [brickworks.diy/library](/library), the gallery's **Sets** tab and **Sets** in every page's footer, lists every LEGO® set in [Rebrickable](https://rebrickable.com/)'s catalogue, about 28,000, and marks **3D** the 1,260 or so that LDraw has modelled.
 
-![The gallery's Sets tab searching fire, with one filter on, Only with a 3D model: the search box, the theme pills, 23 sets of 28,441, and eight cards of fire stations, trucks and a plane, each marked 3D with its picture, name, who modelled it, part count, number, theme and year.](/docs/img/ldraw-library-sets.webp "brickworks.diy/library: the fire sets LDraw has modelled in 3D.")
+![The gallery's Sets tab searching fire, with Filters showing one on (only sets with a 3D model): the search box, the theme pills, 23 sets of 28,441, and the first eight cards, four to a row, of fire stations, trucks and a plane, each marked 3D with its picture, name, who modelled it, part count, number, theme and year.](/docs/img/ldraw-library-sets.webp "brickworks.diy/library: the fire sets LDraw has modelled in 3D.")
 
 1. Search by a set's number (`10497` finds 10497-1 first; `7519`, the sets whose number starts so), its name, its theme or who modelled it.
 2. Press a theme's pill to keep to it. **Filters** sets the order, the size, the years and the year within them, the theme inside the one chosen, only the sets with a 3D model, and minifigures.
@@ -86,7 +86,7 @@ Where LDraw has a model of the set, about 1,300 of them, its picture says **View
 
 Nothing of the 3D view is loaded until you ask for it, so the page opens as quickly as one without it. A set LDraw has not modelled keeps its picture and says **No 3D model of this set yet** under it.
 
-![The Boutique Hotel's page with LDraw's model of it turning in 3D where its picture was: Zoom out, Zoom in, Reset the view, Full screen and Back to the picture under it, Open in the app beside them, and beside it the set's name, Own, Want, Build it, Make your own version and its facts.](/docs/img/set-3d.webp "A set LDraw has modelled, turned in 3D on its own page.")
+![The Boutique Hotel's page with LDraw's model of it turning in 3D where its picture was: its zoom, Full screen and × back to the picture over its foot, and beside it the set's name, Own, Want, Add to a list, Build it, Open its parts in the studio, Design with these parts and its facts.](/docs/img/set-3d.webp "A set LDraw has modelled, turned in 3D on its own page.")
 
 ![On a phone, the Boutique Hotel in 3D in its page's square picture frame, its tools under it and Open in the app.](/docs/img/set-3d-phone.webp "The same on a phone: a finger across turns it, up or down scrolls the page.")
 
