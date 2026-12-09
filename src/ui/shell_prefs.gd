@@ -126,6 +126,11 @@ const DEFAULTS: Dictionary = {
 	# them (SideDock.make_resizable); 0 for the width the window gives them.
 	"parts_width": 0.0,
 	"properties_width": 0.0,
+	# A panel's stacked regions as the person split them (BwSplit, splitpanel):
+	# the split's id -> [the lower region's height, -1 for its usual one;
+	# folded to its header]. The parts' colours under the parts, the model's
+	# facts under the selection.
+	"splits": {},
 	# The timeline's zone under the model folded to its bar of the step it is
 	# on (panelfold, StepsBar.set_folded), as it was last left.
 	"timeline_folded": false,

@@ -22006,3 +22006,6 @@ msgstr "%s de lo que puede"
 
 msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
 msgstr "esfuerzos: el rojo carga más de lo que puede, el ámbar más de la mitad — señala una pieza para ver lo que carga"
+
+msgid "Drag to resize, double-click for the usual size"
+msgstr "Arrastra para cambiar el tamaño, doble clic para el tamaño habitual"

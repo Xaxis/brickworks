@@ -205,10 +205,34 @@ func fill() -> void:
 
 
 func _in(colour: PartLibrary.BrickColor, group: Array) -> bool:
+	return ColourPicker.in_group(colour, group)
+
+
+static func in_group(colour: PartLibrary.BrickColor, group: Array) -> bool:
 	if not (group[1] as Array).has(colour.drawn_as):
 		return false
 	var wanted: Variant = group[2]
 	return wanted == null or bool(wanted) == colour.is_transparent()
+
+
+## Every current colour's code, by kind as the picker lists them (Solid,
+## Transparent, …), each kind in palette order: the Parts panel's rows of
+## colours after its most built with, as they are pulled taller (PartsDock).
+static func current_codes(library: PartLibrary) -> Array[int]:
+	var out: Array[int] = []
+	if library == null:
+		return out
+	for group: Array in PartsBin.GROUPS:
+		var now: Array[PartLibrary.BrickColor] = []
+		for code: int in library.colors:
+			var colour: PartLibrary.BrickColor = library.colors[code]
+			if code in PartsBin.NOT_A_COLOUR or not in_group(colour, group) or not library.is_current(code):
+				continue
+			now.append(colour)
+		now.sort_custom(PartsBin._in_palette_order)
+		for colour: PartLibrary.BrickColor in now:
+			out.append(colour.code)
+	return out
 
 
 ## The part's own colours, first: those its sets have it in, each with how

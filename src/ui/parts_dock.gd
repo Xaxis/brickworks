@@ -259,6 +259,32 @@ var _hand_of: String = "-"
 var _hand_colour: int = -1
 ## The dock's width the palette was laid out at.
 var _hand_width: int = -1
+## At a desk the colours are the second region of a split under the parts
+## (BwSplit, splitpanel): their top edge drags. One row (the colour in use
+## and the colours last used), two out of the box (the most built with), more
+## rows as it is pulled up, then from [constant PICKER_FROM] the whole
+## picker (ColourPicker, the one the inspector's All colours shows) with its
+## search and groups. All colours grows it to the panel's height, and back.
+## The owner, 12-09: the colours under Parts could not be made taller, and
+## All colours was a second picker apart: "bad, inconsistent ui/ux".
+var _split: BwSplit
+## The colours' height from which the whole picker shows in place of rows.
+const PICKER_FROM := 240.0
+## The picker in the colours' place, made the first time there is room.
+var _docked: ColourPicker
+## How the colours are shown now: rows of swatches (how many), or the picker.
+var _hand_rows: int = 2
+var _picker_on: bool = false
+## The colours' height and fold before All colours grew them, to go back to.
+var _tall_before: float = -1.0
+var _folded_before: bool = false
+## Dresses a picker as the inspector's is (Main._dress_picker): the part
+## whose colours lead, the colour lit, "Only parts made in it".
+var dress_picker: Callable
+## The picker shown in place, for Main's checks and keys (its _colour_picker).
+signal picker_shown(picker: ColourPicker)
+## The part and colour the docked picker was last dressed for.
+var _picker_for: String = "-"
 ## The old bin, kept as the model of a set built from (PartsBin.build_from:
 ## the set's parts, what is left of each as the model is built, a booklet
 ## followed), which the browser shows: Main's _bin. My collection's Build
@@ -588,9 +614,11 @@ func _build() -> void:
 	# Never a part: the part in hand is lit in the grid.
 	_hand = PanelContainer.new()
 	_hand.name = "Palette"
-	_hand.theme_type_variation = &"DockFootInSheet" if by_finger else &"DockFoot"
+	# At a desk under the split's line, which is its one line (DockFootSplit).
+	_hand.theme_type_variation = &"DockFootInSheet" if by_finger else &"DockFootSplit"
 	column.add_child(_hand)
 	var hand_column := VBoxContainer.new()
+	hand_column.name = "PaletteColumn"
 	hand_column.theme_type_variation = &"ButtonStack"
 	_hand.add_child(hand_column)
 	var hand_row := HBoxContainer.new()
@@ -616,7 +644,7 @@ func _build() -> void:
 	_hand_all.focus_mode = Control.FOCUS_ACCESSIBILITY
 	_hand_all.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_hand_all.tooltip_text = tr("Every colour, with the sets each comes in")
-	_hand_all.pressed.connect(_on_swatch.bind(_hand_all))
+	_hand_all.pressed.connect(_all_pressed)
 	hand_row.add_child(_hand_all)
 	_hand_colours = GridContainer.new()
 	_hand_colours.name = "PaletteColours"
@@ -625,6 +653,19 @@ func _build() -> void:
 	# nearest to the right of a row's first swatch was a part's tile.
 	FocusGuard.along(_hand_colours)
 	hand_column.add_child(_hand_colours)
+	# At a desk: the parts over the colours, split by one handle (BwSplit).
+	# Under a finger the browser is a sheet's, its colours the Colour sheet's.
+	if not by_finger:
+		_hand_all.toggle_mode = true
+		_split = BwSplit.make("parts_colours", body, _hand, 96.0, tr("Colours"))
+		_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		column.add_child(_split)
+		hand_row.add_child(_split.fold_button())
+		_split.laid.connect(_fit_hand)
+		_split.folded.connect(func(_folded: bool) -> void: _fit_hand(_split.second_tall()))
+		body.minimum_size_changed.connect(_size_split, CONNECT_DEFERRED)
+		hand_row.minimum_size_changed.connect(_size_split, CONNECT_DEFERRED)
+		_size_split.call_deferred()
 
 
 ## Each control's look from the theme of the moment (dark or light), and the
@@ -1842,7 +1883,8 @@ func _show_hand() -> void:
 	var held: int = held_colour()
 	# Its room as the row below measures it (a finger's: what its sheet gives).
 	var width: int = roundi(LaidOut.offered(_hand_colours) if by_finger else _hand.size.x)
-	if held == _hand_colour and width == _hand_width and _hand_colours.get_child_count() > 0:
+	if held == _hand_colour and width == _hand_width and _hand_colours.get_child_count() > 0 \
+			and _hand_colours.get_child_count() == _hand_count():
 		_tip_hand()
 		return
 	_hand_colour = held
@@ -1858,14 +1900,20 @@ func _show_hand() -> void:
 	for child: Node in _hand_colours.get_children():
 		_hand_colours.remove_child(child)
 		child.queue_free()
+	# The whole picker in the colours' place: dressed for what is in hand or
+	# selected now, no swatches made under it.
+	if _picker_on:
+		_redress_picker()
+		_hand_width = -1
+		return
 	# Where its swatches are put away (a phone's sheet: PhoneShell's
-	# _mount_browser) none is made, and no part's colours file is read for
-	# their tips: read on the sheet's first open, it was most of a 104 ms
-	# frame (sheetspeed).
+	# _mount_browser; folded to its header at a desk) none is made, and no
+	# part's colours file is read for their tips: read on the sheet's first
+	# open, it was most of a 104 ms frame (sheetspeed).
 	if not _hand_colours.visible:
 		_hand_width = -1
 		return
-	var side: float = 44.0 if by_finger else 22.0
+	var side: float = 44.0 if by_finger else _swatch_side()
 	var gap: float = float(_hand_colours.get_theme_constant("h_separation"))
 	# Under a finger, the room its sheet gives it (LaidOut.offered), never the
 	# row's own width, which a row laid out wider holds wide with it: a
@@ -1878,15 +1926,13 @@ func _show_hand() -> void:
 	# ten of 22 took: under 1200 across the panel is 260, and ten of 22 with
 	# their gaps held the whole panel wider than that, cut at its right edge,
 	# tiles, search and all (uxaudit2, 1024 x 768).
-	var holder: SideDock = _side_dock()
-	if not by_finger and holder != null:
-		side = minf(side, floorf((holder.open_width() - 24.0 - gap * (PALETTE_ACROSS - 1)) / PALETTE_ACROSS))
 	var across: int = PALETTE_ACROSS if not by_finger else clampi(floori((room + gap) / (side + gap)), 4,
 		PALETTE_ACROSS)
 	_hand_colours.columns = across
 	var shown: int = 0
-	for code: int in PALETTE:
-		if shown >= (PALETTE.size() if not by_finger else across) or not library.colors.has(code):
+	var codes: Array = _hand_codes(across) if not by_finger else PALETTE
+	for code: int in codes:
+		if shown >= (_hand_count() if not by_finger else across) or not library.colors.has(code):
 			continue
 		var each: PartLibrary.BrickColor = library.color(code)
 		# A square of the colour, ringed in the accent when it is the one in
@@ -1925,6 +1971,195 @@ func _side_dock() -> SideDock:
 	while node != null and not node is SideDock:
 		node = node.get_parent()
 	return node as SideDock
+
+
+## A swatch's side at a desk: 22, or less where ten across with their gaps
+## would hold the panel wider than it is (under 1200 across the panel is
+## 260; uxaudit2, 1024 x 768).
+func _swatch_side() -> float:
+	var side: float = 22.0
+	var gap: float = float(_hand_colours.get_theme_constant("h_separation"))
+	var holder: SideDock = _side_dock()
+	if holder != null:
+		side = minf(side, floorf((holder.open_width() - 24.0 - gap * (PALETTE_ACROSS - 1)) / PALETTE_ACROSS))
+	return side
+
+
+## The colours a desk's rows show, in order: one row, the colour in use and
+## the colours last used (then the most built with); more, the most built
+## with, then every current colour by kind, as the picker orders them.
+func _hand_codes(across: int) -> Array:
+	if _hand_rows <= 1:
+		var recent: Array = Array(SimpleTray.colours())
+		return SimpleTray.row([held_colour()] + recent, PALETTE, across)
+	var out: Array = PALETTE.duplicate()
+	for code: int in ColourPicker.current_codes(library):
+		if not out.has(code):
+			out.append(code)
+	return out
+
+
+## How many swatches the rows hold at a desk.
+func _hand_count() -> int:
+	return _hand_rows * PALETTE_ACROSS if not by_finger else _hand_colours.get_child_count()
+
+
+## The split's sizes from the colours' own: folded, their header; at the
+## least, one row; out of the box, two (the palette desk.png draws); the
+## parts above keep their search, chips and a row of tiles.
+func _size_split() -> void:
+	if _split == null or not is_inside_tree():
+		return
+	var face: StyleBox = _hand.get_theme_stylebox(&"panel")
+	var pads: float = face.get_margin(SIDE_TOP) + face.get_margin(SIDE_BOTTOM) if face != null else 0.0
+	var head: float = _hand_head().get_combined_minimum_size().y
+	var gap: float = float(_hand_stack().get_theme_constant(&"separation"))
+	var side: float = _swatch_side()
+	var row_gap: float = float(_hand_colours.get_theme_constant(&"v_separation"))
+	_split.fold_tall = ceilf(pads + head)
+	_split.least_second = ceilf(pads + head + gap + side)
+	_split.default_tall = ceilf(pads + head + gap + side * 2.0 + row_gap)
+	var body: Control = _split.first()
+	_split.least_first = ceilf(body.get_combined_minimum_size().y + _grid._row_tall())
+	_split.queue_sort()
+	_fit_hand(_split.second_tall())
+
+
+func _hand_stack() -> VBoxContainer:
+	return _hand.get_child(0) as VBoxContainer
+
+
+func _hand_head() -> HBoxContainer:
+	return _hand_stack().get_child(0) as HBoxContainer
+
+
+## The rows that fit the colours at [param tall]: one at least.
+func _rows_for(tall: float) -> int:
+	var face: StyleBox = _hand.get_theme_stylebox(&"panel")
+	var pads: float = face.get_margin(SIDE_TOP) + face.get_margin(SIDE_BOTTOM) if face != null else 0.0
+	var room: float = tall - pads - _hand_head().get_combined_minimum_size().y \
+		- float(_hand_stack().get_theme_constant(&"separation"))
+	var row_gap: float = float(_hand_colours.get_theme_constant(&"v_separation"))
+	return maxi(1, floori((room + row_gap) / (_swatch_side() + row_gap)))
+
+
+## The colours shown as the split lays them [param tall] high: folded, their
+## header; rows as many as fit; from [constant PICKER_FROM], the picker. A
+## function of the height the split gave alone, never of what they show, so
+## showing more cannot move the split again.
+func _fit_hand(tall: float) -> void:
+	if _split == null:
+		return
+	var folded_now: bool = _split.is_folded()
+	var picker: bool = not folded_now and tall >= PICKER_FROM
+	var rows: int = 0 if folded_now or picker else _rows_for(tall)
+	if picker == _picker_on and rows == _hand_rows and _hand_colours.visible == (rows > 0):
+		return
+	_picker_on = picker
+	_hand_rows = rows
+	_hand_colours.visible = rows > 0
+	if picker and _docked == null:
+		_make_picker()
+	if _docked != null:
+		_docked.visible = picker
+	_hand_all.set_pressed_no_signal(picker)
+	# Laid out again on the next frame (_process).
+	_hand_of = "-"
+	if picker:
+		_redress_picker()
+		picker_shown.emit(_docked)
+
+
+## The one colour picker in the colours' place (ColourPicker): its search,
+## Recent, the part's own colours with their sets, every kind; a colour taken
+## as a swatch of the rows is (one rule: Main.pick_colour). It stays as a
+## colour is taken, lit on the new one.
+func _make_picker() -> void:
+	_docked = ColourPicker.new()
+	_docked.name = "DockedColours"
+	_docked.library = library
+	_docked.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_picker_for = "-"
+	if dress_picker.is_valid():
+		dress_picker.call(_docked)
+	_docked.picked.connect(_palette_pressed)
+	_hand_stack().add_child(_docked)
+	if builder != null:
+		builder.selection_changed.connect(func(_count: int) -> void:
+			if _picker_on:
+				_redress_picker())
+
+
+## The picker dressed for what is selected or in hand now: filled again when
+## the part whose colours lead changed, else the colour in use lit.
+func _redress_picker() -> void:
+	if _docked == null:
+		return
+	if dress_picker.is_valid():
+		dress_picker.call(_docked)
+	else:
+		_docked.part = builder.held_part if builder != null else ""
+		_docked.chosen = held_colour()
+	var key: String = "%s|%d" % [_docked.part, _docked.chosen]
+	if key == _picker_for:
+		return
+	var part_moved: bool = _picker_for.get_slice("|", 0) != _docked.part
+	_picker_for = key
+	if part_moved:
+		_docked.fill()
+	else:
+		_docked.light(_docked.chosen)
+
+
+## The colours' All colours: at a desk the colours grown in place to the
+## panel's height, the whole picker there; pressed again, back as they were.
+## Where they cannot grow (a short window), the picker by it (colours_wanted).
+func _all_pressed() -> void:
+	if _split == null:
+		colours_wanted.emit(_hand_all)
+		return
+	if _picker_on:
+		if _tall_before >= 0.0 and _tall_before < PICKER_FROM:
+			_split.set_second_tall(_tall_before)
+		else:
+			_split.reset()
+		if _folded_before:
+			_split.fold(true)
+		_tall_before = -1.0
+		return
+	if not show_all_colours():
+		_hand_all.set_pressed_no_signal(false)
+		colours_wanted.emit(_hand_all)
+
+
+## Every colour in place: the colours grown to the panel's height, the whole
+## picker there with the keys in its search (All colours, Shift+C). False
+## where it cannot be: no split (a phone's sheet), not in sight, or a panel
+## too short for the picker; the host shows its own then.
+func show_all_colours() -> bool:
+	if _split == null or not _split.is_visible_in_tree() or _split.most_second() < PICKER_FROM:
+		return false
+	if not _picker_on:
+		_tall_before = _split.asked_tall() if not _split.is_folded() else -1.0
+		_folded_before = _split.is_folded()
+		_split.grow_full()
+	_focus_picker.call_deferred()
+	return true
+
+
+func _focus_picker() -> void:
+	if _docked != null and _docked.is_visible_in_tree():
+		_docked.focus_search()
+
+
+## The colours' split (BwSplit), null under a finger: for a check.
+func colours_split() -> BwSplit:
+	return _split
+
+
+## The picker shown in the colours' place, or null.
+func docked_picker() -> ColourPicker:
+	return _docked if _picker_on else null
 
 
 ## Each swatch of the palette says its colour, and with a part in hand in how
@@ -2451,6 +2686,13 @@ func controls_by_name() -> Dictionary:
 	out["parts_all_colours"] = _hand_all
 	for swatch: Node in _hand_colours.get_children():
 		out["parts_hand_" + swatch.name.to_lower()] = swatch
+	# The line over the colours and their fold (BwSplit), and the picker
+	# grown in their place, by its own names ("colour find", "colour 4").
+	if _split != null:
+		out["split_parts_colours"] = _split.handle()
+		out["fold_parts_colours"] = _split.fold_button()
+	if _picker_on and _docked != null:
+		out.merge(_docked.controls_by_name())
 	# The tiles wholly in sight: the pool keeps a row past the grid's foot,
 	# bound and shown but cut off, which the page was told as off the window
 	# (app_a11y, once these reached it; at 85% a tile half under the foot too).

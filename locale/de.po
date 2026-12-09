@@ -22007,3 +22007,6 @@ msgstr "%s der Tragkraft"
 
 msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
 msgstr "Belastung: Rot trägt mehr, als es kann, Gelb über die Hälfte davon – zeige auf ein Teil, um zu sehen, was es trägt"
+
+msgid "Drag to resize, double-click for the usual size"
+msgstr "Ziehen ändert die Größe, Doppelklick stellt die übliche wieder her"
