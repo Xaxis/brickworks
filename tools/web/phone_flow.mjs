@@ -30,11 +30,14 @@
 //      (walk256 T1: the first tap opened them).
 //   5. Six of them tapped down on the baseplate.
 //   6. A door searched for and tapped down; a roof slope likewise.
-//   7. Select, then a brick tapped: selected. Colour: big swatches; blue
-//      tapped paints it (the part's colour read from the page).
+//   7. Select, then a brick tapped: selected. Colour: big swatches, the
+//      colour in hand in sight as they open; blue, tapped where it shows,
+//      paints it (the part's colour read from the page).
 //   8. Undo: the paint undone.
-//   9. Two fingers dragged across the model turn the view; spread, they zoom.
-//  10. A finger held on a part: its actions, the desktop's right-click menu.
+//   9. Two fingers dragged across the model turn the view; spread, they zoom,
+//      in the room the sheets leave the model.
+//  10. A finger held on a part, where it is drawn now: its actions, the
+//      desktop's right-click menu.
 //  11. More: every menu's commands.
 //
 // At every one of those the app is asked (window.brickworksAskPhone) for
@@ -152,6 +155,10 @@ try {
       }
       return at;
     };
+    // Whole on the screen and not cut off by its list: where a finger can
+    // see what it taps.
+    const inSight = (at) => Boolean(at) && !at.clipped && at.y - at.h / 2 >= 0
+      && at.y + at.h / 2 <= height && at.x - at.w / 2 >= 0 && at.x + at.w / 2 <= width;
     // What a finger has and what is said, asked of the app, and judged.
     const audit = async (what) => {
       await page.waitForTimeout(700);
@@ -316,7 +323,6 @@ try {
     const sideways = width > height;
     check(`Parts: ${sideways ? "a panel beside the model, on its side," : "a sheet half the screen high"} (${phone.sheet} ${phone.sheet_state})`,
       phone.sheet === "Parts" && phone.sheet_state === (sideways ? "side" : "half"));
-    const view = (await controls()).view;
     const handle = await where("phone_sheet_parts");
     if (sideways && handle) {
       check(`and the model beside it, past its edge (panel's right ${handle.x + handle.w / 2} of ${width})`,
@@ -424,12 +430,25 @@ try {
       await tap({ x: brick.x, y: brick.y });
       s = await until((now) => now.selected === 1, 6);
       check(`tapped: it is selected (${s.selected})`, s.selected === 1);
+      const own = (s.selected_colours || [])[0];
       await press("phone_colour");
       phone = await sheetNow();
       check(`Colour: the swatch sheet (${phone.sheet})`, phone.sheet === "Colour");
+      // It opens on the colour in hand, the common ones round it
+      // (ColourPicker.common): on its side, three swatches across, it
+      // opened at Solid's greys, the part's red a row under the foot and
+      // Blue sixteen (rel-m413).
+      const inHand = await where(`phone_swatch_${own}`, 5);
+      check(`it opens with the colour in hand in sight (${own}: ${inHand
+        ? `at ${inHand.x}, ${inHand.y}${inHand.clipped ? ", cut off by its list" : ""}` : "none"})`, inSight(inHand));
+      // Blue, brought into sight by a finger if the list cuts it off, and
+      // tapped only where it shows: given up on under the foot, it was
+      // tapped off the screen, nothing painted, and Undo took the roof back
+      // instead (rel-m413).
       const blue = await reach("phone_swatch_1");
       await audit("colours");
-      if (check("a blue swatch to tap", Boolean(blue))) {
+      if (check(`a blue swatch in sight to tap (${blue ? `at ${blue.x}, ${blue.y}${blue.clipped ? ", cut off by its list" : ""}` : "none"})`,
+        inSight(blue))) {
         const was = await page.evaluate(() => window.brickworksPhone && window.brickworksPhone.phone);
         await tap(blue);
         const painted = await until((now) => (now.selected_colours || []).includes(1), 6);
@@ -446,16 +465,22 @@ try {
 
       // 10. A finger held on it: its actions.
       // Held as a person holds: still, until something comes (a drawn frame
-      // on SwiftShader under load can take longer than the hold itself).
+      // on SwiftShader under load can take longer than the hold itself),
+      // where the part is drawn now: a sheet beside the model on its side
+      // gives the model the room beside it, and the part moves with it
+      // (held where it had been, the finger met the baseplate, rel-m413).
       // Under the studio's frame the ring of its actions comes up under the
       // finger (the radial menu, 12-06), its More the part's whole sheet as
       // the right-click menu has it (Main._radial_more).
-      await touch("touchStart", [{ x: brick.x, y: brick.y }]);
+      await page.waitForTimeout(1500);
+      const again = (((await layout()) || {}).targets || []).find((t) => t.brick === brick.brick) || brick;
+      await touch("touchStart", [{ x: again.x, y: again.y }]);
       let ring = [];
+      const theirs = (sheet) => Boolean(sheet) && !["Parts", "Colour", "More"].includes(sheet);
       for (let n = 0; n < 8; n++) {
         await page.waitForTimeout(500);
         ring = Object.keys(await controls()).filter((k) => k.startsWith("ring_"));
-        if (ring.length || (await sheetNow()).sheet) break;
+        if (ring.length || theirs((await sheetNow()).sheet)) break;
       }
       await touch("touchEnd", []);
       await page.waitForTimeout(600);
@@ -464,7 +489,7 @@ try {
       const more = ring.includes("ring_more") ? await where("ring_more", 5) : null;
       if (more) {
         await tap(more);
-        for (let n = 0; n < 8 && !(await sheetNow()).sheet; n++) await page.waitForTimeout(500);
+        for (let n = 0; n < 8 && !theirs((await sheetNow()).sheet); n++) await page.waitForTimeout(500);
       }
       phone = await sheetNow();
       check(`...its More: the part's actions (${phone.sheet})`, Boolean(phone.sheet)
@@ -478,9 +503,14 @@ try {
       check(`and nothing was taken off by the hold (${s.bricks} parts)`, s.bricks >= 8);
     }
 
-    // 9. Two fingers turn the view and spread to zoom.
+    // 9. Two fingers turn the view and spread to zoom, on the model: in the
+    // middle of the room the sheets leave it now, as the app says it (the
+    // whole view's middle, read with Parts up, stood at a sheet's edge).
+    await page.waitForTimeout(1000);
+    const room = ((await askApp(page, "Phone")) || {}).room || [0, 0, width, height];
     const before = (await state()).view || {};
-    const c = view ? { x: view.x, y: view.y } : { x: width / 2, y: height / 2 };
+    const c = { x: room[0] + room[2] / 2, y: room[1] + room[3] / 2 };
+    say(`the model's room ${room.join(", ")}: two fingers at ${Math.round(c.x)}, ${Math.round(c.y)}`);
     await touch("touchStart", [{ x: c.x - 40, y: c.y }, { x: c.x + 40, y: c.y }]);
     for (let n = 1; n <= 10; n++) {
       await touch("touchMove", [{ x: c.x - 40 + n * 12, y: c.y }, { x: c.x + 40 + n * 12, y: c.y }]);
