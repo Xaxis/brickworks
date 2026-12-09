@@ -505,6 +505,31 @@ def test_the_closed_names_are_what_the_code_names() -> None:
     assert "look_at_model" in names["mcp"] and "tabs" in names["mcp"]
 
 
+def test_a_persons_save_in_the_studio_is_counted() -> None:
+    # 0 save rows and 0 first_save from 11-18 to 12-09, the checks' saves too
+    # (growth1's FUNNEL.md): the tally waited for a write told as
+    # "user://models/...", and the studio tells the page the browser's path.
+    # Now the studio says the save itself, at the one place it is made.
+    store = (ROOT / "src/parts/model_store.gd").read_text()
+    found = re.search(r'^const SAVED_JS := "((?:[^"\\]|\\.)*)"$', store, re.M)
+    assert found, "the studio tells the page nothing at a save (ModelStore.SAVED_JS)"
+    said = json.loads(f'"{found.group(1)}"')
+    # Every save the person makes is said: the signal emitted in one place,
+    # beside the page's telling.
+    assert len(re.findall(r"\bsaved\.emit\(", store)) == 1
+    assert re.search(r"func _say_saved\(name: String\) -> void:\n(\t.*\n)*?\tsaved\.emit\(name\)", store)
+    assert "JavaScriptBridge.eval(SAVED_JS, true)" in store
+    done = subprocess.run(["node", "tests/fixtures/insights/save_check.mjs", said], cwd=ROOT, capture_output=True,
+                          text=True, timeout=60, stdin=subprocess.DEVNULL)
+    assert done.returncode == 0, done.stderr[-3000:]
+    got = json.loads(done.stdout.strip().splitlines()[-1])
+    assert got["studio"], got
+    # Two saves counted as two, the first once a visit; the account's own
+    # download of a model, a write under models/, is no save.
+    assert got["saves"] == [["model", 2]], got
+    assert got["first_saves"] == 1, got
+
+
 def test_every_name_the_studio_tells_the_page_is_kept() -> None:
     # The names a real studio told the page in tools/web/insights_flow.mjs
     # and the server once dropped: keys with spaces, keys picked from a list
