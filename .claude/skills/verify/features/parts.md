@@ -111,7 +111,9 @@ geometry in front of them.
   at 768 x 1024, 1024 x 768, 390 x 844 and 844 x 390. The touch sheet alone
   turns on `ColourPicker.common` (tabpaint, 12-09): Recent one row. (Until
   sideways, 12-09, a local named `common` shadowed that switch and every
-  picker listed Common twice.) A colour listed twice is "phone_swatch_N" by
+  picker listed Common twice; `onecommon probe`, src/dev/onecommon_probe.gd,
+  windowed 1440 x 900, holds one Common, Recent whole and the colour in use
+  leading.) A colour listed twice is "phone_swatch_N" by
   the copy nearer the top. `tabpaint probe`
   (`src/dev/tabpaint_probe.gd`, windowed, PROBE_SIZE each of the three, dark
   and light) needs Blue whole in sight unscrolled and a finger's tap on it to
