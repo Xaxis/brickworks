@@ -81,31 +81,23 @@ func _ready() -> void:
 	_bubble = PanelContainer.new()
 	_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bubble.visible = false
-	var face := StyleBoxFlat.new()
-	face.bg_color = Look.FACE
-	face.border_color = Look.ACCENT
-	face.set_border_width_all(1)
-	face.set_corner_radius_all(6)
-	face.content_margin_left = 12
-	face.content_margin_right = 12
-	face.content_margin_top = 8
-	face.content_margin_bottom = 10
-	face.shadow_color = Color(0, 0, 0, 0.45)
-	face.shadow_size = 8
-	_bubble.add_theme_stylebox_override("panel", face)
+	# A tooltip's face, the theme's of the moment (the frame's retheme
+	# redresses it with the app), its name the panels' title and its words
+	# the ink: it drew the dark panels' face with a blue edge and blue name
+	# of its own, dark in light (themefaces).
+	_bubble.theme = BwTheme.theme()
+	_bubble.theme_type_variation = &"Tooltip"
 	add_child(_bubble)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bubble.add_child(column)
 	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 13)
-	_title.add_theme_color_override("font_color", Look.ACCENT)
+	_title.theme_type_variation = &"PanelTitle"
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_title)
 	_body = Label.new()
 	_body.add_theme_font_size_override("font_size", 12)
-	_body.add_theme_color_override("font_color", Look.ROW_WORDS)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# Read out as it is said, by a screen reader that is running.
 	_body.accessibility_live = AccessibilityServer.LIVE_POLITE
