@@ -18,6 +18,13 @@
 ## the left panel's tabs, while the session's panel is lent here ([method
 ## lend_together]); the Inspector's tab takes the column back, the session
 ## going on, and the faces in the app bar bring its tab again.
+##
+## A tool's panel is a tab the same way (uxfixK, uxaudit6 item 1): Simulate,
+## Motions, Stress, Comments and the rest opened as a third column between the
+## parts and the inspector, each its own width and head, and left the model
+## about 490 of 1440. The tools' column is lent here ([method lend_tools]), its
+## tab the tool's name with its × ([method show_tool]); the Inspector's tab
+## shows the selection while the tool goes on, and the × closes the tool.
 extends PanelContainer
 
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
@@ -56,9 +63,17 @@ var tabs: Dictionary = {}
 ## Build together's page, shown in place of the Inspector's (the split).
 var _together_page: PanelContainer
 var _together_pad: MarginContainer
+var _together_lent: bool = false
+## The tools' column's page (lend_tools), its tab named for the tool open
+## (show_tool) and the tab's ×.
+var _tool_page: PanelContainer
+var _tool_close: Button
 var _chosen: String = "Inspector"
-## Told when a tab is pressed: the page chosen ("Inspector", "Together").
+## Told when a tab is pressed: the page chosen ("Inspector", "Together",
+## "Tool").
 signal page_chosen(page: String)
+## The tool's tab's × pressed: the tool open is to close.
+signal tool_closed
 
 const FoldRailScript := preload("res://src/ui/studio/fold_rail.gd")
 
@@ -102,7 +117,7 @@ func _ready() -> void:
 	_tabs_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tabs_row.visible = false
 	head_row.add_child(_tabs_row)
-	for page: String in ["Inspector", "Together"]:
+	for page: String in ["Inspector", "Together", "Tool"]:
 		var tab := Button.new()
 		tab.name = "panel_tab_" + page.to_lower()
 		StudioLook.dress(tab, &"PanelTab")
@@ -115,7 +130,22 @@ func _ready() -> void:
 		tab.pressed.connect(func() -> void:
 			choose(page)
 			page_chosen.emit(page))
-		_tabs_row.add_child(tab)
+		tab.visible = page == "Inspector"
+		if page == "Tool":
+			# The tool's name and its ×, as a document's tab has them: one
+			# pair, the × close against the words.
+			var pair := HBoxContainer.new()
+			pair.name = "ToolTab"
+			pair.add_theme_constant_override("separation", 0)
+			_tabs_row.add_child(pair)
+			pair.add_child(tab)
+			tab.visible = true
+			_tool_close = BwDialog.close_control(func() -> void: tool_closed.emit(), tr("Close the tool"))
+			_tool_close.name = "panel_tab_tool_close"
+			pair.add_child(_tool_close)
+			pair.visible = false
+		else:
+			_tabs_row.add_child(tab)
 		tabs[page] = tab
 	_count = Label.new()
 	_count.name = "Count"
@@ -232,6 +262,13 @@ func _ready() -> void:
 	_together_pad.name = "Pad"
 	_together_pad.theme_type_variation = &"PanelPad"
 	_together_page.add_child(_together_pad)
+	# The tools' column's page, the same way: the column scrolls itself.
+	_tool_page = PanelContainer.new()
+	_tool_page.name = "ToolPage"
+	StudioLook.dress(_tool_page, &"FramePage")
+	_tool_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tool_page.visible = false
+	column.add_child(_tool_page)
 	_facts_head.add_child(_split.fold_button())
 	_split.folded.connect(func(is_folded: bool) -> void: _facts.visible = not is_folded)
 	_facts.visible = not _split.is_folded()
@@ -376,27 +413,77 @@ func lend_together(panel: Control) -> void:
 		_together_pad.add_child(panel)
 		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var lent: bool = panel != null
-	_tabs_row.visible = lent
-	_title.visible = not lent
-	if not lent:
+	_together_lent = panel != null
+	(tabs["Together"] as Button).visible = _together_lent
+	_show_tabs()
+	if not _together_lent and _chosen == "Together":
 		choose("Inspector")
 
 
 ## Whether Build together's tab is beside the Inspector's.
 func together_lent() -> bool:
-	return _tabs_row.visible
+	return _together_lent
 
 
-## The page shown: "Inspector" or "Together" (only while lent). The count of
-## what is selected gives the two tabs its room in the 300-wide head: the
-## selection's card says it under them.
+## The tools' column lent as the Tool page, kept here whether or not a tool
+## is open ([param column] null: given back, out of the tree).
+func lend_tools(column: Control) -> void:
+	if column == null:
+		for child: Node in _tool_page.get_children():
+			_tool_page.remove_child(child)
+		show_tool("")
+		return
+	if column.get_parent() != _tool_page:
+		if column.get_parent() != null:
+			column.get_parent().remove_child(column)
+		_tool_page.add_child(column)
+	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
+## The tool's tab named [param words] ("Simulate", "Motions", "Stress"...),
+## its tooltip [param tip]; empty, the tab gone and the Inspector shown.
+func show_tool(words: String, tip: String = "") -> void:
+	var tab: Button = tabs["Tool"]
+	var pair: Control = tab.get_parent() as Control
+	if tab.text != words:
+		tab.text = words
+	tab.tooltip_text = tip
+	if _tool_close != null:
+		_tool_close.tooltip_text = tr("Close %s") % words if not words.is_empty() else ""
+	pair.visible = not words.is_empty()
+	_show_tabs()
+	if words.is_empty() and _chosen == "Tool":
+		choose("Inspector")
+
+
+## The tool's tab's words, empty while no tool is open.
+func tool_shown() -> String:
+	var tab: Button = tabs["Tool"]
+	return tab.text if (tab.get_parent() as Control).visible else ""
+
+
+## The tabs in the title's place while another page than the Inspector's is
+## there to choose.
+func _show_tabs() -> void:
+	var tool: bool = (tabs["Tool"].get_parent() as Control).visible
+	var any: bool = _together_lent or tool
+	_tabs_row.visible = any
+	_title.visible = not any
+	_count.visible = not any
+
+
+## The page shown: "Inspector", "Together" or "Tool" (each only while lent).
+## The count of what is selected gives the tabs its room in the 300-wide
+## head: the selection's card says it under them.
 func choose(page: String) -> void:
-	if page != "Together" or not _tabs_row.visible:
+	if page == "Together" and not _together_lent or page == "Tool" and tool_shown().is_empty() \
+			or page not in ["Together", "Tool"]:
 		page = "Inspector"
 	_chosen = page
 	_split.visible = page == "Inspector"
 	_together_page.visible = page == "Together"
+	_tool_page.visible = page == "Tool"
 	_count.visible = not _tabs_row.visible
 	for name_of: String in tabs:
 		(tabs[name_of] as Button).set_pressed_no_signal(name_of == page)
@@ -414,7 +501,10 @@ func controls_by_name() -> Dictionary:
 	out["fold_right"] = _fold
 	if _tabs_row.visible:
 		for page: String in tabs:
-			out["panel_tab_" + page.to_lower()] = tabs[page]
+			if (tabs[page] as Button).is_visible_in_tree():
+				out["panel_tab_" + page.to_lower()] = tabs[page]
+		if _tool_close != null and _tool_close.is_visible_in_tree():
+			out["panel_tab_tool_close"] = _tool_close
 	if _split.handle().is_visible_in_tree():
 		out["split_inspector_model"] = _split.handle()
 		out["fold_inspector_model"] = _split.fold_button()

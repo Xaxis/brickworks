@@ -2726,8 +2726,11 @@ func _build() -> void:
 	_hold.visible = false
 	foot.add_child(_hold)
 	foot.add_child(HSeparator.new())
-	var rendering := HBoxContainer.new()
-	rendering.add_theme_constant_override("separation", 6)
+	# Its choices go on to a second line where the column is narrow (the
+	# right column's 300, uxfixK): one row, they held it 435 wide.
+	var rendering := HFlowContainer.new()
+	rendering.add_theme_constant_override("h_separation", 6)
+	rendering.add_theme_constant_override("v_separation", 6)
 	foot.add_child(rendering)
 	_render = _button(rendering, "Render animation", func() -> void: render_animation(),
 		"Draw the chosen motion and keep it: an animated WebP, and on the desktop the frames and an MP4")

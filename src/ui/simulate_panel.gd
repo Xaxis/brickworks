@@ -2394,10 +2394,12 @@ func _for_a_finger(column: VBoxContainer, playing: Control) -> void:
 	column.move_child(playing, at)
 	column.move_child(_scrub_row, at + 1)
 	# Where in the cycle, whole: "Crank at 75°" was cut to "Crank a", the
-	# slider's least width pushing it past the sheet's edge. The slider takes
-	# what the words leave.
-	_at.clip_text = false
+	# slider's least width pushing it past the sheet's edge. The two share
+	# the row, the words two parts of five; they stay clipped (never wrapped
+	# a letter a line by the sheet's fitting), with room for the words.
 	_at.custom_minimum_size.x = 0.0
+	_at.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_at.size_flags_stretch_ratio = 0.67
 	_scrub.custom_minimum_size.x = 0.0
 	# The program next, under the player (hubprogram): Run a fingertip tall
 	# beside its title, the box four lines of 14-point type the sheet's

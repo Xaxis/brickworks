@@ -116,6 +116,16 @@ func _read(panel: Control, drawn: bool) -> void:
 		and head == title.get_parent() and fold.get_index() == 0)
 	if not drawn or not panel.is_visible_in_tree() or title == null:
 		return
+	# In the right column's tab (uxfixK): the column folds by its own chevron
+	# and the tab says the tool's name, so the panel's chevron and title stand
+	# down. The Booklet keeps its column beside the page, chevron and all.
+	if bool(_main.call("_tools_lent")):
+		var inspector: Control = (_main.get("_frame") as Node).get("inspector")
+		var tab: String = str(inspector.call("tool_shown"))
+		_check("%s: in the right column, its chevron and title stand down and its tab says \"%s\""
+			% [_named(panel), tab], not fold.is_visible_in_tree() and not title.is_visible_in_tree()
+			and not tab.is_empty())
+		return
 	var top: float = panel.get_global_rect().position.y
 	var at: Rect2 = fold.get_global_rect()
 	var words: Rect2 = title.get_global_rect()
