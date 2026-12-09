@@ -852,16 +852,10 @@ func _lay_cards() -> void:
 
 func _card(card: Dictionary, first: bool) -> Control:
 	var panel := PanelContainer.new()
-	var face := StyleBoxFlat.new()
-	face.bg_color = Color(1, 1, 1, 0.04)
-	face.border_color = Color(1, 1, 1, 0.1)
-	face.set_border_width_all(1)
-	face.set_corner_radius_all(5)
-	face.content_margin_left = 8
-	face.content_margin_right = 8
-	face.content_margin_top = 8
-	face.content_margin_bottom = 8
-	panel.add_theme_stylebox_override("panel", face)
+	# The theme's card, as My collection's sets are: a face drawn by hand in
+	# white at 4% had no edge at all in light (phone390's pictures), and its
+	# Open and Put in this model stood loose on the sheet.
+	panel.theme_type_variation = &"Card"
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 3)
 	panel.add_child(column)
