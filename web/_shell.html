@@ -34,7 +34,12 @@
   (tools/web/coming_soon_check.mjs). Account says Sign in until you are,
   then is your avatar (web/follow.js). Under 900 px: the mark, Open the
   studio and Menu, which holds the links, then Plans, Desktop app and Sign
-  in.
+  in. Menu is an icon button, three lines named "Menu", as the app draws
+  its menu (uxfixM: it was the word in a box beside the magnifier).
+
+  A page whose head has a search of its own for "/" (the gallery and its
+  tabs, /search) shows that one alone: the header's steps back there
+  (site.css "One search a page"), so the page never has two boxes.
 
   And the site's one search, after the mark, where sites put theirs
   (headsearch, 2026-12-06: no page had one; GitHub, Printables and Reddit
@@ -106,7 +111,7 @@
 			<a class="cta ghost" href="/profile?sign-in" data-account>Sign in</a>
 		</nav>
 		<details class="menu">
-			<summary>Menu</summary>
+			<summary class="icon-btn" aria-label="Menu"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
 			<div class="menu-list">
 				<nav aria-label="Menu">
 					<a href="/gallery">Gallery</a>

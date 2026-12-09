@@ -360,7 +360,7 @@ func _ready() -> void:
 	_where.modulate = Color(1, 1, 1, 0.85)
 	words.add_child(_where)
 	_close = _button("×", "Close")
-	_close.accessibility_name = "Close where the part goes"
+	Icons.glyph_button(_close, "close", "Close where the part goes")
 	_close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_close.pressed.connect(func() -> void:
 		hide_card()

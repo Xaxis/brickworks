@@ -465,7 +465,9 @@ const CONTEXT: Dictionary = {
 		"select_submodel", "select_connected", "-", "copy", "duplicate", "delete", "-", "hide", "isolate",
 		"-", "paint", "-", "step_prev", "step_next", "step_to", "-", "comments", "together_point", "-",
 		"show_properties"],
-	"step": ["step_name", "-", "step_close", "step_new", "-", "step_earlier", "step_later",
+	# The timeline's and the Steps list's one menu on a step (uxaudit6 #3):
+	# every edit Edit steps has, in its words.
+	"step": ["step_name", "-", "step_close", "step_new", "step_to", "-", "step_earlier", "step_later",
 		"step_merge", "step_delete", "-", "instructions", "booklet_preview", "parts_list"],
 	"empty": ["paste", "-", "select_all", "select_none", "-", "show_all", "unlock", "-", "fit_model",
 		"view_default", "grid", "-", "suggest_sections", "explode", "-", "palette"],

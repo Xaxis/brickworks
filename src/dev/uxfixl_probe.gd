@@ -493,8 +493,15 @@ func _phone_sheet(theme: String) -> void:
 	var clear: Texture2D = search.get_theme_icon(&"clear") if search != null else null
 	var k: float = Phone.per_point(root)
 	var points: float = clear.get_width() / k if clear != null else 0.0
-	_check("the search's clear × is the desk's size, %.1f points (the desk's 12 units)" % points,
-		absf(points - 12.0) <= 1.0)
+	_check("the search's clear × is the desk's size, %.1f points (the desk's 15 units, the one × drawn smaller)"
+		% points, absf(points - 15.0) <= 1.0)
+	# The top bar's Share: its picture held to its role's icon_max_width, by
+	# the point too (it was 18 units, half its word).
+	var share: Button = phone.controls_by_name().get("phone_share") as Button
+	var share_points: float = 0.0
+	if share != null and share.icon != null:
+		share_points = minf(share.icon.get_width(), share.get_theme_constant(&"icon_max_width")) / k
+	_check("Share's picture beside its word is %.1f points (18)" % share_points, absf(share_points - 18.0) <= 1.5)
 	# The sheet's own × too; and a dialog, drawn by the point whole, keeps its
 	# × the desk's 16, never that size twice.
 	var sheet_close: Button = (phone.get("_parts") as Control).find_child("*Close*", true, false) as Button
