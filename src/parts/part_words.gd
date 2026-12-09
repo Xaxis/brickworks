@@ -424,7 +424,10 @@ const WITH_WORDS: Array[String] = ["with", "mit", "avec", "con"]
 ## where they fit): whole where it fits; else its short form, "with" left out
 ## ("Brick 1×1 Stud on 1 Side"); else its kind and size kept and as much of
 ## its end as fits, the middle giving way ("Brick 1×1 … Stud on 1 Side");
-## else the size and the end ("1×1 … on 1 Side"); else the end alone. A name
+## else the size and the end ("1×1 … on 1 Side"); else the end alone. A
+## print ("… Pattern") loses "Pattern" and "Minifig" and keeps its start,
+## what it pictures ("Head Blue Sunglasses", "Head Beard, Happy/Angry …"); a
+## figure's part loses "Minifig" ("Hair Short Curly"). A name
 ## is its kind and size, then what sets it apart, so a row cut at its end
 ## ("Brick 1×1 …", "Glass for …") lost the very words that tell one part from
 ## the next (the lead, 12-09, the corner shop's Model tab). The whole name is
@@ -442,6 +445,23 @@ static func cut(name: String, fits: Callable) -> String:
 		short.append(word)
 	if dropped and bool(fits.call(" ".join(short))):
 		return " ".join(short)
+	# LDraw's words every one of their kind has, which the row's picture
+	# shows: a print's "Pattern" at its end, a figure part's "Minifig" first.
+	if short.size() > 2 and short[short.size() - 1] == "Pattern":
+		short.remove_at(short.size() - 1)
+		# A print is told apart by what it pictures, said first after "with"
+		# ("Minifig Head Blue Sunglasses"): its start kept, cut at its end.
+		if short.size() > 2 and short[0] == "Minifig":
+			short.remove_at(0)
+		for most: int in range(short.size(), 1, -1):
+			var text: String = " ".join(short.slice(0, most)) + ("" if most == short.size() else " …")
+			if bool(fits.call(text)):
+				return text
+		return short[0] + " …"
+	if short.size() > 2 and short[0] == "Minifig":
+		short.remove_at(0)
+		if bool(fits.call(" ".join(short))):
+			return " ".join(short)
 	if short.size() < 3:
 		return " ".join(short)
 	# The head: the kind and the first size that is not the name's last word

@@ -290,7 +290,9 @@ func _model_tab(theme: String) -> void:
 		var wide: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if text != full:
 			fitted.append("%s -> %s" % [full, text])
-		if wide > room + 4.0 or text.ends_with("…") or text.ends_with("...") or text.ends_with(" …"):
+		# A print is told apart by what it pictures, said first: its end may go.
+		var print_cut: bool = full.ends_with(" Pattern") and text.ends_with(" …")
+		if wide > room + 4.0 or ((text.ends_with("…") or text.ends_with("...")) and not print_cut):
 			names_cut.append("%s (%.0f in %.0f)" % [text, wide, room])
 	print("  fitted names: ", "; ".join(fitted.slice(0, 12)))
 	_check("%s: no eye or lock at rest on %d part rows (%d), each name whole or fitted keeping its end (%d fitted; cut: %s)" % [
