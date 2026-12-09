@@ -14,7 +14,7 @@ This walks through one small model, from an empty baseplate to a link you can se
 
 Came from somebody's model? **Open in the studio** on its page brings you here with that model as your own copy, and offers **Recolour a part**, **Add a part** and **Build it** to start with ([a copy to change](/docs/model-pages#open)); the steps below work on it the same way.
 
-![The Brickworks window with Build your first model under way on an empty baseplate. Numbered outlines mark 1, the menus and the model's tab along the top; 2, the tool bar; 3, Parts on the left, with Brick 2 x 4 ringed; 4, the view cube; 5, a card beside the brick's glowing place on the baseplate, which says the next step.](/docs/img/first-model-window.webp "The window: 1 menus and tabs, 2 tool bar, 3 Parts, 4 view cube, 5 the card by the glow, where Build your first model says what to do next.")
+![The Brickworks window with Build your first model under way on an empty baseplate. Numbered outlines mark 1, the menus and the model's tab along the top; 2, the tool bar; 3, Parts on the left, with Brick 2 x 4 ringed; 4, the view cube; 5, a card by the brick's glowing place, which says the next step.](/docs/img/first-model-window.webp "The window: 1 menus and tabs, 2 tool bar, 3 Parts, 4 view cube, 5 the card by the glow, where Build your first model says what to do next.")
 
 > [!TIP]
 > Lost? Press [[Ctrl+K]] (**Help › Search commands and parts**) and type what you want to do: *save*, *mirror*, *steps*. Each row says its key and its menu, and [[Enter]] runs it.
