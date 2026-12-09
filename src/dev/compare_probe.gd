@@ -132,14 +132,15 @@ func _eight_changes() -> void:
 	var before: Image = await _shot("before")
 	# File › Compare › Compare with…, from the menu, and the newest save's
 	# Compare. File › Compare is the row after Versions… (subexport).
-	var file_menu: PopupMenu = _shell.menu("File").get_popup()
-	var compares: PopupMenu = file_menu.get_node_or_null("compares") as PopupMenu
-	var compare_row: int = file_menu.get_item_index(_shell.menu_id("versions")) + 1
-	_check("File › Compare, after Versions…, has Compare with… (%s)"
+	# Tools › Compare since menus2 (12-06), after Render queue, as keys3 reads it.
+	var tools_menu: PopupMenu = _shell.menu("Tools").get_popup()
+	var compares: PopupMenu = tools_menu.get_node_or_null("compares") as PopupMenu
+	var compare_row: int = tools_menu.get_item_index(_shell.menu_id("render_queue")) + 1
+	_check("Tools › Compare, after Render queue, has Compare with… (%s)"
 		% Keymap.menu_row("compare"), compares != null and _shell.menu_id("compare") >= 0
-		and file_menu.get_item_submenu_node(compare_row) == compares
+		and tools_menu.get_item_submenu_node(compare_row) == compares
 		and compares.get_item_index(_shell.menu_id("compare")) == 0)
-	(compares if compares != null else file_menu).id_pressed.emit(_shell.menu_id("compare"))
+	(compares if compares != null else tools_menu).id_pressed.emit(_shell.menu_id("compare"))
 	await _frames(10)
 	var dialog: Dictionary = _shell.versions.page_state()
 	_check("it lists the saves to compare with (%d rows, comparing %s)" % [
