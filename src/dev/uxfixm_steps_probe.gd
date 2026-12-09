@@ -337,6 +337,34 @@ func _at_a_desk(again: bool = false) -> void:
 		menu.hide()
 	steps.call("_set_editing", false)
 	await _frames(6)
+	# The step lines on the status line in sentence case (uxaudit6 #0: "made a
+	# new step of 1 part; now in step 21", "step 20 is done: ...").
+	if one >= 0:
+		depth = builder.history_depth()
+		builder.select_brick(one, false)
+		await _frames(6)
+		shell.edit_steps("new")
+		await _settle()
+		var said_new: String = str(shell.bar.get("_status").text)
+		_check("New step on a part: the line a sentence (\"%s\")" % said_new,
+			said_new.begins_with("Made a new step of 1 part; now in step"))
+		await _shot("7_step_line_new")
+		if builder.history_depth() > depth:
+			shell.run("undo")
+			await _settle()
+		builder.clear_selection()
+		builder.selection_changed.emit(0)
+		await _frames(6)
+	depth = builder.history_depth()
+	shell.edit_steps("close")
+	await _settle()
+	var said_done: String = str(shell.bar.get("_status").text)
+	_check("Next step with nothing put down: the line a sentence (\"%s\")" % said_done,
+		said_done.begins_with("Step ") and said_done.contains(" is done: the next part starts step "))
+	await _shot("8_step_line_done")
+	if builder.history_depth() > depth:
+		shell.run("undo")
+		await _settle()
 
 
 func _phone_strip() -> void:
