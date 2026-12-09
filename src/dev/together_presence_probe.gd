@@ -197,11 +197,25 @@ func _presence(look: String) -> void:
 			_check("Inspector takes the column back, the session going on",
 				not dialog.is_visible_in_tree() and _together.live and faces.is_visible_in_tree())
 			# The Inspector is a split (selection over the model's facts,
-			# splitpanel): whole again under its tab, its grip there.
+			# splitpanel): whole again under its tab, the facts in it (nothing
+			# selected, the facts alone and no grip, as splitpanel has it); a
+			# part selected, its grip in reach.
 			var split: Control = inspector.call("model_split") if inspector.has_method("model_split") else null
-			_check("...the Inspector's split whole again, its grip in reach",
+			var facts: Control = inspector.find_child("fact_parts", true, false) as Control
+			_check("...the Inspector's split whole again, the model's facts in it",
 				split == null or (split.is_visible_in_tree() and _inside(split, inspector)
-				and (inspector.call("controls_by_name") as Dictionary).has("fold_inspector_model")))
+				and facts != null and facts.is_visible_in_tree()))
+			if split != null:
+				var standing: Array = _world.bricks()
+				var part: int = (standing.back() as BrickWorld.Brick).id if not standing.is_empty() else 0
+				var builder: Builder = _main.get("_builder")
+				if part != 0:
+					builder.select_brick(part, false)
+				await _frames(20)
+				_check("...a part selected, the split's grip in reach beside the Together tab",
+					part == 0 or (inspector.call("controls_by_name") as Dictionary).has("split_inspector_model"))
+				builder.clear_selection()
+				await _frames(10)
 		if look == "dark":
 			await _simple_and_back()
 	else:
