@@ -320,9 +320,10 @@ func _set_down() -> void:
 	await _click(_panel().call("controls_by_name").get("stress_lift"))
 	await _weighed()
 	var fields: Dictionary = _panel().call("fields")
-	_check("Lift off: the model stands, Stress's own list back: \"%s\"" % fields.get("count", ""),
-		not _lifting() and not bool(fields.get("lift", true))
-		and not bool(fields.get("lifted", true)) and str(fields.get("count", "")).contains("past working load")
+	_check("Lift off: the model stands, Stress's own list back: \"%s\" (%s)" % [fields.get("count", ""),
+		fields.get("tally", "")], not _lifting() and not bool(fields.get("lift", true))
+		and not bool(fields.get("lifted", true)) and str(fields.get("tally", "")).contains("past working load")
+		and str(fields.get("head", "")) == "Weakest joints"
 		and _tinted(_held_tint()).is_empty())
 	_shell.run("stress")
 	await _weighed()

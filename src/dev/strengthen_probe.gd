@@ -381,7 +381,8 @@ func _tips_whole() -> void:
 	var shown: Dictionary = panel.call("fields")
 	var fix: Variant = panel.get("fix")
 	_check("Stress says it tips whole, no joint near: \"%s\" / \"%s\"" % [shown["count"], shown["tips"]],
-		str(shown["count"]).begins_with("0 past working load · 0 near it")
+		str(shown["tally"]).begins_with("0 past working load · 0 near it")
+		and str(shown["count"]).begins_with("Tips over:")
 		and str(shown["tips"]).begins_with("The whole model tips over"))
 	_check("...and with no row stepped to, offers a foot: \"%s\"" % shown["offer"], fix != null
 		and str(fix.get("kind")) == "foot" and bool(shown["strengthen"])
