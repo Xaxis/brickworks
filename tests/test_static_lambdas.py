@@ -38,6 +38,8 @@ SAFE = {
     "src/net/page_fetch.gd:_the": "the web build's alone, whose page is closed, never quit by the engine",
     "src/prints/stickers.gd:_drawn": "its BrickGrid's measure is stickers.gd's own lambda, freed with this static",
     "src/render/fiber.gd:_running": "held only while a run is under way, and null again at its end",
+    "src/parts/part_words.gd:name_of": "only ever a method of the catalogue (PartLibrary._name_of), set as it"
+        " loads: a method's Callable is an object id and a name, never a lambda",
 }
 
 STATIC = re.compile(r"^static var (\w+)\s*(?::\s*([^=:\n]*[^=:\s]))?\s*(:=|=|:)?\s*(.*)$")

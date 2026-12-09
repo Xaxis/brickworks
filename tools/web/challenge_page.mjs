@@ -84,13 +84,18 @@ export function judged(d, want) {
   } else {
     say(`no Enter while it is ${want.state}`, !d.enter && d.share);
   }
-  const counts = want.groups || {};
-  const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+  const total = Object.values(want.groups || {}).reduce((sum, n) => sum + n, 0);
   if (total) say(`its numbers: ${JSON.stringify(d.numbers)}`, d.numbers.entries === String(total));
+  // want.assistant false: a browser that never turned the assistant on is
+  // shown the hand group alone (web/challenge.js shownGroups).
+  const ways = want.assistant === false ? ["hand"] : ["hand", "assistant"];
+  const counts = Object.fromEntries(Object.entries(want.groups || {}).filter(([way]) => ways.includes(way)));
+  const names = { hand: "Built by hand", assistant: "Built with the assistant" };
   const shownWay = want.shown || Object.entries(counts).find(([, n]) => n > 0)?.[0] || "hand";
   say(`the groups as tabs with their counts: ${JSON.stringify(d.tabs.map((one) => [one.way, one.name, one.n, one.selected]))}`,
-    d.tablist === "tablist" && d.tabs.length === 2
-    && d.tabs[0].way === "hand" && d.tabs[0].name === "Built by hand" && d.tabs[1].way === "assistant" && d.tabs[1].name === "Built with the assistant"
+    d.tablist === "tablist" && d.tabs.length === ways.length
+    && ways.every((way, n) => d.tabs[n].way === way && d.tabs[n].name === names[way])
+    && (want.assistant !== false || !d.groups.assistant)
     && d.tabs.every((one) => one.n === (counts[one.way] ? String(counts[one.way]) : "") && one.controls === `group-${one.way}`)
     && d.tabs.filter((one) => one.selected).map((one) => one.way).join() === shownWay
     && Object.entries(counts).every(([way, n]) => (d.groups[way]?.entries || []).length === n && d.groups[way].shown === (way === shownWay)));

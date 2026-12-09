@@ -46,12 +46,23 @@ def test_controls_and_mark_are_the_sites() -> None:
     assert chip and _const("MARK") == float(chip.group(1))
 
 
-def test_ground_is_the_sites_bg() -> None:
-    found = re.search(r"^const GROUND := Color\(([0-9.]+), ([0-9.]+), ([0-9.]+)", GD, re.M)
-    assert found
-    ground = tuple(float(v) for v in found.groups())
-    bg = _css_colour("--bg")
-    assert all(abs(a - b) < 0.003 for a, b in zip(ground, bg)), (ground, bg)
+def test_ground_is_the_bars_panel_of_the_moment() -> None:
+    """The header stands on the frame's bars' ground, light or dark as every
+    zone is (studio3; themefaces drew it from one place): the theme's panel,
+    which is the site's --panel, and the line role along its foot. It was the
+    site's --bg as a constant the desk's bar and the phone's each painted over."""
+    ground = GD[GD.index("static func ground("):]
+    ground = ground[:ground.index("\n\n\n")]
+    assert 'face.bg_color = BwTokens.colour("panel", BwTheme.dark)' in ground, ground
+    assert 'face.border_color = BwTokens.colour("line", BwTheme.dark)' in ground, ground
+    assert not re.search(r"^const GROUND", GD, re.M)
+    tokens = (ROOT / "ui/theme/bw_tokens.gd").read_text()
+    dark_panel = re.search(r'const DARK[^}]*"panel": "#([0-9a-f]{6})"', tokens, re.S)
+    assert dark_panel
+    hex_ = dark_panel.group(1)
+    panel = tuple(int(hex_[n:n + 2], 16) / 255.0 for n in (0, 2, 4))
+    site = _css_colour("--panel")
+    assert all(abs(a - b) < 0.003 for a, b in zip(panel, site)), (panel, site)
 
 
 def test_every_mode_keeps_it() -> None:

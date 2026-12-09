@@ -4129,7 +4129,6 @@ func _on_script_error(said: String, lines: PackedStringArray) -> void:
 		_error_notice = RestoreNotice.new()
 		_error_notice.key = "error_got_it"
 		_error_notice.title = "Error"
-		_error_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_error_notice)
 	_error_notice.offer_report(func() -> void: _shell.report_bug("notice", lines, said))
 	_error_notice.tell("Something went wrong in Brickworks. Report this, and what it was doing goes with it.")
@@ -4235,6 +4234,24 @@ func _make_challenge_line() -> void:
 	if _share_panel_made != null:
 		_share_panel_made.set("challenge_line", _challenge_line)
 	_challenge_line.call("ask")
+
+
+## What the challenge's line is about (ChallengeLine.about): the month's
+## challenge open now or this week's quick build, {} for none or before the
+## line is made. Its commands ask it (Shell: challenge, challenge_enter).
+func challenge_about() -> Dictionary:
+	if _challenge_line == null or not is_instance_valid(_challenge_line):
+		return {}
+	return _challenge_line.call("about")
+
+
+## Tools › This month's challenge…: its rules over the model, ticked on it,
+## with Test it, Publish to enter and See the challenge (ChallengeLine). The
+## command search had nothing for "challenge" (uxaudit5): it was only a line
+## of the bell's, gone once read.
+func open_challenge() -> void:
+	if not challenge_about().is_empty():
+		_challenge_line.call("open_now")
 
 
 ## A build watched live has ended (Together.watched_ended): where it got to
@@ -6361,7 +6378,6 @@ func _ask_prompt(template: String) -> void:
 		_prompt_notice = RestoreNotice.new()
 		_prompt_notice.key = "prompt_got_it"
 		_prompt_notice.title = "Challenge"
-		_prompt_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_prompt_notice)
 		# About the copy, not whatever is opened or begun after it.
 		_bar.opened.connect(func(_bricks: int) -> void: _prompt_notice.dismiss())
@@ -8261,23 +8277,27 @@ var _tab_files: Dictionary = {}
 ## A tab's title: its model's, or what tabs.json said of one not read yet.
 func _title_of(view: DocView) -> String:
 	var title: String = _named(view)
-	if title != ModelStore.UNTITLED:
+	# Numbered as every editor numbers its files of one name, the lowest number
+	# no other open tab of that name has: two tabs both "Untitled" could not be
+	# told apart (the lead, 12-07), nor "House" and "House" after one file was
+	# imported twice (uxaudit5). The tab's words only: the model's name, and
+	# what a Save writes, stay its own until the builder names it (polish6:
+	# "House 2" was written into an untouched copy's file), and an untouched
+	# Untitled is still nobody's work (DocumentManager.untouched).
+	var key: String = Names.key(title)
+	if view.numbered_as != key:
+		view.numbered_as = key
 		view.untitled = 0
-		return title
-	# Numbered as every editor numbers its new files, the lowest number no
-	# other open Untitled tab has: two tabs both "Untitled" could not be told
-	# apart (the lead, 12-07). The tab's words only: the model's name stays
-	# Untitled, so a name the person types is never given a number, and an
-	# untouched Untitled is still nobody's work (DocumentManager.untouched).
 	if view.untitled <= 0:
 		var taken: Dictionary = {}
 		for other: DocView in _docs.views:
-			if other != view and other.untitled > 0 and _named(other) == ModelStore.UNTITLED:
+			if other != view and other.untitled > 0 and other.numbered_as == key \
+					and Names.key(_named(other)) == key:
 				taken[other.untitled] = true
 		view.untitled = 1
 		while taken.has(view.untitled):
 			view.untitled += 1
-	return ModelStore.UNTITLED if view.untitled == 1 else "%s %d" % [ModelStore.UNTITLED, view.untitled]
+	return title if view.untitled == 1 else "%s %d" % [title, view.untitled]
 
 
 ## [param view]'s model's own name, no number given: its title, or as tabs.json
@@ -9103,18 +9123,24 @@ func _build_ui() -> void:
 	# while. The banner for a sub-assembly being edited and the offer to
 	# seat old parts lay over its top middle, where a click meant for a
 	# part landed on them. Shown only while something in it is.
+	# In the theme of the moment as the frame's bars are (the frame's
+	# retheme redresses it with the app): it drew a dark ground of its own,
+	# which crossed the top of a light studio (themefaces).
 	_notices = PanelContainer.new()
-	var strip := StyleBoxFlat.new()
-	strip.bg_color = Color(0.11, 0.12, 0.14, 0.94)
-	strip.border_color = Color(1, 1, 1, 0.08)
-	strip.border_width_bottom = 1
-	strip.content_margin_top = 4
-	strip.content_margin_bottom = 4
-	_notices.add_theme_stylebox_override("panel", strip)
+	_notices.theme = BwTheme.theme()
+	_notices.theme_type_variation = &"FrameNotices"
+	# A tablet's and a phone's layout has no frame to redress it: it follows
+	# a turn itself, its lines with it.
+	BwTheme.follows(_notices)
 	_notices.visible = false
 	var notes := VBoxContainer.new()
 	notes.add_theme_constant_override("separation", 4)
+	# Every line of the strip one width, centred: the strip's own, up to
+	# NOTICE_WIDE (_fit_notices). Each was as wide as its words made it,
+	# the update's wider than the rest (the lead, 12-09).
+	notes.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.add_child(notes)
+	_notices.resized.connect(_fit_notices)
 	# A note enters the tree again when the strip is lent to Simple's layer
 	# and back (use_controls): connected once.
 	# The offers that ask (Reload, an update, seating parts) are plain nodes
@@ -9792,7 +9818,6 @@ func _build_ui() -> void:
 	# The working model could not be opened at start-up and was kept, not
 	# written over: said, with where it is (ModelStore.restore).
 	_restore_notice = RestoreNotice.new()
-	_restore_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.get_child(0).add_child(_restore_notice)
 	_store.not_restored.connect(_restore_notice.tell)
 	# Report this on it while the beta is open, should the account be known
@@ -9812,7 +9837,6 @@ func _build_ui() -> void:
 		_graphics_notice = RestoreNotice.new()
 		_graphics_notice.key = "graphics_got_it"
 		_graphics_notice.title = "Graphics"
-		_graphics_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_graphics_notice)
 		_graphics_notice.tell(graphics)
 		print(graphics)
@@ -9833,7 +9857,6 @@ func _build_ui() -> void:
 		add_child(_updater)
 		_update_notice = Later.make(&"UpdateNotice")
 		_update_notice.updater = _updater
-		_update_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_notices.get_child(0).add_child(_update_notice)
 		_update_dialog = Later.make(&"UpdateDialog")
 		_update_dialog.updater = _updater
@@ -9860,7 +9883,6 @@ func _build_ui() -> void:
 	_storage_offer = StorageOffer.new()
 	_storage_offer.download_all = func() -> void: await _exports.all_models()
 	_storage_offer.download_io = func() -> void: await _exports.studio_io()
-	_storage_offer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.get_child(0).add_child(_storage_offer)
 
 	# Signed in on the web, each save is kept with the account too, and the
@@ -9887,7 +9909,6 @@ func _build_ui() -> void:
 	_bar.open_dialog = _open_models
 	_full_offer = AccountFullOffer.new()
 	_full_offer.make_room = func() -> void: _saved_models.open(true)
-	_full_offer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.get_child(0).add_child(_full_offer)
 	_cloud.short_of_room.connect(_full_offer.tell)
 	_cloud.looked.connect(_open_theirs)
@@ -11999,16 +12020,9 @@ func _make_chips(notes: Control) -> void:
 	_chips_count.focus_mode = Control.FOCUS_NONE
 	_chips_count.visible = false
 	_chips_count.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_chips_count.add_theme_font_size_override("font_size", 13)
-	for state: String in ["normal", "hover", "pressed"]:
-		var face := StyleBoxFlat.new()
-		face.bg_color = Color(1, 1, 1, {"normal": 0.08, "hover": 0.12, "pressed": 0.18}[state])
-		face.border_color = Color(1, 1, 1, 0.3)
-		face.set_border_width_all(1)
-		face.set_corner_radius_all(8)
-		face.content_margin_left = 14
-		face.content_margin_right = 14
-		_chips_count.add_theme_stylebox_override(state, face)
+	# The theme's Chip, from the strip's theme of the moment: it was white
+	# at 8% on the strip, which a light strip did not show (themefaces).
+	_chips_count.theme_type_variation = &"Chip"
 	_chips_count.pressed.connect(func() -> void:
 		_chips_open = not _chips_open
 		_lay_chips())
@@ -12128,9 +12142,9 @@ func _lay_chips() -> void:
 	if key == _chips_key and _chips.visible == not shown.is_empty():
 		return
 	_chips_key = key
-	var strip: StyleBoxFlat = _notices.get_theme_stylebox("panel") as StyleBoxFlat
-	if strip != null:
-		BwTheme.room(strip, SIDE_TOP, 1.5 * per_point, SIDE_BOTTOM, 1.5 * per_point)
+	# The strip's room above and below is its theme role's (FrameNotices),
+	# never set here: its box is the theme's, shared, and a change to it
+	# would be every theme's.
 	_chips.visible = not shown.is_empty()
 	_chips_how = ""
 	# The model framed clear of a chip opened over it, and back as it shuts.
@@ -13548,6 +13562,25 @@ func _keep_timeline_fold() -> void:
 		var kept: bool = bool(ShellPrefs.value("timeline_folded"))
 		if _steps.visible and kept != _steps.is_folded():
 			_steps.set_folded(kept))
+
+
+## The widest a line of the strip is: a card a person reads at a glance, not
+## a tablet's whole width.
+const NOTICE_WIDE := 600.0
+
+
+## Every line of the strip the same width: the strip's room inside its
+## margins, NOTICE_WIDE at most, its lines filling it (each NoticeRows wraps
+## its words and moves its row of buttons under them as the width asks).
+func _fit_notices() -> void:
+	if _notices == null or _notices.get_child_count() == 0:
+		return
+	var notes := _notices.get_child(0) as Control
+	var box: StyleBox = _notices.get_theme_stylebox(&"panel")
+	var room: float = _notices.size.x - (box.get_minimum_size().x if box != null else 0.0)
+	var wide: float = floorf(clampf(room, 0.0, NOTICE_WIDE))
+	if absf(notes.custom_minimum_size.x - wide) > 0.5:
+		notes.custom_minimum_size.x = wide
 
 
 ## The strip over the model shows while something in it does.

@@ -132,9 +132,16 @@ func setup(with_account: Account) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
-	# The builder behind, dimmed: what they are signing in to.
-	var shade := ColorRect.new()
-	shade.color = Color(0.05, 0.06, 0.08, 0.80)
+	# In the system's theme of the moment, light or dark, as every dialog is
+	# (BwDialog): under the HUD's CanvasLayer nothing above it gave it one, so
+	# it fell back to the dark default and stayed dark in light (polish6).
+	theme = BwTheme.surface_theme()
+	add_to_group(BwTheme.FOLLOWS)
+
+	# The builder behind, dimmed: what they are signing in to, under the
+	# dialogs' own scrim.
+	var shade := Panel.new()
+	shade.theme_type_variation = &"Scrim"
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(shade)
@@ -144,20 +151,10 @@ func setup(with_account: Account) -> void:
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(centre)
 
-	# The app's own panel: the Help panel's colours, border and corners.
+	# A dialog's face (the theme's Dialog: its ground, line, corners, room and
+	# shadow), never one drawn here.
 	_card = PanelContainer.new()
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.10, 0.11, 0.13, 0.98)
-	backing.border_color = Color(1, 1, 1, 0.14)
-	backing.set_border_width_all(1)
-	backing.set_corner_radius_all(8)
-	backing.content_margin_left = 26
-	backing.content_margin_right = 26
-	backing.content_margin_top = 22
-	backing.content_margin_bottom = 22
-	backing.shadow_color = Color(0, 0, 0, 0.35)
-	backing.shadow_size = 18
-	_card.add_theme_stylebox_override("panel", backing)
+	_card.theme_type_variation = &"Dialog"
 	centre.add_child(_card)
 
 	var column := VBoxContainer.new()
@@ -167,29 +164,32 @@ func setup(with_account: Account) -> void:
 	var mark := HBoxContainer.new()
 	mark.add_theme_constant_override("separation", 8)
 	column.add_child(mark)
-	var chip := ColorRect.new()
-	chip.color = Color(0.95, 0.80, 0.22)
-	chip.custom_minimum_size = Vector2(14, 14)
-	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	mark.add_child(chip)
+	# The Brickworks mark, the app bar's cube (ModelBar.MARK), drawn at the
+	# window's pixels as it enters the tree ([method _draw_logo]).
+	_logo = TextureRect.new()
+	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_logo.custom_minimum_size = Vector2(LOGO_TALL, LOGO_TALL)
+	_logo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.add_child(_logo)
 	var name_label := Label.new()
 	name_label.text = "Brickworks"
-	name_label.add_theme_font_size_override("font_size", 14)
-	name_label.modulate = Color(1, 1, 1, 0.75)
+	name_label.theme_type_variation = &"PanelTitle"
 	mark.add_child(name_label)
-	# The beta named beside the name, small, in the brick's yellow: the
+	# The beta named beside the name, small, in the accent's ink: the
 	# welcome's only label, not a banner.
 	_beta_mark = Label.new()
 	_beta_mark.text = "Open beta"
 	_beta_mark.uppercase = true
 	_beta_mark.add_theme_font_size_override("font_size", 11)
-	_beta_mark.add_theme_color_override("font_color", Color(0.95, 0.80, 0.22))
 	_beta_mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_beta_mark.visible = false
 	mark.add_child(_beta_mark)
 
 	_title = Label.new()
 	_title.text = "Sign in to start building"
+	_title.theme_type_variation = &"DialogTitle"
 	_title.add_theme_font_size_override("font_size", 20)
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_title)
@@ -199,7 +199,7 @@ func setup(with_account: Account) -> void:
 	column.add_child(_asked_line)
 
 	_ended = _line("", 12, 1.0)
-	_ended.add_theme_color_override("font_color", Color(1.0, 0.72, 0.45))
+	_ended.theme_type_variation = &"FieldError"
 	column.add_child(_ended)
 
 	_refused = VBoxContainer.new()
@@ -251,6 +251,7 @@ func setup(with_account: Account) -> void:
 		dismissed.emit())
 	column.add_child(_put_off)
 
+	_paint()
 	account.changed.connect(_follow)
 	_follow()
 
@@ -301,7 +302,7 @@ func _build_age(column: VBoxContainer) -> void:
 	_age_go.pressed.connect(_answer)
 	_age.add_child(_age_go)
 	_age_note = _line("", 12, 1.0)
-	_age_note.add_theme_color_override("font_color", Color(1.0, 0.72, 0.45))
+	_age_note.theme_type_variation = &"FieldError"
 	_age_note.visible = false
 	_age.add_child(_age_note)
 	_age.add_child(_line("Brickworks asks everyone this once. The date itself is not kept.",
@@ -346,7 +347,7 @@ func _build_welcome(column: VBoxContainer) -> void:
 	_welcome_later.pressed.connect(_not_now)
 	row.add_child(_welcome_later)
 	_welcome_note = _line("", 12, 1.0)
-	_welcome_note.add_theme_color_override("font_color", Color(1.0, 0.72, 0.45))
+	_welcome_note.theme_type_variation = &"FieldError"
 	_welcome_note.visible = false
 	_welcome.add_child(_welcome_note)
 	_welcome.add_child(_line("Joining agrees to the beta's terms and to emails about the beta. "
@@ -373,13 +374,11 @@ func _build_welcome(column: VBoxContainer) -> void:
 	_thanks.add_child(_thanks_go)
 
 
-## A line set apart: the tester's part, on a faint panel with the brick's
-## yellow down its left edge.
+## A line set apart: the tester's part, on a faint panel with the accent
+## down its left edge, in the theme's colours of the moment ([method _paint]).
 func _aside(text: String) -> PanelContainer:
 	var panel := PanelContainer.new()
 	var face := StyleBoxFlat.new()
-	face.bg_color = Color(1, 1, 1, 0.05)
-	face.border_color = Color(0.95, 0.80, 0.22, 0.9)
 	face.border_width_left = 3
 	face.corner_radius_top_right = 4
 	face.corner_radius_bottom_right = 4
@@ -389,7 +388,43 @@ func _aside(text: String) -> PanelContainer:
 	face.content_margin_bottom = 8
 	panel.add_theme_stylebox_override("panel", face)
 	panel.add_child(_line(text, 13, 0.92))
+	_asides.append(face)
+	_paint()
 	return panel
+
+
+## The Brickworks mark's height, units.
+const LOGO_TALL := 18.0
+var _logo: TextureRect
+## The asides' faces ([method _aside]), painted with the theme.
+var _asides: Array[StyleBoxFlat] = []
+
+
+## Light or dark turned (BwTheme.set_dark calls the FOLLOWS group): the
+## theme of the moment, and the few colours drawn here from its tokens.
+func retheme() -> void:
+	theme = BwTheme.surface_theme()
+	_paint()
+
+
+func _paint() -> void:
+	var dark: bool = BwTheme.dark
+	if _beta_mark != null:
+		_beta_mark.add_theme_color_override("font_color", BwTokens.colour("accent_ink", dark))
+	for face: StyleBoxFlat in _asides:
+		face.bg_color = BwTokens.colour("panel_hi", dark)
+		face.border_color = BwTokens.colour("accent", dark)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE:
+		_draw_logo.call_deferred()
+
+
+## The mark drawn at the window's pixels (Icons.density), as the bar's is.
+func _draw_logo() -> void:
+	if _logo != null and is_inside_tree():
+		_logo.texture = Icons.icon_for(ModelBar.MARK, LOGO_TALL, Icons.density(self))
 
 
 func _join() -> void:
@@ -503,12 +538,14 @@ func controls_by_name() -> Dictionary:
 ## person signs in; not with it only on a deployment that keeps none. It
 ## said "not with your account" to somebody whose account had their model
 ## (walk239's A12). Claude only for a device that has the assistant
-## (Settings, Assistant (AI)).
+## (Settings, Assistant (AI)). What an account is the form says once, over
+## the address (SignInForm): said here too, the screen said "your email
+## address is your account" twice in three paragraphs (uxaudit5).
 static func keeps_words() -> String:
 	var where: String = "saved on this device, not with your account" \
 		if CloudModels.standing == "none" \
 		else "saved on this device and kept with your account, so they open wherever you sign in"
-	return "An account is your email address and nothing else. Your models are %s%s" % [where,
+	return "Your models are %s%s" % [where,
 		"; Claude runs on your own plan or API key." if ShellPrefs.assistant_shown() else "."]
 
 
