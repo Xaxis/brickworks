@@ -71,6 +71,7 @@
 // Signed in is a session put where web/account.js keeps one.
 //
 // Pictures of every page and dialog in --out, named page_width_theme_who.
+import "./secure_stand_in.mjs";
 import { launch } from "./browser.mjs";
 import * as stand from "./design_stand_in.mjs";
 import { onDeployment, sitePages, visit } from "./site_pages.mjs";
@@ -248,10 +249,16 @@ function offScale() {
       }
     }
   };
+  // What is only printed is on paper's own scale, not the screen's: a step
+  // booklet (web/steps.js, @media print) is set in points and millimetres,
+  // black on white in either theme, as a set's booklet is (designreds: its 18
+  // rules were 18 of a run's fails, none of them on any screen).
+  const printOnly = (rule) => rule instanceof CSSMediaRule
+    && [...rule.media].every((medium) => /^\s*print\b/i.test(medium));
   const walk = (sheet, rules) => {
     for (const rule of rules) {
       if (rule.style && rule.selectorText !== undefined) judge(sheet, rule.selectorText, rule.style.cssText);
-      if (rule.cssRules && !(rule instanceof CSSKeyframesRule)) walk(sheet, rule.cssRules);
+      if (rule.cssRules && !(rule instanceof CSSKeyframesRule) && !printOnly(rule)) walk(sheet, rule.cssRules);
     }
   };
   for (const sheet of document.styleSheets) {

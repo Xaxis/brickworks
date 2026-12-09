@@ -44,6 +44,13 @@ const SIZED := &"touch_sized_only"
 ## A desktop panel a dialog holds for a finger (fingers): what comes into it
 ## later is sized as it comes.
 const FINGERED := &"touch_fingered"
+## Meta on a desktop panel a phone's sheet holds (fit_sheet): the sheet, whose
+## width it is fitted to as it opens and as rows come into it; and that a fit
+## is due once the frame's changes are in.
+const SHEET := &"touch_sheet"
+const SHEET_DUE := &"touch_sheet_due"
+## Meta on a row of such a panel whose laying out is heard (_fit_sheet).
+const SHEET_HEARD := &"touch_sheet_heard"
 
 ## What a control was on the desktop, and what it was given here.
 const WAS := &"touch_was"
@@ -167,6 +174,10 @@ func _on_added(node: Node) -> void:
 		# came after the dialog was sized and stayed 17 points and 11
 		# (rel-m405's dialogs_1024).
 		_finger_later.call_deferred(control)
+		# And in a phone's sheet, fitted across it again ([method fit_sheet]).
+		var sheet_panel: Control = _sheet_panel_of(control)
+		if sheet_panel != null:
+			_fit_sheet_later(sheet_panel)
 
 
 ## Untyped until checked, as every argument handed on to a later frame or
@@ -297,11 +308,11 @@ func _sized_again() -> void:
 ## across [param across] where its rows would have it wider: the tools'
 ## column has the room the screen leaves it, whatever they want
 ## (Main._fit_tool_panel).
-func fit_panel(panel: Control, across: float = -1.0) -> void:
+func fit_panel(panel: Control, across: float = -1.0, squeezed: bool = false) -> void:
 	if is_instance_valid(panel) and panel.is_visible_in_tree():
 		var width: float = panel.size.x if across < 0.0 else across
 		_wrap_words(panel, width)
-		_flow_rows(panel, width)
+		_flow_rows(panel, width, squeezed)
 		_fit_pictures(panel, width)
 		_fit_least(panel, width)
 
@@ -726,6 +737,59 @@ func fingers(root: Node) -> void:
 	_finger_tree(root)
 
 
+## A desktop panel held in a phone's sheet (BwPanel) made to fit across it,
+## as [method _lay_panel] made the HUD's panels fit the phone before they were
+## dialogs: its long lines wrapped, its rows too wide let flow, nothing held
+## wider by a least width (fit_panel). Only fingers was carried into the
+## sheet, so every panel's rows stood at their desk width: My collection's
+## What I own ran 300 points past a 390 phone, its file buttons, Rebrickable
+## fields and loose parts' row off the sheet's edge (designreds, uxfixJ). And
+## again as rows come into it while it is up (a set added, the part chosen),
+## each made at its desk width ([method _on_added]).
+func fit_sheet(panel: Control, sheet: BwSheet) -> void:
+	panel.set_meta(SHEET, sheet)
+	_fit_sheet_later(panel)
+
+
+## Fitted once the frame's changes are in, however many rows came in it.
+func _fit_sheet_later(panel: Control) -> void:
+	if not panel.has_meta(SHEET_DUE):
+		panel.set_meta(SHEET_DUE, true)
+		_fit_sheet.call_deferred(panel)
+
+
+## Untyped until checked, as [method _size_later] says why.
+func _fit_sheet(held: Variant) -> void:
+	if not is_instance_valid(held):
+		return
+	var panel: Control = held
+	panel.remove_meta(SHEET_DUE)
+	var sheet: Variant = panel.get_meta(SHEET, null)
+	if not is_instance_valid(sheet) or not (sheet as BwSheet).is_shown() \
+			or not (sheet as BwSheet).is_ancestor_of(panel):
+		return
+	fit_panel(panel, (sheet as BwSheet).body_across(), true)
+	# And again when a row is laid out anew: a button in it shown, words in it
+	# changed (What I own's Build from my bricks once the collection is read),
+	# which adds nothing for [method _on_added] to hear.
+	for found: Node in panel.find_children("*", "HBoxContainer", true, false):
+		var row: HBoxContainer = found
+		if not row.has_meta(SHEET_HEARD):
+			row.set_meta(SHEET_HEARD, true)
+			row.sort_children.connect(_fit_sheet_later.bind(panel))
+
+
+## The panel a sheet holds that [param control] is in ([method fit_sheet]),
+## or null.
+static func _sheet_panel_of(control: Node) -> Control:
+	var up: Node = control.get_parent()
+	while up != null and not up is Window:
+		if up.has_meta(SHEET):
+			return up as Control
+		up = up.get_parent()
+	return null
+
+
 ## Whether [param control] is in a panel [method fingers] sized.
 static func _in_fingered(control: Node) -> bool:
 	var up: Node = control.get_parent()
@@ -1019,14 +1083,15 @@ func _narrower(dialog: Node, across: float) -> void:
 ## Every row in [param root] wider than [param across] let flow: its
 ## children moved into a flow inside it, which wraps them. The row stays,
 ## for whoever made it and keeps it.
-static func _flow_rows(root: Node, across: float) -> bool:
+static func _flow_rows(root: Node, across: float, squeezed: bool = false) -> bool:
 	var flowed: bool = false
 	var rows: Array[Node] = root.find_children("*", "HBoxContainer", true, false)
 	rows.reverse()
 	for found: Node in rows:
 		var row: HBoxContainer = found
-		if row.get_child_count() < 2 or row.get_combined_minimum_size().x <= across \
-				or row.get_child(0) is HFlowContainer or not row.get_parent() is Container:
+		if row.get_child_count() < 2 or row.get_child(0) is HFlowContainer or not row.get_parent() is Container:
+			continue
+		if row.get_combined_minimum_size().x <= across and not (squeezed and _squeezes_words(row, across)):
 			continue
 		# Not a row with a grid in it: a grid that takes its columns from the
 		# width it is given widened its flow's line, which gave it more, and
@@ -1044,13 +1109,53 @@ static func _flow_rows(root: Node, across: float) -> bool:
 		for child: Node in children:
 			child.reparent(flow, false)
 			# What stretched along the row has a share of a line instead: a
-			# field stretched in a flow grew without end.
+			# field stretched in a flow grew without end. A spacer that pushed
+			# the row's last button to its end (My collection's Start over…)
+			# has no end to push to in a flow: it takes no room there, where a
+			# share of a line was an empty gap before its button.
 			var control := child as Control
-			if control != null and control.size_flags_horizontal & Control.SIZE_EXPAND:
+			if control != null and control.size_flags_horizontal & Control.SIZE_EXPAND \
+					and control.get_class() == "Control" and control.get_script() == null \
+					and control.get_child_count() == 0:
+				control.size_flags_horizontal = Control.SIZE_FILL
+				control.custom_minimum_size.x = 0.0
+			elif control is Label and (control as Label).autowrap_mode != TextServer.AUTOWRAP_OFF \
+					and control.size_flags_horizontal & Control.SIZE_EXPAND:
+				# Words that wrap take most of a line and the rest of it: their
+				# width sets only their height, so they never feed back.
+				control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				control.custom_minimum_size.x = maxf(control.custom_minimum_size.x, across * 0.6)
+			elif control != null and control.size_flags_horizontal & Control.SIZE_EXPAND:
 				control.size_flags_horizontal = Control.SIZE_FILL
 				control.custom_minimum_size.x = maxf(control.custom_minimum_size.x, across * 0.6)
 		flowed = true
 	return flowed
+
+
+## Whether [param row] fits across [param across] only by squeezing a line of
+## words that wraps into a column beside its buttons: My collection's "1 set
+## and 23 loose pieces, 72 in all, kept with your account" ran down a 390
+## sheet a word a line beside Build from my bricks and Where it's kept…. Such a
+## row flows, the words taking a line and the buttons the next.
+static func _squeezes_words(row: HBoxContainer, across: float) -> bool:
+	var others: float = 0.0
+	var words: Label = null
+	for child: Node in row.get_children():
+		var control := child as Control
+		if control == null or not control.visible:
+			continue
+		var label := control as Label
+		if label != null and label.autowrap_mode != TextServer.AUTOWRAP_OFF and words == null:
+			words = label
+		else:
+			others += control.get_combined_minimum_size().x
+	if words == null or others <= 0.0:
+		return false
+	var font: Font = words.get_theme_font(&"font")
+	var natural: float = font.get_string_size(words.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		words.get_theme_font_size(&"font_size")).x if font != null else 0.0
+	var room: float = across - others
+	return room < across * 0.6 and natural > room
 
 
 ## Every line in [param root] too wide for [param across] wrapped: one
