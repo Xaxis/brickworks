@@ -199,8 +199,8 @@ func _kinds(tree: Outliner) -> void:
 	var first: String = metas[0]
 	var row: TreeItem = tree.call("_find", gui.get_root(), first)
 	var ids: PackedInt64Array = (rows[first] as Dictionary)["ids"]
-	_check("a kind's row says its name and how many (%s, %s)" % [row.get_text(0), row.get_text(1)],
-		not row.get_text(0).is_empty() and row.get_text(1) == str(ids.size()))
+	_check("a kind's row says its name and how many after it (%s)" % row.get_text(0),
+		row.get_text(0).ends_with("  ×%d" % ids.size()) and row.get_text(0).length() > 4)
 	_check("a kind's row has its eye and its lock", row.get_button_count(1) == 2)
 	await _frames(90)
 	var pictured: int = 0
@@ -340,6 +340,8 @@ func _phone_walk() -> void:
 		var tabs: Dictionary = parts.get("tabs")
 		await _tap(tabs.get("Model"))
 		await _frames(60)
+		if dark and not _only_pictures:
+			_finger_rows()
 		await _picture("phone_model", dark)
 		await _tap(tabs.get("Steps"))
 		await _frames(30)
@@ -357,6 +359,26 @@ func _phone_walk() -> void:
 		await _tap(tabs.get("Parts"))
 		await _frames(20)
 	BwTheme.set_dark(self, true)
+
+
+## A phone's kind rows as its step rows: the part's picture about 40 points,
+## its name and "×N", the eye and the lock 44-point targets, the row 56.
+func _finger_rows() -> void:
+	var tree: Outliner = _shell.outliner
+	var gui: Tree = tree.get("_tree")
+	var kinds: Dictionary = tree.get("_kinds")
+	if not _check("the phone's Model tab lists the car's kinds (%d)" % kinds.size(), not kinds.is_empty()):
+		return
+	var row: TreeItem = tree.call("_find", gui.get_root(), kinds.keys()[0])
+	var k: float = Phone.per_point(root)
+	var scale: float = gui.get_global_transform().get_scale().y
+	var tall: float = gui.get_item_area_rect(row).size.y * scale / k
+	var eye: Texture2D = row.get_button(1, 0)
+	var target: float = eye.get_size().y * scale / k if eye != null else 0.0
+	var picture: float = float(row.get_icon_max_width(0)) * scale / k
+	_check("a phone's kind row: %.0f points tall (56), its eye a %.0f-point target (44), its picture %.0f (40), \"%s\"" % [
+		tall, target, picture, row.get_text(0)], absf(tall - 56.0) <= 6.0 and target >= 43.0
+		and picture >= 36.0 and row.get_text(0).contains("×"))
 
 
 func _tap(control: Control) -> void:

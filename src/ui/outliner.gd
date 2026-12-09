@@ -148,8 +148,9 @@ func _ready() -> void:
 	hint.text = "Double-tap to edit inside; hold one, then drag it onto another to nest" \
 		if DisplayServer.is_touchscreen_available() \
 		else "Double-click to edit inside; drag onto another to nest"
-	hint.add_theme_font_size_override("font_size", 11)
-	hint.modulate = Color(1, 1, 1, 0.55)
+	# The panels' note role (its size and faint ink, light or dark): it was
+	# 11 units of white at half strength, unread on a light tree.
+	hint.theme_type_variation = &"PanelNote"
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size = Vector2(WIDE - 16.0, 0)
 	column.add_child(hint)
@@ -494,17 +495,17 @@ func _fill_kinds(row: TreeItem, node: Assemblies.Item) -> void:
 		var many_b: int = (kinds[b] as Array).size()
 		return many_a > many_b if many_a != many_b else a.naturalnocasecmp_to(b) < 0)
 	var builder: Builder = shell.builder
-	var faint: Color = _tree.get_theme_color(&"font_disabled_color")
 	var pictures: PartThumbnails = _thumbs()
-	# As tall as the row's words and a half. A phone's tree is drawn in the
-	# window's units (PhoneShell.Unscaled), where its words are drawn larger
-	# than the theme's size says: at 1.5 its pictures were specks beside them.
-	var font: Font = _tree.get_theme_font(&"font")
-	var picture_wide: int = roundi(maxf(KIND_PICTURE,
-		font.get_height(_tree.get_theme_font_size(&"font_size")) * (3.0 if Phone.on() else 1.5))) \
-		if font != null else KIND_PICTURE
-	# The theme's cap (16) is put on an icon before a row's own: raised to it.
-	_tree.add_theme_constant_override("icon_max_width", picture_wide)
+	# At a desk the theme's icon size; on a phone 40 points, its row 56
+	# (_finger_sizes). The theme's cap on an icon comes before a row's own,
+	# so on a phone the cap is the picture's size.
+	var sizes: Dictionary = _finger_sizes()
+	var picture_wide: int = KIND_PICTURE
+	if not sizes.is_empty():
+		picture_wide = roundi(float(sizes["picture"]))
+		_tree.add_theme_constant_override("icon_max_width", picture_wide)
+		_tree.add_theme_constant_override("v_separation",
+			maxi(0, roundi(float(sizes["row"]) - float(sizes["target"]))))
 	for part: String in parts:
 		var ids: Array = kinds[part]
 		var meta: String = KIND + str(_kinds.size())
@@ -515,12 +516,11 @@ func _fill_kinds(row: TreeItem, node: Assemblies.Item) -> void:
 		var said: String = PartsBin.said_name(info) if info != null else part
 		var kind: TreeItem = _tree.create_item(row)
 		kind.set_auto_translate_mode(0, Node.AUTO_TRANSLATE_MODE_DISABLED)
-		kind.set_text(0, said)
+		# How many after the name, as a parts list says it: the column beside
+		# it is the eye's and the lock's, which covered a count there.
+		kind.set_text(0, "%s  ×%d" % [said, ids.size()])
 		kind.set_metadata(0, meta)
 		kind.set_tooltip_text(0, "%s (%s): %d. Click to select them" % [said, part, ids.size()])
-		kind.set_text(1, str(ids.size()))
-		kind.set_text_alignment(1, HORIZONTAL_ALIGNMENT_RIGHT)
-		kind.set_custom_color(1, faint)
 		kind.set_icon_max_width(0, picture_wide)
 		if pictures != null:
 			var picture: ImageTexture = pictures.request(part, colour)
@@ -539,16 +539,68 @@ func _fill_kinds(row: TreeItem, node: Assemblies.Item) -> void:
 
 ## A row's eye and lock, as every row of the tree has them.
 func _add_toggles(row: TreeItem, hidden: bool, locked: bool) -> void:
-	var eye: Texture2D = _icons.get("hide" if hidden else "show_all")
+	var icons: Dictionary = _toggle_icons()
+	# Inked as the row's words: the eye always, the lock the words' own when
+	# locked and their soft role when not. The eye was white on a light tree
+	# and the lock a third of the ink (uxfixG).
+	var ink: Color = _tree.get_theme_color(&"font_color")
+	var eye: Texture2D = icons.get("hide" if hidden else "show_all")
 	if eye != null:
 		row.add_button(1, eye, EYE, false, "Show it" if hidden else "Hide it")
-	var lock: Texture2D = _icons.get("lock")
+		row.set_button_color(1, row.get_button_count(1) - 1, ink)
+	var lock: Texture2D = icons.get("lock")
 	if lock != null:
 		row.add_button(1, lock, LOCK, false, "Unlock it" if locked else "Lock it")
-		var ink: Color = _tree.get_theme_color(&"font_color")
-		row.set_button_color(1, row.get_button_count(1) - 1, Color(ink, 1.0 if locked else 0.35))
+		row.set_button_color(1, row.get_button_count(1) - 1, ink if locked
+			else _tree.get_theme_color(&"font_hovered_dimmed_color"))
 	if hidden:
 		row.set_custom_color(0, _tree.get_theme_color(&"font_disabled_color"))
+
+
+## A finger's sizes for the tree on a phone, in the tree's units (its page is
+## drawn in the window's, PhoneShell.Unscaled): a kind's picture 40 points,
+## the eye and the lock a 24-point glyph in a 44-point target, a row 56
+## points. Empty at a desk, whose rows keep the theme's sizes.
+func _finger_sizes() -> Dictionary:
+	if not Phone.on() or not is_inside_tree():
+		return {}
+	var point: float = Phone.per_point(get_tree().root)
+	return {"picture": 40.0 * point, "glyph": 24.0 * point, "target": 44.0 * point,
+		"row": 56.0 * point}
+
+
+## The eye's and the lock's pictures: the desk's 14 units, or on a phone the
+## theme's touch icon (24 points) on a 44-point target, so a finger has the
+## whole square to press (made once a size).
+func _toggle_icons() -> Dictionary:
+	var sizes: Dictionary = _finger_sizes()
+	if sizes.is_empty():
+		return _icons
+	var key: String = "%d" % roundi(float(sizes["target"]))
+	if _touch_icons_for == key:
+		return _touch_icons
+	_touch_icons_for = key
+	_touch_icons = {}
+	var density: float = Icons.density(self)
+	var glyph: int = maxi(roundi(float(sizes["glyph"]) * density), 1)
+	var target: int = maxi(roundi(float(sizes["target"]) * density), glyph)
+	for name: String in ["show_all", "hide", "lock"]:
+		var path: String = TOOLS + name + ".svg"
+		var natural: Image = Icons.image(path, 1.0) if FileAccess.file_exists(path) else null
+		if natural == null or natural.get_height() <= 0:
+			continue
+		var drawn: Image = Icons.image(path, float(glyph) / float(natural.get_height()))
+		drawn.convert(Image.FORMAT_RGBA8)
+		var square := Image.create(target, target, false, Image.FORMAT_RGBA8)
+		square.blit_rect(drawn, Rect2i(Vector2i.ZERO, drawn.get_size()), (Vector2i(target, target) - drawn.get_size()) / 2)
+		var texture := ImageTexture.create_from_image(square)
+		texture.set_size_override(Vector2i(roundi(float(sizes["target"])), roundi(float(sizes["target"]))))
+		_touch_icons[name] = texture
+	return _touch_icons
+
+
+var _touch_icons: Dictionary = {}
+var _touch_icons_for: String = ""
 
 
 ## Main's parts' pictures, once there are any: a kind's row draws its picture
