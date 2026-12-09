@@ -388,7 +388,8 @@ func _simple_words() -> void:
 func _booklet_words() -> void:
 	print("\nthe booklet's Undid")
 	var world: BrickWorld = _main.get("_world")
-	var steps: Array[Instructions.Step] = Instructions.plan(world, _main.get("_library"))
+	# The steps a person sees (authored), as the booklet's commands take them.
+	var steps: Array[Instructions.Step] = Instructions.plan(world, _main.get("_library"), {}, {}, true)
 	if not _check("the car has steps (%d)" % steps.size(), not steps.is_empty()):
 		return
 	var did: String = _shell.change_look("parts", steps[0])
