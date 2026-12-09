@@ -261,12 +261,10 @@ func _on_face() -> bool:
 	return not BwTheme.narrow(points)
 
 
-## Into a popover under the face: moved out of its sheet's dialog with the
-## dialog told nothing (BwPanel._moving), shown, and handed over.
+## Into a popover under the face: moved out of its sheet's dialog, shown, and
+## handed over. Its sheet's dialog leaves it be while it is out (BwPanel
+## follows only a panel it holds).
 func _into_popover() -> void:
-	var held: BwPanel = BwPanel.of(self)
-	if held != null:
-		held._moving = true
 	_home = get_parent()
 	_home_at = get_index() if _home != null else -1
 	if _home != null:
@@ -274,30 +272,23 @@ func _into_popover() -> void:
 	visible = true
 	_popover = BwPopover.open_at(anchor, self, tr("Your account"))
 	_popover.closed.connect(_out_of_popover)
-	if held != null:
-		held._moving = false
 
 
 ## The popover shut (a press beside it, Escape, another popover, a dialog):
 ## put away at once and this node home before the popover frees what it
-## holds as it goes.
+## holds as it goes. Hidden first, so the popover going tells it nothing.
 func _out_of_popover() -> void:
 	var shown: BwPopover = _popover
 	_popover = null
+	visible = false
 	if is_instance_valid(shown):
 		shown.visible = false
-	var held: BwPanel = BwPanel.of(self)
-	if held != null:
-		held._moving = true
-	visible = false
 	if get_parent() != null:
 		get_parent().remove_child(self)
 	if is_instance_valid(_home):
 		_home.add_child(self)
 		if _home_at >= 0:
 			_home.move_child(self, mini(_home_at, _home.get_child_count() - 1))
-	if held != null:
-		held._moving = false
 
 
 ## Your profile: the site's page of them, in the browser (a tab of its own on

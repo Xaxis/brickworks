@@ -98,9 +98,15 @@ func _answered(_said: BwDialog.Result) -> void:
 
 ## The panel shown or hidden by anything: the dialog follows. Not while it
 ## is being moved into another (taken out of the tree, a shown panel says
-## it was hidden).
+## it was hidden), nor while it is lent out of its dialog: Account's menu
+## lives in a popover under the face while open (AccountPanel), and the
+## engine tells a panel it changed whenever anything round it is shown or
+## hidden. As the popover went, its panel heard so with its own flag still
+## on, and this opened the "Your account" dialog behind it: an empty sheet
+## and its dim over the whole window, the panel's move home failing in the
+## popover's busy column and the panel freed with it (contrast2, 12-09).
 func _follow() -> void:
-	if _moving:
+	if _moving or not dialog.is_ancestor_of(content):
 		return
 	if content.visible and not is_open():
 		_open()
