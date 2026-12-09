@@ -470,7 +470,8 @@ try {
   await bobPage.goto(`${site}/profile`, { waitUntil: "load" });
   await until(bobPage, () => document.documentElement.dataset.profile === "ready", "Bob's /profile");
   const feed = await bobPage.evaluate(() => document.getElementById("to-feed")?.getAttribute("href"));
-  await bobPage.goto(`${site}/settings`, { waitUntil: "load" });
+  // Privacy, where Show on my profile whom I follow is (Settings' sections, uxfixJ).
+  await bobPage.goto(`${site}/settings#privacy`, { waitUntil: "load" });
   await until(bobPage, () => document.documentElement.dataset.settings === "ready", "Bob's /settings");
   const boxes = await bobPage.evaluate(() => ({
     // The feed's two in its own part, photos and remixes the email column of
