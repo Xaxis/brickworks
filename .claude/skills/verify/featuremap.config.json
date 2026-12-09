@@ -8361,6 +8361,13 @@
       "entry": "src/dev/modelsteps_probe.gd",
       "reach": "tools/probe.sh modelsteps_probe -- --pictures=DIR   (windowed, 1440 x 900, dark and light: the left panel's Model tab, an empty model's one line and the car's kinds of parts a row each with picture, count, eye and lock, selecting and lit by the selection; its Steps tab, a row a step with the booklet's picture and the parts' pictures, a press going there and the row lit; 10194-1's rows opening under 100 ms. PROBE_SIZE=390x844 ... -- --phone: the Parts sheet's Model and Steps tabs, rows finger-sized)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "the wheel and trackpad in a browser",
+      "entry": "tools/web/wheel_flow.mjs",
+      "reach": "node --env-file=.env tools/web/wheel_flow.mjs --url=http://127.0.0.1:PORT/index.html [--table]   (WheelKind's reading: python3 tools/minitest.py tests/test_wheel_kind.py)",
+      "area": "view"
     }
   ]
 }

@@ -740,11 +740,11 @@ func _on_view_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		var button: InputEventMouseButton = event
-		if button.button_index == MOUSE_BUTTON_WHEEL_UP and button.pressed:
-			_reach = maxf(20.0, _reach / 1.12)
-			_aim()
-		elif button.button_index == MOUSE_BUTTON_WHEEL_DOWN and button.pressed:
-			_reach = minf(_reach_most, _reach * 1.12)
+		if button.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and button.pressed:
+			# As far as the wheel or the pinch went (WheelKind), not a notch
+			# for each of a pinch's many events.
+			_reach = clampf(_reach * WheelKind.zoom_factor(WheelKind.last(),
+				button.button_index == MOUSE_BUTTON_WHEEL_UP, WheelKind.size(), 1.12), 20.0, _reach_most)
 			_aim()
 		elif button.button_index == MOUSE_BUTTON_LEFT or button.button_index == MOUSE_BUTTON_RIGHT:
 			if button.pressed:
