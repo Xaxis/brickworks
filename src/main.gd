@@ -7964,16 +7964,62 @@ func open_document() -> DocView:
 func _document_for_open(always: bool = false) -> ModelDocument:
 	if not always and DocumentManager.untouched(_docs.active().doc):
 		return null
+	var from: DocView = _docs.active()
 	# The window's first document, its tab closed and its model emptied
 	# (_drop_view): the new tab's, rather than a world more.
 	var spare: ModelDocument = _docs.parked()
+	var doc: ModelDocument = null
 	if spare != null:
 		var view: DocView = _docs.unpark(spare)
 		view.camera = {}
+		# What its last open said is not this one's (_give_back_tab).
+		spare.store.not_opened = ""
 		_docs.show_view(view)
 		_show_tabs()
-		return spare
-	return open_document().doc
+		doc = spare
+	else:
+		doc = open_document().doc
+	_fresh_tab = {"doc": doc, "from": from, "born": doc.world.generation()}
+	return doc
+
+
+## The tab an open or New made for itself (_document_for_open) until something
+## lands in it: its document, the tab shown before it, and its world's
+## generation then ({} for none). An open that did not open leaves nothing in
+## it, and the tab goes again (_give_back_tab).
+var _fresh_tab: Dictionary = {}
+
+
+## An open that made a tab of its own and did not open (its store's
+## not_opened said, nothing laid or begun in it since it was made): that empty
+## Untitled tab taken off the strip, quietly, and the tab it was asked from
+## shown again, the open's words left as they were said. Left, a file that
+## was not LDraw opened an empty Untitled tab over the person's model, the
+## status line saying the model was not opened (redprobes3, empty_open: as
+## File › Open did before tabs, the model stays as it was). Once the open is
+## over (ModelBar.is_opening); kept waiting while it has not begun.
+func _give_back_tab() -> void:
+	if _fresh_tab.is_empty() or (_bar != null and _bar.is_opening()):
+		return
+	var doc: ModelDocument = _fresh_tab["doc"]
+	var from: DocView = _fresh_tab["from"]
+	var view: DocView = _docs.view_of(doc) if doc != null and doc.is_open else null
+	if view == null or view != _docs.active() or doc.world.generation() != int(_fresh_tab["born"]):
+		_fresh_tab = {}
+		return
+	if doc.store.not_opened.is_empty() or not DocumentManager.untouched(doc):
+		return
+	_fresh_tab = {}
+	if from == null or not _docs.views.has(from):
+		return
+	# Why it did not open, as the open said it: showing the tab again put
+	# the status line back to nothing (From a file's sentence was gone).
+	var said: String = _bar.status_text()
+	_docs.show_view(from)
+	_docs.remove(view, doc.store.journal.is_empty())
+	_show_tabs()
+	if not said.is_empty() and _bar.status_text() != said:
+		_bar.say_again(said)
 
 
 ## A document of its own: its world and builder under Documents, hidden until
@@ -15380,6 +15426,8 @@ func _process_main(_delta: float) -> void:
 		_tab_wanted = null
 		if _docs.views.has(wanted):
 			_docs.show_view(wanted)
+	# A tab an open made for itself and did not open in, given back.
+	_give_back_tab()
 	# DocRebind's reading of the window's scripts, done a little a frame
 	# before the first switch needs it (warm_rebind).
 	if not _rebind_warm.is_empty():

@@ -1653,6 +1653,13 @@ func say_over(text: String) -> void:
 var _over_frame: int = -1
 
 
+## [param text] back on the status line as it was said a moment ago, kept as
+## an error's sentence is, and not said again as news (no second toast): what
+## a tab taken away over it cleared (Main._give_back_tab).
+func say_again(text: String) -> void:
+	_say(text, false, true)
+
+
 ## Whether the words [signal said] last carried named the Undo key in what
 ## [method without_keys] took off them: a toast of them offers Undo.
 var said_undo: bool = false
