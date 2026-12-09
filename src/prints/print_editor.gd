@@ -334,7 +334,10 @@ func _build() -> void:
 	header.add_child(_name)
 	_save = _button(header, "Save print", _save_print,
 		"Make the printed part, keep it, and put it on the figure")
-	_save.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
+	# Its one way on: the design system's primary, as the figure builder's
+	# Place in model. Its own pale yellow words were the dark theme's, 1.2:1
+	# on the light one's button (contrast2).
+	_save.theme_type_variation = &"PrimaryButton"
 	_close = BwDialog.close_control(close, "Back to the figure without saving (Escape)")
 	header.add_child(_close)
 

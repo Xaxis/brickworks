@@ -2013,12 +2013,17 @@ func _show_hand() -> void:
 		swatch.custom_minimum_size = Vector2(side, side)
 		swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		swatch.ignore_texture_size = true
-		swatch.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		var dense: float = Icons.density(self) * side / SelectionCard.SWATCH
-		swatch.texture_normal = SelectionCard.swatch_picture(each, false, dense)
-		swatch.texture_hover = SelectionCard.swatch_picture(each, true, dense)
-		swatch.texture_pressed = SelectionCard.swatch_picture(each, true, dense)
-		swatch.texture_focused = SelectionCard.swatch_picture(each, true, dense)
+		# At its own size from its corner: centred in a cell a unit wider it
+		# stood half a pixel off the grid, and drawn texel for pixel there its
+		# edge's right side fell between two pixels and was not drawn.
+		swatch.stretch_mode = TextureButton.STRETCH_KEEP
+		# Made at its own size, drawn texel for pixel (SelectionCard.SWATCH_FILTER).
+		swatch.texture_filter = SelectionCard.SWATCH_FILTER
+		var dense: float = Icons.density(self)
+		swatch.texture_normal = SelectionCard.swatch_picture(each, false, dense, side)
+		swatch.texture_hover = SelectionCard.swatch_picture(each, true, dense, side)
+		swatch.texture_pressed = SelectionCard.swatch_picture(each, true, dense, side)
+		swatch.texture_focused = SelectionCard.swatch_picture(each, true, dense, side)
 		swatch.set_pressed_no_signal(code == held)
 		swatch.tooltip_text = PartsDock.colour_said(each)
 		swatch.accessibility_name = swatch.tooltip_text
