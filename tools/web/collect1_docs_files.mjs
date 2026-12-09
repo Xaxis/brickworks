@@ -32,7 +32,7 @@ const picture = (from, name) => {
   copyFileSync(from, path.join(files, name));
   wrote.push(name);
 };
-const figPicture = (fig) => picture(path.join(vendor, "fig_pictures/webp/card", `${fig}.webp`), `collect1-${fig}.webp`);
+const figPicture = (fig) => picture(path.join(vendor, "fig_pictures/cut/card", `${fig}.webp`), `collect1-${fig}.webp`);
 const setPicture = (set) => picture(path.join(vendor, "set_pictures/webp/card", `${set}.webp`), `collect1-set-${set}.webp`);
 
 // The Minifigures tab on Star Wars: its first page, every card's picture
