@@ -1121,8 +1121,8 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 shadow_color = Color(0.078431375, 0.1254902, 0.19607843, 0.34901962)
-shadow_size = 28
-shadow_offset = Vector2(0, 14)
+shadow_size = 12
+shadow_offset = Vector2(0, 6)
 
 [sub_resource type="FontVariation" id="font_strong"]
 base_font = ExtResource("3_mlgxu")

@@ -9884,9 +9884,12 @@ func _build_ui() -> void:
 	_account_panel.show_claude(ShellPrefs.assistant_shown())
 	if _connector_made != null:
 		_account_panel.use_connector(_connector_made)
-	# A dialog over the model (a sheet on a phone), closed by its × and
-	# Escape (BwPanel), as tall as what it says.
-	BwPanel.hold(self, "Your account", _account_panel, AccountPanel.WIDE)
+	# A menu off the app bar, under the account's button as the bell's list is
+	# under the bell (a sheet on a phone), closed by its ×, Escape or a click
+	# beside it (BwPanel, BwDialog.anchor), as tall as what it says. It was a
+	# centred modal beside the bell's anchored list (uxaudit4 #5).
+	var account_held: BwPanel = BwPanel.hold(self, "Your account", _account_panel, AccountPanel.WIDE)
+	account_held.anchor_to = func() -> Control: return _bar.controls_by_name().get("account") as Control
 	_bar.account_wanted.connect(_account_panel.open)
 	_account_panel.feed_counted.connect(_bar.show_feed_count)
 	# Account wears the face of whoever is signed in, as the deployment says.

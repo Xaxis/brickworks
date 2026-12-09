@@ -61,8 +61,12 @@ surface moved onto the system closes BwDialog's way, and nothing else does:
   lets Escape through to the app.
 - **One close control**, the × at the right of the title row (IconButton,
   named "Close"): never a second Close or OK at the foot beside it.
-- **The answers at the foot**: the secondary left, the primary right, in that
-  order on every platform (the engine swaps them on Windows; ours do not).
+- **The answers at the foot**: together at the right, the secondary then the
+  primary, in that order on every platform (the engine swaps them on
+  Windows; ours do not); a third answer ("Don't save") alone at the far
+  left. A panel's own foot is `BwDialog.foot` and stays under its scrolling
+  body (uxfixE: Feedback had Cancel at the far left, Render four primaries
+  in a row).
   On a phone they stack, the primary first. An answer is a verb ("Delete",
   "Publish"), never OK; a surface that only shows something has no answers,
   only its ×. A mode left for the whole model (the timeline, Build it, a
