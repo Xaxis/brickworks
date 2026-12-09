@@ -1504,9 +1504,11 @@ func _share_top() -> void:
 	# assistant's one way in from the bar, and Share's picture is Share as
 	# a phone's own share button is. With Share's word on the bar (phone.png)
 	# a 390 phone with the assistant on had no button for it (fit_check,
-	# rel-m389).
-	if _assistant != null and _assistant_wanted and room < p(NAME_LEAST) and _share != null \
-			and _share.get_parent() == row:
+	# rel-m389). And with it off where the name would be under its least: at
+	# 150% a 390 phone is 260 points, and with "Partager" or "Compartir" the
+	# bar ran 6 and 17 points off the screen and the name was "…" alone
+	# (wide150, reds5).
+	if room < p(NAME_LEAST) and _share != null and _share.get_parent() == row:
 		var worded: float = _share.get_combined_minimum_size().x
 		_share_worded(false)
 		room += worded - _share.get_combined_minimum_size().x
@@ -2480,7 +2482,8 @@ func _more_back() -> void:
 
 
 ## More's grid: each tile the window offers ([method _offered]), as many
-## across as the sheet has room for, three at the least.
+## across as the sheet has room for, three at the least where every tile's
+## words fit three across, two where they do not.
 func _fill_tiles() -> void:
 	var grid: GridContainer = _more.add_grid(_more_columns(), TILE_GAP)
 	for tile: Array in Commands.MORE_FEATURES:
@@ -2502,6 +2505,17 @@ func _fill_tiles() -> void:
 			shell.run(one))
 		if key == "account":
 			_account_face(made)
+	# As many across as each tile's words fit, at their spaces.
+	var widest: float = 0.0
+	for made: Node in grid.get_children():
+		var words: Label = made.find_child("Words", true, false) as Label
+		if words == null:
+			continue
+		var font: Font = words.get_theme_font(&"font")
+		var size: int = words.get_theme_font_size(&"font_size")
+		for word: String in words.atr(words.text).split(" ", false):
+			widest = maxf(widest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	grid.columns = _more_columns(widest)
 
 
 ## [param key]'s commands in More's place, its back chevron to the grid.
@@ -2512,13 +2526,24 @@ func _open_feature(key: String) -> void:
 
 
 ## How many tiles across More's grid has: as many of [constant TILE_ACROSS]
-## as its width holds, three at the least (an upright phone), five at most.
-func _more_columns() -> int:
+## as its width holds, three at the least (an upright phone), five at most;
+## and two where three would cut a tile's word inside it, [param widest]
+## being its tiles' widest word in the window's units. A tile's words wrap
+## at their spaces and a word wider than the tile was broken: "Speicher|n",
+## "Bauanlei|tung", "Instruccio|nes" at 150% on a 390 phone, 260 points
+## (wide150, reds5).
+func _more_columns(widest: float = 0.0) -> int:
 	var room: Vector2 = get_viewport().get_visible_rect().size
 	var across: float = side_across() if wide or side else minf(room.x, p(560))
 	# Inside the sheet's face and the column's margins, in points.
 	var inside: float = across / p(1.0) - 32.0
-	return clampi(floori((inside + TILE_GAP) / (TILE_ACROSS + TILE_GAP)), 3, 5)
+	var columns: int = clampi(floori((inside + TILE_GAP) / (TILE_ACROSS + TILE_GAP)), 3, 5)
+	# A tile's words in units: the grid inside the margins and the list's
+	# scroll bar, less the gaps, each tile less its words' inset (add_tile).
+	var grid_wide: float = across - p(32.0) - _more.scroll_bar_wide()
+	while columns > 2 and (grid_wide - TILE_GAP * (columns - 1)) / columns - 12.0 < widest:
+		columns -= 1
+	return columns
 
 
 ## Whether the window offers [param tile]: a command of it it shows (Shell
@@ -3425,6 +3450,12 @@ class Sheet extends Control:
 		if not _blanks.has(key):
 			_blanks[key] = ImageTexture.create_from_image(Image.create(key.x, key.y, false, Image.FORMAT_RGBA8))
 		return _blanks[key]
+
+	## The room the list's scroll bar takes across, in units (0 for a sheet
+	## that does not scroll).
+	func scroll_bar_wide() -> float:
+		var scroll: ScrollContainer = _list.get_parent() as ScrollContainer if _list != null else null
+		return scroll.get_v_scroll_bar().get_combined_minimum_size().x if scroll != null else 0.0
 
 	## A grid of [param columns] equal columns in the list, [param gap]
 	## points between its tiles: More's features ([method add_tile]).
