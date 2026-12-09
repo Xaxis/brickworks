@@ -21,7 +21,8 @@ picture the assistant is shown.
   Prove it: `PROBE_SIZE=1440x900 tools/probe.sh uxfixc_probe -- --pictures=DIR`
   (each way in, kept, System following `ThemeChoice.system_said`); every
   surface in light: `PROBE_SIZE=1440x900 tools/probe.sh uxaudit_probe --
-  --pictures=DIR --themes=light` (and 390x844 with --phone).
+  --pictures=DIR --themes=light` (and 390x844 with --phone; `--parts=sheets` the
+  phone's sheets alone, the dock's tapped open, a blank one a FAIL).
 - `navigation presets` (`ViewPrefs.preset`, Settings, "Navigate like"): the
   view is driven as BrickLink Studio drives it by default — right-drag turns
   about the point under the pointer, middle-drag and shift with a right drag
@@ -1189,7 +1190,9 @@ picture the assistant is shown.
   into View › Panels (menurows, 2026-11-07); Edit, 486 of 470 units once Find
   and replace joined it, folds Hide, Show only the selection and Show
   everything into Edit › Show and hide, as Blender's Show/Hide, each with its
-  key (smalls4, APP_UX9 #3). `keys3_probe`
+  key (smalls4, APP_UX9 #3). Since menus2 (12-06) rows are 30 units at every
+  window size: Make is Build › Make, the compares Tools › Compare, and the
+  app's own menu shows only Help's rows again. `keys3_probe`
   (windowed, 1280 x 720; `PROBE_SIZE=1400x900`) measures every menu as the
   palette measures Edit, presses the colour keys as a desktop and a browser
   send them, the four selection keys against their menu rows, Studio's Shift-V,

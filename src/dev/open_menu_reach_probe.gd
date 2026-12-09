@@ -97,12 +97,17 @@ func _run() -> void:
 
 
 ## Forty saves, in this run's own data folder.
+## Forty saves of the house, each as the app writes a save: its name in its
+## first line (ModelStore.retitled, as Save, Save as and Rename write it). A
+## copy still saying "0 House" under another file name is a file renamed
+## outside the app, which opens under the name in it ("House"), not its card's.
 func _save_many() -> void:
 	DirAccess.make_dir_recursive_absolute(ModelStore.SAVE_DIR)
 	var text: String = FileAccess.get_file_as_string("res://models/house.ldr")
 	for n: int in SAVES:
-		var file := FileAccess.open(ModelStore.saved_path("Saved model %02d" % (n + 1)), FileAccess.WRITE)
-		file.store_string(text)
+		var name: String = "Saved model %02d" % (n + 1)
+		var file := FileAccess.open(ModelStore.saved_path(name), FileAccess.WRITE)
+		file.store_string(ModelStore.retitled(text, name))
 		file.close()
 
 
@@ -193,9 +198,14 @@ func _open_a_card(shell: Shell) -> void:
 		await process_frame
 		if world.brick_count() > 0 and not dialog.is_visible_in_tree():
 			break
-	# Its card's model: the saves are the house, so it opens as "House".
-	_check("pressed, it opens its model (\"%s\", %d parts) and the dialog goes" % [store.title, world.brick_count()],
-		world.brick_count() > 0 and card.tooltip_text.contains(store.title) and not dialog.is_visible_in_tree())
+	# Its card's model, under the card's name, bound to the card's file (Save
+	# writes it there), and the dialog gone.
+	var bound: String = store.binding.path.get_file() if store.binding != null else "no file"
+	_check("pressed, it opens its model (\"%s\", %d parts, %s) under its card's name (%s) and the dialog goes (%s)" % [
+		store.title, world.brick_count(), bound, card.tooltip_text,
+		"shown" if dialog.is_visible_in_tree() else "gone"],
+		world.brick_count() > 0 and card.tooltip_text == tr("Open “%s”") % store.title
+		and bound == store.title + ".ldr" and not dialog.is_visible_in_tree())
 
 
 func _say(rect: Rect2) -> String:

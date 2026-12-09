@@ -2326,7 +2326,9 @@ Whether what you built is still there tomorrow, and still means the same thing.
   through ModelBar._on_pick by the old menu's ids. Check:
   `open_menu_reach_probe` (forty saves, the dialog in one place wherever the
   pointer is, every command and the last card in the window, Rename or
-  delete, a card opens its model, one Escape) and `uxfixb_probe`; the web
+  delete, a card opens its model under the card's name and bound to its file,
+  each save written as the app writes one, its name in its first line;
+  one Escape) and `uxfixb_probe`; the web
   flows press `open_from_file` (browser.mjs openFromFile).
 - `rename or delete saved models`, `account full offer` and `desktop cloud
   probe` (`src/ui/saved_models_dialog.gd`, `src/ui/account_full_offer.gd`,
