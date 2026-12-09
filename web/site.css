@@ -1369,6 +1369,71 @@ main > section + section { border-top: 1px solid var(--line); }
 	.models:not(.scroller) .keep .word { display: none; }
 	.models:not(.scroller) .keep > .keep-main { padding-inline: 9px 7px; }
 }
+/* A set's and a minifigure's card (collect1, web/card.js haveHtml): I have
+   it, Want and the lists, a row at the card's foot, always shown, each a
+   pill of its own. Had, I have it gives way to how many, − n + on the
+   accent, as a pressed Want is. On a phone's two to a row the words go and
+   the icons stay, each named. */
+.model .keep.have {
+	display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: auto; padding-top: var(--s-2);
+	border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+.keep.have > button, .keep.have > .have-n {
+	display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px;
+	border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: transparent; color: var(--ink);
+}
+.keep.have > button:hover { background: var(--panel-hi); }
+.keep.have > button:focus-visible { outline-offset: 2px; }
+.keep.have [aria-pressed="true"], .keep.have > .have-n {
+	border-color: var(--accent-edge); background: var(--accent-soft); color: var(--accent-ink);
+}
+.keep.have[data-had] > [data-keep-main] { display: none; }
+.keep.have > .have-n { gap: 0; padding: 0; }
+.keep.have > .have-n[hidden] { display: none; }
+.keep.have > .have-n > button {
+	display: inline-grid; place-items: center; width: 34px; height: 34px; margin: 0; padding: 0; border: 0;
+	border-radius: var(--r-pill); background: transparent; color: inherit; box-shadow: none;
+	font: inherit; font-size: 18px; font-weight: 640; line-height: 1; cursor: pointer;
+}
+.keep.have > .have-n > button:hover { background: var(--accent-soft); }
+.keep.have > .have-n > button:disabled { opacity: 0.4; cursor: default; }
+.keep.have > .have-n > b { min-width: 2.2em; text-align: center; font-variant-numeric: tabular-nums; }
+.keep.have > .want-it { padding: 0 11px; }
+.keep.have > .lists { margin-left: auto; padding: 0 8px; border-color: transparent; }
+.keep.have > .lists[data-in]::after { top: 5px; right: 3px; }
+.model .words:has(> .keep.have) { display: flex; flex-direction: column; }
+.model .by .meta { color: var(--ink-faint); }
+@media (width < 600px) {
+	.models:not(.scroller) .keep.have { gap: 6px; }
+	.models:not(.scroller) .keep.have .word { display: none; }
+	.models:not(.scroller) .keep.have > button { padding: 0 9px; }
+	.models:not(.scroller) .keep.have > .have-n > button { width: 28px; }
+	.models:not(.scroller) .keep.have > .have-n > b { min-width: 1.4em; }
+	.models:not(.scroller) .keep.have > .lists { padding: 0 6px; }
+}
+.models.compact .keep.have .word { display: none; }
+/* A minifigure's card: its picture whole on white (its photo's own ground),
+   and a figure's outline where none is up yet. */
+.model.fig .frame { background: #fff; }
+.model.fig .frame img { object-fit: contain; }
+.model.fig .frame.none { display: grid; place-items: center; background: var(--panel-hi); }
+.model.fig .fig-none {
+	width: 34%; aspect-ratio: 3 / 4; background: var(--ink-faint); opacity: 0.35;
+	-webkit-mask: url("/icons.svg#people") center / contain no-repeat; mask: url("/icons.svg#people") center / contain no-repeat;
+}
+/* A minifigure's page: I have it (then how many) and I want it, under its name. */
+.keep-bar.have-bar > .have-n {
+	display: inline-flex; align-items: center; min-height: var(--control-h); border: 1px solid var(--accent-edge);
+	border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-ink);
+}
+.keep-bar.have-bar > .have-n[hidden], .keep-bar.have-bar[data-had] > [data-keep-main] { display: none; }
+.keep-bar.have-bar > .have-n > button {
+	width: var(--control-h); height: var(--control-h); border: 0; border-radius: var(--r-pill); background: transparent;
+	color: inherit; font: inherit; font-size: 20px; font-weight: 640; cursor: pointer;
+}
+.keep-bar.have-bar > .have-n > b { min-width: 2.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.fig-page .picture.fig-picture { background: #fff; }
+.fig-page .picture.fig-picture img { object-fit: contain; max-height: 520px; }
 /* On a set's page, under its name: Own, Want and its lists, a row. */
 .keep-bar { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 12px; }
 .keep-bar > .cta { flex: 1 1 auto; gap: 6px; }

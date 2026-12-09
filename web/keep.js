@@ -51,10 +51,15 @@ const asking = new Map();
 // One change at a time for each item, in the order tapped.
 const chains = new Map();
 
-const KEY = /^(set:[a-z0-9][a-z0-9._]{0,24}-[0-9]{1,3}|model:[A-Za-z0-9]{10})$/;
+// A minifigure of the catalogue too (collect1, api/_figs.js): had, with how
+// many, as a set is owned (api/collection.js op own, fig: true), and wanted
+// (api/_mylists.js wanted_figs); never in a list of the person's own.
+const KEY = /^(set:[a-z0-9][a-z0-9._]{0,24}-[0-9]{1,3}|model:[A-Za-z0-9]{10}|fig:fig-[0-9]{6})$/;
 // The most copies of a set kept by hand (api/collection.js MOST_OWNED).
 const MOST_OWNED = 99;
-const isSet = (key) => key.startsWith("set:");
+/// Kept with a count, a set's or a minifigure's (not a model, which is saved).
+const isSet = (key) => key.startsWith("set:") || key.startsWith("fig:");
+const isFig = (key) => key.startsWith("fig:");
 const blank = () => ({ own: 0, sure: 0, wanted: false, saved: false, lists: new Set() });
 
 // ---------------------------------------------------------------------------
@@ -84,22 +89,30 @@ addEventListener("brickworks:signed-in-done", () => see());
 async function ask(keys) {
   for (const key of keys) waiting.delete(key);
   if (!keys.length) return;
-  const sets = keys.filter(isSet).map((key) => key.slice(4));
-  const models = keys.filter((key) => !isSet(key)).map((key) => key.slice(6));
+  const sets = keys.filter((key) => key.startsWith("set:")).map((key) => key.slice(4));
+  const models = keys.filter((key) => key.startsWith("model:")).map((key) => key.slice(6));
+  const figs = keys.filter(isFig).map((key) => key.slice(4));
   const asks = [];
-  for (let at = 0; at < Math.max(sets.length, models.length, 1); at += 60) {
-    asks.push(askSome(sets.slice(at, at + 60), models.slice(at, at + 60)));
+  for (let at = 0; at < Math.max(sets.length, models.length, figs.length, 1); at += 60) {
+    asks.push(askSome(sets.slice(at, at + 60), models.slice(at, at + 60), figs.slice(at, at + 60)));
   }
   await Promise.all(asks);
 }
 
-function askSome(sets, models) {
-  const keys = [...sets.map((set) => `set:${set}`), ...models.map((id) => `model:${id}`)];
+function askSome(sets, models, figs = []) {
+  const keys = [...sets.map((set) => `set:${set}`), ...models.map((id) => `model:${id}`), ...figs.map((fig) => `fig:${fig}`)];
   const asked = (async () => {
     const answer = await call(`/api/people?op=keeps&sets=${encodeURIComponent(sets.join(","))}`
-      + `&models=${encodeURIComponent(models.join(","))}`);
+      + `&models=${encodeURIComponent(models.join(","))}${figs.length ? `&figs=${encodeURIComponent(figs.join(","))}` : ""}`);
     if (answer.status !== 200 || !answer.body) return false;
     learnLists(answer.body.lists, answer.body.want);
+    for (const [fig, had] of Object.entries(answer.body.figs || {})) {
+      const one = known.get(`fig:${fig}`) || blank();
+      if (!chains.has(`fig:${fig}`)) one.own = Number(had.own) || 0;
+      one.sure = Number(had.own) || 0;
+      one.wanted = had.wanted === true;
+      known.set(`fig:${fig}`, one);
+    }
     for (const [set, had] of Object.entries(answer.body.sets || {})) {
       const one = known.get(`set:${set}`) || blank();
       if (!chains.has(`set:${set}`)) one.own = Number(had.own) || 0;
@@ -132,7 +145,8 @@ function learnLists(given, want) {
 /// What the person has of [key], asked now if it is not known.
 async function knownOf(key) {
   if (!known.has(key)) {
-    await (asking.get(key) || askSome(isSet(key) ? [key.slice(4)] : [], isSet(key) ? [] : [key.slice(6)]));
+    await (asking.get(key) || askSome(key.startsWith("set:") ? [key.slice(4)] : [], key.startsWith("model:") ? [key.slice(6)] : [],
+      isFig(key) ? [key.slice(4)] : []));
   }
   return known.get(key) || null;
 }
@@ -183,6 +197,14 @@ function paint(holder) {
       field.value = String(one.own);
       field.removeAttribute("aria-invalid");
     }
+    // A card's stepper (collect1): the count as words, and its group named
+    // with it, as the button it stands for was.
+    const shown = count.querySelector(".n-shown");
+    if (shown) {
+      shown.textContent = number(one.own);
+      count.setAttribute("aria-label", say("You have {n} of {name}", { n: one.own, name: nameOf(holder) }));
+    }
+    holder.toggleAttribute("data-had", one.own > 0);
     const fewer = count.querySelector('[data-keep-step="-1"]');
     const more = count.querySelector('[data-keep-step="1"]');
     if (more) more.disabled = one.own >= MOST_OWNED;
@@ -236,7 +258,7 @@ function own(key, qty) {
       return true;
     }
     const answer = await call("/api/collection", { method: "POST",
-      body: { op: "own", set: key.slice(4), was: one.sure, qty, id: requestId() } });
+      body: { op: "own", set: key.slice(4), ...(isFig(key) ? { fig: true } : {}), was: one.sure, qty, id: requestId() } });
     if (answer.status === 200) {
       one.sure = Number(answer.body?.done?.owned ?? qty);
       // A later tap still on its way keeps what it shows.
@@ -334,7 +356,8 @@ async function pressMain(holder) {
   const set = isSet(key);
   const on = asked(key, holder.querySelector("[data-keep-main]"), "[data-keep-main]");
   if (!signedIn()) {
-    const yes = await signIn(set ? "Sign in to keep the sets you own: we email you a code, no password."
+    const yes = await signIn(isFig(key) ? "Sign in to keep your collection: we email you a code, no password."
+      : set ? "Sign in to keep the sets you own: we email you a code, no password."
       : "Sign in to save it: we email you a code, no password.");
     if (!yes) {
       shownAs(key, "[data-keep-main]", !on);
@@ -347,7 +370,8 @@ async function pressMain(holder) {
   // left so.
   if ((set ? one.own > 0 : one.saved) === on) {
     paintAll(key);
-    if (on) toast(set ? say("You own it already: it is in your sets.") : say("It is saved already."));
+    if (on) toast(isFig(key) ? say("You have it already: it is in your collection.")
+      : set ? say("You own it already: it is in your sets.") : say("It is saved already."));
     return;
   }
   const name = nameOf(holder);
@@ -356,9 +380,7 @@ async function pressMain(holder) {
     const qty = on ? 1 : 0;
     const done = await own(key, qty);
     if (!done) return;
-    toast(qty ? (name ? say("{name} is in the sets you own.", { name }) : say("It is in the sets you own."))
-      : (name ? say("{name} is out of the sets you own.", { name }) : say("It is out of the sets you own.")),
-    undoing(() => own(key, was)));
+    toast(saidOwned(key, qty, name), undoing(() => own(key, was)));
   } else {
     const done = await keepIn(key, "saved", on);
     if (!done) return;
@@ -418,9 +440,19 @@ async function ownCount(holder, qty) {
   if (!done) return;
   // Taken out, the count goes: the keyboard goes to Own.
   if (!qty && inside) holder.querySelector("[data-keep-main]")?.focus();
-  toast(qty ? say("You own {n}.", { n: number(qty) })
-    : (name ? say("{name} is out of the sets you own.", { name }) : say("It is out of the sets you own.")),
-  undoing(() => own(key, was)));
+  toast(qty ? (isFig(key) ? say("You have {n}.", { n: number(qty) }) : say("You own {n}.", { n: number(qty) }))
+    : saidOwned(key, 0, name), undoing(() => own(key, was)));
+}
+
+/// What a toast says of [key] had [qty] times (1 or 0), [name] its name: a
+/// set is in the sets you own, a minifigure in your collection.
+function saidOwned(key, qty, name) {
+  if (isFig(key)) {
+    return qty ? (name ? say("{name} is in your collection.", { name }) : say("It is in your collection."))
+      : (name ? say("{name} is out of your collection.", { name }) : say("It is out of your collection."));
+  }
+  return qty ? (name ? say("{name} is in the sets you own.", { name }) : say("It is in the sets you own."))
+    : (name ? say("{name} is out of the sets you own.", { name }) : say("It is out of the sets you own."));
 }
 
 /// What is typed in You own, as a number: NaN for anything that is not

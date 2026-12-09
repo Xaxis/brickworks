@@ -245,6 +245,11 @@ const MAPPED = [
   // Every set in the catalogue (api/_sets.js): its page, its parts, its
   // own picture (a card's, and its page's), the one drawn of its parts, and
   // the sitemaps of the sets' pages.
+  // Every minifigure (collect1): its page, and its pictures.
+  [/^\/library\/fig\/(fig-[0-9]{6})[.](page)[.]webp$/, "share", "fig_photo"],
+  [/^\/library\/fig\/(fig-[0-9]{6})[.]webp$/, "share", "fig_photo"],
+  [/^\/library\/fig\/(fig-[0-9]{6})\/?$/, "share", "catalog_fig"],
+  [/^\/(de|fr|es)\/library\/fig\/(fig-[0-9]{6})\/?$/, "share", "catalog_fig_lang"],
   [/^\/library\/set\/([A-Za-z0-9][A-Za-z0-9.-]{0,29})\/parts[.](json|xml|csv)$/, "share", "catalog_parts"],
   [/^\/library\/set\/([A-Za-z0-9][A-Za-z0-9.-]{0,29})[.]jpg$/, "share", "catalog_picture"],
   [/^\/library\/set\/([A-Za-z0-9][A-Za-z0-9.-]{0,29})[.](page)[.]webp$/, "share", "catalog_photo"],
@@ -486,6 +491,12 @@ http.createServer(async (incoming, outgoing) => {
       Object.assign(query, { set: captured[1], as: captured[2] || (mapped[2] === "catalog_photo" ? "card" : "json") });
     }
     if (captured[1] && mapped[2] === "sitemap_sets") query.n = captured[1];
+    // A minifigure's page and pictures (collect1), in a language too.
+    if (mapped[2] === "fig_photo") Object.assign(query, { fig: captured[1], as: captured[2] || "card", id: undefined, v: undefined });
+    if (mapped[2] === "catalog_fig") Object.assign(query, { fig: captured[1], id: undefined, set: undefined, as: undefined });
+    if (mapped[2] === "catalog_fig_lang") {
+      Object.assign(query, { op: "catalog_fig", lang: captured[1], fig: captured[2], id: undefined, v: undefined, set: undefined, as: undefined });
+    }
     // A set's page in a language: /de/library/set/<n>; its sitemaps.
     if (mapped[2] === "catalog_set_lang") Object.assign(query, { op: "catalog_set", lang: captured[1], set: captured[2], as: undefined });
     if (mapped[2] === "sitemap_sets_lang") Object.assign(query, { op: "sitemap_sets", lang: captured[1], n: captured[2], id: undefined, v: undefined });

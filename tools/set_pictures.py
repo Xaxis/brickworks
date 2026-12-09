@@ -34,6 +34,13 @@ replaced or deleted.
     tools/set_pictures.py --make     only make the WebPs (CPU: run it through heavy)
     tools/set_pictures.py --upload   only upload them and write the list
     tools/set_pictures.py --check    say what each step would do, and do nothing
+
+And every minifigure's (collect1, 2026-12-09), the gallery's Minifigures:
+the same steps with --figs, from Rebrickable's minifigs table (fig_num,
+img_url) into vendor/rebrickable/fig_pictures/, <PARTS_URL>figs/card|page/
+and assets/generated/fig_pictures.json, served at /library/fig/<fig>.webp.
+
+    tools/set_pictures.py --figs     all of it, for the minifigures not done yet
 """
 
 from __future__ import annotations
@@ -64,6 +71,21 @@ TRIED = HERE / "tried.json"
 WEBP = HERE / "webp"
 LIST = ROOT / "assets" / "generated" / "set_pictures.json"
 STORED = "sets"
+# The table's column that names each one.
+NUMBER_COLUMN = "set_num"
+
+
+def use_figs() -> None:
+    """The minifigures' pictures in place of the sets' (--figs): the same
+    steps, their own table, folder, storage folder and list."""
+    global SETS, HERE, TRIED, WEBP, LIST, STORED, NUMBER_COLUMN
+    SETS = VENDOR / "minifigs.csv.gz"
+    HERE = VENDOR / "fig_pictures"
+    TRIED = HERE / "tried.json"
+    WEBP = HERE / "webp"
+    LIST = ROOT / "assets" / "generated" / "fig_pictures.json"
+    STORED = "figs"
+    NUMBER_COLUMN = "fig_num"
 
 # Their CDN, asked no faster than this, by this many at once.
 PER_SECOND = 4
@@ -106,8 +128,8 @@ def wanted() -> dict[str, str]:
         sys.exit(f"set_pictures: no {SETS} (tools/fetch_data.sh)")
     with gzip.open(SETS, "rb") as raw:
         rows = csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8", newline=""))
-        return {row["set_num"]: row["img_url"] for row in rows
-                if SET_NUMBER.match(row["set_num"]) and row.get("img_url", "").startswith(CDN)}
+        return {row[NUMBER_COLUMN]: row["img_url"] for row in rows
+                if SET_NUMBER.match(row[NUMBER_COLUMN]) and row.get("img_url", "").startswith(CDN)}
 
 
 def read_json(path: Path, empty):
@@ -404,9 +426,12 @@ def main() -> int:
     parser.add_argument("--make", action="store_true", help="only make the WebPs")
     parser.add_argument("--upload", action="store_true", help="only upload them and write the list")
     parser.add_argument("--check", action="store_true", help="say what each step would do")
+    parser.add_argument("--figs", action="store_true", help="the minifigures' pictures, not the sets'")
     parser.add_argument("--workers", type=int, default=max(1, min(8, (os.cpu_count() or 2) // 2)),
                         help="processes making WebPs")
     args = parser.parse_args()
+    if args.figs:
+        use_figs()
     every = not (args.fetch or args.make or args.upload)
     if every and not args.check:
         # The daily run (tools/fetch_data.sh): only where the pictures can be

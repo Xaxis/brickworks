@@ -307,7 +307,7 @@ import { chooseNotification, feedCount, notificationMute, notificationPrefs, not
 import { DIRECTORY_PAGE, coversOf, directoryOf, getListFollows, listCardHtml, listFollow, listFollowsOf } from "./_lists.js";
 import {
   ITEMS_PAGE, KEY, LINK as LIST_LINK, MOST_MODELS_IN_A_LIST, OWNED_SIZES, OWNED_SORTS, importPreview, itemsOf, keep, keeps, listCsv,
-  listItems, listLink, listOrder, listShown, ownedChoice, ownedShowcase, ownedShown, setCounts, yourLists,
+  listItems, listLink, listOrder, listShown, myCollection, ownedChoice, ownedShowcase, ownedShown, setCounts, yourLists,
 } from "./_mylists.js";
 import { designerOf, designs } from "./_designers.js";
 import { blockedHandles, getBlocks, refuseFor, setBlock, standing } from "./_blocks.js";
@@ -2214,6 +2214,7 @@ async function handler(request, response) {
       // Your lists (api/_mylists.js, supabase/lists.sql).
       if (op === "keeps") return await keeps(request, response, { origin: originOf(request) });
       if (op === "lists") return await yourLists(request, response, { origin: originOf(request) });
+      if (op === "my_collection") return await myCollection(request, response);
       if (op === "list_items") return await listItems(request, response, { origin: originOf(request) });
       if (op === "list_csv") return await listCsv(request, response, { origin: originOf(request) });
       // A news mail's unsubscribe opened in a browser: to Settings, which asks.
