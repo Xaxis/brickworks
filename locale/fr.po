@@ -22738,3 +22738,33 @@ msgstr "tourner la sélection de 45° à droite"
 
 msgid "select the same colour, the same part, both, or all joined, in turn"
 msgstr "sélectionner tour à tour la même couleur, la même pièce, les deux, ou tout ce qui est relié"
+
+msgid "Share it"
+msgstr "Le partager"
+
+msgid "Keep building"
+msgstr "Continuer à construire"
+
+msgid "End the first model here: it is yours to build on"
+msgstr "Terminer le premier modèle ici : il est à vous, à faire grandir"
+
+msgid "A link to your house that anyone can open, with no account"
+msgstr "Un lien vers votre maison que tout le monde peut ouvrir, sans compte"
+
+msgid "Saved as yours. Share it with a link anyone can open, or keep building."
+msgstr "Enregistrée comme la vôtre. Partagez-la avec un lien que tout le monde peut ouvrir, ou continuez à construire."
+
+msgid "See its page"
+msgstr "Voir sa page"
+
+msgid "Open the model's page in a new tab, as anyone with the link sees it"
+msgstr "Ouvrir la page du modèle dans un nouvel onglet, telle que la voit quiconque a le lien"
+
+msgid "“%s” is saved. Share it with a link?"
+msgstr "« %s » est enregistré. Le partager avec un lien ?"
+
+msgid "Anyone can open the link, with no account."
+msgstr "Tout le monde peut ouvrir le lien, sans compte."
+
+msgid "“%s” is not the model open now: open it, then Share."
+msgstr "« %s » n'est pas le modèle ouvert : ouvrez-le, puis Partager."
