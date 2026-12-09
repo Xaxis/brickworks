@@ -3290,13 +3290,14 @@ function figPageAnswer(response, origin, number, lang = "en") {
 }
 
 /// /library/fig/N.webp and N.page.webp: its picture from our storage
-/// (tools/set_pictures.py --figs), as a set's own is (catalogPhoto).
+/// (tools/set_pictures.py --figs: the figure cut from its photo's ground onto
+/// one surface, figs-cut/card|page/), as a set's own is (catalogPhoto).
 async function figPhoto(response, number, as) {
   const entry = catalogFig(number);
   const folder = SET_PHOTOS[as];
   const none = () => response.status(404).setHeader("Cache-Control", "no-store").end("");
   if (!entry || !storeRoot() || !folder) return none();
-  const bytes = await storeBytes(`figs/${folder}/${encodeURIComponent(entry.fig)}.webp`);
+  const bytes = await storeBytes(`figs-cut/${folder}/${encodeURIComponent(entry.fig)}.webp`);
   if (!bytes || !bytes.subarray(0, 4).equals(RIFF) || !bytes.subarray(8, 12).equals(WEBP)) return none();
   response.setHeader("Content-Type", "image/webp");
   response.setHeader("Cross-Origin-Resource-Policy", "cross-origin");

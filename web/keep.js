@@ -272,8 +272,8 @@ function own(key, qty) {
       one.sure = answer.body.owned;
       one.own = one.sure;
       paintAll(key);
-      tell(one.sure ? say("That changed on another device: you own {n} now.", { n: one.sure })
-        : say("That changed on another device: you own none now."));
+      tell(one.sure ? say("That changed on another device: you have {n} now.", { n: one.sure })
+        : say("That changed on another device: you have none now."));
       return false;
     }
     one.own = one.sure;
@@ -356,8 +356,7 @@ async function pressMain(holder) {
   const set = isSet(key);
   const on = asked(key, holder.querySelector("[data-keep-main]"), "[data-keep-main]");
   if (!signedIn()) {
-    const yes = await signIn(isFig(key) ? "Sign in to keep your collection: we email you a code, no password."
-      : set ? "Sign in to keep the sets you own: we email you a code, no password."
+    const yes = await signIn(set ? "Sign in to keep your collection: we email you a code, no password."
       : "Sign in to save it: we email you a code, no password.");
     if (!yes) {
       shownAs(key, "[data-keep-main]", !on);
@@ -370,8 +369,7 @@ async function pressMain(holder) {
   // left so.
   if ((set ? one.own > 0 : one.saved) === on) {
     paintAll(key);
-    if (on) toast(isFig(key) ? say("You have it already: it is in your collection.")
-      : set ? say("You own it already: it is in your sets.") : say("It is saved already."));
+    if (on) toast(set ? say("You have it already: it is in your collection.") : say("It is saved already."));
     return;
   }
   const name = nameOf(holder);
@@ -440,19 +438,15 @@ async function ownCount(holder, qty) {
   if (!done) return;
   // Taken out, the count goes: the keyboard goes to Own.
   if (!qty && inside) holder.querySelector("[data-keep-main]")?.focus();
-  toast(qty ? (isFig(key) ? say("You have {n}.", { n: number(qty) }) : say("You own {n}.", { n: number(qty) }))
+  toast(qty ? say("You have {n}.", { n: number(qty) })
     : saidOwned(key, 0, name), undoing(() => own(key, was)));
 }
 
-/// What a toast says of [key] had [qty] times (1 or 0), [name] its name: a
-/// set is in the sets you own, a minifigure in your collection.
+/// What a toast says of something had [qty] times (1 or 0), [name] its
+/// name: a set and a minifigure alike are in your collection.
 function saidOwned(key, qty, name) {
-  if (isFig(key)) {
-    return qty ? (name ? say("{name} is in your collection.", { name }) : say("It is in your collection."))
-      : (name ? say("{name} is out of your collection.", { name }) : say("It is out of your collection."));
-  }
-  return qty ? (name ? say("{name} is in the sets you own.", { name }) : say("It is in the sets you own."))
-    : (name ? say("{name} is out of the sets you own.", { name }) : say("It is out of the sets you own."));
+  return qty ? (name ? say("{name} is in your collection.", { name }) : say("It is in your collection."))
+    : (name ? say("{name} is out of your collection.", { name }) : say("It is out of your collection."));
 }
 
 /// What is typed in You own, as a number: NaN for anything that is not
@@ -568,13 +562,13 @@ function panel(holder, button) {
     const focusAt = focused?.closest("[data-row]")?.dataset.row || focused?.closest("[data-keep-list]")?.dataset.keepList || "";
     rows.replaceChildren();
     if (set) {
-      const owning = row(say("I own it"), "", one.own > 0, (box) => {
+      const owning = row(say("I have it"), "", one.own > 0, (box) => {
         const before = one.own;
         if (!box.checked && before > 0) ownedBefore.set(key, before);
         const back = box.checked ? Math.max(1, before, ownedBefore.get(key) || 0) : 0;
         if (box.checked) ownedBefore.delete(key);
         own(key, back).then((done) => {
-          if (done) tell(box.checked ? say("In the sets you own: its parts count as yours.") : say("Out of the sets you own."));
+          if (done) tell(box.checked ? say("In your collection: its parts count as yours.") : say("Out of your collection."));
         });
       });
       const owningLine = make("div", "keep-line");
@@ -632,7 +626,7 @@ function panel(holder, button) {
     n.setAttribute("aria-label", say("How many you own"));
     fewer.addEventListener("click", (event) => {
       event.preventDefault();
-      own(key, Math.max(0, one.own - 1)).then((done) => { if (done) tell(say("You own {n}.", { n: one.own })); });
+      own(key, Math.max(0, one.own - 1)).then((done) => { if (done) tell(say("You have {n}.", { n: one.own })); });
     });
     more.addEventListener("click", (event) => {
       event.preventDefault();
@@ -640,7 +634,7 @@ function panel(holder, button) {
         tell(say("You can own up to {most} copies of a set here.", { most: MOST_OWNED }));
         return;
       }
-      own(key, one.own + 1).then((done) => { if (done) tell(say("You own {n}.", { n: one.own })); });
+      own(key, one.own + 1).then((done) => { if (done) tell(say("You have {n}.", { n: one.own })); });
     });
     box.append(fewer, n, more);
     return box;

@@ -161,6 +161,15 @@ html[data-tab="builds"] .toolbar { position: static; }
    the place of the same, so nothing moves as they come. The shelves' rows
    keep theirs. */
 @media (width < 600px) { #models > :is(.model, .skeleton-card) > .frame, #pick-card .model > .frame { aspect-ratio: 16 / 10; } }
+/* Sets and minifigures on a phone: two to a row, as a catalogue is browsed
+   (collect1: Brickset's density, not a feed's one big card), each picture
+   its own 4:3 again. */
+@media (width < 600px) {
+	html:is([data-tab="sets"], [data-tab="figs"]) .feed { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+	html:is([data-tab="sets"], [data-tab="figs"]) #models > :is(.model, .skeleton-card) > .frame { aspect-ratio: 4 / 3; }
+	html:is([data-tab="sets"], [data-tab="figs"]) #models > .model .words { padding: var(--s-2) var(--s-3) var(--s-3); }
+	html:is([data-tab="sets"], [data-tab="figs"]) #models > .model .open b { font-size: var(--t-body); }
+}
 .pick-card .pick-go { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-3) 0 0; }
 .pick-card .pick-go > .cta { position: relative; z-index: 1; flex: 1 1 auto; }
 @media (width >= 900px) {

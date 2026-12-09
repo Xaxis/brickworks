@@ -13,7 +13,8 @@
 // catalogue's, so a theme is named the same on both tabs.
 //
 // Its picture is Rebrickable's, fetched once into our storage by
-// tools/set_pictures.py --figs (figs/card/, figs/page/) and served from here
+// tools/set_pictures.py --figs (each figure cut from its photo's ground onto one
+// surface, figs-cut/card/ and figs-cut/page/) and served from here
 // (api/share.js fig_photo, /library/fig/N.webp): a visitor's browser never
 // asks them. One with none there is drawn as the site's minifigure outline.
 //

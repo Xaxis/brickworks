@@ -50,7 +50,7 @@ COPIES = {
                        "open its parts in Brickworks, and build the ones LDraw's Official Model Repository has in 3D.",
         "card": "Every LEGO® set, in Brickworks",
         "card_said": "Every LEGO® set there is, with its parts list: the ones LDraw has modelled in 3D to turn and build in Brickworks.",
-        "label": "Search every set", "placeholder": "Search sets by name, number or theme",
+        "label": "Search every set", "placeholder": "Search sets by name, number, theme or year",
     },
     "minifigures.html": {
         "path": "/minifigures", "tab": "figs",
@@ -59,7 +59,7 @@ COPIES = {
                        "tap I have it and I want it to keep your collection.",
         "card": "Every LEGO® minifigure, in Brickworks",
         "card_said": "Every LEGO® minifigure there is, with the sets it comes in: keep the ones you have and want.",
-        "label": "Search every minifigure", "placeholder": "Search minifigures: a name, a theme, a year",
+        "label": "Search every minifigure", "placeholder": "Search minifigures by name, number, theme or year",
     },
     "builds.html": {
         "path": "/builds", "tab": "builds",

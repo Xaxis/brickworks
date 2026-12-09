@@ -37,7 +37,8 @@ replaced or deleted.
 
 And every minifigure's (collect1, 2026-12-09), the gallery's Minifigures:
 the same steps with --figs, from Rebrickable's minifigs table (fig_num,
-img_url) into vendor/rebrickable/fig_pictures/, <PARTS_URL>figs/card|page/
+img_url) into vendor/rebrickable/fig_pictures/, each figure cut from its ground into
+fig_pictures/cut/ (cut_out) and <PARTS_URL>figs-cut/card|page/
 and assets/generated/fig_pictures.json, served at /library/fig/<fig>.webp.
 
     tools/set_pictures.py --figs     all of it, for the minifigures not done yet
@@ -77,15 +78,89 @@ NUMBER_COLUMN = "set_num"
 
 def use_figs() -> None:
     """The minifigures' pictures in place of the sets' (--figs): the same
-    steps, their own table, folder, storage folder and list."""
-    global SETS, HERE, TRIED, WEBP, LIST, STORED, NUMBER_COLUMN
+    steps, their own table, folder, storage folder and list, and each figure
+    cut from its photo's ground onto one surface (CUTOUT)."""
+    global SETS, HERE, TRIED, WEBP, LIST, STORED, NUMBER_COLUMN, CUTOUT
     SETS = VENDOR / "minifigs.csv.gz"
     HERE = VENDOR / "fig_pictures"
     TRIED = HERE / "tried.json"
-    WEBP = HERE / "webp"
+    WEBP = HERE / "cut"
     LIST = ROOT / "assets" / "generated" / "fig_pictures.json"
-    STORED = "figs"
+    STORED = "figs-cut"
     NUMBER_COLUMN = "fig_num"
+    CUTOUT = True
+
+
+# A minifigure's photo is on whatever its photographer stood it on: white,
+# a grey card, a gradient, with a shadow. Shown so, a page of them is a
+# patchwork (the lead, 12-09). So its ground is found from the photo's
+# border, taken away from the border inward (whatever of that colour the
+# border reaches: the gap between the legs too, never a white torso inside
+# the outline), and the figure, trimmed to itself, is placed on one surface,
+# the same in both themes (web/site.css .model.fig .frame, SURFACE).
+CUTOUT = False
+SURFACE = (243, 243, 240)
+# How far from the ground's colour (the largest of its three channels) a
+# pixel still counts as ground, and the softening of the cut's edge.
+GROUND_LEVELS = 30
+EDGE_BLUR = 1.2
+
+
+def cut_out(picture):
+    """[picture] (RGB) with its ground taken away: RGBA cut to the figure,
+    or None when no figure is left. Twice when what is left is framed by a
+    second ground of another colour: a photo of the figure on a grey card,
+    laid on a white page."""
+    from PIL import Image, ImageChops
+
+    ground, alpha = ground_alpha(picture)
+    box = solid_box(alpha)
+    if not box:
+        return None
+    crop = picture.crop(box)
+    alpha = alpha.crop(box)
+    flat = Image.new("RGB", crop.size, ground)
+    flat.paste(crop, mask=alpha)
+    inner, again = ground_alpha(flat)
+    if max(abs(a - b) for a, b in zip(inner, ground)) > GROUND_LEVELS:
+        both = ImageChops.darker(alpha, again)
+        if solid_box(both):
+            alpha = both
+    cut = crop.convert("RGBA")
+    cut.putalpha(alpha)
+    return cut.crop(solid_box(alpha))
+
+
+def solid_box(alpha):
+    """The box round what [alpha] keeps, or None."""
+    return alpha.point(lambda v: 255 if v > 24 else 0).getbbox()
+
+
+def ground_alpha(picture):
+    """[picture]'s ground (the colour its border is most) and an alpha with
+    that ground taken away, as far as the border reaches into it."""
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
+
+    w, h = picture.size
+    band = max(2, min(w, h) // 50)
+    strips = [picture.crop((0, 0, w, band)), picture.crop((0, h - band, w, h)),
+              picture.crop((0, 0, band, h)), picture.crop((w - band, 0, w, h))]
+    medians = [ImageStat.Stat(strip).median for strip in strips]
+    ground = tuple(sorted(m[c] for m in medians)[len(medians) // 2] for c in range(3))
+    differs = ImageChops.difference(picture, Image.new("RGB", picture.size, ground))
+    far = ImageChops.lighter(ImageChops.lighter(differs.getchannel(0), differs.getchannel(1)), differs.getchannel(2))
+    # Ground 0, anything else 255; then the ground the border reaches made 128.
+    mask = far.point(lambda v: 255 if v > GROUND_LEVELS else 0)
+    step = max(1, min(w, h) // 64)
+    for x in range(0, w, step):
+        for y in (0, h - 1):
+            if mask.getpixel((x, y)) == 0:
+                ImageDraw.floodfill(mask, (x, y), 128)
+    for y in range(0, h, step):
+        for x in (0, w - 1):
+            if mask.getpixel((x, y)) == 0:
+                ImageDraw.floodfill(mask, (x, y), 128)
+    return ground, mask.point(lambda v: 0 if v == 128 else 255).filter(ImageFilter.GaussianBlur(EDGE_BLUR))
 
 # Their CDN, asked no faster than this, by this many at once.
 PER_SECOND = 4
@@ -292,12 +367,19 @@ def make_one(number: str) -> str | None:
                 picture = picture.convert("RGB")
     except Exception as problem:  # noqa: BLE001 - a broken file is said, not raised
         return f"{number}: {problem}"
-    # The photo's white ground trimmed, so every set sits the same.
-    ground = Image.new("RGB", picture.size, (255, 255, 255))
-    differs = ImageChops.difference(picture, ground).convert("L").point(lambda v: 255 if v > NEAR_WHITE else 0)
-    box = differs.getbbox()
-    if box:
-        picture = picture.crop(box)
+    # A minifigure cut from its ground (cut_out); a set's photo's white
+    # ground trimmed, so every set sits the same.
+    cut = cut_out(picture) if CUTOUT else None
+    if CUTOUT and cut is None:
+        return f"{number}: nothing in its picture"
+    if cut is None:
+        ground = Image.new("RGB", picture.size, (255, 255, 255))
+        differs = ImageChops.difference(picture, ground).convert("L").point(lambda v: 255 if v > NEAR_WHITE else 0)
+        box = differs.getbbox()
+        if box:
+            picture = picture.crop(box)
+    else:
+        picture = cut
     w, h = picture.size
     if w < 2 or h < 2:
         return f"{number}: nothing in its picture"
@@ -306,9 +388,10 @@ def make_one(number: str) -> str | None:
         room = MARGIN * min(frame_w, frame_h)
         scale = min((frame_w - 2 * room) / w, (frame_h - 2 * room) / h)
         size = (max(1, round(w * scale)), max(1, round(h * scale)))
-        canvas = Image.new("RGB", (frame_w, frame_h), (255, 255, 255))
-        canvas.paste(picture.resize(size, Image.LANCZOS),
-                     ((frame_w - size[0]) // 2, (frame_h - size[1]) // 2))
+        canvas = Image.new("RGB", (frame_w, frame_h), SURFACE if cut is not None else (255, 255, 255))
+        resized = picture.resize(size, Image.LANCZOS)
+        canvas.paste(resized, ((frame_w - size[0]) // 2, (frame_h - size[1]) // 2),
+                     resized if resized.mode == "RGBA" else None)
         return canvas
 
     card = placed(*CARD)

@@ -171,7 +171,7 @@ export function figsList(page) {
     tab: () => "figs",
     title: () => say("Minifigures · Every LEGO® minifigure, in Brickworks"),
     search: () => ({ label: say("Search every minifigure"),
-      placeholder: say("Search minifigures: a name, a theme, a year") }),
+      placeholder: say("Search minifigures by name, number, theme or year"), short: say("Search minifigures") }),
     enter(given) {
       ownSort = given.get("sort") || "";
       if (filled) decade.value = given.get("decade") || "";

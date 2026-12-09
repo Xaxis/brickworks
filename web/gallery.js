@@ -72,6 +72,9 @@ import { collectionsList } from "/collections.js";
   const lists = [models, setsList(page), figsList(page), buildsList(page), collectionsList(page)];
   // The language's prefix, /de, of the page's own address.
   const at = langAt();
+  // A phone's width: the search box says the short words there.
+  const NARROW = matchMedia("(width < 600px)");
+  NARROW.addEventListener?.("change", () => { if (on) drawHead(); });
 
   /// The list an address is: by its path, in the page's language or not
   /// (each list's page, its own path's name: "builds" for /builds).
@@ -92,7 +95,8 @@ import { collectionsList } from "/collections.js";
       link.href = `${SITE}${code === "en" || code === "x-default" ? "" : `/${code}`}${path}`;
     }
     const words = on.search();
-    q.placeholder = words.placeholder;
+    // A phone's box holds the short words ("Search sets"), whole.
+    q.placeholder = words.short && NARROW.matches ? words.short : words.placeholder;
     $("q-said").textContent = words.label;
     $("finder").action = `${at}${path}`;
     const nav = document.querySelector('[data-pager="models"]');
@@ -109,6 +113,16 @@ import { collectionsList } from "/collections.js";
       tab.href = lists.find((one) => one.tabs.includes(which)).hrefOf(which);
       if (which === now) tab.setAttribute("aria-current", "page");
       else tab.removeAttribute("aria-current");
+    }
+    // The tab shown in view in its strip, which scrolls on a phone:
+    // Minifigures, the last, was cut off at 390.
+    const shown = tabs.querySelector('[aria-current="page"]');
+    let strip = shown?.parentElement;
+    while (strip && strip !== document.body && strip.scrollWidth <= strip.clientWidth) strip = strip.parentElement;
+    if (shown && strip && strip !== document.body) {
+      const box = shown.getBoundingClientRect();
+      const frame = strip.getBoundingClientRect();
+      if (box.left < frame.left || box.right > frame.right) strip.scrollLeft += box.left - frame.left - (frame.width - box.width) / 2;
     }
   }
 

@@ -675,15 +675,13 @@ const HANDLE = /^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$/;
 /// or "model:<id>"; [name] its name, in each button's label so a page of
 /// them says which.
 export function keepHtml(key, name) {
-  const set = key.startsWith("set:");
   const what = String(name || "").trim();
-  const main = set ? (what ? say("Own {name}", { name: what }) : say("Own it")) : (what ? say("Save {name}", { name: what }) : say("Save it"));
+  const main = what ? say("Save {name}", { name: what }) : say("Save it");
   const more = what ? say("Add {name} to a list", { name: what }) : say("Add it to a list");
   return `<div class="keep" data-keep="${escapeHtml(key)}" data-name="${escapeHtml(what)}">`
     + `<button type="button" class="keep-main" data-keep-main aria-pressed="false" aria-label="${escapeHtml(main)}" `
-    + `title="${escapeHtml(set ? say("Own it") : say("Save it"))}">`
-    + (set ? `<span class="off">${iconHtml("plus")}</span><span class="on">${iconHtml("check")}</span>` : iconHtml("save"))
-    + `<span class="word">${escapeHtml(set ? say("Own") : say("Save"))}</span><span class="n" aria-hidden="true" hidden></span></button>`
+    + `title="${escapeHtml(say("Save it"))}">${iconHtml("save")}`
+    + `<span class="word">${escapeHtml(say("Save"))}</span><span class="n" aria-hidden="true" hidden></span></button>`
     + `<button type="button" class="keep-more" data-keep-more aria-haspopup="dialog" aria-expanded="false" aria-label="${escapeHtml(more)}" `
     + `title="${escapeHtml(say("Your lists"))}">${iconHtml("down")}</button></div>`;
 }
@@ -730,7 +728,9 @@ export function figCardHtml(model, { eager = false } = {}) {
   const short = full.split(",")[0].trim() || full;
   const picture = typeof fig.picture === "string" && /^\/library\/fig\/fig-[0-9]{6}(\.page)?\.webp$/.test(fig.picture) ? fig.picture : "";
   const page = `${langAt()}/library/fig/${number}`;
-  const said = [fig.theme && themeSaid(fig.theme), Number(fig.year) ? String(Number(fig.year)) : ""].filter(Boolean).join(" · ");
+  // One line: "Star Wars · 2008 · 8 parts".
+  const said = [fig.theme && themeSaid(fig.theme), Number(fig.year) ? String(Number(fig.year)) : "",
+    Number(model.parts) > 0 ? counted(model.parts, "part") : ""].filter(Boolean).join(" · ");
   const sets = Number(fig.sets) || 0;
   return `<article class="model fig" data-id="${escapeHtml(number)}" data-fig="${escapeHtml(number)}">`
     + `<div class="frame fig-frame${picture ? "" : " none"}">${picture
@@ -738,8 +738,7 @@ export function figCardHtml(model, { eager = false } = {}) {
         ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
       : `<span class="fig-none" aria-hidden="true"></span><span class="visually-hidden">${escapeHtml(say("No picture"))}</span>`}</div>`
     + `<div class="words"><a class="open" href="${escapeHtml(page)}"><b title="${escapeHtml(full)}">${escapeHtml(short)}</b></a>`
-    + `<span class="by">${said ? `<span class="meta">${escapeHtml(said)}</span>` : ""}`
-    + `${Number(model.parts) > 0 ? `<span class="parts">${escapeHtml(counted(model.parts, "part"))}</span>` : ""}</span>`
+    + `${said ? `<span class="by"><span class="meta">${escapeHtml(said)}</span></span>` : ""}`
     + `${sets ? `<small class="set">${escapeHtml(say("In {sets}", { sets: counted(sets, "set") }))}</small>` : ""}`
     + `${number ? haveHtml(`fig:${number}`, short, { lists: false, had: Number(model.owned_qty) || 0, wanted: model.wanted === true }) : ""}</div></article>`;
 }

@@ -205,7 +205,7 @@ try {
       const d = document.querySelector("dialog.sign-in[open]");
       return d ? d.textContent.replace(/\s+/g, " ").trim().slice(0, 160) : null;
     }, "the sign-in dialog", 15).catch(() => "");
-    check(`a visitor's Own opens the sign-in, saying why: "${dialog.slice(0, 90)}…"`, /keep the sets you own/i.test(dialog));
+    check(`a visitor's I have it opens the sign-in, saying why: "${dialog.slice(0, 90)}…"`, /keep your collection/i.test(dialog));
     await shot(page, "01_signed-out-own-1280-light.png");
     await visitor.close();
   }
@@ -224,7 +224,7 @@ try {
   check(`pressed at once: ${await pressed(page, own)}`, (await pressed(page, own)) === "true");
   const said = await toastSays(page).catch(() => "");
   const owned1 = await untilApi(async () => ((await ownedOf(ada, SET)) === 1 ? 1 : null), "owned");
-  check(`the toast: "${said}", and the server: ${owned1 ?? "not"} owned`, /in the sets you own/i.test(said) && /Undo/.test(said) && owned1 === 1);
+  check(`the toast: "${said}", and the server: ${owned1 ?? "not"} owned`, /in your collection/i.test(said) && /Undo/.test(said) && owned1 === 1);
   await shot(page, "02_card-own-toast-1280-light.png");
   await page.click("body > .toast .toast-act");
   const undone = await untilApi(async () => ((await ownedOf(ada, SET)) === 0 ? "none" : null), "undone");
@@ -260,7 +260,7 @@ try {
   await page.waitForSelector("dialog.keep-panel[open]", { timeout: 15000 });
   const rows = await page.evaluate(() => [...document.querySelectorAll("dialog.keep-panel .keep-row")]
     .map((row) => `${row.querySelector(".keep-name")?.textContent}${row.querySelector("input")?.checked ? "*" : ""}`));
-  check(`its panel: ${rows.join(" · ")}`, rows[0] === "I own it*" && rows[1] === "I want it*");
+  check(`its panel: ${rows.join(" · ")}`, rows[0] === "I have it*" && rows[1] === "I want it*");
   await page.click("dialog.keep-panel .keep-new-open");
   await page.fill("dialog.keep-panel .keep-new input[type=text]", LIST);
   await page.click("dialog.keep-panel .keep-new button[type=submit]");

@@ -886,7 +886,7 @@ My collection itself: a set or minifigure had on the site is in the app.
   (`fig-000144`, `144`) and `4 parts`. `curl -s
   'http://127.0.0.1:PORT/api/share?op=figs&q=luke&theme=Star%20Wars'`.
   Pictures: `tools/set_pictures.py --figs` (fetch at 4/s, make, upload to
-  `figs/card|page/`), served by `?op=fig_photo` at `/library/fig/N.webp`.
+  `figs-cut/card|page/`, each figure cut from its photo's ground onto one surface), served by `?op=fig_photo` at `/library/fig/N.webp`.
 - `i have it and want on a card` (`web/card.js` `haveHtml`, `figCardHtml`,
   `web/keep.js` `fig:` keys, `web/site.css` `.keep.have`): every set card and
   minifigure card's foot row; a minifigure's own is `POST /api/collection
