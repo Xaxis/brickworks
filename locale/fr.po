@@ -22227,6 +22227,35 @@ msgstr "Il vous manque %s dans %s. Reconstruire avec ce que vous possédez…"
 
 msgid "Nothing here yet. Add a set by its number or name, or bring in what you own from Rebrickable, BrickLink or a photo."
 msgstr "Rien ici pour l'instant. Ajoutez un set par son numéro ou son nom, ou importez ce que vous possédez depuis Rebrickable, BrickLink ou une photo."
+msgid "Your email address is your account: we email you a code, and there is no password."
+msgstr "Votre adresse e-mail est votre compte : nous vous envoyons un code par e-mail, et il n'y a pas de mot de passe."
+
+msgid "Your models are saved on this device, not with your account; Claude runs on your own plan or API key."
+msgstr "Vos modèles sont enregistrés sur cet appareil, pas avec votre compte ; Claude fonctionne avec votre propre forfait ou clé d'API."
+
+msgid "Your models are saved on this device, not with your account."
+msgstr "Vos modèles sont enregistrés sur cet appareil, pas avec votre compte."
+
+msgid "Your models are saved on this device and kept with your account, so they open wherever you sign in; Claude runs on your own plan or API key."
+msgstr "Vos modèles sont enregistrés sur cet appareil et conservés avec votre compte, ils s'ouvrent donc partout où vous vous connectez ; Claude fonctionne avec votre propre forfait ou clé d'API."
+
+msgid "Your models are saved on this device and kept with your account, so they open wherever you sign in."
+msgstr "Vos modèles sont enregistrés sur cet appareil et conservés avec votre compte, ils s'ouvrent donc partout où vous vous connectez."
+
+msgid "%d part can only be changed in Full"
+msgstr "%d pièce ne peut être modifiée qu'en mode Complet"
+
+msgid "%d parts can only be changed in Full"
+msgstr "%d pièces ne peuvent être modifiées qu'en mode Complet"
+
+msgid "Enter the challenge"
+msgstr "Participer au défi"
+
+msgid "The challenge open now: its rules ticked on this model as you build, and Publish to enter"
+msgstr "Le défi en cours : ses règles cochées sur ce modèle pendant que vous construisez, et Publier pour participer"
+
+msgid "No challenge is open just now"
+msgstr "Aucun défi n'est ouvert en ce moment"
 
 msgid "Queue"
 msgstr "File d'attente"
