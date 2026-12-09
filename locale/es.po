@@ -22006,3 +22006,33 @@ msgstr "%s de lo que puede"
 
 msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
 msgstr "esfuerzos: el rojo carga más de lo que puede, el ámbar más de la mitad — señala una pieza para ver lo que carga"
+
+msgid "Your email address is your account: we email you a code, and there is no password."
+msgstr "Tu dirección de correo es tu cuenta: te enviamos un código por correo y no hay contraseña."
+
+msgid "Your models are saved on this device, not with your account; Claude runs on your own plan or API key."
+msgstr "Tus modelos se guardan en este dispositivo, no con tu cuenta; Claude funciona con tu propio plan o clave de API."
+
+msgid "Your models are saved on this device, not with your account."
+msgstr "Tus modelos se guardan en este dispositivo, no con tu cuenta."
+
+msgid "Your models are saved on this device and kept with your account, so they open wherever you sign in; Claude runs on your own plan or API key."
+msgstr "Tus modelos se guardan en este dispositivo y en tu cuenta, así que se abren dondequiera que inicies sesión; Claude funciona con tu propio plan o clave de API."
+
+msgid "Your models are saved on this device and kept with your account, so they open wherever you sign in."
+msgstr "Tus modelos se guardan en este dispositivo y en tu cuenta, así que se abren dondequiera que inicies sesión."
+
+msgid "%d part can only be changed in Full"
+msgstr "%d pieza solo se puede cambiar en Completo"
+
+msgid "%d parts can only be changed in Full"
+msgstr "%d piezas solo se pueden cambiar en Completo"
+
+msgid "Enter the challenge"
+msgstr "Participar en el reto"
+
+msgid "The challenge open now: its rules ticked on this model as you build, and Publish to enter"
+msgstr "El reto abierto ahora: sus reglas marcadas en este modelo mientras construyes, y Publicar para participar"
+
+msgid "No challenge is open just now"
+msgstr "Ahora mismo no hay ningún reto abierto"

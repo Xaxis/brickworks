@@ -503,12 +503,14 @@ func controls_by_name() -> Dictionary:
 ## person signs in; not with it only on a deployment that keeps none. It
 ## said "not with your account" to somebody whose account had their model
 ## (walk239's A12). Claude only for a device that has the assistant
-## (Settings, Assistant (AI)).
+## (Settings, Assistant (AI)). What an account is the form says once, over
+## the address (SignInForm): said here too, the screen said "your email
+## address is your account" twice in three paragraphs (uxaudit5).
 static func keeps_words() -> String:
 	var where: String = "saved on this device, not with your account" \
 		if CloudModels.standing == "none" \
 		else "saved on this device and kept with your account, so they open wherever you sign in"
-	return "An account is your email address and nothing else. Your models are %s%s" % [where,
+	return "Your models are %s%s" % [where,
 		"; Claude runs on your own plan or API key." if ShellPrefs.assistant_shown() else "."]
 
 

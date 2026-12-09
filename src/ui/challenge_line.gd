@@ -545,6 +545,24 @@ func reveal() -> void:
 	show_rules(true)
 
 
+## Opened by its command (Tools › This month's challenge…, Find a command's
+## "challenge"): shown with its rules, even where Hide had put it away for
+## this challenge. False when no challenge is open to show.
+func open_now() -> bool:
+	var said: Dictionary = about()
+	if said.is_empty():
+		return false
+	var kept := ConfigFile.new()
+	if kept.load(where) == OK:
+		var hidden_ids: Array = kept.get_value("hidden", str(said["kind"]), [])
+		if int(said["id"]) in hidden_ids:
+			hidden_ids.erase(int(said["id"]))
+			kept.set_value("hidden", str(said["kind"]), hidden_ids)
+			kept.save(where)
+	reveal()
+	return true
+
+
 ## In the bell's list (the bell's own words for it, and its Rules or Brief):
 ## said again as its words change (the days left, the rules kept), never
 ## twice the same. Unread only while this machine has not been told of it

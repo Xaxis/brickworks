@@ -95,9 +95,13 @@ func setup(with_account: Account) -> void:
 	_email.text_submitted.connect(func(_t: String) -> void: _ask())
 	add_child(_email)
 
-	# Each way in a 44 px button the form's width, as the site's are.
+	# Each way in a 44 px button the form's width, as the site's are. Email
+	# me a code is the step's one strong act, filled (PrimaryButton), the
+	# other ways in outlined under the "or": outlined alike, it read as one
+	# choice of four (uxaudit5). So is the code step's Sign in.
 	_send = Button.new()
 	_send.text = "Email me a code"
+	_send.theme_type_variation = &"PrimaryButton"
 	_send.custom_minimum_size = Vector2(0, 44)
 	_reachable(_send)
 	_send.pressed.connect(_ask)
@@ -110,6 +114,7 @@ func setup(with_account: Account) -> void:
 
 	_verify = Button.new()
 	_verify.text = "Sign in"
+	_verify.theme_type_variation = &"PrimaryButton"
 	_verify.custom_minimum_size = Vector2(0, 44)
 	_verify.focus_mode = Control.FOCUS_NONE
 	_verify.pressed.connect(_redeem)
@@ -254,8 +259,9 @@ func _show(step: int) -> void:
 	if not (asking and _orangecheck_offered()):
 		_oc_said.visible = false
 		_oc_cancel.visible = false
-	_why.text = ("Your email address is your account. We email you a code "
-		+ "to type here — there is no password, and nothing else to make."
+	# One short paragraph, said once on the screen (uxaudit5): the gate's
+	# line at its foot is about the models alone (SignInGate.keeps_words).
+	_why.text = ("Your email address is your account: we email you a code, and there is no password."
 		if asking else
 		"We sent a code to %s. It works once and expires in ten minutes; "
 			% _email.text.strip_edges().to_lower()

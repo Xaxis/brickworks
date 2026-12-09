@@ -4232,6 +4232,24 @@ func _make_challenge_line() -> void:
 	_challenge_line.call("ask")
 
 
+## What the challenge's line is about (ChallengeLine.about): the month's
+## challenge open now or this week's quick build, {} for none or before the
+## line is made. Its commands ask it (Shell: challenge, challenge_enter).
+func challenge_about() -> Dictionary:
+	if _challenge_line == null or not is_instance_valid(_challenge_line):
+		return {}
+	return _challenge_line.call("about")
+
+
+## Tools › This month's challenge…: its rules over the model, ticked on it,
+## with Test it, Publish to enter and See the challenge (ChallengeLine). The
+## command search had nothing for "challenge" (uxaudit5): it was only a line
+## of the bell's, gone once read.
+func open_challenge() -> void:
+	if not challenge_about().is_empty():
+		_challenge_line.call("open_now")
+
+
 ## A build watched live has ended (Together.watched_ended): where it got to
 ## kept as a version in the model's log, Share progress in the Share panel,
 ## when the model is shared; else said how to (PLAN row 6, buildlive).
@@ -8229,6 +8247,16 @@ func _title_of(view: DocView) -> String:
 	return ModelStore.UNTITLED if view.untitled == 1 else "%s %d" % [ModelStore.UNTITLED, view.untitled]
 
 
+## The names of the models of every tab but [param store]'s, as Names keys
+## them (ModelBar._apart_from_tabs): a model opened is told apart from them.
+func _other_tabs_named(store: ModelStore) -> Dictionary:
+	var taken: Dictionary = {}
+	for view: DocView in _docs.views:
+		if view.doc.store != store:
+			Names.take(_named(view), taken)
+	return taken
+
+
 ## [param view]'s model's own name, no number given: its title, or as tabs.json
 ## said it while its work is not read yet.
 func _named(view: DocView) -> String:
@@ -8828,6 +8856,7 @@ func _build_ui() -> void:
 	# opens one (ModelBar.new_tab), and its tabs switch between them.
 	if DocumentManager.tabs_on():
 		_bar.new_document = _document_for_open
+		_bar.other_tabs_named = _other_tabs_named
 		_bar.tabs.tab_picked.connect(func(n: int) -> void:
 			if n >= 0 and n < _docs.views.size():
 				show_tab(_docs.views[n]))

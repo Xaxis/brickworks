@@ -755,6 +755,45 @@ func show_unsaved() -> void:
 				button.disabled = not bool(can_command.call(str(pair[1])))
 
 
+## The names the window's other tabs' models have (Names' keys), for a model
+## opened to be told apart from them (Main sets it with document tabs on).
+var other_tabs_named: Callable = Callable()
+
+
+## [param name], a model just opened's, or the first of "House 2", "House 3"
+## that no other tab's model has, as a second new model is "Untitled 2": an
+## import of the same file twice made two tabs both "House" (uxaudit5). The
+## model is called that, so its Save keeps it apart from the other's too.
+## Not a model with its own file in the person's models: its name is the
+## file's (ModelStore.binding), and two tabs of it are one model.
+func _apart_from_tabs(name: String) -> String:
+	if store == null or store.has_own_file() or name == ModelStore.UNTITLED \
+			or not other_tabs_named.is_valid():
+		return name
+	var taken: Dictionary = other_tabs_named.call(store)
+	if not Names.is_taken(name, taken):
+		return name
+	var apart: String = Names.free_name(name, taken)
+	store.title = apart
+	return apart
+
+
+## Whether [method show_unsaved] is asked for already ([method _unsaved_soon]).
+var _unsaved_due: bool = false
+## How long a change waits for the dot, s: changes within it are one look.
+const UNSAVED_AFTER := 0.15
+
+
+## The dot looked at again a moment after the model was marked changed.
+func _unsaved_soon() -> void:
+	if _unsaved_due or not is_inside_tree():
+		return
+	_unsaved_due = true
+	get_tree().create_timer(UNSAVED_AFTER).timeout.connect(func() -> void:
+		_unsaved_due = false
+		show_unsaved())
+
+
 ## Show what say() says in a label of someone else's: the status bar's.
 func use_status(label: Label) -> void:
 	label.text = _status.text
@@ -825,6 +864,7 @@ func bind(to: ModelStore) -> void:
 			else store.save_target(name)))
 	store.loaded.connect(func(name: String, bricks: int) -> void:
 		on_disk = ""
+		name = _apart_from_tabs(name)
 		_name.text = name
 		model_named.emit(name)
 		# The parts a builder counts, as the counts line and the parts list
@@ -846,6 +886,11 @@ func bind(to: ModelStore) -> void:
 	# this one: heard, never looked for every frame.
 	for told: Signal in [store.saved, store.loaded, store.begun]:
 		told.connect(func(_a: Variant = null, _b: Variant = null) -> void: show_unsaved.call_deferred())
+	# And every change the close question counts that moves no part (the
+	# picture to build over, a view, a light: ModelStore.touched), at most a
+	# few times a second while a slider is dragged: has_unsaved_work writes
+	# the model out to compare it with its file.
+	store.touched.connect(_unsaved_soon)
 	if store.world != null:
 		store.world.rebuilt.connect(func(_b: int, _batches: int, _t: int) -> void: show_unsaved())
 
