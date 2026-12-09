@@ -426,6 +426,11 @@ func _render(kind: String) -> bool:
 	var made: Variant = dialog.get("_last")
 	var ok: bool = made is Dictionary and not is_same(made, before) \
 		and str((made as Dictionary).get("kind", "")) == kind
+	# Looked at, then kept by Save (uxaudit5 #2).
+	var save: Button = named["render_save"] as Button
+	if save.visible:
+		await _click(save.get_global_rect().get_center())
+		await _frames(4)
 	var said: String = str(dialog.get("_status").text)
 	ok = ok and said.contains("Wrote ")
 	print("    (Render %s: %s)" % [kind, said.left(160)])

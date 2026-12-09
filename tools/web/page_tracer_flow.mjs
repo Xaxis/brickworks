@@ -246,6 +246,8 @@ async function tracedPart() {
     await page.waitForTimeout(500);
   }
   const tracing = await waits(page);
+  // Drawn and looked at; Save (Download) keeps it (uxaudit5 #2).
+  if ((await state(page)).held) await press(page, "render_save");
   const file = await keep(download, "best_traced");
   const seconds = Math.round((Date.now() - started) / 1000);
   await page.screenshot({ path: path.join(out, "best_traced_dialog.png"), timeout: 120000 });
@@ -314,6 +316,7 @@ async function plainPart() {
     if (after.working === "" && n > 20) break;
     await plain.waitForTimeout(500);
   }
+  if (after.held) await press(plain, "render_save");
   const averaged = await keep(second, "best_averaged");
   await plain.screenshot({ path: path.join(out, "best_averaged_dialog.png"), timeout: 120000 });
   const why = "This browser draws without a graphics card, too slowly to path trace, so Best is frames averaged.";

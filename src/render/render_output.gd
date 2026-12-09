@@ -21,6 +21,14 @@ var gif_made: Dictionary = {}
 var said: PackedStringArray = PackedStringArray()
 var paths: PackedStringArray = PackedStringArray()
 var last_bytes: int = 0
+## Render's own panel holds what it made until the person has looked at it
+## and pressed Save (uxaudit5 #2: a picture downloaded the moment it was
+## done). While on, [method give] keeps each file here and says it is
+## ready; [method release] hands them over. A session's render is given at
+## once, as it asked for a file.
+var holding: bool = false
+## What [method give] kept while [member holding]: [bytes, name, mime] each.
+var held: Array = []
 
 var _webp: AnimatedWebP
 var _frames_dir: String = ""
@@ -107,9 +115,31 @@ func close_now() -> PackedStringArray:
 	return lines
 
 
+## What a file held for Save says.
+const READY := "Ready to save as %s"
+
+
+## Hand over what was held for Save ([member holding]): the lines to say.
+func release() -> PackedStringArray:
+	holding = false
+	var lines := PackedStringArray()
+	for one: Array in held:
+		lines.append(give(one[0], str(one[1]), str(one[2])))
+	held.clear()
+	return lines
+
+
+## The name the first file held is to be saved as, "" when none is.
+func held_name() -> String:
+	return str((held[0] as Array)[1]) if not held.is_empty() else ""
+
+
 ## Hand bytes to the person: downloaded in a browser, written on the desktop.
 func give(bytes: PackedByteArray, name: String, mime: String) -> String:
 	last_bytes = bytes.size()
+	if holding:
+		held.append([bytes, name, mime])
+		return READY % name
 	var line: String
 	if OS.has_feature("web"):
 		JavaScriptBridge.download_buffer(bytes, name, mime)

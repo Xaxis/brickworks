@@ -22010,3 +22010,48 @@ msgstr "%s der Tragkraft"
 
 msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
 msgstr "Belastung: Rot trägt mehr, als es kann, Gelb über die Hälfte davon – zeige auf ein Teil, um zu sehen, was es trägt"
+
+msgid "Queue"
+msgstr "Warteschlange"
+
+msgid "Views saved with the model"
+msgstr "Mit dem Modell gespeicherte Ansichten"
+
+msgid "Draw from this view in Render's choices"
+msgstr "In den Einstellungen von Rendern aus dieser Ansicht zeichnen"
+
+msgid "Queue a picture from this view, with Render's choices"
+msgstr "Ein Bild aus dieser Ansicht in die Warteschlange stellen, mit den Einstellungen von Rendern"
+
+msgid "Drawn in %d s"
+msgstr "In %d s gezeichnet"
+
+msgid "Save keeps it as %s"
+msgstr "Speichern behält es als %s"
+
+msgid "Ready to save as %s"
+msgstr "Bereit zum Speichern als %s"
+
+msgid "Pictures drawn one after another with these choices while you build on, each of the view and the model as they were when added."
+msgstr "Bilder, eins nach dem anderen mit diesen Einstellungen gezeichnet, während du weiterbaust, jedes mit Ansicht und Modell so, wie sie beim Hinzufügen waren."
+
+msgid "Save a view first with Save this view…"
+msgstr "Speichere zuerst eine Ansicht mit „Diese Ansicht speichern…“"
+
+msgid "Soft shadows and smooth edges, from 8 frames averaged."
+msgstr "Weiche Schatten und glatte Kanten aus 8 gemittelten Bildern."
+
+msgid "Pictures drawn one after another while you go on building, and the views saved with the model"
+msgstr "Bilder, eins nach dem anderen gezeichnet, während du weiterbaust, und die mit dem Modell gespeicherten Ansichten"
+
+msgid "Keep what was drawn: downloaded in a browser, written to Downloads on the desktop"
+msgstr "Behalten, was gezeichnet wurde: im Browser heruntergeladen, am Desktop in Downloads geschrieben"
+
+msgid "None yet. View › Viewpoint › Save this view… keeps the window's view with the model, to draw from again."
+msgstr "Noch keine. Ansicht › Blickwinkel › Diese Ansicht speichern… behält die Ansicht des Fensters mit dem Modell, um wieder daraus zu zeichnen."
+
+msgid "Queue draws a picture from it; Look from it turns the camera to it."
+msgstr "Warteschlange zeichnet ein Bild daraus; Daraus blicken richtet die Kamera darauf."
+
+msgid "Best is frames averaged here."
+msgstr "„Beste“ wird hier aus gemittelten Bildern gerendert."

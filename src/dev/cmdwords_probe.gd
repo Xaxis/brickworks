@@ -57,7 +57,7 @@ func _run() -> void:
 	_check("History greyed says \"%s\"" % _shell.why_not("history"),
 		_shell.why_not("history") == "Nothing to undo or redo yet")
 	_check("Render each saved view says \"%s\"" % _shell.why_not("render_views"),
-		_shell.why_not("render_views") == "Save a view first")
+		_shell.why_not("render_views") == "Save a view first with Save this view…")
 
 	# One name a command: the model's Parts list and the step's.
 	var model_list: String = _shell.command("parts_list").label()

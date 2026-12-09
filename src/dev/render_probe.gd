@@ -541,7 +541,14 @@ func _dialog(method: String) -> void:
 	(dialog.get("_width") as SpinBox).value = 400
 	(dialog.get("_height") as SpinBox).value = 300
 	(controls["render_kind_picture"] as Button).pressed.emit()
+	var before: int = DirAccess.get_files_at(files).size() if DirAccess.dir_exists_absolute(files) else 0
 	(controls["render_go"] as Button).pressed.emit()
+	await _until_done(dialog)
+	# Looked at first (uxaudit5 #2): nothing written until Save is pressed.
+	var drawn: int = DirAccess.get_files_at(files).size() if DirAccess.dir_exists_absolute(files) else 0
+	_say("dialog: the picture drawn is held, Save shown and nothing written (%d files, %d before)"
+		% [drawn, before], (controls["render_save"] as Button).visible and drawn == before)
+	(controls["render_save"] as Button).pressed.emit()
 	await _until_done(dialog)
 	# The name it took, as the dialog says it (the next free one when one
 	# was there: mcpreach).
@@ -554,6 +561,8 @@ func _dialog(method: String) -> void:
 	(controls["render_frames_24"] as Button).pressed.emit()
 	(controls["render_kind_turntable"] as Button).pressed.emit()
 	(controls["render_go"] as Button).pressed.emit()
+	await _until_done(dialog)
+	(controls["render_save"] as Button).pressed.emit()
 	await _until_done(dialog)
 	var base: String = str((dialog.get("_last") as Dictionary).get("name", "")).get_basename()
 	var frames: Array = Array(DirAccess.get_files_at(files.path_join(base)) \
