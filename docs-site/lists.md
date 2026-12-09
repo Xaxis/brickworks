@@ -1,5 +1,5 @@
 ---
-ai: Own and Want mark official sets, Save keeps gallery models, and lists of your own hold both. Every set card, set page, gallery model card and model page has the same control (Save on a model's page is its card's, one panel); Your lists (the account menu, /lists) manages them all. The sets you own are My collection, the parts the app counts as yours. A list is private, shared by a link, or public. Public lists have their page at /c/<id> and are listed in the gallery's Lists tab at /gallery-lists (/collections redirects there); a list shared by a link opens only at /c/<id>?link=<key>, never on the profile, in the directory, search or the sitemap, and Stop sharing makes that link answer 404 at once. Add sets shows what an import would do (to add, already there, not found) before anything is written.
+ai: I have it and I want it mark official sets and minifigures, Save keeps gallery models, and lists of your own hold both. Every set card, set page, gallery model card and model page has the same control (Save on a model's page is its card's, one panel); Your lists (the account menu, /lists) manages them all. The sets you own are My collection, the parts the app counts as yours. A list is private, shared by a link, or public. Public lists have their page at /c/<id> and are listed in the gallery's Lists tab at /gallery-lists (/collections redirects there); a list shared by a link opens only at /c/<id>?link=<key>, never on the profile, in the directory, search or the sitemap, and Stop sharing makes that link answer 404 at once. Add sets shows what an import would do (to add, already there, not found) before anything is written.
 rules:
   - A private list is its owner's alone; a new list is private.
   - A list shared by a link opens only by that link, and the link stops working the moment its owner stops sharing; sharing again makes a new link.
@@ -11,23 +11,23 @@ nav: Sets and lists
 description: Mark the sets you own and want in a tap, save gallery models, gather both into lists of your own, share a list by a link or publicly, see an import before it is made, and browse every public list.
 ---
 
-Every LEGO® set in the [library](/library) and every model in the [gallery](/gallery) has the same control on its card, and a model's page has it beside **Like**: **Own** or **Save** at a tap, and a chevron beside it for all your lists. Your lists, from the account menu, is where you manage them. Each list is **Only you**, **Anyone with the link** or **Public**: a public one has its own page and is in the gallery's [Lists](#directory).
+Every LEGO® set in the [library](/library) and every model in the [gallery](/gallery) has its controls on its card: a set **I have it** and **Want**, with **⋯** for all your lists; a model **Save** and a chevron, beside **Like** on its page. Your lists, from the account menu, is where you manage them. Each list is **Only you**, **Anyone with the link** or **Public**: a public one has its own page and is in the gallery's [Lists](#directory).
 
 The sets you own are [My collection](/docs/collection): owning a set on the site puts its parts in the app's **Build › My collection…** at once, and the other way round.
 
-## Own and want a set {#own}
+## I have it, I want it {#own}
 
-1. On a set's card, press **I have it**. It turns into **− 1 +** at once (press **+** for another copy), and a note at the foot of the page says it is in the sets you own, with **Undo**. **Want** beside it puts it on your wishlist. Minifigures have the same two: see [Your sets and minifigures](/docs/my-sets-and-minifigures).
-2. On a set's page, the bar under its name has **Own**, **Want** (your wishlist) and **Add to a list**.
-3. Press **⋯** on the card (or **Add to a list**) for the panel: **I own it**, with − and + for how many copies, **I want it**, a box for each of your lists, and **New list…** to make one with the set already in it. Each box saves as you tick it and says so. On a phone the panel is a sheet at the foot of the screen.
+1. On a set's card, press **I have it**. It turns into **− 1 +** at once (press **+** for another copy), and a note at the foot of the page says it is in your collection, with **Undo**. **Want** beside it puts it on your wishlist. Minifigures have the same two: see [Your sets and minifigures](/docs/my-sets-and-minifigures).
+2. On a set's page, the bar under its name has **I have it**, **I want it** (your wishlist) and **Add to a list**.
+3. Press **⋯** on the card (or **Add to a list**) for the panel: **I have it**, with − and + for how many copies, **I want it**, a box for each of your lists, and **New list…** to make one with the set already in it. Each box saves as you tick it and says so. On a phone the panel is a sheet at the foot of the screen.
 
-Own and Want are separate: you can own one copy and want another. Signed out, any of these asks you to sign in (a code by email, no password) and then does what you pressed. A card shows how many you own in its − n +, and a dot on its **⋯** when it is in a list of yours.
+I have it and I want it are separate: you can have one copy and want another. Signed out, any of these asks you to sign in (a code by email, no password) and then does what you pressed. A card shows how many you have in its − n +, and a dot on its **⋯** when it is in a list of yours.
 
-On a set's page you own, **Parts you own** has **You own** with − and + round how many copies: type a number from 1 to 99 and press Enter, or 0 to take the set out (with **Undo**). Each copy counts its parts again, for the gallery's cards and every model's [What you're missing](/docs/model-pages#missing). Changed on another device or tab meanwhile, it says so and shows the number there now.
+On a set's page you have, **Parts you own** has **You have** with − and + round how many copies: type a number from 1 to 99 and press Enter, or 0 to take the set out (with **Undo**). Each copy counts its parts again, for the gallery's cards and every model's [What you're missing](/docs/model-pages#missing). Changed on another device or tab meanwhile, it says so and shows the number there now.
 
-![Parts you own on a set's page, signed in: You own, with − and + round a box saying 2, copies of this set: its parts count as yours that many times; then Parts you own: all of them.](/docs/img/set-own-count.webp "How many of a set you own, on its page.")
+![Parts you own on a set's page, signed in: You have, with − and + round a box saying 2, copies of this set: its parts count as yours that many times; then Parts you own: all of them.](/docs/img/set-own-count.webp "How many of a set you own, on its page.")
 
-![You own − 2 + on a set's page on a phone, and Parts you own: all of them.](/docs/img/set-own-count-phone.webp "How many you own, on a phone.")
+![You have − 2 + on a set's page on a phone, and Parts you own: all of them.](/docs/img/set-own-count-phone.webp "How many you have, on a phone.")
 
 A set's page also says **In 3 lists** when people put it in public lists: each list by name and whose, a link to it. Wishlists and private lists are never counted.
 
@@ -88,7 +88,7 @@ Press **Add** to bring them in, **Back** to change what you gave, or **Cancel**:
 
 ## The sets you own on your profile {#owned}
 
-On **Your lists › I own**, switch on **Show on my profile**. Your profile then has a **Collection** tab: how many sets, parts, minifigures and themes, the theme you own most, and every set and [minifigure](/docs/my-sets-and-minifigures) you have as a card, with a search and filters by theme, decade and size and an order. A filtered view's address can be shared. Switch it off and the tab is gone.
+**I have** and **I want** on Your lists are [your collection](/docs/my-sets-and-minifigures#tab) by theme, as your profile's Collection tab shows it, with **Add sets**, **Download CSV** and, for what you want, **Share**. On **Your lists › I have**, switch on **Show my collection on my profile**. Your profile then has a **Collection** tab: how many sets, parts, minifigures and themes, the theme you own most, and every set and [minifigure](/docs/my-sets-and-minifigures) you have as a card, with a search and filters by theme, decade and size and an order. A filtered view's address can be shared. Switch it off and the tab is gone.
 
 <!-- covers
 lib:your sets and lists
