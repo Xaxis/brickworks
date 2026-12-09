@@ -6457,6 +6457,7 @@
       "tests": [
         "tests/fixtures/push_world.mjs",
         "tests/test_inbox.py",
+        "tests/test_live_base.py",
         "tests/test_release.py",
         "tests/test_release_train.py"
       ]
@@ -10555,6 +10556,7 @@
       "tests": [
         "tests/fixtures/push_world.mjs",
         "tests/test_inbox.py",
+        "tests/test_live_base.py",
         "tests/test_release.py",
         "tests/test_release_train.py"
       ]
