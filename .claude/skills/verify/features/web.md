@@ -3267,7 +3267,11 @@ plan with Claude as the client.
   (`localStorage` `brickworks.pair_order`); then `#pair-vote` (Vote for
   "<name>", `confirmVote`, `POST op=vote`), `#pair-again`, `#pair-back`. No
   card, numbers, past or week is drawn on it: no maker's name or count in the
-  DOM. `tools/web/challenge_pair_check.mjs` proves it on a local relay.
+  DOM. Drawn again with the same two (the challenge read again, as each 1.5 s
+  past its clock's end), a side keeps its frame and only its words are new
+  (`drawSides`), never reloading both embeds; the embed shows a wide model's
+  picture whole (`object-fit: contain`). `tools/web/challenge_pair_check.mjs`
+  proves it on a local relay.
 - `this month's challenge page` (`web/challenge.html`, `web/challenge.js`):
   `/challenge`, drawn from `GET /api/people?op=challenge` (with the sign-in
   `you`: `voted`, `entries`, `may_vote`, `why_not`; then `private,

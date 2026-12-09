@@ -981,7 +981,12 @@ so the lens centres the model on what is left and no gear is under the panel (ov
 the model's left edge, at 1600 x 900 at 2x it covered half the train and a click
 meant for the 8's axle selected the 24). The base is the baseplate and what stands
 on its studs (a socket or none: a turntable's base resting on a plate), plus any
-sub-assembly named Frame, Base, Stand or Chassis. Turning parts are tinted by speed
+sub-assembly named Frame, Base, Stand or Chassis. Each moving group is named by its
+sub-assembly where it is most of it ("Earth", "Tilt wheel"), else by what it is: its
+largest part a person sees it by, never an axle, pin or bush, a gear by its teeth, up
+to "with" ("the Technic Steering Wheel Small #33", "the Wheel Rim 8×18 #36";
+`Simulation._name_bodies`, `_parts_name`): a kart all in one sub-assembly named every
+group "car" (polish3, 12-08). Turning parts are tinted by speed
 (blue slow to orange fast), the driver white, the meshes that lock a train red, free
 bodies amber, floating gears violet, each named with part numbers in the panel. Play
 turns the driver at the speed chosen, the slider covers the cycle (every turning part
