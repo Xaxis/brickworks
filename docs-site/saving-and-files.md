@@ -112,11 +112,11 @@ ui:rename or delete saved models
 
 ![The top bar with three models open in tabs: Car with its yellow dot for changes not saved and its ×, then Boat and House, each with its ×, then +.](/docs/img/saving-tabs.webp "Each open model is a tab: its name, its dot while it has changes not saved, and × to close it.")
 
-Every model you open or start gets a tab of its own along the top bar, to the right of the one you are in, and the others stay as you left them, each with its own Undo. An empty Untitled tab nobody has touched is used for the next model instead. Two tabs whose models have one name are told apart by a number on the second tab, **House 2**, as new tabs are **Untitled 2**: the number is the tab's alone, and the model keeps its own name until you give it another (**File › Save as**).
+Every model you open or start gets a tab of its own along the top bar, to the right of the one you are in, and the others stay as you left them, each with its own Undo. An empty Untitled tab nobody has touched is used for the next model instead. A file that cannot be opened leaves no tab behind: you stay in the tab you were in, and the status line says why. Two tabs whose models have one name are told apart by a number on the second tab, **House 2**, as new tabs are **Untitled 2**: the number is the tab's alone, and the model keeps its own name until you give it another (**File › Save as**).
 
 - **Click a tab** to show its model, where you were looking at it from. **Next tab** and **Previous tab** go along them ([[Ctrl+Tab]] and [[Ctrl+Shift+Tab]]; in a browser, which keeps those for its own tabs, [[Alt+PageDown]] and [[Alt+PageUp]]). A tab clicked while a model is still opening is shown as soon as that model is in.
 - **Drag a tab** along the bar to put it somewhere else.
-- **The dot** on a tab says its model has changes not saved: any change closing the tab would ask about, a moved picture to build over, a view or a light included. On the tab you are in, the dot is Save: click it.
+- **The dot** on a tab says its model has changes not saved. On the tab you are in, the dot is Save: click it.
 - **Close a tab** with its **×**, the middle mouse button, or **File › Close tab** ([[Ctrl+W]]; [[Alt+Shift+W]] in a browser). A model with changes not saved asks first: **Save**, **Don't save**, or **Cancel** to keep it open.
 - **File › Tabs › Reopen closed tab** ([[Ctrl+Shift+T]]; [[Alt+Shift+T]] in a browser) brings back the tab you closed last, as it was, changes and all. Closed tabs are kept for a week.
 - When there are more tabs than the bar has room for, the rest are in the list at the end of the tabs (**⌄** and how many); it lists every open model.

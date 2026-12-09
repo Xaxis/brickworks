@@ -7734,8 +7734,8 @@ func _booklet_pdf(exports: Exports, bar: ModelBar, work: Working.Job) -> Variant
 	var page: String = OS.get_user_data_dir().path_join("booklet_pdf").path_join(named + ".html")
 	DirAccess.make_dir_recursive_absolute(page.get_base_dir())
 	var drawn: String = str(await app.call("_export_booklet", page, work))
-	if not drawn.begins_with("wrote "):
-		return drawn.left(1).to_upper() + drawn.substr(1) + "." if not drawn.is_empty() else "Nothing written."
+	if not drawn.begins_with("Wrote "):
+		return drawn + "." if not drawn.is_empty() else "Nothing written."
 	var to: String = Download.unused((exports.folder if not exports.folder.is_empty()
 		else Download.downloads()).path_join(named + ".pdf"))
 	if work != null:
@@ -7776,7 +7776,7 @@ func _cover_of(page: String) -> Image:
 ## once it says it wrote it: the booklet's answer is main's, which names the
 ## path alone.
 static func _kept_said(said: String, path: String) -> String:
-	if path.is_empty() or not said.begins_with("wrote " + path):
+	if path.is_empty() or not said.begins_with(Download.WROTE % path):
 		return said
 	return said + Download.kept_note(path)
 

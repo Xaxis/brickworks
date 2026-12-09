@@ -214,7 +214,8 @@ try {
   check("view: the email as it is sent, its subject and preheader, the model's card, the owner's own unsubscribe",
     view.status === 200 && view.json.subject === "The studio, rebuilt" && view.json.preheader === "Panels that fold"
     && /Desk lighthouse/.test(view.json.html) && /<strong>here<\/strong>/.test(view.json.html) && /Unsubscribe/.test(view.json.html)
-    && /Open the studio: https:\/\/brickworks\.diy\/app/.test(view.json.text), view.json);
+    && /Open the studio: https:\/\/brickworks\.diy\/app/.test(view.json.text)
+    && /It is here: open it \(https:\/\/brickworks\.diy\/app\)/.test(view.json.text) && !/\*\*|\]\(/.test(view.json.text), view.json);
   check("view: not an act, so not in the audit", (await n("select count(*)::int as n from public.admin_audit")) === auditBefore);
   const bad = await act("announce_mail_view", { title: "x", mail: { blocks: [{ type: "picture", src: "https://evil.test/a.png", alt: "x" }] } });
   const tooMany = await act("announce_mail_view", { title: "x", mail: { blocks: Array.from({ length: 31 }, () => ({ type: "divider" })) } });

@@ -341,9 +341,9 @@ func _screens() -> void:
 	await _screen("more_file", func() -> void:
 		_phone.call("_chose", "more")
 		await _frames(4)
-		var opened: Dictionary = _phone.get("_more_open")
-		opened["File"] = true
-		_phone.call("_fill_more"), _put_away)
+		# More's Open (a grid of the app's features, uxfixI), its own sheet.
+		_phone.call("_open_feature", "open")
+		await _frames(4), _put_away)
 	await _screen("part_menu", func() -> void:
 		var brick: int = _a_part()
 		if brick >= 0:
@@ -397,9 +397,7 @@ func _screens() -> void:
 			var share: Button = simple.call("button", "share")
 			if share != null and share.is_visible_in_tree():
 				await _screen("simple_share", func() -> void: share.pressed.emit(), _put_away)
-			var menu: Button = _phone.get("_menu")
-			if menu != null:
-				await _screen("simple_menu", func() -> void: _phone.call("_open_app_menu"), _put_away)
+			await _screen("simple_menu", func() -> void: _phone.call("_open_app_menu"), _put_away)
 		_main.call("use_controls", &"full")
 		await _frames(10)
 

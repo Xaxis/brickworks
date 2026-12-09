@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The preview checks whose flows visit what a change touched.
 
-    tools/release/flows_for.py                 changes since main
+    tools/release/flows_for.py                 changes since origin/main (the
+                                               main checkout's `main` lags)
     tools/release/flows_for.py --since REF     since another ref
     tools/release/flows_for.py web/gallery.js api/_owned.js
 
@@ -638,7 +639,7 @@ def visits(flow: Path, address: str) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("files", nargs="*")
-    parser.add_argument("--since", default="main")
+    parser.add_argument("--since", default="origin/main")
     parser.add_argument("--diff", help="the change as git diff says it, for SPLIT's files: a file, or - for stdin")
     args = parser.parse_args()
     files = args.files or changed(args.since)

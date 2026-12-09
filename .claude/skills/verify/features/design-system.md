@@ -88,6 +88,7 @@ Each component, by eye in the gallery and by `app_theme_probe -- --only=NAME`:
 | `bw_popover` | the "popover" pictures (from the Colour tool) | `popover`: under its control, the keys in, one at a time, Escape; the keys back to whoever had them as it opened (its control reached by Tab, a field, else the model: `controls_probe`'s arrows and Tab after Shift+C, polish1) |
 | `bw_toast` | every overlay picture, and above a sheet at 390 | `toast`: at the foot, read out, its act, three at most, gone by itself |
 | `bw_dock` | Parts and Steps (folded) under Live, Parts and Properties in the frame | `dock`: named, folds, the grip's arrow keys, its most, kept |
+| `bw_split` | not in the gallery: the Parts panel (parts over colours) and the inspector (selection over the model's facts), "Splits" in docs/APP_DESIGN_SYSTEM.md | `splitpanel_probe` (PROBE_SIZE 1440x900, 1180x820): the SplitHandle role's line, cursor and reach, drag, fold under the least, double-click back, Up/Down/Return, each region's least, a sweep with no relayout, ShellPrefs `splits` read back |
 | `bw_toolbar`, `bw_tool_group` | the toolbar under Live, and in 250 units with More | `toolbar`: all shown with room, the last groups in More, More's rows press the tool |
 | `bw_field` | the Fields row | `field`: named and told, an error in the help's place |
 | `bw_segmented` | under Live and in the popover | `segmented`: one Tab stop, the arrows choose, the look slides |

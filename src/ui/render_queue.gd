@@ -1,4 +1,4 @@
-## File, Render queue…: pictures lined up and drawn one after the other
+## Tools › Render queue…: pictures lined up and drawn one after the other
 ## while the window goes on being used, as a renderer's queue does
 ## (APP_UX3 pathtrace).
 ##
@@ -15,26 +15,18 @@
 ## Opened by name ([method of]) so the shell and main need not load it
 ## before it is first asked for.
 ##
-## It gives way. It lies in the model's room under everything else there
-## and over it: Cut away's strip, Compare, and every panel and dialog of
-## the window, whenever they were opened, are drawn over it and take the
-## clicks first. Made last and laid over the window, it stood over Settings'
-## Done and Cut away's X, Y and Z (APP_UX4, quiet). It sits clear of the
-## strips along the room's foot, and Escape puts it away as it does the
-## other panels over the model (Main's Escape, [constant GROUP]).
+## Its list and its acts are Render's own (RenderDialog's Queue tab, beside
+## the picture, with the views saved with the model under them): opening the
+## queue opens Render on that tab (uxaudit5 #2). It was a card of its own
+## laid over the model's corner, which nothing but the view cube and the
+## gizmos may be (LAYOUT.md). This node keeps the queue and its renderer,
+## and draws on whether Render is open or not.
 class_name RenderQueue
 extends PanelContainer
 
-## Main's Escape finds it by this group, without loading this script.
+## Found by this group, without loading this script.
 const GROUP := "render_queue"
-## Room kept between it and a strip along the foot of the model's room.
-const CLEAR := 8.0
 
-## The panel's width, its words wrapped inside it.
-const WIDE := 380.0
-## The narrowest it goes to stay in a narrow room (a tool's panel beside the
-## model at a laptop's size): its words wrap and its buttons go two rows.
-const LEAST_WIDE := 250.0
 ## Rows shown before the list scrolls.
 const MOST_ROWS := 5
 const ROW_TALL := 46.0
@@ -106,10 +98,8 @@ var _add_views_button: Button
 var _pause_button: Button
 var _finish_button: Button
 var _clear_button: Button
-var _close_button: Button
-## What it was last placed by: the model's room, and the top of what lies
-## along its foot.
-var _placed_by: Array = []
+## The list and its acts (Render's Queue tab holds it: [method panel_column]).
+var _column: VBoxContainer
 
 
 ## The app's queue, made the first time it is asked for: the shell's
@@ -153,17 +143,51 @@ func _ready() -> void:
 ## Light or dark changed (BwTheme.set_dark): dressed in the theme of now.
 func retheme() -> void:
 	BwTheme.redress(self)
-	get_viewport().size_changed.connect(_place)
 
 
+## Render opened on its Queue tab (Main.open_render_queue), where the list
+## and its acts are; in a check's bare scene with no Render, shown alone.
 func open() -> void:
-	visible = true
+	if _app != null and _app.has_method("open_render_queue"):
+		_app.call("open_render_queue")
+	else:
+		visible = true
 	_refresh()
-	_place()
 
 
+## Put away: Render with it, as its × does, when it is Render's tab in sight;
+## alone, hidden.
 func close() -> void:
+	var render: Node = _app.get("_render_made") if _app != null else null
+	if render != null and _seen() and render.is_ancestor_of(_column):
+		render.call("close")
 	visible = false
+
+
+## The list and its acts, for Render's Queue tab to hold.
+func panel_column() -> Control:
+	return _column
+
+
+## The rows and the buttons again, as Render's Queue tab is shown.
+func refresh() -> void:
+	_refresh()
+
+
+## Add this view, which Render's foot holds as its primary while the Queue
+## is the view (RenderDialog.show_queue): the one act the queue is opened for.
+func add_button() -> Button:
+	return _add_button
+
+
+## How many are still to be drawn: waiting, or being drawn.
+func unfinished() -> int:
+	return items.filter(func(item: Item) -> bool: return not item.finished()).size()
+
+
+## Whether its list is where it can be seen: Render's Queue tab, or alone.
+func _seen() -> bool:
+	return _column != null and _column.is_visible_in_tree()
 
 
 # -- the queue ------------------------------------------------------------------
@@ -382,8 +406,7 @@ func _render_one(item: Item) -> void:
 	if image != null:
 		_refresh()
 		item.words = await _keep(image, item)
-		item.state = "done" if item.words.begins_with("wrote") \
-			or item.words.begins_with("downloaded") else "failed"
+		item.state = "done" if Download.handed(item.words) else "failed"
 		var kept: Image = image.duplicate() as Image
 		if kept.get_width() > KEPT_WIDE:
 			kept.resize(KEPT_WIDE, maxi(roundi(float(KEPT_WIDE) * kept.get_height()
@@ -484,44 +507,42 @@ func state_words(item: Item) -> String:
 static func best_here() -> String:
 	if PathTracer.available():
 		return "Best is path traced on this graphics card."
-	return "Best is frames averaged here. " + PathTracer.why_not()
+	# Once: a browser's reason says what Best becomes itself, and the line said
+	# "Best is frames averaged" twice (uxaudit5 #2).
+	var why: String = PathTracer.why_not()
+	return why if why.contains("Best is frames averaged") else "Best is frames averaged here. " + why
 
 
 # -- the panel --------------------------------------------------------------------
 
 
 func _build() -> void:
-	# The system's floating face (Popover, uxaudit), as every surface that
-	# stands beside the model: it drew one of its own, as five others did.
-	theme_type_variation = &"Popover"
+	# Render's Queue tab holds it (panel_column): a section of the workspace,
+	# in its type, never a card of its own over the model.
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	custom_minimum_size = Vector2(WIDE, 0)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 7)
+	column.name = "QueueColumn"
+	column.theme_type_variation = &"ButtonStack"
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(column)
-	var header := HBoxContainer.new()
-	column.add_child(header)
+	_column = column
 	var title := Label.new()
-	title.text = "Render queue"
-	title.add_theme_font_size_override("font_size", 14)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title)
-	_close_button = BwDialog.close_control(close, "Put the panel away; what is queued goes on being drawn")
-	header.add_child(_close_button)
-	_note = _words(column, 12, 0.75)
-	_note.text = ("Pictures drawn one after another with Render's settings, while you go "
-		+ "on building. Each is of the view and the model as they were when added.")
+	title.text = "Queue"
+	title.theme_type_variation = &"SectionHeader"
+	column.add_child(title)
+	_note = _words(column)
+	_note.text = ("Pictures drawn one after another with these choices while you build on, "
+		+ "each of the view and the model as they were when added.")
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_scroll)
 	_rows = VBoxContainer.new()
-	_rows.add_theme_constant_override("separation", 4)
+	_rows.theme_type_variation = &"ButtonStack"
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_rows)
-	_status = _words(column, 11, 0.65)
+	_status = _words(column)
 	var buttons := HFlowContainer.new()
-	buttons.add_theme_constant_override("h_separation", 6)
-	buttons.add_theme_constant_override("v_separation", 6)
+	buttons.theme_type_variation = &"ButtonFlow"
 	column.add_child(buttons)
 	_add_button = _button(buttons, "Add this view", func() -> void:
 		if add() == null:
@@ -539,12 +560,10 @@ func _build() -> void:
 		"Take the finished ones off the list; their files stay")
 
 
-func _words(into: Control, font_size: int, alpha: float) -> Label:
+func _words(into: Control) -> Label:
 	var label := Label.new()
-	label.add_theme_font_size_override("font_size", font_size)
+	label.theme_type_variation = &"PanelNote"
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(WIDE - 28.0, 0)
-	label.modulate = Color(1, 1, 1, alpha)
 	into.add_child(label)
 	return label
 
@@ -554,7 +573,6 @@ func _button(into: Control, words: String, action: Callable, tip: String) -> But
 	button.text = words
 	button.tooltip_text = tip
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 12)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.pressed.connect(action)
 	into.add_child(button)
@@ -564,7 +582,7 @@ func _button(into: Control, words: String, action: Callable, tip: String) -> But
 ## The rows again, and the buttons as they now apply.
 func _refresh() -> void:
 	changed.emit()
-	if _rows == null or not visible:
+	if _rows == null or not _seen():
 		return
 	for child: Node in _rows.get_children():
 		child.queue_free()
@@ -583,29 +601,39 @@ func _refresh() -> void:
 		if item.finished():
 			finished += 1
 	_clear_button.disabled = finished == 0
-	_status.text = best_here() if items.is_empty() else ("%d waiting%s. %s" % [waiting(),
-		", paused" if paused else "", best_here()])
-	reset_size()
-	_place()
+	# How Best is drawn here, said only when Best is what the queue draws
+	# with: it was two sentences on every opening of a browser's queue
+	# (uxaudit5 #2).
+	var said: PackedStringArray = []
+	if not items.is_empty():
+		said.append("%d waiting%s" % [waiting(), ", paused" if paused else ""])
+	if _draws_best():
+		said.append(best_here())
+	_status.text = " · ".join(said)
+	_status.visible = not said.is_empty()
+
+
+## Whether the queue draws at Best: Render's choices are its choices.
+func _draws_best() -> bool:
+	var dialog: Node = _app.get("_render") if _app != null else null
+	var chosen: RenderSettings = dialog.get("settings") as RenderSettings if dialog != null else null
+	return chosen != null and chosen.quality == RenderSettings.Quality.BEST
 
 
 func _row(item: Item) -> Control:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.theme_type_variation = &"ButtonRow"
 	row.custom_minimum_size = Vector2(0, ROW_TALL - 4.0)
 	row.set_meta("number", item.number)
 	var number := Label.new()
 	number.text = "%d" % item.number
-	number.add_theme_font_size_override("font_size", 12)
-	number.modulate = Color(1, 1, 1, 0.55)
+	number.theme_type_variation = &"PanelNote"
 	row.add_child(number)
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.add_theme_constant_override("separation", 0)
 	row.add_child(words)
 	var what := Label.new()
 	what.text = item.what()
-	what.add_theme_font_size_override("font_size", 12)
 	what.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	what.clip_text = true
 	words.add_child(what)
@@ -620,8 +648,7 @@ func _row(item: Item) -> Control:
 	var state := Label.new()
 	state.name = "State"
 	state.text = state_words(item)
-	state.add_theme_font_size_override("font_size", 11)
-	state.modulate = Color(1, 1, 1, 0.6)
+	state.theme_type_variation = &"PanelNote"
 	state.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	state.clip_text = true
 	words.add_child(state)
@@ -638,7 +665,7 @@ func _row(item: Item) -> Control:
 ## Only the row being drawn, as it goes: a row each time would be a
 ## frame's worth of labels made and freed for every pass of the tracer.
 func _refresh_current() -> void:
-	if not visible or _rows == null or _current == null:
+	if not _seen() or _rows == null or _current == null:
 		return
 	for row: Node in _rows.get_children():
 		if int(row.get_meta("number", -1)) != _current.number:
@@ -651,75 +678,19 @@ func _refresh_current() -> void:
 			state.text = state_words(_current)
 
 
-## In the bottom right corner of the model's room, clear of the status bar,
-## and above what lies along the room's foot beneath it (Cut away's strip),
-## so the strip and the queue's own buttons are both in sight. As wide as
-## the room has, so it never lies over a panel beside the model: one opened
-## after it (Colour the hidden parts…) would be drawn under it.
-func _place() -> void:
-	if not visible or _app == null:
-		return
-	var room: Rect2 = _room()
-	var wide: float = clampf(room.size.x - 24.0, LEAST_WIDE, WIDE)
-	for words: Label in [_note, _status]:
-		words.custom_minimum_size.x = wide - 28.0
-	custom_minimum_size.x = wide
-	size = Vector2(wide, get_combined_minimum_size().y)
-	var at := Vector2(room.end.x - size.x - 12.0, room.end.y - size.y - 12.0)
-	var foot: float = _foot(Rect2(at, size))
-	if foot < room.end.y:
-		at.y = maxf(room.position.y + 12.0, minf(at.y, foot - CLEAR - size.y))
-	global_position = at
-	_placed_by = [room, foot, get_combined_minimum_size()]
-
-
-func _room() -> Rect2:
-	return _app.call("_model_rect") if _app.has_method("_model_rect") \
-		else get_viewport().get_visible_rect()
-
-
-## The top of the highest panel in the model's room that lies along its foot
-## and under [param rect] (one whose top is below the queue's): Cut away's
-## strip. The room's foot when there is none.
-func _foot(rect: Rect2) -> float:
-	var foot: float = _room().end.y
-	var holder: Control = get_parent() as Control
-	if holder == null:
-		return foot
-	for child: Node in holder.get_children():
-		var other: Control = child as Control
-		if other == null or other == self or not other.is_visible_in_tree() \
-				or other.mouse_filter == Control.MOUSE_FILTER_IGNORE:
-			continue
-		var there: Rect2 = other.get_global_rect()
-		if there.position.y > rect.position.y and there.position.x < rect.end.x \
-				and there.end.x > rect.position.x:
-			foot = minf(foot, there.position.y)
-	return foot
-
-
 func _process(_delta: float) -> void:
-	# The model's room changes as the side panels open and close, and a
-	# strip comes up along its foot.
-	if visible and _app != null:
-		# A view saved, or the last taken out, with the panel open.
+	# A view saved, or the last taken out, with the list in sight.
+	if _seen() and _app != null:
 		var world: BrickWorld = DocumentManager.active_doc(_app).world
 		if world != null and _add_views_button.disabled != world.saved_views.is_empty():
 			_add_views_button.disabled = world.saved_views.is_empty()
-		var room: Rect2 = _room()
-		var at := Vector2(room.end.x - size.x - 12.0, room.end.y - size.y - 12.0)
-		# And as its words and buttons settle at a new width.
-		if [room, _foot(Rect2(at, size)), get_combined_minimum_size()] != _placed_by:
-			_place()
-	# Asleep at rest (Wake): the room changes with a drawn frame, the views
-	# with a press or an edit.
+	# Asleep at rest (Wake): the views change with a press or an edit.
 	Wake.rest(self)
 
 
 func controls_by_name() -> Dictionary:
-	if not visible:
+	if not _seen():
 		return {}
 	return {"queue_add": _add_button, "queue_add_views": _add_views_button,
 		"queue_pause": _pause_button,
-		"queue_finish": _finish_button, "queue_clear": _clear_button,
-		"queue_close": _close_button}
+		"queue_finish": _finish_button, "queue_clear": _clear_button}

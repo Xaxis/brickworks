@@ -283,16 +283,21 @@ try {
     }
   }
 
-  // --- 2. A, signed in, from the account menu --------------------------------------
-  console.log("2. A at 390, from the account menu");
+  // --- 2. A, signed in, from the footer --------------------------------------
+  // Send feedback is the footer's (uxfixJ: the account menu is the studio's
+  // rows, Your profile, Your models, Settings, and Sign out).
+  console.log("2. A at 390, from the footer");
   {
     const { page, context } = await open("/gallery", { width: 390, theme: "dark", who: A, label: "A menu" });
     await until(page, () => document.querySelector(".site-head .menu summary.account-btn"), null, 30000);
     await page.locator(".site-head .menu summary").click();
-    const link = page.locator('.site-head .menu [data-place="feedback"]');
-    check("the account menu has Send feedback", await link.isVisible().catch(() => false));
-    check("and no Beta hub for an account that is not a tester",
-      !(await page.locator('.site-head [data-place="beta-hub"]').count()));
+    check("no Beta hub in the account menu for an account that is not a tester",
+      await until(page, () => document.querySelector('.site-head .menu [data-place="settings"]'), null, 15000)
+      && !(await page.locator('.site-head [data-place="beta-hub"]').count()));
+    await page.locator(".site-head .menu summary").click();
+    const link = page.locator(".site-foot [data-feedback]").first();
+    await link.scrollIntoViewIfNeeded();
+    check("the footer has Send feedback", await link.isVisible().catch(() => false));
     await link.click();
     check("it opens the dialog, with no address asked", await until(page, () => document.querySelector("dialog.feedback[open]"))
       && !(await dialogSaid(page)).asked);

@@ -143,7 +143,7 @@ func _ldraw() -> void:
 	var path: String = _out.path_join("kept_" + wanted)
 	await _answer(dialog, path)
 	var said: String = await _said()
-	_check("the status bar says where it went (%s)" % said, said == "wrote %s" % path)
+	_check("the status bar says where it went (%s)" % said, said == "Wrote %s" % path)
 	_check("...and it is there, every part in it (%d of %d)" % [_parts_in(path),
 		_world.brick_count() - (_main.get("_store") as ModelStore).scenery.size()],
 		_parts_in(path) > 0 and _parts_in(path)
@@ -187,7 +187,7 @@ func _overwrite() -> void:
 	if asked != null:
 		asked.get_ok_button().pressed.emit()
 	var said: String = await _said()
-	_check("...and Yes writes it (%s)" % said, said == "wrote %s" % path
+	_check("...and Yes writes it (%s)" % said, said == "Wrote %s" % path
 		and FileAccess.get_file_as_string(path) != "0 the person's own file\n"
 		and FileAccess.get_file_as_string(path).length() == was.length())
 
@@ -205,7 +205,7 @@ func _cancel() -> void:
 	_check("Cancel writes nothing (%s)" % ", ".join(DirAccess.get_files_at(_out)),
 		DirAccess.get_files_at(_out) == before)
 	_check("...and says nothing was (%s)" % _bar.status_text(),
-		not _bar.status_text().begins_with("wrote"))
+		not _bar.status_text().begins_with("Wrote"))
 	_check("...and leaves nothing working", not Working.is_busy() and Working.asking == 0
 		and SaveTo.showing == null)
 
@@ -222,7 +222,7 @@ func _io() -> void:
 	await _answer(dialog, path)
 	var said: String = await _said()
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
-	_check("it is written where it was put (%s)" % said, said == "wrote %s" % path
+	_check("it is written where it was put (%s)" % said, said == "Wrote %s" % path
 		and bytes.size() > 100 and bytes[0] == 0x50 and bytes[1] == 0x4b)
 	var dialog_next: FileDialog = await _dialog_after("export_io")
 	if dialog_next != null:
@@ -298,7 +298,7 @@ func _lists() -> void:
 		await _answer(dialog, path)
 		var said: String = await _said()
 		_check("...and the list is where it was put (%s)" % said.left(100),
-			said.begins_with("wrote %s" % path)
+			said.begins_with("Wrote %s" % path)
 			and FileAccess.get_file_as_string(path).contains(str(each[2])))
 	_shell.run("parts_list")
 	await _frames(20)
@@ -313,7 +313,7 @@ func _lists() -> void:
 		await _answer(dialog, path)
 		var said: String = await _said()
 		_check("...and it is where it was put, said on the status bar (%s)" % said,
-			said == "wrote %s" % path and FileAccess.get_file_as_string(path).length() > 20)
+			said == "Wrote %s" % path and FileAccess.get_file_as_string(path).length() > 20)
 	_shell.run("parts_list")
 	await _frames(10)
 
@@ -328,7 +328,7 @@ func _picture() -> void:
 	var said: String = await _said(["wrote", "could not", "nothing", "no picture"], 60.0)
 	var image := Image.load_from_file(path) if FileAccess.file_exists(path) else null
 	_check("the picture is where it was put (%s)" % said,
-		said == "wrote %s" % path and image != null and image.get_width() > 100)
+		said == "Wrote %s" % path and image != null and image.get_width() > 100)
 
 
 ## Save as: a file where the person says, the model named after it, and
@@ -372,7 +372,7 @@ func _all_models() -> void:
 	await _answer(dialog, path)
 	var said: String = await _said()
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
-	_check("the zip is where it was put (%s)" % said, said.begins_with("wrote %s" % path)
+	_check("the zip is where it was put (%s)" % said, said.begins_with("Wrote %s" % path)
 		and bytes.size() > 30 and bytes[0] == 0x50 and bytes[1] == 0x4b)
 
 
@@ -410,7 +410,7 @@ func _instructions() -> void:
 	_check("...and a PDF of it beside it, page for page (%d of %d pages)" % [_pdf_pages(pdf),
 		_pages_in(path)], _pages_in(path) > 0 and _pdf_pages(pdf) == _pages_in(path))
 	_check("...and with none to open it, the line says so, and where both files are (%s)" % said,
-		said.begins_with("no browser could open the booklet: it is saved in %s, " % path)
+		said.begins_with("No browser could open the booklet: it is saved in %s, " % path)
 		and said.ends_with(" steps, and as a PDF in %s" % pdf))
 	await _frames(3)
 	_check("...with Show in folder beside it", _shell.status.show_folder.is_visible_in_tree())
@@ -435,7 +435,7 @@ func _instructions() -> void:
 	pdf = path.get_basename() + ".pdf"
 	_check("the booklet opens in the browser, said, with the PDF beside it (%s)" % said,
 		_opened.size() == 1 and str(_opened[0]).begins_with("http://127.0.0.1:")
-		and said.begins_with("the booklet is open in your browser")
+		and said.begins_with("The booklet is open in your browser")
 		and said.ends_with(", and saved beside it as a PDF: %s" % pdf))
 	_check("...page for page (%d of %d pages)" % [_pdf_pages(pdf), _pages_in(path)],
 		_pages_in(path) > 0 and _pdf_pages(pdf) == _pages_in(path))
@@ -459,7 +459,7 @@ func _instructions() -> void:
 	_check("...opened in the PDF reader, not the page in a browser (%s)" % str(_opened),
 		_opened == ["file://" + wanted])
 	_check("...and the line says so (%s)" % said,
-		said.begins_with("the instructions are saved as a PDF and open in your PDF reader")
+		said.begins_with("The instructions are saved as a PDF and open in your PDF reader")
 		and said.contains(wanted))
 
 

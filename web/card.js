@@ -331,6 +331,16 @@ export function iconHtml(name) {
   return `<svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#${name}"></use></svg>`;
 }
 
+/// The one empty state (site.css .state.empty; uxfixJ, uxaudit5: "Nothing
+/// yet." in a dashed box, a field, a plain sentence on one page): a list
+/// with nothing in it as its picture ([icon], one of the sprite's), one
+/// line of [line], and at most one way on, [action] to [href]. A list's
+/// page that is not yet drawn by a script writes the same markup.
+export function emptyHtml({ icon, line, action = "", href = "" }) {
+  return `<div class="state empty"><span class="state-pic">${iconHtml(icon)}</span><p>${escapeHtml(line)}</p>`
+    + `${action && href ? `<a class="cta ghost" href="${escapeHtml(href)}">${escapeHtml(action)}</a>` : ""}</div>`;
+}
+
 /// An icon button: its icon and its count beside it once there is one,
 /// its name and count its label ("Like, 12 likes"; "Like" at none). A
 /// toggle ([pressed] true or false) is aria-pressed. [labelled] shows a

@@ -899,7 +899,8 @@ const NEEDS: Dictionary = {
 	"new_tab": "Tabs are off in this window", "next_tab": "Tabs are off in this window",
 	"previous_tab": "Tabs are off in this window", "reopen_tab": "Tabs are off in this window",
 	"stud_map": "Put a part on the baseplate first",
-	"render_views": "Save a view first",
+	# Where, too (uxaudit5 #2): the row above it in this menu keeps one.
+	"render_views": "Save a view first with Save this view…",
 	# The fold rails are the studio frame's, in a window with side panels.
 	"panel_left": "Only in a window with side panels",
 	"panel_right": "Only in a window with side panels",

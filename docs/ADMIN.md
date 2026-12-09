@@ -779,8 +779,15 @@ it would have needed every one of those again.
   out. With no blocks the email is the title, the words and the link.
 - **The preview.** Their Notifications, or The email: exactly the HTML that
   is sent (drawn by the server, the owner's own unsubscribe link where each
-  person's goes), at a desktop's width or a phone's, light or dark, with the
-  inbox line (from, subject, preview text) above it.
+  person's goes), under the form across the column, at its true sizes: a
+  desktop mail app's 600 px column beside a 375 px phone (the phone under it
+  where the console is narrower than both), never scaled, light or dark,
+  with the inbox line (from, subject, preview text) above them.
+- **The postal address.** News by email carries the one set under
+  Announcements › Settings; with none, the desk says so, Review says so, and
+  a send or schedule with the email ticked is refused (409) with that
+  reason. A scheduled one whose address was cleared since waits unmailed
+  until it is set. Nothing ever stands in for it.
 - **Send me a test.** The kept draft, marked [Test], to the owner's own
   address only (MASTER_EMAIL; the checks' pool: Resend's test inbox). The
   same words once an hour.

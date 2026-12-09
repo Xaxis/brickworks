@@ -27,6 +27,21 @@
    "alt": "The Parts tab as it opens: the search, the chips under it from All to More…, how many parts it shows, and a grid of part tiles with their names and numbers.",
    "caption": "The parts browser's chips and its parts.",
    "features": ["ui:parts bin"]
+  },
+  {
+   "id": "parts-bin-colours",
+   "source": "app",
+   "setup": [
+    {"frames": 60},
+    {"click": "_parts_dock.#PaletteAll"},
+    {"frames": 90}
+   ],
+   "settle": 60,
+   "crop": "_parts_dock",
+   "pad": 0,
+   "alt": "The Parts tab with its colours pulled up over the parts: the colour in use, All colours pressed, the search for a colour, and Brick 2×4's own colours named, each with how many sets it comes in.",
+   "caption": "Drag the line over the colours up and they become every colour, in the panel.",
+   "features": ["ui:colour picker", "ui:parts bin"]
   }
  ]
 }

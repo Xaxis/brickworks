@@ -19,7 +19,8 @@
 ##   baseplate size, a sub-assembly's name, a section's report: each one's
 ##   title bar and body are that face;
 ##   and the menus (File, a part's menu, the colour picker's popup) are
-##   too, on the desktop;
+##   the design system's raised menu face (menus2, 12-07), on the desktop,
+##   read where the menu is drawn, inside the room its shadow takes;
 ##   then every other dialog and menu in the window, popped up and read:
 ##   none of them is in the engine's grey.
 ##
@@ -419,15 +420,25 @@ func _everything_else() -> void:
 		if window is AcceptDialog or window is PopupMenu and (window as PopupMenu).item_count > 0 \
 				or window is PopupPanel:
 			found.append(window)
+	var closed: int = 0
 	for window: Window in found:
 		if window is AcceptDialog:
 			(window as AcceptDialog).popup_centered()
 		else:
 			(window as Popup).popup(Rect2i(Vector2i(420, 140), Vector2i.ZERO))
+		# One with nothing to show closes itself, as a pin's card with no pin
+		# under it does (PinsView._process): nothing is drawn there to read,
+		# and the picture is the model behind it.
+		await _frames(5)
+		if not window.visible:
+			print("    %s closed itself, with nothing in it to show" % _named(window))
+			closed += 1
+			continue
 		await _in_the_look(window, _named(window))
 		window.hide()
 		await _frames(2)
-	_check("%d more found and read" % found.size(), true)
+	_check("%d more found and read (%d closed themselves, empty)" % [found.size() - closed, closed],
+		found.size() - closed > 0)
 
 
 # -- helpers ---------------------------------------------------------------------
@@ -440,14 +451,43 @@ func _in_the_look(window: Window, what: String) -> void:
 	_names.append(what)
 	await _frames(5)
 	var picture: Image = await _picture()
-	var corner := Vector2(window.position)
-	var body: Color = _at(picture, corner + Vector2(3, window.size.y * 0.5))
+	# Where it is drawn: since menus2 (12-07) a menu's or a popup's window
+	# holds the room for its panel's shadow round its face, 28 to the left,
+	# so a point 3 in from the window's edge read the shadow over whatever
+	# was behind (BwMenu.face_of; nothing taken off for a dialog).
+	var face: Rect2 = BwMenu.face_of(window)
+	var corner: Vector2 = face.position
+	# A menu or a popup is the design system's raised surface over the
+	# panels (BwThemeBuilder._menus, the Popover role), never the engine's
+	# grey; a dialog the panels' own face. Read in its padding at the left
+	# edge's middle and the top edge's: a row or a button may reach one.
+	var faces: Array[Color] = [_face]
+	if window is Popup:
+		for role: StringName in [&"PopupMenu", &"Popover"]:
+			var box := BwTheme.theme().get_stylebox(&"panel", role) as StyleBoxFlat
+			if box != null:
+				faces.append(box.bg_color)
+	var body: Color = _at(picture, corner + Vector2(3, face.size.y * 0.5))
+	var top: Color = _at(picture, corner + Vector2(face.size.x * 0.5, 3))
+	if not _near_any(body, faces) and _near_any(top, faces):
+		body = top
 	if window is AcceptDialog:
 		var title: float = float(window.get_theme_constant("title_height"))
 		var bar: Color = _at(picture, corner + Vector2(10, -title * 0.5))
 		_check("%s's title bar is the app's panel face (%s, the face %s)" % [what, _say(bar),
 			_say(_face)], _near(bar, _face))
-	_check("%s's body is the app's panel face (%s)" % [what, _say(body)], _near(body, _face))
+	if not _check("%s's body is the app's %s (%s)" % [what, "menu face, raised over the panels"
+			if window is Popup else "panel face", _say(body)], _near_any(body, faces)):
+		# Pictured, to look at, with the window's face named.
+		print("    its face at %s, %s" % [face, window.get_class()])
+		await _shot("unlike_" + what.validate_filename().replace(" ", "_"), picture)
+
+
+func _near_any(colour: Color, faces: Array[Color]) -> bool:
+	for one: Color in faces:
+		if _near(colour, one):
+			return true
+	return false
 
 
 ## The dialog up now, the last one shown.

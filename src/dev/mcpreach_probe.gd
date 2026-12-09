@@ -459,7 +459,7 @@ func _asked() -> void:
 			break
 		await process_frame
 	_check("...and writes over it when the person says so, no second file: \"%s\"" % str(line[0]).left(120),
-		str(line[0]).begins_with("wrote " + there + " — ") and not str(line[0]).contains("was there already")
+		str(line[0]).begins_with("Wrote " + there + " — ") and not str(line[0]).contains("was there already")
 		and DirAccess.get_files_at(_out).size() == before)
 
 

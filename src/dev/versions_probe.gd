@@ -146,6 +146,11 @@ func _run() -> void:
 	_check("agreed: Account says the models are kept on this device: %s" % account.storage_words(),
 		account.storage_words().begins_with("Your models are kept on this device: this browser has agreed"))
 	account.visible = false
+	# A person opens it again a press later, frames on. Opened, shut and
+	# opened again in one frame, Account was put in a popover, home and a
+	# second popover: three entries into the tree in a frame, which the settle
+	# guard takes for a layout loop (it never was one).
+	await process_frame
 	_check("...and nothing is warned", not offer.offer_if_due(true) and not offer.showing())
 	# The browser answers while Account is open: Firefox asks the person, and
 	# Chromium's answer can land just after the panel read the last one.
@@ -161,6 +166,7 @@ func _run() -> void:
 		and account.storage_words().begins_with(
 			"Your models are kept on this device: this browser has agreed"))
 	account.visible = false
+	await process_frame
 	StorageKeep.pretend({"asked": true, "answered": true, "kept": false})
 	account.open()
 	_check("refused: Account says they may be cleared by the browser",

@@ -258,3 +258,204 @@ def test_every_status_message_is_a_short_sentence() -> None:
     for path in FILES:
         bad += faults(path, (ROOT / path).read_text(encoding="utf-8"))
     assert not bad, "\n".join(bad)
+
+
+# Lines that reach the status line or a dialog's progress line as a value, not
+# as a say() call's literal (uxaudit5 #0): "downloaded house.ldr" came back
+# from Exports._give_bytes and was said by its caller, and Render's "setting
+# up the model..." was a progress signal's words. Each function here hands
+# its result to the bar, a dialog's status or a session; every literal it
+# returns, or puts in the variable it returns, is a sentence.
+RETURNS = {
+    "src/net/download.gd": ["give", "give_bytes", "save", "_write", "wrote_line"],
+    "src/ui/exports.gd": None,  # every function: each answers File › Export or a session
+    "src/ui/picture.gd": ["keep"],
+    "src/ui/model_bar.gd": ["export_now"],
+    "src/render/render_output.gd": ["keep_picture", "close_now", "give", "finish_turntable",
+                                    "_gif", "_mp4"],
+    "src/main.gd": ["_export_booklet", "_booklet_pdf_said", "save_booklet_as",
+                    "_save_booklet_html", "_open_booklet"],
+}
+# A file's own constants that are said as they are (Download.DOWNLOADED); None
+# for every one.
+CONSTANTS = {"src/net/download.gd": None,
+             "src/render/studio_render.gd": ["TRACING_BEHIND", "STILL_REFINING"]}
+# The progress line Render, the queue and a session's job show: the words of
+# each call here, at the argument given.
+PROGRESS = {
+    "src/render/studio_render.gd": {"progress.emit(": 1, "_waited_on(": 0, "_picture(": 3},
+    "src/render/page_tracer.gd": {"doing.call(": 0},
+}
+DEF = re.compile(r"^(?:static )?func (\w+)\(", re.M)
+
+
+def _bodies(text: str, names: list[str] | None) -> list[tuple[int, str]]:
+    """(offset, text) of each named function's body, or of every function."""
+    heads = list(DEF.finditer(text))
+    out = []
+    for n, head in enumerate(heads):
+        if names is not None and head.group(1) not in names:
+            continue
+        end = heads[n + 1].start() if n + 1 < len(heads) else len(text)
+        out.append((head.start(), text[head.start():end]))
+    if names is not None:
+        found = {DEF.match(body).group(1) for _, body in out}
+        assert found == set(names), f"not found: {set(names) - found}"
+    return out
+
+
+def _expression(text: str, at: int) -> str:
+    """The expression from [at] to the end of its logical line: through open
+    brackets and a line ending in a backslash."""
+    depth = 0
+    n = at
+    while n < len(text):
+        c = text[n]
+        if c == '"':
+            got = _literal(text, n)
+            n = got[1] if got else n + 1
+            continue
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+        elif c == "\\" and text[n + 1:n + 2] == "\n":
+            n += 2
+            continue
+        elif c == "\n" and depth <= 0:
+            break
+        n += 1
+    return text[at:n]
+
+
+def _words_of(arg: str) -> list[str]:
+    """What [arg] starts with when it is a literal (through the wrappers), and
+    the other message of each top-level `else`."""
+    at = _skip_space(arg, 0)
+    moved = True
+    while moved:
+        moved = False
+        for wrapper in WRAPPERS:
+            if arg.startswith(wrapper, at):
+                at = _skip_space(arg, at + len(wrapper))
+                moved = True
+    found = []
+    first = _joined(arg, at)
+    if first is not None:
+        found.append(first)
+    for choice in _choices(arg):
+        other = _joined(arg, choice)
+        if other is not None:
+            found.append(other)
+    return found
+
+
+def _nth_argument(arg: str, index: int) -> str | None:
+    """The [index]th top-level argument of a call's argument text."""
+    depth = 0
+    n = 0
+    start = 0
+    count = 0
+    while n < len(arg):
+        c = arg[n]
+        if c == '"':
+            got = _literal(arg, n)
+            n = got[1] if got else n + 1
+            continue
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+        elif c == "," and depth == 0:
+            if count == index:
+                return arg[start:n]
+            count += 1
+            start = n + 1
+        n += 1
+    return arg[start:] if count == index else None
+
+
+def returned(text: str, names: list[str] | None) -> list[tuple[int, str]]:
+    """(line, words) of each literal the functions return: `return "..."`,
+    and what is put in, or appended to, a variable they return."""
+    found = []
+    for offset, body in _bodies(text, names):
+        kept = set(re.findall(r"\breturn (\w+)\s*$", body, re.M))
+        starts = [m.end() for m in re.finditer(r"\breturn\s+", body)]
+        for name in kept:
+            starts += [m.end() for m in re.finditer(
+                rf"(?:\bvar )?\b{name}\b(?:\s*:\s*\w+)?\s*:?=(?!=)\s*", body)]
+            starts += [m.end() for m in re.finditer(rf"\b{name}\.append\(", body)]
+        for at in starts:
+            line = text.count("\n", 0, offset + at) + 1
+            found += [(line, words) for words in _words_of(_expression(body, at))]
+    return found
+
+
+def progress_words(text: str, calls: dict[str, int]) -> list[tuple[int, str]]:
+    found = []
+    for call, index in calls.items():
+        for m in re.finditer(re.escape(call), text):
+            if text[m.start() - 1:m.start()].isalnum() or text[m.start() - 1:m.start()] == "_":
+                continue
+            arg = _nth_argument(_argument(text, m.end()), index)
+            if arg is None:
+                continue
+            line = text.count("\n", 0, m.start()) + 1
+            found += [(line, words) for words in _words_of(arg)]
+        # The words a frame says in turn, put in `said` before it is emitted.
+    for m in re.finditer(r"\bsaid\b(?:\s*:\s*String)?\s*:?=(?!=)\s*", text):
+        line = text.count("\n", 0, m.start()) + 1
+        found += [(line, words) for words in _words_of(_expression(text, m.end()))]
+    return found
+
+
+def constants(text: str, names: list[str] | None = None) -> list[tuple[int, str]]:
+    found = [(text.count("\n", 0, m.start()) + 1, m.group(1), m.group(2))
+             for m in re.finditer(r'^const ([A-Z_]+) := "((?:[^"\\]|\\.)*)"', text, re.M)]
+    if names is not None:
+        assert {name for _, name, _ in found} >= set(names), names
+    return [(line, words) for line, name, words in found if names is None or name in names]
+
+
+def _sentence_faults(path: str, said: list[tuple[int, str]]) -> list[str]:
+    out = []
+    for line, words in said:
+        # A piece said after a line, not one of its own: " — 22 elements".
+        if words[:1] in (" ", ",", ";", ":", "—", "·", "("):
+            continue
+        letter = re.search(r"[A-Za-z%{“\"]", words)
+        if words and letter is not None and letter.group().isalpha() and letter.group().islower():
+            out.append(f"{path}:{line}: starts lowercase: {words!r}")
+    return out
+
+
+def test_the_reader_finds_returned_and_progress_lines() -> None:
+    sample = (
+        'func one() -> String:\n\tif x:\n\t\treturn "nothing here"\n\tvar line: String = "a" \\\n'
+        '\t\tif y else "b"\n\tline += " more"\n\treturn line\n\n'
+        'func two() -> PackedStringArray:\n\tvar lines := PackedStringArray()\n'
+        '\tlines.append("c %s" % x)\n\treturn lines\n\n'
+        'func three() -> void:\n\tprogress.emit(0.5, "d")\n\tdoing.call("e")\n'
+        '\tvar said: String = words if w else "f"\n'
+    )
+    assert [w for _, w in returned(sample, ["one", "two"])] == ["nothing here", "a", "b", "c %s"]
+    assert [w for _, w in progress_words(sample, {"progress.emit(": 1, "doing.call(": 0})] \
+        == ["d", "e", "f"]
+    # The lines uxaudit5 found, each read where it is made.
+    download = (ROOT / "src/net/download.gd").read_text(encoding="utf-8")
+    assert ("Downloaded %s" in [w for _, w in constants(download)])
+    studio = (ROOT / "src/render/studio_render.gd").read_text(encoding="utf-8")
+    heard = [w for _, w in progress_words(studio, PROGRESS["src/render/studio_render.gd"])]
+    assert "Setting up the model" in heard and "Frame %d of %d" in heard, heard
+
+
+def test_every_returned_and_progress_line_is_a_sentence() -> None:
+    bad = []
+    for path, names in RETURNS.items():
+        bad += _sentence_faults(path, returned((ROOT / path).read_text(encoding="utf-8"), names))
+    for path, names in CONSTANTS.items():
+        bad += _sentence_faults(path, constants((ROOT / path).read_text(encoding="utf-8"), names))
+    for path, calls in PROGRESS.items():
+        bad += _sentence_faults(path, progress_words((ROOT / path).read_text(encoding="utf-8"), calls))
+    assert not bad, "\n".join(bad)

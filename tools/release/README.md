@@ -349,7 +349,12 @@ What each one guards against, all learned the hard way on 2026-10-13:
   (`parse_all.gd`, each file loaded again by itself apart from the cache)
   and names each error's file and line: a `godot --check-only` a file
   compiled most of the project again each time, 7 s a file, and rel-m410's
-  506 files took 60 minutes of its train (2026-12-09). It runs `tools/callcheck.py` over every
+  506 files took 60 minutes of its train (2026-12-09). ship.sh gives it
+  what is live as its base (`live_base.sh`: the build brickworks.diy
+  serves, else a fresh origin/main), as unit_preview.sh and train.sh take
+  theirs: the main checkout's `main` lagged at rel-m387 while releases went
+  live by hand, and rel-m410's gate read those 506 where 137 had changed
+  since rel-m409 (`PARSE_GATE_LIST=1` lists them and runs nothing). It runs `tools/callcheck.py` over every
   script first (exit 3, `CALL ERRORS:`), as `MERGE_GATES=ship` merges reach
   it only at ship. It passes only on a `parsed FILE` mark for every file,
   printed when Godot loaded it valid and said no error, with the reader's

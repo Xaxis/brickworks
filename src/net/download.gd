@@ -38,12 +38,49 @@ static func downloads() -> String:
 static func give(text: String, file_name: String, mime: String = "text/plain") -> String:
 	if OS.has_feature("web"):
 		JavaScriptBridge.download_buffer(text.to_utf8_buffer(), file_name, mime)
-		return "downloaded %s" % file_name
+		return DOWNLOADED % file_name
 
 	var into: String = downloads()
 	# The name comes from the model's title, which a design names: only
 	# its last part, so no title can put a file outside the folder.
 	return _write(text, unused(into.path_join(file_name.replace("\\", "/").get_file())))
+
+
+## What a file handed over says, a sentence on the status line (uxaudit5 #0:
+## every download read "downloaded car.ldr"): a browser's download, a file
+## written on the desktop, one that could not be. Every place that hands a
+## file over says these, and every caller that reads what was said tests it
+## with [method handed] and [method path_of].
+const DOWNLOADED := "Downloaded %s"
+const WROTE := "Wrote %s"
+const NOT_WRITTEN := "Could not write %s"
+
+
+## Whether [param line] says a file was handed over: downloaded or written.
+static func handed(line: String) -> bool:
+	return line.begins_with("Wrote ") or line.begins_with("Downloaded ")
+
+
+## The path a "Wrote PATH" line names, up to its note ("" for any other).
+static func path_of(line: String) -> String:
+	if not line.begins_with("Wrote "):
+		return ""
+	return line.trim_prefix("Wrote ").get_slice(" — ", 0).strip_edges()
+
+
+## Lines of files handed over at once said as one sentence: "Wrote a.obj and
+## b.mtl", each later line's own "Wrote " or "Downloaded " left out when the
+## first says it.
+static func joined(lines: PackedStringArray) -> String:
+	if lines.is_empty():
+		return ""
+	var out: String = lines[0]
+	var verb: String = "Wrote " if out.begins_with("Wrote ") else (
+		"Downloaded " if out.begins_with("Downloaded ") else "")
+	for n: int in range(1, lines.size()):
+		var one: String = lines[n]
+		out += " and " + (one.trim_prefix(verb) if not verb.is_empty() and one.begins_with(verb) else one)
+	return out
 
 
 ## [param path], or on the desktop the next name beside it nothing has when
@@ -102,7 +139,32 @@ static func _dot(path: String) -> String:
 static var _was: Dictionary = {}
 
 
-## What to say after "wrote [param path]" when [method unused] or
+## [param bytes] downloaded in a browser, or written as [param file_name]
+## into [param into] (Downloads when empty) on the desktop, over what is
+## there: the name was chosen (SaveTo) or made free (unused) by the caller.
+## The line to say.
+static func give_bytes(bytes: PackedByteArray, file_name: String, mime: String,
+		into: String = "") -> String:
+	if OS.has_feature("web"):
+		JavaScriptBridge.download_buffer(bytes, file_name, mime)
+		return DOWNLOADED % file_name
+	var to: String = into if not into.is_empty() else downloads()
+	var path: String = to.path_join(file_name.replace("\\", "/").get_file())
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return NOT_WRITTEN % file_name
+	file.store_buffer(bytes)
+	file.close()
+	SaveTo.wrote(path)
+	return wrote_line(path)
+
+
+## "Wrote PATH", with [method kept_note]'s word when the name was taken.
+static func wrote_line(path: String) -> String:
+	return WROTE % path + kept_note(path)
+
+
+## What to say after "Wrote [param path]" when [method unused] or
 ## [method free_stem] gave it a name of its own: " — pods_render.png was
 ## there already, and is kept", so the person and a session hear that the
 ## earlier file is still there; "" when it took the name asked. Said once,
@@ -129,8 +191,8 @@ static func _write(text: String, path: String) -> String:
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		push_error("could not write %s (%d)" % [path, FileAccess.get_open_error()])
-		return "could not write %s" % path.get_file()
+		return NOT_WRITTEN % path.get_file()
 	file.store_string(text)
 	file.close()
 	SaveTo.wrote(path)
-	return "wrote %s%s" % [path, kept_note(path)]
+	return wrote_line(path)

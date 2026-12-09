@@ -21,6 +21,14 @@ var gif_made: Dictionary = {}
 var said: PackedStringArray = PackedStringArray()
 var paths: PackedStringArray = PackedStringArray()
 var last_bytes: int = 0
+## Render's own panel holds what it made until the person has looked at it
+## and pressed Save (uxaudit5 #2: a picture downloaded the moment it was
+## done). While on, [method give] keeps each file here and says it is
+## ready; [method release] hands them over. A session's render is given at
+## once, as it asked for a file.
+var holding: bool = false
+## What [method give] kept while [member holding]: [bytes, name, mime] each.
+var held: Array = []
 
 var _webp: AnimatedWebP
 var _frames_dir: String = ""
@@ -98,32 +106,54 @@ func close_now() -> PackedStringArray:
 			# Its frames' workers are let go of as the app closes
 			# (WorkerTasks): the frames it is made of are kept whole instead.
 			_making_gif = false
-			lines.append("the GIF was not finished: " + give(_webp.bytes(), _base + ".webp", "image/webp"))
+			lines.append("The GIF was not finished: " + give(_webp.bytes(), _base + ".webp", "image/webp"))
 		elif _mp4_pid > 0 and OS.is_process_running(_mp4_pid):
-			lines.append("ffmpeg is still making %s and finishes it on its own" % _mp4_out)
+			lines.append("FFmpeg is still making %s and finishes it on its own" % _mp4_out)
 		elif _mp4_pid == 0 and _webp.frame_count() > 0:
-			lines.append("the turntable was not finished: %d frames kept%s, no WebP or MP4"
+			lines.append("The turntable was not finished: %d frames kept%s, no WebP or MP4"
 				% [_webp.frame_count(), " in %s" % _frames_dir if not _frames_dir.is_empty() else ""])
 	return lines
+
+
+## What a file held for Save says.
+const READY := "Ready to save as %s"
+
+
+## Hand over what was held for Save ([member holding]): the lines to say.
+func release() -> PackedStringArray:
+	holding = false
+	var lines := PackedStringArray()
+	for one: Array in held:
+		lines.append(give(one[0], str(one[1]), str(one[2])))
+	held.clear()
+	return lines
+
+
+## The name the first file held is to be saved as, "" when none is.
+func held_name() -> String:
+	return str((held[0] as Array)[1]) if not held.is_empty() else ""
 
 
 ## Hand bytes to the person: downloaded in a browser, written on the desktop.
 func give(bytes: PackedByteArray, name: String, mime: String) -> String:
 	last_bytes = bytes.size()
+	if holding:
+		held.append([bytes, name, mime])
+		return READY % name
 	var line: String
 	if OS.has_feature("web"):
 		JavaScriptBridge.download_buffer(bytes, name, mime)
-		line = "downloaded %s" % name
+		line = Download.DOWNLOADED % name
 		paths.append(name)
 	else:
 		var path: String = where().path_join(name)
 		var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 		if file == null:
-			line = "could not write %s" % path
+			line = Download.NOT_WRITTEN % path
 		else:
 			file.store_buffer(bytes)
 			file.close()
-			line = "wrote %s%s" % [path, Download.kept_note(path)]
+			line = Download.wrote_line(path)
 			paths.append(path)
 	said.append(line)
 	return line
@@ -264,7 +294,7 @@ func finish_turntable(told: Callable = Callable()) -> PackedStringArray:
 	else:
 		lines.append(give(_webp.bytes(), _base + ".webp", "image/webp"))
 	if not _frames_dir.is_empty():
-		lines.append("frames in %s" % _frames_dir)
+		lines.append("Frames in %s" % _frames_dir)
 		var made: String = await _mp4()
 		if not made.is_empty():
 			lines.append(made)
@@ -285,7 +315,7 @@ func _gif(told: Callable) -> String:
 	_making_gif = false
 	if made.is_empty():
 		# Never nothing for a render drawn: the WebP it was to be made of.
-		return "no GIF: its frames would not read back; " + give(_webp.bytes(), _base + ".webp",
+		return "No GIF: its frames would not read back · " + give(_webp.bytes(), _base + ".webp",
 			"image/webp")
 	var bytes: PackedByteArray = made["bytes"]
 	made.erase("bytes")
@@ -314,7 +344,7 @@ static func ffmpeg() -> String:
 func _mp4() -> String:
 	var tool: String = ffmpeg()
 	if tool.is_empty():
-		return "no MP4: ffmpeg is not installed"
+		return "No MP4: FFmpeg is not installed"
 	var out: String = where().path_join(_base + ".mp4")
 	var colour: Color = _settings.backdrop if _settings != null else Color.WHITE
 	var size: Vector2i = _frame_size
@@ -333,7 +363,7 @@ func _mp4() -> String:
 		"-c:v", "libx264", "-crf", "18", "-movflags", "+faststart", out]
 	var pid: int = OS.create_process(tool, arguments)
 	if pid <= 0:
-		return "no MP4: ffmpeg would not start"
+		return "No MP4: FFmpeg would not start"
 	_mp4_pid = pid
 	_mp4_out = out
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
@@ -345,6 +375,6 @@ func _mp4() -> String:
 	if written != null:
 		written.close()
 	if length == 0:
-		return "no MP4: ffmpeg did not write one"
+		return "No MP4: FFmpeg did not write one"
 	paths.append(out)
-	return "wrote %s" % out
+	return Download.WROTE % out

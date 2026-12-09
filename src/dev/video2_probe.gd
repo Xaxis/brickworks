@@ -201,7 +201,7 @@ func _over_mcp_build() -> void:
 		"arguments": {"kind": "build", "seconds": SECONDS, "backdrop": "none", "format": "gif"}})))
 	_print(answer)
 	var built: BuildRender = _dialog._last.get("build") as BuildRender
-	var gif: String = _found(answer, "wrote (\\S+\\.gif)")
+	var gif: String = _found(answer, "Wrote (\\S+\\.gif)")
 	if not _check("in 1 call and its job: a GIF of the build (%s)" % gif.get_file(),
 			built != null and not gif.is_empty()):
 		return
@@ -211,7 +211,7 @@ func _over_mcp_build() -> void:
 	var picture_said: String = _text(await _finished(await _rpc("tools/call", {"name": "render_model",
 		"arguments": {"kind": "picture", "quality": "quick", "size": "720p", "view": "hero",
 			"backdrop": "none"}})))
-	var png: String = _found(picture_said, "wrote (\\S+\\.png)")
+	var png: String = _found(picture_said, "Wrote (\\S+\\.png)")
 	_last_is_whole(built, dir, Image.load_from_file(png) if not png.is_empty() else null,
 		"over MCP, render_model's picture from the same view: %s" % png.get_file())
 	await _gif_file(gif, -1, "the build's GIF, transparent", made)
@@ -264,13 +264,13 @@ func _gif_over_mcp() -> void:
 	var answer: String = _text(await _finished(await _rpc("tools/call", {"name": "render_model",
 		"arguments": {"kind": "turntable", "format": "gif"}})))
 	_print(answer)
-	var gif: String = _found(answer, "wrote (\\S+\\.gif)")
+	var gif: String = _found(answer, "Wrote (\\S+\\.gif)")
 	if _check("in 1 call and its job, a GIF: %s" % gif.get_file(), not gif.is_empty()):
 		await _gif_file(gif, 36, "render_model's turntable GIF", _made())
 	var refused: String = _text(await _finished(await _rpc("tools/call", {"name": "render_model",
 		"arguments": {"kind": "turntable", "format": "png"}})))
 	_check("a format it does not keep is refused, saying which it does: %s" % refused.left(120),
-		refused.contains("webp") and refused.contains("gif") and not refused.contains("wrote"))
+		refused.contains("webp") and refused.contains("gif") and not refused.contains("Wrote"))
 
 
 ## What the last render's GIF came to (RenderOutput.gif_made), read by name

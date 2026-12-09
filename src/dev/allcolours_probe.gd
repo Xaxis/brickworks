@@ -20,6 +20,10 @@
 ## the picker goes; opened again the same way, Escape, its × and a click
 ## beside it each put it away. Dark, then light. --pictures=DIR (not --out,
 ## the app's export).
+## Since splitpanel (12-09) the parts' All colours and the colours' command
+## grow the Parts panel's docked colours in place into the same picker, no
+## popover (_judge_docked); the inspector's keeps its popover, as there is
+## no dock there.
 extends SceneTree
 
 var _failures: int = 0
@@ -114,11 +118,15 @@ func _paths(tag: String) -> void:
 	if link == null:
 		return
 	var part: String = PartsBin.said_name(library.parts.get(builder.held_part))
-	var open_link := func() -> void: await _click(link)
-	await open_link.call()
+	await _click(link)
 	var to: int = 1 if builder.held_color != 1 else 14
-	await _judge("the parts' \"%s\"" % link.text, link, tag + "_1_parts_all", part, to, func() -> bool:
-		return builder.held_color == to, open_link)
+	# Where the panel is docked, its colours grow in place into the picker
+	# (splitpanel): no popover; All colours again puts them back.
+	await _judge_docked("the parts' \"%s\"" % link.text, dock, tag + "_1_parts_all", part, to)
+	if dock.docked_picker() != null:
+		await _click(link)
+		await _settle()
+		_check("  \"%s\" again: the colours back as they were" % link.text, dock.docked_picker() == null)
 	builder.empty_hand()
 	# Selected as a person selects, with Select (a colour picked with Place on
 	# is the next part's, Main._swatch_paints).
@@ -160,15 +168,49 @@ func _paths(tag: String) -> void:
 		await _settle()
 	# 3. The colours' command, nothing in hand or selected: Shift+C, Help's
 	# row, the ring's All colours. It hangs from the parts' link.
-	var open_command := func() -> void:
-		shell.run("find_colour")
-		await _settle()
-	await open_command.call()
+	shell.run("find_colour")
+	await _settle()
 	var then: int = 4 if builder.held_color != 4 else 1
-	await _judge("the colours' command (Shift+C, the ring's All colours)", link, tag + "_3_command", "", then,
-		func() -> bool: return builder.held_color == then, open_command)
+	await _judge_docked("the colours' command (Shift+C, the ring's All colours)", dock, tag + "_3_command", "",
+		then)
+	dock.colours_split().reset()
 	builder.empty_hand()
 	await _settle()
+
+
+## The colours grown in place after [param how] (splitpanel): the one
+## picker in the Parts panel's colours, no popover, wholly in the window, its
+## search with the keys, [param part]'s own colours first where one is
+## named; a click on [param code] takes it and the picker stays, lit on it.
+func _judge_docked(how: String, dock: PartsDock, picture: String, part: String, code: int) -> void:
+	await _settle()
+	var picker: ColourPicker = dock.docked_picker()
+	_check("%s grows the Parts panel's colours into the picker in place, no popover" % how,
+		picker != null and picker.is_visible_in_tree() and BwPopover.current() == null)
+	await _shot(picture)
+	if picker == null:
+		return
+	_check("  wholly inside the window and the panel", _inside(picker.get_global_rect())
+		and dock.get_global_rect().grow(1.0).encloses(picker.get_global_rect()))
+	var field: LineEdit = picker.search_field()
+	_check("  its search, with the keys (%s)" % [root.gui_get_focus_owner()], field != null
+		and field.is_visible_in_tree() and root.gui_get_focus_owner() == field)
+	_check("  the picker in sight for the keys is it", _main.get("_colour_picker") == picker)
+	if not part.is_empty():
+		var heading: Label = picker.find_child("PartColoursTitle", true, false) as Label
+		_check("  \"%s\" first" % (heading.text if heading != null else ""), heading != null
+			and heading.text == tr("%s comes in") % part)
+	var swatch: Control = _swatch(picker, code)
+	if swatch != null:
+		var scroll: ScrollContainer = picker.find_child("colour_scroll", true, false) as ScrollContainer
+		if scroll != null:
+			scroll.ensure_control_visible(swatch)
+			await _frames(4)
+		var heard: int = await _click(swatch)
+		await _settle()
+		_check("  colour %d's swatch hears the click, and is taken (%d)" % [code,
+			int(_main.get("_builder").held_color)], heard == 2 and int(_main.get("_builder").held_color) == code)
+	_check("  the picker stays, lit on it", dock.docked_picker() == picker and picker.chosen == code)
 
 
 ## The picker open after [param how], hanging from [param anchor]: where it
