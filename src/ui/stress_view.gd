@@ -127,7 +127,7 @@ func set_on(value: bool) -> void:
 		panel.visible = on
 		panel.show_weak([])
 	if on:
-		say.call("Stress: red is past its working load, amber within twice it")
+		say.call("Stress: red carries more than it can, amber over half of it")
 		wanted.emit()
 	else:
 		say.call("Stress off")
@@ -530,11 +530,13 @@ static func part_words(weighed: Stability.Report, world: BrickWorld, library: Pa
 	var name: String = _named(library, brick.part_id)
 	var one: Balance.JointLoad = weighed.margins.get(id)
 	if one != null:
-		# What nothing holds has no margin (drvrecheck F2).
+		# What nothing holds has no margin (drvrecheck F2). How much of what it
+		# can carry, as the panel's table says it: "margin 0.7", an
+		# engineer's word, was all a builder read (polish5).
 		return "%s: carries %s g %s, %s" % [name, Balance.tidy(one.grams),
 			one.hung_from() if one.hangs else one.held_on(),
 			"with nothing holding it" if one.holds_nothing() and one.moment > 0.000001
-			else "margin " + margin_words(1.0 / maxf(one.ratio, 0.000001))]
+			else "%s of what it can" % used_words(one.ratio)]
 	match str(weighed.held.get(id, "")):
 		"floor":
 			return "%s: stands on the %s" % [name, "baseplate" if not scenery.is_empty() else "ground"]
@@ -576,6 +578,19 @@ func brace_words(id: int) -> String:
 ## nothing levering it, "100+".
 static func margin_words(margin: float) -> String:
 	return Balance.studs(margin) if margin < 100.0 else "100+"
+
+
+## How much of what a joint can carry it carries, as a person reads it,
+## from [param ratio], its load over its working load
+## (Balance.JointLoad.ratio): "40%", past it "250%", and one pressed
+## straight down with nothing levering it "under 1%" (a margin of "100+").
+## Never 100% for one past it: past 100 is rounded up, under it down, so
+## the figure and the red agree.
+static func used_words(ratio: float) -> String:
+	var percent: float = ratio * 100.0
+	if percent < 1.0:
+		return "under 1%"
+	return "%d%%" % (ceili(percent) if percent > 100.0 else floori(percent))
 
 
 func _name(part_id: String) -> String:

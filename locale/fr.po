@@ -21913,3 +21913,96 @@ msgstr "« %s » a été supprimé ailleurs après avoir été modifié ici : ce
 
 msgid "“%s” was saved elsewhere too: this one is kept as “%s” in File › Open"
 msgstr "« %s » a aussi été enregistré ailleurs : celui-ci est gardé sous « %s » dans Fichier › Ouvrir"
+
+msgid "Falls: the %s stands past where it touches."
+msgstr "Tombe : %s dépasse de ce sur quoi il repose."
+
+msgid "Too weak: nothing holds the %s where it is."
+msgstr "Trop faible : rien ne tient %s en place."
+
+msgid "Too weak: %d joints carry more than they can, the weakest %s."
+msgstr "Trop faible : %d liaisons portent plus qu'elles ne peuvent, la plus faible %s."
+
+msgid "Too weak: the weakest joint carries %s of what it can."
+msgstr "Trop faible : la liaison la plus faible porte %s de ce qu'elle peut."
+
+msgid "Tips over: every joint holds, but the whole model does not stand."
+msgstr "Bascule : chaque liaison tient, mais le modèle entier ne tient pas debout."
+
+msgid "Holds: every part is held more than one way."
+msgstr "Tient : chaque pièce est tenue de plus d'une façon."
+
+msgid "Holds, near its limit: %d joints carry over half of what they can, the weakest %s."
+msgstr "Tient, près de sa limite : %d liaisons portent plus de la moitié de ce qu'elles peuvent, la plus faible %s."
+
+msgid "Holds, near its limit: the weakest joint carries %s of what it can."
+msgstr "Tient, près de sa limite : la liaison la plus faible porte %s de ce qu'elle peut."
+
+msgid "Holds: the weakest joint carries %s of what it can."
+msgstr "Tient : la liaison la plus faible porte %s de ce qu'elle peut."
+
+msgid "Weakest joints"
+msgstr "Liaisons les plus faibles"
+
+msgid "Strength used"
+msgstr "Résistance utilisée"
+
+msgid "How much of what its joint can hold each carries: past 100% it is past its working load, red; past 50%, amber"
+msgstr "Ce que chacune porte de ce que sa liaison peut tenir : au-delà de 100 %, au-delà de sa charge de travail, en rouge ; au-delà de 50 %, en orange"
+
+msgid "%d listed"
+msgstr "%d listées"
+
+msgid "In the swing"
+msgstr "Au balancement"
+
+msgid "In the lift"
+msgstr "Au soulèvement"
+
+msgid "What comes away first, then the joints nearest letting go"
+msgstr "Ce qui se détache en premier, puis les liaisons les plus près de lâcher"
+
+msgid "What comes away, then the joints nearest letting go"
+msgstr "Ce qui se détache, puis les liaisons les plus près de lâcher"
+
+msgid "Previous joint"
+msgstr "Liaison précédente"
+
+msgid "Next joint"
+msgstr "Liaison suivante"
+
+msgid "The joint before this one in the table, selected and in view"
+msgstr "La liaison avant celle-ci dans le tableau, sélectionnée et en vue"
+
+msgid "What the colours mean"
+msgstr "Ce que disent les couleurs"
+
+msgid "The key to the colours Stress draws the model in"
+msgstr "La légende des couleurs dans lesquelles Contraintes dessine le modèle"
+
+msgid "Lets go"
+msgstr "Lâche"
+
+msgid "Left behind"
+msgstr "Reste en place"
+
+msgid "Falls off"
+msgstr "Tombe"
+
+msgid "Swings"
+msgstr "Pivote"
+
+msgid "Falls"
+msgstr "Tombe"
+
+msgid "No hold"
+msgstr "Aucune tenue"
+
+msgid "under 1%"
+msgstr "moins de 1 %"
+
+msgid "%s of what it can"
+msgstr "%s de ce qu'il peut"
+
+msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
+msgstr "contraintes : le rouge porte plus qu'il ne peut, l'orange plus de la moitié — pointez une pièce pour voir ce qu'elle porte"

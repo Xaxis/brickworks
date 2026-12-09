@@ -75,12 +75,22 @@ func _run() -> void:
 	await _click_control(chosen)
 	_check("clicking one puts it on the figure: %s" % torso_id,
 		_figures.figure.parts["torso"] == torso_id)
-	# A colour, by clicking its swatch.
-	var blue: Control = _figures._swatches.get(272)
+	# A colour, by clicking its swatch in the one colour picker (polish5),
+	# once the part's set counts are in: they fill its colours again, and a
+	# swatch found before then moved under the pointer (Blue was clicked).
+	for _n: int in 600:
+		if _library.colour_sets_of(_figures._palette.part) != null:
+			break
+		await process_frame
+	await _frames(6)
+	var blue: Control = _figures.colour_swatch(272)
 	if blue != null:
 		await _click_control(blue)
 	_check("clicking a swatch colours it: %s" % _library.color(int(_figures.figure.colours["torso"])).name,
 		int(_figures.figure.colours["torso"]) == 272)
+	_check("the colours are the one picker's, the torso's own first, Dark Blue lit (%s)" % _figures._palette.part,
+		_figures._palette is ColourPicker and not _figures._palette.part.is_empty()
+		and _figures._palette.chosen == 272 and _figures._colour_note.text.ends_with(": Dark Blue."))
 	await _click_control(_figures._slot_buttons["headwear"])
 	await _type_into(_figures._search, "police hat")
 	if _figures._grid.get_child_count() > 0:
@@ -102,10 +112,9 @@ func _run() -> void:
 		await _click_control(_figures._grid.get_child(0))
 	_check("and a cape: %s" % _figures.figure.part("cape"),
 		not _figures.figure.part("cape").is_empty())
-	# A worn drawing of cloth comes in its cloth's colours, and says so.
-	_check("its colours are its cloth's: \"%s\"" % _figures._colour_note.text,
-		_figures.figure.part("cape") != "50231c01"
-		or _figures._colour_note.text.contains("colours 50231 comes in: 50231c01 is that cloth as worn"))
+	# A worn drawing of cloth comes in its cloth's colours: they lead.
+	_check("its colours are its cloth's: %s leads for %s" % [_figures._palette.part, _figures.figure.part("cape")],
+		_figures.figure.part("cape") != "50231c01" or _figures._palette.part == "50231")
 	var held_too: bool = _figures.figure.assemble(_library).any(
 		func(item: Dictionary) -> bool: return item["slot"] == "accessory_left")
 	_check("both are on the figure the builder shows", held_too
@@ -408,7 +417,18 @@ func _click_control(control: Control) -> void:
 	if scroll != null:
 		(scroll as ScrollContainer).ensure_control_visible(control)
 		await _frames(3)
-	await _click_at(control.get_global_rect().get_center())
+	# Where it is drawn, once it has stopped moving: a list scrolled to it
+	# glides there, and a swatch clicked where it was three frames in was
+	# its neighbour by the press (Blue for Dark Blue). The builder is a
+	# dialog on a layer at the surfaces' scale (BwPanel).
+	var was: Rect2 = Rect2()
+	for _n: int in 120:
+		var now: Rect2 = _main.call("drawn_rect", control)
+		if now == was:
+			break
+		was = now
+		await process_frame
+	await _click_at(was.get_center())
 
 
 func _key(code: Key, text: String = "") -> void:

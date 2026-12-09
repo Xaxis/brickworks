@@ -152,7 +152,14 @@ func _run() -> void:
 	_check("and the left leg is the printed left: %s" % left, left.begins_with("bw-3817c-p"))
 	# Moulded in the dark blue they are printed in, as a person would
 	# choose, so the unprinted knees and feet match.
-	var dark_blue: Control = _figures._swatches.get(272)
+	# Once the part's set counts are in: they fill its colours again, and a
+	# swatch found before then moved under the pointer (Blue was clicked).
+	for _n: int in 600:
+		if _library.colour_sets_of(_figures._palette.part) != null:
+			break
+		await process_frame
+	await _frames(6)
+	var dark_blue: Control = _figures.colour_swatch(272)
 	if dark_blue != null:
 		await _click_control(dark_blue)
 	_check("and coloured dark blue to match: %s" % _library.color(int(_figures.figure.colours["legs"])).name,
@@ -509,7 +516,18 @@ func _click_control(control: Control) -> void:
 	if scroll != null:
 		(scroll as ScrollContainer).ensure_control_visible(control)
 		await _frames(3)
-	await _click_at(control.get_global_rect().get_center())
+	# Where it is drawn, once it has stopped moving: a list scrolled to it
+	# glides there, and a swatch clicked where it was three frames in was
+	# its neighbour by the press (Blue for Dark Blue). The builder is a
+	# dialog on a layer at the surfaces' scale (BwPanel).
+	var was: Rect2 = Rect2()
+	for _n: int in 120:
+		var now: Rect2 = _main.call("drawn_rect", control)
+		if now == was:
+			break
+		was = now
+		await process_frame
+	await _click_at(was.get_center())
 
 
 func _key(code: Key, text: String = "") -> void:

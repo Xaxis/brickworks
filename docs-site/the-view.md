@@ -111,7 +111,7 @@ ui:x-ray
 
 ## Stress {#stress}
 
-**View › Stress** colours each part by how near its weakest joint is to giving way: red past what its studs hold, amber close. Point at a part to read what it carries; the panel lists the weakest, worst first. With the assistant on, a red part's right-click menu has **Ask Claude to brace this…**.
+**View › Stress** colours each part by how near its weakest joint is to giving way: red past what its studs hold, amber close. Its panel says first whether the model holds, in a sentence: "Holds: the weakest joint carries 40% of what it can", or "Too weak: 3 joints carry more than they can, the weakest 141%". Under that, a table of the weakest joints, worst first, gives each part's name and how much of its strength it uses. Press a row, or step with the arrows under it ("2 of 8"), to select that part and bring it into view. **What the colours mean** unfolds the key. Point at a part to read what it carries: "Plate 2×10: carries 11 g on 1 stud, 141% of what it can". With the assistant on, a red part's right-click menu has **Ask Claude to brace this…**.
 
 **View › Weak joints** shows the same as you build, without fading the rest: a part on a joint that is weak right now is drawn a little warmer, amber or red, a moment after each part you put down or move. It is on in Full and off in Simple, and never in a picture you export.
 

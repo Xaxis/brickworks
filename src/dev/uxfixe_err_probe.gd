@@ -8,7 +8,9 @@
 ## ?model= gives it): never a blank Untitled with no word. The bell's list
 ## opens under the bell saying "There is no model at this link." with See the
 ## gallery (which opens the site's gallery), the status line says the same
-## sentence, and the tab says "No model at this link" in Untitled's place.
+## sentence, and no tab is made or named for it: the window holds one tab,
+## the plain new model Untitled with nothing built (polish5; it was a tab
+## named "No model at this link" over an empty plate).
 ## Then a file that is not a model, opened as From a file… opens one: the
 ## sentence names it ("“junk_model.ldr” is not a model Brickworks can open."),
 ## kept in the bell with Choose another file, on the status line, and at the
@@ -152,13 +154,20 @@ func _link() -> void:
 		and str(said.get("act_words", "")) == "See the gallery")
 	_check("the status line says it: \"%s\"" % _bar.status_text(),
 		_bar.status_text() == "There is no model at this link.")
+	# No tab made or named for a model that is not there (polish5): a first
+	# visit's plain new model, Untitled and empty, never the example car.
 	var docs: Object = _main.get("_docs")
 	var view: DocView = docs.call("active") if docs != null else null
 	var title: String = str(_main.call("_title_of", view)) if view != null else ""
-	_check("the tab says \"%s\" in Untitled's place" % title, title == "No model at this link")
+	var tabs: int = (docs.get("views") as Array).size() if docs != null else -1
+	var world: BrickWorld = _main.get("_world")
+	var store: ModelStore = _main.get("_store")
+	var built: int = world.brick_count() - store.scenery.size()
+	_check("no tab for it: %d tab, \"%s\", %d parts built (the plain new model, not the car)"
+		% [tabs, title, built], tabs == 1 and title == ModelStore.UNTITLED and built == 0)
 	var drawn: Label = _bar.tabs.find_child("shown_name", true, false) as Label if _bar.tabs != null else null
-	_check("...drawn on the shown tab: \"%s\"" % (drawn.text if drawn != null else "no tab"),
-		drawn != null and drawn.is_visible_in_tree() and drawn.text == "No model at this link")
+	_check("...the shown tab says \"%s\"" % (drawn.text if drawn != null else "no tab"),
+		drawn != null and drawn.is_visible_in_tree() and drawn.text == ModelStore.UNTITLED)
 	var acts: Dictionary = Notices.controls_by_name()
 	_check("the bell's list opened under the bell by itself, its See the gallery in sight",
 		acts.has("notice_act_link") and (acts["notice_act_link"] as Control).is_visible_in_tree())

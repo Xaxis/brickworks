@@ -264,8 +264,8 @@ func _cantilever_on_1x1s() -> void:
 		(built[2] as Array).size()], load_red == 0)
 	var said: String = view.words(plate)
 	_check("pointing at the plate says what it carries, on what: \"%s\"" % said,
-		said.contains("carries %s g on 1 stud, margin %s" % [Balance.tidy(root.grams),
-			StressView.margin_words(view.margin_of(plate))]))
+		said.contains("carries %s g on 1 stud, %s of what it can" % [Balance.tidy(root.grams),
+			StressView.used_words(root.ratio)]))
 	var asked: String = view.brace_words(plate)
 	_check("...and Ask Claude to brace this says the joint's numbers: \"%s\"" % asked,
 		asked.begins_with("Brace this:") and asked.contains("past its studs' working load"))

@@ -1,10 +1,12 @@
 ## The one colour picker (uxfixD, 12-09). Every place a colour is chosen from
 ## the whole list shows this: Full's All colours (by the palette's link and
 ## the inspector's Colour row), Simple's All colours, the phone's and the
-## tablet's Colour sheet. Before it there were four: a popover of 14-unit
-## squares with an "Older colours too" row that had no control, Simple's
-## sheet of named dots, the phone's unnamed squares and the minifigure's
-## strip, under three names (All colours, Colour, Every colour; uxaudit4
+## tablet's Colour sheet, and the minifigure builder's colours under its
+## parts (polish5), the part in the slot's colours first. Before it there
+## were four: a popover of 14-unit squares with an "Older colours too" row
+## that had no control, Simple's sheet of named dots, the phone's unnamed
+## squares and the minifigure's strip of 14-unit squares with a dot on the
+## part's, under three names (All colours, Colour, Every colour; uxaudit4
 ## item 1).
 ##
 ##   search        a colour by its name or number (PartsBin.colours_named),
@@ -229,6 +231,12 @@ func _part_colours() -> void:
 			in_sets.append([colour, int(one[1])])
 		else:
 			also.append([colour, 0])
+	# A part no set inventory counts (a minifigure's plain torso, built into
+	# its sets as an assembly) still comes in its colours: they lead under
+	# its name, never under "Also made in" with nothing above (polish5).
+	if in_sets.is_empty():
+		in_sets = also
+		also = []
 	for pair: Array in [[tr("%s comes in") % PartsBin.said_name(info), in_sets], [tr("Also made in"), also]]:
 		if (pair[1] as Array).is_empty():
 			continue
@@ -285,7 +293,7 @@ func _tile(colour: PartLibrary.BrickColor, called: String) -> Tile:
 	var tile := Tile.new(colour, TILE_FINGER if by_finger else TILE_DESK, FACE_FINGER if by_finger else FACE_DESK)
 	tile.name = called
 	tile.lit = colour.code == chosen
-	tile.tooltip_text = PartsBin.swatch_tip(library, colour, null, 0)
+	tile.tooltip_text = _tip(colour)
 	if by_finger:
 		tile.mouse_filter = Control.MOUSE_FILTER_PASS
 	tile.pressed.connect(_pick.bind(colour.code))
@@ -294,10 +302,51 @@ func _tile(colour: PartLibrary.BrickColor, called: String) -> Tile:
 	return tile
 
 
+## [param colour]'s tooltip: its name and finish, and with a part leading,
+## whether that part comes in it and in how many sets, "rare in this colour"
+## at three or fewer, as the palette's swatches say it (PartsDock._tip_hand).
+## Every swatch, not only the part's first 24: 3001's fourteen colours of one
+## to three sets, all past them, said it nowhere (rarity, polish5).
+func _tip(colour: PartLibrary.BrickColor) -> String:
+	var info: PartLibrary.PartInfo = library.parts.get(part) if not part.is_empty() else null
+	if info == null or library.colour_sets_of(info.id) == null:
+		return PartsBin.swatch_tip(library, colour, null, 0)
+	var sets: int = library.sets_in_colour(info.id, colour.code)
+	var made: int = 0
+	if info.availability_known():
+		made = 1 if info.colors.has(colour.code) else (-1 if info.never_made_in(colour.code) else 0)
+	# A set that has it is proof it was made in it.
+	if made < 0 and sets > 0:
+		made = 1 if colour.plain_code == colour.code else 0
+	return PartsBin.swatch_tip(library, colour, info, made, sets)
+
+
 func _pick(code: int) -> void:
 	SimpleTray.used_colour(code)
 	chosen = code
 	picked.emit(code)
+
+
+## [param code] lit as the colour in use and every swatch drawn so, the lists
+## kept as they are: for a host that stays open as a colour is taken (the
+## minifigure builder), where filling them again would scroll them away.
+func light(code: int) -> void:
+	chosen = code
+	if _body == null:
+		return
+	for one: Node in _body.find_children("*", "Button", true, false):
+		if one is Tile:
+			(one as Tile).lit = int(one.get_meta("code", -1)) == code
+			(one as Tile).queue_redraw()
+
+
+## A row of swatches' height with its gap, a part's colour with its sets'
+## line under its name: for a host that shows a few rows of it at once.
+func row_tall() -> float:
+	var font: Font = get_theme_font("font", &"StatusText")
+	var line: float = font.get_height(get_theme_font_size("font_size", &"StatusText"))
+	return ceilf(6.0 + (FACE_FINGER if by_finger else FACE_DESK) + 4.0 + line * 3.0 + 4.0) \
+		+ (6.0 if by_finger else 4.0)
 
 
 ## Where a check finds it: the search, the switch, each swatch by its code.
@@ -376,6 +425,10 @@ class Tile extends Button:
 		if not sub.is_empty():
 			var line: float = _font().get_height(_font_size())
 			var said: String = sub + (" · " + tr("rare") if rare else "")
+			# Where "3 sets · rare" is wider than the tile it read "3 sets · ra":
+			# the count alone then, rare still said by its accent and tooltip.
+			if _font().get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size()).x > width:
+				said = sub
 			var ink: Color = BwTokens.colour("accent_edge", dark) if rare \
 				else get_theme_color("font_color", &"StatusText")
 			draw_string(_font(), Vector2(2.0, top + line * 2.0 + _font().get_ascent(_font_size())), said,
