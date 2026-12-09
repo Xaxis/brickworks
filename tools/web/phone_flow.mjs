@@ -139,11 +139,15 @@ try {
     // part that shows): on its side More ends at the status line, and
     // File's New stood half under the list's foot, its middle on that line,
     // where a tap met the line and no New was made (rel-m408). Dragged on
-    // the list itself, toward it.
+    // the list itself, toward it; told no list, down the target's own
+    // column: on its side the screen's middle is the model beside the sheet,
+    // and a swatch whole at the foot was "reached" by a drag on the model
+    // that put Colour away (sideways). Whole on the screen and not cut off
+    // is in sight: nothing dragged.
     const reach = async (name, seconds = 5) => {
       let at = await where(name, seconds);
-      for (let n = 0; n < 6 && at && (at.clipped || at.y + at.h / 2 > height - 2); n++) {
-        const list = at.list || { x: width / 2, y: height / 2, h: height };
+      for (let n = 0; n < 6 && at && (at.clipped || at.y + at.h / 2 > height); n++) {
+        const list = at.list || { x: at.x, y: height / 2, h: height };
         const foot = Math.min(list.y + list.h / 2, height);
         const head = Math.max(list.y - list.h / 2, 0);
         const below = at.y + at.h / 2 > foot - 2;
