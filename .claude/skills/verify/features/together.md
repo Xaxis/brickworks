@@ -7,10 +7,24 @@ app, joined by a link (docs/TOGETHER.md).
 
 ## Sub-features
 
-- `build together` (`src/ui/together_dialog.gd`, `TogetherDialog`): File,
-  Build together… (`Shell` command `together`, `Main.open_together`), in
-  the app's look (`Look.dialogs`, `dialog_look_probe`; it was the engine's
-  grey, walk256 DS1). Out of a
+- `build together` (`src/ui/together_dialog.gd`, `TogetherDialog`): Tools,
+  Build together… (`Shell` command `together`, `Main.open_together`), Share's
+  **Invite to build** (`together_invite`, `SharePanel.invite_wanted`,
+  `Main._invite_to_build`: starts a session if none is live) and the app
+  bar's faces. At a desk under the frame it is never a dialog (uxfixJ,
+  uxaudit5 item 7): `Main._together_docks` lends it to the right column as
+  the **Together** tab beside the **Inspector** (`InspectorPanel.lend_together`,
+  `panel_tab_together`, `panel_tab_inspector`; `TogetherDialog.dock`, the
+  chat filling the column), kept there while a session is live
+  (`Main._show_together`), the Inspector's tab putting it away (`together_close`
+  is that tab while docked); on a phone (and Simple) it is the sheet/dialog as
+  before. While a session is live the others' faces stand before Share in
+  the app bar (`src/ui/together_faces.gd`, `TogetherFaces`, `ModelBar.builders`,
+  `together_faces`): three at most, here first, away dimmed, "+N", each the
+  person's letter on their session colour (`Together.colour_of`), the same
+  face as their row in the tab; pressed, the tab. Proven by
+  `together_presence_probe` (windowed, 1440x900, and PROBE_SIZE=390x844 for the
+  phone's sheet; `--pictures=DIR` dark and light). Out of a
   session: a note, **Start a session**, and a field to paste a link with
   **Join** (Enter on an empty field does nothing). In one: the link with
   **Copy link**, each person with "here" or "away" (the owner's view has

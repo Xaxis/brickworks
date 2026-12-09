@@ -9953,6 +9953,8 @@ func _build_ui() -> void:
 			if bar != null:
 				bar.call("show_state"))
 		_steps.booklet_toggled.connect(_show_booklet_page)
+		_steps.booklet_toggled.connect(_booklet_workspace)
+		_steps.booklet_file_wanted.connect(booklet_to)
 	_builder.selection_changed.connect(func(count: int) -> void:
 		_outline.show_selection(_builder.selection)
 		_tell_bin_selection()
@@ -10948,6 +10950,17 @@ func _make_share_panel() -> void:
 	share.rig_lights = _rig_lights()
 	share.named = _bar.model_name
 	share.challenge_line = _challenge_line
+	# Invite to build (uxfixJ): Build together from Share, its session shown
+	# in its tab, started first when none is live.
+	share.together_now = func() -> Dictionary:
+		var others: int = 0
+		var live: bool = _together_made != null and bool(_together_made.get("live"))
+		if live:
+			for person: Variant in _together_made.get("people") as Array:
+				if not bool((person as Dictionary).get("me", false)):
+					others += 1
+		return {"live": live, "others": others}
+	share.invite_wanted.connect(_invite_to_build)
 	# Ask the builders (askhelp): the step and parts asked about, and the
 	# answers watched for once it is asked.
 	share.ask_context = _ask_context
@@ -11022,6 +11035,82 @@ func _show_booklet_page(open: bool) -> void:
 		# over the page.
 		_over_model.add_child(_booklet_page)
 	_booklet_page.call("open")
+
+
+## The Booklet as one workspace (uxaudit5 #1): as it opens, the parts on the
+## left and the inspector on the right fold to their rails, so the page is
+## drawn big in the middle, the Booklet's panel beside it and the timeline's
+## steps under it, as Studio's Instruction Maker is one mode; as it closes,
+## the sides that were open come back. A side opened meanwhile stays open.
+## Under the studio's frame only: a phone's Booklet is its timeline's More.
+func _booklet_workspace(open: bool) -> void:
+	if _frame == null or _phone != null:
+		return
+	# Told again as the tool column it stands in comes into sight (its
+	# visibility in the tree changes, not its own): folded already, the second
+	# telling found both sides shut and kept none to bring back.
+	if open == _booklet_working:
+		return
+	_booklet_working = open
+	if open:
+		_booklet_folded.clear()
+		for side: String in ["left", "right"]:
+			if side_open(side):
+				_booklet_folded.append(side)
+		# Under 1350 across the sides take turns, and the inspector folded
+		# brings back the parts it took the place of (_column_toggled, once
+		# its slide ends): the Booklet folds both, so nothing is owed back,
+		# and at 1180 the page was 452 wide with the parts out again.
+		_frame_folded_left = false
+		for _pass: int in 2:
+			for side: String in ["right", "left"]:
+				if side_open(side):
+					fold_side(side)
+		return
+	for side: String in _booklet_folded:
+		unfold_side(side)
+	_booklet_folded.clear()
+
+
+## The sides the Booklet folded as it opened, to bring back as it closes.
+var _booklet_folded: Array[String] = []
+## The Booklet is the workspace now ([method _booklet_workspace]).
+var _booklet_working: bool = false
+
+
+## The Booklet open on its [param section] ("step" or "setup"): Page setup…
+## under the studio's frame (PageSetupDialog.show_section).
+func open_booklet_on(section: String) -> void:
+	if not _steps.booklet_open():
+		await toggle_booklet()
+	if _steps.booklet_open():
+		_steps.show_section(section)
+
+
+## A file of the booklet from its panel's foot or its More ([param kind]
+## "pdf", "png", "html-long-light", "html-steps-light", or "tab" to read it
+## in a tab of its own). In a browser it is drawn into the window's own
+## frame (BookletTab.open_frame), never a tab it leaves for, then saved; on
+## the desktop, where the person chooses (SaveTo), as Print instructions…
+## asks, a PDF first.
+func booklet_to(kind: String) -> void:
+	if _booklet_busy():
+		_bar.say("Already drawing the booklet…")
+		return
+	if _share_view != null and _share_view.played:
+		_play_reset()
+	if not OS.has_feature("web"):
+		await _export_booklet()
+		return
+	if kind == "tab":
+		BookletTab.open()
+		await _export_booklet()
+		return
+	BookletTab.open_frame()
+	var made: String = await _export_booklet()
+	if not is_instance_valid(_booklet_out) or not _booklet_out.shown or made == BOOKLET_CHANGED:
+		return
+	await save_booklet_as(kind)
 
 
 ## The booklet's page laid out by hand, over the whole window.
@@ -11235,6 +11324,8 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 				note = _open_booklet(to, steps, _booklet_out, pdf)
 			elif not pdf_to.is_empty():
 				note = _booklet_pdf_said(pdf, pdf_to, steps)
+	elif _booklet_out.shown and BookletTab.in_frame():
+		note = Language.count(steps, "The booklet is ready, %d step", "The booklet is ready, %d steps") % steps
 	elif _booklet_out.shown:
 		note = "The booklet is open in a new tab, %d steps" % steps
 	else:
@@ -11499,9 +11590,19 @@ func _booklet_wanted() -> void:
 	# A shared model's booklet is of the model as it was built.
 	if _share_view != null and _share_view.played:
 		_play_reset()
-	if OS.has_feature("web"):
-		BookletTab.open()
-	await _export_booklet()
+	if not OS.has_feature("web"):
+		await _export_booklet()
+		return
+	if BookletTab.tab_asked():
+		await booklet_to("tab")
+		return
+	# Printed from the window (uxaudit5 #1): drawn into a frame of the app's
+	# own page, out of sight, and the browser's print asked for once it is
+	# whole. It opened a tab of its own, with its own bar, type and mark.
+	BookletTab.open_frame()
+	var made: String = await _export_booklet()
+	if is_instance_valid(_booklet_out) and _booklet_out.shown and made != BOOKLET_CHANGED:
+		BookletTab.print_frame()
 
 
 ## Whether a booklet is being drawn (BookletMaker.busy), or its bar is up
@@ -13195,6 +13296,9 @@ func _show_rails() -> void:
 	_left_rail.call("set_items", left)
 	_left_rail.visible = _bin_dock.settled_shut() or not tools.is_empty()
 	var right: Array = [["inspector", "sliders", tr("Inspector")]]
+	# A live session's tab, on the rail as in the column (uxfixJ).
+	if not simple and _together_made != null and bool(_together_made.get("live")) and _together_docks():
+		right.append(["together", "users", tr("Build together")])
 	if _chat_dock.visible or (simple and ShellPrefs.assistant_shown()):
 		right.append(["assistant", "sparkle", tr("Assistant")])
 	_right_rail.call("set_items", right)
@@ -13364,6 +13468,10 @@ func _rail_chosen(tab: String, side: String) -> void:
 			"inspector":
 				if _props_dock != null:
 					_props_dock.set_open(true)
+				if _frame != null and _frame.inspector != null:
+					_frame.inspector.call("choose", "Inspector")
+			"together":
+				open_together()
 			"assistant":
 				if not _chat_dock.visible:
 					set_assistant(true)
@@ -13990,13 +14098,110 @@ func can_reshape_flex() -> bool:
 	return _flex != null and not _flex.selected_item().is_empty()
 
 
-## File, Build together….
+## Tools, Build together…, Share's Invite to build and the app bar's faces:
+## at a desk under the studio's frame, the right column's Together tab beside
+## the Inspector, the model in sight and in reach (uxfixJ, uxaudit5 item 7:
+## it was a dialog over the dimmed model); on a phone, or with no right
+## column (Simple), its sheet or dialog as before.
 func open_together() -> void:
+	_make_together_dialog()
+	if _together_docks() and bool(_together_dialog.get("docked")):
+		var inspector: Control = _frame.inspector
+		inspector.call("lend_together", _together_dialog)
+		inspector.call("choose", "Together")
+		if _props_dock != null and not _props_dock.is_open():
+			_props_dock.set_open(true)
+		_show_rails()
+	_together_dialog.open()
+
+
+## Share's Invite to build: the session's tab (or sheet), a session started
+## first when none is live, so its link is there to copy and send.
+func _invite_to_build() -> void:
+	open_together()
+	if not bool(_together.get("live")) and _together_dialog.has_method("_on_start"):
+		_together_dialog.call("_on_start")
+
+
+## Build together's panel, made once, and made the column's tab where it
+## docks (_dock_together).
+func _make_together_dialog() -> void:
 	if _together_dialog == null:
 		_together_dialog = Later.make(&"TogetherDialog")
 		_together_dialog.together = _together
 		add_child(_together_dialog)
-	_together_dialog.open()
+	if _together_docks():
+		# Up in its dialog still (opened in Simple, then Full chosen): it
+		# stays that dialog until it is shut, and docks the next time.
+		if not bool(_together_dialog.get("docked")) and not bool(_together_dialog.call("is_up")):
+			_dock_together()
+	elif bool(_together_dialog.get("docked")):
+		# No right column now (Simple): its dialog again, waiting here, the
+		# column's tab given back; docked again next time there is one.
+		_frame.inspector.call("lend_together", null)
+		_together_dialog.call("undock")
+		_together_dialog.get_parent().remove_child(_together_dialog)
+		add_child(_together_dialog)
+
+
+## Whether Build together opens as the right column's tab: under the frame,
+## at a desk, in Full, with the inspector made.
+func _together_docks() -> bool:
+	return _frame != null and _phone == null and _layer == &"full" and _props_dock != null \
+		and _frame.inspector != null and _viewing.is_empty()
+
+
+## Build together's panel made the column's tab once: its Inspector tab puts
+## it away (the session going on), and the tab goes with the session.
+func _dock_together() -> void:
+	if bool(_together_dialog.get("docked")):
+		return
+	_together_dialog.call("dock")
+	var inspector: Control = _frame.inspector
+	_together_dialog.set("close_control", (inspector.get("tabs") as Dictionary).get("Inspector"))
+	_together_dialog.set("put_away", _put_together_away)
+	if not inspector.is_connected("page_chosen", _together_page_chosen):
+		inspector.connect("page_chosen", _together_page_chosen)
+
+
+## The right column's Inspector tab pressed while Build together's is lent.
+func _together_page_chosen(page: String) -> void:
+	if page == "Inspector":
+		_put_together_away()
+
+
+## The column back to the Inspector: Build together's tab stays beside it
+## while a session is live, and goes once none is.
+func _put_together_away() -> void:
+	if _frame == null or _frame.inspector == null:
+		return
+	var inspector: Control = _frame.inspector
+	inspector.call("choose", "Inspector")
+	if _together_made == null or not bool(_together_made.get("live")):
+		inspector.call("lend_together", null)
+	_show_rails()
+
+
+## The session as it is now, wherever it shows: the app bar's faces beside
+## Share, and the right column's Together tab kept while it is live.
+func _show_together() -> void:
+	if _together_made == null:
+		return
+	var live: bool = bool(_together_made.get("live"))
+	_bar.show_builders(_together_made.get("people") as Array, _together_made, live)
+	# A session joined by its link, at a desk: its tab beside the Inspector
+	# from the start, the Inspector still shown.
+	if live and _together_dialog == null and _together_docks():
+		_make_together_dialog()
+	if _frame != null and _frame.inspector != null and _together_dialog != null \
+			and bool(_together_dialog.get("docked")):
+		var inspector: Control = _frame.inspector
+		if live and not bool(inspector.call("together_lent")):
+			inspector.call("lend_together", _together_dialog)
+			_together_dialog.visible = true
+		elif not live and str(inspector.call("chosen")) != "Together":
+			inspector.call("lend_together", null)
+	_show_rails()
 
 
 ## File, Comments…: the comments pinned to the model's parts, and a new one
@@ -14084,6 +14289,10 @@ func _make_together() -> void:
 	made.changed.connect(func() -> void:
 		if made.live:
 			_sample_untouched = false)
+	# Who is in it, beside Share and in the column's tab (uxfixJ); the faces
+	# pressed open the tab.
+	made.changed.connect(_show_together)
+	_bar.builders_pressed.connect(open_together)
 	# An edit the copies of its sub-model have not yet followed, or refused
 	# (_edited_soon, at the frame's end), done before the session reads the
 	# model: one taken back is never sent at all.
@@ -15504,7 +15713,10 @@ func _process_main(_delta: float) -> void:
 	# An empty model's line said once, where the eye is (uxfixG): the Model
 	# tab says it while it shows (Outliner, its ModelEmpty), else this does.
 	# It was said three times at once, the tab, here and the inspector.
-	if first_words or _counts_base.begins_with("Nothing built yet") and _model_tab_shown():
+	# And not while Build your first model's card says what to do first
+	# (FirstBuild): one instruction at a time (uxaudit5 item 3).
+	var guided: bool = _shell != null and _shell.first_build != null and _shell.first_build.is_running()
+	if first_words or _counts_base.begins_with("Nothing built yet") and (_model_tab_shown() or guided):
 		line = ""
 	if _stats_shown:
 		line += " · fps %.0f" % Engine.get_frames_per_second()

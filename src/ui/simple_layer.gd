@@ -3975,6 +3975,11 @@ func hint() -> String:
 	if Time.get_ticks_msec() < _said_until:
 		_said_now = true
 		return _said
+	# Build your first model's card says the one next thing (FirstBuild): no
+	# hint of the line's own under it.
+	var guided: Shell = app.get("_shell") if app != null else null
+	if guided != null and guided.first_build != null and guided.first_build.is_running():
+		return ""
 	var builder: Builder = DocumentManager.active_doc(app).builder
 	var finger: bool = Phone.on()
 	if _moving:

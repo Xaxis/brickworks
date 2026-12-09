@@ -518,6 +518,9 @@ try {
     await h.quiet(3000, 120000);
   }
   if (wanted("booklet")) {
+    // The booklet in a tab of its own, as the Booklet's More › Open in a new tab
+    // gives it: Print prints it from the app's window now (bookletws, uxaudit5 #1).
+    await page.evaluate(() => { window.brickworksBookletTab = true; });
     const opened = context.waitForEvent("page", { timeout: 600000 }).catch(() => null);
     let tab = null;
     opened.then((t) => { tab = t; });

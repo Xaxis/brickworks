@@ -169,6 +169,9 @@ func _whole(dialog: TogetherDialog, when: String, room: Rect2 = Rect2()) -> void
 	if room.size == Vector2.ZERO:
 		room = root.get_visible_rect()
 	var face: Control = dialog.dialog.get_node(^"%Panel") as Control if dialog.dialog != null else null
+	# At a desk (--desktop) it is the right column's tab, no dialog (uxfixJ).
+	if dialog.docked:
+		face = dialog
 	var whole: Rect2 = face.get_global_rect() if face != null else Rect2()
 	_check("%s: the panel open, its dialog %s inside %s" % [when, _rect(whole), _rect(room)],
 		dialog.visible and face != null and room.grow(0.5).encloses(whole))

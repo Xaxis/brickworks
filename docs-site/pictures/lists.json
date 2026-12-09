@@ -310,7 +310,7 @@
    ],
    "crop": "#owned",
    "pad": 12,
-   "alt": "Parts you own on a set's page, signed in: You own, with − and + round a box saying 2, copies of this set: its parts count as yours that many times; then Parts you own: all of them.",
+   "alt": "Parts you own on a set's page, signed in: You have, with − and + round a box saying 2, copies of this set: its parts count as yours that many times; then Parts you own: all of them.",
    "caption": "How many of a set you own, on its page.",
    "features": [
     "ui:every set's page"
@@ -344,8 +344,8 @@
    ],
    "crop": "#owned",
    "pad": 8,
-   "alt": "You own − 2 + on a set's page on a phone, and Parts you own: all of them.",
-   "caption": "How many you own, on a phone.",
+   "alt": "You have − 2 + on a set's page on a phone, and Parts you own: all of them.",
+   "caption": "How many you have, on a phone.",
    "features": [
     "ui:every set's page"
    ]

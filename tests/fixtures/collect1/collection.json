@@ -1,0 +1,22 @@
+{
+ "sets": [
+  {
+   "fig": true,
+   "qty": 2,
+   "set": "fig-014199",
+   "src": "hand",
+   "name": "Luke Skywalker, Medal",
+   "spares": false
+  },
+  {
+   "qty": 1,
+   "set": "10497-1",
+   "src": "hand",
+   "spares": false
+  }
+ ],
+ "parts": [],
+ "places": {},
+ "updated_at": "2026-12-09T13:13:00.323+00:00",
+ "rev": 6256
+}

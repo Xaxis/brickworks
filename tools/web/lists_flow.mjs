@@ -205,7 +205,7 @@ try {
       const d = document.querySelector("dialog.sign-in[open]");
       return d ? d.textContent.replace(/\s+/g, " ").trim().slice(0, 160) : null;
     }, "the sign-in dialog", 15).catch(() => "");
-    check(`a visitor's Own opens the sign-in, saying why: "${dialog.slice(0, 90)}…"`, /keep the sets you own/i.test(dialog));
+    check(`a visitor's I have it opens the sign-in, saying why: "${dialog.slice(0, 90)}…"`, /keep your collection/i.test(dialog));
     await shot(page, "01_signed-out-own-1280-light.png");
     await visitor.close();
   }
@@ -224,7 +224,7 @@ try {
   check(`pressed at once: ${await pressed(page, own)}`, (await pressed(page, own)) === "true");
   const said = await toastSays(page).catch(() => "");
   const owned1 = await untilApi(async () => ((await ownedOf(ada, SET)) === 1 ? 1 : null), "owned");
-  check(`the toast: "${said}", and the server: ${owned1 ?? "not"} owned`, /in the sets you own/i.test(said) && /Undo/.test(said) && owned1 === 1);
+  check(`the toast: "${said}", and the server: ${owned1 ?? "not"} owned`, /in your collection/i.test(said) && /Undo/.test(said) && owned1 === 1);
   await shot(page, "02_card-own-toast-1280-light.png");
   await page.click("body > .toast .toast-act");
   const undone = await untilApi(async () => ((await ownedOf(ada, SET)) === 0 ? "none" : null), "undone");
@@ -260,7 +260,7 @@ try {
   await page.waitForSelector("dialog.keep-panel[open]", { timeout: 15000 });
   const rows = await page.evaluate(() => [...document.querySelectorAll("dialog.keep-panel .keep-row")]
     .map((row) => `${row.querySelector(".keep-name")?.textContent}${row.querySelector("input")?.checked ? "*" : ""}`));
-  check(`its panel: ${rows.join(" · ")}`, rows[0] === "I own it*" && rows[1] === "I want it*");
+  check(`its panel: ${rows.join(" · ")}`, rows[0] === "I have it*" && rows[1] === "I want it*");
   await page.click("dialog.keep-panel .keep-new-open");
   await page.fill("dialog.keep-panel .keep-new input[type=text]", LIST);
   await page.click("dialog.keep-panel .keep-new button[type=submit]");
@@ -518,7 +518,7 @@ try {
     has: Boolean(document.querySelector(`#models .keep[data-keep="set:${set}"]`)),
   }), SET);
   check(`/u/${ADA}?tab=sets: "${tab.marked}", ${tab.stats.join(" · ")}, ${tab.cards.length} card, themes ${tab.themes.join(", ")}`,
-    /^Sets/.test(tab.marked) && tab.stats.some((one) => /1 set/.test(one)) && tab.has && tab.themes.length >= 1);
+    /^Collection/.test(tab.marked) && tab.stats.some((one) => /1 set/.test(one)) && tab.has && tab.themes.length >= 1);
   const mineShown = await until(page, (set) => document.querySelector(`#models .keep[data-keep="set:${set}"] [data-keep-main]`)
     ?.getAttribute("aria-pressed") === "true", "pressed", 15, SET).catch(() => false);
   check(`on her own Sets tab its card's Own is pressed: ${mineShown}`, mineShown === true);
@@ -635,7 +635,9 @@ try {
     listen(tap, `ada phone ${tone}`);
     await visit(tap, `/library?q=${IMPORTED}`);
     const main = `.model .keep[data-keep="set:${IMPORTED}"] [data-keep-main]`;
-    await tap.waitForSelector(main, { timeout: 60000 });
+    // Owned, a card shows how many (− 1 +, collect1) where I have it was:
+    // the button is there, pressed, out of sight.
+    await tap.waitForSelector(main, { state: "attached", timeout: 60000 });
     await until(tap, (s) => document.querySelector(s)?.getAttribute("aria-pressed") === "true", "owned shown", 20, main).catch(() => null);
     check(`${tone}: the card says she owns ${IMPORTED}: ${await pressed(tap, main)}`, (await pressed(tap, main)) === "true");
     await tap.tap(`.model .keep[data-keep="set:${IMPORTED}"] [data-keep-more]`);

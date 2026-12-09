@@ -1,7 +1,7 @@
 {
  "shots": [
   {
-   "id": "together-dialog",
+   "id": "together-tab",
    "source": "app",
    "setup": [
     {
@@ -9,10 +9,13 @@
      "after": 30
     }
    ],
-   "crop": "@opened",
-   "pad": 4,
-   "alt": "File › Build together…, before a session: what building together does, Start a session, and a box to paste a link someone sent you with Join.",
-   "caption": "File › Build together…",
+   "crop": [
+    "_frame.inspector.#HeadRow",
+    "_together_dialog._join_row"
+   ],
+   "pad": 12,
+   "alt": "The right column's Together tab beside the Inspector, before a session: what building together does, Start a session, and a box to paste a link someone sent you with Join.",
+   "caption": "Build together, beside the Inspector",
    "features": [
     "ui:build together"
    ]

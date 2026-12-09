@@ -77,26 +77,12 @@ var framed: bool = false
 ## The hint on the left when nothing is said and no tool gives one: Simple's
 ## empty plate, "pick a part, then click the baseplate" (Main, studio3).
 var idle_words: String = ""
-## Build your first model's line (FirstBuild): the step, the one thing to do
-## next and Skip, in the left's place while it shows. On a phone, whose
-## line shows only while the app works, it shows the line too.
-var guide: Control
-
-
-## [param line] put in the left's place, shown while it is visible.
-func set_guide(line: Control) -> void:
-	guide = line
-	var row: Node = working.get_parent()
-	row.add_child(line)
-	row.move_child(line, working.get_index())
-	line.visibility_changed.connect(func() -> void:
-		Wake.all("guide")
-		if work_only:
-			visible = Working.is_busy() or line.visible)
-
-
+## While Build your first model runs, its card beside the glow says the one
+## thing to do (FirstBuild), and the left says no hint of its own: one
+## instruction at a time (uxaudit5 item 3: the guide's line and the tool's
+## hint stood one over the other on a phone).
 func _guiding() -> bool:
-	return guide != null and guide.visible
+	return shell != null and shell.first_build != null and shell.first_build.is_running()
 
 
 func _ready() -> void:
@@ -184,14 +170,16 @@ var mute: Button
 
 
 func _speaker(row: Container) -> void:
+	# The design system's flat picture button (FlatButton: 28 tall, its 16
+	# picture in the muted ink, the ink under the pointer). A bare Button took
+	# the secondary's 14 either side, and with its picture made to fit what
+	# was left, 28 across less 28 of padding, the speaker was drawn nowhere
+	# (contrast2: 1.0:1, nothing at the line's end).
 	mute = Button.new()
-	mute.flat = true
+	mute.theme_type_variation = &"FlatButton"
 	mute.focus_mode = Control.FOCUS_NONE
 	mute.accessibility_name = "Sound"
-	mute.custom_minimum_size = Vector2(22, 18)
-	mute.expand_icon = true
 	mute.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mute.modulate = Color(1, 1, 1, 0.82)
 	mute.gui_input.connect(func(event: InputEvent) -> void:
 		var click := event as InputEventMouseButton
 		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT \
@@ -258,13 +246,13 @@ func _process(_delta: float) -> void:
 		return
 	# While something is being worked on, that is what the left says.
 	var busy: bool = Working.is_busy()
-	# Build your first model's line in the hint's place while it shows.
+	# No hint while Build your first model's card says the step.
 	var guiding: bool = _guiding()
 	if _hint.visible == (busy or facts_only or guiding):
 		_hint.visible = not busy and not facts_only and not guiding
 	if work_only:
-		if visible != (busy or guiding):
-			visible = busy or guiding
+		if visible != busy:
+			visible = busy
 		if busy and working.visible:
 			working.give_way(LaidOut.offered(working))
 		Wake.rest(self)
@@ -376,12 +364,6 @@ func _fit() -> void:
 	# A phone's bar, narrow, stays as it was.
 	if _wants_room and _hint.visible and not narrow:
 		left = maxf(left, _words_wide(_hint) + 8.0)
-	# Build your first model's step said whole: its words and Skip keep their
-	# room, the fields give way.
-	if _guiding() and not narrow:
-		var words: Label = guide.get_node_or_null(^"first_build_words") as Label
-		left = maxf(left, guide.get_combined_minimum_size().x
-			+ (_words_wide(words) - words.get_minimum_size().x if words != null else 0.0) + 8.0)
 	if working.visible:
 		# Its bar gives way first, inside the room the bar has (Working).
 		working.give_way(room - get_theme_stylebox("panel").get_minimum_size().x)

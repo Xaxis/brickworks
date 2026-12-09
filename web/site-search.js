@@ -31,13 +31,14 @@ import { avatarHtml, emptyHtml, escapeHtml, langAt, say } from "/card.js";
 const KEY = "brickworks.search.recent";
 const RECENT_MOST = 6;
 const LEAST = 2;
-const KINDS = ["builds", "builders", "sets", "talk", "docs"];
+const KINDS = ["builds", "builders", "sets", "figs", "talk", "docs"];
 /// A group's name, in the page's language.
-const titleOf = (kind) => ({ builds: say("Models"), builders: say("Builders"), sets: say("Sets"), talk: say("Talk"),
+const titleOf = (kind) => ({ builds: say("Models"), builders: say("Builders"), sets: say("Sets"), figs: say("Minifigures"), talk: say("Talk"),
   docs: say("Docs") })[kind];
 /// Where each group's every result is, for "more" on the results page, in
 /// the page's language.
 const moreOf = (kind) => ({ builds: `${langAt()}/gallery`, builders: `${langAt()}/gallery`, sets: `${langAt()}/library`,
+  figs: `${langAt()}/minifigures`,
   talk: `${langAt()}/talk` })[kind] || "";
 
 /// What was typed, as it is asked (api/_suggest.js askedOf).
@@ -87,7 +88,7 @@ function rowHtml(kind, row, id) {
   } else if (kind === "builders") {
     lead = avatarHtml({ handle: row.handle, name: row.name, picture: row.picture }, { size: "small" });
     under = `@${row.handle}`;
-  } else if (kind === "sets") {
+  } else if (kind === "sets" || kind === "figs") {
     lead = picture(row.picture);
     under = row.number || "";
   } else if (kind === "talk") {
@@ -471,7 +472,8 @@ async function ask(q, { said, tabs, panels }) {
     + ` <span class="n">${group.rows.length}</span></a>`).join("");
   // The rest of a group, at its own place's search.
   const elsewhere = { builds: say("Search the gallery for “{q}”", { q }), builders: say("Search the gallery for “{q}”", { q }),
-    sets: say("Search the sets for “{q}”", { q }), talk: say("Search Talk for “{q}”", { q }) };
+    sets: say("Search the sets for “{q}”", { q }), figs: say("Search the minifigures for “{q}”", { q }),
+    talk: say("Search Talk for “{q}”", { q }) };
   panels.innerHTML = groups.map((group, i) => {
     const more = moreOf(group.kind) ? `<p class="more"><a href="${escapeHtml(`${moreOf(group.kind)}?q=${encodeURIComponent(q)}`)}">`
       + `${escapeHtml(elsewhere[group.kind])}</a></p>` : "";
