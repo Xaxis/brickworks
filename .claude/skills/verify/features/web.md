@@ -3617,7 +3617,11 @@ plan with Claude as the client.
   `button.link` outweighed a one-class rule and drew Cancel in every closed
   header). Under 360 px Open the studio's words may take two lines (the cube,
   the magnifier and Menu leave no room); from 360 the bar is one line in
-  en/de/fr/es, Menu 16 px from the edge. The box is 380 px where the bar has
+  en/de/fr/es, Menu 16 px from the edge. Signed in on a phone (the bell beside
+  your avatar: five things) the three round buttons stand with no gap and Open
+  the studio 4 px either side, the cube's picture on the page's edge, so your
+  avatar keeps the 16 px gutter at 360 and 375 (designreds; design_flow's
+  header gutter at 320, 360 and 390). The box is 380 px where the bar has
   room (its words whole at 1280), its placeholder ending in an ellipsis
   narrower. On the signed-in home, whose own `.home-acts > form.find` is the
   same search, the header's steps back (`data-ceded="yes"`, `visibility:

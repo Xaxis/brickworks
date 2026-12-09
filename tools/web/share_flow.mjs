@@ -433,6 +433,9 @@ try {
   await shot(visitor, "5_parts.png");
   for (const [button, ext, needle] of [["parts_bricklink", ".xml", "<INVENTORY>"], ["parts_rebrickable", ".csv", ","]]) {
     const coming = visitor.waitForEvent("download", { timeout: 60000 });
+    // Each list is a row of Buy or export (ShopMenu, uxfixJ), opened first.
+    await press(visitor, "parts_export");
+    await visitor.waitForTimeout(800);
     await press(visitor, button);
     const download = await coming.catch(() => null);
     const file = download ? path.join(out, download.suggestedFilename()) : "";

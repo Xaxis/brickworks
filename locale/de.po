@@ -1877,6 +1877,9 @@ msgstr "Alle"
 msgid "Recent"
 msgstr "Zuletzt"
 
+msgid "Common"
+msgstr "Häufig"
+
 msgid "The parts you chose lately, newest first"
 msgstr "Die zuletzt gewählten Teile, die neuesten zuerst"
 
@@ -4759,6 +4762,60 @@ msgstr "Schick diesen Link an die Person, mit der du baust. Jeder Angemeldete mi
 
 msgid "End the session"
 msgstr "Sitzung beenden"
+
+msgid "Together"
+msgstr "Gemeinsam"
+
+msgid "What is selected, or the model's facts"
+msgstr "Was ausgewählt ist, oder die Angaben zum Modell"
+
+msgid "Who is building with you, and the chat"
+msgstr "Wer mit dir baut, und der Chat"
+
+msgid "Anyone signed in who has this link can build with you."
+msgstr "Jeder Angemeldete mit diesem Link kann mit dir bauen."
+
+msgid "here"
+msgstr "da"
+
+msgid "away"
+msgstr "weg"
+
+msgid "Follow %s: your view goes where theirs goes, until you move it yourself"
+msgstr "%s folgen: deine Ansicht geht mit, bis du sie selbst bewegst"
+
+msgid "Following %s: your view goes where theirs goes. Press to stop"
+msgstr "Du folgst %s: deine Ansicht geht mit. Drücken zum Beenden"
+
+msgid "Remove %s from the session: the link no longer lets them in"
+msgstr "%s aus der Sitzung nehmen: der Link lässt sie nicht mehr herein"
+
+msgid "Building together, waiting for someone to join with the link"
+msgstr "Gemeinsam bauen: wartet, bis jemand mit dem Link beitritt"
+
+msgid "Building together with %s"
+msgstr "Gemeinsam bauen mit %s"
+
+msgid "Show who is here, and the chat"
+msgstr "Zeigen, wer da ist, und den Chat"
+
+msgid "Invite to build"
+msgstr "Zum Bauen einladen"
+
+msgid "A link that lets someone signed in build this model with you, live, each in their own window"
+msgstr "Ein Link, mit dem jemand Angemeldetes dieses Modell live mit dir baut, jeder in seinem eigenen Fenster"
+
+msgid "Build it with someone else, live."
+msgstr "Bau es live mit jemand anderem."
+
+msgid "Building together: you alone so far."
+msgstr "Gemeinsam bauen: bisher nur du."
+
+msgid "Building together with 1 other."
+msgstr "Gemeinsam bauen mit 1 weiteren Person."
+
+msgid "Building together with %d others."
+msgstr "Gemeinsam bauen mit %d weiteren Personen."
 
 msgid "You are building “%s” with %s. Your Undo takes back only your own changes."
 msgstr "Du baust „%s“ mit %s. Dein Rückgängig nimmt nur deine eigenen Änderungen zurück."
@@ -22022,6 +22079,155 @@ msgstr "%s der Tragkraft"
 
 msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
 msgstr "Belastung: Rot trägt mehr, als es kann, Gelb über die Hälfte davon – zeige auf ein Teil, um zu sehen, was es trägt"
+
+msgid "Buy or export"
+msgstr "Kaufen oder exportieren"
+
+msgid "The parts as a list for a shop or a spreadsheet"
+msgstr "Die Teile als Liste für einen Shop oder eine Tabelle"
+
+msgid "Parts list (.csv)"
+msgstr "Teileliste (.csv)"
+
+msgid "A spreadsheet of the parts, or a shop's bulk-add box"
+msgstr "Eine Tabelle der Teile oder das Sammel-Eingabefeld eines Shops"
+
+msgid "A BrickLink wanted list, to upload under Wanted › Upload"
+msgstr "Eine BrickLink-Wunschliste zum Hochladen unter Wanted › Upload"
+
+msgid "A Rebrickable parts list, to import into a list of your own"
+msgstr "Eine Rebrickable-Teileliste zum Import in eine eigene Liste"
+
+msgid "LEGO® element numbers and how many of each, to upload at LEGO® Pick a Brick: the parts it has no number for are named"
+msgstr "LEGO® Elementnummern und wie viele von jedem, zum Hochladen bei LEGO® Pick a Brick: Teile ohne Nummer werden genannt"
+
+msgid "BrickLink wanted list choices…"
+msgstr "Optionen der BrickLink-Wunschliste…"
+
+msgid "New or used, which of your wanted lists, and an email when one is listed"
+msgstr "Neu oder gebraucht, welche deiner Wunschlisten und eine E-Mail, wenn eines angeboten wird"
+
+msgid "Count"
+msgstr "Anzahl"
+
+msgid "Part"
+msgstr "Teil"
+
+msgid "Number"
+msgstr "Nummer"
+
+msgid "Short of"
+msgstr "Fehlt"
+
+msgid "Kept in"
+msgstr "Aufbewahrt in"
+
+msgid "Not in the library"
+msgstr "Nicht in der Bibliothek"
+
+msgid "Add a set: its number or name, like 10237 or Tower of Orthanc"
+msgstr "Ein Set hinzufügen: Nummer oder Name, etwa 10237 oder Tower of Orthanc"
+
+msgid "I have it"
+msgstr "Hab ich"
+
+msgid "Add the set typed, or the first one found, to what you own: one copy a press"
+msgstr "Das eingegebene oder das erste gefundene Set zu deinem Besitz hinzufügen: ein Exemplar pro Klick"
+
+msgid "Bring in from…"
+msgstr "Übernehmen aus…"
+
+msgid "Bring in from"
+msgstr "Übernehmen aus"
+
+msgid "Your Rebrickable account, an export from Rebrickable or BrickLink, or a photo of a set"
+msgstr "Dein Rebrickable-Konto, ein Export von Rebrickable oder BrickLink oder ein Foto eines Sets"
+
+msgid "Rebrickable account…"
+msgstr "Rebrickable-Konto…"
+
+msgid "Rebrickable export (.csv)…"
+msgstr "Rebrickable-Export (.csv)…"
+
+msgid "BrickLink XML (.xml)…"
+msgstr "BrickLink-XML (.xml)…"
+
+msgid "Photo of a set…"
+msgstr "Foto eines Sets…"
+
+msgid "Save my sets (.csv)"
+msgstr "Meine Sets speichern (.csv)"
+
+msgid "Save my sets (.xml)"
+msgstr "Meine Sets speichern (.xml)"
+
+msgid "No set has “%s” in its number or name"
+msgstr "Kein Set hat „%s“ in Nummer oder Name"
+
+msgid "Add %s to what you own"
+msgstr "%s zu deinem Besitz hinzufügen"
+
+msgid "Your Rebrickable API key"
+msgstr "Dein Rebrickable-API-Schlüssel"
+
+msgid "rebrickable.com › Settings › API"
+msgstr "rebrickable.com › Settings › API"
+
+msgid "Or your username and password below"
+msgstr "Oder unten Benutzername und Passwort"
+
+msgid "Username"
+msgstr "Benutzername"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Used once to make a token, and not kept"
+msgstr "Einmal für ein Token verwendet und nicht gespeichert"
+
+msgid "No inventory known for this set"
+msgstr "Für dieses Set ist kein Inventar bekannt"
+
+msgid "%d minifigure"
+msgid_plural "%d minifigures"
+msgstr[0] "%d Minifigur"
+msgstr[1] "%d Minifiguren"
+
+msgid "Add a copy of %s"
+msgstr "Ein weiteres Exemplar von %s hinzufügen"
+
+msgid "Added another %s"
+msgstr "Ein weiteres %s hinzugefügt"
+
+msgid "Take this set out of your collection"
+msgstr "Dieses Set aus deiner Sammlung nehmen"
+
+msgid "Take this minifigure out of your collection"
+msgstr "Diese Minifigur aus deiner Sammlung nehmen"
+
+msgid "Their parts are not counted: no list of what is in each is here"
+msgstr "Ihre Teile werden nicht gezählt: Hier gibt es keine Liste, was in jeder steckt"
+
+msgid "%d%% yours"
+msgstr "%d %% deins"
+
+msgid "You have all %s pieces"
+msgstr "Du hast alle %s Teile"
+
+msgid "%s short; %d%% in any colour"
+msgstr "%s fehlen; %d %% in beliebiger Farbe"
+
+msgid "Exporting the parts list…"
+msgstr "Teileliste wird exportiert…"
+
+msgid "%d short"
+msgstr "%d fehlen"
+
+msgid "You're %s short in %s. Rebuild from what you own…"
+msgstr "Dir fehlen %s in %s. Aus deinen Teilen nachbauen…"
+
+msgid "Nothing here yet. Add a set by its number or name, or bring in what you own from Rebrickable, BrickLink or a photo."
+msgstr "Noch nichts hier. Füge ein Set über Nummer oder Namen hinzu oder übernimm, was du hast, aus Rebrickable, BrickLink oder einem Foto."
 
 msgid "Queue"
 msgstr "Warteschlange"

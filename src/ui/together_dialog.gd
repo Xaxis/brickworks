@@ -11,12 +11,31 @@
 ##
 ## A BwDialog's (DialogContent), a sheet on a phone: its acts are in it,
 ## End's row and the chat's field under what scrolls; the × closes it.
+##
+## At a desk it is never a dialog (uxfixJ, uxaudit5 item 7: a dialog over the
+## dimmed model, so nobody could build while seeing who was there or reading
+## the chat): docked ([method dock]) it is the right column's Together tab
+## beside the Inspector (InspectorPanel.lend_together), as Figma keeps who is
+## there beside the canvas: who is in it with their faces, here or away, the
+## chat filling the column's height, its field and End always at the foot.
+## Each person's face is their letter on the colour their pointer and
+## selection are drawn in, as the app bar's faces beside Share are
+## (TogetherFaces).
 class_name TogetherDialog
 extends DialogContent
 
 var together: Together
+## The right column's tab, not a dialog (dock), and what puts it away there:
+## the Inspector's tab chosen (Main).
+var docked: bool = false
+var put_away: Callable = Callable()
+## What stands for its × while docked: the Inspector's tab (Main).
+var close_control: Control = null
 
 var _note: Label
+## Docked: how to point a part out, a quiet line under the note.
+var _hint: Label
+var _chat_rule: HSeparator
 var _start: Button
 var _join_row: HBoxContainer
 var _join_field: LineEdit
@@ -65,6 +84,10 @@ const CHAT_TALL := 4
 ## what is said, so they still hold still while a session goes on.
 const PEOPLE_LEAST := 1
 const CHAT_LEAST := 2
+## Docked, who is here shows this many rows at most; more scroll.
+const DOCKED_PEOPLE := 5
+## A person's face in their row.
+const FACE := 24.0
 ## A chat line's height and a person's row's, as _hold_heights last read
 ## them, and the room the body had at the last _keep_to.
 var _line_h: float = 0.0
@@ -118,6 +141,11 @@ func _ready() -> void:
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.custom_minimum_size = Vector2(WIDTH, 0)
 	column.add_child(_note)
+	_hint = Label.new()
+	_hint.theme_type_variation = &"PanelNote"
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.visible = false
+	column.add_child(_hint)
 	_start = Button.new()
 	_start.text = "Start a session"
 	_start.focus_mode = Control.FOCUS_NONE
@@ -161,6 +189,11 @@ func _ready() -> void:
 	# A short chat, under who is here.
 	_chat_box = VBoxContainer.new()
 	_chat_box.add_theme_constant_override("separation", 6)
+	# Docked, a line between who is here and what they said (dock).
+	_chat_rule = HSeparator.new()
+	_chat_rule.theme_type_variation = &"FrameLine"
+	_chat_rule.visible = false
+	_chat_box.add_child(_chat_rule)
 	_chat_lines = Label.new()
 	_chat_lines.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_chat_lines.custom_minimum_size = Vector2(WIDTH, 0)
@@ -337,7 +370,8 @@ func _scroll_for(inside: Control) -> ScrollContainer:
 ## in it, how to point a part out), it ran off the foot of a 720-pixel
 ## window (pointat_flow, 2026-11-13); the dialog keeps itself centred.
 func _fit() -> void:
-	if not is_up() or not is_inside_tree():
+	# Docked, the column's height is its room: nothing to keep to.
+	if docked or not is_up() or not is_inside_tree():
 		return
 	# The window, less its dialog's title row and margins and an edge above
 	# and below (DialogContent.room).
@@ -365,13 +399,62 @@ func _keep_to(most: float) -> bool:
 	return true
 
 
-## Show the session, or how to start or join one.
+## Show the session, or how to start or join one: docked, shown in its
+## column's tab (Main chose the tab); else in its dialog.
 func open() -> void:
 	fill()
+	if docked:
+		visible = true
+		_hold_heights.call_deferred()
+		return
 	ask_in_dialog()
 	# Its height once its dialog is up, the room known.
 	_fit()
 	_hold_heights.call_deferred()
+
+
+## The right column's Together tab from now on: as wide as the column, the
+## chat taking the height who is here leaves, the field and End under it.
+func dock() -> void:
+	docked = true
+	for words: Control in [_note, _chat_lines, _chat_note, _column]:
+		words.custom_minimum_size.x = 0.0
+	_body.custom_minimum_size.y = 0.0
+	_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_chat_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_chat_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+
+## A dialog again (Simple, which has no right column): its widths and
+## heights as _ready made them, out of sight until it is asked.
+func undock() -> void:
+	docked = false
+	for words: Control in [_note, _chat_lines, _chat_note, _column]:
+		words.custom_minimum_size.x = WIDTH
+	_column.size_flags_vertical = Control.SIZE_FILL
+	_chat_box.size_flags_vertical = Control.SIZE_FILL
+	_chat_scroll.size_flags_vertical = Control.SIZE_FILL
+	visible = false
+
+
+## Put away: docked, the column given back to the Inspector (the session
+## going on); else its dialog closed.
+func close(answer: BwDialog.Result = BwDialog.Result.DISMISSED) -> void:
+	if docked:
+		if put_away.is_valid():
+			put_away.call()
+		return
+	super.close(answer)
+
+
+## Whether it shows now: up in its dialog, or its tab chosen.
+func is_up() -> bool:
+	return is_visible_in_tree() if docked else super.is_up()
+
+
+## Its ×, or docked the Inspector's tab, which puts it away.
+func close_button() -> Button:
+	return close_control as Button if docked else super.close_button()
 
 
 ## Who is in it and the chat their heights, from the words and buttons as
@@ -400,6 +483,19 @@ func _hold_heights() -> void:
 ## End in sight either way.
 func _cut_lists() -> void:
 	if _line_h <= 0.0:
+		return
+	if docked:
+		# Who is here as many rows as there are people, up to DOCKED_PEOPLE,
+		# more scrolled; the chat the column's height under them, never fewer
+		# than CHAT_LEAST lines (it expands: dock).
+		var people_rows: int = clampi(_rows.get_child_count(), 1, DOCKED_PEOPLE)
+		var rows_tall: float = _people_tall(people_rows)
+		if _people_scroll.custom_minimum_size.y != rows_tall:
+			_people_scroll.custom_minimum_size.y = rows_tall
+		var least: float = CHAT_LEAST * _line_h
+		if _chat_scroll.custom_minimum_size.y != least:
+			_chat_scroll.custom_minimum_size.y = least
+		LaidOut.to_end(_chat_scroll)
 		return
 	var chat_n: int = CHAT_TALL
 	var people_n: int = PEOPLE_TALL
@@ -456,6 +552,8 @@ func fill() -> void:
 	_start.disabled = _busy
 	_join.disabled = _busy
 	_fill_watch()
+	_hint.visible = false
+	_chat_rule.visible = docked
 	if not live:
 		_note.text = ("Build this model with someone else, live, each in your own browser or the "
 			+ "app. Start a session and send them its link; they sign in and join. Each of you "
@@ -470,7 +568,9 @@ func fill() -> void:
 		if not (person as Dictionary).get("me", false):
 			others += 1
 	if together.owns:
-		_note.text = ("Send this link to whoever you are building with. Anyone signed in who has it "
+		# Docked, a line: the column is 300 wide, and no panel holds prose.
+		_note.text = "Anyone signed in who has this link can build with you." if docked \
+			else ("Send this link to whoever you are building with. Anyone signed in who has it "
 			+ "can join until you end the session; the model stays yours and saves as usual.")
 		_end.text = "End the session"
 	else:
@@ -479,37 +579,60 @@ func fill() -> void:
 		_end.text = "Leave"
 	# pointat (APP_UX8 #17): how to show the others a part, its key as the
 	# person's keymap has it, or by a finger.
-	_note.text += "\n\n" + (POINT_BY_FINGER if Phone.on() else Keymap.filled(POINT_WORDS, true))
+	var point: String = POINT_BY_FINGER if Phone.on() else Keymap.filled(POINT_WORDS, true)
+	# Docked, how to point a part out is a quiet line of its own under the
+	# note; in a dialog, a paragraph of the note as before.
+	_hint.visible = docked
+	if docked:
+		_hint.text = point
+	else:
+		_note.text += "\n\n" + point
 	for item: Variant in together.people:
 		var person: Dictionary = item
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		# Their colour: their pointer and selection are drawn in it.
-		var swatch := ColorRect.new()
-		swatch.color = together.colour_of(str(person.get("who", "")))
-		swatch.custom_minimum_size = Vector2(12, 12)
-		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		swatch.tooltip_text = "Their pointer and the parts they select are drawn in this colour"
-		row.add_child(swatch)
+		row.add_theme_constant_override("separation", 8)
+		# Their face: their letter on the colour their pointer and selection
+		# are drawn in (the app bar's faces are the same), dimmed while away.
+		var here: bool = bool(person.get("here", false))
+		var face: BwFace = TogetherFaces.face_of(person, together, FACE)
+		face.tooltip_text = "Their pointer and the parts they select are drawn in this colour"
+		face.mouse_filter = Control.MOUSE_FILTER_PASS
+		row.add_child(face)
+		var names := VBoxContainer.new()
+		names.add_theme_constant_override("separation", 0)
+		names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		names.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_child(names)
 		var words := Label.new()
 		var who: String = str(person.get("name", ""))
 		if bool(person.get("me", false)):
 			who += " (you)"
 		elif bool(person.get("owner", false)) and who != "The owner":
 			who += " (its owner)"
-		words.text = "%s  ·  %s" % [who, "here" if bool(person.get("here", false)) else "away"]
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.text = who
+		words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(words)
+		names.add_child(words)
+		var where := Label.new()
+		where.theme_type_variation = &"PanelNote"
+		where.text = "here" if here else "away"
+		names.add_child(where)
 		if not bool(person.get("me", false)):
 			var them: String = str(person.get("who", ""))
+			# Follow and Remove as the row's pictures, their words in their
+			# tooltips: a row of words cut the name in a 300-wide column.
 			var follow := Button.new()
+			follow.theme_type_variation = &"IconButton"
 			follow.toggle_mode = true
 			follow.button_pressed = together.following == them
-			follow.text = "Following" if follow.button_pressed else "Follow"
+			follow.icon = get_theme_icon(&"eye", &"BwLineIcons")
 			follow.focus_mode = Control.FOCUS_NONE
-			follow.disabled = not bool(person.get("here", false))
-			follow.tooltip_text = "Your view goes where theirs goes, until you move it yourself"
+			follow.disabled = not here
+			follow.tooltip_text = ("Following %s: your view goes where theirs goes. Press to stop" if follow.button_pressed
+				else "Follow %s: your view goes where theirs goes, until you move it yourself") % str(person.get("name", ""))
+			follow.accessibility_name = "Following" if follow.button_pressed else "Follow"
+			follow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			follow.custom_minimum_size = _icon_target()
 			follow.pressed.connect(func() -> void:
 				if together.following == them:
 					together.unfollow()
@@ -521,9 +644,13 @@ func fill() -> void:
 			_follows.append(follow)
 		if together.owns and not bool(person.get("me", false)):
 			var take_out := Button.new()
-			take_out.text = "Remove"
+			take_out.theme_type_variation = &"IconButton"
+			take_out.icon = get_theme_icon(&"close", &"BwLineIcons")
 			take_out.focus_mode = Control.FOCUS_NONE
-			take_out.tooltip_text = "Take them out of the session; the link no longer lets them in"
+			take_out.tooltip_text = "Remove %s from the session: the link no longer lets them in" % str(person.get("name", ""))
+			take_out.accessibility_name = "Remove"
+			take_out.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			take_out.custom_minimum_size = _icon_target()
 			take_out.pressed.connect(func() -> void: together.remove(str(person.get("who", ""))))
 			row.add_child(take_out)
 			_removes.append(take_out)
@@ -531,6 +658,12 @@ func fill() -> void:
 	_even_rows()
 	_fill_chat()
 	_hold_heights()
+
+
+## A row's Follow and Remove: a fingertip each way for a finger (44 points,
+## as every target a finger presses), the theme's icon button at a desk.
+func _icon_target() -> Vector2:
+	return Vector2(44.0, 44.0) if Phone.on() or BwTheme.touch else Vector2.ZERO
 
 
 ## The last lines of the chat, and the field to say one; or why not.
@@ -596,7 +729,8 @@ func _on_end() -> void:
 
 ## What a browser check presses.
 func controls_by_name() -> Dictionary:
-	if not visible:
+	# Docked, it stays shown in its tab while the Inspector's page covers it.
+	if not is_visible_in_tree():
 		return {}
 	var out: Dictionary = {"together_close": close_button()}
 	if _start.is_visible_in_tree():
@@ -626,6 +760,18 @@ func controls_by_name() -> Dictionary:
 
 ## What it says, for a probe.
 func page_state() -> Dictionary:
-	return {"open": visible, "note": _note.text if _note != null else "",
+	var people: Array = []
+	if _rows != null:
+		for row: Node in _rows.get_children():
+			if row.is_queued_for_deletion():
+				continue
+			var words: Array = []
+			for label: Node in row.find_children("*", "Label", true, false):
+				words.append((label as Label).text)
+			people.append(" · ".join(words))
+	var note: String = _note.text if _note != null else ""
+	if _hint != null and _hint.visible:
+		note += "\n\n" + _hint.text
+	return {"open": visible, "docked": docked, "note": note,
 		"watch": _watch_count.text if _watch_count != null and _watch_row.visible else "",
-		"asks": _seats.size()}
+		"asks": _seats.size(), "chat": _chat_lines.text if _chat_lines != null else "", "people": people}

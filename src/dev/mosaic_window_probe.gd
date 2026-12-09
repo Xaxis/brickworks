@@ -163,9 +163,15 @@ func _run() -> void:
 		await process_frame
 	var list: Variant = _main.get("_inventory_made")
 	_check("P lists its parts", list != null and bool(list.call("is_showing")))
+	# Its row in Buy or export (ShopMenu), the menu opened as a person does.
+	var opens: Variant = (list.call("controls_by_name") as Dictionary).get("parts_export") if list != null else null
+	if opens is Button:
+		(opens as Button).pressed.emit()
+		for _n: int in 5:
+			await process_frame
 	var shop: Control = (list.call("controls_by_name") as Dictionary).get("parts_pickabrick") \
 		if list != null else null
-	_check("...with its LEGO® Pick a Brick button in sight (%s)" % (str(shop.get_global_rect())
+	_check("...with its LEGO® Pick a Brick row in sight (%s)" % (str(shop.get_global_rect())
 		if shop != null else "none"), shop != null and shop.is_visible_in_tree()
 		and root.get_visible_rect().encloses(shop.get_global_rect()))
 	# What that button writes, for what was built.

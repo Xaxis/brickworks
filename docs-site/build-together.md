@@ -8,7 +8,7 @@ rules:
   - Comments pinned to parts are kept in the model's file.
   - Someone in a session can send the others only words and parts.
   - A session opened to watchers has a page of its own, /live/<watch>; a watcher sees each part land and chats, and never changes the model. Only the designer gives a watcher who asked to build a seat.
-  - Starting or joining a session is the person's own: an assistant sends them to File › Build together…, where they start one and send its link; no tool opens one, and it never says one cannot be had.
+  - Starting or joining a session is the person's own: an assistant sends them to Share › Invite to build (or Tools › Build together…), where they start one and send its link; no tool opens one, and it never says one cannot be had.
 title: Build together
 nav: Build together
 description: Design one model with other people, live, each in their own browser; or build a shared model in real bricks together, each on their own phone.
@@ -16,12 +16,14 @@ description: Design one model with other people, live, each in their own browser
 
 There are two ways to build with other people:
 
-- **Design together**: everyone works on the same model in the app at once, each in their own browser. **File › Build together…**.
+- **Design together**: everyone works on the same model in the app at once, each in their own browser. **Share › Invite to build**, or **Tools › Build together…**.
 - **Build a shared model together** in real bricks: each of you on your own phone gets a share of it to build, with no account. **Build together** on [its viewer](/docs/model-pages#viewer).
 
 ## Design together {#design}
 
-**File › Build together…** puts the model on your baseplate in front of others, live. Each of you sees the others' parts go down, move and change colour as it happens, and their pointer with their name and the parts they have selected, each person in their own colour.
+**Share › Invite to build** (or **Tools › Build together…**) puts the model on your baseplate in front of others, live. Each of you sees the others' parts go down, move and change colour as it happens, and their pointer with their name and the parts they have selected, each person in their own colour.
+
+The session never covers the model. It is a tab of the right column, **Together**, beside the **Inspector**: who is in it and the chat, while you keep building. While a session is live, the others' faces stand beside **Share** in the app bar, each in their colour, the ones away dimmed, and **+2** past three. Press them to bring the Together tab back; press **Inspector** to see what is selected again. The session goes on either way. On a phone, Build together is a sheet from **More**.
 
 <!-- covers
 ui:build together
@@ -31,22 +33,22 @@ api:POST /api/together
 
 ### Start a session {#start}
 
-1. **File › Build together…**, then **Start a session**.
+1. **Share › Invite to build** starts a session and opens its tab. (Or **Tools › Build together…**, then **Start a session**.)
 2. **Copy link**, and send it to whoever you are building with. Anyone signed in who opens it joins (`/app?together=<secret>`), until you end the session.
-3. The dialog lists who is in, each in their colour, *here* or *away*. Beside each, you can **Remove** them.
+3. The tab lists who is in, each with their face in their colour, *here* or *away*. Beside each, the eye follows their view and × removes them.
 
-![File › Build together…, before a session: what building together does, Start a session, and a box to paste a link someone sent you with Join.](/docs/img/together-dialog.webp "File › Build together…")
+![The right column's Together tab beside the Inspector, before a session: what building together does, Start a session, and a box to paste a link someone sent you with Join.](/docs/img/together-tab.webp "Build together, beside the Inspector")
 
 ### Join {#join}
 
-Open the link someone sent you and sign in. Or paste it in **File › Build together…** under **Or paste a link someone sent you**, and press **Join**.
+Open the link someone sent you and sign in. Or paste it in **Tools › Build together…** under **Or paste a link someone sent you**, and press **Join**.
 
 ### While you build {#while}
 
 - **Undo takes back only your own changes**, never someone else's.
 - **Point a part out**: put the pointer on it and press [[Alt+W]], or right-click it and choose **Point it out to the others**. Everyone in the session sees it outlined in your colour with your name over it for 5 seconds, and their status bar says who points at what. [[Esc]] takes yours back from everyone; on someone else's screen, Esc puts theirs away. Your Claude can point one out too, named as yours ([point_at](/docs/mcp-tools)).
-- **Follow** beside a name puts your view where theirs is and keeps it there as they turn it; a bar over the view says *Following* with **Stop**. Moving the view yourself stops it too.
-- A short chat is there for people 13 and over.
+- **Follow** (the eye beside a name) puts your view where theirs is and keeps it there as they turn it; a bar over the view says *Following* with **Stop**. Moving the view yourself stops it too.
+- The chat fills the Together tab under who is in it, for people 13 and over.
 - Someone you build with can send you only their words and parts, never anything that runs.
 - A part someone made comes to you as theirs. If an older version of Brickworks gave it the same name as one you made, it is kept under a name of its own, and yours stays yours.
 - A reload goes back into the session by itself and sends what you had just changed. So does closing the tab: what you had just changed is sent as it closes, or, if it could not be, the next time you open Brickworks. Leaving ends nothing for the others, even if you started the session.

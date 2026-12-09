@@ -285,23 +285,38 @@ try {
         return false;
       };
       const tried = [];
-      const top = head.y + head.h / 2 + 6;
-      const bottom = panel.y + panel.h / 2 - 6;
+      const headFoot = head.y + head.h / 2;
+      const foot = panel.y + panel.h / 2;
+      // Where a finger's drag starts, inside the list.
+      const top = headFoot + 6;
+      const bottom = foot - 6;
       // A menu's name or a row scrolled into the panel, as a finger scrolls
       // the list, before it is tapped: one under the panel's foot is told
       // where it is drawn, clipped, and a tap there lands on what lies over
       // it. At 1024 x 768 Make, Tools and Help stand under Build, below the
       // foot, and their taps went to the row of tools, More itself among
-      // them, so Settings was never reached (livereds373). Its place, or why
-      // it was not reached.
+      // them, so Settings was never reached (livereds373). In sight: not cut
+      // off by the list it is in (Main._page_places tells "clipped"), and
+      // between the head and the panel's foot. A tablet's More is a side
+      // panel whose list runs to its very foot: at the list's end its last
+      // row (Help's tile, Edit's Clear) ends a point above it, and 6 points
+      // more asked a scroll the list has no room for (rel-m413). Its place,
+      // or why it was not reached.
+      const inSight = (at) => !at.clipped && at.y - at.h / 2 >= headFoot - 1 && at.y + at.h / 2 <= foot + 1;
       const shown = async (name, seconds = 8) => {
         for (let n = 0; n < 40; n++) {
           // Told where it is once it stands still: a flicked list glides on.
           const at = await where(name, n ? 8 : seconds);
           if (!at) return { why: "not told" };
-          if (at.y - at.h / 2 >= top && at.y + at.h / 2 <= bottom) return { at };
+          if (inSight(at)) return { at };
+          // Cut off at the list's top (it says where the list shows), or
+          // above the head: dragged down; else up. By what is out of sight
+          // and a little more, past the finger's slop (FlingScroll.SLOP).
+          const edge = at.list ? at.list.y - at.list.h / 2 : headFoot;
           const span = (bottom - top) * 0.6;
-          const by = at.y < top ? Math.min(top - at.y + 40, span) : -Math.min(at.y - bottom + 40, span);
+          const by = at.y - at.h / 2 < edge + 1
+            ? Math.min(Math.max(top - (at.y - at.h / 2), 0) + 24, span)
+            : -Math.min(Math.max(at.y + at.h / 2 - bottom, 0) + 24, span);
           const from = by > 0 ? top + 12 : bottom - 12;
           // Held still before it lifts. Lifted moving, the list glides on
           // (ScrollContainer's fling): 434 points dragged went 8,500, end to end,
@@ -321,10 +336,21 @@ try {
       // grid first from another feature. The tile each command is under the
       // page is told while More shows its grid (PhoneShell.state's more_map);
       // a tile of one command is the row itself (phone_quick_).
+      // The back chevron is in the head, beside the title, never scrolled:
+      // tapped where it stands. Judged as a row of the list, above it, it
+      // was dragged for and never tapped, so a tablet's More, left open on
+      // Edit's rows, told no tiles for New, the Minifigure builder or
+      // Account (rel-m413).
       if ((await ask())?.phone?.more && !(await controls())[`phone_row_${row}`]) {
-        const back = await shown("phone_sheet_more_back", 15);
-        if (back.at) await tap(back.at);
-        await told(async () => !(await ask())?.phone?.more);
+        const back = await where("phone_sheet_more_back", 15);
+        if (back) await tap(back);
+        // A tap lost under load: once more, while the chevron is there.
+        const again = !(await told(async () => !(await ask())?.phone?.more))
+          && await where("phone_sheet_more_back", 2);
+        if (again) {
+          await tap(again);
+          await told(async () => !(await ask())?.phone?.more);
+        }
       }
       const quick = (await controls())[`phone_quick_${row}`] ? await shown(`phone_quick_${row}`, 15) : {};
       if (quick.at) {
