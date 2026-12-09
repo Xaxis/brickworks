@@ -3599,11 +3599,11 @@ async function suggest(request, response, origin) {
   const q = askedOf(request.query?.q);
   const each = String(request.query?.n || "") === "all" ? EACH_ALL : EACH;
   const query = { page: "1", sort: "top", q, ...(tests ? { tests: "1" } : {}) };
-  const [listed, catalogue, threads, docs] = q.length < 2 ? [{}, {}, [], []] : await Promise.all([
+  const [listed, catalogue, threads, docs, figures] = q.length < 2 ? [{}, {}, [], [], {}] : await Promise.all([
     answerOf(gallery, query, origin), answerOf(library, { page: "1", q, ...(tests ? { tests: "1" } : {}) }, origin),
-    talkFound(q, tests, Math.max(each, EACH * 2)), docsIndex(origin),
+    talkFound(q, tests, Math.max(each, EACH * 2)), docsIndex(origin), answerOf(figList, { page: "1", q }, origin),
   ]);
-  const groups = suggestGroups(q, { models: listed?.models, sets: catalogue?.models, threads, docs }, each);
+  const groups = suggestGroups(q, { models: listed?.models, sets: catalogue?.models, figs: figures?.figs, threads, docs }, each);
   const short = [listed, catalogue, threads, docs].some((one) => one === null);
   response.setHeader("Cache-Control", tests ? TESTS_CACHE : short ? "public, max-age=0, s-maxage=10" : keptFor(request, PAGE_KEPT));
   tagged(response, [PAGE_TAGS.gallery, PAGE_TAGS.talk]);

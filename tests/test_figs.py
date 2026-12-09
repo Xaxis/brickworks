@@ -213,3 +213,16 @@ def test_the_catalogue_writes_every_minifigure_with_its_sets() -> None:
     assert all(len(row) == 6 and row[0].startswith("fig-") for row in figs[:50])
     # No inventory given matches, so no figure is in a set and none has a year.
     assert comes_in == {} and all(row[3] == 0 for row in figs[:50])
+
+
+@needs_node
+def test_the_header_search_finds_minifigures_beside_the_sets() -> None:
+    got = node(HEAD + """
+import { suggestGroups, KINDS } from "./api/_suggest.js";
+const figCards = F.searchFigs(figs.figs, F.askFigs({ q: "luke" })).figs.map(F.figCard);
+const setCards = S.searchCatalog(sets.sets, S.askSets({ q: "luke" })).sets.map((one) => S.catalogCard(one));
+console.log(JSON.stringify({ kinds: KINDS, groups: suggestGroups("luke", { sets: setCards, figs: figCards }) }));""")
+    assert got["kinds"][:4] == ["builds", "builders", "sets", "figs"]
+    figs = [group for group in got["groups"] if group["kind"] == "figs"]
+    assert figs and figs[0]["rows"][0] == {"href": "/library/fig/fig-000144", "name": "Luke Skywalker",
+                                            "number": "Star Wars · 2007", "picture": "/library/fig/fig-000144.webp"}

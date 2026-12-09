@@ -4682,6 +4682,7 @@
   "No picture yet": "Aún sin imagen",
   "Minifigure {fig}": "Minifigura {fig}",
   "Minifigure and inventory data: {rebrickable}.": "Datos de minifiguras e inventarios: {rebrickable}.",
-  "Sign in to keep your collection: we email you a code, no password.": "Inicia sesión para llevar tu colección: te enviamos un código por correo, sin contraseña."
+  "Sign in to keep your collection: we email you a code, no password.": "Inicia sesión para llevar tu colección: te enviamos un código por correo, sin contraseña.",
+  "Search the minifigures for “{q}”": "Buscar «{q}» en las minifiguras"
  }
 }
