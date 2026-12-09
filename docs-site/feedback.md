@@ -27,7 +27,7 @@ api:sending feedback
 
 **Help › Report a bug…** ([[Alt+Shift+R]]) opens over what you were doing, with a picture of the window already taken.
 
-![The app's Report a bug dialog: Something is wrong chosen and what happened typed; beside it the window's picture with a red box drawn round the car's front, 1 mark with Clear the marks and Leave the picture out, the version and system ticked, the model and log lines not, and Send report.](/docs/img/feedback-report.webp "Help › Report a bug…, with the spot marked.")
+![The app's Report a bug dialog: Something is wrong chosen and what happened typed; beside it the window's picture with a red box drawn round the car, 1 mark with Clear the marks and Leave the picture out, the version and system ticked, the model and log lines not, and Send report.](/docs/img/feedback-report.webp "Help › Report a bug…, with the spot marked.")
 
 1. Say what went wrong, and what you expected to happen.
 2. **Drag on the picture to mark the spot**: each drag draws a red box, up to six. **Clear the marks** takes them off; **Leave the picture out** sends it without one.

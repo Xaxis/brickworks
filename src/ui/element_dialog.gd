@@ -259,6 +259,10 @@ func _build() -> void:
 		choice.text = entry[1]
 		choice.tooltip_text = entry[2]
 		choice.toggle_mode = true
+		# A chip, as the parts browser's Recent and Favourites, ringed when
+		# chosen: as plain buttons, Wedge chosen looked the same as Brick
+		# beside it (the docs' figures-part-maker, captions 12-08).
+		choice.theme_type_variation = &"Chip"
 		choice.button_group = family_group
 		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		choice.pressed.connect(func() -> void: _choose_family(index))

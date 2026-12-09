@@ -99,7 +99,7 @@ lib:ask a set's builders
 
 ## A thread {#thread}
 
-![A Show and tell thread: its title, the model's card, the first post with the step it names as a card of its own and @mira-builds as a link, Mira's answer and the builder's reply, each with Reply and Report, and under them Sign in to reply.](/docs/img/talk-thread.webp "A thread, with a model and a step pasted as links.")
+![A Show and tell thread: its title, the model's card, the first post with the step it names as a card of its own and @mira-builds as a link, Mira's answer and the builder's reply, each with Reply and Report, and under them the box to reply in.](/docs/img/talk-thread.webp "A thread, with a step pasted as a link and the model beside it.")
 
 <!-- covers
 ui:a thread in talk

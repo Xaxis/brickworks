@@ -9,7 +9,7 @@
    "settle": 30,
    "crop": "window",
    "width": 1200,
-   "alt": "A first visit's welcome over an empty baseplate: three choices, Build your first model, Start from a blank plate and Open a file, and Build with Simple or Full at its foot.",
+   "alt": "A first visit's welcome over the dimmed studio: three choices, Build your first model, Start from a blank plate and Open a file, and Build with Simple or Full at its foot.",
    "caption": "A first visit's welcome: build your first model, start on a blank plate, or open a file.",
    "features": ["ui:tour"],
    "first_visit": true

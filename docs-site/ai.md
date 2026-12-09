@@ -23,7 +23,7 @@ Every AI is your own, set up once in [Connect your AI](/docs/connect):
 
 ## Build a model from a sentence {#panel}
 
-![The assistant panel: a box to describe what to build, Build it with Sketch first ticked, the model and how hard it thinks, a place for your Anthropic key, and Connect your AI at its foot.](/docs/img/ai-assistant.webp "The assistant panel: say what to build, then Build it.")
+![The assistant panel: a box to describe what to build, Build it with Sketch first ticked, the model and how hard it thinks, a place for your Anthropic key, and under it Or connect your AI, with Your AI: Claude.](/docs/img/ai-assistant.webp "The assistant panel: say what to build, then Build it.")
 
 1. Describe what you want in the box at the top of the panel: *a red fire engine with a ladder that lifts*. Say the size if it matters (*16 by 16 studs*, *about 30 cm long*).
 2. For something real, **Add a picture of it**: a photo or drawing, whose proportions are measured rather than remembered.
@@ -61,7 +61,7 @@ With no AI app connected and no other AI chosen, the panel asks for an Anthropic
 
 ## Change only the parts you select {#ask}
 
-![A part's right-click menu with the assistant on: Ask Claude about this…, with its key Ctrl+K, at the top, above the menu's other commands.](/docs/img/ai-ask.webp "Right-click a part: Ask Claude about this…")
+![A part's right-click menu with the assistant on: Ask Claude about this…, with its key Ctrl+Shift+K, at its foot, under the menu's other commands.](/docs/img/ai-ask.webp "Right-click a part: Ask Claude about this…")
 
 1. Select the parts to change.
 2. Right-click one and choose **Ask Claude about this…**, or press [[Ctrl+Shift+K]] (also in the **Tools** menu).

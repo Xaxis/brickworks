@@ -23,7 +23,10 @@
    ],
    "crop": "_parts_dock",
    "pad": 0,
-   "alt": "The Parts tab with one part's tile ringed: where the keys are, moved there with the arrows.",
+   "marks": [
+    {"at": "@focus", "n": "1", "side": "right"}
+   ],
+   "alt": "The Parts tab with one part's tile marked at its four corners, outlined here as 1: where the keys are, moved there with the arrows.",
    "caption": "The arrows move the keyboard's focus through the part tiles; Enter takes the part.",
    "features": [
     "ui:accessibility",
@@ -48,7 +51,7 @@
     "_frame.tool_bar.snap_picker"
    ],
    "pad": 12,
-   "alt": "What's This? on the toolbar: the Snap chooser outlined, and a box under it naming Snap, saying what it does, and that it is off now.",
+   "alt": "What's This? on the toolbar: a box under the Snap chooser naming Snap and saying what it does.",
    "caption": "Help › What's This? (Shift+F1): the next click says what a control does instead of doing it.",
    "features": [
     "ui:what's this"
@@ -84,7 +87,7 @@
    "crop": "window",
    "width": 1200,
    "settle": 60,
-   "alt": "The Brickworks window at Interface size 150%: the top bar, the tool bar, the parts browser's tiles and colours, the inspector and the words all half as big again, the model as before.",
+   "alt": "The Brickworks window at Interface size 150%: the top bar, the tool bar, the parts browser's tiles and colours and the words all half as big again, the inspector folded to its strip to give the model room.",
    "caption": "Settings, Interface size 150%: every control and word bigger.",
    "features": [
     "ui:accessibility"

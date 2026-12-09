@@ -47,7 +47,7 @@
    ],
    "crop": "@opened",
    "pad": 0,
-   "alt": "The Share this model panel: Name, Show who made it with the name to credit, List it in the gallery, About it, Tags and Kind side by side, Licence with what it lets others do, then Publish and Share progress side by side, and the guidelines.",
+   "alt": "The Share this model panel: Name, Show who made it with the name to credit, List it in the gallery, About it, Tags and Kind side by side, Licence with what it lets others do, then the guidelines, and Share progress and Publish side by side.",
    "caption": "File › Share…, before it is published.",
    "features": [
     "ui:share panel"
@@ -159,7 +159,7 @@
    ],
    "crop": "#share-sheet",
    "pad": 12,
-   "alt": "Share's sheet on your own model's page: its link with Copy link, Post it to each network, Embed it in a page, then Post it elsewhere with a button for each of r/legomoc, r/lego, Instagram, LEGO® Ideas, Rebrickable and Flickr.",
+   "alt": "Share's sheet on your own model's page: its link with Copy link, Post it to each network, then Post it elsewhere with a button for each of r/legomoc, r/lego, Instagram, LEGO® Ideas, Rebrickable and Flickr, and Embed it in a page.",
    "caption": "Share on your own model's page, with Post it elsewhere.",
    "features": [
     "ui:a kit to post a model elsewhere"
@@ -170,7 +170,7 @@
    "route": "/m/DocsSprt01",
    "viewport": [
     1280,
-    900
+    1300
    ],
    "themes": [
     "dark",
@@ -212,7 +212,7 @@
    "route": "/m/DocsSprt01",
    "viewport": [
     1280,
-    900
+    1300
    ],
    "themes": [
     "dark",
@@ -296,7 +296,7 @@
    "route": "/m/DocsSprt01",
    "viewport": [
     1280,
-    900
+    1300
    ],
    "themes": [
     "dark",
@@ -338,7 +338,7 @@
    "route": "/m/DocsSprt01",
    "viewport": [
     1280,
-    900
+    1300
    ],
    "themes": [
     "dark",
@@ -411,7 +411,7 @@
    ],
    "crop": "#post-kit",
    "pad": 12,
-   "alt": "The Flickr kit: the largest picture, 2560 pixels across, its description with the model's link, and Flickr's rules, then Save the kit and Open Flickr.",
+   "alt": "The Flickr kit: its largest picture, its description with the model's link, and Flickr's rules, then Save the kit and Open Flickr.",
    "caption": "The kit for Flickr.",
    "features": [
     "ui:a kit to post a model elsewhere"
@@ -480,6 +480,12 @@
     },
     {
      "click": "_share_panel._credit"
+    },
+    {
+     "click": "_share_panel._author"
+    },
+    {
+     "type": "Test builder"
     },
     {
      "click": "_share_panel._list"

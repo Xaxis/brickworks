@@ -26,7 +26,7 @@ While it loads, the cube with one corner cut away is built step by step from 189
 ui:the loading page
 -->
 
-![The Brickworks menu open under the mark at the far left of the menu bar: About Brickworks, Send feedback, Find a command with its key Ctrl+/, Brickworks website, Documentation and Account.](/docs/img/web-and-desktop-menu.webp "The Brickworks menu, at the far left of the menu bar.")
+![The Brickworks menu open under the mark at the far left of the menu bar: About Brickworks, Send feedback, Search commands and parts with its key Ctrl+K, Brickworks website, Documentation and Account.](/docs/img/web-and-desktop-menu.webp "The Brickworks menu, at the far left of the menu bar.")
 
 Every part of the app has the same header as the site: the Brickworks mark at the left, the app's menu and **Account** at the right (on a phone, **Account…** is in **Menu**), whether you are in the studio, looking at a shared model, building one with **Build it** or laying out a booklet page. In a browser the mark takes you to the home page, as the site's does; in the studio the app's own rows are at the end of **Help**, the menus being on the bar, and in the viewer, **Build it** and on a narrow window **Menu** opens the app's own menu: **About Brickworks**, **Send feedback…**, **Search commands and parts** ([[Ctrl+K]]), **Brickworks website**, **Documentation**, **Account…** and **Back to brickworks.diy**; a beta tester's has **Beta hub** too. In the desktop app the mark opens that menu.
 

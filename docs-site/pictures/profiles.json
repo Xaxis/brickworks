@@ -41,7 +41,9 @@
     "signed-in"
    ],
    "wait": "#groups .notice .acts",
-   "alt": "Notifications: Inbox and Done, Mark all read and Mark all done, then a group a model with its picture, newest first: the sports car's comment, likes and a photo of a build, a reply on the corner shop, your achievements, a remix, a challenge's last days and a mention, each with Done and More, and Reply under a comment.",
+   "crop": [".site-head", "#groups .notice >> nth=-1"],
+   "pad": 0,
+   "alt": "Notifications: Inbox and Done, Mark all read and Mark all done, then a group a model with its picture, newest first: the sports car's comment, likes and a build's photo, a reply on the corner shop, a remix, a challenge's last days and a mention, each with Done, Reply under a comment, and the Show list beside them.",
    "caption": "brickworks.diy/notifications.",
    "features": [
     "ui:notifications page",
@@ -227,7 +229,7 @@
     }
    ],
    "crop": "viewport",
-   "alt": "Make your profile over a model's comments, at 390 px: a name and a handle, Make my profile and Skip, and the comment still typed in the box behind it.",
+   "alt": "Make your profile over a model's comments, at 390 px: a name and a handle, Make my profile and Skip, and the model's page dimmed behind it.",
    "caption": "Asked once, before a first comment.",
    "features": [
     "ui:saying something in place",
@@ -257,11 +259,17 @@
     },
     {
      "wait": ".site-head .account-menu .menu-list"
+    },
+    {
+     "wait": ".site-head .account-menu .menu-latest"
     }
    ],
-   "crop": ".site-head .account-menu .menu-list",
+   "crop": [
+    ".site-head .account-menu > summary",
+    ".site-head .account-menu .menu-list"
+   ],
    "pad": 12,
-   "alt": "The account menu open under the avatar: your name and handle, Your profile, Notifications and Your feed with their counts, Saved, Settings, Send feedback, the newest five notifications with their pictures, the theme as System, Light and Dark, and Sign out.",
+   "alt": "The account menu open under the avatar: your name and handle, Your profile, Notifications and Your feed with their counts, Your lists, Saved, Settings, Plans, Desktop app, Send feedback, the newest five notifications with their pictures, the theme as System, Light and Dark, and Sign out.",
    "caption": "The account menu.",
    "features": [
     "ui:the account menu",
@@ -284,7 +292,7 @@
     "test-account",
     "signed-in"
    ],
-   "wait": "#email-part",
+   "wait": "#kinds input[data-channel=\"here\"]:not([disabled])",
    "alt": "Settings: the contents list down the side, and Profile, Appearance with System, Light and Dark, and Notifications with this device's and the grid of what you hear of, and where.",
    "caption": "brickworks.diy/settings.",
    "features": [
