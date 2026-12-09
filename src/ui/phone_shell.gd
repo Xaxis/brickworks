@@ -445,6 +445,11 @@ func _build() -> void:
 		AppHeader.dress_mark(_mark, p(1.0))
 		_mark.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_mark.icon = Icons.icon_for(ModelBar.MARK, p(AppHeader.MARK), Icons.density(self))
+		# The cube in its own colours, light or dark: _faces inks a line
+		# picture, and inked the mark dark grey in light (polish6).
+		for state: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color",
+				&"icon_hover_pressed_color", &"icon_focus_color"]:
+			_mark.add_theme_color_override(state, Color.WHITE)
 		_mark.accessibility_name = ModelBar.NAME
 	if AppHeader.web_layout and not _phone_bar():
 		_mark.name = "phone_home"
@@ -565,6 +570,10 @@ func _build() -> void:
 	# Menu as the site's header has its mode switch before its menu.
 	_switch = AppHeader.controls_switch(p(1.0), true, func(layer: StringName) -> void:
 		app.call("use_controls", layer), app.call("controls_layer") if app.has_method("controls_layer") else &"full")
+	# From the theme's roles, as the desk's bar draws it, each side a
+	# fingertip tall: the site header's own dark stood on a light bar
+	# (polish6, a tablet in light).
+	AppHeader.theme_switch(_switch, p(Phone.TARGET), ceili(p(15)))
 	top_row.add_child(_switch)
 	# Its words are measured only once it is drawn: the bar shared again
 	# then, or the name kept the room the switch needed, and a phone 390
@@ -594,7 +603,10 @@ func _build() -> void:
 		# the room the name leaves, the name all of it while it shows.
 		_menu.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 		_menu.size_flags_stretch_ratio = 0.001
-		AppHeader.dress_button(_menu, p(1.0))
+		# The theme's own button, light or dark, as Share beside it is: the
+		# site header's dark face stood on a light bar (polish6).
+		StudioLook.dress_header(_menu, &"SecondaryButton")
+		_menu.custom_minimum_size = Vector2(0, p(Phone.TARGET))
 		_menu.add_theme_font_size_override("font_size", ceili(p(16)))
 		_menu.pressed.connect(_open_app_menu)
 		_menu.item_rect_changed.connect(func() -> void: header_moved.emit())

@@ -1016,22 +1016,7 @@ func refit() -> void:
 ## The site's header dressed them in its own dark, a yellow edge on the
 ## chosen side and "Account" in words.
 func _dress_framed() -> void:
-	controls.remove_theme_stylebox_override("panel")
-	StudioLook.dress_header(controls, &"SegmentedTrack")
-	var row: HBoxContainer = controls.get_child(0) as HBoxContainer
-	row.remove_theme_constant_override("separation")
-	row.theme_type_variation = &"SegmentRow"
-	for child: Node in row.get_children():
-		var button := child as Button
-		for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-			button.remove_theme_stylebox_override(state)
-		for colour: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color",
-				"font_hover_pressed_color"]:
-			button.remove_theme_color_override(colour)
-		button.remove_theme_font_override("font")
-		button.remove_theme_font_size_override("font_size")
-		button.theme_type_variation = &"AppSegment"
-		button.custom_minimum_size = Vector2(0, BwTokens.CONTROL_SMALL)
+	AppHeader.theme_switch(controls)
 	# The menus' titles took the project's theme, dark, and read pale grey on
 	# a light bar; the model's name keeps the colour it was dressed in.
 	for part: Control in [menus, more]:

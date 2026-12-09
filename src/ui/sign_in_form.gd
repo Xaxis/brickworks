@@ -361,6 +361,20 @@ func _reachable(button: Button) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED:
 		_inset_marks()
+		_ink_github()
+
+
+## GitHub's mark is drawn white (github-mark-white.svg): in the words' own
+## ink, so it is dark on a light button and white on a dark one, as the
+## site's is (polish6: the form follows light and dark now).
+func _ink_github() -> void:
+	var button: Button = _ways.get("github")
+	if button == null:
+		return
+	var ink: Color = button.get_theme_color(&"font_color", &"Button")
+	for state: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color",
+			&"icon_focus_color", &"icon_hover_pressed_color"]:
+		button.add_theme_color_override(state, ink)
 
 
 ## Each way in with a mark, its mark [constant MARK_INSET] in from its start:

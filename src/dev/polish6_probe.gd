@@ -222,6 +222,22 @@ func _sign_in_screen() -> void:
 			send.theme_type_variation if send != null else &"none", ground.to_html()],
 			send != null and send.theme_type_variation == &"PrimaryButton" and ground.a > 0.9
 			and ground.is_equal_approx(BwTokens.colour("accent", theme == "dark")))
+		# The card a dialog's face in the theme of the moment, never drawn by
+		# hand: dark in light before (polish6 slice 2).
+		var card: PanelContainer = gate.get("_card")
+		var card_face: StyleBoxFlat = card.get_theme_stylebox(&"panel") as StyleBoxFlat if card != null else null
+		var card_ground: Color = card_face.bg_color if card_face != null else Color.TRANSPARENT
+		var field: LineEdit = gate.controls_by_name().get("signin_email")
+		var field_face: StyleBoxFlat = field.get_theme_stylebox(&"normal") as StyleBoxFlat if field != null else null
+		_check("%s: the card is the theme's Dialog (%s, its ground %s), its field the theme's (%s)" % [theme,
+			card.theme_type_variation if card != null else &"none", card_ground.to_html(),
+			field_face.bg_color.to_html() if field_face != null else "none"],
+			card != null and card.theme_type_variation == &"Dialog"
+			and card_ground.is_equal_approx(BwTokens.colour("panel", theme == "dark"))
+			and (card_ground.get_luminance() > 0.8) == (theme == "light"))
+		var logo: TextureRect = gate.get("_logo")
+		_check("%s: its mark is the Brickworks cube (%s)" % [theme, logo.texture.resource_path if logo != null
+			and logo.texture != null else "none"], logo != null and logo.texture != null and logo.is_visible_in_tree())
 		await _shot("signin_%s" % theme)
 	ThemeChoice.choose("system")
 
@@ -327,6 +343,17 @@ func _challenge() -> void:
 	await _shot("challenge_open_dark")
 	ThemeChoice.choose("light")
 	await _settle()
+	# Its words and buttons in light's colours: gold and cream on the light
+	# dialog, and See the challenge dark, before (polish6 slice 2).
+	var heading: Button = (line as Node).get("_toggle")
+	var heading_ink: Color = heading.get_theme_color(&"font_color") if heading != null else Color.WHITE
+	var page: Button = (line as Node).get("_page")
+	var page_face: StyleBox = page.get_theme_stylebox(&"normal") if page != null else null
+	var page_ground: Color = (page_face as StyleBoxFlat).bg_color if page_face is StyleBoxFlat else Color.TRANSPARENT
+	_check("light: its name in the accent's ink (%s) and See the challenge on light's face (%s)" % [
+		heading_ink.to_html(), page_ground.to_html()],
+		heading_ink.is_equal_approx(BwTokens.colour("accent_ink", false))
+		and (page_ground.a < 0.1 or page_ground.get_luminance() > 0.7))
 	await _shot("challenge_open_light")
 	ThemeChoice.choose("dark")
 	await _settle()
@@ -511,4 +538,18 @@ func _dock(theme: String) -> void:
 	_check("%s: evenly spaced, centred" % theme, gaps.size() == 5 and Array(gaps).all(func(g: float) -> bool:
 		return absf(g - gaps[0]) < 1.5) and absf(((rects.front() as Rect2).position.x + (rects.back() as Rect2).end.x) * 0.5
 		- across * 0.5) < 2.0)
+	# Simple | Full on the header from the theme's roles, as the desk's bar
+	# has it: the site header's dark track stood on a light bar (slice 2).
+	var switch: PanelContainer = phone.get("_switch")
+	var track: StyleBox = switch.get_theme_stylebox(&"panel") if switch != null else null
+	var track_ground: Color = (track as StyleBoxFlat).bg_color if track is StyleBoxFlat else Color.TRANSPARENT
+	var sides_ok: bool = switch != null
+	if switch != null:
+		for side: Node in switch.get_child(0).get_children():
+			var button := side as Button
+			sides_ok = sides_ok and button.theme_type_variation == &"AppSegment" and button.size.y >= 44.0 * k - 1.0
+	_check("%s: Simple | Full is the theme's track (%s, its ground %s), each side AppSegment a fingertip tall" % [theme,
+		switch.theme_type_variation if switch != null else &"none", track_ground.to_html()],
+		switch != null and switch.theme_type_variation == &"SegmentedTrack"
+		and (theme == "dark" or track_ground.a < 0.1 or track_ground.get_luminance() > 0.7) and sides_ok)
 	await _shot("tablet1180_dock_%s" % theme)

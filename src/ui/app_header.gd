@@ -31,6 +31,8 @@
 ## PressHold is, so the class list a checkout was imported with stays its own.
 extends RefCounted
 
+const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+
 ## Points: the site's .bar min-height and its border-bottom.
 const TALL := 60.0
 const LINE := 1.0
@@ -257,6 +259,35 @@ static func _dress_switch_button(button: Button, pt: float, finger: bool) -> voi
 				else Color(0, 0, 0, 0)
 			own.border_color = Color(0.949, 0.804, 0.216) if state.contains("pressed") else Color(0, 0, 0, 0)
 			button.add_theme_stylebox_override(state, own)
+
+
+## Simple | Full drawn by the theme of the moment's roles, light or dark: a
+## track (SegmentedTrack) with the chosen side raised (AppSegment), as the
+## studio's bar draws it (studio3, ModelBar._dress_framed). [param tall] each
+## side's height (0: the size scale's small control), [param words] its words'
+## size (0: the theme's). dress_switch's own dark stood on a tablet's light
+## bar (polish6).
+static func theme_switch(frame: PanelContainer, tall: float = 0.0, words: int = 0) -> void:
+	frame.remove_theme_stylebox_override("panel")
+	StudioLook.dress_header(frame, &"SegmentedTrack")
+	var row: HBoxContainer = frame.get_child(0) as HBoxContainer
+	row.remove_theme_constant_override("separation")
+	row.theme_type_variation = &"SegmentRow"
+	for child: Node in row.get_children():
+		var button := child as Button
+		button.begin_bulk_theme_override()
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			button.remove_theme_stylebox_override(state)
+		for colour: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color",
+				"font_hover_pressed_color"]:
+			button.remove_theme_color_override(colour)
+		button.remove_theme_font_override("font")
+		button.remove_theme_font_size_override("font_size")
+		if words > 0:
+			button.add_theme_font_size_override("font_size", words)
+		button.end_bulk_theme_override()
+		button.theme_type_variation = &"AppSegment"
+		button.custom_minimum_size = Vector2(0, tall if tall > 0.0 else float(BwTokens.CONTROL_SMALL))
 
 
 ## The switch's width in points, as dress_switch draws it, in the words it
