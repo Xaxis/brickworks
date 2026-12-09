@@ -50,7 +50,7 @@ EXEMPT = {
 }
 
 # Every other file's literals today: each may only fall (themefaces, 12-09:
-# 503 in 72 files, from 577 in 76 before the strip, Welcome back, the busy
+# 498 in 72 files, from 577 in 76 before the strip, Welcome back, the busy
 # line, the typed move, What's This?, the code boxes and Simple's notice line
 # were drawn from the theme, and polish6's sign-in card and challenge line).
 CEILING = {
@@ -61,7 +61,7 @@ CEILING = {
     "challenge_line.gd": 1,
     "chat_panel.gd": 22,
     "claude_tab_view.gd": 4,
-    "collection_dialog.gd": 7,
+    "collection_dialog.gd": 5,
     "compare_view.gd": 7,
     "connect_tool.gd": 3,
     "connector_form.gd": 5,
@@ -77,7 +77,7 @@ CEILING = {
     "flex_tool.gd": 13,
     "floor_picker.gd": 3,
     "inspector.gd": 8,
-    "inventory_panel.gd": 8,
+    "inventory_panel.gd": 5,
     "key_form.gd": 3,
     "library_dialog.gd": 8,
     "look.gd": 16,
