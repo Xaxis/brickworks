@@ -2020,7 +2020,9 @@ func _size_split() -> void:
 	_split.least_second = ceilf(pads + head + gap + side)
 	_split.default_tall = ceilf(pads + head + gap + side * 2.0 + row_gap)
 	var body: Control = _split.first()
-	_split.least_first = ceilf(body.get_combined_minimum_size().y + _grid._row_tall())
+	# A row of tiles at the least: its height once the grid has laid one out,
+	# a tile's at a desk before (96).
+	_split.least_first = ceilf(body.get_combined_minimum_size().y + maxf(_grid._row_tall(), 96.0))
 	_split.queue_sort()
 	_fit_hand(_split.second_tall())
 
