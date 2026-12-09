@@ -588,8 +588,13 @@ async function intoSight(page, name, at, still, tried = []) {
     // puts the finger down beside it. Simple's Share at webkit_390 moved
     // 494 px from its first place, then stopped on a field, and the box
     // was left cut off by the foot.
+    // Every place is inside what shows of the list, which is drawn over the
+    // view wherever the two meet: a phone's sheet stands over the model, and
+    // the view the app tells is the model's whole room under it. Passed by
+    // as the view's, every place was, and nothing was turned: the minifigure
+    // builder's Torso and the Library's Open, cut off by their lists at 390,
+    // were pressed where they lay hidden (dialogs_390, phone390).
     for (const [x, y] of places) {
-      if (inView(x, y)) continue;
       await turn(x, y, way);
       if (!at || !at.clipped) return at;
     }
