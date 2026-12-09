@@ -155,9 +155,21 @@ func _faces_follow(faces: Dictionary, dark: bool, theme: String) -> void:
 		var face: Control = faces[name][0]
 		var words: Label = faces[name][1]
 		if name == "working":
-			# On the status line's ground (the bars'): its words read there.
+			# On the ground of the bar that holds it (the status line, or a
+			# phone's busy line): its words read there, and the ground is on
+			# the theme's side.
+			var ground_of: Color = under
+			var up: Node = face.get_parent()
+			while up != null and not (up is PanelContainer):
+				up = up.get_parent()
+			if up != null:
+				var held := (up as Control).get_theme_stylebox("panel") as StyleBoxFlat
+				if held != null:
+					ground_of = under.blend(held.bg_color)
 			var ink: Color = words.get_theme_color("font_color")
-			var on: float = _ratio(under.blend(ink), under)
+			var on: float = _ratio(ground_of.blend(ink), ground_of)
+			_check("%s, working: its bar's ground %s on the theme's side" % [theme, ground_of.to_html(false)],
+				(ground_of.get_luminance() > 0.5) == not dark)
 			var cancel: Button = face.get("_cancel")
 			_check("%s, working: its words %.1f:1 on the status line (%s), Cancel the theme's Chip (%s)" % [
 				theme, on, ink.to_html(), cancel.theme_type_variation], on >= 4.5

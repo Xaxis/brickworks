@@ -105,6 +105,9 @@ func _ready() -> void:
 	# ground, a line along its top, 12-point facts.
 	theme = StudioLook.theme()
 	theme_type_variation = &"StatusBar"
+	# A phone's busy line is one of these with no frame to redress it: it
+	# stood as a dark band at a light phone's foot (themefaces).
+	BwTheme.follows(self)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 0)
 	add_child(row)
