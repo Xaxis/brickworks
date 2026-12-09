@@ -22388,3 +22388,15 @@ msgstr "Colocando %s: Intro coloca una"
 
 msgid "the arrows turn the view under it, with Shift slide it"
 msgstr "las flechas giran la vista debajo, con Mayús la desplazan"
+
+msgid "Select the parts for the new step first; Next step (%s) ends this step here"
+msgstr "Selecciona primero las piezas del paso nuevo; Paso siguiente (%s) termina este paso aquí"
+
+msgid "Right-click for the step's edits; double-click to name it"
+msgstr "Clic derecho para editar el paso; doble clic para ponerle nombre"
+
+msgid "Name this step"
+msgstr "Pon nombre a este paso"
+
+msgid "The name of step %d"
+msgstr "El nombre del paso %d"

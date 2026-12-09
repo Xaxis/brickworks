@@ -22389,3 +22389,15 @@ msgstr "%s absetzen: Eingabe setzt eins ab"
 
 msgid "the arrows turn the view under it, with Shift slide it"
 msgstr "die Pfeiltasten drehen die Ansicht darunter, mit Umschalt verschieben sie sie"
+
+msgid "Select the parts for the new step first; Next step (%s) ends this step here"
+msgstr "Wähle zuerst die Teile für den neuen Schritt; Nächster Schritt (%s) beendet diesen Schritt hier"
+
+msgid "Right-click for the step's edits; double-click to name it"
+msgstr "Rechtsklick für die Änderungen am Schritt; Doppelklick, um ihn zu benennen"
+
+msgid "Name this step"
+msgstr "Diesen Schritt benennen"
+
+msgid "The name of step %d"
+msgstr "Der Name von Schritt %d"

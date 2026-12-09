@@ -22388,3 +22388,15 @@ msgstr "Pose de %s : Entrée en pose une"
 
 msgid "the arrows turn the view under it, with Shift slide it"
 msgstr "les flèches tournent la vue en dessous, avec Maj la font glisser"
+
+msgid "Select the parts for the new step first; Next step (%s) ends this step here"
+msgstr "Sélectionnez d'abord les pièces de la nouvelle étape ; Étape suivante (%s) termine cette étape ici"
+
+msgid "Right-click for the step's edits; double-click to name it"
+msgstr "Clic droit pour modifier l'étape ; double-clic pour la nommer"
+
+msgid "Name this step"
+msgstr "Nommer cette étape"
+
+msgid "The name of step %d"
+msgstr "Le nom de l'étape %d"

@@ -1096,7 +1096,7 @@
 						},
 						{
 							"name": "step_new",
-							"words": "New step from selection",
+							"words": "New step",
 							"key": "Shift+N",
 							"tip": "The selected parts in a step of their own, after the step the timeline is on"
 						},
@@ -1117,13 +1117,13 @@
 						},
 						{
 							"name": "step_merge",
-							"words": "Merge with the next step",
+							"words": "Merge with next",
 							"key": "Alt+E",
 							"tip": "The step the timeline is on and the next made one"
 						},
 						{
 							"name": "step_delete",
-							"words": "Delete the step",
+							"words": "Delete step",
 							"key": "Alt+Delete",
 							"tip": "Take out the step the timeline is on; its parts join the step before"
 						},
@@ -2121,7 +2121,7 @@
 				},
 				{
 					"name": "step_new",
-					"words": "New step from selection",
+					"words": "New step",
 					"key": "Shift+N",
 					"tip": "The selected parts in a step of their own, after the step the timeline is on"
 				},
@@ -2142,13 +2142,13 @@
 				},
 				{
 					"name": "step_merge",
-					"words": "Merge with the next step",
+					"words": "Merge with next",
 					"key": "Alt+E",
 					"tip": "The step the timeline is on and the next made one"
 				},
 				{
 					"name": "step_delete",
-					"words": "Delete the step",
+					"words": "Delete step",
 					"key": "Alt+Delete",
 					"tip": "Take out the step the timeline is on; its parts join the step before"
 				},

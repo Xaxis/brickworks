@@ -84,7 +84,7 @@ Right-click a part and its menu has, from the top. Every row says what its menu 
 Other right-clicks have their own menus:
 
 - **On a sub-assembly** (one click takes all of it): **Edit inside the sub-assembly**, **Rename the sub-assembly…**, **Make this copy unique**, **Ungroup**, then selecting, hiding, copying, painting and moving it between steps as one.
-- **On the timeline**: the step showing named (**Name the step…**), ended (**Next step**), split off (**New step from selection**), moved earlier or later, merged or deleted, and its **Instructions…** and **Parts list**.
+- **On the timeline**: the step showing named (**Name the step…**), ended (**Next step**), split off (**New step**, the selected parts) or moved (**Move to step…**), moved earlier or later, merged or deleted, and its **Instructions…** and **Parts list**. The Steps tab of the left panel opens the same menu on any step's row.
 - **On empty space** round the model: **Paste**, **Select all**, **Select nothing**, **Show everything**, **Unlock everything**, **Fit the model**, the usual view, the **Stud grid** and **Search commands and parts**.
 
 Every row and its key: [On a part](/docs/menus#on-a-part).

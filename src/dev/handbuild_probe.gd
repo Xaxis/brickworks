@@ -1487,7 +1487,7 @@ func _author_steps() -> void:
 	_check("...one undo for each press that changed it (yellow %d)" % _step(yellow),
 		_step(yellow) == 1)
 
-	# Build, Build steps, New step from selection: the white brick out of the
+	# Build, Build steps, New step (the selection's): the white brick out of the
 	# step that puts the windows on, into one of its own.
 	var edit_menu: PopupMenu = shell.menu("Build").get_popup().get_node("steps")
 	var texts := PackedStringArray()
@@ -1499,7 +1499,7 @@ func _author_steps() -> void:
 		"Move to previous step" in texts and "Move to next step" in texts
 		and edit_menu.get_item_accelerator(edit_menu.get_item_index(shell.menu_id("step_prev")))
 			== KEY_MASK_SHIFT | 0x2045
-		and "New step from selection" in texts and "Merge with the next step" in texts
+		and "New step" in texts and "Merge with next" in texts
 		and edit_menu.get_item_accelerator(edit_menu.get_item_index(shell.menu_id("step_new")))
 			== KEY_MASK_SHIFT | KEY_N)
 	await _to_step(steps, "Step 5 of 6 · Window (2x), put on")
@@ -1508,7 +1508,7 @@ func _author_steps() -> void:
 	_select_only([white])
 	edit_menu.id_pressed.emit(shell.menu_id("step_new"))
 	await _frames(3)
-	_check("New step from selection: the white brick has a step of its own after the windows "
+	_check("New step: the white brick has a step of its own after the windows "
 		+ "(white %d, green %d; \"%s\")" % [_step(white), _step(green), steps._caption.text],
 		_step(white) == 4 and _step(green) == 5 and steps._caption.text.begins_with("Step 6 of 7"))
 	await _shot("author_steps_new")

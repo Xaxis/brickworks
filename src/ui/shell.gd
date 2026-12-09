@@ -1300,7 +1300,9 @@ func _define() -> void:
 	_add("step_next", "Move to next step", SHIFT | KEY_BRACKETRIGHT,
 		func() -> void: edit_steps("next"), selected,
 		"The selected parts a step later in the build steps, in a new step from the last")
-	_add("step_new", "New step from selection", SHIFT | KEY_N,
+	# Each step edit in the words Edit steps' buttons say (uxaudit6 #3): one
+	# name an act on the timeline, the Steps list's menu and Build › Steps.
+	_add("step_new", "New step", SHIFT | KEY_N,
 		func() -> void: edit_steps("new"), selected,
 		"The selected parts in a step of their own, after the step the timeline is on")
 	# Studio's step button: the parts put down since the last step are a
@@ -1316,9 +1318,9 @@ func _define() -> void:
 		"The step the timeline is on, before the one ahead of it")
 	_add("step_later", "Step later", 0, func() -> void: edit_steps("later"), on_a_step,
 		"The step the timeline is on, after the one that follows it")
-	_add("step_merge", "Merge with the next step", 0, func() -> void: edit_steps("merge"),
+	_add("step_merge", "Merge with next", 0, func() -> void: edit_steps("merge"),
 		on_a_step, "The step the timeline is on and the next made one")
-	_add("step_delete", "Delete the step", 0, func() -> void: edit_steps("delete"), on_a_step,
+	_add("step_delete", "Delete step", 0, func() -> void: edit_steps("delete"), on_a_step,
 		"Take out the step the timeline is on; its parts join the step before")
 	# Any step in one go (steps3), as Studio's Move To: the number typed, or
 	# the selection dragged onto the timeline's row of steps (StepsBar).
