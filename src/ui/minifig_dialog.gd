@@ -909,7 +909,8 @@ func _more(left: int) -> Button:
 	var more := Button.new()
 	more.focus_mode = Control.FOCUS_NONE
 	more.custom_minimum_size = Vector2(CELL, CELL)
-	more.text = "+%d" % mini(left, MOST_SHOWN)
+	# What it counts in words, never a bare "+160" (uxaudit6 #9).
+	more.text = tr("%d more") % mini(left, MOST_SHOWN)
 	more.tooltip_text = "Show %d more of the %d not shown" % [mini(left, MOST_SHOWN), left]
 	more.add_theme_font_size_override("font_size", 12)
 	more.set_meta("part", "+")
@@ -1202,9 +1203,9 @@ func _fill_shelf() -> void:
 			_refresh_all())
 		row.add_child(open_it)
 		var forget := Button.new()
-		forget.text = "×"
 		forget.focus_mode = Control.FOCUS_NONE
 		forget.tooltip_text = "Stop keeping %s" % one.name
+		Icons.glyph_button(forget, "close", forget.tooltip_text)
 		forget.pressed.connect(func() -> void:
 			Minifig.forget(one.name)
 			_fill_shelf())

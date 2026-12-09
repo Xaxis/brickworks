@@ -609,7 +609,17 @@ func tell_tips(tip: Callable) -> void:
 		var button: Button = pair[0]
 		if button != null:
 			button.tooltip_text = str(tip.call(str(pair[1])))
-			button.accessibility_name = button.tooltip_text
+			# Said as every control says its key, "Undo, Ctrl+Z" (Keymap.spoken):
+			# the tooltip's "Undo   Ctrl+Z" was read as it is (uxaudit6 #9).
+			var told: PackedStringArray = button.tooltip_text.split("   ", false)
+			button.accessibility_name = told[0] if told.size() < 2 else "%s, %s" % [told[0], told[1]]
+	# The search says its words once: a button's name is read before its
+	# words ("Search commands and parts, Ctrl+K: Search commands and parts"),
+	# so it has none of its own, and its key is what it says after them.
+	if finder != null:
+		finder.accessibility_name = ""
+		var keyed: PackedStringArray = finder.tooltip_text.split("   ", false)
+		finder.accessibility_description = keyed[1] if keyed.size() > 1 else ""
 	# The arrows' second act said where a person looks for it.
 	for button: Button in [undo_button, redo_button]:
 		if button != null:

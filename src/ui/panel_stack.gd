@@ -658,7 +658,9 @@ class Head extends HBoxContainer:
 		arrow.queue_redraw()
 		if not _folds:
 			return
-		var say: String = ("Fold %s" if open else "Unfold %s") % words
+		# One verb for folding, the panels' chevrons' (FoldRail): Hide and Show
+		# (uxaudit6 #9).
+		var say: String = ("Hide %s" if open else "Show %s") % words
 		var how: String = "Click to fold it to its header" if open else "Click to open it"
 		button.accessibility_name = say
 		button.accessibility_description = about

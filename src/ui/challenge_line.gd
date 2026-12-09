@@ -171,11 +171,11 @@ func _ready() -> void:
 	row.add_child(_toggle)
 	_hide = Button.new()
 	_hide.flat = true
-	_hide.text = "×"
 	_hide.focus_mode = Control.FOCUS_NONE
 	_hide.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_hide.add_theme_font_size_override("font_size", 15)
-	_hide.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
+	_hide.add_theme_color_override("icon_normal_color", Color(1, 1, 1, 0.7))
+	_hide.add_theme_color_override("icon_hover_color", Color(1, 1, 1, 1))
+	Icons.glyph_button(_hide, "close", "", 14.0)
 	_hide.pressed.connect(hide_for_now)
 	row.add_child(_hide)
 	_details = VBoxContainer.new()

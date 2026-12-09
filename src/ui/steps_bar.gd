@@ -419,6 +419,9 @@ func set_folded(fold: bool) -> void:
 	_fold.set("picture", &"fold_up" if fold else &"fold_down")
 	_fold.notification(NOTIFICATION_THEME_CHANGED)
 	Keymap.tell(_fold, "Show the timeline ({panel_timeline})" if fold else "Hide the timeline ({panel_timeline})")
+	# Its name follows too: folded, it was still "Hide the timeline".
+	Keymap.tell(_fold, "Show the timeline ({panel_timeline})" if fold else "Hide the timeline ({panel_timeline})",
+		&"accessibility_name")
 	_say_folded()
 	folded_changed.emit(fold)
 
