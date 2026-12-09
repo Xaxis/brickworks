@@ -137,8 +137,14 @@ func _walk(theme: String) -> void:
 	_check("the search under the shelves' chips: its top %.0f, their foot %.0f" % [
 		field.get_global_rect().position.y, chips.get_global_rect().end.y],
 		field.get_global_rect().position.y >= chips.get_global_rect().end.y - 0.5)
-	_drawn_inside("opened", sheet, _screen())
 	var any_theme: Control = _dialog.controls_by_name().get("library_theme")
+	# Opened again, it is where it was left, scrolled to what was found: back
+	# to its top, as a finger draws it down, for the same pictures each time.
+	var top: ScrollContainer = _scroll_of(any_theme) if any_theme != null else null
+	if theme != "dark" and top != null:
+		top.scroll_vertical = 0
+		await _frames(10)
+	_drawn_inside("opened", sheet, _screen())
 	var theme_seen: Rect2 = _seen(any_theme) if any_theme != null else Rect2()
 	_check("opened, the filters in sight, not scrolled away: Any theme %s" % _r(theme_seen),
 		any_theme != null and theme_seen.size.is_equal_approx(any_theme.get_global_rect().size))
