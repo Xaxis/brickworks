@@ -2135,7 +2135,12 @@ func _page_places(named: Dictionary, to_window: Transform2D, per_css: float) -> 
 		var cut_by: Control = _cut_off(control)
 		if cut_by != null:
 			at["clipped"] = true
-			var list: Rect2 = to_window * cut_by.get_global_rect()
+			# Where it is drawn, as the control is: a phone's sheet is on a
+			# layer scaled by the point, and its rect alone put Settings'
+			# Look list 50 points above it at 150% on a phone on its side,
+			# over the Back row, so a finger dragged there and the list
+			# never moved to show Interface size (app_a11y, rel-m408).
+			var list: Rect2 = to_window * drawn_rect(cut_by)
 			at["list"] = {"x": roundi(list.get_center().x / per_css), "y": roundi(list.get_center().y / per_css),
 				"w": roundi(list.size.x / per_css), "h": roundi(list.size.y / per_css)}
 		seen[name] = at
