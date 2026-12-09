@@ -517,7 +517,7 @@ def test_a_persons_save_in_the_studio_is_counted() -> None:
     # Every save the person makes is said: the signal emitted in one place,
     # beside the page's telling.
     assert len(re.findall(r"\bsaved\.emit\(", store)) == 1
-    assert re.search(r"func _say_saved\(name: String\) -> void:\n(\t.*\n)*?\tsaved\.emit\(name\)", store)
+    assert re.search(r"func _say_saved\(name: String[^)]*\) -> void:\n(\t.*\n)*?\tsaved\.emit\(name\)", store)
     assert "JavaScriptBridge.eval(SAVED_JS, true)" in store
     done = subprocess.run(["node", "tests/fixtures/insights/save_check.mjs", said], cwd=ROOT, capture_output=True,
                           text=True, timeout=60, stdin=subprocess.DEVNULL)

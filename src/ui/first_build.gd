@@ -37,7 +37,9 @@
 ## Skip on the card ends it in one press and it is never offered again
 ## ("first_build" in ShellPrefs: "skipped" or "done"). At the end the house is
 ## the person's own model, saved under [constant MODEL_NAME] by their own
-## press of Save, with Share ringed and Done on the line.
+## press of Save, and the card offers Share it beside Keep building: one press
+## publishes it by link (Main.share_it) and shows the link with Copy link and
+## See its page (firstshare, 12-09: not one of 40 people had shared a model).
 ##
 ## firstbuild2 (12-06) built the house and its proofs on the old panels: a
 ## line in the strip over the model's top, its own Turn and Undo buttons, and
@@ -97,8 +99,9 @@ const SEATING := 15.0
 const GLOW_LOW := 0.28
 const GLOW_HIGH := 0.62
 const BREATH_MS := 1400.0
-## How long the end stays on the line by itself, in ms, before it goes.
-const END_STAYS_MS := 20000
+## How long the end stays on the line by itself, in ms, before it goes: long
+## enough to read it and choose between its two answers.
+const END_STAYS_MS := 45000
 
 ## Kept for the probes that set it: nothing is offered by itself now, the
 ## welcome is the one offer.
@@ -138,12 +141,14 @@ var refusals: int = 0
 ## When a place was last refused ([method _may_put]), -1 never.
 var _refused_ms: int = -1
 
-## The card beside the glow: the step, the words, Skip or Done.
+## The card beside the glow: the step, the words, Skip; at the end Keep
+## building and Share it.
 var _callout: Callout
 var _tag: Label
 var _words: Label
 var _skip: Button
-var _done: Button
+var _keep: Button
+var _share: Button
 var _ring: Ring
 var _ghost: MeshInstance3D
 var _glow: ShaderMaterial
@@ -216,6 +221,8 @@ class Callout extends Control:
 	var head: HBoxContainer
 	var tag: Label
 	var words: Label
+	## The end's row: Keep building and Share it.
+	var foot: HBoxContainer
 	## The side it stands on now ("" before it is placed) and the tail's
 	## tip, in its own points.
 	var side: String = ""
@@ -255,6 +262,15 @@ class Callout extends Control:
 		words.accessibility_name = "Next step"
 		words.accessibility_live = AccessibilityServer.LIVE_POLITE
 		column.add_child(words)
+		# The end's two answers under its words: Keep building, and Share it
+		# at the right, the one primary.
+		foot = HBoxContainer.new()
+		foot.name = "first_build_foot"
+		foot.theme_type_variation = &"ButtonRow"
+		foot.alignment = BoxContainer.ALIGNMENT_END
+		foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		foot.visible = false
+		column.add_child(foot)
 		# The tail over the card's edge, in the card's own ground, so the two
 		# read as one shape.
 		_tail = Control.new()
@@ -263,7 +279,7 @@ class Callout extends Control:
 		_tail.draw.connect(_draw_tail)
 		add_child(_tail)
 
-	## A button at the head's right end: Skip, or Done at the end.
+	## A button at the head's right end: Skip.
 	func hold(button: Button) -> void:
 		head.add_child(button)
 
@@ -434,9 +450,20 @@ func _ready() -> void:
 	_callout.visible = false
 	_tag = _callout.tag
 	_words = _callout.words
-	_done = _button("Done", "End the first model here: it is yours")
-	_done.pressed.connect(func() -> void: stop("done"))
-	_callout.hold(_done)
+	# The end: Keep building, and Share it, which publishes the house by
+	# link in the same press (Main.share_it; firstshare, growth1's PLAN § 2:
+	# not one of 40 people had shared a model).
+	_keep = _button("Keep building", "End the first model here: it is yours to build on")
+	_keep.name = "first_build_keep"
+	_keep.visible = true
+	_keep.pressed.connect(func() -> void: stop("done"))
+	_callout.foot.add_child(_keep)
+	_share = _button("Share it", "A link to your house that anyone can open, with no account")
+	_share.name = "first_build_share"
+	_share.theme_type_variation = &"PrimaryButton"
+	_share.visible = true
+	_share.pressed.connect(_share_it)
+	_callout.foot.add_child(_share)
 	_skip = _button("Skip", "End it here. Help, Take the tour brings it back.")
 	_skip.pressed.connect(func() -> void: stop("skipped"))
 	_callout.hold(_skip)
@@ -536,6 +563,13 @@ func stop(how: String = "skipped") -> void:
 	ShellPrefs.put("first_build", how)
 
 
+## Share it, at the end: the card put away as done, and the house shared
+## (Main.share_it: the Share panel, the link made in the same press).
+func _share_it() -> void:
+	stop("done")
+	shell.app.call("share_it")
+
+
 ## Kept for Main, which put the old offer away: ends it without a mark.
 func _withdraw() -> void:
 	_waiting_for_new = false
@@ -617,12 +651,14 @@ func cards() -> Array:
 	return out
 
 
-## Its buttons, for a check to press them as a person does.
+## Its buttons, for a check to press them as a person does, by the names the
+## counter keeps (api/_loop.js counts first_build_share as a share).
 func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
-	for button: Button in [_skip, _done]:
+	for named: Array in [["first_build_skip", _skip], ["first_build_keep", _keep], ["first_build_share", _share]]:
+		var button: Button = named[1]
 		if button.is_visible_in_tree():
-			out[button.name] = button
+			out[str(named[0])] = button
 	return out
 
 
@@ -1021,8 +1057,8 @@ func _follow() -> void:
 		_tag.text = tag
 	if _words.text != words:
 		_words.text = words
-	if _done.visible != ending:
-		_done.visible = ending
+	if _callout.foot.visible != ending:
+		_callout.foot.visible = ending
 	if _skip.visible == ending:
 		_skip.visible = not ending
 	# The ghost of the step, in its colour, where it goes.
@@ -1195,7 +1231,7 @@ func _end_title() -> String:
 
 
 func _end_words() -> String:
-	return atr("Saved as yours. Share it with %s, or keep building.") % _named("share")
+	return atr("Saved as yours. Share it with a link anyone can open, or keep building.")
 
 
 ## A command's word as its button says it, in the person's language: the
@@ -1272,8 +1308,7 @@ func _target(said: String, part: String, colour: int) -> Control:
 					return tile
 				return named.get("phone_sheet_more_back", named.get("phone_more"))
 			return named.get("save", named.get("simple_save"))
-		"end":
-			return named.get("tool_share", named.get("phone_share", named.get("simple_share")))
+	# The end rings nothing: its Share it is on the card, the one primary.
 	return null
 
 

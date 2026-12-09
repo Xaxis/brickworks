@@ -14,8 +14,7 @@
 ##       the frame, the ring clear of the model's room; a picture of the window;
 ##   (e) the house finished by pressing what the card names and the glowing
 ##       ghost alone, in 40 presses or fewer: every part standing, saved as the
-##       person's own by their press of Save, Done on the line, and it is kept
-##       as done;
+##       person's own by their press of Save, and it is kept as done;
 ##   (f) --skip: Skip ends it in one press, kept as skipped, and Help, Take
 ##       the tour brings it back.
 ##   (g) --car: Help, Take the tour over the example car untouched: the car
@@ -25,6 +24,12 @@
 ##       at every step the card stands in the model's room beside the glow,
 ##       never on it, with no hint of the status line's own under it (uxaudit5
 ##       item 3).
+##   (i) the end card offers Share it (the one primary) beside Keep building:
+##       pressed, the house is published by link in the same press, not
+##       listed, the link with Copy link and See its page, on the clipboard in
+##       2 presses (3 on a phone), See its page opening it (firstshare);
+##   (j) another model's first save offers Share it once in the bell's list,
+##       which publishes it by link; its next save offers nothing.
 ##
 ##   PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR
 ##   PROBE_SIZE=390x844 tools/probe.sh first_build_probe -- --pictures=DIR      a phone
@@ -336,11 +341,110 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	_check(str(ShellPrefs.value("first_build")) == "done", "...kept as done (%s)" % ShellPrefs.value("first_build"))
 	await _settle()
 	await _picture("%s_%02d_end.png" % [_tag, seen.size() + 3])
-	var done: Control = guide.controls_by_name().get("first_build_done")
-	if done != null:
-		await _press_now(done)
+	await _share_the_house(guide, store, seen.size() + 4)
+
+
+## (i) The end offers Share it beside Keep building (firstshare): pressed, the
+## card goes, the Share panel opens and the house is published by link in the
+## same press, not listed; the link stands with Copy link and See its page,
+## a link in 2 presses (3 on a phone); See its page opens the link's page.
+## The model's first save offered it in the bell? Not while the build ran.
+func _share_the_house(guide: FirstBuild, store: ModelStore, shot: int) -> void:
+	var named: Dictionary = guide.controls_by_name()
+	var share: Button = named.get("first_build_share")
+	var keep: Button = named.get("first_build_keep")
+	var words: String = str(guide.said().get("words", ""))
+	_check(share != null and keep != null and share.theme_type_variation == &"PrimaryButton"
+		and not named.has("first_build_skip") and words.contains("link"),
+		"(i) the end card offers Share it (the one primary) beside Keep building: \"%s\"" % words)
+	_check(not Notices.items().any(func(item: Dictionary) -> bool: return str(item["id"]) == "share_offer"),
+		"...and the first save's offer in the bell waited, the card offering it in place")
+	if share == null:
+		return
+	# The link's answer, as api/share.js gives it, from a fake on the panel
+	# (made before the press, as Share would make it).
+	var panel: Control = _main.get("_share_panel")
+	var publishing := Publishing.new()
+	panel.set("shared", publishing)
+	var presses: int = 1
+	await _press_now(share)
+	for _n: int in 900:
+		await process_frame
+		if not str(panel.call("link")).is_empty() and str(panel.get("state")) == "published":
+			break
+	await _a_while(10)
+	await _settle()
+	_check(not guide.is_running() and not (guide.get("_callout") as Control).visible,
+		"...Share it puts the card away (kept as %s)" % ShellPrefs.value("first_build"))
+	var sent: Dictionary = publishing.published[0] if not publishing.published.is_empty() else {}
+	_check(panel.visible and publishing.published.size() == 1 and str(sent.get("name", "")) == store.title
+		and not bool(sent.get("listed", true)),
+		"...published by link in the same press: \"%s\", listed %s (%d sent)" % [sent.get("name", "-"),
+			sent.get("listed", "-"), publishing.published.size()])
+	var controls: Dictionary = panel.call("controls_by_name")
+	var copy: Control = controls.get("share_copy_link")
+	var see: Control = controls.get("share_open")
+	_check(str(panel.call("link")).ends_with(LINK_ID) and copy != null and see != null and see.is_visible_in_tree()
+		and (see as LinkButton).text == "See its page",
+		"...its link stands with Copy link and See its page (%s)" % panel.call("link"))
+	await _picture("%s_%02d_shared.png" % [_tag, shot])
+	if copy != null:
+		await _press_now(copy)
+		presses += 1
+		await _a_while(6)
+	var copied: bool = str((panel.call("page_state") as Dictionary).get("status", "")) == "The link is on the clipboard."
+	_check(copied and presses <= (3 if _touch else 2),
+		"...the link on the clipboard in %d presses (at most %d)" % [presses, 3 if _touch else 2])
+	Outside.opened.clear()
+	if see != null:
+		await _press_now(see)
+		await _a_while(6)
+	_check(Outside.opened.has(str(panel.call("link"))),
+		"...See its page opens the link's page (%s)" % ", ".join(Outside.opened))
+	# (j) Another model's first save offers it once, in the bell's list, and
+	# its Share it publishes that model by link; its next save offers nothing.
+	# Share closed first by its ×, as a person closes it once the link is copied.
+	var close: Control = (panel.call("controls_by_name") as Dictionary).get("share_done")
+	if close != null:
+		await _press_now(close)
 		await _a_while(10)
-	_check(not guide.is_running() and not (guide.get("_callout") as Control).visible, "...Done puts the card away")
+	_check(not panel.visible, "...Share closes by its ×")
+	store.begin("Probe Shed")
+	await _a_while(6)
+	var first: bool = store.save_as("Probe Shed")
+	await _a_while(6)
+	var offers: Array = Notices.items().filter(func(item: Dictionary) -> bool: return str(item["id"]) == "share_offer")
+	_check(first and offers.size() == 1 and str(offers[0]["act_words"]) == "Share it"
+		and str(offers[0]["words"]).contains("Probe Shed") and Notices.unread() > 0,
+		"(j) a model's first save offers Share it once, in the bell: \"%s\"" % (
+			str(offers[0]["words"]) if not offers.is_empty() else "nothing"))
+	Notices.act("share_offer")
+	for _n: int in 900:
+		await process_frame
+		if publishing.published.size() >= 2 and str(panel.get("state")) == "published":
+			break
+	_check(publishing.published.size() == 2 and str(publishing.published[1].get("name", "")) == "Probe Shed"
+		and not bool(publishing.published[1].get("listed", true)),
+		"...its Share it publishes that model by link (%s)" % (
+			publishing.published[1].get("name", "-") if publishing.published.size() > 1 else "none"))
+	store.save_as("Probe Shed")
+	await _a_while(6)
+	_check(not Notices.items().any(func(item: Dictionary) -> bool: return str(item["id"]) == "share_offer"),
+		"...and its next save offers nothing")
+
+
+## The link's answer as api/share.js gives a first publish.
+const LINK_ID := "Fb1rstH0us"
+
+
+class Publishing extends FakeShared:
+	var published: Array = []
+
+	func publish(_token: String, body: Dictionary) -> Dictionary:
+		published.append(body)
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		return {"code": 201, "body": {"id": LINK_ID, "url": "https://brickworks.diy/m/" + LINK_ID,
+			"parts": FirstBuild.HOUSE.size(), "version": 1, "listed": false}}
 
 
 ## One instruction at a time: while the card says the step, the status line

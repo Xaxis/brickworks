@@ -333,7 +333,8 @@ var _opens_row: Control
 var _opens: OptionButton
 var _copy_link: Button
 var _copy_embed: Button
-var _open_link: Button
+## See its page, a link under the link's line.
+var _open_link: LinkButton
 var _unpublish: Button
 
 ## Whether Simple's controls are in use (Main: its layer), asked as the panel
@@ -807,8 +808,21 @@ func setup() -> void:
 	_copy_embed.pressed.connect(func() -> void:
 		DisplayServer.clipboard_set(embed)
 		_status.text = "The embed code is on the clipboard: paste it into the page's HTML.")
-	_open_link = _small(quiet, "Open", "Open the link in the browser")
-	_open_link.pressed.connect(func() -> void: Outside.open_link(link()))
+	# See its page: the link's page in a new tab, as anyone with it sees it, a
+	# link under the link's own line in every layout (firstshare: it was Open,
+	# behind More options). Its designer's visit there also records the
+	# turning clip the link's preview plays in a chat (web/model-page.js
+	# clipOwn).
+	var see := LinkButton.new()
+	see.name = "share_see_page"
+	see.text = "See its page"
+	see.tooltip_text = "Open the model's page in a new tab, as anyone with the link sees it"
+	see.focus_mode = Control.FOCUS_NONE
+	see.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	see.pressed.connect(func() -> void: Outside.open_link(link()))
+	_link_box.add_child(see)
+	_link_box.move_child(see, _copy_simple.get_index() + 1)
+	_open_link = see
 	var quiet_gap := Control.new()
 	quiet_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	quiet_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -819,14 +833,14 @@ func setup() -> void:
 	# Full's alone, behind Simple's More options.
 	_full_only = [_credit, _author_field, _prompt_box, _say_made, about_said, pair, _licence_field,
 		_note_label, _progress, _enter_row, _enter_said, ask_head, _ask_about, ask_row,
-		_ask_open, _link, _opens_row, _copy_embed, _open_link, _unpublish]
+		_ask_open, _link, _opens_row, _copy_embed, _unpublish]
 	# Full's few (sharefull, then uxaudit3 #4): the picture, the name, List it
 	# in the gallery (and this week's quick build under it), Publish, and the
-	# link with Copy link once there is one. The rest is here, the month's
-	# challenge and Ask the builders with it.
+	# link with Copy link and See its page once there is one. The rest is
+	# here, the month's challenge and Ask the builders with it.
 	_more_only = [_credit, _author_field, _say_made, about_said, pair, _licence_field,
 		_note_label, _progress, _enter_row, _enter_said, ask_head, _ask_about, ask_row, _ask_open,
-		_way, _opens_row, _copy_embed, _open_link, _unpublish]
+		_way, _opens_row, _copy_embed, _unpublish]
 	# The dialog's height follows what it shows (a link come, More options
 	# opened): Main asks for wanted_tall again.
 	column.minimum_size_changed.connect(func() -> void: relaid.emit())
@@ -1071,6 +1085,7 @@ func _dress() -> void:
 	# dialog after the sheet's alone was fixed (dialogs_1024).
 	var finger: bool = phone or BwTheme.touch or BwTheme.surface_touch
 	_ask_open.custom_minimum_size.y = BwTokens.CONTROL_TOUCH if finger else 0.0
+	_open_link.custom_minimum_size.y = BwTokens.CONTROL_TOUCH if finger else 0.0
 	# The sentence a finger tall, its words in its middle: the whole line is
 	# the guidelines' target.
 	_guidelines.custom_minimum_size.y = BwTokens.CONTROL_TOUCH if finger else 0.0

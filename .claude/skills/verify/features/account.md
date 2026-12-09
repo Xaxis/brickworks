@@ -486,8 +486,15 @@ they have. A Claude connector belongs to the account that switched it on.
   credit only when Show who made it is ticked (offered from the address before
   the @, never sent unticked), and a 1200 x 630 PNG of the model from where the
   view looks, on a light ground (`Picture.take`, 800 x 420 if it would pass
-  560 KB). The link comes back with Copy link, Copy embed code, Open and
-  Unpublish. It is kept with the model as `0 !BRICKWORKS SHARE <id>` in the
+  560 KB). The link comes back with Copy link and **See its page** (a link
+  under it in every layout, `share_open`, the model's page in a new tab;
+  firstshare 12-09, it was Open behind More options), Copy embed code and
+  Unpublish. **Share it** (`Main.share_it`, firstshare 12-09): the first
+  build's end card (`first_build_share`) and the bell's offer at a model's
+  first save (`notice_act_share_offer`, `ModelStore.first_save`, once, never
+  while the first build runs) open the panel and publish by link in the same
+  press, not listed; signed out the panel's Sign in to publish is the door;
+  `first_build_probe` (i) and (j). It is kept with the model as `0 !BRICKWORKS SHARE <id>` in the
   autosave and saves (`ModelStore.share_id`, `with_share`, `share_in`; never in
   what is published or exported), so publishing the same model again updates
   the same link, and "Publish again" after Unpublish brings it back there. A
@@ -551,7 +558,7 @@ they have. A Claude connector belongs to the account that switched it on.
   builders and Close, 8 at most (`controls_shown()`; Open the thread is a
   link, as the guidelines are); the rest (`_more_only`: who made it, about,
   tags, kind, licence, what changed, Share progress, the challenge's way,
-  Opens, Copy embed code, Open, Unpublish) behind its own More options
+  Opens, Copy embed code, Unpublish) behind its own More options
   (`show_more`, which Enter and Share progress also call when the name to
   credit is wanted). `controls_by_name` names only what is shown, in Full as
   in Simple. On a desktop `keep_under` stands it GAP under the foot of the
