@@ -458,6 +458,16 @@ func _apart() -> void:
 	_check("...and the name a Save writes is House, not House 2 (%s)" % _bar.model_name(),
 		_bar.model_name() == "House")
 	await _shot("tabs_apart_dark")
+	# Saved as a person saves it (Save, over the House already kept if there
+	# is one): the file written names it House and says nothing of "House 2"
+	# (themefaces, polish6's (f)).
+	var wrote: bool = await _bar.call("_on_save", -1, true)
+	await _settle()
+	var path: String = ModelStore.saved_path(_bar.model_name())
+	var text: String = FileAccess.get_file_as_string(path)
+	_check("...a Save of the untouched copy writes %s (%s), naming it House and never House 2 (first line \"%s\")" % [
+		path.get_file(), "written" if wrote else "NOT written", text.get_slice("\n", 0).strip_edges()],
+		wrote and path.get_file() == "House.ldr" and text.contains("House") and not text.contains("House 2"))
 	ThemeChoice.choose("light")
 	await _settle()
 	await _shot("tabs_apart_light")
