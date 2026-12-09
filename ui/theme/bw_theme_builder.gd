@@ -80,6 +80,11 @@ const ROLES: Dictionary = {
 	"FrameStatus": "PanelContainer",
 	"FrameTimeline": "PanelContainer",
 	"FramePage": "PanelContainer",
+	# The strip above the model (Main's notices) and a line in it: a model
+	# kept, an update, parts moved, a sub-assembly being edited, the browser
+	# that may clear the models (themefaces, 12-09).
+	"FrameNotices": "PanelContainer",
+	"Notice": "PanelContainer",
 	# A panel of the tool column beside the model (Motions, Simulate,
 	# Stress, the hose tool, Colour the hidden parts; uxaudit): flat on the
 	# column's ground, as the inspector's sections are.
@@ -107,6 +112,11 @@ const HELPERS: Dictionary = {
 	"FieldLabel": "Label",
 	"FieldHelp": "Label",
 	"FieldError": "Label",
+	# Words that ask to be looked at without being an error (the parts
+	# list's rare lots), in the accent's ink: 4.5:1 in both themes. It was
+	# an amber of its own, 2.0:1 on light (themefaces).
+	"NoticeText": "Label",
+	"NoticeButton": "Button",
 	"ToastText": "Label",
 	"ToastAction": "Button",
 	# A document tab's ×, inside the tab: the scale's 24 (lookrules; as an
@@ -187,7 +197,12 @@ const ROOM: Dictionary = {
 ## Each is a DPITexture, drawn again at whatever scale it is shown at.
 const ICONS: Dictionary = {
 	"close": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M4 4l8 8M12 4l-8 8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>""",
-	"close_small": """<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>""",
+	# The one ×, smaller: close drawn at three quarters (a tab's), and at
+	# fifteen sixteenths for a field's clear, under the words' 16-unit line.
+	# Its own drawing, arms shorter and the stroke as thick, read as a heavier
+	# glyph beside a sheet's and a dialog's × (the lead, 12-09, at 390).
+	"close_small": """<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><path d="M3 3l6 6M9 3l-6 6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>""",
+	"close_field": """<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15"><path d="M3.75 3.75l7.5 7.5M11.25 3.75l-7.5 7.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>""",
 	"dot": """<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><circle cx="6" cy="6" r="3.5" fill="#fff"/></svg>""",
 	"more": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="3.5" cy="8" r="1.4" fill="#fff"/><circle cx="8" cy="8" r="1.4" fill="#fff"/><circle cx="12.5" cy="8" r="1.4" fill="#fff"/></svg>""",
 	"chevron_down": """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M4.5 6.25L8 9.75l3.5-3.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>""",
@@ -458,6 +473,18 @@ func _frame() -> void:
 	status.border_color = _c("line")
 	status.border_width_top = 1
 	theme.set_stylebox("panel", "FrameStatus", status)
+	# The strip above the model, shown while a line is in it: the bars'
+	# ground with its line on the model's side and a little room round its
+	# lines; a line the raised ground of a card, slim, its words in the ink
+	# and its buttons the system's. Each line drew a dark or an amber face of
+	# its own and the strip a dark one, so in light a dark bar crossed the
+	# top of a light studio (themefaces, 12-09).
+	var notices: StyleBoxFlat = _box("FrameNotices", _c("panel"), 0, 10, 6)
+	notices.border_color = _c("line")
+	notices.border_width_bottom = 1
+	theme.set_stylebox("panel", "FrameNotices", notices)
+	theme.set_stylebox("panel", "Notice",
+		_box("Notice", _c("panel_hi"), BwTokens.radius("r2"), 12, 6, _c("line"), 1))
 	# The timeline's zone, under the model (the steps bar; uxaudit C3): the
 	# bars' ground with a line on the model's side, edge to edge between the
 	# side panels, over their 6-unit grips (SideDock.DockGrip.WIDE). It was a
@@ -794,6 +821,7 @@ func _words() -> void:
 	_label("FieldLabel", "ink_soft", "medium", "tiny")
 	_label("FieldHelp", "ink_faint", "text", "tiny")
 	_label("FieldError", "bad", "medium", "tiny")
+	_label("NoticeText", "accent_ink", "medium", "tiny")
 	_label("ToastText", "on_toast", "medium", "small")
 	_label("TooltipText", "ink", "text", "tiny")
 	_label("StatusText", "ink_soft", "text", "tiny")
@@ -859,6 +887,14 @@ func _buttons() -> void:
 		"pressed": _box("QuietButton_pressed", _c("line_strong"), r1, 10, down),
 		"disabled": _box("QuietButton_disabled", none, r1, 10, down),
 	}, {"normal": "ink_soft", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1)
+	# A quiet button whose words ask to be looked at (NoticeText's ink): the
+	# parts list's line of rare lots that opens their swaps.
+	_button("NoticeButton", {
+		"normal": _box("NoticeButton_normal", none, r1, 10, down),
+		"hover": _box("NoticeButton_hover", _c("line"), r1, 10, down),
+		"pressed": _box("NoticeButton_pressed", _c("line_strong"), r1, 10, down),
+		"disabled": _box("NoticeButton_disabled", none, r1, 10, down),
+	}, {"normal": "accent_ink", "hover": "ink", "pressed": "ink", "disabled": "ink_faint"}, r1, "medium", "tiny")
 	# Danger: what cannot be taken back, as the site's .cta.danger: the bad
 	# colour as words and edge.
 	_button("DangerButton", {
@@ -997,10 +1033,10 @@ func _fields() -> void:
 		theme.set_stylebox("focus", type, _ring(type + "_focus", r1, false,
 			"bad" if type == "FieldInvalid" else "focus"))
 		theme.set_stylebox("read_only", type, _box(type + "_read_only", Color.TRANSPARENT, r1, 10, field, _c("line"), 1))
-		# Its clear button the theme's small cross, as a tab's: the engine's
-		# own, taller than the words' line, made a field with one 33 (the
+		# Its clear button the app's one ×, under the words' line: the
+		# engine's own, taller than the line, made a field with one 33 (the
 		# steps' find, lookrules3).
-		theme.set_icon("clear", type, theme.get_icon("close_small", "BwIcons"))
+		theme.set_icon("clear", type, theme.get_icon("close_field", "BwIcons"))
 		_field_colours(type)
 	# The words of a number box, joined to its buttons on the right.
 	var text: StyleBoxFlat = _box("FieldSpinText_normal", _c("field"), r1, 10, field, _c("line"), 1)

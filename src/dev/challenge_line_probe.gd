@@ -309,6 +309,10 @@ func _run() -> void:
 		and way != null and way.get_item_text(way.selected) == "Built by hand"
 		and str(shown["enter_line"]).begins_with("Enter lists it in the gallery"))
 	_check("Enter named for a screen reader (%s)" % enter.tooltip_text, not enter.text.is_empty())
+	# Under More options on a phone, Enter is below the sheet's fold (its
+	# Publish kept at the foot): scrolled to, as a finger does, before the
+	# press. It was pressed where it stood, past the window's foot.
+	await _into_view(enter)
 	await _shot("enter-%d.png" % _width)
 	var presses: int = 0
 	await _press(enter, "Enter")
@@ -503,6 +507,20 @@ func _press(control: BaseButton, what: String) -> void:
 	if not _check("%s heard the press at %s" % [what, at], heard[0]):
 		control.pressed.emit()
 	await _frames(3)
+
+
+## [param control] scrolled into its scrolling column's view, as a person
+## scrolls to it, and checked inside the window.
+func _into_view(control: Control) -> void:
+	var up: Node = control.get_parent()
+	while up != null and not (up is ScrollContainer):
+		up = up.get_parent()
+	if up != null:
+		(up as ScrollContainer).ensure_control_visible(control)
+	await _frames(4)
+	var rect: Rect2 = control.get_global_rect()
+	_check("%s in the window to press (%s in %s)" % [control.text, rect, root.get_visible_rect().size],
+		root.get_visible_rect().encloses(rect))
 
 
 func _frames(count: int) -> void:

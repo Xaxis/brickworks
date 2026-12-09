@@ -30,6 +30,10 @@ var part_click: Callable = Callable()
 ## take back: what it took off the baseplate back (ModelBar.reopen). True
 ## when it was.
 var reopen: Callable = func(_again: bool) -> bool: return false
+## The one colour picker opened at the selection, a colour picked there
+## painting it (Main._paint_picker): Paint the selection when the colour in
+## hand is the selection's already. True when it opened.
+var open_colours: Callable = func() -> bool: return false
 ## What that would take back, or do again, in words; "" for nothing
 ## (ModelStore.reopen_words).
 var reopen_words: Callable = func(_again: bool) -> String: return ""
@@ -360,10 +364,15 @@ func press(name: String, person: bool = true) -> void:
 				edited.call()
 				say.call(_painted_words(painted))
 			elif not builder.selection.is_empty():
-				# Painted the colour they are already, and nothing said: the
-				# selection stayed as it was with no word why (ux14's walk, p11).
-				say.call(Keymap.filled("The selection is %s already: pick another colour in Colour")
-					% builder.library.color(builder.held_color).name.replace("_", " "))
+				# The colour it is already: the one picker opened at the
+				# selection, a colour picked there painting it. It opened
+				# nothing and said "pick another colour in Colour" (uxaudit6
+				# item 8; before that, nothing at all: ux14's walk, p11).
+				if bool(open_colours.call()):
+					say.call("Paint the selection: pick its colour")
+				else:
+					say.call(Keymap.filled("The selection is %s already: pick another colour in Colour")
+						% builder.library.color(builder.held_color).name.replace("_", " "))
 		"delete":
 			var job: Working.Job = await _say_first(builder.selection.size(),
 				"Taking off %s parts…")
@@ -506,6 +515,9 @@ func _no_image_words() -> String:
 var measure: Node3D = null
 ## Makes [member measure] the first time it is taken out, when the app has a ruler.
 var make_measure: Callable = Callable()
+## Whether the part in hand is aimed by the keys, taken from the keyboard and
+## the mouse still since (Main._aim_by_keys): Place's line names Enter.
+var aimed_by_keys: Callable = Callable()
 
 
 ## Take the ruler out, or put it away.
@@ -1886,6 +1898,11 @@ func hint() -> String:
 			if builder.is_on_joint():
 				return Keymap.filled("Placing %s on %s: click puts it there · {rotate_held|turns it about the joint} · {tip_held|the other way on} · {mode_connect|picks which of its points goes on (Connect)} · Esc lets go") % [
 					named, builder.joint_words()]
+			# Taken from the keyboard ("/", the arrows, Enter), the keys in use
+			# named: the line said "click puts one down" to a person with no
+			# hand on the mouse (uxaudit6 #4).
+			if aimed_by_keys.is_valid() and bool(aimed_by_keys.call()):
+				return "Placing %s: Enter puts one down · the arrows turn the view under it, with Shift slide it · Esc lets go" % named
 			return "Placing %s: click puts one down · type a number to move it exactly · %s, the part stays in hand · Esc lets go" % [
 				named, look]
 		"move":

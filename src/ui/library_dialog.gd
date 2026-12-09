@@ -86,6 +86,19 @@ var _none_words: Label
 var _none_hint: Label
 var _let_go: Button
 var _elsewhere: Button
+## The dialog's column, and the row of filters the search leads at a desk.
+var _column: VBoxContainer
+var _filters: HFlowContainer
+## On a phone's sheet: what is under the search, in one scroll ([method
+## _lay_for_sheet]); null until a sheet first holds the library.
+var _sheet_scroll: ScrollContainer
+var _sheet_column: VBoxContainer
+## What goes into that scroll on a phone, in its order: the filters, the
+## shelf's note, the count, the covers, the pages and the trademark line.
+var _under_search: Array[Control] = []
+## How the covers' own list takes a pointer at a desk, given back when the
+## sheet is a desk's dialog again.
+var _scroll_filter: Control.MouseFilter = Control.MOUSE_FILTER_STOP
 
 var _page: int = 1
 var _pages: int = 1
@@ -154,6 +167,8 @@ func _say_themes(themes: PackedStringArray) -> void:
 ## Open on a shelf: "sets" or "community".
 func open(source: String = "") -> void:
 	HudFront.show_panel(self)
+	# A dialog or a phone's sheet is chosen as it is shown (BwPanel._open).
+	_lay_for_sheet(_on_phone())
 	# Drawn for the screen it is on now: a browser's ratio is known only
 	# once the page is up.
 	_search.right_icon = Icons.icon_for(MAGNIFIER, MAGNIFIER_TALL, Icons.density(self))
@@ -197,6 +212,76 @@ func _input(event: InputEvent) -> void:
 ## Its covers laid again for the room its dialog gives it.
 func _fit() -> void:
 	_lay_grid.call_deferred()
+
+
+# --- on a phone ---------------------------------------------------------
+
+## Whether a phone's sheet holds it now (BwPanel): laid out for one.
+func _on_phone() -> bool:
+	var held: BwPanel = BwPanel.of(self)
+	return held != null and held.on_phone()
+
+
+## On a phone's sheet the search stands under the shelves' chips and all
+## under it scrolls as one: the filters, the shelf's note, the count, the
+## covers at their own height, the pages and the trademark line. The covers'
+## own list had what the rest left of the sheet: 117 points of an 844 phone,
+## less than one card, its Open under the list's foot; and with the keyboard
+## up the sheet could be no shorter than the rest, so the trademark line
+## stood under the keys (dialogs_390, phone390). At a desk and on a tablet
+## the filters stay over the covers' list, which scrolls.
+func _lay_for_sheet(phone: bool) -> void:
+	if _column == null or phone == (_sheet_scroll != null and _sheet_scroll.visible):
+		return
+	if phone and _sheet_scroll == null:
+		_sheet_scroll = ScrollContainer.new()
+		_sheet_scroll.name = "SheetScroll"
+		_sheet_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_sheet_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_sheet_scroll.follow_focus = true
+		_sheet_column = VBoxContainer.new()
+		_sheet_column.theme_type_variation = &"DialogColumn"
+		_sheet_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_sheet_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_sheet_scroll.add_child(_sheet_column)
+		_column.add_child(_sheet_scroll)
+	# The search under the chips, or back at the head of the filters' row.
+	if phone:
+		_put(_search, _column, 1)
+	else:
+		_put(_search, _filters, 0)
+	var into: Container = _sheet_column if phone else _column
+	for part: Control in _under_search:
+		_put(part, into, -1)
+	if _sheet_scroll != null:
+		_column.move_child(_sheet_scroll, -1)
+		_sheet_scroll.visible = phone
+	# The covers at their own height in the one scroll, a finger's drag over
+	# them let through to it.
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if phone \
+		else ScrollContainer.SCROLL_MODE_AUTO
+	_scroll.size_flags_vertical = Control.SIZE_FILL if phone else Control.SIZE_EXPAND_FILL
+	_scroll.mouse_filter = Control.MOUSE_FILTER_PASS if phone else _scroll_filter
+	_lay_grid.call_deferred()
+
+
+## On a phone's sheet, the count and the covers under it at the top of what
+## scrolls: what the words typed found, under the search as they are typed
+## (above the keyboard the filters and the note left them no room), and a
+## new page from its first card.
+func _to_results() -> void:
+	if _sheet_scroll == null or not _sheet_scroll.visible:
+		return
+	await LaidOut.settled(self)
+	if is_instance_valid(_sheet_scroll) and _sheet_scroll.visible:
+		_sheet_scroll.scroll_vertical = int(_status.position.y)
+
+
+## [param node] moved into [param parent], at [param index] (-1: last).
+static func _put(node: Control, parent: Container, index: int) -> void:
+	if node.get_parent() != parent:
+		node.reparent(parent, false)
+	parent.move_child(node, index)
 
 
 # --- building the panel -------------------------------------------------
@@ -251,7 +336,7 @@ func _build() -> void:
 	_typing = Timer.new()
 	_typing.one_shot = true
 	_typing.wait_time = 0.35
-	_typing.timeout.connect(_refill)
+	_typing.timeout.connect(_words_typed)
 	add_child(_typing)
 
 	_theme = _choice(filters, "library_theme", "Which theme of sets")
@@ -346,12 +431,13 @@ func _build() -> void:
 	foot.add_theme_constant_override("v_separation", 4)
 	column.add_child(foot)
 	_foot = foot
-	_previous = _button(foot, "‹ Previous", func() -> void: _turn(-1), "library_previous")
+	# Words alone: a screen reader read the arrows as glyphs (uxaudit6 #9).
+	_previous = _button(foot, "Previous", func() -> void: _turn(-1), "library_previous")
 	_page_words = Label.new()
 	_page_words.add_theme_font_size_override("font_size", 12)
 	_page_words.modulate = Color(1, 1, 1, 0.7)
 	foot.add_child(_page_words)
-	_next = _button(foot, "Next ›", func() -> void: _turn(1), "library_next")
+	_next = _button(foot, "Next", func() -> void: _turn(1), "library_next")
 	# Under the pages' row, as wide as the panel: beside it, on a phone, it
 	# was a column a third of the width wrapped to six lines, and the cards
 	# above lost that height (ux12, the fan's walk at 390).
@@ -367,6 +453,10 @@ func _build() -> void:
 	clear.custom_minimum_size = Vector2(0, 6)
 	column.add_child(clear)
 	column.add_child(mark)
+	_column = column
+	_filters = filters
+	_under_search = [filters, _note, _status, _trouble, _scroll, _none, foot, clear, mark]
+	_scroll_filter = _scroll.mouse_filter
 
 
 func _choice(row: Container, named: String, tip: String) -> OptionButton:
@@ -479,6 +569,16 @@ func _typed(text: String) -> void:
 		_typing.start()
 
 
+## The words typed asked for, the moment after the last key; on a phone's
+## sheet what they found under the search, above the keyboard. Only these:
+## the field has the keys as the library opens, and the shelf opened with its
+## filters and note scrolled away.
+func _words_typed() -> void:
+	await _refill()
+	if _search.has_focus():
+		_to_results()
+
+
 ## Enter: the first model found opened, as its Open does, in the press (a
 ## browser opens a tab only in answer to one); asked first when the words
 ## have not been yet. On a phone it only asks: its screen's keyboard has an
@@ -486,7 +586,8 @@ func _typed(text: String) -> void:
 func _entered(_text: String) -> void:
 	_typing.stop()
 	if Phone.on():
-		_refill()
+		await _refill()
+		_to_results()
 		return
 	if not _answers_the_field():
 		await _refill()
@@ -532,6 +633,7 @@ func _turn(by: int) -> void:
 	_page = maxi(1, _page + by)
 	await _fill()
 	_scroll.scroll_vertical = 0
+	_to_results()
 
 
 static func _picked(choice: OptionButton) -> String:
@@ -703,7 +805,10 @@ static func _credit_line(by: String, licence: String) -> String:
 func _lay_grid() -> void:
 	if _grid == null or _scroll == null:
 		return
-	var room: float = _scroll.size.x - 12.0
+	# Its own scroll bar's room kept, where it has one: on a phone's sheet the
+	# covers scroll with the rest, and the 12 left two columns no room at 390.
+	var bar: float = 0.0 if _scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED else 12.0
+	var room: float = _scroll.size.x - bar
 	if room <= 0.0:
 		return
 	# A card is never narrower than what it holds: Open and Put in this
@@ -748,16 +853,10 @@ func _lay_cards() -> void:
 
 func _card(card: Dictionary, first: bool) -> Control:
 	var panel := PanelContainer.new()
-	var face := StyleBoxFlat.new()
-	face.bg_color = Color(1, 1, 1, 0.04)
-	face.border_color = Color(1, 1, 1, 0.1)
-	face.set_border_width_all(1)
-	face.set_corner_radius_all(5)
-	face.content_margin_left = 8
-	face.content_margin_right = 8
-	face.content_margin_top = 8
-	face.content_margin_bottom = 8
-	panel.add_theme_stylebox_override("panel", face)
+	# The theme's card, as My collection's sets are: a face drawn by hand in
+	# white at 4% had no edge at all in light (phone390's pictures), and its
+	# Open and Put in this model stood loose on the sheet.
+	panel.theme_type_variation = &"Card"
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 3)
 	panel.add_child(column)

@@ -46,12 +46,14 @@ static func board() -> Notices:
 ## and the line picture [param icon] (BwLineIcons; the bell's when "").
 ## [param read]: listed as seen, no yellow dot for it (what is said again at
 ## every start, as the month's challenge, after its first telling).
+## [param as_written]: [param detail] drawn as given, in no language (a
+## release's own notes).
 static func post(id: String, words: String, act_words: String = "", act: Callable = Callable(),
-		detail: String = "", icon: String = "", read: bool = false) -> void:
+		detail: String = "", icon: String = "", read: bool = false, as_written: bool = false) -> void:
 	var list: Notices = board()
 	list._remove(id)
 	list._items.push_front({"id": id, "words": words, "detail": detail, "act_words": act_words,
-		"act": act, "at_ms": Time.get_ticks_msec(), "read": read, "icon": icon})
+		"act": act, "at_ms": Time.get_ticks_msec(), "read": read, "icon": icon, "as_written": as_written})
 	while list._items.size() > MOST:
 		list._items.pop_back()
 	list.changed.emit()
@@ -187,6 +189,12 @@ static func _row(item: Dictionary, pressed: Callable) -> Control:
 	var more := Label.new()
 	var ago: String = _ago(int(item["at_ms"]))
 	more.text = ago if str(item["detail"]).is_empty() else "%s · %s" % [str(item["detail"]), ago]
+	# What more as it was written ([param as_written]: a release's own notes),
+	# never a sentence of it put in the language alone: "… whole.
+	# Bauanleitung…" in a German line (reds5). Its when in the language.
+	if bool(item.get("as_written", false)) and not str(item["detail"]).is_empty():
+		more.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		more.text = "%s · %s" % [str(item["detail"]), TranslationServer.translate(ago)]
 	more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	more.theme_type_variation = &"FieldHelp"
 	more.custom_minimum_size.x = words.custom_minimum_size.x

@@ -77,19 +77,19 @@ var _heading: Label
 var _stock: Inventory
 var _title: String = "Model"
 var _need: Button
-var _csv: Button
-var _bricklink: Button
-## What BrickLink's wanted list asks of each part, beside its button
-## ([method ask_bricklink]).
-var _bricklink_wants: Button
+## Buy or export (ShopMenu): the parts list as a spreadsheet, a BrickLink
+## wanted list (and what it asks of each part, [method ask_bricklink]), a
+## Rebrickable parts list or a LEGO® Pick a Brick list, in File › Export's
+## words. Five buttons in a row before (uxaudit5 item 6).
+var _shops: ShopMenu
+## The table's head (PartsTable), over the rows; its Kept in column while
+## the person keeps places.
+var _table_head: HBoxContainer
 ## Its question while it is up ([method ask_bricklink]); null otherwise.
 var _wants_dialog: BwDialog
 var _condition: OptionButton
 var _wanted_list: LineEdit
 var _notify: CheckBox
-var _rebrickable: Button
-## LEGO's own shop: a Pick a Brick list of element numbers.
-var _pickabrick: Button
 ## What the last list written said: where it went, and the parts left off it
 ## by name. Wrapped at the panel's foot, as many lines as it needs.
 var _note: Label
@@ -153,11 +153,25 @@ signal shop_wanted(shop: String)
 signal said(line: String)
 
 
+## The table's head made again for the rows just drawn: Kept in while places
+## are kept; none on a phone's sheet, whose rows are a name over a note.
+func _head_again() -> void:
+	var at: int = _table_head.get_index()
+	var parent: Node = _table_head.get_parent()
+	parent.remove_child(_table_head)
+	_table_head.queue_free()
+	_table_head = PartsTable.head(true, not _places.is_empty())
+	_table_head.visible = not (Phone.on() and not Phone.wide())
+	parent.add_child(_table_head)
+	parent.move_child(_table_head, at)
+	PartsTable.follow_scroll(_table_head, _scroll)
+	_say_short_head()
+
+
 func _header_button(header: Container, words: String, tip: String) -> Button:
 	var button := Button.new()
 	button.text = words
 	button.tooltip_text = tip
-	button.add_theme_font_size_override("font_size", 11)
 	button.focus_mode = Control.FOCUS_NONE
 	header.add_child(button)
 	return button
@@ -175,14 +189,16 @@ func tell(line: String) -> void:
 func controls_by_name() -> Dictionary:
 	if not visible:
 		return {}
-	var named: Dictionary = {"parts_need": _need, "parts_csv": _csv,
-		"parts_bricklink": _bricklink, "parts_rebrickable": _rebrickable, "parts_find": _find}
+	var named: Dictionary = {"parts_need": _need, "parts_find": _find, "parts_export": _shops,
+		"parts_head": _table_head}
 	# Its close is its dialog's x (BwPanel), by the name a check pressed it by.
 	var held: BwPanel = BwPanel.of(self)
 	if held != null:
 		named["parts_done"] = held.dialog.close_button()
-	named["parts_bricklink_wants"] = _bricklink_wants
-	named["parts_pickabrick"] = _pickabrick
+	# Buy or export's rows (parts_csv, parts_bricklink, parts_bricklink_wants,
+	# parts_rebrickable, parts_pickabrick): a browser check opens the menu
+	# first (parts_export), as a person does.
+	named.merge(_shops.named)
 	if _sort.visible:
 		named["parts_sort"] = _sort
 	if _note.visible:
@@ -247,33 +263,20 @@ func _build() -> void:
 	_need.pressed.connect(func() -> void:
 		hide_list()
 		need_wanted.emit())
-	_csv = _header_button(header, "Save as CSV", "A spreadsheet, or a shop's bulk-add box")
-	_csv.pressed.connect(_on_csv)
-	# The two shops' own lists, here as well as under File › Export: the
-	# list is where somebody decides to buy the parts, and a shared model's
-	# viewer has no File menu at all.
-	_bricklink = _header_button(header, "BrickLink",
-		"A BrickLink wanted list (.xml), to upload under Wanted › Upload")
-	_bricklink.pressed.connect(func() -> void: shop_wanted.emit("bricklink"))
-	# Its condition, wanted list and email, as BrickLink's upload reads them,
-	# beside it: the button itself writes the list as they were last chosen.
-	_bricklink_wants = _header_button(header, "",
-		"BrickLink wanted list: new or used, which of your wanted lists, and an email when one is listed")
-	# A drop-down's own arrow: the font has no small one. A picture alone,
-	# so the system's IconButton, the arrow in the middle of its square: in
-	# a dialog's wider button with the arrow held 12 wide in 24 it was an
-	# empty box (uxaudit); at its own size at the box's left, a phone's
-	# 44-point box showed a speck in a corner (ux12, the parts list at 390).
-	_bricklink_wants.theme_type_variation = &"IconButton"
-	_bricklink_wants.icon = get_theme_icon("arrow", "OptionButton")
-	_bricklink_wants.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bricklink_wants.pressed.connect(ask_bricklink)
-	_rebrickable = _header_button(header, "Rebrickable",
-		"A Rebrickable parts list (.csv), to import into a list of your own")
-	_rebrickable.pressed.connect(func() -> void: shop_wanted.emit("rebrickable"))
-	_pickabrick = _header_button(header, "LEGO® Pick a Brick",
-		"A list of LEGO® element numbers (.csv), to upload at LEGO® Pick a Brick: the parts it has no number for are named")
-	_pickabrick.pressed.connect(func() -> void: shop_wanted.emit("pickabrick"))
+	# The lists a shop or a spreadsheet takes, here as well as under File ›
+	# Export, in its words: the list is where somebody decides to buy the
+	# parts, and a shared model's viewer has no File menu at all. The
+	# BrickLink wanted list's choices (condition, which list, an email) are
+	# its row after it; the list itself is written as they were last chosen.
+	_shops = ShopMenu.made(["csv", "bricklink", "bricklink_wants", "rebrickable", "pickabrick"], "parts")
+	_shops.chosen.connect(func(shop: String) -> void:
+		if shop == "csv":
+			_on_csv()
+		elif shop == "bricklink_wants":
+			ask_bricklink()
+		else:
+			shop_wanted.emit(shop))
+	header.add_child(_shops)
 
 	# Its close is its dialog's x (BwPanel), at the title row's right.
 
@@ -306,6 +309,10 @@ func _build() -> void:
 	finding.add_child(_sort)
 	_build_rare(column)
 	_build_own(column)
+	# The one table's head (PartsTable), as What do I need? draws it; made
+	# again when the list is filled, with Kept in while places are kept.
+	_table_head = PartsTable.head(true)
+	column.add_child(_table_head)
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -479,6 +486,7 @@ func _fill(world: BrickWorld, from_library: PartLibrary,
 			if mine != _fills:
 				return false
 	_made = made
+	_head_again()
 	_sort.visible = not _places.is_empty()
 	_sort.select(1 if _sort.visible and bool(ShellPrefs.value("parts_by_place")) else 0)
 	_order()
@@ -758,22 +766,44 @@ func _row(lot: Inventory.Lot) -> Button:
 	var ids: PackedInt64Array = lot.bricks
 	button.pressed.connect(func() -> void: _choose(ids, what))
 
+	var place: String = place_of(lot)
+	# At a desk and on a tablet: the one parts table (PartsTable), its
+	# columns under the head, as What do I need? draws them: the picture, how
+	# many, the name, the number, the colour, and Kept in while places are.
+	if not (Phone.on() and not Phone.wide()):
+		# Its Short of cell empty until the collection or a set's bin says
+		# what is short (_tag_own, _over_said).
+		var line: HBoxContainer = PartsTable.row(lot.part_id, lot.color_code, str(lot.count), library,
+			thumbnails, "", _named(lot), place if not _places.is_empty() else null)
+		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		button.add_child(line)
+		# Its picture, in its colour: the parts bin's, drawn when it comes
+		# into sight (Sight reads it).
+		button.set_meta("tile", line.get_meta("tile"))
+		# On a tablet the row is a fingertip tall, two lines of its words: the
+		# name and the colour wrap there rather than lose their ends. Cut, "Hinge
+		# Plate 1 x 4 with Car Roo" and "Trans Very Light Bl" were all a phone
+		# showed of them (sizes_probe, every size).
+		if Phone.on():
+			for words: Node in line.find_children("*", "Label", true, false):
+				(words as Label).text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+				(words as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if not place.is_empty():
+			button.tooltip_text += "\nKept in “%s”" % place
+		_over_said(lot, button, line)
+		return button
+
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 9)
+	row.theme_type_variation = &"ButtonRow"
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(row)
-
 	var count := Label.new()
 	count.text = "%d ×" % lot.count
 	count.custom_minimum_size = Vector2(44, 0)
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	count.add_theme_font_size_override("font_size", 12)
 	row.add_child(count)
-
-	# Its picture, in its colour: the parts bin's, drawn when it comes
-	# into sight.
 	var tile := ThumbTile.new(lot.part_id, lot.color_code)
 	tile.custom_minimum_size = Vector2(ROW, ROW)
 	button.set_meta("tile", tile)
@@ -782,99 +812,30 @@ func _row(lot: Inventory.Lot) -> Button:
 		if ready_now != null:
 			tile.show_picture(ready_now, false)
 	row.add_child(tile)
+	row.add_child(PartsTable.Swatch.of(library.color(lot.color_code)))
 
-	# The colour, as a colour. A transparent part gets a lighter border so
-	# trans-clear and white are not the same square.
-	var swatch := Panel.new()
-	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	swatch.custom_minimum_size = Vector2(15, 15)
-	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var style := StyleBoxFlat.new()
-	var color: PartLibrary.BrickColor = library.color(lot.color_code)
-	style.bg_color = color.shown if color != null else Color.MAGENTA
-	style.set_corner_radius_all(3)
-	if color != null and color.is_transparent():
-		style.set_border_width_all(2)
-		style.border_color = Color(color.rgb, 1.0).darkened(0.4)
-	swatch.add_theme_stylebox_override("panel", style)
-	row.add_child(swatch)
-
-	var place: String = place_of(lot)
 	# A phone's sheet: the name, and under it its number, colour and place
 	# as a note. The desk's columns of 74, 150 and 110 left a 390 sheet no
 	# room for the name, wrapped one letter a line (uxaudit H3).
-	if Phone.on() and not Phone.wide():
-		button.custom_minimum_size.y = BwTokens.CONTROL_TOUCH + 12.0
-		var lines := VBoxContainer.new()
-		lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lines.alignment = BoxContainer.ALIGNMENT_CENTER
-		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(lines)
-		var named := Label.new()
-		named.text = _named(lot)
-		named.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		named.max_lines_visible = 2
-		lines.add_child(named)
-		var note := Label.new()
-		note.theme_type_variation = &"PanelNote"
-		note.text = " · ".join(PackedStringArray([lot.part_id, _shade(lot)]
-			+ ([place] if not place.is_empty() else [])))
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lines.add_child(note)
-		if not place.is_empty():
-			button.tooltip_text += "\nKept in “%s”" % place
-		_over_said(lot, button, row)
-		return button
-
-	var id := Label.new()
-	id.text = lot.part_id
-	id.custom_minimum_size = Vector2(74, 0)
-	id.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	id.add_theme_font_size_override("font_size", 12)
-	id.modulate = Color(1, 1, 1, 0.55)
-	row.add_child(id)
-
-	var name := Label.new()
-	name.text = _named(lot)
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name.clip_text = true
-	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name.add_theme_font_size_override("font_size", 12)
-	row.add_child(name)
-
-	var shade := Label.new()
-	shade.text = _shade(lot)
-	shade.custom_minimum_size = Vector2(150, 0)
-	shade.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	shade.add_theme_font_size_override("font_size", 12)
-	shade.modulate = Color(1, 1, 1, 0.6)
-	shade.clip_text = true
-	row.add_child(shade)
-	# On a tablet the row is a fingertip tall, two lines of its words: the
-	# name and the colour wrap there rather than lose their ends. Cut, "Hinge
-	# Plate 1 x 4 with Car Roo" and "Trans Very Light Bl" were all a phone
-	# showed of them (sizes_probe, every size).
-	if Phone.on():
-		for words: Label in [name, shade]:
-			words.clip_text = false
-			words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-
-	# Where it is kept (partplaces), as the person named it: a column of
-	# its own while they keep any places, empty for a part kept nowhere, so
-	# the colours stay in one column.
-	if not _places.is_empty():
-		var kept := Label.new()
-		kept.text = place
-		kept.custom_minimum_size = Vector2(110, 0)
-		kept.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		kept.add_theme_font_size_override("font_size", 12)
-		kept.add_theme_color_override("font_color", Look.ACCENT)
-		kept.clip_text = true
-		row.add_child(kept)
-		if not place.is_empty():
-			kept.tooltip_text = "Kept in “%s”" % place
-			button.tooltip_text += "\nKept in “%s”" % place
-
+	button.custom_minimum_size.y = BwTokens.CONTROL_TOUCH + 12.0
+	var lines := VBoxContainer.new()
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(lines)
+	var named := Label.new()
+	named.text = _named(lot)
+	named.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	named.max_lines_visible = 2
+	lines.add_child(named)
+	var note := Label.new()
+	note.theme_type_variation = &"PanelNote"
+	note.text = " · ".join(PackedStringArray([lot.part_id, _shade(lot)]
+		+ ([place] if not place.is_empty() else [])))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lines.add_child(note)
+	if not place.is_empty():
+		button.tooltip_text += "\nKept in “%s”" % place
 	_over_said(lot, button, row)
 	return button
 
@@ -884,14 +845,27 @@ func _row(lot: Inventory.Lot) -> Button:
 func _over_said(lot: Inventory.Lot, button: Button, row: HBoxContainer) -> void:
 	var past: int = over_of(lot)
 	if past > 0:
-		var over := Label.new()
+		# In the table's Short of column at a desk (PartsTable), after the
+		# words on a phone's two-line row.
+		var cell: Label = row.get_node_or_null(^"Short") as Label
+		var over: Label = cell if cell != null else Label.new()
 		over.text = "%d over" % past
 		over.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		over.add_theme_font_size_override("font_size", 12)
 		over.add_theme_color_override("font_color", Color(1.0, 0.62, 0.3))
-		row.add_child(over)
+		if cell == null:
+			_tag_into(row, over)
 		button.tooltip_text += "\n%d over the %d in %s" % [past,
 			int(held.get(Collection.key_of(lot.part_id, lot.color_code, library), 0)), held_title]
+
+
+## A row's tag ("3 not yours", "rare: in 2 sets", "2 over") after its name,
+## in the name's room, so Number and Colour stay in their columns whether a
+## row has one or not; at the row's end where it has no Name (a phone's).
+static func _tag_into(line: HBoxContainer, tag: Label) -> void:
+	var named: Node = line.get_node_or_null(^"Name")
+	line.add_child(tag)
+	if named != null:
+		line.move_child(tag, named.get_index() + 1)
 
 
 ## How many of [param lot]'s part and colour the model has past what the bin
@@ -974,11 +948,13 @@ func _on_csv() -> void:
 ## swaps; hidden while none is.
 func _build_rare(column: Container) -> void:
 	_rare_row = Button.new()
+	_rare_row.theme_type_variation = &"FlatButton"
 	_rare_row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_rare_row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_rare_row.focus_mode = Control.FOCUS_NONE
-	_rare_row.add_theme_font_size_override("font_size", 12)
-	_rare_row.add_theme_color_override("font_color", RARE_COLOUR)
+	# The theme's words that ask to be looked at, 4.5:1 light and dark: an
+	# amber of its own read 2.0:1 on the light list (themefaces).
+	_rare_row.theme_type_variation = &"NoticeButton"
 	_rare_row.visible = false
 	_rare_row.pressed.connect(show_swaps)
 	column.add_child(_rare_row)
@@ -1014,8 +990,6 @@ func _build_swaps(column: Container) -> void:
 	_swap_now.pressed.connect(func() -> void: await swap_picked())
 
 
-## The colour a rare lot is said in: the "over" mark's amber.
-const RARE_COLOUR := Color(1.0, 0.62, 0.3)
 ## How far, in points, a press on a swap's row may move and still be a tap.
 const ROW_TAP_SLOP := 10.0
 
@@ -1112,9 +1086,8 @@ func _tag_rare() -> void:
 		if had == null:
 			had = Label.new()
 			had.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			had.add_theme_font_size_override("font_size", 12)
-			had.add_theme_color_override("font_color", RARE_COLOUR)
-			line.add_child(had)
+			had.theme_type_variation = &"NoticeText"
+			_tag_into(line, had)
 			button.set_meta("rare_tag", had)
 		had.text = "rare: " + RareSwap.sets_words(int(sets[key]))
 
@@ -1360,10 +1333,12 @@ func swap_picked() -> Dictionary:
 ## and opens their swaps; hidden with no collection, or none short.
 func _build_own(column: Container) -> void:
 	_own_row = Button.new()
+	# A plain line of words that opens the swaps (FlatButton): a boxed
+	# sentence over the table read as a second field (uxaudit5 item 6).
+	_own_row.theme_type_variation = &"FlatButton"
 	_own_row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_own_row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_own_row.focus_mode = Control.FOCUS_NONE
-	_own_row.add_theme_font_size_override("font_size", 12)
 	_own_row.add_theme_color_override("font_color", Look.ACCENT)
 	_own_row.visible = false
 	_own_row.pressed.connect(show_own)
@@ -1417,9 +1392,10 @@ func _say_own() -> void:
 			words = _own_words + (". Still missing: %s, which What do I need? lists" % missing
 				if not missing.is_empty() else ". Every piece is yours now")
 		elif not _own.is_empty():
-			words = "%s you own too few of (%s short; %s): rebuild from what you own…" % [
-				Counted.of(_own.size(), "lot"), Counted.of(_short_pieces(), "piece"),
-				OwnSwap.share_words(_own_short)]
+			# One short sentence and the act (the lead, 12-09: the line was
+			# parentheses inside parentheses).
+			words = "You're %s short in %s. Rebuild from what you own…" % [
+				Counted.of(_short_pieces(), "piece"), Counted.of(_own.size(), "lot")]
 	_own_row.text = words
 	_own_row.visible = not words.is_empty()
 	_own_row.disabled = _own.is_empty()
@@ -1446,6 +1422,15 @@ func _tag_own() -> void:
 		var line: HBoxContainer = button.get_child(0)
 		var had: Label = button.get_meta("own_tag") if button.has_meta("own_tag") else null
 		var key: String = "%s/%d" % [lot.part_id, lot.color_code]
+		# At a desk the table's own Short of column, as What do I need? has
+		# it (PartsTable); a phone's two-line row, after its words.
+		var cell: Label = line.get_node_or_null(^"Short") as Label
+		if cell != null:
+			if over_of(lot) > 0:
+				continue
+			cell.text = "%d short" % int(short[key]) if short.has(key) else ""
+			cell.tooltip_text = "%d not yours" % int(short[key]) if short.has(key) else ""
+			continue
 		if not short.has(key) or over_of(lot) > 0:
 			if had != null:
 				had.queue_free()
@@ -1454,11 +1439,24 @@ func _tag_own() -> void:
 		if had == null:
 			had = Label.new()
 			had.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			had.add_theme_font_size_override("font_size", 12)
 			had.add_theme_color_override("font_color", Look.ACCENT)
-			line.add_child(had)
+			_tag_into(line, had)
 			button.set_meta("own_tag", had)
-		had.text = "%d not yours" % int(short[key])
+		had.text = "%d short" % int(short[key])
+	_say_short_head()
+
+
+## The head's Short of named only while a row says something under it.
+func _say_short_head() -> void:
+	var said: bool = false
+	for pair: Array in _made:
+		var cell: Label = (pair[1] as Button).get_child(0).get_node_or_null(^"Short") as Label
+		if cell != null and not cell.text.is_empty():
+			said = true
+			break
+	var named: Label = _table_head.get_node_or_null(^"ShortHead") as Label
+	if named != null:
+		named.text = PartsTable.SHORT_HEAD if said else ""
 
 
 ## The lots the person owns too few of, each with its swap from what they own

@@ -1877,6 +1877,9 @@ msgstr "Toutes"
 msgid "Recent"
 msgstr "Récentes"
 
+msgid "Common"
+msgstr "Courantes"
+
 msgid "The parts you chose lately, newest first"
 msgstr "Les pièces choisies récemment, les plus récentes d'abord"
 
@@ -4076,7 +4079,7 @@ msgstr "« %s » tel qu'enregistré %s"
 msgid "kept “%s” — nothing opened"
 msgstr "« %s » conservé — rien n'a été ouvert"
 
-msgid "opened %s — %d bricks"
+msgid "opened %s — %d parts"
 msgstr "%s ouvert — %d pièces"
 
 msgid "Opening %s…"
@@ -7201,7 +7204,7 @@ msgstr "Retour au modèle entier"
 msgid "Step %d of %d"
 msgstr "Étape %d sur %d"
 
-msgid "%d of %d bricks"
+msgid "%d of %d parts"
 msgstr "%d sur %d pièces"
 
 msgid "%s, %d of %d"
@@ -7210,8 +7213,8 @@ msgstr "%s, %d sur %d"
 msgid "%s, put on"
 msgstr "%s, posé"
 
-msgid "As made: the order the bricks standing were placed in"
-msgstr "Tel que fait : l'ordre dans lequel les briques debout ont été posées"
+msgid "As made: the order the parts standing were placed in"
+msgstr "Tel que fait : l'ordre dans lequel les pièces debout ont été posées"
 
 msgid "then put it on"
 msgstr "puis posez-le"
@@ -18308,6 +18311,33 @@ msgstr "Pas de place pour la tourner ici"
 msgid "Simple leaves %d parts alone: Full changes them · in sub-assemblies, locked, tilted or bendy"
 msgstr "Simple ne touche pas à %d pièces : Complet les modifie · dans des sous-ensembles, verrouillées, inclinées ou souples"
 
+msgid "Its %d parts are all in sub-assemblies, which Full edits."
+msgstr "Ses %d pièces sont toutes dans des sous-ensembles, que Complet modifie."
+
+msgid "Its %d parts are all locked, which Full unlocks."
+msgstr "Ses %d pièces sont toutes verrouillées ; Complet les déverrouille."
+
+msgid "Its %d parts are all tilted off the studs' way, which Full moves."
+msgstr "Ses %d pièces sont toutes inclinées hors de l'axe des tenons ; Complet les déplace."
+
+msgid "Its %d parts are all bendy, which Full shapes."
+msgstr "Ses %d pièces sont toutes souples ; Complet les façonne."
+
+msgid "Its %d parts are in sub-assemblies, locked, tilted or bendy, which Full changes."
+msgstr "Ses %d pièces sont dans des sous-ensembles, verrouillées, inclinées ou souples ; Complet les modifie."
+
+msgid "Simple can't change this model"
+msgstr "Simple ne peut pas modifier ce modèle"
+
+msgid "Open in Full"
+msgstr "Ouvrir dans Complet"
+
+msgid "Stay in Simple"
+msgstr "Rester dans Simple"
+
+msgid "Back to %s"
+msgstr "Retour à %s"
+
 msgid "That part is locked: Full unlocks it"
 msgstr "Cette pièce est verrouillée : Complet la déverrouille"
 
@@ -20758,8 +20788,18 @@ msgstr "Ce qui s'adapte à la pièce sélectionnée, ou à la pièce en main"
 msgid "Every part"
 msgstr "Toutes les pièces"
 
-msgid "%d printed and stickered variants: press to show them"
-msgstr "%d variantes imprimées et autocollantes : appuyez pour les afficher"
+msgid "%d print or version of %s inside: press to show it"
+msgid_plural "%d prints and versions of %s inside: press to show them"
+msgstr[0] "%d impression ou version de %s dedans : appuyez pour l'afficher"
+msgstr[1] "%d impressions et versions de %s dedans : appuyez pour les afficher"
+
+msgid "%d print or version inside"
+msgid_plural "%d prints and versions inside"
+msgstr[0] "%d impression ou version dedans"
+msgstr[1] "%d impressions et versions dedans"
+
+msgid "A part's +N: how many prints and versions of it are inside its tile. Press it to show them."
+msgstr "Le +N d'une pièce : combien d'impressions et de versions sont dans sa tuile. Appuyez dessus pour les afficher."
 
 msgid "Drag it into the model, or click to take it"
 msgstr "Faites-la glisser dans le modèle, ou cliquez pour la prendre"
@@ -21051,10 +21091,10 @@ msgid "The change was for the model open before this one; nothing was changed."
 msgstr "La modification était pour le modèle ouvert avant celui-ci ; rien n'a été changé."
 
 # questions (2026-12-06): one name question, the app's own dialogs and toasts
-msgid "Opened %s · %s bricks"
+msgid "Opened %s · %s parts"
 msgstr "%s ouvert · %s pièces"
 
-msgid "Opened %s · 1 brick"
+msgid "Opened %s · 1 part"
 msgstr "%s ouvert · 1 pièce"
 
 msgid "Rules"
@@ -21113,8 +21153,8 @@ msgstr[1] "%s constructions : cliquez sur l’une pour la prendre entière"
 msgid "Places"
 msgstr "Rayons"
 
-msgid "Techniques, new parts, and every kind of part, %d of them"
-msgstr "Techniques, nouvelles pièces et tous les types de pièce, %d au total"
+msgid "Techniques, new parts and %d more kinds of part"
+msgstr "Techniques, nouvelles pièces et %d autres types de pièce"
 
 msgid "The parts first made in the last two years, the newest first"
 msgstr "Les pièces fabriquées pour la première fois ces deux dernières années, les plus récentes d’abord"
@@ -21630,8 +21670,8 @@ msgstr "Nom LEGO® : %s"
 msgid "Older colours too"
 msgstr "Aussi les anciennes couleurs"
 
-msgid "%s prints and versions inside"
-msgstr "%s impressions et versions dedans"
+msgid "+%s prints and versions inside"
+msgstr "+%s impressions et versions dedans"
 
 msgid "%s more: prints, versions and older parts"
 msgstr "%s de plus : impressions, versions et pièces anciennes"
@@ -21887,6 +21927,9 @@ msgstr "Votre page sur brickworks.diy, dans votre navigateur"
 msgid "The selection is %s already: pick another colour in Colour"
 msgstr "La sélection est déjà %s : choisissez une autre couleur dans Couleur"
 
+msgid "Paint the selection: pick its colour"
+msgstr "Peindre la sélection : choisissez sa couleur"
+
 msgid "a double-click edits inside it"
 msgstr "un double-clic la modifie de l'intérieur"
 
@@ -22076,6 +22119,184 @@ msgstr "%s de ce qu'il peut"
 msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
 msgstr "contraintes : le rouge porte plus qu'il ne peut, l'orange plus de la moitié — pointez une pièce pour voir ce qu'elle porte"
 
+msgid "Buy or export"
+msgstr "Acheter ou exporter"
+
+msgid "The parts as a list for a shop or a spreadsheet"
+msgstr "Les pièces en liste pour une boutique ou un tableur"
+
+msgid "Parts list (.csv)"
+msgstr "Liste des pièces (.csv)"
+
+msgid "A spreadsheet of the parts, or a shop's bulk-add box"
+msgstr "Un tableau des pièces, ou le champ d'ajout groupé d'une boutique"
+
+msgid "A BrickLink wanted list, to upload under Wanted › Upload"
+msgstr "Une liste de souhaits BrickLink, à téléverser sous Wanted › Upload"
+
+msgid "A Rebrickable parts list, to import into a list of your own"
+msgstr "Une liste de pièces Rebrickable, à importer dans une liste à vous"
+
+msgid "LEGO® element numbers and how many of each, to upload at LEGO® Pick a Brick: the parts it has no number for are named"
+msgstr "Les numéros d'élément LEGO® et leur nombre, à téléverser sur LEGO® Pick a Brick : les pièces sans numéro sont nommées"
+
+msgid "BrickLink wanted list choices…"
+msgstr "Options de la liste de souhaits BrickLink…"
+
+msgid "New or used, which of your wanted lists, and an email when one is listed"
+msgstr "Neuf ou d'occasion, laquelle de vos listes de souhaits, et un e-mail quand une pièce est mise en vente"
+
+msgid "Count"
+msgstr "Nombre"
+
+msgid "Part"
+msgstr "Pièce"
+
+msgid "Number"
+msgstr "Numéro"
+
+msgid "Short of"
+msgstr "Manque"
+
+msgid "Kept in"
+msgstr "Rangée dans"
+
+msgid "Not in the library"
+msgstr "Pas dans la bibliothèque"
+
+msgid "Add a set: its number or name, like 10237 or Tower of Orthanc"
+msgstr "Ajouter un set : son numéro ou son nom, comme 10237 ou Tower of Orthanc"
+
+msgid "I have it"
+msgstr "Je l'ai"
+
+msgid "Add the set typed, or the first one found, to what you own: one copy a press"
+msgstr "Ajouter le set saisi, ou le premier trouvé, à ce que vous possédez : un exemplaire par clic"
+
+msgid "Bring in from…"
+msgstr "Importer depuis…"
+
+msgid "Bring in from"
+msgstr "Importer depuis"
+
+msgid "Your Rebrickable account, an export from Rebrickable or BrickLink, or a photo of a set"
+msgstr "Votre compte Rebrickable, un export de Rebrickable ou de BrickLink, ou la photo d'un set"
+
+msgid "Rebrickable account…"
+msgstr "Compte Rebrickable…"
+
+msgid "Rebrickable export (.csv)…"
+msgstr "Export Rebrickable (.csv)…"
+
+msgid "BrickLink XML (.xml)…"
+msgstr "XML BrickLink (.xml)…"
+
+msgid "Photo of a set…"
+msgstr "Photo d'un set…"
+
+msgid "Save my sets (.csv)"
+msgstr "Enregistrer mes sets (.csv)"
+
+msgid "Save my sets (.xml)"
+msgstr "Enregistrer mes sets (.xml)"
+
+msgid "No set has “%s” in its number or name"
+msgstr "Aucun set n'a « %s » dans son numéro ou son nom"
+
+msgid "Add %s to what you own"
+msgstr "Ajouter %s à ce que vous possédez"
+
+msgid "Your Rebrickable API key"
+msgstr "Votre clé d'API Rebrickable"
+
+msgid "rebrickable.com › Settings › API"
+msgstr "rebrickable.com › Settings › API"
+
+msgid "Or your username and password below"
+msgstr "Ou votre nom d'utilisateur et votre mot de passe ci-dessous"
+
+msgid "Username"
+msgstr "Nom d'utilisateur"
+
+msgid "Password"
+msgstr "Mot de passe"
+
+msgid "Used once to make a token, and not kept"
+msgstr "Utilisé une fois pour créer un jeton, et non conservé"
+
+msgid "No inventory known for this set"
+msgstr "Aucun inventaire connu pour ce set"
+
+msgid "%d minifigure"
+msgid_plural "%d minifigures"
+msgstr[0] "%d minifigurine"
+msgstr[1] "%d minifigurines"
+
+msgid "Add a copy of %s"
+msgstr "Ajouter un exemplaire de %s"
+
+msgid "Added another %s"
+msgstr "Un autre %s ajouté"
+
+msgid "Take this set out of your collection"
+msgstr "Retirer ce set de votre collection"
+
+msgid "Take this minifigure out of your collection"
+msgstr "Retirer cette minifigurine de votre collection"
+
+msgid "Their parts are not counted: no list of what is in each is here"
+msgstr "Leurs pièces ne sont pas comptées : aucune liste de leur contenu n'est disponible ici"
+
+msgid "%d%% yours"
+msgstr "%d %% à vous"
+
+msgid "You have all %s pieces"
+msgstr "Vous avez les %s pièces"
+
+msgid "%s short; %d%% in any colour"
+msgstr "%s manquantes ; %d %% en n'importe quelle couleur"
+
+msgid "Exporting the parts list…"
+msgstr "Export de la liste des pièces…"
+
+msgid "%d short"
+msgstr "%d manquantes"
+
+msgid "You're %s short in %s. Rebuild from what you own…"
+msgstr "Il vous manque %s dans %s. Reconstruire avec ce que vous possédez…"
+
+msgid "Nothing here yet. Add a set by its number or name, or bring in what you own from Rebrickable, BrickLink or a photo."
+msgstr "Rien ici pour l'instant. Ajoutez un set par son numéro ou son nom, ou importez ce que vous possédez depuis Rebrickable, BrickLink ou une photo."
+msgid "Your email address is your account: we email you a code, and there is no password."
+msgstr "Votre adresse e-mail est votre compte : nous vous envoyons un code par e-mail, et il n'y a pas de mot de passe."
+
+msgid "Your models are saved on this device, not with your account; Claude runs on your own plan or API key."
+msgstr "Vos modèles sont enregistrés sur cet appareil, pas avec votre compte ; Claude fonctionne avec votre propre forfait ou clé d'API."
+
+msgid "Your models are saved on this device, not with your account."
+msgstr "Vos modèles sont enregistrés sur cet appareil, pas avec votre compte."
+
+msgid "Your models are saved on this device and kept with your account, so they open wherever you sign in; Claude runs on your own plan or API key."
+msgstr "Vos modèles sont enregistrés sur cet appareil et conservés avec votre compte, ils s'ouvrent donc partout où vous vous connectez ; Claude fonctionne avec votre propre forfait ou clé d'API."
+
+msgid "Your models are saved on this device and kept with your account, so they open wherever you sign in."
+msgstr "Vos modèles sont enregistrés sur cet appareil et conservés avec votre compte, ils s'ouvrent donc partout où vous vous connectez."
+
+msgid "%d part can only be changed in Full"
+msgstr "%d pièce ne peut être modifiée qu'en mode Complet"
+
+msgid "%d parts can only be changed in Full"
+msgstr "%d pièces ne peuvent être modifiées qu'en mode Complet"
+
+msgid "Enter the challenge"
+msgstr "Participer au défi"
+
+msgid "The challenge open now: its rules ticked on this model as you build, and Publish to enter"
+msgstr "Le défi en cours : ses règles cochées sur ce modèle pendant que vous construisez, et Publier pour participer"
+
+msgid "No challenge is open just now"
+msgstr "Aucun défi n'est ouvert en ce moment"
+
 msgid "Queue"
 msgstr "File d'attente"
 
@@ -22224,3 +22445,258 @@ msgstr "Comptes et connecteurs (admin)"
 
 msgid "laid out as the booklet chooses"
 msgstr "mis en page comme le livret le choisit"
+
+msgid "Close the tool"
+msgstr "Fermer l'outil"
+
+msgid "Simulate"
+msgstr "Simuler"
+
+msgid "Hidden colours"
+msgstr "Couleurs cachées"
+
+msgid "Finish"
+msgstr "Finition"
+
+msgid "How much each joint carries"
+msgstr "Ce que porte chaque liaison"
+
+msgid "Comments on the model's parts"
+msgstr "Commentaires sur les pièces du modèle"
+
+msgid "Put the comments away: they stay on their parts"
+msgstr "Ranger les commentaires : ils restent sur leurs pièces"
+
+msgid "Post it on the part selected, for everyone who builds this model"
+msgstr "Le publier sur la pièce sélectionnée, pour tous ceux qui construisent ce modèle"
+
+msgid "On the %s. Kept with the model and seen by whoever builds it with you."
+msgstr "Sur la pièce %s. Gardé avec le modèle et vu par ceux qui le construisent avec vous."
+
+msgid "Click a part to comment on it."
+msgstr "Cliquez sur une pièce pour la commenter."
+
+msgid "Show me"
+msgstr "Montrer"
+
+msgid "Turn the model to where it goes wrong, and light the parts"
+msgstr "Tourner le modèle là où ça coince et éclairer les pièces"
+
+msgid "Details"
+msgstr "Détails"
+
+msgid "How much of it turns, what a loop slides, and what spins or sits on nothing, part by part"
+msgstr "Ce qui tourne, ce qu'une boucle fait glisser et ce qui tourne à vide ou ne repose sur rien, pièce par pièce"
+
+msgid "Jams: two gears try to turn at different speeds."
+msgstr "Bloqué : deux engrenages veulent tourner à des vitesses différentes."
+
+msgid "Jams: %s."
+msgstr "Bloqué : %s."
+
+msgid "Stops part way: %s."
+msgstr "S'arrête en chemin : %s."
+
+msgid "Turns, but %s spins freely: nothing drives it."
+msgstr "Tourne, mais %s tourne librement : rien ne l'entraîne."
+
+msgid "Turns, but %d parts spin freely: nothing drives them."
+msgstr "Tourne, mais %d pièces tournent librement : rien ne les entraîne."
+
+msgid "Turns, but a gear sits on nothing that turns it."
+msgstr "Tourne, mais un engrenage ne repose sur rien qui le fasse tourner."
+
+msgid "Turns freely all the way round."
+msgstr "Tourne librement sur un tour complet."
+
+msgid "Turns freely."
+msgstr "Tourne librement."
+
+msgid "Details: the camera"
+msgstr "Détails : la caméra"
+
+msgid "Where the view looks from as the motion plays: its keys, or once round the model"
+msgstr "D'où regarde la vue pendant le mouvement : ses clés, ou un tour du modèle"
+
+msgid "Holds well: the weakest joint carries %s of what it can."
+msgstr "Tient bien : la liaison la plus faible porte %s de ce qu'elle peut."
+
+msgid "Details: the weakest joints"
+msgstr "Détails : les liaisons les plus faibles"
+
+msgid "Every joint that alone holds what is past it, the weakest first"
+msgstr "Chaque liaison qui tient seule ce qui est au-delà, la plus faible d'abord"
+
+msgid "Lift by a part"
+msgstr "Soulever par une pièce"
+
+msgid "Swing by a part"
+msgstr "Balancer par une pièce"
+
+msgid "Tips over to the %s: add weight on the other side."
+msgstr "Bascule vers le bord %s : ajoutez du poids de l'autre côté."
+
+msgid "Tips over to the %s."
+msgstr "Bascule vers le bord %s."
+
+msgid "Stands, only just: add weight on the other side."
+msgstr "Tient debout, de justesse : ajoutez du poids de l'autre côté."
+
+msgid "Stands, only just: widen it to the %s."
+msgstr "Tient debout, de justesse : élargissez-le vers le bord %s."
+
+msgid "Stands, only just."
+msgstr "Tient debout, de justesse."
+
+msgid "Stands all the way round."
+msgstr "Tient debout sur tout le tour."
+
+msgid "Stands."
+msgstr "Tient debout."
+
+msgid "the next control, the one before"
+msgstr "la commande suivante, la précédente"
+
+msgid "the next part of the window: the bars, the panels, the timeline, the model"
+msgstr "la partie suivante de la fenêtre : les barres, les panneaux, la chronologie, le modèle"
+
+msgid "Placing %s: Enter puts one down"
+msgstr "Pose de %s : Entrée en pose une"
+
+msgid "the arrows turn the view under it, with Shift slide it"
+msgstr "les flèches tournent la vue en dessous, avec Maj la font glisser"
+
+msgid "Select the parts for the new step first; Next step (%s) ends this step here"
+msgstr "Sélectionnez d'abord les pièces de la nouvelle étape ; Étape suivante (%s) termine cette étape ici"
+
+msgid "Right-click for the step's edits; double-click to name it"
+msgstr "Clic droit pour modifier l'étape ; double-clic pour la nommer"
+
+msgid "Name this step"
+msgstr "Nommer cette étape"
+
+msgid "The name of step %d"
+msgstr "Le nom de l'étape %d"
+
+msgid "Hide %s"
+msgstr "Masquer %s"
+
+msgid "Show %s"
+msgstr "Afficher %s"
+
+msgid "Hide the left panel"
+msgstr "Masquer le panneau de gauche"
+
+msgid "Show the left panel"
+msgstr "Afficher le panneau de gauche"
+
+msgid "Hide the inspector"
+msgstr "Masquer l'inspecteur"
+
+msgid "Show the right panel"
+msgstr "Afficher le panneau de droite"
+
+msgid "Hide the timeline"
+msgstr "Masquer la frise"
+
+msgid "%s (not saved)"
+msgstr "%s (non enregistré)"
+
+msgid "%s, %s. Set its key"
+msgstr "%s, %s. Choisir sa touche"
+
+msgid "%s, a set's number"
+msgstr "%s, le numéro d'un set"
+
+msgid "A, what you have"
+msgstr "A, ce que vous avez"
+
+msgid "B, what you want to build"
+msgstr "B, ce que vous voulez construire"
+
+msgid "In all, the selection counted"
+msgstr "En tout, la sélection comprise"
+
+msgid "Steps: drag the selection onto one to move it there"
+msgstr "Étapes : faites glisser la sélection sur l'une d'elles pour l'y déplacer"
+
+msgid "Previous"
+msgstr "Précédent"
+
+msgid "Back to one view"
+msgstr "Revenir à une seule vue"
+
+msgid "The whole model again"
+msgstr "De nouveau le modèle entier"
+
+msgid "turn the other way"
+msgstr "tourner dans l'autre sens"
+
+msgid "tip it back"
+msgstr "la rebasculer"
+
+msgid "swing it back"
+msgstr "la ramener en pivotant"
+
+msgid "the colour before"
+msgstr "la couleur précédente"
+
+msgid "the colour after"
+msgstr "la couleur suivante"
+
+msgid "take the part under the pointer into hand"
+msgstr "prendre en main la pièce sous le pointeur"
+
+msgid "lift the part under the pointer, or the selection, to move it"
+msgstr "soulever la pièce sous le pointeur, ou la sélection, pour la déplacer"
+
+msgid "move the selection away; with none, slide the view"
+msgstr "éloigner la sélection ; sans sélection, faire glisser la vue"
+
+msgid "move the selection left; with none, slide the view"
+msgstr "déplacer la sélection à gauche ; sans sélection, faire glisser la vue"
+
+msgid "move the selection nearer; with none, slide the view"
+msgstr "rapprocher la sélection ; sans sélection, faire glisser la vue"
+
+msgid "move the selection right; with none, slide the view"
+msgstr "déplacer la sélection à droite ; sans sélection, faire glisser la vue"
+
+msgid "move the selection away; with none, tilt the view"
+msgstr "éloigner la sélection ; sans sélection, incliner la vue"
+
+msgid "move the selection nearer; with none, tilt the view"
+msgstr "rapprocher la sélection ; sans sélection, incliner la vue"
+
+msgid "move the selection left; with none, turn the view"
+msgstr "déplacer la sélection à gauche ; sans sélection, tourner la vue"
+
+msgid "move the selection right; with none, turn the view"
+msgstr "déplacer la sélection à droite ; sans sélection, tourner la vue"
+
+msgid "raise the selection; with none, zoom in"
+msgstr "monter la sélection ; sans sélection, zoomer"
+
+msgid "lower the selection; with none, zoom out"
+msgstr "descendre la sélection ; sans sélection, dézoomer"
+
+msgid "turn the part in hand, or the selection, left"
+msgstr "tourner la pièce en main, ou la sélection, à gauche"
+
+msgid "turn the part in hand, or the selection, right"
+msgstr "tourner la pièce en main, ou la sélection, à droite"
+
+msgid "tip the part in hand, or the selection, forward"
+msgstr "basculer la pièce en main, ou la sélection, vers l'avant"
+
+msgid "tip the part in hand, or the selection, back"
+msgstr "basculer la pièce en main, ou la sélection, vers l'arrière"
+
+msgid "turn the selection 45° left"
+msgstr "tourner la sélection de 45° à gauche"
+
+msgid "turn the selection 45° right"
+msgstr "tourner la sélection de 45° à droite"
+
+msgid "select the same colour, the same part, both, or all joined, in turn"
+msgstr "sélectionner tour à tour la même couleur, la même pièce, les deux, ou tout ce qui est relié"

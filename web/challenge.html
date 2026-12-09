@@ -123,7 +123,7 @@
 			<a class="cta ghost" href="/profile?sign-in" data-account>Sign in</a>
 		</nav>
 		<details class="menu">
-			<summary>Menu</summary>
+			<summary class="icon-btn" aria-label="Menu"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"></use></svg></summary>
 			<div class="menu-list">
 				<nav aria-label="Menu">
 					<a href="/gallery">Gallery</a>
@@ -284,21 +284,24 @@
 		<section id="how" class="challenge-part" aria-labelledby="how-h" hidden>
 			<h2 class="visually-hidden" id="how-h">How it works</h2>
 			<ol class="steps">
-				<li><h3>Build it</h3><p>Build to the brief in the app, by hand or with the assistant, keeping the rules.</p></li>
+				<li><h3>Build it</h3><p data-groups="each">Build to the brief in the app, by hand or with the assistant, keeping the rules.</p><p data-groups="one" hidden>Build to the brief in the app, keeping the rules.</p></li>
 				<li><h3>Share it in the gallery</h3><p>Share it with your name on it and Show it in the gallery ticked.</p></li>
-				<li><h3>Enter it</h3><p>Press Enter a model, choose it and say how you built it. Up to three of yours.</p></li>
+				<li><h3>Enter it</h3><p data-groups="each">Press Enter a model, choose it and say how you built it. Up to three of yours.</p><p data-groups="one" hidden>Press Enter a model and choose it. Up to three of yours.</p></li>
 			</ol>
 			<details class="qa">
 				<summary>How voting works</summary>
 				<div>
-					<p>People signed in and 13 or over vote, once in each group, and never for a model of their own. A vote cannot be moved once it is cast.</p>
-					<p>The votes stay hidden until the challenge ends, so nobody follows the crowd. Then they are counted, and the most voted entry in each group wins; a tie goes to the one entered first.</p>
+					<p data-groups="each">People signed in and 13 or over vote, once in each group, and never for a model of their own. A vote cannot be moved once it is cast.</p>
+					<p data-groups="one" hidden>People signed in and 13 or over vote once, and never for a model of their own. A vote cannot be moved once it is cast.</p>
+					<p data-groups="each">The votes stay hidden until the challenge ends, so nobody follows the crowd. Then they are counted, and the most voted entry in each group wins; a tie goes to the one entered first.</p>
+					<p data-groups="one" hidden>The votes stay hidden until the challenge ends, so nobody follows the crowd. Then they are counted, and the most voted entry wins; a tie goes to the one entered first.</p>
 				</div>
 			</details>
 			<details class="qa">
 				<summary>How judging works</summary>
 				<div>
-					<p>Some challenges run in rounds. Entries come in first. Then the judges, Brickworks or a guest judge named on the page, choose a shortlist of up to five in each group. Then everyone votes once in each group, for the shortlist alone.</p>
+					<p data-groups="each">Some challenges run in rounds. Entries come in first. Then the judges, Brickworks or a guest judge named on the page, choose a shortlist of up to five in each group. Then everyone votes once in each group, for the shortlist alone.</p>
+					<p data-groups="one" hidden>Some challenges run in rounds. Entries come in first. Then the judges, Brickworks or a guest judge named on the page, choose a shortlist of up to five. Then everyone votes once, for the shortlist alone.</p>
 					<p>The winners are This week’s pick in the gallery the week after, and each carries the win on their profile.</p>
 				</div>
 			</details>

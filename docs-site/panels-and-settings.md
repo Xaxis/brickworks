@@ -46,7 +46,7 @@ ui:what the app is busy with
 
 ## Size and weight {#size}
 
-The status bar says how many parts the model has, whether it stands, its weight, and its size in studs, plates and centimetres, as "61 bricks · stands up · 52 g · 4.5 × 10.8 studs, 15 plates high · 3.60 × 8.64 × 4.96 cm". The baseplate is left out. Select some parts and it says their size instead. With a part in hand it says where a click would put it: "x 3, z 1 studs · 6 plates up".
+The status bar says how many parts the model has, whether it stands, its weight, and its size in studs, plates and centimetres, as "61 parts · stands up · 52 g · 4.5 × 10.8 studs, 15 plates high · 3.60 × 8.64 × 4.96 cm". The baseplate is left out. Select some parts and it says their size instead. With a part in hand it says where a click would put it: "x 3, z 1 studs · 6 plates up".
 
 <!-- covers
 ui:model size and weight
@@ -60,9 +60,9 @@ Every side panel folds to its own edge the same way. The chevron at the outer co
 
 - **Left panel**: [[Ctrl+[]], or **View › Panels › Left panel**. Its rail shows Parts, Model and Steps.
 - **Right panel** (the inspector, or the assistant): [[Ctrl+]]], or **View › Panels › Right panel**.
-- **A tool's panel** beside the model (Stress, Simulate, Motions and the rest) has the same chevron: it folds to the left rail as a picture of its own and keeps working; click the picture to bring it back.
+- **A tool's panel** (Simulate, Motions, Stress, Comments and the rest) is a tab of the right-hand column beside the **Inspector**, its name and **×** on the tab, so the model keeps its room and the parts stay open. It folds with the column: its picture waits on the right rail and the tool keeps working; click the picture to bring it back. The **Inspector** tab shows what is selected while the tool goes on. The Booklet keeps its own column beside the page.
 - **The timeline** folds down to a thin bar that says the step it is on ("Step 3 of 12"); click the bar to bring it back.
-- **Focus the model**, [[Ctrl+\]] (or [[Tab]]), folds every panel at once; press it again and each comes back as it was.
+- **Focus the model**, [[Ctrl+\]], folds every panel at once; press it again and each comes back as it was. [[Tab]] never folds a panel: it moves the keys from control to control ([The keyboard alone](/docs/accessibility#keyboard)).
 
 **View › Panels** ticks the panels that are open. What you fold is remembered for next time. In a window about 1,350 pixels wide or more both side panels show beside the model; narrower, they take turns: opening one folds the other to its rail. Simple's panel folds the same way. On a phone the panels are sheets that rise from the foot, and nothing folds.
 

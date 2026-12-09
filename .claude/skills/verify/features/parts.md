@@ -104,6 +104,21 @@ geometry in front of them.
   under the search. The same picker is Simple's All colours (`SimpleMore`
   COLOUR_SHEET, no grip at a desk) and the phone's and tablet's Colour sheet
   (`PhoneShell._fill_colours`, "phone_swatch_N", "phone_part_colour_N").
+  Every picker leads with one Common ("CommonTitle", `PartsBin.COMMON`, the
+  app's twenty in their order, uxaudit6 item 8), the colour in use before
+  them where it is not one (as `PartsBin.common_row` leads), then the part's
+  colours, Recent and the kinds; so Blue is in sight as the touch sheet opens
+  at 768 x 1024, 1024 x 768, 390 x 844 and 844 x 390. The touch sheet alone
+  turns on `ColourPicker.common` (tabpaint, 12-09): Recent one row. (Until
+  sideways, 12-09, a local named `common` shadowed that switch and every
+  picker listed Common twice; `onecommon probe`, src/dev/onecommon_probe.gd,
+  windowed 1440 x 900, holds one Common, Recent whole and the colour in use
+  leading.) A colour listed twice is "phone_swatch_N" by
+  the copy nearer the top. `tabpaint probe`
+  (`src/dev/tabpaint_probe.gd`, windowed, PROBE_SIZE each of the three, dark
+  and light) needs Blue whole in sight unscrolled and a finger's tap on it to
+  paint, one undo; tools/web/tablet_flow.mjs asserts the same in a browser
+  and scrolls to Dark Blue by a finger for the far case.
   Since splitpanel (12-09) at a desk the parts' All colours and the colours'
   command grow the Parts panel's colours in place instead (below); the
   popover is the inspector's, and the fallback where the panel is too short.

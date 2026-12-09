@@ -15,6 +15,9 @@
    "use": [
     "test-account"
    ],
+   "storage": {
+    "brickworks.assistant": "on"
+   },
    "wait": ".model[data-entry]",
    "now": "2026-11-23T12:00:00Z",
    "crop": [".site-head", ".model[data-entry]:visible >> nth=-1"],
@@ -64,6 +67,9 @@
     "test-account",
     "signed-in"
    ],
+   "storage": {
+    "brickworks.assistant": "on"
+   },
    "steps": [
     {
      "click": "text=Enter this month’s challenge"

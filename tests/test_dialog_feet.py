@@ -62,6 +62,11 @@ LIVE = {
 FACED = {
     "src/ui/minifig_dialog.gd": "the print and mould editors laid over the builder's dialog",
     "src/ui/reference_image.gd": "the reference picture's settings card",
+    # Screens, not questions: each a card of the dialogs' face over the dim,
+    # drawn from the theme of the moment (polish6, themefaces), with nothing
+    # to answer in a foot.
+    "src/ui/sign_in_gate.gd": "the sign-in screen's card: the form is the screen, its ways in its own buttons",
+    "src/ui/studio_start.gd": "Welcome back: a screen of doors (Continue, New model, the gallery), closed by its ×",
 }
 
 

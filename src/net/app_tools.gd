@@ -68,7 +68,7 @@ const COMMANDS: Dictionary = {
 	"export_all": "export_model",
 	"export_ldraw": "export_model", "export_io": "export_model", "export_3d": "export_model",
 	"export_picture": "export_model", "export_bricklink": "export_model",
-	"export_rebrickable": "export_model", "instructions": "export_model",
+	"export_rebrickable": "export_model", "instructions": "export_model", "export_csv": "export_model",
 	"render": "render_model",
 	"render_queue": "render_queue",
 	"undo": "undo", "redo": "undo",
@@ -142,6 +142,8 @@ const WINDOW_ONLY: Dictionary = {
 	"share": "publishes the model on the web as the person, for anyone with the link and, ticked, in the public gallery: theirs to decide",
 	"account": "signing in is the person's",
 	"together": "lets another account build in the person's model, by a link they send: theirs to decide",
+	"challenge": "shows the person the month's challenge's rules over the model; entering is a publish, theirs to decide",
+	"challenge_enter": "publishes the model and enters it in the month's challenge as the person, from Share: theirs to decide",
 	"comments": "a comment pinned to a part is a person's own words to the people who build the model with them; a session says what it has to say in its own replies",
 	"quit": "closes the app the session is driving",
 	"theme_*": "light or dark is how the window looks to the person, their choice, kept with the site's; a session's pictures (view_model) are the model's, not the window's",
@@ -2279,14 +2281,14 @@ func _edit_steps_on(input: Dictionary, op: String, photo: bool, steps: Array[Ins
 				if whole_last:
 					var into_last: String = _steps_why(shell.change_steps("to", ids, last), "next", ids,
 						steps, null)
-					if into_last.begins_with("the steps are as they were"):
+					if into_last.begins_with(Shell.AS_THEY_WERE):
 						return into_last
 					return ("%s. There are %d steps, and a step after the last would leave step %d "
 						+ "empty, and an empty step is taken out, so they are in step %d, the "
 						+ "last.") % [into_last, last.number, last.number, last.number]
 				var said: String = _steps_why(shell.change_steps("new", ids, last), "next", ids,
 					steps, null)
-				if said.begins_with("the steps are as they were"):
+				if said.begins_with(Shell.AS_THEY_WERE):
 					return said
 				return ("%s. There are %d steps, so step %d is a new one after the last: a step "
 					+ "is only made next to one with parts in it, never with empty steps "
@@ -2337,7 +2339,7 @@ func _edit_steps_on(input: Dictionary, op: String, photo: bool, steps: Array[Ins
 ## as they were before the edit. Any other answer is handed back as it is.
 static func _steps_why(said: String, op: String, ids: Array, steps: Array[Instructions.Step],
 		into: Instructions.Step) -> String:
-	if said != "the steps are as they were" or steps.is_empty():
+	if said != Shell.AS_THEY_WERE or steps.is_empty():
 		return said
 	var step_of: Dictionary = {}
 	var size_of: Dictionary = {}
@@ -2357,7 +2359,7 @@ static func _steps_why(said: String, op: String, ids: Array, steps: Array[Instru
 	var them: String = ", ".join(parts)
 	var one: bool = ids.size() == 1
 	if held.size() != 1:
-		return ("the steps are as they were: %s %s in steps of different sub-models, and a part "
+		return ("The steps are as they were: %s %s in steps of different sub-models, and a part "
 			+ "moves only within its own sub-model's steps; move each sub-model's parts on their "
 			+ "own.") % [them, "is" if one else "are"] if held.is_empty() else said
 	var at: int = int(held.keys()[0])
@@ -2365,21 +2367,21 @@ static func _steps_why(said: String, op: String, ids: Array, steps: Array[Instru
 	var first: int = steps[0].number
 	var last: int = steps[steps.size() - 1].number
 	if op == "to" and into != null and into.number == at:
-		return "the steps are as they were: %s %s in step %d already." % [them,
+		return "The steps are as they were: %s %s in step %d already." % [them,
 			"is" if one else "are", at]
 	if whole and op == "next" and at == last:
-		return ("the steps are as they were: %s %s all of step %d, the last step: a step after "
+		return ("The steps are as they were: %s %s all of step %d, the last step: a step after "
 			+ "it would leave step %d empty, and an empty step is taken out, so %s %s built last "
 			+ "already. To build %s later still, move other parts to before %s (to, with "
 			+ "step=).") % [them, "is" if one else "are", at, at, "it" if one else "they",
 			"is" if one else "are", "it" if one else "them", "it" if one else "them"]
 	if whole and op == "prev" and at == first:
-		return ("the steps are as they were: %s %s all of step %d, the first step: a step before "
+		return ("The steps are as they were: %s %s all of step %d, the first step: a step before "
 			+ "it would leave step %d empty, and an empty step is taken out, so %s %s built "
 			+ "first already.") % [them, "is" if one else "are", at, at, "it" if one else "they",
 			"is" if one else "are"]
 	if whole and op == "new":
-		return ("the steps are as they were: %s %s all of step %d already, and new makes a step "
+		return ("The steps are as they were: %s %s all of step %d already, and new makes a step "
 			+ "of parts taken out of a step they share. next or prev moves %s a step; to, with "
 			+ "step=, puts %s in any step.") % [them, "is" if one else "are", at,
 			"it" if one else "them", "it" if one else "them"]

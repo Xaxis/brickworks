@@ -121,9 +121,21 @@ func _run() -> void:
 	await _frames(60)
 	_check("My collection opens in a sheet", _sheet() != null)
 	var tall: Array[String] = []
-	for page: String in ["own", "need"]:
+	# What can I build? too, once its sets are ranked: its row of Real sets,
+	# Models, Find a set and the size ran off a 390 sheet and its summary was
+	# cut mid-word (uxfixJ's pictures, the lead 12-09), and no page here
+	# judged it.
+	for page: String in ["own", "need", "build"]:
 		dialog.call("_show", page)
 		await _frames(40)
+		if page == "build":
+			for _n: int in 1200:
+				if int(dialog.get("_sets_shown")) > 0 and not bool(dialog.get("_sets_busy")):
+					break
+				await process_frame
+			_check("What can I build? ranked its sets (%d shown)" % int(dialog.get("_sets_shown")),
+				int(dialog.get("_sets_shown")) > 0)
+			await _frames(30)
 		await _inside("My collection, %s" % page, "collection_" + page)
 		if page == "own":
 			for named: String in ["collection_csv", "collection_xml", "collection_save_csv", "collection_clear",

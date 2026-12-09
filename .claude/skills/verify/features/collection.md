@@ -14,19 +14,33 @@ which models they could build from what they have. Added 2026-10-12.
   BwDialog through BwPanel since 12-06, a sheet on a phone: its pages chips,
   closed by its × `collection_done` and Escape, which did nothing before;
   the Library, `src/ui/library_dialog.gd`, likewise with `library_done`):
-  - **What I own**: sets typed by number ("10237", which is 10237-1), a
-    Rebrickable CSV export (a sets list or a parts list), a BrickLink XML (a
-    wanted list or an inventory), or the person's Rebrickable account (their
-    API key and user token, or once their username and password, which
-    Rebrickable trades for a token). The sets by name with their piece counts
-    and Remove, the loose parts by lot, Start over (asks first). Every import
-    goes through the account; what the server left out is said, with why.
-  - **What do I need?**: the model on the baseplate against the collection —
-    each lot short, "short of" how many, its colour, its BrickLink page, and
-    what could stand in. The shortfall downloads as a BrickLink wanted list
-    (`ShopLists.bricklink_xml`) or a Rebrickable CSV, at the counts short.
-    BrickLink's prices are not free to read (its API wants a seller's keys and
-    its terms), so the panel links each part's catalogue page instead.
+  - **What I own** (uxfixJ, uxaudit5 #6, as Brickset's collection): one field
+    `collection_sets` takes a set's number or name; the sets it matches show
+    as small cards (`SetMatches`, from SetRanking's index) with **I have it**
+    (`collection_match_first`); numbers typed and Enter or `collection_add_sets`
+    add those ("10237" is 10237-1). **Bring in from…** (`collection_bring_in`,
+    a `MenuRows` popover) holds Rebrickable account… (`collection_rb_open`, a
+    BwDialog with the key/token or username/password and Fetch), Rebrickable
+    export (.csv)… (`collection_csv`), BrickLink XML (.xml)… (`collection_xml`),
+    Photo of a set… (`collection_sets_photo`), Save my sets (.csv)/(.xml)
+    (`collection_save_csv`/`_xml`) and Start over… (`collection_clear`, asks
+    first); a browser check opens the menu before pressing a row. The sets are
+    cards (`set_cards()`, meta "entry"): the set's picture (`/library/set/N.webp`
+    through `pictures`, Main's ModelLibrary; a well with its number while none),
+    name, number · pieces · year, "N owned" (`Owned`) with + for a copy, Built,
+    Missing parts…, Build from it, Remove. A minifigure kept as
+    {"set": "fig-NNNNNN", "fig": true} is a figure's card (meta "fig"). The
+    loose parts in the one parts table (PartsTable). Every import goes through
+    the account; what the server left out is said, with why.
+  - **What do I need?**: the model on the baseplate against the collection in
+    the one parts table (`src/ui/parts_table.gd`, head `collection_need_head`):
+    picture, Count (what it needs), Part, Number, Colour, **Short of**, and
+    under a row what could stand in. No web link on a row: **Buy or export**
+    (`collection_export`, `src/ui/shop_menu.gd`) writes the shortfall as
+    Parts list (.csv), BrickLink wanted list (.xml) (`ShopLists.bricklink_xml`),
+    Rebrickable parts list (.csv) or LEGO® Pick a Brick list (.csv), rows
+    `collection_export_<shop>`, the words File › Export and the parts list use
+    (ShopMenu.WORDS).
   - **What can I build?**, two views. **Real sets** (the default, APP_UX8 #12
     setsbuild, `SetRanking`): every set Rebrickable lists (20,183), ranked by
     how much of each is owned in its colours, then in any colour, then the
@@ -588,6 +602,9 @@ tools/probe.sh setcheck_probe          # SETCHECK_ONLY=7140-1 for one set, =time
                                        # each set is read and matched 3 more times on workers while
                                        # every frame adds library parts and edits the model
 godot --path . --resolution 1400x900 --script src/dev/collection_ui_probe.gd   # needs a display
+# the look (uxfixJ): set cards, figure card, Bring in from…, one parts table and one Buy or export
+# whose words are File › Export's; pictures dark or --light, --phone at 390x844
+tools/probe.sh collection_look_probe --pictures=DIR [--light]
 # building from a set's parts: the counts down, undo, delete, over, saved (1280x720; PROBE_SIZE=1400x900 too)
 tools/probe.sh setbin_probe -- --shots=DIR
 tools/probe.sh setbin_time_probe        # the biggest sets' bins against the whole library's

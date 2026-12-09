@@ -196,8 +196,13 @@ func _the_car() -> void:
 	await _frames(20)
 	var panel: InventoryPanel = _main.get("_inventory")
 	var controls: Dictionary = panel.controls_by_name() if panel != null else {}
+	# Its row in Buy or export (ShopMenu), the menu opened as a person does.
+	var menu: Button = controls.get("parts_export")
+	if menu != null:
+		menu.pressed.emit()
+		await _frames(5)
 	var button: Button = controls.get("parts_pickabrick")
-	_check("the parts list has a LEGO® Pick a Brick button (%s)" % (button.text if button != null
+	_check("the parts list's Buy or export has a LEGO® Pick a Brick row (%s)" % (button.text if button != null
 		else "none"), button != null and button.is_visible_in_tree())
 	if button == null:
 		return
@@ -224,7 +229,9 @@ func _the_car() -> void:
 		% [row_is.position, row_was.position],
 		row != null and row_is.position.is_equal_approx(row_was.position)
 			and note != null and note.get_global_rect().position.y >= row_is.position.y)
-	var header_right: float = button.get_global_rect().end.x
+	# The header's last button is Buy or export now; its rows are a popover's,
+	# placed by BwPopover inside the window, not the panel's header.
+	var header_right: float = (menu if menu != null else button).get_global_rect().end.x
 	var panel_right: float = panel.get_global_rect().end.x
 	_check("its header's buttons are inside the panel (the last ends at %.0f, the panel at %.0f)"
 		% [header_right, panel_right], header_right <= panel_right + 0.5)
@@ -241,8 +248,12 @@ func _bricklink() -> void:
 		await _frames(20)
 		panel = _main.get("_inventory")
 	var file: String = _out.path_join(_bar.model_name().to_snake_case() + "_bricklink.xml")
+	var opens: Button = panel.controls_by_name().get("parts_export")
+	if opens != null:
+		opens.pressed.emit()
+		await _frames(5)
 	var wants: Button = panel.controls_by_name().get("parts_bricklink_wants")
-	_check("beside its BrickLink button, its choices (%s)" % (wants.tooltip_text if wants != null
+	_check("after its BrickLink wanted list row, its choices (%s)" % (wants.tooltip_text if wants != null
 		else "none"), wants != null and wants.is_visible_in_tree())
 	if wants == null:
 		return

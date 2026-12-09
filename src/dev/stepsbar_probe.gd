@@ -359,10 +359,14 @@ func _tabs() -> void:
 		_check("...and folds no panel", left.is_visible_in_tree())
 	root.gui_release_focus()
 	await _frames(5)
+	# Tab from the model moves the keys into the frame and folds nothing
+	# (uxaudit6 #4: it folded both panels); Ctrl+\ is Focus the model.
 	await _tab()
-	_check("Tab with the model having the keys folds the panels (Focus the model)", not left.is_visible_in_tree())
+	_check("Tab with the model having the keys moves them into the frame (%s)" % root.gui_get_focus_owner(),
+		root.gui_get_focus_owner() != null and left.is_visible_in_tree())
 	await _tab()
-	_check("...and again brings them back", left.is_visible_in_tree())
+	_check("...and again folds no panel", left.is_visible_in_tree())
+	root.gui_release_focus()
 
 
 func _find_search(under: Node) -> LineEdit:

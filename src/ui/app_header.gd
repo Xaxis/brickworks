@@ -31,6 +31,8 @@
 ## PressHold is, so the class list a checkout was imported with stays its own.
 extends RefCounted
 
+const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+
 ## Points: the site's .bar min-height and its border-bottom.
 const TALL := 60.0
 const LINE := 1.0
@@ -53,8 +55,7 @@ static func target() -> float:
 ## The gaps: the site's 16 px gutter on a phone, 24 on a wider page.
 const GUTTER_NARROW := 16.0
 const GUTTER := 24.0
-## The site's --bg (#0b0c0e), the bar's own ground there, and --line.
-const GROUND := Color(0.0431, 0.0471, 0.0549, 0.98)
+## The site's --line, the edge of the site header's dark switch.
 const EDGE := Color(1, 1, 1, 0.08)
 ## --ink and --ink-soft.
 const INK := Color(0.953, 0.957, 0.965)
@@ -76,14 +77,16 @@ static func points(control: Control) -> float:
 	return control.get_viewport().get_visible_rect().size.x / across * ShellPrefs.interface_size()
 
 
-## The header's ground: the site's, a line along its foot, the gutters at
+## The header's ground: the frame's bars' (the theme's panel, light or dark
+## as every zone is, studio3), the line role along its foot, the gutters at
 ## the sides. Its height is the header's minimum (TALL and LINE), the row
 ## centred in it: margins round the row made it as tall as its tallest
-## control and 16 points more (a phone's 48-point buttons made 64).
+## control and 16 points more (a phone's 48-point buttons made 64). It was
+## the site's dark, which the desk's bar and the phone's each painted over.
 static func ground(pt: float, gutter: float) -> StyleBoxFlat:
 	var face := StyleBoxFlat.new()
-	face.bg_color = GROUND
-	face.border_color = EDGE
+	face.bg_color = BwTokens.colour("panel", BwTheme.dark)
+	face.border_color = BwTokens.colour("line", BwTheme.dark)
 	face.border_width_bottom = maxi(1, roundi(LINE * pt))
 	face.content_margin_left = gutter * pt
 	face.content_margin_right = gutter * pt
@@ -257,6 +260,35 @@ static func _dress_switch_button(button: Button, pt: float, finger: bool) -> voi
 				else Color(0, 0, 0, 0)
 			own.border_color = Color(0.949, 0.804, 0.216) if state.contains("pressed") else Color(0, 0, 0, 0)
 			button.add_theme_stylebox_override(state, own)
+
+
+## Simple | Full drawn by the theme of the moment's roles, light or dark: a
+## track (SegmentedTrack) with the chosen side raised (AppSegment), as the
+## studio's bar draws it (studio3, ModelBar._dress_framed). [param tall] each
+## side's height (0: the size scale's small control), [param words] its words'
+## size (0: the theme's). dress_switch's own dark stood on a tablet's light
+## bar (polish6).
+static func theme_switch(frame: PanelContainer, tall: float = 0.0, words: int = 0) -> void:
+	frame.remove_theme_stylebox_override("panel")
+	StudioLook.dress_header(frame, &"SegmentedTrack")
+	var row: HBoxContainer = frame.get_child(0) as HBoxContainer
+	row.remove_theme_constant_override("separation")
+	row.theme_type_variation = &"SegmentRow"
+	for child: Node in row.get_children():
+		var button := child as Button
+		button.begin_bulk_theme_override()
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			button.remove_theme_stylebox_override(state)
+		for colour: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color",
+				"font_hover_pressed_color"]:
+			button.remove_theme_color_override(colour)
+		button.remove_theme_font_override("font")
+		button.remove_theme_font_size_override("font_size")
+		if words > 0:
+			button.add_theme_font_size_override("font_size", words)
+		button.end_bulk_theme_override()
+		button.theme_type_variation = &"AppSegment"
+		button.custom_minimum_size = Vector2(0, tall if tall > 0.0 else float(BwTokens.CONTROL_SMALL))
 
 
 ## The switch's width in points, as dress_switch draws it, in the words it

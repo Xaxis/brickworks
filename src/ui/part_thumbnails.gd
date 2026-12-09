@@ -213,10 +213,54 @@ func _stage() -> Stage:
 ## down as the colour gets lighter, so the faces part again; a dark part
 ## keeps all of it.
 static func _light_for(stage: Stage, colour: Color) -> void:
-	var tame: float = 1.0 - 0.42 * clampf((colour.get_luminance() - 0.5) / 0.45, 0.0, 1.0)
+	var tame: float = _tame(colour)
 	stage.environment.ambient_light_energy = 1.35 * tame
 	stage.key_light.light_energy = 2.0 * tame
 	stage.fill_light.light_energy = 0.7 * tame
+
+
+## How far the lights are turned down for a part in [param colour] ([method
+## _light_for]).
+static func _tame(colour: Color) -> float:
+	return 1.0 - 0.42 * clampf((colour.get_luminance() - 0.5) / 0.45, 0.0, 1.0)
+
+
+## A part's faces as a preview shows them, seen from its front corner:
+## its top, its left side and its right side ([method lit]).
+enum Face { TOP, LEFT, RIGHT }
+## What the previews' lights make of each [enum Face], per channel, measured
+## off 3001 drawn here in Dark Bluish Grey, Red and White (red's top at the
+## white point), the ambient's and the fill's blue in the sides. Under
+## Compatibility (the web) light multiplies the sRGB value itself
+## (BrickWorld._linearise_colors), so these are gains on it.
+const FACE_LIGHT_SRGB: Array[Vector3] = [Vector3(1.52, 1.54, 1.59), Vector3(1.43, 1.45, 1.5),
+	Vector3(1.16, 1.19, 1.29)]
+## The ambient's part of those under Compatibility, which the lights' taming
+## for a light colour (_light_for) leaves as it is there: measured, White's
+## right side is 228, 236, 252, where tamed whole it would be 164.
+const AMBIENT_SRGB := Vector3(0.6, 0.61, 0.64)
+## Under Forward+ (the desktop) the same, as gains on the colour taken twice
+## from sRGB to linear, as a preview's comes out: Dark Bluish Grey's top is
+## 54 there and Red's 174, which one gain on it fits (2.5 and 2.42).
+const FACE_LIGHT_LINEAR: Array[Vector3] = [Vector3(2.45, 2.47, 2.5), Vector3(2.05, 2.06, 2.1),
+	Vector3(1.26, 1.5, 1.55)]
+
+
+## [param face] of a part in [param colour] as the previews' lights show it
+## under the renderer in use: what a tile's sketch is drawn in while its
+## picture comes (PartSketch), so the two are one light. The sketch was the
+## colour at 62 % over the tile, Brick 2×4 maroon beside Plate 2×4's bright
+## red picture in one grid, at every size and in Simple's tray (uxaudit6
+## item 2).
+static func lit(colour: Color, face: Face) -> Color:
+	var tame: float = _tame(colour)
+	if not BrickWorld._linearise_colors():
+		var gain: Vector3 = AMBIENT_SRGB + (FACE_LIGHT_SRGB[face] - AMBIENT_SRGB) * tame
+		return Color(minf(colour.r * gain.x, 1.0), minf(colour.g * gain.y, 1.0), minf(colour.b * gain.z, 1.0))
+	var linear_gain: Vector3 = FACE_LIGHT_LINEAR[face] * tame
+	var linear: Color = colour.srgb_to_linear().srgb_to_linear()
+	return Color(minf(linear.r * linear_gain.x, 1.0), minf(linear.g * linear_gain.y, 1.0),
+		minf(linear.b * linear_gain.z, 1.0)).linear_to_srgb()
 
 
 static func _print_holder(stage: Stage, n: int) -> MeshInstance3D:

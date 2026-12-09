@@ -609,7 +609,17 @@ func tell_tips(tip: Callable) -> void:
 		var button: Button = pair[0]
 		if button != null:
 			button.tooltip_text = str(tip.call(str(pair[1])))
-			button.accessibility_name = button.tooltip_text
+			# Said as every control says its key, "Undo, Ctrl+Z" (Keymap.spoken):
+			# the tooltip's "Undo   Ctrl+Z" was read as it is (uxaudit6 #9).
+			var told: PackedStringArray = button.tooltip_text.split("   ", false)
+			button.accessibility_name = told[0] if told.size() < 2 else "%s, %s" % [told[0], told[1]]
+	# The search says its words once: a button's name is read before its
+	# words ("Search commands and parts, Ctrl+K: Search commands and parts"),
+	# so it has none of its own, and its key is what it says after them.
+	if finder != null:
+		finder.accessibility_name = ""
+		var keyed: PackedStringArray = finder.tooltip_text.split("   ", false)
+		finder.accessibility_description = keyed[1] if keyed.size() > 1 else ""
 	# The arrows' second act said where a person looks for it.
 	for button: Button in [undo_button, redo_button]:
 		if button != null:
@@ -781,6 +791,22 @@ func show_unsaved() -> void:
 				button.disabled = not bool(can_command.call(str(pair[1])))
 
 
+## Whether [method show_unsaved] is asked for already ([method _unsaved_soon]).
+var _unsaved_due: bool = false
+## How long a change waits for the dot, s: changes within it are one look.
+const UNSAVED_AFTER := 0.15
+
+
+## The dot looked at again a moment after the model was marked changed.
+func _unsaved_soon() -> void:
+	if _unsaved_due or not is_inside_tree():
+		return
+	_unsaved_due = true
+	get_tree().create_timer(UNSAVED_AFTER).timeout.connect(func() -> void:
+		_unsaved_due = false
+		show_unsaved())
+
+
 ## Show what say() says in a label of someone else's: the status bar's.
 func use_status(label: Label) -> void:
 	label.text = _status.text
@@ -859,8 +885,8 @@ func bind(to: ModelStore) -> void:
 			store.world, store.library, store.scenery)
 		# A toast's words, whole and short, the count as the interface
 		# writes one (the lead, 12-06: "opened Castle — 2497 ..." was cut).
-		var opened: String = ("Opened %s · 1 brick" % name) if parts == 1 \
-			else ("Opened %s · %s bricks" % [name, Working.comma(parts)])
+		var opened: String = ("Opened %s · 1 part" % name) if parts == 1 \
+			else ("Opened %s · %s parts" % [name, Working.comma(parts)])
 		# Said on the status line for a while; a confirmation, so never the
 		# bell's (the bell keeps what wants attention later).
 		_say(opened))
@@ -872,6 +898,11 @@ func bind(to: ModelStore) -> void:
 	# this one: heard, never looked for every frame.
 	for told: Signal in [store.saved, store.loaded, store.begun]:
 		told.connect(func(_a: Variant = null, _b: Variant = null) -> void: show_unsaved.call_deferred())
+	# And every change the close question counts that moves no part (the
+	# picture to build over, a view, a light: ModelStore.touched), at most a
+	# few times a second while a slider is dragged: has_unsaved_work writes
+	# the model out to compare it with its file.
+	store.touched.connect(_unsaved_soon)
 	if store.world != null:
 		store.world.rebuilt.connect(func(_b: int, _batches: int, _t: int) -> void: show_unsaved())
 
@@ -956,13 +987,9 @@ func _fit_header() -> void:
 		pt = minf(pt, maxf(fits, 0.5))
 	points = pt
 	var density: float = Icons.density(brand)
-	var ground: StyleBoxFlat = AppHeader.ground(pt, gutter)
-	# Under the studio's frame the bar is the frame's, light or dark as every
-	# zone is (studio3): it stayed the site's dark in the light theme.
-	if framed:
-		ground.bg_color = BwTokens.colour("panel", BwTheme.dark)
-		ground.border_color = BwTokens.colour("line", BwTheme.dark)
-	add_theme_stylebox_override("panel", ground)
+	# The frame's bars' ground, light or dark as every zone is (studio3):
+	# it stayed the site's dark in the light theme.
+	add_theme_stylebox_override("panel", AppHeader.ground(pt, gutter))
 	custom_minimum_size.y = ((AppHeader.TALL if Phone.on() else AppHeader.SLIM) + AppHeader.LINE) * pt
 	AppHeader.dress_mark(brand, pt)
 	brand.accessibility_name = NAME
@@ -997,22 +1024,7 @@ func refit() -> void:
 ## The site's header dressed them in its own dark, a yellow edge on the
 ## chosen side and "Account" in words.
 func _dress_framed() -> void:
-	controls.remove_theme_stylebox_override("panel")
-	StudioLook.dress_header(controls, &"SegmentedTrack")
-	var row: HBoxContainer = controls.get_child(0) as HBoxContainer
-	row.remove_theme_constant_override("separation")
-	row.theme_type_variation = &"SegmentRow"
-	for child: Node in row.get_children():
-		var button := child as Button
-		for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-			button.remove_theme_stylebox_override(state)
-		for colour: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color",
-				"font_hover_pressed_color"]:
-			button.remove_theme_color_override(colour)
-		button.remove_theme_font_override("font")
-		button.remove_theme_font_size_override("font_size")
-		button.theme_type_variation = &"AppSegment"
-		button.custom_minimum_size = Vector2(0, BwTokens.CONTROL_SMALL)
+	AppHeader.theme_switch(controls)
 	# The menus' titles took the project's theme, dark, and read pale grey on
 	# a light bar; the model's name keeps the colour it was dressed in.
 	for part: Control in [menus, more]:

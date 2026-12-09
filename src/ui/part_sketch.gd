@@ -5,8 +5,8 @@
 ## software, and the parts bin's tiles were grey squares eight seconds after
 ## it opened on the castle, each saying only a number (appux371 A4). The
 ## catalogue is already here: every part's size, how many studs it has and
-## what kind it is. So the tile draws that, in the colour in hand, as a
-## ghost of the part, at the angle its picture is drawn from: a box its size
+## what kind it is. So the tile draws that, in the colour in hand and the
+## picture's own light, at the angle its picture is drawn from: a box its size
 ## with its studs on top, a slope falling to the front, a round part round,
 ## a beam with its holes. The picture fades in over it when it lands.
 ##
@@ -37,10 +37,8 @@ const PITCH := 20.0
 const STUD_RADIUS := 6.0
 const STUD_HEIGHT := 4.0
 const PLATE := 8.0
-## How much of the square the part fills, and how see-through the ghost is:
-## a stand-in, not the picture.
+## How much of the square the part fills.
 const FILL := 0.74
-const GHOST := 0.62
 ## The isometric view: x to the right and down, z to the left and down.
 const ACROSS := 0.866
 const DOWN := 0.5
@@ -197,9 +195,12 @@ static func _steps(rect: Rect2, info: PartLibrary.PartInfo, colour: Color,
 	var origin: Vector2 = rect.get_center() - extent.get_center() * scale
 	var view: Callable = func(x: float, y: float, z: float) -> Vector2:
 		return origin + _project(x, y, z) * scale
-	var top: Color = _shade(colour, 0.22, GHOST)
-	var left: Color = _shade(colour, 0.0, GHOST)
-	var right: Color = _shade(colour, -0.28, GHOST)
+	# Each face as the picture's lights show it (PartThumbnails.lit), whole:
+	# in its own shades at 62 % over the tile, a sketch was a maroon ghost
+	# beside the bright red pictures (uxaudit6 item 2).
+	var top: Color = PartThumbnails.lit(colour, PartThumbnails.Face.TOP)
+	var left: Color = PartThumbnails.lit(colour, PartThumbnails.Face.LEFT)
+	var right: Color = PartThumbnails.lit(colour, PartThumbnails.Face.RIGHT)
 	var edge := Color(0, 0, 0, 0.28)
 	if round:
 		_cylinder(item, origin, scale, Vector3(width * 0.5, 0.0, depth * 0.5), width * 0.5,
@@ -214,7 +215,7 @@ static func _steps(rect: Rect2, info: PartLibrary.PartInfo, colour: Color,
 		if info.category == "Technic" and info.stud_count == 0 \
 				and int(info.connector_counts.get("pin_hole", 0)) > 0:
 			_holes(item, view, width, depth, height, int(info.connector_counts["pin_hole"]),
-				_shade(colour, -0.6, GHOST))
+				right.darkened(0.5))
 	if info.stud_count <= 0:
 		return item
 	var rows: int = studs.y
@@ -239,12 +240,6 @@ static func _extent(width: float, depth: float, height: float) -> Rect2:
 			for y: float in [0.0, height]:
 				area = area.expand(_project(x, y, z))
 	return area
-
-
-static func _shade(colour: Color, by: float, alpha: float) -> Color:
-	var shaded: Color = colour.lightened(by) if by >= 0.0 else colour.darkened(-by)
-	shaded.a = alpha
-	return shaded
 
 
 ## Round parts: a 1 x 1 round plate, a round brick, a cone, a dish, a cylinder.

@@ -17,7 +17,7 @@ extends Button
 
 ## Faces shown before "+N", and each face's size and overlap.
 const MOST := 3
-const ACROSS := 26.0
+const ACROSS := 28.0
 const OVERLAP := 8.0
 ## The bar's ground round each face, so overlapped faces stay apart.
 const RING := 2.0
@@ -40,6 +40,9 @@ static func face_of(person: Dictionary, together: Node, across: float) -> BwFace
 	face.show_person({"name": str(person.get("name", ""))})
 	if together != null and together.has_method(&"colour_of"):
 		face.tone = together.call(&"colour_of", str(person.get("who", "")))
+		# Ringed in it: the minifigure covers the colour once it has come, and
+		# the ring tells whose pointer and selection are whose (the lead, 12-09).
+		face.ring = face.tone
 	face.queue_redraw()
 	if not bool(person.get("here", false)):
 		face.modulate.a = AWAY

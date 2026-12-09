@@ -419,6 +419,9 @@ func set_folded(fold: bool) -> void:
 	_fold.set("picture", &"fold_up" if fold else &"fold_down")
 	_fold.notification(NOTIFICATION_THEME_CHANGED)
 	Keymap.tell(_fold, "Show the timeline ({panel_timeline})" if fold else "Hide the timeline ({panel_timeline})")
+	# Its name follows too: folded, it was still "Hide the timeline".
+	Keymap.tell(_fold, "Show the timeline ({panel_timeline})" if fold else "Hide the timeline ({panel_timeline})",
+		&"accessibility_name")
 	_say_folded()
 	folded_changed.emit(fold)
 
@@ -453,15 +456,15 @@ func _build() -> void:
 	# ground edge to edge, where it was a translucent dark of its own with
 	# the model's foot showing round it. A desk's and a tablet's in the theme
 	# of the moment, light or dark (stepsbar): it fell back to the window's
-	# dark one, dark in light. A phone's five keep their own dark faces.
-	if not _compact:
-		theme = BwTheme.theme()
-		add_to_group(BwTheme.FOLLOWS)
+	# dark one, dark in light. A phone's too, its five in the theme's faces
+	# (_fit_compact): it stayed dark in the light theme (uxaudit6 #3).
+	theme = BwTheme.theme()
+	add_to_group(BwTheme.FOLLOWS)
 	theme_type_variation = &"FrameTimeline"
 	# A phone's bar slims its room as its window asks (_fit_compact): a copy
 	# of the zone's box of its own, so the theme's is never changed.
 	if _compact:
-		add_theme_stylebox_override("panel", get_theme_stylebox(&"panel").duplicate())
+		_own_ground()
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
@@ -608,8 +611,7 @@ func _build() -> void:
 	# next part put down starts a step after the last, as Studio's step
 	# button and Next step (E) do. One undo either way (_new_step).
 	_new_button = _button("New step", "")
-	Keymap.tell(_new_button, "The selected parts in a step of their own, after this one ({step_new}); "
-		+ "with nothing selected, the next part you put down starts a new step ({step_close})")
+	Keymap.tell(_new_button, NEW_STEP_TIP)
 	_new_button.pressed.connect(_new_step)
 	row.add_child(_new_button)
 	_named["steps_new"] = _new_button
@@ -959,6 +961,25 @@ const ORDER_IDS := 100
 func retheme() -> void:
 	theme = BwTheme.theme()
 	_row.queue_redraw()
+	# A phone's ground is a copy of the theme's, slimmed as its line asks,
+	# taken again in the new theme with the room it had; its five are the
+	# theme's faces made a fingertip, made again.
+	if _compact:
+		_own_ground()
+		_fit_compact()
+
+
+## A phone's own copy of the zone's box (_fit_compact slims its room as the
+## window asks), taken from the theme of the moment with the room the last
+## copy had: the theme's own box is never changed.
+func _own_ground() -> void:
+	var was: StyleBox = get_theme_stylebox(&"panel") if has_theme_stylebox_override(&"panel") else null
+	remove_theme_stylebox_override("panel")
+	var fresh: StyleBox = get_theme_stylebox(&"panel").duplicate()
+	if was != null:
+		for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			fresh.set_content_margin(side, was.get_content_margin(side))
+	add_theme_stylebox_override("panel", fresh)
 
 
 ## A picture alone on the theme's icon button (FoldRail.RailIcon): its
@@ -1134,11 +1155,10 @@ func _build_strip(column: VBoxContainer) -> void:
 	_edits.theme_type_variation = &"ToolGroupRow"
 	_edits.visible = false
 	_ends.add_child(_edits)
-	# New step: the selection in a step of its own after this one; nothing
-	# selected, the next part put down starts a step after the last (fullwalk).
+	# New step: the selection in a step of its own after this one; off, with
+	# its reason, while nothing is selected (_new_step_state).
 	_new_button = _strip_button("New step", &"QuietButton", "plus")
-	Keymap.tell(_new_button, "The selected parts in a step of their own, after this one ({step_new}); "
-		+ "with nothing selected, the next part you put down starts a new step ({step_close})")
+	Keymap.tell(_new_button, NEW_STEP_TIP)
 	_new_button.pressed.connect(_new_step)
 	_edits.add_child(_new_button)
 	_named["steps_new"] = _new_button
@@ -1757,6 +1777,7 @@ func _lay_rows() -> void:
 		# New step in either order with steps: in the worked-out ones, the
 		# first press gives the model them as its own (Shell.change_steps).
 		_new_button.visible = stepped and editable
+		_new_step_state()
 		# The row of steps for the steps a drop changes: the author's, or the
 		# worked-out ones of a model that has none of its own yet.
 		_row_wanted = editable and (_mode == AUTHORS or (_mode == 0 and not _authored))
@@ -1814,6 +1835,7 @@ func _lay_rows() -> void:
 	_find_in_row.visible = stepped and not follower and not editing
 	if not stepped or follower or editing:
 		_found_line.visible = false
+	_new_step_state()
 	# The edits' words decided before they are laid out, so the row is never
 	# wider than the strip for a frame.
 	_fit_strip()
@@ -1903,20 +1925,23 @@ func _fit_compact() -> void:
 		var button: Button = _named[name]
 		button.custom_minimum_size = Vector2(0.0 if button == _at_button else least, least)
 		button.add_theme_font_size_override("font_size", roundi(15.0 * pt))
-		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-			var face := StyleBoxFlat.new()
-			# Next the one blue: what a follower presses most. Parts on is the
-			# grey of a button held in, its pictures showing say the rest.
-			# Off at the last step, Next is as faint as any off: it stayed
-			# lit blue at "11/11" and did nothing (APP_UX13 #1).
-			var lit: bool = button == _named["steps_next"] and state != "disabled"
-			face.bg_color = Look.STRONG if lit else Color(1, 1, 1, {"normal": 0.08, "hover": 0.16,
-				"pressed": 0.24, "hover_pressed": 0.24, "disabled": 0.03}[state])
-			if lit and state in ["hover", "hover_pressed"]:
-				face.bg_color = Look.STRONG_HOVER
-			face.border_color = Color(1, 1, 1, 0.14)
-			face.set_border_width_all(maxi(1, roundi(pt)))
-			face.set_corner_radius_all(roundi(8.0 * pt))
+		# The theme's faces, light or dark: Next the app's primary (its one
+		# yellow, what a follower presses most), the rest secondary. They
+		# were drawn by hand, white on a dark the bar kept in the light theme,
+		# Next the only blue button in the app (uxaudit6 #3). Off at the last
+		# step, Next is as faint as any off (APP_UX13 #1). Made a fingertip:
+		# the theme's box with its corners and sides in the phone's points.
+		button.theme_type_variation = &"PrimaryButton" if button == _named["steps_next"] \
+			else &"SecondaryButton"
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+			button.remove_theme_stylebox_override(state)
+			var made: StyleBox = button.get_theme_stylebox(state)
+			var face: StyleBox = made.duplicate() if made != null else StyleBoxEmpty.new()
+			var flat := face as StyleBoxFlat
+			if flat != null:
+				flat.set_corner_radius_all(roundi(8.0 * pt))
+				if flat.border_width_left > 0:
+					flat.set_border_width_all(maxi(1, roundi(pt)))
 			face.content_margin_left = 10.0 * pt
 			face.content_margin_right = 10.0 * pt
 			button.add_theme_stylebox_override(state, face)
@@ -2762,13 +2787,35 @@ func start_from(steps: Array[Instructions.Step], mode: int, world: BrickWorld,
 
 
 ## New step, beside the steps: the selected parts in a step of their own
-## after the one showing (Shell's step_new, "new"); nothing selected, as
-## [method end_step]. One undo either way, and none where nothing changed.
+## after the one showing (Shell's step_new, "new"), one undo. With nothing
+## selected it is off and says why: it closed the step and jumped the
+## timeline to its end without a word (uxaudit6 #3). Next step (E) is the
+## act that ends a step where it is.
 func _new_step() -> void:
 	if shell != null and shell.builder != null and not shell.builder.selection.is_empty():
 		edit_wanted.emit("new")
 		return
-	end_step()
+	if shell != null:
+		shell.bar.say(Keymap.filled(NEW_STEP_WHY))
+
+
+## Why New step is off with nothing selected, as its tooltip and the status
+## line say it.
+const NEW_STEP_WHY := "Select the parts for the new step first; Next step ({step_close}) ends this step here"
+## New step's tooltip while it is on.
+const NEW_STEP_TIP := "The selected parts in a step of their own, after this one ({step_new})"
+
+
+## New step on with a selection, off with its reason without one: the strip's,
+## a phone's row's and the Build menu's alike (Shell's step_new needs one).
+func _new_step_state(_count: int = 0) -> void:
+	if _new_button == null or shell == null or shell.builder == null:
+		return
+	if not shell.builder.selection_changed.is_connected(_new_step_state):
+		shell.builder.selection_changed.connect(_new_step_state)
+	var none: bool = shell.builder.selection.is_empty()
+	_new_button.disabled = none
+	Keymap.tell(_new_button, NEW_STEP_WHY if none else NEW_STEP_TIP)
 
 
 ## New step with nothing selected, and Next step's E while the timeline is
@@ -3298,10 +3345,10 @@ func _show(count: int) -> void:
 	_slider.set_value_no_signal(_shown)
 	_say_folded.call_deferred()
 
-	var of: String = "%d of %d bricks" % [_shown, _order.size()]
+	var of: String = "%d of %d parts" % [_shown, _order.size()]
 	if _mode == 1 or _step_ends.is_empty():
 		_caption.text = of
-		_pieces_said = "As made: the order the bricks standing were placed in" \
+		_pieces_said = "As made: the order the parts standing were placed in" \
 			if _mode == 1 else ""
 		_pieces_aside = _pieces_said
 	else:
@@ -3590,13 +3637,15 @@ func _draw_row(row: StepRow) -> void:
 		var box := Rect2(left, 0.0, inner, tall)
 		var over: bool = row.over >= first and row.over <= last
 		# One cell a step, the row's height: done, the step showing, or to come,
-		# in the theme's ink (light or dark).
-		var ink: Color = BwTokens.colour("ink", BwTheme.dark or _compact)
+		# in the theme's ink and accent (light or dark), as the desk's
+		# scrubber: a phone's was dark in the light theme, the step showing
+		# a blue of its own (uxaudit6 #3).
+		var ink: Color = BwTokens.colour("ink", BwTheme.dark)
 		var fill: Color = Color(ink, 0.16) if lit > last else Color(ink, 0.07)
 		if lit >= first and lit <= last:
-			fill = Look.CHOSEN
+			fill = BwTokens.colour("accent", BwTheme.dark)
 		if over and cell != entered:
-			fill = Look.STRONG
+			fill = BwTokens.colour("accent_soft", BwTheme.dark)
 		row.draw_rect(box, fill)
 		# Its callout's steps only once the build is in it: a short bar each
 		# along the cell's foot, the one showing lit, each its own click.
@@ -3612,7 +3661,7 @@ func _draw_row(row: StepRow) -> void:
 			if cell == entered:
 				var shade: float = 0.95 if from_step == lit or from_step == row.over \
 					else (0.55 if from_step < lit else 0.25)
-				row.draw_rect(Rect2(span.position.x, tall - 4.0, span.size.x, 4.0), Color(1, 1, 1, shade))
+				row.draw_rect(Rect2(span.position.x, tall - 4.0, span.size.x, 4.0), Color(ink, shade))
 			# A step the find found, marked along its top, as the selection's
 			# steps are along their foot.
 			if _holds_any(_hit_set, from_step, to_step):
@@ -3620,7 +3669,7 @@ func _draw_row(row: StepRow) -> void:
 			if _holds_any(_marked, from_step, to_step):
 				row.draw_rect(Rect2(span.position.x, tall - 4.0, span.size.x, 4.0), SelectionOutline.SELECTED)
 		if over:
-			row.draw_rect(box, Look.ACCENT, false, 1.0)
+			row.draw_rect(box, BwTokens.colour("accent_edge", BwTheme.dark), false, 1.0)
 		# Its number at the start of its cell, where there is room for it
 		# before the next number's. Measured only where a number could fit: a
 		# big model's hundreds of steps a pixel or two wide are drawn a frame at
@@ -3636,8 +3685,11 @@ func _draw_row(row: StepRow) -> void:
 		# A follower's numbers in the middle of their cells, a booklet's
 		# page of steps; an author's at the start, where a callout's begin.
 		var inset: float = (inner - size.x) / 2.0 if _follow_shown() else 2.0
+		# On the step showing's accent, the accent's own ink.
+		var number_ink: Color = BwTokens.colour("on_accent", BwTheme.dark) if lit >= first and lit <= last \
+			else Color(ink, 0.82)
 		row.draw_string(font, Vector2(left + inset, baseline), text,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(BwTokens.colour("ink", BwTheme.dark or _compact), 0.82))
+			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, number_ink)
 		words_room = size.x + 4.0
 
 
@@ -3945,10 +3997,23 @@ func ask_step_name(at: Instructions.Step = null) -> void:
 	if _naming_question == asking:
 		_naming_question = null
 	var typed: String = box.text
-	if said != BwDialog.Result.PRIMARY or _naming_step == null \
-			or not BookletLooks.name_refused(typed).is_empty():
+	if said != BwDialog.Result.PRIMARY or _naming_step == null:
 		return
-	shell.bar.say(shell.change_look("name", _naming_step, {"name": typed}))
+	name_step(_naming_step, typed)
+
+
+## Step [param at] named [param typed] ("" takes the name off), one undo:
+## Name the step…'s answer and the Steps list's name typed in place alike,
+## said on the status line as a sentence. A name refused is said, and kept
+## off.
+func name_step(at: Instructions.Step, typed: String) -> void:
+	if shell == null or at == null:
+		return
+	var refused: String = BookletLooks.name_refused(typed)
+	var said: String = refused if not refused.is_empty() \
+		else shell.change_look("name", at, {"name": typed})
+	if not said.is_empty():
+		shell.bar.say(said.left(1).to_upper() + said.substr(1))
 
 
 ## Its row of steps, for a check: how many cells it draws (one a step number)

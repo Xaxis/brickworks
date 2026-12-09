@@ -10,6 +10,12 @@ they have. A Claude connector belongs to the account that switched it on.
 
 - `sign-in screen` (`src/ui/sign_in_gate.gd`, with `src/ui/sign_in_form.gd`):
   over the whole window, the builder dimmed behind, until `Account.lets_in()`.
+  Drawn by the system's theme of the moment (polish6): the gate takes
+  `BwTheme.surface_theme()` and follows a turn (`BwTheme.FOLLOWS`, `retheme`),
+  its card the theme's `Dialog` over the `Scrim`, the Brickworks cube
+  (`ModelBar.MARK`) beside the name, one short paragraph over the address and
+  Email me a code the `PrimaryButton`; `polish6_probe --signin` checks the card
+  is light in light and the mark is there, with pictures in both themes.
   **Not up at all for a returning visitor** (2026-10-25, walk256's A17: about
   18 s on "Signing you in…" at every web load): a session kept on the device,
   with whose it is, lets them in at once, their model in front of them, and is
@@ -1494,6 +1500,13 @@ type a minted code (`mintCode`) and so still drive the real `/auth/v1/verify`.
   would publish, in a rolled-back transaction).
   `page_state()` and `controls_by_name()` (`challenge_line`,
   `challenge_hide`, `challenge_test`, `challenge_publish`, `challenge_page`).
+  As commands too (polish6, 12-09; uxaudit5: Find a command had nothing for
+  "challenge"): Tools › This month's challenge… (`challenge`, `Main.open_challenge`
+  then `ChallengeLine.open_now`: its rules shown, even after x hid it for this
+  challenge) and Enter the challenge… (`challenge_enter`, Share), both greyed
+  while `Main.challenge_about()` is {}; Find a command finds them by
+  "challenge", "contest" or "competition". Proven by `polish6_probe`
+  (windowed, a stand-in `SharedModels` with Microscale open).
 - `Enter from Share` (`src/ui/share_panel.gd`): `share_enter` ("Enter
   <title>") and `share_way` in the foot over Publish, never scrolled out of
   sight (apphunt3: in the form a 390 phone had it at y 899), while the line's rules pass

@@ -192,13 +192,13 @@ class Entry extends RefCounted:
 	## a copy of their own.
 	var example: bool = false
 
-	## "Harbour Tug — 253 bricks, today at 07:48:46": saved when this
+	## "Harbour Tug — 253 parts, today at 07:48:46": saved when this
 	## computer's clock says, as File, Versions… says it. It said the time in
 	## UTC, 15:48:46 for a save at 07:48 in Alaska (walk180, D4).
 	func describe() -> String:
 		if example:
-			return "%s — %d bricks" % [name, bricks]
-		return "%s — %d bricks, %s" % [name, bricks, ModelVersions.when_saved(modified)]
+			return "%s — %d parts" % [name, bricks]
+		return "%s — %d parts, %s" % [name, bricks, ModelVersions.when_saved(modified)]
 
 
 ## What the model holds and does not show is numbered with its steps
@@ -287,6 +287,11 @@ signal kept_save(path: String)
 signal loaded(name: String, bricks: int)
 ## A new model, called this: see [method begin].
 signal begun(name: String)
+## Marked changed ([method touch]) by something that is no part moved: the
+## picture to build over, a saved view, a light, the name. The tab's dot
+## follows it (ModelBar.show_unsaved): heard only on a rebuild, a change to
+## the picture alone left no dot while closing asked to save (keys4fix).
+signal touched
 ## The model moved [param by] in the world with its frame ([method
 ## _frame_moved]: the web's settle), and what is kept in the file's
 ## coordinates beside it (the picture to build over, the cut) is said again
@@ -345,6 +350,7 @@ func touch() -> void:
 	# person's doing for an empty model to be written over a file.
 	if world != null and not _is_empty():
 		emptied = false
+	touched.emit()
 
 
 ## An edit made and taken back whole at once, a copy of its sub-model unable

@@ -11,10 +11,14 @@
 ##
 ##   search        a colour by its name or number (PartsBin.colours_named),
 ##                 Enter takes the first
-##   Recent        the colours last taken, from any host (SimpleTray's list)
+##   Common        the app's Common 20 in their order (PartsBin.COMMON), as
+##                 every row of colours shows them (uxaudit6 item 8), the
+##                 colour in use before them where it is not one, in sight as
+##                 it opens (tabpaint)
 ##   the part's    what the part in hand (or selected) comes in, each with in
 ##                 how many sets, then "Also made in"
-##   by kind       Solid, Transparent, Chrome metallic pearl, the rest
+##   Recent        the colours last taken, from any host (SimpleTray's list)
+##   by kind      Solid, Transparent, Chrome metallic pearl, the rest
 ##                 (PartsBin.GROUPS), the current colours; "Older colours
 ##                 too" a real switch for the rest
 ##
@@ -34,6 +38,9 @@ const FACE_DESK := 28.0
 const FACE_FINGER := 40.0
 const RECENT_MOST := 10
 const PART_MOST := 24
+## Recent's most under [member common]: one row of a finger's swatches, so
+## the kinds start near.
+const RECENT_ROW := 4
 
 var library: PartLibrary
 ## The part whose colours lead ("" none).
@@ -46,6 +53,13 @@ var own_search: bool = true
 ## Its own scroll under the search (a host that scrolls already, a phone's
 ## sheet, holds it whole).
 var own_scroll: bool = true
+## For a host that is the only palette in sight (a phone's and a tablet's
+## Colour sheet): Recent one row, under Common, which every host now opens
+## on. tabpaint's own Common under Recent stayed when uxaudit6 item 8 put
+## the app's Common first, and a local of the same name read as this
+## switch: every picker, the desk's too, listed Common twice and Recent
+## four (sideways, 12-09).
+var common: bool = false
 ## The parts browser's "Only parts made in it" (Studio's "Hide unavailable
 ## parts in the selected colour"), shown under the search and kept in step
 ## with it where a host lends it (the desk's All colours); null elsewhere.
@@ -148,8 +162,8 @@ func swatch(code: int) -> Control:
 	return null
 
 
-## The lists made again: what was asked, else Recent, the part's colours and
-## every kind.
+## The lists made again: what was asked, else Common, the part's colours,
+## Recent and every kind.
 func fill() -> void:
 	if _body == null or library == null:
 		return
@@ -162,12 +176,30 @@ func fill() -> void:
 		_heading(Counted.of(found.size(), "colour"))
 		_body.add_child(_flow_of(found))
 		return
-	# What the part in hand comes in first: what a builder of it asks first.
+	# The app's Common 20 first, in their order (PartsBin.COMMON): the same
+	# set and order as every row of colours, the Parts panel's, the
+	# inspector's, Simple's (uxaudit6 item 8). The colour in use goes before
+	# them where it is not one, as those rows lead with it
+	# (PartsBin.common_row), so the picker opens with it in sight. Then what
+	# the part in hand comes in: what a builder of it asks first.
+	var basic: Array[PartLibrary.BrickColor] = []
+	var in_use: PartLibrary.BrickColor = library.colors.get(chosen) if chosen >= 0 else null
+	if in_use != null and not PartsBin.COMMON.has(chosen) and PartsBin._in_any_group(in_use) \
+			and not chosen in PartsBin.NOT_A_COLOUR:
+		basic.append(in_use)
+	for code: int in PartsBin.COMMON:
+		var each: PartLibrary.BrickColor = library.colors.get(code)
+		if each != null:
+			basic.append(each)
+	if not basic.is_empty():
+		_heading(tr("Common")).name = "CommonTitle"
+		_body.add_child(_flow_of(basic))
 	_part_colours()
 	var recent: Array[PartLibrary.BrickColor] = []
+	var most: int = RECENT_ROW if common else RECENT_MOST
 	for code: int in SimpleTray.colours():
 		var colour: PartLibrary.BrickColor = library.colors.get(code)
-		if colour != null and recent.size() < RECENT_MOST and PartsBin._in_any_group(colour) \
+		if colour != null and recent.size() < most and PartsBin._in_any_group(colour) \
 				and not code in PartsBin.NOT_A_COLOUR:
 			recent.append(colour)
 	if not recent.is_empty():

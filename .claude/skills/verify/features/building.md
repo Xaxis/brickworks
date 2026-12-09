@@ -432,8 +432,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   the very spot the head's fold was (stepsbar: `FoldRail.at_edge` puts each head's fold
   (RAIL-FOLD_SIZE)/2 from the window's edge; it was at the rail's foot); a 150 ms slide to
   the rail's width (`SideDock._slide_zone`, none with Reduce motion). Commands `panel_left` (Ctrl+[),
-  `panel_right` (Ctrl+]), `panel_timeline`, `focus_model` (Ctrl+\, and Tab while the model
-  has the keys: Tab with a dialog over the frame goes into it, `FocusGuard._tab_in`) in View ›
+  `panel_right` (Ctrl+]), `panel_timeline`, `focus_model` (Ctrl+\; Tab never folds since
+  uxfixM, it moves the keys: `FocusGuard._tab_in`) in View ›
   Panels, handled in `Shell.handle_key`; kept as parts_open / frame_inspector /
   assistant_open / narrow_side / timeline_folded; `?panels=folded` (`--panels=folded`) opens
   every side folded. `sidefold probe` drives all of it at 1440x900, 1280x800 and 1100x700
@@ -668,8 +668,13 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   word (`LaidOut.hold_a_word`), the colours' "Only parts made in it" one line
   where the window leaves it room (its `whole`); a phone's row drops its words, then shrinks
   its pictures (`PhoneShell._share_row`); a sheet's tiles go fewer to a line
-  (`Sheet._fewer_columns`). `wide150 probe` (windowed) walks en/de/fr/es at
-  both sizes at 320, 390, 768, 1024 and 1280 wide, desktop and `--phone`.
+  (`Sheet._fewer_columns`), More's two across where a word would break
+  (`PhoneShell._more_columns`); a phone's top bar gives Redo, then Share's
+  word, to the name (`PhoneShell._share_top`), and the name is cut again as
+  its field narrows (`DocTabs.show_name`). `wide150 probe` (windowed) walks
+  en/de/fr/es at both sizes; 320 and 390 wide are laid out as a browser lays
+  them out, a phone's, 768, 1024 and 1280 the desktop's (its frame is laid out
+  from 760 x 560, reds5), `--phone` a tablet's.
 - `one command registry` (`src/core/commands.gd`, cmdregistry 2026-12-06):
   every command once, as a `Commands.Command` record (words, help, icon, key,
   group, run, can, ticked) bound in `Shell._define`, and every place it shows
@@ -1867,17 +1872,30 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   This? reads a name from a tooltip as none of its own. `Access` names the
   parts of Godot's own file dialog it leaves unnamed (the favourites'
   arrows, the bars between its panes, the kind of file). The
-  status line is a live region, read out as it is said. F6 from the model
-  goes into the frame, and Tab does while a screen reader runs (without one
-  Tab folds the panels, as before: `FocusGuard._tab_in`): the name field,
-  then (Tab in a field gives the keys back to the model, as the owner asked;
-  the next F6 goes on) the toolbar, the bin's buttons, tabs, parts and
-  colours, the view cube's buttons; Tab goes along, arrows walk a row or
-  the grid, Return presses, F6 goes back to the model. Under the studio's
+  status line is a live region, read out as it is said. Tab from the model
+  goes into the frame, always (uxfixM, uxaudit6 #4: it folded both panels
+  without a screen reader; `FocusGuard._tab_in`), and never folds a panel
+  (Ctrl+[, Ctrl+], Focus the model's Ctrl+\ do): the name field, then (Tab
+  in a field gives the keys back to the model, as the owner asked, the
+  model's ring drawn; the next Tab goes on) the toolbar, the bin's buttons,
+  tabs, parts and colours, the model's room (`FocusGuard.MODEL_STOP` on
+  `Main._over_model`: nothing focused, the keys the model's, an arrow turns
+  the view, the ring round the view), the view cube's buttons; arrows walk a
+  row or the grid, Return presses. F6 and Shift+F6 go from region to region,
+  `FocusGuard.regions` from `Main._keyboard_regions` (the app bar, the tool
+  bar, the left panel, the right column, the timeline, the model), each
+  region's first control; in a browser Ctrl+F6 (the browser keeps F6), and
+  the Keys sheet says which. Every control the keys are on is ringed by the
+  design system's ring (`FocusGuard.ring`, the theme's focus colour of light
+  or dark, FOCUS_OFFSET out): its own focus box, or FocusGuard's `FocusRing`
+  over the frame for one that draws none; a click leaves no ring. A part
+  taken by the keys says "Enter puts one down" (`EditVerbs.aimed_by_keys`).
+  `PROBE_SIZE=1440x900 tools/probe.sh uxfixm_keys_probe --pictures=DIR`
+  drives all of it, dark then light. Under the studio's
   frame (toolcolumn, 12-07) Tab and Shift+Tab walk its zones in their drawn
   order, `FocusGuard.zones` from `Main._keyboard_zones` (the app bar, the
-  tool bar, the left rail and panel, the tools' column, the view cube, the
-  right column, the timeline), round from the last to the first; Left and
+  tool bar, the left rail and panel, the tools' column, the model's room,
+  the view cube, the right column, the timeline), round from the last to the first; Left and
   Right walk the app bar and the tool bar (`FocusGuard.bars`) and a row
   marked `FocusGuard.along` (the parts' palette) round their ends; every
   button of the frame's bars, its menus, the left panel's tabs, the

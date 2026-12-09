@@ -68,6 +68,22 @@ const KEY_ACTIONS: Array = [
 	["select_cycle", "select the same colour, the same part, both, or all joined, in turn", 0],
 ]
 
+## A command with no key of its own that one of those keys does the same as:
+## its menu row and Find a command say that key ([method shown_key]). Help ›
+## Search the parts said none, while / did it (uxaudit5).
+const SAME_AS: Dictionary = {"search_parts": "search"}
+
+
+## The key that runs command [param name] now, as its row says it: its own,
+## else the key of the action it is the same as ([constant SAME_AS]); 0 for
+## none.
+static func shown_key(name: String) -> int:
+	var own_key: int = key_of(name)
+	if own_key == 0 and SAME_AS.has(name):
+		return key_of(str(SAME_AS[name]))
+	return own_key
+
+
 ## The key each of those 0s is done by: a press of it reaches the handlers
 ## as this one.
 const DONE_AS: Dictionary = {"part_left": SHIFT | KEY_R, "part_right": KEY_R,
@@ -715,7 +731,43 @@ static func tell(control: Control, template: String, property: StringName = &"to
 	var told: Dictionary = control.get_meta(&"key_words", {})
 	told[property] = template
 	control.set_meta(&"key_words", told)
-	control.set(property, filled(template, true))
+	control.set(property, _told(template, property))
+
+
+## A template told as [param property] wants it: a name read out in the
+## one grammar ([method spoken_of]), anything else as the menus write it.
+static func _told(template: String, property: StringName) -> String:
+	return spoken_of(template) if property == &"accessibility_name" else filled(template, true)
+
+
+## What a screen reader says for a control with [param words] that does
+## [param action]: "Undo, Ctrl+Z", its key as the menus write it, or the
+## words alone where it has none. The one grammar a control says its key in
+## (uxaudit6 #9): never "Undo   Ctrl+Z", "Hide the left panel (Ctrl+[)",
+## "Undo: Ctrl-Z" or "turn the other way: shift-R".
+static func spoken(words: String, action: String) -> String:
+	var key: String = written(action) if has(action) else ""
+	return words if key.is_empty() else "%s, %s" % [words, key]
+
+
+## [param template]'s words said as [method spoken] says them: each
+## {action} taken out of the words, with the brackets or the comma it stood
+## in, and its key said after them ("Hide the left panel ({panel_left})" is
+## "Hide the left panel, Ctrl+["). An action with no key says nothing, never
+## its row in the menus, which is a tooltip's help, not a name.
+static func spoken_of(template: String) -> String:
+	var keys := PackedStringArray()
+	for found: RegExMatch in _token.search_all(template):
+		var action: String = found.get_string(2)
+		var key: String = written(action) if has(action) else ""
+		if not key.is_empty():
+			keys.append(key)
+	var words: String = _token.sub(template, "", true).replace("()", "").strip_edges()
+	words = _spaces.sub(words, " ", true).trim_suffix(":").trim_suffix(",").strip_edges()
+	return words if keys.is_empty() else "%s, %s" % [words, ", ".join(keys)]
+
+
+static var _spaces: RegEx = RegEx.create_from_string(r"\s{2,}")
 
 
 ## Everything [method tell] said under [param root], with the keys as they
@@ -725,4 +777,4 @@ static func retell(root: Node) -> void:
 		if node.has_meta(&"key_words"):
 			var told: Dictionary = node.get_meta(&"key_words")
 			for property: StringName in told:
-				node.set(property, filled(str(told[property]), true))
+				node.set(property, _told(str(told[property]), property))

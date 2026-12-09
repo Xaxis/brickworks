@@ -71,11 +71,12 @@ func setup(count: int) -> void:
 		# As narrow as the row lays it: a LineEdit is four "M"s wide by
 		# itself, 92 px at this size, and eight of them ran off the card.
 		box.add_theme_constant_override("minimum_character_width", 0)
-		# Each box drawn whole, as a box: the engine's field is a faint fill
-		# that an empty row all but vanished into on the card.
-		box.add_theme_stylebox_override("normal", _face(Color(1, 1, 1, 0.07), Color(1, 1, 1, 0.3), 1, true))
-		box.add_theme_stylebox_override("read_only", _face(Color(1, 1, 1, 0.03), Color(1, 1, 1, 0.16), 1, true))
-		box.add_theme_stylebox_override("focus", _face(Color(0, 0, 0, 0), Look.ACCENT, 2, false))
+		# Each box drawn whole, as a box: the theme's Field (its ground, its
+		# edge and the keyboard's ring), light or dark as the card is. The
+		# engine's field was a faint fill an empty row all but vanished into,
+		# and the white faces of its own after it vanished on a light card
+		# (themefaces).
+		box.theme_type_variation = &"Field"
 		box.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
 		box.select_all_on_focus = true
 		box.keep_editing_on_text_submit = true
@@ -222,19 +223,6 @@ func _gaps(n: int) -> float:
 ## A long even code is read in halves, as the email prints it.
 func _halves(n: int) -> bool:
 	return n >= 6 and n % 2 == 0
-
-
-## A box's face: [param fill], an edge [param width] px in [param edge],
-## round corners; [param center] false for the focus ring drawn over it.
-static func _face(fill: Color, edge: Color, width: int, center: bool) -> StyleBoxFlat:
-	var face := StyleBoxFlat.new()
-	face.bg_color = fill
-	face.draw_center = center
-	face.border_color = edge
-	face.set_border_width_all(width)
-	face.set_corner_radius_all(8)
-	face.set_content_margin_all(2)
-	return face
 
 
 static func _digits(text: String) -> String:
