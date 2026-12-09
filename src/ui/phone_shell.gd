@@ -2046,7 +2046,12 @@ func _lay_strip() -> void:
 		_strip.position = rect.position
 	if _strip.size != rect.size:
 		_strip.size = rect.size
-	var said: String = _strip_words.atr(status_words())
+	# Said in the language here, by the translation itself: the label's own
+	# atr() gives its words back untouched while it draws nothing in the
+	# language (AUTO_TRANSLATE_MODE_DISABLED, above), so every line of a
+	# phone's status was English, "Undid: placed Plate 1×2" under German
+	# (reds5, since 4f1f2b692).
+	var said: String = TranslationServer.translate(status_words())
 	var inner: float = rect.size.x - _strip.get_theme_stylebox("panel").get_minimum_size().x
 	if said != str(_strip_fit[0]) or not is_equal_approx(float(_strip_fit[1]), inner):
 		var font: Font = _strip_words.get_theme_font("font")
