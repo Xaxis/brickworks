@@ -75,7 +75,14 @@ func _run() -> void:
 	await _click_control(chosen)
 	_check("clicking one puts it on the figure: %s" % torso_id,
 		_figures.figure.parts["torso"] == torso_id)
-	# A colour, by clicking its swatch in the one colour picker (polish5).
+	# A colour, by clicking its swatch in the one colour picker (polish5),
+	# once the part's set counts are in: they fill its colours again, and a
+	# swatch found before then moved under the pointer (Blue was clicked).
+	for _n: int in 600:
+		if _library.colour_sets_of(_figures._palette.part) != null:
+			break
+		await process_frame
+	await _frames(6)
 	var blue: Control = _figures.colour_swatch(272)
 	if blue != null:
 		await _click_control(blue)
@@ -410,7 +417,18 @@ func _click_control(control: Control) -> void:
 	if scroll != null:
 		(scroll as ScrollContainer).ensure_control_visible(control)
 		await _frames(3)
-	await _click_at(control.get_global_rect().get_center())
+	# Where it is drawn, once it has stopped moving: a list scrolled to it
+	# glides there, and a swatch clicked where it was three frames in was
+	# its neighbour by the press (Blue for Dark Blue). The builder is a
+	# dialog on a layer at the surfaces' scale (BwPanel).
+	var was: Rect2 = Rect2()
+	for _n: int in 120:
+		var now: Rect2 = _main.call("drawn_rect", control)
+		if now == was:
+			break
+		was = now
+		await process_frame
+	await _click_at(was.get_center())
 
 
 func _key(code: Key, text: String = "") -> void:

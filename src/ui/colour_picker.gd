@@ -340,15 +340,6 @@ func light(code: int) -> void:
 			(one as Tile).queue_redraw()
 
 
-## [param code]'s swatch ([method swatch]) scrolled into sight in its own
-## scroll, for a host's check to press it as a person would; null for none.
-func reveal(code: int) -> Control:
-	var tile: Control = swatch(code)
-	if tile != null and _scroll != null:
-		_scroll.ensure_control_visible(tile)
-	return tile
-
-
 ## A row of swatches' height with its gap, a part's colour with its sets'
 ## line under its name: for a host that shows a few rows of it at once.
 func row_tall() -> float:

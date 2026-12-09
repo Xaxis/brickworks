@@ -1004,10 +1004,12 @@ func _say_colour() -> void:
 	_palette.light(int(figure.colours[_slot]))
 
 
-## The swatch of [param code] in the slot's colours, scrolled into sight:
-## for a check to press it as a person would.
+## The swatch of [param code] in the slot's colours, for a check to scroll
+## to and press as a person would. Scrolled here too, a check's own scroll
+## to it before its layout caught up went past it by as much again: the
+## list stood at its foot and Dark Blue was out of sight above.
 func colour_swatch(code: int) -> Control:
-	return _palette.reveal(code)
+	return _palette.swatch(code)
 
 
 func _choose_colour(code: int) -> void:
