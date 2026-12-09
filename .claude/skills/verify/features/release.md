@@ -528,9 +528,12 @@ that offers each system its own build. The cycle and its cadence are
   with the packages, and refuses one that lacks a kind a copy updates from
   (`missing_update_kinds`: AppImage, tar.xz, .deb, DMG, installer);
   `tools/release.py latest --check FILE` reads one as the app would.
-- `update notice`: "Brickworks 0.17.0 is out" (or "is ready") above the
-  model, in UpdateOffer's look: What's new (the release notes' first
-  paragraph), Update and restart, Later. Where the copy cannot write its
+- `update notice`: "Brickworks 0.17.0 is out" (or "is ready") as a line of
+  the bell's list (Notices, since the studio's frame keeps the strip over the
+  model down), the release notes' first 140 letters under it (reds5), and
+  Update and restart; the strip itself (UpdateNotice: What's new, Update and
+  restart, Later) shows only where there is no frame. `updater_probe` opens
+  the bell's list and reads the line. Where the copy cannot write its
   install, the button reads Download and opens brickworks.diy/download; a
   copy installed from the .deb (in /usr/lib/brickworks) is never swapped:
   Update and restart runs `pkexec /usr/bin/apt-get install -y` on the
