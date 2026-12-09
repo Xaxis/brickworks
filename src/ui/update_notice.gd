@@ -134,7 +134,7 @@ func _show() -> void:
 	# it, in the muted ink under the words: the strip's What's new never
 	# showed there, and Update and restart was asked blind (reds5).
 	Notices.post("update", _words.text, "" if _go.disabled else _go.text, _pressed,
-		Updates.whats_new(found, NOTES_IN_LIST), "download")
+		Updates.whats_new(found, NOTES_IN_LIST), "download", false, true)
 
 
 func _pressed() -> void:
