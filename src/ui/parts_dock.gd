@@ -136,6 +136,10 @@ const FINGER_PICTURE := 0.62
 const FINGER := 44.0
 ## Room under a tile's picture for its name (two lines) and number.
 const TILE_WORDS := 56.0
+## Folded on a short sheet (fold_filters): the name's two lines alone, under a
+## picture this share of the tile's width.
+const TILE_WORDS_FOLDED := 38.0
+const FOLDED_PICTURE := 0.55
 ## A row of the list, at a desk and under a finger.
 const ROW_TALL := 48.0
 const ROW_FINGER := 60.0
@@ -1282,6 +1286,9 @@ func fold_filters(yes: bool) -> void:
 		_filter.set_pressed_no_signal(false)
 	_say_status()
 	_light_places()
+	# Its tiles shorter, their names alone (Grid.relayout).
+	if _grid != null and _grid.is_inside_tree():
+		_grid.relayout(false)
 
 
 func _filter_lit() -> void:
@@ -2589,6 +2596,9 @@ class Cell extends Button:
 	var tile: ThumbTile
 	var name_label: Label
 	var number_label: Label
+	## Its name alone under its picture, its number left out (a folded
+	## sheet's tiles, PartsDock.fold_filters): set by the grid before lay.
+	var short_words: bool = false
 	var badge: Button
 	## Under a finger the count is a fingertip square, as every target is
 	## (phone_flow: "its +N a fingertip"), drawn bare, its pill only the size
@@ -2679,7 +2689,12 @@ class Cell extends Button:
 			# The picture as tall as the tile leaves it over its words, up to
 			# square: a finger's tiles are shorter than wide (Grid.relayout),
 			# the picture drawn whole in the middle (ThumbTile.square_of).
-			var tall: float = clampf(cell.y - pad - 1.0 - line * 2.0 - _line_tall(number_label), 8.0, square)
+			# No number on a folded sheet's tiles (Grid.relayout).
+			var folded_words: bool = short_words
+			if number_label.visible == folded_words:
+				number_label.visible = not folded_words
+			var tall: float = clampf(cell.y - pad - 1.0 - line * 2.0
+				- (0.0 if folded_words else _line_tall(number_label)), 8.0, square)
 			tile.position = Vector2(pad, pad)
 			tile.size = Vector2(square, tall)
 			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -2888,7 +2903,14 @@ class Grid extends Control:
 			# (phone.png): a square one left a phone's half sheet one row and
 			# a sliver, and on its side none whole.
 			var picture: float = roundf(wide * PartsDock.FINGER_PICTURE) if dock.by_finger else wide - 10.0
-			cell = Vector2(wide, picture + PartsDock.TILE_WORDS)
+			var words: float = PartsDock.TILE_WORDS
+			# Folded on a short sheet (fold_filters, a phone on its side): its
+			# name alone under a shorter picture, two rows in sight; its number
+			# is the finger held on it (the tile's tooltip).
+			if dock.folded:
+				picture = roundf(wide * PartsDock.FOLDED_PICTURE)
+				words = PartsDock.TILE_WORDS_FOLDED
+			cell = Vector2(wide, picture + words)
 		_bar.position = Vector2(size.x - bar_w, 0.0)
 		_bar.size = Vector2(bar_w, size.y)
 		if rebind:
@@ -2947,11 +2969,13 @@ class Grid extends Control:
 			if one == null:
 				one = free.pop_back()
 				one.depth = int(_items[at][2])
+				one.short_words = dock.folded
 				one.lay(cell, dock.as_list)
 				one.bind(_items[at], at, colour, dock.thumbnails, _star)
 				if not one.key.is_empty():
 					one.show_left(dock.set_left(one.key))
-			elif one.size != cell or one.listed != dock.as_list:
+			elif one.size != cell or one.listed != dock.as_list or one.short_words != dock.folded:
+				one.short_words = dock.folded
 				one.lay(cell, dock.as_list)
 			var column: int = at % columns
 			var row: int = at / columns

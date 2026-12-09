@@ -1034,7 +1034,18 @@ async function everySheet(D, page) {
 /// The way home and a comment: the header's Brickworks (the way to the feed), the feed, then the
 /// model just shared, its Comments tab, a comment typed by finger and sent.
 async function homeAndComment(D, page, link) {
-  const from = await press(D, page, "app_home", 5);
+  let from = await press(D, page, "app_home", 5);
+  // A touch screen's one menu button (uxfixI): Back to brickworks.diy is its row.
+  if (from === null && (from = await press(D, page, "app_menu", 4)) !== null) {
+    const rows = await until(page, (now) => (now.app_menu || []).length > 0, 6).then((now) => now.app_menu || []);
+    const back = rows.filter((r) => r !== "-").findIndex((r) => /^Back to /.test(r)) + 1;
+    if (back > 0) {
+      for (let n = 0; n < back; n++) { await page.keyboard.press("ArrowDown"); await page.waitForTimeout(250); }
+      await page.keyboard.press("Enter");
+    } else {
+      from = null;
+    }
+  }
   if (from === null) {
     await dead(D, page, "home", "no way home to the feed in the studio's header");
     await page.goto(withBypass(`${site}/`), { waitUntil: "domcontentloaded", timeout: 120000 });
