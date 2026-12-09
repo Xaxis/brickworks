@@ -154,12 +154,38 @@ func _run() -> void:
 		return
 	await _search_key()
 	await _challenge()
+	# A model of the person's own (the first visit's car is an example, and
+	# Simple starts a sketch over an example nobody has touched).
+	await _import("sports_car.ldr")
+	_check("the sports car is open (%s, %d parts)" % [(_main.get("_store") as ModelStore).title,
+		(_main.get("_world") as BrickWorld).brick_count()], (_main.get("_world") as BrickWorld).brick_count() > 20)
 	await _simple_words()
 	await _booklet_words()
 	await _apart()
 	await _dot()
 	ThemeChoice.choose("system")
 	_finish()
+
+
+## res://models/[param file] opened as File › Import › LDraw model… opens one:
+## the file dialog's choice handed to its picker (ModelFilePicker.take), in a
+## tab of its own beside a model of somebody's. Waited for until the window's
+## tabs have one more, or its one untouched tab holds it, and it is laid.
+func _import(file: String) -> void:
+	var before: Array = _main.call("tabs_state")["titles"]
+	_bar.call("_import")
+	await _frames(2)
+	var picker: Node = _bar.get("_picker")
+	for dialog: Node in picker.find_children("*", "FileDialog", true, false):
+		(dialog as Window).hide()
+	picker.call("take", FileAccess.get_file_as_bytes("res://models/" + file), file)
+	for _n: int in 1200:
+		await process_frame
+		var now: Array = _main.call("tabs_state")["titles"]
+		if int(_bar.get("opening")) == 0 and now != before \
+				and (_main.get("_world") as BrickWorld).brick_count() > 20:
+			break
+	await _settle()
 
 
 func _finish() -> void:
@@ -383,21 +409,9 @@ func _booklet_words() -> void:
 
 func _apart() -> void:
 	print("\nthe same file imported twice")
-	var bytes: PackedByteArray = FileAccess.get_file_as_bytes("res://models/house.ldr")
 	var titles: Array = []
 	for n: int in 2:
-		_bar.call("_import")
-		await _frames(2)
-		var picker: Node = _bar.get("_picker")
-		for dialog: Node in picker.find_children("*", "FileDialog", true, false):
-			(dialog as Window).hide()
-		# As the file dialog's file_selected hands it over (ModelFilePicker.ask).
-		picker.call("take", bytes, "house.ldr")
-		for _n: int in 900:
-			await process_frame
-			if int(_bar.get("opening")) == 0 and (_main.get("_world") as BrickWorld).brick_count() > 20:
-				break
-		await _settle()
+		await _import("house.ldr")
 		titles = _main.call("tabs_state")["titles"]
 	_check("two imports of house.ldr: tabs %s, the second \"House 2\"" % str(titles),
 		titles.size() >= 3 and str(titles[titles.size() - 2]) == "House" and str(titles[titles.size() - 1]) == "House 2")
