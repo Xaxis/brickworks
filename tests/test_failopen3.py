@@ -259,20 +259,30 @@ def test_a_check_out_txt_lists_that_said_its_check_still_passes():
 
 # --- G3: parse_gate.sh and a deleted class named, not called -----------------------------------
 
+# The gate's reader (tools/release/parse_all.gd -- LIST) as Godot runs it: a script that names
+# Foo with src/foo.gd gone does not parse, at its file and line; every other one does.
 GODOT_PARSE = """#!/bin/bash
-for a in "$@"; do last=$a; done
-case " $* " in *" --check-only "*) ;; *) exit 0 ;; esac
-for a in "$@"; do [ "$prev" = --script ] && f=$a; prev=$a; done
-grep -q 'Foo' "$f" && ! [ -f src/foo.gd ] && { echo "SCRIPT ERROR: Parse Error: Identifier \\"Foo\\" not declared in the current scope."; exit 1; }
-echo checked >> "${GODOT_SAW:-/dev/null}"
-exit 0
+case " $* " in *" --script tools/release/parse_all.gd -- "*) ;; *) exit 0 ;; esac
+for a in "$@"; do list=$a; done
+n=0; good=0
+while read -r f; do
+  n=$((n + 1))
+  line=$(grep -n -m1 'Foo' "$f" | cut -d: -f1)
+  if [ -n "$line" ] && ! [ -f src/foo.gd ]; then
+    echo "$f:$line: Parse Error: Identifier \\"Foo\\" not declared in the current scope."
+  else
+    echo "parsed $f"; good=$((good + 1))
+  fi
+done < "$list"
+echo "parse_all: $good of $n scripts parse in 0.1 s"
+[ "$good" = "$n" ]
 """
 
 
 def _parse_yard(t: Path, user: str) -> tuple[Path, dict]:
     r = t / "repo"
     r.mkdir()
-    _copy(r, "tools/release/parse_gate.sh", "tools/callcheck.py")
+    _copy(r, "tools/release/parse_gate.sh", "tools/release/parse_all.gd", "tools/callcheck.py")
     _write(r, "tools/fresh_import.sh", "#!/bin/bash\nexit 0\n", 0o755)
     _write(r, "src/foo.gd", "class_name Foo\nextends RefCounted\nfunc bar() -> int:\n\treturn 1\n")
     _write(r, "src/other.gd", "extends Node\n")
@@ -306,7 +316,7 @@ def test_a_deleted_class_that_a_script_only_names_is_parsed_there():
         _git(r, "commit", "-qm", "Foo taken out; user.gd still makes one")
         out = subprocess.run(["bash", str(r / "tools/release/parse_gate.sh"), str(r), "HEAD^1"], cwd=r, env=env,
                              capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
-        assert out.returncode == 3 and "src/user.gd" in out.stdout, out.stdout
+        assert out.returncode == 3 and "src/user.gd:2: Parse Error" in out.stdout, out.stdout
 
 
 def test_a_deleted_script_nobody_names_passes_and_says_so():

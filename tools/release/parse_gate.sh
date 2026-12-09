@@ -50,20 +50,30 @@ fi
 # said nothing, and nothing read as "N GDScript files parse" (2026-11-30, at
 # a load of 100+ for hours). Exit 2 says it never ran to its end, 3 that a
 # script does not parse.
-OUT=$(XDG_DATA_HOME="$PWD/.scratch-data" ~/.claude/claude-core/bin/heavy bash -c '
-  for f in '"$(echo $FILES)"'; do
-    said=$(timeout 120 godot --headless --path . --check-only --script "$f" 2>&1); code=$?
-    errors=$(grep -E "Parse Error|Compile Error" <<< "$said" | sed "s|^|$f: |")
-    if [ -n "$errors" ]; then echo "$errors"
-    elif [ "$code" = 0 ]; then echo "parsed $f"
-    else echo "not checked $f: godot ended exit $code with no verdict$([ "$code" = 124 ] && echo ", at its 120 s timeout")"; fi
-  done' 2>&1); code=$?
-ERRORS=$(grep -E "Parse Error|Compile Error" <<< "$OUT")
+# One Godot reads them all (tools/release/parse_all.gd). A `godot
+# --check-only --script F` a file was a whole start each, and each compiled
+# most of the project again through the classes F names: rel-m410's 506
+# files took 60 minutes of the train at 7 s a file (2026-12-09); one Godot
+# read the same tree's 509 in 97 s at a load of 106. Its lines name the file
+# and line of each error, which may be a script the changed one uses.
+READER=tools/release/parse_all.gd
+[ -f "$READER" ] || { echo "parse gate: NEVER RAN: $PWD has no $READER to read the scripts with"; exit 2; }
+LIST=$(mktemp); trap 'rm -f "$LIST"' EXIT
+echo "$FILES" > "$LIST"
+OUT=$(XDG_DATA_HOME="$PWD/.scratch-data" ~/.claude/claude-core/bin/heavy timeout 1200 \
+  godot --headless --path . --script "$READER" -- "$LIST" 2>&1); code=$?
+# The reader's own lines, FILE:LINE: Parse Error. Godot's SCRIPT ERROR lines
+# on stderr say the same without the file; they are the verdict only if the
+# reader said none (it never reached its logger).
+ERRORS=$(grep -E '^[^ ]+:[0-9]+: (Parse|Compile) Error' <<< "$OUT" | awk '!seen[$0]++')
+[ -n "$ERRORS" ] || ERRORS=$(grep -E "Parse Error|Compile Error" <<< "$OUT")
+ERRORS=$(printf '%s\n%s' "$ERRORS" "$(grep '^not parsed ' <<< "$OUT")" | awk 'NF')
 if [ -n "$ERRORS" ]; then echo "PARSE ERRORS:"; echo "$ERRORS"; exit 3; fi
 want=$(echo $FILES | wc -w); got=$(grep -c '^parsed ' <<< "$OUT")
-if [ "$code" != 0 ] || [ "$got" != "$want" ]; then
-  echo "parse gate: NEVER RAN to its end: $got of $want GDScript files checked, heavy's run ended exit $code:"
+said=$(grep -E '^parse_all: [0-9]+ of [0-9]+ scripts parse' <<< "$OUT")
+if [ "$code" != 0 ] || [ "$got" != "$want" ] || [ -z "$said" ]; then
+  echo "parse gate: NEVER RAN to its end: $got of $want GDScript files checked, heavy's run ended exit $code$([ "$code" = 124 ] && echo ", at its 1200 s timeout"):"
   grep -vE '^parsed ' <<< "$OUT" | tail -5 | sed 's/^/  /'
   exit 2
 fi
-echo "parse gate: $want GDScript files parse, and every call names a method that is there"
+echo "parse gate: $want GDScript files parse (one Godot, ${said##* in }), and every call names a method that is there"

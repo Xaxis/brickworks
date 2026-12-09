@@ -344,10 +344,15 @@ What each one guards against, all learned the hard way on 2026-10-13:
 - `parse_gate.sh` parses every GDScript file the merge changed. Two units
   each added a `"dome"` key to one dictionary, git merged both without a
   conflict, and Godot could not parse `assistant.gd`. The tool-list probe
-  hung on it rather than failing. It runs `tools/callcheck.py` over every
+  hung on it rather than failing. One Godot reads them all
+  (`parse_all.gd`, each file loaded again by itself apart from the cache)
+  and names each error's file and line: a `godot --check-only` a file
+  compiled most of the project again each time, 7 s a file, and rel-m410's
+  506 files took 60 minutes of its train (2026-12-09). It runs `tools/callcheck.py` over every
   script first (exit 3, `CALL ERRORS:`), as `MERGE_GATES=ship` merges reach
   it only at ship. It passes only on a `parsed FILE` mark for every file,
-  printed when Godot read it and exited 0, and keeps heavy's stderr: exit 3
+  printed when Godot loaded it valid and said no error, with the reader's
+  last line (`parse_all: N of M scripts parse`) and Godot's exit 0, and keeps heavy's stderr: exit 3
   is a script that does not parse, exit 2 (`NEVER RAN`) a check that did
   not run to its end (no slot, its import unfinished, Godot killed or
   crashed). Read stdout alone, a check heavy gave no slot said nothing,
