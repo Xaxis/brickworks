@@ -3461,6 +3461,11 @@ func edit_steps(op: String) -> void:
 		bar.say(said)
 
 
+## What a step edit that changed nothing says: a session over MCP
+## (AppTools._steps_why) tells why after it.
+const AS_THEY_WERE := "The steps are as they were"
+
+
 ## The same edit for [param ids], or the step [param at]: what the
 ## selection and the timeline give, or what a session over MCP names by
 ## number (AppTools). Returns what was done, or why nothing was. With
@@ -3477,7 +3482,7 @@ func change_steps(op: String, ids: Array, at: Instructions.Step, ask: bool = fal
 
 func _change_steps_now(op: String, ids: Array, at: Instructions.Step, ask: bool) -> String:
 	if read_only:
-		return "this model is open to look at, not to change"
+		return "This model is open to look at, not to change"
 	var waits: String = _steps_wait()
 	if not waits.is_empty():
 		return waits
@@ -3536,7 +3541,7 @@ func _change_steps_now(op: String, ids: Array, at: Instructions.Step, ask: bool)
 	# Any step, for the selection (steps3): one of the section they are in.
 	if op == "to" and int(where[1]) < 0:
 		_take_back(undo)
-		return "step %d has no step of the model's own to put them in" % number
+		return "Step %d has no step of the model's own to put them in" % number
 	if op == "to" and AuthorSteps.outside(world, ids, level, str(where[0]), skip) > 0:
 		_take_back(undo)
 		return _not_in_step(number, str(where[0]), ids, level, skip)
@@ -3591,7 +3596,7 @@ func _change_steps_now(op: String, ids: Array, at: Instructions.Step, ask: bool)
 	undo.append_array(BookletLooks.follow(world, looked, skip, taken))
 	undo = AuthorSteps.squash(undo, world)
 	if undo.is_empty():
-		return "the steps are as they were"
+		return AS_THEY_WERE
 	# Where they are now, read off the booklet's plan, as the timeline and
 	# edit_steps's list number them. Worked out from the edit instead, "moved
 	# 236 parts to step 1" was said of parts the booklet had put in steps 1
@@ -3601,36 +3606,38 @@ func _change_steps_now(op: String, ids: Array, at: Instructions.Step, ask: bool)
 	if now.is_empty():
 		now = [number, number]
 	# Each a line of its own for the languages (locale/*.po), joined by "; ".
+	# A sentence, as the status line says it (test_bar_words); the history
+	# keeps it as its other lines are, "Undid: moved 1 part..." (_history_words).
 	var first: int = int(now[0])
 	var last: int = int(now[1])
 	var words: String = ""
 	match op:
 		"prev", "next":
-			words = ("moved %s to the previous step" if op == "prev"
-				else "moved %s to the next step") % _parts(count) + "; " + _now_in(now)
+			words = ("Moved %s to the previous step" if op == "prev"
+				else "Moved %s to the next step") % _parts(count) + "; " + _now_in(now)
 		"to":
 			if at.callout_step > 0:
-				words = "moved %s to the %s's step %d, in step %d" % [_parts(count), at.assembly,
+				words = "Moved %s to the %s's step %d, in step %d" % [_parts(count), at.assembly,
 					at.callout_step, first]
 			elif first == last:
-				words = "moved %s to step %d" % [_parts(count), first]
+				words = "Moved %s to step %d" % [_parts(count), first]
 			else:
-				words = "moved %s to steps %d to %d" % [_parts(count), first, last]
+				words = "Moved %s to steps %d to %d" % [_parts(count), first, last]
 			words += _built_before(planned, now, ids, level, str(where[0]), skip)
 		"new":
-			words = "made a new step of %s" % _parts(count) + "; " + _now_in(now)
+			words = "Made a new step of %s" % _parts(count) + "; " + _now_in(now)
 		"earlier", "later":
-			words = ("put step %d earlier" if op == "earlier" else "put step %d later") % number \
+			words = ("Put step %d earlier" if op == "earlier" else "Put step %d later") % number \
 				+ "; " + "it is step %d now" % first
 		"merge":
-			words = "merged step %d with the next" % number
+			words = "Merged step %d with the next" % number
 			if first != number:
 				words += "; " + "it is step %d now" % first
 		"delete":
-			words = "took out step %d; its parts are in step %d" % [number, first]
+			words = "Took out step %d; its parts are in step %d" % [number, first]
 	if not now.is_empty():
 		number = int(now[0])
-	builder.record(undo, words)
+	builder.record(undo, _history_words(words))
 	if not ensured.is_empty():
 		builder.last_step()["ensured"] = ensured
 	# The other copies of a sub-model built in steps of its own take the edit
@@ -3667,22 +3674,28 @@ func _held_apart(op: String, number: int, section: String, step: int, skip: Dict
 		var line: String = store.retrieve_between(section, before, step)
 		return "" if line.is_empty() else _stays(number, line)
 	var line: String = store.retrieve_between(section, step, after) if after >= 0 else ""
-	return "" if line.is_empty() else ("step %d stays: the next begins with “%s”, so in LPub3D "
+	return "" if line.is_empty() else ("Step %d stays: the next begins with “%s”, so in LPub3D "
 		+ "and MLCad, put in it, this step's parts would never be shown") % [number, line]
 
 
 ## Why step [param number] and the next, which begins with [param line] (a
 ## buffer's RETRIEVE), are not made one ([method _held_apart]).
 static func _apart(number: int, line: String) -> String:
-	return ("step %d and the next stay apart: the next begins with “%s”, so in LPub3D and "
+	return ("Step %d and the next stay apart: the next begins with “%s”, so in LPub3D and "
 		+ "MLCad, as one step, step %d's parts would never be shown") % [number, line, number]
 
 
 ## Why step [param number], which begins with [param line] (a buffer's
 ## RETRIEVE), is not put in the step before it ([method _held_apart]).
 static func _stays(number: int, line: String) -> String:
-	return ("step %d stays: it begins with “%s”, so in LPub3D and MLCad, put in the step "
+	return ("Step %d stays: it begins with “%s”, so in LPub3D and MLCad, put in the step "
 		+ "before, that step's parts would never be shown") % [number, line]
+
+
+## A step edit's sentence as the history keeps it, with the history's other
+## lines: "Undid: moved 1 part to step 3", never "Undid: Moved".
+static func _history_words(words: String) -> String:
+	return words.left(1).to_lower() + words.substr(1)
 
 
 ## Why an edit that made two steps a RETRIEVE stands between one is not
@@ -3773,9 +3786,9 @@ func _not_in_step(number: int, section: String, ids: Array, level: String,
 		skip: Dictionary) -> String:
 	var planned: Array[Instructions.Step] = Instructions.plan(world, library, skip, {}, true)
 	var picked: Dictionary = AuthorSteps._selected(world, ids, level, skip)
-	var said := PackedStringArray([("step %d is one of the model's own steps" % number)
+	var said := PackedStringArray([("Step %d is one of the model's own steps" % number)
 		if section.is_empty()
-		else "step %d is one of the %s's steps" % [number, Instructions._name_of(section)]])
+		else "Step %d is one of the %s's steps" % [number, Instructions._name_of(section)]])
 	for other: String in picked:
 		if other == section:
 			continue
@@ -3883,7 +3896,7 @@ func change_look(op: String, at: Instructions.Step, fields: Dictionary = {}) -> 
 
 func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> String:
 	if read_only:
-		return "this model is open to look at, not to change"
+		return "This model is open to look at, not to change"
 	var waits: String = _steps_wait()
 	if not waits.is_empty():
 		return waits
@@ -4321,7 +4334,7 @@ func page_setup_shown(shown: bool) -> void:
 ## BookletSheet.change takes.
 func page_setup(fields: Dictionary) -> String:
 	if read_only:
-		return "this model is open to look at, not to change"
+		return "This model is open to look at, not to change"
 	# The whole call is checked before anything is done: a style taken away
 	# by a call refused for another field stayed gone (ps2review).
 	var gone: String = str(fields.get("remove_style", "")).strip_edges()
@@ -4476,7 +4489,7 @@ func page_setup(fields: Dictionary) -> String:
 ## pictures and arrows are moved to first, as change_look moves them.
 func place_pages(placed: Array, words: String) -> String:
 	if read_only:
-		return "this model is open to look at, not to change"
+		return "This model is open to look at, not to change"
 	# A step a lock holds is passed by, as change_look refuses it (ptfix).
 	var free: Array = []
 	var passed: Array = []
@@ -4623,12 +4636,12 @@ func _close_step(level: String, skip: Dictionary, as_shown: bool = false) -> Str
 		else _section_numbers(planned, level)
 	var made: int = int(now[1]) if not now.is_empty() else 0
 	if undo.is_empty():
-		return ("step %d is done: the next part starts step %d" % [made, made + 1]) \
-			if made > 0 else "put a part down first: a step is the parts put down since the last"
-	var words: String = "step %d: %s; the next part starts step %d" % [made,
+		return ("Step %d is done: the next part starts step %d" % [made, made + 1]) \
+			if made > 0 else "Put a part down first: a step is the parts put down since the last"
+	var words: String = "Step %d: %s; the next part starts step %d" % [made,
 		_parts(closed.size()), made + 1] if ensured.is_empty() \
-		else "step %d is done: the next part starts step %d" % [made, made + 1]
-	builder.record(undo, words)
+		else "Step %d is done: the next part starts step %d" % [made, made + 1]
+	builder.record(undo, _history_words(words))
 	# A step done: a quiet chime (FeelEvents).
 	FeelEvents.fire(FeelEvents.DONE, {"step": made})
 	# The worked-out steps made the model's own, its copies' with them, as
@@ -4661,7 +4674,7 @@ func _steps_wait() -> String:
 	# be planned with them where they stood, not where they go. So a step
 	# edit waits for the move, as it waits for a copy in hand.
 	if builder != null and (builder.is_carrying() or builder.holds_lifted_figure()):
-		return "the parts in hand are in no step: put them down, or press Escape, first"
+		return "The parts in hand are in no step: put them down, or press Escape, first"
 	return ""
 
 
@@ -4684,9 +4697,9 @@ func _steps_wait() -> String:
 ## press) that is asked first, how many said, and else said after.
 func _plan_again(skip: Dictionary, ask: bool = false) -> String:
 	if store._live_source() != null:
-		return "these are the steps of the file's author, kept as they made them"
+		return "These are the steps of the file's author, kept as they made them"
 	if not AuthorSteps.any(world, skip):
-		return "the steps are worked out already, from the model as it is"
+		return "The steps are worked out already, from the model as it is"
 	var was: Dictionary = world.step_looks.duplicate(true)
 	var whose: bool = world.steps_own
 	var own: int = BookletLooks.own_count(was)
@@ -4710,20 +4723,20 @@ func _plan_again(skip: Dictionary, ask: bool = false) -> String:
 					return entry["looks"] != world.step_looks
 			return true)
 	if undo.is_empty():
-		return "the steps are as they were"
+		return AS_THEY_WERE
 	var shared: int = own - BookletLooks.own_count(world.step_looks)
 	if shared > 0 and ask:
 		_take_back(undo)
 		_ask_plan(shared, own)
 		return ""
-	var words: String = "worked the steps out again from the model as it is"
+	var words: String = "Worked the steps out again from the model as it is"
 	if shared > 0:
-		words = ("worked the steps out again from the model as it is: %d of the %d steps with "
+		words = ("Worked the steps out again from the model as it is: %d of the %d steps with "
 			+ "a name, notes or a page of their own share a step with another now, where one "
 			+ "name and page stand") % [shared, own]
 	elif own > 0:
-		words = "worked the steps out again from the model as it is, each step's name, notes and page with its parts"
-	builder.record(undo, words)
+		words = "Worked the steps out again from the model as it is, each step's name, notes and page with its parts"
+	builder.record(undo, _history_words(words))
 	store.adopt()
 	store.touch()
 	(app.get("_steps") as StepsBar).replan()

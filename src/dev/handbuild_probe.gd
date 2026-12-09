@@ -1472,7 +1472,7 @@ func _author_steps() -> void:
 	_check("Shift-] puts the selected part in the next step, with the blue brick "
 		+ "(yellow %d, blue %d; \"%s\")" % [_step(yellow), _step(blue), bar._status.text],
 		_step(yellow) == _step(blue) and _step(yellow) == 1
-		and bar._status.text.contains("moved 1 part to the next step"))
+		and bar._status.text.contains("Moved 1 part to the next step"))
 	_check("...and the timeline follows: \"%s\"" % steps._caption.text,
 		steps._caption.text.begins_with("Step 3 of 5"))
 	await _key(KEY_Z, true)
@@ -1677,7 +1677,7 @@ func _build_from_a_booklet() -> void:
 		clips.all(func(id: int) -> bool: return _step(id) == 1))
 	await _key(KEY_E)
 	_check("E with nothing put down since says so, and makes no empty step (\"%s\")"
-		% bar._status.text, bar._status.text.contains("step 2 is done")
+		% bar._status.text, bar._status.text.contains("Step 2 is done")
 		and AuthorSteps.steps_in(_world, "", _store.scenery).size() == 2)
 	# By its words: a command in two menus has a row, and an id, in each.
 	var build_menu: PopupMenu = shell.menu("Build").get_popup()

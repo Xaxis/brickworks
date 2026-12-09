@@ -141,7 +141,7 @@ await page.keyboard.press("Shift+BracketRight");
 const moved = await until((s) => /^Step 3 of 5/.test((s.timeline || {}).caption || ""), 30);
 ok(Boolean(moved) && /Brick 2 x 2/.test(moved.timeline.pieces) && /Brick 1 x 1/.test(moved.timeline.pieces),
   `Shift-] moves it into the next step, with the blue brick: "${await caption()}" — "${((await state()).timeline || {}).pieces}"`);
-ok(/moved 1 part to the next step/.test((await state()).said || ""), `and the status bar says so: "${(await state()).said}"`);
+ok(/Moved 1 part to the next step/.test((await state()).said || ""), `and the status bar says so: "${(await state()).said}"`);
 await shot("2_moved.png");
 await page.keyboard.press("Control+z");
 const back = await until((s) => / of 6/.test((s.timeline || {}).caption || ""), 30);
