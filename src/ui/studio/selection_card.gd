@@ -559,7 +559,7 @@ func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo, codes: Ar
 	_all.visible = all_colours.is_valid()
 	# Made again only for another part or colour: a move or a turn keeps the
 	# swatch a press may be on.
-	var swatches_for: String = "%s|%d|%s" % [first.part_id, first.color_code, mixed]
+	var swatches_for: String = "%s|%d|%s" % [first.part_id, first.color_code, str(codes) if mixed else ""]
 	if swatches_for == _swatches_for:
 		return
 	_swatches_for = swatches_for
@@ -567,7 +567,14 @@ func _show_colour(first: BrickWorld.Brick, info: PartLibrary.PartInfo, codes: Ar
 		_swatches.remove_child(child)
 		child.queue_free()
 	var made_in: Array[int] = [first.color_code]
-	if info != null:
+	if mixed:
+		# Several colours: the selection's own, none ringed, any one of them
+		# painting the lot. The first part's colour alone, unringed, read as
+		# one empty square beside "7 colours" (uxaudit4 item 1).
+		made_in.clear()
+		for code: Variant in codes:
+			made_in.append(int(code))
+	elif info != null:
 		for code: int in info.colors:
 			if code != first.color_code:
 				made_in.append(code)
@@ -816,8 +823,11 @@ func controls_by_name() -> Dictionary:
 	var out: Dictionary = {}
 	if _place.visible:
 		out = {"prop_x": _x, "prop_y": _y, "prop_z": _z, "prop_turn": _yaw, "prop_tilt": _tilt,
-			"prop_roll": _roll, "prop_colour": _colour_name, "inspect_note": _note,
-			"inspect_all_colours": _all}
+			"prop_roll": _roll, "prop_colour": _colour_name, "inspect_note": _note}
+	# All colours with several parts selected too: named only with one, its
+	# press opened nothing for 61 (Main._all_colours_shown asks by this name).
+	if _all.is_visible_in_tree():
+		out["inspect_all_colours"] = _all
 	# The joint row's, by the names the properties' had.
 	if _hinge_box.is_visible_in_tree():
 		out["prop_hinge"] = _hinge

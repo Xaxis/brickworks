@@ -56,6 +56,11 @@ signal part_dropped(at: Vector2)
 ## The colour for new parts was chosen here: in the header's few, or by a
 ## colour named in the search and a part taken from it.
 signal color_chosen(color_code: int)
+## A swatch of the palette pressed by hand, once the colour in hand is that
+## colour: what is selected takes it too (Main.pick_colour), as the bin's
+## and the phone's do. The palette only set the colour in hand, so 61 parts
+## selected and Blue pressed painted nothing (uxaudit4 item 1).
+signal swatch_pressed(color_code: int)
 ## The swatch or "All N colours" was pressed ([param from]): every colour is
 ## wanted, in the one picker by it (Main._colours_for_parts; a phone's
 ## Colour sheet, PhoneShell).
@@ -565,6 +570,8 @@ func _build() -> void:
 	_status.name = "Status"
 	_status.theme_type_variation = &"StatusText"
 	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# Its tooltip, the whole line (_say), heard by the pointer.
+	_status.mouse_filter = Control.MOUSE_FILTER_PASS
 	_status.accessibility_live = AccessibilityServer.LIVE_POLITE
 	inner.add_child(_status)
 
@@ -576,8 +583,9 @@ func _build() -> void:
 
 	# The colour palette at the foot (desk.png): the colour for new parts, its
 	# swatch and name, one link to every colour, and the colours most built
-	# with, ten across; a click on one makes it the colour for new parts (and
-	# paints nothing). Never a part: the part in hand is lit in the grid.
+	# with, ten across; a click on one paints what is selected, or with
+	# nothing selected makes it the colour for new parts (Main.pick_colour).
+	# Never a part: the part in hand is lit in the grid.
 	_hand = PanelContainer.new()
 	_hand.name = "Palette"
 	_hand.theme_type_variation = &"DockFootInSheet" if by_finger else &"DockFoot"
@@ -854,6 +862,67 @@ static func kind_said(kind: String) -> String:
 	return kind if said.is_empty() else said
 
 
+## A finger held this long on a tile shows its whole name, seconds.
+const HOLD_NAME_S := 0.5
+
+
+## How many of the parts listed begin with each one, two and three words of
+## their names ("Technic", "Technic Gear", "Technic Gear 24"), for
+## [method short_name]: counted over the list's first few hundred, which is
+## what a person scrolls through.
+static var shared_starts: Dictionary = {}
+## And how many end in the words left once those go ("without Chamfer"):
+## a name keeps a start whose loss leaves it alike another's end.
+static var shared_ends: Dictionary = {}
+const STARTS_COUNTED := 400
+## The most first words a name gives up ("Technic Gear 24 Tooth").
+const STARTS_WORDS := 4
+
+
+static func count_starts(items: Array) -> void:
+	shared_starts = {}
+	shared_ends = {}
+	for n: int in mini(items.size(), STARTS_COUNTED):
+		var info: PartLibrary.PartInfo = (items[n] as Array)[0] if not (items[n] as Array).is_empty() else null
+		if info == null:
+			continue
+		var words: PackedStringArray = PartsBin.said_name(info).split(" ", false)
+		for k: int in range(1, mini(STARTS_WORDS + 1, words.size())):
+			var start: String = " ".join(words.slice(0, k))
+			shared_starts[start] = int(shared_starts.get(start, 0)) + 1
+			var end: String = " ".join(words.slice(k))
+			shared_ends[end] = int(shared_ends.get(end, 0)) + 1
+
+
+## [param said] in at most [param lines] lines [param width] wide: whole
+## where it fits; else without the first words it shares with other parts
+## listed (as many as it takes), "…" in their place, so what tells it apart,
+## at the end of a part's name, stays. Never so far that what is left is
+## another listed name's end too: "Wing 2×4 Left" and "Wing 2×4 Right" both
+## went to "…without Chamfer".
+static func short_name(said: String, width: float, font: Font, font_size: int, lines: int) -> String:
+	if _lines_of(said, width, font, font_size) <= lines:
+		return said
+	var words: PackedStringArray = said.split(" ", false)
+	var best: String = said
+	for k: int in range(1, mini(STARTS_WORDS + 1, words.size() - 1)):
+		if int(shared_starts.get(" ".join(words.slice(0, k)), 0)) < 2 \
+				or int(shared_ends.get(" ".join(words.slice(k)), 0)) > 1:
+			break
+		best = "…" + " ".join(words.slice(k))
+		if _lines_of(best, width, font, font_size) <= lines:
+			break
+	return best
+
+
+static func _lines_of(words: String, width: float, font: Font, font_size: int) -> int:
+	var paragraph := TextParagraph.new()
+	paragraph.add_string(words, font, font_size)
+	paragraph.width = width
+	paragraph.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	return paragraph.get_line_count()
+
+
 ## A colour's name in the language in use ("Light Bluish Grey").
 static func colour_said(colour: PartLibrary.BrickColor) -> String:
 	return PartWords.colour_shown(colour)
@@ -1009,6 +1078,14 @@ func held_colour() -> int:
 	if builder != null:
 		return builder.held_color
 	return _held_colour if _held_colour >= 0 else 4
+
+
+## A swatch of the palette pressed: the colour in hand, what is selected
+## painted it (one undo), and it first of the pickers' Recent.
+func _palette_pressed(code: int) -> void:
+	choose_colour(code)
+	SimpleTray.used_colour(code)
+	swatch_pressed.emit(code)
 
 
 ## [param code] the colour for new parts, as a press on a colour here.
@@ -1834,7 +1911,7 @@ func _show_hand() -> void:
 		swatch.set_pressed_no_signal(code == held)
 		swatch.tooltip_text = PartsDock.colour_said(each)
 		swatch.accessibility_name = swatch.tooltip_text
-		swatch.pressed.connect(choose_colour.bind(code))
+		swatch.pressed.connect(_palette_pressed.bind(code))
 		_hand_colours.add_child(swatch)
 		shown += 1
 	_tip_hand()
@@ -1930,6 +2007,8 @@ func _say_status() -> void:
 	if not _kind.is_empty():
 		where = _kind
 	var line: String = ""
+	## What the line's short words stand for, on hover.
+	var tip: String = ""
 	match _place:
 		TECHNIQUES:
 			if count == 0:
@@ -1969,7 +2048,10 @@ func _say_status() -> void:
 				var more: int = catalogue_count() - count
 				if _query.strip_edges().is_empty() and where.is_empty() and _set_title.is_empty() \
 						and _named_colour < 0 and more > 0:
-					line += " · " + tr("%s more: prints, versions and older parts") % PartsBin._comma(more)
+					# Short enough for the line, what they are on hover: "18,082
+					# more: prints, versions an..." was cut (uxaudit4 item 10).
+					tip = line + " · " + tr("%s more: prints, versions and older parts") % PartsBin._comma(more)
+					line += " · " + tr("%s more") % PartsBin._comma(more)
 					folded = 0
 	if count > 0 and folded > 0:
 		# Said as people say it: the prints and other versions of a part
@@ -1984,12 +2066,15 @@ func _say_status() -> void:
 		var first: PartLibrary.PartInfo = _items[0][0]
 		line = tr("From the photo: %d%% sure it is %s") % [roundi(float(_guesses.get(first.id, 0.0)) * 100.0),
 			first.id]
-	_say(line)
+	_say(line, tip)
 
 
-func _say(line: String) -> void:
+## [param line] under the search, the whole of it on hover ([param tip]
+## where the line says it short), since a narrow panel cuts its end.
+func _say(line: String, tip: String = "") -> void:
 	if _status != null:
 		_status.text = line
+		_status.tooltip_text = line if tip.is_empty() else tip
 
 
 func _place_tip(place: String) -> String:
@@ -2099,6 +2184,17 @@ func _cell_input(cell: Cell, event: InputEvent) -> void:
 			_drag_cell = cell
 			_grid.scrolled_by_finger = false
 			cell.accept_event()
+			# A finger held still on a tile: its whole name and number in the
+			# line over the tiles, where a pointer's tooltip has it, and
+			# nothing taken as it lets go (uxaudit4 item 10).
+			if by_finger and is_inside_tree():
+				var held: Cell = cell
+				get_tree().create_timer(HOLD_NAME_S).timeout.connect(func() -> void:
+					if _drag_cell == held and is_instance_valid(held) and held.info != null \
+							and _drag_from != Vector2.INF and not _grid.scrolled_by_finger:
+						_drag_from = Vector2.INF
+						_drag_cell = null
+						_say("%s · %s" % [PartsBin.said_name(held.info), held.info.id]))
 		elif press.button_index == MOUSE_BUTTON_LEFT:
 			var from: Vector2 = _drag_from
 			_drag_from = Vector2.INF
@@ -2542,7 +2638,24 @@ class Cell extends Button:
 			star.size = Vector2(12.0, 12.0)
 		if not as_row:
 			name_label.max_lines_visible = 2
+		_fit_name()
 		_place_badge()
+
+	## The name in its two lines, keeping the words that differ: a name
+	## longer than two lines loses the words it starts with that other parts
+	## listed start with too, "…Gear 24 Clutch", never its end. Cut at its
+	## end, 22 tiles read "Technic Gear 24..." and only the number told them
+	## apart (uxaudit4 item 10). The whole name is the tooltip.
+	func _fit_name() -> void:
+		if info == null:
+			return
+		var said: String = PartsBin.said_name(info)
+		var width: float = name_label.size.x
+		var font: Font = name_label.get_theme_font("font")
+		if listed or width <= 8.0 or font == null:
+			name_label.text = said
+			return
+		name_label.text = PartsDock.short_name(said, width, font, name_label.get_theme_font_size("font_size"), 2)
 
 	## A line of [param label]'s words, tall, in its theme's font and size.
 	static func _line_tall(label: Label) -> float:
@@ -2580,6 +2693,7 @@ class Cell extends Button:
 			colour = Collection.colour_of(key)
 		var said: String = PartsBin.said_name(info)
 		name_label.text = said
+		_fit_name()
 		number_label.text = "%s · %s" % [info.id, PartsDock.kind_said(info.category)] \
 			if listed and not info.category.is_empty() else info.id
 		badge.visible = versions > 0
@@ -2680,6 +2794,7 @@ class Grid extends Control:
 
 	func show_items(items: Array, to_top: bool) -> void:
 		_items = items
+		PartsDock.count_starts(items)
 		if to_top:
 			scroll = 0.0
 			cursor = -1 if cursor < 0 else 0
