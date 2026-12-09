@@ -199,9 +199,14 @@ func _ready() -> void:
 	shell.builder.selection_changed.connect(func(_count_now: int) -> void: show_state())
 	show_state()
 	_size_split.call_deferred()
-	# The facts' own height changes as they are said (Size wraps): the
-	# split's height out of the box follows it.
+	# The facts' own height changes as they are said and laid out (Size wraps
+	# to two lines once the column has its width): the split's height out of
+	# the box follows it. Their minimum alone was not heard at the start
+	# (studio3: Stands 16 under the fold at 1440 x 900); the pad is laid out
+	# at its new height either way. A function of the facts' own height, never
+	# of the region's, so it cannot move the line again.
 	_facts.minimum_size_changed.connect(_size_split, CONNECT_DEFERRED)
+	_facts_pad.resized.connect(_size_split, CONNECT_DEFERRED)
 
 
 ## The split's sizes from the facts' own: folded, their title; at the least,
