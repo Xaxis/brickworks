@@ -76,6 +76,24 @@ const GROUPS: Array = [
 ## LDraw's two meta-colours, "the colour of whatever contains me" and
 ## "the edge colour". Not plastic; choosing one would be a bug.
 const NOT_A_COLOUR: Array[int] = [16, 24]
+## The app's Common 20: the colours most built with, in LDraw's codes, in the
+## one order every row of colours shows them (desk.png's palette).
+const COMMON: Array[int] = [0, 15, 4, 14, 1, 2, 71, 72, 70, 19,
+	25, 10, 73, 484, 28, 27, 29, 322, 320, 7]
+
+
+## The app's one row of colours, [param room] of them (uxaudit6 item 8): the
+## Common 20 in their order, and [param lead] (the colour in use, the
+## selection's; -1 for none) first where it is not among those shown, so it is
+## in sight. The Parts panel's colours, the inspector's Colour row, a tablet's
+## and Simple's rows are all this, and the picker lists the Common first: the
+## panel's twenty (black, white, red…) and the inspector's ten (red, black,
+## blue, pink…) were up together in two sets and two orders, Simple's a third.
+static func common_row(lead: int, room: int) -> Array:
+	var common: Array = COMMON.slice(0, maxi(room, 0))
+	if lead < 0 or common.has(lead) or room <= 0:
+		return common
+	return [lead] + COMMON.slice(0, room - 1)
 
 var library: PartLibrary
 var thumbnails: PartThumbnails

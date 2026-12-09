@@ -12,7 +12,7 @@
 ## the picture's own light, each face within 0.1 of the picture's (red,
 ## white, dark bluish grey, blue, yellow). A red part selected: the
 ## inspector's Colour row and the Parts panel's colours one set in one order
-## (PartsDock.palette_row); Paint the selection with its colour in hand
+## (PartsBin.common_row); Paint the selection with its colour in hand
 ## already opens the one picker, and a colour picked there paints it; a
 ## Connect click on a grey part leaves the colour and part in hand as they
 ## were. The orrery: inside a sub-assembly its path at the head of the
@@ -306,7 +306,7 @@ func _palette(theme: String) -> void:
 			lit.append(int(child.get_meta("code", -1)))
 	_check("the inspector's Colour row %s is the panel's colours' order %s, red ringed (%s)" % [str(row),
 		str(foot.slice(0, row.size())), str(lit)], row.size() >= 6 and row == foot.slice(0, row.size())
-		and row == PartsDock.palette_row(4, row.size()) and lit == [4])
+		and row == PartsBin.common_row(4, row.size()) and lit == [4])
 	await _shot(theme + "_8_one_palette")
 	# Paint the selection with its own colour in hand: the one picker opens.
 	var verbs: EditVerbs = _main.get("_verbs")
@@ -342,11 +342,11 @@ func _palette(theme: String) -> void:
 		if brick.color_code in [71, 72, 7, 8]:
 			grey = brick.id
 			break
-	var tool: Node = verbs.get("_connect_tool")
-	if _check("a grey part and the Connect tool", grey != 0 and tool != null):
-		(_main.get("_shell") as Shell).run("mode_connect")
-		await _settle()
-		tool = verbs.get("_connect_tool")
+	# The tool is made as Connect is first chosen.
+	verbs.set_mode("connect")
+	await _settle()
+	var tool: Node = verbs.get("connect_tool")
+	if _check("a grey part (%d) and the Connect tool (%s)" % [grey, tool], grey != 0 and tool != null):
 		var took: bool = bool(tool.call("take", grey))
 		await _settle()
 		tool.call("end")
@@ -369,12 +369,14 @@ func _submodel() -> void:
 	var tree: Assemblies = shell.assemblies
 	var paths: PackedStringArray = tree.paths()
 	var path: String = ""
+	# The gear trains, as the walk entered them; else the first at the top.
 	for one: String in paths:
-		if not one.contains("/"):
+		if not one.contains("/") and (path.is_empty() or one.begins_with("Gear")):
 			path = one
-			break
 	if not _check("the orrery has sub-assemblies (%d)" % paths.size(), not path.is_empty()):
 		return
+	shell.run("fit_model")
+	await _settle()
 	tree.enter(path)
 	await _settle()
 	var banner: AssemblyBanner = shell.banner
@@ -389,6 +391,11 @@ func _submodel() -> void:
 	_check("...its model's step a way back (\"%s\") and Done" % (named["assembly_back"] as Button).text
 		if named.has("assembly_back") else "none", named.has("assembly_back") and named.has("assembly_done"))
 	await _shot("dark_5_inside_submodel")
+	BwTheme.set_dark(self, false)
+	await _settle()
+	await _shot("light_5_inside_submodel")
+	BwTheme.set_dark(self, true)
+	await _settle()
 	if named.has("assembly_back"):
 		await _click(named["assembly_back"])
 		await _settle()
@@ -412,6 +419,11 @@ func _submodel() -> void:
 		and asked.is_shown() and text.contains("sub-assemblies") and asked.primary_button() != null
 		and asked.primary_button().text == "Open in Full")
 	await _shot("dark_5_simple_offers_full")
+	BwTheme.set_dark(self, false)
+	await _settle()
+	await _shot("light_5_simple_offers_full")
+	BwTheme.set_dark(self, true)
+	await _settle()
 	if asked != null and asked.primary_button() != null:
 		await _click(asked.primary_button())
 		await _settle()
@@ -458,7 +470,7 @@ func _phone_sheet(theme: String) -> void:
 	await _settle()
 	var simple: Node = _main.get("_simple")
 	var row: Array = simple.call("colour_row")
-	_check("Simple's colours are the app's one row %s" % str(row), row == PartsDock.palette_row(-1, 12))
+	_check("Simple's colours are the app's one row %s" % str(row), row == PartsBin.common_row(-1, 12))
 	await _shot(theme + "_8_simple_colours")
 	_main.call("use_controls", &"full")
 	await _settle()

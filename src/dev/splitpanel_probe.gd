@@ -121,7 +121,7 @@ func _parts(dock: PartsDock, split: BwSplit, tag: String) -> void:
 	await _hover(line.get_center() + Vector2(0, 3))
 	_check("...lit under the pointer 3 units below it (its reach)", bool(handle.call("lit")))
 	await _shot(tag + "_parts_default")
-	# Down to one row: the app's one row (PartsDock.palette_row), the colour
+	# Down to one row: the app's one row (PartsBin.common_row), the colour
 	# in use first where it is not among the Common ten (uxaudit6 item 8).
 	SimpleTray.used_colour(1)
 	SimpleTray.used_colour(14)

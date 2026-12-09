@@ -99,7 +99,7 @@ const GROUPS: Array = [
 	["Tiles", ["3069b", "3068b", "3070b", "6141", "3062b", "3941"]],
 	["Specials", ["60592c01", "33cc01", "4728", "4600", "4624c01", "3659"]],
 ]
-## The app's Common colours' first twelve, in their order (PartsDock.PALETTE):
+## The app's Common colours' first twelve, in their order (PartsBin.COMMON):
 ## black, white, red, yellow, blue, green, light and dark bluish grey,
 ## reddish brown, tan, orange, bright green. The row ends in a More that
 ## opens every colour; one taken from it leads the row after (colour_row).
@@ -5174,7 +5174,7 @@ func row_parts(group: int) -> Array:
 	return SimpleTray.row(taken, GROUPS[group][1], (GROUPS[group][1] as Array).size())
 
 
-## The colours the row shows, twelve: the app's one row (PartsDock.palette_row,
+## The colours the row shows, twelve: the app's one row (PartsBin.common_row,
 ## the Common 20's first in their order, as Full's panel and inspector), the
 ## colour last taken from the sheet first where it is not among them. Simple's
 ## own order (red, orange, yellow…) and the sheet's colours before it were a
@@ -5186,7 +5186,7 @@ func colour_row() -> Array:
 		if library == null or library.colors.has(code):
 			lead = code
 			break
-	return PartsDock.palette_row(lead, COLOURS.size())
+	return PartsBin.common_row(lead, COLOURS.size())
 
 
 ## Why Simple will not put [param part] down, or "" when it will: a part

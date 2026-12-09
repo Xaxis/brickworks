@@ -85,26 +85,11 @@ const NEW := "New"
 const MORE_PLACES: Array[String] = [TECHNIQUES, NEW]
 ## A construction's picture's key with the thumbnails (PartsBin's TECHNIQUE).
 const TECHNIQUE_KEY := "technique:"
-## The palette at the foot (desk.png): the colours most built with, in
-## LDraw's codes, ten across at a desk in two rows; under a finger one row of
-## as many as fit. Every other colour is the link's ("All 75 colours").
-const PALETTE: Array[int] = [0, 15, 4, 14, 1, 2, 71, 72, 70, 19,
-	25, 10, 73, 484, 28, 27, 29, 322, 320, 7]
+## The palette at the foot (desk.png): the app's Common 20 (PartsBin.COMMON),
+## ten across at a desk in two rows; under a finger one row of as many as fit
+## (PartsBin.common_row). Every other colour is the link's ("All colours").
+const PALETTE: Array[int] = PartsBin.COMMON
 const PALETTE_ACROSS := 10
-
-
-## The app's one row of colours, [param room] of them (uxaudit6 item 8): the
-## Common 20 ([constant PALETTE]) in their order, and [param lead] (the colour
-## in use, the selection's; -1 for none) first where it is not among those
-## shown, so it is in sight. The Parts panel's colours, the inspector's Colour
-## row, a tablet's and Simple's rows are all this: the panel's twenty (black,
-## white, red…) and the inspector's ten (red, black, blue, pink…) were up
-## together in two sets and two orders.
-static func palette_row(lead: int, room: int) -> Array:
-	var common: Array = PALETTE.slice(0, maxi(room, 0))
-	if lead < 0 or common.has(lead) or room <= 0:
-		return common
-	return [lead] + PALETTE.slice(0, room - 1)
 ## How sure Brickognize must be of a photo's colour for it to be taken.
 const PHOTO_COLOUR_LEAST := 0.3
 ## What could stand in the selection's place (Replace…): listed and swapped
@@ -2010,7 +1995,7 @@ func _show_hand() -> void:
 		PALETTE_ACROSS)
 	_hand_colours.columns = across
 	var shown: int = 0
-	var codes: Array = _hand_codes(across) if not by_finger else palette_row(held, across)
+	var codes: Array = _hand_codes(across) if not by_finger else PartsBin.common_row(held, across)
 	for code: int in codes:
 		if shown >= (_hand_count() if not by_finger else across) or not library.colors.has(code):
 			continue
@@ -2071,14 +2056,14 @@ func _swatch_side() -> float:
 
 
 ## The colours a desk's rows show, in order: one row, the app's one row
-## ([method palette_row]), the colour in use in it; more, the Common 20, then
+## (PartsBin.common_row), the colour in use in it; more, the Common 20, then
 ## every current colour by kind, as the picker orders them. The one row was
 ## the colour in use and the colours last used, another order from the
 ## inspector's and the two rows' (uxaudit6 item 8); those last used are the
 ## picker's Recent.
 func _hand_codes(across: int) -> Array:
 	if _hand_rows <= 1:
-		return palette_row(held_colour(), across)
+		return PartsBin.common_row(held_colour(), across)
 	var out: Array = PALETTE.duplicate()
 	for code: int in ColourPicker.current_codes(library):
 		if not out.has(code):
@@ -3024,6 +3009,35 @@ class Cell extends Button:
 		name_label.text = PartsDock.fit_name(said, width, font, name_label.get_theme_font_size("font_size"),
 			1 if listed else 2)
 
+	## The name cut keeping the first of its words [param other] (another
+	## listed part's name, shown alike) has not, and its last word: "2×4 Left
+	## … Chamfer" beside "2×4 Right … Chamfer". The kind's words give way from
+	## the front first, as PartWords.cut gives them, never "…" at both ends.
+	func fit_apart(other: String) -> void:
+		var said: String = PartsBin.said_name(info)
+		var mine: PackedStringArray = said.split(" ", false)
+		var theirs: PackedStringArray = other.split(" ", false)
+		var at: int = -1
+		for n: int in mine.size():
+			if n >= theirs.size() or mine[n] != theirs[n]:
+				at = n
+				break
+		var font: Font = name_label.get_theme_font("font")
+		if at < 0 or font == null:
+			return
+		var font_size: int = name_label.get_theme_font_size("font_size")
+		var lines: int = 1 if listed else 2
+		var last: int = mine.size() - 1
+		for from: int in range(0, at + 1):
+			var head: String = " ".join(mine.slice(from, at + 1))
+			var tried: Array[String] = [head if at == last else "%s … %s" % [head, mine[last]]]
+			if at < last:
+				tried.append(head + " …")
+			for text: String in tried:
+				if PartsDock._lines_of(text, name_label.size.x, font, font_size) <= lines:
+					name_label.text = text
+					return
+
 	## A line of [param label]'s words, tall, in its theme's font and size.
 	static func _line_tall(label: Label) -> float:
 		var font: Font = label.get_theme_font("font")
@@ -3274,10 +3288,32 @@ class Grid extends Control:
 		for one: Cell in free:
 			one.visible = false
 			one.index = -1
+		_apart()
 		light()
 		if dock.thumbnails != null and seen != _watched:
 			_watched = seen
 			dock.thumbnails.watch(self, seen)
+
+	## Two tiles in sight whose names were cut to the same words, the words
+	## that tell them apart in the middle that gave way ("Wing 2×4 Left
+	## without Chamfer" and "Wing 2×4 Right without Chamfer", both "Wing 2×4
+	## … Chamfer"): each keeps the first word it has that the other has not
+	## (Cell.fit_apart).
+	func _apart() -> void:
+		var by_text: Dictionary = {}
+		for one: Cell in _pool:
+			if one.visible and one.info != null and one.index >= 0:
+				var alike: Array = by_text.get_or_add(one.name_label.text, [])
+				alike.append(one)
+		for text: String in by_text:
+			var alike: Array = by_text[text]
+			if alike.size() < 2:
+				continue
+			for one: Cell in alike:
+				for other: Cell in alike:
+					if other != one and other.info.id != one.info.id:
+						one.fit_apart(PartsBin.said_name(other.info))
+						break
 
 	## Every cell in sight drawn in the colour shown now.
 	func recolour() -> void:

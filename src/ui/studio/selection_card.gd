@@ -1,6 +1,6 @@
 ## What is selected, down the right of the studio's frame (studioshell,
 ## 12-06), as the approved target draws it: the part's picture, name, number
-## and size; its colour, the app's one row of colours (PartsDock.palette_row),
+## and size; its colour, the app's one row of colours (PartsBin.common_row),
 ## the selection's own ringed, and All for every colour; where it stands and
 ## how it is turned as compact fields (BwField) a row each; its step,
 ## "− Step 4 + of 12"; and a note on it, one field. No prose: what a control
@@ -566,7 +566,7 @@ func _show_colour(first: BrickWorld.Brick, codes: Array) -> void:
 	for child: Node in _swatches.get_children():
 		_swatches.remove_child(child)
 		child.queue_free()
-	# The app's one row of colours (PartsDock.palette_row), as the Parts
+	# The app's one row of colours (PartsBin.common_row), as the Parts
 	# panel's: the Common 20 in their order, the selection's own ringed, and
 	# first where it is not among them. It was the colours the part is made
 	# in, red, black, blue, pink…, beside the panel's black, white, red…: two
@@ -574,21 +574,21 @@ func _show_colour(first: BrickWorld.Brick, codes: Array) -> void:
 	# leads All colours. Several colours: none ringed, the names on "7
 	# colours" (uxaudit4 item 1).
 	_row_lead = -1 if mixed else first.color_code
-	for code: int in PartsDock.palette_row(_row_lead, PartsDock.PALETTE.size() + 1):
+	for code: int in PartsBin.common_row(_row_lead, PartsBin.COMMON.size() + 1):
 		if shell.library.colors.has(code):
 			_swatches.add_child(_swatch(code, code == _row_lead))
 	_fit_swatches()
 
 
 ## As many swatches as one row has room for, in the app's one order, the
-## selection's own in sight ([method PartsDock.palette_row]).
+## selection's own in sight ([method PartsBin.common_row]).
 func _fit_swatches() -> void:
 	if _swatches == null:
 		return
 	var room: float = _swatch_room.size.x
 	var gap: float = float(_swatches.get_theme_constant("separation"))
 	var fit: int = maxi(1, floori((room + gap) / (SWATCH + gap)))
-	var row: Array = PartsDock.palette_row(_row_lead, fit)
+	var row: Array = PartsBin.common_row(_row_lead, fit)
 	var by_code: Dictionary = {}
 	for child: Node in _swatches.get_children():
 		by_code[int(child.get_meta(&"code", -1))] = child

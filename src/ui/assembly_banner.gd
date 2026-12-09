@@ -95,6 +95,7 @@ func _step(words: String, to: String, here: bool) -> void:
 		label.mouse_filter = Control.MOUSE_FILTER_PASS
 		label.tooltip_text = tr("Editing %s") % words
 		_path.add_child(label)
+		_cap(label, words)
 		return
 	var back := Button.new()
 	back.name = "AssemblyBack" if to.is_empty() else "AssemblyUp"
@@ -108,6 +109,24 @@ func _step(words: String, to: String, here: bool) -> void:
 	back.tooltip_text = tr("Back to %s") % words
 	back.pressed.connect(func() -> void: assemblies.leave_to(to))
 	_path.add_child(back)
+	_cap(back, words)
+
+
+## A level as wide as its words, up to [constant STEP_MOST]: a long model's
+## name ends in "…" rather than pushing Done off a phone. Clipped with no
+## width of their own, the levels were drawn nothing wide.
+const STEP_MOST := 240.0
+
+
+func _cap(step: Control, words: String) -> void:
+	var font: Font = step.get_theme_font(&"font")
+	if font == null:
+		return
+	var face: StyleBox = step.get_theme_stylebox(&"normal") if step is Button else null
+	var pad: float = face.get_minimum_size().x if face != null else 0.0
+	var wide: float = ceilf(font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		step.get_theme_font_size(&"font_size")).x + pad)
+	step.custom_minimum_size.x = minf(wide, STEP_MOST)
 
 
 func _divider() -> void:
@@ -138,8 +157,9 @@ func path_words() -> PackedStringArray:
 func controls_by_name() -> Dictionary:
 	if not visible:
 		return {}
+	# Done, the model's step and the level just above the one being edited.
 	var out: Dictionary = {"assembly_done": _done}
 	for child: Node in _path.get_children():
 		if child is Button and not child.is_queued_for_deletion():
-			out["assembly_back" if child.name == &"AssemblyBack" else "assembly_up_%d" % child.get_index()] = child
+			out["assembly_back" if child.name == &"AssemblyBack" else "assembly_up"] = child
 	return out

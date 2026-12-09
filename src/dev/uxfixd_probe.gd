@@ -156,7 +156,7 @@ func _desk(theme: String) -> void:
 	_check("the inspector's Colour row says \"%s\" and shows the app's one row, none ringed (%s)"
 		% [name_label.text if name_label != null else "", str(shown)],
 		name_label != null and name_label.text == Counted.of(kinds, "colour") and shown.size() >= 5
-		and Array(shown) == PartsDock.palette_row(-1, shown.size()) and lit == 0)
+		and Array(shown) == PartsBin.common_row(-1, shown.size()) and lit == 0)
 	await _shot(theme + "_3_inspector_mixed")
 	# 3. The inspector's All colours: the one picker, painting the 61.
 	var all: Button = card.call("controls_by_name").get("inspect_all_colours") if card != null else null
@@ -217,8 +217,12 @@ func _desk(theme: String) -> void:
 		var flow: Node = picker.find_child("PartColours", true, false) if picker != null else null
 		for tile: Node in flow.get_children() if flow != null else []:
 			counted += 1 if not str(tile.get("sub")).is_empty() else 0
-		_check("with 3001 in hand, \"%s\" first, %d of its colours with their sets" % [
-			first.text if first != null else "", counted], first != null and first.get_index() == 0 and counted > 0)
+		# Next after the app's Common colours, which every picker leads with
+		# (uxaudit6 item 8).
+		var common: Label = picker.find_child("CommonTitle", true, false) as Label if picker != null else null
+		_check("with 3001 in hand, \"%s\" first after Common, %d of its colours with their sets" % [
+			first.text if first != null else "", counted], first != null and common != null
+			and common.get_index() == 0 and first.get_index() == 2 and counted > 0)
 		await _shot(theme + "_5_all_colours_3001")
 		BwPopover.close_any()
 		# Grown in place in the Parts panel's colours (splitpanel): back.
