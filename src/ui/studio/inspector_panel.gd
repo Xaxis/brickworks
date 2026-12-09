@@ -199,6 +199,9 @@ func _ready() -> void:
 	shell.builder.selection_changed.connect(func(_count_now: int) -> void: show_state())
 	show_state()
 	_size_split.call_deferred()
+	# The facts' own height changes as they are said (Size wraps): the
+	# split's height out of the box follows it.
+	_facts.minimum_size_changed.connect(_size_split, CONNECT_DEFERRED)
 
 
 ## The split's sizes from the facts' own: folded, their title; at the least,
@@ -212,7 +215,10 @@ func _size_split() -> void:
 	var row_gap: float = float(_facts.get_theme_constant(&"v_separation"))
 	_split.fold_tall = ceilf(pads + head)
 	_split.least_second = ceilf(pads + head + gap + line)
-	_split.default_tall = ceilf(pads + head + gap + line * 4.0 + row_gap * 3.0)
+	# Out of the box as tall as the facts are (Size wraps to two lines in
+	# 300), so none is under the fold; four rows of one line before they show.
+	var whole: float = _facts_pad.get_combined_minimum_size().y if _facts.visible else 0.0
+	_split.default_tall = ceilf(maxf(whole, pads + head + gap + line * 4.0 + row_gap * 3.0))
 	_split.least_first = 120.0
 	_split.queue_sort()
 

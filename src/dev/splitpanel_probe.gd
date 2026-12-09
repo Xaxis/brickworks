@@ -165,8 +165,16 @@ func _parts(dock: PartsDock, split: BwSplit, tag: String) -> void:
 		_check("...the parts keep their least above (%.0f of %.0f)" % [split.first().size.y, split.least_first],
 			split.first().size.y >= split.least_first - 1.0)
 		await _shot(tag + "_parts_picker")
-		# A colour taken there: in hand, lit, the picker kept.
-		var yellow: Control = picker.swatch(14)
+		# A colour taken there: in hand, lit, the picker kept. Its tile in
+		# sight (the part's own row first; swatch() gives the kinds' one,
+		# lower down).
+		var yellow: Control = picker.find_child("part_colour_14", true, false) as Control
+		if yellow == null or not yellow.is_visible_in_tree():
+			yellow = picker.swatch(14)
+		var scroll: ScrollContainer = picker.find_child("colour_scroll", true, false) as ScrollContainer
+		if yellow != null and scroll != null:
+			scroll.ensure_control_visible(yellow)
+			await _frames(4)
 		if yellow != null:
 			await _click_at(yellow.get_global_rect().get_center())
 			await _settle()
