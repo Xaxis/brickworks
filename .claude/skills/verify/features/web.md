@@ -3297,7 +3297,12 @@ plan with Claude as the client.
   its votes, over the winner's card), before `#entries`: `#sort`
   (`.segmented`, `data-sort` newest/oldest, votes/newest once ended;
   `?sort=`), `#group-tabs` (`role=tablist`, `#tab-hand`/`#tab-assistant`
-  with `span.n` counts, arrows/Home/End; `?group=assistant`), `#vote-said`
+  with `span.n` counts, arrows/Home/End; `?group=assistant`; the assistant's
+  group, its tab, the way radios in Enter and "each built by hand or with the
+  assistant" under it only where `localStorage brickworks.assistant` is "on"
+  (`WAYS`, kit.js `assistantOn`; polish6, uxaudit5: AI opt-in and quiet):
+  else the hand group alone with no tab row, an entry by hand, and "Up to
+  three of your models."; challenges_flow's phone visitor checks it), `#vote-said`
   (your vote named, or what you may do), `#groups` with
   `.group#group-hand`/`#group-assistant` panels (both drawn, one shown;
   each paged by `web/pager.js`, `?hand-page=`/`?assistant-page=`), each
