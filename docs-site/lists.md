@@ -88,7 +88,7 @@ Press **Add** to bring them in, **Back** to change what you gave, or **Cancel**:
 
 ## The sets you own on your profile {#owned}
 
-On **Your lists › I own**, switch on **Show on my profile**. Your profile then has a **Sets** tab: how many sets, parts, minifigures and themes, the theme you own most, and every set as a card, with a search and filters by theme, decade and size and an order. A filtered view's address can be shared. Switch it off and the tab is gone.
+On **Your lists › I own**, switch on **Show on my profile**. Your profile then has a **Collection** tab: how many sets, parts, minifigures and themes, the theme you own most, and every set and [minifigure](/docs/my-sets-and-minifigures) you have as a card, with a search and filters by theme, decade and size and an order. A filtered view's address can be shared. Switch it off and the tab is gone.
 
 <!-- covers
 lib:your sets and lists
