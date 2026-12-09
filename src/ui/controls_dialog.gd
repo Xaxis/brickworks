@@ -424,13 +424,18 @@ func _setting_row(page: VBoxContainer, words: String, control: Control, tip: Str
 	control.accessibility_name = words
 	row.add_child(control)
 	page.add_child(row)
-	_setting_rows.append(row)
+	_setting_rows.append([label, control])
 	return row
 
 
-## Every row [method _setting_row] made: on a phone's sheet each gives way to
-## the window's width ([method _fit_rows]).
-var _setting_rows: Array[HBoxContainer] = []
+## Every row [method _setting_row] made, as its words (a Label) and its
+## control: on a phone's sheet each gives way to the window's width
+## ([method _fit_rows]). Held by themselves, never by where they sit in the
+## row: a phone's sheet lets a row too wide for it flow (TouchSizing.fit_sheet
+## moves the row's children into an HFlowContainer inside it), and the row's
+## second child was then gone, a script error each time a section was shown at
+## Interface size 150% (reds6, phonelook2).
+var _setting_rows: Array[Array] = []
 
 
 ## A row's control as wide as its words on a phone's sheet, and the label's
@@ -439,9 +444,9 @@ var _setting_rows: Array[HBoxContainer] = []
 ## units past either side of it, Done off the screen (app_a11y, rel-m396).
 ## At a desk the controls line up, CONTROL_WIDE each.
 func _fit_rows(phone: bool) -> void:
-	for row: HBoxContainer in _setting_rows:
-		var words: Label = row.get_child(0) as Label
-		var control: Control = row.get_child(1) as Control
+	for pair: Array in _setting_rows:
+		var words: Label = pair[0]
+		var control: Control = pair[1]
 		control.custom_minimum_size.x = 0.0 if phone else CONTROL_WIDE
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if phone else TextServer.AUTOWRAP_OFF
 
@@ -993,7 +998,8 @@ func _presets(column: VBoxContainer) -> void:
 	for name: String in ViewPrefs.PRESETS:
 		preset_choice.add_item(ViewPrefs.preset_name(name))
 	preset_choice.select(ViewPrefs.PRESETS.find(ViewPrefs.preset))
-	var row: HBoxContainer = _setting_row(column, "Navigate like", preset_choice)
+	_setting_row(column, "Navigate like", preset_choice)
+	var words: Label = _setting_rows[-1][0]
 	# What the mouse does under the preset chosen, as its tooltip.
 	var say := func() -> void:
 		var tip: String = {
@@ -1002,7 +1008,7 @@ func _presets(column: VBoxContainer) -> void:
 			"mecabricks": "Mecabricks: a left drag on empty space turns, right-drag slides, middle-drag zooms.",
 		}[ViewPrefs.preset]
 		preset_choice.tooltip_text = tip
-		(row.get_child(0) as Control).tooltip_text = tip
+		words.tooltip_text = tip
 	say.call()
 	preset_choice.item_selected.connect(func(index: int) -> void:
 		ViewPrefs.use(ViewPrefs.PRESETS[index])
@@ -1235,8 +1241,8 @@ func _new_floor(column: VBoxContainer) -> void:
 	column.add_child(new_floor)
 	# Its kind and its baseplate's colour as this page's rows, each named.
 	for row: HBoxContainer in new_floor.as_setting_rows("New models start on", "Baseplate colour"):
-		_setting_rows.append(row)
-	var words: Label = _setting_rows[-2].get_child(0) as Label
+		_setting_rows.append([row.get_child(0) as Label, row.get_child(1) as Control])
+	var words: Label = _setting_rows[-2][0]
 	words.tooltip_text = ("A baseplate, a grid on the ground like Studio's, or nothing, as a car "
 		+ "stands on a table. Each model keeps its own: View, Floor.")
 	new_floor.show_floor(ModelFloor.preferred(), false)
