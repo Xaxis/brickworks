@@ -1081,13 +1081,16 @@ func _r_cleared() -> void:
 		_world.add_brick("3003", 14, Transform3D(Basis.IDENTITY, Vector3(0.0, 24.0, 0.0)))
 		_store.touch()
 		await _frames(10)
-		var saved: String = ModelStore.SAVE_DIR + "cleared_new.ldr"
-		_main.call("save_model", saved)
+		# A file of each new model's own: the second, saved over the first's
+		# file, is refused (a saved model that is not this one, 629e94284),
+		# and the check read the first's.
+		var saved: String = ModelStore.SAVE_DIR + "cleared_new_%s.ldr" % whose.to_lower()
+		var wrote: bool = bool(_main.call("save_model", saved))
 		var after: String = FileAccess.get_file_as_string(saved)
 		_check("%s's model with a line it could not read (\"%s\"), cleared, a part put down "
-			% [whose, before.left(36)] + "and saved: %d light lines in the new model's file (0), "
-			% _lines_of(after).size() + "the open's words gone (\"%s\")" % _store.lights_unread_words,
-			not before.is_empty() and _lines_of(after).is_empty()
+			% [whose, before.left(36)] + "and saved (%s): %d light lines in the new model's file (0), "
+			% [wrote, _lines_of(after).size()] + "the open's words gone (\"%s\")" % _store.lights_unread_words,
+			wrote and not before.is_empty() and _lines_of(after).is_empty()
 			and _store.lights_unread_words.is_empty())
 
 
@@ -1209,7 +1212,10 @@ func _r_paths() -> void:
 		await _opened(_put("paths_rename.mpd", _lit_sub(whose, sub_light, sub_view)))
 		assemblies.rename(_path_named(assemblies, "Sub"), "Engine")
 		await _frames(5)
-		var said: Array = await _saved_through("paths_rename", ["engine.ldr", "sub.ldr", "engine.ldr"])
+		# Each one's own files: someone else's saved over the app's own was
+		# refused, and its check read the app's own.
+		var said: Array = await _saved_through("paths_rename_" + whose.to_lower(),
+			["engine.ldr", "sub.ldr", "engine.ldr"])
 		_check("%s MPD, its lit sub-model renamed Engine, undone and redone, saved after each: "
 			% ("the app's own" if whose == "Brickworks" else "someone else's") + "its light and "
 			+ "view in its section each time (%s), the model's lamp in the model alone (%s)" % said,
@@ -2376,24 +2382,34 @@ func _r_junk() -> void:
 	for which: String in made:
 		took[which] = []
 		saves[which] = []
-	var saved: String = ModelStore.SAVE_DIR + "junk_saved.ldr"
+	# Each save a file of its own: each open is another model, and a save over
+	# the last one's file is refused (a saved model that is not this one,
+	# 629e94284), so every save after the first timed a refusal and the last
+	# kept none.
+	var saved: String = ModelStore.SAVE_DIR + "junk_saved_0.ldr"
+	var written: int = 0
 	# A save first, before any is timed: the session's first wrote 6 s.
 	_main.call("_open", files["comments"])
 	await _frames(30)
 	_main.call("save_model", saved)
-	for which: String in ["comments", "junk", "other metas", "comments as long",
+	var turns: Array = ["comments", "junk", "other metas", "comments as long",
 			"comments as long", "other metas", "junk", "comments",
-			"comments", "junk", "other metas", "comments as long"]:
+			"comments", "junk", "other metas", "comments as long"]
+	for n: int in turns.size():
+		var which: String = turns[n]
 		_main.call("clear_model")
 		await _frames(10)
 		var started: int = Time.get_ticks_msec()
 		_main.call("_open", files[which])
 		(took[which] as Array).append(Time.get_ticks_msec() - started)
 		await _frames(30)
+		saved = ModelStore.SAVE_DIR + "junk_saved_%d.ldr" % (n + 1)
 		started = Time.get_ticks_msec()
-		_main.call("save_model", saved)
+		if bool(_main.call("save_model", saved)):
+			written += 1
 		(saves[which] as Array).append(Time.get_ticks_msec() - started)
 		await _frames(10)
+	_check("each of the %d timed saves written (%d)" % [turns.size(), written], written == turns.size())
 	var opens: Dictionary = {}
 	var saving: Dictionary = {}
 	for which: String in made:
@@ -2401,6 +2417,7 @@ func _r_junk() -> void:
 		saving[which] = _median(saves[which])
 	_main.call("_open", files["junk"])
 	await _frames(30)
+	saved = ModelStore.SAVE_DIR + "junk_saved_last.ldr"
 	_main.call("save_model", saved)
 	var kept: int = FileAccess.get_file_as_string(saved).count("\n" + META + "x")
 	_check("200,000 light lines that are no lights open in %.0f ms against %.0f ms for 200,000 "

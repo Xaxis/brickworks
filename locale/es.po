@@ -18185,8 +18185,8 @@ msgstr "No hay sitio ahí"
 msgid "No room to turn it there"
 msgstr "No hay sitio para girarla ahí"
 
-msgid "Simple leaves %d parts as they are (in sub-assemblies, locked, tilted or bendy): Full changes them"
-msgstr "Sencillo deja %d piezas como están (en subconjuntos, bloqueadas, inclinadas o flexibles): Completo las cambia"
+msgid "Simple leaves %d parts alone: Full changes them · in sub-assemblies, locked, tilted or bendy"
+msgstr "Sencillo no toca %d piezas: Completo las cambia · en subconjuntos, bloqueadas, inclinadas o flexibles"
 
 msgid "That part is locked: Full unlocks it"
 msgstr "Esa pieza está bloqueada: Completo la desbloquea"
