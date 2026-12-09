@@ -94,7 +94,7 @@
    "crop": "@opened",
    "pad": 0,
    "settle": 60,
-   "alt": "The Brickify panel for a fox model: the model turning in its preview, Size 24 studs, Scale, Up, what it comes to in studs, bricks and centimetres, Hollow, A stand where it needs one, Surface, Colour and Brickify.",
+   "alt": "The Brickify dialog for a fox model: the model turning in its preview, Size 24 studs, Scale, Up, what it comes to in studs, bricks and centimetres, Hollow, A stand where it needs one, Surface and Colour, with Cancel and Brickify at its foot.",
    "caption": "Make › Brickify a 3D model… (Ctrl+I): its choices, and what they come to.",
    "features": [
     "ui:brickify a 3d model"

@@ -1,0 +1,158 @@
+{
+ "totals": {
+  "sets": 5,
+  "unique": 4,
+  "parts": 13139,
+  "figs": 41,
+  "themes": 4,
+  "wanted": 1
+ },
+ "shows": false,
+ "have": {
+  "sets": [
+   {
+    "id": "set-10497-1",
+    "name": "Galaxy Explorer",
+    "parts": 1278,
+    "modelled_by": null,
+    "library": {
+     "set": "10497-1",
+     "theme": "Icons",
+     "year": 2022,
+     "page": "/library/set/10497-1",
+     "picture": "/library/set/10497-1.webp",
+     "model3d": false,
+     "figs": 4
+    },
+    "owned_qty": 2
+   },
+   {
+    "id": "set-6080-1",
+    "name": "King's Castle",
+    "parts": 703,
+    "modelled_by": null,
+    "library": {
+     "set": "6080-1",
+     "theme": "Castle",
+     "year": 1984,
+     "page": "/library/set/6080-1",
+     "picture": "/library/set/6080-1.webp",
+     "model3d": false,
+     "figs": 12
+    },
+    "owned_qty": 1
+   },
+   {
+    "id": "set-10297-1",
+    "name": "Boutique Hotel",
+    "parts": 3080,
+    "modelled_by": null,
+    "library": {
+     "set": "10297-1",
+     "theme": "Modular Buildings",
+     "year": 2022,
+     "page": "/library/set/10297-1",
+     "picture": "/library/set/10297-1.webp",
+     "model3d": false,
+     "figs": 7
+    },
+    "owned_qty": 1
+   },
+   {
+    "id": "set-75313-1",
+    "name": "AT-AT",
+    "parts": 6800,
+    "modelled_by": null,
+    "library": {
+     "set": "75313-1",
+     "theme": "Star Wars",
+     "year": 2021,
+     "page": "/library/set/75313-1",
+     "picture": "/library/set/75313-1.webp",
+     "model3d": false,
+     "figs": 9
+    },
+    "owned_qty": 1
+   }
+  ],
+  "figs": [
+   {
+    "id": "fig-000144",
+    "name": "Luke Skywalker, White Robe, White Legs, Cheek Lines",
+    "parts": 4,
+    "figure": {
+     "fig": "fig-000144",
+     "theme": "Star Wars",
+     "year": 2014,
+     "page": "/library/fig/fig-000144",
+     "picture": "/library/fig/fig-000144.webp",
+     "sets": 3
+    },
+    "owned_qty": 2
+   },
+   {
+    "id": "fig-018189",
+    "name": "4-LOM",
+    "parts": 3,
+    "figure": {
+     "fig": "fig-018189",
+     "theme": "Star Wars",
+     "year": 2026,
+     "page": "/library/fig/fig-018189",
+     "picture": "/library/fig/fig-018189.webp",
+     "sets": 1
+    },
+    "owned_qty": 1
+   },
+   {
+    "id": "fig-017540",
+    "name": "Astromech Droid, Dark Green Head, New Republic",
+    "parts": 4,
+    "figure": {
+     "fig": "fig-017540",
+     "theme": "Star Wars",
+     "year": 2026,
+     "page": "/library/fig/fig-017540",
+     "picture": "/library/fig/fig-017540.webp",
+     "sets": 1
+    },
+    "owned_qty": 1
+   },
+   {
+    "id": "fig-017471",
+    "name": "Astromech Droid, R2-D2 (SMART Play)",
+    "parts": 5,
+    "figure": {
+     "fig": "fig-017471",
+     "theme": "Star Wars",
+     "year": 2026,
+     "page": "/library/fig/fig-017471",
+     "picture": "/library/fig/fig-017471.webp",
+     "sets": 1
+    },
+    "owned_qty": 1
+   }
+  ],
+  "others": []
+ },
+ "want": {
+  "sets": [
+   {
+    "id": "set-10305-1",
+    "name": "Lion Knights' Castle",
+    "parts": 4589,
+    "modelled_by": null,
+    "library": {
+     "set": "10305-1",
+     "theme": "Icons",
+     "year": 2022,
+     "page": "/library/set/10305-1",
+     "picture": "/library/set/10305-1.webp",
+     "model3d": false,
+     "figs": 22
+    }
+   }
+  ],
+  "figs": []
+ }
+}

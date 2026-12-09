@@ -722,6 +722,10 @@ func _icons() -> void:
 		for suffix: String in ["", "_disabled", "_mirrored", "_disabled_mirrored"]:
 			theme.set_icon(state + suffix, "CheckButton", picture)
 	theme.set_icon("arrow", "OptionButton", theme.get_icon("chevron_down", "BwIcons"))
+	# The colour picker's options (beside RGB/HSV and Swatches): the app's
+	# white ••• in the flat menu button's muted ink, as every ••• is. The
+	# engine's own grey dots, tinted again by the ink, were 2.4:1 (contrast2).
+	theme.set_icon("menu_option", "ColorPicker", theme.get_icon("more", "BwIcons"))
 	# The line pictures of the menus, the command search and the notices,
 	# white: a menu tints each row's picture with its icon_color.
 	for icon: String in BwLineIcons.SHAPES:

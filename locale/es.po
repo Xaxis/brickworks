@@ -21331,6 +21331,18 @@ msgstr "No está justo donde brilla: toca %s para quitarlo."
 msgid "Not quite where the glow is: click %s to take it back."
 msgstr "No está justo donde brilla: haz clic en %s para quitarlo."
 
+msgid "Not there: tap the glowing brick."
+msgstr "Ahí no: toca el ladrillo que brilla."
+
+msgid "Not there: put it on the glowing brick."
+msgstr "Ahí no: ponlo en el ladrillo que brilla."
+
+msgid "Not there: tap the glowing slope."
+msgstr "Ahí no: toca la pendiente que brilla."
+
+msgid "Not there: put it on the glowing slope."
+msgstr "Ahí no: ponla en la pendiente que brilla."
+
 msgid "Every part is in. Save your house: tap %s, then %s, then %s."
 msgstr "Ya están todas las piezas. Guarda tu casa: toca %s, luego %s y luego %s."
 
@@ -22074,6 +22086,7 @@ msgstr "Mostrar: %s"
 
 msgid "Show: %s. Places and kinds of part"
 msgstr "Mostrar: %s. Lugares y tipos de pieza"
+
 msgid "Style name"
 msgstr "Nombre del estilo"
 
@@ -22154,3 +22167,9 @@ msgstr "Arrastra para cambiar el tamaño, doble clic para el tamaño habitual"
 
 msgid "Search colours"
 msgstr "Buscar colores"
+
+msgid "Accounts and connectors (admin)"
+msgstr "Cuentas y conectores (admin)"
+
+msgid "laid out as the booklet chooses"
+msgstr "maquetado como lo elija el folleto"

@@ -4575,6 +4575,7 @@ Chip/styles/hover = SubResource("Chip_hover")
 Chip/styles/hover_pressed = SubResource("Chip_pressed")
 Chip/styles/normal = SubResource("Chip_normal")
 Chip/styles/pressed = SubResource("Chip_pressed")
+ColorPicker/icons/menu_option = SubResource("icon_more")
 DangerButton/base_type = &"Button"
 DangerButton/colors/font_color = Color(0.7058824, 0.13725491, 0.09411765, 1)
 DangerButton/colors/font_disabled_color = Color(0.35686275, 0.38039216, 0.41960785, 1)

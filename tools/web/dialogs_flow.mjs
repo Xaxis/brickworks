@@ -589,7 +589,7 @@ try {
       const tabs = [];
       const heard = (tab) => tabs.push(tab);
       context.on("page", heard);
-      await page.evaluate(() => { window.brickworksAsked = []; });
+      await page.evaluate(() => { window.brickworksAsked = []; window.brickworksBookletTab = true; });
       await more("instructions");
       const tab = tabs[0] || await context.waitForEvent("page", { timeout: 90000 }).catch(() => null);
       context.off("page", heard);

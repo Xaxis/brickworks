@@ -21331,6 +21331,18 @@ msgstr "Pas tout à fait sur la lueur : touchez %s pour la reprendre."
 msgid "Not quite where the glow is: click %s to take it back."
 msgstr "Pas tout à fait sur la lueur : cliquez sur %s pour la reprendre."
 
+msgid "Not there: tap the glowing brick."
+msgstr "Pas là : touchez la brique lumineuse."
+
+msgid "Not there: put it on the glowing brick."
+msgstr "Pas là : posez-la sur la brique lumineuse."
+
+msgid "Not there: tap the glowing slope."
+msgstr "Pas là : touchez la pente lumineuse."
+
+msgid "Not there: put it on the glowing slope."
+msgstr "Pas là : posez-la sur la pente lumineuse."
+
 msgid "Every part is in. Save your house: tap %s, then %s, then %s."
 msgstr "Toutes les pièces sont là. Enregistrez votre maison : touchez %s, puis %s, puis %s."
 
@@ -22074,6 +22086,7 @@ msgstr "Afficher : %s"
 
 msgid "Show: %s. Places and kinds of part"
 msgstr "Afficher : %s. Emplacements et types de pièces"
+
 msgid "Style name"
 msgstr "Nom du style"
 
@@ -22154,3 +22167,9 @@ msgstr "Faites glisser pour redimensionner, double-cliquez pour la taille habitu
 
 msgid "Search colours"
 msgstr "Rechercher des couleurs"
+
+msgid "Accounts and connectors (admin)"
+msgstr "Comptes et connecteurs (admin)"
+
+msgid "laid out as the booklet chooses"
+msgstr "mis en page comme le livret le choisit"

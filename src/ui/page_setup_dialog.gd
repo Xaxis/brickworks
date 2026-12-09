@@ -721,7 +721,7 @@ func _apply(fields: Dictionary) -> void:
 	var said: String = shell.page_setup(fields)
 	if depth >= 0 and shell.builder.history_depth() > depth:
 		_made.append(shell.builder.last_step())
-	shell.bar.say(said)
+	shell.bar.say(said.left(1).to_upper() + said.substr(1))
 	_said.text = said.left(1).to_upper() + said.substr(1)
 	# Pages frozen in the page editor keep their own (pagetools): said, so a
 	# change that leaves them as they were is not a surprise.

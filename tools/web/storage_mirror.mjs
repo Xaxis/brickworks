@@ -36,6 +36,10 @@
 //   node tools/web/storage_mirror.mjs serve [PORT]
 //     the same copy over HTTP for a headless probe: prints its URL, which
 //     stands for PARTS_URL (tools/check.sh --network)
+//   serve()                 the same from inside a process: the URL, which
+//                           relay_server.mjs gives its functions as PARTS_URL
+//                           (set and minifigure pictures read once, not once
+//                           a request), or "" with no copy or no bucket
 import { chromium, webkit } from "playwright";
 import { pageRoute } from "./page_routes.mjs";
 import { execFileSync } from "node:child_process";
@@ -57,6 +61,7 @@ const SOURCES = [
   [/^[0-9a-f]+\.bwx$/, (name) => `assets/generated/exact/${name}`],
   [/^ldraw\/parts\//, (name) => `vendor/${name}`],
   [/^sets\/(card|page)\//, (name) => `vendor/rebrickable/set_pictures/webp/${name.slice(5)}`],
+  [/^figs-cut2\/(card|page)\//, (name) => `vendor/rebrickable/fig_pictures/cut2/${name.slice(10)}`],
   [/^library\//, (name) => `bench/results/library-2026-10-26/${name}`],
 ];
 // Kept from the bucket's answer and given again with the object.
@@ -274,18 +279,28 @@ function partsUrl() {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] === "serve") {
-  if (!MIRROR) throw new Error("storage mirror: BW_STORAGE_MIRROR=off, nothing to serve");
+/// The copy over HTTP on 127.0.0.1:[port] (0: any free one): its URL, which
+/// stands for PARTS_URL, or "" with no copy (BW_STORAGE_MIRROR=off) or no
+/// bucket named.
+export function serve(port = 0) {
   const bucket = partsUrl().replace(/\/?$/, "/");
-  if (!bucket.includes(PUBLIC)) throw new Error("storage mirror: no PARTS_URL (environment or .env)");
+  if (!MIRROR || !bucket.includes(PUBLIC)) return Promise.resolve("");
   const server = http.createServer(async (request, response) => {
     const path = new URL(request.url, "http://mirror").pathname.slice(1);
     const got = await object(path, bucket + path);
     response.writeHead(got.status, got.headers);
     response.end(request.method === "HEAD" ? undefined : got.body);
   });
-  server.listen(Number(process.argv[3] || 0), "127.0.0.1", () => {
-    console.log(`http://127.0.0.1:${server.address().port}/`);
-  });
+  server.unref();
+  return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve(`http://127.0.0.1:${server.address().port}/`)));
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] === "serve") {
+  if (!MIRROR) throw new Error("storage mirror: BW_STORAGE_MIRROR=off, nothing to serve");
+  const at = await serve(Number(process.argv[3] || 0));
+  if (!at) throw new Error("storage mirror: no PARTS_URL (environment or .env)");
+  console.log(at);
+  // Held open while it serves: serve() lets a process that only uses it end.
+  setInterval(() => {}, 1 << 30);
   for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(0));
 }

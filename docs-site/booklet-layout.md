@@ -14,15 +14,17 @@ Brickworks lays the [booklet](/docs/instructions#booklet) out for you. Here is h
 
 ## Change how a step is printed {#booklet-by-hand}
 
-![The Booklet's panel at step 3 beside its page, Page 3 (steps 3 to 6): Name…; View (turns, Higher, Lower, This view, Usual view, zoom); Page (Bigger, Smaller, New page, Alone, steps on a page); Show (Parts list, Callout, Outline new, Lay out…); Page setup… and Print instructions…; the timeline under the page.](/docs/img/booklet-panel.webp "Booklet on the tool bar: how each step prints.")
+![The Booklet workspace at step 3: the sides folded to their rails, the page big in the middle with the timeline under it; beside it the Booklet's panel, This step and Page setup at its head, the step's View, Page, Show and Lay out this page…, and Save as PDF and Print at its foot.](/docs/img/booklet-panel.webp "Booklet on the tool bar: how each step prints.")
 
-Press **Booklet** on the tool bar (**Build › Booklet page › Booklet tools**). Its panel opens at the side with the [timeline](/docs/instructions#timeline) under it, and the page the timeline's step is on takes the model's place: the page as it prints, with the step's picture, its parts list and its callout. It works on that step: go to a step with the timeline's **Back** and **Next** ([[Left]], [[Right]]) or a click on it, and the page follows; change how the step prints and the page shows it. Click the page to lay it out by hand ([below](#lay-out)). Its tools, each a picture over its word, are in three groups:
+Press **Booklet** on the tool bar (**Build › Booklet page › Booklet tools**). The window becomes the booklet's workspace: the parts and the inspector fold to their rails, the page the timeline's step is on takes the model's place, big in the middle, as it prints, with the step's picture, its parts list and its callout, and the [timeline](/docs/instructions#timeline) is under it. The Booklet's panel is beside it, with **This step** and **Page setup** at its head. It works on that step: go to a step with the timeline's **Back** and **Next** ([[Left]], [[Right]]) or a click on it, and the page follows; change how the step prints and the page shows it. Click the page to lay it out by hand ([below](#lay-out)). On **This step**, its tools, each a picture over its word, are in three groups:
 
 - **View**: **Turn left**, **Turn right** (45°), **Higher**, **Lower** (15°), **Zoom in** and **Zoom out** change the step's picture; **This view** draws it from where the window looks now, and **Usual view** puts the booklet's angle back.
 - **Page**: **Bigger** and **Smaller** draw the step larger or smaller on its page; **New page** starts a page with the step, and **Alone** gives it a page of its own. **Steps on a page** puts at most 1, 2 or 4 on a page.
-- **Show**: **Parts list** shows or leaves off the step's box of parts. **Callout** builds the sub-assembly the step puts on in a box beside it, or on pages of its own. **Outline new** outlines every step's new parts in orange. **Lay out…** lays the step's page out by hand ([below](#lay-out)).
+- **Show**: **Parts list** shows or leaves off the step's box of parts. **Callout** builds the sub-assembly the step puts on in a box beside it, or on pages of its own. **Outline new** outlines every step's new parts in orange.
 
-A line under them says how the step is set. At the top is the step's name, and **Name…** to give it one; at the foot, **Page setup…** and **Print instructions…**. Press a tool again to put it back. Every one is also in **Build › Booklet page**, the view's under **Step's view**, and in **Search commands** ([[Ctrl+K]]). **Booklet** again, or the panel's ×, puts it away and brings the model back; the timeline stays.
+Under them, **Lay out this page…** lays the step's page out by hand ([below](#lay-out)).
+
+At the top is the step's name, and **Name…** to give it one, with a line under it saying how the step is set. At the panel's foot, always in view, are **Print** and **Save as PDF** ([printing](/docs/instructions#booklet)), and **More** for its pages as pictures, a web page, or the booklet in a tab of its own. Press a tool again to put it back. Every one is also in **Build › Booklet page**, the view's under **Step's view**, and in **Search commands** ([[Ctrl+K]]). **Booklet** again, or the panel's ×, puts it away, brings the model back and opens the sides you had open; the timeline stays.
 
 <!-- covers
 ui:the booklet by hand
@@ -46,9 +48,9 @@ ui:what is set in the booklet kept over an open
 
 ## Paper, margins and colour {#page-setup}
 
-![Page setup for the booklet, on its Page tab: the paper and which way up, the margins, the page colour, a picture behind every page, and a header and footer; under the tabs, a style to choose or keep.](/docs/img/booklet-page-setup.webp "Build › Booklet page › Page setup… (Ctrl+Shift+B).")
+![Page setup in the Booklet's panel, on its Page tab, beside the page it changes: the paper and which way up, the margins in mm, the page colour as a swatch, a picture behind every page, and a header and footer; under the tabs, a style to choose or save.](/docs/img/booklet-page-setup.webp "The Booklet's Page setup (Build › Booklet page › Page setup…, Ctrl+Shift+B).")
 
-**Build › Booklet page › Page setup…** ([[Ctrl+Shift+B]]) has three tabs. On **Page**:
+**Page setup** at the head of the Booklet's panel, or **Build › Booklet page › Page setup…** ([[Ctrl+Shift+B]]), shows the booklet's page setup beside the page, so each change is seen on the page as you make it, one Undo each. On a phone it is a sheet with **Cancel**, which takes back what you changed since it opened, and **Done**. It has three tabs. On **Page**:
 
 - **Paper**: the booklet's own (269 x 199 mm), A4, US Letter or A5, and **Orientation**, landscape or portrait. The booklet is laid out again on it.
 - **Margins**, 5 to 30 mm.
@@ -72,7 +74,7 @@ On the **Steps** tab: the **Step numbers**' height (4 to 20 mm) and **Number col
 
 Each line of words holds 120 letters; longer is cut, and Brickworks says so.
 
-**Use it on another model:** type a name under the tabs and press **Keep as a style**, then on the other model choose it under **Style**. A style never carries the title or the line under it.
+**Use it on another model:** type a name under the tabs and press **Save style**, then on the other model choose it under **Style**. A style never carries the title or the line under it.
 
 > [!NOTE]
 > The desktop app up to 0.19.0 leaves the page setup out when it saves a model: save such a model on the web.
@@ -83,7 +85,7 @@ ui:the booklet's own cover and colours
 
 ## Lay a page out by hand {#lay-out}
 
-![Lay out the page, on page 2 of the car's booklet: its two steps, each with its picture, parts box and number in a dashed box to drag; rulers along the top and left; and along the top Add words, Add a picture, Draw an arrow, Turn and Opacity, Put back, Apply to later pages and Done.](/docs/img/booklet-lay-out.webp "Lay out… in the Booklet's panel.")
+![Lay out the page, on page 2 of the car's booklet: its two steps, each with its picture, parts box and number in a dashed box to drag; rulers along the top and left; and along the top Add words, Add a picture, Draw an arrow, Turn and Opacity, Put back, Apply to later pages and Done.](/docs/img/booklet-lay-out.webp "Lay out this page… in the Booklet's panel.")
 
 **Lay out…** in the Booklet's panel (**Build › Booklet page › Lay out the page…**) puts the step's page in your hands:
 

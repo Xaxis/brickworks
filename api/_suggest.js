@@ -1,6 +1,7 @@
 // The site's one search, in every page's header (headsearch, 2026-12-06;
 // docs/APP_UX14.md block 3): what a builder types, answered as they type it
-// in five groups, builds, builders, sets, Talk's threads and the docs, the
+// in six groups, builds, builders, sets, minifigures (collect1), Talk's
+// threads and the docs, the
 // group that matches best first. GitHub, Printables and Reddit put one box
 // atop every page; until this, a visitor on a model's page, a profile or
 // Talk could not search the site at all.
@@ -18,7 +19,7 @@ import { SMALL, byKey, fold, search, stem, wordsOf } from "./_search.js";
 import { threadPath } from "./_talk.js";
 
 /// The groups, in the order two that match alike are shown.
-export const KINDS = ["builds", "builders", "sets", "talk", "docs"];
+export const KINDS = ["builds", "builders", "sets", "figs", "talk", "docs"];
 /// Rows a group shows as the box is typed in, and on the results page.
 export const EACH = 4;
 export const EACH_ALL = 24;
@@ -34,6 +35,7 @@ export function askedOf(typed) {
 const MODEL = /^[A-Za-z0-9]{10}$/;
 const HANDLE = /^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$/;
 const SET_PAGE = /^\/library\/set\/[A-Za-z0-9][A-Za-z0-9.-]{0,29}$/;
+const FIG_PAGE = /^\/library\/fig\/fig-[0-9]{6}$/;
 const LDRAW_SET = /^[a-z]{2,8}-[A-Za-z0-9_-]{1,120}$/;
 const DOCS = /^\/docs(?:\/[a-z0-9-]+)?(?:#[\w-]+)?$/;
 
@@ -90,7 +92,7 @@ const wordsAsked = (q) => wordsOf(q).filter((word) => word.length > 1);
 /// rows ({p, s, h, u}: /docs/search.json). [each] rows a group at most.
 /// Each group {kind, rows, total}, every row {href, name, ...} as the box
 /// draws it; only the groups with a row, the best first.
-export function suggestGroups(q, { models = [], sets = [], threads = [], docs = [] } = {}, each = EACH) {
+export function suggestGroups(q, { models = [], sets = [], figs = [], threads = [], docs = [] } = {}, each = EACH) {
   const asked = askedOf(q);
   if (asked.length < 2) return [];
   const groups = [];
@@ -130,6 +132,15 @@ export function suggestGroups(q, { models = [], sets = [], threads = [], docs = 
   groups.push({ kind: "sets", rank: catalogue.rank, rows: catalogue.rows.map((m) => ({
     href: SET_PAGE.test(String(m.library.page || "")) ? m.library.page : `/library/${m.id}`, name: String(m.name || ""),
     number: String(m.library.set || ""), picture: pictureOf(m),
+  })) });
+  // Minifigures (collect1): in the catalogue's own order, as the sets.
+  const figures = ranked(asked, (figs || []).filter((m) => m?.figure && FIG_PAGE.test(String(m.figure.page || ""))), (m) => ({
+    name: String(m.name || ""), theme: [String(m.figure.theme || "")], set: String(m.figure.fig || ""), year: m.figure.year,
+  }), { keepOrder: true });
+  groups.push({ kind: "figs", rank: figures.rank, rows: figures.rows.map((m) => ({
+    href: m.figure.page, name: String(m.name || "").split(",")[0].trim() || String(m.name || ""),
+    number: [m.figure.theme, Number(m.figure.year) || ""].filter(Boolean).join(" · "),
+    picture: /^\/library\/fig\/fig-[0-9]{6}\.webp$/.test(String(m.figure.picture || "")) ? m.figure.picture : "",
   })) });
   // Talk: a thread's title; Talk found it by its posts too, so one whose
   // title does not say it still comes, after those whose title does.

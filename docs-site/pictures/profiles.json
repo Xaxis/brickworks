@@ -17,7 +17,7 @@
     "signed-in"
    ],
    "wait": "article.model",
-   "alt": "Your profile, signed in: the banner, your avatar, name and handle with Edit profile, Settings and Share, your numbers and achievements, and the tabs Models, Builds, Saved, Sets, Insights and Achievements over your models' cards.",
+   "alt": "Your profile, signed in: the banner, your avatar, name and handle with Edit profile, Settings and Share, your numbers and achievements, and the tabs Models, Builds, Saved, Collection, Insights and Achievements over your models' cards.",
    "caption": "brickworks.diy/profile, signed in.",
    "features": [
     "ui:your profile page",

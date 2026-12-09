@@ -456,6 +456,11 @@ func _loose_row(page: Container) -> void:
 	_loose_colour.fit_to_longest_item = false
 	_loose_colour.clip_text = true
 	_loose_colour.tooltip_text = "Its colour: the colours the part was made in first"
+	# Until a part is found it has no colours to give: it says what it is for
+	# and waits, off. Empty and on, it was a blank box only its faint edge
+	# showed, opening onto nothing (contrast2: 1.2:1).
+	_loose_colour.text = "Colour"
+	_loose_colour.disabled = true
 	_loose_colour.item_selected.connect(func(_at: int) -> void: _show_chosen())
 	row.add_child(_loose_colour)
 	_controls["collection_loose_colour"] = _loose_colour
@@ -1847,6 +1852,7 @@ func _fill_colours(info: PartLibrary.PartInfo, keep: int) -> void:
 	var at: int = _colour_codes.find(keep)
 	if at < 0:
 		at = _colour_codes.find(4)
+	_loose_colour.disabled = false
 	_loose_colour.select(maxi(at, 0))
 
 
