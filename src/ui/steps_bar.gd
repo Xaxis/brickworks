@@ -464,7 +464,7 @@ func _build() -> void:
 	# A phone's bar slims its room as its window asks (_fit_compact): a copy
 	# of the zone's box of its own, so the theme's is never changed.
 	if _compact:
-		add_theme_stylebox_override("panel", get_theme_stylebox(&"panel").duplicate())
+		_own_ground()
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
@@ -965,14 +965,21 @@ func retheme() -> void:
 	# taken again in the new theme with the room it had; its five are the
 	# theme's faces made a fingertip, made again.
 	if _compact:
-		var was: StyleBox = get_theme_stylebox(&"panel")
-		remove_theme_stylebox_override("panel")
-		var fresh: StyleBox = get_theme_stylebox(&"panel").duplicate()
-		if was != null:
-			for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-				fresh.set_content_margin(side, was.get_content_margin(side))
-		add_theme_stylebox_override("panel", fresh)
+		_own_ground()
 		_fit_compact()
+
+
+## A phone's own copy of the zone's box (_fit_compact slims its room as the
+## window asks), taken from the theme of the moment with the room the last
+## copy had: the theme's own box is never changed.
+func _own_ground() -> void:
+	var was: StyleBox = get_theme_stylebox(&"panel") if has_theme_stylebox_override(&"panel") else null
+	remove_theme_stylebox_override("panel")
+	var fresh: StyleBox = get_theme_stylebox(&"panel").duplicate()
+	if was != null:
+		for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			fresh.set_content_margin(side, was.get_content_margin(side))
+	add_theme_stylebox_override("panel", fresh)
 
 
 ## A picture alone on the theme's icon button (FoldRail.RailIcon): its
