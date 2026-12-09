@@ -51,7 +51,40 @@ static var surface_touch: bool = false
 
 ## The theme a dialog, a sheet or a toast is dressed in now.
 static func surface_theme() -> Theme:
-	return theme(dark, touch or surface_touch)
+	return surface_form(theme(dark, touch or surface_touch))
+
+
+## Copies of the themes for the floating surfaces, by theme and scale.
+static var _in_units: Dictionary = {}
+
+
+## [param from] with its pictures at their own size in units: a floating
+## surface (a dialog, a sheet, a toast) is drawn [member surface_scale] times
+## larger whole, so a picture drawn by the point already ([method
+## icons_by_the_point]) would be that much again, a dialog's × twice the
+## desk's. Its boxes and everything else are [param from]'s own.
+static func surface_form(from: Theme) -> Theme:
+	if is_equal_approx(icon_scale, 1.0) or from == null:
+		return from
+	var key: String = "%d@%f" % [from.get_instance_id(), icon_scale]
+	var made: Theme = _in_units.get(key) as Theme
+	if made != null:
+		return made
+	made = from.duplicate() as Theme
+	var copies: Dictionary = {}
+	for type: StringName in made.get_icon_type_list():
+		for icon_name: StringName in made.get_icon_list(type):
+			var picture := made.get_icon(icon_name, type) as DPITexture
+			if picture == null or not picture.has_meta(&"bw_base_scale"):
+				continue
+			var own: DPITexture = copies.get(picture.get_instance_id())
+			if own == null:
+				own = picture.duplicate() as DPITexture
+				own.base_scale = float(picture.get_meta(&"bw_base_scale"))
+				copies[picture.get_instance_id()] = own
+			made.set_icon(icon_name, type, own)
+	_in_units[key] = made
+	return made
 
 
 ## [member surface_scale] as the app has it now.
@@ -68,13 +101,64 @@ static var reduce_override: int = -1
 ## (every target a finger's 44 units: the phone's and a tablet's layouts
 ## take it), loaded once and kept.
 static func theme(is_dark: bool = dark, is_touch: bool = touch) -> Theme:
-	return load(path(is_dark, is_touch)) as Theme
+	var at: String = path(is_dark, is_touch)
+	var made: Theme = _held.get(at) as Theme
+	if made == null:
+		made = load(at) as Theme
+		_held[at] = made
+	return made
+
+
+## Each theme loaded, held: one nothing held was freed and loaded again
+## fresh, its pictures back at their own size after [method
+## icons_by_the_point] (the light theme on a phone, uxfixL).
+static var _held: Dictionary = {}
 
 
 ## Where that theme is: brickworks_light, _dark, _light_touch, _dark_touch.
 static func path(is_dark: bool, is_touch: bool = false) -> String:
 	var base: String = DARK_PATH if is_dark else LIGHT_PATH
 	return base.replace(".tres", "_touch.tres") if is_touch else base
+
+
+## How many times their own size the themes' pictures are drawn ([method
+## icons_by_the_point]).
+static var icon_scale: float = 1.0
+
+
+## Every picture of the themes (a field's clear ×, a sheet's close, a
+## choice's arrow, a box's tick, a switch) drawn [param per_point] times its
+## size in units, as a phone's or a tablet's controls are laid out in points
+## (Phone.per_point units to the point, PhoneShell): their words and targets
+## were the desk's size and their pictures, made in units, half of it, the
+## search's clear a dot beside its camera, a sheet's × and a choice's arrow
+## specks (the lead, 12-09, uxfixL and uxfixK's phone sheets). The desk's are
+## 1. Each picture keeps its own first scale (a slider's knob is 1.5 on
+## touch); the themes then say they changed, so every control takes the new
+## size. The default theme shares the desk theme's pictures (dress_window).
+static func icons_by_the_point(per_point: float) -> void:
+	var factor: float = maxf(per_point, 0.25)
+	if is_equal_approx(factor, icon_scale):
+		return
+	icon_scale = factor
+	var themes: Array[Theme] = []
+	for is_dark: bool in [true, false]:
+		for is_touch: bool in [false, true]:
+			if ResourceLoader.exists(path(is_dark, is_touch)):
+				themes.append(theme(is_dark, is_touch))
+	themes.append(ThemeDB.get_default_theme())
+	var done: Dictionary = {}
+	for each: Theme in themes:
+		for type: StringName in each.get_icon_type_list():
+			for icon_name: StringName in each.get_icon_list(type):
+				var picture := each.get_icon(icon_name, type) as DPITexture
+				if picture == null or done.has(picture.get_instance_id()):
+					continue
+				done[picture.get_instance_id()] = true
+				if not picture.has_meta(&"bw_base_scale"):
+					picture.set_meta(&"bw_base_scale", picture.base_scale)
+				picture.base_scale = float(picture.get_meta(&"bw_base_scale")) * factor
+		each.emit_changed()
 
 
 ## What follows light and dark: each node in it has a method retheme(),
@@ -140,6 +224,31 @@ static func _redress(node: Node, to: Dictionary, keep: Array) -> void:
 		control.theme = to[control.theme]
 	for child: Node in node.get_children():
 		_redress(child, to, keep)
+
+
+## [param control] and what it holds dressed again at each turn of light
+## and dark ([method redress]), wherever it stands. The studio's frame
+## redresses the app at a desk, but nothing did under a tablet's or a
+## phone's layout, and a surface given one of the themes stayed in the one
+## it was made in: the strip over the model and the busy line stayed dark
+## in light (themefaces). Once a control; it goes with the control.
+static func follows(control: Control) -> void:
+	if control.has_node(^"BwThemeFollows"):
+		return
+	var keeper := Follower.new()
+	keeper.name = "BwThemeFollows"
+	control.add_child(keeper, false, Node.INTERNAL_MODE_BACK)
+
+
+## [method follows]'s keeper: in the FOLLOWS group, its parent redressed.
+class Follower extends Node:
+	func _ready() -> void:
+		add_to_group(BwTheme.FOLLOWS)
+
+	func retheme() -> void:
+		var parent: Node = get_parent()
+		if parent != null:
+			BwTheme.redress(parent)
 
 
 ## Every rounded box drawn smooth, the theme's and every control's own

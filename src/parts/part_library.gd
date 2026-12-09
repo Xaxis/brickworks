@@ -852,6 +852,9 @@ func _catalogue_read() -> bool:
 	_spare_at = -1
 
 	_load_colors()
+	# A moved number's words name the part it moved to (PartWords.shown):
+	# the catalogue just read is the one asked.
+	PartWords.name_of = _name_of
 	Wake.all("part")
 	loaded.emit(parts.size())
 	return true
@@ -3632,6 +3635,13 @@ func _offered_ids() -> PackedStringArray:
 ## Search already declines to suggest them. This is for the numbers
 ## that arrive another way: out of somebody else's .ldr, or out of a
 ## model that knows 4073 from memory.
+## [param part_id]'s LDraw name, "" for a number not in the catalogue
+## (PartWords.name_of): read on any thread, as a list row's name is said.
+func _name_of(part_id: String) -> String:
+	var info: PartInfo = parts.get(part_id)
+	return info.name if info != null else ""
+
+
 func resolve(part_id: String) -> String:
 	var at: String = part_id
 	# Chains exist — a number moved once can move again — and a cycle
