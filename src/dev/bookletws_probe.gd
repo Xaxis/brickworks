@@ -290,16 +290,17 @@ func _booklet(model: String) -> void:
 	var steps: StepsBar = _main.get("_steps") as StepsBar
 	if not steps.has_method(&"show_section"):
 		return
-	# Both sides open first, as a builder has them, so their coming back is
-	# seen: a check that found them shut already proved nothing.
+	# The sides open first, as a builder has them, so their coming back is
+	# seen: a check that found them shut already proved nothing. Under 1350
+	# across they take turns, the inspector in the parts' place.
 	for side: String in ["left", "right"]:
 		if not bool(_main.call("side_open", side)):
 			_main.call("unfold_side", side)
 	await _frames(30)
 	var left: bool = bool(_main.call("side_open", "left"))
 	var right: bool = bool(_main.call("side_open", "right"))
-	_check("before it opens, the parts and the inspector are open (left %s, right %s)" % [left, right],
-		left and right)
+	_check("before it opens, the sides are open (left %s, right %s)" % [left, right],
+		(left and right) if root.size.x >= 1350 else (left or right))
 	await _main.call("toggle_booklet")
 	for _n: int in 600:
 		await process_frame
