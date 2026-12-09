@@ -246,7 +246,11 @@ func _keys() -> void:
 	var reached: bool = false
 	for _n: int in 400:
 		await _key(KEY_TAB, true)
-		if _focused() == null:
+		# Nothing focused: the model's room, or a field let go of the keys
+		# (the app bar's search: the model's too, the next press going on).
+		var left: Variant = guard.get("_left")
+		if _focused() == null and left is Control and is_instance_valid(left) \
+				and (left as Control).has_meta(FocusGuard.MODEL_STOP):
 			reached = true
 			break
 	var view: Control = guard.get("_ring_view")
