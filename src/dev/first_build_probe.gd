@@ -86,6 +86,10 @@ func _run() -> void:
 	root.add_child(_main)
 	for _n: int in 240:
 		await process_frame
+	# Light as a person chooses it (View, Theme, Light): the app's start puts
+	# the theme it keeps back over BwTheme.set_dark, so --light alone drew dark.
+	if light:
+		(_main.get("_shell") as Shell).run("theme_light")
 	var account: Account = _main.get("_account")
 	await account.deployment.wait()
 	account.email = "delivered+firstbuild-app@resend.dev"
