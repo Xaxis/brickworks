@@ -503,6 +503,8 @@ func _fill_kinds(row: TreeItem, node: Assemblies.Item) -> void:
 	var picture_wide: int = roundi(maxf(KIND_PICTURE,
 		font.get_height(_tree.get_theme_font_size(&"font_size")) * (3.0 if Phone.on() else 1.5))) \
 		if font != null else KIND_PICTURE
+	# The theme's cap (16) is put on an icon before a row's own: raised to it.
+	_tree.add_theme_constant_override("icon_max_width", picture_wide)
 	for part: String in parts:
 		var ids: Array = kinds[part]
 		var meta: String = KIND + str(_kinds.size())
