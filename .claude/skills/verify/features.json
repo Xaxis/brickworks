@@ -1903,7 +1903,7 @@
       "id": "cli:first build probe",
       "kind": "cli",
       "entry": "src/dev/first_build_probe.gd",
-      "reach": "PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh first_build_probe; -- --simple, --light, --skip   (a first visit's welcome, three doors; the guided house by pressing what the status line names; nothing over the model)",
+      "reach": "PROBE_SIZE=1280x800 tools/probe.sh first_build_probe -- --pictures=DIR; PROBE_SIZE=390x844 tools/probe.sh first_build_probe; -- --simple, --light, --skip   (a first visit's welcome, three doors; the guided house by pressing what the card beside the glow names; a place off the glow refused; no status-line hint under the card)",
       "area": "building",
       "tests": []
     },

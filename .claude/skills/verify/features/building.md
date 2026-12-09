@@ -2289,9 +2289,14 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`FirstBuild._frame_house`). Every control the line names is named as its button names itself
   (`FirstBuild._named`: the registry's `bar_label`, its SHORT word; `_menu_of` for More's File;
   `PartsBin.said_name` for a part), never a literal.
-  `/app?tour` (`--tour`) begins it as the studio opens. The status line's left (`StatusBar.set_guide`;
-  on a phone the line shows while it runs, above the dock) says the one next thing to do with the step
-  ("Part 2 of 8") and **Skip**; the control it names is ringed where it lives (`FirstBuild.Ring` in the
+  `/app?tour` (`--tour`) begins it as the studio opens. A card beside the glow (`FirstBuild.Callout` in
+  the HUD, the theme's Popover drawn by the point, its tail on the glow, inside `Main._model_rect`, under
+  a phone's sheets; uxaudit5 item 3) says the one next thing to do with the step ("Part 2 of 8") and
+  **Skip**, the same at every size; while it runs the status line says no hint of its own (`StatusBar
+  ._guiding`, `PhoneShell.status_words`, `SimpleLayer.hint`). The part in hand is drawn onto the glow
+  from two studs round it (`FirstBuild.PULL`), and a part put down off the glow is refused gently
+  (`Builder.may_put` -> `FirstBuild._may_put`: nothing placed, no undo step, the hand keeps it, the card
+  shakes and says "Not there: put it on the glowing brick."); the control it names is ringed where it lives (`FirstBuild.Ring` in the
   HUD): the part's tile in the parts finder (`Main.parts_finder`, `PartsDock.show_part` /
   `PartsBin.show_part` scroll it into sight) or a phone's Parts, the
   colour at the panel's foot (`parts_hand_colour15`/`4`) or a phone's Colour, Rotate on the tool bar
@@ -2308,7 +2313,8 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   turned the brick just put down while the next was in hand. `first build probe` (windowed; PROBE_SIZE
   1280x800, 1440x900, 390x844, 360x800; `--simple`, `--light`, `--skip`, `--pictures=DIR`) checks the
   welcome (dialog or sheet, three doors, Build first, whole, no AI), the house finished by pressing what
-  the line names in 40 presses or fewer, the ring and the line never over the model's room, saved,
+  the card names in 40 presses or fewer, the ring never over the model's room, the card in it beside the
+  glow at every step, no status-line hint under it, a place 4.5 studs off the glow refused (h), saved,
   kept as done, and Skip then Help.
 - `settings` (`src/ui/controls_dialog.gd`, "," and Tools, Settings…; a BwDialog since
   12-06 through BwPanel, a sheet on a phone): its sections down the left (General,
