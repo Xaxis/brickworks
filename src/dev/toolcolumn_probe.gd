@@ -331,8 +331,11 @@ func _pixel(control: Control, inset: Vector2) -> Color:
 
 # -- keys --------------------------------------------------------------------
 
-const ZONE_NAMES: Array[String] = ["app bar", "tool bar", "left rail", "left panel", "tool column", "model",
-	"right column", "assistant", "right rail", "timeline"]
+## Main._keyboard_zones' order: the model's room (its keys the model's, no
+## control focused, so never a zone a focused control is in) before its view
+## cube, which this calls the model.
+const ZONE_NAMES: Array[String] = ["app bar", "tool bar", "left rail", "left panel", "tool column", "model room",
+	"model", "right column", "assistant", "right rail", "timeline"]
 ## The order the frame is drawn in, as Tab should first reach each zone.
 const ZONE_ORDER: Array[String] = ["app bar", "tool bar", "left panel", "model", "right column", "timeline"]
 
@@ -368,8 +371,9 @@ func _keys() -> void:
 	while pressed < stops.size() + 20:
 		var on: Control = _focused()
 		if on == null:
-			# A field gave the keys back to the model (FocusGuard): F6 goes on.
-			await _key(KEY_F6)
+			# A field gave the keys back to the model, or Tab reached the
+			# model's room (FocusGuard.MODEL_STOP): Tab goes on.
+			await _key(KEY_TAB)
 			pressed += 1
 			continue
 		var zone: String = _zone_of(on, zones)
@@ -458,10 +462,10 @@ func _keys() -> void:
 		await _frames(4)
 		await _key(KEY_TAB)
 		_check("Tab in the parts' search gives the keys back to the model", _focused() == null)
-		await _key(KEY_F6)
+		await _key(KEY_TAB)
 		var after: Control = _focused()
 		var listed: Array[Control] = guard.stops_of(zones)
-		_check("...and F6 goes on to the next of the frame's (%s)" % _said(after),
+		_check("...and Tab goes on to the next of the frame's (%s)" % _said(after),
 			after != null and listed.find(after) == listed.find(field) + 1)
 	root.gui_release_focus()
 	await _frames(4)

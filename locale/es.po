@@ -22170,3 +22170,15 @@ msgstr "Cuentas y conectores (admin)"
 
 msgid "laid out as the booklet chooses"
 msgstr "maquetado como lo elija el folleto"
+
+msgid "the next control, the one before"
+msgstr "el control siguiente, el anterior"
+
+msgid "the next part of the window: the bars, the panels, the timeline, the model"
+msgstr "la siguiente parte de la ventana: las barras, los paneles, la línea de tiempo, el modelo"
+
+msgid "Placing %s: Enter puts one down"
+msgstr "Colocando %s: Intro coloca una"
+
+msgid "the arrows turn the view under it, with Shift slide it"
+msgstr "las flechas giran la vista debajo, con Mayús la desplazan"

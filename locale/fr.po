@@ -22170,3 +22170,15 @@ msgstr "Comptes et connecteurs (admin)"
 
 msgid "laid out as the booklet chooses"
 msgstr "mis en page comme le livret le choisit"
+
+msgid "the next control, the one before"
+msgstr "la commande suivante, la précédente"
+
+msgid "the next part of the window: the bars, the panels, the timeline, the model"
+msgstr "la partie suivante de la fenêtre : les barres, les panneaux, la chronologie, le modèle"
+
+msgid "Placing %s: Enter puts one down"
+msgstr "Pose de %s : Entrée en pose une"
+
+msgid "the arrows turn the view under it, with Shift slide it"
+msgstr "les flèches tournent la vue en dessous, avec Maj la font glisser"

@@ -22171,3 +22171,15 @@ msgstr "Konten und Konnektoren (Admin)"
 
 msgid "laid out as the booklet chooses"
 msgstr "so angelegt, wie die Anleitung es wählt"
+
+msgid "the next control, the one before"
+msgstr "das nächste Bedienelement, das davor"
+
+msgid "the next part of the window: the bars, the panels, the timeline, the model"
+msgstr "der nächste Teil des Fensters: die Leisten, die Bereiche, die Zeitleiste, das Modell"
+
+msgid "Placing %s: Enter puts one down"
+msgstr "%s absetzen: Eingabe setzt eins ab"
+
+msgid "the arrows turn the view under it, with Shift slide it"
+msgstr "die Pfeiltasten drehen die Ansicht darunter, mit Umschalt verschieben sie sie"

@@ -62,7 +62,7 @@ Every side panel folds to its own edge the same way. The chevron at the outer co
 - **Right panel** (the inspector, or the assistant): [[Ctrl+]]], or **View › Panels › Right panel**.
 - **A tool's panel** beside the model (Stress, Simulate, Motions and the rest) has the same chevron: it folds to the left rail as a picture of its own and keeps working; click the picture to bring it back.
 - **The timeline** folds down to a thin bar that says the step it is on ("Step 3 of 12"); click the bar to bring it back.
-- **Focus the model**, [[Ctrl+\]] (or [[Tab]]), folds every panel at once; press it again and each comes back as it was.
+- **Focus the model**, [[Ctrl+\]], folds every panel at once; press it again and each comes back as it was. [[Tab]] never folds a panel: it moves the keys from control to control ([The keyboard alone](/docs/accessibility#keyboard)).
 
 **View › Panels** ticks the panels that are open. What you fold is remembered for next time. In a window about 1,350 pixels wide or more both side panels show beside the model; narrower, they take turns: opening one folds the other to its rail. Simple's panel folds the same way. On a phone the panels are sheets that rise from the foot, and nothing folds.
 
