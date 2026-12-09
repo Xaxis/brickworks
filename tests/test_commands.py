@@ -88,7 +88,7 @@ def test_the_generators_read_the_registry() -> None:
     palette = (ROOT / "src/ui/command_palette.gd").read_text(encoding="utf-8")
     assert "Commands.home" in palette and "shell.commands.names()" in palette
     phone = (ROOT / "src/ui/phone_shell.gd").read_text(encoding="utf-8")
-    assert "Commands.MORE_TILES" in phone and "Commands.phone_bar()" in phone
+    assert "Commands.MORE_FEATURES" in phone and "Commands.phone_bar()" in phone
     assert "ON_A_PART_WORDS" not in SHELL and "ON_A_PART_WORDS" not in phone
     # The tables live once: Shell names them, it does not hold them.
     for name in ["MENUS", "SUBMENUS", "APP_MENU", "SUBMENU_WORDS"]:

@@ -594,9 +594,10 @@ static func more_faults() -> PackedStringArray:
 		var items: Array = tile[3]
 		if not BwLineIcons.SHAPES.has(str(tile[2])):
 			out.append("More's %s has no line picture %s" % [tile[0], tile[2]])
-		if (items.size() == 1) != MORE_TILES.has(str(items[0])):
+		var one: bool = not more_runs(tile).is_empty()
+		if one != MORE_TILES.has(str(items[0])):
 			out.append("More's %s is %s, and MORE_TILES %s it" % [tile[0],
-				"one command" if items.size() == 1 else "a sheet", "leaves out" if items.size() == 1 else "names"])
+				"one command" if one else "a sheet", "leaves out" if one else "names"])
 		for item: String in items:
 			if item == "-":
 				continue
@@ -627,6 +628,28 @@ static func more_feature(key: String) -> Array:
 		if str(tile[0]) == key:
 			return tile
 	return []
+
+
+## The one command More's [param tile] runs as it is tapped, or "" for a tile
+## that opens its own sheet (more than one item, or a submenu: My sets).
+static func more_runs(tile: Array) -> String:
+	var items: Array = tile[3]
+	return str(items[0]) if items.size() == 1 and not str(items[0]).begins_with(">") else ""
+
+
+## Every command More holds, by the tile it is under (more_tile_of), made
+## once: a browser check reads it to tap its way to a row.
+static func more_map() -> Dictionary:
+	if _more_map.is_empty():
+		for tile: Array in MORE_FEATURES:
+			for command: String in named_in(tile[3] as Array):
+				if not _more_map.has(command):
+					_more_map[command] = more_tile_of(command)
+	return _more_map
+
+
+## Read on the main thread only (the page's state).
+static var _more_map: Dictionary = {}
 
 
 ## The tile of More that holds [param command], walked into submenus: "" for

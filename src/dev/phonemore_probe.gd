@@ -254,6 +254,14 @@ func _walk(theme: String) -> void:
 	await _picture(theme, "more_render")
 	await _tap(named.get("phone_sheet_more_back"))
 	await _frames(20)
+	# A tile of one submenu opens its sheet too, never runs the submenu.
+	await _tap(_phone.controls_by_name().get("phone_tile_collection"))
+	await _frames(30)
+	named = _phone.controls_by_name()
+	_check("%s: My sets' sheet: My collection, What can I build, What do I need" % theme,
+		named.has("phone_row_collection") and named.has("phone_row_collection_build") and bool(more.call("is_open")))
+	await _tap(named.get("phone_sheet_more_back"))
+	await _frames(20)
 	_check("%s: More holds Redo (Edit's)" % theme, _phone.more_holds("redo"))
 	# Save's tile saves at once, More put away.
 	named = _phone.controls_by_name()

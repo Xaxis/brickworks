@@ -10,13 +10,12 @@
 ## in points through Phone.px:
 ##
 ##   along the top    the app's header (AppHeader), the site's 60 points and a
-##                    line: the mark (in a browser the way home, with Menu,
-##                    the app's menu, at the right; on the desktop the app's
-##                    menu), the model's name, the assistant while it is on,
-##                    Undo and Redo
+##                    line: the menu button (the app's menu, one picture at
+##                    every touch size), the model's name, the assistant while
+##                    it is on, Undo and Redo
 ##   along the foot   one row of what a phone builder reaches for: Parts,
-##                    Colour, Turn, Tip, Select, Delete, and More, where
-##                    every command of every menu is
+##                    Colour, Move, Rotate, Delete, and More, a grid of the
+##                    app's features that holds every command of every menu
 ##   over the dock    the status line: what was just said, or in touch words
 ##                    what a finger does now (nothing over the model; Fit on
 ##                    the top bar)
@@ -2482,8 +2481,7 @@ func _fill_tiles() -> void:
 		if not _offered(tile):
 			continue
 		var key: String = str(tile[0])
-		var items: Array = tile[3]
-		var one: String = str(items[0]) if items.size() == 1 else ""
+		var one: String = Commands.more_runs(tile)
 		var made: Button = _more.add_tile(grid, str(tile[1]), str(tile[2]), key, TILE_TALL)
 		if one.is_empty():
 			made.pressed.connect(_open_feature.bind(key))
@@ -2759,6 +2757,9 @@ func state() -> Dictionary:
 		# The feature More shows in its place ("" its grid), and the tile each
 		# check's row is under (more_way).
 		"more": _more_feature if _more != null and _more.is_open() else "",
+		# While More shows its grid, the tile each command is under, for a
+		# browser check to tap its way to a row as a person does.
+		"more_map": Commands.more_map() if _more != null and _more.is_open() and _more_feature.is_empty() else {},
 		"said": _said if Time.get_ticks_msec() < _said_until else "",
 		"status": _strip_words.text if _strip_words != null else "",
 		"adding": verbs != null and verbs.adding,
