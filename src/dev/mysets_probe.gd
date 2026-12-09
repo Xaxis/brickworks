@@ -169,8 +169,9 @@ func _steps() -> void:
 	await _changed()
 	var controls: Dictionary = _dialog.call("controls_by_name")
 	var camera: Button = controls.get("collection_sets_photo")
-	_check("What I own has Photo… beside Add sets", made and camera != null
-		and camera.get_parent() == (controls["collection_add_sets"] as Button).get_parent())
+	_check("What I own has Photo of a set… in Bring in from…, beside I have it", made and camera != null
+		and camera.get_parent() is MenuRows and controls.get("collection_bring_in") is Button
+		and (controls["collection_bring_in"] as Button).get_parent() == (controls["collection_add_sets"] as Button).get_parent())
 	if not made or camera == null:
 		_check("nothing more can be checked without it", false)
 		return
@@ -271,7 +272,7 @@ func _steps() -> void:
 	for lot: Dictionary in twelve:
 		var row: HBoxContainer = _mark_row(lot)
 		if row != null:
-			(row.get_child(0) as SpinBox).value = 1
+			CollectionDialog.count_of(row).value = 1
 			typed += 1
 	await _marks_sent()
 	var marked: Dictionary = _kept()
@@ -379,7 +380,7 @@ func _steps() -> void:
 		var key: String = Collection.key_of(str(lot["part"]), int(lot["colour"]), _library)
 		# Three no loose lot makes up.
 		if three < 3 and not _loose_has(key):
-			(row.get_child(0) as SpinBox).value = 1
+			CollectionDialog.count_of(row).value = 1
 			three += 1
 	await _marks_sent()
 	_dialog.call("_show", "own")

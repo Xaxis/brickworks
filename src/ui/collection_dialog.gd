@@ -78,7 +78,17 @@ var _rb_pass: LineEdit
 ## Start over's question while it is up (_ask_clear); null otherwise.
 var _confirm_clear: BwDialog
 
+## The parts' pictures in the one parts table (Main's PartThumbnails), and
+## where the sets' pictures are fetched from (Main's ModelLibrary; a probe's
+## stand-in reads them from disk; null shows every card's placeholder).
+var thumbnails: PartThumbnails
+var pictures: ModelLibrary
+## Every set picture asked this run, by number: a texture, or null for none.
+static var _set_pictures: Dictionary = {}
+
 var _need_heading: Label
+## What is short, as a shop's list or a spreadsheet (ShopMenu).
+var _need_shops: ShopMenu
 var _need_rows: VBoxContainer
 var _need_stock: Inventory
 var _need_plan: Array = []
@@ -103,6 +113,8 @@ var _sets_busy: bool = false
 var _sets_listed := PackedInt32Array()
 var _sets_shown: int = 0
 var _sets_more: Button
+## The ranked sets' cards (_more_sets), in What can I build?'s list.
+var _build_grid: HFlowContainer
 ## From the page asked for to its first rows, in milliseconds; -1 before.
 var _sets_first_ms: int = -1
 ## Rows a press adds, and the smallest sets each size choice lists.
@@ -119,8 +131,17 @@ var _busy: bool = false
 signal said(text: String)
 
 
-## What happens to a Rebrickable key: [method _rebrickable_note].
-var _rb_note: Label
+## Bring in from…'s rows (MenuRows): the Rebrickable account, the files, a
+## photo; the sets saved; Start over.
+var _bring: MenuRows
+## The Rebrickable account's question while it is up ([method
+## ask_rebrickable]): its fields, and what happens to a key under them.
+var _rb_dialog: BwDialog
+## The sets the add field answers, as cards (_show_matches), and its wait.
+var _matches: HFlowContainer
+var _match_wait: Timer
+## The most cards the add field offers.
+const MATCHES := 6
 
 # The row a loose lot is added in, and what it has chosen.
 var _loose_search: LineEdit
@@ -165,6 +186,9 @@ func attach(main: Node) -> void:
 	world = DocumentManager.active_doc(main).world
 	models = DocumentManager.active_doc(main).store
 	bar = main.get("_bar")
+	thumbnails = main.get("_thumbnails")
+	if pictures == null:
+		pictures = main.get("_model_library")
 	rebrickable = RebrickableAccount.new()
 	add_child(rebrickable)
 	_picker = TextFilePicker.new()
@@ -195,7 +219,11 @@ func open(page: String = "own") -> void:
 	HudFront.show_panel(self)
 	_need_set = {}
 	_need_real = {}
-	_rb_note.text = _rebrickable_note()
+	# The loose row's colours, its swatch and name in sight before a part is
+	# chosen (an empty list read as a box with no label): the bin's colour.
+	if _loose_part.is_empty() and library != null:
+		var bin: Variant = app.get("_bin") if app != null else null
+		_fill_colours(null, int(bin.get("_selected_color")) if bin != null else 4)
 	_show(page)
 	# What another device or a session changed since is shown, not a copy
 	# read at sign-in (mbreview finding 1).
@@ -229,6 +257,8 @@ func is_showing() -> bool:
 
 func close() -> void:
 	visible = false
+	if thumbnails != null:
+		thumbnails.watch(self, [])
 
 
 ## Where each control is, for a browser test to press it as a person does:
@@ -327,13 +357,16 @@ func _own_page() -> Control:
 	page.add_theme_constant_override("separation", 8)
 
 	# What they own, and the bin made of it all (From my bricks, OwnCounts).
-	var summary := HBoxContainer.new()
-	summary.add_theme_constant_override("separation", 8)
+	# Flowing: on a phone's sheet its two buttons go under the words rather
+	# than past the sheet's edge (they did, before and after uxfixJ's cards).
+	var summary := HFlowContainer.new()
+	summary.theme_type_variation = &"ButtonFlow"
 	page.add_child(summary)
 	_summary = Label.new()
 	_summary.add_theme_font_size_override("font_size", 13)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_summary.custom_minimum_size.x = 240.0
 	summary.add_child(_summary)
 	_build_mine = _small(_button(summary, "Build from my bricks",
 		_build_from.bind(PackedStringArray([OwnCounts.WORD])), "collection_build_mine",
@@ -348,67 +381,73 @@ func _own_page() -> Control:
 	_places_open.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_places_open.visible = false
 
-	var typed := HBoxContainer.new()
-	typed.add_theme_constant_override("separation", 8)
+	# One field to add a set, as Brickset's "I have it" (uxaudit5 item 6):
+	# its number or its name, the sets it answers offered as cards under it,
+	# each with I have it; Enter or I have it with numbers typed adds those.
+	# Flowing: on a phone's sheet I have it and Bring in from… go under the
+	# field rather than past the sheet's edge.
+	var typed := HFlowContainer.new()
+	typed.theme_type_variation = &"ButtonFlow"
 	page.add_child(typed)
 	_typed = LineEdit.new()
-	_typed.placeholder_text = "Set numbers: 10237-1, 6020"
+	_typed.placeholder_text = "Add a set: its number or name, like 10237 or Tower of Orthanc"
 	_typed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_typed.add_theme_font_size_override("font_size", 12)
+	_typed.custom_minimum_size.x = 240.0
+	_typed.clear_button_enabled = true
 	_typed.text_submitted.connect(func(_t: String) -> void: _add_typed())
+	_typed.text_changed.connect(func(_t: String) -> void: _match_wait.start())
 	typed.add_child(_typed)
 	_controls["collection_sets"] = _typed
-	_button(typed, "Add sets", _add_typed, "collection_add_sets")
-	_button(typed, "Photo…", ask_set_photo, "collection_sets_photo",
-		"Find the set from a photo of its box, its booklet's cover or a minifigure")
-	_set_found_row(page)
-
-	var files := HBoxContainer.new()
-	files.add_theme_constant_override("separation", 8)
-	page.add_child(files)
+	_button(typed, "I have it", _add_typed, "collection_add_sets",
+		"Add the set typed, or the first one found, to what you own: one copy a press")
+	# Every way in from somewhere else behind one menu, and the sets out
+	# again and Start over after them: four file buttons, a row of four
+	# Rebrickable fields and a paragraph of fine print before.
+	var bring: Button = _button(typed, "Bring in from…", func() -> void: pass, "collection_bring_in",
+		"Your Rebrickable account, an export from Rebrickable or BrickLink, or a photo of a set")
+	bring.icon = get_theme_icon(&"arrow", &"OptionButton")
+	bring.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_bring = MenuRows.new()
+	bring.add_child(_bring)
+	bring.pressed.connect(func() -> void: _bring.open_at(bring, "Bring in from"))
+	_controls["collection_rb_open"] = _bring.row("Rebrickable account…",
+		"Read your sets and parts lists from your Rebrickable account", ask_rebrickable)
 	# Straight from the press into the chooser: see TextFilePicker.
-	_button(files, "Rebrickable CSV…", func() -> void:
-		_picking = "rebrickable_csv"
-		_picker.ask(".csv,.txt"), "collection_csv",
-		"A sets list or a parts list exported from Rebrickable (My LEGO®, Export)")
-	_button(files, "BrickLink XML…", func() -> void:
-		_picking = "bricklink_xml"
-		_picker.ask(".xml,.txt"), "collection_xml",
-		"A BrickLink wanted list or inventory, as XML")
+	_controls["collection_csv"] = _bring.row("Rebrickable export (.csv)…",
+		"A sets list or a parts list exported from Rebrickable (My LEGO®, Export)", func() -> void:
+			_picking = "rebrickable_csv"
+			_picker.ask(".csv,.txt"))
+	_controls["collection_xml"] = _bring.row("BrickLink XML (.xml)…",
+		"A BrickLink wanted list or inventory, as XML", func() -> void:
+			_picking = "bricklink_xml"
+			_picker.ask(".xml,.txt"))
+	_controls["collection_sets_photo"] = _bring.row("Photo of a set…",
+		"Find the set from a photo of its box, its booklet's cover or a minifigure", ask_set_photo)
+	_bring.rule()
 	# keptbuilt: the sets out again, each set's copies kept built with them.
-	_button(files, "Save sets as CSV", save_sets.bind("csv"), "collection_save_csv",
+	_controls["collection_save_csv"] = _bring.row("Save my sets (.csv)",
 		"Your sets as a Rebrickable sets list, its Built column the copies you keep built. Read back here, it adds "
-		+ "to what is there: to restore your collection, read it into an empty one (Start over first)")
-	_button(files, "Save sets as XML", save_sets.bind("xml"), "collection_save_xml",
+		+ "to what is there: to restore your collection, read it into an empty one (Start over first)",
+		save_sets.bind("csv"))
+	_controls["collection_save_xml"] = _bring.row("Save my sets (.xml)",
 		"Your sets as a BrickLink XML, the copies you keep built marked Built in their remarks. It does not say "
 		+ "which sets' spare parts you kept, as the CSV's Includes Spares does. Read back here, it adds to what is there: "
-		+ "to restore your collection, read it into an empty one (Start over first)")
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	files.add_child(spacer)
-	_button(files, "Start over…", _ask_clear,
-		"collection_clear", "Forget every set and part in your collection, and where each is kept")
-
-	var account := HBoxContainer.new()
-	account.add_theme_constant_override("separation", 6)
-	page.add_child(account)
-	# Its words whole, never clipped to nothing beside the fields.
-	var account_words: Label = _label("Rebrickable account", 12, 0.75)
-	account_words.clip_text = false
-	account.add_child(account_words)
-	_rb_key = _field(account, "Rebrickable API key", true, "collection_rb_key")
-	_rb_token = _field(account, "User token", true, "collection_rb_token")
-	_rb_user = _field(account, "or username", false, "collection_rb_user")
-	_rb_pass = _field(account, "and password", true, "collection_rb_pass")
-	_button(account, "Fetch", _fetch_rebrickable, "collection_rb_go",
-		"Read your sets and parts lists from your Rebrickable account")
-	var note := Label.new()
-	note.text = _rebrickable_note()
-	_rb_note = note
-	note.add_theme_font_size_override("font_size", 11)
-	note.modulate = Color(1, 1, 1, 0.55)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	page.add_child(note)
+		+ "to restore your collection, read it into an empty one (Start over first)", save_sets.bind("xml"))
+	_bring.rule()
+	_controls["collection_clear"] = _bring.row("Start over…",
+		"Forget every set and part in your collection, and where each is kept", _ask_clear)
+	_match_wait = Timer.new()
+	_match_wait.one_shot = true
+	_match_wait.wait_time = 0.25
+	_match_wait.timeout.connect(_show_matches)
+	add_child(_match_wait)
+	# The sets the field answers, as cards, hidden while it answers none.
+	_matches = HFlowContainer.new()
+	_matches.name = "SetMatches"
+	_matches.theme_type_variation = &"ButtonFlow"
+	_matches.visible = false
+	page.add_child(_matches)
+	_set_found_row(page)
 
 	_loose_row(page)
 	_own_rows = _scrolled(page)
@@ -419,8 +458,10 @@ func _own_page() -> Control:
 ## like the one chosen), its colour, how many, Add; and under it, the part
 ## chosen and the others found.
 func _loose_row(page: Container) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	# Flowing, as the add field's row: on a phone its parts go onto a second
+	# line rather than past the sheet's edge.
+	var row := HFlowContainer.new()
+	row.theme_type_variation = &"ButtonFlow"
 	page.add_child(row)
 	# Its own width: a clipped label beside a field that fills the row had
 	# none, and the row went unnamed.
@@ -430,6 +471,7 @@ func _loose_row(page: Container) -> void:
 	_loose_search = LineEdit.new()
 	_loose_search.placeholder_text = "A part: its number or words, like red 2x4 brick"
 	_loose_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_loose_search.custom_minimum_size.x = 200.0
 	_loose_search.add_theme_font_size_override("font_size", 12)
 	_loose_search.clear_button_enabled = true
 	_loose_search.text_submitted.connect(func(text: String) -> void:
@@ -514,31 +556,21 @@ func _need_page() -> Control:
 	_need_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_need_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_need_heading)
-	_button(top, "BrickLink wanted list", func() -> void: _export("bricklink"),
-		"collection_export_bricklink", "What is short, as an XML BrickLink's wanted lists take")
-	_button(top, "Rebrickable CSV", func() -> void: _export("rebrickable"),
-		"collection_export_rebrickable", "What is short, as a parts list Rebrickable imports")
-	var note := Label.new()
-	note.text = ("BrickLink's prices are not free to read, so each part links to its BrickLink "
-		+ "page instead. What could stand in comes from what this model does not itself use.")
-	note.add_theme_font_size_override("font_size", 11)
-	note.modulate = Color(1, 1, 1, 0.55)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	page.add_child(note)
-	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation", 9)
-	page.add_child(columns)
-	var short: Label = _label("short of", 11, 0.5, 64.0)
-	short.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	columns.add_child(short)
-	columns.add_child(_label("", 11, 0.5, 15.0))
-	columns.add_child(_label("part", 11, 0.5, 74.0))
-	var named: Label = _label("name", 11, 0.5)
-	named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columns.add_child(named)
-	columns.add_child(_label("colour", 11, 0.5, 150.0))
-	columns.add_child(_label("shop", 11, 0.5, 60.0))
+	# What is short, as the parts list's own Buy or export takes the model's
+	# parts: the same menu, in File › Export's words (ShopMenu).
+	_need_shops = ShopMenu.made(["csv", "bricklink", "rebrickable", "pickabrick"], "collection",
+		"collection_export_")
+	_need_shops.chosen.connect(_export)
+	top.add_child(_need_shops)
+	_controls["collection_export"] = _need_shops
+	_controls.merge(_need_shops.named)
+	# The one parts table (PartsTable): Count is what it needs, Short of
+	# how many of those are short.
+	var head: HBoxContainer = PartsTable.head(true)
+	page.add_child(head)
+	_controls["collection_need_head"] = head
 	_need_rows = _scrolled(page)
+	PartsTable.follow_scroll(head, _need_rows.get_parent() as ScrollContainer)
 	return page
 
 
@@ -653,7 +685,6 @@ func _button(row: Container, text: String, action: Callable, named: String = "",
 	var button := Button.new()
 	button.text = text
 	button.tooltip_text = tip
-	button.add_theme_font_size_override("font_size", 12)
 	# Its own height on the size scale, in the middle of its row: beside a
 	# heading of two lines it was stretched to 35 (lookrules_probe).
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -776,6 +807,8 @@ func _show(page: String) -> void:
 			_fill_set()
 		"places":
 			_fill_places()
+	# The parts' pictures of the page shown, once its rows are drawn.
+	_watch_pictures.call_deferred(_pages[page])
 	_tell_page()
 
 
@@ -786,8 +819,8 @@ func _fill_own() -> void:
 		if not Collection.is_fig(entry):
 			sets += int(entry["qty"])
 	if mine.is_empty():
-		_summary.text = ("Nothing here yet. Bring in what you own: your Rebrickable account, "
-			+ "a Rebrickable or BrickLink export, or set numbers typed in.")
+		_summary.text = ("Nothing here yet. Add a set by its number or name, or bring in what you own "
+			+ "from Rebrickable, BrickLink or a photo.")
 	elif _built_pieces() == 0:
 		# One sentence for each count of pieces, the sets and the loose pieces
 		# each a count of its own in its place (Counted).
@@ -813,54 +846,84 @@ func _fill_own() -> void:
 	_controls.erase("collection_build_first")
 	_controls.erase("collection_mark_first")
 	for named: Variant in _controls.keys():
-		if str(named).begins_with("collection_built_"):
+		if str(named).begins_with("collection_built_") or str(named).begins_with("collection_more_"):
 			_controls.erase(named)
 	_closest_rows()
-	# Each set's Built mark goes on its first row, every copy together.
+	# The sets as cards (uxaudit5 item 6; Brickset's collection): the set's
+	# picture, its name, number, pieces and year, how many are owned with a
+	# press to add a copy, and what each copy can be marked as. Each set's
+	# Built mark goes on its first card, every copy together.
 	var marked_built: Dictionary = {}
+	var grid: HFlowContainer = null
 	if sets > 0:
-		var heading := HBoxContainer.new()
-		var named: Label = _label("Sets", 12, 0.6)
-		named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		heading.add_child(named)
-		_own_rows.add_child(heading)
+		# As many as there are cards; the copies are each card's own count.
+		var kinds: int = mine.sets.filter(func(entry: Dictionary) -> bool: return not Collection.is_fig(entry)).size()
+		_own_rows.add_child(_section("Sets", Counted.of(kinds, "set")))
+		grid = _card_grid()
+		_own_rows.add_child(grid)
 	for entry: Dictionary in mine.sets:
 		if Collection.is_fig(entry):
 			continue
 		var number: String = str(entry["set"])
 		var record: Dictionary = store.records.get(number, {})
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 9)
-		row.add_child(_label("%d ×" % int(entry["qty"]), 12, 1.0, 40.0))
-		row.add_child(_label(number, 12, 0.55, 90.0))
-		var name: Label = _label(str(record.get("n", "no inventory known for this set"))
-			+ (" (%d)" % int(record["y"]) if record.has("y") else "")
-			+ _from_words(str(entry.get("src", ""))), 12,
-			1.0 if not record.is_empty() else 0.5)
-		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(name)
 		var pieces: int = 0
 		for lot: Variant in record.get("p", []):
 			pieces += int((lot as Array)[2])
-		row.add_child(_label("%s pieces" % _comma(pieces) if pieces > 0 else "", 12, 0.6, 90.0))
+		var note := PackedStringArray([number])
+		if pieces > 0:
+			note.append(Counted.of(pieces, "piece"))
+		if record.has("y"):
+			note.append(str(int(record["y"])))
+		var from: String = _from_words(str(entry.get("src", ""))).trim_prefix(" · ")
+		if not from.is_empty():
+			note.append(from)
+		var card: PanelContainer = _set_card_shell(number, str(record.get("n", "")) if not record.is_empty()
+			else "No inventory known for this set", " · ".join(note))
+		card.set_meta("entry", entry)
+		var column: VBoxContainer = card.get_child(0)
+		# How many: the count, and a press to add a copy.
+		var owned := HBoxContainer.new()
+		owned.theme_type_variation = &"ButtonRow"
+		column.add_child(owned)
+		var counted := Label.new()
+		counted.name = "Owned"
+		counted.text = Counted.of(int(entry["qty"]), "copy", "copies")
+		counted.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		owned.add_child(counted)
+		var more: Button = _button(owned, "+", func() -> void:
+			await add_sets(number)
+			_say("Added another %s" % number), "", "Add a copy of %s" % number)
+		more.name = "AddCopy"
+		more.theme_type_variation = &"StepperButton"
+		# What a copy can be marked as, and done with, in one menu on the
+		# card (•••): four buttons on every card were a form again.
+		var opens := Button.new()
+		opens.name = "More"
+		opens.text = "•••"
+		opens.theme_type_variation = &"StepperButton"
+		opens.tooltip_text = "Built, missing parts, build from it, remove"
+		opens.focus_mode = Control.FOCUS_NONE
+		owned.add_child(opens)
+		var acts := MenuRows.new()
+		opens.add_child(acts)
+		var title: String = str(record.get("n", number))
+		opens.pressed.connect(func() -> void: acts.open_at(opens, title))
+		_controls["collection_more_" + number] = opens
 		if not marked_built.has(number):
 			marked_built[number] = true
-			_built_mark(row, number)
-		_set_row_marks(row, entry, pieces)
+			_built_mark(acts, number)
+		_set_row_marks(acts, entry, pieces)
 		if pieces > 0:
 			var copies := PackedStringArray()
 			for _copy: int in int(entry["qty"]):
 				copies.append(number)
-			var build: Button = _small(_button(row, "Build from it", _build_from.bind(copies), "",
+			var build: Button = _small(_button(acts, "Build from it", _build_from.bind(copies), "",
 				"The bin becomes this set's parts, each counting how many are left as you build"))
 			if not _controls.has("collection_build_first"):
 				_controls["collection_build_first"] = build
-		var drop := Button.new()
-		drop.text = "Remove"
-		drop.add_theme_font_size_override("font_size", 11)
-		drop.pressed.connect(_remove_set.bind(entry))
-		row.add_child(drop)
-		_own_rows.add_child(row)
+		_small(_button(acts, "Remove", _remove_set.bind(entry), "", "Take this set out of your collection"))
+		_as_menu_rows(acts)
+		grid.add_child(card)
 	_fig_rows(mine)
 	# What a session added first, apart, to be looked over: kept as the
 	# person's own, or taken back, all at once.
@@ -894,62 +957,83 @@ func _fill_own() -> void:
 			_own_rows.add_child(_lot_row(lot))
 	# The person's own, under where each came from: what they counted here
 	# first, then each import's (a Rebrickable fetch replaces only its own).
+	# In the one parts table (PartsTable), under one head.
 	var shown: int = 0
+	var headed: bool = false
 	for from: String in Collection.SOURCES:
 		var loose: Array = mine.own_lots(from)
 		if loose.is_empty():
 			continue
-		_own_rows.add_child(_label("%s — %s" % [Collection.SOURCES[from], Counted.of(loose.size(), "lot")], 12, 0.6))
+		if not headed:
+			headed = true
+			_own_rows.add_child(_section("Loose parts", Counted.grouped(mine.loose_pieces(), "piece", "pieces")))
+			_own_rows.add_child(PartsTable.head(false))
+		var source := Label.new()
+		source.theme_type_variation = &"PanelNote"
+		source.text = "%s — %s" % [Collection.SOURCES[from], Counted.of(loose.size(), "lot")]
+		_own_rows.add_child(source)
 		for n: int in loose.size():
 			if shown >= MOST_ROWS:
 				_own_rows.add_child(_label("…and %d more lots" % (loose.size() - n), 12, 0.5))
 				break
 			shown += 1
 			_own_rows.add_child(_lot_row(loose[n]))
+	_watch_pictures(_own_rows)
 
 
-func _part_row(part: String, colour: int, count: String) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 9)
-	var counted: Label = _label(count, 12, 1.0, 64.0)
-	counted.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(counted)
-	row.add_child(_swatch(colour))
-	row.add_child(_label(part, 12, 0.55, 74.0))
-	var info: PartLibrary.PartInfo = library.parts.get(part)
-	var name: Label = _label(PartWords.english(info.name) if info != null else "not in the library")
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(name)
-	row.add_child(_label(_colour(colour), 12, 0.6, 150.0))
-	return row
+## The parts' pictures in [param rows] asked for (PartThumbnails), the
+## panel's whole list at once: it draws at most MOST_ROWS of them.
+func _watch_pictures(rows: Node) -> void:
+	if thumbnails != null:
+		thumbnails.watch(self, PartsTable.tiles(rows))
+
+
+## A part's row in the one parts table (PartsTable), as the parts list draws
+## it: its picture, [param count], its name, number and colour, and [param
+## short] under Short of when it is not null.
+func _part_row(part: String, colour: int, count: String, short: Variant = null) -> HBoxContainer:
+	return PartsTable.row(part, colour, count, library, thumbnails, short)
+
+
+## A row's count put in place as [param box] (a SpinBox to change it), in
+## the Count column, the box itself the row's "Count" (CollectionDialog
+## .count_of reads it).
+static func _count_box(row: HBoxContainer, box: SpinBox) -> void:
+	var counted: Control = row.get_child(1)
+	row.remove_child(counted)
+	counted.queue_free()
+	box.name = "Count"
+	box.custom_minimum_size.x = maxf(box.custom_minimum_size.x, PartsTable.COUNT + 24.0)
+	row.add_child(box)
+	row.move_child(box, 1)
+
+
+## The SpinBox a lot's or a set lot's row is counted in, for a probe to set
+## as a person does.
+static func count_of(row: Control) -> SpinBox:
+	return row.get_node_or_null(^"Count") as SpinBox
 
 
 ## A loose lot on What I own: how many (changed in place), its part and
 ## colour, and Remove.
 func _lot_row(lot: Dictionary) -> HBoxContainer:
 	var row: HBoxContainer = _part_row(str(lot["part"]), int(lot["colour"]), "")
-	var counted: Control = row.get_child(0)
-	row.remove_child(counted)
-	counted.queue_free()
 	var count := SpinBox.new()
 	count.min_value = 1
 	count.max_value = 100000
 	count.step = 1
 	count.value = int(lot["qty"])
 	count.select_all_on_focus = true
-	count.custom_minimum_size = Vector2(64, 0)
-	count.get_line_edit().add_theme_font_size_override("font_size", 12)
 	count.tooltip_text = "How many you have; changed here, kept with your account"
 	# The count this row shows as kept: what a change typed here says it saw.
 	var kept: Dictionary = {"qty": int(lot["qty"])}
 	count.value_changed.connect(func(value: float) -> void: _count_typed(lot, kept, int(value)))
-	row.add_child(count)
-	row.move_child(count, 0)
+	_count_box(row, count)
 	row.set_meta("lot", lot)
 	var drop := Button.new()
 	drop.text = "Remove"
 	drop.tooltip_text = "Take this lot out of your collection"
-	drop.add_theme_font_size_override("font_size", 11)
+	drop.theme_type_variation = &"QuietButton"
 	drop.pressed.connect(func() -> void: remove_lot(lot, kept))
 	row.add_child(drop)
 	return row
@@ -1005,16 +1089,12 @@ func _fill_need() -> void:
 
 func _need_row(row: Dictionary) -> Control:
 	var block := VBoxContainer.new()
-	block.add_theme_constant_override("separation", 0)
-	var line: HBoxContainer = _part_row(str(row["part"]), int(row["colour"]),
-		"%d of %d" % [int(row["short"]), int(row["need"])])
-	var link := LinkButton.new()
-	link.text = "BrickLink"
-	link.add_theme_font_size_override("font_size", 11)
-	link.tooltip_text = "This part, in this colour, on BrickLink"
-	var url: String = Collection.bricklink_page(str(row["part"]), int(row["colour"]), library)
-	link.pressed.connect(func() -> void: Outside.open_link(url))
-	line.add_child(link)
+	block.theme_type_variation = &"FieldColumn"
+	# How many the model needs, and how many of them are short: the one
+	# parts table's Count and Short of. A part's BrickLink page is where Buy
+	# or export's wanted list goes; a link on every row was 23 blue words.
+	var line: HBoxContainer = _part_row(str(row["part"]), int(row["colour"]), str(int(row["need"])),
+		int(row["short"]))
 	block.add_child(line)
 	var could := PackedStringArray()
 	for swap: Dictionary in row["swaps"]:
@@ -1037,10 +1117,15 @@ func _need_row(row: Dictionary) -> Control:
 	if int(row["left"]) > 0 and int(row["left"]) < int(row["short"]):
 		said += " — still %d to find" % int(row["left"])
 	if not said.is_empty():
-		var note: Label = _label("          " + said, 11, 0.6)
+		# Under the row, from the name's column on, in the note's ink.
+		var under := MarginContainer.new()
+		under.add_theme_constant_override("margin_left", int(PartsTable.PICTURE + PartsTable.COUNT) + 16)
+		var note := Label.new()
+		note.theme_type_variation = &"PanelNote"
+		note.text = said.left(1).to_upper() + said.substr(1)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		note.clip_text = false
-		block.add_child(note)
+		under.add_child(note)
+		block.add_child(under)
 	return block
 
 
@@ -1051,6 +1136,18 @@ func _export(shop: String) -> void:
 	var short: Inventory = Collection.shortfall_stock(_need_stock, _need_plan, library)
 	var made: Dictionary
 	var line: String
+	if shop == "csv":
+		line = await Download.save(short.to_csv(), SubmodelFile.titled(_need_name(), "_wanted.csv"), "text/csv")
+		if not line.is_empty():
+			_say("%s: %d pieces in %d lots" % [line.get_slice(" —", 0), short.pieces, short.lots.size()])
+		return
+	if shop == "pickabrick":
+		var exports: Variant = app.get("_exports") if app != null else null
+		if exports != null:
+			line = await exports.stock_list("pickabrick", short, _need_name() + "_wanted", true)
+			if not line.is_empty():
+				_say(line)
+		return
 	if shop == "bricklink":
 		made = ShopLists.bricklink_xml(short, library)
 		line = await Download.save(str(made["text"]), SubmodelFile.titled(_need_name(), "_wanted.xml"),
@@ -1188,8 +1285,12 @@ func _more_sets() -> void:
 		holder.queue_free()
 		_sets_more = null
 	var end: int = mini(_sets_listed.size(), _sets_shown + SETS_PAGE)
+	# The ranked sets as cards, in one grid, Show more under it.
+	if _build_grid == null or not is_instance_valid(_build_grid) or _build_grid.get_parent() != _build_rows:
+		_build_grid = _card_grid()
+		_build_rows.add_child(_build_grid)
 	for at: int in range(_sets_shown, end):
-		_build_rows.add_child(_set_row(_sets_listed[at]))
+		_build_grid.add_child(_set_row(_sets_listed[at]))
 	_sets_shown = end
 	if _sets_shown < _sets_listed.size():
 		var row := HBoxContainer.new()
@@ -1206,32 +1307,37 @@ func _set_row(n: int) -> Control:
 	var number: String = index.numbers[n]
 	var whole: int = index.pieces[n]
 	var short: int = whole - ranked.owned[n]
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	var share: Label = _label("%d%%" % floori(100.0 * ranked.exact(n)), 15, 1.0, 54.0)
-	share.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(share)
-	var words := VBoxContainer.new()
-	words.add_theme_constant_override("separation", 0)
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.add_child(_label("%s %s%s" % [number, index.names[n],
-		", %d" % index.years[n] if index.years[n] > 0 else ""], 13))
-	words.add_child(_label("you have all %s pieces" % _comma(whole) if short == 0
-		else "you have %s of %s pieces; %s short; %d%% in any colour" % [_comma(ranked.owned[n]), _comma(whole),
-			_comma(short), floori(100.0 * ranked.any_colour(n))], 11, 0.6))
-	row.add_child(words)
+	# A set's card, as on What I own, ranked: how much of it they own, what
+	# is short, and What do I need? and Open under it.
+	var card: PanelContainer = _set_card_shell(number, index.names[n], "%s · %s%s" % [number,
+		Counted.of(whole, "piece"), " · %d" % index.years[n] if index.years[n] > 0 else ""])
+	card.set_meta("ranked", n)
+	var column: VBoxContainer = card.get_child(0)
+	var share := Label.new()
+	share.name = "Share"
+	share.theme_type_variation = &"PanelTitle"
+	share.text = "%d%% yours" % floori(100.0 * ranked.exact(n))
+	column.add_child(share)
+	var said := Label.new()
+	said.theme_type_variation = &"PanelNote"
+	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	said.custom_minimum_size.x = CARD - 24.0
+	said.text = "You have all %s pieces" % _comma(whole) if short == 0 else \
+		"%s short; %d%% in any colour" % [_comma(short), floori(100.0 * ranked.any_colour(n))]
+	column.add_child(said)
+	var acts := HFlowContainer.new()
+	acts.theme_type_variation = &"ButtonFlow"
+	column.add_child(acts)
 	if short > 0:
-		var need: Button = _small(_button(row, "What do I need?", need_for_real_set.bind(number), "",
+		var need: Button = _small(_button(acts, "What do I need?", need_for_real_set.bind(number), "",
 			"The parts you are short of for this set, to find or to order"))
-		need.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if not _controls.has("collection_need_set_first"):
 			_controls["collection_need_set_first"] = need
 	var official: Variant = index.models.get(number)
 	if official is Array and (official as Array).size() >= 2:
 		var model: Array = official
 		var go := Button.new()
-		go.add_theme_font_size_override("font_size", 12)
-		go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_small(go)
 		if FileAccess.file_exists("res://vendor/omr/files/" + str(model[0])):
 			go.text = "Open"
 			go.tooltip_text = "Open its official LDraw model, and see what is missing"
@@ -1241,8 +1347,8 @@ func _set_row(n: int) -> Control:
 			go.tooltip_text = "The official LDraw model of this set, at library.ldraw.org"
 			go.disabled = str(model[1]).is_empty()
 			go.pressed.connect(func() -> void: Outside.open_link(OMR_PAGE + str(model[1])))
-		row.add_child(go)
-	return row
+		acts.add_child(go)
+	return card
 
 
 ## What do I need? for a set What can I build? ranked: its inventory against
@@ -1437,15 +1543,223 @@ func _add_typed() -> void:
 	if text.is_empty():
 		_say("Type a set number first, like 10237-1")
 		return
+	# A set's name typed: the first set it answers, as its card offers it.
+	if not _numbers_only(text):
+		var found: PackedInt32Array = await _find_sets(text)
+		if found.is_empty():
+			_say("No set has “%s” in its number or name" % text)
+			return
+		var ranking: SetRanking = await store.inventories.ranking()
+		text = ranking.numbers[found[0]]
 	_say("Adding %s…" % text)
 	var done: Dictionary = await add_sets(text)
 	if done["kind"] != CollectionStore.DONE:
 		_say(str(done["said"]))
 		return
 	_typed.text = ""
+	_show_matches()
 	var unknown: PackedStringArray = store.collection.unknown_sets
 	_say("Added %s%s" % [text, "" if unknown.is_empty()
 		else " — no inventory is known for %s, so it adds no parts" % ", ".join(unknown)])
+
+
+## Whether [param text] is set numbers alone ("10237-1, 6020"), which Add
+## takes as they are, rather than words to find a set by.
+static func _numbers_only(text: String) -> bool:
+	for one: String in text.replace(";", ",").replace(" ", ",").split(",", false):
+		if not one.strip_edges().is_empty() and not one.strip_edges().left(1).is_valid_int():
+			return false
+	return true
+
+
+## The sets [param words] answer, by number first, then by name, the bigger
+## first among names: at most [constant MATCHES]. Every set's index
+## (SetRanking, all_sets.bin) is read the first time.
+func _find_sets(words: String) -> PackedInt32Array:
+	var ranking: SetRanking = await store.inventories.ranking()
+	var out := PackedInt32Array()
+	if ranking == null:
+		return out
+	var word: String = words.strip_edges().to_lower()
+	if word.length() < 2:
+		return out
+	var exact := PackedInt32Array()
+	var by_number := PackedInt32Array()
+	var by_name: Array = []
+	for n: int in ranking.sets:
+		var number: String = ranking.numbers[n]
+		if number == word or number.get_slice("-", 0) == word:
+			exact.append(n)
+		elif number.begins_with(word):
+			by_number.append(n)
+		elif word.length() >= 3 and ranking.names[n].to_lower().contains(word):
+			by_name.append(n)
+	by_name.sort_custom(func(a: int, b: int) -> bool: return ranking.pieces[a] > ranking.pieces[b])
+	out.append_array(exact)
+	out.append_array(by_number)
+	for n: int in by_name:
+		out.append(n)
+	return out.slice(0, MATCHES)
+
+
+## The sets the add field answers, as cards with I have it, under it.
+func _show_matches() -> void:
+	var words: String = _typed.text.strip_edges()
+	for card: Node in _matches.get_children():
+		_matches.remove_child(card)
+		card.queue_free()
+	_controls.erase("collection_match_first")
+	if words.length() < 2 or (_numbers_only(words) and words.contains(",")):
+		_matches.visible = false
+		return
+	var found: PackedInt32Array = await _find_sets(words)
+	if _typed.text.strip_edges() != words:
+		return
+	var ranking: SetRanking = await store.inventories.ranking()
+	for n: int in found:
+		var number: String = ranking.numbers[n]
+		var card: PanelContainer = _set_card_shell(number, ranking.names[n],
+			"%s · %s%s" % [number, Counted.of(ranking.pieces[n], "piece"),
+				" · %d" % ranking.years[n] if ranking.years[n] > 0 else ""], SMALL_CARD)
+		var have: Button = _button(card.get_child(0) as Container, "I have it", func() -> void:
+			_typed.text = number
+			_add_typed(), "", "Add %s to what you own" % number)
+		have.theme_type_variation = &"PrimaryButton"
+		if not _controls.has("collection_match_first"):
+			_controls["collection_match_first"] = have
+		_matches.add_child(card)
+	_matches.visible = not found.is_empty()
+
+
+## The Rebrickable account's question: its key and token, or username and
+## password, what happens to them under the fields, and Fetch.
+func ask_rebrickable() -> void:
+	if _rb_dialog != null:
+		return
+	_rb_dialog = BwDialog.create(self, "Rebrickable account", _rebrickable_note(), "Fetch", "Cancel")
+	var key: BwField = BwField.text("API key", "Your Rebrickable API key", "rebrickable.com › Settings › API")
+	_rb_key = key.text_box()
+	_rb_key.secret = true
+	_rb_dialog.body().add_child(key)
+	var token: BwField = BwField.text("User token", "Or your username and password below", "")
+	_rb_token = token.text_box()
+	_rb_token.secret = true
+	_rb_dialog.body().add_child(token)
+	var user: BwField = BwField.text("Username", "", "")
+	_rb_user = user.text_box()
+	_rb_dialog.body().add_child(user)
+	var password: BwField = BwField.text("Password", "", "Used once to make a token, and not kept")
+	_rb_pass = password.text_box()
+	_rb_pass.secret = true
+	_rb_dialog.body().add_child(password)
+	_controls["collection_rb_key"] = _rb_key
+	_controls["collection_rb_token"] = _rb_token
+	_controls["collection_rb_user"] = _rb_user
+	_controls["collection_rb_pass"] = _rb_pass
+	_controls["collection_rb_go"] = _rb_dialog.primary_button()
+	var said: BwDialog.Result = await _rb_dialog.ask()
+	_rb_dialog = null
+	for one: String in ["collection_rb_key", "collection_rb_token", "collection_rb_user", "collection_rb_pass",
+			"collection_rb_go"]:
+		_controls.erase(one)
+	if said == BwDialog.Result.PRIMARY:
+		await _fetch_rebrickable()
+
+
+# --- the cards: a set as Brickset shows one ------------------------------------
+
+## A card's width on What I own and What can I build?, and the add field's
+## smaller ones.
+const CARD := 196.0
+const SMALL_CARD := 168.0
+
+
+## A card (Card) [param wide] across: the set's picture over its name and
+## [param note]; what it does goes under them, in its column (child 0).
+func _set_card_shell(number: String, named: String, note: String, wide: float = CARD) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"Card"
+	card.custom_minimum_size.x = wide
+	card.tooltip_text = "%s %s" % [number, named]
+	var column := VBoxContainer.new()
+	column.theme_type_variation = &"FieldColumn"
+	card.add_child(column)
+	column.add_child(_set_picture(number, wide))
+	var title := Label.new()
+	title.theme_type_variation = &"PanelTitle"
+	title.text = named if not named.is_empty() else number
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.max_lines_visible = 2
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.custom_minimum_size.x = wide - 24.0
+	column.add_child(title)
+	var under := Label.new()
+	under.theme_type_variation = &"PanelNote"
+	under.text = note
+	under.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	under.custom_minimum_size.x = wide - 24.0
+	column.add_child(under)
+	return card
+
+
+## A set's picture, 4:3, in a well: the deployment's own picture of it
+## (/library/set/N.webp, api/share.js catalog_photo, made from Rebrickable's
+## once and kept in our bucket), fetched once a run; while it comes and where
+## there is none, the well with the set's number, never a broken box.
+func _set_picture(number: String, wide: float) -> Control:
+	var well := PanelContainer.new()
+	well.name = "Picture"
+	well.theme_type_variation = &"Well"
+	well.custom_minimum_size = Vector2(wide - 24.0, roundf((wide - 24.0) * 0.75))
+	well.clip_contents = true
+	var placeholder := Label.new()
+	placeholder.name = "Placeholder"
+	placeholder.theme_type_variation = &"PanelNote"
+	placeholder.text = number
+	placeholder.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	placeholder.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	well.add_child(placeholder)
+	var shown := TextureRect.new()
+	shown.name = "Shown"
+	shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	shown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	well.add_child(shown)
+	if number.begins_with("fig-"):
+		placeholder.text = "Minifigure"
+	if _set_pictures.has(number):
+		_picture_came(shown, placeholder, _set_pictures[number])
+	elif pictures != null:
+		_fetch_picture(number, shown, placeholder)
+	return well
+
+
+func _fetch_picture(number: String, shown: TextureRect, placeholder: Label) -> void:
+	# A minifigure's own picture, on one neutral ground (/library/fig/N.webp,
+	# collect1), a set's as its card's.
+	var kind: String = "fig" if number.begins_with("fig-") else "set"
+	var got: Dictionary = await pictures.fetch("%s/library/%s/%s.webp" % [Deployment.api_base(), kind,
+		number.uri_encode()], ModelLibrary.MOST_COVER)
+	var code: int = int(got.get("code", 0))
+	var texture: Texture2D = ModelLibrary.picture(got.get("bytes", PackedByteArray())) if code == 200 else null
+	if code != 0:
+		_set_pictures[number] = texture
+	if is_instance_valid(shown):
+		_picture_came(shown, placeholder, texture)
+
+
+func _picture_came(shown: TextureRect, placeholder: Label, texture: Texture2D) -> void:
+	shown.texture = texture
+	placeholder.visible = texture == null
+
+
+## The cards on What I own, each with its entry (meta "entry"), for a probe.
+func set_cards() -> Array:
+	var out: Array = []
+	for card: Node in _own_rows.find_children("*", "PanelContainer", true, false):
+		if card.has_meta("entry"):
+			out.append(card)
+	return out
 
 
 func _on_file(text: String, file_name: String) -> void:
@@ -2288,7 +2602,7 @@ func add_offered(at: int) -> String:
 
 ## A set's row on What I own: Missing parts… to mark which are, or how many
 ## are when some are.
-func _set_row_marks(row: HBoxContainer, entry: Dictionary, pieces: int) -> void:
+func _set_row_marks(row: Container, entry: Dictionary, pieces: int) -> void:
 	if pieces <= 0:
 		return
 	var marked: int = 0
@@ -2318,7 +2632,7 @@ func _built_pieces() -> int:
 ## it is taken apart and they count again. With more than one copy, each
 ## press marks one more of them built, and after the last none are: every
 ## copy of the number together, as edit_collection's built= counts them.
-func _built_mark(row: HBoxContainer, number: String) -> void:
+func _built_mark(row: Container, number: String) -> void:
 	var copies: int = store.collection.copies_of(number)
 	if copies <= 0:
 		return
@@ -2493,32 +2807,84 @@ func _fig_rows(mine: Collection) -> void:
 	var figs: Array = mine.sets.filter(func(entry: Dictionary) -> bool: return Collection.is_fig(entry))
 	if figs.is_empty():
 		return
-	var heading: Label = _label("Minifigures — their parts are not counted: no list of what is in each is here",
-		12, 0.6)
-	heading.tooltip_text = heading.text
-	_own_rows.add_child(heading)
+	# A minifigure kept as {"set": "fig-NNNNNN", "fig": true}, as the site's
+	# gallery and profile keep one: a figure's card, never a set's. Its parts
+	# are not counted: no list of what is in each is here.
+	var section: Control = _section("Minifigures", Counted.of(figs.size(), "minifigure", "minifigures"))
+	section.tooltip_text = "Their parts are not counted: no list of what is in each is here"
+	_own_rows.add_child(section)
+	var grid: HFlowContainer = _card_grid()
+	_own_rows.add_child(grid)
 	for entry: Dictionary in figs:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 9)
-		row.add_child(_label("%d ×" % int(entry["qty"]), 12, 1.0, 40.0))
-		row.add_child(_label(str(entry["set"]), 12, 0.55, 90.0))
-		var name: Label = _label(str(entry.get("name", "")), 12)
-		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(name)
-		var link := LinkButton.new()
-		link.text = "BrickLink"
-		link.add_theme_font_size_override("font_size", 11)
-		link.tooltip_text = "This minifigure on BrickLink"
-		var url: String = "https://www.bricklink.com/v2/catalog/catalogitem.page?M=%s" % str(entry["set"]).uri_encode()
-		link.pressed.connect(func() -> void: Outside.open_link(url))
-		row.add_child(link)
-		var drop := Button.new()
-		drop.text = "Remove"
-		drop.add_theme_font_size_override("font_size", 11)
-		drop.pressed.connect(_remove_set.bind(entry))
-		row.add_child(drop)
-		row.set_meta("fig", entry)
-		_own_rows.add_child(row)
+		var number: String = str(entry["set"])
+		var card: PanelContainer = _set_card_shell(number, str(entry.get("name", "")), number)
+		card.set_meta("entry", entry)
+		card.set_meta("fig", entry)
+		var column: VBoxContainer = card.get_child(0)
+		var owned := HBoxContainer.new()
+		owned.theme_type_variation = &"ButtonRow"
+		column.add_child(owned)
+		var counted := Label.new()
+		counted.name = "Owned"
+		counted.text = Counted.of(int(entry["qty"]), "copy", "copies")
+		counted.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		owned.add_child(counted)
+		# Remove in the card's ••• menu, as a set's card has it.
+		var opens := Button.new()
+		opens.name = "More"
+		opens.text = "•••"
+		opens.theme_type_variation = &"StepperButton"
+		opens.tooltip_text = "Remove"
+		opens.focus_mode = Control.FOCUS_NONE
+		owned.add_child(opens)
+		var acts := MenuRows.new()
+		opens.add_child(acts)
+		var title: String = str(entry.get("name", number))
+		opens.pressed.connect(func() -> void: acts.open_at(opens, title))
+		_small(_button(acts, "Remove", _remove_set.bind(entry), "", "Take this minifigure out of your collection"))
+		_as_menu_rows(acts)
+		grid.add_child(card)
+
+
+## A section's head on What I own: its name, and how many, quiet.
+func _section(title: String, count: String) -> Control:
+	var head := HBoxContainer.new()
+	head.theme_type_variation = &"TitleRow"
+	var named := Label.new()
+	named.theme_type_variation = &"SectionHeader"
+	named.text = title
+	head.add_child(named)
+	var counted := Label.new()
+	counted.theme_type_variation = &"PanelNote"
+	counted.text = count
+	counted.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(counted)
+	return head
+
+
+## The buttons made into [param menu] (a card's •••) as its rows: the
+## menu's row look (ListRow), its words at the left, the menu put away by a
+## press. Each keeps its name for a check and its own words (Built 1 of 2,
+## 3 missing…).
+func _as_menu_rows(menu: MenuRows) -> void:
+	for child: Node in menu.get_children():
+		var row := child as Button
+		if row == null:
+			continue
+		row.theme_type_variation = &"ListRow"
+		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.toggle_mode = false
+		row.remove_theme_font_size_override("font_size")
+		row.size_flags_vertical = Control.SIZE_FILL
+		row.pressed.connect(menu.close)
+
+
+## The cards' grid: as many across as the page has room for.
+func _card_grid() -> HFlowContainer:
+	var grid := HFlowContainer.new()
+	grid.theme_type_variation = &"ButtonFlow"
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return grid
 
 
 # --- a set's missing parts -------------------------------------------------
@@ -2641,9 +3007,6 @@ func _fill_set() -> void:
 ## colour, and how many the set has.
 func _mark_row(entry: Dictionary, lot: Dictionary) -> HBoxContainer:
 	var row: HBoxContainer = _part_row(str(lot["part"]), int(lot["colour"]), "")
-	var counted: Control = row.get_child(0)
-	row.remove_child(counted)
-	counted.queue_free()
 	var kept: Dictionary = {"qty": Collection.missing_count(entry, str(lot["part"]), int(lot["colour"]))}
 	var key: String = JSON.stringify([str(lot["part"]), int(lot["colour"])])
 	var typed: Array = _marks_typed.get(key, [])
@@ -2655,16 +3018,14 @@ func _mark_row(entry: Dictionary, lot: Dictionary) -> HBoxContainer:
 	count.step = 1
 	count.value = int(typed[2]) if not typed.is_empty() else int(kept["qty"])
 	count.select_all_on_focus = true
-	count.custom_minimum_size = Vector2(64, 0)
-	count.get_line_edit().add_theme_font_size_override("font_size", 12)
 	count.tooltip_text = "How many of this part are missing"
 	var asked: Dictionary = {"part": str(lot["part"]), "colour": int(lot["colour"])}
 	count.value_changed.connect(func(value: float) -> void: _mark_typed(entry, asked, kept, int(value)))
-	row.add_child(count)
-	row.move_child(count, 0)
+	_count_box(row, count)
 	if int(count.value) > 0:
-		(row.get_child(3) as Label).add_theme_color_override("font_color", Look.ACCENT)
-	row.add_child(_label("of %d" % int(lot["count"]), 12, 0.6, 70.0))
+		(row.get_node(^"Name") as Label).add_theme_color_override("font_color", Look.ACCENT)
+	var of: Label = PartsTable._cell("of %d" % int(lot["count"]), 70.0, &"PanelNote")
+	row.add_child(of)
 	row.set_meta("mark", {"part": lot["part"], "colour": lot["colour"], "count": lot["count"]})
 	return row
 

@@ -335,7 +335,7 @@ func _lossless(before: Dictionary) -> void:
 	# row reads as null after.
 	var found: bool = row != null
 	if found:
-		(row.get_child(0) as SpinBox).value = 6
+		CollectionDialog.count_of(row).value = 6
 		(row.get_child(row.get_child_count() - 1) as Button).pressed.emit()
 		await _settled()
 	_check("a count typed (5 -> 6), then Remove pressed at once: the lot is out%s"
@@ -348,7 +348,7 @@ func _lossless(before: Dictionary) -> void:
 	var theirs: HBoxContainer = _row_of("3005", 1, "Claude")
 	found = theirs != null
 	if found:
-		(theirs.get_child(0) as SpinBox).value = 3
+		CollectionDialog.count_of(theirs).value = 3
 		((_dialog.call("controls_by_name") as Dictionary)["collection_keep_added"] as Button).pressed.emit()
 		await _settled()
 	var kept: Dictionary = _store.collection.lot_of("3005", 1, "", "", "hand")
