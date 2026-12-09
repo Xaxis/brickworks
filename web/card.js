@@ -730,7 +730,7 @@ export function figCardHtml(model, { eager = false } = {}) {
   const page = `${langAt()}/library/fig/${number}`;
   // One line: "Star Wars · 2008 · 8 parts".
   const said = [fig.theme && themeSaid(fig.theme), Number(fig.year) ? String(Number(fig.year)) : "",
-    Number(model.parts) > 0 ? counted(model.parts, "part") : ""].filter(Boolean).join(" · ");
+    Number(model.parts) > 0 ? counted(model.parts, "part").replace(" ", "\u00a0") : ""].filter(Boolean).join(" · ");
   const sets = Number(fig.sets) || 0;
   return `<article class="model fig" data-id="${escapeHtml(number)}" data-fig="${escapeHtml(number)}">`
     + `<div class="frame fig-frame${picture ? "" : " none"}">${picture
