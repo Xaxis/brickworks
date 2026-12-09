@@ -2984,6 +2984,7 @@ func _ready() -> void:
 		_updater.begin()
 	_maybe_copy()
 	_maybe_share()
+	_maybe_open_settings()
 	_maybe_open_library()
 	_maybe_fill_bin()
 	_maybe_join_together()
@@ -4053,6 +4054,7 @@ func _on_account_changed() -> void:
 	_look_for_pins()
 	_maybe_copy()
 	_maybe_share()
+	_maybe_open_settings()
 	_maybe_join_together()
 	# Signed out: what the first screen asked as them goes with it, the pins
 	# asked ahead of its rows too.
@@ -8609,8 +8611,10 @@ func open_tab_sheet() -> void:
 
 
 func _build_ui() -> void:
-	# Before anything reads it: /app?assistant=on.
+	# Before anything reads it: /app?assistant=on. And /app?settings=general,
+	# for once the window is up.
 	_assistant_from_address()
+	_settings_from_address()
 	# What is compiled on a worker after the start waits for the first pick's
 	# warm-up, which the web's studio runs once it is up (_after_pick_warm).
 	_pick_warm_due = OS.has_feature("web") and _renders_when_idle and _viewing.is_empty()
@@ -9861,9 +9865,14 @@ func _build_ui() -> void:
 	_account_panel.show_claude(ShellPrefs.assistant_shown())
 	if _connector_made != null:
 		_account_panel.use_connector(_connector_made)
-	# A dialog over the model (a sheet on a phone), closed by its × and
-	# Escape (BwPanel), as tall as what it says.
+	# A menu on the face (BwPopover), or More's sheet on a phone (BwPanel),
+	# closed by its × and Escape; its rows run the app's own commands.
 	BwPanel.hold(self, "Your account", _account_panel, AccountPanel.WIDE)
+	_account_panel.anchor = _bar.account_button()
+	_account_panel.command_wanted.connect(func(command: String) -> void:
+		if _layer == &"simple" and _simple != null and bool(_simple.call("run_command", command)):
+			return
+		_shell.run(command))
 	_bar.account_wanted.connect(_account_panel.open)
 	_account_panel.feed_counted.connect(_bar.show_feed_count)
 	# Account wears the face of whoever is signed in, as the deployment says.
@@ -11657,7 +11666,8 @@ var _frame_folded_left: bool = false
 ## puts it back as it was. Kept on this device (ShellPrefs.assistant_shown).
 ## Turned on, its column opens: it was asked for.
 func set_assistant(on: bool) -> void:
-	ShellPrefs.put("assistant", "on" if on else "off")
+	# In a browser, the site's choice too (ShellPrefs.choose_assistant).
+	ShellPrefs.choose_assistant("on" if on else "off")
 	ShellPrefs.put("assistant_offered", true)
 	if _offer != null:
 		_offer.visible = false
@@ -12054,7 +12064,7 @@ func _assistant_from_address() -> void:
 	var asked: String = _argument("--assistant")
 	if not asked in ["on", "off"]:
 		return
-	ShellPrefs.put("assistant", asked)
+	ShellPrefs.choose_assistant(asked)
 	ShellPrefs.put("assistant_offered", true)
 	if asked == "on":
 		ShellPrefs.put("assistant_open", true)
@@ -12065,6 +12075,41 @@ func _assistant_from_address() -> void:
 			here.searchParams.delete("assistant");
 			history.replaceState(history.state, "", here.pathname + here.search + here.hash);
 		})()""", true)
+
+
+## The Settings page the address asks for (/app?settings=general), to open
+## once the window is up ([method _maybe_open_settings]); "" for none.
+var _settings_asked: String = ""
+
+
+## /app?settings=general (navigation, appearance, sound, assistant, updates):
+## the site's Settings links each page of the studio's, which opens at it
+## once the window is up and the person in, as /app?share opens Share. The
+## parameter is taken off the address as [method _assistant_from_address]
+## takes its own. --settings=sound on the desktop.
+func _settings_from_address() -> void:
+	var asked: String = _argument("--settings").to_lower()
+	if RegEx.create_from_string("^[a-z-]{1,24}$").search(asked) == null:
+		return
+	_settings_asked = asked
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("""(function () {
+			var here = new URL(location.href);
+			here.searchParams.delete("settings");
+			history.replaceState(history.state, "", here.pathname + here.search + here.hash);
+		})()""", true)
+
+
+## Settings opened at the page the address asked for: once the window's
+## model is back and the account lets the person in (ControlsDialog.open_at,
+## which takes General for a page it does not have).
+func _maybe_open_settings() -> void:
+	if _settings_asked.is_empty() or not _first_open_done or not _viewing.is_empty() \
+			or _account == null or not _account.lets_in():
+		return
+	var asked: String = _settings_asked
+	_settings_asked = ""
+	_controls.open_at(asked)
 
 
 ## Fit the panels to the window, and decide how it shares them out.
@@ -17888,6 +17933,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_shell.run(command)
 	elif command.is_empty():
 		_key_pressed(key)
+	elif not _shell.assistant_shown and command in Shell.ASSISTANT_COMMANDS:
+		# The assistant off, its keys are no keys: Ctrl+Shift+K flashed
+		# "Asking Claude…" on the busy line before the command refused (12-06:
+		# AI quiet and opt-in).
+		return
 	else:
 		_shell.attend(command, _key_pressed.bind(key))
 

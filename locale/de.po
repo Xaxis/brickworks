@@ -9036,6 +9036,55 @@ msgstr "Automatisch lädt eine neue Version herunter und setzt sie ein, wenn Bri
 msgid "What's new"
 msgstr "Was ist neu"
 
+# Settings (controls_dialog.gd, uxfixF): its rows in the site's words.
+msgid "Appearance"
+msgstr "Erscheinungsbild"
+
+msgid "Account settings"
+msgstr "Kontoeinstellungen"
+
+msgid "Your profile, sign-in, notifications and privacy, on the site"
+msgstr "Dein Profil, Anmeldung, Benachrichtigungen und Datenschutz, auf der Website"
+
+msgid "Off, you build by hand only: no assistant and no AI anywhere in the window."
+msgstr "Aus baust du nur von Hand: kein Assistent und keine KI irgendwo im Fenster."
+
+msgid "On your own Claude plan or API key; Brickworks bills nothing."
+msgstr "Mit deinem eigenen Claude-Abo oder API-Schlüssel; Brickworks berechnet nichts."
+
+msgid "Claude designs and changes parts when you ask, in a column on the right"
+msgstr "Claude entwirft und ändert Teile, wenn du darum bittest, in einer Spalte rechts"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "Released %s (%s)"
+msgstr "Veröffentlicht am %s (%s)"
+
+msgid "Development build"
+msgstr "Entwicklungsversion"
+
+msgid "The web app is always the newest: it updates as the page loads."
+msgstr "Die Web-App ist immer die neueste: Sie aktualisiert sich, während die Seite lädt."
+
+msgid "Build %s, out %s."
+msgstr "Build %s, erschienen am %s."
+
+msgid "A new version downloads by itself and goes in as Brickworks quits."
+msgstr "Eine neue Version lädt sich selbst herunter und wird eingesetzt, wenn Brickworks beendet wird."
+
+msgid "Says when a new version is out, and asks before it goes in."
+msgstr "Sagt, wenn eine neue Version erschienen ist, und fragt, bevor sie eingesetzt wird."
+
+msgid "Asks nothing: Check for updates looks when you want."
+msgstr "Fragt nichts: Nach Updates suchen sieht nach, wann du willst."
+
+msgid "Ask now whether a newer Brickworks is out"
+msgstr "Jetzt fragen, ob ein neueres Brickworks erschienen ist"
+
+msgid "Every release and what it changed, on the site"
+msgstr "Jede Version und was sie geändert hat, auf der Website"
+
 msgid "What this version changes, from its release notes"
 msgstr "Was diese Version ändert, aus ihren Versionshinweisen"
 
@@ -15709,6 +15758,20 @@ msgstr "Gesperrt behält es seinen Winkel und seine Verschiebung: Ziehen, R, ein
 msgid "Let it move again: a drag, R, a handle, Simulate and Claude may turn or slide it"
 msgstr "Wieder beweglich machen: Ziehen, R, ein Griff, Simulieren und Claude dürfen es drehen oder verschieben"
 
+# The same with the assistant off, which names no AI (pose_panel.gd, uxfixF).
+msgid "Locked, it keeps its angle and its slide: a drag, R, a handle and Simulate are refused until it is unlocked"
+msgstr "Gesperrt behält es seinen Winkel und seine Verschiebung: Ziehen, R, ein Griff und Simulieren werden abgelehnt, bis es entsperrt ist"
+
+msgid "Let it move again: a drag, R, a handle and Simulate may turn or slide it"
+msgstr "Wieder beweglich machen: Ziehen, R, ein Griff und Simulieren dürfen es drehen oder verschieben"
+
+msgid "Locked %s: it keeps its angle and its slide. A drag of either part, R, a handle and Simulate's driver are refused until it is unlocked; undo takes the lock off.%s"
+msgstr "%s gesperrt: Es behält seinen Winkel und seine Verschiebung. Ziehen an einem der beiden Teile, R, ein Griff und der Antrieb von Simulieren werden abgelehnt, bis es entsperrt ist; Rückgängig hebt die Sperre auf.%s"
+
+# Simple's empty plate with the assistant off (simple_layer.gd, uxfixF).
+msgid "An empty plate: start from a picture"
+msgstr "Eine leere Platte: Beginne mit einem Bild"
+
 # Compare with the set (setcheck, APP_UX10 #4): File's row, the panel's title,
 # field, button and what it says with nothing to list.
 
@@ -21555,3 +21618,51 @@ msgstr "Ein Punkt markiert die einzige Farbe des Teils, für das es steht."
 
 msgid "Also made in"
 msgstr "Auch hergestellt in"
+
+msgid "Step parts list"
+msgstr "Teileliste des Schritts"
+
+msgid "Properties panel"
+msgstr "Eigenschaften-Bereich"
+
+msgid "BrickLink Studio model (.io, with its steps)"
+msgstr "BrickLink-Studio-Modell (.io, mit seinen Schritten)"
+
+msgid "For beta testers only"
+msgstr "Nur für Betatester"
+
+msgid "Not in this window"
+msgstr "Nicht in diesem Fenster"
+
+msgid "Nothing to undo or redo yet"
+msgstr "Noch nichts zurückzunehmen oder zu wiederholen"
+
+msgid "Tabs are off in this window"
+msgstr "Tabs sind in diesem Fenster aus"
+
+msgid "Save a view first"
+msgstr "Zuerst eine Ansicht speichern"
+
+msgid "Save more views first"
+msgstr "Zuerst weitere Ansichten speichern"
+
+msgid "Only in a window with side panels"
+msgstr "Nur in einem Fenster mit Seitenbereichen"
+
+msgid "Open the timeline first: Build › Timeline"
+msgstr "Zuerst die Zeitleiste öffnen: Bauen › Zeitleiste"
+
+msgid "Open a model of your own first"
+msgstr "Zuerst ein eigenes Modell öffnen"
+
+msgid "Go into a sub-assembly first"
+msgstr "Zuerst in eine Baugruppe gehen"
+
+msgid "Start or join a session first: Tools › Build together"
+msgstr "Starte oder betritt zuerst eine Sitzung: Werkzeuge › Gemeinsam bauen"
+
+msgid "Your profile"
+msgstr "Dein Profil"
+
+msgid "Your page on brickworks.diy, in your browser"
+msgstr "Deine Seite auf brickworks.diy, in deinem Browser"

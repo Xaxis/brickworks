@@ -1010,7 +1010,8 @@ func _node(path: String) -> Variant:
 ## body is a panel's content), or null when it is in none.
 func _face_of(node: Node) -> Variant:
 	while node != null:
-		if node is PanelContainer and (node as Control).theme_type_variation in [&"Dialog", &"Sheet"]:
+		# Account is a menu on the face (a popover) since uxfixF.
+		if node is PanelContainer and (node as Control).theme_type_variation in [&"Dialog", &"Sheet", &"Popover"]:
 			return node
 		node = node.get_parent()
 	return null

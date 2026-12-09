@@ -97,6 +97,38 @@ func _ready() -> void:
 	show_floor(_shown, false)
 
 
+## Its two rows laid out as Settings lays a section's rows (ControlsDialog,
+## uxfixF): each its words on the left and its choice on the right, in the
+## dialog's own type, the colour named too ([param colour_words]); the
+## kind's words [param words]. Returns the two rows, for the dialog to fit
+## to a phone's sheet as it fits its own. Once made (in the tree).
+func as_setting_rows(words: String, colour_words: String) -> Array[HBoxContainer]:
+	remove_theme_constant_override("separation")
+	theme_type_variation = &"DialogColumn"
+	var kind_row: HBoxContainer = _kind.get_parent() as HBoxContainer
+	var said: Label = kind_row.get_child(0) as Label
+	said.text = words
+	var colour_said := Label.new()
+	colour_said.text = colour_words
+	colour_said.tooltip_text = _colour.tooltip_text
+	colour_said.mouse_filter = Control.MOUSE_FILTER_PASS
+	_plate_row.add_child(colour_said)
+	_plate_row.move_child(colour_said, 0)
+	var rows: Array[HBoxContainer] = [kind_row, _plate_row]
+	for row: HBoxContainer in rows:
+		row.remove_theme_constant_override("separation")
+		row.theme_type_variation = &"ButtonRow"
+		var label: Label = row.get_child(0) as Label
+		label.remove_theme_font_size_override("font_size")
+		label.modulate = Color.WHITE
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var choice: OptionButton = row.get_child(1) as OptionButton
+		choice.remove_theme_font_size_override("font_size")
+		choice.size_flags_horizontal = Control.SIZE_FILL
+	return rows
+
+
 func _option(says: String) -> OptionButton:
 	var option := OptionButton.new()
 	option.focus_mode = Control.FOCUS_NONE

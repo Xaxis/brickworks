@@ -1312,11 +1312,14 @@ plan with Claude as the client.
   on once signed in. Never a count of none. The page's policy lets it
   reach the sign-in service (`SUPABASE_URL`) as well as itself.
 - `change a model with your Claude` (claudelink, 2026-11-23; docs/MASTERPLAN.md
-  "What only Brickworks can do" 6): Open in Brickworks is `.open-split`, its
-  link and its second half `button[data-open-claude]` (drawn hidden by
-  `api/share.js` `claudeButton`, shown by `web/model-page.js` `startClaude`;
-  named "Change it with your Claude", aria-expanded, "With your Claude" from
-  600 px, "Claude" under it). It opens `#claude-panel` (`claudePanel`) under
+  "What only Brickworks can do" 6; opt-in since uxfixF, 12-09: the owner's
+  "AI off by default, never a button in the default UI"): Open in the studio
+  stands alone; "Change it with your Claude" is `button[data-open-claude]` in
+  More (drawn hidden by `api/share.js` `claudeButton`, shown by
+  `web/model-page.js` `startClaude` only while `localStorage`
+  `brickworks.assistant` is "on", `web/kit.js` `assistantOn`: the one choice
+  the site's Settings, Assistant, Show the assistant and the studio's share in
+  a browser; aria-expanded). It opens `#claude-panel` (`claudePanel`) under
   the row: What should it change? (`#claude-ask`, optional), Copy for Claude
   (the form's submit: the message of `claudeMessage`, the model's name,
   designer and link, "call open_model with link=<id>", the ask as one line,

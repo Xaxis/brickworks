@@ -1,52 +1,78 @@
-## Who is signed in, and the way out.
+## Your account: the menu on the face at the app bar's right (uxfixF,
+## uxaudit4: a centred dialog of sentences with no face, profile, models or
+## Settings), as GitHub's, Figma's and the site's own header menu
+## (web/follow.js accountPart) are.
 ##
-## Opened from Account on the toolbar. Says which address this is, whether
-## Brickworks could confirm it just now (the desktop keeps working offline
-## once signed in, and says so here rather than pretending), what the
-## account holds — the address, not the models — and signs out. Signing
-## out switches off this tab's Claude connector, because the connector
-## belongs to the account. On the web it says whether the browser agreed to
-## keep the models, which live only there (StorageKeep).
+## Its head is who is signed in: their face (BwFace, as Account wears it),
+## their name over @handle, or the address for an account with no profile.
+## Then Your profile (the site's page of them, in the browser), Your models
+## (File › Open, which lists the models kept here; where they are kept, and
+## whether the browser agreed to keep them, is its tooltip: StorageKeep),
+## Settings, and Sign out. Signing out switches off this tab's Claude
+## connector, because the connector belongs to the account. A line under the
+## head only while the account is the one kept on this device (the desktop
+## works offline once signed in, and says so rather than pretending).
 ##
-## And whether Claude is connected to the account (2026-10-11): which of
-## its apps, since when and when last used, with Disconnect Claude, which
-## ends every connection at once — Claude's tokens stop working that
-## moment, on every device. Or, not connected, a way to connect it.
+## Only where they apply, between Settings and Sign out: the owner's admin
+## page (MASTER_EMAIL, on the web, where the page is); while the beta is open
+## (betajoin, 2026-11-09), Join the beta testers or Leave the beta in one row
+## (Account.join_beta, Account.leave_beta); and while the assistant is on
+## (Settings, AI: off by default, the owner 12-06), whether your AI is
+## connected to the account: which apps, since when and when last used, with
+## Disconnect, which ends every connection at once (2026-10-11).
 ##
-## While the beta is open, its testers (betajoin, 2026-11-09): whether this
-## account is one, and Join the beta testers or Leave the beta in one press
-## (Account.join_beta, Account.leave_beta).
+## On the face it is the design system's popover (BwPopover): this node, moved
+## into it as it opens and home again as it shuts. A phone's More opens it as
+## a sheet (BwPanel), the same rows.
 ##
-## The owner's account (MASTER_EMAIL) also gets a link to the admin page,
-## on the web, where the page is.
-##
-## And what came into the account's feed since it was last opened
-## (2026-10-18, api/people.js ?op=feed_count, supabase/follows.sql): new
-## models and versions from people it follows, photos, comments and remixes
-## of its models. Asked when somebody signs in, when the panel opens, when
-## the window comes back to the front, and every five minutes; the count is
-## on Account in the bar (feed_counted) and here, with Open your feed,
+## What came into the account's feed since it was last opened (2026-10-18,
+## api/people.js ?op=feed_count, supabase/follows.sql) is asked here: when
+## somebody signs in, when the menu opens, when the window comes back to the
+## front, and every five minutes. News has one place, the bell: its count
+## (feed_counted, ModelBar.show_feed_count) and a line in its list with Open,
 ## which is the site's /feed. Opening the feed there clears it.
 class_name AccountPanel
 extends PanelContainer
 
-## How big it would like to be, before the window has its say.
+## How big it would like to be as a sheet, before the window has its say.
 const WIDE := 420.0
 const TALL := 480.0
+## How wide the menu is on the face, as the site's account menu.
+const MENU_WIDE := 280.0
+## The face in its head.
+const FACE := 36.0
 
 var account: Account
 
+## The face it opens under (ModelBar's Account), given by Main: the menu
+## while it is in sight, else a sheet.
+var anchor: Control = null
+
+## A row asked for one of the app's commands (Shell.run): Your models is
+## "open", Settings "settings".
+signal command_wanted(command: String)
+
+var _face: BwFace
 var _who: Label
+var _handle: Label
 var _state: Label
-var _kept: Label
-var _admin: LinkButton
+var _profile: Button
+var _models: Button
+var _settings: Button
+var _extras: HSeparator
+var _admin: Button
 var _sign_out: Button
 var _claude_box: VBoxContainer
 var _claude_state: Label
-var _claude_connect: LinkButton
+var _claude_connect: Button
 var _claude_disconnect: Button
 var _beta_box: VBoxContainer
 var _beta_said: Label
+## The popover it is in while it is the face's menu, and where it waits
+## while shut (the sheet BwPanel keeps it in).
+var _popover: BwPopover = null
+var _home: Node = null
+var _home_at: int = -1
 # What the last press said, kept while the account is as it left it: the
 # account's own refresh after joining or leaving redraws the row, and
 # took the words away before they were read.
@@ -70,8 +96,6 @@ signal feed_counted(count: int)
 const FEED_EVERY := 300.0
 
 var feed_count: int = 0
-var _feed_line: Label
-var _feed_link: LinkButton
 var _feed_asking := false
 var _feed_asked_at := -INF
 
@@ -94,28 +118,66 @@ const KEPT := "account_face"
 func setup(with_account: Account) -> void:
 	account = with_account
 	visible = false
-	# A dialog's body (BwPanel): its title, "Your account", and its × are
-	# the dialog's; every look a role of the theme (panels, 12-06).
+	# On the ground of what holds it (the popover's, a sheet's), edge to edge,
+	# as a side panel's page is; every look a role of the theme.
+	theme_type_variation = &"FramePage"
 	var column := VBoxContainer.new()
-	column.theme_type_variation = &"DialogColumn"
+	column.theme_type_variation = &"PopoverColumn"
+	column.custom_minimum_size.x = MENU_WIDE
 	add_child(column)
 
+	# Who: their face, and their name over @handle, as the site's menu.
+	var head := HBoxContainer.new()
+	head.name = "account_head"
+	head.theme_type_variation = &"TitleRow"
+	column.add_child(head)
+	_face = BwFace.made(FACE)
+	_face.name = "account_menu_face"
+	head.add_child(_face)
+	var names := VBoxContainer.new()
+	names.theme_type_variation = &"FieldColumn"
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(names)
 	_who = Label.new()
-	_who.theme_type_variation = &"DialogBody"
-	_who.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	column.add_child(_who)
-
-	_state = _line("", 12, 0.7)
+	_who.theme_type_variation = &"PanelTitle"
+	_who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	names.add_child(_who)
+	_handle = Label.new()
+	_handle.theme_type_variation = &"FieldHelp"
+	_handle.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	names.add_child(_handle)
+	# Only while the account is the one kept here, or being renewed.
+	_state = _line("")
 	column.add_child(_state)
 
-	column.add_child(_line("Your account is your email address.", 12, 0.7))
-	# Where the models are, and on the web whether the browser agreed to
-	# keep them (StorageKeep): read again while the panel is open (_process).
-	_kept = _line(StorageKeep.words(), 12, 0.7)
-	column.add_child(_kept)
+	column.add_child(_rule())
+	_profile = _row(column, "Your profile", "Your page on brickworks.diy, in your browser", _open_profile)
+	_profile.name = "account_profile"
+	# Where the models are, and on the web whether the browser agreed to keep
+	# them (StorageKeep): its tooltip, read again while the menu is open.
+	_models = _row(column, "Your models", StorageKeep.words(), func() -> void: _run("open"))
+	_models.name = "account_models"
+	_settings = _row(column, "Settings", "", func() -> void: _run("settings"))
+	_settings.name = "account_settings"
 
-	# Your AI (Claude, ChatGPT, ...), connected to this account: shown once a
-	# connector is given.
+	# What applies to this account alone, under a line of its own.
+	_extras = _rule()
+	column.add_child(_extras)
+	_admin = _row(column, "Accounts and connectors (admin)", "", func() -> void:
+		Outside.open_link(Origin.here() + "/admin"))
+	# The beta's testers: one row while the beta is open (_follow), what a
+	# press said under it.
+	_beta_box = VBoxContainer.new()
+	_beta_box.theme_type_variation = &"FieldColumn"
+	_beta_box.visible = false
+	column.add_child(_beta_box)
+	_beta_press = _row(_beta_box, "", "", _beta_pressed)
+	_beta_said = _line("")
+	_beta_box.add_child(_beta_said)
+
+	# Your AI (Claude, ChatGPT, ...), connected to this account: only while
+	# the assistant is on, and a connector given.
 	_claude_box = VBoxContainer.new()
 	_claude_box.theme_type_variation = &"FieldColumn"
 	_claude_box.visible = false
@@ -125,108 +187,130 @@ func setup(with_account: Account) -> void:
 	claude_title.theme_type_variation = &"SectionHeader"
 	claude_title.uppercase = true
 	_claude_box.add_child(claude_title)
-	_claude_state = _line("", 12, 0.8)
+	_claude_state = _line("")
 	_claude_box.add_child(_claude_state)
-	_claude_connect = LinkButton.new()
-	_claude_connect.text = "Connect Claude"
-	_claude_connect.tooltip_text = "Opens claude.ai with Brickworks filled in"
-	_claude_connect.pressed.connect(func() -> void:
-		if connector.connected() and connector.assistant == Assistants.CLAUDE:
-			connector.open_in_claude()
-			return
-		connector.connect_assistant()
-		_claude_state.text = connector.connect_words())
-	# One row, side by side: stacked, the link's tooltip opened over
-	# Disconnect Claude below it and took the click meant for it.
-	var claude_row := HBoxContainer.new()
-	claude_row.theme_type_variation = &"ButtonRow"
-	_claude_box.add_child(claude_row)
-	_claude_connect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	claude_row.add_child(_claude_connect)
-	_claude_disconnect = Button.new()
-	_claude_disconnect.text = "Disconnect Claude"
-	_claude_disconnect.theme_type_variation = &"QuietButton"
-	_claude_disconnect.focus_mode = Control.FOCUS_NONE
-	_claude_disconnect.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_claude_disconnect.tooltip_text = ("Every AI app connected to your Brickworks "
-		+ "account loses it until you connect it again.")
-	_claude_disconnect.pressed.connect(func() -> void:
-		var ended: int = await connector.disconnect_claude()
-		if ended < 0:
-			_claude_state.text = "Could not reach Brickworks to disconnect. Try again.")
-	claude_row.add_child(_claude_disconnect)
+	_claude_connect = _row(_claude_box, "Connect Claude", "Opens claude.ai with Brickworks filled in",
+		func() -> void:
+			if connector.connected() and connector.assistant == Assistants.CLAUDE:
+				connector.open_in_claude()
+				return
+			connector.connect_assistant()
+			_claude_state.text = connector.connect_words())
+	_claude_disconnect = _row(_claude_box, "Disconnect Claude", "Every AI app connected to your Brickworks "
+		+ "account loses it until you connect it again.", func() -> void:
+			var ended: int = await connector.disconnect_claude()
+			if ended < 0:
+				_claude_state.text = "Could not reach Brickworks to disconnect. Try again.")
 
-	# What came into the feed since it was last opened, and the way to it.
-	_feed_line = _line("", 12, 0.85)
-	_feed_line.visible = false
-	column.add_child(_feed_line)
-	_feed_link = LinkButton.new()
-	_feed_link.text = "Open your feed"
-	_feed_link.tooltip_text = ("New models from people you follow, and photos, comments "
-		+ "and remixes of yours, on brickworks.diy")
-	_feed_link.visible = false
-	column.add_child(_feed_link)
 	var every := Timer.new()
 	every.wait_time = FEED_EVERY
 	every.autostart = true
 	every.timeout.connect(ask_feed)
 	add_child(every)
 
-	# The beta's testers: shown while the beta is open (_follow).
-	_beta_box = VBoxContainer.new()
-	_beta_box.theme_type_variation = &"FieldColumn"
-	_beta_box.visible = false
-	column.add_child(_beta_box)
-	var beta_title := Label.new()
-	beta_title.text = "Beta"
-	beta_title.theme_type_variation = &"SectionHeader"
-	beta_title.uppercase = true
-	_beta_box.add_child(beta_title)
-	_beta_said = _line("", 12, 0.8)
-	_beta_box.add_child(_beta_said)
-	_beta_press = Button.new()
-	_beta_press.theme_type_variation = &"SecondaryButton"
-	_beta_press.focus_mode = Control.FOCUS_NONE
-	_beta_press.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_beta_press.pressed.connect(_beta_pressed)
-	_beta_box.add_child(_beta_press)
+	column.add_child(_rule())
+	_sign_out = _row(column, "Sign out", "Sign out of Brickworks on this device. Your models stay here.",
+		func() -> void:
+			visible = false
+			sign_out_wanted.emit())
+	_sign_out.name = "account_sign_out"
 
-	_admin = LinkButton.new()
-	_admin.text = "Accounts and connectors (admin)"
-	_admin.uri = "/admin"
-	column.add_child(_admin)
-
-	# Its one act at its foot, on the left as a secondary is: it only shows
-	# who is signed in, so it has no primary, and its × closes it.
-	var row := HBoxContainer.new()
-	row.theme_type_variation = &"ButtonRow"
-	column.add_child(row)
-	_sign_out = Button.new()
-	_sign_out.text = "Sign out"
-	_sign_out.theme_type_variation = &"SecondaryButton"
-	_sign_out.focus_mode = Control.FOCUS_NONE
-	_sign_out.tooltip_text = ("Sign out of Brickworks on this device. Your "
-		+ "models stay here. Claude stops building in this tab, and stays "
-		+ "connected to your account until you disconnect it.")
-	_sign_out.pressed.connect(func() -> void:
-		visible = false
-		sign_out_wanted.emit())
-	row.add_child(_sign_out)
-
+	# Shut by anything (Sign out, the account gone, a check): the popover too.
+	visibility_changed.connect(func() -> void:
+		if not visible and is_instance_valid(_popover):
+			_popover.close())
+	person_told.connect(func(_who_now: Variant) -> void: _say_person())
 	account.changed.connect(_follow)
 	_follow()
 
 
+## Opened from the face, or More's Account on a phone; opened, shut. A menu
+## is shut by a press beside it too (BwPopover), the face's among them.
 func open() -> void:
+	if visible:
+		visible = false
+		return
 	# Opened again, the row says where the account stands, not the last press.
 	_beta_after = ""
 	_follow()
-	_kept.text = StorageKeep.words()
-	visible = not visible
-	if visible and connector != null and account.signed_in():
+	_models.tooltip_text = StorageKeep.words()
+	if _on_face():
+		_into_popover()
+	else:
+		visible = true
+	if connector != null and account.signed_in():
 		connector.refresh_connections()
-	if visible:
-		ask_feed(true)
+	ask_feed(true)
+
+
+## Whether it is open now, as a menu or a sheet.
+func is_open() -> bool:
+	return visible
+
+
+## The face's menu while the face is in sight and the window is not a
+## phone's; else the sheet BwPanel keeps it in.
+func _on_face() -> bool:
+	if anchor == null or not anchor.is_visible_in_tree():
+		return false
+	if BwPanel.of(self) == null:
+		return true
+	var points: float = get_viewport().get_visible_rect().size.x / BwTheme.surface_scale_now()
+	return not BwTheme.narrow(points)
+
+
+## Into a popover under the face: moved out of its sheet's dialog with the
+## dialog told nothing (BwPanel._moving), shown, and handed over.
+func _into_popover() -> void:
+	var held: BwPanel = BwPanel.of(self)
+	if held != null:
+		held._moving = true
+	_home = get_parent()
+	_home_at = get_index() if _home != null else -1
+	if _home != null:
+		_home.remove_child(self)
+	visible = true
+	_popover = BwPopover.open_at(anchor, self, tr("Your account"))
+	_popover.closed.connect(_out_of_popover)
+	if held != null:
+		held._moving = false
+
+
+## The popover shut (a press beside it, Escape, another popover, a dialog):
+## put away at once and this node home before the popover frees what it
+## holds as it goes.
+func _out_of_popover() -> void:
+	var shown: BwPopover = _popover
+	_popover = null
+	if is_instance_valid(shown):
+		shown.visible = false
+	var held: BwPanel = BwPanel.of(self)
+	if held != null:
+		held._moving = true
+	visible = false
+	if get_parent() != null:
+		get_parent().remove_child(self)
+	if is_instance_valid(_home):
+		_home.add_child(self)
+		if _home_at >= 0:
+			_home.move_child(self, mini(_home_at, _home.get_child_count() - 1))
+	if held != null:
+		held._moving = false
+
+
+## Your profile: the site's page of them, in the browser (a tab of its own on
+## the web): /u/<handle>, which anyone can open, else /profile, the site's own.
+func _open_profile() -> void:
+	var handle: String = str((person as Dictionary).get("handle", "")) if person is Dictionary else ""
+	var base: String = Origin.here() if OS.has_feature("web") else Deployment.api_base()
+	visible = false
+	Outside.open_link(base + ("/u/" + handle.uri_encode() if not handle.is_empty() else "/profile"))
+
+
+## One of the app's commands, the menu put away first.
+func _run(command: String) -> void:
+	visible = false
+	command_wanted.emit(command)
 
 
 ## Ask how many things came into the feed since it was last opened, and
@@ -331,20 +415,24 @@ func _follow_person() -> void:
 	person_told.emit(person)
 
 
+var _feed_told: bool = false
+
+
+## The count told: the bell says it (feed_counted, ModelBar.show_feed_count).
 func _show_feed(count: int) -> void:
 	feed_count = maxi(count, 0)
-	var shown: String = "99+" if feed_count > 98 else str(feed_count)
-	_feed_line.text = ("Nothing new in your feed." if feed_count == 0
-		else "%s new in your feed since you last opened it." % shown)
-	_feed_line.visible = account.signed_in()
-	_feed_link.visible = account.signed_in()
-	_feed_link.uri = (Origin.here() if OS.has_feature("web") else Deployment.api_base()) + "/feed"
+	_feed_told = account.signed_in()
 	feed_counted.emit(feed_count)
 
 
-## What it says of the feed, for probes and the browser flows.
+## What the bell's list says of the feed, for probes and the browser flows
+## (follows_flow): "" until it is told, or while nobody is signed in.
 func feed_words() -> String:
-	return _feed_line.text if _feed_line != null and _feed_line.visible else ""
+	if not _feed_told or not account.signed_in():
+		return ""
+	if feed_count == 0:
+		return "Nothing new in your feed."
+	return tr("%s new in your feed") % ("99+" if feed_count > 98 else str(feed_count))
 
 
 ## Back to the front (another tab had the feed open, say): asked again.
@@ -359,26 +447,30 @@ func _notification(what: int) -> void:
 ## old (StorageKeep.state). Opened just as Chromium agreed, the panel said
 ## the browser had not answered, and went on saying it (keep_flow, 2026-10-14).
 func _process(_delta: float) -> void:
-	if not visible or _kept == null:
+	if not visible or _models == null:
 		if not visible:
 			Wake.rest(self)
 		return
 	var now: String = StorageKeep.words()
-	if _kept.text != now:
-		_kept.text = now
+	if _models.tooltip_text != now:
+		_models.tooltip_text = now
 
 
 ## Its controls, for the page to find.
 func controls_by_name() -> Dictionary:
 	if not visible:
 		return {}
-	# Its close is its dialog's × (BwPanel), by the name a check pressed it by.
+	var named: Dictionary = {"sign_out": _sign_out, "account_profile": _profile, "account_models": _models,
+		"account_settings": _settings}
+	# What shuts it, by the name a check pressed it by: on the face, the face
+	# again (a press beside the menu, as a person shuts one); in a sheet, its ×.
 	var held: BwPanel = BwPanel.of(self)
-	var named: Dictionary = {"sign_out": _sign_out}
-	if held != null:
+	if is_instance_valid(_popover) and anchor != null:
+		named["account_done"] = anchor
+	elif held != null and held.is_open():
 		named["account_done"] = held.dialog.close_button()
-	if _feed_link.is_visible_in_tree():
-		named["account_feed"] = _feed_link
+	if _admin.is_visible_in_tree():
+		named["account_admin"] = _admin
 	if _claude_disconnect.is_visible_in_tree():
 		named["account_disconnect_claude"] = _claude_disconnect
 	if _claude_connect.is_visible_in_tree():
@@ -392,7 +484,7 @@ func controls_by_name() -> Dictionary:
 
 ## What it says about where the models are kept, as it says it now.
 func storage_words() -> String:
-	return _kept.text if _kept != null else ""
+	return _models.tooltip_text if _models != null else ""
 
 
 ## Claude's half: the connector whose connections this shows, and this tab
@@ -400,6 +492,7 @@ func storage_words() -> String:
 func use_connector(with: Node) -> void:
 	connector = with
 	_claude_box.visible = claude_shown
+	_fit_extras()
 	_tab_view = ClaudeTabView.new()
 	_tab_view.prefix = "account_"
 	_claude_box.add_child(_tab_view)
@@ -425,6 +518,7 @@ var claude_shown: bool = true
 func show_claude(on: bool) -> void:
 	claude_shown = on
 	_claude_box.visible = on and connector != null
+	_fit_extras()
 	_sign_out.tooltip_text = "Sign out of Brickworks on this device. Your models stay here." \
 		+ (" Your AI stops building in this tab, and stays connected to your account "
 			+ "until you disconnect it." if on else "")
@@ -489,14 +583,61 @@ static func when(iso: String) -> String:
 	return "%d %s" % [then.day, months[int(then.month) - 1]]
 
 
-## A line of words in the role its size was: the dialog's words, or a quiet
-## line of help.
-func _line(text: String, size: int, _alpha: float) -> Label:
+## A quiet line of words, wrapped at the menu's width: measured at none, a
+## wrapping line is a letter wide and the menu as tall as the window.
+func _line(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.theme_type_variation = &"DialogBody" if size >= 13 else &"FieldHelp"
+	label.theme_type_variation = &"FieldHelp"
+	label.custom_minimum_size.x = MENU_WIDE
 	return label
+
+
+## A row of the menu (ListRow, as every list's and menu's row: the whole row
+## the target, lit under the pointer), in [param into].
+func _row(into: Container, words: String, tip: String, pressed: Callable) -> Button:
+	var row := Button.new()
+	row.text = words
+	row.tooltip_text = tip
+	row.theme_type_variation = &"ListRow"
+	row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	row.pressed.connect(pressed)
+	into.add_child(row)
+	return row
+
+
+## A line between the menu's groups (FrameLine, the one line role).
+func _rule() -> HSeparator:
+	var rule := HSeparator.new()
+	rule.theme_type_variation = &"FrameLine"
+	return rule
+
+
+## The line over the rows for this account alone, only while one shows.
+func _fit_extras() -> void:
+	if _extras != null:
+		_extras.visible = _admin.visible or _beta_box.visible or _claude_box.visible
+
+
+## Who it is in its head, as the site's menu draws them: their face, their
+## name (or "Signed in") over @handle (or the address, never a made-up one).
+## The address in full in the head's tooltip.
+func _say_person() -> void:
+	var me: Dictionary = person if person is Dictionary else {}
+	_who.text = str(me.get("name", "")) if not str(me.get("name", "")).is_empty() else tr("Signed in")
+	var handle: String = str(me.get("handle", ""))
+	_handle.text = "@" + handle if not handle.is_empty() \
+		else "" if Account.made_up(account.email) else account.email
+	_handle.visible = not _handle.text.is_empty()
+	var head: Control = _who.get_parent().get_parent() as Control
+	head.tooltip_text = tr("Signed in as %s") % account.email if not account.email.is_empty() \
+		and not Account.made_up(account.email) else ""
+	if person is Dictionary:
+		_face.show_person(me, account.email)
+	else:
+		_face.show_waiting()
 
 
 func _follow() -> void:
@@ -506,36 +647,37 @@ func _follow() -> void:
 	# after the twenty seconds the last one's ask holds it.
 	var someone_new: bool = account.signed_in() and _person_for != account.user_id
 	_follow_person()
-	if _feed_line != null:
-		if account.signed_in():
-			ask_feed(someone_new)
-		elif feed_count != 0 or _feed_line.visible:
-			_show_feed(0)
-	_who.text = "Signed in as %s" % account.email if not account.email.is_empty() \
-		else "Signed in"
+	if account.signed_in():
+		ask_feed(someone_new)
+	elif feed_count != 0 or _feed_told:
+		_show_feed(0)
+	_say_person()
 	# Let in from what this device kept while it is renewed: what waits on
-	# it says so (Account.renewing).
+	# it says so (Account.renewing). Signed in as usual, nothing.
 	_state.text = (Account.waiting_words("Saving to your account, sharing and Claude go on"
 			if claude_shown else "Saving to your account and sharing go on")
 		if account.renewing
 		else "Brickworks could not be reached just now, so this is "
 		+ "the account kept on this device. It is checked again when "
 		+ "Brickworks can be reached." if account.offline
-		else "Signed in on this device until you sign out.")
+		else "")
+	_state.visible = not _state.text.is_empty()
 	_beta_box.visible = account.signed_in() and account.beta_open
 	if not account.signed_in() or account.tester != _beta_after_tester:
 		_beta_after = ""
+	# One row: what it does, the pitch its tooltip; under it only what a
+	# press said, or that they are a tester.
 	if not _beta_busy:
 		_beta_said.text = (_beta_after if not _beta_after.is_empty()
-			else "You are a beta tester. Thank you." if account.tester
-			else "Brickworks is in open beta. Testers try new features first and tell us what is "
-			+ "wrong; the first 100 we pick get a month of Pro.")
+			else "You are a beta tester. Thank you." if account.tester else "")
+		_beta_said.visible = not _beta_said.text.is_empty()
 	_beta_press.text = "Leave the beta" if account.tester else "Join the beta testers"
-	_beta_press.theme_type_variation = &"" if account.tester else &"DefaultButton"
+	_beta_press.tooltip_text = ("" if account.tester
+		else "Brickworks is in open beta. Testers try new features first and tell us what is "
+		+ "wrong; the first 100 we pick get a month of Pro.")
 	# The admin page is a page of the site, so only where the site is.
 	_admin.visible = account.master and OS.has_feature("web")
-	if _admin.visible:
-		_admin.uri = Origin.here() + "/admin"
+	_fit_extras()
 
 
 ## Join the beta's testers, or leave them, in one press.

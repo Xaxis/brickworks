@@ -276,10 +276,11 @@ func _checks13() -> void:
 	var took: float = (Time.get_ticks_usec() - began) / 1000.0
 	_check13("the bin reads Orthanc's %d parts for its sub-assemblies in %.1f ms" % [
 		_world.bricks().size(), took], took < 16.0)
-	# 4. Every window and panel closes with Close.
+	# 4. Every window and panel closes with Close. Not Account: a menu on its
+	# face since uxfixF, shut by a press beside it or Escape, as menus are.
 	for panel: Array in [["library", "library_dialog", ""], ["collection", "collection", ""],
 			["parts_list", "", "_inventory"], ["keys", "", "_controls"],
-			["account", "", "_account_panel"], ["share", "", "_share_panel"]]:
+			["share", "", "_share_panel"]]:
 		await _close_all()
 		if panel[0] == "library":
 			(_shell.get("library_dialog") as Node).call("open", "sets")

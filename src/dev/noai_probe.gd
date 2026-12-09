@@ -307,8 +307,8 @@ func _turn(to: String) -> void:
 		"chosen, and kept as this device's (%s)" % ShellPrefs.value("assistant"))
 	var note: String = _texts_in(settings)
 	if to == "off":
-		_ok(note.contains("Claude connections are off while the assistant is off"),
-			"Settings says Claude connections are off while the assistant is off")
+		_ok(note.contains("you build by hand only"),
+			"Settings says that off, you build by hand only")
 	await _shot("5_settings_%s" % to)
 	await _click((named["settings_done"] as Control).get_global_rect().get_center())
 	await _frames(int(SideDock.SLIDE_SECONDS * 60) + 20)

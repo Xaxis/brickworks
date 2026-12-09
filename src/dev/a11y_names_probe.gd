@@ -310,7 +310,8 @@ func _assistant() -> void:
 	await _frames(12)
 	for name: String in WITH_THE_ASSISTANT:
 		await _open_and_walk(name)
-	settings.assistant_off.button_pressed = true
+	# One switch, Show the assistant (uxfixF): off is building by hand.
+	settings.assistant_on.button_pressed = false
 	await _frames(8)
 
 

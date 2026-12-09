@@ -316,7 +316,7 @@ func _turn(on: bool, where: String) -> void:
 	_shell.run("settings")
 	await _frames(20)
 	var settings: Node = _main.get("_controls")
-	var box: CheckBox = settings.get("done_note") as CheckBox if settings != null else null
+	var box: CheckButton = settings.get("done_note") as CheckButton if settings != null else null
 	if box == null:
 		_check("Settings has Say when a long job is done", false)
 		if settings != null:

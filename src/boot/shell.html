@@ -1524,7 +1524,9 @@ const bootTips = (function () {
 		["keys", "File › Build together… builds one model with a friend, live, each in their own browser."],
 		["touch", "More › File › Build together… builds one model with a friend, live, each in their own browser."],
 		["keys", "{{Alt+K}} checks stability: it finds the joints that would give way."],
-		["keys", "{{Ctrl+Shift+K}} asks Claude to change the selected parts, and only them."],
+		// Only where the assistant is on: AI is opt-in and quiet (12-06), and the
+		// app and the site keep that choice in localStorage brickworks.assistant.
+		["keys", "{{Ctrl+Shift+K}} asks Claude to change the selected parts, and only them.", "assistant"],
 		["keys", "Make › Mosaic from a picture… turns a picture into a wall of plates."],
 		["touch", "More › Make › Mosaic from a picture… turns a picture into a wall of plates."],
 		["keys", "{{M}} opens the minifigure builder: a figure from real parts, stood in your model."],
@@ -1546,8 +1548,11 @@ const bootTips = (function () {
 		still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 		mac = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent || "");
 	} catch (e) {}
-	const mine = TIPS.filter(function (tip) { return tip[0] === "all" || tip[0] === (touch ? "touch" : "keys"); })
-		.map(function (tip) { return tip[1]; });
+	let assistant = false;
+	try { assistant = localStorage.getItem("brickworks.assistant") === "on"; } catch (e) {}
+	const mine = TIPS.filter(function (tip) {
+		return (tip[0] === "all" || tip[0] === (touch ? "touch" : "keys")) && (tip[2] !== "assistant" || assistant);
+	}).map(function (tip) { return tip[1]; });
 	let at = 0;
 	try { at = (parseInt(localStorage.getItem("brickworks.tip"), 10) || 0) % mine.length; } catch (e) {}
 	const heard = new Set();

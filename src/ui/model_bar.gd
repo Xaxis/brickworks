@@ -1267,6 +1267,9 @@ func controls_by_name() -> Dictionary:
 	var out: Dictionary = {"model_name": _name, "account": _account, "app_menu": mark, "app_header": self}
 	if home != null:
 		out["app_home"] = home
+	# The bell, whose list has the feed's line (follows_flow).
+	if bell != null and bell.is_visible_in_tree():
+		out["bell"] = bell
 	# Simple | Full as one control in a narrow window (narrowfit).
 	if mode_button != null and mode_button.is_visible_in_tree():
 		out["mode_one"] = mode_button
@@ -1348,6 +1351,11 @@ func show_person(person: Variant) -> void:
 signal person_shown()
 var _person: Variant = null
 var _face: BwFace
+
+
+## Account's button, the face its menu opens under (AccountPanel.anchor).
+func account_button() -> Button:
+	return _account
 
 
 ## Whether Account shows a face: somebody is signed in, and has a name to

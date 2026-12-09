@@ -123,14 +123,16 @@ ui:colour keys
 
 ![Settings open on General: Language, New models start on and Say when a long job is done, with its other parts down the side: Navigation, Look, Sound and touch, Assistant and Updates.](/docs/img/panels-settings.webp "Tools › Settings… (,) in the desktop app, one part at a time; a browser has no Graphics or Updates.")
 
-Settings lists its sections down the left and shows one section's settings beside them; on a phone the list comes first and a section opens over it, with **Settings** at its top to go back. Rest the pointer on a setting to read what it does. **Escape** or the **×** closes it, as every panel over the model closes.
+Settings lists its sections down the left and shows one section's settings beside them; on a phone the list comes first and a section opens over it, with **Settings** at its top to go back. Each setting is one row, its name on the left and its choice or switch on the right; rest the pointer on one to read what it does. **Escape** or the **×** closes it, as every panel over the model closes.
 
-- **General**: **Language** (English, Deutsch, Français or Español; parts and colours keep their names, and a link can choose one: brickworks.diy/app?lang=de), **New models start on** (the floor a new model gets), and **Say when a long job is done** (a design, a Best render, the render queue or a build video that finishes while you are elsewhere says so; a browser asks first whether it may notify you).
+- **General**: **Language** (English, Deutsch, Français or Español; parts and colours keep their names, and a link can choose one: brickworks.diy/app?lang=de), **New models start on** and **Baseplate colour** (the floor a new model gets), and **Say when a long job is done** (a design, a Best render, the render queue or a build video that finishes while you are elsewhere says so; a browser asks first whether it may notify you).
 - **Navigation**: **Navigate like** Studio, Blender or Mecabricks ([The view](/docs/the-view#presets)), **Keys like** (above), **Invert zoom direction**, and **Keys and controls…**, the keys sheet.
-- **Look**: **Theme**, **System**, **Light** or **Dark** (System follows your computer as it changes; in a browser it is the same choice as the site's, so choosing on either changes both), **Interface size**, 85 to 150%, and **Reduce motion** ([Accessibility](/docs/accessibility)). The desktop app adds **Graphics**. **View › Theme** and "theme" in **Find a command** choose the same three.
+- **Appearance**: **Theme**, **System**, **Light** or **Dark** (System follows your computer as it changes; in a browser it is the same choice as the site's, so choosing on either changes both), **Interface size**, 85 to 150%, and **Reduce motion** ([Accessibility](/docs/accessibility)). The desktop app adds **Graphics**. **View › Theme** and "theme" in **Find a command** choose the same three.
 - **Sound and touch**: what building sounds and feels like ([below](#sound)).
-- **Assistant**: *Build by hand only*, or *Show the assistant* ([Connect your AI](/docs/connect#assistant-on)). **AI: Claude…** chooses who designs ([Another AI on your own key](/docs/ai#other-ais)).
-- **Updates**: the app's version. The desktop app adds **Updates** ([The desktop app](/docs/web-and-desktop#desktop)).
+- **Assistant**: **Show the assistant**, off until you turn it on: off, you build by hand only ([Connect your AI](/docs/connect#assistant-on)). In a browser it is the same choice as the site's. While it is on, **AI: Claude…** chooses who designs ([Another AI on your own key](/docs/ai#other-ais)).
+- **Updates**: the app's **Version**, and **What's new**, the [changelog](/changelog). The desktop app adds **Updates** (Automatic, Ask first or Off, each said in a line under it) and **Check for updates** ([The desktop app](/docs/web-and-desktop#desktop)); the web app is always the newest, updated as the page loads.
+
+**Account settings**, at the foot of the list, opens the site's [Settings](/settings): your profile, sign-in, notifications and privacy (in a tab of its own in a browser). The site's Settings links back, and a link can open the app's at a section: brickworks.diy/app?settings=appearance (general, navigation, appearance, sound, assistant or updates).
 
 <!-- covers
 ui:interface languages
