@@ -9,8 +9,8 @@
 ## way), with a collection of its own (a set, loose parts: no account, as
 ## collection_ui_probe gives it), each panel the app holds in a sheet on a
 ## phone (BwPanel) is opened as its command opens it: My collection on What I
-## own and on What do I need?, then the Library, Render, the parts list,
-## Settings, the figure builder, the part maker, Account and Share. On each,
+## own and on What do I need?, then Render, the parts list, Settings, the
+## figure builder, the part maker, Account, Share and the Library. On each,
 ## once settled, every control drawn in the sheet stands inside the sheet's
 ## face, edge to edge: none past its right or left edge by more than half a
 ## point (what scrolls sideways is its own row's, and is let be). And My
@@ -22,9 +22,12 @@ extends SceneTree
 
 const AppHeader := preload("res://src/ui/app_header.gd")
 ## Each panel's command, and what it is called here.
-const PANELS: Array = [["library", "the Library"], ["render", "Render"], ["parts_list", "the parts list"],
+## The Library last: on pre261 its cards grew its sheet a frame at a time
+## until the layout guard ended the run, and every panel after it went
+## unjudged.
+const PANELS: Array = [["render", "Render"], ["parts_list", "the parts list"],
 	["settings", "Settings"], ["minifig", "the figure builder"], ["part_maker", "the part maker"],
-	["account", "Account"], ["share", "Share"]]
+	["account", "Account"], ["share", "Share"], ["library", "the Library"]]
 
 var _main: Node
 var _shell: Shell

@@ -716,9 +716,14 @@ func _lay_grid() -> void:
 	if room >= 2.0 * maxf(136.0, least) + GAP:
 		columns = maxi(columns, 2)
 	_grid.columns = columns
-	var wide: float = floorf((room - GAP * (columns - 1)) / columns)
+	# The cards share the row by stretching from one least width, never by a
+	# width taken from the room: set from the scroll's own width, they widened
+	# the scroll that held them wherever its bar is wider than the 12 kept for
+	# it (a phone's sheet, the touch theme), the sheet grew to fit, and the
+	# layout guard stopped it a hundred rounds on (sheet_fit_probe, designreds).
 	for card: Control in _grid.get_children():
-		card.custom_minimum_size.x = wide
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size.x = least
 
 
 func _lay_cards() -> void:
