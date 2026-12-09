@@ -107,7 +107,7 @@ geometry in front of them.
   The touch sheet alone turns on `ColourPicker.common` (tabpaint, 12-09): the
   colour in use where Common would not show it and one row of Recent, then
   Common ("CommonTitle"), `ColourPicker.COMMON`, the desk palette's twenty
-  (`PartsDock.PALETTE` is that list), above the kinds, so Blue is in sight
+  in its order (a copy: `PartsDock.PALETTE` is the desk's own), above the kinds, so Blue is in sight
   as it opens at 768 x 1024, 1024 x 768 and 390 x 844; a colour listed twice
   is "phone_swatch_N" by the copy nearer the top. `tabpaint probe`
   (`src/dev/tabpaint_probe.gd`, windowed, PROBE_SIZE each of the three, dark

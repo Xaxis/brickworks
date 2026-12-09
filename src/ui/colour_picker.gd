@@ -36,10 +36,11 @@ const FACE_DESK := 28.0
 const FACE_FINGER := 40.0
 const RECENT_MOST := 10
 const PART_MOST := 24
-## The colours most built with, in LDraw's codes, in the desk palette's order
-## (PartsDock.PALETTE is this list): black, white, red, yellow, blue, green,
+## The colours most built with, in LDraw's codes, the desk palette's
+## (PartsDock.PALETTE) in its order: black, white, red, yellow, blue, green,
 ## the greys, reddish brown, tan, orange... Under [member common] they are a
-## list of their own, Common, under Recent.
+## list of their own, Common, under Recent. Kept apart from the desk's, whose
+## docked palette splitpanel grows in place.
 const COMMON: Array[int] = [0, 15, 4, 14, 1, 2, 71, 72, 70, 19,
 	25, 10, 73, 484, 28, 27, 29, 322, 320, 7]
 ## Recent's most under [member common]: one row of a finger's swatches, so

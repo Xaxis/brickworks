@@ -88,8 +88,8 @@ const TECHNIQUE_KEY := "technique:"
 ## The palette at the foot (desk.png): the colours most built with, in
 ## LDraw's codes, ten across at a desk in two rows; under a finger one row of
 ## as many as fit. Every other colour is the link's ("All 75 colours").
-## One list with the touch Colour sheet's Common (ColourPicker.COMMON).
-const PALETTE: Array[int] = ColourPicker.COMMON
+const PALETTE: Array[int] = [0, 15, 4, 14, 1, 2, 71, 72, 70, 19,
+	25, 10, 73, 484, 28, 27, 29, 322, 320, 7]
 const PALETTE_ACROSS := 10
 ## How sure Brickognize must be of a photo's colour for it to be taken.
 const PHOTO_COLOUR_LEAST := 0.3
