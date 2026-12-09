@@ -360,8 +360,9 @@ func _over_mcp() -> void:
 		% counts, _window_counts.size() == 3 and said.contains("In both: %d pieces" % counts[0])
 		and said.contains("Only in 7140-1: %d pieces" % counts[1])
 		and said.contains("buy these: %d pieces" % counts[2]))
-	# Each list under its own head, a lot a line: "  4 x 2412b Tile 1 x 2 Grille, Red (element …)".
-	var lot: RegEx = RegEx.create_from_string("\\n {2}[ \\d]{3} x \\S+ .+, [^\\n]+")
+	# Each list under its own head, a lot a line: "  4 × 2412b Tile 1×2 Grille, Red (element …)"
+	# (× since the one spelling of sizes and counts, 9cead6c29).
+	var lot: RegEx = RegEx.create_from_string("\\n {2}[ \\d]{3} [x×] \\S+ .+, [^\\n]+")
 	var heads: Array = []
 	for head: String in ["In both:", "Only in 7140-1:", "Only in 9493-1: to build it from 7140-1, buy these:"]:
 		var at: int = said.find("\n" + head + "\n")
