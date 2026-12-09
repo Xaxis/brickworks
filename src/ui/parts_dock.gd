@@ -1902,7 +1902,10 @@ func _show_hand() -> void:
 		swatch.custom_minimum_size = Vector2(side, side)
 		swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		swatch.ignore_texture_size = true
-		swatch.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		# At its own size from its corner: centred in a cell a unit wider it
+		# stood half a pixel off the grid, and drawn texel for pixel there its
+		# edge's right side fell between two pixels and was not drawn.
+		swatch.stretch_mode = TextureButton.STRETCH_KEEP
 		# Made at its own size, drawn texel for pixel (SelectionCard.SWATCH_FILTER).
 		swatch.texture_filter = SelectionCard.SWATCH_FILTER
 		var dense: float = Icons.density(self)

@@ -605,7 +605,7 @@ func _swatch(code: int, chosen: bool) -> TextureButton:
 	button.set_pressed_no_signal(chosen)
 	button.custom_minimum_size = Vector2(SWATCH, SWATCH)
 	button.ignore_texture_size = true
-	button.stretch_mode = TextureButton.STRETCH_SCALE
+	button.stretch_mode = TextureButton.STRETCH_KEEP
 	button.texture_filter = SWATCH_FILTER
 	var dense: float = Icons.density(self)
 	button.texture_normal = swatch_picture(colour, false, dense)
@@ -663,8 +663,8 @@ static func swatch_picture(colour: PartLibrary.BrickColor, ringed: bool, dense: 
 
 
 ## How a swatch's button draws its picture: texel for pixel, never blended
-## with its neighbours, so its one-pixel edge stays one whole pixel where the
-## button stands half a pixel off the grid (a palette's cell one wider).
+## with its neighbours, from the button's corner at its own size
+## (STRETCH_KEEP), so its one-pixel edge stays one whole pixel on each side.
 const SWATCH_FILTER := CanvasItem.TEXTURE_FILTER_NEAREST
 
 
