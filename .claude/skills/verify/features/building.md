@@ -745,7 +745,13 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   by a finger, dark then light, each face at its opener's foot or where
   `TouchSizing.beside` puts a menu its size; on pre261 1c768d071 the mark's
   menu stood 4 right at a desk (BwMenu pushed its window in) and a phone's
-  menus placed at a point 28 right and 14 down.
+  menus placed at a point 28 right and 14 down. Laid out for a finger a
+  menu shows no keys (`Shell._show_key` under `Phone.on()`), each row is a
+  fingertip tall by room round its words (`TouchSizing._spaced`), and a line
+  between groups keeps the desktop's room round it, a point thick in the
+  theme of the moment (it was a fingertip's empty row); the same probes
+  read both. Settings is Ctrl+, (Cmd+, on a Mac; none in a Mac's browser,
+  whose Cmd+, is its own), shown so in Tools; the bare comma still opens it.
   Errors take one pattern (uxfixE, `ModelBar.trouble`): a sentence of what
   went wrong and the way on, kept in the bell (by id, with its action), on
   the status line for 30 s, and inline where it happened: a model link that

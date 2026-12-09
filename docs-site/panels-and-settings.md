@@ -9,7 +9,7 @@ nav: Panels and settings
 description: The window's six zones, the tool bar and status line, the inspector, and every setting.
 ---
 
-This page is a map of the window, what Properties holds, and every setting. Settings is **Tools › Settings…** ([[,]]); every key is on the keys sheet, **Help › Keys and controls** ([[F1]]).
+This page is a map of the window, what Properties holds, and every setting. Settings is **Tools › Settings…** ([[Ctrl+,]]); every key is on the keys sheet, **Help › Keys and controls** ([[F1]]).
 
 ## The window {#window}
 
