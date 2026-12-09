@@ -8308,6 +8308,13 @@
     },
     {
       "kind": "cli",
+      "label": "openframe probe",
+      "entry": "src/dev/openframe_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh openframe_probe --pictures=DIR (the house, the go-kart and the orrery opened in turn by File > Open's cards, dark and light: each whole in the model's room and framed as Fit the model frames it, none keeping the zoom of the model before)",
+      "area": "view"
+    },
+    {
+      "kind": "cli",
       "label": "start scale probe",
       "entry": "src/dev/start_scale_probe.gd",
       "reach": "tools/probe.sh start_scale_probe -- --pictures=DIR   (windowed, 4200x2700 as 1400x900 at 3x, then 2800x1800 as 1400x900 at 2x in a run of its own; --ratio=N one alone: built and its first frame drawn within 180 s at that density, the theme's follower at it, no error said, the density to 1x and back with none; fails on lookrules2's centre_words with Stack overflow)",
