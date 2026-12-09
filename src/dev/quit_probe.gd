@@ -377,7 +377,8 @@ func _render_then_close(main: Node, way: String) -> void:
 		"render-keep":
 			(controls["render_quick"] as Button).pressed.emit()
 			(controls["render_size_4k"] as Button).pressed.emit()
-			(controls["render_picture"] as Button).pressed.emit()
+			(controls["render_kind_picture"] as Button).pressed.emit()
+			(controls["render_go"] as Button).pressed.emit()
 			print("PICTURE %s" % RenderOutput.file_name(str(dialog.named.call()), "_render", "png"))
 			await _until(func() -> bool:
 				var writing: RenderOutput = dialog.get("_output")
@@ -385,13 +386,15 @@ func _render_then_close(main: Node, way: String) -> void:
 		"render-cut":
 			(controls["render_good"] as Button).pressed.emit()
 			(controls["render_size_1080p"] as Button).pressed.emit()
-			(controls["render_picture"] as Button).pressed.emit()
+			(controls["render_kind_picture"] as Button).pressed.emit()
+			(controls["render_go"] as Button).pressed.emit()
 			await _until(func() -> bool: return float(dialog.get("_fraction")) >= 0.3, 6000)
 		"render-turn":
 			(controls["render_quick"] as Button).pressed.emit()
 			(controls["render_size_720p"] as Button).pressed.emit()
 			(controls["render_frames_24"] as Button).pressed.emit()
-			(controls["render_turntable"] as Button).pressed.emit()
+			(controls["render_kind_turntable"] as Button).pressed.emit()
+			(controls["render_go"] as Button).pressed.emit()
 			print("TURNTABLE %s" % RenderOutput.file_name(str(dialog.named.call()), "_turntable",
 				"x").get_basename())
 			await _until(func() -> bool:

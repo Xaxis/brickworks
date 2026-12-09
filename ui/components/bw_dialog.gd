@@ -1,6 +1,6 @@
 ## A question or a short task over the app: its title row with a close
-## button, its words or its fields, then the secondary answer on the left
-## and the primary on the right. One way to ask, everywhere: the app had
+## button, its words or its fields, then its answers together at the right,
+## the secondary then the primary. One way to ask, everywhere: the app had
 ## 222 places building the engine's AcceptDialog and ConfirmationDialog,
 ## grey windows from another program beside its own panels.
 ##
@@ -87,6 +87,14 @@ const SHEET_PATH := "res://ui/components/bw_sheet.tscn"
 ## above it (the History, scrubbed with the model moving in plain view); it
 ## holds the window all the same.
 @export var dim: bool = true
+## A menu off the app bar (Your account): set, it stands under this control,
+## its right edge at the control's, the dialog's own face with no dim, and a
+## click beside it closes it whatever it holds, as the bell's list beside it
+## does. It was a centred modal beside the bell's anchored list (uxaudit4
+## #5). Null, or the control not shown, or a phone's sheet: centred.
+var anchor: Control = null
+## Where an anchored one rests, its frame's top (_animate moves from it).
+var _rest_y: float = 0.0
 ## The model it is asked over (Builder.carry as [method ask] puts it up). An
 ## answer given once that model is no longer open is DISMISSED as it closes,
 ## and the person told the change was refused, so no answer acts on another
@@ -232,9 +240,16 @@ static func show_words(host: Node, title_words: String, message_words: String) -
 	return dialog
 
 
+## How many times any dialog has been asked: a command that put one up
+## (About, a question it asks) waited on the person, not on its own work,
+## and is neither said as working nor timed by that wait (Working.attend).
+static var asked_count: int = 0
+
+
 ## Show it over [param host]'s window (the one given to [method create] if
 ## none), and wait for the answer.
 func ask(host: Node = null) -> Result:
+	asked_count += 1
 	if host != null:
 		_host = host
 	assert(_host != null and _host.is_inside_tree(), "BwDialog.ask: no host in the tree")
@@ -256,6 +271,7 @@ func ask(host: Node = null) -> Result:
 		visible = true
 		_root.visible = true
 		_root.mouse_filter = Control.MOUSE_FILTER_STOP
+		_scrim.visible = dim and not anchored()
 		# Over the frame while it shows (FocusGuard.OVER): Tab in one of its
 		# fields goes on to its next control, and Tab with nothing focused
 		# goes into it, never to the panels behind it (stepsbar, 12-07: Tab
@@ -360,6 +376,55 @@ static func close_control(on_press: Callable, tip: String = "Close") -> Button:
 	return made
 
 
+## A panel's own answers, as the one foot every dialog has (the question's
+## own Buttons row): [param acts] together at the right in the order given,
+## the secondary first and the one primary last, and [param lead] (a choice
+## the answers act on: Render's what to make) alone at the left. A BoxContainer,
+## so a phone's sheet can stand it upright ([member BoxContainer.vertical]).
+## Hand it to [method hold_foot], or BwPanel does for a panel with a
+## dialog_foot(), and it stays under the body as that scrolls.
+static func foot(acts: Array, lead: Control = null) -> BoxContainer:
+	var row := BoxContainer.new()
+	row.name = "Foot"
+	row.theme_type_variation = &"ButtonRow"
+	if lead != null:
+		lead.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(lead)
+	var answers := HBoxContainer.new()
+	answers.name = "Answers"
+	answers.theme_type_variation = &"ButtonRow"
+	answers.alignment = BoxContainer.ALIGNMENT_END
+	answers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Its buttons as tall as a button, whatever stands beside them.
+	answers.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(answers)
+	for act: Variant in acts:
+		answers.add_child(act as Control)
+	return row
+
+
+## [param control] as its foot: under the body (and whatever scrolls in it),
+## over the question's own answers, never scrolled away. Taken from where it
+## was (a panel moved between a dialog and a sheet takes its foot along).
+func hold_foot(control: Control) -> void:
+	if control == null:
+		return
+	if control.get_parent() != null:
+		control.get_parent().remove_child(control)
+	var column: Node = (get_node(^"%Body") as Control).get_parent()
+	column.add_child(control)
+	column.move_child(control, (get_node(^"%Buttons") as Control).get_index())
+	_held_foot = control
+
+
+## The foot [method hold_foot] gave it, or null.
+func held_foot() -> Control:
+	return _held_foot if is_instance_valid(_held_foot) else null
+
+
+var _held_foot: Control = null
+
+
 ## [param control] laid over the dialog, in its layer: the next step a panel
 ## opens over itself (the minifigure builder's mould and print editors,
 ## Make a part's part from a 3D file), never a second dialog. It keeps
@@ -391,6 +456,8 @@ func chrome_height() -> float:
 	var rows: float = row.get_combined_minimum_size().y + gap
 	if _grip_height() > 0.0:
 		rows += _grip_height() + gap
+	if held_foot() != null and held_foot().visible:
+		rows += held_foot().get_combined_minimum_size().y + gap
 	return (face.get_minimum_size().y if face != null else 0.0) + rows
 
 
@@ -419,7 +486,7 @@ func close(answer: Result) -> void:
 func _ready() -> void:
 	_up_frame = Engine.get_process_frames()
 	_root.theme = _theme()
-	_scrim.visible = dim
+	_scrim.visible = dim and not anchored()
 	_title.text = title
 	_panel.accessibility_name = title
 	_panel.accessibility_description = message
@@ -433,8 +500,8 @@ func _ready() -> void:
 	_extra.text = extra_text
 	_extra.visible = not extra_text.is_empty()
 	_extra.theme_type_variation = &"DangerButton" if extra_danger else &"SecondaryButton"
-	# With a third answer the other two stand together at the right, Cancel
-	# beside the primary (a sheet stacks them: primary, third, Cancel).
+	# The answers stand together at the right, Cancel beside the primary; a
+	# third alone at the far left (a sheet stacks them: primary, third, Cancel).
 	if _extra.visible:
 		_place_extra()
 	# A panel's answers are its body's own: no empty row at its foot.
@@ -623,7 +690,44 @@ func _theme() -> Theme:
 func _lay_out() -> void:
 	var room: Vector2 = room_size()
 	_panel.custom_minimum_size.x = minf(width, room.x - 32.0)
+	if anchored():
+		# Its height out of the room under its control, not the window's.
+		room.y -= _anchor_rect().end.y + BwPopover.GAP + BwPopover.EDGE - 32.0
 	_fit_height(room)
+	_place_under_anchor()
+
+
+## Whether it stands under [member anchor] now: the control shown, and the
+## window not a phone's (a sheet comes from the foot whatever).
+func anchored() -> bool:
+	return anchor != null and is_instance_valid(anchor) and anchor.is_visible_in_tree() \
+		and not (self is BwSheet)
+
+
+## [member anchor]'s rect in this layer's units (the app's HUD and this
+## layer may be drawn at other scales).
+func _anchor_rect() -> Rect2:
+	var k: float = maxf(BwTheme.surface_scale_now(), 0.01)
+	var screen: Transform2D = anchor.get_global_transform_with_canvas()
+	return Rect2(screen.origin / k, anchor.size * screen.get_scale() / k)
+
+
+## Under its control, its right edge at the control's (the account at the
+## bar's right end), inside the window by BwPopover.EDGE: the frame made the
+## panel's size there, so the frame's centring puts the panel just there.
+func _place_under_anchor() -> void:
+	if not anchored() or _frame == null:
+		_rest_y = 0.0
+		return
+	var at: Rect2 = _anchor_rect()
+	var room: Vector2 = room_size()
+	var want: Vector2 = _panel.get_combined_minimum_size()
+	var x: float = clampf(at.end.x - want.x, BwPopover.EDGE,
+		maxf(room.x - want.x - BwPopover.EDGE, BwPopover.EDGE))
+	_frame.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_frame.size = want
+	_rest_y = at.end.y + BwPopover.GAP
+	_frame.position = Vector2(x, _rest_y)
 
 
 ## Its ground and frame the window's size again (refit), the frame no
@@ -633,6 +737,7 @@ func _refit() -> void:
 	refit()
 	_frame.reset_size()
 	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_place_under_anchor()
 	(_frame as Container).queue_sort()
 
 
@@ -642,6 +747,12 @@ func _refit_soon() -> void:
 		if not is_shown():
 			return
 		_refit()
+	# The field given the keys as it opened, back in sight in whatever scrolls
+	# round it once that has its real height: focused while the scroll was
+	# still a line tall, its follow_focus scrolled the field's row up out of
+	# sight, and Make a part opened on a blue underline under its preview
+	# where "Start from a part" was (uxaudit4 #5, read as a tab strip).
+	_show_typed()
 
 
 ## A panel's content wants another height while it is up: fitted again at
@@ -743,8 +854,11 @@ func _on_outside(event: InputEvent) -> void:
 	# as final as a red primary (the stock dialogs ignored a click beside).
 	# The press where the root (at the layer's origin) has it: the panel's
 	# rect is in the layer's units, which a phone draws larger.
-	if close_on_outside and not danger and not extra_danger and not _typed_in \
-			and not _panel.get_global_rect().has_point(press.position):
+	if _panel.get_global_rect().has_point(press.position):
+		return
+	# Anchored (a menu off the bar, as the bell's list): a click beside it
+	# always puts it away; what was typed in it is kept with it.
+	if anchored() or (close_on_outside and not danger and not extra_danger and not _typed_in):
 		close(Result.DISMISSED)
 
 
@@ -783,12 +897,13 @@ func _animate(opening: bool) -> void:
 	if opening:
 		_scrim.modulate.a = 0.0
 		_frame.modulate.a = 0.0
-		_frame.position.y = rise
+		_frame.position.y = _rest_y + rise
 	_tween = BwTheme.tween(self)
 	BwTheme.eased(_tween, _scrim, ^"modulate:a", 1.0 if opening else 0.0, seconds)
 	if opening or not kept:
 		BwTheme.eased(_tween, _frame, ^"modulate:a", 1.0 if opening else 0.0, seconds)
-		BwTheme.eased(_tween, _frame, ^"position:y", 0.0 if opening else rise * 0.5, seconds)
+		BwTheme.eased(_tween, _frame, ^"position:y", _rest_y if opening else _rest_y + rise * 0.5,
+			seconds)
 	else:
 		# A kept panel's body is hidden the moment it closes (what is shown
 		# is what is open, to the app and its checks): its face goes with
@@ -805,7 +920,7 @@ func _put_away() -> void:
 		queue_free()
 		return
 	_hide_kept()
-	_frame.position.y = 0.0
+	_frame.position.y = _rest_y
 
 
 ## A kept panel out of sight, its controls with it: the layer hidden, and its
@@ -823,4 +938,5 @@ func _hide_kept() -> void:
 
 ## How far it rises as it opens: a sheet overrides this.
 func _rise() -> float:
-	return BwTokens.RISE
+	# Anchored: it drops 4 from its control, as a popover does.
+	return -4.0 if anchored() else BwTokens.RISE

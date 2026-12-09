@@ -236,11 +236,11 @@ msgstr "Auswahl einfärben"
 msgid "Replace…"
 msgstr "Ersetzen…"
 
-msgid "Choose the part to put in its place: a click on one in Like this swaps it"
-msgstr "Wähle das Teil, das an seine Stelle kommt: ein Klick auf eines unter Ähnliche tauscht es"
+msgid "Choose the part to put in its place: click one in Like this"
+msgstr "Wähle das Teil, das an seine Stelle kommt: klicke eines unter Ähnliche an"
 
-msgid "Choose the part to put in its place: a tap on one in Like this swaps it"
-msgstr "Wähle das Teil, das an seine Stelle kommt: ein Tippen auf eines unter Ähnliche tauscht es"
+msgid "Choose the part to put in its place: tap one in Like this"
+msgstr "Wähle das Teil, das an seine Stelle kommt: tippe eines unter Ähnliche an"
 
 msgid "Mirror"
 msgstr "Spiegeln"
@@ -9036,6 +9036,55 @@ msgstr "Automatisch lädt eine neue Version herunter und setzt sie ein, wenn Bri
 msgid "What's new"
 msgstr "Was ist neu"
 
+# Settings (controls_dialog.gd, uxfixF): its rows in the site's words.
+msgid "Appearance"
+msgstr "Erscheinungsbild"
+
+msgid "Account settings"
+msgstr "Kontoeinstellungen"
+
+msgid "Your profile, sign-in, notifications and privacy, on the site"
+msgstr "Dein Profil, Anmeldung, Benachrichtigungen und Datenschutz, auf der Website"
+
+msgid "Off, you build by hand only: no assistant and no AI anywhere in the window."
+msgstr "Aus baust du nur von Hand: kein Assistent und keine KI irgendwo im Fenster."
+
+msgid "On your own Claude plan or API key; Brickworks bills nothing."
+msgstr "Mit deinem eigenen Claude-Abo oder API-Schlüssel; Brickworks berechnet nichts."
+
+msgid "Claude designs and changes parts when you ask, in a column on the right"
+msgstr "Claude entwirft und ändert Teile, wenn du darum bittest, in einer Spalte rechts"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "Released %s (%s)"
+msgstr "Veröffentlicht am %s (%s)"
+
+msgid "Development build"
+msgstr "Entwicklungsversion"
+
+msgid "The web app is always the newest: it updates as the page loads."
+msgstr "Die Web-App ist immer die neueste: Sie aktualisiert sich, während die Seite lädt."
+
+msgid "Build %s, out %s."
+msgstr "Build %s, erschienen am %s."
+
+msgid "A new version downloads by itself and goes in as Brickworks quits."
+msgstr "Eine neue Version lädt sich selbst herunter und wird eingesetzt, wenn Brickworks beendet wird."
+
+msgid "Says when a new version is out, and asks before it goes in."
+msgstr "Sagt, wenn eine neue Version erschienen ist, und fragt, bevor sie eingesetzt wird."
+
+msgid "Asks nothing: Check for updates looks when you want."
+msgstr "Fragt nichts: Nach Updates suchen sieht nach, wann du willst."
+
+msgid "Ask now whether a newer Brickworks is out"
+msgstr "Jetzt fragen, ob ein neueres Brickworks erschienen ist"
+
+msgid "Every release and what it changed, on the site"
+msgstr "Jede Version und was sie geändert hat, auf der Website"
+
 msgid "What this version changes, from its release notes"
 msgstr "Was diese Version ändert, aus ihren Versionshinweisen"
 
@@ -15709,6 +15758,20 @@ msgstr "Gesperrt behält es seinen Winkel und seine Verschiebung: Ziehen, R, ein
 msgid "Let it move again: a drag, R, a handle, Simulate and Claude may turn or slide it"
 msgstr "Wieder beweglich machen: Ziehen, R, ein Griff, Simulieren und Claude dürfen es drehen oder verschieben"
 
+# The same with the assistant off, which names no AI (pose_panel.gd, uxfixF).
+msgid "Locked, it keeps its angle and its slide: a drag, R, a handle and Simulate are refused until it is unlocked"
+msgstr "Gesperrt behält es seinen Winkel und seine Verschiebung: Ziehen, R, ein Griff und Simulieren werden abgelehnt, bis es entsperrt ist"
+
+msgid "Let it move again: a drag, R, a handle and Simulate may turn or slide it"
+msgstr "Wieder beweglich machen: Ziehen, R, ein Griff und Simulieren dürfen es drehen oder verschieben"
+
+msgid "Locked %s: it keeps its angle and its slide. A drag of either part, R, a handle and Simulate's driver are refused until it is unlocked; undo takes the lock off.%s"
+msgstr "%s gesperrt: Es behält seinen Winkel und seine Verschiebung. Ziehen an einem der beiden Teile, R, ein Griff und der Antrieb von Simulieren werden abgelehnt, bis es entsperrt ist; Rückgängig hebt die Sperre auf.%s"
+
+# Simple's empty plate with the assistant off (simple_layer.gd, uxfixF).
+msgid "An empty plate: start from a picture"
+msgstr "Eine leere Platte: Beginne mit einem Bild"
+
 # Compare with the set (setcheck, APP_UX10 #4): File's row, the panel's title,
 # field, button and what it says with nothing to list.
 
@@ -17290,8 +17353,8 @@ msgstr "Ihre Seite: die Aufgabe, was andere gebaut haben, und wie du teilnimmst"
 msgid "Bringing “%s” from your account…"
 msgstr "„%s“ kommt aus deinem Konto…"
 
-msgid "“%s” could not be brought from your account just now: try File › Open in a moment"
-msgstr "„%s“ konnte gerade nicht aus deinem Konto geholt werden: Versuche es gleich über Datei › Öffnen"
+msgid "“%s” could not be brought from your account: try again in a moment"
+msgstr "„%s“ konnte nicht aus deinem Konto geholt werden: Versuche es gleich noch einmal"
 
 # Building now: a Build together session opened to watchers (buildlive).
 msgid "%s asks to build with you. Give them a seat in Build together."
@@ -17363,8 +17426,8 @@ msgstr "1 Person hat zugeschaut"
 msgid "%d people watched it"
 msgstr "%d Personen haben zugeschaut"
 
-msgid "%s. Share progress keeps where it got to as a version in the model's log."
-msgstr "%s. Fortschritt teilen hält fest, wie weit es ist, als Version im Verlauf des Modells."
+msgid "%s. Share progress keeps it as a version in the model's log."
+msgstr "%s. Fortschritt teilen hält es als Version im Verlauf des Modells fest."
 
 msgid "%s. Sharing its progress as a version in the model's log."
 msgstr "%s. Der Fortschritt wird als Version im Verlauf des Modells geteilt."
@@ -19030,8 +19093,8 @@ msgstr "behalten — die Proportionen werden daran gemessen"
 msgid "could not read that picture"
 msgstr "dieses Bild konnte nicht gelesen werden"
 
-msgid "“%s” was deleted in another browser or on another device. The one on the baseplate is kept: Save keeps it again."
-msgstr "„%s“ wurde in einem anderen Browser oder auf einem anderen Gerät gelöscht. Das Modell auf der Grundplatte bleibt erhalten: Speichern speichert es wieder."
+msgid "“%s” was deleted elsewhere. Save keeps the one here."
+msgstr "„%s“ wurde anderswo gelöscht. Speichern behält das Modell hier."
 
 msgid "could not save the booklet"
 msgstr "die Anleitung konnte nicht gespeichert werden"
@@ -21555,3 +21618,392 @@ msgstr "Ein Punkt markiert die einzige Farbe des Teils, für das es steht."
 
 msgid "Also made in"
 msgstr "Auch hergestellt in"
+
+# The parts browser's count line, short; what they are on hover (uxfixD)
+msgid "%s more"
+msgstr "%s weitere"
+msgid "Working out the steps…"
+msgstr "Die Schritte werden ermittelt…"
+
+msgid "Updating the steps…"
+msgstr "Die Schritte werden aktualisiert…"
+
+msgid "Nothing built yet: pick a part, then click the baseplate"
+msgstr "Noch nichts gebaut: Wähle ein Teil und klicke dann auf die Grundplatte"
+
+
+msgid "Nothing built yet: pick a part, then click the ground"
+msgstr "Noch nichts gebaut: Wähle ein Teil und klicke dann auf den Boden"
+msgid "Ratio"
+msgstr "Verhältnis"
+
+msgid "Real"
+msgstr "Echt"
+
+msgid "What turns"
+msgstr "Was sich dreht"
+
+msgid "Range"
+msgstr "Bewegungsbereich"
+
+msgid "Balance"
+msgstr "Gleichgewicht"
+
+msgid "Power"
+msgstr "Strom"
+
+msgid "Show fewer"
+msgstr "Weniger zeigen"
+
+msgid "The driver"
+msgstr "Der Antrieb"
+
+msgid "Turns: blue slow to orange fast"
+msgstr "Dreht sich: blau langsam bis orange schnell"
+
+msgid "Locks it, or meets another part"
+msgstr "Blockiert es, oder stößt an ein anderes Teil"
+
+msgid "Free: goes round with what carries it"
+msgstr "Frei: dreht sich mit dem, was es trägt"
+
+msgid "Floating: on nothing that turns it"
+msgstr "Schwebend: auf nichts, was es dreht"
+
+msgid "Simulating moves nothing in the model: the turned parts are a picture of them"
+msgstr "Die Simulation bewegt nichts im Modell: die gedrehten Teile sind ein Bild davon"
+
+msgid "What the ratios are counted in: the driver's turns, or another's"
+msgstr "Worin die Verhältnisse gezählt werden: in Umdrehungen des Antriebs oder eines anderen Teils"
+
+msgid "Every part that turns, not only the first few"
+msgstr "Jedes Teil, das sich dreht, nicht nur die ersten"
+
+msgid "How far the driver goes either way, and what stops it"
+msgstr "Wie weit der Antrieb in jede Richtung geht und was ihn aufhält"
+
+msgid "Whether it stands over its whole cycle, and the arm that reaches furthest out"
+msgstr "Ob es über den ganzen Zyklus steht, und der Arm, der am weitesten hinausreicht"
+
+msgid "The model's battery boxes, receivers and hubs, and the motors their cables run"
+msgstr "Die Batteriekästen, Empfänger und Hubs des Modells und die Motoren, die ihre Kabel antreiben"
+
+msgid "A program for the model's motors, kept with the model"
+msgstr "Ein Programm für die Motoren des Modells, mit dem Modell gespeichert"
+
+msgid "Draw a turn and keep it as an animation"
+msgstr "Eine Umdrehung zeichnen und als Animation behalten"
+
+msgid "Turns for each turn of the driver; with a reference chosen, its turns for each of this one's: its period"
+msgstr "Umdrehungen je Umdrehung des Antriebs; mit gewählter Bezugsgröße deren Umdrehungen je Umdrehung von diesem: seine Periode"
+
+msgid "The reference: every other ratio is in its turns"
+msgstr "Die Bezugsgröße: jedes andere Verhältnis ist in ihren Umdrehungen"
+
+msgid "Goes round the other way"
+msgstr "Dreht sich andersherum"
+
+msgid "Turns for each turn of the driver: it turns on another line than the reference"
+msgstr "Umdrehungen je Umdrehung des Antriebs: es dreht sich auf einer anderen Achse als die Bezugsgröße"
+
+msgid "Click a battery box, receiver or hub to work its switch."
+msgstr "Einen Batteriekasten, Empfänger oder Hub anklicken, um seinen Schalter zu betätigen."
+
+msgid "For the model's motors, kept with it"
+msgstr "Für die Motoren des Modells, mit ihm gespeichert"
+
+msgid "Offline"
+msgstr "Offline"
+
+msgid "You are offline: Brickworks cannot be reached."
+msgstr "Du bist offline: Brickworks ist nicht erreichbar."
+
+msgid "Your work is kept on this device. Sharing, the gallery and the Library come back with the connection."
+msgstr "Deine Arbeit bleibt auf diesem Gerät. Teilen, die Galerie und die Bibliothek kommen mit der Verbindung zurück."
+
+msgid "Retry"
+msgstr "Erneut versuchen"
+
+msgid "Back online."
+msgstr "Wieder online."
+
+msgid "Choose another file"
+msgstr "Andere Datei wählen"
+
+msgid "Open another"
+msgstr "Anderes öffnen"
+
+msgid "Brickworks opens LDraw (.ldr, .mpd), Studio .io and LDD .lxf files."
+msgstr "Brickworks öffnet LDraw- (.ldr, .mpd), Studio-.io- und LDD-.lxf-Dateien."
+
+msgid "There is no model at this link."
+msgstr "Unter diesem Link gibt es kein Modell."
+
+msgid "No model at this link"
+msgstr "Kein Modell unter diesem Link"
+
+msgid "See the gallery"
+msgstr "Zur Galerie"
+
+msgid "The link may be mistyped, or cut short."
+msgstr "Der Link ist vielleicht falsch geschrieben oder abgeschnitten."
+
+msgid "The shared model could not be copied."
+msgstr "Das geteilte Modell konnte nicht kopiert werden."
+
+msgid "Brickworks did not answer as it should."
+msgstr "Brickworks hat nicht wie erwartet geantwortet."
+
+msgid "“%s” is not a model Brickworks can open."
+msgstr "„%s“ ist kein Modell, das Brickworks öffnen kann."
+
+msgid "“%s” could not be read."
+msgstr "„%s“ konnte nicht gelesen werden."
+
+msgid "“%s” is too large to open: up to 16 MB."
+msgstr "„%s“ ist zu groß zum Öffnen: höchstens 16 MB."
+
+msgid "“%s” could not be opened: %s."
+msgstr "„%s“ konnte nicht geöffnet werden: %s."
+
+msgid "“%s” could not be copied."
+msgstr "„%s“ konnte nicht kopiert werden."
+msgid "Step parts list"
+msgstr "Teileliste des Schritts"
+
+msgid "Properties panel"
+msgstr "Eigenschaften-Bereich"
+
+msgid "BrickLink Studio model (.io, with its steps)"
+msgstr "BrickLink-Studio-Modell (.io, mit seinen Schritten)"
+
+msgid "For beta testers only"
+msgstr "Nur für Betatester"
+
+msgid "Not in this window"
+msgstr "Nicht in diesem Fenster"
+
+msgid "Nothing to undo or redo yet"
+msgstr "Noch nichts zurückzunehmen oder zu wiederholen"
+
+msgid "Tabs are off in this window"
+msgstr "Tabs sind in diesem Fenster aus"
+
+msgid "Save a view first"
+msgstr "Zuerst eine Ansicht speichern"
+
+msgid "Save more views first"
+msgstr "Zuerst weitere Ansichten speichern"
+
+msgid "Only in a window with side panels"
+msgstr "Nur in einem Fenster mit Seitenbereichen"
+
+msgid "Open the timeline first: Build › Timeline"
+msgstr "Zuerst die Zeitleiste öffnen: Bauen › Zeitleiste"
+
+msgid "Open a model of your own first"
+msgstr "Zuerst ein eigenes Modell öffnen"
+
+msgid "Go into a sub-assembly first"
+msgstr "Zuerst in eine Baugruppe gehen"
+
+msgid "Start or join a session first: Tools › Build together"
+msgstr "Starte oder betritt zuerst eine Sitzung: Werkzeuge › Gemeinsam bauen"
+
+msgid "Your profile"
+msgstr "Dein Profil"
+
+msgid "Your page on brickworks.diy, in your browser"
+msgstr "Deine Seite auf brickworks.diy, in deinem Browser"
+
+msgid "The selection is %s already: pick another colour in Colour"
+msgstr "Die Auswahl ist schon %s: wähle unter Farbe eine andere Farbe"
+
+msgid "a double-click edits inside it"
+msgstr "ein Doppelklick bearbeitet sie von innen"
+
+msgid "Selected %d parts up to step %d"
+msgstr "%d Teile bis Schritt %d ausgewählt"
+
+msgid "Selected %d parts at this step"
+msgstr "%d Teile in diesem Schritt ausgewählt"
+
+msgid "Select all again adds the %d later"
+msgstr "Noch einmal Alles auswählen nimmt die %d späteren dazu"
+
+msgid "The clipboard holds more parts than one paste takes: copy fewer"
+msgstr "Die Zwischenablage hält mehr Teile, als ein Einfügen nimmt: kopiere weniger"
+
+msgid "each click puts one down, Esc stops"
+msgstr "jeder Klick setzt eine ab, Esc beendet"
+
+msgid "click to put down, Esc puts away"
+msgstr "Klicken setzt ab, Esc legt weg"
+
+msgid "Duplicated %s beside it"
+msgstr "Daneben dupliziert: %s"
+
+msgid "%s again, %s takes it back"
+msgstr "%s noch einmal, %s nimmt es zurück"
+
+msgid "No room to %s there (%s): it is in hand, turned — click where it goes%s"
+msgstr "Dort ist kein Platz, um %s (%s): Es liegt gedreht in der Hand — klicke, wo es hinkommt%s"
+
+msgid "After Duplicate, a number is copies: 5x makes a row of 5"
+msgstr "Direkt nach Duplizieren ist eine Zahl Kopien: 5x macht eine Reihe aus 5"
+
+msgid "Connect moves one part, not a minifigure: lift the figure to move it"
+msgstr "Verbinden bewegt ein Teil, keine Minifigur: heb die Figur an, um sie zu bewegen"
+
+msgid "click the %s it goes on, %s turns it"
+msgstr "klicke auf %s, wo es hinkommt, %s dreht es"
+
+msgid "Brickognize saw no part it knows in that photo: try another"
+msgstr "Brickognize hat auf dem Foto kein bekanntes Teil erkannt: versuch ein anderes"
+
+msgid "Brickognize's guesses, most likely first: choose the one it is"
+msgstr "Was Brickognize erkennt, das Wahrscheinlichste zuerst: wähle das richtige"
+
+msgid "Brickognize saw no set or minifigure it knows: try the box's front"
+msgstr "Brickognize hat kein Set und keine Minifigur erkannt: versuch die Vorderseite der Verpackung"
+
+msgid "%s in %s takes no new place: you own none of it now"
+msgstr "%s in %s bekommt keinen neuen Ort: du hast jetzt keins mehr davon"
+
+msgid "%s: %d of %d kept built, their parts left out of what you build with"
+msgstr "%s: %d von %d bleiben aufgebaut, ihre Teile zählen nicht zu dem, womit du baust"
+
+msgid "Stress: red is past its working load, amber within twice it"
+msgstr "Belastung: rot über der Belastbarkeit, gelb unter dem Doppelten davon"
+
+msgid "drag a knob to move a face, %s puts the model back"
+msgstr "ein gezogener Griff verschiebt eine Fläche, %s stellt das Modell wieder her"
+
+msgid "Drag a knob to move its face a plate at a time; Shift drags the whole %s"
+msgstr "Ein gezogener Griff schiebt seine Fläche plattenweise; Umschalt zieht die ganze Form (%s)"
+
+msgid "No LEGO® element number is known for any part: nothing for Pick a Brick"
+msgstr "Für kein Teil ist eine LEGO® Elementnummer bekannt: nichts für Pick a Brick"
+
+msgid "That is not round: a band goes round a pulley, wheel, bush or axle"
+msgstr "Das ist nicht rund: Ein Band läuft um eine Riemenscheibe, ein Rad, eine Buchse oder eine Achse"
+
+msgid "No History in Build together: Undo takes back your own steps"
+msgstr "Kein Verlauf in Gemeinsam bauen: Rückgängig nimmt deine eigenen Schritte zurück"
+
+msgid "No free ends that join: finger and fork, pin and eye, or clip and bar"
+msgstr "Keine freien Enden, die zusammenpassen: Finger und Gabel, Stift und Öse oder Clip und Stange"
+
+msgid "No swing of the %s makes them meet: the nearest leaves them %s apart"
+msgstr "Kein Schwenk der %s bringt sie zusammen: am nächsten bleiben sie %s auseinander"
+
+msgid "They meet only between the clicks: no click setting closes the gap"
+msgstr "Sie treffen sich nur zwischen den Rastungen: keine Raststellung schließt die Lücke"
+
+msgid "They are not joined: Meet swings joints between two parts of one model"
+msgstr "Sie sind nicht verbunden: Zusammenführen schwenkt Gelenke zwischen zwei Teilen eines Modells"
+
+msgid "A joint between them is held at both ends by a loop in the model"
+msgstr "Ein Gelenk zwischen ihnen wird an beiden Enden von einer Schleife im Modell gehalten"
+
+msgid "“%s” was saved elsewhere after it was deleted here: kept in File › Open"
+msgstr "„%s“ wurde anderswo gespeichert, nachdem es hier gelöscht wurde: erhalten unter Datei › Öffnen"
+
+msgid "“%s” was deleted elsewhere after it was changed here: this one is kept"
+msgstr "„%s“ wurde anderswo gelöscht, nachdem es hier geändert wurde: dieses hier bleibt erhalten"
+
+msgid "“%s” was saved elsewhere too: this one is kept as “%s” in File › Open"
+msgstr "„%s“ wurde auch anderswo gespeichert: dieses bleibt als „%s“ unter Datei › Öffnen erhalten"
+
+msgid "Falls: the %s stands past where it touches."
+msgstr "Fällt: %s steht über seine Auflage hinaus."
+
+msgid "Too weak: nothing holds the %s where it is."
+msgstr "Zu schwach: nichts hält %s an seinem Platz."
+
+msgid "Too weak: %d joints carry more than they can, the weakest %s."
+msgstr "Zu schwach: %d Verbindungen tragen mehr, als sie können, die schwächste %s."
+
+msgid "Too weak: the weakest joint carries %s of what it can."
+msgstr "Zu schwach: die schwächste Verbindung trägt %s ihrer Tragkraft."
+
+msgid "Tips over: every joint holds, but the whole model does not stand."
+msgstr "Kippt um: jede Verbindung hält, aber das ganze Modell steht nicht."
+
+msgid "Holds: every part is held more than one way."
+msgstr "Hält: jedes Teil ist auf mehr als eine Weise gehalten."
+
+msgid "Holds, near its limit: %d joints carry over half of what they can, the weakest %s."
+msgstr "Hält, nahe an der Grenze: %d Verbindungen tragen über die Hälfte ihrer Tragkraft, die schwächste %s."
+
+msgid "Holds, near its limit: the weakest joint carries %s of what it can."
+msgstr "Hält, nahe an der Grenze: die schwächste Verbindung trägt %s ihrer Tragkraft."
+
+msgid "Holds: the weakest joint carries %s of what it can."
+msgstr "Hält: die schwächste Verbindung trägt %s ihrer Tragkraft."
+
+msgid "Weakest joints"
+msgstr "Schwächste Verbindungen"
+
+msgid "Strength used"
+msgstr "Genutzte Tragkraft"
+
+msgid "How much of what its joint can hold each carries: past 100% it is past its working load, red; past 50%, amber"
+msgstr "Wie viel von dem, was seine Verbindung halten kann, jedes trägt: über 100 % ist es über seiner Arbeitslast, rot; über 50 %, gelb"
+
+msgid "%d listed"
+msgstr "%d aufgeführt"
+
+msgid "In the swing"
+msgstr "Beim Schwingen"
+
+msgid "In the lift"
+msgstr "Beim Anheben"
+
+msgid "What comes away first, then the joints nearest letting go"
+msgstr "Was sich zuerst löst, dann die Verbindungen, die am ehesten nachgeben"
+
+msgid "What comes away, then the joints nearest letting go"
+msgstr "Was sich löst, dann die Verbindungen, die am ehesten nachgeben"
+
+msgid "Previous joint"
+msgstr "Vorherige Verbindung"
+
+msgid "Next joint"
+msgstr "Nächste Verbindung"
+
+msgid "The joint before this one in the table, selected and in view"
+msgstr "Die Verbindung vor dieser in der Tabelle, ausgewählt und im Blick"
+
+msgid "What the colours mean"
+msgstr "Was die Farben bedeuten"
+
+msgid "The key to the colours Stress draws the model in"
+msgstr "Die Legende der Farben, in denen Belastung das Modell zeichnet"
+
+msgid "Lets go"
+msgstr "Löst sich"
+
+msgid "Left behind"
+msgstr "Bleibt zurück"
+
+msgid "Falls off"
+msgstr "Fällt ab"
+
+msgid "Swings"
+msgstr "Schwingt"
+
+msgid "Falls"
+msgstr "Fällt"
+
+msgid "No hold"
+msgstr "Kein Halt"
+
+msgid "under 1%"
+msgstr "unter 1 %"
+
+msgid "%s of what it can"
+msgstr "%s der Tragkraft"
+
+msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
+msgstr "Belastung: Rot trägt mehr, als es kann, Gelb über die Hälfte davon – zeige auf ein Teil, um zu sehen, was es trägt"

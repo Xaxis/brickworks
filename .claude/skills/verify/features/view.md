@@ -852,20 +852,29 @@ picture the assistant is shown.
   over it says so. The weighing is `Main.weigh_joints`, which the status
   bar's verdict asks too (with its margins wherever there are threads), and
   a session's `weakest_joints` reads the same numbers, so the three agree. Pointing at a part (Select in hand) puts on
-  the status bar's left what it carries: "Plate 2 x 10: carries 11 g on 1
-  stud, margin 0.7", or how it is held when no one joint holds it. A red or
+  the status bar's left what it carries: "Plate 2×10: carries 11 g on 1
+  stud, 141% of what it can" (`StressView.used_words`: its load over its
+  working load; "under 1%" for one nothing levers; "margin" was an
+  engineer's word, polish5), or how it is held when no one joint holds it. A red or
   amber part's right-click menu has Ask Claude to brace this under Ask Claude
   about this… (only then, and never with the assistant off): it selects the
   part and what holds it and writes the request with the joint's numbers into
   the assistant. Its panel (`src/ui/stress_panel.gd`, `StressPanel`), down
   the column beside the model while Stress is on (`Main._tool_column`; under
-  the view cube it covered the parts at the model's right edge), has the
-  legend (red past its working load, amber within twice it, faded the rest),
-  the count ("6 past working load · 0 near it", "0 past working load · 0
-  near it" on a model that holds; `StressView.ranked`/`count_words`, which
-  `weakest_joints` says too), and the weakest, worst first (a piece on a
-  touch past it first, then by margin; every red and amber one, and the
-  weakest of the rest to make 8): a row, Next or Previous selects its part
+  the view cube it covered the parts at the model's right edge), is laid out
+  as Simulate's (polish5): a head with the verdict in a sentence
+  (`StressPanel.verdict`: "Holds: the weakest joint carries 4% of what it
+  can.", "Too weak: 5 joints carry more than they can, the weakest 141%.",
+  "Falls: the Plate 2×10 stands past where it touches.", "Tips over: …";
+  `fields()["tally"]` keeps the count "6 past working load · 0 near it" that
+  `StressView.ranked`/`count_words` and `weakest_joints` say), a table
+  "Weakest joints" / "Strength used" whose rows (`StressPanel.Row`, drawn on
+  ListRow) read the part's one name (`PartWords.shown`) and its figure
+  ("Plate 2×10 · 141%", "Falls", "No hold"; lifted: "Lets go", "Falls off",
+  or the share of what lets it go), worst first (a piece on a touch past it
+  first, then by margin; every red and amber one, and the weakest of the
+  rest to make 8), "‹ 2 of 8 ›" (or "8 listed") at its foot, and the
+  legend folded under What the colours mean: a row or an arrow selects its part
   and frames it with what holds it (`Main._show_weak`), and says why in the
   words pointing at it says and what would fix it (`StressView.fix_words`:
   "It needs 1.4 times the hold it has: brace it, give it more studs, or move

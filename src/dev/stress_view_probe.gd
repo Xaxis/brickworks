@@ -126,11 +126,12 @@ func _cantilevers() -> void:
 	await _point_at(plate)
 	var line: String = str((_shell.status.fields() as Dictionary)["line"])
 	_check("pointing at the red plate, the status bar says what it carries: \"%s\"" % line,
-		line.contains("Plate 2 x 10: carries") and line.contains("on 1 stud, margin 0.7"))
+		line.contains("Plate 2×10: carries") and line.contains("on 1 stud, %s of what it can"
+			% StressView.used_words(1.0 / stress.margin_of(plate))) and stress.margin_of(plate) < StressView.WEAK)
 	await _shot("pointing")
 	await _point_at(plain_plate)
 	line = str((_shell.status.fields() as Dictionary)["line"])
-	_check("...and at the plain one: \"%s\"" % line, line.contains("on 4 studs, margin"))
+	_check("...and at the plain one: \"%s\"" % line, line.contains("on 4 studs, ") and line.contains("% of what it can"))
 
 	print("its menu")
 	_select({plate: true})
@@ -162,7 +163,7 @@ func _cantilevers() -> void:
 		_check("Ask Claude to brace this selects the plate and the 1x1 under it, and asks about "
 			+ "them with the joint's numbers: \"%s\"" % asked, _builder.selection.size() == 2
 			and _builder.selection.has(plate) and _builder.selection.has(weak[0][4])
-			and asked.begins_with("Brace this: the Plate 2 x 10 carries")
+			and asked.begins_with("Brace this: the Plate 2×10 carries")
 			and asked.contains("margin 0.7"))
 		await _shot("brace")
 		chat.stop_asking_about()

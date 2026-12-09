@@ -41,6 +41,10 @@ const ROLES: Dictionary = {
 	"FieldSpin": "SpinBox",
 	"SectionHeader": "Label",
 	"ListRow": "Button",
+	# A setting's on or off in a row of Settings: its words where the rows'
+	# labels start and its switch where their fields end (no room across,
+	# no ground under the pointer), as tall as a CheckButton.
+	"SettingSwitch": "CheckButton",
 	"Popover": "PanelContainer",
 	"Menu": "PopupMenu",
 	"Toast": "PanelContainer",
@@ -91,6 +95,7 @@ const HELPERS: Dictionary = {
 	"CardButton": "Button",
 	"DockTitle": "Label",
 	"SegmentedTrack": "PanelContainer",
+	"Well": "PanelContainer",
 	"FieldHover": "LineEdit",
 	"FieldInvalid": "LineEdit",
 	"FieldSpinText": "LineEdit",
@@ -210,7 +215,7 @@ const DESK_HEIGHT: Dictionary = {
 	"Chip": 24, "Segmented": 28, "SegmentedInTrack": 28, "ListRow": 28, "DocTab": 28, "ToastAction": 28,
 	"CardButton": 40,
 	"FieldOption": 32, "Field": 32, "FieldHover": 32, "FieldInvalid": 32, "FieldSpinText": 32, "LineEdit": 32,
-	"CheckBox": 28, "CheckButton": 28, "TabBar": 28, "TabContainer": 28,
+	"CheckBox": 28, "CheckButton": 28, "SettingSwitch": 28, "TabBar": 28, "TabContainer": 28,
 	# The studio frame's (studio2): came after this list and were left at a
 	# desk's height in touch. A tool is its picture over its word.
 	"FramePicker": 32, "PanelTab": 40, "FlatButton": 28, "FlatMenuButton": 28,
@@ -717,7 +722,10 @@ func _surfaces() -> void:
 	header.border_width_bottom = 1
 	theme.set_stylebox("panel", "DockHeader", header)
 	theme.set_stylebox("panel", "Card", _box("Card", _c("panel_hi"), r["r2"], 12, 12, _c("line"), 1))
-	theme.set_stylebox("panel", "Dialog", _box("Dialog", _c("panel"), r["r3"], 20, 20, _c("line"), 1, "e3"))
+	# A dialog stands on its dim, which already lifts it: the raised shadow
+	# (e2), not the toast's 28 units dropped 14, which drew a black wedge
+	# under the foot of Settings and Share on the dimmed model (uxaudit4 #5).
+	theme.set_stylebox("panel", "Dialog", _box("Dialog", _c("panel"), r["r3"], 20, 20, _c("line"), 1, "e2"))
 	# A sheet: the dialog's face from the window's foot, its top corners
 	# round and the foot square, a finger's room inside.
 	var sheet: StyleBoxFlat = _box("Sheet", _c("panel"), r["r4"], 16, 12, _c("line"), 1, "e3")
@@ -734,6 +742,11 @@ func _surfaces() -> void:
 	status.border_width_top = 1
 	theme.set_stylebox("panel", "StatusBar", status)
 	theme.set_stylebox("panel", "SegmentedTrack", _box("SegmentedTrack", _c("bg_soft"), r["r2"], 2, 2, _c("line"), 1))
+	# A picture's ground inside a dialog (Render's preview, its letterbox
+	# round a picture of another shape): the window's soft ground and the
+	# one line, no margin. Render drew its own near-black box, which stood
+	# as two black bands in the light theme (uxaudit4 #5).
+	theme.set_stylebox("panel", "Well", _box("Well", _c("bg_soft"), r["r2"], 0, 0, _c("line"), 1))
 	# BwSegmented's chosen one, drawn once under its buttons and slid from
 	# one to the next: the Segmented role's chosen look.
 	theme.set_stylebox("panel", "SegmentedThumb", _box("SegmentedThumb", _c("panel"), r["r1"], 0, 0,
@@ -1201,6 +1214,15 @@ func _engine_types() -> void:
 		theme.set_color("font_disabled_color", type, _c("ink_faint"))
 		theme.set_constant("h_separation", type, 8)
 		_font(type, "text", "small")
+	# A setting's switch (SettingSwitch): a CheckButton with no room across
+	# and no ground under the pointer, so in a Settings page its words start
+	# where a row's label does and its switch ends where a row's field does
+	# (the CheckButton's 6 either side stood them 6 in). Its colours, marks
+	# and type the CheckButton's.
+	var flush: StyleBoxFlat = _box("SettingSwitch", Color.TRANSPARENT, r["r1"], 0, 5)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		theme.set_stylebox(state, "SettingSwitch", flush)
+	theme.set_stylebox("focus", "SettingSwitch", _ring("SettingSwitch_focus", r["r1"]))
 
 
 # -- lists and trees (the model tree, the parts list) ---------------------------

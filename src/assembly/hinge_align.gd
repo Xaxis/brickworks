@@ -207,13 +207,13 @@ func solve(one: int, other: int) -> bool:
 
 func _solve(one: int, other: int) -> bool:
 	if world.get_brick(one) == null or world.get_brick(other) == null or one == other:
-		return _no("select the two parts that should meet")
+		return _no("Select the two parts that should meet")
 	if not bodies.body_of.has(one) or not bodies.body_of.has(other):
-		return _no("one of them is not part of the model")
+		return _no("One of them is not part of the model")
 	var body_one: int = int(bodies.body_of[one])
 	var body_other: int = int(bodies.body_of[other])
 	if body_one == body_other:
-		return _no("they are held as one already: no joint between them turns")
+		return _no("They are held as one already: no joint between them turns")
 	if not _chain_between(body_one, body_other):
 		return false
 	# What may meet: a free end of either part's body that takes a free end
@@ -224,7 +224,7 @@ func _solve(one: int, other: int) -> bool:
 			if (mine[1] as End).takes(theirs[1]):
 				pairs.append([mine, theirs])
 	if pairs.is_empty():
-		return _no("they have no free ends that take each other: a click hinge's finger and fork, a hinge's pin and its eye, or a clip and a bar")
+		return _no("No free ends that join: finger and fork, pin and eye, or clip and bar")
 	pairs.sort_custom(func(a: Array, b: Array) -> bool:
 		return _start_gap(a) < _start_gap(b))
 	var found: Array = []   ## [cost, turns, pair]
@@ -249,7 +249,7 @@ func _solve(one: int, other: int) -> bool:
 				found.append([_cost(turned), turned, pair])
 	if found.is_empty():
 		gap = nearest
-		return _no("no swing of the %s between them makes them meet: the nearest leaves them %s apart"
+		return _no("No swing of the %s makes them meet: the nearest leaves them %s apart"
 			% [_joints_words(), _plates_words(nearest)])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	var refused: String = ""
@@ -258,13 +258,13 @@ func _solve(one: int, other: int) -> bool:
 		var turned: PackedFloat64Array = _on_clicks(kept[1])
 		if turned.is_empty():
 			if refused.is_empty():
-				refused = "they meet only between the hinges' clicks: no setting of the clicks closes the gap"
+				refused = "They meet only between the clicks: no click setting closes the gap"
 			continue
 		var pose: Dictionary = _pose(turned)
 		var blocked: Array = _blocked(pose)
 		if not blocked.is_empty():
-			if refused.is_empty() or refused.begins_with("they meet only"):
-				refused = "they could meet, but %s would %s" % [_named(int(blocked[0])),
+			if refused.is_empty() or refused.begins_with("They meet only"):
+				refused = "They could meet, but %s would %s" % [_named(int(blocked[0])),
 					"go through the floor" if int(blocked[1]) < 0 else "run into %s" % _named(int(blocked[1]))]
 			continue
 		placed = pose
@@ -274,7 +274,7 @@ func _solve(one: int, other: int) -> bool:
 			turns.append(rad_to_deg(turned[n]))
 			lines.append([_point[n], _axis[n]])
 		met = [int(_one[0]), int(_other[0]), (_one[1] as End).words]
-		said = "met: %s" % _turned_words(turns)
+		said = "Met: %s" % _turned_words(turns)
 		return true
 	return _no(refused)
 
@@ -305,7 +305,7 @@ func _chain_between(body_one: int, body_other: int) -> bool:
 			common = body
 			break
 	if common < 0:
-		return _no("they are not joined: Meet swings the joints between two parts of one model")
+		return _no("They are not joined: Meet swings joints between two parts of one model")
 	for ups: Array in [ups_one, ups_other]:
 		var side: Array = []
 		for body: int in ups:
@@ -318,12 +318,12 @@ func _chain_between(body_one: int, body_other: int) -> bool:
 			if link.axis == Vector3.ZERO or not link.turns:
 				continue
 			if _links.size() >= MOST_JOINTS:
-				return _no("there are more than %d joints between them" % MOST_JOINTS)
+				return _no("There are more than %d joints between them" % MOST_JOINTS)
 			var inside: Dictionary = {}
 			for body: int in bodies.beyond(child):
 				inside[body] = true
 			if not bodies.loops_out(inside, link).is_empty():
-				return _no("a joint between them is held at both ends by a loop elsewhere in the model")
+				return _no("A joint between them is held at both ends by a loop in the model")
 			var axis: Vector3 = link.axis.normalized()
 			# Each line one way round, the first's: every joint turned the same
 			# way bends a chain of parallel hinges into a curve, not a zigzag.
@@ -342,7 +342,7 @@ func _chain_between(body_one: int, body_other: int) -> bool:
 				if not rest.has(brick_id):
 					rest[brick_id] = world.get_brick(brick_id).transform
 	if _links.is_empty():
-		return _no("no hinge, clip or turntable between them turns")
+		return _no("No hinge, clip or turntable between them turns")
 	for n: int in _links.size():
 		if _detent[n] > 0.0:
 			var square: Array = _square_of_joint(n)

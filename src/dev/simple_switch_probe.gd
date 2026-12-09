@@ -536,7 +536,7 @@ func _case_hand() -> void:
 	_verbs.put_away()
 	await _frames(3)
 	_ok(not _builder.is_carrying(), "put back (Esc) in Simple")
-	_exact("put back where it was", fresh, _records_all())
+	_exact("Put back where it was", fresh, _records_all())
 	_ok(_builder.history_depth() == depth, "no step left by it")
 	_main.call("use_controls", &"full")
 	await _frames(3)

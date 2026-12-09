@@ -116,7 +116,7 @@ func _cat() -> void:
 		_same(picked, all_of_them))
 	_check("...and puts the list away", not _list.visible)
 	print("     the bar: %s" % _bar._status.text)
-	_check("...and says how many", _bar._status.text.begins_with("selected %d" % all_of_them.size()))
+	_check("...and says how many", _bar._status.text.begins_with("Selected %d" % all_of_them.size()))
 	await _frames(90)
 	_check("...and frames them", _framed(aimed_from))
 	await _shot("findsub_enter")

@@ -282,7 +282,8 @@ func _live_sign_in(account: Account, gate: SignInGate, world: BrickWorld,
 	await _click_control(bar.controls_by_name()["account"])
 	var panel: AccountPanel = _main.get("_account_panel")
 	await _settle()
-	_ok(panel.visible and _text_on(panel).contains("Signed in as %s" % email),
+	# A menu on the face: their name (or Signed in) over their address.
+	_ok(panel.visible and _text_on(panel).contains(email),
 		"Account on the bar says who is signed in")
 	_save("5_account.png")
 	await _click_control(panel.controls_by_name()["sign_out"])

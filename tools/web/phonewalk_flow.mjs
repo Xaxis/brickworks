@@ -1173,7 +1173,7 @@ function person(page, cdp, width, height, size, choosers) {
     async render() {
       if (!(await moreRow("render"))) return { why: "More has no Render" };
       const file = page.waitForEvent("download", { timeout: 600000 }).catch(() => null);
-      if (!(await press("render_picture", 30))) return { why: "Render's Picture is not on the screen" };
+      if (!(await press("render_go", 30))) return { why: "Render's Picture is not on the screen" };
       const got = await file;
       note(`downloaded ${got ? got.suggestedFilename() : "nothing"}`);
       return { done: Boolean(got && /\.png$/i.test(got.suggestedFilename())), why: got ? "" : "no picture came" };

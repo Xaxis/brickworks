@@ -127,11 +127,10 @@ func set_on(value: bool) -> void:
 		panel.visible = on
 		panel.show_weak([])
 	if on:
-		say.call("stress: red is past its working load, amber within twice it — "
-			+ "point at a part for what it carries")
+		say.call("Stress: red carries more than it can, amber over half of it")
 		wanted.emit()
 	else:
-		say.call("stress off")
+		say.call("Stress off")
 
 
 ## A weighing with its margins (Main._weigh): each part past a weak joint
@@ -145,8 +144,8 @@ func show_report(weighed: Stability.Report) -> void:
 	if lifting and lift != null and world.generation() != _lift_generation:
 		lift = null
 		_lift_asked += 1
-		say.call("swing: click the part to swing the model by" if swinging
-			else "lift: click the part to lift the model by")
+		say.call("Swing: click the part to swing the model by" if swinging
+			else "Lift: click the part to lift the model by")
 	if lifting and lift != null:
 		if world.revision != _lift_revision:
 			_lift_again()
@@ -345,8 +344,8 @@ func _hold(value: bool, swing: bool) -> void:
 		swinging = false
 		lift = null
 		_lift_asked += 1
-		say.call("swing off: the model stands on the floor again" if swing
-			else "lift off: the model stands on the floor again")
+		say.call("Swing off: the model stands on the floor again" if swing
+			else "Lift off: the model stands on the floor again")
 		if report != null:
 			show_report(report)
 		elif panel != null:
@@ -364,8 +363,8 @@ func _hold(value: bool, swing: bool) -> void:
 	if one != 0:
 		lift_by(one)
 		return
-	say.call("swing: click the part to swing the model by" if swing
-		else "lift: click the part to lift the model by")
+	say.call("Swing: click the part to swing the model by" if swing
+		else "Lift: click the part to lift the model by")
 	if panel != null:
 		panel.show_lift(null)
 
@@ -382,7 +381,7 @@ func lift_by(id: int) -> void:
 		panel.lifting_now(id)
 	if swing:
 		# A worker's while: the status bar says so (the panel too).
-		say.call("swing: swinging it by %s…" % _named_part(id))
+		say.call("Swing: swinging it by %s…" % _named_part(id))
 	var lifted: RefCounted
 	if swing:
 		lifted = await swing_paced(id)
@@ -413,8 +412,8 @@ func _lift_again() -> void:
 	if world.get_brick(by) == null:
 		lift = null
 		_lift_asked += 1
-		say.call("swing: the part it was swung by is gone — click another" if swinging
-			else "lift: the part it was lifted by is gone — click another")
+		say.call("Swing: the part it was swung by is gone — click another" if swinging
+			else "Lift: the part it was lifted by is gone — click another")
 		if panel != null:
 			panel.show_lift(null)
 		return
@@ -531,11 +530,13 @@ static func part_words(weighed: Stability.Report, world: BrickWorld, library: Pa
 	var name: String = _named(library, brick.part_id)
 	var one: Balance.JointLoad = weighed.margins.get(id)
 	if one != null:
-		# What nothing holds has no margin (drvrecheck F2).
+		# What nothing holds has no margin (drvrecheck F2). How much of what it
+		# can carry, as the panel's table says it: "margin 0.7", an
+		# engineer's word, was all a builder read (polish5).
 		return "%s: carries %s g %s, %s" % [name, Balance.tidy(one.grams),
 			one.hung_from() if one.hangs else one.held_on(),
 			"with nothing holding it" if one.holds_nothing() and one.moment > 0.000001
-			else "margin " + margin_words(1.0 / maxf(one.ratio, 0.000001))]
+			else "%s of what it can" % used_words(one.ratio)]
 	match str(weighed.held.get(id, "")):
 		"floor":
 			return "%s: stands on the %s" % [name, "baseplate" if not scenery.is_empty() else "ground"]
@@ -577,6 +578,19 @@ func brace_words(id: int) -> String:
 ## nothing levering it, "100+".
 static func margin_words(margin: float) -> String:
 	return Balance.studs(margin) if margin < 100.0 else "100+"
+
+
+## How much of what a joint can carry it carries, as a person reads it,
+## from [param ratio], its load over its working load
+## (Balance.JointLoad.ratio): "40%", past it "250%", and one pressed
+## straight down with nothing levering it "under 1%" (a margin of "100+").
+## Never 100% for one past it: past 100 is rounded up, under it down, so
+## the figure and the red agree.
+static func used_words(ratio: float) -> String:
+	var percent: float = ratio * 100.0
+	if percent < 1.0:
+		return "under 1%"
+	return "%d%%" % (ceili(percent) if percent > 100.0 else floori(percent))
 
 
 func _name(part_id: String) -> String:

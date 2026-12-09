@@ -468,7 +468,7 @@ func click(at: Vector2) -> void:
 	match stage:
 		"start", "end":
 			if _hover == null:
-				say.call("that is not a %s" % _connector_words())
+				say.call("That is not a %s" % _connector_words())
 				return
 			if stage == "end" and not _ends.is_empty():
 				# A cable runs from an outlet to a plug's place, or an
@@ -488,7 +488,7 @@ func click(at: Vector2) -> void:
 			_put()
 		"sprockets":
 			if _hover_sprocket == null:
-				say.call("that is not a sprocket or a gear a chain goes on")
+				say.call("That is not a sprocket or a gear a chain goes on")
 				return
 			var brick_id: int = _hover_sprocket.brick
 			if _sprockets.has(brick_id):
@@ -502,7 +502,7 @@ func click(at: Vector2) -> void:
 				_draw()
 		"pulleys":
 			if _hover_round == null:
-				say.call("that is not round: a band goes round a pulley, a wheel, a bush or an axle")
+				say.call("That is not round: a band goes round a pulley, wheel, bush or axle")
 				return
 			pick_round(_hover_round)
 

@@ -43,6 +43,7 @@ extends Control
 ## The header every mode has, the site's (src/ui/app_header.gd).
 const AppHeader := preload("res://src/ui/app_header.gd")
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+const StepsListScript := preload("res://src/ui/studio/steps_list.gd")
 
 var app: Node
 var shell: Shell
@@ -150,7 +151,6 @@ var _recent: Sheet
 var _show_all: Button
 var _said: String = ""
 var _said_until: int = 0
-var _all_colours: bool = false
 ## The sheet opened last, which the page is told of first.
 var _newest: Sheet
 var _look_again_at: int = 0
@@ -343,7 +343,6 @@ func _rebuild() -> void:
 	# the Model page has lent (_show_page).
 	_give_tree_back()
 	_steps_page = null
-	_steps_for = -1
 	for kept: Control in [browser, bin]:
 		if kept != null and kept.get_parent() != null:
 			kept.get_parent().remove_child(kept)
@@ -1042,15 +1041,11 @@ const HALF_ROWS := 2
 ## behind the sheet (captions, 12-08). phone.png's sheet stops under the
 ## middle, the model in the 348 points above it; one row leaves it 234.
 const HALF_MODEL_LEAST := 0.25
-## The most parts whose steps the Steps page plans in a frame, as the studio's
-## left panel (StudioFrame.STEPS_PLANNED_MOST); past it the timeline plans.
-const STEPS_PLANNED_MOST := 400
 ## The page the Parts sheet shows.
 var _page: String = "Parts"
-## The Steps page: a row for each of the model's steps.
+## The Steps page (StepsList, the studio's): a row for each of the model's
+## steps, its picture and its parts.
 var _steps_page: ScrollContainer
-var _steps_list: VBoxContainer
-var _steps_for: int = -1
 ## Where the model tree lives while the Model page has it lent: [its parent,
 ## its place there, its place among a PanelStack's sections, its head shown].
 var _tree_home: Array = []
@@ -1147,70 +1142,31 @@ func _give_tree_back() -> void:
 	_tree_home.clear()
 
 
-## The Steps page's rows, made again only when the model has changed since:
-## the model's steps as the timeline or the studio's left panel plans them.
+## The Steps page, the studio's own list (StepsList) laid out for a finger: a
+## row a step with its picture and its parts, made again only when the model
+## has changed since.
 func _fill_steps_page() -> void:
 	if _steps_page == null:
-		_steps_page = ScrollContainer.new()
+		_steps_page = StepsListScript.new()
 		_steps_page.name = "StepsPage"
-		_steps_page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		_steps_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_steps_page.shell = shell
+		_steps_page.finger = true
+		_steps_page.thumbnails = app.get("_thumbnails")
+		_steps_page.timeline = func() -> Node: return app.get("_steps")
+		_steps_page.show_step = _to_step
 		_parts.body.add_child(_steps_page)
-		_steps_list = VBoxContainer.new()
-		_steps_list.name = "StepsList"
-		_steps_list.theme_type_variation = &"FrameColumn"
-		_steps_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_steps_page.add_child(_steps_list)
-	var world: BrickWorld = shell.world if shell != null else null
-	if world == null or _steps_for == world.revision:
-		return
-	_steps_for = world.revision
-	for child: Node in _steps_list.get_children():
-		_steps_list.remove_child(child)
-		child.queue_free()
-	var steps: Variant = null
-	var timeline: Node = app.get("_steps")
-	if timeline != null and timeline.visible:
-		steps = timeline.call("steps")
-	elif world.brick_count() <= STEPS_PLANNED_MOST:
-		steps = Instructions.plan(world, shell.library, shell.store.scenery, {}, false)
-	var note := Label.new()
-	note.name = "StepsNote"
-	note.theme_type_variation = &"DialogBody"
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_steps_list.add_child(note)
-	if steps == null:
-		note.text = tr("This model's steps are the timeline's to work out: Build, Timeline.")
-		return
-	var planned: Array = steps
-	note.text = tr("No parts yet: the steps come as the model is built.") if planned.is_empty() \
-		else Language.count(planned.size(), "%d step", "%d steps") % planned.size()
-	for step: Variant in planned:
-		var number: int = int(step.get("number"))
-		var parts: int = 0
-		for count: Variant in (step.get("parts") as Dictionary).values():
-			parts += int(count)
-		var row := Button.new()
-		row.name = "step_row_%d" % number
-		row.theme_type_variation = &"ListRow"
-		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.focus_mode = Control.FOCUS_NONE
-		row.mouse_filter = Control.MOUSE_FILTER_PASS
-		row.text = "%s   ·   %s" % [tr("Step %d") % number, Language.count(parts, "%d part", "%d parts") % parts]
-		row.pressed.connect(_to_step.bind(number))
-		_steps_list.add_child(row)
+	_steps_page.call("open")
 
 
 ## A step's row tapped: the sheet goes, and the timeline shows that step.
-func _to_step(number: int) -> void:
+func _to_step(number: int, inside: int = 0) -> void:
 	_parts.close()
 	var timeline: Node = app.get("_steps")
 	if timeline == null:
 		return
 	if not timeline.visible:
 		await app.call("_toggle_steps")
-	timeline.call("show_step", number)
+	timeline.call("show_step", number, inside)
 
 
 ## The Parts sheet's half stop in the window's units: its head, the search,
@@ -1518,11 +1474,15 @@ func _share_top() -> void:
 		# the name's (a tablet's always shows, and is counted).
 		if control == _name or (control == _top_gap and not wide) or (not control.visible and not counted):
 			continue
-		rest += control.get_combined_minimum_size().x + gap + 1.0
+		# The switch whole, however it is shown now: the room is the same
+		# reckoning in both its states, or folding it would undo itself.
+		var wide_as: float = _switch_whole() if control == _switch else control.get_combined_minimum_size().x
+		rest += wide_as + gap + 1.0
 	var room: float = inside - rest
 	if simple:
 		_share_simple(room, redo, gap)
 		return
+	_switch_compact(false)
 	_name.visible = true
 	if _top_gap != null:
 		_top_gap.visible = wide
@@ -1564,12 +1524,15 @@ func _share_top() -> void:
 	_name.custom_minimum_size.x = minf(p(WIDE_NAME if wide else NAME), maxf(room, 0.0))
 
 
-## The top bar in Simple, which has no More to fold into: Simple | Full is
-## its way back and Undo its first act, and stay; Fit, then the name, then
-## Share's word, then Redo give way, in that order, as the bar has room. A
-## tablet and a phone on its side keep them all; a phone held upright the
-## menu, Undo, Redo, the switch and Share. [param room] is the bar's room
-## left with every one of them shown but the name.
+## The top bar in Simple, which has no More to fold into: the switch is its
+## way back and Undo its first act, and stay; Fit, then the switch's own
+## "Simple" (the layer shown says that: "Full" alone is the way back), then
+## Redo give way, so the model's name and Share's word keep their place; the
+## name, then Share's word, only past that. A tablet and a phone on its side
+## keep them all; a phone held upright the menu, the name, Undo, Full and
+## Share with its word. Simple | Full whole took the name and Share's word at
+## 390 (uxaudit4). [param room] is the bar's room left with every one of
+## them shown but the name.
 func _share_simple(room: float, redo: Button, gap: float) -> void:
 	if _switch != null:
 		_switch.visible = true
@@ -1578,15 +1541,56 @@ func _share_simple(room: float, redo: Button, gap: float) -> void:
 		_fit.visible = room >= wants
 		if not _fit.visible:
 			room += _fit.get_combined_minimum_size().x + gap + 1.0
+	var compact: bool = room < wants and _switch != null
+	if compact:
+		room += _switch_whole() - _switch_compact_width()
+	_switch_compact(compact)
+	# The room was reckoned with Redo shown (_share_top counts it).
+	redo.visible = room >= p(NAME_LEAST)
+	if not redo.visible:
+		room += redo.get_combined_minimum_size().x + gap
 	_name.visible = room >= p(NAME_LEAST)
 	if not _name.visible and room < 0.0 and _share != null and _share.get_parent() != null:
 		var worded: float = _share.get_combined_minimum_size().x
 		_share_worded(false)
 		room += worded - _share.get_combined_minimum_size().x
-	redo.visible = room >= 0.0 or _name.visible
 	if _top_gap != null:
 		_top_gap.visible = wide or not _name.visible
 	_name.custom_minimum_size.x = minf(wants, maxf(room, 0.0)) if _name.visible else 0.0
+
+
+## Simple | Full whole, or [param compact] its way back alone ("Full") while
+## Simple is shown: the layer under it says which one this is.
+func _switch_compact(compact: bool) -> void:
+	var own: Control = _switch_own()
+	var shown: bool = not (compact and simple)
+	if own != null and own.visible != shown:
+		own.visible = shown
+
+
+func _switch_own() -> Control:
+	if _switch == null or _switch.get_child_count() == 0:
+		return null
+	return _switch.get_child(0).get_node_or_null("controls_simple") as Control
+
+
+## The switch's width with both its halves, shown so or not.
+func _switch_whole() -> float:
+	var own: Control = _switch_own()
+	var now: float = _switch.get_combined_minimum_size().x
+	if own == null or own.visible:
+		return now
+	return now + own.get_combined_minimum_size().x + float((_switch.get_child(0) as Control)
+		.get_theme_constant("separation"))
+
+
+## Its width with "Full" alone.
+func _switch_compact_width() -> float:
+	var own: Control = _switch_own()
+	if own == null:
+		return _switch_whole()
+	return _switch_whole() - own.get_combined_minimum_size().x - float((_switch.get_child(0) as Control)
+		.get_theme_constant("separation"))
 
 
 ## Share on the top bar with its word, or its picture alone, a fingertip
@@ -2448,8 +2452,24 @@ func _fill_more() -> void:
 			# Once the tap is done with its row, which this puts away.
 			_fill_more.call_deferred())
 		if open:
+			# A submenu's rows under its name (SectionHeader), as the desktop's
+			# submenu hangs them from its row, each row only its own name: they
+			# read "Tool: Select tool" (uxaudit4 item 8). A line where the
+			# menu's own rows go on after one.
+			var heading: String = ""
 			for row: Array in _menu_rows(menu[1] as Array, ""):
-				_more.add_menu_row(str(row[0]), str(row[1]), str(Commands.MENU_ICONS.get(str(row[1]), "")))
+				var under: String = str(row[2])
+				if under != heading:
+					if not under.is_empty():
+						_more.add_heading(under)
+					else:
+						_more.add_line()
+					heading = under
+				var made: Button = _more.add_menu_row(str(row[0]), str(row[1]),
+					str(Commands.MENU_ICONS.get(str(row[1]), "")))
+				# Said whole where it is read out: "Export: LDraw model …".
+				if not under.is_empty():
+					made.accessibility_name = "%s: %s" % [tr(under), tr(shell.command(str(row[1])).label())]
 	# Settings and Account, each in its menu too (Tools, Help), and here
 	# where the window shows it (Shell._shown) as there.
 	var last: Array[String] = []
@@ -2521,8 +2541,9 @@ const PICTURES: Dictionary = {
 }
 
 
-## More's rows for a menu's items, [words, command] each, a submenu's under
-## its name: what _fill_more lists and [method more_holds] reads.
+## More's rows for a menu's items, [words, command, the submenu's name or ""]
+## each: what _fill_more lists, a submenu's under its name, and [method
+## more_holds] reads.
 func _menu_rows(items: Array, under: String) -> Array:
 	var rows: Array = []
 	var seen: Dictionary = {}
@@ -2540,9 +2561,10 @@ func _menu_rows(items: Array, under: String) -> Array:
 		if command == null:
 			continue
 		var label: String = command.words
-		if not under.is_empty():
-			label = "%s: %s" % [under, label]
-		rows.append([label, item])
+		# Under Tool's heading a tool is its name: Select, not Select tool.
+		if item.begins_with("mode_"):
+			label = label.trim_suffix(" tool")
+		rows.append([label, item, under])
 	return rows
 
 
@@ -2560,153 +2582,30 @@ func more_holds(command: String) -> bool:
 	return false
 
 
-## The colours, big: the current ones by group, or every one.
+## The Colour sheet: what a press does, then the one colour picker
+## (ColourPicker), big, the sheet scrolling it: named swatches by kind, its
+## search, Recent, and with nothing selected the part in hand's own colours
+## first, each with in how many sets. It was unnamed squares of its own
+## (uxaudit4 item 1). A swatch pressed is the bin's press (PartsBin
+## .choose_colour), so it paints the selection as the desk's palette does.
 func _fill_colours() -> void:
 	_colours.clear()
 	var library: PartLibrary = app.get("_library")
 	var app_paints: bool = bool(app.call("_swatch_paints"))
 	_colours.add_note("Paints the selection" if app_paints else "For the part you put down next")
-	var chosen: int = bin.selected_color()
+	var picker := ColourPicker.new()
+	picker.name = "ColourPicker"
+	picker.library = library
+	picker.by_finger = true
+	picker.own_scroll = false
+	picker.chosen = int(app.call("_colour_in_use")) if app.has_method("_colour_in_use") else bin.selected_color()
 	if not app_paints:
-		_part_colours(library, chosen)
-	for group: Array in PartsBin.GROUPS:
-		var colors: Array[PartLibrary.BrickColor] = []
-		for code: int in library.colors:
-			var color: PartLibrary.BrickColor = library.colors[code]
-			if code in PartsBin.NOT_A_COLOUR or not (group[1] as Array).has(color.drawn_as):
-				continue
-			var wanted: Variant = group[2]
-			if wanted != null and bool(wanted) != color.is_transparent():
-				continue
-			if not _all_colours and not library.is_current(code):
-				continue
-			colors.append(color)
-		if colors.is_empty():
-			continue
-		colors.sort_custom(PartsBin._in_palette_order)
-		_colours.add_heading(str(group[0]))
-		# By the point, as the sheet's face lays out what it holds.
-		var flow := HFlowContainer.new()
-		flow.add_theme_constant_override("h_separation", 6)
-		flow.add_theme_constant_override("v_separation", 6)
-		for color: PartLibrary.BrickColor in colors:
-			var swatch := PartsBin.Swatch.new(color)
-			swatch.custom_minimum_size = Vector2(Phone.TARGET + 2.0, Phone.TARGET + 2.0)
-			swatch.set_pressed_no_signal(color.code == chosen)
-			swatch.name = "swatch_%d" % color.code
-			# A finger dragged over them scrolls the sheet, as over More's
-			# rows: held sideways the blues and the rest are under the foot,
-			# and a drag that began on a swatch moved nothing (phone,
-			# 2026-10-30).
-			swatch.mouse_filter = Control.MOUSE_FILTER_PASS
-			var code: int = color.code
-			swatch.pressed.connect(func() -> void:
-				bin.choose_colour(code)
-				_colours.close())
-			flow.add_child(swatch)
-		_colours.add_control(flow)
-	var everything := Button.new()
-	everything.text = "Only the current colours" if _all_colours else "Every colour"
-	everything.theme_type_variation = &"SecondaryButton"
-	everything.focus_mode = Control.FOCUS_NONE
-	everything.mouse_filter = Control.MOUSE_FILTER_PASS
-	everything.pressed.connect(func() -> void:
-		_all_colours = not _all_colours
-		_fill_colours())
-	_colours.add_control(everything)
-
-
-## The most of the part in hand's colours the Colour sheet lists above the rest.
-const PART_COLOURS_MOST := 24
-
-
-## The part in hand's own colours at the Colour sheet's top, in the palette's order,
-## each swatch saying under it in how many sets the part comes in it, "rare"
-## at PartLibrary.RARE_IN or fewer: what the desktop's palette says in its
-## tooltips (PartsDock._tip_hand, PartsBin.swatch_tip), which a finger never
-## raises. The old bin's palette on a phone said it in tooltips alone.
-## Said again when the part's colours file comes (the web fetches it).
-func _part_colours(library: PartLibrary, chosen: int) -> void:
-	var builder: Builder = DocumentManager.active_doc(app).builder
-	var info: PartLibrary.PartInfo = library.parts.get(builder.held_part) if builder != null else null
-	if info == null:
-		return
-	var counts: Variant = library.colour_sets_of(info.id)
-	if counts == null:
-		if not library.colour_sets_came.is_connected(_colours_came):
-			library.colour_sets_came.connect(_colours_came, CONNECT_ONE_SHOT)
-	# The desktop palette's own list and order (PartsBin.part_colours): fixed
-	# before the part's counts come, which fill in under the swatches. Sorted
-	# by them here, the list jumped about as they came (phonefix).
-	var codes: Array[int] = []
-	var sets: Dictionary = {}
-	for one: Array in PartsBin.part_colours(library, info, PART_COLOURS_MOST):
-		codes.append(int(one[0]))
-		sets[int(one[0])] = int(one[1])
-	if codes.is_empty():
-		return
-	# As the desktop's All colours has them (PartsBin._add_part_colours): the
-	# colours sets have it in, each with its count, then under "Also made in"
-	# those no set inventory has, with none; together while counts come.
-	var flow := HFlowContainer.new()
-	flow.name = "PartColours"
-	var also := HFlowContainer.new()
-	also.name = "PartColoursAlso"
-	for grid: HFlowContainer in [flow, also]:
-		grid.add_theme_constant_override("h_separation", 6)
-		grid.add_theme_constant_override("v_separation", 8)
-	for code: int in codes:
-		var many: int = int(sets[code])
-		var in_sets: bool = counts == null or many > 0
-		(flow if in_sets else also).add_child(_part_colour(library, info, code, many, counts == null, in_sets, chosen))
-	_colours.add_heading(tr("%s comes in") % PartsBin.said_name(info))
-	_colours.add_control(flow)
-	if also.get_child_count() > 0:
-		_colours.add_heading(tr("Also made in"))
-		_colours.add_control(also)
-	else:
-		also.free()
-
-
-## One of the part in hand's own colours on the Colour sheet: its swatch, and
-## under it, where [param counted], in how many sets the part comes in it and
-## "rare" at three sets or fewer.
-func _part_colour(library: PartLibrary, info: PartLibrary.PartInfo, code: int, many: int, coming: bool,
-		counted: bool, chosen: int) -> Control:
-	var color: PartLibrary.BrickColor = library.colors[code]
-	var cell := VBoxContainer.new()
-	cell.name = "part_colour_%d" % code
-	cell.set_meta(&"part_code", code)
-	cell.add_theme_constant_override("separation", 2)
-	cell.mouse_filter = Control.MOUSE_FILTER_PASS
-	var swatch := PartsBin.Swatch.new(color)
-	swatch.custom_minimum_size = Vector2(Phone.TARGET + 6.0, Phone.TARGET)
-	swatch.set_pressed_no_signal(code == chosen)
-	swatch.mouse_filter = Control.MOUSE_FILTER_PASS
-	swatch.tooltip_text = PartsBin.swatch_tip(library, color, info, 1, many)
-	swatch.accessibility_description = swatch.tooltip_text.get_slice("\n", 1)
-	swatch.pressed.connect(func() -> void:
+		var builder: Builder = DocumentManager.active_doc(app).builder
+		picker.part = builder.held_part if builder != null else ""
+	picker.picked.connect(func(code: int) -> void:
 		bin.choose_colour(code)
 		_colours.close())
-	cell.add_child(swatch)
-	if not counted:
-		return cell
-	cell.add_child(PartsBin.sets_count(many, coming))
-	var rare := Label.new()
-	rare.text = "rare"
-	rare.visible = many > 0 and many <= PartLibrary.RARE_IN
-	rare.theme_type_variation = &"StatusText"
-	rare.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rare.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cell.add_child(rare)
-	# The accent's ink, readable on light as on dark.
-	rare.add_theme_color_override("font_color", BwTokens.colour("accent_edge", BwTheme.dark))
-	return cell
-
-
-func _colours_came() -> void:
-	if _colours != null and _colours.is_open():
-		_fill_colours()
+	_colours.add_control(picker)
 
 
 ## Where a browser check finds the phone's controls, by name.
@@ -2764,7 +2663,10 @@ func controls_by_name() -> Dictionary:
 			var own: Node = sheet.find_child(grid, true, false)
 			if own != null:
 				for cell: Node in own.get_children():
-					out["phone_part_colour_%d" % int(cell.get_meta(&"part_code"))] = cell.get_child(0)
+					out["phone_part_colour_%d" % int(cell.get_meta(&"part_code"))] = cell
+		var picker: ColourPicker = sheet.find_child("ColourPicker", true, false) as ColourPicker
+		if picker != null and picker.search_field() != null:
+			out["phone_colour_find"] = picker.search_field()
 	return out
 
 
@@ -3493,14 +3395,14 @@ class Sheet extends Control:
 		_list.add_child(row)
 		return row
 
+	## The colour picker's swatches by kind (ColourPicker; Recent's first,
+	## so a kind's own is the one named), not the part's own colours.
 	func swatches() -> Array[Control]:
 		var out: Array[Control] = []
 		if _list != null:
-			for child: Node in _list.get_children():
-				if child is HFlowContainer:
-					for swatch: Node in child.get_children():
-						if swatch.has_meta("code"):
-							out.append(swatch)
+			for swatch: Node in _list.find_children("swatch_*", "", true, false):
+				if swatch.has_meta("code") and not swatch.has_meta(&"part_code"):
+					out.append(swatch)
 		return out
 
 	func rows() -> Array[Control]:

@@ -540,7 +540,8 @@ func _dialog(method: String) -> void:
 	(controls["render_size_custom"] as Button).pressed.emit()
 	(dialog.get("_width") as SpinBox).value = 400
 	(dialog.get("_height") as SpinBox).value = 300
-	(controls["render_picture"] as Button).pressed.emit()
+	(controls["render_kind_picture"] as Button).pressed.emit()
+	(controls["render_go"] as Button).pressed.emit()
 	await _until_done(dialog)
 	# The name it took, as the dialog says it (the next free one when one
 	# was there: mcpreach).
@@ -551,7 +552,8 @@ func _dialog(method: String) -> void:
 	print("    status: %s" % (dialog.get("_status") as Label).text)
 
 	(controls["render_frames_24"] as Button).pressed.emit()
-	(controls["render_turntable"] as Button).pressed.emit()
+	(controls["render_kind_turntable"] as Button).pressed.emit()
+	(controls["render_go"] as Button).pressed.emit()
 	await _until_done(dialog)
 	var base: String = str((dialog.get("_last") as Dictionary).get("name", "")).get_basename()
 	var frames: Array = Array(DirAccess.get_files_at(files.path_join(base)) \

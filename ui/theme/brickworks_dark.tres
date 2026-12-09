@@ -1119,8 +1119,8 @@ corner_radius_top_left = 14
 corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
-shadow_size = 28
-shadow_offset = Vector2(0, 14)
+shadow_size = 12
+shadow_offset = Vector2(0, 6)
 
 [sub_resource type="FontVariation" id="font_strong"]
 base_font = ExtResource("3_f12s0")
@@ -3179,6 +3179,33 @@ corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
+[sub_resource type="StyleBoxFlat" id="SettingSwitch"]
+content_margin_left = 0.0
+content_margin_top = 5.0
+content_margin_right = 0.0
+content_margin_bottom = 5.0
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="SettingSwitch_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4862745, 0.72156864, 1, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
 [sub_resource type="StyleBoxFlat" id="Sheet"]
 content_margin_left = 16.0
 content_margin_top = 12.0
@@ -4141,6 +4168,22 @@ corner_radius_top_left = 999
 corner_radius_top_right = 999
 corner_radius_bottom_right = 999
 corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="Well"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.0627451, 0.07058824, 0.08235294, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.101960786)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
 
 [sub_resource type="StyleBoxFlat" id="Window_border"]
 content_margin_left = 12.0
@@ -5355,6 +5398,13 @@ SegmentedThumb/base_type = &"Panel"
 SegmentedThumb/styles/panel = SubResource("SegmentedThumb")
 SegmentedTrack/base_type = &"PanelContainer"
 SegmentedTrack/styles/panel = SubResource("SegmentedTrack")
+SettingSwitch/base_type = &"CheckButton"
+SettingSwitch/styles/disabled = SubResource("SettingSwitch")
+SettingSwitch/styles/focus = SubResource("SettingSwitch_focus")
+SettingSwitch/styles/hover = SubResource("SettingSwitch")
+SettingSwitch/styles/hover_pressed = SubResource("SettingSwitch")
+SettingSwitch/styles/normal = SubResource("SettingSwitch")
+SettingSwitch/styles/pressed = SubResource("SettingSwitch")
 Sheet/base_type = &"PanelContainer"
 Sheet/styles/panel = SubResource("Sheet")
 SheetHandle/base_type = &"Panel"
@@ -5630,6 +5680,8 @@ VSlider/icons/grabber_highlight = SubResource("VSlider_grabber_highlight")
 VSlider/styles/grabber_area = SubResource("VSlider_grabber_area")
 VSlider/styles/grabber_area_highlight = SubResource("VSlider_grabber_area_highlight")
 VSlider/styles/slider = SubResource("VSlider_slider")
+Well/base_type = &"PanelContainer"
+Well/styles/panel = SubResource("Well")
 Window/colors/title_color = Color(0.9529412, 0.95686275, 0.9647059, 1)
 Window/constants/title_height = 36
 Window/font_sizes/title_font_size = 15

@@ -543,7 +543,7 @@ func _case_readonly() -> void:
 	_check("read-only: not saved", not bool(saved[0]))
 	_expect("read-only: B's save on disk as it landed", _bytes(path) == pair[1])
 	_expect("read-only: the bar says it was not saved (\"%s\")" % str(saved[1]).left(120),
-		not str(saved[1]).begins_with("saved"))
+		not str(saved[1]).begins_with("Saved"))
 	print("  A's margin now %s (B's %s)" % [BookletSheet.of(_world).margin, THEIR_MARGIN])
 	_dismiss_offer()
 	OS.execute("chmod", ["644", real], out, true)

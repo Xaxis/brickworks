@@ -85,6 +85,10 @@ func set_size(wide_units: float, tall_units: float) -> void:
 func _make() -> void:
 	dialog = BwDialog.panel(_host, title, content, wide, tall)
 	dialog.answered.connect(_answered)
+	# Its answers in the dialog's foot, under its body as that scrolls: the
+	# foot it built (BwDialog.foot), carried along from the dialog it was in.
+	if content.has_method(&"dialog_foot"):
+		dialog.hold_foot(content.call(&"dialog_foot") as Control)
 
 
 ## Closed by its × or Escape: the panel hidden, as its own Close did.
@@ -134,4 +138,14 @@ func _open() -> void:
 		var sizing: Node = _host.get_tree().get_first_node_in_group(&"touch_sizing")
 		if sizing != null and sizing.has_method(&"fingers"):
 			sizing.call(&"fingers", content)
+			if dialog.held_foot() != null:
+				sizing.call(&"fingers", dialog.held_foot())
+	# A menu off the app bar stands under its control (BwDialog.anchor).
+	dialog.anchor = anchor_to.call() as Control if anchor_to.is_valid() else null
 	dialog.ask()
+
+
+## Where it stands, for a menu off the app bar (Your account under the
+## account's button): a Callable giving that control as it opens, which the
+## dialog stands under where it is shown (BwDialog.anchor). Unset: centred.
+var anchor_to: Callable

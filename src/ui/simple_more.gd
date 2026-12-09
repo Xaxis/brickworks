@@ -100,8 +100,6 @@ var _debounce: Timer
 var _colour: int = 4
 var _press: Dictionary = {}
 var _cell: Vector2 = CELL_PHONE
-## Every colour, in the sheet's order: worked out on the first open.
-var _every_colour: Array = []
 ## The frame the last page of tiles was made on.
 var _made_on: int = -1
 ## When the list was last made again, ms ([method _relist]).
@@ -311,8 +309,11 @@ func _words() -> void:
 	if kind < 0:
 		return
 	_title.text = atr("More like this") if not like.is_empty() else title_of(kind)
+	# A grip is for a finger: at a desk the × and Escape put it away, and the
+	# grip over All colours at 1440 read as a phone's sheet (uxaudit4 item 1).
+	_grip.visible = Phone.on() or size.x < p(WIDEST)
 	_kind_word = _word_of_kind(kind)
-	_search.placeholder_text = atr("Find a colour by name") if kind == COLOUR_SHEET \
+	_search.placeholder_text = atr("Find a colour by name or number") if kind == COLOUR_SHEET \
 		else atr("Find by name, size or number")
 	_close.accessibility_name = atr("Close")
 	_close.tooltip_text = _close.accessibility_name
@@ -403,7 +404,8 @@ static func title_of(what: int) -> String:
 			return TranslationServer.translate("Every tile")
 		4:
 			return TranslationServer.translate("Every other part")
-	return TranslationServer.translate("Every colour")
+	# The full list's one name, as Full's link and the phone's say it.
+	return TranslationServer.translate("All colours")
 
 
 # -- what is listed -------------------------------------------------------------------
@@ -591,12 +593,15 @@ func _relist(ordered_late: bool = false) -> void:
 	# Pasted words find what typed ones do: a no-break or wide space is a
 	# space, a zero-width one nothing.
 	var asked: String = StudioStart.plain(_search.text)
+	if kind == COLOUR_SHEET:
+		_colours_in_picker(asked)
+		return
+	_grid.visible = true
+	if _picker != null:
+		_picker.visible = false
 	listed = []
 	var said: String = ""
-	if kind == COLOUR_SHEET:
-		listed = _colours_listed(asked)
-		said = atr("%d colours") % listed.size() if asked.is_empty() else atr("%d found") % listed.size()
-	elif asked.is_empty() and not like.is_empty():
+	if asked.is_empty() and not like.is_empty():
 		# The placed part first, lit, its family beside it, then its kind.
 		listed = [like]
 		var listed_once: Dictionary = {like: true}
@@ -664,60 +669,42 @@ func _relist(ordered_late: bool = false) -> void:
 	_more_tiles()
 
 
-## Every colour there is, by group and then as the palette orders them by
-## what they look like; or the colours the words typed name.
-func _colours_listed(asked: String) -> Array:
-	var out: Array = []
-	if library == null:
-		return out
-	if not asked.is_empty():
-		for color: PartLibrary.BrickColor in PartsBin.colours_named(library, asked):
-			out.append(color.code)
-		return out
-	if not _every_colour.is_empty():
-		return _every_colour.duplicate()
-	# Each colour's place in the palette worked out once: sorting by
-	# PartsBin's own comparison worked it out twice a comparison, two
-	# thousand Oklab conversions, and held the sheet's first frame at 74 ms.
-	var later: Array = []
-	var placed: Dictionary = {}
-	for group: Array in PartsBin.GROUPS:
-		var now: Array = []
-		for code: int in library.colors:
-			var color: PartLibrary.BrickColor = library.colors[code]
-			if code in PartsBin.NOT_A_COLOUR or not (group[1] as Array).has(color.drawn_as):
-				continue
-			if group[2] != null and bool(group[2]) != color.is_transparent():
-				continue
-			var keyed: Array = [PartsBin._palette_key(color), code]
-			if library.is_current(code):
-				now.append(keyed)
-			elif not placed.has(code):
-				placed[code] = true
-				later.append(keyed)
-		now.sort_custom(_by_palette_key)
-		for keyed: Array in now:
-			out.append(keyed[1])
-	later.sort_custom(_by_palette_key)
-	var listed_once: Dictionary = {}
-	for code: Variant in out:
-		listed_once[code] = true
-	for keyed: Array in later:
-		if not listed_once.has(keyed[1]):
-			out.append(keyed[1])
-	_every_colour = out
-	return out.duplicate()
+## All colours: the one colour picker (ColourPicker) under the sheet's own
+## search, which drives it: named swatches by kind, Recent, "Older colours
+## too". Simple had its own grid of dots under its own name, "Every colour"
+## (uxaudit4 item 1). A swatch pressed is [method _colour_pressed], as a
+## tile was.
+func _colours_in_picker(asked: String) -> void:
+	if _picker == null or not is_instance_valid(_picker):
+		_picker = ColourPicker.new()
+		_picker.name = "simple_more_colours"
+		_picker.library = library
+		_picker.by_finger = true
+		_picker.own_search = false
+		_picker.own_scroll = false
+		_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_picker.picked.connect(_colour_pressed)
+		_picker.chosen = _colour
+		_scroll.add_child(_picker)
+	_grid.visible = false
+	_picker.visible = true
+	_picker.chosen = _colour
+	_picker.find(asked)
+	listed = Array(_picker.listed())
+	made = listed.size()
+	_line.text = atr("%d colours") % listed.size() if asked.is_empty() else atr("%d found") % listed.size()
+	_scroll.scroll_vertical = 0
 
 
-static func _by_palette_key(a: Array, b: Array) -> bool:
-	return (a[0] as Vector3) < (b[0] as Vector3)
+## The colour picker while it is the sheet's (All colours), else null.
+var _picker: ColourPicker
 
 
 ## The next page of tiles made.
 func _more_tiles() -> void:
 	var until: int = mini(listed.size(), made + PAGE)
 	for n: int in range(made, until):
-		_grid.add_child(_colour_cell(int(listed[n])) if kind == COLOUR_SHEET else _part_cell(str(listed[n])))
+		_grid.add_child(_part_cell(str(listed[n])))
 	made = until
 	_made_on = Engine.get_process_frames()
 
@@ -829,36 +816,6 @@ func _part_cell(part: String) -> Button:
 static func _lit_cell(cell: Button) -> void:
 	cell.toggle_mode = true
 	cell.set_pressed_no_signal(true)
-
-
-func _colour_cell(code: int) -> Button:
-	var cell := _new_cell("simple_more_colour_%d" % code)
-	var colour: PartLibrary.BrickColor = library.color(code)
-	var said: String = colour.name if colour != null else str(code)
-	cell.accessibility_name = said
-	cell.tooltip_text = said
-	cell.set_meta("colour", code)
-	var column := VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.theme_type_variation = &"PopoverColumn"
-	cell.add_child(column)
-	# The cell's width, not the dot's: a column as wide as its 40-point dot
-	# broke Orange into Orang and e (a Button lays out no children).
-	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, ceili(p(4)))
-	# The parts browser's swatch, a dot as the tray's (PartsDock.swatch_icon).
-	var dot := TextureRect.new()
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dot.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	dot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	# On the tile's ground (CardButton's panel_hi): a dot lost in it rimmed.
-	dot.texture = PartsDock.swatch_icon(colour, p(40),
-		Icons.density(self), true, BwTokens.colour("panel_hi", BwTheme.dark))
-	column.add_child(dot)
-	column.add_child(_name_label(said, false))
-	cell.pressed.connect(_colour_pressed.bind(code))
-	if code == _colour:
-		_lit_cell(cell)
-	return cell
 
 
 func _new_cell(called: String) -> Button:
@@ -1050,8 +1007,21 @@ func controls_by_name() -> Dictionary:
 		return out
 	out[_search.name] = _search
 	out[_close.name] = _close
+	if kind == COLOUR_SHEET and _picker != null:
+		for code: Variant in listed:
+			out["simple_more_colour_%d" % int(code)] = _picker.swatch(int(code))
+		return out
 	for cell: Node in _grid.get_children():
 		out[cell.name] = cell
+	return out
+
+
+## The picker's swatches in sight while it is All colours: code -> swatch.
+func colour_swatches() -> Dictionary:
+	var out: Dictionary = {}
+	if kind == COLOUR_SHEET and _picker != null:
+		for code: Variant in listed:
+			out[int(code)] = _picker.swatch(int(code))
 	return out
 
 

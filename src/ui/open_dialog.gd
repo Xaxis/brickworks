@@ -45,6 +45,8 @@ var _grids: Array[GridContainer] = []
 var _named: Dictionary = {}
 var _head: HFlowContainer
 var _manage: Button
+## Where an open that failed is said (BwStateRow.error's look), under the head.
+var _trouble: Control
 
 
 func _ready() -> void:
@@ -62,6 +64,13 @@ func _ready() -> void:
 	_manage = _head_button("open_manage", "Rename or delete…", "",
 		"Rename your saved models, or delete those you no longer need", ModelBar.MANAGE)
 	_manage.theme_type_variation = &"QuietButton"
+	# A file chosen here that did not open, said at the head where it was
+	# chosen, with Choose another file (trouble; ModelBar._not_a_model).
+	add_to_group(&"open_dialog")
+	_trouble = Control.new()
+	_trouble.name = "open_trouble"
+	_trouble.visible = false
+	add_child(_trouble)
 	_scroll = ScrollContainer.new()
 	_scroll.name = "open_scroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -98,6 +107,7 @@ func _head_button(key: String, words: String, picture: String, tip: String, id: 
 ## examples), each choosing its place in it; Rename or delete shown when
 ## [param manage] (any saved).
 func fill(entries: Array, manage: bool) -> void:
+	trouble("")
 	_manage.visible = manage
 	for key: String in _named.keys():
 		if not key.begins_with("open_from_") and key != "open_manage":
@@ -232,6 +242,44 @@ func _lay_grids() -> void:
 		grid.columns = columns
 		for card: Control in grid.get_children():
 			card.custom_minimum_size.x = minf(CARD_LEAST, wide)
+
+
+## [param words], what went wrong with the file chosen, at the head under its
+## buttons, and [param act_words] the way on ([param act]); "" takes it away.
+## The error pattern's inline half (docs/APP_DESIGN_SYSTEM.md, Errors): the
+## same sentence is kept in the bell's list.
+func trouble(words: String, act_words: String = "", act: Callable = Callable()) -> void:
+	if _trouble == null:
+		return
+	var at: int = _trouble.get_index()
+	var old: Control = _trouble
+	_named.erase("open_trouble_act")
+	if words.is_empty():
+		if old is BwStateRow:
+			_trouble = Control.new()
+			_trouble.name = "open_trouble"
+			_trouble.visible = false
+			add_child(_trouble)
+			move_child(_trouble, at)
+			remove_child(old)
+			old.queue_free()
+		return
+	var row: BwStateRow = BwStateRow.empty(words, act_words, act)
+	row.kind = BwStateRow.Kind.ERROR
+	row.name = "open_trouble"
+	add_child(row)
+	move_child(row, at)
+	remove_child(old)
+	old.queue_free()
+	_trouble = row
+	if row.button != null:
+		row.button.name = "open_trouble_act"
+		_named["open_trouble_act"] = row.button
+
+
+## What the head says went wrong, "" for nothing.
+func trouble_words() -> String:
+	return (_trouble as BwStateRow).words.text if _trouble is BwStateRow else ""
 
 
 ## Where each control is, for a check to press it as a person does.

@@ -93,6 +93,32 @@ geometry in front of them.
   window's foot. `allcolours probe` (`src/dev/allcolours_probe.gd`) presses
   each way where it is drawn (the pointer moved there first) at 1440 x 900,
   1280 x 720 and 1024 x 768, dark and light.
+  Since uxfixD (12-09) the popover holds the one colour picker,
+  `ColourPicker` (`src/ui/colour_picker.gd`), titled All colours: its search
+  (`PartsBin.colours_named`, Enter takes the first), the part's own colours
+  with their sets ("PartColoursTitle", "PartColours", "PartColoursAlso"),
+  Recent (`SimpleTray.colours`, written by every pick), Solid, Transparent and
+  the rest (`PartsBin.GROUPS`, current colours, "Older colours too" a switch),
+  each swatch a `ColourPicker.Tile` named under its `ColourFace`, the one in
+  use ringed (`Main._colour_in_use`); the bin's "Only parts made in it" mirrored
+  under the search. The same picker is Simple's All colours (`SimpleMore`
+  COLOUR_SHEET, no grip at a desk) and the phone's and tablet's Colour sheet
+  (`PhoneShell._fill_colours`, "phone_swatch_N", "phone_part_colour_N").
+- `a colour pressed paints the selection` (`Main.pick_colour`,
+  `PartsDock.swatch_pressed`, uxfixD 12-09): the left palette's swatches, the
+  inspector's row, every picker: with parts selected (Select, nothing in hand)
+  they are painted, one Undo; with none it is the colour in hand. The
+  inspector's Colour row for several colours says "N colours" and shows those
+  colours, none ringed; its All colours is named ("inspect_all_colours") with
+  any selection. `uxfixd probe` (`src/dev/uxfixd_probe.gd`, 1440 x 900, and
+  PROBE_SIZE=390x844 -- --phone) selects the car's 61 parts, presses Blue,
+  Undoes; checks the pickers, tile names and count line, and Simple's phone bar.
+- `part tiles' names` (`PartsDock.short_name`, `count_starts`, uxfixD): a name
+  longer than a tile's two lines loses the first words other listed parts
+  share ("…Gear 24 Tooth with 3 Axleholes"), never so far that it reads as
+  another's end; the whole name in the tooltip and, under a finger, held
+  0.5 s in the line over the tiles. The count line says "N parts · M more",
+  the rest of it on hover. Checked by `uxfixd probe` ("gear 24", "2x4").
 - `a part made while the library is read` (`src/parts/part_library.gd`,
   `PartLibrary.begin_reading`, `bind`, `here`; libread 2026-11-28): every
   worker that reads the library reads a version of it, its own object

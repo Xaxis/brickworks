@@ -423,6 +423,12 @@ func _show_tree() -> bool:
 		await _frames(20)
 	if not _shell.outliner.is_open():
 		_shell.outliner.set_open(true)
+	# At a desk the tree is the left panel's Model tab (studio2): shown as a
+	# person shows it; left on Parts the tree was never in sight (uxfixG).
+	var frame: Node = _main.get("_frame") as Node
+	var left: Control = frame.get("left") as Control if frame != null else null
+	if left != null and left.is_visible_in_tree() and str(left.call("chosen")) != "Model":
+		left.call("choose", "Model")
 	await _frames(20)
 	_outliner = _shell.outliner
 	_tree = _outliner.get("_tree")
@@ -468,7 +474,8 @@ func _set_scroll(share: float) -> void:
 func _row_at(place: String) -> String:
 	var shown: Dictionary = _in_sight()
 	var keys: Array = shown.keys().filter(func(m: String) -> bool:
-		return not m.is_empty() and not m.begins_with(Outliner.SUGGESTION) and m != Outliner.SUGGESTED)
+		return not m.is_empty() and not m.begins_with(Outliner.SUGGESTION) and m != Outliner.SUGGESTED \
+			and not m.begins_with(Outliner.KIND))
 	keys.sort_custom(func(a: String, b: String) -> bool:
 		return (shown[a] as Rect2).position.y < (shown[b] as Rect2).position.y)
 	if keys.is_empty():

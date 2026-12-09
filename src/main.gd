@@ -2801,6 +2801,8 @@ func _ready() -> void:
 	# made, and so before its parts bin asks for any of its own.
 	_ask_early_model()
 	_build_ui()
+	# Offline heard from the page as it happens (Online: the app bar's mark).
+	Online.watch_page()
 	# Told their keys before the menus' commands were learned (the view
 	# cube's Fit), told them again (Keymap.tell).
 	Keymap.retell(self)
@@ -2839,12 +2841,24 @@ func _ready() -> void:
 	var wanted: String = _argument("--model")
 	var given: String = TabSession.given_file()
 	var placed: int = 0
-	if not stress.is_empty():
-		placed = _build_stress(stress.to_int())
-	elif not wanted.is_empty():
+	var link_missed: bool = false
+	if stress.is_empty() and not wanted.is_empty():
 		placed = _open(wanted)
 		if not _store.not_opened.is_empty():
 			push_error("could not open %s: %s" % [wanted, _store.not_opened])
+			# Said, never a blank Untitled with no word (uxaudit4 item 4); and
+			# no tab made for a model that is not there: what was open comes
+			# back, or a first visit's plain new model, as with no link at all
+			# (polish5). It opened a tab named "No model at this link" over an
+			# empty plate, and the window's other tabs were not brought back.
+			_link_led_nowhere(wanted, _store.not_opened)
+			wanted = ""
+			placed = 0
+			link_missed = true
+	if not stress.is_empty():
+		placed = _build_stress(stress.to_int())
+	elif not wanted.is_empty():
+		pass
 	elif not given.is_empty():
 		placed = await _open_given(given)
 	else:
@@ -2903,6 +2917,11 @@ func _ready() -> void:
 		_start_bare = placed == 0 and not empty and _start_wanted()
 		if _start_bare:
 			_store.begin(ModelStore.UNTITLED)
+		# A link to a model that is not there, with nothing of theirs here:
+		# the plain new model under its notice, never the example car.
+		if placed == 0 and not empty and not _start_bare and link_missed:
+			_store.begin(ModelStore.UNTITLED)
+			empty = true
 		if placed == 0 and not empty and not _start_bare:
 			placed = _open(SAMPLE_MODEL)
 			_sample_untouched = placed > 0
@@ -2989,6 +3008,7 @@ func _ready() -> void:
 		_updater.begin()
 	_maybe_copy()
 	_maybe_share()
+	_maybe_open_settings()
 	_maybe_open_library()
 	_maybe_fill_bin()
 	_maybe_join_together()
@@ -4058,6 +4078,7 @@ func _on_account_changed() -> void:
 	_look_for_pins()
 	_maybe_copy()
 	_maybe_share()
+	_maybe_open_settings()
 	_maybe_join_together()
 	# Signed out: what the first screen asked as them goes with it, the pins
 	# asked ahead of its rows too.
@@ -4219,7 +4240,7 @@ func _keep_watched(watched: Dictionary) -> void:
 	var seen: String = "Nobody watched it" if peak == 0 else "1 person watched it" if peak == 1 \
 		else "%d people watched it" % peak
 	if _store.share_id.is_empty() or not _viewing.is_empty() or not _built:
-		_bar.say("%s. Share progress keeps where it got to as a version in the model's log." % seen)
+		_bar.say("%s. Share progress keeps it as a version in the model's log." % seen)
 		return
 	_share_panel.open()
 	_bar.say("%s. Sharing its progress as a version in the model's log." % seen)
@@ -4571,7 +4592,7 @@ func _say_selected(count: int, whole: String) -> void:
 	if count == 0:
 		_bar.say_fact("")
 	elif of_all > count:
-		_bar.say_hint("%s selected, %d of its %d parts on at this step — double-click edits inside a sub-assembly"
+		_bar.say_hint("%s selected, %d of its %d parts on at this step"
 			% [Assemblies.label(whole), count, of_all])
 	elif not whole.is_empty():
 		# A click took a sub-assembly whole: which, and the way to one
@@ -6056,11 +6077,21 @@ func _maybe_copy() -> void:
 		return
 	var name: String = _store.title
 	if not _asked_open:
-		_bar.say("copying the shared model…")
+		_bar.say("Copying the shared model…")
 		var answer: Dictionary = await _shared.fetch(_copying, _viewing_version)
 		if int(answer["code"]) != 200 or not answer["body"] is Dictionary:
 			_set_address("")
-			_bar.say("could not copy it: " + SharedModels.trouble(answer, "Brickworks did not answer"))
+			# The error pattern (ModelBar.trouble): a link to nothing says so
+			# with See the gallery; Brickworks not answering, with Retry.
+			var code: int = int(answer["code"])
+			if code == 404 or code == 410:
+				_link_led_nowhere(_copying)
+			else:
+				_bar.trouble("copy_link", "%s %s" % [tr("The shared model could not be copied."),
+					SharedModels.trouble(answer, tr("Brickworks did not answer as it should."))],
+					tr("Retry"), func() -> void:
+						_copy_started = false
+						_maybe_copy(), "", true)
 			return
 		var shared: Dictionary = answer["body"]
 		# Its lots' pictures for the studio's step bar, as the viewer's
@@ -6090,7 +6121,7 @@ func _maybe_copy() -> void:
 	var since: int = Time.get_ticks_msec()
 	while not _store.awaited.is_empty() and Time.get_ticks_msec() - since < 120000 \
 			and _store.model_now() == copy:
-		_bar.say("copying “%s” — %d parts on their way…" % [name, _store.awaited.size()])
+		_bar.say("Copying “%s” — %d parts on their way…" % [name, _store.awaited.size()])
 		await get_tree().create_timer(0.3).timeout
 	if _store.model_now() != copy:
 		_bar.say("“%s” was not copied into your models: another model was opened" % name)
@@ -6109,7 +6140,7 @@ func _maybe_copy() -> void:
 		return
 	var kept: String = _store.unused_name(name)
 	if not _store.save_as(kept):
-		_bar.say("could not save “%s” into your models: File › Save as… keeps it" % kept)
+		_bar.say("Could not save “%s” into your models: File › Save as… keeps it" % kept)
 		return
 	_asked_open = false
 	_copy_made = kept
@@ -6119,7 +6150,7 @@ func _maybe_copy() -> void:
 	_camera.frame(_built_bounds())
 	if _offer != null:
 		_offer.visible = false
-	_bar.say("“%s” is in your models now, yours to change — the shared one stays as it was; %s"
+	_bar.say("“%s” is in your models now, yours to change — %s"
 		% [kept, ModelBar.credit_words(_store.credit)])
 	await _offer_first_acts(kept, person)
 
@@ -6150,7 +6181,7 @@ func _not_copied(shared: Dictionary, name: String, result: Dictionary) -> void:
 	# own work on the baseplate stays as it was.
 	if car_untouched():
 		clear_model()
-	_bar.say("could not copy “%s”" % name)
+	_bar.say("“%s” could not be copied." % name)
 	if _restore_notice != null:
 		_restore_notice.tell(said)
 
@@ -6358,11 +6389,11 @@ func _maybe_fill_bin() -> void:
 	_set_address("")
 	var shown: int = await _bin.build_from(PackedStringArray([number]))
 	if shown == 0:
-		_bar.say("could not find set %s's parts: %s" % [number, _bin.trouble])
+		_bar.say("Could not find set %s's parts: %s" % [number, _bin.trouble])
 		return
 	if _bin_dock != null and not _bin_dock.is_open():
 		_bin_dock.set_open(true)
-	_bar.say("building from the parts of %s: %d kinds of part" % [_bin.set_showing(), shown])
+	_bar.say("Building from the parts of %s: %d kinds of part" % [_bin.set_showing(), shown])
 
 
 ## A model of the library opened in this tab (?library=<id>, from
@@ -6393,12 +6424,12 @@ func _maybe_open_library() -> void:
 	# again, or ask again what the person said no to.
 	if entry.is_empty():
 		_set_address("")
-		_bar.say("could not open it: %s" % _model_library.trouble)
+		_bar.say("Could not open it: %s" % _model_library.trouble)
 		return
 	var title: String = ModelLibrary.title_of(entry)
 	if not str(got["error"]).is_empty():
 		_set_address("")
-		_bar.say("could not open %s: %s" % [title, got["error"]])
+		_bar.say("Could not open %s: %s" % [title, got["error"]])
 		return
 	if not await _bar.ask_to_replace("“%s”" % title, by):
 		_set_address("")
@@ -6412,14 +6443,14 @@ func _maybe_open_library() -> void:
 	# those on their way may be the last model's.
 	if not str(result["error"]).is_empty():
 		_set_address("")
-		_bar.say("could not open %s: %s" % [title, result["error"]])
+		_bar.say("Could not open %s: %s" % [title, result["error"]])
 		return
 	_store.credit = ModelLibrary.credit_of(entry)
 	_store.touch()
 	# Opened, the address lets it go only once this tab's storage holds it.
 	_address_once_kept("")
 	_bar.opened.emit(placed)
-	_bar.say("opened %s — %s%s%s" % [title, ModelBar.credit_words(_store.credit),
+	_bar.say("Opened %s — %s%s%s" % [title, ModelBar.credit_words(_store.credit),
 		ModelBar.left_out_words(result, false), ModelBar.looks_words(_store)])
 	# An official set, as it is: only a part with no file is asked about.
 	_bar.offer_moved(false)
@@ -8417,7 +8448,7 @@ func _load_journal(view: DocView, entry: Dictionary) -> int:
 		else:
 			_camera.put_state(view.camera)
 	if text.is_empty() and _bar != null:
-		_bar.say("could not bring back “%s”: its work was not kept" % str(entry.get("title", ModelStore.UNTITLED)))
+		_bar.say("Could not bring back “%s”: its work was not kept" % str(entry.get("title", ModelStore.UNTITLED)))
 	_show_tabs()
 	return placed
 
@@ -8485,7 +8516,7 @@ func _drop_view(view: DocView) -> void:
 		_docs.show_view(next)
 		_docs.remove(view, home)
 	_show_tabs()
-	_bar.say("closed “%s”" % title)
+	_bar.say("Closed “%s”" % title)
 
 
 ## [param view], shown, about to close: its work as it stands written to a
@@ -8513,7 +8544,7 @@ func _remember_closed(view: DocView) -> void:
 ## its file, its camera.
 func reopen_closed() -> void:
 	if _closed.is_empty():
-		_bar.say("no closed tab to reopen")
+		_bar.say("No closed tab to reopen")
 		return
 	# Once an open under way in the tab shown has landed (show_tab).
 	await _bar.until_landed()
@@ -8521,7 +8552,7 @@ func reopen_closed() -> void:
 		return
 	var entry: Dictionary = _closed.pop_back()
 	if not _journal_ours(str(entry.get("journal", ""))):
-		_bar.say("could not reopen “%s”: its work was not kept" % str(entry.get("title", "")))
+		_bar.say("Could not reopen “%s”: its work was not kept" % str(entry.get("title", "")))
 		_keep_tabs()
 		return
 	_document_for_open()
@@ -8530,7 +8561,7 @@ func reopen_closed() -> void:
 	view.doc.restoring = true
 	_show_tabs()
 	await _load_journal(view, entry)
-	_bar.say("reopened “%s”" % _title_of(view))
+	_bar.say("Reopened “%s”" % _title_of(view))
 
 
 ## The tab [param step] along from the one shown (1 the next, -1 the one
@@ -8554,7 +8585,7 @@ func show_tab(view: DocView) -> void:
 		if _tab_wanted == null:
 			_tab_wanted_at = Time.get_ticks_msec()
 		_tab_wanted = view
-		_bar.say("showing “%s” once this model is open" % _title_of(view))
+		_bar.say("Showing “%s” once this model is open" % _title_of(view))
 		return
 	_tab_wanted = null
 	_docs.show_view(view)
@@ -8614,8 +8645,10 @@ func open_tab_sheet() -> void:
 
 
 func _build_ui() -> void:
-	# Before anything reads it: /app?assistant=on.
+	# Before anything reads it: /app?assistant=on. And /app?settings=general,
+	# for once the window is up.
 	_assistant_from_address()
+	_settings_from_address()
 	# What is compiled on a worker after the start waits for the first pick's
 	# warm-up, which the web's studio runs once it is up (_after_pick_warm).
 	_pick_warm_due = OS.has_feature("web") and _renders_when_idle and _viewing.is_empty()
@@ -8886,7 +8919,7 @@ func _build_ui() -> void:
 	_builder.picked.connect(func(part_id: String, color_code: int) -> void:
 		_bin.show_held(part_id, color_code)
 		_refresh_preview()
-		_bar.say("picked %s" % _part_said(part_id)))
+		_bar.say("Picked %s" % _part_said(part_id)))
 
 	_bin.part_chosen.connect(_on_part_chosen)
 	_bin.chose_by_keyboard.connect(_on_part_chosen_by_keys)
@@ -9353,9 +9386,9 @@ func _build_ui() -> void:
 		if _picking_reference:
 			if _assistant.remember_reference(image):
 				_chat.references_are(_assistant.references.size())
-				_bar.say("kept — the proportions will be measured off it")
+				_bar.say("Kept — the proportions will be measured off it")
 			else:
-				_bar.say("could not read that picture")
+				_bar.say("Could not read that picture")
 			return
 		_mosaic_source = image
 		# make_art's picture: the assistant is given it as it is made.
@@ -9789,8 +9822,7 @@ func _build_ui() -> void:
 	_store.renamed_save.connect(_called_now)
 	_cloud.deleted_elsewhere.connect(func(name: String) -> void:
 		if _store.title == name and not _store.example:
-			_bar.say(("“%s” was deleted in another browser or on another device. The one on "
-				+ "the baseplate is kept: Save keeps it again.") % name))
+			_bar.say("“%s” was deleted elsewhere. Save keeps the one here." % name))
 	add_child(_cloud)
 	# File, Open, Rename or delete saved models… (src/ui/saved_models_dialog.gd),
 	# and the offer of it when the account is full (src/ui/account_full_offer.gd).
@@ -9867,9 +9899,14 @@ func _build_ui() -> void:
 	_account_panel.show_claude(ShellPrefs.assistant_shown())
 	if _connector_made != null:
 		_account_panel.use_connector(_connector_made)
-	# A dialog over the model (a sheet on a phone), closed by its × and
-	# Escape (BwPanel), as tall as what it says.
+	# A menu on the face (BwPopover), or More's sheet on a phone (BwPanel),
+	# closed by its × and Escape; its rows run the app's own commands.
 	BwPanel.hold(self, "Your account", _account_panel, AccountPanel.WIDE)
+	_account_panel.anchor = _bar.account_button()
+	_account_panel.command_wanted.connect(func(command: String) -> void:
+		if _layer == &"simple" and _simple != null and bool(_simple.call("run_command", command)):
+			return
+		_shell.run(command))
 	_bar.account_wanted.connect(_account_panel.open)
 	_account_panel.feed_counted.connect(_bar.show_feed_count)
 	# Account wears the face of whoever is signed in, as the deployment says.
@@ -10037,7 +10074,7 @@ func _make_assistant() -> void:
 		# over the connector did. Only the app's own designs go up.
 		if not _driven and not _out_of_view and not _session_at_work() \
 				and _playback.play_new(_assistant.fresh_ids):
-			_bar.say("building…"))
+			_bar.say("Building…"))
 	# A draft appears as it is; it is about to be replaced, so animating
 	# it would be an assembly that never finishes.
 	_assistant_made.sketched.connect(func(count: int) -> void:
@@ -10048,7 +10085,7 @@ func _make_assistant() -> void:
 		_watch_view()
 		if _out_of_view:
 			_camera.frame(_built_bounds())
-		_bar.say("working — %d bricks so far" % count))
+		_bar.say("Working — %d bricks so far" % count))
 	# What the slow frames were busy with, on the web (_watch_own_frames).
 	if OS.has_feature("web"):
 		_assistant_made.progress.connect(func(note: String) -> void:
@@ -10446,7 +10483,7 @@ func _make_elements() -> void:
 			_parts_dock.call("show_made", part_id)
 		_on_part_chosen(part_id)
 		var info: PartLibrary.PartInfo = _library.parts.get(part_id)
-		_bar.say("made %s — it is in the parts bin under Custom" % (
+		_bar.say("Made %s — it is in the parts bin under Custom" % (
 			PartWords.english(info.name) if info != null else part_id)))
 
 
@@ -10990,7 +11027,7 @@ func _export_booklet(to: String = "", job: Working.Job = null, skip: Variant = n
 		var leave: Dictionary = skip if skip is Dictionary else _store.scenery
 		if not _world.bricks().any(func(brick: BrickWorld.Brick) -> bool:
 				return not leave.has(brick.id)):
-			_bar.say("nothing to write instructions for")
+			_bar.say("Nothing to write instructions for")
 			return "nothing to write instructions for"
 		# How the booklet draws the model's plastic, built while the dialog
 		# is up (BookletMaker.warm): built in its first picture, it was a
@@ -11232,7 +11269,7 @@ func save_booklet_as(kind: String, to: String = "") -> String:
 		_bar.say(said)
 		return said
 	if not ok:
-		_bar.say("could not write %s" % written)
+		_bar.say("Could not write %s" % written)
 		return "could not write %s" % written
 	SaveTo.wrote(written)
 	var line: String = "wrote %s, %d pages in %.1f s: %s%s" % [written.get_file(), pages, seconds,
@@ -11372,7 +11409,7 @@ func _brickify_booklet(path: String, title: String) -> void:
 ## The Instructions button, on the toolbar and on the timeline.
 func _booklet_wanted() -> void:
 	if _booklet_busy():
-		_bar.say("already drawing the booklet…")
+		_bar.say("Already drawing the booklet…")
 		return
 	# A shared model's booklet is of the model as it was built.
 	if _share_view != null and _share_view.played:
@@ -11449,7 +11486,7 @@ func _build_mosaic(options: Mosaic.Options) -> void:
 	# Laid as the intent that asked for it, past its waits (Builder.carry):
 	# in another model opened meanwhile nothing of it runs.
 	var by: Builder.Intent = Builder.carry()
-	_bar.say("laying it out…")
+	_bar.say("Laying it out…")
 	await get_tree().process_frame
 
 	# What the dialog worked out for these choices, rather than the same
@@ -11458,7 +11495,7 @@ func _build_mosaic(options: Mosaic.Options) -> void:
 	if laid == null:
 		laid = Mosaic.make(_mosaic_source, options, _library)
 	if laid.plates.is_empty():
-		_bar.say("nothing to lay out")
+		_bar.say("Nothing to lay out")
 		return
 	# On the web the larger plates may be fetched rather than shipped.
 	await Mosaic.fetch(laid, _library)
@@ -11518,7 +11555,7 @@ func _build_art(options: RefCounted) -> void:
 		art = Later.script(&"MosaicArt").make(_mosaic_source, options, _library)
 	if art.placements.is_empty():
 		job.end()
-		_bar.say("nothing to lay out")
+		_bar.say("Nothing to lay out")
 		return
 	# On the web most of these parts are fetched rather than shipped. Those
 	# shipped are read a kind at a time first, the frame given back between:
@@ -11663,7 +11700,8 @@ var _frame_folded_left: bool = false
 ## puts it back as it was. Kept on this device (ShellPrefs.assistant_shown).
 ## Turned on, its column opens: it was asked for.
 func set_assistant(on: bool) -> void:
-	ShellPrefs.put("assistant", "on" if on else "off")
+	# In a browser, the site's choice too (ShellPrefs.choose_assistant).
+	ShellPrefs.choose_assistant("on" if on else "off")
 	ShellPrefs.put("assistant_offered", true)
 	if _offer != null:
 		_offer.visible = false
@@ -12060,7 +12098,7 @@ func _assistant_from_address() -> void:
 	var asked: String = _argument("--assistant")
 	if not asked in ["on", "off"]:
 		return
-	ShellPrefs.put("assistant", asked)
+	ShellPrefs.choose_assistant(asked)
 	ShellPrefs.put("assistant_offered", true)
 	if asked == "on":
 		ShellPrefs.put("assistant_open", true)
@@ -12071,6 +12109,41 @@ func _assistant_from_address() -> void:
 			here.searchParams.delete("assistant");
 			history.replaceState(history.state, "", here.pathname + here.search + here.hash);
 		})()""", true)
+
+
+## The Settings page the address asks for (/app?settings=general), to open
+## once the window is up ([method _maybe_open_settings]); "" for none.
+var _settings_asked: String = ""
+
+
+## /app?settings=general (navigation, appearance, sound, assistant, updates):
+## the site's Settings links each page of the studio's, which opens at it
+## once the window is up and the person in, as /app?share opens Share. The
+## parameter is taken off the address as [method _assistant_from_address]
+## takes its own. --settings=sound on the desktop.
+func _settings_from_address() -> void:
+	var asked: String = _argument("--settings").to_lower()
+	if RegEx.create_from_string("^[a-z-]{1,24}$").search(asked) == null:
+		return
+	_settings_asked = asked
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("""(function () {
+			var here = new URL(location.href);
+			here.searchParams.delete("settings");
+			history.replaceState(history.state, "", here.pathname + here.search + here.hash);
+		})()""", true)
+
+
+## Settings opened at the page the address asked for: once the window's
+## model is back and the account lets the person in (ControlsDialog.open_at,
+## which takes General for a page it does not have).
+func _maybe_open_settings() -> void:
+	if _settings_asked.is_empty() or not _first_open_done or not _viewing.is_empty() \
+			or _account == null or not _account.lets_in():
+		return
+	var asked: String = _settings_asked
+	_settings_asked = ""
+	_controls.open_at(asked)
 
 
 ## Fit the panels to the window, and decide how it shares them out.
@@ -12594,9 +12667,7 @@ func _mount_selection_card() -> void:
 	_selection_card.thumbnails = _thumbnails
 	_selection_card.all_colours = _all_colours_shown
 	_selection_card.colours_total = func() -> int: return _bin.colour_total if _bin != null else 0
-	_selection_card.paint = func(code: int) -> void:
-		_on_color_chosen(code)
-		_on_swatch_pressed(code)
+	_selection_card.paint = pick_colour
 	_selection_card.pin_note = _pin_note
 	var holder: Control = _side.get_parent()
 	# The inspector (studio2): the card, the selection's actions and the
@@ -12636,53 +12707,75 @@ func _all_colours_shown() -> void:
 		_open_colours(_selection_card.controls_by_name().get("inspect_all_colours"))
 
 
-## Every colour, the colour grid with its search, in a popover by
-## [param anchor] (the card's All, the parts' swatch): under the frame the
-## right column has no colour section of its own (the lead, 12-06). The
-## grid is the bin's, lent to the popover and given back as it closes.
-##
-## The one colour picker every desktop path opens (allcolours, 12-07): titled,
-## with its ×; the section's own fold head left out of it (pressed in the
-## popover it folded the grid away and left a strip, its header alone); as
-## tall as the window has room for, its grid scrolling; and a colour clicked,
-## or Enter in its search, takes it and puts the picker away.
+## All colours: the one colour picker (ColourPicker) in a popover by
+## [param anchor] (the inspector's All colours, the palette's), titled as the
+## link that opens it, with its ×; as tall as the window has room for, its
+## lists scrolling under its search; a colour clicked, or Enter in its
+## search, taken by the one rule ([method pick_colour]) and the picker put
+## away. It was the hidden bin's grid lent to a popover: 14-unit squares, no
+## names, and an "Older colours too" row with no control (uxaudit4 item 1).
 func _open_colours(anchor: Control) -> void:
-	if _bin == null or _bin.colours == null or anchor == null or not anchor.is_visible_in_tree():
+	if anchor == null or not anchor.is_visible_in_tree() or _library == null:
 		return
-	# The grid's box: the section's header row's own box.
-	var head: Control = _bin.colours.section_head
-	var box: Control = head.get_parent().get_parent() as Control
-	if box == null or box.get_parent() != _bin.colours:
-		BwPopover.close_any()
-		return
-	if not _bin.colours.is_open():
-		_bin.colours.set_open(true)
-	_bin.colours.remove_child(box)
-	head.visible = false
-	# Its own size: the grid's height was the hidden section's, two rows. No
-	# taller than the window has room for with the title row and its face.
+	var picker := ColourPicker.new()
+	picker.library = _library
+	# What the part in hand (or the one selected) comes in, first.
+	if _swatch_paints():
+		# What is selected is what a colour paints: its part's colours lead
+		# only where it is all one part (61 of the car's were "Brick 2×4
+		# comes in", the part last in hand).
+		var facts: SelectionFacts = SelectionFacts.of(_builder, _world, _library)
+		picker.part = str(facts.kinds.keys()[0]) if facts.is_whole() and facts.kinds.size() == 1 else ""
+	elif _bin != null:
+		_bin.about_part(_builder.held_part)
+		var info: PartLibrary.PartInfo = _bin.call("_subject")
+		picker.part = info.id if info != null else _builder.held_part
+	if _bin != null:
+		# "Only parts made in it": the browser lists by the bin's box.
+		picker.only_made = _bin.get("_only_made")
+	picker.chosen = _colour_in_use()
+	# No taller than the window has room for with the title row and its face.
 	var room: float = get_viewport().get_visible_rect().size.y - BwPopover.EDGE * 2.0 - COLOURS_CHROME
-	box.custom_minimum_size = Vector2(COLOURS_SIZE.x, clampf(room, COLOURS_LEAST, COLOURS_SIZE.y))
-	var popover: BwPopover = BwPopover.open_at(anchor, box, tr("Colour"), true)
-	var taken := func(_code: int) -> void: popover.close()
-	_bin.swatch_pressed.connect(taken)
-	popover.closed.connect(func() -> void:
-		_bin.swatch_pressed.disconnect(taken)
-		if box.get_parent() != null:
-			box.get_parent().remove_child(box)
-		box.custom_minimum_size = Vector2.ZERO
-		head.visible = true
-		_bin.colours.add_child(box))
-	# What the part in hand (or the one selected) comes in, first; and the
-	# keys in its search, a colour found by typing its name.
-	_bin.fresh_palette()
-	_bin.focus_colour_find.call_deferred()
+	picker.custom_minimum_size = Vector2(COLOURS_SIZE.x, clampf(room, COLOURS_LEAST, COLOURS_SIZE.y))
+	var popover: BwPopover = BwPopover.open_at(anchor, picker, tr("All colours"), true)
+	_colour_picker = picker
+	picker.picked.connect(func(code: int) -> void:
+		pick_colour(code)
+		popover.close())
+	# The keys in its search, a colour found by typing its name.
+	picker.focus_search.call_deferred()
 
 
-## The colour popover's size: the search beside All, and the grid's groups
-## (the part's own colours, Solid, Transparent, …) to scroll through; at
-## least, in a short window; and what its title row and face take.
-const COLOURS_SIZE := Vector2(340.0, 420.0)
+## The picker in sight (All colours), for a check and the keys; null when shut.
+var _colour_picker: ColourPicker
+
+
+## The colour a picker lights as the one in use: the selection's, where it is
+## all one colour; none for several; else the colour in hand.
+func _colour_in_use() -> int:
+	if not _swatch_paints():
+		return _builder.held_color
+	var facts: SelectionFacts = SelectionFacts.of(_builder, _world, _library)
+	if facts.is_whole() and facts.colours.size() == 1:
+		return int(facts.colours.keys()[0])
+	return -1
+
+
+## A colour pressed in any picker, palette or swatch row: with parts selected
+## it paints them (one undo, Edit's Paint), with none (or a part in hand) it
+## is the colour for the next part. One rule everywhere: the desk's palette
+## only changed the colour in hand while the phone's sheet painted (61
+## selected + Blue = nothing, uxaudit4 item 1).
+func pick_colour(code: int) -> void:
+	SimpleTray.used_colour(code)
+	_on_color_chosen(code)
+	_on_swatch_pressed(code)
+
+
+## The colour popover's size: the search, and the lists (Recent, the part's
+## own colours, Solid, Transparent, …) to scroll through, five named swatches
+## across; at least, in a short window; and what its title row and face take.
+const COLOURS_SIZE := Vector2(360.0, 460.0)
 const COLOURS_LEAST := 220.0
 const COLOURS_CHROME := 64.0
 
@@ -12725,9 +12818,7 @@ func _inspect_on_phone() -> void:
 	var card: ScrollContainer = SelectionCardScript.new()
 	card.shell = _shell
 	card.thumbnails = _thumbnails
-	card.paint = func(code: int) -> void:
-		_on_color_chosen(code)
-		_on_swatch_pressed(code)
+	card.paint = pick_colour
 	card.pin_note = _pin_note
 	card.custom_minimum_size = Vector2(0, Phone.px(get_viewport(), 360.0))
 	sheet.body().add_child(card)
@@ -12749,10 +12840,13 @@ func _find_colour() -> void:
 	# the selection's colour is (studio2): the bar at the selection is gone.
 	var at_card: Control = _selection_card.controls_by_name().get("inspect_all_colours") \
 		if _selection_card != null else null
+	# The picker's own search has the keys (_open_colours).
 	if at_card != null and at_card.is_visible_in_tree():
 		_open_colours(at_card)
+		return
 	elif _selection_card != null and parts_dock() != null:
 		_colours_for_parts()
+		return
 	elif _bin.colours != null and _props_dock != null and _props_dock.is_ancestor_of(_bin.colours):
 		_colours_for_parts()
 	elif _bin_dock != null:
@@ -13431,7 +13525,7 @@ func _toggle_parts() -> void:
 		return
 	_inventory_held()
 	if not _inventory.show_for(_world, _library, _store.scenery, _bar.model_name()):
-		_bar.say("nothing to list yet")
+		_bar.say("Nothing to list yet")
 
 
 ## The parts list with its find to type into: Edit, Select by, Part number
@@ -13439,7 +13533,7 @@ func _toggle_parts() -> void:
 func _find_parts() -> void:
 	_inventory_held()
 	if not _inventory.show_finding(_world, _library, _store.scenery, _bar.model_name()):
-		_bar.say("nothing to find yet")
+		_bar.say("Nothing to find yet")
 
 
 # -- swapfind (APP_UX8 #9): Edit › Find and replace… -----------------------------
@@ -13555,7 +13649,7 @@ func _inventory_held() -> void:
 ## is seen between them.
 func _show_weak(ids: Array, around: Array) -> void:
 	if _verbs.select_found(ids) == 0:
-		_bar.say(Keymap.filled("it is hidden or locked — {show_all|shows everything}, {unlock|unlocks it}"))
+		_bar.say(Keymap.filled("Hidden or locked — {show_all|shows everything}, {unlock|unlocks it}"))
 		return
 	var box: AABB = _selection_bounds()
 	for id: Variant in around:
@@ -13582,13 +13676,13 @@ func _show_found(ids: PackedInt64Array, what: String) -> void:
 	var count: int = _verbs.select_found(Array(ids))
 	var left: int = ids.size() - count
 	if count == 0:
-		_bar.say(Keymap.filled("%s: %s hidden or locked — {show_all|shows everything}, {unlock|unlocks it}") % [
-			what, "it is" if left == 1 else "all %d are" % left])
+		_bar.say(Keymap.filled("%s hidden or locked — {show_all|shows everything}, {unlock|unlocks it}") % [
+			"It is" if left == 1 else "All %d are" % left])
 		return
 	_camera.frame(_selection_bounds())
 	# One part buried in a building is selected and still out of sight:
 	# x-ray is the way to see it.
-	_bar.say("selected %d: %s%s — I sees through to %s" % [count, what,
+	_bar.say("Selected %d: %s%s — I sees through to %s" % [count, what,
 		"" if left == 0 else " (%d more hidden or locked)" % left,
 		"it" if count == 1 else "them"])
 
@@ -13717,7 +13811,7 @@ func _show_put_unseen() -> void:
 	if last == null:
 		return
 	_steps.refresh(last.number, last.callout_step if last.callout > 0 else 0, _steps.steps())
-	_bar.say("moved %s to step %d" % [Builder._many(ids.size()), last.number])
+	_bar.say("Moved %s to step %d" % [Builder._many(ids.size()), last.number])
 
 
 ## The last step that holds any of [param ids], where some of them are past
@@ -13782,7 +13876,7 @@ func open_flex() -> void:
 func reshape_flex() -> void:
 	var path: String = _flex.selected_item()
 	if path.is_empty() or not _flex.reshape(path):
-		_bar.say("select a hose, a tube or a chain first")
+		_bar.say("Select a hose, a tube or a chain first")
 
 
 func can_reshape_flex() -> bool:
@@ -13977,7 +14071,7 @@ func _hold_figure(figure: Minifig) -> void:
 	for part_id: String in figure.part_ids():
 		if not _library.is_resident(part_id) and _library.request_mesh(part_id, true):
 			fetching += 1
-	_bar.say(Keymap.filled("placing %s — point at a stud, {rotate_held|to turn}, click to stand it there, Esc to stop%s")
+	_bar.say(Keymap.filled("Placing %s — click a stud, {rotate_held|turns it}, Esc stops%s")
 		% [figure.name, " (fetching %d parts…)" % fetching if fetching > 0 else ""])
 	_refresh_preview()
 
@@ -14010,7 +14104,7 @@ func _on_part_chosen(part_id: String) -> void:
 		# does nothing, which reads as the app being broken rather than
 		# as the app waiting — and on a slow connection that is several
 		# seconds of it.
-		_bar.say("fetching %s…" % _part_said(part_id))
+		_bar.say("Fetching %s…" % _part_said(part_id))
 	_refresh_preview()
 
 
@@ -14055,6 +14149,9 @@ func parts_dock() -> Control:
 	_parts_dock.part_chosen.connect(_on_part_chosen)
 	_parts_dock.chose_by_keyboard.connect(_on_part_chosen_by_keys)
 	_parts_dock.color_chosen.connect(_on_color_chosen)
+	# A swatch of its palette pressed paints what is selected, as everywhere
+	# (pick_colour): it only set the colour in hand (uxaudit4 item 1).
+	_parts_dock.swatch_pressed.connect(_on_swatch_pressed)
 	_parts_dock.part_drag_moved.connect(_on_part_drag_moved)
 	_parts_dock.part_dropped.connect(_on_part_dropped)
 	# A construction from Techniques held whole, as the bin's is.
@@ -14133,7 +14230,7 @@ func _on_part_failed(part_id: String, why: String) -> void:
 	# Said out loud when it is the part someone is holding, because
 	# otherwise clicking does nothing and nothing explains why.
 	if _builder != null and _builder.held_part == part_id:
-		_bar.say("could not load %s — %s" % [part_id, why])
+		_bar.say("Could not load %s — %s" % [part_id, why])
 	# And a model's parts that did not come, once, when nothing else of it is
 	# on its way: the model looked whole and was not.
 	var lost: int = _store.not_coming(part_id) if _store != null else 0
@@ -14239,8 +14336,37 @@ func _open(path: String) -> int:
 		_bar.say("%d bricks — fetching %d more…%s" % [placed, _store.awaited.size(),
 			ModelBar.unshown_words(_store)])
 	elif not ModelBar.unshown_words(_store).is_empty():
-		_bar.say("opened %s%s" % [_store.title, ModelBar.unshown_words(_store)])
+		_bar.say("Opened %s%s" % [_store.title, ModelBar.unshown_words(_store)])
 	return placed
+
+
+## The site's words for a link that leads nowhere (web/m.html's "There is no
+## model at this link", with See the gallery), the app's own now.
+const LINK_NOWHERE := "There is no model at this link."
+
+
+## A model the address named ([param wanted]: the page's ?model=, a copy's
+## link, the desktop's --model) that did not open ([param why]): said on the
+## error pattern (ModelBar.trouble), the bell's list opened under it once the
+## studio shows, never a blank Untitled with no word (uxaudit4 item 4). No
+## tab is made or named for it: the window keeps what it had open, or a
+## first visit's plain new model, and the notice says it (polish5).
+func _link_led_nowhere(wanted: String, why: String = "") -> void:
+	var detail: String = tr("The link may be mistyped, or cut short.")
+	if not why.is_empty() and why not in ["that is not an LDraw file", "there is no such file"]:
+		detail = "%s %s" % [detail, ModelBar.not_opened_words(wanted, why)]
+	_bar.trouble("link", tr(LINK_NOWHERE), tr("See the gallery"), func() -> void:
+		Outside.open_link(Deployment.api_base() + "/gallery"), detail)
+	# Read where it is kept: the bell's list under it, once the page's screen
+	# has lifted and the studio is what shows.
+	get_tree().create_timer(BELL_AFTER_TROUBLE).timeout.connect(func() -> void:
+		if _bar != null and BwDialog.newest() == null and Notices.items().any(
+				func(item: Dictionary) -> bool: return str(item["id"]) == "link"):
+			_bar.open_notices())
+
+
+## How long after the start the bell's list opens on a link's trouble, s.
+const BELL_AFTER_TROUBLE := 1.0
 
 
 ## A model the system handed the app to open (TabSession.given_file), read
@@ -14256,7 +14382,8 @@ func _open_given(path: String) -> int:
 	if str(made["error"]).is_empty():
 		result = await _store.open_text_fetched(Builder.carry(), str(made["text"]), path.get_file().get_basename())
 	if not str(result["error"]).is_empty():
-		_bar.say("could not open %s: %s" % [path.get_file(), result["error"]])
+		_bar.trouble("open_file", ModelBar.not_opened_words(path, str(result["error"])),
+			tr("Open another"), _bar._on_open, "", true)
 		printerr("could not open %s: %s" % [path, result["error"]])
 		return 0
 	var said: String = "opened %d parts" % int(result["placed"]) + ModelBar.left_out_words(result) \
@@ -14521,7 +14648,7 @@ func floor_part_of_model(part: bool) -> void:
 	if plates == 0:
 		return
 	_on_model_edited()
-	_bar.say(("The baseplate is part of the model: counted, saved and step 1 of the booklet."
+	_bar.say(("The baseplate is part of the model: counted, saved, in step 1."
 		if part else "The baseplate is the floor again: not counted, not saved."))
 
 
@@ -14576,8 +14703,7 @@ func _on_rebuilt(brick_count: int, batch_count: int, triangle_count: int) -> voi
 			_comma(brick_count), batch_count, _comma(triangle_count),
 			_comma(_placeable_parts())]
 	elif own == 0:
-		_counts_base = "Nothing built yet: pick a part, then click the %s" % (
-			"baseplate" if _store != null and _store.model_floor.is_plate() else "ground")
+		_counts_base = Outliner.empty_words(_store != null and _store.model_floor.is_plate())
 	else:
 		_counts_base = Language.count(own, "%s brick", "%s bricks") % _comma(own)
 	_weigh()
@@ -15244,7 +15370,10 @@ func _process_main(_delta: float) -> void:
 	var first_words: bool = _counts_base.begins_with("Nothing built yet") and controls_layer() == &"simple"
 	if _shell != null and _shell.status != null and controls_layer() != &"simple":
 		_shell.status.idle_words = ""
-	if first_words:
+	# An empty model's line said once, where the eye is (uxfixG): the Model
+	# tab says it while it shows (Outliner, its ModelEmpty), else this does.
+	# It was said three times at once, the tab, here and the inspector.
+	if first_words or _counts_base.begins_with("Nothing built yet") and _model_tab_shown():
 		line = ""
 	if _stats_shown:
 		line += " · fps %.0f" % Engine.get_frames_per_second()
@@ -15258,6 +15387,20 @@ func _process_main(_delta: float) -> void:
 	_counts.text = line
 	# No empty pill before the first count.
 	_counts.self_modulate.a = 0.0 if line.is_empty() else 1.0
+
+
+## Whether the model tree is in sight as a tab: the left panel's Model page at
+## a desk, the Parts sheet open on Model on a phone (uxfixG). An empty model
+## says what to do there and not on the status line as well.
+func _model_tab_shown() -> bool:
+	var left: Control = _frame.get("left") as Control if _frame != null else null
+	if left != null and left.is_visible_in_tree() and str(left.call("chosen")) == "Model":
+		return true
+	if _phone != null and str(_phone.get("_page")) == "Model":
+		var sheet: Variant = _phone.get("_parts")
+		return sheet != null and is_instance_valid(sheet) and bool(sheet.call("is_open"))
+	return false
+
 
 
 ## The palette the number keys reach for: a readable spread rather than
@@ -16029,7 +16172,7 @@ func _studio_start_now() -> Control:
 			_bar.say("Bringing “%s” from your account…" % path.get_file().get_basename())
 			await _cloud.looked
 			if not FileAccess.file_exists(path):
-				_bar.say("“%s” could not be brought from your account just now: try File › Open in a moment"
+				_bar.say("“%s” could not be brought from your account: try again in a moment"
 					% path.get_file().get_basename())
 				return
 		# Over work not saved, asked first as File › Open asks.
@@ -16617,7 +16760,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var unit: Variant = _verbs.assemblies.unit_path_of(_verbs.brick_at(button.position))
 			if unit != null and not str(unit).is_empty():
 				_verbs.assemblies.enter(str(unit))
-				_bar.say("editing %s — Esc when done" % Assemblies.label(str(unit)))
+				_bar.say("Editing %s — Esc when done" % Assemblies.label(str(unit)))
 		return
 
 	# A drag is never a placement.
@@ -16771,11 +16914,11 @@ func _on_touch_tool(what: String) -> void:
 		"rotate":
 			_builder.rotate_held(1)
 			_refresh_preview()
-			_bar.say("turned a quarter")
+			_bar.say("Turned a quarter")
 		"tip":
 			_builder.tip_held(1)
 			_refresh_preview()
-			_bar.say("on its %s" % _builder.held_face)
+			_bar.say("On its %s" % _builder.held_face)
 		"undo":
 			# The press, carried past the panel's own undo (Builder.carry): in
 			# another model opened meanwhile it undoes nothing, not even that open.
@@ -16791,7 +16934,7 @@ func _on_touch_tool(what: String) -> void:
 				_refresh_preview()
 				_on_model_edited()
 			elif not await _bar.reopen(true):
-				_bar.say("nothing to redo")
+				_bar.say("Nothing to redo")
 
 
 ## The room the phone's bars take along the top and the foot, kept clear by
@@ -17483,12 +17626,12 @@ func _nudge_by(cells: Vector3i) -> void:
 		_on_model_edited()
 		# At a step, the sub-assembly whole: said, its later parts too.
 		if _builder.riding_later > 0:
-			_bar.say("moved %s — %s" % [EditVerbs._parts(moved), _builder.riding_said()])
+			_bar.say("Moved %s — %s" % [EditVerbs._parts(moved), _builder.riding_said()])
 	else:
 		# A place a section out keeps said, and what is in the way lit, as a
 		# turn with no room lights it (EditVerbs.turn_by).
 		var why: String = _builder.refused_words()
-		_bar.say(why if not why.is_empty() else "no room that way")
+		_bar.say(why if not why.is_empty() else "No room that way")
 		if not why.is_empty() and not _builder.refused_by.is_empty() and _verbs != null:
 			_verbs.call("_flash", _builder.refused_by)
 
@@ -17522,7 +17665,7 @@ func _finish_box(add: bool) -> void:
 	var took: int = _builder.select_in(_marquee.box(),
 		_brick_on_screen.bind(_box_view), _marquee.takes_touching(), add)
 	_marquee.finish()
-	_bar.say("took %d" % took if took > 0 else "nothing in there")
+	_bar.say("Took %d" % took if took > 0 else "Nothing in there")
 
 
 ## Whether a point is over the interface, by the interface's own
@@ -17894,6 +18037,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_shell.run(command)
 	elif command.is_empty():
 		_key_pressed(key)
+	elif not _shell.assistant_shown and command in Shell.ASSISTANT_COMMANDS:
+		# The assistant off, its keys are no keys: Ctrl+Shift+K flashed
+		# "Asking Claude…" on the busy line before the command refused (12-06:
+		# AI quiet and opt-in).
+		return
 	else:
 		_shell.attend(command, _key_pressed.bind(key))
 
@@ -17986,7 +18134,7 @@ func _key_pressed(key: InputEventKey) -> void:
 			# Straight-on and back (O is the Orbit tool now). A CAD drawing
 			# is read square on; a model on a table is seen in perspective.
 			_camera.square_on(not _camera.is_square_on())
-			_bar.say("square on" if _camera.is_square_on() else "in perspective")
+			_bar.say("Square on" if _camera.is_square_on() else "In perspective")
 		KEY_R:
 			_builder.rotate_held(-1 if key.shift_pressed else 1)
 			_refresh_preview()
@@ -18057,11 +18205,11 @@ func _key_pressed(key: InputEventKey) -> void:
 				var painted: int = _builder.paint_selection(_builder.held_color)
 				if painted > 0:
 					_on_model_edited()
-					_bar.say("painted %d" % painted)
+					_bar.say("Painted %d" % painted)
 			elif not key.echo:
 				var tool: String = Keymap.listed("mode_paint")
-				_bar.say("select parts to paint them%s" % (", or click parts with the Paint tool (%s)"
-					% tool if not tool.is_empty() else ", or click parts with the Paint tool"))
+				_bar.say("Select parts to paint them, or click them with Paint (%s)" % tool
+					if not tool.is_empty() else "Select parts to paint them, or click them with Paint")
 		KEY_DELETE, KEY_BACKSPACE:
 			await _delete_selection()
 		KEY_G:
@@ -18083,7 +18231,7 @@ func _key_pressed(key: InputEventKey) -> void:
 					_camera.ray_normal(_pointer())):
 				_verbs.set_mode("place")
 				_on_model_changed()
-				_bar.say("lifted — click to put it down")
+				_bar.say("Lifted — click to put it down")
 				_refresh_preview()
 			elif lifting != 0 and not _builder.refused_lock.is_empty():
 				# Its twin in another copy is locked (Builder.lift_hovered).
@@ -18193,13 +18341,13 @@ func _key_pressed(key: InputEventKey) -> void:
 			# A figure lifted off the model goes back where it stood, as a
 			# carried selection does (figreview2 F2).
 			if _builder.is_holding_figure():
-				_bar.say("put back where it was" if _builder.drop_figure() else "")
+				_bar.say("Put back where it was" if _builder.drop_figure() else "")
 				_refresh_preview()
 				return
 			# So does a part lifted by X, whatever tool is on.
 			if _builder.holds_lifted_part():
 				_builder.put_hand_back()
-				_bar.say("put back where it was")
+				_bar.say("Put back where it was")
 				if _verbs != null:
 					_verbs.set_mode("select")
 				_refresh_preview()
@@ -18248,7 +18396,7 @@ func _touch_undo() -> void:
 		_refresh_preview()
 		_on_model_edited()
 	elif not await _bar.reopen():
-		_bar.say("nothing to undo")
+		_bar.say("Nothing to undo")
 
 
 ## Delete or Backspace: the selection taken off, said first when it is a
@@ -18263,7 +18411,7 @@ func _delete_selection() -> void:
 	var gone: int = removed if removed is int else 0
 	if gone > 0:
 		_on_model_edited()
-		_bar.say("removed %d" % gone)
+		_bar.say("Removed %d" % gone)
 	if job != null:
 		job.end()
 

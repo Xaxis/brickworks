@@ -2,7 +2,8 @@
 ## column beside the model, 288 wide (240 to 420 by dragging its edge), with
 ## three tabs along its top: Parts (the parts browser, PartsDock, with the
 ## colours at its foot), Model (the model tree, Outliner) and Steps (the
-## model's steps, a row each: a press shows the timeline on that step).
+## model's steps, StepsList: a row each with its picture and its parts, a press
+## shows the timeline on that step).
 ## Simple keeps Parts alone (set_simple).
 ##
 ## Its pages are the app's own controls lent to it: the parts browser, the
@@ -10,24 +11,26 @@
 extends PanelContainer
 
 const StudioLook := preload("res://src/ui/studio/studio_look.gd")
+const StepsListScript := preload("res://src/ui/studio/steps_list.gd")
 
 const PAGES: Array[String] = ["Parts", "Model", "Steps"]
 
-## The model's steps, for the Steps page: [Instructions.Step], worked out as
-## the page is shown and the model has changed; null for a model too big to
-## plan in a frame, whose steps the timeline works out.
-var plan_steps: Callable
-## The world, whose revision says the steps are worth working out again.
-var world: BrickWorld
-## A step's row pressed: the timeline shown on [param number].
+## Whose model the Steps page lists (StepsList): set before it enters the tree.
+var shell: Shell
+## The timeline (StepsBar), or null: its steps while it is up, the step it
+## shows lit.
+var timeline: Callable
+## The parts' pictures (Main's), for the steps' parts.
+var thumbnails: PartThumbnails
+## A step's row pressed: the timeline shown on [param number] (and a
+## callout's step [param inside]).
 var show_step: Callable
 
 var tabs: Dictionary = {}
 var pages: Dictionary = {}
 var _chosen: String = "Parts"
-var _steps_list: VBoxContainer
-var _steps_note: Label
-var _steps_for: int = -1
+## The Steps page: a row a step, with its picture and its parts (uxfixG).
+var steps_list: ScrollContainer
 var _simple: bool = false
 var _head: Control
 var _head_line: Control
@@ -137,8 +140,8 @@ func choose(page: String) -> void:
 		(pages[name_of] as Control).visible = name_of == page
 		if tabs.has(name_of):
 			(tabs[name_of] as Button).set_pressed_no_signal(name_of == page)
-	if page == "Steps":
-		_fill_steps()
+	if page == "Steps" and steps_list != null:
+		steps_list.call("open")
 
 
 func chosen() -> String:
@@ -156,63 +159,19 @@ func set_simple(yes: bool) -> void:
 	choose("Simple" if yes else "Parts")
 
 
+## The Steps page (StepsList): a row a step, its picture as the booklet draws
+## it and its parts as the parts browser's pictures, a press going there.
 func _make_steps_page() -> void:
-	var scroll := ScrollContainer.new()
-	scroll.name = "StepsScroll"
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	(pages["Steps"] as Control).add_child(scroll)
-	var pad := MarginContainer.new()
-	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pad.theme_type_variation = &"PanelPad"
-	scroll.add_child(pad)
-	var column := VBoxContainer.new()
-	column.theme_type_variation = &"ToolGroupRow"
-	pad.add_child(column)
-	_steps_note = Label.new()
-	_steps_note.name = "StepsNote"
-	_steps_note.theme_type_variation = &"PanelNote"
-	_steps_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_steps_note)
-	_steps_list = VBoxContainer.new()
-	_steps_list.name = "StepsList"
-	column.add_child(_steps_list)
-
-
-## The model's steps, a row each, worked out again only when the model has
-## changed since.
-func _fill_steps() -> void:
-	if not plan_steps.is_valid() or world == null:
+	if shell == null:
 		return
-	if _steps_for == world.revision:
-		return
-	_steps_for = world.revision
-	for child: Node in _steps_list.get_children():
-		child.queue_free()
-	var planned: Variant = plan_steps.call()
-	if planned == null:
-		# A model too big to plan in a frame: the timeline plans it.
-		_steps_note.text = tr("This model's steps are the timeline's to work out: press Steps in the tool bar.")
-		return
-	var steps: Array = planned
-	_steps_note.text = tr("No parts yet: the steps come as the model is built.") if steps.is_empty() \
-		else Language.count(steps.size(), "%d step", "%d steps") % steps.size()
-	for step: Variant in steps:
-		var number: int = int(step.get("number"))
-		var parts: int = 0
-		for count: Variant in (step.get("parts") as Dictionary).values():
-			parts += int(count)
-		var row := Button.new()
-		row.name = "step_row_%d" % number
-		row.theme_type_variation = &"ListRow"
-		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.text = "%s   ·   %s" % [tr("Step %d") % number, Language.count(parts, "%d part", "%d parts") % parts]
-		row.focus_mode = Control.FOCUS_ACCESSIBILITY
-		row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		row.pressed.connect(func() -> void:
-			if show_step.is_valid():
-				show_step.call(number))
-		_steps_list.add_child(row)
+	steps_list = StepsListScript.new()
+	steps_list.shell = shell
+	steps_list.thumbnails = thumbnails
+	steps_list.timeline = timeline
+	steps_list.show_step = func(number: int, inside: int) -> void:
+		if show_step.is_valid():
+			show_step.call(number, inside)
+	(pages["Steps"] as Control).add_child(steps_list)
 
 
 ## Every control of the panel by the name a check presses it by.
@@ -221,7 +180,6 @@ func controls_by_name() -> Dictionary:
 	for page: String in tabs:
 		out["panel_tab_" + page.to_lower()] = tabs[page]
 	out["fold_left"] = _fold
-	if _chosen == "Steps":
-		for row: Node in _steps_list.get_children():
-			out[str(row.name)] = row
+	if _chosen == "Steps" and steps_list != null:
+		out.merge(steps_list.call("rows_by_name"))
 	return out

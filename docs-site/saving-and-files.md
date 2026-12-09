@@ -72,7 +72,7 @@ ui:the studio's first screen
 
 ![File › Open…: From a file, From the library and Rename or delete at the top; then Your models, three saved models newest first, each with its picture, its count of bricks and when it was saved; then the examples.](/docs/img/saving-open.webp "File › Open… (Ctrl+O): your saved models, newest first, then the examples.")
 
-**File › Open…** ([[Ctrl+O]]) opens a window of cards over the model: your saved models, newest first, each with its picture, its name, how many bricks it has and when it was saved, then the examples. A model saved with no parts in it says **Empty** where its picture would be. **From a file…**, **From the library…** and **Rename or delete…** are at its top. Click a card to open it; **Escape** or its **×** closes it. **File › Open recent** has your last eight.
+**File › Open…** ([[Ctrl+O]]) opens a window of cards over the model: your saved models, newest first, each with its picture, its name, how many bricks it has and when it was saved, then the examples. A model saved with no parts in it says **Empty** where its picture would be. **From a file…**, **From the library…** and **Rename or delete…** are at its top. Click a card to open it; **Escape** or its **×** closes it. **File › Open recent** has your last eight. A file chosen with **From a file…** that is not a model says so at the top of the window, as "“name” is not a model Brickworks can open.", with **Choose another file**; the bell keeps it too.
 
 If the model on the baseplate has changes you have not saved, Brickworks asks first: **Save**, **Don't save** or **Cancel**. After **Don't save**, **Edit › Undo** still brings them back.
 

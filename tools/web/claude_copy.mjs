@@ -1,6 +1,7 @@
 // The message a model's page copies for the person's own Claude, as the
-// person gets it (With your Claude, claudelink): the page opened in a
-// browser, Open in the studio's With your Claude pressed, the ask typed,
+// person gets it (Change it with your Claude, claudelink): the page opened
+// in a browser with the assistant on, More's Change it with your Claude
+// pressed, the ask typed,
 // Copy for Claude pressed, and what reached the clipboard printed as one
 // line of JSON: {message, said, shot}. tools/bench/claudelink.py gives a
 // session this and nothing else.
@@ -32,6 +33,8 @@ try {
     colorScheme: String(args.theme || "light") });
   await context.addInitScript(() => {
     window.__copied = [];
+    // The assistant on in this browser (Settings > Assistant): off, no Claude shows.
+    try { localStorage.setItem("brickworks.assistant", "on"); } catch { /* none */ }
     try {
       Object.defineProperty(navigator, "clipboard", { configurable: true,
         value: { writeText: async (text) => { window.__copied.push(String(text)); } } });
@@ -40,7 +43,9 @@ try {
   });
   const page = await context.newPage();
   await page.goto(`${origin}/m/${id}`, { waitUntil: "load", timeout: 120000 });
+  // Change it with your Claude is in More, with the assistant on (uxfixF).
   await page.waitForFunction(() => !document.querySelector("[data-open-claude]")?.hidden, null, { timeout: 30000 });
+  await page.click("#more > summary");
   await page.click("[data-open-claude]");
   await page.fill("#claude-ask", String(args.ask === true ? "" : args.ask || ""));
   await page.click("#claude-panel .claude-do > .cta:not(.ghost)");

@@ -38,6 +38,8 @@ On an iPhone or iPad, Safari has no install button a site can show: it installs 
 
 Without a connection, a page of the site you open says **You're offline.**, and opens the page you asked for by itself once you are back. Nothing else is kept: every page, the app and your models come from the network, so you always get the newest Brickworks. The app needs a connection to open.
 
+If the connection goes while the app is open, **Offline** shows in the bar at the top, before the bell. Your work is kept on the device; sharing, the gallery and the Library come back with the connection. Press **Offline**, or the bell, for **Retry**. When something you did could not be done (a link to a model that is not there, a file that is not a model), the app says so in one sentence on the status line and keeps it in the bell's list with the way on: **See the gallery**, **Choose another file** or **Retry**.
+
 <!-- covers
 ui:installing the site
 ui:offline page

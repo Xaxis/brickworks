@@ -1402,7 +1402,7 @@ func _studio_file() -> void:
 	_check("...under its file's name (%s)" % bar.model_name(), bar.model_name() == "Bay 2025")
 	if whole:
 		_check("...its Part Designer part among them, from the file: \"%s\"" % bar._status.text,
-			bar._status.text.begins_with("opened 6 parts") and not bar._status.text.contains("left out"))
+			bar._status.text.begins_with("Opened 6 parts") and not bar._status.text.contains("left out"))
 	else:
 		_check("...and the part only Studio has is named in the status bar: \"%s\"" % bar._status.text,
 			bar._status.text.contains("1 not shown, kept in the file (m1a2b3c4_2025408_163200)"))
@@ -1824,7 +1824,7 @@ func _exports() -> void:
 	_check("File, Export holds what it can write (%d), a Studio model among them" % menu.item_count,
 		file_menu.get_popup().visible and menu.item_count >= 5
 		and menu.get_item_text(menu.get_item_index(shell.menu_id("export_io")))
-			== "BrickLink Studio model (.io)")
+			== "BrickLink Studio model (.io, with its steps)")
 	await _shot("export_menu")
 	file_menu.get_popup().hide()
 	for name: String in ["probe_bay.png", "probe_bay_bricklink.xml", "probe_bay_rebrickable.csv",
@@ -2785,14 +2785,14 @@ func _undo_says_what() -> void:
 	await _key(KEY_Z, true)
 	var said: String = str(shell.status.fields()["message"])
 	_check("Ctrl-Z says what it undid (%s)" % said,
-		said.begins_with("undid: ") and said.contains("Body"))
+		said.begins_with("Undid: ") and said.contains("Body"))
 	await _key(KEY_Z, true, true)
 	said = str(shell.status.fields()["message"])
 	_check("...and Ctrl-Shift-Z what it put back (%s)" % said,
-		said.begins_with("redid: ") and said.contains("Body"))
+		said.begins_with("Redid: ") and said.contains("Body"))
 	shell.run("undo")
 	said = str(shell.status.fields()["message"])
-	_check("...and so does Edit, Undo (%s)" % said, said.begins_with("undid: "))
+	_check("...and so does Edit, Undo (%s)" % said, said.begins_with("Undid: "))
 
 
 ## The parts grid had room for about two rows at 1440 x 900: the palette,

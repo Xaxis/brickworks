@@ -228,18 +228,17 @@ func _judge(how: String, anchor: Control, picture: String, part: String, code: i
 	_check("  its colours scroll inside it (%s tall)" % (scroll.size.y if scroll != null else 0.0),
 		scroll != null and at.encloses(scroll.get_global_rect()) and scroll.size.y >= 120.0
 		and scroll.get_v_scroll_bar().max_value > scroll.size.y)
-	var bin: PartsBin = _main.get("_bin")
-	_check("  no fold in it that empties it (the section's own head left out)",
-		not bin.colours.section_head.is_visible_in_tree())
+	# The one picker (ColourPicker, uxfixD), not the hidden bin's grid lent.
+	_check("  the one colour picker (ColourPicker) in it",
+		panel.find_children("*", "ColourPicker", true, false).size() == 1)
 	if not part.is_empty():
 		var heading: Label = panel.find_child("PartColoursTitle", true, false) as Label
 		var flow: Control = panel.find_child("PartColours", true, false) as Control
 		var counts: Array[String] = []
 		if flow != null:
 			for cell: Node in flow.get_children():
-				for said: Node in cell.find_children("*", "Label", true, false):
-					if not (said as Label).text.is_empty():
-						counts.append((said as Label).text)
+				if not str(cell.get("sub")).is_empty():
+					counts.append(str(cell.get("sub")))
 		_check("  \"%s\" first, each colour with its count (%s)" % [heading.text if heading != null else "",
 			", ".join(counts.slice(0, 4))], heading != null and heading.text == tr("%s comes in") % part
 			and flow != null and flow.get_index() == heading.get_index() + 1 and heading.get_index() == 0
@@ -250,28 +249,28 @@ func _judge(how: String, anchor: Control, picture: String, part: String, code: i
 		var uncounted: Array[String] = []
 		var zero: Array[String] = []
 		for cell: Node in flow.get_children() if flow != null else []:
-			var said: Label = cell.find_child("Sets", true, false) as Label
-			if said == null or said.text.strip_edges().is_empty():
+			var said: String = str(cell.get("sub")).strip_edges()
+			if said.is_empty():
 				uncounted.append(str(cell.name))
-			elif said.text.begins_with("0 "):
+			elif said.begins_with("0 "):
 				zero.append(str(cell.name))
 		var also: Control = panel.find_child("PartColoursAlso", true, false) as Control
 		var also_counted: int = 0
 		for cell: Node in also.get_children() if also != null else []:
-			also_counted += 1 if cell.find_child("Sets", true, false) != null else 0
+			also_counted += 1 if not str(cell.get("sub")).is_empty() else 0
 		_check("  every colour there says its count (%d of %d), none \"0 sets\"; %d more under Also made in, none counted"
 			% [flow.get_child_count() - uncounted.size() if flow != null else 0,
 			flow.get_child_count() if flow != null else 0, also.get_child_count() if also != null else 0],
 			flow != null and uncounted.is_empty() and zero.is_empty() and also_counted == 0)
 	# Lit wherever it is (the part's row and its group), and nothing else lit.
-	var lit: int = bin.selected_color()
+	var lit: int = int(_main.call("_colour_in_use"))
 	var marked: int = 0
 	var wrong: Array[String] = []
 	for button: Node in panel.find_children("*", "BaseButton", true, false):
-		if not button is PartsBin.Swatch or not (button as Control).is_visible_in_tree():
+		if not button is ColourPicker.Tile or not (button as Control).is_visible_in_tree():
 			continue
-		var each: int = (button as PartsBin.Swatch).color.code
-		if (button as BaseButton).button_pressed != (each == lit):
+		var each: int = (button as ColourPicker.Tile).colour.code
+		if (button as ColourPicker.Tile).lit != (each == lit):
 			wrong.append("%d %s" % [each, "lit" if each != lit else "unlit"])
 		elif each == lit:
 			marked += 1
@@ -332,7 +331,7 @@ func _judge(how: String, anchor: Control, picture: String, part: String, code: i
 
 func _swatch(panel: Control, code: int) -> Control:
 	for button: Node in panel.find_children("*", "BaseButton", true, false):
-		if button is PartsBin.Swatch and (button as PartsBin.Swatch).color.code == code \
+		if button is ColourPicker.Tile and (button as ColourPicker.Tile).colour.code == code \
 				and (button as Control).is_visible_in_tree():
 			return button
 	return null

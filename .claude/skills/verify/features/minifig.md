@@ -155,8 +155,12 @@ the model, and the design assistant doing the same with `add_minifig`.
   [parts](parts.md) `previews`; a waiting cell is a placeholder with the part
   number under it, and the slots' pictures are tiles beside their words, so the
   words do not move when a picture lands),
-  and the colours with a dot on the ones the part is made in (a worn cape's are
-  its cloth's, which the note under them says); the figure turning
+  and the colours: the one colour picker (`ColourPicker`, as All colours and
+  the phone's Colour sheet; polish5), the part's own colours first under
+  "<part> comes in" with their sets (a print's are its moulding's, a worn
+  cape's its cloth's, a mould's the part it stands in for), then every
+  colour by kind, the slot's lit, a row and a half tall under the parts at a
+  desk and a list of their own on a phone (`polish5_minifig_probe`); the figure turning
   on the right (its own `SubViewport` and `BrickWorld`; drag to turn), a name,
   Surprise me, Keep, Place in model, and the kept figures. Escape closes it.
   On a phone or a tablet held upright the slots and a slot's choices take

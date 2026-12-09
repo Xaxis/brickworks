@@ -574,8 +574,8 @@ func _nudge() -> void:
 			home_now.origin, _home[low].origin])
 		if toward:
 			_check("%s: where it would go back is half in Beside: nothing moves" % tag, not moved)
-			_check("%s: the words say why, not only \"no room that way\" (\"%s\")" % [tag, words],
-				words != "no room that way" and not words.is_empty())
+			_check("%s: the words say why, not only \"No room that way\" (\"%s\")" % [tag, words],
+				words != "No room that way" and not words.is_empty())
 			if not moved and not words.is_empty():
 				_said.append(words)
 		else:

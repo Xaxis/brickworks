@@ -126,7 +126,7 @@ try {
   const beforeB = await state(b);
   const heldB = await paste(b);
   await b.screenshot({ path: `${out}/2_b_holding.png` });
-  check(`Ctrl+V in B holds a copy: carrying ${heldB.carrying}, "${heldB.said}"`, heldB.carrying && /^holding 1 part/.test(String(heldB.said)));
+  check(`Ctrl+V in B holds a copy: carrying ${heldB.carrying}, "${heldB.said}"`, heldB.carrying && /^Holding 1 part/.test(String(heldB.said)));
   const putB = await putDown(b);
   await b.screenshot({ path: `${out}/3_b_put.png` });
   check(`...put down: ${beforeB.bricks} parts to ${putB.bricks}, the one put selected in colour ${colour(putB)} (A's ${colourA})`,

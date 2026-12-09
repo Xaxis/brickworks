@@ -202,6 +202,22 @@ func _build() -> void:
 		row.pressed.connect(_show_section.bind(str(section[0])))
 		_nav.add_child(row)
 		_section_rows[section[0]] = row
+	# At the list's foot, the other half of a person's settings: the site's
+	# (profile, sign-in, notifications, privacy), as its Settings links back
+	# here (/app?settings=general, Main._settings_from_address). On the web
+	# in a tab of its own.
+	_nav.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var foot := Control.new()
+	foot.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_nav.add_child(foot)
+	account_settings = Button.new()
+	account_settings.text = "Account settings"
+	account_settings.name = "settings_account"
+	account_settings.theme_type_variation = &"QuietButton"
+	account_settings.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	account_settings.tooltip_text = "Your profile, sign-in, notifications and privacy, on the site"
+	account_settings.pressed.connect(func() -> void: Outside.open_link(Deployment.api_base() + "/settings"))
+	_nav.add_child(account_settings)
 
 	var general: VBoxContainer = _section_pages["general"]
 	_language(general)
@@ -226,24 +242,7 @@ func _build() -> void:
 	if not OS.has_feature("web"):
 		_graphics(look)
 	_assistant(_section_pages["assistant"])
-
-	# Which build this is and when it went out. The owner, looking at the
-	# live site, had no way to tell when it had last been deployed; the
-	# deploy writes version.json beside the build, and this reads it. A
-	# downloaded desktop build says its version and the release it came
-	# from (BuildInfo), so a report about it can say which one. And on the
-	# desktop, how it is kept up to date (Updater).
-	var updates: VBoxContainer = _section_pages["updates"]
-	if Updater.on_desktop():
-		_updates(updates)
-	_version = Label.new()
-	_version.theme_type_variation = &"FieldHelp"
-	_version.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_version.text = BuildInfo.describe()
-	_version.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	updates.add_child(_version)
-	if OS.has_feature("web"):
-		_read_version.call_deferred()
+	_updates_page(_section_pages["updates"])
 
 	# Settings, AI: a page of its own in the dialog, in place of the
 	# section, with the whole height.
@@ -304,9 +303,14 @@ var _section_rows: Dictionary = {}
 ## The section shown ("" on a phone: the list).
 var section_shown: String = "general"
 
-## The sections, in the list's order: id, name.
-const SECTIONS: Array = [["general", "General"], ["navigation", "Navigation"], ["look", "Look"],
+## The sections, in the list's order: id, name. Appearance is the site's
+## word for it; its id stays "look", which checks and links name it by.
+const SECTIONS: Array = [["general", "General"], ["navigation", "Navigation"], ["look", "Appearance"],
 	["sound", "Sound and touch"], ["assistant", "Assistant"], ["updates", "Updates"]]
+## Other words a link or a check may name a section by (/app?settings=).
+const SECTION_WORDS: Dictionary = {"appearance": "look", "sound-and-touch": "sound"}
+## The site's Settings, beside the list's foot.
+var account_settings: Button
 ## The list's width at a desk.
 const NAV_WIDE := 168.0
 ## A control's width beside its label in a section's row.
@@ -371,6 +375,36 @@ static func _section_name(id: String) -> String:
 		if one[0] == id:
 			return str(one[1])
 	return ""
+
+
+## A section's on or off: its words on the left and a switch on the right,
+## as Sound and touch's are (a CheckButton, which the theme draws as a
+## switch); what it does its tooltip. SettingSwitch: its words and switch
+## on the lines every row's label and control stand on.
+func _switch(page: VBoxContainer, words: String, tip: String, on: bool) -> CheckButton:
+	var made := CheckButton.new()
+	made.theme_type_variation = &"SettingSwitch"
+	made.text = words
+	made.tooltip_text = tip
+	made.button_pressed = on
+	made.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	made.focus_mode = Control.FOCUS_NONE
+	# Its words wrap where the sheet is narrower than they are (150% on a phone).
+	made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(made)
+	return made
+
+
+## A line under a row saying what it means (FieldHelp).
+func _help(page: VBoxContainer, words: String = "") -> Label:
+	var said := Label.new()
+	said.theme_type_variation = &"FieldHelp"
+	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	said.text = words
+	page.add_child(said)
+	return said
 
 
 ## A row of a section: [param words] on the left, [param control] on the
@@ -928,14 +962,8 @@ func _choose_colour(n: int, beside: Control) -> void:
 
 
 func _toggle(column: VBoxContainer, text: String, why: String,
-		on: bool, set_it: Callable) -> CheckBox:
-	var box := CheckBox.new()
-	box.text = text
-	box.tooltip_text = why
-	box.button_pressed = on
-	box.focus_mode = Control.FOCUS_NONE
-	# Its words wrap where the sheet is narrower than they are (150% on a phone).
-	box.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		on: bool, set_it: Callable) -> CheckButton:
+	var box: CheckButton = _switch(column, text, why, on)
 	box.toggled.connect(func(pressed: bool) -> void:
 		set_it.call(pressed)
 		ViewPrefs.keep()
@@ -943,12 +971,11 @@ func _toggle(column: VBoxContainer, text: String, why: String,
 		# wrong the moment that changes.
 		_fill()
 		changed.emit())
-	column.add_child(box)
 	return box
 
 
 ## Settings, Invert zoom direction (ViewPrefs.invert_zoom).
-var invert_zoom: CheckBox
+var invert_zoom: CheckButton
 
 
 ## The navigation preset: how the mouse looks round the model, after the
@@ -997,7 +1024,7 @@ var theme_choice: BwSegmented
 ## Settings, Interface size and Reduce motion (ShellPrefs): for eyes that
 ## want the words bigger, and for anyone whom motion on a screen makes ill.
 var interface_choice: OptionButton
-var reduce_motion: CheckBox
+var reduce_motion: CheckButton
 ## Settings, Language (Language): English, German, French or Spanish, each
 ## named in its own words, on Interface size's line.
 var language_choice: OptionButton
@@ -1058,22 +1085,17 @@ func _language(column: VBoxContainer) -> void:
 
 
 ## Settings, Say when a long job is done (DoneNote).
-var done_note: CheckBox
+var done_note: CheckButton
 
 
 func _done_note_choice(column: VBoxContainer) -> void:
-	done_note = CheckBox.new()
-	done_note.text = "Say when a long job is done"
-	done_note.tooltip_text = ("A design, a Best render, the render queue or a build video "
+	done_note = _switch(column, "Say when a long job is done",
+		"A design, a Best render, the render queue or a build video "
 		+ "that finishes while you are in another window: the window asks for your "
-		+ "attention, or in a browser, a notification says so.")
-	done_note.button_pressed = DoneNote.wanted()
-	done_note.focus_mode = Control.FOCUS_NONE
-	done_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		+ "attention, or in a browser, a notification says so.", DoneNote.wanted())
 	done_note.toggled.connect(func(on: bool) -> void:
 		DoneNote.want(on)
 		changed.emit())
-	column.add_child(done_note)
 
 
 ## Settings, Sound and touch: its row in the list, its section's page.
@@ -1100,22 +1122,92 @@ func open_sound() -> void:
 	_show_sound(true)
 
 
-## Settings, Updates: Automatic, Ask first or Off (Updater.MODES).
+## Settings, Updates: Automatic, Ask first or Off (Updater.MODES), on the
+## desktop, with Check for updates beside; and on either, which version this
+## is and What's new.
 var updates_choice: OptionButton
+var _updates_said: Label
+var check_updates: Button
+var whats_new: Button
+## What each of Updater.MODES means, in a line under the choice.
+const UPDATES_MEAN: Dictionary = {
+	"auto": "A new version downloads by itself and goes in as Brickworks quits.",
+	"ask": "Says when a new version is out, and asks before it goes in.",
+	"off": "Asks nothing: Check for updates looks when you want.",
+}
 
 
-func _updates(column: VBoxContainer) -> void:
-	updates_choice = OptionButton.new()
-	updates_choice.focus_mode = Control.FOCUS_NONE
-	for chosen: String in Updater.MODES:
-		# "Automatic" has an entry of its own here, beside the Graphics choice's.
-		updates_choice.add_item(tr(str(Updater.MODE_WORDS[chosen]), "updates"))
-	updates_choice.select(Updater.MODES.find(Updater.mode()))
-	_setting_row(column, "Updates", updates_choice, "Automatic downloads a new version and puts it in "
-		+ "as Brickworks quits. Ask first says it is out. Off asks nothing until Help, Check for updates.")
-	updates_choice.item_selected.connect(func(index: int) -> void:
-		Updater.choose(Updater.MODES[index])
-		changed.emit())
+## Which build this is and when it went out. The owner, looking at the live
+## site, had no way to tell when it had last been deployed; the deploy writes
+## version.json beside the build, and this reads it. A downloaded desktop
+## build says its version and the release it came from (BuildInfo), so a
+## report about it can say which one. And on the desktop, how it is kept up
+## to date (Updater); on the web, that it always is.
+func _updates_page(page: VBoxContainer) -> void:
+	_version = Label.new()
+	_version.text = BuildInfo.version()
+	_version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_version.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_setting_row(page, "Version", _version)
+	_build_said = _help(page, _build_words())
+	_build_said.visible = not _build_said.text.is_empty()
+	if OS.has_feature("web"):
+		_help(page, "The web app is always the newest: it updates as the page loads.")
+		_read_version.call_deferred()
+	else:
+		updates_choice = OptionButton.new()
+		updates_choice.focus_mode = Control.FOCUS_NONE
+		for chosen: String in Updater.MODES:
+			# "Automatic" has an entry of its own here, beside the Graphics choice's.
+			updates_choice.add_item(tr(str(Updater.MODE_WORDS[chosen]), "updates"))
+		updates_choice.select(Updater.MODES.find(Updater.mode()))
+		_setting_row(page, "Updates", updates_choice, "Automatic downloads a new version and puts it in "
+			+ "as Brickworks quits. Ask first says it is out. Off asks nothing until Help, Check for updates.")
+		_updates_said = _help(page)
+		_say_updates()
+		updates_choice.item_selected.connect(func(index: int) -> void:
+			Updater.choose(Updater.MODES[index])
+			_say_updates()
+			changed.emit())
+	# A flow, so on a phone's sheet at Interface size 150% the two wrap
+	# rather than hold Settings past the window (phonelook2).
+	var row := HFlowContainer.new()
+	row.theme_type_variation = &"ButtonFlow"
+	page.add_child(row)
+	if not OS.has_feature("web"):
+		# Help, Check for updates…, the command itself; Settings put away for
+		# what it says.
+		check_updates = Button.new()
+		check_updates.text = "Check for updates"
+		check_updates.tooltip_text = "Ask now whether a newer Brickworks is out"
+		check_updates.pressed.connect(func() -> void:
+			if shell != null and shell.can("check_updates"):
+				visible = false
+				shell.run("check_updates"))
+		row.add_child(check_updates)
+	# The site's changelog, in the browser (a tab of its own on the web).
+	whats_new = Button.new()
+	whats_new.text = "What's new"
+	whats_new.theme_type_variation = &"QuietButton"
+	whats_new.tooltip_text = "Every release and what it changed, on the site"
+	whats_new.pressed.connect(func() -> void: Outside.open_link(Deployment.api_base() + "/changelog"))
+	row.add_child(whats_new)
+
+
+## The line under Version: the release and its date, or a development build.
+## In a browser, the build and when it went out, once version.json is read.
+static func _build_words() -> String:
+	if BuildInfo.is_release():
+		return TranslationServer.translate("Released %s (%s)") % [
+			str(BuildInfo.stamp().get("date", "")), str(BuildInfo.stamp().get("commit", ""))]
+	if OS.has_feature("web"):
+		return ""
+	return TranslationServer.translate("Development build")
+
+
+func _say_updates() -> void:
+	if _updates_said != null and updates_choice != null:
+		_updates_said.text = str(UPDATES_MEAN.get(Updater.mode(), ""))
 
 
 func _interface_index() -> int:
@@ -1134,43 +1226,41 @@ var new_floor: FloorPicker
 
 
 func _new_floor(column: VBoxContainer) -> void:
-	var words := Label.new()
-	words.text = "New models start on"
-	words.tooltip_text = ("A baseplate, a grid on the ground like Studio's, or nothing, as a car "
-		+ "stands on a table. Each model keeps its own: View, Floor.")
-	words.mouse_filter = Control.MOUSE_FILTER_PASS
-	column.add_child(words)
 	new_floor = FloorPicker.new()
 	new_floor.with_part = false
 	column.add_child(new_floor)
+	# Its kind and its baseplate's colour as this page's rows, each named.
+	for row: HBoxContainer in new_floor.as_setting_rows("New models start on", "Baseplate colour"):
+		_setting_rows.append(row)
+	var words: Label = _setting_rows[-2].get_child(0) as Label
+	words.tooltip_text = ("A baseplate, a grid on the ground like Studio's, or nothing, as a car "
+		+ "stands on a table. Each model keeps its own: View, Floor.")
 	new_floor.show_floor(ModelFloor.preferred(), false)
 	new_floor.picked.connect(func(chosen: ModelFloor) -> void:
 		ModelFloor.prefer(chosen)
 		changed.emit())
 
 
-## Settings, Assistant (AI): a plain choice of two, kept on this device
-## (ShellPrefs.assistant_shown), building by hand first. Off, nothing of AI
-## is anywhere in the window but this choice, and the connector is off with
-## it; on, its AI page is one link more (NEXTGEN point 6: quiet, opt-in).
-var assistant_on: CheckBox
-var assistant_off: CheckBox
+## Settings, Assistant (AI): one switch, Show the assistant, kept on this
+## device and in a browser shared with the site (ShellPrefs.assistant_shown);
+## off, the first visit's, is building by hand only. Off, nothing of AI is
+## anywhere in the window but this switch, and the connector is off with it;
+## on, its AI page is one link more (NEXTGEN point 6: quiet, opt-in).
+## A check and a flow name the switch by what a click on it does: it is
+## assistant_on while off and assistant_off while on (controls_by_name).
+var assistant_on: CheckButton
 var _assistant_note: Label
+var _ai_row: HBoxContainer
 
 
 func _assistant(column: VBoxContainer) -> void:
-	var choice := ButtonGroup.new()
-	assistant_off = _choice(column, "Build by hand only", choice)
-	assistant_off.tooltip_text = "No assistant, no Claude and no AI anywhere in the window"
-	assistant_on = _choice(column, "Show the assistant", choice)
-	assistant_on.tooltip_text = "Claude designs and changes parts when you ask, in a column on the right"
-	_assistant_note = Label.new()
-	_assistant_note.theme_type_variation = &"FieldHelp"
-	_assistant_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_assistant_note)
-	var row := HBoxContainer.new()
-	_ai(row)
-	column.add_child(row)
+	assistant_on = _switch(column, "Show the assistant",
+		"Claude designs and changes parts when you ask, in a column on the right",
+		ShellPrefs.assistant_shown())
+	_assistant_note = _help(column)
+	_ai_row = HBoxContainer.new()
+	_ai(_ai_row)
+	column.add_child(_ai_row)
 	_show_assistant_choice()
 	assistant_on.toggled.connect(func(on: bool) -> void:
 		if on != ShellPrefs.assistant_shown():
@@ -1178,21 +1268,13 @@ func _assistant(column: VBoxContainer) -> void:
 		_show_assistant_choice())
 
 
-func _choice(column: VBoxContainer, text: String, group: ButtonGroup) -> CheckBox:
-	var box := CheckBox.new()
-	box.text = text
-	box.button_group = group
-	box.focus_mode = Control.FOCUS_NONE
-	column.add_child(box)
-	return box
-
-
 func _show_assistant_choice() -> void:
 	var on: bool = ShellPrefs.assistant_shown()
 	assistant_on.set_pressed_no_signal(on)
-	assistant_off.set_pressed_no_signal(not on)
 	_assistant_note.text = ("On your own Claude plan or API key; Brickworks bills nothing." if on
-		else "Claude connections are off while the assistant is off.")
+		else "Off, you build by hand only: no assistant and no AI anywhere in the window.")
+	# Who designs, and its page: only while the assistant is on.
+	_ai_row.visible = on
 
 
 ## Settings, Graphics (GraphicsMode), on the desktop: the full mode, the
@@ -1343,7 +1425,10 @@ func tall() -> float:
 	return SHEET_TALL if _face == "keys" else TALL
 
 
+## Settings, Updates, Version: the number, and the line under it saying which
+## build (_build_words).
 var _version: Label
+var _build_said: Label
 
 
 func _read_version() -> void:
@@ -1364,9 +1449,9 @@ func _read_version() -> void:
 	var when: Variant = JavaScriptBridge.eval(
 		"new Date(%s).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'})"
 		% JSON.stringify(str(parsed.get("deployed", ""))))
-	_version.text = "%s. This build: %s, updated %s" % [
-		BuildInfo.describe(), str(parsed.get("commit", "?")),
+	_build_said.text = tr("Build %s, out %s.") % [str(parsed.get("commit", "?")),
 		str(when) if typeof(when) == TYPE_STRING else str(parsed.get("deployed", "?"))]
+	_build_said.visible = true
 
 
 ## Settings.
@@ -1394,10 +1479,12 @@ func open() -> void:
 
 
 ## Settings opened at the section [param id] ("look", "assistant"…), as a
-## person opens it and picks that section in its list.
+## person opens it and picks that section in its list: one of SECTIONS' ids
+## or SECTION_WORDS (a link's "appearance"), else General.
 func open_at(id: String) -> void:
 	open()
-	_show_section(id)
+	id = str(SECTION_WORDS.get(id.to_lower(), id.to_lower()))
+	_show_section(id if _section_pages.has(id) else "general")
 
 
 ## The keys sheet, its box empty and the letters typed going into it. Not
@@ -1438,11 +1525,15 @@ func controls_by_name() -> Dictionary:
 			for swatch: Node in _chooser.find_children("*", "Button", true, false):
 				named["colour_%d" % int(swatch.get_meta("code"))] = swatch
 		return named
-	var named: Dictionary = {"assistant_on": assistant_on, "assistant_off": assistant_off,
+	# Show the assistant's one switch, by what a click on it does now.
+	var named: Dictionary = {("assistant_off" if assistant_on.button_pressed else "assistant_on"): assistant_on,
 		"interface_size": interface_choice, "reduce_motion": reduce_motion,
-		"language": language_choice, "settings_done": close, "ai_settings": ai_open}
+		"language": language_choice, "settings_done": close, "ai_settings": ai_open,
+		"settings_account": account_settings, "whats_new": whats_new}
 	if updates_choice != null:
 		named["updates"] = updates_choice
+	if check_updates != null:
+		named["check_updates"] = check_updates
 	# Each section's row, to show it as a person does: settings_section_look.
 	for id: String in _section_rows:
 		named["settings_section_" + id] = _section_rows[id]

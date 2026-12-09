@@ -169,7 +169,7 @@
 						},
 						{
 							"name": "export_io",
-							"words": "BrickLink Studio model (.io)",
+							"words": "BrickLink Studio model (.io, with its steps)",
 							"key": "",
 							"tip": ""
 						},
@@ -965,7 +965,7 @@
 						},
 						{
 							"name": "panel_properties",
-							"words": "Properties",
+							"words": "Properties panel",
 							"key": "",
 							"tip": "What is selected: its part, colour, where it stands and what it is joined to"
 						},
@@ -1228,7 +1228,7 @@
 						},
 						{
 							"name": "booklet_parts",
-							"words": "Parts list",
+							"words": "Step parts list",
 							"key": "",
 							"tip": "The box of parts this step adds, shown or left off"
 						},

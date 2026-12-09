@@ -534,9 +534,9 @@ try {
     // Settings: Reduce motion changed, and changed back.
     if (step("settings")) {
       await more("settings");
-      // Its sections listed (panels, 12-06): Look's, where these two are. On
-      // a phone's sheet the section is pushed over the list, the title
-      // naming it ("Settings: Look").
+      // Its sections listed (panels, 12-06): Appearance's (settings_section_look),
+      // where these two are. On a phone's sheet the section is pushed over the
+      // list, the title naming it ("Settings: Appearance").
       if (await where("settings_section_look", 8)) await press("settings_section_look", 5);
       const told = await audit("settings", /ControlsDialog|^Settings(: .+)?$/, ["reduce_motion", "interface_size", "settings_done"]);
       const box = await where("reduce_motion", 5);
@@ -724,7 +724,7 @@ try {
     // Render: a quick picture made, and downloaded.
     if (step("render")) {
       await more("render");
-      await audit("render", /RenderDialog|^Render$/, ["render_quick", "render_size_720p", "render_picture", "render_close"]);
+      await audit("render", /RenderDialog|^Render$/, ["render_quick", "render_size_720p", "render_go", "render_close"]);
       // Quick and small where a finger reaches them, as a person who wants
       // a picture soon chooses: the choices scroll on a phone.
       for (const name of ["render_quick", "render_size_720p"]) {
@@ -733,11 +733,11 @@ try {
         else say(`${name} is scrolled out of sight: the picture is made as it is set`);
       }
       const file = download(600);
-      if (await press("render_picture", 10)) {
+      if (await press("render_go", 10)) {
         const got = await file;
         check(`Render: a picture made, ${got ? got.suggestedFilename() : "nothing"} downloaded`,
           Boolean(got && /\.png$/i.test(got.suggestedFilename())));
-        await audit("rendered", /RenderDialog|^Render$/, ["render_picture", "render_close"]);
+        await audit("rendered", /RenderDialog|^Render$/, ["render_go", "render_close"]);
       }
       await close("render", /RenderDialog|^Render$/);
     }

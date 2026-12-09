@@ -319,11 +319,11 @@ func lay_now() -> Dictionary:
 	if _builder.is_carrying():
 		# What is in hand stays in hand: laid round, it would land in a
 		# finish read without it.
-		say.call(tr("put down what you are carrying first: nothing was laid"))
+		say.call(tr("Put down what you are carrying first: nothing was laid"))
 		return {}
 	if _world.revision != read_at:
 		# The model changed since this was shown: shown again, nothing laid.
-		say.call(tr("the model changed since the finish was shown: it is shown again"))
+		say.call(tr("The model changed since the finish was shown: it is shown again"))
 		await refresh()
 		return {}
 	var chosen: Array = []
@@ -334,7 +334,7 @@ func lay_now() -> Dictionary:
 	for one: SurfacePass.Finding in chosen:
 		total += one.add.size()
 	if chosen.is_empty():
-		say.call(tr("nothing ticked to lay"))
+		say.call(tr("Nothing ticked to lay"))
 		return {}
 	busy = true
 	_laying = true
@@ -429,11 +429,11 @@ func lay_now() -> Dictionary:
 	_seen_generation = _world.generation()
 	_seen_revision = _world.revision
 	if laid > 0 and _builder.history_depth() > depth:
-		say.call(Keymap.filled(tr("finished the surfaces: %d parts in %d places — {undo|takes it back}"))
+		say.call(Keymap.filled(tr("Finished the surfaces: %d parts in %d places — {undo|takes it back}"))
 			% [parts, laid])
 		close()
 	else:
-		say.call(tr("nothing laid: %s") % ("; ".join(left) if not left.is_empty()
+		say.call(tr("Nothing laid: %s") % ("; ".join(left) if not left.is_empty()
 			else tr("none of it fits as the model stands")))
 		await refresh()
 	return last_laid

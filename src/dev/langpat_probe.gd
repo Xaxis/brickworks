@@ -145,14 +145,11 @@ const NOTICES: Array = [
 const BAR_LINES: Array[String] = [
 	"its axle is square to this one's, and gears like these mesh only on parallel axles: at right "
 		+ "angles it takes two bevels, a crown and a spur, or two knob wheels",
-	"“Tower” was saved in another browser or on another device after it was deleted here, so that "
-		+ "save is kept: it is in File › Open.",
+	"“Tower” was saved elsewhere after it was deleted here: kept in File › Open",
 	"unlock it with the lock on its row in Build › Motions… (New motion lists every joint), or "
 		+ "pose_model {\"joint\": …, \"lock\": false}",
-	"“Tower” was deleted in another browser or on another device after it was changed here, so this "
-		+ "one is kept, with your account too.",
-	"“Tower” was saved in another browser or on another device too, so this one is kept as "
-		+ "“Tower 2”: both are in File › Open.",
+	"“Tower” was deleted elsewhere after it was changed here: this one is kept",
+	"“Tower” was saved elsewhere too: this one is kept as “Tower 2” in File › Open",
 ]
 ## A model whose parts no build has, as a start-up finds it in the autosave.
 const UNOPENED := "0 Tower\n0 Name: Tower.ldr\n0 Author: Brickworks\n" \

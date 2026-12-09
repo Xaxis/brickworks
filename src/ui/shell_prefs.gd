@@ -265,11 +265,41 @@ static func keeps() -> bool:
 ## Until somebody chooses, a first visit builds by hand, and a device that
 ## has used Claude here keeps it as it had it: its key, its connector or
 ## its choice of model are kept on it. A probe is a first visit.
+##
+## In a browser the choice is one with the site's: kept in localStorage
+## under [constant ASSISTANT_KEY] ("on" or "off"), which is read first when
+## it is there, and written as it is made here ([method choose_assistant]).
 static func assistant_shown() -> bool:
-	var chosen: String = str(value("assistant"))
+	var chosen: String = site_assistant()
+	if chosen.is_empty():
+		chosen = str(value("assistant"))
 	if chosen.is_empty():
 		return keeps() and used_claude_here()
 	return chosen == "on"
+
+
+## Where a browser keeps the assistant's choice, the site's key too.
+const ASSISTANT_KEY := "brickworks.assistant"
+
+
+## The browser's word on the assistant, as the site or this app left it:
+## "on", "off", or "" where there is none (and off a browser).
+static func site_assistant() -> String:
+	if not OS.has_feature("web"):
+		return ""
+	var said: String = str(JavaScriptBridge.eval(
+		"(() => { try { return localStorage.getItem('%s') || ''; } catch (e) { return ''; } })()"
+		% ASSISTANT_KEY, true))
+	return said if said in ["on", "off"] else ""
+
+
+## The assistant "on" or "off", chosen: kept with the settings, and in a
+## browser where the site reads it.
+static func choose_assistant(on_or_off: String) -> void:
+	put("assistant", on_or_off)
+	if OS.has_feature("web") and on_or_off in ["on", "off"]:
+		JavaScriptBridge.eval("try { localStorage.setItem('%s', '%s'); } catch (e) {}"
+			% [ASSISTANT_KEY, on_or_off], true)
 
 
 ## Settings, Interface size, as a factor: one of [constant INTERFACE_SIZES].

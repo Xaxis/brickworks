@@ -19,6 +19,32 @@ const LANG = globalThis.document?.documentElement.lang || "en";
 const AGO = new Intl.RelativeTimeFormat(LANG, { numeric: "auto" });
 const DATE = new Intl.DateTimeFormat(LANG === "en" ? "en-GB" : LANG, { day: "numeric", month: "short" });
 
+/// Whether this browser turned the assistant on: the one choice the site's
+/// Settings > Assistant and the studio's web build share (localStorage
+/// brickworks.assistant, "on" or "off", none being off). The owner's rule
+/// (12-06): AI is opt-in, quiet and off by default, never a button in the
+/// default UI, so every Claude way on the site waits on this.
+export const ASSISTANT_KEY = "brickworks.assistant";
+export function assistantOn() {
+  try {
+    return globalThis.localStorage?.getItem(ASSISTANT_KEY) === "on";
+  } catch {
+    // Storage refused: nothing of AI shows.
+    return false;
+  }
+}
+
+/// Turns the assistant on or off in this browser (Settings > Assistant);
+/// false where storage refused it.
+export function setAssistant(on) {
+  try {
+    globalThis.localStorage.setItem(ASSISTANT_KEY, on ? "on" : "off");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /// When something happened, as a feed or a notification says it: "just
 /// now", "5 minutes ago", "yesterday", "3 Oct"; "" for no time.
 export function ago(iso) {

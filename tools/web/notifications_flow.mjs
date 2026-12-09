@@ -137,19 +137,24 @@ async function until(page, test, what, seconds = 30, arg = null) {
   }
 }
 
-/// The header as drawn: Sign in shown or not, the avatar's count, and the
-/// account menu's places with their counts, on a laptop and behind Menu.
+/// The header as drawn: Sign in shown or not, the bell's count (uxfixF: the
+/// avatar carries none), and the account menu's places with their counts,
+/// on a laptop and behind Menu.
 const headerDrawn = (page) => page.evaluate(() => {
   const signIn = document.querySelector(".site-head .nav a[data-account]");
   const menu = document.querySelector(".site-head .nav .account-menu");
+  const bell = document.querySelector(".site-head .bell-menu > summary");
   const phone = document.querySelector(".site-head .menu summary");
   const places = (root) => [...(root?.querySelectorAll(".account-part nav a") || [])]
     .map((a) => `${a.dataset.place}${a.querySelector(".count") ? `:${a.querySelector(".count").textContent}` : ""}`);
   return { signIn: Boolean(signIn && !signIn.hidden && signIn.offsetParent), signInText: signIn?.textContent.trim() || "",
     avatar: Boolean(menu?.querySelector("summary .avatar")), avatarShown: Boolean(menu && menu.offsetParent),
-    count: menu?.querySelector("summary .count")?.textContent || "", label: menu?.querySelector("summary")?.getAttribute("aria-label") || "",
+    avatarCount: menu?.querySelector("summary .count")?.textContent || "",
+    count: bell?.querySelector(".count")?.textContent || "", label: bell?.getAttribute("aria-label") || "",
+    bellShown: Boolean(bell && bell.offsetParent),
     who: `${menu?.querySelector(".menu-who b")?.textContent || ""} ${menu?.querySelector(".menu-who small")?.textContent || ""}`.trim(),
-    places: places(menu), phoneAvatar: Boolean(phone?.querySelector(".avatar")), phoneCount: phone?.querySelector(".count")?.textContent || "",
+    places: places(menu), phoneAvatar: Boolean(phone?.querySelector(".avatar")), phoneCount: bell?.querySelector(".count")?.textContent || "",
+    phoneAvatarCount: phone?.querySelector(".count")?.textContent || "",
     phonePlaces: places(document.querySelector(".site-head .menu")),
     signOut: Boolean(document.querySelector(".site-head .sign-out")) };
 });
@@ -217,7 +222,7 @@ try {
     .catch(() => false);
   // Plans and the desktop app since the header gave their links to the
   // community (landing, 2026-11-22, web/follow.js accountPart).
-  const menuNow = ["profile", "notifications", "feed", "lists", "saved", "settings", "plans", "download", "feedback",
+  const menuNow = ["profile", "models", "notifications", "feed", "lists", "saved", "settings", "plans", "download", "feedback",
     ...(betaOpen ? ["report-bug"] : [])].join(",");
   await until(adaPage, (want) => [...document.querySelectorAll(".site-head .nav .account-menu .account-part nav a")]
     .map((a) => a.dataset.place).join(",") === want, "the account menu as it now is", 10, menuNow).catch(() => null);
@@ -254,12 +259,13 @@ try {
   check(`what is new for her: ${JSON.stringify({ count: counted.body.count, notifications: counted.body.notifications, feed: counted.body.feed })}`,
     counted.body.count === expected && (kept ? counted.body.notifications === 3 && counted.body.feed === 0 : counted.body.notifications === null));
 
-  // --- 3. the count on her avatar, and in its menu ------------------------
-  console.log("her avatar carries it");
+  // --- 3. the count on the bell beside her avatar, and in its menu ---------
+  console.log("the bell carries it, her avatar none");
   await adaPage.goto(`${site}/gallery`, { waitUntil: "load" });
-  await until(adaPage, (n) => document.querySelector(".site-head .account-menu summary .count")?.textContent === n, "the avatar's count", 30, String(expected));
+  await until(adaPage, (n) => document.querySelector(".site-head .bell-menu > summary .count")?.textContent === n, "the bell's count", 30, String(expected));
   header = await headerDrawn(adaPage);
-  check(`the avatar: ${header.count}, "${header.label}"`, header.count === String(expected) && header.label === `Your account, ${expected} new`);
+  check(`the bell: ${header.count}, "${header.label}", shown ${header.bellShown}; the avatar's count "${header.avatarCount}"`,
+    header.count === String(expected) && header.label === `Notifications, ${expected} new` && header.bellShown && header.avatarCount === "");
   await adaPage.click(".site-head .account-menu summary");
   header = await headerDrawn(adaPage);
   check(`its menu: ${header.places.join(", ")}`, kept ? header.places.includes("notifications:3") && header.places.includes("feed")
@@ -270,14 +276,14 @@ try {
   const phone = await adaPhoneSite.newPage();
   listen(phone, "Ada's phone");
   await phone.goto(`${site}/gallery`, { waitUntil: "load" });
-  await until(phone, (n) => document.querySelector(".site-head .menu summary .count")?.textContent === n, "Menu's count", 30, String(expected));
+  await until(phone, (n) => document.querySelector(".site-head .bell-menu > summary .count")?.textContent === n, "the bell's count", 30, String(expected));
   header = await headerDrawn(phone);
-  check(`at 390 px Menu is her avatar with ${header.phoneCount}, nothing sideways`, header.phoneAvatar && header.phoneCount === String(expected)
-    && !(await sideways(phone)));
+  check(`at 390 px Menu is her avatar, the bell beside it with ${header.phoneCount}, the avatar "${header.phoneAvatarCount}", nothing sideways`,
+    header.phoneAvatar && header.bellShown && header.phoneCount === String(expected) && header.phoneAvatarCount === "" && !(await sideways(phone)));
   await phone.click(".site-head .menu summary");
   header = await headerDrawn(phone);
   check(`...holding the site's links and hers: ${header.phonePlaces.join(", ")}`,
-    header.phonePlaces.join(",").startsWith("profile,notifications") && header.signOut);
+    header.phonePlaces.join(",").startsWith("profile,models,notifications") && header.signOut);
   await shot(phone, "3_menu-390-light.png");
 
   // --- 4. /notifications --------------------------------------------------

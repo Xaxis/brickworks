@@ -18,7 +18,7 @@ On a touch screen, and in a browser window as small as a phone, the studio is la
 ## The header and the tools {#tools}
 
 - **Along the top:** the Brickworks mark, which takes you to the home page; the model's name, with a yellow dot that saves while there are changes not saved; the assistant's button while it is on; **Undo**, **Redo**, **Fit** on a tablet, and **Menu**, the app's menu, with **Settings…** after **Send feedback…**, and **Account…**. On a wider phone or a tablet **Simple | Full** is there too; where it would squeeze the name, **Simple mode** is in **More**.
-- **Along the foot:** **Parts**, **Colour**, **Move**, **Rotate**, **Delete** and **More**. The open sheet's button is the one lit; the tool in use has its picture and word in the accent's colour, and pressed again it ends. **Tip** is in **More**. With a part in your hand, **Delete** puts it back. With nothing selected, **Delete** becomes a way to take parts off: tap each one, then **Delete** again when you are done. **Colour** shows the colours made today, for the selection or the next part you put down, and with a part in hand the colours it comes in first; **Every colour** adds the rest.
+- **Along the foot:** **Parts**, **Colour**, **Move**, **Rotate**, **Delete** and **More**. The open sheet's button is the one lit; the tool in use has its picture and word in the accent's colour, and pressed again it ends. **Tip** is in **More**. With a part in your hand, **Delete** puts it back. With nothing selected, **Delete** becomes a way to take parts off: tap each one, then **Delete** again when you are done. **Colour** is the app's one colour picker: with parts selected a colour paints them, with none it is the colour for the next part you put down. With a part in hand the colours it comes in come first, each with in how many sets, then **Recent** and every colour made today by kind, each named under its swatch, and its search finds one by name or number; **Older colours too** adds the rest.
 - **Held on its side,** the tools are a column down the right edge, two columns at a bigger **Interface size**. The parts open in a panel on the left, three across, and the rest beside the tools. Turn the phone upright and an open panel comes back as a sheet, as you left it; Share, Comments and the minifigure maker stay open too.
 
 ## Taps, holds and two fingers {#gestures}
@@ -44,7 +44,7 @@ ui:finger taps to undo and redo and turn
 
 **Parts** opens the same [parts browser](/docs/parts-bin) as a computer's, as a sheet that stands on the row of tools, so they stay in reach while it is up. Half open, it shows whole rows of parts (two where the screen is tall enough, else one) and the colour for new parts under them, and the view frames your model in the room above it.
 
-- Along its top, **Parts**, **Model** and **Steps**, as the left panel has them on a computer: **Model** is the model tree, **Steps** the model's steps, a row each; tap a step to see it on the timeline. The **×** closes the sheet.
+- Along its top, **Parts**, **Model** and **Steps**, as the left panel has them on a computer: **Model** is the model tree, its parts by kind with their pictures; **Steps** the model's steps, a row each with the step's picture and its parts; tap a step to see it on the timeline. The **×** closes the sheet.
 - Swipe its head up to fill the screen, down to half, or most of the way down to close it.
 - The search is at the top. Under it, one row of whole chips: **All**, **Recent**, **Favourites**, **Fits** and the kinds that fit, then **More…**, which has **Techniques**, **New parts** and every kind.
 - Tap a part to take it in hand: the sheet goes and the model is all there. A part with printed versions shows how many at its corner; tap the number to see them.
@@ -54,7 +54,7 @@ ui:finger taps to undo and redo and turn
 
 ## More {#more}
 
-**More** is a menu, a row each with its picture, as the menus on a computer look. It opens on the commands used most: **Save**, **Open recent**, **Search commands and parts**, **Fit** and **Simple mode**. Under them is every menu, **File** to **Help**, each folded under its name: tap one to open it (**Instructions** is in **File**, **Timeline** in **Build**, **Render**, **Measure** and **Check stability** in **Tools**, **Cut away** in **View**). Last come **Settings…** and **Account…**. **Share** is in the header.
+**More** is a menu, a row each with its picture, as the menus on a computer look. It opens on the commands used most: **Save**, **Open recent**, **Search commands and parts**, **Fit** and **Simple mode**. Under them is every menu, **File** to **Help**, each folded under its name: tap one to open it (**Instructions** is in **File**, **Timeline** in **Build**, **Render**, **Measure** and **Check stability** in **Tools**, **Cut away** in **View**). An open menu's submenus are under their names, each row only its own: **Tools** has **Tool** over **Select**, **Place**, **Move** and the rest. A greyed row says under its name what would let it run. Last come **Settings…** and **Account…**. **Share** is in the header.
 
 **Search commands and parts** is the box [[Ctrl+K]] opens on a computer; **Open recent** lists your saved models, newest first.
 

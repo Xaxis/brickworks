@@ -34,7 +34,7 @@
 import { askToSignIn, call, email, nameFirst, signedIn } from "/account.js";
 import { openReport } from "/report.js";
 import { blockPerson } from "/block.js";
-import { ask, avatarHtml } from "/kit.js";
+import { ask, assistantOn, avatarHtml } from "/kit.js";
 import { makeComposer, wireComposer } from "/composer.js";
 import { HOWS, basedHtml, brokenSaid, counted, langAt, mentionPieces, number, photoSrc, pinPart, pinSaid, rulesSaid, say, setPhoto,
   sharpPhotos, themeSaid, told } from "/card.js";
@@ -179,9 +179,12 @@ if (seeChanges && in3d && frame.dataset.changes) {
 }
 // A model too big for a phone said so before the studio opens it (phonetruth).
 guardPhoneOpens();
-// Open in Brickworks' second choice, With your Claude (claudelink).
+// Change it with your Claude (claudelink), in More: only where this browser
+// turned the assistant on (Settings > Assistant; the owner's rule, 12-06).
 const claudePanel = document.getElementById("claude-panel");
-if (claudePanel && /^[A-Za-z0-9]{10}$/.test(claudePanel.dataset.id || "")) startClaude(claudePanel);
+if (claudePanel && assistantOn() && /^[A-Za-z0-9]{10}$/.test(claudePanel.dataset.id || "")) startClaude(claudePanel);
+// A set's Design with these parts (api/_sets.js), drawn hidden: the same rule.
+if (assistantOn()) for (const way of document.querySelectorAll("a[data-design]")) way.hidden = false;
 // In your room (APP_UX5 #13, arview): where this browser can place a model
 // in a room through the camera (AR Quick Look on an iPhone or iPad, WebXR's
 // immersive AR on an Android phone or a headset), a button on the picture's
@@ -246,8 +249,8 @@ function claudeMessage(panel, ask) {
     say("When it is done, show me how it looks. I will publish the copy, and its page will credit the original.")].join("\n\n");
 }
 
-/// With your Claude: the second half of Open in Brickworks shown and made
-/// to open [panel], whose Copy for Claude copies the message (and, where
+/// Change it with your Claude: the item in More shown and made to open
+/// [panel] under the buttons, whose Copy for Claude copies the message (and, where
 /// the copy is refused, shows it to select), whose Share to Claude hands it
 /// to a phone's share sheet, and whose Connect Claude keeps it for the
 /// connect page. Escape closes the panel, back on the button that opened it.
@@ -278,15 +281,19 @@ function startClaude(panel) {
     }
   };
   opener.hidden = false;
-  // What it does and what it costs, in one line under the buttons (onecta).
-  const line = document.querySelector("[data-claude-line]");
-  if (line) line.hidden = false;
-  opener.addEventListener("click", () => show(panel.hidden));
+  // The menu it is in closes as the panel opens; Escape in the panel goes
+  // back to More, the item being in the closed menu.
+  const menu = opener.closest("details");
+  opener.addEventListener("click", () => {
+    if (menu) menu.open = false;
+    show(panel.hidden);
+    if (panel.hidden) menu?.querySelector("summary")?.focus();
+  });
   panel.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || panel.hidden) return;
     event.preventDefault();
     show(false);
-    opener.focus();
+    (menu?.querySelector("summary") || opener).focus();
   });
   // The message, or null with the reason said: an ask over the most.
   const message = () => {

@@ -108,7 +108,7 @@ try {
   facts.light_before = await hdri();
 
   await press("tool_render");
-  check("the toolbar's Render opens the dialog", Boolean(await where("render_picture", 30)));
+  check("the toolbar's Render opens the dialog", Boolean(await where("render_go", 30)));
   await press("render_quick");
   await press("render_size_720p");
   // Every state the dialog tells the page from here on, kept as it is told:
@@ -139,7 +139,7 @@ try {
   const said = new Set();
   const download = page.waitForEvent("download", { timeout: 10 * 60000 }).catch(() => null);
   const started = Date.now();
-  await press("render_picture");
+  await press("render_go");
   let seen = null;
   let began = false;
   for (let n = 0; n < 1200; n++) {

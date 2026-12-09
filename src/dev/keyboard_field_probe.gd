@@ -14,8 +14,11 @@
 ## Max output: each in turn put low in the view, where the keyboard will
 ## come up over it, tapped as a finger taps it, and the keyboard brought up
 ## as a browser tells the app of it (the visual viewport 40% shorter, read
-## in TouchSizing's frame), then put away. 24 times, and each time the
-## field must end in the page's view and above the keyboard.
+## in TouchSizing's frame: keyboard_is), then put away. 24 times, and each
+## time the field must end in the page's view and above the keyboard, all
+## measured where it is drawn: Settings is a sheet (BwPanel) on a layer
+## drawn at the surfaces' scale, laid out above the keyboard by
+## BwDialog._above_keyboard.
 ##
 ## And first a field that is in no dialog: the Parts sheet's search, in the
 ## sheet from the foot of the screen. The keyboard was read only for a
@@ -93,22 +96,29 @@ func _run() -> void:
 		_finish()
 		return
 
-	# In points, as dialogs_flow's keyboard is: 40% of a phone's height.
-	var keys: float = roundf(root.get_visible_rect().size.y / Phone.per_point(root) * 0.4)
+	# In points, as dialogs_flow's keyboard is: 40% of a phone's height. Its
+	# top in the window's units, where everything below is measured: Settings
+	# is a BwSheet on a phone (BwPanel), on a layer of its own drawn at the
+	# surfaces' scale, so a field's global rect is in that layer's points,
+	# 1.8 of the window's units each here. Compared as they were, a field
+	# drawn under the keyboard read as 300 points above it (Main.drawn_rect).
+	var screen: Vector2 = root.get_visible_rect().size
+	var keys: float = roundf(screen.y / Phone.per_point(root) * 0.4)
+	var top: float = screen.y - keys * Phone.per_point(root)
 	var above: int = 0
 	var tapped: int = 0
 	var lows: int = 0
 	for n: int in TRIES:
 		var field: LineEdit = fields[n % fields.size()]
-		# Low in the view, where the keyboard will come up over it.
+		# Low in the view, where the keyboard will come up over it: scrolled
+		# in the page's own units, both rects on its layer.
 		var low: float = [0.94, 0.8, 0.7, 0.86][n % 4]
 		var down: float = field.get_global_rect().end.y - _page.get_global_rect().position.y \
 			+ _page.scroll_vertical
 		_page.scroll_vertical = roundi(down - _page.size.y * low)
 		await _frames(4)
 		var name: String = "Model" if field == ai.model_filter else "Max output"
-		var under: bool = field.get_global_rect().end.y > root.get_visible_rect().size.y \
-			- keys * Phone.per_point(root)
+		var under: bool = _drawn(field).end.y > top
 		_touch_at(_window_at(field, field.size * 0.5), true)
 		await _frames(3)
 		_touch_at(_at, false)
@@ -117,25 +127,24 @@ func _run() -> void:
 				and _touch.typing() == field):
 			continue
 		tapped += 1
-		# The keyboard up, heard in TouchSizing's frame as a browser tells it.
+		# The keyboard up, as TouchSizing hears it from the browser
+		# (keyboard_is): the dialog typed in hears it (keyboard_moved).
 		await process_frame
-		_touch.keyboard = keys
-		_touch.call("_place_all")
+		_touch.keyboard_is(keys)
 		await _frames(12)
-		var rect: Rect2 = field.get_global_rect()
-		var room: Rect2 = _touch.room(_controls)
-		var view: Rect2 = _page.get_global_rect()
-		var ok: bool = view.grow(1.0).encloses(rect) and rect.end.y <= room.end.y + 1.0
+		var rect: Rect2 = _drawn(field)
+		var view: Rect2 = _drawn(_page)
+		var ok: bool = view.grow(1.0).encloses(rect) and rect.position.y >= -1.0 \
+			and rect.end.y <= top + 1.0
 		above += 1 if ok else 0
-		_check("%d: %s, %d%% down the view%s, ends above the keyboard (its foot at %d, the keyboard's top at %d, the view's foot at %d)"
+		_check("%d: %s, %d%% down the view%s, ends above the keyboard (its top at %d, its foot at %d, the keyboard's top at %d, the view %d to %d)"
 			% [n + 1, name, roundi(low * 100.0), ", where the keyboard comes up" if under else "",
-				rect.end.y, room.end.y, view.end.y], ok)
+				rect.position.y, rect.end.y, top, view.position.y, view.end.y], ok)
 		lows += 1 if under else 0
 		# Put away: the field let go, and the keyboard down with it.
 		field.release_focus()
 		await process_frame
-		_touch.keyboard = 0.0
-		_touch.call("_place_all")
+		_touch.keyboard_is(0.0)
 		await _frames(8)
 	print("\n  the field typed in ended above the keyboard %d times in %d (%d tapped)" % [above, TRIES, tapped])
 	_check("each field tapped was typed in, and %d of them sat where the keyboard came up" % lows,
@@ -262,6 +271,12 @@ func _touch_at(at: Vector2, pressed: bool) -> void:
 	touch.position = at
 	touch.pressed = pressed
 	Input.parse_input_event(touch)
+
+
+## Where [param control] is drawn, in the window's units (Main.drawn_rect:
+## its global rect through the transform of the dialog's layer).
+func _drawn(control: Control) -> Rect2:
+	return _main.call("drawn_rect", control) as Rect2
 
 
 ## [param local] in [param control] in the window's input.

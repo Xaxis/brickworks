@@ -624,8 +624,18 @@ class Words extends Translation:
 				# sheet's "zoom in"): the row's translation, lowered too where
 				# the language lowers it.
 				var first: String = text.left(1)
-				if first == first.to_upper():
+				if first == first.to_lower() and first == first.to_upper():
 					return ""
+				if first == first.to_upper():
+					# And a sentence with its first letter raised (the status
+					# bar's "Nothing to undo", uxaudit4 item 8) where the entry
+					# is lowered: found whole or as a pattern, never by this
+					# way again (it would raise it back), and raised.
+					var lowered: String = first.to_lower() + text.substr(1)
+					var found: String = String(_source.get_message(lowered))
+					if found.is_empty():
+						found = _matched(lowered, depth + 1, true, kept)
+					return found.left(1).to_upper() + found.substr(1) if not found.is_empty() else ""
 				var raised: String = _find(first.to_upper() + text.substr(1), depth + 1, kept)
 				if raised.is_empty() or capitals:
 					return raised

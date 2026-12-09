@@ -662,9 +662,10 @@ func _case_colours() -> void:
 	_check("solid colours first (the first see-through at %d)" % clear_first, clear_first == -1 or clear_first >= 20)
 	var named: int = 0
 	var wrong: Array = []
-	for cell: Node in (sheet.get("_grid") as Node).get_children():
-		var code: int = int(cell.get_meta("colour"))
-		if (cell as Control).accessibility_name == _library.color(code).name:
+	# The one picker's swatches (ColourPicker, uxfixD), each by the app's name.
+	for cell: Node in sheet.find_children("swatch_*", "", true, false):
+		var code: int = int(cell.get_meta("code"))
+		if (cell as Control).accessibility_name == PartWords.colour_shown(_library.color(code)):
 			named += 1
 		else:
 			wrong.append(code)

@@ -39,6 +39,10 @@ const HOLD_FOR_HISTORY := "Hold, or right-click, for the History"
 var share_button: Button
 ## The notices' bell (Notices), before Account.
 var bell: Button
+## Offline, before the bell, while Brickworks cannot be reached (Online).
+var offline_mark: Button
+const OFFLINE_WORDS := "You are offline: Brickworks cannot be reached."
+const OFFLINE_DETAIL := "Your work is kept on this device. Sharing, the gallery and the Library come back with the connection."
 ## Save, before Share, in Simple alone (simpleshell): Full saves from its
 ## File menu and its key, and Simple has no menus.
 var save_button: Button
@@ -396,6 +400,25 @@ func _build() -> void:
 	if home != null:
 		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(mark)
+	# Offline, said where it is seen before anything fails: a mark before the
+	# bell while Brickworks cannot be reached (Online), which opens the bell's
+	# line saying what still works and Retry (uxaudit4 item 4: offline had no
+	# sign until the gallery or a share failed in words of its own).
+	offline_mark = Button.new()
+	offline_mark.name = "offline"
+	offline_mark.text = tr("Offline")
+	StudioLook.dress_header(offline_mark, &"QuietButton")
+	offline_mark.icon = StudioLook.icon("offline", 16.0, self)
+	FocusGuard.by_keyboard(offline_mark)
+	offline_mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	offline_mark.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	offline_mark.tooltip_text = tr(OFFLINE_DETAIL)
+	offline_mark.accessibility_name = tr("Offline")
+	offline_mark.visible = false
+	offline_mark.pressed.connect(open_notices)
+	row.add_child(offline_mark)
+	Online.board().changed.connect(_show_offline)
+	_show_offline.call_deferred(Online.is_offline())
 	# The bell: what used to be a banner or a toast over the model, listed
 	# (Notices; the list is NoticesList's), a yellow dot while one is new.
 	# Before your account, as the layout has it (docs/STUDIO_LAYOUT.md).
@@ -444,6 +467,76 @@ func _build() -> void:
 ## as it opens.
 func open_notices() -> void:
 	Notices.open_list(bell)
+
+
+## Offline began ([param now]) or ended: the mark before the bell, the bell's
+## line saying what still works with Retry, and back online said once.
+func _show_offline(now: bool) -> void:
+	if offline_mark == null:
+		return
+	offline_mark.visible = now
+	if now:
+		Notices.post("offline", tr(OFFLINE_WORDS), tr("Retry"), func() -> void:
+			Online.check(self), tr(OFFLINE_DETAIL), "refresh")
+	elif Notices.items().any(func(item: Dictionary) -> bool: return str(item["id"]) == "offline"):
+		Notices.drop("offline")
+		_say(tr("Back online."))
+
+
+## Something a person did that did not happen, said one way everywhere
+## (docs/APP_DESIGN_SYSTEM.md, Errors; uxaudit4 item 4): [param words] a
+## sentence saying what went wrong, and [param act_words] the way on
+## ([param act]: Retry, Choose another file, See the gallery). Kept in the
+## bell's list ([param id], replaced if said again) and on the status line
+## until something else is said there, never a lowercase fragment gone at the
+## next hint. With [param show], the bell's list opens under it at once where
+## no dialog is up, so it is read where it is kept (a link opened at the
+## start, with nothing else on the screen to say so).
+func trouble(id: String, words: String, act_words: String = "", act: Callable = Callable(),
+		detail: String = "", show: bool = false) -> void:
+	Notices.post(id, words, act_words, act, detail, "info")
+	_say(words, true, true)
+	if show and bell != null and bell.is_visible_in_tree() and BwDialog.newest() == null:
+		open_notices.call_deferred()
+
+
+## What a file the person chose to open said instead of a model
+## (ModelFilePicker, ModelStore.open_text_fetched): one sentence of the
+## error pattern, its file named.
+static func not_opened_words(file_name: String, why: String) -> String:
+	var named: String = "“%s”" % file_name.get_file() if not file_name.is_empty() else "That file"
+	match why:
+		"that is not an LDraw file":
+			return "%s is not a model Brickworks can open." % named
+		"could not read that file":
+			return "%s could not be read." % named
+		"that file is too large":
+			return "%s is too large to open: up to 16 MB." % named
+		"no model chosen":
+			return ""
+	return "%s could not be opened: %s." % [named, why.trim_suffix(".")]
+
+
+## A file chosen in Open that did not open: the error pattern (trouble), and
+## Open shown again with the sentence at its head and Choose another file,
+## where the person was.
+func _not_a_model(file_name: String, why: String) -> void:
+	var words: String = not_opened_words(file_name, why)
+	if words.is_empty():
+		return
+	var again: Callable = func() -> void: _on_pick(IMPORT)
+	trouble("open_file", words, tr("Choose another file"), again,
+		tr("Brickworks opens LDraw (.ldr, .mpd), Studio .io and LDD .lxf files."))
+	if open_dialog.is_valid():
+		_on_open()
+		var shown: Control = get_tree().get_first_node_in_group(&"open_dialog") as Control
+		if shown != null and shown.has_method(&"trouble"):
+			# Open goes first, one surface at a time, as its own From a file… does
+			# (Main._open_chose): the chooser is never under it.
+			shown.call(&"trouble", words, tr("Choose another file"), func() -> void:
+				if is_instance_valid(shown):
+					shown.visible = false
+				again.call())
 
 
 ## The bell: its picture, and a yellow dot at its corner while a line of the
@@ -1267,6 +1360,9 @@ func controls_by_name() -> Dictionary:
 	var out: Dictionary = {"model_name": _name, "account": _account, "app_menu": mark, "app_header": self}
 	if home != null:
 		out["app_home"] = home
+	# The bell, whose list has the feed's line (follows_flow).
+	if bell != null and bell.is_visible_in_tree():
+		out["bell"] = bell
 	# Simple | Full as one control in a narrow window (narrowfit).
 	if mode_button != null and mode_button.is_visible_in_tree():
 		out["mode_one"] = mode_button
@@ -1348,6 +1444,11 @@ func show_person(person: Variant) -> void:
 signal person_shown()
 var _person: Variant = null
 var _face: BwFace
+
+
+## Account's button, the face its menu opens under (AccountPanel.anchor).
+func account_button() -> Button:
+	return _account
 
 
 ## Whether Account shows a face: somebody is signed in, and has a name to
@@ -1630,7 +1731,9 @@ func say_hint(text: String) -> void:
 	say_fact(text)
 
 
-func _say(text: String, news: bool = true) -> void:
+## [param keep]: an error's sentence (trouble), kept until something else is
+## said rather than cleared after a moment.
+func _say(text: String, news: bool = true, keep: bool = false) -> void:
 	_status.text = text
 	if news:
 		var shown: String = without_keys(text)
@@ -1645,8 +1748,10 @@ func _say(text: String, news: bool = true) -> void:
 	# words said again were cleared by the first saying's timer, Check
 	# stability pressed twice gone a moment after the second press. A line
 	# naming a file just written stays long enough to press its Show in
-	# folder (StatusBar).
-	var timer: SceneTreeTimer = get_tree().create_timer(20.0 if SaveTo.names(text) else 4.0)
+	# folder (StatusBar). An error's sentence half a minute, kept in the bell
+	# after it (trouble).
+	var timer: SceneTreeTimer = get_tree().create_timer(30.0 if keep else (20.0 if SaveTo.names(text)
+		else 4.0))
 	timer.timeout.connect(func() -> void:
 		if _said == said and _status.text == text:
 			_status.text = "")
@@ -1690,7 +1795,7 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 	var s: ModelStore = store
 	var known: FileBinding = disk
 	if s.world.brick_count() == 0:
-		_say("nothing to save")
+		_say("Nothing to save")
 		return false
 	# The model the press was made on ([param press], or now): one opened or
 	# begun while the save asks or writes is never written under this one's
@@ -1701,7 +1806,7 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 	if name == ModelStore.UNTITLED and known == null:
 		name = await ask_name()
 		if name.is_empty():
-			_say("not saved")
+			_say("Not saved")
 			return false
 		if s.model_now() != model:
 			_say(ModelStore.ANOTHER_OPENED)
@@ -1732,7 +1837,7 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 				_say(ModelStore.ANOTHER_OPENED)
 				return false
 			if stopped:
-				_say("stopped saving “%s”; nothing was written" % name)
+				_say("Stopped saving “%s”; nothing was written" % name)
 				return false
 		# A saved model that is not this one has the name: asked for one of its
 		# own, or whether to replace that model, never written over unasked
@@ -1741,7 +1846,7 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 			break
 		var answer: Array = await ask_name_taken(s.taken)
 		if str(answer[0]).is_empty():
-			_say("not saved: “%s” is a saved model already" % s.taken)
+			_say("Not saved: “%s” is a saved model already" % s.taken)
 			return false
 		# The name chosen is this model's: never given to one opened while
 		# the dialog was up (pubbind), whose title and changed mark it set.
@@ -1752,7 +1857,7 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 		name = str(answer[0])
 		_call_model(s, name)
 	if not saved:
-		_say(s.refused if not s.refused.is_empty() else "could not save that name")
+		_say(s.refused if not s.refused.is_empty() else "Could not save that name")
 	elif known != null and known.path.get_file().get_basename().strip_edges() == name:
 		# Written only while it holds what the person chose in the save dialog,
 		# or what this model wrote there since (ModelStore._export_text,
@@ -1760,12 +1865,12 @@ func _on_save(press: int = -1, replace: bool = false) -> bool:
 		s.refused = ""
 		if await s.export_paced(known.path, name, model, known):
 			SaveTo.wrote(known.path)
-			_say("saved “%s” — wrote %s" % [name, known.path])
+			_say("Saved “%s” — wrote %s" % [name, known.path])
 		elif s.model_now() != model:
-			_say("saved “%s” here, but did not write %s: another model was opened" % [name, known.path])
+			_say("Saved “%s” here, but did not write %s: another model was opened" % [name, known.path])
 			return false
 		else:
-			_say("saved “%s” here, but %s" % [name, s.refused if not s.refused.is_empty()
+			_say("Saved “%s” here, but %s" % [name, s.refused if not s.refused.is_empty()
 				else "could not write %s" % known.path])
 			return false
 	# Kept: a quiet chime (FeelEvents), the person's own Save, never the
@@ -1919,9 +2024,9 @@ func save_to_file(path: String, model: int = -1) -> bool:
 	var name: String = s.title
 	if await s.export_paced(path, name, mine, bound):
 		SaveTo.wrote(path)
-		_say("saved “%s” — wrote %s" % [name, path])
+		_say("Saved “%s” — wrote %s" % [name, path])
 		return true
-	_say("saved “%s” here, but %s %s" % [name, "did not write" if s.model_now() != mine
+	_say("Saved “%s” here, but %s %s" % [name, "did not write" if s.model_now() != mine
 		else "could not write", path + (": another model was opened" if s.model_now() != mine else "")])
 	return false
 
@@ -1942,14 +2047,14 @@ func _say_when_stored(name: String, path: String) -> void:
 	# A joint of a motion whose part is gone, written as it was.
 	var gone: String = " — " + store.motions_gone_words if not store.motions_gone_words.is_empty() else ""
 	if ModelStore.stored(path):
-		_say("saved “%s”%s" % [name, gone])
+		_say("Saved “%s”%s" % [name, gone])
 		return
-	_status.text = "saving “%s” in this browser…" % name
+	_status.text = "Saving “%s” in this browser…" % name
 	for _n: int in 240:
 		await get_tree().create_timer(0.5).timeout
 		if ModelStore.stored(path):
 			break
-	_say("saved “%s”%s" % [name, gone] if ModelStore.stored(path)
+	_say("Saved “%s”%s" % [name, gone] if ModelStore.stored(path)
 		else "“%s” is not in this browser's storage yet — keep this tab open" % name)
 
 
@@ -2058,11 +2163,11 @@ func open_with_progress(path: String) -> int:
 	var placed: int = opened if opened is int else 0
 	job.end()
 	if not s.not_opened.is_empty():
-		_say("could not open %s: %s" % [path.get_file(), s.not_opened])
+		trouble("open_saved", not_opened_words(path, s.not_opened), tr("Open another"), _on_open)
 		return -1
 	# What it could not show, said as a file's open says it.
 	if not unshown_words(s).is_empty():
-		_say("opened %s%s" % [s.title, unshown_words(s)])
+		_say("Opened %s%s" % [s.title, unshown_words(s)])
 	return placed
 
 
@@ -2095,7 +2200,7 @@ func replace_moved(numbers: Array) -> String:
 		return ""
 	var done: Dictionary = store.replace_moved(numbers)
 	if not str(done["error"]).is_empty():
-		_say("could not replace them: %s" % done["error"])
+		_say("Could not replace them: %s" % done["error"])
 		return "Could not replace them: %s." % done["error"]
 	var said: String = Keymap.filled("%s — {undo|puts them back}") % done["words"]
 	_say(said)
@@ -2308,10 +2413,10 @@ func open_version(version: ModelVersions.Version, name: String = "") -> int:
 	var placed: int = landed if landed is int else 0
 	job.end()
 	if not s.not_opened.is_empty():
-		_say("could not open “%s” as saved %s: %s" % [name, version.when(), s.not_opened])
+		_say("Could not open “%s” as saved %s: %s" % [name, version.when(), s.not_opened])
 		return -1
 	opened.emit(placed)
-	_say("opened “%s” as saved %s, %d parts — Save makes it the newest save"
+	_say("Opened “%s” as saved %s, %d parts — Save makes it the newest save"
 		% [name, version.when(), version.parts])
 	return placed
 
@@ -2372,7 +2477,7 @@ func _on_into(id: int) -> void:
 	var entry: ModelStore.Entry = _into_entries[id]
 	var text: String = store._file_text(entry.path)
 	if text.is_empty():
-		_say("could not read “%s”: %s" % [entry.name, store.not_opened])
+		_say("Could not read “%s”: %s" % [entry.name, store.not_opened])
 		return
 	await hold_text(text, entry.path.get_file(), entry.name)
 
@@ -2386,7 +2491,10 @@ func _into_file() -> void:
 		add_child(_into_picker)
 		_into_picker.picked.connect(func(text: String, file_name: String) -> void:
 			await hold_text(text, file_name))
-		_into_picker.failed.connect(func(why: String) -> void: _say(why))
+		_into_picker.failed.connect(func(why: String) -> void:
+			var words: String = not_opened_words(_into_picker.last_name, why)
+			if not words.is_empty():
+				trouble("into_file", words, tr("Choose another file"), _into_file))
 	_into_picker.ask()
 
 
@@ -2408,10 +2516,10 @@ func hold_text(text: String, file_name: String, called: String = "",
 	var held: Dictionary = await s.held_from(text, file_name, job, called, credited)
 	job.end()
 	if not str(held["error"]).is_empty():
-		_say("could not put it in this model: %s" % held["error"])
+		_say("Could not put it in this model: %s" % held["error"])
 		return 0
 	if s != store:
-		_say("not brought in: another model was shown")
+		_say("Not brought in: another model was shown")
 		return 0
 	var count: int = int(hold_parts.call(held["items"], str(held["name"]))) \
 		if hold_parts.is_valid() else 0
@@ -2421,7 +2529,7 @@ func hold_text(text: String, file_name: String, called: String = "",
 	var by: String = str(credited.get("by", "")).strip_edges()
 	# What is in hand, said once; its keys are the ? sheet's and the
 	# tooltips', never a line's.
-	_say("holding %s, %s" % [held["name"], Builder._many(count)] + held_words(held)
+	_say("Holding %s, %s" % [held["name"], Builder._many(count)] + held_words(held)
 		+ (" — by " + by if not by.is_empty() else ""))
 	return count
 
@@ -2493,16 +2601,16 @@ func _import() -> void:
 			opening -= 1
 			job.end()
 			if not str(result["error"]).is_empty():
-				_say(str(result["error"]))
+				_not_a_model(file_name, str(result["error"]))
 				return
 			opened.emit(int(result["placed"]))
-			var note: String = "opened %d parts" % int(result["placed"]) + left_out_words(result) \
+			var note: String = "Opened %d parts" % int(result["placed"]) + left_out_words(result) \
 				+ looks_words(s)
 			if not _picker.notes.is_empty():
 				note += " — " + _picker.notes
 			_say(note)
 			offer_moved(true, file_name))
-		_picker.failed.connect(func(why: String) -> void: _say(why))
+		_picker.failed.connect(func(why: String) -> void: _not_a_model(_picker.last_name, why))
 	_picker.ask()
 
 
@@ -2528,7 +2636,7 @@ func export_now(into: String = "", asking: bool = false) -> String:
 	if OS.has_feature("web"):
 		if await store.export_paced(file_name, model_name(), model):
 			return "downloaded %s" % file_name
-		return "not exported: another model was opened" if store.model_now() != model else ""
+		return "Not exported: another model was opened" if store.model_now() != model else ""
 	# Only the name's last part: a model's title is named by whoever
 	# designed it, and "../" in one would put the file somewhere else. With
 	# nobody asked (a session's export_model), the next name nothing has
@@ -2595,7 +2703,7 @@ func ask_to_replace(opening: String, by: Builder.Intent = null, beside: bool = t
 			return await _on_save()
 		BwDialog.Result.EXTRA:
 			return true
-	_say("kept “%s” — nothing opened" % name)
+	_say("Kept “%s” — nothing opened" % name)
 	return false
 
 
@@ -2621,10 +2729,10 @@ func reopen(again: bool = false) -> bool:
 	var placed: int = landed if landed is int else -1
 	job.end()
 	if placed < 0:
-		_say("could not %s %s: %s" % ["redo" if again else "take back", words, s.not_opened])
+		_say("Could not %s %s: %s" % ["redo" if again else "take back", words, s.not_opened])
 		return false
 	opened.emit(placed)
-	_say("%s: %s" % ["redid" if again else "undid", words])
+	_say(("Redid: %s" if again else "Undid: %s") % words)
 	return true
 
 
@@ -2675,7 +2783,7 @@ func ask_to_close() -> bool:
 			return await _on_save()
 		BwDialog.Result.EXTRA:
 			return true
-	_say("kept “%s” open" % name)
+	_say("Kept “%s” open" % name)
 	return false
 
 
@@ -2777,7 +2885,7 @@ func _answer_new() -> void:
 func _still_asked(asked: int) -> bool:
 	if asked < 0 or store == null or store.model_now() == asked:
 		return true
-	_say("not started new: another model was opened")
+	_say("Not started new: another model was opened")
 	return false
 
 
@@ -2799,7 +2907,7 @@ func _start_new() -> void:
 	if w != world:
 		if job != null:
 			job.end()
-		_say("not started new: another model was shown")
+		_say("Not started new: another model was shown")
 		return
 	ModelDocument.edit_world(w, "new", w.clear)
 	b.lattice.clear()
@@ -2809,7 +2917,7 @@ func _start_new() -> void:
 	started_new.emit()
 	if job != null:
 		job.end()
-	_say("new model")
+	_say("New model")
 
 
 ## For taking a big model off the baseplate, one long frame: the status bar
@@ -2853,7 +2961,7 @@ func _on_clear() -> void:
 	if store != null and store.model_now() != model:
 		if job != null:
 			job.end()
-		_say("not cleared: another model was opened")
+		_say("Not cleared: another model was opened")
 		return
 	ModelDocument.edit_world(world, "clear", world.clear)
 	builder.lattice.clear()
@@ -2869,4 +2977,4 @@ func _on_clear() -> void:
 	cleared.emit()
 	if job != null:
 		job.end()
-	_say("cleared")
+	_say("Cleared")

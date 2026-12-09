@@ -316,7 +316,7 @@ func _turn(on: bool, where: String) -> void:
 	_shell.run("settings")
 	await _frames(20)
 	var settings: Node = _main.get("_controls")
-	var box: CheckBox = settings.get("done_note") as CheckBox if settings != null else null
+	var box: CheckButton = settings.get("done_note") as CheckButton if settings != null else null
 	if box == null:
 		_check("Settings has Say when a long job is done", false)
 		if settings != null:
@@ -410,9 +410,12 @@ func _render(kind: String) -> bool:
 	var folder: String = ProjectSettings.globalize_path(_out.path_join("renders"))
 	DirAccess.make_dir_recursive_absolute(folder)
 	dialog.set("folder", folder)
-	var button: Button = dialog.get("_picture_button" if kind == "picture"
-		else "_building_button") as Button
+	# What to make chosen in Render's foot, then its one Render (uxfixE).
+	var named: Dictionary = dialog.call("controls_by_name")
+	var choice: Button = named["render_kind_" + kind] as Button
+	var button: Button = named["render_go"] as Button
 	var before: Variant = dialog.get("_last")
+	await _click(choice.get_global_rect().get_center())
 	await _click(button.get_global_rect().get_center())
 	var until: int = Time.get_ticks_msec() + 5000
 	while not bool(dialog.call("is_rendering")) and Time.get_ticks_msec() < until:

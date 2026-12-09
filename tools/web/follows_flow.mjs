@@ -193,13 +193,15 @@ const followDrawn = (page) => page.evaluate(() => {
     followers: document.querySelector("[data-followers]")?.textContent || "" };
 });
 
-/// The header's account, as drawn: the count on the avatar (signed in,
-/// docs/SOCIAL.md U7) on the nav and on Menu, the avatar itself on a phone.
+/// The header's account, as drawn: the count on the bell beside the avatar
+/// (uxfixF; signed in, docs/SOCIAL.md U7), at every width, and none on the
+/// avatar or on Menu, the avatar itself on a phone.
 const accountDrawn = (page) => page.evaluate(() => {
+  const bell = document.querySelector(".site-head .bell-menu > summary");
   const avatar = document.querySelector(".site-head .nav .account-menu summary");
   const menu = document.querySelector(".site-head .menu summary");
-  return { count: avatar?.querySelector(".count")?.textContent || "", visible: Boolean(avatar && avatar.offsetParent),
-    menu: menu?.querySelector(".count")?.textContent || "" };
+  return { count: bell?.querySelector(".count")?.textContent || "", visible: Boolean(bell && bell.offsetParent),
+    avatar: avatar?.querySelector(".count")?.textContent || "", menu: menu?.querySelector(".count")?.textContent || "" };
 });
 
 /// The feed as drawn: [{kind, text, href, new}]: each post's words, what
@@ -354,17 +356,19 @@ try {
     ? ` (notifications ${counted.body.notifications}, feed ${counted.body.feed})` : ""}`,
   counted.body.count === 2 && (!split || (counted.body.notifications === 2 && counted.body.feed === 0)));
   await bobPage.goto(`${site}/gallery`, { waitUntil: "load" });
-  await until(bobPage, () => document.querySelector(".site-head .account-menu summary .count"), "the avatar's count");
+  await until(bobPage, () => document.querySelector(".site-head .bell-menu > summary .count"), "the bell's count");
   let account = await accountDrawn(bobPage);
-  check(`the site's header: his avatar says ${account.count}`, account.count === "2" && account.visible);
+  check(`the site's header: the bell beside his avatar says ${account.count}, the avatar "${account.avatar}"`,
+    account.count === "2" && account.visible && account.avatar === "");
   await shot(bobPage, "4_account_count.png");
   const bobPhone = await context({ as: bob, width: 390, height: 844, phone: true });
   const phonePage = await bobPhone.newPage();
   listen(phonePage, "Bob's phone");
   await phonePage.goto(`${site}/gallery`, { waitUntil: "load" });
-  await until(phonePage, () => document.querySelector(".site-head .menu summary .count"), "Menu's count");
+  await until(phonePage, () => document.querySelector(".site-head .bell-menu > summary .count"), "the bell's count");
   account = await accountDrawn(phonePage);
-  check(`at 390 px, Menu carries it: ${account.menu}, and nothing sideways`, account.menu === "2" && !(await sideways(phonePage)));
+  check(`at 390 px, the bell beside Menu carries it: ${account.count}, Menu "${account.menu}", and nothing sideways`,
+    account.count === "2" && account.visible && account.menu === "" && !(await sideways(phonePage)));
   await phonePage.click(".site-head .menu summary");
   await shot(phonePage, "5_account_count-phone.png");
 
@@ -534,8 +538,8 @@ process.exit(failed ? 1 : 0);
 
 // --- the app ---------------------------------------------------------------
 
-/// Bob in the app: Account says the count, on a phone and on a laptop, and
-/// its panel says it too, with Open your feed. Declared, not assigned: the
+/// Bob in the app: the bell says the count, on a phone and on a laptop, and
+/// its list says it too, with Open to the feed. Declared, not assigned: the
 /// flow above runs before this part of the module would be reached.
 async function theApp(when, count) {
   console.log(`the app, ${when} the feed is opened`);
@@ -558,15 +562,15 @@ async function theApp(when, count) {
       await app.close();
       continue;
     }
-    // Account opened, as a person opens it: its panel says the count, and
-    // leads to the feed.
-    const at = await until(page, () => (window.brickworksControls || {}).account, "the app's Account button", 60);
+    // The bell opened, as a person opens it: its list says the count, with
+    // Open, which leads to the feed (Account is a menu of the face, uxfixF).
+    const at = await until(page, () => (window.brickworksControls || {}).bell, "the app's bell", 60);
     await page.mouse.click(at.x, at.y);
-    const link = await until(page, () => (window.brickworksControls || {}).account_feed, "Open your feed", 30);
+    const link = count ? await until(page, () => (window.brickworksControls || {}).notice_act_feed, "Open", 30) : true;
     const panel = (await page.evaluate(() => (window.brickworksState || {}).feed)).panel;
-    check(`...its panel: "${panel}", with Open your feed`, Boolean(link) && (count
-      ? panel === `${count} new in your feed since you last opened it.` : panel === "Nothing new in your feed."));
-    await shot(page, `${when === "before" ? "10" : "11"}_app_account_panel.png`);
+    check(`...its list: "${panel}"${count ? ", with Open" : ""}`, Boolean(link) && (count
+      ? panel === `${count} new in your feed` : panel === "Nothing new in your feed."));
+    await shot(page, `${when === "before" ? "10" : "11"}_app_bell_feed.png`);
     await app.close();
   }
 }

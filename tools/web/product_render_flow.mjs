@@ -94,7 +94,7 @@ const state = () => page.evaluate(() => window.brickworksRender || {});
 async function renderAndKeep(label, minutes) {
   const download = page.waitForEvent("download", { timeout: minutes * 60000 }).catch(() => null);
   const started = Date.now();
-  await press("render_picture");
+  await press("render_go");
   let seen = null;
   let began = false;
   for (let n = 0; n < minutes * 120; n++) {
@@ -181,7 +181,7 @@ try {
   await page.waitForTimeout(3000);
 
   await press("tool_render");
-  check("the toolbar's Render opens the dialog", Boolean(await where("render_picture", 30)));
+  check("the toolbar's Render opens the dialog", Boolean(await where("render_go", 30)));
   await press("render_look_product");
   await press(`render_${quality}`);
   await press("render_size_720p");

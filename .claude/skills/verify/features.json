@@ -2710,6 +2710,14 @@
       "tests": []
     },
     {
+      "id": "cli:modelsteps probe",
+      "kind": "cli",
+      "entry": "src/dev/modelsteps_probe.gd",
+      "reach": "tools/probe.sh modelsteps_probe -- --pictures=DIR   (windowed, 1440 x 900, dark and light: the left panel's Model tab, an empty model's one line and the car's kinds of parts a row each with picture, count, eye and lock, selecting and lit by the selection; its Steps tab, a row a step with the booklet's picture and the parts' pictures, a press going there and the row lit; 10194-1's rows opening under 100 ms. PROBE_SIZE=390x844 ... -- --phone: the Parts sheet's Model and Steps tabs, rows finger-sized)",
+      "area": "building",
+      "tests": []
+    },
+    {
       "id": "cli:moderation browser flow",
       "kind": "cli",
       "entry": "tools/web/moderation_flow.mjs",
@@ -7742,7 +7750,7 @@
       "id": "ui:assistant on or off",
       "kind": "ui",
       "entry": "src/ui/controls_dialog.gd",
-      "reach": "godot --path .  (Tools, Settings\u2026, Assistant (AI): Build by hand only, or Show the assistant; a first visit builds by hand)",
+      "reach": "godot --path .  (Tools, Settings\u2026, Assistant: the Show the assistant switch, off building by hand only; a first visit builds by hand; in a browser the site's brickworks.assistant too)",
       "area": "building",
       "tests": []
     },
@@ -9835,7 +9843,7 @@
       "id": "ui:the app's Account count",
       "kind": "ui",
       "entry": "src/ui/account_panel.gd",
-      "reach": "/app signed in: Account on the bar says \"Account \u00b7 N\", and its panel N new in your feed with Open your feed (brickworksState.feed)",
+      "reach": "/app signed in: the bell says \"Notices \u00b7 N\", and its list N new in your feed with Open (notice_act_feed; brickworksState.feed); Account is a menu on the face (profile, models, Settings, Sign out)",
       "area": "web",
       "tests": []
     },
