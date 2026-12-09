@@ -1,0 +1,1148 @@
+{
+ "figs": [
+  {
+   "id": "fig-018189",
+   "name": "4-LOM",
+   "parts": 3,
+   "figure": {
+    "fig": "fig-018189",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-018189",
+    "picture": "/library/fig/fig-018189.webp",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017540",
+   "name": "Astromech Droid, Dark Green Head, New Republic",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-017540",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017540",
+    "picture": "/library/fig/fig-017540.webp",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017471",
+   "name": "Astromech Droid, R2-D2 (SMART Play)",
+   "parts": 5,
+   "figure": {
+    "fig": "fig-017471",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017471",
+    "picture": "/library/fig/fig-017471.webp",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017489",
+   "name": "Astromech Droid, R2-D2, Flat Silver Dome, Mud Stains",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-017489",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017489",
+    "picture": "/library/fig/fig-017489.webp",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-018033",
+   "name": "AT-AT Driver, White Uniform, Printed Legs",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-018033",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-018033",
+    "picture": "/library/fig/fig-018033.webp",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017482",
+   "name": "AT-ST Driver, Printed Legs, Plain Arms",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-017482",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017482",
+    "picture": "/library/fig/fig-017482.webp",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017261",
+   "name": "BB-8",
+   "parts": 2,
+   "figure": {
+    "fig": "fig-017261",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017261",
+    "picture": "/library/fig/fig-017261.webp",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017977",
+   "name": "Boba Fett, Helmet, Jetpack Neckwear, Printed Arms, Nougat Head, Pauldron",
+   "parts": 7,
+   "figure": {
+    "fig": "fig-017977",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017977",
+    "picture": "/library/fig/fig-017977.webp",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-018183",
+   "name": "Boba Fett, Helmet, Jetpack, Cape",
+   "parts": 7,
+   "figure": {
+    "fig": "fig-018183",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-018183",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-018188",
+   "name": "Bossk",
+   "parts": 3,
+   "figure": {
+    "fig": "fig-018188",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-018188",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017498",
+   "name": "C-3PO (SMART Play)",
+   "parts": 2,
+   "figure": {
+    "fig": "fig-017498",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017498",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017324",
+   "name": "Cad Bane",
+   "parts": 5,
+   "figure": {
+    "fig": "fig-017324",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017324",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017500",
+   "name": "Chewbacca, Dark Brown (SMART Play)",
+   "parts": 2,
+   "figure": {
+    "fig": "fig-017500",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017500",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017323",
+   "name": "Cobb Vanth",
+   "parts": 6,
+   "figure": {
+    "fig": "fig-017323",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017323",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017538",
+   "name": "Colonel Ward",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-017538",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017538",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017569",
+   "name": "Colonel Ward, Sand Green Torso",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-017569",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017569",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017459",
+   "name": "Darth Vader (SMART Play)",
+   "parts": 5,
+   "figure": {
+    "fig": "fig-017459",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017459",
+    "picture": "",
+    "sets": 2
+   }
+  },
+  {
+   "id": "fig-018184",
+   "name": "Dengar",
+   "parts": 5,
+   "figure": {
+    "fig": "fig-018184",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-018184",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017910",
+   "name": "Dr. Pershing",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-017910",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017910",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-018039",
+   "name": "Droid",
+   "parts": 7,
+   "figure": {
+    "fig": "fig-018039",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-018039",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-018027",
+   "name": "Embo, Olive Green",
+   "parts": 5,
+   "figure": {
+    "fig": "fig-018027",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-018027",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017461",
+   "name": "Emperor Palpatine (SMART Play)",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-017461",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017461",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017570",
+   "name": "Garazeb (Zeb) Orrelios",
+   "parts": 3,
+   "figure": {
+    "fig": "fig-017570",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017570",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017505",
+   "name": "Gnk Power Droid (GONK), Blue",
+   "parts": 13,
+   "figure": {
+    "fig": "fig-017505",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017505",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017507",
+   "name": "Greedo, Sand Green Skin (SMART Play)",
+   "parts": 2,
+   "figure": {
+    "fig": "fig-017507",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017507",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017554",
+   "name": "Grogu, 7789 Body",
+   "parts": 2,
+   "figure": {
+    "fig": "fig-017554",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017554",
+    "picture": "",
+    "sets": 4
+   }
+  },
+  {
+   "id": "fig-017552",
+   "name": "Grogu, 7789 Body, Mandalorian Apprentice",
+   "parts": 2,
+   "figure": {
+    "fig": "fig-017552",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017552",
+    "picture": "",
+    "sets": 4
+   }
+  },
+  {
+   "id": "fig-017502",
+   "name": "Han Solo, Black Vest (SMART Play)",
+   "parts": 3,
+   "figure": {
+    "fig": "fig-017502",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017502",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-018190",
+   "name": "IG-88, Molded Head",
+   "parts": 7,
+   "figure": {
+    "fig": "fig-018190",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-018190",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017571",
+   "name": "Imperial Remnant AT-RT Driver",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-017571",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017571",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-018031",
+   "name": "Imperial Remnant Snowtrooper, Medium Nougat Head",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-018031",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-018031",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-018032",
+   "name": "Imperial Remnant Snowtrooper, Umber Brown Head",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-018032",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-018032",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017567",
+   "name": "Imperial Remnant Stormtrooper, Medium Nougat Head, Pauldron",
+   "parts": 5,
+   "figure": {
+    "fig": "fig-017567",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017567",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-018028",
+   "name": "Imperial Remnant Warlord",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-018028",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-018028",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017520",
+   "name": "Imperial Scout Trooper",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-017520",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017520",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017909",
+   "name": "Imperial Shuttle Pilot, Remnants",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-017909",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017909",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017888",
+   "name": "Jango Fett, Pearl Titanium Torso with Plain Arms, Black Helmet Print on Left-hand Site",
+   "parts": 6,
+   "figure": {
+    "fig": "fig-017888",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017888",
+    "picture": "",
+    "sets": 2
+   }
+  },
+  {
+   "id": "fig-017504",
+   "name": "Jawa",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-017504",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017504",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-018036",
+   "name": "Jawa, Red Eyes, Cross Straps",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-018036",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-018036",
+    "picture": "",
+    "sets": 2
+   }
+  },
+  {
+   "id": "fig-018037",
+   "name": "Jawa, Red Eyes, Strap over Left Shoulder",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-018037",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-018037",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-018038",
+   "name": "Jawa, Red Eyes, Strap over Right Shoulder",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-018038",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-018038",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-018034",
+   "name": "Kuiil, Backpack",
+   "parts": 4,
+   "figure": {
+    "fig": "fig-018034",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-018034",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017457",
+   "name": "Luke Skywalker, Black Robes (SMART Play)",
+   "parts": 3,
+   "figure": {
+    "fig": "fig-017457",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017457",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017488",
+   "name": "Luke Skywalker, Dagobah Outfit (SMART Play)",
+   "parts": 3,
+   "figure": {
+    "fig": "fig-017488",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017488",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017470",
+   "name": "Luke Skywalker, Orange Rebel Pilot Outift (SMART Play)",
+   "parts": 3,
+   "figure": {
+    "fig": "fig-017470",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017470",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017503",
+   "name": "Luke Skywalker, White Robe (SMART Play)",
+   "parts": 3,
+   "figure": {
+    "fig": "fig-017503",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017503",
+    "picture": "",
+    "sets": 2
+   }
+  },
+  {
+   "id": "fig-017326",
+   "name": "Mandalorian, Light Nougat Head",
+   "parts": 5,
+   "figure": {
+    "fig": "fig-017326",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017326",
+    "picture": "",
+    "sets": 1
+   }
+  },
+  {
+   "id": "fig-017325",
+   "name": "Mandalorian, Umber Brown Head",
+   "parts": 5,
+   "figure": {
+    "fig": "fig-017325",
+    "theme": "Star Wars",
+    "year": 2026,
+    "page": "/library/fig/fig-017325",
+    "picture": "",
+    "sets": 1
+   }
+  }
+ ],
+ "total": 1451,
+ "page": 1,
+ "pages": 31,
+ "near": false,
+ "meant": "",
+ "per_page": 48,
+ "of": 17405,
+ "asked": {
+  "q": "",
+  "theme": "Star Wars",
+  "decade": "",
+  "year": 0,
+  "sort": "newest",
+  "page": 1
+ },
+ "themes": [
+  {
+   "name": "City",
+   "n": 1939
+  },
+  {
+   "name": "Star Wars",
+   "n": 1451
+  },
+  {
+   "name": "Ninjago",
+   "n": 1015
+  },
+  {
+   "name": "Collectible Minifigures",
+   "n": 885
+  },
+  {
+   "name": "Friends",
+   "n": 874
+  },
+  {
+   "name": "Super Heroes Marvel",
+   "n": 749
+  },
+  {
+   "name": "Town",
+   "n": 719
+  },
+  {
+   "name": "Harry Potter",
+   "n": 591
+  },
+  {
+   "name": "Seasonal",
+   "n": 569
+  },
+  {
+   "name": "Disney",
+   "n": 497
+  },
+  {
+   "name": "Castle",
+   "n": 459
+  },
+  {
+   "name": "Super Heroes DC",
+   "n": 425
+  },
+  {
+   "name": "BrickLink Designer Program",
+   "n": 355
+  },
+  {
+   "name": "LEGO Ideas and CUUSOO",
+   "n": 282
+  },
+  {
+   "name": "Educational and Dacta",
+   "n": 281
+  },
+  {
+   "name": "Minecraft",
+   "n": 281
+  },
+  {
+   "name": "Sports",
+   "n": 248
+  },
+  {
+   "name": "Icons",
+   "n": 243
+  },
+  {
+   "name": "Creator",
+   "n": 238
+  },
+  {
+   "name": "LEGO Brand Store",
+   "n": 207
+  },
+  {
+   "name": "Monkie Kid",
+   "n": 179
+  },
+  {
+   "name": "Space",
+   "n": 178
+  },
+  {
+   "name": "Books",
+   "n": 176
+  },
+  {
+   "name": "Pirates",
+   "n": 171
+  },
+  {
+   "name": "The LEGO Movie",
+   "n": 163
+  },
+  {
+   "name": "Legends of Chima",
+   "n": 153
+  },
+  {
+   "name": "Speed Champions",
+   "n": 151
+  },
+  {
+   "name": "Jurassic World",
+   "n": 142
+  },
+  {
+   "name": "Chinese Traditional Festivals",
+   "n": 139
+  },
+  {
+   "name": "Nexo Knights",
+   "n": 136
+  },
+  {
+   "name": "Juniors",
+   "n": 129
+  },
+  {
+   "name": "Modular Buildings",
+   "n": 124
+  },
+  {
+   "name": "Dreamzzz",
+   "n": 115
+  },
+  {
+   "name": "Train",
+   "n": 109
+  },
+  {
+   "name": "The Hobbit and Lord of the Rings",
+   "n": 106
+  },
+  {
+   "name": "Gear",
+   "n": 102
+  },
+  {
+   "name": "LEGO Exclusive",
+   "n": 101
+  },
+  {
+   "name": "Other",
+   "n": 91
+  },
+  {
+   "name": "Racers",
+   "n": 91
+  },
+  {
+   "name": "Promotional",
+   "n": 85
+  },
+  {
+   "name": "Belville",
+   "n": 80
+  },
+  {
+   "name": "Hidden Side",
+   "n": 73
+  },
+  {
+   "name": "Agents",
+   "n": 72
+  },
+  {
+   "name": "FIRST LEGO League",
+   "n": 69
+  },
+  {
+   "name": "Cars",
+   "n": 58
+  },
+  {
+   "name": "Indiana Jones",
+   "n": 57
+  },
+  {
+   "name": "Make & Create",
+   "n": 56
+  },
+  {
+   "name": "Dimensions",
+   "n": 54
+  },
+  {
+   "name": "Adventurers",
+   "n": 53
+  },
+  {
+   "name": "Teenage Mutant Ninja Turtles",
+   "n": 52
+  },
+  {
+   "name": "One Piece",
+   "n": 51
+  },
+  {
+   "name": "Legoland Parks",
+   "n": 49
+  },
+  {
+   "name": "VIDIYO",
+   "n": 46
+  },
+  {
+   "name": "Elves",
+   "n": 43
+  },
+  {
+   "name": "Legoland",
+   "n": 43
+  },
+  {
+   "name": "Universal Building Set",
+   "n": 43
+  },
+  {
+   "name": "Unikitty!",
+   "n": 37
+  },
+  {
+   "name": "SpongeBob SquarePants",
+   "n": 33
+  },
+  {
+   "name": "Studios",
+   "n": 32
+  },
+  {
+   "name": "Vikings",
+   "n": 31
+  },
+  {
+   "name": "Alpha Team",
+   "n": 30
+  },
+  {
+   "name": "Power Miners",
+   "n": 30
+  },
+  {
+   "name": "Wicked",
+   "n": 30
+  },
+  {
+   "name": "Animal Crossing",
+   "n": 27
+  },
+  {
+   "name": "Aquazone",
+   "n": 27
+  },
+  {
+   "name": "Avatar",
+   "n": 27
+  },
+  {
+   "name": "Bionicle",
+   "n": 27
+  },
+  {
+   "name": "Fortnite",
+   "n": 27
+  },
+  {
+   "name": "Exo-Force",
+   "n": 25
+  },
+  {
+   "name": "Technic",
+   "n": 24
+  },
+  {
+   "name": "Monster Fighters",
+   "n": 23
+  },
+  {
+   "name": "Sonic The Hedgehog",
+   "n": 23
+  },
+  {
+   "name": "Trolls: World Tour",
+   "n": 23
+  },
+  {
+   "name": "Atlantis",
+   "n": 22
+  },
+  {
+   "name": "The Lone Ranger",
+   "n": 21
+  },
+  {
+   "name": "Western",
+   "n": 21
+  },
+  {
+   "name": "Freestyle",
+   "n": 19
+  },
+  {
+   "name": "Despicable Me 4",
+   "n": 18
+  },
+  {
+   "name": "Editions",
+   "n": 18
+  },
+  {
+   "name": "Hero Factory",
+   "n": 18
+  },
+  {
+   "name": "Scooby-Doo",
+   "n": 18
+  },
+  {
+   "name": "Boat",
+   "n": 17
+  },
+  {
+   "name": "Ninja",
+   "n": 17
+  },
+  {
+   "name": "DC Super Hero Girls",
+   "n": 16
+  },
+  {
+   "name": "Gabby's Dollhouse",
+   "n": 16
+  },
+  {
+   "name": "Ghostbusters",
+   "n": 15
+  },
+  {
+   "name": "Minions",
+   "n": 15
+  },
+  {
+   "name": "Overwatch",
+   "n": 15
+  },
+  {
+   "name": "Speed Racer",
+   "n": 14
+  },
+  {
+   "name": "Pharaoh's Quest",
+   "n": 13
+  },
+  {
+   "name": "Wednesday",
+   "n": 12
+  },
+  {
+   "name": "Bluey",
+   "n": 11
+  },
+  {
+   "name": "Dino Attack / Dino 2010",
+   "n": 11
+  },
+  {
+   "name": "Factory",
+   "n": 10
+  },
+  {
+   "name": "Island Xtreme Stunts",
+   "n": 10
+  },
+  {
+   "name": "Rock Raiders",
+   "n": 10
+  },
+  {
+   "name": "Stranger Things",
+   "n": 9
+  },
+  {
+   "name": "Classic",
+   "n": 8
+  },
+  {
+   "name": "Dino",
+   "n": 8
+  },
+  {
+   "name": "Time Cruisers",
+   "n": 7
+  },
+  {
+   "name": "Avatar: The Last Airbender",
+   "n": 6
+  },
+  {
+   "name": "Master Builder Academy",
+   "n": 6
+  },
+  {
+   "name": "The Legend of Zelda",
+   "n": 6
+  },
+  {
+   "name": "Galidor",
+   "n": 5
+  },
+  {
+   "name": "Homemaker",
+   "n": 5
+  },
+  {
+   "name": "Angry Birds",
+   "n": 4
+  },
+  {
+   "name": "Fabuland",
+   "n": 4
+  },
+  {
+   "name": "Pokémon",
+   "n": 4
+  },
+  {
+   "name": "Architecture",
+   "n": 3
+  },
+  {
+   "name": "Nike",
+   "n": 3
+  },
+  {
+   "name": "Service Packs",
+   "n": 3
+  },
+  {
+   "name": "Duplo",
+   "n": 2
+  },
+  {
+   "name": "Fusion",
+   "n": 2
+  },
+  {
+   "name": "Games",
+   "n": 2
+  },
+  {
+   "name": "Horizon Adventures",
+   "n": 2
+  },
+  {
+   "name": "The Powerpuff Girls",
+   "n": 2
+  },
+  {
+   "name": "4 Juniors",
+   "n": 1
+  },
+  {
+   "name": "Building Set with People",
+   "n": 1
+  },
+  {
+   "name": "Discovery",
+   "n": 1
+  },
+  {
+   "name": "Shrek",
+   "n": 1
+  },
+  {
+   "name": "Universe",
+   "n": 1
+  }
+ ],
+ "decades": [
+  "2020s",
+  "2010s",
+  "2000s",
+  "1990s",
+  "1980s",
+  "1970s"
+ ],
+ "sorts": {
+  "match": "Best match",
+  "newest": "Newest first",
+  "oldest": "Oldest first",
+  "sets": "In the most sets",
+  "name": "By name"
+ },
+ "credit": {
+  "name": "Rebrickable",
+  "url": "https://rebrickable.com/"
+ }
+}

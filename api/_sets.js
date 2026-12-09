@@ -446,9 +446,9 @@ export function keepBarHtml(entry) {
     + `aria-label="${asText(say("{name} in your sets and lists", { name: entry.name }))}">`
     + `<button type="button" class="cta ghost" data-keep-main aria-pressed="false">`
     + `<span class="off">${iconHtml("plus")}</span><span class="on">${iconHtml("check")}</span>`
-    + `<span class="word">${asText(say("Own"))}</span><span class="n" aria-hidden="true" hidden></span></button>`
+    + `<span class="word">${asText(say("I have it"))}</span><span class="n" aria-hidden="true" hidden></span></button>`
     + `<button type="button" class="cta ghost" data-keep-want aria-pressed="false">${iconHtml("like")}`
-    + `<span class="word">${asText(say("Want"))}</span></button>`
+    + `<span class="word">${asText(say("I want it"))}</span></button>`
     + `<button type="button" class="cta ghost" data-keep-more aria-haspopup="dialog" aria-expanded="false">`
     + `<span class="word">${asText(say("Add to a list"))}</span>${iconHtml("down")}</button></div>`;
 }
@@ -461,7 +461,7 @@ export function keepBarHtml(entry) {
 export function ownCountHtml(entry) {
   const key = `set:${String(entry.set).toLowerCase()}`;
   return `<div class="owned-count" data-keep="${escapeHtml(key)}" data-name="${escapeHtml(entry.name)}">`
-    + `<span class="keep-count" data-keep-count hidden><label for="keep-count-n">${asText(say("You own"))}</label>`
+    + `<span class="keep-count" data-keep-count hidden><label for="keep-count-n">${asText(say("You have"))}</label>`
     + `<button type="button" class="icon-btn small" data-keep-step="-1" aria-label="${asText(say("One fewer"))}">−</button>`
     + `<input id="keep-count-n" type="number" inputmode="numeric" min="0" max="99" step="1" value="1" autocomplete="off" `
     + `aria-describedby="keep-count-note">`

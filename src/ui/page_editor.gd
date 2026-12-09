@@ -335,6 +335,11 @@ func _ready() -> void:
 ## it to lay out by hand.
 func _into_view(shade: ColorRect, row: Container, holder: Control) -> void:
 	shade.color = BwTokens.colour("bg_soft", BwTheme.dark)
+	# The frame's ground in light and dark as they turn (BwTheme.set_dark
+	# calls retheme): made in one, it kept that one's, and the light
+	# Booklet's page stood in a dark field.
+	_shade = shade
+	add_to_group(BwTheme.FOLLOWS)
 	for child: Node in row.get_children():
 		(child as Control).visible = child == _title
 	_title.theme_type_variation = &"SectionHeader"
@@ -353,6 +358,16 @@ func _into_view(shade: ColorRect, row: Container, holder: Control) -> void:
 			_catcher.accept_event()
 			lay_out_wanted.emit())
 	holder.add_child(_catcher)
+
+
+## In the view, light or dark turned (BwTheme.set_dark): the field round
+## the page the frame's ground of now.
+func retheme() -> void:
+	if _shade != null:
+		_shade.color = BwTokens.colour("bg_soft", BwTheme.dark)
+
+
+var _shade: ColorRect = null
 
 
 ## A box a number is typed into, with its unit, off until something it sets

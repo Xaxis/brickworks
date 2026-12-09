@@ -52,6 +52,7 @@ STYLESHEET = '<link rel="stylesheet" href="/site.css">'
 # their own addresses (tools/browse_pages.py) are the gallery; the
 # challenge is the header's Challenges (landing, 2026-11-22).
 OWN = {"index.html": "/", "gallery.html": "/gallery", "builds.html": "/gallery", "library.html": "/gallery",
+       "minifigures.html": "/gallery",
        "challenge.html": "/challenge",
        "gallery-lists.html": "/gallery", "download.html": "/download", "profile.html": "/profile",
        "settings.html": "/profile", "plans.html": "/plans", "share-model.html": "/gallery"}

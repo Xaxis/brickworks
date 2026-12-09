@@ -330,7 +330,7 @@
   .picked { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
   .picked:empty { display: none; }
   .picked li { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 32px; padding: 2px 2px 2px 12px;
-    border: 1px solid var(--line-strong); border-radius: 999px; font-size: var(--t-small); }
+    border: 1px solid var(--line-strong); border-radius: var(--r-pill); font-size: var(--t-small); }
   .picked li small { color: var(--ink-faint); }
   .picked li button { width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); }
   .picked li button:hover { background: var(--panel-hi); color: var(--ink); }
@@ -365,7 +365,7 @@
   .mail-size > figcaption { font-size: var(--t-small); color: var(--ink-soft); }
   .mail-frame { box-sizing: content-box; width: 624px; overflow: hidden; border: 1px solid var(--line);
     border-radius: var(--r-2); background: var(--ground-light); }
-  .mail-frame.phone { width: 375px; border: 6px solid var(--line-strong); border-radius: 28px; }
+  .mail-frame.phone { width: 375px; border: 6px solid var(--line-strong); border-radius: var(--r-4); }
   .mail-frame.dark { background: var(--ground-dark); }
   .mail-frame iframe { display: block; width: 100%; border: 0; background: transparent; }
   .announce-shown[hidden], .mail-view[hidden] { display: none; }

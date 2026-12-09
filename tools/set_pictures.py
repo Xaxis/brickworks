@@ -34,6 +34,14 @@ replaced or deleted.
     tools/set_pictures.py --make     only make the WebPs (CPU: run it through heavy)
     tools/set_pictures.py --upload   only upload them and write the list
     tools/set_pictures.py --check    say what each step would do, and do nothing
+
+And every minifigure's (collect1, 2026-12-09), the gallery's Minifigures:
+the same steps with --figs, from Rebrickable's minifigs table (fig_num,
+img_url) into vendor/rebrickable/fig_pictures/, each figure cut from its ground into
+fig_pictures/cut2/ (cut_out) and <PARTS_URL>figs-cut2/card|page/
+and assets/generated/fig_pictures.json, served at /library/fig/<fig>.webp.
+
+    tools/set_pictures.py --figs     all of it, for the minifigures not done yet
 """
 
 from __future__ import annotations
@@ -64,6 +72,141 @@ TRIED = HERE / "tried.json"
 WEBP = HERE / "webp"
 LIST = ROOT / "assets" / "generated" / "set_pictures.json"
 STORED = "sets"
+# The table's column that names each one.
+NUMBER_COLUMN = "set_num"
+
+
+def use_figs() -> None:
+    """The minifigures' pictures in place of the sets' (--figs): the same
+    steps, their own table, folder, storage folder and list, and each figure
+    cut from its photo's ground onto one surface (CUTOUT)."""
+    global SETS, HERE, TRIED, WEBP, LIST, STORED, NUMBER_COLUMN, CUTOUT
+    SETS = VENDOR / "minifigs.csv.gz"
+    HERE = VENDOR / "fig_pictures"
+    TRIED = HERE / "tried.json"
+    WEBP = HERE / "cut2"
+    LIST = ROOT / "assets" / "generated" / "fig_pictures.json"
+    # The site serves these by number with a year's immutable cache
+    # (api/share.js FIG_PICTURE_CACHE): a new cut goes to a new folder, and
+    # fig_photo reads that folder, never over the old one's names.
+    STORED = "figs-cut2"
+    NUMBER_COLUMN = "fig_num"
+    CUTOUT = True
+
+
+# A minifigure's photo is on whatever its photographer stood it on: white,
+# a grey card, a gradient, with a shadow. Shown so, a page of them is a
+# patchwork (the lead, 12-09). So its ground is found from the photo's
+# border, taken away from the border inward (whatever of that colour the
+# border reaches: the gap between the legs too, never a white torso inside
+# the outline), and the figure, trimmed to itself, is placed on one surface,
+# the same in both themes (web/site.css --figure-ground, the same colour).
+CUTOUT = False
+SURFACE = (243, 243, 240)
+# How far from the ground's colour (the largest of its three channels) a
+# pixel still counts as ground, and the softening of the cut's edge.
+GROUND_LEVELS = 30
+EDGE_BLUR = 1.2
+
+
+def cut_out(picture):
+    """[picture] (RGB) with its ground taken away: RGBA cut to the figure,
+    or None when no figure is left. Twice when what is left is framed by a
+    second ground of another colour: a photo of the figure on a grey card,
+    laid on a white page."""
+    from PIL import Image, ImageChops
+
+    ground, alpha = ground_alpha(picture)
+    box = solid_box(alpha)
+    if not box:
+        return None
+    crop = picture.crop(box)
+    alpha = alpha.crop(box)
+    flat = Image.new("RGB", crop.size, ground)
+    flat.paste(crop, mask=alpha)
+    inner, again = ground_alpha(flat)
+    if max(abs(a - b) for a, b in zip(inner, ground)) > GROUND_LEVELS:
+        both = ImageChops.darker(alpha, again)
+        if solid_box(both):
+            alpha = both
+    cut = crop.convert("RGBA")
+    cut.putalpha(alpha)
+    return cut.crop(solid_box(alpha))
+
+
+def solid_box(alpha):
+    """The box round what [alpha] keeps, or None."""
+    return alpha.point(lambda v: 255 if v > 24 else 0).getbbox()
+
+
+def ground_alpha(picture):
+    """[picture]'s ground (the colour its border is most) and an alpha with
+    that ground taken away, as far as the border reaches into it. Found on a
+    copy at most CUT_SIDE across (PIL's flood fill is Python, a pixel at a
+    time: 3.7 minutes a thousand photos at full size) and stretched back."""
+    from PIL import Image
+
+    full = picture.size
+    if max(full) > CUT_SIDE:
+        scale = CUT_SIDE / max(full)
+        small = picture.resize((max(1, round(full[0] * scale)), max(1, round(full[1] * scale))), Image.BILINEAR)
+        ground, alpha = ground_alpha_at(small)
+        return ground, alpha.resize(full, Image.BILINEAR)
+    return ground_alpha_at(picture)
+
+
+# The side a photo's ground is found at (ground_alpha).
+CUT_SIDE = 480
+# Thinner than this, at CUT_SIDE, a mark between the border and the figure
+# is a line on the photo, not the figure (odd: a filter's width); a thin
+# mark within NEAR_ROUNDS * 2 pixels of the figure is the figure's.
+LINE_WIDTH = 7
+NEAR_ROUNDS = 5
+
+
+def ground_alpha_at(picture):
+    """ground_alpha at [picture]'s own size."""
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+    w, h = picture.size
+    band = max(2, min(w, h) // 50)
+    strips = [picture.crop((0, 0, w, band)), picture.crop((0, h - band, w, h)),
+              picture.crop((0, 0, band, h)), picture.crop((w - band, 0, w, h))]
+    # The colour the border is most: its pixels in bins of 8 levels, the
+    # fullest bin's mean. Not the strips' median: a figure standing the
+    # photo's whole height fills the middle of the top and bottom strips,
+    # and a shadow darkens one side.
+    bins = {}
+    for strip in strips:
+        for pixel in strip.getdata():
+            bins.setdefault((pixel[0] >> 3, pixel[1] >> 3, pixel[2] >> 3), []).append(pixel)
+    most = max(bins.values(), key=len)
+    ground = tuple(round(sum(pixel[c] for pixel in most) / len(most)) for c in range(3))
+    differs = ImageChops.difference(picture, Image.new("RGB", picture.size, ground))
+    far = ImageChops.lighter(ImageChops.lighter(differs.getchannel(0), differs.getchannel(1)), differs.getchannel(2))
+    # Ground 0, anything else 255; then the ground the border reaches made 128.
+    marked = far.point(lambda v: 255 if v > GROUND_LEVELS else 0)
+    # A line thinner than LINE_WIDTH is not the figure: the edge of the card
+    # the figure was photographed on, laid on a page, which kept the ground
+    # beyond it from the border and left a faint frame round the figure.
+    # The ground is filled past such lines; what is thin but touches the
+    # figure (an arm, an antenna, a droid's legs) is the figure's, kept below.
+    mask = marked.filter(ImageFilter.MinFilter(LINE_WIDTH)).filter(ImageFilter.MaxFilter(LINE_WIDTH))
+    step = max(1, min(w, h) // 64)
+    for x in range(0, w, step):
+        for y in (0, h - 1):
+            if mask.getpixel((x, y)) == 0:
+                ImageDraw.floodfill(mask, (x, y), 128)
+    for y in range(0, h, step):
+        for x in (0, w - 1):
+            if mask.getpixel((x, y)) == 0:
+                ImageDraw.floodfill(mask, (x, y), 128)
+    kept = mask.point(lambda v: 0 if v == 128 else 255)
+    near = mask.point(lambda v: 255 if v == 255 else 0)
+    for _ in range(NEAR_ROUNDS):
+        near = near.filter(ImageFilter.MaxFilter(5))
+    kept = ImageChops.lighter(kept, ImageChops.multiply(marked, near))
+    return ground, kept.filter(ImageFilter.GaussianBlur(EDGE_BLUR))
 
 # Their CDN, asked no faster than this, by this many at once.
 PER_SECOND = 4
@@ -106,8 +249,8 @@ def wanted() -> dict[str, str]:
         sys.exit(f"set_pictures: no {SETS} (tools/fetch_data.sh)")
     with gzip.open(SETS, "rb") as raw:
         rows = csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8", newline=""))
-        return {row["set_num"]: row["img_url"] for row in rows
-                if SET_NUMBER.match(row["set_num"]) and row.get("img_url", "").startswith(CDN)}
+        return {row[NUMBER_COLUMN]: row["img_url"] for row in rows
+                if SET_NUMBER.match(row[NUMBER_COLUMN]) and row.get("img_url", "").startswith(CDN)}
 
 
 def read_json(path: Path, empty):
@@ -270,12 +413,19 @@ def make_one(number: str) -> str | None:
                 picture = picture.convert("RGB")
     except Exception as problem:  # noqa: BLE001 - a broken file is said, not raised
         return f"{number}: {problem}"
-    # The photo's white ground trimmed, so every set sits the same.
-    ground = Image.new("RGB", picture.size, (255, 255, 255))
-    differs = ImageChops.difference(picture, ground).convert("L").point(lambda v: 255 if v > NEAR_WHITE else 0)
-    box = differs.getbbox()
-    if box:
-        picture = picture.crop(box)
+    # A minifigure cut from its ground (cut_out); a set's photo's white
+    # ground trimmed, so every set sits the same.
+    cut = cut_out(picture) if CUTOUT else None
+    if CUTOUT and cut is None:
+        return f"{number}: nothing in its picture"
+    if cut is None:
+        ground = Image.new("RGB", picture.size, (255, 255, 255))
+        differs = ImageChops.difference(picture, ground).convert("L").point(lambda v: 255 if v > NEAR_WHITE else 0)
+        box = differs.getbbox()
+        if box:
+            picture = picture.crop(box)
+    else:
+        picture = cut
     w, h = picture.size
     if w < 2 or h < 2:
         return f"{number}: nothing in its picture"
@@ -284,9 +434,10 @@ def make_one(number: str) -> str | None:
         room = MARGIN * min(frame_w, frame_h)
         scale = min((frame_w - 2 * room) / w, (frame_h - 2 * room) / h)
         size = (max(1, round(w * scale)), max(1, round(h * scale)))
-        canvas = Image.new("RGB", (frame_w, frame_h), (255, 255, 255))
-        canvas.paste(picture.resize(size, Image.LANCZOS),
-                     ((frame_w - size[0]) // 2, (frame_h - size[1]) // 2))
+        canvas = Image.new("RGB", (frame_w, frame_h), SURFACE if cut is not None else (255, 255, 255))
+        resized = picture.resize(size, Image.LANCZOS)
+        canvas.paste(resized, ((frame_w - size[0]) // 2, (frame_h - size[1]) // 2),
+                     resized if resized.mode == "RGBA" else None)
         return canvas
 
     card = placed(*CARD)
@@ -404,9 +555,12 @@ def main() -> int:
     parser.add_argument("--make", action="store_true", help="only make the WebPs")
     parser.add_argument("--upload", action="store_true", help="only upload them and write the list")
     parser.add_argument("--check", action="store_true", help="say what each step would do")
+    parser.add_argument("--figs", action="store_true", help="the minifigures' pictures, not the sets'")
     parser.add_argument("--workers", type=int, default=max(1, min(8, (os.cpu_count() or 2) // 2)),
                         help="processes making WebPs")
     args = parser.parse_args()
+    if args.figs:
+        use_figs()
     every = not (args.fetch or args.make or args.upload)
     if every and not args.check:
         # The daily run (tools/fetch_data.sh): only where the pictures can be

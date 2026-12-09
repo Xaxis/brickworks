@@ -339,6 +339,18 @@ var _unpublish: Button
 ## Whether Simple's controls are in use (Main: its layer), asked as the panel
 ## opens and when the layer changes under it (follow_layer).
 var simple: Callable = Callable()
+## Invite to build (uxfixJ, uxaudit5 item 7): Build together from Share, as
+## Figma's Share invites people into the file. [member together_now] says
+## whether a session is live and how many others are in it ({live, others}),
+## asked as the panel opens; pressed, [signal invite_wanted] (Main starts the
+## session, or shows the one live, in its tab). Hidden in Simple, which has no
+## Build together.
+var together_now: Callable = Callable()
+signal invite_wanted
+var _invite_row: HBoxContainer
+var _invite_icon: TextureRect
+var _invite_said: Label
+var _invite: Button
 ## Laid out as Simple's: Full's other controls behind More options.
 var _compact: bool = false
 ## More options opened, for the model it was opened on: kept while that model
@@ -453,6 +465,7 @@ func setup() -> void:
 	_intro.tooltip_text = INTRO
 	_intro.mouse_filter = Control.MOUSE_FILTER_PASS
 	column.add_child(_intro)
+	_make_invite(column)
 
 	var form := VBoxContainer.new()
 	form.theme_type_variation = &"DialogColumn"
@@ -1277,6 +1290,58 @@ func open() -> void:
 	_compact = simple.is_valid() and bool(simple.call())
 	_show_model()
 	_show_picture()
+	_say_invite()
+
+
+## Invite to build: a row of its own under the link's line, the picture of
+## people, what it does in a line, and the button.
+func _make_invite(column: VBoxContainer) -> void:
+	_invite_row = HBoxContainer.new()
+	_invite_row.name = "share_invite_row"
+	_invite_row.theme_type_variation = &"ButtonRow"
+	_invite_row.visible = false
+	column.add_child(_invite_row)
+	var people := TextureRect.new()
+	people.texture = get_theme_icon(&"users", &"BwLineIcons")
+	people.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	people.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	people.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_invite_row.add_child(people)
+	_invite_icon = people
+	_invite_said = Label.new()
+	_invite_said.theme_type_variation = &"FieldHelp"
+	_invite_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_invite_said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_invite_said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_invite_said.mouse_filter = Control.MOUSE_FILTER_PASS
+	_invite_row.add_child(_invite_said)
+	_invite = Button.new()
+	_invite.name = "share_invite"
+	_invite.theme_type_variation = &"SecondaryButton"
+	_invite.text = "Invite to build"
+	_invite.tooltip_text = "A link that lets someone signed in build this model with you, live, each in their own window"
+	_invite.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_invite.focus_mode = Control.FOCUS_NONE
+	_invite.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_invite.pressed.connect(func() -> void:
+		visible = false
+		invite_wanted.emit())
+	_invite_row.add_child(_invite)
+
+
+## What Invite to build says now: who you are building with, or what it is.
+func _say_invite() -> void:
+	if _invite_row == null:
+		return
+	var now: Dictionary = together_now.call() if together_now.is_valid() else {}
+	_invite_row.visible = together_now.is_valid() and not (simple.is_valid() and bool(simple.call()))
+	# The picture's ink as the theme is now (light or dark).
+	_invite_icon.modulate = BwTokens.colour("ink_soft", BwTheme.dark)
+	var others: int = int(now.get("others", 0))
+	_invite_said.text = ("Build it with someone else, live." if not bool(now.get("live", false))
+		else "Building together: you alone so far." if others == 0
+		else "Building together with 1 other." if others == 1
+		else "Building together with %d others." % others)
 
 
 ## The panel for the model on the baseplate: its name, its link and what
@@ -2352,6 +2417,8 @@ func controls_by_name() -> Dictionary:
 		named_controls["share_done"] = close
 	if _ask_open.is_visible_in_tree():
 		named_controls["share_ask_open"] = _ask_open
+	if _invite != null and _invite.is_visible_in_tree():
+		named_controls["together_invite"] = _invite
 	if _prompt_box.is_visible_in_tree():
 		named_controls["share_prompt"] = _prompt_box
 	if _say_made.is_visible_in_tree():

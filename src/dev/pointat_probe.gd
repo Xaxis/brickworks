@@ -147,11 +147,21 @@ func _own() -> void:
 	_together.check_alone([{"who": ANN, "name": "Ann", "here": true, "owner": false,
 		"at": null, "sel": [], "view": null}])
 	await _frames(10)
-	var title: int = dialog.get_theme_constant("title_height")
-	var whole := Rect2(Vector2(dialog.position) - Vector2(0, title), Vector2(dialog.size) + Vector2(0, title))
 	var room: Rect2 = root.get_visible_rect()
-	_check("...and grown by the session (%d to %d tall), still inside the window (%s in %s)"
-		% [short, dialog.size.y, str(whole), str(room)], dialog.size.y > short and room.encloses(whole))
+	if dialog.docked:
+		# At a desk it is the right column's tab (uxfixJ): the column's
+		# height, the session's link, people and chat inside it and the window.
+		var shown: Rect2 = dialog.get_global_rect()
+		var named: Dictionary = dialog.controls_by_name()
+		var end: Control = named.get("together_end")
+		_check("...the right column's tab with the session in it, inside the window (%s in %s)"
+			% [str(shown), str(room)], room.grow(0.5).encloses(shown) and end != null
+			and end.is_visible_in_tree() and shown.grow(0.5).encloses(end.get_global_rect()))
+	else:
+		var title: int = dialog.get_theme_constant("title_height")
+		var whole := Rect2(Vector2(dialog.position) - Vector2(0, title), Vector2(dialog.size) + Vector2(0, title))
+		_check("...and grown by the session (%d to %d tall), still inside the window (%s in %s)"
+			% [short, dialog.size.y, str(whole), str(room)], dialog.size.y > short and room.encloses(whole))
 	await _shot("panel_grown")
 	dialog.hide()
 	await _frames(5)

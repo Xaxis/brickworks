@@ -4760,6 +4760,60 @@ msgstr "Envía este enlace a quien construya contigo. Cualquiera con sesión ini
 msgid "End the session"
 msgstr "Terminar la sesión"
 
+msgid "Together"
+msgstr "Juntos"
+
+msgid "What is selected, or the model's facts"
+msgstr "Lo seleccionado, o los datos del modelo"
+
+msgid "Who is building with you, and the chat"
+msgstr "Quién construye contigo, y el chat"
+
+msgid "Anyone signed in who has this link can build with you."
+msgstr "Cualquiera con sesión iniciada que tenga este enlace puede construir contigo."
+
+msgid "here"
+msgstr "aquí"
+
+msgid "away"
+msgstr "fuera"
+
+msgid "Follow %s: your view goes where theirs goes, until you move it yourself"
+msgstr "Seguir a %s: tu vista va adonde va la suya, hasta que la muevas tú"
+
+msgid "Following %s: your view goes where theirs goes. Press to stop"
+msgstr "Sigues a %s: tu vista va adonde va la suya. Pulsa para parar"
+
+msgid "Remove %s from the session: the link no longer lets them in"
+msgstr "Quitar a %s de la sesión: el enlace ya no le deja entrar"
+
+msgid "Building together, waiting for someone to join with the link"
+msgstr "Construyendo juntos: esperando a que alguien se una con el enlace"
+
+msgid "Building together with %s"
+msgstr "Construyendo juntos con %s"
+
+msgid "Show who is here, and the chat"
+msgstr "Ver quién está, y el chat"
+
+msgid "Invite to build"
+msgstr "Invitar a construir"
+
+msgid "A link that lets someone signed in build this model with you, live, each in their own window"
+msgstr "Un enlace con el que alguien con sesión iniciada construye este modelo contigo, en directo, cada uno en su ventana"
+
+msgid "Build it with someone else, live."
+msgstr "Constrúyelo con alguien más, en directo."
+
+msgid "Building together: you alone so far."
+msgstr "Construyendo juntos: de momento solo tú."
+
+msgid "Building together with 1 other."
+msgstr "Construyendo juntos con 1 persona más."
+
+msgid "Building together with %d others."
+msgstr "Construyendo juntos con %d personas más."
+
 msgid "You are building “%s” with %s. Your Undo takes back only your own changes."
 msgstr "Estás construyendo «%s» con %s. Tu Deshacer solo deshace tus propios cambios."
 
@@ -21328,6 +21382,18 @@ msgstr "No está justo donde brilla: toca %s para quitarlo."
 msgid "Not quite where the glow is: click %s to take it back."
 msgstr "No está justo donde brilla: haz clic en %s para quitarlo."
 
+msgid "Not there: tap the glowing brick."
+msgstr "Ahí no: toca el ladrillo que brilla."
+
+msgid "Not there: put it on the glowing brick."
+msgstr "Ahí no: ponlo en el ladrillo que brilla."
+
+msgid "Not there: tap the glowing slope."
+msgstr "Ahí no: toca la pendiente que brilla."
+
+msgid "Not there: put it on the glowing slope."
+msgstr "Ahí no: ponla en la pendiente que brilla."
+
 msgid "Every part is in. Save your house: tap %s, then %s, then %s."
 msgstr "Ya están todas las piezas. Guarda tu casa: toca %s, luego %s y luego %s."
 
@@ -22071,6 +22137,7 @@ msgstr "Mostrar: %s"
 
 msgid "Show: %s. Places and kinds of part"
 msgstr "Mostrar: %s. Lugares y tipos de pieza"
+
 msgid "Style name"
 msgstr "Nombre del estilo"
 
@@ -22151,3 +22218,9 @@ msgstr "Arrastra para cambiar el tamaño, doble clic para el tamaño habitual"
 
 msgid "Search colours"
 msgstr "Buscar colores"
+
+msgid "Accounts and connectors (admin)"
+msgstr "Cuentas y conectores (admin)"
+
+msgid "laid out as the booklet chooses"
+msgstr "maquetado como lo elija el folleto"

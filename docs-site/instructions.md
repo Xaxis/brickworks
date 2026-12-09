@@ -15,8 +15,8 @@ Build steps are the order a model goes together in. From them Brickworks lays ou
 ## A booklet in three steps {#quick}
 
 1. As you build, press [[E]] each time a step is done: whatever you put down since the last step becomes one.
-2. Press [[Ctrl+P]]. The booklet opens in a tab of its own: a cover, each step's picture with the parts it adds in a box, sub-assemblies built in callouts beside the step they go on, and the parts list at the back.
-3. Press **Save as PDF** at the top of the booklet, or **Print**.
+2. Press **Booklet** on the tool bar. The page each step is on fills the middle of the window: a cover, each step's picture with the parts it adds in a box, sub-assemblies built in callouts beside the step they go on, and the parts list at the back.
+3. Press **Print** at the foot of the Booklet's panel ([[Ctrl+P]]), or **Save as PDF**.
 
 A model from Studio, LDCad or LeoCAD already has its author's steps, so you can go straight to step 2.
 
@@ -196,7 +196,7 @@ ui:find a step by what it places
 
 ## The booklet {#booklet}
 
-**File › Print instructions…**, beside the other files a model is written as ([[Ctrl+P]], or **Print instructions…** in the **Booklet**'s panel, from the tool bar), lays the booklet out from the steps and opens it in its own tab. In the desktop app it first asks where to save it, a PDF first: name it `.pdf` and the PDF is written there and opens in your PDF reader; choose **Web page** as the type and the booklet opens in your browser, to print or save as a PDF there.
+**Print** at the foot of the **Booklet**'s panel (the tool bar's **Booklet**), or **File › Print instructions…** ([[Ctrl+P]]), lays the booklet out from the steps and prints it from the window you are in: your browser's print opens over Brickworks once the pages are drawn, and you never leave the app. **Save as PDF** beside it saves the same pages as a PDF. In the desktop app both first ask where to save it, a PDF first: name it `.pdf` and the PDF is written there and opens in your PDF reader; choose **Web page** as the type and the booklet opens in your browser, to print or save as a PDF there.
 
 A big model's booklet takes a while to draw. Open another model, or change this one, before it is done and it stops: nothing is written, and the status bar says **Instructions stopped: the model changed**. Press it again for the model as it is now.
 
@@ -204,11 +204,12 @@ To change how a step is printed, the paper, the cover or the layout of a page, s
 
 ## Save it as a PDF or pictures {#save}
 
-At the top of the booklet:
+At the foot of the Booklet's panel, and under its **More**:
 
 - **Print** prints it.
 - **Save as PDF** saves it as one PDF, its type in the file, so it reads and prints the same on any computer. Its words are words, so a reader can find and copy a step number or a part's element number.
-- **Save pages as PNG** saves a .zip of a picture a page, at 300 dots an inch.
+- **Save pages as PNG** (under **More**) saves a .zip of a picture a page, at 300 dots an inch.
+- **Save as a web page** (under **More**) saves it as one long page, or a page a step; **Open in a new tab** shows it in a tab of its own to read on screen.
 
 The booklet's own page is 269 x 199 mm on its side, which fits A4 and US Letter turned on their side with a margin to spare, so one PDF prints on both.
 

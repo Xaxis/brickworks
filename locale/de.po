@@ -4760,6 +4760,60 @@ msgstr "Schick diesen Link an die Person, mit der du baust. Jeder Angemeldete mi
 msgid "End the session"
 msgstr "Sitzung beenden"
 
+msgid "Together"
+msgstr "Gemeinsam"
+
+msgid "What is selected, or the model's facts"
+msgstr "Was ausgewählt ist, oder die Angaben zum Modell"
+
+msgid "Who is building with you, and the chat"
+msgstr "Wer mit dir baut, und der Chat"
+
+msgid "Anyone signed in who has this link can build with you."
+msgstr "Jeder Angemeldete mit diesem Link kann mit dir bauen."
+
+msgid "here"
+msgstr "da"
+
+msgid "away"
+msgstr "weg"
+
+msgid "Follow %s: your view goes where theirs goes, until you move it yourself"
+msgstr "%s folgen: deine Ansicht geht mit, bis du sie selbst bewegst"
+
+msgid "Following %s: your view goes where theirs goes. Press to stop"
+msgstr "Du folgst %s: deine Ansicht geht mit. Drücken zum Beenden"
+
+msgid "Remove %s from the session: the link no longer lets them in"
+msgstr "%s aus der Sitzung nehmen: der Link lässt sie nicht mehr herein"
+
+msgid "Building together, waiting for someone to join with the link"
+msgstr "Gemeinsam bauen: wartet, bis jemand mit dem Link beitritt"
+
+msgid "Building together with %s"
+msgstr "Gemeinsam bauen mit %s"
+
+msgid "Show who is here, and the chat"
+msgstr "Zeigen, wer da ist, und den Chat"
+
+msgid "Invite to build"
+msgstr "Zum Bauen einladen"
+
+msgid "A link that lets someone signed in build this model with you, live, each in their own window"
+msgstr "Ein Link, mit dem jemand Angemeldetes dieses Modell live mit dir baut, jeder in seinem eigenen Fenster"
+
+msgid "Build it with someone else, live."
+msgstr "Bau es live mit jemand anderem."
+
+msgid "Building together: you alone so far."
+msgstr "Gemeinsam bauen: bisher nur du."
+
+msgid "Building together with 1 other."
+msgstr "Gemeinsam bauen mit 1 weiteren Person."
+
+msgid "Building together with %d others."
+msgstr "Gemeinsam bauen mit %d weiteren Personen."
+
 msgid "You are building “%s” with %s. Your Undo takes back only your own changes."
 msgstr "Du baust „%s“ mit %s. Dein Rückgängig nimmt nur deine eigenen Änderungen zurück."
 
@@ -21329,6 +21383,18 @@ msgstr "Nicht ganz da, wo es leuchtet: tippe auf %s, um ihn zurückzunehmen."
 msgid "Not quite where the glow is: click %s to take it back."
 msgstr "Nicht ganz da, wo es leuchtet: klicke auf %s, um ihn zurückzunehmen."
 
+msgid "Not there: tap the glowing brick."
+msgstr "Nicht dort: tippe auf den leuchtenden Stein."
+
+msgid "Not there: put it on the glowing brick."
+msgstr "Nicht dort: setz ihn auf den leuchtenden Stein."
+
+msgid "Not there: tap the glowing slope."
+msgstr "Nicht dort: tippe auf die leuchtende Dachschräge."
+
+msgid "Not there: put it on the glowing slope."
+msgstr "Nicht dort: setz sie auf die leuchtende Dachschräge."
+
 msgid "Every part is in. Save your house: tap %s, then %s, then %s."
 msgstr "Alle Teile sind drin. Speichere dein Haus: tippe auf %s, dann auf %s, dann auf %s."
 
@@ -22072,6 +22138,7 @@ msgstr "Zeigen: %s"
 
 msgid "Show: %s. Places and kinds of part"
 msgstr "Zeigen: %s. Orte und Arten von Teilen"
+
 msgid "Style name"
 msgstr "Name des Stils"
 
@@ -22152,3 +22219,9 @@ msgstr "Ziehen ändert die Größe, Doppelklick stellt die übliche wieder her"
 
 msgid "Search colours"
 msgstr "Farben suchen"
+
+msgid "Accounts and connectors (admin)"
+msgstr "Konten und Konnektoren (Admin)"
+
+msgid "laid out as the booklet chooses"
+msgstr "so angelegt, wie die Anleitung es wählt"

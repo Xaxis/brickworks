@@ -14,17 +14,28 @@
 ## own pixels:
 ##
 ##   its boundary or its fill against the face round it (WCAG 1.4.11, at
-##   least 3:1) where that is all that shows it is a button (a swatch); a
-##   button with words or a picture is told by those, its edge the design
-##   system's hairline (lookrules, 12-07), and a flat one is its words or
-##   its picture, judged against the face instead;
+##   least 3:1) where that is all that shows it is a button: a swatch (a
+##   picture button, judged by its colour or its swatch edge, BwTokens.
+##   SWATCH_EDGE, against its ground), a blank one; a button with words or a
+##   picture, its own or its children's (a part's tile), is told by those,
+##   its edge the design system's hairline (lookrules, 12-07), and a flat
+##   one is its words or its picture, judged against the face instead;
 ##   its words against its fill (at least 4.5:1), or its picture (3:1);
 ##   in a dialog with more than one button, the default (OK) one told apart
 ##   from the rest: its boundary or fill at least 3:1 from theirs.
 ##
 ## A disabled button is not judged (WCAG's inactive components), nor one
 ## out of sight: scrolled away, off the window, or under another.
-## The app has one theme, its dark one; the website's two are the site's.
+##
+##   ... -- --light         the main window and its panels in the light theme
+##   ... -- --main-only     the main window and its panels alone
+##   ... -- --every         each button's measures printed
+##
+## Each panel is put away as a person puts it away once judged: a dialog by
+## its × (DISMISSED), a popover as by a press beside it, a panel of the
+## main window hidden. Until contrast2 (12-09) a dialog's face was hidden
+## and its dim left up, so each panel after the Library was judged under
+## one more dim than the last, the window black by Keys and controls.
 extends "res://src/dev/dialog_look_probe.gd"
 
 ## Buttons judged, by instance id.
@@ -49,7 +60,11 @@ func _initialize() -> void:
 ## The main window as it opens, then each main panel over it, alone: the
 ## panels it opens are judged, then closed.
 func _main_window() -> void:
-	print("\n  the main window")
+	if "--light" in OS.get_cmdline_user_args():
+		ThemeChoice.choose("light")
+		await _frames(30)
+	print("\n  the main window (%s)" % ("light" if not ThemeChoice.dark_for() else "dark"))
+	await _shot("main_window")
 	await _judge_here(root, "the main window")
 	for panel: Array in PANELS:
 		var before: Dictionary = _panels_shown()
@@ -69,10 +84,7 @@ func _main_window() -> void:
 		for shown: Control in opened:
 			await _judge_here(root, str(panel[1]), shown)
 		for shown: Control in opened:
-			if shown.has_method("close"):
-				shown.call("close")
-			else:
-				shown.hide()
+			_put_away(shown)
 		# And what it opened over itself (Mosaic asks for a picture first):
 		# its chooser is judged where the dialogs are.
 		for shown: Window in _windows_shown().values():
@@ -90,10 +102,29 @@ func _main_window() -> void:
 	settings.ai.who_claude.button_pressed = true
 	settings.visible = false
 	await _frames(10)
-	if "--main-only" in OS.get_cmdline_user_args():
+	# In the light theme the main window and its panels alone: the dialogs'
+	# walk holds them to the dark theme's face ("its face is dark") and tells
+	# a default apart by lightness, which the light theme's yellow on white
+	# does by its hue.
+	if "--main-only" in OS.get_cmdline_user_args() or "--light" in OS.get_cmdline_user_args():
 		_summary()
 		quit(1 if _failures > 0 else 0)
 		await _frames(100000)
+
+
+## [param shown] put away as a person puts it away: what opened is often a
+## dialog's or a popover's face (BwPanel holds the panel in a dialog), and
+## hiding a face left its dim up over the window.
+func _put_away(shown: Control) -> void:
+	var layer: CanvasLayer = shown.get_canvas_layer_node()
+	if layer is BwDialog:
+		(layer as BwDialog).close(BwDialog.Result.DISMISSED)
+	elif layer is BwPopover:
+		(layer as BwPopover).close()
+	elif shown.has_method("close"):
+		shown.call("close")
+	else:
+		shown.hide()
 
 
 ## Every window shown over the main one, by instance id.
@@ -218,7 +249,7 @@ func _in_sight(button: BaseButton, bounds: Rect2, shift: Vector2) -> bool:
 func _judge(picture: Image, button: BaseButton, rect: Rect2, others: Array[Rect2],
 		bounds: Rect2) -> String:
 	var mid: float = rect.position.y + rect.size.y * 0.5
-	var fill: Color = _at(picture, Vector2(rect.position.x + 2.5, mid))
+	var fill: Color = _fill(picture, rect)
 	# On each side: its edge there, the pixels across that side as drawn (a
 	# line one unit wide is less than a pixel at some sizes of the window,
 	# and is spread over two), against the face out from it, the first
@@ -258,15 +289,27 @@ func _judge(picture: Image, button: BaseButton, rect: Rect2, others: Array[Rect2
 	var flat: bool = button is CheckBox or button is CheckButton or button is LinkButton \
 		or button is TextureButton or button is Button and (button as Button).flat \
 		or not _has_face(button.get_theme_stylebox("normal"))
+	# Its words or its picture may be its children's: a part's tile (its
+	# picture a ThumbTile, its name a Label), the figure builder's slot rows.
 	var marked: bool = words or button is Button and (button as Button).icon != null \
-		or button is TextureButton
+		or _marked_within(button)
 	# Its words or picture: the most from its fill across its middle.
 	var content: float = _content(picture, rect, fill)
 	var name: String = "%s“%s” %s" % [button.get_class(), (button as Button).text.left(20)
 		if button is Button else "", "flat" if flat else "%.1f:1" % face_contrast]
 	if "--every" in OS.get_cmdline_user_args():
-		print("    %s: edge %.2f, content %.2f, flat %s, at %s" % [name, face_contrast,
-			_content(picture, rect, fill), flat, rect])
+		print("    %s: edge %.2f, content %.2f, flat %s, marked %s, at %s" % [name, face_contrast,
+			_content(picture, rect, fill), flat, marked, rect])
+	# A picture button here is a colour's swatch (the palette's, a part's
+	# card's): no words, no picture but its colour, so it is told from its
+	# ground by its colour or its edge (the swatch-edge role), whichever
+	# stands out more: any pixel of it against the face round it. Read as a
+	# picture against its own colour, black's own edge was "1.3:1".
+	if button is TextureButton:
+		var stands: float = _content(picture, rect.grow(2), face)
+		if stands < 3.0:
+			return "%s: its swatch %.1f:1 on #%s" % [name, stands, face.to_html(false)]
+		return ""
 	# Its edge or fill tells it from its face where nothing else does: a
 	# swatch, a blank one. A button with words or a picture is told by them
 	# (WCAG 1.4.11 asks 3:1 only of what is needed to see it is a control),
@@ -291,6 +334,63 @@ func _judge(picture: Image, button: BaseButton, rect: Rect2, others: Array[Rect2
 	if content < 3.0:
 		return "%s: its %s %.1f:1 as drawn" % [name, "words" if words else "picture", content]
 	return ""
+
+
+## Whether [param button] shows words or a picture of its children's own: a
+## Label with words, a TextureRect with its texture, or a control that draws
+## itself (a script's, as ThumbTile), shown inside it.
+func _marked_within(button: BaseButton) -> bool:
+	var walk: Array[Node] = []
+	walk.append_array(button.get_children())
+	while not walk.is_empty():
+		var node: Node = walk.pop_back()
+		var control := node as Control
+		if control == null or not control.is_visible_in_tree() or control is BaseButton:
+			continue
+		if control is Label and not (control as Label).text.strip_edges().is_empty() \
+				or control is TextureRect and (control as TextureRect).texture != null \
+				or not control is Container and control.get_script() != null:
+			return true
+		walk.append_array(control.get_children())
+	return false
+
+
+## A button's fill as drawn: the colour most of eight points just inside its
+## edge agree on (three along its top, three along its foot, one each side
+## at the middle), so the few that fall on its words, its picture or a tab's
+## underline are outvoted; the top's first where none agree. Read at the
+## left alone, a setting's switch (no room across: its words start at its
+## edge) had its fill read on the S of "Say when a long job is done", and
+## its white words were "2.4:1" (contrast2, 12-09).
+func _fill(picture: Image, rect: Rect2) -> Color:
+	var top: float = rect.position.y + 2.5
+	var foot: float = rect.end.y - 2.5
+	var at: Array[Vector2] = []
+	for x: float in [0.25, 0.5, 0.75]:
+		at.append(Vector2(rect.position.x + rect.size.x * x, top))
+	for x: float in [0.25, 0.5, 0.75]:
+		at.append(Vector2(rect.position.x + rect.size.x * x, foot))
+	at.append(Vector2(rect.position.x + 2.5, rect.get_center().y))
+	at.append(Vector2(rect.end.x - 2.5, rect.get_center().y))
+	var seen: Array[Color] = []
+	var votes: Array[int] = []
+	for point: Vector2 in at:
+		var colour: Color = _at(picture, point)
+		var found: int = -1
+		for n: int in seen.size():
+			if _ratio(seen[n], colour) < 1.1:
+				found = n
+				break
+		if found < 0:
+			seen.append(colour)
+			votes.append(1)
+		else:
+			votes[found] += 1
+	var best: int = 0
+	for n: int in seen.size():
+		if votes[n] > votes[best]:
+			best = n
+	return seen[best]
 
 
 ## Whether [param style] draws a face: a fill or an edge to be seen by. A
