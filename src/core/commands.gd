@@ -560,7 +560,8 @@ const MORE_FEATURES: Array = [
 	["view", "View", "cube", [">viewpoint", "fit_model", "fit_selection", "-", "ortho", ">floor",
 		">edges_studs", "-", ">cut_away", "xray", "-", ">panels", "show_properties", "split_view", ">theme",
 		"full_screen"]],
-	["tools", "Tools", "pointer", [">tool"]],
+	# The month's challenge where the menus have it, Tools (polish6).
+	["tools", "Tools", "pointer", [">tool", "-", "challenge", "challenge_enter"]],
 	["change", "Change", "replace", ["paint", "replace", ">change", "-", "mirror", "pattern", "explode",
 		"pose", "-", ">assembly", ">sections"]],
 	["make", "Make", "wand", [">make"]],
