@@ -10740,7 +10740,11 @@ not made theirs yet: a reload mid sign-in brings it back as the working
 model) and localStorage `brickworks.copied` (`{person: {id: [name, unix]}}`
 for 30 minutes: the same link in this tab or a second one opens that copy).
 A signed-out tab takes up a session another tab of the site kept
-(`Account._look_elsewhere`, every 1.5 s while signed out). The acts strip
+(`Account._look_elsewhere`, every 1.5 s while signed out). Under the
+studio's frame on a desk the acts are a line of the bell's list
+(`Main._notes_to_bell`, notice `strip:FirstActs`, the bell marked): its
+words and the three acts in a row under them (`FirstActs.bell_acts`,
+`notice_act_strip_FirstActs`, `_2`, `_3`); elsewhere (a phone) the acts strip
 (controls `first_recolour`, `first_add`, `first_build`, `first_close`;
 `brickworksShare.acts` `{shown, acts, words}`, `brickworksShare.copied`
 `{from, made, asked_open}`) is offered once a person on a device
@@ -10750,7 +10754,8 @@ visit's Show the assistant waits for another visit while `_copying`.
 
 - `firstminute probe` (`tools/probe.sh firstminute_probe`, windowed): the
   house from a stand-in gallery behind the sign-in screen, its copy once
-  signed in, fetched once, each act and what it does, put away by a part
+  signed in, fetched once, the three acts in the bell's list (the bell
+  pressed), each pressed there and what it does, put away by a part
   put down and by Escape, never offered twice, no second copy, the acts
   offered after a reload behind the age question, a reload mid sign-in
   told apart from work of the person's own. Pictures in
