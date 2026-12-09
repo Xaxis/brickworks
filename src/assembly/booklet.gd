@@ -1552,7 +1552,7 @@ static func _head(document: Document, with_parts: bool = true) -> String:
 }
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--ink);
-  font-family: "Helvetica Neue", Arial, "Segoe UI", Roboto, sans-serif; }
+  font-family: Inter, "Inter Text", "Helvetica Neue", Arial, "Segoe UI", Roboto, sans-serif; }
 .page { position: relative; width: calc(%s * var(--mm)); height: calc(%s * var(--mm));
   background: var(--page); overflow: hidden;
   print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -1938,16 +1938,16 @@ static func _cover(page: Page, document: Document, out: PackedStringArray) -> vo
 	var sheet: BookletSheet = document.sheet
 	var page_size: Vector2 = sheet.size()
 	var margin: float = sheet.margin
-	out.append(_div(Rect2(Vector2.ZERO, Vector2(page_size.x, 30.0)), "", "background:#23527c"))
+	out.append(_div(Rect2(Vector2.ZERO, Vector2(page_size.x, 30.0)), "", "background:%s" % COVER_BAND))
 	if not sheet.own_cover():
-		out.append(_div(Rect2(Vector2(margin, 7.0), Vector2(44.0, 16.0)), "",
-			"background:#d0312d;border-radius:calc(2 * var(--mm))"))
-		out.append(_text(Vector2(margin + 3.6, 12.4), 5.0, "BRICKWORKS", "n", "color:#fff"))
+		# The app's own mark (web/icon.svg), as its bar shows it, where a red
+		# box said BRICKWORKS in a type of its own (uxaudit5 #1).
+		_image(out, _MARK_URI, Rect2(Vector2(margin, 7.0), Vector2(16.0, 16.0)), "Brickworks")
 		# As big as fits on one line: the example car is "Example Car for
 		# Demonstration of LDRAW Library", which at 10 mm ran off the page.
-		var room: float = page_size.x - margin * 2.0 - 52.0
+		var room: float = page_size.x - margin * 2.0 - 24.0
 		var size: float = clampf(room / (0.58 * maxf(1.0, float(document.title.length()))), 4.0, 10.0)
-		out.append(_text(Vector2(margin + 52.0, 15.0 - size * 0.5), size, _escape(document.title),
+		out.append(_text(Vector2(margin + 24.0, 15.0 - size * 0.5), size, _escape(document.title),
 			"n", "color:#fff"))
 	else:
 		_own_cover_head(document, out)
@@ -1965,6 +1965,28 @@ static func _cover(page: Page, document: Document, out: PackedStringArray) -> vo
 
 ## The line at the foot of the cover.
 const COVER_CREDIT := "Building instructions made with Brickworks — brickworks.diy"
+## The cover's band: the app's own ground (BwTokens' dark "bg"), the mark's
+## yellow, red and blue clear on it, where a blue band put the mark's blue
+## face on blue.
+const COVER_BAND := "#16181d"
+## The app's mark (web/icon.svg, its one source), as a PNG the booklet's
+## pages, its PDF and its pictures can all carry: made once as the class
+## loads (a table made at first use raced between threads, gdscript-traps).
+const MARK_SVG := "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" width=\"64\" height=\"64\">" \
+	+ "<path d=\"M32 4L56.25 18L44.125 25L32 18L19.875 25L7.75 18Z\" fill=\"#f2cd37\"/>" \
+	+ "<path d=\"M7.75 18L19.875 25V39L32 46V60L7.75 46Z\" fill=\"#d0332f\"/>" \
+	+ "<path d=\"M56.25 18L44.125 25V39L32 46V60L56.25 46Z\" fill=\"#2a6fc4\"/>" \
+	+ "<path d=\"M32 46L44.125 39L32 32L19.875 39Z\" fill=\"#c29d22\"/>" \
+	+ "<path d=\"M44.125 25L32 18V32L44.125 39Z\" fill=\"#94211e\"/>" \
+	+ "<path d=\"M19.875 25L32 18V32L19.875 39Z\" fill=\"#1c4b88\"/></svg>"
+static var _MARK_URI: String = _mark_uri()
+
+
+static func _mark_uri() -> String:
+	var image := Image.new()
+	if image.load_svg_from_string(MARK_SVG, 4.0) != OK or image.is_empty():
+		return ""
+	return "data:image/png;base64," + Marshalls.raw_to_base64(image.save_png_to_buffer())
 ## booklook: the sizes of the designer's words, in mm, at their largest: the
 ## cover's title (with a line under it, and without), that line, the line
 ## of their words on the cover, and those at the head and foot of a page.

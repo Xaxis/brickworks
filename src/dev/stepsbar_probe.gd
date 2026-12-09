@@ -328,8 +328,14 @@ func _tabs() -> void:
 	# A dialog: it opens with the keys on its first control (BwDialog), and
 	# Tab goes round its own controls, never to the panels behind it.
 	root.gui_release_focus()
+	# Page setup as the dialog a phone has: under the studio's frame it is the
+	# Booklet panel's section now (bookletws), no dialog.
+	var setup: PageSetupDialog = _shell.call("_page_setup") as PageSetupDialog
+	var section: Control = setup.section
+	setup.section = null
 	_shell.run("booklet_page_setup")
 	await _settle()
+	setup.section = section
 	var before: Control = root.gui_get_focus_owner()
 	_check("a dialog opens with the keys on one of its controls (%s)" % (before.name if before != null
 		else "nothing"), before != null)

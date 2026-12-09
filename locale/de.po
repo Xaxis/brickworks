@@ -22084,6 +22084,7 @@ msgstr "Zeigen: %s"
 
 msgid "Show: %s. Places and kinds of part"
 msgstr "Zeigen: %s. Orte und Arten von Teilen"
+
 msgid "Style name"
 msgstr "Name des Stils"
 
@@ -22164,3 +22165,9 @@ msgstr "Ziehen ändert die Größe, Doppelklick stellt die übliche wieder her"
 
 msgid "Search colours"
 msgstr "Farben suchen"
+
+msgid "Accounts and connectors (admin)"
+msgstr "Konten und Konnektoren (Admin)"
+
+msgid "laid out as the booklet chooses"
+msgstr "so angelegt, wie die Anleitung es wählt"

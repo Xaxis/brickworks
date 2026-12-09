@@ -22083,6 +22083,7 @@ msgstr "Afficher : %s"
 
 msgid "Show: %s. Places and kinds of part"
 msgstr "Afficher : %s. Emplacements et types de pièces"
+
 msgid "Style name"
 msgstr "Nom du style"
 
@@ -22163,3 +22164,9 @@ msgstr "Faites glisser pour redimensionner, double-cliquez pour la taille habitu
 
 msgid "Search colours"
 msgstr "Rechercher des couleurs"
+
+msgid "Accounts and connectors (admin)"
+msgstr "Comptes et connecteurs (admin)"
+
+msgid "laid out as the booklet chooses"
+msgstr "mis en page comme le livret le choisit"
