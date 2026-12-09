@@ -767,7 +767,34 @@ func _content_grew() -> void:
 	await get_tree().process_frame
 	_refit_owed = false
 	if is_shown():
+		# Where its top rests now (centred in its frame), before the fit.
+		var room: float = (_frame.get_parent() as Control).size.y
+		var top: float = (_frame.offset_top + room - _panel.size.y) * 0.5
 		_refit()
+		_keep_top(top, room)
+
+
+## A panel up for a moment whose content grows or shrinks keeps its top where
+## the person saw it, growing down, as far as the window lets it. Centred
+## again, the title and every row in it moved by half the change: the parts
+## list's rows jumped 25 units up when its note about the lots left off came
+## at its foot (picklist_probe, redprobes3). Not as it opens (its first fits),
+## nor under its control, nor a sheet, nor over a phone's keyboard: those
+## place it their own way.
+func _keep_top(top: float, room: float) -> void:
+	if anchored() or self is BwSheet or _under > 0.0 or room <= 0.0 \
+			or Engine.get_process_frames() - _up_frame < KEEP_TOP_AFTER_FRAMES:
+		return
+	var tall: float = _panel.get_combined_minimum_size().y
+	var at: float = clampf(top, 0.0, maxf(room - tall, 0.0))
+	# The frame centres what it holds between its top and the window's foot:
+	# its top set so the centre falls at [param at].
+	_frame.offset_top = 2.0 * at - room + tall
+
+
+## The frames a dialog is up before a change of its content keeps its top:
+## its first fits (_refit_soon's two) place it.
+const KEEP_TOP_AFTER_FRAMES := 4
 
 
 ## A panel's height: [member height] where the window has it, its body

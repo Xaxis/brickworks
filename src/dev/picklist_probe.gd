@@ -315,8 +315,19 @@ func _bricklink() -> void:
 		_all(_items(xml), {"CONDITION": "N", "NOTIFY": "Y", "WANTEDLISTID": "1234567"}))
 
 	# Used, the main list, no email: the tags BrickLink reads as those left out.
+	# Each opening is a question of its own (InventoryPanel.ask_bricklink, a
+	# BwDialog made at each ask and freed as it closes): its fields read again
+	# from the panel. Read from the first, freed, they stopped the probe here.
 	wants.pressed.emit()
 	await _frames(5)
+	controls = panel.controls_by_name()
+	condition = controls.get("bricklink_condition")
+	into = controls.get("bricklink_list")
+	notify = controls.get("bricklink_notify")
+	save = controls.get("bricklink_save")
+	if not _check("opened again, it asks again", condition != null and into != null
+			and notify != null and save != null):
+		return
 	_check("opened again, it shows the choice kept (%s, \"%s\", %s)" % [
 		condition.get_item_text(condition.selected), into.text, notify.button_pressed],
 		condition.selected == 1 and into.text == "1234567" and notify.button_pressed)
@@ -333,6 +344,11 @@ func _bricklink() -> void:
 		_all(_items(xml), {"CONDITION": "U", "NOTIFY": "", "WANTEDLISTID": ""}))
 	wants.pressed.emit()
 	await _frames(5)
+	controls = panel.controls_by_name()
+	condition = controls.get("bricklink_condition")
+	save = controls.get("bricklink_save")
+	if not _check("opened a third time, it asks again", condition != null and save != null):
+		return
 	condition.select(0)
 	condition.item_selected.emit(0)
 	DirAccess.remove_absolute(file)
