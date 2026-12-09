@@ -16656,7 +16656,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var unit: Variant = _verbs.assemblies.unit_path_of(_verbs.brick_at(button.position))
 			if unit != null and not str(unit).is_empty():
 				_verbs.assemblies.enter(str(unit))
-				_bar.say("Editing %s — Esc when done" %Assemblies.label(str(unit)))
+				_bar.say("Editing %s — Esc when done" % Assemblies.label(str(unit)))
 		return
 
 	# A drag is never a placement.

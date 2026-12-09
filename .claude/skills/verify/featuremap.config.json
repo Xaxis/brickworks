@@ -2654,7 +2654,7 @@
       "kind": "ui",
       "label": "the app's Account count",
       "entry": "src/ui/account_panel.gd",
-      "reach": "/app signed in: Account on the bar says \"Account · N\", and its panel N new in your feed with Open your feed (brickworksState.feed)",
+      "reach": "/app signed in: the bell says \"Notices · N\", and its list N new in your feed with Open (notice_act_feed; brickworksState.feed); Account is a menu on the face (profile, models, Settings, Sign out)",
       "area": "web"
     },
     {

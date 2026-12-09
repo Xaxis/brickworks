@@ -2800,11 +2800,13 @@ plan with Claude as the client.
 - `first steps browser flow` (`tools/web/first_steps_flow.mjs`, preview
   check `[first_steps]`): below.
 - `the app's Account count` (`src/ui/account_panel.gd`): `ask_feed`, and
-  `src/ui/model_bar.gd` `show_feed_count`. "Account · N" on the bar, "N new
-  in your feed since you last opened it." and Open your feed (control
-  `account_feed`) in its panel; asked at sign-in, on opening Account, on
-  the window's focus and every five minutes. `brickworksState.feed`:
-  `count`, `account`, `panel`.
+  `src/ui/model_bar.gd` `show_feed_count`. The count is on the bell (as on
+  the site since uxfixF), whose list has "N new in your feed" with Open
+  (control `notice_act_feed`); the face opens the account menu, a popover
+  (`account_profile`, `account_models`, `account_settings`,
+  `account_sign_out`; a sheet from More on a phone). Asked at sign-in, on
+  opening Account, on the window's focus and every five minutes.
+  `brickworksState.feed`: `count`, `account`, `panel`.
 - `follows browser flow` (`tools/web/follows_flow.mjs`): below.
 - `following a collection` (`supabase/collection_follows.sql`,
   `api/_lists.js`, docs/SOCIAL.md U11): `GET ?op=list_follows&id=X`
