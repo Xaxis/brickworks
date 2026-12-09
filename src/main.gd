@@ -13868,7 +13868,7 @@ func open_render() -> void:
 	_render.open()
 
 
-## File › Render queue… and Render each saved view: Render opened on its
+## Tools › Render queue… and Render each saved view: Render opened on its
 ## Queue tab, where the queue's list and the saved views are (uxaudit5 #2).
 func open_render_queue() -> void:
 	open_render()

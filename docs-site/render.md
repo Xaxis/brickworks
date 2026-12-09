@@ -11,11 +11,11 @@ nav: Render
 description: A picture of the model worth keeping, a turntable, an animation of its motions or a video of it being built, in its own light.
 ---
 
-Render makes a picture of the model worth keeping, a turntable, an animation of one of its motions, or a video of it being built. It is **File › Render…** ([[F9]]), or **Render** at the model's foot.
+Render makes a picture of the model worth keeping, a turntable, an animation of one of its motions, or a video of it being built. It is **Tools › Render…** ([[F9]]), or **Render** at the model's foot.
 
 ## Render a picture {#render}
 
-![The Render workspace: at its head the tabs Picture, Turntable, Animation, Building and Queue; a draft of the car, big, on the left; on the right only the choices that change what the kind and the look make; Render at the foot.](/docs/img/render-dialog.webp "File › Render… (F9): what to make at the head; the draft on the left is what Render draws.")
+![The Render workspace: at its head the tabs Picture, Turntable, Animation, Building and Queue; a draft of the car, big, on the left; on the right only the choices that change what the kind and the look make; Render at the foot.](/docs/img/render-dialog.webp "Tools › Render… (F9): what to make at the head; the draft on the left is what Render draws.")
 
 1. Press [[F9]]. The quick draft on the left is drawn again whenever a choice changes, so what comes out is what you see.
 2. Choose what to make at the head: **Picture**, **Turntable**, **Animation** or **Building**. The choices on the right are that kind's: a turntable's frames, a motion, a building video's length, and what a moving render is kept as, only where they apply. A look shows only what it uses: **Line art** and **Comic** are drawn in one frame, so Quality and Plastic go; **Plastic** is the Product look's; **Depth of field** and **Best's frames** are Best's.
@@ -145,7 +145,7 @@ ui:moving renders kept as a GIF
 
 ## Render queue {#render-queue}
 
-Render's last tab, **Queue**, draws pictures one after another while you go on building, each with Render's choices. **File › Render queue…** ([[Shift+F9]]) opens Render on it.
+Render's last tab, **Queue**, draws pictures one after another while you go on building, each with Render's choices. **Tools › Render queue…** ([[Shift+F9]]) opens Render on it.
 
 - **Add this view** queues the model as it is now, from where you look. Change the view or the model, and add another.
 - **Add each saved view** queues one from each [view saved with the model](/docs/the-view#saved-views), as **View › Viewpoint › Render each saved view** does. Under the queue, each view saved with the model has **Queue** and **Look from it** (which turns Render's camera to it); with none saved, it says where one is saved: **View › Viewpoint › Save this view…**.

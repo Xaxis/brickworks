@@ -9,7 +9,7 @@
 ## Quality and Plastic live, changing nothing); the queue a card over the
 ## model; Render each saved view saying "Save a view first" with nothing saying
 ## where; the picture downloaded the moment it was done; Quality promising "the
-## desktop app, coming soon". Here, the house open and File › Render… pressed:
+## desktop app, coming soon". Here, the house open and Tools › Render… pressed:
 ## the kinds are tabs at the workspace's head, above the picture, none of them
 ## in the foot; each kind shows its own choices only (Turntable's frames,
 ## Animation's motion, Building's length, Kept as for the moving three); Line
@@ -17,7 +17,7 @@
 ## Plastic is the Product look's; Depth of field and Best's frames are Best's.
 ## The head's Queue tab shows the queue's list and acts and the saved views
 ## (with where a view is saved when there is none) inside Render, in the
-## choices' place, and File › Render queue… opens it there. A picture drawn is
+## choices' place, and Tools › Render queue… opens it there. A picture drawn is
 ## held: nothing written, Save the one primary, until Save is pressed; then the
 ## file is there and the line says "Wrote …". No word promises the desktop app.
 ## --pictures=DIR (not --out, the app's export) takes a picture of each kind,
@@ -232,7 +232,7 @@ func _queue() -> void:
 	await _frames(6)
 	_main.call("open_render_queue")
 	await _frames(10)
-	_check("File › Render queue… opens Render on its Queue tab",
+	_check("Tools › Render queue… opens Render on its Queue tab",
 		_render.visible and bool(_render.get("_queue_shown")) and queue.panel_column().is_visible_in_tree())
 	_press(_named()["render_kind_picture"] as Button)
 	await _frames(4)

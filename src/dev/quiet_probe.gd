@@ -130,7 +130,7 @@ func _queue_open() -> bool:
 ## Opened from File as a person opens it: the menu, then its row.
 func _open_queue() -> void:
 	if not _queue_open():
-		await _from_menu("File", "render_queue")
+		await _from_menu("Tools", "render_queue")
 		await _frames(20)
 
 
@@ -141,7 +141,7 @@ func _queue_escape() -> void:
 	await _open_queue()
 	var render: Control = _main.get("_render_made")
 	var queue: RenderQueue = _queue()
-	_check("File, Render queue… opens Render on its Queue tab",
+	_check("Tools, Render queue… opens Render on its Queue tab",
 		render != null and render.is_visible_in_tree() and bool(render.get("_queue_shown")))
 	_check("...its list and acts inside Render, nothing of it laid over the model",
 		queue != null and render != null and render.is_ancestor_of(queue.panel_column())

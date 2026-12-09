@@ -1,4 +1,4 @@
-## File, Render queue…: pictures lined up and drawn one after the other
+## Tools › Render queue…: pictures lined up and drawn one after the other
 ## while the window goes on being used, as a renderer's queue does
 ## (APP_UX3 pathtrace).
 ##
