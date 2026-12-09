@@ -312,6 +312,8 @@
   .desk fieldset { display: grid; gap: var(--s-3); min-width: 0; margin: 0; padding: var(--s-4) 0 0; border: 0; border-top: 1px solid var(--line); }
   .desk fieldset.mail-design > legend { float: left; width: 100%; padding: 0; margin: 0 0 var(--s-1); font-weight: 650; }
   .desk fieldset.mail-design > legend + * { clear: left; }
+  /* A tick and its words on one line, as everywhere on the site (site.css .choice), not the form's stacked label. */
+  .desk label.choice { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); }
   .desk .reach { margin: 0; font-variant-numeric: tabular-nums; }
   .desk .rule-line { margin: 0; padding: var(--s-2) var(--s-3); border-left: 3px solid var(--accent-edge); background: var(--accent-soft);
     border-radius: 0 var(--r-1) var(--r-1) 0; font-size: var(--t-small); }

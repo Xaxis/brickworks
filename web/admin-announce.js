@@ -486,6 +486,8 @@ function drawFrame() {
   const frame = $("announce-mail-frame");
   frame.classList.toggle("phone", width === "phone");
   frame.classList.toggle("dark", scheme === "dark");
+  // Nothing drawn yet (the first design not right): no empty frame.
+  frame.hidden = !mailHtml;
   if (!mailHtml) return;
   const iframe = frame.querySelector("iframe");
   let html = mailHtml.replace("@media (prefers-color-scheme:dark){", scheme === "dark" ? "@media all{" : "@media not all{");

@@ -208,7 +208,7 @@ try {
   check("6. sent: to the one person picked", await until(page, () => /Sent to 1 person/.test(document.getElementById("announce-note")?.textContent || ""),
     null, 30000), await textOf(page, "#announce-note"));
   await page.goto(`${site}/admin#announcements/sent`, { waitUntil: "load" });
-  await until(page, () => document.querySelector(`#announce-${id}`), null, 30000);
+  await until(page, (row) => document.getElementById(`announce-${row}`), id, 30000);
   check("6. on Sent, for 1 picked", /1 picked/.test(await textOf(page, `#announce-${id}`)), await textOf(page, `#announce-${id}`));
   await shot(page, "desk-1280-sent.png");
 
