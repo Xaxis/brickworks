@@ -61,8 +61,10 @@ var player: MotionPlayer
 var settings := RenderSettings.new()
 var renderer: StudioRender
 
-const WIDE := 1080.0
-const TALL := 680.0
+## A workspace, the picture big (uxaudit5 #2): as much of a desk's window as
+## it may have, the window's own model behind it put away while it is up.
+const WIDE := 1240.0
+const TALL := 780.0
 const PREVIEW := Vector2i(600, 400)
 
 const SIZES: Array = [["720p", Vector2i(1280, 720)], ["1080p", Vector2i(1920, 1080)],
@@ -820,6 +822,10 @@ func _build() -> void:
 		_as_gif = n == 1
 		_describe())
 	_kept_note = _note(right)
+	# The kind's own choices first, at the column's head under its tab: a
+	# turntable's frames stood under Lighting and Camera, a scroll away.
+	for key: String in ["kept", "building", "animation", "turntable"]:
+		choices.move_child(_sections[key] as Control, 0)
 	_list_presets()
 
 

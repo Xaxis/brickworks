@@ -118,6 +118,14 @@ func _named() -> Dictionary:
 	return _render.controls_by_name()
 
 
+## [param button] pressed as a click presses it: a segment marked chosen, then
+## its pressed (an emit alone left the old segment drawn as chosen).
+func _press(button: Button) -> void:
+	if button.toggle_mode:
+		BwSegmented.press_only(button)
+	button.pressed.emit()
+
+
 func _shown(key: String) -> bool:
 	var section: Control = (_render.get("_sections") as Dictionary).get(key) as Control
 	return section != null and section.is_visible_in_tree()
@@ -157,7 +165,7 @@ func _kinds() -> void:
 		"animation": ["animation", "kept"], "building": ["building", "kept"]}
 	var moving: Array = ["turntable", "animation", "building", "kept"]
 	for kind: String in own:
-		(_named()["render_kind_" + kind] as Button).pressed.emit()
+		_press(_named()["render_kind_" + kind] as Button)
 		await _frames(4)
 		var wrong: Array = []
 		for key: String in moving:
@@ -169,7 +177,7 @@ func _kinds() -> void:
 			% [kind.capitalize(), ", ".join(own[kind]) if not own[kind].is_empty() else "none of the moving kinds'"]
 			+ ("" if wrong.is_empty() else "; wrong: " + ", ".join(wrong)), wrong.is_empty() and common)
 		await _shot("kind_" + kind)
-	(_named()["render_kind_picture"] as Button).pressed.emit()
+	_press(_named()["render_kind_picture"] as Button)
 	await _frames(4)
 
 
@@ -177,34 +185,34 @@ func _kinds() -> void:
 ## Best's own only at Best.
 func _looks() -> void:
 	print("\n  What each look and grade uses")
-	(_named()["render_good"] as Button).pressed.emit()
-	(_named()["render_look_lineart"] as Button).pressed.emit()
+	_press(_named()["render_good"] as Button)
+	_press(_named()["render_look_lineart"] as Button)
 	await _frames(4)
 	_check("Line art: Quality, Plastic, Depth of field and Best's frames hidden",
 		not _shown("quality") and not _shown("plastic") and not _shown("lens") and not _shown("samples"))
 	await _shot("lineart")
-	(_named()["render_look_comic"] as Button).pressed.emit()
+	_press(_named()["render_look_comic"] as Button)
 	await _frames(4)
 	_check("Comic: the same", not _shown("quality") and not _shown("plastic"))
-	(_named()["render_look_product"] as Button).pressed.emit()
+	_press(_named()["render_look_product"] as Button)
 	await _frames(4)
 	_check("Product at Good: Quality and Plastic shown, Best's own hidden",
 		_shown("quality") and _shown("plastic") and not _shown("lens") and not _shown("samples"))
-	(_named()["render_best"] as Button).pressed.emit()
+	_press(_named()["render_best"] as Button)
 	await _frames(4)
 	_check("Product at Best: Depth of field and Best's frames shown too", _shown("lens") and _shown("samples"))
 	await _shot("product_best")
-	(_named()["render_look_window"] as Button).pressed.emit()
+	_press(_named()["render_look_window"] as Button)
 	await _frames(4)
 	_check("As in the window: Plastic hidden", not _shown("plastic"))
-	(_named()["render_quick"] as Button).pressed.emit()
+	_press(_named()["render_quick"] as Button)
 	await _frames(4)
 
 
 ## The Queue tab: the queue's list and the saved views inside Render.
 func _queue() -> void:
 	print("\n  The queue and the saved views, inside Render")
-	(_named()["render_queue_tab"] as Button).pressed.emit()
+	_press(_named()["render_queue_tab"] as Button)
 	await _frames(6)
 	var queue: RenderQueue = RenderQueue.of(_main)
 	var box: Control = _render.get("_queue_box") as Control
@@ -226,7 +234,7 @@ func _queue() -> void:
 	await _frames(10)
 	_check("File › Render queue… opens Render on its Queue tab",
 		_render.visible and bool(_render.get("_queue_shown")) and queue.panel_column().is_visible_in_tree())
-	(_named()["render_kind_picture"] as Button).pressed.emit()
+	_press(_named()["render_kind_picture"] as Button)
 	await _frames(4)
 	_check("Picture again: the choices back in place", choices.is_visible_in_tree() and not box.visible)
 
@@ -239,10 +247,10 @@ func _held_for_save() -> void:
 	for name: String in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder.path_join(name))
 	_render.folder = folder
-	(_named()["render_size_custom"] as Button).pressed.emit()
+	_press(_named()["render_size_custom"] as Button)
 	(_render.get("_width") as SpinBox).value = 320
 	(_render.get("_height") as SpinBox).value = 240
-	(_named()["render_go"] as Button).pressed.emit()
+	_press(_named()["render_go"] as Button)
 	await _frames(3)
 	for _n: int in 3000:
 		if not _render.is_rendering():
