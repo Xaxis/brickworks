@@ -9,8 +9,11 @@
      "after": 30
     }
    ],
-   "crop": "_frame.inspector",
-   "pad": 4,
+   "crop": [
+    "_frame.inspector.#HeadRow",
+    "_together_dialog._join_row"
+   ],
+   "pad": 12,
    "alt": "The right column's Together tab beside the Inspector, before a session: what building together does, Start a session, and a box to paste a link someone sent you with Join.",
    "caption": "Build together, beside the Inspector",
    "features": [
