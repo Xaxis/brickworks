@@ -450,8 +450,13 @@ func refresh() -> void:
 	var first: BrickWorld.Brick = bricks[0]
 	var one: bool = ids.size() == 1
 	var codes: Array = [] if one else _selection_colours()
-	var key: String = "%s|%d|%d|%s|%s" % [str(ids.size()), first.id, first.color_code, str(first.transform),
-		str(codes)]
+	# A whole sub-assembly taken by a click is named as one: "Wing", a
+	# sub-assembly of 3 parts, as Properties named it before the frame. Its
+	# card said "3 parts", so nothing on the screen but a passing status
+	# line said a wing was what had been taken (reds6, assembly_probe).
+	var unit: String = shell.assemblies.selected_assembly() if not one and shell.assemblies != null else ""
+	var key: String = "%s|%d|%d|%s|%s|%s" % [str(ids.size()), first.id, first.color_code, str(first.transform),
+		str(codes), unit]
 	if key == _shown_for:
 		return
 	_shown_for = key
@@ -472,11 +477,14 @@ func refresh() -> void:
 			_picture.show_picture(ready, false)
 		thumbnails.watch(self, [_picture] as Array[ThumbTile])
 	_title.text = (PartWords.shown(info.name, info.id) if info != null else first.part_id) if one \
-		else Counted.of(ids.size(), "part")
+		else Assemblies.label(unit) if not unit.is_empty() else Counted.of(ids.size(), "part")
+	# Its builder's name, drawn as it is in any language (Language).
+	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if not unit.is_empty() \
+		else Node.AUTO_TRANSLATE_MODE_INHERIT
 	# "3032 · 4 × 6 studs, 1 plate high": its number and its size.
 	var size: String = ModelSize.of_bricks([first], library).studs_words() if one else ""
 	_number.text = (first.part_id.trim_suffix(".dat") + ((" · " + size) if not size.is_empty() else "")) \
-		if one else ""
+		if one else ("Sub-assembly of %d parts" % ids.size()) if not unit.is_empty() else ""
 	_show_colour(first, codes)
 	for row: Control in [_place, _turn, _place_head, _turn_head]:
 		row.visible = one

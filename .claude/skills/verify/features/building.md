@@ -411,7 +411,9 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   card (`selection_card.gd`: picture, name, number, colour swatches, X Y Z Turn Tilt Roll,
   step, note; several parts in more than one colour say "3 colours", their names on rest,
   no swatch ringed, from `SelectionFacts` once whole: docshots2, `studio3_probe`
-  `_several_colours`; under Rotation the Hinge row, θ and Meet, where they apply),
+  `_several_colours`; a whole sub-assembly taken by a click named as one, "Wing" over
+  "Sub-assembly of 3 parts" (`Assemblies.selected_assembly`, reds6: `assembly_probe`, the
+  right column opened by its rail at 1100); under Rotation the Hinge row, θ and Meet, where they apply),
   `inspect_duplicate`, `inspect_hide`, `inspect_delete`, and the model's parts,
   size, weight and whether it stands, read off the status line's own facts. The status line
   (28): what was said for a while, else what the tool does; the counts, weight, snap and
