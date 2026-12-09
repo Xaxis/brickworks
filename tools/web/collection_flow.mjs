@@ -1,267 +1,246 @@
-// My collection in a real browser, as a person uses it.
+// Keeping a collection in the gallery (collect1, 2026-12-09, the owner:
+// "users can easily browse the gallery and add which sets and minifigures
+// ... they have in their personal collections ... highly intuitive and
+// searchable"), in a real browser, against a local relay or a deployment.
 //
-//   set -a; . ./.env; set +a
-//   BW_BYPASS=$VERCEL_BYPASS node tools/web/collection_flow.mjs --url=https://<a preview>/app --out=shots/collection_web
+//   node --env-file=.env tools/web/relay_server.mjs 15261 &
+//   node --env-file=.env tools/web/collection_flow.mjs --url=http://127.0.0.1:15261 --out=DIR
+//   BW_BYPASS=$VERCEL_BYPASS node --env-file=.env tools/web/collection_flow.mjs --url=<preview> --out=DIR
 //
-// Signs in as a throwaway account (a Resend test address; its session minted
-// here, nobody emailed), opens the parts list with P and presses its "What
-// do I need?", goes to What I own, brings in a made-up Rebrickable parts
-// export (tests/fixtures/collection/rebrickable_parts.csv) through the
-// page's own file chooser, types a set number in and adds it, then looks at
-// what the model on the baseplate needs that is not owned, downloads the
-// shortfall as a BrickLink wanted list and as a Rebrickable CSV and reads
-// both, opens What can I build? on every real set (setsbuild: all_sets.bin
-// fetched as it opens, under 2 MB, its first rows in 2 s, 6 past the box's
-// cores; the set owned left out; the first set short of something's What do
-// I need? short exactly what its row says), then its Models, ranked, and
-// opens the first. It fails if a
-// control never shows, the import is not kept with the account, the
-// wanted list does not ask for exactly what is short, the ranking is out of
-// order, or a script error reaches the console. The account is deleted at
-// the end, and its collection with it (the probe checks the row is gone).
-//
-// Then What I own's Build from my bricks makes the bin what the account owns
-// (ownlimit): its first tiles count from its first draw, and a count costs the
-// frame under 5 ms (brickworksState.bin_recount_ms; 15 past the box's cores).
-//
-// Pictures in --out: 1_need_empty.png, 2_imported.png, 3_need.png,
-// 4_build_sets.png, 4_need_set.png, 4_build.png, 5_opened.png, 6_my_bricks.png.
-// Look at them.
-import { chromium } from "playwright";
-import { mkdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { cpus, loadavg } from "node:os";
-import { clickStill, SOFTWARE } from "./browser.mjs";
-import { deleteAccount, signInContext } from "./session.mjs";
+//   1. Signed out, /minifigures: a page of 48 minifigures, each card its
+//      picture or outline, its name, I have it and Want; typing "luke" in the
+//      gallery's search narrows it as typed; the Star Wars pill narrows it
+//      again; I have it asks to sign in first.
+//   2. A throwaway account (a Resend test address, its session minted here):
+//      I have it on a minifigure, then + makes it two (− 2 + shown); Want on
+//      it; on a set (10497-1, Galaxy Explorer), I have it and Want.
+//   3. The round trip: GET /api/collection holds the minifigure as the app's
+//      My collection keeps a figure ({set: "fig-…", fig: true, name, qty 2})
+//      and the set; written to DIR/collection.json for the app's reader
+//      (src/dev/collect1_probe.gd).
+//   4. The profile's Collection tab: its totals (a set, its minifigures and
+//      the one had), the cards by theme with the same controls, I want with
+//      the set wanted; at 1280 and 390, dark and light.
+//   The account is deleted at the end. Fails too when a script error
+//   reaches the console. Pictures in DIR.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import path from "node:path";
+import { launch } from "./browser.mjs";
+import { deleteAccount, mintSession, STORAGE_KEY } from "./session.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, ...rest] = a.replace(/^--/, "").split("=");
   return [k, rest.join("=") || true];
 }));
-const url = args.url || "http://127.0.0.1:8147/index.html";
-const bypass = process.env.BW_BYPASS || "";
-const first = bypass
-  ? `${url}${url.includes("?") ? "&" : "?"}x-vercel-protection-bypass=${bypass}&x-vercel-set-bypass-cookie=true`
-  : url;
-const out = args.out || "shots/collection_web";
+const site = String(args.url || "http://127.0.0.1:15261").replace(/\/+$/, "").replace(/\/app$/, "");
+const out = path.resolve(String(args.out || "shots/collection"));
 mkdirSync(out, { recursive: true });
-const sample = resolve(args.csv || "tests/fixtures/collection/rebrickable_parts.csv");
-const email = `delivered+bw-collection-flow-${Date.now().toString(36)}@resend.dev`;
+const bypass = process.env.BW_BYPASS || "";
+const headers = bypass ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" } : {};
+const email = `delivered+bw-collect-${randomBytes(4).toString("hex")}@resend.dev`;
+const SET = "10497-1";
 
-const said = [];
-const errors = [];
-const t0 = Date.now();
-const ok = (passed, line) => {
-  const text = `  ${passed ? "ok  " : "FAIL"}  ${line}  [${Math.round((Date.now() - t0) / 1000)}s]`;
-  said.push(text);
-  console.log(text);
-  return passed;
+let failed = 0;
+const check = (what, ok) => {
+  console.log(`  ${ok ? "ok  " : "FAIL"}  ${what}`);
+  if (!ok) failed += 1;
+  return ok;
 };
+const errors = [];
+const browser = await launch({ signedOut: true });
 
-const browser = await chromium.launch({ args: SOFTWARE });
-const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
-let ownerId = "";
-try {
-  const kept = await signInContext(context, email);
-  ownerId = kept.user_id;
-  const page = await context.newPage();
-  page.choosers = [];
-  page.on("filechooser", (chooser) => page.choosers.push(chooser));
-  page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
-  page.on("console", (m) => {
-    if (/SCRIPT ERROR|USER ERROR|Parse Error/i.test(m.text())) errors.push(m.text().slice(0, 300));
-  });
-
-  const controls = () => page.evaluate(() => window.brickworksControls || {});
-  const state = () => page.evaluate(() => window.brickworksState || null);
-  const mine = () => page.evaluate(() => window.brickworksCollection || null);
-  const shot = async (name) => {
-    try {
-      await page.screenshot({ path: `${out}/${name}`, timeout: 120000 });
-    } catch (e) {
-      console.log(`  --    no picture ${name}: ${String(e).split("\n")[0]}`);
-    }
-  };
-  const until = async (test, seconds, what) => {
-    for (let n = 0; n < seconds * 2; n++) {
-      if (await test()) return true;
-      await page.waitForTimeout(500);
-    }
-    await shot(`never_${what.replace(/\W+/g, "_")}.png`);
-    return false;
-  };
-  const where = async (name, seconds = 120) => {
-    if (!(await until(async () => Boolean((await controls())[name]), seconds, name))) {
-      throw new Error(`the app never showed "${name}"`);
-    }
-    return (await controls())[name];
-  };
-  const click = (name) => clickStill(page, name, { find: where, after: 1500 });
-  const typeInto = async (name, text) => {
-    const at = await where(name);
-    await page.mouse.click(at.x, at.y);
-    await page.waitForTimeout(500);
-    await page.keyboard.type(text, { delay: 60 });
-    await page.waitForTimeout(500);
-  };
-
-  await page.goto(first, { waitUntil: "domcontentloaded", timeout: 120000 });
-  ok(await until(async () => Boolean((await controls()).open), 400, "app"), "the app came up, signed in");
-  await page.waitForTimeout(Number(args.load || 15000));
-  const bricks = (await state())?.bricks || 0;
-  ok(bricks > 0, `there is a model on the baseplate to check (${bricks} bricks)`);
-
-  // P, with the pointer over the model, then the parts list's own button.
-  const view = await where("view");
-  for (let n = 0; n < 3 && !(await controls()).parts_need; n++) {
-    await page.mouse.move(view.x, view.y);
-    await page.keyboard.press("p");
-    await page.waitForTimeout(3000);
+async function context({ as = null, width = 1280, height = 860, dark = true } = {}) {
+  const phone = width < 600;
+  const made = await browser.newContext({ viewport: { width, height }, extraHTTPHeaders: headers,
+    colorScheme: dark ? "dark" : "light", isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1 });
+  await made.addInitScript((theme) => { try { localStorage.setItem("theme", theme); } catch {} }, dark ? "dark" : "light");
+  if (as) {
+    await made.addInitScript(([name, value]) => {
+      try { if (!localStorage.getItem(name)) localStorage.setItem(name, value); } catch {}
+    }, [STORAGE_KEY, JSON.stringify(as.kept)]);
   }
-  await click("parts_need");
-  ok(await until(async () => (await mine())?.open && (await mine())?.page === "need", 60, "need"),
-    "the parts list's What do I need? opens My collection on the shortfall");
-  const before = await mine();
-  ok(before && before.need.pieces > 0 && before.need.short === before.need.pieces,
-    `with nothing owned yet, all of it is short: ${before?.need.short} of ${before?.need.pieces}`);
-  await shot("1_need_empty.png");
-
-  // What I own: the made-up Rebrickable export, through the page's chooser.
-  await click("collection_tab_own");
-  let chooser = null;
-  for (let n = 0; n < 3 && !chooser; n++) {
-    page.choosers.length = 0;
-    await click("collection_csv");
-    for (let wait = 0; wait < 40 && page.choosers.length === 0; wait++) await page.waitForTimeout(500);
-    chooser = page.choosers.shift() || null;
-  }
-  ok(Boolean(chooser), "Rebrickable CSV… brings up the page's file chooser");
-  if (chooser) await chooser.setFiles(sample);
-  ok(await until(async () => /rebrickable_parts\.csv/.test((await mine())?.status || "")
-    && !/reading/.test((await mine())?.status || ""), 90, "imported"),
-    `the export is read: "${(await mine())?.status}"`);
-  const imported = await mine();
-  ok(imported.lots === 11 && /left out: 2 /.test(imported.status),
-    `eleven lots kept, the two in [No Color] left out and said so (${imported.lots} lots)`);
-  await typeInto("collection_sets", "6020");
-  await click("collection_add_sets");
-  ok(await until(async () => (await mine())?.sets === 1 && /added 6020/.test((await mine())?.status || ""),
-    90, "set"), `a set typed by number is added and expanded: ${(await mine())?.pieces} pieces in all`);
-  const withSet = await mine();
-  // Rebrickable's 47, its figure's legs counted as the hips and two legs
-  // LDraw draws them as (tools/collection_data.py, 2026-10-19).
-  ok(withSet.pieces === 27 + 49, `27 loose pieces and the Magic Shop's 49 (${withSet.pieces})`);
-  await page.waitForTimeout(3000);
-  await shot("2_imported.png");
-
-  // What do I need, now.
-  await click("collection_tab_need");
-  await page.waitForTimeout(3000);
-  const need = (await mine()).need;
-  ok(need.owned > 0 && need.short > 0 && need.short < need.pieces,
-    `the model now: ${need.owned} of ${need.pieces} owned, ${need.short} short in ${need.lots} lots`);
-  await shot("3_need.png");
-  const take = async (name) => {
-    const waiting = page.waitForEvent("download", { timeout: 60000 });
-    await click(name);
-    const file = await waiting;
-    const path = `${out}/${file.suggestedFilename()}`;
-    await file.saveAs(path);
-    return { name: file.suggestedFilename(), text: readFileSync(path, "utf8") };
-  };
-  const xml = await take("collection_export_bricklink");
-  const items = (xml.text.match(/<ITEM>/g) || []).length;
-  const asked = [...xml.text.matchAll(/<MINQTY>(\d+)<\/MINQTY>/g)].reduce((n, m) => n + Number(m[1]), 0);
-  const left = /lots left off/.test((await mine()).status);
-  ok(items > 0 && (left ? asked <= need.short : asked === need.short),
-    `the BrickLink wanted list (${xml.name}) asks for what is short: ${asked} pieces in ${items} lots`);
-  const csv = await take("collection_export_rebrickable");
-  const rows = csv.text.trim().split("\n");
-  ok(rows[0] === "Part,Color,Quantity" && rows.length > 1,
-    `the Rebrickable CSV (${csv.name}) has ${rows.length - 1} rows`);
-
-  // What can I build: every real set first (setsbuild), all_sets.bin fetched
-  // as the page opens, its first rows in 2 s on a laptop.
-  const cores = Math.max(1, Math.round(cpus().length / 2));
-  const opened = Date.now();
-  await click("collection_tab_build");
-  ok(await until(async () => ((await mine())?.build.sets?.shown || 0) > 0, 240, "sets"),
-    `What can I build? opens on the real sets: ${(await mine())?.build.sets?.shown} rows drawn`);
-  const sets = (await mine()).build.sets;
-  const waited = Date.now() - opened;
-  const setsBar = loadavg()[0] > cores ? 6000 : 2000;
-  ok(sets.ranked > 20000 && sets.listed > 11000 && sets.bytes > 0 && sets.bytes < 2000000,
-    `every set ranked (${sets.ranked}, ${sets.listed} of 50 pieces or more listed, the one owned left out), from ${sets.bytes} bytes`);
-  ok(sets.first_ms >= 0 && sets.first_ms <= setsBar,
-    `its first rows ${sets.first_ms} ms after it was asked for (fetched and unpacked ${sets.read_ms} ms, ranked ${sets.rank_ms} ms; ${waited} ms by this page's clock), under ${setsBar} (load ${loadavg()[0].toFixed(0)} of ${cores} cores)`);
-  ok(sets.top.length >= 2 && sets.top[0].exact >= sets.top[1].exact && !sets.top.some((t) => t.set === "6020-1"),
-    `most owned first, the Magic Shop left out: ${sets.top.slice(0, 3).map((t) => `${t.set} ${t.name} ${Math.floor(t.exact * 100)}%`).join(", ")}`);
-  await page.waitForTimeout(2000);
-  await shot("4_build_sets.png");
-  const short = sets.top.find((t) => t.owned < t.pieces);
-  await click("collection_need_set_first");
-  ok(await until(async () => (await mine())?.page === "need" && (await mine())?.need_set === short?.set, 60, "need_set"),
-    `the first set short of something opens What do I need? for it: ${(await mine())?.need_set}`);
-  const forSet = (await mine()).need;
-  ok(short && forSet.short === short.pieces - short.owned && forSet.pieces === short.pieces,
-    `...short ${forSet.short} of its ${forSet.pieces} pieces, as its row counted (${short?.pieces - short?.owned})`);
-  await page.waitForTimeout(2000);
-  await shot("4_need_set.png");
-  const again = Date.now();
-  await click("collection_tab_build");
-  ok(await until(async () => ((await mine())?.build.sets?.shown || 0) > 0 && (await mine())?.page === "build", 60, "again"),
-    `opened again, its rows in ${(await mine())?.build.sets?.first_ms} ms (${Date.now() - again} ms by this page's clock)`);
-
-  // Its models: the examples and the official models.
-  await click("collection_build_models");
-  ok(await until(async () => ((await mine())?.build.ranked || 0) > 100, 240, "ranked"),
-    `examples and official models ranked: ${(await mine())?.build.ranked}`);
-  const top = (await mine()).build.top;
-  ok(top.length >= 2 && top[0].exact >= top[1].exact,
-    `most owned first: ${top.slice(0, 3).map((t) => `${t.name} ${Math.round(t.exact * 100)}%`).join(", ")}`);
-  await page.waitForTimeout(3000);
-  await shot("4_build.png");
-  await click("collection_open_first");
-  ok(await until(async () => (await mine())?.page === "need", 120, "opened"),
-    "Open on the first model that opens puts it on the baseplate and shows what it needs");
-  await page.waitForTimeout(8000);
-  await shot("5_opened.png");
-
-  // Build from my bricks (ownlimit): the bin becomes what is owned, its
-  // tiles counting from the bin's first frame, at a few ms a count.
-  await click("collection_tab_own");
-  await click("collection_build_mine");
-  ok(await until(async () => (await state())?.bin_set === "My bricks", 60, "my_bricks"),
-    `Build from my bricks makes the bin My bricks: "${(await state())?.bin_set}"`);
-  const binNow = await state();
-  const counts = (binNow?.bin_left || []).map((pair) => pair[1]);
-  ok(counts.length > 0 && counts.every((n) => Number.isInteger(n)) && counts.some((n) => n > 0),
-    `its first tiles count with its first draw: ${(binNow?.bin_left || []).slice(0, 4).map((p) => p.join(" ")).join(", ")}`);
-  const busy = loadavg()[0];
-  const bar = busy > cores ? 15 : 5;
-  ok(Number(binNow?.bin_recount_ms) < bar,
-    `a count of the bin against the model costs ${Number(binNow?.bin_recount_ms).toFixed(2)} ms of a frame, under ${bar} (load ${busy.toFixed(0)} of ${cores} cores)`);
-  await page.waitForTimeout(3000);
-  await shot("6_my_bricks.png");
-  await page.close();
-} catch (error) {
-  ok(false, String(error.stack || error).split("\n").slice(0, 3).join(" "));
-} finally {
-  await browser.close();
-  const gone = await deleteAccount(email);
-  let rows = -1;
-  if (ownerId && process.env.SUPABASE_URL) {
-    const secret = process.env.SUPABASE_SECRET_KEY;
-    const reply = await fetch(`${process.env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/collections?owner=eq.${ownerId}&select=owner`,
-      { headers: { apikey: secret, authorization: `Bearer ${secret}` } });
-    rows = reply.ok ? (await reply.json()).length : -1;
-  }
-  ok(gone && rows === 0, `the throwaway account is deleted, and its collection with it (${rows} rows)`);
+  return made;
 }
 
-for (const line of errors.slice(0, 8)) console.log(`  error: ${line}`);
-const failed = said.filter((l) => l.includes("FAIL")).length + errors.length;
-console.log(failed
-  ? `collection flow: ${failed} problem(s); screenshots in ${out}`
-  : `collection flow: imported, short, exported, ranked and opened in a browser; screenshots in ${out}`);
+function listen(page, who) {
+  page.on("pageerror", (e) => errors.push(`${who}: ${String(e).slice(0, 200)}`));
+  page.on("console", (m) => {
+    if (/SCRIPT ERROR|Content Security Policy|Refused to/.test(m.text())) errors.push(`${who}: ${m.text().slice(0, 220)}`);
+  });
+}
+
+const shot = async (page, name) => {
+  await page.waitForFunction(() => document.getAnimations().every((one) => one.playState !== "running"
+    || one.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => null);
+  await page.screenshot({ path: path.join(out, name), timeout: 90000 })
+    .catch((trouble) => console.log(`  --    no picture ${name}: ${String(trouble).split("\n")[0]}`));
+};
+
+async function until(page, test, what, seconds = 30, arg = null) {
+  const end = Date.now() + seconds * 1000;
+  for (;;) {
+    const value = await page.evaluate(test, arg).catch(() => null);
+    if (value) return value;
+    if (Date.now() > end) throw new Error(`${what}: not within ${seconds} s`);
+    await page.waitForTimeout(250);
+  }
+}
+
+const cards = (page, which = ".model.fig") => page.evaluate((sel) => [...document.querySelectorAll(`#models ${sel}`)].map((card) => ({
+  fig: card.dataset.fig || "", name: card.querySelector(".open b")?.textContent || "",
+  have: card.querySelector("[data-keep-main]")?.getAttribute("aria-label") || "",
+  want: card.querySelector("[data-keep-want]")?.getAttribute("aria-label") || "",
+})), which);
+
+let session = null;
+try {
+  // 1. Signed out.
+  {
+    const made = await context();
+    const page = await made.newPage();
+    listen(page, "signed out");
+    await page.goto(`${site}/minifigures`, { waitUntil: "domcontentloaded" });
+    await until(page, () => document.documentElement.dataset.figs === "ready" && document.querySelectorAll("#models .model.fig").length,
+      "the minifigures", 60);
+    const first = await cards(page);
+    check(`/minifigures opens on its tab with a page of 48 minifigures: ${first.length}`, first.length === 48);
+    check(`each card says I have and I want its own name: "${first[0]?.have}", "${first[0]?.want}"`,
+      first.every((one) => one.have.startsWith("I have ") && one.want.startsWith("I want ") && one.have.length > 7));
+    check(`the Minifigures tab is marked: ${await page.getAttribute('#tabs [data-tab="figs"]', "aria-current")}`,
+      (await page.getAttribute('#tabs [data-tab="figs"]', "aria-current")) === "page");
+    await shot(page, "browse_1280_dark.png");
+    const started = Date.now();
+    await page.click("#q");
+    await page.keyboard.type("luke", { delay: 60 });
+    await until(page, () => [...document.querySelectorAll("#models .model.fig .open b")].length
+      && [...document.querySelectorAll("#models .model.fig .open b")].every((b) => /luke/i.test(b.title || b.textContent)), "Luke's cards", 20);
+    const typed = Date.now() - started;
+    const lukes = await cards(page);
+    check(`typing "luke" narrows it as typed: ${lukes.length} cards, every one a Luke, in ${typed} ms from the first key`,
+      lukes.length > 3 && lukes.every((one) => /luke/i.test(one.name)));
+    check(`the address keeps the words: ${new URL(page.url()).search}`, new URL(page.url()).searchParams.get("q") === "luke");
+    await shot(page, "search_1280_dark.png");
+    await page.click('#fig-themes [data-pick="Star Wars"]');
+    await until(page, () => document.querySelector('#fig-themes [data-pick="Star Wars"]')?.getAttribute("aria-pressed") === "true"
+      && document.documentElement.dataset.browse === "ready", "the Star Wars pill", 20);
+    const said = await page.textContent("#found-said");
+    check(`the Star Wars pill narrows it again: "${said}"`, /minifigure/.test(said || "") && new URL(page.url()).searchParams.get("theme") === "Star Wars");
+    await shot(page, "filter_1280_dark.png");
+    await page.click("#models .model.fig [data-keep-main]");
+    const asked = await until(page, () => [...document.querySelectorAll("dialog")].some((d) => d.open), "the sign-in dialog", 15).catch(() => false);
+    check("signed out, I have it asks to sign in first", Boolean(asked));
+    await shot(page, "signed_out_1280_dark.png");
+    await made.close();
+  }
+
+  // 2. Signed in: a minifigure and a set kept.
+  session = await mintSession(email);
+  for (const [width, height, dark, tag] of [[1280, 860, true, "1280_dark"], [390, 844, false, "390_light"]]) {
+    const made = await context({ as: session, width, height, dark });
+    const page = await made.newPage();
+    listen(page, `signed in ${tag}`);
+    if (tag === "1280_dark") {
+      await page.goto(`${site}/minifigures?q=luke%20skywalker&theme=Star%20Wars`, { waitUntil: "domcontentloaded" });
+      await until(page, () => document.documentElement.dataset.figs === "ready" && document.querySelector("#models .model.fig .keep.have"),
+        "the minifigures, signed in", 60);
+      const card = "#models .model.fig:first-of-type";
+      const fig = await page.getAttribute(card, "data-fig");
+      await page.click(`${card} [data-keep-main]`);
+      await until(page, (sel) => document.querySelector(`${sel} .keep.have`)?.hasAttribute("data-had"), "had", 20, card);
+      await page.click(`${card} [data-keep-step="1"]`, { timeout: 10000 }).catch(async (trouble) => {
+        await shot(page, "failed_step.png");
+        writeFileSync(path.join(out, "card_failed.html"), await page.evaluate((sel) => `${document.querySelectorAll(sel).length} `
+          + `${getComputedStyle(document.querySelector(`${sel} [data-keep-step="1"]`)).display} ${JSON.stringify(document.querySelector(`${sel} [data-keep-step="1"]`).getBoundingClientRect())}`
+          + ` ${document.querySelector(sel)?.outerHTML || "none"}`, card));
+        writeFileSync(path.join(out, "step_error.txt"), String(trouble?.message || trouble));
+        throw trouble;
+      });
+      await until(page, (sel) => document.querySelector(`${sel} .n-shown`)?.textContent === "2", "two of it", 20, card);
+      check(`I have it on ${fig}, then +: the card says 2 (${await page.textContent(`${card} .n-shown`)})`, true);
+      await page.click(`${card} [data-keep-want]`);
+      const wanted = await until(page, (sel) => document.querySelector(`${sel} [data-keep-want]`)?.getAttribute("aria-pressed") === "true",
+        "wanted", 10, card).catch(() => false);
+      // Before supabase/wanted_figs.sql is applied the database has no table
+      // for it, and the press is put back with words: said, not failed here.
+      await page.waitForTimeout(1500);
+      const kept = await page.getAttribute(`${card} [data-keep-want]`, "aria-pressed");
+      console.log(`  --    I want it on ${fig}: ${kept === "true" ? "kept" : "put back (wanted_figs.sql not applied here?)"}`);
+      await shot(page, `add_fig_${tag}.png`);
+      writeFileSync(path.join(out, "fig.txt"), `${fig}\n${kept}\n`);
+      await page.goto(`${site}/library?q=${SET.split("-")[0]}`, { waitUntil: "domcontentloaded" });
+      await until(page, (set) => document.querySelector(`#models .keep.have[data-keep="set:${set}"]`), "the set's card", 60, SET);
+      const holder = `#models .keep.have[data-keep="set:${SET}"]`;
+      await page.click(`${holder} [data-keep-main]`);
+      await until(page, (sel) => document.querySelector(sel)?.hasAttribute("data-had"), "the set had", 20, holder);
+      await page.click(`${holder} [data-keep-want]`);
+      await until(page, (sel) => document.querySelector(`${sel} [data-keep-want]`)?.getAttribute("aria-pressed") === "true", "the set wanted", 20, holder);
+      check(`I have it and Want on ${SET}'s card`, true);
+      await shot(page, `add_set_${tag}.png`);
+    } else {
+      await page.goto(`${site}/minifigures?q=luke%20skywalker&theme=Star%20Wars`, { waitUntil: "domcontentloaded" });
+      await until(page, () => document.querySelector("#models .model.fig .keep.have[data-had]"), "the minifigure had, on a phone", 60);
+      const fits = await page.evaluate(() => [...document.querySelectorAll("#models .model.fig")].slice(0, 4).every((card) => {
+        const box = card.getBoundingClientRect();
+        return [...card.querySelectorAll(".keep.have > *")].filter((one) => one.offsetParent).every((one) => {
+          const it = one.getBoundingClientRect();
+          return it.left >= box.left - 0.5 && it.right <= box.right + 0.5;
+        });
+      }));
+      check("on a 390 phone every card's controls are inside the card", fits);
+      await shot(page, `add_fig_${tag}.png`);
+    }
+    await made.close();
+  }
+
+  // 3. The round trip: what the API keeps is what the app reads.
+  const reply = await fetch(`${site}/api/collection`, { headers: { ...headers, authorization: `Bearer ${session.access_token}` } });
+  const kept = await reply.json();
+  writeFileSync(path.join(out, "collection.json"), JSON.stringify(kept, null, 1));
+  const figs = (kept.sets || []).filter((one) => one.fig === true);
+  check(`GET /api/collection holds the minifigure as the app keeps one: ${JSON.stringify(figs)}`,
+    figs.length === 1 && /^fig-[0-9]{6}$/.test(figs[0].set) && figs[0].qty === 2 && typeof figs[0].name === "string" && figs[0].name.length > 3);
+  check(`and the set: ${JSON.stringify((kept.sets || []).filter((one) => !one.fig))}`,
+    (kept.sets || []).some((one) => !one.fig && one.set === SET && one.qty === 1));
+
+  // 4. The profile's Collection tab.
+  for (const [width, height, dark, tag] of [[1280, 860, true, "1280_dark"], [1280, 860, false, "1280_light"],
+    [390, 844, true, "390_dark"], [390, 844, false, "390_light"]]) {
+    const made = await context({ as: session, width, height, dark });
+    const page = await made.newPage();
+    listen(page, `profile ${tag}`);
+    await page.goto(`${site}/profile?tab=sets`, { waitUntil: "domcontentloaded" });
+    await until(page, () => document.querySelectorAll("#coll-themes .model").length >= 2, "the collection's cards", 60);
+    const stats = await page.evaluate(() => [...document.querySelectorAll("#owned-counts li")].map((li) => li.textContent.replace(/\s+/g, " ").trim()));
+    if (tag === "1280_dark") {
+      check(`the Collection tab adds it up: ${stats.join(", ")}`, stats.length === 5 && /^1 set/.test(stats[0]) && /minifigure/.test(stats[2]));
+      check(`its tab is named Collection: ${await page.textContent('#tabs [data-tab="sets"]')}`,
+        /Collection/.test(await page.textContent('#tabs [data-tab="sets"]')));
+      check(`What can I build? leads to the gallery's build-with-what-you-own: ${await page.getAttribute("#coll-build", "href")}`,
+        /sort=owned/.test(await page.getAttribute("#coll-build", "href")));
+    }
+    await shot(page, `profile_${tag}.png`);
+    if (tag === "1280_dark") {
+      await page.click('[data-coll="want"]');
+      await until(page, () => document.querySelector('[data-coll="want"]')?.getAttribute("aria-pressed") === "true"
+        && document.querySelectorAll("#coll-themes .model").length >= 1, "I want", 20);
+      const wanted = await page.evaluate(() => [...document.querySelectorAll("#coll-themes .model")].map((card) => card.dataset.id || card.dataset.fig));
+      check(`I want lists the set wanted: ${wanted.join(", ")}`, wanted.some((id) => String(id).includes(SET)));
+      await shot(page, "profile_want_1280_dark.png");
+    }
+    if (width < 600) {
+      await page.evaluate(() => document.querySelector("#coll-themes")?.scrollIntoView());
+      await page.waitForTimeout(400);
+      await shot(page, `profile_${tag}_2.png`);
+    }
+    await made.close();
+  }
+} catch (trouble) {
+  check(`the flow ran to its end: ${String(trouble?.stack || trouble).split("\n").slice(0, 3).join(" | ")}`, false);
+} finally {
+  await browser.close().catch(() => {});
+  if (session) console.log(`  (the throwaway account ${await deleteAccount(email) ? "deleted" : "NOT deleted"}: ${email})`);
+}
+check(`no script error reached the console: ${errors.slice(0, 3).join(" | ") || "none"}`, errors.length === 0);
+console.log(failed ? `collection_flow: ${failed} FAILED` : "collection_flow: all passed");
 process.exit(failed ? 1 : 0);

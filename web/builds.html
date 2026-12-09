@@ -48,9 +48,10 @@ html { scroll-padding-top: calc(var(--head-h) + 72px); }
    the copies at /library, /builds and /gallery-lists say theirs from the
    first frame). The models' are Top's, New's and Following's. */
 html[data-tab="sets"] [data-list]:not([data-list~="sets"]),
+html[data-tab="figs"] [data-list]:not([data-list~="figs"]),
 html[data-tab="builds"] [data-list]:not([data-list~="builds"]),
 html[data-tab="collections"] [data-list]:not([data-list~="collections"]),
-html:not([data-tab="sets"], [data-tab="builds"], [data-tab="collections"]) [data-list]:not([data-list~="models"]) { display: none !important; }
+html:not([data-tab="sets"], [data-tab="figs"], [data-tab="builds"], [data-tab="collections"]) [data-list]:not([data-list~="models"]) { display: none !important; }
 
 /* The tabs, and Top's time at the row's end. The tabs scroll inside
    themselves on a phone: without min-width the row grew to all of them
@@ -281,6 +282,7 @@ html[data-tab="builds"] .toolbar { position: static; }
 					<a href="/builds" data-tab="builds" aria-current="page">Builds</a>
 					<a href="/gallery-lists" data-tab="collections">Lists</a>
 					<a href="/library" data-tab="sets">Sets</a>
+					<a href="/minifigures" data-tab="figs">Minifigures</a>
 				</nav>
 				<label class="top-window" id="window-label" data-list="models" hidden><span class="visually-hidden">Top over</span>
 					<select id="window" name="window" form="finder"><option value="">All time</option></select></label>
@@ -333,6 +335,24 @@ html[data-tab="builds"] .toolbar { position: static; }
 			<div class="pills scroller inset" id="themes" role="group" aria-label="Theme" data-list="sets">
 				<button type="button" class="pill" data-pick="" aria-pressed="true">All</button>
 			</div>
+			<!-- The minifigures' (web/figs.js): Filters (the order, the decade),
+			     then their themes as pills, most minifigures first. -->
+			<details class="filters more-menu" id="fig-filters" data-list="figs">
+				<summary class="pill"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#filter"></use></svg>
+					Filters <span class="n" id="fig-filters-said" hidden></span></summary>
+				<div class="menu-list sheet">
+					<label>Order
+						<select id="fig-sort"><option value="newest">Newest first</option></select></label>
+					<label>Years
+						<select id="fig-decade"><option value="">Any year</option></select></label>
+					<div class="actions">
+						<button type="button" class="link" id="fig-filters-clear">Clear the filters</button>
+					</div>
+				</div>
+			</details>
+			<div class="pills scroller inset" id="fig-themes" role="group" aria-label="Theme" data-list="figs">
+				<button type="button" class="pill" data-pick="" aria-pressed="true">All</button>
+			</div>
 			<div class="pills scroller inset" id="orders" role="group" aria-label="Which lists first" data-list="collections">
 				<button type="button" class="pill" data-order="recent" aria-pressed="true">Recently added to</button>
 				<button type="button" class="pill" data-order="followed" aria-pressed="false">Most followed</button>
@@ -343,7 +363,7 @@ html[data-tab="builds"] .toolbar { position: static; }
 		     links here with, an order, a size, a box ticked), each a pill to
 		     let go of, and Clear all. -->
 		<div class="pills chips" id="chips" data-list="models" hidden></div>
-		<p class="note found-said" id="found-said" data-list="sets collections" aria-live="polite"></p>
+		<p class="note found-said" id="found-said" data-list="sets figs collections" aria-live="polite"></p>
 		<!-- The list's pager (web/pager.js, site.css .pager): Show earlier over a
 		     page opened by its address, and under the list the count, Show more
 		     and the numbered links. -->
@@ -433,6 +453,7 @@ html[data-tab="builds"] .toolbar { position: static; }
 		<div class="state" id="nothing" hidden>
 			<p class="said" data-list="models">Nothing in the gallery matches that.</p>
 			<p class="said" data-list="sets">No set matches that.</p>
+			<p class="said" data-list="figs">No minifigure matches that.</p>
 			<p class="said" data-list="builds">No build matches that.</p>
 			<p class="said" data-list="collections">No list matches that.</p>
 			<button type="button" class="link" id="clear">Clear the search and the filters</button>
@@ -457,7 +478,7 @@ html[data-tab="builds"] .toolbar { position: static; }
 			<p class="visually-hidden" role="status" data-pager-said></p>
 		</nav>
 		<!-- The sets' pictures' credit, under them: those not built in 3D are Rebrickable's. -->
-		<p class="note picture-credit" id="pictures-credit" data-list="sets">Set pictures: <a href="https://rebrickable.com/">Rebrickable</a></p>
+		<p class="note picture-credit" id="pictures-credit" data-list="sets figs">Set and minifigure pictures: <a href="https://rebrickable.com/">Rebrickable</a></p>
 	</section>
 
 	<section class="wrap wide yours" aria-labelledby="yours-h" data-list="models">

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The gallery's tabs at their own addresses: /library, /builds, /gallery-lists.
 
-    tools/browse_pages.py           write web/library.html, web/builds.html and web/gallery-lists.html
+    tools/browse_pages.py           write web/library.html, web/minifigures.html, web/builds.html and web/gallery-lists.html
     tools/browse_pages.py --check   say which differ from what this writes, and exit 1 if any do
 
 The gallery is one page to browse (web/gallery.html, web/gallery.js;
@@ -51,6 +51,15 @@ COPIES = {
         "card": "Every LEGO® set, in Brickworks",
         "card_said": "Every LEGO® set there is, with its parts list: the ones LDraw has modelled in 3D to turn and build in Brickworks.",
         "label": "Search every set", "placeholder": "Search sets by name, number or theme",
+    },
+    "minifigures.html": {
+        "path": "/minifigures", "tab": "figs",
+        "title": "Minifigures · Every LEGO® minifigure, in Brickworks",
+        "description": "Every LEGO® minifigure there is, searchable by name, theme and year, with the sets each comes in: "
+                       "tap I have it and I want it to keep your collection.",
+        "card": "Every LEGO® minifigure, in Brickworks",
+        "card_said": "Every LEGO® minifigure there is, with the sets it comes in: keep the ones you have and want.",
+        "label": "Search every minifigure", "placeholder": "Search minifigures: a name, a theme, a year",
     },
     "builds.html": {
         "path": "/builds", "tab": "builds",

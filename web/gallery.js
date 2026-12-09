@@ -30,6 +30,7 @@ import { FIRST_SCREEN, langAt, say, skeletonHtml } from "/card.js";
 import { pageAsked, pager } from "/pager.js";
 import { modelsList } from "/models.js";
 import { setsList } from "/library.js";
+import { figsList } from "/figs.js";
 import { buildsList } from "/builds.js";
 import { collectionsList } from "/collections.js";
 
@@ -68,7 +69,7 @@ import { collectionsList } from "/collections.js";
       : [...grid.children].filter((one) => one.getBoundingClientRect().top < innerHeight).length || FIRST_SCREEN),
   };
   const models = modelsList(page);
-  const lists = [models, setsList(page), buildsList(page), collectionsList(page)];
+  const lists = [models, setsList(page), figsList(page), buildsList(page), collectionsList(page)];
   // The language's prefix, /de, of the page's own address.
   const at = langAt();
 

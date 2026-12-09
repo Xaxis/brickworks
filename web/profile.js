@@ -18,7 +18,7 @@ import { age, askAgeIfAsked, askToSignIn, call, signOut, signedIn } from "/accou
 import { bindWay, takeWay, wayFailed } from "/sign-in.js";
 import { followsSent, showFeedCount } from "/follow.js";
 import { ask, avatarHtml, awardsHtml, iconHtml, toast } from "/kit.js";
-import { counted, langAt, minifigOf, number, say, setPhoto, sharpPhotos, told } from "/card.js";
+import { counted, langAt, minifigOf, number, say, setPhoto, sharpPhotos, themeSaid, told } from "/card.js";
 import { openShare, sheetFor } from "/share-sheet.js";
 
 // A date as the page's language writes one: "October 2026".
@@ -443,41 +443,146 @@ async function drawSaved() {
   await Promise.all([favourites(), following()].map((one) => one.catch(() => null)));
 }
 
-/// The sets you own (in the app, Build › My collection), and what in the
-/// gallery they build, every part yours.
+/// Your collection (collect1, 2026-12-09; was Your sets): the sets and
+/// minifigures you have and want, the app's My collection itself
+/// (api/_mylists.js op my_collection reads it with your wishlist), what it
+/// adds up to, by theme, searched as you type, each card with I have it and
+/// I want it (web/keep.js), and what in the gallery it builds, every part
+/// yours. Your profile shows it to others when you tick Show it.
+const collection = { view: "have", data: null, open: new Set() };
+/// A theme's cards shown before its Show all.
+const THEME_SHOWN = 8;
+
 async function drawSets() {
-  const [owned, shelves] = await Promise.all([
-    call("/api/collection").catch(() => null),
+  const [kept, shelves] = await Promise.all([
+    call("/api/people?op=my_collection").catch(() => null),
     call("/api/share?op=shelves&mine=1").catch(() => null),
   ]);
-  const said = $("owned-said");
+  const data = kept && kept.status === 200 && kept.body && kept.body.totals ? kept.body : null;
+  collection.data = data;
   const counts = $("owned-counts");
-  const row = $("owned-models");
-  const sets = owned && owned.status === 200 && Array.isArray(owned.body.sets) ? owned.body.sets : [];
-  const parts = owned && owned.status === 200 && Array.isArray(owned.body.parts) ? owned.body.parts : [];
-  const pool = shelves && shelves.status === 200 ? shelves.body.mine : null;
-  const pieces = pool ? Number(pool.pieces) || 0 : parts.reduce((all, one) => all + (Number(one.qty) || 0), 0);
-  if (!sets.length && !parts.length && !pieces) {
-    said.textContent = say("Tell Brickworks what you own (in the app, Build › My collection…: a Rebrickable or "
-      + "BrickLink export, or set numbers) and this shows what in the gallery you can build with it.");
-    counts.hidden = true;
-    row.hidden = true;
-    $("owned-more").hidden = true;
-    return;
+  const totals = data ? data.totals : null;
+  const stat = (n, one, many) => make("li", "", make("b", "", number(n)), " ", make("span", "", counted(n, one, many).replace(/^[0-9,.\s ]+/, "")));
+  if (totals) {
+    counts.replaceChildren(stat(totals.sets, "set"), stat(totals.parts, "part"), stat(totals.figs, "minifigure"),
+      stat(totals.themes, "theme"), stat(totals.wanted, "wanted", "wanted"));
   }
-  const stat = (n, words) => make("li", "", make("b", "", number(n)), " ", make("span", "", words));
-  const boxes = sets.reduce((all, one) => all + (Number(one.qty) || 1), 0);
-  counts.replaceChildren(stat(boxes, say(boxes === 1 ? "set" : "sets")), stat(pieces, say(pieces === 1 ? "part" : "parts")));
-  counts.hidden = false;
+  counts.hidden = !totals;
+  $("coll-shows").checked = Boolean(data && data.shows);
+  $("coll-private").textContent = data && data.shows ? say("Others see your sets on your profile: untick Show it to keep it to yourself.")
+    : say("Only you see this tab.");
+  $("coll-have-n").textContent = data ? number(data.have.sets.length + data.have.figs.length + data.have.others.length) : "";
+  $("coll-want-n").textContent = data ? number(data.want.sets.length + data.want.figs.length) : "";
+  drawCollection();
+  const row = $("owned-models");
   const ready = shelves && shelves.status === 200 && shelves.body.ready
     ? (shelves.body.ready.models || []).filter((m) => m && ID.test(String(m.id))) : [];
   row.replaceChildren(...ready.map((model) => modelCard(model)));
   row.hidden = ready.length === 0;
-  said.textContent = ready.length
-    ? say("Every part of these is in what you own: the most built and remixed first.")
-    : say("Nothing in the gallery is all in what you own yet.");
-  $("owned-more").hidden = false;
+  $("coll-builds-h").hidden = ready.length === 0;
+  $("owned-more").hidden = !(totals && totals.sets);
 }
+
+/// The cards of the view chosen (I have, I want) that match what is typed,
+/// by their top theme, most first: [[theme, cards]].
+function collectionGroups() {
+  const data = collection.data;
+  if (!data) return [];
+  const view = data[collection.view] || { sets: [], figs: [] };
+  const words = String($("coll-q").value || "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
+  const themeOf = (card) => String((card.library || card.figure || {}).theme || "");
+  const textOf = (card) => `${card.name} ${card.id} ${themeOf(card)} ${(card.library || card.figure || {}).year || ""}`.toLowerCase();
+  const groups = new Map();
+  for (const card of [...view.sets, ...view.figs]) {
+    if (!words.every((word) => textOf(card).includes(word))) continue;
+    const theme = themeOf(card) || say("Other");
+    if (!groups.has(theme)) groups.set(theme, []);
+    groups.get(theme).push(card);
+  }
+  return [...groups].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+}
+
+function drawCollection() {
+  const data = collection.data;
+  const place = $("coll-themes");
+  const empty = $("coll-empty");
+  for (const button of document.querySelectorAll("[data-coll]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.coll === collection.view));
+  }
+  const groups = collectionGroups();
+  place.replaceChildren(...groups.map(([theme, cards]) => {
+    const sets = cards.filter((card) => card.library).length;
+    const figs = cards.length - sets;
+    const section = make("section", "coll-theme");
+    const head = make("div", "scroller-head");
+    const title = make("h3", "", themeSaid(theme));
+    title.append(" ", make("small", "", [sets ? counted(sets, "set") : "", figs ? counted(figs, "minifigure") : ""].filter(Boolean).join(" · ")));
+    head.append(title);
+    const all = collection.open.has(theme) || cards.length <= THEME_SHOWN;
+    if (!all) {
+      const more = make("button", "link", say("Show all {n}", { n: number(cards.length) }));
+      more.type = "button";
+      more.addEventListener("click", () => {
+        collection.open.add(theme);
+        drawCollection();
+      });
+      head.append(more);
+    }
+    const grid = make("div", "models");
+    grid.append(...(all ? cards : cards.slice(0, THEME_SHOWN)).map((card) => modelCard(card)));
+    section.append(head, grid);
+    return section;
+  }));
+  // The minifigures a photo or a file brought, by BrickLink's number: no
+  // card of the catalogue, so by name.
+  const others = collection.view === "have" && data ? data.have.others : [];
+  if (others.length && !$("coll-q").value.trim()) {
+    const section = make("section", "coll-theme");
+    const title = make("h3", "", say("Other minifigures"));
+    title.append(" ", make("small", "", counted(others.length, "minifigure")));
+    const list = make("ul", "pills");
+    for (const one of others) list.append(make("li", "pill", `${one.name || one.fig}${one.qty > 1 ? ` ×${one.qty}` : ""}`));
+    section.append(title, list);
+    place.append(section);
+  }
+  const none = !groups.length && !(others.length && !$("coll-q").value.trim());
+  empty.hidden = !none;
+  if (none) {
+    empty.textContent = !data ? say("Your collection did not load just now.")
+      : $("coll-q").value.trim() ? say("Nothing in it matches that.")
+      : collection.view === "want" ? say("Nothing wanted yet. Tap Want on any set or minifigure in the gallery.")
+      : say("Nothing here yet. Tap I have it on any set or minifigure in the gallery, or bring in a Rebrickable, "
+        + "BrickLink or Brickset list.");
+  }
+}
+
+for (const button of document.querySelectorAll("[data-coll]")) {
+  button.addEventListener("click", () => {
+    collection.view = button.dataset.coll;
+    drawCollection();
+  });
+}
+$("coll-q").addEventListener("input", () => drawCollection());
+$("coll-shows").addEventListener("change", async (event) => {
+  const box = event.target;
+  const answer = await call("/api/people?op=owned_choice", { method: "POST", body: { shows: box.checked } }).catch(() => null);
+  if (!answer || answer.status !== 200) {
+    box.checked = !box.checked;
+    toast(told(answer?.body?.error, say("That did not go through: try again in a moment.")));
+    return;
+  }
+  if (collection.data) collection.data.shows = box.checked;
+  $("coll-private").textContent = box.checked ? say("Others see your sets on your profile: untick Show it to keep it to yourself.")
+    : say("Only you see this tab.");
+  toast(box.checked ? say("Your sets are on your profile now.") : say("Your sets are yours alone now."));
+});
+// Had or wanted from a card here: the totals and the lists asked again.
+addEventListener("brickworks:owned", () => {
+  if (document.querySelector('[data-panel="sets"]:not([hidden])')) {
+    clearTimeout(drawSets.again);
+    drawSets.again = setTimeout(() => drawSets().catch(() => null), 1200);
+  }
+});
 
 /// Your achievements: a tile a track, in the tracks' order, each its level,
 /// how far the next is, as a bar and in words, and the way to it.

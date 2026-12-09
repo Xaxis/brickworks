@@ -1382,6 +1382,9 @@ main > section + section { border-top: 1px solid var(--line); }
 	display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px;
 	border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: transparent; color: var(--ink);
 }
+/* Over the card's link, which covers the card (.model .open::after), as the
+   social row's are: every part of the row is pressed, the count's too. */
+.keep.have > * { position: relative; z-index: 1; }
 .keep.have > button:hover { background: var(--panel-hi); }
 .keep.have > button:focus-visible { outline-offset: 2px; }
 .keep.have [aria-pressed="true"], .keep.have > .have-n {
@@ -1391,25 +1394,25 @@ main > section + section { border-top: 1px solid var(--line); }
 .keep.have > .have-n { gap: 0; padding: 0; }
 .keep.have > .have-n[hidden] { display: none; }
 .keep.have > .have-n > button {
-	display: inline-grid; place-items: center; width: 34px; height: 34px; margin: 0; padding: 0; border: 0;
+	display: inline-grid; place-items: center; width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; border: 0;
 	border-radius: var(--r-pill); background: transparent; color: inherit; box-shadow: none;
 	font: inherit; font-size: 18px; font-weight: 640; line-height: 1; cursor: pointer;
 }
 .keep.have > .have-n > button:hover { background: var(--accent-soft); }
 .keep.have > .have-n > button:disabled { opacity: 0.4; cursor: default; }
-.keep.have > .have-n > b { min-width: 2.2em; text-align: center; font-variant-numeric: tabular-nums; }
+.keep.have > .have-n > b { min-width: 2.2em; text-align: center; font-variant-numeric: tabular-nums; text-decoration: none; }
 .keep.have > .want-it { padding: 0 11px; }
 .keep.have > .lists { margin-left: auto; padding: 0 8px; border-color: transparent; }
 .keep.have > .lists[data-in]::after { top: 5px; right: 3px; }
 .model .words:has(> .keep.have) { display: flex; flex-direction: column; }
 .model .by .meta { color: var(--ink-faint); }
 @media (width < 600px) {
-	.models:not(.scroller) .keep.have { gap: 6px; }
+	.models:not(.scroller) .keep.have { flex-wrap: nowrap; gap: 6px; }
 	.models:not(.scroller) .keep.have .word { display: none; }
-	.models:not(.scroller) .keep.have > button { padding: 0 9px; }
-	.models:not(.scroller) .keep.have > .have-n > button { width: 28px; }
-	.models:not(.scroller) .keep.have > .have-n > b { min-width: 1.4em; }
-	.models:not(.scroller) .keep.have > .lists { padding: 0 6px; }
+	.models:not(.scroller) .keep.have > button { padding: 0 8px; }
+	.models:not(.scroller) .keep.have > .have-n > button { width: 24px; }
+	.models:not(.scroller) .keep.have > .have-n > b { min-width: 1.2em; }
+	.models:not(.scroller) .keep.have > .lists { padding: 0 4px; }
 }
 .models.compact .keep.have .word { display: none; }
 /* A minifigure's card: its picture whole on white (its photo's own ground),
@@ -1418,8 +1421,9 @@ main > section + section { border-top: 1px solid var(--line); }
 .model.fig .frame img { object-fit: contain; }
 .model.fig .frame.none { display: grid; place-items: center; background: var(--panel-hi); }
 .model.fig .fig-none {
-	width: 34%; aspect-ratio: 3 / 4; background: var(--ink-faint); opacity: 0.35;
-	-webkit-mask: url("/icons.svg#people") center / contain no-repeat; mask: url("/icons.svg#people") center / contain no-repeat;
+	--fig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 64'%3E%3Crect x='15' y='0' width='10' height='4' rx='1'/%3E%3Crect x='11' y='4' width='18' height='15' rx='5'/%3E%3Cpath d='M9 21h22l4 20H5z'/%3E%3Crect x='1' y='23' width='6' height='16' rx='3'/%3E%3Crect x='33' y='23' width='6' height='16' rx='3'/%3E%3Crect x='7' y='42' width='26' height='5'/%3E%3Crect x='7' y='47' width='12' height='17' rx='1'/%3E%3Crect x='21' y='47' width='12' height='17' rx='1'/%3E%3C/svg%3E");
+	width: 30%; aspect-ratio: 40 / 64; background: var(--ink-faint); opacity: 0.4;
+	-webkit-mask: var(--fig) center / contain no-repeat; mask: var(--fig) center / contain no-repeat;
 }
 /* A minifigure's page: I have it (then how many) and I want it, under its name. */
 .keep-bar.have-bar > .have-n {
