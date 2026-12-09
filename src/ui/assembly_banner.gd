@@ -51,7 +51,7 @@ func _ready() -> void:
 	row.add_child(_path_view)
 	_path = HBoxContainer.new()
 	_path.name = "AssemblyPath"
-	_path.add_theme_constant_override("separation", 6)
+	_path.theme_type_variation = &"ButtonRow"
 	_path.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_path_view.add_child(_path)
 	_copies = Label.new()
