@@ -347,12 +347,18 @@ func _palette(theme: String) -> void:
 	await _settle()
 	var tool: Node = verbs.get("connect_tool")
 	if _check("a grey part (%d) and the Connect tool (%s)" % [grey, tool], grey != 0 and tool != null):
+		# Waiting for a part of the model, as a click with nothing aimed
+		# leaves it (ConnectTool.begin), then the click on the grey part.
+		tool.call("end")
+		tool.call("begin", false)
 		var took: bool = bool(tool.call("take", grey))
+		var during: int = builder.held_color
 		await _settle()
 		tool.call("end")
 		await _settle()
-		_check("a Connect click on a grey part (taken %s) leaves red and 3001 in hand (%d, %s)" % [took,
-			builder.held_color, builder.held_part], builder.held_color == 4 and builder.held_part == "3001")
+		_check("a Connect click on a grey part (taken %s, %d in hand while moved) leaves red and 3001 in hand after (%d, %s)"
+			% [took, during, builder.held_color, builder.held_part], took and builder.held_color == 4
+			and builder.held_part == "3001")
 		await _shot(theme + "_8_connect_keeps_colour")
 		(_main.get("_shell") as Shell).run("mode_select")
 		await _settle()

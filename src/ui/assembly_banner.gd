@@ -24,7 +24,10 @@ func _ready() -> void:
 	set_meta(&"notice_title", "Sub-assembly")
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# The status line's face, its one line at the top: a bar of the frame,
-	# not a notice's blue box.
+	# not a notice's blue box. Its own theme, so it turns light with the
+	# frame (BwTheme.redress): the model's column has none, and the bar
+	# stayed dark in the light theme.
+	theme = BwTheme.theme()
 	theme_type_variation = &"StatusBar"
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var row := HBoxContainer.new()
@@ -32,7 +35,7 @@ func _ready() -> void:
 	add_child(row)
 	_path = HBoxContainer.new()
 	_path.name = "AssemblyPath"
-	_path.add_theme_constant_override("separation", 2)
+	_path.add_theme_constant_override("separation", 6)
 	_path.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_path.clip_contents = true
 	row.add_child(_path)
