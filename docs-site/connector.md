@@ -95,6 +95,6 @@ lib:the viewer's own tools
 ## Disconnect {#disconnect}
 
 - **In Brickworks**, **Account**, *Your AI*: **Disconnect Claude** (it names every app connected, *Disconnect Claude and ChatGPT*) ends every AI app's connection to your account at once.
-- **On the site**, [Settings](/settings), *Assistants*: **Disconnect** beside one app ends only that one, after asking.
+- **On the site**, [Settings](/settings), *Assistant*, *Connected AI apps*: **Disconnect** beside one app ends only that one, after asking.
 
 Either way the app must connect and be allowed again, and it may forget the tool permissions you gave it. Deleting your account ends every connection too. A new tool your AI cannot see is not a reason to disconnect: start a new conversation, or see [Troubleshooting](/docs/troubleshooting#new-tools).

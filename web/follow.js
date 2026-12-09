@@ -422,7 +422,10 @@ function accountPart(state, { menu = false } = {}) {
   const counted = { notifications: state.notifications, feed: state.feed };
   // Each place in the page's language: its copy (/de/feed).
   const at = langAt();
+  // Your profile, Your models, ... Settings, as the studio's account menu
+  // has them (uxfixF): Your models the profile's Models tab.
   for (const [href, words, data] of [[`${at}/profile`, say("Your profile"), "profile"],
+    [`${at}/profile?tab=models`, say("Your models"), "models"],
     [`${at}/notifications`, say("Notifications"), "notifications"], [`${at}/feed`, say("Your feed"), "feed"],
     [`${at}/lists`, say("Your lists"), "lists"],
     [`${at}/profile?tab=saved`, say("Saved"), "saved"], [`${at}/settings`, say("Settings"), "settings"],
@@ -435,7 +438,7 @@ function accountPart(state, { menu = false } = {}) {
     link.append(words);
     const n = Number(counted[data]) || 0;
     if (n > 0) link.append(" ", badge(n, say("{n} new", { n })));
-    if (location.pathname === href) link.setAttribute("aria-current", "page");
+    if (location.pathname + location.search === href || (location.pathname === href && !location.search)) link.setAttribute("aria-current", "page");
     places.append(link);
   }
   // Send feedback (web/feedback.js, opened below), and for a beta tester
@@ -472,10 +475,55 @@ function accountPart(state, { menu = false } = {}) {
     }).catch(() => null);
   }
   part.append(whoIs, places);
-  // The newest five notifications, with their pictures, asked as the menu
-  // first opens (latestInto); kept across the menu's redraws on this page.
-  if (latestKept) part.append(latestPart(latestKept));
   return part;
+}
+
+/// The bell (uxfixF, as the studio has it): what is new for you, its count
+/// over its corner, in [nav] just before [before], your avatar on a laptop,
+/// and on a phone, where the nav shows only Open the studio and the bell,
+/// just before Menu. It opens the newest five (latestPart, asked as it
+/// first opens and kept across its redraws on this page), All
+/// notifications, and Your feed while something new is in it. Your avatar
+/// carries no count (uxaudit4: the 22 on the avatar was the only bell).
+function drawBell(nav, before, state) {
+  let bell = nav.querySelector(".bell-menu");
+  if (!bell) {
+    bell = document.createElement("details");
+    bell.className = "more-menu end bell-menu";
+    before.before(bell);
+  }
+  const n = Number(state.count) || 0;
+  const summary = bell.querySelector(":scope > summary") || bell.appendChild(document.createElement("summary"));
+  summary.className = "icon-btn bell-btn";
+  summary.setAttribute("aria-label", n ? say("Notifications, {n} new", { n }) : say("Notifications"));
+  summary.title = say("Notifications");
+  summary.innerHTML = iconHtml("bell");
+  if (n) summary.append(badge(n));
+  const list = bell.querySelector(":scope > .menu-list") || bell.appendChild(document.createElement("div"));
+  list.className = "menu-list";
+  const at = langAt();
+  const places = document.createElement("nav");
+  places.className = "bell-places";
+  places.setAttribute("aria-label", say("Notifications"));
+  for (const [href, words, data] of [[`${at}/notifications`, say("All notifications"), "notifications"],
+    [`${at}/feed`, say("Your feed"), "feed"]]) {
+    const fresh = Number(state[data]) || 0;
+    if (data === "feed" && fresh === 0) continue;
+    const link = document.createElement("a");
+    link.href = href;
+    link.dataset.place = data;
+    link.append(words);
+    if (fresh > 0) link.append(" ", badge(fresh, say("{n} new", { n: fresh })));
+    places.append(link);
+  }
+  const part = document.createElement("div");
+  part.className = "bell-part";
+  if (latestKept) part.append(latestPart(latestKept));
+  part.append(places);
+  const again = list.contains(document.activeElement) ? document.activeElement.dataset.place : "";
+  list.replaceChildren(part);
+  if (again) list.querySelector(`[data-place="${again}"]`)?.focus({ preventScroll: true });
+  latestOnOpen(bell);
 }
 
 // ---------------------------------------------------------------------------
@@ -564,14 +612,14 @@ function latestPart({ groups, view }) {
   return part;
 }
 
-/// The newest five drawn into each account menu on the page.
+/// The newest five drawn into the bell's menu, above All notifications.
 async function latestInto() {
   const kept = await latestAsk().catch(() => null);
   if (!kept) return;
   latestKept = kept;
-  for (const part of document.querySelectorAll(".site-head .account-part")) {
+  for (const part of document.querySelectorAll(".site-head .bell-part")) {
     part.querySelector(".menu-latest")?.remove();
-    part.append(latestPart(kept));
+    part.prepend(latestPart(kept));
   }
 }
 
@@ -632,7 +680,7 @@ function drawSignedOut() {
     // Where a click meant for a new tab goes: /profile, its sign-in open.
     link.href = `${langAt()}/profile?sign-in`;
   }
-  for (const made of document.querySelectorAll(".site-head .account-menu, .site-head .account-part, .site-head .menu .menu-owner, .site-head .menu .sign-out")) made.remove();
+  for (const made of document.querySelectorAll(".site-head .account-menu, .site-head .bell-menu, .site-head .account-part, .site-head .menu .menu-owner, .site-head .menu .sign-out")) made.remove();
   for (const menu of document.querySelectorAll(".site-head .menu summary")) {
     menu.classList.remove("account-btn");
     menu.replaceChildren(say("Menu"));
@@ -642,8 +690,8 @@ function drawSignedOut() {
 
 /// The header for somebody signed in: [state] is who and what is new.
 function drawSignedIn(state) {
-  const n = Number(state.count) || 0;
-  const label = n ? say("Your account, {n} new", { n }) : say("Your account");
+  // What is new is the bell's (drawBell), never the avatar's.
+  const label = say("Your account");
   for (const link of document.querySelectorAll(".site-head a[data-account]")) {
     link.hidden = true;
     link.textContent = say("Account");
@@ -665,10 +713,9 @@ function drawSignedIn(state) {
     summary.className = "account-btn";
     summary.setAttribute("aria-label", label);
     summary.replaceChildren(avatarOf(state, ""));
-    if (n) summary.append(badge(n));
+    drawBell(nav, menu, state);
     const list = menu.querySelector(":scope > .menu-list") || menu.appendChild(document.createElement("div"));
     list.className = "menu-list";
-    latestOnOpen(menu);
     const place = list.contains(document.activeElement) ? document.activeElement : null;
     const again = place && (place.dataset.place || (place.classList.contains("sign-out") ? "sign-out" : ""));
     list.replaceChildren(accountPart(state), ...[themeChoice()].filter(Boolean), ...adminPart(state), signOutButton());
@@ -677,12 +724,10 @@ function drawSignedIn(state) {
   }
   // On a phone: Menu is the avatar, and holds the same.
   for (const menu of document.querySelectorAll(".site-head .menu")) {
-    latestOnOpen(menu);
     const summary = menu.querySelector("summary");
     summary.classList.add("account-btn");
     summary.replaceChildren(avatarOf(state, ""));
-    if (n) summary.append(badge(n));
-    summary.setAttribute("aria-label", n ? say("Menu and your account, {n} new", { n }) : say("Menu and your account"));
+    summary.setAttribute("aria-label", say("Menu and your account"));
     const list = menu.querySelector(".menu-list");
     list.querySelector(".account-part")?.remove();
     list.querySelector(".menu-owner")?.remove();

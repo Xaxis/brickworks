@@ -131,7 +131,7 @@
 //      a share sheet, Share to Claude hands it the message.
 //
 // Pictures in --out: each page whole and its first screen (-fold), and
-// Save's lists and More open, and With your Claude open (_claude).
+// Save's lists and More open, and Change it with your Claude open (_claude).
 import { launch } from "./browser.mjs";
 import * as stand from "./design_stand_in.mjs";
 import { PICK_A_BRICK_LINES, PICK_A_BRICK_MOST, pickABrick } from "../../api/_parts.js";
@@ -702,35 +702,52 @@ async function threeD(page, label, stem, phone) {
     && JSON.stringify(closed.picture) === JSON.stringify(was.picture));
 }
 
-/// 19. With your Claude, Open in the studio's second choice (claudelink): the
-/// control, the keyboard's way through it, the message copied, the refusal of
-/// an ask too long, the message kept for the connect page, and on a phone the
-/// share sheet. The page's clipboard is this flow's (window.__copied).
+/// 19. Change it with your Claude (claudelink), in More, and only with the
+/// assistant on (the owner's rule, 12-06; uxfixF): off, no Claude anywhere
+/// on the page and Open in the studio a whole button across the column; on
+/// (localStorage brickworks.assistant), the item in More, the keyboard's
+/// way to it, the message copied, the refusal of an ask too long, the
+/// message kept for the connect page, and on a phone the share sheet. The
+/// page's clipboard is this flow's (window.__copied). The assistant is off
+/// again after.
 async function withYourClaude(page, context, { label, stem, phone, width }) {
-  await page.evaluate(() => { window.scrollTo({ top: 0, behavior: "instant" }); window.__copied = []; });
-  const control = await page.evaluate(() => {
-    const button = document.querySelector("[data-open-claude]");
-    const open = document.querySelector(".open-split > a.cta");
-    const box = (el) => (el ? el.getBoundingClientRect() : null);
-    const [b, o] = [box(button), box(open)];
-    return { shown: Boolean(button && !button.hidden && b.width), name: button?.getAttribute("aria-label") || "",
-      expanded: button?.getAttribute("aria-expanded"), words: (button?.innerText || "").trim(),
+  const drawn = () => page.evaluate(() => {
+    const item = document.querySelector("[data-open-claude]");
+    const open = document.querySelector(".model-page .actions > a[data-open-copy]");
+    const column = document.querySelector(".model-page .actions")?.getBoundingClientRect();
+    const o = open?.getBoundingClientRect();
+    const claudeWords = [...document.querySelectorAll(".model-page .side *")].filter((el) => el.offsetParent && !el.closest("#claude-panel")
+      && [...el.childNodes].some((node) => node.nodeType === 3 && /Claude/.test(node.textContent))).length;
+    return { shown: Boolean(item && !item.hidden), inMore: Boolean(item?.closest("details#more .menu-list")),
+      words: (item?.textContent || "").trim(), expanded: item?.getAttribute("aria-expanded"),
       open: open?.textContent.trim() || "", href: open?.getAttribute("href") || "",
-      oneRow: Boolean(b && o && Math.abs(b.top - o.top) < 2 && Math.abs(b.height - o.height) < 2 && b.left >= o.right - 2),
-      inside: Boolean(b && b.right <= innerWidth + 0.5 && o.left >= -0.5), sideways: document.scrollingElement.scrollWidth > innerWidth + 1 };
+      whole: Boolean(o && column && Math.abs(o.width - column.width) < 2), claudeWords,
+      sideways: document.scrollingElement.scrollWidth > innerWidth + 1 };
   });
-  check(`${label}: With your Claude beside ${control.open} in one control, "${control.words}", named "${control.name}"`,
-    control.shown && control.name === "Change it with your Claude" && control.expanded === "false" && control.open === "Open in the studio"
-      && /^\/app\?copy=/.test(control.href) && control.oneRow && control.inside && !control.sideways
-      && control.words === (width < 600 ? "Claude" : "With your Claude"));
-  // The keyboard: Tab from Open in the studio, Enter opens it, in the box.
-  await page.focus(".open-split > a.cta");
-  await page.keyboard.press("Tab");
+  await page.evaluate(() => { localStorage.removeItem("brickworks.assistant"); });
+  await page.reload({ waitUntil: "load" });
+  await page.waitForTimeout(300);
+  const off = await drawn();
+  check(`${label}: the assistant off (as it starts), no Claude on the page (${off.claudeWords} shown), ${off.open} across the column`,
+    !off.shown && off.claudeWords === 0 && off.open === "Open in the studio" && /^\/app\?copy=/.test(off.href) && off.whole && !off.sideways);
+  await page.evaluate(() => { localStorage.setItem("brickworks.assistant", "on"); });
+  await page.reload({ waitUntil: "load" });
+  await until(page, () => !document.querySelector("[data-open-claude]")?.hidden, null, 8000);
+  await page.evaluate(() => { window.scrollTo({ top: 0, behavior: "instant" }); window.__copied = []; });
+  const on = await drawn();
+  check(`${label}: the assistant on, "${on.words}" is in More, ${on.open} still across the column`,
+    on.shown && on.inMore && on.words === "Change it with your Claude" && on.expanded === "false" && on.whole && !on.sideways);
+  // The keyboard: More, Enter opens it, Tab to the item, Enter opens the
+  // panel with the keyboard in its box, More closed.
+  await page.focus("#more > summary");
+  await page.keyboard.press("Enter");
+  await until(page, () => document.getElementById("more")?.open, null, 2000);
+  await page.focus("[data-open-claude]");
   const reached = await page.evaluate(() => document.activeElement?.matches("[data-open-claude]"));
   await page.keyboard.press("Enter");
   const opened = await until(page, () => !document.getElementById("claude-panel")?.hidden
-    && document.activeElement?.id === "claude-ask", null, 4000);
-  check(`${label}: Tab reaches it from Open in the studio, Enter opens it with the keyboard in What should it change?`, reached && opened);
+    && document.activeElement?.id === "claude-ask" && !document.getElementById("more").open, null, 4000);
+  check(`${label}: More holds it, Enter opens it with the keyboard in What should it change?, More closed`, reached && opened);
   const id = await page.evaluate(() => document.getElementById("claude-panel").dataset.id);
   const url = await page.evaluate(() => document.getElementById("claude-panel").dataset.url);
   // Typed with a no-break space and a zero-width one in it, as a paste brings them.
@@ -768,11 +785,12 @@ async function withYourClaude(page, context, { label, stem, phone, width }) {
   await page.focus("#claude-ask");
   await page.keyboard.press("Escape");
   const closed = await page.evaluate(() => ({ hidden: document.getElementById("claude-panel").hidden,
-    back: document.activeElement?.matches("[data-open-claude]"), expanded: document.querySelector("[data-open-claude]").getAttribute("aria-expanded") }));
-  check(`${label}: Escape closes it, back on With your Claude`, closed.hidden && closed.back && closed.expanded === "false");
+    back: document.activeElement?.matches("#more > summary"), expanded: document.querySelector("[data-open-claude]").getAttribute("aria-expanded") }));
+  check(`${label}: Escape closes it, back on More`, closed.hidden && closed.back && closed.expanded === "false");
   if (!phone) {
     const share = await page.evaluate(() => document.querySelector("[data-claude-share]").hidden);
     check(`${label}: no Share to Claude on a computer`, share);
+    await page.evaluate(() => { localStorage.removeItem("brickworks.assistant"); });
     return;
   }
   // A phone with a share sheet of its own: Share to Claude hands it the message.
@@ -782,6 +800,7 @@ async function withYourClaude(page, context, { label, stem, phone, width }) {
   });
   await page.reload({ waitUntil: "load" });
   await until(page, () => !document.querySelector("[data-open-claude]")?.hidden, null, 8000);
+  await page.click("#more > summary");
   await page.click("[data-open-claude]");
   await page.fill("#claude-ask", "Recolour it red");
   const offered = await until(page, () => !document.querySelector("[data-claude-share]")?.hidden, null, 4000);
@@ -790,6 +809,7 @@ async function withYourClaude(page, context, { label, stem, phone, width }) {
   const sheet = await page.evaluate(() => ({ text: window.__sheet?.text || "", claude: document.documentElement.dataset.claude }));
   check(`${label}: on a phone with a share sheet, Share to Claude hands it the message`,
     offered && sheet.text.includes("Then change the copy: Recolour it red") && sheet.claude === "shared");
+  await page.evaluate(() => { localStorage.removeItem("brickworks.assistant"); });
 }
 
 const browser = await launch({ signedOut: true });

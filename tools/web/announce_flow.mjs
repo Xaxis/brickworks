@@ -363,11 +363,11 @@ try {
     // --- 5. Ann's Notifications --------------------------------------------------
     console.log("5. Ann's Notifications");
     {
-      // Her avatar counts it on any page, before she opens her Notifications.
+      // The bell beside her avatar counts it on any page (uxfixF), before she opens her Notifications.
       const before = await open("/gallery", { who: ann, label: "ann gallery" });
-      const counted = await until(before.page, () => Number(document.querySelector(".site-head .nav .account-menu summary .count")?.textContent) >= 1,
+      const counted = await until(before.page, () => Number(document.querySelector(".site-head .bell-menu > summary .count")?.textContent) >= 1,
         null, 30000);
-      check(`her avatar counts it: "${await textOf(before.page, ".site-head .nav .account-menu summary .count")}"`, counted);
+      check(`her bell counts it: "${await textOf(before.page, ".site-head .bell-menu > summary .count")}"`, counted);
       await before.context.close();
       const at = await open("/notifications", { who: ann, label: "ann notifications" });
       const there = await until(at.page, (id) => Boolean(document.getElementById(`announcement-${id}`)), first?.id, 30000);
