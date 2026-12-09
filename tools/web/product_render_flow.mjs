@@ -104,6 +104,8 @@ async function renderAndKeep(label, minutes) {
     if (began && seen.working === "") break;
     await page.waitForTimeout(500);
   }
+  // Drawn and looked at; Save (Download) keeps it (uxaudit5 #2).
+  if (seen && seen.held) await press("render_save");
   const got = await download;
   let file = null;
   if (got) {

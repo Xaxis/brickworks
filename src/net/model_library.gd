@@ -453,6 +453,14 @@ func cover(entry: Dictionary) -> Texture2D:
 
 ## A WebP, PNG or JPEG as a texture, or null.
 static func picture(bytes: PackedByteArray) -> Texture2D:
+	var image: Image = picture_image(bytes)
+	return ImageTexture.create_from_image(image) if image != null else null
+
+
+## [param bytes] (WebP, PNG or JPEG) as an image, null when they are none
+## of them: [method picture]'s, for what lays pictures together first (a
+## minifigure's layers, BwFace).
+static func picture_image(bytes: PackedByteArray) -> Image:
 	if bytes.size() < 12:
 		return null
 	var image := Image.new()
@@ -463,7 +471,7 @@ static func picture(bytes: PackedByteArray) -> Texture2D:
 		read = image.load_png_from_buffer(bytes)
 	elif bytes[0] == 0xFF and bytes[1] == 0xD8:
 		read = image.load_jpg_from_buffer(bytes)
-	return ImageTexture.create_from_image(image) if read == OK else null
+	return image if read == OK else null
 
 
 ## Why [param what] did not come, in words for a person: the store's

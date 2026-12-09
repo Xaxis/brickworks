@@ -36,6 +36,22 @@
       "features": [
         "ui:a phone's chrome gives the model the screen"
       ]
+    },
+    {
+      "id": "phone-more",
+      "source": "app",
+      "window": "1180x820",
+      "phone": true,
+      "setup": [
+        {"frames": 360},
+        {"key": "Escape", "after": 20},
+        {"call": "_phone._chose", "args": ["more"]},
+        {"frames": 180}
+      ],
+      "settle": 60,
+      "crop": "window",
+      "alt": "More on a tablet, 1180 pixels across: a panel down the right of the car with a grid of tiles, three across, each a picture over its word: Save, Open, Find, Steps, Booklet, Render, Parts list, My sets, Build together, Share & export, Edit, View, Tools, Change, Make, Check, Simple, Settings, Help and Account.",
+      "caption": "More: the app's features as tiles, each opening its own commands."
     }
   ]
 }

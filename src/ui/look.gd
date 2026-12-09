@@ -273,8 +273,14 @@ static func _default_marked(node: Node) -> void:
 	if dialog == null:
 		return
 	var ok: Button = dialog.get_ok_button()
+	# The design system's role for the one way on (BwThemeBuilder: the
+	# accent). DefaultButton is this file's own, in the default theme alone:
+	# under the system's theme, which every dialog wears since dress_window,
+	# it was no role at all and fell back to Button, the secondary, so a file
+	# chooser's Save and a question's OK looked as Cancel did (contrast_probe,
+	# 17 dialogs, redprobes3).
 	if button != ok and button.get_parent() == ok.get_parent():
-		ok.theme_type_variation = &"DefaultButton"
+		ok.theme_type_variation = &"PrimaryButton"
 
 
 ## [param theme]'s [param item] of [param type] in the panels' face, with

@@ -408,7 +408,9 @@ func _queue() -> void:
 	shell.run("render_queue")
 	await _frames(3)
 	var queue: RenderQueue = RenderQueue.of(_main)
-	_check("it opens its panel", queue != null and queue.visible)
+	# Render's Queue tab (uxaudit5 #2), no card of its own over the model.
+	_check("it opens Render on its Queue tab", queue != null
+		and queue.panel_column().is_visible_in_tree() and not queue.visible)
 	if queue == null:
 		return
 	var folder: String = ProjectSettings.globalize_path(OUT + "queue")
@@ -531,7 +533,7 @@ func _queue() -> void:
 		queue.items.all(func(item: RenderQueue.Item) -> bool:
 			return item.traced and item.samples == 128))
 	said = str(await tools.run("render_queue", {"action": "list"}))
-	_check("render_queue lists all three, done", said.count("wrote") == 3)
+	_check("render_queue lists all three, done", said.count("Wrote") == 3)
 	var shown: Variant = await tools.run("render_queue", {"action": "list", "number": 3})
 	_check("render_queue number=3 shows the picture", shown is Array
 		and str((shown as Array)[1].get("type", "")) == "image")

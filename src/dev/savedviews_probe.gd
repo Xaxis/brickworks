@@ -308,11 +308,18 @@ func _queued() -> void:
 	add_views.pressed.emit()
 	await _frames(2)
 	_check("it queues one of each (%d)" % queue.items.size(), queue.items.size() == 3)
-	# The window turned to each, by its key, and added as it looks.
+	# The window turned to each, by its key, and added as it looks. The queue
+	# is Render's Queue tab (uxaudit5 #2), which holds the window as a dialog
+	# does: Render put away (the queue drawing on), the window turned, and the
+	# queue opened again to add it, as a person does.
 	for n: int in 3:
+		queue.close()
+		await _frames(4)
 		await _press(int(Keymap.key_of("saved_view_%d" % (n + 1))))
 		await _at_rest()
-		(controls["queue_add"] as Button).pressed.emit()
+		_shell.call("run", "render_queue")
+		await _frames(6)
+		(queue.controls_by_name()["queue_add"] as Button).pressed.emit()
 		await _frames(2)
 	var started: int = Time.get_ticks_msec()
 	while Time.get_ticks_msec() - started < 240000:

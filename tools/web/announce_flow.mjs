@@ -290,7 +290,7 @@ try {
       await until(page, () => document.getElementById("mail-news")?.disabled === false, null, 30000);
       check(`turned on, said so (${said}) and kept across a reload`, said && await page.evaluate(() => document.getElementById("mail-news").checked));
       await context.close();
-      const theirs = await open("/settings", { size: "phone", theme: "dark", who: bea, label: "settings bea" });
+      const theirs = await open("/settings#notifications", { size: "phone", theme: "dark", who: bea, label: "settings bea" });
       await until(theirs.page, () => document.getElementById("mail-news")?.disabled === false, null, 30000);
       await theirs.page.locator("#mail-news").scrollIntoViewIfNeeded().catch(() => {});
       check("Bea's is off, at 390 in dark, nothing sideways", !(await theirs.page.evaluate(() => document.getElementById("mail-news").checked))

@@ -40,7 +40,7 @@ keeps every word in sight at each recorded frame (DIR/<cut>/texts.json),
 and a cut whose words hold a path on this computer, the session's names, a
 placeholder of a form or a word of work under way (REFUSED) is refused
 before anything is encoded. herostudio's first loop showed its render's
-status line, "wrote /tmp/claude-1000/<session>/scratchpad/...", with
+status line, "Wrote /tmp/claude-1000/<session>/scratchpad/...", with
 "Gathering the light… 10%" and the share form's "castle, tower, wizard".
 
 What the page needs of it is written into web/index.html (and the language

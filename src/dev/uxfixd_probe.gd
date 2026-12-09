@@ -223,6 +223,9 @@ func _desk(theme: String) -> void:
 			first.text if first != null else "", counted], first != null and first.get_index() == 0 and counted > 0)
 		await _shot(theme + "_5_all_colours_3001")
 		BwPopover.close_any()
+		# Grown in place in the Parts panel's colours (splitpanel): back.
+		if dock.colours_split() != null:
+			dock.colours_split().reset(false)
 		await _settle()
 	builder.empty_hand()
 	await _settle()

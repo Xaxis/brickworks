@@ -1,5 +1,5 @@
 ---
-ai: Own and Want mark official sets, Save keeps gallery models, and lists of your own hold both. Every set card, set page, gallery model card and model page has the same control (Save on a model's page is its card's, one panel); Your lists (the account menu, /lists) manages them all. The sets you own are My collection, the parts the app counts as yours. A list is private, shared by a link, or public. Public lists have their page at /c/<id> and are listed in the gallery's Lists tab at /gallery-lists (/collections redirects there); a list shared by a link opens only at /c/<id>?link=<key>, never on the profile, in the directory, search or the sitemap, and Stop sharing makes that link answer 404 at once. Add sets shows what an import would do (to add, already there, not found) before anything is written.
+ai: Own and Want mark official sets, Save keeps gallery models, and lists of your own hold both. Every set card, set page, gallery model card and model page has the same control (Save on a model's page is its card's, one panel); Your lists (from your profile, /lists) manages them all. The sets you own are My collection, the parts the app counts as yours. A list is private, shared by a link, or public. Public lists have their page at /c/<id> and are listed in the gallery's Lists tab at /gallery-lists (/collections redirects there); a list shared by a link opens only at /c/<id>?link=<key>, never on the profile, in the directory, search or the sitemap, and Stop sharing makes that link answer 404 at once. Add sets shows what an import would do (to add, already there, not found) before anything is written.
 rules:
   - A private list is its owner's alone; a new list is private.
   - A list shared by a link opens only by that link, and the link stops working the moment its owner stops sharing; sharing again makes a new link.
@@ -11,7 +11,7 @@ nav: Sets and lists
 description: Mark the sets you own and want in a tap, save gallery models, gather both into lists of your own, share a list by a link or publicly, see an import before it is made, and browse every public list.
 ---
 
-Every LEGO® set in the [library](/library) and every model in the [gallery](/gallery) has the same control on its card, and a model's page has it beside **Like**: **Own** or **Save** at a tap, and a chevron beside it for all your lists. Your lists, from the account menu, is where you manage them. Each list is **Only you**, **Anyone with the link** or **Public**: a public one has its own page and is in the gallery's [Lists](#directory).
+Every LEGO® set in the [library](/library) and every model in the [gallery](/gallery) has the same control on its card, and a model's page has it beside **Like**: **Own** or **Save** at a tap, and a chevron beside it for all your lists. Your lists, from your profile, is where you manage them. Each list is **Only you**, **Anyone with the link** or **Public**: a public one has its own page and is in the gallery's [Lists](#directory).
 
 The sets you own are [My collection](/docs/collection): owning a set on the site puts its parts in the app's **Build › My collection…** at once, and the other way round.
 
@@ -45,7 +45,7 @@ A model's card in the gallery, and a model's own page beside **Like**, have **Sa
 
 ## Your lists {#your-lists}
 
-**Your lists** in the account menu ([brickworks.diy/lists](/lists)) has, on the left (a dropdown on a phone), **I own**, **I want**, **Saved** and every list of yours, and **New list**. A list shows its sets and models as cards, and:
+**Your lists**, from your profile ([brickworks.diy/lists](/lists)) has, on the left (a dropdown on a phone), **I own**, **I want**, **Saved** and every list of yours, and **New list**. A list shows its sets and models as cards, and:
 
 - **Share**: its link, to copy or send. A list only you see asks first who may open it: **Anyone with the link** (chosen for you) or **Public**. See [Who sees a list](#who-sees).
 - **Stop sharing** (a list shared by a link): its link opens nothing from then on.

@@ -1240,7 +1240,7 @@
       "kind": "ui",
       "label": "photo-real render",
       "entry": "src/ui/render_dialog.gd",
-      "reach": "godot --path . --resolution 1280x800 --script src/dev/render_probe.gd  (File, Render…, or the toolbar's camera)  /  node tools/web/render_flow.mjs --url=<preview>/app",
+      "reach": "godot --path . --resolution 1280x800 --script src/dev/render_probe.gd  (File, Render…, or the toolbar's camera: the kind at the head, the kind's and look's choices only, Render, then Save after a look)  /  PROBE_SIZE=1440x900 tools/probe.sh uxfixh_render_probe  /  node tools/web/render_flow.mjs --url=<preview>/app",
       "area": "view"
     },
     {
@@ -4453,7 +4453,7 @@
       "kind": "ui",
       "label": "render queue",
       "entry": "src/ui/render_queue.gd",
-      "reach": "godot --path .  (File, Render queue…, Add this view; render_queue over MCP)  /  tools/probe.sh pathtrace",
+      "reach": "godot --path .  (File, Render queue… opens Render on its Queue tab: Add this view, the saved views under it; render_queue over MCP)  /  tools/probe.sh pathtrace  /  PROBE_SIZE=1440x900 tools/probe.sh uxfixh_render_probe",
       "area": "view"
     },
     {
@@ -8361,6 +8361,13 @@
       "entry": "src/dev/modelsteps_probe.gd",
       "reach": "tools/probe.sh modelsteps_probe -- --pictures=DIR   (windowed, 1440 x 900, dark and light: the left panel's Model tab, an empty model's one line and the car's kinds of parts a row each with picture, count, eye and lock, selecting and lit by the selection; its Steps tab, a row a step with the booklet's picture and the parts' pictures, a press going there and the row lit; 10194-1's rows opening under 100 ms. PROBE_SIZE=390x844 ... -- --phone: the Parts sheet's Model and Steps tabs, rows finger-sized)",
       "area": "building"
+    },
+    {
+      "kind": "cli",
+      "label": "the wheel and trackpad in a browser",
+      "entry": "tools/web/wheel_flow.mjs",
+      "reach": "node --env-file=.env tools/web/wheel_flow.mjs --url=http://127.0.0.1:PORT/index.html [--table]   (WheelKind's reading: python3 tools/minitest.py tests/test_wheel_kind.py)",
+      "area": "view"
     }
   ]
 }

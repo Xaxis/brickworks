@@ -289,7 +289,7 @@ try {
           const said = await tab.evaluate(() => document.getElementById("saved").textContent);
           check(`...which downloads ${download.suggestedFilename()} in `
             + `${((Date.now() - started) / 1000).toFixed(1)} s, and says so (${said})`,
-            said.startsWith("downloaded "));
+            said.startsWith("Downloaded "));
         } catch (error) {
           check(`...which downloads it (${String(error).split("\n")[0].slice(0, 120)})`, false);
         }
@@ -327,7 +327,7 @@ try {
           const said = await tab.evaluate(() => document.getElementById("saved").textContent);
           check(`...which downloads ${download.suggestedFilename()} in `
             + `${((Date.now() - started) / 1000).toFixed(1)} s, and says so (${said})`,
-            said.startsWith("downloaded ") && /_web\.html$/.test(download.suggestedFilename()));
+            said.startsWith("Downloaded ") && /_web\.html$/.test(download.suggestedFilename()));
           const pictures = (text.match(/<img class="picture"/g) || []).length;
           check(`...dark, every step's picture the booklet has (${pictures} of ${stepPictures}), no script`,
             text.includes('class="dark"') && pictures === stepPictures && !/<script/i.test(text));

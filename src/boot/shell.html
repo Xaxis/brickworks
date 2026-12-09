@@ -601,6 +601,33 @@ $GODOT_HEAD_INCLUDE
 	["gesturestart", "gesturechange", "gestureend"].forEach(function (kind) {
 		document.addEventListener(kind, cancel, { passive: false });
 	});
+
+	// A trackpad's pinch in Safari on a Mac comes as those gesture events
+	// alone, not as the wheel with ctrl held that Chrome, Edge and Firefox
+	// send, so cancelled it did nothing at all. Given to the canvas as that
+	// wheel, it zooms the model as theirs does (WheelKind, zoomfix): a
+	// scale of s is 50 log2(1/s) of a pinch's pixels. Not for fingers on a
+	// screen, which the canvas reads itself, nor where the browser sent
+	// its own wheel for the pinch too.
+	let touching = 0;
+	let ownPinch = 0;
+	let pinchScale = 1;
+	["touchstart", "touchend", "touchcancel"].forEach(function (kind) {
+		document.addEventListener(kind, function (event) { touching = event.touches.length; },
+			{ capture: true, passive: true });
+	});
+	window.addEventListener("wheel", function (event) {
+		if (event.ctrlKey && event.isTrusted) ownPinch = Date.now();
+	}, { capture: true, passive: true });
+	document.addEventListener("gesturestart", function () { pinchScale = 1; }, { passive: true });
+	document.addEventListener("gesturechange", function (event) {
+		const by = event.scale / pinchScale;
+		pinchScale = event.scale;
+		if (finger || touching > 0 || Date.now() - ownPinch < 500 || !(by > 0) || by === 1) return;
+		canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -50 * Math.log2(by), deltaMode: 0,
+			ctrlKey: true, clientX: event.clientX || 0, clientY: event.clientY || 0,
+			bubbles: true, cancelable: true }));
+	}, { passive: true });
 	document.addEventListener("touchmove", function (event) {
 		if (event.touches.length > 1) cancel(event);
 	}, { passive: false });

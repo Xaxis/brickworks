@@ -136,7 +136,7 @@ static func ready(version: String, doing: Callable = Callable(), stop: Callable 
 			% JSON.stringify(at), true)
 	var began: int = Time.get_ticks_msec()
 	if doing.is_valid():
-		doing.call("fetching the path tracer")
+		doing.call("Fetching the path tracer")
 	while _state() == "loading":
 		if Time.get_ticks_msec() - began > 60000:
 			fail("its script did not arrive in a minute")
@@ -148,7 +148,7 @@ static func ready(version: String, doing: Callable = Callable(), stop: Callable 
 		fail(_state() if not _state().is_empty() else "its script did not start")
 		return false
 	if doing.is_valid():
-		doing.call("readying the path tracer for this graphics card")
+		doing.call("Readying the path tracer for this graphics card")
 	began = Time.get_ticks_msec()
 	while true:
 		var tracer: JavaScriptObject = _tracer()

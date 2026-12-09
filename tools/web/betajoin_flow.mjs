@@ -257,7 +257,7 @@ try {
     await page.keyboard.press("Escape");
 
     console.log("   Settings: tester since, and Leave");
-    await page.goto(`${site}/settings`, { waitUntil: "load" });
+    await page.goto(`${site}/settings#beta`, { waitUntil: "load" });
     await settingsReady(page);
     let row = await rowSaid(page);
     check(`the Beta row: "${row.said}", Leave ${row.leave}, Beta hub ${row.hub} (${row.hubTo})`, row.shown && row.toc
@@ -295,7 +295,7 @@ try {
     await page.evaluate(async () => (await import("/account.js")).signOut());
     const again = await signInByDialog(site, page, email);
     check(`signed in again by the dialog, never welcomed again: ${again}`, again === "none" || again === "steps");
-    await page.goto(`${site}/settings`, { waitUntil: "load" });
+    await page.goto(`${site}/settings#beta`, { waitUntil: "load" });
     await settingsReady(page);
     let row = await rowSaid(page);
     check(`Settings offers Join: "${row.said.slice(0, 60)}…"`, row.shown && row.join && !row.leave && !row.hub

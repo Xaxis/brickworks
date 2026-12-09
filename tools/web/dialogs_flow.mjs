@@ -272,28 +272,10 @@ try {
       const head = await where("phone_sheet_more", 5);
       const panel = await where("phone_panel_more", 5);
       if (!head || !panel) return check(`More is open for ${row}`, false);
-      // The menu it is in opened first, as a finger opens it, each other
-      // folded again (walk256 T2: More is the menus' names). Each step
-      // waited for until the page is told it (twice a second, and slower on
-      // a loaded box), so no menu's name is tapped where it stood before the
-      // one above it folded; and a menu left open by a step before is
-      // folded first. A name that has just moved is not told until it
-      // stands still (Main._page_places), so each is waited for, never
-      // passed over. What was tried is said if the row is never found.
-      // The menus as the sheet shows them, top to bottom, read from the app:
-      // a list kept here went stale when Make was added (rel-m227), and Part
-      // maker and Minifig were looked for everywhere but there.
-      const MENUS = [];
-      const sectionsNow = async () => Object.entries(await controls())
-        .filter(([k]) => k.startsWith("phone_section_"))
-        .sort((a, b) => a[1].y - b[1].y).map(([k]) => k.slice("phone_section_".length));
-      // Told once they stand still: the same names twice running.
-      for (let n = 0, last = ""; n < 60; n++) {
-        const names = await sectionsNow();
-        if (names.length && names.join() === last) { MENUS.push(...names); break; }
-        last = names.join();
-        await page.waitForTimeout(250);
-      }
+      // Each step waited for until the page is told it (twice a second, and
+      // slower on a loaded box); a name that has just moved is not told until
+      // it stands still (Main._page_places). What was tried is said if the
+      // row is never found.
       const rowsNow = async () => Object.entries(await controls()).filter(([k]) => k.startsWith("phone_row_"));
       const told = async (test) => {
         for (let n = 0; n < 60; n++) {
@@ -334,42 +316,38 @@ try {
         }
         return { why: `More scrolled to ${name}`, stuck: true };
       };
-      // The menu whose rows are showing: the last name above the first row.
-      const openMenu = async () => {
-        const named = await controls();
-        const rows = Object.entries(named).filter(([k]) => k.startsWith("phone_row_"));
-        if (!rows.length) return null;
-        const first = Math.min(...rows.map(([, at]) => at.y));
-        const above = MENUS.filter((m) => named[`phone_section_${m}`] && named[`phone_section_${m}`].y < first);
-        return above.length ? above[above.length - 1] : null;
-      };
-      for (let n = 0; n < 6 && !(await controls())[`phone_row_${row}`]; n++) {
-        const left = await openMenu();
-        if (!left) break;
-        tried.push(`${left} left open, folded`);
-        const name = await shown(`phone_section_${left}`, 15);
-        if (!name.at) break;
-        await tap(name.at);
-        await told(async () => (await openMenu()) !== left);
+      // More is a grid of the app's features (uxfixI): the row's feature's
+      // tile tapped first, which shows its rows in More's place, back to the
+      // grid first from another feature. The tile each command is under the
+      // page is told while More shows its grid (PhoneShell.state's more_map);
+      // a tile of one command is the row itself (phone_quick_).
+      if ((await ask())?.phone?.more && !(await controls())[`phone_row_${row}`]) {
+        const back = await shown("phone_sheet_more_back", 15);
+        if (back.at) await tap(back.at);
+        await told(async () => !(await ask())?.phone?.more);
       }
-      for (const menu of MENUS) {
-        if ((await controls())[`phone_row_${row}`]) break;
-        const section = await shown(`phone_section_${menu}`, 15);
-        if (!section.at) {
-          tried.push(`${menu} ${section.why}`);
-          if (section.stuck) break;
-          continue;
+      const quick = (await controls())[`phone_quick_${row}`] ? await shown(`phone_quick_${row}`, 15) : {};
+      if (quick.at) {
+        await tap(quick.at);
+        await page.waitForTimeout(1200);
+        return true;
+      }
+      if (!(await controls())[`phone_row_${row}`]) {
+        let map = {};
+        await told(async () => Object.keys(map = (await ask())?.phone?.more_map || {}).length > 0);
+        const feature = map[row];
+        const tile = feature ? await shown(`phone_tile_${feature}`, 15) : { why: "in no tile of More" };
+        if (!tile.at) {
+          tried.push(`${feature || row} ${tile.why}`);
+        } else {
+          await tap(tile.at);
+          // A tap lost under load: once more.
+          if (!(await told(async () => (await rowsNow()).length > 0))) {
+            await tap((await shown(`phone_tile_${feature}`, 15)).at || tile.at);
+            await told(async () => (await rowsNow()).length > 0);
+          }
+          tried.push(`${feature} ${(await rowsNow()).length} rows`);
         }
-        await tap(section.at);
-        // A tap lost under load: once more.
-        if (!(await told(async () => (await rowsNow()).length > 0))) {
-          await tap((await shown(`phone_section_${menu}`, 15)).at || section.at);
-          await told(async () => (await rowsNow()).length > 0);
-        }
-        tried.push(`${menu} ${(await rowsNow()).length} rows`);
-        if ((await controls())[`phone_row_${row}`]) break;
-        await tap((await shown(`phone_section_${menu}`, 15)).at || section.at);
-        await told(async () => (await rowsNow()).length === 0);
       }
       const reached = await shown(`phone_row_${row}`);
       if (!reached.at) {
@@ -734,6 +712,12 @@ try {
       }
       const file = download(600);
       if (await press("render_go", 10)) {
+        // Drawn, looked at, then Download keeps it (uxaudit5 #2).
+        for (let n = 0; n < 1200; n++) {
+          if (await page.evaluate(() => Boolean((window.brickworksRender || {}).held))) break;
+          await page.waitForTimeout(500);
+        }
+        await press("render_save", 30);
         const got = await file;
         check(`Render: a picture made, ${got ? got.suggestedFilename() : "nothing"} downloaded`,
           Boolean(got && /\.png$/i.test(got.suggestedFilename())));

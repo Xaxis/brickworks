@@ -104,6 +104,23 @@ geometry in front of them.
   under the search. The same picker is Simple's All colours (`SimpleMore`
   COLOUR_SHEET, no grip at a desk) and the phone's and tablet's Colour sheet
   (`PhoneShell._fill_colours`, "phone_swatch_N", "phone_part_colour_N").
+  Since splitpanel (12-09) at a desk the parts' All colours and the colours'
+  command grow the Parts panel's colours in place instead (below); the
+  popover is the inspector's, and the fallback where the panel is too short.
+- `colours grow in place` (`PartsDock._fit_hand`, `show_all_colours`,
+  `docked_picker`, `colours_split`; BwSplit "parts_colours"; splitpanel
+  12-09): the colours under the parts are a split's lower region. Out of the
+  box two rows of ten (PALETTE); dragged down, one row (the colour in use,
+  then `SimpleTray.colours`); further, folded to their header; up, more rows
+  (`ColourPicker.current_codes`), and from `PartsDock.PICKER_FROM` (240) the
+  whole ColourPicker in place ("DockedColours", Main's `_colour_picker`,
+  dressed by `Main._dress_picker`), a pick taken by the palette's rule and the
+  picker kept, lit. All colours ("parts_all_colours", a toggle) grows them to
+  the panel's height and back; `Main._colours_for_parts` does the same for
+  Shift+C. "split_parts_colours" and "fold_parts_colours" are its handle and
+  chevron. `splitpanel probe` (`src/dev/splitpanel_probe.gd`, PROBE_SIZE
+  1440x900 and 1180x820) drags, double-clicks, folds, keys, sweeps the
+  heights for a loop and reads shell.cfg back.
 - `a colour pressed paints the selection` (`Main.pick_colour`,
   `PartsDock.swatch_pressed`, uxfixD 12-09): the left palette's swatches, the
   inspector's row, every picker: with parts selected (Select, nothing in hand)

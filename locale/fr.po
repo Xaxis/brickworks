@@ -4933,8 +4933,11 @@ msgstr "Ouvrir votre fil"
 msgid "New models from people you follow, and photos, comments and remixes of yours, on brickworks.diy"
 msgstr "Les nouveaux modèles des personnes que vous suivez, et les photos, commentaires et remix des vôtres, sur brickworks.diy"
 
-msgid "Accounts and connectors (admin)"
-msgstr "Comptes et connecteurs (admin)"
+msgid "Admin"
+msgstr "Administration"
+
+msgid "Accounts and connectors, in your browser"
+msgstr "Comptes et connecteurs, dans votre navigateur"
 
 msgid "Sign out"
 msgstr "Se déconnecter"
@@ -22007,6 +22010,68 @@ msgstr "%s de ce qu'il peut"
 msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
 msgstr "contraintes : le rouge porte plus qu'il ne peut, l'orange plus de la moitié — pointez une pièce pour voir ce qu'elle porte"
 
+msgid "Queue"
+msgstr "File d'attente"
+
+msgid "Views saved with the model"
+msgstr "Vues enregistrées avec le modèle"
+
+msgid "Draw from this view in Render's choices"
+msgstr "Dessiner depuis cette vue dans les choix du rendu"
+
+msgid "Queue a picture from this view, with Render's choices"
+msgstr "Mettre en file une image depuis cette vue, avec les choix du rendu"
+
+msgid "Drawn in %d s"
+msgstr "Dessiné en %d s"
+
+msgid "Save keeps it as %s"
+msgstr "Enregistrer la garde sous %s"
+
+msgid "Ready to save as %s"
+msgstr "Prêt à enregistrer sous %s"
+
+msgid "Pictures drawn one after another with these choices while you build on, each of the view and the model as they were when added."
+msgstr "Des images dessinées l'une après l'autre avec ces choix pendant que vous construisez, chacune de la vue et du modèle tels qu'ils étaient à l'ajout."
+
+msgid "Save a view first with Save this view…"
+msgstr "Enregistrez d'abord une vue avec « Enregistrer cette vue… »"
+
+msgid "Soft shadows and smooth edges, from 8 frames averaged."
+msgstr "Ombres douces et bords lisses, à partir de 8 images moyennées."
+
+msgid "Pictures drawn one after another while you go on building, and the views saved with the model"
+msgstr "Des images dessinées l'une après l'autre pendant que vous continuez à construire, et les vues enregistrées avec le modèle"
+
+msgid "Keep what was drawn: downloaded in a browser, written to Downloads on the desktop"
+msgstr "Garder ce qui a été dessiné : téléchargé dans un navigateur, écrit dans Téléchargements sur l'ordinateur"
+
+msgid "None yet. View › Viewpoint › Save this view… keeps the window's view with the model, to draw from again."
+msgstr "Aucune pour l'instant. Affichage › Point de vue › Enregistrer cette vue… garde la vue de la fenêtre avec le modèle, pour dessiner de nouveau depuis elle."
+
+msgid "Queue draws a picture from it; Look from it turns the camera to it."
+msgstr "File d'attente en dessine une image ; Regarder d’ici y tourne la caméra."
+
+msgid "Best is frames averaged here."
+msgstr "« Meilleure » est ici une moyenne d'images."
+msgid "Share & export"
+msgstr "Partager et exporter"
+
+msgid "Back to More"
+msgstr "Retour à Plus"
+
+msgid "opens its commands"
+msgstr "ouvre ses commandes"
+
+msgid "Every part is in. Save your house: tap %s, then %s."
+msgstr "Toutes les pièces sont là. Enregistrez votre maison : touchez %s, puis %s."
+
+msgid "Show: %s"
+msgstr "Afficher : %s"
+
+msgid "Show: %s. Places and kinds of part"
+msgstr "Afficher : %s. Emplacements et types de pièces"
+
 msgid "Style name"
 msgstr "Nom du style"
 
@@ -22082,6 +22147,14 @@ msgid "The booklet is ready, %d step"
 msgid_plural "The booklet is ready, %d steps"
 msgstr[0] "Le livret est prêt, %d étape"
 msgstr[1] "Le livret est prêt, %d étapes"
+msgid "Drag to resize, double-click for the usual size"
+msgstr "Faites glisser pour redimensionner, double-cliquez pour la taille habituelle"
+
+msgid "Search colours"
+msgstr "Rechercher des couleurs"
+
+msgid "Accounts and connectors (admin)"
+msgstr "Comptes et connecteurs (admin)"
 
 msgid "laid out as the booklet chooses"
 msgstr "mis en page comme le livret le choisit"

@@ -401,7 +401,8 @@ try {
 
   // --- 6. Settings › Blocked people, Unblock ----------------------------------
   console.log("Settings › Blocked people at 390 x 844, and Unblock");
-  await adaPage.goto(`${site}/settings`, { waitUntil: "load" });
+  // Privacy, where Blocked people is (Settings' sections, uxfixJ).
+  await adaPage.goto(`${site}/settings#privacy`, { waitUntil: "load" });
   await until(adaPage, () => document.documentElement.dataset.settings === "ready", "Settings drawn", 45);
   const listed = await adaPage.evaluate(() => [...document.querySelectorAll("#blocked li")].map((li) => {
     const button = li.querySelector("button");

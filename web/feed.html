@@ -149,9 +149,17 @@
 				     what a feed with nobody else's in it says. -->
 				<ol class="list-rows feed-list" id="rows" aria-label="Your feed"></ol>
 				<div class="pager" id="older-line" hidden><button class="cta ghost pager-more" type="button" id="older">Older</button></div>
-				<p class="state" id="nobody" hidden>You follow nobody yet. Follow a designer and their new
-					models, new versions and photos of their builds come here.</p>
-				<p class="state" id="quiet" hidden>Nothing new from the people you follow in the last 90 days.</p>
+				<!-- The one empty state (web/card.js emptyHtml): a picture, one line;
+				     designers to follow come under it (#designers). -->
+				<div class="state empty" id="nobody" hidden>
+					<span class="state-pic"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#people"></use></svg></span>
+					<p>You follow nobody yet: follow a designer and what they make comes here.</p>
+				</div>
+				<div class="state empty" id="quiet" hidden>
+					<span class="state-pic"><svg class="icon" aria-hidden="true" focusable="false"><use href="/icons.svg#news"></use></svg></span>
+					<p>Nothing new from the people you follow in the last 90 days.</p>
+					<a class="cta ghost" href="/gallery">See the gallery</a>
+				</div>
 				<p class="said" id="said" role="status"></p>
 				<section class="latest" id="latest" hidden aria-labelledby="latest-title">
 					<div class="scroller-head">

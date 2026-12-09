@@ -161,7 +161,7 @@ func _from_the_menu() -> void:
 	var status: Label = bar.get("_status")
 	_check("Export wrote %s in %d ms, the frame held at most %d ms: \"%s\"" % [path.get_file(),
 		Time.get_ticks_msec() - began, _held_us / 1000, status.text],
-		writing and FileAccess.file_exists(path) and status.text.begins_with("wrote " + path))
+		writing and FileAccess.file_exists(path) and status.text.begins_with("Wrote " + path))
 	await _read_gltf(path)
 
 

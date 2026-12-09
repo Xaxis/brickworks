@@ -30,6 +30,7 @@
       "reach": "curl -s -o /dev/null -w '%{http_code}' https://brickworks.diy/api/collection   (401 signed out; GET, POST an op or an import, DELETE with a session; PUT refused 409)",
       "area": "collection",
       "tests": [
+        "tests/test_commands.py",
         "tests/test_console3.py",
         "tests/test_packaged_facts.py"
       ]
@@ -341,6 +342,7 @@
       "reach": "node tools/web/together_probe.mjs --url=<a relay server or a preview>   (with .env sourced; BW_BYPASS for a preview)",
       "area": "together",
       "tests": [
+        "tests/test_commands.py",
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
         "tests/test_late_tickets.py",
@@ -3304,6 +3306,7 @@
         "tests/fixtures/insights/db_check.mjs",
         "tests/fixtures/insights/frame_check.mjs",
         "tests/test_bench.py",
+        "tests/test_commands.py",
         "tests/test_docs_site.py",
         "tests/test_hand_paths.py",
         "tests/test_photoreal_bench.py"
@@ -3616,6 +3619,7 @@
         "tests/fixtures/insights/loop_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_announce.py",
+        "tests/test_battery_order.py",
         "tests/test_beta_join.py",
         "tests/test_boot_mark.py",
         "tests/test_coming_soon.py",
@@ -4916,6 +4920,14 @@
       ]
     },
     {
+      "id": "cli:the wheel and trackpad in a browser",
+      "kind": "cli",
+      "entry": "tools/web/wheel_flow.mjs",
+      "reach": "node --env-file=.env tools/web/wheel_flow.mjs --url=http://127.0.0.1:PORT/index.html [--table]   (WheelKind's reading: python3 tools/minitest.py tests/test_wheel_kind.py)",
+      "area": "view",
+      "tests": []
+    },
+    {
       "id": "cli:theme browser flow",
       "kind": "cli",
       "entry": "tools/web/theme_flow.mjs",
@@ -5751,6 +5763,7 @@
       "reach": "node tools/web/relay_server.mjs 9011 --hold=together_sessions,together_ops,together_people, then godot --headless --path . --script src/dev/together_probe.gd -- --api=http://127.0.0.1:9011   (with .env sourced)",
       "area": "together",
       "tests": [
+        "tests/test_commands.py",
         "tests/test_flow_models.py",
         "tests/test_flows_for.py",
         "tests/test_late_tickets.py",
@@ -5846,6 +5859,7 @@
       "reach": "godot --headless --path . --script src/dev/collection_probe.gd",
       "area": "collection",
       "tests": [
+        "tests/test_commands.py",
         "tests/test_console3.py",
         "tests/test_packaged_facts.py"
       ]
@@ -6456,6 +6470,7 @@
       "tests": [
         "tests/fixtures/push_world.mjs",
         "tests/test_inbox.py",
+        "tests/test_live_base.py",
         "tests/test_release.py",
         "tests/test_release_train.py"
       ]
@@ -8003,6 +8018,7 @@
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]
@@ -8238,6 +8254,7 @@
         "tests/fixtures/insights/loop_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_announce.py",
+        "tests/test_battery_order.py",
         "tests/test_beta_join.py",
         "tests/test_boot_mark.py",
         "tests/test_coming_soon.py",
@@ -8520,6 +8537,7 @@
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]
@@ -8542,6 +8560,7 @@
         "tests/fixtures/insights/loop_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_announce.py",
+        "tests/test_battery_order.py",
         "tests/test_beta_join.py",
         "tests/test_boot_mark.py",
         "tests/test_coming_soon.py",
@@ -9034,6 +9053,7 @@
       "area": "web",
       "tests": [
         "tests/test_alike.py",
+        "tests/test_bar_words.py",
         "tests/test_bench.py",
         "tests/test_csv_kept.py",
         "tests/test_mail_desk.py",
@@ -9095,7 +9115,7 @@
       "id": "ui:photo-real render",
       "kind": "ui",
       "entry": "src/ui/render_dialog.gd",
-      "reach": "godot --path . --resolution 1280x800 --script src/dev/render_probe.gd  (File, Render\u2026, or the toolbar's camera)  /  node tools/web/render_flow.mjs --url=<preview>/app",
+      "reach": "godot --path . --resolution 1280x800 --script src/dev/render_probe.gd  (File, Render\u2026, or the toolbar's camera: the kind at the head, the kind's and look's choices only, Render, then Save after a look)  /  PROBE_SIZE=1440x900 tools/probe.sh uxfixh_render_probe  /  node tools/web/render_flow.mjs --url=<preview>/app",
       "area": "view",
       "tests": []
     },
@@ -9341,7 +9361,7 @@
       "id": "ui:render queue",
       "kind": "ui",
       "entry": "src/ui/render_queue.gd",
-      "reach": "godot --path .  (File, Render queue\u2026, Add this view; render_queue over MCP)  /  tools/probe.sh pathtrace",
+      "reach": "godot --path .  (File, Render queue\u2026 opens Render on its Queue tab: Add this view, the saved views under it; render_queue over MCP)  /  tools/probe.sh pathtrace  /  PROBE_SIZE=1440x900 tools/probe.sh uxfixh_render_probe",
       "area": "view",
       "tests": []
     },
@@ -10552,6 +10572,7 @@
       "tests": [
         "tests/fixtures/push_world.mjs",
         "tests/test_inbox.py",
+        "tests/test_live_base.py",
         "tests/test_release.py",
         "tests/test_release_train.py"
       ]
@@ -10762,6 +10783,7 @@
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]
@@ -10864,6 +10886,7 @@
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]
@@ -10964,6 +10987,7 @@
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
+        "tests/test_commands.py",
         "tests/test_console.py",
         "tests/test_owner_notify.py"
       ]
