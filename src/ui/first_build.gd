@@ -220,6 +220,8 @@ class Callout extends Control:
 	## tip, in its own points.
 	var side: String = ""
 	var tip: Vector2 = Vector2.ZERO
+	## Whether no side held it whole, so it stands clamped in the room.
+	var squeezed: bool = false
 	var _tail: Control
 	var _shaken_ms: int = -1
 
@@ -312,8 +314,12 @@ class Callout extends Control:
 			if _fits(one, glow, made, inner, gap):
 				chosen = one
 				break
-		if chosen.is_empty():
-			chosen = "above"
+		# No side holds it whole (a phone's room over a sheet at its half
+		# stop): above or under, whichever has more room, clamped in, so it
+		# covers as little of the glow as it can.
+		squeezed = chosen.is_empty()
+		if squeezed:
+			chosen = "above" if glow.position.y - inner.position.y >= inner.end.y - glow.end.y else "below"
 		side = chosen
 		var at: Vector2
 		match chosen:
@@ -590,12 +596,12 @@ func standing() -> int:
 
 ## What the card says now, for a check: {step, words, lesson, lit (the ringed
 ## control's name or ""), card (its box in the window, or an empty Rect2
-## while it is not shown), side (where it stands by the glow), glow (the
-## glow's box on the screen it points at)}.
+## while it is not shown), side (where it stands by the glow), squeezed (no
+## side held it whole), glow (the glow's box on the screen it points at)}.
 func said() -> Dictionary:
 	return {"step": _tag.text, "words": _words.text, "lesson": lesson,
 		"lit": str(lit.name) if lit != null else "", "card": _callout.drawn_rect(),
-		"side": _callout.side, "glow": _glow_box}
+		"side": _callout.side, "squeezed": _callout.squeezed, "glow": _glow_box}
 
 
 ## Every line it can say, for a check of its words: each lesson with a
@@ -1248,7 +1254,12 @@ func _target(said: String, part: String, colour: int) -> Control:
 			if simple != null:
 				return named.get("simple_colour_%d" % colour)
 			if phone != null:
-				var swatch: Control = named.get("phone_swatch_%d" % colour)
+				# The part in hand's own colour at the Colour sheet's top (the
+				# one colour picker, uxaudit4 item 1), else its swatch in the
+				# list, else Colour. The list's white is far down the sheet,
+				# under the dock: ringed there, a press of it was Colour's.
+				var swatch: Control = named.get("phone_part_colour_%d" % colour,
+					named.get("phone_swatch_%d" % colour))
 				return swatch if swatch != null else named.get("phone_colour")
 			return named.get("parts_hand_colour%d" % colour)
 		"turn":

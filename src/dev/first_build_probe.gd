@@ -247,6 +247,7 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	var off_room: PackedStringArray = []
 	var on_glow: PackedStringArray = []
 	var unseen: PackedStringArray = []
+	var squeezes: PackedStringArray = []
 	var refused_once: bool = false
 	while presses < MOST_PRESSES:
 		await _a_while(16)
@@ -274,9 +275,15 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 		var glow: Rect2 = said.get("glow", Rect2())
 		if card.has_area() and not model.grow(1.0).encloses(card):
 			off_room.append("%s card %s" % [lesson, card])
-		if card.has_area() and glow.has_area() and lesson not in ["save", "end", "undo"] \
-				and card.grow(-2.0).intersects(glow):
-			on_glow.append("%s card %s glow %s" % [lesson, card, glow])
+		# Where no side holds it whole (a phone's room over a sheet at half),
+		# it may cover the glow's edge, never most of it.
+		var squeezed: bool = bool(said.get("squeezed", false))
+		if squeezed and not seen.has("%s_%d" % [lesson, guide.step_index()]):
+			squeezes.append(lesson)
+		if card.has_area() and glow.has_area() and lesson not in ["save", "end", "undo"]:
+			var covered: float = card.intersection(glow).get_area() / maxf(glow.get_area(), 1.0)
+			if (covered > 0.0 and not squeezed) or covered > 0.5:
+				on_glow.append("%s card %s glow %s (%d%% covered)" % [lesson, card, glow, roundi(covered * 100.0)])
 		if not card.has_area():
 			unseen.append(lesson)
 		var key: String = "%s_%d" % [lesson, guide.step_index()]
@@ -309,8 +316,9 @@ func _the_house(guide: FirstBuild, shell: Shell) -> void:
 	_check(off_room.is_empty() and unseen.is_empty(),
 		"...the card in the model's room at every step (outside: %s; not shown: %s)"
 		% [", ".join(off_room) if not off_room.is_empty() else "none", ", ".join(unseen) if not unseen.is_empty() else "none"])
-	_check(on_glow.is_empty(), "...beside the glow, never over it (%s)"
-		% (", ".join(on_glow) if not on_glow.is_empty() else "none"))
+	_check(on_glow.is_empty(), "...beside the glow, never over it (%s; squeezed by a sheet at: %s)"
+		% [", ".join(on_glow) if not on_glow.is_empty() else "none",
+		", ".join(squeezes) if not squeezes.is_empty() else "no step"])
 	_check(refused_once, "(h) a place off the glow was tried")
 	_check(unnamed.is_empty(), "...every step's control ringed where it lives (%s)" % (
 		", ".join(unnamed) if not unnamed.is_empty() else "all"))
