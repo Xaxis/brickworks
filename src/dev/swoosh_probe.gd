@@ -468,7 +468,7 @@ func _app() -> void:
 	var shown: Dictionary = panel.fields()
 	print("    panel: %s" % shown["count"])
 	_check("the panel heads with the wing coming away first, at its 2 studs: \"%s\"" % shown["count"],
-		str(shown["count"]).begins_with("Swung by Brick 2 x 4: Plate 2 x 10") and str(shown["count"]).contains("comes away first")
+		str(shown["count"]).begins_with("Swung by Brick 2×4: Plate 2×10") and str(shown["count"]).contains("comes away first")
 		and str(shown["count"]).contains("at its 2 studs") and bool(shown["swing"]) and not bool(shown["lift"]))
 	var tints: Dictionary = _world.stressed_ids()
 	_check("the wing red, the fuselage blue", tints.get(wing) == StressView.RED
@@ -512,7 +512,7 @@ func _app() -> void:
 	await _swung(stress)
 	shown = panel.fields()
 	_check("Lift pressed lifts by the same part, held still: \"%s\"" % shown["count"],
-		str(shown["count"]).begins_with("Lifted by Brick 2 x 4") and bool(shown["lift"]) and not bool(shown["swing"]))
+		str(shown["count"]).begins_with("Lifted by Brick 2×4") and bool(shown["lift"]) and not bool(shown["swing"]))
 	(controls["stress_swing"] as Button).button_pressed = true
 	(controls["stress_swing"] as Button).pressed.emit()
 	await _swung(stress)

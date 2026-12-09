@@ -48,10 +48,15 @@ func _run() -> void:
 	# line's button shown this frame, is what the page must not be told early.
 	(main.get("_bar") as ModelBar).open_notices()
 	var act: String = ""
+	# Named "notice_act_" and the line's id, "strip:" and the note's name, as
+	# a node's name may hold it (no ":").
 	for key: String in Notices.controls_by_name():
-		if key.begins_with("notice_act_strip:") \
+		if key.begins_with("notice_act_strip") \
 				and (Notices.controls_by_name()[key] as Button).text == "Download my models":
 			act = key
+	if act.is_empty():
+		print("    the bell's list holds: %s" % ", ".join(Notices.controls_by_name().keys().map(
+			func(key: String) -> String: return "%s \"%s\"" % [key, (Notices.controls_by_name()[key] as Button).text])))
 	_check("its line is in the bell's list with Download my models (%s)" % act, not act.is_empty())
 	if act.is_empty():
 		quit(1)

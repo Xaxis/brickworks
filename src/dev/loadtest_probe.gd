@@ -227,10 +227,10 @@ func _wall_of_sixteen() -> void:
 		_check("the %d that come away are the hand's %d: every brick but the one in the hand and the one under it"
 			% [gone.size(), want.size()], _same_keys(gone, want))
 		_check("the panel heads with it: \"%s\"" % fields.get("count", ""),
-			str(fields.get("count", "")) == "Lifted by Brick 1 x 4: 14 parts come away, 23 g of 27")
+			str(fields.get("count", "")) == "Lifted by Brick 1×4: 14 parts come away, 23 g of 27")
 		var rows: Array = fields.get("rows", [])
 		_check("and names it first, red: \"%s\"" % (rows[0] if not rows.is_empty() else ""),
-			not rows.is_empty() and str(rows[0]) == "lets go · Brick 1 x 4 and 13 more"
+			not rows.is_empty() and str(rows[0]) == "Brick 1×4 and 13 more · Lets go"
 			and (fields.get("kinds", []) as Array).slice(0, 1) == ["lets go"])
 		var reds: Dictionary = _tinted(StressView.RED)
 		_check("the fourteen are tinted red, the brick lifted blue, the one it holds faded: %s"
@@ -241,7 +241,7 @@ func _wall_of_sixteen() -> void:
 		await _click(_panel().call("controls_by_name").get("stress_row_0"))
 		fields = _panel().call("fields")
 		_check("its row pressed says why: \"%s\"" % fields.get("why", ""), str(fields.get("why", "")).begins_with(
-			"Brick 1 x 4 lets go of Brick 1 x 4; 23 g is levered off it on 1 stud; 2.02 times what lets it go"))
+			"Brick 1×4 lets go of Brick 1×4; 23 g is levered off it on 1 stud; 2.02 times what lets it go"))
 		_check("...and selects the %d that come away, the lift kept by the brick in the hand"
 			% _builder.selection.size(), _same_keys(_builder.selection, want)
 			and _lift() != null and int(_lift().get("by")) == int(top[0]))
@@ -250,7 +250,7 @@ func _wall_of_sixteen() -> void:
 	var said: String = await _say("weakest_joints", {"lift_by": int(top[0])})
 	var listed: Dictionary = _ids_listed(said, "14 parts come away with it")
 	_check("over MCP, weakest_joints lift_by=%d: \"%s\"" % [int(top[0]), said.get_slice("\n", 0)],
-		said.begins_with("Lifted by #%d Brick 1 x 4: 14 parts come away, 23 g of 27." % int(top[0])))
+		said.begins_with("Lifted by #%d Brick 1×4: 14 parts come away, 23 g of 27." % int(top[0])))
 	_check("...naming the same %d parts" % listed.size(), _same_keys(listed, want))
 	if not by_hand:
 		return
@@ -269,7 +269,7 @@ func _wall_of_sixteen() -> void:
 	await _lifted_again()
 	fields = _panel().call("fields")
 	_check("one undo, and the fourteen come away again: \"%s\"" % fields.get("count", ""),
-		str(fields.get("count", "")) == "Lifted by Brick 1 x 4: 14 parts come away, 23 g of 27"
+		str(fields.get("count", "")) == "Lifted by Brick 1×4: 14 parts come away, 23 g of 27"
 		and _same_keys(_tinted(StressView.RED), want))
 
 
@@ -284,11 +284,11 @@ func _car() -> void:
 		var fields: Dictionary = _panel().call("fields")
 		_check("by its roof, nothing comes away: \"%s\"" % fields.get("count", ""),
 			(_lift().get("gone") as Dictionary).is_empty()
-			and str(fields.get("count", "")) == "Lifted by Hinge Car Roof 4 x 4: everything comes with it, 52 g")
+			and str(fields.get("count", "")) == "Lifted by Hinge Car Roof 4×4: everything comes with it, 52 g")
 		await _shot("car_by_its_roof_%s" % _size)
 	var said: String = await _say("weakest_joints", {"lift_by": roof})
 	_check("over MCP in 1 call, the same: \"%s\"" % said.get_slice("\n", 0),
-		said.begins_with("Lifted by #%d Hinge Car Roof 4 x 4: everything comes with it, 52 g." % roof))
+		said.begins_with("Lifted by #%d Hinge Car Roof 4×4: everything comes with it, 52 g." % roof))
 	var plate: int = _headlight_plate()
 	var want: Dictionary = {}
 	for item: Variant in _world.bricks():
@@ -301,7 +301,7 @@ func _car() -> void:
 		var fields: Dictionary = _panel().call("fields")
 		_check("by a headlight's 1 x 1 round plate, the car hangs on its one stud and comes away whole: \"%s\""
 			% fields.get("count", ""), _same_keys(_lift().get("gone"), want)
-			and str(fields.get("count", "")) == "Lifted by Plate 1 x 1 Round: 60 parts come away, 52 g of 52")
+			and str(fields.get("count", "")) == "Lifted by Plate 1×1 Round: 60 parts come away, 52 g of 52")
 		_camera.frame(_model_box(), 1.3)
 		await _settled()
 		await _shot("car_by_a_headlight_%s" % _size)
@@ -309,7 +309,7 @@ func _car() -> void:
 	var listed: Dictionary = _ids_listed(said, "60 parts come away with it")
 	_check("over MCP in 1 call, the same %d parts named: \"%s\"" % [listed.size(),
 		said.get_slice("\n", 0)], _same_keys(listed, want) and said.begins_with(
-		"Lifted by #%d Plate 1 x 1 Round: 60 parts come away, 52 g of 52." % plate))
+		"Lifted by #%d Plate 1×1 Round: 60 parts come away, 52 g of 52." % plate))
 
 
 # -- 4. set down ------------------------------------------------------------------
