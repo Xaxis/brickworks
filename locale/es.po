@@ -21704,3 +21704,96 @@ msgstr "No se pudo abrir «%s»: %s."
 
 msgid "“%s” could not be copied."
 msgstr "No se pudo copiar «%s»."
+
+msgid "Falls: the %s stands past where it touches."
+msgstr "Se cae: %s sobresale de donde se apoya."
+
+msgid "Too weak: nothing holds the %s where it is."
+msgstr "Demasiado débil: nada sujeta %s en su sitio."
+
+msgid "Too weak: %d joints carry more than they can, the weakest %s."
+msgstr "Demasiado débil: %d uniones cargan más de lo que pueden, la más débil %s."
+
+msgid "Too weak: the weakest joint carries %s of what it can."
+msgstr "Demasiado débil: la unión más débil carga %s de lo que puede."
+
+msgid "Tips over: every joint holds, but the whole model does not stand."
+msgstr "Se vuelca: cada unión aguanta, pero el modelo entero no se tiene en pie."
+
+msgid "Holds: every part is held more than one way."
+msgstr "Aguanta: cada pieza está sujeta de más de una forma."
+
+msgid "Holds, near its limit: %d joints carry over half of what they can, the weakest %s."
+msgstr "Aguanta, cerca de su límite: %d uniones cargan más de la mitad de lo que pueden, la más débil %s."
+
+msgid "Holds, near its limit: the weakest joint carries %s of what it can."
+msgstr "Aguanta, cerca de su límite: la unión más débil carga %s de lo que puede."
+
+msgid "Holds: the weakest joint carries %s of what it can."
+msgstr "Aguanta: la unión más débil carga %s de lo que puede."
+
+msgid "Weakest joints"
+msgstr "Uniones más débiles"
+
+msgid "Strength used"
+msgstr "Resistencia usada"
+
+msgid "How much of what its joint can hold each carries: past 100% it is past its working load, red; past 50%, amber"
+msgstr "Cuánto de lo que su unión puede sujetar carga cada una: por encima del 100 % supera su carga de trabajo, en rojo; por encima del 50 %, en ámbar"
+
+msgid "%d listed"
+msgstr "%d en la lista"
+
+msgid "In the swing"
+msgstr "Al balancear"
+
+msgid "In the lift"
+msgstr "Al levantar"
+
+msgid "What comes away first, then the joints nearest letting go"
+msgstr "Lo que se suelta primero, y luego las uniones más cerca de ceder"
+
+msgid "What comes away, then the joints nearest letting go"
+msgstr "Lo que se suelta, y luego las uniones más cerca de ceder"
+
+msgid "Previous joint"
+msgstr "Unión anterior"
+
+msgid "Next joint"
+msgstr "Unión siguiente"
+
+msgid "The joint before this one in the table, selected and in view"
+msgstr "La unión anterior a esta en la tabla, seleccionada y a la vista"
+
+msgid "What the colours mean"
+msgstr "Qué significan los colores"
+
+msgid "The key to the colours Stress draws the model in"
+msgstr "La leyenda de los colores con que Esfuerzos dibuja el modelo"
+
+msgid "Lets go"
+msgstr "Se suelta"
+
+msgid "Left behind"
+msgstr "Se queda atrás"
+
+msgid "Falls off"
+msgstr "Se cae"
+
+msgid "Swings"
+msgstr "Oscila"
+
+msgid "Falls"
+msgstr "Se cae"
+
+msgid "No hold"
+msgstr "Sin sujeción"
+
+msgid "under 1%"
+msgstr "menos del 1 %"
+
+msgid "%s of what it can"
+msgstr "%s de lo que puede"
+
+msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
+msgstr "esfuerzos: el rojo carga más de lo que puede, el ámbar más de la mitad — señala una pieza para ver lo que carga"
