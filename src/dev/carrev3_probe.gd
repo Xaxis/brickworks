@@ -180,8 +180,9 @@ func _case_files() -> void:
 			if kind == "nothing":
 				_check("%s, nothing done: New asks nothing (asked %s)" % [how, str(asked)], not asked)
 			else:
-				_check("%s, then %s: New asks before it goes (asked %s, Save would write %s)" % [how, kind,
-					str(asked), "a change" if differs else "the file as opened"], asked or not differs)
+				_check("%s, then %s: New keeps it, asking before it goes or beside it in a tab of its own (asked %s, beside %s, Save would write %s)"
+					% [how, kind, str(asked), str(_new_beside), "a change" if differs else "the file as opened"],
+					_new_keeps(asked) or not differs)
 	_empty_saves()
 	await _to_full()
 
@@ -312,8 +313,8 @@ func _case_art() -> void:
 			timed[1], timed[2], str(touched[0]), touched[1], touched[2], kept.size(), str(asked)])
 		if not _check("Brick Art over %s: laid (%d parts)" % [over, parts], parts > 100):
 			continue
-		_check("Brick Art over %s: New asks before the picture goes (asked %s, unsaved %s)" % [over,
-			str(asked), str(timed[0])], asked)
+		_check("Brick Art over %s: New keeps the picture, asking before it goes or beside it (asked %s, beside %s, unsaved %s)"
+			% [over, str(asked), str(_new_beside), str(timed[0])], _new_keeps(asked))
 		_check("Brick Art over %s: not the car untouched (untouched %s)" % [over, str(touched[0])],
 			not touched[0])
 		_check("Brick Art over %s: the autosave holds it (%d bytes)" % [over, kept.size()], kept.size() > 3000)
@@ -624,7 +625,8 @@ func _case_big() -> void:
 		% [answer, Time.get_ticks_msec() - began, parts, depth, str(_store.example), str(flag), str(timed[0]),
 		timed[1], timed[2], str(touched[0]), touched[1], touched[2], frames, worst, str(asked)])
 	if _check("Orthanc put into the car (%d parts)" % parts, parts > 5000):
-		_check("Orthanc in the car, its history forgotten: New asks (asked %s)" % str(asked), asked)
+		_check("Orthanc in the car, its history forgotten: New keeps it, asking or beside it (asked %s, beside %s)"
+			% [str(asked), str(_new_beside)], _new_keeps(asked))
 		_check("...not the car untouched (untouched %s)" % str(touched[0]), not touched[0])
 	_empty_saves()
 	await _to_full()

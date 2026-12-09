@@ -221,8 +221,8 @@ func _case_forget() -> void:
 			_note2("...the autosave %d bytes (the file as opened %s), Save would write %d; pending %s, keeps %s, autosaves %d, first line apart: %s"
 				% [kept.length(), str(kept == FileAccess.get_file_as_string(SS_HOUSE)), now.length(),
 				str(_store.get("_pending")), str(_store.keeps), int(_store.get("_autosaves")), _apart(kept, now)])
-		_check("own file painted, then %s: New asks before the paint goes (unsaved %s, asked %s)"
-			% [how, str(asks), str(new_asked)], painted and asks and new_asked)
+		_check("own file painted, then %s: New keeps the paint, asking before it goes or beside it (unsaved %s, asked %s, beside %s)"
+			% [how, str(asks), str(new_asked), str(_new_beside)], painted and asks and _new_keeps(new_asked))
 		_check("...and the autosave holds its parts as they stand, the paint among them (%s)" % str(painted_kept),
 			painted_kept)
 		if together != null and together.live:
