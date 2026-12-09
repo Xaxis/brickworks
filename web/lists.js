@@ -182,6 +182,8 @@ async function loadList({ keep = false } = {}) {
   // I have and I want are the collection, by theme, as the profile's
   // Collection tab shows it (web/collection-view.js): one view, not a copy.
   view.classList.toggle("models", !OWNING.has(asked));
+  // Not the collection: it is not drawn again here when a card changes it.
+  if (!OWNING.has(asked)) view.classList.remove("coll-view");
   if (OWNING.has(asked)) {
     shown = null;
     items = [];
