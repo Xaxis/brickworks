@@ -230,9 +230,12 @@ try {
     listen(page, `profile ${tag}`);
     await page.goto(`${site}/profile?tab=sets`, { waitUntil: "domcontentloaded" });
     await until(page, () => document.querySelectorAll("#coll-themes .model").length >= 2, "the collection's cards", 60);
+    // Had and wanted from the first frame: the tab knows (web/card.js haveHtml).
+    const drawnHad = await page.evaluate(() => [...document.querySelectorAll("#coll-themes .keep.have")].every((one) => one.hasAttribute("data-had")));
     const stats = await page.evaluate(() => [...document.querySelectorAll("#owned-counts li")].map((li) => li.textContent.replace(/\s+/g, " ").trim()));
     if (tag === "1280_dark") {
       check(`the Collection tab adds it up: ${stats.join(", ")}`, stats.length === 5 && /^1 set/.test(stats[0]) && /minifigure/.test(stats[2]));
+      check(`every card on it is drawn had, with its count, as it comes: ${drawnHad}`, drawnHad);
       check(`its tab is named Collection: ${await page.textContent('#tabs [data-tab="sets"]')}`,
         /Collection/.test(await page.textContent('#tabs [data-tab="sets"]')));
       check(`What can I build? leads to the gallery's build-with-what-you-own: ${await page.getAttribute("#coll-build", "href")}`,

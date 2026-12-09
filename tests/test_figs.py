@@ -226,3 +226,18 @@ console.log(JSON.stringify({ kinds: KINDS, groups: suggestGroups("luke", { sets:
     figs = [group for group in got["groups"] if group["kind"] == "figs"]
     assert figs and figs[0]["rows"][0] == {"href": "/library/fig/fig-000144", "name": "Luke Skywalker",
                                             "number": "Star Wars · 2007", "picture": "/library/fig/fig-000144.webp"}
+
+
+@needs_node
+def test_a_card_that_knows_what_is_had_draws_it_so_from_the_first_frame() -> None:
+    got = node(HEAD + """
+import * as C from "./web/card.js";
+const had = C.cardHtml({ ...F.figCard(F.catalogFig("fig-000144")), owned_qty: 2, wanted: true });
+const none = C.cardHtml(F.figCard(F.catalogFig("fig-000144")));
+const set = C.cardHtml({ ...S.catalogCard(S.catalogSet("10179-1")), owned_qty: 1 });
+console.log(JSON.stringify({ had, none, set }));""")
+    had, none, card = got["had"], got["none"], got["set"]
+    assert "data-had" in had and '<b class="n-shown">2</b>' in had and 'aria-label="You have 2 of Luke Skywalker"' in had
+    assert 'data-keep-want aria-pressed="true"' in had and 'data-keep-main aria-pressed="true"' in had
+    assert "data-had" not in none and "data-keep-count hidden" in none and 'data-keep-want aria-pressed="false"' in none
+    assert "data-had" in card and 'data-keep-want aria-pressed="false"' in card

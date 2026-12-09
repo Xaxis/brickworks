@@ -696,18 +696,23 @@ export function keepHtml(key, name) {
 /// Undo. [key] "set:<number>" or "fig:<number>"; [name] in each label, so a
 /// page of them says which; [lists] the lists button (a set's: a minifigure
 /// is never in a list of the person's own).
-export function haveHtml(key, name, { lists = true } = {}) {
+export function haveHtml(key, name, { lists = true, had = 0, wanted = false } = {}) {
   const what = String(name || "").trim();
+  // How many the person has, and whether they want it, where the page that
+  // draws the card knows it already (their Collection tab): drawn so from
+  // the first frame, never "I have it" flipping to − n + as keep.js asks.
+  const n = Number.isInteger(had) && had > 0 ? had : 0;
   return `<div class="keep have" data-keep="${escapeHtml(key)}" data-name="${escapeHtml(what)}" role="group" `
-    + `aria-label="${escapeHtml(say("{name} in your collection", { name: what }))}">`
-    + `<button type="button" class="have-it" data-keep-main aria-pressed="false" aria-label="${escapeHtml(say("I have {name}", { name: what }))}" `
+    + `aria-label="${escapeHtml(say("{name} in your collection", { name: what }))}"${n ? " data-had" : ""}>`
+    + `<button type="button" class="have-it" data-keep-main aria-pressed="${n ? "true" : "false"}" aria-label="${escapeHtml(say("I have {name}", { name: what }))}" `
     + `title="${escapeHtml(say("I have it"))}"><span class="off">${iconHtml("plus")}</span><span class="on">${iconHtml("check")}</span>`
     + `<span class="word">${escapeHtml(say("I have it"))}</span></button>`
-    + `<span class="have-n" data-keep-count hidden role="group" aria-label="${escapeHtml(say("How many you have"))}">`
+    + `<span class="have-n" data-keep-count${n ? "" : " hidden"} role="group" aria-label="${escapeHtml(n
+      ? say("You have {n} of {name}", { n, name: what }) : say("How many you have"))}">`
     + `<button type="button" data-keep-step="-1" aria-label="${escapeHtml(say("One fewer"))}">−</button>`
-    + `<b class="n-shown">1</b>`
+    + `<b class="n-shown">${n || 1}</b>`
     + `<button type="button" data-keep-step="1" aria-label="${escapeHtml(say("One more"))}">+</button></span>`
-    + `<button type="button" class="want-it" data-keep-want aria-pressed="false" aria-label="${escapeHtml(say("I want {name}", { name: what }))}" `
+    + `<button type="button" class="want-it" data-keep-want aria-pressed="${wanted ? "true" : "false"}" aria-label="${escapeHtml(say("I want {name}", { name: what }))}" `
     + `title="${escapeHtml(say("I want it"))}">${iconHtml("like")}<span class="word">${escapeHtml(say("Want"))}</span></button>`
     + (lists ? `<button type="button" class="lists" data-keep-more aria-haspopup="dialog" aria-expanded="false" `
       + `aria-label="${escapeHtml(say("Add {name} to a list", { name: what }))}" title="${escapeHtml(say("Your lists"))}">${iconHtml("more")}</button>` : "")
@@ -736,7 +741,7 @@ export function figCardHtml(model, { eager = false } = {}) {
     + `<span class="by">${said ? `<span class="meta">${escapeHtml(said)}</span>` : ""}`
     + `${Number(model.parts) > 0 ? `<span class="parts">${escapeHtml(counted(model.parts, "part"))}</span>` : ""}</span>`
     + `${sets ? `<small class="set">${escapeHtml(say("In {sets}", { sets: counted(sets, "set") }))}</small>` : ""}`
-    + `${number ? haveHtml(`fig:${number}`, short, { lists: false }) : ""}</div></article>`;
+    + `${number ? haveHtml(`fig:${number}`, short, { lists: false, had: Number(model.owned_qty) || 0, wanted: model.wanted === true }) : ""}</div></article>`;
 }
 
 /// A set of the library's catalogue (api/_sets.js catalogCard): its number,
@@ -901,7 +906,7 @@ export function cardHtml(model, { earned = false, like = false, eager = false, k
   // over the picture's foot.
   const owned = catalogueSet(model);
   const kept = !owned && keep && !set && MODEL_ID.test(id) ? keepHtml(`model:${id}`, model.name) : "";
-  if (owned) lines.push(haveHtml(`set:${owned}`, model.name));
+  if (owned) lines.push(haveHtml(`set:${owned}`, model.name, { had: Number(model.owned_qty) || 0, wanted: model.wanted === true }));
   return `<article class="model" ${data.join(" ")}>`
     + `<div class="frame${picture ? "" : " none"}">${picture
       ? `<img src="${escapeHtml(picture)}" alt="${name}" width="1200" height="630" ${eager

@@ -644,15 +644,23 @@ export async function myCollection(request, response) {
   const latest = (a, b) => b.at - a.at;
   const wantSets = setsWanted.map((one) => catalogSet(one.set_num)).filter(Boolean);
   const wantFigs = figsWanted.map((one) => catalogFig(one.fig)).filter(Boolean);
+  // Each card says how many they have and whether they want it, so the tab
+  // draws it so at once (web/card.js haveHtml).
+  const setsHad = new Map(kept.sets.map((one) => [one.entry.set, one.qty]));
+  const figsHad = new Map(kept.figs.map((one) => [one.entry.fig, one.qty]));
+  const setsSought = new Set(wantSets.map((entry) => entry.set));
+  const figsSought = new Set(wantFigs.map((entry) => entry.fig));
+  const setCard = (entry) => ({ ...catalogCard(entry), owned_qty: setsHad.get(entry.set) || 0, wanted: setsSought.has(entry.set) });
+  const aFigCard = (entry) => ({ ...figCard(entry), owned_qty: figsHad.get(entry.fig) || 0, wanted: figsSought.has(entry.fig) });
   return response.status(200).json({
     totals: collectionTotals(kept, wantSets.length + wantFigs.length),
     shows,
     have: {
-      sets: kept.sets.sort(latest).map((one) => ({ ...catalogCard(one.entry), owned_qty: one.qty })),
-      figs: kept.figs.sort(latest).map((one) => ({ ...figCard(one.entry), owned_qty: one.qty })),
+      sets: kept.sets.sort(latest).map((one) => setCard(one.entry)),
+      figs: kept.figs.sort(latest).map((one) => aFigCard(one.entry)),
       others: kept.others,
     },
-    want: { sets: wantSets.map((entry) => catalogCard(entry)), figs: wantFigs.map((entry) => figCard(entry)) },
+    want: { sets: wantSets.map(setCard), figs: wantFigs.map(aFigCard) },
   });
 }
 

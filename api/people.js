@@ -1661,6 +1661,9 @@ function ownedPanel({ owned, filters, at, person, query, pageHref, name }) {
   const pager = pagerHtml({ id: "models", first: owned.page, shown: owned.cards.length, more: owned.more, total: owned.total,
     noun: ["set", "sets"], href: pageHref, source: "page", skeleton: skeletonHtml() });
   const top = owned.themes.slice(0, 3).map(([theme]) => themeSaid(theme));
+  // Each card is drawn with no count (owned_qty 0): the counts are the
+  // profile's owner's, and each visitor's own is asked by web/keep.js
+  // (web/card.js haveHtml draws a count it is given, for one's own tab).
   return `<section class="owned-sets" aria-labelledby="owned-h">
     <h2 id="owned-h" class="visually-hidden">${sayHtml("The sets and minifigures {name} has", { name })}</h2>
     <ul class="owned-stats">${stat(owned.sets, "set", "sets")}${stat(owned.pieces, "part", "parts")}${owned.figs ? stat(owned.figs, "minifigure", "minifigures") : ""}${stat(owned.themes.length, "theme", "themes")}</ul>
@@ -1677,7 +1680,7 @@ function ownedPanel({ owned, filters, at, person, query, pageHref, name }) {
       <button class="cta ghost" type="submit">${asText(say("Show"))}</button>
     </form>
     ${owned.cards.length ? `${pager.earlier}
-    <div class="models" id="models" data-models data-page="${owned.page}">${owned.cards.map((card, i) => cardHtml(card, { eager: i < 4 })).join("")}</div>
+    <div class="models" id="models" data-models data-page="${owned.page}">${owned.cards.map((card, i) => cardHtml({ ...card, owned_qty: 0 }, { eager: i < 4 })).join("")}</div>
     ${pager.after}`
       : owned.page > 1 ? pastEnd(owned.page, pageHref)
       : filtered ? `<p class="state">${sayHtml("None of {name}’s sets is that. {all}.", { name,
