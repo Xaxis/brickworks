@@ -65,6 +65,7 @@ three that stay outside, each with why.
 | Claude on the owner's own Anthropic key: the key, the model, the effort, the month's cap (adminclaude) | console.anthropic.com | Claude › Settings, and the panel beside every section; on Social, Suggest, Suggest a reply, Improve and Overview, each landing as a draft (docs/ADMIN_CLAUDE.md). The key is made, paid for and deleted at console.anthropic.com: **outside** for that |
 | Mail to the owner about what happens: sign-ups, first models, feedback, plans and payments, server errors, Supabase near its quota, the social desk (ownernotify) | nowhere: only reports and comments mailed, always | Notifications: each kind on or off, at once or in the daily digest, the address, quiet hours, the cap an hour, Send a test, Pause all; Sent, every mail sent, held or folded (docs/OWNER_NOTIFY.md). Vercel's and Resend's use and Supabase's egress: **outside**, each said why on the page |
 | Telling the site's people something: in their Notifications, by email to those who chose news (announce) | nowhere | Announcements: Write with its preview and reach, Sent and scheduled with reach, reads and clicks, Banner, Settings (the day's most) (docs/ANNOUNCE.md) |
+| Designing an email, previewing it as sent, a test to yourself, people picked by hand, and what became of each mail (mailer1) | nowhere: the title and words only, to an audience | Announcements › Write: the email's blocks, the preview (desktop or phone, light or dark), Send me a test, People you pick; Sent: delivered, opened, clicked, bounced (§ The mail desk) |
 | The notice's end, and whether a person hid it (announce) | nowhere: it showed until cleared | Switches › The notice: Ends at a day and time; Announcements › Banner says it. Hidden per person, on every device once signed in |
 
 ### api/admin.js, every op
@@ -752,3 +753,58 @@ the handlers against announce.sql in a Postgres of its own, a mocked
 Resend), `tools/announce_try.sql` on the project rolled back, and in a
 browser by `tools/web/announce_flow.mjs` (preview check `announce`; locally
 before the file with `--hold=announce`).
+
+### The mail desk (mailer1, 2026-12-09)
+
+The owner: "design and preview and draft emails (with a tasteful consistent
+Brickworks template used for all emails) and then choose which users to send
+them out to". It is the Write tab of Announcements, not a new section: an
+announcement already has the audiences, the press on the exact words, the
+schedule, the day's most, the news mail's pacing and quota stop, the one-click
+unsubscribe and the Sent list, and news by email must go only to those who
+chose it, which the announcement's mail already keeps. A Mail › Compose beside
+it would have needed every one of those again.
+
+- **Who it is for.** The six audiences, and **People you pick**: find them by
+  name, @handle or email as you type, press to pick, × to take one off (at
+  most 500; a group is the way past that). The line under it says how many
+  it reaches now and, apart, how many of them chose news by email; one line
+  says news is emailed only to them.
+- **The email.** A subject (the title when empty), the preview text an inbox
+  shows after it, and blocks: Heading, Paragraph (`**bold**`,
+  `[words](/a-page)` or `[words](https://…)`), Button, Picture (a site path,
+  or Upload a picture…: PNG, JPEG, WebP or GIF up to 2 MB, kept by its hash
+  and served from the site at `/mail/p/<hash>`), Model (its link: read from
+  the gallery, drawn as a card) and Divider; each moved up or down or taken
+  out. With no blocks the email is the title, the words and the link.
+- **The preview.** Their Notifications, or The email: exactly the HTML that
+  is sent (drawn by the server, the owner's own unsubscribe link where each
+  person's goes), at a desktop's width or a phone's, light or dark, with the
+  inbox line (from, subject, preview text) above it.
+- **Send me a test.** The kept draft, marked [Test], to the owner's own
+  address only (MASTER_EMAIL; the checks' pool: Resend's test inbox). The
+  same words once an hour.
+- **Sent.** The Email column says what became of each person's mail, from
+  Resend's own word (the webhook's `mail_events`): sent, delivered, opened,
+  clicked, bounced, marked spam, failed, each a count of people.
+
+| Op | Method | What | Reads / writes |
+|---|---|---|---|
+| `announce_mail_view` | POST `{title, body, link, mail}` | The email as sent, drawn now from what is typed; not audited (a read with a body) | mail_desk.sql nothing; the gallery for a model |
+| `announce_test` | POST `{id}` | The kept draft's email to the owner's own address, [Test] | announce_one; Resend (once a version an hour) |
+| `announce_picture` | POST `{type, data}` | A picture for a mail, kept by its hash; `{src: /mail/p/NAME}` | storage `mail-pictures` |
+| `announce_people` | GET `&q=` | People to pick by name, handle or email, in the announcements' own pool | mail_desk_people |
+| `announce_model` | GET `&link=` | A published model's card for a block | shared_models.directory_card |
+| `/mail/p/NAME` | GET | A mail's picture from the site, kept a year (api/people.js `mail_picture`) | storage `mail-pictures` |
+
+`supabase/mail_desk.sql` adds `announcements.mail` (the design, 24,000 bytes
+at most), widens the audience's check to take `picked`, gives
+`announce_audience` that kind (production's body otherwise), and adds
+`announce_keep_mail`, `mail_desk_people`, `mail_desk_picked`,
+`announce_mail_stats` and the `mail-pictures` bucket. Before it is applied the
+desk keeps a draft as before and says so when a design or a pick is asked.
+Proven by `tests/test_mail_desk.py` (`tests/fixtures/mail_desk/check.mjs`:
+every block and every mail kind in the template, then the ops against the
+file in a Postgres of its own), `tools/mail_desk_try.sql` on the project
+rolled back, and in a browser by `tools/web/mail_desk_flow.mjs` over a local
+relay (`--hold=announce`, MASTER_EMAIL a resend.dev throwaway).

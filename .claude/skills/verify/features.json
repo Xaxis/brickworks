@@ -191,6 +191,7 @@
         "tests/test_console3.py",
         "tests/test_gatefix.py",
         "tests/test_loop.py",
+        "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
         "tests/test_share_unknowns.py",
@@ -396,6 +397,7 @@
       "tests": [
         "tests/test_model_bases.py",
         "tests/fixtures/feedback/api_check.mjs",
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/fixtures/social/api_check.mjs",
         "tests/test_achievements.py",
@@ -407,6 +409,7 @@
         "tests/test_gallery_builds.py",
         "tests/test_library_site.py",
         "tests/test_live_smoke.py",
+        "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
@@ -438,6 +441,7 @@
         "tests/test_console3.py",
         "tests/test_feedback.py",
         "tests/test_loop.py",
+        "tests/test_mail_desk.py",
         "tests/test_owner_notify.py",
         "tests/test_saved_models_plan.py",
         "tests/test_site_lang.py",
@@ -487,6 +491,7 @@
         "tests/test_console3.py",
         "tests/test_flows_for.py",
         "tests/test_loop.py",
+        "tests/test_mail_desk.py",
         "tests/test_saved_models_plan.py",
         "tests/test_site_shell.py",
         "tests/test_social.py"
@@ -2488,6 +2493,14 @@
       "entry": "src/dev/made_with_probe.gd",
       "reach": "tools/probe.sh made_with_probe   (headless: who laid a model's parts, as the app knows it to say at publish)",
       "area": "account",
+      "tests": []
+    },
+    {
+      "id": "cli:mail desk browser flow",
+      "kind": "cli",
+      "entry": "tools/web/mail_desk_flow.mjs",
+      "reach": "heavy node --env-file=<only SUPABASE_URL, the two keys and MASTER_EMAIL=delivered+...@resend.dev> tools/web/mail_desk_flow.mjs --url=http://127.0.0.1:PORT --out=DIR   (over relay_server.mjs PORT --hold=announce with PG_MODULE, PG_BIN and a made-up NEWS_UNSUB_SECRET; never a preview or brickworks.diy: a throwaway chooses news, is found by her address and picked, the email designed in blocks with a model read from the gallery, the preview drawn light and dark, desktop and phone, kept and opened again, Send me a test to the owner's own address only, sent to the one picked; pictures at 1280 and 390, every control named; passes on \"mail_desk: all ok\")",
+      "area": "web",
       "tests": []
     },
     {
@@ -5312,6 +5325,14 @@
       "tests": []
     },
     {
+      "id": "endpoint:a mail's picture from the site",
+      "kind": "endpoint",
+      "entry": "api/_mail_desk.js",
+      "reach": "GET /mail/p/<32 hex>.<png|jpg|webp|gif>   (api/people.js ?op=mail_picture: a picture the owner uploaded for a mail, from the public mail-pictures bucket, kept by the CDN a year; tests/test_mail_desk.py)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "endpoint:the numbers a phone is warned by",
       "kind": "endpoint",
       "entry": "api/_phone.js",
@@ -6915,6 +6936,14 @@
       ]
     },
     {
+      "id": "lib:the one mail template",
+      "kind": "lib",
+      "entry": "api/_mail_template.js",
+      "reach": "python3 tools/minitest.py tests/test_mail_desk.py   (tests/fixtures/mail_desk/check.mjs: every block drawn and escaped, the owner's markup only in the desk's paragraphs, links only to a page or https, tables in a 600 px column with Outlook's fixed width, dark rules for prefers-color-scheme and Outlook.com, the hidden preheader, the foot with Unsubscribe and the address, the plain part; and every mail the site sends drawn in it: the sign-in code, the beta's, a feedback answer, news plain and designed, the comment and report digests, the owner's notifications. Pictures: heavy node tools/web/mail_shots.mjs --out=DIR, desktop and phone, light and dark)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "lib:the one name question",
       "kind": "lib",
       "entry": "src/ui/name_question.gd",
@@ -7418,6 +7447,7 @@
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
         "tests/test_loop.py",
+        "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
         "tests/test_share_unknowns.py",
@@ -7649,6 +7679,7 @@
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
         "tests/test_loop.py",
+        "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
         "tests/test_share_unknowns.py",
@@ -7795,6 +7826,7 @@
         "tests/test_console2.py",
         "tests/test_feedback.py",
         "tests/test_flows_for.py",
+        "tests/test_mail_desk.py",
         "tests/test_site_lang.py"
       ]
     },
@@ -7967,6 +7999,7 @@
       "reach": "<deployment>/settings#oc-part signed in to an account Connect made one for (never a test account's on a deployment): Your orangecheck account, Claim your orangecheck account; tools/web/docs_shots_flow.mjs --manifest=bench/results/claimlink-2026-12-05/claim_shots.json stands in every state",
       "area": "account",
       "tests": [
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
@@ -8412,6 +8445,7 @@
         "tests/fixtures/insights/loop_check.mjs",
         "tests/fixtures/insights/names_check.mjs",
         "tests/fixtures/insights/page_check.mjs",
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/fixtures/owner_notify/came_check.mjs",
         "tests/fixtures/social/api_check.mjs",
         "tests/test_booklet_follow.py",
@@ -8482,6 +8516,7 @@
       "reach": "<deployment>/settings#ways-part signed in",
       "area": "account",
       "tests": [
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
@@ -8698,6 +8733,7 @@
       "reach": "every card of a shared model: /gallery, the landing page's strip, /u/<handle>, /c/<id>, a model's remixes on /m/<id>, /profile; one renderer for the server (api/_card.js) and the browser, its picture 4:3; the gallery's sets, builds' photos and collections are the same card (web/card.js cardHtml with a set, buildCardHtml, collectionCardHtml); signed in with a collection, a card says You have N% from half its parts up, You have every part at all, nothing under half (ownedLine, ownedparts)",
       "area": "web",
       "tests": [
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_alts.py",
         "tests/test_billing_pay.py",
         "tests/test_gallery_builds.py",
@@ -9000,6 +9036,7 @@
         "tests/test_alike.py",
         "tests/test_bench.py",
         "tests/test_csv_kept.py",
+        "tests/test_mail_desk.py",
         "tests/test_pick_pairs.py",
         "tests/test_release_train.py"
       ]
@@ -9070,10 +9107,12 @@
       "area": "model-io",
       "tests": [
         "tests/fixtures/feedback/api_check.mjs",
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_achievements.py",
         "tests/test_bench.py",
         "tests/test_challenge_notices.py",
         "tests/test_feedback.py",
+        "tests/test_mail_desk.py",
         "tests/test_model_bases.py",
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
@@ -9202,6 +9241,7 @@
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
         "tests/test_loop.py",
+        "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
         "tests/test_share_unknowns.py",
@@ -9454,6 +9494,7 @@
         "tests/fixtures/feedback/api_check.mjs",
         "tests/fixtures/owner_notify/api_check.mjs",
         "tests/test_account_erase.py",
+        "tests/test_mail_desk.py",
         "tests/test_owner_notify.py"
       ]
     },
@@ -10147,6 +10188,7 @@
         "tests/fixtures/insights/loop_check.mjs",
         "tests/fixtures/insights/names_check.mjs",
         "tests/fixtures/insights/page_check.mjs",
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/fixtures/owner_notify/came_check.mjs",
         "tests/fixtures/social/api_check.mjs",
         "tests/test_booklet_follow.py",
@@ -10254,6 +10296,7 @@
       "reach": "BW_BYPASS=$VERCEL_BYPASS node tools/web/app_host_check.mjs --url=<a preview>/app --host=<ext-apps basic-host, built> --out=shots/app_host   (with .env sourced: the page in the MCP Apps reference host, drawn in 3D whatever the host hands it, turned, a part picked, Check, the instructions, the parts list, full screen, Open in Brickworks)",
       "area": "mcp",
       "tests": [
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_alts.py",
         "tests/test_billing_pay.py",
         "tests/test_gallery_builds.py",
@@ -10299,6 +10342,14 @@
       "kind": "ui",
       "entry": "web/admin-feedback.js",
       "reach": "<deployment>/admin#feedback as MASTER_EMAIL (?tests=1 the checks' own): GET /api/admin?op=feedback&kind&status&beta, ?op=feedback_file&id&file=picture|model, POST ?op=feedback_triage&id {status, note}, ?op=feedback_reply&id {words}",
+      "area": "web",
+      "tests": []
+    },
+    {
+      "id": "ui:the owner's mail desk",
+      "kind": "ui",
+      "entry": "web/admin-announce.js",
+      "reach": "/admin#announcements/write   (api/_mail_desk.js, supabase/mail_desk.sql: People you pick by name, handle or email; the email's blocks (heading, paragraph, button, picture by path or upload, model by its link, divider) moved and taken out; the preview of the server's exact HTML, desktop or phone, light or dark; Send me a test to the owner's own address only; Sent says delivered, opened, clicked, bounced from the webhook's rows; tests/test_mail_desk.py and the mail desk browser flow)",
       "area": "web",
       "tests": []
     },
@@ -10364,6 +10415,7 @@
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
         "tests/test_loop.py",
+        "tests/test_mail_desk.py",
         "tests/test_packaged_facts.py",
         "tests/test_release_train.py",
         "tests/test_share_unknowns.py",
@@ -10706,6 +10758,7 @@
       "reach": "https://brickworks.diy/settings#kinds-part signed in: a row a kind (11), a box each for Here, Push and Email (44 px), Muted models with Unmute (#muted-part); before supabase/notification_prefs.sql every box but email's not to be ticked, said so",
       "area": "web",
       "tests": [
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
@@ -10807,6 +10860,7 @@
       "reach": "https://brickworks.diy/settings#feedback signed in   (Your reports: each report with its number (#N, anchored report-N), where it stands, a tester's marked, our answers; never the owner's note)",
       "area": "web",
       "tests": [
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",
@@ -10844,10 +10898,12 @@
       "area": "web",
       "tests": [
         "tests/fixtures/feedback/api_check.mjs",
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_achievements.py",
         "tests/test_bench.py",
         "tests/test_challenge_notices.py",
         "tests/test_feedback.py",
+        "tests/test_mail_desk.py",
         "tests/test_model_bases.py",
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
@@ -10874,6 +10930,7 @@
         "tests/test_booklet_follow.py",
         "tests/test_insights.py",
         "tests/test_loop.py",
+        "tests/test_mail_desk.py",
         "tests/test_realset.py",
         "tests/test_start_abba.py"
       ]
@@ -10903,6 +10960,7 @@
       "reach": "https://brickworks.diy/settings   (settings.js: Profile, Appearance, Notifications (On this device: the push toggle, the browser's prompt only once turned on, and Install Brickworks while the browser offers it; By email), Privacy, Claude, Your reports, Sign out, Delete account)",
       "area": "web",
       "tests": [
+        "tests/fixtures/mail_desk/check.mjs",
         "tests/test_adminclaude.py",
         "tests/test_announce.py",
         "tests/test_billing_pay.py",

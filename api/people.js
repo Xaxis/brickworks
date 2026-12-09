@@ -169,7 +169,9 @@
 //                                 at brickworks.diy; elsewhere a check's own account, signed in
 //   POST ?op=news_unsubscribe&a&t a news mail's one-click unsubscribe, no sign-in (RFC 8058); GET of
 //                                 it goes to Settings, which asks (api/_announce.js)
-//   GET  ?op=designs              (session) the caller's own models' last 30
+//   GET  ?op=mail_picture&name=N  a picture the owner put in a mail (/mail/p/N), from storage,
+//                                 kept by the CDN a year: its name is its bytes' hash (api/_mail_desk.js)
+//   GET  ?op=designs             (session) the caller's own models' last 30
 //                                 days: opens, builds finished, remixes,
 //                                 comments, and who built them; &handle=X
 //                                 only when X is theirs (api/_designers.js).
@@ -299,6 +301,7 @@ import {
   setCommentsOpen,
 } from "./_comments.js";
 import { chooseNews, newsOf, newsUnsubscribe } from "./_announce.js";
+import { mailPicture } from "./_mail_desk.js";
 import {
   feed, follow, followChoice, followChoiceOf, followingOf, followsOf, getFollowing, getFollows, latest,
 } from "./_follows.js";
@@ -2218,6 +2221,8 @@ async function handler(request, response) {
       if (op === "list_csv") return await listCsv(request, response, { origin: originOf(request) });
       // A news mail's unsubscribe opened in a browser: to Settings, which asks.
       if (op === "news_unsubscribe") return await newsUnsubscribe(request, response);
+      // A picture the owner put in a mail (/mail/p/NAME, api/_mail_desk.js).
+      if (op === "mail_picture") return await mailPicture(request, response);
       // Talk, the builders' forum (api/_talk.js, supabase/talk.sql).
       if (op === "talk_page") return await talkPage(request, response, { origin: originOf(request) });
       if (op === "talk") return await talkList(request, response);
