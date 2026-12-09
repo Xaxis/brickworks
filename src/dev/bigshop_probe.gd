@@ -268,14 +268,54 @@ func _model_tab(theme: String) -> void:
 			cut.append("%s: its count in its name" % row.get_text(Outliner.NAME))
 	_check("%s: the Model tab's %d counts each stand whole in their own column (%s)" % [theme, counted,
 		", ".join(cut.slice(0, 4))], counted > 20 and cut.is_empty())
+	# The names (the lead, 12-09: "Brick 1×1 ...", "Glass for ..."): with no
+	# eye or lock at rest a part's name has its row's room, and one still too
+	# long keeps what tells it apart (PartWords.cut), never cut at its end.
+	await _frames(5)
+	var buttons_at_rest: int = 0
+	var fitted: Array[String] = []
+	var names_cut: Array[String] = []
+	var named: int = 0
+	rows = [tree.get_root()]
+	while not rows.is_empty():
+		var row: TreeItem = rows.pop_back()
+		rows.append_array(row.get_children())
+		if not row.has_meta(&"full"):
+			continue
+		named += 1
+		buttons_at_rest += row.get_button_count(Outliner.TOGGLES)
+		var text: String = row.get_text(Outliner.NAME)
+		var full: String = str(row.get_meta(&"full"))
+		var room: float = float(outliner.call("_name_room", row))
+		var wide: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		if text != full:
+			fitted.append("%s -> %s" % [full, text])
+		if wide > room + 4.0 or text.ends_with("…") or text.ends_with("...") or text.ends_with(" …"):
+			names_cut.append("%s (%.0f in %.0f)" % [text, wide, room])
+	print("  fitted names: ", "; ".join(fitted.slice(0, 12)))
+	_check("%s: no eye or lock at rest on %d part rows (%d), each name whole or fitted keeping its end (%d fitted; cut: %s)" % [
+		theme, named, buttons_at_rest, fitted.size(), ", ".join(names_cut.slice(0, 4))],
+		named > 20 and buttons_at_rest == 0 and names_cut.is_empty())
 	var first_kind: TreeItem = null
 	for row: TreeItem in tree.get_root().get_children():
 		if str(row.get_metadata(0)).begins_with(Outliner.KIND):
 			first_kind = row
 			break
-	_check("%s: a kind's row has its eye and its lock beside its count" % theme,
-		first_kind != null and first_kind.get_button_count(Outliner.TOGGLES) == 2)
+	# Under the pointer, the row's eye and lock beside its count, its name
+	# giving way to them.
+	var hovered: TreeItem = first_kind
+	for row: TreeItem in tree.get_root().get_children():
+		if row.has_meta(&"full") and row.get_text(Outliner.NAME) != str(row.get_meta(&"full")):
+			hovered = row
+			break
+	outliner.hover(hovered)
+	await _frames(3)
+	var hovered_text: String = hovered.get_text(Outliner.NAME) if hovered != null else ""
+	_check("%s: the row under the pointer has its eye and its lock beside its count (\"%s\")" % [theme,
+		hovered_text], hovered != null and hovered.get_button_count(Outliner.TOGGLES) == 2
+		and not hovered_text.ends_with("…") and not hovered_text.ends_with("..."))
 	await _picture(theme, "shop_model_tab")
+	outliner.hover(null)
 
 
 func _steps_tab(theme: String) -> void:
