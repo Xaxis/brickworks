@@ -8301,6 +8301,13 @@
     },
     {
       "kind": "cli",
+      "label": "toolslot probe",
+      "entry": "src/dev/toolslot_probe.gd",
+      "reach": "PROBE_SIZE=1440x900 tools/probe.sh toolslot_probe --pictures=DIR (and PROBE_SIZE=390x844 ... --phone): Simulate, Motions, Stress and Comments each the right column's tab named for the tool with its x, the parts still open, the model at least 780 of 1440, one column width for every tool, their words plain first, Comments beside the model with Post; on a phone each a Sheet with its grip (uxfixK)",
+      "area": "design-system"
+    },
+    {
+      "kind": "cli",
       "label": "start scale probe",
       "entry": "src/dev/start_scale_probe.gd",
       "reach": "tools/probe.sh start_scale_probe -- --pictures=DIR   (windowed, 4200x2700 as 1400x900 at 3x, then 2800x1800 as 1400x900 at 2x in a run of its own; --ratio=N one alone: built and its first frame drawn within 180 s at that density, the theme's follower at it, no error said, the density to 1x and back with none; fails on lookrules2's centre_words with Stack overflow)",

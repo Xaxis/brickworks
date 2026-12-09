@@ -670,8 +670,13 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   word (`LaidOut.hold_a_word`), the colours' "Only parts made in it" one line
   where the window leaves it room (its `whole`); a phone's row drops its words, then shrinks
   its pictures (`PhoneShell._share_row`); a sheet's tiles go fewer to a line
-  (`Sheet._fewer_columns`). `wide150 probe` (windowed) walks en/de/fr/es at
-  both sizes at 320, 390, 768, 1024 and 1280 wide, desktop and `--phone`.
+  (`Sheet._fewer_columns`), More's two across where a word would break
+  (`PhoneShell._more_columns`); a phone's top bar gives Redo, then Share's
+  word, to the name (`PhoneShell._share_top`), and the name is cut again as
+  its field narrows (`DocTabs.show_name`). `wide150 probe` (windowed) walks
+  en/de/fr/es at both sizes; 320 and 390 wide are laid out as a browser lays
+  them out, a phone's, 768, 1024 and 1280 the desktop's (its frame is laid out
+  from 760 x 560, reds5), `--phone` a tablet's.
 - `one command registry` (`src/core/commands.gd`, cmdregistry 2026-12-06):
   every command once, as a `Commands.Command` record (words, help, icon, key,
   group, run, can, ticked) bound in `Shell._define`, and every place it shows

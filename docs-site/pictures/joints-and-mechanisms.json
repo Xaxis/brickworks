@@ -125,7 +125,7 @@
    ],
    "width": 1200,
    "settle": 40,
-   "alt": "Simulate mechanism on a kart driven from its steering wheel: the panel down the left saying what turns and how fast, that the steering goes all the way round with nothing meeting, and whether the kart stands, and the kart with its footprint drawn on the floor.",
+   "alt": "Simulate mechanism on a kart driven from its steering wheel: the Simulate tab down the right saying first, in a sentence, whether it turns freely, then what turns and how fast, and the kart with its footprint drawn on the floor.",
    "caption": "Simulate mechanism turns the train from the part you choose, and finds whether anything stops it.",
    "features": [
     "ui:simulate mechanism",
@@ -147,7 +147,7 @@
    ],
    "crop": "@opened",
    "pad": 0,
-   "alt": "The Motions panel for a kart: no motions yet, three suggested from what moves (Steer left and right, Turn the gears, Drive and turn left), each with Keep, and New motion.",
+   "alt": "The Motions tab of the right-hand column for a kart: no motions yet, three suggested from what moves (Steer left and right, Turn the gears, Drive and turn left), each with Keep, and New motion.",
    "caption": "Build › Motions… suggests motions from what moves in the model.",
    "features": [
     "ui:motions panel"

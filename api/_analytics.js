@@ -47,12 +47,15 @@ const MAX_BODY = 32768;
 // (inreview H1): a row is people's only when it came to one of these.
 const LIVE = new Set(["brickworks.diy", "www.brickworks.diy"]);
 
-/// The secret an account's hash is keyed with: the deployment's
-/// VIEW_SECRET, which shared views' signatures already keep stable (a new
-/// one would start every account's history anew), under a prefix of its
-/// own. None: accounts are not told apart.
+/// The secret an account's hash is keyed with, under a prefix of its own:
+/// the deployment's VIEW_SECRET, else the service key, as shared views'
+/// signatures and plans' places already fall back (api/_builds.js,
+/// api/plans.js). Without the fallback the live site, which has no
+/// VIEW_SECRET, never told one account from another: no visit joined its
+/// account and no save was ever counted (growth1, 12-09). A VIEW_SECRET set
+/// later starts every account's history anew.
 function secret() {
-  return process.env.VIEW_SECRET || "";
+  return process.env.VIEW_SECRET || process.env.SUPABASE_SECRET_KEY || "";
 }
 
 /// [id]'s hash as the rows keep it (24 hex characters), or null.
@@ -341,7 +344,7 @@ export async function forgetAccount(id) {
 /// when it joined and its plan (owner, pro, tester or free). Read by the
 /// console's People (api/_console.js), imported only here, so a beacon never
 /// loads it. With [unhashed], those the server cannot hash too (no
-/// VIEW_SECRET), h null: the loop's social half needs only their ids.
+/// secret at all), h null: the loop's social half needs only their ids.
 export async function accountsOf(tests, { unhashed = false } = {}) {
   const { people } = await import("./_console.js");
   const read = await people(tests);
