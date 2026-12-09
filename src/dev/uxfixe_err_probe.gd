@@ -112,6 +112,8 @@ func _run() -> void:
 		quit(1)
 		return
 	ShellPrefs.kept_by_a_check = true
+	# This check is about being offline: the app hears the answers (Online).
+	Online.heard_by_a_check = true
 	OS.set_environment("BRICKWORKS_API", "http://127.0.0.1:%d" % PORT)
 	_listen()
 	process_frame.connect(_serve)

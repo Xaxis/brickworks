@@ -21,6 +21,15 @@ signal changed(offline: bool)
 var offline: bool = false
 var _listening: JavaScriptObject = null
 
+## Set by a check about being offline (uxfixe_err_probe). Two hundred probes
+## and the docs' pictures point Brickworks at a port nobody answers
+## (BRICKWORKS_API) only to keep the live site out of them: heard, each came
+## up offline, an Offline mark in its app bar and the bell's dot lit, its
+## pictures not the app a person online sees. Under --script the answers say
+## nothing unless this is on, as a probe's settings are not kept unless
+## ShellPrefs.kept_by_a_check is.
+static var heard_by_a_check: bool = false
+
 
 ## The one the app keeps, on its tree (TreeKept: a static's object kept the
 ## app's lambdas past the tree).
@@ -46,6 +55,8 @@ static func set_offline(now: bool) -> void:
 ## be reached.
 static func heard(url: String, done: Array) -> void:
 	if done.size() < 2 or not ours(url):
+		return
+	if not heard_by_a_check and OS.get_cmdline_args().has("--script"):
 		return
 	var result: int = int(done[0])
 	if result in [HTTPRequest.RESULT_CANT_CONNECT, HTTPRequest.RESULT_CANT_RESOLVE,
