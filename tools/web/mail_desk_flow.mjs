@@ -173,15 +173,35 @@ try {
   const dark = await page.evaluate(() => getComputedStyle(document.querySelector("#announce-mail-frame iframe").contentDocument.querySelector(".bw-card")).backgroundColor);
   check("3. Dark draws the email's dark rules", light === "rgb(255, 255, 255)" && dark === "rgb(21, 23, 27)", `${light} / ${dark}`);
   await shot(page, "desk-1280-dark-mail.png", true);
-  await page.click('#announce-width [data-width="phone"]');
-  await page.waitForTimeout(800);
-  const phoneWide = await page.evaluate(() => document.querySelector("#announce-mail-frame").getBoundingClientRect().width);
-  check("3. Phone narrows the frame to a phone's width", phoneWide <= 392, phoneWide);
-  await shot(page, "desk-1280-phone-dark.png", true);
+  // Both at their true sizes, never scaled: the desktop's 600 px column (its
+  // frame 624 with the margins) and the phone's 375.
+  const sizes = await page.evaluate(() => ["announce-mail-frame", "announce-mail-phone"].map((id) => {
+    const frame = document.getElementById(id).querySelector("iframe");
+    const card = frame.contentDocument?.querySelector(".bw-card");
+    return { frame: frame.clientWidth, card: card?.getBoundingClientRect().width || 0, scaled: getComputedStyle(frame).transform !== "none" };
+  }));
+  check("3. the desktop and the phone at their true sizes, never scaled: the 600 px column and a 375 px phone",
+    sizes[0].frame === 624 && Math.round(sizes[0].card) === 600 && sizes[1].frame === 375 && sizes[1].card > 300 && sizes[1].card < 375
+    && !sizes[0].scaled && !sizes[1].scaled, JSON.stringify(sizes));
+  const plain = await fetch(`${site}/api/admin?op=announce_mail_view`, { method: "POST", headers: { "content-type": "application/json",
+    authorization: `Bearer ${owner.access_token}` }, body: JSON.stringify({ title: "T", body: "", link: "",
+    mail: { subject: "S", blocks: [{ type: "paragraph", text: "The **parts browser**: [try it](/app)." }] } }) })
+    .then((reply) => reply.json()).then((said) => String(said.text || ""), () => "");
+  check("3. a paragraph's marks are drawn in the HTML and come out clean in the plain part", /The parts browser: try it \(https:\/\/brickworks\.diy\/app\)\./.test(plain)
+    && !/\*\*|\]\(/.test(plain), plain.slice(0, 200));
   await page.click('#announce-scheme [data-scheme="light"]');
-  await page.click('#announce-width [data-width="desktop"]');
   await page.waitForTimeout(800);
   await shot(page, "desk-1280-light.png", true);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(800);
+  const beside = await page.evaluate(() => {
+    const a = document.getElementById("announce-mail-frame").getBoundingClientRect();
+    const b = document.getElementById("announce-mail-phone").getBoundingClientRect();
+    return { side: b.left >= a.right && Math.abs(b.top - a.top) < 4, a: Math.round(a.width), b: Math.round(b.width) };
+  });
+  check("3. at 1440 the desktop and the phone side by side", beside.side, JSON.stringify(beside));
+  await shot(page, "desk-1440-light.png", true);
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   // 4. Kept, and opened again.
   await page.click('#announce-form button[type="submit"]');
@@ -206,7 +226,8 @@ try {
   await shot(page, "desk-1280-review.png");
   await page.click('#announce-sheet button.cta:has-text("Send now")');
   check("6. sent: to the one person picked", await until(page, () => /Sent to 1 person/.test(document.getElementById("announce-note")?.textContent || ""),
-    null, 30000), await textOf(page, "#announce-note"));
+    null, 30000), `${await textOf(page, "#announce-note")} | sheet: ${await textOf(page, "#announce-sheet-body p.note[role=status]")} | errors: `
+    + `${errors.join(" / ").slice(0, 300)}`);
   await page.goto(`${site}/admin#announcements/sent`, { waitUntil: "load" });
   await until(page, (row) => document.getElementById(`announce-${row}`), id, 30000);
   check("6. on Sent, for 1 picked", /1 picked/.test(await textOf(page, `#announce-${id}`)), await textOf(page, `#announce-${id}`));
@@ -226,12 +247,23 @@ try {
   await context.close();
   for (const theme of ["light", "dark"]) {
     const at = await open("#announcements/write", { size: "phone", theme, who: owner });
-    await at.page.click(`#announce-draft-${id} button`).catch(() => {});
+    await at.page.fill('#announce-form [name="title"]', "On a phone");
     await at.page.selectOption("#announce-kind", "picked").catch(() => {});
     await at.page.click("[data-add=heading]");
+    await at.page.fill("#announce-blocks > li:nth-child(1) input", "Written on a phone");
+    await at.page.click("[data-add=button]");
+    await at.page.fill("#announce-blocks > li:nth-child(2) .two label:nth-child(1) input", "Open the studio");
+    await at.page.fill("#announce-blocks > li:nth-child(2) .two label:nth-child(2) input", "/app");
+    if (theme === "dark") await at.page.click('#announce-scheme [data-scheme="dark"]');
     await at.page.click('#announce-show [data-show="mail"]');
-    await at.page.waitForTimeout(1500);
-    check(`7. the phone (${theme}): nothing sideways`, !(await sideways(at.page)));
+    await until(at.page, () => !document.getElementById("announce-mail-phone")?.hidden, null, 20000);
+    await at.page.waitForTimeout(1000);
+    const held = await at.page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: innerWidth,
+      phone: document.querySelector("#announce-mail-phone iframe").clientWidth, desk: document.querySelector("#announce-mail-frame iframe").clientWidth,
+      hidden: document.getElementById("announce-mail-phone").hidden, said: document.getElementById("announce-mail-said")?.textContent }));
+    check(`7. the phone (${theme}): nothing sideways, each frame at its size in its own place`, held.doc <= held.win + 1 && held.phone === 375
+      && held.desk === 624, JSON.stringify(held));
+    await at.page.evaluate(() => document.getElementById("announce-mail-phone").scrollIntoView());
     await shot(at.page, `desk-390-${theme}.png`, true);
     await at.context.close();
   }

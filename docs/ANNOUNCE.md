@@ -203,8 +203,12 @@ docs/ADMIN.md § The mail desk has its ops.
   and the desk says the rule in one line. Picking someone by hand does not mail them unless they chose
   news.
 - **The preview is the server's HTML**, drawn as the owner types (a read, not audited), with the owner's
-  own unsubscribe link where each person's goes. Desktop or phone; light or dark (the frame draws the
-  dark rules always or never, as a mail app in that mode does).
+  own unsubscribe link where each person's goes, at its true sizes: a desktop mail app's 600 px column
+  beside a 375 px phone, never scaled (the phone under it where the console is narrower than both);
+  light or dark (the frames draw the dark rules always or never, as a mail app in that mode does).
+- **The postal address** at a news mail's foot is the owner's, set under Settings, and never a stand-in:
+  with none set, a send with the email ticked is refused with that reason, the desk and Review say so
+  first, and a scheduled one's mail waits until it is set.
 - **Send me a test** goes to the owner's own address only (MASTER_EMAIL; on a preview or with ?tests=1,
   Resend's test inbox), marked [Test], the same words once an hour (Resend's idempotency key).
 - **Pictures** come from the site (a path) or are uploaded (PNG, JPEG, WebP, GIF, 2 MB at most), kept in

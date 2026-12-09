@@ -350,6 +350,12 @@ try {
     const kept = (await act("announce_keep", { title: "Big news", body: "Something new.", link: "/gallery", audience: { kind: "everyone" },
       email: true }, live)).json.announcement;
     const looked = await read({ op: "announce_preview", words: JSON.stringify({ title: "Big news", audience: { kind: "everyone" }, email: true }) }, live);
+    // News by email carries the owner's postal address (mailer1): with none
+    // set under Settings, the send is refused in words and nothing goes.
+    const noAddress = await act("announce_send", { id: kept.id, hash: kept.hash, changed_at: kept.changed_at }, live);
+    out.no_address = { status: noAddress.status, said: noAddress.json?.error || "", batches: batches.length,
+      still: (await db.call("announce_one", { p_id: kept.id, p_test: false }))?.status };
+    await act("announce_mail_address", { address: "Brickworks\n1 Main Street" }, live);
     const sent = await act("announce_send", { id: kept.id, hash: kept.hash, changed_at: kept.changed_at }, live);
     const mailed = batches.flatMap((one) => one.mails);
     const mail = mailed[0];
@@ -667,6 +673,8 @@ try {
     out.fix.l6 = { long: long.status, five: five.status, set: set.status, shown, html: mail.html.includes("Brickworks<br>1 &lt;Main&gt; St<br>Springfield"),
       text: mail.text.includes("Brickworks\n1 <Main> St\nSpringfield"), bare: !bare.html.includes("Springfield") && !bare.text.includes("Springfield"),
       sent_has: Boolean(sentMail?.html.includes("Springfield")), cleared: [cleared.status, (await read({ op: "announce" }, live)).json.address] };
+    // Set again: news by email is refused without one (mailer1), and what follows sends news.
+    await act("announce_mail_address", { address: "Brickworks\n1 Main Street" }, live);
   }
   // A batch Resend refused, then the words edited: the next try is a new key.
   {
