@@ -1251,6 +1251,14 @@ func _part_names(code: String) -> void:
 	var right: SideDock = _main.get("_props_dock")
 	var right_was: bool = right.is_open()
 	right.set_open(true, false)
+	# The dialogs' walk opened Build together, which since uxfixJ is the
+	# column's Together tab, kept chosen until its Inspector tab is pressed:
+	# pressed, as a person goes back to what is selected.
+	var frame: Node = _main.get("_frame")
+	var panel: Control = frame.get("inspector") if frame != null else null
+	if panel != null and panel.has_method(&"chosen") and str(panel.call("chosen")) != "Inspector":
+		((panel.get("tabs") as Dictionary)["Inspector"] as Button).pressed.emit()
+		await _frames(4)
 	for brick: int in [_brick, print_brick]:
 		builder.select_brick(brick, false)
 		await _frames(6)
