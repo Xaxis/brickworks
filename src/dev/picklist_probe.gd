@@ -229,7 +229,9 @@ func _the_car() -> void:
 		% [row_is.position, row_was.position],
 		row != null and row_is.position.is_equal_approx(row_was.position)
 			and note != null and note.get_global_rect().position.y >= row_is.position.y)
-	var header_right: float = button.get_global_rect().end.x
+	# The header's last button is Buy or export now; its rows are a popover's,
+	# placed by BwPopover inside the window, not the panel's header.
+	var header_right: float = (menu if menu != null else button).get_global_rect().end.x
 	var panel_right: float = panel.get_global_rect().end.x
 	_check("its header's buttons are inside the panel (the last ends at %.0f, the panel at %.0f)"
 		% [header_right, panel_right], header_right <= panel_right + 0.5)
@@ -326,6 +328,12 @@ func _bricklink() -> void:
 	# Used, the main list, no email: the tags BrickLink reads as those left out.
 	wants.pressed.emit()
 	await _frames(5)
+	# The question asked again is a dialog of its own: its fields read again.
+	var again: Dictionary = panel.controls_by_name()
+	condition = again.get("bricklink_condition")
+	into = again.get("bricklink_list")
+	notify = again.get("bricklink_notify")
+	save = again.get("bricklink_save")
 	_check("opened again, it shows the choice kept (%s, \"%s\", %s)" % [
 		condition.get_item_text(condition.selected), into.text, notify.button_pressed],
 		condition.selected == 1 and into.text == "1234567" and notify.button_pressed)
@@ -342,6 +350,8 @@ func _bricklink() -> void:
 		_all(_items(xml), {"CONDITION": "U", "NOTIFY": "", "WANTEDLISTID": ""}))
 	wants.pressed.emit()
 	await _frames(5)
+	condition = panel.controls_by_name().get("bricklink_condition")
+	save = panel.controls_by_name().get("bricklink_save")
 	condition.select(0)
 	condition.item_selected.emit(0)
 	DirAccess.remove_absolute(file)
