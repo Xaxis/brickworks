@@ -1765,6 +1765,18 @@
 					"tip": "Comments pinned to the model's parts, kept with it, and a new one on the part selected"
 				},
 				{
+					"name": "challenge",
+					"words": "This month's challenge…",
+					"key": "",
+					"tip": "The challenge open now: its rules ticked on this model as you build, and Publish to enter"
+				},
+				{
+					"name": "challenge_enter",
+					"words": "Enter the challenge…",
+					"key": "",
+					"tip": "Open Share: Enter there publishes and enters it in one press"
+				},
+				{
 					"line": true
 				},
 				{
@@ -1791,7 +1803,7 @@
 				{
 					"name": "settings",
 					"words": "Settings…",
-					"key": ",",
+					"key": "Ctrl+,",
 					"tip": "Which way the wheel zooms, and what the middle button does"
 				},
 				{
@@ -1820,7 +1832,7 @@
 				{
 					"name": "search_parts",
 					"words": "Search the parts",
-					"key": "",
+					"key": "/",
 					"tip": "Type a part's name or number to find it in the parts"
 				},
 				{
@@ -2265,6 +2277,8 @@
 		"together": "",
 		"comments": "",
 		"together_point": "alt-W",
+		"challenge": "",
+		"challenge_enter": "",
 		"clear": "",
 		"account": "",
 		"quit": "Ctrl-Q",
@@ -2470,7 +2484,7 @@
 		"hidden_colours": "",
 		"reseat": "",
 		"connector": "",
-		"settings": ",",
+		"settings": "Ctrl-,",
 		"sound": "",
 		"sound_settings": "",
 		"keys": "F1",

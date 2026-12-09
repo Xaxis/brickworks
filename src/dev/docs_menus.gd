@@ -95,6 +95,8 @@ func _items(names: Array, commands: Dictionary, titles: Dictionary) -> Array:
 				continue
 			# Its key as the app's own keys have it, as its row shows it: Alt-C
 			# for Same colour is the app's preset's, not the command's own.
-			out.append({"name": item, "words": command.words, "key": Shell.key_text(Keymap.key_of(item)),
+			# A command a key of the keys' own does says that key (Keymap.SAME_AS:
+			# Search the parts, /), as its menu row does.
+			out.append({"name": item, "words": command.words, "key": Shell.key_text(Keymap.shown_key(item)),
 				"tip": command.tip})
 	return out
