@@ -480,29 +480,7 @@ func _say(colour: Color) -> String:
 func _picture() -> Image:
 	await _frames(3)
 	await RenderingServer.frame_post_draw
-	var picture: Image = root.get_texture().get_image()
-	# A frame read back before the window drew it is one colour, black: on a
-	# loaded box Keys' picture was, and four panels' buttons read 1.0:1 off
-	# it (designreds, 12-09). Read again a few frames on.
-	for _again: int in 6:
-		if not _blank(picture):
-			break
-		await _frames(10)
-		await RenderingServer.frame_post_draw
-		picture = root.get_texture().get_image()
-	return picture
-
-
-## Whether [param picture] is one colour all over, read on a 12 x 12 grid.
-static func _blank(picture: Image) -> bool:
-	var first: Color = picture.get_pixel(0, 0)
-	for gy: int in 12:
-		for gx: int in 12:
-			var c: Color = picture.get_pixel(int((gx + 0.5) * picture.get_width() / 12.0),
-				int((gy + 0.5) * picture.get_height() / 12.0))
-			if absf(c.r - first.r) + absf(c.g - first.g) + absf(c.b - first.b) > 0.06:
-				return false
-	return true
+	return root.get_texture().get_image()
 
 
 ## The pixel at [param point], in the root's own units.

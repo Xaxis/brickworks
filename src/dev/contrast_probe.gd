@@ -14,11 +14,9 @@
 ## own pixels:
 ##
 ##   its boundary or its fill against the face round it (WCAG 1.4.11, at
-##   least 3:1) where nothing else shows it: a swatch or a bare box (a
-##   button with words or a picture is told by them, and WCAG asks no
-##   boundary of it: its edge is the line role's hairline, designreds);
+##   least 3:1), where it has one: a flat button is its words or its
+##   picture, and those are judged against the face instead;
 ##   its words against its fill (at least 4.5:1), or its picture (3:1);
-##   a dropdown's arrow against its fill (3:1, WCAG's "Dropdown indicator");
 ##   in a dialog with more than one button, the default (OK) one told apart
 ##   from the rest: its boundary or fill at least 3:1 from theirs.
 ##
@@ -189,9 +187,6 @@ func _judge_here(holder: Window, what: String, under: Node = null) -> void:
 	if "--every" in OS.get_cmdline_user_args():
 		for said: String in wrong:
 			print("    NOT %s" % said)
-	# What failed, pictured as it was read (--shots), to look at.
-	if not wrong.is_empty():
-		await _shot("not_%02d_%s" % [_windows, what.to_snake_case().validate_filename().left(40)], picture)
 	_check("%s: %d button(s) seen and read%s" % [what, found.size(),
 		"" if wrong.is_empty() else "; %d not: %s" % [wrong.size(), "; ".join(wrong.slice(0, 6))]],
 		wrong.is_empty())
@@ -270,28 +265,11 @@ func _judge(picture: Image, button: BaseButton, rect: Rect2, others: Array[Rect2
 	if "--every" in OS.get_cmdline_user_args():
 		print("    %s: edge %.2f, content %.2f, flat %s, at %s" % [name, face_contrast,
 			_content(picture, rect, fill), flat, rect])
-	# Its boundary is what shows it only where nothing else does (WCAG 1.4.11,
-	# "Boundaries": it "does not require that controls have a visual boundary
-	# indicating the hit area"; "A button does not need an additional
-	# contrasting border or background" where its words show it). A swatch or
-	# a bare box is its face alone, and that face is held to 3:1. A button
-	# with words or a picture, its own or one drawn in it (the figure
-	# builder's parts), is told by them at 3:1 and more, judged below; its
-	# edge is the line role's calm hairline (lookrules, 12-07: the owner
-	# called the 3:1 grey outlines round every button wrong). designreds,
-	# 12-09: 196 buttons failed here for that edge alone.
-	if not flat and not marked and content < 3.0 and face_contrast < 3.0:
+	if not flat and face_contrast < 3.0:
 		return "%s: its edge %.1f:1 on #%s" % [name, face_contrast, face.to_html(false)]
 	# A swatch is its colour, which its edge has said.
 	if not marked:
 		return ""
-	# A dropdown is told by its arrow, which WCAG holds to 3:1 ("Dropdown
-	# indicator"): the arrow at its right end, against its fill.
-	if button is OptionButton:
-		var arrow := Rect2(rect.end.x - 26.0, rect.position.y + 3.0, 22.0, maxf(rect.size.y - 6.0, 1.0))
-		var told: float = _content_in(picture, arrow, fill)
-		if told < 3.0:
-			return "%s: its arrow %.1f:1" % [name, told]
 	# Its words in their own colour on its fill, as WCAG measures them (a
 	# small font's softened pixels never reach it); and drawn, which the
 	# pixels say.
@@ -321,12 +299,8 @@ static func _has_face(style: StyleBox) -> bool:
 ## The most any pixel of [param rect]'s inside stands out from [param fill]:
 ## its words or its picture.
 func _content(picture: Image, rect: Rect2, fill: Color) -> float:
-	return _content_in(picture, rect.grow(-3), fill)
-
-
-## The most any pixel of [param inner] stands out from [param fill].
-func _content_in(picture: Image, inner: Rect2, fill: Color) -> float:
 	var content: float = 1.0
+	var inner: Rect2 = rect.grow(-3)
 	var y: float = inner.position.y
 	while y < inner.end.y:
 		var x: float = inner.position.x
