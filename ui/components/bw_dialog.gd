@@ -417,6 +417,18 @@ func hold_foot(control: Control) -> void:
 	_held_foot = control
 
 
+## Stand under [param control] while it is up, as [member anchor] puts it
+## (no dim, a click beside it puts it away), or centred over the dim again
+## with null: a task whose result is looked at beside it once it is done
+## (Brickify, its build framed in plain view).
+func stand_under(control: Control) -> void:
+	anchor = control
+	if not is_node_ready() or not is_shown():
+		return
+	_scrim.visible = dim and not anchored()
+	_refit()
+
+
 ## The foot [method hold_foot] gave it, or null.
 func held_foot() -> Control:
 	return _held_foot if is_instance_valid(_held_foot) else null

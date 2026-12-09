@@ -22006,3 +22006,79 @@ msgstr "%s de ce qu'il peut"
 
 msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
 msgstr "contraintes : le rouge porte plus qu'il ne peut, l'orange plus de la moitié — pointez une pièce pour voir ce qu'elle porte"
+
+msgid "Style name"
+msgstr "Nom du style"
+
+msgid "Save style"
+msgstr "Enregistrer le style"
+
+msgid "Name the style first"
+msgstr "Nommez d’abord le style"
+
+msgid "%"
+msgstr "%"
+
+msgid "px"
+msgstr "px"
+
+msgid "Take back what was changed here since Page setup opened"
+msgstr "Annuler ce qui a été changé ici depuis l’ouverture de la mise en page"
+
+msgid "Keep the page as it is set up now"
+msgstr "Garder la page telle qu’elle est mise en page maintenant"
+
+msgid "Page setup cancelled: %d change taken back"
+msgid_plural "Page setup cancelled: %d changes taken back"
+msgstr[0] "Mise en page annulée : %d changement défait"
+msgstr[1] "Mise en page annulée : %d changements défaits"
+
+msgid "Brickify “%s”"
+msgstr "Transformer « %s » en briques"
+
+msgid "“%s” is down"
+msgstr "« %s » est posé"
+
+msgid "Put the panel away; the build stays as it is"
+msgstr "Fermer le panneau ; la construction reste telle quelle"
+
+msgid "This step"
+msgstr "Cette étape"
+
+msgid "How the step the timeline is on prints: its view, its page, its parts list"
+msgstr "Comment s’imprime l’étape de la frise : sa vue, sa page, sa liste de pièces"
+
+msgid "Lay out this page…"
+msgstr "Mettre cette page en forme à la main…"
+
+msgid "Save as PDF"
+msgstr "Enregistrer en PDF"
+
+msgid "Print"
+msgstr "Imprimer"
+
+msgid "Save pages as PNG"
+msgstr "Enregistrer les pages en PNG"
+
+msgid "Save as a web page"
+msgstr "Enregistrer comme page web"
+
+msgid "Save as a web page, a step a page"
+msgstr "Enregistrer comme page web, une étape par page"
+
+msgid "Open in a new tab"
+msgstr "Ouvrir dans un nouvel onglet"
+
+msgid "The booklet as pictures or a web page, or open to read in a tab of its own"
+msgstr "Le livret en images ou en page web, ou ouvert pour le lire dans son propre onglet"
+
+msgid "The booklet as a PDF, every page as it prints, to keep or send"
+msgstr "Le livret en PDF, chaque page telle qu’imprimée, à garder ou envoyer"
+
+msgid "These steps as a printed booklet, pictures and parts included"
+msgstr "Ces étapes en livret imprimé, images et pièces comprises"
+
+msgid "The booklet is ready, %d step"
+msgid_plural "The booklet is ready, %d steps"
+msgstr[0] "Le livret est prêt, %d étape"
+msgstr[1] "Le livret est prêt, %d étapes"
