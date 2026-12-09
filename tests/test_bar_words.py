@@ -275,6 +275,11 @@ RETURNS = {
                                     "_gif", "_mp4"],
     "src/main.gd": ["_export_booklet", "_booklet_pdf_said", "save_booklet_as",
                     "_save_booklet_html", "_open_booklet"],
+    # The booklet's page commands, the page editor and edit_booklet say what
+    # Shell.change_look answers (reds6): its refusals, and the history's words
+    # raised at its last return (test_booklet_lines_are_raised_once_recorded).
+    "src/ui/shell.gd": ["_change_look_now", "_held_refusal", "_steps_wait"],
+    "src/assembly/booklet_looks.gd": ["name_refused"],
 }
 # A file's own constants that are said as they are (Download.DOWNLOADED); None
 # for every one.
@@ -459,3 +464,22 @@ def test_every_returned_and_progress_line_is_a_sentence() -> None:
     for path, calls in PROGRESS.items():
         bad += _sentence_faults(path, progress_words((ROOT / path).read_text(encoding="utf-8"), calls))
     assert not bad, "\n".join(bad)
+
+
+def test_booklet_lines_are_raised_once_recorded() -> None:
+    """A booklet look's words are the history's, lowercase after "Undid: "
+    ("hid step 1's parts list", polish6), and the status line's, a sentence:
+    change_look records them as they are and answers them raised. Every
+    answer of _change_look_now is a literal the test above reads or the
+    recorded words raised: none goes out lowercase by another way (reds6:
+    "step 3 turned to 45°" reached the status line as it was recorded)."""
+    text = (ROOT / "src/ui/shell.gd").read_text(encoding="utf-8")
+    (_, body), = _bodies(text, ["_change_look_now"])
+    # Its own returns, each on a line of its own (a lambda's is on its func's line).
+    answers = [m.group(1).strip() for m in re.finditer(r"^\t+return\s+(.+)$", body, re.M)]
+    assert "_as_sentence(words)" in answers, answers
+    loose = [a for a in answers if not a.startswith('"') and a not in (
+        "_as_sentence(words)", "waits", "refused", "held")]
+    assert not loose, loose
+    raised = re.search(r"static func _as_sentence\(words: String\) -> String:\n\treturn (.+)\n", text)
+    assert raised and raised.group(1) == "words.left(1).to_upper() + words.substr(1)", raised

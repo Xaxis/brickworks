@@ -306,7 +306,7 @@ static func name_refused(value: Variant) -> String:
 		return ""
 	for at: int in text.length():
 		if not _is_space(text.unicode_at(at)):
-			return "that name has only characters that draw nothing (zero-width spaces, " \
+			return "That name has only characters that draw nothing (zero-width spaces, " \
 				+ "joiners, direction marks): give it a letter or sign you can see"
 	return ""
 

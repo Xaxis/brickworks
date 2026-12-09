@@ -3904,7 +3904,7 @@ func change_look(op: String, at: Instructions.Step, fields: Dictionary = {}) -> 
 
 func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> String:
 	if read_only:
-		return "this model is open to look at, not to change"
+		return "This model is open to look at, not to change"
 	var waits: String = _steps_wait()
 	if not waits.is_empty():
 		return waits
@@ -3932,7 +3932,7 @@ func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> 
 	var step: int = int(where[1])
 	if step < 0:
 		_take_back(undo)
-		return "this step has no parts of its own to set"
+		return "This step has no parts of its own to set"
 	var name: String = BookletLooks.key(BookletLooks.definition_of(section), step)
 	var own: Dictionary = BookletLooks.of(world, section, step)
 	# A page a lock holds is changed by nothing until it is unlocked: the
@@ -3966,7 +3966,7 @@ func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> 
 				var unit: String = _attached(at, section)
 				if unit.is_empty():
 					_take_back(undo)
-					return "step %d puts no sub-assembly on" % number
+					return "Step %d puts no sub-assembly on" % number
 				undo.append_array(BookletLooks.change(world,
 					BookletLooks.definition_of(unit) + "|*", {"callout": fields["callout"]}))
 				fields = fields.duplicate()
@@ -4048,7 +4048,7 @@ func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> 
 			var unit: String = _attached(at, section)
 			if unit.is_empty():
 				_take_back(undo)
-				return "step %d puts no sub-assembly on" % number
+				return "Step %d puts no sub-assembly on" % number
 			var on: bool = BookletLooks.callout_on(world, unit)
 			target = BookletLooks.definition_of(unit) + "|*"
 			change = {"callout": not on}
@@ -4062,7 +4062,7 @@ func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> 
 			var axis: String = str(fields.get("axis", ""))
 			if not axis in ["x", "y"]:
 				_take_back(undo)
-				return "a guide is upright (axis x) or across (axis y)"
+				return "A guide is upright (axis x) or across (axis y)"
 			var kept: Dictionary = BookletLooks.guides(world)
 			var lines: Array = kept[axis]
 			if fields.get("was") != null:
@@ -4103,7 +4103,7 @@ func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> 
 			var item: String = str(fields.get("item", ""))
 			if not BookletLooks.ITEMS.has(item):
 				_take_back(undo)
-				return "the items of a step's page are %s" % ", ".join(BookletLooks.ITEMS.keys())
+				return "The items of a step's page are %s" % ", ".join(BookletLooks.ITEMS.keys())
 			var place: Dictionary = (own.get("place", {}) as Dictionary).duplicate(true)
 			var spot: Variant = fields.get("at")
 			if spot is Array and (spot as Array).size() >= int(BookletLooks.ITEMS[item]):
@@ -4129,7 +4129,7 @@ func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> 
 				var said: String = str(fields.get("text", "")).strip_edges()
 				if said.is_empty():
 					_take_back(undo)
-					return "say the words to put on the page"
+					return "Say the words to put on the page"
 				notes.append({"text": said, "at": spot,
 					"size": clampf(float(fields.get("size", 4.0)), 1.5, 40.0)})
 				words = "words put on step %d's page" % number
@@ -4137,12 +4137,12 @@ func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> 
 				var data: String = str(fields.get("data", ""))
 				if data.is_empty():
 					_take_back(undo)
-					return "a picture to put on the page"
+					return "A picture to put on the page"
 				# Into the booklet's HTML as it is: a PNG or a JPEG in base64 only.
 				var kind: String = BookletLooks.picture_kind(data)
 				if kind.is_empty():
 					_take_back(undo)
-					return "a page's picture is a PNG or a JPEG, in base64"
+					return "A page's picture is a PNG or a JPEG, in base64"
 				var pictures: Dictionary = BookletLooks.images(world).duplicate()
 				var made: int = pictures.size() + 1
 				var file: String = ""
@@ -4195,7 +4195,7 @@ func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> 
 			var given: Array = fields.get("at", []) if fields.get("at") is Array else []
 			if given.size() < 4:
 				_take_back(undo)
-				return "an arrow needs where it starts and where it points: x1, y1, x2, y2 in mm"
+				return "An arrow needs where it starts and where it points: x1, y1, x2, y2 in mm"
 			var arrows: Array = (own.get("arrows", []) as Array).duplicate(true)
 			var arrow: Dictionary = _arrow_of(given, str(fields.get("colour", "red")),
 				float(fields.get("width", 0.9)))
@@ -4209,7 +4209,7 @@ func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> 
 			var index: int = int(fields.get("index", -1))
 			if index < 0 or index >= arrows.size():
 				_take_back(undo)
-				return "step %d's page has %d arrows of its own" % [number, arrows.size()]
+				return "Step %d's page has %d arrows of its own" % [number, arrows.size()]
 			var arrow: Dictionary = arrows[index]
 			if bool(fields.get("remove", false)):
 				arrows.remove_at(index)
@@ -4229,7 +4229,7 @@ func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> 
 			var index: int = int(fields.get("index", -1))
 			if index < 0 or index >= notes.size():
 				_take_back(undo)
-				return "step %d's page has %d of its own words and pictures" % [number, notes.size()]
+				return "Step %d's page has %d of its own words and pictures" % [number, notes.size()]
 			var note: Dictionary = notes[index]
 			if bool(fields.get("remove", false)):
 				notes.remove_at(index)
@@ -4265,7 +4265,7 @@ func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> 
 			change = {"notes": notes}
 		_:
 			_take_back(undo)
-			return "no booklet edit called %s" % op
+			return "No booklet edit called %s" % op
 	if room.size.x > 0.0:
 		var any: bool = false
 		for field: String in ["place", "notes", "arrows"]:
@@ -4279,7 +4279,7 @@ func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> 
 		undo.append_array(BookletLooks.change(world, target, change))
 	undo = AuthorSteps.squash(undo)
 	if undo.is_empty():
-		return "step %d is printed as it was" % number
+		return "Step %d is printed as it was" % number
 	builder.record(undo, words)
 	store.adopt()
 	store.touch()
@@ -4290,7 +4290,16 @@ func _change_look_now(op: String, at: Instructions.Step, fields: Dictionary) -> 
 		var now: Dictionary = BookletLooks.turn_at(world, section, step)
 		camera.look_from(BookletLooks.direction(now) if not now.is_empty()
 			else BookletStudio.FRONT)
-	return words
+	# The history keeps the words as Undo says them after its own ("Undid:
+	# hid step 1's parts list", polish6); the status line, the page editor
+	# and a session hear them as a sentence ("Hid step 1's parts list"),
+	# found in every language under the history's entry (Language).
+	return _as_sentence(words)
+
+
+## [param words] as the status line says a line: its first letter raised.
+static func _as_sentence(words: String) -> String:
+	return words.left(1).to_upper() + words.substr(1)
 
 
 # -- pagesetup: the booklet's page set up ----------------------------------
@@ -4569,7 +4578,7 @@ func _held_refusal(op: String, name: String, number: int, fields: Dictionary) ->
 		true), name)
 	if start <= 0 or op in ["page_lock", "page_freeze"] and start == number:
 		return ""
-	return "the page step %d starts is locked: unlock it first" % start
+	return "The page step %d starts is locked: unlock it first" % start
 
 
 ## An arrow as a look keeps it: its points to a tenth of a mm (a bend kept
@@ -4685,7 +4694,7 @@ func _steps_wait() -> String:
 	# be planned with them where they stood, not where they go. So a step
 	# edit waits for the move, as it waits for a copy in hand.
 	if builder != null and (builder.is_carrying() or builder.holds_lifted_figure()):
-		return "the parts in hand are in no step: put them down, or press Escape, first"
+		return "The parts in hand are in no step: put them down, or press Escape, first"
 	return ""
 
 
