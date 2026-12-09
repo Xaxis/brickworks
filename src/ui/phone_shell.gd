@@ -2598,7 +2598,11 @@ func _fill_colours() -> void:
 	picker.library = library
 	picker.by_finger = true
 	picker.own_scroll = false
-	picker.chosen = int(app.call("_colour_in_use")) if app.has_method("_colour_in_use") else bin.selected_color()
+	# The colours a builder reaches for in sight as it opens, at a tablet's
+	# both ways round and a phone's: Blue lay ten rows under the tablet
+	# panel's foot (tabpaint).
+	picker.common = true
+	picker.chosen =int(app.call("_colour_in_use")) if app.has_method("_colour_in_use") else bin.selected_color()
 	if not app_paints:
 		var builder: Builder = DocumentManager.active_doc(app).builder
 		picker.part = builder.held_part if builder != null else ""
@@ -2656,8 +2660,13 @@ func controls_by_name() -> Dictionary:
 			out["phone_section_" + str(row.get_meta("section")).to_lower()] = row
 		for tile: Control in sheet.tiles():
 			out["phone_quick_" + str(tile.get_meta("command"))] = tile
+		# A colour listed twice (Recent or Common, and its kind) by the one
+		# a person sees first, at the top: the kind's, last, named Blue ten
+		# rows under a tablet panel's foot (tabpaint).
 		for swatch: Control in sheet.swatches():
-			out["phone_swatch_%d" % int(swatch.get_meta("code"))] = swatch
+			var called: String = "phone_swatch_%d" % int(swatch.get_meta("code"))
+			if not out.has(called):
+				out[called] = swatch
 		# The part in hand's own colours at the Colour sheet's top.
 		for grid: String in ["PartColours", "PartColoursAlso"]:
 			var own: Node = sheet.find_child(grid, true, false)
@@ -3395,8 +3404,8 @@ class Sheet extends Control:
 		_list.add_child(row)
 		return row
 
-	## The colour picker's swatches by kind (ColourPicker; Recent's first,
-	## so a kind's own is the one named), not the part's own colours.
+	## The colour picker's swatches (ColourPicker; Recent's and Common's
+	## first, then each kind's), not the part's own colours.
 	func swatches() -> Array[Control]:
 		var out: Array[Control] = []
 		if _list != null:
