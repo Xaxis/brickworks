@@ -426,7 +426,9 @@ func _wheel_and_keys() -> void:
 
 func _over_the_panels() -> void:
 	var bin: PartsBin = _main.get("_bin")
-	var search: LineEdit = bin.get("_search")
+	var dock: Control = _parts_dock()
+	var search: LineEdit = (dock.controls_by_name()["parts_search"] if dock != null
+		else bin.get("_search")) as LineEdit
 	await _move_to(_centre(search))
 	await _expect_shape("over the parts search", DisplayServer.CURSOR_IBEAM)
 	var help: Button = _button_called(_main.get("_bar"), "Help")
@@ -434,7 +436,15 @@ func _over_the_panels() -> void:
 	if help != null:
 		await _move_to(_centre(help))
 		await _expect_shape("over a button", DisplayServer.CURSOR_POINTING_HAND)
+	# A line of words on a panel's own background: the bin's Colour title,
+	# or under the frame the parts browser's count of what it shows.
 	var title: Label = _label_called(bin, "Colour")
+	if dock != null:
+		title = dock.get("_status") as Label
+		_check("there is a line of the parts browser's words to point at",
+			title != null and title.is_visible_in_tree())
+		if title != null and not title.is_visible_in_tree():
+			title = null
 	if title != null:
 		await _move_to(_centre(title))
 		await _expect_shape("over a panel's own background",
@@ -456,27 +466,34 @@ func _over_the_panels() -> void:
 func _wheel_over_the_interface() -> void:
 	await _settle()
 	var bin: PartsBin = _main.get("_bin")
-	var list: ScrollContainer = bin.get("_scroll")
+	# Under the studio's frame (studio2) the parts a person scrolls are the
+	# parts browser's grid of tiles; the bin's list is out of sight.
+	var dock: Control = _parts_dock()
+	var list: Control = (dock.controls_by_name()["parts_list"] if dock != null
+		else bin.get("_scroll")) as Control
 	# A list that can still scroll: it scrolls, and the model stays put.
-	list.scroll_vertical = 0
+	_scroll_list(list, 0.0)
 	await _frames(2)
 	var on_list: Vector2 = _centre(list)
 	await _move_to(on_list)
 	var before: Array = _camera_now()
 	await _notch(MOUSE_BUTTON_WHEEL_DOWN, on_list)
-	_check("the parts list scrolls under the wheel, to %d" % list.scroll_vertical,
-		list.scroll_vertical > 0)
+	_check("the parts list scrolls under the wheel, to %d" % _list_scroll(list),
+		_list_scroll(list) > 0)
 	_check("...and the model stays where it was", _camera_now() == before)
 	# The same list at the top, scrolled further up: nothing in the list
 	# moves, which is when Godot lets the wheel through.
-	list.scroll_vertical = 0
+	_scroll_list(list, 0.0)
 	await _frames(2)
 	await _unmoved_by_scrolling("the parts list already at its top", on_list)
-	list.scroll_vertical = int(list.get_v_scroll_bar().max_value)
+	_scroll_list(list, INF)
 	await _frames(2)
 	await _unmoved_by_scrolling("the parts list already at its end", on_list)
-	list.scroll_vertical = 0
-	var colours: ScrollContainer = bin.get("_palette_scroll")
+	_scroll_list(list, 0.0)
+	# The colours: the browser's, of the part in hand, at its foot.
+	var colours: Control = (dock.get("_hand_colours") if dock != null
+		else bin.get("_palette_scroll")) as Control
+	_check("there are the colours to scroll over", colours != null and colours.is_visible_in_tree())
 	await _unmoved_by_scrolling("the colours", _centre(colours))
 	# A window with room for one column beside the model shows one at a
 	# time: each is opened for its own checks, the assistant's here and the
@@ -924,6 +941,17 @@ func _buttons_while_the_view_is_lent() -> void:
 	var bin: PartsBin = _main.get("_bin")
 	var paint: Control = shell.toolbar.controls_by_name().get("tool_mode_paint")
 	var part: Control = bin.controls_by_name().get("first part")
+	# Under the studio's frame (studio2): its tool bar's Paint, and the first
+	# tile of the parts browser; the old toolbar and the bin are out of sight.
+	var frame: Node = _main.get("_frame")
+	var dock: Control = _parts_dock()
+	if frame != null and dock != null:
+		paint = (frame.get("tool_bar") as Node).call("controls_by_name").get("tool_mode_paint")
+		part = null
+		for name: String in dock.controls_by_name():
+			if name.begins_with("parts_tile_"):
+				part = dock.controls_by_name()[name]
+				break
 	_check("there is Paint on the toolbar and a part in the bin to press",
 		paint != null and part != null)
 	if paint == null or part == null:
@@ -1271,6 +1299,33 @@ func _as_event(at: Vector2) -> Vector2:
 
 func _centre(control: Control) -> Vector2:
 	return control.get_global_rect().get_center()
+
+
+## The parts browser a person sees under the studio's frame (the left
+## panel's Parts page); null without the frame, where the bin is the panel.
+func _parts_dock() -> Control:
+	if _main.get("_frame") == null:
+		return null
+	var dock: Control = _main.call("parts_dock")
+	return dock if dock != null and dock.is_visible_in_tree() else null
+
+
+## How far [param list] is scrolled down: a ScrollContainer's, or the parts
+## browser's grid of tiles (PartsDock.Grid, which scrolls itself).
+func _list_scroll(list: Control) -> int:
+	if list is ScrollContainer:
+		return (list as ScrollContainer).scroll_vertical
+	return roundi(float(list.get("scroll")))
+
+
+## [param list] scrolled to [param to] (INF for its end), as far as it goes.
+func _scroll_list(list: Control, to: float) -> void:
+	if list is ScrollContainer:
+		var box := list as ScrollContainer
+		box.scroll_vertical = int(box.get_v_scroll_bar().max_value) if is_inf(to) else int(to)
+		return
+	list.set("scroll", 1.0e9 if is_inf(to) else to)
+	list.call("_place_cells")
 
 
 ## A point over a panel, found by walking in from the right edge.
