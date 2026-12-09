@@ -21565,5 +21565,3 @@ msgstr "Die Schritte werden aktualisiert…"
 msgid "Nothing built yet: pick a part, then click the baseplate."
 msgstr "Noch nichts gebaut: Wähle ein Teil und klicke dann auf die Grundplatte."
 
-msgid "Type its name over in its row (F2); every copy of it takes the name"
-msgstr "Den Namen in seiner Zeile überschreiben (F2); jede Kopie übernimmt den Namen"

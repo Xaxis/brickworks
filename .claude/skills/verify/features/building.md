@@ -2981,8 +2981,8 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   assembly up to `Outliner.KIND_ROWS_MOST` rows, past it the model's and the one
   being edited only); an empty model says what to do in one line (`ModelEmpty`),
   never "Model 0" (`modelsteps_probe`). A
-  row selects its parts, a double-click edits inside it, `F2` or its menu's
-  Rename renames it in place, its eye and lock (the model's row too) hide and
+  row selects its parts, a double-click edits inside it, `F2`
+  renames it in place, its eye and lock (the model's row too) hide and
   lock it whole, and dragging a row onto
   another nests it there (onto Model, back to the top), one undo step, the
   row it would go into outlined (none where it may not: itself, its parent,

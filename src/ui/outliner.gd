@@ -490,6 +490,11 @@ func _fill_kinds(row: TreeItem, node: Assemblies.Item) -> void:
 	var builder: Builder = shell.builder
 	var faint: Color = _tree.get_theme_color(&"font_disabled_color")
 	var pictures: PartThumbnails = _thumbs()
+	# As tall as the row's words and a half: a phone's tree is drawn in the
+	# window's units (PhoneShell.Unscaled), where 22 was a speck.
+	var font: Font = _tree.get_theme_font(&"font")
+	var picture_wide: int = roundi(maxf(KIND_PICTURE,
+		font.get_height(_tree.get_theme_font_size(&"font_size")) * 1.5)) if font != null else KIND_PICTURE
 	for part: String in parts:
 		var ids: Array = kinds[part]
 		var meta: String = KIND + str(_kinds.size())
@@ -506,7 +511,7 @@ func _fill_kinds(row: TreeItem, node: Assemblies.Item) -> void:
 		kind.set_text(1, str(ids.size()))
 		kind.set_text_alignment(1, HORIZONTAL_ALIGNMENT_RIGHT)
 		kind.set_custom_color(1, faint)
-		kind.set_icon_max_width(0, KIND_PICTURE)
+		kind.set_icon_max_width(0, picture_wide)
 		if pictures != null:
 			var picture: ImageTexture = pictures.request(part, colour)
 			if picture != null:
@@ -650,7 +655,7 @@ func _fill(row: TreeItem, node: Assemblies.Item, folded: Dictionary) -> void:
 	row.set_metadata(0, node.path)
 	row.set_tooltip_text(0, ("The whole model: %d parts, %d loose" % [node.total, node.parts])
 		if is_root else "%s: %d parts. Click to select it, double-click to edit inside it, "
-		% [Assemblies.label(node.path), node.total] + "click the name again to rename it")
+		% [Assemblies.label(node.path), node.total] + "F2 to rename it in place")
 	row.set_text(1, str(node.total))
 	row.set_text_alignment(1, HORIZONTAL_ALIGNMENT_RIGHT)
 	row.set_custom_color(1, _tree.get_theme_color(&"font_disabled_color"))
@@ -974,7 +979,6 @@ var row_menu: PopupMenu
 var _menu_path: String = ""
 const MENU_ONE := 0
 const MENU_EACH := 1
-const MENU_RENAME := 2
 ## The command each item is File › Export's of.
 const MENU_COMMANDS: Dictionary = {MENU_ONE: "export_ldraw", MENU_EACH: "export_submodels"}
 
@@ -1102,12 +1106,7 @@ func open_row_menu(path: String, at: Vector2, by_finger: bool = false) -> void:
 		add_child(row_menu)
 	_menu_path = path
 	row_menu.clear()
-	# A section renamed in place, its name typed over in its row (F2 too).
 	if not path.is_empty():
-		row_menu.add_item("Rename", MENU_RENAME)
-		row_menu.set_item_tooltip(row_menu.get_item_index(MENU_RENAME),
-			"Type its name over in its row (F2); every copy of it takes the name")
-		row_menu.add_separator()
 		row_menu.add_item("Export “%s” as its own file…" % Assemblies.label(path), MENU_ONE)
 	row_menu.add_item("Export each sub-model (.zip)…", MENU_EACH)
 	for id: int in [MENU_ONE, MENU_EACH]:
@@ -1127,12 +1126,6 @@ func open_row_menu(path: String, at: Vector2, by_finger: bool = false) -> void:
 func _on_row_menu(id: int) -> void:
 	# The finger that held the row lifting off an item chooses nothing: a tap does.
 	if not TouchSizing.chosen(row_menu):
-		return
-	if id == MENU_RENAME:
-		var row: TreeItem = _find(_tree.get_root(), _menu_path) if _tree.get_root() != null else null
-		if row != null:
-			row.select(0)
-			rename_selected.call_deferred()
 		return
 	var exports: Node = shell.app.get("_exports")
 	if exports == null or not MENU_COMMANDS.has(id) or not shell.can(MENU_COMMANDS[id]):

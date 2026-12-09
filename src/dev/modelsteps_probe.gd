@@ -300,16 +300,17 @@ func _phone_walk() -> void:
 	root.content_scale_factor = main_script.sized_factor(Room.across(), Room.down(), true, 1.0, true)
 	await _frames(40)
 	await _open(CAR)
-	var parts: Control = phone.get("_parts")
-	if not bool(parts.call("is_open")):
-		await _tap(phone.controls_by_name().get("phone_parts"))
-		await _frames(40)
-	parts.call("open", "full")
-	await _frames(30)
-	var tabs: Dictionary = parts.get("tabs")
 	for dark: bool in [true, false]:
 		BwTheme.set_dark(self, dark)
 		await _frames(30)
+		# A turn of theme makes the sheets again: their tabs read afresh.
+		var parts: Control = phone.get("_parts")
+		if not bool(parts.call("is_open")):
+			await _tap(phone.controls_by_name().get("phone_parts"))
+			await _frames(40)
+		parts.call("open", "full")
+		await _frames(30)
+		var tabs: Dictionary = parts.get("tabs")
 		await _tap(tabs.get("Model"))
 		await _frames(60)
 		await _picture("phone_model", dark)

@@ -1152,7 +1152,6 @@ func _fill_steps_page() -> void:
 		_steps_page.name = "StepsPage"
 		_steps_page.shell = shell
 		_steps_page.finger = true
-		_steps_page.point = p(1.0)
 		_steps_page.thumbnails = app.get("_thumbnails")
 		_steps_page.timeline = func() -> Node: return app.get("_steps")
 		_steps_page.show_step = _to_step
