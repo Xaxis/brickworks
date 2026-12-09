@@ -884,6 +884,11 @@ func _size_window(window: Window) -> void:
 		# As big as the rest, or as big as lets its longest item across the
 		# screen, and never under Phone.LEAST_TEXT: "From a file on this
 		# computer (LDraw, Studio .io, LDD .lxf)…" ran 150 points off a phone.
+		# The theme's own words and line, not the ones given here last time:
+		# a line kept from the dark theme, a faint white, was drawn on the
+		# light theme's white menu and not seen.
+		menu.remove_theme_font_override("font")
+		menu.remove_theme_stylebox_override(&"separator")
 		var font: Font = menu.get_theme_font("font")
 		var size: int = menu.get_theme_font_size("font_size")
 		if font != null:
@@ -897,8 +902,30 @@ func _size_window(window: Window) -> void:
 				size = maxi(ceili(k * Phone.LEAST_TEXT), floori(size * across / longest))
 				menu.add_theme_font_size_override("font_size", size)
 			_trim(menu, font, size, across)
-		var row: float = font.get_height(size) if font != null else 0.0
-		menu.add_theme_constant_override("v_separation", maxi(4, ceili(least - row) + 1))
+		# Each row a fingertip tall, and the line between two groups as thin
+		# as the desktop's: the engine puts v_separation round every item, a
+		# separator's too, so a fingertip's worth of it made each line a
+		# whole empty row on a phone (Open's, the app menu's under Save and
+		# over Account…; the lead, loose410). The desktop's room round each
+		# item, in points, and the rest of a fingertip as room above and
+		# below a row's words, which a line has none of.
+		var row: float = floorf(font.get_height(size)) if font != null else 0.0
+		var gap: int = ceili(k * float(BwTheme.theme(BwTheme.dark, false).get_constant(&"v_separation",
+			&"PopupMenu")))
+		var pad: int = maxi(0, ceili((least - row - gap) / 2.0))
+		menu.add_theme_constant_override("v_separation", gap)
+		if font != null:
+			menu.add_theme_font_override("font", _spaced(font, pad))
+		# The line itself a point thick and the desktop's points in from the
+		# edges: a unit thick, drawn at a phone's 0.53 pixels a unit, every
+		# other line between groups fell between two pixels and was not drawn.
+		var line := menu.get_theme_stylebox(&"separator") as StyleBoxLine
+		if line != null:
+			var thin := line.duplicate() as StyleBoxLine
+			thin.thickness = maxi(line.thickness, roundi(line.thickness * k))
+			thin.grow_begin = line.grow_begin * k
+			thin.grow_end = line.grow_end * k
+			menu.add_theme_stylebox_override(&"separator", thin)
 	elif not window.borderless:
 		# The desktop's close icons, kept the first time: sized again for a
 		# turned phone's points from them, not from the square made of them
@@ -932,6 +959,19 @@ func _size_window(window: Window) -> void:
 		for item: StringName in [&"buttons_min_width", &"buttons_min_height"]:
 			dialog.add_theme_constant_override(item, maxi(least, dialog.get_theme_constant(item)))
 	window.set_meta(WAS, was)
+
+
+## A menu's words in [param words] with [param pad] units of room above and
+## below their line: a row a fingertip tall where a line between groups,
+## which has no words, takes none of it (_size_window).
+static func _spaced(words: Font, pad: int) -> Font:
+	if pad <= 0:
+		return words
+	var spaced := FontVariation.new()
+	spaced.base_font = words
+	spaced.spacing_top = pad
+	spaced.spacing_bottom = pad
+	return spaced
 
 
 ## [param icon] drawn [param inner] across in the middle of a clear square
