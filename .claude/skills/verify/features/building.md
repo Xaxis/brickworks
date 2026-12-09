@@ -400,7 +400,10 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   under way never asked again, the last plan's pictures standing in through a re-plan of as
   many steps, a brick's shape (`brick_shape.gd`) where one is still coming, the booklet
   page's too; the Model tab's counts in a column of their own (`Outliner.COUNT`), the name
-  giving way; the 797-part corner shop framed whole as "Opened" is said, the parts on
+  giving way, its eye and lock only on the row under the pointer or where it is hidden or
+  locked (`Outliner.hover`, every row on a touch screen), a long part name fitted keeping
+  its end (`PartWords.cut`: "with" out, the kind's words, then the middle), whole in its
+  tooltip; the 797-part corner shop framed whole as "Opened" is said, the parts on
   their way framed with it (`ModelStore.awaited_box`, `Main._frame_opened`), its turn
   timed beside the car's: `bigshop_probe`, `PROBE_SIZE=390x844 ... -- --phone`). The model's
   zone: the view cube and the scene's gizmos only.
@@ -3031,7 +3034,8 @@ by the copy's path, name or a part in it: `EditVerbs.make_unique(path)`); `F2` r
   line's facts (`Main._model_tab_shown`), the inspector's Parts "0 bricks" and its
   other facts hidden (`modelsteps_probe`). A
   row selects its parts, a double-click edits inside it, `F2`
-  renames it in place, its eye and lock (the model's row too) hide and
+  renames it in place, its eye and lock (the model's row too; shown under the
+  pointer, or where hidden or locked) hide and
   lock it whole, and dragging a row onto
   another nests it there (onto Model, back to the top), one undo step, the
   row it would go into outlined (none where it may not: itself, its parent,
