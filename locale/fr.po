@@ -19108,6 +19108,41 @@ msgstr "son axe n'est ni parallèle ni perpendiculaire à l'axe de celui-ci"
 msgid "no place along this one's axle meshes them"
 msgstr "aucune position le long de l'axe de celui-ci ne les fait s'engrener"
 
+# The gear in hand on an axle, what it meshes (Builder._mesh_words), said
+# after where it is: read by langpat's builder lines (reds5)
+msgid "in mesh with %s"
+msgstr "engrène avec %s"
+
+msgid "meshing %s"
+msgstr "engrène avec %s"
+
+msgid "%s beside it"
+msgstr "%s à côté"
+
+msgid "%d teeth to %d"
+msgstr "%d dents pour %d"
+
+msgid "%d teeth to a worm"
+msgstr "%d dents pour une vis sans fin"
+
+msgid "a worm to %d teeth"
+msgstr "une vis sans fin pour %d dents"
+
+msgid "%s, once it is slid along its axle: %s"
+msgstr "%s, une fois glissé le long de son axe : %s"
+
+msgid "%s does not mesh: %s"
+msgstr "%s n'engrène pas : %s"
+
+msgid "%s meshes it only past the axle's end"
+msgstr "%s n'engrène qu'au-delà du bout de l'axe"
+
+msgid "%s meshes it where %s is in the way"
+msgstr "%s engrène là où %s gêne"
+
+msgid "meshing nothing here: it meshes %s %s studs along the axle"
+msgstr "n'engrène rien ici : il engrène avec %s %s tenons plus loin sur l'axe"
+
 msgid "their axles are %s LDU apart where %s and %s mesh at %s, %s LDU too %s"
 msgstr "leurs axes sont à %s LDU l'un de l'autre là où %s et %s s'engrènent à %s, %s LDU trop %s"
 
