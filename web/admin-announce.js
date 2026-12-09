@@ -265,6 +265,11 @@ function desk() {
   q.addEventListener("keydown", (event) => {
     if (event.key === "Escape") $("announce-pick-found").hidden = true;
     if (event.key === "ArrowDown") $("announce-pick-found").querySelector("button")?.focus();
+    // Enter in the search picks the first found, and never keeps the form.
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (!$("announce-pick-found").hidden) $("announce-pick-found").querySelector("button")?.click();
+    }
   });
   $("announce-upload").addEventListener("change", () => upload());
   window.addEventListener("resize", () => fitFrame());

@@ -174,7 +174,14 @@ export async function pictureUpload(request, response) {
   if (typeof b.data !== "string" || !/^[A-Za-z0-9+/=\s]+$/.test(b.data)) throw new AuthError("Send the picture's bytes as base64.", 400);
   const bytes = Buffer.from(b.data, "base64");
   if (!bytes.length) throw new AuthError("That picture is empty.", 400);
+  // The bytes are what they say they are, so nothing but a picture is ever
+  // served from the site's /mail/p/.
+  const head = bytes.subarray(0, 12);
+  const is = { png: head.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+    jpg: head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff, gif: head.subarray(0, 4).toString("latin1") === "GIF8",
+    webp: head.subarray(0, 4).toString("latin1") === "RIFF" && head.subarray(8, 12).toString("latin1") === "WEBP" };
   if (bytes.length > MOST_PICTURE) throw new AuthError(`That picture is ${(bytes.length / 1048576).toFixed(1)} MB: at most 2 MB.`, 413);
+  if (!is[ext]) throw new AuthError(`That file is not the ${ext.toUpperCase()} picture it says it is.`, 400);
   const name = `${createHash("sha256").update(bytes).digest("hex").slice(0, 32)}.${ext}`;
   const key = process.env.SUPABASE_SECRET_KEY;
   const answer = await reach(`storage POST ${BUCKET}`, 30, `${project()}/storage/v1/object/${BUCKET}/${name}`, {

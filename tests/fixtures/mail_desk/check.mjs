@@ -246,8 +246,10 @@ try {
   const up = await act("announce_picture", { type: "image/png", data: png.toString("base64") });
   const big = await act("announce_picture", { type: "image/png", data: Buffer.alloc(2 * 1024 * 1024 + 1).toString("base64") });
   const svg = await act("announce_picture", { type: "image/svg+xml", data: "PHN2Zy8+" });
-  check("picture: kept by its hash, served from the site's own /mail/p/; over 2 MB and SVG refused", up.status === 200
-    && /^\/mail\/p\/[0-9a-f]{32}\.png$/.test(up.json?.src || "") && big.status === 413 && svg.status === 400, [up.json, big.json, svg.json]);
+  const lying = await act("announce_picture", { type: "image/png", data: Buffer.from("<html><script>alert(1)</script></html>").toString("base64") });
+  check("picture: kept by its hash, served from the site's own /mail/p/; over 2 MB, SVG, and a page calling itself a PNG refused",
+    up.status === 200 && /^\/mail\/p\/[0-9a-f]{32}\.png$/.test(up.json?.src || "") && big.status === 413 && svg.status === 400
+    && lying.status === 400 && /not the PNG picture it says/.test(lying.json?.error || ""), [up.json, big.json, svg.json, lying.json]);
   const { default: people } = await import("../../../api/people.js");
   const served = {};
   const response = { setHeader: (k, v) => { served[k.toLowerCase()] = v; return response; }, status: (s) => { served.status = s; return response; },
