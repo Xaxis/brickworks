@@ -2841,14 +2841,24 @@ func _ready() -> void:
 	var wanted: String = _argument("--model")
 	var given: String = TabSession.given_file()
 	var placed: int = 0
-	if not stress.is_empty():
-		placed = _build_stress(stress.to_int())
-	elif not wanted.is_empty():
+	var link_missed: bool = false
+	if stress.is_empty() and not wanted.is_empty():
 		placed = _open(wanted)
 		if not _store.not_opened.is_empty():
 			push_error("could not open %s: %s" % [wanted, _store.not_opened])
-			# Said, never a blank Untitled with no word (uxaudit4 item 4).
+			# Said, never a blank Untitled with no word (uxaudit4 item 4); and
+			# no tab made for a model that is not there: what was open comes
+			# back, or a first visit's plain new model, as with no link at all
+			# (polish5). It opened a tab named "No model at this link" over an
+			# empty plate, and the window's other tabs were not brought back.
 			_link_led_nowhere(wanted, _store.not_opened)
+			wanted = ""
+			placed = 0
+			link_missed = true
+	if not stress.is_empty():
+		placed = _build_stress(stress.to_int())
+	elif not wanted.is_empty():
+		pass
 	elif not given.is_empty():
 		placed = await _open_given(given)
 	else:
@@ -2907,6 +2917,11 @@ func _ready() -> void:
 		_start_bare = placed == 0 and not empty and _start_wanted()
 		if _start_bare:
 			_store.begin(ModelStore.UNTITLED)
+		# A link to a model that is not there, with nothing of theirs here:
+		# the plain new model under its notice, never the example car.
+		if placed == 0 and not empty and not _start_bare and link_missed:
+			_store.begin(ModelStore.UNTITLED)
+			empty = true
 		if placed == 0 and not empty and not _start_bare:
 			placed = _open(SAMPLE_MODEL)
 			_sample_untouched = placed > 0
@@ -8197,15 +8212,7 @@ func _title_of(view: DocView) -> String:
 	var title: String = _named(view)
 	if title != ModelStore.UNTITLED:
 		view.untitled = 0
-		view.trouble = ""
 		return title
-	# A link that led nowhere says so in Untitled's place until something is
-	# built in it (_link_led_nowhere).
-	if not view.trouble.is_empty():
-		var built: bool = not _nothing_built() if view == _docs.active() else view.dirty
-		if not built:
-			return view.trouble
-		view.trouble = ""
 	# Numbered as every editor numbers its new files, the lowest number no
 	# other open Untitled tab has: two tabs both "Untitled" could not be told
 	# apart (the lead, 12-07). The tab's words only: the model's name stays
@@ -14336,45 +14343,26 @@ func _open(path: String) -> int:
 ## The site's words for a link that leads nowhere (web/m.html's "There is no
 ## model at this link", with See the gallery), the app's own now.
 const LINK_NOWHERE := "There is no model at this link."
-const LINK_NOWHERE_TAB := "No model at this link"
 
 
 ## A model the address named ([param wanted]: the page's ?model=, a copy's
 ## link, the desktop's --model) that did not open ([param why]): said on the
 ## error pattern (ModelBar.trouble), the bell's list opened under it once the
-## studio shows, and the tab named for it in Untitled's place while nothing is
-## built, never a blank Untitled with no word (uxaudit4 item 4).
+## studio shows, never a blank Untitled with no word (uxaudit4 item 4). No
+## tab is made or named for it: the window keeps what it had open, or a
+## first visit's plain new model, and the notice says it (polish5).
 func _link_led_nowhere(wanted: String, why: String = "") -> void:
-	_mark_link_tab()
 	var detail: String = tr("The link may be mistyped, or cut short.")
 	if not why.is_empty() and why not in ["that is not an LDraw file", "there is no such file"]:
 		detail = "%s %s" % [detail, ModelBar.not_opened_words(wanted, why)]
 	_bar.trouble("link", tr(LINK_NOWHERE), tr("See the gallery"), func() -> void:
 		Outside.open_link(Deployment.api_base() + "/gallery"), detail)
-	_show_name(tr(LINK_NOWHERE_TAB))
 	# Read where it is kept: the bell's list under it, once the page's screen
-	# has lifted and the studio is what shows; the tab named again then, the
-	# window holding its tab by then (DocumentManager.active is null before).
+	# has lifted and the studio is what shows.
 	get_tree().create_timer(BELL_AFTER_TROUBLE).timeout.connect(func() -> void:
-		_mark_link_tab()
 		if _bar != null and BwDialog.newest() == null and Notices.items().any(
 				func(item: Dictionary) -> bool: return str(item["id"]) == "link"):
 			_bar.open_notices())
-
-
-## The tab shown named "No model at this link" while nothing is built in it.
-func _mark_link_tab() -> void:
-	var view: DocView = _docs.active() if _docs != null else null
-	if view != null and _nothing_built():
-		view.trouble = LINK_NOWHERE_TAB
-		_show_tabs()
-
-
-## No part on the floor but the floor itself (its baseplate is scenery).
-func _nothing_built() -> bool:
-	if _world == null:
-		return true
-	return _world.brick_count() - (_store.scenery.size() if _store != null else 0) <= 0
 
 
 ## How long after the start the bell's list opens on a link's trouble, s.

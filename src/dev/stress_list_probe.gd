@@ -20,7 +20,16 @@
 ## With `-- time FILE RUNS` it checks nothing: it opens FILE and times Stress
 ## turned on RUNS times, from the press to the weighing drawn, and the
 ## drawing alone (StressView.show_report) — for a checkout without the
-## panel too, so the two can be compared. Pictures in shots/stress_list/.
+## panel too, so the two can be compared. Pictures in shots/stress_list/,
+## or in DIR with --pictures=DIR; --light in the light theme.
+##
+## Laid out as Simulate (polish5): the panel heads with its verdict in a
+## sentence ("Falls: …", "Too weak: 5 joints carry more than they can, the
+## weakest 141%", "Holds: the weakest joint carries 40% of what it can"),
+## its count (StressView.count_words) only what weakest_joints says; a table
+## "Weakest joints" whose rows read the part's one name and how much of its
+## strength it uses, never "margin" or the "2 x 10" spelling; where you are
+## ("3 of 8") between the arrows; the colours' key folded until pressed.
 extends SceneTree
 
 const SHOTS := "res://shots/stress_list"
@@ -35,6 +44,8 @@ var _library: PartLibrary
 var _shell: Shell
 var _store: ModelStore
 var _socket: CommandSocket
+var _shots: String = SHOTS
+var _theme: String = "dark"
 
 
 func _initialize() -> void:
@@ -71,6 +82,13 @@ func _run() -> void:
 	_main.call("clear_model")
 	await _frames(10)
 	var args: PackedStringArray = OS.get_cmdline_user_args()
+	for arg: String in args:
+		if arg.begins_with("--pictures="):
+			_shots = arg.trim_prefix("--pictures=")
+	if args.has("--light"):
+		ThemeChoice.choose("light")
+		_theme = "light"
+		await _frames(10)
 	if args.size() >= 2 and args[0] == "time":
 		await _time(args[1], int(args[2]) if args.size() > 2 else 5)
 		quit(0)
@@ -124,9 +142,12 @@ func _weak_model() -> void:
 	var said: String = await _say("weakest_joints", {})
 	var heard: String = _count_in(said)
 	_check("its count: \"%s\", %d red and %d amber as the weighing has them, as weakest_joints says: \"%s\""
-		% [shown["count"], counted[0], counted[1], heard], shown["count"] == "%d past working load · %d near it"
-		% counted and heard == shown["count"] and counted[0] == 6)
+		% [shown["tally"], counted[0], counted[1], heard], shown["tally"] == "%d past working load · %d near it"
+		% counted and heard == shown["tally"] and counted[0] == 6)
+	_check("its head is the verdict in a sentence, the piece that falls first: \"%s\"" % shown["count"],
+		shown["count"] == "Falls: the Plate 2×10 stands past where it touches.")
 	var entries: Array = panel.get("entries")
+	_table_reads(shown, entries)
 	var plate: int = weak[1]
 	_check("the first row is the plate that falls off its touch: %s" % _first_row(shown),
 		not entries.is_empty() and entries[0].get("id") == falls and entries[0].get("joint") == null)
@@ -190,9 +211,13 @@ func _weak_model() -> void:
 	_select({})
 	await _point_at(plate)
 	var line: String = str((_shell.status.fields() as Dictionary)["line"])
+	var used: String = StressView.used_words(_ratio(stress.report, plate))
 	_check("the root's row says why as pointing at it does: \"%s\" / \"%s\"; and its fix: \"%s\""
-		% [shown["why"], line, shown["fix"]], shown["why"] == line and line.contains("on 1 stud, margin 0.7")
+		% [shown["why"], line, shown["fix"]], shown["why"] == line
+		and line.contains("on 1 stud, %s of what it can" % used) and used == "141%"
 		and shown["fix"].begins_with("It needs 1.4 times the hold it has: brace it, give it more studs"))
+	_check("...and its row reads its name and the same figure: \"%s\""
+		% (shown["rows"] as Array)[at], str((shown["rows"] as Array)[at]) == "Plate 2×10 · %s" % used)
 	await _shot("root")
 
 	print("a change while it is on")
@@ -202,10 +227,19 @@ func _weak_model() -> void:
 	await _redrawn(entries.size())
 	shown = panel.call("fields")
 	counted = _counted(stress.report)
-	_check("the plate that fell taken off, the count and the list follow: \"%s\"" % shown["count"],
-		shown["count"] == "%d past working load · %d near it" % counted and counted[0] == 5
+	_check("the plate that fell taken off, the count and the list follow: \"%s\" / \"%s\"" % [shown["tally"],
+		shown["count"]], shown["tally"] == "%d past working load · %d near it" % counted and counted[0] == 5
+		and shown["count"] == "Too weak: 5 joints carry more than they can, the weakest %s."
+			% StressView.used_words(_ratio(stress.report, _weakest_joint(stress.report)))
 		and not (panel.get("entries") as Array).map(func(one: Variant) -> int: return one.get("id"))
 			.has(falls))
+	await _shot("too_weak")
+	await _click(_shell.controls_by_name().get("stress_colours"))
+	shown = panel.call("fields")
+	_check("What the colours mean, pressed, opens the key: %s" % shown["colours"], bool(shown["colours"]))
+	await _shot("colours")
+	await _click(_shell.controls_by_name().get("stress_colours"))
+	_check("...and pressed again folds it", not bool((panel.call("fields") as Dictionary)["colours"]))
 
 	print("Close")
 	await _click(_shell.controls_by_name().get("stress_close"))
@@ -233,10 +267,14 @@ func _hotel() -> void:
 	var said: String = await _say("weakest_joints", {})
 	_check("%d parts, %d joints weighed, Stress drawn %d ms after the press: \"%s\", as weakest_joints says: \"%s\""
 		% [_world.brick_count() - _store.scenery.size(), stress.report.margins.size(), took,
-		shown["count"], _count_in(said)], shown["count"] == "0 past working load · 0 near it"
-		and _count_in(said) == shown["count"] and _counted(stress.report) == [0, 0])
+		shown["tally"], _count_in(said)], shown["tally"] == "0 past working load · 0 near it"
+		and _count_in(said) == shown["tally"] and _counted(stress.report) == [0, 0])
 	var entries: Array = panel.get("entries")
 	var weakest: int = _weakest_joint(stress.report)
+	var holds: String = "Holds: the weakest joint carries %s of what it can." % StressView.used_words(
+		_ratio(stress.report, weakest))
+	_check("its verdict: \"%s\"" % shown["count"], shown["count"] == holds)
+	_table_reads(shown, entries)
 	_check("the list is its %d weakest, the weakest first (#%d, margin %s): %s" % [entries.size(),
 		weakest, StressView.margin_words(stress.margin_of(weakest)), _first_row(shown)],
 		entries.size() == 8 and entries[0].get("id") == weakest
@@ -330,6 +368,29 @@ func _weakest_joint(report: Stability.Report) -> int:
 			most = ratio
 			found = int(id)
 	return found
+
+
+## Part [param id]'s joint's load over its working load, as the weighing has it.
+func _ratio(report: Stability.Report, id: int) -> float:
+	return (report.margins[id] as Balance.JointLoad).ratio if report.margins.has(id) else 0.0
+
+
+## The table as a person reads it: headed "Weakest joints" over "Strength
+## used", every row a part's one name and a figure ("Plate 2×10 · 141%"),
+## none saying "margin" or a size as "2 x 10", where you are said before a
+## row is chosen ("8 listed"), and the colours' key folded.
+func _table_reads(shown: Dictionary, entries: Array) -> void:
+	var rows: Array = shown["rows"]
+	var plain: bool = rows.size() == entries.size() and not rows.is_empty()
+	for row: Variant in rows:
+		var words: String = str(row)
+		if words.contains("margin") or RegEx.create_from_string("\\d x \\d").search(words) != null \
+				or not RegEx.create_from_string(" · (\\d+%|under 1%|Falls|No hold)$").search(words):
+			plain = false
+			print("    row not plain: \"%s\"" % words)
+	_check("a table \"%s\" of %d rows, each the part's name and its figure (first \"%s\"), \"%s\" before one is chosen, the colours folded"
+		% [shown["head"], rows.size(), _first_row(shown), shown["at"]], shown["head"] == "Weakest joints"
+		and plain and shown["at"] == "%d listed" % entries.size() and not bool(shown["colours"]))
 
 
 func _count_in(said: String) -> String:
@@ -517,7 +578,7 @@ func _frames(count: int) -> void:
 func _shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	var image: Image = root.get_texture().get_image()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SHOTS))
-	var path: String = "%s/%s.png" % [SHOTS, name]
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_shots))
+	var path: String = "%s/stress_%s_%s.png" % [_shots, _theme, name]
 	image.save_png(ProjectSettings.globalize_path(path))
-	print("    picture: shots/stress_list/%s.png" % name)
+	print("    picture: %s" % path)

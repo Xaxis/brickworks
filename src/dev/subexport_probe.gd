@@ -754,31 +754,34 @@ func _finger_case() -> void:
 	rects = await _row_in_sight(outliner, path)
 	if rects.has(path):
 		at = (rects[path] as Rect2).get_center()
-	# Held still, and the menu's place once it has stopped changing.
+	# Held still, and the menu's place once it has stopped changing: its
+	# window wholly in the app's, and its face, what a person sees of it,
+	# beside the finger (_face_rect).
 	_touch(at, true)
 	await create_timer(0.8).timeout
 	var menu: PopupMenu = outliner.row_menu
 	var shown: bool = menu != null and menu.visible
 	var rect: Rect2 = await _settled_rect(menu)
+	var face: Rect2 = _face_rect(menu) if shown else Rect2()
 	var for_row: String = str(outliner.get("_menu_path"))
 	var room: Rect2 = root.get_visible_rect()
-	var under: bool = shown and rect.has_point(at)
+	var under: bool = shown and face.has_point(at)
 	var inside: bool = shown and room.grow(1.0).encloses(rect)
-	var apart: float = maxf(rect.position.y - at.y, at.y - rect.end.y) if shown else 0.0
+	var apart: float = maxf(face.position.y - at.y, at.y - face.end.y) if shown else 0.0
 	await _shot("finger_menu" + ("" if _finger().is_empty() else "_" + _finger()))
 	_touch(at, false)
 	await _frames(20)
 	var still: bool = menu != null and menu.visible
 	var lifted: PackedStringArray = DirAccess.get_files_at(_files)
-	_check("%s: a finger held still on Other's row opens its menu (%s, for %s) at %s in a %s window, the finger at %s: wholly inside %s, under the finger %s, %d units above or below it; lifting chooses nothing (open still %s, written %s); a tap opens none (%s), nor a finger that moved (%s), nor a scroll (%s)" % [
-		on, shown, Assemblies.label(for_row) if not for_row.is_empty() else "the model", _rect_words(rect),
-		_rect_words(room), _point_words(at), inside, under, roundi(apart), still, Array(lifted), after_tap,
-		after_move, after_scroll], shown and for_row == path and inside and not under and still
-		and lifted.is_empty() and not after_tap and not after_move and not after_scroll)
+	_check("%s: a finger held still on Other's row opens its menu (%s, for %s) at %s (its window, with its shadow, %s) in a %s window, the finger at %s: wholly inside %s, under the finger %s, %d units above or below it; lifting chooses nothing (open still %s, written %s); a tap opens none (%s), nor a finger that moved (%s), nor a scroll (%s)" % [
+		on, shown, Assemblies.label(for_row) if not for_row.is_empty() else "the model", _rect_words(face),
+		_rect_words(rect), _rect_words(room), _point_words(at), inside, under, roundi(apart), still,
+		Array(lifted), after_tap, after_move, after_scroll], shown and for_row == path and inside
+		and not under and still and lifted.is_empty() and not after_tap and not after_move and not after_scroll)
 	if not shown:
 		return
 	# Its first item chosen by a tap, as a person chooses from it.
-	var item: Vector2 = _first_item(rect)
+	var item: Vector2 = _first_item(face)
 	_touch(item, true)
 	await _frames(2)
 	_touch(item, false)
@@ -792,7 +795,8 @@ func _finger_case() -> void:
 	await _frames(6)
 	_touch(at, true)
 	await create_timer(0.8).timeout
-	var again: Rect2 = await _settled_rect(menu)
+	await _settled_rect(menu)
+	var again: Rect2 = _face_rect(menu)
 	var onto: Vector2 = _first_item(again)
 	for step: int in 8:
 		_finger_drag(at.lerp(onto, (step + 1) / 8.0))
@@ -838,12 +842,13 @@ func _pointer_case() -> void:
 	var at: Vector2 = _from_event(_as_event((rects[path] as Rect2).get_center()).floor()) \
 		if rects.has(path) else Vector2.INF
 	var rect: Rect2 = await _settled_rect(menu)
+	var face: Rect2 = _face_rect(menu) if menu != null else Rect2()
 	var room: Rect2 = root.get_visible_rect()
 	# Its corner may be the pointer's point: none of the inside of it.
-	var over: bool = menu != null and rect.grow(-1.0).has_point(at)
-	_check("%s: a right click on Other's row opens its menu (%s) at %s, the pointer at %s: wholly inside the window %s, over the pointer %s" % [
-		on, menu != null, _rect_words(rect), _point_words(at), room.grow(1.0).encloses(rect), over],
-		menu != null and room.grow(1.0).encloses(rect) and not over)
+	var over: bool = menu != null and face.grow(-1.0).has_point(at)
+	_check("%s: a right click on Other's row opens its menu (%s) at %s (its window, with its shadow, %s), the pointer at %s: wholly inside the window %s, over the pointer %s" % [
+		on, menu != null, _rect_words(face), _rect_words(rect), _point_words(at),
+		room.grow(1.0).encloses(rect), over], menu != null and room.grow(1.0).encloses(rect) and not over)
 	if menu != null:
 		menu.hide()
 	await _frames(6)
@@ -864,6 +869,23 @@ func _settled_rect(menu: PopupMenu) -> Rect2:
 		if held >= 10:
 			break
 	return last
+
+
+## [param menu]'s face, what a person sees of it, in the app's window: the
+## panel it draws its rows on. Its own window is bigger by the shadow the
+## Menu look drops round it (menus2's e3: 28 units, 14 down), which the
+## engine draws inside the popup's window, see-through: at a desk the
+## window's foot stood 20 units under the finger that held a row, its face
+## 22 above it (polish5).
+static func _face_rect(menu: Popup) -> Rect2:
+	var window := Rect2(Vector2(menu.position), Vector2(menu.size))
+	for child: Node in menu.get_children(true):
+		var panel := child as Control
+		if panel != null and panel.visible and (panel is PanelContainer or panel is Panel):
+			var drawn: Rect2 = panel.get_global_rect()
+			var k: float = menu.content_scale_factor
+			return Rect2(window.position + drawn.position * k, drawn.size * k)
+	return window
 
 
 static func _rect_words(rect: Rect2) -> String:

@@ -1,6 +1,8 @@
-## A colour's tooltip in the parts bin says in how many sets the part in hand
-## comes in it, and reads "rare in this colour" for three sets or fewer
-## (APP_UX7 #21, rarity).
+## A colour says in how many sets the part in hand comes in it, and "rare in
+## this colour" for three sets or fewer (APP_UX7 #21, rarity), where a person
+## meets it now: the palette at the foot of the left panel's Parts tab (the
+## parts browser, PartsDock) and the one colour picker its "All colours"
+## opens (ColourPicker).
 ##
 ##   godot --path . --resolution 1400x900 --script src/dev/rarity_probe.gd [-- --shots=DIR]
 ##
@@ -11,32 +13,54 @@
 ## (tools/collection_data.py, colours_NN.json); tests/test_collection.py
 ## counts ten of them straight off Rebrickable's tables.
 ##
+## It drove the old parts bin (its search, grid, swatches and long list),
+## hidden since the studio's frame (studio2, menus2) put the parts browser
+## in its place; now the browser and the picker, as a person does.
+##
 ## Through the way in first, as a person comes: the sign-in screen up over
 ## the app (gate_for_probe), a throwaway account signed in with a password
 ## grant (as binrow_probe), the screen gone; the account deleted at the end.
 ## Needs .env (SUPABASE_URL, SUPABASE_SECRET_KEY). Then at 1400 x 900 and
-## 1280 x 720, the window made each size in turn:
-## - "3001" typed in the bin's search and its tile clicked: the 2 x 4 brick in
-##   hand;
-## - the pointer rested on Red's swatch until its tooltip is up: it reads
-##   "3001 comes in it, in N sets", N the colours file's, and not rare;
-## - and on a colour the file has it in three sets or fewer, the palette's
-##   long list opened by its button if the short one has none: "in N sets:
-##   rare in this colour" (or "in 1 set");
-## - every swatch in sight says its own count, rare exactly where it is three
-##   or fewer, and nothing of sets where the file has none;
+## 1280 x 720, the window made each size in turn, each part typed in the
+## browser's search and its tile clicked:
+## - 3002, a 2 x 3 brick the file has in Bright Green in three sets: the
+##   palette's Bright Green, rested on until its tooltip is up, reads "3002
+##   comes in it, in 3 sets: rare in this colour"; every swatch of the
+##   palette says its own count, rare exactly at three or fewer, and nothing
+##   of sets where the file has none; and in All colours, "Brick 2 x 3 comes
+##   in" lists its colours each with "N sets" under it, "rare" exactly at
+##   three or fewer, and "Also made in" those no set has it in, with none;
+## - 3001, the 2 x 4 brick: the palette's Red reads "3001 comes in it, in N
+##   sets", N the colours file's, not rare, and every swatch its own count; in
+##   All colours its Red, rested on, the same and "N sets" under it, every
+##   colour listed its own count; any swatch there that speaks of 3001's sets
+##   says the file's; and a colour the file has it in three sets or fewer
+##   (fourteen today, Yellowish Green in one) has a swatch there saying "rare
+##   in this colour", as every swatch of the bin's long list said its count.
+##   On 12-09 none did: the picker's own list holds the part's first 24
+##   colours by how much each colour is used (ColourPicker.PART_MOST), which
+##   leaves out the colours a part is rare in, and its swatches by kind say no
+##   part's sets;
 ## - 7049b, a 2 x 4 brick with axle bushes, which the catalogue's colour list
-##   says was never made in Black: its Black swatch says it comes in it, in
-##   the sets the file counts, with the dot of a colour it was made in, and
-##   the line under the palette counts the dots the long list shows.
-## And the three new sentences in German, French and Spanish (Language.says),
+##   says was never made in Black: the palette's Black says it comes in it,
+##   in the sets the file counts, never "never made"; in All colours Black is
+##   among "7049b comes in" (where the bin drew its dot), "N sets" under it,
+##   and that list holds exactly the colours the file has it in. The bin's
+##   line under its palette, "A dot marks the 2 colours 7049b comes in", is
+##   in neither: the panels carry no prose (12-06), and the picker's list is
+##   what it counted, so that list is judged instead.
+## And the three sentences in German, French and Spanish (Language.says),
 ## each count grouped as the language groups it. Pictures go to --shots=DIR,
-## else user://rarity: each tooltip up over the palette.
+## else user://rarity: each tooltip up over the palette or the picker.
 extends SceneTree
 
 const SIZES: Array[Vector2i] = [Vector2i(1400, 900), Vector2i(1280, 720)]
 const PART := "3001"
 const RED := 4
+## A part the palette shows a colour it is rare in: 3001's rare colours are
+## none of the palette's twenty.
+const RARE_PART := "3002"
+const BRIGHT_GREEN := 10
 const ODD := "7049b"
 const BLACK := 0
 ## BrickMissing's: three sets or fewer is rare. Written out, so the probe
@@ -45,11 +69,13 @@ const RARE_IN := 3
 ## The colours files, and their rule (tools/collection_data.py colour_shard_of).
 const FILES := "res://assets/generated/sets/colours_%02d.json"
 const FILE_COUNT := 64
+## French's is a no-break space (Language.THOUSANDS says why, languages2).
 const THOUSANDS: Dictionary = {"de": ".", "fr": " ", "es": "."}
 
 var _failures: int = 0
 var _main: Node
-var _bin: Node
+var _dock: PartsDock
+var _builder: Builder
 var _library: PartLibrary
 var _out: String = "user://rarity"
 var _email: String = ""
@@ -92,18 +118,38 @@ func _run() -> void:
 	if not await _way_in():
 		await _finish()
 		return
-	_bin = _main.get("_bin")
+	await SignInHelper.put_away_first_screen(_main)
+	# A throwaway's is a first visit: its welcome over the bare baseplate
+	# (FirstWelcome), put away as its × does, as a person who came to look
+	# at a part's colours would.
+	for _n: int in 600:
+		var welcome: RefCounted = _main.get("_welcome_shown")
+		if welcome != null and bool(welcome.call("is_open")):
+			welcome.call("put_away")
+			print("    (the first visit's welcome put away, as its × does)")
+			break
+		await process_frame
+	if _main.call("controls_layer") != &"full":
+		_main.call("use_controls", &"full")
+	_dock = _main.call("parts_dock")
+	_builder = _main.get("_builder")
 	_library = _main.get("_library")
-	await _until(func() -> bool:
-		return int(_bin.get("_offerable")) > 0 and _library.search_ready(), 1800)
-	await _frames(30)
+	await _until(func() -> bool: return _library.search_ready(), 1800)
+	await _settle()
 	var counts: Dictionary = _counts(PART)
+	var rare_counts: Dictionary = _counts(RARE_PART)
 	var odd: Dictionary = _counts(ODD)
-	_check("the colours file has %s in %d colours, Red in %d sets; %s in Black in %d" % [PART,
-		counts.size(), int(counts.get(RED, 0)), ODD, int(odd.get(BLACK, 0))],
-		int(counts.get(RED, 0)) > RARE_IN and int(odd.get(BLACK, 0)) > RARE_IN)
+	var odd_info: PartLibrary.PartInfo = _library.parts.get(ODD)
+	_check("the colours file has %s in %d colours, Red in %d sets, %d colours in %d or fewer; %s in Bright Green in %d; %s in Black in %d, which its colour list (%s) has not"
+		% [PART, counts.size(), int(counts.get(RED, 0)), _rare_codes(counts).size(), RARE_IN, RARE_PART,
+		int(rare_counts.get(BRIGHT_GREEN, 0)), ODD, int(odd.get(BLACK, 0)),
+		str(odd_info.colors) if odd_info != null else "none"],
+		int(counts.get(RED, 0)) > RARE_IN and not _rare_codes(counts).is_empty()
+		and int(rare_counts.get(BRIGHT_GREEN, 0)) >= 1 and int(rare_counts.get(BRIGHT_GREEN, 0)) <= RARE_IN
+		and int(odd.get(BLACK, 0)) > RARE_IN
+		and odd_info != null and not odd_info.colors.has(BLACK))
 	for size: Vector2i in SIZES:
-		await _at(size, counts, odd)
+		await _at(size, counts, rare_counts, odd)
 	_in_languages(counts)
 	await _finish()
 
@@ -164,13 +210,29 @@ func _counts(part: String) -> Dictionary:
 	return out
 
 
-## What the swatch of a colour the part is in [param sets] sets should say.
+## The colours [param counts] has in three sets or fewer, fewest first.
+func _rare_codes(counts: Dictionary) -> Array[int]:
+	var out: Array[int] = []
+	for code: int in counts:
+		if int(counts[code]) > 0 and int(counts[code]) <= RARE_IN:
+			out.append(code)
+	out.sort_custom(func(a: int, b: int) -> bool:
+		return int(counts[a]) < int(counts[b]) or (counts[a] == counts[b] and a < b))
+	return out
+
+
+## What a colour's tooltip should say of a part in [param sets] sets.
 static func _said(part: String, sets: int, grouped: String = ",") -> String:
 	if sets > RARE_IN:
 		return "%s comes in it, in %s sets" % [part, _grouped(sets, grouped)]
 	if sets == 1:
 		return "%s comes in it, in 1 set: rare in this colour" % part
 	return "%s comes in it, in %d sets: rare in this colour" % [part, sets]
+
+
+## The line under a picker swatch's name for [param sets] sets.
+static func _sets_line(sets: int) -> String:
+	return "1 set" if sets == 1 else "%s sets" % _grouped(sets, ",")
 
 
 static func _grouped(value: int, mark: String) -> String:
@@ -183,57 +245,158 @@ static func _grouped(value: int, mark: String) -> String:
 	return out
 
 
+## A palette swatch's sets: a rubber colour reads its plain one's, as a tyre
+## in Rubber Black is in the sets with a Black one (PartLibrary.sets_in_colour).
+func _plain_sets(counts: Dictionary, code: int) -> int:
+	var colour: PartLibrary.BrickColor = _library.color(code)
+	return maxi(int(counts.get(code, 0)), int(counts.get(colour.plain_code, 0)) if colour != null else 0)
+
+
 # -- each size ---------------------------------------------------------------
 
 
-func _at(size: Vector2i, counts: Dictionary, odd: Dictionary) -> void:
+func _at(size: Vector2i, counts: Dictionary, rare_counts: Dictionary, odd: Dictionary) -> void:
 	if root.size != size:
 		root.size = size
 		await _frames(40)
 		await _settle()
 	var tag: String = "%dx%d" % [size.x, size.y]
 	print("")
-	print("%s (%s units)" % [tag, root.get_visible_rect().size])
-	var only_made: CheckBox = _bin.get("_only_made")
-	if only_made.button_pressed:
-		only_made.button_pressed = false
-	var all_colours: Button = _bin.get("_all_colours")
-	# The short palette, as it first opens.
-	if all_colours.button_pressed:
-		await _click(all_colours.get_global_rect().get_center())
-	_check("%s: %s in hand, its tile clicked" % [tag, PART], await _hold(PART))
+	print("%s (a %s window, %s units)" % [tag, DisplayServer.window_get_size(), root.get_visible_rect().size])
+	await _parts_tab(tag)
 
-	var swatches: Dictionary = _bin.get("_swatches")
-	var red: Control = swatches.get(RED)
-	var tip: String = await _rest_on(red, "%s_%s_red" % [tag, PART])
-	_check("%s: Red's tooltip, rested on: \"%s\"" % [tag, tip.replace("\n", " / ")],
+	# 1. 3002: a colour it is rare in, in the palette.
+	_check("%s: %s typed in the parts browser and its tile clicked: in hand" % [tag, RARE_PART],
+		await _hold(RARE_PART))
+	var green: Control = await _palette_saying(BRIGHT_GREEN, RARE_PART)
+	var tip: String = await _rest_on(green, "%s_%s_bright_green" % [tag, RARE_PART])
+	var sets: int = int(rare_counts.get(BRIGHT_GREEN, 0))
+	_check("%s: the palette's Bright Green, rested on: \"%s\"" % [tag, tip.replace("\n", " / ")],
+		tip.split("\n").has(_said(RARE_PART, sets)) and tip.contains("rare in this colour"))
+	_judge_palette(tag, RARE_PART, rare_counts, true)
+	var picker: ColourPicker = await _all_colours(tag, RARE_PART)
+	if picker != null:
+		_judge_part_list(tag, picker, RARE_PART, rare_counts, true)
+		await _shot("%s_%s_all_colours" % [tag, RARE_PART])
+		await _put_away()
+
+	# 2. 3001: Red's count in the palette and the picker, every count, and a
+	# colour it is rare in.
+	_check("%s: %s typed in the parts browser and its tile clicked: in hand" % [tag, PART], await _hold(PART))
+	var red: Control = await _palette_saying(RED, PART)
+	tip = await _rest_on(red, "%s_%s_red" % [tag, PART])
+	_check("%s: the palette's Red, rested on: \"%s\"" % [tag, tip.replace("\n", " / ")],
 		tip.split("\n").has(_said(PART, int(counts[RED]))) and not tip.contains("rare"))
+	_judge_palette(tag, PART, counts, false)
+	picker = await _all_colours(tag, PART)
+	if picker != null:
+		var tile: Control = picker.find_child("part_colour_%d" % RED, true, false) as Control
+		tip = await _rest_on(tile, "%s_%s_red_all_colours" % [tag, PART])
+		_check("%s: All colours' Red, rested on: \"%s\", \"%s\" under it" % [tag, tip.replace("\n", " / "),
+			str(tile.get("sub")) if tile != null else ""], tile != null
+			and tip.split("\n").has(_said(PART, int(counts[RED]))) and not tip.contains("rare")
+			and str(tile.get("sub")) == _sets_line(int(counts[RED])) and not bool(tile.get("rare")))
+		_judge_part_list(tag, picker, PART, counts, false)
+		_judge_kinds(tag, picker, PART, counts)
+		await _rare_in_picker(tag, picker, PART, counts)
+		await _put_away()
 
-	# A colour it is rare in, in the short palette or else the long one.
-	var rare: int = _rare_in_sight(counts)
-	if rare < 0:
-		await _click(all_colours.get_global_rect().get_center())
-		await _frames(10)
-		swatches = _bin.get("_swatches")
-		rare = _rare_in_sight(counts)
-	_check("%s: a colour %s is in %d sets or fewer has a swatch: %s" % [tag, PART, RARE_IN,
-		_library.color(rare).name if rare >= 0 else "none"], rare >= 0)
-	if rare >= 0:
-		tip = await _rest_on(swatches[rare], "%s_%s_rare" % [tag, PART])
-		_check("%s: %s's tooltip, rested on: \"%s\"" % [tag, _library.color(rare).name,
-			tip.replace("\n", " / ")], tip.split("\n").has(_said(PART, int(counts[rare]))))
+	# 3. 7049b in Black: in sets, though its colour list says never.
+	_check("%s: %s typed in the parts browser and its tile clicked: in hand" % [tag, ODD], await _hold(ODD))
+	var black: Control = await _palette_saying(BLACK, ODD)
+	tip = await _rest_on(black, "%s_%s_black" % [tag, ODD])
+	_check("%s: the palette's Black for %s, rested on: \"%s\"" % [tag, ODD, tip.replace("\n", " / ")],
+		tip.split("\n").has(_said(ODD, int(odd[BLACK]))) and not tip.contains("never"))
+	picker = await _all_colours(tag, ODD)
+	if picker != null:
+		var flow: Node = picker.find_child("PartColours", true, false)
+		var tile: Control = picker.find_child("part_colour_%d" % BLACK, true, false) as Control
+		var listed: Array[int] = []
+		for one: Node in flow.get_children() if flow != null else []:
+			listed.append(int(one.get_meta("code", -1)))
+		listed.sort()
+		var wanted: Array[int] = []
+		for code: int in odd:
+			if int(odd[code]) > 0:
+				wanted.append(code)
+		wanted.sort()
+		_check("%s: All colours' \"%s comes in\" holds the colours the file has it in, Black among them (%s; the file's %s)"
+			% [tag, ODD, str(listed), str(wanted)], listed == wanted and tile != null and flow != null
+			and flow.is_ancestor_of(tile))
+		tip = await _rest_on(tile, "%s_%s_black_all_colours" % [tag, ODD])
+		_check("%s: All colours' Black for %s, rested on: \"%s\", \"%s\" under it" % [tag, ODD,
+			tip.replace("\n", " / "), str(tile.get("sub")) if tile != null else ""], tile != null
+			and tip.split("\n").has(_said(ODD, int(odd[BLACK]))) and not tip.contains("never")
+			and str(tile.get("sub")) == _sets_line(int(odd[BLACK])))
+		await _put_away()
 
-	# Every swatch in sight.
+
+## The left panel on its Parts tab, the browser in sight: its tab pressed
+## where another is up.
+func _parts_tab(tag: String) -> void:
+	if not _dock.is_visible_in_tree():
+		var frame: Node = _main.get("_frame")
+		var left: Node = frame.get("left") if frame != null else null
+		var tab: Control = (left.call("controls_by_name") as Dictionary).get("panel_tab_parts") \
+			if left != null else null
+		if tab != null and tab.is_visible_in_tree():
+			await _click_on(tab)
+			await _settle()
+	_check("%s: the parts browser is in sight in the left panel" % tag, _dock.is_visible_in_tree())
+
+
+## [param part] typed in the browser's search and its tile clicked, as a
+## person picks it: in hand after, and not before.
+func _hold(part: String) -> bool:
+	var before: String = _builder.held_part
+	var search: LineEdit = _dock.controls_by_name().get("parts_search")
+	search.text = part
+	search.text_changed.emit(part)
+	await _until(func() -> bool: return _dock.answered_for == part and not _dock.searching(), 900)
+	await _frames(10)
+	var tile: Control = _dock.controls_by_name().get("parts_tile_" + part)
+	if tile == null:
+		var shown: Array[String] = []
+		for key: String in _dock.controls_by_name():
+			if key.begins_with("parts_tile_") and shown.size() < 6:
+				shown.append(key.trim_prefix("parts_tile_"))
+		print("    no tile of %s in sight for \"%s\" (%s)" % [part, search.text, ", ".join(shown)])
+		return false
+	await _click_on(tile)
+	await _until(func() -> bool: return _builder.held_part == part, 120)
+	await _frames(10)
+	return before != part and _builder.held_part == part
+
+
+## The palette's swatch of [param code], once it speaks of [param part] (it
+## is made again for the part in hand, its tips once its counts are read).
+func _palette_saying(code: int, part: String) -> Control:
+	var swatch: Control = null
+	for _n: int in 300:
+		swatch = _dock.controls_by_name().get("parts_hand_colour%d" % code)
+		if swatch != null and swatch.tooltip_text.contains(part + " "):
+			break
+		await process_frame
+	return swatch
+
+
+## Every swatch of the palette says [param part]'s count in its colour, rare
+## exactly at three or fewer (one at least, where [param rare_wanted]), and
+## nothing of sets where the file has none.
+func _judge_palette(tag: String, part: String, counts: Dictionary, rare_wanted: bool) -> void:
 	var right: int = 0
 	var rare_said: int = 0
+	var total: int = 0
 	var wrong: Array[String] = []
-	for code: int in swatches:
-		var said: String = (swatches[code] as Control).tooltip_text
-		# A rubber colour reads its plain one's sets: a tyre in Rubber Black
-		# is in the sets with a Black one.
-		var sets: int = maxi(int(counts.get(code, 0)),
-			int(counts.get(_library.color(code).plain_code, 0)))
-		var ok: bool = said.split("\n").has(_said(PART, sets)) if sets > 0 \
+	var named: Dictionary = _dock.controls_by_name()
+	for key: String in named:
+		if not key.begins_with("parts_hand_colour"):
+			continue
+		total += 1
+		var code: int = int(key.trim_prefix("parts_hand_colour"))
+		var said: String = (named[key] as Control).tooltip_text
+		var sets: int = _plain_sets(counts, code)
+		var ok: bool = said.split("\n").has(_said(part, sets)) if sets > 0 \
 			else not said.contains(" sets") and not said.contains(" set:")
 		ok = ok and said.contains("rare in this colour") == (sets > 0 and sets <= RARE_IN)
 		if ok:
@@ -241,68 +404,122 @@ func _at(size: Vector2i, counts: Dictionary, odd: Dictionary) -> void:
 			rare_said += 1 if sets > 0 and sets <= RARE_IN else 0
 		elif wrong.size() < 4:
 			wrong.append("%d: %s" % [code, said.replace("\n", " / ")])
-	_check("%s: every swatch in sight (%d) says its sets, rare in %d of them%s" % [tag,
-		swatches.size(), rare_said, "" if wrong.is_empty() else "; wrong: " + "; ".join(wrong)],
-		right == swatches.size() and rare_said > 0)
-	await _click(all_colours.get_global_rect().get_center())
-	await _frames(10)
-
-	# 7049b in Black: in sets, though its colour list says never.
-	_check("%s: %s in hand, its tile clicked" % [tag, ODD], await _hold(ODD))
-	swatches = _bin.get("_swatches")
-	var black: PartsBin.Swatch = swatches.get(BLACK)
-	tip = await _rest_on(black, "%s_%s_black" % [tag, ODD])
-	_check("%s: %s's Black tooltip: \"%s\", the dot of a colour it came in (%d)" % [tag, ODD,
-		tip.replace("\n", " / "), black.made_in if black != null else 0],
-		tip.split("\n").has(_said(ODD, int(odd[BLACK]))) and not tip.contains("never")
-		and black != null and black.made_in == 1)
-	# The line under the palette counts the dots the long list shows.
-	if not all_colours.button_pressed:
-		await _click(all_colours.get_global_rect().get_center())
-		await _frames(10)
-	swatches = _bin.get("_swatches")
-	var dots: int = 0
-	for code: int in swatches:
-		dots += 1 if (swatches[code] as PartsBin.Swatch).made_in == 1 else 0
-	var note: String = (_bin.get("_colour_note") as Label).text
-	_check("%s: under the palette: \"%s\", %d dots in the long list" % [tag, note, dots],
-		dots >= 2 and note.contains("A dot marks the %d colours %s comes in" % [dots, ODD]))
+	_check("%s: every swatch of the palette (%d) says %s's sets, rare in %d of them%s" % [tag, total, part,
+		rare_said, "" if wrong.is_empty() else "; wrong: " + "; ".join(wrong)],
+		total >= 10 and right == total and (rare_said > 0 or not rare_wanted))
 
 
-## [param part] typed in the bin's search and its tile clicked, as a person
-## picks it.
-func _hold(part: String) -> bool:
-	var search: LineEdit = _bin.get("_search")
-	search.text = part
-	search.text_changed.emit(part)
-	await create_timer(0.4).timeout
-	await _until(func() -> bool: return int(_bin.get("_seeking")) < 0, 600)
-	await _frames(10)
-	var tile: Control = null
-	for cell: Node in (_bin.get("_grid") as Node).get_children():
-		for button: Node in [cell] + cell.find_children("*", "Button", true, false):
-			if button is Button and str(button.get_meta("part", "")) == part:
-				tile = button
-				break
-		if tile != null:
-			break
-	if tile == null:
-		return false
-	_into_view(tile)
-	await _frames(4)
-	await _click(tile.get_global_rect().get_center())
-	await _frames(10)
-	return str(_bin.get("_selected_part")) == part
+## The palette's "All colours" clicked: the one picker, [param part]'s own
+## colours first.
+func _all_colours(tag: String, part: String) -> ColourPicker:
+	var link: Control = _dock.controls_by_name().get("parts_all_colours")
+	if link == null or not link.is_visible_in_tree():
+		_check("%s: the palette's \"All colours\" is in sight" % tag, false)
+		return null
+	await _click_on(link)
+	await _settle()
+	var picker: ColourPicker = _main.get("_colour_picker")
+	var title: Label = picker.find_child("PartColoursTitle", true, false) as Label \
+		if picker != null and is_instance_valid(picker) else null
+	var info: PartLibrary.PartInfo = _library.parts.get(part)
+	var ok: bool = BwPopover.current() != null and picker != null and is_instance_valid(picker) \
+		and picker.is_visible_in_tree() and title != null and info != null \
+		and title.text == tr("%s comes in") % PartsBin.said_name(info)
+	_check("%s: the palette's \"All colours\" opens the picker, \"%s\" first" % [tag,
+		title.text if title != null else ""], ok)
+	return picker if ok else null
 
 
-## The first swatch in sight of a colour [param counts] has in three sets or fewer.
-func _rare_in_sight(counts: Dictionary) -> int:
-	var swatches: Dictionary = _bin.get("_swatches")
-	for code: int in swatches:
-		var sets: int = int(counts.get(code, 0))
-		if sets > 0 and sets <= RARE_IN and (swatches[code] as Control).is_visible_in_tree():
-			return code
-	return -1
+## Every colour the picker lists as [param part]'s says its own count: under
+## "comes in", "N sets" under its name, rare exactly at three or fewer (one at
+## least, where [param rare_wanted]) and its tooltip the file's; under "Also
+## made in", none of sets.
+func _judge_part_list(tag: String, picker: ColourPicker, part: String, counts: Dictionary,
+		rare_wanted: bool) -> void:
+	var right: int = 0
+	var rare_said: int = 0
+	var total: int = 0
+	var wrong: Array[String] = []
+	for flow_name: String in ["PartColours", "PartColoursAlso"]:
+		var flow: Node = picker.find_child(flow_name, true, false)
+		for tile: Node in flow.get_children() if flow != null else []:
+			total += 1
+			var code: int = int(tile.get_meta("code", -1))
+			var sets: int = int(counts.get(code, 0))
+			var said: String = (tile as Control).tooltip_text
+			var sub: String = str(tile.get("sub"))
+			var rare: bool = bool(tile.get("rare"))
+			var ok: bool = false
+			if flow_name == "PartColours":
+				ok = sets > 0 and said.split("\n").has(_said(part, sets)) and sub == _sets_line(sets) \
+					and rare == (sets <= RARE_IN)
+			else:
+				ok = sets == 0 and sub.is_empty() and not rare and not said.contains(" sets") \
+					and not said.contains(" set:")
+			if ok:
+				right += 1
+				rare_said += 1 if rare else 0
+			elif wrong.size() < 4:
+				wrong.append("%d (%d in the file): \"%s\", \"%s\"%s" % [code, sets, said.replace("\n", " / "), sub,
+					" rare" if rare else ""])
+	_check("%s: All colours lists %d of %s's colours, each its own count, rare in %d%s" % [tag, total, part,
+		rare_said, "" if wrong.is_empty() else "; wrong: " + "; ".join(wrong)],
+		total > 0 and right == total and (rare_said > 0 or not rare_wanted))
+
+
+## The picker's swatches by kind: any that speaks of [param part]'s sets says
+## the file's count.
+func _judge_kinds(tag: String, picker: ColourPicker, part: String, counts: Dictionary) -> void:
+	var speak: int = 0
+	var wrong: Array[String] = []
+	var tiles: Array[Node] = picker.find_children("swatch_*", "", true, false)
+	for tile: Node in tiles:
+		var said: String = (tile as Control).tooltip_text
+		if not said.contains("%s comes in it, in " % part):
+			continue
+		speak += 1
+		var code: int = int(tile.get_meta("code", -1))
+		var lines: PackedStringArray = said.split("\n")
+		if not lines.has(_said(part, int(counts.get(code, 0)))) and not lines.has(_said(part, _plain_sets(counts, code))) \
+				and wrong.size() < 4:
+			wrong.append("%d: %s" % [code, said.replace("\n", " / ")])
+	_check("%s: of All colours' %d swatches by kind, %d speak of %s's sets, each the file's count%s" % [tag,
+		tiles.size(), speak, part, "" if wrong.is_empty() else "; wrong: " + "; ".join(wrong)],
+		tiles.size() >= 60 and wrong.is_empty())
+
+
+## A colour the file has [param part] in three sets or fewer says so in the
+## picker: its swatch, among the part's colours or by its kind, rested on,
+## "rare in this colour".
+func _rare_in_picker(tag: String, picker: ColourPicker, part: String, counts: Dictionary) -> void:
+	var rare: Array[int] = _rare_codes(counts)
+	var saying: Control = null
+	var sets: int = 0
+	var seen: Array[String] = []
+	for code: int in rare:
+		for called: String in ["part_colour_%d" % code, "swatch_%d" % code]:
+			var tile: Control = picker.find_child(called, true, false) as Control
+			if tile == null:
+				continue
+			if seen.size() < 3:
+				seen.append("%s in %d: \"%s\"" % [_library.color(code).name, int(counts[code]),
+					tile.tooltip_text.replace("\n", " / ")])
+			if saying == null and tile.tooltip_text.split("\n").has(_said(part, int(counts[code]))):
+				saying = tile
+				sets = int(counts[code])
+	if saying == null:
+		_check("%s: a colour %s is in %d sets or fewer says so in All colours: none of its %d does (%s)" % [tag,
+			part, RARE_IN, rare.size(), "; ".join(seen) if not seen.is_empty() else "no swatch of any"], false)
+		return
+	var tip: String = await _rest_on(saying, "%s_%s_rare_all_colours" % [tag, part])
+	_check("%s: All colours' %s, rested on: \"%s\"" % [tag, str(saying.name), tip.replace("\n", " / ")],
+		tip.split("\n").has(_said(part, sets)) and tip.contains("rare in this colour"))
+
+
+## The picker put away.
+func _put_away() -> void:
+	BwPopover.close_any()
+	await _settle()
 
 
 ## [param control] rested on until its tooltip is up, its words read off the
@@ -311,6 +528,7 @@ func _rest_on(control: Control, picture: String) -> String:
 	if control == null:
 		return ""
 	_into_view(control)
+	await _frames(3)
 	_move(root.get_visible_rect().size * Vector2(0.55, 0.62))
 	await _frames(3)
 	var at: Vector2 = control.get_global_rect().get_center()
@@ -327,6 +545,9 @@ func _rest_on(control: Control, picture: String) -> String:
 				for label: Node in sub.get_children():
 					if label is Label:
 						return (label as Label).text
+	var over: Control = root.gui_get_hovered_control()
+	print("    no tooltip over %s: the pointer over %s" % [control.name, str(over.get_path()) if over != null
+		else "nothing"])
 	return ""
 
 
@@ -355,6 +576,25 @@ func _in_languages(counts: Dictionary) -> void:
 # -- the window, as a person uses it ---------------------------------------------
 
 
+## A click on [param control]'s middle; what the pointer was over said when
+## it heard less than the press and the release.
+func _click_on(control: Control) -> void:
+	var heard: Array[int] = [0]
+	var hear := func(event: InputEvent) -> void:
+		if event is InputEventMouseButton:
+			heard[0] += 1
+	control.gui_input.connect(hear)
+	await _click(control.get_global_rect().get_center())
+	if is_instance_valid(control) and control.gui_input.is_connected(hear):
+		control.gui_input.disconnect(hear)
+	if heard[0] < 2:
+		print("    %s heard %d of the click's 2, the pointer over %s" % [control.name, heard[0], _over])
+
+
+## What the pointer was over as the last click went down, by its path.
+var _over: String = ""
+
+
 func _click(at: Vector2) -> void:
 	var spot: Vector2 = root.get_final_transform() * at
 	if OS.get_environment("XAUTHORITY").contains("xvfb-run"):
@@ -364,12 +604,15 @@ func _click(at: Vector2) -> void:
 	motion.global_position = spot
 	Input.parse_input_event(motion)
 	await _frames(3)
+	var over: Control = root.gui_get_hovered_control()
+	_over = str(over.get_path()) if over != null else "nothing"
 	for down: bool in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.pressed = down
 		event.position = spot.floor()
 		event.global_position = spot.floor()
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
 		Input.parse_input_event(event)
 		await _frames(2)
 	await _frames(4)

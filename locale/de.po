@@ -21914,3 +21914,96 @@ msgstr "„%s“ wurde anderswo gelöscht, nachdem es hier geändert wurde: dies
 
 msgid "“%s” was saved elsewhere too: this one is kept as “%s” in File › Open"
 msgstr "„%s“ wurde auch anderswo gespeichert: dieses bleibt als „%s“ unter Datei › Öffnen erhalten"
+
+msgid "Falls: the %s stands past where it touches."
+msgstr "Fällt: %s steht über seine Auflage hinaus."
+
+msgid "Too weak: nothing holds the %s where it is."
+msgstr "Zu schwach: nichts hält %s an seinem Platz."
+
+msgid "Too weak: %d joints carry more than they can, the weakest %s."
+msgstr "Zu schwach: %d Verbindungen tragen mehr, als sie können, die schwächste %s."
+
+msgid "Too weak: the weakest joint carries %s of what it can."
+msgstr "Zu schwach: die schwächste Verbindung trägt %s ihrer Tragkraft."
+
+msgid "Tips over: every joint holds, but the whole model does not stand."
+msgstr "Kippt um: jede Verbindung hält, aber das ganze Modell steht nicht."
+
+msgid "Holds: every part is held more than one way."
+msgstr "Hält: jedes Teil ist auf mehr als eine Weise gehalten."
+
+msgid "Holds, near its limit: %d joints carry over half of what they can, the weakest %s."
+msgstr "Hält, nahe an der Grenze: %d Verbindungen tragen über die Hälfte ihrer Tragkraft, die schwächste %s."
+
+msgid "Holds, near its limit: the weakest joint carries %s of what it can."
+msgstr "Hält, nahe an der Grenze: die schwächste Verbindung trägt %s ihrer Tragkraft."
+
+msgid "Holds: the weakest joint carries %s of what it can."
+msgstr "Hält: die schwächste Verbindung trägt %s ihrer Tragkraft."
+
+msgid "Weakest joints"
+msgstr "Schwächste Verbindungen"
+
+msgid "Strength used"
+msgstr "Genutzte Tragkraft"
+
+msgid "How much of what its joint can hold each carries: past 100% it is past its working load, red; past 50%, amber"
+msgstr "Wie viel von dem, was seine Verbindung halten kann, jedes trägt: über 100 % ist es über seiner Arbeitslast, rot; über 50 %, gelb"
+
+msgid "%d listed"
+msgstr "%d aufgeführt"
+
+msgid "In the swing"
+msgstr "Beim Schwingen"
+
+msgid "In the lift"
+msgstr "Beim Anheben"
+
+msgid "What comes away first, then the joints nearest letting go"
+msgstr "Was sich zuerst löst, dann die Verbindungen, die am ehesten nachgeben"
+
+msgid "What comes away, then the joints nearest letting go"
+msgstr "Was sich löst, dann die Verbindungen, die am ehesten nachgeben"
+
+msgid "Previous joint"
+msgstr "Vorherige Verbindung"
+
+msgid "Next joint"
+msgstr "Nächste Verbindung"
+
+msgid "The joint before this one in the table, selected and in view"
+msgstr "Die Verbindung vor dieser in der Tabelle, ausgewählt und im Blick"
+
+msgid "What the colours mean"
+msgstr "Was die Farben bedeuten"
+
+msgid "The key to the colours Stress draws the model in"
+msgstr "Die Legende der Farben, in denen Belastung das Modell zeichnet"
+
+msgid "Lets go"
+msgstr "Löst sich"
+
+msgid "Left behind"
+msgstr "Bleibt zurück"
+
+msgid "Falls off"
+msgstr "Fällt ab"
+
+msgid "Swings"
+msgstr "Schwingt"
+
+msgid "Falls"
+msgstr "Fällt"
+
+msgid "No hold"
+msgstr "Kein Halt"
+
+msgid "under 1%"
+msgstr "unter 1 %"
+
+msgid "%s of what it can"
+msgstr "%s der Tragkraft"
+
+msgid "stress: red carries more than it can, amber over half of it — point at a part for what it carries"
+msgstr "Belastung: Rot trägt mehr, als es kann, Gelb über die Hälfte davon – zeige auf ein Teil, um zu sehen, was es trägt"
