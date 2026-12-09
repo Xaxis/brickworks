@@ -15,6 +15,10 @@
 class_name UpdateNotice
 extends PanelContainer
 
+## The release notes' first letters on the bell's line: a few lines beside
+## its button; Help, Check for updates… says more.
+const NOTES_IN_LIST := 140
+
 var updater: Updater
 
 var _words: Label
@@ -138,8 +142,13 @@ func _show() -> void:
 		_go.text = "Update and restart"
 		_go.tooltip_text = "Restart into Brickworks %s now. The model on the baseplate comes back as it is." % version
 	visible = true
-	# In the bell's list too (Notices), reworded as the download goes.
-	Notices.post("update", _words.text, "" if _go.disabled else _go.text, _pressed, "", "download")
+	# In the bell's list too (Notices), reworded as the download goes. Under
+	# the studio's frame the list is all a person sees of it (the strip over
+	# the model stays down, studio2), so what the version changes goes with
+	# it, in the muted ink under the words: the strip's What's new never
+	# showed there, and Update and restart was asked blind (reds5).
+	Notices.post("update", _words.text, "" if _go.disabled else _go.text, _pressed,
+		Updates.whats_new(found, NOTES_IN_LIST), "download")
 
 
 func _pressed() -> void:
