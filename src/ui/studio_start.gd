@@ -88,7 +88,7 @@ static var _links: Dictionary = {}
 ## Each picture fetched: address -> Texture2D (null: none there).
 static var _covers: Dictionary = {}
 
-var _scrim: ColorRect
+var _scrim: Panel
 var _card: PanelContainer
 var _scroll: ScrollContainer
 var _title: Label
@@ -162,8 +162,14 @@ func _ready() -> void:
 	visible = false
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_scrim = ColorRect.new()
-	_scrim.color = Color(0.02, 0.03, 0.05, 0.55)
+	# In the system's theme of the moment, light or dark, as every dialog is
+	# (BwDialog): the frame's retheme redresses it with the app. Its card,
+	# dim, words, rows, tiles and buttons are the theme's roles; it drew a
+	# dark card of its own, which stood dark over a light studio on every
+	# return visit (themefaces).
+	theme = BwTheme.surface_theme()
+	_scrim = Panel.new()
+	_scrim.theme_type_variation = &"Scrim"
 	_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_scrim.gui_input.connect(func(event: InputEvent) -> void:
@@ -176,18 +182,7 @@ func _ready() -> void:
 	_card = PanelContainer.new()
 	_card.name = "StudioStartCard"
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
-	var face := StyleBoxFlat.new()
-	face.bg_color = Color(0.105, 0.115, 0.14, 0.985)
-	face.border_color = Look.EDGE
-	face.set_border_width_all(1)
-	face.set_corner_radius_all(14)
-	face.shadow_color = Color(0, 0, 0, 0.45)
-	face.shadow_size = 18
-	face.content_margin_left = 22
-	face.content_margin_right = 22
-	face.content_margin_top = 16
-	face.content_margin_bottom = 16
-	_card.add_theme_stylebox_override("panel", face)
+	_card.theme_type_variation = &"Dialog"
 	add_child(_card)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -214,9 +209,9 @@ func _ready() -> void:
 	_under_head = VBoxContainer.new()
 	_under_head.visible = false
 	column.add_child(_under_head)
-	_title = _label("Welcome back", 21, Color(0.97, 0.97, 0.98))
+	_title = _label("Welcome back", 21, &"DialogTitle")
 	_titles.add_child(_title)
-	_lead = _label(BACK_LEAD, 13, Look.GREYED, true)
+	_lead = _label(BACK_LEAD, 13, &"StatusText", true)
 	_titles.add_child(_lead)
 	_new = _button("New model", false)
 	_new.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -284,7 +279,7 @@ func _ready() -> void:
 	_typed.wait_time = TYPED_WAIT
 	_typed.timeout.connect(_find_now)
 	add_child(_typed)
-	_found_title = _label("", 12, Look.GREYED)
+	_found_title = _label("", 12, &"StatusText")
 	column.add_child(_found_title)
 	_found_grid = GridContainer.new()
 	_found_grid.add_theme_constant_override("h_separation", 12)
@@ -571,37 +566,36 @@ func _prompt_card(week: Dictionary) -> PanelContainer:
 	var waiting: bool = week.is_empty()
 	var box := PanelContainer.new()
 	box.name = "StartPrompt"
-	box.add_theme_stylebox_override("panel", _tile_face(Color(0.20, 0.42, 0.85, 0.14), Color(0.56, 0.74, 1.0, 0.35)))
+	box.theme_type_variation = &"Card"
 	var inside := VBoxContainer.new()
 	inside.add_theme_constant_override("separation", 6)
 	box.add_child(inside)
 	# One line, its whole on the tooltip; the brief three at most: the card
 	# is the same height whatever the week says, so its skeleton is too.
-	var title := _label(str(week.get("title", "")), 17, Color(0.97, 0.97, 0.98))
+	var title := _label(str(week.get("title", "")), 17)
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.tooltip_text = title.text
 	title.mouse_filter = Control.MOUSE_FILTER_PASS
-	inside.add_child(BwSkeleton.on_line(title, 0.55, 1) if waiting else title)
-	var brief := _label(str(week.get("brief", "")).left(240), 13, Color(0.86, 0.88, 0.92), true)
+	inside.add_child(BwSkeleton.on_line(title, 0.55) if waiting else title)
+	var brief := _label(str(week.get("brief", "")).left(240), 13, &"", true)
 	brief.max_lines_visible = 3
 	brief.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	inside.add_child(BwSkeleton.on_lines(brief, [0.96, 0.9, 0.62], 1) if waiting else brief)
+	inside.add_child(BwSkeleton.on_lines(brief, [0.96, 0.9, 0.62]) if waiting else brief)
 	var facts := PackedStringArray()
 	var day: String = SharedModels.day_words(str(week.get("ends_on", "")))
 	if not day.is_empty():
 		facts.append("Publish by %s" % day)
 	var entries: int = int(week.get("entries", 0)) if week.get("entries") is float or week.get("entries") is int else 0
 	facts.append("1 entry so far" if entries == 1 else "%d entries so far" % entries)
-	var facts_line := _label(" · ".join(facts), 12, Look.GREYED)
+	var facts_line := _label(" · ".join(facts), 12, &"StatusText")
 	facts_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	inside.add_child(BwSkeleton.on_line(facts_line, 0.4, 1) if waiting else facts_line)
+	inside.add_child(BwSkeleton.on_line(facts_line, 0.4) if waiting else facts_line)
 	if waiting:
 		# The button's own size, measured from the button it will be.
 		var like := _button("Start from its template", true)
 		var tall: Vector2 = like.get_combined_minimum_size()
 		like.free()
 		var bone := BwSkeleton.block(tall.x, tall.y, 8.0)
-		bone.dark = 1
 		bone.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		inside.add_child(bone)
 		return box
@@ -681,7 +675,7 @@ func _came_row(item: Dictionary, n: int) -> Button:
 		row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	row.custom_minimum_size = Vector2(0, 58.0 * text_k)
 	row.clip_contents = true
-	_face_button(row, Color(1, 1, 1, 0.035), Color(1, 1, 1, 0.08))
+	row.theme_type_variation = &"CardButton"
 	var line := HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -691,8 +685,6 @@ func _came_row(item: Dictionary, n: int) -> Button:
 	row.add_child(line)
 	var who: String = str(item.get("who", "")) if item.get("who") is String else ""
 	var face: Control = _face_of(item.get("by"), who) if not waiting else BwSkeleton.disc(roundf(FACE * text_k))
-	if waiting:
-		(face as BwSkeleton).dark = 1
 	line.add_child(face)
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -701,16 +693,16 @@ func _came_row(item: Dictionary, n: int) -> Button:
 	words.add_theme_constant_override("separation", 1)
 	line.add_child(words)
 	if waiting:
-		words.add_child(BwSkeleton.on_line(_label(" ", 13, Color.WHITE), 0.8, 1))
-		words.add_child(BwSkeleton.on_line(_label(" ", 11, Color.WHITE), 0.45, 1))
+		words.add_child(BwSkeleton.on_line(_label(" ", 13), 0.8))
+		words.add_child(BwSkeleton.on_line(_label(" ", 11), 0.45))
 		return row
 	var said: String = str(item.get("line", "")).replace("{who}", who if not who.is_empty() else "A builder")
-	var head := _label(said, 13, Color(0.95, 0.95, 0.96))
+	var head := _label(said, 13)
 	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	words.add_child(head)
 	var quote: String = str(item.get("said", "")) if item.get("said") is String else ""
 	if not quote.is_empty():
-		var quoted := _label("“%s”" % quote, 12, Color(0.84, 0.86, 0.9))
+		var quoted := _label("“%s”" % quote, 12, &"StatusText")
 		quoted.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		words.add_child(quoted)
 	var facts := PackedStringArray([str(item.get("name", ""))])
@@ -719,12 +711,13 @@ func _came_row(item: Dictionary, n: int) -> Button:
 		facts.append(when)
 	if bool(item.get("pinned", false)):
 		facts.append("on a part: shows it")
-	var meta := _label(" · ".join(facts), 11, Look.GREYED)
+	var meta := _label(" · ".join(facts), 11, &"StatusText")
 	meta.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	words.add_child(meta)
 	if bool(item.get("new", false)):
+		# The theme's accent, as the bell's dot for something new.
 		var dot := ColorRect.new()
-		dot.color = Color("#e8590c")
+		dot.color = BwTokens.colour("accent", BwTheme.dark)
 		dot.custom_minimum_size = Vector2(8, 8)
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -877,7 +870,7 @@ func _tile(title: String, facts: String, picture: String, picture_size: Vector2,
 	# columns are narrower than a picture's own width.
 	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tile.custom_minimum_size = Vector2(0, picture_size.y + 50.0 * text_k)
-	_face_button(tile, Color(1, 1, 1, 0.04), Color(1, 1, 1, 0.09))
+	tile.theme_type_variation = &"CardButton"
 	var inside := VBoxContainer.new()
 	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -893,10 +886,8 @@ func _tile(title: String, facts: String, picture: String, picture_size: Vector2,
 	frame.custom_minimum_size = Vector2(0, picture_size.y - 12.0)
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	frame.clip_contents = true
-	var ground := StyleBoxFlat.new()
-	ground.bg_color = Color(0.16, 0.18, 0.22)
-	ground.set_corner_radius_all(6)
-	frame.add_theme_stylebox_override("panel", ground)
+	# A picture's ground, the theme's Well: a light one in light.
+	frame.theme_type_variation = &"Well"
 	inside.add_child(frame)
 	var shown := TextureRect.new()
 	shown.name = "Shown"
@@ -918,11 +909,11 @@ func _tile(title: String, facts: String, picture: String, picture_size: Vector2,
 				_landed(shown, null))
 	elif not model_path.is_empty():
 		_drawn_into(shown, model_path)
-	var name_line := _label(title, 13, Color(0.96, 0.96, 0.97))
+	var name_line := _label(title, 13)
 	name_line.name = "NameLine"
 	name_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	inside.add_child(name_line)
-	var facts_line := _label(facts, 11, Look.GREYED)
+	var facts_line := _label(facts, 11, &"StatusText")
 	facts_line.name = "FactsLine"
 	facts_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	inside.add_child(facts_line)
@@ -937,9 +928,9 @@ func _tile_skeleton(picture_size: Vector2) -> Button:
 	tile.disabled = true
 	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.mouse_default_cursor_shape = Control.CURSOR_ARROW
-	BwSkeleton.cover(tile.find_child("Frame", true, false) as Control, 1, 6.0)
-	BwSkeleton.on_line(tile.find_child("NameLine", true, false) as Label, 0.7, 1)
-	BwSkeleton.on_line(tile.find_child("FactsLine", true, false) as Label, 0.45, 1)
+	BwSkeleton.cover(tile.find_child("Frame", true, false) as Control, -1, 6.0)
+	BwSkeleton.on_line(tile.find_child("NameLine", true, false) as Label, 0.7)
+	BwSkeleton.on_line(tile.find_child("FactsLine", true, false) as Label, 0.45)
 	return tile
 
 
@@ -956,69 +947,31 @@ func _landed(rect: TextureRect, texture: Texture2D, whole: bool = true) -> void:
 	BwSkeleton.reveal(rect)
 
 
-func _tile_face(fill: Color, edge: Color) -> StyleBoxFlat:
-	var face := StyleBoxFlat.new()
-	face.bg_color = fill
-	face.border_color = edge
-	face.set_border_width_all(1)
-	face.set_corner_radius_all(10)
-	face.content_margin_left = 14
-	face.content_margin_right = 14
-	face.content_margin_top = 12
-	face.content_margin_bottom = 12
-	return face
-
-
-func _face_button(button: Button, fill: Color, lit: Color) -> void:
-	for state: String in ["normal", "hover", "pressed", "disabled"]:
-		var face := StyleBoxFlat.new()
-		face.bg_color = lit if state == "hover" or state == "pressed" else fill
-		face.border_color = Color(Look.ACCENT, 0.7) if state == "hover" else Color(1, 1, 1, 0.07)
-		face.set_border_width_all(1)
-		face.set_corner_radius_all(10)
-		button.add_theme_stylebox_override(state, face)
-
-
+## The screen's one strong button ([param main], the theme's primary) or a
+## secondary one: they were a blue and a white wash of their own, white
+## words on a light card in light.
 func _button(words: String, main: bool) -> Button:
 	var button := Button.new()
 	button.text = words
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.custom_minimum_size = Vector2(36, 34)
-	button.add_theme_font_size_override("font_size", 13)
-	_face(button, main)
-	button.add_theme_color_override("font_color", Color.WHITE)
-	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	button.custom_minimum_size = Vector2(36, 0)
+	button.theme_type_variation = &"PrimaryButton" if main else &"SecondaryButton"
 	return button
 
 
-## [param button] filled in the screen's one strong colour ([param main]),
-## or in its quiet one.
-func _face(button: Button, main: bool) -> void:
-	for state: String in ["normal", "hover", "pressed", "disabled"]:
-		var face := StyleBoxFlat.new()
-		var base: Color = Look.STRONG if main else Color(1, 1, 1, 0.08)
-		face.bg_color = base.lightened(0.10) if state == "hover" else (base.darkened(0.12) if state == "pressed"
-			else (Color(base, 0.4) if state == "disabled" else base))
-		face.set_corner_radius_all(8)
-		face.content_margin_left = 14
-		face.content_margin_right = 14
-		face.content_margin_top = 6
-		face.content_margin_bottom = 6
-		button.add_theme_stylebox_override(state, face)
-
-
 func _section(words: String) -> Label:
-	return _label(words, 15, Color(0.97, 0.97, 0.98))
+	return _label(words, 15, &"PanelTitle")
 
 
-func _label(words: String, font_size: int, colour: Color, wrap: bool = false) -> Label:
+## Words of [param font_size] in [param role]'s colour (the theme's: the ink
+## for &"", the status words' for StatusText).
+func _label(words: String, font_size: int, role: StringName = &"", wrap: bool = false) -> Label:
 	var made := Label.new()
 	made.text = words
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	made.theme_type_variation = role
 	made.add_theme_font_size_override("font_size", font_size)
-	made.add_theme_color_override("font_color", colour)
 	if wrap:
 		made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		made.custom_minimum_size = Vector2(120, 0)
