@@ -235,6 +235,10 @@ enum Face { TOP, LEFT, RIGHT }
 ## (BrickWorld._linearise_colors), so these are gains on it.
 const FACE_LIGHT_SRGB: Array[Vector3] = [Vector3(1.52, 1.54, 1.59), Vector3(1.43, 1.45, 1.5),
 	Vector3(1.16, 1.19, 1.29)]
+## The ambient's part of those under Compatibility, which the lights' taming
+## for a light colour (_light_for) leaves as it is there: measured, White's
+## right side is 228, 236, 252, where tamed whole it would be 164.
+const AMBIENT_SRGB := Vector3(0.6, 0.61, 0.64)
 ## Under Forward+ (the desktop) the same, as gains on the colour taken twice
 ## from sRGB to linear, as a preview's comes out: Dark Bluish Grey's top is
 ## 54 there and Red's 174, which one gain on it fits (2.5 and 2.42).
@@ -251,7 +255,7 @@ const FACE_LIGHT_LINEAR: Array[Vector3] = [Vector3(2.45, 2.47, 2.5), Vector3(2.0
 static func lit(colour: Color, face: Face) -> Color:
 	var tame: float = _tame(colour)
 	if not BrickWorld._linearise_colors():
-		var gain: Vector3 = FACE_LIGHT_SRGB[face] * tame
+		var gain: Vector3 = AMBIENT_SRGB + (FACE_LIGHT_SRGB[face] - AMBIENT_SRGB) * tame
 		return Color(minf(colour.r * gain.x, 1.0), minf(colour.g * gain.y, 1.0), minf(colour.b * gain.z, 1.0))
 	var linear_gain: Vector3 = FACE_LIGHT_LINEAR[face] * tame
 	var linear: Color = colour.srgb_to_linear().srgb_to_linear()
