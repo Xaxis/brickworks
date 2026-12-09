@@ -634,7 +634,12 @@ func _say_person() -> void:
 	var head: Control = _who.get_parent().get_parent() as Control
 	head.tooltip_text = tr("Signed in as %s") % account.email if not account.email.is_empty() \
 		and not Account.made_up(account.email) else ""
-	if person is Dictionary:
+	# The face the account button wears (ModelBar.dress_face: their picture
+	# or minifigure over their letter on their colour), and until the
+	# deployment has said who, the address's letter on its colour, as the
+	# site's menu draws an account with no profile (web/follow.js avatarOf):
+	# never a blank circle (uxfixF). Breathing only with no address at all.
+	if person is Dictionary or not account.email.is_empty():
 		_face.show_person(me, account.email)
 	else:
 		_face.show_waiting()

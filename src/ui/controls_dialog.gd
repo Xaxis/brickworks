@@ -379,9 +379,11 @@ static func _section_name(id: String) -> String:
 
 ## A section's on or off: its words on the left and a switch on the right,
 ## as Sound and touch's are (a CheckButton, which the theme draws as a
-## switch); what it does its tooltip.
+## switch); what it does its tooltip. SettingSwitch: its words and switch
+## on the lines every row's label and control stand on.
 func _switch(page: VBoxContainer, words: String, tip: String, on: bool) -> CheckButton:
 	var made := CheckButton.new()
+	made.theme_type_variation = &"SettingSwitch"
 	made.text = words
 	made.tooltip_text = tip
 	made.button_pressed = on
@@ -1167,8 +1169,10 @@ func _updates_page(page: VBoxContainer) -> void:
 			Updater.choose(Updater.MODES[index])
 			_say_updates()
 			changed.emit())
-	var row := HBoxContainer.new()
-	row.theme_type_variation = &"ButtonRow"
+	# A flow, so on a phone's sheet at Interface size 150% the two wrap
+	# rather than hold Settings past the window (phonelook2).
+	var row := HFlowContainer.new()
+	row.theme_type_variation = &"ButtonFlow"
 	page.add_child(row)
 	if not OS.has_feature("web"):
 		# Help, Check for updates…, the command itself; Settings put away for

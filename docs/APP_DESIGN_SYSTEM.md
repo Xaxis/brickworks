@@ -227,6 +227,7 @@ has rest, hover, pressed (and on, for a toggle), disabled and focus.
 | Chip | Button | a filter or tag, a pill; on when chosen |
 | Segmented | Button | one of a few side by side (inside BwSegmented its thumb draws the chosen one) |
 | ListRow | Button | a row of a list, the whole row pressable; chosen in the accent's tint; ring inside |
+| SettingSwitch | CheckButton | a setting's on or off in a Settings page: its words where the rows' labels start and its switch where their fields end (no room across, no ground under the pointer), 28 high |
 | CardButton | Button | a card pressed as a whole (a model, a set); lifts under the pointer |
 | Field | LineEdit | a text box (FieldHover under the pointer, FieldInvalid with an error: BwField sets them) |
 | FieldOption | OptionButton | a choice from a list, drawn as a field with its chevron |
