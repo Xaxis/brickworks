@@ -33,7 +33,8 @@ class Stand extends ModelLibrary:
 	func fetch(url: String, _most: int, _job: Working.Job = null,
 			_headers := PackedStringArray()) -> Dictionary:
 		var number: String = url.get_file().get_basename().trim_suffix(".page")
-		var path: String = "res://vendor/rebrickable/set_pictures/%s.jpg" % number
+		var path: String = "res://vendor/rebrickable/%s_pictures/%s.jpg" % [
+			"fig" if url.contains("/library/fig/") else "set", number]
 		if FileAccess.file_exists(path):
 			return {"code": 200, "bytes": FileAccess.get_file_as_bytes(path)}
 		return {"code": 404, "bytes": PackedByteArray()}
@@ -172,7 +173,9 @@ func _run() -> void:
 	for card: Control in cards:
 		if Collection.is_fig(card.get_meta("entry", {})):
 			fig = card
-	_check("the minifigure is shown as a figure", fig != null and fig.has_meta("fig"))
+	var fig_shown: TextureRect = fig.find_child("Shown", true, false) as TextureRect if fig != null else null
+	_check("the minifigure is shown as a figure, its own picture (/library/fig/N.webp)", fig != null
+		and fig.has_meta("fig") and fig_shown != null and fig_shown.texture != null)
 	# A card carries its picture, words and how many; Built, Missing parts…,
 	# Build from it and Remove are its ••• menu's rows.
 	var on_cards: int = 0
@@ -257,10 +260,15 @@ func _run() -> void:
 		if cell != null and not cell.text.is_empty():
 			tagged += 1
 		for label: Node in row.get_children():
-			if label is Label and label != cell and (label as Label).text.ends_with("not yours"):
+			if label is Label and label != cell and ((label as Label).text.ends_with("not yours")
+					or (label as Label).text.ends_with(" short")):
 				off_column += 1
-	_check("what is not yours is said in the Short of column (%d rows), nowhere else (%d)" % [tagged, off_column],
-		phone or (tagged > 0 and off_column == 0))
+	_check("what is short is said in the Short of column, \"N short\" (%d rows), nowhere else (%d)"
+		% [tagged, off_column], phone or (tagged > 0 and off_column == 0))
+	var own_line: Control = list_named.get("parts_own")
+	_check("the line over the table is one sentence and the act: \"%s\"" % (own_line.get("text") if own_line != null
+		else ""), phone or (own_line != null and str(own_line.get("text")).begins_with("You're ")
+		and not str(own_line.get("text")).contains("(")))
 	var list_menu: Button = list_named.get("parts_export")
 	var in_menu: bool = true
 	for one: String in ["parts_csv", "parts_bricklink", "parts_rebrickable", "parts_pickabrick"]:

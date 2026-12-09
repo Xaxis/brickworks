@@ -22152,5 +22152,11 @@ msgstr "%s manquantes ; %d %% en n'importe quelle couleur"
 msgid "Exporting the parts list…"
 msgstr "Export de la liste des pièces…"
 
+msgid "%d short"
+msgstr "%d manquantes"
+
+msgid "You're %s short in %s. Rebuild from what you own…"
+msgstr "Il vous manque %s dans %s. Reconstruire avec ce que vous possédez…"
+
 msgid "Nothing here yet. Add a set by its number or name, or bring in what you own from Rebrickable, BrickLink or a photo."
 msgstr "Rien ici pour l'instant. Ajoutez un set par son numéro ou son nom, ou importez ce que vous possédez depuis Rebrickable, BrickLink ou une photo."

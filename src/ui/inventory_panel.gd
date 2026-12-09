@@ -1393,9 +1393,10 @@ func _say_own() -> void:
 			words = _own_words + (". Still missing: %s, which What do I need? lists" % missing
 				if not missing.is_empty() else ". Every piece is yours now")
 		elif not _own.is_empty():
-			words = "%s you own too few of (%s short; %s): rebuild from what you own…" % [
-				Counted.of(_own.size(), "lot"), Counted.of(_short_pieces(), "piece"),
-				OwnSwap.share_words(_own_short)]
+			# One short sentence and the act (the lead, 12-09: the line was
+			# parentheses inside parentheses).
+			words = "You're %s short in %s. Rebuild from what you own…" % [
+				Counted.of(_short_pieces(), "piece"), Counted.of(_own.size(), "lot")]
 	_own_row.text = words
 	_own_row.visible = not words.is_empty()
 	_own_row.disabled = _own.is_empty()
@@ -1428,7 +1429,8 @@ func _tag_own() -> void:
 		if cell != null:
 			if over_of(lot) > 0:
 				continue
-			cell.text = "%d not yours" % int(short[key]) if short.has(key) else ""
+			cell.text = "%d short" % int(short[key]) if short.has(key) else ""
+			cell.tooltip_text = "%d not yours" % int(short[key]) if short.has(key) else ""
 			continue
 		if not short.has(key) or over_of(lot) > 0:
 			if had != null:
@@ -1441,7 +1443,7 @@ func _tag_own() -> void:
 			had.add_theme_color_override("font_color", Look.ACCENT)
 			_tag_into(line, had)
 			button.set_meta("own_tag", had)
-		had.text = "%d not yours" % int(short[key])
+		had.text = "%d short" % int(short[key])
 	_say_short_head()
 
 

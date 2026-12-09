@@ -1719,7 +1719,6 @@ func _set_picture(number: String, wide: float) -> Control:
 	well.add_child(shown)
 	if number.begins_with("fig-"):
 		placeholder.text = "Minifigure"
-		return well
 	if _set_pictures.has(number):
 		_picture_came(shown, placeholder, _set_pictures[number])
 	elif pictures != null:
@@ -1728,7 +1727,10 @@ func _set_picture(number: String, wide: float) -> Control:
 
 
 func _fetch_picture(number: String, shown: TextureRect, placeholder: Label) -> void:
-	var got: Dictionary = await pictures.fetch("%s/library/set/%s.webp" % [Deployment.api_base(),
+	# A minifigure's own picture, on one neutral ground (/library/fig/N.webp,
+	# collect1), a set's as its card's.
+	var kind: String = "fig" if number.begins_with("fig-") else "set"
+	var got: Dictionary = await pictures.fetch("%s/library/%s/%s.webp" % [Deployment.api_base(), kind,
 		number.uri_encode()], ModelLibrary.MOST_COVER)
 	var code: int = int(got.get("code", 0))
 	var texture: Texture2D = ModelLibrary.picture(got.get("bytes", PackedByteArray())) if code == 200 else null
