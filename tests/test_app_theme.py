@@ -117,7 +117,8 @@ def test_a_dialogs_words_and_a_fields_edge_read() -> None:
     for name, path in THEMES.items():
         subs, items = read(path)
         panel = surface(items, subs, "Dialog")
-        for role in ("DialogTitle", "DialogBody", "SectionHeader", "FieldLabel", "FieldHelp", "FieldError"):
+        for role in ("DialogTitle", "DialogBody", "SectionHeader", "FieldLabel", "FieldHelp", "FieldError",
+                     "NoticeText", "NoticeButton"):
             assert ratio(colour(items[f"{role}/colors/font_color"]), panel) >= 4.5, (name, role)
         # A field's edge is the line role's hairline (lookrules, 12-07: the
         # owner called the bright grey edges wrong), the field told by its own

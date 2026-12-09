@@ -144,7 +144,6 @@ const SKETCH := 16
 ## studs, in this many ms.
 const SEAT_LDU := 14.0
 const SEAT_MS := 160.0
-const LIT := Color(0.36, 0.6, 1.0, 1.0)
 ## How long a word said stays on the line, in ms.
 const SAID_MS := 2600
 ## How long, at most, why an act was refused stays on the line when no act
@@ -1355,9 +1354,12 @@ func _build_notice_line() -> void:
 	_notice_line.clip_text = true
 	_notice_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 	_notice_line.add_theme_font_size_override("font_size", ceili(p(14)))
-	_notice_line.add_theme_color_override("font_color", Color(0.96, 0.93, 0.88))
-	_notice_line.add_theme_color_override("font_hover_color", Color.WHITE)
-	_notice_line.add_theme_color_override("font_pressed_color", Color.WHITE)
+	# The theme's colours of the moment (a turn rebuilds Simple): the strip's
+	# ground, the ink, the accent's edge down its side and Show in the link
+	# colour. It was cream words on a dark bar, dark in light (themefaces).
+	var ink: Color = BwTokens.colour("ink", BwTheme.dark)
+	for item: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+		_notice_line.add_theme_color_override(item, ink)
 	add_child(_notice_line)
 	var opens := Label.new()
 	opens.name = "show"
@@ -1365,7 +1367,7 @@ func _build_notice_line() -> void:
 	opens.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	opens.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	opens.add_theme_font_size_override("font_size", ceili(p(14)))
-	opens.add_theme_color_override("font_color", LIT)
+	opens.add_theme_color_override("font_color", BwTokens.colour("focus", BwTheme.dark))
 	_notice_line.add_child(opens)
 	var opens_across: float = opens.get_combined_minimum_size().x
 	opens.anchor_left = 1.0
@@ -1375,8 +1377,8 @@ func _build_notice_line() -> void:
 	opens.offset_right = -p(12)
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		var face := StyleBoxFlat.new()
-		face.bg_color = Color(0.2, 0.3, 0.46, 1.0) if state.contains("pressed") else Color(0.11, 0.12, 0.14, 0.94)
-		face.border_color = Color(1.0, 0.72, 0.36, 0.6)
+		face.bg_color = BwTokens.colour("panel_hi" if state.contains("pressed") else "panel", BwTheme.dark)
+		face.border_color = BwTokens.colour("accent_edge", BwTheme.dark)
 		face.border_width_bottom = maxi(1, roundi(p(1)))
 		face.border_width_left = maxi(2, roundi(p(3)))
 		face.content_margin_left = p(12)
@@ -3276,12 +3278,13 @@ func _tell_left_alone() -> void:
 			alone += 1
 	if alone == 0 or not _up():
 		return
-	# What Full does first, and why after a " · ": a phone's status line is
-	# one line and drops a line's last " · " parts where they do not fit
-	# (PhoneShell._lay_strip). Said as one sentence, a 390 phone cut it at
-	# "(in sub-assemblies, locked, tilted…", Full changes them never read.
-	_say(atr("Simple leaves %d parts alone: Full changes them · in sub-assemblies, locked, tilted or bendy")
-		% alone, 6000)
+	# One short sentence a person would say, what to do first: a phone's
+	# status line is one line (PhoneShell._lay_strip). "Simple leaves 2 parts
+	# alone: Full changes them · in sub-assemblies, locked, tilted or bendy"
+	# read as a rule, not a word to the builder (uxaudit5). Why each one is
+	# left is said when it is tapped (left_alone).
+	_say(atr(Language.count(alone, "%d part can only be changed in Full",
+		"%d parts can only be changed in Full")) % alone, 6000)
 
 
 ## Why Simple leaves [param brick_id] alone, or "" when it can edit it: one
