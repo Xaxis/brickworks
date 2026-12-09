@@ -54,6 +54,31 @@ def test_no_script_says_another_name() -> None:
     assert not found, found
 
 
+# uxaudit6 (item 10): two more acts had three names each. Turning a model in
+# 3D on its page is "View in 3D" ("See it in 3D" on a question asked in
+# Talk), and opening a model in the studio is "Open in the studio" ("Open it
+# in the viewer", "Open in the app" on the 3D view, "Open it in Brickworks").
+RETIRED_ACTS = re.compile(r"\b(See it in 3D|See step \{step\} in 3D|Open it in the viewer|Open step \{step\} in the viewer"
+                          r"|in the viewer|Open in the app|Open it in Brickworks)\b")
+
+
+def test_one_name_for_view_in_3d_and_open_in_the_studio() -> None:
+    said = re.compile(r"""say\(\s*["']([^"']+)["']""")
+    found = []
+    for page in sorted(WEB.glob("*.html")):
+        for line in visible_text(page.read_text(encoding="utf-8")).splitlines():
+            if RETIRED_ACTS.search(re.sub(r"<[^>]+>", " ", line)):
+                found.append(f"{page.name}: {line.strip()[:120]}")
+    for script in sorted([*WEB.glob("*.js"), *(ROOT / "api").glob("*.js"), *(ROOT / "tools/viewer").glob("*.js")]):
+        for match in said.finditer(script.read_text(encoding="utf-8")):
+            if RETIRED_ACTS.search(match.group(1)):
+                found.append(f"{script.relative_to(ROOT)}: {match.group(1)[:120]}")
+    for code in DOOR:
+        table = json.loads((WEB / "_lang" / f"{code}.json").read_text(encoding="utf-8"))
+        found += [f"{code}: {key}" for part in ("pages", "scripts") for key in table.get(part, {}) if RETIRED_ACTS.search(key)]
+    assert not found, found
+
+
 def test_the_header_door_is_open_the_studio() -> None:
     shell = (WEB / "_shell.html").read_text(encoding="utf-8")
     nav = re.search(r'<nav class="nav" aria-label="Main">(.*?)</nav>', shell, re.S)

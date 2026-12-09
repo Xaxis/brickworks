@@ -1258,7 +1258,7 @@ async function viewerSaid(browser, code, width, at) {
     const tools = ["Zoom out", "Zoom in", "Reset the view", ...(said.changes ? ["What changed"] : []), "Full screen", "Back to the picture"]
       .map((word) => script(code, word));
     check(said.state === "ready" && JSON.stringify(said.tools) === JSON.stringify(tools) && said.bar === script(code, "3D view")
-      && said.app === script(code, "Open in the app"),
+      && said.app === script(code, "Open in the studio"),
       `${where}: ${said.state}, its tools ${said.tools.map((name) => `"${name}"`).join(", ")}, "${said.app}"`);
     const label = script(code, "{name} in 3D. Drag to turn it. With it focused, the arrow keys turn it, plus and minus zoom, "
       + "0 goes back to the start and F is full screen.", { name: said.name });

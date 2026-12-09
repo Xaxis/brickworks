@@ -9,7 +9,9 @@
 //   Escape closes it.
 // - "/" puts the cursor in it anywhere, unless the page has its own search
 //   for "/" (the gallery's, the home's, the docs'), which the list in view
-//   is filtered by.
+//   is filtered by. Where that search is in the page's head (the gallery
+//   and its tabs, /search) the header's box is not shown at all (uxfixM,
+//   site.css "One search a page"): one box a page, one "/".
 // - On the signed-in home, whose own box under the header is this same
 //   search, it steps back while that box is in view (cede), so a screen
 //   shows one search box (sitelane).
@@ -354,7 +356,9 @@ const folded = (form) => {
 };
 
 /// "/" anywhere: the page's own search when it has one for "/" in view,
-/// else the header's.
+/// else the header's. The page's own takes it here too, so a page whose
+/// script binds no "/" of its own (/search) still has it; the gallery's and
+/// the home's put the cursor in the same field.
 function slash(form) {
   addEventListener("keydown", (event) => {
     if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
@@ -362,8 +366,13 @@ function slash(form) {
     if (at && at.closest("input, textarea, select, [contenteditable], dialog[open]")) return;
     const own = [...document.querySelectorAll('[aria-keyshortcuts="/"], [aria-keyshortcuts*="/ "]')]
       .find((one) => !form.contains(one) && one.getClientRects().length);
-    if (own || document.querySelector(".docs-search-open")) return;
+    if (document.querySelector(".docs-search-open")) return;
     event.preventDefault();
+    if (own) {
+      own.focus();
+      own.select?.();
+      return;
+    }
     const field = form.querySelector('input[name="q"]');
     if (folded(form)) form.searchOpen?.();
     else {

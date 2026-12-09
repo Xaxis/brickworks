@@ -42,10 +42,6 @@ var _cache: Dictionary = {}
 var _stale: Dictionary = {}
 ## The steps whose pictures are being drawn now, for this plan.
 var _shooting: Dictionary = {}
-## The booklet's page colour, as its designer set it (BookletSheet.behind).
-## The booklet's own until a plan is given (its PAGE_COLOUR: the booklet's
-## maker is a later class, Later, which the first screen never names).
-var _ground: Color = Color8(220, 236, 248)
 ## Steps whose pictures are asked for and not yet begun, nearest the eye first.
 var _wanted: Array[int] = []
 var _drawing: int = 0
@@ -70,7 +66,6 @@ func use(world: BrickWorld, steps: Array, key: Array) -> void:
 	if key == _key:
 		return
 	_key = key
-	_ground = BookletSheet.of(world).behind()
 	# The last plan's pictures stand in while this one's are drawn, where it
 	# has as many steps (a part nudged, a colour changed): every row went
 	# empty at each change and waited for its picture again (uxaudit5 item 8).
@@ -162,12 +157,11 @@ func _shoot(index: int) -> void:
 	_shooting.erase(index)
 	if shot.image == null:
 		return
-	# Laid on the booklet's page, as its pictures are (BookletMaker._encoded):
-	# a train's dark chassis read as nothing on a dark row.
-	var laid := Image.create(shot.image.get_width(), shot.image.get_height(), false, Image.FORMAT_RGBA8)
-	laid.fill(_ground)
-	laid.blend_rect(shot.image, Rect2i(Vector2i.ZERO, shot.image.get_size()), Vector2i.ZERO)
-	_cache[index] = ImageTexture.create_from_image(laid)
+	# Clear round the model, on the row's tile in the theme's ground as the
+	# parts browser's pictures are (StepsList.Row): laid on the booklet's
+	# white page, each row was a sheet of paper in the dark theme (uxaudit6
+	# #3). The booklet inks every edge, so a dark chassis keeps its outline.
+	_cache[index] = ImageTexture.create_from_image(shot.image)
 	made += 1
 	drawn.emit(index)
 

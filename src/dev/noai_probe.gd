@@ -420,7 +420,7 @@ func _build_by_hand() -> void:
 		if not store.scenery.has(brick.id):
 			ids.append(brick.id)
 	var said: String = shell.change_steps("new", ids.slice(0, 1), null)
-	_ok(said.begins_with("made a new step") and AuthorSteps.any(world, store.scenery),
+	_ok(said.begins_with("Made a new step") and AuthorSteps.any(world, store.scenery),
 		"a step made of one of them: %s" % said)
 	await _shot("7_built_by_hand")
 	var folder: String = ProjectSettings.globalize_path(OUT)

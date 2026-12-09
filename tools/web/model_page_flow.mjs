@@ -580,7 +580,7 @@ async function threeD(page, label, stem, phone) {
   const asked = await page.evaluate(() => (window.brickworks3d.state === "big"
     ? document.querySelector(".view3d-said")?.textContent || "" : ""));
   if (asked) {
-    check(`${label}: a model this big asks first ("${asked}")`, /Turn it anyway/.test(asked) && /Open in the app/.test(asked));
+    check(`${label}: a model this big asks first ("${asked}")`, /Turn it anyway/.test(asked) && /Open in the studio/.test(asked));
     await page.click(".view3d-said button");
     came = await drawn();
   }
@@ -613,7 +613,7 @@ async function threeD(page, label, stem, phone) {
   check(`${label}: its tools named: ${got.tools.join(", ")}; and ${got.app || "no way into the app"}`,
     JSON.stringify(got.tools) === JSON.stringify(["Zoom out", "Zoom in", "Reset the view", ...(got.changes ? ["What changed"] : []),
       "Full screen", "Back to the picture"])
-      && got.app === `Open in the app ${got.href}`);
+      && got.app === `Open in the studio ${got.href}`);
   if (out) await page.screenshot({ path: path.join(out, `${stem}_3d.png`) });
   if (got.state !== "ready") return;
   const near = (a, b) => a && b && Math.abs(a.round - b.round) < 1e-3 && Math.abs(a.up - b.up) < 1e-3

@@ -192,13 +192,13 @@ class Entry extends RefCounted:
 	## a copy of their own.
 	var example: bool = false
 
-	## "Harbour Tug — 253 bricks, today at 07:48:46": saved when this
+	## "Harbour Tug — 253 parts, today at 07:48:46": saved when this
 	## computer's clock says, as File, Versions… says it. It said the time in
 	## UTC, 15:48:46 for a save at 07:48 in Alaska (walk180, D4).
 	func describe() -> String:
 		if example:
-			return "%s — %d bricks" % [name, bricks]
-		return "%s — %d bricks, %s" % [name, bricks, ModelVersions.when_saved(modified)]
+			return "%s — %d parts" % [name, bricks]
+		return "%s — %d parts, %s" % [name, bricks, ModelVersions.when_saved(modified)]
 
 
 ## What the model holds and does not show is numbered with its steps

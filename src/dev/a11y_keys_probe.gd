@@ -84,20 +84,19 @@ func _run() -> void:
 
 	_check("from launch nothing has the keys", _focused() == null)
 
-	# F6 goes into the interface (Tab does with a screen reader running; here
-	# Tab is the app's own, the panels folded), and Tab along it to the
-	# toolbar.
+	# F6 goes into the interface (and Tab, always, since uxaudit6 #4), and
+	# Tab along it to the toolbar.
 	await _key(KEY_F6)
 	var first: Control = _focused()
 	_check("F6 from the model goes into the interface (%s)" % _said(first), first != null)
 	if first is LineEdit:
 		# A field gives the keys back to the model on Tab, as the owner asked
-		# (FocusGuard), and the next F6 goes on from it.
+		# (FocusGuard), and the next Tab goes on from it.
 		await _key(KEY_TAB)
 		_check("Tab from a field gives the keys back to the model", _focused() == null)
-		await _key(KEY_F6)
+		await _key(KEY_TAB)
 		var after: Control = _focused()
-		_check("...and F6 goes on past it (%s)" % _said(after),
+		_check("...and Tab goes on past it (%s)" % _said(after),
 			after != null and after != first)
 	# The studio frame's tool bar where the frame is (the registry's old bar
 	# is made and never shown there), the old bar where it is not.
@@ -369,7 +368,9 @@ func _tab_until(wanted: Callable, most: int) -> Control:
 		var on: Control = _focused()
 		if on != null and bool(wanted.call(on)):
 			return on
-		await _key(KEY_TAB if on != null else KEY_F6)
+		# With the keys on the model (a field let go, or Tab's stop on the
+		# model's room) Tab goes on from there, as on a control.
+		await _key(KEY_TAB)
 	var last: Control = _focused()
 	return last if last != null and bool(wanted.call(last)) else null
 

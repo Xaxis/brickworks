@@ -9,7 +9,7 @@
 ## [method actions], right of the title.
 ##
 ## A screen reader hears a region named by its title; the chevron says
-## "Collapse <title>" or "Expand <title>", and the grip is a splitter that
+## "Hide <title>" or "Show <title>", and the grip is a splitter that
 ## says its width.
 class_name BwDock
 extends Container
@@ -86,8 +86,9 @@ func _toggle() -> void:
 
 func _apply_fold(animate: bool) -> void:
 	_collapse.icon = get_theme_icon(&"chevron_right" if is_folded else &"chevron_down", &"BwIcons")
-	_collapse.accessibility_name = ("Expand %s" if is_folded else "Collapse %s") % title
-	_collapse.tooltip_text = "Expand" if is_folded else "Collapse"
+	# One verb for folding, the panels' chevrons' (FoldRail): Hide and Show.
+	_collapse.accessibility_name = ("Show %s" if is_folded else "Hide %s") % title
+	_collapse.tooltip_text = "Show" if is_folded else "Hide"
 	_grip.visible = not is_folded
 	if _tween != null:
 		_tween.kill()
@@ -110,7 +111,7 @@ func _name_it() -> void:
 	_panel.accessibility_name = title
 	_grip.accessibility_name = "Resize %s" % title if _grip != null else ""
 	if _collapse != null:
-		_collapse.accessibility_name = ("Expand %s" if is_folded else "Collapse %s") % title
+		_collapse.accessibility_name = ("Show %s" if is_folded else "Hide %s") % title
 
 
 func _set_width(to: float, by_person: bool) -> void:
