@@ -366,6 +366,9 @@ func _simple_words() -> void:
 	var verbs: EditVerbs = _main.get("_verbs")
 	if verbs != null and first != null:
 		verbs.lock(true)
+	# The lock's own word on the status line said and gone (4 s), so the
+	# picture shows Simple's.
+	await create_timer(4.5).timeout
 	_main.call("use_controls", &"simple")
 	var layer: Node = _main.get("_simple")
 	var said: String = ""
