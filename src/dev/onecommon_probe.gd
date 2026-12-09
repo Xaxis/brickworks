@@ -119,6 +119,18 @@ func _desk(theme: String) -> void:
 	newest.reverse()
 	_check("Recent whole: the %d taken, newest first (%s)" % [shown, str(recent)],
 		recent.size() == shown and shown > ColourPicker.RECENT_ROW and recent == newest.slice(0, shown))
+	# Scrolled to Recent, as a person scrolls the list to it: its picture.
+	var recent_title: Control = _heading(picker, tr("Recent"))
+	var list: ScrollContainer = picker.get("_scroll") as ScrollContainer
+	if recent_title != null and list != null:
+		var holder: Node = recent_title.get_parent()
+		if recent_title.get_index() + 1 < holder.get_child_count():
+			list.ensure_control_visible(holder.get_child(recent_title.get_index() + 1) as Control)
+		list.ensure_control_visible(recent_title)
+		await _frames(4)
+		await _shot(theme + "_1b_all_colours_recent")
+		list.scroll_vertical = 0
+		await _frames(4)
 	# Medium Nougat, out of the twenty, taken there: it paints the part.
 	var nougat: Control = picker.swatch(84)
 	if nougat != null:
