@@ -496,11 +496,13 @@ func _fill_kinds(row: TreeItem, node: Assemblies.Item) -> void:
 	var builder: Builder = shell.builder
 	var faint: Color = _tree.get_theme_color(&"font_disabled_color")
 	var pictures: PartThumbnails = _thumbs()
-	# As tall as the row's words and a half: a phone's tree is drawn in the
-	# window's units (PhoneShell.Unscaled), where 22 was a speck.
+	# As tall as the row's words and a half. A phone's tree is drawn in the
+	# window's units (PhoneShell.Unscaled), where its words are drawn larger
+	# than the theme's size says: at 1.5 its pictures were specks beside them.
 	var font: Font = _tree.get_theme_font(&"font")
 	var picture_wide: int = roundi(maxf(KIND_PICTURE,
-		font.get_height(_tree.get_theme_font_size(&"font_size")) * 1.5)) if font != null else KIND_PICTURE
+		font.get_height(_tree.get_theme_font_size(&"font_size")) * (3.0 if Phone.on() else 1.5))) \
+		if font != null else KIND_PICTURE
 	for part: String in parts:
 		var ids: Array = kinds[part]
 		var meta: String = KIND + str(_kinds.size())
