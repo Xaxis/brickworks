@@ -50,9 +50,12 @@ var _found: Label
 ## How many of the matching parts the grid shows; "more" adds a page.
 var _limit: int = MOST_SHOWN
 var _grid: GridContainer
-var _palette: FlowContainer
+## The slot's colours: the one colour picker every other host shows
+## (ColourPicker), what the part in the slot comes in first, each with in how
+## many sets, then every colour by kind. It was a strip of 14-unit squares of
+## its own with a dot on the part's (polish5).
+var _palette: ColourPicker
 var _colour_note: Label
-var _swatches: Dictionary = {}           ## code -> PartsBin.Swatch
 var _shelf: VBoxContainer
 var _summary: Label
 ## The question for moulds made here signed out (MouldsOnAccount.unclaimed):
@@ -414,11 +417,26 @@ func _build_picker() -> Control:
 	_colour_note.theme_type_variation = &"FieldHelp"
 	_colour_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_colour_note)
-	_palette = FlowContainer.new()
-	_palette.add_theme_constant_override("h_separation", 2)
-	_palette.add_theme_constant_override("v_separation", 2)
+	_palette = ColourPicker.new()
+	_palette.name = "minifig_colours"
+	# The dialog's search is the slot's parts'; a phone's sheet scrolls the
+	# colours in a list of their own (_make_for_a_finger).
+	_palette.own_search = false
+	_palette.by_finger = Phone.on()
+	_palette.own_scroll = not Phone.on()
+	_palette.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_palette.picked.connect(_choose_colour)
+	_palette.theme_changed.connect(_fit_colours)
 	column.add_child(_palette)
 	return column
+
+
+## The colours a row and a half of named swatches tall at a desk, the part's
+## first row whole and a part of the next saying there are more; on a phone
+## their own list's height is _arrange's.
+func _fit_colours() -> void:
+	if _palette != null and not _palette.by_finger and _palette.is_inside_tree():
+		_palette.custom_minimum_size.y = ceilf(_palette.row_tall() * DESK_COLOUR_ROWS) + 20.0
 
 
 func _build_figure() -> Control:
@@ -543,14 +561,16 @@ const COLUMNS := 900.0
 
 ## The rows of colours shown at once where they scroll: a part of the next
 ## one says there are more.
-const COLOUR_ROWS := 2.5
+const COLOUR_ROWS := 1.6
+## At a desk, under the slot's parts.
+const DESK_COLOUR_ROWS := 1.5
 ## A screen fewer points tall than this (a phone on its side, 390) has the
 ## three columns at its foot too: the figure 300 units tall and the colours'
 ## two and a half rows put Keep, Place in model and the colours' first row
 ## under its foot (sizes_probe, 844 x 390). There the figure is two fifths
-## of the screen tall and the colours a row and a half.
+## of the screen tall and the colours a row and a fifth of named swatches.
 const SHORT := 600.0
-const SHORT_COLOUR_ROWS := 1.5
+const SHORT_COLOUR_ROWS := 1.2
 ## The slots shown at once on a phone, under the figure: the rest scroll.
 const SLOT_ROWS := 3.5
 
@@ -603,8 +623,7 @@ func _arrange() -> void:
 	var row: float = _points(Phone.TARGET)
 	room_tall = _room_tall()
 	_shelf_scroll.custom_minimum_size.y = row * 1.5 if turns else 60.0
-	_palette_scroll.custom_minimum_size.y = (row
-		+ float(_palette.get_theme_constant("v_separation"))) * (SHORT_COLOUR_ROWS if short else COLOUR_ROWS)
+	_palette_scroll.custom_minimum_size.y = _palette.row_tall() * (SHORT_COLOUR_ROWS if short else COLOUR_ROWS)
 	# Some slots always in sight, a part of the next saying there are more:
 	# the list was what gave way when the sheet ran short, down to nothing.
 	_slots_scroll.custom_minimum_size.y = (row + 3.0) * SLOT_ROWS if stacked else 0.0
@@ -957,72 +976,38 @@ func _choose_part(id: String) -> void:
 	for cell: Node in _grid.get_children():
 		(cell as Button).set_pressed_no_signal(str(cell.get_meta("part")) == id)
 	_refresh_slots()
-	_mark_swatches()
+	# Another part leads with its own colours.
+	_fill_palette()
 	_restage()
 
 
+## The slot's colours in the picker: what the part in it comes in first
+## (for a print, the moulding it is printed on; for a worn drawing of cloth,
+## 50231c01, the cloth; for a mould of one's own, the part it stands in
+## for), then every colour by kind, the slot's lit.
 func _fill_palette() -> void:
-	for child: Node in _palette.get_children():
-		_palette.remove_child(child)
-		child.queue_free()
-	_swatches.clear()
-	var offered: Array[PartLibrary.BrickColor] = []
-	var shown: int = int(figure.colours[_slot])
-	for code: int in library.colors:
-		if code in PartsBin.NOT_A_COLOUR:
-			continue
-		if library.is_current(code) or code == shown:
-			offered.append(library.colors[code])
-	offered.sort_custom(PartsBin._in_palette_order)
-	for colour: PartLibrary.BrickColor in offered:
-		var swatch := PartsBin.Swatch.new(colour)
-		swatch.set_pressed_no_signal(colour.code == shown)
-		swatch.pressed.connect(_choose_colour.bind(colour.code))
-		_swatches[colour.code] = swatch
-		_palette.add_child(swatch)
-	_mark_swatches()
-
-
-## A dot on the colours the part in the slot is made in, from the
-## inventories; for a print, those of the moulding it is printed on, and
-## for a worn drawing of cloth (50231c01), the cloth's.
-func _mark_swatches() -> void:
 	var part: String = figure.part_for_colour(_slot)
-	var info: PartLibrary.PartInfo = null if part.is_empty() \
-		else Minifig.colours_of(library, part)
-	for code: int in _swatches:
-		var swatch: PartsBin.Swatch = _swatches[code]
-		var made: int = 0
-		if info != null and info.availability_known():
-			if info.colors.has(code):
-				made = 1
-			elif info.never_made_in(code):
-				made = -1
-		swatch.made_in = made
-		swatch.set_pressed_no_signal(code == int(figure.colours[_slot]))
-		swatch.tooltip_text = library.color(code).name
-		swatch.queue_redraw()
+	var info: PartLibrary.PartInfo = null if part.is_empty() else Minifig.colours_of(library, part)
+	_palette.library = library
+	_palette.part = info.id if info != null else ""
+	_palette.chosen = int(figure.colours[_slot])
+	_palette.fill()
+	_fit_colours()
+	_say_colour()
+
+
+## The slot and its colour, in plain words, every slot, never a part's
+## number (polish1); which part's colours lead, the picker's heading says.
+func _say_colour() -> void:
 	var colour: PartLibrary.BrickColor = library.color(int(figure.colours[_slot]))
-	# In plain words, every slot, never a part's number: it read "Torso: Red.
-	# A dot marks the 54 colours 76382 (what 973 is printed on) comes in."
-	# (polish1). A print's colours are its plain moulding's, which is still
-	# this part to a person; a worn drawing of cloth's are the cloth's; a
-	# mould or shape of one's own, the part it stands in for.
-	var note: String = "%s: %s." % [Minifig.TITLES[_slot], PartWords.colour_shown(colour)]
-	if info != null and info.availability_known():
-		var count: int = info.colors.size()
-		var made: String = PartPrints.made_title(library.parts[part].name) \
-			if library.parts.has(part) else ""
-		if info.id == Minifig.flat_of(library.parts.get(part)):
-			note += " " + ("A dot marks the 1 colour its cloth comes in." if count == 1
-				else "A dot marks the %d colours its cloth comes in." % count)
-		elif made.begins_with("mould: ") or made.begins_with("shape: "):
-			note += " " + ("A dot marks the 1 colour of the part it stands in for." if count == 1
-				else "A dot marks the %d colours of the part it stands in for." % count)
-		else:
-			note += " " + ("A dot marks the 1 colour this part comes in." if count == 1
-				else "A dot marks the %d colours this part comes in." % count)
-	_colour_note.text = note
+	_colour_note.text = "%s: %s." % [Minifig.TITLES[_slot], PartWords.colour_shown(colour)]
+	_palette.light(int(figure.colours[_slot]))
+
+
+## The swatch of [param code] in the slot's colours, scrolled into sight:
+## for a check to press it as a person would.
+func colour_swatch(code: int) -> Control:
+	return _palette.reveal(code)
 
 
 func _choose_colour(code: int) -> void:
@@ -1034,7 +1019,7 @@ func _choose_colour(code: int) -> void:
 		figure.colours["arms"] = code
 	if _slot == "legs" and int(figure.colours["hips"]) == was:
 		figure.colours["hips"] = code
-	_mark_swatches()
+	_say_colour()
 	_refresh_slots()
 	_fill_grid()
 	_restage()

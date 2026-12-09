@@ -152,7 +152,7 @@ func _run() -> void:
 	_check("and the left leg is the printed left: %s" % left, left.begins_with("bw-3817c-p"))
 	# Moulded in the dark blue they are printed in, as a person would
 	# choose, so the unprinted knees and feet match.
-	var dark_blue: Control = _figures._swatches.get(272)
+	var dark_blue: Control = _figures.colour_swatch(272)
 	if dark_blue != null:
 		await _click_control(dark_blue)
 	_check("and coloured dark blue to match: %s" % _library.color(int(_figures.figure.colours["legs"])).name,
