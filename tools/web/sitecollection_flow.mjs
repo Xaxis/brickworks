@@ -280,6 +280,7 @@ try {
     }
     // The tab itself in the picture, from its row of tabs: the profile's head
     // above it is the account's (a throwaway one: "Make your profile").
+    await page.waitForSelector("#tabs", { state: "visible", timeout: 60000 }).catch(() => null);
     await page.evaluate(() => document.querySelector("#tabs")?.scrollIntoView());
     await page.waitForTimeout(400);
     await shot(page, `profile_${tag}.png`);
