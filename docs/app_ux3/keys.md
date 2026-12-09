@@ -110,14 +110,14 @@ does, and so sits beside Ctrl-O, as a browser's own Library is Ctrl-Shift-O.
 
 | Command | Menu | Studio | LeoCAD | LDCad | How often | Brickworks | Studio's keys | Mecabricks' | LDCad's | Why this key |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `render` | File › Render | — | — (its POV-Ray and Blender Render have none) | — | once a model, again for each picture | F9 | F9 | F9 | F9 | the render key of 3ds Max, LightWave and Modo; Blender's F12 is a browser's |
-| `render_queue` | File › Render queue | — | — | — | after Render, to see what waits | shift-F9 | shift-F9 | shift-F9 | shift-F9 | beside Render's F9 |
+| `render` | Tools › Render | — | — (its POV-Ray and Blender Render have none) | — | once a model, again for each picture | F9 | F9 | F9 | F9 | the render key of 3ds Max, LightWave and Modo; Blender's F12 is a browser's |
+| `render_queue` | Tools › Render queue | — | — | — | after Render, to see what waits | shift-F9 | shift-F9 | shift-F9 | shift-F9 | beside Render's F9 |
 | `cut_box` | View › Cut away by › A box | — | — | — | a few times a model | alt-X | alt-X | alt-X | alt-X | Alt and the first free letter, boX; K then cuts away by it again |
 | `cut_sphere` | View › Cut away by › A sphere | — | — | — | a few times a model | alt-Z | alt-Z | alt-Z | alt-Z | every letter of "sphere" has a key; Z beside the box's X |
 | `cut_cylinder` | View › Cut away by › A cylinder | — | — | — | a few times a model | alt-Y | alt-Y | alt-Y | alt-Y | Alt and the first free letter, cYlinder |
 | `booklet_page_setup` | Build › Booklet page › Page setup | — | — (Print and Print Preview have none) | — | once a booklet | Ctrl-shift-B | Ctrl-shift-B | Ctrl-shift-B | Ctrl-shift-B | B for the booklet, beside Alt-B, Instructions' key when this was chosen (Ctrl-P since menus2); the Mac's Cmd-Shift-P is Firefox's |
 | `export_pickabrick` | File › Export › LEGO® Pick a Brick list (.csv) | — | — | — | once a model, again as it changes | alt-L | alt-L | alt-L | alt-L | Alt and the first free letter, LEGO®'s L; BrickLink's and Rebrickable's lists are on the parts list (P) |
-| `library` | File › Library | — | — | — | once a session | Ctrl-shift-O | Ctrl-shift-O | Ctrl-shift-O | Ctrl-shift-O | beside Open's Ctrl-O, as a browser's Library is Ctrl-Shift-O |
+| `library` | File › Import › Library | — | — | — | once a session | Ctrl-shift-O | Ctrl-shift-O | Ctrl-shift-O | Ctrl-shift-O | beside Open's Ctrl-O, as a browser's Library is Ctrl-Shift-O |
 
 ## Given a key with saved views (savedviews, 2026-11-06)
 
