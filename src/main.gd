@@ -9141,6 +9141,7 @@ func _build_ui() -> void:
 	notes.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_notices.add_child(notes)
 	_notices.resized.connect(_fit_notices)
+	get_tree().root.size_changed.connect(_let_notices_go)
 	# A note enters the tree again when the strip is lent to Simple's layer
 	# and back (use_controls): connected once.
 	# The offers that ask (Reload, an update, seating parts) are plain nodes
@@ -13581,6 +13582,19 @@ func _fit_notices() -> void:
 	var wide: float = floorf(clampf(room, 0.0, NOTICE_WIDE))
 	if absf(notes.custom_minimum_size.x - wide) > 0.5:
 		notes.custom_minimum_size.x = wide
+
+
+## The window changed: the lines' width let go, and fitted again a frame
+## later to the room the strip is given then. Their width is the strip's
+## least, so read from the strip's own size it could grow and never shrink: a
+## phone at Interface size 150% (390 points, 260 units) kept the strip 389
+## wide, Done off the screen and the whole column with it (wide150, reds5).
+func _let_notices_go() -> void:
+	if _notices == null or _notices.get_child_count() == 0:
+		return
+	(_notices.get_child(0) as Control).custom_minimum_size.x = 0.0
+	if not get_tree().process_frame.is_connected(_fit_notices):
+		get_tree().process_frame.connect(_fit_notices, CONNECT_ONE_SHOT)
 
 
 ## The strip over the model shows while something in it does.
