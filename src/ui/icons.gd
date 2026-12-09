@@ -35,6 +35,8 @@ static func glyph_button(button: Button, picture: String, said: String, tall: fl
 	button.text = ""
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.accessibility_name = said
+	# What it draws, for a check that finds a panel's close by it.
+	button.set_meta(&"glyph", picture)
 	var path: String = "res://assets/ui/tools/%s.svg" % picture
 	if button.is_inside_tree():
 		button.icon = icon_for(path, tall, density(button))
