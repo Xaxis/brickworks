@@ -327,6 +327,12 @@ func _inspector(tag: String) -> void:
 	await _shot(tag + "_inspector")
 	builder.clear_selection()
 	await _settle()
+	# Where the sides take turns the inspector folded the left panel: the
+	# Parts panel back, as a person brings it back, for the pictures after.
+	var left: Control = frame.get("left") if frame != null else null
+	if left != null and not left.is_visible_in_tree():
+		_shell().run("panel_left")
+		await _settle()
 
 
 ## The light theme's pictures of the same states.
