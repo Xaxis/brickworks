@@ -408,30 +408,37 @@ func _input(event: InputEvent) -> void:
 		else:
 			close()
 		get_viewport().set_input_as_handled()
+	elif key.pressed and key.keycode in [KEY_ENTER, KEY_KP_ENTER] and _owns_return():
+		get_viewport().set_input_as_handled()
+		if not key.echo and not is_rendering():
+			_press_primary()
 
 
-## Return, in the shortcut pass: the BwDialog that holds this panel takes
-## every key its controls did not in its own shortcut pass, so an unhandled
-## handler here never heard Return (buildvideo_probe, uxfixH). A child hears
-## the shortcut pass before its dialog, and after the controls: a size typed
-## into Custom's fields is still theirs.
-func _shortcut_input(event: InputEvent) -> void:
-	if not visible:
-		return
-	var key := event as InputEventKey
-	if key == null or not key.pressed or key.keycode not in [KEY_ENTER, KEY_KP_ENTER]:
-		return
-	get_viewport().set_input_as_handled()
-	if key != null and key.pressed and not key.echo and key.keycode in [KEY_ENTER, KEY_KP_ENTER] \
-			and not is_rendering():
-		# Return presses the primary the view shows: Add this view for the
-		# queue, Save once a render is drawn and held, else Render.
-		if _queue_shown and _queue_add != null:
-			_queue_add.pressed.emit()
-		elif _output_held != null:
-			save_drawn()
-		else:
-			_start(_default)
+## Return is the primary's while Render's own dialog is the one up and none
+## of its fields is being typed in. Heard before the controls: the keyboard
+## is often still with a field behind the dialog (the parts search, or what
+## had it before a question over Render), which took Return as its own; and
+## the dialog takes every key left in its shortcut pass. So Return never
+## rendered (buildvideo_probe, uxfixH). A size typed into Custom's fields, or
+## a question over Render (Save…'s name), keeps its Return.
+func _owns_return() -> bool:
+	var held: BwPanel = BwPanel.of(self)
+	var newest: BwDialog = BwDialog.newest()
+	if held != null and newest != null and newest != held.dialog:
+		return false
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	return not ((focused is LineEdit or focused is TextEdit) and is_ancestor_of(focused))
+
+
+## What Return presses: the primary the view shows, Add this view for the
+## queue, Save once a render is drawn and held, else Render.
+func _press_primary() -> void:
+	if _queue_shown and _queue_add != null:
+		_queue_add.pressed.emit()
+	elif _output_held != null:
+		save_drawn()
+	else:
+		_start(_default)
 
 
 func _process(delta: float) -> void:
@@ -933,13 +940,10 @@ func show_queue() -> void:
 		kind.set_pressed_no_signal(false)
 	var queue: Node = _queue()
 	if queue != null:
-		var column: Control = queue.call("panel_column") as Control
-		if column.get_parent() != _queue_box:
-			if column.get_parent() != null:
-				column.get_parent().remove_child(column)
-			_queue_box.add_child(column)
-			_queue_box.move_child(column, 0)
-		# Add this view, the queue's one act, in the foot as the primary.
+		# Add this view, the queue's one act, in the foot as the primary:
+		# moved before its column is, so it enters the tree once (the column
+		# carried it in, then it moved again: three entries in a frame, which
+		# the layout watch reads as a loop).
 		var add: Button = queue.call("add_button") as Button
 		if add.get_parent() != _go.get_parent():
 			add.get_parent().remove_child(add)
@@ -947,6 +951,12 @@ func show_queue() -> void:
 			_go.get_parent().move_child(add, _go.get_index())
 			_strong(add, true)
 		_queue_add = add
+		var column: Control = queue.call("panel_column") as Control
+		if column.get_parent() != _queue_box:
+			if column.get_parent() != null:
+				column.get_parent().remove_child(column)
+			_queue_box.add_child(column)
+			_queue_box.move_child(column, 0)
 		if not queue.is_connected(&"changed", _count_queue):
 			queue.connect(&"changed", _count_queue)
 	if _views_rows == null:
