@@ -197,6 +197,16 @@ const EASE: Vector4 = Vector4(0.2, 0.7, 0.2, 1.0)
 ## foot of the window and a row of buttons stacks: the site's 600 px.
 const PHONE_WIDTH: float = 600.0
 
+## The swatch-edge role: the one-pixel edge round a colour's swatch, which is
+## all that marks a swatch whose colour is near its ground's (black on the
+## dark panel, white on the light). A neutral grey at least 3:1 (WCAG 1.4.11)
+## from every ground of both themes, 3.8:1 to 4.6:1 (panel, panel_hi, bg,
+## bg_soft), so a swatch's picture is made once whatever the theme. The line
+## role (a 10% hairline) is for a control's outline where its words or picture
+## mark it; a swatch has neither (contrast2, 12-09: the palette's black read
+## 1.3:1 and its dark greys 1.5:1).
+const SWATCH_EDGE := Color("#777b83")
+
 
 ## [param name]'s colour in the dark or the light set.
 static func colour(name: String, dark: bool) -> Color:

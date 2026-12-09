@@ -406,7 +406,9 @@ class Tile extends Button:
 		var dark: bool = BwTheme.dark
 		var box := Rect2(Vector2(roundf((size.x - face) / 2.0), 6.0), Vector2(face, face))
 		ColourFace.paint(self, colour, box)
-		_frame(box, 1.0, BwTokens.colour("line_strong", dark))
+		# The swatch-edge role, as every swatch: black is told from the dark
+		# panel by it (line_strong's 16% hairline was 1.6:1).
+		_frame(box, 1.0, BwTokens.SWATCH_EDGE)
 		if lit:
 			_frame(box.grow(4.0), 2.0, BwTokens.colour("accent_edge", dark))
 		var width: float = size.x - 4.0

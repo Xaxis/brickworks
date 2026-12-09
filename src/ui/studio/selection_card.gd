@@ -635,9 +635,9 @@ static func swatch_picture(colour: PartLibrary.BrickColor, ringed: bool, dense: 
 	var key: String = "%d %s %s %d" % [colour.code, colour.shown.to_html(), ringed, scale]
 	if _pictures.has(key):
 		return _pictures[key]
-	# The face with an edge a step from it, so black reads on the dark column
-	# and white on the light one; ringed, the accent round it and a gap, as
-	# the target's chosen one.
+	# The face in the swatch-edge role (BwTokens.SWATCH_EDGE), so black reads on
+	# the dark column and white on the light one at 3:1 or more; ringed, the
+	# accent round it and a gap, as the target's chosen one.
 	const SIDE := 24
 	var side: int = SIDE * scale
 	var inset: int = 3 * scale
@@ -645,7 +645,7 @@ static func swatch_picture(colour: PartLibrary.BrickColor, ringed: bool, dense: 
 	image.fill(Color(0, 0, 0, 0))
 	var face: Image = ColourFace.picture(colour, side - inset * 2)
 	image.blit_rect(face, Rect2i(Vector2i.ZERO, face.get_size()), Vector2i(inset, inset))
-	var edge: Color = ColourFace.edge(colour)
+	var edge: Color = BwTokens.SWATCH_EDGE
 	var face_box := Rect2i(inset, inset, side - inset * 2, side - inset * 2)
 	for strip: Rect2i in ColourFace.frame_of(face_box, scale):
 		image.fill_rect(strip, edge)

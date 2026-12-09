@@ -181,14 +181,16 @@ var mute: Button
 
 
 func _speaker(row: Container) -> void:
+	# The design system's flat picture button (FlatButton: 28 tall, its 16
+	# picture in the muted ink, the ink under the pointer). A bare Button took
+	# the secondary's 14 either side, and with its picture made to fit what
+	# was left, 28 across less 28 of padding, the speaker was drawn nowhere
+	# (contrast2: 1.0:1, nothing at the line's end).
 	mute = Button.new()
-	mute.flat = true
+	mute.theme_type_variation = &"FlatButton"
 	mute.focus_mode = Control.FOCUS_NONE
 	mute.accessibility_name = "Sound"
-	mute.custom_minimum_size = Vector2(22, 18)
-	mute.expand_icon = true
 	mute.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mute.modulate = Color(1, 1, 1, 0.82)
 	mute.gui_input.connect(func(event: InputEvent) -> void:
 		var click := event as InputEventMouseButton
 		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT \
