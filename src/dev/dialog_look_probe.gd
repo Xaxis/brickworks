@@ -466,8 +466,11 @@ func _in_the_look(window: Window, what: String) -> void:
 		var bar: Color = _at(picture, corner + Vector2(10, -title * 0.5))
 		_check("%s's title bar is the app's panel face (%s, the face %s)" % [what, _say(bar),
 			_say(_face)], _near(bar, _face))
-	_check("%s's body is the app's %s (%s)" % [what, "menu face, raised over the panels"
-		if window is Popup else "panel face", _say(body)], _near_any(body, faces))
+	if not _check("%s's body is the app's %s (%s)" % [what, "menu face, raised over the panels"
+			if window is Popup else "panel face", _say(body)], _near_any(body, faces)):
+		# Pictured, to look at, with the window's face named.
+		print("    its face at %s, %s" % [face, window.get_class()])
+		await _shot("unlike_" + what.validate_filename().replace(" ", "_"), picture)
 
 
 func _near_any(colour: Color, faces: Array[Color]) -> bool:
