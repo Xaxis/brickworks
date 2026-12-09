@@ -205,7 +205,7 @@ func _steps() -> void:
 	var next: String = await _say("edit_steps", {"op": "next", "bricks": [alone]})
 	print("    " + next)
 	_check("next on the last step's only part says why nothing changed",
-		next.begins_with("the steps are as they were: #%d is all of step %d, the last step" % [alone,
+		next.begins_with("The steps are as they were: #%d is all of step %d, the last step" % [alone,
 			last + 1]) and next.contains("an empty step is taken out"))
 	var new: String = await _say("edit_steps", {"op": "new", "bricks": [alone]})
 	print("    " + new)
@@ -216,7 +216,7 @@ func _steps() -> void:
 	print("    " + further)
 	var still: Array = _step_rows(await _say("edit_steps", {"op": "list"}))
 	_check("to past the last when it is all of the last step: kept, and why",
-		further.begins_with("the steps are as they were: #%d is all of step %d, the last step" % [alone,
+		further.begins_with("The steps are as they were: #%d is all of step %d, the last step" % [alone,
 			last + 1]) and still == after)
 	# Two of the last step's parts and one before it, past the last: the last
 	# step's whole, so they all go in it, and that is said.

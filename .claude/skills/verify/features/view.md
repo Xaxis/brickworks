@@ -2039,10 +2039,19 @@ picture the assistant is shown.
   default for such a model, and the booklet follows it. Edit, Build steps (and
   the timeline's row under its buttons): **Move to previous/next step**
   (`Shift-[`, `Shift-]`: the selection; from the last step makes a new one),
-  **New step from selection** (`Shift-N`: after the step the timeline is on,
-  everything later one on — how a step is split or put in), **Step
-  earlier/later** (reorder), **Merge with the next step**, **Delete the step**
-  (its parts join the step before; none is taken off). **Next step** (`E`,
+  **New step** (`Shift-N`: the selection, after the step the timeline is on,
+  everything later one on — how a step is split or put in; with nothing
+  selected it is off and says "Select the parts for the new step first", never
+  ending the step and jumping to the end, uxaudit6 #3), **Step
+  earlier/later** (reorder), **Merge with next**, **Delete step**
+  (its parts join the step before; none is taken off). The same words on
+  Edit steps' buttons, the step's right-click menu and the left panel's Steps
+  list: a row there right-clicked (or held under a finger) opens the
+  timeline's own menu on that step (Commands.CONTEXT "step", Move to step…
+  among them), double-clicked or F2 names the step in place
+  (StepsBar.name_step, one undo), its picture on the theme's tile, not the
+  booklet's paper (src/ui/studio/steps_list.gd, step_pictures.gd;
+  src/dev/uxfixm_steps_probe.gd). **Next step** (`E`,
   Edit, Build steps and the Build menu, 2026-10-16): the parts put down since
   the last step make a step after it, and the next part starts another, as
   Studio's step button does (`AuthorSteps.close_step`): a builder following a

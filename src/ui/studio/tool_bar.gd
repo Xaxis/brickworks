@@ -128,10 +128,11 @@ func _group(row: HBoxContainer, names: Array[String], into: Dictionary) -> Contr
 		button.set_meta("words", commands.label(command))
 		button.tooltip_text = commands.tip(command)
 		# Its words and its key to a screen reader, "Select tool, V", as the
-		# registry's old bar said them.
+		# registry's old bar said them: the words it shows, so the Steps
+		# button is said "Steps", never "Timeline" (uxaudit6 #3).
 		var keys: String = commands.key(command)
-		button.accessibility_name = commands.words(command) if keys.is_empty() \
-			else "%s, %s" % [commands.words(command), keys]
+		button.accessibility_name = commands.label(command) if keys.is_empty() \
+			else "%s, %s" % [commands.label(command), keys]
 		var simple_one: bool = into == _simple_buttons
 		if command == "mode_rotate":
 			var turn_key: String = commands.key("rotate_held")

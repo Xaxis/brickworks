@@ -210,12 +210,14 @@ func _show_fold() -> void:
 		return
 	_fold.icon = get_theme_icon(&"chevron_right" if _folded else &"chevron_down", &"BwIcons") \
 		if is_inside_tree() else null
-	# The panels' own words for it (BwDock's): "Collapse Colours". A tooltip
-	# keeps the English it is given and is drawn in the language, the title's
-	# place too ("Farben einklappen"); given tr()'s German, it had no entry
-	# and stayed German after the language changed. A screen reader is told
-	# the words as they are, so its name is said in the language here.
-	var fold_words: String = "Expand %s" if _folded else "Collapse %s"
+	# One verb for folding, the panels' chevrons' (FoldRail): "Hide Colours",
+	# "Show Colours"; it was Collapse here and Hide beside it (uxaudit6 #9).
+	# A tooltip keeps the English it is given and is drawn in the language,
+	# the title's place too ("Farben ausblenden"); given tr()'s German, it had
+	# no entry and stayed German after the language changed (reds5). A screen
+	# reader is told the words as they are, so its name is said in the
+	# language here.
+	var fold_words: String = "Show %s" if _folded else "Hide %s"
 	_fold.tooltip_text = fold_words % title
 	_fold.accessibility_name = tr(fold_words) % tr(title)
 

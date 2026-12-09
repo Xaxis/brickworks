@@ -219,10 +219,10 @@ func _build() -> void:
 	_chip_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	chip_row.add_child(_chip_words)
 	_chip_clear = Button.new()
-	_chip_clear.text = "×"
 	_chip_clear.flat = true
 	_chip_clear.focus_mode = Control.FOCUS_NONE
 	_chip_clear.tooltip_text = "Ask about the whole model instead"
+	Icons.glyph_button(_chip_clear, "close", _chip_clear.tooltip_text)
 	_chip_clear.pressed.connect(stop_asking_about)
 	chip_row.add_child(_chip_clear)
 	_composer.add_child(_chip)
