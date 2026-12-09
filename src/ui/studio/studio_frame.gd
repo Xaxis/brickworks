@@ -44,9 +44,6 @@ var viewing: bool = false:
 		if tool_bar != null:
 			tool_bar.visible = not value
 
-## The most parts whose steps the left panel works out itself, at once.
-const STEPS_PLANNED_MOST := 400
-
 ## When the frame last looked at its buttons (ticks, ms).
 var _looked_at: int = 0
 
@@ -76,23 +73,16 @@ func mount(column: Control) -> void:
 	# "Opened Car · 61 bricks" was a toast over the model's foot: the status
 	# line says it for a while (ModelBar._say), and nothing else does.
 	left = LeftPanelScript.new()
-	left.world = shell.world
-	left.plan_steps = func() -> Variant:
-		var steps: Node = app.get("_steps")
-		if steps != null and steps.visible:
-			return steps.call("steps")
-		# Planned here only where it is a frame's work: a big set's plan is
-		# the timeline's, on its own pace (no frame over 16 ms of the panel's).
-		if shell.world.brick_count() > STEPS_PLANNED_MOST:
-			return null
-		return Instructions.plan(shell.world, shell.library, shell.store.scenery, {}, false)
-	left.show_step = func(number: int) -> void:
+	left.shell = shell
+	left.thumbnails = app.get("_thumbnails")
+	left.timeline = func() -> Node: return app.get("_steps")
+	left.show_step = func(number: int, inside: int) -> void:
 		var steps: Node = app.get("_steps")
 		if steps == null:
 			return
 		if not steps.visible:
 			await app.call("_toggle_steps")
-		steps.call("show_step", number)
+		steps.call("show_step", number, inside)
 
 
 ## Simple in the same frame (docs/STUDIO_LAYOUT.md): the tool bar Simple's few

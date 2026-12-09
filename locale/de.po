@@ -21559,3 +21559,15 @@ msgstr "Auch hergestellt in"
 # The parts browser's count line, short; what they are on hover (uxfixD)
 msgid "%s more"
 msgstr "%s weitere"
+msgid "Working out the steps…"
+msgstr "Die Schritte werden ermittelt…"
+
+msgid "Updating the steps…"
+msgstr "Die Schritte werden aktualisiert…"
+
+msgid "Nothing built yet: pick a part, then click the baseplate"
+msgstr "Noch nichts gebaut: Wähle ein Teil und klicke dann auf die Grundplatte"
+
+
+msgid "Nothing built yet: pick a part, then click the ground"
+msgstr "Noch nichts gebaut: Wähle ein Teil und klicke dann auf den Boden"

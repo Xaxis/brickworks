@@ -1726,6 +1726,12 @@ func _show_tree() -> void:
 		await create_timer(SideDock.SLIDE_SECONDS + 0.1).timeout
 	if not _shell.outliner.is_open():
 		_shell.outliner.set_open(true)
+	# At a desk the tree is the left panel's Model tab (studio2): shown as a
+	# person shows it. Left on Parts, every row was "out of sight" (uxfixG).
+	var frame: Node = _main.get("_frame") as Node
+	var left: Control = frame.get("left") as Control if frame != null else null
+	if left != null and left.is_visible_in_tree() and str(left.call("chosen")) != "Model":
+		left.call("choose", "Model")
 	await _frames(10)
 	if not _shell.outliner.is_visible_in_tree():
 		var hidden: Array[String] = []

@@ -21558,3 +21558,15 @@ msgstr "Existe aussi en"
 # The parts browser's count line, short; what they are on hover (uxfixD)
 msgid "%s more"
 msgstr "%s de plus"
+msgid "Working out the steps…"
+msgstr "Calcul des étapes…"
+
+msgid "Updating the steps…"
+msgstr "Mise à jour des étapes…"
+
+msgid "Nothing built yet: pick a part, then click the baseplate"
+msgstr "Rien de construit pour l’instant : choisissez une pièce, puis cliquez sur la plaque de base"
+
+
+msgid "Nothing built yet: pick a part, then click the ground"
+msgstr "Rien de construit pour l’instant : choisissez une pièce, puis cliquez sur le sol"

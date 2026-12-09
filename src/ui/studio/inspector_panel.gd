@@ -197,7 +197,17 @@ func show_state() -> void:
 		return
 	var said: Dictionary = shell.status.fields()
 	var counts: PackedStringArray = str(said.get("counts", "")).split(" · ", false)
-	_fact(&"Parts", counts[0] if counts.size() > 0 else "")
+	# An empty model's facts plain (uxfixG): Parts 0 and nothing else. What
+	# to do with it is said once, by the Model tab or the status line.
+	var empty: bool = shell.world.brick_count() - shell.store.scenery.size() <= 0
+	for row: String in ["Size", "Weight", "Stands"]:
+		var hidden: bool = empty
+		var value: Label = _fact_values.get(row)
+		if value != null and value.visible == hidden:
+			value.visible = not hidden
+			_facts.get_child(value.get_index() - 1).visible = not hidden
+	_fact(&"Parts", Language.count(0, "%s brick", "%s bricks") % "0" if empty
+		else counts[0] if counts.size() > 0 else "")
 	var stands: String = counts[1] if counts.size() > 1 and not counts[1].ends_with(" g") else ""
 	# The status line's verdict ("stands up") said in the language, then
 	# raised to stand alone: raised first, "Stands up" was English in every

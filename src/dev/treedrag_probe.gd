@@ -690,7 +690,8 @@ func _rows_at(size: Vector2i) -> void:
 		await _frames(2)
 		var rects: Dictionary = _in_sight()
 		var keys: Array = rects.keys().filter(func(m: String) -> bool:
-			return not m.is_empty() and not m.begins_with(Outliner.SUGGESTION) and m != Outliner.SUGGESTED)
+			return not m.is_empty() and not m.begins_with(Outliner.SUGGESTION) and m != Outliner.SUGGESTED \
+			and not m.begins_with(Outliner.KIND))
 		keys.sort_custom(func(a: String, b: String) -> bool:
 			return (rects[a] as Rect2).position.y < (rects[b] as Rect2).position.y)
 		if keys.is_empty():
