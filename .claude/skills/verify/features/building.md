@@ -2274,9 +2274,13 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   (`open_at(id)` for another); closed by its × (`settings_done`) and Escape. Every
   setting keeps its prefs key. `panels_probe` pictures it at 1280 and 390.
 - `assistant on or off` (`src/ui/controls_dialog.gd`, `ShellPrefs.assistant_shown`,
-  `Main.set_assistant`): Tools, Settings…, **Assistant**: "Build by hand
-  only" or "Show the assistant", kept on this device (`assistant` in
-  `user://shell.cfg`). Off, nothing of AI is anywhere in the window: no
+  `Main.set_assistant`): Tools, Settings…, **Assistant**: one switch, "Show
+  the assistant" (off builds by hand only; since uxfixF), kept on this device
+  (`assistant` in `user://shell.cfg`) and, in a browser, in `localStorage`
+  `brickworks.assistant` ("on"/"off", `ShellPrefs.site_assistant`), the one
+  choice the site's Settings, Assistant shares and its model pages read
+  (Change it with your Claude in More only while on). Who designs (AI:
+  Claude…) shows only while on. Off, nothing of AI is anywhere in the window: no
   assistant column or rail (its key form, Sketch first and the connector's
   switch are in it), no Ask Claude in Edit or on a part and Ctrl+Shift+K (its
   key; Ctrl+K is Search commands and parts, the assistant on or off) does

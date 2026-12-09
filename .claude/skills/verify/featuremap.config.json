@@ -1863,7 +1863,7 @@
       "kind": "ui",
       "label": "assistant on or off",
       "entry": "src/ui/controls_dialog.gd",
-      "reach": "godot --path .  (Tools, Settings…, Assistant (AI): Build by hand only, or Show the assistant; a first visit builds by hand)",
+      "reach": "godot --path .  (Tools, Settings…, Assistant: the Show the assistant switch, off building by hand only; a first visit builds by hand; in a browser the site's brickworks.assistant too)",
       "area": "building"
     },
     {
