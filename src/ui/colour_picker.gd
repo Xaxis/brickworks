@@ -61,9 +61,9 @@ var own_search: bool = true
 ## sheet, holds it whole).
 var own_scroll: bool = true
 ## Opens on what a builder reaches for, for a host that is the only palette
-## in sight (a phone's and a tablet's Colour sheet): the colour in use, one
-## row of Recent, then [constant COMMON] as the desk palette shows them, and
-## every kind below. Without it a tablet's panel, four named swatches across,
+## in sight (a phone's and a tablet's Colour sheet): after Common, which every
+## picker leads with (PartsBin.COMMON, the same twenty as [constant COMMON]),
+## the colour in use and one row of Recent, and every kind below. Without it a tablet's panel, four named swatches across,
 ## held Blue ten rows under its foot (tabpaint, rel-m410), where the desk
 ## palette and the phone's squares before uxfixD had it in sight.
 var common: bool = false
@@ -187,14 +187,18 @@ func fill() -> void:
 	# set and order as every row of colours, the Parts panel's, the
 	# inspector's, Simple's (uxaudit6 item 8). Then what the part in hand
 	# comes in: what a builder of it asks first.
-	var common: Array[PartLibrary.BrickColor] = []
+	# Named apart from [member common] (a phone's or a tablet's sheet): as
+	# `common` it hid the flag, so every picker took the sheet's one row of
+	# Recent and drew Common a second time under it (reds6, the docs' All
+	# colours picture).
+	var firsts: Array[PartLibrary.BrickColor] = []
 	for code: int in PartsBin.COMMON:
 		var each: PartLibrary.BrickColor = library.colors.get(code)
 		if each != null:
-			common.append(each)
-	if not common.is_empty():
+			firsts.append(each)
+	if not firsts.is_empty():
 		_heading(tr("Common")).name = "CommonTitle"
-		_body.add_child(_flow_of(common))
+		_body.add_child(_flow_of(firsts))
 	_part_colours()
 	var recent: Array[PartLibrary.BrickColor] = []
 	var codes: Array[int] = []
@@ -213,15 +217,6 @@ func fill() -> void:
 	if not recent.is_empty():
 		_heading(tr("Recent"))
 		_body.add_child(_flow_of(recent))
-	if common:
-		var basic: Array[PartLibrary.BrickColor] = []
-		for code: int in COMMON:
-			var colour: PartLibrary.BrickColor = library.colors.get(code)
-			if colour != null:
-				basic.append(colour)
-		if not basic.is_empty():
-			_heading(tr("Common")).name = "CommonTitle"
-			_body.add_child(_flow_of(basic))
 	var rest: int = 0
 	for group: Array in PartsBin.GROUPS:
 		var now: Array[PartLibrary.BrickColor] = []
