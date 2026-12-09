@@ -230,37 +230,30 @@ static func _tame(colour: Color) -> float:
 enum Face { TOP, LEFT, RIGHT }
 ## What the previews' lights make of each [enum Face], per channel, measured
 ## off 3001 drawn here in Dark Bluish Grey, Red and White (red's top at the
-## white point), the ambient's and the fill's blue in the sides. Under
-## Compatibility (the web) light multiplies the sRGB value itself
-## (BrickWorld._linearise_colors), so these are gains on it.
+## white point), the ambient's and the fill's blue in the sides, as gains on
+## the colour's sRGB value. Both renderers draw a preview so: the web's
+## Compatibility lights the sRGB value itself, and Forward+ (the desktop),
+## handed the colour once (BrickWorld.shader_colour), comes out within a
+## step or two of it (Dark Bluish Grey's top 143 144 149 there, 143 145 150
+## on the web: src/dev/thumb_light_probe.gd). Until reds6 the desktop's came
+## out as the colour taken to linear twice, 51 for that top, and had gains of
+## its own.
 const FACE_LIGHT_SRGB: Array[Vector3] = [Vector3(1.52, 1.54, 1.59), Vector3(1.43, 1.45, 1.5),
 	Vector3(1.16, 1.19, 1.29)]
-## The ambient's part of those under Compatibility, which the lights' taming
-## for a light colour (_light_for) leaves as it is there: measured, White's
-## right side is 228, 236, 252, where tamed whole it would be 164.
+## The ambient's part of those, which the lights' taming for a light colour
+## (_light_for) leaves as it is: measured, White's right side is 228, 236,
+## 252, where tamed whole it would be 164.
 const AMBIENT_SRGB := Vector3(0.6, 0.61, 0.64)
-## Under Forward+ (the desktop) the same, as gains on the colour taken twice
-## from sRGB to linear, as a preview's comes out: Dark Bluish Grey's top is
-## 54 there and Red's 174, which one gain on it fits (2.5 and 2.42).
-const FACE_LIGHT_LINEAR: Array[Vector3] = [Vector3(2.45, 2.47, 2.5), Vector3(2.05, 2.06, 2.1),
-	Vector3(1.26, 1.5, 1.55)]
 
 
-## [param face] of a part in [param colour] as the previews' lights show it
-## under the renderer in use: what a tile's sketch is drawn in while its
-## picture comes (PartSketch), so the two are one light. The sketch was the
-## colour at 62 % over the tile, Brick 2×4 maroon beside Plate 2×4's bright
-## red picture in one grid, at every size and in Simple's tray (uxaudit6
-## item 2).
+## [param face] of a part in [param colour] as the previews' lights show it:
+## what a tile's sketch is drawn in while its picture comes (PartSketch), so
+## the two are one light. The sketch was the colour at 62 % over the tile,
+## Brick 2×4 maroon beside Plate 2×4's bright red picture in one grid, at
+## every size and in Simple's tray (uxaudit6 item 2).
 static func lit(colour: Color, face: Face) -> Color:
-	var tame: float = _tame(colour)
-	if not BrickWorld._linearise_colors():
-		var gain: Vector3 = AMBIENT_SRGB + (FACE_LIGHT_SRGB[face] - AMBIENT_SRGB) * tame
-		return Color(minf(colour.r * gain.x, 1.0), minf(colour.g * gain.y, 1.0), minf(colour.b * gain.z, 1.0))
-	var linear_gain: Vector3 = FACE_LIGHT_LINEAR[face] * tame
-	var linear: Color = colour.srgb_to_linear().srgb_to_linear()
-	return Color(minf(linear.r * linear_gain.x, 1.0), minf(linear.g * linear_gain.y, 1.0),
-		minf(linear.b * linear_gain.z, 1.0)).linear_to_srgb()
+	var gain: Vector3 = AMBIENT_SRGB + (FACE_LIGHT_SRGB[face] - AMBIENT_SRGB) * _tame(colour)
+	return Color(minf(colour.r * gain.x, 1.0), minf(colour.g * gain.y, 1.0), minf(colour.b * gain.z, 1.0))
 
 
 static func _print_holder(stage: Stage, n: int) -> MeshInstance3D:
@@ -628,8 +621,8 @@ func _render(job: Dictionary, stage: Stage) -> void:
 	var color: PartLibrary.BrickColor = library.color(shown)
 	# The shader takes the colour through COLOR, which a lone MeshInstance
 	# has no instance data for — so it rides in as a material tint here.
-	stage.material.set_shader_parameter("tint_override", color.shown)
-	stage.material.set_shader_parameter("finish_override", color.instance_custom)
+	stage.material.set_shader_parameter("tint_override", BrickWorld.shader_colour(color.shown))
+	stage.material.set_shader_parameter("finish_override", BrickWorld.shader_colour(color.instance_custom))
 	_light_for(stage, color.shown)
 
 	var printed: bool = bool(job.get("printed", false))
@@ -650,8 +643,8 @@ func _render(job: Dictionary, stage: Stage) -> void:
 				holder.material_override = PartPrints.material_for(
 					holder.material_override, part.prints[n], false)
 			var material: ShaderMaterial = holder.material_override
-			material.set_shader_parameter("tint_override", ink.shown)
-			material.set_shader_parameter("finish_override", ink.instance_custom)
+			material.set_shader_parameter("tint_override", BrickWorld.shader_colour(ink.shown))
+			material.set_shader_parameter("finish_override", BrickWorld.shader_colour(ink.instance_custom))
 			holder.visible = true
 
 	_frame(stage.camera, part.bounds, printed)
@@ -758,8 +751,8 @@ static func group_mesh(items: Array, from: PartLibrary) -> ArrayMesh:
 		var material := ShaderMaterial.new()
 		material.shader = BrickWorld.SHADERS["trans" if colour.is_transparent() else "opaque"]
 		material.set_shader_parameter("linearise", BrickWorld._linearise_colors())
-		material.set_shader_parameter("tint_override", colour.shown)
-		material.set_shader_parameter("finish_override", colour.instance_custom)
+		material.set_shader_parameter("tint_override", BrickWorld.shader_colour(colour.shown))
+		material.set_shader_parameter("finish_override", BrickWorld.shader_colour(colour.instance_custom))
 		if colour.is_transparent():
 			material.render_priority = 1
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
