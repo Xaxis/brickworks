@@ -4,7 +4,9 @@
 ## Model and Steps; every top menu, the app's own and the right-click menus;
 ## the command search and the bell's list; every command that opens a dialog,
 ## a panel or a sheet (each the registry's, by its press's own function);
-## each page of Settings; Simple's panels; a phone's and a tablet's sheets.
+## each page of Settings; Simple's panels; a phone's and a tablet's sheets,
+## the dock's by a tap on its button, so each is filled as a finger finds it
+## (a sheet open with nothing in it, or a tap that opens none, FAILs the walk).
 ## Each is pictured whole, read (its face's corners, edge and fill, its type
 ## sizes, its buttons' roles) into DIR/rows.json, and put away as Escape or
 ## its close would. Nothing is answered, sent or saved.
@@ -33,6 +35,8 @@ var _theme: String = "dark"
 var _rows: Array = []
 var _opened: int = 0
 var _tried: int = 0
+## Sheets a tap opened empty, or did not open: the walk's one verdict.
+var _sheet_faults: int = 0
 var _bricks_at_start: int = 0
 
 ## Commands that open something but whose words do not end in "…".
@@ -166,9 +170,11 @@ func _run() -> void:
 	file.close()
 	print("")
 	print("  ok   uxaudit: %d of %d surfaces opened and pictured (%s)" % [_opened, _tried, _out])
+	if _sheet_faults > 0:
+		print("  FAIL uxaudit: %d sheet(s) a person would meet broken (above)" % _sheet_faults)
 	_main.queue_free()
 	await process_frame
-	quit(0 if _opened > 0 else 1)
+	quit(0 if _opened > 0 and _sheet_faults == 0 else 1)
 
 
 # -- the frame ------------------------------------------------------------------
@@ -374,6 +380,11 @@ func _sheets() -> void:
 		print("  --   no phone shell")
 		return
 	await _picture("sheet", "frame", "The phone's frame: top bar and dock", null)
+	# The dock's sheets opened as a finger opens them, by a tap on the dock's
+	# own button: its press fills the sheet first (PhoneShell._chose). Opened
+	# bare (Sheet.open), Colour and More were pictured blank (polish1's light
+	# walk, 12-08), a sheet no person meets.
+	var dock: Dictionary = {"_parts": "parts", "_colours": "colour", "_more": "more"}
 	for which: String in ["_parts", "_colours", "_more", "_context", "_recent"]:
 		var sheet: Object = phone.get(which)
 		if sheet == null:
@@ -384,12 +395,25 @@ func _sheets() -> void:
 			if one >= 0:
 				(_main.get("_builder") as Builder).select_bricks([one], false)
 			phone.call("open_context", "")
-		elif which == "_parts" and phone.has_method("open_parts"):
-			phone.call("open_parts")
+		elif dock.has(which):
+			# A tablet's Parts may stand open already: a tap would put it away.
+			if not bool(sheet.call("is_open")):
+				await _tap((phone.get("_tool_buttons") as Dictionary).get(dock[which]))
+			await _settle()
+			if not bool(sheet.call("is_open")):
+				_sheet_faults += 1
+				print("  FAIL the dock's %s, tapped, opened nothing" % dock[which])
+				continue
 		else:
-			sheet.call("open", "full" if which == "_more" else "half")
+			# Open recent as More's tile opens it, filled first.
+			phone.call("_show_recent")
 		await _settle()
 		_opened += 1
+		# A sheet with nothing in it is a fault a person would meet.
+		var rows: int = (sheet.get("_list") as Node).get_child_count() if sheet.get("_list") != null else -1
+		if rows == 0:
+			_sheet_faults += 1
+			print("  FAIL sheet %s: open with nothing in it" % which.trim_prefix("_"))
 		await _picture("sheet", which.trim_prefix("_"), "Phone sheet " + which.trim_prefix("_"), sheet)
 		if bool(sheet.call("is_open")):
 			sheet.call("close", false)
@@ -641,6 +665,21 @@ func _key(code: int) -> void:
 		key.pressed = pressed
 		Input.parse_input_event(key)
 	Input.flush_buffered_events()
+
+
+## A finger's tap on [param control]'s middle, down and up, as phonelook2
+## taps the dock.
+func _tap(control: Control) -> void:
+	if control == null or not control.is_visible_in_tree():
+		return
+	var at: Vector2 = root.get_final_transform() * (control.get_screen_transform() * (control.size * 0.5))
+	for down: bool in [true, false]:
+		var touch := InputEventScreenTouch.new()
+		touch.index = 0
+		touch.position = at
+		touch.pressed = down
+		Input.parse_input_event(touch)
+		await _frames(4)
 
 
 func _settle() -> void:
