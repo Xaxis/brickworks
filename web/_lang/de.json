@@ -4683,6 +4683,7 @@
   "Minifigure {fig}": "Minifigur {fig}",
   "Minifigure and inventory data: {rebrickable}.": "Daten zu Minifiguren und Inventaren: {rebrickable}.",
   "Sign in to keep your collection: we email you a code, no password.": "Melde dich an, um deine Sammlung zu führen: Wir schicken dir einen Code per E-Mail, kein Passwort.",
-  "Search the minifigures for “{q}”": "In den Minifiguren nach „{q}“ suchen"
+  "Search the minifigures for “{q}”": "In den Minifiguren nach „{q}“ suchen",
+  "The sets and minifigures {name} has": "Die Sets und Minifiguren von {name}"
  }
 }

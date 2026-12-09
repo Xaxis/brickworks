@@ -1795,7 +1795,15 @@ function people(method, params, body, who, state) {
       return answer(200, { signed_in: true, lists: mine, want: null,
         sets: Object.fromEntries(listed("sets", (one) => /^[a-z0-9-]{1,40}$/.test(one)).map((set) => [set, { own: 0, lists: [] }])),
         models: Object.fromEntries(listed("models", (one) => ID.test(one)).map((model) => [model, { saved: keptBy(ME, model),
-          lists: LISTS.filter((list) => list.owner === ME && list.models.includes(model)).map((list) => list.id) }])) });
+          lists: LISTS.filter((list) => list.owner === ME && list.models.includes(model)).map((list) => list.id) }])),
+        // Minifigures (collect1): none had or wanted.
+        figs: Object.fromEntries(listed("figs", (one) => /^fig-[0-9]{6}$/.test(one)).map((fig) => [fig, { own: 0, wanted: false }])) });
+    }
+    // The profile's Collection (collect1, api/_mylists.js myCollection): Sam
+    // has nothing yet, as the lists above own no set.
+    if (op === "my_collection") {
+      return answer(200, { totals: { sets: 0, unique: 0, parts: 0, figs: 0, themes: 0, wanted: 0 }, shows: false,
+        have: { sets: [], figs: [], others: [] }, want: { sets: [], figs: [] } });
     }
     if (op === "list_items") {
       const list = id === "saved" ? null : LISTS.find((one) => one.id === id && one.owner === ME);
@@ -2834,11 +2842,12 @@ export async function serveSite(context, { web, api, remote = "", headers = {}, 
       return face ? route.fulfill({ status: 200, contentType: "image/jpeg", body: face })
         : route.fulfill({ status: 404, contentType: "text/plain", body: "" });
     }
-    // The LDraw library's list (api/share.js library), and the sets the
+    // The LDraw library's list (api/share.js library), the minifigures'
+    // (figList, collect1), and the sets the
     // Based on dialog offers as a name is typed (api/_bases.js setFind),
     // made by the real handler from this checkout's catalogue, as a set's
     // page is.
-    if (url.origin === ORIGIN && url.pathname === "/api/share" && ["library", "set_find"].includes(url.searchParams.get("op"))) {
+    if (url.origin === ORIGIN && url.pathname === "/api/share" && ["library", "set_find", "figs"].includes(url.searchParams.get("op"))) {
       const made = await serverAsk(api, { name: "share", query: Object.fromEntries(url.searchParams) });
       return route.fulfill({ status: made.status, contentType: "application/json", body: made.html });
     }

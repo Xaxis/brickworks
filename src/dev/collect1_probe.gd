@@ -1,6 +1,6 @@
 ## A minifigure and a set kept on the website are in the app's My collection
 ## (collect1, 2026-12-09): the answer GET /api/collection gave after
-## tools/web/collection_flow.mjs pressed I have it on a minifigure (twice)
+## tools/web/sitecollection_flow.mjs pressed I have it on a minifigure (twice)
 ## and a set in the gallery, kept as tests/fixtures/collect1/collection.json,
 ## read by the app's own Collection.from_json as the app reads it on sign-in.
 ##

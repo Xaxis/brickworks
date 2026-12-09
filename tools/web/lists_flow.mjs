@@ -518,7 +518,7 @@ try {
     has: Boolean(document.querySelector(`#models .keep[data-keep="set:${set}"]`)),
   }), SET);
   check(`/u/${ADA}?tab=sets: "${tab.marked}", ${tab.stats.join(" · ")}, ${tab.cards.length} card, themes ${tab.themes.join(", ")}`,
-    /^Sets/.test(tab.marked) && tab.stats.some((one) => /1 set/.test(one)) && tab.has && tab.themes.length >= 1);
+    /^Collection/.test(tab.marked) && tab.stats.some((one) => /1 set/.test(one)) && tab.has && tab.themes.length >= 1);
   const mineShown = await until(page, (set) => document.querySelector(`#models .keep[data-keep="set:${set}"] [data-keep-main]`)
     ?.getAttribute("aria-pressed") === "true", "pressed", 15, SET).catch(() => false);
   check(`on her own Sets tab its card's Own is pressed: ${mineShown}`, mineShown === true);

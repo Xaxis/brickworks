@@ -1627,7 +1627,7 @@ function stripHtml(photos, { by = false } = {}) {
 const TABS = ["models", "lists", "builds", "sets", "likes"];
 /// A tab's name, in the page's language.
 function tabSaid(id) {
-  return { models: say("Models"), builds: say("Builds"), lists: say("Lists"), sets: say("Sets"), likes: say("Likes") }[id];
+  return { models: say("Models"), builds: say("Builds"), lists: say("Lists"), sets: say("Collection"), likes: say("Likes") }[id];
 }
 
 /// What the Sets tab is asked for (?q=&theme=&decade=&size=&sort=): each
@@ -1662,7 +1662,7 @@ function ownedPanel({ owned, filters, at, person, query, pageHref, name }) {
     noun: ["set", "sets"], href: pageHref, source: "page", skeleton: skeletonHtml() });
   const top = owned.themes.slice(0, 3).map(([theme]) => themeSaid(theme));
   return `<section class="owned-sets" aria-labelledby="owned-h">
-    <h2 id="owned-h" class="visually-hidden">${sayHtml("The sets {name} owns", { name })}</h2>
+    <h2 id="owned-h" class="visually-hidden">${sayHtml("The sets and minifigures {name} has", { name })}</h2>
     <ul class="owned-stats">${stat(owned.sets, "set", "sets")}${stat(owned.pieces, "part", "parts")}${owned.figs ? stat(owned.figs, "minifigure", "minifigures") : ""}${stat(owned.themes.length, "theme", "themes")}</ul>
     ${top.length ? `<p class="note">${asText(top.length === 1 ? say("Most of all: {a}.", { a: top[0] })
       : top.length === 2 ? say("Most of all: {a} and {b}.", { a: top[0], b: top[1] })
@@ -1763,7 +1763,7 @@ async function profilePage(request, response) {
   // asked of them on their tab, the first page's numbers on any other.
   const filters = ownedAsked(asked === "sets" ? request.query : {});
   const owned = ownedOn === true
-    ? await unknown(ownedShowcase(person.account, { ...filters, page: asked === "sets" ? at : 1 })) : null;
+    ? await unknown(ownedShowcase(person.account, { ...filters, page: asked === "sets" ? at : 1, withFigs: true })) : null;
   const showcase = (await unknown(showcaseOf(origin, person, shows, tests))) || { links: [], banner: null, pins: [] };
   // Their picture, and the faces of whom they follow, in one lookup.
   await withFaces([person, following]);

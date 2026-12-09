@@ -758,7 +758,7 @@ export const OWNED_SORTS = ["added", "year", "pieces", "name"];
 /// total (as filtered), page, more, cards}. Each card a set's, with how
 /// many they own (owned_qty). A set the library does not know (a number
 /// typed in the app) is counted but not shown.
-export async function ownedShowcase(account, { theme = "", decade = "", size = "", q = "", sort = "added", page = 1 } = {}) {
+export async function ownedShowcase(account, { theme = "", decade = "", size = "", q = "", sort = "added", page = 1, withFigs = false } = {}) {
   const row = (await db(`collections?owner=eq.${account}&select=sets`))[0];
   const kept = new Map();
   (Array.isArray(row?.sets) ? row.sets : []).forEach((one, at) => {
@@ -768,11 +768,19 @@ export async function ownedShowcase(account, { theme = "", decade = "", size = "
     kept.set(key, { qty: (was?.qty || 0) + (Number(one.qty) || 0), at: Math.max(was?.at ?? -1, at) });
   });
   const known = [...kept].map(([key, held]) => ({ entry: catalogSet(key), ...held })).filter((one) => one.entry);
+  // A profile's Collection (collect1): the minifigures of the catalogue they
+  // have too, each a card among the sets; their lists' I own is sets alone.
+  const had = withFigs ? collectionOf(row?.sets).figs : [];
   const themes = new Map();
   const decades = new Map();
   let sets = 0;
   let pieces = 0;
-  let figs = 0;
+  let figs = had.reduce((n, one) => n + one.qty, 0);
+  for (const one of had) {
+    const top = one.entry.theme[0] || "";
+    if (top) themes.set(top, (themes.get(top) || 0) + 1);
+    if (one.entry.year) decades.set(Math.floor(one.entry.year / 10) * 10, (decades.get(Math.floor(one.entry.year / 10) * 10) || 0) + 1);
+  }
   for (const one of known) {
     sets += one.qty;
     pieces += one.entry.parts * one.qty;
@@ -783,7 +791,7 @@ export async function ownedShowcase(account, { theme = "", decade = "", size = "
   }
   const words = String(q || "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
   const range = OWNED_SIZES[size];
-  const shown = known.filter((one) => (!theme || one.entry.theme[0] === theme)
+  const shown = [...known, ...had.map((one) => ({ ...one, fig: true }))].filter((one) => (!theme || one.entry.theme[0] === theme)
     && (!decade || Math.floor(one.entry.year / 10) * 10 === Number(decade))
     && (!range || (one.entry.parts >= range[0] && one.entry.parts <= range[1]))
     && words.every((word) => `${one.entry.set} ${one.entry.name}`.toLowerCase().includes(word)));
@@ -800,7 +808,7 @@ export async function ownedShowcase(account, { theme = "", decade = "", size = "
     themes: [...themes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
     decades: [...decades].sort((a, b) => b[0] - a[0]),
     total: shown.length, page, more: shown.length > start + ITEMS_PAGE,
-    cards: shown.slice(start, start + ITEMS_PAGE).map((one) => ({ ...catalogCard(one.entry), owned_qty: one.qty })),
+    cards: shown.slice(start, start + ITEMS_PAGE).map((one) => ({ ...(one.fig ? figCard(one.entry) : catalogCard(one.entry)), owned_qty: one.qty })),
   };
 }
 

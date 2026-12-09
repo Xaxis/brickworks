@@ -71,6 +71,22 @@
       ]
     },
     {
+      "id": "api:/api/people?op=my_collection",
+      "kind": "api",
+      "entry": "api/_mylists.js",
+      "reach": "curl -s -H \"authorization: Bearer $TOKEN\" 'https://brickworks.diy/api/people?op=my_collection'   ({totals, shows, have: {sets, figs, others}, want: {sets, figs}}: My collection's row with the wishlist and wanted_figs, supabase/wanted_figs.sql)",
+      "area": "web",
+      "tests": []
+    },
+    {
+      "id": "api:/api/share?op=figs",
+      "kind": "api",
+      "entry": "api/_figs.js",
+      "reach": "curl -s 'https://brickworks.diy/api/share?op=figs&q=clone%20trooper&theme=Star%20Wars&page=1'   ({figs, total, page, pages, per_page 48, of, themes, decades, sorts}; assets/generated/fig_catalog.json from tools/set_catalog.py, beside the function as _fig_catalog.json; tests/test_figs.py)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "api:Claude's OAuth sign-in",
       "kind": "api",
       "entry": "api/oauth.js",
@@ -403,6 +419,7 @@
         "tests/test_bench.py",
         "tests/test_challenge_notices.py",
         "tests/test_feedback.py",
+        "tests/test_figs.py",
         "tests/test_flows_for.py",
         "tests/test_gallery_builds.py",
         "tests/test_library_site.py",
@@ -4325,6 +4342,14 @@
       "tests": []
     },
     {
+      "id": "cli:sitecollection browser flow",
+      "kind": "cli",
+      "entry": "tools/web/sitecollection_flow.mjs",
+      "reach": "node --env-file=.env tools/web/relay_server.mjs PORT; heavy node --env-file=.env tools/web/sitecollection_flow.mjs --url=http://127.0.0.1:PORT --out=DIR   (local only: a throwaway account, deleted after)",
+      "area": "collection",
+      "tests": []
+    },
+    {
       "id": "cli:sitehair browser flow",
       "kind": "cli",
       "entry": "tools/web/sitehair_flow.mjs",
@@ -7494,6 +7519,14 @@
       "tests": []
     },
     {
+      "id": "ui:a minifigure's page",
+      "kind": "ui",
+      "entry": "api/_figs.js",
+      "reach": "https://brickworks.diy/library/fig/fig-000144   (api/share.js ?op=catalog_fig: its picture (/library/fig/N.webp, .page.webp: ?op=fig_photo from our storage, figs/card|page), its name, theme and year, I have it and I want it (figKeepHtml), and every set it comes in as cards; /de/library/fig/N in German, fr and es too)",
+      "area": "web",
+      "tests": []
+    },
+    {
       "id": "ui:a model in 3D on its page",
       "kind": "ui",
       "entry": "tools/viewer/inline.js",
@@ -8490,6 +8523,22 @@
       ]
     },
     {
+      "id": "ui:i have it and want on a card",
+      "kind": "ui",
+      "entry": "web/card.js",
+      "reach": "every set card (/library, a list, a profile) and minifigure card (/minifigures): .keep.have at the card's foot (web/card.js haveHtml), [data-keep-main] I have it, then [data-keep-count] \u2212 n + (.n-shown), [data-keep-want] Want, a set's [data-keep-more] its lists; web/keep.js: a set by POST /api/collection {op:'own'}, a minifigure {op:'own', fig:true} (kept {set:'fig-000123', fig:true, name}); Want by POST /api/people?op=keep {list:'want', items:['fig:fig-000123']} (wanted_figs); signed out, sign in then the press (tools/web/sitecollection_flow.mjs)",
+      "area": "web",
+      "tests": [
+        "tests/test_alts.py",
+        "tests/test_billing_pay.py",
+        "tests/test_figs.py",
+        "tests/test_gallery_builds.py",
+        "tests/test_gatefix.py",
+        "tests/test_library_site.py",
+        "tests/test_sets.py"
+      ]
+    },
+    {
       "id": "ui:installing the site",
       "kind": "ui",
       "entry": "web/site.webmanifest",
@@ -8700,6 +8749,7 @@
       "tests": [
         "tests/test_alts.py",
         "tests/test_billing_pay.py",
+        "tests/test_figs.py",
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
@@ -9074,6 +9124,7 @@
         "tests/test_bench.py",
         "tests/test_challenge_notices.py",
         "tests/test_feedback.py",
+        "tests/test_figs.py",
         "tests/test_model_bases.py",
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
@@ -10122,6 +10173,7 @@
         "tests/test_designer_period.py",
         "tests/test_designers.py",
         "tests/test_discovery.py",
+        "tests/test_figs.py",
         "tests/test_gallery_crons.py",
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
@@ -10158,6 +10210,17 @@
         "tests/test_release_train.py",
         "tests/test_site_shell.py",
         "tests/test_social.py"
+      ]
+    },
+    {
+      "id": "ui:the gallery's minifigures",
+      "kind": "ui",
+      "entry": "web/figs.js",
+      "reach": "https://brickworks.diy/minifigures?q=luke&theme=Star%20Wars   (the gallery's Minifigures tab, switched in place: every LEGO minifigure from Rebrickable's catalogue, 48 a page from GET /api/share?op=figs (api/_figs.js); the gallery's search as typed: a name, a theme, a year, fig-000144, '4 parts'; themes as pills, most first; Filters: order, decade; web/minifigures.html written by tools/browse_pages.py; the header search's Minifigures group (api/_suggest.js); node --env-file=.env tools/web/sitecollection_flow.mjs --url=<relay>)",
+      "area": "web",
+      "tests": [
+        "tests/test_figs.py",
+        "tests/test_sets.py"
       ]
     },
     {
@@ -10256,6 +10319,7 @@
       "tests": [
         "tests/test_alts.py",
         "tests/test_billing_pay.py",
+        "tests/test_figs.py",
         "tests/test_gallery_builds.py",
         "tests/test_gatefix.py",
         "tests/test_library_site.py",
@@ -10482,6 +10546,7 @@
       "reach": "every page of brickworks.diy: System, Light or Dark at the foot of the page, on Menu at a phone's width, and in Settings on /profile; kept in the browser and, signed in, on the account (GET/POST /api/account?op=theme, supabase/theme.sql)",
       "area": "web",
       "tests": [
+        "tests/test_figs.py",
         "tests/test_flows_for.py",
         "tests/test_gallery_crons.py",
         "tests/test_library_site.py",
@@ -10788,6 +10853,24 @@
       ]
     },
     {
+      "id": "ui:your collection tab",
+      "kind": "ui",
+      "entry": "web/profile.js",
+      "reach": "https://brickworks.diy/profile?tab=sets   (signed in: Collection; GET /api/people?op=my_collection: totals of sets, parts, minifigures, themes, wanted; I have / I want; a search as typed; sets and minifigures by theme with I have it and Want; What can I build? to /gallery?sort=owned; Show it on your profile, POST ?op=owned_choice; tools/web/sitecollection_flow.mjs)",
+      "area": "web",
+      "tests": [
+        "tests/fixtures/insights/names_check.mjs",
+        "tests/fixtures/owner_notify/came_check.mjs",
+        "tests/test_achievements.py",
+        "tests/test_console3.py",
+        "tests/test_insights.py",
+        "tests/test_share_unknowns.py",
+        "tests/test_site_lang.py",
+        "tests/test_site_shell.py",
+        "tests/test_wip.py"
+      ]
+    },
+    {
       "id": "ui:your feed page",
       "kind": "ui",
       "entry": "web/feed.html",
@@ -10848,6 +10931,7 @@
         "tests/test_bench.py",
         "tests/test_challenge_notices.py",
         "tests/test_feedback.py",
+        "tests/test_figs.py",
         "tests/test_model_bases.py",
         "tests/test_photoreal_bench.py",
         "tests/test_post_kit.py",
