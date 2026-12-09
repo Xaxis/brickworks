@@ -102,14 +102,14 @@ func _run() -> void:
 	_dialog = _shell.library_dialog
 	print("library_phone: a %d x %d window laid out as a %s" % [size.x, size.y,
 		"tablet" if Phone.wide() else "phone"])
-	# A theme as long as the real library's longest, before the themes are
-	# read: the eight sets' short ones put Any theme and Any year on one row,
-	# where the 1,575 give Any theme a row of its own, and the sheet above
-	# the keyboard was the web's only with it (morefix's dialogs_390).
+	# The real library's longest theme, before the themes are read: the eight
+	# sets' short ones put Any theme and Any year on one row, where the 1,575
+	# give Any theme a row of its own, and the sheet above the keyboard was
+	# the web's only with it (morefix's dialogs_390).
 	var books: ModelLibrary = _main.get("_model_library")
 	var every: Array = await books.models()
 	every.append(ModelLibrary._entry({"id": "omr-99990-1", "set": "99990-1", "name": "Probe Long Theme",
-		"theme": "Building Set with People > Probe", "year": 2007, "parts": 300,
+		"theme": "The Hobbit and Lord of the Rings > Probe", "year": 2012, "parts": 300,
 		"file": "library/omr/99990-1.mpd", "cover": "", "author": "Probe", "licence": "CCAL 2.0"}))
 	for theme: String in ["dark", "light"]:
 		print("\n  in %s" % theme)
