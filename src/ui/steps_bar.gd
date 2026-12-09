@@ -418,7 +418,10 @@ func set_folded(fold: bool) -> void:
 	theme_type_variation = &"FrameStatus" if fold else &"FrameTimeline"
 	_fold.set("picture", &"fold_up" if fold else &"fold_down")
 	_fold.notification(NOTIFICATION_THEME_CHANGED)
-	Keymap.tell(_fold, "Show the timeline ({panel_timeline})" if fold else "Hide the timeline ({panel_timeline})")
+	# Its key, or with none where the menus have it, on a line of its own:
+	# "(View › Panels › Timeline panel)" in brackets was one sentence no
+	# language could say, its path a line's parts in a place (Language).
+	Keymap.tell(_fold, "Show the timeline\n{panel_timeline}" if fold else "Hide the timeline\n{panel_timeline}")
 	_say_folded()
 	folded_changed.emit(fold)
 
@@ -502,7 +505,7 @@ func _build() -> void:
 		_folded_bar.pressed.connect(set_folded.bind(false))
 		zone.add_child(_folded_bar)
 		var rail: GDScript = load("res://src/ui/studio/fold_rail.gd")
-		_fold = rail.call("fold_button", "down", "Hide the timeline ({panel_timeline})",
+		_fold = rail.call("fold_button", "down", "Hide the timeline\n{panel_timeline}",
 			func() -> void: set_folded(not _folded)) as Button
 		_fold.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		zone.add_child(_fold)

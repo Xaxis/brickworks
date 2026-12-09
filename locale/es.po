@@ -22054,3 +22054,48 @@ msgstr "Cola dibuja una imagen desde ella; Mirar desde aquí gira la cámara hac
 
 msgid "Best is frames averaged here."
 msgstr "«Máxima» aquí es un promedio de imágenes."
+
+msgid "A colour by name or number"
+msgstr "Un color por nombre o número"
+
+msgid "Type a colour's name or number; Enter takes the first"
+msgstr "Escribe el nombre o el número de un color; Enter toma el primero"
+
+msgid "How each step prints in the booklet: its view, its size and page, its parts list and callout, its page laid out by hand, the page setup and Print instructions…"
+msgstr "Cómo se imprime cada paso en las instrucciones: su vista, su tamaño y página, su lista de piezas y recuadro, su página maquetada a mano, la configuración de página e Imprimir instrucciones…"
+
+msgid "General"
+msgstr "General"
+
+msgid "Navigation"
+msgstr "Navegación"
+
+msgid "Whose keys these are: Brickworks', or those of the program you come from"
+msgstr "De quién son estas teclas: las de Brickworks o las del programa del que vienes"
+
+msgid "Keys and controls…"
+msgstr "Teclas y controles…"
+
+msgid "Every key and what the mouse and fingers do, and keys of your own"
+msgstr "Cada tecla y lo que hacen el ratón y los dedos, y tus propias teclas"
+
+msgid "The words and the controls drawn smaller or bigger"
+msgstr "Los textos y los controles más pequeños o más grandes"
+
+msgid "Hide %s to the left rail"
+msgstr "Plegar %s en la barra izquierda"
+
+msgid "Who made it, what it is, tags, licence, what changed, work in progress, the challenge, Ask the builders, and the link's embed, Open and Unpublish"
+msgstr "Quién lo hizo, qué es, etiquetas, licencia, qué cambió, avance, el reto, Pregunta a quienes construyen, y del enlace la inserción, Abrir y Retirar"
+
+msgid "How fast it plays, or play it backwards"
+msgstr "Velocidad de reproducción, o reproducir hacia atrás"
+
+msgid "The step edits on the strip: New step, Merge with next, Move to step…, Delete step, and Earlier, Later, Name the step…, Plan steps and the order in its …"
+msgstr "Las ediciones de pasos en la tira: Paso nuevo, Unir con el siguiente, Al paso…, Eliminar paso, y Antes, Después, Nombrar el paso…, Planificar pasos y el orden en su …"
+
+msgid "Hide the timeline"
+msgstr "Ocultar la línea de tiempo"
+
+msgid "The type a booklet's PDF and its pages' pictures are set in, carried in the PDF. SIL Open Font License 1.1. Copyright (c) 2010 Google Corporation; Copyright (c) 2012 Red Hat, Inc., with Reserved Font Name Liberation."
+msgstr "La tipografía del PDF de un manual y de las imágenes de sus páginas, incluida en el PDF. SIL Open Font License 1.1. Copyright (c) 2010 Google Corporation; Copyright (c) 2012 Red Hat, Inc., with Reserved Font Name Liberation."

@@ -197,6 +197,31 @@ func _run() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
+## The title over what is selected where a person reads it: under the
+## studio's frame the inspector's card (SelectionCard), the old properties
+## (Inspector) put away out of sight (Main._mount_selection_card).
+func _properties_title() -> Label:
+	var card: Variant = _main.get("_selection_card")
+	if card is Control:
+		return (card as Control).get("_title") as Label
+	return _shell.inspector.get("_title") as Label
+
+
+## The tools along the top a person sees, each once: the studio frame's tool
+## bar (studio2), with Snap's and Turn's pickers. The registry's old row
+## (Shell.toolbar) is made out of sight and no layout shows it (buildlazy).
+func _tool_buttons() -> Dictionary:
+	var frame: Variant = _main.get("_frame")
+	var bar: Variant = (frame as Object).get("tool_bar") if frame is Object else null
+	var named: Dictionary = (bar as Object).call("controls_by_name") if bar is Object \
+		else _shell.toolbar.controls_by_name()
+	var out: Dictionary = {}
+	for name: String in named:
+		if named[name] is Control and not out.values().has(named[name]):
+			out[name] = named[name]
+	return out
+
+
 ## Whether user:// is this run's own (probe.sh's XDG_DATA_HOME), never the
 ## person's.
 func _own_data_folder() -> bool:
@@ -309,10 +334,22 @@ func _gather() -> void:
 		_add("menu rows", button.text, button)
 		_rows(button.get_popup())
 	_rows(bar.mark.get_popup())
-	var tools: Dictionary = _shell.toolbar.controls_by_name()
+	var tools: Dictionary = _tool_buttons()
 	var select: Variant = tools.get("tool_select")
 	if select is MenuButton:
 		_rows((select as MenuButton).get_popup())
+	# Snap's and Turn's choices, dropped under their pickers as a person
+	# opens them.
+	var frame: Variant = _main.get("_frame")
+	var tool_bar: Variant = (frame as Object).get("tool_bar") if frame is Object else null
+	if tool_bar is Object and (tool_bar as Object).has_method("open_picker"):
+		for kind: String in ["snap", "turn"]:
+			(tool_bar as Object).call("open_picker", kind)
+			await _frames(2)
+			var menu: PopupMenu = (tool_bar as Object).get("_menu")
+			for n: int in menu.item_count:
+				_add("toolbar tooltips", menu.get_item_text(n), menu)
+			menu.hide()
 	# The menu on a part, for the part selected.
 	var builder: Builder = _main.get("_builder")
 	var world: BrickWorld = _main.get("_world")
@@ -407,14 +444,16 @@ func _gather() -> void:
 	builder.select_brick(_brick, false)
 	_names["Probe group"] = true
 	if not _shell.assemblies.make("Probe group").is_empty():
-		# Once the properties say it, as a person reads them.
+		# Once the properties say it, as a person reads them: under the
+		# studio's frame the inspector's card (SelectionCard), the old
+		# properties put away (Main._mount_selection_card).
+		var shown_title: Label = _properties_title()
 		for _n: int in 120:
-			if str(_shell.inspector.get("_title").text) == "Probe group":
+			if shown_title.text == "Probe group" and shown_title.is_visible_in_tree():
 				break
 			await process_frame
-		_check("the properties of a sub-assembly selected whole read (%s)" %
-			str(_shell.inspector.get("_title").text),
-			str(_shell.inspector.get("_title").text) == "Probe group")
+		_check("the properties of a sub-assembly selected whole read (%s)" % shown_title.text,
+			shown_title.text == "Probe group" and shown_title.is_visible_in_tree())
 		_walk("panels", right_dock, [])
 		_shell.run("undo")
 		await _frames(4)
@@ -503,10 +542,11 @@ func _gather() -> void:
 	for card: Array in first.cards():
 		_add("first build and tour", str(card[0]), first)
 		_add("first build and tour", str(card[1]), first)
-	for button: String in ["_go", "_skip"]:
+	# Its line's two quiet buttons, the status line's (firstbuild4: Go went
+	# with the cards).
+	for button: String in ["_skip", "_done"]:
 		_add("first build and tour", (first.get(button) as Button).text, first.get(button))
 		_add("first build and tour", (first.get(button) as Button).tooltip_text, first.get(button))
-	_add("first build and tour", "Done", first.get("_go"))
 
 	var counts: PackedStringArray = []
 	for kind: String in _words:
@@ -731,10 +771,15 @@ func _open_dialog(name: String) -> void:
 			# Asked only over a change not saved: one made first (the part
 			# selected taken off, put back after), else it would start a new
 			# model. A mirror of a 2 x 4 is the same 2 x 4, nothing changed.
+			# With document tabs (on since rel-m398) File, New opens a tab of
+			# its own and asks nothing, and the walk went on in that empty
+			# tab, the car and its part left behind; "Start a new model?" is
+			# asked where New takes the model's place (ModelBar.close_tab with
+			# no tabs), which is asked here.
 			_shell.run("delete")
 			await _frames(4)
 			if (_main.get("_store") as ModelStore).has_unsaved_work():
-				_shell.run("new")
+				bar.ask_for_new(false)
 			else:
 				print("    new: not asked, as nothing is unsaved")
 		_:
@@ -1102,10 +1147,11 @@ func _two_senses(code: String) -> void:
 		code, white.text, colour], white.text == backdrop and backdrop != "White"
 		and colour == white_said and not white_said.is_empty())
 	await _close("render", shown[0])
-	# The model tree open in the column on the right, where a person reads it
-	# (folded, it is not worked out).
-	(_main.get("_props_dock") as SideDock).set_open(true, false)
+	# The model tree open where a person reads it, as View, Model tree opens
+	# it: under the studio's frame the left panel's Model tab (folded or on
+	# another tab, it is not worked out).
 	_shell.outliner.set_open(true)
+	_shell.run("panel_outliner")
 	(_main.get("_builder") as Builder).select_brick(_brick, false)
 	var made: String = _shell.assemblies.make("Car")
 	await _frames(10)
@@ -1128,6 +1174,10 @@ func _two_senses(code: String) -> void:
 	_check("%s: \"opened Car — 61 bricks\" reads \"%s\", the name kept" % [code, opened],
 		"Car" in opened and not Language.says("Car") in opened)
 	_shell.run("undo")
+	# The left panel's Parts again, as the rest of the walk reads it.
+	var frame: Variant = _main.get("_frame")
+	if frame is Object and (frame as Object).get("left") != null:
+		((frame as Object).get("left") as Object).call("choose", "Parts")
 	await _frames(4)
 
 
@@ -1196,10 +1246,15 @@ func _part_names(code: String) -> void:
 	builder.register(print_brick, UNWORDED, world.get_brick(print_brick).transform)
 	var titles: Array[String] = []
 	var titled: bool = true
+	# The inspector out, as a person opens it to read the part (where the
+	# columns take turns it is put away while the parts show), and put back.
+	var right: SideDock = _main.get("_props_dock")
+	var right_was: bool = right.is_open()
+	right.set_open(true, false)
 	for brick: int in [_brick, print_brick]:
 		builder.select_brick(brick, false)
 		await _frames(6)
-		var title: Label = _shell.inspector.get("_title")
+		var title: Label = _properties_title()
 		var english: String = PartWords.english((library.parts[world.get_brick(brick).part_id]
 			as PartLibrary.PartInfo).name)
 		var said: String = _say_part(english, code)
@@ -1208,6 +1263,7 @@ func _part_names(code: String) -> void:
 			and (said.is_empty() == (brick == print_brick))
 	_check("%s: the properties name a part in the language and a print as LDraw does (%s)" % [code,
 		" / ".join(titles)], titled)
+	right.set_open(right_was, false)
 	builder.clear_selection()
 	builder.remove_brick_id(print_brick)
 	builder.forget_history()
@@ -1455,8 +1511,9 @@ func _german_fits() -> void:
 ## English it was given, and inside the window.
 func _german_tooltips() -> void:
 	var widest: Array = []
-	for name: String in _shell.toolbar.controls_by_name():
-		var tool: Control = _shell.toolbar.controls_by_name()[name]
+	var tools: Dictionary = _tool_buttons()
+	for name: String in tools:
+		var tool: Control = tools[name]
 		if tool.tooltip_text.is_empty() or not tool.is_visible_in_tree():
 			continue
 		var font: Font = tool.get_theme_default_font()

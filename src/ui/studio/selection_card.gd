@@ -293,6 +293,9 @@ func _ready() -> void:
 	_note.text_submitted.connect(_pin_note)
 
 	shell.builder.selection_changed.connect(func(_count: int) -> void: refresh())
+	# A sub-assembly made of the selection, or taken apart: its name here.
+	if shell.assemblies != null:
+		shell.assemblies.changed.connect(refresh)
 	shell.world.rebuilt.connect(func(_b: int, _batches: int, _t: int) -> void: refresh())
 	if shell.inspector != null:
 		shell.inspector.steps_planned.connect(_on_steps_planned)
@@ -445,13 +448,20 @@ func refresh() -> void:
 		_fit_tall.call_deferred()
 	if bricks.is_empty():
 		_column.visible = false
+		# A sub-assembly's name drawn as it is goes with it: its title said
+		# "2 parts" in English in German after one was selected (reds4).
+		_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 		return
 	_column.visible = true
 	var first: BrickWorld.Brick = bricks[0]
 	var one: bool = ids.size() == 1
 	var codes: Array = [] if one else _selection_colours()
-	var key: String = "%s|%d|%d|%s|%s" % [str(ids.size()), first.id, first.color_code, str(first.transform),
-		str(codes)]
+	# A sub-assembly selected whole is named as the model tree names it, as
+	# the properties before the studio's frame named it (Inspector
+	# ._show_assembly): under the frame it read "1 part" or "12 parts".
+	var group: String = shell.assemblies.selected_assembly() if shell.assemblies != null else ""
+	var key: String = "%s|%d|%d|%s|%s|%s" % [str(ids.size()), first.id, first.color_code, str(first.transform),
+		str(codes), group]
 	if key == _shown_for:
 		return
 	_shown_for = key
@@ -477,6 +487,13 @@ func refresh() -> void:
 	var size: String = ModelSize.of_bricks([first], library).studs_words() if one else ""
 	_number.text = (first.part_id.trim_suffix(".dat") + ((" · " + size) if not size.is_empty() else "")) \
 		if one else ""
+	# The group's name is its builder's, drawn as it is in any language.
+	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT if group.is_empty() \
+		else Node.AUTO_TRANSLATE_MODE_DISABLED
+	if not group.is_empty():
+		_title.text = Assemblies.label(group)
+		_number.text = "Sub-assembly of 1 part" if ids.size() == 1 \
+			else "Sub-assembly of %d parts" % ids.size()
 	_show_colour(first, info, codes)
 	for row: Control in [_place, _turn, _place_head, _turn_head]:
 		row.visible = one
