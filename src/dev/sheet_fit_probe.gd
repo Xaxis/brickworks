@@ -197,7 +197,16 @@ func _inside(what: String, picture: String) -> void:
 		var control := node as Control
 		if control == null or not control.is_visible_in_tree() or control.size.x < 1.0:
 			continue
+		# As drawn: cut to whatever clips it on the way up (Render's crop
+		# shades reach past its picture, which clips them).
 		var at: Rect2 = control.get_global_rect()
+		var up: Node = control.get_parent()
+		while at.has_area() and up != null and up != sheet:
+			if up is Control and (up as Control).clip_contents:
+				at = at.intersection((up as Control).get_global_rect())
+			up = up.get_parent()
+		if not at.has_area():
+			continue
 		if at.position.x < bounds.position.x or at.end.x > bounds.end.x:
 			out.append("%s%s %.0f to %.0f" % [control.get_class(),
 				" “%s”" % (control as Button).text.left(18) if control is Button
