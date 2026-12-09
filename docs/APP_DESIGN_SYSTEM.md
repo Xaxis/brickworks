@@ -238,6 +238,7 @@ has rest, hover, pressed (and on, for a toggle), disabled and focus.
 | Dock | PanelContainer | a side panel's face (BwDock) |
 | DockHeader | PanelContainer | a dock's title row, a hairline under it |
 | Card | PanelContainer | a group of things on a panel |
+| Well | PanelContainer | a picture's ground inside a dialog (Render's preview): the soft ground and the one line, no margin, the same in light and dark |
 | Dialog | PanelContainer | a dialog's face (BwDialog); Sheet for BwSheet |
 | DialogTitle, DialogBody | Label | a dialog's title (17, strong) and words (14) |
 | SectionHeader | Label | a section's name in a panel or a list |

@@ -445,11 +445,10 @@ func _build() -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.theme_type_variation = &"ButtonStack"
 	body.add_child(left)
+	# The picture's ground in the theme's Well: its own near-black box stood
+	# as two black bands round the picture in the light theme.
 	var frame := PanelContainer.new()
-	var well := StyleBoxFlat.new()
-	well.bg_color = Color(0.05, 0.055, 0.065)
-	well.set_corner_radius_all(4)
-	frame.add_theme_stylebox_override("panel", well)
+	frame.theme_type_variation = &"Well"
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(frame)
 	# A checkerboard under the picture, so a transparent one shows as such.

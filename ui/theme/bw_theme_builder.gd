@@ -91,6 +91,7 @@ const HELPERS: Dictionary = {
 	"CardButton": "Button",
 	"DockTitle": "Label",
 	"SegmentedTrack": "PanelContainer",
+	"Well": "PanelContainer",
 	"FieldHover": "LineEdit",
 	"FieldInvalid": "LineEdit",
 	"FieldSpinText": "LineEdit",
@@ -737,6 +738,11 @@ func _surfaces() -> void:
 	status.border_width_top = 1
 	theme.set_stylebox("panel", "StatusBar", status)
 	theme.set_stylebox("panel", "SegmentedTrack", _box("SegmentedTrack", _c("bg_soft"), r["r2"], 2, 2, _c("line"), 1))
+	# A picture's ground inside a dialog (Render's preview, its letterbox
+	# round a picture of another shape): the window's soft ground and the
+	# one line, no margin. Render drew its own near-black box, which stood
+	# as two black bands in the light theme (uxaudit4 #5).
+	theme.set_stylebox("panel", "Well", _box("Well", _c("bg_soft"), r["r2"], 0, 0, _c("line"), 1))
 	# BwSegmented's chosen one, drawn once under its buttons and slid from
 	# one to the next: the Segmented role's chosen look.
 	theme.set_stylebox("panel", "SegmentedThumb", _box("SegmentedThumb", _c("panel"), r["r1"], 0, 0,
