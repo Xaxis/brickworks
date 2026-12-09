@@ -38,6 +38,10 @@ var _order: Array = []
 ## A step's place in the plan -> [its first brick's rank, its last's], from 1.
 var _ranks: Array = []
 var _cache: Dictionary = {}
+## The last plan's pictures, shown while this one's are drawn (see [method use]).
+var _stale: Dictionary = {}
+## The steps whose pictures are being drawn now, for this plan.
+var _shooting: Dictionary = {}
 ## The booklet's page colour, as its designer set it (BookletSheet.behind).
 ## The booklet's own until a plan is given (its PAGE_COLOUR: the booklet's
 ## maker is a later class, Later, which the first screen never names).
@@ -67,7 +71,12 @@ func use(world: BrickWorld, steps: Array, key: Array) -> void:
 		return
 	_key = key
 	_ground = BookletSheet.of(world).behind()
-	_cache.clear()
+	# The last plan's pictures stand in while this one's are drawn, where it
+	# has as many steps (a part nudged, a colour changed): every row went
+	# empty at each change and waited for its picture again (uxaudit5 item 8).
+	_stale = _cache if steps.size() == _ranks.size() else {}
+	_cache = {}
+	_shooting.clear()
 	_wanted.clear()
 	_order.clear()
 	_ranks.clear()
@@ -88,9 +97,10 @@ func use(world: BrickWorld, steps: Array, key: Array) -> void:
 		_ranks.append([from, rank])
 
 
-## Step [param index]'s picture, or null while it is being drawn.
+## Step [param index]'s picture, or the last plan's while it is being drawn
+## ([member _stale]), or null.
 func picture(index: int) -> Texture2D:
-	return _cache.get(index)
+	return _cache.get(index, _stale.get(index))
 
 
 ## Draw the pictures of [param indices] (the rows in sight, nearest first)
@@ -102,7 +112,11 @@ func want(indices: Array) -> void:
 		return
 	for index: Variant in indices:
 		var at: int = int(index)
-		if at >= 0 and at < _ranks.size() and not _cache.has(at) and int(_ranks[at][1]) > 0:
+		# Not one being drawn now: asked again by each scroll and resize, a
+		# picture under way was drawn twice, and in a browser drawing in
+		# software each is seconds (uxaudit5 item 8).
+		if at >= 0 and at < _ranks.size() and not _cache.has(at) and not _shooting.has(at) \
+				and int(_ranks[at][1]) > 0:
 			_wanted.append(at)
 	set_process(not _wanted.is_empty())
 
@@ -126,6 +140,7 @@ func _process(_delta: float) -> void:
 
 func _shoot(index: int) -> void:
 	_drawing += 1
+	_shooting[index] = true
 	var key: Array = _key
 	var stage: BookletStudio.Stage = _stage
 	var span: Array = _ranks[index]
@@ -142,7 +157,10 @@ func _shoot(index: int) -> void:
 	_let_go()
 	if not _wanted.is_empty():
 		set_process(true)
-	if key != _key or shot.image == null:
+	if key != _key:
+		return
+	_shooting.erase(index)
+	if shot.image == null:
 		return
 	# Laid on the booklet's page, as its pictures are (BookletMaker._encoded):
 	# a train's dark chassis read as nothing on a dark row.

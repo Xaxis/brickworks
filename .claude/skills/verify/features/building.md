@@ -396,7 +396,13 @@ Pointing at a stud and getting a brick there, selecting several, taking it back.
   it shows lit and followed; the plan the booklet's, worked out at once under 120 parts, a
   light slice a frame over, and ahead as a model of up to 2,500 opens, so 10194-1's 86
   rows open in under 100 ms; the phone's Parts sheet's Steps tab is the same list,
-  finger-sized: `modelsteps_probe`, `PROBE_SIZE=390x844 ... -- --phone`). The model's
+  finger-sized: `modelsteps_probe`, `PROBE_SIZE=390x844 ... -- --phone`; uxfixI8: a picture
+  under way never asked again, the last plan's pictures standing in through a re-plan of as
+  many steps, a brick's shape (`brick_shape.gd`) where one is still coming, the booklet
+  page's too; the Model tab's counts in a column of their own (`Outliner.COUNT`), the name
+  giving way; the 797-part corner shop framed whole as "Opened" is said, the parts on
+  their way framed with it (`ModelStore.awaited_box`, `Main._frame_opened`), its turn
+  timed beside the car's: `bigshop_probe`, `PROBE_SIZE=390x844 ... -- --phone`). The model's
   zone: the view cube and the scene's gizmos only.
   `the inspector` (`src/ui/studio/inspector_panel.gd`, 300, always there): the selection
   card (`selection_card.gd`: picture, name, number, colour swatches, X Y Z Turn Tilt Roll,
