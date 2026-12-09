@@ -1877,6 +1877,9 @@ msgstr "Toutes"
 msgid "Recent"
 msgstr "Récentes"
 
+msgid "Common"
+msgstr "Courantes"
+
 msgid "The parts you chose lately, newest first"
 msgstr "Les pièces choisies récemment, les plus récentes d'abord"
 
